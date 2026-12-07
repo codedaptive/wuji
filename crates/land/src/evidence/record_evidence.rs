@@ -1,11 +1,12 @@
 //! record_evidence: write one evidence record for one commit, once. No unit test: it runs git and writes the op log;
-//! is_evidence_name_tests, encode_evidence_record_tests and utc_time_text_tests cover its parts. tests/evidence_zit
-//! (recording.rs) covers it: a record written and read back, a repeat with the same detail and bytes answered
-//! AlreadyRecorded with nothing written, and a repeat with another detail or other bytes answered Differs.
+//! is_evidence_name_tests, is_evidence_detail_tests, encode_evidence_record_tests and utc_time_text_tests cover its
+//! parts. tests/evidence_zit (recording.rs) covers it: a record written and read back, a repeat with the same detail
+//! and bytes answered AlreadyRecorded with nothing written, and a repeat with another detail or other bytes answered
+//! Differs.
 
 use crate::evidence::{
-    encode_evidence_record, evidence_refname, is_evidence_name, read_evidence_ref, utc_time_text, EvidenceAttachment,
-    EvidenceEntry, EvidenceError, EvidenceFile, EvidenceRecord, RecordEvidenceAnswer,
+    encode_evidence_record, evidence_refname, is_evidence_detail, is_evidence_name, read_evidence_ref, utc_time_text,
+    EvidenceAttachment, EvidenceEntry, EvidenceError, EvidenceFile, EvidenceRecord, RecordEvidenceAnswer,
 };
 use gitio::{Git, GitError, Oid};
 use oplog::{apply, new_op_id, unix_now, ApplyOutcome, Op, RefMove};
@@ -31,7 +32,7 @@ pub fn record_evidence(
     if !is_evidence_name(name) {
         return Err(EvidenceError::BadName { name: name.to_string() });
     }
-    if detail.contains(['\n', '\r']) {
+    if !is_evidence_detail(detail) {
         return Err(EvidenceError::BadDetail { detail: detail.to_string() });
     }
     let tree = git.commit_info(commit).map_err(EvidenceError::Git)?.tree;

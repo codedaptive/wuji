@@ -28,7 +28,7 @@ pub const BASE_FILES: [(&str, &str); 1] = [("a.txt", "base\n")];
 pub const SQUASH_FILES: [(&str, &str); 2] = [("a.txt", "base\n"), ("s.txt", "squash\n")];
 /// What someone else pushes onto the remote's main: the base plus o.txt.
 pub const OTHER_FILES: [(&str, &str); 2] = [("a.txt", "base\n"), ("o.txt", "other\n")];
-/// The squash ref of the zone named in every squash's Mortar-Zone trailer.
+/// The squash ref of the zone named in every squash's Wuji-Zone trailer.
 pub const SQUASH_REF: &str = "refs/wuji/squash/land";
 /// The op id of the push intent a case opens by hand; new_op_id never makes this form.
 pub const OPEN_PUSH_OP_ID: &str = "zit-open-push";
@@ -113,7 +113,7 @@ impl Fixture {
     /// A squash of zone `land` on `parent` holding `files`, its message carrying the squash trailers.
     pub fn squash(&self, parent: &Oid, files: &[(&str, &str)]) -> Squash {
         let message = format!(
-            "land: squash of r1\n\nMortar-Change-Id: {ID_A}\nMortar-Zone: land\nMortar-Request: r1\n"
+            "land: squash of r1\n\nWuji-Change-Id: {ID_A}\nWuji-Zone: land\nWuji-Request: r1\n"
         );
         Squash {
             commit: commit(&self.git, &tree(&self.git, files), std::slice::from_ref(parent), &message),

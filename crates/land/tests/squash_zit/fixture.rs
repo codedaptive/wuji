@@ -91,7 +91,7 @@ impl Fixture {
         self.raw(args).trim().to_string()
     }
 
-    /// A commit on `parent` writing each (name, content), with `subject` and, when given, a Mortar-Request trailer.
+    /// A commit on `parent` writing each (name, content), with `subject` and, when given, a Wuji-Request trailer.
     pub fn commit_on(&self, parent: &str, files: &[(&str, &str)], subject: &str, request: Option<&str>) -> String {
         self.git(&["checkout", "-q", "--detach", parent]);
         for (name, content) in files {
@@ -99,7 +99,7 @@ impl Fixture {
             self.git(&["add", name]);
         }
         match request {
-            Some(request) => self.git(&["commit", "-q", "-m", subject, "-m", &format!("Mortar-Request: {request}")]),
+            Some(request) => self.git(&["commit", "-q", "-m", subject, "-m", &format!("Wuji-Request: {request}")]),
             None => self.git(&["commit", "-q", "-m", subject]),
         };
         self.git(&["rev-parse", "HEAD"])

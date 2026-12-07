@@ -10,7 +10,7 @@ const REF_B: &str = "refs/wuji/squash/other";
 fn second_and_tip(fx: &Fixture, first: &Oid) -> (Squash, Oid) {
     let second = Squash {
         commit: commit(&fx.git, &tree(&fx.git, &[("a.txt", "base\n"), ("b.txt", "second\n")]),
-            std::slice::from_ref(&fx.base), &format!("other squash\n\nMortar-Change-Id: {ID_B}\nMortar-Zone: other\n")),
+            std::slice::from_ref(&fx.base), &format!("other squash\n\nWuji-Change-Id: {ID_B}\nWuji-Zone: other\n")),
         change_id: ChangeId::parse(ID_B).unwrap(), source: fx.base.clone(), requests: vec!["r1".into()],
     };
     let tip = commit(&fx.git, &tree(&fx.git, &[("a.txt", "base\n"), ("b.txt", "second\n"), ("s.txt", "squash\n")]),

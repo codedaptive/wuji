@@ -1,8 +1,8 @@
-//! same_change: Ok with the id only when both commits carry the same Mortar-Change-Id; different ids, either id
+//! same_change: Ok with the id only when both commits carry the same Wuji-Change-Id; different ids, either id
 //! missing and both missing are each NotSameChange carrying both commits and both ids as found.
 
 use gitio::Oid;
-use oplog::{ChangeId, MortarTrailers};
+use oplog::{ChangeId, WujiTrailers};
 
 use super::{same_change, RereviewError};
 
@@ -19,8 +19,8 @@ fn id(text: &str) -> ChangeId {
     ChangeId::parse(text).unwrap()
 }
 
-fn trailers(change_id: Option<&str>) -> MortarTrailers {
-    MortarTrailers { change_id: change_id.map(id), request: None, zone: None }
+fn trailers(change_id: Option<&str>) -> WujiTrailers {
+    WujiTrailers { change_id: change_id.map(id), request: None, zone: None }
 }
 
 /// Asserts `same_change` refused with exactly these commits and ids.

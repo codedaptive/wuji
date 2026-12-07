@@ -17,7 +17,7 @@ use oplog::{append_op_record, close_record, host_name, intent_record, new_op_id,
 /// namespace). Backups already equal are not pushed; a backup whose local ref is gone is deleted; each set or
 /// delete is leased at the backup's listed value, so it moves whatever its history, and one moved meanwhile on
 /// the remote is refused (Refused, naming the first). Nothing to push: Backup with no intent written and no push
-/// run. Otherwise the push runs inside a zero-move op of kind land-backup, with MORTAR_OP set to its id: its
+/// run. Otherwise the push runs inside a zero-move op of kind land-backup, with WUJI_OP set to its id: its
 /// intent first, then a Done/Moved close once the push answered (refusals included), or a Failed/NotMoved close
 /// and the Git error when the push itself failed.
 pub fn backup(git: &Git, refs: &LandRefs, actor: &str) -> Result<Backup, BackupError> {

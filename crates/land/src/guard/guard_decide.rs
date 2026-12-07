@@ -15,8 +15,8 @@ use crate::LandRefs;
 
 const NEXT: &str = "bring your work in with `ccwuji join`, or ask for a landing";
 
-/// Decides one hook run from its stdin `input`. `op_moves` is the moves of the open intent MORTAR_OP names, None
-/// when MORTAR_OP is unset or names no open intent: the env var alone never allows anything, since anyone can set
+/// Decides one hook run from its stdin `input`. `op_moves` is the moves of the open intent WUJI_OP names, None
+/// when WUJI_OP is unset or names no open intent: the env var alone never allows anything, since anyone can set
 /// it. A reference-transaction line on `refs/heads/<origin_branch>` or `refs/heads/<integration_branch>`
 /// whose old and new are the same non-zero oid moves nothing and is allowed, as a checkout of the branch writes it;
 /// a line that changes them is allowed only when the intent lists that ref with the same old and new. A

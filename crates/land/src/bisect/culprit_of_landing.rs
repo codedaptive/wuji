@@ -1,7 +1,7 @@
 //! Naming the culprit from a landing commit: its squash's change ID and zone.
 
 use gitio::Oid;
-use oplog::{MortarTrailerError, MortarTrailers};
+use oplog::{WujiTrailerError, WujiTrailers};
 
 use super::{Culprit, CulpritError};
 
@@ -14,7 +14,7 @@ use super::{Culprit, CulpritError};
 pub(crate) fn culprit_of_landing(
     commit: &Oid,
     parents: &[Oid],
-    trailers_of: impl FnOnce(&Oid) -> Result<MortarTrailers, MortarTrailerError>,
+    trailers_of: impl FnOnce(&Oid) -> Result<WujiTrailers, WujiTrailerError>,
 ) -> Result<Culprit, CulpritError> {
     let squash = match parents {
         [_] => commit,

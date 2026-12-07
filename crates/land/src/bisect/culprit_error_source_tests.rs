@@ -1,9 +1,9 @@
-//! source(): the inner MortarTrailerError for Trailers, none for NotALanding.
+//! source(): the inner WujiTrailerError for Trailers, none for NotALanding.
 
 use std::error::Error;
 
 use gitio::Oid;
-use oplog::{ChangeIdError, MortarTrailerError};
+use oplog::{ChangeIdError, WujiTrailerError};
 
 use super::CulpritError;
 
@@ -18,13 +18,13 @@ fn not_a_landing_has_no_source() {
 
 #[test]
 fn trailers_source_is_the_inner_trailer_error() {
-    let err = CulpritError::Trailers(MortarTrailerError::ChangeId(ChangeIdError::Malformed {
+    let err = CulpritError::Trailers(WujiTrailerError::ChangeId(ChangeIdError::Malformed {
         text: "abc".to_string(),
         reason: "it has 3 chars".to_string(),
     }));
-    let inner = err.source().and_then(|s| s.downcast_ref::<MortarTrailerError>());
+    let inner = err.source().and_then(|s| s.downcast_ref::<WujiTrailerError>());
     assert!(
-        matches!(inner, Some(MortarTrailerError::ChangeId(ChangeIdError::Malformed { text, .. })) if text == "abc"),
+        matches!(inner, Some(WujiTrailerError::ChangeId(ChangeIdError::Malformed { text, .. })) if text == "abc"),
         "{inner:?}"
     );
 }

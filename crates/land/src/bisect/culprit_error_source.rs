@@ -1,4 +1,4 @@
-//! CulpritError as a std error: its source is the inner MortarTrailerError, and NotALanding has none.
+//! CulpritError as a std error: its source is the inner WujiTrailerError, and NotALanding has none.
 
 use super::CulpritError;
 

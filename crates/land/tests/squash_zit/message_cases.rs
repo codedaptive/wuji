@@ -4,7 +4,7 @@
 
 use crate::fixture::{made, oid, refs, Fixture, ACTOR, SQUASH_REF, ZONE};
 use land::{read_squash, squash_with_commit_hooks, SquashAnswer};
-use oplog::{MORTAR_CHANGE_ID_KEY, MORTAR_ZONE_KEY};
+use oplog::{WUJI_CHANGE_ID_KEY, WUJI_ZONE_KEY};
 
 #[test]
 fn a_caller_message_comes_before_the_request_lines_and_reads_back() {
@@ -21,7 +21,7 @@ fn a_caller_message_comes_before_the_request_lines_and_reads_back() {
 
     let expected = format!(
         "Fix the guard\n\nWhy it was wrong.\n\n- r2: add z; add x\n- r1: add y\n\n\
-         {MORTAR_CHANGE_ID_KEY}: {}\n{MORTAR_ZONE_KEY}: land\nWuji-Squash-Of: {z3}\n",
+         {WUJI_CHANGE_ID_KEY}: {}\n{WUJI_ZONE_KEY}: land\nWuji-Squash-Of: {z3}\n",
         made_squash.change_id.as_str()
     );
     assert_eq!(fx.message(&made_squash.commit.to_string()), expected);

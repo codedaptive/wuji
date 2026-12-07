@@ -16,61 +16,61 @@ fn pairs(list: &[(&str, &str)]) -> Vec<(String, String)> {
 
 #[test]
 fn a_hooked_message_reads_back_only_with_its_trailers_and_requests() {
-    let written = pairs(&[("Mortar-Change-Id", ID), ("Mortar-Zone", "land"), ("Wuji-Squash-Of", SOURCE)]);
+    let written = pairs(&[("Wuji-Change-Id", ID), ("Wuji-Zone", "land"), ("Wuji-Squash-Of", SOURCE)]);
     let requests = vec!["r1".to_string()];
-    let kept = "Fix\n\n- r1: add z\n\nMortar-Change-Id: c1a2b3c4\nMortar-Zone: land\n\
+    let kept = "Fix\n\n- r1: add z\n\nWuji-Change-Id: c1a2b3c4\nWuji-Zone: land\n\
                 Wuji-Squash-Of: 4444444444444444444444444444444444444444\n";
     let rows: [Row; 7] = [
         ("all kept", written.clone(), kept, None),
         (
             "missing change id",
-            pairs(&[("Mortar-Zone", "land"), ("Wuji-Squash-Of", SOURCE)]),
-            "Fix\n\n- r1: add z\n\nMortar-Zone: land\nWuji-Squash-Of: 4444444444444444444444444444444444444444\n",
-            Some("Mortar-Change-Id"),
+            pairs(&[("Wuji-Zone", "land"), ("Wuji-Squash-Of", SOURCE)]),
+            "Fix\n\n- r1: add z\n\nWuji-Zone: land\nWuji-Squash-Of: 4444444444444444444444444444444444444444\n",
+            Some("Wuji-Change-Id"),
         ),
         (
             "changed zone",
-            pairs(&[("Mortar-Change-Id", ID), ("Mortar-Zone", "join"), ("Wuji-Squash-Of", SOURCE)]),
-            "Fix\n\n- r1: add z\n\nMortar-Change-Id: c1a2b3c4\nMortar-Zone: join\n\
+            pairs(&[("Wuji-Change-Id", ID), ("Wuji-Zone", "join"), ("Wuji-Squash-Of", SOURCE)]),
+            "Fix\n\n- r1: add z\n\nWuji-Change-Id: c1a2b3c4\nWuji-Zone: join\n\
              Wuji-Squash-Of: 4444444444444444444444444444444444444444\n",
-            Some("Mortar-Zone"),
+            Some("Wuji-Zone"),
         ),
         (
             "missing squash of",
-            pairs(&[("Mortar-Change-Id", ID), ("Mortar-Zone", "land")]),
-            "Fix\n\n- r1: add z\n\nMortar-Change-Id: c1a2b3c4\nMortar-Zone: land\n",
+            pairs(&[("Wuji-Change-Id", ID), ("Wuji-Zone", "land")]),
+            "Fix\n\n- r1: add z\n\nWuji-Change-Id: c1a2b3c4\nWuji-Zone: land\n",
             Some("Wuji-Squash-Of"),
         ),
         (
             "extra trailers after Wuji's",
             pairs(&[
-                ("Mortar-Change-Id", ID),
-                ("Mortar-Zone", "land"),
+                ("Wuji-Change-Id", ID),
+                ("Wuji-Zone", "land"),
                 ("Wuji-Squash-Of", SOURCE),
                 ("Signed-off-by", "a"),
             ]),
-            "Fix\n\n- r1: add z\n\nMortar-Change-Id: c1a2b3c4\nMortar-Zone: land\n\
+            "Fix\n\n- r1: add z\n\nWuji-Change-Id: c1a2b3c4\nWuji-Zone: land\n\
              Wuji-Squash-Of: 4444444444444444444444444444444444444444\nSigned-off-by: a\n",
             None,
         ),
         (
             "request lines changed",
             written.clone(),
-            "Fix\n\n- r2: add z\n\nMortar-Change-Id: c1a2b3c4\nMortar-Zone: land\n\
+            "Fix\n\n- r2: add z\n\nWuji-Change-Id: c1a2b3c4\nWuji-Zone: land\n\
              Wuji-Squash-Of: 4444444444444444444444444444444444444444\n",
             Some("requests"),
         ),
         (
             "later duplicate key with another value",
             pairs(&[
-                ("Mortar-Change-Id", ID),
-                ("Mortar-Zone", "land"),
+                ("Wuji-Change-Id", ID),
+                ("Wuji-Zone", "land"),
                 ("Wuji-Squash-Of", SOURCE),
-                ("Mortar-Zone", "join"),
+                ("Wuji-Zone", "join"),
             ]),
-            "Fix\n\n- r1: add z\n\nMortar-Change-Id: c1a2b3c4\nMortar-Zone: land\n\
-             Wuji-Squash-Of: 4444444444444444444444444444444444444444\nMortar-Zone: join\n",
-            Some("Mortar-Zone"),
+            "Fix\n\n- r1: add z\n\nWuji-Change-Id: c1a2b3c4\nWuji-Zone: land\n\
+             Wuji-Squash-Of: 4444444444444444444444444444444444444444\nWuji-Zone: join\n",
+            Some("Wuji-Zone"),
         ),
     ];
     let mut failures = Vec::new();

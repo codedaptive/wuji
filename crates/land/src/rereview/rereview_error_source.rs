@@ -1,4 +1,4 @@
-//! RereviewError as a std error: its source is the inner GitError or MortarTrailerError; a refusal has none.
+//! RereviewError as a std error: its source is the inner GitError or WujiTrailerError; a refusal has none.
 
 use super::RereviewError;
 

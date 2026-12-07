@@ -29,7 +29,6 @@ mod hook_line;
 mod hook_lines;
 mod hook_mode;
 mod hook_state;
-mod hook_state_mortar;
 mod hook_value;
 mod hooks_path_error;
 mod hooks_path_error_display;

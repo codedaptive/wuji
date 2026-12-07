@@ -14,7 +14,7 @@ impl fmt::Display for LandError {
             LandError::State(e) => write!(f, "landing: {e}"),
             LandError::NoZone { commit } => write!(
                 f,
-                "squash commit {commit} carries no Mortar-Zone trailer, so its landing cannot name the zone; \
+                "squash commit {commit} carries no Wuji-Zone trailer, so its landing cannot name the zone; \
                  nothing was moved"
             ),
             LandError::NoLandingState { origin, integration } => write!(

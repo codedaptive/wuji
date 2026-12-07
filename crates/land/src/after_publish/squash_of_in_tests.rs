@@ -21,7 +21,7 @@ fn squash_of_in_cases() {
         ("both zone spellings", &[("Wuji-Zone", "join"), ("Mortar-Zone", "land"), ("Wuji-Squash-Of", "new")], None),
         ("other zone", &[("Wuji-Zone", "join"), ("Wuji-Squash-Of", "new")], None),
         ("no zone", &[("Wuji-Squash-Of", "new")], None),
-        ("no squash", &[("Wuji-Zone", "land"), ("Mortar-Request", "r1")], None),
+        ("no squash", &[("Wuji-Zone", "land"), ("Wuji-Request", "r1")], None),
         ("no trailers", &[], None),
         ("zone prefix", &[("Wuji-Zone", "landing"), ("Wuji-Squash-Of", "new")], None),
         ("lowercase", &[("wuji-zone", "land"), ("wuji-squash-of", "new")], Some("new")),

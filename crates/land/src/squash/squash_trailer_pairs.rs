@@ -1,16 +1,16 @@
 //! squash_trailer_pairs: the trailers of a squash commit as the pairs gitio's with_trailers writes.
-//! No sibling unit test: every test of it runs oplog's mortar_trailer_pairs for real.
+//! No sibling unit test: every test of it runs oplog's wuji_trailer_pairs for real.
 //! tests/squash_zit/squash_cases.rs a_squash_keeps_origins_newer_change_and_adds_only_the_zones asserts all
 //! three trailers in order.
 
 use gitio::Oid;
-use oplog::{mortar_trailer_pairs, squash_of_pair, ChangeId, MortarTrailers};
+use oplog::{squash_of_pair, wuji_trailer_pairs, ChangeId, WujiTrailers};
 
 /// Wuji-Change-Id, Wuji-Zone and Wuji-Squash-Of (the zone tip squashed), in that order. A squash carries
 /// no Wuji-Request: it holds many requests, which its message lines name.
 pub(crate) fn squash_trailer_pairs(change_id: &ChangeId, zone: &str, source: &Oid) -> Vec<(String, String)> {
-    let trailers = MortarTrailers { change_id: Some(change_id.clone()), request: None, zone: Some(zone.to_string()) };
-    let mut pairs = mortar_trailer_pairs(&trailers);
+    let trailers = WujiTrailers { change_id: Some(change_id.clone()), request: None, zone: Some(zone.to_string()) };
+    let mut pairs = wuji_trailer_pairs(&trailers);
     pairs.push(squash_of_pair(&source.to_string()));
     pairs
 }

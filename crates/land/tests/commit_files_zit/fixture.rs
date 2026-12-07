@@ -78,7 +78,7 @@ impl Fixture {
 
     pub fn landed() -> (Self, Squash, Git) {
         let fx = Self::new();
-        let message = format!("land: squash of r1\n\nMortar-Change-Id: {ID}\nMortar-Zone: land\nMortar-Request: r1\n");
+        let message = format!("land: squash of r1\n\nWuji-Change-Id: {ID}\nWuji-Zone: land\nWuji-Request: r1\n");
         let squash = Squash {
             commit: commit(&fx.git, &tree(&fx.git, &[("a.txt", "base\n"), ("s.txt", "squash\n")]),
                 std::slice::from_ref(&fx.base), &message),
