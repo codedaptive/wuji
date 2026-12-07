@@ -19,4 +19,8 @@ pub struct Worktree {
     pub detached: bool,
     /// Its folder is gone from disk.
     pub prunable: bool,
+    /// Its admin folder under `<common>/worktrees/`: the one whose `gitdir` file, less its `/.git`, is `path` exactly
+    /// as git printed it (a relative gitdir resolved as git resolves it), whether or not the folder is still on disk;
+    /// on Windows in Windows' form, as `path` is. None for the main working copy and for an entry no folder names.
+    pub admin_dir: Option<PathBuf>,
 }
