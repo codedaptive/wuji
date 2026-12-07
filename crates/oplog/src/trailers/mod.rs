@@ -62,23 +62,3 @@ pub use wuji_trailers::WujiTrailers;
 pub use write_wuji_trailers::write_wuji_trailers;
 
 pub(crate) use wuji_trailer_keys::WUJI_REQUEST_KEY;
-
-/// Removed in rename set 2: the old name of WUJI_CHANGE_ID_KEY.
-pub use wuji_trailer_keys::WUJI_CHANGE_ID_KEY as MORTAR_CHANGE_ID_KEY;
-/// Removed in rename set 2: the old name of WUJI_ZONE_KEY.
-pub use wuji_trailer_keys::WUJI_ZONE_KEY as MORTAR_ZONE_KEY;
-/// Removed in rename set 2: the old name of WUJI_SQUASH_OF_KEY; its value is the new spelling Wuji-Squash-Of
-/// (the old spelling is OLD_SQUASH_OF_KEY).
-pub use wuji_trailer_keys::WUJI_SQUASH_OF_KEY as MORTAR_SQUASH_OF_KEY;
-/// Removed in rename set 2: the old name of WujiTrailers.
-pub use wuji_trailers::WujiTrailers as MortarTrailers;
-/// Removed in rename set 2: the old name of WujiTrailerError.
-pub use wuji_trailer_error::WujiTrailerError as MortarTrailerError;
-/// Removed in rename set 2: the old name of wuji_trailer_pairs.
-pub use wuji_trailer_pairs::wuji_trailer_pairs as mortar_trailer_pairs;
-/// Removed in rename set 2: the old name of pick_wuji_trailers.
-pub use pick_wuji_trailers::pick_wuji_trailers as pick_mortar_trailers;
-/// Removed in rename set 2: the old name of read_wuji_trailers.
-pub use read_wuji_trailers::read_wuji_trailers as read_mortar_trailers;
-/// Removed in rename set 2: the old name of write_wuji_trailers.
-pub use write_wuji_trailers::write_wuji_trailers as write_mortar_trailers;
