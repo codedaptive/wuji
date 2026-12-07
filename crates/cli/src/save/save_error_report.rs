@@ -19,8 +19,9 @@ const NEXT_HEAD: &str = "check out the request's branch in this folder, then ccw
 /// and NEXT_HEAD as its next), a HEAD of this request without a change ID
 /// (save will not make a second ID for the request), a refused path that is not UTF-8 (this snapshot wrote no
 /// commit). Busy (exit 4): the branch moved while save ran, in two lines: the branch that moved (named when the
-/// failed record's result is Stale), then that this save did not move the branch and the snapshot ref may have
-/// moved; or the snapshot ref moved (one line, ending "this snapshot moved nothing"; what earlier steps moved is
+/// failed record's result is Stale; when the op's step refused it, that it did not move and why), then that this save
+/// did not move the branch and the snapshot ref may have moved; or the snapshot ref moved (one line, worded the same
+/// way, ending "this snapshot moved nothing"; what earlier steps moved is
 /// save_step_failure's line before it). Done (exit 0): the op was already done (a repeat of a finished command is 0).
 /// Failure (exit 5): every other error, through failure_report; IndexNotSet gives three lines: the commit whose tree
 /// the index was to be set to (the new commit, or HEAD on an unchanged save) with git's error, that the branch stands
@@ -119,12 +120,13 @@ fn busy(lines: Vec<String>) -> Report {
     }
 }
 
-/// That `what` moved while save ran: the failed record's Stale result names the ref that moved; any other record
-/// names none. The caller adds what this save left: a branch apply refuses after save's snapshot step, which may
-/// already have moved the snapshot ref.
+/// That `what` moved while save ran: the failed record's Stale result names the ref that moved; a step refusal says
+/// `what` did not move and why; any other record names none. The caller adds what this save left: a branch apply
+/// refuses after save's snapshot step, which may already have moved the snapshot ref.
 fn moved_line(what: &str, record: &OpRecord) -> String {
     match &record.result {
         Some(OpResult::Stale { refname, .. }) => format!("{what} {refname} moved while save ran"),
-        _ => format!("{what} moved while save ran"),
+        Some(OpResult::StepRefused { why }) => format!("{what} did not move, refused by its step: {why}"),
+        Some(OpResult::Moved) | Some(OpResult::NotMoved { .. }) | None => format!("{what} moved while save ran"),
     }
 }

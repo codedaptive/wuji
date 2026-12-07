@@ -1,5 +1,5 @@
-//! log_lines: a head line per record, a line per move (absent old, deleted new), a line for a stale or not-moved
-//! result, and one line when nothing matches. Unit tests: oplog's record types and gitio's Oid::parse are plain data.
+//! log_lines: a head line per record, a line per move (absent old, deleted new), a line for a stale, not-moved or
+//! step-refused result, and one line when nothing matches. Unit tests: oplog's record types and gitio's Oid::parse are plain data.
 
 use gitio::Oid;
 use oplog::{OpPhase, OpRecord, OpResult, RefMove};
@@ -84,6 +84,20 @@ fn a_not_moved_result_names_each_ref() {
         vec![
             "op-7 failed save by core/fix-1 at 1700000000 key save-1f: ccwuji save".to_string(),
             format!("  not moved: refs/heads/a held {A40}, refs/heads/b was absent"),
+        ]
+    );
+}
+
+#[test]
+fn a_step_refused_result_says_why() {
+    let refused = Some(OpResult::StepRefused { why: "the guard refused the move".to_string() });
+    let failed = record(OpPhase::Failed, vec![moved("refs/heads/zone/core", Some(oid('a')), oid('b'))], refused);
+    assert_eq!(
+        log_lines(&[&failed]),
+        vec![
+            "op-7 failed save by core/fix-1 at 1700000000 key save-1f: ccwuji save".to_string(),
+            format!("  refs/heads/zone/core {A40} -> {B40}"),
+            "  step refused: the guard refused the move".to_string(),
         ]
     );
 }

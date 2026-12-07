@@ -7,8 +7,8 @@ use crate::report::is_zero_oid;
 
 /// Per record: "<op_id> <phase> <kind> by <actor> at <at> key <key>: <reason>"; then one line per move,
 /// "  <ref> <old|absent> -> <new|deleted>" (deleted: an all-zero new, which deletes the ref); then, for a result
-/// other than moved, one line saying what each ref held instead ("  stale: ..." or "  not moved: ..."). No records:
-/// the one line "no op in the log matches".
+/// other than moved, one line saying what each ref held instead ("  stale: ..." or "  not moved: ...") or why the
+/// op's step refused it ("  step refused: <why>"). No records: the one line "no op in the log matches".
 pub fn log_lines(records: &[&OpRecord]) -> Vec<String> {
     if records.is_empty() {
         return vec!["no op in the log matches".to_string()];
@@ -34,6 +34,7 @@ fn record_lines(r: &OpRecord) -> Vec<String> {
             let held: Vec<String> = refs.iter().map(|(refname, actual)| held(refname, actual.as_ref())).collect();
             Some(format!("  not moved: {}", held.join(", ")))
         }
+        Some(OpResult::StepRefused { why }) => Some(format!("  step refused: {why}")),
     };
     std::iter::once(head).chain(r.moves.iter().map(move_line)).chain(result).collect()
 }

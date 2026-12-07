@@ -184,6 +184,30 @@ fn a_moved_snapshot_ref_without_a_stale_result_is_busy() {
 }
 
 #[test]
+fn a_branch_or_snapshot_ref_refused_by_its_step_is_busy_saying_why() {
+    let refused = || record(Some(OpResult::StepRefused { why: "the guard refused the move".to_string() }));
+    let cases: [(SnapshotError, &[&str]); 2] = [
+        (
+            SnapshotError::BranchMoved(refused()),
+            &[
+                "the branch did not move, refused by its step: the guard refused the move",
+                "this save did not move the branch; the snapshot ref may have moved",
+            ],
+        ),
+        (
+            SnapshotError::RefMoved(refused()),
+            &["the snapshot ref did not move, refused by its step: the guard refused the move; this snapshot moved nothing"],
+        ),
+    ];
+    for (error, lines) in cases {
+        assert_eq!(
+            save_error_report(&error),
+            report(ExitCode::Busy, "busy", lines, None, "repeat the same command later")
+        );
+    }
+}
+
+#[test]
 fn a_repeated_op_is_already_done() {
     assert_eq!(
         save_error_report(&SnapshotError::OpRepeated(record(Some(OpResult::Moved)))),

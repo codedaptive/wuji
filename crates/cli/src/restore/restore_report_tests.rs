@@ -164,3 +164,14 @@ fn a_failed_restore_not_moved_names_its_first_ref() {
     );
     assert_eq!(report.next, "ccwuji log --ref refs/heads/req/core/a");
 }
+
+#[test]
+fn a_failed_restore_refused_by_its_step_says_why_and_points_at_the_first_moves_log() {
+    let refused = OpResult::StepRefused { why: "the guard refused the move".to_string() };
+    let outcome = ApplyOutcome::Failed(record(OpPhase::Failed, two_moves(), Some(refused)));
+    let report = restore_report(&outcome, "op-1", &[], &[], &[], &[]);
+    assert_eq!(report.exit, ExitCode::Refused);
+    assert_eq!(report.outcome, "not-moved");
+    assert_eq!(report.lines, vec!["refused by its step: the guard refused the move"]);
+    assert_eq!(report.next, "ccwuji log --ref refs/heads/req/core/a");
+}

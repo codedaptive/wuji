@@ -117,16 +117,17 @@ fn a_moved_snapshot_ref_is_busy_and_nothing_moved() {
 
 #[test]
 fn a_moved_snapshot_ref_without_a_stale_result_is_busy() {
-    assert_eq!(
-        snapshot_error_report(&SnapshotError::RefMoved(record(None))),
-        report(
-            ExitCode::Busy,
-            "busy",
-            &["the snapshot ref moved while snapshot ran; nothing moved"],
-            None,
-            "repeat the same command later",
-        )
-    );
+    let refused = OpResult::StepRefused { why: "the guard refused the move".to_string() };
+    let cases = [
+        (None, "the snapshot ref moved while snapshot ran; nothing moved"),
+        (Some(refused), "the snapshot ref did not move, refused by its step: the guard refused the move; nothing moved"),
+    ];
+    for (result, line) in cases {
+        assert_eq!(
+            snapshot_error_report(&SnapshotError::RefMoved(record(result))),
+            report(ExitCode::Busy, "busy", &[line], None, "repeat the same command later")
+        );
+    }
 }
 
 #[test]

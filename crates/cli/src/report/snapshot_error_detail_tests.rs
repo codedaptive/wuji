@@ -56,6 +56,18 @@ fn snapshot_ref_without_stale_result_names_operation() {
 }
 
 #[test]
+fn refused_by_its_step_says_the_ref_did_not_move_and_why() {
+    let refused = || record(Some(OpResult::StepRefused { why: "the guard refused the move".to_string() }));
+    let cases = [
+        (SnapshotError::RefMoved(refused()), "the snapshot ref did not move, refused by its step: the guard refused the move; this snapshot moved nothing"),
+        (SnapshotError::BranchMoved(refused()), "the branch did not move, refused by its step: the guard refused the move"),
+    ];
+    for (error, expected) in cases {
+        assert_eq!(snapshot_error_detail(&error), expected);
+    }
+}
+
+#[test]
 fn repeated_operation_scopes_movement_to_this_attempt() {
     assert_eq!(snapshot_error_detail(&SnapshotError::OpRepeated(record(Some(OpResult::Moved)))),
         "the op log already holds a done record for key key-1 (op op-1); this attempt moved nothing");
