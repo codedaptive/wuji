@@ -228,49 +228,6 @@ fn branch_elsewhere_with_no_commit_says_so() {
 }
 
 #[test]
-fn not_removed_unsaved_with_no_refused_file_says_save() {
-    let err = FolderError::NotRemovedUnsaved {
-        path: PathBuf::from("/wt/a"),
-        refused: vec![],
-        cap: Some(1048576),
-    };
-    assert_eq!(
-        text(err),
-        "/wt/a holds work that is not saved; the folder was not removed; next step: have the folder's agent run \
-         ccwuji save, then repeat"
-    );
-}
-
-#[test]
-fn not_removed_unsaved_names_the_refused_files_and_the_cap() {
-    let err = FolderError::NotRemovedUnsaved {
-        path: PathBuf::from("/wt/a"),
-        refused: vec![PathBuf::from("big.bin"), PathBuf::from("data/huge.tar")],
-        cap: Some(1048576),
-    };
-    assert_eq!(
-        text(err),
-        "/wt/a holds files the snapshot size cap (1048576 bytes) refused: big.bin, data/huge.tar; they are in no \
-         snapshot, so the folder was not removed; next step: have the folder's agent move or delete them and run \
-         ccwuji save, then repeat"
-    );
-}
-
-#[test]
-fn not_removed_unsaved_with_no_cap_leaves_the_cap_out() {
-    let err = FolderError::NotRemovedUnsaved {
-        path: PathBuf::from("/wt/a"),
-        refused: vec![PathBuf::from("big.bin")],
-        cap: None,
-    };
-    assert_eq!(
-        text(err),
-        "/wt/a holds files the snapshot size cap refused: big.bin; they are in no snapshot, so the folder was not \
-         removed; next step: have the folder's agent move or delete them and run ccwuji save, then repeat"
-    );
-}
-
-#[test]
 fn not_joined_names_both_branches_and_the_next_step() {
     let err = FolderError::NotJoined {
         path: PathBuf::from("/wt/a"),
@@ -521,4 +478,25 @@ fn attempt_folder_names_the_folder_and_its_number() {
         "/wt/try-4 is attempt 4's folder; remove takes request folders only; keep removes attempt folders; nothing \
          changed"
     );
+}
+
+#[test]
+fn folder_unreachable_names_the_folder_why_and_the_next_step() {
+    let err = FolderError::FolderUnreachable {
+        path: PathBuf::from("/wt/r1"),
+        why: "its record names volume 7 and /wt answers on volume 9".to_string(),
+    };
+    assert_eq!(
+        text(err),
+        "/wt/r1 cannot be reached: its record names volume 7 and /wt answers on volume 9; nothing changed; next \
+         step: reach the volume it was on, then repeat"
+    );
+}
+
+#[test]
+fn step_refused_names_the_step_s_why() {
+    let err = FolderError::StepRefused {
+        why: "git worktree remove: exit code 128: fatal: x".to_string(),
+    };
+    assert_eq!(text(err), "refused by its step: git worktree remove: exit code 128: fatal: x");
 }

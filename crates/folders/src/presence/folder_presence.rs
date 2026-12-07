@@ -1,16 +1,28 @@
-//! folder_presence: a folder's presence, read from the filesystem and decided against its record's volume.
-//! No unit test of its own: the decision is covered by presence_decision_tests, the wiring by the ZITs in
-//! tests/folders/presence.rs.
+//! folder_presence: a listed worktree's presence, decided against the volume its Wuji record names.
+//! No unit test: it reads the record and the filesystem. The rule is covered by presence_decision_tests, the wiring
+//! by the ZITs in tests/folders/presence.rs.
 
-use std::path::Path;
+use gitio::{Git, Worktree};
 
-use super::{presence_decision, read_root_answer, Presence};
+use super::{presence_at, Presence};
+use crate::make::{read_record_and_partners, FolderError};
 
-/// `record_volume` is the volume the folder's record says it was made on; None for a record without one, which is
-/// never answered Gone.
-///
-/// An interim form: WO-folders-8 phase B replaces it with folder_presence(git, worktree), which reads the record
-/// itself, also for a missing folder, from the folder's git dir in the store.
-pub fn folder_presence(root: &Path, record_volume: Option<u64>) -> Presence {
-    presence_decision(root, &read_root_answer(root), record_volume)
+/// The presence of `worktree`, an entry git lists (SPEC-folders WO-folders-8 "Three answers"). The spec's form takes
+/// git, which is not asked: the record is read from the entry's admin folder, which is there whether or not the
+/// folder is, and its root is then asked with the volume the record names: Present, Gone with the evidence, or
+/// Unreachable with why (a record with no volume is never Gone). An entry with no admin folder (the main working
+/// copy) is NotAFolder, as is one whose admin folder holds no Wuji record; a record that cannot be read is Io, and
+/// one that is not a record is Record, both naming the file.
+pub fn folder_presence(_git: &Git, worktree: &Worktree) -> Result<Presence, FolderError> {
+    let not_a_folder = |reason: &str| FolderError::NotAFolder {
+        path: worktree.path.clone(),
+        reason: reason.to_string(),
+    };
+    let Some(admin_dir) = &worktree.admin_dir else {
+        return Err(not_a_folder("git keeps no admin folder for it, so it is not a Wuji folder"));
+    };
+    let Some((_, volume, _)) = read_record_and_partners(admin_dir)? else {
+        return Err(not_a_folder("a worktree with no Wuji folder record"));
+    };
+    Ok(presence_at(&worktree.path, volume))
 }

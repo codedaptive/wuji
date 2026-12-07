@@ -9,6 +9,7 @@ mod branch_step;
 mod branch_step_after;
 mod check_before_make;
 mod existing_folder;
+mod failed_op_refusal;
 mod fill_folder;
 mod folder_error;
 mod folder_error_display;
@@ -21,12 +22,12 @@ mod make_or_refill;
 mod make_request_folder;
 mod make_request_folder_on;
 mod make_zone_folder;
+mod not_removed_unsaved_text;
 mod orphan_error_text;
 mod other_base_refusal;
 mod read_folder_record;
 mod read_record_and_partners;
 mod read_recorded_base;
-mod ref_moved_from;
 mod refill_cone;
 mod refill_folder;
 mod remove_locked_worktree;
@@ -61,7 +62,9 @@ mod folder_text_tests;
 #[cfg(test)]
 mod orphan_error_text_tests;
 #[cfg(test)]
-mod ref_moved_from_tests;
+mod not_removed_unsaved_text_tests;
+#[cfg(test)]
+mod failed_op_refusal_tests;
 #[cfg(test)]
 mod refill_cone_tests;
 #[cfg(test)]
@@ -87,7 +90,7 @@ pub use make_zone_folder::make_zone_folder;
 pub use read_folder_record::read_folder_record;
 pub(crate) use read_record_and_partners::read_record_and_partners;
 pub use read_recorded_base::read_recorded_base;
-pub(crate) use ref_moved_from::ref_moved_from;
+pub(crate) use failed_op_refusal::failed_op_refusal;
 pub(crate) use refill_cone::refill_cone;
 pub(crate) use remove_locked_worktree::remove_locked_worktree;
 pub(crate) use repeat::Repeat;

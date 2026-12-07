@@ -178,6 +178,13 @@ fn variants_wrapping_nothing_have_no_source() {
             refname: "refs/heads/main".to_string(),
             reason: "is under refs/heads/".to_string(),
         },
+        FolderError::FolderUnreachable {
+            path: PathBuf::from("/wt/a"),
+            why: "/wt cannot be read: permission denied".to_string(),
+        },
+        FolderError::StepRefused {
+            why: "git worktree remove: exit code 128: fatal: x".to_string(),
+        },
     ];
     for err in &none {
         assert!(err.source().is_none(), "{err:?} has a source");

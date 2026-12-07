@@ -95,7 +95,7 @@ impl Attempts {
         caller(git, &self.f.common, || folders::keep(git, "red", "one", k, saved, ACTOR))
     }
     /// remove of the request folder, saved, under the caller's lock.
-    pub fn remove_request(&self) -> Result<(), FolderError> {
+    pub fn remove_request(&self) -> Result<folders::Removed, FolderError> {
         caller(&self.f.git, &self.f.common, || folders::remove(&self.f.git, &self.request, true, &[], None, ACTOR))
     }
     pub fn state(&self) -> State {

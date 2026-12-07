@@ -8,15 +8,16 @@ use std::os::windows::io::AsRawHandle;
 use std::path::Path;
 
 use windows_sys::Win32::Storage::FileSystem::{
-    GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION, FILE_FLAG_BACKUP_SEMANTICS,
+    GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT,
 };
 
-/// The path is opened with no access asked and FILE_FLAG_BACKUP_SEMANTICS, which a folder needs to be opened at
-/// all; std closes the handle when `file` drops.
+/// The path is opened with no access asked, FILE_FLAG_BACKUP_SEMANTICS, which a folder needs to be opened at all,
+/// and FILE_FLAG_OPEN_REPARSE_POINT, so a symlink or junction answers with its own volume, not its target's, as lstat
+/// does on Unix; std closes the handle when `file` drops.
 pub(crate) fn volume_of(path: &Path) -> std::io::Result<u64> {
     let file = OpenOptions::new()
         .access_mode(0)
-        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
+        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT)
         .open(path)?;
     let mut info = BY_HANDLE_FILE_INFORMATION::default();
     // SAFETY: the handle is open for the whole call, since `file` outlives it; `info` is a valid

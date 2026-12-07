@@ -35,7 +35,9 @@ impl std::error::Error for FolderError {
             | FolderError::RefMoved { .. }
             | FolderError::AttemptRefsLeft { .. }
             | FolderError::RemovedRefsLeft { .. }
-            | FolderError::ExtraRefRefused { .. } => None,
+            | FolderError::ExtraRefRefused { .. }
+            | FolderError::FolderUnreachable { .. }
+            | FolderError::StepRefused { .. } => None,
         }
     }
 }

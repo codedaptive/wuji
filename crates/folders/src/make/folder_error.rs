@@ -106,8 +106,8 @@ pub enum FolderError {
     /// `at` is where it is now (None when absent). keep and drop_attempts return AttemptRefsLeft for this case, and
     /// remove (delete_folder_refs) returns RemovedRefsLeft.
     RefMoved { refname: String, at: Option<Oid> },
-    /// keep or drop_attempts removed the attempt folders at `removed` (empty when none was left to remove), then its
-    /// op moved nothing because the ref `moved` was not where it was read (`at`: where it is now, None when absent);
+    /// keep or drop_attempts removed the attempt folders at `removed` in its op's step (empty when none was left to
+    /// remove), but the op moved nothing because the ref `moved` was not where it was read (`at`: where it is now, None when absent);
     /// every attempt branch is kept.
     AttemptRefsLeft {
         moved: String,
@@ -127,6 +127,13 @@ pub enum FolderError {
     /// sweep_refs refused the caller's extra ref `refname` for `reason` (a phrase that follows the name): it is
     /// under refs/heads/, refs/wuji/ or refs/remotes/, or protected; nothing was swept.
     ExtraRefRefused { refname: String, reason: String },
+    /// remove refused the folder at `path`, or keep or drop_attempts refused an attempt folder: it cannot be reached
+    /// now (an lstat error other than not found, no answering ancestor, an ancestor on another volume, or a record
+    /// with no volume), `why` says which; nothing changed.
+    FolderUnreachable { path: PathBuf, why: String },
+    /// An op log record closed as refused by its step (oplog's OpResult::StepRefused), with the step's `why`; no
+    /// ref moved.
+    StepRefused { why: String },
     /// A file system call on `path` failed.
     Io {
         path: PathBuf,

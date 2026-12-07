@@ -1,5 +1,5 @@
 //! UnreachableFolder: a folder a ref sweep names and leaves alone because it cannot be reached now.
-//! A bare type; tests/folders/sweeps.rs covers it through sweep_refs_named.
+//! A bare type; tests/folders/sweeps.rs covers it through sweep_refs.
 
 use std::path::PathBuf;
 
