@@ -1,4 +1,5 @@
-//! folders: see the Mortar mission (Layout).
+//! folders: worktrees, sparse paths, copy-on-write build output, the disk report and sweeps.
+//! The spec that says what folders is: `docs/spec/SPEC-folders.md`.
 
 pub mod attempts;
 pub mod build_output;
