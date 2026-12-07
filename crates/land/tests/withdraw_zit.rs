@@ -7,3 +7,7 @@
 mod fixture;
 #[path = "withdraw_zit/withdraw_cases.rs"]
 mod withdraw_cases;
+#[path = "support/require_none.rs"]
+mod require_none;
+#[path = "support/require_evidence_done.rs"]
+mod require_evidence_done;

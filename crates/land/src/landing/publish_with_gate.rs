@@ -1,8 +1,9 @@
 //! publish_with_gate: publish's steps, with a gate that may refuse before the landing is published and before a
 //! remote someone else moved is taken in. It takes no lock: the caller holds `land` and has run recover.
 //! No unit test: it runs git, reads the landing state and writes the op log; decide_publish_tests covers its
-//! decisions. Covered through publish and publish_with_push by the publish_zit tests publish_with_push.rs lists, and
-//! through publish_checked by publish_zit's evidence.rs.
+//! decisions. Covered through publish_checked and publish_with_push_checked by the publish_zit tests in
+//! publishing.rs, batch.rs, kills.rs, no_push.rs, repeats.rs, status.rs and evidence.rs, and commit_files_zit's
+//! committing.rs and kills.rs.
 
 use crate::landing::{
     advance_origin, back_out_onto, decide_publish, fetch_origin, finish_publish, push_landed, push_landing,

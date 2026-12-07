@@ -31,9 +31,8 @@ const NEXT: &str = "bring your work in with `ccwuji join`, or ask for a landing"
 /// caller could not read those URLs (`push_urls` None) is refused whole, unread: the guard cannot tell where it
 /// goes, so it fails closed, as it does on input it cannot read.
 ///
-/// It does not check evidence; guard_decide_with_evidence does, after it. It is
-/// removed when cli switches to the checked entry (WO-land-10 follow-up).
-pub fn guard_decide(hook: &GuardHook, input: &str, refs: &LandRefs, op_moves: Option<&[RefMove]>) -> GuardVerdict {
+/// It is the first step of guard_decide_with_evidence, which checks the evidence after it.
+pub(crate) fn guard_decide(hook: &GuardHook, input: &str, refs: &LandRefs, op_moves: Option<&[RefMove]>) -> GuardVerdict {
     let guarded = [format!("refs/heads/{}", refs.origin_branch), format!("refs/heads/{}", refs.integration_branch)];
     let moves = op_moves.unwrap_or_default();
     let lines = || input.split('\n').filter(|line| !line.is_empty());

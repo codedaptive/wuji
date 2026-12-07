@@ -1,4 +1,5 @@
-//! decide_landing: whether land_batch repeats, resumes, appends, starts or waits, from the tips and the landing state.
+//! decide_landing: whether land_batch_with repeats, resumes, appends, starts or waits, from the tips and the landing
+//! state.
 //! decide_landing_tests covers every branch.
 
 use crate::landing::{LandingState, LandingStep};

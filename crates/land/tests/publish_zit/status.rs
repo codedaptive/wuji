@@ -8,8 +8,10 @@ use oplog::ChangeId;
 #[cfg(unix)]
 use {
     crate::fixture::ACTOR,
+    crate::require_none::REQUIRE_NONE,
+    crate::require_publish_done::require_publish_done,
     gitio::Git,
-    land::{publish, OpenPushIntent, PublishAnswer},
+    land::{publish_checked, OpenPushIntent, PublishAnswer},
     oplog::{recover, OpPhase},
     std::os::unix::process::ExitStatusExt,
     std::path::PathBuf,
@@ -57,7 +59,7 @@ fn killed_inside_the_push_the_landing_status_names_the_open_intent() {
         status.unwrap().open_push.unwrap().to_string(),
         format!("push intent {op_id} is still open: a publish was interrupted; next: ccwuji publish")
     );
-    assert_eq!(publish(&fx.git, &refs(), ACTOR).unwrap(), PublishAnswer::Published { origin: squash.commit.clone() });
+    assert_eq!(publish_checked(&fx.git, &refs(), ACTOR, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(), PublishAnswer::Published { origin: squash.commit.clone() });
     assert_eq!(read_landing_status(&fx.git, &refs()).unwrap(), None);
 }
 
@@ -86,6 +88,6 @@ fn with_no_publish_in_progress_the_landing_status_carries_no_intent() {
 #[ignore = "SIGKILL subprocess entry point; run by the push kill case through test_child"]
 fn push_worker() {
     let git = Git::new(PathBuf::from(std::env::var("WUJI_TEST_REPO").unwrap()));
-    let answer = publish(&git, &refs(), "worker@host");
+    let answer = publish_checked(&git, &refs(), "worker@host", Some(&REQUIRE_NONE)).map(require_publish_done);
     panic!("the crash shim returned without killing publish: {answer:?}");
 }

@@ -4,9 +4,9 @@
 //! tests publishing::publish_moves_the_remote_then_the_local_origin_and_cleans_up (squash ref and landing.json
 //! gone, a done publish-squash record), kills::killed_between_the_steps_recovers_and_the_repeat_publishes_once (the
 //! repeat after the kill leaves landing.json gone), and for a batch of two
-//! batch::publish_batch_pushes_once_and_deletes_both_squashes_in_order,
-//! batch::resquashed_member_is_kept_and_other_member_is_deleted and
-//! batch::repeat_after_first_squash_cleanup_deletes_the_second_once.
+//! batch::resquashed_member_is_kept_and_other_member_is_deleted,
+//! batch::repeat_after_first_squash_cleanup_deletes_the_second_once and tests/land_rit/batch_ops.rs
+//! rit_publish_logs_each_member_cleanup_in_order_and_the_newest_id_on_push_and_origin.
 
 use crate::landing::{integration_op, landing_applied, remove_landing_state, LandingState, PublishError};
 use crate::squash::squash_ref;

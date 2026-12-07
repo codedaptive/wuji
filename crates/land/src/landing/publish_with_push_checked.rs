@@ -1,4 +1,4 @@
-//! publish_with_push_checked: publish_with_push under the repository's evidence rule (SPEC-land 10, "Where it is
+//! publish_with_push_checked: publish_with_gate under the repository's evidence rule (SPEC-land 10, "Where it is
 //! checked"). It takes no lock: the caller holds `land` and has run recover.
 //! No unit test: it answers through publish_with_gate and missing_evidence, which run git; first_evidence_gap_tests
 //! covers the refusal it builds. Covered by the publish_zit tests (evidence.rs, through publish_checked)
@@ -24,7 +24,7 @@ use std::slice::from_ref;
 ///   missing is OriginUnevidenced { found: F, names }: the local origin is not moved and nothing is backed out, so
 ///   the landing stays in flight.
 ///
-/// Otherwise Done with publish_with_push's outcome. A git failure reading the evidence is Git.
+/// Otherwise Done with publish_with_gate's outcome. A git failure reading the evidence is Git.
 pub fn publish_with_push_checked(
     git: &Git,
     refs: &LandRefs,

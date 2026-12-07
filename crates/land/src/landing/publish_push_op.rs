@@ -1,9 +1,8 @@
 //! publish_push_op: the one place publish's push intent is built.
 //! No sibling unit test: every test of it runs gitio's Oid Display and oplog's ChangeId Display through
 //! integration_op and the key. Covered by tests/publish_zit (publishing.rs,
-//! publish_moves_the_remote_then_the_local_origin_and_cleans_up: the publish-push records and their move;
-//! an_open_push_intent_after_the_push_is_closed_done_on_the_repeat and
-//! an_open_push_intent_before_the_push_is_closed_failed_and_pushed_again: an intent opened under this key form);
+//! publish_moves_the_remote_then_the_local_origin_and_cleans_up: the publish-push records and their move) and
+//! tests/land_rit/remote_intents.rs (an intent opened under this key form, closed on the repeat);
 //! its unit case is an integration test of the crate's public surface: tests/land_rit/owed_ops.rs covers it.
 //! push_landing opens the intent with oplog's open_remote_intent and closes it with close_intent; read_push_intent
 //! finds it by its key; settle_push_intent closes one left open.

@@ -1,4 +1,4 @@
-//! decide_publish: which step publish takes, from push on or off, this publish's push intent, the remote and local
+//! decide_publish: which step publish_with_gate takes, from push on or off, this publish's push intent, the remote and local
 //! origin tips and the landing state. decide_publish_tests covers every branch.
 
 use crate::landing::{LandingState, PublishStep, PushIntentState};
@@ -12,7 +12,7 @@ use gitio::Oid;
 /// with push off: Advance, step 2 without the remote. `local` at expected with push on, by `remote`: at new, Advance
 /// (a publish killed between step 1 and step 2: the push is skipped); at expected, Push; elsewhere, FetchOrigin;
 /// absent, RemoteMissing. With push on `intent` never changes the answer. `remote` is read only on the push-on,
-/// `local` at expected branch, so publish_with_push passes None on the others; with push off it never changes the
+/// `local` at expected branch, so publish_with_gate passes None on the others; with push off it never changes the
 /// answer.
 pub(crate) fn decide_publish(
     push: bool,
