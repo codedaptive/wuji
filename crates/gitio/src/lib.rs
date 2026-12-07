@@ -1,6 +1,7 @@
 //! gitio: see the Wuji mission (Layout).
 //! Past the 150-line limit because it is the crate's only bridge: one line per file of a flat crate, and nothing else.
 
+mod admin_dir_of;
 mod baseline_query;
 mod commit_info;
 mod commit_info_from_details;
@@ -113,6 +114,7 @@ mod push_outcome;
 mod push_outcome_from_vcs;
 mod push_ref;
 mod push_refusal;
+mod realpath_forgiving;
 mod ref_list_from_values;
 mod ref_moves_from_updates;
 mod ref_pushes_from_push_refs;
@@ -163,6 +165,7 @@ pub use oid::Oid;
 pub use operation_label::OperationLabel;
 pub use patch_id::PatchId;
 pub use path_kind::PathKind;
+pub use path_text::path_text;
 pub use person::Person;
 pub use push_lease::PushLease;
 pub use push_outcome::PushOutcome;
@@ -179,6 +182,8 @@ pub use update_refs_outcome::UpdateRefsOutcome;
 pub use version::Version;
 pub use worktree::Worktree;
 
+#[cfg(test)]
+mod admin_dir_of_tests;
 #[cfg(test)]
 mod commit_info_from_details_tests;
 #[cfg(test)]

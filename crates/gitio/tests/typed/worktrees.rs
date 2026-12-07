@@ -20,7 +20,7 @@ fn common_dir_from_a_linked_worktree_and_the_main_one_is_the_canonical_shared_st
 /// The relative-gitdir case runs only on git 2.48 or newer, the first with worktree.useRelativePaths; the floor is
 /// 2.46, so on an older git the rest of the test runs without it.
 #[test]
-fn worktree_list_reads_folders_gone_from_disk_and_relative_gitdirs() {
+fn worktree_list_reads_moved_away_folders_relative_gitdirs_and_admin_dirs() {
     let r = repo();
     let base = commit(&r.git, &tree(&r.git, &[("file", b"x\n")]), &[], "base\n");
     set_ref(&r.git, "refs/heads/main", &base);
@@ -38,21 +38,21 @@ fn worktree_list_reads_folders_gone_from_disk_and_relative_gitdirs() {
         relative
     });
     let vanished_path = listed(&vanished);
-    fs::remove_dir_all(&vanished).unwrap();
+    fs::rename(&vanished, r.path.join("moved-away")).unwrap();
 
     let list = r.git.worktree_list().unwrap();
     let flags = |path: &Path| {
         let entry = list.iter().find(|entry| entry.path == path).unwrap();
-        (entry.branch.as_deref(), entry.detached, entry.prunable)
+        (entry.branch.as_deref(), entry.detached, entry.prunable, entry.admin_dir.clone())
     };
     assert_eq!(list.len(), 4 + usize::from(relative.is_some()));
     assert_eq!(list[0].path, listed(&r.path));
-    assert_eq!(flags(&list[0].path), (Some("refs/heads/main"), false, false));
-    assert_eq!(flags(&listed(&topic)), (Some("refs/heads/topic"), false, false));
-    assert_eq!(flags(&listed(&detached)), (None, true, false));
-    assert_eq!(flags(&vanished_path), (None, true, true));
+    assert_eq!(flags(&list[0].path), (Some("refs/heads/main"), false, false, None));
+    assert_eq!(flags(&listed(&topic)), (Some("refs/heads/topic"), false, false, Some(listed(&r.path.join(".git/worktrees/topic")))));
+    assert_eq!(flags(&listed(&detached)), (None, true, false, Some(listed(&r.path.join(".git/worktrees/detached")))));
+    assert_eq!(flags(&vanished_path), (None, true, true, Some(listed(&r.path.join(".git/worktrees/vanished")))));
     if let Some(relative) = relative {
-        assert_eq!(flags(&listed(&relative)), (None, true, false));
+        assert_eq!(flags(&listed(&relative)), (None, true, false, Some(listed(&r.path.join(".git/worktrees/relative")))));
     }
 }
 

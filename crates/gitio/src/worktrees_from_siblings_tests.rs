@@ -14,7 +14,7 @@ fn sibling(root: &str, revision: Option<&str>, branch: Option<&str>) -> SiblingW
 }
 
 /// The expected Worktree; `flags` is [bare, detached, prunable], and every entry but a bare one has HEAD.
-fn worktree(path: &str, branch: Option<&str>, flags: [bool; 3]) -> Worktree {
+fn worktree(path: &str, branch: Option<&str>, flags: [bool; 3], admin_dir: Option<&str>) -> Worktree {
     let [bare, detached, prunable] = flags;
     Worktree {
         path: PathBuf::from(path),
@@ -23,22 +23,26 @@ fn worktree(path: &str, branch: Option<&str>, flags: [bool; 3]) -> Worktree {
         bare,
         detached,
         prunable,
+        admin_dir: admin_dir.map(PathBuf::from),
     }
 }
 
 #[test]
 fn derives_each_worktree_from_its_sibling() {
     let on_disk = |root: &Path| root != Path::new("/w/gone");
+    let admin = |root: &Path| (root == Path::new("/w/d")).then(|| PathBuf::from("/r/.git/worktrees/d"));
     let main = Some("refs/heads/main");
     let topic = Some("refs/heads/t");
     let cases = [
-        ("main on a branch", sibling("/r", Some(HEAD), main), worktree("/r", main, [false, false, false])),
-        ("bare store", sibling("/srv/r.git", None, None), worktree("/srv/r.git", None, [true, true, false])),
-        ("detached", sibling("/w/d", Some(HEAD), None), worktree("/w/d", None, [false, true, false])),
-        ("root gone", sibling("/w/gone", Some(HEAD), topic), worktree("/w/gone", topic, [false, false, true])),
+        ("main on a branch", sibling("/r", Some(HEAD), main), worktree("/r", main, [false, false, false], None)),
+        ("bare store", sibling("/srv/r.git", None, None), worktree("/srv/r.git", None, [true, true, false], None)),
+        ("detached, admin folder named", sibling("/w/d", Some(HEAD), None), {
+            worktree("/w/d", None, [false, true, false], Some("/r/.git/worktrees/d"))
+        }),
+        ("root gone", sibling("/w/gone", Some(HEAD), topic), worktree("/w/gone", topic, [false, false, true], None)),
     ];
     for (name, input, expected) in cases {
-        assert_eq!(worktrees_from_siblings(vec![input], on_disk), Ok(vec![expected]), "{name}");
+        assert_eq!(worktrees_from_siblings(vec![input], on_disk, admin), Ok(vec![expected]), "{name}");
     }
 }
 
@@ -46,7 +50,7 @@ fn derives_each_worktree_from_its_sibling() {
 fn keeps_order_and_refuses_a_revision_that_is_not_a_full_id() {
     let all = vec![sibling("/b", Some(HEAD), None), sibling("/a", Some(HEAD), Some("refs/heads/a"))];
     let paths: Vec<PathBuf> =
-        worktrees_from_siblings(all, |_| true).unwrap().into_iter().map(|worktree| worktree.path).collect();
+        worktrees_from_siblings(all, |_| true, |_| None).unwrap().into_iter().map(|worktree| worktree.path).collect();
     assert_eq!(paths, [PathBuf::from("/b"), PathBuf::from("/a")]);
-    assert!(worktrees_from_siblings(vec![sibling("/r", Some("abc"), None)], |_| true).is_err());
+    assert!(worktrees_from_siblings(vec![sibling("/r", Some("abc"), None)], |_| true, |_| None).is_err());
 }

@@ -1,3 +1,4 @@
+admin_dir_of_tests::names_the_admin_folder_whose_gitdir_is_the_root
 commit_info_from_details_tests::converts_commit_details
 entry_kind_tests::a_clone_equals_its_original
 entry_kind_tests::commit_is_not_an_other_named_commit
