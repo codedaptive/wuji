@@ -62,10 +62,10 @@
     "level": "zone"
   },
   "code": {
-    "after": "1b9e3ddd27f845865b293ee01b4ba884ba4c64d1e24a4dbabe0fea818d9be460",
-    "before": "1b9e3ddd27f845865b293ee01b4ba884ba4c64d1e24a4dbabe0fea818d9be460",
+    "after": "f7a809e690716702813283481c1ab96d65241730e7d1355e2e6329b29608c682",
+    "before": "f7a809e690716702813283481c1ab96d65241730e7d1355e2e6329b29608c682",
     "clean": false,
-    "commit": "26657ed4312a03d5ae5b3f842b77d252d9b935dc",
+    "commit": "3f2c4efa5a5c571e861132cb07d276ce376dfd40",
     "cover": "package",
     "files": {
       ".gitattributes": "c3cb1ed4eb581437f01e2fee5e040112d91c2f31e595a3608652183598fe8858",
@@ -342,7 +342,7 @@
       "crates/testkit/tests/read_git_path_verb_kill_count.rs": "2b39bb4d58140e33c3de42588f7c6567e55eb60813ba522752b43056dfa75f7f",
       "crates/testkit/tests/support.rs": "568557ae39ad4abee808c19b727eb27d65f210670690b4278b2718fd42719f41",
       "llms.txt": "9f7e4a87620b17c2172c155f82fea6ab3ad526f93aa7cd5d5670f973464a967d",
-      "tao.toml": "e61e0fdcde485fb30d8e86bc2baa69b946736ed5b9532c841cc068e91cff6c19"
+      "tao.toml": "0c557f26832e60460efc326d3c30f44b8d73dc96accfe1971283fa0d551b9f97"
     },
     "paths": [],
     "sealed": false
@@ -352,10 +352,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "5bb239ddfd646a55",
+  "id": "1bbda8ea3656a42d",
   "log": {
-    "chars": 3069,
-    "hash": "8597cafe3f610c44fe7b653adf1930dd4ee78d27a1ad03a57a49e990c5f2f647"
+    "chars": 2938,
+    "hash": "52755d2018876fb6036e6d5f334d3284ed27ca1ba57f8927925ae45ff7ab718d"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -365,7 +365,7 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "adb0ef723ca325f48db4b06bfac914bcebe8a775bed1b857a54edb0585449b0f",
+  "signature": "7b887917c667296e11ae6f6cce891934b348fc8d22cd7a1d258d400f278e6ea5",
   "tests": {
     "earlier_list": "d79e5e02f49fe0f7",
     "failed": 0,
@@ -383,11 +383,11 @@
     ]
   },
   "time": {
-    "build_seconds": 1.57,
-    "cpu_seconds": 1.3599999999999999,
+    "build_seconds": 0.22,
+    "cpu_seconds": 1.48,
     "load": null,
-    "started_ms": 1796646700891,
-    "wall_seconds": 14.454295417
+    "started_ms": 1796648976030,
+    "wall_seconds": 14.946468124999999
   },
   "tools": {
     "git": "2.56.0",

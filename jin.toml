@@ -2,7 +2,8 @@
 #   unit         one crate's library tests (--lib), minus cli's `integration::` module;
 #   zone         one crate's tests that run its parts together, inside its own zone;
 #   integration  tests across crates (the *_rit targets and cli's across_kits);
-#   validation   land's validation target (release) and cli's accept suite, the Done list.
+#   validation   land's validation target (release), cli's and snapshot's validation targets (tests that wait on a
+#                real limit) and cli's accept suite, the Done list.
 # covers = "package" takes each crate, the crates it depends on by path, and the files at the top of the repository
 # other than its .md files (SPEC-jin s8).
 # Every check keeps the caller's git out of its tests, as the Makefile does: it sets GIT_CONFIG_GLOBAL=/dev/null and
@@ -237,6 +238,28 @@ id     = "land-validation"
 run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --manifest-path crates/land/Cargo.toml --release --test validation"
 runner = "cargo"
 package = "land"
+covers = "package"
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
+tools  = ["git"]
+level  = "validation"
+
+# cli's tests that wait out a real limit, moved out of cli-zone so zone runs carry no real timeouts (WO-cli-zone-wait).
+[[check]]
+id     = "cli-validation"
+run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --manifest-path crates/cli/Cargo.toml --test validation"
+runner = "cargo"
+package = "cli"
+covers = "package"
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
+tools  = ["git"]
+level  = "validation"
+
+# snapshot's formatter timeout case, which waits out a real 20 s limit, moved out of snapshot-zone (Unix only).
+[[check]]
+id     = "snapshot-validation"
+run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --manifest-path crates/snapshot/Cargo.toml --test validation"
+runner = "cargo"
+package = "snapshot"
 covers = "package"
 env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
 tools  = ["git"]

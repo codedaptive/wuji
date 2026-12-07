@@ -24,8 +24,11 @@ Depends on gitio only. Settled calls: S-1, S-2, S-3 in team/settled.md.
   `FnOnce() -> Result<(), OplogError>`: the caller maps its failures into the arms that exist (Git, Io). Every
   reader of a result takes StepRefused where it takes not-moved, in the same words, except that where those words
   list the refs, or say a ref moved, it says `refused by its step: <why>` instead: a step refusal moves nothing,
-  and no other writer moved anything (SPEC-cli 05 `ccwuji log`). A done record with the op's key
-  returns its result and runs no step (repeat-safe).
+  and no other writer moved anything (SPEC-cli 05 `ccwuji log`). When the step fails and the failed record cannot
+  be written either, the step's error is still the one returned, the write error is dropped, and the intent stays
+  open for the next recover to close failed not-moved, which is true since no ref moved (as with_lock lets the
+  work's error win over the release's). A done record with the op's key returns its result and runs no step
+  (repeat-safe).
   recover treats its open intent as any other (all at old: failed not-moved), and the caller's repeat runs the step
   again, so a step must be safe to repeat. folders' remove and sweep use it (SPEC-folders WO-folders-8).
 - `apply(op)`: (1) if a `done` record with this key exists, return its result and move nothing (repeat-safe);
