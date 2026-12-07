@@ -163,7 +163,10 @@ attempt folders, no state to get stuck in) and §3, SPEC-branch-flow-v5.5 lines 
 ## WO-folders-8: gone is not unreachable (ADR 0046; PLAN-finish-wuji step 4, from the Gortex review)
 A folder that cannot be reached now is not a folder that is gone. Whether a folder can be used and whether it may be
 torn down are separate questions. Only the second removes anything, and only on evidence.
-- **Three answers.** `folder_presence(git, worktree) -> Presence`, for a worktree git lists that has a Wuji record:
+- **Three answers.** `folder_presence(git, worktree) -> Result<Presence, FolderError>`, for a worktree git lists.
+  An entry with no `admin_dir` or no Wuji record (the main working copy among them) is NotAFolder, a record that
+  cannot be read is Io, and one that does not decode is Record: those are faults of the store's own files, not of
+  the folder's reach, so they are errors and never Unreachable. For an entry with a record, the Presence is:
   - `Present`: its root answers lstat as a folder.
   - `Gone {evidence}`: its root's lstat answers not found, and the nearest ancestor of the root that answers lstat
     is on the volume the record says the folder was made on. The walk up stops at the first ancestor that answers;
@@ -188,10 +191,17 @@ torn down are separate questions. Only the second removes anything, and only on 
   record and the lock file are found at the entry's `admin_dir` (SPEC-gitio worktree_list), since the folder
   cannot be asked; the branch must be joined as for a present folder, and then the teardown below runs.
   Unreachable: refused (FolderUnreachable, naming the folder and why), nothing changed.
-- **sweep_refs.** Every worktree git lists keeps its branch, whatever its presence, as before. Before refs are
-  picked, each listed Wuji folder that is Gone and whose branch is joined is torn down as below, and its branch and
-  snapshot ref are then picked with the rest, in the one folder-sweep-refs op. Each Unreachable folder is answered
-  by name with its why, and nothing of it is touched.
+- **sweep_refs.** Every worktree git lists keeps its branch, whatever its presence, as before, with one exception:
+  the picks count the branch of each listed Wuji folder that is Gone and joined as free, so its branch and snapshot
+  ref are picked with the rest, in the one folder-sweep-refs op, and the op's step tears those folders down (the
+  order below) before the refs move. The step takes them in turn and stops at the first whose removal git refuses;
+  its error names that folder, the op closes failed with no ref moved, and the next sweep finishes the folders
+  already torn down by the ordinary rule, since their branches then have no worktree. Each Unreachable folder is
+  answered by name with its why, and nothing of it is touched.
+- **Which folder.** A gone folder cannot answer for its repository, so the caller's git is the store of the
+  repository the verb runs in. The entry is the `worktree_list` entry whose root equals the given path made
+  absolute and read as gitio reads a relative `gitdir` (the longest existing prefix canonicalized, the missing rest
+  as given); its `admin_dir` holds the record. No such entry is NotAFolder, as before.
 - **The teardown's order** is fixed and journalled:
   1. the op's intent is written, its values naming each folder with `present` or `gone`, and for a gone one the
      record's volume and the ancestor's path and volume;
