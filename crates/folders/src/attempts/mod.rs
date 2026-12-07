@@ -6,6 +6,7 @@
 
 mod attempt;
 mod attempt_refs_left;
+mod attempt_teardowns;
 mod attempts_of;
 mod attempts_remaining;
 mod drop_attempts;
@@ -59,6 +60,7 @@ mod request_held_tests;
 mod unsaved_attempts_tests;
 
 pub use attempt::Attempt;
+pub(crate) use attempt_teardowns::attempt_teardowns;
 pub use attempts_of::attempts_of;
 pub(crate) use attempts_remaining::attempts_remaining;
 pub use drop_attempts::drop_attempts;

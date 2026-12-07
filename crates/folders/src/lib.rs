@@ -12,6 +12,7 @@ pub mod presence;
 pub mod record;
 pub mod remove;
 pub mod sweep;
+mod teardown;
 
 #[cfg(test)]
 mod test_ref_pairs;
@@ -28,7 +29,5 @@ pub use need::{gaps, need, need_records, requests_made, NeedLog, NeedRecord};
 pub use plan::{FreeDisk, SweepEstimate, SystemFreeDisk, DEFAULT_FLOOR_BYTES};
 pub use presence::{folder_presence, GoneEvidence, Presence};
 pub use record::{FolderKind, FolderRecord, RecordedBase, RequestPartner};
-pub use remove::remove;
-pub use sweep::{
-    sweep_build, sweep_refs, sweep_refs_named, SweepBuildOutcome, SweptRefs, UnreachableFolder, DEFAULT_BUILD_DIR,
-};
+pub use remove::{remove, Removed};
+pub use sweep::{sweep_build, sweep_refs, SweepBuildOutcome, SweptRefs, UnreachableFolder, DEFAULT_BUILD_DIR};

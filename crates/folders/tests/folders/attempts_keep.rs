@@ -100,7 +100,7 @@ fn a_request_branch_moved_on_is_request_moved_on_with_nothing_changed() {
 }
 
 #[test]
-fn an_untracked_file_is_gits_refusal_with_the_op_not_run_and_a_repeat_after_cleaning_finishes() {
+fn an_untracked_file_is_gits_refusal_with_the_op_failed_step_refused_and_a_repeat_after_cleaning_finishes() {
     let a = Attempts::with(3);
     let head = a.f.head.clone();
     write(&a.folder(3), "kit/zone/untracked", b"must survive\n");
@@ -114,7 +114,14 @@ fn an_untracked_file_is_gits_refusal_with_the_op_not_run_and_a_repeat_after_clea
     assert_eq!(fs::read(a.dir.join("try-3/kit/zone/untracked")).unwrap(), b"must survive\n");
     for k in 1..=3 { assert_eq!(a.f.git.read_ref(&try_ref(k)).unwrap(), Some(head.clone()), "try {k}"); }
     assert_eq!(a.f.git.read_ref(REQ_REF).unwrap(), Some(head.clone()));
-    assert_eq!(records(&a.f).len(), start);
+    let ops = records(&a.f);
+    let ops = &ops[start..];
+    assert_eq!(ops.len(), 2, "the op's intent and its failed record");
+    assert_eq!(ops[0].phase, OpPhase::Intent);
+    assert_eq!(ops[1].phase, OpPhase::Failed);
+    assert_eq!(ops[0].op_id, ops[1].op_id);
+    assert_eq!(ops[1].kind, "folder-keep");
+    assert!(matches!(&ops[1].result, Some(OpResult::StepRefused { why }) if !why.is_empty()), "{:?}", ops[1].result);
     fs::remove_file(a.dir.join("try-3/kit/zone/untracked")).unwrap();
     assert_eq!(a.keep(&a.f.git, 2, ALL_SAVED).unwrap(), (head.clone(), head.clone()));
     assert_attempts_gone(&a);

@@ -14,7 +14,7 @@ use std::{fs, path::PathBuf};
 /// In a child: a saved remove of WUJI_TEST_FOLDER under the caller's lock.
 // Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
 #[cfg(unix)]
-fn remove_in_child() -> Result<(), FolderError> {
+fn remove_in_child() -> Result<folders::Removed, FolderError> {
     let (git, common) = worker_git();
     caller(&git, &common, || folders::remove(&git, &PathBuf::from(given("WUJI_TEST_FOLDER")), true, &[], None, ACTOR))
 }
@@ -29,7 +29,7 @@ fn joined_saved_remove_deletes_folder_branch_and_snapshot_in_one_exact_op_and_re
     let record = fs::read(m.git_dir.join("wuji-folder.json")).unwrap();
     let mut expected_refs = refs(&m.f.git); expected_refs.remove(BRANCH); expected_refs.remove(SNAP);
     let start = records(&m.f).len();
-    m.remove().unwrap();
+    assert!(matches!(m.remove().unwrap(), folders::Removed::Present));
     assert!(!m.folder.exists());
     assert_eq!(refs(&m.f.git), expected_refs);
     let ops = records(&m.f);
@@ -38,7 +38,7 @@ fn joined_saved_remove_deletes_folder_branch_and_snapshot_in_one_exact_op_and_re
     assert_eq!(ops[start].reason, format!("remove folder branch {BRANCH}"));
     recreate(&m, &record); m.snapshot();
     let start = records(&m.f).len();
-    m.remove().unwrap();
+    assert!(matches!(m.remove().unwrap(), folders::Removed::Present));
     assert!(!m.folder.exists());
     assert_eq!(refs(&m.f.git), expected_refs);
     let ops = records(&m.f);
@@ -60,7 +60,7 @@ fn unsaved_refused_files_and_invalid_folder_states_preserve_real_work_refs_index
             "untracked" => { write(&m.folder, "local-only", b"must survive\n"); }
             _ => {}
         }
-        let before = observe(&m);
+        let before = observe(&m); let start = records(&m.f).len();
         let refused = if case == "cap" { vec![PathBuf::from("large-file")] } else { vec![] };
         let error = caller(&m.f.git, &m.f.common, || folders::remove(&m.f.git, &m.folder, case != "unsaved", &refused, Some(17), ACTOR)).expect_err(case);
         match (case, error) {
@@ -78,8 +78,86 @@ fn unsaved_refused_files_and_invalid_folder_states_preserve_real_work_refs_index
             }
             (_, other) => panic!("{case}: wrong refusal {other:?}"),
         }
-        assert_eq!(observe(&m), before, "{case}");
+        let mut after = observe(&m);
+        if case == "untracked" {
+            // git refused inside the op's step: its intent and a step-refused record are logged, and no ref moved.
+            let ops = records(&m.f);
+            assert_eq!(ops.len(), start + 2);
+            assert_eq!((ops[start].phase, ops[start + 1].phase), (oplog::OpPhase::Intent, oplog::OpPhase::Failed));
+            assert!(matches!(&ops[start + 1].result, Some(oplog::OpResult::StepRefused { why }) if why.contains("untracked")));
+            after.log = before.log.clone();
+        } else {
+            assert_eq!(records(&m.f).len(), start, "{case}");
+        }
+        assert_eq!(after, before, "{case}");
     }
+}
+
+#[cfg(unix)]
+#[test]
+fn remove_gone_joined_folder_tears_down_entry_and_refs_in_one_op() {
+    use std::os::unix::fs::MetadataExt;
+    let m = Removal::new(); m.snapshot();
+    let volume = fs::symlink_metadata(&m.folder).unwrap().dev();
+    let parent = fs::canonicalize(m.folder.parent().unwrap()).unwrap();
+    let entry = worktree(&m.f.git, BRANCH);
+    let admin = entry.admin_dir.unwrap();
+    let start = records(&m.f).len();
+    fs::remove_dir_all(&m.folder).unwrap();
+    let result = caller(&m.f.git, &m.f.common, || folders::remove(&m.f.git, &m.folder, false, &[], None, ACTOR)).unwrap();
+    match result {
+        folders::Removed::Gone { evidence } => {
+            assert_eq!(evidence.record_volume, volume);
+            assert_eq!(evidence.ancestor_volume, volume);
+            assert_eq!(fs::canonicalize(evidence.ancestor).unwrap(), parent);
+        }
+        other => panic!("expected gone: {other:?}"),
+    }
+    assert!(m.f.git.worktree_list().unwrap().iter().all(|w| w.branch.as_deref() != Some(BRANCH)));
+    assert!(!admin.exists());
+    assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), None);
+    assert_eq!(m.f.git.read_ref(SNAP).unwrap(), None);
+    assert_delete_pair(&records(&m.f)[start..], "folder-remove", &[BRANCH, SNAP], &m.f.head);
+    let expected = gone_values(&entry.path, volume);
+    assert_eq!(values_from(&m.f, start), [expected.clone(), expected], "intent and done name the evidence");
+}
+
+#[cfg(unix)]
+#[test]
+fn remove_refuses_unreachable_request_without_changing_its_state() {
+    let f = crate::support::Fixture::new();
+    let (parent, folder) = nested_request(&f);
+    let record_file = folders::record::record_path(&f.git.git_dir(&folder).unwrap());
+    let before_record = fs::read(&record_file).unwrap();
+    let before_refs = refs(&f.git); let before_log = log(&f);
+    let guard = DenyAccess::new(&parent);
+    assert_eq!(fs::symlink_metadata(&folder).unwrap_err().kind(), std::io::ErrorKind::PermissionDenied);
+    let error = caller(&f.git, &f.common, || folders::remove(&f.git, &folder, true, &[], None, ACTOR)).unwrap_err();
+    assert!(matches!(error, FolderError::FolderUnreachable { path, why } if path == folder && !why.is_empty()));
+    drop(guard);
+    assert_eq!(refs(&f.git), before_refs);
+    assert_eq!(fs::read(&record_file).unwrap(), before_record);
+    assert_eq!(fs::read(folder.join("kit/zone/file")).unwrap(), b"zone\n");
+    assert_eq!(log(&f), before_log);
+}
+
+#[cfg(unix)]
+#[test]
+fn remove_refuses_gone_folder_on_another_recorded_volume_without_changes() {
+    use std::os::unix::fs::MetadataExt;
+    let m = Removal::new(); m.snapshot();
+    let volume = fs::symlink_metadata(&m.folder).unwrap().dev();
+    let record = m.git_dir.join("wuji-folder.json");
+    edit_volume(&record, volume, Some(volume.checked_add(1).unwrap()));
+    let before_record = fs::read(&record).unwrap();
+    let before_refs = refs(&m.f.git); let before_log = log(&m.f);
+    let entry = worktree(&m.f.git, BRANCH);
+    fs::remove_dir_all(&m.folder).unwrap();
+    assert!(matches!(m.remove(), Err(FolderError::FolderUnreachable { path, why }) if path == m.folder && !why.is_empty()));
+    assert_eq!(refs(&m.f.git), before_refs);
+    assert_eq!(fs::read(record).unwrap(), before_record);
+    assert_eq!(log(&m.f), before_log);
+    assert_eq!(worktree(&m.f.git, BRANCH).path, entry.path);
 }
 
 #[test]
@@ -122,26 +200,62 @@ fn repeated_remove_with_branch_moved_after_worktree_removal_refuses_and_keeps_th
     let m = Removal::new(); m.snapshot();
     let record = fs::read(m.git_dir.join("wuji-folder.json")).unwrap();
     m.remove().unwrap(); recreate(&m, &record); m.snapshot();
-    let before_log = log(&m.f); let next = child(&m.f, "branch raced on repeat");
+    let start = records(&m.f).len(); let next = child(&m.f, "branch raced on repeat");
     let (mut child, _, _) = instrument(&m.f, "move-ref", BRANCH, &next, "removal::remove_branch_raced_shimmed_child");
     assert_child_passed(&child.env("WUJI_TEST_FOLDER", &m.folder).output().unwrap());
     assert!(!m.folder.exists()); assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), Some(next));
     assert_eq!(m.f.git.read_ref(SNAP).unwrap(), Some(m.f.head.clone()));
-    assert_eq!(log(&m.f), before_log, "Repeated appends no second removal Intent when the branch is elsewhere");
+    let ops = records(&m.f);
+    assert_eq!(ops.len(), start + 2);
+    assert_eq!(ops[start].kind, "folder-remove");
+    assert_eq!(ops[start].phase, oplog::OpPhase::Intent);
+    assert_eq!(ops[start + 1].op_id, ops[start].op_id);
+    assert!(matches!(&ops[start + 1].result, Some(oplog::OpResult::Stale { refname, actual: Some(_) }) if refname == BRANCH));
 }
 
 // Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
 #[cfg(unix)]
 #[test]
-fn post_worktree_removal_git_and_oplog_errors_are_typed_without_deleting_either_ref() {
-    for action in ["git-error", "oplog-error"] {
-        let m = Removal::new(); m.snapshot();
-        let before_refs = refs(&m.f.git);
-        let (mut child, marker, _) = instrument(&m.f, action, SNAP, &m.f.head, "removal::remove_post_removal_error_shimmed_child");
-        assert_child_passed(&child.env("WUJI_TEST_FOLDER", &m.folder).output().unwrap());
-        assert_eq!(fs::read(marker).unwrap(), b"removed\n"); assert!(!m.folder.exists());
-        assert_eq!(refs(&m.f.git), before_refs);
-    }
+fn post_worktree_removal_git_error_is_typed_without_deleting_either_ref() {
+    let m = Removal::new(); m.snapshot();
+    let before_refs = refs(&m.f.git);
+    let (mut child, marker, _) = instrument(&m.f, "git-error", SNAP, &m.f.head, "removal::remove_post_removal_error_shimmed_child");
+    assert_child_passed(&child.env("WUJI_TEST_FOLDER", &m.folder).output().unwrap());
+    assert_eq!(fs::read(marker).unwrap(), b"removed\n"); assert!(!m.folder.exists());
+    assert_eq!(refs(&m.f.git), before_refs);
+}
+
+#[cfg(unix)]
+#[test]
+fn remove_reports_lock_writeback_failure_after_git_refuses() {
+    use std::os::unix::fs::PermissionsExt;
+    let m = Removal::new(); m.snapshot();
+    let entry = worktree(&m.f.git, BRANCH);
+    let admin = entry.admin_dir.as_ref().unwrap();
+    let before_refs = refs(&m.f.git);
+    let start = records(&m.f).len();
+    let (mut child, _, _) = instrument(&m.f, "refuse-readonly", "", &m.f.head, "removal::remove_lock_writeback_failure_shimmed_child");
+    let output = child.env("WUJI_TEST_FOLDER", &m.folder).env("WUJI_TEST_ADMIN", admin).output();
+    fs::set_permissions(admin, fs::Permissions::from_mode(0o755)).unwrap();
+    assert_child_passed(&output.unwrap());
+    assert!(!admin.join("locked").exists());
+    assert!(m.f.git.worktree_list().unwrap().iter().any(|w| w.path == entry.path));
+    assert_eq!(refs(&m.f.git), before_refs);
+    let ops = records(&m.f);
+    assert_eq!(ops.len(), start + 2);
+    assert_eq!(ops[start].phase, oplog::OpPhase::Intent);
+    assert_eq!(ops[start + 1].phase, oplog::OpPhase::Failed);
+    assert_eq!(ops[start].op_id, ops[start + 1].op_id);
+    assert!(matches!(&ops[start + 1].result, Some(oplog::OpResult::StepRefused { why }) if why.contains("locked")));
+}
+
+#[cfg(unix)]
+#[test]
+#[ignore = "runs only as the shimmed child of remove_reports_lock_writeback_failure_after_git_refuses"]
+fn remove_lock_writeback_failure_shimmed_child() {
+    let locked = PathBuf::from(given("WUJI_TEST_ADMIN")).join("locked");
+    let error = remove_in_child().unwrap_err();
+    assert!(matches!(&error, FolderError::Io { path, .. } if *path == locked), "{error:?}");
 }
 
 // Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
@@ -173,13 +287,14 @@ fn remove_branch_raced_shimmed_child() {
 // Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
 #[cfg(unix)]
 #[test]
-#[ignore = "runs only as the shimmed child of post_worktree_removal_git_and_oplog_errors_are_typed_without_deleting_either_ref"]
+#[ignore = "runs only as the shimmed child of post_worktree_removal_git_error_is_typed_without_deleting_either_ref"]
 fn remove_post_removal_error_shimmed_child() {
-    let action = given("WUJI_TEST_ACTION");
-    match (action.as_str(), remove_in_child().expect_err(&action)) {
-        ("git-error", FolderError::Git(error)) => { assert_eq!(error.code, Some(67)); assert!(error.stderr.contains("fixture common-dir error")); }
-        ("oplog-error", FolderError::Oplog(_)) => {}
-        (_, other) => panic!("{action}: wrong error {other:?}"),
+    match remove_in_child().expect_err("git-error") {
+        FolderError::Oplog(oplog::OplogError::Git(error)) => {
+            assert_eq!(error.code, Some(67));
+            assert!(error.stderr.contains("fixture common-dir error"), "{error:?}");
+        }
+        other => panic!("git-error: wrong error {other:?}"),
     }
 }
 

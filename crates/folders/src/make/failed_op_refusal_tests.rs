@@ -1,9 +1,10 @@
-//! ref_moved_from: a Stale result is RefMoved naming its ref and value; any other result is None.
+//! failed_op_refusal: a Stale result is RefMoved naming its ref and value; StepRefused is StepRefused with its why;
+//! any other result is None.
 
 use gitio::Oid;
 use oplog::{OpPhase, OpRecord, OpResult, RefMove};
 
-use super::ref_moved_from::ref_moved_from;
+use super::failed_op_refusal::failed_op_refusal;
 use super::FolderError;
 
 const TIP: &str = "0123456789abcdef0123456789abcdef01234567";
@@ -33,7 +34,7 @@ fn stale_with_a_value_names_the_ref_and_where_it_is() {
         refname: "refs/wuji/snap/folders/r1".to_string(),
         actual: Some(Oid::parse("2222222222222222222222222222222222222222").unwrap()),
     };
-    match ref_moved_from(&record(OpPhase::Failed, Some(stale))) {
+    match failed_op_refusal(&record(OpPhase::Failed, Some(stale))) {
         Some(FolderError::RefMoved { refname, at }) => {
             assert_eq!(refname, "refs/wuji/snap/folders/r1");
             assert_eq!(at, Some(Oid::parse("2222222222222222222222222222222222222222").unwrap()));
@@ -48,7 +49,7 @@ fn stale_with_no_value_says_the_ref_is_absent() {
         refname: "refs/heads/req/folders/r1".to_string(),
         actual: None,
     };
-    match ref_moved_from(&record(OpPhase::Failed, Some(stale))) {
+    match failed_op_refusal(&record(OpPhase::Failed, Some(stale))) {
         Some(FolderError::RefMoved { refname, at }) => {
             assert_eq!(refname, "refs/heads/req/folders/r1");
             assert_eq!(at, None);
@@ -59,18 +60,21 @@ fn stale_with_no_value_says_the_ref_is_absent() {
 
 #[test]
 fn moved_is_none() {
-    assert!(ref_moved_from(&record(OpPhase::Done, Some(OpResult::Moved))).is_none());
+    assert!(failed_op_refusal(&record(OpPhase::Done, Some(OpResult::Moved))).is_none());
 }
 
 #[test]
-fn step_refused_is_none() {
+fn step_refused_is_step_refused_with_its_why() {
     let refused = OpResult::StepRefused {
         why: "the guard refused the step".to_string(),
     };
-    assert!(ref_moved_from(&record(OpPhase::Failed, Some(refused))).is_none());
+    match failed_op_refusal(&record(OpPhase::Failed, Some(refused))) {
+        Some(FolderError::StepRefused { why }) => assert_eq!(why, "the guard refused the step"),
+        other => panic!("expected StepRefused, got {other:?}"),
+    }
 }
 
 #[test]
 fn no_result_is_none() {
-    assert!(ref_moved_from(&record(OpPhase::Intent, None)).is_none());
+    assert!(failed_op_refusal(&record(OpPhase::Intent, None)).is_none());
 }
