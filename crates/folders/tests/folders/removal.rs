@@ -72,7 +72,10 @@ fn unsaved_refused_files_and_invalid_folder_states_preserve_real_work_refs_index
             }
             ("detached" | "unborn" | "no-record" | "wrong-branch", FolderError::NotAFolder { path, reason }) => { assert_eq!(path, m.folder); assert!(!reason.is_empty()); }
             ("missing-zone", FolderError::ZoneBranchMissing { branch }) => assert_eq!(branch, "zone/red"),
-            ("untracked", FolderError::Git(error)) => { assert!(error.code.is_some_and(|c| c != 0)); assert!(error.stderr.contains("untracked"), "{error:?}"); }
+            ("untracked", FolderError::Git(error)) => {
+                assert!(error.code.is_some_and(|c| c != 0)); assert!(error.stderr.contains("untracked"), "{error:?}");
+                assert_eq!(fs::read(m.git_dir.join("locked")).unwrap(), b"ccwuji folder\n");
+            }
             (_, other) => panic!("{case}: wrong refusal {other:?}"),
         }
         assert_eq!(observe(&m), before, "{case}");

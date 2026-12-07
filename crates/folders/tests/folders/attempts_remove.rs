@@ -30,6 +30,7 @@ fn assert_removed(a: &Attempts) {
 #[test]
 fn an_attempt_branch_left_with_no_folder_is_attempts_remain_naming_it_with_nothing_changed() {
     let a = Attempts::with(1);
+    run(&a.f.git, &["worktree", "unlock", a.folder(1).to_str().unwrap()]);
     run(&a.f.git, &["worktree", "remove", a.folder(1).to_str().unwrap()]);
     assert_attempts_remain(&a, vec![try_ref(1)]);
 }

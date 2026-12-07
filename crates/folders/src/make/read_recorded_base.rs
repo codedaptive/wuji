@@ -11,5 +11,5 @@ use crate::record::RecordedBase;
 /// The base and partners of the record at record_path(`git_dir`), partners empty for a record without them; None
 /// when there is no record file. A read failure is Io; text that is not a record is Record, both naming the file.
 pub fn read_recorded_base(git_dir: &Path) -> Result<Option<RecordedBase>, FolderError> {
-    Ok(read_record_and_partners(git_dir)?.map(|(record, partners)| RecordedBase { base: record.base, partners }))
+    Ok(read_record_and_partners(git_dir)?.map(|(record, _, partners)| RecordedBase { base: record.base, partners }))
 }

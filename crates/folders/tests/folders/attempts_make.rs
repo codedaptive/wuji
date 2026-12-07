@@ -25,7 +25,16 @@ fn three_attempts_sit_beside_the_request_branch_each_on_its_try_branch_at_the_re
         let folder = a.dir.join(format!("try-{k}"));
         assert_eq!(a.f.git.read_ref(&try_ref(k)).unwrap(), Some(a.f.head.clone()));
         assert_ordinary(&a.f.git, &folder, &format!("try/red/one/{k}"), &a.f.head, &["kit/zone"]);
-        assert_eq!(read_folder_record(&a.f.git.git_dir(&folder).unwrap()).unwrap(), Some(expected(&a, k)));
+        let git_dir = a.f.git.git_dir(&folder).unwrap();
+        assert_eq!(read_folder_record(&git_dir).unwrap(), Some(expected(&a, k)));
+        assert_eq!(fs::read(git_dir.join("locked")).unwrap(), b"ccwuji folder\n");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            let volume = fs::symlink_metadata(&folder).unwrap().dev();
+            let record = fs::read_to_string(folders::record::record_path(&git_dir)).unwrap();
+            assert!(record.contains(&format!("\"parent\":\"req/red/one\",\"volume\":\"{volume}\"")), "{record}");
+        }
     }
     let ops = records(&a.f);
     assert_eq!(ops.len(), start + 6);

@@ -1,6 +1,6 @@
 //! Sweeps: idle folders' build dirs, and refs: closed requests' snapshot refs (attempts' included), replay-record
 //! refs of zones the caller no longer lists, joined leftover request branches with their snapshot refs, and refs the
-//! caller names.
+//! caller names; a ref sweep also names the listed folders it cannot reach, touching nothing of them.
 
 mod closed_snap_refs;
 mod default_build_dir;
@@ -16,7 +16,10 @@ mod sweep_build;
 mod sweep_build_outcome;
 mod sweep_pick;
 mod sweep_refs;
+mod sweep_refs_named;
 mod sweep_refs_op;
+mod swept_refs;
+mod unreachable_folder;
 
 #[cfg(test)]
 mod closed_snap_refs_tests;
@@ -49,4 +52,7 @@ pub use sweep_build::sweep_build;
 pub use sweep_build_outcome::SweepBuildOutcome;
 pub(crate) use sweep_pick::sweep_pick;
 pub use sweep_refs::sweep_refs;
+pub use sweep_refs_named::sweep_refs_named;
 pub(crate) use sweep_refs_op::sweep_refs_op;
+pub use swept_refs::SweptRefs;
+pub use unreachable_folder::UnreachableFolder;

@@ -21,8 +21,9 @@ use crate::record::{FolderKind, FolderRecord};
 /// the folder exists and differs only in its base and needed paths, refills it (untouched when its index has unmerged
 /// entries) and answers its record; refuses a different folder, the request branch checked out elsewhere, and free disk
 /// under the floor, all before the branch is made, so a refused folder leaves no branch; makes the branch through
-/// make_branch; adds the worktree detached at the tip and points its HEAD at the branch; then writes the record and
-/// fills the folder. The steps after reading the tip are make_or_refill's.
+/// make_branch; adds the worktree detached at the tip and points its HEAD at the branch; then writes git's lock
+/// file, then the record with the folder's volume, and fills the folder. The steps after reading the tip are
+/// make_or_refill's.
 ///
 /// The caller runs oplog::recover first, as apply requires.
 pub fn make_request_folder(

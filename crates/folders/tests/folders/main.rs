@@ -11,6 +11,7 @@
 mod support;
 mod partner_base;
 mod make;
+mod presence;
 mod build_output;
 mod repeat;
 mod need;

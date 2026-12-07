@@ -22,10 +22,10 @@ use crate::record::FolderRecord;
 /// Adds `path` to the folder at `folder` for `actor`, who asked and is written to the needs.jsonl line: cleans it
 /// through need_path, which refuses a path gitio's sparse_add would refuse only after the record was written, so a
 /// refused path writes nothing. Under the folders lock, keyed `folders:need:<git dir>`: reads the folder's record
-/// and partners, refusing a worktree with none as NotAFolder; writes the record with `path` added to needed_paths,
-/// and the partners it read, unless the path is already there; appends the widening's line (need_record_for, at
-/// the time now) to `<common>/wuji/needs.jsonl`; then adds `path` to the cone with sparse_add, unless git_cone leaves
-/// nothing: a top-level file is left out (cone mode already checks those out and git's cone-mode add refuses
+/// with its volume and partners, refusing a worktree with none as NotAFolder; writes the record with `path` added
+/// to needed_paths, and the volume and partners it read, unless the path is already there; appends the widening's
+/// line (need_record_for, at the time now) to `<common>/wuji/needs.jsonl`; then adds `path` to the cone with
+/// sparse_add, unless git_cone leaves nothing: a top-level file is left out (cone mode already checks those out and git's cone-mode add refuses
 /// them, so the record alone carries it); a nested file widens the cone by its parent folder (SPEC-folders, "What
 /// goes to git's cone"). Returns the record as it now is.
 ///
@@ -43,13 +43,13 @@ pub fn need(git: &Git, folder: &Path, path: &str, actor: &str, pids: &dyn PidPro
     let git_dir = git.git_dir(folder).map_err(FolderError::Git)?;
     let common = git.common_dir().map_err(FolderError::Git)?;
     with_folders_lock(git, &common, &format!("folders:need:{}", git_dir.display()), pids, || {
-        let (existing, partners) = read_record_and_partners(&git_dir)?.ok_or_else(|| FolderError::NotAFolder {
+        let (existing, volume, partners) = read_record_and_partners(&git_dir)?.ok_or_else(|| FolderError::NotAFolder {
             path: folder.to_path_buf(),
             reason: "a worktree with no Wuji folder record".to_string(),
         })?;
         let record = match add_needed(&existing, &clean) {
             Some(new) => {
-                write_folder_record(&git_dir, &new, &partners)?;
+                write_folder_record(&git_dir, &new, volume, &partners)?;
                 append_need_line(&common, &need_record_for(&new, &clean, actor, oplog::unix_now()))?;
                 new
             }

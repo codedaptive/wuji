@@ -22,20 +22,20 @@ use oplog::{apply, new_op_id, unix_now, ApplyOutcome};
 
 use super::attempt_refs_left::attempt_refs_left;
 use super::{attempts_of, drop_op, drop_plan, orphan_attempts, Dropped};
-use crate::make::{ref_moved_from, FolderError};
+use crate::make::{ref_moved_from, remove_locked_worktree, FolderError};
 use crate::plan::request_branch;
 
 /// Drops every attempt of `request` in `zone` and returns the attempt numbers dropped, in k order. `saved` is the
-/// caller's answer per attempt, as (k, saved): for an attempt with a folder, snapshot's folder_saved_state(..).saved with
-/// no file refused. Before anything is touched: the names must make a request
-/// branch (Plan), no attempt folder may have lost its branch (OrphanAttempt naming them; next step: remake_orphans,
-/// which the caller runs), and every attempt, with a folder or not, must be saved (AttemptsUnsaved). No attempts and no
-/// orphan folders: Ok(empty), nothing removed and no op logged, which is also what a repeat after a completed drop
-/// finds. Then git removes each folder without force, so git itself refuses modified or untracked files (Git, the op
-/// not run). Then, when there is a branch to delete, the folder-drop-attempts op runs (see apply_drop); with none, no
-/// op is logged. A try branch moved between the read and the op is AttemptRefsLeft, naming the folders already
-/// removed; every attempt branch is kept. The caller holds the lock and runs oplog::recover first;
-/// drop_attempts takes no lock itself.
+/// caller's answer per attempt, as (k, saved): for an attempt with a folder, snapshot's folder_saved_state(..).saved
+/// with no file refused. Before anything is touched: the names must make a request branch (Plan), no attempt folder may
+/// have lost its branch (OrphanAttempt naming them; next step: remake_orphans, which the caller runs), and every
+/// attempt, with a folder or not, must be saved (AttemptsUnsaved). No attempts and no orphan folders: Ok(empty),
+/// nothing removed and no op logged, which is also what a repeat after a completed drop finds. Then each folder's lock
+/// file is deleted and git removes the folder without force (remove_locked_worktree), so git itself refuses modified or
+/// untracked files (Git, that lock file written back, the op not run). Then, when there is a branch to delete, the
+/// folder-drop-attempts op runs (see apply_drop); with none, no op is logged. A try branch moved between the read and
+/// the op is AttemptRefsLeft, naming the folders already removed; every attempt branch is kept. The caller holds the
+/// lock and runs oplog::recover first; drop_attempts takes no lock itself.
 pub fn drop_attempts(
     git: &Git,
     zone: &str,
@@ -55,7 +55,7 @@ pub fn drop_attempts(
     }
     let dropped = drop_plan(&attempts, &orphans, saved)?;
     for folder in &dropped.remove {
-        git.worktree_remove(folder, false).map_err(FolderError::Git)?;
+        remove_locked_worktree(git, folder)?;
     }
     if let Some((first, _)) = dropped.delete.first() {
         apply_drop(git, &format!("refs/heads/{rb}"), first, &dropped, actor)

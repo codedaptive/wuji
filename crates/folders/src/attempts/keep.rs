@@ -24,22 +24,22 @@ use oplog::{apply, new_op_id, unix_now, ApplyOutcome, Op};
 
 use super::attempt_refs_left::attempt_refs_left;
 use super::{attempts_of, keep_op, keep_plan, orphan_attempts, request_held, Kept};
-use crate::make::{ref_moved_from, FolderError};
+use crate::make::{ref_moved_from, remove_locked_worktree, FolderError};
 use crate::plan::{attempt_branch, request_branch};
 
 /// Keeps attempt `k` of `request` in `zone` and returns (the request branch's tip before, the kept tip), so the caller
-/// can move the request folder with move_folder(old, new). `saved` is the caller's answer per attempt to be
-/// dropped, as (k, saved): for an attempt with a folder, snapshot's folder_saved_state(..).saved with no file refused.
-/// Before anything is touched: the request branch must exist (RequestBranchMissing),
-/// attempt k must exist (AttemptMissing, which is also the answer for an orphan k, as it has no branch), no attempt
-/// folder may have lost its branch (OrphanAttempt naming them; next step: remake_orphans, which the caller runs), every
-/// other attempt, with a folder or not, must be saved (AttemptsUnsaved), and the kept tip must descend
-/// from the request tip (RequestMovedOn). Then git removes each attempt folder without force, the kept attempt's last,
-/// so git itself refuses modified or untracked files (Git, the op not run; folders removed before the refused one stay
-/// removed). Then the folder-keep op runs; see apply_keep. A try branch or the request branch moved between the read
-/// and the op is AttemptRefsLeft, naming the folders already removed; every branch is kept. The caller holds the lock
-/// and runs oplog::recover first; keep takes no lock itself. After a completed keep no attempt branch is
-/// left, so a repeat is AttemptMissing.
+/// can move the request folder with move_folder(old, new). `saved` is the caller's answer per attempt to be dropped, as
+/// (k, saved): for an attempt with a folder, snapshot's folder_saved_state(..).saved with no file refused. Before
+/// anything is touched: the request branch must exist (RequestBranchMissing), attempt k must exist (AttemptMissing,
+/// which is also the answer for an orphan k, as it has no branch), no attempt folder may have lost its branch
+/// (OrphanAttempt naming them; next step: remake_orphans, which the caller runs), every other attempt, with a folder or
+/// not, must be saved (AttemptsUnsaved), and the kept tip must descend from the request tip (RequestMovedOn). Then each
+/// attempt folder's lock file is deleted and git removes the folder without force (remove_locked_worktree), the kept
+/// attempt's last, so git itself refuses modified or untracked files (Git, that lock file written back, the op not run;
+/// folders removed before the refused one stay removed). Then the folder-keep op runs; see apply_keep. A try branch or
+/// the request branch moved between the read and the op is AttemptRefsLeft, naming the folders already removed; every
+/// branch is kept. The caller holds the lock and runs oplog::recover first; keep takes no lock itself. After a
+/// completed keep no attempt branch is left, so a repeat is AttemptMissing.
 pub fn keep(
     git: &Git,
     zone: &str,
@@ -71,7 +71,7 @@ pub fn keep(
         return Err(FolderError::RequestMovedOn { branch: rb, attempt: ab });
     }
     for folder in &kept.remove {
-        git.worktree_remove(folder, false).map_err(FolderError::Git)?;
+        remove_locked_worktree(git, folder)?;
     }
     apply_keep(git, &request_ref, &request_tip, &kept, actor).map_err(|e| attempt_refs_left(e, &kept.remove))?;
     Ok((request_tip, kept.tip))

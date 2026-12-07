@@ -1,5 +1,5 @@
-//! Making a folder: a zone's standing folder or a request's, under the folders lock, recorded and filled; reading
-//! and rewriting what a request folder stands on.
+//! Making a folder: a zone's standing folder or a request's, under the folders lock, locked in git, recorded with
+//! its volume and filled; reading and rewriting what a request folder stands on.
 
 mod attach_head;
 mod attempt_refs_left_text;
@@ -29,12 +29,14 @@ mod read_recorded_base;
 mod ref_moved_from;
 mod refill_cone;
 mod refill_folder;
+mod remove_locked_worktree;
 mod repeat;
 mod repeat_decision;
 mod rewrite_request_base;
 mod set_zone_paths;
 mod skip_refill;
 mod with_folders_lock;
+mod write_folder_lock;
 mod write_folder_record;
 mod zone_paths_record;
 mod zone_start;
@@ -87,6 +89,7 @@ pub(crate) use read_record_and_partners::read_record_and_partners;
 pub use read_recorded_base::read_recorded_base;
 pub(crate) use ref_moved_from::ref_moved_from;
 pub(crate) use refill_cone::refill_cone;
+pub(crate) use remove_locked_worktree::remove_locked_worktree;
 pub(crate) use repeat::Repeat;
 pub(crate) use repeat_decision::repeat_decision;
 pub use rewrite_request_base::rewrite_request_base;

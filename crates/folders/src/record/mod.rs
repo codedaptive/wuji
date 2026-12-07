@@ -11,7 +11,9 @@ mod record_error;
 mod record_error_display;
 mod record_json_value;
 mod record_partners;
+mod record_volume;
 mod record_path;
+mod record_read;
 mod recorded_base;
 mod request_partner;
 
@@ -29,9 +31,12 @@ mod parse_record_json_tests;
 mod record_error_display_tests;
 #[cfg(test)]
 mod record_path_tests;
+#[cfg(test)]
+mod record_volume_tests;
 
 pub use decode_folder_record::decode_folder_record;
 pub(crate) use decode_record_and_partners::decode_record_and_partners;
+pub(crate) use record_read::RecordRead;
 pub(crate) use encode_folder_record::encode_folder_record;
 pub(crate) use encode_record_and_partners::encode_record_and_partners;
 pub use folder_kind::FolderKind;
