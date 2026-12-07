@@ -11,9 +11,9 @@ use std::path::PathBuf;
 
 impl Git {
     /// `base`'s tree with each of `paths` taking its entry (mode and object) from `from`, and a path `from` lacks
-    /// removed. A path that is not UTF-8 is refused as Git (path_text's refusal) before anything runs. Built in a
-    /// temporary index, so the folder's index and files are untouched; writes objects, moves no ref. A path starting
-    /// with '-' is taken as it is. A refusal of the paths is
+    /// removed. Each path goes to git as text with '/' separators; a path that is not UTF-8 is refused as Git
+    /// (path_text's refusal) before anything runs. Built in a temporary index, so the folder's index and files are
+    /// untouched; writes objects, moves no ref. A path starting with '-' is taken as it is. A refusal of the paths is
     /// Refused; an answer from git ccvcslib cannot use is Unreadable; git's own failure, a git killed by a signal and
     /// a git that cannot run are Git.
     pub fn tree_with_paths_answered(
@@ -24,7 +24,7 @@ impl Git {
     ) -> Result<Oid, TreeWithPathsAnswerError> {
         let texts = paths
             .iter()
-            .map(|path| path_text(path).map(str::to_string))
+            .map(|path| path_text(path))
             .collect::<Result<Vec<_>, _>>()
             .map_err(TreeWithPathsAnswerError::Git)?;
         let (base, from) = (Revision(base.as_str().to_string()), Revision(from.as_str().to_string()));
