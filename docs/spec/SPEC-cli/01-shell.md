@@ -30,7 +30,9 @@
    evidence: {land: [...], publish: [...]}, save_refuse: [<pattern>...]} (the last two: ADR 0031).
 - `evidence` is the rule of SPEC-land 10. It has no default: without it land and publish refuse. `ccwuji init`
   writes it from repeatable `--require-land <name>` and `--require-publish <name>`, or both lists empty from
-  `--require-none` (refused with either of the others, exit 2). A config written before ADR 0031 has no rule;
+  `--require-none` (refused with either of the others, exit 2). Its optional `hotfix` list (SPEC-land 10 and 11,
+  ADR 0048) comes from repeatable `--require-hotfix <name>`, and `--require-none` writes it empty too; with no
+  `hotfix` key, `ccwuji publish-hotfix` is refused (NoRule). A config written before ADR 0031 has no rule;
   `ccwuji init ... --require-... --replace` adds one.
 - `save_refuse` is the save rule of 02 (`ccwuji save`): path patterns, each matched against the whole path from the
   folder's top (ADR 0034). Each is git's wildmatch with WM_PATHNAME: `*` and `?` never
@@ -109,7 +111,8 @@
 - save is the exception: its key (given or derived) names the lock holder and is reported, and is not passed
   to oplog. oplog finds a repeat by key alone, so a key per folder would make every later save answer already-done
   with its work unsaved; save is repeat-safe (a folder equal to HEAD writes nothing).
-- The landing verbs (06: squash, land, back-out, publish, after-publish, bisect, backup, restore-backup) and
+- The landing verbs (06: squash, land, back-out, publish, publish-hotfix, after-publish, bisect, backup,
+  restore-backup) and
   `ccwuji guard install` are exceptions too, as save is: land's calls take no key and draw their own op
   id, so the key names the lock holder and is reported only. Repeat safety is land's own, never the key: squash
   Same, land Landed, back-out NothingToBackOut, publish by its push intent, after-publish Current for a

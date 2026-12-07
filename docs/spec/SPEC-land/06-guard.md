@@ -64,6 +64,12 @@ binary; the decision is a pure function in land.
   `backward` being whether `new` is an ancestor of `old` (a failed ancestor read counts as not backward, so the
   rule applies) and `names` the names of `new`'s readable records. An origin line with no fact of its own is
   refused (fail closed). The cli's guard-hook calls only these two.
+- A hotfix (11-hotfix.md, ADR 0048): `guard_decide_with_hotfix(hook, input, refs, op_moves, rule, hotfix_rule:
+  Option<&HotfixRule>, evidence) -> GuardVerdict`, beside guard_decide_with_evidence, is that function with one
+  difference. An origin line it would refuse for missing `publish` names passes when hotfix_rule is set and the
+  commit carries every one of its names. Every other line is decided as before. The cli's guard-hook calls it in
+  place of guard_decide_with_evidence, passing the config's hotfix list, so a hotfix's push and its local move pass
+  the guard with only the hotfix names recorded.
 - Refusal text: why (only Wuji moves <ref>), who owns it (the landing surface), what to do (`ccwuji join`, or
   ask for a landing). Exit non-zero, so git aborts the transaction or the push.
 - So a direct `git update-ref`, `git commit` on those branches, and `git push` to them are each refused, and

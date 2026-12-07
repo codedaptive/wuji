@@ -40,6 +40,9 @@ reviews, then records that it did, and Wuji refuses to move the protected branch
     and each `land` name must still be recorded for every member squash of that batch.
   - Example, Bob's: `{"land": ["approval"], "publish": ["ccjin-proven"]}`: a reviewer approves each squash, and
     ccjin's proof is recorded for the integration commit the tests ran on.
+  - `hotfix` (optional; 11-hotfix.md, ADR 0048): each name must be recorded for a hotfix commit before
+    publish_hotfix_checked moves origin to it. It is read as its own `HotfixRule {names}`, so EvidenceRule is
+    unchanged. With no `hotfix` key, a hotfix is refused (NoRule); `--require-none` writes it empty too.
 - `missing_evidence(git, rule: &EvidenceRule, stage: EvidenceStage, commits) -> Result<Vec<EvidenceGap>,
   GitError>`, `EvidenceRule {land, publish}`, `EvidenceStage::{Land | Publish}`, `EvidenceGap {commit, name}`:
   the stage's names each commit lacks, read with `evidence_for`.
