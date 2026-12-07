@@ -4,16 +4,16 @@
 //! texts.
 
 use gitio::{GitError, Oid};
-use oplog::{ChangeId, MortarTrailerError};
+use oplog::{ChangeId, WujiTrailerError};
 
 /// A re-review that git could not answer, or that Wuji refuses.
 #[derive(Debug)]
 pub enum RereviewError {
     /// git could not read a commit, produce the range-diff or a patch ID.
     Git(GitError),
-    /// A commit's Mortar trailers could not be read.
-    Trailers(MortarTrailerError),
-    /// The two commits do not carry one Mortar-Change-Id; None is a commit with no Mortar-Change-Id.
+    /// A commit's Wuji trailers could not be read.
+    Trailers(WujiTrailerError),
+    /// The two commits do not carry one Wuji-Change-Id; None is a commit with no Wuji-Change-Id.
     NotSameChange { reviewed: Oid, reviewed_id: Option<ChangeId>, new: Oid, new_id: Option<ChangeId> },
     /// The commit is a root, so it has no parent to diff from.
     NoParent { commit: Oid },

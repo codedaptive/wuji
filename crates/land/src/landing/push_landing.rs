@@ -1,5 +1,5 @@
 //! push_landing: publish's step 1, the leased push of the landed commit to the remote's origin branch with the batch's
-//! evidence refs in one atomic push, inside its own op's intent so MORTAR_OP rides on it and the guard's pre-push
+//! evidence refs in one atomic push, inside its own op's intent so WUJI_OP rides on it and the guard's pre-push
 //! check finds every move listed.
 //! No sibling unit test: it writes the op log, pushes and reads the remote. Its decisions are push_refusal,
 //! decide_refused_push and push_intent_close (push_refusal_tests, decide_refused_push_tests,
@@ -25,7 +25,7 @@ use std::path::Path;
 /// (expected = origin_at_start, new = the newest member's integration), with each evidence ref's creation listed
 /// after the branch move (the guard's pre-push check allows an evidence ref only as a creation its open intent
 /// lists), with oplog's open_remote_intent, marked with `refs.remote`. Then one atomic push through push_labelled
-/// with the op label `MORTAR_OP=<op id>` (op_label): new onto the remote's `refs/heads/<origin_branch>` leased at
+/// with the op label `WUJI_OP=<op id>` (op_label): new onto the remote's `refs/heads/<origin_branch>` leased at
 /// expected, then each evidence ref at its local id leased absent (a remote already holding it at that id is up to
 /// date). An intent for this move already open or done (publish settles open ones first, and a done push is followed
 /// by step 2, so neither is expected) is PushIntent naming that record, and nothing is pushed. Every ref pushed or up

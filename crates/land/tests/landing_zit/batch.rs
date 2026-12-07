@@ -8,7 +8,7 @@ use std::path::PathBuf;
 const ID_C: &str = "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk";
 
 fn squash(fx: &Fixture, zone: &str, id: &str, file: &str, content: &str) -> Squash {
-    let message = format!("{zone}: squash\n\nMortar-Change-Id: {id}\nMortar-Zone: {zone}\nMortar-Request: r1\n");
+    let message = format!("{zone}: squash\n\nWuji-Change-Id: {id}\nWuji-Zone: {zone}\nWuji-Request: r1\n");
     Squash {
         commit: commit(&fx.git, &tree(&fx.git, &[("a.txt", "base\n"), (file, content)]), std::slice::from_ref(&fx.base), &message),
         change_id: ChangeId::parse(id).unwrap(), source: fx.base.clone(), requests: vec!["r1".into()],

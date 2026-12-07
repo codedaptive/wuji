@@ -1,13 +1,13 @@
-//! request_commits: the subject and Mortar-Request of each commit a squash takes in, as squash_requests reads them.
+//! request_commits: the subject and Wuji-Request of each commit a squash takes in, as squash_requests reads them.
 //! No unit test: it runs git; commit_subject_tests and squash_requests_tests cover what is made of its answer.
 //! tests/squash_zit.rs covers it, in a throwaway repository: the squash message names the request's commit subject.
 
 use crate::squash::{commit_subject, SquashError};
 use gitio::{Git, Oid};
-use oplog::pick_mortar_trailers;
+use oplog::pick_wuji_trailers;
 
-/// (subject, Mortar-Request value) for each commit reachable from `source` and not from `base`, oldest first; None
-/// for a commit with no Mortar-Request. A failed git run is Git; a malformed Mortar-Change-Id is ChangeId.
+/// (subject, Wuji-Request value) for each commit reachable from `source` and not from `base`, oldest first; None
+/// for a commit with no Wuji-Request. A failed git run is Git; a malformed Wuji-Change-Id is ChangeId.
 pub(crate) fn request_commits(
     git: &Git,
     base: &Oid,
@@ -19,7 +19,7 @@ pub(crate) fn request_commits(
         .map(|commit| {
             let message = git.commit_info(commit).map_err(SquashError::Git)?.message;
             let pairs = git.trailers(&message).map_err(SquashError::Git)?;
-            let request = pick_mortar_trailers(&pairs).map_err(SquashError::ChangeId)?.request;
+            let request = pick_wuji_trailers(&pairs).map_err(SquashError::ChangeId)?.request;
             Ok((commit_subject(&message), request))
         })
         .collect()

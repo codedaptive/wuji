@@ -56,7 +56,7 @@ fn push_intent_names_the_record_and_says_what_to_do_whether_open_or_done() {
 
 #[test]
 fn land_is_prefixed_with_publish() {
-    assert_eq!(PublishError::Land(LandError::NoZone { commit: a() }).to_string(), "publish: squash commit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa carries no Mortar-Zone trailer, so its landing cannot name the zone; nothing was moved");
+    assert_eq!(PublishError::Land(LandError::NoZone { commit: a() }).to_string(), "publish: squash commit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa carries no Wuji-Zone trailer, so its landing cannot name the zone; nothing was moved");
 }
 
 #[test]

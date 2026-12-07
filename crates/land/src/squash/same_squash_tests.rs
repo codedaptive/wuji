@@ -6,7 +6,7 @@ use gitio::{CommitInfo, Oid, Person};
 const TREE: &str = "1111111111111111111111111111111111111111";
 const PARENT: &str = "2222222222222222222222222222222222222222";
 const OTHER: &str = "3333333333333333333333333333333333333333";
-const MESSAGE: &str = "land: 1 requests\n\nr1: Add a\n\nMortar-Zone: land\n";
+const MESSAGE: &str = "land: 1 requests\n\nr1: Add a\n\nWuji-Zone: land\n";
 
 /// The one helper building values only a constructor makes (Oid::parse).
 fn oid(hex: &str) -> Oid {
@@ -49,12 +49,12 @@ fn no_parent_is_not_the_same() {
 
 #[test]
 fn a_message_one_char_different_is_not_the_same() {
-    let prior = "land: 1 requests\n\nr1: Add b\n\nMortar-Zone: land\n";
+    let prior = "land: 1 requests\n\nr1: Add b\n\nWuji-Zone: land\n";
     assert!(!same_squash(&info(TREE, &[PARENT], prior), &oid(TREE), &oid(PARENT), MESSAGE));
 }
 
 #[test]
 fn a_message_differing_only_by_a_final_newline_is_not_the_same() {
-    let prior = "land: 1 requests\n\nr1: Add a\n\nMortar-Zone: land";
+    let prior = "land: 1 requests\n\nr1: Add a\n\nWuji-Zone: land";
     assert!(!same_squash(&info(TREE, &[PARENT], prior), &oid(TREE), &oid(PARENT), MESSAGE));
 }

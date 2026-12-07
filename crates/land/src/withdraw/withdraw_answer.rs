@@ -8,7 +8,7 @@ use oplog::ChangeId;
 /// A withdraw's answer when nothing refused it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum WithdrawAnswer {
-    /// The squash ref was deleted: the commit it held and that commit's Mortar-Change-Id (None: it carried none).
+    /// The squash ref was deleted: the commit it held and that commit's Wuji-Change-Id (None: it carried none).
     Withdrawn { commit: Oid, change_id: Option<ChangeId> },
     /// There was no squash ref, so nothing was written; a repeat of a withdraw is already done.
     Absent,

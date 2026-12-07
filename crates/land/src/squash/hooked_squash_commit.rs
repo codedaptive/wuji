@@ -11,7 +11,7 @@
 
 use crate::squash::{hooked_message_reads_back, HookedCommitSquashError, SquashError};
 use gitio::{Git, HookedCommitOutcome, Oid};
-use oplog::{pick_mortar_trailers, MORTAR_CHANGE_ID_KEY};
+use oplog::{pick_wuji_trailers, WUJI_CHANGE_ID_KEY};
 
 /// Commits `tree` with `origin` as its only parent and `composed` as its message through Git::commit_with_hooks
 /// (author and committer None), and returns the commit and the message the hooks left. A refusing hook is
@@ -35,8 +35,8 @@ pub(crate) fn hooked_squash_commit(
         HookedCommitOutcome::Committed { commit, message } => (commit, message),
     };
     let pairs = git.trailers(&hooked).map_err(SquashError::Git)?;
-    if pick_mortar_trailers(&pairs).is_err() {
-        return Err(HookedCommitSquashError::Unreadable { part: MORTAR_CHANGE_ID_KEY.to_string(), message: hooked });
+    if pick_wuji_trailers(&pairs).is_err() {
+        return Err(HookedCommitSquashError::Unreadable { part: WUJI_CHANGE_ID_KEY.to_string(), message: hooked });
     }
     if let Err(part) = hooked_message_reads_back(trailers, &pairs, requests, &hooked) {
         return Err(HookedCommitSquashError::Unreadable { part, message: hooked });

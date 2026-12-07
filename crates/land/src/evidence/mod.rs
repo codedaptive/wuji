@@ -17,6 +17,7 @@ mod evidence_record;
 mod evidence_refname;
 mod evidence_rule;
 mod evidence_stage;
+mod is_evidence_detail;
 mod is_evidence_name;
 mod missing_evidence;
 mod missing_names;
@@ -38,6 +39,8 @@ mod evidence_prefix_tests;
 #[cfg(test)]
 mod evidence_refname_tests;
 #[cfg(test)]
+mod is_evidence_detail_tests;
+#[cfg(test)]
 mod is_evidence_name_tests;
 #[cfg(test)]
 mod missing_names_tests;
@@ -56,6 +59,7 @@ pub use evidence_record::EvidenceRecord;
 pub use evidence_refname::evidence_refname;
 pub use evidence_rule::EvidenceRule;
 pub use evidence_stage::EvidenceStage;
+pub use is_evidence_detail::is_evidence_detail;
 pub use is_evidence_name::is_evidence_name;
 pub use missing_evidence::missing_evidence;
 pub use missing_names::missing_names;

@@ -24,7 +24,7 @@ use std::path::Path;
 /// newest member to the state's commit. Fresh and Append (with a state) first ask `gate` about the squash commit:
 /// Break(refusal) answers Err(refusal) with nothing written. Then Fresh lands the squash onto origin as a new batch
 /// of one. Append answers ZoneInBatch, with nothing written, when a member already holds the zone in the squash's
-/// Mortar-Zone trailer (NoZone without one); else it lands the squash onto the batch tip as the batch's newest
+/// Wuji-Zone trailer (NoZone without one); else it lands the squash onto the batch tip as the batch's newest
 /// member. Landing onto a commit builds the target (the squash for a fast-forward, else a merge commit named after
 /// the zone): conflicted answers Conflicted and writes no state and no op, so the batch is untouched; else the
 /// landing state with the new member is written, then one `land` op moves integration from the commit it was

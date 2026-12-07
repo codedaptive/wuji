@@ -7,10 +7,10 @@
 use crate::landing::LandingStateError;
 use crate::squash::SquashError;
 use gitio::{GitError, Oid};
-use oplog::{MortarTrailerError, OpRecord, OplogError};
+use oplog::{OpRecord, OplogError, WujiTrailerError};
 
 /// A land_batch, back_out, commit_files_with_commit_hooks or publish op refusal. Debug only: SquashError, OplogError,
-/// MortarTrailerError and LandingStateError are neither Clone nor Eq.
+/// WujiTrailerError and LandingStateError are neither Clone nor Eq.
 #[derive(Debug)]
 pub enum LandError {
     /// Reading the origin or integration tip, or checking the merge's attribute source, failed.
@@ -19,11 +19,11 @@ pub enum LandError {
     Git(GitError),
     /// Reading or writing the op log failed, or git failed inside apply.
     Oplog(OplogError),
-    /// The squash commit's Mortar trailers could not be read.
-    Trailers(MortarTrailerError),
+    /// The squash commit's Wuji trailers could not be read.
+    Trailers(WujiTrailerError),
     /// The landing state could not be read, written or removed.
     State(LandingStateError),
-    /// The squash commit carries no Mortar-Zone trailer, so its landing message cannot name the zone.
+    /// The squash commit carries no Wuji-Zone trailer, so its landing message cannot name the zone.
     NoZone { commit: Oid },
     /// Integration is not at origin and no landing state names a landing in flight.
     NoLandingState { origin: Oid, integration: Oid },

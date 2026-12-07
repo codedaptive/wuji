@@ -22,14 +22,14 @@ fn git(repo: &Path, args: &[&str]) -> String {
     String::from_utf8(raw_git(repo, args, &RawGitOpts::default()).stdout).unwrap().trim().to_string()
 }
 
-/// A commit on `parent` writing each (path, content) and carrying `subject` and the Mortar-Change-Id `change`.
+/// A commit on `parent` writing each (path, content) and carrying `subject` and the Wuji-Change-Id `change`.
 fn commit_on(repo: &Path, parent: &str, files: &[(&str, &str)], subject: &str, change: &str) -> String {
     git(repo, &["checkout", "-q", "--detach", parent]);
     for (path, content) in files {
         std::fs::write(repo.join(path), content).unwrap();
         git(repo, &["add", path]);
     }
-    let trailer = format!("Mortar-Change-Id: {change}");
+    let trailer = format!("Wuji-Change-Id: {change}");
     git(repo, &["commit", "-q", "-m", subject, "-m", &trailer]);
     git(repo, &["rev-parse", "HEAD"])
 }
@@ -96,7 +96,7 @@ fn identical_squashes_say_nothing_changed() {
     let reviewed = commit_on(&repo.path, &b, &[("f", REVIEWED_F)], "add f", CHANGE_X);
     // The same tree and parent and one change ID under a different message: a second commit, not a second name.
     let tree = git(&repo.path, &["rev-parse", &format!("{reviewed}^{{tree}}")]);
-    let trailer = format!("Mortar-Change-Id: {CHANGE_X}");
+    let trailer = format!("Wuji-Change-Id: {CHANGE_X}");
     let reworded = git(&repo.path, &["commit-tree", &tree, "-p", &b, "-m", "add f, reworded", "-m", &trailer]);
     assert_ne!(reworded, reviewed);
 
@@ -150,7 +150,7 @@ fn answer_same_patch_for_identical_commits() {
     let b = base(&repo);
     let reviewed = commit_on(&repo.path, &b, &[("f", REVIEWED_F)], "add f", CHANGE_X);
     let tree = git(&repo.path, &["rev-parse", &format!("{reviewed}^{{tree}}")]);
-    let trailer = format!("Mortar-Change-Id: {CHANGE_X}");
+    let trailer = format!("Wuji-Change-Id: {CHANGE_X}");
     let reworded = git(&repo.path, &["commit-tree", &tree, "-p", &b, "-m", "add f, reworded", "-m", &trailer]);
     assert_ne!(reviewed, reworded);
     let reviewed = oid(&reviewed);

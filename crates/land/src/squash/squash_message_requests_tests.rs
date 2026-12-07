@@ -6,7 +6,7 @@
 
 use super::squash_message_requests;
 
-const TRAILERS: &str = "Mortar-Change-Id: klmnopqrstuvwxyzklmnopqrstuvwxyz\nMortar-Zone: land\n\
+const TRAILERS: &str = "Wuji-Change-Id: klmnopqrstuvwxyzklmnopqrstuvwxyz\nWuji-Zone: land\n\
                         Wuji-Squash-Of: 4444444444444444444444444444444444444444\n";
 
 fn with_trailers(text: &str) -> String {

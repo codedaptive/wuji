@@ -44,7 +44,7 @@ fn op_repeated_names_the_key_and_says_nothing_moved() {
 
 #[test]
 fn no_zone_names_the_commit_and_says_nothing_moved() {
-    assert_eq!(LandError::NoZone { commit: a() }.to_string(), "squash commit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa carries no Mortar-Zone trailer, so its landing cannot name the zone; nothing was moved");
+    assert_eq!(LandError::NoZone { commit: a() }.to_string(), "squash commit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa carries no Wuji-Zone trailer, so its landing cannot name the zone; nothing was moved");
 }
 
 #[test]

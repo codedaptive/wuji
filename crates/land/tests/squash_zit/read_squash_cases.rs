@@ -1,10 +1,10 @@
 //! read_squash: a squash land::squash_with_commit_hooks made reads back as the same Squash (requests in message
 //! order, none for a zone without request commits), and reads a legacy Squash-Of trailer; a commit missing
-//! Squash-Of, one with a malformed Mortar-Change-Id, and one with a mismatched request count are refused.
+//! Squash-Of, one with a malformed old Mortar-Change-Id, and one with a mismatched request count are refused.
 
 use crate::fixture::{made, oid, refs, Fixture, ACTOR, ZONE};
 use land::{read_squash, squash_with_commit_hooks, SquashError};
-use oplog::MORTAR_CHANGE_ID_KEY;
+use oplog::WUJI_CHANGE_ID_KEY;
 
 /// A well-formed change ID: 32 letters k..z.
 const CHANGE_ID: &str = "klmnopqrstuvwxyzklmnopqrstuvwxyz";
@@ -49,7 +49,7 @@ fn a_commit_with_legacy_squash_of_reads_its_source() {
     let fx = Fixture::new();
     let commit = commit_with_message(
         &fx,
-        &format!("land: 0 requests\n\n{MORTAR_CHANGE_ID_KEY}: {CHANGE_ID}\n{}: {}\n", oplog::OLD_SQUASH_OF_KEY, fx.base),
+        &format!("land: 0 requests\n\n{WUJI_CHANGE_ID_KEY}: {CHANGE_ID}\n{}: {}\n", oplog::OLD_SQUASH_OF_KEY, fx.base),
     );
 
     let read = read_squash(&fx.land_git(), &oid(&commit)).unwrap();
@@ -64,7 +64,7 @@ fn a_commit_without_wuji_squash_of_is_refused_naming_it() {
     let fx = Fixture::new();
     let commit = commit_with_message(
         &fx,
-        &format!("land: 0 requests\n\nMortar-Change-Id: {CHANGE_ID}\nMortar-Zone: land\n"),
+        &format!("land: 0 requests\n\nWuji-Change-Id: {CHANGE_ID}\nWuji-Zone: land\n"),
     );
 
     let error = read_squash(&fx.land_git(), &oid(&commit)).unwrap_err();
@@ -93,10 +93,10 @@ fn a_malformed_change_id_is_refused_naming_the_commit_and_the_trailer() {
         panic!("expected TrailerMalformed, got {error:?}")
     };
     assert_eq!(named, &oid(&commit));
-    assert_eq!(trailer, MORTAR_CHANGE_ID_KEY);
+    assert_eq!(trailer, WUJI_CHANGE_ID_KEY);
     assert_eq!(value, "not-a-change-id");
     let text = error.to_string();
-    assert!(text.contains(MORTAR_CHANGE_ID_KEY), "{text}");
+    assert!(text.contains(WUJI_CHANGE_ID_KEY), "{text}");
     assert!(text.contains("squash the zone again"), "{text}");
 }
 
@@ -105,7 +105,7 @@ fn request_lines_that_do_not_match_the_count_are_refused() {
     let fx = Fixture::new();
     let commit = commit_with_message(
         &fx,
-        &format!("land: 2 requests\n\n- r1: x\n\nMortar-Change-Id: {CHANGE_ID}\nWuji-Squash-Of: {}\n", fx.base),
+        &format!("land: 2 requests\n\n- r1: x\n\nWuji-Change-Id: {CHANGE_ID}\nWuji-Squash-Of: {}\n", fx.base),
     );
 
     let error = read_squash(&fx.land_git(), &oid(&commit)).unwrap_err();

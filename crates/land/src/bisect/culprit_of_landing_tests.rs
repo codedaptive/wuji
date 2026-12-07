@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 
 use gitio::Oid;
-use oplog::{ChangeId, ChangeIdError, MortarTrailerError, MortarTrailers};
+use oplog::{ChangeId, ChangeIdError, WujiTrailerError, WujiTrailers};
 
 use super::{culprit_of_landing, Culprit, CulpritError};
 
@@ -17,12 +17,12 @@ fn oid(hex_digit: char) -> Oid {
     Oid::parse(&hex_digit.to_string().repeat(40)).unwrap()
 }
 
-fn trailers(id: &str, zone: &str) -> MortarTrailers {
-    MortarTrailers { change_id: Some(ChangeId::parse(id).unwrap()), request: None, zone: Some(zone.to_string()) }
+fn trailers(id: &str, zone: &str) -> WujiTrailers {
+    WujiTrailers { change_id: Some(ChangeId::parse(id).unwrap()), request: None, zone: Some(zone.to_string()) }
 }
 
 /// The landing commit 'c', its first parent '1' and second parent '2', each with its own trailers.
-fn table() -> HashMap<Oid, MortarTrailers> {
+fn table() -> HashMap<Oid, WujiTrailers> {
     HashMap::from([
         (oid('c'), trailers(ID_COMMIT, "commit-zone")),
         (oid('1'), trailers(ID_FIRST, "first-zone")),
@@ -34,7 +34,7 @@ fn table() -> HashMap<Oid, MortarTrailers> {
 fn run(
     commit: &Oid,
     parents: &[Oid],
-    table: &HashMap<Oid, MortarTrailers>,
+    table: &HashMap<Oid, WujiTrailers>,
 ) -> (Result<Culprit, CulpritError>, Vec<Oid>) {
     let mut asked = Vec::new();
     let result = culprit_of_landing(commit, parents, |o: &Oid| {
@@ -69,8 +69,8 @@ fn merge_reads_the_second_parents_trailers_and_names_the_merge() {
 }
 
 #[test]
-fn a_squash_without_mortar_trailers_is_still_named() {
-    let bare = HashMap::from([(oid('c'), MortarTrailers::default())]);
+fn a_squash_without_wuji_trailers_is_still_named() {
+    let bare = HashMap::from([(oid('c'), WujiTrailers::default())]);
     let (result, _) = run(&oid('c'), &[oid('1')], &bare);
     assert_eq!(result.unwrap(), Culprit { commit: oid('c'), change_id: None, zone: None });
 }
@@ -98,7 +98,7 @@ fn three_parents_is_not_a_landing_and_reads_no_trailers() {
 #[test]
 fn a_trailer_error_is_trailers() {
     let result = culprit_of_landing(&oid('c'), &[oid('1'), oid('2')], |_: &Oid| {
-        Err(MortarTrailerError::ChangeId(ChangeIdError::Malformed {
+        Err(WujiTrailerError::ChangeId(ChangeIdError::Malformed {
             text: "abc".to_string(),
             reason: "it has 3 chars".to_string(),
         }))
@@ -106,7 +106,7 @@ fn a_trailer_error_is_trailers() {
     assert!(
         matches!(
             result,
-            Err(CulpritError::Trailers(MortarTrailerError::ChangeId(ChangeIdError::Malformed { ref text, .. })))
+            Err(CulpritError::Trailers(WujiTrailerError::ChangeId(ChangeIdError::Malformed { ref text, .. })))
                 if text == "abc"
         ),
         "{result:?}"

@@ -3,7 +3,7 @@
 
 use crate::squash::{squash_message_requests, Squash, SquashError};
 use gitio::Oid;
-use oplog::{squash_of_value, ChangeIdError, MortarTrailers, MORTAR_CHANGE_ID_KEY, WUJI_SQUASH_OF_KEY};
+use oplog::{squash_of_value, ChangeIdError, WujiTrailers, WUJI_CHANGE_ID_KEY, WUJI_SQUASH_OF_KEY};
 
 /// `commit`'s Squash from its picked oplog trailers, its trailer pairs and its message. The squash-of is read
 /// through oplog's squash_of_value (Wuji-Squash-Of, else its old spelling). A malformed Change-Id in the pick (a
@@ -14,7 +14,7 @@ use oplog::{squash_of_value, ChangeIdError, MortarTrailers, MORTAR_CHANGE_ID_KEY
 /// count of a `<zone>: <n> requests` subject, are RequestsMalformed. Wuji-Zone is not read: Squash has no zone.
 pub(crate) fn squash_from_parts(
     commit: Oid,
-    picked: Result<MortarTrailers, ChangeIdError>,
+    picked: Result<WujiTrailers, ChangeIdError>,
     trailers: &[(String, String)],
     message: &str,
 ) -> Result<Squash, SquashError> {
@@ -25,8 +25,8 @@ pub(crate) fn squash_from_parts(
         value,
     };
     let change_id = match picked {
-        Ok(trailers) => trailers.change_id.ok_or_else(|| missing(MORTAR_CHANGE_ID_KEY))?,
-        Err(ChangeIdError::Malformed { text, .. }) => return Err(malformed(MORTAR_CHANGE_ID_KEY, text)),
+        Ok(trailers) => trailers.change_id.ok_or_else(|| missing(WUJI_CHANGE_ID_KEY))?,
+        Err(ChangeIdError::Malformed { text, .. }) => return Err(malformed(WUJI_CHANGE_ID_KEY, text)),
         Err(e) => return Err(SquashError::ChangeId(e)),
     };
     let value = squash_of_value(trailers).ok_or_else(|| missing(WUJI_SQUASH_OF_KEY))?;

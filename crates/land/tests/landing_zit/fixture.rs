@@ -80,7 +80,7 @@ impl Fixture {
     /// A squash of zone `land` on `parent` holding `files`, its message carrying the squash trailers.
     pub fn squash(&self, parent: &Oid, files: &[(&str, &str)], id: &str) -> Squash {
         let message = format!(
-            "land: squash of r1\n\nMortar-Change-Id: {id}\nMortar-Zone: land\nMortar-Request: r1\n"
+            "land: squash of r1\n\nWuji-Change-Id: {id}\nWuji-Zone: land\nWuji-Request: r1\n"
         );
         Squash {
             commit: commit(&self.git, &tree(&self.git, files), std::slice::from_ref(parent), &message),

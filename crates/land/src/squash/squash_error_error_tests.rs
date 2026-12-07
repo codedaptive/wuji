@@ -3,7 +3,7 @@
 
 use super::SquashError;
 use gitio::{GitError, Oid};
-use oplog::{ChangeIdError, MortarTrailerError, OpPhase, OpRecord, OplogError};
+use oplog::{ChangeIdError, OpPhase, OpRecord, OplogError, WujiTrailerError};
 use std::error::Error;
 
 /// The one helper building values only a constructor makes (Oid::parse).
@@ -47,10 +47,10 @@ fn oplog_source_is_the_inner_oplog_error() {
 
 #[test]
 fn trailers_source_is_the_inner_trailer_error() {
-    let error = SquashError::Trailers(MortarTrailerError::Git(git_error()));
-    let inner = error.source().and_then(|s| s.downcast_ref::<MortarTrailerError>()).map(|e| match e {
-        MortarTrailerError::Git(g) => Some(g.clone()),
-        MortarTrailerError::ChangeId(_) => None,
+    let error = SquashError::Trailers(WujiTrailerError::Git(git_error()));
+    let inner = error.source().and_then(|s| s.downcast_ref::<WujiTrailerError>()).map(|e| match e {
+        WujiTrailerError::Git(g) => Some(g.clone()),
+        WujiTrailerError::ChangeId(_) => None,
     });
     assert_eq!(inner, Some(Some(git_error())));
 }
@@ -82,7 +82,7 @@ fn refusals_squash_and_read_squash_make_themselves_have_no_source() {
         },
         SquashError::TrailerMalformed {
             commit: oid("3333333333333333333333333333333333333333"),
-            trailer: "Mortar-Change-Id".to_string(),
+            trailer: "Wuji-Change-Id".to_string(),
             value: "abc".to_string(),
         },
         SquashError::RequestsMalformed { commit: oid("3333333333333333333333333333333333333333") },

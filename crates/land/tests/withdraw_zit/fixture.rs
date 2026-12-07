@@ -68,14 +68,14 @@ impl Fixture {
         self.raw(args).trim().to_string()
     }
 
-    /// A commit on `parent` writing each (name, content), with `subject` and a Mortar-Request trailer `request`.
+    /// A commit on `parent` writing each (name, content), with `subject` and a Wuji-Request trailer `request`.
     pub fn commit_on(&self, parent: &str, files: &[(&str, &str)], subject: &str, request: &str) -> String {
         self.git(&["checkout", "-q", "--detach", parent]);
         for (name, content) in files {
             std::fs::write(self.path().join(name), content).unwrap();
             self.git(&["add", name]);
         }
-        self.git(&["commit", "-q", "-m", subject, "-m", &format!("Mortar-Request: {request}")]);
+        self.git(&["commit", "-q", "-m", subject, "-m", &format!("Wuji-Request: {request}")]);
         self.git(&["rev-parse", "HEAD"])
     }
 

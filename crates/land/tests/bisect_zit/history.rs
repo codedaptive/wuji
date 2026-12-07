@@ -76,7 +76,7 @@ fn commit(path: &Path, files: &[(&str, &str)], subject: &str, trailers: Option<(
     }
     match trailers {
         Some((id, zone)) => {
-            let block = format!("Mortar-Change-Id: {id}\nMortar-Zone: {zone}");
+            let block = format!("Wuji-Change-Id: {id}\nWuji-Zone: {zone}");
             run(path, &["commit", "-q", "-m", subject, "-m", &block])
         }
         None => run(path, &["commit", "-q", "-m", subject]),

@@ -1,8 +1,8 @@
-//! Whether two commits are versions of one change: both carry the same Mortar-Change-Id.
+//! Whether two commits are versions of one change: both carry the same Wuji-Change-Id.
 //! same_change_tests exercises it.
 
 use gitio::Oid;
-use oplog::{ChangeId, MortarTrailers};
+use oplog::{ChangeId, WujiTrailers};
 
 use super::RereviewError;
 
@@ -10,9 +10,9 @@ use super::RereviewError;
 /// the ids differ or either commit has none: two commits without an id are not known to be one change.
 pub(crate) fn same_change(
     reviewed: &Oid,
-    reviewed_trailers: &MortarTrailers,
+    reviewed_trailers: &WujiTrailers,
     new: &Oid,
-    new_trailers: &MortarTrailers,
+    new_trailers: &WujiTrailers,
 ) -> Result<ChangeId, RereviewError> {
     match (&reviewed_trailers.change_id, &new_trailers.change_id) {
         (Some(a), Some(b)) if a == b => Ok(a.clone()),

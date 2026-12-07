@@ -45,7 +45,7 @@ fn append_after_commit_files_uses_the_named_commit_as_parent() {
         panic!("named receipt must be committed");
     };
     let id = "zyxwvutsrqponmlkzyxwvutsrqponmlk";
-    let message = format!("other squash\n\nMortar-Change-Id: {id}\nMortar-Zone: other\nMortar-Request: r1\n");
+    let message = format!("other squash\n\nWuji-Change-Id: {id}\nWuji-Zone: other\nWuji-Request: r1\n");
     let second = Squash {
         commit: crate::plain_git::commit(&fx.git, &fx.git.commit_info(&first.commit).unwrap().tree, std::slice::from_ref(&fx.base), &message),
         change_id: ChangeId::parse(id).unwrap(), source: fx.base.clone(), requests: vec!["r1".into()],

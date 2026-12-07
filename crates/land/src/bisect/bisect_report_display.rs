@@ -24,8 +24,8 @@ fn write_culprit(f: &mut fmt::Formatter<'_>, culprit: &Culprit) -> fmt::Result {
     let commit = &culprit.commit;
     match (&culprit.change_id, &culprit.zone) {
         (Some(id), Some(zone)) => write!(f, "culprit: {commit}, change {id}, zone {zone}"),
-        (Some(id), None) => write!(f, "culprit: {commit}, change {id}; it carries no Mortar-Zone trailer"),
-        (None, Some(zone)) => write!(f, "culprit: {commit}, zone {zone}; it carries no Mortar-Change-Id trailer"),
+        (Some(id), None) => write!(f, "culprit: {commit}, change {id}; it carries no Wuji-Zone trailer"),
+        (None, Some(zone)) => write!(f, "culprit: {commit}, zone {zone}; it carries no Wuji-Change-Id trailer"),
         (None, None) => write!(f, "culprit: {commit}; it carries no squash trailers"),
     }
 }

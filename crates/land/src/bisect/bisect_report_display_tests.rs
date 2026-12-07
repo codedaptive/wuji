@@ -49,12 +49,12 @@ fn a_culprit_without_trailers_says_it_carries_none() {
 
 #[test]
 fn a_culprit_without_a_zone_names_the_missing_zone_trailer() {
-    assert_eq!(culprit_report(Some(id()), None).to_string(), "culprit: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, change kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk; it carries no Mortar-Zone trailer");
+    assert_eq!(culprit_report(Some(id()), None).to_string(), "culprit: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, change kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk; it carries no Wuji-Zone trailer");
 }
 
 #[test]
 fn a_culprit_without_a_change_id_names_the_missing_change_id_trailer() {
-    assert_eq!(culprit_report(None, Some("zone-x")).to_string(), "culprit: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, zone zone-x; it carries no Mortar-Change-Id trailer");
+    assert_eq!(culprit_report(None, Some("zone-x")).to_string(), "culprit: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, zone zone-x; it carries no Wuji-Change-Id trailer");
 }
 
 #[test]

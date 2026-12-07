@@ -15,7 +15,7 @@ use std::ops::ControlFlow;
 /// attribute source and writes the merge commit, which becomes the next step's tip. With `with` empty it merges the
 /// one squash as land_batch would. Clean when every step merges; Conflicted naming the first step that does not
 /// (numbered from 1). It moves no ref; the merge commits it writes are reached by nothing. NoZone when a squash carries
-/// no Mortar-Zone trailer.
+/// no Wuji-Zone trailer.
 pub fn would_merge_with(
     git: &Git,
     refs: &LandRefs,

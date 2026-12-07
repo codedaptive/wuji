@@ -97,7 +97,7 @@ fn kill_second_member() -> (Fixture, Squash, Oid) {
     let fx = Fixture::new();
     let first = fx.squash(&fx.base, &SQUASH_FILES, ID_A);
     assert_eq!(land_batch(&fx.git, &refs(), &first, ACTOR).unwrap(), BatchLandAnswer::Landed { integration: first.commit.clone() });
-    let message = format!("other squash\n\nMortar-Change-Id: {ID_B}\nMortar-Zone: other\nMortar-Request: r1\n");
+    let message = format!("other squash\n\nWuji-Change-Id: {ID_B}\nWuji-Zone: other\nWuji-Request: r1\n");
     let second = Squash {
         commit: commit(&fx.git, &tree(&fx.git, &[("a.txt", "base\n"), ("other.txt", "other\n")]),
             std::slice::from_ref(&fx.base), &message),
