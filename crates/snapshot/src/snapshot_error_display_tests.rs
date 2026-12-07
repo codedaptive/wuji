@@ -74,6 +74,26 @@ fn branch_moved_with_a_moved_result_names_the_op() {
 }
 
 #[test]
+fn step_refused_gives_the_steps_words() {
+    let refused = || record(OpPhase::Failed, Some(OpResult::StepRefused { why: "the folder is dirty".to_string() }));
+    let rows = [
+        (
+            "RefMoved",
+            SnapshotError::RefMoved(refused()),
+            "the snapshot ref refused by its step: the folder is dirty; nothing moved",
+        ),
+        (
+            "BranchMoved",
+            SnapshotError::BranchMoved(refused()),
+            "the branch refused by its step: the folder is dirty; the branch did not move",
+        ),
+    ];
+    for (label, e, expected) in rows {
+        assert_eq!(e.to_string(), expected, "row {label}");
+    }
+}
+
+#[test]
 fn op_repeated_names_the_key_and_the_op() {
     let e = SnapshotError::OpRepeated(record(OpPhase::Done, Some(OpResult::Moved)));
     assert_eq!(

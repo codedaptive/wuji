@@ -63,14 +63,15 @@ impl fmt::Display for SnapshotError {
     }
 }
 
-/// The failed record's account of the ref: a Stale result names the ref and what it held, and both are shown; any
-/// other result shows only the op id.
+/// The failed record's account of the ref: a Stale result names the ref and what it held; a StepRefused result gives
+/// its step's words; any other result shows only the op id.
 fn stale_text(record: &OpRecord) -> String {
     match &record.result {
         Some(OpResult::Stale { refname, actual }) => {
             let held = actual.as_ref().map_or_else(|| "absent".to_string(), |oid| oid.to_string());
             format!("{refname} was not at the value read (it holds {held})")
         }
+        Some(OpResult::StepRefused { why }) => format!("refused by its step: {why}"),
         _ => format!("was not at the value read (op {})", record.op_id),
     }
 }
