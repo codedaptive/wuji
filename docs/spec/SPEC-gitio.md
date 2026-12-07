@@ -1,7 +1,6 @@
-# SPEC gitio (Designer-Mortar, 2026-11-13)
+# SPEC gitio
 
-Governed by: MISSION-mortar-2026-11-11.md (Layout; Fixed inputs; "runs git as a program, links no git library"),
-6-TO-FORGE-branch-flow-v5.5.md §2 (the git way for each operation), PLAN-finish-wuji step 2. gitio is the only
+Wuji runs git as a program and links no git library. gitio is the only
 crate through which Wuji reaches git, and it reaches git only through ccvcslib (below). Depends on ccvcslib and std
 (a crate for temp dirs is allowed in dev-dependencies only).
 
@@ -85,7 +84,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   q52 and q69, through gitio's `update_refs_labelled` and `push_labelled` (`update_refs` and `push` are the same
   with no label). A folder's branch attach (q53) carries no label: the guard checks only the origin and integration
   branches, never HEAD.
-- **An atomic push** (ADR 0031; Coord-gitio's form, #7820). `push_labelled`'s request takes `atomic`: true pushes
+- **An atomic push** (ADR 0031). `push_labelled`'s request takes `atomic`: true pushes
   every ref in `refs` or none, as `git push --atomic` does, through ccvcslib's atomic push (q69a, which takes
   `label: Option<&OperationLabel>` from v0.6.0) carrying the q72 label as q69 does (ADR 0036). Until gitio's
   atomic-push order is built on v0.6.0, nothing pushes atomically and land WO-land-10's publish waits.
@@ -125,7 +124,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 - **ccwuji disk's object quarantine goes.** ccvcslib clears an inherited `GIT_OBJECT_DIRECTORY`, so `ccwuji disk`'s
   joined check (q57) writes the folder's blobs into the repository's store, as `ccwuji status`'s check already does.
   They are the blobs a save would write; those no ref reaches, git prunes.
-- **The commit hooks ask q74 `commit_with_hooks`** (Bob's answer to W4, 2026-11-29; ADR 0006). gitio's
+- **The commit hooks ask q74 `commit_with_hooks`** (ADR 0006). gitio's
   `commit_hooks` and the runner pieces it kept are gone; gitio's `commit_with_hooks` asks q74 and answers as "Commit
   hooks" below says. ccvcslib runs pre-commit and commit-msg with `git hook run` on a private index holding the
   tree, then makes the commit with `commit-tree`, touching no working folder and moving no ref. Wuji's hooked
@@ -259,12 +258,12 @@ Their git commands and runner rules now say how ccvcslib answers, and gitio no l
 - `GitError{args, code, stderr}`: one error type; a non-zero exit is an error unless the caller says which codes
   are answers (merge-tree's 1 is an answer, not an error).
 - `Oid`: validated hex id, 40 (sha1) or 64 (sha256) chars.
-- `version()` parsed to (major, minor, patch). Minimum 2.46.0 (S-192, 2026-11-19; was 2.40, which a real 2.40.1
+- `version()` parsed to (major, minor, patch). Minimum 2.46.0 (was 2.40, which a real 2.40.1
   disproved): the highest version a shipped path assumes. `merge-tree` with `--attr-source` works from 2.43 (2.42.0
   crashes on it), `replay` with it from 2.44, and 2.46.0 is the first git that sends a symref write to the
   reference-transaction hook (as `ref:<target>`, which land's guard reads; 2.45.x sends none). Proved by building
   2.40.1, 2.42.0, 2.43.7, 2.44.0, 2.45.0, 2.45.4, 2.46.0 and 2.56.0 (WO-gitio-git-floor). Under it, a refusal naming
-  the git found and the floor; cli calls it once per run (SPEC-cli 01, Folder context). This Mac has 2.56 (the mission says 2.54; same features).
+  the git found and the floor; cli calls it once per run (SPEC-cli 01, Folder context). This Mac has 2.56.
 
 ## WO-gitio-2: typed operations (each a thin wrapper and a pure parser)
 | Operation | git | Returns |
@@ -273,22 +272,22 @@ Their git commands and runner rules now say how ccvcslib answers, and gitio no l
 | common_dir / toplevel | `rev-parse --path-format=absolute --git-common-dir`, `--show-toplevel` | absolute paths |
 | list_refs | `for-each-ref --format=%(objectname) %(refname) <prefix>` | Vec<(Oid, refname)> |
 | update_refs | `update-ref --stdin -z` with `start`/`update <ref> <new> <old>`/`prepare`/`commit` | ok, or which ref was not at its expected value |
-| merge_tree | `--attr-source=<commit> merge-tree --write-tree -z --name-only [--merge-base=<b>] <a> <b>` | Clean(tree) or Conflicted(tree, files); files may name a path absent from the tree (rename/rename; S-50) |
+| merge_tree | `--attr-source=<commit> merge-tree --write-tree -z --name-only [--merge-base=<b>] <a> <b>` | Clean(tree) or Conflicted(tree, files); files may name a path absent from the tree (rename/rename) |
 | commit_tree | `commit-tree <tree> -p <p>... ` message on stdin; author/committer via env | Oid |
 | set_index(tree) | `read-tree <tree>` into the index named (the worktree's own, or a temp one via `GIT_INDEX_FILE`), then `sparse-checkout reapply` when `core.sparseCheckout` is true; bare: read-tree only | ok; working files untouched |
 | worktree_add / list / remove | `worktree add --no-checkout -b`/`--detach`, `worktree list --porcelain -z`, `worktree remove` | paths, heads |
 | sparse_set | `sparse-checkout set --cone <paths>` then `checkout` in that folder | ok |
-| replay | `--attr-source=<commit> replay --ref-action=print --onto <new> <old>..<tip>` (the caller gives the attribute source; S-39, WO-gitio-6), plus `replay_available()` probe: false on a git without `--ref-action` (newer than the floor), and join's fallback runs (S-12) | the update-ref lines, parsed |
+| replay | `--attr-source=<commit> replay --ref-action=print --onto <new> <old>..<tip>` (the caller gives the attribute source; WO-gitio-6), plus `replay_available()` probe: false on a git without `--ref-action` (newer than the floor), and join's fallback runs | the update-ref lines, parsed |
 | range_diff | `range-diff --no-color <base>..<a> <base>..<b>` | text |
-| range_diff_ranges(base1, tip1, base2, tip2) | `range-diff --no-color <base1>..<tip1> <base2>..<tip2>` (two ranges with their own bases; S-77, WO-gitio-15) | text |
-| trailers | `interpret-trailers --no-divider --parse` / `--trailer k=v` (S-10) | Vec<(key, value)> / message |
+| range_diff_ranges(base1, tip1, base2, tip2) | `range-diff --no-color <base1>..<tip1> <base2>..<tip2>` (two ranges with their own bases; WO-gitio-15) | text |
+| trailers | `interpret-trailers --no-divider --parse` / `--trailer k=v` | Vec<(key, value)> / message |
 | changed_files | `diff --name-only -z --no-renames <a> <b> --` | Vec<path> |
 - Every operation passes `--end-of-options` before caller-supplied revisions and `--` before paths, so no argument
-  is read as an option. Where this column and Returns differ, Returns governs; flags that make it true are in scope (S-11).
+  is read as an option. Where this column and Returns differ, Returns governs; flags that make it true are in scope.
 - The replay fallback (merge-tree + commit-tree per commit) is join's, not gitio's.
 - gitio never decides policy: no ref names, no expected-value choices of its own.
 
-## Commit hooks (Wuji step 1; on ccvcslib q74 since step 2, ADR 0006)
+## Commit hooks (on ccvcslib q74, ADR 0006)
 - `Git::commit_with_hooks(tree, parents, message, author, committer) -> Result<HookedCommitOutcome, GitError>`;
   `HookedCommitOutcome::{Committed{commit, message} | Refused(HookedCommitRefusal{hook, code, output})}` (the names
   as built, ADR 0007). author and committer as commit_tree takes them. gitio's step-1 `commit_hooks`, its
@@ -318,7 +317,7 @@ Their git commands and runner rules now say how ccvcslib answers, and gitio no l
 
 ## Tests
 - ZUT (coders, test-writer): argument building and every parser, on captured git output bytes. No git process in a ZUT.
-- ZIT (gitio's test-writer, real git on throwaway repos; S-135): each operation against a throwaway repo made by a test helper (`TestRepo`: tempdir,
+- ZIT (gitio's test-writer, real git on throwaway repos): each operation against a throwaway repo made by a test helper (`TestRepo`: tempdir,
   `git init`, removed on drop). Include: merge_tree conflict lists; `merge=union` honoured only with --attr-source;
   update_refs refusing on a stale expected value with nothing moved. snapshot's ZITs prove that a snapshot
   leaves the folder's index byte-equal.

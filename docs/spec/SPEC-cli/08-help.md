@@ -1,11 +1,8 @@
-# WO-cli-help: ccwuji help (Bob, 2026-11-18, general.log:1824)
+# WO-cli-help: ccwuji help
 
-Bob: "Wuji has no help. On main 3cb276d5, 'ccwuji help' and 'ccwuji --help' answer 'unknown verb', and 'ccwuji status
---help' runs status. … 'ccwuji help', 'ccwuji --help' and 'ccwuji <verb> --help' print the verbs with one line each,
-and a verb's usage, and change nothing. Temperare's 'tm help' and Tessera's 'help [command]' are the models. It goes
-in the README once it lands." Models: `tm help` (each command's usage line); tessera's program help (one line per
-command; `help <cmd>` runs `<cmd> --help`; tessera crates/cli-support/src/program_help.rs). S-175 settles what Bob's
-text leaves open.
+`ccwuji help`, `ccwuji --help` and `ccwuji <verb> --help` print the verbs with one line each, and a verb's usage,
+and change nothing. Models: `tm help` (each command's usage line); tessera's program help (one line per command;
+`help <cmd>` runs `<cmd> --help`; tessera crates/cli-support/src/program_help.rs).
 
 ## The calls
 - **The verb list:** `ccwuji help`, `ccwuji --help` and `ccwuji -h` print the program help.
@@ -21,7 +18,7 @@ text leaves open.
 
 ## The program help
 The usage line `ccwuji <verb> [args] [--json] [--key <operation key>] [--actor <name>]`, then the verbs in four
-groups. Each verb gets its usage and one line, in the words below (S-175). The last line is `next: ccwuji status` (01
+groups. Each verb gets its usage and one line, in the words below. The last line is `next: ccwuji status` (01
 "Output").
 
 **Agent verbs (run in your request folder)**
@@ -60,7 +57,7 @@ groups. Each verb gets its usage and one line, in the words below (S-175). The l
 | `guard-hook <name>` | run by git's hooks, not by hand |
 | `bisect <last pass> <failed> --timeout <s> -- <command>...` | find the landing that broke a test |
 | `backup`, `restore-backup <host>` | make a backup; restore from one |
-| `commit-files <path>... [--message <text>]` | commit named files onto the zone, or onto integration inside a landing (M9 G8; after bisect in the usage verb list; its notes in verb_notes.rs say, among other things, that it is refused while a zone folder's index holds staged changes other than its own stopped run's, which answer same with next `git restore --staged -- <paths>`, S-237 (3), S-238) |
+| `commit-files <path>... [--message <text>]` | commit named files onto the zone, or onto integration inside a landing (after bisect in the usage verb list; its notes in verb_notes.rs say, among other things, that it is refused while a zone folder's index holds staged changes other than its own stopped run's, which answer same with next `git restore --staged -- <paths>`) |
 
 **Setup**
 | Verb | Line |
@@ -72,8 +69,8 @@ groups. Each verb gets its usage and one line, in the words below (S-175). The l
 The install, uninstall and `--version` rows are listed once WO-cli-install is in the same build.
 
 ## The operator's flow: `ccwuji help operator` (ADR 0031)
-Bob, creator #7777: one documented operator flow, with a quick start as short as the agent's, so adoption needs no
-harness. `ccwuji help operator` prints it; the README's operator quick start is the same text (the Backporter's).
+One documented operator flow, with a quick start as short as the agent's, so adoption needs no
+harness. `ccwuji help operator` prints it; the README's operator quick start is the same text.
 It changes nothing and reads no repository, as every help does; `--json` is the usual report object (01) with
 `next` "ccwuji init", the steps as its `lines` and `topic` "operator" in place of `verbs`. The text, in this
 order, each step one command and one line on what it does:
@@ -100,16 +97,16 @@ and `stats` (upkeep group, last in it: "how often requests needed paths outside 
 ## A verb's help
 The verb's usage lines: the forms the shell already holds for it, as today's usage refusal prints after `next:`, one
 line per form (folder, guard). Then the verb's line from the tables. Then the verb's notes, when it has any
-(src/help/verb_notes.rs: squash's `--message` and its two misread shapes (S-219), publish's `--no-push` (S-217),
-folder's refresh, would-merge's `--with` (G7; its full usage form stays in the usage line, the table term is kept
+(src/help/verb_notes.rs: squash's `--message` and its two misread shapes, publish's `--no-push`,
+folder's refresh, would-merge's `--with` (its full usage form stays in the usage line, the table term is kept
 short so bisect stays the longest)): lines a reader of the usage would otherwise get wrong, kept out of the tables and
 the usage forms so `ccwuji help` and the usage refusals stay as they are. `--json` help carries no notes. The last
-line is `next: ccwuji status`. (Notes added 2026-11-23, Orc #4853: the code had them before the spec.)
+line is `next: ccwuji status`.
 
-## Tests (global rule 11, S-158)
+## Tests
 - **ZUT:** argv to the help decision (which forms are help, which are exit 2); the program help's text and each verb's
   help text as data; the `--json` object.
-- **RIT (Nagatha, cli_rit; S-136):** with the built binary:
+- **RIT (Nagatha, cli_rit):** with the built binary:
   - `ccwuji help`, `ccwuji --help` and `ccwuji resolve --help` outside any repository: exit 0;
   - `ccwuji save --help` in a request folder with unsaved work: exit 0, nothing saved, no op written;
   - `ccwuji help nosuch`: exit 2.

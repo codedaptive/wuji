@@ -1,7 +1,7 @@
-# WO-cli-install: the skill text (SPEC-cli 07 item 5; Coord-cli asked for the words, general.log:1822, as did Orc)
+# WO-cli-install: the skill text (SPEC-cli 07 item 5)
 
-The landing verbs are named only as not the agent's, not one line each (feature list §1: "The landing verbs are for
-the landing script only"); `ccwuji help` (08-help.md) lists them all.
+The landing verbs are named only as not the agent's, not one line each (they are for
+the landing script only); `ccwuji help` (08-help.md) lists them all.
 
 The file below is what `ccwuji install --mode skill` writes as `SKILL.md`, compiled into the binary.
 - Every `ccwuji` in a command is the command name, which is the binary's one name (01 "Names").

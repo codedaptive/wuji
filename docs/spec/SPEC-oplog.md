@@ -1,28 +1,27 @@
-# SPEC oplog (Designer-Mortar, 2026-11-13)
+# SPEC oplog
 
-Governed by: mission (Layout: "operation log, undo and restore, locks, change IDs, repeat-safe operation keys";
-Done 3 "Nothing lost, nothing twice"), feature list §4, §5, §6 ("safe to repeat with the same operation key").
-Depends on gitio only. Settled calls: S-1, S-2, S-3 in team/settled.md.
+The operation log, undo and restore, locks, change IDs and repeat-safe operation keys: nothing lost, nothing twice.
+Depends on gitio only.
 
 ## WO-oplog-1: the log and the atomic ref move
-- Store: `<git-common-dir>/wuji/oplog.jsonl`, one JSON line per record, appended with O_APPEND and fsync (S-1).
+- Store: `<git-common-dir>/wuji/oplog.jsonl`, one JSON line per record, appended with O_APPEND and fsync.
   Each append syncs the file, then its folder `<git-common-dir>/wuji/`, so a log file the append created survives
   a crash. On Windows only the file is synced: std's open of a folder is refused there (Access denied), and NTFS
   journals a folder's entries itself (SPEC-platforms, ADR 0025).
 - Record: `{op_id, key, kind, actor, reason, at, phase, moves:[{ref, old, new}], values?, result?}`; phase is
   `intent` | `done` | `failed`. `actor` comes from the caller (who asked), `reason` a sentence.
-- `values` (S-89, WO-oplog-12): name/value pairs, `&[(String, String)]`, that the caller passes as their own
+- `values` (WO-oplog-12): name/value pairs, `&[(String, String)]`, that the caller passes as their own
   argument to apply_with_values, apply_protected_with_values and apply_protected_with_step (Op itself carries
   none). They are written in the intent record, kept in the done record and read back with the record
   (ValuedOutcome's `values`). The JSON key is omitted
   when empty, so older logs stay byte-identical and older records read as empty. oplog gives the names no meaning.
-- `apply_protected_with_values` (M9 G10, Orc #5067; fix-forward): apply_protected's refusal of a protected ref's
+- `apply_protected_with_values`: apply_protected's refusal of a protected ref's
   move that is not a fast-forward (Protected, nothing written), with values recorded as apply_with_values records
   them. join's join-zone-request op uses it (SPEC-join WO-join-7).
 - `apply_protected_with_step(git, common, op, protected, values, step) -> ValuedOutcome` (ADR 0046):
   apply_protected_with_values, with the caller's `step` run after the intent is appended and before the
   transaction, so a teardown that touches the disk is in the log before it starts. `values` are written in the
-  intent, the done record and a failed step-refused record (folders #9283: SPEC-folders WO-folders-8's teardown
+  intent, the done record and a failed step-refused record (SPEC-folders WO-folders-8's teardown
   writes its evidence in the intent). A done record with the op's key answers Repeated with that record's values
   and runs no step (repeat-safe).
   - A step that fails closes the intent `failed` as `{outcome: step-refused, why}` (OpResult StepRefused, `why`
@@ -45,19 +44,19 @@ Depends on gitio only. Settled calls: S-1, S-2, S-3 in team/settled.md.
   `{outcome: not-moved, refs: [{ref, actual}]}` (the transaction is all-or-nothing, so nothing moved; the caller's
   repeat redoes it once). A no-op move (old == new, or deleting an absent ref) proves nothing and is not counted.
   Some changing moves at `new` and some not means a foreign move: refuse
-  and report it (S-13). Before the intent, apply refuses a ref name that
+  and report it. Before the intent, apply refuses a ref name that
   fails `check-ref-format` or is not under `refs/` (`heads/main` passes the check, and update-ref would write it
-  to `.git/heads/main`, where read_ref cannot see it); refs are read by full name (S-14).
-- Remote intents (S-103 as amended; WO-oplog-13): a separate entry point opens an intent for a move on a remote
+  to `.git/heads/main`, where read_ref cannot see it); refs are read by full name.
+- Remote intents (WO-oplog-13): a separate entry point opens an intent for a move on a remote
   (op, remote name): the intent record is marked with the remote and written with no local transaction. Op,
   RefMove and apply are unchanged. recover leaves a remote intent open: not read, not closed, not foreign.
   `close_intent(op_id, Done | Failed{refs})` lets the caller who read the remote close it, once.
 - Each record is one write(); a torn last line (a kill mid-write) is skipped and listed by recover; any other
-  unreadable line is refused (S-15).
+  unreadable line is refused.
 - The log takes no lock of its own: the command layer holds `join-<zone>` or `land` (WO-oplog-3) around
-  recover and apply (S-16). The rename's refs step holds `rename` and settles only its own kind's intents (below).
+  recover and apply. The rename's refs step holds `rename` and settles only its own kind's intents (below).
 - Reading: `history(filter by ref | key | actor)`.
-- Lock takeovers (S-4): WO-oplog-3's acquire returns the previous holder; this order writes the takeover as an op
+- Lock takeovers: WO-oplog-3's acquire returns the previous holder; this order writes the takeover as an op
   (kind `lock-takeover`, actor = the new holder, reason naming the old pid, host and key).
 
 ## WO-oplog-2: undo and restore
@@ -72,15 +71,15 @@ Depends on gitio only. Settled calls: S-1, S-2, S-3 in team/settled.md.
   created only by those two ops (SPEC-land 10), never by undo or restore (ADR 0043).
 
 ## WO-oplog-3: locks
-- `<git-common-dir>/wuji/locks/<name>.lock`, holding pid, host, op key, time (S-3). Exclusive create: the record
+- `<git-common-dir>/wuji/locks/<name>.lock`, holding pid, host, op key, time. Exclusive create: the record
   is written to a create_new temp file in the locks dir and published with link(2), which fails if the name exists;
-  the lock is never seen empty (S-8).
+  the lock is never seen empty.
 - Names: `join-<zone>` (one per zone), `land` (one), `rename` (one; the rename's move, below) and `folders` (one per
   store: folders are made one at a time, SPEC-folders §WO-folders-1). Held lock: refusal says who holds it and since
   when.
-- **One lock, one file, whatever the spelling** (ADR 0046; PLAN-finish-wuji step 4, from the Gortex review). A lock
+- **One lock, one file, whatever the spelling** (ADR 0046). A lock
   is keyed on its file's real identity, never on a path's text. Each lock is one file in the store's own locks
-  folder, and the exclusive create (link(2), S-8) is decided by the file system on that folder. So every spelling of
+  folder, and the exclusive create (link(2)) is decided by the file system on that folder. So every spelling of
   the store's path (through a symlink, `/tmp` against `/private/tmp`, a `..` part, a case variant on a volume that
   ignores case) names the same lock, and two spellings of one lock cannot both be held. A lock name has no second
   spelling of its own: names are ASCII (`land`, `rename`, `folders`, and `join-<zone>` with the zone's letters,
@@ -90,26 +89,26 @@ Depends on gitio only. Settled calls: S-1, S-2, S-3 in team/settled.md.
   - ZIT (oplog zone): a lock held through one spelling of the store refuses acquire through another, naming the
     holder: a `..` part (every platform), a symlinked folder (Unix), and a case variant where the volume ignores
     case (probed first; skipped where the volume keeps case).
-- Stale (same host, pid not alive): taken over. acquire returns the previous holder; WO-oplog-1 logs it (S-4).
+- Stale (same host, pid not alive): taken over. acquire returns the previous holder; WO-oplog-1 logs it.
 - Whether a pid is alive is asked of the system, leaning to alive, so a lock is never taken over on doubt. On Unix
   the probe is `kill -0 <pid>`: alive unless it fails saying there is no such process. Windows has no `kill`, so
   there it is `tasklist /FI "PID eq <pid>" /FO CSV /NH`: dead only when tasklist exits 0 and no row's PID field is
   that pid. The PID field is read, never tasklist's message, which Windows translates. A probe that cannot run, or
   that fails, answers alive (SPEC-platforms, ADR 0024).
-- Takeovers are serialized by a `<lock>.takeover` guard, made the same way (create_new temp + link(2), S-8). A guard
+- Takeovers are serialized by a `<lock>.takeover` guard, made the same way (create_new temp + link(2)). A guard
   present refuses with TakeoverInProgress naming its holder only when that holder is live or on another host, or
-  when a crash-left reap guard stands (WO-oplog-5); a dead holder's guard on this host is removed there (S-6, S-30).
+  when a crash-left reap guard stands (WO-oplog-5); a dead holder's guard on this host is removed there.
 
-## WO-oplog-5: stale takeover guard (after WO-oplog-1; S-6)
+## WO-oplog-5: stale takeover guard (after WO-oplog-1)
 - A `.takeover` guard whose holder is a dead pid on this host is removed; a live or other-host holder still
   refuses as in WO-oplog-3.
 - One taker removes a given dead guard: it first makes a reap guard `<lock>.takeover.reap-<pid>-<since>` (exclusive
-  create, S-8), named for the dead guard's pid and time. A reap guard left by a crash refuses like S-6's.
+  create), named for the dead guard's pid and time. A reap guard left by a crash refuses, as a takeover guard does.
 - acquire returns every guard it removed in that call, in order, on success (AcquiredLock) and on each refusal
-  (`removed_guards` on the LockError); the caller logs each removal as an op, as S-4 (S-30).
+  (`removed_guards` on the LockError); the caller logs each removal as an op.
 
 ## WO-oplog-4: change IDs and trailers
-- Change ID: 128 random bits, written as 32 chars of `k`..`z` (jj's alphabet, cannot be mistaken for a hex hash) (S-2).
+- Change ID: 128 random bits, written as 32 chars of `k`..`z` (jj's alphabet, cannot be mistaken for a hex hash).
   The bits come from the system's random source through the `getrandom` crate, the same call on every platform
   (ADR 0025). When the system gives none, the answer is Random, naming the cause.
 - Trailers: `Wuji-Change-Id`, `Wuji-Request`, `Wuji-Zone` and `Wuji-Squash-Of`, written and read through gitio
@@ -121,7 +120,7 @@ Depends on gitio only. Settled calls: S-1, S-2, S-3 in team/settled.md.
   it is (SPEC-join WO-join-1), so a commit replayed from one made before the rename keeps its `Mortar-` trailers, and
   the readers take them as above (ADR 0027).
 
-## The rename's move (PLAN-finish-wuji step 4, ADR 0027)
+## The rename's move (ADR 0027)
 A repository Wuji used before the rename holds its state under the old names. The verbs move that state to the new
 names in three steps, so it works under `ccwuji` with no step by hand.
 - **When, and in what order.** Every verb that reads the store (all but help, `--version`, install, uninstall and
@@ -180,7 +179,7 @@ names in three steps, so it works under `ccwuji` with no step by hand.
 ## Tests
 - ZUT: record encode/decode, recovery decisions from (records, ref values) given as data, change-ID alphabet,
   lock-file contents and the staleness decision.
-- RIT (Nagatha; S-135): kill between intent and transaction and after it, then recover; repeat with the same key
+- RIT (Nagatha): kill between intent and transaction and after it, then recover; repeat with the same key
   moves once; undo refused after a foreign move.
 - ZIT (oplog): undo of an op that created a ref under `refs/wuji/evidence/`, a restore naming such a ref, and an
   undo or restore that would create one, are each refused with the ref named and nothing moved.

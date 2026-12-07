@@ -1,4 +1,4 @@
-# ACCEPT-1: the flow (mission Done 1)
+# ACCEPT-1: the flow
 
 "Two zones. Requests are made, saved and joined; a zone moves under a request and the join rebases it; a conflict
 is listed, handed over, resolved and joined; a squash is made, checked for merging, re-reviewed after an edit, and
