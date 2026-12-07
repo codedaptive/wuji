@@ -16,13 +16,13 @@ mod formatter;
 // Unix only: its one test runs a /bin/sh formatter script and makes a symlink (Windows needs Developer Mode or admin).
 #[cfg(unix)]
 mod formatter_paths;
-// Unix only: /bin/sh formatter scripts, a FIFO (mkfifo) and `kill` of a process.
+// Unix only: /bin/sh formatter scripts and `kill` of a process.
 #[cfg(unix)]
 mod formatter_timeout;
 // Unix only: /bin/sh wrappers with a background child, FIFOs (mkfifo), process groups and a git shim script.
 #[cfg(unix)]
 mod formatter_group;
-// Windows only: Unix lacks job objects; formatter_group and formatter_timeout cover its process groups.
+// Windows only: Unix lacks job objects; formatter_group covers its process groups.
 #[cfg(windows)]
 mod formatter_job;
 // Unix only: scripts written with testkit's write_git_shim (cfg(unix)), a signal (`kill -TERM`), process groups,

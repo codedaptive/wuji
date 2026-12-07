@@ -2,17 +2,18 @@
 //! own), and say how it ended.
 //! No unit test: it is process I/O and holds no decision of its own; decide_group_run_end, decide_formatter_wait,
 //! decide_group_kill, decide_job_end and decide_formatter_end have their tests.
-//! The integration tests in tests/snapshot cover it through snapshot_folder_formatted, in a throwaway repository:
+//! Tests in tests/snapshot, and the one in the validation group, cover it through snapshot_folder_formatted, in a
+//! throwaway repository:
 //! - a missing program is SpawnFailed with the OS's error text ("No such file or directory" on Unix, ending
 //!   "(os error 2)" on Windows), snapshot written:
 //!   tests/snapshot/formatter.rs::missing_formatter_is_spawn_failed_and_does_not_prevent_snapshot_or_log;
 //! - a formatter blocked on a FIFO (`exec cat`) at a 20 s limit is listed TimedOut with that limit and its stderr,
-//!   its pid is gone and reaped, and the snapshot is written:
-//!   tests/snapshot/formatter_timeout.rs::fifo_blocked_formatter_is_timed_out_with_limit_and_stderr_killed_reaped_and_snapshot_logged;
+//!   its pid is gone and reaped, and the snapshot is written (validation group):
+//!   tests/validation/formatter_timeout.rs::fifo_blocked_formatter_is_timed_out_with_limit_and_stderr_killed_reaped_and_snapshot_logged;
 //! - a formatter that exits before its limit is listed Formatted and is reaped:
-//!   formatter_timeout.rs::normal_formatter_exits_within_its_limit_and_is_reaped_without_timeout_result;
+//!   tests/snapshot/formatter_timeout.rs::normal_formatter_exits_within_its_limit_and_is_reaped_without_timeout_result;
 //! - one writing more than FORMATTER_STDERR_CAP bytes of stderr is drained, and is listed Failed with code 1 and the
-//!   first 4096 bytes: formatter_timeout.rs::stderr_larger_than_pipe_and_cap_is_drained_but_only_first_4096_bytes_are_reported.
+//!   first 4096 bytes: tests/snapshot/formatter_timeout.rs::stderr_larger_than_pipe_and_cap_is_drained_but_only_first_4096_bytes_are_reported.
 //!
 //! In tests/snapshot/formatter_group.rs each case also shows that the background child's process group id is
 //! the formatter's pid, the formatter is gone and reaped, the child ended without being released, and the snapshot is written:

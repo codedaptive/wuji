@@ -26,6 +26,12 @@ mod write_child_outcome;
 #[cfg(unix)]
 mod child_repo;
 mod run_with_input;
+// Unix only: reads the pid of a /bin/sh formatter script, which its callers run on Unix only.
+#[cfg(unix)]
+mod formatter_pid;
+// Unix only: stops a formatter with `kill` and KillPidProbe.
+#[cfg(unix)]
+mod stop_formatter_on_drop;
 
 // Unix only: FIFOs, which Windows does not have.
 #[cfg(unix)]
@@ -41,6 +47,12 @@ pub use write_child_outcome::write_child_outcome;
 #[cfg(unix)]
 pub use child_repo::child_repo;
 pub use run_with_input::run_with_input;
+// Unix only: reads the pid of a /bin/sh formatter script, which its callers run on Unix only.
+#[cfg(unix)]
+pub use formatter_pid::formatter_pid;
+// Unix only: stops a formatter with `kill` and KillPidProbe.
+#[cfg(unix)]
+pub use stop_formatter_on_drop::StopFormatterOnDrop;
 
 // Unix only: uses testkit's write_git_shim, which is cfg(unix) (it sets an exec bit).
 #[cfg(unix)]
