@@ -15,6 +15,7 @@ attempts::attempts_remaining_tests::nothing_remains_with_no_refs_and_no_worktree
 attempts::attempts_remaining_tests::only_the_canonical_attempts_among_hand_made_refs_are_counted
 attempts::attempts_remaining_tests::request_branches_and_detached_worktrees_are_not_counted
 attempts::attempts_remaining_tests::try_branches_are_named_in_input_order
+attempts::drop_op_tests::a_sha256_attempt_branch_is_deleted_by_64_zeros
 attempts::drop_op_tests::deletes_each_attempt_branch_and_leaves_the_request_ref
 attempts::drop_op_tests::two_drops_of_the_same_request_have_different_keys
 attempts::drop_plan_tests::a_saved_orphan_is_still_refused
@@ -25,6 +26,7 @@ attempts::drop_plan_tests::no_attempts_plan_nothing
 attempts::drop_plan_tests::orphans_alone_are_refused_in_k_order
 attempts::drop_plan_tests::orphans_are_refused_before_unsaved_attempts_naming_every_orphan_folder
 attempts::drop_plan_tests::unlisted_and_false_attempts_are_refused_in_k_order
+attempts::keep_op_tests::a_sha256_attempt_branch_is_deleted_by_64_zeros
 attempts::keep_op_tests::moves_the_request_branch_then_deletes_each_attempt_branch
 attempts::keep_plan_tests::a_folderless_dropped_attempt_with_no_entry_is_refused_naming_its_branch
 attempts::keep_plan_tests::a_lone_attempt_is_kept_with_nothing_dropped
@@ -32,6 +34,7 @@ attempts::keep_plan_tests::a_missing_attempt_is_refused
 attempts::keep_plan_tests::a_saved_orphan_is_still_refused_naming_its_folder
 attempts::keep_plan_tests::attempts_without_folders_are_skipped_from_remove_but_need_a_saved_entry
 attempts::keep_plan_tests::keeping_an_orphan_k_is_refused_as_missing_not_as_an_orphan
+attempts::keep_plan_tests::keeps_attempt_2_removing_it_last_and_deleting_every_branch
 attempts::keep_plan_tests::one_unsaved_dropped_attempt_is_refused_alone
 attempts::keep_plan_tests::orphans_are_refused_before_unsaved_attempts_in_k_order
 attempts::keep_plan_tests::plans_in_k_order_whatever_the_input_order
@@ -168,6 +171,7 @@ make::ref_moved_from_tests::moved_is_none
 make::ref_moved_from_tests::no_result_is_none
 make::ref_moved_from_tests::stale_with_a_value_names_the_ref_and_where_it_is
 make::ref_moved_from_tests::stale_with_no_value_says_the_ref_is_absent
+make::ref_moved_from_tests::step_refused_is_none
 make::refill_cone_tests::a_record_with_no_paths_is_refused
 make::refill_cone_tests::work_order_and_needed_paths_are_one_sorted_deduplicated_list
 make::refill_cone_tests::work_order_paths_alone
@@ -233,6 +237,7 @@ plan::attempt_path_tests::puts_attempt_k_at_try_k
 plan::below_floor_display_tests::adds_the_sweep_reason_when_given
 plan::below_floor_display_tests::is_a_std_error_with_no_source
 plan::below_floor_display_tests::names_free_floor_and_sweep_bytes
+plan::block_bytes_tests::block_bytes_multiplies_and_saturates_at_u64_max
 plan::branch_op_tests::another_commit_gives_another_key
 plan::branch_op_tests::builds_every_field
 plan::check_name_tests::accepts_exactly_100_bytes
@@ -281,6 +286,7 @@ plan::zone_branch_tests::names_zone_slash_zone
 plan::zone_branch_tests::refuses_a_bad_zone
 record::decode_folder_record_tests::attempt_key_on_a_zone_or_request_record_is_refused
 record::decode_folder_record_tests::attempt_number_that_is_not_a_string_is_refused
+record::decode_folder_record_tests::attempt_number_that_is_not_one_spelling_of_1_to_u32_max_is_refused_naming_it
 record::decode_folder_record_tests::attempt_numbers_decode_across_the_range
 record::decode_folder_record_tests::attempt_record_without_a_request_is_refused
 record::decode_folder_record_tests::attempt_record_without_its_number_is_refused
@@ -318,6 +324,7 @@ record::record_error_display_tests::has_no_source
 record::record_error_display_tests::text_is_folder_record_and_the_reason
 record::record_path_tests::record_is_wuji_folder_json_in_the_git_dir
 record::record_path_tests::relative_git_dir_stays_relative
+remove::remove_op_tests::a_sha256_tip_is_deleted_by_64_zeros
 remove::remove_op_tests::deletes_the_branch_alone_with_no_snapshot_ref
 remove::remove_op_tests::deletes_the_branch_then_the_snapshot_ref
 remove::remove_step_for_tests::a_contained_request_branch_is_go
@@ -339,12 +346,6 @@ remove::unsaved_refusal_tests::saved_with_a_refused_file_refuses_naming_it
 remove::unsaved_refusal_tests::saved_with_no_refused_file_goes_ahead
 remove::unsaved_refusal_tests::unsaved_with_no_refused_file_refuses
 remove::unsaved_refusal_tests::unsaved_with_refused_files_refuses_naming_them
-secret-08524c5b55d76e8a
-secret-37fb88f8abee52da
-secret-c4426047eb88345d
-secret-c9dc4d4a15285a9a
-secret-e0adb212afcecffe
-secret-f11fd569985bdb0c
 sweep::closed_snap_refs_tests::a_branch_sharing_a_prefix_does_not_keep_it_open
 sweep::closed_snap_refs_tests::a_closed_request_is_picked
 sweep::closed_snap_refs_tests::a_closed_requests_trysnap_ref_is_picked
