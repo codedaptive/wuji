@@ -70,7 +70,7 @@ The install, uninstall and `--version` rows are listed once WO-cli-install is in
 
 ## The operator's flow: `ccwuji help operator` (ADR 0031)
 One documented operator flow, with a quick start as short as the agent's, so adoption needs no
-harness. `ccwuji help operator` prints it; the README's operator quick start is the same text.
+harness. `ccwuji help operator` prints it, so the flow ships in the binary and matches the installed version.
 It changes nothing and reads no repository, as every help does; `--json` is the usual report object (01) with
 `next` "ccwuji init", the steps as its `lines` and `topic` "operator" in place of `verbs`. The text, in this
 order, each step one command and one line on what it does:

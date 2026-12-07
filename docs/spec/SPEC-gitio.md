@@ -86,8 +86,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   branches, never HEAD.
 - **An atomic push** (ADR 0031). `push_labelled`'s request takes `atomic`: true pushes
   every ref in `refs` or none, as `git push --atomic` does, through ccvcslib's atomic push (q69a, which takes
-  `label: Option<&OperationLabel>` from v0.6.0) carrying the q72 label as q69 does (ADR 0036). Until gitio's
-  atomic-push order is built on v0.6.0, nothing pushes atomically and land WO-land-10's publish waits.
+  `label: Option<&OperationLabel>` from v0.6.0) carrying the q72 label as q69 does (ADR 0036).
   One ref refused is every ref refused, and each
   ref's outcome says so. A remote that does not take atomic pushes is a Git failure naming that, never a push of
   the refs one by one. publish uses it for the branch and its evidence refs (SPEC-land 04, 10); every other push
