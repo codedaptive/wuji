@@ -372,7 +372,7 @@ who you are. Each prints where things stand, with the next step as its last line
 | Verb | What it does |
 |---|---|
 | `ccwuji status` | Where the folder is, what has changed, whether the zone has moved, any conflict. It reads only |
-| `ccwuji save "<sentence>"` | Keeps the work as a commit, with the one-line sentence as its subject. No staging and no branch names |
+| `ccwuji save "<sentence>" [--path <path>]...` | Keeps the work as a commit, with the one-line sentence as its subject. No staging and no branch names. A file the save rules leave out is saved only when named with `--path` |
 | `ccwuji join` | Joins the request to its zone, saving any unsaved work first. If the zone has moved, it rebases the request onto the zone and stops there, so the tests can run again; the next `ccwuji join` joins |
 | `ccwuji resolve` | Puts the conflicted files in the folder with markers; run it again once they are fixed |
 | `ccwuji need <path>` | Adds a path to the folder. A path outside the request's own paths is recorded as a gap |
@@ -413,6 +413,7 @@ reviewed squash commit is never rewritten.
 | Verb | What it does |
 |---|---|
 | `ccwuji log [--ref <full ref name>] [--actor <name>] [--key <operation key>]` | The operation log: every ref move Wuji makes, with who asked and why |
+| `ccwuji stats [--zone <zone>]` | Per zone: requests made, paths they needed from outside their own, and the paths needed most. Reads only |
 | `ccwuji restore <op id> <full ref name>...` | Sets refs back to their values as of an operation in the log |
 | `ccwuji snapshot` | Saves a folder's state to a hidden ref, without a commit on its branch |
 | `ccwuji overlap <zone>` | Which open requests of a zone change the same paths, before anyone joins |
