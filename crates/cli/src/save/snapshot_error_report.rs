@@ -10,9 +10,11 @@ const VERB: &str = "snapshot";
 
 /// Refused (exit 3): an unborn HEAD and a refused path that is not UTF-8 (both reached through the snapshot forms),
 /// and a detached HEAD (save's arm: only save_head refuses one; refused all the same). Busy (exit 4): the snapshot
-/// ref moved, so nothing moved. Done (exit 0): the op was already done. Failure (exit 5): every other arm, naming
-/// what happened; BadSentence, ChangeIdMissing, Trailers, ChangeId, BranchMoved and IndexNotSet are save's arms,
-/// which snapshot_folder and snapshot_folder_formatted do not return, worded all the same.
+/// ref moved, so nothing moved; named when the failed record's result is Stale, worded the same without a ref when it
+/// is moved, not moved or none, and when the op's step refused it, that the ref did not move and why. Done (exit 0):
+/// the op was already done. Failure (exit 5): every other arm, naming what happened; BadSentence, ChangeIdMissing,
+/// Trailers, ChangeId, BranchMoved and IndexNotSet are save's arms, which snapshot_folder and
+/// snapshot_folder_formatted do not return, worded all the same.
 pub fn snapshot_error_report(error: &SnapshotError) -> Report {
     match error {
         SnapshotError::UnbornHead { .. } | SnapshotError::DetachedHead { .. } => {
@@ -30,6 +32,9 @@ pub fn snapshot_error_report(error: &SnapshotError) -> Report {
             let line = match &record.result {
                 Some(OpResult::Stale { refname, .. }) => {
                     format!("the snapshot ref {refname} moved while snapshot ran; nothing moved")
+                }
+                Some(OpResult::StepRefused { why }) => {
+                    format!("the snapshot ref did not move, refused by its step: {why}; nothing moved")
                 }
                 None | Some(OpResult::Moved) | Some(OpResult::NotMoved { .. }) => {
                     "the snapshot ref moved while snapshot ran; nothing moved".to_string()
