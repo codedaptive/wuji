@@ -12,5 +12,5 @@
 
 ## WO-oplog-9
 - apply and apply_protected run their update_refs with `WUJI_OP=<op_id>` in the run's env, and offer the same
-  env to a caller's push inside an open intent (publish, backup), so the guard's hooks can match the move (S-60).
+  env to a caller's push inside an open intent (publish, backup), so the guard's hooks can match the move.
 - `open_intent(op_id)` exported for the hook: the intent's moves, or none.

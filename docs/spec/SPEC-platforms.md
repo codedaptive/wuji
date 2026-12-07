@@ -1,9 +1,7 @@
-# SPEC platforms: macOS, Windows, Linux (Designer-Mortar, 2026-12-01)
+# SPEC platforms: macOS, Windows, Linux
 
-Governed by: PLAN-finish-wuji step 3, CHARTER-wuji "What it needs" (git, on macOS, Linux or Windows), and Bob's word
-of 2026-12-03 (creator #8901, standing): Wuji is portable by design and nothing blocks on proving it on Windows or
-Linux. "It is possible to write code that works on Windows without a Windows box ... design good code, design good
-tests, be smart and the code will work." Wuji is built and tested on macOS (ADR 0024, ADR 0029, ADR 0045).
+Wuji needs git, on macOS, Linux or Windows. It is portable by design, and nothing blocks on proving it on Windows
+or Linux. Wuji is built and tested on macOS (ADR 0024, ADR 0029, ADR 0045).
 
 ## What runs where
 | Platform | Proof | Where |
@@ -36,8 +34,7 @@ has from 10.13 (SPEC-folders WO-folders-1, ADR 0035). Nothing older is built for
 ## Platform gates
 - When a crate's step 3 work is squashed, every platform gate still in that crate is listed in the squash message,
   one line each: its file:line and one reason. That covers `cfg(unix)`, `cfg(not(windows))` and
-  `cfg(target_os = ...)`, on tests and on product code, and gates that were there before step 3. Kong reads the list
-  (the plan).
+  `cfg(target_os = ...)`, on tests and on product code, and gates that were there before step 3. Kong reads the list.
 - A reason names what the gated code needs that the other platform lacks. Examples: a signal or a process group; an
   exec bit; a symlink (Windows makes one only in Developer Mode or with admin rights); a path that is not Unicode;
   clonefile(2). "It fails on Windows" is not a reason.
@@ -122,7 +119,7 @@ The program is `ccwuji` on every platform; on Windows its file is `ccwuji.exe`, 
     program's file where it will not delete it. Then it goes on as on Unix.
   - Its line for that file reads `moved <binary> to <temporary file>: Windows does not delete a running program;
     delete it once this run ends`. In `--json` that item is `{action: "moved", path: <binary>, to: <temporary
-    file>, note: <the text after the colon>}` (cli #7774). A Windows-only test runs uninstall from the placed
+    file>, note: <the text after the colon>}`. A Windows-only test runs uninstall from the placed
     `ccwuji.exe` and finds nothing at its path, no record, and the temporary file named.
   - When that rename fails too (the temporary folder on another drive), the removal has failed as any removal
     fails (exit 5): the record stays. Its line reads `cannot remove <binary>: <error>; cannot move it into
@@ -134,6 +131,6 @@ The program is `ccwuji` on every platform; on Windows its file is `ccwuji.exe`, 
 - Step 3 is done: at develop 67859c1b (2026-12-03) the unit and integration groups were green on Windows, Linux and
   macOS, `make check-cross` was clean, every step 3 squash carried its gate list and Kong cleared each (ADR 0042).
   The only cases kept off Windows are those that force a failure with a read-only folder (Windows does not enforce
-  it on folders) or plant a symlink (Developer Mode or admin only), each gated with that reason (cli #7774).
+  it on folders) or plant a symlink (Developer Mode or admin only), each gated with that reason.
 - The README lists macOS, Linux and Windows, and its "never a byte copy" for `ccwuji folder request` says what
   Windows does (orc's docs on develop; the Backporter's on the public repository).

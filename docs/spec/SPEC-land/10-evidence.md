@@ -1,6 +1,6 @@
 # WO-land-10: evidence, bound to the exact commit (ADR 0031)
 
-Governed by: Bob, 2026-12-02 (creator #7777, required): "Keeps the main branch clean" must be true in Wuji itself.
+"Keeps the main branch clean" must be true in Wuji itself.
 Land and publish take a configured evidence rule and refuse without it, bound to the exact integration commit
 being published; the guard enforces the same. Wuji still runs no tests and reviews no code: the caller proves and
 reviews, then records that it did, and Wuji refuses to move the protected branches without that record.

@@ -1,11 +1,10 @@
-# ACCEPT: `make accept`, the mission's Done list (Designer-Mortar, 2026-11-16)
+# ACCEPT: `make accept`, the Done list
 
-Governed by: mission Done (MISSION-mortar-2026-11-11.md lines 73-81: "`make accept` passes, and Bob reads its
-report"), Build and test ("Acceptance | `make accept` (the Done list below, on throwaway repositories) | minutes"),
-line 64 (throwaway repositories only; moot-sized runs only when Bob says). Feature list §1, §2, §4, §5, §6.
+Done: `make accept` passes, and Bob reads its report. It runs the Done list below on throwaway repositories, in
+minutes; moot-sized runs only when Bob says.
 
 ## What it is
-- Kind (rule 11, S-158): validation. It runs the shipped binary after landing, never in the landing check.
+- Kind: validation. It runs the shipped binary after landing, never in the landing check.
 - A black-box drive of the built binary, run as `ccwuji` (the hooks it installs run it by the same name), child
   processes only: it links no Wuji crate and calls no
   library function. Plain `git` is used only where a Done step needs someone other than Wuji (a direct
@@ -18,10 +17,10 @@ line 64 (throwaway repositories only; moot-sized runs only when Bob says). Featu
 - Kills use the testkit crate's PATH kill shim (`write_git_path_kill_shim`, at a ref update; first on the PATH of
   `ccwuji`, before the drive's own PATH) and `run_with_kill_gate`: a real SIGKILL of the Wuji process, reaped before
   the next command; no timers, no product hook, no Wuji environment variable.
-- Each step asserts outcomes, never timing (rule 11).
+- Each step asserts outcomes, never timing.
 - The steps' commands are shorthand: the drive passes `--actor` wherever the cli requires it, and reads outcomes
   by the code's own names (`origin-moved`, `after-published`, rereview's diff in `lines`, the op log's `reason`),
-  saying so in the report where the text here words them otherwise (S-151 (5)).
+  saying so in the report where the text here words them otherwise.
 
 ## Where it lives, how it runs
 - The drive is the binary's black-box test: `crates/cli/tests/accept/` (one file per Done step, below), each case

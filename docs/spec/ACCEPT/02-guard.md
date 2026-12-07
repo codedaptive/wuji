@@ -1,4 +1,4 @@
-# ACCEPT-2: the guard (mission Done 2)
+# ACCEPT-2: the guard
 
 "A direct `git update-ref`, `git push` and `git commit` against integration and origin are each refused, and
 Wuji's own move goes through."
@@ -12,7 +12,7 @@ ACCEPT-1's set-up through `ccwuji guard install`, a squash ready to land.
 3. `git commit` on a checkout of integration (a plain worktree the drive makes on it): refused, branch unmoved.
 4. Same for `main`.
 5. `git push origin <commit>:refs/heads/main` from the working repo: refused; the remote unmoved.
-6. The same push by the remote's URL instead of its name: refused (S-100).
+6. The same push by the remote's URL instead of its name: refused.
 7. `git push origin <commit>:refs/heads/integration` if integration is pushed in this set-up; otherwise noted as
    not applicable in the report.
 8. Wuji's own moves go through: `ccwuji land <squash>` moves integration; `ccwuji publish` moves origin and the

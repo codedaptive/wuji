@@ -1,6 +1,6 @@
 # WO-land-1: squash and would-it-merge
 
-## squash_with_commit_hooks(git, refs, zone, actor, message) -> Result<SquashAnswer, HookedCommitSquashError> (hooks Wuji step 1, Orc #5466, xtkxrpzy; the hookless squash and squash_with_message removed, land uynvrklr; the names as built, ADR 0010)
+## squash_with_commit_hooks(git, refs, zone, actor, message) -> Result<SquashAnswer, HookedCommitSquashError> (the hookless squash and squash_with_message removed; the names as built, ADR 0010)
 - `HookedCommitSquashError::{Squash(SquashError) | Refused(HookedCommitRefusal) | Unreadable{part, message}}`.
 - SquashAnswer: Made(Squash) | Same(Squash) | Nothing{source} | Conflicted{files}, where Squash is
   {commit, change_id, source, requests}. Made: a new commit; Same: the repeat below; the other two as below.
@@ -11,15 +11,15 @@
   Conflicted: no commit, no ref; the files listed; next step: the zone joins a rebase (after-publish, WO-land-5).
 - The commit: that tree, parent origin, made through gitio commit_with_hooks (below). Message: subject `<zone>: <n> requests`, then a blank line and one line `- <request>: <subject>; <subject>` per request (the subjects of
   the commits in base..source carrying that Wuji-Request trailer, in order, joined by "; "; the dash keeps git
-  from reading the lines as a trailer block). read_squash reads the requests back from this form (WO-land-20, S-134). Trailers:
-  Wuji-Change-Id, Wuji-Zone, Wuji-Squash-Of: <source oid> (S-57).
-- Change ID (S-57): read from the commit at `refs/wuji/squash/<zone>` when that ref exists and its commit is not
+  from reading the lines as a trailer block). read_squash reads the requests back from this form (WO-land-20). Trailers:
+  Wuji-Change-Id, Wuji-Zone, Wuji-Squash-Of: <source oid>.
+- Change ID: read from the commit at `refs/wuji/squash/<zone>` when that ref exists and its commit is not
   an ancestor of origin (the same squash, edited or remade); otherwise new_change_id().
 - One op moves `refs/wuji/squash/<zone>` to the new commit. Same tree, parent and message as the commit already
   there: no ref and no op written, that one returned (repeat-safe); the commit made to compare is left unreachable.
 - The zone branch is not moved and no zone commit is rewritten.
 
-Hooks (Wuji step 1): `squash_with_commit_hooks`, land's only squash form (the step-1 `squash_with_hooks` and
+Hooks: `squash_with_commit_hooks`, land's only squash form (the earlier `squash_with_hooks` and
 `HookedSquashError` are gone, ADR 0020), makes its commit through gitio commit_with_hooks (SPEC-gitio "Commit
 hooks"), which runs pre-commit then commit-msg on the composed message (with trailers), on every squash that has a commit to make; Nothing and
 Conflicted run none. The hooked message is the one compared for Same and the one committed: a commit-msg hook that
@@ -31,25 +31,25 @@ before any ref or op is written, the hooked commit left unreachable. The caller 
 (land_batch_checked) runs no hooks.
 Test: one refusing pre-commit, one refusing commit-msg.
 
-## The caller's message (M9 G2, S-215)
+## The caller's message
 - squash_with_commit_hooks takes an optional message. Given: the caller's text is the subject and body; then a blank line and the
-  `- <request>: ...` lines as above, so read_squash still reads the requests (S-134); then the trailers. Not given:
+  `- <request>: ...` lines as above, so read_squash still reads the requests; then the trailers. Not given:
   the message above. An empty or blank message is refused before any write.
 - The change ID rule is unchanged. Same tree, parent and message as the commit at the ref: Same. A new message on an
   unchanged tree: a new commit with the same change ID (codeteam's relabel).
 
-## withdraw(git, refs, zone, actor) -> Withdrawn {commit, change_id} | NothingToWithdraw (M9 G3, S-215)
+## withdraw(git, refs, zone, actor) -> Withdrawn {commit, change_id} | NothingToWithdraw
 - One op deletes `refs/wuji/squash/<zone>`, expected old = its commit. The zone branch is untouched (it never
   stood on the squash), so the next squash gets a new change ID.
 - Refused, nothing moved: the commit is in origin (published), or it is a member of the batch in the landing state
-  (back it out first; M9 G9). No ref: NothingToWithdraw, exit 0 (repeat-safe).
+  (back it out first). No ref: NothingToWithdraw, exit 0 (repeat-safe).
 - The answer names the withdrawn commit, so a caller can keep it.
 
 ## would_merge(git, refs, squash) -> Yes | No {files}
 - merge_tree(integration tip, squash) with `--attr-source=<integration tip>`; no ref moved, no commit made. git merge-tree
   writes tree objects into the store; nothing names them, and maintenance collects them.
 
-## would_merge_with(git, refs, squash, with) -> Clean | Conflicted {step, commit, files} (M9 G7, S-226 (c); added 2026-11-23, Orc #4848)
+## would_merge_with(git, refs, squash, with) -> Clean | Conflicted {step, commit, files}
 - Would a landing set land: `squash`, then each of `with` in the order given, each merged onto the result of the one
   before, starting at the integration tip, exactly as successive `ccwuji land`s would land them. It reuses land's own
   landing merge (make_landing_target, through landing_target_for), so its answer predicts `ccwuji land`'s; there is no
@@ -63,5 +63,5 @@ Test: one refusing pre-commit, one refusing commit-msg.
 
 ## Tests
 ZUT: message building from commit data; the change-ID choice; the repeat decision.
-RIT (Nagatha; S-135): a squash keeps origin's newer change and adds only the zone's; a re-squash keeps the change ID;
+RIT (Nagatha): a squash keeps origin's newer change and adds only the zone's; a re-squash keeps the change ID;
 conflict lists files and moves nothing; would_merge yes and no.
