@@ -2,7 +2,7 @@
 //! Parent fixtures own all repos; independently read remote refs, exact marked records and the kill shim's push
 //! count decide.
 use crate::{owed_ops::{locked, raw, refs}, push_fixture::{Prepared, ACTOR, MAIN, SQUASH},
-    push_kill::{interrupt, recover_leaves_open}, support::CHANGE_ID};
+    push_kill::{interrupt, recover_leaves_open}, support::{require_evidence_done, CHANGE_ID, REQUIRE_NONE}};
 use gitio::Oid;
 use land::{BatchLandAnswer, PublishAnswer, PublishError};
 use oplog::{MarkedRecord, OpPhase, OpRecord, OpResult, RefMove};
@@ -80,7 +80,7 @@ fn rit_remote_intent_remote_elsewhere_is_failed_then_the_same_squash_can_reland(
     for branch in [MAIN, "refs/heads/integration"] { assert_eq!(p.f.git.read_ref(branch).unwrap(), Some(elsewhere.clone())); }
     assert!(!p.state().exists()); assert_eq!(p.f.git.read_ref(SQUASH).unwrap(), Some(p.squash.commit.clone()));
     p.assert_inert_repeat();
-    let BatchLandAnswer::Landed { integration } = locked(&p.f, || land::land_batch(&p.f.git, &refs(), &p.squash, ACTOR)) else {
+    let BatchLandAnswer::Landed { integration } = locked(&p.f, || land::land_batch_checked(&p.f.git, &refs(), &p.squash, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done)) else {
         panic!("the same approved squash must land again");
     };
     assert_eq!(p.f.git.commit_info(&integration).unwrap().parents, vec![elsewhere, p.squash.commit.clone()]);

@@ -7,10 +7,11 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 
 ## Step 2: gitio asks ccvcslib (ADR 0003)
 - **The pin.** The workspace depends on `ccvcslib = { git = "https://github.com/codedaptive/ccvcslib", tag =
-  "v0.6.0" }` (ADR 0036). Only gitio uses it. ccvcslib's `docs/spec/SPEC-wuji-questions.md` at that tag is the
-  contract for each question below; this spec does not repeat it. v0.6.0 is the first tag whose atomic push (q69a)
-  carries the operation label and whose `files_as_tree` (q57) takes a partial copy's files ("An atomic push" and
-  "`snapshot_tree_excluding`" below). v0.5.0 is a step on the way to it.
+  "v0.6.2" }`. Only gitio uses it. ccvcslib's `docs/spec/SPEC-wuji-questions.md` at that tag is the contract for
+  each question below; this spec does not repeat it. v0.6.0 is the first tag whose atomic push (q69a) carries the
+  operation label and whose `files_as_tree` (q57) takes a partial copy's files ("An atomic push" and
+  "`snapshot_tree_excluding`" below, ADR 0036); v0.6.1 reapplies no sparse checkout (q61, q74); v0.6.2 stops a git
+  call given up on for being stuck or past its total limit with its whole process group.
 - **What gitio is now.** gitio keeps Wuji's types (`Oid`, `GitError`, the typed answers) and the operations below,
   with their names and with the Returns of the tables further down. Each operation asks the ccvcslib question
   named in the table and converts the answer. gitio builds no git argument list. The one text from git it reads
@@ -152,7 +153,12 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   and branch. gitio's `Worktree` keeps its fields:
   - `prunable` is true when the root no longer exists on disk;
   - `bare` is true for the entry that is the shared store itself, with no working copy (q7, q8, q34);
-  - `detached` is true when there is no branch.
+  - `detached` is true when there is no branch;
+  - `admin_dir` (ADR 0046, for SPEC-folders WO-folders-8) is the entry's folder under `<common>/worktrees/`, where
+    git keeps its `gitdir` and `locked` files and Wuji its folder record, answered whether the root is there or
+    not. It is the folder whose `gitdir` file, less its trailing `/.git`, is the root exactly as git printed it
+    (before the Windows slash conversion, as `prunable` is judged). git derives each listed root from that same
+    file, so the text match is exact. None for the main working copy, and for an entry no such folder names.
   The callers skip bare and prunable entries because those folders cannot be used, and these answers serve that.
   `locked` is dropped, since no caller reads it. `Worktree` derives `Default`, so a caller or test builds one
   naming only the fields it reads.

@@ -62,7 +62,7 @@ fn unrelated_request_missing_zone_and_unreadable_folder_record_stop_before_land_
                 "refs/heads/zone/b does not exist".to_string()
             }
             "bad-record" => {
-                fs::write(&record_path, b"not a Mortar folder record\n").unwrap();
+                fs::write(&record_path, b"not a Wuji folder record\n").unwrap();
                 format!("the folder record of {} cannot be read", request.display())
             }
             _ => unreachable!(),

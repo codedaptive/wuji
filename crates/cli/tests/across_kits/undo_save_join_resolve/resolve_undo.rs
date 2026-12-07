@@ -181,18 +181,18 @@ fn a_real_post_undo_restore_refusal_names_both_ops_exits_one_and_a_repeat_finish
     use testkit::{path_with_first, write_git_path_shim};
     let s = Resolved::new(); let dir = s.w.s.f.common.join("restore-race-bin"); fs::create_dir(&dir).unwrap();
     let marker = s.w.s.f.common.join("restore-race-injected");
-    write_git_path_shim(&dir, br#"if has_arg update-ref "$@" && grep -q '"kind":"undo"' "$MORTAR_VALIDATION_LOG"; then
+    write_git_path_shim(&dir, br#"if has_arg update-ref "$@" && grep -q '"kind":"undo"' "$WUJI_VALIDATION_LOG"; then
   "$real_git" "$@"
-  printf 'not a paused join\n' >"$MORTAR_VALIDATION_STATE"
-  printf 'after undo ref transaction\n' >"$MORTAR_VALIDATION_MARKER"
+  printf 'not a paused join\n' >"$WUJI_VALIDATION_STATE"
+  printf 'after undo ref transaction\n' >"$WUJI_VALIDATION_MARKER"
   exit 0
 fi
 exec "$real_git" "$@"
 "#).unwrap();
     let files = s.w.folder_state(&s.w.s.f.request).1; let index = index_bytes(&s.w);
     let mut command = s.w.s.f.command(&s.w.s.f.request, &["--json", "undo"]);
-    command.env("PATH", path_with_first(&dir)).env("MORTAR_VALIDATION_LOG", oplog::oplog_path(&s.w.s.f.common))
-        .env("MORTAR_VALIDATION_STATE", state(&s.w)).env("MORTAR_VALIDATION_MARKER", &marker);
+    command.env("PATH", path_with_first(&dir)).env("WUJI_VALIDATION_LOG", oplog::oplog_path(&s.w.s.f.common))
+        .env("WUJI_VALIDATION_STATE", state(&s.w)).env("WUJI_VALIDATION_MARKER", &marker);
     pass_testkit_real_git(&mut command);
     let r = crate::json::check(command.output().unwrap(), "undo", 3, "refused");
     assert_eq!(fs::read(marker).unwrap(), b"after undo ref transaction\n");

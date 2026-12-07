@@ -1,5 +1,5 @@
 use super::{Prepared, ACTOR, MAIN};
-use crate::{owed_ops::{locked, raw, refs}, support::Fixture};
+use crate::{owed_ops::{locked, raw, refs}, support::{require_evidence_done, Fixture, REQUIRE_NONE}};
 use gitio::Git;
 use land::{BatchLandAnswer, SquashAnswer};
 
@@ -14,7 +14,7 @@ impl Prepared {
             panic!("fresh fixture must squash");
         };
         let new = squash.commit.clone();
-        assert_eq!(locked(&f, || land::land_batch(&f.git, &refs(), &squash, ACTOR)), BatchLandAnswer::Landed { integration: new.clone() });
+        assert_eq!(locked(&f, || land::land_batch_checked(&f.git, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done)), BatchLandAnswer::Landed { integration: new.clone() });
         let remote = Git::new(remote_path);
         Self { f, base, new, squash, remote }
     }

@@ -1,5 +1,5 @@
 //! Public Land batch/commit_files_with_commit_hooks -> real Gitio/Snapshot/Oplog: moves, actor, phase, keys and change identities.
-use crate::{batch_fixture::{Batch, ACTOR, IDS, INTEGRATION, MAIN}, owed_ops::{locked, raw, refs}, support::tree};
+use crate::{batch_fixture::{Batch, ACTOR, IDS, INTEGRATION, MAIN}, owed_ops::{locked, raw, refs}, support::{require_publish_done, tree, REQUIRE_NONE}};
 use gitio::Oid;
 use land::{BatchBackOutAnswer, CommitFilesAnswer, PublishAnswer};
 use oplog::{ChangeId, OpPhase, OpRecord, OpResult, RefMove};
@@ -55,7 +55,7 @@ fn rit_publish_logs_each_member_cleanup_in_order_and_the_newest_id_on_push_and_o
     for (i, name) in ["refs/wuji/squash/core", "refs/wuji/squash/second"].iter().enumerate() {
         raw(&b.f, &["update-ref", name, b.squashes[i].commit.as_str()]); b.land(i);
     }
-    assert_eq!(locked(&b.f, || land::publish(&b.f.git, &refs(), ACTOR)), PublishAnswer::Published { origin: b.landed[1].clone() });
+    assert_eq!(locked(&b.f, || land::publish_with_push_checked(&b.f.git, &refs(), ACTOR, true, Some(&REQUIRE_NONE)).map(require_publish_done)), PublishAnswer::Published { origin: b.landed[1].clone() });
     let cleanups = records(&b, "publish-squash"); assert_eq!(cleanups.len(), 4);
     let zero = Oid::parse("0000000000000000000000000000000000000000").unwrap();
     for (i, name) in ["refs/wuji/squash/core", "refs/wuji/squash/second"].iter().enumerate() {
