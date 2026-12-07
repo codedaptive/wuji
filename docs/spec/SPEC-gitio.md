@@ -156,9 +156,13 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   - `detached` is true when there is no branch;
   - `admin_dir` (ADR 0046, for SPEC-folders WO-folders-8) is the entry's folder under `<common>/worktrees/`, where
     git keeps its `gitdir` and `locked` files and Wuji its folder record, answered whether the root is there or
-    not. It is the folder whose `gitdir` file, less its trailing `/.git`, is the root exactly as git printed it
-    (before the Windows slash conversion, as `prunable` is judged). git derives each listed root from that same
-    file, so the text match is exact. None for the main working copy, and for an entry no such folder names.
+    not. It is the folder whose `gitdir` file, read as git reads it and less its trailing `/.git`, is the root
+    exactly as git printed it (before the Windows slash conversion, as `prunable` is judged). git derives each
+    listed root from that same file, so the text match is exact. An absolute `gitdir` is read as written. A
+    relative one (`worktree.useRelativePaths`, git 2.48 and later) is joined to its admin folder and real-pathed
+    as git does it: symlinks resolved in the longest part that exists, the missing rest kept as written (a
+    lexical join would miss a root whose path gained a symlink after it was made). None for the main working copy,
+    and for an entry no such folder names.
   The callers skip bare and prunable entries because those folders cannot be used, and these answers serve that.
   `locked` is dropped, since no caller reads it. `Worktree` derives `Default`, so a caller or test builds one
   naming only the fields it reads.
