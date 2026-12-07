@@ -58,9 +58,12 @@ fn usable_revision(revision: &str) -> Result<(), GitError> {
 fn path_texts(paths: &[PathBuf]) -> Result<Vec<String>, GitError> {
     paths
         .iter()
-        .map(|path| match path_text(path)? {
-            "" => Err(GitError::refusal(Vec::new(), "not a usable path (empty)")),
-            text => Ok(text.to_owned()),
+        .map(|path| {
+            let text = path_text(path)?;
+            if text.is_empty() {
+                return Err(GitError::refusal(Vec::new(), "not a usable path (empty)"));
+            }
+            Ok(text)
         })
         .collect()
 }
