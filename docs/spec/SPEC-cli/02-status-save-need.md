@@ -16,8 +16,10 @@ last snapshot as the tip when it has one; for a set member (a record with partne
 record's base instead, so the partners' files are not counted as its own (set members only:
 a plain request keeps merge_base, and every one of its answers is as before); gaps (needed paths outside the work
 order). `--json` in a request folder adds `base` (the record's base: the commit the request's own commits stand on),
-`partners` ({zone, tip} each, empty for a plain request) and `partner_moved` (a partner zone's tip is not the one
-recorded), after `gaps` and before `savings`. The plain lines are unchanged, and so are attempt folders.
+`partners` ({zone, tip} each, empty for a plain request; a request partner adds `request`, ADR 0047) and
+`partner_moved` (a partner's side, read as join reads it (SPEC-join WO-join-6), is not the tip recorded; for a zone
+partner that is its zone's tip, as before), after `gaps` and before `savings`. The plain lines are unchanged, and
+so are attempt folders.
 `next:` is chosen in this order: join (stalled folder move; undo when the stalled move is an undo's), resolve
 (paused join), save (unsaved work), "make your change, then ccwuji save" (no work yet: the branch tip is the record's
 base and the folder's tree is the tip's), join (saved, not joined), "wait for the zone's tests" (joined). In an

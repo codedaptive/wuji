@@ -142,8 +142,9 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   `refs/wuji/trysnap/` of closed requests with the rest.
 
 ## WO-folders-7: a request on its partners' merge
-- Types `RequestPartner {zone, tip}` and `RecordedBase {base, partners}`, field for field join's Partner and
-  RequestBase (SPEC-join WO-join-6); FolderRecord itself is unchanged.
+- Types `RequestPartner {zone, request: Option<String>, tip}` and `RecordedBase {base, partners}`, field for field
+  join's Partner and RequestBase (SPEC-join WO-join-6; `request` names a request partner, ADR 0047); FolderRecord
+  itself is unchanged. A partner's request counts in the repeat's "other partners" as its tip does.
 - `make_request_folder_on(setup, zone, request, paths, &RecordedBase)`: make_request_folder's lock and checks, with
   the branch, the folder's HEAD and the record's base all at `base.base`. `{zone tip, []}` is make_request_folder,
   answer for answer. Repeat: same base and partners refills, no op; another base is BranchExists; same base, other
@@ -156,7 +157,8 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   `{zone tip, []}` removes the key.
 - On disk: `"partners":["<zone>:<40-hex tip>",...]`, after "parent" and "volume", in the given order, written
   only when there are partners, so a record without them is byte for byte as before. The decoder refuses it on a zone or attempt
-  record, an empty array and a malformed item. `need` keeps it.
+  record, an empty array and a malformed item. `need` keeps it. A request partner's item is
+  `"<zone>/<request>:<40-hex tip>"` (ADR 0047); names hold no `/` or `:` (check_name), so the two forms never meet.
 
 ## WO-folders-8: gone is not unreachable (ADR 0046)
 A folder that cannot be reached now is not a folder that is gone. Whether a folder can be used and whether it may be
@@ -223,6 +225,34 @@ torn down are separate questions. Only the second removes anything, and only on 
     tears down a gone, joined folder in one op. A folder whose record names another volume, and one whose parent
     refuses reading (Unix, mode 000), are unreachable: remove refuses, sweep names them, nothing changes. git
     refusing a present folder's removal leaves its lock file in place.
+
+## WO-folders-9: a zone folder on its partners' merge; widen and narrow (ADR 0047)
+- **A zone folder on its partners' merge, for one run.** A zone folder's record gains an optional last key `merge`,
+  the merge its index and files stand on: `"merge":{"base":"<40-hex>","partners":["<zone>:<40-hex tip>",...]}`.
+  It is written only while the folder stands there, so a record without it is byte for byte as before. The decoder
+  refuses it on a request or attempt record, and a malformed one. HEAD stays on `zone/<zone>`.
+  - `set_zone_merge(git, folder, Option<&RecordedBase>)`: the caller holds `join-<zone>`. It writes the key, or
+    removes it with None, and moves nothing. It is refused on a request or attempt folder.
+  - `read_zone_merge(git_dir) -> Option<RecordedBase>`.
+  - Which files move, and when, is the cli's (SPEC-cli 05 `folder refresh --with`). The key is written before the
+    files move onto the merge, and removed after they move back.
+- **`widen(git, folder, paths, pids)`**: sparse_add of each path as WO-folders-1's cone rule gives it, in a request
+  or a zone folder, under the `folders` lock as need takes it; an attempt folder is refused.
+  - Nothing is recorded: no `needed` entry and no needs.jsonl line. So `ccwuji stats` and status's gaps never count
+    it, and save still refuses an edit to a widened path outside the request's paths. Need is an agent's widening
+    and is counted; widen is the harness's, for one run.
+  - A path not in the repository at the folder's commit (gitio path_kind) is refused, naming it, before anything
+    changes. Repeat-safe.
+- **`narrow(git, folder, paths, pids)`**: sparse_set, through the cone rule, to what the folder's record asks, under
+  the same lock; an attempt folder is refused.
+  - For a request folder that is its work-order and needed paths. For a zone folder it is the `paths` the caller
+    gives: the zone's paths as `ccwuji folder zone` computes them, with each partner zone's paths while the record
+    has a `merge`.
+  - A file holding an edit outside the narrowed cone stays where it is, as git leaves it, and save then treats it as
+    outside the request's paths. Repeat-safe.
+- **Tests.** ZUT: the `merge` key's encode and decode, and the refusals on each folder kind. ZIT (folders zone): widen
+  then narrow brings a request folder's cone back to exactly its record's, writes no need line and leaves `needed`
+  unchanged; an edited file outside the narrowed cone stays.
 
 ## Tests
 ZUT: record encode/decode, gap computation, path-set choices, the floor and sweep decisions as data.

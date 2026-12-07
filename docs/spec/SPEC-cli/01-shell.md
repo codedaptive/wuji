@@ -69,7 +69,8 @@
   one of its subcommands: that names no verb that runs git, so it is a usage error answered before the floor (exit 2
   with that verb's usage forms), whatever git is on PATH (ADR 0019).
 - Agent verbs take no folder, zone or request argument: the folder is the worktree holding the current directory
-  (gitio toplevel), its record read through folders. Not in a Wuji folder: refused, saying so.
+  (gitio toplevel), its record read through folders. Not in a Wuji folder: refused, saying so. `ccwuji join --with`
+  names the join's partners, never its own folder, zone or request (03; ADR 0047).
 - Actor: for agent verbs, `<zone>/<request>` from the record; for other verbs `--actor`, required, except
   `ccwuji guard-hook`: git runs it with git's own arguments, it moves nothing and records no op, so it takes no
   `--actor` (WO-cli-6). `--actor` on an agent verb is exit 2. An agent verb run in a zone folder is refused (exit 3), naming the folder's kind.
