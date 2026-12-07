@@ -1,8 +1,10 @@
-//! Joins undo and restore (planning from the real op log and real ref reads) with their refusal of a planned move
-//! of an evidence record under refs/wuji/evidence/: refused as EvidenceRecord naming the ref, whatever the undone
-//! op's kind, with the op log bytes and the refs unchanged; a ref under refs/wuji/evidencex/ is not one.
+//! Joins undo and restore (planning from the real op log and real ref reads) with their refusal of a planned create,
+//! move or delete of an evidence record under refs/wuji/evidence/: an undo of an op that created one (whatever its
+//! kind) or deleted one, and a restore that would delete or recreate one, are refused as EvidenceRecord naming the
+//! ref, with the op log bytes and the refs unchanged; a ref under refs/wuji/evidencex/ is not one.
 
 use crate::support::{caller, refs, test_op, Fixture};
+use gitio::Oid;
 use oplog::{apply, oplog_path, restore, undo, ApplyOutcome, OplogError, RefMove};
 use std::fs;
 
@@ -53,8 +55,45 @@ fn restore_refuses_to_delete_an_evidence_ref_created_after_the_checkpoint() {
     assert_eq!(refs(&f), before, "a refused restore moved refs");
 }
 
+#[test]
+fn undo_refuses_an_op_that_deleted_an_evidence_ref() {
+    let f = Fixture::new();
+    apply(&f.git, &f.common, &test_op("created", "original-agent", vec![create(EVIDENCE, &f)])).unwrap();
+    apply(&f.git, &f.common, &test_op("deleted", "original-agent", vec![delete(EVIDENCE, &f)])).unwrap();
+    let log = fs::read(oplog_path(&f.common)).unwrap();
+    let before = refs(&f);
+    let refused = undo(&f.git, &f.common, &[EVIDENCE.into()], &caller("evidence-undo-delete"), &[]);
+    assert_evidence_refusal(refused, "undo of a delete");
+    assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), log, "a refused undo wrote to the op log");
+    assert_eq!(refs(&f), before, "a refused undo moved refs");
+}
+
+#[test]
+fn restore_refuses_to_recreate_an_evidence_ref_deleted_after_the_checkpoint() {
+    let f = Fixture::new();
+    apply(&f.git, &f.common, &test_op("created", "original-agent", vec![create(EVIDENCE, &f)])).unwrap();
+    let checkpoint = test_op("checkpoint", "original-agent", vec![RefMove {
+        refname: "refs/wuji/a".into(),
+        old: Some(f.objects[0].clone()),
+        new: f.objects[1].clone(),
+    }]);
+    apply(&f.git, &f.common, &checkpoint).unwrap();
+    apply(&f.git, &f.common, &test_op("deleted", "original-agent", vec![delete(EVIDENCE, &f)])).unwrap();
+    let log = fs::read(oplog_path(&f.common)).unwrap();
+    let before = refs(&f);
+    let refused =
+        restore(&f.git, &f.common, "checkpoint", &[EVIDENCE.into()], &caller("evidence-restore-create"), &[]);
+    assert_evidence_refusal(refused, "restore that would create");
+    assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), log, "a refused restore wrote to the op log");
+    assert_eq!(refs(&f), before, "a refused restore moved refs");
+}
+
 fn create(name: &str, f: &Fixture) -> RefMove {
     RefMove { refname: name.into(), old: None, new: f.objects[1].clone() }
+}
+
+fn delete(name: &str, f: &Fixture) -> RefMove {
+    RefMove { refname: name.into(), old: Some(f.objects[1].clone()), new: Oid::parse(&"0".repeat(40)).unwrap() }
 }
 
 fn assert_evidence_refusal(result: Result<ApplyOutcome, OplogError>, row: &str) {
