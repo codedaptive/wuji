@@ -90,6 +90,34 @@ stops after a rebase.
   with Rebased. In the unchanged case the base after the resolve is {zone tip, no partners}: the request's commits now
   sit on the zone tip without the partners' content, and the folder moves there with them, so it holds
   no partner files.
+- **A partner is a zone, or one open request of a zone** (ADR 0047). Partner, and RequestBase's partners, carry an
+  optional request: `Partner {zone, request: Option<String>, tip}`, the tip being the side merged.
+  make_partner_merge merges the sides it is given, as before, and keeps each partner's `request` in the base it
+  answers. A request partner's side is the tip of `refs/heads/req/<zone>/<request>`, never its snapshot ref, read
+  once per call. It is read as its zone's tip (`refs/heads/zone/<zone>`) instead, with why, when:
+  - `joined or gone`: the branch does not exist, or the zone already holds its tip;
+  - `holds this request's own work`: among the commits the side holds and this zone's tip does not, one carries
+    this request's Wuji-Request and Wuji-Zone trailers. Merged in, those commits would sit under the request, and
+    the replay of its own commits would drop them as already present, so they would never reach the zone.
+
+  The cut reads sides by this rule; a new request has no commits of its own, so only `joined or gone` can apply
+  there. join_on_base reads every partner's side by it, where it read `refs/heads/zone/<partner>` alone; a zone
+  partner's side is its zone's tip, as before. A side that is not the tip recorded for that partner is a moved
+  partner. A missing partner zone ref is still JoinRunError::ZoneMissing. Each request partner read as its zone's tip
+  is answered beside the answer, as `as_zone` [{zone, request, why}], so the cli can say so. The paused state and the
+  op values (WO-join-7) keep each partner's `request`.
+- **`join_on_base_with(git, folder, zone, request_ref, &RequestBase, names, actor)`** (ADR 0047), beside
+  join_on_base. `names`, never empty, are the partners this join merges with, each `{zone, request: Option}`, in
+  order; the harness passes them, so a member can read a partner's request that opened after its own cut.
+  - Each side is read by the rule above. A partner whose side the zone already holds is dropped, as
+    make_partner_merge drops one.
+  - The rest are compared with the record's partners by name, order and side. All the same, with the zone unmoved,
+    is the unchanged case (ZoneJoined).
+  - Anything else is a moved partner: a remerge onto the zone tip and those sides, then Rebased with the new base,
+    and a stop. A record with no partners is no exception, so a plain request can be put on its partners' merge at
+    its join.
+  - Its answers, refusals, ops and pauses are join_on_base's. join_on_base is join_on_base_with over the record's
+    own partners, as before.
 
 ## WO-join-7: ops record the request base
 The cli rewrites the folder record's `base` (the join boundary) after a join or resolve that replays the
@@ -98,7 +126,8 @@ request, and must finish or undo that rewrite after a kill (SPEC-cli 03). So joi
   after, in the op's values (SPEC-oplog `values`). So does resolve's final op, for a pause that came from
   join_on_base.
   - The keys are `base_before`, then `base_after`, after the op's existing values.
-  - Each value is `{"base":<hex>,"partners":[{"zone":<name>,"tip":<hex>}...]}`.
+  - Each value is `{"base":<hex>,"partners":[{"zone":<name>,"tip":<hex>}...]}`. A request partner (WO-join-6)
+    writes `"request":<name>` between `zone` and `tip`; a zone partner writes none, so earlier values read unchanged.
   - Before is the RequestBase passed to join_on_base. After is:
     - for a plain Rebased or a ZoneJoined: the zone tip replayed onto, with no partners;
     - after a remerge: the new merge and its partners;
@@ -126,7 +155,33 @@ request, and must finish or undo that rewrite after a kill (SPEC-cli 03). So joi
     as before. oplog's check is unchanged.
   - When the op has no zone move (`to` is the zone tip), there is nothing to protect.
 
+## WO-join-9: a request released from its partners (ADR 0047)
+When a set ends, or drops a zone, the harness takes each open request of that zone off its partners, so its next
+join is a plain one and carries no partner's work onto the zone.
+- `release_partners(git, zone, request_ref, &RequestBase, actor) -> Released{from, to, base} | NotOnPartners |
+  Conflicted{files}`. The caller holds `join-<zone>`, has run recover, has finished any pending folder move, and has
+  saved the folder's work, so every edit is in a commit.
+  - No partners: NotOnPartners, nothing read or moved.
+  - Otherwise the zone side is Z, the base's first parent: the zone commit its merge was made on
+    (make_partner_merge's first parent). The request's own commits (base..request tip) are replayed onto Z, as
+    WO-join-1 replays (merge attributes from Z, empty commits by WO-join-8's rule).
+  - Clean: one op moves the request ref from its tip to the replayed tip. Its kind is `join-rebase`, since it is a
+    rebase of the request, and its reason names the release. It records `base_before` (the base passed) and
+    `base_after` ({Z, no partners}) as WO-join-7 says. So a kill before the folder move, and an undo, are finished
+    and reversed as a plain join rebase's are (SPEC-cli 03 item 3, SPEC-cli 04), and recorded_base reads it. The
+    answer is Released, with the old tip, the new tip and the new base {Z, []}. A request with no commits of its own
+    moves to Z.
+  - Conflicted: the replay's conflicted files. No ref moves, no paused state is written, and nothing is logged. The
+    request keeps its partners, and its next join goes as any set member's does (WO-join-6): its own commits reach
+    the zone without the partners' content, and a conflict there pauses for resolve.
+  - The zone does not move, and Z is used even when the zone has moved since: the request's next join meets the
+    zone's newer commits as any request does.
+
 ## Tests
 ZUT: commit selection, overlap computation, resolution keying, the stop-after-rebase and paused-state decisions as data.
 RIT (Nagatha): fast-forward join; a zone moved under a request rebases and stops; a conflict lists files,
 writes markers, resolves and joins; `merge=union` merges clean; a kill mid-join recovers and a repeat finishes once.
+ZIT (join zone, ADR 0047): a request partner's side is its branch tip; it is read as its zone's tip when its branch is
+gone, when the zone holds its tip, and when it holds the joining request's own commits, whose join then keeps every
+one of them; release_partners onto Z, with and without commits of its own, and a conflicted release that moves
+nothing.

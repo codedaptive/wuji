@@ -35,7 +35,7 @@ groups. Each verb gets its usage and one line, in the words below. The last line
 | Verb | Line |
 |---|---|
 | `init` | write this repository's Wuji config |
-| `folder zone\|request\|remove\|attempts\|keep\|drop\|refresh` | make, refresh and remove zone, request and attempt folders |
+| `folder zone\|request\|remove\|attempts\|keep\|drop\|refresh\|release\|widen\|narrow` | make, refresh and remove zone, request and attempt folders; release a request from its partners; widen a folder for one run, then narrow it |
 | `snapshot` | save the folder's state to its hidden ref |
 | `overlap <zone>` | which open requests in a zone change the same files |
 | `disk` | disk use per folder, the store, and what a sweep frees |

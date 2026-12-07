@@ -4,11 +4,14 @@
 |---|---|---|
 | `ccwuji folder zone <zone> <path> [--start <commit>]` | folders make_zone_folder | paths from config zones + root_files; a zone whose branch does not exist yet starts at the origin branch's tip when `--start` is not given (`--start` overrides; an existing branch ignores both; no origin branch either: refused, naming `--start`) |
 | `ccwuji folder request <zone> <request> <path> --paths <p>...` | folders make_request_folder, then folders clone_build_dirs from the zone folder | the work-order paths; the zone folder's build dirs cloned (SPEC-folders WO-folders-3) |
-| `ccwuji folder request <zone> <request> <path> --paths <p>... [--with <zone>]...` | join make_partner_merge(zone tip, partner tips in the order given), then folders make_request_folder_on with the merge as base and the partners recorded, then clone_build_dirs | a partner already in the zone is dropped and named (JSON `partners_in_zone`); with none left it is a plain cut. A conflicting merge is refused (exit 3), naming the partner and files, nothing made. `--with` naming the zone itself, or one partner twice, is a usage error (exit 2); an unknown partner is unknown_zone_report (exit 3); a missing partner branch is ZoneBranchMissing. JSON adds `partners` ({zone, tip} each). The folder verb notes gain one `--with` note |
+| `ccwuji folder request <zone> <request> <path> --paths <p>... [--with <zone>\|<zone>/<request>]...` | join make_partner_merge(zone tip, partner sides in the order given), then folders make_request_folder_on with the merge as base and the partners recorded, then clone_build_dirs | a partner already in the zone is dropped and named (JSON `partners_in_zone`); with none left it is a plain cut. A conflicting merge is refused (exit 3), naming the partner and files, nothing made. `--with` naming the zone itself, or one partner twice, is a usage error (exit 2); an unknown partner is unknown_zone_report (exit 3); a missing partner branch is ZoneBranchMissing. JSON adds `partners` ({zone, tip} each). The folder verb notes gain one `--with` note. `--with <zone>/<request>` (ADR 0047) names an open request of that zone as the partner: its side is read as SPEC-join WO-join-6 says, its branch tip, or its zone's tip when it has joined or gone, which the answer names (`partner <zone>/<request> read as zone <zone>'s tip: <why>`, JSON `as_zone` [{zone, request, why}]). The partner is recorded with its request, and each `partners` entry adds `request` for it. A zone is named once, whether as a zone or by a request, and a request of the zone itself is the zone itself (exit 2); a request name check_name refuses is exit 2 |
 | `ccwuji folder remove <path>` | folders folder_presence, snapshot folder_saved_state, folders remove | folder_presence first (SPEC-folders WO-folders-8; ADR 0046). Present: saved = folder_saved_state's saved and no refused file. git runs in the store of the repository the verb runs in, and the folder is found as SPEC-folders WO-folders-8 "Which folder" says (outside a repository: exit 2, as now). Gone: no folder_saved_state (no files remain), removed as gone: exit 0, outcome `removed`, the line `removed <path>: its folder was already gone; its worktree entry, branch and snapshot ref are removed`. Present: lines as before. Unreachable: exit 3, naming the folder and why, nothing changed; next: reach the volume it was on, then repeat; if it was deleted from a volume that came back under another identity, the operator unlocks and prunes it by hand (`git worktree unlock <path>`, `git worktree prune`) and the next sweep deletes its joined branch. FolderError::StepRefused (SPEC-folders WO-folders-8 "A refused step"): exit 5, as the step's own Git error is, the line `refused by its step: <why>`, next: move what the step names out of the way, then repeat the same command (no "nothing changed": under sweep other work may have gone before it). JSON `presence` (present, gone) |
 | `ccwuji folder attempts <n> <dir>` | folders make_attempts | in a request folder; attempt k is made at `<dir>/try-<k>`, `<dir>` outside the request folder (relative to it when relative; inside it: exit 2) |
 | `ccwuji folder keep <k>` | folders remake_orphans, snapshot folder_saved_state, folders keep | in a request folder, one command: remake_orphans first (repeat-safe, touches no files), then folder_saved_state for every attempt, then keep; any unsaved attempt refuses before keep touches anything |
 | `ccwuji folder drop` | folders remake_orphans, snapshot folder_saved_state, folders drop_attempts | in a request folder: every attempt dropped, none kept; the same order as keep: remake_orphans, folder_saved_state, then drop_attempts; any unsaved attempt refuses before drop_attempts touches anything |
+| `ccwuji folder release <request folder path>` (ADR 0047) | the save join makes (03 step 1), join release_partners, folders rewrite_request_base, folders move_folder | for a set that ends or drops this request's zone. Under `join-<z>`, after recover, and after a pending folder move is finished as join finishes one (03 item 3). A zone or attempt folder: exit 3, naming its kind. Attempts remaining: AttemptsRemain (exit 3), next keep or drop. A paused join: exit 3, nothing moved, the line `its join is paused on a conflict`, next: `ccwuji folder release <path>` once that join is resolved. No partners: exit 0, outcome `not-on-partners`, nothing changed (a repeat after a release answers this). Otherwise unsaved work is saved first, as join saves it, with the subject `<request>: work saved at release`; a path the save rule refuses refuses the release as it refuses a join (exit 3, save's lines), nothing moved; next: have its agent save those paths or take them out, then repeat. Released: the record rewritten to {Z, no partners} with rewrite_request_base, then the folder moved from the old tip to the new with move_folder (saved true, from that save), as a plain join's Rebased is; exit 0, outcome `released`, the line `released <request> from its partners onto <Z>`; its next join is a plain one. Conflicted: exit 3, the files, the line `the request keeps its partners; its join takes only its own commits onto the zone`, nothing moved but that save; next: keep the request in its set. JSON `from`, `to`, `base`, `files` |
+| `ccwuji folder widen <folder path> <path>...` (ADR 0047) | folders widen | a request or zone folder (an attempt folder: exit 3). The paths, as `--paths` takes them, are added to the folder's cone for a run, each by the cone rule (SPEC-folders WO-folders-1). Nothing is recorded: no needed path and no need line, so `ccwuji stats` and status's gaps never count it; `ccwuji need` is the agent's widening, and counted. A path not in the repository at the folder's commit: exit 3, naming it, nothing changed. Already in the cone: exit 0, nothing changed. Under `join-<z>`, after recover, as `ccwuji need` is. JSON `paths` |
+| `ccwuji folder narrow <folder path>` (ADR 0047) | folders narrow | a request or zone folder (an attempt folder: exit 3). The cone is set back to what the record asks: a request folder's work-order and needed paths; a zone folder's paths as `folder refresh` sets them, with its partners' paths while it stands on a partner merge. A file holding an edit outside the narrowed cone stays, as git leaves it. Under `join-<z>`, after recover. Already that cone: exit 0, nothing changed. JSON `paths` (the cone set) |
 | `ccwuji snapshot` | snapshot_folder_formatted | in a folder; the end-of-turn and before-gate call. The harness's hook runs it; exit 0 also when nothing changed |
 | `ccwuji overlap <zone>` | join overlap | open requests from the folder records |
 | `ccwuji disk` | folders disk | per folder, store, refs, what a sweep frees (a plain sweep: the refs part); each folder's build bytes with the next step `ccwuji sweep --idle-days <n>` |
@@ -23,6 +26,34 @@
   folder moved to the zone branch's tip by after-publish's move (find the branch value whose tree equals the folder's
   index, then folder_move), with after-publish's refusals and next steps for a zone folder. Already at
   the tip with those paths: exit 0, nothing changed.
+- `ccwuji folder refresh <zone folder path> --with <zone>...` (ADR 0047; SPEC-folders WO-folders-9): the zone folder
+  put on a merge of its zone's tip with each partner zone's tip, for one run of the zone's tests. A plain refresh
+  then brings it back. Under `join-<z>`:
+  1. The tips are read once, and join make_partner_merge(zone tip, partner tips in the order given) makes the merge.
+     The `--with` forms and refusals are `folder request --with`'s, with zones only: `<zone>/<request>` is exit 2. A
+     partner already in the zone is dropped and named; with none left this is a plain refresh. A conflict is refused
+     (exit 3), naming the partner and files, nothing changed.
+  2. The folder's sparse paths are set to the zone's paths, as the plain refresh sets them, and each partner zone's
+     paths from the config.
+  3. The merge is recorded in the folder's record (folders set_zone_merge) before any file moves.
+  4. gitio folder_move moves the index and files from the tree the folder stands on to the merge's tree. That tree
+     is a value the zone branch held, found as the plain refresh finds it; an index matching none is refused as the
+     plain refresh refuses it. A folder standing on another merge is first brought back, as the plain refresh below
+     brings it, so the record never names a merge other than the one the folder stands on or is moving onto. HEAD
+     stays on `zone/<z>`, so the zone branch never takes partner content.
+
+  Already on that merge with those paths: exit 0, nothing changed. JSON `merge` (the merge commit) and `partners`
+  ({zone, tip} each), so the caller can record its run against them.
+- The plain refresh of a folder whose record names a merge brings it back:
+  1. the paths are set to the zone's own;
+  2. the index and files move from the merge's tree to the zone tip's tree;
+  3. the record's `merge` is removed.
+
+  A kill at any point is finished by the repeat. The record is written before the files move onto the merge and
+  removed after they move back. So an index at a tree the zone branch held, with the key still present, is a move
+  that never started or one already back: the plain refresh brings it to the tip as it brings any zone folder, and
+  removes the key. In a folder on a merge, `ccwuji commit-files` is refused and after-publish leaves it where it
+  is (06).
 - An agent's reach is its own folder and zone: these verbs are not among the six and print no `next:` aimed at an
   agent. Who may run them is the harness's rule; Wuji records `--actor` in every op
   (`ccwuji log` writes none).
@@ -30,3 +61,10 @@
 ## Tests
 RIT (Nagatha, cli_rit): each verb once through the binary; `ccwuji snapshot` in a sparse folder; sweep with an
 extra ref.
+ZIT (cli zone, ADR 0047), through the binary:
+- a request cut with `--with <zone>/<request>` holds that request's saved work, and its join keeps every commit of
+  its own;
+- `folder refresh --with` and the plain refresh back, also after a kill between the record and the move, with
+  commit-files refused while the folder is on the merge;
+- `folder release`, clean and conflicted;
+- `folder widen` then `folder narrow`, with no need line written.
