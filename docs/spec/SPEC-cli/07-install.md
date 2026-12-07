@@ -25,8 +25,9 @@ moves no ref (as guard-hook, 01 "Folder context"). It runs from any directory.
      WUJI_MARKER; the file is read, never run) is replaced. That is an upgrade. When the bytes are the same,
      nothing changes.
    - A `ccwuji` there that is not Wuji is refused (S-174).
-   - What an install made before the rename (`$HOME/.local/bin/mortar`, its `mr` link, `$HOME/.local/state/mortar`)
-     is not this install's: it is neither read nor removed.
+   - What an install made before the rename (`$HOME/.local/bin/mortar`, its `mr` link, `$HOME/.local/state/mortar`,
+     and a skill folder named `mortar` in any place item 4's table puts `ccwuji`'s, global or local) is not this
+     install's: it is neither read nor removed.
 2. **Config and state.** `$HOME/.config/ccwuji` and `$HOME/.local/state/ccwuji` hold only what install writes and the
    tokens-saved record (01, ADR 0028). Install's is its record, `$HOME/.local/state/ccwuji/install.json`; the
    tokens-saved record's are `savings.jsonl` and its `config.json`, which install neither writes nor removes. A
