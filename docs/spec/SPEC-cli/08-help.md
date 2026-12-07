@@ -52,7 +52,8 @@ groups. Each verb gets its usage and one line, in the words below. The last line
 | `land <commit>` | land a squash on integration |
 | `back-out` | put integration back on origin |
 | `publish` | push integration to origin |
-| `after-publish <zone> [--move <zone>]...` | bring zones onto the new origin |
+| `publish-hotfix <commit> [--no-push]` | publish one commit on origin's tip, outside the batch |
+| `after-publish [<zone>] [--move <zone>]...` | bring zones onto the new origin |
 | `guard install\|status` | the git hooks that keep integration and origin to Wuji |
 | `guard-hook <name>` | run by git's hooks, not by hand |
 | `bisect <last pass> <failed> --timeout <s> -- <command>...` | find the landing that broke a test |

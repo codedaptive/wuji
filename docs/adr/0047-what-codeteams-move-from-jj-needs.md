@@ -21,8 +21,10 @@
   - SPEC-cli 06: commit-files and after-publish meet a zone folder on a partner merge.
   - SPEC-cli 08: the folder row names the new subcommands.
 
-The new spec text is additive: each new call sits beside the old one, and every existing answer stays as it was.
-So join and folders can land first and cli after, with no landing set.
+The new calls sit beside the old ones, and every existing answer stays as it was. Two type fields are the exception:
+join's `Partner.request` and folders' `RequestPartner.request` break every struct literal cli writes. So the squashes
+that carry them land in one set with a cli rider that only adds `request: None` at each literal. The rest needs no
+set, and the full cli work comes after.
 
 ## Why
 - **A partner request.** In codeteam's sets, a partner's side is the last commit of the partner's open request

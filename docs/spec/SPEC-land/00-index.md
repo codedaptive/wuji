@@ -26,3 +26,4 @@ Rules for every order:
 | WO-land-8 backup to the remote | 08-backup.md | WO-gitio-13 |
 | WO-gitio-13, WO-oplog-9 | 09-below.md | - |
 | WO-land-10 evidence: the record, the rule, the checks in land, publish and the guard (ADR 0031) | 10-evidence.md | WO-land-3, WO-land-4, WO-land-6 |
+| WO-land-11 a hotfix publish, and the zones after it (ADR 0048) | 11-hotfix.md | WO-land-4, WO-land-5, WO-land-6, WO-land-10 |
