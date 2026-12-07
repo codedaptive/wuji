@@ -1,15 +1,16 @@
 # WO-land-3: land and back out
 
-## land_batch(git, refs, squash, actor) -> BatchLandAnswer::{Landed {integration} | Conflicted {files} | Busy {change_id} | ZoneInBatch {zone, change_id}}
+## land_batch_checked(git, refs, squash, actor, rule) -> EvidenceChecked<BatchLandAnswer::{Landed {integration} | Conflicted {files} | Busy {change_id} | ZoneInBatch {zone, change_id}}>
 - **A landing is a batch** (M9 G9, S-241; Bob 2026-11-23 #5021; v5.5 §8, rule 13): one or more squashes merged
   onto integration in turn, then one test run and one publish. The landing state holds the batch in landing order
   (below). The batch's tip is its newest member's `integration`, resolved as below, so a commit_files_with_commit_hooks commit on
   it counts.
-- **land_batch is the only landing entry** (land uynvrklr, Orc #5626): a single landing is a batch of one. `ccwuji
+- **land_batch_checked is the only landing entry** (land uynvrklr, Orc #5626; the unchecked land_batch is gone,
+  land syuxtllp): a single landing is a batch of one. `ccwuji
   land` calls it and `ccwuji back-out` calls back_out_batch (SPEC-cli 06).
 - **Evidence** (10-evidence.md, ADR 0031): a squash missing a name of the rule's `land` list is answered
   `EvidenceMissing {commit, names}` with nothing written, after Repeat and Resume are decided and before any write.
-- land_batch decides in this order:
+- land_batch_checked decides in this order (a None rule is NoRule before any of it, 10-evidence):
   - **Repeat:** the squash is a member and integration is at the batch tip. Answers Landed with that member's
     `integration` and moves nothing.
   - **Resume:** the newest member is this squash, and integration is where it stood before that member: origin
@@ -45,7 +46,7 @@
   (folders move_folder).
 - `read_landing_batch(git) -> Result<Option<Vec<BatchMember {change_id, zone}>>, LandingStateError>` (S-243): the
   batch's members in landing order, from the resolved state, or None with no state. It reads and writes nothing
-  else. cli reads it after land_batch answers Landed (which member this is), and before publish (the zones that
+  else. cli reads it after land_batch_checked answers Landed (which member this is), and before publish (the zones that
   after-publish is named for, since publish removes the state). It answers LandingStateError::Git (the repository's
   path and the git error) when the common dir cannot be found; reading the state answers Read or Corrupt.
 
@@ -88,7 +89,9 @@
 ## Tests
 ZUT: fast-forward or merge decision; the repeat, resume, append (none onto a tip at origin), fresh, ZoneInBatch and
 Busy decisions; state encode/decode, the one-landing form included, and a batch of one written in it.
-ZIT: land_batch of another zone's squash while integration is at a landing's tip appends it (three_zones_append_in_order); a squash off the batch tip with integration off origin is Busy and writes nothing (off_tip_is_busy_with_newest_member).
+ZIT: land_batch_checked of another zone's squash while integration is at a landing's tip appends it
+(three_zones_append_in_order); a squash off the batch tip with integration off origin is Busy and writes nothing
+(off_tip_is_busy_with_newest_member).
 ZIT (G9): three squashes from three zones land as one batch (each a merge onto the one before); a conflicting
 middle one moves nothing and the third still appends; a commit_files_with_commit_hooks commit on the batch tip, then the next append
 merges onto it; back_out drops all of them; a kill between the state write and the op of the second member, then

@@ -14,8 +14,9 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   call given up on for being stuck or past its total limit with its whole process group.
 - **What gitio is now.** gitio keeps Wuji's types (`Oid`, `GitError`, the typed answers) and the operations below,
   with their names and with the Returns of the tables further down. Each operation asks the ccvcslib question
-  named in the table and converts the answer. gitio builds no git argument list. The one text from git it reads
-  is the version line: `Version::parse` reads the release from q71's `found` ("The version", below). The request
+  named in the table and converts the answer. gitio builds no git argument list. It reads two texts of git's
+  itself: the version line, from which `Version::parse` reads the release in q71's `found` ("The version", below),
+  and each admin folder's `gitdir` file under `<common>/worktrees/`, for `worktree_list`'s `admin_dir`. The request
   builders (`*_request.rs`, `*_requests.rs`), the parsers (`read_*.rs`) and the runner (WO-gitio-1) are gone.
   The rules ccvcslib's spec gives every question are ccvcslib's, and gitio drops its own copy of each: full ids
   and full ref names, nothing caller-given read as an option, reads that write no index, stored objects only, the
@@ -213,14 +214,21 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   std's canonicalize answers verbatim paths, which git refuses, so `\\?\C:\x` becomes `C:\x` and
   `\\?\UNC\server\share\x` becomes `\\server\share\x`. Every other path comes back unchanged: a
   `\\?\Volume{GUID}\...` path and one that is not valid UTF-8 included. On other platforms it is the identity.
+- **`path_text(path: &Path) -> Result<String, GitError>`**, public (snapshot uses it in place of its own copy):
+  gitio's form of a path for git and ccvcslib, the path's UTF-8 text with each `MAIN_SEPARATOR` written as `/`. On
+  Windows that is each `\`; elsewhere the text is unchanged, since a backslash there is an ordinary name character.
+  Nothing else is normalised: a `.` part and a trailing separator are kept (`a/./b` stays `a/./b`, `a/` stays
+  `a/`), so ccvcslib's tree-path check refuses them as NotAsStored. A path that is not UTF-8 is refused as
+  `GitError::refusal` (no args, no code, stderr `not a UTF-8 path: <path:?>`), the Git failure the Step 2 list
+  names. Tests: unit tests of the conversion and the refusal, pure, in `path_text_tests.rs`.
 - **Every canonical path goes through it** before it is handed to git or compared with a path git gave. `common_dir`
   answers its canonicalized store through `git_path`, so it compares equal to `git_dir`'s answer for the main
   worktree.
 - **Folder paths in Windows' form.** On Windows each folder path gitio reads from git is answered with a backslash
   for each forward slash, as `common_dir` already is: `toplevel`, `git_dir`, a `worktree_list` entry's path and
-  `hooks_path`. A path inside the repository (`changed_files`, `status_paths`, a tree entry) keeps git's forward
-  slash; a remote URL stays as git gives it; `hooks_path_configured` stays as written in the config. Elsewhere the
-  answers are unchanged.
+  its `admin_dir`, and `hooks_path`. A path inside the repository (`changed_files`, `status_paths`, a tree entry)
+  keeps git's forward slash; a remote URL stays as git gives it; `hooks_path_configured` stays as written in the
+  config. Elsewhere the answers are unchanged.
   - A path that is not valid UTF-8 is answered unchanged: no slash in it is converted.
   - A `worktree_list` entry's `prunable` (its folder gone from disk) is judged on the path as git printed it,
     before the conversion, not on the converted one.

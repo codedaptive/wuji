@@ -28,7 +28,7 @@ Made. A refusing hook refuses even a repeat that would have answered Same. A ref
 hook's output shown. The hooked message must read back: every Wuji-Change-Id a change ID, the last values
 of Wuji-Change-Id, Wuji-Zone and Wuji-Squash-Of unchanged, the same request lines; else refused (Unreadable)
 before any ref or op is written, the hooked commit left unreachable. The caller holds the land lock while the hooks run. With no hook installed it runs none. A landing merge
-(land_batch) runs no hooks.
+(land_batch_checked) runs no hooks.
 Test: one refusing pre-commit, one refusing commit-msg.
 
 ## The caller's message (M9 G2, S-215)
@@ -57,7 +57,7 @@ Test: one refusing pre-commit, one refusing commit-msg.
 - Clean: every step merges. Conflicted: the first step that does not, numbered from 1 (`squash` is step 1, `with[0]`
   step 2), with that step's commit and its conflicted files; later steps are not tried.
 - No ref moved: whatever objects the merges write are unreferenced, as would_merge's trees are. A squash with no
-  Wuji-Zone trailer is LandError::NoZone, as land_batch answers it. Plain would_merge is unchanged.
+  Wuji-Zone trailer is LandError::NoZone, as land_batch_checked answers it. Plain would_merge is unchanged.
 - land applies no remembered resolutions (those are join's, for a request's own replay), so neither does this: a
   conflict here is one `ccwuji land` would refuse on.
 

@@ -1,6 +1,8 @@
 # WO-land-4: publish
 
-## publish(git, refs, actor) -> Published {origin} | OriginMoved {found} | NothingToPublish
+## publish_checked(git, refs, actor, rule) -> CheckedPublish<Published {origin} | OriginMoved {found} | NothingToPublish>
+`publish_with_push_checked(git, refs, actor, push, rule)` is the same with push on or off (below); a None rule is
+NoRule before anything is read (10-evidence). The unchecked publish and publish_with_push are gone (land syuxtllp).
 - From the landing state: expected = origin_at_start, new = integration.
 - **Evidence** (10-evidence.md, ADR 0031): before step 1, `new` missing a name of the rule's `publish` list, or a
   member squash missing a `land` name, is answered `EvidenceMissing {commit, names}`: nothing pushed, nothing

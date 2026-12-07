@@ -35,7 +35,7 @@ reviews, then records that it did, and Wuji refuses to move the protected branch
 
 ## The rule
 - Repository config (SPEC-cli 01 "Config") key `evidence`: `{"land": [<name>...], "publish": [<name>...]}`.
-  - `land`: each name must be recorded for every squash commit land_batch takes, before it touches integration.
+  - `land`: each name must be recorded for every squash commit land_batch_checked takes, before it touches integration.
   - `publish`: each name must be recorded for the exact integration commit publish would push (the batch tip),
     and each `land` name must still be recorded for every member squash of that batch.
   - Example, Bob's: `{"land": ["approval"], "publish": ["ccjin-proven"]}`: a reviewer approves each squash, and
@@ -54,11 +54,11 @@ reviews, then records that it did, and Wuji refuses to move the protected branch
   `CheckedPublish<T>::{Done(T) | NoRule | EvidenceMissing {commit, names} | OriginUnevidenced {found, names}}`.
   Each takes `rule: Option<&EvidenceRule>`: None (no `evidence` key) is NoRule before anything is read. `names` are
   in the rule's order. cli calls only these entries for land and publish.
-- land_batch (03): after Repeat and Resume are decided and before any write, a squash missing a `land` name is
+- land_batch_checked (03): after Repeat and Resume are decided and before any write, a squash missing a `land` name is
   refused: `EvidenceMissing {commit, names}`, nothing written. Repeat and Resume are not re-checked: they finish a
   landing already allowed.
-- publish (04): before step 1 (before step 2 with push off), the batch tip missing a `publish` name, or a member
-  squash missing a `land` name, is refused: `EvidenceMissing` for the first commit lacking any (the tip's `publish`
+- publish_checked and publish_with_push_checked (04): before step 1 (before step 2 with push off), the batch tip
+  missing a `publish` name, or a member squash missing a `land` name, is refused: `EvidenceMissing` for the first commit lacking any (the tip's `publish`
   names first, then each member's `land` names in landing order), nothing pushed, nothing moved, no push intent
   opened. A repeat that finds its push intent open and the push
   landed finishes step 2 without re-checking: the evidence was checked before that push.

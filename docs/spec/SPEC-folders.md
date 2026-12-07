@@ -203,6 +203,10 @@ torn down are separate questions. Only the second removes anything, and only on 
   Steps 2 and 3 are the step of oplog's `apply_protected_with_step` (SPEC-oplog WO-oplog-1). A repeat finishes a
   kill at any point: the folder is then found gone, with evidence, or its entry is already removed, and its joined
   branch, now with no worktree, goes in the next sweep as before.
+- **A refused step.** A step that fails comes back as its own error (git's refusal as Git, the lock file's
+  write-back as Io), with nothing moved. A failed op whose result is StepRefused, wherever folders reads one
+  (remove, sweep_refs, keep, drop_attempts), is FolderError::StepRefused { why }, shown as
+  `refused by its step: <why>`, never RefMoved, since no ref moved.
 - **Tests.**
   - ZUT: presence as data (the root's lstat answer, the walk up, the record's volume; each case's answer and why);
     the record with and without a volume; the teardown's values.

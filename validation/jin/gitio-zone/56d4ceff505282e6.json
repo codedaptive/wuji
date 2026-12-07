@@ -62,10 +62,10 @@
     "level": "zone"
   },
   "code": {
-    "after": "4a55fa0a24743ba221cf5a003e2031fdfa4e8de70d59a2a695f66f1bd1984ac4",
-    "before": "4a55fa0a24743ba221cf5a003e2031fdfa4e8de70d59a2a695f66f1bd1984ac4",
-    "clean": true,
-    "commit": "9c8d6893c135831fc67f16e0a7e59606b7832b02",
+    "after": "a51c14062d867ce81b1bd28275b145593f2e1d2f7be97f254df56eb19760f6f6",
+    "before": "a51c14062d867ce81b1bd28275b145593f2e1d2f7be97f254df56eb19760f6f6",
+    "clean": false,
+    "commit": "1df02105fff8a59ff2d2adc85391f49c0a2726ca",
     "cover": "package",
     "files": {
       ".gitattributes": "c3cb1ed4eb581437f01e2fee5e040112d91c2f31e595a3608652183598fe8858",
@@ -345,7 +345,7 @@
       "crates/testkit/tests/read_git_path_verb_kill_count.rs": "2b39bb4d58140e33c3de42588f7c6567e55eb60813ba522752b43056dfa75f7f",
       "crates/testkit/tests/support.rs": "568557ae39ad4abee808c19b727eb27d65f210670690b4278b2718fd42719f41",
       "llms.txt": "9f7e4a87620b17c2172c155f82fea6ab3ad526f93aa7cd5d5670f973464a967d",
-      "tao.toml": "e61e0fdcde485fb30d8e86bc2baa69b946736ed5b9532c841cc068e91cff6c19"
+      "tao.toml": "0c557f26832e60460efc326d3c30f44b8d73dc96accfe1971283fa0d551b9f97"
     },
     "paths": [],
     "sealed": false
@@ -355,10 +355,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "b528cc6e04f2e3ef",
+  "id": "56d4ceff505282e6",
   "log": {
-    "chars": 3118,
-    "hash": "a7b0c19ec81644b76e1e7cb6c7a3144fe82bc8adbe16f7d87702e1342864e050"
+    "chars": 3024,
+    "hash": "b888552a972486be33aa94900a8c0ebff088427c4bed1896b71ff7a3bfadf79a"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -368,15 +368,13 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "59fb16d10cebd0a9807ae3d603c9b9b470da4e026616d3f0d024423c48737d05",
+  "signature": "c03200b3d05ce7e9634a0c82e4299a243ebc077f5c902588c8245d4734434a92",
   "tests": {
-    "earlier_list": "d79e5e02f49fe0f7",
+    "earlier_list": "063824cb2456a390",
     "failed": 0,
     "failures": [],
     "list": "063824cb2456a390",
-    "missing": [
-      "worktrees::worktree_list_reads_folders_gone_from_disk_and_relative_gitdirs"
-    ],
+    "missing": [],
     "passed": 23,
     "skipped": 5,
     "skipped_names": [
@@ -388,11 +386,11 @@
     ]
   },
   "time": {
-    "build_seconds": 2.88,
-    "cpu_seconds": 2.06,
+    "build_seconds": 0.94,
+    "cpu_seconds": 1.87,
     "load": null,
-    "started_ms": 1796650609772,
-    "wall_seconds": 22.247744209
+    "started_ms": 1796652089422,
+    "wall_seconds": 13.437407834
   },
   "tools": {
     "git": "2.56.0",
