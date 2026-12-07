@@ -1,7 +1,7 @@
 //! commit_files_with_commit_hooks: commits named paths of the integration folder onto integration, inside the landing
 //! in flight, with the repository's pre-commit and commit-msg hooks run on the commit by Git::commit_with_hooks, as
-//! `git commit` runs them. It takes no lock: the caller holds `land` and has run recover, as for land_batch and
-//! publish.
+//! `git commit` runs them. It takes no lock: the caller holds `land` and has run recover, as for land_batch_with
+//! and publish_with_gate.
 //! No unit test: it runs git and the hooks, reads and writes the landing state and writes the op log;
 //! decide_commit_files_tests and resolve_landing_state_tests cover its decisions. The commit_files_zit tests cover
 //! it in a throwaway repository: commit_hooks::refusing_hooks_leave_landing_and_index_unchanged,
@@ -37,8 +37,8 @@ use std::path::PathBuf;
 /// member's change ID moves integration from the tip to it, and the state then names it as the newest member's
 /// integration. Every other refusal is a CommitFilesError inside CommitFiles: snapshot's Paths(e) as
 /// CommitFiles(CommitFilesError::Paths(e)), the mapping hooked_commit_files_commit_error_from_failure makes. A run
-/// killed before the last landing-state write leaves the pending commit, which land_batch, back_out, publish and a
-/// repeat take as integration only when the op moved integration to it (resolve_landing_state).
+/// killed before the last landing-state write leaves the pending commit, which land_batch_with, back_out,
+/// publish_with_gate and a repeat take as integration only when the op moved integration to it (resolve_landing_state).
 pub fn commit_files_with_commit_hooks(
     git: &Git,
     refs: &LandRefs,

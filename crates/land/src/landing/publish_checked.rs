@@ -1,4 +1,4 @@
-//! publish_checked: publish under the repository's evidence rule, push on; publish_with_push_checked has the checks.
+//! publish_checked: publish_with_gate under the repository's evidence rule, push on; publish_with_push_checked has the checks.
 //! It takes no lock: the caller holds `land` and has run recover.
 //! No unit test: it answers through publish_with_push_checked, which runs git. Covered by the publish_zit tests
 //! (evidence.rs) publish_checked_refuses_a_tip_without_ccjin_proven, publish_checked_refuses_a_member_without_approval,
@@ -11,7 +11,7 @@ use crate::landing::{publish_with_push_checked, CheckedPublish, PublishAnswer, P
 use crate::squash::LandRefs;
 use gitio::Git;
 
-/// publish_with_push_checked with push on, Done carrying publish's answer: Published, OriginMoved or
+/// publish_with_push_checked with push on, Done carrying the PublishAnswer: Published, OriginMoved or
 /// NothingToPublish (RemoteMissing as an error); NoRule, EvidenceMissing and OriginUnevidenced as it answers them.
 pub fn publish_checked(
     git: &Git,

@@ -3,7 +3,7 @@
 
 use gitio::Oid;
 
-/// Done: the rule held and publish acted, answering `T`. NoRule: the config has no `evidence` key, so nothing was
+/// Done: the rule held and publish_with_gate acted, answering `T`. NoRule: the config has no `evidence` key, so nothing was
 /// read or written. EvidenceMissing: `commit` (the batch tip, or a member's squash) lacks `names` (in rule order), so
 /// nothing was pushed or moved. OriginUnevidenced: someone else moved the remote's origin branch to `found`, which
 /// lacks the rule's `publish` names `names`; the local origin was not moved and the landing is still in flight.

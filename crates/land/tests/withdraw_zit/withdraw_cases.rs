@@ -3,7 +3,9 @@
 //! state names is refused with nothing moved and no op; a squash after a withdraw draws a new change ID.
 
 use crate::fixture::{made, refs, Fixture, ACTOR, SQUASH_REF, ZONE};
-use land::{land_batch, squash_with_commit_hooks, withdraw, BatchLandAnswer, WithdrawAnswer, WithdrawError};
+use crate::require_evidence_done::require_evidence_done;
+use crate::require_none::REQUIRE_NONE;
+use land::{land_batch_checked, squash_with_commit_hooks, withdraw, BatchLandAnswer, WithdrawAnswer, WithdrawError};
 
 #[test]
 fn a_withdraw_deletes_the_squash_ref_and_answers_its_commit_and_change_id() {
@@ -69,7 +71,7 @@ fn a_published_squash_is_refused_and_moves_nothing() {
 fn the_squash_in_the_landing_state_is_refused_and_moves_nothing() {
     let fx = Fixture::new();
     let squashed = fx.squashed();
-    let landed = land_batch(&fx.land_git(), &refs(), &squashed, ACTOR).unwrap();
+    let landed = land_batch_checked(&fx.land_git(), &refs(), &squashed, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap();
     assert_eq!(landed, BatchLandAnswer::Landed { integration: squashed.commit.clone() });
     let refs_before = fx.ref_lines();
     let log_before = fx.oplog();

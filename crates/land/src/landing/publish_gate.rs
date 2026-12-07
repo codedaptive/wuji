@@ -1,4 +1,4 @@
-//! PublishGate: where publish asks its gate. A bare type; publish_with_gate builds it and the gate of
+//! PublishGate: where publish_with_gate asks its gate. A bare type; publish_with_gate builds it and the gate of
 //! publish_with_push_checked reads it, exercised by publish_zit's evidence.rs.
 
 use crate::landing::LandingState;

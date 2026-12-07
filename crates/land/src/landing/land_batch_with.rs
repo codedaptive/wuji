@@ -1,11 +1,9 @@
-//! land_batch_with: land_batch's steps with a gate that may refuse a new landing before anything is written. It takes
+//! land_batch_with: landing's steps, with a gate that may refuse a new landing before anything is written. It takes
 //! no lock: the caller holds `land` and has run recover. The reviewed squash commit is never rewritten.
 //! No unit test: it runs git, reads and writes the landing state and writes the op log; decide_landing_tests,
 //! zone_in_batch_tests, is_fast_forward_tests and landing_applied_tests cover its decisions.
-//! Covered through land_batch by the landing_zit tests landing.rs, batch.rs and kills.rs list in land_batch.rs, and
-//! through land_batch_checked by landing_zit's evidence.rs:
-//! land_batch_checked_refuses_a_squash_without_approval_and_lands_it_with_approval and
-//! land_batch_checked_with_no_rule_or_an_empty_rule.
+//! Covered through land_batch_checked by the landing_zit tests in landing.rs, batch.rs, backing_out.rs, hooks.rs,
+//! kills.rs and evidence.rs, and commit_files_zit's committing.rs.
 
 use crate::landing::{
     decide_landing, integration_op, landing_applied, landing_target_for, read_landing_state, resolve_landing_state,

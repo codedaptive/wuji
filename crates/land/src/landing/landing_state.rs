@@ -1,13 +1,14 @@
 //! LandingState: the landing batch in flight, as `<common>/wuji/landing.json` holds it. A bare type;
-//! tests/landing_zit exercises it through land_batch and back_out, tests/publish_zit through publish.
+//! tests/landing_zit exercises it through land_batch_checked and back_out, tests/publish_zit through publish_checked.
 
 use crate::landing::LandingMember;
 use gitio::Oid;
 
 /// The origin tip when the batch started and its members in landing order: `earlier` the members landed before the
 /// newest (empty for a batch of one), so a state always has a member. Written before the op that moves integration;
-/// read by land_batch (a repeat after a kill finds it), back_out, publish and commit_files_with_commit_hooks, each
-/// through resolve_landing_state (publish through read_resolved_landing_state), and by read_landing_status.
+/// read by land_batch_with (a repeat after a kill finds it), back_out, publish_with_gate and
+/// commit_files_with_commit_hooks, each through resolve_landing_state (publish_with_gate through
+/// read_resolved_landing_state), and by read_landing_status.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct LandingState {
     pub origin_at_start: Oid,

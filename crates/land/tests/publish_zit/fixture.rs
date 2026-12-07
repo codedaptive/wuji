@@ -5,8 +5,10 @@
 //! none. A push intent left open is opened by hand through oplog's open_remote_intent, and the push it stands for made with plain git.
 
 use crate::plain_git::{commit, plain, set_identity, tree};
+use crate::require_evidence_done::require_evidence_done;
+use crate::require_none::REQUIRE_NONE;
 use gitio::{Git, Oid};
-use land::{land_batch, BatchLandAnswer, LandRefs, Squash};
+use land::{land_batch_checked, BatchLandAnswer, LandRefs, Squash};
 use oplog::{
     open_remote_intent, read_marked_log, ChangeId, MarkedRecord, Op, OpPhase, OpResult, RefMove, RemoteIntentOutcome,
 };
@@ -84,14 +86,14 @@ impl Fixture {
         fixture
     }
 
-    /// A fixture whose squash of zone `land` on the base was landed by land_batch (a fast-forward of integration) and
+    /// A fixture whose squash of zone `land` on the base was landed by land_batch_checked under REQUIRE_NONE (a fast-forward of integration) and
     /// whose squash ref holds it, as the squash step leaves it.
     pub fn landed() -> (Self, Squash) {
         let fx = Fixture::new();
         let squash = fx.squash(&fx.base, &SQUASH_FILES);
         fx.set_ref(SQUASH_REF, &squash.commit);
         assert_eq!(
-            land_batch(&fx.git, &refs(), &squash, ACTOR).unwrap(),
+            land_batch_checked(&fx.git, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap(),
             BatchLandAnswer::Landed { integration: squash.commit.clone() }
         );
         (fx, squash)

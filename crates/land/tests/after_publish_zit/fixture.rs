@@ -1,27 +1,31 @@
-//! The after_publish ZITs' throwaway repositories: a local repository with a base commit on `main` and
-//! `integration`, and a bare remote `origin` (inside a second TestRepo's directory, removed with it) whose `main` is
-//! the base. Zone commits are made with plain git (plain_git: a fixed identity and date, so every commit the fixture
-//! makes carries the same author and date; land's commits take the identity set in the local repository's config
-//! when the environment names none); the publish itself is land's own squash_with_commit_hooks (no hooks installed), land_batch and publish, so after_publish
-//! reads the trailers the squash wrote. made, land_and_publish and origin_untouched are the cases' shared steps for a
-//! kept squash published later; replayed, replayed_chain and superseded are the shared arrangements (zone `land`
-//! replayed onto b's origin at A1, or at A2 on A1, and an older squash landed after a newer one published);
-//! record_ref, deleted, zone_move and done_moves read and spell the op log's replay record moves.
+//! The after_publish ZITs' throwaway repositories: a local repository with a base commit on `main` and `integration`,
+//! and a bare remote `origin` (inside a second TestRepo's directory, removed with it) whose `main` is the base. Zone
+//! commits are made with plain git (plain_git: a fixed identity and date, so every commit the fixture makes carries the
+//! same author and date; land's commits take the identity set in the local repository's config when the environment
+//! names none); the publish itself is land's own squash_with_commit_hooks (no hooks installed), land_batch_checked and
+//! publish_checked under the empty rule, so after_publish reads the trailers the squash wrote. made, land_and_publish
+//! and origin_untouched are the cases' shared steps for a kept squash published later; replayed, replayed_chain and
+//! superseded are the shared arrangements (zone `land` replayed onto b's origin at A1, or at A2 on A1, and an older
+//! squash landed after a newer one published); record_ref, deleted, zone_move and done_moves read and spell the op
+//! log's replay record moves.
 
 use gitio::{Git, Oid};
 use join::OpenRequest;
 use land::{
-    after_publish, land_batch, publish, squash_with_commit_hooks, BatchLandAnswer, LandRefs, PublishAnswer, Squash,
-    SquashAnswer, ZoneMove, ZoneRequests,
+    after_publish, land_batch_checked, publish_checked, squash_with_commit_hooks, BatchLandAnswer, LandRefs,
+    PublishAnswer, Squash, SquashAnswer, ZoneMove, ZoneRequests,
 };
 use crate::plain_git::{commit, plain, set_identity, tree};
+use crate::require_evidence_done::require_evidence_done;
+use crate::require_none::REQUIRE_NONE;
+use crate::require_publish_done::require_publish_done;
 use oplog::{read_op_log, OpPhase, OpRecord, RefMove};
 use std::path::PathBuf;
 use testkit::TestRepo;
 
 /// The zone whose squash every case publishes.
 pub const PUBLISHED: &str = "land";
-/// The actor every case's own squash_with_commit_hooks, land_batch, publish and after_publish record.
+/// The actor every case's own squash_with_commit_hooks, land_batch_checked, publish_checked and after_publish record.
 pub const ACTOR: &str = "zit@host";
 /// The base commit's files: a.txt holds three lines the zones edit.
 pub const BASE_FILES: [(&str, &str); 1] = [("a.txt", "one\ntwo\nthree\n")];
@@ -79,12 +83,18 @@ pub fn made(fx: &Fixture, zone: &str) -> Squash {
     made
 }
 
-/// The squash landed as a batch of one and published with land's own code; the origin publish answers.
+/// The squash landed as a batch of one and published with land_batch_checked and publish_checked under the empty
+/// rule; the origin publish answers.
 pub fn land_and_publish(fx: &Fixture, made: &Squash) -> Oid {
-    let BatchLandAnswer::Landed { integration } = land_batch(&fx.git, &refs(), made, ACTOR).unwrap() else {
+    let BatchLandAnswer::Landed { integration } =
+        land_batch_checked(&fx.git, &refs(), made, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap()
+    else {
         panic!("the squash must land");
     };
-    assert_eq!(publish(&fx.git, &refs(), ACTOR).unwrap(), PublishAnswer::Published { origin: integration.clone() });
+    assert_eq!(
+        publish_checked(&fx.git, &refs(), ACTOR, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(),
+        PublishAnswer::Published { origin: integration.clone() }
+    );
     integration
 }
 
@@ -247,9 +257,10 @@ impl Fixture {
         let SquashAnswer::Made(made) = squash_with_commit_hooks(&self.git, &refs(), PUBLISHED, ACTOR, None).unwrap() else {
             panic!("the published zone must squash");
         };
-        let landed = land_batch(&self.git, &refs(), &made, ACTOR).unwrap();
+        let landed =
+            land_batch_checked(&self.git, &refs(), &made, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap();
         assert_eq!(landed, BatchLandAnswer::Landed { integration: made.commit.clone() });
-        let published = publish(&self.git, &refs(), ACTOR).unwrap();
+        let published = publish_checked(&self.git, &refs(), ACTOR, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap();
         assert_eq!(published, PublishAnswer::Published { origin: made.commit.clone() });
         made.commit
     }

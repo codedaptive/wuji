@@ -1,4 +1,4 @@
-//! Display for PublishError: each variant says why and names what it carries; the refusals publish makes itself
+//! Display for PublishError: each variant says why and names what it carries; the refusals publish_with_gate makes itself
 //! also say that nothing was published; PushIntent's text follows its phase (open, or already done).
 
 use crate::landing::PublishError;

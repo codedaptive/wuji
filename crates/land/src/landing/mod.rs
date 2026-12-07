@@ -1,13 +1,12 @@
-//! landing: land a squash on integration (land_batch: further squashes append as the batch's next members), commit
-//! named paths of the integration folder onto it (commit_files_with_commit_hooks, with the pre-commit and commit-msg
-//! hooks run), back it out (back_out, or back_out_batch for the batch answer: the whole batch goes) and publish it
-//! (one push for the batch), with the landing state `<common>/wuji/landing.json` that land_batch and
-//! commit_files_with_commit_hooks write before their ops and back_out and publish read, and
-//! would_merge_with (a squash and further squashes merged in order onto integration, as successive landings would),
-//! read_landing_status (the landing in flight and whether its publish push intent is open, for status) and
-//! read_landing_batch (the batch's members in landing order). land_batch_checked, publish_checked and
-//! publish_with_push_checked do the same under the repository's evidence rule, and publish's push carries the batch's
-//! evidence refs.
+//! landing: land a squash on integration under the repository's evidence rule (land_batch_checked: further squashes
+//! append as the batch's next members), commit named paths of the integration folder onto it
+//! (commit_files_with_commit_hooks, with the pre-commit and commit-msg hooks run), back it out (back_out, or
+//! back_out_batch for the batch answer: the whole batch goes) and publish it under that rule (publish_checked and
+//! publish_with_push_checked: one push for the batch, carrying the batch's evidence refs), with the landing state
+//! `<common>/wuji/landing.json` that land_batch_with and commit_files_with_commit_hooks write before their ops and
+//! back_out and publish_with_gate read, and would_merge_with (a squash and further squashes merged in order onto
+//! integration, as successive landings would), read_landing_status (the landing in flight and whether its publish
+//! push intent is open, for status) and read_landing_batch (the batch's members in landing order).
 //! Past 150 lines: this is the folder's bridge, one line per file it declares or exports.
 
 mod advance_origin;
@@ -44,7 +43,6 @@ mod hooked_commit_files_commit_error_from;
 mod hooked_commit_files_commit_error_from_failure;
 mod integration_op;
 mod is_fast_forward;
-mod land_batch;
 mod land_batch_checked;
 mod land_batch_with;
 mod land_error;
@@ -67,7 +65,6 @@ mod make_landing_target;
 mod open_push_intent;
 mod open_push_intent_display;
 mod open_push_intent_of;
-mod publish;
 mod publish_answer;
 mod publish_checked;
 mod publish_error;
@@ -77,7 +74,6 @@ mod publish_gate;
 mod publish_outcome;
 mod publish_push_op;
 mod publish_step;
-mod publish_with_push;
 mod publish_with_gate;
 mod publish_with_push_checked;
 mod push_intent_close;
@@ -176,18 +172,15 @@ pub use commit_files_answer::CommitFilesAnswer;
 pub use commit_files_error::CommitFilesError;
 pub use commit_files_with_commit_hooks::commit_files_with_commit_hooks;
 pub use hooked_commit_files_commit_error::HookedCommitFilesCommitError;
-pub use land_batch::land_batch;
 pub use land_batch_checked::land_batch_checked;
 pub use land_error::LandError;
 pub use landing_state_error::LandingStateError;
 pub use landing_status::LandingStatus;
 pub use open_push_intent::OpenPushIntent;
-pub use publish::publish;
 pub use publish_answer::PublishAnswer;
 pub use publish_checked::publish_checked;
 pub use publish_error::PublishError;
 pub use publish_outcome::PublishOutcome;
-pub use publish_with_push::publish_with_push;
 pub use publish_with_push_checked::publish_with_push_checked;
 pub use read_landing_batch::read_landing_batch;
 pub use read_landing_status::read_landing_status;

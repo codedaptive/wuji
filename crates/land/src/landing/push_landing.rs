@@ -6,11 +6,12 @@
 //! push_intent_close_tests); push_landed says whether the push landed; publish_push_op builds the intent it opens and
 //! evidence_pushes lists the evidence refs.
 //! Covered by tests/publish_zit: publishing.rs publish_moves_the_remote_then_the_local_origin_and_cleans_up,
-//! a_push_refused_with_the_remote_still_at_expected_is_push_refused_and_keeps_the_landing,
-//! a_remote_moved_while_the_push_was_refused_answers_origin_moved and
-//! an_open_push_intent_before_the_push_is_closed_failed_and_pushed_again (the second intent, closed done); kills.rs
+//! a_push_refused_with_the_remote_still_at_expected_is_push_refused_and_keeps_the_landing and
+//! a_remote_moved_while_the_push_was_refused_answers_origin_moved; kills.rs
 //! killed_between_the_steps_recovers_and_the_repeat_publishes_once; evidence.rs
-//! publish_checked_publishes_with_both_records_and_the_remote_holds_them (the records pushed with the branch).
+//! publish_checked_publishes_with_both_records_and_the_remote_holds_them (the records pushed with the branch); and by
+//! tests/land_rit/remote_intents.rs rit_remote_intent_killed_before_push_is_failed_then_a_fresh_attempt_pushes_once
+//! (the second intent, closed done).
 
 use crate::landing::{
     decide_refused_push, evidence_pushes, publish_push_op, push_intent_close, push_landed, push_refusal, remote_origin,

@@ -1,9 +1,8 @@
 //! settle_push_intent: on a repeat, publish closes a push intent an earlier run left open, from what the remote holds
 //! now: recover leaves such an intent open, and only publish reads the remote.
 //! No unit test: it reads and appends the op log. Its decision is push_intent_close (push_intent_close_tests).
-//! Covered by the publish_zit tests publishing::an_open_push_intent_after_the_push_is_closed_done_on_the_repeat,
-//! publishing::an_open_push_intent_before_the_push_is_closed_failed_and_pushed_again,
-//! publishing::an_open_push_intent_with_the_remote_past_new_is_closed_done,
+//! Covered by tests/land_rit/remote_intents.rs (killed before the push: closed failed, then pushed again; killed
+//! after it, and with the remote past new: closed done), the publish_zit tests
 //! repeats::open_push_intent_refuses_push_off_then_push_on_finishes and
 //! kills.rs killed_between_the_steps_recovers_and_the_repeat_publishes_once (nothing left open, nothing written).
 

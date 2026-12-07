@@ -4,7 +4,9 @@
 
 use crate::fixture::{refs, Fixture, ACTOR, RECEIPT};
 use gitio::{Git, Oid};
-use land::{commit_files_with_commit_hooks, publish, CommitFilesAnswer, PublishAnswer};
+use crate::require_none::REQUIRE_NONE;
+use crate::require_publish_done::require_publish_done;
+use land::{commit_files_with_commit_hooks, publish_checked, CommitFilesAnswer, PublishAnswer};
 use oplog::{recover, OpPhase};
 use std::os::unix::process::ExitStatusExt;
 use std::path::PathBuf;
@@ -65,7 +67,7 @@ fn killed_after_update_ref_recovers_done_repeats_same_and_publishes() {
     assert_eq!(commit_files_with_commit_hooks(&git, &refs(), &[PathBuf::from(RECEIPT)], "receipt\n", ACTOR).unwrap(), CommitFilesAnswer::Same);
     assert_eq!(fx.branch("integration"), commit);
     assert_eq!(fx.state(), Some(fx.state_text(&landed, &landed, Some(&commit))));
-    assert_eq!(publish(&git, &refs(), ACTOR).unwrap(), PublishAnswer::Published { origin: commit.clone() });
+    assert_eq!(publish_checked(&git, &refs(), ACTOR, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(), PublishAnswer::Published { origin: commit.clone() });
     assert_eq!(fx.remote.read_ref("refs/heads/main").unwrap(), Some(commit));
 }
 

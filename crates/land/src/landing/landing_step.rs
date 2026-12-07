@@ -1,5 +1,5 @@
-//! LandingStep: what land_batch does next, as decide_landing chooses it. A bare type; decide_landing_tests exercises
-//! each variant.
+//! LandingStep: what land_batch_with does next, as decide_landing chooses it. A bare type; decide_landing_tests
+//! exercises each variant.
 
 use gitio::Oid;
 use oplog::ChangeId;

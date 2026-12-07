@@ -6,8 +6,8 @@
 //! killed_between_state_and_op_recovers_and_the_repeat_lands_the_states_commit, and the publish_zit tests
 //! publish_moves_the_remote_then_the_local_origin_and_cleans_up,
 //! killed_between_the_steps_recovers_and_the_repeat_publishes_once and
-//! with_no_landing_state_there_is_nothing_to_publish_and_the_remote_is_untouched, which read the state land_batch wrote
-//! or find none.
+//! with_no_landing_state_there_is_nothing_to_publish_and_the_remote_is_untouched, which read the state
+//! land_batch_checked wrote or find none.
 
 use crate::landing::{decode_landing_state, landing_state_path, LandingState, LandingStateError};
 use std::io::ErrorKind;

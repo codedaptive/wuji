@@ -85,7 +85,6 @@ mod old_guard_hook_script_tests;
 mod parse_guard_config_tests;
 
 pub use check_hooks_path::check_hooks_path;
-pub use guard_decide::guard_decide;
 pub use guard_decide_with_evidence::guard_decide_with_evidence;
 pub use guard_error::GuardError;
 pub use guard_hook::GuardHook;
@@ -99,3 +98,5 @@ pub use origin_evidence::OriginEvidence;
 pub use read_guard_config::read_guard_config;
 pub use read_guard_evidence::read_guard_evidence;
 pub use rewrite_old_guard_hooks::rewrite_old_guard_hooks;
+
+pub(crate) use guard_decide::guard_decide;
