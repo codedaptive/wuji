@@ -171,6 +171,7 @@ pub use push_lease::PushLease;
 pub use push_outcome::PushOutcome;
 pub use push_ref::PushRef;
 pub use push_refusal::PushRefusal;
+pub use realpath_forgiving::realpath_forgiving;
 pub use ref_update::RefUpdate;
 pub use replay_outcome::ReplayOutcome;
 pub use status_paths::StatusPaths;

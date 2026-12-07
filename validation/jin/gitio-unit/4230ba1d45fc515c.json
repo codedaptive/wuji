@@ -55,10 +55,10 @@
     "level": "unit"
   },
   "code": {
-    "after": "4a55fa0a24743ba221cf5a003e2031fdfa4e8de70d59a2a695f66f1bd1984ac4",
-    "before": "4a55fa0a24743ba221cf5a003e2031fdfa4e8de70d59a2a695f66f1bd1984ac4",
+    "after": "e3b33b01cf241e0dea0b9bcdb646faf9b48b70f78bd22132064b5c91885c7a30",
+    "before": "e3b33b01cf241e0dea0b9bcdb646faf9b48b70f78bd22132064b5c91885c7a30",
     "clean": true,
-    "commit": "229b0bb3ce6f7cfe2318f9d344cfad838cf7526f",
+    "commit": "0dc638a80b38a1ad5f9a8c561fcc074a99715122",
     "cover": "package",
     "files": {
       ".gitattributes": "c3cb1ed4eb581437f01e2fee5e040112d91c2f31e595a3608652183598fe8858",
@@ -161,7 +161,7 @@
       "crates/gitio/src/git_with_trailers.rs": "9fd8a3c8ba6ebe44efb0a610d65b583726b1ddffd1de71df00b1ed318082a3da",
       "crates/gitio/src/git_worktree_add.rs": "a7a9150c5616a6371c8e26a2b3783067691ce6f1386cf7d5d92c2b78e51dcb5c",
       "crates/gitio/src/git_worktree_fill.rs": "4204b64f828efe438e433e5d66b8a4d3f795befb5624ad100f07dd91588efbbf",
-      "crates/gitio/src/git_worktree_list.rs": "e3c009b29fd7bd21387d0e5712bee755bbe6bad9e5301b55a096ce0b9a28a892",
+      "crates/gitio/src/git_worktree_list.rs": "ace2712ab2358d2cc49fab2bc9004f6be599cc6dc5a445a74932a9788e4c3fe4",
       "crates/gitio/src/git_worktree_remove.rs": "3f6a59538f0aa8a0942737acbe7867d9216357b5bf7ec92c5bda8c66e4217772",
       "crates/gitio/src/git_write_blob.rs": "1f9b7d69412e344a74d3d698164bf5a3c9c963b561089ea9709504c2951d0fa5",
       "crates/gitio/src/git_write_blob_paths.rs": "f946c5fe782e41c591d8cba31d1c8a64c15db33b7fb71b9fb9b22e987d52de12",
@@ -179,7 +179,7 @@
       "crates/gitio/src/index_tree_from_outcome_tests.rs": "64e1cbf372d18501a7777c73f21d4cc6c479fea958e15e8329bf119f04b6b7e8",
       "crates/gitio/src/label_for_vcs.rs": "bf02cf07e27795a8391df0b1c67c76c94e5847657e311bdea8917323405057b3",
       "crates/gitio/src/label_for_vcs_tests.rs": "7b568ade117f3a58285cb25460737d0e242435bfa80a6638c5c4c7ef3239b6e5",
-      "crates/gitio/src/lib.rs": "01d77af8a3bd23a49695d0141b13d78fde6c011a32cd6f6dd08413a0077a4c43",
+      "crates/gitio/src/lib.rs": "87db215efd73ef6712372a2bd2d2047147ca0fe8f77226f31744da3262b1628c",
       "crates/gitio/src/listing_from_query.rs": "d70260f510420a8da26642715456504954314425c9e7c732ce012a4972cc7839",
       "crates/gitio/src/listing_from_query_tests.rs": "efd023be443475f8ae79d909521b95f2c1012a82a36cb749a3b5ac57f1f4250f",
       "crates/gitio/src/merge_tree_outcome.rs": "0b7355880a79a42f2ea52b24d27ae9aa88f77bce5a4d1307cf556fe55ff55a55",
@@ -223,7 +223,7 @@
       "crates/gitio/src/push_outcome_from_vcs_tests.rs": "1632afb1a08e8a46e10acbf0a09a8286b17848c6176630e0d5a6626e1a56086d",
       "crates/gitio/src/push_ref.rs": "034fd8ba8bbf787dfbeed97d792329fab8204233dc312156eed476d3bdd7fe21",
       "crates/gitio/src/push_refusal.rs": "8806d8e8cc78687593227845a2b4672eb96c92595cf05b25d6f3a8cf15824aee",
-      "crates/gitio/src/realpath_forgiving.rs": "70ae49175e054625e040efdf4ac7c8d73b87d5b4f8b6af5347ce0b82569eadbf",
+      "crates/gitio/src/realpath_forgiving.rs": "67056d1461046f62508624a6374c4ff485f67c6e7e85364e08d301c8b405287d",
       "crates/gitio/src/ref_list_from_values.rs": "7f8a4ad3438bad5b812521e61c1d883ddaa1a020f70a26edb393238e14d4dcd4",
       "crates/gitio/src/ref_list_from_values_tests.rs": "4452168310c46100471f5d8a4cd532d1abfd70529ab13b84db6c9b4699803237",
       "crates/gitio/src/ref_moves_from_updates.rs": "c956fee2ac86087aea0dc35a3ca46c0894b23965507ea7747c626901f1edbb5c",
@@ -296,9 +296,10 @@
       "crates/gitio/tests/typed/fixture/set_ref.rs": "6cea14d5129153c1f708908eda61e7c1cd9f9621955224700e1c89215460f47d",
       "crates/gitio/tests/typed/fixture/tree.rs": "58c73bad5ef3ebf65e85c2dd828ddcec2d035713b68dca573724e44c9b0deadb",
       "crates/gitio/tests/typed/hooks_path_configured.rs": "6a188651912bde8072fb6945b0e8f477f2bc175d07da361ec6f6685857df5ded",
-      "crates/gitio/tests/typed/main.rs": "9ef94460ec9e6a495f83981ce88ea42fd3ff80d9419f4e963e99106fba67cd77",
+      "crates/gitio/tests/typed/main.rs": "8cbf2b419bf30d852c45ee733d8d4f3e6f1b9bbfafb44e546bfb679a3be413e8",
       "crates/gitio/tests/typed/object_bytes.rs": "107ee14dde4d6e4a157bccd699c7ccc71278456c4819c8d7a4e20d3fa1ed9533",
       "crates/gitio/tests/typed/op_label.rs": "1f887e59a714b2e23b0e3a00a975f39f1b69f061141dd9ae4291c199d03b9d68",
+      "crates/gitio/tests/typed/realpath_forgiving.rs": "28bd3f032686ab4fad279400904b9d4e75990a4e6c3e9cd9bec91cb5fe80fae6",
       "crates/gitio/tests/typed/replay_available.rs": "790d10513ab89452955e2a0db26c76b301c0046d207fce08d91e03b48690b54a",
       "crates/gitio/tests/typed/tree_ish_writes.rs": "e589e9534f943c3ae71018d893e783a95711216db47e41643c6414668185ac0e",
       "crates/gitio/tests/typed/tree_of_files.rs": "f13f3a7f878a2eafdfe237705e4dae0c391a19bb8d2aca7e9856eaabbd8a6582",
@@ -338,7 +339,7 @@
       "crates/testkit/tests/read_git_path_verb_kill_count.rs": "2b39bb4d58140e33c3de42588f7c6567e55eb60813ba522752b43056dfa75f7f",
       "crates/testkit/tests/support.rs": "568557ae39ad4abee808c19b727eb27d65f210670690b4278b2718fd42719f41",
       "llms.txt": "9f7e4a87620b17c2172c155f82fea6ab3ad526f93aa7cd5d5670f973464a967d",
-      "tao.toml": "e61e0fdcde485fb30d8e86bc2baa69b946736ed5b9532c841cc068e91cff6c19"
+      "tao.toml": "0c557f26832e60460efc326d3c30f44b8d73dc96accfe1971283fa0d551b9f97"
     },
     "paths": [],
     "sealed": false
@@ -348,10 +349,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "6f0a4971293cc809",
+  "id": "4230ba1d45fc515c",
   "log": {
-    "chars": 9516,
-    "hash": "8be4b37619b02b61f2f6ac8f0f860a96c3506b6d8a2b5ec9675786051afa5d2e"
+    "chars": 9422,
+    "hash": "d5b01caab2bb14329ad97eb8e80cd738e67092b09f45eb71b9b8adcdbfc443e2"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -361,7 +362,7 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "6b3692a7af8141caec4d9417d514b9e24a53d1001dbf6dbe13b899fb1624de83",
+  "signature": "f04418856d13867d7fc51cd22db29e086fa283d1f0541eda4df6a59aa1e967c4",
   "tests": {
     "earlier_list": "77998420efd1200e",
     "failed": 0,
@@ -372,11 +373,11 @@
     "skipped": 0
   },
   "time": {
-    "build_seconds": 3.41,
-    "cpu_seconds": 1.6,
+    "build_seconds": 1.2,
+    "cpu_seconds": 1.35,
     "load": null,
-    "started_ms": 1796650235706,
-    "wall_seconds": 6.8167775
+    "started_ms": 1796655465981,
+    "wall_seconds": 4.628934083
   },
   "tools": {
     "git": "2.56.0",
