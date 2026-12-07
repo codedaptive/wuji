@@ -2,10 +2,9 @@
 //! needs for it (SPEC-cli 06; SPEC-land 10 "The rule").
 
 use gitio::Oid;
-use land::{missing_names, EvidenceEntry, EvidenceRule};
-use oplog::write_json_string;
+use land::{EvidenceEntry, EvidenceGap, EvidenceRule};
 
-use super::record_json;
+use super::record_value;
 use crate::landing::{NO_EVIDENCE_REQUIRED, NO_RULE_NEXT, NO_RULE_SET};
 use crate::report::{ExitCode, OutValue, Report};
 
@@ -14,21 +13,28 @@ use crate::report::{ExitCode, OutValue, Report};
 /// none; then:
 /// - no rule: NO_RULE_SET, next NO_RULE_NEXT, field `missing` null;
 /// - both lists empty: NO_EVIDENCE_REQUIRED, `missing` [];
-/// - else each name of the rule's `land` list, then of its `publish` list, that no readable record carries, a name in
-///   both lists once, under land; each line names its stage, and next says how to record one. None missing: a line
-///   saying so.
+/// - else the name of each `land` gap (missing_evidence's answer at EvidenceStage::Land for this commit), then of each
+///   `publish` gap whose name the land gaps do not already hold, so a name in both lists shows once, under land; each
+///   line names its stage, and next says how to record one. No gap: a line saying nothing is missing.
 ///
-/// Field `records`: each readable record's object (record_json), in `entries`' order; `missing`: `{name, stage}`
-/// objects, stage "land" or "publish". Next is "nothing to do" when nothing is missing.
-pub fn evidence_list_report(commit: &Oid, entries: &[EvidenceEntry], rule: Option<&EvidenceRule>) -> Report {
+/// Field `records`: a list of each readable record's object (record_value), in `entries`' order; `missing`: a list of
+/// `{name, stage}` objects, stage "land" or "publish". Next is "nothing to do" when nothing is missing.
+pub fn evidence_list_report(
+    commit: &Oid,
+    entries: &[EvidenceEntry],
+    rule: Option<&EvidenceRule>,
+    land: &[EvidenceGap],
+    publish: &[EvidenceGap],
+) -> Report {
     let mut lines = vec![format!("evidence for {commit}")];
     lines.extend(entries.iter().map(entry_line));
     if entries.is_empty() {
         lines.push("no evidence is recorded for this commit".to_string());
     }
-    let records =
-        entries.iter().filter_map(|entry| if let EvidenceEntry::Record(record) = entry { Some(record) } else { None });
-    let mut fields = vec![("records".to_string(), OutValue::Raw(records.map(record_json).collect()))];
+    let records = entries
+        .iter()
+        .filter_map(|entry| if let EvidenceEntry::Record(record) = entry { Some(record_value(record)) } else { None });
+    let mut fields = vec![("records".to_string(), OutValue::List(records.collect()))];
     let mut next = "nothing to do".to_string();
     match rule {
         None => {
@@ -38,17 +44,17 @@ pub fn evidence_list_report(commit: &Oid, entries: &[EvidenceEntry], rule: Optio
         }
         Some(rule) if rule.land.is_empty() && rule.publish.is_empty() => {
             lines.push(NO_EVIDENCE_REQUIRED.to_string());
-            fields.push(("missing".to_string(), OutValue::Raw(Vec::new())));
+            fields.push(("missing".to_string(), OutValue::List(Vec::new())));
         }
-        Some(rule) => {
-            let missing = missing_by_stage(rule, entries);
+        Some(_) => {
+            let missing = gap_names(land, publish);
             if missing.is_empty() {
                 lines.push("nothing missing: every name the rule asks for is recorded".to_string());
             } else {
                 next = format!("record each missing name once it holds: ccwuji evidence add <name> {commit} --actor <name>");
             }
             lines.extend(missing.iter().map(|(name, stage)| format!("missing {name}, which {stage} checks")));
-            fields.push(("missing".to_string(), OutValue::Raw(missing.iter().map(missing_json).collect())));
+            fields.push(("missing".to_string(), OutValue::List(missing.iter().map(missing_value).collect())));
         }
     }
     Report {
@@ -74,19 +80,18 @@ fn entry_line(entry: &EvidenceEntry) -> String {
     }
 }
 
-/// The `land` names missing, then the `publish` names missing that `land` did not already list, with their stage.
-fn missing_by_stage(rule: &EvidenceRule, entries: &[EvidenceEntry]) -> Vec<(String, &'static str)> {
-    let land = missing_names(&rule.land, entries);
-    let publish: Vec<String> =
-        missing_names(&rule.publish, entries).into_iter().filter(|name| !land.contains(name)).collect();
-    land.into_iter().map(|name| (name, "land")).chain(publish.into_iter().map(|name| (name, "publish"))).collect()
+/// Each land gap's name, then each publish gap's name that no land gap holds, with its stage.
+fn gap_names<'a>(land: &'a [EvidenceGap], publish: &'a [EvidenceGap]) -> Vec<(&'a str, &'static str)> {
+    let publish_only = publish.iter().filter(|gap| !land.iter().any(|held| held.name == gap.name));
+    land.iter()
+        .map(|gap| (gap.name.as_str(), "land"))
+        .chain(publish_only.map(|gap| (gap.name.as_str(), "publish")))
+        .collect()
 }
 
-fn missing_json((name, stage): &(String, &'static str)) -> String {
-    let mut out = String::from("{\"name\":");
-    write_json_string(&mut out, name);
-    out.push_str(",\"stage\":");
-    write_json_string(&mut out, stage);
-    out.push('}');
-    out
+fn missing_value((name, stage): &(&str, &'static str)) -> OutValue {
+    OutValue::Object(vec![
+        ("name".to_string(), OutValue::Text(name.to_string())),
+        ("stage".to_string(), OutValue::Text(stage.to_string())),
+    ])
 }

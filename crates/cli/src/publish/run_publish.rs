@@ -36,11 +36,11 @@ use oplog::{KillPidProbe, LockName};
 
 use super::{parse_publish_args, publish_report};
 use crate::args::{usage_report, UsageError};
+use crate::config::Config;
 use crate::guard::guard_refs_for;
 use crate::integration_folder::{
     finish_stopped_move, integration_tip, move_integration_folder, note_finished_move, RefusedMoveNext,
 };
-use crate::config::Config;
 use crate::landing::{
     evidence_refusal_report, publish_error_report, read_batch, with_no_evidence_required, EvidenceRefusal,
 };

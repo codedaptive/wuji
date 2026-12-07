@@ -1,6 +1,7 @@
 //! evidence_sub_verb: which of evidence's sub-verbs a `ccwuji evidence` line names. parse_args reads it before the
 //! line goes further, so a missing or unknown sub-verb is a usage error before the git floor (SPEC-cli 01, Folder
-//! context); parse_evidence_args reads it again with the words after it.
+//! context); parse_evidence_args reads it again with the words after it. parse_evidence_args_tests covers it, since
+//! parse_evidence_args returns its Err as it is.
 
 use super::EvidenceSub;
 

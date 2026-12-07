@@ -5,7 +5,7 @@ use land::EvidenceRecord;
 use crate::report::OutValue;
 
 /// The members name, commit, tree, actor, time and detail as strings, then file: an object of the attached file's
-/// name and size, or null. The same members, in the same order, as record_json writes for `evidence list`.
+/// name and size, or null. The object of `evidence add`'s `record` and of each of `evidence list`'s `records`.
 pub fn record_value(record: &EvidenceRecord) -> OutValue {
     let text = |value: &str| OutValue::Text(value.to_string());
     OutValue::Object(vec![

@@ -1,7 +1,7 @@
 use crate::json::{check, Report};
 mod hook_script;
 // Only the hook tests' targets call it (across_kits, folder_runs, land_runs, save_join_runs); the other targets that
-// share this module (guard_runs, log_restore_runs, rename_runs, resolve_runs, status_need_runs) do not.
+// share this module (guard_runs, log_restore_runs, rename_runs, resolve_runs, status_need_runs, validation) do not.
 #[allow(unused_imports)]
 pub use hook_script::write_hook;
 mod fixture_config;
@@ -13,7 +13,8 @@ mod child_env;
 pub use child_env::CHILD_ENV;
 mod pass_testkit_real_git;
 // The kill-shim tests' targets call it (folder_runs, log_restore_runs, status_need_runs, across_kits); the other
-// targets that share this module (guard_runs, land_runs, rename_runs, resolve_runs, save_join_runs) do not.
+// targets that share this module (guard_runs, land_runs, rename_runs, resolve_runs, save_join_runs, validation) do
+// not.
 #[allow(unused_imports)]
 pub use pass_testkit_real_git::pass_testkit_real_git;
 mod set_identity;
@@ -22,14 +23,21 @@ mod stdin;
 pub use stdin::stdin;
 mod write_fixture_config;
 mod write_fixture_rule;
+mod ample_free_disk;
+// Named directly by the targets that build their own FolderSetup (folder_runs, log_restore_runs); setup uses it for
+// the rest.
+#[allow(unused_imports)]
+pub use ample_free_disk::AmpleFreeDisk;
 pub use fixture_config::FixtureConfig as Config;
 pub use fixture_formatter::FixtureFormatter as FormatterConfig;
 pub use fixture_zone::FixtureZone as ZoneConfig;
 pub use write_fixture_config::write_fixture_config;
-// Only the evidence tests' targets call it (guard_runs, land_runs); the other targets that share this module do not.
+// Only guard_runs (guard_evidence.rs) and land_runs (land_flow/fixture.rs) call it directly; the other targets that
+// share this module (across_kits, folder_runs, log_restore_runs, rename_runs, resolve_runs, save_join_runs,
+// status_need_runs, validation) do not.
 #[allow(unused_imports)]
 pub use write_fixture_rule::write_fixture_rule;
-use folders::{FolderSetup, SweepEstimate, SystemFreeDisk};
+use folders::{FolderSetup, SweepEstimate};
 use gitio::{Git, Oid};
 use oplog::{with_lock, HeldLockError, KillPidProbe, LockName};
 use std::{collections::BTreeMap, fs, path::{Path, PathBuf}, process::{Command, Output, Stdio}, sync::atomic::{AtomicU64, Ordering}};
@@ -138,7 +146,7 @@ fn configure_main(git: &Git) -> Config {
     config
 }
 pub fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a> {
-    FolderSetup { git, path: path.into(), floor_bytes: 0, sweep: SweepEstimate { bytes: 0, reason: None }, disk: &SystemFreeDisk, pids: &KillPidProbe, actor: "validation-fixture".into() }
+    FolderSetup { git, path: path.into(), floor_bytes: 0, sweep: SweepEstimate { bytes: 0, reason: None }, disk: &AmpleFreeDisk, pids: &KillPidProbe, actor: "validation-fixture".into() }
 }
 /// `git <args>` in `git`'s repository (testkit's raw_git), its stdout; it panics with git's stderr when git fails.
 pub fn raw(git: &Git, args: &[&str]) -> Vec<u8> { raw_git(&git.repo, args, &RawGitOpts::default()).stdout }

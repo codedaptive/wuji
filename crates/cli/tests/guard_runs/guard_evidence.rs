@@ -1,6 +1,7 @@
 //! The installed guard and evidence (SPEC-land 10 "Where it is checked", SPEC-land 06): `ccwuji evidence add` creates
 //! a record through the hooks, and a plain git move or deletion of it is refused; a forward move of the origin branch
-//! under an open intent is refused when the new commit lacks the rule's publish evidence, and with no rule at all.
+//! under an open intent is refused when the new commit lacks the rule's publish evidence, and with no rule at all;
+//! bad config refuses an origin move but does not prevent an unguarded ref from moving.
 use crate::{guard_fixture::Guard, json::check, support::write_fixture_rule};
 use gitio::Oid;
 use oplog::{Op, RefMove, WUJI_OP_ENV};
@@ -21,6 +22,33 @@ fn open_intent(g: &Guard, op_id: &str, new: &Oid) {
         moves: vec![RefMove { refname: MAIN.into(), old: Some(g.f.base.clone()), new: new.clone() }],
     };
     oplog::append_op_record(&g.f.common, &oplog::intent_record(&op)).unwrap();
+}
+
+#[test]
+fn guard_evidence_bad_config_refuses_origin_but_allows_an_unguarded_ref() {
+    for (refname, guarded) in [(MAIN, true), ("refs/heads/feature", false)] {
+        let g = Guard::new();
+        if guarded {
+            open_intent(&g, "guard-zit-bad-config", &g.new);
+        } else {
+            let setup = g.output(&["update-ref", refname, g.f.base.as_str()]);
+            assert!(setup.status.success(), "{setup:?}");
+        }
+        std::fs::write(g.f.common.join("wuji/config.json"), b"not json").unwrap();
+        let mut command = g.command(&["update-ref", refname, g.new.as_str(), g.f.base.as_str()]);
+        if guarded { command.env(WUJI_OP_ENV, "guard-zit-bad-config"); }
+        let output = command.output().unwrap();
+        if guarded {
+            assert!(!output.status.success(), "{refname}: {output:?}");
+            let (stdout, stderr) = (String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
+            let text = format!("{stdout}{stderr}");
+            assert!(text.contains("config.json"), "{refname}: {output:?}");
+            assert_eq!(g.f.git.read_ref(refname).unwrap(), Some(g.f.base.clone()));
+        } else {
+            assert_eq!(output.status.code(), Some(0), "{refname}: {output:?}");
+            assert_eq!(g.f.git.read_ref(refname).unwrap(), Some(g.new.clone()));
+        }
+    }
 }
 
 #[test]

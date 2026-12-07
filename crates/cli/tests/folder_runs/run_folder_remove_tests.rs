@@ -13,8 +13,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
-use folders::{FolderSetup, SweepEstimate, SystemFreeDisk};
+use crate::support::{AmpleFreeDisk, Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
+use folders::{FolderSetup, SweepEstimate};
 use gitio::{Git, Oid};
 use oplog::{KillPidProbe, OpRecord};
 use testkit::{raw_git, RawGitOpts, TestRepo};
@@ -93,7 +93,7 @@ fn paths() -> Vec<String> {
 fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a> {
     FolderSetup {
         git, path: path.into(), floor_bytes: 0, sweep: SweepEstimate { bytes: 0, reason: None },
-        disk: &SystemFreeDisk, pids: &KillPidProbe, actor: "fixture".into(),
+        disk: &AmpleFreeDisk, pids: &KillPidProbe, actor: "fixture".into(),
     }
 }
 

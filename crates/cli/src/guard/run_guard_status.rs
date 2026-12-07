@@ -1,11 +1,12 @@
 //! run_guard_status: `ccwuji guard status`, whether guard.json and both guard hooks are in place for the config's
 //! branches, read without writing.
 //! No sibling test: it takes a real lock and runs git, the op log and land; guard_state_report_tests,
-//! guard_error_report_tests and landing's with_no_evidence_required_tests cover its decisions. The integration test crates/cli/tests/guard_runs/run_guard_status_tests.rs covers it through
-//! the binary: an untouched repository is exit 0 "not-installed" with nothing written; after `ccwuji guard install`
-//! exit 0 "installed" naming the three branches; a foreign reference-transaction exit 3 "foreign-hook" naming its
-//! path; a guard.json that is not a guard config exit 2 "bad-config" naming the file; a guard.json for other branches
-//! than the config exit 0 "not-installed" naming both.
+//! guard_error_report_tests and landing's with_no_evidence_required_tests cover its decisions. The integration test
+//! crates/cli/tests/guard_runs/run_guard_status_tests.rs covers it through the binary: an untouched repository is
+//! exit 0 "not-installed" with nothing written; after `ccwuji guard install` exit 0 "installed" naming the three
+//! branches; a foreign reference-transaction exit 3 "foreign-hook" naming its path; a guard.json that is not a guard
+//! config exit 2 "bad-config" naming the file; a guard.json for other branches than the config exit 0
+//! "not-installed" naming both.
 //! crates/cli/tests/land_runs/land_flow/no_evidence_required.rs covers the "no evidence required" line under a rule
 //! with both lists empty.
 //! Integration tests to write (not written here): the land lock held by a live pid, exit

@@ -12,7 +12,7 @@ use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use folders::{FolderSetup, SweepEstimate, SystemFreeDisk};
+use folders::{FolderSetup, SweepEstimate};
 use gitio::{Git, Oid};
 use oplog::KillPidProbe;
 // A signal: only the crash tests, which read the killed restore's op-log phases, use it.
@@ -22,7 +22,7 @@ use testkit::{raw_git, RawGitOpts, TestRepo};
 // A signal: only the crash tests, which SIGKILL the worker at testkit's #!/bin/sh git shim, use these.
 #[cfg(unix)]
 use testkit::{path_with_first, run_with_kill_gate, test_child, write_git_path_kill_shim, KillPoint};
-use crate::support::{OwnDir, CHILD_ENV};
+use crate::support::{AmpleFreeDisk, OwnDir, CHILD_ENV};
 // Exec: only the worker, which execs ccwuji, uses it.
 #[cfg(unix)]
 use crate::support::pass_testkit_real_git;
@@ -67,7 +67,7 @@ impl Fixture {
         let paths = vec!["src".to_string()];
         let setup = |path: &Path| FolderSetup {
             git: &git, path: path.into(), floor_bytes: 0,
-            sweep: SweepEstimate { bytes: 0, reason: None }, disk: &SystemFreeDisk,
+            sweep: SweepEstimate { bytes: 0, reason: None }, disk: &AmpleFreeDisk,
             pids: &KillPidProbe, actor: "fixture".into(),
         };
         oplog::recover(&git, &common).unwrap();

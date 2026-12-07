@@ -37,6 +37,8 @@ fn parse_evidence_args_reads_each_form_and_refuses_each_bad_line() {
         (vec!["list", "main"], Ok(EvidenceWords::List(rev("main")))),
         (vec![], Err("evidence needs a sub-verb: add or list")),
         (vec!["show", "HEAD"], Err("unknown evidence sub-verb \"show\"")),
+        (vec!["Add", "approval", "HEAD"], Err("unknown evidence sub-verb \"Add\"")),
+        (vec![""], Err("unknown evidence sub-verb \"\"")),
         (vec!["add"], Err("evidence add needs a name and a commit or change ID")),
         (vec!["add", "approval"], Err("evidence add needs a commit or change ID after the name")),
         (vec!["add", "approval", "HEAD", "extra"], Err("unexpected word \"extra\" after the commit")),

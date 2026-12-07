@@ -31,12 +31,12 @@ use oplog::{read_op_log, KillPidProbe, LockName};
 
 use super::{land_report, parse_land_args};
 use crate::args::{usage_report, UsageError};
+use crate::config::Config;
 use crate::guard::guard_refs_for;
 use crate::integration_folder::{
     finish_stopped_move, integration_tip, last_integration_old, move_integration_folder, note_finished_move,
     stopped_before_move, RefusedMoveNext,
 };
-use crate::config::Config;
 use crate::landing::{
     evidence_refusal_report, land_error_report, read_batch, resolve_squash, with_no_evidence_required,
     EvidenceRefusal, SquashName,

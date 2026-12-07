@@ -4,8 +4,8 @@
 //! git's version from `cwd`, shell::move_old_state and read_folder_context. Help and --version are never asked
 //! here: entry::main_entry answers every line that asks for them before run is called. The floor check comes before
 //! any folder or config read, for every verb but help, install, uninstall and guard-hook (shell/checks_git_floor.rs
-//! says why); a line parse_args cannot read, a folder or guard line naming none of its sub-verbs included, is
-//! answered before it.
+//! says why); a line parse_args cannot read, an evidence, folder or guard line naming none of its sub-verbs included,
+//! is answered before it.
 //! No unit test: run only wires real git into run_in. shell/run_in_tests and shell/git_floor_tests cover the floor
 //! check, the rename's move and their order before the folder read with all three faked; the tests in src
 //! (context/context_report_tests, args/usage_report_tests, actor_for_tests, repository_report_tests,

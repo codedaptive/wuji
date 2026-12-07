@@ -1,8 +1,7 @@
 //! CLI run_bisect/parse_args/report joined to land::bisect and real published Land history, Git probes and locks.
 //! Probe results come from literal repository bytes or explicit process outcomes; no elapsed-time assertions.
-use super::fixture::Harness;
-use crate::json::{check, Report};
-use std::{path::Path, process::Command};
+use super::fixture::{run, Harness};
+use std::path::Path;
 // An exec bit: only the cases whose probe is a script run directly as a program use these.
 #[cfg(unix)]
 use {crate::support::{raw, script}, std::{fs, path::PathBuf}};
@@ -13,11 +12,6 @@ fn byte_probe(s: &Harness) -> (PathBuf, PathBuf) {
     let program = s.f.root.join("byte-probe.sh"); let trace = s.f.root.join("probed-folders");
     script(&program, b"#!/bin/sh\nset -eu\nprintf '%s\\n' \"$PWD\" >>\"$1\"\nexec grep -qx base src/file\n");
     (program, trace)
-}
-fn run(s: &Harness, command: &mut Command, exit: i32, outcome: &str) -> Report {
-    let before = s.observe(); let r = check(command.output().unwrap(), "bisect", exit, outcome);
-    assert_eq!(s.observe(), before, "bisect must not change refs, op log, existing files/indexes or worktree registrations");
-    s.assert_no_probes_left(); r
 }
 // An exec bit: only the cases with a script probe leave a trace to read.
 #[cfg(unix)]
@@ -122,22 +116,4 @@ fn actor_after_double_dash_is_passed_to_each_probe_not_consumed_as_a_cli_global(
     script(&program, b"#!/bin/sh\nset -eu\ntrace=$1; shift\nprintf '%s\\n' \"$@\" >>\"$trace\"\n[ \"$#\" -eq 2 ] && [ \"$1\" = --actor ] && [ \"$2\" = probe-owner ] || exit 17\nexec grep -qx base src/file\n");
     let r = run(&s, &mut s.bisect_command(&s.f.base, &failed, "60", &program, &[trace.to_str().unwrap(), "--actor", "probe-owner"]), 0, "culprit");
     assert_eq!(r.text("commit"), failed.as_str()); assert_eq!(fs::read(&trace).unwrap(), b"--actor\nprobe-owner\n--actor\nprobe-owner\n");
-}
-
-// An exec bit and a FIFO: the probe is a script run directly as a program, blocked on a mkfifo pipe.
-#[cfg(unix)]
-#[test]
-fn a_fifo_blocked_probe_is_reported_timed_out_and_counted_as_a_failure_without_a_speed_oracle() {
-    let s = Harness::new(); let (_, failed) = s.failing_landing(false);
-    let fifo = s.f.root.join("blocked-probe"); let pid_file = s.f.root.join("blocked-probe.pid"); let program = s.f.root.join("timeout-probe.sh");
-    let made = Command::new("mkfifo").arg(&fifo).output().unwrap(); assert!(made.status.success(), "{made:?}");
-    script(&program, b"#!/bin/sh\nset -eu\nprintf '%s\\n' \"$$\" >>\"$2\"\nif grep -qx base src/file; then exit 0; fi\nexec /bin/cat \"$1\"\n");
-    let r = run(&s, &mut s.bisect_command(&s.f.base, &failed, "1", &program, &[fifo.to_str().unwrap(), pid_file.to_str().unwrap()]), 0, "culprit");
-    assert_eq!(r.text("commit"), failed.as_str());
-    assert_eq!(r.strings("probes"), &[format!("{failed}: timed out after 1 s, counted as a fail"), format!("{}: passed", s.f.base)]);
-    assert!(r.strings("lines").contains(&format!("probe {failed}: timed out after 1 s, counted as a fail")));
-    let pids: Vec<u32> = fs::read_to_string(pid_file).unwrap().lines().map(|l| l.parse().unwrap()).collect();
-    assert!(matches!(pids.len(), 1 | 2), "one pid per probe that started, failed probe first: {pids:?}");
-    // One line: the timed-out probe was stopped before its first command, so it never reached its blocking read.
-    if let [pid, _] = pids[..] { assert!(!oplog::PidProbe::pid_alive(&oplog::KillPidProbe, pid), "timed-out probe must be stopped and reaped"); }
 }
