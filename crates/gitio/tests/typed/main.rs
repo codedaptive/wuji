@@ -6,6 +6,7 @@ mod commit_with_hooks_refusal;
 mod hooks_path_configured;
 mod tree_ish_writes;
 mod worktrees;
+mod realpath_forgiving;
 mod worktree_add;
 mod worktree_remove;
 mod replay_available;

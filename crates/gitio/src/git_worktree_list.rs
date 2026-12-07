@@ -2,8 +2,8 @@
 //! repository, reads the admin folders under `<common>/worktrees/` (ccvcslib has no store-side answer), derives each
 //! entry's flags and admin folder (worktrees_from_siblings, admin_dir_of), then answers each path on Windows in
 //! Windows' form (windows_form). tests/typed/worktrees.rs covers the reads from disk: worktrees recorded with an
-//! absolute gitdir and with a relative one (resolved by realpath_forgiving), and one whose folder is gone, each with
-//! its admin folder.
+//! absolute gitdir and with a relative one, and one whose folder is gone, each with its admin folder.
+//! realpath_forgiving, which resolves the relative gitdir, has its own test: tests/typed/realpath_forgiving.rs.
 
 use crate::admin_dir_of::admin_dir_of;
 use crate::realpath_forgiving::realpath_forgiving;
