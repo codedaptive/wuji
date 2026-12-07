@@ -18,8 +18,10 @@ attempt folders, no state to get stuck in) and §3, SPEC-branch-flow-v5.5 lines 
   save still counts them outside the request's paths (SPEC-cli 02).
 - `make_request_folder(zone, request, paths)`: branch `req/<zone>/<request>` at the zone's newest commit, created
   through oplog apply (old = absent); sparse to `paths`. One folder at a time per store (lock `folders`).
-- Every folder gets its record (S-18): kind, zone, request, base commit, work-order paths, needed paths, parent, and
-  for a request on its partners' merge an optional last key `partners` (WO-folders-7).
+- Every folder gets its record (S-18): kind, zone, request, base commit, work-order paths, needed paths, parent, the
+  volume it was made on (WO-folders-8), and for a request on its partners' merge an optional last key `partners`
+  (WO-folders-7). Every folder is also locked in git as it is made, so git never prunes it on absence alone
+  (WO-folders-8).
 - Repeat-safe: an existing folder with the same record gets sparse_set and checkout run again (finishing an
   interrupted fill) and is returned, with no second folder and no refusal (S-26); a different one is a refusal naming it.
   One exception: a same-record folder whose index has unmerged entries (seen through gitio status_paths) was
@@ -95,7 +97,8 @@ attempt folders, no state to get stuck in) and §3, SPEC-branch-flow-v5.5 lines 
 - `remove(git, folder, saved, refused, cap, actor)`: only when its branch is contained in its zone (joined);
   worktree_remove, branch deleted, snapshot refs swept, as one op. Never removes a folder holding unsaved work: the
   caller passes snapshot folder_saved_state's `saved` and `refused` and the cap as they are, and remove applies the rule:
-  `saved` false or any refused file is NotRemovedUnsaved, naming the files and the cap (S-32).
+  `saved` false or any refused file is NotRemovedUnsaved, naming the files and the cap (S-32). A folder that is
+  gone or unreachable, and the teardown's order: WO-folders-8.
 - `disk()`: per folder (files, build dir), the store (objects counted once), refs by namespace; what a sweep frees.
 - `sweep_build(idle_days)`: build dirs of folders untouched that long (newest mtime of any file in the folder, build
   dir included; S-52).
@@ -153,9 +156,61 @@ attempt folders, no state to get stuck in) and §3, SPEC-branch-flow-v5.5 lines 
 - `rewrite_request_base(git, folder, &RecordedBase)`: the caller holds `join-<zone>`; rewrites base and partners
   only, moves no ref; the caller then moves the folder. Refused on a zone or attempt folder or with no record.
   `{zone tip, []}` removes the key (S-233 (2)).
-- On disk: `"partners":["<zone>:<40-hex tip>",...]`, after "parent", in the given order, written only when there are
-  partners, so a record without them is byte for byte as before. The decoder refuses it on a zone or attempt
+- On disk: `"partners":["<zone>:<40-hex tip>",...]`, after "parent" and "volume", in the given order, written
+  only when there are partners, so a record without them is byte for byte as before. The decoder refuses it on a zone or attempt
   record, an empty array and a malformed item. `need` keeps it.
+
+## WO-folders-8: gone is not unreachable (ADR 0046; PLAN-finish-wuji step 4, from the Gortex review)
+A folder that cannot be reached now is not a folder that is gone. Whether a folder can be used and whether it may be
+torn down are separate questions. Only the second removes anything, and only on evidence.
+- **Three answers.** `folder_presence(git, worktree) -> Presence`, for a worktree git lists that has a Wuji record:
+  - `Present`: its root answers lstat as a folder.
+  - `Gone {evidence}`: its root's lstat answers not found, and the nearest ancestor of the root that answers lstat
+    is on the volume the record says the folder was made on. The walk up stops at the first ancestor that answers;
+    any answer but found or not found on the way is Unreachable. The evidence is the record's volume, that
+    ancestor's path and its volume.
+  - `Unreachable {why}`: anything else. That is an error other than not found (permission, I/O), no ancestor that
+    answers, an ancestor on another volume (the folder's volume is not mounted, or came back under another
+    identity), or a record with no volume (a folder made before this order). It is never taken as gone.
+  - Using a folder is unchanged: a verb skips a folder that is not present, as gitio's `prunable` lets it.
+- **The volume.** make reads the volume of the folder it made and writes it in the record: `st_dev` on Unix; on
+  Windows the volume serial number, from GetFileInformationByHandle on the folder opened with
+  FILE_FLAG_BACKUP_SEMANTICS (SPEC-platforms "Portable by design"). On disk `"volume":"<decimal>"` after "parent".
+  A record without the key decodes with no volume.
+- **git never prunes a Wuji folder on absence alone.** git prunes a worktree's entry when its folder is missing
+  (`git worktree prune`, and gc's own run of it, which both sweep's maintenance and git's automatic gc start), and
+  it cannot tell gone from unreachable. So make writes git's lock file, `locked` in the folder's git dir, holding
+  `ccwuji folder` (gitrepository-layout's lock, the file `git worktree lock` writes), and git leaves a locked entry
+  alone. Every Wuji teardown (remove, sweep, keep, drop_attempts) deletes that file just before git removes the
+  worktree, and writes it back when git refuses. A folder made before this order has no lock file, and git may
+  prune it as before.
+- **remove** (WO-folders-5). Present: as before. Gone: there is no saved check, since no files remain to lose. The
+  record and the lock file are found at the entry's `admin_dir` (SPEC-gitio worktree_list), since the folder
+  cannot be asked; the branch must be joined as for a present folder, and then the teardown below runs.
+  Unreachable: refused (FolderUnreachable, naming the folder and why), nothing changed.
+- **sweep_refs.** Every worktree git lists keeps its branch, whatever its presence, as before. Before refs are
+  picked, each listed Wuji folder that is Gone and whose branch is joined is torn down as below, and its branch and
+  snapshot ref are then picked with the rest, in the one folder-sweep-refs op. Each Unreachable folder is answered
+  by name with its why, and nothing of it is touched.
+- **The teardown's order** is fixed and journalled:
+  1. the op's intent is written, its values naming each folder with `present` or `gone`, and for a gone one the
+     record's volume and the ancestor's path and volume;
+  2. the lock file goes;
+  3. gitio worktree_remove without force (for a gone folder, git removes only its entry);
+  4. the refs move in the op's transaction;
+  5. the op closes.
+
+  Steps 2 and 3 are the step of oplog's `apply_protected_with_step` (SPEC-oplog WO-oplog-1). A repeat finishes a
+  kill at any point: the folder is then found gone, with evidence, or its entry is already removed, and its joined
+  branch, now with no worktree, goes in the next sweep as before.
+- **Tests.**
+  - ZUT: presence as data (the root's lstat answer, the walk up, the record's volume; each case's answer and why);
+    the record with and without a volume; the teardown's values.
+  - ZIT (folders zone): a made folder carries the lock file, and its entry survives `git worktree prune` with the
+    folder moved away. A folder deleted by hand is removed as gone, its op values naming the evidence, and sweep
+    tears down a gone, joined folder in one op. A folder whose record names another volume, and one whose parent
+    refuses reading (Unix, mode 000), are unreachable: remove refuses, sweep names them, nothing changes. git
+    refusing a present folder's removal leaves its lock file in place.
 
 ## Tests
 ZUT: record encode/decode, gap computation, path-set choices, the floor and sweep decisions as data.

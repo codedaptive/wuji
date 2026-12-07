@@ -186,9 +186,9 @@ fn guard_install_preserves_victims_and_links_at_old_fixed_temp_names() {
     fs::create_dir_all(&hooks).unwrap();
     fs::create_dir_all(&wuji).unwrap();
     let planted = [
-        (hooks.join("pre-push.mortar-tmp"), root.join("victim-pre-push")),
-        (hooks.join("reference-transaction.mortar-tmp"), root.join("victim-reference-transaction")),
-        (wuji.join("guard.json.mortar-tmp"), root.join("victim-guard-json")),
+        (hooks.join("pre-push.wuji-tmp"), root.join("victim-pre-push")),
+        (hooks.join("reference-transaction.wuji-tmp"), root.join("victim-reference-transaction")),
+        (wuji.join("guard.json.wuji-tmp"), root.join("victim-guard-json")),
     ];
     for (link, victim) in &planted {
         fs::write(victim, b"untouched\n").unwrap();
@@ -234,7 +234,7 @@ fn guard_install_does_not_reuse_crash_left_fixed_temp() {
     let (_repo, root) = repo();
     let hooks = root.join(".git").join("hooks");
     fs::create_dir_all(&hooks).unwrap();
-    let stale = hooks.join("pre-push.mortar-tmp");
+    let stale = hooks.join("pre-push.wuji-tmp");
     fs::write(&stale, b"stale\n").unwrap();
     // Windows lacks an exec bit.
     #[cfg(unix)]

@@ -1,7 +1,8 @@
-//! Owed op seams through PUBLIC squash_with_commit_hooks/land_batch/publish, real Git objects and Oplog records.
+//! Owed op seams through public squash_with_commit_hooks/land_batch_checked/publish_with_push_checked,
+//! real Git objects and Oplog records, with an explicit empty evidence rule.
 //! Single-member and multi-member back-out metadata are checked together in batch_ops.rs.
 //! Normal completed push only: interrupted remote-push outcomes are tested in remote_intents.rs.
-use crate::support::{git_out, Fixture, CHANGE_ID};
+use crate::support::{git_out, require_evidence_done, require_publish_done, Fixture, CHANGE_ID, REQUIRE_NONE};
 use gitio::Oid;
 use land::{BatchLandAnswer, LandRefs, PublishAnswer, Squash, SquashAnswer};
 use oplog::{KillPidProbe, LockName, OpPhase, OpRecord, OpResult, RefMove};
@@ -27,7 +28,7 @@ fn made(f: &Fixture) -> Squash {
     squash
 }
 fn landed(f: &Fixture, squash: &Squash) -> Oid {
-    let answer = locked(f, || land::land_batch(&f.git, &refs(), squash, ACTOR));
+    let answer = locked(f, || land::land_batch_checked(&f.git, &refs(), squash, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done));
     let BatchLandAnswer::Landed { integration } = answer else { panic!("fixture must land: {answer:?}") };
     integration
 }
@@ -118,7 +119,7 @@ fn rit_the_push_intent_moves_the_origin_branch_from_expected_to_new() {
     raw(&f, &["remote", "add", "origin", remote.to_str().unwrap()]);
     raw(&f, &["push", "--quiet", "origin", &format!("{base}:refs/heads/main")]);
     let squash = made(&f); let new = landed(&f, &squash); let before = now();
-    let answer = locked(&f, || land::publish(&f.git, &refs(), ACTOR)); let after = now();
+    let answer = locked(&f, || land::publish_with_push_checked(&f.git, &refs(), ACTOR, true, Some(&REQUIRE_NONE)).map(require_publish_done)); let after = now();
     assert_eq!(answer, PublishAnswer::Published { origin: new.clone() });
     assert_op(&f, "publish-push", &format!("publish-push:origin:refs/heads/main:{base}:{new}"),
         &format!("publish-push kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk moves refs/heads/main from {base} to {new}"),

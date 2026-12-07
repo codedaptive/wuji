@@ -1,5 +1,5 @@
 //! Owned real CLI/Folders/Join/Land/Oplog setup. Reuses the existing isolated Git/process fixture, never a team repo.
-use crate::{json::{check, Report}, bisect_backup::fixture::Harness, support::{raw, write}};
+use crate::{json::{check, Report}, bisect_backup::fixture::{Harness, REQUIRE_NONE}, support::{raw, write}};
 use gitio::{Git, Oid};
 use land::{BatchLandAnswer, PublishAnswer, Squash, ZoneRequests};
 use std::{fs, path::{Path, PathBuf}};
@@ -34,8 +34,8 @@ impl World {
     }
     pub fn publish_squash(&self, squash: &Squash) -> Oid {
         self.s.locked(|| {
-            let BatchLandAnswer::Landed { integration } = land::land_batch(&self.s.f.git, &self.s.refs(), squash, "after-publish-setup").unwrap() else { panic!("not landed") };
-            assert_eq!(land::publish(&self.s.f.git, &self.s.refs(), "after-publish-setup").unwrap(), PublishAnswer::Published { origin: integration.clone() });
+            let land::EvidenceChecked::Done(BatchLandAnswer::Landed { integration }) = land::land_batch_checked(&self.s.f.git, &self.s.refs(), squash, "after-publish-setup", Some(&REQUIRE_NONE)).unwrap() else { panic!("not checked/landed") };
+            assert_eq!(land::publish_with_push_checked(&self.s.f.git, &self.s.refs(), "after-publish-setup", true, Some(&REQUIRE_NONE)).unwrap(), land::CheckedPublish::Done(land::PublishOutcome { answer: PublishAnswer::Published { origin: integration.clone() }, pushed: true }));
             integration
         })
     }

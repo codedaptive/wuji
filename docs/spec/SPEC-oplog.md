@@ -17,6 +17,17 @@ Depends on gitio only. Settled calls: S-1, S-2, S-3 in team/settled.md.
 - `apply_protected_with_values` (M9 G10, Orc #5067; fix-forward): apply_protected's refusal of a protected ref's
   move that is not a fast-forward (Protected, nothing written), with values recorded as apply_with_values records
   them. join's join-zone-request op uses it (SPEC-join WO-join-7).
+- `apply_protected_with_step(git, common, op, protected, step)` (ADR 0046): apply_protected, with the caller's
+  `step` run after the intent is appended and before the transaction, so a teardown that touches the disk is in the
+  log before it starts. A step that fails closes the intent `failed` as `{outcome: step-refused, why}` (OpResult
+  StepRefused, `why` the error's text), moves no ref, and returns the step's own error. The step is
+  `FnOnce() -> Result<(), OplogError>`: the caller maps its failures into the arms that exist (Git, Io). Every
+  reader of a result takes StepRefused where it takes not-moved, in the same words, except that where those words
+  list the refs, or say a ref moved, it says `refused by its step: <why>` instead: a step refusal moves nothing,
+  and no other writer moved anything (SPEC-cli 05 `ccwuji log`). A done record with the op's key
+  returns its result and runs no step (repeat-safe).
+  recover treats its open intent as any other (all at old: failed not-moved), and the caller's repeat runs the step
+  again, so a step must be safe to repeat. folders' remove and sweep use it (SPEC-folders WO-folders-8).
 - `apply(op)`: (1) if a `done` record with this key exists, return its result and move nothing (repeat-safe);
   (2) append `intent` with every planned move; (3) one gitio `update_refs_labelled` transaction carrying the op
   label (`WUJI_OP=<op id>`), each move with its expected old; (4) append `done` or `failed` (failed names the
@@ -59,6 +70,18 @@ Depends on gitio only. Settled calls: S-1, S-2, S-3 in team/settled.md.
 - Names: `join-<zone>` (one per zone), `land` (one), `rename` (one; the rename's move, below) and `folders` (one per
   store: folders are made one at a time, SPEC-folders §WO-folders-1). Held lock: refusal says who holds it and since
   when.
+- **One lock, one file, whatever the spelling** (ADR 0046; PLAN-finish-wuji step 4, from the Gortex review). A lock
+  is keyed on its file's real identity, never on a path's text. Each lock is one file in the store's own locks
+  folder, and the exclusive create (link(2), S-8) is decided by the file system on that folder. So every spelling of
+  the store's path (through a symlink, `/tmp` against `/private/tmp`, a `..` part, a case variant on a volume that
+  ignores case) names the same lock, and two spellings of one lock cannot both be held. A lock name has no second
+  spelling of its own: names are ASCII (`land`, `rename`, `folders`, and `join-<zone>` with the zone's letters,
+  digits, `-`, `_` and `.`), so no Unicode folding applies; on a volume that ignores case, `join-Cli` and `join-cli`
+  are one file and one lock, as git's `zone/Cli` and `zone/cli` are one ref there. Nothing decides who holds a lock
+  by comparing lock paths as text.
+  - ZIT (oplog zone): a lock held through one spelling of the store refuses acquire through another, naming the
+    holder: a `..` part (every platform), a symlinked folder (Unix), and a case variant where the volume ignores
+    case (probed first; skipped where the volume keeps case).
 - Stale (same host, pid not alive): taken over. acquire returns the previous holder; WO-oplog-1 logs it (S-4).
 - Whether a pid is alive is asked of the system, leaning to alive, so a lock is never taken over on doubt. On Unix
   the probe is `kill -0 <pid>`: alive unless it fails saying there is no such process. Windows has no `kill`, so
@@ -114,7 +137,11 @@ names in three steps, so it works under `ccwuji` with no step by hand.
   other hook is left as it is. `ccwuji guard install` also counts the old script as Wuji's own, so a repeat install
   replaces it.
 - **3. The refs** (oplog). Trigger: any ref under `refs/mortar/` or `refs/mortar-backup/`. Under the lock `rename`,
-  each is moved to the same name under `refs/wuji/` and `refs/wuji-backup/`, as one op (WO-oplog-1): each new ref
+  each is moved to the same name under `refs/wuji/` and `refs/wuji-backup/`, as one op (WO-oplog-1). With no old
+  ref the step takes no lock and writes nothing. With old refs while `<git-common-dir>/mortar/` is there and
+  `<git-common-dir>/wuji/` is not (the folder step has not run), it is refused before the lock (FolderNotMoved),
+  nothing created, since taking `rename` would make the new folder beside the old one; the cli answers it as a
+  failure (exit 5), whose repeat runs the folder step first. In the op, each new ref
   created at the old one's value and each old ref deleted, expected olds given, in one transaction. The op's kind
   is `rename-refs`; only this step writes that kind, and only under `rename`. A kill part way is recovered under
   the same lock: after taking `rename` and before listing the old refs, the step settles each open intent of kind

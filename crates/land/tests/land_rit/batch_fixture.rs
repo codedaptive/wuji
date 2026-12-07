@@ -1,5 +1,5 @@
 //! Real Gitio objects and literal landing-state inputs for the public Land -> Oplog RITs.
-use crate::{owed_ops::{locked, raw, refs}, support::{commit, git_out, Fixture}};
+use crate::{owed_ops::{locked, raw, refs}, support::{commit, git_out, require_evidence_done, Fixture, REQUIRE_NONE}};
 use gitio::Oid;
 use land::{BatchLandAnswer, BatchMember, Squash};
 use oplog::ChangeId;
@@ -59,7 +59,7 @@ impl Batch {
     /// the time it ran: it is checked by its tree, parents and message, then stored as member i's integration.
     pub fn land(&mut self, i: usize) {
         let tip = self.f.git.read_ref(INTEGRATION).unwrap().unwrap();
-        let answer = locked(&self.f, || land::land_batch(&self.f.git, &refs(), &self.squashes[i], ACTOR));
+        let answer = locked(&self.f, || land::land_batch_checked(&self.f.git, &refs(), &self.squashes[i], ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done));
         let BatchLandAnswer::Landed { integration } = answer else { panic!("expected Landed: {answer:?}") };
         if integration == self.landed[i] { return; }
         let made = self.f.git.commit_info(&integration).unwrap();

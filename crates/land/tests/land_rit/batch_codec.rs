@@ -1,5 +1,5 @@
 //! Public Land batch APIs -> real Gitio object IDs and Oplog JSON, with independent literal state layouts.
-use crate::{batch_fixture::{Batch, ACTOR, IDS, INTEGRATION}, owed_ops::{locked, refs}};
+use crate::{batch_fixture::{Batch, ACTOR, IDS, INTEGRATION}, owed_ops::{locked, refs}, support::{require_evidence_done, REQUIRE_NONE}};
 use land::{BatchBackOutAnswer, BatchLandAnswer, LandError, LandingStateError};
 use oplog::ChangeId;
 use std::fs;
@@ -54,7 +54,7 @@ fn rit_corrupt_batch_files_are_refused_without_ref_log_or_state_writes() {
         (format!("{}x", b.text(2, None)), "expected the closing brace and the end of the text at byte 420"),
     ] {
         b.seed(&text, &b.landed[1]); let before = b.observe();
-        let answer = locked(&b.f, || Ok::<_, LandError>(land::land_batch(&b.f.git, &refs(), &b.squashes[2], ACTOR)));
+        let answer = locked(&b.f, || Ok::<_, LandError>(land::land_batch_checked(&b.f.git, &refs(), &b.squashes[2], ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done)));
         match answer {
             Err(LandError::State(LandingStateError::Corrupt { path, reason: actual })) => {
                 assert_eq!(path, b.path); assert_eq!(actual, reason);
@@ -101,7 +101,7 @@ fn rit_pending_in_both_layouts_is_folded_only_when_integration_reached_it() {
             assert_eq!(status.integration, *tip); assert_eq!(status.origin_at_start, b.origin);
             assert_eq!(status.change_id.as_str(), IDS[count - 1]); assert_eq!(status.squash, b.squashes[count - 1].commit);
             assert_eq!(b.observe(), before);
-            assert_eq!(locked(&b.f, || land::land_batch(&b.f.git, &refs(), &b.squashes[count - 1], ACTOR)),
+            assert_eq!(locked(&b.f, || land::land_batch_checked(&b.f.git, &refs(), &b.squashes[count - 1], ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done)),
                 BatchLandAnswer::Landed { integration: tip.clone() });
             assert_eq!(b.observe(), before);
         }

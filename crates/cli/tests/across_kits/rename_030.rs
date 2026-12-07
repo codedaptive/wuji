@@ -1,6 +1,7 @@
 //! SPEC-oplog, "The rename's move": cli::main_entry/run_join -> join::join_on_base,
 //! folders::read_recorded_base/move_folder and snapshot saving; then land::squash_with_commit_hooks,
-//! land::land_batch/publish and land::guard_hook through the built ccwuji and actual Git hooks.
+//! land::{land_batch_checked, publish_with_push_checked, guard_decide_with_evidence} through the built ccwuji
+//! and actual Git hooks, with the operator's explicit empty evidence rule set after the legacy migration.
 //! The legacy wire data is written directly, not obtained from today's constructors/encoders: mr 0.3.0,
 //! commit 688574eb2f4a2891c59148b1e9bd0f4e38be3780 (config, folder record, oplog and guard formats).
 //! No init, guard install, migration helper or old executable runs between that layout and the new verbs.

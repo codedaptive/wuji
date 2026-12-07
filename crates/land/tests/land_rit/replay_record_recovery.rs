@@ -2,7 +2,7 @@
 //! A kept squash consumes the replay record an earlier publish wrote; undo restores both of its op's refs,
 //! and restore to the earlier replay op recreates the record and zone tip. Local and remote origin stay published.
 //! Existing support owns/removes the disposable repository and its nested bare remote; no private Land API is used.
-use crate::{owed_ops::{locked, raw, refs}, support::{commit, git_oid, git_out, Fixture}};
+use crate::{owed_ops::{locked, raw, refs}, support::{commit, git_oid, git_out, require_evidence_done, require_publish_done, Fixture, REQUIRE_NONE}};
 use gitio::{Git, Oid};
 use land::{BatchLandAnswer, PublishAnswer, Squash, SquashAnswer, ZoneMove, ZoneRequests};
 use oplog::{ApplyOutcome, OpCaller, OpPhase, OpRecord, RefMove};
@@ -28,9 +28,9 @@ fn made(f: &Fixture, zone: &str) -> Squash {
 }
 
 fn published(f: &Fixture, squash: &Squash) -> Oid {
-    let answer = locked(f, || land::land_batch(&f.git, &refs(), squash, ACTOR));
+    let answer = locked(f, || land::land_batch_checked(&f.git, &refs(), squash, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done));
     let BatchLandAnswer::Landed { integration } = answer else { panic!("fixture must land: {answer:?}") };
-    assert_eq!(locked(f, || land::publish(&f.git, &refs(), ACTOR)), PublishAnswer::Published { origin: integration.clone() });
+    assert_eq!(locked(f, || land::publish_with_push_checked(&f.git, &refs(), ACTOR, true, Some(&REQUIRE_NONE)).map(require_publish_done)), PublishAnswer::Published { origin: integration.clone() });
     integration
 }
 

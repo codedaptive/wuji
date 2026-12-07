@@ -6,6 +6,7 @@ use land::{BatchLandAnswer, LandRefs, Squash, SquashAnswer};
 use oplog::{KillPidProbe, LockName};
 use std::{fs, path::{Path, PathBuf}, process::Command};
 
+pub const REQUIRE_NONE: land::EvidenceRule = land::EvidenceRule { land: Vec::new(), publish: Vec::new() };
 pub struct Harness { pub f: Fixture, pub bare: PathBuf }
 impl Harness {
     pub fn new() -> Self {
@@ -54,8 +55,8 @@ impl Harness {
             raw(&self.f.git, &["push", "-q", "origin", "refs/heads/main:refs/heads/main"]);
         }
         let landed = self.locked(|| {
-            let BatchLandAnswer::Landed { integration } = land::land_batch(&self.f.git, &self.refs(), &squash, "bisect-backup-setup").unwrap() else { panic!("expected landing") };
-            assert_eq!(land::publish(&self.f.git, &self.refs(), "bisect-backup-setup").unwrap(), land::PublishAnswer::Published { origin: integration.clone() });
+            let land::EvidenceChecked::Done(BatchLandAnswer::Landed { integration }) = land::land_batch_checked(&self.f.git, &self.refs(), &squash, "bisect-backup-setup", Some(&REQUIRE_NONE)).unwrap() else { panic!("expected checked landing") };
+            assert_eq!(land::publish_with_push_checked(&self.f.git, &self.refs(), "bisect-backup-setup", true, Some(&REQUIRE_NONE)).unwrap(), land::CheckedPublish::Done(land::PublishOutcome { answer: land::PublishAnswer::Published { origin: integration.clone() }, pushed: true }));
             integration
         });
         assert_eq!(self.f.git.commit_info(&landed).unwrap().parents.len(), if merge { 2 } else { 1 });
