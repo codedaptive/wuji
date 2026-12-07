@@ -31,12 +31,11 @@
 //! - in a sparse folder, a named new file outside the cone committed, its index entry set and not skip-worktree,
 //!   and the file left on disk as it was: commit_paths_named_new_file_outside_cone_is_committed_and_kept.
 
-use crate::git_path_text::git_path_text;
 use crate::outside_path::outside_path;
 use crate::set_index_paths::set_index_paths;
 use crate::symlinked_ancestor::symlinked_ancestor;
 use crate::{CommitPathsError, CommitPathsFailure, CommitPathsOutcome};
-use gitio::{Git, GitError, HookedCommitOutcome, Oid, TreeEntryError, TreeWithPathsAnswerError};
+use gitio::{path_text, Git, GitError, HookedCommitOutcome, Oid, TreeEntryError, TreeWithPathsAnswerError};
 use std::path::{Path, PathBuf};
 
 /// Writes one commit whose tree is `parent`'s with each of `paths` (relative to `folder`) as the folder has it:
@@ -48,7 +47,7 @@ use std::path::{Path, PathBuf};
 /// Every path is checked before git runs, and refused with nothing written when it is absolute (Absolute), has a
 /// `..` part (ParentPart), or has a symlinked folder on the way to it (ThroughSymlink, or Ancestor when that folder
 /// cannot be looked at); the path's own last part may be a symlink. Each UTF-8 path then goes to git with '/'
-/// separators (git_path_text), on every platform; a path that is not UTF-8 goes as it is, and gitio refuses it as Git.
+/// separators (path_text), on every platform; a path that is not UTF-8 goes as it is, and gitio refuses it as Git.
 /// The folder is then hashed by gitio's
 /// snapshot_tree_excluding, starting from `parent`, with no excludes: it hashes every non-ignored file of the folder
 /// and writes a blob for each the object store does not yet hold, even when the answer is Same, since gitio has no
@@ -76,7 +75,7 @@ pub fn commit_paths(
     check_paths(folder, paths)?;
     // A path that is not UTF-8 is passed on as it is, so gitio refuses it as Git before the commit.
     let git_paths: Vec<PathBuf> =
-        paths.iter().map(|path| git_path_text(path).map_or_else(|| path.clone(), PathBuf::from)).collect();
+        paths.iter().map(|path| path_text(path).ok().map_or_else(|| path.clone(), PathBuf::from)).collect();
     let parent_tree = git.commit_info(parent).map_err(CommitPathsError::Git)?.tree;
     let from = git.snapshot_tree_excluding(parent, &[]).map_err(CommitPathsError::Git)?;
     // Runs before refuse_not_added, so a path it refuses (empty, '/'-ended, a '.' part) is Paths, not NotAdded.
