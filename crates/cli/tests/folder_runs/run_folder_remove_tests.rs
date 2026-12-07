@@ -1,5 +1,7 @@
-//! `ccwuji folder remove`: a joined, saved request folder removed with its branch and snapshot ref; unsaved work,
-//! remaining attempts, a zone folder and an attempt folder with an unborn HEAD each refused with nothing removed.
+//! `ccwuji folder remove`: a joined, saved request folder removed with its branch and snapshot ref, presence present;
+//! one deleted by hand removed as gone; one under a parent that refuses reading refused as unreachable, nothing
+//! changed; unsaved work, remaining attempts, a zone folder and an attempt folder with an unborn HEAD each refused
+//! with nothing removed.
 //! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
 //! Tests to write (not written here):
 //! - a file the snapshot cap refuses counts as unsaved: exit 3, the cli's facts naming the file and the cap
@@ -131,6 +133,11 @@ fn ops(common: &Path) -> Vec<OpRecord> {
     oplog::read_op_log(common).unwrap().records
 }
 
+/// The path git lists for the worktree with `branch` checked out: the form the cli names a folder by.
+fn listed_path(git: &Git, branch: &str) -> PathBuf {
+    git.worktree_list().unwrap().into_iter().find(|w| w.branch.as_deref() == Some(branch)).unwrap().path
+}
+
 #[test]
 fn a_joined_saved_request_folder_is_removed_with_its_branch_and_snapshot_ref() {
     let fx = Fixture::new();
@@ -139,6 +146,7 @@ fn a_joined_saved_request_folder_is_removed_with_its_branch_and_snapshot_ref() {
     let out = text(&removed);
     assert_eq!(removed.status.code(), Some(0), "{out}");
     assert_eq!(member(&removed, "outcome"), "removed", "{out}");
+    assert_eq!(member(&removed, "presence"), "present", "{out}");
     let next = member(&removed, "next");
     assert_eq!(next, "nothing more for this request", "{out}");
     assert_harness_next(&next);
@@ -229,4 +237,68 @@ fn a_zone_folder_is_refused_and_nothing_is_removed() {
     assert_eq!(fx.git.read_ref("refs/heads/zone/core").unwrap(), zone_tip, "{out}");
     fx.assert_request_untouched(&out);
     assert_eq!(ops(&fx.common).len(), before, "{out}");
+}
+
+#[test]
+fn a_joined_request_folder_deleted_by_hand_is_removed_as_gone() {
+    let fx = Fixture::new();
+    let listed = listed_path(&fx.git, REQUEST);
+    fs::remove_dir_all(&fx.request).unwrap();
+    let before = ops(&fx.common).len();
+    let r = crate::json::check(fx.remove(&fx.request), "folder", 0, "removed");
+    assert_eq!(r.text("presence"), "gone");
+    assert_eq!(
+        r.strings("lines"),
+        &[format!(
+            "removed {}: its folder was already gone; its worktree entry, branch and snapshot ref are removed",
+            listed.display()
+        )]
+    );
+    assert_eq!(r.text("next"), "nothing more for this request");
+    assert_eq!(fx.git.worktree_list().unwrap().len(), 1, "only the main checkout is left");
+    assert_eq!(fx.git.read_ref(REQUEST).unwrap(), None);
+    assert_eq!(fx.git.read_ref(&snap()).unwrap(), None);
+    let all = ops(&fx.common);
+    let logged = &all[before..];
+    assert!(logged.iter().any(|r| r.kind == "folder-remove" && r.actor == ACTOR), "{logged:?}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_request_folder_whose_parent_refuses_reading_is_unreachable_and_nothing_changes() {
+    use std::os::unix::fs::PermissionsExt;
+    let fx = Fixture::new();
+    let shut = fx.repo.path.join("shut");
+    fs::create_dir_all(&shut).unwrap();
+    let other = shut.join("other");
+    oplog::recover(&fx.git, &fx.common).unwrap();
+    folders::make_request_folder(&setup(&fx.git, &other), "core", "other", &paths()).unwrap();
+    let branch = "refs/heads/req/core/other";
+    let tip = fx.git.read_ref(branch).unwrap();
+    let listed = listed_path(&fx.git, branch);
+    let before = ops(&fx.common).len();
+    fs::set_permissions(&shut, fs::Permissions::from_mode(0o000)).unwrap();
+    let out = fx.remove(&other);
+    // Readable again before any assert, so the throwaway repository can be removed whatever the outcome.
+    fs::set_permissions(&shut, fs::Permissions::from_mode(0o755)).unwrap();
+    let r = crate::json::check(out, "folder", 3, "refused");
+    let lines = r.strings("lines");
+    assert!(lines[0].starts_with(&format!("{} cannot be reached: ", listed.display())), "{lines:?}");
+    assert_eq!(lines[1..], ["nothing changed".to_string()], "{lines:?}");
+    let next = r.text("next");
+    assert_eq!(
+        next,
+        format!(
+            "reach the volume it was on, then repeat; if it was deleted from a volume that came back under another \
+             identity, unlock and prune it by hand (git worktree unlock {}, git worktree prune) and the next ccwuji \
+             sweep --actor <name> deletes its joined branch",
+            listed.display()
+        )
+    );
+    assert_harness_next(next);
+    assert!(other.join("src/a/a.txt").exists());
+    assert_eq!(fx.git.read_ref(branch).unwrap(), tip);
+    assert_eq!(fx.git.worktree_list().unwrap().len(), 3, "main checkout, task and other are all still listed");
+    assert_eq!(ops(&fx.common).len(), before);
+    fx.assert_request_untouched("");
 }

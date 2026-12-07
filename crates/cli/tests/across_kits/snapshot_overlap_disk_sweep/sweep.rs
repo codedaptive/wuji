@@ -2,7 +2,7 @@
 use super::fixture::*;
 use crate::support::{raw, write};
 use oplog::{OpPhase, OpResult};
-use std::fs;
+use std::{fs, path::{Path, PathBuf}};
 
 #[test]
 fn sweep_deletes_extra_closed_snapshot_and_removed_zone_replay_refs_in_one_actor_op_but_keeps_live_zones() {
@@ -67,4 +67,146 @@ fn refused_extra_ref_deletes_neither_valid_candidates_nor_build_output() {
     assert_eq!(r.strings("lines"), &["extra ref refs/heads/main is under refs/heads/"]);
     assert_eq!(r.text("next"), "ccwuji sweep with the same words without --ref refs/heads/main, with --actor <name>");
     assert_eq!(observe(&w), before); assert!(!oplog::lock_path(&w.s.f.common, &oplog::LockName::Folders).unwrap().exists());
+}
+
+/// Real binary run_sweep -> Folders folder_presence/sweep_refs/teardown -> Oplog's one ref transaction.
+/// Each row owns its repositories; expected refs and paths come from this setup, not sweep's answer.
+#[test]
+fn sweep_tears_down_gone_joined_requests_and_preserves_unreachable_requests() {
+    use crate::json::Value;
+
+    let cases = [
+        ("gone", true, false),
+        #[cfg(unix)]
+        ("unreachable", false, true),
+        #[cfg(unix)]
+        ("gone and unreachable", true, true),
+    ];
+    for (case, has_gone, has_unreachable) in cases {
+        let w = World::new();
+        let gone = has_gone.then(|| sweep_request(&w, "gone", &w.s.f.root));
+        let parent = w.s.f.root.join("unreachable-parent");
+        let blocked = has_unreachable.then(|| {
+            fs::create_dir(&parent).unwrap();
+            sweep_request(&w, "unreachable", &parent)
+        });
+        let blocked_before = blocked.as_ref().map(|folder| (
+            fs::read(folders::record::record_path(&folder.admin)).unwrap(), w.folder_state(&folder.path),
+        ));
+        let remote = w.s.remote_refs();
+        let before_refs = refs(&w);
+        let before_log = w.s.f.log();
+        let start = w.s.f.records().len();
+        if let Some(folder) = &gone {
+            // This test owns the disposable folder: simulate hand deletion, leaving Git's locked entry intact.
+            fs::remove_dir_all(&folder.path).unwrap();
+            assert!(!folder.path.exists());
+            assert!(folder.admin.join("locked").is_file());
+        }
+        #[cfg(unix)]
+        let denied = blocked.as_ref().map(|folder| {
+            let guard = DeniedSweepParent::new(&parent);
+            assert_eq!(fs::symlink_metadata(&folder.path).unwrap_err().kind(), std::io::ErrorKind::PermissionDenied);
+            guard
+        });
+        let report = app(&w, &["sweep"], 0, if has_gone { "swept" } else { "nothing-to-sweep" });
+        // Restore access before any independent record, file or worktree assertions (also restored on panic).
+        #[cfg(unix)]
+        drop(denied);
+        let expected_gone: Vec<String> = gone.iter().map(|folder| folder.listed.display().to_string()).collect();
+        assert_eq!(report.strings("gone"), expected_gone, "{case}");
+        let mut deleted: Vec<String> = gone.iter().flat_map(|folder| [folder.branch.clone(), folder.snapshot.clone()]).collect();
+        deleted.sort();
+        let mut actual_deleted = report.strings("deleted").to_vec(); actual_deleted.sort();
+        assert_eq!(actual_deleted, deleted, "{case}");
+        assert!(report.strings("removed").is_empty(), "{case}");
+        assert!(report.is_null("freed_bytes"), "{case}");
+        let mut expected_lines: Vec<String> = deleted.iter().map(|name| format!("deleted {name}")).collect();
+        expected_lines.extend(expected_gone.iter().map(|path| format!("tore down gone folder {path}")));
+        if let Some(folder) = &blocked {
+            let [Value::Object(fields)] = report.items("unreachable") else { panic!("{case}: one unreachable object required") };
+            let [(path_key, Value::Text(path)), (why_key, Value::Text(why))] = fields.as_slice() else {
+                panic!("{case}: unreachable must contain only path and why")
+            };
+            assert_eq!((path_key.as_str(), path.as_str()), ("path", folder.listed.to_str().unwrap()), "{case}");
+            assert_eq!(why_key, "why"); assert!(!why.is_empty(), "{case}: missing refusal reason");
+            expected_lines.push(format!("left unreachable folder {}: {why}", folder.listed.display()));
+            assert_eq!(report.text("next"), "reach the volume each was on, then sweep again", "{case}");
+            assert_eq!(ref_at(&w, &folder.branch), Some(w.s.f.base.clone()), "{case}");
+            assert_eq!(ref_at(&w, &folder.snapshot), Some(w.s.f.base.clone()), "{case}");
+            let after = (fs::read(folders::record::record_path(&folder.admin)).unwrap(), w.folder_state(&folder.path));
+            assert_eq!(Some(after), blocked_before, "{case}: unreachable record/index/files changed");
+            let listed = w.s.f.git.worktree_list().unwrap();
+            let entry = listed.iter().find(|entry| entry.path == folder.listed).expect("unreachable entry must stay");
+            assert_eq!(entry.admin_dir.as_ref(), Some(&folder.admin));
+            assert_eq!(entry.branch.as_deref(), Some(folder.branch.as_str()));
+        } else {
+            assert!(report.strings("unreachable").is_empty());
+            assert_eq!(report.text("next"), "nothing to do");
+        }
+        if !has_gone { expected_lines.push("nothing to sweep".into()); }
+        expected_lines.push("build dirs not swept: no --idle-days".into());
+        let mut actual_lines = report.strings("lines").to_vec(); actual_lines.sort(); expected_lines.sort();
+        assert_eq!(actual_lines, expected_lines, "{case}");
+        let records = w.s.f.records(); let added = &records[start..];
+        if let Some(folder) = &gone {
+            assert!(!folder.admin.exists(), "{case}: worktree administration left behind");
+            assert!(!w.s.f.git.worktree_list().unwrap().iter().any(|entry| entry.path == folder.listed));
+            for name in [&folder.branch, &folder.snapshot] { assert_eq!(ref_at(&w, name), None, "{case}"); }
+            assert_eq!(added.len(), 2, "{case}: one sweep op must remove both refs");
+            assert_eq!(added.iter().map(|record| record.phase).collect::<Vec<_>>(), [OpPhase::Intent, OpPhase::Done]);
+            assert_eq!(added[0].op_id, added[1].op_id);
+            assert_eq!(added[0].moves, added[1].moves);
+            for record in added {
+                assert_eq!(record.kind, "folder-sweep-refs");
+                assert_eq!(record.actor, "snapshot-overlap-disk-sweep");
+                let mut names: Vec<_> = record.moves.iter().map(|m| m.refname.clone()).collect(); names.sort();
+                assert_eq!(names, deleted, "{case}: an unreachable folder must have no move");
+                assert!(record.moves.iter().all(|m| m.old == Some(w.s.f.base.clone()) && m.new.as_str() == "0000000000000000000000000000000000000000"));
+            }
+            assert_eq!(added[1].result, Some(OpResult::Moved));
+        } else {
+            assert!(added.is_empty(), "{case}: unreachable folder must create no op");
+            assert_eq!(w.s.f.log(), before_log);
+            assert_eq!(refs(&w), before_refs);
+        }
+        assert_eq!(w.s.remote_refs(), remote, "{case}");
+        assert!(!oplog::lock_path(&w.s.f.common, &oplog::LockName::Folders).unwrap().exists());
+        eprintln!("sweep presence case passed: {case}");
+    }
+}
+
+struct SweepRequest { path: PathBuf, listed: PathBuf, admin: PathBuf, branch: String, snapshot: String }
+
+/// A request at its zone's exact tip is already joined; a real snapshot ref makes its deletion observable.
+fn sweep_request(w: &World, name: &str, parent: &Path) -> SweepRequest {
+    let path = parent.join(format!("sweep-{name}"));
+    app(w, &["folder", "request", "core", name, path.to_str().unwrap(), "--paths", "src", "sub"], 0, "made");
+    let branch = format!("refs/heads/req/core/{name}");
+    let snapshot = format!("refs/wuji/snap/core/{name}");
+    assert_eq!(ref_at(w, &branch), ref_at(w, "refs/heads/zone/core"));
+    raw(&w.s.f.git, &["update-ref", &snapshot, w.s.f.base.as_str()]);
+    let listed = fs::canonicalize(&path).unwrap();
+    let admin = w.s.f.git.git_dir(&path).unwrap();
+    SweepRequest { path, listed, admin, branch, snapshot }
+}
+
+#[cfg(unix)]
+struct DeniedSweepParent { path: PathBuf, mode: u32 }
+#[cfg(unix)]
+impl DeniedSweepParent {
+    fn new(path: &Path) -> Self {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = fs::metadata(path).unwrap().permissions().mode();
+        let guard = Self { path: path.to_path_buf(), mode };
+        fs::set_permissions(path, fs::Permissions::from_mode(0o000)).unwrap();
+        guard
+    }
+}
+#[cfg(unix)]
+impl Drop for DeniedSweepParent {
+    fn drop(&mut self) {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&self.path, fs::Permissions::from_mode(self.mode)).unwrap();
+    }
 }

@@ -45,7 +45,9 @@ pub fn sweep_build_failure_report(deleted: &[String], error: &FolderError) -> Re
         | FolderError::RefMoved { .. }
         | FolderError::AttemptRefsLeft { .. }
         | FolderError::RemovedRefsLeft { .. }
-        | FolderError::ExtraRefRefused { .. } => lines.extend(folder_error_why(error)),
+        | FolderError::ExtraRefRefused { .. }
+        | FolderError::FolderUnreachable { .. }
+        | FolderError::StepRefused { .. } => lines.extend(folder_error_why(error)),
     }
     Report {
         verb: "sweep".to_string(),

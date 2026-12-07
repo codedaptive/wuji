@@ -10,7 +10,7 @@ use crate::report::{failure_report, ExitCode, Report};
 /// Lock is lock_report(verb). Git, Oplog and DiskProbe are failures (exit 5) led by "ccwuji <verb>:", in the cli's
 /// words (DiskProbe names its path and reason). ExtraRefRefused is exit 3 naming the --ref to drop from the same
 /// command. Every other variant, named one by one so a new one breaks the build, is folder_error_why's lines
-/// with folder_refusal's exit and next: exit 3 "refused", or for Io exit 5 "failed".
+/// with folder_refusal's exit and next: exit 3 "refused", or for Io and StepRefused exit 5 "failed".
 pub fn folders_error_report(verb: &str, error: &FolderError) -> Report {
     let failed = |what: String| failure_report(verb, &format!("ccwuji {verb}: {what}"));
     match error {
@@ -51,7 +51,9 @@ pub fn folders_error_report(verb: &str, error: &FolderError) -> Report {
         | FolderError::ZoneFolder { .. }
         | FolderError::RefMoved { .. }
         | FolderError::AttemptRefsLeft { .. }
-        | FolderError::RemovedRefsLeft { .. } => match folder_refusal(error) {
+        | FolderError::RemovedRefsLeft { .. }
+        | FolderError::FolderUnreachable { .. }
+        | FolderError::StepRefused { .. } => match folder_refusal(error) {
             Some((exit, next)) => why_report(verb, error, exit, next),
             None => failed("folders refused it for a reason the cli has no words for".to_string()),
         },

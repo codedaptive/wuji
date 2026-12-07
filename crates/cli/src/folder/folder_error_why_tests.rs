@@ -339,3 +339,18 @@ fn no_line_holds_a_next_step() {
         }
     }
 }
+
+#[test]
+fn folder_unreachable_and_step_refused() {
+    why(
+        FolderError::FolderUnreachable {
+            path: path("/v/fix"),
+            why: "/v is on volume 9, the record names 7".to_string(),
+        },
+        &["/v/fix cannot be reached: /v is on volume 9, the record names 7", "nothing changed"],
+    );
+    why(
+        FolderError::StepRefused { why: "git worktree remove: contains untracked files".to_string() },
+        &["refused by its step: git worktree remove: contains untracked files"],
+    );
+}

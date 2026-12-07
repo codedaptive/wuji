@@ -27,6 +27,7 @@ mod pending_keep_move;
 mod read_folder_at;
 mod refresh_folder_refusal;
 mod refresh_report;
+mod remove_target;
 mod request_folder_paths;
 mod request_folder_refusal;
 mod run_folder;
@@ -57,6 +58,8 @@ mod build_output_lines_tests;
 mod default_zone_start_tests;
 #[cfg(test)]
 mod dropped_report_tests;
+#[cfg(test)]
+mod folder_error_report_tests;
 #[cfg(test)]
 mod folder_error_why_tests;
 #[cfg(test)]
@@ -115,6 +118,7 @@ pub(crate) use pending_keep_move::pending_keep_move;
 pub(crate) use read_folder_at::read_folder_at;
 pub(crate) use refresh_folder_refusal::refresh_folder_refusal;
 pub(crate) use refresh_report::refresh_report;
+pub(crate) use remove_target::remove_target;
 pub(crate) use request_folder_paths::request_folder_paths;
 pub(crate) use request_folder_refusal::request_folder_refusal;
 pub(crate) use run_folder::run_folder;

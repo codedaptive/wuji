@@ -192,3 +192,32 @@ fn a_held_lock_is_busy_as_lock_report_words_it() {
         }
     );
 }
+
+#[test]
+fn folder_unreachable_is_refused_and_step_refused_failed_with_folder_refusals_next() {
+    let unreachable = FolderError::FolderUnreachable {
+        path: PathBuf::from("/v/fix"),
+        why: "/v is on volume 9, the record names 7".to_string(),
+    };
+    assert_eq!(
+        folders_error_report("sweep", &unreachable),
+        refused(
+            "sweep",
+            &["/v/fix cannot be reached: /v is on volume 9, the record names 7", "nothing changed"],
+            "reach the volume it was on, then repeat; if it was deleted from a volume that came back under another \
+             identity, unlock and prune it by hand (git worktree unlock /v/fix, git worktree prune) and the next \
+             ccwuji sweep --actor <name> deletes its joined branch",
+        )
+    );
+    let step = FolderError::StepRefused { why: "git worktree remove: contains untracked files".to_string() };
+    assert_eq!(
+        folders_error_report("sweep", &step),
+        report(
+            "sweep",
+            ExitCode::Failure,
+            "failed",
+            &["refused by its step: git worktree remove: contains untracked files"],
+            "move what the step names out of the way, then repeat the same command",
+        )
+    );
+}

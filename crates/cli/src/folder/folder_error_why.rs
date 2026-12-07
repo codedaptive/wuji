@@ -11,8 +11,8 @@ use super::folder_kind_text;
 
 /// The lines for every variant folder_refusal answers for; none for Lock, Git, Oplog and DiskProbe, which are
 /// reported as every cli verb reports them. Paths, branches, refs, k, the cap and refused files come from the
-/// fields; Plan gives its reason, Record its path and the record's reason, Io its path and the io error's text. No
-/// line holds a next step.
+/// fields; Plan gives its reason, Record its path and the record's reason, Io its path and the io error's text,
+/// FolderUnreachable its path and why, StepRefused its step's why. No line holds a next step.
 pub fn folder_error_why(error: &FolderError) -> Vec<String> {
     match error {
         FolderError::Lock(_) | FolderError::Git(_) | FolderError::Oplog(_) | FolderError::DiskProbe { .. } => {
@@ -113,6 +113,11 @@ pub fn folder_error_why(error: &FolderError) -> Vec<String> {
             ),
         ],
         FolderError::ExtraRefRefused { refname, reason } => vec![format!("extra ref {refname} {reason}")],
+        FolderError::FolderUnreachable { path, why } => vec![
+            format!("{} cannot be reached: {why}", path.display()),
+            "nothing changed".to_string(),
+        ],
+        FolderError::StepRefused { why } => vec![format!("refused by its step: {why}")],
     }
 }
 

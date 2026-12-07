@@ -51,6 +51,8 @@ fn overlap_uses_unsaved_snapshot_tips_without_zone_folder_and_is_read_only_even_
     assert_eq!(ref_at(&w, REQUEST), Some(w.s.f.base.clone()));
     assert_eq!(ref_at(&w, "refs/heads/req/core/peer"), Some(w.s.f.base.clone()));
     assert_ne!(ref_at(&w, SNAP), ref_at(&w, REQUEST));
+    // Wuji locks every folder it makes ('ccwuji folder'); a plain git worktree remove needs it unlocked first.
+    raw(&w.s.f.git, &["worktree", "unlock", w.s.f.zone.to_str().unwrap()]);
     raw(&w.s.f.git, &["worktree", "remove", w.s.f.zone.to_str().unwrap()]);
     let holder = oplog::LockRecord { pid: std::process::id(), host: oplog::host_name().unwrap(), key: "overlap-needs-no-lock".into(), since: 1700000000 };
     let lock = oplog::acquire_lock(&w.s.f.common, &oplog::LockName::Join("core".into()), &holder, &oplog::KillPidProbe).unwrap();
