@@ -278,3 +278,28 @@ fn extra_ref_refused() {
         "repeat without that ref",
     );
 }
+
+#[test]
+fn folder_unreachable_names_the_volume_and_the_hand_unlock_of_its_path() {
+    refused(
+        FolderError::FolderUnreachable {
+            path: path("/v/fix"),
+            why: "/v is on volume 9, the record names 7".to_string(),
+        },
+        "reach the volume it was on, then repeat; if it was deleted from a volume that came back under another \
+         identity, unlock and prune it by hand (git worktree unlock /v/fix, git worktree prune) and the next ccwuji \
+         sweep --actor <name> deletes its joined branch",
+    );
+}
+
+#[test]
+fn step_refused_is_a_failure() {
+    let error = FolderError::StepRefused { why: "git worktree remove: contains untracked files".to_string() };
+    assert_eq!(
+        folder_refusal(&error),
+        Some((
+            ExitCode::Failure,
+            "move what the step names out of the way, then repeat the same command".to_string()
+        ))
+    );
+}

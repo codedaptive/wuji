@@ -20,6 +20,8 @@ fn absent_zone_folder_still_lists_open_requests_using_their_actual_snapshot_tips
     // Join advanced the branch, not this folder: first catch up the owned, untouched folder so Git removes it cleanly.
     raw(&w.git(&w.b), &["read-tree", "-m", "-u", w.s.f.base.as_str(), old.as_str()]);
     w.folder_at(&w.b, &old, &[("src/r3", b"joined three\n")]);
+    // Wuji locks every folder it makes ('ccwuji folder'); a plain git worktree remove needs it unlocked first.
+    raw(&w.s.f.git, &["worktree", "unlock", w.b.to_str().unwrap()]);
     raw(&w.s.f.git, &["worktree", "remove", w.b.to_str().unwrap()]); assert!(!w.b.exists());
     let before_read = w.store();
     assert_eq!(raw(&w.s.f.git, &["for-each-ref", "--format=%(refname)", "refs/heads/req/b/"]),

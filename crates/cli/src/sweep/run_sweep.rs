@@ -11,7 +11,10 @@
 //! extra ref deletes it in one folder-sweep-refs op with the actor; sweep keeps a configured zone's refs/wuji/replayed/
 //! record and deletes a removed zone's; sweep --idle-days 0 clears build dirs, without it none; a refused extra ref
 //! (refs/heads/...) deletes nothing, exit 3; sweep with a config of no zones refused, exit 3, nothing deleted; the
-//! folders lock held by a live pid, exit 4; without a config, exit 2.
+//! folders lock held by a live pid, exit 4; without a config, exit 2; a joined request folder deleted by hand is torn
+//! down, named on a "tore down gone folder" line and in JSON gone; a folder under a parent that refuses reading is
+//! left, named with its why on a "left unreachable folder" line and in JSON unreachable, with the next to reach its
+//! volume.
 
 use std::path::Path;
 
@@ -31,9 +34,9 @@ const VERB: &str = "sweep";
 /// The words read by parse_sweep_args (an Err is sweep's usage report, exit 2, before the verb runs git); the config's zones
 /// (config_zones; none is no_zones_report, exit 3). Then, under the folders lock after recover (locked_act), keyed
 /// by --key or op_key("sweep", the common dir): folders' sweep_refs as the context's actor over every zone, the
-/// extra refs and the protected refs (a refusal or failure is folders_error_report, nothing deleted); then, only
-/// with --idle-days, sweep_build (a failure is sweep_build_failure_report naming the refs already deleted);
-/// reported by sweep_report.
+/// extra refs and the protected refs (a refusal or failure is folders_error_report, nothing deleted), which also
+/// tears down each gone, joined folder and names each unreachable one; then, only with --idle-days, sweep_build (a
+/// failure is sweep_build_failure_report naming the refs already deleted); reported by sweep_report.
 pub fn run_sweep(context: &ShellContext, cwd: &Path) -> Report {
     let args = &context.args;
     let words = match parse_sweep_args(&args.rest, args.dash_dash) {
@@ -55,15 +58,16 @@ pub fn run_sweep(context: &ShellContext, cwd: &Path) -> Report {
     };
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
     locked_act(&git, &common, &LockName::Folders, &key, &KillPidProbe, VERB, || {
-        let deleted = folders::sweep_refs(&git, &context.actor, &zones, &words.refs, &context.protected)
+        let swept = folders::sweep_refs(&git, &context.actor, &zones, &words.refs, &context.protected)
             .map_err(|error| folders_error_report(VERB, &error))?;
         let build = match words.idle_days {
             Some(days) => Some(
-                folders::sweep_build(&git, days).map_err(|error| sweep_build_failure_report(&deleted, &error))?,
+                folders::sweep_build(&git, days)
+                    .map_err(|error| sweep_build_failure_report(&swept.deleted, &error))?,
             ),
             None => None,
         };
-        Ok(sweep_report(&deleted, build.as_ref()))
+        Ok(sweep_report(&swept, build.as_ref()))
     })
     .unwrap_or_else(|report| report)
 }
