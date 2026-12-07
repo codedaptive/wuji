@@ -19,9 +19,9 @@ fn legacy_layout_moves_and_remains_usable() {
     assert_eq!(actual, expected);
     assert!(moved.left_old.is_empty());
     assert!(!f.common.join("mortar").exists());
-    assert_eq!(fs::read(f.common.join("wuji/oplog.jsonl")).unwrap(), f.old_log);
-    assert_eq!(fs::read(f.common.join("wuji/guard.json")).unwrap(), b"old guard\n");
-    assert!(f.common.join("wuji/locks").is_dir());
+    assert_eq!(fs::read(f.common.join("wuji").join("oplog.jsonl")).unwrap(), f.old_log);
+    assert_eq!(fs::read(f.common.join("wuji").join("guard.json")).unwrap(), b"old guard\n");
+    assert!(f.common.join("wuji").join("locks").is_dir());
     for dir in [&f.common, &f.worktree_git] {
         for (old, new, value) in [("mortar-folder.json", "wuji-folder.json", "folder"), ("mortar-join.json", "wuji-join.json", "join"), ("mortar-commit-files-pending", "wuji-commit-files-pending", "pending")] {
             assert!(!dir.join(old).exists());
@@ -43,10 +43,10 @@ fn legacy_layout_moves_and_remains_usable() {
     assert_eq!(log.records[2].actor, "rename-actor");
     let op = Op { op_id: "following-op".into(), key: "following-key".into(), kind: "save".into(), actor: "next-actor".into(), reason: "use moved store".into(), at: 101, moves: vec![RefMove { refname: "refs/wuji/next".into(), old: None, new: f.oid.clone() }] };
     assert!(matches!(apply(&f.git, &f.common, &op).unwrap(), ApplyOutcome::Done(_)));
-    let bytes = fs::read(f.common.join("wuji/oplog.jsonl")).unwrap();
+    let bytes = fs::read(f.common.join("wuji").join("oplog.jsonl")).unwrap();
     assert_eq!(move_store_folder(&f.common).unwrap(), FolderMoved::default());
     assert!(move_old_refs(&f.git, &f.common, "rename-actor", &KillPidProbe).unwrap().is_none());
-    assert_eq!(fs::read(f.common.join("wuji/oplog.jsonl")).unwrap(), bytes);
+    assert_eq!(fs::read(f.common.join("wuji").join("oplog.jsonl")).unwrap(), bytes);
     assert!(f.refs().contains(&format!("refs/wuji/next {}\n", f.oid)));
 }
 
@@ -54,7 +54,7 @@ fn legacy_layout_moves_and_remains_usable() {
 fn both_folders_refuse_without_changing_layout() {
     let f = RenameLayout::new();
     fs::create_dir(f.common.join("wuji")).unwrap();
-    fs::write(f.common.join("wuji/guard.json"), b"new guard").unwrap();
+    fs::write(f.common.join("wuji").join("guard.json"), b"new guard").unwrap();
     match move_store_folder(&f.common).unwrap_err() {
         RenameError::BothFolders { old, new } => {
             assert_eq!(old, f.common.join("mortar"));
@@ -62,10 +62,10 @@ fn both_folders_refuse_without_changing_layout() {
         }
         error => panic!("expected BothFolders: {error:?}"),
     }
-    assert_eq!(fs::read(f.common.join("mortar/oplog.jsonl")).unwrap(), f.old_log);
-    assert_eq!(fs::read(f.common.join("mortar/guard.json")).unwrap(), b"old guard\n");
-    assert!(f.common.join("mortar/locks").is_dir());
-    assert_eq!(fs::read(f.common.join("wuji/guard.json")).unwrap(), b"new guard");
+    assert_eq!(fs::read(f.common.join("mortar").join("oplog.jsonl")).unwrap(), f.old_log);
+    assert_eq!(fs::read(f.common.join("mortar").join("guard.json")).unwrap(), b"old guard\n");
+    assert!(f.common.join("mortar").join("locks").is_dir());
+    assert_eq!(fs::read(f.common.join("wuji").join("guard.json")).unwrap(), b"new guard");
     for dir in [&f.common, &f.worktree_git] {
         for (old, new, value) in [("mortar-folder.json", "wuji-folder.json", "folder"), ("mortar-join.json", "wuji-join.json", "join"), ("mortar-commit-files-pending", "wuji-commit-files-pending", "pending")] {
             assert_eq!(fs::read_to_string(dir.join(old)).unwrap(), value);
@@ -100,7 +100,7 @@ fn unmoved_folder_refuses_refs_without_creating_store() {
         error => panic!("expected FolderNotMoved: {error:?}"),
     }
     assert!(!f.common.join("wuji").exists());
-    assert_eq!(fs::read(f.common.join("mortar/oplog.jsonl")).unwrap(), f.old_log);
+    assert_eq!(fs::read(f.common.join("mortar").join("oplog.jsonl")).unwrap(), f.old_log);
     assert_eq!(f.refs(), f.old_refs());
 }
 
@@ -112,5 +112,5 @@ fn no_old_refs_does_not_create_a_store() {
     }
     assert!(move_old_refs(&f.git, &f.common, "rename-actor", &KillPidProbe).unwrap().is_none());
     assert!(!f.common.join("wuji").exists());
-    assert_eq!(fs::read(f.common.join("mortar/oplog.jsonl")).unwrap(), f.old_log);
+    assert_eq!(fs::read(f.common.join("mortar").join("oplog.jsonl")).unwrap(), f.old_log);
 }

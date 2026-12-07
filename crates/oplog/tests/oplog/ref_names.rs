@@ -12,7 +12,7 @@ fn apply_refuses_a_name_outside_refs_before_writing_an_intent() {
     let accepted = raw_git_output(&f.repo.path, &["check-ref-format", "heads/not-a-full-ref"], &RawGitOpts::default());
     assert_eq!(accepted.status.code(), Some(0));
     assert_bad_name(&f, "heads/not-a-full-ref");
-    assert!(!f.common.join("heads/not-a-full-ref").exists());
+    assert!(!f.common.join("heads").join("not-a-full-ref").exists());
 }
 
 #[test]

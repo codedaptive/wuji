@@ -75,6 +75,11 @@ fn op_result(out: &mut String, result: &OpResult) {
             ref_and_actual(out, refname, actual.as_ref());
             out.push('}');
         }
+        OpResult::StepRefused { why } => {
+            out.push_str("{\"outcome\":\"step-refused\",");
+            string_member(out, "why", why);
+            out.push('}');
+        }
     }
 }
 

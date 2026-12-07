@@ -14,6 +14,14 @@ fn moved() {
 }
 
 #[test]
+fn step_refused() {
+    assert_eq!(
+        decode(r#"{"outcome":"step-refused","why":"say \"no\" \\ later"}"#),
+        Ok(OpResult::StepRefused { why: "say \"no\" \\ later".into() }),
+    );
+}
+
+#[test]
 fn not_moved_with_empty_refs() {
     assert_eq!(decode(r#"{"outcome":"not-moved","refs":[]}"#), Ok(OpResult::NotMoved { refs: Vec::new() }));
 }
@@ -52,7 +60,7 @@ fn stale_with_actual_id_and_with_null() {
 #[test]
 fn refusals_name_the_fault() {
     let cases = [
-        (r#"{"outcome":"Moved"}"#, "unknown outcome \"Moved\" (expected moved, stale or not-moved)"),
+        (r#"{"outcome":"Moved"}"#, "unknown outcome \"Moved\" (expected moved, stale, not-moved or step-refused)"),
         (r#"{"outcome":"moved","ref":"r"}"#, "outcome moved takes no ref, actual or refs"),
         (r#"{"outcome":"moved","refs":[]}"#, "outcome moved takes no ref, actual or refs"),
         (r#"{"outcome":"stale","ref":"r","actual":null,"refs":[]}"#, "outcome stale takes no refs"),
@@ -68,10 +76,21 @@ fn refusals_name_the_fault() {
         (r#"{"outcome":"stale","ref":"r"}"#, "missing key \"actual\""),
         (r#"{"outcome":"stale","actual":null}"#, "missing key \"ref\""),
         (r#"{}"#, "missing key \"outcome\""),
-        (r#"{"outcome":"moved","why":"x"}"#, "the result has unknown key \"why\""),
         (r#""moved""#, "the result is not a JSON object"),
     ];
     for (text, want) in cases {
         assert_eq!(decode(text), Err(want.to_string()), "{text}");
+    }
+    for text in [
+        r#"{"outcome":"step-refused"}"#,
+        r#"{"outcome":"step-refused","why":null}"#,
+        r#"{"outcome":"step-refused","why":"x","ref":"r"}"#,
+        r#"{"outcome":"step-refused","why":"x","actual":null}"#,
+        r#"{"outcome":"step-refused","why":"x","refs":[]}"#,
+        r#"{"outcome":"moved","why":"x"}"#,
+        r#"{"outcome":"stale","ref":"r","actual":null,"why":"x"}"#,
+        r#"{"outcome":"not-moved","refs":[],"why":"x"}"#,
+    ] {
+        assert!(decode(text).is_err(), "{text}");
     }
 }

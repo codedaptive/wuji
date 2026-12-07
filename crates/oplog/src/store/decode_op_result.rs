@@ -4,15 +4,20 @@ use gitio::Oid;
 
 use super::{decode_ref_actual, object_fields, take_optional_oid, take_string, JsonValue, OpResult};
 
-/// `outcome` "moved" alone, "stale" with `ref` and `actual` (object id or null), or "not-moved" with
-/// `refs`, an array of `{"ref", "actual"}` entries (possibly empty). Any other outcome name, and a key
-/// beside an outcome that has none, is refused.
+/// `outcome` "moved" alone, "stale" with `ref` and `actual` (object id or null), "not-moved" with
+/// `refs`, an array of `{"ref", "actual"}` entries (possibly empty), or "step-refused" with `why`, a
+/// string. Any other outcome name, and a key beside an outcome that has none, is refused.
 pub(crate) fn decode_op_result(value: JsonValue) -> Result<OpResult, String> {
-    let [outcome, refname, actual, refs] =
-        object_fields(value, ["outcome", "ref", "actual", "refs"], "the result")?;
+    let [outcome, refname, actual, refs, why] =
+        object_fields(value, ["outcome", "ref", "actual", "refs", "why"], "the result")?;
     let outcome = take_string(outcome, "outcome")?;
     let has_ref_or_actual = refname.is_some() || actual.is_some();
     match outcome.as_str() {
+        "step-refused" if has_ref_or_actual || refs.is_some() => {
+            Err("outcome step-refused takes no ref, actual or refs".to_string())
+        }
+        "step-refused" => Ok(OpResult::StepRefused { why: take_string(why, "why")? }),
+        "moved" | "stale" | "not-moved" if why.is_some() => Err(format!("outcome {outcome} takes no why")),
         "moved" if has_ref_or_actual || refs.is_some() => {
             Err("outcome moved takes no ref, actual or refs".to_string())
         }
@@ -24,7 +29,7 @@ pub(crate) fn decode_op_result(value: JsonValue) -> Result<OpResult, String> {
         }),
         "not-moved" if has_ref_or_actual => Err("outcome not-moved takes no ref or actual".to_string()),
         "not-moved" => Ok(OpResult::NotMoved { refs: ref_actuals(refs)? }),
-        other => Err(format!("unknown outcome {other:?} (expected moved, stale or not-moved)")),
+        other => Err(format!("unknown outcome {other:?} (expected moved, stale, not-moved or step-refused)")),
     }
 }
 

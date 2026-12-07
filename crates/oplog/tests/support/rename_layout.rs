@@ -23,11 +23,11 @@ impl RenameLayout {
         let linked = repo.path.join("linked");
         raw_git(&repo.path, &["worktree", "add", "--detach", linked.to_str().unwrap(), oid.as_str()], &RawGitOpts::default());
         let common = repo.path.join(".git");
-        let worktree_git = common.join("worktrees/linked");
-        fs::create_dir_all(common.join("mortar/locks")).unwrap();
+        let worktree_git = common.join("worktrees").join("linked");
+        fs::create_dir_all(common.join("mortar").join("locks")).unwrap();
         let old_log = format!("{{\"op_id\":\"old-op\",\"key\":\"old-key\",\"kind\":\"save\",\"actor\":\"old-actor\",\"reason\":\"old save\",\"at\":100,\"phase\":\"done\",\"moves\":[{{\"ref\":\"refs/mortar/a\",\"old\":null,\"new\":\"{oid}\"}}],\"result\":{{\"outcome\":\"moved\"}}}}\n").into_bytes();
-        fs::write(common.join("mortar/oplog.jsonl"), &old_log).unwrap();
-        fs::write(common.join("mortar/guard.json"), b"old guard\n").unwrap();
+        fs::write(common.join("mortar").join("oplog.jsonl"), &old_log).unwrap();
+        fs::write(common.join("mortar").join("guard.json"), b"old guard\n").unwrap();
         for dir in [&common, &worktree_git] {
             for (name, value) in [("mortar-folder.json", "folder"), ("mortar-join.json", "join"), ("mortar-commit-files-pending", "pending")] {
                 fs::write(dir.join(name), value).unwrap();
