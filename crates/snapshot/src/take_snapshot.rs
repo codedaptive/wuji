@@ -17,7 +17,8 @@
 //! - an attempt target's trysnap ref is written apart from the request's ref: tests/snapshot/attempts.rs.
 //!
 //! The formatter cases are run_formatter's header's: tests/snapshot/formatter.rs, formatter_paths.rs,
-//! formatter_timeout.rs and formatter_group.rs (the process-group cases) cover them. The folder-name excludes:
+//! formatter_timeout.rs and formatter_group.rs (the process-group cases) cover them, and the FIFO timeout case is in
+//! tests/validation/formatter_timeout.rs. The folder-name excludes:
 //! tests/snapshot/forms_excludes.rs.
 
 use crate::decide_snapshot::decide_snapshot;
