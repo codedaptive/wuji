@@ -16,7 +16,7 @@ fn apply_and_protected_apply_show_their_op_id_to_the_transaction_hook_and_a_late
     for protected in [false, true] {
         let f = Fixture::new();
         let trace = f.common.join("transaction.trace");
-        write_hook(&f.common.join("hooks/reference-transaction"), b"#!/bin/sh\nset -eu\n# Observe the two transaction phases supported throughout our Git version range.\ncase \"$1\" in prepared|committed) ;; *) cat >/dev/null; exit 0;; esac\nprintf 'state:%s op:%s\\n' \"$1\" \"${WUJI_OP-UNSET}\" >>\"$WUJI_TEST_HOOK_TRACE\"\ncat >>\"$WUJI_TEST_HOOK_TRACE\"\n");
+        write_hook(&f.common.join("hooks").join("reference-transaction"), b"#!/bin/sh\nset -eu\n# Observe the two transaction phases supported throughout our Git version range.\ncase \"$1\" in prepared|committed) ;; *) cat >/dev/null; exit 0;; esac\nprintf 'state:%s op:%s\\n' \"$1\" \"${WUJI_OP-UNSET}\" >>\"$WUJI_TEST_HOOK_TRACE\"\ncat >>\"$WUJI_TEST_HOOK_TRACE\"\n");
         let mut child = test_child("attribution::apply_attribution_worker").unwrap();
         child.env("WUJI_TEST_REPO", &f.repo.path)
             .env("WUJI_TEST_OLD", f.objects[0].as_str())
@@ -99,7 +99,7 @@ fn push_labelled_inside_an_open_intent_carries_op_labels_id_to_pre_push_over_the
     let remote = f.repo.path.join("remote.git");
     raw_git(&f.repo.path, &["init", "--bare", remote.to_str().unwrap()], &RawGitOpts::default());
     let trace = f.common.join("pre-push.trace");
-    write_hook(&f.common.join("hooks/pre-push"), b"#!/bin/sh\nset -eu\nprintf 'op:%s\\n' \"${WUJI_OP-UNSET}\" >\"$WUJI_TEST_PUSH_TRACE\"\ncat >>\"$WUJI_TEST_PUSH_TRACE\"\n");
+    write_hook(&f.common.join("hooks").join("pre-push"), b"#!/bin/sh\nset -eu\nprintf 'op:%s\\n' \"${WUJI_OP-UNSET}\" >\"$WUJI_TEST_PUSH_TRACE\"\ncat >>\"$WUJI_TEST_PUSH_TRACE\"\n");
     let mut op = operation(&f.objects); op.op_id = "local-push-op".into(); op.key = "local-push-key".into();
     op.moves = vec![RefMove { refname: "refs/wuji/pushed".into(), old: None, new: f.objects[0].clone() }];
     let intent = intent_record(&op); append_op_record(&f.common, &intent).unwrap();

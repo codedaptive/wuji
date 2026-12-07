@@ -31,9 +31,9 @@ fn killed_ref_transaction_recovers_and_repeats_once() {
         assert_eq!(f.refs(), f.new_refs());
         let done = read_op_log(&f.common).unwrap();
         assert_eq!(done.records.iter().filter(|r| r.kind == "rename-refs" && r.phase == OpPhase::Done).count(), 1);
-        let bytes = std::fs::read(f.common.join("wuji/oplog.jsonl")).unwrap();
+        let bytes = std::fs::read(f.common.join("wuji").join("oplog.jsonl")).unwrap();
         assert!(move_old_refs(&f.git, &f.common, "rename-actor", &KillPidProbe).unwrap().is_none());
-        assert_eq!(std::fs::read(f.common.join("wuji/oplog.jsonl")).unwrap(), bytes);
+        assert_eq!(std::fs::read(f.common.join("wuji").join("oplog.jsonl")).unwrap(), bytes);
     }
 }
 

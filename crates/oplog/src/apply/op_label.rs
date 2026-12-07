@@ -1,5 +1,5 @@
 //! op_label: the operation label naming an op, WUJI_OP=<op id>, so the guard hook can match a ref move or a
-//! push to the op's open intent. apply_with_values passes it to its ref transaction (update_refs_labelled); a
+//! push to the op's open intent. transact_and_close passes it to its ref transaction (update_refs_labelled); a
 //! caller's push inside an open intent passes it to push_labelled: write the intent (intent_record,
 //! append_op_record), push with the label, then close (close_record).
 

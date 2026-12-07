@@ -1,5 +1,6 @@
 //! Applying an op: the repeat-safe lookup, the ref name check, the intent, the one ref transaction carrying the
-//! op label (WUJI_OP naming the op for the guard hook), and its closing record; apply_with_values is the
+//! op label (WUJI_OP naming the op for the guard hook), and its closing record (transact_and_close, the part
+//! after the intent, shared with protect's apply_protected_with_step); apply_with_values is the
 //! entry point that writes the caller's values in the intent and closing record, apply the one with none; and
 //! running work under a held lock, logging the lock's guard removals and takeover first; and opening a remote
 //! intent, marked with the remote, with no ref transaction.
@@ -24,6 +25,7 @@ mod ref_updates;
 mod remote_intent_outcome;
 mod remote_intent_verdict;
 mod takeover_op;
+mod transact_and_close;
 mod valued_outcome;
 mod with_lock;
 mod wuji_op_env;
@@ -74,3 +76,4 @@ pub(crate) use op_id_from_parts::op_id_from_parts;
 pub(crate) use ref_format_verdict::ref_format_verdict;
 pub(crate) use ref_updates::ref_updates;
 pub(crate) use remote_intent_verdict::remote_intent_verdict;
+pub(crate) use transact_and_close::transact_and_close;
