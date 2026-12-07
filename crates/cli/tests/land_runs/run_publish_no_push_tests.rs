@@ -7,8 +7,8 @@
 //! and reports `pushed` true; a doubled flag or an extra word is a usage error naming the word.
 //! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
 //! Each case's repository is support's Fixture (zone core over src and sub) with a bare `origin` holding main beside
-//! it; the squash and the landing are made in setup through land::squash_with_commit_hooks and land::land_batch under the land lock, the
-//! push intent opened through oplog's open_remote_intent, as land's publish_zit fixture.rs (open_push_intent) opens
+//! it; the squash and the landing are made in setup through land::squash_with_commit_hooks and land::land_batch_checked (under the fixtures' require-nothing
+//! rule) under the land lock, the push intent opened through oplog's open_remote_intent, as land's publish_zit fixture.rs (open_push_intent) opens
 //! it for repeats.rs, and closed done through oplog's close_intent, as publish's own push closes it.
 
 use std::process::{Command, Output, Stdio};
@@ -16,7 +16,8 @@ use std::process::{Command, Output, Stdio};
 use crate::json::{check, Report};
 use crate::support::{raw, Fixture, ZONE, CHILD_ENV};
 use gitio::{Git, Oid};
-use land::{BatchLandAnswer, LandRefs, Squash, SquashAnswer};
+use crate::require_none_rule::require_none_rule;
+use land::{BatchLandAnswer, EvidenceChecked, LandRefs, Squash, SquashAnswer};
 use oplog::{IntentClose, KillPidProbe, LockName, Op, RefMove, RemoteIntentOutcome};
 
 const SQUASH: &str = "refs/wuji/squash/core";
@@ -60,11 +61,11 @@ fn squashed() -> (Fixture, Squash) {
     (f, squash)
 }
 
-/// `squashed`, then the squash landed by land::land_batch, asserted to fast-forward integration to it.
+/// `squashed`, then the squash landed by land::land_batch_checked under the fixtures' require-nothing rule, asserted to fast-forward integration to it.
 fn landed() -> (Fixture, Squash) {
     let (f, squash) = squashed();
-    let answer = locked(&f, || land::land_batch(&f.git, &refs(), &squash, SETUP_ACTOR).unwrap());
-    assert_eq!(answer, BatchLandAnswer::Landed { integration: squash.commit.clone() });
+    let answer = locked(&f, || land::land_batch_checked(&f.git, &refs(), &squash, SETUP_ACTOR, Some(&require_none_rule())).unwrap());
+    assert_eq!(answer, EvidenceChecked::Done(BatchLandAnswer::Landed { integration: squash.commit.clone() }));
     (f, squash)
 }
 

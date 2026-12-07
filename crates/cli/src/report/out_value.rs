@@ -4,9 +4,9 @@
 use crate::savings::Savings;
 
 /// Text and Texts are JSON strings and an array of strings; Number a non-negative integer. Raw is an array of JSON
-/// values already encoded (each one whole, as its encoder wrote it), written as they are. Object is a JSON object of
-/// its members, keyed by their names, in the order given. Saved is the savings of an answer, rendered as the plain
-/// "[ccwuji] tokens saved" line and the --json object.
+/// values already encoded (each one whole, as its encoder wrote it), written as they are. List is a JSON array of its
+/// values, in the order given. Object is a JSON object of its members, keyed by their names, in the order given.
+/// Saved is the savings of an answer, rendered as the plain "[ccwuji] tokens saved" line and the --json object.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OutValue {
     Text(String),
@@ -15,6 +15,7 @@ pub enum OutValue {
     Null,
     Texts(Vec<String>),
     Raw(Vec<String>),
+    List(Vec<OutValue>),
     Object(Vec<(String, OutValue)>),
     Saved(Savings),
 }

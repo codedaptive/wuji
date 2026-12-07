@@ -7,6 +7,7 @@ mod json;
 #[allow(dead_code)]
 #[path = "../common/support/mod.rs"]
 mod support;
+mod require_none_rule;
 mod run_squash_tests;
 mod run_rereview_tests;
 mod run_rereview_savings_tests;

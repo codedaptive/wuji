@@ -1,0 +1,17 @@
+//! cli's validation group: tests that sit through a real product timeout, so they need wall time.
+//! Run by GROUP=validation.
+#[allow(dead_code)]
+#[path = "../common/json.rs"]
+mod json;
+#[allow(dead_code)]
+#[path = "../common/support/mod.rs"]
+mod support;
+#[allow(dead_code)]
+#[path = "../across_kits/bisect_backup/fixture.rs"]
+mod bisect_fixture;
+// An exec bit and a FIFO: its one test runs a #!/bin/sh formatter script blocked on a mkfifo pipe.
+#[cfg(unix)]
+mod formatter_timeout;
+// An exec bit and a FIFO: its one test runs a #!/bin/sh probe script blocked on a mkfifo pipe.
+#[cfg(unix)]
+mod bisect_probe_timeout;

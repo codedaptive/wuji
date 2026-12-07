@@ -96,6 +96,30 @@ fn a_raw_field_writes_its_values_as_they_are() {
 }
 
 #[test]
+fn a_list_field_writes_each_value_as_a_field_s_is() {
+    let mut listed = report(ExitCode::Done, "listed");
+    listed.lines = Vec::new();
+    listed.fields = vec![
+        ("none".to_string(), OutValue::List(Vec::new())),
+        (
+            "records".to_string(),
+            OutValue::List(vec![
+                OutValue::Object(vec![
+                    ("name".to_string(), OutValue::Text("a\"b".to_string())),
+                    ("size".to_string(), OutValue::Number(7)),
+                ]),
+                OutValue::Null,
+            ]),
+        ),
+    ];
+    assert_eq!(
+        render_json(&listed),
+        "{\"verb\":\"init\",\"ok\":true,\"outcome\":\"listed\",\"exit\":0,\"next\":\"ccwuji init\",\"lines\":[],\
+         \"owner\":null,\"none\":[],\"records\":[{\"name\":\"a\\\"b\",\"size\":7},null]}\n"
+    );
+}
+
+#[test]
 fn a_saved_field_is_the_savings_object_with_the_body_chars() {
     // Plain body "one\n" + "two \"q\"\n" + "next: ccwuji init\n" is 4 + 8 + 18 = 30 chars.
     let mut done = report(ExitCode::Done, "clean");

@@ -12,7 +12,7 @@ const RULE_OWNER: &str = "whoever sets up Wuji in this repository";
 /// `publish` is None for `ccwuji land`, and Some(push) for `ccwuji publish`, push false under --no-push; a publish
 /// report also ends its fields with `pushed`, false, since nothing was pushed. Every refusal is exit 3 (Refused):
 /// - NoRule: outcome "no-evidence-rule", NO_RULE_SET then that nothing was landed (or published); next NO_RULE_NEXT;
-///   no other fields.
+///   no fields beyond publish's `pushed`.
 /// - EvidenceMissing: outcome "evidence-missing", the commit and its missing names, and that nothing was landed with
 ///   integration not moved (publish: nothing was pushed or moved); owned by whoever proves and reviews the commit;
 ///   next records each name with `ccwuji evidence add` for that commit, then the same verb again (land names the

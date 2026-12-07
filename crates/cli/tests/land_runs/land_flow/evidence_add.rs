@@ -1,8 +1,9 @@
 //! `ccwuji evidence add` (SPEC-cli 06, SPEC-land 10 "An evidence record") through the binary: a record written once
 //! at refs/wuji/evidence/<commit>/<name>, the same again already recorded, another detail refused, bad words refused
-//! with nothing written, a change ID resolved to its squash's commit, and a file attached by its base name.
+//! with nothing written even under a held land lock, a change ID resolved to its squash's commit, and a file attached
+//! by its base name.
 use super::fixture::Landing;
-use crate::{json::Value, support::write};
+use crate::{json::{check, Value}, support::write};
 
 fn member<'a>(object: &'a [(String, Value)], key: &str) -> &'a Value {
     &object.iter().find(|(name, _)| name == key).unwrap_or_else(|| panic!("no member {key}")).1
@@ -52,6 +53,25 @@ fn evidence_add_refuses_a_bad_name_a_two_line_detail_or_no_commit_with_nothing_w
         s.evidence(words, 3, "refused");
         assert_eq!(s.observe(), before, "{words:?}");
     }
+}
+
+#[test]
+fn evidence_add_refuses_bad_input_before_a_held_land_lock() {
+    let mut outputs = Vec::new();
+    for (name, detail) in [("Approval", None), ("approval", Some("two\nlines"))] {
+        let s = Landing::without_remote(false);
+        let mut words = vec!["add", name, s.squash.commit.as_str()];
+        if let Some(detail) = detail { words.extend(["--detail", detail]); }
+        let output = s.locked(|| {
+            let before = s.observe();
+            let output = s.command("evidence", None).args(&words).output().unwrap();
+            assert_eq!(s.observe(), before, "{words:?}");
+            output
+        });
+        outputs.push(output);
+    }
+    assert_eq!(outputs.iter().map(|output| output.status.code()).collect::<Vec<_>>(), vec![Some(3), Some(3)]);
+    for output in outputs { check(output, "evidence", 3, "refused"); }
 }
 
 #[test]

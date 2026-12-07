@@ -110,7 +110,7 @@ fn refresh_widens_the_cone_and_brings_the_zone_folder_to_the_tip_then_a_repeat_c
 }
 
 #[test]
-fn refresh_of_a_request_folder_is_refused_with_mr_join_next() {
+fn refresh_of_a_request_folder_is_refused_with_ccwuji_join_next() {
     let s = Refresh::new();
     let before = s.state(&s.request);
     let r = s.refresh(&s.f.git.repo, s.request.to_str().unwrap(), 3, "refused");
@@ -119,7 +119,7 @@ fn refresh_of_a_request_folder_is_refused_with_mr_join_next() {
 }
 
 #[test]
-fn refresh_of_an_attempt_folder_is_refused_with_mr_join_next() {
+fn refresh_of_an_attempt_folder_is_refused_with_ccwuji_join_next() {
     let s = Refresh::new();
     let tries = s.f.root.join("tries");
     s.harness(&s.request, &["folder", "attempts", "1", tries.to_str().unwrap()], 0, "made");
@@ -184,7 +184,7 @@ fn refresh_of_a_path_that_is_not_a_wuji_folder_is_not_a_folder() {
 }
 
 #[test]
-fn refresh_of_a_zone_folder_whose_zone_the_config_no_longer_names_is_refused_with_mr_init_replace_next() {
+fn refresh_of_a_zone_folder_whose_zone_the_config_no_longer_names_is_refused_with_ccwuji_init_replace_next() {
     let s = Refresh::new();
     let mut other = s.f.init_args.clone();
     other.zones.remove("core");

@@ -5,14 +5,14 @@
 //! No sibling test: it takes a real lock and runs git, the op log and land; parse_evidence_args_tests,
 //! evidence_add_report_tests, evidence_error_report_tests and unknown_target_report_tests cover its decisions.
 //! crates/cli/tests/land_runs/land_flow/evidence_add.rs covers it through the binary: recorded, already-recorded and
-//! differs (exit 3, nothing moved); a bad name and a detail with a line break, exit 3 with nothing written; a change
-//! ID resolved to its squash commit; --file attached, and an unreadable --file exit 2.
+//! differs (exit 3, nothing moved); a bad name and a detail with a line break, exit 3 with nothing written, also
+//! under a held land lock; a change ID resolved to its squash commit; --file attached, and an unreadable --file exit 2.
 //! Integration tests to write (crates/cli/tests): the land lock held by a live pid, exit 4.
 
 use std::path::Path;
 
 use gitio::{Git, Oid};
-use land::{EvidenceEntry, EvidenceRecord, RecordEvidenceAnswer};
+use land::{EvidenceEntry, EvidenceError, EvidenceRecord, RecordEvidenceAnswer};
 use oplog::{KillPidProbe, LockName};
 
 use super::{evidence_add_report, evidence_error_report, read_evidence_file, resolve_evidence_target, EvidenceAddWords};
@@ -24,7 +24,8 @@ use crate::shell::ShellContext;
 
 const VERB: &str = "evidence";
 
-/// `--file` read whole first (read_evidence_file; an Err is evidence's usage report, exit 2, before any lock). Then,
+/// `--file` read whole first (read_evidence_file; an Err is evidence's usage report, exit 2, before any lock). Then the
+/// name and the detail are checked, before git and the lock (refused: evidence_error_report, exit 3). Then,
 /// under the land lock after recover (locked_act), keyed by --key or op_key("evidence", the common dir): the commit
 /// resolved (resolve_evidence_target), land's record_evidence as the context's actor with the detail ("" when not
 /// given) and the file (refused or failed: evidence_error_report). Recorded and AlreadyRecorded read the record back
@@ -35,6 +36,14 @@ pub fn run_evidence_add(context: &ShellContext, cwd: &Path, words: &EvidenceAddW
         Ok(file) => file,
         Err(reason) => return usage_report(&UsageError { verb: Some(VERB.to_string()), reason, json: args.json }),
     };
+    let detail = words.detail.as_deref().unwrap_or_default();
+    if !land::is_evidence_name(&words.name) {
+        return evidence_error_report(&EvidenceError::BadName { name: words.name.clone() });
+    }
+    // record_evidence's one-line rule, checked here to refuse before the lock and git; land exposes no detail check.
+    if detail.contains(['\n', '\r']) {
+        return evidence_error_report(&EvidenceError::BadDetail { detail: detail.to_string() });
+    }
     let git = Git::new(cwd);
     let common = match git.common_dir() {
         Ok(common) => common,
@@ -43,7 +52,6 @@ pub fn run_evidence_add(context: &ShellContext, cwd: &Path, words: &EvidenceAddW
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
     locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
         let commit = resolve_evidence_target(&git, &words.target)?;
-        let detail = words.detail.as_deref().unwrap_or_default();
         let answer = land::record_evidence(&git, &words.name, &commit, &context.actor, detail, file.as_ref())
             .map_err(|error| evidence_error_report(&error))?;
         let read_back = match answer {

@@ -5,7 +5,7 @@
 //! run_publish_no_push_tests'.
 //! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
 //! A bare repository in a second throwaway directory is the remote; the squash and the landing are made in
-//! setup through land::squash_with_commit_hooks and land::land_batch under the land lock.
+//! setup through land::squash_with_commit_hooks and land::land_batch_checked (under the fixtures' require-nothing rule) under the land lock.
 //! Tests to write (not written here; the land lock held by a live pid is land_flow/landing.rs', an open push intent
 //! run_publish_no_push_tests', and acceptance step 1's checks 7, 9, 11 and 12 are tests/accept's):
 //! - without a config: exit 2, next ccwuji init (the shell's load_config);
@@ -21,7 +21,8 @@ use std::process::{Command, Output, Stdio};
 use crate::support::{Config, ZoneConfig, write_fixture_config, set_identity, CHILD_ENV};
 use gitio::Git;
 use crate::json::check;
-use land::{BatchLandAnswer, LandRefs, Squash, SquashAnswer};
+use crate::require_none_rule::require_none_rule;
+use land::{BatchLandAnswer, EvidenceChecked, LandRefs, Squash, SquashAnswer};
 use oplog::{KillPidProbe, LockName};
 use testkit::{raw_git, raw_git_output, RawGitOpts, TestRepo};
 
@@ -94,7 +95,7 @@ fn exists(repo: &Path, refname: &str) -> bool {
     raw_git_output(repo, &["rev-parse", "-q", "--verify", refname], &RawGitOpts::default()).status.success()
 }
 
-/// Zone a squashed through land::squash_with_commit_hooks, then landed through land::land_batch, both under the land lock after recover,
+/// Zone a squashed through land::squash_with_commit_hooks, then landed through land::land_batch_checked under the fixtures' require-nothing rule, both under the land lock after recover,
 /// as the cli does; the landing is asserted to have fast-forwarded integration to the squash.
 fn squash_and_land(root: &Path) -> Squash {
     let git = Git::new(root);
@@ -105,8 +106,8 @@ fn squash_and_land(root: &Path) -> Squash {
         let SquashAnswer::Made(squash) = land::squash_with_commit_hooks(&git, &refs, "a", "publish-setup", None).unwrap() else {
             panic!("setup squash was not made");
         };
-        let landed = land::land_batch(&git, &refs, &squash, "publish-setup").unwrap();
-        assert_eq!(landed, BatchLandAnswer::Landed { integration: squash.commit.clone() });
+        let landed = land::land_batch_checked(&git, &refs, &squash, "publish-setup", Some(&require_none_rule())).unwrap();
+        assert_eq!(landed, EvidenceChecked::Done(BatchLandAnswer::Landed { integration: squash.commit.clone() }));
         Ok::<_, std::io::Error>(squash)
     }).unwrap()
 }

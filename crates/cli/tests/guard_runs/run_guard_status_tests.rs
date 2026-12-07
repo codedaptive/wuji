@@ -8,7 +8,8 @@
 //! - without a config: exit 2, next ccwuji init (the shell's load_config);
 //! - GuardError::Git: the cli's own words, never gitio's Display text;
 //! - after `ccwuji guard install`, git update-ref, commit and push against integration and origin are refused
-//!   through the installed hook and Wuji's own moves pass (acceptance step 2's checks 1-9; land's guard_decide);
+//!   through the installed hook and Wuji's own moves pass (acceptance step 2's checks 1-9; land's
+//!   guard_decide_with_evidence);
 //! - guard_fixture.rs to install through `ccwuji guard install` instead of land::guard_install.
 
 use std::collections::BTreeMap;

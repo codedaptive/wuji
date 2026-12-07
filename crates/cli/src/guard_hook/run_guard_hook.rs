@@ -19,8 +19,8 @@
 //! - a guard.json that is not a guard config fails closed with exit 2, outcome "bad-config", naming the file.
 //!
 //! guard_runs/guard_evidence.rs: an update-ref moving or deleting a refs/wuji/evidence/ ref refused, evidence add
-//! passing; an origin move under an open intent refused without the publish evidence or a rule, allowed with it.
-//! To write: a config that cannot be decoded refusing a read hook run, exit 2 "bad-config", naming the file.
+//! passing; an origin move under an open intent refused without the publish evidence or a rule, allowed with it; with
+//! config.json undecodable, a move of origin to a commit refused (exit 2 "bad-config"), an unguarded ref moved.
 
 use std::io::Read;
 use std::path::Path;
@@ -41,13 +41,12 @@ const INSTALLER: &str = "the harness that installs the guard";
 /// Reads guard.json under the common dir of the repository at `cwd`; then the hook's words (after guard.json, because a
 /// pre-push needs guard.json's remote for its push URLs); then the hook's input from stdin; then, only when the
 /// guard reads this hook's input (decide_with_intent), the facts (read_facts); and reports
-/// land::guard_decide_with_evidence's verdict (an allow's report is exit Done with nothing in it, and the binary
-/// prints none of it).
+/// land::guard_decide_with_evidence's verdict (an allow's report is exit Done and empty; the binary prints none of it).
 /// A guard.json that is missing or is not a guard config is usage or configuration (exit 2), and input that cannot be
 /// read is refused (exit 3): either way the guard cannot check the move, so it fails closed. Words it cannot read are
-/// usage (exit 2); a config that cannot be read or decoded, when it is read, is config_refusal (exit 2 "bad-config",
-/// naming the file); git failing, or the op log failing when it is read, is failure_report (exit 5). Takes no lock
-/// and moves nothing.
+/// usage (exit 2). config.json is read only for a line moving the origin branch to a commit (an origin deletion or a
+/// symbolic line is decided without the rule); unreadable or undecodable, it is config_refusal (exit 2 "bad-config",
+/// naming the file). Git failing, or the op log failing when read, is failure_report (exit 5). No lock; moves nothing.
 pub fn run_guard_hook(context: &ShellContext, cwd: &Path) -> Report {
     decide(context, cwd).unwrap_or_else(|report| report)
 }
@@ -62,12 +61,13 @@ fn decide(context: &ShellContext, cwd: &Path) -> Result<Report, Report> {
         .map(|verdict| guard_hook_report(&verdict))
 }
 
-/// The open intent's moves, the config's rule and land::read_guard_evidence's facts (its error: failure_report).
+/// In order: the open intent's moves, land::read_guard_evidence's facts (its error: failure_report), then the
+/// config's rule, read only when the evidence has an entry (a line moving the origin branch to a commit).
 fn read_facts(git: &Git, common: &Path, hook: &GuardHook, input: &str, refs: &LandRefs) -> Result<GuardFacts, Report> {
     let moves = open_moves(common)?;
-    let rule = read_rule(common)?;
     let evidence =
         read_guard_evidence(git, hook, input, refs).map_err(|error| failure_report(VERB, &error.to_string()))?;
+    let rule = if evidence.is_empty() { None } else { read_rule(common)? };
     Ok(GuardFacts { moves, rule, evidence })
 }
 
@@ -137,7 +137,8 @@ fn read_refs(git: &Git, common: &Path) -> Result<LandRefs, Report> {
     }
 }
 
-/// A refusal the cli gives before guard_decide runs, rendered as guard_hook_report renders the guard's own.
+/// A refusal the cli gives before guard_decide_with_evidence runs, rendered as guard_hook_report renders the
+/// guard's own.
 fn refuse(why: String, next: &str) -> Report {
     guard_hook_report(&GuardVerdict::Refuse { why, owner: INSTALLER.to_string(), next: next.to_string() })
 }

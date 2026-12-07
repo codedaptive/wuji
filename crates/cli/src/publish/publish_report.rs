@@ -1,6 +1,6 @@
-//! The report of a `ccwuji publish` that land's publish_with_push answered, with `pushed` on every answer (land's: true
-//! only when this publish's push intent closed done, so the published commit is on the remote by this publish's push
-//! or an earlier one of this landing's).
+//! The report of a `ccwuji publish` that land's publish_with_push_checked answered, with `pushed` on every answer
+//! (land's: true only when this publish's push intent closed done, so the published commit is on the remote by this
+//! publish's push or an earlier one of this landing's).
 
 use std::path::Path;
 

@@ -1,4 +1,4 @@
-//! Installed Land hooks -> Cargo's CLI run_guard_hook -> Land guard_decide and Gitio.
+//! Installed Land hooks -> Cargo's CLI run_guard_hook -> Land guard_decide_with_evidence and Gitio.
 //! A disposable TestRepo owns the main and linked worktree; real Git supplies symbolic reference transactions.
 //! A folder whose `ccwuji` is this build is first on PATH. No intent, prebuilt executable, fake hook or synthetic
 //! hook input.

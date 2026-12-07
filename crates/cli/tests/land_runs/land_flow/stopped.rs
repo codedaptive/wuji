@@ -3,7 +3,7 @@
 //! A repeat of land refuses a folder holding a staged edit to a path the move changes or an unmerged index, as
 //! land's own folder move does.
 use super::fixture::Landing;
-use crate::{json::Report, support::{raw, write}};
+use crate::{json::Report, require_none_rule::require_none_rule, support::{raw, write}};
 use gitio::Oid;
 
 #[test]
@@ -129,7 +129,8 @@ fn stopped_move_finishes_even_when_the_kit_repeat_answers_nothing(verb: &str) {
     let tip = if verb == "back-out" { s.kit_back_out(); s.f.base.clone() }
     else {
         let tip = s.remote_move();
-        assert_eq!(s.locked(|| land::publish(&s.f.git, &s.refs, "land-flow-setup").unwrap()), land::PublishAnswer::OriginMoved { found: tip.clone() });
+        assert_eq!(s.locked(|| land::publish_checked(&s.f.git, &s.refs, "land-flow-setup", Some(&require_none_rule())).unwrap()),
+            land::CheckedPublish::Done(land::PublishAnswer::OriginMoved { found: tip.clone() }));
         tip
     };
     assert_eq!(s.bytes(), b"zone work\n");

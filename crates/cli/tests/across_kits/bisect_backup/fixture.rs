@@ -87,3 +87,9 @@ impl Harness {
         (path, git)
     }
 }
+/// Runs a bisect command, checks its report, and asserts it changed no observable state and left no probe.
+pub fn run(s: &Harness, command: &mut Command, exit: i32, outcome: &str) -> Report {
+    let before = s.observe(); let r = check(command.output().unwrap(), "bisect", exit, outcome);
+    assert_eq!(s.observe(), before, "bisect must not change refs, op log, existing files/indexes or worktree registrations");
+    s.assert_no_probes_left(); r
+}

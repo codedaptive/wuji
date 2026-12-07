@@ -52,7 +52,7 @@ fn nothing_there_is_placed() {
 }
 
 #[test]
-fn another_mortar_build_is_replaced() {
+fn another_wuji_build_is_replaced() {
     assert_eq!(plan_placement(&facts(BinaryAt::Wuji), &paths(), None).unwrap(), (place(), item("replaced", "")));
 }
 

@@ -5,8 +5,9 @@ use land::{EvidenceRule, OriginEvidence};
 use oplog::RefMove;
 
 /// `moves`: the open intent's moves WUJI_OP names (None when it is unset or names no open intent). `rule`: the
-/// config's evidence rule (None when the config has none, or there is no config). `evidence`: what
-/// land::read_guard_evidence read for the input's origin branch lines.
+/// config's evidence rule (None when the config has none, there is no config, or `evidence` is empty, since the
+/// config is read only for a line moving the origin branch to a commit). `evidence`: what land::read_guard_evidence
+/// read for the input's lines moving the origin branch to a commit.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GuardFacts {
     pub moves: Option<Vec<RefMove>>,

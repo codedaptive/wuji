@@ -43,7 +43,7 @@ use crate::withdraw::run_withdraw;
 use crate::would_merge::run_would_merge;
 
 /// The report of `argv` (without the program name) run in `cwd`, and whether to render it as JSON. The line is
-/// parsed (a line parse_args cannot read, a folder or guard line naming none of its sub-verbs included, is its usage
+/// parsed (a line parse_args cannot read, an evidence, folder or guard line naming no sub-verb included, is its usage
 /// report, before the floor); then git_floor calls `io.read_version` once (for every verb but the exempt ones) and
 /// stops with its report, its next step naming floor_command's command, before anything else runs. Then, for a verb
 /// that reads the store (moves_store), `io.move_old_state` runs the rename's move once, before any folder or config

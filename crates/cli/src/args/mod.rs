@@ -36,8 +36,6 @@ mod verbs;
 mod withdraw_spec;
 
 #[cfg(test)]
-mod evidence_sub_verb_tests;
-#[cfg(test)]
 mod find_verb_tests;
 #[cfg(test)]
 mod folder_sub_verb_tests;
