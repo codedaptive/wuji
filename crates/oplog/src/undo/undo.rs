@@ -5,9 +5,9 @@
 //! moved since refused as MovedSince naming the mover and its actor, or no mover when the move was made outside
 //! Wuji; a repeat with the same key returns Repeated and moves once; the new op logged with kind undo
 //! (tests/oplog/undo_restore.rs); a protected ref refused as Protected on a rewind (tests/oplog/protection.rs);
-//! undo of an op that created an evidence ref and of an evidence-fetched op refused as EvidenceRecord with the log
-//! and refs unchanged (tests/oplog/evidence_refs.rs). Integration tests should cover:
-//! NothingToUndo when no done op moved a ref in scope.
+//! undo of an op that created an evidence ref, of an evidence-fetched op and of an op that deleted one (which would
+//! recreate it) refused as EvidenceRecord with the log and refs unchanged (tests/oplog/evidence_refs.rs).
+//! Integration tests should cover: NothingToUndo when no done op moved a ref in scope.
 
 use std::path::Path;
 

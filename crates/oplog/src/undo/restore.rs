@@ -6,8 +6,8 @@
 //! repository: restore to an older value, a delete for a ref absent then, a create for a ref absent now; a repeat
 //! with the same key returns Repeated and moves once; the new op logged with kind restore
 //! (tests/oplog/undo_restore.rs); a protected ref refused as Protected on a rewind (tests/oplog/protection.rs); a
-//! restore naming an evidence ref refused as EvidenceRecord with the log and refs unchanged
-//! (tests/oplog/evidence_refs.rs). Integration tests should cover: UnknownOp for an
+//! restore naming an evidence ref, including a restore that would recreate a deleted one, refused as EvidenceRecord
+//! with the log and refs unchanged (tests/oplog/evidence_refs.rs). Integration tests should cover: UnknownOp for an
 //! op id the log does not hold; ValueUnknown for a ref no done op moved.
 
 use std::path::Path;

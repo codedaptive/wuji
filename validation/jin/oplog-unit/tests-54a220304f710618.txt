@@ -59,6 +59,7 @@ change_id::change_id_from_bytes_tests::all_zero_bytes_give_32_z
 change_id::change_id_from_bytes_tests::every_nibble_value_has_its_letter
 change_id::change_id_from_bytes_tests::high_nibble_comes_first
 change_id::change_id_from_bytes_tests::last_byte_lands_in_last_two_chars
+change_id::change_id_parse_tests::accepts_32_letters_k_to_z_keeping_text
 change_id::change_id_parse_tests::refuses_31_chars
 change_id::change_id_parse_tests::refuses_33_chars
 change_id::change_id_parse_tests::refuses_brace_after_z
@@ -153,6 +154,8 @@ recover::decide_recovery_tests::a_ref_at_neither_value_with_none_at_new_is_faile
 recover::decide_recovery_tests::an_unchanged_delete_whose_ref_now_holds_an_oid_beside_a_changing_move_at_new_is_done
 recover::decide_recovery_tests::an_unchanged_move_alone_is_done
 recover::decide_recovery_tests::an_unchanged_move_beside_a_ref_at_a_third_value_is_failed
+recover::decide_recovery_tests::case_1_changing_move_at_new_beside_unchanged_ref_moved_elsewhere_is_done
+recover::decide_recovery_tests::case_2_only_an_unchanged_ref_moved_elsewhere_is_done
 recover::decide_recovery_tests::every_ref_at_new_is_done
 recover::decide_recovery_tests::every_ref_at_old_is_failed
 recover::decide_recovery_tests::no_moves_is_done
@@ -200,13 +203,6 @@ rename::rename_ref_moves_tests::each_ref_plans_a_create_then_a_delete
 rename::rename_refs_kind_tests::the_refs_step_kind_is_rename_refs
 rename::rename_refs_op_tests::the_op_carries_the_moves_and_a_key_from_the_old_refs
 rename::renamed_ref_name_tests::each_name_maps_to_its_new_name
-secret-04d1b4d497a59f68
-secret-448ef42b57d67cc5
-secret-64848ddbe4b3bf80
-secret-7e2f9621ce7c2ca0
-secret-89968005af365b29
-secret-c8ac56d433e198df
-secret-cd8e1f5368b4bff8
 store::close_record_tests::done_keeps_identity_and_moves
 store::close_record_tests::failed_carries_the_stale_result
 store::decode_op_result_tests::moved
@@ -263,6 +259,7 @@ store::marked::decode_marked_log_tests::a_torn_line_is_kept_by_number
 store::marked::decode_marked_log_tests::an_escaped_line_decodes_whole
 store::marked::decode_marked_log_tests::bad_json_is_malformed_not_torn
 store::marked::decode_marked_log_tests::bad_numbers_and_trailing_text_are_refused
+store::marked::decode_marked_log_tests::bad_utf8_inside_a_line_is_malformed
 store::marked::decode_marked_log_tests::blank_lines_are_skipped_but_counted
 store::marked::decode_marked_log_tests::complete_json_that_is_not_a_record_is_malformed
 store::marked::decode_marked_log_tests::complete_json_with_trailing_text_is_malformed_not_torn
@@ -276,6 +273,7 @@ store::marked::decode_marked_log_tests::records_in_order
 store::marked::decode_marked_log_tests::torn_middle_line_is_skipped_and_numbered
 store::marked::decode_marked_log_tests::torn_tail_is_skipped_and_numbered
 store::marked::decode_marked_log_tests::undecodable_middle_line_is_malformed_with_its_number
+store::marked::decode_marked_log_tests::utf8_cut_short_at_the_line_end_is_torn
 store::marked::encode_marked_record_tests::a_mark_goes_after_the_values
 store::marked::encode_marked_record_tests::encoded_records_read_back
 store::marked::encode_marked_record_tests::round_trips_many_records
@@ -341,6 +339,7 @@ store::plain_log_tests::an_empty_log_stays_empty
 store::plain_log_tests::records_lose_their_values_and_torn_lines_are_kept
 store::take_oid_tests::bad_ids_are_refused_with_their_text
 store::take_oid_tests::missing_or_non_string_is_refused
+store::take_oid_tests::sha1_sha256_and_zero_ids_are_taken
 store::take_optional_oid_tests::absent_key_is_refused
 store::take_optional_oid_tests::bad_id_and_number_are_refused
 store::take_optional_oid_tests::id_is_some
@@ -420,6 +419,7 @@ undo::plan_restore_tests::value_unknown_for_one_ref
 undo::plan_undo_tests::a_created_ref_absent_now_is_moved_since_with_actual_absent
 undo::plan_undo_tests::a_move_that_changes_nothing_is_left_out
 undo::plan_undo_tests::create_is_reversed_to_a_delete
+undo::plan_undo_tests::create_of_a_sha256_ref_is_reversed_to_sixty_four_zeros
 undo::plan_undo_tests::delete_is_reversed_to_a_create
 undo::plan_undo_tests::moved_since_by_a_logged_op_names_the_latest_mover
 undo::plan_undo_tests::moved_with_no_logged_op_names_no_mover
