@@ -1,6 +1,6 @@
-use crate::support::{assert_snapshot_written, blob, formatter_script, run, tree_names, write, Fixture};
-use gitio::{Git, RunOpts};
-use snapshot::{snapshot_formatted, FormatterResult, RefusedFile, DEFAULT_SIZE_CAP};
+use crate::support::{assert_snapshot_written, blob, formatter_script, run, run_with_input, tree_names, write, Fixture};
+use gitio::Git;
+use snapshot::{snapshot_folder_formatted,FormatterResult, RefusedFile, DEFAULT_SIZE_CAP};
 use std::{fs, os::unix::fs::symlink, path::PathBuf};
 use testkit::TestRepo;
 
@@ -10,7 +10,7 @@ fn formatter_gets_only_regular_saved_nonconflicted_changes_not_deleted_refused_e
     let f = Fixture::new(&[("deleted.txt", b"delete me\n"), ("conflicted.txt", b"base conflict\n")]);
     // The submodule is cloned locally from another disposable repo; no network or real-team repository is used.
     let source = TestRepo::new().unwrap();
-    let source_git = Git { repo: source.path.clone(), ..f.git.clone() };
+    let source_git = Git::new(&source.path);
     write(&source.path, "subfile", b"submodule base\n");
     run(&source_git, &["add", "subfile"]);
     run(&source_git, &["commit", "-m", "submodule base"]);
@@ -19,7 +19,7 @@ fn formatter_gets_only_regular_saved_nonconflicted_changes_not_deleted_refused_e
     run(&f.git, &["commit", "-m", "fixture with local submodule"]);
     let head = f.git.rev_parse("HEAD").unwrap().unwrap();
     let module = f.repo.path.join("module");
-    let module_git = Git { repo: module.clone(), ..f.git.clone() };
+    let module_git = Git::new(&module);
     write(&module, "subfile", b"submodule changed\n");
     run(&module_git, &["add", "subfile"]);
     run(&module_git, &["commit", "-m", "submodule change"]);
@@ -41,7 +41,7 @@ fn formatter_gets_only_regular_saved_nonconflicted_changes_not_deleted_refused_e
     assert!(!unmerged.is_empty());
     let index_before = fs::read(f.common.join("index")).unwrap();
     let (formatter, trace) = formatter_script(&f, b"for path in \"$@\"; do printf 'formatted\\n' >\"$path\"; done\n");
-    let saved = snapshot_formatted(&f.git, &f.repo.path, &f.target, &["private/".into()], DEFAULT_SIZE_CAP, Some(&formatter)).unwrap();
+    let saved = snapshot_folder_formatted(&f.repo.path, &f.target, &["private".into()], DEFAULT_SIZE_CAP, Some(&formatter)).unwrap();
     assert_snapshot_written(&f, &saved, &head);
     let formatted = saved.formatted.as_ref().unwrap();
     assert_eq!(formatted.result, FormatterResult::Formatted);
@@ -72,10 +72,11 @@ fn make_unmerged(git: &Git) {
     // Real stage 1/2/3 entries, not a fake StatusPaths; no merge/replay implementation is under test here.
     let mut entries = String::new();
     for (stage, content) in [(1, b"base conflict\n".as_slice()), (2, b"ours\n".as_slice()), (3, b"theirs\n".as_slice())] {
-        let output = git.run(&["hash-object", "-w", "--stdin"], &RunOpts { stdin: Some(content.to_vec()), ..RunOpts::default() }).unwrap();
+        let output = run_with_input(git, &["hash-object", "-w", "--stdin"], content);
+        assert!(output.status.success());
         let oid = std::str::from_utf8(&output.stdout).unwrap().trim_end();
         entries.push_str(&format!("100644 {oid} {stage}\tconflicted.txt\n"));
     }
     run(git, &["update-index", "--force-remove", "conflicted.txt"]);
-    git.run(&["update-index", "--index-info"], &RunOpts { stdin: Some(entries.into_bytes()), ..RunOpts::default() }).unwrap();
+    assert!(run_with_input(git, &["update-index", "--index-info"], entries.as_bytes()).status.success());
 }

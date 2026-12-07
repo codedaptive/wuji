@@ -1,4 +1,6 @@
-//! landing_applied: what land, back_out and publish make of an apply's answer. landing_applied_tests covers it.
+//! landing_applied: what land_batch_with, back_out, commit_files_with_commit_hooks and publish_with_gate make of an
+//! apply's answer.
+//! landing_applied_tests covers it.
 
 use crate::landing::LandError;
 use oplog::{ApplyOutcome, OplogError};

@@ -1,4 +1,4 @@
-//! The report of a folder move that folders::move_folder refused during `mr join`. folders' own Display text is
+//! The report of a folder move that folders::move_folder refused during `ccwuji join`. folders' own Display text is
 //! never printed: it carries next steps that are not cli commands; the facts are folder_error_why's.
 
 use folders::FolderError;
@@ -12,10 +12,10 @@ const OWNER: &str = "this request's folder";
 
 /// `moved` (moved_before's line for the refs the save and the snapshots before the move moved: run_join passes the
 /// save's branch movement with them, finish_pending_move the snapshot's alone) is the first line of each report, then
-/// `before` (what the join already did). Files in the way (MoveRefused) are exit 1 "refused": they
+/// `before` (what the join already did). Files in the way (MoveRefused) are exit 3 "refused": they
 /// are listed, and once they are out of the way the next join, resolve, save or undo finishes the move first, since
-/// the request branch already stands at the new tip. A branch at neither tip (BranchElsewhere) is exit 1
-/// "refused" with folder_error_why's line. Any other variant folder_refusal refuses is exit 1 "refused" with
+/// the request branch already stands at the new tip. A branch at neither tip (BranchElsewhere) is exit 3
+/// "refused" with folder_error_why's line. Any other variant folder_refusal refuses is exit 3 "refused" with
 /// folder_error_why's lines and folder_refusal's next. The rest (Lock, Git, Oplog, DiskProbe, and Io, which
 /// folder_refusal makes a failure) are fallback_report's report with `moved` and `before` ahead of its lines. Every
 /// refusal is owned by this request's folder.
@@ -26,15 +26,15 @@ pub fn move_refusal_report(error: &FolderError, before: Vec<String>, moved: Opti
             lines.push("the folder could not move; these files stand in the way:".to_string());
             lines.extend(paths.iter().map(|path| format!("  {}", path.display())));
             lines.push(
-                "the request branch already stands at the new tip; the next mr join, mr resolve, mr save or mr undo \
+                "the request branch already stands at the new tip; the next ccwuji join, ccwuji resolve, ccwuji save or ccwuji undo \
                  finishes the move first"
                     .to_string(),
             );
-            "move those files out of the way, then mr join".to_string()
+            "move those files out of the way, then ccwuji join".to_string()
         }
         FolderError::BranchElsewhere { .. } => {
             lines.extend(folder_error_why(error));
-            "put the request branch back where mortar left it, then mr join".to_string()
+            "put the request branch back where Wuji left it, then ccwuji join".to_string()
         }
         other => match folder_refusal(other) {
             Some((ExitCode::Refused, next)) => {

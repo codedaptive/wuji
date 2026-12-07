@@ -1,4 +1,4 @@
-//! missing_path_report: a path not at the folder's commit is exit 1, names the path and the commit, says nothing
+//! missing_path_report: a path not at the folder's commit is exit 3, names the path and the commit, says nothing
 //! ran, and is this request's to fix.
 
 use gitio::Oid;
@@ -23,7 +23,7 @@ fn a_missing_path_is_refused_naming_the_path_and_the_commit() {
                 "nothing ran".to_string(),
             ],
             owner: Some("this request".to_string()),
-            next: "mr need <a path the repository holds>".to_string(),
+            next: "ccwuji need <a path the repository holds>".to_string(),
             fields: vec![
                 ("path".to_string(), OutValue::Text("kit/nowhere".to_string())),
                 ("commit".to_string(), OutValue::Text("0123456789abcdef0123456789abcdef01234567".to_string())),

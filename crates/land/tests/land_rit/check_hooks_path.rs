@@ -1,41 +1,32 @@
-//! RITs: Land check_hooks_path -> Gitio Git::run -> real Git config, including --type=path expansion;
+//! RITs: Land check_hooks_path -> Gitio Git::hooks_path_configured -> real Git config, read as written;
 //! a real config read failure also joins HooksPathError::Display/source to GitError::Display.
-//! Each TestRepo owns its config and HOME and removes them on drop; no check installs hooks or writes guard.json.
+//! Each TestRepo owns its config and removes it on drop; no check installs hooks or writes guard.json.
 
 use gitio::Git;
 use land::{check_hooks_path, HooksPathError};
 use std::error::Error;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
-use testkit::TestRepo;
+use testkit::{raw_git, RawGitOpts, TestRepo};
 
 fn repo() -> (TestRepo, Git) {
     let repo = TestRepo::new().unwrap();
     let root = repo.path.canonicalize().unwrap();
-    let git = Git { program: "git".into(), repo: root.clone(), env: vec![
-        ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()), ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
-        ("GIT_CONFIG_COUNT".into(), "0".into()), ("GIT_CONFIG_PARAMETERS".into(), "".into()),
-        ("HOME".into(), root.into_os_string()),
-    ] };
-    (repo, git)
+    (repo, Git::new(root))
 }
 
 fn configure(git: &Git, value: &str) {
-    let output = Command::new("git").arg("-C").arg(&git.repo).args(["config", "core.hooksPath", value])
-        .env_clear().envs(git.env.iter().cloned()).env("PATH", std::env::var_os("PATH").unwrap())
-        .env("LC_ALL", "C").output().unwrap();
-    assert!(output.status.success(), "git config: {output:?}");
+    raw_git(&git.repo, &["config", "core.hooksPath", value], &RawGitOpts::default());
 }
 
 fn checked_without_writes(git: &Git) -> Result<(), HooksPathError> {
-    let config = git.repo.join(".git/config");
+    let config = git.repo.join(".git").join("config");
     let before = fs::read(&config).unwrap();
     let result = check_hooks_path(git);
     assert_eq!(fs::read(config).unwrap(), before);
-    assert!(!git.repo.join(".git/mortar").exists());
-    assert!(!git.repo.join(".git/hooks/reference-transaction").exists());
-    assert!(!git.repo.join(".git/hooks/pre-push").exists());
+    assert!(!git.repo.join(".git").join("wuji").exists());
+    assert!(!git.repo.join(".git").join("hooks").join("reference-transaction").exists());
+    assert!(!git.repo.join(".git").join("hooks").join("pre-push").exists());
     result
 }
 
@@ -84,11 +75,9 @@ fn rit_check_hooks_path_tilde_value_passes_without_creating_hooks() {
 #[test]
 fn rit_check_hooks_path_git_failure_is_not_unset_and_keeps_git_display_and_source() {
     let (_repo, git) = repo();
-    fs::write(git.repo.join(".git/config"), "[broken\n").unwrap();
+    fs::write(git.repo.join(".git").join("config"), "[broken\n").unwrap();
     let error = checked_without_writes(&git).unwrap_err();
     let HooksPathError::Git(inner) = &error else { panic!("expected Git failure, got {error:?}") };
-    assert_eq!(inner.code, Some(128));
-    assert_eq!(inner.args, ["config", "--type=path", "--get", "core.hooksPath"]);
-    assert_eq!(error.to_string(), "git could not read core.hooksPath: git config --type=path --get core.hooksPath: exit code 128: fatal: bad config line 1 in file .git/config");
-    assert_eq!(error.source().unwrap().to_string(), "git config --type=path --get core.hooksPath: exit code 128: fatal: bad config line 1 in file .git/config");
+    assert_eq!(error.to_string(), format!("git could not read core.hooksPath: {inner}"));
+    assert_eq!(error.source().unwrap().to_string(), inner.to_string());
 }

@@ -1,13 +1,15 @@
-//! Owed op/message seams through PUBLIC squash/land/back_out/publish, real Git objects and Oplog records.
+//! Owed op seams through public squash_with_commit_hooks/land_batch_checked/publish_with_push_checked,
+//! real Git objects and Oplog records, with an explicit empty evidence rule.
+//! Single-member and multi-member back-out metadata are checked together in batch_ops.rs.
 //! Normal completed push only: interrupted remote-push outcomes are tested in remote_intents.rs.
-use crate::support::{Fixture, CHANGE_ID};
-use gitio::{Oid, RunOpts};
-use land::{BackOutAnswer, LandAnswer, LandRefs, PublishAnswer, Squash, SquashAnswer};
+use crate::support::{git_out, require_evidence_done, require_publish_done, Fixture, CHANGE_ID, REQUIRE_NONE};
+use gitio::Oid;
+use land::{BatchLandAnswer, LandRefs, PublishAnswer, Squash, SquashAnswer};
 use oplog::{KillPidProbe, LockName, OpPhase, OpRecord, OpResult, RefMove};
 use std::{fmt::Debug, time::{SystemTime, UNIX_EPOCH}};
 
 const ACTOR: &str = "land-rit-2";
-const SQUASH_REF: &str = "refs/mortar/squash/core";
+const SQUASH_REF: &str = "refs/wuji/squash/core";
 const INTEGRATION: &str = "refs/heads/integration";
 pub(super) fn refs() -> LandRefs { LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() } }
 fn now() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() }
@@ -16,18 +18,18 @@ pub(super) fn locked<T, E: Debug>(f: &Fixture, work: impl FnOnce() -> Result<T, 
         oplog::recover(&f.git, &f.common).unwrap(); work()
     }).unwrap()
 }
-pub(super) fn raw(f: &Fixture, args: &[&str]) { f.git.run(args, &RunOpts::default()).unwrap(); }
+pub(super) fn raw(f: &Fixture, args: &[&str]) { git_out(&f.git.repo, args, None); }
 fn records(f: &Fixture, kind: &str) -> Vec<OpRecord> {
     oplog::read_op_log(&f.common).unwrap().records.into_iter().filter(|r| r.kind == kind).collect()
 }
 fn made(f: &Fixture) -> Squash {
-    let answer = locked(f, || land::squash(&f.git, &refs(), "core", ACTOR));
+    let answer = locked(f, || land::squash_with_commit_hooks(&f.git, &refs(), "core", ACTOR, None));
     let SquashAnswer::Made(squash) = answer else { panic!("fresh fixture must make a squash: {answer:?}") };
     squash
 }
 fn landed(f: &Fixture, squash: &Squash) -> Oid {
-    let answer = locked(f, || land::land(&f.git, &refs(), squash, ACTOR));
-    let LandAnswer::Landed { integration } = answer else { panic!("fixture must land: {answer:?}") };
+    let answer = locked(f, || land::land_batch_checked(&f.git, &refs(), squash, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done));
+    let BatchLandAnswer::Landed { integration } = answer else { panic!("fixture must land: {answer:?}") };
     integration
 }
 
@@ -53,8 +55,8 @@ fn rit_a_remade_squash_moves_the_ref_from_the_prior_commit() {
     let f = Fixture::new(); let old = f.git.read_ref(SQUASH_REF).unwrap().unwrap();
     let before = now(); let squash = made(&f); let after = now();
     assert_eq!(squash.change_id.as_str(), CHANGE_ID);
-    assert_op(&f, "land-squash", &format!("land-squash:refs/mortar/squash/core:{old}:{}", squash.commit),
-        &format!("squash moves refs/mortar/squash/core from {old} to {}", squash.commit),
+    assert_op(&f, "land-squash", &format!("land-squash:refs/wuji/squash/core:{old}:{}", squash.commit),
+        &format!("squash moves refs/wuji/squash/core from {old} to {}", squash.commit),
         RefMove { refname: SQUASH_REF.into(), old: Some(old), new: squash.commit.clone() }, before, after);
     assert_eq!(f.git.read_ref(SQUASH_REF).unwrap(), Some(squash.commit));
 }
@@ -63,24 +65,25 @@ fn rit_a_remade_squash_moves_the_ref_from_the_prior_commit() {
 fn rit_a_first_squash_creates_the_ref() {
     let f = Fixture::new(); raw(&f, &["update-ref", "-d", SQUASH_REF]);
     let before = now(); let squash = made(&f); let after = now();
-    assert_op(&f, "land-squash", &format!("land-squash:refs/mortar/squash/core:none:{}", squash.commit),
-        &format!("squash moves refs/mortar/squash/core from nothing to {}", squash.commit),
+    assert_op(&f, "land-squash", &format!("land-squash:refs/wuji/squash/core:none:{}", squash.commit),
+        &format!("squash moves refs/wuji/squash/core from nothing to {}", squash.commit),
         RefMove { refname: SQUASH_REF.into(), old: None, new: squash.commit.clone() }, before, after);
     assert_eq!(f.git.read_ref(SQUASH_REF).unwrap(), Some(squash.commit));
 }
 
 #[test]
-fn rit_squash_identical_move_inputs_make_different_attempt_keys() {
+fn rit_two_squash_attempts_from_the_same_ref_get_their_own_op_ids_and_keys() {
+    // Two squashes from the same prior ref each log their own op ID, and each key names that attempt's commit and op ID.
     let f = Fixture::new(); let old = f.git.read_ref(SQUASH_REF).unwrap().unwrap();
     let first = made(&f);
-    // Restore only this disposable fixture's prior ref, so both public attempts have identical move inputs.
+    // Restore only this disposable fixture's prior ref, so both public attempts move from the same commit.
     raw(&f, &["update-ref", SQUASH_REF, old.as_str()]);
-    let second = made(&f); assert_eq!(first.commit, second.commit);
+    let second = made(&f);
     let read = records(&f, "land-squash"); assert_eq!(read.len(), 4);
-    assert_eq!(read[0].moves, read[2].moves); assert_eq!(read[0].reason, read[2].reason);
     assert_ne!(read[0].op_id, read[2].op_id); assert_ne!(read[0].key, read[2].key);
-    for record in [&read[0], &read[2]] {
-        assert_eq!(record.key, format!("land-squash:refs/mortar/squash/core:{old}:{}:{}", first.commit, record.op_id));
+    for (record, squash) in [(&read[0], &first), (&read[2], &second)] {
+        assert_eq!(record.key, format!("land-squash:refs/wuji/squash/core:{old}:{}:{}", squash.commit, record.op_id));
+        assert_eq!(record.moves, vec![RefMove { refname: SQUASH_REF.into(), old: Some(old.clone()), new: squash.commit.clone() }]);
     }
 }
 
@@ -92,19 +95,6 @@ fn rit_a_landing_moves_integration_from_origin_to_the_landed_commit() {
         &format!("land kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk moves refs/heads/integration from {base} to {new}"),
         RefMove { refname: INTEGRATION.into(), old: Some(base), new: new.clone() }, before, after);
     assert_eq!(f.git.read_ref(INTEGRATION).unwrap(), Some(new));
-}
-
-#[test]
-fn rit_a_back_out_moves_integration_from_the_landed_commit_to_origin() {
-    let f = Fixture::new(); let base = f.git.read_ref("refs/heads/main").unwrap().unwrap(); let squash = made(&f);
-    let new = landed(&f, &squash); let before = now();
-    let answer = locked(&f, || land::back_out(&f.git, &refs(), ACTOR)); let after = now();
-    let BackOutAnswer::BackedOut { change_id } = answer else { panic!("expected back-out: {answer:?}") };
-    assert_eq!(change_id.as_str(), CHANGE_ID);
-    assert_op(&f, "land-back-out", &format!("land-back-out:refs/heads/integration:{new}:{base}"),
-        &format!("land-back-out kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk moves refs/heads/integration from {new} to {base}"),
-        RefMove { refname: INTEGRATION.into(), old: Some(new), new: base.clone() }, before, after);
-    assert_eq!(f.git.read_ref(INTEGRATION).unwrap(), Some(base));
 }
 
 #[test]
@@ -129,7 +119,7 @@ fn rit_the_push_intent_moves_the_origin_branch_from_expected_to_new() {
     raw(&f, &["remote", "add", "origin", remote.to_str().unwrap()]);
     raw(&f, &["push", "--quiet", "origin", &format!("{base}:refs/heads/main")]);
     let squash = made(&f); let new = landed(&f, &squash); let before = now();
-    let answer = locked(&f, || land::publish(&f.git, &refs(), ACTOR)); let after = now();
+    let answer = locked(&f, || land::publish_with_push_checked(&f.git, &refs(), ACTOR, true, Some(&REQUIRE_NONE)).map(require_publish_done)); let after = now();
     assert_eq!(answer, PublishAnswer::Published { origin: new.clone() });
     assert_op(&f, "publish-push", &format!("publish-push:origin:refs/heads/main:{base}:{new}"),
         &format!("publish-push kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk moves refs/heads/main from {base} to {new}"),
@@ -139,18 +129,6 @@ fn rit_the_push_intent_moves_the_origin_branch_from_expected_to_new() {
     assert_eq!(push_records.len(), 2);
     for record in push_records { assert_eq!(record.remote.as_deref(), Some("origin")); }
     assert_eq!(f.git.read_ref("refs/heads/main").unwrap(), Some(new.clone()));
-    let remote_git = gitio::Git { repo: remote, ..f.git.clone() };
+    let remote_git = gitio::Git::new(remote);
     assert_eq!(remote_git.read_ref("refs/heads/main").unwrap(), Some(new));
-}
-
-#[test]
-fn rit_landing_message_names_the_change_id_and_zone_with_a_trailing_newline() {
-    let f = Fixture::new(); let base = f.git.read_ref("refs/heads/main").unwrap().unwrap(); let squash = made(&f);
-    let tree = f.git.commit_info(&base).unwrap().tree;
-    // An independent origin commit forces the merge-landing path that emits landing_message.
-    let origin = f.git.commit_tree(&tree, &[base], "independent origin commit\n", None, None).unwrap();
-    raw(&f, &["update-ref", "refs/heads/main", origin.as_str()]); raw(&f, &["update-ref", INTEGRATION, origin.as_str()]);
-    let new = landed(&f, &squash); let info = f.git.commit_info(&new).unwrap();
-    assert_eq!(info.parents, vec![origin, squash.commit]);
-    assert_eq!(info.message, "land kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk (core)\n");
 }

@@ -1,25 +1,13 @@
-//! Git::update_refs: move several refs at once, all or none. It only runs git, so it has no unit tests;
-//! tests/update_refs.rs covers it: a clean move of several refs, and a stale expected value answering Stale naming
-//! the ref with nothing moved.
+//! Git::update_refs: move several refs at once, all or none, with no operation label. Its conversions are covered by
+//! ref_moves_from_updates_tests and update_refs_outcome_from_move_tests; ccvcslib's tests prove the transaction.
 
-use crate::classify_update_refs::classify_update_refs;
-use crate::update_refs_stdin::update_refs_stdin;
-use crate::{Git, GitError, RefUpdate, RunOpts, UpdateRefsOutcome};
+use crate::{Git, GitError, RefUpdate, UpdateRefsOutcome};
 
 impl Git {
     /// Moves every ref in `updates` or none of them, each only if it holds its expected old value. Returns Stale
-    /// naming the first refused ref in update order; any other failure is returned as a GitError.
+    /// naming the first refused ref in update order; any other failure is returned as a GitError. The same as
+    /// update_refs_labelled with no label.
     pub fn update_refs(&self, updates: &[RefUpdate]) -> Result<UpdateRefsOutcome, GitError> {
-        let stdin = update_refs_stdin(updates)?;
-        classify_update_refs(
-            self.run(
-                &["update-ref", "--stdin", "-z"],
-                &RunOpts {
-                    stdin: Some(stdin),
-                    ..RunOpts::default()
-                },
-            ),
-            updates,
-        )
+        self.update_refs_labelled(updates, None)
     }
 }

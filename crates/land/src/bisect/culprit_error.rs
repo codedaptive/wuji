@@ -3,13 +3,13 @@
 //! Display texts: culprit_error_display_tests cover NotALanding and Trailers.
 
 use gitio::Oid;
-use oplog::MortarTrailerError;
+use oplog::WujiTrailerError;
 
 /// A failure reading the culprit from a landing commit.
 #[derive(Debug)]
 pub enum CulpritError {
     /// The commit has neither one parent (a fast-forward) nor two (a merge).
     NotALanding { commit: Oid, parents: usize },
-    /// The squash's Mortar trailers could not be read.
-    Trailers(MortarTrailerError),
+    /// The squash's Wuji trailers could not be read.
+    Trailers(WujiTrailerError),
 }

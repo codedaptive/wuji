@@ -4,6 +4,15 @@ What each version of Code Chi Wuji does, for the people and agents who use it. V
 
 Versions up to 0.3.0 shipped before the project took the Code Chi Wuji name, with the program under an earlier name. The entries below are written with today's command, `ccwuji`; the verbs, flags, output and exit codes are as each version had them.
 
+## 0.4.0
+
+**The program is `ccwuji`, and a repository moves to Wuji's names on its own.**
+
+- **One program, `ccwuji`.** The earlier `mr` and `mortar` programs, the short-name link and `--short-name` are gone. `ccwuji --version` prints `ccwuji <version> <commit>`. `ccwuji install` places `ccwuji` only and leaves an earlier install alone.
+- **Wuji's names in the repository.** State lives in `<git common dir>/wuji/`, a folder's record and a paused join in `wuji-folder.json` and `wuji-join.json`, the hidden refs under `refs/wuji/` and backups under `refs/wuji-backup/`. New commits carry `Wuji-Change-Id`, `Wuji-Request`, `Wuji-Zone` and `Wuji-Squash-Of`.
+- **No step by hand for a repository used by 0.3.0.** The first `ccwuji` command that opens it moves the state folder and its files, rewrites the guard hooks Wuji wrote, then moves the refs, in that order; a kill part way is finished by the next command. Commits made before keep their `Mortar-` trailers and are read as the same; a `merge=mortar-regenerate` attribute is read as `merge=wuji-regenerate`. With both an old and a new state folder present, the command refuses and changes nothing.
+- **New exit codes.** 0 done (or already done), 1 conflict, 2 usage or configuration (a command line that cannot be read, a command run outside a git repository, or a config that is missing or cannot be read), 3 refused, 4 busy, 5 failure. Up to 0.3.0 a refusal exited 1, a conflict 2, busy 3 and a usage error 4: a script that reads the exit code needs the new numbers. `ccwuji help` lists them.
+
 ## 0.3.0 — 2026-11-23
 
 **Landing gains a message, a withdraw and a local-only publish; request folders share build output.**

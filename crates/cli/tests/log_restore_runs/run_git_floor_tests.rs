@@ -1,54 +1,85 @@
-//! The real git version read wired by shell/run.rs into the floor check, through the built mr binary.
+//! The real git version read wired by shell/run.rs into the floor check, through the built ccwuji binary.
 //! They run the built binary as a child process.
 
-use crate::support::{actual_git, script, shim_path, OwnDir};
+use crate::support::OwnDir;
 use std::fs;
 use std::process::{Command, Output};
+use testkit::{path_with_first, write_git_path_shim};
 
-fn join_with_git_version(version: &str) -> Output {
-    let real_git = actual_git();
-    let real_git = real_git.to_str().expect("real git path is not UTF-8").replace('\'', "'\\''");
-
+fn ccwuji_with_git_version(version: &str, words: &[&str]) -> Output {
     let temp = OwnDir::new();
     let root = &temp.0;
+    // The child's TMPDIR, TMP and TEMP, outside `root` so ccvcslib's git-slots folder never lands in it.
+    let tmp = OwnDir::new();
     let bin = root.join("bin");
     let work = root.join("work");
     fs::create_dir(&bin).unwrap();
     fs::create_dir(&work).unwrap();
-    script(
-        &bin.join("git"),
+    // The shim answers `version` or `--version` after leading `-c <name>=<value>` or `-C <dir>` pairs and
+    // one-word global options; ccvcslib asks `git -c diff.autoRefreshIndex=false version`. A global option
+    // with a separate value other than -c/-C (`--git-dir <path>`, `--work-tree <path>`) is not skipped, and
+    // such a call goes to real git.
+    write_git_path_shim(
+        &bin,
         format!(
-            "#!/bin/sh\nif {{ [ \"$1\" = -C ] && [ \"$3\" = version ]; }} || [ \"$1\" = --version ] || [ \"$1\" = version ]; then\n  printf 'git version {version}\\n'\n  exit 0\nfi\nexec '{real_git}' \"$@\"\n"
+            r#"skip=
+for a in "$@"; do
+  if [ -n "$skip" ]; then skip=; continue; fi
+  case "$a" in
+    --version|version) printf 'git version {version}\n'; exit 0 ;;
+    -c|-C) skip=1 ;;
+    -*) ;;
+    *) break ;;
+  esac
+done
+exec "$real_git" "$@"
+"#
         )
         .as_bytes(),
-    );
-    Command::new(env!("CARGO_BIN_EXE_mr"))
-        .args(["join", "--json"])
+    )
+    .unwrap();
+    Command::new(env!("CARGO_BIN_EXE_ccwuji"))
+        .args(words)
         .current_dir(work)
         .env_clear()
-        .env("PATH", shim_path(&bin))
-        .env("HOME", root)
-        .env("TMPDIR", root)
+        .env("PATH", path_with_first(&bin))
+        .env("HOME", root).env("USERPROFILE", root)
+        .env("TMPDIR", &tmp.0)
+        .env("TMP", &tmp.0).env("TEMP", &tmp.0)
         .env("GIT_CEILING_DIRECTORIES", root)
         .output()
-        .expect("could not run the built mr binary")
+        .expect("could not run the built ccwuji binary")
 }
 
 #[test]
-fn mr_join_with_git_2_45_is_refused_by_the_floor_before_any_folder_read() {
-    let output = join_with_git_version("2.45.2");
-    assert_eq!(output.status.code(), Some(1));
+fn ccwuji_join_with_git_2_45_is_refused_by_the_floor_before_any_folder_read() {
+    let output = ccwuji_with_git_version("2.45.2", &["join", "--json"]);
+    assert_eq!(output.status.code(), Some(3));
     let stdout = String::from_utf8(output.stdout).unwrap();
-    assert_eq!(stdout, "{\"verb\":\"join\",\"ok\":false,\"outcome\":\"refused\",\"exit\":1,\"next\":\"install git 2.46 or newer, then repeat the command\",\"lines\":[\"git 2.45.2 found; mortar needs git 2.46 or newer\"],\"owner\":\"this machine's git\"}\n");
-    assert!(!stdout.contains("not-a-folder"));
+    assert_eq!(stdout, "{\"verb\":\"join\",\"ok\":false,\"outcome\":\"refused\",\"exit\":3,\"next\":\"install git 2.46 or newer, then run ccwuji join again\",\"lines\":[\"git 2.45.2 found; ccwuji needs git 2.46 or newer\"],\"owner\":\"this machine's git\"}\n");
+    assert!(!stdout.contains("not-a-repository"));
 }
 
 #[test]
-fn mr_join_with_git_2_46_is_refused_as_not_a_folder() {
-    let output = join_with_git_version("2.46.0");
-    assert_eq!(output.status.code(), Some(1));
-    let stdout = String::from_utf8(output.stdout).unwrap();
-    assert!(stdout.contains("\"outcome\":\"not-a-folder\""), "{stdout}");
-    assert!(stdout.contains("\"next\":\"run mr join inside a folder Mortar made\""), "{stdout}");
-    assert!(!stdout.contains("mortar needs git"));
+fn ccwuji_join_with_git_2_46_outside_a_repository_is_usage_not_a_repository() {
+    for words in [vec!["join", "--json"], vec!["join"]] {
+        let output = ccwuji_with_git_version("2.46.0", &words);
+        assert_eq!(output.status.code(), Some(2), "{words:?}: {output:?}");
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        if words.contains(&"--json") { assert!(stdout.contains("\"outcome\":\"not-a-repository\""), "{stdout}"); }
+        assert!(stdout.contains("run ccwuji join inside the git repository"), "{stdout}");
+        assert!(!stdout.contains("ccwuji needs git"));
+    }
+}
+
+#[test]
+fn ccwuji_log_outside_a_repository_is_usage_not_a_repository() {
+    for words in [vec!["log", "--json"], vec!["log"]] {
+        let output = ccwuji_with_git_version("2.46.0", &words);
+        assert_eq!(output.status.code(), Some(2), "{words:?}: {output:?}");
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        if words.contains(&"--json") { assert!(stdout.contains("\"outcome\":\"not-a-repository\""), "{stdout}"); }
+        assert!(stdout.contains("whoever sets up Wuji in this repository"), "{stdout}");
+        assert!(stdout.contains("run ccwuji log inside the git repository"), "{stdout}");
+    }
 }

@@ -1,25 +1,57 @@
 use crate::json::{check, Report};
+mod hook_script;
+// Only the hook tests' targets call it (across_kits, folder_runs, land_runs, save_join_runs); the other targets that
+// share this module (guard_runs, log_restore_runs, rename_runs, resolve_runs, status_need_runs, validation) do not.
+#[allow(unused_imports)]
+pub use hook_script::write_hook;
 mod fixture_config;
+pub mod fixture_partners;
 mod fixture_formatter;
 mod fixture_plain;
 mod fixture_zone;
+mod child_env;
+pub use child_env::CHILD_ENV;
+mod pass_testkit_real_git;
+// The kill-shim tests' targets call it (folder_runs, log_restore_runs, status_need_runs, across_kits); the other
+// targets that share this module (guard_runs, land_runs, rename_runs, resolve_runs, save_join_runs, validation) do
+// not.
+#[allow(unused_imports)]
+pub use pass_testkit_real_git::pass_testkit_real_git;
+mod set_identity;
+pub use set_identity::set_identity;
+mod stdin;
+pub use stdin::stdin;
 mod write_fixture_config;
+mod write_fixture_rule;
+mod ample_free_disk;
+// Named directly by the targets that build their own FolderSetup (folder_runs, log_restore_runs); setup uses it for
+// the rest.
+#[allow(unused_imports)]
+pub use ample_free_disk::AmpleFreeDisk;
 pub use fixture_config::FixtureConfig as Config;
 pub use fixture_formatter::FixtureFormatter as FormatterConfig;
 pub use fixture_zone::FixtureZone as ZoneConfig;
 pub use write_fixture_config::write_fixture_config;
-use folders::{DfFreeDisk, FolderSetup, SweepEstimate};
-use gitio::{Git, Oid, RunOpts};
+// Only guard_runs (guard_evidence.rs) and land_runs (land_flow/fixture.rs) call it directly; the other targets that
+// share this module (across_kits, folder_runs, log_restore_runs, rename_runs, resolve_runs, save_join_runs,
+// status_need_runs, validation) do not.
+#[allow(unused_imports)]
+pub use write_fixture_rule::write_fixture_rule;
+use folders::{FolderSetup, SweepEstimate};
+use gitio::{Git, Oid};
 use oplog::{with_lock, HeldLockError, KillPidProbe, LockName};
-use std::{collections::BTreeMap, ffi::OsString, fs, os::unix::fs::PermissionsExt, path::{Path, PathBuf}, process::{Command, Output, Stdio}, sync::atomic::{AtomicU64, Ordering}};
+use std::{collections::BTreeMap, fs, path::{Path, PathBuf}, process::{Command, Output, Stdio}, sync::atomic::{AtomicU64, Ordering}};
+use testkit::{raw_git, RawGitOpts};
 
 pub const REQUEST: &str = "refs/heads/req/core/task";
 pub const ZONE: &str = "refs/heads/zone/core";
-pub const SNAP: &str = "refs/mortar/snap/core/task";
+pub const SNAP: &str = "refs/wuji/snap/core/task";
 
 pub struct Fixture {
     pub root: PathBuf, pub git: Git, pub common: PathBuf, pub request: PathBuf, pub zone: PathBuf,
     pub base: Oid, pub init_args: Config, _owned: OwnDir,
+    /// The children's TMPDIR, TMP and TEMP, outside the repository so ccvcslib's git-slots folder never lands in it.
+    pub tmp: OwnDir,
 }
 impl Fixture {
     pub fn new() -> Self {
@@ -30,12 +62,13 @@ impl Fixture {
         oplog::recover(&git, &common).unwrap();
         folders::make_request_folder(&setup(&git, &request), "core", "task", &paths).unwrap();
         let init_args = configure_main(&git);
-        Self { root, git, common, request, zone, base, init_args, _owned: owned }
+        Self { root, git, common, request, zone, base, init_args, _owned: owned, tmp: OwnDir::new() }
     }
     pub fn command(&self, cwd: &Path, args: &[&str]) -> Command {
-        let mut c = Command::new(env!("CARGO_BIN_EXE_mortar"));
-        c.current_dir(cwd).env_clear().envs(self.git.env.iter().cloned())
-            .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &self.root).env("TMPDIR", &self.root)
+        let mut c = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
+        c.current_dir(cwd).env_clear().envs(CHILD_ENV)
+            .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &self.root).env("USERPROFILE", &self.root).env("TMPDIR", &self.tmp.0)
+            .env("TMP", &self.tmp.0).env("TEMP", &self.tmp.0)
             .env("CODETEAM_SESSION", "harness").args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
         c
     }
@@ -50,11 +83,11 @@ impl Fixture {
             r.record.phase == oplog::OpPhase::Done && r.record.moves.iter().any(|m| m.refname == REQUEST)
         }).expect("a real request move in this fixture")
     }
-    pub fn local(&self) -> Git { Git { repo: self.request.clone(), ..self.git.clone() } }
+    pub fn local(&self) -> Git { Git::new(self.request.clone()) }
     pub fn head(&self) -> Oid { self.git.read_ref(REQUEST).unwrap().unwrap() }
     pub fn records(&self) -> Vec<oplog::OpRecord> { oplog::read_op_log(&self.common).unwrap().records }
     pub fn log(&self) -> Option<Vec<u8>> { fs::read(oplog::oplog_path(&self.common)).ok() }
-    pub fn lock_path(&self) -> PathBuf { self.common.join("mortar/locks/join-core.lock") }
+    pub fn lock_path(&self) -> PathBuf { self.common.join("wuji/locks/join-core.lock") }
     pub fn write(&self, path: &str, bytes: &[u8]) { write(&self.request, path, bytes); }
     pub fn blob(&self, object: &Oid, path: &str) -> Vec<u8> { raw(&self.git, &["show", &format!("{object}:{path}")]) }
     pub fn save_topic(&self) -> Oid {
@@ -66,14 +99,15 @@ impl Fixture {
         raw(&self.git, &["update-ref", ZONE, next.as_str()]); next
     }
     pub fn commit(&self, parent: &Oid, edits: &[(&str, &[u8])], message: &str) -> Oid {
-        let opts = RunOpts { env: vec![("GIT_INDEX_FILE".into(), self.common.join("validation-oracle-index").into_os_string())], ..RunOpts::default() };
-        self.git.run(&["read-tree", parent.as_str()], &opts).unwrap();
+        let repo = &self.git.repo;
+        let index = RawGitOpts { env: vec![("GIT_INDEX_FILE".into(), self.common.join("validation-oracle-index").into())], ..Default::default() };
+        raw_git(repo, &["read-tree", parent.as_str()], &index);
         for (path, bytes) in edits {
-            let id = oid(&self.git.run(&["hash-object", "-w", "--stdin"], &RunOpts { stdin: Some(bytes.to_vec()), ..RunOpts::default() }).unwrap().stdout);
-            self.git.run(&["update-index", "--add", "--cacheinfo", "100644", id.as_str(), path], &opts).unwrap();
+            let id = oid(&raw_git(repo, &["hash-object", "-w", "--stdin"], &stdin(bytes)).stdout);
+            raw_git(repo, &["update-index", "--add", "--cacheinfo", "100644", id.as_str(), path], &index);
         }
-        let tree = oid(&self.git.run(&["write-tree"], &opts).unwrap().stdout);
-        self.git.commit_tree(&tree, std::slice::from_ref(parent), message, None, None).unwrap()
+        let tree = oid(&raw_git(repo, &["write-tree"], &index).stdout);
+        oid(&raw_git(repo, &["commit-tree", tree.as_str(), "-p", parent.as_str()], &stdin(message.as_bytes())).stdout)
     }
     pub fn pending_rebase(&self) -> (Oid, Oid, Oid) {
         let old = self.save_topic(); let zone = self.advance_zone(false);
@@ -91,19 +125,12 @@ impl Fixture {
          raw(&self.local(), &["ls-files", "--stage", "-z"]), self.log(), fs::read(self.request.join("src/file")).unwrap())
     }
 }
-/// The isolated git environment and the main repository with its base commit, shared by every constructor.
+/// The main repository, with an identity in its own config, and its base commit, shared by every constructor.
 fn main_repo() -> (OwnDir, Git, Oid) {
     let owned = OwnDir::new(); let main = owned.0.join("main");
-    let mut git = Git::new(&owned.0);
-    git.env = vec![
-        ("GIT_CONFIG_NOSYSTEM".into(), "1".into()), ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
-        ("GIT_AUTHOR_NAME".into(), "CLI Validation Author".into()), ("GIT_AUTHOR_EMAIL".into(), "author@example.invalid".into()),
-        ("GIT_AUTHOR_DATE".into(), "1700000000 +0000".into()),
-        ("GIT_COMMITTER_NAME".into(), "CLI Validation Committer".into()), ("GIT_COMMITTER_EMAIL".into(), "committer@example.invalid".into()),
-        ("GIT_COMMITTER_DATE".into(), "1700000100 +0000".into()),
-    ];
-    git.run(&["init", "-q", "--initial-branch=main", main.to_str().unwrap()], &RunOpts::default()).unwrap();
-    git.repo = main;
+    raw_git(&owned.0, &["init", "-q", "--initial-branch=main", main.to_str().unwrap()], &RawGitOpts::default());
+    set_identity(&main);
+    let git = Git::new(main);
     write(&git.repo, "root.txt", b"root\n"); write(&git.repo, "src/file", b"base\n"); write(&git.repo, "sub/keep", b"keep\n");
     raw(&git, &["add", "-A"]); raw(&git, &["commit", "-qm", "base"]);
     let base = git.rev_parse("HEAD").unwrap().unwrap();
@@ -119,23 +146,25 @@ fn configure_main(git: &Git) -> Config {
     config
 }
 pub fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a> {
-    FolderSetup { git, path: path.into(), floor_bytes: 0, sweep: SweepEstimate { bytes: 0, reason: None }, disk: &DfFreeDisk, pids: &KillPidProbe, actor: "validation-fixture".into() }
+    FolderSetup { git, path: path.into(), floor_bytes: 0, sweep: SweepEstimate { bytes: 0, reason: None }, disk: &AmpleFreeDisk, pids: &KillPidProbe, actor: "validation-fixture".into() }
 }
-pub fn raw(git: &Git, args: &[&str]) -> Vec<u8> { git.run(args, &RunOpts::default()).unwrap().stdout }
+/// `git <args>` in `git`'s repository (testkit's raw_git), its stdout; it panics with git's stderr when git fails.
+pub fn raw(git: &Git, args: &[&str]) -> Vec<u8> { raw_git(&git.repo, args, &RawGitOpts::default()).stdout }
 pub fn oid(bytes: &[u8]) -> Oid { Oid::parse(std::str::from_utf8(bytes).unwrap().trim_end()).unwrap() }
 pub fn write(root: &Path, name: &str, bytes: &[u8]) { let path = root.join(name); fs::create_dir_all(path.parent().unwrap()).unwrap(); fs::write(path, bytes).unwrap(); }
-pub fn script(path: &Path, bytes: &[u8]) { fs::write(path, bytes).unwrap(); fs::set_permissions(path, fs::Permissions::from_mode(0o700)).unwrap(); }
-pub fn actual_git() -> PathBuf {
-    std::env::split_paths(&std::env::var_os("PATH").unwrap()).map(|p| p.join("git")).find(|p| p.is_file()).unwrap().canonicalize().unwrap()
+// An exec bit: the file is run directly as a program, which Windows does by extension, not by a mode bit.
+#[cfg(unix)]
+pub fn script(path: &Path, bytes: &[u8]) {
+    use std::os::unix::fs::PermissionsExt;
+    fs::write(path, bytes).unwrap(); fs::set_permissions(path, fs::Permissions::from_mode(0o700)).unwrap();
 }
-pub fn shim_path(dir: &Path) -> OsString { std::env::join_paths(std::iter::once(dir.to_path_buf()).chain(std::env::split_paths(&std::env::var_os("PATH").unwrap()))).unwrap() }
 pub struct OwnDir(pub PathBuf);
 impl OwnDir {
     pub fn new() -> Self {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         loop {
-            let path = std::env::temp_dir().join(format!("mortar-cli-validation-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
-            match fs::create_dir(&path) { Ok(()) => return Self(path.canonicalize().unwrap()), Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue, Err(e) => panic!("temp directory: {e}") }
+            let path = std::env::temp_dir().join(format!("wuji-cli-validation-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+            match fs::create_dir(&path) { Ok(()) => return Self(gitio::git_path(&path.canonicalize().unwrap())), Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue, Err(e) => panic!("temp directory: {e}") }
         }
     }
 }

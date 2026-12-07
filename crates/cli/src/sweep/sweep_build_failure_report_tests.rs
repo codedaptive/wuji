@@ -14,7 +14,7 @@ use crate::report::{ExitCode, OutValue, Report};
 const FIRST: &str = "the refs listed were deleted; clearing the idle build dirs failed";
 
 fn deleted() -> Vec<String> {
-    vec!["refs/mortar/replayed/gone/abc".to_string(), "refs/t3/old".to_string()]
+    vec!["refs/wuji/replayed/gone/abc".to_string(), "refs/t3/old".to_string()]
 }
 
 fn expected(why: &str) -> Report {
@@ -24,7 +24,7 @@ fn expected(why: &str) -> Report {
         outcome: "failed".to_string(),
         lines: vec![
             FIRST.to_string(),
-            "deleted refs/mortar/replayed/gone/abc".to_string(),
+            "deleted refs/wuji/replayed/gone/abc".to_string(),
             "deleted refs/t3/old".to_string(),
             why.to_string(),
         ],
@@ -32,7 +32,7 @@ fn expected(why: &str) -> Report {
         next: "repeat the same command".to_string(),
         fields: vec![(
             "deleted".to_string(),
-            OutValue::Texts(vec!["refs/mortar/replayed/gone/abc".to_string(), "refs/t3/old".to_string()]),
+            OutValue::Texts(vec!["refs/wuji/replayed/gone/abc".to_string(), "refs/t3/old".to_string()]),
         )],
     }
 }
@@ -80,4 +80,13 @@ fn it_never_says_nothing_half_done_is_left() {
         assert!(!report.lines.iter().any(|line| line.contains("nothing half-done")), "{report:?}");
         assert_eq!(report.exit as i32, 5);
     }
+}
+
+#[test]
+fn a_step_refused_lists_the_deleted_refs_then_folder_error_whys_line() {
+    let error = FolderError::StepRefused { why: "git worktree remove: contains untracked files".to_string() };
+    assert_eq!(
+        sweep_build_failure_report(&deleted(), &error),
+        expected("refused by its step: git worktree remove: contains untracked files")
+    );
 }

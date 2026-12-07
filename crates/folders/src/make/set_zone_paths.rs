@@ -12,17 +12,18 @@ use gitio::Git;
 use oplog::PidProbe;
 
 use super::skip_refill::skip_refill;
-use super::{git_cone, read_folder_record, with_folders_lock, write_folder_record, zone_paths_record, FolderError};
+use super::{git_cone, read_record_and_partners, with_folders_lock, write_folder_record, zone_paths_record, FolderError};
 use crate::plan::sparse_paths;
 use crate::record::FolderRecord;
 
 /// Sets the zone folder at `folder` to hold `paths`: the zone's paths, its in-repo dependencies and the root build
 /// files, given by the caller and cleaned by sparse_paths, which refuses a bad path as Plan before anything runs.
-/// Under the folders lock, keyed `folders:zone-paths:<git dir>`: reads the folder's record, refusing a worktree
-/// with none as NotAFolder and a record that is not a zone folder's as DifferentFolder; refuses a folder whose
-/// index has unmerged entries as NotSaved; then writes the record with work_order_paths set to the cleaned paths
-/// and needed_paths cleared, unless it already says so, and sets the cone to those paths without the top-level
-/// files (git_cone; cone mode checks those out anyway). Every refusal before the record is written leaves the
+/// Under the folders lock, keyed `folders:zone-paths:<git dir>`: reads the folder's record and volume, refusing a
+/// worktree with none as NotAFolder and a record that is not a zone folder's as DifferentFolder; refuses a folder
+/// whose index has unmerged entries as NotSaved; then writes the record with work_order_paths set to the cleaned
+/// paths and needed_paths cleared, keeping the volume it read (a zone record has no partners), unless it already
+/// says so, and sets the cone to git_cone of those paths (top-level files left out, nested files as their parent
+/// folder). Every refusal before the record is written leaves the
 /// record, index and files as they were; a git failure after it leaves the record naming the new paths, and a
 /// repeat with the same paths finishes the cone. Returns the record as it now is.
 ///
@@ -33,7 +34,7 @@ use crate::record::FolderRecord;
 /// same paths finishes it: the record is left unchanged and the cone set again, which is safe to repeat.
 ///
 /// A path the new list drops leaves the cone, but git keeps modified or untracked files under it: the folder
-/// keeps them on disk, and Mortar deletes nothing.
+/// keeps them on disk, and Wuji deletes nothing.
 ///
 /// The caller runs oplog::recover first, as apply requires: with_folders_lock may apply a takeover op or
 /// guard-removal ops.
@@ -47,9 +48,9 @@ pub fn set_zone_paths(
     let git_dir = git.git_dir(folder).map_err(FolderError::Git)?;
     let common = git.common_dir().map_err(FolderError::Git)?;
     with_folders_lock(git, &common, &format!("folders:zone-paths:{}", git_dir.display()), pids, || {
-        let existing = read_folder_record(&git_dir)?.ok_or_else(|| FolderError::NotAFolder {
+        let (existing, volume, _) = read_record_and_partners(&git_dir)?.ok_or_else(|| FolderError::NotAFolder {
             path: folder.to_path_buf(),
-            reason: "a worktree with no Mortar folder record".to_string(),
+            reason: "a worktree with no Wuji folder record".to_string(),
         })?;
         let record = zone_paths_record(folder, &existing, &cone)?;
         if skip_refill(&git.status_paths(folder).map_err(FolderError::Git)?) {
@@ -58,7 +59,7 @@ pub fn set_zone_paths(
             });
         }
         if record != existing {
-            write_folder_record(&git_dir, &record)?;
+            write_folder_record(&git_dir, &record, volume, &[])?;
         }
         git.sparse_set(folder, &git_cone(git, folder, &record.base, &record.work_order_paths)?)
             .map_err(FolderError::Git)?;

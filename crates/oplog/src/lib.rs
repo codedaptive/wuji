@@ -6,13 +6,14 @@ pub mod history;
 pub mod locks;
 pub mod protect;
 pub mod recover;
+pub mod rename;
 pub mod store;
 pub mod trailers;
 pub mod undo;
 
 pub use apply::{
-    apply, apply_with_values, find_done_record, new_op_id, op_git, open_remote_intent, takeover_op, with_lock,
-    ApplyOutcome, HeldLockError, RemoteIntentOutcome, ValuedOutcome, MORTAR_OP_ENV,
+    apply, apply_with_values, find_done_record, new_op_id, op_label, open_remote_intent, takeover_op, with_lock,
+    ApplyOutcome, HeldLockError, RemoteIntentOutcome, ValuedOutcome, WUJI_OP_ENV,
 };
 pub use change_id::{new_change_id, ChangeId, ChangeIdError};
 pub use history::{history, history_matches, HistoryFilter};
@@ -24,6 +25,7 @@ pub use recover::{
     close_intent, decide_recovery, open_intent, open_intents, open_marked_intents, recover, recovery_close_valued,
     IntentClose, RecoveryDecision,
 };
+pub use rename::{move_old_refs, move_store_folder, FolderMoved, RenameError};
 pub use store::{
     append_op_record, append_valued_record, close_record, encode_marked_record, intent_record, oplog_path,
     parse_json, parse_json_string, read_marked_log, read_op_log, read_ref_value, read_valued_log, unix_now,
@@ -31,10 +33,11 @@ pub use store::{
     OplogError, RefMove, ValuedLog, ValuedRecord,
 };
 pub use trailers::{
-    mortar_trailer_pairs, pick_mortar_trailers, read_mortar_trailers, write_mortar_trailers, MortarTrailerError,
-    MortarTrailers, MORTAR_CHANGE_ID_KEY, MORTAR_SQUASH_OF_KEY, MORTAR_ZONE_KEY,
+    pick_wuji_trailers, read_wuji_trailers, squash_of_pair, squash_of_value, trailer_value, wuji_trailer_pairs,
+    write_wuji_trailers, WujiTrailerError, WujiTrailers, OLD_CHANGE_ID_KEY, OLD_REQUEST_KEY, OLD_SQUASH_OF_KEY,
+    OLD_ZONE_KEY, WUJI_CHANGE_ID_KEY, WUJI_SQUASH_OF_KEY, WUJI_ZONE_KEY,
 };
-pub use protect::{apply_protected, ProtectedRef};
+pub use protect::{apply_protected, apply_protected_with_step, apply_protected_with_values, ProtectedRef};
 pub use undo::{
     check_restore_ref_names, find_undo_target, plan_restore, restore, undo, OpCaller,
 };

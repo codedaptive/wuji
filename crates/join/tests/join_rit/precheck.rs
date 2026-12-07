@@ -1,6 +1,9 @@
 //! Public Join pre-check -> real Gitio state/ref I/O -> Oplog undo -> Join restore.
 //! Each case owns Scenario's disposable repository and uses actual resolve records, never a private state codec.
-use super::restore_support::{tree, Scenario, ACTOR, REQUEST, ZONE};
+use super::commit::commit;
+use super::git_out::git_out;
+use super::restore_support::{Scenario, ACTOR, REQUEST, ZONE};
+use super::tree::tree;
 use join::{JoinAnswer, JoinRunError, PausedJoin};
 use std::{fs, path::PathBuf};
 
@@ -19,7 +22,11 @@ fn precheck_then_real_undo_and_restore_recreates_the_exact_pause_and_resolves_th
     let before = r.observe();
     assert_eq!(r.restore(&op).unwrap(), r.restored(false));
     assert_eq!(r.state_bytes(), paused); assert_eq!(r.observe(), before);
-    assert_eq!(r.assert_rebased(r.resolve().unwrap()), to);
+    // Git dates the committer by the clock, so the new resolve's id may differ from `to`'s: it is compared by tree,
+    // parents, author and message, and both commits by git's committer identity.
+    let again = r.assert_rebased(r.resolve().unwrap());
+    assert_eq!(r.f.git.commit_info(&again).unwrap(), r.f.git.commit_info(&to).unwrap());
+    r.assert_git_committer(&again); r.assert_git_committer(&to);
 }
 
 #[test]
@@ -27,8 +34,8 @@ fn precheck_preserves_another_real_paused_join_and_refuses_before_undo() {
     let r = Scenario::paused(); r.assert_rebased(r.resolve().unwrap()); let op = r.done();
     let other_ref = "refs/heads/requests/other";
     let other_tree = tree(&r.f, &[("ok.txt", b"another request\n")]);
-    let other_tip = r.f.git.commit_tree(&other_tree, std::slice::from_ref(&r.base), "other request\n", None, None).unwrap();
-    r.f.git.run(&["update-ref", other_ref, other_tip.as_str()], &gitio::RunOpts::default()).unwrap();
+    let other_tip = commit(&r.f, &other_tree, &r.base, "other request\n");
+    git_out(&r.f, &["update-ref", other_ref, other_tip.as_str()]);
     assert!(matches!(r.call(|| join::join(&r.f.git, &r.f.repo.path, ZONE, other_ref, ACTOR)).unwrap(),
         JoinAnswer::Conflicted { commit, files, .. } if commit == other_tip && files == vec![PathBuf::from("ok.txt")]));
     let paused = r.state_bytes(); let before = r.observe();

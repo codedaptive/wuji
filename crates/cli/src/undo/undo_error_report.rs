@@ -9,16 +9,17 @@ const VERB: &str = "undo";
 /// The snapshot is taken before oplog's undo, so a refusal keeps it.
 const KEPT: &str = "nothing was undone; the snapshot taken first is kept";
 
-/// Refused (exit 1): MovedSince, naming the op, the ref and the op and actor that moved it (or that it moved outside
-/// mortar), to the zone's coordinator; Protected, to its protector; Mixed, an open op with its refs half moved,
-/// whose next asks the zone's coordinator in words to settle the op (a repeat meets the same refs). Every
-/// other arm is failure_report, naming what failed.
+/// Refused (exit 3): MovedSince, naming the op, the ref and the op and actor that moved it (or that it moved outside
+/// Wuji), to the zone's coordinator; Protected, to its protector; Mixed, an open op with its refs half moved,
+/// whose next asks the zone's coordinator in words to settle the op (a repeat meets the same refs); EvidenceRecord,
+/// a ref under refs/wuji/evidence/, which is never moved, its next to the zone's coordinator in words. Every other
+/// arm is failure_report, naming what failed.
 pub fn undo_error_report(error: &OplogError) -> Report {
     match error {
         OplogError::MovedSince { op_id, refname, moved_by, .. } => {
             let (by, owner) = match moved_by {
                 Some((op, actor)) => (format!("by op {op} of {actor}"), Some(actor.clone())),
-                None => ("outside mortar".to_string(), None),
+                None => ("outside Wuji".to_string(), None),
             };
             refused(
                 format!("op {op_id} cannot be undone: {refname} moved since, {by}"),
@@ -40,10 +41,15 @@ pub fn undo_error_report(error: &OplogError) -> Report {
                 format!("ask the zone's coordinator to settle op {op_id}{on}"),
             )
         }
+        OplogError::EvidenceRecord { refname } => refused(
+            format!("{refname} is an evidence record, which is never moved"),
+            None,
+            format!("leave {refname} as it is; ask the zone's coordinator if the op must still be undone"),
+        ),
         OplogError::Malformed { line: Some(line), .. } => {
-            failure_report(VERB, &format!("line {line} of the op log is not a record mortar wrote"))
+            failure_report(VERB, &format!("line {line} of the op log is not a record Wuji wrote"))
         }
-        OplogError::Malformed { line: None, .. } => failure_report(VERB, "the op log holds data mortar did not write"),
+        OplogError::Malformed { line: None, .. } => failure_report(VERB, "the op log holds data Wuji did not write"),
         OplogError::Io { path, .. } => failure_report(
             VERB,
             &format!("the op log at {} could not be read or written", path.display()),

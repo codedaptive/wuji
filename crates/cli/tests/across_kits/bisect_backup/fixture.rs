@@ -1,11 +1,12 @@
 //! Disposable real-object setup; reuses the support module's isolated process/Git fixture rather than a fake kit
 //! boundary.
-use crate::{json::{check, Report}, support::{raw, Fixture, ZONE}};
+use crate::{json::{check, Report}, support::{raw, set_identity, Fixture, ZONE}};
 use gitio::{Git, Oid};
-use land::{LandAnswer, LandRefs, Squash, SquashAnswer};
+use land::{BatchLandAnswer, LandRefs, Squash, SquashAnswer};
 use oplog::{KillPidProbe, LockName};
 use std::{fs, path::{Path, PathBuf}, process::Command};
 
+pub const REQUIRE_NONE: land::EvidenceRule = land::EvidenceRule { land: Vec::new(), publish: Vec::new() };
 pub struct Harness { pub f: Fixture, pub bare: PathBuf }
 impl Harness {
     pub fn new() -> Self {
@@ -28,7 +29,7 @@ impl Harness {
     pub fn app(&self, words: &[&str], exit: i32, outcome: &str) -> Report {
         self.run(&self.f.git.repo, words, exit, outcome)
     }
-    pub fn git_at(&self, path: &Path) -> Git { Git { repo: path.into(), ..self.f.git.clone() } }
+    pub fn git_at(&self, path: &Path) -> Git { Git::new(path) }
     pub fn remote_refs(&self) -> Vec<u8> { raw(&self.git_at(&self.bare), &["for-each-ref", "--format=%(refname) %(objectname)"]) }
     pub fn refs(&self) -> LandRefs { LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() } }
     pub fn locked<T>(&self, act: impl FnOnce() -> T) -> T {
@@ -39,7 +40,7 @@ impl Harness {
     pub fn squash(&self, zone_tip: &Oid) -> Squash {
         raw(&self.f.git, &["update-ref", ZONE, zone_tip.as_str()]);
         self.locked(|| {
-            let SquashAnswer::Made(squash) = land::squash(&self.f.git, &self.refs(), "core", "bisect-backup-setup").unwrap() else { panic!("expected squash") };
+            let SquashAnswer::Made(squash) = land::squash_with_commit_hooks(&self.f.git, &self.refs(), "core", "bisect-backup-setup", None).unwrap() else { panic!("expected squash") };
             squash
         })
     }
@@ -54,8 +55,8 @@ impl Harness {
             raw(&self.f.git, &["push", "-q", "origin", "refs/heads/main:refs/heads/main"]);
         }
         let landed = self.locked(|| {
-            let LandAnswer::Landed { integration } = land::land(&self.f.git, &self.refs(), &squash, "bisect-backup-setup").unwrap() else { panic!("expected landing") };
-            assert_eq!(land::publish(&self.f.git, &self.refs(), "bisect-backup-setup").unwrap(), land::PublishAnswer::Published { origin: integration.clone() });
+            let land::EvidenceChecked::Done(BatchLandAnswer::Landed { integration }) = land::land_batch_checked(&self.f.git, &self.refs(), &squash, "bisect-backup-setup", Some(&REQUIRE_NONE)).unwrap() else { panic!("expected checked landing") };
+            assert_eq!(land::publish_with_push_checked(&self.f.git, &self.refs(), "bisect-backup-setup", true, Some(&REQUIRE_NONE)).unwrap(), land::CheckedPublish::Done(land::PublishOutcome { answer: land::PublishAnswer::Published { origin: integration.clone() }, pushed: true }));
             integration
         });
         assert_eq!(self.f.git.commit_info(&landed).unwrap().parents.len(), if merge { 2 } else { 1 });
@@ -72,16 +73,23 @@ impl Harness {
     }
     pub fn assert_no_probes_left(&self) {
         for entry in fs::read_dir(&self.f.root).unwrap() {
-            let name = entry.unwrap().file_name(); assert!(!name.to_string_lossy().starts_with("mortar-bisect-"), "left a probe folder: {name:?}");
+            let name = entry.unwrap().file_name(); assert!(!name.to_string_lossy().starts_with("wuji-bisect-"), "left a probe folder: {name:?}");
         }
         let common_entries: Vec<_> = fs::read_dir(&self.f.common).unwrap().map(|e| e.unwrap().file_name()).collect();
         assert!(!common_entries.iter().any(|n| n.to_string_lossy().starts_with("BISECT")), "left Git bisect state");
-        assert!(!self.f.common.join("mortar/locks/land.lock").exists());
+        assert!(!oplog::lock_path(&self.f.common, &oplog::LockName::Land).unwrap().exists());
     }
     pub fn clone_store(&self) -> (PathBuf, Git) {
         let path = self.f.root.join("fresh-clone");
         raw(&self.f.git, &["clone", "-q", "--no-local", self.bare.to_str().unwrap(), path.to_str().unwrap()]);
+        set_identity(&path);
         let git = self.git_at(&path); crate::support::write_fixture_config(&git.repo, &self.f.init_args).unwrap();
         (path, git)
     }
+}
+/// Runs a bisect command, checks its report, and asserts it changed no observable state and left no probe.
+pub fn run(s: &Harness, command: &mut Command, exit: i32, outcome: &str) -> Report {
+    let before = s.observe(); let r = check(command.output().unwrap(), "bisect", exit, outcome);
+    assert_eq!(s.observe(), before, "bisect must not change refs, op log, existing files/indexes or worktree registrations");
+    s.assert_no_probes_left(); r
 }

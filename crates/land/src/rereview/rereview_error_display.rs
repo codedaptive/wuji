@@ -14,7 +14,7 @@ impl fmt::Display for RereviewError {
             RereviewError::Trailers(e) => write!(f, "{e}"),
             RereviewError::NotSameChange { reviewed, reviewed_id, new, new_id } => write!(
                 f,
-                "not the same change: {reviewed} carries Mortar-Change-Id {}, {new} carries {}",
+                "not the same change: {reviewed} carries Wuji-Change-Id {}, {new} carries {}",
                 id_text(reviewed_id),
                 id_text(new_id)
             ),
@@ -23,7 +23,7 @@ impl fmt::Display for RereviewError {
     }
 }
 
-/// The id's text, or `none` for a commit with no Mortar-Change-Id.
+/// The id's text, or `none` for a commit with no Wuji-Change-Id.
 fn id_text(id: &Option<ChangeId>) -> &str {
     id.as_ref().map_or("none", ChangeId::as_str)
 }

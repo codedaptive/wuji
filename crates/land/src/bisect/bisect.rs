@@ -11,7 +11,7 @@
 use std::time::Duration;
 
 use gitio::{Git, Oid};
-use oplog::{read_mortar_trailers, MortarTrailerError};
+use oplog::{read_wuji_trailers, WujiTrailerError};
 
 use crate::LandRefs;
 
@@ -67,11 +67,11 @@ fn first_parent_line(git: &Git, base: &Oid, tip: &Oid) -> Result<Option<Vec<Oid>
     Ok(on_first_parent_line(base, tip, &line, oldest_first_parent.as_ref()).then_some(line))
 }
 
-/// The Culprit for landing `commit`, read from its squash's Mortar trailers.
+/// The Culprit for landing `commit`, read from its squash's Wuji trailers.
 fn culprit_at(git: &Git, commit: &Oid) -> Result<Culprit, BisectError> {
     let parents = git.commit_info(commit).map_err(BisectError::Git)?.parents;
     culprit_of_landing(commit, &parents, |squash| {
-        read_mortar_trailers(git, &git.commit_info(squash).map_err(MortarTrailerError::Git)?.message)
+        read_wuji_trailers(git, &git.commit_info(squash).map_err(WujiTrailerError::Git)?.message)
     })
     .map_err(BisectError::Culprit)
 }

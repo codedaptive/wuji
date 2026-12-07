@@ -1,24 +1,27 @@
 //! The publish ZITs' throwaway repositories: a local repository with a base commit on `main` and `integration`, and
 //! a bare remote `origin` (inside a second TestRepo's directory, removed with it) whose `main` is the base. Trees,
-//! commits, squashes and the other clone's push are made with plain git, never with land's own code. A push intent
-//! left open is opened by hand through oplog's open_remote_intent, and the push it stands for made with plain git.
+//! commits, squashes and the other clone's push are made with plain git and a fixed identity and date, never with
+//! land's own code; land's commits take the identity set in the local repository's config when the environment names
+//! none. A push intent left open is opened by hand through oplog's open_remote_intent, and the push it stands for made with plain git.
 
-use gitio::{Git, Oid, RunOpts};
-use land::{land, LandAnswer, LandRefs, Squash};
+use crate::plain_git::{commit, plain, set_identity, tree};
+use crate::require_evidence_done::require_evidence_done;
+use crate::require_none::REQUIRE_NONE;
+use gitio::{Git, Oid};
+use land::{land_batch_checked, BatchLandAnswer, LandRefs, Squash};
 use oplog::{
     open_remote_intent, read_marked_log, ChangeId, MarkedRecord, Op, OpPhase, OpResult, RefMove, RemoteIntentOutcome,
 };
-use std::ffi::OsString;
+// Windows lacks an exec bit.
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use testkit::TestRepo;
 
 /// What someone else pushes on top of the squash: the squash's files plus o.txt.
 pub const PAST_SQUASH_FILES: [(&str, &str); 3] = [("a.txt", "base\n"), ("o.txt", "other\n"), ("s.txt", "squash\n")];
 /// The change ID of the squash in every case.
 pub const ID_A: &str = "klmnopqrstuvwxyzklmnopqrstuvwxyz";
-/// The committer date of the test's own Git.
-pub const DATE: &str = "2000-01-01T00:00:00+00:00";
 /// The actor every case's own land and publish record.
 pub const ACTOR: &str = "zit@host";
 /// The base commit's only file.
@@ -27,8 +30,8 @@ pub const BASE_FILES: [(&str, &str); 1] = [("a.txt", "base\n")];
 pub const SQUASH_FILES: [(&str, &str); 2] = [("a.txt", "base\n"), ("s.txt", "squash\n")];
 /// What someone else pushes onto the remote's main: the base plus o.txt.
 pub const OTHER_FILES: [(&str, &str); 2] = [("a.txt", "base\n"), ("o.txt", "other\n")];
-/// The squash ref of the zone named in every squash's Mortar-Zone trailer.
-pub const SQUASH_REF: &str = "refs/mortar/squash/land";
+/// The squash ref of the zone named in every squash's Wuji-Zone trailer.
+pub const SQUASH_REF: &str = "refs/wuji/squash/land";
 /// The op id of the push intent a case opens by hand; new_op_id never makes this form.
 pub const OPEN_PUSH_OP_ID: &str = "zit-open-push";
 
@@ -44,22 +47,6 @@ pub struct Fixture {
     pub remote: Git,
 }
 
-/// Git's config isolated and a fixed identity and dates, so commit_tree needs no user config.
-pub fn git_env(date: &str) -> Vec<(OsString, OsString)> {
-    [
-        ("GIT_CONFIG_NOSYSTEM", "1"),
-        ("GIT_CONFIG_GLOBAL", "/dev/null"),
-        ("GIT_AUTHOR_NAME", "Zit"),
-        ("GIT_AUTHOR_EMAIL", "zit@example.invalid"),
-        ("GIT_AUTHOR_DATE", date),
-        ("GIT_COMMITTER_NAME", "Zit"),
-        ("GIT_COMMITTER_EMAIL", "zit@example.invalid"),
-        ("GIT_COMMITTER_DATE", date),
-    ]
-    .map(|(key, value)| (key.into(), value.into()))
-    .to_vec()
-}
-
 pub fn refs() -> LandRefs {
     LandRefs {
         origin_branch: "main".to_string(),
@@ -68,71 +55,52 @@ pub fn refs() -> LandRefs {
     }
 }
 
-/// landing.json as encode_landing_state lays it out, written by hand.
+/// The one-landing form for zone `land`, written out independently of the state writer.
 pub fn state_text(id: &str, squash: &Oid, origin: &Oid, integration: &Oid) -> String {
     format!(
-        "{{\"change_id\":\"{id}\",\"zone\":\"land\",\"squash\":\"{squash}\",\"origin_at_start\":\"{origin}\",\
-         \"integration\":\"{integration}\"}}\n"
+        "{{\"change_id\":\"{id}\",\"zone\":\"land\",\"squash\":\"{squash}\",\
+         \"origin_at_start\":\"{origin}\",\"integration\":\"{integration}\"}}\n"
     )
 }
 
-fn git_at(path: PathBuf) -> Git {
-    let mut git = Git::new(path);
-    git.env = git_env(DATE);
-    git
-}
-
-fn run(git: &Git, args: &[&str]) {
-    git.run(args, &RunOpts::default()).unwrap();
-}
-
-fn oid_out(git: &Git, args: &[&str], stdin: Vec<u8>) -> Oid {
-    let output = git.run(args, &RunOpts { stdin: Some(stdin), ..RunOpts::default() }).unwrap();
-    Oid::parse(String::from_utf8(output.stdout).unwrap().trim_end()).unwrap()
-}
-
-/// A tree holding exactly `files` (name, content), each at the top level.
-pub fn tree(git: &Git, files: &[(&str, &str)]) -> Oid {
-    let mut listing = String::new();
-    for (name, content) in files {
-        let blob = oid_out(git, &["hash-object", "-w", "--stdin"], content.as_bytes().to_vec());
-        listing.push_str(&format!("100644 blob {blob}\t{name}\n"));
-    }
-    oid_out(git, &["mktree"], listing.into_bytes())
+/// Plain git in `path`, its output dropped.
+fn run(path: &Path, args: &[&str]) {
+    plain(path, args, &[]);
 }
 
 impl Fixture {
     pub fn new() -> Self {
         let repo = TestRepo::new().unwrap();
-        let git = git_at(repo.path.clone());
-        let base = git.commit_tree(&tree(&git, &BASE_FILES), &[], "base\n", None, None).unwrap();
+        let git = Git::new(&repo.path);
+        set_identity(&repo.path);
+        let base = commit(&git, &tree(&git, &BASE_FILES), &[], "base\n");
         let elsewhere = TestRepo::new().unwrap();
         let bare = elsewhere.path.join("remote.git");
-        run(&git_at(elsewhere.path.clone()), &["init", "--bare", "--object-format=sha1", bare.to_str().unwrap()]);
-        let remote = git_at(bare.clone());
+        run(&elsewhere.path, &["init", "--bare", "--object-format=sha1", bare.to_str().unwrap()]);
+        let remote = Git::new(&bare);
         let fixture = Fixture { common: repo.path.join(".git"), repo, git, base, elsewhere, remote };
         fixture.set_ref("refs/heads/main", &fixture.base);
         fixture.set_ref("refs/heads/integration", &fixture.base);
-        run(&fixture.git, &["remote", "add", "origin", bare.to_str().unwrap()]);
-        run(&fixture.git, &["push", "origin", "refs/heads/main:refs/heads/main"]);
+        run(&fixture.repo.path, &["remote", "add", "origin", bare.to_str().unwrap()]);
+        run(&fixture.repo.path, &["push", "origin", "refs/heads/main:refs/heads/main"]);
         fixture
     }
 
-    /// A fixture whose squash of zone `land` on the base was landed by land (a fast-forward of integration) and
+    /// A fixture whose squash of zone `land` on the base was landed by land_batch_checked under REQUIRE_NONE (a fast-forward of integration) and
     /// whose squash ref holds it, as the squash step leaves it.
     pub fn landed() -> (Self, Squash) {
         let fx = Fixture::new();
         let squash = fx.squash(&fx.base, &SQUASH_FILES);
         fx.set_ref(SQUASH_REF, &squash.commit);
         assert_eq!(
-            land(&fx.git, &refs(), &squash, ACTOR).unwrap(),
-            LandAnswer::Landed { integration: squash.commit.clone() }
+            land_batch_checked(&fx.git, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap(),
+            BatchLandAnswer::Landed { integration: squash.commit.clone() }
         );
         (fx, squash)
     }
 
     pub fn set_ref(&self, refname: &str, commit: &Oid) {
-        run(&self.git, &["update-ref", refname, commit.as_str()]);
+        run(&self.repo.path, &["update-ref", refname, commit.as_str()]);
     }
 
     pub fn branch(&self, name: &str) -> Oid {
@@ -144,13 +112,13 @@ impl Fixture {
         self.remote.read_ref("refs/heads/main").unwrap()
     }
 
-    /// A squash of zone `land` on `parent` holding `files`, its message carrying the Mortar trailers.
+    /// A squash of zone `land` on `parent` holding `files`, its message carrying the squash trailers.
     pub fn squash(&self, parent: &Oid, files: &[(&str, &str)]) -> Squash {
         let message = format!(
-            "land: squash of r1\n\nMortar-Change-Id: {ID_A}\nMortar-Zone: land\nMortar-Request: r1\n"
+            "land: squash of r1\n\nWuji-Change-Id: {ID_A}\nWuji-Zone: land\nWuji-Request: r1\n"
         );
         Squash {
-            commit: self.git.commit_tree(&tree(&self.git, files), std::slice::from_ref(parent), &message, None, None).unwrap(),
+            commit: commit(&self.git, &tree(&self.git, files), std::slice::from_ref(parent), &message),
             change_id: ChangeId::parse(ID_A).unwrap(),
             source: parent.clone(),
             requests: vec!["r1".to_string()],
@@ -168,24 +136,26 @@ impl Fixture {
     pub fn someone_else_pushes_on(&self, parent: &Oid, files: &[(&str, &str)], branch: &str) -> Oid {
         let clone = self.elsewhere.path.join("other");
         let bare = self.remote.repo.to_str().unwrap();
-        run(&git_at(self.elsewhere.path.clone()), &["clone", "--quiet", bare, clone.to_str().unwrap()]);
-        let other = git_at(clone);
-        let tree = tree(&other, files);
-        let moved = other.commit_tree(&tree, std::slice::from_ref(parent), "other\n", None, None).unwrap();
-        run(&other, &["push", "origin", &format!("{moved}:refs/heads/{branch}")]);
+        run(&self.elsewhere.path, &["clone", "--quiet", bare, clone.to_str().unwrap()]);
+        let other = Git::new(&clone);
+        let moved = commit(&other, &tree(&other, files), std::slice::from_ref(parent), "other\n");
+        run(&clone, &["push", "origin", &format!("{moved}:refs/heads/{branch}")]);
         moved
     }
 
-    /// Installs `script` as the bare remote's executable pre-receive hook.
+    /// Installs `script` as the bare remote's pre-receive hook, executable on unix; git for Windows runs it through
+    /// its own sh.
     pub fn install_pre_receive(&self, script: &str) {
         let hook = self.remote.repo.join("hooks").join("pre-receive");
         std::fs::write(&hook, script).unwrap();
+        // Windows lacks an exec bit.
+        #[cfg(unix)]
         std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
     }
 
-    /// The text of `<common>/mortar/landing.json`, or None when there is none.
+    /// The text of `<common>/wuji/landing.json`, or None when there is none.
     pub fn landing_json(&self) -> Option<String> {
-        std::fs::read_to_string(self.common.join("mortar").join("landing.json")).ok()
+        std::fs::read_to_string(self.common.join("wuji").join("landing.json")).ok()
     }
 
     /// Opens publish's push intent for the move of the remote's main from the base to `new`, marked with the remote
@@ -211,7 +181,7 @@ impl Fixture {
 
     /// Pushes `commit` from the local repository onto the remote's main with plain git, outside any op.
     pub fn push_remote_main(&self, commit: &Oid) {
-        run(&self.git, &["push", "origin", &format!("{commit}:refs/heads/main")]);
+        run(&self.repo.path, &["push", "origin", &format!("{commit}:refs/heads/main")]);
     }
 
     /// The op log's publish-push records, in log order, with their remote marks.

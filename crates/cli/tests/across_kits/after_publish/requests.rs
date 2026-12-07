@@ -1,8 +1,9 @@
 //! read_named_zones/run_after_publish joined to actual folder records, snapshots, request ancestry and Land replay.
 use super::fixture::World;
-use crate::support::{raw, write};
+use crate::support::{oid, raw, stdin, write};
 use oplog::{KillPidProbe, LockName};
 use std::fs;
+use testkit::raw_git;
 
 #[test]
 fn absent_zone_folder_still_lists_open_requests_using_their_actual_snapshot_tips() {
@@ -11,7 +12,7 @@ fn absent_zone_folder_still_lists_open_requests_using_their_actual_snapshot_tips
     write(&unsaved, "src/local", b"not saved on the request branch\n");
     let snapshot = oplog::with_lock(&w.s.f.git, &w.s.f.common, &LockName::Join("b".into()), "after-publish-snapshot", &KillPidProbe, || {
         oplog::recover(&w.s.f.git, &w.s.f.common).unwrap();
-        snapshot::snapshot(&w.s.f.git, &unsaved, &snapshot::SnapshotTarget { zone: "b".into(), request: "unsaved".into(), attempt: None, actor: "after-publish".into() }, &[], snapshot::DEFAULT_SIZE_CAP)
+        snapshot::snapshot_folder(&unsaved, &snapshot::SnapshotTarget { zone: "b".into(), request: "unsaved".into(), attempt: None, actor: "after-publish".into() }, &[], snapshot::DEFAULT_SIZE_CAP)
     }).unwrap();
     assert!(snapshot.written); assert_ne!(snapshot.commit, old);
     assert_eq!(w.s.f.git.read_ref("refs/heads/req/b/unsaved").unwrap(), Some(old.clone()));
@@ -19,12 +20,14 @@ fn absent_zone_folder_still_lists_open_requests_using_their_actual_snapshot_tips
     // Join advanced the branch, not this folder: first catch up the owned, untouched folder so Git removes it cleanly.
     raw(&w.git(&w.b), &["read-tree", "-m", "-u", w.s.f.base.as_str(), old.as_str()]);
     w.folder_at(&w.b, &old, &[("src/r3", b"joined three\n")]);
+    // Wuji locks every folder it makes ('ccwuji folder'); a plain git worktree remove needs it unlocked first.
+    raw(&w.s.f.git, &["worktree", "unlock", w.b.to_str().unwrap()]);
     raw(&w.s.f.git, &["worktree", "remove", w.b.to_str().unwrap()]); assert!(!w.b.exists());
     let before_read = w.store();
     assert_eq!(raw(&w.s.f.git, &["for-each-ref", "--format=%(refname)", "refs/heads/req/b/"]),
         b"refs/heads/req/b/plain\nrefs/heads/req/b/r3\nrefs/heads/req/b/unsaved\n");
     assert_eq!(w.s.f.git.read_ref("refs/heads/req/b/plain").unwrap(), Some(old.clone()));
-    assert_eq!(w.s.f.git.read_ref("refs/mortar/snap/b/unsaved").unwrap(), Some(snapshot.commit.clone()));
+    assert_eq!(w.s.f.git.read_ref(&folders::plan::snap_ref("b", "unsaved").unwrap()).unwrap(), Some(snapshot.commit.clone()));
     assert_eq!(w.s.f.git.commit_info(&snapshot.commit).unwrap().parents.first(), Some(&old));
     let read = w.s.app(&["overlap", "b"], 0, "no-overlap");
     assert!(read.strings("pairs").is_empty()); assert_eq!(w.store(), before_read);
@@ -37,9 +40,9 @@ fn absent_zone_folder_still_lists_open_requests_using_their_actual_snapshot_tips
         assert!(report.strings("rebase").contains(&name.into()));
         assert!(report.strings("lines").contains(&format!("request {name} rebases at its next join")));
     }
-    assert_eq!(report.text("next"), "run mr join in the folder of each request listed");
+    assert_eq!(report.text("next"), "run ccwuji join in the folder of each request listed");
     assert_eq!(report.strings("folders_moved"), &[w.s.f.zone.display().to_string()]);
-    assert_eq!(w.s.f.git.read_ref("refs/mortar/snap/b/unsaved").unwrap(), Some(snapshot.commit));
+    assert_eq!(w.s.f.git.read_ref(&folders::plan::snap_ref("b", "unsaved").unwrap()).unwrap(), Some(snapshot.commit));
     assert_eq!((w.folder_state(&plain), w.folder_state(&unsaved)), request_states); w.assert_origin(&origin);
 }
 
@@ -52,7 +55,7 @@ fn unrelated_request_missing_zone_and_unreadable_folder_record_stop_before_land_
         let expected = match kind {
             "unrelated" => {
                 let tree = w.s.f.git.commit_info(&w.s.f.base).unwrap().tree;
-                let root = w.s.f.git.commit_tree(&tree, &[], "a different root\n", None, None).unwrap();
+                let root = oid(&raw_git(&w.s.f.git.repo, &["commit-tree", tree.as_str()], &stdin(b"a different root\n")).stdout);
                 raw(&w.s.f.git, &["update-ref", "refs/heads/req/b/victim", root.as_str()]);
                 "the request victim shares no commit with zone b".to_string()
             }
@@ -61,7 +64,7 @@ fn unrelated_request_missing_zone_and_unreadable_folder_record_stop_before_land_
                 "refs/heads/zone/b does not exist".to_string()
             }
             "bad-record" => {
-                fs::write(&record_path, b"not a Mortar folder record\n").unwrap();
+                fs::write(&record_path, b"not a Wuji folder record\n").unwrap();
                 format!("the folder record of {} cannot be read", request.display())
             }
             _ => unreachable!(),

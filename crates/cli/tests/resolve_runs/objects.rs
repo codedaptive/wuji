@@ -1,21 +1,24 @@
 //! Independent real Git object fixtures; only the fixture's disposable files/refs are changed.
-use crate::support::{oid, raw, Fixture, REQUEST, ZONE};
-use gitio::{Oid, RunOpts};
+use crate::support::{oid, raw, stdin, Fixture, REQUEST, ZONE};
+use gitio::Oid;
+use testkit::{raw_git, RawGitOpts};
 
 pub fn tree(f: &Fixture, parent: &Oid, blobs: &[(&str, &[u8])], remove: &[&str], links: &[(&str, &Oid)]) -> Oid {
-    let opts = RunOpts { env: vec![("GIT_INDEX_FILE".into(), f.common.join("resolve-validation-oracle-index").into_os_string())], ..RunOpts::default() };
-    f.git.run(&["read-tree", parent.as_str()], &opts).unwrap();
-    for path in remove { f.git.run(&["update-index", "--force-remove", "--", path], &opts).unwrap(); }
+    let (repo, index) = (&f.git.repo, f.common.join("resolve-validation-oracle-index"));
+    let with_index = RawGitOpts { env: vec![("GIT_INDEX_FILE".into(), index.into())], ..Default::default() };
+    let indexed = |args: &[&str]| raw_git(repo, args, &with_index).stdout;
+    indexed(&["read-tree", parent.as_str()]);
+    for path in remove { indexed(&["update-index", "--force-remove", "--", path]); }
     for (path, bytes) in blobs {
-        let id = oid(&f.git.run(&["hash-object", "-w", "--stdin"], &RunOpts { stdin: Some(bytes.to_vec()), ..RunOpts::default() }).unwrap().stdout);
-        f.git.run(&["update-index", "--add", "--cacheinfo", "100644", id.as_str(), path], &opts).unwrap();
+        let id = oid(&raw_git(repo, &["hash-object", "-w", "--stdin"], &stdin(bytes)).stdout);
+        indexed(&["update-index", "--add", "--cacheinfo", "100644", id.as_str(), path]);
     }
-    for (path, id) in links { f.git.run(&["update-index", "--add", "--cacheinfo", "160000", id.as_str(), path], &opts).unwrap(); }
-    oid(&f.git.run(&["write-tree"], &opts).unwrap().stdout)
+    for (path, id) in links { indexed(&["update-index", "--add", "--cacheinfo", "160000", id.as_str(), path]); }
+    oid(&indexed(&["write-tree"]))
 }
 
 pub fn commit(f: &Fixture, parent: &Oid, tree: &Oid, message: &str) -> Oid {
-    f.git.commit_tree(tree, std::slice::from_ref(parent), message, None, None).unwrap()
+    oid(&raw_git(&f.git.repo, &["commit-tree", tree.as_str(), "-p", parent.as_str()], &stdin(message.as_bytes())).stdout)
 }
 
 pub fn set_zone(f: &Fixture, tip: &Oid) { raw(&f.git, &["update-ref", ZONE, tip.as_str()]); }

@@ -1,24 +1,25 @@
 //! Real resolve ref transaction -> SIGKILL/reap -> Oplog recovery/undo -> Join restore.
 //! Uses the same after-transaction boundary as resolution/crashes.rs: recovery closes its durable open intent.
 
-use super::restore_support::{caller, Scenario, ACTOR, REQUEST};
+use super::caller::caller;
+use super::restore_support::{Scenario, ACTOR, REQUEST};
 use gitio::{Git, Oid};
 use join::JoinRunError;
 use oplog::{KillPidProbe, OpPhase, PidProbe};
 use std::{fs, os::unix::process::ExitStatusExt, path::PathBuf};
-use testkit::{run_with_kill_gate, test_child, write_git_kill_shim};
+use testkit::{path_with_first, run_with_kill_gate, test_child, write_git_path_kill_shim, KillPoint};
 
 #[test]
 fn restore_after_killed_resolve_and_real_undo_overwrites_only_that_resolves_finished_state() {
     let r = Scenario::paused(); let paused = r.state_bytes();
-    let shim = r.common().join("restore-kill-git.sh");
-    write_git_kill_shim(&shim).unwrap();
+    // The worker's first ref update is the resolve's own transaction; the shim kills it just after git runs it.
+    let shim = r.common().join("restore-kill-git");
+    fs::create_dir_all(&shim).unwrap();
+    write_git_path_kill_shim(&shim, 1, KillPoint::After).unwrap();
     let pid_file = r.common().join("restore-worker.pid");
     let mut command = test_child("restore_crash::resolve_worker").unwrap();
-    command.envs(r.f.git.env.iter().cloned())
-        .env("RESTORE_RIT_REPO", &r.f.repo.path).env("RESTORE_RIT_PROGRAM", &shim)
-        .env("RESTORE_RIT_TREE", r.caller_tree.as_str()).env("RESTORE_RIT_PID", &pid_file)
-        .env("MORTAR_TEST_CRASH", "after");
+    command.env("PATH", path_with_first(&shim)).env("RESTORE_RIT_REPO", &r.f.repo.path)
+        .env("RESTORE_RIT_TREE", r.caller_tree.as_str()).env("RESTORE_RIT_PID", &pid_file);
     let output = run_with_kill_gate(&mut command, &r.common()).unwrap();
     assert_eq!(output.status.signal(), Some(9), "{output:?}");
     let pid: u32 = fs::read_to_string(pid_file).unwrap().parse().unwrap();
@@ -40,7 +41,11 @@ fn restore_after_killed_resolve_and_real_undo_overwrites_only_that_resolves_fini
     assert_eq!(r.restore(&op).unwrap(), r.restored(false));
     assert_eq!(r.state_bytes(), paused, "overwrite only the undone resolve's own saved final state");
     assert_eq!(r.observe(), before);
-    assert_eq!(r.assert_rebased(r.resolve().unwrap()), to);
+    // Git dates the committer by the clock, so the new resolve's id may differ from `to`'s: it is compared by tree,
+    // parents, author and message, and both commits by git's committer identity.
+    let again = r.assert_rebased(r.resolve().unwrap());
+    assert_eq!(r.f.git.commit_info(&again).unwrap(), r.f.git.commit_info(&to).unwrap());
+    r.assert_git_committer(&again); r.assert_git_committer(&to);
     let records = oplog::read_op_log(&r.common()).unwrap().records;
     // Recovering the dead worker's caller lock also logs exactly one takeover, before closing the resolve.
     let phases: Vec<_> = records.iter().map(|v| (v.kind.as_str(), v.phase)).collect();
@@ -57,12 +62,8 @@ fn resolve_worker() {
     let path = |name| PathBuf::from(std::env::var_os(name).unwrap());
     let repo = path("RESTORE_RIT_REPO");
     fs::write(path("RESTORE_RIT_PID"), std::process::id().to_string()).unwrap();
-    let mut git = Git::new(&repo); git.program = path("RESTORE_RIT_PROGRAM");
-    for name in ["GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM", "GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_AUTHOR_DATE",
-        "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL", "GIT_COMMITTER_DATE", "MORTAR_TEST_CRASH"] {
-        git.env.push((name.into(), std::env::var_os(name).unwrap()));
-    }
-    git.env.push(("MORTAR_TEST_WORKER_PID".into(), std::process::id().to_string().into()));
+    // `git` is found on this worker's PATH, whose first entry is the parent's kill shim.
+    let git = Git::new(&repo);
     let tree = Oid::parse(&std::env::var("RESTORE_RIT_TREE").unwrap()).unwrap();
     let result: Result<_, JoinRunError> = caller(&git, &repo, || join::resolve(&git, &repo, &tree, ACTOR));
     panic!("resolve worker must be killed at the real ref transaction, not return {result:?}");

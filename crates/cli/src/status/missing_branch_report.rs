@@ -2,14 +2,14 @@
 
 use crate::report::{ExitCode, Report};
 
-/// Exit 1 "refused", naming `refname`. A missing zone branch (`zone`) is the zone coordinator's to make; a missing
+/// Exit 3 "refused", naming `refname`. A missing zone branch (`zone`) is the zone coordinator's to make; a missing
 /// request branch is this request's, whose folder is made again. join_refusal_report words the same two cases
 /// the same way.
 pub fn missing_branch_report(verb: &str, refname: &str, zone: bool) -> Report {
     let (owner, next) = if zone {
-        ("the zone's coordinator", format!("have the zone made, then mr {verb}"))
+        ("the zone's coordinator", format!("have the zone made, then ccwuji {verb}"))
     } else {
-        ("this request", format!("make the request folder again, then mr {verb}"))
+        ("this request", format!("make the request folder again, then ccwuji {verb}"))
     };
     Report {
         verb: verb.to_string(),

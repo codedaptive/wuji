@@ -2,7 +2,7 @@
 
 use crate::squash::SquashRequest;
 
-/// `commits` is (subject, Mortar-Request value) for each commit, oldest first. A commit with no request is
+/// `commits` is (subject, Wuji-Request value) for each commit, oldest first. A commit with no request is
 /// left out. Requests come in the order of each one's first commit; a request's subjects in commit order.
 pub(crate) fn squash_requests(commits: &[(String, Option<String>)]) -> Vec<SquashRequest> {
     let mut groups: Vec<SquashRequest> = Vec::new();

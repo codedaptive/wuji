@@ -1,20 +1,24 @@
 //! save_report: the report of a save that ran (exit 0, written or not), with the pending folder move it
-//! finished first, if any, and what run_save's snapshots, save's own snapshot step included, moved.
+//! finished first, if any, and what run_save's snapshots moved, as far as run_save can tell.
 
 use snapshot::{FormatterResult, FormatterRun, SaveOutcome};
 
+use super::saved_part;
 use crate::join::{finished_move_part, PendingMove};
 use crate::report::{ExitCode, OutValue, Report};
 
-/// Done, next `mr join`. Lines: first finished_move_part's for `finished` (the move's line, none without a
+/// Done, next `ccwuji join`. Lines: first finished_move_part's for `finished` (the move's line, none without a
 /// move); then `moved` when given: the caller's line for whether the snapshot ref moved (the pending move's
-/// snapshot, the formatter's or save's own snapshot step), on a saved and an unchanged report alike, ahead of the
+/// snapshot or the formatter's; save without a formatter cannot count its own snapshot step: snapshot::save's
+/// SaveOutcome says whether it wrote the save commit, not whether its snapshot step moved the snapshot ref), on a
+/// saved and an unchanged report alike, ahead of the
 /// line that says whether a save commit was written; then, written: "saved", naming the commit and its change ID;
-/// not written: "unchanged", naming HEAD. Then one line per file the size cap refused, then, when the formatter did
-/// not end Formatted, how it ended (the files were saved as they are).
+/// not written: "unchanged", naming HEAD. Then saved_part's line per path the commit saved (added, modified or
+/// deleted, in path order; none when unchanged), then one line per file the size cap refused, then, when the
+/// formatter did not end Formatted, how it ended (the files were saved as they are).
 /// Fields: finished_move_part's (finished_move_from and
 /// finished_move_to, Null without a move), then commit, written, change_id (Null when None), refused (the paths) and
-/// cap (the first refused file's cap, Null when none was refused).
+/// cap (the first refused file's cap, Null when none was refused), then saved (saved_part's {path, change} objects).
 pub fn save_report(
     outcome: &SaveOutcome,
     formatted: Option<&FormatterRun>,
@@ -40,6 +44,8 @@ pub fn save_report(
     let (mut lines, mut fields) = finished_move_part(finished);
     lines.extend(moved.map(str::to_string));
     lines.push(first);
+    let (saved_lines, saved) = saved_part(&outcome.saved);
+    lines.extend(saved_lines);
     lines.extend(outcome.refused.iter().map(|file| {
         format!(
             "not saved: {} is {} bytes, over the size cap of {} bytes",
@@ -58,6 +64,7 @@ pub fn save_report(
             OutValue::Texts(outcome.refused.iter().map(|file| file.path.display().to_string()).collect()),
         ),
         ("cap".to_string(), outcome.refused.first().map_or(OutValue::Null, |file| OutValue::Number(file.cap))),
+        ("saved".to_string(), saved),
     ]);
     Report {
         verb: "save".to_string(),
@@ -65,7 +72,7 @@ pub fn save_report(
         outcome: word.to_string(),
         lines,
         owner: None,
-        next: "mr join".to_string(),
+        next: "ccwuji join".to_string(),
         fields,
     }
 }

@@ -1,7 +1,7 @@
 //! run_log: a filter word log does not know, a second --ref and a --ref without a value are each log's usage (exit
-//! 4, next log's usage line), returned before the op log or git is read.
+//! 2, next log's usage line), returned before the op log or git is read.
 //! Unit tests: log_filters and usage_report are plain functions, used directly; the context is built by hand. cwd does not
-//! exist, so a run that read git would answer a refusal or a failure, not exit 4. The listing cases, with a real op
+//! exist, so a run that read git would answer a refusal or a failure, not exit 2. The listing cases, with a real op
 //! log, are integration tests in crates/cli/tests/log_restore_runs/run_log_tests.rs.
 
 use std::path::Path;
@@ -11,7 +11,7 @@ use crate::args::{find_verb, ParsedArgs};
 use crate::report::ExitCode;
 use crate::shell::ShellContext;
 
-const LOG_USAGE: &str = "mr log [--ref <full ref name>] [--actor <name>] [--key <operation key>] [--json]";
+const LOG_USAGE: &str = "ccwuji log [--ref <full ref name>] [--actor <name>] [--key <operation key>] [--json]";
 
 fn context(rest: &[&str]) -> ShellContext {
     ShellContext {
@@ -31,7 +31,7 @@ fn context(rest: &[&str]) -> ShellContext {
 }
 
 fn assert_usage(rest: &[&str], reason: &str) {
-    let report = run_log(&context(rest), Path::new("/nonexistent/mortar-run-log-zut"));
+    let report = run_log(&context(rest), Path::new("/nonexistent/wuji-run-log-zut"));
     assert_eq!(report.verb, "log");
     assert_eq!(report.exit, ExitCode::Usage);
     assert_eq!(report.outcome, "usage");

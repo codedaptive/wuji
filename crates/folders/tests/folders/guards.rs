@@ -1,12 +1,29 @@
 use crate::support::{run, setup, Fixture};
-use folders::{make_request_folder, make_zone_folder, FolderError};
+use folders::{make_request_folder, make_zone_folder, FolderError, FreeDisk, SystemFreeDisk};
 use gitio::Git;
 use oplog::{acquire_lock, host_name, oplog_path, release_lock, KillPidProbe, LockError, LockName, LockRecord};
 use std::fs;
 
 #[test]
+fn free_bytes_on_a_throwaway_folder_answers_a_positive_figure() {
+    // The system's own answer on a volume that holds a repository.
+    let repo = testkit::TestRepo::new().unwrap();
+    let free = SystemFreeDisk.free_bytes(&repo.path).unwrap();
+    assert!(free > 0, "{free}");
+}
+
+#[test]
+fn free_bytes_on_a_missing_path_refuses_naming_the_path() {
+    // The system cannot answer for this path, so the probe refuses rather than guess.
+    let repo = testkit::TestRepo::new().unwrap();
+    let path = repo.path.join("never-made/deeper");
+    let error = SystemFreeDisk.free_bytes(&path).unwrap_err();
+    assert!(error.contains(&path.display().to_string()), "{error}");
+}
+
+#[test]
 fn caller_floor_above_real_free_disk_refuses_before_branch_or_worktree_creation() {
-    // Joins make -> actual DfFreeDisk OS probe -> floor refusal/sweep diagnostic -> no git/oplog writes.
+    // Joins make -> actual SystemFreeDisk OS probe -> floor refusal/sweep diagnostic -> no git/oplog writes.
     for request in [false, true] {
         let f = Fixture::new();
         if request { run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]); }
@@ -31,7 +48,7 @@ fn caller_floor_above_real_free_disk_refuses_before_branch_or_worktree_creation(
         assert_eq!(f.git.read_ref("refs/heads/req/red/one").unwrap(), None);
         assert_eq!(f.git.read_ref("refs/heads/zone/red").unwrap(), if request { Some(f.head.clone()) } else { None });
         assert!(!oplog_path(&f.common).exists());
-        assert!(!f.common.join("mortar/locks/folders.lock").exists());
+        assert!(!f.common.join("wuji/locks/folders.lock").exists());
     }
 }
 
@@ -74,7 +91,7 @@ fn branch_already_checked_out_elsewhere_refuses_naming_its_worktree_without_a_ne
     run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
     let held = f.repo.path.join("held-worktree");
     f.git.worktree_add(&held, &f.head, None).unwrap();
-    let local = Git { repo: held.clone(), ..f.git.clone() };
+    let local = Git { repo: held.clone() };
     run(&local, &["checkout", "zone/red"]);
     let path = f.repo.path.join("not-made");
     let error = make_zone_folder(&setup(&f.git, &path), "red", &["kit/zone".into()], None).unwrap_err();
@@ -89,5 +106,5 @@ fn branch_already_checked_out_elsewhere_refuses_naming_its_worktree_without_a_ne
     assert_eq!(run(&local, &["status", "--porcelain"]), b"");
     assert_eq!(f.git.worktree_list().unwrap().len(), 2);
     assert!(!oplog_path(&f.common).exists());
-    assert!(!f.common.join("mortar/locks/folders.lock").exists());
+    assert!(!f.common.join("wuji/locks/folders.lock").exists());
 }

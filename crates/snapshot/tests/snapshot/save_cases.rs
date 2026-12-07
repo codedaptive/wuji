@@ -1,24 +1,25 @@
-//! Save joined to real snapshot/gitio/oplog: the change ID read back from HEAD, and index repair where none is needed.
-use crate::support::{blob, run, tree_names, write, Fixture};
-use gitio::{Oid, RunOpts};
-use oplog::{oplog_path, read_mortar_trailers, read_op_log, ChangeIdError, MortarTrailerError, OpPhase, OpResult};
-use snapshot::{save, SnapshotError, DEFAULT_SIZE_CAP};
+//! save joined to real snapshot/gitio/oplog: the change ID read back from HEAD, index repair where none is
+//! needed, and the commit hooks.
+use crate::support::{blob, run, run_with_input, tree_names, write, Fixture};
+use gitio::Oid;
+use oplog::{oplog_path, read_op_log, read_wuji_trailers, ChangeIdError, OpPhase, OpResult, WujiTrailerError};
+use snapshot::{save, SaveError, SnapshotError, DEFAULT_SIZE_CAP};
 use std::fs;
+// Unix only: these serve the hook tests below; hook_script writes the hook with testkit's write_git_shim,
+// which is cfg(unix) (it sets an exec bit).
+#[cfg(unix)]
+use {crate::support::hook_script, gitio::HookedCommitRefusal, oplog::RefMove, snapshot::SaveOutcome};
 
 #[test]
 fn save_on_zone_tip_draws_a_new_id_leaves_status_clean_and_next_save_reuses_the_requests_id() {
-    // Joins save -> snapshot tree -> trailer/new ID selection -> branch apply -> real-index set and repeat save.
+    // Joins save -> snapshot tree -> trailer/new ID selection -> branch apply -> real-index set and repeat
+    // save.
     let f = Fixture::new(&[]);
     let zone_id = "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk";
-    let zone_head = seed_head(&f, &format!("zone tip\n\nMortar-Change-Id: {zone_id}\nMortar-Request: zone-root\nMortar-Zone: snapshot-zone\n"));
+    let zone_head = seed_head(&f, &format!("zone tip\n\nWuji-Change-Id: {zone_id}\nWuji-Request: zone-root\nWuji-Zone: snapshot-zone\n"));
     write(&f.repo.path, "root.txt", b"first saved change\n");
     write(&f.repo.path, "added.txt", b"new saved file\n");
-    let caller_index = f.common.join("caller-index");
-    let caller_bytes = fs::read(f.common.join("index")).unwrap();
-    fs::write(&caller_index, &caller_bytes).unwrap();
-    let mut caller = f.git.clone();
-    caller.env.push(("GIT_INDEX_FILE".into(), caller_index.clone().into_os_string()));
-    let first = save(&caller, &f.repo.path, &f.target, "Save the first change", &[], DEFAULT_SIZE_CAP).unwrap();
+    let first = save(&f.repo.path, &f.target, "Save the first change", &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()).unwrap();
     assert!(first.written);
     assert!(first.refused.is_empty());
     let id = first.change_id.clone().unwrap();
@@ -28,7 +29,7 @@ fn save_on_zone_tip_draws_a_new_id_leaves_status_clean_and_next_save_reuses_the_
     let info = f.git.commit_info(&first.commit).unwrap();
     assert_eq!(info.parents, vec![zone_head]);
     assert!(info.message.starts_with("Save the first change\n\n"), "{}", info.message);
-    let trailers = read_mortar_trailers(&f.git, &info.message).unwrap();
+    let trailers = read_wuji_trailers(&f.git, &info.message).unwrap();
     assert_eq!(trailers.change_id, Some(id.clone()));
     assert_eq!(trailers.request.as_deref(), Some(f.target.request.as_str()));
     assert_eq!(trailers.zone.as_deref(), Some(f.target.zone.as_str()));
@@ -38,7 +39,6 @@ fn save_on_zone_tip_draws_a_new_id_leaves_status_clean_and_next_save_reuses_the_
     assert_eq!(blob(&f.git, &first.tree, "added.txt"), b"new saved file\n");
     assert_eq!(run(&f.git, &["write-tree"]), format!("{}\n", first.tree).as_bytes());
     assert!(run(&f.git, &["status", "--porcelain=v1", "-z"]).is_empty());
-    assert_eq!(fs::read(&caller_index).unwrap(), caller_bytes, "save must set the folder's own index, not caller GIT_INDEX_FILE");
     let first_log = read_op_log(&f.common).unwrap();
     assert_eq!(first_log.records.len(), 4);
     assert_eq!(first_log.records[2].kind, "save");
@@ -47,12 +47,12 @@ fn save_on_zone_tip_draws_a_new_id_leaves_status_clean_and_next_save_reuses_the_
     assert_eq!(first_log.records[3].actor, f.target.actor);
     assert_eq!(first_log.records[3].moves[0].new, first.commit);
     write(&f.repo.path, "root.txt", b"second saved change\n");
-    let second = save(&f.git, &f.repo.path, &f.target, "Save the second change", &[], DEFAULT_SIZE_CAP).unwrap();
+    let second = save(&f.repo.path, &f.target, "Save the second change", &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()).unwrap();
     assert!(second.written);
     assert_eq!(second.change_id, Some(id.clone()));
     let info = f.git.commit_info(&second.commit).unwrap();
     assert_eq!(info.parents, vec![first.commit]);
-    assert_eq!(read_mortar_trailers(&f.git, &info.message).unwrap().change_id, Some(id));
+    assert_eq!(read_wuji_trailers(&f.git, &info.message).unwrap().change_id, Some(id));
     assert_eq!(blob(&f.git, &second.tree, "root.txt"), b"second saved change\n");
     assert!(run(&f.git, &["status", "--porcelain=v1", "-z"]).is_empty());
     assert_eq!(read_op_log(&f.common).unwrap().records.len(), 8);
@@ -65,7 +65,7 @@ fn unchanged_save_keeps_index_at_heads_tree_and_entries_and_repeat_writes_no_his
     let f = Fixture::new(&[]);
     let head_tree = run(&f.git, &["rev-parse", "HEAD^{tree}"]);
     let head_entries = run(&f.git, &["ls-tree", "-r", "--format=%(objectmode) %(objectname) 0\t%(path)", "HEAD"]);
-    let first = save(&f.git, &f.repo.path, &f.target, "Nothing new", &[], DEFAULT_SIZE_CAP).unwrap();
+    let first = save(&f.repo.path, &f.target, "Nothing new", &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()).unwrap();
     assert!(!first.written);
     assert_eq!(first.commit, f.head);
     assert!(first.change_id.is_none());
@@ -78,7 +78,7 @@ fn unchanged_save_keeps_index_at_heads_tree_and_entries_and_repeat_writes_no_his
     assert!(records.iter().all(|record| record.kind == "snapshot"));
     let log = fs::read(oplog_path(&f.common)).unwrap();
     let commits = commit_ids(&f);
-    let again = save(&f.git, &f.repo.path, &f.target, "Still nothing", &[], DEFAULT_SIZE_CAP).unwrap();
+    let again = save(&f.repo.path, &f.target, "Still nothing", &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()).unwrap();
     assert!(!again.written);
     assert_eq!(again.commit, f.head);
     assert!(again.change_id.is_none());
@@ -94,12 +94,12 @@ fn unchanged_save_keeps_index_at_heads_tree_and_entries_and_repeat_writes_no_his
 fn this_requests_head_without_change_id_refuses_after_snapshot_without_saving_a_branch_commit() {
     // Joins actual HEAD trailers -> missing-ID refusal -> snapshot history without branch/index mutation.
     let f = Fixture::new(&[]);
-    let head = seed_head(&f, "ours without id\n\nMortar-Request: request-17\nMortar-Zone: snapshot-zone\n");
+    let head = seed_head(&f, "ours without id\n\nWuji-Request: request-17\nWuji-Zone: snapshot-zone\n");
     write(&f.repo.path, "root.txt", b"work preserved in snapshot\n");
     let before = commit_ids(&f);
     let index = fs::read(f.common.join("index")).unwrap();
-    match save(&f.git, &f.repo.path, &f.target, "Must not invent an id", &[], DEFAULT_SIZE_CAP).unwrap_err() {
-        SnapshotError::ChangeIdMissing { head: actual } => assert_eq!(actual, head),
+    match save(&f.repo.path, &f.target, "Must not invent an id", &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()).unwrap_err() {
+        SaveError::Snapshot(SnapshotError::ChangeIdMissing { head: actual }) => assert_eq!(actual, head),
         other => panic!("expected ChangeIdMissing, got {other:?}"),
     }
     assert_snapshot_only_error(&f, &head, &index, &before, b"work preserved in snapshot\n");
@@ -107,14 +107,15 @@ fn this_requests_head_without_change_id_refuses_after_snapshot_without_saving_a_
 
 #[test]
 fn malformed_change_id_in_real_head_trailers_is_typed_and_preserves_branch_index_and_work() {
-    // Joins real git interpret-trailers -> oplog malformed-ID decision -> save Trailers, without a branch save.
+    // Joins real git interpret-trailers -> oplog malformed-ID decision -> save's Trailers error, without a branch
+    // save.
     let f = Fixture::new(&[]);
-    let head = seed_head(&f, "malformed id\n\nMortar-Change-Id: not-an-id\nMortar-Request: request-17\nMortar-Zone: snapshot-zone\n");
+    let head = seed_head(&f, "malformed id\n\nWuji-Change-Id: not-an-id\nWuji-Request: request-17\nWuji-Zone: snapshot-zone\n");
     write(&f.repo.path, "root.txt", b"malformed-head work stays\n");
     let before = commit_ids(&f);
     let index = fs::read(f.common.join("index")).unwrap();
-    match save(&f.git, &f.repo.path, &f.target, "Must refuse malformed id", &[], DEFAULT_SIZE_CAP).unwrap_err() {
-        SnapshotError::Trailers(MortarTrailerError::ChangeId(ChangeIdError::Malformed { text, reason })) => {
+    match save(&f.repo.path, &f.target, "Must refuse malformed id", &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()).unwrap_err() {
+        SaveError::Snapshot(SnapshotError::Trailers(WujiTrailerError::ChangeId(ChangeIdError::Malformed { text, reason }))) => {
             assert_eq!(text, "not-an-id");
             assert!(!reason.is_empty());
         }
@@ -133,9 +134,10 @@ fn detached_and_unborn_heads_are_named_before_any_snapshot_commit_ref_or_op_is_w
         let before = commit_ids(&f);
         let index = fs::read(f.common.join("index")).unwrap();
         let refs = run(&f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]);
-        let error = save(&f.git, &f.repo.path, &f.target, "No branch", &[], DEFAULT_SIZE_CAP).unwrap_err();
+        let error = save(&f.repo.path, &f.target, "No branch", &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()).unwrap_err();
         match (detached, error) {
-            (true, SnapshotError::DetachedHead { folder }) | (false, SnapshotError::UnbornHead { folder }) => assert_eq!(folder, f.repo.path),
+            (true, SaveError::Snapshot(SnapshotError::DetachedHead { folder }))
+            | (false, SaveError::Snapshot(SnapshotError::UnbornHead { folder })) => assert_eq!(folder, f.repo.path),
             (_, other) => panic!("wrong HEAD refusal: {other:?}"),
         }
         assert_eq!(commit_ids(&f), before);
@@ -154,8 +156,8 @@ fn blank_and_multiline_sentences_refuse_before_snapshot_or_any_history_write() {
     let before = commit_ids(&f);
     let index = fs::read(f.common.join("index")).unwrap();
     for sentence in ["", " \t", "\n", "subject\nbody", "subject\rbody"] {
-        match save(&f.git, &f.repo.path, &f.target, sentence, &[], DEFAULT_SIZE_CAP).unwrap_err() {
-            SnapshotError::BadSentence { reason } => assert!(!reason.is_empty()),
+        match save(&f.repo.path, &f.target, sentence, &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()).unwrap_err() {
+            SaveError::Snapshot(SnapshotError::BadSentence { reason }) => assert!(!reason.is_empty()),
             other => panic!("expected BadSentence for {sentence:?}, got {other:?}"),
         }
         assert_eq!(commit_ids(&f), before);
@@ -169,14 +171,15 @@ fn blank_and_multiline_sentences_refuse_before_snapshot_or_any_history_write() {
 
 #[test]
 fn real_index_lock_produces_index_not_set_after_logged_branch_move_without_touching_files_or_old_index() {
-    // Joins save -> successful oplog apply -> real read-tree index-lock failure -> IndexNotSet commit identity.
+    // Joins save -> successful oplog apply -> real read-tree index-lock failure -> IndexNotSet naming
+    // the saved commit.
     let f = Fixture::new(&[]);
     write(&f.repo.path, "root.txt", b"committed but index step blocked\n");
     let index = fs::read(f.common.join("index")).unwrap();
     let lock = f.common.join("index.lock");
     fs::write(&lock, b"owned integration lock\n").unwrap();
-    let saved = match save(&f.git, &f.repo.path, &f.target, "Save before index failure", &[], DEFAULT_SIZE_CAP).unwrap_err() {
-        SnapshotError::IndexNotSet { commit, error } => {
+    let saved = match save(&f.repo.path, &f.target, "Save before index failure", &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()).unwrap_err() {
+        SaveError::Snapshot(SnapshotError::IndexNotSet { commit, error }) => {
             assert!(error.code.is_some_and(|code| code != 0));
             assert!(error.stderr.contains("index.lock"), "{error:?}");
             commit
@@ -200,11 +203,113 @@ fn real_index_lock_produces_index_not_set_after_logged_branch_move_without_touch
     // No retry/repair assertion here: the retry is in save_repair.rs.
 }
 
+// Unix only: hook_script writes the hook with testkit's write_git_shim, which is cfg(unix) (it sets an exec bit).
+#[cfg(unix)]
+#[test]
+fn hooks_refusing_pre_commit_stops_save_with_its_output_and_leaves_branch_index_and_commits_but_keeps_its_snapshot() {
+    // Case 1. The folder differs from HEAD and has no snapshot yet, so save's snapshot step writes one
+    // before the hook refuses; that snapshot stays and nothing of the save does.
+    let f = Fixture::new(&[]);
+    write(&f.repo.path, "root.txt", b"refused by pre-commit\n");
+    hook_script(&f, "pre-commit", b"printf 'out-text\\n'\nprintf 'err-text\\n' >&2\nexit 3\n");
+    let before = HookState::read(&f);
+    let refusal = hook_refusal(save(&f.repo.path, &f.target, "Refused save", &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()));
+    assert_eq!(refusal, HookedCommitRefusal { hook: "pre-commit", code: 3, output: "out-text\nerr-text\n".into() });
+    assert_refusal_kept_only_its_snapshot(&f, before, b"refused by pre-commit\n");
+    assert_eq!(fs::read(f.repo.path.join("root.txt")).unwrap(), b"refused by pre-commit\n");
+}
+
+// Unix only: hook_script writes the hook with testkit's write_git_shim, which is cfg(unix) (it sets an exec bit).
+#[cfg(unix)]
+#[test]
+fn hooks_refusing_commit_msg_stops_save_and_leaves_branch_index_and_commits_but_keeps_its_snapshot() {
+    // Case 3, on a changed folder as in case 1.
+    let f = Fixture::new(&[]);
+    write(&f.repo.path, "root.txt", b"refused by commit-msg\n");
+    hook_script(&f, "commit-msg", b"exit 1\n");
+    let before = HookState::read(&f);
+    let refusal = hook_refusal(save(&f.repo.path, &f.target, "Refused message", &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()));
+    assert_eq!((refusal.hook, refusal.code), ("commit-msg", 1));
+    assert_refusal_kept_only_its_snapshot(&f, before, b"refused by commit-msg\n");
+}
+
+// Unix only: hook_script writes the hook with testkit's write_git_shim, which is cfg(unix) (it sets an exec bit).
+#[cfg(unix)]
+#[test]
+fn hooks_commit_msg_rewrite_of_the_subject_is_the_saved_commits_message() {
+    // Case 4 (save): the hook replaces the first line and keeps the rest, the Wuji trailers included.
+    let f = Fixture::new(&[]);
+    write(&f.repo.path, "root.txt", b"rewritten subject\n");
+    hook_script(&f, "commit-msg", b"{ printf 'hooked subject\\n'; tail -n +2 \"$1\"; } > \"$1.new\"\nmv \"$1.new\" \"$1\"\n");
+    let saved = save(&f.repo.path, &f.target, "Built subject", &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()).unwrap();
+    assert!(saved.written);
+    let id = saved.change_id.unwrap();
+    let message = f.git.commit_info(&saved.commit).unwrap().message;
+    assert_eq!(message, format!("hooked subject\n\nWuji-Change-Id: {}\nWuji-Request: request-17\nWuji-Zone: snapshot-zone\n", id.as_str()));
+    assert_eq!(f.git.rev_parse("HEAD").unwrap(), Some(saved.commit));
+}
+
+/// What a refused save must leave as it was: HEAD, the branch, the index bytes and the op log's record count; and
+/// the commit objects, compared by choice as commits only, since the snapshot step's new trees and blobs may stay.
+// Unix only: this serves the hook tests above; hook_script writes the hook with testkit's write_git_shim,
+// which is cfg(unix) (it sets an exec bit).
+#[cfg(unix)]
+struct HookState { head: Option<Oid>, branch: Option<Oid>, index: Vec<u8>, records: usize, commits: Vec<String> }
+
+// Unix only: this serves the hook tests above; hook_script writes the hook with testkit's write_git_shim,
+// which is cfg(unix) (it sets an exec bit).
+#[cfg(unix)]
+impl HookState {
+    fn read(f: &Fixture) -> Self {
+        Self {
+            head: f.git.rev_parse("HEAD").unwrap(),
+            branch: f.git.read_ref("refs/heads/main").unwrap(),
+            index: fs::read(f.common.join("index")).unwrap(),
+            records: if oplog_path(&f.common).exists() { read_op_log(&f.common).unwrap().records.len() } else { 0 },
+            commits: commit_ids(f),
+        }
+    }
+}
+
+/// A hook refusal after save's snapshot step wrote: HEAD, the branch and the index as `before`; the snapshot ref at a
+/// new commit holding `work`, moved by one snapshot op (its intent and done records); and no commit but that one.
+// Unix only: this serves the hook tests above; hook_script writes the hook with testkit's write_git_shim,
+// which is cfg(unix) (it sets an exec bit).
+#[cfg(unix)]
+fn assert_refusal_kept_only_its_snapshot(f: &Fixture, before: HookState, work: &[u8]) {
+    let after = HookState::read(f);
+    assert_eq!((&after.head, &after.branch, &after.index), (&before.head, &before.branch, &before.index));
+    let snap = f.git.read_ref(&f.refname).unwrap().expect("the snapshot step moved the snapshot ref");
+    assert_eq!(blob(&f.git, &f.git.commit_info(&snap).unwrap().tree, "root.txt"), work);
+    let mut commits = before.commits;
+    commits.push(snap.as_str().to_owned());
+    commits.sort();
+    assert_eq!(after.commits, commits, "the snapshot commit is the only new commit");
+    let records = read_op_log(&f.common).unwrap().records;
+    assert_eq!(records.len(), before.records + 2);
+    let op = &records[before.records..];
+    assert_eq!((op[0].phase, op[1].phase), (OpPhase::Intent, OpPhase::Done));
+    assert_eq!(op[0].op_id, op[1].op_id);
+    for record in op {
+        assert_eq!(record.kind, "snapshot");
+        assert_eq!(record.moves, vec![RefMove { refname: f.refname.clone(), old: None, new: snap.clone() }]);
+    }
+}
+
+// Unix only: this serves the hook tests above; hook_script writes the hook with testkit's write_git_shim,
+// which is cfg(unix) (it sets an exec bit).
+#[cfg(unix)]
+fn hook_refusal(result: Result<SaveOutcome, SaveError>) -> HookedCommitRefusal {
+    match result {
+        Err(SaveError::HookRefused(refusal)) => refusal,
+        other => panic!("expected HookRefused, got {other:?}"),
+    }
+}
+
 fn seed_head(f: &Fixture, message: &str) -> Oid {
     let tree = String::from_utf8(run(&f.git, &["rev-parse", "HEAD^{tree}"])).unwrap();
-    let out = f.git.run(&["commit-tree", tree.trim_end(), "-p", f.head.as_str()], &RunOpts {
-        stdin: Some(message.as_bytes().to_vec()), ..RunOpts::default()
-    }).unwrap();
+    let out = run_with_input(&f.git, &["commit-tree", tree.trim_end(), "-p", f.head.as_str()], message.as_bytes());
+    assert!(out.status.success());
     let head = Oid::parse(std::str::from_utf8(&out.stdout).unwrap().trim_end()).unwrap();
     run(&f.git, &["update-ref", "refs/heads/main", head.as_str(), f.head.as_str()]);
     head

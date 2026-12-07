@@ -5,10 +5,13 @@
 //! the attempt folder lifecycle; attempts_remake, attempts_remake_refusals and the orphan cases: remaking attempts.
 //! root_files: top-level files given as folder paths.
 //! zone_paths: set_zone_paths replacing a zone folder's sparse paths.
+//! shim_verbs: git shim argument word selection.
 //! Real gitio worktrees, oplog transactions/locks and OS disk queries in disposable TestRepo fixtures.
 #[path = "../support/mod.rs"]
 mod support;
+mod partner_base;
 mod make;
+mod presence;
 mod build_output;
 mod repeat;
 mod need;
@@ -19,6 +22,8 @@ mod index_tree_support;
 mod index_tree_moves;
 mod maintenance_support;
 mod removal;
+// Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
+#[cfg(unix)]
 mod sweeps;
 mod sweeps_replayed;
 mod disk_cases;
@@ -32,3 +37,6 @@ mod attempts_remake;
 mod attempts_remake_refusals;
 mod root_files;
 mod zone_paths;
+// Unix only: runs GIT_WORDS under /bin/sh, the git shim script's shell.
+#[cfg(unix)]
+mod shim_verbs;

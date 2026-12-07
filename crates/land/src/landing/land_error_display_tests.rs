@@ -44,7 +44,7 @@ fn op_repeated_names_the_key_and_says_nothing_moved() {
 
 #[test]
 fn no_zone_names_the_commit_and_says_nothing_moved() {
-    assert_eq!(LandError::NoZone { commit: a() }.to_string(), "squash commit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa carries no Mortar-Zone trailer, so its landing cannot name the zone; nothing was moved");
+    assert_eq!(LandError::NoZone { commit: a() }.to_string(), "squash commit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa carries no Wuji-Zone trailer, so its landing cannot name the zone; nothing was moved");
 }
 
 #[test]
@@ -59,7 +59,7 @@ fn integration_elsewhere_names_both_commits_and_says_nothing_moved() {
 
 #[test]
 fn state_is_prefixed_with_landing() {
-    let inner = LandingStateError::Corrupt { path: PathBuf::from("/r/mortar/landing.json"), reason: "x".to_string() };
+    let inner = LandingStateError::Corrupt { path: PathBuf::from("/r/wuji/landing.json"), reason: "x".to_string() };
     let text = LandError::State(inner).to_string();
-    assert_eq!(text, "landing: landing state /r/mortar/landing.json is not a state land wrote: x");
+    assert_eq!(text, "landing: landing state /r/wuji/landing.json is not a state land wrote: x");
 }

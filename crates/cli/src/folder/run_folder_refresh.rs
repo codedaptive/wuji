@@ -1,14 +1,15 @@
-//! run_folder_refresh: `mr folder refresh <zone folder path>`, a zone folder's sparse paths set to the config's
-//! current zone paths, then the folder brought to its zone branch's tip by zone_folder_move's bring_zone_folder.
+//! run_folder_refresh: `ccwuji folder refresh <zone folder path>`, a zone folder's sparse paths set to its zone's paths
+//! and the root files in the config, then the folder brought to its zone branch's tip by zone_folder_move's
+//! bring_zone_folder.
 //! No sibling test: it takes a real lock and runs git, the op log and folders; refresh_report_tests,
 //! refresh_folder_refusal_tests, unknown_zone_report_tests and zone_folder_paths_tests cover its decisions. The
 //! integration test crates/cli/tests/folder_runs/run_folder_refresh_tests.rs covers it through the binary: a zone
 //! folder given relative to the cwd widened to the config's new paths and brought to the tip, then a repeat
-//! already-refreshed with nothing changed; a request folder and an attempt folder refused, next mr join, nothing
+//! already-refreshed with nothing changed; a request folder and an attempt folder refused, next ccwuji join, nothing
 //! changed; an unstaged edit in the way and a staged change matching no zone commit each refuse the move, the work
-//! kept, the unstaged edit's next ending with the repeat; a plain directory and a plain git worktree each exit 1
-//! not-a-folder; a zone folder whose zone the config no longer names exit 1 refused, next mr init --replace with the
-//! zone; the join-<zone> lock held by a live pid exit 3 busy; each with the folder unchanged.
+//! kept, the unstaged edit's next ending with the repeat; a plain directory and a plain git worktree each exit 3
+//! not-a-folder; a zone folder whose zone the config no longer names exit 3 refused, next ccwuji init --replace with the
+//! zone; the join-<zone> lock held by a live pid exit 4 busy; each with the folder unchanged.
 
 use std::path::Path;
 
@@ -30,7 +31,7 @@ use crate::zone_folder_move::bring_zone_folder;
 const VERB: &str = "folder";
 
 /// `path` is taken from `cwd` when relative and read as the top of its worktree, the path the report and its repeat
-/// name. Before any lock: its folder record by read_folder_at (none, or git finding no worktree there, is exit 1
+/// name. Before any lock: its folder record by read_folder_at (none, or git finding no worktree there, is exit 3
 /// "not-a-folder"); a request or attempt folder is refresh_folder_refusal's; a zone the config does not name is
 /// unknown_zone_report.
 /// Under join-<zone> after recover (locked_act), keyed by --key or op_key("folder-refresh", the folder): folders'
@@ -79,16 +80,16 @@ pub fn run_folder_refresh(context: &ShellContext, config: &Config, cwd: &Path, p
     .unwrap_or_else(|report| report)
 }
 
-/// Exit 1 "not-a-folder": nothing at `path` is a folder Mortar made, for `reason`; nothing changed. mr folder zone
+/// Exit 3 "not-a-folder": nothing at `path` is a folder Wuji made, for `reason`; nothing changed. ccwuji folder zone
 /// makes a zone folder.
 fn not_a_folder(path: &Path, reason: &str) -> Report {
     Report {
         verb: VERB.to_string(),
         exit: ExitCode::Refused,
         outcome: "not-a-folder".to_string(),
-        lines: vec![format!("{} is not a Mortar folder: {reason}", path.display()), "nothing changed".to_string()],
+        lines: vec![format!("{} is not a Wuji folder: {reason}", path.display()), "nothing changed".to_string()],
         owner: None,
-        next: format!("mr folder zone <zone> {} --actor <name> makes a zone folder there", path.display()),
+        next: format!("ccwuji folder zone <zone> {} --actor <name> makes a zone folder there", path.display()),
         fields: Vec::new(),
     }
 }

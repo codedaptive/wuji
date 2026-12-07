@@ -2,7 +2,8 @@
 //! moves nothing; a zone at origin has nothing to squash.
 
 use crate::fixture::{made, oid, refs, split_trailers, Fixture, ACTOR, SQUASH_REF, ZONE};
-use land::{squash, SquashAnswer};
+use land::{squash_with_commit_hooks, SquashAnswer};
+use oplog::{WUJI_CHANGE_ID_KEY, WUJI_ZONE_KEY};
 use std::path::PathBuf;
 
 #[test]
@@ -13,7 +14,7 @@ fn a_squash_keeps_origins_newer_change_and_adds_only_the_zones() {
     let z = fx.commit_on(&fx.base, &[("z", "zone\n")], "add z", Some("r1"));
     fx.set_branch("zone/land", &z);
 
-    let squash = made(squash(&fx.land_git(), &refs(), ZONE, ACTOR).unwrap());
+    let squash = made(squash_with_commit_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, None).unwrap());
 
     let commit = squash.commit.to_string();
     assert_eq!(fx.git(&["rev-list", "--parents", "-n", "1", &commit]), format!("{commit} {o}"));
@@ -27,9 +28,9 @@ fn a_squash_keeps_origins_newer_change_and_adds_only_the_zones() {
     let (text, trailers) = split_trailers(&fx.message(&commit));
     assert_eq!(text, "land: 1 requests\n\n- r1: add z\n");
     let expected = [
-        format!("Mortar-Change-Id: {}", squash.change_id.as_str()),
-        "Mortar-Zone: land".to_string(),
-        format!("Mortar-Squash-Of: {z}"),
+        format!("{WUJI_CHANGE_ID_KEY}: {}", squash.change_id.as_str()),
+        format!("{WUJI_ZONE_KEY}: land"),
+        format!("Wuji-Squash-Of: {z}"),
     ];
     assert_eq!(trailers, expected);
 }
@@ -42,7 +43,7 @@ fn a_conflict_lists_the_files_and_moves_nothing() {
     let z = fx.commit_on(&fx.base, &[("f", "zone\n")], "zone f", Some("r1"));
     fx.set_branch("zone/land", &z);
 
-    let answer = squash(&fx.land_git(), &refs(), ZONE, ACTOR).unwrap();
+    let answer = squash_with_commit_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, None).unwrap();
 
     assert_eq!(answer, SquashAnswer::Conflicted { files: vec![PathBuf::from("f")] });
     assert_eq!(fx.ref_of(SQUASH_REF), None);
@@ -55,7 +56,7 @@ fn a_zone_at_origin_has_nothing_to_squash() {
     let fx = Fixture::new();
     fx.set_branch("zone/land", &fx.base);
 
-    let answer = squash(&fx.land_git(), &refs(), ZONE, ACTOR).unwrap();
+    let answer = squash_with_commit_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, None).unwrap();
 
     assert_eq!(fx.ref_of(SQUASH_REF), None);
     assert_eq!(answer, SquashAnswer::Nothing { source: oid(&fx.base) });

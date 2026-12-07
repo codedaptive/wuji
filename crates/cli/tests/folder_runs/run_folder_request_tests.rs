@@ -1,26 +1,28 @@
-//! `mortar folder request`: sparse paths and root files, build output sharing and its report, missing --paths,
-//! and a zone with no branch. Drives the mortar binary against real git and throwaway repositories.
+//! `ccwuji folder request`: sparse paths and root files, build output sharing and its report, missing --paths,
+//! and a zone with no branch. Drives the ccwuji binary against real git and throwaway repositories.
 
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, ZoneConfig, write_fixture_config};
+use crate::support::{Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
 use folders::make::read_folder_record;
 use folders::FolderKind;
-use gitio::{Git, Oid, RunOpts};
+use gitio::{Git, Oid};
 use oplog::OpRecord;
-use testkit::TestRepo;
+use testkit::{raw_git, RawGitOpts, TestRepo};
 
 const ACTOR: &str = "harness";
-const USAGE: &str = "mr folder (zone <zone> <path> [--start <commit>] | request <zone> <request> <path> --paths \
-                     <path>... | remove <path> | attempts <n> <dir> | keep <k> | drop | refresh <path>) --actor <name> [--key \
-                     <operation key>] [--json]";
+const USAGE: &str = "ccwuji folder (zone <zone> <path> [--start <commit>] | request <zone> <request> <path> --paths \
+                     <path>... [--with <zone>]... | remove <path> | attempts <n> <dir> | keep <k> | drop | refresh <zone \
+                     folder path>) --actor <name> [--key <operation key>] [--json]";
 const REQUEST: &str = "refs/heads/req/core/task";
 
 struct Fixture {
     repo: TestRepo,
+    /// The children's TMPDIR, TMP and TEMP, outside the repository so ccvcslib's git-slots folder never lands in it.
+    tmp: OwnDir,
     git: Git,
     common: PathBuf,
     base: Oid,
@@ -29,7 +31,7 @@ struct Fixture {
 
 impl Fixture {
     /// A commit holding Cargo.toml, src/a/a.txt and src/b/b.txt; zone core owns src, Cargo.toml is the root file.
-    /// With `zone_branch`, zone/core exists at the commit. No build dirs are passed, so mr init writes its
+    /// With `zone_branch`, zone/core exists at the commit. No build dirs are passed, so ccwuji init writes its
     /// default ["target"].
     fn new(zone_branch: bool) -> Self {
         Self::with_build_dirs(zone_branch, &[])
@@ -37,17 +39,17 @@ impl Fixture {
 
     fn with_build_dirs(zone_branch: bool, build_dirs: &[&str]) -> Self {
         let repo = TestRepo::new().unwrap();
-        let git = fixture_git(&repo.path);
+        let git = Git::new(&repo.path);
         fs::create_dir_all(repo.path.join("src/a")).unwrap();
         fs::create_dir_all(repo.path.join("src/b")).unwrap();
         fs::write(repo.path.join("Cargo.toml"), b"[workspace]\n").unwrap();
         fs::write(repo.path.join("src/a/a.txt"), b"a\n").unwrap();
         fs::write(repo.path.join("src/b/b.txt"), b"b\n").unwrap();
-        git.run(&["add", "-A"], &RunOpts::default()).unwrap();
-        git.run(&["commit", "-qm", "base"], &RunOpts::default()).unwrap();
+        raw_git(&repo.path, &["add", "-A"], &RawGitOpts::default());
+        raw_git(&repo.path, &["commit", "-qm", "base"], &RawGitOpts::default());
         let base = git.rev_parse("HEAD").unwrap().unwrap();
         if zone_branch {
-            git.run(&["branch", "zone/core", base.as_str()], &RunOpts::default()).unwrap();
+            raw_git(&repo.path, &["branch", "zone/core", base.as_str()], &RawGitOpts::default());
         }
         let common = git.common_dir().unwrap();
         write_fixture_config(&git.repo, &Config {
@@ -58,12 +60,12 @@ impl Fixture {
             floor_bytes: 0, formatter: None,
         }).unwrap();
         let path = repo.path.join("request-folder");
-        Self { repo, git, common, base, path }
+        Self { repo, tmp: OwnDir::new(), git, common, base, path }
     }
 
-    /// `mortar --actor harness --json folder <words>`, run in the repository's main checkout.
+    /// `ccwuji --actor harness --json folder <words>`, run in the repository's main checkout.
     fn folder(&self, words: &[&str]) -> Output {
-        command(&self.repo.path, &self.repo.path, &self.git)
+        command(&self.repo.path, &self.tmp.0, &self.repo.path)
             .args(["--actor", ACTOR, "--json", "folder"]).args(words).output().unwrap()
     }
 
@@ -87,23 +89,11 @@ impl Fixture {
     }
 }
 
-fn fixture_git(path: &Path) -> Git {
-    let mut git = Git::new(path);
-    git.env = vec![
-        ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
-        ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
-        ("GIT_AUTHOR_NAME".into(), "Test Author".into()),
-        ("GIT_AUTHOR_EMAIL".into(), "author@example.invalid".into()),
-        ("GIT_COMMITTER_NAME".into(), "Test Committer".into()),
-        ("GIT_COMMITTER_EMAIL".into(), "committer@example.invalid".into()),
-    ];
-    git
-}
-
-fn command(root: &Path, cwd: &Path, git: &Git) -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_mortar"));
-    command.current_dir(cwd).env_clear().envs(git.env.iter().cloned())
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", root)
+fn command(root: &Path, tmp: &Path, cwd: &Path) -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
+    command.current_dir(cwd).env_clear().envs(CHILD_ENV)
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", tmp)
+        .env("TMP", tmp).env("TEMP", tmp)
         .env("CODETEAM_SESSION", "folder-request-test").stdin(Stdio::null());
     command
 }
@@ -123,14 +113,13 @@ fn member(output: &Output, key: &str) -> String {
 /// A harness verb's next step is never aimed at an agent: it names no agent verb and asks no agent to
 /// run anything.
 fn assert_harness_next(next: &str) {
-    for agent_verb in ["mortar save", "mortar join", "mortar need", "mortar resolve", "mortar status",
-                       "mr save", "mr join", "mr need", "mr resolve", "mr status"] {
+    for agent_verb in ["ccwuji save", "ccwuji join", "ccwuji need", "ccwuji resolve", "ccwuji status"] {
         assert!(!next.contains(agent_verb), "next names an agent verb: {next}");
     }
     assert!(!next.contains("agent run"), "next is aimed at an agent: {next}");
 }
 
-/// Every file under `dir` (its `.git` file left out), relative, sorted.
+/// Every file under `dir` (its `.git` file left out), relative, '/'-separated on every platform, sorted.
 fn files(dir: &Path) -> Vec<String> {
     let mut found = Vec::new();
     let mut stack = vec![dir.to_path_buf()];
@@ -143,7 +132,7 @@ fn files(dir: &Path) -> Vec<String> {
             if path.is_dir() {
                 stack.push(path);
             } else {
-                found.push(path.strip_prefix(dir).unwrap().display().to_string());
+                found.push(path.strip_prefix(dir).unwrap().components().map(|c| c.as_os_str().to_str().unwrap()).collect::<Vec<_>>().join("/"));
             }
         }
     }
@@ -155,6 +144,36 @@ fn assert_build_output(output: &Output, expected: &str) {
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(stdout.ends_with(&format!(",\"build_output\":{expected}}}\n")), "{stdout}");
 }
+
+/// The target dir's `build_output` object: its outcome, then its why when it has one.
+fn target_json() -> String {
+    match TARGET_OUTCOME {
+        (outcome, None, _) => format!(r#"{{"dir":"target","outcome":"{outcome}"}}"#),
+        (outcome, Some(why), _) => format!(r#"{{"dir":"target","outcome":"{outcome}","why":"{why}"}}"#),
+    }
+}
+
+/// Whether the request folder holds a target dir after the target outcome: shared and copied make one; refused makes
+/// none.
+fn target_made() -> bool {
+    TARGET_OUTCOME.0 != "refused"
+}
+
+/// The target dir's outcome, its why, and the lines it adds (SPEC-folders): shared with no line on macOS; copied on
+/// Windows, which has no copy-on-write clone; refused everywhere else, Linux among them, since clonefile(2) is macOS
+/// only, with nothing copied.
+#[cfg(target_os = "macos")]
+const TARGET_OUTCOME: (&str, Option<&str>, &[&str]) = ("shared", None, &[]);
+#[cfg(windows)]
+const TARGET_OUTCOME: (&str, Option<&str>, &[&str]) = ("copied", None, &[
+    "build dir target not shared: copied, since Windows has no copy-on-write clone, so it takes its full size on disk",
+]);
+#[cfg(not(any(target_os = "macos", windows)))]
+const TARGET_OUTCOME: (&str, Option<&str>, &[&str]) = (
+    "refused",
+    Some("clonefile(2) is macOS only; nothing copied"),
+    &["build dir target not shared: clonefile(2) is macOS only; nothing copied"],
+);
 
 fn built_target(zone: &Path) {
     fs::create_dir_all(zone.join("target/nested")).unwrap();
@@ -218,11 +237,16 @@ fn request_folder_build_output_shared() {
     built_target(&zone);
     let made = fx.request();
     let report = crate::json::check(made.clone(), "folder", 0, "made");
-    assert_eq!(report.strings("lines").len(), 3);
-    assert_build_output(&made, r#"[{"dir":"target","outcome":"shared"}]"#);
+    let (_, _, extra) = TARGET_OUTCOME;
+    assert_eq!(&report.strings("lines")[3..], extra);
+    assert_build_output(&made, &format!("[{}]", target_json()));
     let source = zone.join("target");
     let dest = fx.path.join("target");
     assert_eq!(files(&source), ["nested/output", "object"]);
+    if !target_made() {
+        assert!(!dest.exists());
+        return;
+    }
     assert_eq!(files(&dest), files(&source));
     for file in files(&source) {
         assert_eq!(fs::read(dest.join(&file)).unwrap(), fs::read(source.join(&file)).unwrap());
@@ -236,8 +260,12 @@ fn request_folder_build_output_absent() {
     built_target(&zone);
     let made = fx.request();
     let report = crate::json::check(made.clone(), "folder", 0, "made");
-    assert_eq!(&report.strings("lines")[3..], ["build dir build not shared: the zone folder has none"]);
-    assert_build_output(&made, r#"[{"dir":"target","outcome":"shared"},{"dir":"build","outcome":"absent"}]"#);
+    let (_, _, extra) = TARGET_OUTCOME;
+    let mut expected: Vec<&str> = extra.to_vec();
+    expected.push("build dir build not shared: the zone folder has none");
+    assert_eq!(&report.strings("lines")[3..], expected);
+    assert_build_output(&made, &format!(r#"[{},{{"dir":"build","outcome":"absent"}}]"#, target_json()));
+    assert_eq!(fx.path.join("target").exists(), target_made());
     assert!(!fx.path.join("build").exists());
 }
 
@@ -248,7 +276,10 @@ fn request_folder_build_output_kept_on_repeat() {
     built_target(&zone);
     let first = fx.request();
     assert_eq!(first.status.code(), Some(0), "{}", text(&first));
-    assert!(fx.path.join("target/object").exists(), "first request did not share target");
+    assert_eq!(fx.path.join("target/object").exists(), target_made(), "{}", text(&first));
+    // Kept is decided before any clone, so a folder that has its own target keeps it on every platform, Linux
+    // included, where the first request made none.
+    fs::create_dir_all(fx.path.join("target")).unwrap();
     fs::write(fx.path.join("target/object"), b"request changes").unwrap();
     let made = fx.request();
     let report = crate::json::check(made.clone(), "folder", 0, "made");
@@ -257,6 +288,8 @@ fn request_folder_build_output_kept_on_repeat() {
     assert_eq!(fs::read(fx.path.join("target/object")).unwrap(), b"request changes");
 }
 
+// A symlink: the parent's build dir is a symlink, which Windows makes only in Developer Mode or with admin rights.
+#[cfg(unix)]
 #[test]
 fn request_folder_build_output_refused_without_failing() {
     let fx = Fixture::with_build_dirs(true, &["target"]);
@@ -279,7 +312,7 @@ fn without_paths_it_is_a_usage_error_and_makes_nothing() {
     let worktrees = fx.worktrees();
     let refused = fx.folder(&["request", "core", "task", fx.path_arg()]);
     let out = text(&refused);
-    assert_eq!(refused.status.code(), Some(4), "{out}");
+    assert_eq!(refused.status.code(), Some(2), "{out}");
     assert_eq!(member(&refused, "outcome"), "usage", "{out}");
     assert_eq!(member(&refused, "next"), USAGE, "{out}");
     assert!(!fx.path.exists(), "{out}");
@@ -294,10 +327,10 @@ fn a_zone_with_no_branch_is_refused_and_makes_nothing() {
     let worktrees = fx.worktrees();
     let refused = fx.folder(&["request", "core", "task", fx.path_arg(), "--paths", "src/a"]);
     let out = text(&refused);
-    assert_eq!(refused.status.code(), Some(1), "{out}");
+    assert_eq!(refused.status.code(), Some(3), "{out}");
     assert_eq!(member(&refused, "outcome"), "refused", "{out}");
     let next = member(&refused, "next");
-    assert!(next.contains("mr folder zone"), "{out}");
+    assert!(next.contains("ccwuji folder zone"), "{out}");
     assert_harness_next(&next);
     assert!(!fx.path.exists(), "{out}");
     assert_eq!(fx.git.read_ref(REQUEST).unwrap(), None, "{out}");

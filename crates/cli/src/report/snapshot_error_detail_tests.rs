@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use gitio::{GitError, Oid};
-use oplog::{ChangeIdError, MortarTrailerError, OpPhase, OpRecord, OpResult, OplogError};
+use oplog::{ChangeIdError, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError, WUJI_CHANGE_ID_KEY};
 use snapshot::SnapshotError;
 
 use super::snapshot_error_detail;
@@ -26,8 +26,8 @@ fn record(result: Option<OpResult>) -> OpRecord {
 fn wrapped_errors_use_inner_display_without_snapshot_prefix() {
     let cases = [
         (SnapshotError::Git(git_error()), "git read-tree HEAD: exit code 128: fatal: index.lock exists"),
-        (SnapshotError::Oplog(OplogError::Malformed { line: None, reason: "no op_id".to_string() }), "malformed op data: no op_id; mortar did not write this text, so check what did"),
-        (SnapshotError::Trailers(MortarTrailerError::Git(git_error())), "git trailers failed: git read-tree HEAD: exit code 128: fatal: index.lock exists"),
+        (SnapshotError::Oplog(OplogError::Malformed { line: None, reason: "no op_id".to_string() }), "malformed op data: no op_id; Wuji did not write this text, so check what did"),
+        (SnapshotError::Trailers(WujiTrailerError::Git(git_error())), "git trailers failed: git read-tree HEAD: exit code 128: fatal: index.lock exists"),
         (SnapshotError::ChangeId(ChangeIdError::Malformed { text: "abc".to_string(), reason: "too short".to_string() }), "not a change ID: \"abc\": too short"),
     ];
     for (error, expected) in cases {
@@ -38,7 +38,7 @@ fn wrapped_errors_use_inner_display_without_snapshot_prefix() {
 #[test]
 fn missing_change_id_makes_no_global_movement_claim() {
     assert_eq!(snapshot_error_detail(&SnapshotError::ChangeIdMissing { head: oid() }),
-        "HEAD 1111111111111111111111111111111111111111 is this request's and zone's but carries no Mortar-Change-Id");
+        format!("HEAD 1111111111111111111111111111111111111111 is this request's and zone's but carries no {WUJI_CHANGE_ID_KEY}"));
 }
 
 #[test]
@@ -53,6 +53,18 @@ fn snapshot_ref_stale_reports_actual_or_absent_scoped_to_snapshot() {
 fn snapshot_ref_without_stale_result_names_operation() {
     assert_eq!(snapshot_error_detail(&SnapshotError::RefMoved(record(Some(OpResult::Moved)))),
         "the snapshot ref was not at the value read (op op-1); this snapshot moved nothing");
+}
+
+#[test]
+fn refused_by_its_step_says_the_ref_did_not_move_and_why() {
+    let refused = || record(Some(OpResult::StepRefused { why: "the guard refused the move".to_string() }));
+    let cases = [
+        (SnapshotError::RefMoved(refused()), "the snapshot ref did not move, refused by its step: the guard refused the move; this snapshot moved nothing"),
+        (SnapshotError::BranchMoved(refused()), "the branch did not move, refused by its step: the guard refused the move"),
+    ];
+    for (error, expected) in cases {
+        assert_eq!(snapshot_error_detail(&error), expected);
+    }
 }
 
 #[test]

@@ -5,16 +5,26 @@ mod support;
 
 mod apply;
 mod attribution;
+#[cfg(unix)] // SIGKILL: every crash test kills a worker with a signal
 mod crash;
+mod evidence_refs;
 mod json;
+mod lock_spelling;
 mod locks;
 mod marked_lines;
+mod old_trailers;
 mod open_marked_intents;
 mod protection;
+mod protected_step;
+mod protected_values;
 mod takeover_guards;
 mod with_lock;
 mod undo_restore;
 mod recovery;
+mod rename_layout;
+#[cfg(unix)] // SIGKILL
+mod rename_kill;
+mod rename_race;
 mod ref_names;
 mod restore_ref_names;
 mod recoverable;

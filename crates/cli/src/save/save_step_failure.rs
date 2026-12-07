@@ -1,7 +1,9 @@
-//! save_step_failure: the report of mr save failing in a snapshot or save step: an error from the pending move's
-//! snapshot (finish_pending_move), snapshot_formatted, snapshot::save_from_snapshot (save with a formatter) or
-//! snapshot::save_with_snapshot (save without one). Its Git, Trailers, ChangeId and
-//! Oplog errors are snapshot_step_failure's; every other error is save_error_report's, which mr status shares.
+//! save_step_failure: the report of ccwuji save failing in a snapshot or save step: an error from the pending move's
+//! snapshot (finish_pending_move), or the SnapshotError inside SaveError::Snapshot from join's save_from_formatted
+//! (snapshot_folder_formatted, then snapshot::save_from_snapshot: save with a formatter) or snapshot::save (save
+//! without one); a hook's refusal goes to hooked_commit_refusal_report instead, in run_save.
+//! Its Git, Trailers, ChangeId and Oplog errors are snapshot_step_failure's; every other error is save_error_report's,
+//! which ccwuji status shares.
 
 use snapshot::SnapshotError;
 
@@ -14,8 +16,8 @@ use crate::report::{snapshot_step_failure, with_moved_first, Report};
 /// with `moved` as its first line when given, before any line about the failed step, on a refusal, a busy, an
 /// already-done and a failure alike. ChangeIdMissing and BranchMoved stay with
 /// save_error_report although snapshot_step_failure handles them: save's report of ChangeIdMissing is a refusal
-/// (exit 1) naming HEAD as the owner and the mend (ask the zone's coordinator to mend HEAD's trailers), since a
-/// repeat cannot finish a save until HEAD's trailers are mended, and of BranchMoved a busy (exit 3), since another
+/// (exit 3) naming HEAD as the owner and the mend (ask the zone's coordinator to mend HEAD's trailers), since a
+/// repeat cannot finish a save until HEAD's trailers are mended, and of BranchMoved a busy (exit 4), since another
 /// writer moved the branch; snapshot_step_failure's "repeat the same command" would hide either.
 pub(crate) fn save_step_failure(error: &SnapshotError, moved: Option<&str>) -> Report {
     match error {

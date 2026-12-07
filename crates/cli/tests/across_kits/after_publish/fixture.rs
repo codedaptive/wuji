@@ -1,7 +1,7 @@
 //! Owned real CLI/Folders/Join/Land/Oplog setup. Reuses the existing isolated Git/process fixture, never a team repo.
-use crate::{json::{check, Report}, bisect_backup::fixture::Harness, support::{raw, write}};
+use crate::{json::{check, Report}, bisect_backup::fixture::{Harness, REQUIRE_NONE}, support::{raw, write}};
 use gitio::{Git, Oid};
-use land::{LandAnswer, PublishAnswer, Squash, ZoneRequests};
+use land::{BatchLandAnswer, PublishAnswer, Squash, ZoneRequests};
 use std::{fs, path::{Path, PathBuf}};
 
 pub struct World { pub s: Harness, pub b: PathBuf }
@@ -34,8 +34,8 @@ impl World {
     }
     pub fn publish_squash(&self, squash: &Squash) -> Oid {
         self.s.locked(|| {
-            let LandAnswer::Landed { integration } = land::land(&self.s.f.git, &self.s.refs(), squash, "after-publish-setup").unwrap() else { panic!("not landed") };
-            assert_eq!(land::publish(&self.s.f.git, &self.s.refs(), "after-publish-setup").unwrap(), PublishAnswer::Published { origin: integration.clone() });
+            let land::EvidenceChecked::Done(BatchLandAnswer::Landed { integration }) = land::land_batch_checked(&self.s.f.git, &self.s.refs(), squash, "after-publish-setup", Some(&REQUIRE_NONE)).unwrap() else { panic!("not checked/landed") };
+            assert_eq!(land::publish_with_push_checked(&self.s.f.git, &self.s.refs(), "after-publish-setup", true, Some(&REQUIRE_NONE)).unwrap(), land::CheckedPublish::Done(land::PublishOutcome { answer: PublishAnswer::Published { origin: integration.clone() }, pushed: true }));
             integration
         })
     }
@@ -44,7 +44,7 @@ impl World {
     }
     pub fn after(&self, exit: i32, outcome: &str) -> Report {
         let r = self.s.app(&["after-publish", "core", "--move", "b"], exit, outcome);
-        assert!(!self.s.f.common.join("mortar/locks/land.lock").exists()); r
+        assert!(!oplog::lock_path(&self.s.f.common, &oplog::LockName::Land).unwrap().exists()); r
     }
     /// Land-only completion intentionally leaves the actual zone folders behind for CLI catch-up cases.
     pub fn kit_after(&self) {
@@ -70,7 +70,7 @@ impl World {
     pub fn store(&self) -> Vec<Vec<u8>> {
         vec![raw(&self.s.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]), self.s.f.log().unwrap_or_default(),
             self.s.remote_refs(), raw(&self.s.f.git, &["worktree", "list", "--porcelain"]),
-            fs::read(self.s.f.common.join("mortar/landing.json")).unwrap_or_default()]
+            fs::read(self.s.f.common.join("wuji/landing.json")).unwrap_or_default()]
     }
     pub fn assert_origin(&self, origin: &Oid) {
         assert_eq!(self.s.f.git.read_ref("refs/heads/main").unwrap(), Some(origin.clone()));

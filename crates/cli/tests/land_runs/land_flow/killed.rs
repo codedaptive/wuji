@@ -1,10 +1,10 @@
-//! Kills the actual CLI child at the Git boundary AFTER the integration op and BEFORE its folder read-tree.
+//! Kills the actual CLI child at its first Git call AFTER the integration op's Done record, BEFORE its folder move.
 //! No sleeps, elapsed-time oracle or fake land: all Git calls except the selected boundary run the real program.
 //! Joins run_land/run_back_out/run_publish, finish_stopped_move, Land operations and Oplog stale-lock recovery.
 use super::fixture::Landing;
-use crate::support::{actual_git, script, shim_path};
 use oplog::OpPhase;
 use std::{fs, os::unix::process::ExitStatusExt};
+use testkit::{path_with_first, run_with_kill_gate, write_git_path_first_call_kill_shim, KillPoint};
 
 #[test]
 fn a_killed_landing_is_finished_once_by_the_plain_repeat() { killed_verb_is_finished_once_by_the_plain_repeat("land"); }
@@ -25,21 +25,15 @@ fn killed_verb_is_finished_once_by_the_plain_repeat(verb: &str) {
     };
     let before_index = s.index(); let before_bytes = s.bytes();
     let shim = s.f.common.join("land-flow-kill-shim"); fs::create_dir(&shim).unwrap();
-    let marker = s.f.common.join("land-flow-killed-before-folder");
-    script(&shim.join("git"), br#"#!/bin/sh
-set -eu
-if [ "${2-}" = "$MORTAR_VALIDATION_FOLDER" ] && [ "${3-}" = read-tree ] && [ "${4-}" = --no-sparse-checkout ]; then
-  printf 'killed before folder read-tree\n' >"$MORTAR_VALIDATION_MARKER"
-  kill -KILL "$PPID"
-  exit 97
-fi
-exec "$MORTAR_VALIDATION_REAL_GIT" "$@"
-"#);
+    // Killed at the first git call, of any verb, once the run's `kind` Done line is in the op log: the log holds none
+    // of that kind before the run (back-out's and publish's setup land logs only a `land` op).
+    let gate = format!(r#""kind":"{kind}".*"phase":"done""#);
+    write_git_path_first_call_kill_shim(&shim, &oplog::oplog_path(&s.f.common), &gate, KillPoint::Before).unwrap();
     let word = (verb == "land").then_some(s.squash.commit.as_str());
-    let output = s.command(verb, word).env("PATH", shim_path(&shim)).env("MORTAR_VALIDATION_FOLDER", &s.folder)
-        .env("MORTAR_VALIDATION_MARKER", &marker).env("MORTAR_VALIDATION_REAL_GIT", actual_git()).output().unwrap();
+    let mut command = s.command(verb, word);
+    command.env("PATH", path_with_first(&shim));
+    let output = run_with_kill_gate(&mut command, &s.f.common).unwrap();
     assert_eq!(output.status.signal(), Some(9), "{verb}: {output:?}");
-    assert_eq!(fs::read(&marker).unwrap(), b"killed before folder read-tree\n");
     assert_eq!(s.tip(), tip); assert_eq!(s.index(), before_index); assert_eq!(s.bytes(), before_bytes);
     let records = s.f.records();
     let moves: Vec<_> = records.iter().filter(|r| r.kind == kind && r.phase == OpPhase::Done).collect();
@@ -48,7 +42,7 @@ exec "$MORTAR_VALIDATION_REAL_GIT" "$@"
     let outcome = match verb { "land" => "landed", "back-out" => "nothing-to-back-out", "publish" => "nothing-to-publish", _ => unreachable!() };
     let r = s.run(verb, word, 0, outcome); s.assert_finished(&r, &old, &tip);
     s.assert_clean_at(&tip, if verb == "land" { b"zone work\n" } else if verb == "back-out" { b"base\n" } else { b"remote work\n" });
-    assert!(!s.f.common.join("mortar/locks/land.lock").exists());
+    assert!(!s.f.common.join("wuji/locks/land.lock").exists());
     assert_eq!(s.f.records().iter().filter(|r| r.kind == kind && r.phase == OpPhase::Done).count(), 1);
     let before = s.observe(); s.run(verb, word, 0, outcome); assert_eq!(s.observe(), before);
 }

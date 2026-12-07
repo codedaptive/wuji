@@ -1,18 +1,20 @@
-//! snapshot_error_report: the report of an `mr snapshot` that did not happen, one arm per SnapshotError, in the
+//! snapshot_error_report: the report of a `ccwuji snapshot` that did not happen, one arm per SnapshotError, in the
 //! cli's own words: no arm prints an inner git, op log, trailer, change ID or io error's Display.
 
-use oplog::OpResult;
+use oplog::{OpResult, WUJI_CHANGE_ID_KEY};
 use snapshot::SnapshotError;
 
 use crate::report::{failure_report, repeat_head_refusal, ExitCode, Report};
 
 const VERB: &str = "snapshot";
 
-/// Refused (exit 1): an unborn HEAD and a refused path that is not UTF-8 (both reached through snapshot_formatted),
-/// and a detached HEAD (save's arm: only save_head refuses one; refused all the same). Busy (exit 3): the snapshot
-/// ref moved, so nothing moved. Done (exit 0): the op was already done. Failure (exit 5): every other arm, naming
-/// what happened; BadSentence, ChangeIdMissing, Trailers, ChangeId, BranchMoved and IndexNotSet are save's arms,
-/// which snapshot_formatted does not return, worded all the same.
+/// Refused (exit 3): an unborn HEAD and a refused path that is not UTF-8 (both reached through the snapshot forms),
+/// and a detached HEAD (save's arm: only save_head refuses one; refused all the same). Busy (exit 4): the snapshot
+/// ref moved, so nothing moved; named when the failed record's result is Stale, worded the same without a ref when it
+/// is moved, not moved or none, and when the op's step refused it, that the ref did not move and why. Done (exit 0):
+/// the op was already done. Failure (exit 5): every other arm, naming what happened; BadSentence, ChangeIdMissing,
+/// Trailers, ChangeId, BranchMoved and IndexNotSet are save's arms, which snapshot_folder and
+/// snapshot_folder_formatted do not return, worded all the same.
 pub fn snapshot_error_report(error: &SnapshotError) -> Report {
     match error {
         SnapshotError::UnbornHead { .. } | SnapshotError::DetachedHead { .. } => {
@@ -30,6 +32,9 @@ pub fn snapshot_error_report(error: &SnapshotError) -> Report {
             let line = match &record.result {
                 Some(OpResult::Stale { refname, .. }) => {
                     format!("the snapshot ref {refname} moved while snapshot ran; nothing moved")
+                }
+                Some(OpResult::StepRefused { why }) => {
+                    format!("the snapshot ref did not move, refused by its step: {why}; nothing moved")
                 }
                 None | Some(OpResult::Moved) | Some(OpResult::NotMoved { .. }) => {
                     "the snapshot ref moved while snapshot ran; nothing moved".to_string()
@@ -63,18 +68,18 @@ pub fn snapshot_error_report(error: &SnapshotError) -> Report {
             failure_report(VERB, &format!("the size of {} could not be read", path.display()))
         }
         SnapshotError::CapMismatch { paths } => failure_report(VERB, &format!(
-            "the capped tree did not differ from the full tree by the refused files only: {}; GIT_NOGLOB_PATHSPECS or \
-             GIT_LITERAL_PATHSPECS may be set, or the folder changed while snapshot ran",
+            "the capped tree did not differ from the full tree by the refused files only: {}; git read an exclude \
+             differently than intended, or the folder changed while snapshot ran",
             paths.iter().map(|path| path.display().to_string()).collect::<Vec<_>>().join(", ")
         )),
         SnapshotError::IndexNotSet { commit, .. } => {
             failure_report(VERB, &format!("commit {commit} was written but the folder's index was not set"))
         }
-        SnapshotError::Trailers(_) => failure_report(VERB, "HEAD's Mortar trailers could not be read"),
+        SnapshotError::Trailers(_) => failure_report(VERB, "HEAD's Wuji trailers could not be read"),
         SnapshotError::ChangeId(_) => failure_report(VERB, "a new change ID could not be drawn"),
         SnapshotError::BadSentence { reason } => failure_report(VERB, &format!("the sentence was refused: {reason}")),
         SnapshotError::ChangeIdMissing { head } => {
-            failure_report(VERB, &format!("HEAD {head} carries no Mortar-Change-Id"))
+            failure_report(VERB, &format!("HEAD {head} carries no {WUJI_CHANGE_ID_KEY}"))
         }
         SnapshotError::BranchMoved(_) => failure_report(VERB, "the folder's branch moved while snapshot ran"),
     }

@@ -2,8 +2,6 @@
 // a Stale result holding an Oid) are not tested here: snapshot_error_display_inner_tests.rs tests them.
 use crate::SnapshotError;
 use oplog::{OpPhase, OpRecord, OpResult};
-use std::ffi::OsStr;
-use std::os::unix::ffi::OsStrExt;
 use std::path::PathBuf;
 
 fn record(phase: OpPhase, result: Option<OpResult>) -> OpRecord {
@@ -76,6 +74,26 @@ fn branch_moved_with_a_moved_result_names_the_op() {
 }
 
 #[test]
+fn step_refused_gives_the_steps_words() {
+    let refused = || record(OpPhase::Failed, Some(OpResult::StepRefused { why: "the folder is dirty".to_string() }));
+    let rows = [
+        (
+            "RefMoved",
+            SnapshotError::RefMoved(refused()),
+            "the snapshot ref refused by its step: the folder is dirty; nothing moved",
+        ),
+        (
+            "BranchMoved",
+            SnapshotError::BranchMoved(refused()),
+            "the branch refused by its step: the folder is dirty; the branch did not move",
+        ),
+    ];
+    for (label, e, expected) in rows {
+        assert_eq!(e.to_string(), expected, "row {label}");
+    }
+}
+
+#[test]
 fn op_repeated_names_the_key_and_the_op() {
     let e = SnapshotError::OpRepeated(record(OpPhase::Done, Some(OpResult::Moved)));
     assert_eq!(
@@ -102,13 +120,29 @@ fn path_not_utf8_quotes_the_path() {
     );
 }
 
+/// "bad", a unit that is not Unicode, "name"; and how Debug quotes it.
+#[cfg(unix)]
+fn not_unicode_name() -> (PathBuf, &'static str) {
+    use std::os::unix::ffi::OsStrExt;
+    (PathBuf::from(std::ffi::OsStr::from_bytes(b"bad\xffname")), "\"bad\\xFFname\"")
+}
+
+#[cfg(windows)]
+fn not_unicode_name() -> (PathBuf, &'static str) {
+    use std::os::windows::ffi::OsStringExt;
+    let name = std::ffi::OsString::from_wide(&[0x62, 0x61, 0x64, 0xD800, 0x6E, 0x61, 0x6D, 0x65]);
+    (PathBuf::from(name), "\"bad\\u{d800}name\"")
+}
+
 #[test]
 fn path_not_utf8_shows_a_non_utf8_byte_escaped() {
-    let path = PathBuf::from(OsStr::from_bytes(b"bad\xffname"));
+    let (path, quoted) = not_unicode_name();
     assert_eq!(
         SnapshotError::PathNotUtf8 { path }.to_string(),
-        "the refused file \"bad\\xFFname\" has a name that is not UTF-8, so it cannot be passed to git as an \
-         exclude; no commit was written"
+        format!(
+            "the refused file {quoted} has a name that is not UTF-8, so it cannot be passed to git as an exclude; \
+             no commit was written"
+        )
     );
 }
 

@@ -5,7 +5,7 @@
 
 use folders::FolderKind;
 use oplog::{undo, ApplyOutcome, OpRecord, ValuedRecord};
-use snapshot::{snapshot, SnapshotError};
+use snapshot::{snapshot_folder, SnapshotError};
 
 use super::folder_step::folder_step;
 use super::{
@@ -27,7 +27,7 @@ const VERB: &str = "undo";
 /// finishes the undo's own folder move (a refused move is that report and stays pending); RestoreJoin puts the
 /// paused join back, then sets the index (a refused restore is restore_failed_report, and a repeated undo finishes
 /// it). Done is undo_report, Repeated already_undone_report, the folder step made again; either is with_restored
-/// when a restore ran. Failed, a ref moved during the call outside mortar, is refused naming it. A refusal after
+/// when a restore ran. Failed, a ref moved during the call outside Wuji, is refused naming it. A refusal after
 /// the snapshot (a later op, Failed) keeps the snapshot.
 pub(super) fn reverse_and_step(
     context: &ShellContext,
@@ -37,7 +37,7 @@ pub(super) fn reverse_and_step(
     step: UndoStep,
 ) -> Result<Report, Report> {
     let (excludes, cap) = (&run.settings.excludes, run.settings.cap_bytes);
-    let kept = snapshot(&run.git, &run.folder.toplevel, &run.target, excludes, cap)
+    let kept = snapshot_folder(&run.folder.toplevel, &run.target, excludes, cap)
         .map_err(|error| snapshot_refusal(run, &error))?;
     let plain: Vec<OpRecord> = records.iter().map(|valued| valued.record.clone()).collect();
     let target = &plain[index];

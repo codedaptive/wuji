@@ -1,10 +1,10 @@
-//! `mortar folder attempts <n> <dir>`: attempt folders made from a request folder at <dir>/try-<k>, each on its try
+//! `ccwuji folder attempts <n> <dir>`: attempt folders made from a request folder at <dir>/try-<k>, each on its try
 //! branch at the request's tip; run in a zone folder it is refused, and n = 0 is a usage error. A relative <dir> is
 //! taken from the request folder, not the subfolder it is run in, and one that normalizes inside it is a usage error.
-//! Drives the mortar binary against real git and the crates below cli; the cli lane owns it.
+//! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
 //! Tests to write (not written here):
-//! - a folders lock held by a live pid: exit 3 naming the holder's pid, host and since (cli with oplog's locks);
-//! - free disk under the floor at attempt j: exit 1 with the cli's own facts, never folders' BelowFloor Display text,
+//! - a folders lock held by a live pid: exit 4 naming the holder's pid, host and since (cli with oplog's locks);
+//! - free disk under the floor at attempt j: exit 3 with the cli's own facts, never folders' BelowFloor Display text,
 //!   and a repeat making the rest;
 //! - a request branch gone (RequestBranchMissing): the cli's why and next, never folders' FolderError Display text.
 
@@ -13,21 +13,23 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, ZoneConfig, write_fixture_config};
+use crate::support::{AmpleFreeDisk, Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
 use folders::make::read_folder_record;
-use folders::{DfFreeDisk, FolderKind, FolderSetup, SweepEstimate};
-use gitio::{Git, Oid, RunOpts};
+use folders::{FolderKind, FolderSetup, SweepEstimate};
+use gitio::{Git, Oid};
 use oplog::{KillPidProbe, OpPhase, OpRecord};
-use testkit::TestRepo;
+use testkit::{raw_git, RawGitOpts, TestRepo};
 
 const ACTOR: &str = "harness";
-const USAGE: &str = "mr folder (zone <zone> <path> [--start <commit>] | request <zone> <request> <path> --paths \
-                     <path>... | remove <path> | attempts <n> <dir> | keep <k> | drop | refresh <path>) --actor <name> [--key \
-                     <operation key>] [--json]";
+const USAGE: &str = "ccwuji folder (zone <zone> <path> [--start <commit>] | request <zone> <request> <path> --paths \
+                     <path>... [--with <zone>]... | remove <path> | attempts <n> <dir> | keep <k> | drop | refresh <zone \
+                     folder path>) --actor <name> [--key <operation key>] [--json]";
 const TRY_PREFIX: &str = "refs/heads/try/core/task/";
 
 struct Fixture {
     repo: TestRepo,
+    /// The children's TMPDIR, TMP and TEMP, outside the repository so ccvcslib's git-slots folder never lands in it.
+    tmp: OwnDir,
     git: Git,
     common: PathBuf,
     request: PathBuf,
@@ -40,16 +42,16 @@ impl Fixture {
     /// Cargo.toml. The attempts' directory `dir` is outside the request folder and not made yet.
     fn new() -> Self {
         let repo = TestRepo::new().unwrap();
-        let git = fixture_git(&repo.path);
+        let git = Git::new(&repo.path);
         fs::create_dir_all(repo.path.join("src/a")).unwrap();
         fs::create_dir_all(repo.path.join("src/b")).unwrap();
         fs::write(repo.path.join("Cargo.toml"), b"[workspace]\n").unwrap();
         fs::write(repo.path.join("src/a/a.txt"), b"a\n").unwrap();
         fs::write(repo.path.join("src/b/b.txt"), b"b\n").unwrap();
-        git.run(&["add", "-A"], &RunOpts::default()).unwrap();
-        git.run(&["commit", "-qm", "base"], &RunOpts::default()).unwrap();
+        raw_git(&repo.path, &["add", "-A"], &RawGitOpts::default());
+        raw_git(&repo.path, &["commit", "-qm", "base"], &RawGitOpts::default());
         let base = git.rev_parse("HEAD").unwrap().unwrap();
-        git.run(&["branch", "zone/core", base.as_str()], &RunOpts::default()).unwrap();
+        raw_git(&repo.path, &["branch", "zone/core", base.as_str()], &RawGitOpts::default());
         let common = git.common_dir().unwrap();
         write_fixture_config(&git.repo, &Config {
             origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
@@ -63,12 +65,13 @@ impl Fixture {
             .unwrap();
         let request_tip = git.read_ref("refs/heads/req/core/task").unwrap().unwrap();
         let dir = repo.path.join("tries");
-        Self { repo, git, common, request, request_tip, dir }
+        Self { repo, tmp: OwnDir::new(), git, common, request, request_tip, dir }
     }
 
-    /// `mortar --actor harness --json folder <words>`, run in `cwd`.
+    /// `ccwuji --actor harness --json folder <words>`, run in `cwd`.
     fn folder(&self, cwd: &Path, words: &[&str]) -> Output {
-        command(&self.repo.path, cwd, &self.git).args(["--actor", ACTOR, "--json", "folder"]).args(words).output().unwrap()
+        command(&self.repo.path, &self.tmp.0, cwd)
+            .args(["--actor", ACTOR, "--json", "folder"]).args(words).output().unwrap()
     }
 
     fn dir_arg(&self) -> &str {
@@ -86,27 +89,15 @@ impl Fixture {
 fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a> {
     FolderSetup {
         git, path: path.into(), floor_bytes: 0, sweep: SweepEstimate { bytes: 0, reason: None },
-        disk: &DfFreeDisk, pids: &KillPidProbe, actor: "fixture".into(),
+        disk: &AmpleFreeDisk, pids: &KillPidProbe, actor: "fixture".into(),
     }
 }
 
-fn fixture_git(path: &Path) -> Git {
-    let mut git = Git::new(path);
-    git.env = vec![
-        ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
-        ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
-        ("GIT_AUTHOR_NAME".into(), "Test Author".into()),
-        ("GIT_AUTHOR_EMAIL".into(), "author@example.invalid".into()),
-        ("GIT_COMMITTER_NAME".into(), "Test Committer".into()),
-        ("GIT_COMMITTER_EMAIL".into(), "committer@example.invalid".into()),
-    ];
-    git
-}
-
-fn command(root: &Path, cwd: &Path, git: &Git) -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_mortar"));
-    command.current_dir(cwd).env_clear().envs(git.env.iter().cloned())
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", root)
+fn command(root: &Path, tmp: &Path, cwd: &Path) -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
+    command.current_dir(cwd).env_clear().envs(CHILD_ENV)
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", tmp)
+        .env("TMP", tmp).env("TEMP", tmp)
         .env("CODETEAM_SESSION", "folder-attempts-test").stdin(Stdio::null());
     command
 }
@@ -126,14 +117,13 @@ fn member(output: &Output, key: &str) -> String {
 /// A harness verb's next step is never aimed at an agent: it names no agent verb and asks no agent to
 /// run anything.
 fn assert_harness_next(next: &str) {
-    for agent_verb in ["mortar save", "mortar join", "mortar need", "mortar resolve", "mortar status",
-                       "mr save", "mr join", "mr need", "mr resolve", "mr status"] {
+    for agent_verb in ["ccwuji save", "ccwuji join", "ccwuji need", "ccwuji resolve", "ccwuji status"] {
         assert!(!next.contains(agent_verb), "next names an agent verb: {next}");
     }
     assert!(!next.contains("agent run"), "next is aimed at an agent: {next}");
 }
 
-/// Every file under `dir` (its `.git` file left out), relative, sorted.
+/// Every file under `dir` (its `.git` file left out), relative, '/'-separated on every platform, sorted.
 fn files(dir: &Path) -> Vec<String> {
     let mut found = Vec::new();
     let mut stack = vec![dir.to_path_buf()];
@@ -146,7 +136,7 @@ fn files(dir: &Path) -> Vec<String> {
             if path.is_dir() {
                 stack.push(path);
             } else {
-                found.push(path.strip_prefix(dir).unwrap().display().to_string());
+                found.push(path.strip_prefix(dir).unwrap().components().map(|c| c.as_os_str().to_str().unwrap()).collect::<Vec<_>>().join("/"));
             }
         }
     }
@@ -169,7 +159,7 @@ fn attempts_are_made_at_dir_try_k_on_try_branches_at_the_request_tip() {
     let next = member(&made, "next");
     assert_eq!(
         next,
-        "start one agent in each attempt folder; then mr folder keep <k> --actor <name> or mr folder drop \
+        "start one agent in each attempt folder; then ccwuji folder keep <k> --actor <name> or ccwuji folder drop \
          --actor <name> in the request's folder",
         "{out}"
     );
@@ -206,10 +196,10 @@ fn attempts_run_in_a_zone_folder_are_refused_and_make_nothing() {
     let before = ops(&fx.common).len();
     let refused = fx.folder(&zone, &["attempts", "2", fx.dir_arg()]);
     let out = text(&refused);
-    assert_eq!(refused.status.code(), Some(1), "{out}");
+    assert_eq!(refused.status.code(), Some(3), "{out}");
     assert_eq!(member(&refused, "outcome"), "refused", "{out}");
     let next = member(&refused, "next");
-    assert_eq!(next, "run mr folder attempts <n> <dir> --actor <name> in the request's own folder", "{out}");
+    assert_eq!(next, "run ccwuji folder attempts <n> <dir> --actor <name> in the request's own folder", "{out}");
     assert_harness_next(&next);
     fx.assert_nothing_made(before, &out);
 }
@@ -220,7 +210,7 @@ fn zero_attempts_is_a_usage_error_and_makes_nothing() {
     let before = ops(&fx.common).len();
     let refused = fx.folder(&fx.request, &["attempts", "0", fx.dir_arg()]);
     let out = text(&refused);
-    assert_eq!(refused.status.code(), Some(4), "{out}");
+    assert_eq!(refused.status.code(), Some(2), "{out}");
     assert_eq!(member(&refused, "outcome"), "usage", "{out}");
     assert_eq!(member(&refused, "next"), USAGE, "{out}");
     fx.assert_nothing_made(before, &out);
@@ -250,7 +240,7 @@ fn a_relative_dir_that_normalizes_inside_the_request_folder_is_a_usage_error() {
     let before = ops(&fx.common).len();
     let refused = fx.folder(&subfolder, &["attempts", "2", "sub/../tries"]);
     let out = text(&refused);
-    assert_eq!(refused.status.code(), Some(4), "{out}");
+    assert_eq!(refused.status.code(), Some(2), "{out}");
     assert_eq!(member(&refused, "outcome"), "usage", "{out}");
     assert!(!fx.request.join("tries").exists(), "{out}");
     assert!(!subfolder.join("tries").exists(), "{out}");

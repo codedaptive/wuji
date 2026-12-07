@@ -86,6 +86,16 @@ fn failed_stale_with_actual_and_absent() {
 }
 
 #[test]
+fn failed_step_refused_escapes_why() {
+    assert_eq!(
+        encode_op_record(&record(OpPhase::Failed, Vec::new(), Some(OpResult::StepRefused {
+            why: "say \"no\" \\ later".into(),
+        }))),
+        r#"{"op_id":"op-1","key":"land:zone-a","kind":"land","actor":"agent-a","reason":"squash lands","at":1763030400,"phase":"failed","moves":[],"result":{"outcome":"step-refused","why":"say \"no\" \\ later"}}"#
+    );
+}
+
+#[test]
 fn failed_not_moved_with_no_refs() {
     assert_eq!(
         encode_op_record(&record(OpPhase::Failed, Vec::new(), Some(OpResult::NotMoved { refs: Vec::new() }))),

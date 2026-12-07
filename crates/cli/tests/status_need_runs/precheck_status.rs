@@ -1,26 +1,25 @@
 //! CLI status -> real Oplog recovery decisions and Gitio, without settling or moving anything.
 //! Owned Fixture repositories; Testkit kills/reaps the actual CLI after its real rebase ref transaction.
-use crate::support::{raw, script, shim_path, Fixture, REQUEST, ZONE};
-use oplog::{KillPidProbe, OpPhase, OpRecord, PidProbe, RefMove};
-use std::{fs, os::unix::process::ExitStatusExt, process::{Command, Stdio}};
-use testkit::{run_with_kill_gate, write_git_kill_shim};
+use crate::support::{raw, Fixture, REQUEST};
+use oplog::{OpPhase, OpRecord, RefMove};
+use std::fs;
+// A signal: only the test that SIGKILLs ccwuji at testkit's #!/bin/sh git shim uses these.
+#[cfg(unix)]
+use {crate::support::{pass_testkit_real_git, ZONE}, oplog::{KillPidProbe, PidProbe}, std::os::unix::process::ExitStatusExt,
+    testkit::{path_with_first, run_with_kill_gate, write_git_path_kill_shim, KillPoint}};
 
+// A signal: ccwuji is SIGKILLed at testkit's #!/bin/sh git shim and the test reads the signal.
+#[cfg(unix)]
 #[test]
 fn status_reads_a_killed_rebases_open_intent_as_stalled_without_writing_then_join_finishes_once() {
     let f = Fixture::new(); let old = f.save_topic(); let zone = f.advance_zone(false);
-    let shim = f.common.join("precheck-status-kill.sh"); write_git_kill_shim(&shim).unwrap();
     let bin = f.common.join("precheck-status-bin"); fs::create_dir(&bin).unwrap();
-    // Reset PATH only inside the Git shim so Testkit's own `git` dispatch cannot recurse into this adapter.
-    script(&bin.join("git"), b"#!/bin/sh\nPATH=\"$PSR_REAL_PATH\" exec \"$PSR_SHIM\" \"$@\"\n");
-    let template = f.command(&f.request, &["--json", "join"]);
-    let mut command = Command::new("/bin/sh");
-    command.current_dir(&f.request).env_clear()
-        .envs(template.get_envs().filter_map(|(key, value)| value.map(|value| (key, value))))
-        // exec preserves this pid as the actual Cargo-built CLI that holds the caller lock.
-        .args(["-c", "export MORTAR_TEST_WORKER_PID=$$; exec \"$@\"", "status-rebase-worker",
-            env!("CARGO_BIN_EXE_mortar"), "--json", "join"])
-        .env("PATH", shim_path(&bin)).env("PSR_REAL_PATH", std::env::var_os("PATH").unwrap())
-        .env("PSR_SHIM", &shim).env("MORTAR_TEST_CRASH", "after").stdin(Stdio::null());
+    // The CLI runs git itself, so the shim's parent is the CLI that holds the caller lock; join's first update-ref is
+    // its rebase transaction, and the CLI dies after it.
+    write_git_path_kill_shim(&bin, 1, KillPoint::After).unwrap();
+    let mut command = f.command(&f.request, &["--json", "join"]);
+    command.env("PATH", path_with_first(&bin));
+    pass_testkit_real_git(&mut command);
     let killed = run_with_kill_gate(&mut command, &f.common).unwrap();
     assert_eq!(killed.status.signal(), Some(9), "{killed:?}");
     let holder_bytes = fs::read(f.lock_path()).unwrap();
@@ -39,7 +38,7 @@ fn status_reads_a_killed_rebases_open_intent_as_stalled_without_writing_then_joi
     let before_index = fs::read(&index).unwrap(); let before = f.observe();
     let report = f.report(&["--json", "status"], "status", 0, "stalled");
     assert_eq!(report.text("stalled_from"), old.as_str()); assert_eq!(report.text("stalled_to"), new.as_str());
-    assert_eq!(report.text("next"), "mr join");
+    assert_eq!(report.text("next"), "ccwuji join");
     assert_eq!(f.observe(), before); assert_eq!(fs::read(&index).unwrap(), before_index);
     assert_eq!(fs::read(f.lock_path()).unwrap(), holder_bytes, "read-only status must not take over the dead lock");
     assert_eq!(oplog::open_intent(&f.common, &intent.op_id).unwrap(), Some(intent.moves.clone()));
@@ -74,7 +73,7 @@ fn status_leaves_a_true_mixed_recovery_intent_open_without_inventing_a_stalled_m
     let index = f.git.git_dir(&f.request).unwrap().join("index"); let before_index = fs::read(&index).unwrap();
     let report = f.report(&["--json", "status"], "status", 0, "unsaved");
     assert!(report.is_null("stalled_from")); assert!(report.is_null("stalled_to"));
-    assert_eq!(report.text("next"), "mr save \"<sentence>\"");
+    assert_eq!(report.text("next"), "ccwuji save \"<sentence>\"");
     assert_eq!(f.observe(), before); assert_eq!(fs::read(&index).unwrap(), before_index);
     assert_eq!(oplog::open_intent(&f.common, &intent.op_id).unwrap(), Some(intent.moves.clone()));
     assert!(matches!(oplog::recover(&f.git, &f.common), Err(oplog::OplogError::Mixed { .. })));

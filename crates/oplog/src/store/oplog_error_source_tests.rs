@@ -11,7 +11,7 @@ use super::OplogError;
 #[test]
 fn io_source_is_the_inner_io_error() {
     let err = OplogError::Io {
-        path: PathBuf::from("/repo/.git/mortar/oplog.jsonl"),
+        path: PathBuf::from("/repo/.git/wuji/oplog.jsonl"),
         source: std::io::Error::new(ErrorKind::PermissionDenied, "denied here"),
     };
     let kind = err
@@ -89,6 +89,9 @@ fn protect_undo_and_restore_refusals_have_no_source() {
         OplogError::ValueUnknown {
             op_id: "o".to_string(),
             refname: "refs/heads/a".to_string(),
+        },
+        OplogError::EvidenceRecord {
+            refname: "refs/wuji/evidence/c1/approval".to_string(),
         },
     ];
     for err in &errs {

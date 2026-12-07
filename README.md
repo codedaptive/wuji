@@ -28,7 +28,7 @@ worktree, every save is a git commit, and every git tool, forge and CI system ke
 program and keeps no store of its own: a person can read everything it writes with plain git.
 
 [![release](https://img.shields.io/github/v/tag/codedaptive/wuji?label=release&color=success)](https://github.com/codedaptive/wuji/tags)
-![platforms](https://img.shields.io/badge/platforms-macOS%20·%20Linux-blue)
+![platforms](https://img.shields.io/badge/platforms-macOS%20·%20Linux%20·%20Windows-blue)
 ![license](https://img.shields.io/badge/license-MIT-success)
 
 ## Where the ideas come from
@@ -97,8 +97,7 @@ ccwuji --version      # one line: the version and the commit it was built from
 ccwuji uninstall      # removes exactly what install placed, and nothing else
 ```
 
-**Platforms.** Wuji is built for macOS, Linux and Windows. Today's release runs on macOS and Linux; Windows
-support is in progress.
+**Platforms.** Wuji runs on macOS, Linux and Windows.
 
 ### Quick start
 
@@ -196,7 +195,9 @@ The terminal output below is from a scratch repository like the one in the quick
 
 A request folder is a git worktree with sparse paths: it holds the request's own paths and the files at the top of
 the repository, and nothing else. `ccwuji folder request` cuts it from the zone's branch and shares the zone
-folder's build output into it as copy-on-write clones, so a new folder does not start with a cold build. When the
+folder's build output into it as copy-on-write clones, so a new folder does not start with a cold build. That is
+on macOS (APFS), and never a byte copy there. Windows has no copy-on-write clone, so the build output is copied
+and takes its full size on disk; on Linux nothing is shared, and the command says so. When the
 work turns out to need a file from elsewhere, `ccwuji need <path>` adds it and records that the request reached
 outside its own paths.
 
@@ -371,7 +372,7 @@ who you are. Each prints where things stand, with the next step as its last line
 | Verb | What it does |
 |---|---|
 | `ccwuji status` | Where the folder is, what has changed, whether the zone has moved, any conflict. It reads only |
-| `ccwuji save "<sentence>"` | Keeps the work as a commit, with the one-line sentence as its subject. No staging and no branch names |
+| `ccwuji save "<sentence>" [--path <path>]...` | Keeps the work as a commit, with the one-line sentence as its subject. No staging and no branch names. A file the save rules leave out is saved only when named with `--path` |
 | `ccwuji join` | Joins the request to its zone, saving any unsaved work first. If the zone has moved, it rebases the request onto the zone and stops there, so the tests can run again; the next `ccwuji join` joins |
 | `ccwuji resolve` | Puts the conflicted files in the folder with markers; run it again once they are fixed |
 | `ccwuji need <path>` | Adds a path to the folder. A path outside the request's own paths is recorded as a gap |
@@ -412,6 +413,7 @@ reviewed squash commit is never rewritten.
 | Verb | What it does |
 |---|---|
 | `ccwuji log [--ref <full ref name>] [--actor <name>] [--key <operation key>]` | The operation log: every ref move Wuji makes, with who asked and why |
+| `ccwuji stats [--zone <zone>]` | Per zone: requests made, paths they needed from outside their own, and the paths needed most. Reads only |
 | `ccwuji restore <op id> <full ref name>...` | Sets refs back to their values as of an operation in the log |
 | `ccwuji snapshot` | Saves a folder's state to a hidden ref, without a commit on its branch |
 | `ccwuji overlap <zone>` | Which open requests of a zone change the same paths, before anyone joins |
@@ -430,10 +432,10 @@ then the verb's own fields.
 | Exit code | Meaning |
 |---|---|
 | 0 | Done, or already done (a repeat of a finished command) |
-| 1 | Refused |
-| 2 | Conflict: the files are listed |
-| 3 | Busy: a lock is held, or a landing is in flight; repeat later, or finish the landing first |
-| 4 | Usage: the command line could not be read |
+| 1 | Conflict: the files are listed |
+| 2 | Usage or configuration: the command line could not be read, the command ran outside a git repository, or the config it needs is missing or cannot be read |
+| 3 | Refused: the text says why, who owns the thing in the way, and what to do |
+| 4 | Busy: a lock is held, or a landing is in flight; repeat later, or finish the landing first |
 | 5 | Failure: git or the disk failed. The report says what happened, and `next:` says what to do |
 
 ## What Wuji is not

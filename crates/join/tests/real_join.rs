@@ -1,10 +1,10 @@
 //! Tests the public join::join, join::resolve and join::paused_join with real git in one throwaway repository; the
 //! op log read with oplog::read_valued_log.
-use gitio::{Git, Oid, RunOpts};
+use gitio::{Git, Oid};
 use join::{JoinAnswer, JoinRunError, PausedJoin};
 use oplog::{with_lock, KillPidProbe, LockName, OpPhase};
 use std::{fs, path::PathBuf};
-use testkit::TestRepo;
+use testkit::{raw_git, RawGitOpts, TestRepo};
 
 const ZONE: &str = "zit-zone";
 const ZONE_REF: &str = "refs/heads/zone/zit-zone";
@@ -17,20 +17,14 @@ struct Fixture { repo: TestRepo, git: Git }
 impl Fixture {
     fn new() -> Self {
         let repo = TestRepo::new().unwrap();
-        let mut git = Git::new(&repo.path);
-        git.env.extend([
-            ("GIT_CONFIG_NOSYSTEM".into(), "1".into()), ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
-            ("GIT_AUTHOR_NAME".into(), "Author".into()), ("GIT_AUTHOR_EMAIL".into(), "author@example.invalid".into()),
-            ("GIT_AUTHOR_DATE".into(), "1700000000 +0000".into()),
-            ("GIT_COMMITTER_NAME".into(), "Committer".into()), ("GIT_COMMITTER_EMAIL".into(), "committer@example.invalid".into()),
-            ("GIT_COMMITTER_DATE".into(), "1700000999 +0000".into()),
-        ]);
+        let git = Git::new(&repo.path);
         Self { repo, git }
     }
+    /// Runs fixture git with `stdin`; `index` points it at a scratch index so the folder's own index stays as it is.
     fn run(&self, args: &[&str], stdin: Option<&[u8]>, index: bool) -> String {
-        let mut opts = RunOpts { stdin: stdin.map(<[u8]>::to_vec), ..RunOpts::default() };
+        let mut opts = RawGitOpts { stdin: stdin.map(<[u8]>::to_vec), ..RawGitOpts::default() };
         if index { opts.env = vec![("GIT_INDEX_FILE".into(), self.repo.path.join(".git/oracle-index").into_os_string())]; }
-        String::from_utf8(self.git.run(args, &opts).unwrap().stdout).unwrap()
+        String::from_utf8(raw_git(&self.repo.path, args, &opts).stdout).unwrap()
     }
     fn oid(&self, args: &[&str], stdin: Option<&[u8]>, index: bool) -> Oid { Oid::parse(self.run(args, stdin, index).trim_end()).unwrap() }
     /// The tree holding exactly `files`, built with git plumbing: the oracle every expected tree comes from.
@@ -42,11 +36,17 @@ impl Fixture {
         }
         self.oid(&["write-tree"], None, true)
     }
+    /// A commit with a fixed author, committer and dates, so the same inputs give the same id.
     fn commit(&self, files: &[(&str, &[u8])], parent: Option<&Oid>, message: &str) -> Oid {
         let tree = self.tree(files);
         let mut args = vec!["commit-tree", tree.as_str()];
         if let Some(parent) = parent { args.extend(["-p", parent.as_str()]); }
-        self.oid(&args, Some(message.as_bytes()), false)
+        let env = [("GIT_AUTHOR_NAME", "Author"), ("GIT_AUTHOR_EMAIL", "author@example.invalid"),
+            ("GIT_AUTHOR_DATE", "1700000000 +0000"), ("GIT_COMMITTER_NAME", "Committer"),
+            ("GIT_COMMITTER_EMAIL", "committer@example.invalid"), ("GIT_COMMITTER_DATE", "1700000999 +0000")]
+            .map(|(name, value)| (name.into(), value.into())).to_vec();
+        let opts = RawGitOpts { stdin: Some(message.as_bytes().to_vec()), env, cwd: None };
+        Oid::parse(std::str::from_utf8(&raw_git(&self.repo.path, &args, &opts).stdout).unwrap().trim_end()).unwrap()
     }
     /// Points the zone and request refs at `zone` and `request` and checks the folder out on the request branch.
     fn refs(&self, zone: &Oid, request: &Oid) {
@@ -84,7 +84,7 @@ fn paused() -> (Fixture, Oid) {
 
 #[test]
 fn a_join_paused_on_a_conflict_is_answered_by_paused_join() {
-    // Joins join -> replay's conflict -> pause's mortar-join.json -> paused_join reading it back.
+    // Joins join -> replay's conflict -> pause's wuji-join.json -> paused_join reading it back.
     let (f, request) = paused();
     assert!(matches!(f.join(), JoinAnswer::Conflicted { .. }));
     let expected = PausedJoin { commit: request, files: vec![PathBuf::from(P)] };
@@ -99,7 +99,7 @@ fn a_completed_resolve_records_folder_tree_on_its_final_op() {
     let caller_tree = f.tree(&[(P, b"resolved\n"), ("keep", b"caller edit outside the conflict\n")]);
     assert!(matches!(f.resolve(&caller_tree), JoinAnswer::FilesWritten { .. }));
     fs::write(f.repo.path.join(P), b"resolved\n").unwrap();
-    let state = fs::read_to_string(f.repo.path.join(".git/mortar-join.json")).unwrap();
+    let state = fs::read_to_string(f.repo.path.join(".git/wuji-join.json")).unwrap();
     let state = state.strip_suffix('\n').unwrap_or(&state).to_string();
     let JoinAnswer::Rebased { folder_tree: Some(t), .. } = f.resolve(&caller_tree) else { panic!("expected Rebased with a folder_tree") };
     // The old request tip's tree with P taken from the caller's tree; the caller's edit to keep stays out.

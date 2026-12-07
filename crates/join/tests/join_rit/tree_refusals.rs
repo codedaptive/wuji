@@ -1,4 +1,5 @@
-use super::support::{path_refused, Fixture};
+use super::support::Fixture;
+use join::{JoinAnswer, JoinRunError};
 use std::path::PathBuf;
 
 #[test]
@@ -8,36 +9,47 @@ fn rit_a_an_overlap_outside_current_files_names_the_all_files_path() {
     // instead must map against all_files, even when both overlap paths are absent from the current round.
     let f = Fixture::new();
     f.state(r#"["src/a.rs"]"#, r#"["lib","lib/x","src/a.rs"]"#, true);
-    let git = f.runner(b"", b"", None);
     let before = f.snapshot();
-    assert_eq!(path_refused(f.resolve(&git).unwrap_err()), (
-        Some(PathBuf::from("lib")),
-        "not usable paths (one is a folder holding the other): \"lib\" and \"lib/x\"".into(),
-    ));
-    // The first overlay and resolved commit ran for real; only the later all_files overlay refused.
-    assert_eq!(f.trace(), "ls-tree\nread-tree\nupdate-index\nwrite-tree\ncommit-tree\n");
-    f.unchanged(&before);
+    let expected = JoinRunError::ConflictedPathRefused {
+        path: Some(PathBuf::from("lib")),
+        reason: "not usable paths (one is a folder holding the other): \"lib\" and \"lib/x\"".into(),
+    };
+    refused_here(&f, &expected, &before);
+    // Windows lacks an exec-bit #!/bin/sh git on PATH: the shim trace shows where resolve stopped.
+    #[cfg(unix)]
+    {
+        f.resolve_in_shim(&expected);
+        // The first overlay and resolved commit ran for real; only the later all_files overlay refused.
+        assert_eq!(f.trace(), "ls-tree\nread-tree\nupdate-index\nwrite-tree\ncommit-tree\n");
+        f.unchanged(&before);
+    }
 }
 
 #[test]
 fn rit_a_an_empty_unusable_path_is_refused_naming_it_through_resolve() {
-    // resolve -> continue_replay -> Git::tree_with_paths_typed -> tree_refusal -> real refusal Display.
+    // resolve -> continue_replay -> Git::tree_with_paths_answered -> tree_refusal -> real refusal Display.
     let f = Fixture::new();
     f.state(r#"[""]"#, r#"[""]"#, true);
-    let git = f.runner(b"", b"", None);
     let before = f.snapshot();
-    assert_eq!(path_refused(f.resolve(&git).unwrap_err()), (
-        Some(PathBuf::from("")), "not a usable path (empty): \"\"".into(),
-    ));
-    assert_eq!(f.trace(), "", "refuse before listing or building any tree");
-    f.unchanged(&before);
+    let expected = JoinRunError::ConflictedPathRefused {
+        path: Some(PathBuf::from("")), reason: "not a usable path (empty): \"\"".into(),
+    };
+    refused_here(&f, &expected, &before);
+    // Windows lacks an exec-bit #!/bin/sh git on PATH: the shim trace shows where resolve stopped.
+    #[cfg(unix)]
+    {
+        f.resolve_in_shim(&expected);
+        assert_eq!(f.trace(), "", "refuse before listing or building any tree");
+        f.unchanged(&before);
+    }
 }
 
 #[test]
 fn rit_b_an_overlap_names_the_first_of_its_paths_in_files_order_with_its_reason() {
-    // resolve -> continue_replay -> gitio typed Overlap -> tree_refusal/Display, before any tree work.
+    // resolve's marker read (read_marked_files) -> continue_replay -> gitio typed Overlap -> tree_refusal/Display
+    // (before any tree work: the trace). Every path is a name each platform can hold, so the read gets past them.
     refused_before_tree_work(
-        r#"["src/a.rs","my \"odd\" file.txt","lib","lib/x"]"#, "lib",
+        r#"["src/a.rs","my 'odd' file.txt","lib","lib/x"]"#, "lib",
         "not usable paths (one is a folder holding the other): \"lib\" and \"lib/x\"",
     );
 }
@@ -69,12 +81,25 @@ fn rit_b_a_trailing_slash_path_is_refused_naming_it_with_its_reason() {
     );
 }
 
+/// Resolve refuses with `path` and `reason` and changes nothing; on Unix the shim trace shows it refused before
+/// listing or building a tree or attempting a ref move.
 fn refused_before_tree_work(files: &str, path: &str, reason: &str) {
     let f = Fixture::new();
     f.state(files, files, true);
-    let git = f.runner(b"", b"", None);
     let before = f.snapshot();
-    assert_eq!(path_refused(f.resolve(&git).unwrap_err()), (Some(PathBuf::from(path)), reason.to_string()));
-    assert_eq!(f.trace(), "", "refuse before listing/building a tree or attempting a ref move");
-    f.unchanged(&before);
+    let expected = JoinRunError::ConflictedPathRefused { path: Some(PathBuf::from(path)), reason: reason.into() };
+    refused_here(&f, &expected, &before);
+    // Windows lacks an exec-bit #!/bin/sh git on PATH: the shim trace shows where resolve stopped.
+    #[cfg(unix)]
+    {
+        f.resolve_in_shim(&expected);
+        assert_eq!(f.trace(), "", "refuse before listing/building a tree or attempting a ref move");
+        f.unchanged(&before);
+    }
+}
+
+/// Resolve run in this process answers `expected` and leaves state, refs, index, log and files as `before`.
+fn refused_here(f: &Fixture, expected: &JoinRunError, before: &[Vec<u8>]) {
+    assert_eq!(format!("{:?}", f.resolve_here()), format!("{:?}", Err::<JoinAnswer, _>(expected)));
+    f.unchanged(before);
 }

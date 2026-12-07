@@ -1,12 +1,12 @@
-//! `mortar squash <zone>`: a zone one commit ahead of main is squashed onto main's tip at refs/mortar/squash/<zone>
+//! `ccwuji squash <zone>`: a zone one commit ahead of main is squashed onto main's tip at refs/wuji/squash/<zone>
 //! with main, integration and the zone branch unmoved; a repeat is already-squashed with the same commit and change
-//! ID; a zone at main has nothing to squash; a zone that conflicts with main exits 2 naming the file; a configured
-//! zone with no zone branch is refused (exit 1) naming the branch; no zone word, two words, an unknown zone and no
-//! --actor are usage errors (exit 4) with squash's usage line as next and no squash ref written.
-//! Drives the mortar binary against real git and the crates below cli; the cli lane owns it.
+//! ID; a zone at main has nothing to squash; a zone that conflicts with main exits 1 naming the file; a configured
+//! zone with no zone branch is refused (exit 3) naming the branch; no zone word, two words, an unknown zone and no
+//! --actor are usage errors (exit 2) with squash's usage line as next and no squash ref written.
+//! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
 //! Tests to write (not written here):
-//! - the land lock held by a live pid: exit 3 (cli with oplog's locks);
-//! - without a config: exit 1, next mortar init (the shell's load_config);
+//! - the land lock held by a live pid: exit 4 (cli with oplog's locks);
+//! - without a config: exit 2, next ccwuji init (the shell's load_config);
 //! - each land error variant's text that needs git or the op log to fail: SquashError Git, Oplog, ChangeId,
 //!   Trailers, OpFailed and OpRepeated;
 //! - acceptance step 1's checks 7, 9, 11 and 12 through these verbs on two zones.
@@ -16,30 +16,21 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, ZoneConfig, write_fixture_config};
+use crate::support::{Config, ZoneConfig, write_fixture_config, write_hook, CHILD_ENV};
 use crate::json::check;
-use testkit::TestRepo;
+use testkit::{raw_git, raw_git_output, RawGitOpts, TestRepo};
 
-const USAGE: &str = "mr squash <zone> [--message <text>] --actor <name> [--key <operation key>] [--json]";
-const SQUASH_A: &str = "refs/mortar/squash/a";
+const USAGE: &str = "ccwuji squash <zone> [--message <text>] --actor <name> [--key <operation key>] [--json]";
+const SQUASH_A: &str = "refs/wuji/squash/a";
 const X: &str = "x1\nx2\nx3\nx4\nx5\nx6\n";
 const X_ZONE: &str = "zone edit of x1\nx2\nx3\nx4\nx5\nx6\n";
 const X_MAIN: &str = "main edit of x1\nx2\nx3\nx4\nx5\nx6\n";
-
-const GIT_ENV: [(&str, &str); 6] = [
-    ("GIT_CONFIG_GLOBAL", "/dev/null"),
-    ("GIT_CONFIG_NOSYSTEM", "1"),
-    ("GIT_AUTHOR_NAME", "Squash Verb"),
-    ("GIT_AUTHOR_EMAIL", "squash-verb@example.invalid"),
-    ("GIT_COMMITTER_NAME", "Squash Verb"),
-    ("GIT_COMMITTER_EMAIL", "squash-verb@example.invalid"),
-];
 
 /// A throwaway repository (removed on drop) with zones a (src/a) and b (src/b), main's first commit holding
 /// src/a/x, src/b/y and Cargo.toml, integration at that commit, and its canonical root.
 fn repo() -> (TestRepo, PathBuf) {
     let repo = TestRepo::new().unwrap();
-    let root = repo.path.canonicalize().unwrap();
+    let root = gitio::git_path(&repo.path.canonicalize().unwrap());
     write_fixture_config(&root, &Config {
         origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
         zones: BTreeMap::from([
@@ -66,16 +57,12 @@ fn write(root: &Path, path: &str, text: &str) {
 
 /// A setup git command in `dir`, asserted to succeed; its stdout, trimmed.
 fn git(dir: &Path, args: &[&str]) -> String {
-    let output = Command::new("git").arg("-C").arg(dir).args(args).env_clear().envs(GIT_ENV)
-        .env("PATH", std::env::var_os("PATH").unwrap()).output().unwrap();
-    assert!(output.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&output.stderr));
-    String::from_utf8(output.stdout).unwrap().trim_end().to_string()
+    String::from_utf8(raw_git(dir, args, &RawGitOpts::default()).stdout).unwrap().trim_end().to_string()
 }
 
 /// The commit at `refname`, or None when the ref does not exist.
 fn tip(root: &Path, refname: &str) -> Option<String> {
-    let output = Command::new("git").arg("-C").arg(root).args(["rev-parse", "-q", "--verify", refname])
-        .env_clear().envs(GIT_ENV).env("PATH", std::env::var_os("PATH").unwrap()).output().unwrap();
+    let output = raw_git_output(root, &["rev-parse", "-q", "--verify", refname], &RawGitOpts::default());
     output.status.success().then(|| String::from_utf8(output.stdout).unwrap().trim_end().to_string())
 }
 
@@ -96,19 +83,50 @@ fn zone_a_ahead(root: &Path) -> String {
     commit_on(root, "zone/a", "src/a/x", X_ZONE)
 }
 
-/// `mortar <args>` run in `root`, git's config isolated.
-fn mortar(root: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_mortar")).current_dir(root).env_clear().envs(GIT_ENV)
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", root)
+/// `ccwuji <args>` run in `root`, git's config isolated.
+fn ccwuji(root: &Path, args: &[&str]) -> Output {
+    let tmp = crate::support::OwnDir::new();
+    Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(root).env_clear().envs(CHILD_ENV)
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", &tmp.0)
+        .env("TMP", &tmp.0).env("TEMP", &tmp.0)
         .env("CODETEAM_SESSION", "squash-test").stdin(Stdio::null()).args(args).output().unwrap()
 }
 
 fn squash(root: &Path, zone: &str) -> Output {
-    mortar(root, &["--actor", "accept", "--json", "squash", zone])
+    ccwuji(root, &["--actor", "accept", "--json", "squash", zone])
 }
 
 fn squash_refs(root: &Path) -> String {
-    git(root, &["for-each-ref", "refs/mortar/squash"])
+    git(root, &["for-each-ref", "refs/wuji/squash"])
+}
+
+#[test]
+fn squash_hook_refusals_leave_squash_ref_unmoved() {
+    let (_repo, root) = repo();
+    zone_a_ahead(&root);
+    let common = root.join(".git");
+    let mut failed = Vec::new();
+    for hook in ["pre-commit", "commit-msg"] {
+        let before = tip(&root, SQUASH_A);
+        write_hook(&common, hook, b"#!/bin/sh\necho hook-out-token\necho hook-err-token >&2\nexit 7\n");
+        let result = std::panic::catch_unwind(|| {
+            let plain = ccwuji(&root, &["--actor", "accept", "squash", "a"]);
+            assert_eq!(plain.status.code(), Some(3), "{hook} plain: {plain:?}");
+            let text = format!("{}{}", String::from_utf8_lossy(&plain.stdout), String::from_utf8_lossy(&plain.stderr));
+            assert!(text.contains("hook-out-token") && text.contains("hook-err-token"), "{hook}: {text}");
+            assert_eq!(tip(&root, SQUASH_A), before); assert!(!common.join("wuji/locks/land.lock").exists());
+            let report = check(squash(&root, "a"), "squash", 3, "refused");
+            assert_eq!(report.text("hook"), hook); assert_eq!(report.number("code"), 7);
+            let output = std::panic::catch_unwind(|| report.text("output")).expect("missing or non-text output field");
+            assert!(output.contains("hook-out-token") && output.contains("hook-err-token"), "{hook}: {output}");
+            assert!(report.text("next").contains(&format!("fix what the {hook} hook reports, then ccwuji squash again")));
+            assert_eq!(tip(&root, SQUASH_A), before); assert!(!common.join("wuji/locks/land.lock").exists());
+        });
+        if result.is_err() { failed.push(hook); }
+        write_hook(&common, hook, b"#!/bin/sh\nexit 0\n");
+        if before.is_none() && tip(&root, SQUASH_A).is_some() { git(&root, &["update-ref", "-d", SQUASH_A]); }
+    }
+    assert!(failed.is_empty(), "failed rows: {failed:?}");
 }
 
 #[test]
@@ -126,7 +144,7 @@ fn squash_of_a_zone_one_commit_ahead_is_squashed_onto_mains_tip() {
     assert_eq!(tip(&root, SQUASH_A).as_deref(), Some(commit));
     assert_eq!(git(&root, &["log", "-1", "--format=%P", commit]), main);
     assert_eq!(git(&root, &["show", &format!("{commit}:src/a/x")]), X_ZONE.trim_end());
-    assert!(git(&root, &["log", "-1", "--format=%B", commit]).contains(&format!("Mortar-Change-Id: {change_id}")));
+    assert!(git(&root, &["log", "-1", "--format=%B", commit]).contains(&format!("{}: {change_id}", oplog::WUJI_CHANGE_ID_KEY)));
     assert_eq!(tip(&root, "refs/heads/main").unwrap(), main);
     assert_eq!(tip(&root, "refs/heads/integration").unwrap(), main);
     assert_eq!(tip(&root, "refs/heads/zone/a").unwrap(), zone);
@@ -157,7 +175,7 @@ fn squash_conflicting_with_main_exits_2_naming_the_file() {
     let (_repo, root) = repo();
     zone_a_ahead(&root);
     commit_on(&root, "main", "src/a/x", X_MAIN);
-    let report = check(squash(&root, "a"), "squash", 2, "conflict");
+    let report = check(squash(&root, "a"), "squash", 1, "conflict");
     assert!(report.strings("files").contains(&"src/a/x".to_string()), "{:?}", report.strings("files"));
     assert_eq!(tip(&root, SQUASH_A), None);
 }
@@ -165,7 +183,7 @@ fn squash_conflicting_with_main_exits_2_naming_the_file() {
 #[test]
 fn squash_of_a_zone_with_no_zone_branch_is_refused_naming_the_branch() {
     let (_repo, root) = repo();
-    let report = check(squash(&root, "b"), "squash", 1, "refused");
+    let report = check(squash(&root, "b"), "squash", 3, "refused");
     assert!(report.strings("lines").iter().any(|line| line.contains("refs/heads/zone/b")), "{}", report.lines());
     assert_eq!(squash_refs(&root), "");
 }
@@ -180,7 +198,7 @@ fn squash_usage_errors_name_squashs_usage_and_write_no_squash_ref() {
         &["--actor", "accept", "--json", "squash", "c"],
         &["--json", "squash", "a"],
     ] {
-        let report = check(mortar(&root, args), "squash", 4, "usage");
+        let report = check(ccwuji(&root, args), "squash", 2, "usage");
         assert_eq!(report.text("next"), USAGE, "{args:?}");
         assert_eq!(squash_refs(&root), "", "{args:?}");
     }

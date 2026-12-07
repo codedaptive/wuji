@@ -1,4 +1,4 @@
-//! The report of an `mr restore` that oplog::restore answered.
+//! The report of a `ccwuji restore` that oplog::restore answered.
 
 use std::path::PathBuf;
 
@@ -9,10 +9,11 @@ use super::FolderOnRef;
 use crate::report::{is_zero_oid, ExitCode, OutValue, Report};
 
 /// Done is exit 0 "restored"; Repeated (the same key ran before) exit 0 "already-done"; both name next
-/// "mr log --key <key>". Failed is exit 1 "not-moved": a ref was not where it was read and nothing moved; next
-/// "mr log --ref <that ref>". Lines: each move of the record, "<ref> <old|absent> -> <new|deleted>" (or "every
-/// ref already holds its value as of op <op_id>" when there is none; for Failed, the ref that stood in the way
-/// instead); each folder `moved`; each folder already `in_place`; each folder `left_alone` because its ref has moved
+/// "ccwuji log --key <key>". Failed is exit 3 "not-moved": a ref was not where it was read, or the op's step refused
+/// it, and nothing moved; next "ccwuji log --ref <that ref>" (the first move's ref when the record names none). Lines:
+/// each move of the record, "<ref> <old|absent> -> <new|deleted>" (or "every ref already holds its value as of op
+/// <op_id>" when there is none; for Failed, the ref that stood in the way instead, or "refused by its step: <why>");
+/// each folder `moved`; each folder already `in_place`; each folder `left_alone` because its ref has moved
 /// on since the record's op (a repeat never reapplies its move after a later mover), "the folder <path>
 /// stays: its ref has moved on since op <record op id>"; each zone folder, whose files stay.
 /// Fields: op_id, key, moves, folders_moved, folders_left and zone_folders.
@@ -47,8 +48,8 @@ pub fn restore_report(
         format!("the zone folder {path} stands on {}; its files stay where they were", folder.refname)
     }));
     let next = match outcome {
-        ApplyOutcome::Failed(_) => format!("mr log --ref {}", stale_ref(record.result.as_ref(), &record.moves)),
-        _ => format!("mr log --key {}", record.key),
+        ApplyOutcome::Failed(_) => format!("ccwuji log --ref {}", stale_ref(record.result.as_ref(), &record.moves)),
+        _ => format!("ccwuji log --key {}", record.key),
     };
     Report {
         verb: "restore".to_string(),
@@ -77,23 +78,26 @@ fn move_line(m: &RefMove) -> String {
     format!("{} {old} -> {new}", m.refname)
 }
 
-/// The first ref the failed record names as not where it was read; the first move's ref when it names none.
+/// The first ref the failed record names as not where it was read; the first move's ref when it names none (a step
+/// refusal names no ref).
 fn stale_ref<'a>(result: Option<&'a OpResult>, moves: &'a [RefMove]) -> &'a str {
     let named = match result {
         Some(OpResult::Stale { refname, .. }) => Some(refname),
         Some(OpResult::NotMoved { refs }) => refs.first().map(|(refname, _)| refname),
-        _ => None,
+        Some(OpResult::StepRefused { .. }) | Some(OpResult::Moved) | None => None,
     };
     named.or_else(|| moves.first().map(|m| &m.refname)).map_or("", String::as_str)
 }
 
+/// The failed record's line: the ref that stood in the way and what it held, or why the op's step refused it.
 fn stale_line(result: Option<&OpResult>, moves: &[RefMove]) -> String {
-    let refname = stale_ref(result, moves);
     let held = match result {
+        Some(OpResult::StepRefused { why }) => return format!("refused by its step: {why}"),
         Some(OpResult::Stale { actual, .. }) => actual.as_ref(),
         Some(OpResult::NotMoved { refs }) => refs.first().and_then(|(_, actual)| actual.as_ref()),
-        _ => None,
+        Some(OpResult::Moved) | None => None,
     };
+    let refname = stale_ref(result, moves);
     let held = held.map_or("nothing", Oid::as_str);
     format!("{refname} was not where it was read (it holds {held}), so nothing moved")
 }

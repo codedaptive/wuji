@@ -1,10 +1,11 @@
-//! Mortar's per-repository settings: `<common>/mortar/config.json`, its type, its one-line JSON form,
+//! Wuji's per-repository settings: `<common>/wuji/config.json`, its type, its one-line JSON form,
 //! and the protected list and snapshot settings built from it.
 
 mod config;
 mod config_error;
 mod config_path;
 mod decode_config;
+mod decode_evidence;
 mod decode_formatter;
 mod decode_zones;
 mod encode_config;
@@ -28,6 +29,8 @@ mod decode_config_numbers_tests;
 mod decode_config_syntax_tests;
 #[cfg(test)]
 mod decode_config_tests;
+#[cfg(test)]
+mod decode_evidence_tests;
 #[cfg(test)]
 mod decode_formatter_tests;
 #[cfg(test)]
@@ -60,6 +63,7 @@ pub(crate) use snapshot_settings_for::snapshot_settings_for;
 pub(crate) use write_config::write_config;
 pub(crate) use zone_config::ZoneConfig;
 
+pub(crate) use decode_evidence::decode_evidence;
 pub(crate) use decode_formatter::decode_formatter;
 pub(crate) use decode_zones::decode_zones;
 pub(crate) use take_members::take_members;

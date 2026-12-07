@@ -1,13 +1,21 @@
-use crate::support::{kill_apply, operation, refs, set_ref, Fixture};
-use oplog::{oplog_path, read_op_log, recover, OplogError};
+use crate::support::Fixture;
+use oplog::{oplog_path, read_op_log, recover};
+#[cfg(unix)] // SIGKILL
+use crate::support::{kill_apply, operation, refs, set_ref};
+#[cfg(unix)] // SIGKILL
+use oplog::OplogError;
+#[cfg(unix)] // SIGKILL
 use std::fs;
+#[cfg(unix)] // SIGKILL
+use testkit::KillPoint;
 
+#[cfg(unix)] // SIGKILL: apply is killed after its transaction
 #[test]
 fn true_mixed_recovery_refuses_and_appends_nothing() {
     // Joins killed apply -> foreign ref write -> recover's mixed refusal, preserving the intent.
     let f = Fixture::new();
-    kill_apply(&f, "after");
-    set_ref(&f.git, "refs/mortar/b", &f.objects[2]);
+    kill_apply(&f, KillPoint::After);
+    set_ref(&f.git, "refs/wuji/b", &f.objects[2]);
     let bytes = fs::read(oplog_path(&f.common)).unwrap();
     match recover(&f.git, &f.common).unwrap_err() {
         OplogError::Mixed { op_id, key, refs } => {
@@ -21,7 +29,7 @@ fn true_mixed_recovery_refuses_and_appends_nothing() {
         other => panic!("expected Mixed: {other:?}"),
     }
     assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), bytes);
-    assert_eq!(refs(&f), format!("refs/mortar/a {}\nrefs/mortar/b {}\n", f.objects[1], f.objects[2]));
+    assert_eq!(refs(&f), format!("refs/wuji/a {}\nrefs/wuji/b {}\n", f.objects[1], f.objects[2]));
 }
 
 #[test]

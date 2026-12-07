@@ -1,9 +1,12 @@
 //! Real-object setup shared by the land_flow tests; never used against an existing repository.
-use crate::{json::{check, Report}, support::{raw, write, Fixture, ZONE}};
+use crate::{json::{check, Report}, require_none_rule::require_none_rule, support::{raw, write, write_fixture_rule, Fixture, ZONE}};
 use gitio::{Git, Oid};
-use land::{LandAnswer, LandRefs, Squash, SquashAnswer};
+use land::{BatchLandAnswer, EvidenceChecked, LandRefs, Squash, SquashAnswer};
 use oplog::{KillPidProbe, LockName};
 use std::{fs, path::PathBuf, process::{Command, Output}};
+
+/// The last line of every land and publish answer under the fixtures' rule with both lists empty (SPEC-land 10).
+pub const NO_EVIDENCE: &str = "no evidence required by this repository's rule";
 
 pub struct Landing {
     pub f: Fixture,
@@ -30,7 +33,7 @@ impl Landing {
         raw(&f.git, &["update-ref", ZONE, zone.as_str()]);
         let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
         let squash = locked(&f, || {
-            let SquashAnswer::Made(squash) = land::squash(&f.git, &refs, "core", "land-flow-setup").unwrap() else { panic!("expected squash") };
+            let SquashAnswer::Made(squash) = land::squash_with_commit_hooks(&f.git, &refs, "core", "land-flow-setup", None).unwrap() else { panic!("expected squash") };
             squash
         });
         let folder = f.root.join("integration");
@@ -48,8 +51,14 @@ impl Landing {
         check(self.output(verb, word), verb, exit, outcome)
     }
     pub fn land(&self) -> Report { self.run("land", Some(self.squash.commit.as_str()), 0, "landed") }
+    /// `ccwuji evidence <words>` as `run` runs a verb.
+    pub fn evidence(&self, words: &[&str], exit: i32, outcome: &str) -> Report {
+        check(self.command("evidence", None).args(words).output().unwrap(), "evidence", exit, outcome)
+    }
+    /// The fixture's config written again with `rule`, init's evidence rule flags; none at all leaves no rule.
+    pub fn rule(&self, rule: &[&str]) { write_fixture_rule(&self.f.git.repo, &self.f.init_args, rule).unwrap(); }
     pub fn tip(&self) -> Oid { self.f.git.read_ref("refs/heads/integration").unwrap().unwrap() }
-    pub fn folder_git(&self) -> Git { Git { repo: self.folder.clone(), ..self.f.git.clone() } }
+    pub fn folder_git(&self) -> Git { Git::new(self.folder.clone()) }
     pub fn index(&self) -> Vec<u8> { raw(&self.folder_git(), &["ls-files", "--stage", "-z"]) }
     pub fn bytes(&self) -> Vec<u8> { fs::read(self.folder.join("src/file")).unwrap() }
     pub fn sync(&self, old: &Oid, new: &Oid) {
@@ -57,8 +66,12 @@ impl Landing {
     }
     pub fn locked<T>(&self, act: impl FnOnce() -> T) -> T { locked(&self.f, act) }
     pub fn kit_land(&self) {
-        assert_eq!(self.locked(|| land::land(&self.f.git, &self.refs, &self.squash, "land-flow-setup").unwrap()),
-            LandAnswer::Landed { integration: self.squash.commit.clone() });
+        assert_eq!(self.locked(|| land::land_batch_checked(&self.f.git, &self.refs, &self.squash, "land-flow-setup", Some(&require_none_rule())).unwrap()),
+            EvidenceChecked::Done(BatchLandAnswer::Landed { integration: self.squash.commit.clone() }));
+    }
+    pub fn kit_append(&self, squash: &Squash) {
+        assert!(matches!(self.locked(|| land::land_batch_checked(&self.f.git, &self.refs, squash, "land-flow-setup", Some(&require_none_rule())).unwrap()),
+            EvidenceChecked::Done(BatchLandAnswer::Landed { .. })));
     }
     pub fn kit_back_out(&self) {
         assert!(matches!(self.locked(|| land::back_out(&self.f.git, &self.refs, "land-flow-setup").unwrap()), land::BackOutAnswer::BackedOut { .. }));
@@ -68,11 +81,41 @@ impl Landing {
         raw(&self.f.git, &["push", "-q", "origin", &format!("{next}:refs/heads/main")]);
         next
     }
+    pub fn disjoint_squashes() -> (Self, Squash) {
+        let mut s = Self::without_remote(true);
+        let base = s.f.commit(&s.f.base, &[("src/file", b"one\ntwo\nthree\nfour\nfive\nsix\nseven\n")], "multiline base\n");
+        raw(&s.f.git, &["update-ref", "refs/heads/main", base.as_str()]);
+        raw(&s.f.git, &["update-ref", "refs/heads/integration", base.as_str()]);
+        s.sync(&s.f.base, &base);
+        s.f.base = base;
+        let core = s.f.commit(&s.f.base, &[("src/file", b"core\ntwo\nthree\nfour\nfive\nsix\nseven\n")], "core edit\n");
+        raw(&s.f.git, &["update-ref", ZONE, core.as_str()]);
+        s.squash = s.locked(|| {
+            let SquashAnswer::Made(squash) = land::squash_with_commit_hooks(&s.f.git, &s.refs, "core", "land-flow-core", None).unwrap() else { panic!("expected core squash") };
+            squash
+        });
+        let peer = s.f.commit(&s.f.base, &[("src/file", b"one\ntwo\nthree\nfour\nfive\nsix\npeer\n")], "peer edit\n");
+        raw(&s.f.git, &["update-ref", "refs/heads/zone/peer", peer.as_str()]);
+        let peer = s.locked(|| {
+            let SquashAnswer::Made(squash) = land::squash_with_commit_hooks(&s.f.git, &s.refs, "peer", "land-flow-peer", None).unwrap() else { panic!("expected peer squash") };
+            squash
+        });
+        (s, peer)
+    }
     pub fn peer_squash(&self) -> Squash {
         let commit = self.f.commit(&self.f.base, &[("src/peer", b"peer work\n")], "peer work\n");
         raw(&self.f.git, &["update-ref", "refs/heads/zone/peer", commit.as_str()]);
         self.locked(|| {
-            let SquashAnswer::Made(squash) = land::squash(&self.f.git, &self.refs, "peer", "land-flow-peer").unwrap() else { panic!("expected peer squash") };
+            let SquashAnswer::Made(squash) = land::squash_with_commit_hooks(&self.f.git, &self.refs, "peer", "land-flow-peer", None).unwrap() else { panic!("expected peer squash") };
+            squash
+        })
+    }
+    pub fn further_core_squash(&self) -> Squash {
+        let zone = self.f.git.read_ref(ZONE).unwrap().unwrap();
+        let next = self.f.commit(&zone, &[("src/further", b"further work\n")], "further work\n");
+        raw(&self.f.git, &["update-ref", ZONE, next.as_str()]);
+        self.locked(|| {
+            let SquashAnswer::Made(squash) = land::squash_with_commit_hooks(&self.f.git, &self.refs, "core", "land-flow-further", None).unwrap() else { panic!("expected further squash") };
             squash
         })
     }
@@ -80,8 +123,8 @@ impl Landing {
     /// The remote and folder elements are read only when the bare repository and the folder exist.
     pub fn observe(&self) -> Vec<Vec<u8>> {
         let mut state = vec![raw(&self.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]),
-            self.f.log().unwrap_or_default(), fs::read(self.f.common.join("mortar/landing.json")).unwrap_or_default()];
-        if self.bare.exists() { state.push(raw(&Git { repo: self.bare.clone(), ..self.f.git.clone() }, &["for-each-ref", "--format=%(refname) %(objectname)"])); }
+            self.f.log().unwrap_or_default(), fs::read(self.f.common.join("wuji/landing.json")).unwrap_or_default()];
+        if self.bare.exists() { state.push(raw(&Git::new(self.bare.clone()), &["for-each-ref", "--format=%(refname) %(objectname)"])); }
         if self.folder.exists() { state.extend([self.index(), self.bytes()]); }
         state
     }

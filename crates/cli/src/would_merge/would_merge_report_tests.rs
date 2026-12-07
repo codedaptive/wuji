@@ -1,4 +1,4 @@
-//! would_merge_report: Yes merges (exit 0, next lands the commit) and No conflicts (exit 2, each file on its own
+//! would_merge_report: Yes merges (exit 0, next lands the commit) and No conflicts (exit 1, each file on its own
 //! line, owned by the change's zone), each saying no ref moved and no commit was written.
 
 use std::path::PathBuf;
@@ -42,14 +42,14 @@ fn yes_merges_and_next_lands_the_commit() {
                 "no ref moved and no commit was written".to_string(),
             ],
             owner: None,
-            next: "mr land 1111111111111111111111111111111111111111 --actor <name>".to_string(),
+            next: "ccwuji land 1111111111111111111111111111111111111111 --actor <name>".to_string(),
             fields: vec![text("change_id", CHANGE), text("commit", COMMIT)],
         }
     );
 }
 
 #[test]
-fn no_exits_2_listing_each_file_owned_by_the_changes_zone() {
+fn no_exits_1_listing_each_file_owned_by_the_changes_zone() {
     let files = vec![PathBuf::from("src/a/x"), PathBuf::from("docs/y.md")];
     assert_eq!(
         would_merge_report(&squash(), &WouldMerge::No { files }),
@@ -66,8 +66,8 @@ fn no_exits_2_listing_each_file_owned_by_the_changes_zone() {
                 "no ref moved and no commit was written".to_string(),
             ],
             owner: Some("the change's zone".to_string()),
-            next: "fix the conflict in the change's zone through a request (mr folder request <zone> <request> \
-                   <path> --paths <path>... --actor <name>), then mr squash <zone> --actor <name>"
+            next: "fix the conflict in the change's zone through a request (ccwuji folder request <zone> <request> \
+                   <path> --paths <path>... --actor <name>), then ccwuji squash <zone> --actor <name>"
                 .to_string(),
             fields: vec![
                 text("change_id", CHANGE),

@@ -9,7 +9,7 @@ fn a_one_line_message_is_its_subject() {
 
 #[test]
 fn the_body_after_the_blank_line_is_left_out() {
-    assert_eq!(commit_subject("Add squash ref\n\nThe body says why.\nMortar-Request: r1\n"), "Add squash ref");
+    assert_eq!(commit_subject("Add squash ref\n\nThe body says why.\nWuji-Request: r1\n"), "Add squash ref");
 }
 
 #[test]

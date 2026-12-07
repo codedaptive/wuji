@@ -1,30 +1,38 @@
-//! `mortar folder remove`: a joined, saved request folder removed with its branch and snapshot ref; unsaved work,
-//! remaining attempts, a zone folder and an attempt folder with an unborn HEAD each refused with nothing removed.
-//! Drives the mortar binary against real git and the crates below cli; the cli lane owns it.
+//! `ccwuji folder remove`: a joined, saved request folder removed with its branch and snapshot ref, presence present;
+//! one deleted by hand removed as gone; one under a parent that refuses reading refused as unreachable, nothing
+//! changed; unsaved work, remaining attempts, a zone folder and an attempt folder with an unborn HEAD each refused
+//! with nothing removed.
+//! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
 //! Tests to write (not written here):
-//! - a file the snapshot cap refuses counts as unsaved: exit 1, the cli's facts naming the file and the cap
-//!   (cli with snapshot's saved_state);
+//! - a file the snapshot cap refuses counts as unsaved: exit 3, the cli's facts naming the file and the cap
+//!   (cli with snapshot's folder_saved_state);
 //! - a request not joined (NotJoined) and a snapshot ref moved under the op (RemovedRefsLeft): the cli's why and
 //!   next, never folders' FolderError Display text;
-//! - a join-<zone> lock held by a live pid: exit 3 naming the holder's pid, host and since (cli with oplog's locks).
+//! - a join-<zone> lock held by a live pid: exit 4 naming the holder's pid, host and since (cli with oplog's locks).
 
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, ZoneConfig, write_fixture_config};
-use folders::{DfFreeDisk, FolderSetup, SweepEstimate};
-use gitio::{Git, Oid, RunOpts};
+use crate::support::{AmpleFreeDisk, Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
+use folders::{FolderSetup, SweepEstimate};
+use gitio::{Git, Oid};
 use oplog::{KillPidProbe, OpRecord};
-use testkit::TestRepo;
+use testkit::{raw_git, RawGitOpts, TestRepo};
 
 const ACTOR: &str = "harness";
 const REQUEST: &str = "refs/heads/req/core/task";
-const SNAP: &str = "refs/mortar/snap/core/task";
+
+/// The request's snapshot ref, named by folders' own builder.
+fn snap() -> String {
+    folders::plan::snap_ref("core", "task").unwrap()
+}
 
 struct Fixture {
     repo: TestRepo,
+    /// The children's TMPDIR, TMP and TEMP, outside the repository so ccvcslib's git-slots folder never lands in it.
+    tmp: OwnDir,
     git: Git,
     common: PathBuf,
     request: PathBuf,
@@ -34,19 +42,20 @@ struct Fixture {
 
 impl Fixture {
     /// zone/core at a commit holding Cargo.toml, src/a/a.txt and src/b/b.txt; request folder core/task on src/a and
-    /// Cargo.toml, saved by `mortar save` with nothing changed, so its branch is still the zone's tip (joined).
+    /// Cargo.toml, saved by `ccwuji save` with nothing changed, so its branch is still the zone's tip (joined).
     fn new() -> Self {
         let repo = TestRepo::new().unwrap();
-        let git = fixture_git(&repo.path);
+        let tmp = OwnDir::new();
+        let git = Git::new(&repo.path);
         fs::create_dir_all(repo.path.join("src/a")).unwrap();
         fs::create_dir_all(repo.path.join("src/b")).unwrap();
         fs::write(repo.path.join("Cargo.toml"), b"[workspace]\n").unwrap();
         fs::write(repo.path.join("src/a/a.txt"), b"a\n").unwrap();
         fs::write(repo.path.join("src/b/b.txt"), b"b\n").unwrap();
-        git.run(&["add", "-A"], &RunOpts::default()).unwrap();
-        git.run(&["commit", "-qm", "base"], &RunOpts::default()).unwrap();
+        raw_git(&repo.path, &["add", "-A"], &RawGitOpts::default());
+        raw_git(&repo.path, &["commit", "-qm", "base"], &RawGitOpts::default());
         let base = git.rev_parse("HEAD").unwrap().unwrap();
-        git.run(&["branch", "zone/core", base.as_str()], &RunOpts::default()).unwrap();
+        raw_git(&repo.path, &["branch", "zone/core", base.as_str()], &RawGitOpts::default());
         let common = git.common_dir().unwrap();
         write_fixture_config(&git.repo, &Config {
             origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
@@ -57,17 +66,17 @@ impl Fixture {
         let request = repo.path.join("request-folder");
         oplog::recover(&git, &common).unwrap();
         folders::make_request_folder(&setup(&git, &request), "core", "task", &paths()).unwrap();
-        let saved = command(&repo.path, &request, &git).args(["save", "Start the task"]).output().unwrap();
+        let saved = command(&repo.path, &tmp.0, &request).args(["save", "Start the task"]).output().unwrap();
         assert!(saved.status.success(), "fixture save: {}", text(&saved));
         let request_tip = git.read_ref(REQUEST).unwrap().unwrap();
         assert_eq!(request_tip, base, "a save with nothing changed keeps the request at the zone's tip");
-        let snap = git.read_ref(SNAP).unwrap().unwrap();
-        Self { repo, git, common, request, request_tip, snap }
+        let snap = git.read_ref(&snap()).unwrap().unwrap();
+        Self { repo, tmp, git, common, request, request_tip, snap }
     }
 
-    /// `mortar --actor harness --json folder remove <path>`, run in the repository's main checkout.
+    /// `ccwuji --actor harness --json folder remove <path>`, run in the repository's main checkout.
     fn remove(&self, path: &Path) -> Output {
-        command(&self.repo.path, &self.repo.path, &self.git)
+        command(&self.repo.path, &self.tmp.0, &self.repo.path)
             .args(["--actor", ACTOR, "--json", "folder", "remove", path.to_str().unwrap()]).output().unwrap()
     }
 
@@ -75,7 +84,7 @@ impl Fixture {
     fn assert_request_untouched(&self, out: &str) {
         assert!(self.request.join("src/a/a.txt").exists(), "{out}");
         assert_eq!(self.git.read_ref(REQUEST).unwrap(), Some(self.request_tip.clone()), "{out}");
-        assert_eq!(self.git.read_ref(SNAP).unwrap(), Some(self.snap.clone()), "{out}");
+        assert_eq!(self.git.read_ref(&snap()).unwrap(), Some(self.snap.clone()), "{out}");
     }
 }
 
@@ -86,27 +95,15 @@ fn paths() -> Vec<String> {
 fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a> {
     FolderSetup {
         git, path: path.into(), floor_bytes: 0, sweep: SweepEstimate { bytes: 0, reason: None },
-        disk: &DfFreeDisk, pids: &KillPidProbe, actor: "fixture".into(),
+        disk: &AmpleFreeDisk, pids: &KillPidProbe, actor: "fixture".into(),
     }
 }
 
-fn fixture_git(path: &Path) -> Git {
-    let mut git = Git::new(path);
-    git.env = vec![
-        ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
-        ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
-        ("GIT_AUTHOR_NAME".into(), "Test Author".into()),
-        ("GIT_AUTHOR_EMAIL".into(), "author@example.invalid".into()),
-        ("GIT_COMMITTER_NAME".into(), "Test Committer".into()),
-        ("GIT_COMMITTER_EMAIL".into(), "committer@example.invalid".into()),
-    ];
-    git
-}
-
-fn command(root: &Path, cwd: &Path, git: &Git) -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_mortar"));
-    command.current_dir(cwd).env_clear().envs(git.env.iter().cloned())
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", root)
+fn command(root: &Path, tmp: &Path, cwd: &Path) -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
+    command.current_dir(cwd).env_clear().envs(CHILD_ENV)
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", tmp)
+        .env("TMP", tmp).env("TEMP", tmp)
         .env("CODETEAM_SESSION", "folder-remove-test").stdin(Stdio::null());
     command
 }
@@ -126,8 +123,7 @@ fn member(output: &Output, key: &str) -> String {
 /// A harness verb's next step is never aimed at an agent: it names no agent verb and asks no agent to
 /// run anything.
 fn assert_harness_next(next: &str) {
-    for agent_verb in ["mortar save", "mortar join", "mortar need", "mortar resolve", "mortar status",
-                       "mr save", "mr join", "mr need", "mr resolve", "mr status"] {
+    for agent_verb in ["ccwuji save", "ccwuji join", "ccwuji need", "ccwuji resolve", "ccwuji status"] {
         assert!(!next.contains(agent_verb), "next names an agent verb: {next}");
     }
     assert!(!next.contains("agent run"), "next is aimed at an agent: {next}");
@@ -135,6 +131,11 @@ fn assert_harness_next(next: &str) {
 
 fn ops(common: &Path) -> Vec<OpRecord> {
     oplog::read_op_log(common).unwrap().records
+}
+
+/// The path git lists for the worktree with `branch` checked out: the form the cli names a folder by.
+fn listed_path(git: &Git, branch: &str) -> PathBuf {
+    git.worktree_list().unwrap().into_iter().find(|w| w.branch.as_deref() == Some(branch)).unwrap().path
 }
 
 #[test]
@@ -145,13 +146,14 @@ fn a_joined_saved_request_folder_is_removed_with_its_branch_and_snapshot_ref() {
     let out = text(&removed);
     assert_eq!(removed.status.code(), Some(0), "{out}");
     assert_eq!(member(&removed, "outcome"), "removed", "{out}");
+    assert_eq!(member(&removed, "presence"), "present", "{out}");
     let next = member(&removed, "next");
     assert_eq!(next, "nothing more for this request", "{out}");
     assert_harness_next(&next);
     assert!(!fx.request.exists(), "{out}");
     assert_eq!(fx.git.worktree_list().unwrap().len(), 1, "only the main checkout is left: {out}");
     assert_eq!(fx.git.read_ref(REQUEST).unwrap(), None, "{out}");
-    assert_eq!(fx.git.read_ref(SNAP).unwrap(), None, "{out}");
+    assert_eq!(fx.git.read_ref(&snap()).unwrap(), None, "{out}");
     let all = ops(&fx.common);
     let logged = &all[before..];
     assert!(logged.iter().any(|r| r.kind == "folder-remove"), "no folder-remove op: {logged:?}\n{out}");
@@ -167,7 +169,7 @@ fn a_request_folder_with_unsaved_work_is_refused_and_nothing_is_removed() {
     let before = ops(&fx.common).len();
     let refused = fx.remove(&fx.request);
     let out = text(&refused);
-    assert_eq!(refused.status.code(), Some(1), "{out}");
+    assert_eq!(refused.status.code(), Some(3), "{out}");
     assert_eq!(member(&refused, "outcome"), "refused", "{out}");
     let next = member(&refused, "next");
     assert_eq!(next, "repeat once the folder's work is saved", "{out}");
@@ -188,11 +190,11 @@ fn a_request_folder_with_attempts_left_is_refused_naming_keep_and_drop() {
     let before = ops(&fx.common).len();
     let refused = fx.remove(&fx.request);
     let out = text(&refused);
-    assert_eq!(refused.status.code(), Some(1), "{out}");
+    assert_eq!(refused.status.code(), Some(3), "{out}");
     assert_eq!(member(&refused, "outcome"), "refused", "{out}");
     let next = member(&refused, "next");
-    assert!(next.contains("mr folder keep"), "{out}");
-    assert!(next.contains("mr folder drop"), "{out}");
+    assert!(next.contains("ccwuji folder keep"), "{out}");
+    assert!(next.contains("ccwuji folder drop"), "{out}");
     assert_harness_next(&next);
     fx.assert_request_untouched(&out);
     assert!(tries.join("try-1").exists(), "{out}");
@@ -207,11 +209,10 @@ fn attempt_unborn_head_remove_refuses_with_try_branch_next() {
     oplog::recover(&fx.git, &fx.common).unwrap();
     folders::make_attempts(&setup(&fx.git, &tries), "core", "task", &paths(), 1).unwrap();
     let attempt = tries.join("try-1");
-    let git = Git { repo: attempt.clone(), ..fx.git.clone() };
-    git.run(&["checkout", "--orphan", "unborn-test"], &RunOpts::default()).unwrap();
+    raw_git(&attempt, &["checkout", "--orphan", "unborn-test"], &RawGitOpts::default());
     let branch = fx.git.read_ref("refs/heads/try/core/task/1").unwrap();
     assert!(branch.is_some());
-    let r = crate::json::check(fx.remove(&attempt), "folder", 1, "refused");
+    let r = crate::json::check(fx.remove(&attempt), "folder", 3, "refused");
     assert_eq!(r.text("owner"), "the folder's HEAD");
     assert_eq!(r.strings("lines"), &[format!("HEAD of the folder {} has no commit", attempt.display())]);
     assert!(attempt.exists());
@@ -229,11 +230,75 @@ fn a_zone_folder_is_refused_and_nothing_is_removed() {
     let before = ops(&fx.common).len();
     let refused = fx.remove(&zone);
     let out = text(&refused);
-    assert_eq!(refused.status.code(), Some(1), "{out}");
+    assert_eq!(refused.status.code(), Some(3), "{out}");
     assert_eq!(member(&refused, "outcome"), "refused", "{out}");
     assert_harness_next(&member(&refused, "next"));
     assert!(zone.join("src/a/a.txt").exists(), "{out}");
     assert_eq!(fx.git.read_ref("refs/heads/zone/core").unwrap(), zone_tip, "{out}");
     fx.assert_request_untouched(&out);
     assert_eq!(ops(&fx.common).len(), before, "{out}");
+}
+
+#[test]
+fn a_joined_request_folder_deleted_by_hand_is_removed_as_gone() {
+    let fx = Fixture::new();
+    let listed = listed_path(&fx.git, REQUEST);
+    fs::remove_dir_all(&fx.request).unwrap();
+    let before = ops(&fx.common).len();
+    let r = crate::json::check(fx.remove(&fx.request), "folder", 0, "removed");
+    assert_eq!(r.text("presence"), "gone");
+    assert_eq!(
+        r.strings("lines"),
+        &[format!(
+            "removed {}: its folder was already gone; its worktree entry, branch and snapshot ref are removed",
+            listed.display()
+        )]
+    );
+    assert_eq!(r.text("next"), "nothing more for this request");
+    assert_eq!(fx.git.worktree_list().unwrap().len(), 1, "only the main checkout is left");
+    assert_eq!(fx.git.read_ref(REQUEST).unwrap(), None);
+    assert_eq!(fx.git.read_ref(&snap()).unwrap(), None);
+    let all = ops(&fx.common);
+    let logged = &all[before..];
+    assert!(logged.iter().any(|r| r.kind == "folder-remove" && r.actor == ACTOR), "{logged:?}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_request_folder_whose_parent_refuses_reading_is_unreachable_and_nothing_changes() {
+    use std::os::unix::fs::PermissionsExt;
+    let fx = Fixture::new();
+    let shut = fx.repo.path.join("shut");
+    fs::create_dir_all(&shut).unwrap();
+    let other = shut.join("other");
+    oplog::recover(&fx.git, &fx.common).unwrap();
+    folders::make_request_folder(&setup(&fx.git, &other), "core", "other", &paths()).unwrap();
+    let branch = "refs/heads/req/core/other";
+    let tip = fx.git.read_ref(branch).unwrap();
+    let listed = listed_path(&fx.git, branch);
+    let before = ops(&fx.common).len();
+    fs::set_permissions(&shut, fs::Permissions::from_mode(0o000)).unwrap();
+    let out = fx.remove(&other);
+    // Readable again before any assert, so the throwaway repository can be removed whatever the outcome.
+    fs::set_permissions(&shut, fs::Permissions::from_mode(0o755)).unwrap();
+    let r = crate::json::check(out, "folder", 3, "refused");
+    let lines = r.strings("lines");
+    assert!(lines[0].starts_with(&format!("{} cannot be reached: ", listed.display())), "{lines:?}");
+    assert_eq!(lines[1..], ["nothing changed".to_string()], "{lines:?}");
+    let next = r.text("next");
+    assert_eq!(
+        next,
+        format!(
+            "reach the volume it was on, then repeat; if it was deleted from a volume that came back under another \
+             identity, unlock and prune it by hand (git worktree unlock {}, git worktree prune) and the next ccwuji \
+             sweep --actor <name> deletes its joined branch",
+            listed.display()
+        )
+    );
+    assert_harness_next(next);
+    assert!(other.join("src/a/a.txt").exists());
+    assert_eq!(fx.git.read_ref(branch).unwrap(), tip);
+    assert_eq!(fx.git.worktree_list().unwrap().len(), 3, "main checkout, task and other are all still listed");
+    assert_eq!(ops(&fx.common).len(), before);
+    fx.assert_request_untouched("");
 }

@@ -1,4 +1,4 @@
-//! The report of an `mr sweep` whose refs were deleted and whose build dir sweep then failed. Its lines name
+//! The report of a `ccwuji sweep` whose refs were deleted and whose build dir sweep then failed. Its lines name
 //! the refs deleted: they are gone, so a repeat sweeps only the build dirs.
 
 use folders::FolderError;
@@ -45,7 +45,9 @@ pub fn sweep_build_failure_report(deleted: &[String], error: &FolderError) -> Re
         | FolderError::RefMoved { .. }
         | FolderError::AttemptRefsLeft { .. }
         | FolderError::RemovedRefsLeft { .. }
-        | FolderError::ExtraRefRefused { .. } => lines.extend(folder_error_why(error)),
+        | FolderError::ExtraRefRefused { .. }
+        | FolderError::FolderUnreachable { .. }
+        | FolderError::StepRefused { .. } => lines.extend(folder_error_why(error)),
     }
     Report {
         verb: "sweep".to_string(),

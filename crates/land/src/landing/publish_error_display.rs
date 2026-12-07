@@ -1,4 +1,4 @@
-//! Display for PublishError: each variant says why and names what it carries; the refusals publish makes itself
+//! Display for PublishError: each variant says why and names what it carries; the refusals publish_with_gate makes itself
 //! also say that nothing was published; PushIntent's text follows its phase (open, or already done).
 
 use crate::landing::PublishError;
@@ -27,12 +27,12 @@ impl fmt::Display for PublishError {
             PublishError::PushIntent { op_id, phase: OpPhase::Intent } => write!(
                 f,
                 "the push intent {op_id} for this move is still open: a publish was interrupted between its steps, \
-                 so nothing was pushed or changed; next: mr publish, which reads the remote and closes it"
+                 so nothing was pushed or changed; next: ccwuji publish, which reads the remote and closes it"
             ),
             PublishError::PushIntent { op_id, .. } => write!(
                 f,
                 "the push intent {op_id} for this move was already done when publish opened it, so nothing was \
-                 pushed; next: check the remote's origin branch, then mr publish"
+                 pushed; next: check the remote's origin branch, then ccwuji publish"
             ),
         }
     }

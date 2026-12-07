@@ -1,7 +1,7 @@
 //! Real IndexNotSet -> unchanged save repairs actual index without more history.
 use crate::support::{blob, run, write, Fixture};
 use oplog::{oplog_path, read_op_log, OpPhase, OpResult};
-use snapshot::{save, SnapshotError, DEFAULT_SIZE_CAP};
+use snapshot::{save, SaveError, SnapshotError, DEFAULT_SIZE_CAP};
 use std::fs;
 
 #[test]
@@ -15,8 +15,8 @@ fn save_after_real_index_not_set_repairs_stale_real_index_with_no_commit_ref_or_
     let old_tree = run(&f.git, &["write-tree"]);
     let lock_path = f.common.join("index.lock");
     fs::write(&lock_path, b"test-owned index lock\n").unwrap();
-    let commit = match save(&f.git, &f.repo.path, &f.target, "Save before index repair", &[], DEFAULT_SIZE_CAP).unwrap_err() {
-        SnapshotError::IndexNotSet { commit, error } => {
+    let commit = match save(&f.repo.path, &f.target, "Save before index repair", &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()).unwrap_err() {
+        SaveError::Snapshot(SnapshotError::IndexNotSet { commit, error }) => {
             assert!(error.code.is_some_and(|code| code != 0));
             assert!(error.stderr.contains("index.lock"), "{error:?}");
             commit
@@ -43,12 +43,7 @@ fn save_after_real_index_not_set_repairs_stale_real_index_with_no_commit_ref_or_
     assert_eq!(records[3].moves[0].new, commit);
     let commits = commit_ids(&f);
     let expected_entries = run(&f.git, &["ls-tree", "-r", "--format=%(objectmode) %(objectname) 0\t%(path)", "HEAD"]);
-    // Explicit caller index remains untouched: both changed and unchanged save must target the folder's own index.
-    let alternate = f.common.join("repair-caller-index");
-    fs::write(&alternate, &old_index).unwrap();
-    let mut caller = f.git.clone();
-    caller.env.push(("GIT_INDEX_FILE".into(), alternate.clone().into_os_string()));
-    let repaired = save(&caller, &f.repo.path, &f.target, "Retry without new history", &[], DEFAULT_SIZE_CAP).unwrap();
+    let repaired = save(&f.repo.path, &f.target, "Retry without new history", &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()).unwrap();
     assert!(!repaired.written);
     assert_eq!(repaired.commit, commit);
     assert_eq!(repaired.tree, info.tree);
@@ -57,7 +52,6 @@ fn save_after_real_index_not_set_repairs_stale_real_index_with_no_commit_ref_or_
     assert_eq!(run(&f.git, &["write-tree"]), format!("{}\n", info.tree).as_bytes());
     assert_eq!(run(&f.git, &["ls-files", "-s"]), expected_entries);
     assert!(run(&f.git, &["status", "--porcelain=v1", "-z"]).is_empty());
-    assert_eq!(fs::read(&alternate).unwrap(), old_index);
     assert_eq!(run(&f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]), refs);
     assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), log);
     assert_eq!(commit_ids(&f), commits);

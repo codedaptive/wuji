@@ -4,14 +4,13 @@
 //! guard_removal_op building that op is proved by its unit tests, src/apply/guard_removal_op_tests.rs.
 
 use super::locks::holder;
-use crate::support::{refs, Fixture};
+use crate::support::{exiting_child, refs, Fixture};
 use oplog::{
     acquire_lock, apply, decode_lock_record, oplog_path, read_op_log, release_lock, ApplyOutcome, KillPidProbe,
     LockError, LockName, LockRecord, Op, OpPhase, PidProbe,
 };
 use std::fs;
 use std::path::PathBuf;
-use std::process::Command;
 use std::sync::{atomic::{AtomicBool, AtomicUsize, Ordering}, Barrier};
 
 #[test]
@@ -168,8 +167,8 @@ struct GuardCase {
 fn guard_case() -> GuardCase {
     let f = Fixture::new();
     // Keep both child handles until both are created, so the two recorded PIDs cannot be the same.
-    let mut first = Command::new("true").spawn().unwrap();
-    let mut second = Command::new("true").spawn().unwrap();
+    let mut first = exiting_child();
+    let mut second = exiting_child();
     let stale_pid = first.id();
     let guard_pid = second.id();
     assert_ne!(stale_pid, guard_pid);
@@ -180,8 +179,8 @@ fn guard_case() -> GuardCase {
     let stale = LockRecord { pid: stale_pid, ..holder("stale-lock") };
     let dead_guard = LockRecord { pid: guard_pid, ..holder("dead-guard") };
     let me = holder("new-owner");
-    let path = f.common.join("mortar/locks/land.lock");
-    let guard = f.common.join("mortar/locks/land.lock.takeover");
+    let path = f.common.join("wuji").join("locks").join("land.lock");
+    let guard = f.common.join("wuji").join("locks").join("land.lock.takeover");
     fs::create_dir_all(path.parent().unwrap()).unwrap();
     write_record(&path, &stale);
     write_record(&guard, &dead_guard);
@@ -190,7 +189,7 @@ fn guard_case() -> GuardCase {
 
 fn reap_path(c: &GuardCase) -> PathBuf {
     // The reap-guard path spelled out literally, not built by the production path helper.
-    c.f.common.join(format!("mortar/locks/land.lock.takeover.reap-{}-100", c.dead_guard.pid))
+    c.f.common.join("wuji").join("locks").join(format!("land.lock.takeover.reap-{}-100", c.dead_guard.pid))
 }
 
 /// The record as lock file text, spelled out: four `name=value` lines, pid, host, key, since.

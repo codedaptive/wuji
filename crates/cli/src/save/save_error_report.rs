@@ -1,26 +1,27 @@
 //! save_error_report: the report of a save that did not happen, one arm per SnapshotError.
 //! The cli writes its own text per arm, for its own exit, owner and next; the inner git, op log, trailer and
-//! change ID errors are shown through their own Display. mr save reports its Git, Trailers, ChangeId and Oplog errors
-//! (from the pending move's snapshot, the formatter's snapshot, snapshot::save_from_snapshot and snapshot::save_with_snapshot) through
-//! save_step_failure, which passes every other error here; mr status uses this report for the PathNotUtf8 and
-//! CapMismatch errors of its saved_state read.
+//! change ID errors are shown through their own Display. ccwuji save reports its Git, Trailers, ChangeId and Oplog errors
+//! (from the pending move's snapshot, the formatter's snapshot, snapshot::save_from_snapshot and snapshot::save)
+//! through save_step_failure, which passes every other error here; ccwuji status uses this report for the PathNotUtf8
+//! and CapMismatch errors of its folder_saved_state read.
 
-use oplog::{OpRecord, OpResult};
+use oplog::{OpRecord, OpResult, WUJI_CHANGE_ID_KEY};
 use snapshot::SnapshotError;
 
 use crate::report::{failure_report, head_refusal, ExitCode, Report};
 
 /// The step after a refused sentence.
-const NEXT_SENTENCE: &str = "mr save \"<one line saying what changed>\"";
-/// The step after a HEAD save cannot use: save's own next for head_refusal, naming mr save rather than a repeat.
-const NEXT_HEAD: &str = "check out the request's branch in this folder, then mr save again";
+const NEXT_SENTENCE: &str = "ccwuji save \"<one line saying what changed>\"";
+/// The step after a HEAD save cannot use: save's own next for head_refusal, naming ccwuji save rather than a repeat.
+const NEXT_HEAD: &str = "check out the request's branch in this folder, then ccwuji save again";
 
-/// Refused (exit 1): a bad sentence, an unborn or detached HEAD (head_refusal, with snapshot's Display as its line
+/// Refused (exit 3): a bad sentence, an unborn or detached HEAD (head_refusal, with snapshot's Display as its line
 /// and NEXT_HEAD as its next), a HEAD of this request without a change ID
 /// (save will not make a second ID for the request), a refused path that is not UTF-8 (this snapshot wrote no
-/// commit). Busy (exit 3): the branch moved while save ran, in two lines: the branch that moved (named when the
-/// failed record's result is Stale), then that this save did not move the branch and the snapshot ref may have
-/// moved; or the snapshot ref moved (one line, ending "this snapshot moved nothing"; what earlier steps moved is
+/// commit). Busy (exit 4): the branch moved while save ran, in two lines: the branch that moved (named when the
+/// failed record's result is Stale; when the op's step refused it, that it did not move and why), then that this save
+/// did not move the branch and the snapshot ref may have moved; or the snapshot ref moved (one line, worded the same
+/// way, ending "this snapshot moved nothing"; what earlier steps moved is
 /// save_step_failure's line before it). Done (exit 0): the op was already done (a repeat of a finished command is 0).
 /// Failure (exit 5): every other error, through failure_report; IndexNotSet gives three lines: the commit whose tree
 /// the index was to be set to (the new commit, or HEAD on an unchanged save) with git's error, that the branch stands
@@ -37,7 +38,7 @@ pub fn save_error_report(error: &SnapshotError) -> Report {
         }
         SnapshotError::ChangeIdMissing { head } => refused(
             vec![
-                format!("HEAD {head} is this request's but carries no Mortar-Change-Id"),
+                format!("HEAD {head} is this request's but carries no {WUJI_CHANGE_ID_KEY}"),
                 "no save commit was written; the snapshot ref may have moved".to_string(),
             ],
             Some(format!("the commit {head}")),
@@ -49,7 +50,7 @@ pub fn save_error_report(error: &SnapshotError) -> Report {
                  snapshot wrote no commit"
             )],
             Some(format!("the file {}", path.display())),
-            "rename the file to a UTF-8 name, then mr save again",
+            "rename the file to a UTF-8 name, then ccwuji save again",
         ),
         SnapshotError::BranchMoved(record) => busy(vec![
             moved_line("the branch", record),
@@ -64,7 +65,7 @@ pub fn save_error_report(error: &SnapshotError) -> Report {
             outcome: "already-done".to_string(),
             lines: vec!["this save was already done".to_string()],
             owner: None,
-            next: "mr join".to_string(),
+            next: "ccwuji join".to_string(),
             fields: Vec::new(),
         },
         SnapshotError::IndexNotSet { commit, error } => Report {
@@ -78,8 +79,8 @@ pub fn save_error_report(error: &SnapshotError) -> Report {
             ..failure_report("save", "")
         },
         SnapshotError::CapMismatch { paths } => failure_report("save", &format!(
-            "the capped tree did not differ from the full tree by the refused files only: {}; GIT_NOGLOB_PATHSPECS or \
-             GIT_LITERAL_PATHSPECS may be set, or the folder changed while save ran",
+            "the capped tree did not differ from the full tree by the refused files only: {}; git read an exclude \
+             differently than intended, or the folder changed while save ran",
             paths.iter().map(|path| path.display().to_string()).collect::<Vec<_>>().join(", ")
         )),
         SnapshotError::FileSize { path, error } => {
@@ -119,12 +120,13 @@ fn busy(lines: Vec<String>) -> Report {
     }
 }
 
-/// That `what` moved while save ran: the failed record's Stale result names the ref that moved; any other record
-/// names none. The caller adds what this save left: a branch apply refuses after save's snapshot step, which may
-/// already have moved the snapshot ref.
+/// That `what` moved while save ran: the failed record's Stale result names the ref that moved; a step refusal says
+/// `what` did not move and why; any other record names none. The caller adds what this save left: a branch apply
+/// refuses after save's snapshot step, which may already have moved the snapshot ref.
 fn moved_line(what: &str, record: &OpRecord) -> String {
     match &record.result {
         Some(OpResult::Stale { refname, .. }) => format!("{what} {refname} moved while save ran"),
-        _ => format!("{what} moved while save ran"),
+        Some(OpResult::StepRefused { why }) => format!("{what} did not move, refused by its step: {why}"),
+        Some(OpResult::Moved) | Some(OpResult::NotMoved { .. }) | None => format!("{what} moved while save ran"),
     }
 }

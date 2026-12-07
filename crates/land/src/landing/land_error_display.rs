@@ -1,5 +1,5 @@
-//! Display for LandError (publish's Land variant shows it too): each variant says why and names what it carries;
-//! the refusals land and back_out make themselves also say that nothing was moved.
+//! Display for LandError (PublishError's Land variant shows it too): each variant says why and names what it carries;
+//! the refusals land_batch_with and back_out make themselves also say that nothing was moved.
 
 use crate::landing::LandError;
 use std::fmt;
@@ -14,7 +14,7 @@ impl fmt::Display for LandError {
             LandError::State(e) => write!(f, "landing: {e}"),
             LandError::NoZone { commit } => write!(
                 f,
-                "squash commit {commit} carries no Mortar-Zone trailer, so its landing cannot name the zone; \
+                "squash commit {commit} carries no Wuji-Zone trailer, so its landing cannot name the zone; \
                  nothing was moved"
             ),
             LandError::NoLandingState { origin, integration } => write!(

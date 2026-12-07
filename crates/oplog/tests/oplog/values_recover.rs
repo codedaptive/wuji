@@ -1,16 +1,23 @@
-use crate::support::{kill_worker, operation, test_op, Fixture};
+use crate::support::{test_op, Fixture};
 use crate::values::pairs;
 use oplog::{
     apply, apply_with_values, history, open_intent, oplog_path, read_op_log, read_valued_log,
-    recover, ApplyOutcome, HistoryFilter, OpPhase, OpResult, RefMove, ValuedOutcome,
+    recover, HistoryFilter, OpPhase, RefMove,
 };
 use std::fs;
+#[cfg(unix)] // SIGKILL
+use crate::support::{kill_worker, operation};
+#[cfg(unix)] // SIGKILL
+use oplog::{ApplyOutcome, OpResult, ValuedOutcome};
+#[cfg(unix)] // SIGKILL
+use testkit::KillPoint;
 
+#[cfg(unix)] // SIGKILL: apply_with_values is killed after its transaction
 #[test]
 fn kill_after_transaction_then_recover_closes_done_keeping_the_values() {
     // Joins a SIGKILLed apply_with_values -> recover -> recovery_close_valued -> read_valued_log -> repeat.
     let f = Fixture::new();
-    kill_worker(&f, "after", "values::apply_values_worker");
+    kill_worker(&f, KillPoint::After, "values::apply_values_worker");
     let open = read_valued_log(&f.common).unwrap().records;
     assert_eq!(open.len(), 1);
     assert_eq!(open[0].values, pairs());
@@ -41,10 +48,10 @@ fn log_mixing_lines_with_and_without_values_reads_whole() {
         old: Some(f.objects[old].clone()),
         new: f.objects[new].clone(),
     };
-    apply(&f.git, &f.common, &test_op("op-1", "old-caller", vec![step("refs/mortar/a", 0, 1)])).unwrap();
-    let valued = test_op("op-2", "valued-caller", vec![step("refs/mortar/b", 0, 1)]);
+    apply(&f.git, &f.common, &test_op("op-1", "old-caller", vec![step("refs/wuji/a", 0, 1)])).unwrap();
+    let valued = test_op("op-2", "valued-caller", vec![step("refs/wuji/b", 0, 1)]);
     apply_with_values(&f.git, &f.common, &valued, &pairs()).unwrap();
-    apply(&f.git, &f.common, &test_op("op-3", "old-caller", vec![step("refs/mortar/a", 1, 2)])).unwrap();
+    apply(&f.git, &f.common, &test_op("op-3", "old-caller", vec![step("refs/wuji/a", 1, 2)])).unwrap();
     let bytes = fs::read(oplog_path(&f.common)).unwrap();
     let log = read_valued_log(&f.common).unwrap();
     assert!(log.torn_lines.is_empty());

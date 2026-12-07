@@ -1,5 +1,5 @@
-//! HELP_GROUPS: four groups in the spec's order and headings, every verb of the table and --version once each, and
-//! rows in the spec's words.
+//! HELP_GROUPS: four groups in the spec's order and headings, every verb of the table, help operator and --version
+//! once each, and rows in the spec's words.
 //! Unit test: the groups and the verb table are pure data.
 
 use super::{HelpEntry, HELP_GROUPS};
@@ -33,7 +33,7 @@ fn every_verb_and_version_is_listed_once() {
         HELP_GROUPS.iter().flat_map(|group| group.entries.iter()).map(|entry| entry.name).collect();
     listed.sort_unstable();
     let mut expected: Vec<&str> = VERBS.iter().map(|verb| verb.name).collect();
-    expected.push("--version");
+    expected.extend(["help operator", "--version"]);
     expected.sort_unstable();
     assert_eq!(listed, expected);
 }
@@ -46,15 +46,17 @@ fn each_group_lists_its_verbs_in_the_spec_order() {
         names,
         vec![
             vec!["status", "save", "join", "resolve", "need", "undo"],
-            vec!["init", "folder", "snapshot", "overlap", "disk", "sweep", "log", "restore"],
+            vec!["init", "folder", "snapshot", "overlap", "disk", "sweep", "log", "restore", "stats"],
             vec![
                 "squash",
                 "withdraw",
                 "would-merge",
                 "rereview",
                 "land",
+                "commit-files",
                 "back-out",
                 "publish",
+                "evidence",
                 "after-publish",
                 "guard",
                 "guard-hook",
@@ -62,7 +64,7 @@ fn each_group_lists_its_verbs_in_the_spec_order() {
                 "backup",
                 "restore-backup"
             ],
-            vec!["install", "uninstall", "help", "--version"],
+            vec!["install", "uninstall", "help", "help operator", "--version"],
         ]
     );
 }
@@ -95,7 +97,11 @@ fn folder_has_its_subcommands_as_term() {
 fn guard_hook_is_run_by_git() {
     assert_eq!(
         entry("guard-hook"),
-        &HelpEntry { name: "guard-hook", term: "guard-hook <name>", line: "run by git's hooks, not by hand" }
+        &HelpEntry {
+            name: "guard-hook",
+            term: "guard-hook <name>",
+            line: "run by git's hooks, not by hand; a refusal is exit 3, and git stops the push or the ref update it was preparing",
+        }
     );
 }
 
@@ -114,7 +120,7 @@ fn shared_rows_share_term_and_line() {
             "install",
             "uninstall",
             "install, uninstall",
-            "place mortar and mr and offer skill wiring; remove what install placed",
+            "place ccwuji and offer skill wiring; remove what install placed",
         ),
         ("backup", "restore-backup", "backup, restore-backup <host>", "make a backup; restore from one"),
     ] {

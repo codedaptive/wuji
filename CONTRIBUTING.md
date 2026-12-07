@@ -72,7 +72,7 @@ There are three groups of test, chosen with `GROUP`:
 |---|---|---|
 | `unit` (the default) | Each crate's library tests | A test of one file's decisions, as data. No git, no files, no processes, no clock |
 | `integration` | The library's `integration` modules, and every target under `tests/` except `validation` | A test that runs real git, or the built program, in a throwaway repository |
-| `validation` | A crate's `tests/validation` target, built in release mode (no crate has one yet) | A drive of the whole program measured against a threshold |
+| `validation` | A crate's `tests/validation` target | A drive of the whole program measured against a threshold, or a test that must wait out a real time limit |
 
 `make accept` builds the program and drives it, as a black box, through whole flows on throwaway repositories: the set-up and agent verbs, a full landing, the guard, and kills in the middle of ref moves. It prints a plain-text report and leaves it at `target/accept/report.txt`. Two further steps run only when the environment variable each one names is set; the report says which were not run.
 

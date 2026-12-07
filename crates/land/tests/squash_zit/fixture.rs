@@ -1,36 +1,20 @@
 //! The squash ZITs' throwaway repository: base B (files `base` and `f`) on `main` and `integration`, and helpers
-//! that build commits and read refs and messages with plain git, never with land's own code.
+//! that build commits and read refs and messages with plain git, and install hooks, never using land's own code.
 
 use gitio::{Git, Oid};
 use land::{LandRefs, Squash, SquashAnswer};
-use std::ffi::OsString;
+// Windows lacks an exec bit.
+#[cfg(unix)]
+use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
-use std::process::Command;
-use testkit::TestRepo;
+use testkit::{raw_git, RawGitOpts, TestRepo};
 
 /// The zone every case squashes; its branch is `refs/heads/zone/land`.
 pub const ZONE: &str = "land";
-/// The ref land keeps the zone's squash at, `refs/mortar/squash/<zone>` for this zone.
-pub const SQUASH_REF: &str = "refs/mortar/squash/land";
+/// The ref land keeps the zone's squash at, `refs/wuji/squash/<zone>` for this zone.
+pub const SQUASH_REF: &str = "refs/wuji/squash/land";
 /// The actor every case's squash records.
 pub const ACTOR: &str = "zit@host";
-
-/// Git's config isolated and a fixed identity and dates, so commits need no user config and every run
-/// builds the same ones.
-fn git_env() -> Vec<(OsString, OsString)> {
-    [
-        ("GIT_CONFIG_GLOBAL", "/dev/null"),
-        ("GIT_CONFIG_NOSYSTEM", "1"),
-        ("GIT_AUTHOR_NAME", "Fixture"),
-        ("GIT_AUTHOR_EMAIL", "fixture@example.invalid"),
-        ("GIT_AUTHOR_DATE", "2026-01-01T00:00:00Z"),
-        ("GIT_COMMITTER_NAME", "Fixture"),
-        ("GIT_COMMITTER_EMAIL", "fixture@example.invalid"),
-        ("GIT_COMMITTER_DATE", "2026-01-01T00:00:00Z"),
-    ]
-    .map(|(key, value)| (key.into(), value.into()))
-    .to_vec()
-}
 
 pub fn refs() -> LandRefs {
     LandRefs {
@@ -82,22 +66,24 @@ impl Fixture {
         &self.repo.path
     }
 
-    /// The gitio value handed to land: config isolated and the fixed identity, for squash's commit_tree.
+    /// The gitio value handed to land; squash's commit_tree takes the identity TestRepo writes into the repository's
+    /// own config.
     pub fn land_git(&self) -> Git {
-        Git { program: "git".into(), repo: self.path().to_path_buf(), env: git_env() }
+        Git::new(self.path())
     }
 
-    /// Runs git in the repository with the fixture's environment; its stdout as given.
+    /// Installs a hook in this repository, executable on unix; git for Windows runs it through its own sh.
+    pub fn install_hook(&self, name: &str, script: &str) {
+        let path = self.path().join(".git/hooks").join(name);
+        std::fs::write(&path, script).unwrap();
+        // Windows lacks an exec bit.
+        #[cfg(unix)]
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+
+    /// Runs plain git in the repository through testkit::raw_git; its stdout as given.
     pub fn raw(&self, args: &[&str]) -> String {
-        let mut command = Command::new("git");
-        command.arg("-C").arg(self.path()).args(args).envs(git_env());
-        // The fixture must target this repository even when the test runs inside a git hook.
-        for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX", "GIT_OBJECT_DIRECTORY"] {
-            command.env_remove(name);
-        }
-        let output = command.output().unwrap();
-        assert!(output.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&output.stderr));
-        String::from_utf8(output.stdout).unwrap()
+        String::from_utf8(raw_git(self.path(), args, &RawGitOpts::default()).stdout).unwrap()
     }
 
     /// Runs git as `raw` does; its stdout trimmed.
@@ -105,7 +91,7 @@ impl Fixture {
         self.raw(args).trim().to_string()
     }
 
-    /// A commit on `parent` writing each (name, content), with `subject` and, when given, a Mortar-Request trailer.
+    /// A commit on `parent` writing each (name, content), with `subject` and, when given, a Wuji-Request trailer.
     pub fn commit_on(&self, parent: &str, files: &[(&str, &str)], subject: &str, request: Option<&str>) -> String {
         self.git(&["checkout", "-q", "--detach", parent]);
         for (name, content) in files {
@@ -113,7 +99,7 @@ impl Fixture {
             self.git(&["add", name]);
         }
         match request {
-            Some(request) => self.git(&["commit", "-q", "-m", subject, "-m", &format!("Mortar-Request: {request}")]),
+            Some(request) => self.git(&["commit", "-q", "-m", subject, "-m", &format!("Wuji-Request: {request}")]),
             None => self.git(&["commit", "-q", "-m", subject]),
         };
         self.git(&["rev-parse", "HEAD"])
@@ -138,6 +124,6 @@ impl Fixture {
 
     /// The bytes of the op log, or None when there is none.
     pub fn oplog(&self) -> Option<Vec<u8>> {
-        std::fs::read(self.path().join(".git").join("mortar").join("oplog.jsonl")).ok()
+        std::fs::read(oplog::oplog_path(&self.path().join(".git"))).ok()
     }
 }

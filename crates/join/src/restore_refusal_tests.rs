@@ -19,7 +19,7 @@ fn oid(digit: char) -> Oid {
     Oid::parse(&digit.to_string().repeat(40)).unwrap()
 }
 
-const STATE: &str = "/repo/.git/mortar-join.json";
+const STATE: &str = "/repo/.git/wuji-join.json";
 
 fn op(op_id: &str) -> ValuedRecord {
     ValuedRecord {
@@ -53,6 +53,8 @@ fn state(digit: char) -> JoinState {
         files_written: true,
         rebased_to: None,
         folder_tree: None,
+        base: None,
+        base_before: None,
     }
 }
 

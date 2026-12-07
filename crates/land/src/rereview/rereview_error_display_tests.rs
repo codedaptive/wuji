@@ -1,8 +1,8 @@
-//! Display for RereviewError's refusals: NotSameChange names both commits and their Mortar-Change-Ids (none for a
+//! Display for RereviewError's refusals: NotSameChange names both commits and their Wuji-Change-Ids (none for a
 //! commit without one), NoParent names the commit; Git and Trailers carry gitio's and oplog's own text.
 
 use gitio::{GitError, Oid};
-use oplog::{ChangeId, MortarTrailerError};
+use oplog::{ChangeId, WujiTrailerError};
 
 use super::RereviewError;
 
@@ -15,12 +15,12 @@ fn git_error() -> GitError {
 
 #[test]
 fn not_same_change_names_both_commits_and_ids() {
-    assert_eq!(RereviewError::NotSameChange { reviewed: a(), reviewed_id: Some(id()), new: b(), new_id: None }.to_string(), "not the same change: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa carries Mortar-Change-Id kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb carries none");
+    assert_eq!(RereviewError::NotSameChange { reviewed: a(), reviewed_id: Some(id()), new: b(), new_id: None }.to_string(), "not the same change: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa carries Wuji-Change-Id kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb carries none");
 }
 
 #[test]
 fn not_same_change_without_reviewed_id_prints_none() {
-    assert_eq!(RereviewError::NotSameChange { reviewed: a(), reviewed_id: None, new: b(), new_id: Some(id()) }.to_string(), "not the same change: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa carries Mortar-Change-Id none, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb carries kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk");
+    assert_eq!(RereviewError::NotSameChange { reviewed: a(), reviewed_id: None, new: b(), new_id: Some(id()) }.to_string(), "not the same change: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa carries Wuji-Change-Id none, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb carries kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk");
 }
 
 #[test]
@@ -35,6 +35,6 @@ fn rereview_git_display_adds_its_prefix_to_the_real_gitio_error_text() {
 
 #[test]
 fn rereview_trailers_display_is_the_real_nested_oplog_gitio_text_without_a_land_prefix() {
-    assert_eq!(RereviewError::Trailers(MortarTrailerError::Git(git_error())).to_string(),
+    assert_eq!(RereviewError::Trailers(WujiTrailerError::Git(git_error())).to_string(),
         "git trailers failed: git read-tree HEAD: exit code 128: fatal: no tree");
 }

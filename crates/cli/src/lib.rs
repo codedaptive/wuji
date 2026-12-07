@@ -1,4 +1,4 @@
-//! cli: the shell of the binary (named both `mortar` and `mr`): its entry, arguments, the per-repository config,
+//! cli: the shell of the binary (`ccwuji`): its entry, arguments, the per-repository config,
 //! the folder and lock a verb runs with, the op key, the verbs, and the report every verb prints.
 //! The crate exports `main_entry` only; everything else is crate-private.
 
@@ -7,14 +7,17 @@ mod args;
 mod back_out;
 mod backup;
 mod bisect;
+mod commit_files;
 mod config;
 mod context;
 mod disk;
 mod entry;
+mod evidence;
 mod folder;
 mod guard;
 mod guard_hook;
 mod help;
+mod home;
 mod init;
 mod install;
 mod integration_folder;
@@ -30,6 +33,7 @@ mod overlap;
 mod path;
 mod publish;
 mod report;
+mod request_base;
 mod rereview;
 mod resolve;
 mod restore;
@@ -38,6 +42,7 @@ mod savings;
 mod savings_record;
 mod shell;
 mod squash;
+mod stats;
 mod status;
 mod sweep;
 mod undo;

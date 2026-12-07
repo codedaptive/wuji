@@ -1,11 +1,14 @@
 //! encode_join_state: literal expected text written by hand, empty arrays, both flag values, a rebased tip and
-//! folder tree, all_files differing from files, escapes, and a non-UTF-8 path in files and in all_files.
+//! folder tree, all_files differing from files, escapes, a non-UTF-8 path in files and in all_files, and a base with
+//! two partners and with none written after folder_tree; a base before written after the base keys, or after
+//! folder_tree when there is no base.
 
 use crate::encode_join_state::encode_join_state;
 use crate::join_state::JoinState;
+use crate::partner::Partner;
+use crate::request_base::RequestBase;
 use gitio::Oid;
-use std::ffi::OsStr;
-use std::os::unix::ffi::OsStrExt;
+use crate::not_unicode_path::not_unicode_path;
 use std::path::PathBuf;
 
 fn oid(hex: &str) -> Oid {
@@ -26,6 +29,8 @@ fn state(remaining: Vec<Oid>, files: Vec<PathBuf>) -> JoinState {
         files_written: false,
         rebased_to: None,
         folder_tree: None,
+        base: None,
+        base_before: None,
     }
 }
 
@@ -111,17 +116,80 @@ fn non_ascii_path_is_written_as_is() {
 
 #[test]
 fn first_non_utf8_path_is_refused_naming_it() {
-    let bad = PathBuf::from(OsStr::from_bytes(b"bad\xffname"));
-    let worse = PathBuf::from(OsStr::from_bytes(b"other\xfe"));
+    let bad = not_unicode_path("bad", "name");
+    let worse = not_unicode_path("other", "");
     let files = vec![PathBuf::from("ok.txt"), bad, worse];
-    assert_eq!(encode_join_state(&state(Vec::new(), files)), Err(PathBuf::from(OsStr::from_bytes(b"bad\xffname"))));
+    assert_eq!(encode_join_state(&state(Vec::new(), files)), Err(not_unicode_path("bad", "name")));
 }
 
 #[test]
 fn a_non_utf8_path_only_in_all_files_is_refused_naming_it() {
     let s = JoinState {
-        all_files: vec![PathBuf::from("ok.txt"), PathBuf::from(OsStr::from_bytes(b"earlier\xffround"))],
+        all_files: vec![PathBuf::from("ok.txt"), not_unicode_path("earlier", "round")],
         ..state(Vec::new(), vec![PathBuf::from("ok.txt")])
     };
-    assert_eq!(encode_join_state(&s), Err(PathBuf::from(OsStr::from_bytes(b"earlier\xffround"))));
+    assert_eq!(encode_join_state(&s), Err(not_unicode_path("earlier", "round")));
+}
+
+#[test]
+fn a_base_and_its_partners_follow_folder_tree_in_order() {
+    let partners = vec![
+        Partner { zone: "docs".to_string(), tip: oid("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb") },
+        Partner { zone: "we\"ird".to_string(), tip: oid("cccccccccccccccccccccccccccccccccccccccc") },
+    ];
+    let cases = [
+        (
+            partners,
+            "\"partners\":[{\"zone\":\"docs\",\"tip\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\
+             {\"zone\":\"we\\\"ird\",\"tip\":\"cccccccccccccccccccccccccccccccccccccccc\"}]}\n",
+        ),
+        (Vec::new(), "\"partners\":[]}\n"),
+    ];
+    for (partners, tail) in cases {
+        let base = RequestBase { base: oid("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"), partners };
+        let s = JoinState { base: Some(base), ..state(Vec::new(), Vec::new()) };
+        let expected = format!(
+            "{{\"request_ref\":\"refs/heads/request/r1\",\
+             \"request_tip\":\"1111111111111111111111111111111111111111\",\
+             \"onto\":\"2222222222222222222222222222222222222222\",\
+             \"replayed_tip\":\"3333333333333333333333333333333333333333\",\
+             \"commit\":\"4444444444444444444444444444444444444444\",\
+             \"tree\":\"5555555555555555555555555555555555555555\",\
+             \"remaining\":[],\"files\":[],\"all_files\":[],\"files_written\":false,\"rebased_to\":null,\
+             \"folder_tree\":null,\"base\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",{tail}"
+        );
+        assert_eq!(encode_join_state(&s), Ok(expected), "{tail}");
+    }
+}
+
+#[test]
+fn a_base_before_follows_the_base_keys_or_folder_tree() {
+    let before = RequestBase {
+        base: oid("dddddddddddddddddddddddddddddddddddddddd"),
+        partners: vec![Partner { zone: "docs".to_string(), tip: oid("eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee") }],
+    };
+    let after = RequestBase { base: oid("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"), partners: Vec::new() };
+    let before_keys = ",\"base_before\":\"dddddddddddddddddddddddddddddddddddddddd\",\"partners_before\":\
+        [{\"zone\":\"docs\",\"tip\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\"}]}\n";
+    let rows = [
+        (None, before_keys.to_string()),
+        (
+            Some(after),
+            format!(",\"base\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"partners\":[]{before_keys}"),
+        ),
+    ];
+    for (base, tail) in rows {
+        let s = JoinState { base, base_before: Some(before.clone()), ..state(Vec::new(), Vec::new()) };
+        let expected = format!(
+            "{{\"request_ref\":\"refs/heads/request/r1\",\
+             \"request_tip\":\"1111111111111111111111111111111111111111\",\
+             \"onto\":\"2222222222222222222222222222222222222222\",\
+             \"replayed_tip\":\"3333333333333333333333333333333333333333\",\
+             \"commit\":\"4444444444444444444444444444444444444444\",\
+             \"tree\":\"5555555555555555555555555555555555555555\",\
+             \"remaining\":[],\"files\":[],\"all_files\":[],\"files_written\":false,\"rebased_to\":null,\
+             \"folder_tree\":null{tail}"
+        );
+        assert_eq!(encode_join_state(&s), Ok(expected), "{tail}");
+    }
 }

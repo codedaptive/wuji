@@ -1,7 +1,8 @@
 //! CLI run_overlap/read_named_zones -> real folder records, Snapshot tips, Join fork points and overlap paths.
 use super::fixture::*;
-use crate::{json::check, support::{raw, write, REQUEST, SNAP, ZONE}};
+use crate::{json::check, support::{oid, raw, stdin, write, CHILD_ENV, REQUEST, SNAP, ZONE}};
 use std::fs;
+use testkit::raw_git;
 
 #[test]
 fn overlap_savings_counts_each_open_request_range() {
@@ -13,15 +14,16 @@ fn overlap_savings_counts_each_open_request_range() {
         saved(&w, path, "Save overlap patch");
     }
     let mut b = 0;
-    for (branch, snapshot) in [(REQUEST, SNAP), ("refs/heads/req/core/peer", "refs/mortar/snap/core/peer")] {
+    for (branch, snapshot) in [(REQUEST, SNAP), ("refs/heads/req/core/peer", folders::plan::snap_ref("core", "peer").unwrap().as_str())] {
         let branch_tip = ref_at(&w, branch).unwrap();
         let tip = ref_at(&w, snapshot).unwrap_or(branch_tip);
         let base = raw(&w.s.f.git, &["merge-base", tip.as_str(), ZONE]);
         let range = format!("{}..{tip}", std::str::from_utf8(&base).unwrap().trim());
         let out = std::process::Command::new("git").arg("-C").arg(&w.s.f.git.repo)
             .args(["--no-pager", "-c", "color.ui=never", "log", "-p", "--no-color", "--no-ext-diff", &range, "--"])
-            .env_clear().envs(w.s.f.git.env.iter().cloned()).env("PATH", std::env::var_os("PATH").unwrap())
-            .env("HOME", &w.s.f.root).env("TMPDIR", &w.s.f.root).env("LC_ALL", "C")
+            .env_clear().envs(CHILD_ENV).env("PATH", std::env::var_os("PATH").unwrap())
+            .env("HOME", &w.s.f.root).env("USERPROFILE", &w.s.f.root).env("TMPDIR", &w.s.f.tmp.0)
+            .env("TMP", &w.s.f.tmp.0).env("TEMP", &w.s.f.tmp.0).env("LC_ALL", "C")
             .env("GIT_TERMINAL_PROMPT", "0").env("GIT_OPTIONAL_LOCKS", "0").output().unwrap();
         assert!(out.status.success(), "{out:?}");
         b += out.stdout.iter().filter(|byte| **byte & 0xc0 != 0x80).count();
@@ -29,14 +31,14 @@ fn overlap_savings_counts_each_open_request_range() {
     let output = w.s.f.command(&w.s.f.git.repo, &["--actor", "savings", "overlap", "core"]).output().unwrap();
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     let text = std::str::from_utf8(&output.stdout).unwrap();
-    assert!(text.starts_with("[mr] tokens saved ≈ "), "{text}");
+    assert!(text.starts_with("[ccwuji] tokens saved ≈ "), "{text}");
     let (line, body) = text.split_once("\n\n").unwrap();
-    assert!(line.contains("git log -p of each request's range"), "{line}");
+    assert!(line.ends_with("), estimate") && !line.contains("git log -p"), "{line}");
     assert!(b > body.chars().count());
     let output = w.s.f.command(&w.s.f.git.repo, &["--json", "--actor", "savings", "overlap", "core"]).output().unwrap();
     let json = std::str::from_utf8(&output.stdout).unwrap();
     assert!(json.ends_with(&format!("\"savings\":{{\"baseline\":\"git log -p of each request's range\",\"baselineChars\":{b},\"outputChars\":{}}}}}\n", body.chars().count())), "{json}");
-    let log = fs::read_to_string(w.s.f.root.join(".local/state/mortar/savings.jsonl")).unwrap();
+    let log = fs::read_to_string(w.s.f.root.join(".local/state/ccwuji/savings.jsonl")).unwrap();
     assert_eq!(log.lines().count(), 2);
     for line in log.lines() { assert!(line.contains(&format!("\"verb\":\"overlap\",\"output_tokens\":{},\"baseline_tokens\":{}", (body.chars().count()+2)/4, (b+2)/4)), "{line}"); }
 }
@@ -49,6 +51,8 @@ fn overlap_uses_unsaved_snapshot_tips_without_zone_folder_and_is_read_only_even_
     assert_eq!(ref_at(&w, REQUEST), Some(w.s.f.base.clone()));
     assert_eq!(ref_at(&w, "refs/heads/req/core/peer"), Some(w.s.f.base.clone()));
     assert_ne!(ref_at(&w, SNAP), ref_at(&w, REQUEST));
+    // Wuji locks every folder it makes ('ccwuji folder'); a plain git worktree remove needs it unlocked first.
+    raw(&w.s.f.git, &["worktree", "unlock", w.s.f.zone.to_str().unwrap()]);
     raw(&w.s.f.git, &["worktree", "remove", w.s.f.zone.to_str().unwrap()]);
     let holder = oplog::LockRecord { pid: std::process::id(), host: oplog::host_name().unwrap(), key: "overlap-needs-no-lock".into(), since: 1700000000 };
     let lock = oplog::acquire_lock(&w.s.f.common, &oplog::LockName::Join("core".into()), &holder, &oplog::KillPidProbe).unwrap();
@@ -80,10 +84,10 @@ fn a_real_rebase_excludes_zone_only_paths_instead_of_using_the_original_folder_c
     assert_eq!(w.s.f.git.commit_info(&w.s.f.head()).unwrap().parents, vec![zone.clone()]);
     run(&w, &w.s.f.request, &["snapshot"], 0, "snapshotted");
     let task_tip = ref_at(&w, SNAP).unwrap();
-    assert_eq!(w.s.f.git.commit_info(&w.s.f.head()).unwrap().parents, vec![zone]);
+    assert_eq!(w.s.f.git.commit_info(&w.s.f.head()).unwrap().parents, vec![zone.clone()]);
     assert_eq!(w.s.f.blob(&task_tip, "src/upstream"), b"upstream work\n");
     let dir = w.s.f.git.git_dir(&w.s.f.request).unwrap();
-    assert_eq!(folders::make::read_folder_record(&dir).unwrap().unwrap().base, w.s.f.base);
+    assert_eq!(folders::make::read_folder_record(&dir).unwrap().unwrap().base, zone, "a rebase moves the record's base to the zone tip it replayed onto");
     let before = observe(&w); let r = app(&w, &["overlap", "core"], 0, "no-overlap");
     assert!(r.strings("pairs").is_empty()); assert_eq!(observe(&w), before);
 }
@@ -96,7 +100,7 @@ fn missing_zone_unrelated_request_and_corrupt_record_fail_under_overlap_before_a
             "missing-zone" => { raw(&w.s.f.git, &["update-ref", "-d", ZONE]); "refs/heads/zone/core does not exist".to_string() }
             "unrelated" => {
                 let tree = w.s.f.git.commit_info(&w.s.f.base).unwrap().tree;
-                let root = w.s.f.git.commit_tree(&tree, &[], "unrelated root\n", None, None).unwrap();
+                let root = oid(&raw_git(&w.s.f.git.repo, &["commit-tree", tree.as_str()], &stdin(b"unrelated root\n")).stdout);
                 raw(&w.s.f.git, &["update-ref", "refs/heads/req/core/victim", root.as_str()]);
                 "the request victim shares no commit with zone core".to_string()
             }

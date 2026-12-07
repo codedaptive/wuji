@@ -1,4 +1,4 @@
-//! `mr folder`: its words, the paths a folder is cut on, the decisions its sub-verbs make from
+//! `ccwuji folder`: its words, the paths a folder is cut on, the decisions its sub-verbs make from
 //! data, its refusals and its reports, and the runners of its sub-verbs (zone, request, remove, refresh, attempts,
 //! keep, drop).
 
@@ -9,6 +9,7 @@ mod attempts_made_report;
 mod attempts_saved;
 mod build_output_json;
 mod build_output_lines;
+mod cut_on_partners;
 mod default_zone_start;
 mod dropped_report;
 mod folder_command;
@@ -21,10 +22,12 @@ mod folder_removed_report;
 mod folder_setup_for;
 mod kept_report;
 mod parse_folder_args;
+mod partner_conflict_report;
 mod pending_keep_move;
 mod read_folder_at;
 mod refresh_folder_refusal;
 mod refresh_report;
+mod remove_target;
 mod request_folder_paths;
 mod request_folder_refusal;
 mod run_folder;
@@ -56,6 +59,8 @@ mod default_zone_start_tests;
 #[cfg(test)]
 mod dropped_report_tests;
 #[cfg(test)]
+mod folder_error_report_tests;
+#[cfg(test)]
 mod folder_error_why_tests;
 #[cfg(test)]
 mod folder_kind_text_tests;
@@ -71,6 +76,8 @@ mod folder_setup_for_tests;
 mod kept_report_tests;
 #[cfg(test)]
 mod parse_folder_args_tests;
+#[cfg(test)]
+mod partner_conflict_report_tests;
 #[cfg(test)]
 mod pending_keep_move_tests;
 #[cfg(test)]
@@ -93,6 +100,7 @@ pub(crate) use attempts_made_report::attempts_made_report;
 pub(crate) use attempts_saved::attempts_saved;
 pub(crate) use build_output_json::build_output_json;
 pub(crate) use build_output_lines::build_output_lines;
+pub(crate) use cut_on_partners::cut_on_partners;
 pub(crate) use default_zone_start::default_zone_start;
 pub(crate) use dropped_report::dropped_report;
 pub(crate) use folder_command::FolderCommand;
@@ -105,10 +113,12 @@ pub(crate) use folder_removed_report::folder_removed_report;
 pub(crate) use folder_setup_for::folder_setup_for;
 pub(crate) use kept_report::kept_report;
 pub(crate) use parse_folder_args::parse_folder_args;
+pub(crate) use partner_conflict_report::partner_conflict_report;
 pub(crate) use pending_keep_move::pending_keep_move;
 pub(crate) use read_folder_at::read_folder_at;
 pub(crate) use refresh_folder_refusal::refresh_folder_refusal;
 pub(crate) use refresh_report::refresh_report;
+pub(crate) use remove_target::remove_target;
 pub(crate) use request_folder_paths::request_folder_paths;
 pub(crate) use request_folder_refusal::request_folder_refusal;
 pub(crate) use run_folder::run_folder;

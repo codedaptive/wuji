@@ -6,7 +6,7 @@
 //! bring to HEAD, unreported.
 //! No sibling test: it reads the op log and runs git and the folder move; last_integration_old_tests and
 //! integration_move_stopped_tests cover its decisions, note_finished_move_tests the report line.
-//! The integration tests crates/cli/tests/land_runs/land_flow/killed.rs and stopped.rs cover it through the mortar
+//! The integration tests crates/cli/tests/land_runs/land_flow/killed.rs and stopped.rs cover it through the ccwuji
 //! binary in a throwaway repository (GIT_CONFIG_GLOBAL=/dev/null, GIT_CONFIG_NOSYSTEM=1):
 //! - a kill after land's op and before the folder move, then a plain repeat of land, back-out (land answering
 //!   NothingToBackOut) or publish (land answering NothingToPublish): the folder moves from the op's old value to the
@@ -16,18 +16,22 @@
 //! - no integration folder (no worktree on the integration branch): no move, the verb goes on;
 //! - integration never moved by an op (no Done record moving it): no move, the verb goes on;
 //! - an unmerged index in the integration folder: no move, the verb goes on;
-//! - files with local changes in the way in the integration folder at a stopped move: exit 1 "folder-not-moved"
+//! - files with local changes in the way in the integration folder at a stopped move: exit 3 "folder-not-moved"
 //!   listing the paths, integration not moved by that run, the folder unchanged; move them out (or put them back to
 //!   the index copy), repeat: the move finishes and the verb goes on;
 //! - the same after a verb's own move (land, back-out, publish OriginMoved) was refused: move them out, repeat: the
-//!   finish moves the folder and the verb goes on.
+//!   finish moves the folder and the verb goes on (land's refusal names back-out and land again; a plain repeat
+//!   still finishes it when the batch did not grow).
 
 use std::path::Path;
 
 use gitio::{Git, IndexTreeError};
 use oplog::read_op_log;
 
-use super::{integration_folder, integration_move_stopped, last_integration_old, move_integration_folder, FinishedMove};
+use super::{
+    integration_folder, integration_move_stopped, last_integration_old, move_integration_folder, FinishedMove,
+    RefusedMoveNext,
+};
 use crate::report::{failure_report, Report};
 
 /// The caller holds the land lock after recover. The last Done op that moved refs/heads/<integration_branch>
@@ -79,6 +83,16 @@ pub fn finish_stopped_move(
         "{verb} stopped before its land call and moved nothing: integration is at {tip}, where an earlier run moved \
          it, and its folder is still at {old}"
     );
-    let moved = move_integration_folder(git, verb, integration_branch, &old, &tip, actor, &done, repeat)?;
+    let moved = move_integration_folder(
+        git,
+        verb,
+        integration_branch,
+        &old,
+        &tip,
+        actor,
+        &done,
+        repeat,
+        RefusedMoveNext::Repeat,
+    )?;
     Ok(moved.map(|folder| FinishedMove { folder, old, tip }))
 }

@@ -1,10 +1,9 @@
 //! The bisect ZITs' throwaway history: L0 passes, then five landings on main, the third of which can break check.sh.
 
 use std::path::Path;
-use std::process::Command;
 
-use gitio::{Git, Oid};
-use testkit::TestRepo;
+use gitio::Oid;
+use testkit::{raw_git, RawGitOpts, TestRepo};
 
 /// The change IDs of the landings' squashes: L1, L2, the third's squash, L4, L5.
 pub const IDS: [&str; 5] = [
@@ -21,6 +20,8 @@ pub enum Third {
     /// onto main with --no-ff and a message without trailers: parents [L2, S].
     Merge(&'static str),
     /// A fast-forward commit with this check.sh and no trailers.
+    // Windows lacks /bin/sh, so the one case that builds this, a unix-only culprit case, does not build there.
+    #[cfg_attr(not(unix), allow(dead_code))]
     PlainFastForward(&'static str),
 }
 
@@ -67,13 +68,6 @@ pub fn off_main(history: &History) -> Oid {
     oid(&run(path, &["commit-tree", &tree, "-p", &parent, "-m", "off main"]))
 }
 
-/// The gitio value the bisect runs with. Its runs ignore the machine's global and system git config, so settings
-/// such as core.hooksPath cannot reach the throwaway repository.
-pub fn git_of(path: &Path) -> Git {
-    let env = vec![("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()), ("GIT_CONFIG_NOSYSTEM".into(), "1".into())];
-    Git { program: "git".into(), repo: path.to_path_buf(), env }
-}
-
 /// Writes `files`, then commits them with `subject` and, when given, the change ID and zone trailers.
 fn commit(path: &Path, files: &[(&str, &str)], subject: &str, trailers: Option<(&str, &str)>) -> Oid {
     for (name, text) in files {
@@ -82,7 +76,7 @@ fn commit(path: &Path, files: &[(&str, &str)], subject: &str, trailers: Option<(
     }
     match trailers {
         Some((id, zone)) => {
-            let block = format!("Mortar-Change-Id: {id}\nMortar-Zone: {zone}");
+            let block = format!("Wuji-Change-Id: {id}\nWuji-Zone: {zone}");
             run(path, &["commit", "-q", "-m", subject, "-m", &block])
         }
         None => run(path, &["commit", "-q", "-m", subject]),
@@ -98,20 +92,7 @@ fn oid(text: &str) -> Oid {
     Oid::parse(text).unwrap()
 }
 
-/// Runs git in `path` with no global or system config, returning its stdout trimmed; panics when git fails.
+/// Runs plain git in `path` through testkit::raw_git, returning its stdout trimmed; panics when git fails.
 pub fn run(path: &Path, args: &[&str]) -> String {
-    let output = Command::new("git")
-        .arg("-C")
-        .arg(path)
-        .args(["-c", "user.name=Bisect Test", "-c", "user.email=bisect@example.invalid"])
-        .args(args)
-        .env("GIT_CONFIG_GLOBAL", "/dev/null")
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env_remove("GIT_DIR")
-        .env_remove("GIT_WORK_TREE")
-        .env_remove("GIT_INDEX_FILE")
-        .output()
-        .unwrap();
-    assert!(output.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&output.stderr));
-    String::from_utf8(output.stdout).unwrap().trim().to_string()
+    String::from_utf8(raw_git(path, args, &RawGitOpts::default()).stdout).unwrap().trim().to_string()
 }

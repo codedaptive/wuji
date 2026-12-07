@@ -2,10 +2,13 @@
 use super::maintenance_support::*;
 use crate::support::{run, setup, write};
 use folders::{disk, make_request_folder, make_zone_folder, sweep_build};
-use std::{fs::{self, File, FileTimes}, os::unix::fs::symlink, path::Path, time::{Duration, UNIX_EPOCH}};
+use std::{fs::{self, File, FileTimes}, path::Path, time::{Duration, UNIX_EPOCH}};
 
 #[test]
-fn disk_lists_only_live_mortar_folders_measures_literal_bytes_and_mtimes_and_counts_shared_store_once() {
+fn disk_lists_only_live_wuji_folders_measures_literal_bytes_and_mtimes_and_counts_shared_store_once() {
+    // Unix only: a symlink (Windows makes one only in Developer Mode or as admin).
+    #[cfg(unix)]
+    use std::os::unix::fs::symlink;
     let m = Removal::new();
     let before_store = disk(&m.f.git, 1, &[], &[], &[]).unwrap().store_bytes;
     assert!(before_store > 0, "the fixture has real objects");
@@ -20,22 +23,25 @@ fn disk_lists_only_live_mortar_folders_measures_literal_bytes_and_mtimes_and_cou
     write(&zone, "nested/.git/meta", b"meta");
     write(&zone, "target/build", b"build!!");
     write(&m.f.repo.path, "external-large", &[b'x'; 1024]);
+    // Unix only: a symlink (Windows makes one only in Developer Mode or as admin).
+    #[cfg(unix)]
     symlink("../external-large", zone.join("link")).unwrap();
     stamp_tree(&zone, 1_000_000_000);
     stamp_tree(&m.folder, 1_000_000_000);
     stamp(&zone.join("local"), 2_000_000_000);
     stamp(&zone.join("target/build"), 2_100_000_000);
-    for name in ["refs/mortar/snap/red/closed", SNAP, "refs/tags/v1"] { run(&m.f.git, &["update-ref", name, m.f.head.as_str()]); }
+    for name in ["refs/wuji/snap/red/closed", SNAP, "refs/tags/v1"] { run(&m.f.git, &["update-ref", name, m.f.head.as_str()]); }
     fs::write(m.f.common.join("objects/integration-accounting"), b"thirteen-byte").unwrap();
     let before_log = log(&m.f); let before_refs = refs(&m.f.git);
     let report = disk(&m.f.git, 1, &[], &[], &[]).unwrap();
     let mut names = report.folders.iter().map(|f| f.path.clone()).collect::<Vec<_>>(); names.sort();
     let mut expected = vec![m.folder.clone(), zone.clone()]; expected.sort();
-    assert_eq!(names, expected, "neither main checkout nor prunable worktree is a Mortar folder");
+    assert_eq!(names, expected, "neither main checkout nor prunable worktree is a Wuji folder");
     let z = report.folders.iter().find(|f| f.path == zone).unwrap();
     // Root fixture files: Cargo.toml18 + README10 + kit/zone/file5 + conflict5 =38.
-    // Added data3 + nested target5 + nested .git4 + symlink's own17 =29. External1024 is not followed.
-    assert_eq!(z.files_bytes, 67); assert_eq!(z.build_bytes, 7); assert_eq!(z.newest, Some(2_100_000_000));
+    // Added data3 + nested target5 + nested .git4 =12, plus on Unix the symlink's own 17 ("../external-large").
+    // External1024 is not followed.
+    assert_eq!(z.files_bytes, 50 + if cfg!(unix) { 17 } else { 0 }); assert_eq!(z.build_bytes, 7); assert_eq!(z.newest, Some(2_100_000_000));
     assert_eq!(z.record.kind, folders::record::FolderKind::Zone); assert_eq!(z.record.zone, "red");
     assert_eq!(z.record.request, None); assert_eq!(z.record.base, m.f.head);
     let req = report.folders.iter().find(|f| f.path == m.folder).unwrap();
@@ -43,9 +49,11 @@ fn disk_lists_only_live_mortar_folders_measures_literal_bytes_and_mtimes_and_cou
     assert_eq!(req.record.kind, folders::record::FolderKind::Request); assert_eq!(req.record.zone, "red");
     assert_eq!(req.record.request.as_deref(), Some("one")); assert_eq!(req.record.base, m.f.head);
     assert_eq!(report.store_bytes, before_store + 13, "adding linked folders must not multiply shared object bytes");
-    assert_eq!(report.refs, vec![("refs/heads".into(), 1), ("refs/heads/req".into(), 2), ("refs/heads/zone".into(), 1), ("refs/mortar/snap".into(), 2), ("refs/tags".into(), 1)]);
+    assert_eq!(report.refs, vec![("refs/heads".into(), 1), ("refs/heads/req".into(), 2), ("refs/heads/zone".into(), 1), ("refs/tags".into(), 1), ("refs/wuji/snap".into(), 2)]);
     assert_eq!(report.sweep.bytes, 0, "old request has no target; future-touched zone is not idle");
     assert_eq!(refs(&m.f.git), before_refs); assert_eq!(log(&m.f), before_log);
+    // Unix only: a symlink (Windows makes one only in Developer Mode or as admin).
+    #[cfg(unix)]
     assert_eq!(fs::read(zone.join("link")).unwrap(), vec![b'x'; 1024]);
 }
 
@@ -72,8 +80,11 @@ fn disk_sweep_figure_matches_exact_idle_build_deletion_while_recent_folder_main_
     let repeat = sweep_build(&m.f.git, 1).unwrap(); assert!(repeat.removed.is_empty()); assert_eq!(repeat.freed_bytes, 0);
 }
 
+// Unix only: a symlink (Windows makes one only in Developer Mode or as admin).
+#[cfg(unix)]
 #[test]
 fn sweep_never_follows_or_deletes_a_symlink_build_dir_even_when_selected_as_idle() {
+    use std::os::unix::fs::symlink;
     let m = Removal::new();
     write(&m.f.repo.path, "outside-target/keep", b"external build stays\n");
     symlink("../outside-target", m.folder.join("target")).unwrap();
@@ -101,7 +112,16 @@ fn empty_recorded_worktree_has_zero_files_and_missing_build_has_zero_bytes_and_n
 }
 
 fn stamp(path: &Path, seconds: u64) {
-    File::open(path).unwrap().set_times(FileTimes::new().set_modified(UNIX_EPOCH + Duration::from_secs(seconds))).unwrap();
+    open_for_times(path).set_times(FileTimes::new().set_modified(UNIX_EPOCH + Duration::from_secs(seconds))).unwrap();
+}
+// Unix: a plain open serves a file or a directory, and its owner may set its times (Windows needs the flags below).
+#[cfg(unix)]
+fn open_for_times(path: &Path) -> File { File::open(path).unwrap() }
+// Windows: a directory opens only with FILE_FLAG_BACKUP_SEMANTICS, and setting its times needs FILE_WRITE_ATTRIBUTES.
+#[cfg(windows)]
+fn open_for_times(path: &Path) -> File {
+    use std::os::windows::fs::OpenOptionsExt;
+    fs::OpenOptions::new().access_mode(0x100).custom_flags(0x0200_0000).open(path).unwrap()
 }
 fn stamp_tree(root: &Path, seconds: u64) {
     for item in fs::read_dir(root).unwrap() {

@@ -19,7 +19,7 @@ impl fmt::Display for SnapshotError {
             SnapshotError::BadSentence { reason } => write!(f, "the save sentence is refused: {reason}"),
             SnapshotError::ChangeIdMissing { head } => write!(
                 f,
-                "HEAD {head} is this request's and zone's but carries no Mortar-Change-Id; \
+                "HEAD {head} is this request's and zone's but carries no Wuji-Change-Id; \
                  no commit was written and no branch moved"
             ),
             SnapshotError::Trailers(e) => write!(f, "HEAD's trailers could not be read: {e}"),
@@ -46,7 +46,8 @@ impl fmt::Display for SnapshotError {
                 "the size of {} could not be read: {error}; no commit was written",
                 path.display()
             ),
-            // Debug on purpose: a name that is not UTF-8 shows its bytes escaped rather than replaced.
+            // Debug on purpose: a name that is not Unicode shows escaped rather than replaced (its bytes on Unix, its
+            // UTF-16 units on Windows).
             SnapshotError::PathNotUtf8 { path } => write!(
                 f,
                 "the refused file {path:?} has a name that is not UTF-8, so it cannot be passed to git as an \
@@ -62,14 +63,15 @@ impl fmt::Display for SnapshotError {
     }
 }
 
-/// The failed record's account of the ref: a Stale result names the ref and what it held, and both are shown; any
-/// other result shows only the op id.
+/// The failed record's account of the ref: a Stale result names the ref and what it held; a StepRefused result gives
+/// its step's words; any other result shows only the op id.
 fn stale_text(record: &OpRecord) -> String {
     match &record.result {
         Some(OpResult::Stale { refname, actual }) => {
             let held = actual.as_ref().map_or_else(|| "absent".to_string(), |oid| oid.to_string());
             format!("{refname} was not at the value read (it holds {held})")
         }
+        Some(OpResult::StepRefused { why }) => format!("refused by its step: {why}"),
         _ => format!("was not at the value read (op {})", record.op_id),
     }
 }

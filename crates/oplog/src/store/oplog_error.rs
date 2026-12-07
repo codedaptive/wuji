@@ -10,7 +10,7 @@ use super::RefMove;
 /// An op log refusal. Debug only: io::Error is neither Clone nor Eq.
 #[derive(Debug)]
 pub enum OplogError {
-    /// Text that is not what mortar writes: a log line (`line` 1-based), a record, or git's answer.
+    /// Text that is not what Wuji writes: a log line (`line` 1-based), a record, or git's answer.
     Malformed { line: Option<usize>, reason: String },
     /// A file system call on `path` failed.
     Io {
@@ -56,4 +56,7 @@ pub enum OplogError {
     /// close_intent named an op_id with no open intent in the log (never written, or already closed);
     /// nothing was appended.
     NotOpen { op_id: String },
+    /// undo or restore planned a move or delete of `refname`, an evidence record under refs/wuji/evidence/,
+    /// which is never moved; refused before anything was written.
+    EvidenceRecord { refname: String },
 }

@@ -1,21 +1,26 @@
-//! Worktree: one entry of a repository's worktree list. A declaration only; read_worktree_list_tests exercises it.
+//! Worktree: one entry of a repository's worktree list. A declaration only; worktrees_from_siblings_tests exercises
+//! it.
 
 use crate::Oid;
 use std::path::PathBuf;
 
-/// A worktree as `git worktree list --porcelain` describes it.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// A worktree of a repository, as Git::worktree_list describes it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Worktree {
-    /// The worktree's folder, as git printed it (non-UTF-8 names kept).
+    /// The worktree's folder, as git printed it; on Windows in Windows' form (a backslash for each forward slash).
     pub path: PathBuf,
-    /// The commit checked out; None for a bare repository, which has no HEAD line.
+    /// The commit checked out; None for a bare repository, which has no HEAD.
     pub head: Option<Oid>,
     /// The full branch name checked out, such as `refs/heads/main`; None when detached or bare.
     pub branch: Option<String>,
+    /// The shared store with no working copy: no commit and no branch.
     pub bare: bool,
+    /// No branch checked out: a commit with no branch, or a bare repository.
     pub detached: bool,
-    /// Locked against removal and pruning (the reason git may give is not kept).
-    pub locked: bool,
-    /// Git would prune it: its folder is gone (the reason git gives is not kept).
+    /// Its folder is gone from disk.
     pub prunable: bool,
+    /// Its admin folder under `<common>/worktrees/`: the one whose `gitdir` file, less its `/.git`, is `path` exactly
+    /// as git printed it (a relative gitdir resolved as git resolves it), whether or not the folder is still on disk;
+    /// on Windows in Windows' form, as `path` is. None for the main working copy and for an entry no folder names.
+    pub admin_dir: Option<PathBuf>,
 }

@@ -18,7 +18,7 @@ fn source_text(err: &FolderError) -> Option<String> {
 #[test]
 fn io_source_is_the_inner_io_error() {
     let err = FolderError::Io {
-        path: PathBuf::from("/repo/.git/worktrees/a/mortar-folder.json"),
+        path: PathBuf::from("/repo/.git/worktrees/a/wuji-folder.json"),
         source: std::io::Error::new(ErrorKind::PermissionDenied, "denied"),
     };
     let kind = err
@@ -50,7 +50,7 @@ fn plan_source_is_the_plan_error() {
 #[test]
 fn record_source_is_the_record_error() {
     let err = FolderError::Record {
-        path: PathBuf::from("/g/mortar-folder.json"),
+        path: PathBuf::from("/g/wuji-folder.json"),
         error: RecordError {
             reason: "missing key \"kind\"".to_string(),
         },
@@ -71,20 +71,20 @@ fn oplog_source_is_the_oplog_error() {
     assert!(err.source().and_then(|s| s.downcast_ref::<OplogError>()).is_some());
     assert_eq!(
         source_text(&err),
-        Some("malformed op data: r; mortar did not write this text, so check what did".to_string())
+        Some("malformed op data: r; Wuji did not write this text, so check what did".to_string())
     );
 }
 
 #[test]
 fn lock_source_is_the_lock_error() {
     let err = FolderError::Lock(LockError::Contended {
-        path: PathBuf::from("/r/.git/mortar/locks/x.lock"),
+        path: PathBuf::from("/r/.git/wuji/locks/x.lock"),
         removed_guards: Vec::new(),
     });
     assert!(err.source().and_then(|s| s.downcast_ref::<LockError>()).is_some());
     assert_eq!(
         source_text(&err),
-        Some("/r/.git/mortar/locks/x.lock changed hands repeatedly while acquiring; try again".to_string())
+        Some("/r/.git/wuji/locks/x.lock changed hands repeatedly while acquiring; try again".to_string())
     );
 }
 
@@ -117,7 +117,7 @@ fn variants_wrapping_nothing_have_no_source() {
     let none = [
         FolderError::DiskProbe {
             path: PathBuf::from("/wt"),
-            reason: "df failed".to_string(),
+            reason: "volume available capacity for /wt: the system gave no figure".to_string(),
         },
         FolderError::DifferentFolder {
             path: PathBuf::from("/wt/a"),
@@ -171,12 +171,19 @@ fn variants_wrapping_nothing_have_no_source() {
         FolderError::RemovedRefsLeft {
             path: PathBuf::from("/wt/a"),
             branch: "refs/heads/req/a/b".to_string(),
-            moved: "refs/mortar/snap/a/b".to_string(),
+            moved: "refs/wuji/snap/a/b".to_string(),
             at: None,
         },
         FolderError::ExtraRefRefused {
             refname: "refs/heads/main".to_string(),
             reason: "is under refs/heads/".to_string(),
+        },
+        FolderError::FolderUnreachable {
+            path: PathBuf::from("/wt/a"),
+            why: "/wt cannot be read: permission denied".to_string(),
+        },
+        FolderError::StepRefused {
+            why: "git worktree remove: exit code 128: fatal: x".to_string(),
         },
     ];
     for err in &none {

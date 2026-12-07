@@ -1,6 +1,6 @@
 //! Fixture for the ZITs of move_folder with an index tree: a request folder at the old tip
 //! O whose resolved path holds the resolution bytes, the index tree t (O's tree with the resolution: the content
-//! gitio's tree_with_paths gives join, here taken from a commit's tree) and the new tip N, which changes the zone
+//! gitio's tree_with_paths_answered gives join, here taken from a commit's tree) and the new tip N, which changes the zone
 //! path, keeps the resolution and adds a path. The caller runs move_folder with Some(t) under the caller's lock after
 //! oplog::recover, as caller_move does.
 use super::move_support::{ACTOR, BRANCH};
@@ -43,7 +43,7 @@ impl TreeFixture {
         run(&f.git, &["update-ref", "refs/heads/zone/red", old.as_str()]);
         let folder = f.repo.path.join("resolved-folder");
         make_request_folder(&setup(&f.git, &folder), "red", "move", &["kit/zone".into()]).unwrap();
-        let local = Git { repo: folder.clone(), ..f.git.clone() };
+        let local = Git { repo: folder.clone() };
         assert_eq!(f.git.read_ref(BRANCH).unwrap(), Some(old.clone()));
         assert_eq!(fs::read(folder.join(RESOLVED)).unwrap(), b"base\n");
         write(&folder, RESOLVED, b"resolution bytes\n");

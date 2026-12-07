@@ -1,15 +1,14 @@
 //! Zone integration tests for land::answer_rereview on throwaway repositories: an edit after review shows
 //! only the edit, a remake on a moved origin shows no change of its own, identical squashes say nothing changed,
-//! and two different changes are refused. Setup uses plain git with a fixed author, committer and date, so every
-//! run builds the same commits; answer_rereview's own git runs ignore the machine's global and system git config.
+//! and two different changes are refused. Setup uses plain git through testkit::raw_git, with the identity
+//! TestRepo writes into the repository's config; answer_rereview runs in the repository through `Git::new`.
 //! The typed answer also reports whether moved, edited, and identical squashes carry the same patch.
 
 use std::path::Path;
-use std::process::Command;
 
 use gitio::{Git, Oid};
 use land::{answer_rereview, RereviewError};
-use testkit::TestRepo;
+use testkit::{raw_git, RawGitOpts, TestRepo};
 
 const CHANGE_X: &str = "kzlymxnwovpuqtrssrtqupvowxnymlzk";
 const CHANGE_Y: &str = "zkzkzkzkzkzkzkzkzkzkzkzkzkzkzkzk";
@@ -18,37 +17,19 @@ const CHANGE_Y: &str = "zkzkzkzkzkzkzkzkzkzkzkzkzkzkzkzk";
 const REVIEWED_F: &str = "a\nb\nc\nd\ne\nf\ng\nh\n";
 const EDITED_F: &str = "a\nB2\nc\nd\ne\nf\ng\nh\n";
 
-/// Runs git in `repo` with the fixture's fixed identity and no user or system config; its trimmed stdout.
+/// Runs plain git in `repo` through testkit::raw_git; its trimmed stdout.
 fn git(repo: &Path, args: &[&str]) -> String {
-    let mut command = Command::new("git");
-    command.arg("-C").arg(repo).args(args);
-    // The fixture must target this repository even when the test runs inside a git hook.
-    for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX", "GIT_OBJECT_DIRECTORY"] {
-        command.env_remove(name);
-    }
-    let output = command
-        .env("GIT_CONFIG_GLOBAL", "/dev/null")
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_AUTHOR_NAME", "Fixture")
-        .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
-        .env("GIT_AUTHOR_DATE", "2026-01-01T00:00:00Z")
-        .env("GIT_COMMITTER_NAME", "Fixture")
-        .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
-        .env("GIT_COMMITTER_DATE", "2026-01-01T00:00:00Z")
-        .output()
-        .unwrap();
-    assert!(output.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&output.stderr));
-    String::from_utf8(output.stdout).unwrap().trim().to_string()
+    String::from_utf8(raw_git(repo, args, &RawGitOpts::default()).stdout).unwrap().trim().to_string()
 }
 
-/// A commit on `parent` writing each (path, content) and carrying `subject` and the Mortar-Change-Id `change`.
+/// A commit on `parent` writing each (path, content) and carrying `subject` and the Wuji-Change-Id `change`.
 fn commit_on(repo: &Path, parent: &str, files: &[(&str, &str)], subject: &str, change: &str) -> String {
     git(repo, &["checkout", "-q", "--detach", parent]);
     for (path, content) in files {
         std::fs::write(repo.join(path), content).unwrap();
         git(repo, &["add", path]);
     }
-    let trailer = format!("Mortar-Change-Id: {change}");
+    let trailer = format!("Wuji-Change-Id: {change}");
     git(repo, &["commit", "-q", "-m", subject, "-m", &trailer]);
     git(repo, &["rev-parse", "HEAD"])
 }
@@ -59,13 +40,6 @@ fn base(repo: &TestRepo) -> String {
     git(&repo.path, &["add", "base"]);
     git(&repo.path, &["commit", "-q", "-m", "base"]);
     git(&repo.path, &["rev-parse", "HEAD"])
-}
-
-/// The gitio value answer_rereview runs with. Its runs ignore the machine's global and system git config, so settings
-/// such as core.hooksPath or diff options cannot reach the throwaway repository or change range-diff's output.
-fn git_of(path: &Path) -> Git {
-    let env = vec![("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()), ("GIT_CONFIG_NOSYSTEM".into(), "1".into())];
-    Git { program: "git".into(), repo: path.to_path_buf(), env }
 }
 
 fn oid(text: &str) -> Oid {
@@ -84,7 +58,7 @@ fn an_edit_after_review_shows_only_the_edit() {
     let reviewed = commit_on(&repo.path, &b, &[("f", REVIEWED_F)], "add f", CHANGE_X);
     let new = commit_on(&repo.path, &b, &[("f", EDITED_F)], "add f", CHANGE_X);
 
-    let text = answer_rereview(&git_of(&repo.path), &oid(&reviewed), &oid(&new)).unwrap().text;
+    let text = answer_rereview(&Git::new(&repo.path), &oid(&reviewed), &oid(&new)).unwrap().text;
 
     let pairs = pair_lines(&text);
     assert_eq!(pairs.len(), 1, "{text}");
@@ -105,7 +79,7 @@ fn a_remake_on_a_moved_origin_shows_no_change_of_its_own() {
     let moved = commit_on(&repo.path, &b, &[("unrelated", "other\n")], "origin moved", CHANGE_Y);
     let new = commit_on(&repo.path, &moved, &[("f", REVIEWED_F)], "add f", CHANGE_X);
 
-    let text = answer_rereview(&git_of(&repo.path), &oid(&reviewed), &oid(&new)).unwrap().text;
+    let text = answer_rereview(&Git::new(&repo.path), &oid(&reviewed), &oid(&new)).unwrap().text;
 
     let pairs = pair_lines(&text);
     assert_eq!(pairs.len(), 1, "{text}");
@@ -122,12 +96,12 @@ fn identical_squashes_say_nothing_changed() {
     let reviewed = commit_on(&repo.path, &b, &[("f", REVIEWED_F)], "add f", CHANGE_X);
     // The same tree and parent and one change ID under a different message: a second commit, not a second name.
     let tree = git(&repo.path, &["rev-parse", &format!("{reviewed}^{{tree}}")]);
-    let trailer = format!("Mortar-Change-Id: {CHANGE_X}");
+    let trailer = format!("Wuji-Change-Id: {CHANGE_X}");
     let reworded = git(&repo.path, &["commit-tree", &tree, "-p", &b, "-m", "add f, reworded", "-m", &trailer]);
     assert_ne!(reworded, reviewed);
 
-    let same = answer_rereview(&git_of(&repo.path), &oid(&reviewed), &oid(&reviewed)).unwrap().text;
-    let recommitted = answer_rereview(&git_of(&repo.path), &oid(&reviewed), &oid(&reworded)).unwrap().text;
+    let same = answer_rereview(&Git::new(&repo.path), &oid(&reviewed), &oid(&reviewed)).unwrap().text;
+    let recommitted = answer_rereview(&Git::new(&repo.path), &oid(&reviewed), &oid(&reworded)).unwrap().text;
 
     assert_eq!(same, format!("nothing changed: {reviewed} has the same tree and parents as {reviewed}\n"));
     assert_eq!(recommitted, format!("nothing changed: {reworded} has the same tree and parents as {reviewed}\n"));
@@ -140,7 +114,7 @@ fn two_different_changes_are_refused() {
     let reviewed = commit_on(&repo.path, &b, &[("f", REVIEWED_F)], "add f", CHANGE_X);
     let new = commit_on(&repo.path, &b, &[("f", EDITED_F)], "add f", CHANGE_Y);
 
-    let refused = answer_rereview(&git_of(&repo.path), &oid(&reviewed), &oid(&new));
+    let refused = answer_rereview(&Git::new(&repo.path), &oid(&reviewed), &oid(&new));
 
     assert!(matches!(refused, Err(RereviewError::NotSameChange { .. })), "{refused:?}");
 }
@@ -152,7 +126,7 @@ fn answer_same_patch_on_moved_origin() {
     let reviewed = oid(&commit_on(&repo.path, &b, &[("f", REVIEWED_F)], "add f", CHANGE_X));
     let moved = commit_on(&repo.path, &b, &[("unrelated", "other\n")], "origin moved", CHANGE_Y);
     let new = oid(&commit_on(&repo.path, &moved, &[("f", REVIEWED_F)], "add f", CHANGE_X));
-    let git = git_of(&repo.path);
+    let git = Git::new(&repo.path);
 
     let answer = answer_rereview(&git, &reviewed, &new).unwrap();
     assert!(answer.same_patch, "{answer:?}");
@@ -164,7 +138,7 @@ fn answer_same_patch_for_changed_squash() {
     let b = base(&repo);
     let reviewed = oid(&commit_on(&repo.path, &b, &[("f", REVIEWED_F)], "add f", CHANGE_X));
     let new = oid(&commit_on(&repo.path, &b, &[("f", EDITED_F)], "add f", CHANGE_X));
-    let git = git_of(&repo.path);
+    let git = Git::new(&repo.path);
 
     let answer = answer_rereview(&git, &reviewed, &new).unwrap();
     assert!(!answer.same_patch, "{answer:?}");
@@ -176,12 +150,12 @@ fn answer_same_patch_for_identical_commits() {
     let b = base(&repo);
     let reviewed = commit_on(&repo.path, &b, &[("f", REVIEWED_F)], "add f", CHANGE_X);
     let tree = git(&repo.path, &["rev-parse", &format!("{reviewed}^{{tree}}")]);
-    let trailer = format!("Mortar-Change-Id: {CHANGE_X}");
+    let trailer = format!("Wuji-Change-Id: {CHANGE_X}");
     let reworded = git(&repo.path, &["commit-tree", &tree, "-p", &b, "-m", "add f, reworded", "-m", &trailer]);
     assert_ne!(reviewed, reworded);
     let reviewed = oid(&reviewed);
     let reworded = oid(&reworded);
-    let git = git_of(&repo.path);
+    let git = Git::new(&repo.path);
 
     for new in [&reviewed, &reworded] {
         let answer = answer_rereview(&git, &reviewed, new).unwrap();

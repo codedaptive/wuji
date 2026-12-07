@@ -1,10 +1,10 @@
-//! `mortar folder zone`: a sparse zone folder from the config, its repeat, an unknown zone, a missing --actor, and
+//! `ccwuji folder zone`: a sparse zone folder from the config, its repeat, an unknown zone, a missing --actor, and
 //! --start making a new zone branch (or naming no commit). The no-start cases prove the origin tip, not HEAD,
 //! supplies a missing zone branch, and a missing origin is refused with --start next.
-//! Drives the mortar binary against real git and the crates below cli; the cli lane owns it.
+//! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
 //! Tests to write (not written here):
-//! - a folders lock held by a live pid: exit 3 naming the holder's pid, host and since (cli with oplog's locks);
-//! - free disk under the floor: exit 1 with the cli's own facts, never folders' BelowFloor Display text;
+//! - a folders lock held by a live pid: exit 4 naming the holder's pid, host and since (cli with oplog's locks);
+//! - free disk under the floor: exit 3 with the cli's own facts, never folders' BelowFloor Display text;
 //! - the zone branch checked out in another folder, or a different folder at the path: the cli's why and next,
 //!   never folders' FolderError Display text.
 
@@ -13,20 +13,22 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, ZoneConfig, write_fixture_config};
+use crate::support::{oid, stdin, Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
 use folders::make::read_folder_record;
 use folders::{FolderKind, FolderRecord};
-use gitio::{Git, Oid, RunOpts};
+use gitio::{Git, Oid};
 use oplog::OpRecord;
-use testkit::TestRepo;
+use testkit::{raw_git, RawGitOpts, TestRepo};
 
 const ACTOR: &str = "harness";
-const USAGE: &str = "mr folder (zone <zone> <path> [--start <commit>] | request <zone> <request> <path> --paths \
-                     <path>... | remove <path> | attempts <n> <dir> | keep <k> | drop | refresh <path>) --actor <name> [--key \
-                     <operation key>] [--json]";
+const USAGE: &str = "ccwuji folder (zone <zone> <path> [--start <commit>] | request <zone> <request> <path> --paths \
+                     <path>... [--with <zone>]... | remove <path> | attempts <n> <dir> | keep <k> | drop | refresh <zone \
+                     folder path>) --actor <name> [--key <operation key>] [--json]";
 
 struct Fixture {
     repo: TestRepo,
+    /// The children's TMPDIR, TMP and TEMP, outside the repository so ccvcslib's git-slots folder never lands in it.
+    tmp: OwnDir,
     git: Git,
     common: PathBuf,
     base: Oid,
@@ -38,17 +40,17 @@ impl Fixture {
     /// With `zone_branch`, zone/core exists at the commit.
     fn new(zone_branch: bool) -> Self {
         let repo = TestRepo::new().unwrap();
-        let git = fixture_git(&repo.path);
+        let git = Git::new(&repo.path);
         fs::create_dir_all(repo.path.join("src/a")).unwrap();
         fs::create_dir_all(repo.path.join("src/b")).unwrap();
         fs::write(repo.path.join("Cargo.toml"), b"[workspace]\n").unwrap();
         fs::write(repo.path.join("src/a/a.txt"), b"a\n").unwrap();
         fs::write(repo.path.join("src/b/b.txt"), b"b\n").unwrap();
-        git.run(&["add", "-A"], &RunOpts::default()).unwrap();
-        git.run(&["commit", "-qm", "base"], &RunOpts::default()).unwrap();
+        raw_git(&repo.path, &["add", "-A"], &RawGitOpts::default());
+        raw_git(&repo.path, &["commit", "-qm", "base"], &RawGitOpts::default());
         let base = git.rev_parse("HEAD").unwrap().unwrap();
         if zone_branch {
-            git.run(&["branch", "zone/core", base.as_str()], &RunOpts::default()).unwrap();
+            raw_git(&repo.path, &["branch", "zone/core", base.as_str()], &RawGitOpts::default());
         }
         let common = git.common_dir().unwrap();
         write_fixture_config(&git.repo, &Config {
@@ -58,12 +60,12 @@ impl Fixture {
             floor_bytes: 0, formatter: None,
         }).unwrap();
         let path = repo.path.join("zone-folder");
-        Self { repo, git, common, base, path }
+        Self { repo, tmp: OwnDir::new(), git, common, base, path }
     }
 
-    /// `mortar --json [--actor harness] folder <words>`, run in the repository's main checkout.
+    /// `ccwuji --json [--actor harness] folder <words>`, run in the repository's main checkout.
     fn folder(&self, actor: bool, words: &[&str]) -> Output {
-        let mut command = command(&self.repo.path, &self.repo.path, &self.git);
+        let mut command = command(&self.repo.path, &self.tmp.0, &self.repo.path);
         if actor {
             command.args(["--actor", ACTOR]);
         }
@@ -83,23 +85,11 @@ impl Fixture {
     }
 }
 
-fn fixture_git(path: &Path) -> Git {
-    let mut git = Git::new(path);
-    git.env = vec![
-        ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
-        ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
-        ("GIT_AUTHOR_NAME".into(), "Test Author".into()),
-        ("GIT_AUTHOR_EMAIL".into(), "author@example.invalid".into()),
-        ("GIT_COMMITTER_NAME".into(), "Test Committer".into()),
-        ("GIT_COMMITTER_EMAIL".into(), "committer@example.invalid".into()),
-    ];
-    git
-}
-
-fn command(root: &Path, cwd: &Path, git: &Git) -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_mortar"));
-    command.current_dir(cwd).env_clear().envs(git.env.iter().cloned())
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", root)
+fn command(root: &Path, tmp: &Path, cwd: &Path) -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
+    command.current_dir(cwd).env_clear().envs(CHILD_ENV)
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", tmp)
+        .env("TMP", tmp).env("TEMP", tmp)
         .env("CODETEAM_SESSION", "folder-zone-test").stdin(Stdio::null());
     command
 }
@@ -119,14 +109,13 @@ fn member(output: &Output, key: &str) -> String {
 /// A harness verb's next step is never aimed at an agent: it names no agent verb and asks no agent to
 /// run anything.
 fn assert_harness_next(next: &str) {
-    for agent_verb in ["mortar save", "mortar join", "mortar need", "mortar resolve", "mortar status",
-                       "mr save", "mr join", "mr need", "mr resolve", "mr status"] {
+    for agent_verb in ["ccwuji save", "ccwuji join", "ccwuji need", "ccwuji resolve", "ccwuji status"] {
         assert!(!next.contains(agent_verb), "next names an agent verb: {next}");
     }
     assert!(!next.contains("agent run"), "next is aimed at an agent: {next}");
 }
 
-/// Every file under `dir` (its `.git` file left out), relative, sorted.
+/// Every file under `dir` (its `.git` file left out), relative, '/'-separated on every platform, sorted.
 fn files(dir: &Path) -> Vec<String> {
     let mut found = Vec::new();
     let mut stack = vec![dir.to_path_buf()];
@@ -139,7 +128,7 @@ fn files(dir: &Path) -> Vec<String> {
             if path.is_dir() {
                 stack.push(path);
             } else {
-                found.push(path.strip_prefix(dir).unwrap().display().to_string());
+                found.push(path.strip_prefix(dir).unwrap().components().map(|c| c.as_os_str().to_str().unwrap()).collect::<Vec<_>>().join("/"));
             }
         }
     }
@@ -166,7 +155,7 @@ fn zone_folder_holds_only_the_zone_paths_and_root_files_and_a_repeat_finishes() 
     assert_eq!(made.status.code(), Some(0), "{out}");
     assert_eq!(member(&made, "outcome"), "made", "{out}");
     let next = member(&made, "next");
-    assert!(next.starts_with("make request folders with mr folder request "), "{out}");
+    assert!(next.starts_with("make request folders with ccwuji folder request "), "{out}");
     assert!(next.contains("--paths"), "{out}");
     assert_harness_next(&next);
     assert_eq!(files(&fx.path), ["Cargo.toml", "src/a/a.txt"], "{out}");
@@ -194,10 +183,10 @@ fn a_zone_not_in_the_config_is_refused_and_makes_nothing() {
     let worktrees = fx.worktrees();
     let refused = fx.folder(true, &["zone", "web", fx.path_arg()]);
     let out = text(&refused);
-    assert_eq!(refused.status.code(), Some(1), "{out}");
+    assert_eq!(refused.status.code(), Some(3), "{out}");
     assert_eq!(member(&refused, "outcome"), "refused", "{out}");
     let next = member(&refused, "next");
-    assert!(next.contains("mr init --replace"), "{out}");
+    assert!(next.contains("ccwuji init --replace"), "{out}");
     assert!(next.contains("--zone web="), "{out}");
     assert_harness_next(&next);
     assert!(!fx.path.exists(), "{out}");
@@ -212,7 +201,7 @@ fn without_an_actor_it_is_a_usage_error_and_makes_nothing() {
     let worktrees = fx.worktrees();
     let refused = fx.folder(false, &["zone", "core", fx.path_arg()]);
     let out = text(&refused);
-    assert_eq!(refused.status.code(), Some(4), "{out}");
+    assert_eq!(refused.status.code(), Some(2), "{out}");
     assert_eq!(member(&refused, "outcome"), "usage", "{out}");
     assert_eq!(member(&refused, "next"), USAGE, "{out}");
     assert!(!fx.path.exists(), "{out}");
@@ -244,10 +233,10 @@ fn start_on_a_new_zone_makes_its_branch_at_the_commit_by_an_op_of_the_actor() {
 #[test]
 fn precheck_scope_a_bare_zone_starts_at_the_origin_tip_not_the_callers_detached_head() {
     let fx = Fixture::new(false);
-    fx.git.run(&["checkout", "--detach", "-q", fx.base.as_str()], &RunOpts::default()).unwrap();
+    raw_git(&fx.git.repo, &["checkout", "--detach", "-q", fx.base.as_str()], &RawGitOpts::default());
     let tree = fx.git.commit_info(&fx.base).unwrap().tree;
-    let origin = fx.git.commit_tree(&tree, std::slice::from_ref(&fx.base), "new origin tip\n", None, None).unwrap();
-    fx.git.run(&["update-ref", "refs/heads/main", origin.as_str()], &RunOpts::default()).unwrap();
+    let origin = oid(&raw_git(&fx.git.repo, &["commit-tree", tree.as_str(), "-p", fx.base.as_str()], &stdin(b"new origin tip\n")).stdout);
+    raw_git(&fx.git.repo, &["update-ref", "refs/heads/main", origin.as_str()], &RawGitOpts::default());
     assert_ne!(origin, fx.base); assert_eq!(fx.git.rev_parse("HEAD").unwrap(), Some(fx.base.clone()));
     let before = ops(&fx.common).len();
     let made = fx.folder(true, &["zone", "core", fx.path_arg()]); let out = text(&made);
@@ -263,11 +252,11 @@ fn precheck_scope_a_bare_zone_starts_at_the_origin_tip_not_the_callers_detached_
 #[test]
 fn precheck_scope_a_bare_zone_without_an_origin_or_zone_branch_refuses_naming_start_and_makes_nothing() {
     let fx = Fixture::new(false);
-    fx.git.run(&["update-ref", "-d", "refs/heads/main"], &RunOpts::default()).unwrap();
+    raw_git(&fx.git.repo, &["update-ref", "-d", "refs/heads/main"], &RawGitOpts::default());
     assert_eq!(fx.git.read_ref("refs/heads/main").unwrap(), None);
     let before = ops(&fx.common); let worktrees = fx.worktrees();
     let refused = fx.folder(true, &["zone", "core", fx.path_arg()]); let out = text(&refused);
-    assert_eq!(refused.status.code(), Some(1), "{out}"); assert_eq!(member(&refused, "outcome"), "refused");
+    assert_eq!(refused.status.code(), Some(3), "{out}"); assert_eq!(member(&refused, "outcome"), "refused");
     let next = member(&refused, "next"); assert!(next.contains("--start"), "{out}"); assert_harness_next(&next);
     assert!(!fx.path.exists()); assert_eq!(fx.git.read_ref("refs/heads/zone/core").unwrap(), None);
     assert_eq!(fx.git.read_ref("refs/heads/main").unwrap(), None);
@@ -281,7 +270,7 @@ fn a_start_that_names_no_commit_is_refused_and_makes_nothing() {
     let worktrees = fx.worktrees();
     let refused = fx.folder(true, &["zone", "core", fx.path_arg(), "--start", "no-such-commit"]);
     let out = text(&refused);
-    assert_eq!(refused.status.code(), Some(1), "{out}");
+    assert_eq!(refused.status.code(), Some(3), "{out}");
     assert_harness_next(&member(&refused, "next"));
     assert!(!fx.path.exists(), "{out}");
     assert_eq!(fx.git.read_ref("refs/heads/zone/core").unwrap(), None, "{out}");

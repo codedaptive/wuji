@@ -1,33 +1,41 @@
-//! `mortar folder keep <k>`: the request branch and folder moved to the kept attempt, the attempts gone and their
+//! `ccwuji folder keep <k>`: the request branch and folder moved to the kept attempt, the attempts gone and their
 //! snapshots kept; an unsaved attempt or request folder refused with nothing changed; an orphan attempt re-made in the
 //! same command; and a keep killed between its op and the request folder's move finished by a plain repeat.
-//! Drives the mortar binary against real git and the crates below cli; the cli lane owns it.
+//! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
 //! Tests to write (not written here):
 //! - a request branch moved on after the attempts were cut (RequestMovedOn) and a try branch moved under the op
 //!   (AttemptRefsLeft): the cli's why and next, never folders' FolderError Display text;
-//! - an orphan with no trysnap ref (OrphanWithoutSnapshot): exit 1 naming the folder, nothing changed;
-//! - a file the snapshot cap refuses in an attempt counts as unsaved (cli with snapshot's saved_state);
-//! - a join-<zone> lock held by a live pid: exit 3 naming the holder's pid, host and since (cli with oplog's locks).
+//! - an orphan with no trysnap ref (OrphanWithoutSnapshot): exit 3 naming the folder, nothing changed;
+//! - a file the snapshot cap refuses in an attempt counts as unsaved (cli with snapshot's folder_saved_state);
+//! - a join-<zone> lock held by a live pid: exit 4 naming the holder's pid, host and since (cli with oplog's locks).
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, ZoneConfig, write_fixture_config};
-use folders::{DfFreeDisk, FolderSetup, SweepEstimate};
-use gitio::{Git, Oid, RunOpts};
+use crate::support::{AmpleFreeDisk, Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
+use folders::plan::TRYSNAP_REF_PREFIX;
+use folders::{FolderSetup, SweepEstimate};
+use gitio::{Git, Oid};
 use oplog::{KillPidProbe, OpRecord};
-use testkit::{run_with_kill_gate, test_child, write_git_kill_shim, write_git_shim, TestRepo};
+use testkit::{raw_git, RawGitOpts, TestRepo};
+// A git shim script, a signal and exec(2): only the killed keep and its worker use these.
+#[cfg(unix)]
+use {
+    crate::support::pass_testkit_real_git,
+    std::os::unix::process::{CommandExt, ExitStatusExt},
+    testkit::{path_with_first, run_with_kill_gate, test_child, write_git_path_kill_shim, KillPoint},
+};
 
 const ACTOR: &str = "harness";
 const REQUEST: &str = "refs/heads/req/core/task";
 const TRY_PREFIX: &str = "refs/heads/try/core/task/";
-const TRYSNAP_PREFIX: &str = "refs/mortar/trysnap/core/task/";
 
 struct Fixture {
     repo: TestRepo,
+    /// The children's TMPDIR, TMP and TEMP, outside the repository so ccvcslib's git-slots folder never lands in it.
+    tmp: OwnDir,
     git: Git,
     common: PathBuf,
     request: PathBuf,
@@ -40,20 +48,21 @@ struct Fixture {
 impl Fixture {
     /// zone/core at a commit holding Cargo.toml, src/a/a.txt ("a") and src/b/b.txt; request folder core/task on src/a
     /// and Cargo.toml, saved with nothing changed; attempts 1 and 2 at <repo>/tries, attempt k with src/a/a.txt
-    /// changed to "one" or "two" and saved by `mortar save` in its folder (a commit on its try branch and its trysnap
+    /// changed to "one" or "two" and saved by `ccwuji save` in its folder (a commit on its try branch and its trysnap
     /// ref).
     fn new() -> Self {
         let repo = TestRepo::new().unwrap();
-        let git = fixture_git(&repo.path);
+        let tmp = OwnDir::new();
+        let git = Git::new(&repo.path);
         fs::create_dir_all(repo.path.join("src/a")).unwrap();
         fs::create_dir_all(repo.path.join("src/b")).unwrap();
         fs::write(repo.path.join("Cargo.toml"), b"[workspace]\n").unwrap();
         fs::write(repo.path.join("src/a/a.txt"), b"a\n").unwrap();
         fs::write(repo.path.join("src/b/b.txt"), b"b\n").unwrap();
-        git.run(&["add", "-A"], &RunOpts::default()).unwrap();
-        git.run(&["commit", "-qm", "base"], &RunOpts::default()).unwrap();
+        raw_git(&repo.path, &["add", "-A"], &RawGitOpts::default());
+        raw_git(&repo.path, &["commit", "-qm", "base"], &RawGitOpts::default());
         let base = git.rev_parse("HEAD").unwrap().unwrap();
-        git.run(&["branch", "zone/core", base.as_str()], &RunOpts::default()).unwrap();
+        raw_git(&repo.path, &["branch", "zone/core", base.as_str()], &RawGitOpts::default());
         let common = git.common_dir().unwrap();
         write_fixture_config(&git.repo, &Config {
             origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
@@ -66,7 +75,7 @@ impl Fixture {
         let paths: Vec<String> = vec!["src/a".into(), "Cargo.toml".into()];
         oplog::recover(&git, &common).unwrap();
         folders::make_request_folder(&setup(&git, &request), "core", "task", &paths).unwrap();
-        save(&repo.path, &request, &git, "Start the task");
+        save(&repo.path, &tmp.0, &request, "Start the task");
         let request_tip = git.read_ref(REQUEST).unwrap().unwrap();
         oplog::recover(&git, &common).unwrap();
         folders::make_attempts(&setup(&git, &dir), "core", "task", &paths, 2).unwrap();
@@ -75,18 +84,18 @@ impl Fixture {
         for (k, content) in [(1, "one\n"), (2, "two\n")] {
             let folder = dir.join(format!("try-{k}"));
             fs::write(folder.join("src/a/a.txt"), content).unwrap();
-            save(&repo.path, &folder, &git, &format!("Attempt {k}"));
+            save(&repo.path, &tmp.0, &folder, &format!("Attempt {k}"));
             let tip = git.read_ref(&format!("{TRY_PREFIX}{k}")).unwrap().unwrap();
             assert_ne!(tip, request_tip, "attempt {k}'s save commits on its try branch");
             tips.push(tip);
-            trysnaps.push(git.read_ref(&format!("{TRYSNAP_PREFIX}{k}")).unwrap().unwrap());
+            trysnaps.push(git.read_ref(&format!("{TRYSNAP_REF_PREFIX}core/task/{k}")).unwrap().unwrap());
         }
-        Self { repo, git, common, request, dir, request_tip, tips, trysnaps }
+        Self { repo, tmp, git, common, request, dir, request_tip, tips, trysnaps }
     }
 
-    /// `mortar --actor harness --json folder keep <k>`, run in the request folder.
+    /// `ccwuji --actor harness --json folder keep <k>`, run in the request folder.
     fn keep(&self, k: u32) -> Output {
-        command(&self.repo.path, &self.request, &self.git)
+        command(&self.repo.path, &self.tmp.0, &self.request)
             .args(["--actor", ACTOR, "--json", "folder", "keep", &k.to_string()]).output().unwrap()
     }
 
@@ -103,7 +112,7 @@ impl Fixture {
         assert!(!self.try_folder(2).exists(), "{out}");
         assert!(self.git.list_refs(TRY_PREFIX).unwrap().is_empty(), "{out}");
         for k in 1..=2 {
-            let trysnap = self.git.read_ref(&format!("{TRYSNAP_PREFIX}{k}")).unwrap();
+            let trysnap = self.git.read_ref(&format!("{TRYSNAP_REF_PREFIX}core/task/{k}")).unwrap();
             assert_eq!(trysnap, Some(self.trysnaps[k - 1].clone()), "trysnap {k}: {out}");
         }
     }
@@ -121,35 +130,23 @@ impl Fixture {
     }
 }
 
-fn save(root: &Path, folder: &Path, git: &Git, sentence: &str) {
-    let saved = command(root, folder, git).args(["save", sentence]).output().unwrap();
+fn save(root: &Path, tmp: &Path, folder: &Path, sentence: &str) {
+    let saved = command(root, tmp, folder).args(["save", sentence]).output().unwrap();
     assert!(saved.status.success(), "fixture save in {}: {}", folder.display(), text(&saved));
 }
 
 fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a> {
     FolderSetup {
         git, path: path.into(), floor_bytes: 0, sweep: SweepEstimate { bytes: 0, reason: None },
-        disk: &DfFreeDisk, pids: &KillPidProbe, actor: "fixture".into(),
+        disk: &AmpleFreeDisk, pids: &KillPidProbe, actor: "fixture".into(),
     }
 }
 
-fn fixture_git(path: &Path) -> Git {
-    let mut git = Git::new(path);
-    git.env = vec![
-        ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
-        ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
-        ("GIT_AUTHOR_NAME".into(), "Test Author".into()),
-        ("GIT_AUTHOR_EMAIL".into(), "author@example.invalid".into()),
-        ("GIT_COMMITTER_NAME".into(), "Test Committer".into()),
-        ("GIT_COMMITTER_EMAIL".into(), "committer@example.invalid".into()),
-    ];
-    git
-}
-
-fn command(root: &Path, cwd: &Path, git: &Git) -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_mortar"));
-    command.current_dir(cwd).env_clear().envs(git.env.iter().cloned())
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", root)
+fn command(root: &Path, tmp: &Path, cwd: &Path) -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
+    command.current_dir(cwd).env_clear().envs(CHILD_ENV)
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", tmp)
+        .env("TMP", tmp).env("TEMP", tmp)
         .env("CODETEAM_SESSION", "folder-keep-test").stdin(Stdio::null());
     command
 }
@@ -169,8 +166,7 @@ fn member(output: &Output, key: &str) -> String {
 /// A harness verb's next step is never aimed at an agent: it names no agent verb and asks no agent to
 /// run anything.
 fn assert_harness_next(next: &str) {
-    for agent_verb in ["mortar save", "mortar join", "mortar need", "mortar resolve", "mortar status",
-                       "mr save", "mr join", "mr need", "mr resolve", "mr status"] {
+    for agent_verb in ["ccwuji save", "ccwuji join", "ccwuji need", "ccwuji resolve", "ccwuji status"] {
         assert!(!next.contains(agent_verb), "next names an agent verb: {next}");
     }
     assert!(!next.contains("agent run"), "next is aimed at an agent: {next}");
@@ -211,7 +207,7 @@ fn an_unsaved_attempt_is_refused_and_nothing_changes() {
     let before = ops(&fx.common).len();
     let refused = fx.keep(2);
     let out = text(&refused);
-    assert_eq!(refused.status.code(), Some(1), "{out}");
+    assert_eq!(refused.status.code(), Some(3), "{out}");
     assert_eq!(member(&refused, "outcome"), "refused", "{out}");
     let next = member(&refused, "next");
     assert_eq!(next, "repeat once each listed attempt's work is saved", "{out}");
@@ -228,7 +224,7 @@ fn a_request_folder_with_unsaved_work_is_refused_and_nothing_runs() {
     let before = ops(&fx.common).len();
     let refused = fx.keep(2);
     let out = text(&refused);
-    assert_eq!(refused.status.code(), Some(1), "{out}");
+    assert_eq!(refused.status.code(), Some(3), "{out}");
     assert_eq!(member(&refused, "outcome"), "refused", "{out}");
     let next = member(&refused, "next");
     assert_eq!(next, "repeat once the request folder's work is saved", "{out}");
@@ -242,7 +238,7 @@ fn an_orphan_attempt_is_remade_and_the_keep_of_another_finishes_in_one_command()
     let fx = Fixture::new();
     // Attempt 1 loses its try branch; its folder and trysnap ref stay, so it is an orphan remake_orphans can re-make.
     let try_one = format!("{TRY_PREFIX}1");
-    fx.git.run(&["update-ref", "-d", try_one.as_str()], &RunOpts::default()).unwrap();
+    raw_git(&fx.git.repo, &["update-ref", "-d", try_one.as_str()], &RawGitOpts::default());
     let before = ops(&fx.common).len();
     let kept = fx.keep(2);
     let out = text(&kept);
@@ -260,25 +256,23 @@ fn an_orphan_attempt_is_remade_and_the_keep_of_another_finishes_in_one_command()
     assert_ops_by_actor(logged, &out);
 }
 
-/// The kill shim fires at mortar's first `git update-ref`, which in a keep with every folder saved and no orphan is
-/// keep's own folder-keep op (oplog apply is the only caller of update-ref); with MORTAR_TEST_CRASH=after the refs
-/// move and the process dies before the request folder's move. A plain repeat finds the moved request branch and
-/// finishes the folder move.
+/// The kill shim fires at ccwuji's first `git update-ref`, which in a keep with every folder saved and no orphan is
+/// keep's own folder-keep op (oplog apply is the only caller of update-ref); with KillPoint::After the refs move and
+/// the process dies before the request folder's move. A plain repeat finds the moved request branch and finishes the
+/// folder move.
+// A git shim script and a signal: testkit's #!/bin/sh kill shim, run as `git`, ends the worker by SIGKILL.
+#[cfg(unix)]
 #[test]
 fn a_keep_killed_between_its_op_and_the_folder_move_is_finished_by_a_plain_repeat() {
     let fx = Fixture::new();
-    let shim = fx.repo.path.join("git-kill'boundary.sh");
     let shimbin = fx.repo.path.join("shimbin");
     fs::create_dir(&shimbin).unwrap();
-    write_git_kill_shim(&shim).unwrap();
-    // The wrapper's text holds no paths, so a quote in PATH, TMPDIR or the shim's name cannot break it; the values
-    // come by environment. Its PATH leaves out shimbin, so the kill shim's own `git` is the real one.
-    write_git_shim(&shimbin.join("git"), b"#!/bin/sh\nPATH=\"$MORTAR_TEST_GIT_PATH\" exec \"$MORTAR_TEST_GIT_SHIM\" \"$@\"\n").unwrap();
+    write_git_path_kill_shim(&shimbin, 1, KillPoint::After).unwrap();
     let before = ops(&fx.common).len();
     let mut worker = test_child("run_folder_keep_tests::keep_worker").unwrap();
-    worker.env("MORTAR_TEST_ROOT", &fx.repo.path).env("MORTAR_TEST_REQUEST", &fx.request)
-        .env("MORTAR_TEST_SHIMBIN", &shimbin).env("MORTAR_TEST_GIT_PATH", std::env::var_os("PATH").unwrap())
-        .env("MORTAR_TEST_GIT_SHIM", &shim).env("MORTAR_TEST_CRASH", "after");
+    worker.env("WUJI_TEST_ROOT", &fx.repo.path).env("WUJI_TEST_TMP", &fx.tmp.0)
+        .env("WUJI_TEST_REQUEST", &fx.request)
+        .env("WUJI_TEST_PATH", path_with_first(&shimbin));
     let killed = run_with_kill_gate(&mut worker, &fx.repo.path).unwrap();
     let out = text(&killed);
     assert_eq!(killed.status.signal(), Some(9), "worker: {killed:?}");
@@ -298,23 +292,19 @@ fn a_keep_killed_between_its_op_and_the_folder_move_is_finished_by_a_plain_repea
     assert_ops_by_actor(&all[before..], &out);
 }
 
+// exec(2): the worker replaces itself with ccwuji, which Windows cannot do to a running process.
+#[cfg(unix)]
 #[test]
-#[ignore = "worker execs mortar under the kill gate"]
+#[ignore = "worker execs ccwuji under the kill gate"]
 fn keep_worker() {
-    let root = PathBuf::from(std::env::var_os("MORTAR_TEST_ROOT").unwrap());
-    let request = PathBuf::from(std::env::var_os("MORTAR_TEST_REQUEST").unwrap());
-    let shimbin = PathBuf::from(std::env::var_os("MORTAR_TEST_SHIMBIN").unwrap());
-    let path = std::env::join_paths(
-        std::iter::once(shimbin).chain(std::env::split_paths(&std::env::var_os("PATH").unwrap())),
-    )
-    .unwrap();
-    let git = fixture_git(&root);
-    let mut mortar = command(&root, &request, &git);
-    mortar.args(["--actor", ACTOR, "--json", "folder", "keep", "2"]).env("PATH", path)
-        .env("MORTAR_TEST_WORKER_PID", std::process::id().to_string())
-        .env("MORTAR_TEST_CRASH", std::env::var_os("MORTAR_TEST_CRASH").unwrap());
-    for name in ["MORTAR_TEST_GIT_PATH", "MORTAR_TEST_GIT_SHIM", "TESTKIT_GATE_RELEASE", "TESTKIT_GATE_ACK", "TESTKIT_GATE_ARMED"] {
-        mortar.env(name, std::env::var_os(name).unwrap());
+    let root = PathBuf::from(std::env::var_os("WUJI_TEST_ROOT").unwrap());
+    let tmp = PathBuf::from(std::env::var_os("WUJI_TEST_TMP").unwrap());
+    let request = PathBuf::from(std::env::var_os("WUJI_TEST_REQUEST").unwrap());
+    let mut ccwuji = command(&root, &tmp, &request);
+    ccwuji.args(["--actor", ACTOR, "--json", "folder", "keep", "2"]).env("PATH", std::env::var_os("WUJI_TEST_PATH").unwrap());
+    for name in ["TESTKIT_GATE_RELEASE", "TESTKIT_GATE_ACK", "TESTKIT_GATE_ARMED"] {
+        ccwuji.env(name, std::env::var_os(name).unwrap());
     }
-    panic!("exec mortar: {}", mortar.exec());
+    pass_testkit_real_git(&mut ccwuji);
+    panic!("exec ccwuji: {}", ccwuji.exec());
 }

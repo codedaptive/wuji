@@ -1,13 +1,13 @@
 //! How a folder refusal reads: each names the path, branch or error it carries, if it carries one.
 
 use std::fmt;
-use std::path::{Path, PathBuf};
 
 use gitio::Oid;
 
 use super::attempt_refs_left_text::attempt_refs_left_text;
 use super::attempts_remain_text::attempts_remain_text;
 use super::folder_text::folder_text;
+use super::not_removed_unsaved_text::not_removed_unsaved_text;
 use super::orphan_error_text::orphan_error_text;
 use super::FolderError;
 
@@ -30,14 +30,14 @@ impl fmt::Display for FolderError {
                 folder_text(existing)
             ),
             FolderError::NotAFolder { path, reason } => {
-                write!(f, "{} is not a mortar folder: {reason}", path.display())
+                write!(f, "{} is not a Wuji folder: {reason}", path.display())
             }
             FolderError::BranchCheckedOut { branch, path } => {
                 write!(f, "branch {branch} is already checked out at {}", path.display())
             }
             FolderError::BranchExists { branch } => write!(
                 f,
-                "branch {branch} already exists at another commit or was not made by mortar at this one; \
+                "branch {branch} already exists at another commit or was not made by Wuji at this one; \
                  the folder was not made"
             ),
             FolderError::ZoneBranchMissing { branch } => write!(f, "zone branch {branch} does not exist"),
@@ -52,8 +52,8 @@ impl fmt::Display for FolderError {
             FolderError::AttemptsUnsaved { paths } => write!(
                 f,
                 "attempts {} are not marked saved; nothing changed; next step: have each listed folder's agent run \
-                 mr save, then repeat; for a listed branch with no folder, make its attempt folder again on its \
-                 try branch and have its agent run mr save there, then repeat",
+                 ccwuji save, then repeat; for a listed branch with no folder, make its attempt folder again on its \
+                 try branch and have its agent run ccwuji save there, then repeat",
                 paths.iter().map(|p| p.display().to_string()).collect::<Vec<_>>().join(", ")
             ),
             FolderError::AttemptsRemain { path, attempts } => f.write_str(&attempts_remain_text(path, attempts)),
@@ -72,7 +72,7 @@ impl fmt::Display for FolderError {
             ),
             FolderError::NotSaved { path } => write!(
                 f,
-                "{} holds work that is not saved; the folder was not moved; next step: mr save",
+                "{} holds work that is not saved; the folder was not moved; next step: ccwuji save",
                 path.display()
             ),
             FolderError::MoveRefused { path, paths } => write!(
@@ -88,14 +88,16 @@ impl fmt::Display for FolderError {
                 old.as_str(),
                 new.as_str()
             ),
-            FolderError::NotRemovedUnsaved { path, refused, cap } => not_removed_unsaved(f, path, refused, *cap),
+            FolderError::NotRemovedUnsaved { path, refused, cap } => {
+                f.write_str(&not_removed_unsaved_text(path, refused, *cap))
+            }
             FolderError::NotJoined {
                 path,
                 branch,
                 zone_branch,
             } => write!(
                 f,
-                "{} was not removed: branch {branch} is not contained in {zone_branch}; next step: mr join",
+                "{} was not removed: branch {branch} is not contained in {zone_branch}; next step: ccwuji join",
                 path.display()
             ),
             FolderError::ZoneFolder { path, zone } => write!(
@@ -121,30 +123,16 @@ impl fmt::Display for FolderError {
             ),
             FolderError::ExtraRefRefused { refname, reason } => write!(
                 f,
-                "extra ref {refname} {reason}; sweep_refs deletes no ref under refs/heads/, refs/mortar/ or \
+                "extra ref {refname} {reason}; sweep_refs deletes no ref under refs/heads/, refs/wuji/ or \
                  refs/remotes/, nor a protected one; nothing was swept"
             ),
+            FolderError::FolderUnreachable { path, why } => write!(
+                f,
+                "{} cannot be reached: {why}; nothing changed; next step: reach the volume it was on, then repeat",
+                path.display()
+            ),
+            FolderError::StepRefused { why } => write!(f, "refused by its step: {why}"),
             FolderError::Io { path, source } => write!(f, "{}: {source}", path.display()),
         }
     }
-}
-
-/// With no refused file, the unsaved text; with refused files, names them and the cap (in bytes, when known).
-fn not_removed_unsaved(f: &mut fmt::Formatter<'_>, path: &Path, refused: &[PathBuf], cap: Option<u64>) -> fmt::Result {
-    if refused.is_empty() {
-        return write!(
-            f,
-            "{} holds work that is not saved; the folder was not removed; next step: have the folder's agent run \
-             mr save, then repeat",
-            path.display()
-        );
-    }
-    write!(
-        f,
-        "{} holds files the snapshot size cap{} refused: {}; they are in no snapshot, so the folder was not removed; \
-         next step: have the folder's agent move or delete them and run mr save, then repeat",
-        path.display(),
-        cap.map_or(String::new(), |n| format!(" ({n} bytes)")),
-        refused.iter().map(|p| p.display().to_string()).collect::<Vec<_>>().join(", ")
-    )
 }

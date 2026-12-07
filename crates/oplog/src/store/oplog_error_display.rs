@@ -1,5 +1,6 @@
-//! How an op log refusal reads: each names its line, path, op or refs, and says what to do.
-//! A Protected refusal of a delete is told by an all-zero new value (oid_is_zero).
+//! How an op log refusal reads: each says what to do (a Protected delete and an EvidenceRecord refusal do
+//! not) and names its line, path, op or refs where it has one. A Protected refusal of a delete is told by an
+//! all-zero new value (oid_is_zero).
 
 use std::fmt;
 
@@ -7,6 +8,9 @@ use gitio::Oid;
 
 use super::{oid_is_zero, OplogError};
 
+/// A Protected refusal of a delete gives no next step on purpose: this text reaches a person only inside the
+/// caller's report, which gives the next step (cli's join_refusal_report does). An EvidenceRecord refusal
+/// gives none because the spec fixes its text.
 impl fmt::Display for OplogError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -15,12 +19,12 @@ impl fmt::Display for OplogError {
                 reason,
             } => write!(
                 f,
-                "op log line {line} is not a record ({reason}); mortar did not write it, so check what did, \
-                 then repair or remove that line of mortar/oplog.jsonl"
+                "op log line {line} is not a record ({reason}); Wuji did not write it, so check what did, \
+                 then repair or remove that line of wuji/oplog.jsonl"
             ),
             OplogError::Malformed { line: None, reason } => write!(
                 f,
-                "malformed op data: {reason}; mortar did not write this text, so check what did"
+                "malformed op data: {reason}; Wuji did not write this text, so check what did"
             ),
             OplogError::Io { path, source } => write!(
                 f,
@@ -45,8 +49,8 @@ impl fmt::Display for OplogError {
                     )?;
                 }
                 f.write_str(
-                    " nothing was changed; find who moved them with mr log --ref <ref>, then close the op \
-                     by hand with a done or failed record in the op log, since recover refuses every command \
+                    " nothing was changed; find who moved them with ccwuji log --ref <ref>, then close the \
+                     op by hand with a done or failed record in the op log, since recover refuses every command \
                      until it is closed",
                 )
             }
@@ -65,20 +69,20 @@ impl fmt::Display for OplogError {
                     write!(
                         f,
                         "ref {refname} is protected by {by}: deleting it is refused (it holds {cur}); nothing was \
-                         changed; ask {by} before removing it"
+                         changed"
                     )
                 } else {
                     write!(
                         f,
                         "ref {refname} is protected by {by}: moving it from {cur} to {} is not a fast-forward; \
-                         nothing was changed; move it only to a commit that has {cur} as an ancestor, or ask {by}",
+                         nothing was changed; move it only to a commit that has {cur} as an ancestor",
                         new.as_str()
                     )
                 }
             }
             OplogError::NothingToUndo { refs } => write!(
                 f,
-                "nothing to undo: no done op in the op log moved {}; check the ref names with mr log \
+                "nothing to undo: no done op in the op log moved {}; check the ref names with ccwuji log \
                  --ref <ref>",
                 refs.join(", ")
             ),
@@ -101,26 +105,29 @@ impl fmt::Display for OplogError {
                     None => write!(
                         f,
                         "cannot undo op {op_id}: ref {refname} moved since (that op left it at {left}, it now \
-                         holds {actual}) outside mortar: no logged op explains it; find who moved it, then \
+                         holds {actual}) outside Wuji: no logged op explains it; find who moved it, then \
                          restore the ref to the value you want"
                     ),
                 }
             }
             OplogError::UnknownOp { op_id } => write!(
                 f,
-                "cannot restore: op {op_id} is not in the op log; find the op id with mr log"
+                "cannot restore: op {op_id} is not in the op log; find the op id with ccwuji log"
             ),
             OplogError::ValueUnknown { op_id, refname } => write!(
                 f,
                 "cannot restore ref {refname} as of op {op_id}: no done op in the op log moved it, so its value \
-                 then is unknown; name only refs mortar has moved"
+                 then is unknown; name only refs Wuji has moved"
             ),
             OplogError::NotOpen { op_id } => write!(
                 f,
                 "cannot close op {op_id}: it has no open intent in the op log (never written, or already \
-                 closed); nothing was written; in mortar/oplog.jsonl, find the intent line that no later \
+                 closed); nothing was written; in wuji/oplog.jsonl, find the intent line that no later \
                  done or failed line closes and use its op_id"
             ),
+            OplogError::EvidenceRecord { refname } => {
+                write!(f, "{refname} is an evidence record, which is never moved")
+            }
         }
     }
 }

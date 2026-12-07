@@ -4,7 +4,7 @@
 //! No unit test: it runs git. Its zone integration tests are in crates/land/tests/rereview_zit.rs.
 
 use gitio::{Git, Oid};
-use oplog::read_mortar_trailers;
+use oplog::read_wuji_trailers;
 
 use super::{plan_rereview, range_diff_answer, same_change, same_patch, RereviewAnswer, RereviewError, RereviewPlan};
 
@@ -14,15 +14,15 @@ use super::{plan_rereview, range_diff_answer, same_change, same_patch, RereviewA
 /// tree and parents, or when both commits' patch IDs, each against its own first parent, are present and equal;
 /// it says nothing about whether the review still holds on the new base.
 ///
-/// Refused as NotSameChange when the two do not carry one Mortar-Change-Id (either or both without one
+/// Refused as NotSameChange when the two do not carry one Wuji-Change-Id (either or both without one
 /// included), and NoParent when either is a root commit with a different tree or parents. Git when git fails,
 /// reading a patch ID included (never an answer of "not the same patch"), Trailers when a commit's trailers
 /// cannot be read.
 pub fn answer_rereview(git: &Git, reviewed: &Oid, new: &Oid) -> Result<RereviewAnswer, RereviewError> {
     let old = git.commit_info(reviewed).map_err(RereviewError::Git)?;
     let now = git.commit_info(new).map_err(RereviewError::Git)?;
-    let reviewed_trailers = read_mortar_trailers(git, &old.message).map_err(RereviewError::Trailers)?;
-    let new_trailers = read_mortar_trailers(git, &now.message).map_err(RereviewError::Trailers)?;
+    let reviewed_trailers = read_wuji_trailers(git, &old.message).map_err(RereviewError::Trailers)?;
+    let new_trailers = read_wuji_trailers(git, &now.message).map_err(RereviewError::Trailers)?;
     same_change(reviewed, &reviewed_trailers, new, &new_trailers)?;
     let plan = plan_rereview(reviewed, &old, new, &now)?;
     match &plan {

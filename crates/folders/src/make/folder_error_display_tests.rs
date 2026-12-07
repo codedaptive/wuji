@@ -36,12 +36,12 @@ fn plan_reads_as_the_plan_refusal() {
 #[test]
 fn record_names_the_file_and_the_reason() {
     let err = FolderError::Record {
-        path: PathBuf::from("/g/mortar-folder.json"),
+        path: PathBuf::from("/g/wuji-folder.json"),
         error: RecordError {
             reason: "missing key \"kind\"".to_string(),
         },
     };
-    assert_eq!(text(err), "/g/mortar-folder.json: folder record: missing key \"kind\"");
+    assert_eq!(text(err), "/g/wuji-folder.json: folder record: missing key \"kind\"");
 }
 
 #[test]
@@ -60,18 +60,18 @@ fn oplog_reads_as_the_oplog_error() {
         line: None,
         reason: "r".to_string(),
     });
-    assert_eq!(text(err), "malformed op data: r; mortar did not write this text, so check what did");
+    assert_eq!(text(err), "malformed op data: r; Wuji did not write this text, so check what did");
 }
 
 #[test]
 fn lock_names_the_folders_lock() {
     let err = FolderError::Lock(LockError::Contended {
-        path: PathBuf::from("/r/.git/mortar/locks/x.lock"),
+        path: PathBuf::from("/r/.git/wuji/locks/x.lock"),
         removed_guards: Vec::new(),
     });
     assert_eq!(
         text(err),
-        "folders lock: /r/.git/mortar/locks/x.lock changed hands repeatedly while acquiring; try again"
+        "folders lock: /r/.git/wuji/locks/x.lock changed hands repeatedly while acquiring; try again"
     );
 }
 
@@ -95,9 +95,12 @@ fn below_floor_says_the_folder_was_not_made() {
 fn disk_probe_names_the_path_and_reason() {
     let err = FolderError::DiskProbe {
         path: PathBuf::from("/wt"),
-        reason: "df failed".to_string(),
+        reason: "volume available capacity for /wt: the system gave no figure".to_string(),
     };
-    assert_eq!(text(err), "cannot read free disk at /wt: df failed");
+    assert_eq!(
+        text(err),
+        "cannot read free disk at /wt: volume available capacity for /wt: the system gave no figure"
+    );
 }
 
 #[test]
@@ -130,7 +133,7 @@ fn not_a_folder_names_the_path_and_reason() {
         path: PathBuf::from("/wt/a"),
         reason: "exists and is not a worktree".to_string(),
     };
-    assert_eq!(text(err), "/wt/a is not a mortar folder: exists and is not a worktree");
+    assert_eq!(text(err), "/wt/a is not a Wuji folder: exists and is not a worktree");
 }
 
 #[test]
@@ -149,7 +152,7 @@ fn branch_exists_names_the_branch() {
     };
     assert_eq!(
         text(err),
-        "branch req/folders/r1 already exists at another commit or was not made by mortar at this one; the folder \
+        "branch req/folders/r1 already exists at another commit or was not made by Wuji at this one; the folder \
          was not made"
     );
 }
@@ -178,7 +181,7 @@ fn not_saved_names_the_folder_and_the_next_step() {
     };
     assert_eq!(
         text(err),
-        "/wt/a holds work that is not saved; the folder was not moved; next step: mr save"
+        "/wt/a holds work that is not saved; the folder was not moved; next step: ccwuji save"
     );
 }
 
@@ -225,49 +228,6 @@ fn branch_elsewhere_with_no_commit_says_so() {
 }
 
 #[test]
-fn not_removed_unsaved_with_no_refused_file_says_save() {
-    let err = FolderError::NotRemovedUnsaved {
-        path: PathBuf::from("/wt/a"),
-        refused: vec![],
-        cap: Some(1048576),
-    };
-    assert_eq!(
-        text(err),
-        "/wt/a holds work that is not saved; the folder was not removed; next step: have the folder's agent run \
-         mr save, then repeat"
-    );
-}
-
-#[test]
-fn not_removed_unsaved_names_the_refused_files_and_the_cap() {
-    let err = FolderError::NotRemovedUnsaved {
-        path: PathBuf::from("/wt/a"),
-        refused: vec![PathBuf::from("big.bin"), PathBuf::from("data/huge.tar")],
-        cap: Some(1048576),
-    };
-    assert_eq!(
-        text(err),
-        "/wt/a holds files the snapshot size cap (1048576 bytes) refused: big.bin, data/huge.tar; they are in no \
-         snapshot, so the folder was not removed; next step: have the folder's agent move or delete them and run \
-         mr save, then repeat"
-    );
-}
-
-#[test]
-fn not_removed_unsaved_with_no_cap_leaves_the_cap_out() {
-    let err = FolderError::NotRemovedUnsaved {
-        path: PathBuf::from("/wt/a"),
-        refused: vec![PathBuf::from("big.bin")],
-        cap: None,
-    };
-    assert_eq!(
-        text(err),
-        "/wt/a holds files the snapshot size cap refused: big.bin; they are in no snapshot, so the folder was not \
-         removed; next step: have the folder's agent move or delete them and run mr save, then repeat"
-    );
-}
-
-#[test]
 fn not_joined_names_both_branches_and_the_next_step() {
     let err = FolderError::NotJoined {
         path: PathBuf::from("/wt/a"),
@@ -277,7 +237,7 @@ fn not_joined_names_both_branches_and_the_next_step() {
     assert_eq!(
         text(err),
         "/wt/a was not removed: branch refs/heads/req/folders/r1 is not contained in refs/heads/zone/folders; \
-         next step: mr join"
+         next step: ccwuji join"
     );
 }
 
@@ -296,12 +256,12 @@ fn zone_folder_names_the_zone() {
 #[test]
 fn ref_moved_names_the_ref_and_where_it_is() {
     let err = FolderError::RefMoved {
-        refname: "refs/mortar/snap/folders/r1".to_string(),
+        refname: "refs/wuji/snap/folders/r1".to_string(),
         at: Some(Oid::parse("2222222222222222222222222222222222222222").unwrap()),
     };
     assert_eq!(
         text(err),
-        "ref refs/mortar/snap/folders/r1 moved while it was being deleted (now at \
+        "ref refs/wuji/snap/folders/r1 moved while it was being deleted (now at \
          2222222222222222222222222222222222222222); nothing was deleted; run again"
     );
 }
@@ -339,12 +299,12 @@ fn removed_refs_left_names_the_folder_both_refs_and_where_the_moved_one_is() {
     let err = FolderError::RemovedRefsLeft {
         path: PathBuf::from("/wt/a"),
         branch: "refs/heads/req/folders/r1".to_string(),
-        moved: "refs/mortar/snap/folders/r1".to_string(),
+        moved: "refs/wuji/snap/folders/r1".to_string(),
         at: Some(Oid::parse("2222222222222222222222222222222222222222").unwrap()),
     };
     assert_eq!(
         text(err),
-        "/wt/a was removed, but ref refs/mortar/snap/folders/r1 moved (now at \
+        "/wt/a was removed, but ref refs/wuji/snap/folders/r1 moved (now at \
          2222222222222222222222222222222222222222) before branch refs/heads/req/folders/r1 and its snapshot ref \
          were deleted; both are left as they are; the work they hold is in the zone; next step: none needed now; \
          the harness's ref sweep deletes both once nothing holds the branch"
@@ -376,7 +336,7 @@ fn extra_ref_refused_names_the_ref_and_its_reason() {
     };
     assert_eq!(
         text(err),
-        "extra ref refs/heads/main is under refs/heads/; sweep_refs deletes no ref under refs/heads/, refs/mortar/ \
+        "extra ref refs/heads/main is under refs/heads/; sweep_refs deletes no ref under refs/heads/, refs/wuji/ \
          or refs/remotes/, nor a protected one; nothing was swept"
     );
 }
@@ -390,7 +350,7 @@ fn extra_ref_refused_for_a_protected_ref() {
     assert_eq!(
         text(err),
         "extra ref refs/proven/folders is protected by land; sweep_refs deletes no ref under refs/heads/, \
-         refs/mortar/ or refs/remotes/, nor a protected one; nothing was swept"
+         refs/wuji/ or refs/remotes/, nor a protected one; nothing was swept"
     );
 }
 
@@ -449,8 +409,8 @@ fn attempts_unsaved_names_every_folder_and_the_next_step() {
     assert_eq!(
         text(err),
         "attempts /wt/try-1, refs/heads/try/z/r/3 are not marked saved; nothing changed; next step: have each \
-         listed folder's agent run mr save, then repeat; for a listed branch with no folder, make its attempt \
-         folder again on its try branch and have its agent run mr save there, then repeat"
+         listed folder's agent run ccwuji save, then repeat; for a listed branch with no folder, make its attempt \
+         folder again on its try branch and have its agent run ccwuji save there, then repeat"
     );
 }
 
@@ -488,7 +448,7 @@ fn orphan_without_snapshot_names_every_folder_and_removal_by_hand() {
     };
     assert_eq!(
         text(err),
-        "attempt folders /wt/try-1, /wt/try-2 have lost their try branch and have no snapshot, so Mortar holds no \
+        "attempt folders /wt/try-1, /wt/try-2 have lost their try branch and have no snapshot, so Wuji holds no \
          copy of them; nothing changed; next step: copy out anything wanted, then remove each folder by hand"
     );
 }
@@ -518,4 +478,25 @@ fn attempt_folder_names_the_folder_and_its_number() {
         "/wt/try-4 is attempt 4's folder; remove takes request folders only; keep removes attempt folders; nothing \
          changed"
     );
+}
+
+#[test]
+fn folder_unreachable_names_the_folder_why_and_the_next_step() {
+    let err = FolderError::FolderUnreachable {
+        path: PathBuf::from("/wt/r1"),
+        why: "its record names volume 7 and /wt answers on volume 9".to_string(),
+    };
+    assert_eq!(
+        text(err),
+        "/wt/r1 cannot be reached: its record names volume 7 and /wt answers on volume 9; nothing changed; next \
+         step: reach the volume it was on, then repeat"
+    );
+}
+
+#[test]
+fn step_refused_names_the_step_s_why() {
+    let err = FolderError::StepRefused {
+        why: "git worktree remove: exit code 128: fatal: x".to_string(),
+    };
+    assert_eq!(text(err), "refused by its step: git worktree remove: exit code 128: fatal: x");
 }

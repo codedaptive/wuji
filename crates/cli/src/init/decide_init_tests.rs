@@ -4,6 +4,8 @@
 use std::collections::BTreeMap;
 
 use super::{decide_init, InitDecision};
+use land::EvidenceRule;
+
 use crate::config::{Config, FormatterConfig, ZoneConfig};
 
 fn config() -> Config {
@@ -17,6 +19,8 @@ fn config() -> Config {
         cap_bytes: 100,
         floor_bytes: 200,
         formatter: None,
+        evidence: None,
+        save_refuse: None,
     }
 }
 
@@ -60,13 +64,15 @@ fn every_key_differing_is_named_in_config_order() {
         cap_bytes: 1,
         floor_bytes: 2,
         formatter: Some(FormatterConfig { command: vec!["fmt".to_string()], timeout_seconds: 9 }),
+        evidence: Some(EvidenceRule { land: Vec::new(), publish: Vec::new() }),
+        save_refuse: Some(Vec::new()),
     };
     assert_eq!(
         decide_init(Some(&config()), &wanted, false),
         InitDecision::Refused {
             keys: keys(&[
                 "origin_branch", "integration_branch", "remote", "zones", "root_files", "build_dirs", "cap_bytes",
-                "floor_bytes", "formatter",
+                "floor_bytes", "formatter", "evidence", "save_refuse",
             ])
         }
     );

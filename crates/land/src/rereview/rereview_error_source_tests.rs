@@ -1,9 +1,9 @@
-//! source(): the inner GitError for Git, the inner MortarTrailerError for Trailers, None for each refusal.
+//! source(): the inner GitError for Git, the inner WujiTrailerError for Trailers, None for each refusal.
 
 use std::error::Error;
 
 use gitio::{GitError, Oid};
-use oplog::{ChangeIdError, MortarTrailerError};
+use oplog::{ChangeIdError, WujiTrailerError};
 
 use super::RereviewError;
 
@@ -20,12 +20,12 @@ fn git_source_is_the_inner_git_error() {
 
 #[test]
 fn trailers_source_is_the_inner_trailer_error() {
-    let err = RereviewError::Trailers(MortarTrailerError::ChangeId(ChangeIdError::Malformed {
+    let err = RereviewError::Trailers(WujiTrailerError::ChangeId(ChangeIdError::Malformed {
         text: "abc".to_string(),
         reason: "it has 3 chars".to_string(),
     }));
-    let source = err.source().and_then(|s| s.downcast_ref::<MortarTrailerError>());
-    assert!(matches!(source, Some(MortarTrailerError::ChangeId(ChangeIdError::Malformed { text, .. })) if text == "abc"));
+    let source = err.source().and_then(|s| s.downcast_ref::<WujiTrailerError>());
+    assert!(matches!(source, Some(WujiTrailerError::ChangeId(ChangeIdError::Malformed { text, .. })) if text == "abc"));
 }
 
 #[test]

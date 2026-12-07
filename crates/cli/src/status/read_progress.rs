@@ -4,7 +4,7 @@
 //! Shell API: read_status and run_need call it.
 //! No unit test: it runs git and reads the folder's files; is_saved_tests, no_work_yet_tests, is_joined_tests,
 //! joined_from_reads_tests, move_stalled_tests and status_next_tests cover the decisions made from what it reads, and
-//! the integration test crates/cli/tests/status_need_runs/status_joined_tests.rs covers joined with the mortar binary in
+//! the integration test crates/cli/tests/status_need_runs/status_joined_tests.rs covers joined with the ccwuji binary in
 //! a throwaway repository: work snapshotted after a join but never saved is not joined; a join with nothing new since, and a
 //! formatted save then a join, stay joined.
 
@@ -17,8 +17,8 @@ use crate::context::FolderContext;
 use crate::report::{failure_report, Report};
 
 /// The progress of `folder` for `actor`, with the zone tip it read. read_branch_reads gives the tips of the folder's
-/// own branch and of the zone, saved_state's answer with the config's excludes and cap (`settings`: the folder's
-/// tree and the files the cap `refused`), the branch tip's tree and whether the zone holds the branch tip. From
+/// own branch and of the zone, folder_saved_state's answer with the config's excludes and cap (`settings`: the
+/// folder's tree and the files the cap `refused`), the branch tip's tree and whether the zone holds the branch tip. From
 /// those: saved when the folder's tree equals the branch tip's tree (is_saved); zone_moved when the zone tip is not
 /// in the branch (the zone has commits the folder has not taken in); joined by joined_from_reads (is_joined:
 /// the branch tip is in the zone, the branch has commits of its own and the folder is saved); no_work_yet when the

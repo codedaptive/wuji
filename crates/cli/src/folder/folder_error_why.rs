@@ -1,6 +1,6 @@
-//! Why an `mr folder` was refused, as facts read from the error's fields. folders' own Display text is never
+//! Why a `ccwuji folder` was refused, as facts read from the error's fields. folders' own Display text is never
 //! used: it carries next steps that are not cli commands, and BelowFloor's would print what a sweep frees,
-//! which mr folder does not measure.
+//! which ccwuji folder does not measure.
 
 use std::path::PathBuf;
 
@@ -11,8 +11,8 @@ use super::folder_kind_text;
 
 /// The lines for every variant folder_refusal answers for; none for Lock, Git, Oplog and DiskProbe, which are
 /// reported as every cli verb reports them. Paths, branches, refs, k, the cap and refused files come from the
-/// fields; Plan gives its reason, Record its path and the record's reason, Io its path and the io error's text. No
-/// line holds a next step.
+/// fields; Plan gives its reason, Record its path and the record's reason, Io its path and the io error's text,
+/// FolderUnreachable its path and why, StepRefused its step's why. No line holds a next step.
 pub fn folder_error_why(error: &FolderError) -> Vec<String> {
     match error {
         FolderError::Lock(_) | FolderError::Git(_) | FolderError::Oplog(_) | FolderError::DiskProbe { .. } => {
@@ -20,7 +20,7 @@ pub fn folder_error_why(error: &FolderError) -> Vec<String> {
         }
         FolderError::Plan(plan) => vec![format!("folder plan: {}", plan.reason)],
         FolderError::Record { path, error } => {
-            vec![format!("{}: the folder record is not one Mortar writes: {}", path.display(), error.reason)]
+            vec![format!("{}: the folder record is not one Wuji writes: {}", path.display(), error.reason)]
         }
         FolderError::Io { path, source } => vec![format!("{}: {source}", path.display())],
         FolderError::BelowFloor(below) => vec![format!(
@@ -31,13 +31,13 @@ pub fn folder_error_why(error: &FolderError) -> Vec<String> {
             vec![format!("{} is already {}, not the folder asked for", path.display(), folder_kind_text(existing))]
         }
         FolderError::NotAFolder { path, reason } => {
-            vec![format!("{} is in the way and is not a Mortar folder: {reason}", path.display())]
+            vec![format!("{} is in the way and is not a Wuji folder: {reason}", path.display())]
         }
         FolderError::BranchCheckedOut { branch, path } => {
             vec![format!("branch {branch} is checked out in the folder at {}", path.display())]
         }
         FolderError::BranchExists { branch } => {
-            vec![format!("branch {branch} already exists at another commit, or Mortar did not make it at this one")]
+            vec![format!("branch {branch} already exists at another commit, or Wuji did not make it at this one")]
         }
         FolderError::ZoneBranchMissing { branch } => vec![format!("zone branch {branch} does not exist")],
         FolderError::RequestBranchMissing { branch } => vec![format!("request branch {branch} does not exist")],
@@ -55,7 +55,7 @@ pub fn folder_error_why(error: &FolderError) -> Vec<String> {
         FolderError::OrphanWithoutSnapshot { paths } => each(
             paths,
             "the attempt folder",
-            "has lost its try branch, and Mortar holds no copy of it",
+            "has lost its try branch, and Wuji holds no copy of it",
             "nothing changed",
         ),
         FolderError::RequestMovedOn { branch, attempt } => vec![
@@ -113,6 +113,11 @@ pub fn folder_error_why(error: &FolderError) -> Vec<String> {
             ),
         ],
         FolderError::ExtraRefRefused { refname, reason } => vec![format!("extra ref {refname} {reason}")],
+        FolderError::FolderUnreachable { path, why } => vec![
+            format!("{} cannot be reached: {why}", path.display()),
+            "nothing changed".to_string(),
+        ],
+        FolderError::StepRefused { why } => vec![format!("refused by its step: {why}")],
     }
 }
 

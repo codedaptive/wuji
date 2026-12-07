@@ -1,4 +1,4 @@
-//! run_withdraw: `mr withdraw <zone>`, a configured zone's squash withdrawn before it lands, its squash ref deleted
+//! run_withdraw: `ccwuji withdraw <zone>`, a configured zone's squash withdrawn before it lands, its squash ref deleted
 //! under the land lock. --key names the lock holder only, never passed to the op log: land's withdraw draws its own
 //! op key per attempt, and a repeat answers Absent.
 //! No sibling test: it takes a real lock and runs git, the op log and land; parse_withdraw_args_tests,
@@ -21,7 +21,7 @@ use crate::shell::ShellContext;
 
 const VERB: &str = "withdraw";
 
-/// The config's zone read by parse_withdraw_args (an Err is withdraw's usage report, exit 4, before the verb runs
+/// The config's zone read by parse_withdraw_args (an Err is withdraw's usage report, exit 2, before the verb runs
 /// git); then, under the land lock after recover (locked_act), keyed by --key or op_key("withdraw", the common dir),
 /// land's withdraw of that zone's squash, read against the config's origin branch, as the context's actor, reported
 /// by withdraw_report or, when refused, withdraw_error_report.

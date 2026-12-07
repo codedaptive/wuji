@@ -9,14 +9,14 @@ use std::time::Duration;
 /// directory). `program` is a bare name, looked up on PATH, or an absolute path; a relative path holding a separator
 /// is resolved by the OS against the folder. The paths are appended as they are, so a formatter that takes `--`
 /// gets it last in `args`: without it a path starting with `-` is read as an option. The child inherits the process
-/// environment; `git.env` is not applied, because the formatter is not git.
+/// environment; Git's own environment settings are not applied, because the formatter is not git.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Formatter {
     pub program: PathBuf,
     pub args: Vec<OsString>,
     /// Set by the caller and required: there is no default and no unlimited, because the caller holds its lock
     /// around the snapshot and a hung formatter would hold it. A formatter still running when `timeout`
-    /// has passed since its spawn is killed with its process group and reaped, and listed as
-    /// FormatterResult::TimedOut, and the snapshot goes ahead with the files as they are.
+    /// has passed since its spawn is killed with its process group (Unix) or its job object (Windows) and reaped,
+    /// and listed as FormatterResult::TimedOut, and the snapshot goes ahead with the files as they are.
     pub timeout: Duration,
 }

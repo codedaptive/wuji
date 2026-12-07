@@ -5,16 +5,18 @@ use crate::support::SNAP;
 use std::fs;
 
 #[test]
-fn undo_killed_before_set_index_or_reverse_folder_move_repeats_once_without_redo() {
+fn undo_killed_at_its_first_git_call_after_done_repeats_once_without_redo() {
     for step in ["save", "rebase"] {
         let w = World::new();
-        let (old, new, target, flag) = if step == "save" {
-            let saved = w.s.f.save_topic(); (w.s.f.base.clone(), saved, done(&w, "save").pop().unwrap(), "--end-of-options")
+        // The kill lands at undo's first git call once its Done record is written (the shim's gate); the index and
+        // the folder's files are as they were before the undo.
+        let (old, new, target) = if step == "save" {
+            let saved = w.s.f.save_topic(); (w.s.f.base.clone(), saved, done(&w, "save").pop().unwrap())
         } else {
-            let (old, new, _) = rebase(&w); (old, new, done(&w, "join-rebase").pop().unwrap(), "--no-sparse-checkout")
+            let (old, new, _) = rebase(&w); (old, new, done(&w, "join-rebase").pop().unwrap())
         };
         let before_index = clean_index_bytes(&w); let before_files = w.folder_state(&w.s.f.request).1;
-        kill_before_step(&w, "undo", "undo", flag);
+        kill_before_step(&w, "undo", "undo");
         let undo = assert_one_undo(&w, &target, &new, &old);
         assert_eq!(w.s.f.head(), old); assert_eq!(clean_index_bytes(&w), before_index);
         assert_eq!(w.folder_state(&w.s.f.request).1, before_files);
@@ -22,7 +24,7 @@ fn undo_killed_before_set_index_or_reverse_folder_move_repeats_once_without_redo
         assert!(w.s.f.lock_path().exists(), "the dead holder is left for locked_act recovery");
         if step == "rebase" {
             let before = observe(&w); let status = ours(&w, &["status"], 0, "stalled");
-            assert_eq!(status.text("next"), "mr undo"); assert_eq!(status.text("stalled_from"), new.as_str());
+            assert_eq!(status.text("next"), "ccwuji undo"); assert_eq!(status.text("stalled_from"), new.as_str());
             assert_eq!(status.text("stalled_to"), old.as_str()); assert_eq!(observe(&w), before);
         }
         let r = ours(&w, &["undo"], 0, "already-done");
@@ -46,7 +48,8 @@ fn undo_killed_before_set_index_or_reverse_folder_move_repeats_once_without_redo
 #[test]
 fn save_after_a_real_killed_join_finishes_the_forward_move_before_saving_any_stale_bytes() {
     let w = World::new(); let old = w.s.f.save_topic(); let zone = w.s.f.advance_zone(false);
-    let saves = done(&w, "save").len(); kill_before_step(&w, "join", "join-rebase", "--no-sparse-checkout");
+    // The kill lands after the join-rebase Done record and before the folder record rewrite and the forward move.
+    let saves = done(&w, "save").len(); kill_before_step(&w, "join", "join-rebase");
     let new = w.s.f.head(); assert_ne!(new, old); index_at(&w, &w.s.f.request, &old);
     assert!(!w.s.f.request.join("src/upstream").exists());
     let report = ours(&w, &["save", "Do not commit the stale folder"], 0, "unchanged");

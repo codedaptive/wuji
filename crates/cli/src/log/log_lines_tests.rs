@@ -1,5 +1,5 @@
-//! log_lines: a head line per record, a line per move (absent old, deleted new), a line for a stale or not-moved
-//! result, and one line when nothing matches. Unit tests: oplog's record types and gitio's Oid::parse are plain data.
+//! log_lines: a head line per record, a line per move (absent old, deleted new), a line for a stale, not-moved or
+//! step-refused result, and one line when nothing matches. Unit tests: oplog's record types and gitio's Oid::parse are plain data.
 
 use gitio::Oid;
 use oplog::{OpPhase, OpRecord, OpResult, RefMove};
@@ -16,7 +16,7 @@ fn record(phase: OpPhase, moves: Vec<RefMove>, result: Option<OpResult>) -> OpRe
         key: "save-1f".to_string(),
         kind: "save".to_string(),
         actor: "core/fix-1".to_string(),
-        reason: "mr save".to_string(),
+        reason: "ccwuji save".to_string(),
         at: 1700000000,
         phase,
         moves,
@@ -42,16 +42,16 @@ fn a_done_record_is_its_head_then_its_moves() {
         OpPhase::Done,
         vec![
             moved("refs/heads/req/core/fix-1", Some(oid('a')), oid('b')),
-            moved("refs/mortar/snap/core/fix-1", None, oid('b')),
+            moved("refs/wuji/snap/core/fix-1", None, oid('b')),
         ],
         Some(OpResult::Moved),
     );
     assert_eq!(
         log_lines(&[&done]),
         vec![
-            "op-7 done save by core/fix-1 at 1700000000 key save-1f: mr save".to_string(),
+            "op-7 done save by core/fix-1 at 1700000000 key save-1f: ccwuji save".to_string(),
             format!("  refs/heads/req/core/fix-1 {A40} -> {B40}"),
-            format!("  refs/mortar/snap/core/fix-1 absent -> {B40}"),
+            format!("  refs/wuji/snap/core/fix-1 absent -> {B40}"),
         ]
     );
 }
@@ -62,7 +62,7 @@ fn an_all_zero_new_is_deleted() {
     assert_eq!(
         log_lines(&[&intent]),
         vec![
-            "op-7 intent save by core/fix-1 at 1700000000 key save-1f: mr save".to_string(),
+            "op-7 intent save by core/fix-1 at 1700000000 key save-1f: ccwuji save".to_string(),
             format!("  refs/heads/req/core/fix-1 {A40} -> deleted"),
         ]
     );
@@ -82,8 +82,22 @@ fn a_not_moved_result_names_each_ref() {
     assert_eq!(
         log_lines(&[&failed]),
         vec![
-            "op-7 failed save by core/fix-1 at 1700000000 key save-1f: mr save".to_string(),
+            "op-7 failed save by core/fix-1 at 1700000000 key save-1f: ccwuji save".to_string(),
             format!("  not moved: refs/heads/a held {A40}, refs/heads/b was absent"),
+        ]
+    );
+}
+
+#[test]
+fn a_step_refused_result_says_why() {
+    let refused = Some(OpResult::StepRefused { why: "the guard refused the move".to_string() });
+    let failed = record(OpPhase::Failed, vec![moved("refs/heads/zone/core", Some(oid('a')), oid('b'))], refused);
+    assert_eq!(
+        log_lines(&[&failed]),
+        vec![
+            "op-7 failed save by core/fix-1 at 1700000000 key save-1f: ccwuji save".to_string(),
+            format!("  refs/heads/zone/core {A40} -> {B40}"),
+            "  step refused: the guard refused the move".to_string(),
         ]
     );
 }

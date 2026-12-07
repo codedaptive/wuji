@@ -2,7 +2,7 @@
 //! The I/O only. No unit test of its own: it writes a real file.
 //! crates/oplog/tests/oplog/marked_lines.rs covers the exact bytes it writes, including the append after a
 //! torn tail (a file not ending in '\n') that starts on a new line. Covered by the crate's integration tests:
-//! the first append creates `<common>/mortar/` and the file (tests/oplog/valued_lines.rs); each append adds
+//! the first append creates `<common>/wuji/` and the file (tests/oplog/valued_lines.rs); each append adds
 //! exactly one line that read_marked_log returns with its values and mark (tests/oplog/remote_close.rs).
 //! Integration tests should cover: an unwritable folder is an Io error naming the path.
 
@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use crate::store::{log_line, oplog_path, OpRecord, OplogError};
 
 /// Writes log_line(r, values, remote, the file's last byte) with O_APPEND in one write, fsyncs the file,
-/// then fsyncs the `<common>/mortar/` folder.
+/// then (on Unix) the `<common>/wuji/` folder.
 pub(crate) fn append_marked_record(
     common: &Path,
     r: &OpRecord,
@@ -34,10 +34,14 @@ pub(crate) fn append_marked_record(
         .and_then(|()| file.sync_all())
         .map_err(|source| io(path.clone(), source))?;
     // A file's fsync does not make its directory entry durable: without syncing the folder, a log file
-    // created by this append could vanish in a crash. Done on every append; it is one cheap call.
+    // created by this append could vanish in a crash. Done on every append; it is one cheap call. Unix only:
+    // std's open of a folder is refused on Windows (Access denied); there the file's own sync_all is the
+    // durability step, and NTFS journals the folder's entries itself.
+    #[cfg(unix)]
     File::open(folder)
         .and_then(|dir| dir.sync_all())
-        .map_err(|source| io(folder.to_path_buf(), source))
+        .map_err(|source| io(folder.to_path_buf(), source))?;
+    Ok(())
 }
 
 /// The file's last byte, None when it is empty.

@@ -28,7 +28,7 @@ impl MoveFixture {
         run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
         let folder = f.repo.path.join("moving-folder");
         make_request_folder(&setup(&f.git, &folder), "red", "move", &["kit/zone".into()]).unwrap();
-        let local = Git { repo: folder.clone(), ..f.git.clone() };
+        let local = Git { repo: folder.clone() };
         let git_dir = f.git.git_dir(&folder).unwrap();
         assert_eq!(fs::read(folder.join("kit/zone/file")).unwrap(), b"zone\n");
         assert_eq!(fs::read(folder.join("kit/zone/conflict")).unwrap(), b"base\n");
@@ -62,7 +62,7 @@ impl MoveFixture {
         read_files(&self.folder, &self.folder, &mut files);
         files.sort();
         Observed { refs: self.refs(), entries: run(&self.local, &["ls-files", "--stage", "-z"]), files,
-            record: fs::read(self.git_dir.join("mortar-folder.json")).unwrap(), log: self.log() }
+            record: fs::read(self.git_dir.join("wuji-folder.json")).unwrap(), log: self.log() }
     }
 }
 

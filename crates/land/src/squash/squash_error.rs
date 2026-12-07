@@ -5,7 +5,7 @@
 //! read_squash refusals.
 
 use gitio::{GitError, Oid};
-use oplog::{ChangeIdError, MortarTrailerError, OpRecord, OplogError};
+use oplog::{ChangeIdError, OpRecord, OplogError, WujiTrailerError};
 
 /// A squash, would_merge or read_squash refusal. Debug only: OplogError and ChangeIdError are neither Clone nor Eq.
 #[derive(Debug)]
@@ -14,9 +14,9 @@ pub enum SquashError {
     Git(GitError),
     /// Reading or writing the op log failed, the squash ref's name was refused, or git failed inside apply.
     Oplog(OplogError),
-    /// The Mortar trailers of the prior squash commit could not be read.
-    Trailers(MortarTrailerError),
-    /// A new change ID could not be drawn, or a zone commit's Mortar-Change-Id is malformed.
+    /// The Wuji trailers of the prior squash commit could not be read.
+    Trailers(WujiTrailerError),
+    /// A new change ID could not be drawn, or a zone commit's Wuji-Change-Id is malformed.
     ChangeId(ChangeIdError),
     /// The origin, zone or integration ref (full name) does not exist.
     RefMissing { refname: String },
@@ -32,7 +32,7 @@ pub enum SquashError {
     TrailerMissing { commit: Oid, trailer: String },
     /// The trailer's value is not a change ID or not a commit id.
     TrailerMalformed { commit: Oid, trailer: String, value: String },
-    /// The message's request lines do not read back: a Mortar subject's count that does not match them, or a
+    /// The message's request lines do not read back: a Wuji subject's count that does not match them, or a
     /// "- " request line without ": ".
     RequestsMalformed { commit: Oid },
 }

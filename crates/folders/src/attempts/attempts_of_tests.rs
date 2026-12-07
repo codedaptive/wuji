@@ -15,12 +15,9 @@ const C: &str = "1111111111111111111111111111111111111111";
 fn worktree(path: &str, branch: Option<&str>) -> Worktree {
     Worktree {
         path: PathBuf::from(path),
-        head: Some(oid(A)),
         branch: branch.map(str::to_string),
-        bare: false,
         detached: branch.is_none(),
-        locked: false,
-        prunable: false,
+        ..Default::default()
     }
 }
 
@@ -65,7 +62,7 @@ fn ignores_other_requests_zones_and_shared_prefixes() {
         (A, "refs/heads/try/y/r/1"),
         (A, "refs/heads/try/z/rx/1"),
         (A, "refs/heads/try/z/r"),
-        (A, "refs/mortar/trysnap/z/r/1"),
+        (A, "refs/wuji/trysnap/z/r/1"),
         (A, "refs/heads/req/z/r/1"),
     ]);
     assert_eq!(attempts_of("z", "r", &input, &[]), Vec::<Attempt>::new());

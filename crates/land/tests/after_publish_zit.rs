@@ -12,11 +12,21 @@
 //! record read without reading the source (source_not_read); the records at or behind the published source deleted
 //! in the zone's op, and by a records-only op when the zone is Current (records_deleted); an older squash behind the
 //! published one left Current, and one not behind it refused (older_squash). Each case in its own throwaway local
-//! repository with a throwaway bare remote, the published state reached with land's own squash, land and publish;
-//! fixture holds the shared arrangements and shims the git shims.
+//! repository with a throwaway bare remote, the published state reached with land's own squash_with_commit_hooks,
+//! land_batch_checked and publish_checked under the empty rule; fixture holds the shared arrangements, shims the git
+//! shims and plain_git the fixture's plain git.
+//! The shim cases (replay_drop, source_not_read) run on unix only.
 
 #[path = "after_publish_zit/fixture.rs"]
 mod fixture;
+#[path = "support/plain_git/mod.rs"]
+mod plain_git;
+#[path = "support/require_none.rs"]
+mod require_none;
+#[path = "support/require_evidence_done.rs"]
+mod require_evidence_done;
+#[path = "support/require_publish_done.rs"]
+mod require_publish_done;
 #[path = "after_publish_zit/merge_landing.rs"]
 mod merge_landing;
 #[path = "after_publish_zit/older_squash.rs"]
@@ -25,6 +35,8 @@ mod older_squash;
 mod record_consumed;
 #[path = "after_publish_zit/records_deleted.rs"]
 mod records_deleted;
+// Windows lacks a git shim script.
+#[cfg(unix)]
 #[path = "after_publish_zit/replay_drop.rs"]
 mod replay_drop;
 #[path = "after_publish_zit/replay_provenance.rs"]
@@ -33,8 +45,12 @@ mod replay_provenance;
 mod replayed_source;
 #[path = "after_publish_zit/restored_zone_ref.rs"]
 mod restored_zone_ref;
+// Windows lacks a git shim script.
+#[cfg(unix)]
 #[path = "after_publish_zit/shims.rs"]
 mod shims;
+// Windows lacks a git shim script.
+#[cfg(unix)]
 #[path = "after_publish_zit/source_not_read.rs"]
 mod source_not_read;
 #[path = "after_publish_zit/squash_ref_replaced.rs"]

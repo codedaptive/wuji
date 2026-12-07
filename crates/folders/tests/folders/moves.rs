@@ -1,12 +1,35 @@
 //! move_folder's refusals, moves and repeats, including a crash between the folder move and the branch operation.
 //! Joins folders::move_folder -> gitio::folder_move -> real sparse index/files and oplog::apply.
-use super::move_support::{assert_move_op, caller_move, MoveFixture, BRANCH};
+use super::move_support::{assert_move_op, MoveFixture, BRANCH};
 use crate::support::{run, write};
 use folders::FolderError;
-use gitio::{Git, Oid};
-use oplog::{decode_lock_record, read_op_log, HeldLockError, KillPidProbe, OpPhase, OpResult, PidProbe};
-use std::{fs, os::unix::process::ExitStatusExt, path::PathBuf};
-use testkit::{run_with_kill_gate, test_child, write_git_shim};
+use oplog::{read_op_log, HeldLockError};
+use std::{fs, path::PathBuf};
+
+// Unix only: SIGKILL of the worker and run_with_kill_gate's mkfifo gate.
+#[cfg(unix)]
+/// The crash test's shim body: runs the real move (`read-tree -m -u` without `-n` or `--no-sparse-checkout`), then
+/// kills its parent, the worker, and holds run_with_kill_gate's gate until the worker is reaped. Every other git call
+/// execs real git. Flags are matched with has_arg because git_word skips flags after the verb.
+const KILL_AFTER_REAL_MOVE: &[u8] = br#"worker=$PPID
+if [ "$(git_word 1 "$@")" = read-tree ] && has_arg -m "$@" && has_arg -u "$@" \
+  && ! has_arg -n "$@" && ! has_arg --no-sparse-checkout "$@"; then
+  "$real_git" "$@"
+  printf 'armed\n' > "$TESTKIT_GATE_ARMED"
+  kill -KILL "$worker"
+  # Keep our output pipes open until the outer test has observed and reaped worker death.
+  IFS= read -r release < "$TESTKIT_GATE_RELEASE"
+  [ "$release" = release ] || exit 97
+  # A live worker or zombie still has a pid; only parent reaping removes it.
+  if kill -0 "$worker" 2>/dev/null; then
+    printf 'not-reaped\n' > "$TESTKIT_GATE_ACK"
+  else
+    printf 'reaped\n' > "$TESTKIT_GATE_ACK"
+  fi
+  exit 0
+fi
+exec "$real_git" "$@"
+"#;
 
 #[test]
 fn unsaved_folder_is_refused_with_save_next_step_and_no_ref_index_file_or_log_change() {
@@ -18,7 +41,7 @@ fn unsaved_folder_is_refused_with_save_next_step_and_no_ref_index_file_or_log_ch
     let error = m.move_saved(false).unwrap_err();
     let HeldLockError::Work(error) = error else { panic!("expected work refusal: {error:?}") };
     let text = error.to_string();
-    assert!(text.contains("mr save"), "{text}");
+    assert!(text.contains("ccwuji save"), "{text}");
     assert!(matches!(error, FolderError::NotSaved { path } if path == m.folder));
     assert_eq!(m.observe(), before);
     assert_eq!(fs::read(m.git_dir.join("index")).unwrap(), raw_index);
@@ -33,12 +56,12 @@ fn branch_already_at_new_gets_its_stale_files_and_index_moved_without_another_op
     assert_eq!(fs::read(m.folder.join("kit/zone/file")).unwrap(), b"zone\n");
     let refs = m.refs();
     let log = m.log();
-    let record = fs::read(m.git_dir.join("mortar-folder.json")).unwrap();
+    let record = fs::read(m.git_dir.join("wuji-folder.json")).unwrap();
     m.move_saved(true).unwrap();
     m.assert_moved();
     assert_eq!(m.refs(), refs);
     assert_eq!(m.log(), log);
-    assert_eq!(fs::read(m.git_dir.join("mortar-folder.json")).unwrap(), record);
+    assert_eq!(fs::read(m.git_dir.join("wuji-folder.json")).unwrap(), record);
     m.move_saved(true).unwrap();
     m.assert_moved();
     assert_eq!(m.refs(), refs);
@@ -52,11 +75,11 @@ fn branch_at_old_moves_only_the_request_branch_with_one_exact_folder_move_operat
     let before_records = read_op_log(&m.f.common).unwrap().records.len();
     let mut expected_refs = m.refs();
     expected_refs.insert(BRANCH.into(), m.new.to_string());
-    let record = fs::read(m.git_dir.join("mortar-folder.json")).unwrap();
+    let record = fs::read(m.git_dir.join("wuji-folder.json")).unwrap();
     m.move_saved(true).unwrap();
     m.assert_moved();
     assert_eq!(m.refs(), expected_refs);
-    assert_eq!(fs::read(m.git_dir.join("mortar-folder.json")).unwrap(), record);
+    assert_eq!(fs::read(m.git_dir.join("wuji-folder.json")).unwrap(), record);
     let records = read_op_log(&m.f.common).unwrap().records;
     assert_move_op(&records[before_records..], &m.f.head, &m.new);
     let after = m.observe();
@@ -139,49 +162,38 @@ fn tracked_local_edits_refuse_the_move_without_ref_index_file_or_log_changes() {
     }
 }
 
+// Unix only: SIGKILL of the worker and run_with_kill_gate's mkfifo gate.
+#[cfg(unix)]
 #[test]
 fn killed_after_real_folder_move_before_branch_op_repeats_to_new_with_one_folder_move_operation() {
+    use crate::support::shim_child;
+    use oplog::{decode_lock_record, KillPidProbe, OpPhase, OpResult, PidProbe};
+    use std::os::unix::process::ExitStatusExt;
+    use testkit::run_with_kill_gate;
     // Real worker under its caller lock -> successful read-tree -> SIGKILL/reap -> caller takeover/recover/repeat.
     let m = MoveFixture::new();
     let before_log = m.log();
     let before_records = read_op_log(&m.f.common).unwrap().records.len();
     let mut expected_refs = m.refs();
     expected_refs.insert(BRANCH.into(), m.new.to_string());
-    let marker = m.f.common.join("folder-move-boundary");
-    let shim = m.f.common.join("kill-after-folder-move.sh");
-    // Shared run_with_kill_gate owns the FIFO/wait/reaped-ack protocol; this boundary is read-tree, not update-ref.
-    write_git_shim(&shim, br#"#!/bin/sh
-set -eu
-if [ "${3-}" != read-tree ] || [ "${4-}" != -m ]; then exec git "$@"; fi
-[ "$PPID" = "$MORTAR_TEST_WORKER_PID" ] || exit 98
-git "$@"
-printf 'folder-moved-before-branch-op\n' > "$MORTAR_TEST_MOVE_MARKER"
-printf 'armed\n' > "$TESTKIT_GATE_ARMED"
-kill -KILL "$MORTAR_TEST_WORKER_PID"
-IFS= read -r release < "$TESTKIT_GATE_RELEASE"
-[ "$release" = release ] || exit 97
-if kill -0 "$MORTAR_TEST_WORKER_PID" 2>/dev/null; then
-  printf 'not-reaped\n' > "$TESTKIT_GATE_ACK"
-else
-  printf 'reaped\n' > "$TESTKIT_GATE_ACK"
-fi
-"#).unwrap();
-    let mut command = test_child("moves::move_folder_crash_worker").unwrap();
-    command.envs(m.f.git.env.iter().cloned());
-    command.env("MORTAR_TEST_MOVE_REPO", &m.f.repo.path)
-        .env("MORTAR_TEST_MOVE_FOLDER", &m.folder).env("MORTAR_TEST_MOVE_COMMON", &m.f.common)
-        .env("MORTAR_TEST_MOVE_OLD", m.f.head.as_str()).env("MORTAR_TEST_MOVE_NEW", m.new.as_str())
-        .env("MORTAR_TEST_MOVE_PROGRAM", &shim).env("MORTAR_TEST_MOVE_MARKER", &marker);
+    let shim_dir = m.f.common.join("folder-move-shim");
+    // Shared run_with_kill_gate owns the FIFO/wait/reaped-ack protocol; the worker's Git finds the shim first on its
+    // PATH. gitio::folder_move runs a `read-tree` to peel each of the old and new trees, then the dry run
+    // `read-tree --no-sparse-checkout -n -m -u`, then the real move `read-tree -m -u`. The shim keys on the real
+    // move's flags, not on how many read-trees come before it, and kills the worker after that call succeeds.
+    let mut command = shim_child("moves::move_folder_crash_worker", &shim_dir, KILL_AFTER_REAL_MOVE);
+    command.env("WUJI_TEST_MOVE_REPO", &m.f.repo.path)
+        .env("WUJI_TEST_MOVE_FOLDER", &m.folder).env("WUJI_TEST_MOVE_COMMON", &m.f.common)
+        .env("WUJI_TEST_MOVE_OLD", m.f.head.as_str()).env("WUJI_TEST_MOVE_NEW", m.new.as_str());
     let output = run_with_kill_gate(&mut command, &m.f.common).unwrap();
     assert_eq!(output.status.signal(), Some(9), "{output:?}");
-    assert_eq!(fs::read(marker).unwrap(), b"folder-moved-before-branch-op\n");
     assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), Some(m.f.head.clone()));
     assert_eq!(run(&m.local, &["write-tree"]), run(&m.f.git, &["rev-parse", &format!("{}^{{tree}}", m.new)]));
     assert_eq!(fs::read(m.folder.join("kit/zone/file")).unwrap(), b"moved new bytes\n");
     assert_eq!(fs::read(m.folder.join("kit/zone/new")).unwrap(), b"new path bytes\n");
     assert!(!m.folder.join("kit/zone/conflict").exists());
     assert_eq!(m.log(), before_log, "crash was before any branch-op Intent, not merely before update-ref");
-    let held = decode_lock_record(&fs::read_to_string(m.f.common.join("mortar/locks/join-red.lock")).unwrap()).unwrap();
+    let held = decode_lock_record(&fs::read_to_string(m.f.common.join("wuji/locks/join-red.lock")).unwrap()).unwrap();
     assert_eq!(held.key, "move-folder-caller");
     assert!(!KillPidProbe.pid_alive(held.pid), "worker was actually reaped");
     m.move_saved(true).unwrap();
@@ -202,17 +214,17 @@ fi
     assert_eq!(m.observe(), after);
 }
 
+// Unix only: SIGKILL of the worker and run_with_kill_gate's mkfifo gate.
+#[cfg(unix)]
 #[test]
 #[ignore = "actual killed folder-move worker, invoked and reaped by the crash parent"]
 fn move_folder_crash_worker() {
+    use super::move_support::caller_move;
+    use gitio::{Git, Oid};
     let path = |name| PathBuf::from(std::env::var_os(name).unwrap());
-    let mut git = Git::new(path("MORTAR_TEST_MOVE_REPO"));
-    git.program = path("MORTAR_TEST_MOVE_PROGRAM");
-    git.env.push(("GIT_CONFIG_NOSYSTEM".into(), "1".into()));
-    git.env.push(("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()));
-    git.env.push(("MORTAR_TEST_WORKER_PID".into(), std::process::id().to_string().into()));
-    let old = Oid::parse(&std::env::var("MORTAR_TEST_MOVE_OLD").unwrap()).unwrap();
-    let new = Oid::parse(&std::env::var("MORTAR_TEST_MOVE_NEW").unwrap()).unwrap();
-    caller_move(&git, &path("MORTAR_TEST_MOVE_COMMON"), &path("MORTAR_TEST_MOVE_FOLDER"), &old, &new, true).unwrap();
+    let git = Git::new(path("WUJI_TEST_MOVE_REPO"));
+    let old = Oid::parse(&std::env::var("WUJI_TEST_MOVE_OLD").unwrap()).unwrap();
+    let new = Oid::parse(&std::env::var("WUJI_TEST_MOVE_NEW").unwrap()).unwrap();
+    caller_move(&git, &path("WUJI_TEST_MOVE_COMMON"), &path("WUJI_TEST_MOVE_FOLDER"), &old, &new, true).unwrap();
     panic!("real worker must be killed before branch-op creation");
 }

@@ -1,4 +1,4 @@
-//! The report of an `mr would-merge` that land's would_merge answered.
+//! The report of a `ccwuji would-merge` that land's would_merge answered.
 
 use land::{Squash, WouldMerge};
 
@@ -9,7 +9,7 @@ const VERB: &str = "would-merge";
 const NOTHING_MOVED: &str = "no ref moved and no commit was written";
 
 /// - Yes: exit 0 "merges"; next lands the squash's commit. Fields change_id and commit.
-/// - No: exit 2 "conflict", each conflicting file on its own line, owner the change's zone; next is
+/// - No: exit 1 "conflict", each conflicting file on its own line, owner the change's zone; next is
 ///   CHANGE_CONFLICT_NEXT. Fields change_id, commit and files.
 ///
 /// Both say no ref moved and no commit was written (git's trial merge writes tree objects nothing keeps).
@@ -29,7 +29,7 @@ pub fn would_merge_report(squash: &Squash, answer: &WouldMerge) -> Report {
                 NOTHING_MOVED.to_string(),
             ],
             owner: None,
-            next: format!("mr land {commit} --actor <name>"),
+            next: format!("ccwuji land {commit} --actor <name>"),
             fields,
         },
         WouldMerge::No { files } => {

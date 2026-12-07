@@ -1,31 +1,31 @@
-//! Thirteen owed Land -> Oplog JSON/Gitio ID codec cases, through PUBLIC land/back_out/publish and real files.
+//! Eleven Land -> Oplog JSON/Gitio ID codec cases, through public checked land/publish and back_out_batch.
+//! Real files and an explicit empty evidence rule keep these cases about the state codec.
 //! The two writer fixtures are narrowed to reachable quote/backslash zones (unicode also retained).
 //! Newline/control-character zones cannot reach today's public writer and are NOT owed; no codec API is exposed.
 //! Decoder refusals still use hand-written malformed files. No private production source is copied or included.
-use crate::{owed_ops::{locked, raw, refs}, support::Fixture};
-use gitio::{Oid, RunOpts};
-use land::{BackOutAnswer, LandAnswer, LandError, LandingStateError, PublishAnswer, Squash};
+use crate::{owed_ops::{locked, raw, refs}, support::{commit, git_out, require_evidence_done, require_publish_done, Fixture, REQUIRE_NONE}};
+use gitio::Oid;
+use land::{BatchBackOutAnswer, BatchLandAnswer, LandError, LandingStateError, PublishAnswer, Squash};
 use oplog::ChangeId;
 use std::{fs, path::PathBuf};
 
 const CID: &str = "klmnopqrstuvwxyzklmnopqrstuvwxyz";
 const INTEGRATION: &str = "refs/heads/integration";
-struct State { f: Fixture, squash: Squash, origin: Oid, integration: Oid, path: PathBuf }
+struct State { f: Fixture, squash: Squash, origin: Oid, integration: Oid, path: PathBuf, zone: String }
 impl State {
     fn new(zone: &str) -> Self {
-        let f = Fixture::new(); let base = f.git.read_ref("refs/heads/main").unwrap().unwrap();
+        let f = Fixture::new(); let at = f.git.repo.as_path(); let base = f.git.read_ref("refs/heads/main").unwrap().unwrap();
         let base_tree = f.git.commit_info(&base).unwrap().tree;
         let source_tree = f.git.commit_info(&f.source).unwrap().tree;
-        let origin = f.git.commit_tree(&base_tree, std::slice::from_ref(&base), "independent origin\n", None, None).unwrap();
-        let message = format!("fixture squash\n\nMortar-Change-Id: {CID}\nMortar-Zone: {zone}\n");
-        let commit = f.git.commit_tree(&source_tree, &[base], &message, None, None).unwrap();
-        let squash = Squash { commit, change_id: ChangeId::parse(CID).unwrap(), source: f.source.clone(), requests: vec![] };
-        // Independent Git object oracle: origin adds no file change, so merge tree is the source tree.
-        let integration = f.git.commit_tree(&source_tree, &[origin.clone(), squash.commit.clone()],
-            &format!("land {CID} ({zone})\n"), None, None).unwrap();
+        let origin = commit(at, &base_tree, std::slice::from_ref(&base), "independent origin\n");
+        let message = format!("fixture squash\n\nWuji-Change-Id: {CID}\nWuji-Zone: {zone}\n");
+        let squash = Squash { commit: commit(at, &source_tree, &[base], &message), change_id: ChangeId::parse(CID).unwrap(), source: f.source.clone(), requests: vec![] };
+        // The integration a hand-written state names, built without Land: origin adds no file change, so the merge
+        // tree is the source tree.
+        let integration = commit(at, &source_tree, &[origin.clone(), squash.commit.clone()], &format!("land {CID} ({zone})\n"));
         assert_ne!(squash.commit, origin); assert_ne!(integration, origin); assert_ne!(integration, squash.commit);
         raw(&f, &["update-ref", "refs/heads/main", origin.as_str()]); raw(&f, &["update-ref", INTEGRATION, origin.as_str()]);
-        let path = f.common.join("mortar/landing.json"); Self { f, squash, origin, integration, path }
+        let path = f.common.join("wuji").join("landing.json"); Self { f, squash, origin, integration, path, zone: zone.into() }
     }
     // Literal JSON layout + controlled input values; deliberately no call to either kit's string encoder.
     fn text(&self, literal_json_zone: &str) -> String {
@@ -36,14 +36,18 @@ impl State {
         fs::create_dir_all(self.path.parent().unwrap()).unwrap(); fs::write(&self.path, text).unwrap();
     }
     fn observe(&self) -> (Vec<u8>, Option<Vec<u8>>) {
-        (self.f.git.run(&["for-each-ref", "--format=%(refname) %(objectname)"], &RunOpts::default()).unwrap().stdout,
+        (git_out(&self.f.git.repo, &["for-each-ref", "--format=%(refname) %(objectname)"], None),
             fs::read(oplog::oplog_path(&self.f.common)).ok())
     }
-    fn write_via_land(&self) {
-        match locked(&self.f, || land::land(&self.f.git, &refs(), &self.squash, "state-rit")) {
-            LandAnswer::Landed { integration } => assert_eq!(integration, self.integration),
-            other => panic!("expected real merge landing: {other:?}"),
-        }
+    // Land's merge carries the time it ran, so it is checked by its tree, parents and message, then stored as the
+    // integration the state names.
+    fn write_via_land(&mut self) {
+        let answer = locked(&self.f, || land::land_batch_checked(&self.f.git, &refs(), &self.squash, "state-rit", Some(&REQUIRE_NONE)).map(require_evidence_done));
+        let BatchLandAnswer::Landed { integration } = answer else { panic!("expected real merge landing: {answer:?}") };
+        let made = self.f.git.commit_info(&integration).unwrap();
+        assert_eq!((made.tree, made.parents, made.message), (self.f.git.commit_info(&self.f.source).unwrap().tree,
+            vec![self.origin.clone(), self.squash.commit.clone()], format!("land {CID} ({})\n", self.zone)));
+        self.integration = integration;
         assert_eq!(self.f.git.read_ref(INTEGRATION).unwrap(), Some(self.integration.clone()));
     }
     fn seed_for_read(&self, text: &str) {
@@ -51,21 +55,20 @@ impl State {
     }
     fn assert_public_read(&self, text: &str, zone_ref: Option<&str>) {
         assert_eq!(fs::read(&self.path).unwrap(), text.as_bytes()); let before = self.observe();
-        match locked(&self.f, || land::land(&self.f.git, &refs(), &self.squash, "state-rit")) {
-            LandAnswer::Landed { integration } => assert_eq!(integration, self.integration),
+        match locked(&self.f, || land::land_batch_checked(&self.f.git, &refs(), &self.squash, "state-rit", Some(&REQUIRE_NONE)).map(require_evidence_done)) {
+            BatchLandAnswer::Landed { integration } => assert_eq!(integration, self.integration),
             other => panic!("decoded squash/integration must select repeat: {other:?}"),
         }
-        let another = Squash { commit: self.f.source.clone(), ..self.squash.clone() };
-        assert_ne!(another.commit, self.squash.commit);
-        match locked(&self.f, || land::land(&self.f.git, &refs(), &another, "state-rit")) {
-            LandAnswer::Busy { change_id } => assert_eq!(change_id.as_str(), CID),
-            other => panic!("decoded change ID must be reported busy: {other:?}"),
-        }
+        let tree = self.f.git.commit_info(&self.f.source).unwrap().tree;
+        let another = Squash { commit: commit(&self.f.git.repo, &tree, std::slice::from_ref(&self.squash.commit),
+            &format!("another squash\n\nWuji-Change-Id: {CID}\nWuji-Zone: {}\n", self.zone)), ..self.squash.clone() }; assert_ne!(another.commit, self.squash.commit);
+        assert_eq!(locked(&self.f, || land::land_batch_checked(&self.f.git, &refs(), &another, "state-rit", Some(&REQUIRE_NONE)).map(require_evidence_done)),
+            BatchLandAnswer::ZoneInBatch { zone: self.zone.clone(), change_id: ChangeId::parse(CID).unwrap() });
         assert_eq!(self.observe(), before); assert_eq!(fs::read(&self.path).unwrap(), text.as_bytes());
-        match locked(&self.f, || land::back_out(&self.f.git, &refs(), "state-rit")) {
-            BackOutAnswer::BackedOut { change_id } => assert_eq!(change_id.as_str(), CID),
-            other => panic!("expected decoded origin and change ID in back-out: {other:?}"),
-        }
+        assert_eq!(locked(&self.f, || land::back_out_batch(&self.f.git, &refs(), "state-rit")),
+            BatchBackOutAnswer::BackedOut {
+                change_id: ChangeId::parse(CID).unwrap(), change_ids: vec![ChangeId::parse(CID).unwrap()],
+            });
         assert_eq!(self.f.git.read_ref(INTEGRATION).unwrap(), Some(self.origin.clone())); assert!(!self.path.exists());
         if let Some(zone_ref) = zone_ref {
             // A second real read observes decoded zone/squash via the cleanup ref. Local origin already new:
@@ -73,18 +76,18 @@ impl State {
             self.seed(text); raw(&self.f, &["update-ref", "refs/heads/main", self.integration.as_str()]);
             raw(&self.f, &["update-ref", INTEGRATION, self.integration.as_str()]);
             raw(&self.f, &["update-ref", zone_ref, self.squash.commit.as_str()]);
-            raw(&self.f, &["update-ref", "refs/mortar/squash/decoy", self.squash.commit.as_str()]);
-            assert_eq!(locked(&self.f, || land::publish(&self.f.git, &refs(), "state-rit")),
+            raw(&self.f, &["update-ref", "refs/wuji/squash/decoy", self.squash.commit.as_str()]);
+            assert_eq!(locked(&self.f, || land::publish_with_push_checked(&self.f.git, &refs(), "state-rit", true, Some(&REQUIRE_NONE)).map(require_publish_done)),
                 PublishAnswer::Published { origin: self.integration.clone() });
             assert_eq!(self.f.git.read_ref(zone_ref).unwrap(), None);
-            assert_eq!(self.f.git.read_ref("refs/mortar/squash/decoy").unwrap(), Some(self.squash.commit.clone()));
+            assert_eq!(self.f.git.read_ref("refs/wuji/squash/decoy").unwrap(), Some(self.squash.commit.clone()));
             assert!(!self.path.exists());
             assert!(oplog::read_op_log(&self.f.common).unwrap().records.iter().all(|r| r.kind != "publish-push"));
         }
     }
     fn refusal(&self, text: &str) -> String {
         self.seed(text); let before = self.observe();
-        let outcome = locked(&self.f, || Ok::<_, LandError>(land::land(&self.f.git, &refs(), &self.squash, "state-rit")));
+        let outcome = locked(&self.f, || Ok::<_, LandError>(land::land_batch_checked(&self.f.git, &refs(), &self.squash, "state-rit", Some(&REQUIRE_NONE)).map(require_evidence_done)));
         assert_eq!(self.observe(), before); assert_eq!(fs::read(&self.path).unwrap(), text.as_bytes());
         assert!(!self.path.with_file_name("landing.json.tmp").exists());
         match outcome {
@@ -95,30 +98,19 @@ impl State {
 }
 
 #[test]
-fn rit_a_state_is_one_object_in_key_order_with_a_trailing_newline() {
-    let s = State::new("land"); s.write_via_land(); let expected = s.text("land");
-    assert_eq!(fs::read(&s.path).unwrap(), expected.as_bytes());
-    s.assert_public_read(&expected, Some("refs/mortar/squash/land"));
-}
-#[test]
-fn rit_a_zone_needing_reachable_escapes_is_escaped_and_read_back() {
-    let s = State::new("a\"b\\c"); s.write_via_land(); let expected = s.text(r#"a\"b\\c"#);
-    assert_eq!(fs::read(&s.path).unwrap(), expected.as_bytes()); s.assert_public_read(&expected, None);
-}
-#[test]
 fn rit_hand_written_text_reads_into_every_publicly_observable_field() {
     let s = State::new("land"); let text = s.text("land"); s.seed_for_read(&text);
-    s.assert_public_read(&text, Some("refs/mortar/squash/land"));
+    s.assert_public_read(&text, Some("refs/wuji/squash/land"));
 }
 #[test]
 fn rit_the_trailing_newline_is_optional() {
     let s = State::new("land"); let text = s.text("land"); let text = text.strip_suffix('\n').unwrap();
-    s.seed_for_read(text); s.assert_public_read(text, Some("refs/mortar/squash/land"));
+    s.seed_for_read(text); s.assert_public_read(text, Some("refs/wuji/squash/land"));
 }
 #[test]
 fn rit_escapes_encode_never_writes_are_read_as_json() {
     let s = State::new("land/x"); let text = s.text(r#"land\/x"#); s.seed_for_read(&text);
-    s.assert_public_read(&text, Some("refs/mortar/squash/land/x"));
+    s.assert_public_read(&text, Some("refs/wuji/squash/land/x"));
 }
 #[test]
 fn rit_a_missing_landing_state_key_is_refused() {
@@ -166,9 +158,9 @@ fn rit_a_landing_state_string_that_ends_early_is_refused_saying_why() {
 }
 #[test]
 fn rit_every_public_writer_state_round_trips_with_reachable_zone_inputs() {
-    for (zone, json_zone, zone_ref) in [("land", "land", Some("refs/mortar/squash/land")),
+    for (zone, json_zone, zone_ref) in [("land", "land", Some("refs/wuji/squash/land")),
         ("a\"b\\c", r#"a\"b\\c"#, None), ("zone \"q\" \\ é", r#"zone \"q\" \\ é"#, None)] {
-        let s = State::new(zone); s.write_via_land(); let expected = s.text(json_zone);
+        let mut s = State::new(zone); s.write_via_land(); let expected = s.text(json_zone);
         assert_eq!(fs::read(&s.path).unwrap(), expected.as_bytes()); s.assert_public_read(&expected, zone_ref);
     }
 }

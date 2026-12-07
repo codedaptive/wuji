@@ -1,133 +1,112 @@
-//! Git::push to a local bare remote made inside the test repository: new, up to date, forced under a matching lease,
-//! stale lease, Absent lease on an existing ref, non-fast-forward unleased, delete, remote hook refusals (results in
-//! request order), a local pre-push refusal, and MORTAR_OP from Git.env seen by the remote's hook. Each push that moved
-//! or refused a ref is checked against the remote's refs read with plain git.
+//! Git::push_labelled to a local bare remote made inside the test repository: the label reaches the local pre-push
+//! and the remote's pre-receive hook through ccvcslib, on a push and an atomic push, and with no label neither hook
+//! sees one; an atomic push moves every ref or none; a remote that does not take atomic pushes is an error and moves
+//! nothing. The remote's refs are read with plain git. The atomic tests set their starting refs with plain git; the
+//! label test sets its refs with push_labelled.
 use crate::fixture::{commit, repo, tree};
-use crate::support::GitRepo;
-use gitio::{Git, Oid, PushLease, PushOutcome, PushRef, PushRefusal, RunOpts};
+use crate::support::{raw_opts, GitRepo};
+use gitio::{Git, Oid, OperationLabel, PushLease, PushOutcome, PushRefusal, PushRef};
 use std::fs;
+// Unix only: an exec bit; git for Windows runs a #!/bin/sh hook with its own sh without one.
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
-
-/// The local repository, a Git on the bare remote, the remote's path as push's remote argument, and three commits:
-/// `first`, `next` on top of it, and `other`, a sibling of `next`, so moving next to other is not a fast-forward.
-struct Setup {
-    local: GitRepo,
-    bare: Git,
-    remote: String,
-    first: Oid,
-    next: Oid,
-    other: Oid,
-}
-
-fn setup() -> Setup {
-    let local = repo();
-    let path = local.path.join("remote.git");
-    local.git.run(&["init", "-q", "--bare", path.to_str().unwrap()], &RunOpts::default()).unwrap();
-    let first = commit(&local.git, &tree(&local.git, &[("a", b"1\n")]), &[], "first\n");
-    let next = commit(&local.git, &tree(&local.git, &[("a", b"2\n")]), std::slice::from_ref(&first), "next\n");
-    let other = commit(&local.git, &tree(&local.git, &[("a", b"3\n")]), std::slice::from_ref(&first), "other\n");
-    let bare = Git { repo: path.clone(), ..local.git.clone() };
-    Setup { remote: path.to_str().unwrap().to_string(), local, bare, first, next, other }
-}
+use testkit::{raw_git, raw_git_output};
 
 /// The remote's value of `refname` read with plain git; None when rev-parse answers exit 1 (no such ref).
 fn on_remote(bare: &Git, refname: &str) -> Option<Oid> {
-    let opts = RunOpts { answer_codes: vec![1], read_only: true, ..RunOpts::default() };
-    let out = bare.run(&["rev-parse", "--verify", "--quiet", refname], &opts).unwrap();
-    (out.status == 0).then(|| Oid::parse(String::from_utf8(out.stdout).unwrap().trim_end()).unwrap())
-}
-
-fn to(refname: &str, new: Option<&Oid>, lease: PushLease) -> PushRef {
-    PushRef { refname: refname.into(), new: new.cloned(), lease }
+    let out = raw_git_output(&bare.repo, &["rev-parse", "--verify", "--quiet", refname], &raw_opts());
+    match out.status.code() {
+        Some(0) => Some(Oid::parse(String::from_utf8(out.stdout).unwrap().trim_end()).unwrap()),
+        Some(1) => None,
+        code => panic!("rev-parse {refname} exited {code:?}: {}", String::from_utf8_lossy(&out.stderr)),
+    }
 }
 
 fn hook(dir: &Path, name: &str, body: &str) {
     fs::create_dir_all(dir).unwrap();
     let path = dir.join(name);
     fs::write(&path, format!("#!/bin/sh\n{body}")).unwrap();
+    // Unix only: an exec bit; git for Windows runs a #!/bin/sh hook with its own sh without one.
+    #[cfg(unix)]
     fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
 }
 
-/// The local Git with MORTAR_OP=x1 added to its env, as oplog's op_git adds it for an op's ref moves.
-fn with_op(git: &Git) -> Git {
-    let mut git = git.clone();
-    git.env.push(("MORTAR_OP".into(), "x1".into()));
-    git
+#[test]
+fn push_labelled_passes_the_label_to_local_and_remote_hooks() {
+    let local = repo();
+    let path = local.path.join("remote.git");
+    raw_git(&local.git.repo, &["init", "-q", "--bare", path.to_str().unwrap()], &raw_opts());
+    let first = commit(&local.git, &tree(&local.git, &[("a", b"1\n")]), &[], "first\n");
+    let bare = Git::new(&path);
+    let remote = path.to_str().unwrap();
+    let local_seen = local.path.join("local-label");
+    let remote_seen = local.path.join("remote-label");
+    hook(&local.path.join(".git/hooks"), "pre-push", &format!("printf '%s\\n' \"$WUJI_OP\" >> '{}'\n", local_seen.display()));
+    hook(&bare.repo.join("hooks"), "pre-receive", &format!("printf '%s\\n' \"$WUJI_OP\" >> '{}'\n", remote_seen.display()));
+    let label = OperationLabel { name: "WUJI_OP".into(), value: "op-123".into() };
+    for (refname, label, atomic, expected) in [
+        ("refs/heads/labelled", Some(&label), false, "op-123\n"),
+        ("refs/heads/unlabelled", None, false, "\n"),
+        ("refs/heads/atomic-labelled", Some(&label), true, "op-123\n"),
+    ] {
+        fs::write(&local_seen, "").unwrap();
+        fs::write(&remote_seen, "").unwrap();
+        let refs = [PushRef { refname: refname.into(), new: Some(first.clone()), lease: PushLease::Unleased }];
+        let outcomes = local.git.push_labelled(remote, &refs, label, atomic).unwrap();
+        assert_eq!(outcomes, vec![PushOutcome::Pushed], "{refname}");
+        assert_eq!(on_remote(&bare, refname), Some(first.clone()), "{refname}");
+        assert_eq!(fs::read_to_string(&local_seen).unwrap(), expected, "local: {refname}");
+        assert_eq!(fs::read_to_string(&remote_seen).unwrap(), expected, "remote: {refname}");
+    }
+}
+
+/// A local repository with a bare remote inside it holding `refs/heads/a` and `refs/heads/b` at its first commit, set
+/// with plain git; answers the repository, the remote, the first commit and a second one on top of it.
+fn remote_with_two_refs() -> (GitRepo, Git, Oid, Oid) {
+    let local = repo();
+    let path = local.path.join("remote.git");
+    raw_git(&local.git.repo, &["init", "-q", "--bare", path.to_str().unwrap()], &raw_opts());
+    let first = commit(&local.git, &tree(&local.git, &[("a", b"1\n")]), &[], "first\n");
+    let second = commit(&local.git, &tree(&local.git, &[("a", b"2\n")]), std::slice::from_ref(&first), "second\n");
+    for name in ["refs/heads/a", "refs/heads/b"] {
+        let spec = format!("{}:{name}", first.as_str());
+        raw_git(&local.git.repo, &["push", "-q", path.to_str().unwrap(), &spec], &raw_opts());
+    }
+    (local, Git::new(&path), first, second)
 }
 
 #[test]
-fn push_creates_answers_up_to_date_and_forces_under_a_matching_lease() {
-    let s = setup();
-    let new = [to("refs/heads/main", Some(&s.first), PushLease::Unleased), to("refs/heads/side", Some(&s.next), PushLease::Unleased)];
-    assert_eq!(s.local.git.push(&s.remote, &new).unwrap(), vec![PushOutcome::Pushed, PushOutcome::Pushed]);
-    assert_eq!(on_remote(&s.bare, "refs/heads/main"), Some(s.first.clone()));
-    assert_eq!(on_remote(&s.bare, "refs/heads/side"), Some(s.next.clone()));
-    let same = [to("refs/heads/main", Some(&s.first), PushLease::Unleased)];
-    assert_eq!(s.local.git.push(&s.remote, &same).unwrap(), vec![PushOutcome::UpToDate]);
-    let forced = [to("refs/heads/side", Some(&s.other), PushLease::At(s.next.clone()))];
-    assert_eq!(s.local.git.push(&s.remote, &forced).unwrap(), vec![PushOutcome::Pushed]);
-    assert_eq!(on_remote(&s.bare, "refs/heads/side"), Some(s.other.clone()));
-}
-
-#[test]
-fn push_refuses_a_stale_lease_an_absent_lease_and_a_non_fast_forward_moving_nothing() {
-    let s = setup();
-    let seed = [to("refs/heads/main", Some(&s.next), PushLease::Unleased)];
-    assert_eq!(s.local.git.push(&s.remote, &seed).unwrap(), vec![PushOutcome::Pushed]);
-    let cases = [
-        (PushLease::At(s.first.clone()), PushRefusal::StaleLease),
-        (PushLease::Absent, PushRefusal::StaleLease),
-        (PushLease::Unleased, PushRefusal::NonFastForward),
-    ];
-    for (lease, why) in cases {
-        let moved = [to("refs/heads/main", Some(&s.other), lease.clone())];
-        assert_eq!(s.local.git.push(&s.remote, &moved).unwrap(), vec![PushOutcome::Refused(why)], "{lease:?}");
-        assert_eq!(on_remote(&s.bare, "refs/heads/main"), Some(s.next.clone()), "{lease:?}");
+fn atomic_push_labelled_moves_every_ref_or_none() {
+    let stale = PushRefusal::StaleLease;
+    let atomic_failed = PushRefusal::Other("atomic push failed".into());
+    // Each row: whether b's lease names the second commit (stale: the remote holds the first), the outcomes for a
+    // then b, and whether both refs move to the second commit. a's lease is always good.
+    for (case, b_at_second, expected, moved) in [
+        ("good leases", false, vec![PushOutcome::Pushed, PushOutcome::Pushed], true),
+        ("b stale", true, vec![PushOutcome::Refused(atomic_failed), PushOutcome::Refused(stale)], false),
+    ] {
+        let (local, bare, first, second) = remote_with_two_refs();
+        let b_lease = if b_at_second { second.clone() } else { first.clone() };
+        let refs = [
+            PushRef { refname: "refs/heads/a".into(), new: Some(second.clone()), lease: PushLease::At(first.clone()) },
+            PushRef { refname: "refs/heads/b".into(), new: Some(second.clone()), lease: PushLease::At(b_lease) },
+        ];
+        let remote = bare.repo.to_str().unwrap();
+        assert_eq!(local.git.push_labelled(remote, &refs, None, true).unwrap(), expected, "{case}");
+        let held = if moved { &second } else { &first };
+        for name in ["refs/heads/a", "refs/heads/b"] {
+            assert_eq!(on_remote(&bare, name).as_ref(), Some(held), "{case}: {name}");
+        }
     }
 }
 
 #[test]
-fn push_deletes_and_refuses_a_delete_under_a_stale_lease() {
-    let s = setup();
-    let seed = [to("refs/heads/main", Some(&s.first), PushLease::Unleased), to("refs/heads/side", Some(&s.next), PushLease::Unleased)];
-    s.local.git.push(&s.remote, &seed).unwrap();
-    let stale = [to("refs/heads/side", None, PushLease::At(s.first.clone()))];
-    assert_eq!(s.local.git.push(&s.remote, &stale).unwrap(), vec![PushOutcome::Refused(PushRefusal::StaleLease)]);
-    assert_eq!(on_remote(&s.bare, "refs/heads/side"), Some(s.next.clone()));
-    let delete = [to("refs/heads/main", None, PushLease::Unleased)];
-    assert_eq!(s.local.git.push(&s.remote, &delete).unwrap(), vec![PushOutcome::Pushed]);
-    assert_eq!(on_remote(&s.bare, "refs/heads/main"), None);
-}
-
-#[test]
-fn push_answers_remote_hook_refusals_per_ref_in_request_order_and_the_hook_sees_mortar_op() {
-    let s = setup();
-    let seen = s.local.path.join("op-seen");
-    let hooks = s.bare.repo.join("hooks");
-    let pre_receive = format!(
-        "printf '%s\\n' \"$MORTAR_OP\" >> '{}'\nwhile read old new ref; do\n  [ \"$ref\" = refs/heads/hooked ] && exit 1\ndone\nexit 0\n",
-        seen.display()
-    );
-    hook(&hooks, "pre-receive", &pre_receive);
-    hook(&hooks, "update", "[ \"$1\" = refs/heads/blocked ] && exit 1\nexit 0\n");
-    let git = with_op(&s.local.git);
-    let hooked = [to("refs/heads/hooked", Some(&s.first), PushLease::Unleased)];
-    assert_eq!(git.push(&s.remote, &hooked).unwrap(), vec![PushOutcome::Refused(PushRefusal::Hook)]);
-    assert_eq!(on_remote(&s.bare, "refs/heads/hooked"), None);
-    assert_eq!(fs::read_to_string(&seen).unwrap(), "x1\n");
-    let two = [to("refs/heads/blocked", Some(&s.first), PushLease::Unleased), to("refs/heads/ok2", Some(&s.first), PushLease::Unleased)];
-    assert_eq!(git.push(&s.remote, &two).unwrap(), vec![PushOutcome::Refused(PushRefusal::Hook), PushOutcome::Pushed]);
-    assert_eq!(on_remote(&s.bare, "refs/heads/blocked"), None);
-    assert_eq!(on_remote(&s.bare, "refs/heads/ok2"), Some(s.first.clone()));
-}
-
-#[test]
-fn push_returns_a_local_pre_push_refusal_as_an_error_with_the_hooks_stderr() {
-    let s = setup();
-    hook(&s.local.path.join(".git/hooks"), "pre-push", "echo \"guard says no op=$MORTAR_OP\" >&2\nexit 1\n");
-    let main = [to("refs/heads/main", Some(&s.first), PushLease::Unleased)];
-    let err = with_op(&s.local.git).push(&s.remote, &main).unwrap_err();
-    assert!(err.stderr.contains("guard says no op=x1\n"), "{}", err.stderr);
-    assert_eq!(on_remote(&s.bare, "refs/heads/main"), None);
+fn atomic_push_labelled_to_a_remote_without_atomic_is_an_error_and_moves_nothing() {
+    let (local, bare, first, second) = remote_with_two_refs();
+    raw_git(&bare.repo, &["config", "receive.advertiseAtomic", "false"], &raw_opts());
+    let refs = [PushRef { refname: "refs/heads/a".into(), new: Some(second), lease: PushLease::At(first.clone()) }];
+    let err = local.git.push_labelled(bare.repo.to_str().unwrap(), &refs, None, true).unwrap_err();
+    assert!(err.stderr.contains("does not support --atomic push"), "{err:?}");
+    assert_eq!(on_remote(&bare, "refs/heads/a"), Some(first));
 }

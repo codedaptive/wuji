@@ -2,8 +2,8 @@
 //! sparse worktree at <dir>/try-<k>.
 //! No unit test: it takes a lock, appends to the op log, runs git and writes files. request_branch_tests,
 //! attempt_branch_tests, attempt_path_tests, sparse_paths_tests, plan_attempts_tests, branch_op_tests,
-//! branch_step_after_tests, repeat_decision_tests, skip_refill_tests, refill_cone_tests, branch_holder_tests and
-//! attach_head_request_tests cover its decisions. tests/folders/attempts_make.rs covers, in a throwaway repository:
+//! branch_step_after_tests, repeat_decision_tests, skip_refill_tests, refill_cone_tests and branch_holder_tests
+//! cover its decisions. tests/folders/attempts_make.rs covers, in a throwaway repository:
 //! the request branch and attempt branches try/<zone>/<request>/1..n all exist together, each folder at
 //! <dir>/try-<k> on its branch at the request tip with an Attempt(k) record, and n folder-branch ops are logged; a
 //! repeat makes nothing new and returns the same records; n = 0 is Plan; a missing request branch is
@@ -18,7 +18,8 @@ use crate::record::FolderRecord;
 /// setup.path, and returns their records in k order. The names and the cone are checked first. Under the folders
 /// lock, keyed `folders:attempts:req/<zone>/<request>`: reads the request branch's tip (absent:
 /// RequestBranchMissing), plans the attempts with plan_attempts (n == 0 is Plan), then makes or refills each in k
-/// order through make_or_refill at attempt_path(setup.path, k), with setup's floor, sweep, disk, pids and actor. A
+/// order through make_or_refill at attempt_path(setup.path, k), with setup's floor, sweep, disk, pids and actor;
+/// a new attempt folder gets git's lock file, then its record with the folder's volume. A
 /// refusal at attempt j leaves attempts 1..j-1 made; a repeat finds those, refills them, and makes the rest.
 ///
 /// The caller runs oplog::recover first, as apply requires.
@@ -51,7 +52,7 @@ pub fn make_attempts(
                     pids: setup.pids,
                     actor: setup.actor.clone(),
                 };
-                make_or_refill(&attempt, &common, planned.record, &planned.branch, &tip, &cone)
+                make_or_refill(&attempt, &common, planned.record, &[], &planned.branch, &tip, &cone)
             })
             .collect()
     })

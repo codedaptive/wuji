@@ -1,54 +1,64 @@
-//! A merge landing killed by SIGKILL before or after its one update-ref (the testkit crash shim,
-//! held by the kill gate rather than timing), then oplog::recover, then the same land again.
-//! The worker commits with its own committer date, so a repeat that built the merge again would answer a different
-//! commit from the one the landing state names.
+//! A merge landing killed by SIGKILL before or after its update-ref, or a batch's second member killed before its
+//! update-ref (testkit's PATH kill shim, first on the worker's PATH and held by the kill gate rather than timing), then
+//! oplog::recover, then the same land_batch_checked with the empty rule again, or back_out of the batch.
+//! The worker commits with its own committer date, so these cases read the merge it built from landing.json and check
+//! it by tree, parents and message.
 
-use crate::fixture::{git_env, refs, Fixture, ACTOR, ID_A, ORIGIN_FILES, SQUASH_FILES};
+use crate::fixture::{refs, state_text, Fixture, ACTOR, ID_A, ID_B, MERGED_FILES, ORIGIN_FILES, SQUASH_FILES};
+use crate::plain_git::{commit, tree};
+use crate::require_evidence_done::require_evidence_done;
+use crate::require_none::REQUIRE_NONE;
 use gitio::{Git, Oid};
-use land::{land, LandAnswer, Squash};
+use land::{back_out_batch, land_batch_checked, BatchBackOutAnswer, BatchLandAnswer, Squash};
 use oplog::{oplog_path, read_op_log, recover, ChangeId, OpPhase};
 use std::os::unix::process::ExitStatusExt;
 use std::path::PathBuf;
-use testkit::{run_with_kill_gate, test_child, write_git_kill_shim};
+use testkit::{path_with_first, run_with_kill_gate, test_child, write_git_path_kill_shim, KillPoint};
 
-const WORKER_DATE: &str = "2001-02-03T04:05:06+00:00";
-const SHIM: &str = "git-crash-boundary.sh";
-
-/// A merge landing (origin moved past the squash's parent) run by the worker and killed at `stage`.
-fn kill_merge_landing(stage: &str) -> (Fixture, Squash, Oid) {
-    let fx = Fixture::new();
-    let squash = fx.squash(&fx.base, &SQUASH_FILES, ID_A);
-    let origin = fx.move_origin(&ORIGIN_FILES);
-    write_git_kill_shim(&fx.repo.path.join(SHIM)).unwrap();
+/// Runs the worker landing `squash`, killed at its first update-ref (the one that moves integration) at `point`.
+fn kill_land_worker(fx: &Fixture, squash: &Squash, point: KillPoint) {
+    let shim = fx.common.join("kill-shim");
+    std::fs::create_dir(&shim).unwrap();
+    write_git_path_kill_shim(&shim, 1, point).unwrap();
     let mut command = test_child("kills::land_worker").unwrap();
     command
-        .env("MORTAR_TEST_REPO", &fx.repo.path)
-        .env("MORTAR_TEST_SQUASH", squash.commit.as_str())
-        .env("MORTAR_TEST_CHANGE_ID", squash.change_id.as_str())
-        .env("MORTAR_TEST_SOURCE", squash.source.as_str())
-        .env("MORTAR_TEST_CRASH", stage);
+        .env("PATH", path_with_first(&shim))
+        .env("WUJI_TEST_REPO", &fx.repo.path)
+        .env("WUJI_TEST_SQUASH", squash.commit.as_str())
+        .env("WUJI_TEST_CHANGE_ID", squash.change_id.as_str())
+        .env("WUJI_TEST_SOURCE", squash.source.as_str());
     let output = run_with_kill_gate(&mut command, &fx.repo.path).unwrap();
     assert_eq!(
         output.status.signal(),
         Some(9),
-        "worker was not SIGKILLed at {stage}: {:?}\nstdout: {}\nstderr: {}",
+        "worker was not SIGKILLed at {point:?}: {:?}\nstdout: {}\nstderr: {}",
         output.status,
         String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr)
     );
+}
+
+/// A merge landing (origin moved past the squash's parent) run by the worker and killed at `point`.
+fn kill_merge_landing(point: KillPoint) -> (Fixture, Squash, Oid) {
+    let fx = Fixture::new();
+    let squash = fx.squash(&fx.base, &SQUASH_FILES, ID_A);
+    let origin = fx.move_origin(&ORIGIN_FILES);
+    kill_land_worker(&fx, &squash, point);
     (fx, squash, origin)
 }
 
-/// The integration commit landing.json names, after checking every other field against the fixture's values.
+/// The merge commit landing.json names, after checking landing.json is exactly the one-landing state text naming it
+/// and that commit is the merge of `squash` into `origin`: MERGED_FILES, parents origin then squash, land's message.
 fn state_commit(fx: &Fixture, squash: &Squash, origin: &Oid) -> Oid {
-    let text = fx.landing_json().expect("land writes landing.json before its op");
-    let prefix = format!(
-        "{{\"change_id\":\"{ID_A}\",\"zone\":\"land\",\"squash\":\"{}\",\"origin_at_start\":\"{origin}\",\
-         \"integration\":\"",
-        squash.commit
-    );
-    let hex = text.strip_prefix(&prefix).and_then(|rest| rest.strip_suffix("\"}\n"));
-    Oid::parse(hex.unwrap_or_else(|| panic!("landing.json is not this landing's state: {text}"))).unwrap()
+    let text = fx.landing_json().unwrap();
+    let hex = text.split_once(",\"integration\":\"").and_then(|(_, rest)| rest.strip_suffix("\"}\n")).unwrap();
+    let merge = Oid::parse(hex).unwrap();
+    assert_eq!(text, state_text(ID_A, &squash.commit, origin, &merge));
+    let info = fx.git.commit_info(&merge).unwrap();
+    assert_eq!(info.tree, tree(&fx.git, &MERGED_FILES));
+    assert_eq!(info.parents, vec![origin.clone(), squash.commit.clone()]);
+    assert_eq!(info.message, format!("land {ID_A} (land)\n"));
+    merge
 }
 
 fn phases(fx: &Fixture) -> Vec<(String, OpPhase)> {
@@ -57,14 +67,13 @@ fn phases(fx: &Fixture) -> Vec<(String, OpPhase)> {
 
 #[test]
 fn killed_between_state_and_op_recovers_and_the_repeat_lands_the_states_commit() {
-    let (fx, squash, origin) = kill_merge_landing("before");
+    let (fx, squash, origin) = kill_merge_landing(KillPoint::Before);
     let merge = state_commit(&fx, &squash, &origin);
-    assert_eq!(fx.git.commit_info(&merge).unwrap().parents, vec![origin.clone(), squash.commit.clone()]);
     assert_eq!(fx.branch("integration"), origin);
     assert_eq!(phases(&fx), vec![("land".to_string(), OpPhase::Intent)]);
     let closed = recover(&fx.git, &fx.common).unwrap();
     assert_eq!(closed.iter().map(|record| record.phase).collect::<Vec<_>>(), vec![OpPhase::Failed]);
-    assert_eq!(land(&fx.git, &refs(), &squash, ACTOR).unwrap(), LandAnswer::Landed { integration: merge.clone() });
+    assert_eq!(land_batch_checked(&fx.git, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap(), BatchLandAnswer::Landed { integration: merge.clone() });
     assert_eq!(fx.branch("integration"), merge);
     assert_eq!(
         phases(&fx),
@@ -74,34 +83,70 @@ fn killed_between_state_and_op_recovers_and_the_repeat_lands_the_states_commit()
 
 #[test]
 fn killed_after_the_op_recovers_done_and_the_repeat_is_landed_with_no_new_record() {
-    let (fx, squash, origin) = kill_merge_landing("after");
+    let (fx, squash, origin) = kill_merge_landing(KillPoint::After);
     let merge = state_commit(&fx, &squash, &origin);
-    assert_eq!(fx.git.commit_info(&merge).unwrap().parents, vec![origin.clone(), squash.commit.clone()]);
     assert_eq!(fx.branch("integration"), merge);
     assert_eq!(phases(&fx), vec![("land".to_string(), OpPhase::Intent)]);
     let closed = recover(&fx.git, &fx.common).unwrap();
     assert_eq!(closed.iter().map(|record| record.phase).collect::<Vec<_>>(), vec![OpPhase::Done]);
     let log = std::fs::read(oplog_path(&fx.common)).unwrap();
-    assert_eq!(land(&fx.git, &refs(), &squash, ACTOR).unwrap(), LandAnswer::Landed { integration: merge.clone() });
+    assert_eq!(land_batch_checked(&fx.git, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap(), BatchLandAnswer::Landed { integration: merge.clone() });
     assert_eq!(fx.branch("integration"), merge);
     assert_eq!(std::fs::read(oplog_path(&fx.common)).unwrap(), log);
+}
+
+fn kill_second_member() -> (Fixture, Squash, Oid) {
+    let fx = Fixture::new();
+    let first = fx.squash(&fx.base, &SQUASH_FILES, ID_A);
+    assert_eq!(land_batch_checked(&fx.git, &refs(), &first, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap(), BatchLandAnswer::Landed { integration: first.commit.clone() });
+    let message = format!("other squash\n\nWuji-Change-Id: {ID_B}\nWuji-Zone: other\nWuji-Request: r1\n");
+    let second = Squash {
+        commit: commit(&fx.git, &tree(&fx.git, &[("a.txt", "base\n"), ("other.txt", "other\n")]),
+            std::slice::from_ref(&fx.base), &message),
+        change_id: ChangeId::parse(ID_B).unwrap(), source: fx.base.clone(), requests: vec!["r1".into()],
+    };
+    kill_land_worker(&fx, &second, KillPoint::Before);
+    let text = fx.landing_json().unwrap();
+    let prefix = format!("{{\"origin_at_start\":\"{}\",\"landings\":[{{\"change_id\":\"{ID_A}\",\"zone\":\"land\",\"squash\":\"{}\",\"integration\":\"{}\"}},{{\"change_id\":\"{ID_B}\",\"zone\":\"other\",\"squash\":\"{}\",\"integration\":\"", fx.base, first.commit, first.commit, second.commit);
+    let merge = Oid::parse(text.strip_prefix(&prefix).and_then(|s| s.strip_suffix("\"}]}\n")).unwrap()).unwrap();
+    assert_eq!(fx.git.commit_info(&merge).unwrap().parents, vec![first.commit.clone(), second.commit.clone()]);
+    assert_eq!(fx.branch("integration"), first.commit);
+    (fx, second, merge)
+}
+
+#[test]
+fn killed_second_member_recovers_and_repeat_lands_once() {
+    let (fx, second, merge) = kill_second_member();
+    recover(&fx.git, &fx.common).unwrap();
+    assert_eq!(land_batch_checked(&fx.git, &refs(), &second, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap(), BatchLandAnswer::Landed { integration: merge.clone() });
+    assert_eq!(fx.branch("integration"), merge);
+    let done = read_op_log(&fx.common).unwrap().records.into_iter().filter(|r|
+        r.kind == "land" && r.phase == OpPhase::Done && r.reason.starts_with(&format!("land {ID_B} "))).count();
+    assert_eq!(done, 1);
+}
+
+#[test]
+fn killed_second_member_recovers_then_back_out_discards_both() {
+    let (fx, _, _) = kill_second_member();
+    recover(&fx.git, &fx.common).unwrap();
+    assert_eq!(back_out_batch(&fx.git, &refs(), ACTOR).unwrap(), BatchBackOutAnswer::BackedOut {
+        change_id: ChangeId::parse(ID_B).unwrap(),
+        change_ids: vec![ChangeId::parse(ID_A).unwrap(), ChangeId::parse(ID_B).unwrap()],
+    });
+    assert_eq!(fx.branch("integration"), fx.base);
+    assert_eq!(fx.landing_json(), None);
 }
 
 #[test]
 #[ignore = "SIGKILL subprocess entry point; run by the kill cases through test_child"]
 fn land_worker() {
     let var = |key: &str| std::env::var(key).unwrap();
-    let path = PathBuf::from(var("MORTAR_TEST_REPO"));
     let squash = Squash {
-        commit: Oid::parse(&var("MORTAR_TEST_SQUASH")).unwrap(),
-        change_id: ChangeId::parse(&var("MORTAR_TEST_CHANGE_ID")).unwrap(),
-        source: Oid::parse(&var("MORTAR_TEST_SOURCE")).unwrap(),
+        commit: Oid::parse(&var("WUJI_TEST_SQUASH")).unwrap(),
+        change_id: ChangeId::parse(&var("WUJI_TEST_CHANGE_ID")).unwrap(),
+        source: Oid::parse(&var("WUJI_TEST_SOURCE")).unwrap(),
         requests: vec!["r1".to_string()],
     };
-    let mut git = Git::new(&path);
-    git.program = path.join(SHIM);
-    git.env = git_env(WORKER_DATE);
-    git.env.push(("MORTAR_TEST_WORKER_PID".into(), std::process::id().to_string().into()));
-    let answer = land(&git, &refs(), &squash, "worker@host");
-    panic!("the crash shim returned without killing land: {answer:?}");
+    let answer = land_batch_checked(&Git::new(PathBuf::from(var("WUJI_TEST_REPO"))), &refs(), &squash, "worker@host", Some(&REQUIRE_NONE)).map(require_evidence_done);
+    panic!("the kill shim returned without killing land: {answer:?}");
 }
