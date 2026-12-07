@@ -221,6 +221,14 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   `a/`), so ccvcslib's tree-path check refuses them as NotAsStored. A path that is not UTF-8 is refused as
   `GitError::refusal` (no args, no code, stderr `not a UTF-8 path: <path:?>`), the Git failure the Step 2 list
   names. Tests: unit tests of the conversion and the refusal, pure, in `path_text_tests.rs`.
+- **`realpath_forgiving(path: &Path) -> PathBuf`**, public (ADR 0046; cli's `folder remove` uses it to find a gone
+  or unreachable folder's worktree entry, SPEC-folders WO-folders-8 "Which folder", in place of its own copy):
+  `path` as git's strbuf_realpath_forgiving answers it, the way git resolves a relative `gitdir` (`admin_dir`
+  above). The longest prefix that exists is canonicalized (symlinks and `..` resolved there), and the components
+  past it, which do not exist, are appended as written. The answer is in git's form (`git_path`). A path no prefix
+  of which can be canonicalized comes back as given. Either way, on Windows a UTF-8 answer has a forward slash for
+  each backslash, as git prints paths. It never fails. It reads the disk, so its tests are ZITs:
+  `tests/typed/realpath_forgiving.rs`, and `worktree_list`'s relative-gitdir case in `tests/typed/worktrees.rs`.
 - **Every canonical path goes through it** before it is handed to git or compared with a path git gave. `common_dir`
   answers its canonicalized store through `git_path`, so it compares equal to `git_dir`'s answer for the main
   worktree.

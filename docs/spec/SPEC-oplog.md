@@ -11,26 +11,31 @@ Depends on gitio only. Settled calls: S-1, S-2, S-3 in team/settled.md.
   journals a folder's entries itself (SPEC-platforms, ADR 0025).
 - Record: `{op_id, key, kind, actor, reason, at, phase, moves:[{ref, old, new}], values?, result?}`; phase is
   `intent` | `done` | `failed`. `actor` comes from the caller (who asked), `reason` a sentence.
-- `values` (S-89, WO-oplog-12): Op carries `values: Vec<(String, String)>`, name/value pairs the caller sets,
-  written in the intent record, kept in the done record and readable back from the op. The JSON key is omitted
+- `values` (S-89, WO-oplog-12): name/value pairs, `&[(String, String)]`, that the caller passes as their own
+  argument to apply_with_values, apply_protected_with_values and apply_protected_with_step (Op itself carries
+  none). They are written in the intent record, kept in the done record and read back with the record
+  (ValuedOutcome's `values`). The JSON key is omitted
   when empty, so older logs stay byte-identical and older records read as empty. oplog gives the names no meaning.
 - `apply_protected_with_values` (M9 G10, Orc #5067; fix-forward): apply_protected's refusal of a protected ref's
   move that is not a fast-forward (Protected, nothing written), with values recorded as apply_with_values records
   them. join's join-zone-request op uses it (SPEC-join WO-join-7).
-- `apply_protected_with_step(git, common, op, protected, step)` (ADR 0046): apply_protected, with the caller's
-  `step` run after the intent is appended and before the transaction, so a teardown that touches the disk is in the
-  log before it starts. A step that fails closes the intent `failed` as `{outcome: step-refused, why}` (OpResult
-  StepRefused, `why` the error's text), moves no ref, and returns the step's own error. The step is
-  `FnOnce() -> Result<(), OplogError>`: the caller maps its failures into the arms that exist (Git, Io). Every
-  report of a StepRefused result says `refused by its step: <why>` wherever it would report a not-moved one, and
-  never says a ref moved: a step refusal moves nothing, and no other writer moved anything (SPEC-cli 05
-  `ccwuji log`). When the step fails and the failed record cannot
-  be written either, the step's error is still the one returned, the write error is dropped, and the intent stays
-  open for the next recover to close failed not-moved, which is true since no ref moved (as with_lock lets the
-  work's error win over the release's). A done record with the op's key returns its result and runs no step
-  (repeat-safe).
-  recover treats its open intent as any other (all at old: failed not-moved), and the caller's repeat runs the step
-  again, so a step must be safe to repeat. folders' remove and sweep use it (SPEC-folders WO-folders-8).
+- `apply_protected_with_step(git, common, op, protected, values, step) -> ValuedOutcome` (ADR 0046):
+  apply_protected_with_values, with the caller's `step` run after the intent is appended and before the
+  transaction, so a teardown that touches the disk is in the log before it starts. `values` are written in the
+  intent, the done record and a failed step-refused record (folders #9283: SPEC-folders WO-folders-8's teardown
+  writes its evidence in the intent). A done record with the op's key answers Repeated with that record's values
+  and runs no step (repeat-safe).
+  - A step that fails closes the intent `failed` as `{outcome: step-refused, why}` (OpResult StepRefused, `why`
+    the error's text), moves no ref, and returns the step's own error. The step is
+    `FnOnce() -> Result<(), OplogError>`: the caller maps its failures into the arms that exist (Git, Io).
+  - Every report of a StepRefused result says `refused by its step: <why>` wherever it would report a not-moved
+    one, and never says a ref moved: a step refusal moves nothing, and no other writer moved anything (SPEC-cli 05
+    `ccwuji log`).
+  - When the step fails and the failed record cannot be written either, the step's error is still the one
+    returned, the write error is dropped, and the intent stays open for the next recover to close failed
+    not-moved, which is true since no ref moved (as with_lock lets the work's error win over the release's).
+  - recover treats its open intent as any other (all at old: failed not-moved), and the caller's repeat runs the
+    step again, so a step must be safe to repeat. folders' remove and sweep use it (SPEC-folders WO-folders-8).
 - `apply(op)`: (1) if a `done` record with this key exists, return its result and move nothing (repeat-safe);
   (2) append `intent` with every planned move; (3) one gitio `update_refs_labelled` transaction carrying the op
   label (`WUJI_OP=<op id>`), each move with its expected old; (4) append `done` or `failed` (failed names the
