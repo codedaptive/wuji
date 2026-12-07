@@ -63,6 +63,14 @@ fn moved_is_none() {
 }
 
 #[test]
+fn step_refused_is_none() {
+    let refused = OpResult::StepRefused {
+        why: "the guard refused the step".to_string(),
+    };
+    assert!(ref_moved_from(&record(OpPhase::Failed, Some(refused))).is_none());
+}
+
+#[test]
 fn no_result_is_none() {
     assert!(ref_moved_from(&record(OpPhase::Intent, None)).is_none());
 }

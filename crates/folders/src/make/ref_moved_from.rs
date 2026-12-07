@@ -12,6 +12,7 @@ pub(crate) fn ref_moved_from(record: &OpRecord) -> Option<FolderError> {
             refname: refname.clone(),
             at: actual.clone(),
         }),
-        _ => None,
+        Some(OpResult::Moved | OpResult::NotMoved { .. } | OpResult::StepRefused { .. }) => None,
+        None => None,
     }
 }
