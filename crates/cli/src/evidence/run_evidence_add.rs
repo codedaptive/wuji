@@ -40,7 +40,7 @@ pub fn run_evidence_add(context: &ShellContext, cwd: &Path, words: &EvidenceAddW
     if !land::is_evidence_name(&words.name) {
         return evidence_error_report(&EvidenceError::BadName { name: words.name.clone() });
     }
-    // record_evidence's one-line rule, checked here to refuse before the lock and git; land exposes no detail check.
+    // Repeats land::is_evidence_detail (no line break) to refuse before the lock and git.
     if detail.contains(['\n', '\r']) {
         return evidence_error_report(&EvidenceError::BadDetail { detail: detail.to_string() });
     }
