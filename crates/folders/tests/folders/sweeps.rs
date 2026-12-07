@@ -56,6 +56,27 @@ fn sweep_deletes_shimmed_child() {
 }
 
 #[test]
+fn sweep_names_unreachable_request_and_keeps_its_refs_and_record() {
+    let f = crate::support::Fixture::new();
+    let (parent, folder) = nested_request(&f);
+    let listed_path = fs::canonicalize(&folder).unwrap();
+    let record_file = folders::record::record_path(&f.git.git_dir(&folder).unwrap());
+    let record = fs::read(&record_file).unwrap();
+    let guard = DenyAccess::new(&parent);
+    assert_eq!(fs::symlink_metadata(&folder).unwrap_err().kind(), std::io::ErrorKind::PermissionDenied);
+    let swept = caller(&f.git, &f.common, || folders::sweep_refs_named(&f.git, ACTOR, &[], &[], &[])).unwrap();
+    drop(guard);
+    let matches = swept.unreachable.iter().filter(|entry| fs::canonicalize(&entry.path).unwrap() == listed_path).collect::<Vec<_>>();
+    assert_eq!(matches.len(), 1);
+    assert!(matches[0].why.contains("cannot be read"), "{}", matches[0].why);
+    assert!(!swept.deleted.iter().any(|name| name == BRANCH || name == SNAP));
+    assert_eq!(f.git.read_ref(BRANCH).unwrap(), Some(f.head.clone()));
+    assert_eq!(f.git.read_ref(SNAP).unwrap(), Some(f.head.clone()));
+    assert_eq!(fs::read(record_file).unwrap(), record);
+    assert_eq!(fs::read(folder.join("kit/zone/file")).unwrap(), b"zone\n");
+}
+
+#[test]
 fn forbidden_namespace_and_caller_protected_extras_refuse_before_any_op_or_deletion_even_when_absent() {
     for name in ["refs/heads/keep", "refs/wuji/keep", "refs/remotes/origin/keep", "refs/checkpoints/protected"] {
         for present in [false, true] {

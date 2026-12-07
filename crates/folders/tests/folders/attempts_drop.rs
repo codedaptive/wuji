@@ -67,6 +67,7 @@ fn an_unsaved_attempt_with_a_folder_or_folderless_is_attempts_unsaved_with_nothi
         other => panic!("expected AttemptsUnsaved, got {other:?}"),
     }
     assert_eq!(a.state(), before);
+    run(&a.f.git, &["worktree", "unlock", a.folder(3).to_str().unwrap()]);
     run(&a.f.git, &["worktree", "remove", a.folder(3).to_str().unwrap()]);
     let before = a.state();
     match drop_attempts(&a, TWO_SAVED) {

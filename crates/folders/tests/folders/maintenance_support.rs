@@ -11,6 +11,36 @@ pub const ACTOR: &str = "folders-maintenance-integration-caller";
 pub const BRANCH: &str = "refs/heads/req/red/one";
 pub const SNAP: &str = "refs/wuji/snap/red/one";
 
+#[cfg(unix)]
+pub struct DenyAccess { path: PathBuf, mode: u32 }
+#[cfg(unix)]
+impl DenyAccess {
+    pub fn new(path: &Path) -> Self {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = fs::metadata(path).unwrap().permissions().mode();
+        fs::set_permissions(path, fs::Permissions::from_mode(0o0)).unwrap();
+        Self { path: path.to_owned(), mode }
+    }
+}
+#[cfg(unix)]
+impl Drop for DenyAccess {
+    fn drop(&mut self) {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&self.path, fs::Permissions::from_mode(self.mode)).unwrap();
+    }
+}
+
+#[cfg(unix)]
+pub fn nested_request(f: &Fixture) -> (PathBuf, PathBuf) {
+    run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
+    let parent = f.repo.path.join("restricted-parent");
+    fs::create_dir(&parent).unwrap();
+    let folder = parent.join("request");
+    make_request_folder(&setup(&f.git, &folder), "red", "one", &["kit/zone".into()]).unwrap();
+    run(&f.git, &["update-ref", SNAP, f.head.as_str()]);
+    (parent, folder)
+}
+
 pub struct Removal { pub f: Fixture, pub folder: PathBuf, pub local: Git, pub git_dir: PathBuf }
 impl Removal {
     pub fn new() -> Self {

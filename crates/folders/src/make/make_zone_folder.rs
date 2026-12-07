@@ -30,7 +30,8 @@ use crate::record::{FolderKind, FolderRecord};
 /// answers its record; refuses a different folder, the zone branch checked out elsewhere, and free disk under the
 /// floor, all before the branch or worktree is made. A missing zone branch is made at `start` through make_branch,
 /// never by git's `worktree add -b`; an existing one is used as it is. The worktree is added detached at the base and
-/// its HEAD pointed at the branch; then the record is written and the folder filled.
+/// its HEAD pointed at the branch; then git's lock file is written, then the record with the folder's volume, and
+/// the folder filled (fill_folder).
 ///
 /// The caller runs oplog::recover first, as apply requires.
 pub fn make_zone_folder(

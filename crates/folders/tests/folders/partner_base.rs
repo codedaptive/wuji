@@ -34,8 +34,21 @@ fn expected(base: Oid) -> FolderRecord {
         work_order_paths: vec!["kit/zone".into()], needed_paths: vec![], parent: Some("zone/z".into()) }
 }
 
-fn record_text(base: &Oid, partners: &str) -> String {
-    format!("{{\"kind\":\"request\",\"zone\":\"z\",\"request\":\"r\",\"base\":\"{base}\",\"work_order_paths\":[\"kit/zone\"],\"needed_paths\":[],\"parent\":\"zone/z\"{partners}}}\n")
+fn assert_record_text(dir: &std::path::Path, folder: &std::path::Path, base: &Oid, partners: &str) {
+    let text = fs::read_to_string(record_path(dir)).unwrap();
+    #[cfg(unix)]
+    let volume = {
+        use std::os::unix::fs::MetadataExt;
+        format!(",\"volume\":\"{}\"", fs::symlink_metadata(folder).unwrap().dev())
+    };
+    #[cfg(not(unix))]
+    let (text, volume) = {
+        let _ = folder;
+        let (before, after) = text.split_once(",\"volume\":\"").unwrap();
+        let (_, after) = after.split_once('"').unwrap();
+        (format!("{before}{after}"), "")
+    };
+    assert_eq!(text, format!("{{\"kind\":\"request\",\"zone\":\"z\",\"request\":\"r\",\"base\":\"{base}\",\"work_order_paths\":[\"kit/zone\"],\"needed_paths\":[],\"parent\":\"zone/z\"{volume}{partners}}}\n"));
 }
 
 #[test]
@@ -58,7 +71,7 @@ fn make_request_folder_on_cases() {
         assert_eq!(read_recorded_base(&dir).unwrap(), Some(base.clone()));
         assert_eq!(read_folder_record(&dir).unwrap(), Some(record.clone()));
         let suffix = if with_partner { format!(",\"partners\":[\"p:{}\"]", base.partners[0].tip) } else { String::new() };
-        assert_eq!(fs::read_to_string(record_path(&dir)).unwrap(), record_text(&base.base, &suffix));
+        assert_record_text(&dir, &path, &base.base, &suffix);
         let bytes = fs::read(record_path(&dir)).unwrap();
         let log = fs::read(oplog_path(&f.common)).unwrap();
         run(&local, &["sparse-checkout", "set", "other"]);
@@ -121,7 +134,7 @@ fn rewrite_request_base_cases() {
         expected.base = base.base.clone();
         assert_eq!(rewrite_request_base(&f.git, &path, &base).unwrap(), expected);
         let suffix = if base.partners.is_empty() { String::new() } else { format!(",\"partners\":[\"p:{}\"]", base.partners[0].tip) };
-        assert_eq!(fs::read_to_string(record_path(&dir)).unwrap(), record_text(&base.base, &suffix));
+        assert_record_text(&dir, &path, &base.base, &suffix);
         assert_eq!(read_recorded_base(&dir).unwrap(), Some(base));
         assert_eq!(f.git.read_ref("refs/heads/req/z/r").unwrap(), Some(first.base.clone()));
     }

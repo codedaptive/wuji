@@ -37,6 +37,19 @@ fn missing_zone_and_request_branches_are_logged_and_folders_have_exact_records_a
     assert_ordinary(&f.git, &req_path, "req/red/one", &f.head, &["kit/zone"]);
     assert!(!req_path.join("kit/dependency").exists());
     assert_eq!(read_folder_record(&f.git.git_dir(&req_path).unwrap()).unwrap(), Some(expected));
+    for (folder, parent) in [(&zone_path, "null"), (&req_path, "\"zone/red\"")] {
+        let dir = f.git.git_dir(folder).unwrap();
+        assert_eq!(fs::read(dir.join("locked")).unwrap(), b"ccwuji folder\n");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            let volume = fs::symlink_metadata(folder).unwrap().dev();
+            let record = fs::read_to_string(record_path(&dir)).unwrap();
+            assert!(record.contains(&format!("\"parent\":{parent},\"volume\":\"{volume}\"")), "{record}");
+        }
+        #[cfg(not(unix))]
+        let _ = parent;
+    }
     assert_eq!(f.git.read_ref("refs/heads/zone/red").unwrap(), Some(f.head.clone()));
     assert_eq!(f.git.read_ref("refs/heads/req/red/one").unwrap(), Some(f.head.clone()));
     let log = read_op_log(&f.common).unwrap();
@@ -45,6 +58,43 @@ fn missing_zone_and_request_branches_are_logged_and_folders_have_exact_records_a
     assert_branch_op(&log.records[..2], "zone/red", &f.head);
     assert_branch_op(&log.records[2..], "req/red/one", &f.head);
     assert!(!f.common.join("wuji/locks/folders.lock").exists());
+}
+
+#[test]
+fn locked_request_entry_survives_prune_after_folder_is_renamed() {
+    let f = Fixture::new();
+    run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
+    let path = f.repo.path.join("request");
+    make_request_folder(&setup(&f.git, &path), "red", "one", &["kit/zone".into()]).unwrap();
+    let listed_path = fs::canonicalize(&path).unwrap();
+    fs::rename(&path, f.repo.path.join("renamed-request")).unwrap();
+    run(&f.git, &["worktree", "prune"]);
+    assert!(f.git.worktree_list().unwrap().iter().any(|entry| entry.path == listed_path));
+}
+
+#[test]
+fn refill_of_legacy_zone_and_request_does_not_add_volume_or_lock() {
+    for request in [false, true] {
+        let f = Fixture::new();
+        if request { run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]); }
+        let path = f.repo.path.join("folder");
+        let s = setup(&f.git, &path);
+        let paths = ["kit/zone".into()];
+        if request { make_request_folder(&s, "red", "one", &paths).unwrap(); }
+        else { make_zone_folder(&s, "red", &paths, Some(&f.head)).unwrap(); }
+        let dir = f.git.git_dir(&path).unwrap();
+        fs::remove_file(dir.join("locked")).unwrap();
+        let record_file = record_path(&dir);
+        let text = fs::read_to_string(&record_file).unwrap();
+        let (before, after) = text.split_once(",\"volume\":\"").unwrap();
+        let (_, after) = after.split_once('"').unwrap();
+        let legacy = format!("{before}{after}");
+        fs::write(&record_file, &legacy).unwrap();
+        if request { make_request_folder(&s, "red", "one", &paths).unwrap(); }
+        else { make_zone_folder(&s, "red", &paths, Some(&f.head)).unwrap(); }
+        assert!(!dir.join("locked").exists(), "request={request}");
+        assert_eq!(fs::read_to_string(record_file).unwrap(), legacy, "request={request}");
+    }
 }
 
 #[test]

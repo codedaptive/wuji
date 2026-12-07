@@ -28,7 +28,8 @@ use crate::record::{FolderKind, FolderRecord, RecordedBase};
 /// DifferentFolder, before anything is changed. The one exception: a call with no partners at the zone tip, on a
 /// folder whose record holds no partners, skips the comparison and refills as make_request_folder does, answering
 /// the folder's record whatever base it records. Then make_or_refill makes the branch and worktree at base.base
-/// and writes the record with base.partners, or refills a folder already there and answers its record.
+/// and writes git's lock file, then the record with the folder's volume and base.partners, or refills a folder
+/// already there and answers its record.
 ///
 /// NOTE: make_request_folder refills a folder already there whatever its recorded base and partners; this form
 /// refuses another base or other partners except in the exception above.
@@ -88,7 +89,7 @@ fn repeat_refusal(
         return Ok(None);
     }
     let git_dir = setup.git.git_dir(&setup.path).map_err(FolderError::Git)?;
-    let partners = read_record_and_partners(&git_dir)?.map(|(_, partners)| partners).unwrap_or_default();
+    let partners = read_record_and_partners(&git_dir)?.map(|(.., partners)| partners).unwrap_or_default();
     if base.partners.is_empty() && base.base == *tip && partners.is_empty() {
         return Ok(None);
     }

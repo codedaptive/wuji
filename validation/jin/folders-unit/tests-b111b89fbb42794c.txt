@@ -284,6 +284,7 @@ plan::sparse_paths_tests::same_path_in_both_lists_appears_once
 plan::sparse_paths_tests::unions_sorts_and_dedupes
 plan::zone_branch_tests::names_zone_slash_zone
 plan::zone_branch_tests::refuses_a_bad_zone
+presence::presence_decision_tests::presence_decision_answers_each_case
 record::decode_folder_record_tests::attempt_key_on_a_zone_or_request_record_is_refused
 record::decode_folder_record_tests::attempt_number_that_is_not_a_string_is_refused
 record::decode_folder_record_tests::attempt_number_that_is_not_one_spelling_of_1_to_u32_max_is_refused_naming_it
@@ -324,6 +325,7 @@ record::record_error_display_tests::has_no_source
 record::record_error_display_tests::text_is_folder_record_and_the_reason
 record::record_path_tests::record_is_wuji_folder_json_in_the_git_dir
 record::record_path_tests::relative_git_dir_stays_relative
+record::record_volume_tests::record_volume_cases
 remove::remove_op_tests::a_sha256_tip_is_deleted_by_64_zeros
 remove::remove_op_tests::deletes_the_branch_alone_with_no_snapshot_ref
 remove::remove_op_tests::deletes_the_branch_then_the_snapshot_ref

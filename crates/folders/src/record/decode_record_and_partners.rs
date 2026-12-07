@@ -1,33 +1,40 @@
-//! A folder record's JSON text back to the record and its partners.
+//! A folder record's JSON text back to the record, its volume and its partners.
 
 use gitio::Oid;
 
 use crate::plan::attempt_number;
 
 use super::record_partners::record_partners;
-use super::{parse_record_json, FolderKind, FolderRecord, JsonError, RecordError, RecordJsonValue, RequestPartner};
+use super::record_volume::record_volume;
+use super::RecordRead;
+use super::{parse_record_json, FolderKind, FolderRecord, JsonError, RecordError, RecordJsonValue};
 
 /// The keys of a record, in the order encode_record_and_partners writes them; "attempt" is present on attempt
-/// records only, "partners" on request records with partners only.
-const KEYS: [&str; 9] =
-    ["kind", "attempt", "zone", "request", "base", "work_order_paths", "needed_paths", "parent", "partners"];
+/// records only, "volume" on records with a volume only, "partners" on request records with partners only.
+const KEYS: [&str; 10] = [
+    "kind", "attempt", "zone", "request", "base", "work_order_paths", "needed_paths", "parent", "volume", "partners",
+];
 
-/// The record and partners in `text`, the strict inverse of encode_record_and_partners: one JSON object with
+/// The record, volume and partners in `text`, the strict inverse of encode_record_and_partners: one JSON object with
 /// exactly its keys, each once, in any order, whitespace allowed around tokens. "attempt" is required on an
 /// attempt record and refused on any other; its value is a decimal string from 1 to u32::MAX with no leading zero.
+/// "volume" is optional on every record, absent meaning no volume; record_volume says what it must hold.
 /// "partners" is optional on a request record and refused on any other; record_partners says what it must hold.
 /// A zone record's request must be null, and a request or attempt record's must not be. Every refusal names the
 /// key, value or byte that is wrong; text that stops before the record is complete says so.
-pub(crate) fn decode_record_and_partners(text: &str) -> Result<(FolderRecord, Vec<RequestPartner>), RecordError> {
+pub(crate) fn decode_record_and_partners(
+    text: &str,
+) -> Result<RecordRead, RecordError> {
     record(text).map_err(|reason| RecordError { reason })
 }
 
-fn record(text: &str) -> Result<(FolderRecord, Vec<RequestPartner>), String> {
+fn record(text: &str) -> Result<RecordRead, String> {
     let members = parse_record_json(text).map_err(|e| match e {
         JsonError::EndOfInput => "the text ends before the record is complete".to_string(),
         JsonError::Invalid(reason) => reason,
     })?;
-    let [kind, attempt, zone, request, base, work_order_paths, needed_paths, parent, partners] = fields(members)?;
+    let [kind, attempt, zone, request, base, work_order_paths, needed_paths, parent, volume, partners] =
+        fields(members)?;
     let kind = kind_named(take_string(kind, "kind")?, attempt)?;
     let request = take_optional_string(request, "request")?;
     match (kind, &request) {
@@ -52,13 +59,13 @@ fn record(text: &str) -> Result<(FolderRecord, Vec<RequestPartner>), String> {
         needed_paths: take_strings(needed_paths, "needed_paths")?,
         parent: take_optional_string(parent, "parent")?,
     };
-    Ok((record, record_partners(partners, kind)?))
+    Ok((record, record_volume(volume)?, record_partners(partners, kind)?))
 }
 
 /// One slot per name in KEYS, holding that key's value or None when absent; refuses an unknown key and a
 /// key given twice.
-fn fields(members: Vec<(String, RecordJsonValue)>) -> Result<[Option<RecordJsonValue>; 9], String> {
-    let mut slots: [Option<RecordJsonValue>; 9] = Default::default();
+fn fields(members: Vec<(String, RecordJsonValue)>) -> Result<[Option<RecordJsonValue>; 10], String> {
+    let mut slots: [Option<RecordJsonValue>; 10] = Default::default();
     for (name, value) in members {
         let Some(i) = KEYS.iter().position(|k| *k == name) else {
             return Err(format!("unknown key {name:?}"));

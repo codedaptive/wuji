@@ -18,7 +18,8 @@ use crate::record::FolderRecord;
 /// setup.path, and returns their records in k order. The names and the cone are checked first. Under the folders
 /// lock, keyed `folders:attempts:req/<zone>/<request>`: reads the request branch's tip (absent:
 /// RequestBranchMissing), plans the attempts with plan_attempts (n == 0 is Plan), then makes or refills each in k
-/// order through make_or_refill at attempt_path(setup.path, k), with setup's floor, sweep, disk, pids and actor. A
+/// order through make_or_refill at attempt_path(setup.path, k), with setup's floor, sweep, disk, pids and actor;
+/// a new attempt folder gets git's lock file, then its record with the folder's volume. A
 /// refusal at attempt j leaves attempts 1..j-1 made; a repeat finds those, refills them, and makes the rest.
 ///
 /// The caller runs oplog::recover first, as apply requires.
