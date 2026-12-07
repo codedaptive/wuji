@@ -37,11 +37,6 @@ pub use trailers::{
     write_wuji_trailers, WujiTrailerError, WujiTrailers, OLD_CHANGE_ID_KEY, OLD_REQUEST_KEY, OLD_SQUASH_OF_KEY,
     OLD_ZONE_KEY, WUJI_CHANGE_ID_KEY, WUJI_SQUASH_OF_KEY, WUJI_ZONE_KEY,
 };
-/// Removed in rename set 2: the old names of the trailer symbols above (trailers/mod.rs pairs each with its new name).
-pub use trailers::{
-    mortar_trailer_pairs, pick_mortar_trailers, read_mortar_trailers, write_mortar_trailers, MortarTrailerError,
-    MortarTrailers, MORTAR_CHANGE_ID_KEY, MORTAR_SQUASH_OF_KEY, MORTAR_ZONE_KEY,
-};
 pub use protect::{apply_protected, apply_protected_with_step, apply_protected_with_values, ProtectedRef};
 pub use undo::{
     check_restore_ref_names, find_undo_target, plan_restore, restore, undo, OpCaller,
