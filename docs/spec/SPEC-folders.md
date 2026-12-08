@@ -138,6 +138,13 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   refuse an orphan they still meet (OrphanAttempt, naming it), before anything is touched.
 - `remove` of a request folder refuses while a try branch or attempt folder of that request remains
   (AttemptsRemain), next step keep or drop_attempts.
+- `attempts_left(git, zone, request) -> Result<Vec<String>, FolderError>` (ADR 0047, ADR 0049): what of the
+  request's attempts remains, read as remove reads it. That is each try branch `refs/heads/try/<zone>/<request>/<k>`
+  with a canonical k, by full name, then each attempt folder whose branch is gone (an orphan), by its path as
+  display text. It is empty when nothing remains, and a git error listing the refs or the worktrees is Git. It
+  moves nothing and takes no lock. remove's AttemptsRemain is built from it, and cli's `absorb` and `folder release`
+  refuse on it (SPEC-cli 02, 05), so all three count an orphan folder alike. attempts_of, which reads try branches
+  only, is unchanged.
 - Dropped attempts' snapshot refs stay until the request closes, so a drop can be recovered; sweep_refs sweeps
   `refs/wuji/trysnap/` of closed requests with the rest.
 

@@ -81,21 +81,28 @@ WO-join-10). An agent verb, in a request folder only; in an attempt folder: exit
 - Under `join-<zone>`, after recover. First, a pending folder move is finished, as save finishes one; a refused
   move refuses the absorb: exit 3, as save says it.
 - Refused before anything is taken (exit 3, nothing changed): a paused join, next `ccwuji resolve`; attempts of
-  this request remaining (AttemptsRemain), next `wait for the harness to keep or drop the attempts`.
+  this request remaining (AttemptsRemain: folders attempts_left not empty, naming each), next `wait for the harness
+  to keep or drop the attempts`.
 - The snapshot is taken as save takes it (with the configured formatter), so the work is in the snapshot ref before
   anything moves. Files the cap refused are listed, as save lists them, and stay unsaved.
 - The changed paths are save's: snapshot saved_paths(the request tip's tree, the snapshot's tree). Save's rule is
   applied to them with snapshot refused_paths, the SaveRule being save's with no named paths (SPEC-snapshot
   WO-snapshot-3). A path it refuses is left, with save's why, and never folded; absorb takes no `--path`. The paths
-  join may fold are the rest. None changed: exit 0, `nothing to absorb`, nothing moved.
+  join may fold are the rest. None changed: exit 0, outcome `nothing-to-absorb`, `nothing to absorb`, nothing
+  moved.
 - join absorb with the record's base, the snapshot's tree and the paths that pass:
   - Absorbed: the folder's index is set to the new tip (gitio set_index); its files are untouched, so what was left
     shows as unsaved. Exit 0, outcome `absorbed`. One line per folded hunk, `folded <path>:<start>,<count> into
-    <short id> <subject>`, then one per hunk or path left, `left <path>[:<start>,<count>]: <why>`. next: `ccwuji
+    <short id> <subject>` (the first 12 hex digits of the rewritten commit, and its subject), then one per hunk or
+    path left, `left <path>[:<start>,<count>]: <why>`: the paths save's rule left first, then join's. next: `ccwuji
     save "<sentence>"` when anything is left, otherwise as status would give.
   - NothingToFold: exit 3, the `left` lines, then `nothing was folded`; nothing moved. next: `ccwuji save
     "<sentence>"`, which keeps the fix as a commit of its own.
-  - OwnMerge or Mismatch: exit 3, join's reason, nothing moved; next: `ccwuji save "<sentence>"`.
+  - OwnMerge or Mismatch: exit 3, nothing moved; next: `ccwuji save "<sentence>"`. join's answers carry no text,
+    so the words are cli's. OwnMerge: `commit <id> of this request has more than one parent, so absorb rewrites
+    nothing; nothing moved`. Mismatch, which only a fault reaches (SPEC-join WO-join-10 "The check"): `the
+    rewritten commits do not match the fix at <paths>; nothing moved`.
+  - Every exit 3 of absorb is outcome `refused`, owned by this request.
 - JSON `from`, `to`, `folded` [{path, start, count, commit, into}], `left` [{path, start, count, why}] (start and
   count null for a path left whole).
 - A kill between join's op and the index move leaves a pending move: the detector knows `absorb` (03 item 3), and

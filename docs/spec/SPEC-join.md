@@ -120,8 +120,9 @@ stops after a rebase.
 - **`join_on_base_with(git, folder, zone, request_ref, &RequestBase, names, actor)`** (ADR 0047), beside
   join_on_base. `names` are the partners this join merges with, each `{zone, request: Option}`, in order; the
   harness passes them, so a member can read a partner's request that opened after its own cut. Empty `names` mean
-  the record's own partners, so join_on_base_with with none is join_on_base: an empty list never drops the
-  record's partners, which only release_partners does (WO-join-9).
+  the record's own partners, in the record's order, each read as a named one is, so join_on_base_with with none is
+  join_on_base. An empty list never asks for a join without them: each is kept or dropped by the rules below, as a
+  named one is. The harness takes a request off its partners with release_partners (WO-join-9).
   - Each side is read by the rule above. A partner whose side the zone already holds is dropped, as
     make_partner_merge drops one.
   - The rest are compared with the record's partners by name, order and side. All the same, with the zone unmoved,
@@ -270,8 +271,8 @@ ZUT (ADR 0047): the partner side's whys in their order as data, a side holding a
 among them.
 ZIT (join zone, ADR 0047): a request partner's side is its branch tip; it is read as its zone's tip when its branch is
 gone, when the zone holds its tip, and when it holds the joining request's own commits, whose join then keeps every
-one of them; join_on_base_with with empty names joins as join_on_base, the record's partners kept; release_partners
-onto Z, with and without commits of its own, and a conflicted release that moves nothing.
+one of them; join_on_base_with with empty names joins as join_on_base over the record's partners, unchanged and with
+one moved; release_partners onto Z, with and without commits of its own, and a conflicted release that moves nothing.
 ZUT (ADR 0049): the line diff and the line origins as data; each hunk's home (one commit, an insertion between two
 lines of one commit, a line from before the base, a line of a commit the zone holds, lines of two commits); the
 check's Mismatch as data, since only a fault reaches it (no ZIT).
