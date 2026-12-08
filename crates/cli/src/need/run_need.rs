@@ -32,10 +32,11 @@ use crate::status::{read_branch_tips, read_progress};
 
 /// Exactly one argument, else usage_report. An attempt folder is refused by attempt_refusal: keep
 /// carries only the attempt's commits, not its needed paths. A missing folder or config is a failure here. Before any
-/// lock, so a refusal changes nothing: the path is checked (read_need_path), and so is what the next step reads that
-/// need's write cannot change: the record names a request, and the request and zone branches exist
-/// (read_branch_tips, missing_branch_report's refusal). Then, under `join-<zone>` from the verb table with recover
-/// first (locked_act), folders::need adds it; folders::need takes the folders lock itself, so the cli does
+/// lock, so a refusal changes nothing (`.` is not one: read_need_path passes it): the path is checked, and so is
+/// what the next step reads that need's write cannot change: the record names a request, and the request and zone
+/// branches exist (read_branch_tips, missing_branch_report's refusal). Then, under `join-<zone>` from the verb table
+/// with recover first (locked_act), folders::need adds it, or refuses `.` by name (SPEC-cli 02: recover, then
+/// folders need, for every path); folders::need takes the folders lock itself, so the cli does
 /// not hold it too. The key (--key, else the verb and the folder with no moves) names the lock's holder.
 /// Already-done comes from the record read before need; the gap from the record need returns. next is status_next of
 /// read_progress for the folder as need left it, which reads no paths and no other folder's record; once need has

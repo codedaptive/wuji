@@ -44,7 +44,7 @@ fn need_bad_or_absent_paths_refuse_before_record_cone_or_refs_change() {
 
 #[test]
 fn need_dot_is_refused_by_name_as_the_whole_tree() {
-    for path in [".", "./"] {
+    for path in [".", "./", ".//"] {
         let n = Need::new();
         let old = before(&n.f, &n.folder);
         let cone = n.f.git.sparse_list(&n.folder).unwrap();
@@ -52,7 +52,7 @@ fn need_dot_is_refused_by_name_as_the_whole_tree() {
         assert_eq!(before(&n.f, &n.folder), old, "{path}");
         assert_eq!(n.f.git.sparse_list(&n.folder).unwrap(), cone, "{path}");
         assert!(!n.f.lock_path().exists(), "{path}");
-        assert_eq!(report.lines(), "\".\" is the whole tree; need adds one path inside it", "{path}");
+        assert_eq!(report.lines(), "need path \".\" is \".\", the whole tree: need adds a path inside the tree", "{path}");
         assert_eq!(report.text("owner"), "this request", "{path}");
         assert_eq!(report.text("next"), "ccwuji need <a path inside the repository>", "{path}");
     }

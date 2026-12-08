@@ -1,8 +1,9 @@
 //! run_save: `ccwuji save "<sentence>"`, the agent verb that commits its folder's files on the folder's branch
 //! (the request's branch, or attempt k's try branch).
 //! No unit test: it takes the lock, runs git, the formatter and the op log; save_sentence, save_run_for,
-//! save_rule_for, paths_refused_report, snapshot_target_for, save_report, save_step_failure, hooked_commit_refusal_report, find_pending_move,
-//! snapshot_settings_for and op_key are its decisions and have their tests.
+//! save_rule_for, paths_refused_report, snapshot_target_for, save_report, save_step_failure,
+//! hooked_commit_refusal_report, find_pending_move, snapshot_settings_for and op_key are its decisions and have
+//! their tests.
 //! The integration tests crates/cli/tests/save_join_runs/{saves,processes,recovery,joins,save_rule_tests}.rs and
 //! across_kits/undo_save_join_resolve/{rebases,killed}.rs cover, with the ccwuji binary as a child process in a
 //! request folder made by the landing verbs in a throwaway repository:
@@ -33,15 +34,16 @@
 //! - an undo of a join rebase whose folder move was refused (an edit in the way) leaves the move pending; once the
 //!   edit is moved aside, ccwuji save finishes it (the folder back at the tip before the rebase), then saves;
 //! - a pending move refused again (the edit still in the way) is exit 3 listing the paths, and nothing is saved.
-//! - a changed path outside the request's paths (a root file included, unless a work-order path is `.`) is exit 3 refused, listed with why in text and
-//!   in --json refused_paths, next naming ccwuji need and save --path, and the branch does not move
+//! - a changed path outside the request's paths (a root file included, unless a work-order path is `.`) is exit 3
+//!   refused, listed with why in text and in --json refused_paths, next naming ccwuji need and save --path, and the
+//!   branch does not move
 //!   (save_rule_tests.rs::save_refuses_outside_paths_and_describes_the_remedies);
 //! - with no save_refuse configured, src/.env and src/x.pem are refused by the default list naming the pattern and
 //!   saved once named with --path; src/.env.example is saved; a root file named with --path is saved
 //!   (save_rule_tests.rs::save_default_refuse_rules_and_named_paths);
 //! - a path recorded with ccwuji need is saved (save_rule_tests.rs::save_allows_a_needed_path);
-//! - in a folder whose work-order paths hold `.`, a root file and a new top-level folder are saved, since no path is outside
-//!   (save_rule_tests.rs::save_in_a_whole_folder_commits_a_root_file_and_a_new_top_level_folder);
+//! - in a folder whose work-order paths hold `.`, a root file and a new top-level folder are saved, since no path is
+//!   outside (save_rule_tests.rs::save_in_a_whole_folder_commits_a_root_file_and_a_new_top_level_folder);
 //! - the lines after the commit line and --json saved list each path added, modified or deleted, in path order
 //!   (save_rule_tests.rs::save_reports_added_modified_deleted_in_path_order);
 //! - a configured save_refuse replaces the default list
@@ -67,14 +69,14 @@ use crate::shell::ShellContext;
 /// config's excludes and cap, checking the changed paths against the rule and running the folder's pre-commit and
 /// commit-msg hooks on the save's commit. With a formatter configured it runs snapshot_folder_formatted then
 /// save_from_snapshot through join's save_from_formatted, so the folder is snapshotted once; without one it commits
-/// with snapshot::save, which takes its own snapshot. Every error of the pending move's snapshot and of the save's steps goes through
-/// save_step_failure, a hook's refusal through hooked_commit_refusal_report and the rule's refusal through
-/// paths_refused_report (both exit 3 refused), each with
+/// with snapshot::save, which takes its own snapshot. Every error of the pending move's snapshot and of the save's
+/// steps goes through save_step_failure, a hook's refusal through hooked_commit_refusal_report and the rule's refusal
+/// through paths_refused_report (both exit 3 refused), each with
 /// moved_before's line for the snapshot ref first when a step before the failed one moved it (none for the pending
-/// move's snapshot, the first step). It reports the finished move with the save, and moved_before's line when the pending move's snapshot
-/// or the formatter's moved the snapshot ref. Without a formatter the line names the pending move's
-/// snapshot only: snapshot::save's SaveOutcome says whether it wrote the save commit, not whether its snapshot step
-/// moved the snapshot ref. The key (--key, else the verb and
+/// move's snapshot, the first step). It reports the finished move with the save, and moved_before's line when the
+/// pending move's snapshot or the formatter's moved the snapshot ref. Without a formatter the line names the pending
+/// move's snapshot only: snapshot::save's SaveOutcome says whether it wrote the save commit, not whether its snapshot
+/// step moved the snapshot ref. The key (--key, else the verb and
 /// the folder with no moves) names the lock's holder only and is not passed to oplog's apply; a plain repeat
 /// is safe because save writes no commit and moves no branch when the folder equals HEAD, and a
 /// finished move is a no-op when repeated. The shell gives an agent verb its folder (actor_for refuses a zone
