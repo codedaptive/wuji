@@ -9,7 +9,8 @@ use std::path::PathBuf;
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SaveRule {
     /// The request's paths, from the folder's top: a changed path not at or under one of them is refused as outside.
-    /// Empty means the caller has no record to check against (a zone folder), and only the pattern check runs.
+    /// Empty means the caller has no record to check against (a zone folder), or a request folder whose paths are `.`
+    /// (the whole tree), and only the pattern check runs.
     pub allowed: Vec<PathBuf>,
     /// Paths named for this save: a changed path at or under one of them passes both checks.
     pub named: Vec<PathBuf>,
