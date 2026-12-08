@@ -1,6 +1,7 @@
 //! run_squash: `ccwuji squash <zone> [--message <text>]`, a configured zone's changes squashed onto origin as one commit
 //! at refs/wuji/squash/<zone> under the land lock, its message led by the caller's text when one is given, with
 //! the repository's pre-commit and commit-msg hooks run on that commit.
+//! With --fix or --without it runs run_squash_part instead, which takes the zone's join lock too.
 //! --key names the lock holder only, never passed to the op log: repeat safety comes from land's answers (Same).
 //! No sibling test: it takes a real lock and runs git, the op log and land; parse_squash_args_tests,
 //! squash_report_tests and landing's hooked_squash_error_report_tests and squash_error_report_tests cover its
@@ -15,7 +16,7 @@ use std::path::Path;
 use gitio::Git;
 use oplog::{KillPidProbe, LockName};
 
-use super::{parse_squash_args, squash_report};
+use super::{parse_squash_args, run_squash_part, squash_report, SquashArgs};
 use crate::args::{usage_report, UsageError};
 use crate::guard::guard_refs_for;
 use crate::landing::hooked_squash_error_report;
@@ -26,10 +27,11 @@ use crate::shell::ShellContext;
 
 const VERB: &str = "squash";
 
-/// The config's zone and the --message text read by parse_squash_args (an Err is squash's usage report, exit 2,
-/// before the verb runs git); then, under the land lock after recover (locked_act), keyed by --key or
-/// op_key("squash", the common dir), land's squash_with_commit_hooks of that zone onto the config's origin branch as the
-/// context's actor with that text (none without --message), the commit hooks run on the squash commit; reported by
+/// The config's zone, the --message text and the --fix or --without part read by parse_squash_args (an Err is squash's usage report, exit 2,
+/// before the verb runs git); with --fix or --without, run_squash_part's report; otherwise, under the land lock after
+/// recover (locked_act), keyed by --key or op_key("squash", the common dir), land's squash_with_commit_hooks of that
+/// zone onto the config's origin branch as the context's actor with that text (none without --message), the commit
+/// hooks run on the squash commit; reported by
 /// squash_report or, when refused, hooked_squash_error_report: a refusing hook is exit 3 with the hook's name, exit
 /// code and output, and nothing written.
 pub fn run_squash(context: &ShellContext, cwd: &Path) -> Report {
@@ -37,12 +39,15 @@ pub fn run_squash(context: &ShellContext, cwd: &Path) -> Report {
     let Some(config) = &context.config else {
         return failure_report(VERB, "no config for a verb that needs it; the shell loads it before squash runs");
     };
-    let (zone, message) = match parse_squash_args(&args.rest, config) {
+    let SquashArgs { zone, message, part } = match parse_squash_args(&args.rest, config) {
         Ok(parsed) => parsed,
         Err(reason) => {
             return usage_report(&UsageError { verb: Some(VERB.to_string()), reason, json: args.json });
         }
     };
+    if let Some(part) = &part {
+        return run_squash_part(context, cwd, &zone, message.as_deref(), part);
+    }
     let git = Git::new(cwd);
     let common = match git.common_dir() {
         Ok(common) => common,

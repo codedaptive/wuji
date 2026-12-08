@@ -1,8 +1,9 @@
 //! The cli's words for land's refusals and failures, shared by the landing verbs: squash's, would-merge's, land's,
-//! the landing state file's, back-out's, publish's and withdraw's, and ccwuji squash's when a commit hook refused or
-//! left an unreadable message; the squash those verbs read, named by its commit or by the change ID its squash ref
-//! carries; the landing batch land and publish read; the check that a zone word is a zone the config names; and the
-//! evidence rule's words: land's and publish's evidence refusals, and the line that the rule requires nothing.
+//! the landing state file's, back-out's, publish's and withdraw's, ccwuji squash's when a commit hook refused or
+//! left an unreadable message, and ccwuji squash --fix's and --without's; the squash those verbs read, named by its
+//! commit or by the change ID its squash ref carries; the landing batch land and publish read; the check that a zone
+//! word is a zone the config names; and the evidence rule's words: land's and publish's evidence refusals, and the
+//! line that the rule requires nothing.
 
 mod change_conflict_next;
 mod evidence_refusal;
@@ -21,6 +22,7 @@ mod read_batch;
 mod resolve_squash;
 mod squash_error_report;
 mod squash_name;
+mod squash_part_error_report;
 mod squash_pick;
 mod squash_pick_report;
 mod with_no_evidence_required;
@@ -47,6 +49,8 @@ mod publish_error_report_tests;
 #[cfg(test)]
 mod squash_error_report_tests;
 #[cfg(test)]
+mod squash_part_error_report_tests;
+#[cfg(test)]
 mod squash_pick_report_tests;
 #[cfg(test)]
 mod with_no_evidence_required_tests;
@@ -69,6 +73,7 @@ pub(crate) use read_batch::read_batch;
 pub(crate) use resolve_squash::resolve_squash;
 pub(crate) use squash_error_report::squash_error_report;
 pub(crate) use squash_name::SquashName;
+pub(crate) use squash_part_error_report::squash_part_error_report;
 pub(crate) use squash_pick::SquashPick;
 pub(crate) use squash_pick_report::squash_pick_report;
 pub(crate) use with_no_evidence_required::with_no_evidence_required;

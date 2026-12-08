@@ -92,7 +92,7 @@ fn squash_is_its_usage_its_line_then_its_notes_and_no_baseline() {
     assert_eq!(
         lines[..2],
         [
-            "ccwuji squash <zone> [--message <text>] --actor <name> [--key <operation key>] [--json]",
+            "ccwuji squash <zone> [--fix <request> | --without <request>...] [--message <text>] --actor <name> [--key <operation key>] [--json]",
             "make a zone's squash",
         ]
     );

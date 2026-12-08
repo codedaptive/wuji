@@ -3,7 +3,9 @@
 /// folder's refresh: what it does to a zone folder's paths (the zone's and the root files) and tip, and why (a
 /// zone's tests between publishes); folder's request --with: the merge it cuts on, its refusal on a conflict, and
 /// what ccwuji join then gives the zone. squash's --message: the text leads the message and carries no trailers, and the
-/// two message shapes land's read_squash reads back wrong (squash_message_requests' known limit). publish's
+/// two message shapes land's read_squash reads back wrong (squash_message_requests' known limit); squash's
+/// `--fix <request>`: fold a joined fix into the squash that is out; squash's `--without <request>...`: squash the
+/// rest, the named requests held back. publish's
 /// --no-push: what push off leaves alone and the JSON pushed it gives. would-merge's --with: each further squash
 /// merged onto the one before, in order, as successive lands would. commit-files: the folders it commits in, the
 /// branch and lock in each, its refusal while a zone folder's index holds staged changes except a stopped run's own
@@ -24,6 +26,10 @@ pub fn verb_notes(name: &str) -> &'static [&'static str] {
              trailers after it, so the text carries no trailers",
             "two shapes read back wrong: a last paragraph of only \"- x: y\" lines is read as request lines, and a \
              subject shaped \"<x>: <n> requests\" is counted as Wuji's",
+            "--fix <request>: folds a fix that has joined the zone into the squash that is out, made again from its \
+             own source with the same change ID; no approval carries over (ccwuji rereview, then ccwuji evidence add)",
+            "--without <request>...: squashes the zone's work less the named requests, held back while they wait on \
+             another zone; give --without once per request",
         ],
         "publish" => &[
             "--no-push: the local origin branch only; nothing is pushed, the remote is not read and nothing is \
