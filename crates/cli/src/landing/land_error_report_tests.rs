@@ -1,4 +1,5 @@
-//! land_error_report: every LandError variant in the cli's own words, none of land's, gitio's or oplog's texts.
+//! land_error_report: every LandError variant in the cli's own words, none of land's, gitio's or oplog's Display
+//! texts; an op log git failure names git's args, exit code and first stderr line.
 
 use std::path::PathBuf;
 
@@ -86,6 +87,16 @@ fn git_oplog_and_trailers_are_failures_in_the_clis_words() {
     assert_eq!(report(&git), failed("git failed while reading or moving integration"));
     let oplog = LandError::Oplog(OplogError::Malformed { line: None, reason: "oplog text".to_string() });
     assert_eq!(report(&oplog), failed("the op log could not be read or written"));
+    let oplog_git = LandError::Oplog(OplogError::Git(GitError {
+        args: vec!["update-ref".to_string(), "--stdin".to_string()],
+        code: Some(128),
+        stderr: "fatal: cannot lock ref 'refs/heads/x'\n".to_string(),
+    }));
+    let lines = vec![
+        "git failed inside the op log".to_string(),
+        "git update-ref --stdin exited 128: fatal: cannot lock ref 'refs/heads/x'".to_string(),
+    ];
+    assert_eq!(report(&oplog_git), Report { lines, ..failed("") });
     let malformed = ChangeIdError::Malformed { text: "x".to_string(), reason: "r".to_string() };
     let trailers = LandError::Trailers(WujiTrailerError::ChangeId(malformed));
     assert_eq!(report(&trailers), failed("the squash commit's Wuji trailers could not be read"));

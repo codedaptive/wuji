@@ -1,15 +1,17 @@
 //! The report of a landing verb (land, back-out, publish) that land's land_batch_checked, back_out_batch or one of
 //! publish's ops refused, in the cli's own words: land's, gitio's and oplog's Display texts are never printed; only
-//! an error's oids, op ids and keys are.
+//! an error's oids, op ids and keys are, and for the Oplog arm's git failure the GitError's args, exit code and first
+//! stderr line, through oplog_failure_report.
 
 use land::LandError;
 use oplog::WUJI_ZONE_KEY;
 
-use super::{landing_refusal, landing_state_error_report, squash_error_report};
+use super::{landing_refusal, landing_state_error_report, oplog_failure_report, squash_error_report};
 use crate::report::{failure_report, Report};
 
 /// - Squash: squash_error_report; State: landing_state_error_report.
-/// - Git, Oplog, Trailers: failure_report (exit 5) naming what failed.
+/// - Git, Trailers: failure_report (exit 5) naming what failed.
+/// - Oplog: oplog_failure_report (exit 5); a git failure names git's args, exit code and first stderr line.
 /// - NoZone: refused, the next step is to make the squash again.
 /// - NoLandingState, IntegrationElsewhere: refused, owner refs/heads/<integration_branch>; the next step finds the
 ///   op that moved integration in the log and restores it.
@@ -27,7 +29,7 @@ pub fn land_error_report(verb: &str, error: &LandError, integration_branch: &str
         LandError::Squash(error) => squash_error_report(verb, error),
         LandError::State(error) => landing_state_error_report(verb, error),
         LandError::Git(_) => failure_report(verb, "git failed while reading or moving integration"),
-        LandError::Oplog(_) => failure_report(verb, "the op log could not be read or written"),
+        LandError::Oplog(error) => oplog_failure_report(verb, error),
         LandError::Trailers(_) => failure_report(verb, "the squash commit's Wuji trailers could not be read"),
         LandError::NoZone { commit } => refused(
             format!("squash commit {commit} carries no {WUJI_ZONE_KEY} trailer"),

@@ -1,5 +1,6 @@
 //! withdraw_error_report: every WithdrawError variant in the cli's own words, none of land's, gitio's or oplog's
-//! texts; Published and Landing refused with nothing moved and their next steps.
+//! Display texts (an op log git failure names git's args, exit code and first stderr line); Published and Landing
+//! refused with nothing moved and their next steps.
 
 use std::path::PathBuf;
 
@@ -73,6 +74,20 @@ fn each_error_is_its_report() {
         (
             WithdrawError::Oplog(OplogError::Malformed { line: Some(3), reason: "oplog text".to_string() }),
             failed("the op log could not be read or written"),
+        ),
+        (
+            WithdrawError::Oplog(OplogError::Git(GitError {
+                args: vec!["update-ref".to_string(), "--stdin".to_string()],
+                code: Some(128),
+                stderr: "fatal: cannot lock ref 'refs/heads/x'\n".to_string(),
+            })),
+            Report {
+                lines: vec![
+                    "git failed inside the op log".to_string(),
+                    "git update-ref --stdin exited 128: fatal: cannot lock ref 'refs/heads/x'".to_string(),
+                ],
+                ..failed("")
+            },
         ),
         (
             WithdrawError::State(LandingStateError::Read {

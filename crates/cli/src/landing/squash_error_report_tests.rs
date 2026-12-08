@@ -1,4 +1,5 @@
-//! squash_error_report: every SquashError variant in the cli's own words, none of land's, gitio's or oplog's texts.
+//! squash_error_report: every SquashError variant in the cli's own words, none of land's, gitio's or oplog's
+//! Display texts; an op log git failure names git's args, exit code and first stderr line.
 
 use gitio::{GitError, Oid};
 use land::SquashError;
@@ -67,6 +68,16 @@ fn git_is_a_failure_in_the_clis_words() {
 fn oplog_is_a_failure_in_the_clis_words() {
     let error = SquashError::Oplog(OplogError::Malformed { line: Some(3), reason: "oplog text".to_string() });
     assert_eq!(squash_error_report("squash", &error), failed("the op log could not be read or written"));
+    let error = SquashError::Oplog(OplogError::Git(GitError {
+        args: vec!["update-ref".to_string(), "--stdin".to_string()],
+        code: Some(128),
+        stderr: "fatal: cannot lock ref 'refs/heads/x'\n".to_string(),
+    }));
+    let lines = vec![
+        "git failed inside the op log".to_string(),
+        "git update-ref --stdin exited 128: fatal: cannot lock ref 'refs/heads/x'".to_string(),
+    ];
+    assert_eq!(squash_error_report("squash", &error), Report { lines, ..failed("") });
 }
 
 #[test]

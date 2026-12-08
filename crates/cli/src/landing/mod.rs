@@ -3,7 +3,7 @@
 //! left an unreadable message, and ccwuji squash --fix's and --without's; the squash those verbs read, named by its
 //! commit or by the change ID its squash ref carries; the landing batch land and publish read; the check that a zone
 //! word is a zone the config names; and the evidence rule's words: land's and publish's evidence refusals, and the
-//! line that the rule requires nothing.
+//! line that the rule requires nothing; and the op log's failure report, which names git's failure in the op log.
 
 mod change_conflict_next;
 mod evidence_refusal;
@@ -16,6 +16,7 @@ mod landing_state_error_report;
 mod no_evidence_required;
 mod no_rule_next;
 mod no_rule_set;
+mod oplog_failure_report;
 mod pick_squash_ref;
 mod publish_error_report;
 mod read_batch;
@@ -43,6 +44,8 @@ mod landing_refusal_tests;
 #[cfg(test)]
 mod landing_state_error_report_tests;
 #[cfg(test)]
+mod oplog_failure_report_tests;
+#[cfg(test)]
 mod pick_squash_ref_tests;
 #[cfg(test)]
 mod publish_error_report_tests;
@@ -67,6 +70,7 @@ pub(crate) use landing_state_error_report::landing_state_error_report;
 pub(crate) use no_evidence_required::NO_EVIDENCE_REQUIRED;
 pub(crate) use no_rule_next::NO_RULE_NEXT;
 pub(crate) use no_rule_set::NO_RULE_SET;
+pub(crate) use oplog_failure_report::oplog_failure_report;
 pub(crate) use pick_squash_ref::pick_squash_ref;
 pub(crate) use publish_error_report::publish_error_report;
 pub(crate) use read_batch::read_batch;

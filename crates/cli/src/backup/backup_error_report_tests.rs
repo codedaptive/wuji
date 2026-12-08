@@ -1,5 +1,6 @@
 //! backup_error_report: every BackupError arm for both verbs, each PushRefusal arm with its own reason and next
-//! step, in the cli's own words; never gitio's or oplog's texts.
+//! step, in the cli's own words; never gitio's or oplog's Display texts, though an op log git failure names git's
+//! args, exit code and first stderr line.
 
 use gitio::{GitError, PushRefusal};
 use land::BackupError;
@@ -182,6 +183,19 @@ fn oplog_is_a_failure_in_the_clis_words() {
     assert_eq!(
         backup_error_report("restore-backup", &error, "origin"),
         failed("restore-backup", "the op log could not be read or written")
+    );
+    let error = BackupError::Oplog(OplogError::Git(GitError {
+        args: vec!["update-ref".to_string(), "--stdin".to_string()],
+        code: Some(128),
+        stderr: "fatal: cannot lock ref 'refs/heads/x'\n".to_string(),
+    }));
+    let lines = vec![
+        "git failed inside the op log".to_string(),
+        "git update-ref --stdin exited 128: fatal: cannot lock ref 'refs/heads/x'".to_string(),
+    ];
+    assert_eq!(
+        backup_error_report("restore-backup", &error, "origin"),
+        Report { lines, ..failed("restore-backup", "") }
     );
 }
 

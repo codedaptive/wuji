@@ -1,14 +1,16 @@
 //! The report of a landing verb that land's squash (or a squash step inside land or publish) refused, in the cli's
 //! own words: land's, gitio's and oplog's Display texts are never printed; only an error's refnames, oids, op ids,
-//! keys and trailer names and values are.
+//! keys and trailer names and values are, and for the Oplog arm's git failure the GitError's args, exit code and
+//! first stderr line, through oplog_failure_report.
 
 use land::SquashError;
 use oplog::WUJI_CHANGE_ID_KEY;
 
-use super::landing_refusal;
+use super::{landing_refusal, oplog_failure_report};
 use crate::report::{failure_report, Report};
 
-/// - Git, Oplog, Trailers: failure_report (exit 5) naming what failed.
+/// - Git, Trailers: failure_report (exit 5) naming what failed.
+/// - Oplog: oplog_failure_report (exit 5); a git failure names git's args, exit code and first stderr line.
 /// - ChangeId: refused, a malformed Wuji-Change-Id or no new change ID; the next step in words.
 /// - RefMissing, AttrSourceMissing, Unrelated: refused, naming the ref or commits.
 /// - OpFailed, OpRepeated: refused, naming the record's op id or key; the next step is a repeat.
@@ -26,7 +28,7 @@ pub fn squash_error_report(verb: &str, error: &SquashError) -> Report {
         SquashError::Git(_) => {
             failure_report(verb, "git failed while reading the branches or writing the squash commit")
         }
-        SquashError::Oplog(_) => failure_report(verb, "the op log could not be read or written"),
+        SquashError::Oplog(error) => oplog_failure_report(verb, error),
         SquashError::Trailers(_) => {
             failure_report(verb, "the Wuji trailers of a squash or zone commit could not be read")
         }

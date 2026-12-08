@@ -1,13 +1,15 @@
 //! The report of a landing verb that land's withdraw refused, in the cli's own words: land's, gitio's and oplog's
-//! Display texts are never printed; only the error's zone, commits, change ID, op id and key are.
+//! Display texts are never printed; only the error's zone, commits, change ID, op id and key are, and for the Oplog
+//! arm's git failure the GitError's args, exit code and first stderr line, through oplog_failure_report.
 
 use land::{SquashError, WithdrawError};
 
-use super::{landing_refusal, landing_state_error_report, squash_error_report};
+use super::{landing_refusal, landing_state_error_report, oplog_failure_report, squash_error_report};
 use crate::report::{failure_report, Report};
 
 /// - Squash: as squash_error_report words it (from reading the origin tip or the squash ref).
-/// - Git, Oplog: failure_report (exit 5) naming what failed. State: as landing_state_error_report words it.
+/// - Git: failure_report (exit 5) naming what failed. State: as landing_state_error_report words it.
+/// - Oplog: oplog_failure_report (exit 5); a git failure names git's args, exit code and first stderr line.
 /// - Published: refused, the squash is in origin; nothing was moved; the next step is new work and a new squash.
 /// - Landing: refused, the squash is the landing in flight; nothing was moved; the next step is back-out, then
 ///   withdraw again.
@@ -22,7 +24,7 @@ pub fn withdraw_error_report(verb: &str, error: &WithdrawError) -> Report {
             verb,
             "git failed while reading the repository's common dir or building the op that deletes the squash ref",
         ),
-        WithdrawError::Oplog(_) => failure_report(verb, "the op log could not be read or written"),
+        WithdrawError::Oplog(error) => oplog_failure_report(verb, error),
         WithdrawError::State(error) => landing_state_error_report(verb, error),
         WithdrawError::Published { zone, commit, origin } => landing_refusal(
             verb,

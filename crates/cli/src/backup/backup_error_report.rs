@@ -1,17 +1,19 @@
 //! The report of a `ccwuji backup` or `ccwuji restore-backup` that land refused, in the cli's own words: land's,
-//! gitio's and oplog's Display texts are never printed; only a host, a refname, the remote, an op id or key, and
-//! git's summary of a push refusal it did not classify, are.
+//! gitio's and oplog's Display texts are never printed; only a host, a refname, the remote, an op id or key, git's
+//! summary of a push refusal it did not classify, and for the Oplog arm's git failure the GitError's args, exit code
+//! and first stderr line, through oplog_failure_report, are.
 
 use gitio::PushRefusal;
 use land::BackupError;
 
-use crate::landing::landing_refusal;
+use crate::landing::{landing_refusal, oplog_failure_report};
 use crate::report::{failure_report, Report};
 
 const RESTORE: &str = "restore-backup";
 
 /// `verb` is "backup" or "restore-backup"; `remote` is the remote the verb talked to.
-/// - Host, Git, Oplog: failure_report (exit 5) naming what failed; Git names the remote.
+/// - Host, Git: failure_report (exit 5) naming what failed; Git names the remote.
+/// - Oplog: oplog_failure_report (exit 5); a git failure names git's args, exit code and first stderr line.
 /// - BadHost: refused; on restore-backup the host named is the owner and the next step names it again; on backup
 ///   this machine's host name is the owner and the next step renames the machine.
 /// - Refused: refused, why the remote refused to move the backup ref; a stale lease is repeated, the other refusals
@@ -47,7 +49,7 @@ pub fn backup_error_report(verb: &str, error: &BackupError, remote: &str) -> Rep
             &format!("the remote {remote}"),
             refusal_next(refusal, remote),
         ),
-        BackupError::Oplog(_) => failure_report(verb, "the op log could not be read or written"),
+        BackupError::Oplog(error) => oplog_failure_report(verb, error),
         BackupError::OpFailed(record) => landing_refusal(
             verb,
             vec![format!("op {} moved nothing: a local ref was not at its expected value", record.op_id)],
