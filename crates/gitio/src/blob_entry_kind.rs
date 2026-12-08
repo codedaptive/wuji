@@ -4,8 +4,8 @@ use crate::{GitError, TreeEntryKind};
 use ccvcslib::RevisionEntryKind;
 
 /// A file stays a file and an executable file stays executable, as question 77's kind of the same name. A path the
-/// base lacks, or holds as a link, a folder or a nested repository, is a refusal (no exit code) naming the path, and
-/// for a path the base holds, the kind it holds, since its contents cannot be replaced by a file's blob.
+/// base lacks, or holds as a link, a folder or a nested repository, is refused before anything is written: a GitError
+/// (no exit code) naming the path, and for a path the base holds, the kind it holds.
 pub(crate) fn blob_entry_kind(path: &str, kind: Option<TreeEntryKind>) -> Result<RevisionEntryKind, GitError> {
     match kind {
         Some(TreeEntryKind::File) => Ok(RevisionEntryKind::File),
