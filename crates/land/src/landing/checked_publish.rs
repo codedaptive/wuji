@@ -1,12 +1,14 @@
-//! CheckedPublish: the answer of publish_checked and publish_with_push_checked. A bare type with no test of its own:
-//! publish_zit's evidence.rs exercises each variant through those entries.
+//! CheckedPublish: the answer of publish_checked, publish_with_push_checked and publish_hotfix_checked. A bare type
+//! with no test of its own: publish_zit's evidence.rs exercises each variant through the first two entries, and
+//! tests/hotfix_zit (refusals.rs, moved_remote.rs) the hotfix's NoRule, EvidenceMissing and OriginUnevidenced.
 
 use gitio::Oid;
 
-/// Done: the rule held and publish_with_gate acted, answering `T`. NoRule: the config has no `evidence` key, so nothing was
-/// read or written. EvidenceMissing: `commit` (the batch tip, or a member's squash) lacks `names` (in rule order), so
-/// nothing was pushed or moved. OriginUnevidenced: someone else moved the remote's origin branch to `found`, which
-/// lacks the rule's `publish` names `names`; the local origin was not moved and the landing is still in flight.
+/// Done: the rule held and publish_with_gate (or publish_hotfix_checked) acted, answering `T`. NoRule: the config has no `evidence` key, so nothing was
+/// read or written. EvidenceMissing: `commit` (the batch tip, a member's squash, or a hotfix) lacks `names` (in rule
+/// order), so nothing was pushed or moved. OriginUnevidenced: someone else moved the remote's origin branch to
+/// `found`, which lacks the rule's `publish` names `names` (for a hotfix, and the hotfix rule's names too); the local
+/// origin was not moved and a landing in flight is still in flight.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CheckedPublish<T> {
     Done(T),
