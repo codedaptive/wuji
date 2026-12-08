@@ -17,8 +17,11 @@ published (05).
 - **The commits taken.**
   - Without: every Ci that carries no Wuji-Request naming one of `requests`. A named request with no commit among
     C1..Cn is `NotJoined {request}`, nothing moved, so a misspelt name never squashes the request it meant to hold.
+    A published squash still at the ref is no refusal: as for squash (01), it is not the prior one, so the squash
+    gets a new change ID.
   - Fix: the squash that is out is the commit at `refs/wuji/squash/<zone>`. None, or one that is an ancestor of
-    origin (published), is `NoSquashOut`. Its Wuji-Squash-Of S is read as read_squash reads it. The zone's commit
+    origin (published), is `NoSquashOut`. Its Wuji-Squash-Of S is read from that commit as read_squash reads it,
+    never by read_squash_of, which finds a squash already on origin's line (05). The zone's commit
     standing for S is S, or its replay record, by the rule after_publish reads it with (05); neither is
     `SourceNotInZone {squash_of}`, nothing moved. Taken: every Ci at or behind that commit, and every later Ci
     whose Wuji-Request is `request`. A request with no commit among C1..Cn is `NotJoined {request}`: the fix reaches
@@ -50,7 +53,15 @@ published (05).
   moved. Reordered: a new squash commit (always made, since its Wuji-Squash-Of is new) and the zone's move.
 - `SquashPartError::{Squash(HookedCommitSquashError) | State(LandingStateError) | Join(JoinError) |
   OpFailed(OpRecord) | OpRepeated(OpRecord)}`. OpFailed and OpRepeated are the `land-squash-part` op's; their text
-  names both refs. SquashAnswer and SquashError are unchanged, so cli's matches on them stand.
+  names both refs. The reads shared with after_publish (read_held, read_zone_records) fail only with
+  AfterPublishError::Git; here that is `Squash(HookedCommitSquashError::Squash(SquashError::Git))`, so no arm is
+  added. The `land-squash-part` op's outcomes split as squash_applied splits squash's: an apply error is
+  `Squash(HookedCommitSquashError::Squash(SquashError::Oplog))`, Failed is OpFailed and Repeated is OpRepeated.
+  SquashAnswer and SquashError are unchanged, so cli's matches on them stand.
+- SquashPartError's text: an inner SquashError reads as SquashError's own text, the same words squash gives. The
+  hook's Refused and Unreadable, which have no text of their own in land, read in land's own words (why, then what
+  to do), and OpFailed and OpRepeated name both refs. cli reports the Squash arm as it reports squash's
+  HookedCommitSquashError (SPEC-cli 06 "Hooks"; 01 "Output"), so a refusing hook reads the same in both verbs.
 - Repeat-safe: after a new order, the same call finds no commit left out below a taken one, squashes from the same
   P and answers Same.
 - **Approval does not carry over.** An evidence record holds for one commit and its tree (10), and whether a review
