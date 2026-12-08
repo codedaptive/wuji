@@ -65,6 +65,8 @@ Set-up and folder verbs, run by a harness or a person, with `--actor <name>`:
 Landing verbs, with `--actor <name>`:
 
 - `ccwuji squash <zone> [--message <text>]`: the caller's subject and body lead the squash message; the text carries no trailers
+- `ccwuji squash <zone> --fix <request>`: make the squash that is out again with that joined request's fix folded in
+- `ccwuji squash <zone> --without <request>...`: squash the zone's joined work less the named requests, held back above the squash's source
 - `ccwuji withdraw <zone>`: withdraw a zone's squash before it lands; JSON `withdrawn`; exit 0 when there is nothing to withdraw, exit 3 (refused) when it is published or landing
 - `ccwuji would-merge <commit or change ID>`
 - `ccwuji rereview <reviewed commit> <new commit>`

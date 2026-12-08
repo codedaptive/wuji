@@ -111,7 +111,7 @@ pub const VERBS: &[VerbSpec] = &[
         kind: VerbKind::Harness,
         lock: LockNeed::Land,
         needs_config: true,
-        usage: "ccwuji squash <zone> [--message <text>] --actor <name> [--key <operation key>] [--json]",
+        usage: "ccwuji squash <zone> [--fix <request> | --without <request>...] [--message <text>] --actor <name> [--key <operation key>] [--json]",
     },
     VerbSpec {
         name: "stats",

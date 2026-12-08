@@ -403,6 +403,8 @@ reviewed squash commit is never rewritten.
 | Verb | What it does |
 |---|---|
 | `ccwuji squash <zone> [--message <text>]` | The zone's joined work as one commit on the current origin |
+| `ccwuji squash <zone> --fix <request> [--message <text>]` | Makes the squash that is out again with one request's fix folded in; the request has joined the zone |
+| `ccwuji squash <zone> --without <request>... [--message <text>]` | The zone's joined work less the named requests, which are held back above the squash's source |
 | `ccwuji withdraw <zone>` | Takes back a zone's squash before it lands |
 | `ccwuji would-merge <commit or change ID>` | Whether a squash would merge onto integration, without merging |
 | `ccwuji rereview <reviewed commit> <new commit>` | Only what changed since a reviewed squash; says when the new squash carries the same patch |

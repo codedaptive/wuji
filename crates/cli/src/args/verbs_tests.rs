@@ -181,7 +181,7 @@ fn squash_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
     assert_eq!(squash.kind, VerbKind::Harness);
     assert_eq!(squash.lock, LockNeed::Land);
     assert!(squash.needs_config);
-    assert_eq!(squash.usage, "ccwuji squash <zone> [--message <text>] --actor <name> [--key <operation key>] [--json]");
+    assert_eq!(squash.usage, "ccwuji squash <zone> [--fix <request> | --without <request>...] [--message <text>] --actor <name> [--key <operation key>] [--json]");
 }
 
 #[test]

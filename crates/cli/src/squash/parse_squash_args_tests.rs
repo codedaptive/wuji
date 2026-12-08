@@ -1,10 +1,10 @@
-//! parse_squash_args: one configured zone, with at most one --message text before or after it, is the answer; no
-//! word, two words, an unknown zone, and a --message with no text, an empty or blank text, or given twice are
-//! refused.
+//! parse_squash_args reads a configured zone, message and optional partial squash, or returns the first refusal.
 
 use std::collections::BTreeMap;
 
-use super::parse_squash_args;
+use land::SquashPart;
+
+use super::{parse_squash_args, SquashArgs};
 use crate::config::{Config, ZoneConfig};
 
 fn config() -> Config {
@@ -32,21 +32,35 @@ fn words(list: &[&str]) -> Vec<String> {
 }
 
 #[test]
-fn the_zone_and_the_message_are_read() {
-    for (line, zone, message) in [
-        (&["b"][..], "b", None),
-        (&["b", "--message", "Subject\n\nBody."], "b", Some("Subject\n\nBody.")),
-        (&["--message", " leading space kept ", "a"], "a", Some(" leading space kept ")),
-        (&["a", "--message=x: y"], "a", Some("x: y")),
-        (&["--message=--json", "b"], "b", Some("--json")),
+fn parse_squash_args_reads_each_line_or_refuses_it() {
+    use SquashPart::{Fix, Without};
+
+    for (line, zone, message, part) in [
+        (&["b"][..], "b", None, None),
+        (&["b", "--message", "Subject\n\nBody."], "b", Some("Subject\n\nBody."), None),
+        (&["--message", " leading space kept ", "a"], "a", Some(" leading space kept "), None),
+        (&["a", "--message=x: y"], "a", Some("x: y"), None),
+        (&["--message=--json", "b"], "b", Some("--json"), None),
+        (&["a", "--fix", "r"], "a", None, Some(Fix { request: "r".into() })),
+        (&["--fix", "r", "--message", "subject", "a"], "a", Some("subject"), Some(Fix { request: "r".into() })),
+        (&["a", "--message", "subject", "--fix", "r"], "a", Some("subject"), Some(Fix { request: "r".into() })),
+        (&["a", "--fix=r"], "a", None, Some(Fix { request: "r".into() })),
+        (&["a", "--without", "r"], "a", None, Some(Without { requests: vec!["r".into()] })),
+        (&["a", "--without", "r1", "--without", "r2", "--without", "r3"], "a", None,
+            Some(Without { requests: vec!["r1".into(), "r2".into(), "r3".into()] })),
+        (&["--without=r", "a"], "a", None, Some(Without { requests: vec!["r".into()] })),
+        (&["--without", "r", "--message", "subject", "a"], "a", Some("subject"),
+            Some(Without { requests: vec!["r".into()] })),
+        (&["a", "--message", "subject", "--without", "r"], "a", Some("subject"),
+            Some(Without { requests: vec!["r".into()] })),
+        (&["a", "--fix", "--without"], "a", None, Some(Fix { request: "--without".into() })),
+        (&["a", "--without", "--fix"], "a", None, Some(Without { requests: vec!["--fix".into()] })),
+        (&["a", "--fix", "  r  "], "a", None, Some(Fix { request: "  r  ".into() })),
     ] {
-        let expected = Ok((zone.to_string(), message.map(str::to_string)));
+        let expected = Ok(SquashArgs { zone: zone.to_string(), message: message.map(str::to_string), part });
         assert_eq!(parse_squash_args(&words(line), &config()), expected, "{line:?}");
     }
-}
 
-#[test]
-fn bad_lines_are_refused_with_the_reason() {
     for (line, reason) in [
         (&[][..], "squash needs a zone"),
         (&["a", "b"], "unexpected word \"b\" after the zone"),
@@ -58,6 +72,21 @@ fn bad_lines_are_refused_with_the_reason() {
         (&["a", "--message", "one", "--message=two"], "--message is given twice"),
         (&["--message", "text"], "squash needs a zone"),
         (&["a", "b", "--message"], "unexpected word \"b\" after the zone"),
+        (&["a", "--fix"], "--fix needs a request name"),
+        (&["a", "--fix="], "--fix needs a request name"),
+        (&["a", "--fix= \t"], "--fix needs a request name"),
+        (&["a", "--fix", ""], "--fix needs a request name"),
+        (&["a", "--fix", " \t"], "--fix needs a request name"),
+        (&["a", "--without"], "--without needs a request name"),
+        (&["a", "--without="], "--without needs a request name"),
+        (&["a", "--without= \t"], "--without needs a request name"),
+        (&["a", "--without", ""], "--without needs a request name"),
+        (&["a", "--without", " \t"], "--without needs a request name"),
+        (&["a", "--fix", "r", "--fix=s"], "--fix is given twice"),
+        (&["a", "--without", "r", "--fix", "s"], "--fix and --without are given together"),
+        (&["a", "--fix", "r", "--without", "s"], "--fix and --without are given together"),
+        (&["a", "b", "--fix"], "unexpected word \"b\" after the zone"),
+        (&["a", "--fix=r", "--fix=s", "b"], "--fix is given twice"),
     ] {
         assert_eq!(parse_squash_args(&words(line), &config()), Err(reason.to_string()), "{line:?}");
     }

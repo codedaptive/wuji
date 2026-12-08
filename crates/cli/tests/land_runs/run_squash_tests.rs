@@ -20,7 +20,7 @@ use crate::support::{Config, ZoneConfig, write_fixture_config, write_hook, CHILD
 use crate::json::check;
 use testkit::{raw_git, raw_git_output, RawGitOpts, TestRepo};
 
-const USAGE: &str = "ccwuji squash <zone> [--message <text>] --actor <name> [--key <operation key>] [--json]";
+const USAGE: &str = "ccwuji squash <zone> [--fix <request> | --without <request>...] [--message <text>] --actor <name> [--key <operation key>] [--json]";
 const SQUASH_A: &str = "refs/wuji/squash/a";
 const X: &str = "x1\nx2\nx3\nx4\nx5\nx6\n";
 const X_ZONE: &str = "zone edit of x1\nx2\nx3\nx4\nx5\nx6\n";
