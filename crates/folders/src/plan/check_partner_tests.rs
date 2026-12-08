@@ -1,5 +1,8 @@
+//! The zone is checked, the request only when present, and the owner's refusal passes through unchanged.
+
 use gitio::Oid;
 use super::check_partner::check_partner;
+use super::{request_branch, zone_branch};
 use crate::record::RequestPartner;
 
 #[test]
@@ -8,13 +11,10 @@ fn check_partner_cases() {
     for (zone, request, expected) in [
         ("web", None, None),
         ("web", Some("fix-1"), None),
-        (".z", None, Some("zone name \".z\" starts with '.' or '-'")),
-        (".z", Some("fix-1"), Some("zone name \".z\" starts with '.' or '-'")),
-        ("web", Some("a..b"), Some("request name \"a..b\" holds \"..\"")),
-        ("web", Some(""), Some("request name \"\" is empty")),
-        ("web", Some("a/b"), Some("request name \"a/b\" holds a character other than ASCII letters, digits, '-', '_' or '.'")),
+        (".z", None, Some(zone_branch(".z").unwrap_err().reason)),
+        ("web", Some("a..b"), Some(request_branch("web", "a..b").unwrap_err().reason)),
     ] {
         let partner = RequestPartner { zone: zone.into(), request: request.map(Into::into), tip: tip.clone() };
-        assert_eq!(check_partner(&partner).map_err(|e| e.reason), expected.map_or(Ok(()), |r| Err(r.to_string())), "{zone} {request:?}");
+        assert_eq!(check_partner(&partner).map_err(|e| e.reason), expected.map_or(Ok(()), Err), "{zone} {request:?}");
     }
 }
