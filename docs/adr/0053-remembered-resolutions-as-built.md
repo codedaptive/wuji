@@ -13,6 +13,8 @@
     unknown, never an error. The store is read only by a request's own replay in join (replay as join,
     join_on_base, join_on_base_with and release_partners run it, and resolve's continued replay); absorb's rewrite,
     replay_mapped and replay_mapped_by_id read none. First joined on zone/orc as dc9ff8a3.
+  - SPEC-join WO-join-5, "When a resolve records" (Coord-join #10413): a resolve records its round's resolutions
+    after its continued replay, once the round is accepted, so they fill from the next round or join on.
   - SPEC-join WO-join-3: folder_tree stands for the folder as the join left it and takes no path from the new tip,
     so a filled path keeps the old tip's version there and the folder move carries it to the new tip.
   - SPEC-join Tests: one ZIT line for the store, the boundaries above and the folder after a fill.
@@ -30,6 +32,13 @@
   after-publish zone move (move_zone.rs) and its squash of part of a zone (reorder_zone.rs) are their only callers.
   A landing step that silently fills a conflict from a store no commit holds would answer differently in another
   repository, from state no reviewer sees. Coord-join's first pick had both read the store; it changed.
+- **A resolve records once its round is accepted.** Recording before the continued replay would let a later commit
+  of the same resolve fill from this round's entries. For the same path that cannot happen: once a commit's
+  conflict there is resolved, a later commit's base for the path is that commit's own version, so the same three
+  blobs would mean that commit left the path as its parent had it, and a path a commit leaves alone does not
+  conflict. Only another path with the very same three blobs could gain. Recording after keeps a resolve refused
+  for a marker, a folder or a tree from writing the store. A refusal after the record (the new pause, the final
+  op) leaves entries that the agent's resolution made, and a repeat writes them again unchanged.
 - **absorb reads none.** Its rewrite must end at T's tree with only the folded hunks, or it refuses as Mismatch
   (WO-join-10, "The check"). A conflict in that rewrite is how absorb learns that a fix sits beside a later
   commit's change and must be left. A fill would hide that and put content into the rewrite that the fix never
@@ -45,3 +54,4 @@
   - Recording a key with an empty side, or a deletion as a resolution: a new store shape that WO-join-5 does not
     describe, with no request for it.
   - Counting a filled path as resolved in this join for folder_tree.
+  - Recording before the continued replay, as git's rerere records before a rebase continues.
