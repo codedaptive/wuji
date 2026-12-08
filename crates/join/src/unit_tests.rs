@@ -27,10 +27,14 @@ mod decide_restore_tests;
 mod decode_join_state_tests;
 #[path = "decode_request_base_tests.rs"]
 mod decode_request_base_tests;
+#[path = "decode_resolution_tests.rs"]
+mod decode_resolution_tests;
 #[path = "encode_join_state_tests.rs"]
 mod encode_join_state_tests;
 #[path = "encode_request_base_tests.rs"]
 mod encode_request_base_tests;
+#[path = "encode_resolution_tests.rs"]
+mod encode_resolution_tests;
 #[path = "fast_forward_op_tests.rs"]
 mod fast_forward_op_tests;
 #[path = "file_markers_tests.rs"]
@@ -81,6 +85,12 @@ mod replay_fallback_tests;
 mod replay_in_tests;
 #[path = "replay_mapped_in_tests.rs"]
 mod replay_mapped_in_tests;
+#[path = "resolution_key_at_tests.rs"]
+mod resolution_key_at_tests;
+#[path = "resolution_name_tests.rs"]
+mod resolution_name_tests;
+#[path = "resolution_path_tests.rs"]
+mod resolution_path_tests;
 #[path = "resolved_commit_tests.rs"]
 mod resolved_commit_tests;
 #[path = "resolved_folder_tree_tests.rs"]

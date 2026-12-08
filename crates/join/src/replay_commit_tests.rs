@@ -1,4 +1,5 @@
 use crate::fake_call::FakeCall;
+use crate::remembering::Remembering;
 use crate::replay_commit::replay_commit;
 use crate::replay_git_fake::ReplayGitFake;
 use crate::step::Step;
@@ -76,7 +77,7 @@ fn commit_call() -> FakeCall {
 #[test]
 fn clean_merges_from_the_parent_and_commits_keeping_message_and_author() {
     let git = fake(&[PARENT], Some(MergeTreeOutcome::Clean(oid(TREE))));
-    assert_eq!(replay_commit(&git, &oid(ONTO), &oid(RUNNING), &oid(COMMIT)), Ok(Step::Clean(oid(NEW))));
+    assert_eq!(replay_commit(&git, &oid(ONTO), &oid(RUNNING), &oid(COMMIT), Remembering::On), Ok(Step::Clean(oid(NEW))));
     assert_eq!(
         *git.calls.borrow(),
         vec![FakeCall::CommitInfo(oid(COMMIT)), merge_call(), FakeCall::CommitInfo(oid(RUNNING)), commit_call()]
@@ -87,7 +88,7 @@ fn clean_merges_from_the_parent_and_commits_keeping_message_and_author() {
 fn a_commit_whose_merge_equals_the_running_tree_is_dropped_and_writes_no_commit() {
     let mut git = fake(&[PARENT], Some(MergeTreeOutcome::Clean(oid(TREE))));
     git.commits.insert(oid(RUNNING), info(TREE, &[ONTO], "1700000000 +0530"));
-    assert_eq!(replay_commit(&git, &oid(ONTO), &oid(RUNNING), &oid(COMMIT)), Ok(Step::Dropped));
+    assert_eq!(replay_commit(&git, &oid(ONTO), &oid(RUNNING), &oid(COMMIT), Remembering::On), Ok(Step::Dropped));
     assert_eq!(
         *git.calls.borrow(),
         vec![
@@ -104,7 +105,7 @@ fn a_commit_already_empty_at_its_source_is_kept_as_a_new_commit() {
     let mut git = fake(&[PARENT], Some(MergeTreeOutcome::Clean(oid(TREE))));
     git.commits.insert(oid(RUNNING), info(TREE, &[ONTO], "1700000000 +0530"));
     git.commits.insert(oid(PARENT), info(OLD_TREE, &[ONTO], "1700000000 +0530"));
-    assert_eq!(replay_commit(&git, &oid(ONTO), &oid(RUNNING), &oid(COMMIT)), Ok(Step::Clean(oid(NEW))));
+    assert_eq!(replay_commit(&git, &oid(ONTO), &oid(RUNNING), &oid(COMMIT), Remembering::On), Ok(Step::Clean(oid(NEW))));
     assert_eq!(
         *git.calls.borrow(),
         vec![
@@ -122,16 +123,38 @@ fn emptiness_is_judged_against_the_running_tips_tree_not_ontos() {
     let mut git = fake(&[PARENT], Some(MergeTreeOutcome::Clean(oid(TREE))));
     git.commits.insert(oid(RUNNING), info(TREE, &[ONTO], "1700000000 +0530"));
     git.commits.insert(oid(ONTO), info(ONTO_TREE, &[], "1700000000 +0530"));
-    assert_eq!(replay_commit(&git, &oid(ONTO), &oid(RUNNING), &oid(COMMIT)), Ok(Step::Dropped));
+    assert_eq!(replay_commit(&git, &oid(ONTO), &oid(RUNNING), &oid(COMMIT), Remembering::On), Ok(Step::Dropped));
     assert!(!git.calls.borrow().contains(&FakeCall::CommitInfo(oid(ONTO))));
 }
 
+/// Remembering On: each conflicted path's key is asked, base side first; the fake has no entry at the parent, so no
+/// path has a key, nothing is filled and the merge's tree and files come back unchanged.
 #[test]
-fn conflicted_gives_tree_and_files_and_writes_no_commit() {
+fn conflicted_with_no_remembered_key_gives_tree_and_files_and_writes_no_commit() {
     let files = vec![PathBuf::from("src/a.rs"), PathBuf::from("b.txt")];
     let git = fake(&[PARENT], Some(MergeTreeOutcome::Conflicted { tree: oid(TREE), files }));
     assert_eq!(
-        replay_commit(&git, &oid(ONTO), &oid(RUNNING), &oid(COMMIT)),
+        replay_commit(&git, &oid(ONTO), &oid(RUNNING), &oid(COMMIT), Remembering::On),
+        Ok(Step::Conflicted { tree: oid(TREE), files: vec![PathBuf::from("src/a.rs"), PathBuf::from("b.txt")] })
+    );
+    assert_eq!(
+        *git.calls.borrow(),
+        vec![
+            FakeCall::CommitInfo(oid(COMMIT)),
+            merge_call(),
+            FakeCall::TreeEntryTyped { tree: oid(PARENT), path: PathBuf::from("src/a.rs") },
+            FakeCall::TreeEntryTyped { tree: oid(PARENT), path: PathBuf::from("b.txt") },
+        ]
+    );
+}
+
+/// Remembering Off: the conflict is answered straight from the merge, asking no key.
+#[test]
+fn conflicted_with_remembering_off_asks_no_key() {
+    let files = vec![PathBuf::from("src/a.rs"), PathBuf::from("b.txt")];
+    let git = fake(&[PARENT], Some(MergeTreeOutcome::Conflicted { tree: oid(TREE), files }));
+    assert_eq!(
+        replay_commit(&git, &oid(ONTO), &oid(RUNNING), &oid(COMMIT), Remembering::Off),
         Ok(Step::Conflicted { tree: oid(TREE), files: vec![PathBuf::from("src/a.rs"), PathBuf::from("b.txt")] })
     );
     assert_eq!(*git.calls.borrow(), vec![FakeCall::CommitInfo(oid(COMMIT)), merge_call()]);
@@ -141,7 +164,7 @@ fn conflicted_gives_tree_and_files_and_writes_no_commit() {
 fn root_commit_is_refused_before_any_merge() {
     let git = fake(&[], None);
     assert_eq!(
-        replay_commit(&git, &oid(ONTO), &oid(RUNNING), &oid(COMMIT)),
+        replay_commit(&git, &oid(ONTO), &oid(RUNNING), &oid(COMMIT), Remembering::On),
         Err(JoinError::RootCommit(oid(COMMIT)))
     );
     assert_eq!(*git.calls.borrow(), vec![FakeCall::CommitInfo(oid(COMMIT))]);
@@ -151,7 +174,7 @@ fn root_commit_is_refused_before_any_merge() {
 fn merge_commit_is_refused_before_any_merge() {
     let git = fake(&[PARENT, OTHER_PARENT], None);
     assert_eq!(
-        replay_commit(&git, &oid(ONTO), &oid(RUNNING), &oid(COMMIT)),
+        replay_commit(&git, &oid(ONTO), &oid(RUNNING), &oid(COMMIT), Remembering::On),
         Err(JoinError::MergeCommit(oid(COMMIT)))
     );
     assert_eq!(*git.calls.borrow(), vec![FakeCall::CommitInfo(oid(COMMIT))]);
@@ -161,7 +184,7 @@ fn merge_commit_is_refused_before_any_merge() {
 fn empty_author_date_is_refused_before_any_merge_and_writes_no_commit() {
     let git = fake_dated(&[PARENT], Some(MergeTreeOutcome::Clean(oid(TREE))), "");
     assert_eq!(
-        replay_commit(&git, &oid(ONTO), &oid(RUNNING), &oid(COMMIT)),
+        replay_commit(&git, &oid(ONTO), &oid(RUNNING), &oid(COMMIT), Remembering::On),
         Err(JoinError::EmptyAuthorDate(oid(COMMIT)))
     );
     assert_eq!(*git.calls.borrow(), vec![FakeCall::CommitInfo(oid(COMMIT))]);

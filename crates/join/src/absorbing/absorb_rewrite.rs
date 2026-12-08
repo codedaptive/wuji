@@ -3,6 +3,7 @@
 //! an executable file, and a fold that conflicts with a later commit and is dropped while another folds.
 
 use super::{folded_tree, HomedHunk, PathText, RewriteRound};
+use crate::remembering::Remembering;
 use crate::replay_commit::replay_commit;
 use crate::step::Step;
 use crate::{JoinError, JoinRunError};
@@ -12,9 +13,10 @@ use std::path::{Path, PathBuf};
 /// Rewrites `rewritable` (the own commits the zone does not hold, oldest first) from the oldest that is the home of
 /// one of `hunks`; the commits before it stay. That commit is taken as it is (its parent is unchanged); each later
 /// one is replayed with replay_commit onto the rewritten commit before it, merge attributes from `t` (the request
-/// tip). A home is then given its hunks: merge_tree with merge base `t` of the replayed commit and folded_tree(its
-/// hunks), committed on the commit before it with its message and author. A replayed commit with no hunks that
-/// becomes empty stays out. Drop names the hunks to leave when a step fails: a home that replays empty leaves all
+/// tip), reading no remembered resolution (the new tip must be `t`'s tree with only the folded hunks, SPEC-join
+/// WO-join-10). A home is then given its hunks: merge_tree with merge base `t` of the replayed commit and
+/// folded_tree(its hunks), committed on the commit before it with its message and author. A replayed commit with no
+/// hunks that becomes empty stays out. Drop names the hunks to leave when a step fails: a home that replays empty leaves all
 /// its hunks (`emptied`); a replay of D that conflicts leaves the hunks of the homes before D in its conflicted
 /// files, or every hunk of the nearest home before D when none is there; a fold that conflicts leaves its own hunks
 /// in the conflicted files, or all of them when none is there. Writes objects only; no ref moves.
@@ -35,7 +37,7 @@ pub(crate) fn absorb_rewrite(
         let replayed = if at == start {
             commit.clone()
         } else {
-            match replay_commit(git, t, &running, commit).map_err(JoinRunError::Replay)? {
+            match replay_commit(git, t, &running, commit, Remembering::Off).map_err(JoinRunError::Replay)? {
                 Step::Clean(id) => id,
                 Step::Dropped if own.is_empty() => continue,
                 Step::Dropped => return Ok(RewriteRound::Drop { hunks: own, emptied: true }),

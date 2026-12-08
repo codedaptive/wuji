@@ -29,7 +29,8 @@ pub enum JoinRunError {
     OpRepeated(OpRecord),
     /// A conflicted path that is not UTF-8, which wuji-join.json cannot hold without loss.
     StatePath(PathBuf),
-    /// Writing wuji-join.json failed; `path` is the file that failed: its temp file or wuji-join.json itself.
+    /// Writing wuji-join.json or a remembered-resolutions store entry failed; `path` is what failed: a temp file, the
+    /// store folder, an entry or wuji-join.json itself.
     StateWrite { path: PathBuf, source: std::io::Error },
     /// resolve found no wuji-join.json at `state`: no join is paused in this folder.
     NothingToResolve { state: PathBuf },

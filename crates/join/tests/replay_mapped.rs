@@ -398,6 +398,28 @@ fn by_id_refuses_non_commits_and_checks_onto_first() {
     }
 }
 
+#[test]
+fn remembered_resolution_applies_only_to_replay_not_mapped() {
+    let f = Fixture::new();
+    let base = f.commit(&f.tree(&[("file", b"base\n")]), &[], "base\n", &author("Base", "1700000000 +0000"));
+    let tip = f.commit(&f.tree(&[("file", b"topic\n")]), std::slice::from_ref(&base), "topic\n", &author("Topic", "1700000100 +0000"));
+    let onto = f.commit(&f.tree(&[("file", b"onto\n")]), std::slice::from_ref(&base), "onto\n", &author("Onto", "1700000200 +0000"));
+    let resolved = f.tree(&[("file", b"resolved\n")]);
+    f.anchor(&onto, &tip);
+    let blob = |rev: &Oid| oid(&f.run(&["rev-parse", &format!("{rev}:file")]));
+    let store = f.repo.path.join(".git/wuji/resolutions");
+    fs::create_dir_all(&store).unwrap();
+    fs::write(store.join(format!("{}-{}-{}", blob(&base), blob(&onto), blob(&tip))), format!("{}\n", blob(&resolved))).unwrap();
+    let mapped = join::replay_mapped(&f.git, &base, TOPIC, &onto).unwrap();
+    let by_id = join::replay_mapped_by_id(&f.git, &base, &tip, &onto).unwrap();
+    assert!(matches!(mapped.result, ReplayResult::Conflicted { .. }));
+    assert!(matches!(by_id.result, ReplayResult::Conflicted { .. }));
+    let result = join::replay(&f.git, &base, TOPIC, &onto).unwrap();
+    assert!(matches!(result, ReplayResult::Clean(_)), "{result:?}");
+    let ReplayResult::Clean(replayed) = result else { unreachable!() };
+    assert_eq!(blob(&replayed), blob(&resolved));
+}
+
 struct Fixture { repo: TestRepo, git: Git }
 
 impl Fixture {

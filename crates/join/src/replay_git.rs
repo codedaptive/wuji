@@ -1,8 +1,11 @@
-//! ReplayGit: the git calls replay makes, as a trait so its decisions can be unit-tested with a fake
-//! (replay_git_fake). A declaration only; git_replay_git implements it for gitio::Git.
+//! ReplayGit: the git calls replay and its remembered resolutions make, as a trait so its decisions can be unit-tested
+//! with a fake (replay_git_fake). A declaration only; git_replay_git implements it for gitio::Git.
 
-use gitio::{CommitInfo, GitError, MergeTreeOutcome, Oid, Person, ReplayOutcome, TreeWithPathsAnswerError};
-use std::path::PathBuf;
+use gitio::{
+    CommitInfo, GitError, MergeTreeOutcome, Oid, Person, ReplayOutcome, TreeEntryError, TreeEntryKind,
+    TreeWithPathsAnswerError,
+};
+use std::path::{Path, PathBuf};
 
 /// gitio's methods of the same names and signatures, except replay.
 pub(crate) trait ReplayGit {
@@ -29,4 +32,9 @@ pub(crate) trait ReplayGit {
         committer: Option<&Person>,
     ) -> Result<Oid, GitError>;
     fn tree_with_paths_answered(&self, base: &Oid, from: &Oid, paths: &[PathBuf]) -> Result<Oid, TreeWithPathsAnswerError>;
+    fn tree_entry_typed(&self, tree: &Oid, path: &Path) -> Result<Option<Oid>, TreeEntryError>;
+    fn tree_entry_kind(&self, tree: &Oid, path: &Path) -> Result<Option<TreeEntryKind>, GitError>;
+    fn tree_with_blobs(&self, base: &Oid, blobs: &[(String, Oid)]) -> Result<Oid, GitError>;
+    fn common_dir(&self) -> Result<PathBuf, GitError>;
+    fn object_bytes(&self, ids: &[Oid]) -> Result<Vec<Vec<u8>>, GitError>;
 }
