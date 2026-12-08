@@ -27,3 +27,4 @@ Rules for every order:
 | WO-gitio-13, WO-oplog-9 | 09-below.md | - |
 | WO-land-10 evidence: the record, the rule, the checks in land, publish and the guard (ADR 0031) | 10-evidence.md | WO-land-3, WO-land-4, WO-land-6 |
 | WO-land-11 a hotfix publish, and the zones after it (ADR 0048) | 11-hotfix.md | WO-land-4, WO-land-5, WO-land-6, WO-land-10 |
+| WO-land-12 a squash of part of a zone: a fix folded in, or a request held back (ADR 0050) | 12-squash-part.md | WO-land-1, WO-land-5; join's replay_mapped (WO-join-8) |

@@ -99,7 +99,9 @@ and `stats` (upkeep group, last in it: "how often requests needed paths outside 
 ## A verb's help
 The verb's usage lines: the forms the shell already holds for it, as today's usage refusal prints after `next:`, one
 line per form (folder, guard). Then the verb's line from the tables. Then the verb's notes, when it has any
-(src/help/verb_notes.rs: squash's `--message` and its two misread shapes, publish's `--no-push`,
+(src/help/verb_notes.rs: squash's `--message` and its two misread shapes, squash's `--fix <request>` (fold a joined
+fix into the squash that is out) and `--without <request>...` (squash the rest, the named requests held back;
+ADR 0050), publish's `--no-push`,
 folder's refresh, would-merge's `--with` (its full usage form stays in the usage line, the table term is kept
 short so bisect stays the longest)): lines a reader of the usage would otherwise get wrong, kept out of the tables and
 the usage forms so `ccwuji help` and the usage refusals stay as they are. `--json` help carries no notes. The last
