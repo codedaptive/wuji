@@ -13,8 +13,8 @@ use gitio::{Git, Oid};
 /// 2.46.0, do), replays commit by commit: merge-tree with `--merge-base=<parent>` and `--attr-source=<onto>`, then
 /// commit-tree keeping the message, its trailers and the author. The answer treats empty commits one way: a commit
 /// that becomes empty on the tip replayed so far is dropped, and a commit already empty at its source (no change
-/// from its parent) is kept. Both paths read merge attributes from `onto`, so it checks first that `onto` exists,
-/// before either. Writes objects; moves no ref.
+/// from its parent) is kept. Both paths read merge attributes from `onto`, and from info/attributes whatever
+/// `onto` is, so it checks first that `onto` exists, before either. Writes objects; moves no ref.
 pub fn replay(git: &Git, base: &Oid, tip: &str, onto: &Oid) -> Result<ReplayResult, JoinError> {
     replay_in(git, base, tip, onto)
 }
