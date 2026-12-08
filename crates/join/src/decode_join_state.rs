@@ -1,7 +1,7 @@
 //! decode_join_state: reads the text of wuji-join.json back into a JoinState. decode_join_state_tests covers a
 //! hand-written text, an escape encode_join_state never writes, a text with and without the base keys and the base
-//! before keys, a round trip through encode_join_state, and each refusal, a text missing all_files or folder_tree
-//! included.
+//! before keys, a request partner in each, a round trip through encode_join_state, and each refusal, a text missing
+//! all_files or folder_tree included.
 //! Why a strict reader of one layout, not a general JSON parser: only encode_join_state writes this file, so text
 //! in any other layout is not a state join wrote, and resolve must not act on it. Strings are read by oplog's
 //! parse_json_string, which takes every JSON escape.
@@ -68,11 +68,15 @@ fn optional_base(
     Ok((Some(RequestBase { base, partners }), at))
 }
 
-/// Exactly `{"zone":<string>,"tip":"<hex>"}`.
+/// Exactly `{"zone":<string>,"tip":"<hex>"}`, with `"request":<string>` between zone and tip for a request partner.
 fn partner(body: &str, at: usize) -> Result<(Partner, usize), String> {
     let (zone, at) = string(body, literal(body, at, "{\"zone\":")?)?;
+    let (request, at) = match key(body, at, "request") {
+        Ok(at) => string(body, at).map(|(request, next)| (Some(request), next))?,
+        Err(_) => (None, at),
+    };
     let (tip, at) = id(body, key(body, at, "tip")?)?;
-    Ok((Partner { zone, tip }, literal(body, at, "}")?))
+    Ok((Partner { zone, request, tip }, literal(body, at, "}")?))
 }
 
 /// The index after `lit`, which must start at byte `at`.

@@ -89,7 +89,11 @@ fn a_later_round_pause_keeps_the_earlier_paths_then_adds_its_new_ones_once() {
 fn a_pause_given_a_base_and_a_base_before_keeps_both_and_a_clean_replay_still_rebases() {
     let base = RequestBase {
         base: oid("4444444444444444444444444444444444444444"),
-        partners: vec![Partner { zone: "docs".to_string(), tip: oid("5555555555555555555555555555555555555555") }],
+        partners: vec![Partner {
+            zone: "docs".to_string(),
+            request: None,
+            tip: oid("5555555555555555555555555555555555555555"),
+        }],
     };
     let before = RequestBase { base: oid("6666666666666666666666666666666666666666"), partners: vec![] };
     let AfterReplayStep::Pause(state) =
@@ -103,6 +107,7 @@ fn a_pause_given_a_base_and_a_base_before_keeps_both_and_a_clean_replay_still_re
             base: oid("4444444444444444444444444444444444444444"),
             partners: vec![Partner {
                 zone: "docs".to_string(),
+                request: None,
                 tip: oid("5555555555555555555555555555555555555555"),
             }],
         })

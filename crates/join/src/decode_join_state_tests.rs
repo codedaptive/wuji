@@ -2,9 +2,10 @@
 //! folder tree included; JSON escapes encode_join_state never writes read as JSON; an unreadable string refused saying
 //! why; and refusal of keys out of order, a missing key (all_files and folder_tree included), a bad id or flag,
 //! trailing junk, spaces, bad arrays, empty text. The base keys: a text without them (as a plain join writes it)
-//! reads with no base; a base with two partners and with none read back; a truncated or misordered base key refused
-//! naming its byte; the base before keys read after the base keys or alone, and refused before them; and
-//! encode_join_state's output read back to the state it encoded, with and without a base before.
+//! reads with no base; a base with two partners, with a request partner and with none read back; a truncated or
+//! misordered base key refused naming its byte; the base before keys, a request partner in them, read after the base
+//! keys or alone, and refused before them; and encode_join_state's output read back to the state it encoded, with
+//! and without a base before, request partners in either.
 
 use crate::decode_join_state::decode_join_state;
 use crate::encode_join_state::encode_join_state;
@@ -222,7 +223,11 @@ fn with_tail(tail: &str) -> String {
 }
 
 fn partner(zone: &str, tip: &str) -> Partner {
-    Partner { zone: zone.to_string(), tip: oid(tip) }
+    Partner { zone: zone.to_string(), request: None, tip: oid(tip) }
+}
+
+fn request_partner(zone: &str, request: &str, tip: &str) -> Partner {
+    Partner { zone: zone.to_string(), request: Some(request.to_string()), tip: oid(tip) }
 }
 
 #[test]
@@ -240,6 +245,11 @@ fn the_base_keys_read_into_the_base_and_their_absence_into_none() {
          {\"zone\":\"docs\",\"tip\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\
          {\"zone\":\"we\\\"ird\",\"tip\":\"cccccccccccccccccccccccccccccccccccccccc\"}]",
     );
+    let request = with_tail(
+        ",\"base\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"partners\":[\
+         {\"zone\":\"docs\",\"request\":\"r\\\"2\",\"tip\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\
+         {\"zone\":\"web\",\"tip\":\"cccccccccccccccccccccccccccccccccccccccc\"}]",
+    );
     let none = with_tail(",\"base\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"partners\":[]");
     let rows = [
         (old.to_string(), None),
@@ -250,6 +260,16 @@ fn the_base_keys_read_into_the_base_and_their_absence_into_none() {
                 partners: vec![
                     partner("docs", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"),
                     partner("we\"ird", "cccccccccccccccccccccccccccccccccccccccc"),
+                ],
+            }),
+        ),
+        (
+            request,
+            Some(RequestBase {
+                base: oid("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+                partners: vec![
+                    request_partner("docs", "r\"2", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"),
+                    partner("web", "cccccccccccccccccccccccccccccccccccccccc"),
                 ],
             }),
         ),
@@ -290,9 +310,20 @@ fn encode_join_state_output_reads_back_to_the_state() {
                 partner("z\u{1}\\", "cccccccccccccccccccccccccccccccccccccccc"),
             ],
         }),
+        Some(RequestBase {
+            base: oid("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+            partners: vec![request_partner("docs", "q\n\u{1}", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")],
+        }),
     ];
     let before = RequestBase { base: oid("dddddddddddddddddddddddddddddddddddddddd"), partners: Vec::new() };
-    let befores = [None, Some(before)];
+    let request_before = RequestBase {
+        base: oid("dddddddddddddddddddddddddddddddddddddddd"),
+        partners: vec![
+            partner("docs", "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"),
+            request_partner("web", "", "ffffffffffffffffffffffffffffffffffffffff"),
+        ],
+    };
+    let befores = [None, Some(before), Some(request_before)];
     let pairs = bases.into_iter().flat_map(|kept| befores.clone().map(|before| (kept.clone(), before)));
     for (request_base, base_before) in pairs {
         let state = JoinState {
@@ -314,11 +345,15 @@ fn encode_join_state_output_reads_back_to_the_state() {
 fn the_base_before_keys_read_after_the_base_keys_or_alone_and_are_refused_before_them() {
     let base_keys = ",\"base\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"partners\":[]";
     let before_keys = ",\"base_before\":\"dddddddddddddddddddddddddddddddddddddddd\",\"partners_before\":[\
-        {\"zone\":\"docs\",\"tip\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\"}]";
+        {\"zone\":\"docs\",\"tip\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\"},\
+        {\"zone\":\"docs\",\"request\":\"fix\",\"tip\":\"ffffffffffffffffffffffffffffffffffffffff\"}]";
     let after = RequestBase { base: oid("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"), partners: Vec::new() };
     let before = RequestBase {
         base: oid("dddddddddddddddddddddddddddddddddddddddd"),
-        partners: vec![partner("docs", "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee")],
+        partners: vec![
+            partner("docs", "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"),
+            request_partner("docs", "fix", "ffffffffffffffffffffffffffffffffffffffff"),
+        ],
     };
     let rows = [
         (format!("{base_keys}{before_keys}"), Some(after), Some(before.clone())),

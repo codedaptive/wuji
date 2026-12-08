@@ -1,7 +1,7 @@
 //! encode_join_state: a JoinState as the text of wuji-join.json. encode_join_state_tests covers the
-//! layout, empty arrays, both flag values, a rebased tip and folder tree, a base with and without partners, a base
-//! before with and without a base, string escapes and the refusal of a non-UTF-8 path; decode_join_state_tests covers
-//! reading a hand-written text and a round trip through this encoder.
+//! layout, empty arrays, both flag values, a rebased tip and folder tree, a base with and without partners, a request
+//! partner, a base before with and without a base, string escapes and the refusal of a non-UTF-8 path;
+//! decode_join_state_tests covers reading a hand-written text and a round trip through this encoder.
 
 use crate::join_state::JoinState;
 use crate::request_base::RequestBase;
@@ -15,8 +15,9 @@ use std::path::PathBuf;
 /// onto, replayed_tip, commit, tree, remaining, files, all_files, files_written, rebased_to, folder_tree; ids as hex
 /// strings, remaining, files and all_files as arrays, files_written as `true` or `false`, rebased_to and folder_tree
 /// as `null` or a hex string. A state with a base adds two keys after folder_tree: `base`, a hex string, and
-/// `partners`, an array of `{"zone":<string>,"tip":<hex string>}` objects in the base's order. A state with a base
-/// before then adds `base_before` and `partners_before` in the same forms. A state with neither writes the 12 keys
+/// `partners`, an array of `{"zone":<string>,"tip":<hex string>}` objects in the base's order, a request partner's
+/// with `"request":<string>` between zone and tip. A state with a base before then adds `base_before` and
+/// `partners_before` in the same forms. A state with neither writes the 12 keys
 /// alone, as join's state does. A conflicted path that is not UTF-8 cannot be written
 /// without loss, so the first such path (files first, then all_files) is returned as the error.
 pub(crate) fn encode_join_state(state: &JoinState) -> Result<String, PathBuf> {
@@ -58,7 +59,7 @@ pub(crate) fn encode_join_state(state: &JoinState) -> Result<String, PathBuf> {
     Ok(out)
 }
 
-/// `,"<base key>":"<hex>","<partners key>":[...]`, each partner as `{"zone":<string>,"tip":"<hex>"}`.
+/// `,"<base key>":"<hex>","<partners key>":[...]`, the partners as write_partners writes them.
 fn write_base(out: &mut String, (base_key, partners_key): (&str, &str), base: &RequestBase) {
     let _ = write!(out, ",\"{base_key}\":\"{}\",\"{partners_key}\":", base.base);
     write_partners(out, &base.partners);

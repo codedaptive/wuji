@@ -26,7 +26,11 @@ fn recorded() -> RecordedBase {
         before: RequestBase { base: oid("1111111111111111111111111111111111111111"), partners: vec![] },
         after: RequestBase {
             base: oid("2222222222222222222222222222222222222222"),
-            partners: vec![Partner { zone: "east".to_string(), tip: oid("3333333333333333333333333333333333333333") }],
+            partners: vec![Partner {
+                zone: "east".to_string(),
+                request: None,
+                tip: oid("3333333333333333333333333333333333333333"),
+            }],
         },
     }
 }

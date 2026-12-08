@@ -34,7 +34,11 @@ fn state(base: Option<RequestBase>) -> JoinState {
 fn the_kept_base_else_onto_with_no_partners() {
     let merge = RequestBase {
         base: oid("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
-        partners: vec![Partner { zone: "docs".to_string(), tip: oid("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb") }],
+        partners: vec![Partner {
+            zone: "docs".to_string(),
+            request: None,
+            tip: oid("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"),
+        }],
     };
     let rows = [
         (
@@ -43,6 +47,7 @@ fn the_kept_base_else_onto_with_no_partners() {
                 base: oid("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
                 partners: vec![Partner {
                     zone: "docs".to_string(),
+                    request: None,
                     tip: oid("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"),
                 }],
             },

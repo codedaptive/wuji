@@ -6,13 +6,18 @@ use crate::partner::Partner;
 use oplog::write_json_string;
 use std::fmt::Write;
 
-/// Appends `[{"zone":<string>,"tip":"<hex>"},...]` to `out` with no whitespace, the partners in order and each zone
-/// name written by write_json_string.
+/// Appends `[{"zone":<string>,"tip":"<hex>"},...]` to `out` with no whitespace, the partners in order. A request
+/// partner adds `"request":<string>` between zone and tip; a zone partner writes no request member, so text written
+/// before partners could name a request reads unchanged. Names are written by write_json_string.
 pub(crate) fn write_partners(out: &mut String, partners: &[Partner]) {
     out.push('[');
     for (i, partner) in partners.iter().enumerate() {
         out.push_str(if i > 0 { ",{\"zone\":" } else { "{\"zone\":" });
         write_json_string(out, &partner.zone);
+        if let Some(request) = &partner.request {
+            out.push_str(",\"request\":");
+            write_json_string(out, request);
+        }
         // Writing to a String cannot fail. Ids are hex, so they need no escaping.
         let _ = write!(out, ",\"tip\":\"{}\"}}", partner.tip);
     }

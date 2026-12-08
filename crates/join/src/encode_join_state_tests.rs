@@ -1,7 +1,7 @@
 //! encode_join_state: literal expected text written by hand, empty arrays, both flag values, a rebased tip and
 //! folder tree, all_files differing from files, escapes, a non-UTF-8 path in files and in all_files, and a base with
-//! two partners and with none written after folder_tree; a base before written after the base keys, or after
-//! folder_tree when there is no base.
+//! two partners, with a request partner and with none written after folder_tree; a base before, a zone partner and a
+//! request partner in it, written after the base keys, or after folder_tree when there is no base.
 
 use crate::encode_join_state::encode_join_state;
 use crate::join_state::JoinState;
@@ -134,14 +134,24 @@ fn a_non_utf8_path_only_in_all_files_is_refused_naming_it() {
 #[test]
 fn a_base_and_its_partners_follow_folder_tree_in_order() {
     let partners = vec![
-        Partner { zone: "docs".to_string(), tip: oid("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb") },
-        Partner { zone: "we\"ird".to_string(), tip: oid("cccccccccccccccccccccccccccccccccccccccc") },
+        Partner { zone: "docs".to_string(), request: None, tip: oid("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb") },
+        Partner { zone: "we\"ird".to_string(), request: None, tip: oid("cccccccccccccccccccccccccccccccccccccccc") },
     ];
+    let request = vec![Partner {
+        zone: "docs".to_string(),
+        request: Some("r\"2".to_string()),
+        tip: oid("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"),
+    }];
     let cases = [
         (
             partners,
             "\"partners\":[{\"zone\":\"docs\",\"tip\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\
              {\"zone\":\"we\\\"ird\",\"tip\":\"cccccccccccccccccccccccccccccccccccccccc\"}]}\n",
+        ),
+        (
+            request,
+            "\"partners\":[{\"zone\":\"docs\",\"request\":\"r\\\"2\",\
+             \"tip\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}]}\n",
         ),
         (Vec::new(), "\"partners\":[]}\n"),
     ];
@@ -166,11 +176,19 @@ fn a_base_and_its_partners_follow_folder_tree_in_order() {
 fn a_base_before_follows_the_base_keys_or_folder_tree() {
     let before = RequestBase {
         base: oid("dddddddddddddddddddddddddddddddddddddddd"),
-        partners: vec![Partner { zone: "docs".to_string(), tip: oid("eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee") }],
+        partners: vec![
+            Partner { zone: "docs".to_string(), request: None, tip: oid("eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee") },
+            Partner {
+                zone: "docs".to_string(),
+                request: Some("fix".to_string()),
+                tip: oid("ffffffffffffffffffffffffffffffffffffffff"),
+            },
+        ],
     };
     let after = RequestBase { base: oid("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"), partners: Vec::new() };
     let before_keys = ",\"base_before\":\"dddddddddddddddddddddddddddddddddddddddd\",\"partners_before\":\
-        [{\"zone\":\"docs\",\"tip\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\"}]}\n";
+        [{\"zone\":\"docs\",\"tip\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\"},\
+        {\"zone\":\"docs\",\"request\":\"fix\",\"tip\":\"ffffffffffffffffffffffffffffffffffffffff\"}]}\n";
     let rows = [
         (None, before_keys.to_string()),
         (
