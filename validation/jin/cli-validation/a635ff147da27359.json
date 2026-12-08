@@ -13,10 +13,10 @@
       },
       "file": "jin.toml",
       "fresh": null,
-      "id": "cli-integration",
+      "id": "cli-validation",
       "ignore": [],
       "kind": "test",
-      "level": "integration",
+      "level": "validation",
       "limit_secs": null,
       "numbers": [],
       "outside": [],
@@ -42,7 +42,7 @@
         "--manifest-path",
         "crates/cli/Cargo.toml",
         "--test",
-        "across_kits"
+        "validation"
       ],
       "runner": "cargo",
       "starts": null,
@@ -50,22 +50,22 @@
         "git"
       ]
     },
-    "definition_hash": "8002818d48bce181efba8c78c29b1161d28a553e7f6247ca8e1a2d171bc5d041",
-    "id": "cli-integration",
+    "definition_hash": "7f2e7370bb8caf37b274eefbeaaed9cfcd89057b5bd5fbd94b384edd338c9106",
+    "id": "cli-validation",
     "kind": "test",
-    "level": "integration"
+    "level": "validation"
   },
   "code": {
-    "after": "31dd305c141cba478457c883f8b7fd58c3d3f0555a9fa84c0a0bcbf6c4432bef",
-    "before": "31dd305c141cba478457c883f8b7fd58c3d3f0555a9fa84c0a0bcbf6c4432bef",
-    "clean": true,
-    "commit": "91aad6c45a0447305326c6e2645b2bda56eefc9d",
+    "after": "286d99f2e63d80c7574375c286faf46090f395ae1be4eff56e946be039884742",
+    "before": "286d99f2e63d80c7574375c286faf46090f395ae1be4eff56e946be039884742",
+    "clean": false,
+    "commit": "829dafef54afdb88d8e2ba863a6372fd44ada259",
     "cover": "package",
     "files": {
       ".gitattributes": "80a5ca22cdb8f60cda37e75c7f4119843298c12bd60c84c9b8f3c1d6b7c94ba2",
       ".gitignore": "44fc927c9005ee6fdb01d5810d6703d2398b9af06b06814d204cc9483c6d2e64",
-      "Cargo.lock": "fe0b58453e827f90478beeb5e008d60e0a5b23e19453dd2afa86f6bbc97c12cb",
-      "Cargo.toml": "f888d5c9ff147b62e8ab0841468c9cb2735dfdeacd7a50425612c12e3815db16",
+      "Cargo.lock": "74e34047b277e8bf47954aa33d8a6ece4dfdd182581f8c01c5c8d9038e083412",
+      "Cargo.toml": "110b6d395faa504d54c2dd2e6be87f73bf7c43b2f4ea9de004377677b0bfc369",
       "LICENSE": "1d9affa4c6961df2353c4fe036bd66b1cd84640b4b21a252be91520d0fb91b64",
       "Makefile": "d576d9728af47a4964b8019d239d6d1d8f94cd151c1b05bab0f34f3c84d6a393",
       "crates/cli/Cargo.toml": "864311a54cd1979e20041d7f07675f336ac9bbc5351bbe2bc8b0d5c268b5c095",
@@ -3691,7 +3691,7 @@
       "crates/testkit/tests/raw_git.rs": "52ad973b795f28e4cbd6e665fcc8b88bf8e0068b936b1feec7ac8d182b4a9297",
       "crates/testkit/tests/read_git_path_verb_kill_count.rs": "6541c2766b85348c0b6c2dfeb196cfd4b04a96f45f414744a748c943c09dfa05",
       "crates/testkit/tests/support.rs": "b408031fe7baa4f705fc21ed03f2c773612eebd9964a5aaab98b9b4f81ed6f7a",
-      "llms.txt": "beef87ac6c0098317d9cd37a7fff5171ca5c6dcc433c8d7ece164a1cc48c342d",
+      "llms.txt": "f767926709a3df5da078c4c75861ac958c9a3439d1360d9ad0c714ef9a51b0b2",
       "tao.toml": "b0a3a80788b402ad10b0668e2c78ddec06da25fb5c70a3a0a681a5ec0206f1d9"
     },
     "paths": [],
@@ -3702,10 +3702,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "9035ad79cca0f84f",
+  "id": "a635ff147da27359",
   "log": {
-    "chars": 11328,
-    "hash": "d58908964f32ca8d615976b18bb0c07d155238a0c9cd98d4aa0474a900ede8da"
+    "chars": 599,
+    "hash": "7484fac13ca62506f3dda156faaa752f80b69c783b30fe7639a778d2b2f3f623"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -3715,22 +3715,22 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "d7cef6cdc165b014ac4e4d2b0e874931d1a7e420e868198d825ffbf8694f7aa8",
+  "signature": "3c64b7561c0d6edfa110b032459ffb5831078bed182500939df443060c742345",
   "tests": {
-    "earlier_list": "337267e6a7d30a66",
+    "earlier_list": "969720eb296234a7",
     "failed": 0,
     "failures": [],
-    "list": "337267e6a7d30a66",
+    "list": "969720eb296234a7",
     "missing": [],
-    "passed": 91,
+    "passed": 2,
     "skipped": 0
   },
   "time": {
-    "build_seconds": 23.39,
-    "cpu_seconds": 40.11,
+    "build_seconds": 0.94,
+    "cpu_seconds": 0.89,
     "load": null,
-    "started_ms": 1796720287112,
-    "wall_seconds": 105.845796042
+    "started_ms": 1796721190428,
+    "wall_seconds": 7.5453885
   },
   "tools": {
     "git": "2.56.0",
