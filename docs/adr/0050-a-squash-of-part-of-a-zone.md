@@ -1,13 +1,16 @@
 # 0050: a squash of part of a zone: a fix folded in, or a request held back
 
 - Date: 2026-12-07
-- Decided by: Bob, 2026-12-07, through creator: each gap in codeteam's move from jj is built first (ADR 0047), and
-  this one is his first priority (creator #25933). This is the seventh gap (Designer-CodeteamJJ, General, 20:17;
-  Orc-Mortar #9822). Two places in codeteam's branch-flow spec squash less than the zone holds:
+- Decided by: Bob, 2026-12-07, through creator: each gap in codeteam's move from jj is built first (ADR 0047), in
+  the order Orc-Mortar sets (#9825: after the open answers for gaps 1-6). This is the seventh gap
+  (Designer-CodeteamJJ, General, 20:17; Orc-Mortar #9822). Two places in codeteam's branch-flow spec squash less
+  than the zone holds:
   - v5.5 §7 step 3: Kong's doc, comment and misfiled-test fixes are made in a folder of their own and folded into
     the squash that is out, keeping its change ID, so his approval holds and nothing is reviewed again. Work joined
     to the zone since the squash stays out, since Kong has not seen it and its zone tests may not have run. The fix
-    still reaches the zone, so the next squash keeps it. Kong uses this on most reviews.
+    still reaches the zone, so the next squash keeps it. Kong's transcripts hold 49 approvals with a fix out of
+    2,167 (Designer-CodeteamJJ, General, 20:18), and the fold is needed whenever the zone has joined work since its
+    squash.
   - v5.5 §19 step 2: a zone squashes its work less a request held back while it waits on another zone.
 
   `ccwuji squash <zone>` takes the zone's whole tip, and commit-files refuses request folders. Written by
@@ -16,9 +19,12 @@
   - SPEC-land 12 (new): squash_part_with_commit_hooks, with `SquashPart::{Fix | Without}`. SPEC-land 00: its row.
     SPEC-land 01: a pointer to it.
   - SPEC-cli 06: `ccwuji squash <zone> --fix <request>` and `--without <request>...`. SPEC-cli 08: their notes.
+  - SPEC-join WO-join-8: `replay_mapped_by_id`, replay_mapped with the tip given by id (added the same day, from
+    land's preflight, Coord-land #9852 and Orc-Mortar #9853).
 
-The new call sits beside squash_with_commit_hooks. SquashAnswer, SquashError and every existing answer stay as they
-were, so the land squash needs no set; cli's flags come after it.
+The new calls sit beside squash_with_commit_hooks and replay_mapped. SquashAnswer, SquashError and every existing
+answer stay as they were, so nothing needs a set: join's call lands first, land's squash follows, and cli's flags
+come after it.
 
 ## Why
 - **The zone is put in order, then squashed as before.** after_publish takes a squash's Wuji-Squash-Of to mean that
@@ -48,6 +54,9 @@ were, so the land squash needs no set; cli's flags come after it.
   reads `ccwuji rereview` and records the approval for the new commit with `ccwuji evidence add`.
 - **The zone's lock too.** The call can move the zone, so it takes `join-<zone>` after `land`. A join running
   meanwhile is told busy, never raced.
+- **Replayed by id.** join's replay_mapped reads its tip as a full ref name, and gitio's read_ref refuses any name
+  outside `refs/`. The commits a new order replays are named by no ref, so join adds replay_mapped_by_id, the same
+  replay with the tip given by id. replay_mapped and its callers stay as they are.
 - **Not chosen:**
   - A fix folded as the squash's tree plus the fix's change, with Wuji-Squash-Of left on the old source (Orc's first
     form). The squash's source would no longer say what it carries, so a second fix would drop the first.
@@ -55,3 +64,5 @@ were, so the land squash needs no set; cli's flags come after it.
     would take the held request as published and drop it from the zone.
   - Naming a fix by a commit: a fix folder can make several commits.
   - Carrying the evidence over inside Wuji: it would make Wuji judge a review.
+  - A temporary ref for each replayed commit: a ref move outside the squash's one op.
+  - replay_mapped changed to take an id: every caller that passes a ref name would change with it.
