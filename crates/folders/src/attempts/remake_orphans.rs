@@ -27,7 +27,7 @@ use oplog::{read_wuji_trailers, write_wuji_trailers};
 
 use super::{orphan_attempts, remade_message, remade_trailers, remake_plan, Remake, Snap};
 use crate::make::{git_cone, make_branch, read_folder_record, refill_cone, FolderError};
-use crate::plan::{attempt_branch, request_branch, TRYSNAP_REF_PREFIX};
+use crate::plan::{attempt_branch, is_whole, request_branch, TRYSNAP_REF_PREFIX};
 
 /// Re-makes every orphan attempt folder of `request` in `zone` (orphan_attempts) and returns their folders in k order.
 /// The caller holds the lock and runs oplog::recover first; remake_orphans takes no lock itself. The names
@@ -36,9 +36,10 @@ use crate::plan::{attempt_branch, request_branch, TRYSNAP_REF_PREFIX};
 /// orphan with no such ref, or whose T has no parent, is OrphanWithoutSnapshot for all of them before anything is
 /// touched (remake_plan); so is an orphan whose folder has no Wuji folder record (NotAFolder naming it), and a
 /// record whose cone is unusable (Plan, refill_cone). Each cone is git_cone of the record's (top-level files left out,
-/// nested files as their parent folder), read from the snapshot's tree since HEAD is unborn. Every folder, whatever its cone, is checked, also
-/// before anything is touched, with a read-only sparse_list: a folder that is not sparse in cone mode is Git, so remake
-/// never leaves such a folder with a full index and its files missing. Then, in k order: a new commit R holding T's
+/// nested files as their parent folder), read from the snapshot's tree since HEAD is unborn; a whole folder (its
+/// record's cone holds ".") has the empty cone and is not checked. Every other folder, whatever its cone, is checked,
+/// also before anything is touched, with a read-only sparse_list: a folder that is not sparse in cone mode is Git, so
+/// remake never leaves such a folder with a full index and its files missing. Then, in k order: a new commit R holding T's
 /// tree with T's first parent P as its one parent, its message remade_message with remade_trailers drawn from P's
 /// trailers (unreadable ones count as none); T's author is R's author and committer, so no git identity is needed and
 /// R stays traceable to its snapshot. The folder's index is set to R's tree; set_index re-applies the folder's own
@@ -93,15 +94,21 @@ pub fn remake_orphans(git: &Git, zone: &str, request: &str, actor: &str) -> Resu
 }
 
 /// The cone of `remake`'s folder, from its record (refill_cone) through git_cone (top-level files left out, nested
-/// files as their parent folder), read from the snapshot's tree. A worktree with no record is NotAFolder. For every folder, sparse_list (its value
-/// unused) checks the folder is sparse in cone mode, so a folder that is not is Git before its index is replaced.
+/// files as their parent folder), read from the snapshot's tree. A worktree with no record is NotAFolder. A whole
+/// folder (its record's cone holds ".") answers the empty cone and runs no sparse_list, so no sparse_add runs on it:
+/// git refuses both in a folder that is not sparse. For every other folder, sparse_list (its value unused) checks the
+/// folder is sparse in cone mode, so a folder that is not is Git before its index is replaced.
 fn folder_cone(git: &Git, remake: &Remake) -> Result<Vec<String>, FolderError> {
     let folder = &remake.folder;
     let record = read_folder_record(&git.git_dir(folder).map_err(FolderError::Git)?)?.ok_or_else(|| {
         FolderError::NotAFolder { path: folder.to_path_buf(), reason: "a worktree with no Wuji folder record".into() }
     })?;
+    let cone = refill_cone(&record)?;
+    if is_whole(&cone) {
+        return Ok(Vec::new());
+    }
     git.sparse_list(folder).map_err(FolderError::Git)?;
-    git_cone(git, folder, &remake.tree, &refill_cone(&record)?)
+    git_cone(git, folder, &remake.tree, &cone)
 }
 
 /// Writes R for `remake`: its tree, its parent alone, the remade message with the trailers drawn from the parent's,

@@ -24,7 +24,8 @@ use crate::record::{FolderRecord, RecordError};
 pub enum FolderError {
     /// A zone, partner zone or request name, a sparse path, or an attempt count of 0, the plan refused; for
     /// set_zone_merge, also a merge with no partners or with a request partner; for widen, also a path not in the
-    /// repository at the folder's commit.
+    /// repository at the folder's commit; for set_zone_paths and narrow, also a sparse folder turned whole in
+    /// place (its paths gaining "."); for widen and need, also "." itself.
     Plan(PlanError),
     /// The folder record at `path` is not one Wuji writes.
     Record { path: PathBuf, error: RecordError },
@@ -81,7 +82,8 @@ pub enum FolderError {
     /// The folder at `path` holds work that is not saved; for set_zone_paths, its index has unmerged entries;
     /// nothing ran.
     NotSaved { path: PathBuf },
-    /// git refused to move the folder at `path` over local changes at `paths`; nothing changed, nothing logged.
+    /// git refused to move the folder at `path` over local changes at `paths`; nothing changed, nothing logged. For
+    /// a new whole folder, fill_folder's index refresh refused over a path in the way.
     MoveRefused { path: PathBuf, paths: Vec<PathBuf> },
     /// The folder's branch is at neither tip of the move; `at` is None when it has no commit.
     BranchElsewhere {

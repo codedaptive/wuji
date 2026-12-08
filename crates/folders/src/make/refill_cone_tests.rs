@@ -1,4 +1,5 @@
-//! refill_cone: the record's paths as one sorted, deduplicated cone; no paths is refused.
+//! refill_cone: the record's paths as one sorted, deduplicated cone; no paths is the empty cone for a zone folder
+//! and refused for a request folder; "." is kept.
 
 use gitio::Oid;
 
@@ -7,8 +8,12 @@ use super::FolderError;
 use crate::record::{FolderKind, FolderRecord};
 
 fn record(work_order_paths: &[&str], needed_paths: &[&str]) -> FolderRecord {
+    record_of(FolderKind::Zone, work_order_paths, needed_paths)
+}
+
+fn record_of(kind: FolderKind, work_order_paths: &[&str], needed_paths: &[&str]) -> FolderRecord {
     FolderRecord {
-        kind: FolderKind::Zone,
+        kind,
         zone: "folders".to_string(),
         request: None,
         base: Oid::parse("489d82745705a031306253da29bdad7aee19d2e5").unwrap(),
@@ -38,10 +43,28 @@ fn work_order_and_needed_paths_are_one_sorted_deduplicated_list() {
 }
 
 #[test]
-fn a_record_with_no_paths_is_refused() {
-    let err = refill_cone(&record(&[], &[])).unwrap_err();
+fn a_request_record_with_no_paths_is_refused() {
+    let err = refill_cone(&record_of(FolderKind::Request, &[], &[])).unwrap_err();
     match err {
         FolderError::Plan(plan) => assert_eq!(plan.reason, "no sparse paths given: a folder needs at least one"),
         other => panic!("expected Plan, got {other:?}"),
+    }
+}
+
+#[test]
+fn a_zone_record_with_no_paths_is_the_empty_cone() {
+    assert_eq!(refill_cone(&record(&[], &[])).unwrap(), Vec::<String>::new());
+}
+
+#[test]
+fn a_record_holding_the_whole_tree_keeps_it() {
+    let rows: [(FolderKind, &[&str], &[&str]); 3] = [
+        (FolderKind::Zone, &["."], &[]),
+        (FolderKind::Zone, &[], &["."]),
+        (FolderKind::Request, &["."], &[]),
+    ];
+    for (kind, work_order_paths, needed_paths) in rows {
+        let cone = refill_cone(&record_of(kind, work_order_paths, needed_paths)).unwrap();
+        assert!(cone.contains(&".".to_string()), "{work_order_paths:?} {needed_paths:?}: {cone:?}");
     }
 }

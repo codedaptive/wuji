@@ -39,6 +39,7 @@ mod rewrite_request_base;
 mod set_zone_merge;
 mod set_zone_paths;
 mod skip_refill;
+mod turn_whole_refusal;
 mod with_folders_lock;
 mod write_folder_lock;
 mod write_folder_record;
@@ -76,6 +77,8 @@ mod repeat_decision_tests;
 #[cfg(test)]
 mod skip_refill_tests;
 #[cfg(test)]
+mod turn_whole_refusal_tests;
+#[cfg(test)]
 mod zone_merge_check_tests;
 #[cfg(test)]
 mod zone_paths_record_tests;
@@ -105,6 +108,7 @@ pub(crate) use repeat_decision::repeat_decision;
 pub use rewrite_request_base::rewrite_request_base;
 pub use set_zone_merge::set_zone_merge;
 pub use set_zone_paths::set_zone_paths;
+pub(crate) use turn_whole_refusal::turn_whole_refusal;
 pub(crate) use with_folders_lock::with_folders_lock;
 pub(crate) use write_folder_record::write_folder_record;
 pub(crate) use zone_merge_check::zone_merge_check;
