@@ -58,7 +58,7 @@ pub(crate) fn publish_with_gate<R>(
         return Ok(Ok(PublishOutcome { answer: PublishAnswer::NothingToPublish, pushed: false }));
     };
     let local = read_tip(git, &format!("refs/heads/{}", refs.origin_branch)).map_err(PublishError::Squash)?;
-    let intent = read_push_intent(&common, refs, &state)?;
+    let intent = read_push_intent(&common, refs, &state.origin_at_start, &state.newest.integration)?;
     let remote = if push && local == state.origin_at_start { read_remote(git, &common, refs, &state)? } else { None };
     let step = decide_publish(push, &intent, remote.as_ref(), &local, Some(&state));
     if matches!(step, PublishStep::Push) || (!push && step == PublishStep::Advance) {
@@ -98,7 +98,7 @@ pub(crate) fn publish_with_gate<R>(
         Err(refusal) => return Ok(Err(refusal)),
     };
     let pushed = matches!(answer, PublishAnswer::Published { .. })
-        && read_push_intent(&common, refs, &state)? == PushIntentState::Done;
+        && read_push_intent(&common, refs, &state.origin_at_start, &state.newest.integration)? == PushIntentState::Done;
     Ok(Ok(PublishOutcome { answer, pushed }))
 }
 
@@ -107,7 +107,7 @@ pub(crate) fn publish_with_gate<R>(
 fn read_remote(git: &Git, common: &Path, refs: &LandRefs, state: &LandingState) -> Result<Option<Oid>, PublishError> {
     let remote = remote_origin(git, refs)?;
     let landed = push_landed(git, refs, remote.as_ref(), &state.origin_at_start, &state.newest.integration)?;
-    settle_push_intent(common, refs, state, remote.as_ref(), landed)?;
+    settle_push_intent(common, refs, &state.origin_at_start, &state.newest.integration, remote.as_ref(), landed)?;
     Ok(if landed { Some(state.newest.integration.clone()) } else { remote })
 }
 

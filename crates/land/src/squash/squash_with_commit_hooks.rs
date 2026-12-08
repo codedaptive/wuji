@@ -1,8 +1,8 @@
 //! squash_with_commit_hooks: a zone's changes squashed onto origin as one commit at `refs/wuji/squash/<zone>`, its
 //! message led by the caller's text when there is one, committed through Git::commit_with_hooks (hooked_squash_commit)
-//! before the repeat check. squash_bounds reads its tips, compose_squash its message, and record_squash makes the
-//! commit, the repeat check and the op. It takes no lock: the caller holds `land` and has run recover. It never moves
-//! the zone branch and never rewrites a zone commit.
+//! before the repeat check. squash_bounds reads its tips, squash_commit makes the commit (composed by
+//! compose_squash) and the repeat check, and record_squash writes the op. It takes no lock: the caller holds `land`
+//! and has run recover. It never moves the zone branch and never rewrites a zone commit.
 //! No unit test: it runs git, the hooks and the op log; squash_requests_tests, squash_message_tests,
 //! choose_change_id_tests, same_squash_tests and squash_applied_tests cover its decisions, and
 //! hooked_message_reads_back_tests covers its trailer and request comparison. In a throwaway repository,
@@ -16,10 +16,9 @@
 //! read_squash_cases.rs, would_merge_cases.rs and would_merge_with_cases.rs call it with no hooks installed.
 
 use crate::squash::{
-    check_attr_source, compose_squash, record_squash, squash_bounds, HookedCommitSquashError, LandRefs,
-    SquashAnswer, SquashError,
+    record_squash, squash_bounds, squash_commit, HookedCommitSquashError, LandRefs, SquashAnswer, SquashStep,
 };
-use gitio::{Git, MergeTreeOutcome};
+use gitio::Git;
 
 /// Squashes `refs/heads/zone/<zone>` onto the tip of `refs/heads/<origin_branch>`. The zone tip at its merge base
 /// with origin: Nothing. Otherwise the zone's changes since the merge base are merged onto origin, with origin as
@@ -49,14 +48,8 @@ pub fn squash_with_commit_hooks(
     message: Option<&str>,
 ) -> Result<SquashAnswer, HookedCommitSquashError> {
     let (origin, source, base) = squash_bounds(git, refs, zone)?;
-    if source == base {
-        return Ok(SquashAnswer::Nothing { source });
+    match squash_commit(git, zone, &origin, source, &base, message)? {
+        SquashStep::Answered(answer) => Ok(answer),
+        SquashStep::New(new) => record_squash(git, new, actor),
     }
-    check_attr_source(git, &origin)?;
-    let tree = match git.merge_tree(&origin, Some(&base), &origin, &source).map_err(SquashError::Git)? {
-        MergeTreeOutcome::Clean(tree) => tree,
-        MergeTreeOutcome::Conflicted { files, .. } => return Ok(SquashAnswer::Conflicted { files }),
-    };
-    let draft = compose_squash(git, zone, &origin, &base, &source, message)?;
-    record_squash(git, &tree, &origin, source, actor, draft)
 }

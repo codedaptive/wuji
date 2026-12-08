@@ -65,8 +65,12 @@ impl Fixture {
     }
 
     pub fn hotfix(&self) -> Oid {
+        self.hotfix_with_message("hotfix\n")
+    }
+
+    pub fn hotfix_with_message(&self, message: &str) -> Oid {
         commit(&self.git, &tree(&self.git, &[("a.txt", "base\n"), ("hotfix.txt", "fix\n")]),
-            std::slice::from_ref(&self.base), "hotfix\n")
+            std::slice::from_ref(&self.base), message)
     }
 
     pub fn landed(&self) -> Squash {

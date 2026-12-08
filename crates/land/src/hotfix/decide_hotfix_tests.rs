@@ -1,6 +1,7 @@
 //! decide_hotfix: the read decisions of SPEC-land 11 as data, with literal ids: the repeat, not on origin (a different
-//! parent, a merge, no parent), no rule, evidence missing in rule order, an empty rule, and publish. Each row also says
-//! whether the hotfix's evidence was asked for, since the earlier answers read nothing further.
+//! parent, a merge, no parent), evidence missing in rule order, an empty rule, and publish. Each row also says
+//! whether the hotfix's evidence was asked for, since the earlier answers read nothing further. No rule is answered
+//! before decide_hotfix is asked (tests/hotfix_zit/refusals.rs).
 
 use super::{decide_hotfix, HotfixStep};
 use gitio::Oid;
@@ -21,34 +22,33 @@ fn names(list: &[&str]) -> Vec<String> {
 
 /// (case, origin, parents, rule names, names the hotfix lacks, expected step, evidence asked)
 type Names = Vec<&'static str>;
-type Row = (&'static str, &'static str, Names, Option<Names>, Names, HotfixStep, bool);
+type Row = (&'static str, &'static str, Names, Names, Names, HotfixStep, bool);
 
 #[test]
 fn decide_hotfix_rows() {
     let rows: Vec<Row> = vec![
-        ("repeat", H, vec![O], Some(vec!["proof"]), vec!["proof"], HotfixStep::Repeat, false),
-        ("repeat with no rule", H, vec![O], None, vec![], HotfixStep::Repeat, false),
-        ("other parent", O, vec![X], Some(vec!["proof"]), vec![], HotfixStep::NotOnOrigin, false),
-        ("merge onto origin", O, vec![O, X], Some(vec!["proof"]), vec![], HotfixStep::NotOnOrigin, false),
-        ("no parent", O, vec![], None, vec![], HotfixStep::NotOnOrigin, false),
-        ("no rule", O, vec![O], None, vec![], HotfixStep::NoRule, false),
+        ("repeat", H, vec![O], vec!["proof"], vec!["proof"], HotfixStep::Repeat, false),
+        ("repeat with an empty rule", H, vec![O], vec![], vec![], HotfixStep::Repeat, false),
+        ("other parent", O, vec![X], vec!["proof"], vec![], HotfixStep::NotOnOrigin, false),
+        ("merge onto origin", O, vec![O, X], vec!["proof"], vec![], HotfixStep::NotOnOrigin, false),
+        ("no parent", O, vec![], vec![], vec![], HotfixStep::NotOnOrigin, false),
         (
             "evidence missing",
             O,
             vec![O],
-            Some(vec!["second", "first"]),
+            vec!["second", "first"],
             vec!["second", "first"],
             HotfixStep::EvidenceMissing { names: names(&["second", "first"]) },
             true,
         ),
-        ("empty rule", O, vec![O], Some(vec![]), vec![], HotfixStep::Publish, true),
-        ("carries every name", O, vec![O], Some(vec!["proof"]), vec![], HotfixStep::Publish, true),
+        ("empty rule", O, vec![O], vec![], vec![], HotfixStep::Publish, true),
+        ("carries every name", O, vec![O], vec!["proof"], vec![], HotfixStep::Publish, true),
     ];
     for (case, origin, parents, rule, lacked, expected, asked) in rows {
         let parents: Vec<Oid> = parents.into_iter().map(oid).collect();
-        let rule = rule.map(|list| names(&list));
+        let rule = names(&rule);
         let called = Cell::new(false);
-        let step = decide_hotfix(&oid(origin), &oid(H), &parents, rule.as_deref(), |_| {
+        let step = decide_hotfix(&oid(origin), &oid(H), &parents, &rule, |_| {
             called.set(true);
             Ok::<_, ()>(names(&lacked))
         });
@@ -59,6 +59,6 @@ fn decide_hotfix_rows() {
 
 #[test]
 fn decide_hotfix_returns_the_evidence_error() {
-    let step = decide_hotfix(&oid(O), &oid(H), &[oid(O)], Some(&names(&["proof"])), |_| Err("unreadable"));
+    let step = decide_hotfix(&oid(O), &oid(H), &[oid(O)], &names(&["proof"]), |_| Err("unreadable"));
     assert_eq!(step, Err("unreadable"));
 }
