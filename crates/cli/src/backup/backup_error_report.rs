@@ -19,6 +19,7 @@ const RESTORE: &str = "restore-backup";
 /// - Refused: refused, why the remote refused to move the backup ref; a stale lease is repeated, the other refusals
 ///   are cleared on the remote first.
 /// - OpFailed, OpRepeated: refused, naming the op id or the op key; the next step repeats the command.
+/// - A variant this build has no arm for: failure_report (exit 5) saying this build does not name why.
 ///
 /// Every refusal is exit 3, outcome "refused", with no fields.
 pub fn backup_error_report(verb: &str, error: &BackupError, remote: &str) -> Report {
@@ -62,6 +63,10 @@ pub fn backup_error_report(verb: &str, error: &BackupError, remote: &str) -> Rep
             "the op log",
             "repeat the same command".to_string(),
         ),
+        // Unreachable while every BackupError variant has its arm above; it keeps cli compiling when land adds its
+        // IntentOpen variant, which a later cli order answers by naming the op, dropping this arm.
+        #[allow(unreachable_patterns)]
+        _ => failure_report(verb, &format!("the {verb} stopped for a reason this build does not name")),
     }
 }
 

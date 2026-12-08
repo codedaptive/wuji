@@ -110,7 +110,8 @@ fn evidence_record() -> OplogError {
     OplogError::EvidenceRecord { refname: format!("refs/wuji/evidence/{}/approval", "a".repeat(40)) }
 }
 
-/// One error per arm. The match has no wildcard, so a new OplogError arm fails to compile here until it is added.
+/// One error per arm. The match lists every variant this build names; its wildcard arm only keeps it compiling when
+/// oplog adds a variant, so a new one is not caught here and its arm and error are added by hand.
 fn every_arm() -> Vec<OplogError> {
     let errors = vec![
         malformed_at_line(),
@@ -140,6 +141,8 @@ fn every_arm() -> Vec<OplogError> {
             | OplogError::ValueUnknown { .. }
             | OplogError::NotOpen { .. }
             | OplogError::EvidenceRecord { .. } => {}
+            #[allow(unreachable_patterns)]
+            _ => {}
         }
     }
     errors

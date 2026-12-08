@@ -5,28 +5,30 @@
 //! No unit test: it runs git, the formatter and the op log, and takes a real lock; the unit tests in src/join
 //! (request_run_for_tests, parse_join_args_tests, join_names_tests, partners_to_join_tests, save_part_tests,
 //! join_report_tests, base_answer_part_tests, join_refusal_report_tests, partners_conflicted_report_tests and
-//! move_refusal_report_tests) and in src (snapshot_settings_for_tests,
-//! join_save_subject_tests, save_rule_for_tests, paths_refused_report_tests, saved_part_tests) cover its decisions and reports, and finish_pending_move's header lists the cases of a
-//! move left pending. The integration tests crates/cli/tests/save_join_runs/{joins,recovery,processes,save_rule_tests}.rs and
-//! resolve_runs/resolve_refusals.rs cover, with the ccwuji binary as a child process in a throwaway repository and a
+//! move_refusal_report_tests) and in src (snapshot_settings_for_tests, join_save_subject_tests, save_rule_for_tests,
+//! paths_refused_report_tests, saved_part_tests) cover its decisions and reports, and finish_pending_move's header
+//! lists the cases of a move left pending. The integration tests
+//! crates/cli/tests/save_join_runs/{joins,recovery,processes,save_rule_tests}.rs and resolve_runs/resolve_refusals.rs
+//! cover, with the ccwuji binary as a child process in a throwaway repository and a
 //! request folder: a request ahead of an unmoved zone fast-forwards it, exit 0 "joined", next "wait for the zone's
 //! tests", and a repeat answers joined with nothing moved; unsaved edits are saved first as "<request>: work saved at
 //! join" on the request branch and joined; a zone moved under the request rebases it, exit 0 "rebased", the folder's
 //! files and HEAD at the new tip, next "ccwuji join"; a conflicting zone change is exit 1 listing the files, the join
 //! itself moving no ref (the save and snapshot before it may have moved the request branch and the snapshot ref, and
-//! the line names them), next "ccwuji resolve"; a pre-commit or commit-msg hook refusing the save is exit 3 refused with
-//! the hook's output, nothing saved or joined and neither the request nor the zone moved
+//! the line names them), next "ccwuji resolve"; a pre-commit or commit-msg hook refusing the save is exit 3 refused
+//! with the hook's output, nothing saved or joined and neither the request nor the zone moved
 //! (joins.rs::join_hook_refusals_leave_request_and_zone_unmoved); an unsaved changed path outside the request's paths
 //! is exit 3 refused listing it with why (--json refused_paths), next naming ccwuji save "<sentence>" --path <path>,
 //! neither the request nor the zone moved
-//! (save_rule_tests.rs::join_refuses_unsaved_outside_paths_without_moving_branches); a local edit in the way of the folder move is exit 3
-//! listing the paths, and once moved aside the next join finishes the move; a missing zone branch is exit 3 owned by the zone's
-//! coordinator; a word that is not a `--with`, or a `--with` partner check_partner_names refuses, is exit 2 with
-//! join's usage; a `--with` partner zone the config does not name is exit 3 unknown_zone_report, before the lock
-//! (partner_join_tests::join_with_unknown_zone_is_refused_with_nothing_moved); an attempt folder is exit 3 naming its number with nothing run; a held join lock is exit 4; a
-//! configured formatter runs over the changed files before the save. partner_join_tests.rs covers `--with`: a
-//! request partner named at the join rebases onto the merge with it and the record keeps its request, and each
-//! `--with` that check_partner_names refuses is exit 2 with join's usage.
+//! (save_rule_tests.rs::join_refuses_unsaved_outside_paths_without_moving_branches); a local edit in the way of the
+//! folder move is exit 3 listing the paths, and once moved aside the next join finishes the move; a missing zone branch
+//! is exit 3 owned by the zone's coordinator; a word that is not a `--with`, or a `--with` partner check_partner_names
+//! refuses, is exit 2 with join's usage; a `--with` partner zone the config does not name is exit 3
+//! unknown_zone_report, before the lock (partner_join_tests::join_with_unknown_zone_is_refused_with_nothing_moved); an
+//! attempt folder is exit 3 naming its number with nothing run; a held join lock is exit 4; a configured formatter runs
+//! over the changed files before the save. partner_join_tests.rs covers `--with`: a request partner named at the join
+//! rebases onto the merge with it and the record keeps its request, and each `--with` that check_partner_names refuses
+//! is exit 2 with join's usage.
 
 use ::join::{BaseJoinWith, PartnerName};
 use oplog::KillPidProbe;

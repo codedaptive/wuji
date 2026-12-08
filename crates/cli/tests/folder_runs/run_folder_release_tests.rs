@@ -46,7 +46,8 @@ fn release_refuses_an_orphan_attempt_folder() {
     assert!(f.git.read_ref(branch).unwrap().is_none());
     let report = json::check(f.command(&f.repo.path, &["--json", "--actor", "harness", "folder", "release", f.request.to_str().unwrap()]), "folder", 3, "refused");
     assert!(report.lines().contains("try-1"));
-    assert!(!report.text("next").trim().is_empty());
+    assert_eq!(report.text("next"),
+        "ccwuji folder keep <k> --actor <name> or ccwuji folder drop --actor <name>, run in the request's folder");
 }
 
 #[test]
@@ -55,6 +56,9 @@ fn adr47_release_zone_is_refused() {
     let zone = f.repo.path.join("zone-folder");
     let path = zone.to_str().unwrap();
     json::check(f.command(&f.repo.path, &["--json", "--actor", "harness", "folder", "zone", "core", path]), "folder", 0, "made");
-    let report = json::read(f.command(&f.repo.path, &["--json", "--actor", "harness", "folder", "release", path]), "folder", 3);
-    assert!(report.lines().contains("zone"));
+    let report = json::check(f.command(&f.repo.path, &["--json", "--actor", "harness", "folder", "release", path]), "folder", 3, "refused");
+    assert_eq!(report.strings("lines"), &[
+        format!("{} is the zone folder of zone core: ccwuji folder release takes a request folder", zone.display()),
+        "nothing changed".to_string(),
+    ]);
 }

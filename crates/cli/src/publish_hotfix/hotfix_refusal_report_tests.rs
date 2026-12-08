@@ -1,5 +1,6 @@
 //! hotfix_refusal_report: NoRule in publish-hotfix's own words (SPEC-cli 06: next `ccwuji init ... --require-hotfix
-//! <name> --replace`), EvidenceMissing and OriginUnevidenced as publish's (SPEC-land 10), repeating publish-hotfix.
+//! <name> --replace`), EvidenceMissing (plain names, and an item with alternatives named in next) and
+//! OriginUnevidenced as publish's (SPEC-land 10), repeating publish-hotfix.
 
 use gitio::Oid;
 use land::LandRefs;
@@ -64,6 +65,21 @@ fn hotfix_refusal_report_cases() {
                      ccwuji publish-hotfix {HOTFIX} --no-push --actor <name>"
                 ),
                 vec![text("commit", HOTFIX), missing(&["security", "tests"])],
+            ),
+        ),
+        (
+            "hotfix item with alternatives missing, push on",
+            EvidenceRefusal::EvidenceMissing { commit: oid(HOTFIX), names: vec!["ccjin-proven|g7-passed".to_string()] },
+            true,
+            refused(
+                "evidence-missing",
+                &[&format!("{HOTFIX} lacks the evidence one of ccjin-proven, g7-passed, so nothing was pushed or moved")],
+                &format!("whoever proves and reviews {HOTFIX}"),
+                &format!(
+                    "record one of ccjin-proven, g7-passed with ccwuji evidence add <name> {HOTFIX} --actor <name> once \
+                     it is proven, then ccwuji publish-hotfix {HOTFIX} --actor <name>"
+                ),
+                vec![text("commit", HOTFIX), missing(&["ccjin-proven|g7-passed"])],
             ),
         ),
         (

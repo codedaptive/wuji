@@ -1,5 +1,5 @@
-//! undo_error_report: the report of an undo the op log refused or failed, one arm per OplogError, in the cli's own
-//! words: no arm prints oplog's Display or an inner git or io error's.
+//! undo_error_report: the report of an undo the op log refused or failed, one arm per OplogError this build names and
+//! one for any other, in the cli's own words: no arm prints oplog's Display or an inner git or io error's.
 
 use oplog::OplogError;
 
@@ -13,7 +13,7 @@ const KEPT: &str = "nothing was undone; the snapshot taken first is kept";
 /// Wuji), to the zone's coordinator; Protected, to its protector; Mixed, an open op with its refs half moved,
 /// whose next asks the zone's coordinator in words to settle the op (a repeat meets the same refs); EvidenceRecord,
 /// a ref under refs/wuji/evidence/, which is never moved, its next to the zone's coordinator in words. Every other
-/// arm is failure_report, naming what failed.
+/// arm is failure_report, naming what failed; a variant this build has no arm for is a failure that says so.
 pub fn undo_error_report(error: &OplogError) -> Report {
     match error {
         OplogError::MovedSince { op_id, refname, moved_by, .. } => {
@@ -71,6 +71,10 @@ pub fn undo_error_report(error: &OplogError) -> Report {
         OplogError::NotOpen { op_id } => {
             failure_report(VERB, &format!("op {op_id} has no open intent in the op log"))
         }
+        // Unreachable while every OplogError variant has its arm above; it keeps cli compiling when oplog adds its
+        // Lock variant, which a later cli order answers through lock_report, dropping this arm.
+        #[allow(unreachable_patterns)]
+        _ => failure_report(VERB, "the op log refused the undo and this build does not name why"),
     }
 }
 

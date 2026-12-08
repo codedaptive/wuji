@@ -170,11 +170,20 @@ fn refusal_case(kind: &str) {
         _ => unreachable!(),
     };
     let report = check(squash(&root, &args), "squash", 3, "refused");
-    match kind {
-        "no-squash" | "merge" => assert!(report.text("next").contains("ccwuji squash a")),
-        "missing-fix" => assert!(report.text("next").contains("ccwuji join")),
-        _ => assert!(report.lines().contains("rX")),
-    }
+    let (line, next) = match kind {
+        "missing-without" => ("no commit of zone a carries request rX, so it cannot be held back".to_string(),
+            "name a request joined to zone a since origin, then repeat the same command"),
+        "no-squash" => ("zone a has no squash out to fold the fix into: none, or the one there is published".to_string(),
+            "ccwuji squash a --actor <name>"),
+        "missing-fix" => ("no commit of zone a carries request rX: the fix has not joined the zone".to_string(),
+            "ccwuji join in request rX's folder, then repeat the same command"),
+        // The merge made last is zone/a's tip.
+        "merge" => (format!("zone a holds merge commit {}, which cannot be moved as one change", before.0.as_deref().unwrap()),
+            "ccwuji squash a --actor <name>"),
+        _ => unreachable!(),
+    };
+    assert_eq!(report.strings("lines"), &[line, "nothing was moved".to_string()]);
+    assert_eq!(report.text("next"), next);
     assert_eq!(refs(&root), before);
 }
 

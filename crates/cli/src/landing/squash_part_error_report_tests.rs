@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use gitio::{GitError, HookedCommitRefusal, Oid};
 use join::JoinError;
 use land::{HookedCommitSquashError, LandingStateError, SquashPartError};
-use oplog::{OpPhase, OpRecord, OpResult};
+use oplog::{OpPhase, OpRecord, OpResult, RefMove};
 
 use super::{hooked_squash_error_report, squash_part_error_report};
 use crate::report::{ExitCode, Report};
@@ -25,6 +25,20 @@ fn record(phase: OpPhase) -> OpRecord {
         moves: Vec::new(),
         result: Some(OpResult::Moved),
     }
+}
+
+/// The squash ref, then the zone branch: the first two moves of every land-squash-part op.
+const BOTH: [&str; 2] = ["refs/wuji/squash/core", "refs/heads/zone/core"];
+/// A replay record's ref, which a new order's op moves after the two.
+const REPLAY: &str = "refs/wuji/replayed/core/1111111111111111111111111111111111111111";
+
+/// A land-squash-part record whose moves are `refnames`, in order.
+fn moves_record(phase: OpPhase, refnames: &[&str]) -> OpRecord {
+    let moves = refnames
+        .iter()
+        .map(|refname| RefMove { refname: refname.to_string(), old: None, new: Oid::parse(A).unwrap() })
+        .collect();
+    OpRecord { moves, ..record(phase) }
 }
 
 fn report(exit: ExitCode, lines: &[&str], owner: Option<&str>, next: &str) -> Report {
@@ -53,6 +67,18 @@ fn each_squash_part_error_is_its_report() {
     let refused = |lines: &[&str], owner: &str, next: &str| report(ExitCode::Refused, lines, Some(owner), next);
     let failed = |lines: &[&str]| report(ExitCode::Failure, lines, None, "repeat the same command");
     let one_parent = "rewrite the zone's commits as one-parent commits with author dates, then repeat the same command";
+    // Only the first two moves are named; a replay record after them never is.
+    let op_failed = refused(
+        &["op op-7 moved nothing: refs/wuji/squash/core or refs/heads/zone/core was not at its expected value"],
+        "the squash ref and the zone branch",
+        "repeat the same command; it reads the refs afresh",
+    );
+    let op_repeated = refused(
+        &["op key land-squash-part:refs/wuji/squash/core:op-7 is already done in the op log, so this attempt moved \
+           neither refs/wuji/squash/core nor refs/heads/zone/core"],
+        "the op log",
+        "repeat the same command",
+    );
     let rows = [
         ("Squash", SquashPartError::Squash(refusal()), hooked_squash_error_report("squash", &refusal())),
         (
@@ -134,21 +160,23 @@ fn each_squash_part_error_is_its_report() {
         ),
         (
             "OpFailed",
-            SquashPartError::OpFailed(record(OpPhase::Failed)),
-            refused(
-                &["op op-7 moved nothing: the squash ref was not at its expected value"],
-                "the squash ref",
-                "repeat the same command; it reads the refs afresh",
-            ),
+            SquashPartError::OpFailed(moves_record(OpPhase::Failed, &BOTH)),
+            op_failed.clone(),
+        ),
+        (
+            "OpFailed with a replay record",
+            SquashPartError::OpFailed(moves_record(OpPhase::Failed, &[BOTH[0], BOTH[1], REPLAY])),
+            op_failed,
         ),
         (
             "OpRepeated",
-            SquashPartError::OpRepeated(record(OpPhase::Done)),
-            refused(
-                &["op key land-squash-part:refs/wuji/squash/core:op-7 is already done in the op log, so nothing moved"],
-                "the op log",
-                "repeat the same command",
-            ),
+            SquashPartError::OpRepeated(moves_record(OpPhase::Done, &BOTH)),
+            op_repeated.clone(),
+        ),
+        (
+            "OpRepeated with a replay record",
+            SquashPartError::OpRepeated(moves_record(OpPhase::Done, &[BOTH[0], BOTH[1], REPLAY])),
+            op_repeated,
         ),
     ];
     for (name, error, expected) in rows {
