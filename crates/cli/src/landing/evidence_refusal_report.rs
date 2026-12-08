@@ -1,7 +1,7 @@
 //! evidence_refusal_report: the report of a `ccwuji land` or `ccwuji publish` that land refused under the
 //! repository's evidence rule (SPEC-land 10, "The rule" and "Where it is checked").
 
-use land::LandRefs;
+use land::{evidence_items_text, LandRefs};
 
 use super::{EvidenceRefusal, NO_RULE_NEXT, NO_RULE_SET};
 use crate::report::{ExitCode, OutValue, Report};
@@ -10,16 +10,18 @@ use crate::report::{ExitCode, OutValue, Report};
 const RULE_OWNER: &str = "whoever sets up Wuji in this repository";
 
 /// `publish` is None for `ccwuji land`, and Some(push) for `ccwuji publish`, push false under --no-push; a publish
-/// report also ends its fields with `pushed`, false, since nothing was pushed. Every refusal is exit 3 (Refused):
+/// report also ends its fields with `pushed`, false, since nothing was pushed. Missing items read in lines and next
+/// through land::evidence_items_text; when any item has '|', next names them in place of "each" or "them". Field
+/// `missing` keeps the items as written. Every refusal is exit 3 (Refused):
 /// - NoRule: outcome "no-evidence-rule", NO_RULE_SET then that nothing was landed (or published); next NO_RULE_NEXT;
 ///   no fields beyond publish's `pushed`.
-/// - EvidenceMissing: outcome "evidence-missing", the commit and its missing names, and that nothing was landed with
+/// - EvidenceMissing: outcome "evidence-missing", the commit and its missing items, and that nothing was landed with
 ///   integration not moved (publish: nothing was pushed or moved); owned by whoever proves and reviews the commit;
-///   next records each name with `ccwuji evidence add` for that commit, then the same verb again (land names the
-///   commit; publish keeps --no-push when given). Fields commit and missing (the names).
+///   next records each with `ccwuji evidence add` for that commit, then the same verb again (land names the
+///   commit; publish keeps --no-push when given). Fields commit and missing.
 /// - OriginUnevidenced: outcome "origin-unevidenced", the remote's origin branch moved to `found` without the
-///   names, the local origin branch kept, nothing backed out and the landing still in flight; owned by whoever
-///   pushed `found`; next records the names for `found` or asks that pusher, then publishes again. Fields found and
+///   items, the local origin branch kept, nothing backed out and the landing still in flight; owned by whoever
+///   pushed `found`; next records them for `found` or asks that pusher, then publishes again. Fields found and
 ///   missing.
 pub(crate) fn evidence_refusal_report(refusal: &EvidenceRefusal, publish: Option<bool>, refs: &LandRefs) -> Report {
     let (verb, not_done, not_moved) = match publish {
@@ -41,10 +43,11 @@ pub(crate) fn evidence_refusal_report(refusal: &EvidenceRefusal, publish: Option
         },
         EvidenceRefusal::EvidenceMissing { commit, names } => Report {
             outcome: "evidence-missing".to_string(),
-            lines: vec![format!("{commit} lacks the evidence {}, so {not_moved}", names.join(", "))],
+            lines: vec![format!("{commit} lacks the evidence {}, so {not_moved}", evidence_items_text(names))],
             owner: Some(format!("whoever proves and reviews {commit}")),
             next: format!(
-                "record each with ccwuji evidence add <name> {commit} --actor <name> once it is proven, then {}",
+                "record {} with ccwuji evidence add <name> {commit} --actor <name> once it is proven, then {}",
+                which(names, "each"),
                 repeat(commit.to_string())
             ),
             fields: vec![("commit".to_string(), OutValue::Text(commit.to_string())), missing(names)],
@@ -57,7 +60,7 @@ pub(crate) fn evidence_refusal_report(refusal: &EvidenceRefusal, publish: Option
                 lines: vec![
                     format!(
                         "{remote}'s {origin_branch} was moved to {found}, published without the evidence {}",
-                        names.join(", ")
+                        evidence_items_text(names)
                     ),
                     format!(
                         "the local {origin_branch} stays where it was and nothing was backed out, so the landing is \
@@ -66,8 +69,9 @@ pub(crate) fn evidence_refusal_report(refusal: &EvidenceRefusal, publish: Option
                 ],
                 owner: Some(format!("whoever pushed {found} to {remote}")),
                 next: format!(
-                    "record them with ccwuji evidence add <name> {found} --actor <name> once it is proven, or ask \
+                    "record {} with ccwuji evidence add <name> {found} --actor <name> once it is proven, or ask \
                      whoever pushed it, then {} again",
+                    which(names, "them"),
                     repeat(found.to_string())
                 ),
                 fields: vec![("found".to_string(), OutValue::Text(found.to_string())), missing(names)],
@@ -96,4 +100,9 @@ fn refused(verb: &str) -> Report {
 
 fn missing(names: &[String]) -> (String, OutValue) {
     ("missing".to_string(), OutValue::Texts(names.to_vec()))
+}
+
+/// What next records: `plain` for a list of plain names, else the items as land::evidence_items_text reads them.
+fn which(names: &[String], plain: &str) -> String {
+    if names.iter().any(|name| name.contains('|')) { evidence_items_text(names) } else { plain.to_string() }
 }

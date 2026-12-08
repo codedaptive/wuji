@@ -1,5 +1,6 @@
 //! `ccwuji land` under the config's evidence rule (SPEC-land 10 "Where it is checked") through the binary: refused
-//! without the rule's land evidence and landed once it is recorded; refused with no rule. A refusal moves nothing.
+//! without the rule's land evidence and landed once it is recorded (for an item with '|', one of its names);
+//! refused with no rule. A refusal moves nothing.
 use super::fixture::Landing;
 
 #[test]
@@ -14,6 +15,23 @@ fn land_without_the_rules_land_evidence_is_refused_and_lands_once_it_is_recorded
     assert_eq!(s.tip(), s.f.base);
     assert_eq!(s.observe(), before);
     s.evidence(&["add", "approval", commit], 0, "recorded");
+    s.land();
+    assert_eq!(s.tip(), s.squash.commit);
+}
+
+#[test]
+fn land_needs_one_of_an_items_names() {
+    let s = Landing::without_remote(true);
+    s.rule(&["--require-land", "a|b", "--require-publish", "ccjin-proven"]);
+    let commit = s.squash.commit.as_str();
+    let before = s.observe();
+    let r = s.run("land", Some(commit), 3, "evidence-missing");
+    assert_eq!(r.text("commit"), commit);
+    assert_eq!(r.strings("missing"), &["a|b"]);
+    assert!(r.text("next").contains("one of a, b"), "{}", r.text("next"));
+    assert_eq!(s.tip(), s.f.base);
+    assert_eq!(s.observe(), before);
+    s.evidence(&["add", "b", commit], 0, "recorded");
     s.land();
     assert_eq!(s.tip(), s.squash.commit);
 }

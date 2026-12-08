@@ -170,6 +170,16 @@ fn evidence_list_report_lists_records_then_the_gaps_by_stage() {
                 object(&[("name", "ccjin-proven"), ("stage", "publish")]),
             ]),
         },
+        Row {
+            entries: vec![approval()],
+            rule: Some(rule(&["ccjin-proven|g7-passed"], &[])),
+            land: gaps(&["ccjin-proven|g7-passed"]),
+            publish: vec![],
+            lines: vec![head, approval_line, "missing one of ccjin-proven, g7-passed, which land checks"],
+            next: "record one of ccjin-proven, g7-passed with ccwuji evidence add <name> abcdef0123456789abcdef0123456789abcdef01 --actor <name>",
+            records: OutValue::List(vec![approval_value()]),
+            missing: OutValue::List(vec![object(&[("name", "ccjin-proven|g7-passed"), ("stage", "land")])]),
+        },
     ];
     for Row { entries, rule, land, publish, lines, next, records, missing } in rows {
         let report = evidence_list_report(&Oid::parse(COMMIT).unwrap(), &entries, rule.as_ref(), &land, &publish);

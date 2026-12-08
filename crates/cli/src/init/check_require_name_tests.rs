@@ -1,4 +1,4 @@
-//! check_require_name: SPEC-land 10's name rule, each refusal naming the flag and the name.
+//! check_require_name: SPEC-land 10's name rule, each refusal naming the flag and the item.
 
 use super::check_require_name;
 
@@ -12,6 +12,13 @@ fn check_require_name_cases() {
         ("--require-land", "approval", Ok(())),
         ("--require-publish", "ccjin-proven", Ok(())),
         ("--require-land", "0-9", Ok(())),
+        ("--require-land", "a|b", Ok(())),
+        ("--require-publish", "ccjin-proven|g7-passed|comments-only", Ok(())),
+        ("--require-land", "a|", Err(format!("--require-land name \"a|\": {RULE}"))),
+        ("--require-land", "|a", Err(format!("--require-land name \"|a\": {RULE}"))),
+        ("--require-land", "|", Err(format!("--require-land name \"|\": {RULE}"))),
+        ("--require-land", "a||b", Err(format!("--require-land name \"a||b\": {RULE}"))),
+        ("--require-land", "a|Bad", Err(format!("--require-land name \"a|Bad\": {RULE}"))),
         ("--require-land", forty.as_str(), Ok(())),
         ("--require-land", forty_one.as_str(), Err(format!("--require-land name \"{forty_one}\": {RULE}"))),
         ("--require-land", "", Err(format!("--require-land name \"\": {RULE}"))),
