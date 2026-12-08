@@ -1,8 +1,9 @@
 //! hotfix_change_id: the one change ID a hotfix's push intent and ops carry (SPEC-land 11: the hotfix's
 //! Wuji-Change-Id when it carries one).
 //! No unit test: it reads the message's trailers through git. Covered by tests/hotfix_zit: publishing.rs
-//! hotfix_pushes_evidence_and_moves_both_branches_in_one_op (a hotfix with no trailer: a fresh ID on the push intent
-//! and the publish-hotfix op).
+//! hotfix_trailer_change_id_is_used_for_push_and_publish (a hotfix with a trailer: its ID on the push intent and the
+//! publish-hotfix op) and hotfix_pushes_evidence_and_moves_both_branches_in_one_op (a hotfix with no trailer through
+//! both ops; the fresh ID is not compared).
 
 use crate::landing::PublishError;
 use crate::squash::SquashError;
