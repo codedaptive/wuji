@@ -196,10 +196,10 @@ the folder record's base, `tree` the snapshot's tree, and `paths` the changed pa
 - **The own commits.** T is the request ref's tip. The own commits are gitio rev_list(base, T), oldest first. Those
   the zone's tip (`refs/heads/zone/<zone>`) holds are not rewritten, since a join already gave them to the zone;
   the rest, R, may take a fold. One of R with more than one parent: OwnMerge {commit}, nothing read further.
-- **Which paths.** Each of `paths` whose entries differ between T's tree and `tree`. A path is left whole, with why,
-  when it is not a file or an executable file of the same kind on both sides: `a new file`, `a deleted file`, `a
-  changed file kind` (a link or a nested repository among them). So is one either side of which holds a NUL byte in
-  its first 8000 bytes, as git tells binary: `not a text file`.
+- **Which paths.** Each of `paths` whose entries differ between T's tree and `tree`. Each side's kind is read with
+  gitio tree_entry_kind. A path is left whole, with why, when it is not a file or an executable file of the same kind
+  on both sides: `a new file`, `a deleted file`, `a changed file kind` (a link or a nested repository among them).
+  So is one either side of which holds a NUL byte in its first 8000 bytes, as git tells binary: `not a text file`.
 - **The line diff.** join's own, pure: lines end at `\n`, the last may lack one, and the hunks are a shortest edit
   script's runs of changed lines (Myers, as git's default diff). Blobs are read with gitio object_bytes, as stored.
 - **Line origins.** Each line of T's version of a path has the own commit that last made it, or none. They are
@@ -228,8 +228,12 @@ the folder record's base, `tree` the snapshot's tree, and `paths` the changed pa
   - **The check.** The new tip's tree must equal T's tree with every folded hunk applied (tree_with_blobs).
     Otherwise Mismatch {paths}, a refusal; nothing moved.
 - **The op.** One op of kind `absorb`, through oplog's apply, moves the request ref from T to the new tip, key
-  `absorb:<request ref>:<T>:<new tip>`, actor the caller's. A ref moved since T: the op's failure, nothing moved.
-- **The answer.** `Absorbed {from, to, folded: Vec<Fold>, left: Vec<Left>}`. `Fold {path, start, count, commit,
+  `absorb:<request ref>:<T>:<new tip>`, actor the caller's. A ref moved since T: JoinRunError::OpFailed, nothing
+  moved. The op records no `base_before` or `base_after`, since the base does not move; recorded_base answers
+  NotRecorded for it, as for every kind but join's two (WO-join-7).
+- **The answer.** `AbsorbAnswer::{Absorbed | NothingToFold {left} | OwnMerge {commit} | Mismatch {paths}}`; the two
+  refusals are answers, not JoinRunError variants, since cli matches JoinRunError exhaustively. JoinRunError keeps
+  its variants. `Absorbed {from, to, folded: Vec<Fold>, left: Vec<Left>}`. `Fold {path, start, count, commit,
   into}` names a hunk by the folder's lines, as a unified diff's new side names them (count 0: lines deleted after
   line `start`), the own commit it went to and that commit's rewritten id. `Left {path, start: Option, count:
   Option, why}`, with no lines for a path left whole. NothingToFold carries the same `left`.

@@ -121,12 +121,18 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   executable file. It asks q46 `tree_entry` for each path's kind, q77 `tree_of_entries` for a tree of those entries
   with those kinds, then q59 `tree_with_paths` (base, that tree, the paths). Writes objects only: no ref moves, and
   the folder's own index and files are untouched.
+  - **`tree_entry_kind(tree: &Oid, path: &Path) -> Result<Option<TreeEntryKind>, GitError>`**, beside it (Coord-join
+    #9698): the kind q46 answers for the entry at `path`, None when it is absent. `TreeEntryKind {File,
+    ExecutableFile, Link, NestedRepository, Folder}`, one for one ccvcslib's RevisionEntryKind (modes 100644,
+    100755, 120000, 160000, 040000). path_kind and tree_entry_typed are unchanged; this read tells an executable
+    file and a link from a file, which they do not. q46's refusals are its GitErrors, as tree_entry's are.
   - Refused, a GitError naming the path, before anything is written: a path `base` lacks, or holds as a link, a
     folder or a nested repository; a path given twice. No paths: `base`'s tree. A blob the store lacks is a
     GitError with git's message.
   - Tests: ZITs (`tests/typed/tree_with_blobs.rs`): a file and an executable file each take the new blob and keep
     their kind, read back through q46; every other entry is unchanged; each refusal; no paths; the folder's index is
-    byte-equal after. ZUT: the kind chosen for each answer of q46, as data.
+    byte-equal after; tree_entry_kind (`tests/typed/tree_entry_kind.rs`) answers each of the five kinds, and None
+    for an absent path. ZUT: the kind chosen for each answer of q46, and its conversion, as data.
 - **The version.** `version()` becomes q71 `system_version`, and its `meets_write_floor` is the floor check. cli
   still checks once per run as SPEC-cli 01 says: before any verb that runs git, and exit 3 under 2.46.0.
 - **The two runs outside gitio move in.** folders' `make/attach_head.rs` asks q53 `put_on_branch`, and land's
@@ -192,6 +198,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 | object_bytes | 14 `stored_contents` |
 | write_blob, tree_of_files | 76 `write_blob`, 77 `tree_of_entries` |
 | tree_with_blobs | 46 `tree_entry`, 77 `tree_of_entries`, 59 `tree_with_paths` |
+| tree_entry_kind | 46 `tree_entry` (its kind) |
 | commit_info, rev_list, first_parent_list | 39 `commit_details`, 40 `commits_between`, 41 `first_parent_line` |
 | merge_base, is_ancestor | 42 `merge_base`, 43 `is_ancestor` |
 | patch_id | 44 `change_identity` |
