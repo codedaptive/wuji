@@ -14,6 +14,37 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   each folder once, in the order first met. Only what git is given changes: the record's work-order and needed
   paths, and needs.jsonl, keep each path as it was asked. So a needed file's siblings are checked out with it, yet
   save still counts them outside the request's paths (SPEC-cli 02).
+- **`.` is the whole tree** (ADR 0054). A folder's paths may hold `.`, alone or with others: a zone's config paths
+  (`ccwuji init --zone orc=.`), `ccwuji folder request --paths .`, and the paths set_zone_paths and narrow are given.
+  sparse_paths takes a lone `.` or `./` as one entry, kept as `.` in the record; a `.` part inside a longer path
+  (`a/./b`) is still refused. A cone holding `.` is the whole tree, so its folder is whole: git keeps no sparse
+  checkout for it, and every path of the tree is in it. Git's cone mode reads `.` as the top-level files only (git
+  2.56), so `.` is never handed to git.
+  - Made whole: worktree_add, then gitio sparse_off, which fills a folder that has no index yet. A repeat runs
+    sparse_off again, which finishes an interrupted fill and leaves a filled folder's files as they are. Any folder
+    may be whole: a zone folder, a request folder, and the attempt folders made from a whole request.
+  - Turned whole in place: a sparse folder whose cone gains `.` is turned whole with sparse_off, which keeps every
+    local edit. That is set_zone_paths given `.`, or a zone folder set onto a merge with a partner whose paths hold
+    `.` (SPEC-cli 05 `folder refresh --with`). A whole folder whose cone loses `.` is made sparse by sparse_set, as
+    any cone is set.
+  - Whole or not is asked of git (gitio is_sparse), never read from the record: a zone folder on a merge is whole
+    through a partner's paths while its record names its own.
+  - In a whole folder, need, widen and remake_orphans run no sparse_add, which git refuses in a folder that is not
+    sparse. Widen answers already in the cone, and need records the path as WO-folders-2 says. Need and widen refuse
+    `.` itself, naming it, since each adds a path inside the tree. Narrow of a whole folder to a cone holding `.`
+    runs nothing and answers `changed` false. A whole folder's ConeSet `paths` is `["."]`.
+  - Until gitio has sparse_off (SPEC-gitio, "A whole folder"): a new whole folder is filled with worktree_fill, a
+    repeat on a whole folder leaves it as it is, and a change from sparse to whole in place is refused, naming the
+    folder, with nothing changed. A folder is then whole when the paths its record names hold `.`.
+- **A zone may have no paths** (ADR 0054). A zone folder's list may be empty: a zone whose config paths are `[]`, in
+  a repository with no root files. make_zone_folder, set_zone_paths and narrow then set git's empty cone, which holds
+  the top-level files only, as fill_folder already sets an empty git cone. A request or attempt folder still needs at
+  least one path. A request in such a zone is made with its own paths, as every request is.
+- **Tests** (ADR 0054). ZUT: sparse_paths takes `.` and `./` and refuses `a/./b`; it takes an empty list for a zone
+  folder and refuses one for a request. ZIT (folders zone): a zone folder and a request folder made with `.` hold
+  every file of their commit and are not sparse (gitio is_sparse); widen there answers `changed` false, and need
+  writes its line; narrow there answers `changed` false; set_zone_paths given `.` turns a sparse zone folder whole
+  and keeps a local edit; a zone folder made with an empty list holds the top-level files only.
 - `make_request_folder(zone, request, paths)`: branch `req/<zone>/<request>` at the zone's newest commit, created
   through oplog apply (old = absent); sparse to `paths`. One folder at a time per store (lock `folders`).
 - Every folder gets its record: kind, zone, request, base commit, work-order paths, needed paths, parent, the
@@ -265,7 +296,8 @@ torn down are separate questions. Only the second removes anything, and only on 
     outside the request's paths. Repeat-safe.
   - Already that cone: the sparse list equals the cone it would set. Then nothing is run and `changed` is false.
 - **Both answer `Result<ConeSet, FolderError>`**, `ConeSet {paths: Vec<String>, changed: bool}`: `paths` is the
-  folder's sparse list after the call, as gitio sparse_list reads it, and `changed` says whether the call set it.
+  folder's sparse list after the call, as gitio sparse_list reads it (`["."]` for a whole folder, WO-folders-1), and
+  `changed` says whether the call set it.
   The cli reports from it (SPEC-cli 05), since the cone rule is folders' own.
 - **Tests.** ZUT: the `merge` key's encode and decode, and its refusals: on each folder kind, an empty `partners`
   list, a request partner's item. ZIT (folders zone): a repeated widen or narrow answers `changed` false; widen
