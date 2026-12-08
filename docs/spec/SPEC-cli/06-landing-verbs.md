@@ -25,6 +25,13 @@
 | `ccwuji bisect <last pass> <failed> --timeout <s> -- <command>...` | land bisect | 0 with the culprit; 3 not found |
 | `ccwuji backup` / `restore-backup <host>` | land backup / restore_backup | 0 |
 
+- **git failing inside the op log** (Coord-cli #10645, #10656). In every report built by land_error_report or
+  squash_error_report (land, squash with its `--fix` and `--without` forms, withdraw, backup, back-out, publish,
+  would-merge, commit-files, after-publish), an OplogError::Git (exit 5), whether from a read, a check before the
+  intent or the ref transaction, prints `git failed inside the op log`, then one line
+  `git <args> exited <code>: <first stderr line>` from its GitError. It never says nothing moved, since the intent
+  may stay open for recover. Every other report and arm prints no land, gitio or oplog Display text, as before.
+
 - **Evidence answers** (ADR 0044). Outcome words: `evidence add` recorded, already-recorded, differs, refused;
   `evidence list` listed, refused; land and publish no-evidence-rule, evidence-missing, origin-unevidenced.
   - NoRule: lines `no evidence rule is set`, then `nothing was landed` (or published); owner `whoever sets up Wuji

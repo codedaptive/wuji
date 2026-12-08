@@ -4,6 +4,13 @@ What each version of Code Chi Wuji does, for the people and agents who use it. V
 
 Versions up to 0.3.0 shipped before the project took the Code Chi Wuji name, with the program under an earlier name. The entries below are written with today's command, `ccwuji`; the verbs, flags, output and exit codes are as each version had them.
 
+## 0.9.1
+
+**A slow git write is no longer stopped as stuck.**
+
+- Wuji now uses ccvcslib 0.6.6, which no longer stops a time-bounded git write as stuck while git sits idle, for example while a ref move waits on a hook. On a busy machine 0.9.0 could stop such a write after 10 seconds.
+- Correction to 0.9.0: `ccwuji need .` waits on the zone's join lock like any `need` (exit 4 while it is held), and is then refused by name (exit 3).
+
 ## 0.9.0
 
 **A folder can hold the whole tree, and a zone can hold only the root files.**
