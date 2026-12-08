@@ -1,4 +1,4 @@
-//! Makes a request's folder on a given base: its branch and a sparse worktree at that commit, the record holding
+//! Makes a request's folder on a given base: its branch and a worktree at that commit, sparse or whole, the record holding
 //! the base and the partners (zones, or requests of them) merged into it.
 //! No unit test: it takes a lock, appends to the op log, runs git and writes files. other_base_refusal_tests and
 //! repeat_decision_tests cover its decisions. tests/folders/partner_base.rs covers, in a throwaway repository: a

@@ -38,6 +38,7 @@ mod attempts_sweep;
 mod attempts_remake;
 mod attempts_remake_refusals;
 mod root_files;
+mod whole;
 mod zone_paths;
 mod widen_narrow;
 // Unix only: runs GIT_WORDS under /bin/sh, the git shim script's shell.

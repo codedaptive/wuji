@@ -4,7 +4,14 @@
 use crate::plan::{sparse_paths, PlanError};
 
 /// `path` cleaned as sparse_paths cleans it, every refusal (a line break among them) passed through, so need
-/// refuses before it writes anything.
+/// refuses before it writes anything. Also refuses "." itself, "./" included: it is the whole tree, and need adds
+/// a path inside the tree.
 pub(crate) fn need_path(path: &str) -> Result<String, PlanError> {
-    Ok(sparse_paths(&[path.to_string()], &[])?.remove(0))
+    let clean = sparse_paths(&[path.to_string()], &[])?.remove(0);
+    if clean == "." {
+        return Err(PlanError {
+            reason: format!("need path {path:?} is \".\", the whole tree: need adds a path inside the tree"),
+        });
+    }
+    Ok(clean)
 }

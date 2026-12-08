@@ -9,7 +9,8 @@
 //! tests/folders/zone_paths.rs covers a need keeping a zone record's merge;
 //! tests/folders/need.rs covers the needs.jsonl lines: one per widening, none for a repeat, and the one line a
 //! repeat appends after a record written with no line, and a nested file: its parent folder in the cone, the file
-//! in the record.
+//! in the record. tests/folders/whole.rs covers a need on a whole folder: recorded and logged, no sparse_add, and "."
+//! refused.
 
 use std::path::Path;
 
@@ -18,23 +19,26 @@ use oplog::PidProbe;
 
 use super::{add_needed, append_need_line, need_path, need_record_for, read_need_log};
 use crate::make::{git_cone, read_record_and_partners, with_folders_lock, write_folder_record, FolderError};
+use crate::plan::is_whole;
 use crate::record::{FolderRecord, RecordRead};
 
 /// Adds `path` to the folder at `folder` for `actor`, who asked and is written to the needs.jsonl line: cleans it
-/// through need_path, which refuses a path gitio's sparse_add would refuse only after the record was written, so a
-/// refused path writes nothing. Under the folders lock, keyed `folders:need:<git dir>`: reads the folder's record
+/// through need_path, which refuses a path gitio's sparse_add would refuse only after the record was written, and
+/// "." itself, so a refused path writes nothing. Under the folders lock, keyed `folders:need:<git dir>`: reads the folder's record
 /// with its volume, partners and merge, refusing a worktree with none as NotAFolder; writes the record with `path`
 /// added to needed_paths, and the volume, partners and merge it read, unless the path is already there; appends the widening's
 /// line (need_record_for, at the time now) to `<common>/wuji/needs.jsonl`; then adds `path` to the cone with
 /// sparse_add, unless git_cone leaves nothing: a top-level file is left out (cone mode already checks those out and git's cone-mode add refuses
 /// them, so the record alone carries it); a nested file widens the cone by its parent folder (SPEC-folders, "What
-/// goes to git's cone"). Returns the record as it now is.
+/// goes to git's cone"). A whole folder (its record's work-order and needed paths hold ".") gets no git_cone and
+/// no sparse_add, which git refuses in a folder that is not sparse: every path is already in it, so the record and
+/// the line carry the need. Returns the record as it now is.
 ///
 /// The order is record, then line, then sparse_add, so an interrupted need leaves a record naming the path and
 /// perhaps no line. A repeat need finds the path already needed and leaves the record unchanged without an
 /// error; it appends the line only when needs.jsonl holds none for this zone, request and path (a line that does
-/// not parse is no match), so a widening is logged once; then it runs sparse_add again (unless git_cone leaves
-/// nothing), which is safe to repeat. A repeat make refills the folder to the recorded cone, needed paths
+/// not parse is no match), so a widening is logged once; then it runs sparse_add again (unless the folder is whole
+/// or git_cone leaves nothing), which is safe to repeat. A repeat make refills the folder to the recorded cone, needed paths
 /// included (unless its index has unmerged entries).
 ///
 /// The caller runs oplog::recover first, as apply requires: with_folders_lock may apply a takeover op or
@@ -65,6 +69,9 @@ pub fn need(git: &Git, folder: &Path, path: &str, actor: &str, pids: &dyn PidPro
                 existing
             }
         };
+        if is_whole(record.work_order_paths.iter().chain(&record.needed_paths)) {
+            return Ok(record);
+        }
         let cone = git_cone(git, folder, &record.base, std::slice::from_ref(&clean))?;
         if !cone.is_empty() {
             git.sparse_add(folder, &cone).map_err(FolderError::Git)?;

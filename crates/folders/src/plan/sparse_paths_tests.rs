@@ -61,7 +61,7 @@ fn refuses_nul() {
 
 #[test]
 fn refuses_dot_dotdot_and_empty_components() {
-    for path in [".", "..", "a/./b", "a/../b", "../a", "a/..", "a//b"] {
+    for path in ["..", "a/./b", "./a", "a/.", "a/../b", "../a", "a/..", "a//b"] {
         assert_eq!(
             refused(&[path]),
             format!("sparse path {path:?} has a \".\", \"..\" or empty component")
@@ -97,4 +97,18 @@ fn refuses_a_line_break_in_a_later_component() {
 #[test]
 fn keeps_a_carriage_return() {
     assert_eq!(sparse_paths(&list(&["a/b\rc"]), &[]).unwrap(), list(&["a/b\rc"]));
+}
+
+// SPEC-folders, "`.` is the whole tree": a lone "." or "./" is the entry ".", kept beside other paths.
+#[test]
+fn takes_a_lone_dot_as_the_whole_tree() {
+    let rows: [(&[&str], &[&str]); 4] = [
+        (&["."], &["."]),
+        (&["./"], &["."]),
+        (&[".//"], &["."]),
+        (&[".", "src"], &[".", "src"]),
+    ];
+    for (paths, cone) in rows {
+        assert_eq!(sparse_paths(&list(paths), &[]).unwrap(), list(cone), "{paths:?}");
+    }
 }

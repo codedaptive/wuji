@@ -1,4 +1,5 @@
-//! narrow_cone: a request narrows to its record's paths, a zone to the caller's, and an attempt is refused.
+//! narrow_cone: a request narrows to its record's paths, a zone to the caller's (an empty list or "." included), and
+//! an attempt is refused.
 
 use std::path::{Path, PathBuf};
 
@@ -35,7 +36,12 @@ enum Expected {
 #[test]
 fn each_kind_of_folder_narrows_to_its_own_cone_or_is_refused() {
     let folder = Path::new("/work/folder");
-    let rows: [(&str, FolderRecord, &[&str], Expected); 5] = [
+    let whole_request = FolderRecord {
+        work_order_paths: strings(&["."]),
+        needed_paths: Vec::new(),
+        ..record(FolderKind::Request)
+    };
+    let rows: [(&str, FolderRecord, &[&str], Expected); 8] = [
         (
             "request: its record's paths, the caller's ignored",
             record(FolderKind::Request),
@@ -54,6 +60,9 @@ fn each_kind_of_folder_narrows_to_its_own_cone_or_is_refused() {
             &["needed/file", "Cargo.toml", "needed/file/"],
             Expected::Paths(&["Cargo.toml", "needed/file"]),
         ),
+        ("zone with no paths: git's empty cone", record(FolderKind::Zone), &[], Expected::Paths(&[])),
+        ("zone with the whole tree", record(FolderKind::Zone), &["."], Expected::Paths(&["."])),
+        ("request whose record holds the whole tree", whole_request, &["other"], Expected::Paths(&["."])),
         ("zone with a bad path", record(FolderKind::Zone), &["../out"], Expected::Plan("\"../out\"")),
         (
             "attempt",
