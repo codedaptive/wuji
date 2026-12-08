@@ -10,9 +10,9 @@ use testkit::{path_with_first, real_git};
 const MAIN: &str = "refs/heads/main";
 const INTEGRATION: &str = "refs/heads/integration";
 
-struct Guarded { h: Harness }
+pub(super) struct Guarded { pub(super) h: Harness }
 impl Guarded {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         let h = Harness::new();
         write_fixture_rule(&h.f.git.repo, &h.f.init_args,
             &["--require-land", "approval", "--require-publish", "ccjin-proven"]).unwrap();
@@ -20,24 +20,24 @@ impl Guarded {
         g.app(&["guard", "install"], 0, "installed");
         g
     }
-    fn command(&self, program: &Path, words: &[&str]) -> Command {
+    pub(super) fn command(&self, program: &Path, words: &[&str]) -> Command {
         let mut c = self.h.f.command(&self.h.f.git.repo, &[]);
         // Preserve Fixture's isolated home/temp/git environment for both the binary and raw Git's hook children.
         c = replace_program(c, program);
         c.env("PATH", path_with_first(Path::new(env!("CARGO_BIN_EXE_ccwuji")).parent().unwrap())).args(words);
         c
     }
-    fn app(&self, words: &[&str], exit: i32, outcome: &str) -> Report {
+    pub(super) fn app(&self, words: &[&str], exit: i32, outcome: &str) -> Report {
         let mut c = self.command(Path::new(env!("CARGO_BIN_EXE_ccwuji")), &["--json", "--actor", "evidence-rit"]);
         check(c.args(words).output().unwrap(), words[0], exit, outcome)
     }
-    fn candidate(&self) -> Oid {
+    pub(super) fn candidate(&self) -> Oid {
         self.h.f.commit(&self.h.f.base, &[("src/file", b"evidence-bound work\n")], "evidence-bound work\n")
     }
-    fn record(&self, name: &str, commit: &Oid) -> String {
+    pub(super) fn record(&self, name: &str, commit: &Oid) -> String {
         self.app(&["evidence", "add", name, commit.as_str()], 0, "recorded").text("ref").to_string()
     }
-    fn observe(&self) -> Vec<Vec<u8>> {
+    pub(super) fn observe(&self) -> Vec<Vec<u8>> {
         let (refs, index, log, bytes) = self.h.f.observe();
         vec![refs, index, log.unwrap_or_default(), bytes, self.h.remote_refs(),
             fs::read(self.h.f.common.join("wuji/landing.json")).unwrap_or_default()]
