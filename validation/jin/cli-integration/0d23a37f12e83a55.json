@@ -13,10 +13,10 @@
       },
       "file": "jin.toml",
       "fresh": null,
-      "id": "cli-accept",
+      "id": "cli-integration",
       "ignore": [],
       "kind": "test",
-      "level": "validation",
+      "level": "integration",
       "limit_secs": null,
       "numbers": [],
       "outside": [],
@@ -37,9 +37,12 @@
         "GIT_COMMITTER_EMAIL",
         "-u",
         "GIT_COMMITTER_DATE",
-        "sh",
-        "-c",
-        "cargo build -p cli --bins && cargo test -p cli --test accept -- --ignored --test-threads=1"
+        "cargo",
+        "test",
+        "--manifest-path",
+        "crates/cli/Cargo.toml",
+        "--test",
+        "across_kits"
       ],
       "runner": "cargo",
       "starts": null,
@@ -47,22 +50,22 @@
         "git"
       ]
     },
-    "definition_hash": "4f79e3d3f0dcd05b10b4114aed1f1b5f23717e56215bc08d19bb298e0af53d03",
-    "id": "cli-accept",
+    "definition_hash": "8002818d48bce181efba8c78c29b1161d28a553e7f6247ca8e1a2d171bc5d041",
+    "id": "cli-integration",
     "kind": "test",
-    "level": "validation"
+    "level": "integration"
   },
   "code": {
-    "after": "ba2e40ee413d05b955e47e36bc5f8c675ff0355c28f083adda561d15f5390b57",
-    "before": "ba2e40ee413d05b955e47e36bc5f8c675ff0355c28f083adda561d15f5390b57",
+    "after": "a7209dee47d9c9cf78c6de4dacd9b3a5669f3f5e37fecb0b61f38ceadb29470d",
+    "before": "a7209dee47d9c9cf78c6de4dacd9b3a5669f3f5e37fecb0b61f38ceadb29470d",
     "clean": true,
-    "commit": "2331fad7fe2d83e64ffff069e3112fd281b5b385",
+    "commit": "f3028d1f0f15bca66362d9b07e77463fc9a1456e",
     "cover": "package",
     "files": {
       ".gitattributes": "80a5ca22cdb8f60cda37e75c7f4119843298c12bd60c84c9b8f3c1d6b7c94ba2",
       ".gitignore": "44fc927c9005ee6fdb01d5810d6703d2398b9af06b06814d204cc9483c6d2e64",
-      "Cargo.lock": "b81710fc9a6f1c184ec3c1219ea2aac37a4df6e9ed6977f973115d8727c7fcfa",
-      "Cargo.toml": "784dbb976587d0f91a139bd9290b350220153b79d87828f21fca9c03ad5ad6d9",
+      "Cargo.lock": "fe0b58453e827f90478beeb5e008d60e0a5b23e19453dd2afa86f6bbc97c12cb",
+      "Cargo.toml": "f888d5c9ff147b62e8ab0841468c9cb2735dfdeacd7a50425612c12e3815db16",
       "LICENSE": "1d9affa4c6961df2353c4fe036bd66b1cd84640b4b21a252be91520d0fb91b64",
       "Makefile": "d576d9728af47a4964b8019d239d6d1d8f94cd151c1b05bab0f34f3c84d6a393",
       "crates/cli/Cargo.toml": "864311a54cd1979e20041d7f07675f336ac9bbc5351bbe2bc8b0d5c268b5c095",
@@ -2598,8 +2601,8 @@
       "crates/land/src/evidence/evidence_file.rs": "eaa063358a74b10ef743adbf165e85cde22f055f222c3a2348fa63bb4a5a3129",
       "crates/land/src/evidence/evidence_for.rs": "1b5c40cbad7d678cd0858a6e91616868cf7ec5d852008d3c6479d53951630af8",
       "crates/land/src/evidence/evidence_gap.rs": "1fa6522bf39994d7c72f0e41824b1481c6179c6bf39178dde11e2626928d2ba7",
-      "crates/land/src/evidence/evidence_items_text.rs": "67a9d953c143c2bf509268a1443d60b34b29455c3b534079d29a17f54b9d050b",
-      "crates/land/src/evidence/evidence_items_text_tests.rs": "d985ed36b7d5829b65b7f2cd75479a59616363573d838231fc7366337c167dd1",
+      "crates/land/src/evidence/evidence_items_text.rs": "dba6b1dc1d084e51d8bbd7a61e6fbd08683355b82cb3fbcb19f0bba300f91720",
+      "crates/land/src/evidence/evidence_items_text_tests.rs": "a3be252ed8c7c2c4f96bb2fbf961548197dcd2790750bd7ca0bf8a31de777f07",
       "crates/land/src/evidence/evidence_prefix.rs": "9de97c239839034ce4b7adfb50619d5d0f4acbb140e749241db442cf3759971d",
       "crates/land/src/evidence/evidence_prefix_tests.rs": "d9ac98d1978c8f4661450f4fc80714daf7fab2434422ba0ef5158d1648032f90",
       "crates/land/src/evidence/evidence_record.rs": "4b5c677d2a081f9e5ee05360c1e80c23c558c449a721b4a4dcfcec4e446bed6e",
@@ -2849,7 +2852,7 @@
       "crates/land/src/rereview/same_change_tests.rs": "bc40d2de13fb52342f2331457f94737819049a531b564e0a01f4384b81ca09d4",
       "crates/land/src/rereview/same_patch.rs": "679f679291b7997901e1134f6998bb581bb8cb48ece2a284c8379eaadcccb2af",
       "crates/land/src/rereview/same_patch_tests.rs": "1f3841221cc5e52b647ec1df2ac03fbf4af6c2d3a177ead65862b715ad19c57e",
-      "crates/land/src/squash/check_attr_source.rs": "f5316735c21f5e72d059eb3de84c7b2f5dcbd31122112b46464edd76fc956243",
+      "crates/land/src/squash/check_attr_source.rs": "aae507918ac82d057540aa726fc695129b989b4427dbcd26de9a0c9bb5104ac6",
       "crates/land/src/squash/choose_change_id.rs": "2c68588a8e105371d9a6a2509082e5678b4dd792e50ee304c96a675ce61601b7",
       "crates/land/src/squash/choose_change_id_tests.rs": "f4dd28071e76f2f5514538dce7b8a01b5c6902ffcf04df91419c644a1adc0065",
       "crates/land/src/squash/commit_subject.rs": "c07049c8faaf244c55d433babc5f65e394f7f19752a1b414c915d1ed83e18378",
@@ -3072,9 +3075,10 @@
       "crates/land/tests/squash_part_zit/not_moved_cases.rs": "9bbe6d4f2a9bcbd8a4edb26d3ed6c37ca557146efcb1c263b2f46923b83047e0",
       "crates/land/tests/squash_part_zit/refusal_cases.rs": "4e838d644389549f0c03aa4f6c6147e327a0cd31996844e723e5eaf75bfb335d",
       "crates/land/tests/squash_part_zit/reorder_cases.rs": "f053df0af29a542cca87a383d0f339994eb49084099ebcbc4459b173de3c74d3",
-      "crates/land/tests/squash_zit.rs": "770716c924dc52a6a9d63b3687b70aeedb8ee3acef176116d5a34c54a8cd9cf2",
+      "crates/land/tests/squash_zit.rs": "00cfeaa15efd2b63821a9fe61db0749c1902edb649903c783d5adf89d13cf982",
       "crates/land/tests/squash_zit/commit_hook_cases.rs": "985e308eb9880620f92fc370f36359a8aeb4d91a71512d1cc3aa39a78b5b03e5",
       "crates/land/tests/squash_zit/fixture.rs": "f815f577ef5e38afc2b4aec7c0ea04e49d751d8716a66354fc184a6e72f91f79",
+      "crates/land/tests/squash_zit/info_attributes_cases.rs": "7c8cf1d31c43a6776267611303017ac89d280c061ed5567dbfd11eae33ec68d6",
       "crates/land/tests/squash_zit/message_cases.rs": "257aff9928feb130ac0a3ea22282ea36ab687c22f4646ba2797eb9592cf3c73d",
       "crates/land/tests/squash_zit/read_squash_cases.rs": "a1b6d9f6d47821dc20b869e01d7db2dce5e1dc8255fa3df0c93b8049e728adf4",
       "crates/land/tests/squash_zit/resquash.rs": "c9cd12b1d10e71e97de7283d70d8a6221310a899c6fefa67879890fa25a07727",
@@ -3677,7 +3681,7 @@
       "crates/testkit/tests/raw_git.rs": "52ad973b795f28e4cbd6e665fcc8b88bf8e0068b936b1feec7ac8d182b4a9297",
       "crates/testkit/tests/read_git_path_verb_kill_count.rs": "6541c2766b85348c0b6c2dfeb196cfd4b04a96f45f414744a748c943c09dfa05",
       "crates/testkit/tests/support.rs": "b408031fe7baa4f705fc21ed03f2c773612eebd9964a5aaab98b9b4f81ed6f7a",
-      "llms.txt": "f199a9fd4a221c00d74eacbb4ec58f363852676b3623608b2c402f15cd3f0f49",
+      "llms.txt": "beef87ac6c0098317d9cd37a7fff5171ca5c6dcc433c8d7ece164a1cc48c342d",
       "tao.toml": "b0a3a80788b402ad10b0668e2c78ddec06da25fb5c70a3a0a681a5ec0206f1d9"
     },
     "paths": [],
@@ -3688,41 +3692,35 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "a1b865ddc0608952",
+  "id": "0d23a37f12e83a55",
   "log": {
-    "chars": 25878,
-    "hash": "f969011d3620ad30e5555bfd0bffdf788ff5f3250fa34b7c3092ac56e30e990b"
+    "chars": 11940,
+    "hash": "e15f88acbda0106e02452e079cc36905d8788c37d3e9127e01ca1d4934191fbf"
   },
   "machine": "33874ca7ef37",
   "outcome": {
-    "exit_code": 101,
+    "exit_code": 0,
     "reason": "",
-    "verdict": "failed"
+    "verdict": "proven"
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "4a8328f4e762c9ffa0919c3baccaa8d84cc6881a62a379f7f355efe25e118ece",
+  "signature": "aee439f75cbb8f9c267b4e31e1708c9305269bc4f8b0023aad0b50c7e377c60a",
   "tests": {
-    "earlier_list": "7a68f2b5d74380ee",
-    "failed": 1,
-    "failures": [
-      {
-        "message": "the acceptance drive did not pass; the report is at cargo-target/accept/report.txt",
-        "name": "done_list",
-        "place": "crates/cli/tests/accept/main.rs:24:5"
-      }
-    ],
-    "list": "7a68f2b5d74380ee",
+    "earlier_list": "337267e6a7d30a66",
+    "failed": 0,
+    "failures": [],
+    "list": "337267e6a7d30a66",
     "missing": [],
-    "passed": 3,
+    "passed": 91,
     "skipped": 0
   },
   "time": {
-    "build_seconds": 11.55,
-    "cpu_seconds": 4.82,
+    "build_seconds": 51.23,
+    "cpu_seconds": 42.84,
     "load": null,
-    "started_ms": 1796716765714,
-    "wall_seconds": 104.180656375
+    "started_ms": 1796719851167,
+    "wall_seconds": 134.664975625
   },
   "tools": {
     "git": "2.56.0",
