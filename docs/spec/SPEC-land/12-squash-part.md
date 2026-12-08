@@ -26,8 +26,9 @@ published (05).
 - **The order.** Ck is the last of the longest run C1..Ck that are all taken (none: base). When no commit left out
   lies below a taken one, the zone is not moved and P, the squash's source, is the last taken commit. Otherwise the
   zone is put in a new order on Ck: the taken commits after Ck, then the commits left out, each group in zone order.
-  Each commit is replayed alone onto the one before, as WO-join-1 replays (join's replay_mapped over its parent and
-  itself; an emptied commit dropped by WO-join-8's rule). P is the replay of the last taken commit.
+  Each commit is replayed alone onto the one before, as WO-join-1 replays (join's replay_mapped_by_id from its
+  parent to itself, by id: no ref is made for it; an emptied commit dropped by WO-join-8's rule). P is the replay
+  of the last taken commit.
   - A replay that conflicts is `ReorderConflicted {commit, request, files}`: the commit, its Wuji-Request (None
     when it has none) and the conflicted files, nothing moved. With Without, a later request needs the held one,
     and the caller holds it back too (codeteam v5.5 §19 step 3). With Fix, the fix needs work the squash does not

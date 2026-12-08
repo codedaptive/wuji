@@ -25,6 +25,12 @@ stops after a rebase.
   entries. Conflicted: only the commits before the conflicted one are mapped. Checks onto first; a missing tip is
   TipMissing. Writes objects, moves no ref. replay and replay_mapped give the same trees, messages, authors and
   chain; identical commit ids are not promised.
+- `replay_mapped_by_id(git, base, tip: &Oid, onto) -> Result<MappedReplay, JoinError>` (ADR 0050): replay_mapped
+  with the tip given by its commit id, for a commit no ref names. No ref is read; a tip id that names no commit is
+  TipMissing with that id. Everything else is replay_mapped's: onto checked first, commit by commit, the same
+  mapping, emptied-commit rule and Conflicted answer; it writes objects and moves no ref. replay_mapped keeps its
+  ref-name tip, so its callers are unchanged. land's squash of part of a zone replays each commit alone with it
+  (SPEC-land 12).
 - Before any replay or merge_tree, join checks the `--attr-source` commit exists (gitio rev_parse): git exits 0 with
   every attribute unspecified when it names no object, and a `merge=union` file would then conflict.
 
