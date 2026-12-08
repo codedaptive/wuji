@@ -44,7 +44,10 @@
    reader. An undo of such a rebase puts the recorded old base back.
    An absorb's move (02, ADR 0049) is one more kind the detector knows: the last mover an `absorb` op, or an undo
    of one. Either is finished by gitio set_index to the tip the op left the branch at, never by move_folder, since
-   an absorb never touches the files; the record's base is not rewritten.
+   an absorb never touches the files; the record's base is not rewritten. It is finished only while the folder's
+   index still holds the op's old tip's tree; any other index is left as it is, and `ccwuji save` sets it to HEAD's
+   tree (SPEC-snapshot WO-snapshot-3). A stalled undo of an absorb gives next `ccwuji undo`, as any undo's stall
+   does (02), and undo's already-undone answer finishes it.
 
 ## ccwuji resolve
 - First run in a paused join: join resolve writes the conflicted files with markers into the folder; paths it
