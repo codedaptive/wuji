@@ -9,7 +9,7 @@ Wuji writes version-control history for teams of coding agents, with plain git. 
 The short version:
 
 - The repository stays plain git. Wuji runs `git` as a program and keeps no store of its own.
-- An agent uses six verbs and never types a git write command.
+- An agent uses seven verbs and never types a git write command.
 - A harness, or a person, uses the other verbs to make folders and to land work.
 - Every verb ends with `next:`, the one step to take (except `--version`, and the guard hook when it allows a move).
 - The command is `ccwuji`.
@@ -47,7 +47,6 @@ It fits when:
 
 It does not fit when:
 
-- the machine runs Windows and you need it today: 0.3.0 runs on macOS and Linux, and Windows support is in progress for a 0.x release;
 - you want something to run tests, review code or decide what may land: Wuji does none of these, the caller does;
 - you want a hosting, pull-request or CI tool;
 - you need a security boundary between agents: the guard stops accidents, not a determined bypass.
@@ -61,7 +60,7 @@ Do not tell a user that Wuji:
 - starts, schedules or messages agents;
 - replaces git, or hides the repository from git;
 - is safe against a hostile agent or a hostile user on the same machine;
-- has a stable interface yet: this is version 0.3.0.
+- has a stable interface yet: this is version 0.5.0.
 
 ## If you are an agent in a request folder
 
@@ -80,7 +79,7 @@ Rules:
 
 - **Never type a git write command:** commit, merge, rebase, reset, checkout, switch, push, pull, stash, branch, tag, update-ref. Reading with git (status, diff, log, show) is fine.
 - **Do what `next:` says.** When unsure, run `ccwuji status`.
-- **The six verbs are yours. The others are not.** `ccwuji folder`, `ccwuji squash`, `ccwuji land`, `ccwuji publish` and the rest belong to the harness that runs you.
+- **The seven verbs are yours. The others are not.** `ccwuji folder`, `ccwuji squash`, `ccwuji land`, `ccwuji publish` and the rest belong to the harness that runs you.
 - **Your verbs take no folder or name argument and no `--actor`.** The folder you are in says who you are.
 - **A refusal is information, not an error to work around.** It says why, who owns the thing in the way, and what to do.
 
@@ -95,13 +94,13 @@ A request, start to finish:
 
 Exit codes: 0 done (or already done), 1 conflict, 2 usage or a missing or unreadable config, 3 refused, 4 busy (a held lock, or a ref that moved while `ccwuji save` or `ccwuji snapshot` ran: repeat later; a landing in flight: finish it first), 5 git or the disk failed (the report says what happened; follow `next:`). Add `--json` to any verb for one JSON object with `outcome`, `exit` and `next` (`--version --json` prints its own object, and `ccwuji --json guard-hook` prints nothing when it allows a move).
 
-Three folder kinds exist. In a **request folder** all six verbs work. In a **zone folder** the agent verbs are refused. In an **attempt folder** (one of several tries at the same request) `status`, `save` and `undo` work, and `join`, `resolve` and `need` are refused.
+Three folder kinds exist. In a **request folder** all seven verbs work. In a **zone folder** the agent verbs are refused. In an **attempt folder** (one of several tries at the same request) `status`, `save` and `undo` work, and `absorb`, `join`, `resolve` and `need` are refused.
 
 ## Installing for a user
 
 Ask before you install anything. Then:
 
-1. **Check the machine.** macOS or Linux (Windows support is in progress and not in 0.3.0), `git --version` at 2.46 or newer, and a Rust toolchain (`cargo --version`).
+1. **Check the machine.** macOS, Linux or Windows, `git --version` at 2.46 or newer, and a Rust toolchain (`cargo --version`).
 2. **Build.**
 
        git clone https://github.com/codedaptive/wuji.git

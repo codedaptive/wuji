@@ -9,6 +9,7 @@ pub const FOLDER_SPEC: VerbSpec = VerbSpec {
     lock: LockNeed::Join,
     needs_config: true,
     usage: "ccwuji folder (zone <zone> <path> [--start <commit>] | request <zone> <request> <path> --paths \
-            <path>... [--with <zone>]... | remove <path> | attempts <n> <dir> | keep <k> | drop | refresh <zone folder \
-            path>) --actor <name> [--key <operation key>] [--json]",
+            <path>... [--with <zone>|<zone>/<request>]... | remove <path> | attempts <n> <dir> | keep <k> | drop | \
+            refresh <zone folder path> [--with <zone>]... | release <request folder path> | widen <folder path> \
+            <path>... | narrow <folder path>) --actor <name> [--key <operation key>] [--json]",
 };

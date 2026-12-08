@@ -9,7 +9,7 @@ use std::fmt::Write;
 /// One JSON object with no whitespace and a trailing newline, then pending last only when there is one; change_id
 /// and zone as JSON strings, the ids as hex strings. A state with no earlier member is written in the one-landing
 /// form (keys change_id, zone, squash, origin_at_start, integration), byte for byte the layout written before
-/// batches, so older readers see no change (Orc #5114). Two or more members are written in the batch form:
+/// batches, so older readers see no change. Two or more members are written in the batch form:
 /// origin_at_start, then `landings`, an array of every member in landing order (each an object with keys
 /// change_id, zone, squash, integration).
 pub(crate) fn encode_landing_state(state: &LandingState) -> String {

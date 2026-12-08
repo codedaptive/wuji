@@ -14,9 +14,10 @@ pub fn verb_notes(name: &str) -> &'static [&'static str] {
         "folder" => &[
             "refresh <zone folder path>: sets the zone folder's paths to the zone's paths and root files in the \
              config and brings the folder to the zone branch's tip, so a zone's tests can run between publishes",
-            "request --with <zone>: cuts the request on a merge of its zone's tip with each partner zone's tip, \
-             in the order given; a merge that conflicts is refused, naming the partner and the files; ccwuji join then \
-             gives the zone only the request's own commits",
+            "request --with <zone>|<zone>/<request>: cuts the request on a merge of its zone's tip with each \
+             partner's side, in the order given: a partner zone's tip, or an open request's branch tip (its zone's tip \
+             once that request has joined or gone, which the answer names); a merge that conflicts is refused, naming \
+             the partner and the files; ccwuji join then gives the zone only the request's own commits",
         ],
         "squash" => &[
             "--message <text>: your subject and body lead the squash's message; Wuji adds its request lines and \

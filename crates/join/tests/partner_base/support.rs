@@ -1,5 +1,5 @@
 use gitio::{Git, Oid};
-use join::{BaseJoinAnswer, JoinRunError, Partner, PartnerMerge, RequestBase};
+use join::{BaseJoinAnswer, BaseJoinWith, JoinRunError, Partner, PartnerMerge, PartnerName, ReleaseAnswer, RequestBase};
 use oplog::{with_lock, KillPidProbe, LockName};
 use testkit::{raw_git, RawGitOpts, TestRepo};
 
@@ -8,6 +8,7 @@ pub const ZONE_REF: &str = "refs/heads/zone/zit-zone";
 pub const P1_REF: &str = "refs/heads/zone/p1";
 pub const P2_REF: &str = "refs/heads/zone/p2";
 pub const REQUEST_REF: &str = "refs/heads/request/zit";
+pub const REAL_REQUEST_REF: &str = "refs/heads/req/zit-zone/zit";
 pub const ACTOR: &str = "partner-base-caller";
 
 pub struct Fixture { pub repo: TestRepo, pub git: Git }
@@ -45,6 +46,16 @@ impl Fixture {
         self.update(ZONE_REF, zone); self.update(REQUEST_REF, request);
         self.run(&["checkout", "--force", "request/zit"], None, false);
     }
+    pub fn checkout_real(&self, zone: &Oid, request: &Oid) {
+        self.update(ZONE_REF, zone); self.update(REAL_REQUEST_REF, request);
+        self.run(&["checkout", "--force", "req/zit-zone/zit"], None, false);
+    }
+    pub fn join_with(&self, base: &RequestBase, names: &[PartnerName]) -> BaseJoinWith {
+        self.caller(|| join::join_on_base_with(&self.git, &self.repo.path, ZONE, REAL_REQUEST_REF, base, names, ACTOR))
+    }
+    pub fn release(&self, base: &RequestBase) -> ReleaseAnswer {
+        self.caller(|| join::release_partners(&self.git, ZONE, REAL_REQUEST_REF, base, ACTOR))
+    }
     pub fn refs(&self) -> String { self.run(&["for-each-ref", "--format=%(refname) %(objectname)"], None, false) }
     pub fn caller<T>(&self, work: impl FnOnce() -> Result<T, JoinRunError>) -> T {
         let common = self.repo.path.join(".git");
@@ -65,7 +76,9 @@ impl Fixture {
     pub fn state_exists(&self) -> bool { self.repo.path.join(".git/wuji-join.json").exists() }
 }
 
-pub fn partner(zone: &str, tip: &Oid) -> Partner { Partner { zone: zone.into(), tip: tip.clone() } }
+pub fn partner(zone: &str, tip: &Oid) -> Partner { Partner { zone: zone.into(), request: None, tip: tip.clone() } }
+pub fn request_partner_ref(zone: &str, request: &str) -> String { format!("refs/heads/req/{zone}/{request}") }
+pub const OWN_MESSAGE: &str = "own\n\nWuji-Request: zit\nWuji-Zone: zit-zone\n";
 
 pub struct Scenario { pub f: Fixture, pub zone: Oid, pub p1: Oid, pub base: RequestBase, pub request: Oid }
 impl Scenario {

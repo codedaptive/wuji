@@ -21,8 +21,8 @@ pub fn folder_presence(_git: &Git, worktree: &Worktree) -> Result<Presence, Fold
     let Some(admin_dir) = &worktree.admin_dir else {
         return Err(not_a_folder("git keeps no admin folder for it, so it is not a Wuji folder"));
     };
-    let Some((_, volume, _)) = read_record_and_partners(admin_dir)? else {
+    let Some(read) = read_record_and_partners(admin_dir)? else {
         return Err(not_a_folder("a worktree with no Wuji folder record"));
     };
-    Ok(presence_at(&worktree.path, volume))
+    Ok(presence_at(&worktree.path, read.volume))
 }

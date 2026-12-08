@@ -30,7 +30,10 @@ fn report() -> Report {
 fn status(partners: &[(&str, &str)], moved: &[&str]) -> BaseStatus {
     BaseStatus {
         base: oid(A),
-        partners: partners.iter().map(|(zone, tip)| RequestPartner { zone: zone.to_string(), tip: oid(tip) }).collect(),
+        partners: partners
+            .iter()
+            .map(|(zone, tip)| RequestPartner { zone: zone.to_string(), tip: oid(tip), request: None })
+            .collect(),
         moved: moved.iter().map(|zone| zone.to_string()).collect(),
     }
 }

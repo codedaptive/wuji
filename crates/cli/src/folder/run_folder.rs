@@ -1,9 +1,10 @@
-//! run_folder: `ccwuji folder <sub-verb> ...`, the harness verb that makes, removes, refreshes, multiplies and settles
-//! Wuji folders: its words read, a zone the config does not name refused, then the sub-verb's runner.
+//! run_folder: `ccwuji folder <sub-verb> ...`, the harness verb that makes, removes, refreshes, releases, widens,
+//! narrows, multiplies and settles Wuji folders: its words read, a zone the config does not name refused, then the sub-verb's runner.
 //! No sibling test: it reaches git, the op log, folders and snapshot through its runners;
 //! parse_folder_args_tests, zone_folder_paths_tests, request_folder_paths_tests and unknown_zone_report_tests cover
 //! its decisions. The integration tests
-//! crates/cli/tests/folder_runs/run_folder_{zone,request,remove,refresh,attempts,keep,drop}_tests.rs cover it through
+//! crates/cli/tests/folder_runs/run_folder_{zone,request,remove,refresh,attempts,keep,drop}_tests.rs, and
+//! run_folder_refresh_with_tests.rs, run_folder_release_tests.rs and run_folder_widen_narrow_tests.rs, cover it through
 //! the binary: usage errors (no --paths, n = 0, refresh with no path) exit 2 with folder's usage line; a zone not in
 //! the config exit 3, nothing made, next naming `ccwuji init --replace` with `--zone <zone>=`. partner_cut_tests.rs
 //! covers a --with partner not in the config: exit 3, nothing made.
@@ -14,9 +15,9 @@ use std::iter::once;
 use std::path::Path;
 
 use super::{
-    parse_folder_args, request_folder_paths, run_folder_attempts, run_folder_drop, run_folder_keep,
-    run_folder_refresh, run_folder_remove, run_folder_request, run_folder_zone, unknown_zone_report,
-    zone_folder_paths, FolderCommand,
+    parse_folder_args, request_folder_paths, run_folder_attempts, run_folder_drop, run_folder_keep, run_folder_narrow,
+    run_folder_refresh, run_folder_release, run_folder_remove, run_folder_request, run_folder_widen, run_folder_zone,
+    unknown_zone_report, zone_folder_paths, FolderCommand,
 };
 use crate::args::{usage_report, UsageError};
 use crate::report::{failure_report, Report};
@@ -26,10 +27,10 @@ const VERB: &str = "folder";
 
 /// The words after the verb read by parse_folder_args (an Err is folder's usage report, exit 2, before the verb runs
 /// git; a missing or unknown sub-verb never gets here, since parse_args answers it before the git floor). zone and
-/// request name a zone that must be in the config (else exit 3 "refused", nothing made), and so must each of
-/// request's --with partners, checked after the zone in the order given; zone's paths are
-/// zone_folder_paths', request's its --paths then the root files (request_folder_paths); refresh reads its zone from
-/// the folder's record. Then the sub-verb's runner.
+/// request name a zone that must be in the config (else exit 3 "refused", nothing made), and so must the zone of
+/// each of request's and refresh's --with partners, checked after the zone in the order given; zone's paths are
+/// zone_folder_paths', request's its --paths then the root files (request_folder_paths); refresh, release, widen and
+/// narrow read their zone from the folder's record. Then the sub-verb's runner.
 pub fn run_folder(context: &ShellContext, cwd: &Path) -> Report {
     let args = &context.args;
     let command = match parse_folder_args(&args.rest) {
@@ -47,14 +48,23 @@ pub fn run_folder(context: &ShellContext, cwd: &Path) -> Report {
             None => unknown_zone_report(&zone, config),
         },
         FolderCommand::Request { zone, request, path, paths, partners } => {
-            if let Some(unknown) = once(&zone).chain(&partners).find(|zone| !config.zones.contains_key(*zone)) {
+            let mut zones = once(&zone).chain(partners.iter().map(|partner| &partner.zone));
+            if let Some(unknown) = zones.find(|zone| !config.zones.contains_key(*zone)) {
                 return unknown_zone_report(unknown, config);
             }
             let paths = request_folder_paths(&paths, config);
             run_folder_request(context, config, cwd, &zone, &request, &path, &paths, &partners)
         }
         FolderCommand::Remove { path } => run_folder_remove(context, config, cwd, &path),
-        FolderCommand::Refresh { path } => run_folder_refresh(context, config, cwd, &path),
+        FolderCommand::Refresh { path, partners } => {
+            if let Some(unknown) = partners.iter().find(|zone| !config.zones.contains_key(*zone)) {
+                return unknown_zone_report(unknown, config);
+            }
+            run_folder_refresh(context, config, cwd, &path, &partners)
+        }
+        FolderCommand::Release { path } => run_folder_release(context, config, cwd, &path),
+        FolderCommand::Widen { path, paths } => run_folder_widen(context, cwd, &path, &paths),
+        FolderCommand::Narrow { path } => run_folder_narrow(context, config, cwd, &path),
         FolderCommand::Attempts { n, dir } => run_folder_attempts(context, config, cwd, n, &dir),
         FolderCommand::Keep { k } => run_folder_keep(context, config, cwd, k),
         FolderCommand::Drop => run_folder_drop(context, config, cwd),

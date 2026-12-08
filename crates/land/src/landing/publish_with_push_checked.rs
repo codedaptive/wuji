@@ -16,12 +16,12 @@ use std::slice::from_ref;
 
 /// No rule (the config has no `evidence` key): NoRule, with nothing read or written. Otherwise publish_with_gate,
 /// whose gate checks with missing_evidence:
-/// - before the landing is published (the push; with push off, step 2): the rule's `publish` names on the batch tip
-///   (the newest member's integration), then its `land` names on each member's squash in landing order. The first
-///   commit lacking any is EvidenceMissing { commit, names in rule order }: nothing pushed, nothing moved, no push
+/// - before the landing is published (the push; with push off, step 2): the rule's `publish` items on the batch tip
+///   (the newest member's integration), then its `land` items on each member's squash in landing order. The first
+///   commit not holding every one is EvidenceMissing { commit, the items it does not hold, in rule order }: nothing pushed, nothing moved, no push
 ///   intent opened. A repeat whose push already landed is not checked again.
-/// - after a remote someone else moved is fetched to F with its evidence refs: the rule's `publish` names on F. Any
-///   missing is OriginUnevidenced { found: F, names }: the local origin is not moved and nothing is backed out, so
+/// - after a remote someone else moved is fetched to F with its evidence refs: the rule's `publish` items on F. Any
+///   missing is OriginUnevidenced { found: F, the missing items }: the local origin is not moved and nothing is backed out, so
 ///   the landing stays in flight.
 ///
 /// Otherwise Done with publish_with_gate's outcome. A git failure reading the evidence is Git.

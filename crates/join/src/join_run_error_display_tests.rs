@@ -15,7 +15,7 @@ fn replay_carries_the_replay_refusal_and_says_join_moved_no_ref() {
     let text = JoinRunError::Replay(JoinError::TipMissing("refs/heads/topic".to_string())).to_string();
     assert_eq!(
         text,
-        "join replay: tip ref refs/heads/topic does not exist (read by its full name); join moved no ref"
+        "join replay: tip refs/heads/topic does not exist; join moved no ref"
     );
 }
 

@@ -38,7 +38,11 @@ Depends on gitio only.
 - `apply(op)`: (1) if a `done` record with this key exists, return its result and move nothing (repeat-safe);
   (2) append `intent` with every planned move; (3) one gitio `update_refs_labelled` transaction carrying the op
   label (`WUJI_OP=<op id>`), each move with its expected old; (4) append `done` or `failed` (failed names the
-  ref not at its expected value and its actual value).
+  ref not at its expected value and its actual value). It answers `ApplyOutcome`, each arm carrying the record that
+  settles the op: `Done(record)`, the refs moved and the done record appended; `Repeated(record)`, the earlier
+  done record of step 1, nothing moved or appended; `Failed(record)`, a ref not at its expected value, nothing
+  moved, the failed record appended. Anything else (a refused ref name, a failure of the log or of git) is an
+  OplogError.
 - `recover()`, run at the start of every command: for each `intent` with no closing record, read the refs: all at
   `new` -> append `done`; no ref whose move changes something at `new` -> append `failed` as
   `{outcome: not-moved, refs: [{ref, actual}]}` (the transaction is all-or-nothing, so nothing moved; the caller's

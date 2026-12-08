@@ -22,7 +22,8 @@ const KEYS: [&str; 11] = [
 ];
 
 /// The config in `text`, the strict inverse of encode_config: one JSON object with its nine required keys and
-/// the optional evidence and save_refuse (absent: None), each once, in any order, whitespace allowed around tokens.
+/// the optional evidence (with its optional hotfix list) and save_refuse (absent: None), each once, in any order,
+/// whitespace allowed around tokens.
 /// Every refusal names the key (or byte) and what is wrong; text that stops before the config is complete says so.
 pub fn decode_config(text: &str) -> Result<Config, ConfigError> {
     config(text).map_err(|reason| ConfigError { reason })
@@ -35,6 +36,7 @@ fn config(text: &str) -> Result<Config, String> {
     })?;
     let [origin, integration, remote, zones, root_files, build_dirs, cap, floor, formatter, evidence, save_refuse] =
         take_members(value, KEYS, "the config")?;
+    let (evidence, hotfix) = decode_evidence(evidence)?;
     Ok(Config {
         origin_branch: take_name(origin, "origin_branch")?,
         integration_branch: take_name(integration, "integration_branch")?,
@@ -45,7 +47,8 @@ fn config(text: &str) -> Result<Config, String> {
         cap_bytes: take_number(cap, "cap_bytes")?,
         floor_bytes: take_number(floor, "floor_bytes")?,
         formatter: decode_formatter(formatter)?,
-        evidence: decode_evidence(evidence)?,
+        evidence,
+        hotfix,
         save_refuse: match save_refuse {
             None => None,
             slot => Some(take_strings(slot, "save_refuse")?),

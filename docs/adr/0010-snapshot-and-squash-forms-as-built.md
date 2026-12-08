@@ -23,5 +23,7 @@
   builds from the folder goes through `snapshot_tree_excluding` (ccvcslib q57), which still runs `git add -A`. The
   excludes were always folder names in this spec; only the call that takes them changes.
 - **The drive's one kill shim.** The acceptance drive kills only at a ref update, with `write_git_path_kill_shim`
-  (`crates/cli/tests/accept/world/world_killed.rs:29`). ACCEPT also named the verb shim, which only cli's own tests
-  use, as they now use the first-call shim. ACCEPT names what the drive runs.
+  (`crates/cli/tests/accept/world/world_killed.rs`). ACCEPT also named the verb shim, which the drive does not run:
+  land's and testkit's own tests use it, folders' tests write their own git shims, and cli's tests use the path and
+  first-call shims. ACCEPT names what the drive runs. (Corrected 2026-12-07, Kong #9576: this said folders' tests
+  used the verb shim; none calls it.)

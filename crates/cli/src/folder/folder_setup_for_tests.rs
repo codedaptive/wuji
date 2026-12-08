@@ -23,6 +23,7 @@ fn the_setup_carries_the_config_floor_the_actor_and_an_unmeasured_sweep() {
         floor_bytes: 4096,
         formatter: None,
         evidence: None,
+        hotfix: None,
         save_refuse: None,
     };
     let setup = folder_setup_for(&git, PathBuf::from("/w/fix"), &config, "harness");

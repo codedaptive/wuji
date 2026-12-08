@@ -57,6 +57,10 @@ gitio, oplog.
 - **What was saved:** a written save's outcome carries `saved: [{path, change: Added | Modified | Deleted}]`, the
   diff of the new commit's tree against the tree of the commit it was built on (its parent), in path order; empty
   when nothing was written.
+- **The check's two parts are public** (ADR 0049; for `ccwuji absorb`, SPEC-cli 02), so a caller checks paths as
+  save does without saving: `saved_paths(git, head_tree, tree) -> Result<Vec<SavedPath>, SnapshotError>`, each path
+  whose entry differs between the two trees with its change, and `refused_paths(rule, saved) -> Vec<RefusedPath>`,
+  the ones the rule refuses with why. Both are save's own, exported as they are; save is unchanged.
 
 ## WO-snapshot-4: formatter
 - `snapshot_folder_formatted(folder, target, extra_folders, size_cap, formatter)`: the entry point that runs a

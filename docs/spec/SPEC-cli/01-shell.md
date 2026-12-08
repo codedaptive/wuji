@@ -29,9 +29,20 @@
    build_dirs: [...], cap_bytes, floor_bytes, formatter: {command: [...], timeout_seconds} | null,
    evidence: {land: [...], publish: [...]}, save_refuse: [<pattern>...]} (the last two: ADR 0031).
 - `evidence` is the rule of SPEC-land 10. It has no default: without it land and publish refuse. `ccwuji init`
-  writes it from repeatable `--require-land <name>` and `--require-publish <name>`, or both lists empty from
-  `--require-none` (refused with either of the others, exit 2). A config written before ADR 0031 has no rule;
-  `ccwuji init ... --require-... --replace` adds one.
+  writes it from repeatable `--require-land <name>` and `--require-publish <name>`, or every list empty from
+  `--require-none`. Its optional `hotfix` list (SPEC-land 10 and 11, ADR 0048) comes from repeatable
+  `--require-hotfix <name>`; with no `hotfix` key, `ccwuji publish-hotfix` is refused (NoRule). Two mixes are
+  refused (exit 2, naming the flags), each before anything is written:
+  - `--require-none` with any of `--require-land`, `--require-publish` and `--require-hotfix`: it writes the
+    `land`, `publish` and `hotfix` lists all empty, so a name given beside it would be dropped.
+  - `--require-hotfix` with neither `--require-land` nor `--require-publish`: the `hotfix` list sits inside the
+    rule (SPEC-land 11), and with neither there is no rule to hold it.
+  A config written before ADR 0031 has no rule; `ccwuji init ... --require-... --replace` adds one.
+- Each value of `--require-land`, `--require-publish` and `--require-hotfix` is one item of SPEC-land 10's rule: a
+  name, or two or more names joined by `|`, any one of which meets it (ADR 0051). For example `--require-publish
+  'ccjin-proven|g7-passed|comments-only'`. Every name in it is checked by the name rule, and an empty name (a
+  leading, trailing or doubled `|`) is refused like a bad name (exit 2, naming the flag and the item). The item is
+  written to the config as given. init's usage line shows each of the three as `<name>[|<name>...]`.
 - `save_refuse` is the save rule of 02 (`ccwuji save`): path patterns, each matched against the whole path from the
   folder's top (ADR 0034). Each is git's wildmatch with WM_PATHNAME: `*` and `?` never
   cross `/`; a leading `**/` matches zero or more folders, so `**/.env` matches a root `.env`; a trailing `/**`
@@ -68,8 +79,10 @@
   can run (ADR 0017). So the floor never meets a `folder` or `guard` with no subcommand, or with a word that is not
   one of its subcommands: that names no verb that runs git, so it is a usage error answered before the floor (exit 2
   with that verb's usage forms), whatever git is on PATH (ADR 0019).
+- The agent verbs are status, save, need, join, resolve, undo and absorb (ADR 0049), 08's first group.
 - Agent verbs take no folder, zone or request argument: the folder is the worktree holding the current directory
-  (gitio toplevel), its record read through folders. Not in a Wuji folder: refused, saying so.
+  (gitio toplevel), its record read through folders. Not in a Wuji folder: refused, saying so. `ccwuji join --with`
+  names the join's partners, never its own folder, zone or request (03; ADR 0047).
 - Actor: for agent verbs, `<zone>/<request>` from the record; for other verbs `--actor`, required, except
   `ccwuji guard-hook`: git runs it with git's own arguments, it moves nothing and records no op, so it takes no
   `--actor` (WO-cli-6). `--actor` on an agent verb is exit 2. An agent verb run in a zone folder is refused (exit 3), naming the folder's kind.
@@ -108,7 +121,8 @@
 - save is the exception: its key (given or derived) names the lock holder and is reported, and is not passed
   to oplog. oplog finds a repeat by key alone, so a key per folder would make every later save answer already-done
   with its work unsaved; save is repeat-safe (a folder equal to HEAD writes nothing).
-- The landing verbs (06: squash, land, back-out, publish, after-publish, bisect, backup, restore-backup) and
+- The landing verbs (06: squash, land, back-out, publish, publish-hotfix, after-publish, bisect, backup,
+  restore-backup) and
   `ccwuji guard install` are exceptions too, as save is: land's calls take no key and draw their own op
   id, so the key names the lock holder and is reported only. Repeat safety is land's own, never the key: squash
   Same, land Landed, back-out NothingToBackOut, publish by its push intent, after-publish Current for a

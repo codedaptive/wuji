@@ -10,7 +10,11 @@ pub(crate) fn request_base_of(base: &RecordedBase) -> RequestBase {
         partners: base
             .partners
             .iter()
-            .map(|partner| Partner { zone: partner.zone.clone(), tip: partner.tip.clone() })
+            .map(|partner| Partner {
+                zone: partner.zone.clone(),
+                tip: partner.tip.clone(),
+                request: partner.request.clone(),
+            })
             .collect(),
     }
 }

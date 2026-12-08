@@ -63,3 +63,47 @@ macro_rules! refusal {
 refusal!(partner_cut_self_refused, &["--with", "core"], 2, "usage");
 refusal!(partner_cut_duplicate_refused, &["--with", "web", "--with", "web"], 2, "usage");
 refusal!(partner_cut_unknown_refused, &["--with", "nosuch"], 3, "refused");
+refusal!(adr47_cut_own_request_refused, &["--with", "core/other"], 2, "usage");
+refusal!(adr47_cut_duplicate_zone_request_refused, &["--with", "web", "--with", "web/other"], 2, "usage");
+
+#[test]
+fn adr47_cut_open_request_and_join_own_commits() {
+    let f = Partners::new();
+    let web_request = f.repo.path.join("web-request");
+    json::check(f.command(&f.repo.path, &["--json", "--actor", "harness", "folder", "request", "web", "other", web_request.to_str().unwrap(), "--paths", "web"]), "folder", 0, "made");
+    crate::support::write(&web_request, "web/saved", b"partner work\n");
+    json::check(f.command(&web_request, &["--json", "save", "partner work"]), "save", 0, "saved");
+    let tip = f.tip("refs/heads/req/web/other");
+    let out = f.command(&f.repo.path, &["--actor", "harness", "--json", "folder", "request", "core", "task", f.request.to_str().unwrap(), "--paths", "src/core", "web", "--with", "web/other"]);
+    let report = json::check(out, "folder", 0, "made");
+    let [json::Value::Object(partner)] = report.items("partners") else { panic!("expected one partner") };
+    for (key, value) in [("zone", "web"), ("request", "other"), ("tip", tip.as_str())] {
+        assert!(partner.contains(&(key.to_string(), json::Value::Text(value.to_string()))));
+    }
+    assert_eq!(std::fs::read(f.request.join("web/saved")).unwrap(), b"partner work\n");
+    let record = std::fs::read_to_string(f.git.git_dir(&f.request).unwrap().join("wuji-folder.json")).unwrap();
+    assert!(record.contains(&format!("web/other:{tip}")), "{record}");
+    for (path, message) in [("src/core/one", "own one"), ("src/core/two", "own two")] {
+        crate::support::write(&f.request, path, message.as_bytes());
+        json::check(f.command(&f.request, &["--json", "save", message]), "save", 0, "saved");
+    }
+    json::check(f.app("join"), "join", 0, "joined");
+    for (path, contents) in [("src/core/one", b"own one".as_slice()), ("src/core/two", b"own two".as_slice())] {
+        assert_eq!(raw(&f.git, &["show", &format!("{}:{path}", f.zone())]), contents);
+    }
+    let log = String::from_utf8(raw(&f.git, &["log", "--format=%s", &format!("{}..{}", f.base, f.zone())])).unwrap();
+    assert!(log.lines().any(|s| s == "own one"), "{log}");
+    assert!(log.lines().any(|s| s == "own two"), "{log}");
+}
+
+#[test]
+fn adr47_cut_gone_request_as_zone() {
+    let f = Partners::new();
+    let out = f.cut(&["--with", "web/gone"]);
+    let report = json::check(out, "folder", 0, "made");
+    assert!(report.lines().contains("partner web/gone read as zone web's tip: joined or gone"));
+    let [json::Value::Object(partner)] = report.items("as_zone") else { panic!("expected one fallback") };
+    for (key, value) in [("zone", "web"), ("request", "gone"), ("why", "joined or gone")] {
+        assert!(partner.contains(&(key.to_string(), json::Value::Text(value.to_string()))));
+    }
+}

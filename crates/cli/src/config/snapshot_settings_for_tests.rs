@@ -21,6 +21,7 @@ fn config(build_dirs: &[&str], formatter: Option<FormatterConfig>) -> Config {
         floor_bytes: 1,
         formatter,
         evidence: None,
+        hotfix: None,
         save_refuse: None,
     }
 }

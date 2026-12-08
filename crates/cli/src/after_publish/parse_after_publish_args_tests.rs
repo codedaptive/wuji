@@ -1,5 +1,6 @@
-//! parse_after_publish_args: the published zone and each --move, and each word it refuses, the first failure in the
-//! contract's order winning: `--` first, then the words left to right, then a missing zone, then each zone in order.
+//! parse_after_publish_args: the published zone and each --move (--moves alone after a hotfix), and each word it
+//! refuses, the first failure in the contract's order winning: `--` first, then the words left to right, then no zone
+//! at all, then each zone in order.
 
 use std::collections::BTreeMap;
 
@@ -23,6 +24,7 @@ fn config() -> Config {
         floor_bytes: 0,
         formatter: None,
         evidence: None,
+        hotfix: None,
         save_refuse: None,
     }
 }
@@ -38,20 +40,23 @@ fn refused(rest: &[&str]) -> String {
     }
 }
 
-fn args(published: &str, moves: &[&str]) -> AfterPublishArgs {
-    AfterPublishArgs { published: published.to_string(), moves: moves.iter().map(ToString::to_string).collect() }
+fn args(published: Option<&str>, moves: &[&str]) -> AfterPublishArgs {
+    AfterPublishArgs {
+        published: published.map(ToString::to_string),
+        moves: moves.iter().map(ToString::to_string).collect(),
+    }
 }
 
 #[test]
 fn the_published_zone_alone_has_no_moves() {
-    assert_eq!(parse(&["cli"], None), Ok(args("cli", &[])));
+    assert_eq!(parse(&["cli"], None), Ok(args(Some("cli"), &[])));
 }
 
 #[test]
 fn each_move_is_read_in_order_wherever_it_stands() {
-    assert_eq!(parse(&["cli", "--move", "land", "--move", "join"], None), Ok(args("cli", &["land", "join"])));
-    assert_eq!(parse(&["--move", "join", "cli"], None), Ok(args("cli", &["join"])));
-    assert_eq!(parse(&["--move", "land", "cli", "--move", "join"], None), Ok(args("cli", &["land", "join"])));
+    assert_eq!(parse(&["cli", "--move", "land", "--move", "join"], None), Ok(args(Some("cli"), &["land", "join"])));
+    assert_eq!(parse(&["--move", "join", "cli"], None), Ok(args(Some("cli"), &["join"])));
+    assert_eq!(parse(&["--move", "land", "cli", "--move", "join"], None), Ok(args(Some("cli"), &["land", "join"])));
 }
 
 #[test]
@@ -89,10 +94,18 @@ fn the_first_bad_word_from_the_left_wins() {
 }
 
 #[test]
-fn no_published_zone_is_refused() {
-    let reason = "after-publish needs the zone whose squash was published";
-    assert_eq!(refused(&[]), reason);
-    assert_eq!(refused(&["--move", "land"]), reason);
+fn no_zone_is_refused_and_moves_alone_are_after_a_hotfix() {
+    assert_eq!(refused(&[]), "after-publish needs the zone whose squash was published");
+    let rows: [(&[&str], AfterPublishArgs); 3] = [
+        (&["--move", "land"], args(None, &["land"])),
+        (&["--move", "land", "--move", "join"], args(None, &["land", "join"])),
+        (&["--move", "join", "cli", "--move", "land"], args(Some("cli"), &["join", "land"])),
+    ];
+    for (rest, expected) in rows {
+        assert_eq!(parse(rest, None), Ok(expected), "{rest:?}");
+    }
+    assert_eq!(refused(&["--move", "guard"]), "unknown zone \"guard\": the config names cli, join, land");
+    assert_eq!(refused(&["--move", "land", "--move", "land"]), "zone \"land\" is named twice");
 }
 
 #[test]

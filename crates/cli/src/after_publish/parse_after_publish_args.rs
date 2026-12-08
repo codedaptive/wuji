@@ -3,9 +3,10 @@
 use super::AfterPublishArgs;
 use crate::config::Config;
 
-/// Reads `rest`; `dash_dash` is where the line's `--` stood, if it had one. The first failure, in this order, is
-/// the reason returned: any `--`; then the words left to right (a --move with no word after it, any other dashed
-/// word, a second plain word); then no published zone; then each zone in order, the published one first and each
+/// Reads `rest`; `dash_dash` is where the line's `--` stood, if it had one. The published zone may be left out when
+/// at least one --move is given: after a hotfix no zone was published (SPEC-cli 06). The first failure, in this
+/// order, is the reason returned: any `--`; then the words left to right (a --move with no word after it, any other
+/// dashed word, a second plain word); then no zone at all; then each zone in order, the published one first and each
 /// --move after it: a zone the config does not name (with the config's zones in name order), or one named twice.
 pub fn parse_after_publish_args(
     rest: &[String],
@@ -29,11 +30,11 @@ pub fn parse_after_publish_args(
             plain => published = Some(plain.to_string()),
         }
     }
-    let Some(published) = published else {
+    if published.is_none() && moves.is_empty() {
         return Err("after-publish needs the zone whose squash was published".to_string());
-    };
+    }
     let mut seen: Vec<&str> = Vec::new();
-    for zone in std::iter::once(&published).chain(&moves) {
+    for zone in published.iter().chain(&moves) {
         if !config.zones.contains_key(zone) {
             let names = config.zones.keys().map(String::as_str).collect::<Vec<_>>().join(", ");
             return Err(format!("unknown zone {zone:?}: the config names {names}"));

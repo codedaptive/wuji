@@ -123,6 +123,34 @@ fn records_that_are_not_evidence_are_listed_as_unreadable() {
 }
 
 #[test]
+fn missing_evidence_accepts_alternative_records() {
+    let fx = Fixture::new();
+    record_evidence(&fx.git, "g7-passed", &fx.base, ACTOR, "", None).unwrap();
+    fx.hand_record(&format!("refs/wuji/evidence/{}/ccjin-proven", fx.other), "not json\n");
+
+    let rows = [
+        ("alternative holds", &fx.base, EvidenceStage::Publish, vec!["ccjin-proven|g7-passed"], vec![]),
+        ("missing single name", &fx.base, EvidenceStage::Publish, vec!["ccjin-proven|g7-passed", "docs"], vec!["docs"]),
+        ("neither alternative", &fx.other, EvidenceStage::Land, vec!["approval|review"], vec!["approval|review"]),
+        ("unreadable alternative", &fx.other, EvidenceStage::Publish, vec!["ccjin-proven|g7-passed"], vec!["ccjin-proven|g7-passed"]),
+    ];
+    let mut failures = Vec::new();
+    for (row, commit, stage, items, missing) in rows {
+        let names = items.into_iter().map(str::to_string).collect();
+        let rule = match stage {
+            EvidenceStage::Land => EvidenceRule { land: names, publish: vec![] },
+            EvidenceStage::Publish => EvidenceRule { land: vec![], publish: names },
+        };
+        let got = missing_evidence(&fx.git, &rule, stage, std::slice::from_ref(commit)).unwrap();
+        let want: Vec<_> = missing.into_iter().map(|name| EvidenceGap { commit: commit.clone(), name: name.into() }).collect();
+        if got != want {
+            failures.push(format!("{row}: got {got:?}, want {want:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "{failures:#?}");
+}
+
+#[test]
 fn missing_evidence_names_each_rule_name_a_commit_lacks() {
     let fx = Fixture::new();
     record_evidence(&fx.git, "approval", &fx.base, ACTOR, "", None).unwrap();

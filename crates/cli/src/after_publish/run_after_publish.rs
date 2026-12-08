@@ -1,6 +1,7 @@
-//! run_after_publish: `ccwuji after-publish <zone> [--move <zone>]...`, every named zone moved onto the origin a
-//! publish left by land's after_publish under the land lock, then each named zone's folder brought to its zone
-//! branch's tip. --key names the lock holder only, never passed to the op log.
+//! run_after_publish: `ccwuji after-publish [<zone>] [--move <zone>]...`, every named zone moved onto the origin a
+//! publish left by land's after_publish under the land lock (with no published zone, after a hotfix, by land's
+//! after_hotfix), then each named zone's folder brought to its zone branch's tip, except a folder on a partner merge,
+//! which is left where it is. --key names the lock holder only, never passed to the op log.
 //! After land's Ok answer (Moved, Current or Conflicted), each named zone's folder is brought to its tip from gitio
 //! and the op log only (bring_zone_folder): no branch op, no saved check, nothing before land's call but reading the
 //! zones' folders and open requests. A refused or failed folder never stops the other zones; a repeat answers
@@ -16,15 +17,21 @@
 //! finishes; the staged-edit loss run (a staged edit at a path the tip changes: that folder refused, "matches no
 //! commit", the edit kept, exit 3); open requests listed to rebase; SquashOfNotInZone refused naming the zone and the source;
 //! no branch op written for a folder move; the land lock held by a live pid, exit 4; without a config, exit 2.
+//! The --moves-alone form after a hotfix and a folder on a partner merge have no integration test here;
+//! after_publish_report_tests covers the on-merge line and field.
+
+use std::path::PathBuf;
 
 use std::path::Path;
 
 use gitio::Git;
+use folders::make::read_zone_merge;
 use land::{ZoneMove, ZoneRequests};
-use oplog::{read_op_log, KillPidProbe, LockName};
+use oplog::{read_op_log, KillPidProbe, LockName, OpRecord};
 
 use super::{
     after_publish_error_report, after_publish_failure, after_publish_report, parse_after_publish_args, read_named_zones,
+    AfterPublishFolder,
 };
 use crate::args::{usage_report, UsageError};
 use crate::guard::guard_refs_for;
@@ -39,10 +46,10 @@ const VERB: &str = "after-publish";
 /// The config, then the words read by parse_after_publish_args (an Err is after-publish's usage report, exit 2,
 /// before the verb runs git). Then, under the land lock after recover (locked_act), keyed by --key or
 /// op_key("after-publish", the common dir): the named zones' folders and open requests (read_named_zones); land's
-/// after_publish as the context's actor, the published zone first (a refusal is after_publish_error_report); the op
-/// log read once; then for each ZoneMove in order, the folder of the named zone it names brought to the tip
-/// (bring_zone_folder), NoFolder when it has none; reported by after_publish_report. An op log that cannot be read is
-/// a failure saying the zones moved and their folders did not.
+/// after_publish as the context's actor, the published zone first, or with no published zone land's after_hotfix
+/// over the --move zones (a refusal is after_publish_error_report); the op log read once; then for each ZoneMove in
+/// order, the folder of the named zone it names (zone_folder); reported by after_publish_report. An op log that
+/// cannot be read is a failure saying the zones moved and their folders did not.
 pub fn run_after_publish(context: &ShellContext, cwd: &Path) -> Report {
     let args = &context.args;
     let Some(config) = &context.config else {
@@ -61,15 +68,20 @@ pub fn run_after_publish(context: &ShellContext, cwd: &Path) -> Report {
     };
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
     locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
-        let zones: Vec<String> = std::iter::once(&words.published).chain(&words.moves).cloned().collect();
+        let zones: Vec<String> = words.published.iter().chain(&words.moves).cloned().collect();
         let named = read_named_zones(&git, &zones)?;
         let requests: Vec<ZoneRequests> = named
             .iter()
             .map(|zone| ZoneRequests { zone: zone.zone.clone(), requests: zone.requests.clone() })
             .collect();
-        let (published, others) = requests.split_at(1);
-        let moves = land::after_publish(&git, &guard_refs_for(config), &published[0], others, &context.actor)
-            .map_err(|error| after_publish_error_report(&error, &config.integration_branch))?;
+        let refs = guard_refs_for(config);
+        let moves = match requests.split_first() {
+            Some((published, others)) if words.published.is_some() => {
+                land::after_publish(&git, &refs, published, others, &context.actor)
+            }
+            _ => land::after_hotfix(&git, &refs, &requests, &context.actor),
+        }
+        .map_err(|error| after_publish_error_report(&error, &config.integration_branch))?;
         let records = read_op_log(&common)
             .map_err(|_| {
                 after_publish_failure(vec![
@@ -82,10 +94,7 @@ pub fn run_after_publish(context: &ShellContext, cwd: &Path) -> Report {
             .map(|zone_move| {
                 let name = zone_of(&zone_move);
                 let folder = named.iter().find(|zone| zone.zone == name).and_then(|zone| zone.folder.as_ref());
-                let outcome = match folder {
-                    Some(folder) => bring_zone_folder(&git, &records, name, folder),
-                    None => ZoneFolderOutcome::NoFolder,
-                };
+                let outcome = zone_folder(&git, &records, name, folder);
                 (zone_move, outcome)
             })
             .collect();
@@ -100,5 +109,23 @@ fn zone_of(zone_move: &ZoneMove) -> &str {
         ZoneMove::Moved { zone, .. } => zone,
         ZoneMove::Current { zone, .. } => zone,
         ZoneMove::Conflicted { zone, .. } => zone,
+    }
+}
+
+/// A zone's folder after land's answer: none is NoFolder; one whose record has a partner merge (folders'
+/// read_zone_merge) is left where it is, OnMerge; any other is brought to the tip (bring_zone_folder). A git dir or
+/// record that cannot be read is that folder's Failed, so the other zones still go on.
+fn zone_folder(git: &Git, records: &[OpRecord], zone: &str, folder: Option<&PathBuf>) -> AfterPublishFolder {
+    let Some(folder) = folder else {
+        return AfterPublishFolder::Brought(ZoneFolderOutcome::NoFolder);
+    };
+    let failed = |why: String| AfterPublishFolder::Brought(ZoneFolderOutcome::Failed { folder: folder.clone(), why });
+    let Ok(git_dir) = git.git_dir(folder) else {
+        return failed("git could not find its git dir".to_string());
+    };
+    match read_zone_merge(&git_dir) {
+        Ok(Some(_)) => AfterPublishFolder::OnMerge(folder.clone()),
+        Ok(None) => AfterPublishFolder::Brought(bring_zone_folder(git, records, zone, folder)),
+        Err(_) => failed("its folder record cannot be read".to_string()),
     }
 }

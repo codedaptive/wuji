@@ -1,4 +1,4 @@
-//! BaseJoinDecision: what join_on_base does with what it read. A declaration only; decide_base_join_tests
+//! BaseJoinDecision: what join_on_base_with does with what it read. A declaration only; decide_base_join_tests
 //! exercises it.
 
 use gitio::Oid;
@@ -11,6 +11,7 @@ pub(crate) enum BaseJoinDecision {
     /// Zone and partners are where the base had them: the request's commits after `base` are replayed onto
     /// the zone tip `onto`, and the zone and request refs both move to the result.
     ReplayOntoZone { base: Oid, onto: Oid },
-    /// The zone or a partner moved: the partner merge is made again and the request rebased onto it.
+    /// The zone or a partner moved, or the partners read now are not the recorded ones: the partner merge is made
+    /// again and the request rebased onto it.
     Remerge,
 }

@@ -11,23 +11,23 @@
 //! paths, so a repeat after a stop between the index write and the op can tell its own staged paths from a lagging
 //! folder's (read_pending_commit).
 //! No sibling test: it takes a real lock and runs git, the hooks, snapshot, the op log and the marker file;
-//! zone_off_tip_refusal_tests, stopped_run_refusal_tests, moved_since_read_refusal_tests,
+//! on_merge_refusal_tests, zone_off_tip_refusal_tests, stopped_run_refusal_tests, moved_since_read_refusal_tests,
 //! commit_paths_error_report_tests, zone_commit_op_tests, commit_files_report_tests and same_staged_report_tests cover
 //! its decisions. The integration test crates/cli/tests/folder_runs/run_commit_files_tests.rs covers it through the
 //! binary: only the named paths committed, the unnamed edit kept in the folder, one op moving zone/<zone> as the
-//! actor; a repeat answers same with the ref unmoved; a folder behind its zone's tip refused, next ccwuji folder refresh; a
-//! repeat after a stopped run commits once and removes the marker
+//! actor; a repeat answers same with the ref unmoved; a folder behind its zone's tip refused, next ccwuji folder
+//! refresh; a repeat after a stopped run commits once and removes the marker
 //! (commit_files_zone_repeat_after_a_stopped_run_commits_once); a repeat after a stopped run and a revert names the
-//! staged paths until they are restored
-//! (commit_files_zone_repeat_after_a_stopped_run_and_a_revert_names_staged_paths_until_restored); a lagging folder
-//! with a named path staged refused with the tip unchanged
-//! (commit_files_zone_lagging_with_a_staged_named_path_is_refused); a refusing pre-commit or commit-msg hook gives
-//! exit 3 with zone/<zone> unmoved (commit_files_hook_refusals_leave_zone_unmoved); and a repeat after the hook is
-//! fixed commits the named paths (commit_files_hook_fixed_after_refusal_commits_named_paths).
+//! staged paths until restored (commit_files_zone_repeat_after_a_stopped_run_and_a_revert_names_staged_paths_until_restored);
+//! a lagging folder with a named path staged refused, the tip unchanged (commit_files_zone_lagging_with_a_staged_named_path_is_refused);
+//! refusing pre-commit and commit-msg hooks exit 3, zone unmoved (commit_files_hook_refusals_leave_zone_unmoved);
+//! a repeat after the hook is fixed commits the paths (commit_files_hook_fixed_after_refusal_commits_named_paths).
+//! run_folder_refresh_with_tests.rs: a folder on a partner merge refused, its index and zone/<zone> unchanged.
 
 use std::fs;
 use std::path::PathBuf;
 
+use folders::read_zone_merge;
 use gitio::{Git, Oid};
 use oplog::{ApplyOutcome, KillPidProbe, LockName, RefMove};
 use snapshot::{CommitPathsError, CommitPathsFailure, CommitPathsOutcome};
@@ -35,8 +35,8 @@ use snapshot::{CommitPathsError, CommitPathsFailure, CommitPathsOutcome};
 use super::tip_for_commit::tip_for_commit;
 use super::write_pending_commit::write_pending_commit;
 use super::{
-    commit_files_report, commit_paths_error_report, moved_since_read_refusal, same_staged_report, zone_commit_op,
-    PendingCommit,
+    commit_files_report, commit_paths_error_report, moved_since_read_refusal, on_merge_refusal, same_staged_report,
+    zone_commit_op, PendingCommit,
 };
 use crate::context::FolderContext;
 use crate::lock::locked_act;
@@ -48,16 +48,25 @@ const VERB: &str = "commit-files";
 /// The pending marker's file name in the zone folder's own git dir.
 const MARKER: &str = "wuji-commit-files-pending";
 
-/// Under join-<zone> after recover (locked_act), keyed by --key or op_key("commit-files", the folder) for the lock
-/// holder: the tip checked (tip_for_commit), then the commit written and the branch moved (commit_and_move).
+/// A folder whose record names a partner merge (read_zone_merge) is on_merge_refusal's, before any lock and before
+/// anything else is read or written; its record unreadable is failure_report. Then under join-<zone> after recover
+/// (locked_act), keyed by --key or op_key("commit-files", the folder) for the lock holder: the tip checked
+/// (tip_for_commit), then the commit written and the branch moved (commit_and_move).
 pub(super) fn run_commit_files_zone(
     context: &ShellContext,
     folder: &FolderContext,
     paths: &[PathBuf],
     message: &str,
 ) -> Report {
-    let git = Git::new(&folder.toplevel);
     let zone = folder.record.zone.as_str();
+    let merge = match read_zone_merge(&folder.git_dir) {
+        Ok(merge) => merge,
+        Err(error) => return failure_report(VERB, &format!("the record of {}: {error}", folder.toplevel.display())),
+    };
+    if let Some(report) = on_merge_refusal(zone, &folder.toplevel, merge.as_ref()) {
+        return report;
+    }
+    let git = Git::new(&folder.toplevel);
     let key = op_key(context.args.key.as_deref(), VERB, &folder.toplevel, &[]);
     locked_act(&git, &folder.common, &LockName::Join(zone.to_string()), &key, &KillPidProbe, VERB, || {
         let (tip, index_at_tip) = tip_for_commit(&git, folder, &folder.git_dir.join(MARKER), paths)?;

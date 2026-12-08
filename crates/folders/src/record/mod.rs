@@ -7,9 +7,12 @@ mod encode_record_and_partners;
 mod folder_kind;
 mod folder_record;
 mod parse_record_json;
+mod partner_item;
+mod partner_text;
 mod record_error;
 mod record_error_display;
 mod record_json_value;
+mod record_merge;
 mod record_partners;
 mod record_volume;
 mod record_path;
@@ -28,7 +31,13 @@ mod encode_folder_record_tests;
 #[cfg(test)]
 mod parse_record_json_tests;
 #[cfg(test)]
+mod partner_item_tests;
+#[cfg(test)]
+mod partner_text_tests;
+#[cfg(test)]
 mod record_error_display_tests;
+#[cfg(test)]
+mod record_merge_tests;
 #[cfg(test)]
 mod record_path_tests;
 #[cfg(test)]

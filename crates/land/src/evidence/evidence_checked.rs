@@ -4,7 +4,7 @@
 use gitio::Oid;
 
 /// Done: the rule held and the entry point acted, answering `T`. NoRule: the config has no `evidence` key, so nothing
-/// was done. EvidenceMissing: `commit` lacks `names` (in rule order), so nothing was done.
+/// was done. EvidenceMissing: `commit` does not hold the items `names` (as written, in rule order), so nothing was done.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum EvidenceChecked<T> {
     Done(T),

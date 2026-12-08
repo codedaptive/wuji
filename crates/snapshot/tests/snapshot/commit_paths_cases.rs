@@ -47,8 +47,8 @@ fn commit_paths_added_changed_deleted_and_explicit_excluded_files() {
         "changed.txt".into(),
         "deleted.txt".into(),
         // On Windows join gives a backslash, so this entry checks that commit_paths hands git '/' text (tree and
-        // index both). On macOS and Linux join already gives '/', so it can fail only on Windows: Orc's
-        // windows-latest CI is what proves it.
+        // index both). On macOS and Linux join already gives '/', so it can fail only on Windows: a
+        // windows-latest CI run is what proves it.
         Path::new("target").join("named.txt"),
         "large.bin".into(),
     ];

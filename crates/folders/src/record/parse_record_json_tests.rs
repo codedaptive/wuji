@@ -1,4 +1,5 @@
-//! parse_record_json: the record's object with string, null and string-array values; everything else refused.
+//! parse_record_json: the record's object with string, null, string-array and object values; everything else
+//! refused.
 
 use super::{parse_record_json, JsonError, RecordJsonValue};
 
@@ -59,11 +60,30 @@ fn non_object_is_refused() {
 }
 
 #[test]
-fn numbers_booleans_and_nested_objects_are_refused_naming_the_key() {
-    let tail = "which must be a string, null or an array of strings";
+fn an_object_value_holds_its_members() {
+    assert_eq!(
+        parse_record_json(r#"{"m":{"b":"x","p":["q"],"b":null,"o":{}},"k":"y"}"#),
+        Ok(vec![
+            (
+                "m".to_string(),
+                RecordJsonValue::Object(vec![
+                    ("b".to_string(), s("x")),
+                    ("p".to_string(), RecordJsonValue::Strings(vec!["q".to_string()])),
+                    ("b".to_string(), RecordJsonValue::Null),
+                    ("o".to_string(), RecordJsonValue::Object(Vec::new())),
+                ]),
+            ),
+            ("k".to_string(), s("y")),
+        ])
+    );
+}
+
+#[test]
+fn numbers_and_booleans_are_refused_naming_the_key() {
+    let tail = "which must be a string, null, an array of strings or an object";
     assert_eq!(invalid(r#"{"zone":1}"#), format!("unexpected '1' at byte 8 as the value of \"zone\", {tail}"));
     assert_eq!(invalid(r#"{"zone":true}"#), format!("unexpected 't' at byte 8 as the value of \"zone\", {tail}"));
-    assert_eq!(invalid(r#"{"zone":{}}"#), format!("unexpected '{{' at byte 8 as the value of \"zone\", {tail}"));
+    assert_eq!(invalid(r#"{"m":{"b":1}}"#), format!("unexpected '1' at byte 10 as the value of \"b\", {tail}"));
 }
 
 #[test]
@@ -88,7 +108,7 @@ fn trailing_text_and_bad_punctuation_are_refused() {
 
 #[test]
 fn text_that_stops_early_is_end_of_input() {
-    for text in ["", "  ", "{", "{\"a", "{\"a\"", "{\"a\":", "{\"a\":n", "{\"a\":nul", "{\"a\":\"x", "{\"a\":[", "{\"a\":[\"x\"", "{\"a\":[\"x\",", "{\"a\":null", "{\"a\":null,"] {
+    for text in ["", "  ", "{", "{\"a", "{\"a\"", "{\"a\":", "{\"a\":n", "{\"a\":nul", "{\"a\":\"x", "{\"a\":[", "{\"a\":[\"x\"", "{\"a\":[\"x\",", "{\"a\":null", "{\"a\":null,", "{\"a\":{", "{\"a\":{\"b\":\"x\""] {
         assert_eq!(parse_record_json(text), Err(JsonError::EndOfInput), "{text:?}");
     }
 }

@@ -25,8 +25,8 @@ fn merges(f: &Fixture) -> (RecordedBase, RecordedBase) {
     let p2 = oid_output(&f.git, &["rev-parse", "HEAD"]);
     let tree2 = oid_output(&f.git, &["rev-parse", "HEAD^{tree}"]);
     let m2 = oid_output(&f.git, &["commit-tree", tree2.as_str(), "-p", f.head.as_str(), "-p", p2.as_str(), "-m", "merge two"]);
-    (RecordedBase { base: m1, partners: vec![RequestPartner { zone: "p".into(), tip: p1 }] },
-     RecordedBase { base: m2, partners: vec![RequestPartner { zone: "p".into(), tip: p2 }] })
+    (RecordedBase { base: m1, partners: vec![RequestPartner { zone: "p".into(), request: None, tip: p1 }] },
+     RecordedBase { base: m2, partners: vec![RequestPartner { zone: "p".into(), request: None, tip: p2 }] })
 }
 
 fn expected(base: Oid) -> FolderRecord {
@@ -108,6 +108,25 @@ fn make_request_folder_on_cases() {
             assert_eq!(f.git.read_ref(branch).unwrap(), Some(base.base.clone()));
         }
     }
+}
+
+#[test]
+fn request_partner_is_recorded_and_distinguishes_repeats() {
+    let f = Fixture::new();
+    let (mut base, _) = merges(&f);
+    base.partners[0].request = Some("r2".into());
+    let path = f.repo.path.join("request");
+    let s = setup(&f.git, &path);
+    let paths = ["kit/zone".into()];
+    let record = make_request_folder_on(&s, "z", "r", &paths, &base).unwrap();
+    let dir = f.git.git_dir(&path).unwrap();
+    assert_eq!(read_recorded_base(&dir).unwrap(), Some(base.clone()));
+    assert_record_text(&dir, &path, &base.base, &format!(",\"partners\":[\"p/r2:{}\"]", base.partners[0].tip));
+    let bytes = fs::read(record_path(&dir)).unwrap();
+    base.partners[0].request = None;
+    assert!(matches!(make_request_folder_on(&s, "z", "r", &paths, &base),
+        Err(FolderError::DifferentFolder { path: actual, existing }) if actual == path && existing == record));
+    assert_eq!(fs::read(record_path(&dir)).unwrap(), bytes);
 }
 
 #[test]

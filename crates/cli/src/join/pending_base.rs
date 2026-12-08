@@ -14,6 +14,7 @@ use crate::undo_reason::{done_record, reversed_op};
 /// joined_zone_base with no partners; any other op that recorded none is None, and the record is left as it is.
 /// For cause Undo, the base before the join that the Done record of the op the undo reversed recorded; an undo whose
 /// reason names no op, a reversed op missing from `records`, or one that recorded no base is None.
+/// For cause Absorb or UndoAbsorb, None: an absorb moves no base, so the record is left as it is.
 /// A recorded value that does not decode is the error, naming the op.
 pub(crate) fn pending_base(records: &[ValuedRecord], pending: &PendingMove) -> Result<Option<RecordedBase>, String> {
     let Some(done) = done_record(records, &pending.op_id) else {
@@ -35,6 +36,7 @@ pub(crate) fn pending_base(records: &[ValuedRecord], pending: &PendingMove) -> R
             };
             Ok(recorded(reversed)?.map(|(before, _)| before))
         }
+        MoveCause::Absorb | MoveCause::UndoAbsorb => Ok(None),
     }
 }
 

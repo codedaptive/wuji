@@ -6,7 +6,9 @@ stops after a rebase.
 ## WO-join-1: replay in the store
 - `replay(base, tip, onto)`: gitio replay with `--attr-source=<onto>` when replay_available, else per commit of gitio rev_list(base, tip): merge_tree with
   `--merge-base=<parent>`, `--attr-source=<onto>`, onto the running tip; commit_tree with the original message,
-  author and trailers (change ID kept). Both paths read merge attributes from onto.
+  author and trailers (change ID kept). Both paths read merge attributes from onto, as gitio reads them (SPEC-gitio
+  WO-gitio-2, "Merge attributes"): onto's `.gitattributes` and the repository's `info/attributes` among them. So
+  does every merge below that reads them from a commit.
   The fallback refuses a commit whose author date is empty, naming it, before commit_tree: the date could not be
   handed back unchanged and the commit would be re-dated silently (WO-join-1c). Clean: the new tip. Conflicted: the commit, the conflicted tree and its
   files. Moves no ref. Messages and trailers are copied as they are; repairing a bad trailer is not replay's job.
@@ -25,6 +27,12 @@ stops after a rebase.
   entries. Conflicted: only the commits before the conflicted one are mapped. Checks onto first; a missing tip is
   TipMissing. Writes objects, moves no ref. replay and replay_mapped give the same trees, messages, authors and
   chain; identical commit ids are not promised.
+- `replay_mapped_by_id(git, base, tip: &Oid, onto) -> Result<MappedReplay, JoinError>` (ADR 0050): replay_mapped
+  with the tip given by its commit id, for a commit no ref names. No ref is read; a tip id that names no commit is
+  TipMissing with that id. Everything else is replay_mapped's: onto checked first, commit by commit, the same
+  mapping, emptied-commit rule and Conflicted answer; it writes objects and moves no ref. replay_mapped keeps its
+  ref-name tip, so its callers are unchanged. land's squash of part of a zone replays each commit alone with it
+  (SPEC-land 12).
 - Before any replay or merge_tree, join checks the `--attr-source` commit exists (gitio rev_parse): git exits 0 with
   every attribute unspecified when it names no object, and a `merge=union` file would then conflict.
 
@@ -68,7 +76,8 @@ stops after a rebase.
 ## WO-join-5: remembered resolutions and merge rules by path
 - On resolve, record per path: key = (base, ours, theirs blob ids), value = resolved blob, in
   `<common>/wuji/resolutions/`. In replay, a conflicted path whose key is known gets its remembered blob.
-- `merge=union` honoured through `--attr-source`. Paths whose attribute is `merge=wuji-regenerate` (or
+- `merge=union` honoured through `--attr-source`, wherever git reads it (WO-join-1): onto's `.gitattributes` or the
+  repository's `info/attributes`. Paths whose attribute is `merge=wuji-regenerate` (or
   `merge=mortar-regenerate`, its spelling before the rename; ADR 0027) (lock files) are taken from the onto side and
   listed as needing regeneration; Wuji runs no build.
 
@@ -90,6 +99,54 @@ stops after a rebase.
   with Rebased. In the unchanged case the base after the resolve is {zone tip, no partners}: the request's commits now
   sit on the zone tip without the partners' content, and the folder moves there with them, so it holds
   no partner files.
+- **A partner is a zone, or one open request of a zone** (ADR 0047). Partner, and RequestBase's partners, carry an
+  optional request: `Partner {zone, request: Option<String>, tip}`, the tip being the side merged.
+  make_partner_merge merges the sides it is given, as before, and keeps each partner's `request` in the base it
+  answers. A request partner's side is the tip of `refs/heads/req/<zone>/<request>`, never its snapshot ref, read
+  once per call. It is read as its zone's tip (`refs/heads/zone/<zone>`) instead, with why, when:
+  - `joined or gone`: the branch does not exist, or the zone already holds its tip;
+  - `holds this request's own work`: among the commits the side holds and this zone's tip does not, one carries
+    this request's Wuji-Request and Wuji-Zone trailers. Merged in, those commits would sit under the request, and
+    the replay of its own commits would drop them as already present, so they would never reach the zone.
+  - `holds a commit whose trailers cannot be read`: among those commits, none carries this request's trailers, but
+    one has a malformed Change-Id. oplog's reader then refuses the whole message (WO-oplog-4), so join cannot tell
+    whether that commit is this request's own work. The side is taken as its zone's tip, never guessed at, so the
+    rule above cannot miss own work. The partner's other unjoined work waits until that commit is mended. Like the
+    rule above, it applies only to a join, never to the cut.
+
+  The cut reads sides by this rule; a new request has no commits of its own, so only `joined or gone` can apply
+  there. join_on_base reads every partner's side by it, where it read `refs/heads/zone/<partner>` alone; a zone
+  partner's side is its zone's tip, as before. A side that is not the tip recorded for that partner is a moved
+  partner. A missing partner zone ref is still JoinRunError::ZoneMissing. Each request partner read as its zone's tip
+  is answered beside the answer, as `as_zone` [{zone, request, why}], so the cli can say so. The paused state and the
+  op values (WO-join-7) keep each partner's `request`.
+- **`join_on_base_with(git, folder, zone, request_ref, &RequestBase, names, actor)`** (ADR 0047), beside
+  join_on_base. `names` are the partners this join merges with, each `{zone, request: Option}`, in order; the
+  harness passes them, so a member can read a partner's request that opened after its own cut. Empty `names` mean
+  the record's own partners, in the record's order, each read as a named one is, so join_on_base_with with none is
+  join_on_base. An empty list never asks for a join without them: each is kept or dropped by the rules below, as a
+  named one is. The harness takes a request off its partners with release_partners (WO-join-9).
+  - Each side is read by the rule above. A partner whose side the zone already holds is dropped, as
+    make_partner_merge drops one.
+  - The rest are compared with the record's partners by name, order and side. All the same, with the zone unmoved,
+    is the unchanged case (ZoneJoined).
+  - Anything else is a moved partner: a remerge onto the zone tip and those sides, then Rebased with the new base,
+    and a stop. A record with no partners is no exception, so a plain request can be put on its partners' merge at
+    its join.
+  - Its answers, refusals, ops and pauses are join_on_base's. join_on_base is join_on_base_with over the record's
+    own partners, as before.
+- **The exports for cli** (ADR 0047), in the squash that adds Partner's `request`:
+  - `PartnerName {zone, request: Option<String>}`, the type of `names`.
+  - `partner_side(git, partner: &PartnerName, joining: Option<&Joining>) -> Result<PartnerSide, JoinRunError>`
+    reads one side by the rule above. `Joining {zone, request, zone_tip}` is the request whose own work the side
+    must not hold; None is the cut, where only `joined or gone` applies. `PartnerSide {tip, as_zone:
+    Option<String>}`: here `as_zone` is the why alone, one string, Some when the side is the zone's tip in place of
+    the request's. It is not BaseJoinWith's `as_zone` below, a list of AsZone {zone, request, why}, one for each
+    partner so read; both keep their names as built. status's `partner_moved` and the cut call it.
+  - join_on_base_with answers `BaseJoinWith {answer: BaseJoinAnswer, as_zone: Vec<AsZone {zone, request, why}>}`.
+    join_on_base and make_partner_merge keep their answers; make_partner_merge reads no side, so the cut takes
+    as_zone from partner_side. cli calls join_on_base_with whenever the record has partners or `--with` is given,
+    with the record's names when there is no `--with`.
 
 ## WO-join-7: ops record the request base
 The cli rewrites the folder record's `base` (the join boundary) after a join or resolve that replays the
@@ -98,7 +155,8 @@ request, and must finish or undo that rewrite after a kill (SPEC-cli 03). So joi
   after, in the op's values (SPEC-oplog `values`). So does resolve's final op, for a pause that came from
   join_on_base.
   - The keys are `base_before`, then `base_after`, after the op's existing values.
-  - Each value is `{"base":<hex>,"partners":[{"zone":<name>,"tip":<hex>}...]}`.
+  - Each value is `{"base":<hex>,"partners":[{"zone":<name>,"tip":<hex>}...]}`. A request partner (WO-join-6)
+    writes `"request":<name>` between `zone` and `tip`; a zone partner writes none, so earlier values read unchanged.
   - Before is the RequestBase passed to join_on_base. After is:
     - for a plain Rebased or a ZoneJoined: the zone tip replayed onto, with no partners;
     - after a remerge: the new merge and its partners;
@@ -126,7 +184,111 @@ request, and must finish or undo that rewrite after a kill (SPEC-cli 03). So joi
     as before. oplog's check is unchanged.
   - When the op has no zone move (`to` is the zone tip), there is nothing to protect.
 
+## WO-join-9: a request released from its partners (ADR 0047)
+When a set ends, or drops a zone, the harness takes each open request of that zone off its partners, so its next
+join is a plain one and carries no partner's work onto the zone.
+- `release_partners(git, zone, request_ref, &RequestBase, actor) -> Released{from, to, base} | NotOnPartners |
+  Conflicted{files}`. The caller holds `join-<zone>`, has run recover, has finished any pending folder move, and has
+  saved the folder's work, so every edit is in a commit.
+  - No partners: NotOnPartners, nothing read or moved.
+  - Otherwise the zone side is Z, the base's first parent: the zone commit its merge was made on
+    (make_partner_merge's first parent). The request's own commits (base..request tip) are replayed onto Z, as
+    WO-join-1 replays (merge attributes from Z, empty commits by WO-join-8's rule).
+  - Clean: one op moves the request ref from its tip to the replayed tip. Its kind is `join-rebase`, since it is a
+    rebase of the request, and its reason names the release. It records `base_before` (the base passed) and
+    `base_after` ({Z, no partners}) as WO-join-7 says. So a kill before the folder move, and an undo, are finished
+    and reversed as a plain join rebase's are (SPEC-cli 03 item 3, SPEC-cli 04), and recorded_base reads it. The
+    answer is Released, with the old tip, the new tip and the new base {Z, []}. A request with no commits of its own
+    moves to Z.
+  - Conflicted: the replay's conflicted files. No ref moves, no paused state is written, and nothing is logged. The
+    request keeps its partners, and its next join goes as any set member's does (WO-join-6): its own commits reach
+    the zone without the partners' content, and a conflict there pauses for resolve.
+  - The zone does not move, and Z is used even when the zone has moved since: the request's next join meets the
+    zone's newer commits as any request does.
+
+## WO-join-10: absorb, a fix folded into the commit that last touched its lines (ADR 0049)
+`absorb(git, zone, request_ref, base: &Oid, tree: &Oid, paths: &[String], actor) -> Result<AbsorbAnswer,
+JoinRunError>`. The caller holds `join-<zone>`, has run recover and has finished any pending folder move. `base` is
+the folder record's base, `tree` the snapshot's tree, and `paths` the changed paths save's rule lets through
+(SPEC-cli 02); join folds within them and reads no folder.
+- **The own commits.** T is the request ref's tip. The own commits are gitio first_parent_list(base, T): T's
+  first-parent line back to base, oldest first, the line the line origins below are read along. Those the zone's
+  tip (`refs/heads/zone/<zone>`) holds are not rewritten, since a join already gave them to the zone; the rest, R,
+  may take a fold. One of R with more than one parent: OwnMerge {commit}, nothing read further.
+- **Which paths.** Each of `paths` whose entries differ between T's tree and `tree`. The caller's paths come from
+  gitio changed_files, which lists only entries that differ and never a folder, so a path the same on both sides
+  does not arrive; join may still skip a file whose blob ids match. Each side's kind is read with gitio
+  tree_entry_kind. A path is left whole, with why, when it is not a file or an executable file of the same kind on
+  both sides: `a new file`, `a deleted file`, `a changed file kind` (a link or a nested repository on either side
+  among them). So is one either side of which holds a NUL byte in its first 8000 bytes, as git tells binary: `not
+  a text file`.
+- **The line diff.** join's own, pure: lines end at `\n`, the last may lack one, and the hunks are a shortest edit
+  script's runs of changed lines (Myers, as git's default diff). Blobs are read with gitio object_bytes, as stored.
+- **Line origins.** Each line of T's version of a path has the own commit that last made it, or none. They are
+  computed oldest first along the first-parent line from base to T: a path's version at base gives every line none;
+  each commit's version, diffed against its parent's, gives its inserted lines that commit and keeps the rest. A
+  missing version is an empty file.
+- **Each hunk's home.** The hunks are the line diff of T's version against `tree`'s.
+  - A hunk that replaces or deletes lines goes to C when every such line's origin is C and C is in R.
+  - A pure insertion goes to C when the lines on both sides of it in T (those that exist) have origin C in R.
+  - Any other hunk is left, with the first why that holds, in this order: `no commit of this request touched these
+    lines` (an origin none, or no line on either side), `the commit that last touched these lines is already in the
+    zone`, `more than one commit of this request last touched these lines`.
+- **Nothing to fold:** no hunk has a home. NothingToFold {left}; nothing written.
+- **The rewrite, in the store.** The commits of R older than the oldest home stay as they are. From it on, each
+  commit is replayed onto the rewritten one before it, as WO-join-1's fallback replays (merge attributes from T). A
+  home is then given its hunks: a three-way merge (merge_tree, `--merge-base` T) of the replayed commit with X, where
+  X is T's tree with each path's version that has those hunks applied (gitio tree_with_blobs). With `--merge-base`
+  git takes trees for both sides. Messages, authors and trailers are kept, the change ID among them. No ref moves
+  and no hook runs.
+  - **A conflict leaves hunks, never the whole fix.** git's merge conflicts on changes to adjacent lines, so a fix
+    beside a later commit's change cannot go into an earlier one. A fold into C that conflicts leaves C's hunks in
+    the conflicted files. A replay of a later commit D that conflicts leaves, of the homes before D, every hunk in
+    D's conflicted files. The why is `folding into <commit> conflicts with a later commit of this request`. When the
+    conflicted files hold none of those hunks, the fold's conflict leaves every hunk of the home being folded, and
+    the replay's every hunk of the nearest home before D. The rewrite is then made again without them. Each round
+    leaves at least one hunk, so it ends, at worst in NothingToFold.
+  - **A home that replays empty** (its change already made below it) leaves its hunks, why `the commit that last
+    touched these lines would be emptied`, and the rewrite is made again. A commit with no hunks that replays empty
+    is dropped by WO-join-1's rule; the check below still holds.
+  - **The check.** The new tip's tree must equal T's tree with every folded hunk applied (tree_with_blobs).
+    Otherwise Mismatch {paths}, a refusal; nothing moved.
+- **The op.** One op of kind `absorb`, through oplog's apply, moves the request ref from T to the new tip, key
+  `absorb:<request ref>:<T>:<new tip>`, actor the caller's. A ref moved since T: JoinRunError::OpFailed, nothing
+  moved. The op records no `base_before` or `base_after`, since the base does not move; recorded_base answers
+  NotRecorded for it, as for every kind but join's two (WO-join-7).
+- **The answer.** `AbsorbAnswer::{Absorbed | NothingToFold {left} | OwnMerge {commit} | Mismatch {paths}}`; the two
+  refusals are answers, not JoinRunError variants, since cli matches JoinRunError exhaustively. JoinRunError keeps
+  its variants. `Absorbed {from, to, folded: Vec<Fold>, left: Vec<Left>}`. `Fold {path, start, count, commit,
+  into}` names a hunk by the folder's lines, as a unified diff's new side names them (count 0: lines deleted after
+  line `start`), the own commit it went to and that commit's rewritten id. `Left {path, start: Option, count:
+  Option, why}`, with no lines for a path left whole. NothingToFold carries the same `left`.
+- The folder is the caller's: its files already hold every hunk, so only its index moves, to the new tip (SPEC-cli
+  02). join does not depend on folders.
+
 ## Tests
 ZUT: commit selection, overlap computation, resolution keying, the stop-after-rebase and paused-state decisions as data.
 RIT (Nagatha): fast-forward join; a zone moved under a request rebases and stops; a conflict lists files,
 writes markers, resolves and joins; `merge=union` merges clean; a kill mid-join recovers and a repeat finishes once.
+ZUT (ADR 0047): the partner side's whys in their order as data, a side holding a commit whose trailers cannot be read
+among them.
+ZIT (join zone, ADR 0047): a request partner's side is its branch tip; it is read as its zone's tip when its branch is
+gone, when the zone holds its tip, and when it holds the joining request's own commits, whose join then keeps every
+one of them; join_on_base_with with empty names joins as join_on_base over the record's partners, unchanged and with
+one moved; release_partners onto Z, with and without commits of its own, and a conflicted release that moves nothing.
+ZUT (ADR 0049): the line diff and the line origins as data; each hunk's home (one commit, an insertion between two
+lines of one commit, a line from before the base, a line of a commit the zone holds, lines of two commits); the
+check's Mismatch as data, since only a fault reaches it (no ZIT).
+ZIT (join zone, ADR 0049): a request of three commits takes a fix to the first commit's lines and a fix to the
+third's, every commit keeps its change ID, and the new tip's tree is the old one plus both fixes; a new line beside
+no one commit's lines is left; an executable file keeps its kind; a fix beside a later commit's change is left and
+the rest still folds; a request whose commits the zone holds folds nothing into them.
+No test (ADR 0049): three guards of the rewrite that no repository a test can build reaches, because a hunk is homed
+by its lines' origin. A later home that replays empty would need earlier folds to make its whole change, but a fold
+changes only lines of an earlier home. The two fallbacks for a conflict in none of the hunks' files would need git
+to conflict outside the folded paths, but a fold and the replay after it change only those paths. Each guard still
+leaves at least one hunk, so the rewrite ends. Like the check's Mismatch, each is owed no ZIT.
+ZIT (join zone, ADR 0052): a join run in a linked folder replays a request onto a moved zone; both have added lines to
+one file, no commit holds a `.gitattributes`, and `merge=union` for that file is written only in the repository's
+`info/attributes`. The join rebases the request clean (Rebased) and the file keeps both sides' lines. Without that
+line, the same join answers Conflicted on the file.

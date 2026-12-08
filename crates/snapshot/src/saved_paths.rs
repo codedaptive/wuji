@@ -9,7 +9,8 @@ use gitio::{Git, Oid};
 
 /// The paths whose entry differs between `head_tree` (the parent's tree) and `tree`, each with its kind on both
 /// sides handed to saved_list, which decides the change and the order. Reads only; writes nothing.
-pub(crate) fn saved_paths(git: &Git, head_tree: &Oid, tree: &Oid) -> Result<Vec<SavedPath>, SnapshotError> {
+/// Public: save uses it, and so does ccwuji absorb (SPEC-snapshot WO-snapshot-3; SPEC-cli 02).
+pub fn saved_paths(git: &Git, head_tree: &Oid, tree: &Oid) -> Result<Vec<SavedPath>, SnapshotError> {
     let mut entries = Vec::new();
     for path in git.changed_files(head_tree, tree).map_err(SnapshotError::Git)? {
         let before = git.path_kind(head_tree, &path).map_err(SnapshotError::Git)?;

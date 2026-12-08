@@ -3,7 +3,7 @@
 //! request folder, a plain worktree and a folder with unmerged entries are refused with nothing changed; a modified
 //! tracked file and an untracked file under a dropped path stay on disk.
 use crate::support::{run, run_output, setup, write, Fixture};
-use folders::{make_request_folder, make_zone_folder, need, set_zone_paths, FolderError, FolderKind, FolderRecord};
+use folders::{make_request_folder, make_zone_folder, need, read_zone_merge, set_zone_merge, set_zone_paths, FolderError, FolderKind, FolderRecord, RecordedBase, RequestPartner};
 use folders::make::read_folder_record;
 use folders::record::record_path;
 use gitio::Git;
@@ -86,6 +86,40 @@ fn assert_folder(path: &Path, row: &Row) {
     }
     for file in row.absent { assert!(!path.join(file).exists(), "{}: {file}", row.case); }
     assert_eq!(String::from_utf8(run(&local(path), &["status", "--porcelain"])).unwrap(), "", "{}", row.case);
+}
+
+#[test]
+fn zone_merge_survives_path_changes_and_need_and_can_be_removed() {
+    let (f, path) = zone_folder(&["kit/zone"]);
+    let dir = f.git.git_dir(&path).unwrap();
+    let file = record_path(&dir);
+    let merge = RecordedBase { base: f.head.clone(), partners: vec![RequestPartner {
+        zone: "partner".into(), request: None, tip: f.head.clone(),
+    }] };
+    let original = fs::read(&file).unwrap();
+    set_zone_merge(&f.git, &path, Some(&merge)).unwrap();
+    assert_eq!(read_zone_merge(&dir).unwrap(), Some(merge.clone()));
+    set_zone_merge(&f.git, &path, None).unwrap();
+    assert_eq!(fs::read(&file).unwrap(), original);
+    set_zone_merge(&f.git, &path, Some(&merge)).unwrap();
+    set_zone_paths(&f.git, &path, &paths(&["kit/dependency"]), &KillPidProbe).unwrap();
+    assert_eq!(read_zone_merge(&dir).unwrap(), Some(merge.clone()));
+    need(&f.git, &path, "needed", "test-actor", &KillPidProbe).unwrap();
+    assert_eq!(read_zone_merge(&dir).unwrap(), Some(merge.clone()));
+    set_zone_merge(&f.git, &path, None).unwrap();
+    let without_merge = fs::read(&file).unwrap();
+    assert_eq!(read_zone_merge(&dir).unwrap(), None);
+    set_zone_merge(&f.git, &path, Some(&merge)).unwrap();
+    set_zone_merge(&f.git, &path, None).unwrap();
+    assert_eq!(fs::read(&file).unwrap(), without_merge);
+
+    run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
+    let request = f.repo.path.join("request");
+    make_request_folder(&setup(&f.git, &request), "red", "one", &paths(&["kit/zone"])).unwrap();
+    let request_file = record_path(&f.git.git_dir(&request).unwrap());
+    let before = fs::read(&request_file).unwrap();
+    assert!(matches!(set_zone_merge(&f.git, &request, Some(&merge)), Err(FolderError::DifferentFolder { .. })));
+    assert_eq!(fs::read(request_file).unwrap(), before);
 }
 
 #[test]

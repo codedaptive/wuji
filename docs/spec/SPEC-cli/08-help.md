@@ -30,12 +30,13 @@ groups. Each verb gets its usage and one line, in the words below. The last line
 | `resolve` | write the conflicted files into your folder with markers; run again when fixed |
 | `need <path>` | add a path to your folder |
 | `undo` | take back your own last step |
+| `absorb` | fold your unsaved fixes into your saved commits that last touched those lines |
 
 **Folder and upkeep verbs (for the harness)**
 | Verb | Line |
 |---|---|
 | `init` | write this repository's Wuji config |
-| `folder zone\|request\|remove\|attempts\|keep\|drop\|refresh` | make, refresh and remove zone, request and attempt folders |
+| `folder zone\|request\|remove\|attempts\|keep\|drop\|refresh\|release\|widen\|narrow` | make, refresh and remove zone, request and attempt folders; release a request from its partners; widen a folder for one run, then narrow it |
 | `snapshot` | save the folder's state to its hidden ref |
 | `overlap <zone>` | which open requests in a zone change the same files |
 | `disk` | disk use per folder, the store, and what a sweep frees |
@@ -52,7 +53,8 @@ groups. Each verb gets its usage and one line, in the words below. The last line
 | `land <commit>` | land a squash on integration |
 | `back-out` | put integration back on origin |
 | `publish` | push integration to origin |
-| `after-publish <zone> [--move <zone>]...` | bring zones onto the new origin |
+| `publish-hotfix <commit> [--no-push]` | publish one commit on origin's tip, outside the batch |
+| `after-publish [<zone>] [--move <zone>]...` | bring zones onto the new origin |
 | `guard install\|status` | the git hooks that keep integration and origin to Wuji |
 | `guard-hook <name>` | run by git's hooks, not by hand |
 | `bisect <last pass> <failed> --timeout <s> -- <command>...` | find the landing that broke a test |
@@ -70,7 +72,7 @@ The install, uninstall and `--version` rows are listed once WO-cli-install is in
 
 ## The operator's flow: `ccwuji help operator` (ADR 0031)
 One documented operator flow, with a quick start as short as the agent's, so adoption needs no
-harness. `ccwuji help operator` prints it; the README's operator quick start is the same text.
+harness. `ccwuji help operator` prints it, so the flow ships in the binary and matches the installed version.
 It changes nothing and reads no repository, as every help does; `--json` is the usual report object (01) with
 `next` "ccwuji init", the steps as its `lines` and `topic` "operator" in place of `verbs`. The text, in this
 order, each step one command and one line on what it does:
@@ -78,7 +80,7 @@ order, each step one command and one line on what it does:
    --require-land approval --require-publish tests-passed --actor <you>`, then `ccwuji guard install --actor <you>`.
 2. One folder per zone: `ccwuji folder zone <zone> <path> --actor <you>`.
 3. One folder per piece of work, handed to an agent: `ccwuji folder request <zone> <request> <path> --paths
-   <path>... --actor <you>`. The agent then runs only its six verbs.
+   <path>... --actor <you>`. The agent then runs only its agent verbs.
 4. Review a zone's work as one change: `ccwuji squash <zone> --actor <you>`; read it; `ccwuji evidence add approval
    <change ID> --actor <you>`.
 5. Land it: `ccwuji would-merge <change ID> --actor <you>`, then `ccwuji land <commit> --actor <you>`.
@@ -97,7 +99,9 @@ and `stats` (upkeep group, last in it: "how often requests needed paths outside 
 ## A verb's help
 The verb's usage lines: the forms the shell already holds for it, as today's usage refusal prints after `next:`, one
 line per form (folder, guard). Then the verb's line from the tables. Then the verb's notes, when it has any
-(src/help/verb_notes.rs: squash's `--message` and its two misread shapes, publish's `--no-push`,
+(src/help/verb_notes.rs: squash's `--message` and its two misread shapes, squash's `--fix <request>` (fold a joined
+fix into the squash that is out) and `--without <request>...` (squash the rest, the named requests held back;
+ADR 0050), publish's `--no-push`,
 folder's refresh, would-merge's `--with` (its full usage form stays in the usage line, the table term is kept
 short so bisect stays the longest)): lines a reader of the usage would otherwise get wrong, kept out of the tables and
 the usage forms so `ccwuji help` and the usage refusals stay as they are. `--json` help carries no notes. The last

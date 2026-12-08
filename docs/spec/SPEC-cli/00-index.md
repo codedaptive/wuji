@@ -11,6 +11,7 @@ crates.
 | WO-cli-1 the shell: arguments, config, folder context, output, exit codes | 01-shell.md | nothing: can start now |
 | WO-cli-2 save | 02-status-save-need.md | WO-cli-1 |
 | WO-cli-2s status, need | 02-status-save-need.md | WO-cli-2; WO-join-6, WO-snapshot-7, WO-gitio-16 (path_kind) |
+| WO-cli-2a absorb (ADR 0049) | 02-status-save-need.md | WO-cli-2; WO-join-10, gitio tree_with_blobs, snapshot's saved_paths and refused_paths made public |
 | WO-cli-3 join, resolve | 03-join-resolve.md | WO-cli-1, WO-join-3 |
 | WO-cli-4 undo | 04-undo.md | WO-cli-2 |
 | WO-cli-5 folder and upkeep verbs | 05-folder-verbs.md | WO-cli-1 (attempts: WO-folders-6) |

@@ -3,15 +3,16 @@
 
 use std::collections::BTreeMap;
 
-use land::EvidenceRule;
+use land::{EvidenceRule, HotfixRule};
 
 use super::{FormatterConfig, ZoneConfig};
 
 /// The three branch and remote names are non-empty; Wuji holds no default names. `zones` is keyed
 /// by zone name. `cap_bytes` is the snapshot size cap, `floor_bytes` the free-disk floor; `formatter` None
 /// means the team runs none. `evidence` None means no evidence rule is set (SPEC-land 10 has land and publish
-/// refuse without one). `save_refuse` None means no list is set (SPEC-cli 02 names the default list for that case);
-/// Some(empty) is an explicit empty list.
+/// refuse without one). `hotfix` is the evidence key's optional `hotfix` list (SPEC-land 11): None means no list,
+/// and publish-hotfix refuses; it is None whenever `evidence` is. `save_refuse` None means no list is set (SPEC-cli
+/// 02 names the default list for that case); Some(empty) is an explicit empty list.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Config {
     pub origin_branch: String,
@@ -24,5 +25,6 @@ pub struct Config {
     pub floor_bytes: u64,
     pub formatter: Option<FormatterConfig>,
     pub evidence: Option<EvidenceRule>,
+    pub hotfix: Option<HotfixRule>,
     pub save_refuse: Option<Vec<String>>,
 }

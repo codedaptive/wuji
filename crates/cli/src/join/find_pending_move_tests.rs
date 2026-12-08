@@ -253,6 +253,22 @@ fn an_undo_whose_reversed_resolve_step_only_failed_is_the_move_back() {
     assert_eq!(find_pending_move(&records, REQUEST, Some(&oid(OLD))), Some(undone()));
 }
 
+#[test]
+fn absorb_and_its_undo_are_pending_index_moves() {
+    let absorb = record("op-5", "absorb", OpPhase::Done, REQUEST, Some(OLD), NEW);
+    let cases = [
+        ("absorb at new tip", vec![absorb.clone()], NEW, Some(PendingMove {
+            op_id: "op-5".to_string(), cause: MoveCause::Absorb, ..pending()
+        })),
+        ("absorb branch elsewhere", vec![absorb.clone()], LATER, None),
+        ("undo absorb", vec![absorb, undo("undo of absorb op op-5", Some(NEW))], OLD,
+            Some(PendingMove { cause: MoveCause::UndoAbsorb, ..undone() })),
+    ];
+    for (case, records, branch, expected) in cases {
+        assert_eq!(find_pending_move(&records, REQUEST, Some(&oid(branch))), expected, "{case}");
+    }
+}
+
 const ZONE: &str = "refs/heads/zone/core";
 const ZONE_FROM: &str = "6666666666666666666666666666666666666666";
 

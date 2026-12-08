@@ -2,6 +2,7 @@
 //! the folder and lock a verb runs with, the op key, the verbs, and the report every verb prints.
 //! The crate exports `main_entry` only; everything else is crate-private.
 
+mod absorb;
 mod after_publish;
 mod args;
 mod back_out;
@@ -32,6 +33,7 @@ mod opkey;
 mod overlap;
 mod path;
 mod publish;
+mod publish_hotfix;
 mod report;
 mod request_base;
 mod rereview;

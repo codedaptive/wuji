@@ -27,8 +27,9 @@ const FOREIGN: &[u8] = b"#!/bin/sh\nprintf 'candidate ran\\n' >\"$GUARD_PATH_CAN
 /// The verb table's usage lines for guard and folder (args/verbs.rs, args/folder_spec.rs), each usage report's next.
 const GUARD_USAGE: &str = "ccwuji guard (install | status) --actor <name> [--key <operation key>] [--json]";
 const FOLDER_USAGE: &str = "ccwuji folder (zone <zone> <path> [--start <commit>] | request <zone> <request> <path> --paths \
-    <path>... [--with <zone>]... | remove <path> | attempts <n> <dir> | keep <k> | drop | refresh <zone folder path>) \
-    --actor <name> [--key <operation key>] [--json]";
+    <path>... [--with <zone>|<zone>/<request>]... | remove <path> | attempts <n> <dir> | keep <k> | drop | refresh \
+    <zone folder path> [--with <zone>]... | release <request folder path> | widen <folder path> <path>... | narrow \
+    <folder path>) --actor <name> [--key <operation key>] [--json]";
 
 // A symlink and an exec bit: only install, used by the lookup cases alone, reads it.
 #[cfg(unix)]
@@ -326,7 +327,7 @@ fn a_missing_or_unknown_sub_verb_is_usage_before_the_floor_with_no_git_on_path()
         (
             &["folder"][..],
             "folder",
-            "folder needs a sub-verb: zone, request, remove, refresh, attempts, keep or drop",
+            "folder needs a sub-verb: zone, request, remove, refresh, attempts, keep, drop, release, widen or narrow",
             FOLDER_USAGE,
         ),
     ] {

@@ -6,7 +6,11 @@ use gitio::Oid;
 use super::partners_json;
 
 fn partner(zone: &str, c: char) -> RequestPartner {
-    RequestPartner { zone: zone.to_string(), tip: Oid::parse(&c.to_string().repeat(40)).expect("a valid oid") }
+    RequestPartner {
+        zone: zone.to_string(),
+        tip: Oid::parse(&c.to_string().repeat(40)).expect("a valid oid"),
+        request: None,
+    }
 }
 
 #[test]
@@ -25,6 +29,14 @@ fn partners_json_cases() {
             "zone with a quote and a backslash",
             vec![partner(r#"we"b\x"#, 'c')],
             vec![r#"{"zone":"we\"b\\x","tip":"cccccccccccccccccccccccccccccccccccccccc"}"#],
+        ),
+        (
+            "a request partner names its request between zone and tip",
+            vec![partner("web", 'a'), RequestPartner { request: Some(r#"f"x"#.to_string()), ..partner("api", 'b') }],
+            vec![
+                r#"{"zone":"web","tip":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}"#,
+                r#"{"zone":"api","request":"f\"x","tip":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}"#,
+            ],
         ),
     ];
     for (name, partners, expected) in cases {

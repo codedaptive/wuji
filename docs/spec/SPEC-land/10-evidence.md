@@ -34,15 +34,37 @@ reviews, then records that it did, and Wuji refuses to move the protected branch
   missing), never a failure of the whole answer.
 
 ## The rule
-- Repository config (SPEC-cli 01 "Config") key `evidence`: `{"land": [<name>...], "publish": [<name>...]}`.
-  - `land`: each name must be recorded for every squash commit land_batch_checked takes, before it touches integration.
-  - `publish`: each name must be recorded for the exact integration commit publish would push (the batch tip),
-    and each `land` name must still be recorded for every member squash of that batch.
+- Repository config (SPEC-cli 01 "Config") key `evidence`: `{"land": [<item>...], "publish": [<item>...]}`.
+  - **An item** is one name, or two or more names joined by `|` with no spaces, such as
+    `ccjin-proven|g7-passed|comments-only` (ADR 0051). Each name follows the name rule above, so `|` is never part
+    of a name. An item holds for a commit when any one of its names has a readable record for it; a plain name
+    holds when that name does. Every item of a list must hold. So a list asks for all of its items, and an item for
+    any one of its names. The caller records which name applies; Wuji asks only that one does.
+  - `land`: each item must hold for every squash commit land_batch_checked takes, before it touches integration.
+  - `publish`: each item must hold for the exact integration commit publish would push (the batch tip), and each
+    `land` item must still hold for every member squash of that batch.
   - Example, Bob's: `{"land": ["approval"], "publish": ["ccjin-proven"]}`: a reviewer approves each squash, and
     ccjin's proof is recorded for the integration commit the tests ran on.
+  - `hotfix` (optional; 11-hotfix.md, ADR 0048): each item must hold for a hotfix commit before
+    publish_hotfix_checked moves origin to it. It is read as its own `HotfixRule {names}`, so EvidenceRule is
+    unchanged. With no `hotfix` key, a hotfix is refused (NoRule); `--require-none` writes it empty too.
+  - The types are unchanged: EvidenceRule's `land` and `publish` and HotfixRule's `names` hold the items as written,
+    `|` and all. Every reader of a list judges an item by the one rule above: missing_names (so missing_evidence,
+    land, publish and the hotfix's checks), and the guard (06).
+  - **An empty name** never holds, since no record has one (the name rule). So an item written `a|` holds by `a`
+    alone, and a lone `|` never holds. init refuses such an item (SPEC-cli 01); the config's reader takes an item
+    as written, so in one put in the config by hand an empty name is never what lets a commit through.
+  - **In text** (the guard's refusal, 06; cli's texts, SPEC-cli 06): a missing item with alternatives reads `one of
+    <a>, <b>`, a plain name reads as itself. The items a text lists are separated by `, `, or by `; ` when any of
+    them has alternatives: `approval; one of ccjin-proven, g7-passed`. A list of plain names reads as before
+    (`approval, ccjin-proven`). JSON keeps each item as written.
+    - An item's empty names are left out of its text, since none can hold. What is left decides how it reads: two
+      or more names read `one of <a>, <b>` and count as alternatives; one name reads as that plain name (`a|`
+      reads `a`, with no `one of` and no `; ` on its account); none (a lone `|`, or `||`) reads as written.
 - `missing_evidence(git, rule: &EvidenceRule, stage: EvidenceStage, commits) -> Result<Vec<EvidenceGap>,
   GitError>`, `EvidenceRule {land, publish}`, `EvidenceStage::{Land | Publish}`, `EvidenceGap {commit, name}`:
-  the stage's names each commit lacks, read with `evidence_for`.
+  the stage's items each commit lacks, read with `evidence_for`; `name` is the item as written. missing_names
+  answers the items that do not hold, in rule order, each as written.
 - With no `evidence` key in the config, land and publish refuse (exit 3): no evidence rule is set; next: set one
   with `ccwuji init --require-land <name> --require-publish <name> --replace`, or `--require-none`. Both lists
   empty is the operator's explicit choice to require nothing; land, publish and `ccwuji guard status` then say
@@ -53,7 +75,8 @@ reviews, then records that it did, and Wuji refuses to move the protected branch
   {commit, names}}`; `publish_checked` and `publish_with_push_checked` (push on or off) answer
   `CheckedPublish<T>::{Done(T) | NoRule | EvidenceMissing {commit, names} | OriginUnevidenced {found, names}}`.
   Each takes `rule: Option<&EvidenceRule>`: None (no `evidence` key) is NoRule before anything is read. `names` are
-  in the rule's order. cli calls only these entries for land and publish.
+  the items that do not hold, as written, in the rule's order (a "missing name" below is such an item). cli calls
+  only these entries for land and publish.
 - land_batch_checked (03): after Repeat and Resume are decided and before any write, a squash missing a `land` name is
   refused: `EvidenceMissing {commit, names}`, nothing written. Repeat and Resume are not re-checked: they finish a
   landing already allowed.
@@ -80,7 +103,8 @@ reviews, then records that it did, and Wuji refuses to move the protected branch
 
 ## Tests
 - ZUT: `missing_evidence` over records and rules (names missing, a record whose tree does not match, both stages);
-  the record's JSON; the name rule.
+  the record's JSON; the name rule. Items (ADR 0051): `a|b` holds with only `b` recorded and is missing, as written,
+  with neither; an unreadable record of `a` does not hold it; a list of a name and an item needs both.
 - ZIT (land zone): record, repeat, a differing repeat refused; land refused without `approval` and allowed with it;
   publish refused without `ccjin-proven` on the batch tip, and refused when a member's approval is missing; the
   push carries the evidence refs to a throwaway bare remote.

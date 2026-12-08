@@ -56,7 +56,7 @@ moves no ref (as guard-hook, 01 "Folder context"). It runs from any directory.
    any other file is refused.
 5. **The skill text** is compiled into the binary, so it matches the installed version. The words are in
    07-install-skill.md. It says:
-   - an agent works in its request folder with the six verbs, each with what it gives, and
+   - an agent works in its request folder with the agent verbs (01), each with what it gives, and
      never types a git write command;
    - `ccwuji status` gives the next step, and every verb's last line is `next:`;
    - a conflicted `ccwuji join` lists the files; `ccwuji resolve` writes them into the folder with markers; the agent

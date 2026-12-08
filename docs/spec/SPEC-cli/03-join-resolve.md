@@ -9,7 +9,15 @@
      prints that the unit tests must run again, `next: ccwuji join`.
    - Conflicted: exit 1, the files, then the line "ccwuji resolve writes both sides into these files with markers; fix
      them, then run ccwuji resolve again", then `next: ccwuji resolve`. The folder is left at the request tip.
-   - A set member (a record with partners): join_on_base on the record's base.
+   - A set member (a record with partners): join_on_base on the record's base. Its partners' sides are read as
+     SPEC-join WO-join-6 says, request partners included (ADR 0047). A request partner read as its zone's tip is
+     named, one line each, `partner <zone>/<request> read as zone <zone>'s tip: <why>` (JSON `as_zone`), and the
+     record keeps the partner's request.
+     `ccwuji join --with <zone>|<zone>/<request>...` (ADR 0047): the harness names the partners this join merges
+     with, as codeteam reads a partner's open request when there is one. It is join_on_base_with with those names
+     (SPEC-join WO-join-6), on a record with partners or without. The answers are a set member's, below. The forms
+     and refusals of `--with` are `folder request --with`'s. When a partner differs from the record's, the record
+     names the new partners after the Rebased.
      ZoneJoined (zone and partners unmoved): the zone takes only the request's own commits, and the record is
      rewritten to {the zone's tip before the join, no partners} before the folder moves from the old
      request tip to the new one. When the request had no own commits and the zone did not move, the answer says
@@ -34,6 +42,12 @@
    plain rebase, whether join's or resolve's, finishes the record's `base` rewrite first, as finish_pending_move
    already does for a joined partner request. The new base is the one the rebase op recorded, read through join's
    reader. An undo of such a rebase puts the recorded old base back.
+   An absorb's move (02, ADR 0049) is one more kind the detector knows: the last mover an `absorb` op, or an undo
+   of one. Either is finished by gitio set_index to the tip the op left the branch at, never by move_folder, since
+   an absorb never touches the files; the record's base is not rewritten. It is finished only while the folder's
+   index still holds the op's old tip's tree; any other index is left as it is, and `ccwuji save` sets it to HEAD's
+   tree (SPEC-snapshot WO-snapshot-3). A stalled undo of an absorb gives next `ccwuji undo`, as any undo's stall
+   does (02), and undo's already-undone answer finishes it.
 
 ## ccwuji resolve
 - First run in a paused join: join resolve writes the conflicted files with markers into the folder; paths it
@@ -60,5 +74,7 @@
 - No paused join: exit 0, says there is nothing to resolve, `next: ccwuji join`.
 
 ## Tests
-ZUT: the step sequence for each join outcome as data. RIT (Nagatha, cli_rit): the Done-4 path: a request joined, a zone
-moved under a request, a conflict listed, resolved and joined, using only these verbs.
+ZUT: the step sequence for each join outcome as data. ZIT (cli zone, ADR 0047): a member cut on a partner zone
+joins with `--with <zone>/<request>` once that partner's request opens, is rebased onto the merge with its saved work,
+and its next join with the same `--with` is ZoneJoined. RIT (Nagatha, cli_rit): the Done-4 path: a request joined, a
+zone moved under a request, a conflict listed, resolved and joined, using only these verbs.

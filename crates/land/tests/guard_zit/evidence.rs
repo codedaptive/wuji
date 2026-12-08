@@ -5,7 +5,8 @@
 use crate::fixture::refs;
 use crate::plain_git::{commit, set_identity, tree};
 use gitio::{Git, Oid};
-use land::{read_guard_evidence, record_evidence, GuardHook, OriginEvidence};
+use land::{guard_decide_with_evidence, read_guard_evidence, record_evidence, EvidenceRule, GuardHook, GuardVerdict, OriginEvidence};
+use oplog::RefMove;
 use testkit::TestRepo;
 
 const Z: &str = "0000000000000000000000000000000000000000";
@@ -23,6 +24,35 @@ fn entry(old: Option<&Oid>, new: &Oid, backward: bool, names: &[&str]) -> Origin
         backward,
         names: names.iter().map(|n| n.to_string()).collect(),
     }
+}
+
+#[test]
+fn guard_accepts_read_alternative_evidence() {
+    let repo = TestRepo::new().unwrap();
+    let git = Git::new(&repo.path);
+    set_identity(&repo.path);
+    let base = commit(&git, &tree(&git, &[("a.txt", "base\n")]), &[], "base\n");
+    let child = commit(&git, &tree(&git, &[("a.txt", "child\n")]), std::slice::from_ref(&base), "child\n");
+    record_evidence(&git, "g7-passed", &child, "zit@host", "", None).unwrap();
+    let hook = tx("prepared");
+    let input = format!("{base} {child} refs/heads/main\n");
+    let evidence = read_guard_evidence(&git, &hook, &input, &refs()).unwrap();
+    let moves = [RefMove { refname: "refs/heads/main".into(), old: Some(base), new: child }];
+    let rows = [("ccjin-proven|g7-passed", None), ("ccjin-proven|approval", Some("one of ccjin-proven, approval"))];
+    let mut failures = Vec::new();
+    for (item, missing) in rows {
+        let rule = EvidenceRule { land: vec![], publish: vec![item.into()] };
+        let got = guard_decide_with_evidence(&hook, &input, &refs(), Some(&moves), Some(&rule), &evidence);
+        let ok = match (&got, missing) {
+            (GuardVerdict::Allow, None) => true,
+            (GuardVerdict::Refuse { why, .. }, Some(want)) => why.contains(want),
+            _ => false,
+        };
+        if !ok {
+            failures.push(format!("{item}: got {got:?}, expected {missing:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "{failures:#?}");
 }
 
 #[test]

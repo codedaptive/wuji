@@ -1,15 +1,16 @@
-//! cut_on_partners: the request folder of `ccwuji folder request ... --with <zone>...`, made on a merge of the zone's tip
-//! with each partner zone's tip, for run_folder_request.
+//! cut_on_partners: the request folder of `ccwuji folder request ... --with <zone>|<zone>/<request>...`, made on a
+//! merge of the zone's tip with each partner's side, for run_folder_request.
 //! No sibling test: it reads refs and merges with git through join and folders; partner_conflict_report_tests covers
 //! its refusal. The integration test crates/cli/tests/folder_runs/partner_cut_tests.rs covers it through the binary:
 //! the folder cut on the merge of zone and partner (partner_cut_and_repeat), a partner the zone already holds dropped
-//! (partner_cut_reports_partner_already_in_zone) and a conflicting merge refused with nothing made
-//! (partner_cut_conflict_makes_nothing).
+//! (partner_cut_reports_partner_already_in_zone), a conflicting merge refused with nothing made
+//! (partner_cut_conflict_makes_nothing), an open request partner's saved work in the cut, recorded with its request
+//! (adr47_cut_open_request_and_join_own_commits), and a gone request partner read as its zone's tip
+//! (adr47_cut_gone_request_as_zone).
 
-use ::join::{make_partner_merge, Partner, PartnerMerge};
+use ::join::{make_partner_merge, partner_side, AsZone, JoinRunError, Partner, PartnerMerge, PartnerName};
 use folders::plan::zone_branch;
 use folders::{make_request_folder_on, FolderError, FolderRecord, FolderSetup};
-use gitio::Oid;
 
 use super::{folder_error_report, partner_conflict_report};
 use crate::report::{failure_report, Report};
@@ -17,35 +18,47 @@ use crate::request_base::recorded_base_of;
 
 const VERB: &str = "folder";
 
-/// Reads refs/heads/zone/<zone> and each partner's, in order (a missing one is ZoneBranchMissing naming
-/// `zone/<name>`, as folders names it), merges them with join's make_partner_merge, and makes the folder on the
-/// merge with make_request_folder_on, recording the partners the merge kept (join drops a partner the zone already
-/// holds). A conflict is partner_conflict_report's refusal and join's error failure_report, both before anything is
-/// made.
+/// Reads refs/heads/zone/<zone> and each partner's side with join's partner_side at the cut (no joining request), in
+/// order: a zone partner's zone tip, a request partner's branch tip, or its zone's tip when it has joined or gone,
+/// which the answer names in AsZone. A missing zone branch is ZoneBranchMissing naming `zone/<name>`, as folders
+/// names it. Merges them with join's make_partner_merge and makes the folder on the merge with
+/// make_request_folder_on, recording the partners the merge kept, each with its request (join drops a partner the
+/// zone already holds). A conflict is partner_conflict_report's refusal and join's error failure_report, both
+/// before anything is made.
 pub(crate) fn cut_on_partners(
     setup: &FolderSetup,
     zone: &str,
     request: &str,
     paths: &[String],
-    partners: &[String],
-) -> Result<FolderRecord, Report> {
+    partners: &[PartnerName],
+) -> Result<(FolderRecord, Vec<AsZone>), Report> {
     let refused = |error: FolderError| folder_error_report("request", &error);
-    let tip_of = |name: &str| -> Result<Oid, FolderError> {
-        let branch = zone_branch(name).map_err(FolderError::Plan)?;
-        let tip = setup.git.read_ref(&format!("refs/heads/{branch}")).map_err(FolderError::Git)?;
-        tip.ok_or(FolderError::ZoneBranchMissing { branch })
-    };
-    let zone_tip = tip_of(zone).map_err(refused)?;
-    let partners = partners
-        .iter()
-        .map(|name| Ok(Partner { zone: name.clone(), tip: tip_of(name)? }))
-        .collect::<Result<Vec<_>, FolderError>>()
-        .map_err(refused)?;
-    match make_partner_merge(setup.git, &zone_tip, &partners) {
+    let branch = zone_branch(zone).map_err(|error| refused(FolderError::Plan(error)))?;
+    let zone_tip = setup
+        .git
+        .read_ref(&format!("refs/heads/{branch}"))
+        .map_err(|error| refused(FolderError::Git(error)))?
+        .ok_or_else(|| refused(FolderError::ZoneBranchMissing { branch }))?;
+    let (mut sides, mut as_zone) = (Vec::new(), Vec::new());
+    for name in partners {
+        let side = partner_side(setup.git, name, None).map_err(|error| match error {
+            JoinRunError::ZoneMissing(_) => {
+                refused(FolderError::ZoneBranchMissing { branch: format!("zone/{}", name.zone) })
+            }
+            JoinRunError::Git(error) => refused(FolderError::Git(error)),
+            other => failure_report(VERB, &format!("ccwuji folder request: {other}")),
+        })?;
+        if let (Some(request), Some(why)) = (&name.request, side.as_zone) {
+            as_zone.push(AsZone { zone: name.zone.clone(), request: request.clone(), why });
+        }
+        sides.push(Partner { zone: name.zone.clone(), request: name.request.clone(), tip: side.tip });
+    }
+    match make_partner_merge(setup.git, &zone_tip, &sides) {
         Err(error) => Err(failure_report(VERB, &format!("ccwuji folder request: {error}"))),
         Ok(PartnerMerge::Conflicted { zone: partner, files }) => Err(partner_conflict_report(zone, &partner, &files)),
         Ok(PartnerMerge::Merged(base)) => {
-            make_request_folder_on(setup, zone, request, paths, &recorded_base_of(&base)).map_err(refused)
+            let base = recorded_base_of(&base);
+            Ok((make_request_folder_on(setup, zone, request, paths, &base).map_err(refused)?, as_zone))
         }
     }
 }

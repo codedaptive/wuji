@@ -20,6 +20,7 @@ fn the_configs_branches_and_remote_each_in_their_field() {
         floor_bytes: 0,
         formatter: None,
         evidence: None,
+        hotfix: None,
         save_refuse: None,
     };
     assert_eq!(

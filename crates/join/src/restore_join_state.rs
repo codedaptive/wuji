@@ -37,15 +37,16 @@ use oplog::ValuedRecord;
 use std::path::Path;
 
 /// Writes wuji-join.json in `folder`'s git dir with the state `op`, a resolve's final join-rebase op as read back
-/// from the op log, recorded under JOIN_STATE: the state that file held before that resolve's final run. The cli's
-/// order: check_restore_join_state, then finish the pending folder move (which snapshots the folder first), then undo
-/// the op's ref move through oplog, then this, then `ccwuji resolve` continues the join; a repeat of the undo or of
-/// this restore answers done (AlreadyRestored here). The op must be one (NotAResolveOp) and its state must decode and
-/// match it (RecordedStateCorrupt); the request ref must be back at the state's request tip (RestoreStale); a state
-/// file holding another paused join is kept (StatePresent), and one holding the undone resolve's own finished state
-/// is overwritten (restore_state_step says why). A state file that cannot be read is StateRead or StateCorrupt. Every
-/// refusal before the write step (save_join_state) writes nothing; a StateWrite refusal, raised during the write, can
-/// leave `wuji-join.json.tmp` in the git dir.
+/// from the op log, recorded under JOIN_STATE: the state that file held before that resolve's final run. This
+/// function only writes the state; the cli's order of calls is: check_restore_join_state, then finish the pending
+/// folder move (which snapshots the folder first), then undo the op's ref move through oplog, then this, then
+/// `ccwuji resolve` continues the join; a repeat of the undo or of this restore answers done (AlreadyRestored here).
+/// The op must be one (NotAResolveOp) and its state must decode and match it (RecordedStateCorrupt); the request ref
+/// must be back at the state's request tip (RestoreStale); a state file holding another paused join is kept
+/// (StatePresent), and one holding the undone resolve's own finished state is overwritten (restore_state_step says
+/// why). A state file that cannot be read is StateRead or StateCorrupt. Every refusal before the write step
+/// (save_join_state) writes nothing; a StateWrite refusal, raised during the write, can leave `wuji-join.json.tmp` in
+/// the git dir.
 pub fn restore_join_state(git: &Git, folder: &Path, op: &ValuedRecord) -> Result<RestoredJoin, JoinRunError> {
     let recorded = recorded_join_state(op)?;
     let git_dir = git.git_dir(folder).map_err(JoinRunError::Git)?;

@@ -1,6 +1,6 @@
 # WO-land-5: after a publish
 
-## after_publish(git, refs, published_zone, other_zones, actor) -> Vec<ZoneMove>
+## after_publish(git, refs, published_zone, other_zones, actor) -> Result<Vec<ZoneMove>, AfterPublishError>
 - The caller passes `other_zones`: the zones it wants moved now. A zone mid-test is left out by the caller and
   moved later with the same call (which zone is testing is not Wuji's to know).
 - After a batch, the caller makes one call per published member zone, each naming that zone as

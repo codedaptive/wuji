@@ -12,10 +12,11 @@ use gitio::Git;
 use super::write_folder_lock::write_folder_lock;
 use super::{git_cone, write_folder_record, FolderError};
 use crate::presence::volume_of;
-use crate::record::{FolderRecord, RequestPartner};
+use crate::record::{FolderRecord, RecordRead, RequestPartner};
 
 /// Reads the volume of the worktree at `path` (volume_of; a failure is Io naming `path`), writes git's lock file
-/// into its git dir (write_folder_lock), then writes `record` with that volume and `partners` (write_folder_record),
+/// into its git dir (write_folder_lock), then writes `record` with that volume, `partners` and no merge
+/// (write_folder_record),
 /// then sets its sparse paths to git_cone of `cone` (top-level files left out, nested files as their parent folder),
 /// which fills it. An empty result is set as it is, which leaves the top-level files only. The record keeps `cone`
 /// as given. The lock goes before the record, so a folder this makes with a record is locked; the record goes before the
@@ -30,6 +31,7 @@ pub(crate) fn fill_folder(
     let git_dir = git.git_dir(path).map_err(FolderError::Git)?;
     let volume = volume_of(path).map_err(|source| FolderError::Io { path: path.to_path_buf(), source })?;
     write_folder_lock(&git_dir)?;
-    write_folder_record(&git_dir, record, Some(volume), partners)?;
+    let read = RecordRead { record: record.clone(), volume: Some(volume), partners: partners.to_vec(), merge: None };
+    write_folder_record(&git_dir, &read)?;
     git.sparse_set(path, &git_cone(git, path, &record.base, cone)?).map_err(FolderError::Git)
 }

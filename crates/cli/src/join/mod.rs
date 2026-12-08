@@ -1,6 +1,6 @@
 //! `ccwuji join`: the pending folder move detector (a rebase's, a joined partner request's or an undo's), the base its
-//! folder record must hold and its finish, the folder record's rewrite, the run's setup, the save's inputs, the
-//! reports and their parts, and the runner.
+//! folder record must hold and its finish, the folder record's rewrite, the `--with` partners and the partners a join
+//! merges with, the run's setup, the save's inputs, the reports and their parts, and the runner.
 
 mod answer_part;
 mod answer_part_value;
@@ -10,6 +10,7 @@ mod find_pending_move;
 mod finish_pending_move;
 mod finished_move_part;
 mod follow_answer;
+mod join_names;
 mod join_outcome;
 mod join_refusal_report;
 mod join_report;
@@ -18,7 +19,9 @@ mod joined_zone_base;
 mod move_cause;
 mod move_refusal_report;
 mod moved_before;
+mod parse_join_args;
 mod partners_conflicted_report;
+mod partners_to_join;
 mod pending_base;
 mod pending_move;
 mod read_pending_move;
@@ -41,6 +44,8 @@ mod find_pending_move_tests;
 #[cfg(test)]
 mod finished_move_part_tests;
 #[cfg(test)]
+mod join_names_tests;
+#[cfg(test)]
 mod join_refusal_report_tests;
 #[cfg(test)]
 mod join_report_tests;
@@ -53,7 +58,11 @@ mod move_refusal_report_tests;
 #[cfg(test)]
 mod moved_before_tests;
 #[cfg(test)]
+mod parse_join_args_tests;
+#[cfg(test)]
 mod partners_conflicted_report_tests;
+#[cfg(test)]
+mod partners_to_join_tests;
 #[cfg(test)]
 mod pending_base_tests;
 #[cfg(test)]
@@ -70,6 +79,7 @@ pub(crate) use base_answer_part::base_answer_part;
 pub(crate) use find_pending_move::find_pending_move;
 pub(crate) use finish_pending_move::finish_pending_move;
 pub(crate) use finished_move_part::finished_move_part;
+pub(crate) use join_names::join_names;
 pub(crate) use join_outcome::JoinOutcome;
 pub(crate) use join_refusal_report::join_refusal_report;
 pub(crate) use join_report::join_report;
@@ -78,7 +88,9 @@ pub(crate) use joined_zone_base::joined_zone_base;
 pub(crate) use move_cause::MoveCause;
 pub(crate) use move_refusal_report::move_refusal_report;
 pub(crate) use moved_before::moved_before;
+pub(crate) use parse_join_args::parse_join_args;
 pub(crate) use partners_conflicted_report::partners_conflicted_report;
+pub(crate) use partners_to_join::partners_to_join;
 pub(crate) use pending_base::pending_base;
 pub(crate) use pending_move::PendingMove;
 pub(crate) use read_pending_move::read_pending_move;

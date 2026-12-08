@@ -25,6 +25,7 @@ Every ccwuji command prints where things stand, and its last line is `next:`, th
 | `ccwuji resolve` | Writes the conflicted files into your folder with markers. Fix them, then run it again |
 | `ccwuji need <path>` | Adds a path to your folder when the work needs a file outside it. A path outside your work order is recorded as a gap |
 | `ccwuji undo` | Takes back your own last step, in your own folder only |
+| `ccwuji absorb` | Folds your unsaved fixes into your saved commits that last touched those lines. What it cannot place stays unsaved, named; `ccwuji save` keeps it |
 
 ## A request, start to finish
 
@@ -39,7 +40,7 @@ Every ccwuji command prints where things stand, and its last line is `next:`, th
 
 ## Rules
 
-- The six verbs above are yours. The others (`ccwuji folder`, `ccwuji squash`, `ccwuji land`, `ccwuji publish` and the rest) belong
+- The verbs above are yours. The others (`ccwuji folder`, `ccwuji squash`, `ccwuji land`, `ccwuji publish` and the rest) belong
   to the harness and the landing script.
 - Unsaved work is never a problem: `ccwuji join` saves it first.
 - Every ccwuji command can be repeated safely. A refusal says why, whose the thing is, and what to do.

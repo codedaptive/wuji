@@ -11,4 +11,7 @@ pub enum FolderSub {
     Attempts,
     Keep,
     Drop,
+    Release,
+    Widen,
+    Narrow,
 }

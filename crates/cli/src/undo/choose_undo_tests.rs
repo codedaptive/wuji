@@ -137,15 +137,19 @@ fn a_join_rebase_with_other_values_only_still_moves_the_folder() {
 
 #[test]
 fn an_undo_of_a_save_is_already_undone_with_the_index_step() {
-    let records = [done("op-1", "save", &[REQ]), undo_op("op-2", "undo of save op op-1")];
-    assert_eq!(
-        choose(&records),
-        UndoChoice::AlreadyUndone {
-            undo_op: "op-2".to_string(),
-            reversed_op: "op-1".to_string(),
-            step: UndoStep::SetIndex,
-        }
-    );
+    for (kind, reason) in [("save", "undo of save op op-1"), ("absorb", "undo of absorb op op-1")] {
+        let records = [done("op-1", kind, &[REQ]), undo_op("op-2", reason)];
+        assert_eq!(choose(&records[..1]), UndoChoice::Step { index: 0, step: UndoStep::SetIndex }, "{kind}");
+        assert_eq!(
+            choose(&records),
+            UndoChoice::AlreadyUndone {
+                undo_op: "op-2".to_string(),
+                reversed_op: "op-1".to_string(),
+                step: UndoStep::SetIndex,
+            },
+            "{kind}"
+        );
+    }
 }
 
 #[test]

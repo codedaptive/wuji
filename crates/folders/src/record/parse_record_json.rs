@@ -5,11 +5,11 @@ use oplog::{parse_json_string, JsonError};
 use super::RecordJsonValue;
 
 /// The members of the one JSON object in `text`, in text order with repeats kept, so the decoder can refuse
-/// a repeated key. Whitespace is allowed around every token. A member's value is a string, null or an array
-/// of strings; anything else (numbers, booleans, nested objects) is Invalid, naming the key unless the value
-/// starts with 'n'. Text that ends
-/// before the object is complete is EndOfInput, the mark of a torn write; anything else wrong, a value that
-/// is not an object and trailing text included, is Invalid.
+/// a repeated key. Whitespace is allowed around every token. A member's value is a string, null, an array of
+/// strings or a nested object read by the same rules (a zone record's "merge"); anything else (numbers,
+/// booleans) is Invalid, naming the key unless the value starts with 'n'. Text that ends before the object is
+/// complete is EndOfInput, the mark of a torn write; anything else wrong, a value that is not an object and
+/// trailing text included, is Invalid.
 pub(crate) fn parse_record_json(text: &str) -> Result<Vec<(String, RecordJsonValue)>, JsonError> {
     let start = skip_ws(text, 0);
     let pos = expect(text, start, b'{', "where the record's '{' belongs: the record is not a JSON object")?;
@@ -48,11 +48,12 @@ fn value(text: &str, pos: usize, key: &str) -> Result<(RecordJsonValue, usize), 
         None => Err(JsonError::EndOfInput),
         Some(b'"') => parse_json_string(text, pos + 1).map(|(s, end)| (RecordJsonValue::String(s), end)),
         Some(b'[') => strings(text, pos + 1, key),
+        Some(b'{') => object(text, pos + 1).map(|(members, end)| (RecordJsonValue::Object(members), end)),
         Some(b'n') => null(text, pos),
         Some(_) => Err(invalid(
             text,
             pos,
-            &format!("as the value of {key:?}, which must be a string, null or an array of strings"),
+            &format!("as the value of {key:?}, which must be a string, null, an array of strings or an object"),
         )),
     }
 }

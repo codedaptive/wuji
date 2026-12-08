@@ -8,8 +8,9 @@ use crate::record::{FolderRecord, RecordedBase, RequestPartner};
 /// The refusal for a repeat that wants `wanted` where the folder at `path` records `existing` with
 /// `existing_partners`; the caller has found the two records the same folder (repeat_decision). Another base is
 /// BranchExists naming `branch` (a short name): the folder's branch was cut at the recorded base, so it is not
-/// made at the wanted one. The same base with other partners (another tip, order or count) is
-/// DifferentFolder naming `path` and `existing`. None when base and partners both match.
+/// made at the wanted one. The same base with other partners (another tip or request, order or count; a partner's
+/// request counts as its tip does) is DifferentFolder naming `path` and `existing`. None when base and partners
+/// both match.
 pub(crate) fn other_base_refusal(
     wanted: &RecordedBase,
     existing: &FolderRecord,

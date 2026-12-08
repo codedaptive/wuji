@@ -8,6 +8,7 @@ mod commit_files_report;
 mod commit_paths_error_report;
 mod default_commit_message;
 mod moved_since_read_refusal;
+mod on_merge_refusal;
 mod parse_commit_files_args;
 mod parse_pending_commit;
 mod pending_commit;
@@ -36,6 +37,8 @@ mod default_commit_message_tests;
 #[cfg(test)]
 mod moved_since_read_refusal_tests;
 #[cfg(test)]
+mod on_merge_refusal_tests;
+#[cfg(test)]
 mod parse_commit_files_args_tests;
 #[cfg(test)]
 mod parse_pending_commit_tests;
@@ -56,6 +59,7 @@ pub(crate) use commit_files_report::commit_files_report;
 pub(crate) use commit_paths_error_report::commit_paths_error_report;
 pub(crate) use default_commit_message::default_commit_message;
 pub(crate) use moved_since_read_refusal::moved_since_read_refusal;
+pub(crate) use on_merge_refusal::on_merge_refusal;
 pub(crate) use parse_commit_files_args::parse_commit_files_args;
 pub(crate) use parse_pending_commit::parse_pending_commit;
 pub(crate) use pending_commit::PendingCommit;

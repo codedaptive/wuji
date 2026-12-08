@@ -1,8 +1,8 @@
-//! Public join::replay_mapped with real git. Each source commit maps to the running tip after it. Its own Fixture,
+//! Public join::replay_mapped and join::replay_mapped_by_id with real git. Each source commit maps to the running tip after it. Its own Fixture,
 //! as join_rit keeps its own.
 //! On Unix every test runs under both runner setups (native replay available, where git has it, and forced unavailable): each call
 //! runs in a child of this test binary whose PATH puts a git shim first, which forces the fallback when asked and
-//! traces the git calls, so the tests also check that replay_mapped never reaches git's replay (see child).
+//! traces the git calls, so the tests also check that neither function ever reaches git's replay (see child).
 //! On other platforms the calls run in-process, only where native replay is available, and the tests check the
 //! outcome and the mapping against the repository's real commits; the forced fallback pass and the trace need the
 //! shim, so they are Unix only (see in_process).
@@ -288,6 +288,116 @@ fn replay_and_replay_mapped_give_the_same_chain_of_trees_messages_and_authors() 
     }
 }
 
+#[test]
+fn by_id_chain_keeps_source_empty_and_maps_each_running_tip() {
+    for fallback in [false, true] {
+        let f = Fixture::new();
+        let base = f.commit(&f.tree(&[("file", b"base\n")]), &[], "base\n", &author("Base", "1700000000 +0000"));
+        let onto_tree = f.tree(&[("file", b"base\n"), ("u", b"shared\n")]);
+        let onto = f.commit(&onto_tree, std::slice::from_ref(&base), "onto\n", &author("Upstream", "1700000500 +0000"));
+        let one = f.commit(&onto_tree, std::slice::from_ref(&base), "emptied one\n", &author("First", "1700000100 +0000"));
+        let two_tree = f.tree(&[("file", b"base\n"), ("u", b"shared\n"), ("t", b"two\n")]);
+        let two = f.commit(&two_tree, std::slice::from_ref(&one), "real two\n", &author("Second", "1700000200 -0530"));
+        let three = f.commit(&two_tree, std::slice::from_ref(&two), "empty three\n", &author("Third", "1700000300 +0000"));
+        let four_tree = f.tree(&[("file", b"base\n"), ("u", b"shared\n"), ("t", b"two\n"), ("w", b"four\n")]);
+        let four = f.commit(&four_tree, std::slice::from_ref(&three), "real four\n", &author("Fourth", "1700000400 +0930"));
+        f.anchor_main(&onto);
+        let before = f.state();
+        let Some(runner) = f.runner(fallback) else { continue };
+        let out = runner.by_id(&base, &four, &onto).unwrap();
+        runner.assert_commit_by_commit(&out, &onto, true);
+        let tip = clean(&out.result, fallback);
+        assert_eq!(out.mapped.len(), 4);
+        let x = out.mapped[1].1.clone();
+        let y = out.mapped[2].1.clone();
+        assert_ne!(x, y);
+        assert_eq!(out.mapped, vec![(one, onto.clone()), (two, x.clone()), (three, y.clone()), (four, tip.clone())]);
+        assert_eq!(f.git.commit_info(&y).unwrap().parents, vec![x]);
+        assert_eq!(shape(&f, &tip, &onto), vec![
+            (two_tree.clone(), "real two\n".into(), author("Second", "1700000200 -0530")),
+            (two_tree, "empty three\n".into(), author("Third", "1700000300 +0000")),
+            (four_tree, "real four\n".into(), author("Fourth", "1700000400 +0930")),
+        ]);
+        f.assert_state(&before);
+    }
+}
+
+#[test]
+fn by_id_dropped_and_empty_ranges_are_clean_onto() {
+    for fallback in [false, true] {
+        for empty in [false, true] {
+            let f = Fixture::new();
+            let base = f.commit(&f.tree(&[("file", b"base\n")]), &[], "base\n", &author("Base", "1700000000 +0000"));
+            let onto_tree = f.tree(&[("file", b"base\n"), ("u", b"shared\n"), ("v", b"shared too\n")]);
+            let onto = f.commit(&onto_tree, std::slice::from_ref(&base), "onto\n", &author("Upstream", "1700000400 +0000"));
+            let one = f.commit(&f.tree(&[("file", b"base\n"), ("u", b"shared\n")]), std::slice::from_ref(&base), "one\n", &author("First", "1700000100 +0000"));
+            let two = f.commit(&onto_tree, std::slice::from_ref(&one), "two\n", &author("Second", "1700000200 +0000"));
+            f.anchor_main(&onto);
+            let before = f.state();
+            let Some(runner) = f.runner(fallback) else { continue };
+            let out = runner.by_id(&base, if empty { &base } else { &two }, &onto).unwrap();
+            runner.assert_commit_by_commit(&out, &onto, !empty);
+            assert_eq!(out.result, ReplayResult::Clean(onto.clone()));
+            assert_eq!(out.mapped, if empty { vec![] } else { vec![(one, onto.clone()), (two, onto.clone())] });
+            f.assert_state(&before);
+        }
+    }
+}
+
+#[test]
+fn by_id_conflict_maps_only_preceding_commits() {
+    for fallback in [false, true] {
+        let f = Fixture::new();
+        let base = f.commit(&f.tree(&[("log.txt", b"base\n")]), &[], "base\n", &author("Base", "1700000000 +0000"));
+        let first = f.commit(&f.tree(&[("log.txt", b"base\n"), ("clean", b"first replayed\n")]), std::slice::from_ref(&base), "clean first\n", &author("First", "1700000100 +0000"));
+        let bad = f.commit(&f.tree(&[("log.txt", b"topic\n"), ("clean", b"first replayed\n")]), std::slice::from_ref(&first), "conflict second\n", &author("Second", "1700000200 +0000"));
+        let last = f.commit(&f.tree(&[("log.txt", b"topic\n"), ("clean", b"first replayed\n"), ("later", b"must wait\n")]), std::slice::from_ref(&bad), "remaining third\n", &author("Third", "1700000300 +0000"));
+        let onto = f.commit(&f.tree(&[("log.txt", b"onto\n")]), std::slice::from_ref(&base), "onto\n", &author("Upstream", "1700000400 +0000"));
+        f.anchor_main(&onto);
+        let before = f.state();
+        let Some(runner) = f.runner(fallback) else { continue };
+        let out = runner.by_id(&base, &last, &onto).unwrap();
+        runner.assert_commit_by_commit(&out, &onto, true);
+        match &out.result {
+            ReplayResult::Conflicted { commit, replayed_tip, remaining, tree, files } => {
+                assert_eq!(commit, &bad);
+                assert_eq!(remaining, &vec![last]);
+                assert_eq!(files, &vec![PathBuf::from("log.txt")]);
+                assert_eq!(out.mapped, vec![(first, replayed_tip.clone())]);
+                assert_eq!(f.blob(tree, "clean"), b"first replayed\n");
+                let content = String::from_utf8(f.blob(tree, "log.txt")).unwrap();
+                assert!(content.contains("<<<<<<<") && content.contains("onto\n") && content.contains("topic\n"), "{content}");
+            }
+            other => panic!("expected conflict: {other:?}"),
+        }
+        f.assert_state(&before);
+    }
+}
+
+#[test]
+fn by_id_refuses_non_commits_and_checks_onto_first() {
+    for fallback in [false, true] {
+        for case in ["missing", "tree", "blob", "onto"] {
+            let f = Fixture::new();
+            let tree = f.tree(&[("file", b"base\n")]);
+            let base = f.commit(&tree, &[], "base\n", &author("Base", "1700000000 +0000"));
+            let onto = f.commit(&f.tree(&[("file", b"onto\n")]), std::slice::from_ref(&base), "onto\n", &author("Upstream", "1700000400 +0000"));
+            let missing = Oid::parse("0123456789abcdef0123456789abcdef01234567").unwrap();
+            let missing_onto = Oid::parse("abcdef0123456789abcdef0123456789abcdef01").unwrap();
+            let blob = oid(&f.run(&["rev-parse", &format!("{base}:file")]));
+            let tip = match case { "tree" => &tree, "blob" => &blob, _ => &missing };
+            f.anchor_main(&onto);
+            let before = f.state();
+            let Some(runner) = f.runner(fallback) else { continue };
+            let expected = if case == "onto" { join::JoinError::OntoMissing(missing_onto.clone()) } else { join::JoinError::TipMissing(tip.to_string()) };
+            let result = runner.by_id(&base, tip, if case == "onto" { &missing_onto } else { &onto });
+            match result { Err(error) => assert_eq!(error, expected, "case={case}"), Ok(_) => panic!("expected refusal: {case}") }
+            runner.assert_no_merge();
+            f.assert_state(&before);
+        }
+    }
+}
+
 struct Fixture { repo: TestRepo, git: Git }
 
 impl Fixture {
@@ -319,8 +429,11 @@ impl Fixture {
         oid(&raw_git(&self.repo.path, &args, &RawGitOpts { stdin: Some(message.as_bytes().to_vec()), env, cwd: None }).stdout)
     }
     fn anchor(&self, onto: &Oid, topic: &Oid) {
-        self.run(&["update-ref", "refs/heads/main", onto.as_str()]);
         self.run(&["update-ref", TOPIC, topic.as_str()]);
+        self.anchor_main(onto);
+    }
+    fn anchor_main(&self, onto: &Oid) {
+        self.run(&["update-ref", "refs/heads/main", onto.as_str()]);
         self.run(&["checkout", "--force", "main"]);
         fs::write(self.repo.path.join("local-only"), b"local work must survive\n").unwrap();
     }
@@ -385,7 +498,7 @@ fn assert_mapped_one_by_one(git: &Git, out: &Outcome, onto: &Oid) {
 mod child {
     use super::{common::REPLAY_FALLBACK_SHIM, Fixture, Outcome, TOPIC};
     use gitio::{Git, Oid};
-    use join::{replay, replay_mapped, ReplayResult};
+    use join::{replay, replay_mapped, replay_mapped_by_id, JoinError, ReplayResult};
     use std::{fs, path::{Path, PathBuf}};
     use testkit::{path_with_first, test_child, write_git_path_shim};
 
@@ -411,9 +524,16 @@ mod child {
     pub(super) struct Runner { repo: PathBuf, shim: PathBuf, trace: PathBuf, fallback: bool }
 
     impl Runner {
-        pub(super) fn replay_mapped(&self, base: &Oid, onto: &Oid) -> Outcome { self.call("child::replay_mapped_worker", base, onto) }
-        pub(super) fn replay(&self, base: &Oid, onto: &Oid) -> ReplayResult { self.call("child::replay_worker", base, onto).result }
-        /// The mapping matches the real commits, and the trace shows replay_mapped never runs git's replay under
+        pub(super) fn replay_mapped(&self, base: &Oid, onto: &Oid) -> Outcome { self.call("child::replay_mapped_worker", base, onto, None).unwrap() }
+        pub(super) fn replay(&self, base: &Oid, onto: &Oid) -> ReplayResult { self.call("child::replay_worker", base, onto, None).unwrap().result }
+        pub(super) fn by_id(&self, base: &Oid, tip: &Oid, onto: &Oid) -> Result<Outcome, JoinError> {
+            self.call("child::by_id_worker", base, onto, Some(tip))
+        }
+        pub(super) fn assert_no_merge(&self) {
+            let calls = fs::read_to_string(&self.trace).unwrap_or_default();
+            assert!(!calls.lines().any(|line| line == "merge-tree"), "{calls}");
+        }
+        /// The mapping matches the real commits, and the trace shows neither replay_mapped nor replay_mapped_by_id runs git's replay under
         /// either setup and runs merge-tree exactly when `merged` (a non-empty range).
         pub(super) fn assert_commit_by_commit(&self, out: &Outcome, onto: &Oid, merged: bool) {
             super::assert_mapped_one_by_one(&Git::new(&self.repo), out, onto);
@@ -421,7 +541,7 @@ mod child {
             assert!(!calls.lines().any(|line| line == "replay"), "{calls}");
             assert_eq!(calls.lines().any(|line| line == "merge-tree"), merged, "{calls}");
         }
-        fn call(&self, worker: &str, base: &Oid, onto: &Oid) -> Outcome {
+        fn call(&self, worker: &str, base: &Oid, onto: &Oid, tip: Option<&Oid>) -> Result<Outcome, JoinError> {
             let out = self.repo.join(".git/replay-outcome");
             let output = test_child(worker).unwrap()
                 .env("PATH", path_with_first(&self.shim))
@@ -429,13 +549,37 @@ mod child {
                 .env("WUJI_REPLAY_TRACE", &self.trace)
                 .env("WUJI_TEST_REPO", &self.repo).env("WUJI_TEST_BASE", base.as_str())
                 .env("WUJI_TEST_ONTO", onto.as_str()).env("WUJI_TEST_OUT", &out)
+                .env("WUJI_TEST_TIP", tip.map(Oid::as_str).unwrap_or(""))
                 .output().unwrap();
             assert!(output.status.success(), "{worker}, fallback={}: {}\nstdout:\n{}\nstderr:\n{}", self.fallback, output.status,
                 String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
             let text = fs::read_to_string(&out).unwrap();
             fs::remove_file(&out).unwrap();
-            read_outcome(&text)
+            if let Some(id) = text.trim_end().strip_prefix("TipMissing ") {
+                return Err(JoinError::TipMissing(id.to_string()));
+            }
+            if let Some(id) = text.trim_end().strip_prefix("OntoMissing ") {
+                return Err(JoinError::OntoMissing(Oid::parse(id).unwrap()));
+            }
+            Ok(read_outcome(&text))
         }
+    }
+
+    #[test]
+    #[ignore = "child of the replay_mapped tests: runs with their git shim first on PATH"]
+    fn by_id_worker() {
+        let (git, base, onto, out) = worker_inputs();
+        let tip = Oid::parse(&std::env::var("WUJI_TEST_TIP").unwrap()).unwrap();
+        let text = match replay_mapped_by_id(&git, &base, &tip, &onto) {
+            Ok(replayed) => {
+                let mapped: String = replayed.mapped.iter().map(|entry| format!("mapped {} {}\n", entry.source, entry.replayed)).collect();
+                result_lines(&replayed.result) + &mapped
+            }
+            Err(JoinError::TipMissing(id)) => format!("TipMissing {id}\n"),
+            Err(JoinError::OntoMissing(id)) => format!("OntoMissing {id}\n"),
+            Err(other) => panic!("unexpected by-id error: {other:?}"),
+        };
+        fs::write(out, text).unwrap();
     }
 
     #[test]
@@ -503,7 +647,7 @@ mod child {
 mod in_process {
     use super::{Fixture, Outcome, TOPIC};
     use gitio::{Git, Oid};
-    use join::{replay, replay_mapped, ReplayResult};
+    use join::{replay, replay_mapped, replay_mapped_by_id, JoinError, ReplayResult};
     use std::path::PathBuf;
 
     impl Fixture {
@@ -526,7 +670,13 @@ mod in_process {
             Outcome { result: replayed.result, mapped: replayed.mapped.into_iter().map(|entry| (entry.source, entry.replayed)).collect() }
         }
         pub(super) fn replay(&self, base: &Oid, onto: &Oid) -> ReplayResult { replay(&Git::new(&self.repo), base, TOPIC, onto).unwrap() }
-        /// The mapping is checked against the real commits. That replay_mapped never runs git's replay and that a
+        pub(super) fn by_id(&self, base: &Oid, tip: &Oid, onto: &Oid) -> Result<Outcome, JoinError> {
+            replay_mapped_by_id(&Git::new(&self.repo), base, tip, onto).map(|replayed| Outcome {
+                result: replayed.result, mapped: replayed.mapped.into_iter().map(|entry| (entry.source, entry.replayed)).collect(),
+            })
+        }
+        pub(super) fn assert_no_merge(&self) {}
+        /// The mapping is checked against the real commits. That neither function runs git's replay and that a
         /// non-empty range runs merge-tree is visible only in the shim's trace, so `_merged` is checked on Unix only.
         pub(super) fn assert_commit_by_commit(&self, out: &Outcome, onto: &Oid, _merged: bool) {
             super::assert_mapped_one_by_one(&Git::new(&self.repo), out, onto);

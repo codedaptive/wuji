@@ -4,6 +4,25 @@ What each version of Code Chi Wuji does, for the people and agents who use it. V
 
 Versions up to 0.3.0 shipped before the project took the Code Chi Wuji name, with the program under an earlier name. The entries below are written with today's command, `ccwuji`; the verbs, flags, output and exit codes are as each version had them.
 
+## 0.5.0
+
+**What a harness needs to run its agents on Wuji: requests as partners, a fix published on its own, and absorb.**
+
+### Agent verbs
+
+- **`ccwuji absorb`**, the seventh agent verb, folds the folder's unsaved fixes into the request's own commits that last touched those lines. A change with no single home is left unsaved and named, and nothing is moved when nothing can be folded. A commit of the request with more than one parent, or attempts of the request still open, refuse it with nothing changed. It is refused in an attempt folder, and `ccwuji undo` takes it back as it takes back a save.
+
+### Folders and partners
+
+- **A partner can be an open request.** `ccwuji folder request ... --with <zone>/<request>` and `ccwuji join --with <zone>|<zone>/<request>...` name another zone's open request as a partner. Its side is that request's branch tip, or its zone's tip once it has joined or gone, which the answer names (`--json`: `as_zone`). `ccwuji join --with` lets the harness name the partners a join merges with.
+- **`ccwuji folder refresh <zone folder> --with <zone>...`** puts a zone folder on a merge of its zone with each named partner zone, for one run of the zone's tests; a plain `ccwuji folder refresh` brings it back.
+- **`ccwuji folder release <request folder>`** takes a request off its partners and onto its own zone, for a landing set that ends or drops it. Its next join is a plain one (next: `ccwuji join`).
+- **`ccwuji folder widen <folder> <path>...` and `ccwuji folder narrow <folder>`** add paths to a folder for a run and set it back, without recording a need.
+
+### Landing
+
+- **`ccwuji publish-hotfix <commit> [--no-push]`** publishes one fix whose only parent is the origin's tip, proven by the evidence rule's own `hotfix` list (`ccwuji init ... --require-hotfix <name>`), outside the landing. A landing in flight stays and lands again on the new origin. `ccwuji after-publish --move <zone>...`, with no published zone, then brings the named zones onto it.
+
 ## 0.4.0
 
 **The program is `ccwuji`, and a repository moves to Wuji's names on its own.**

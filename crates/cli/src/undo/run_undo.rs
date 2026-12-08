@@ -27,7 +27,6 @@
 //!   the try branch, with no undo op and no ref moved;
 //! - in attempt folder k, only attempt k's own save is undone, never the request's, and the reverse.
 
-use folders::FolderKind;
 use oplog::{read_valued_log, KillPidProbe, ValuedRecord};
 
 use super::folder_step::folder_step;
@@ -43,7 +42,7 @@ use crate::lock::locked_act;
 use crate::report::{failure_report, Report};
 use crate::save::save_run_for;
 use crate::shell::ShellContext;
-use crate::status::{attempt_next, read_status, status_next};
+use crate::status::next_as_status;
 use crate::undo_reason::done_record;
 
 const VERB: &str = "undo";
@@ -72,7 +71,7 @@ pub fn run_undo(context: &ShellContext) -> Report {
         let records = read_valued_log(&run.folder.common).map_err(|error| undo_error_report(&error))?.records;
         let choice = choose_undo(&records, &context.actor, &own, &format!("refs/heads/zone/{}", run.target.zone));
         match choice {
-            UndoChoice::Nothing => Ok(nothing_to_undo_report(&next_as_status(context, &run))),
+            UndoChoice::Nothing => Ok(nothing_to_undo_report(&next_as_status(context, &run, VERB))),
             UndoChoice::ZoneOwns { .. } | UndoChoice::Resolved { .. } | UndoChoice::NotAStep { .. } => {
                 undo_refusal(&choice).ok_or_else(|| failure_report(VERB, "a refused choice gave no refusal"))
             }
@@ -119,14 +118,4 @@ fn already_undone(
         }
     };
     Ok(restored.iter().fold(already_undone_report(undo_op, reversed_op, step), with_restored))
-}
-
-/// What status would give as next for this folder (attempt_next in an attempt folder); "ccwuji status" when it
-/// cannot be read.
-fn next_as_status(context: &ShellContext, run: &RequestRun) -> String {
-    match (read_status(run.folder, &run.settings, &context.actor, VERB), run.folder.record.kind) {
-        (Ok(state), FolderKind::Attempt(_)) => attempt_next(&state),
-        (Ok(state), FolderKind::Request | FolderKind::Zone) => status_next(&state),
-        (Err(_), _) => "ccwuji status".to_string(),
-    }
 }
