@@ -47,7 +47,7 @@ Agent verbs, run inside a request folder, with no folder argument and no
 
 Set-up and folder verbs, run by a harness or a person, with `--actor <name>`:
 
-- `ccwuji init --origin <branch> --integration <branch> --remote <name> [--zone <zone>=<path>[,<path>...]]...`
+- `ccwuji init --origin <branch> --integration <branch> --remote <name> [--zone <zone>=[<path>[,<path>...]]]...` `--zone <zone>=` with nothing after `=` gives the zone no paths; `.` is the whole tree (`--zone orc=.`).
 - `ccwuji guard install`, `ccwuji guard status`
 - `ccwuji folder zone <zone> <path> [--start <commit>]`
 - `ccwuji folder refresh <zone folder path>`: set a zone folder's paths to the config's zone paths and bring it to the zone tip; refused on a request or attempt folder (next `ccwuji join`)

@@ -177,7 +177,9 @@ make::orphan_error_text_tests::one_folder_is_named_alone
 make::orphan_error_text_tests::orphan_attempt_names_every_folder_and_the_repeat_by_the_harness
 make::orphan_error_text_tests::orphan_without_snapshot_names_every_folder_and_removal_by_hand
 make::other_base_refusal_tests::other_base_refusal_cases
-make::refill_cone_tests::a_record_with_no_paths_is_refused
+make::refill_cone_tests::a_record_holding_the_whole_tree_keeps_it
+make::refill_cone_tests::a_request_record_with_no_paths_is_refused
+make::refill_cone_tests::a_zone_record_with_no_paths_is_the_empty_cone
 make::refill_cone_tests::work_order_and_needed_paths_are_one_sorted_deduplicated_list
 make::refill_cone_tests::work_order_paths_alone
 make::repeat_decision_tests::a_different_base_alone_is_the_same
@@ -194,6 +196,7 @@ make::skip_refill_tests::changed_only_is_refilled
 make::skip_refill_tests::conflicted_only_skips_the_refill
 make::skip_refill_tests::conflicted_with_changed_and_untracked_skips_the_refill
 make::skip_refill_tests::untracked_only_is_refilled
+make::turn_whole_refusal_tests::is_a_plan_refusal_naming_the_folder
 make::zone_merge_check_tests::a_zone_record_takes_a_merge_of_zones_and_every_other_case_is_refused
 make::zone_paths_record_tests::a_zone_record_takes_the_new_paths_and_any_other_is_refused
 make::zone_start_for_tests::a_tip_alone_is_existing
@@ -225,9 +228,11 @@ need::gaps_tests::needed_paths_the_work_order_covers_are_no_gaps
 need::gaps_tests::nothing_needed_has_no_gaps
 need::gaps_tests::only_the_needed_paths_outside_the_work_order_are_gaps
 need::need_path_tests::a_clean_path_comes_back_as_is
+need::need_path_tests::a_dot_name_is_kept
 need::need_path_tests::a_line_break_is_refused
 need::need_path_tests::a_sparse_paths_refusal_passes_through
 need::need_path_tests::a_trailing_slash_is_removed
+need::need_path_tests::the_whole_tree_is_refused
 need::need_record_for_tests::need_record_for_cases
 need::parse_need_log_tests::parse_need_log_cases
 need::requests_made_tests::requests_made_counts_distinct_request_branches_made_in_the_zone
@@ -267,6 +272,8 @@ plan::floor_check_tests::above_is_allowed
 plan::floor_check_tests::below_is_refused_with_the_three_values
 plan::floor_check_tests::equal_is_allowed
 plan::floor_check_tests::floor_zero_allows_no_free_disk
+plan::is_whole_tests::reads_both_record_lists
+plan::is_whole_tests::whole_when_a_path_is_dot
 plan::plan_error_display_tests::display_prefixes_the_reason
 plan::plan_error_display_tests::is_a_std_error_with_no_source
 plan::request_branch_tests::names_req_zone_request
@@ -288,9 +295,13 @@ plan::sparse_paths_tests::refuses_dot_dotdot_and_empty_components
 plan::sparse_paths_tests::refuses_nul
 plan::sparse_paths_tests::removes_every_trailing_slash
 plan::sparse_paths_tests::same_path_in_both_lists_appears_once
+plan::sparse_paths_tests::takes_a_lone_dot_as_the_whole_tree
 plan::sparse_paths_tests::unions_sorts_and_dedupes
 plan::zone_branch_tests::names_zone_slash_zone
 plan::zone_branch_tests::refuses_a_bad_zone
+plan::zone_sparse_paths_tests::otherwise_answers_as_sparse_paths
+plan::zone_sparse_paths_tests::still_refuses_a_bad_path
+plan::zone_sparse_paths_tests::takes_two_empty_lists_as_the_empty_cone
 presence::presence_decision_tests::presence_decision_answers_each_case
 record::decode_folder_record_tests::attempt_key_on_a_zone_or_request_record_is_refused
 record::decode_folder_record_tests::attempt_number_that_is_not_a_string_is_refused

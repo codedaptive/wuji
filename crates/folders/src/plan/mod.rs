@@ -18,6 +18,7 @@ mod free_disk;
 // Free disk on Windows: GetDiskFreeSpaceExW.
 #[cfg(windows)]
 mod free_bytes_available_to_caller;
+mod is_whole;
 mod plan_error;
 mod plan_error_display;
 mod request_branch;
@@ -34,6 +35,7 @@ mod trysnap_ref_prefix;
 #[cfg(target_os = "macos")]
 mod volume_available_capacity;
 mod zone_branch;
+mod zone_sparse_paths;
 
 #[cfg(test)]
 mod attempt_branch_tests;
@@ -56,6 +58,8 @@ mod cone_folders_tests;
 #[cfg(test)]
 mod floor_check_tests;
 #[cfg(test)]
+mod is_whole_tests;
+#[cfg(test)]
 mod plan_error_display_tests;
 #[cfg(test)]
 mod request_branch_tests;
@@ -65,6 +69,8 @@ mod snap_ref_tests;
 mod sparse_paths_tests;
 #[cfg(test)]
 mod zone_branch_tests;
+#[cfg(test)]
+mod zone_sparse_paths_tests;
 
 pub use attempt_branch::attempt_branch;
 pub(crate) use attempt_number::attempt_number;
@@ -83,6 +89,7 @@ pub use free_disk::FreeDisk;
 // Free disk on Windows: GetDiskFreeSpaceExW.
 #[cfg(windows)]
 pub(crate) use free_bytes_available_to_caller::free_bytes_available_to_caller;
+pub(crate) use is_whole::is_whole;
 pub use plan_error::PlanError;
 pub use request_branch::request_branch;
 pub use snap_ref::snap_ref;
@@ -98,3 +105,4 @@ pub use trysnap_ref_prefix::TRYSNAP_REF_PREFIX;
 #[cfg(target_os = "macos")]
 pub(crate) use volume_available_capacity::volume_available_capacity;
 pub use zone_branch::zone_branch;
+pub(crate) use zone_sparse_paths::zone_sparse_paths;

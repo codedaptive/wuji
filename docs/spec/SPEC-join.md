@@ -94,8 +94,10 @@ stops after a rebase.
     is accepted: paused again, just before it writes the new pause; clean, once its folder tree is built and before
     its final op. So the round's own continued replay does not read them; they fill from the next round or the next
     join on. A resolve refused before that point (a marker left, a path that became a folder, a tree it cannot
-    build) records nothing. A refusal after it (writing the new pause, the final op) leaves them, and a repeat
-    records the same entries again.
+    build) records nothing. A refusal after it leaves them. A clean resolve saves the state with its new tip before
+    its final op, so a repeat goes by what was saved: after a refused new pause, or a refused save of that state,
+    the repeat continues the replay again and records the same entries again; after a refused final op it finishes
+    from the saved state (WO-join-3) and records nothing.
 - `merge=union` honoured through `--attr-source`, wherever git reads it (WO-join-1): onto's `.gitattributes` or the
   repository's `info/attributes`. Paths whose attribute is `merge=wuji-regenerate` (or
   `merge=mortar-regenerate`, its spelling before the rename; ADR 0027) (lock files) are taken from the onto side and

@@ -625,13 +625,11 @@ init::parse_init_args_tests::the_evidence_rule_from_the_require_flags
 init::parse_init_args_tests::the_hotfix_list_from_the_require_flags
 init::parse_init_args_tests::the_three_names_alone_take_every_default
 init::parse_init_args_tests::zone_refusals_come_through
-init::parse_zone_flag_tests::a_path_may_hold_an_equals_sign
 init::parse_zone_flag_tests::a_zone_given_twice_is_refused
-init::parse_zone_flag_tests::an_empty_path_is_refused
+init::parse_zone_flag_tests::an_empty_path_among_others_is_refused
 init::parse_zone_flag_tests::no_equals_sign_is_refused
 init::parse_zone_flag_tests::no_zone_name_is_refused
-init::parse_zone_flag_tests::one_path
-init::parse_zone_flag_tests::several_paths_keep_their_order
+init::parse_zone_flag_tests::the_paths_are_kept_in_order
 init::read_list_flag_tests::each_list_flag_is_read_in_order_and_others_are_not
 init::read_once_flag_tests::each_once_flag_is_read_once_and_others_are_not
 init::read_rule_flag_tests::each_rule_flag_is_read_and_others_are_not
@@ -992,6 +990,7 @@ need::need_report_tests::a_path_already_needed_outside_the_work_order_still_says
 need::need_with_next_tests::a_failed_read_keeps_need_and_adds_the_reason_with_next_ccwuji_status
 need::need_with_next_tests::a_failed_read_with_no_lines_gives_its_outcome_as_the_reason
 need::need_with_next_tests::a_saved_unjoined_state_gives_ccwuji_join_and_keeps_the_rest
+need::whole_tree_refusal_tests::only_dot_itself_is_refused_as_the_whole_tree
 opkey::hash_key_tests::no_fields_give_the_fnv_offset_basis
 opkey::hash_key_tests::the_nul_ends_each_field
 opkey::hash_key_tests::the_prefix_is_the_text_before_the_dash

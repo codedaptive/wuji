@@ -1,6 +1,7 @@
-//! save_rule_for: allowed is the record's work-order paths then its needed paths, named is as given, and refuse is
-//! the config's list as given or, unset, DEFAULT_SAVE_REFUSE (default_save_refuse_tests checks it against SPEC-cli
-//! 02's list). Unit tests: FolderRecord and SaveRule are bare types.
+//! save_rule_for: allowed is the record's work-order paths then its needed paths, or empty (no outside check, root
+//! files included) when a work-order path is `.`; named is as given, and refuse is the config's list as given or,
+//! unset, DEFAULT_SAVE_REFUSE (default_save_refuse_tests checks it against SPEC-cli 02's list). Unit tests:
+//! FolderRecord and SaveRule are bare types.
 
 use std::path::PathBuf;
 
@@ -62,6 +63,27 @@ fn the_rule_is_the_records_paths_the_named_paths_and_the_refuse_list() {
             Some(&[][..]),
             Vec::new(),
             SaveRule { allowed: paths(&["b", "a"]), named: Vec::new(), refuse: Vec::new() },
+        ),
+        (
+            "a whole-tree work-order path gives no allowed paths",
+            record(&["."], &["sub"]),
+            Some(&[][..]),
+            paths(&["new-root"]),
+            SaveRule { allowed: Vec::new(), named: paths(&["new-root"]), refuse: Vec::new() },
+        ),
+        (
+            "a whole-tree path among others still gives no allowed paths",
+            record(&["src", "."], &[]),
+            None,
+            Vec::new(),
+            SaveRule { allowed: Vec::new(), named: Vec::new(), refuse: texts(&DEFAULT_SAVE_REFUSE) },
+        ),
+        (
+            "a dot inside a path is not the whole tree",
+            record(&["./src", "src/."], &[]),
+            Some(&[][..]),
+            Vec::new(),
+            SaveRule { allowed: paths(&["./src", "src/."]), named: Vec::new(), refuse: Vec::new() },
         ),
     ];
     for (name, folder, save_refuse, named, expected) in rows {

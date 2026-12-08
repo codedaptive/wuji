@@ -23,6 +23,7 @@ mod make_or_refill;
 mod make_request_folder;
 mod make_request_folder_on;
 mod make_zone_folder;
+mod narrow_whole_refusal;
 mod not_removed_unsaved_text;
 mod orphan_error_text;
 mod other_base_refusal;
@@ -39,6 +40,7 @@ mod rewrite_request_base;
 mod set_zone_merge;
 mod set_zone_paths;
 mod skip_refill;
+mod turn_whole_refusal;
 mod with_folders_lock;
 mod write_folder_lock;
 mod write_folder_record;
@@ -66,6 +68,8 @@ mod folder_text_tests;
 #[cfg(test)]
 mod orphan_error_text_tests;
 #[cfg(test)]
+mod narrow_whole_refusal_tests;
+#[cfg(test)]
 mod not_removed_unsaved_text_tests;
 #[cfg(test)]
 mod failed_op_refusal_tests;
@@ -75,6 +79,8 @@ mod refill_cone_tests;
 mod repeat_decision_tests;
 #[cfg(test)]
 mod skip_refill_tests;
+#[cfg(test)]
+mod turn_whole_refusal_tests;
 #[cfg(test)]
 mod zone_merge_check_tests;
 #[cfg(test)]
@@ -93,6 +99,7 @@ pub(crate) use make_or_refill::make_or_refill;
 pub use make_request_folder::make_request_folder;
 pub use make_request_folder_on::make_request_folder_on;
 pub use make_zone_folder::make_zone_folder;
+pub(crate) use narrow_whole_refusal::narrow_whole_refusal;
 pub use read_folder_record::read_folder_record;
 pub(crate) use read_record_and_partners::read_record_and_partners;
 pub use read_recorded_base::read_recorded_base;
@@ -105,6 +112,7 @@ pub(crate) use repeat_decision::repeat_decision;
 pub use rewrite_request_base::rewrite_request_base;
 pub use set_zone_merge::set_zone_merge;
 pub use set_zone_paths::set_zone_paths;
+pub(crate) use turn_whole_refusal::turn_whole_refusal;
 pub(crate) use with_folders_lock::with_folders_lock;
 pub(crate) use write_folder_record::write_folder_record;
 pub(crate) use zone_merge_check::zone_merge_check;
