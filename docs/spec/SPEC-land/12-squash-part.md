@@ -80,8 +80,11 @@ published (05).
     behind a given commit (05, "Replay records").
   - read_squash_of: the newest squash of the zone on origin's first-parent line and the source it names. It reads
     a published squash (05), so Fix never uses it.
-  - squash_applied: squash's reading of its op's outcome. Done is success, Repeated is OpRepeated, Failed is
-    OpFailed, and an apply error is Oplog (01).
+  - squash_applied: squash's reading of its op's outcome, oplog apply's ApplyOutcome (SPEC-oplog WO-oplog-1). Done
+    is success. Repeated (a done record with the op's key) is SquashError's OpRepeated, with that record. Failed
+    (the squash ref not at its expected value, nothing moved) is SquashError's OpFailed, with the failed record. An
+    apply error is SquashError's Oplog. 01 names squash's op, not these outcomes; they are SquashError's arms as
+    built, unchanged here.
 
 ## Tests
 ZUT: the commits taken for each part; Ck, P and the new order; the repeat decision; the op's key.
