@@ -1,7 +1,6 @@
-//! landing_member: no state, a state naming another commit, this commit as the newest member and as an earlier one
-//! (that member's change ID), with literal ids.
+//! LandingState::member: no state, a state naming another commit, this commit as the newest member and as an
+//! earlier one (that member's change ID), with literal ids.
 
-use super::landing_member;
 use crate::landing::{LandingMember, LandingState};
 use gitio::Oid;
 use oplog::ChangeId;
@@ -36,7 +35,7 @@ fn batch(earlier: &str, newest: &str) -> LandingState {
 }
 
 #[test]
-fn landing_member_finds_the_member_whose_squash_is_the_commit() {
+fn member_finds_the_member_whose_squash_is_the_commit() {
     let change = |id: &str| Some(ChangeId::parse(id).unwrap());
     let rows = [
         ("no state", None, None),
@@ -45,7 +44,7 @@ fn landing_member_finds_the_member_whose_squash_is_the_commit() {
         ("earlier member", Some(batch(COMMIT, OTHER)), change("zyxwvutsrqponmlkzyxwvutsrqponmlk")),
     ];
     for (name, state, expected) in rows {
-        let found = landing_member(state.as_ref(), &oid(COMMIT)).map(|member| member.change_id.clone());
+        let found = state.as_ref().and_then(|s| s.member(&oid(COMMIT))).map(|member| member.change_id.clone());
         assert_eq!(found, expected, "{name}");
     }
 }

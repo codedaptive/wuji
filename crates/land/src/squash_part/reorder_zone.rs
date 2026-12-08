@@ -2,11 +2,10 @@
 //! No unit test: it runs git and join; decide_order_tests covers the order. Covered by
 //! tests/squash_part_zit/reorder_cases.rs through squash_part_with_commit_hooks.
 
-use super::replay_one::replay_one;
 use crate::squash::SquashError;
 use crate::squash_part::{Reorder, SquashPartAnswer, SquashPartError, ZoneCommit, ZoneOrder};
 use gitio::{Git, Oid};
-use join::ReplayResult;
+use join::{replay_mapped_by_id, ReplayResult};
 
 /// Replays `order.replay` in turn, each commit alone from its parent onto the running tip, which starts at Ck
 /// (`commits[kept - 1]`, or `base` when `kept` is 0). A commit's parent is the one before it in `commits`, or `base`
@@ -27,7 +26,7 @@ pub(crate) fn reorder_zone(
     let mut source = running.clone();
     let mut mapped = Vec::new();
     for &i in &order.replay {
-        let replay = replay_one(git, before(i), &commits[i].commit, &running).map_err(SquashPartError::Join)?;
+        let replay = replay_mapped_by_id(git, before(i), &commits[i].commit, &running).map_err(SquashPartError::Join)?;
         match replay.result {
             ReplayResult::Clean(new) => running = new,
             ReplayResult::Conflicted { commit, files, .. } => {

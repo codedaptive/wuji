@@ -2,9 +2,8 @@
 //! No unit test: it runs git; commit_subject_tests and squash_requests_tests cover what is made of its answer.
 //! tests/squash_zit.rs covers it, in a throwaway repository: the squash message names the request's commit subject.
 
-use crate::squash::{commit_subject, SquashError};
+use crate::squash::{commit_subject, read_wuji_request, SquashError};
 use gitio::{Git, Oid};
-use oplog::pick_wuji_trailers;
 
 /// (subject, Wuji-Request value) for each commit reachable from `source` and not from `base`, oldest first; None
 /// for a commit with no Wuji-Request. A failed git run is Git; a malformed Wuji-Change-Id is ChangeId.
@@ -18,8 +17,7 @@ pub(crate) fn request_commits(
         .iter()
         .map(|commit| {
             let message = git.commit_info(commit).map_err(SquashError::Git)?.message;
-            let pairs = git.trailers(&message).map_err(SquashError::Git)?;
-            let request = pick_wuji_trailers(&pairs).map_err(SquashError::ChangeId)?.request;
+            let request = read_wuji_request(git, &message)?;
             Ok((commit_subject(&message), request))
         })
         .collect()

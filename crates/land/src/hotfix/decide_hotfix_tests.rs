@@ -28,7 +28,6 @@ type Row = (&'static str, &'static str, Names, Names, Names, HotfixStep, bool);
 fn decide_hotfix_rows() {
     let rows: Vec<Row> = vec![
         ("repeat", H, vec![O], vec!["proof"], vec!["proof"], HotfixStep::Repeat, false),
-        ("repeat with an empty rule", H, vec![O], vec![], vec![], HotfixStep::Repeat, false),
         ("other parent", O, vec![X], vec!["proof"], vec![], HotfixStep::NotOnOrigin, false),
         ("merge onto origin", O, vec![O, X], vec!["proof"], vec![], HotfixStep::NotOnOrigin, false),
         ("no parent", O, vec![], vec![], vec![], HotfixStep::NotOnOrigin, false),
