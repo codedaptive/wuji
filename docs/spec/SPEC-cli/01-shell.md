@@ -70,6 +70,7 @@
   can run (ADR 0017). So the floor never meets a `folder` or `guard` with no subcommand, or with a word that is not
   one of its subcommands: that names no verb that runs git, so it is a usage error answered before the floor (exit 2
   with that verb's usage forms), whatever git is on PATH (ADR 0019).
+- The agent verbs are status, save, need, join, resolve, undo and absorb (ADR 0049), 08's first group.
 - Agent verbs take no folder, zone or request argument: the folder is the worktree holding the current directory
   (gitio toplevel), its record read through folders. Not in a Wuji folder: refused, saying so. `ccwuji join --with`
   names the join's partners, never its own folder, zone or request (03; ADR 0047).

@@ -1,4 +1,4 @@
-# WO-cli-2: status, save, need
+# WO-cli-2: status, save, need, absorb
 
 ## ccwuji status   (read only: moves no ref, writes no file)
 Prints: zone and request; changed and untracked paths (gitio status_paths; none: "no changed or untracked paths";
@@ -20,7 +20,8 @@ order). `--json` in a request folder adds `base` (the record's base: the commit 
 `partner_moved` (a partner's side, read as join reads it (SPEC-join WO-join-6), is not the tip recorded; for a zone
 partner that is its zone's tip, as before), after `gaps` and before `savings`. The plain lines are unchanged, and
 so are attempt folders.
-`next:` is chosen in this order: join (stalled folder move; undo when the stalled move is an undo's), resolve
+`next:` is chosen in this order: join (stalled folder move; undo when the stalled move is an undo's; absorb when it
+is an absorb's, ADR 0049), resolve
 (paused join), save (unsaved work), "make your change, then ccwuji save" (no work yet: the branch tip is the record's
 base and the folder's tree is the tip's), join (saved, not joined), "wait for the zone's tests" (joined). In an
 attempt folder: status runs once its progress read knows attempts: it reports attempt k's own try branch and
@@ -29,7 +30,7 @@ then ccwuji save" when it has no work yet, otherwise "wait for the harness to ke
 stays refused in an attempt folder (exit 3): keep carries only the attempt's commits, not needed paths.
 
 ## ccwuji save "<sentence>"
-- First, a pending folder move (a join-rebase's or an undo's) is finished, as join does; a refused
+- First, a pending folder move (a join-rebase's, an undo's or an absorb's) is finished, as join does; a refused
   move refuses the save: exit 3, the paths in the way and the next step, nothing committed (the work is in the
   snapshot ref).
 - With a formatter configured: snapshot_folder_formatted (the config's formatter and timeout), then
@@ -74,6 +75,35 @@ Hooks: the save commit is made through gitio commit_with_hooks (SPEC-gitio "Comm
   (WO-gitio-16); need is built with status, as WO-cli-2s.
 - `next:` as status would give.
 
+## ccwuji absorb   (ADR 0049)
+Folds the folder's unsaved fixes into the request's own commits that last touched those lines (SPEC-join
+WO-join-10). An agent verb, in a request folder only; in an attempt folder: exit 3, naming its kind.
+- Under `join-<zone>`, after recover. First, a pending folder move is finished, as save finishes one; a refused
+  move refuses the absorb: exit 3, as save says it.
+- Refused before anything is taken (exit 3, nothing changed): a paused join, next `ccwuji resolve`; attempts of
+  this request remaining (AttemptsRemain), next `wait for the harness to keep or drop the attempts`.
+- The snapshot is taken as save takes it (with the configured formatter), so the work is in the snapshot ref before
+  anything moves. Files the cap refused are listed, as save lists them, and stay unsaved.
+- The changed paths are save's: those whose entry differs between the snapshot's tree and the request tip's tree.
+  Save's rule is applied to each, as save applies it. A path it refuses is left, with save's why, and never folded;
+  absorb takes no `--path`. None changed: exit 0, `nothing to absorb`, nothing moved.
+- join absorb with the record's base, the snapshot's tree and the paths that pass:
+  - Absorbed: the folder's index is set to the new tip (gitio set_index); its files are untouched, so what was left
+    shows as unsaved. Exit 0, outcome `absorbed`. One line per folded hunk, `folded <path>:<start>,<count> into
+    <short id> <subject>`, then one per hunk or path left, `left <path>[:<start>,<count>]: <why>`. next: `ccwuji
+    save "<sentence>"` when anything is left, otherwise as status would give.
+  - NothingToFold: exit 3, the `left` lines, then `nothing was folded`; nothing moved. next: `ccwuji save
+    "<sentence>"`, which keeps the fix as a commit of its own.
+  - OwnMerge or Mismatch: exit 3, join's reason, nothing moved; next: `ccwuji save "<sentence>"`.
+- JSON `from`, `to`, `folded` [{path, start, count, commit, into}], `left` [{path, start, count, why}] (start and
+  count null for a path left whole).
+- A kill between join's op and the index move leaves a pending move: the detector knows `absorb` (03 item 3), and
+  finishes it with set_index to the op's new tip, never with move_folder, so no file is touched. status reports it
+  with next `ccwuji absorb`, which finishes it first. Its undo is a save's (04).
+
 ## Tests
-ZUT: the `next:` choice over the state table; rendering both forms.
+ZUT: the `next:` choice over the state table; rendering both forms; absorb's lines and next for each answer.
+ZIT (cli zone, ADR 0049): absorb in a request folder of two saved commits folds a fix into each, leaves a new line
+unsaved, keeps every file as it was, and its undo puts the index back with the files unchanged; a kill between the
+op and the index move is finished by the next absorb.
 RIT (Nagatha, cli_rit): each verb in a request folder made by the landing verbs; status in a folder with a paused join.

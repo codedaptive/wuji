@@ -188,6 +188,54 @@ join is a plain one and carries no partner's work onto the zone.
   - The zone does not move, and Z is used even when the zone has moved since: the request's next join meets the
     zone's newer commits as any request does.
 
+## WO-join-10: absorb, a fix folded into the commit that last touched its lines (ADR 0049)
+`absorb(git, zone, request_ref, base: &Oid, tree: &Oid, paths: &[String], actor) -> Result<AbsorbAnswer,
+JoinRunError>`. The caller holds `join-<zone>`, has run recover and has finished any pending folder move. `base` is
+the folder record's base, `tree` the snapshot's tree, and `paths` the changed paths save's rule lets through
+(SPEC-cli 02); join folds within them and reads no folder.
+- **The own commits.** T is the request ref's tip. The own commits are gitio rev_list(base, T), oldest first. Those
+  the zone's tip (`refs/heads/zone/<zone>`) holds are not rewritten, since a join already gave them to the zone;
+  the rest, R, may take a fold. One of R with more than one parent: OwnMerge {commit}, nothing read further.
+- **Which paths.** Each of `paths` whose entries differ between T's tree and `tree`. A path is left whole, with why,
+  when it is not a file or an executable file of the same kind on both sides: `a new file`, `a deleted file`, `a
+  changed file kind` (a link or a nested repository among them). So is one either side of which holds a NUL byte in
+  its first 8000 bytes, as git tells binary: `not a text file`.
+- **The line diff.** join's own, pure: lines end at `\n`, the last may lack one, and the hunks are a shortest edit
+  script's runs of changed lines (Myers, as git's default diff). Blobs are read with gitio object_bytes, as stored.
+- **Line origins.** Each line of T's version of a path has the own commit that last made it, or none. They are
+  computed oldest first over all the own commits: a path's version at base gives every line none; each commit's
+  version, diffed against its parent's, gives its inserted lines that commit and keeps the rest. A missing version
+  is an empty file.
+- **Each hunk's home.** The hunks are the line diff of T's version against `tree`'s.
+  - A hunk that replaces or deletes lines goes to C when every such line's origin is C and C is in R.
+  - A pure insertion goes to C when the lines on both sides of it in T (those that exist) have origin C in R.
+  - Any other hunk is left: `no commit of this request touched these lines` (an origin none, or no line on either
+    side), `the commit that last touched these lines is already in the zone`, or `more than one commit of this
+    request last touched these lines`.
+- **Nothing to fold:** no hunk has a home. NothingToFold {left}; nothing written.
+- **The rewrite, in the store.** The commits of R older than the oldest home stay as they are. From it on, each
+  commit is replayed onto the rewritten one before it, as WO-join-1's fallback replays (merge attributes from T). A
+  home is then given its hunks: a three-way merge (merge_tree, `--merge-base` T) of the replayed commit with X, where
+  X is T's tree with each path's version that has those hunks applied (gitio tree_with_blobs). With `--merge-base`
+  git takes trees for both sides. Messages, authors and trailers are kept, the change ID among them. No ref moves
+  and no hook runs.
+  - **A conflict leaves hunks, never the whole fix.** git's merge conflicts on changes to adjacent lines, so a fix
+    beside a later commit's change cannot go into an earlier one. A fold into C that conflicts leaves C's hunks in
+    the conflicted files. A replay of a later commit D that conflicts leaves, of the homes before D, every hunk in
+    D's conflicted files. The why is `folding into <commit> conflicts with a later commit of this request`. The
+    rewrite is then made again without them. Each round leaves at least one hunk, so it ends, at worst in
+    NothingToFold.
+  - **The check.** The new tip's tree must equal T's tree with every folded hunk applied (tree_with_blobs).
+    Otherwise Mismatch {paths}, a refusal; nothing moved.
+- **The op.** One op of kind `absorb`, through oplog's apply, moves the request ref from T to the new tip, key
+  `absorb:<request ref>:<T>:<new tip>`, actor the caller's. A ref moved since T: the op's failure, nothing moved.
+- **The answer.** `Absorbed {from, to, folded: Vec<Fold>, left: Vec<Left>}`. `Fold {path, start, count, commit,
+  into}` names a hunk by the folder's lines, as a unified diff's new side names them (count 0: lines deleted after
+  line `start`), the own commit it went to and that commit's rewritten id. `Left {path, start: Option, count:
+  Option, why}`, with no lines for a path left whole. NothingToFold carries the same `left`.
+- The folder is the caller's: its files already hold every hunk, so only its index moves, to the new tip (SPEC-cli
+  02). join does not depend on folders.
+
 ## Tests
 ZUT: commit selection, overlap computation, resolution keying, the stop-after-rebase and paused-state decisions as data.
 RIT (Nagatha): fast-forward join; a zone moved under a request rebases and stops; a conflict lists files,
@@ -196,3 +244,9 @@ ZIT (join zone, ADR 0047): a request partner's side is its branch tip; it is rea
 gone, when the zone holds its tip, and when it holds the joining request's own commits, whose join then keeps every
 one of them; release_partners onto Z, with and without commits of its own, and a conflicted release that moves
 nothing.
+ZUT (ADR 0049): the line diff and the line origins as data; each hunk's home (one commit, an insertion between two
+lines of one commit, a line from before the base, a line of a commit the zone holds, lines of two commits).
+ZIT (join zone, ADR 0049): a request of three commits takes a fix to the first commit's lines and a fix to the
+third's, every commit keeps its change ID, and the new tip's tree is the old one plus both fixes; a new line beside
+no one commit's lines is left; an executable file keeps its kind; a fix beside a later commit's change is left and
+the rest still folds; a request whose commits the zone holds folds nothing into them.

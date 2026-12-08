@@ -42,6 +42,9 @@
    plain rebase, whether join's or resolve's, finishes the record's `base` rewrite first, as finish_pending_move
    already does for a joined partner request. The new base is the one the rebase op recorded, read through join's
    reader. An undo of such a rebase puts the recorded old base back.
+   An absorb's move (02, ADR 0049) is one more kind the detector knows: the last mover an `absorb` op, or an undo
+   of one. Either is finished by gitio set_index to the tip the op left the branch at, never by move_folder, since
+   an absorb never touches the files; the record's base is not rewritten.
 
 ## ccwuji resolve
 - First run in a paused join: join resolve writes the conflicted files with markers into the folder; paths it
