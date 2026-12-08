@@ -7,12 +7,14 @@
 //! repeat, a new message on an unchanged zone a new commit with the same change ID); would_merge_with_cases checks
 //! ordered clean and conflicting squashes without writes; commit_hook_cases checks gitio::HookedCommitRefusal
 //! refusals (a repeat that would be Same included), a commit-msg edit kept with Same on a repeat, unreadable
-//! messages, and no hooks for Nothing or Conflicted.
+//! messages, and no hooks for Nothing or Conflicted; info_attributes_cases checks union merges from info/attributes.
 
 #[path = "squash_zit/commit_hook_cases.rs"]
 mod commit_hook_cases;
 #[path = "squash_zit/fixture.rs"]
 mod fixture;
+#[path = "squash_zit/info_attributes_cases.rs"]
+mod info_attributes_cases;
 #[path = "squash_zit/message_cases.rs"]
 mod message_cases;
 #[path = "squash_zit/read_squash_cases.rs"]

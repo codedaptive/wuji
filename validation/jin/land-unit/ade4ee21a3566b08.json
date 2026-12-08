@@ -55,10 +55,10 @@
     "level": "unit"
   },
   "code": {
-    "after": "e1fdfd011ed32ead5fa78ca5f129d81841db9ae1179df414dcd84224f1fa9018",
-    "before": "e1fdfd011ed32ead5fa78ca5f129d81841db9ae1179df414dcd84224f1fa9018",
+    "after": "883255b76b4dc1836b1ee2f59ed07bdcbf22138be1d39b9160c4b97ea47e78c8",
+    "before": "883255b76b4dc1836b1ee2f59ed07bdcbf22138be1d39b9160c4b97ea47e78c8",
     "clean": true,
-    "commit": "049de6dfb5e8d6aec3eb03d4bcfbfb29ce65e667",
+    "commit": "04d74fe8dae131821b9177fa6c37a66f35b0ea3a",
     "cover": "package",
     "files": {
       ".gitattributes": "80a5ca22cdb8f60cda37e75c7f4119843298c12bd60c84c9b8f3c1d6b7c94ba2",
@@ -687,8 +687,8 @@
       "crates/land/src/evidence/evidence_file.rs": "eaa063358a74b10ef743adbf165e85cde22f055f222c3a2348fa63bb4a5a3129",
       "crates/land/src/evidence/evidence_for.rs": "1b5c40cbad7d678cd0858a6e91616868cf7ec5d852008d3c6479d53951630af8",
       "crates/land/src/evidence/evidence_gap.rs": "1fa6522bf39994d7c72f0e41824b1481c6179c6bf39178dde11e2626928d2ba7",
-      "crates/land/src/evidence/evidence_items_text.rs": "67a9d953c143c2bf509268a1443d60b34b29455c3b534079d29a17f54b9d050b",
-      "crates/land/src/evidence/evidence_items_text_tests.rs": "d985ed36b7d5829b65b7f2cd75479a59616363573d838231fc7366337c167dd1",
+      "crates/land/src/evidence/evidence_items_text.rs": "dba6b1dc1d084e51d8bbd7a61e6fbd08683355b82cb3fbcb19f0bba300f91720",
+      "crates/land/src/evidence/evidence_items_text_tests.rs": "a3be252ed8c7c2c4f96bb2fbf961548197dcd2790750bd7ca0bf8a31de777f07",
       "crates/land/src/evidence/evidence_prefix.rs": "9de97c239839034ce4b7adfb50619d5d0f4acbb140e749241db442cf3759971d",
       "crates/land/src/evidence/evidence_prefix_tests.rs": "d9ac98d1978c8f4661450f4fc80714daf7fab2434422ba0ef5158d1648032f90",
       "crates/land/src/evidence/evidence_record.rs": "4b5c677d2a081f9e5ee05360c1e80c23c558c449a721b4a4dcfcec4e446bed6e",
@@ -1161,9 +1161,10 @@
       "crates/land/tests/squash_part_zit/not_moved_cases.rs": "9bbe6d4f2a9bcbd8a4edb26d3ed6c37ca557146efcb1c263b2f46923b83047e0",
       "crates/land/tests/squash_part_zit/refusal_cases.rs": "4e838d644389549f0c03aa4f6c6147e327a0cd31996844e723e5eaf75bfb335d",
       "crates/land/tests/squash_part_zit/reorder_cases.rs": "f053df0af29a542cca87a383d0f339994eb49084099ebcbc4459b173de3c74d3",
-      "crates/land/tests/squash_zit.rs": "770716c924dc52a6a9d63b3687b70aeedb8ee3acef176116d5a34c54a8cd9cf2",
+      "crates/land/tests/squash_zit.rs": "00cfeaa15efd2b63821a9fe61db0749c1902edb649903c783d5adf89d13cf982",
       "crates/land/tests/squash_zit/commit_hook_cases.rs": "985e308eb9880620f92fc370f36359a8aeb4d91a71512d1cc3aa39a78b5b03e5",
       "crates/land/tests/squash_zit/fixture.rs": "f815f577ef5e38afc2b4aec7c0ea04e49d751d8716a66354fc184a6e72f91f79",
+      "crates/land/tests/squash_zit/info_attributes_cases.rs": "7c8cf1d31c43a6776267611303017ac89d280c061ed5567dbfd11eae33ec68d6",
       "crates/land/tests/squash_zit/message_cases.rs": "257aff9928feb130ac0a3ea22282ea36ab687c22f4646ba2797eb9592cf3c73d",
       "crates/land/tests/squash_zit/read_squash_cases.rs": "a1b6d9f6d47821dc20b869e01d7db2dce5e1dc8255fa3df0c93b8049e728adf4",
       "crates/land/tests/squash_zit/resquash.rs": "c9cd12b1d10e71e97de7283d70d8a6221310a899c6fefa67879890fa25a07727",
@@ -1777,10 +1778,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "da40aa36a5d52e38",
+  "id": "ade4ee21a3566b08",
   "log": {
-    "chars": 40793,
-    "hash": "d7a1bd182004bf1f3a16a29fc68647da857eeb2e1011af4aafdc8f80e692048a"
+    "chars": 40253,
+    "hash": "569d04382d76233942923d2579d8e957405b7b3abacda4f3cedbaecc865dbcb7"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -1790,9 +1791,9 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "0fd4ddae16f956bec35c3fb8df34dfc9c8d5aa18a18477b2c1f2edc1552c9f71",
+  "signature": "6f727b22bf6070ed5a762eac762c8e66cb290d7569e4b9579aac2e110a29fa68",
   "tests": {
-    "earlier_list": "7ecd01cf80ecb30f",
+    "earlier_list": "f7411adecc131b54",
     "failed": 0,
     "failures": [],
     "list": "f7411adecc131b54",
@@ -1801,11 +1802,11 @@
     "skipped": 0
   },
   "time": {
-    "build_seconds": 34.38,
-    "cpu_seconds": 3.8,
+    "build_seconds": 0.73,
+    "cpu_seconds": 0.41,
     "load": null,
-    "started_ms": 1796711634509,
-    "wall_seconds": 40.530967584
+    "started_ms": 1796714076490,
+    "wall_seconds": 7.265406458
   },
   "tools": {
     "git": "2.56.0",
