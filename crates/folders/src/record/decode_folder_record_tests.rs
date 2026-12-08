@@ -1,5 +1,6 @@
 //! decode_folder_record: the round trip over many records, attempt numbers across their range, free key order
-//! and whitespace, and each refusal with the key or value it names.
+//! and whitespace, "volume", "partners" and "merge" accepted and dropped from the answer, and each refusal with
+//! the key or value it names.
 
 use gitio::Oid;
 
@@ -249,4 +250,33 @@ fn attempt_record_without_a_request_is_refused() {
         refused(&kind_with("attempt", Some("\"1\""), "null")),
         "an attempt record has request null; it must name the request"
     );
+}
+
+#[test]
+fn volume_partners_and_merge_are_accepted_and_dropped() {
+    let merge = zone_with("", "").replace(
+        "\"parent\":null",
+        "\"parent\":null,\"merge\":{\"base\":\"dddddddddddddddddddddddddddddddddddddddd\",\
+         \"partners\":[\"p:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"]}",
+    );
+    let partners = kind_with("request", None, "\"rj7\"").replace(
+        "\"parent\":null",
+        "\"parent\":null,\"volume\":\"7\",\"partners\":[\"p:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\
+         \"q/r2:cccccccccccccccccccccccccccccccccccccccc\"]",
+    );
+    let request = FolderRecord {
+        kind: FolderKind::Request,
+        zone: "folders".into(),
+        request: Some("rj7".into()),
+        base: oid(BASE),
+        work_order_paths: vec![],
+        needed_paths: vec![],
+        parent: None,
+    };
+    for (name, text, expected) in [
+        ("zone merge", merge, records().swap_remove(0)),
+        ("request volume and partners", partners, request),
+    ] {
+        assert_eq!(decode_folder_record(&text), Ok(expected), "{name}");
+    }
 }
