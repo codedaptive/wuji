@@ -10,7 +10,8 @@ use crate::{RefusedPath, SaveRule, SavedChange, SavedPath};
 /// `allowed` is not empty and the path is not at or under it, the why is "outside the request's paths" (this check
 /// comes first). Else an added or modified path that refusing_pattern refuses has the why "matches <pattern>"; a
 /// deletion is never checked against the patterns. Every other path passes.
-pub(crate) fn refused_paths(rule: &SaveRule, saved: &[SavedPath]) -> Vec<RefusedPath> {
+/// Public: save uses it, and so does ccwuji absorb (SPEC-snapshot WO-snapshot-3; SPEC-cli 02).
+pub fn refused_paths(rule: &SaveRule, saved: &[SavedPath]) -> Vec<RefusedPath> {
     saved
         .iter()
         .filter(|entry| !at_or_under(&entry.path, &rule.named))
