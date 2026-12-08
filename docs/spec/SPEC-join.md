@@ -105,6 +105,11 @@ stops after a rebase.
   - `holds this request's own work`: among the commits the side holds and this zone's tip does not, one carries
     this request's Wuji-Request and Wuji-Zone trailers. Merged in, those commits would sit under the request, and
     the replay of its own commits would drop them as already present, so they would never reach the zone.
+  - `holds a commit whose trailers cannot be read`: among those commits, none carries this request's trailers, but
+    one has a malformed Change-Id. oplog's reader then refuses the whole message (WO-oplog-4), so join cannot tell
+    whether that commit is this request's own work. The side is taken as its zone's tip, never guessed at, so the
+    rule above cannot miss own work. The partner's other unjoined work waits until that commit is mended. Like the
+    rule above, it applies only to a join, never to the cut.
 
   The cut reads sides by this rule; a new request has no commits of its own, so only `joined or gone` can apply
   there. join_on_base reads every partner's side by it, where it read `refs/heads/zone/<partner>` alone; a zone
@@ -113,8 +118,10 @@ stops after a rebase.
   is answered beside the answer, as `as_zone` [{zone, request, why}], so the cli can say so. The paused state and the
   op values (WO-join-7) keep each partner's `request`.
 - **`join_on_base_with(git, folder, zone, request_ref, &RequestBase, names, actor)`** (ADR 0047), beside
-  join_on_base. `names`, never empty, are the partners this join merges with, each `{zone, request: Option}`, in
-  order; the harness passes them, so a member can read a partner's request that opened after its own cut.
+  join_on_base. `names` are the partners this join merges with, each `{zone, request: Option}`, in order; the
+  harness passes them, so a member can read a partner's request that opened after its own cut. Empty `names` mean
+  the record's own partners, so join_on_base_with with none is join_on_base: an empty list never drops the
+  record's partners, which only release_partners does (WO-join-9).
   - Each side is read by the rule above. A partner whose side the zone already holds is dropped, as
     make_partner_merge drops one.
   - The rest are compared with the record's partners by name, order and side. All the same, with the zone unmoved,
@@ -129,8 +136,9 @@ stops after a rebase.
   - `partner_side(git, partner: &PartnerName, joining: Option<&Joining>) -> Result<PartnerSide, JoinRunError>`
     reads one side by the rule above. `Joining {zone, request, zone_tip}` is the request whose own work the side
     must not hold; None is the cut, where only `joined or gone` applies. `PartnerSide {tip, as_zone:
-    Option<String>}`, the why when the side is the zone's tip in place of the request's. status's `partner_moved`
-    and the cut call it.
+    Option<String>}`: here `as_zone` is the why alone, one string, Some when the side is the zone's tip in place of
+    the request's. It is not BaseJoinWith's `as_zone` below, a list of AsZone {zone, request, why}, one for each
+    partner so read; both keep their names as built. status's `partner_moved` and the cut call it.
   - join_on_base_with answers `BaseJoinWith {answer: BaseJoinAnswer, as_zone: Vec<AsZone {zone, request, why}>}`.
     join_on_base and make_partner_merge keep their answers; make_partner_merge reads no side, so the cut takes
     as_zone from partner_side. cli calls join_on_base_with whenever the record has partners or `--with` is given,
@@ -199,9 +207,10 @@ join is a plain one and carries no partner's work onto the zone.
 JoinRunError>`. The caller holds `join-<zone>`, has run recover and has finished any pending folder move. `base` is
 the folder record's base, `tree` the snapshot's tree, and `paths` the changed paths save's rule lets through
 (SPEC-cli 02); join folds within them and reads no folder.
-- **The own commits.** T is the request ref's tip. The own commits are gitio rev_list(base, T), oldest first. Those
-  the zone's tip (`refs/heads/zone/<zone>`) holds are not rewritten, since a join already gave them to the zone;
-  the rest, R, may take a fold. One of R with more than one parent: OwnMerge {commit}, nothing read further.
+- **The own commits.** T is the request ref's tip. The own commits are gitio first_parent_list(base, T): T's
+  first-parent line back to base, oldest first, the line the line origins below are read along. Those the zone's
+  tip (`refs/heads/zone/<zone>`) holds are not rewritten, since a join already gave them to the zone; the rest, R,
+  may take a fold. One of R with more than one parent: OwnMerge {commit}, nothing read further.
 - **Which paths.** Each of `paths` whose entries differ between T's tree and `tree`. The caller's paths come from
   gitio changed_files, which lists only entries that differ and never a folder, so a path the same on both sides
   does not arrive; join may still skip a file whose blob ids match. Each side's kind is read with gitio
@@ -257,10 +266,12 @@ the folder record's base, `tree` the snapshot's tree, and `paths` the changed pa
 ZUT: commit selection, overlap computation, resolution keying, the stop-after-rebase and paused-state decisions as data.
 RIT (Nagatha): fast-forward join; a zone moved under a request rebases and stops; a conflict lists files,
 writes markers, resolves and joins; `merge=union` merges clean; a kill mid-join recovers and a repeat finishes once.
+ZUT (ADR 0047): the partner side's whys in their order as data, a side holding a commit whose trailers cannot be read
+among them.
 ZIT (join zone, ADR 0047): a request partner's side is its branch tip; it is read as its zone's tip when its branch is
 gone, when the zone holds its tip, and when it holds the joining request's own commits, whose join then keeps every
-one of them; release_partners onto Z, with and without commits of its own, and a conflicted release that moves
-nothing.
+one of them; join_on_base_with with empty names joins as join_on_base, the record's partners kept; release_partners
+onto Z, with and without commits of its own, and a conflicted release that moves nothing.
 ZUT (ADR 0049): the line diff and the line origins as data; each hunk's home (one commit, an insertion between two
 lines of one commit, a line from before the base, a line of a commit the zone holds, lines of two commits); the
 check's Mismatch as data, since only a fault reaches it (no ZIT).
