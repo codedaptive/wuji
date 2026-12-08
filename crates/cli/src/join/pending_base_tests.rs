@@ -91,8 +91,10 @@ type Row = (&'static str, Vec<ValuedRecord>, MoveCause, Result<Option<RecordedBa
 
 #[test]
 fn pending_base_cases() {
-    let on_merge =
-        RecordedBase { base: oid(MERGE), partners: vec![RequestPartner { zone: "web".to_string(), tip: oid(WEB) }] };
+    let on_merge = RecordedBase {
+        base: oid(MERGE),
+        partners: vec![RequestPartner { zone: "web".to_string(), tip: oid(WEB), request: None }],
+    };
     let recorded = [("base_before", CUT_TEXT), ("base_after", ZONE_TEXT)];
     let of_rebase = "undo of join-rebase op op-5";
     let rows: Vec<Row> = vec![

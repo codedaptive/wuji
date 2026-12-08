@@ -48,7 +48,7 @@ fn op_base_cases() {
     let merge = r#"{"base":"3333333333333333333333333333333333333333","partners":[{"zone":"web","tip":"4444444444444444444444444444444444444444"}]}"#;
     let on_merge = RecordedBase {
         base: oid(MERGE),
-        partners: vec![RequestPartner { zone: "web".to_string(), tip: oid(WEB) }],
+        partners: vec![RequestPartner { zone: "web".to_string(), tip: oid(WEB), request: None }],
     };
     let rows: Vec<Row> = vec![
         (

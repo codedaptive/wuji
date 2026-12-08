@@ -6,7 +6,11 @@ use gitio::Oid;
 use super::partners_line;
 
 fn partner(zone: &str, c: char) -> RequestPartner {
-    RequestPartner { zone: zone.to_string(), tip: Oid::parse(&c.to_string().repeat(40)).expect("a valid oid") }
+    RequestPartner {
+        zone: zone.to_string(),
+        tip: Oid::parse(&c.to_string().repeat(40)).expect("a valid oid"),
+        request: None,
+    }
 }
 
 #[test]
