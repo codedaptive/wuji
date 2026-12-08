@@ -27,11 +27,13 @@ fn onto_missing_says_attributes_cannot_be_read() {
 }
 
 #[test]
-fn tip_missing_names_the_full_ref() {
-    assert_eq!(
-        JoinError::TipMissing("refs/heads/topic".to_string()).to_string(),
-        "tip ref refs/heads/topic does not exist (read by its full name)"
-    );
+fn tip_missing_names_the_tip() {
+    for (tip, expected) in [
+        ("refs/heads/topic", "tip refs/heads/topic does not exist"),
+        (ID, "tip 1111111111111111111111111111111111111111 does not exist"),
+    ] {
+        assert_eq!(JoinError::TipMissing(tip.to_string()).to_string(), expected, "tip={tip}");
+    }
 }
 
 #[test]
