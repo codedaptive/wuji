@@ -305,6 +305,13 @@ Their git commands and runner rules now say how ccvcslib answers, and gitio no l
   is read as an option. Where this column and Returns differ, Returns governs; flags that make it true are in scope.
 - The replay fallback (merge-tree + commit-tree per commit) is join's, not gitio's.
 - gitio never decides policy: no ref names, no expected-value choices of its own.
+- **Merge attributes** (ADR 0052). merge_tree and replay pass `--attr-source=<commit>` and shut out no attribute
+  file, so git reads every one it always reads, in its own order (gitattributes(5)), lowest first: the system file,
+  the user's file (`core.attributesFile`), the `.gitattributes` files of `<commit>`'s tree in place of the folder's,
+  and the repository's `info/attributes`, which wins over them all. `info/attributes` is read from the common
+  directory, so the main folder and every linked one read the same file, and a rule written only there (codeteam's
+  install writes `merge=union` there for its logs) holds for every merge Wuji makes. Wherever a spec says merge
+  attributes come from a commit, they are read this way.
 
 ## Commit hooks (on ccvcslib q74, ADR 0006)
 - `Git::commit_with_hooks(tree, parents, message, author, committer) -> Result<HookedCommitOutcome, GitError>`;

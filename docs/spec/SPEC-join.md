@@ -6,7 +6,9 @@ stops after a rebase.
 ## WO-join-1: replay in the store
 - `replay(base, tip, onto)`: gitio replay with `--attr-source=<onto>` when replay_available, else per commit of gitio rev_list(base, tip): merge_tree with
   `--merge-base=<parent>`, `--attr-source=<onto>`, onto the running tip; commit_tree with the original message,
-  author and trailers (change ID kept). Both paths read merge attributes from onto.
+  author and trailers (change ID kept). Both paths read merge attributes from onto, as gitio reads them (SPEC-gitio
+  WO-gitio-2, "Merge attributes"): onto's `.gitattributes` and the repository's `info/attributes` among them. So
+  does every merge below that reads them from a commit.
   The fallback refuses a commit whose author date is empty, naming it, before commit_tree: the date could not be
   handed back unchanged and the commit would be re-dated silently (WO-join-1c). Clean: the new tip. Conflicted: the commit, the conflicted tree and its
   files. Moves no ref. Messages and trailers are copied as they are; repairing a bad trailer is not replay's job.
@@ -74,7 +76,8 @@ stops after a rebase.
 ## WO-join-5: remembered resolutions and merge rules by path
 - On resolve, record per path: key = (base, ours, theirs blob ids), value = resolved blob, in
   `<common>/wuji/resolutions/`. In replay, a conflicted path whose key is known gets its remembered blob.
-- `merge=union` honoured through `--attr-source`. Paths whose attribute is `merge=wuji-regenerate` (or
+- `merge=union` honoured through `--attr-source`, wherever git reads it (WO-join-1): onto's `.gitattributes` or the
+  repository's `info/attributes`. Paths whose attribute is `merge=wuji-regenerate` (or
   `merge=mortar-regenerate`, its spelling before the rename; ADR 0027) (lock files) are taken from the onto side and
   listed as needing regeneration; Wuji runs no build.
 
@@ -285,3 +288,7 @@ by its lines' origin. A later home that replays empty would need earlier folds t
 changes only lines of an earlier home. The two fallbacks for a conflict in none of the hunks' files would need git
 to conflict outside the folded paths, but a fold and the replay after it change only those paths. Each guard still
 leaves at least one hunk, so the rewrite ends. Like the check's Mismatch, each is owed no ZIT.
+ZIT (join zone, ADR 0052): a join run in a linked folder replays a request onto a moved zone; both have added lines to
+one file, no commit holds a `.gitattributes`, and `merge=union` for that file is written only in the repository's
+`info/attributes`. The join rebases the request clean (Rebased) and the file keeps both sides' lines. Without that
+line, the same join answers Conflicted on the file.
