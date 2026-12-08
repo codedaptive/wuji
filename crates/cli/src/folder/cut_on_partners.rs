@@ -38,7 +38,7 @@ pub(crate) fn cut_on_partners(
     let zone_tip = tip_of(zone).map_err(refused)?;
     let partners = partners
         .iter()
-        .map(|name| Ok(Partner { zone: name.clone(), tip: tip_of(name)? }))
+        .map(|name| Ok(Partner { zone: name.clone(), tip: tip_of(name)?, request: None }))
         .collect::<Result<Vec<_>, FolderError>>()
         .map_err(refused)?;
     match make_partner_merge(setup.git, &zone_tip, &partners) {

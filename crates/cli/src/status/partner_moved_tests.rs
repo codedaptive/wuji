@@ -10,7 +10,7 @@ fn oid(c: char) -> Oid {
 }
 
 fn partner(zone: &str, c: char) -> RequestPartner {
-    RequestPartner { zone: zone.to_string(), tip: oid(c) }
+    RequestPartner { zone: zone.to_string(), tip: oid(c), request: None }
 }
 
 /// One row: its name, the recorded partners, their current tips and the names expected back.

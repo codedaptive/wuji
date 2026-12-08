@@ -41,7 +41,10 @@ fn rebased() -> BaseJoinAnswer {
         request_ref: REQUEST.to_string(),
         from: oid(TWO),
         to: oid(THREE),
-        base: RequestBase { base: oid(MERGE), partners: vec![Partner { zone: "web".to_string(), tip: oid(WEB) }] },
+        base: RequestBase {
+            base: oid(MERGE),
+            partners: vec![Partner { zone: "web".to_string(), tip: oid(WEB), request: None }],
+        },
     }
 }
 

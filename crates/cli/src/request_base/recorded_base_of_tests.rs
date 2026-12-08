@@ -23,16 +23,31 @@ fn recorded_base_of_cases() {
             RequestBase {
                 base: oid('a'),
                 partners: vec![
-                    Partner { zone: "web".to_string(), tip: oid('b') },
-                    Partner { zone: "api".to_string(), tip: oid('c') },
+                    Partner { zone: "web".to_string(), tip: oid('b'), request: None },
+                    Partner { zone: "api".to_string(), tip: oid('c'), request: None },
                 ],
             },
             RecordedBase {
                 base: oid('a'),
                 partners: vec![
-                    RequestPartner { zone: "web".to_string(), tip: oid('b') },
-                    RequestPartner { zone: "api".to_string(), tip: oid('c') },
+                    RequestPartner { zone: "web".to_string(), tip: oid('b'), request: None },
+                    RequestPartner { zone: "api".to_string(), tip: oid('c'), request: None },
                 ],
+            },
+        ),
+        (
+            "a request partner's request is carried",
+            RequestBase {
+                base: oid('a'),
+                partners: vec![Partner { zone: "web".to_string(), tip: oid('b'), request: Some("WO-x".to_string()) }],
+            },
+            RecordedBase {
+                base: oid('a'),
+                partners: vec![RequestPartner {
+                    zone: "web".to_string(),
+                    tip: oid('b'),
+                    request: Some("WO-x".to_string()),
+                }],
             },
         ),
     ];
