@@ -14,15 +14,14 @@ use oplog::PidProbe;
 use super::skip_refill::skip_refill;
 use super::{git_cone, read_record_and_partners, with_folders_lock, write_folder_record, zone_paths_record, FolderError};
 use crate::plan::sparse_paths;
-use crate::record::FolderRecord;
+use crate::record::{FolderRecord, RecordRead};
 
 /// Sets the zone folder at `folder` to hold `paths`: the zone's paths, its in-repo dependencies and the root build
 /// files, given by the caller and cleaned by sparse_paths, which refuses a bad path as Plan before anything runs.
-/// Under the folders lock, keyed `folders:zone-paths:<git dir>`: reads the folder's record and volume, refusing a
-/// worktree with none as NotAFolder and a record that is not a zone folder's as DifferentFolder; refuses a folder
-/// whose index has unmerged entries as NotSaved; then writes the record with work_order_paths set to the cleaned
-/// paths and needed_paths cleared, keeping the volume it read (a zone record has no partners), unless it already
-/// says so, and sets the cone to git_cone of those paths (top-level files left out, nested files as their parent
+/// Under the folders lock, keyed `folders:zone-paths:<git dir>`: reads the folder's record with its volume and
+/// merge, refusing a worktree with none as NotAFolder and a record that is not a zone folder's as DifferentFolder;
+/// refuses a folder whose index has unmerged entries as NotSaved; then writes the record with work_order_paths set
+/// to the cleaned paths and needed_paths cleared, keeping the volume and merge it read, unless it already says so, and sets the cone to git_cone of those paths (top-level files left out, nested files as their parent
 /// folder). Every refusal before the record is written leaves the
 /// record, index and files as they were; a git failure after it leaves the record naming the new paths, and a
 /// repeat with the same paths finishes the cone. Returns the record as it now is.
@@ -48,18 +47,18 @@ pub fn set_zone_paths(
     let git_dir = git.git_dir(folder).map_err(FolderError::Git)?;
     let common = git.common_dir().map_err(FolderError::Git)?;
     with_folders_lock(git, &common, &format!("folders:zone-paths:{}", git_dir.display()), pids, || {
-        let (existing, volume, _) = read_record_and_partners(&git_dir)?.ok_or_else(|| FolderError::NotAFolder {
+        let read = read_record_and_partners(&git_dir)?.ok_or_else(|| FolderError::NotAFolder {
             path: folder.to_path_buf(),
             reason: "a worktree with no Wuji folder record".to_string(),
         })?;
-        let record = zone_paths_record(folder, &existing, &cone)?;
+        let record = zone_paths_record(folder, &read.record, &cone)?;
         if skip_refill(&git.status_paths(folder).map_err(FolderError::Git)?) {
             return Err(FolderError::NotSaved {
                 path: folder.to_path_buf(),
             });
         }
-        if record != existing {
-            write_folder_record(&git_dir, &record, volume, &[])?;
+        if record != read.record {
+            write_folder_record(&git_dir, &RecordRead { record: record.clone(), ..read })?;
         }
         git.sparse_set(folder, &git_cone(git, folder, &record.base, &record.work_order_paths)?)
             .map_err(FolderError::Git)?;

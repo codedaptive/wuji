@@ -1,5 +1,5 @@
 //! Makes a request's folder on a given base: its branch and a sparse worktree at that commit, the record holding
-//! the base and the partner zones merged into it.
+//! the base and the partners (zones, or requests of them) merged into it.
 //! No unit test: it takes a lock, appends to the op log, runs git and writes files. other_base_refusal_tests and
 //! repeat_decision_tests cover its decisions. tests/folders/partner_base.rs covers, in a throwaway repository: a
 //! folder made on a merge commit with a partner, and on the zone tip with none, its branch and HEAD at the base and
@@ -15,12 +15,13 @@ use super::other_base_refusal::other_base_refusal;
 use super::read_record_and_partners::read_record_and_partners;
 use super::with_folders_lock::with_folders_lock;
 use super::{existing_folder, repeat_decision, FolderError, FolderSetup, Repeat};
-use crate::plan::{request_branch, sparse_paths, zone_branch};
+use crate::plan::{check_partner, request_branch, sparse_paths, zone_branch};
 use crate::record::{FolderKind, FolderRecord, RecordedBase};
 
 /// Makes the folder for `request` in `zone` at setup.path, holding `paths` (the work order's paths), on
-/// base.base, recording base.partners (the partner zones merged into it, in order), and returns its record. The
-/// names, each partner's zone name (zone_branch) and the cone are checked first, each refused as Plan. Under the
+/// base.base, recording base.partners (the partners merged into it, in order: zones, or requests of them), and
+/// returns its record. The names, each partner's names (check_partner: its zone, and its request when it names one)
+/// and the cone are checked first, each refused as Plan. Under the
 /// folders lock, keyed `folders:make:req/<zone>/<request>`: reads zone/<zone>'s tip (absent: ZoneBranchMissing);
 /// zone/<zone> stays the record's parent while the record's base is base.base. When the folder at setup.path is
 /// this request's (repeat_decision Same), its recorded base and partners are compared with `base` first
@@ -46,7 +47,7 @@ pub fn make_request_folder_on(
     let rb = request_branch(zone, request).map_err(FolderError::Plan)?;
     let cone = sparse_paths(paths, &[]).map_err(FolderError::Plan)?;
     for partner in &base.partners {
-        zone_branch(&partner.zone).map_err(FolderError::Plan)?;
+        check_partner(partner).map_err(FolderError::Plan)?;
     }
     let git = setup.git;
     let common = git.common_dir().map_err(FolderError::Git)?;
@@ -89,7 +90,7 @@ fn repeat_refusal(
         return Ok(None);
     }
     let git_dir = setup.git.git_dir(&setup.path).map_err(FolderError::Git)?;
-    let partners = read_record_and_partners(&git_dir)?.map(|(.., partners)| partners).unwrap_or_default();
+    let partners = read_record_and_partners(&git_dir)?.map(|read| read.partners).unwrap_or_default();
     if base.partners.is_empty() && base.base == *tip && partners.is_empty() {
         return Ok(None);
     }

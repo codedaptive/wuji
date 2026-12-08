@@ -1,11 +1,14 @@
-//! One partner zone merged into a request folder's base.
-//! A bare type; encode_record_and_partners_tests and decode_record_and_partners_tests exercise it.
+//! One partner merged into a folder's base: a zone, or one open request of a zone.
+//! A bare type; partner_item_tests, partner_text_tests and the record encode and decode tests exercise it.
 
 use gitio::Oid;
 
-/// The partner zone `zone` and the commit `tip` of it that was merged in.
+/// A partner is the zone `zone`, or one open request of it when `request` names that request. `tip` is the commit
+/// merged in: the zone's tip for a zone partner; for a request partner, the request branch's tip, or the zone's tip
+/// when the request has joined or gone or holds its own work (SPEC-join WO-join-6).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RequestPartner {
     pub zone: String,
+    pub request: Option<String>,
     pub tip: Oid,
 }

@@ -25,8 +25,8 @@ use crate::record::{FolderRecord, RequestPartner};
 /// check_before_make's refusals (a different folder, the branch checked out elsewhere, free disk under the floor)
 /// all before the branch is made: makes the branch through make_branch under `common`, adds the worktree detached
 /// at `tip`, points its HEAD at the branch, then fill_folder writes git's lock file, then the record with the
-/// folder's volume and `partners`, and fills the folder. A refill leaves the record file as it is, volume and
-/// partners included, and writes no lock file. The caller holds the folders lock and has run oplog::recover.
+/// folder's volume, `partners` and no merge, and fills the folder. A refill leaves the record file as it is,
+/// volume, partners and merge included, and writes no lock file. The caller holds the folders lock and has run oplog::recover.
 pub(crate) fn make_or_refill(
     setup: &FolderSetup,
     common: &Path,
