@@ -62,12 +62,13 @@ It sits beside after_publish, which is unchanged. Request folders are not moved 
 origin at its join, as after any publish.
 
 ## Tests
-- ZUT: the hotfix's read decisions (repeat, not on origin, no rule, evidence missing) as data; integration follows or
+- ZUT: the hotfix's read decisions (repeat, not on origin, evidence missing) as data; integration follows or
   stays.
 - ZIT (land zone): a hotfix with no batch moves origin and integration and pushes the hotfix's evidence refs to a
   throwaway bare remote; with a batch in flight it moves origin only, and that batch's publish then answers
   OriginMoved and lands again on the new origin; a hotfix whose parent is not origin's tip, or that lacks the hotfix
-  names, moves nothing; a remote moved by someone else is taken in without a back-out; a kill between the steps,
+  names, moves nothing; with no rule, or no hotfix list, it answers NoRule before reading anything and moves
+  nothing; a remote moved by someone else is taken in without a back-out; a kill between the steps,
   then a repeat, finishes once; after_hotfix replays a zone onto the new origin.
 - RIT (Nagatha): through the binary with the guard installed: `ccwuji publish-hotfix` passes the guard with only the
   hotfix names recorded, and a direct `git push` of the same commit to origin is still refused.

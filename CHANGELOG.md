@@ -4,6 +4,16 @@ What each version of Code Chi Wuji does, for the people and agents who use it. V
 
 Versions up to 0.3.0 shipped before the project took the Code Chi Wuji name, with the program under an earlier name. The entries below are written with today's command, `ccwuji`; the verbs, flags, output and exit codes are as each version had them.
 
+## 0.7.0
+
+**A zone's squash can take one fix, or leave out work that waits.**
+
+### Landing
+
+- **`ccwuji squash <zone> --fix <request>`** makes the squash that is out again from its own source with that request's fix folded in, once the request has joined the zone. It prints `folded <request> into <change ID>`. When the zone had to be put in a new order for it, it also names the zone's move, and `--json` gives it as `zone_move`.
+- **`ccwuji squash <zone> --without <request>...`** squashes the zone's joined work less the named requests, which are held back above the squash's source while they wait on another zone. It prints `held back <request>, ...`.
+- Either way, a commit that cannot be put in the new order is a conflict (exit 1) that names the commit, its request and its files, and says which squash to make instead. A request that has not joined the zone, a landing in flight, or a merge inside the zone refuses (exit 3) with nothing moved. No evidence carries over to the new squash: review it again.
+
 ## 0.6.0
 
 **An evidence item can name alternatives, and a repository's own merge attributes count.**
