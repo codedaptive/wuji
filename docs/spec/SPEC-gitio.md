@@ -6,11 +6,14 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 
 ## Step 2: gitio asks ccvcslib (ADR 0003)
 - **The pin.** The workspace depends on `ccvcslib = { git = "https://github.com/codedaptive/ccvcslib", tag =
-  "v0.6.2" }`. Only gitio uses it. ccvcslib's `docs/spec/SPEC-wuji-questions.md` at that tag is the contract for
+  "v0.6.6" }`. Only gitio uses it. ccvcslib's `docs/spec/SPEC-wuji-questions.md` at that tag is the contract for
   each question below; this spec does not repeat it. v0.6.0 is the first tag whose atomic push (q69a) carries the
   operation label and whose `files_as_tree` (q57) takes a partial copy's files ("An atomic push" and
   "`snapshot_tree_excluding`" below, ADR 0036); v0.6.1 reapplies no sparse checkout (q61, q74); v0.6.2 stops a git
-  call given up on for being stuck or past its total limit with its whole process group.
+  call given up on for being stuck or past its total limit with its whole process group. v0.6.5 never stops a
+  bounded git write (read-tree, update-index, checkout-index, write-tree) as stuck, only at its total limit; it adds
+  sparse_off (q85), which gitio does not call yet ("A whole folder" below). In v0.6.6 a stopped sparse_off fill
+  leaves no index, so a repeat writes every file.
 - **What gitio is now.** gitio keeps Wuji's types (`Oid`, `GitError`, the typed answers) and the operations below,
   with their names and with the Returns of the tables further down. Each operation asks the ccvcslib question
   named in the table and converts the answer. gitio builds no git argument list. It reads two texts of git's
