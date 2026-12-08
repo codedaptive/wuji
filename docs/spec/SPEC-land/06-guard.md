@@ -68,9 +68,13 @@ binary; the decision is a pure function in land.
 - A hotfix (11-hotfix.md, ADR 0048): `guard_decide_with_hotfix(hook, input, refs, op_moves, rule, hotfix_rule:
   Option<&HotfixRule>, evidence) -> GuardVerdict`, beside guard_decide_with_evidence, is that function with one
   difference. An origin line it would refuse for missing `publish` items passes when hotfix_rule is set and every
-  one of its items holds for the commit, by the same rule. With no rule the line is refused as before, whatever
-  names it carries. The refusal names the `publish` items that do not hold, an item with alternatives as `one of
-  <a>, <b>`.
+  one of its items holds for the commit, by the same rule. With no evidence rule (`rule` None) the line is refused
+  as before, whatever names it carries, hotfix names included: the hotfix list stands in only for missing
+  `publish` items. With no hotfix rule (`hotfix_rule` None) every line is decided exactly as
+  guard_decide_with_evidence decides it. The refusal, here as in guard_decide_with_evidence, names the `publish`
+  items that do not hold, in text as 10 "The rule" says: an item with alternatives as `one of <a>, <b>`, and the
+  items separated by `; ` when any of them has alternatives (`without the publish evidence one of ccjin-proven,
+  g7-passed; docs`).
   Every other line is decided as before. The cli's guard-hook calls it in
   place of guard_decide_with_evidence, passing the config's hotfix list, so a hotfix's push and its local move pass
   the guard with only the hotfix names recorded.

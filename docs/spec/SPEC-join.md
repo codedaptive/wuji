@@ -268,3 +268,8 @@ ZIT (join zone, ADR 0049): a request of three commits takes a fix to the first c
 third's, every commit keeps its change ID, and the new tip's tree is the old one plus both fixes; a new line beside
 no one commit's lines is left; an executable file keeps its kind; a fix beside a later commit's change is left and
 the rest still folds; a request whose commits the zone holds folds nothing into them.
+No test (ADR 0049): three guards of the rewrite that no repository a test can build reaches, because a hunk is homed
+by its lines' origin. A later home that replays empty would need earlier folds to make its whole change, but a fold
+changes only lines of an earlier home. The two fallbacks for a conflict in none of the hunks' files would need git
+to conflict outside the folded paths, but a fold and the replay after it change only those paths. Each guard still
+leaves at least one hunk, so the rewrite ends. Like the check's Mismatch, each is owed no ZIT.

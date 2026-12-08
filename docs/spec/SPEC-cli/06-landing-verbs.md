@@ -54,8 +54,11 @@
   - An item with alternatives (SPEC-land 10 "The rule", ADR 0051). Wherever the lines above name a missing name
     (EvidenceMissing, OriginUnevidenced, the guard's refusal, `evidence list`), such an item reads `one of <a>, <b>`.
     Its next records any one of them: `record one of <a>, <b> with ccwuji evidence add <name> <commit> --actor
-    <name>`. A plain name reads as before. JSON keeps the item as written (`a|b`) in `missing` and in `name`. Items
-    are compared as written, so an item in both lists is listed once, under land.
+    <name>`. A plain name reads as before. A line that lists several items (EvidenceMissing, OriginUnevidenced, the
+    guard's refusal) separates them by `, `, or by `; ` when any of them has alternatives (SPEC-land 10 "The
+    rule"): `<commit> lacks the evidence approval; one of ccjin-proven, g7-passed, so ...`. JSON keeps the item as
+    written (`a|b`) in `missing` and in `name`. Items are compared as written, so an item in both lists is listed
+    once, under land.
   - A word that names no commit (`evidence add` or `list`): exit 3, `"<word>" names no commit in this repository;
     nothing was read or recorded`. Usage (exit 2): a missing name or commit, an unknown option, a word after the
     commit, a flag with no value or given twice, an empty `--file`, `--file <path>` naming no file or one that

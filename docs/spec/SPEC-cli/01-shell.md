@@ -29,11 +29,15 @@
    build_dirs: [...], cap_bytes, floor_bytes, formatter: {command: [...], timeout_seconds} | null,
    evidence: {land: [...], publish: [...]}, save_refuse: [<pattern>...]} (the last two: ADR 0031).
 - `evidence` is the rule of SPEC-land 10. It has no default: without it land and publish refuse. `ccwuji init`
-  writes it from repeatable `--require-land <name>` and `--require-publish <name>`, or both lists empty from
-  `--require-none` (refused with either of the others, exit 2). Its optional `hotfix` list (SPEC-land 10 and 11,
-  ADR 0048) comes from repeatable `--require-hotfix <name>`, and `--require-none` writes it empty too; with no
-  `hotfix` key, `ccwuji publish-hotfix` is refused (NoRule). A config written before ADR 0031 has no rule;
-  `ccwuji init ... --require-... --replace` adds one.
+  writes it from repeatable `--require-land <name>` and `--require-publish <name>`, or every list empty from
+  `--require-none`. Its optional `hotfix` list (SPEC-land 10 and 11, ADR 0048) comes from repeatable
+  `--require-hotfix <name>`; with no `hotfix` key, `ccwuji publish-hotfix` is refused (NoRule). Two mixes are
+  refused (exit 2, naming the flags), each before anything is written:
+  - `--require-none` with any of `--require-land`, `--require-publish` and `--require-hotfix`: it writes the
+    `land`, `publish` and `hotfix` lists all empty, so a name given beside it would be dropped.
+  - `--require-hotfix` with neither `--require-land` nor `--require-publish`: the `hotfix` list sits inside the
+    rule (SPEC-land 11), and with neither there is no rule to hold it.
+  A config written before ADR 0031 has no rule; `ccwuji init ... --require-... --replace` adds one.
 - Each value of `--require-land`, `--require-publish` and `--require-hotfix` is one item of SPEC-land 10's rule: a
   name, or two or more names joined by `|`, any one of which meets it (ADR 0051). For example `--require-publish
   'ccjin-proven|g7-passed|comments-only'`. Every name in it is checked by the name rule, and an empty name (a

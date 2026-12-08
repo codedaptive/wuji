@@ -51,6 +51,16 @@ reviews, then records that it did, and Wuji refuses to move the protected branch
   - The types are unchanged: EvidenceRule's `land` and `publish` and HotfixRule's `names` hold the items as written,
     `|` and all. Every reader of a list judges an item by the one rule above: missing_names (so missing_evidence,
     land, publish and the hotfix's checks), and the guard (06).
+  - **An empty name** never holds, since no record has one (the name rule). So an item written `a|` holds by `a`
+    alone, and a lone `|` never holds. init refuses such an item (SPEC-cli 01); the config's reader takes an item
+    as written, so in one put in the config by hand an empty name is never what lets a commit through.
+  - **In text** (the guard's refusal, 06; cli's texts, SPEC-cli 06): a missing item with alternatives reads `one of
+    <a>, <b>`, a plain name reads as itself. The items a text lists are separated by `, `, or by `; ` when any of
+    them has alternatives: `approval; one of ccjin-proven, g7-passed`. A list of plain names reads as before
+    (`approval, ccjin-proven`). JSON keeps each item as written.
+    - An item's empty names are left out of its text, since none can hold. What is left decides how it reads: two
+      or more names read `one of <a>, <b>` and count as alternatives; one name reads as that plain name (`a|`
+      reads `a`, with no `one of` and no `; ` on its account); none (a lone `|`, or `||`) reads as written.
 - `missing_evidence(git, rule: &EvidenceRule, stage: EvidenceStage, commits) -> Result<Vec<EvidenceGap>,
   GitError>`, `EvidenceRule {land, publish}`, `EvidenceStage::{Land | Publish}`, `EvidenceGap {commit, name}`:
   the stage's items each commit lacks, read with `evidence_for`; `name` is the item as written. missing_names
