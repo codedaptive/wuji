@@ -1,11 +1,14 @@
-//! join_on_base_with: joins a request made on a base to its zone, merging with the partners named. It takes no lock:
-//! the caller holds join-<zone> and has run recover.
+//! join_on_base_with: joins a request made on a base to its zone, merging with the partners named, or, with none
+//! named, with the record's own partners, as join_on_base. It takes no lock: the caller holds join-<zone> and has run
+//! recover.
 //! No unit test: it runs git, applies ops and, through pause, writes real files; decide_base_join_tests covers its
 //! decision, decide_partner_side_tests the sides it reads, zone_request_op_tests and rebase_op_tests its ops,
 //! after_replay_tests the paused state it keeps. tests/partner_base covers it in a throwaway repository, through
 //! join_on_base and directly: partner_side.rs a request partner holding the joining request's own work merged as its
 //! zone's tip, answered in as_zone, whose join keeps every own commit, and a partner named for a record with none
-//! rebasing the request onto their merge; the rest of tests/partner_base the paths join_on_base takes.
+//! rebasing the request onto their merge; empty_names.rs empty names joining as join_on_base, the record's partners
+//! kept: an unchanged zone and partners answer ZoneJoined, and a moved partner Rebased onto a new merge that keeps
+//! it; the rest of tests/partner_base the paths join_on_base takes.
 
 use crate::after_replay::after_replay;
 use crate::after_replay_step::AfterReplayStep;
@@ -22,18 +25,21 @@ use crate::{
     PartnerName, RequestBase,
 };
 use gitio::{Git, Oid};
+use std::borrow::Cow;
 use std::path::Path;
 
 /// Joins `request_ref` (a full ref name), made on `base`, to zone `zone` (ref `refs/heads/zone/<zone>`, a missing
-/// one ZoneMissing), merging with the partners `names`, in order. Each name's side is read by partner_side for this
-/// request (a request partner holding its own work, or joined or gone, is read as its zone's tip), and a side the
-/// zone tip already holds is dropped (read_sides); each request partner read as its zone's tip is answered in
-/// `as_zone`. With no partners recorded and no side left it is join recording `base` as the base before
-/// (join_recording), its answer Plain. Otherwise it reads the request tip and decides (decide_base_join): a request
-/// tip already in the zone answers Plain(Joined) and moves nothing. The sides read are the recorded partners, zone
-/// unmoved: the request's commits after the base are replayed onto the zone tip (never a fast-forward through the
-/// merge) and, clean, one op moves the zone ref and the request ref to the replayed tip: ZoneJoined. The zone ref is
-/// protected by "join", so a zone moved since it was read is refused with nothing moved (zone_joined). Anything else:
+/// one ZoneMissing), merging with the partners `names`, in order. Empty `names` mean the record's own partners, by
+/// zone and request in the record's order, each read as a named one is. Each name's side is read by
+/// partner_side for this request (a request partner joined or gone, holding this request's own work, or holding a
+/// commit whose trailers cannot be read, is read as its zone's tip), and a side the zone tip already holds is dropped
+/// (read_sides); each request partner read as its zone's tip is answered in `as_zone`. With no partners recorded and
+/// no side left it is join recording `base` as the base before (join_recording), its answer Plain. Otherwise it reads
+/// the request tip and decides (decide_base_join): a request tip already in the zone answers Plain(Joined) and moves
+/// nothing. The sides read are the recorded partners, zone unmoved: the request's commits after the base are replayed
+/// onto the zone tip (never a fast-forward through the merge) and, clean, one op moves the zone ref and the request
+/// ref to the replayed tip: ZoneJoined. The zone ref is protected by "join", so a zone moved since it was read is
+/// refused with nothing moved (zone_joined). Anything else:
 /// the partner merge is made from the zone tip and the sides read (a conflict is PartnersConflicted, nothing moved,
 /// no state) and the request's commits after the base are replayed onto it; clean, one op moves the request ref:
 /// Rebased with the new base. A conflicted replay pauses as join does and answers Plain(Conflicted); the state keeps
@@ -56,14 +62,24 @@ pub fn join_on_base_with(
         .read_ref(&zone_ref)
         .map_err(JoinRunError::Git)?
         .ok_or_else(|| JoinRunError::ZoneMissing(zone_ref.clone()))?;
-    // A request ref outside refs/heads/req/<zone>/ names no request of this zone, so no side is read as holding its
-    // own work: only `joined or gone` applies.
+    // A request ref outside refs/heads/req/<zone>/ names no joining request, and both other whys need one: only
+    // `joined or gone` applies.
     let joining = request_ref.strip_prefix(&format!("refs/heads/req/{zone}/")).map(|request| Joining {
         zone: zone.to_string(),
         request: request.to_string(),
         zone_tip: zone_tip.clone(),
     });
-    let (current, as_zone) = read_sides(git, names, &zone_tip, joining.as_ref())?;
+    let names: Cow<[PartnerName]> = if names.is_empty() {
+        Cow::Owned(
+            base.partners
+                .iter()
+                .map(|partner| PartnerName { zone: partner.zone.clone(), request: partner.request.clone() })
+                .collect(),
+        )
+    } else {
+        Cow::Borrowed(names)
+    };
+    let (current, as_zone) = read_sides(git, &names, &zone_tip, joining.as_ref())?;
     if base.partners.is_empty() && current.is_empty() {
         let answer = join_recording(git, folder, zone, request_ref, actor, Some(base)).map(BaseJoinAnswer::Plain)?;
         return Ok(BaseJoinWith { answer, as_zone });

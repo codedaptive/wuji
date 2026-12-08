@@ -1,7 +1,7 @@
 //! join: replays a request's commits onto its zone, joins the request, makes a partner merge and joins a request on
-//! that base, pauses a conflicted join for `resolve`, restores a paused join after an undo, lists the paths open
-//! requests both change (overlap), and folds a request folder's unsaved fixes into the request's own commits that
-//! last touched those lines (absorb).
+//! that base, takes a request off its partners (release_partners), pauses a conflicted join for `resolve`, restores a
+//! paused join after an undo, lists the paths open requests both change (overlap), and folds a request folder's
+//! unsaved fixes into the request's own commits that last touched those lines (absorb).
 //! Past 150 lines: this is the crate's bridge, one `mod` or `pub use` line per file, and a `mod` line cannot move
 //! out of the crate root without nesting its module.
 
