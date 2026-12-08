@@ -196,22 +196,25 @@ the folder record's base, `tree` the snapshot's tree, and `paths` the changed pa
 - **The own commits.** T is the request ref's tip. The own commits are gitio rev_list(base, T), oldest first. Those
   the zone's tip (`refs/heads/zone/<zone>`) holds are not rewritten, since a join already gave them to the zone;
   the rest, R, may take a fold. One of R with more than one parent: OwnMerge {commit}, nothing read further.
-- **Which paths.** Each of `paths` whose entries differ between T's tree and `tree`. Each side's kind is read with
-  gitio tree_entry_kind. A path is left whole, with why, when it is not a file or an executable file of the same kind
-  on both sides: `a new file`, `a deleted file`, `a changed file kind` (a link or a nested repository among them).
-  So is one either side of which holds a NUL byte in its first 8000 bytes, as git tells binary: `not a text file`.
+- **Which paths.** Each of `paths` whose entries differ between T's tree and `tree`. The caller's paths come from
+  gitio changed_files, which lists only entries that differ and never a folder, so a path the same on both sides
+  does not arrive; join may still skip a file whose blob ids match. Each side's kind is read with gitio
+  tree_entry_kind. A path is left whole, with why, when it is not a file or an executable file of the same kind on
+  both sides: `a new file`, `a deleted file`, `a changed file kind` (a link or a nested repository on either side
+  among them). So is one either side of which holds a NUL byte in its first 8000 bytes, as git tells binary: `not
+  a text file`.
 - **The line diff.** join's own, pure: lines end at `\n`, the last may lack one, and the hunks are a shortest edit
   script's runs of changed lines (Myers, as git's default diff). Blobs are read with gitio object_bytes, as stored.
 - **Line origins.** Each line of T's version of a path has the own commit that last made it, or none. They are
-  computed oldest first over all the own commits: a path's version at base gives every line none; each commit's
-  version, diffed against its parent's, gives its inserted lines that commit and keeps the rest. A missing version
-  is an empty file.
+  computed oldest first along the first-parent line from base to T: a path's version at base gives every line none;
+  each commit's version, diffed against its parent's, gives its inserted lines that commit and keeps the rest. A
+  missing version is an empty file.
 - **Each hunk's home.** The hunks are the line diff of T's version against `tree`'s.
   - A hunk that replaces or deletes lines goes to C when every such line's origin is C and C is in R.
   - A pure insertion goes to C when the lines on both sides of it in T (those that exist) have origin C in R.
-  - Any other hunk is left: `no commit of this request touched these lines` (an origin none, or no line on either
-    side), `the commit that last touched these lines is already in the zone`, or `more than one commit of this
-    request last touched these lines`.
+  - Any other hunk is left, with the first why that holds, in this order: `no commit of this request touched these
+    lines` (an origin none, or no line on either side), `the commit that last touched these lines is already in the
+    zone`, `more than one commit of this request last touched these lines`.
 - **Nothing to fold:** no hunk has a home. NothingToFold {left}; nothing written.
 - **The rewrite, in the store.** The commits of R older than the oldest home stay as they are. From it on, each
   commit is replayed onto the rewritten one before it, as WO-join-1's fallback replays (merge attributes from T). A
@@ -222,9 +225,13 @@ the folder record's base, `tree` the snapshot's tree, and `paths` the changed pa
   - **A conflict leaves hunks, never the whole fix.** git's merge conflicts on changes to adjacent lines, so a fix
     beside a later commit's change cannot go into an earlier one. A fold into C that conflicts leaves C's hunks in
     the conflicted files. A replay of a later commit D that conflicts leaves, of the homes before D, every hunk in
-    D's conflicted files. The why is `folding into <commit> conflicts with a later commit of this request`. The
-    rewrite is then made again without them. Each round leaves at least one hunk, so it ends, at worst in
-    NothingToFold.
+    D's conflicted files. The why is `folding into <commit> conflicts with a later commit of this request`. When the
+    conflicted files hold none of those hunks, the fold's conflict leaves every hunk of the home being folded, and
+    the replay's every hunk of the nearest home before D. The rewrite is then made again without them. Each round
+    leaves at least one hunk, so it ends, at worst in NothingToFold.
+  - **A home that replays empty** (its change already made below it) leaves its hunks, why `the commit that last
+    touched these lines would be emptied`, and the rewrite is made again. A commit with no hunks that replays empty
+    is dropped by WO-join-1's rule; the check below still holds.
   - **The check.** The new tip's tree must equal T's tree with every folded hunk applied (tree_with_blobs).
     Otherwise Mismatch {paths}, a refusal; nothing moved.
 - **The op.** One op of kind `absorb`, through oplog's apply, moves the request ref from T to the new tip, key
@@ -249,7 +256,8 @@ gone, when the zone holds its tip, and when it holds the joining request's own c
 one of them; release_partners onto Z, with and without commits of its own, and a conflicted release that moves
 nothing.
 ZUT (ADR 0049): the line diff and the line origins as data; each hunk's home (one commit, an insertion between two
-lines of one commit, a line from before the base, a line of a commit the zone holds, lines of two commits).
+lines of one commit, a line from before the base, a line of a commit the zone holds, lines of two commits); the
+check's Mismatch as data, since only a fault reaches it (no ZIT).
 ZIT (join zone, ADR 0049): a request of three commits takes a fix to the first commit's lines and a fix to the
 third's, every commit keeps its change ID, and the new tip's tree is the old one plus both fixes; a new line beside
 no one commit's lines is left; an executable file keeps its kind; a fix beside a later commit's change is left and
