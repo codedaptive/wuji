@@ -83,7 +83,8 @@ fn remembered_fill_survives_folder_move_after_another_conflict_is_resolved() {
     assert_eq!(moved, gitio::FolderMoveOutcome::Moved);
     assert_eq!(fs::read(r.f.repo.path.join(&r.path)).unwrap(), b"remembered resolution\n");
     assert_eq!(fs::read(r.f.repo.path.join("second")).unwrap(), b"second resolution\n");
-    assert_eq!(r.f.run(&["status", "--porcelain", "--", &r.path]), b"");
+    // The whole folder has nothing to save: only the fixture's untracked local work (Fixture::anchor) shows.
+    assert_eq!(r.f.run(&["status", "--porcelain"]), b"?? local-only\n");
 }
 
 macro_rules! cases {
