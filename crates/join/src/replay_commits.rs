@@ -7,6 +7,7 @@
 //!   remaining.
 
 use crate::map_steps::map_steps;
+use crate::remembering::Remembering;
 use crate::replay_commit::replay_commit;
 use crate::replay_git::ReplayGit;
 use crate::{JoinError, MappedReplay};
@@ -16,12 +17,15 @@ use gitio::Oid;
 /// attributes from `onto`; a commit that becomes empty is dropped (replay_commit). Clean: the running tip after the
 /// last commit (`start` for an empty list or when every commit dropped), with each commit mapped to the running tip
 /// after it. At the first conflict it stops: the conflicted commit, the tip replayed before it, the commits after
-/// it, and the conflicted tree and files, with only the commits before it mapped. Writes objects; moves no ref.
+/// it, and the conflicted tree and files, with only the commits before it mapped. `remembering` is passed to each
+/// replay_commit: On fills conflicted paths from the remembered-resolutions store first. Writes objects (and reads the
+/// store when On); moves no ref.
 pub(crate) fn replay_commits(
     git: &impl ReplayGit,
     onto: &Oid,
     start: &Oid,
     commits: &[Oid],
+    remembering: Remembering,
 ) -> Result<MappedReplay, JoinError> {
-    map_steps(start, commits, |running, commit| replay_commit(git, onto, running, commit))
+    map_steps(start, commits, |running, commit| replay_commit(git, onto, running, commit, remembering))
 }

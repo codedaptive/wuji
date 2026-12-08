@@ -1,12 +1,16 @@
 //! ReplayGit for ReplayGitFake: answers each call from the fake's scripted fields and logs it with its arguments.
-//! Test support, declared test-only. A call with no scripted answer panics naming it (read_ref alone answers None),
-//! so a test sees a call it did not expect. An unscripted rev_list range names both endpoints.
+//! Test support, declared test-only. A call with no scripted answer panics naming it (read_ref answers None and
+//! tree_entry_typed Ok(None), no entry), so a test sees a call it did not expect. An unscripted rev_list range names
+//! both endpoints, and an unscripted tree_entry_kind its tree and path.
 
 use crate::fake_call::FakeCall;
 use crate::replay_git::ReplayGit;
 use crate::replay_git_fake::ReplayGitFake;
-use gitio::{CommitInfo, GitError, MergeTreeOutcome, Oid, Person, ReplayOutcome, TreeWithPathsAnswerError};
-use std::path::PathBuf;
+use gitio::{
+    CommitInfo, GitError, MergeTreeOutcome, Oid, Person, ReplayOutcome, TreeEntryError, TreeEntryKind,
+    TreeWithPathsAnswerError,
+};
+use std::path::{Path, PathBuf};
 
 impl ReplayGit for ReplayGitFake {
     fn replay_available(&self) -> Result<bool, GitError> {
@@ -84,5 +88,31 @@ impl ReplayGit for ReplayGitFake {
             paths: paths.to_vec(),
         });
         self.tree_with_paths.clone().expect("unscripted tree_with_paths_answered")
+    }
+
+    fn tree_entry_typed(&self, tree: &Oid, path: &Path) -> Result<Option<Oid>, TreeEntryError> {
+        self.calls.borrow_mut().push(FakeCall::TreeEntryTyped { tree: tree.clone(), path: path.to_path_buf() });
+        self.tree_entries.get(&(tree.clone(), path.to_path_buf())).cloned().unwrap_or(Ok(None))
+    }
+
+    fn tree_entry_kind(&self, tree: &Oid, path: &Path) -> Result<Option<TreeEntryKind>, GitError> {
+        self.calls.borrow_mut().push(FakeCall::TreeEntryKind { tree: tree.clone(), path: path.to_path_buf() });
+        let kind = self.entry_kinds.get(&(tree.clone(), path.to_path_buf()));
+        Ok(Some(*kind.unwrap_or_else(|| panic!("unscripted tree_entry_kind {tree:?} {path:?}"))))
+    }
+
+    fn tree_with_blobs(&self, base: &Oid, blobs: &[(String, Oid)]) -> Result<Oid, GitError> {
+        self.calls.borrow_mut().push(FakeCall::TreeWithBlobs { base: base.clone(), blobs: blobs.to_vec() });
+        self.tree_with_blobs.clone().expect("unscripted tree_with_blobs")
+    }
+
+    fn common_dir(&self) -> Result<PathBuf, GitError> {
+        self.calls.borrow_mut().push(FakeCall::CommonDir);
+        Ok(self.common_dir.clone().expect("unscripted common_dir"))
+    }
+
+    fn object_bytes(&self, ids: &[Oid]) -> Result<Vec<Vec<u8>>, GitError> {
+        self.calls.borrow_mut().push(FakeCall::ObjectBytes(ids.to_vec()));
+        self.object_bytes.clone().expect("unscripted object_bytes")
     }
 }

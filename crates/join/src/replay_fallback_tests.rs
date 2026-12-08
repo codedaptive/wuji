@@ -1,4 +1,5 @@
 use crate::fake_call::FakeCall;
+use crate::remembering::Remembering;
 use crate::replay_fallback::replay_fallback;
 use crate::replay_git_fake::ReplayGitFake;
 use crate::{MappedCommit, MappedReplay, ReplayResult};
@@ -68,7 +69,7 @@ fn commit(tree: &str, parent: &str, message: &str) -> FakeCall {
 fn empty_range_is_clean_at_onto() {
     let git = ReplayGitFake { rev_list: [((oid(BASE), oid(TIP)), Vec::new())].into(), ..ReplayGitFake::default() };
     assert_eq!(
-        replay_fallback(&git, &oid(BASE), &oid(TIP), &oid(ONTO)),
+        replay_fallback(&git, &oid(BASE), &oid(TIP), &oid(ONTO), Remembering::On),
         Ok(MappedReplay { result: ReplayResult::Clean(oid(ONTO)), mapped: Vec::new() })
     );
     assert_eq!(*git.calls.borrow(), vec![FakeCall::RevList { base: oid(BASE), tip: oid(TIP) }]);
@@ -83,7 +84,7 @@ fn three_clean_commits_chain_each_onto_the_last_new_commit() {
     ];
     let git = fake(merges, &[NEW_A, NEW_B, NEW_C]);
     assert_eq!(
-        replay_fallback(&git, &oid(BASE), &oid(TIP), &oid(ONTO)),
+        replay_fallback(&git, &oid(BASE), &oid(TIP), &oid(ONTO), Remembering::On),
         Ok(MappedReplay {
             result: ReplayResult::Clean(oid(NEW_C)),
             mapped: vec![
@@ -123,7 +124,7 @@ fn conflict_on_the_second_stops_with_the_state_and_never_touches_the_third() {
     ];
     let git = fake(merges, &[NEW_A]);
     assert_eq!(
-        replay_fallback(&git, &oid(BASE), &oid(TIP), &oid(ONTO)),
+        replay_fallback(&git, &oid(BASE), &oid(TIP), &oid(ONTO), Remembering::On),
         Ok(MappedReplay {
             result: ReplayResult::Conflicted {
                 commit: oid(B),
@@ -145,6 +146,7 @@ fn conflict_on_the_second_stops_with_the_state_and_never_touches_the_third() {
             commit(TREE_A, ONTO, "a\n"),
             FakeCall::CommitInfo(oid(B)),
             merge(B, A, NEW_A),
+            FakeCall::TreeEntryTyped { tree: oid(A), path: PathBuf::from("x.txt") },
         ]
     );
 }

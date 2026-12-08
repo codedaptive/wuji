@@ -11,7 +11,8 @@ use gitio::{Git, Oid};
 /// full name only. Uses git's replay when this git has a usable one; otherwise, to name a conflict, when git's
 /// replay prints no update for the tip, or when it kept a commit the replay made empty (some gits' replay, such as
 /// 2.46.0, do), replays commit by commit: merge-tree with `--merge-base=<parent>` and `--attr-source=<onto>`, then
-/// commit-tree keeping the message, its trailers and the author. The answer treats empty commits one way: a commit
+/// commit-tree keeping the message, its trailers and the author, and filling a conflicted path whose key is
+/// remembered. The answer treats empty commits one way: a commit
 /// that becomes empty on the tip replayed so far is dropped, and a commit already empty at its source (no change
 /// from its parent) is kept. Both paths read merge attributes from `onto`, and from info/attributes whatever
 /// `onto` is, so it checks first that `onto` exists, before either. Writes objects; moves no ref.

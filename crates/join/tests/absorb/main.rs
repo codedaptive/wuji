@@ -101,6 +101,11 @@ fn absorb_leaves_conflicting_earlier_fix_but_folds_another() {
     let tip = f.commit(later_bytes, "100644", Some(&first), "later\n");
     f.checkout(&base, &tip);
     let tree = f.tree(fixed, "100644");
+    let rewritten_first = f.tree(b"one\ntwo\nfirst fixed\nfour\nfive\nsix\nseven\neight\nnine\nten\neleven\ntwelve\nthirteen\nfourteen\nfifteen\n", "100644");
+    let blob = |rev: &gitio::Oid| f.oid(&["rev-parse", &format!("{rev}:{PATH}")], None, false);
+    let store = f.repo.path.join(".git/wuji/resolutions");
+    std::fs::create_dir_all(&store).unwrap();
+    std::fs::write(store.join(format!("{}-{}-{}", blob(&first), blob(&rewritten_first), blob(&tip))), format!("{}\n", blob(&tree))).unwrap();
     let AbsorbAnswer::Absorbed { from, to, folded, left } = f.absorb(&base, &tree) else { panic!("expected Absorbed") };
     assert_eq!(from, tip);
     assert_eq!(left.len(), 1);

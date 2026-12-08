@@ -49,6 +49,7 @@ use crate::join_state_path::join_state_path;
 use crate::pause::pause;
 use crate::read_join_state::read_join_state;
 use crate::read_marked_files::read_marked_files;
+use crate::record_resolutions::record_resolutions;
 use crate::remove_join_state::remove_join_state;
 use crate::resolve_step::ResolveStep;
 use crate::resolved_folder_tree::resolved_folder_tree;
@@ -64,11 +65,13 @@ use std::path::Path;
 /// saves that it did and answers FilesWritten, listing the ones it lacks as skipped and the gitlinks (submodules)
 /// apart. A next run refuses while any file holds a marker line (StillMarked), a folder (no file text)
 /// having none; otherwise it commits the conflicted tree with the conflicted paths taken from `tree` as the resolved
-/// commit and continues the replay: conflicted again, it pauses with a new state and answers Conflicted; clean, it
-/// builds the folder tree (resolved_folder_tree), saves it with the new tip in the state, moves the request ref there
-/// by one op naming `actor` that records it, the state it resolved from and, for a join_on_base pause, the base
-/// before and after, removes the state and answers Rebased
-/// carrying that folder_tree, the tree the caller moves the folder from. A repeat finds where
+/// commit and continues the replay, which fills conflicted paths from the remembered resolutions. It records this
+/// round's resolutions for later joins (record_resolutions) once the round is accepted: conflicted again, before it
+/// pauses with a new state and answers Conflicted; clean, after it builds the folder tree (resolved_folder_tree) and
+/// before it saves that tree with the new tip in the state, moves the request ref there by one op naming `actor` that
+/// records it, the state it resolved from and, for a join_on_base pause, the base before and after, removes the state
+/// and answers Rebased carrying that folder_tree, the tree the caller moves the folder from. A resolve refused while
+/// building a tree records nothing. A repeat finds where
 /// that stopped and finishes it with the state's folder_tree; a repeat that must still move the ref and finds none
 /// is StateCorrupt, the state kept. No state is NothingToResolve; a request ref moved since the pause is StateStale,
 /// and the state is kept. Beside Rebased it answers the base the request now stands on (state_base_after): the
@@ -103,16 +106,21 @@ pub fn resolve_on_base(
             Ok((JoinAnswer::FilesWritten { commit: state.commit, files, skipped, gitlinks }, None))
         }
         (ResolveStep::Continue { tree }, Some(mut state)) => {
-            match continue_replay(git, &state, &tree)? {
+            let (step, resolved_tree) = continue_replay(git, &state, &tree)?;
+            match step {
                 AfterReplayStep::Rebase { from, to } => {
                     let folder_tree = resolved_folder_tree(git, &state, &tree)?;
+                    record_resolutions(git, &state, &resolved_tree)?;
                     state.rebased_to = Some(to.clone());
                     state.folder_tree = Some(folder_tree.clone());
                     save_join_state(&git_dir, &state)?;
                     finish_resolve(git, &path, &state, from, to, Some(folder_tree), actor)
                         .map(|answer| (answer, Some(state_base_after(&state))))
                 }
-                AfterReplayStep::Pause(next) => pause(git, folder, next).map(|answer| (answer, None)),
+                AfterReplayStep::Pause(next) => {
+                    record_resolutions(git, &state, &resolved_tree)?;
+                    pause(git, folder, next).map(|answer| (answer, None))
+                }
             }
         }
         (ResolveStep::Rebase { from, to, folder_tree }, Some(state)) => {
