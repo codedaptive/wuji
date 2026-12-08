@@ -19,7 +19,7 @@ mod teardown;
 #[cfg(test)]
 mod test_ref_pairs;
 
-pub use attempts::{drop_attempts, keep, make_attempts, remake_orphans};
+pub use attempts::{attempts_left, drop_attempts, keep, make_attempts, remake_orphans};
 pub use build_output::{clone_build_dirs, BuildDirClone};
 pub use cone::{narrow, widen, ConeSet};
 pub use disk::{disk, folder_unsaved, DiskReport, FolderDisk, UnsavedCounts};

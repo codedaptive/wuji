@@ -5,7 +5,8 @@ use gitio::Oid;
 
 /// A partner is the zone `zone`, or one open request of it when `request` names that request. `tip` is the commit
 /// merged in: the zone's tip for a zone partner; for a request partner, the request branch's tip, or the zone's tip
-/// when the request has joined or gone or holds its own work (SPEC-join WO-join-6).
+/// when the request has joined or gone, holds its own work, or holds a commit whose trailers cannot be read
+/// (SPEC-join WO-join-6).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RequestPartner {
     pub zone: String,
