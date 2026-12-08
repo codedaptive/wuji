@@ -7,6 +7,7 @@ mod author_name;
 mod author_email;
 mod author_date;
 mod recorded_base;
+mod empty_names;
 mod partner_side;
 mod release;
 #[cfg(unix)] // Windows lacks an exec-bit #!/bin/sh git on PATH: a racing zone move

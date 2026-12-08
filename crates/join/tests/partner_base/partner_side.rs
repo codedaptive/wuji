@@ -2,12 +2,16 @@ use super::support::*;
 use join::{AsZone, BaseJoinAnswer, Joining, Partner, PartnerName, RequestBase};
 
 #[derive(Clone, Copy)]
-enum SideCase { Branch, Gone, Joined, Own, Cut, Zone }
+enum SideCase { Branch, Gone, Joined, Own, Cut, Unreadable, UnreadableCut, Zone }
 
 fn side_case(case: SideCase) {
     let f = Fixture::new();
     let root = f.commit(&[("root", b"root\n")], None, "root\n");
-    let message = if matches!(case, SideCase::Own | SideCase::Cut) { OWN_MESSAGE } else { "partner\n" };
+    let message = match case {
+        SideCase::Own | SideCase::Cut => OWN_MESSAGE,
+        SideCase::Unreadable | SideCase::UnreadableCut => "partner\n\nWuji-Change-Id: zzz\n",
+        _ => "partner\n",
+    };
     let branch = f.commit(&[("root", b"root\n"), ("side", b"side\n")], Some(&root), message);
     let zone = if matches!(case, SideCase::Joined) {
         f.commit(&[("root", b"root\n"), ("side", b"side\n"), ("zone", b"zone\n")], Some(&branch), "zone\n")
@@ -18,11 +22,12 @@ fn side_case(case: SideCase) {
     }
     let name = PartnerName { zone: "p1".into(), request: if matches!(case, SideCase::Zone) { None } else { Some("feature".into()) } };
     let joining = Joining { zone: ZONE.into(), request: "zit".into(), zone_tip: root };
-    let result = join::partner_side(&f.git, &name, if matches!(case, SideCase::Cut) { None } else { Some(&joining) }).unwrap();
+    let result = join::partner_side(&f.git, &name, if matches!(case, SideCase::Cut | SideCase::UnreadableCut) { None } else { Some(&joining) }).unwrap();
     let (tip, why) = match case {
-        SideCase::Branch | SideCase::Cut => (branch, None),
+        SideCase::Branch | SideCase::Cut | SideCase::UnreadableCut => (branch, None),
         SideCase::Gone | SideCase::Joined => (zone, Some("joined or gone")),
         SideCase::Own => (zone, Some("holds this request's own work")),
+        SideCase::Unreadable => (zone, Some("holds a commit whose trailers cannot be read")),
         SideCase::Zone => (zone, None),
     };
     assert_eq!(result.tip, tip);
@@ -38,6 +43,8 @@ side_rows! {
     request_branch_joined: Joined,
     request_branch_holds_own_work: Own,
     cut_does_not_apply_own_work_rule: Cut,
+    request_branch_unreadable: Unreadable,
+    cut_does_not_apply_unreadable_rule: UnreadableCut,
     zone_partner_tip: Zone,
 }
 
