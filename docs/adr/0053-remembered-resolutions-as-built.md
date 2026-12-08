@@ -37,8 +37,9 @@
   conflict there is resolved, a later commit's base for the path is that commit's own version, so the same three
   blobs would mean that commit left the path as its parent had it, and a path a commit leaves alone does not
   conflict. Only another path with the very same three blobs could gain. Recording after keeps a resolve refused
-  for a marker, a folder or a tree from writing the store. A refusal after the record (the new pause, the final
-  op) leaves entries that the agent's resolution made, and a repeat writes them again unchanged.
+  for a marker, a folder or a tree from writing the store. A refusal after the record leaves entries that the
+  agent's resolution made. A repeat records them again unless the state already holds the new tip, in which case
+  it finishes from that state (corrected on join #10492: resolve_on_base saves the state before its final op).
 - **absorb reads none.** Its rewrite must end at T's tree with only the folded hunks, or it refuses as Mismatch
   (WO-join-10, "The check"). A conflict in that rewrite is how absorb learns that a fix sits beside a later
   commit's change and must be left. A fill would hide that and put content into the rewrite that the fix never

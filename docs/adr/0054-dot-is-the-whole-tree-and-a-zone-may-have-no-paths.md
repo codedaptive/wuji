@@ -35,7 +35,10 @@
 - **Until ccvcslib's tag.** codeteam's setup makes every folder afresh (§11 step 4), so a new whole folder filled
   with worktree_fill covers the move. Only the change from sparse to whole in place waits for the tag. Meanwhile a
   repeat on a whole folder leaves it as it is: a whole folder whose first fill was cut short stays short until it is
-  made again, which is the cost of the interim.
+  made again, which is the cost of the interim. Whole-ness is then read from the record, so narrow, which writes
+  none, also refuses to make a whole folder sparse; a zone whose config dropped `.` is made sparse by set_zone_paths
+  (`ccwuji folder refresh`), which writes it (Coord-folders #10500). The fill's index is brought up to date after it,
+  since ccvcslib's fill writes the files with no index and its index carries no stat data.
 - **A zone with no paths.** fill_folder already sets an empty git cone, which holds the top-level files. A request
   still names its paths, as `ccwuji folder request --paths` requires at least one.
 - **Checked and not reached.** gitio's tree_with_paths refusals (tree_with_paths_refusal.rs:16) never see a zone's
