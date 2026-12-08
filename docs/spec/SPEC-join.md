@@ -90,6 +90,12 @@ stops after a rebase.
     none, since its new tip must be T's tree with only the folded hunks (WO-join-10, "The check"), so its conflicts
     leave hunks as that WO says. Nor do replay_mapped and replay_mapped_by_id: their callers are land's after-publish
     zone move and its squash of part of a zone, and land applies no remembered resolutions (SPEC-land 01).
+  - When a resolve records. A resolve records its round's resolutions after its continued replay, once the round
+    is accepted: paused again, just before it writes the new pause; clean, once its folder tree is built and before
+    its final op. So the round's own continued replay does not read them; they fill from the next round or the next
+    join on. A resolve refused before that point (a marker left, a path that became a folder, a tree it cannot
+    build) records nothing. A refusal after it (writing the new pause, the final op) leaves them, and a repeat
+    records the same entries again.
 - `merge=union` honoured through `--attr-source`, wherever git reads it (WO-join-1): onto's `.gitattributes` or the
   repository's `info/attributes`. Paths whose attribute is `merge=wuji-regenerate` (or
   `merge=mortar-regenerate`, its spelling before the rename; ADR 0027) (lock files) are taken from the onto side and

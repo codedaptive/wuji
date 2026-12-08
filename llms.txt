@@ -108,6 +108,7 @@ Program verbs:
 ## Where Wuji keeps things
 
 - Config, operation log, locks, guard config and the landing in flight: `config.json`, `oplog.jsonl`, `locks/`, `guard.json`, `landing.json` in `<git common dir>/wuji/`
+- Remembered resolutions, recorded by `ccwuji resolve` and read by a request's own join: `<git common dir>/wuji/resolutions/`
 - A folder's record and a paused join: `wuji-folder.json` and `wuji-join.json` in the worktree's own git dir
 - Branches: `zone/<zone>`, `req/<zone>/<request>`, `try/<zone>/<request>/<k>`
 - Hidden refs: `refs/wuji/snap/` and `refs/wuji/trysnap/` (snapshots of request and attempt folders), `refs/wuji/squash/` (each zone's squash)
