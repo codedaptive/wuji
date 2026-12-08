@@ -23,6 +23,7 @@ mod make_or_refill;
 mod make_request_folder;
 mod make_request_folder_on;
 mod make_zone_folder;
+mod narrow_whole_refusal;
 mod not_removed_unsaved_text;
 mod orphan_error_text;
 mod other_base_refusal;
@@ -67,6 +68,8 @@ mod folder_text_tests;
 #[cfg(test)]
 mod orphan_error_text_tests;
 #[cfg(test)]
+mod narrow_whole_refusal_tests;
+#[cfg(test)]
 mod not_removed_unsaved_text_tests;
 #[cfg(test)]
 mod failed_op_refusal_tests;
@@ -96,6 +99,7 @@ pub(crate) use make_or_refill::make_or_refill;
 pub use make_request_folder::make_request_folder;
 pub use make_request_folder_on::make_request_folder_on;
 pub use make_zone_folder::make_zone_folder;
+pub(crate) use narrow_whole_refusal::narrow_whole_refusal;
 pub use read_folder_record::read_folder_record;
 pub(crate) use read_record_and_partners::read_record_and_partners;
 pub use read_recorded_base::read_recorded_base;

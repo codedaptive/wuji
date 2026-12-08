@@ -23,10 +23,11 @@ use crate::record::FolderKind;
 /// the folder's record, refusing a worktree with none as NotAFolder and an attempt folder as DifferentFolder; asks
 /// every path's kind of HEAD's commit (of the record's base when HEAD is unborn) and refuses a path absent from it
 /// as Plan naming it, so every path is checked before the cone changes. A whole folder (its record's work-order
-/// or needed paths hold ".") already holds every path: it runs nothing and answers ["."], changed false, since git
-/// refuses sparse_list and sparse_add in a folder that is not sparse. Otherwise runs sparse_add of the folders not
-/// already in the folder's sparse list nor under a folder in it. When there are none it runs nothing and answers
-/// changed false, so a repeat is safe. Answers the sparse list as read after.
+/// or needed paths hold ".") already holds every path: after the paths are checked, it runs no sparse checkout and
+/// answers ["."], changed false, since git refuses sparse_list and sparse_add in a folder that is not sparse.
+/// Otherwise runs sparse_add of the folders not already in the folder's sparse list nor under a folder in it. When
+/// there are none it runs nothing and answers changed false, so a repeat is safe. Answers the sparse list as read
+/// after.
 ///
 /// Records nothing: no needed path, no needs.jsonl line, no record write. Need is an agent's counted widening;
 /// widen is the harness's, for one run, and narrow takes it back.

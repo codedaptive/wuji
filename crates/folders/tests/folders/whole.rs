@@ -1,6 +1,7 @@
 //! Whole-tree and empty zone folders, exercised through the folders interface.
+use super::maintenance_support::{caller, ACTOR};
 use crate::support::{run, run_output, setup, write, Fixture};
-use folders::{make_attempts, make_request_folder, make_zone_folder, narrow, need, need_records, set_zone_paths, widen, FolderError};
+use folders::{make_attempts, make_request_folder, make_zone_folder, narrow, need, need_records, remake_orphans, set_zone_paths, widen, FolderError};
 use folders::record::record_path;
 use gitio::Git;
 use oplog::KillPidProbe;
@@ -89,6 +90,36 @@ fn make_attempts_whole() {
 }
 
 #[test]
+fn remake_orphans_whole_attempt_keeps_files_and_index() {
+    let f = fixture();
+    let path = f.repo.path.join("request-folder");
+    request(&f, &path);
+    make_attempts(&setup(&f.git, &path), "red", "one", &[".".into()], 1).unwrap();
+    let attempt = path.join("try-1");
+    let git = Git::new(&attempt);
+    write(&attempt, "src/file", b"saved in snapshot\n");
+    run(&git, &["add", "src/file"]);
+    let tree = String::from_utf8(run(&git, &["write-tree"])).unwrap();
+    let parent = String::from_utf8(run(&git, &["rev-parse", "HEAD"])).unwrap();
+    let snap = String::from_utf8(run(&git, &["commit-tree", tree.trim(), "-p", parent.trim(), "-m", "snapshot"])).unwrap();
+    run(&f.git, &["update-ref", "refs/wuji/trysnap/red/one/1", snap.trim()]);
+    run(&git, &["reset", "-q"]);
+    write(&attempt, "sub/file", b"local edit\n");
+    let before = files(&attempt);
+    run(&f.git, &["update-ref", "-d", "refs/heads/try/red/one/1"]);
+    let remade = caller(&f.git, &f.common, || remake_orphans(&f.git, "red", "one", ACTOR)).unwrap();
+    assert_eq!(remade, [gitio::git_path(&fs::canonicalize(&attempt).unwrap())]);
+    assert_eq!(run(&git, &["write-tree"]), tree.as_bytes());
+    assert_eq!(fs::read(attempt.join("src/file")).unwrap(), b"saved in snapshot\n");
+    assert_eq!(fs::read(attempt.join("sub/file")).unwrap(), b"local edit\n");
+    assert_eq!(files(&attempt), before);
+    assert!(!run_output(&git, &["sparse-checkout", "list"]).status.success());
+    assert_eq!(run(&git, &["status", "--porcelain"]), b" M sub/file\n");
+    write(&attempt, "sub/file", b"sub\n");
+    assert_whole(&attempt);
+}
+
+#[test]
 fn widen_whole() {
     let f = fixture();
     let path = f.repo.path.join("request-folder");
@@ -143,7 +174,49 @@ fn narrow_whole_request_and_zone() {
 }
 
 #[test]
-fn set_zone_paths_to_whole_refuses_dirty_without_changes() {
+fn narrow_whole_zone_to_sparse_is_refused_with_nothing_changed() {
+    let f = fixture();
+    let path = f.repo.path.join("folder");
+    zone(&f, &path, &[".".into()]);
+    let record = record_path(&f.git.git_dir(&path).unwrap());
+    let before = fs::read(&record).unwrap();
+    let before_files = files(&path);
+    let result = narrow(&f.git, &path, &["src".into()], &KillPidProbe);
+    assert!(matches!(&result, Err(FolderError::Plan(_))), "expected Plan, got {result:?}");
+    let Err(FolderError::Plan(error)) = result else { unreachable!() };
+    assert!(error.reason.contains(&path.display().to_string()), "{}", error.reason);
+    assert_eq!(fs::read(&record).unwrap(), before);
+    assert_eq!(files(&path), before_files);
+    assert!(!run_output(&Git::new(&path), &["sparse-checkout", "list"]).status.success());
+    let repeated = narrow(&f.git, &path, &["src".into()], &KillPidProbe);
+    match repeated {
+        Err(FolderError::Plan(again)) => assert_eq!(again.reason, error.reason),
+        other => panic!("expected repeated Plan, got {other:?}"),
+    }
+    assert_eq!(fs::read(&record).unwrap(), before);
+    assert_eq!(files(&path), before_files);
+    assert_whole(&path);
+}
+
+#[test]
+fn set_zone_paths_whole_to_whole_keeps_files() {
+    let f = fixture();
+    let path = f.repo.path.join("folder");
+    zone(&f, &path, &[".".into()]);
+    let record = record_path(&f.git.git_dir(&path).unwrap());
+    let before = fs::read(&record).unwrap();
+    let before_files = files(&path);
+    write(&path, "sub/file", b"local edit\n");
+    let result = set_zone_paths(&f.git, &path, &[".".into()], &KillPidProbe).unwrap();
+    assert_eq!(result.work_order_paths, ["."]);
+    assert_eq!(fs::read(record).unwrap(), before);
+    assert_eq!(fs::read(path.join("sub/file")).unwrap(), b"local edit\n");
+    assert_eq!(files(&path), before_files);
+    assert!(!run_output(&Git::new(&path), &["sparse-checkout", "list"]).status.success());
+}
+
+#[test]
+fn set_zone_paths_to_whole_is_refused_with_nothing_changed() {
     let f = fixture();
     let path = f.repo.path.join("folder");
     zone(&f, &path, &["src".into()]);

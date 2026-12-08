@@ -5,7 +5,7 @@
 //! repeat with the same paths changes nothing; a request folder, a plain worktree and a folder with unmerged
 //! entries are refused with nothing changed; a modified tracked file and an untracked file under a dropped path
 //! stay on disk. tests/folders/whole.rs covers "." given to a sparse folder, refused with nothing changed, and to a
-//! whole folder, then sparse paths given to it.
+//! whole folder, which keeps its files and a local edit, then sparse paths given to it.
 
 use std::path::Path;
 
