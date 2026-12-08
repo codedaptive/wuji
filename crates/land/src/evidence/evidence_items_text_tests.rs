@@ -1,5 +1,5 @@
-//! evidence_items_text: plain names, a name and an item with alternatives, three alternatives, an empty alternative
-//! and no items, each row reported on its own.
+//! evidence_items_text: plain names, a name and an item with alternatives, three alternatives, one name and an
+//! empty one, one such item beside a plain name, a lone `|`, `||` and no items, each row reported on its own.
 
 use super::evidence_items_text;
 
@@ -13,7 +13,10 @@ fn evidence_items_text_reads_each_list() {
         ("plain names", list(&["approval", "ccjin-proven"]), "approval, ccjin-proven"),
         ("a name and an item", list(&["approval", "ccjin-proven|g7-passed"]), "approval; one of ccjin-proven, g7-passed"),
         ("three alternatives", list(&["a|b|c"]), "one of a, b, c"),
-        ("an empty alternative", list(&["a|"]), "one of a"),
+        ("one name and an empty one", list(&["a|"]), "a"),
+        ("one name beside a plain name", list(&["a|", "approval"]), "a, approval"),
+        ("a lone bar", list(&["|"]), "|"),
+        ("two bars", list(&["||"]), "||"),
         ("no items", list(&[]), ""),
     ];
     let failures: Vec<String> = rows
