@@ -1,5 +1,6 @@
 //! guard: installs and reads Wuji's git hooks and decides that only Wuji moves integration and origin
-//! and the evidence refs, and that origin moves forward only with its publish evidence.
+//! and the evidence refs, and that origin moves forward only with its publish evidence (or, for a hotfix, its
+//! hotfix evidence).
 
 mod check_hooks_path;
 mod classify_hook;
@@ -8,11 +9,13 @@ mod decide_config_write;
 mod decide_hook_writes;
 mod decide_hooks_path;
 mod decide_hooks_path_for;
+mod decide_with_evidence;
 mod draw_temp_path;
 mod guard_config_path;
 mod guard_config_text;
 mod guard_decide;
 mod guard_decide_with_evidence;
+mod guard_decide_with_hotfix;
 mod guard_error;
 mod guard_error_display;
 mod guard_error_source;
@@ -70,6 +73,8 @@ mod guard_decide_tests;
 #[cfg(test)]
 mod guard_decide_with_evidence_tests;
 #[cfg(test)]
+mod guard_decide_with_hotfix_tests;
+#[cfg(test)]
 mod guard_error_display_tests;
 #[cfg(test)]
 mod guard_error_source_tests;
@@ -86,6 +91,7 @@ mod parse_guard_config_tests;
 
 pub use check_hooks_path::check_hooks_path;
 pub use guard_decide_with_evidence::guard_decide_with_evidence;
+pub use guard_decide_with_hotfix::guard_decide_with_hotfix;
 pub use guard_error::GuardError;
 pub use guard_hook::GuardHook;
 pub use guard_install::guard_install;

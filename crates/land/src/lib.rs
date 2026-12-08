@@ -1,10 +1,11 @@
-//! land: squash, withdraw, would-it-merge, re-review diff, land, back out, publish, after-publish moves, backup, guard, bisect, evidence.
+//! land: squash, withdraw, would-it-merge, re-review diff, land, back out, publish, a hotfix publish, after-publish moves, backup, guard, bisect, evidence.
 
 mod after_publish;
 mod backup;
 mod bisect;
 mod evidence;
 mod guard;
+mod hotfix;
 mod landing;
 mod rereview;
 mod squash;
@@ -15,6 +16,7 @@ pub use backup::*;
 pub use bisect::*;
 pub use evidence::*;
 pub use guard::*;
+pub use hotfix::*;
 pub use landing::*;
 pub use rereview::*;
 pub use squash::*;
