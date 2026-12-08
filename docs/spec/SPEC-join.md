@@ -118,6 +118,17 @@ stops after a rebase.
     its join.
   - Its answers, refusals, ops and pauses are join_on_base's. join_on_base is join_on_base_with over the record's
     own partners, as before.
+- **The exports for cli** (ADR 0047), in the squash that adds Partner's `request`:
+  - `PartnerName {zone, request: Option<String>}`, the type of `names`.
+  - `partner_side(git, partner: &PartnerName, joining: Option<&Joining>) -> Result<PartnerSide, JoinRunError>`
+    reads one side by the rule above. `Joining {zone, request, zone_tip}` is the request whose own work the side
+    must not hold; None is the cut, where only `joined or gone` applies. `PartnerSide {tip, as_zone:
+    Option<String>}`, the why when the side is the zone's tip in place of the request's. status's `partner_moved`
+    and the cut call it.
+  - join_on_base_with answers `BaseJoinWith {answer: BaseJoinAnswer, as_zone: Vec<AsZone {zone, request, why}>}`.
+    join_on_base and make_partner_merge keep their answers; make_partner_merge reads no side, so the cut takes
+    as_zone from partner_side. cli calls join_on_base_with whenever the record has partners or `--with` is given,
+    with the record's names when there is no `--with`.
 
 ## WO-join-7: ops record the request base
 The cli rewrites the folder record's `base` (the join boundary) after a join or resolve that replays the
