@@ -4,9 +4,9 @@
 use crate::report::{ExitCode, Report};
 
 /// Exit 3, outcome "refused", owner this request, nothing changed: a join `paused` in the folder, next `ccwuji
-/// resolve`; else any of this request's `attempts` remaining (their branches, named), next `wait for the
-/// harness to keep or drop the attempts`. None when neither holds. A paused join is said first: resolve settles it in
-/// this folder, while the attempts wait on the harness.
+/// resolve`; else any of this request's `attempts` remaining (their branches and orphan attempt folders, named), next
+/// `wait for the harness to keep or drop the attempts`. None when neither holds. A paused join is said first: resolve
+/// settles it in this folder, while the attempts wait on the harness.
 pub(crate) fn absorb_refusal(paused: bool, attempts: &[String]) -> Option<Report> {
     let (why, next) = if paused {
         ("a join is paused in this folder, so absorb rewrites nothing".to_string(), "ccwuji resolve")

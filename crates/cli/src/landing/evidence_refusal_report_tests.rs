@@ -52,6 +52,54 @@ fn want(
 }
 
 #[test]
+fn alternative_items_are_reported_for_each_refusal() {
+    let both = vec!["approval".to_string(), "ccjin-proven|g7-passed".to_string()];
+    let either = vec!["ccjin-proven|g7-passed".to_string()];
+    let rows = vec![
+        (
+            "land",
+            EvidenceRefusal::EvidenceMissing { commit: Oid::parse(C).unwrap(), names: both.clone() },
+            None,
+            want(
+                "land", "evidence-missing",
+                &[&format!("{C} lacks the evidence approval; one of ccjin-proven, g7-passed, so nothing was landed and integration was not moved")],
+                &format!("whoever proves and reviews {C}"),
+                &format!("record approval; one of ccjin-proven, g7-passed with ccwuji evidence add <name> {C} --actor <name> once it is proven, then ccwuji land {C} --actor <name>"),
+                vec![text("commit", C), ("missing".to_string(), OutValue::Texts(both.clone()))],
+            ),
+        ),
+        (
+            "publish",
+            EvidenceRefusal::EvidenceMissing { commit: Oid::parse(C).unwrap(), names: either.clone() },
+            Some(true),
+            want(
+                "publish", "evidence-missing",
+                &[&format!("{C} lacks the evidence one of ccjin-proven, g7-passed, so nothing was pushed or moved")],
+                &format!("whoever proves and reviews {C}"),
+                &format!("record one of ccjin-proven, g7-passed with ccwuji evidence add <name> {C} --actor <name> once it is proven, then ccwuji publish --actor <name>"),
+                vec![text("commit", C), ("missing".to_string(), OutValue::Texts(either)), pushed()],
+            ),
+        ),
+        (
+            "origin unevidenced",
+            EvidenceRefusal::OriginUnevidenced { found: Oid::parse(F).unwrap(), names: both.clone() },
+            Some(true),
+            want(
+                "publish", "origin-unevidenced",
+                &[&format!("origin's main was moved to {F}, published without the evidence approval; one of ccjin-proven, g7-passed"),
+                  "the local main stays where it was and nothing was backed out, so the landing is still in flight"],
+                &format!("whoever pushed {F} to origin"),
+                &format!("record approval; one of ccjin-proven, g7-passed with ccwuji evidence add <name> {F} --actor <name> once it is proven, or ask whoever pushed it, then ccwuji publish --actor <name> again"),
+                vec![text("found", F), ("missing".to_string(), OutValue::Texts(both)), pushed()],
+            ),
+        ),
+    ];
+    for (name, refusal, publish, expected) in rows {
+        assert_eq!(evidence_refusal_report(&refusal, publish, &refs()), expected, "{name}");
+    }
+}
+
+#[test]
 fn each_refusal_is_reported_for_its_verb() {
     let gap = EvidenceRefusal::EvidenceMissing { commit: Oid::parse(C).unwrap(), names: names() };
     let unevidenced = EvidenceRefusal::OriginUnevidenced { found: Oid::parse(F).unwrap(), names: names() };

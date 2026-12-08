@@ -6,14 +6,15 @@
 //! pieces (finish_pending_move, save_from_formatted, rewrite_record_to, move_refusal_report) are covered where they
 //! live. The integration test
 //! crates/cli/tests/folder_runs/run_folder_release_tests.rs covers it through the binary: a clean release and its
-//! repeat (not-on-partners), a conflicted release that keeps the request where it was, and a zone folder refused.
+//! repeat (not-on-partners), a conflicted release that keeps the request where it was, a zone folder refused, and an
+//! attempt folder whose try branch is gone refusing release with AttemptsRemain
+//! (release_refuses_an_orphan_attempt_folder).
 
 use std::path::Path;
 
 use ::join::{paused_join, release_partners, ReleaseAnswer};
-use folders::attempts::attempts_of;
 use folders::plan::request_branch;
-use folders::{move_folder, FolderError};
+use folders::{attempts_left, move_folder, FolderError};
 use gitio::Git;
 use oplog::{KillPidProbe, LockName};
 use snapshot::{SaveError, SaveRule, SnapshotTarget};
@@ -70,22 +71,20 @@ pub fn run_folder_release(context: &ShellContext, config: &Config, cwd: &Path, p
         .unwrap_or_else(|report| report)
 }
 
-/// A paused join is release_paused_report; an attempt left is AttemptsRemain (folder_error_report). Then a pending
-/// folder move is finished as join finishes one, and the record read: no partners is release_report's
-/// not-on-partners, nothing saved. Otherwise the work is saved as join saves it, and join's release_partners
-/// answers (its error join_refusal_report's). Released: the record rewritten to the new base with no partners
-/// (rewrite_record_to), then the folder moved from the old tip to the new (move_folder, saved true from that save;
-/// a refusal move_refusal_report's). Every report after the save names what it moved first.
+/// A paused join is release_paused_report; an attempt left (folders' attempts_left: a try branch or an orphan attempt
+/// folder) is AttemptsRemain (folder_error_report). Then a pending folder move is finished as join finishes one, and
+/// the record read: no partners is release_report's not-on-partners, nothing saved. Otherwise the work is saved as
+/// join saves it, and join's release_partners answers (its error join_refusal_report's). Released: the record
+/// rewritten to the new base with no partners (rewrite_record_to), then the folder moved from the old tip to the new
+/// (move_folder, saved true from that save; a refusal move_refusal_report's). Every report after the save names what
+/// it moved first.
 fn release(run: &RequestRun, rule: &SaveRule) -> Result<Report, Report> {
     let (git, folder, target) = (&run.git, run.folder, &run.target);
     let failed = |why: String| failure_report(VERB, &why);
     if paused_join(&folder.git_dir).map_err(|error| failed(error.to_string()))?.is_some() {
         return Err(release_paused_report(&folder.toplevel));
     }
-    let refs = git.list_refs("refs/heads/").map_err(|error| failed(error.to_string()))?;
-    let worktrees = git.worktree_list().map_err(|error| failed(error.to_string()))?;
-    let attempts: Vec<String> =
-        attempts_of(&target.zone, &target.request, &refs, &worktrees).into_iter().map(|a| a.branch).collect();
+    let attempts = attempts_left(git, &target.zone, &target.request).map_err(|error| failed(error.to_string()))?;
     if !attempts.is_empty() {
         let remain = FolderError::AttemptsRemain { path: folder.toplevel.clone(), attempts };
         return Err(folder_error_report("release", &remain));

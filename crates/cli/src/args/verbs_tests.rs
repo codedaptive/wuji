@@ -247,7 +247,7 @@ fn init_is_a_harness_verb_without_lock_or_config() {
     assert!(!init.needs_config);
     assert!(init.usage.starts_with("ccwuji init --actor <name> --origin <branch> "));
     assert!(init.usage.ends_with(" [--replace] [--json]"));
-    assert!(init.usage.contains(" [--require-publish <name>]... [--require-hotfix <name>]... [--require-none] "));
+    assert!(init.usage.contains(" [--require-land <name>[|<name>...]]... [--require-publish <name>[|<name>...]]... [--require-hotfix <name>[|<name>...]]... [--require-none] "));
 }
 
 #[test]

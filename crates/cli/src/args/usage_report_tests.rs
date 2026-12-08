@@ -6,8 +6,8 @@ use crate::report::{ExitCode, Report};
 
 const INIT_USAGE: &str = "ccwuji init --actor <name> --origin <branch> --integration <branch> --remote <name> \
 [--zone <zone>=<path>[,<path>...]]... [--root-file <path>]... [--build-dir <path>]... [--cap-bytes <n>] \
-[--floor-bytes <n>] [--formatter <word>]... [--formatter-timeout <seconds>] [--require-land <name>]... \
-[--require-publish <name>]... [--require-hotfix <name>]... [--require-none] [--save-refuse <pattern>]... [--save-refuse-none] [--replace] [--json]";
+[--floor-bytes <n>] [--formatter <word>]... [--formatter-timeout <seconds>] [--require-land <name>[|<name>...]]... \
+[--require-publish <name>[|<name>...]]... [--require-hotfix <name>[|<name>...]]... [--require-none] [--save-refuse <pattern>]... [--save-refuse-none] [--replace] [--json]";
 
 #[test]
 fn an_unknown_verb_lists_the_verbs() {

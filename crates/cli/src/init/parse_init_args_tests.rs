@@ -145,10 +145,11 @@ fn strings(items: &[&str]) -> Vec<String> {
 #[test]
 fn the_evidence_rule_from_the_require_flags() {
     let rule = |land: &[&str], publish: &[&str]| Some(EvidenceRule { land: strings(land), publish: strings(publish) });
-    let rows: [(&[&str], Option<EvidenceRule>); 5] = [
+    let rows: [(&[&str], Option<EvidenceRule>); 6] = [
         (&[], None),
         (&["--require-none"], rule(&[], &[])),
         (&["--require-land", "approval"], rule(&["approval"], &[])),
+        (&["--require-land", "a|b"], rule(&["a|b"], &[])),
         (&["--require-publish", "ccjin-proven"], rule(&[], &["ccjin-proven"])),
         (
             &["--require-land", "b", "--require-publish", "ccjin-proven", "--require-land", "approval"],
@@ -156,7 +157,7 @@ fn the_evidence_rule_from_the_require_flags() {
         ),
     ];
     for (extra, expected) in rows {
-        assert_eq!(ok(extra).config.evidence, expected, "{extra:?}");
+        assert_eq!(parse_init_args(&words(extra)).map(|options| options.config.evidence), Ok(expected), "{extra:?}");
     }
 }
 
@@ -197,7 +198,7 @@ fn save_refuse_from_its_flags() {
 
 #[test]
 fn evidence_and_save_refuse_refusals() {
-    let rows: [(&[&str], &str); 11] = [
+    let rows: [(&[&str], &str); 12] = [
         (&["--require-none", "--require-land", "a"], "--require-none is refused with --require-land or --require-publish"),
         (&["--require-publish", "a", "--require-none"], "--require-none is refused with --require-land or --require-publish"),
         (&["--require-none", "--require-none"], "--require-none is given twice"),
@@ -209,6 +210,7 @@ fn evidence_and_save_refuse_refusals() {
         ),
         (&["--save-refuse", "a\nb"], "--save-refuse pattern \"a\\nb\": a pattern is non-empty with no line break"),
         (&["--require-publish"], "--require-publish needs a value"),
+        (&["--require-publish", "a|"], "--require-publish name \"a|\": a name is lowercase letters, digits and -, 1 to 40 characters"),
         (
             &["--require-land", "a", "--require-hotfix", "Bad"],
             "--require-hotfix name \"Bad\": a name is lowercase letters, digits and -, 1 to 40 characters",
