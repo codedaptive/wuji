@@ -4,6 +4,8 @@
 |---|---|---|
 | `ccwuji squash <zone>` | land squash | 0 with change ID and commit; 1 on conflict |
 | `ccwuji squash <zone> --message <text>` | land squash with the caller's message | as `ccwuji squash` |
+| `ccwuji squash <zone> --fix <request> [--message <text>]` (ADR 0050) | land squash_part_with_commit_hooks with Fix (SPEC-land 12): the squash that is out, made again from its own source and the fix's request, which has joined the zone | 0 as `ccwuji squash`, with the line `folded <request> into <change ID>`; when the zone was put in a new order, the line `zone/<zone> moved from <old> to <new>: the fix now sits on the squash's source` (JSON `zone` {old, new}, null when not moved). 1: the zone's changes conflict with origin, as `ccwuji squash`; or ReorderConflicted, naming the commit, its request and the files, next `ccwuji squash <zone>` (the whole zone, to be reviewed again). 3, nothing moved: NotJoined (next `ccwuji join` in the fix's folder, then repeat), NoSquashOut and SourceNotInZone (next `ccwuji squash <zone>`), Landing (next: publish or back out first, as withdraw's), MergeInZone, ReorderMismatch (next `ccwuji squash <zone>`) |
+| `ccwuji squash <zone> --without <request>... [--message <text>]` (ADR 0050) | land squash_part_with_commit_hooks with Without (SPEC-land 12): the zone's work less the named requests, held back while they wait on another zone | 0 as `ccwuji squash`, with the line `held back <request>, ...`; the zone line as `--fix`'s when it moved, ending `the held work now sits above the squash's source`. 1: as `ccwuji squash`; or ReorderConflicted, naming the commit, its request and the files, next `ccwuji squash <zone> --without <each held request> --without <its request>` (hold it back too), or `ccwuji squash <zone>` when the commit carries no request. 3, nothing moved: NotJoined (next: name a request joined to the zone since origin), Landing, MergeInZone, ReorderMismatch, each as `--fix`'s |
 | `ccwuji withdraw <zone>` (JSON `withdrawn`) | land withdraw | 0 withdrawn, naming the commit, or nothing to withdraw; 3 published or landing |
 | `ccwuji would-merge <commit or change ID>` | land would_merge | 0 yes; 1 no, files listed |
 | `ccwuji would-merge <commit or change ID> [--with <commit or change ID>]...` (SPEC-land 01 would_merge_with) | land would_merge_with: the squash onto integration, then each `--with` in the order given onto the step before | 0 every step merges, one line per step, next `ccwuji land` for each in order; 1 at the first conflicting step, naming the step and its change and listing its files; JSON adds `step {number, commit}` when conflicted. Says no ref moved, never "no commit written": the trial's merge commits are reached by nothing. No tokens-saved line |
@@ -57,6 +59,15 @@
 - A change ID is resolved to a commit through `refs/wuji/squash/*`; `ccwuji land` takes a commit id only,
   so an approval that names a commit lands that commit. Each `--with` value is resolved as would-merge's own
   squash is; the first refusal is the answer.
+- `squash --fix` and `squash --without` (ADR 0050; SPEC-land 12):
+  - Under `land`, then `join-<zone>`, since the zone may move; recover runs once both are held. A held lock is
+    exit 4, as always.
+  - Usage (exit 2): `--fix` with `--without`, `--fix` given twice, or `--fix` or `--without` with no request name.
+    `--without` may be given more than once, one request each.
+  - No folder is moved. The zone's folder needs no move: the zone's new tip has the old tip's tree, so a move would
+    change none of its files or its index. Request folders are replayed at their next join.
+  - No evidence carries to the new squash commit (SPEC-land 12). The harness reads `ccwuji rereview <reviewed>
+    <new>` and records what it decides with `ccwuji evidence add`.
 - Zone folders and after-publish: after land's after_publish answers, for every zone the command
   names whose zone folder exists, whatever land answered for it, the folder moves to the zone branch's tip. It moves
   from <old>: the newest value zone/<z> has held whose tree equals the folder's index tree (gitio index_tree). The

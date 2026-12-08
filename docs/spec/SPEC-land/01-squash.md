@@ -18,6 +18,9 @@
 - One op moves `refs/wuji/squash/<zone>` to the new commit. Same tree, parent and message as the commit already
   there: no ref and no op written, that one returned (repeat-safe); the commit made to compare is left unreachable.
 - The zone branch is not moved and no zone commit is rewritten.
+- A squash of part of the zone (a fix folded into the squash that is out, or the zone less a request held back) is
+  squash_part_with_commit_hooks (12-squash-part.md, ADR 0050). It may put the zone in a new order, then squashes
+  from the last commit it takes, exactly as here.
 
 Hooks: `squash_with_commit_hooks`, land's only squash form (the earlier `squash_with_hooks` and
 `HookedSquashError` are gone, ADR 0020), makes its commit through gitio commit_with_hooks (SPEC-gitio "Commit
