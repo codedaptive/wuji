@@ -67,6 +67,12 @@ stops after a rebase.
   carries `folder_tree: Option<Oid>` (None from a plain join) and the final op records it in its `values` under the name
   `folder_tree` (SPEC-oplog WO-oplog-1; WO-join-3e, after WO-oplog-12), for the
   caller's folder move and for its repeat after a kill.
+  - folder_tree stands for the folder as the join left it, the old tip with the resolved files, and is the tree the
+    caller's move starts from (SPEC-folders WO-folders-4, `index_tree`). It takes no path from the new tip. A path the
+    replay changed with no conflict, one filled from the store (WO-join-5) among them, was never written to the
+    folder, so folder_tree keeps the old tip's version there, as the folder does, and the move carries it to the new
+    tip. Taken from the new tip, it would leave the folder's old file under an index at the new version, a local
+    edit that the move keeps and a save would commit.
 
 ## WO-join-4: early overlap
 - `overlap(git, &[OpenRequest{name, base, tip}]) -> Vec<OverlapPair>`: the caller (cli) lists the zone's open
@@ -76,6 +82,14 @@ stops after a rebase.
 ## WO-join-5: remembered resolutions and merge rules by path
 - On resolve, record per path: key = (base, ours, theirs blob ids), value = resolved blob, in
   `<common>/wuji/resolutions/`. In replay, a conflicted path whose key is known gets its remembered blob.
+  - A key needs all three blob ids. A path missing on a side (added on both, or deleted on one) has no key, so it is
+    neither recorded nor filled and stays conflicted. A resolution that deletes the path records nothing. A key whose
+    remembered blob the repository no longer holds is read as unknown, never as an error.
+  - The store is read only by a request's own replay in join: replay (WO-join-1) as join, join_on_base,
+    join_on_base_with and release_partners run it, and resolve's continued replay (WO-join-3). absorb's rewrite reads
+    none, since its new tip must be T's tree with only the folded hunks (WO-join-10, "The check"), so its conflicts
+    leave hunks as that WO says. Nor do replay_mapped and replay_mapped_by_id: their callers are land's after-publish
+    zone move and its squash of part of a zone, and land applies no remembered resolutions (SPEC-land 01).
 - `merge=union` honoured through `--attr-source`, wherever git reads it (WO-join-1): onto's `.gitattributes` or the
   repository's `info/attributes`. Paths whose attribute is `merge=wuji-regenerate` (or
   `merge=mortar-regenerate`, its spelling before the rename; ADR 0027) (lock files) are taken from the onto side and
@@ -292,3 +306,8 @@ ZIT (join zone, ADR 0052): a join run in a linked folder replays a request onto 
 one file, no commit holds a `.gitattributes`, and `merge=union` for that file is written only in the repository's
 `info/attributes`. The join rebases the request clean (Rebased) and the file keeps both sides' lines. Without that
 line, the same join answers Conflicted on the file.
+ZIT (join zone, WO-join-5): a path resolved once is filled with its remembered blob when a later replay of a request
+meets the same three blobs, and that join answers clean; a path added on both sides, and one whose resolution deleted
+it, stay conflicted on the repeat; absorb's rewrite and replay_mapped fill nothing from the store; a replay that fills
+one path and pauses on another, once resolved, leaves a folder moved from folder_tree to the new tip (gitio
+folder_move) holding the remembered blob, with nothing left to save there.
