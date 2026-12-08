@@ -27,7 +27,7 @@
   fail over a cache.
 - **A request's own replay only.** SPEC-land 01 already said land applies no remembered resolutions: those belong
   to join, for a request's own replay. replay_mapped and replay_mapped_by_id have no caller in join; land's
-  after-publish zone move (move_zone.rs) and its squash of part of a zone (replay_one.rs) are their only callers.
+  after-publish zone move (move_zone.rs) and its squash of part of a zone (reorder_zone.rs) are their only callers.
   A landing step that silently fills a conflict from a store no commit holds would answer differently in another
   repository, from state no reviewer sees. Coord-join's first pick had both read the store; it changed.
 - **absorb reads none.** Its rewrite must end at T's tree with only the folded hunks, or it refuses as Mismatch
