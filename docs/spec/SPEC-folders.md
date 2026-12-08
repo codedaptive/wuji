@@ -33,9 +33,13 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
     sparse. Widen answers already in the cone, and need records the path as WO-folders-2 says. Need and widen refuse
     `.` itself, naming it, since each adds a path inside the tree. Narrow of a whole folder to a cone holding `.`
     runs nothing and answers `changed` false. A whole folder's ConeSet `paths` is `["."]`.
-  - Until gitio has sparse_off (SPEC-gitio, "A whole folder"): a new whole folder is filled with worktree_fill, a
-    repeat on a whole folder leaves it as it is, and a change from sparse to whole in place is refused, naming the
-    folder, with nothing changed. A folder is then whole when the paths its record names hold `.`.
+  - Until gitio has sparse_off (SPEC-gitio, "A whole folder"): a new whole folder is filled with worktree_fill, then
+    its index is brought up to date with the files it wrote. worktree_fill leaves the index without their stat data,
+    and a later sparse_set would then keep clean files outside its cone. A repeat on a whole folder leaves it as it
+    is. A folder is then whole when the paths its record names hold `.`, so only a step that writes the record may
+    change it. A change from sparse to whole in place is refused, and so is narrow of a whole folder to a cone without
+    `.`, since narrow writes no record. set_zone_paths writes the record, so it may still make a whole zone folder
+    sparse. Each refusal names the folder and changes nothing (Coord-folders #10500).
 - **A zone may have no paths** (ADR 0054). A zone folder's list may be empty: a zone whose config paths are `[]`, in
   a repository with no root files. make_zone_folder, set_zone_paths and narrow then set git's empty cone, which holds
   the top-level files only, as fill_folder already sets an empty git cone. A request or attempt folder still needs at
