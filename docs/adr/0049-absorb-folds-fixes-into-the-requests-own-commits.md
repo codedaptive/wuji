@@ -10,7 +10,8 @@
   while Bob is away; the forms below are the designer's.
 - Spec changed:
   - SPEC-join WO-join-10 (new): absorb.
-  - SPEC-gitio: `tree_with_blobs`.
+  - SPEC-gitio: `tree_with_blobs` and `tree_entry_kind`.
+  - SPEC-snapshot WO-snapshot-3: save's check, saved_paths and refused_paths, made public for absorb.
   - SPEC-cli 02: `ccwuji absorb`, an agent verb. SPEC-cli 00: its row. SPEC-cli 01: the agent verbs named.
   - SPEC-cli 03: its pending folder move. SPEC-cli 04: its undo.
   - SPEC-cli 07 and 08: its skill and help rows; "the six verbs" becomes the agent verbs.
