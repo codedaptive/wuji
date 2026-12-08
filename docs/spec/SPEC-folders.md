@@ -150,8 +150,8 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   answer for answer. Repeat: same base and partners refills, no op; another base is BranchExists; same base, other
   partners (tip, order or count) is DifferentFolder. A record with no partners asked again with `{zone tip, []}`
   refills as a plain make does.
-- `read_recorded_base(git_dir) -> Option<RecordedBase>`: None with no record; a record without the key reads as
-  empty partners.
+- `read_recorded_base(git_dir) -> Result<Option<RecordedBase>, FolderError>`: None with no record; a record without
+  the key reads as empty partners; a record that does not decode is an error, never None.
 - `rewrite_request_base(git, folder, &RecordedBase)`: the caller holds `join-<zone>`; rewrites base and partners
   only, moves no ref; the caller then moves the folder. Refused on a zone or attempt folder or with no record.
   `{zone tip, []}` removes the key.
@@ -230,10 +230,14 @@ torn down are separate questions. Only the second removes anything, and only on 
 - **A zone folder on its partners' merge, for one run.** A zone folder's record gains an optional last key `merge`,
   the merge its index and files stand on: `"merge":{"base":"<40-hex>","partners":["<zone>:<40-hex tip>",...]}`.
   It is written only while the folder stands there, so a record without it is byte for byte as before. The decoder
-  refuses it on a request or attempt record, and a malformed one. HEAD stays on `zone/<zone>`.
-  - `set_zone_merge(git, folder, Option<&RecordedBase>)`: the caller holds `join-<zone>`. It writes the key, or
-    removes it with None, and moves nothing. It is refused on a request or attempt folder.
-  - `read_zone_merge(git_dir) -> Option<RecordedBase>`.
+  refuses it on a request or attempt record, an empty `partners` list, a request partner's item
+  (`<zone>/<request>:`), and a malformed one. A merge's partners are zones only, as `folder refresh --with` takes
+  zones only (SPEC-cli 05). HEAD stays on `zone/<zone>`.
+  - `set_zone_merge(git, folder, Option<&RecordedBase>) -> Result<(), FolderError>`: the caller holds
+    `join-<zone>`. It writes the key, or removes it with None, and moves nothing. It is refused on a request or
+    attempt folder, and for a Some with no partners or with a request partner.
+  - `read_zone_merge(git_dir) -> Result<Option<RecordedBase>, FolderError>`, as read_recorded_base: None with no
+    record or no key; a malformed key is an error, never None.
   - Which files move, and when, is the cli's (SPEC-cli 05 `folder refresh --with`). The key is written before the
     files move onto the merge, and removed after they move back.
 - **`widen(git, folder, paths, pids)`**: sparse_add of each path as WO-folders-1's cone rule gives it, in a request
@@ -243,6 +247,8 @@ torn down are separate questions. Only the second removes anything, and only on 
     and is counted; widen is the harness's, for one run.
   - A path not in the repository at the folder's commit (gitio path_kind) is refused, naming it, before anything
     changes. Repeat-safe.
+  - Already in the cone: every path's cone-rule form is in the folder's sparse list (gitio sparse_list) or under a
+    folder in it. Then nothing is run and the answer's `changed` is false.
 - **`narrow(git, folder, paths, pids)`**: sparse_set, through the cone rule, to what the folder's record asks, under
   the same lock; an attempt folder is refused.
   - For a request folder that is its work-order and needed paths. For a zone folder it is the `paths` the caller
@@ -250,7 +256,12 @@ torn down are separate questions. Only the second removes anything, and only on 
     has a `merge`.
   - A file holding an edit outside the narrowed cone stays where it is, as git leaves it, and save then treats it as
     outside the request's paths. Repeat-safe.
-- **Tests.** ZUT: the `merge` key's encode and decode, and the refusals on each folder kind. ZIT (folders zone): widen
+  - Already that cone: the sparse list equals the cone it would set. Then nothing is run and `changed` is false.
+- **Both answer `Result<ConeSet, FolderError>`**, `ConeSet {paths: Vec<String>, changed: bool}`: `paths` is the
+  folder's sparse list after the call, as gitio sparse_list reads it, and `changed` says whether the call set it.
+  The cli reports from it (SPEC-cli 05), since the cone rule is folders' own.
+- **Tests.** ZUT: the `merge` key's encode and decode, and its refusals: on each folder kind, an empty `partners`
+  list, a request partner's item. ZIT (folders zone): a repeated widen or narrow answers `changed` false; widen
   then narrow brings a request folder's cone back to exactly its record's, writes no need line and leaves `needed`
   unchanged; an edited file outside the narrowed cone stays.
 

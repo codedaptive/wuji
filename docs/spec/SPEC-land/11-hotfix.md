@@ -22,8 +22,9 @@ OriginUnevidenced are as publish's (10).
     (its push intent closed Done: pushed; none: a push-off run) and answers Published.
   - The hotfix's parents not exactly [O]: NotOnOrigin, nothing read further and nothing moved. Putting the fix on
     origin's tip is the caller's.
-  - hotfix_rule None: NoRule. The hotfix lacking a name of the hotfix rule: EvidenceMissing {commit, names}, nothing
-    pushed, nothing moved, no push intent opened.
+  - rule None, or hotfix_rule None: NoRule, before anything is read, as every checked entry answers (10). The
+    config never gives a hotfix list without a rule, since `hotfix` sits inside `evidence`. The hotfix lacking a
+    name of the hotfix rule: EvidenceMissing {commit, names}, nothing pushed, nothing moved, no push intent opened.
 - **Step 1, the remote** (push on): one atomic gitio push_labelled to `remote`, under a remote intent opened as
   publish's is (WO-oplog-13). The hotfix goes to `refs/heads/<origin_branch>` with lease O, then each evidence ref
   of the hotfix at its record, with lease absent. A kill between the steps is finished by the repeat as publish's
@@ -32,14 +33,19 @@ OriginUnevidenced are as publish's (10).
   - Refused because the remote is not at O: OriginMoved. The remote branch is fetched with its evidence (10, "Where
     it is checked"). The fetched commit F must carry the rule's `publish` names or the hotfix rule's names; one
     lacking both is OriginUnevidenced {found: F, names: the `publish` names it lacks}, and nothing is moved.
-    Otherwise one apply_protected op fast-forwards the local origin to F, and integration follows as in step 2.
-    Nothing is backed out. The answer is OriginMoved {found: F}; next: put the fix on F, then publish it again.
+    Otherwise one apply_protected op of kind `publish-hotfix-fetched` fast-forwards the local origin to F, and
+    integration follows in it as in step 2. The fetched records are created by `evidence-fetched` ops, as publish's
+    catch-up creates them (10). Nothing is backed out. The answer is OriginMoved {found: F}; next: put the fix on F,
+    then publish it again.
 - **Step 2, the local branches**: one apply_protected op of kind `publish-hotfix` moves the local origin O to the
-  hotfix, a fast-forward by construction. Integration follows in the same op when no landing is in flight (no
-  landing state) and integration stands at O: integration_followed. A landing in flight is left as it is,
-  integration and landing state both. Its publish then finds origin moved and answers OriginMoved: back out, land
-  again on the new origin (04).
-- The push's and the op's change ID is the hotfix's Wuji-Change-Id when it carries one.
+  hotfix, a fast-forward by construction. It lists the origin move, and integration's when integration follows,
+  so it is built by hand rather than as a one-move integration op. Integration follows in the same op when no
+  landing is in flight (no landing state) and integration stands at O: integration_followed. A landing in flight
+  is left as it is, integration and landing state both. Its publish then finds origin moved and answers
+  OriginMoved: back out, land again on the new origin (04).
+- The push's and the ops' change ID is the hotfix's Wuji-Change-Id when it carries one. A hotfix without one gets
+  a fresh change ID (oplog new_change_id), made once per run for that run's push intent and ops; nothing is written
+  to the commit. No op key holds a change ID, so a repeat that names another is harmless.
 - **Nothing else moves.** No squash ref is deleted and no landing state is written. Origin is never moved backward,
   so undo does not reverse a hotfix: a hotfix is mended by another hotfix.
 - **Push off** (cli `--no-push`), as publish's push off (04): step 1 does not run. A push intent of a hotfix still
@@ -48,8 +54,10 @@ OriginUnevidenced are as publish's (10).
 ## after_hotfix(git, refs, zones, actor) -> Vec<ZoneMove>
 After a hotfix no zone was published, so every zone the caller names moves as after_publish moves "every other
 zone" (05): join's replay(merge_base(zone tip, origin), zone tip, origin), one op per zone, a conflicted zone left
-in place and listed. It sits beside after_publish, which is unchanged. Request folders are not moved here: a request
-reaches the new origin at its join, as after any publish.
+in place and listed. It is after_publish's own zone move (join's replay_mapped), so each op writes and carries the
+zone's replay records as 05 "Replay records" says, and a later after_publish finds a replayed squash-of there.
+It sits beside after_publish, which is unchanged. Request folders are not moved here: a request reaches the new
+origin at its join, as after any publish.
 
 ## Tests
 - ZUT: the hotfix's read decisions (repeat, not on origin, no rule, evidence missing) as data; integration follows or
