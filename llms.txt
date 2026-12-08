@@ -39,6 +39,7 @@ Agent verbs, run inside a request folder, with no folder argument and no
 
 - `ccwuji status`
 - `ccwuji save "<sentence>"`
+- `ccwuji absorb`: fold unsaved fixes into the request's own commits that last touched those lines; refused in an attempt folder
 - `ccwuji join`
 - `ccwuji resolve`
 - `ccwuji need <path>`
@@ -50,6 +51,11 @@ Set-up and folder verbs, run by a harness or a person, with `--actor <name>`:
 - `ccwuji guard install`, `ccwuji guard status`
 - `ccwuji folder zone <zone> <path> [--start <commit>]`
 - `ccwuji folder refresh <zone folder path>`: set a zone folder's paths to the config's zone paths and bring it to the zone tip; refused on a request or attempt folder (next `ccwuji join`)
+- `ccwuji folder refresh <zone folder path> --with <zone>...`: put a zone folder on a merge of its zone with each partner zone for one run; a plain refresh brings it back
+- `ccwuji folder request <zone> <request> <path> --paths <path>... --with <zone>|<zone>/<request>...`: cut a request folder from a merge of the zone with each partner, another zone or one open request of a zone
+- `ccwuji folder release <request folder path>`: take a request off its partners onto its own zone
+- `ccwuji folder widen <folder path> <path>...`, `ccwuji folder narrow <folder path>`: add paths for a run without recording a need; set the folder back to its record's paths
+- `ccwuji join --with <zone>|<zone>/<request>...`: run by the harness in a request folder; joins with the partners it names
 - `ccwuji folder request <zone> <request> <path> --paths <path>...`: make a request folder from the zone branch; clones the zone folder's build dirs into it (copy-on-write); JSON `build_output` lists each dir's outcome (shared, absent, kept, refused, with why on refused); a dir not shared never fails the verb
 - `ccwuji folder remove <path>`
 - `ccwuji folder attempts <n> <dir>`, `ccwuji folder keep <k>`, `ccwuji folder drop`
@@ -66,6 +72,8 @@ Landing verbs, with `--actor <name>`:
 - `ccwuji back-out`
 - `ccwuji publish [--no-push]`: with `--no-push`, move the local origin branch only (no push, nothing fetched); JSON `pushed` is true only when this publish's push intent closed done
 - `ccwuji after-publish <zone> [--move <zone>]...`
+- `ccwuji publish-hotfix <commit> [--no-push]`: publish one fix whose only parent is origin's tip, proven by the rule's `hotfix` list (`init --require-hotfix <name>`); a landing in flight stays
+- `ccwuji after-publish --move <zone>...`: after a hotfix, bring each named zone onto the new origin
 - `ccwuji backup`, `ccwuji restore-backup <host>`
 - `ccwuji bisect <last pass> <failed> --timeout <seconds> -- <command>...`
 
@@ -127,8 +135,7 @@ Each works alone. Wuji needs neither and calls neither.
 Not a replacement for git, not a harness that starts agents, not a test runner
 or reviewer, not a hosting or pull-request tool, and not a security boundary.
 
-Platforms: macOS, Linux and Windows. 0.3.0 runs on macOS and Linux; Windows
-support is in progress and arrives in a 0.x release.
+Platforms: macOS, Linux and Windows.
 
 ## Version note
 

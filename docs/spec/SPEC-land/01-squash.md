@@ -7,7 +7,9 @@
 - origin = tip of `refs.origin_branch`; source = tip of `zone/<zone>`; base = merge_base(origin, source).
   source == base: nothing to squash, says so.
 - tree = gitio merge_tree(`--merge-base=<base>`, origin, source), `--attr-source=<origin>` (commit checked first, as
-  SPEC-join WO-join-1). This moves the zone's changes, not its files: what landed meanwhile is kept.
+  SPEC-join WO-join-1). Merge attributes are read as gitio reads them (SPEC-gitio WO-gitio-2, "Merge attributes"):
+  origin's `.gitattributes` and the repository's `info/attributes` among them; so are would_merge's and every
+  landing merge's. This moves the zone's changes, not its files: what landed meanwhile is kept.
   Conflicted: no commit, no ref; the files listed; next step: the zone joins a rebase (after-publish, WO-land-5).
 - The commit: that tree, parent origin, made through gitio commit_with_hooks (below). Message: subject `<zone>: <n> requests`, then a blank line and one line `- <request>: <subject>; <subject>` per request (the subjects of
   the commits in base..source carrying that Wuji-Request trailer, in order, joined by "; "; the dash keeps git
@@ -68,3 +70,7 @@ Test: one refusing pre-commit, one refusing commit-msg.
 ZUT: message building from commit data; the change-ID choice; the repeat decision.
 RIT (Nagatha): a squash keeps origin's newer change and adds only the zone's; a re-squash keeps the change ID;
 conflict lists files and moves nothing; would_merge yes and no.
+ZIT (land zone, ADR 0052): origin and the zone have both added lines to one file, no commit holds a
+`.gitattributes`, and `merge=union` for that file is written only in the repository's `info/attributes`. Then
+would_merge answers Yes, and a squash is Made with both sides' lines in the file. Without that line, would_merge
+answers No naming the file, and the squash is Conflicted on it.
