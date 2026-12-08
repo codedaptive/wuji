@@ -33,13 +33,15 @@
 //! - an undo of a join rebase whose folder move was refused (an edit in the way) leaves the move pending; once the
 //!   edit is moved aside, ccwuji save finishes it (the folder back at the tip before the rebase), then saves;
 //! - a pending move refused again (the edit still in the way) is exit 3 listing the paths, and nothing is saved.
-//! - a changed path outside the request's paths (a root file included) is exit 3 refused, listed with why in text and
+//! - a changed path outside the request's paths (a root file included, unless a work-order path is `.`) is exit 3 refused, listed with why in text and
 //!   in --json refused_paths, next naming ccwuji need and save --path, and the branch does not move
 //!   (save_rule_tests.rs::save_refuses_outside_paths_and_describes_the_remedies);
 //! - with no save_refuse configured, src/.env and src/x.pem are refused by the default list naming the pattern and
 //!   saved once named with --path; src/.env.example is saved; a root file named with --path is saved
 //!   (save_rule_tests.rs::save_default_refuse_rules_and_named_paths);
 //! - a path recorded with ccwuji need is saved (save_rule_tests.rs::save_allows_a_needed_path);
+//! - in a folder whose work-order paths hold `.`, a root file and a new top-level folder are saved, since no path is outside
+//!   (save_rule_tests.rs::save_in_a_whole_folder_commits_a_root_file_and_a_new_top_level_folder);
 //! - the lines after the commit line and --json saved list each path added, modified or deleted, in path order
 //!   (save_rule_tests.rs::save_reports_added_modified_deleted_in_path_order);
 //! - a configured save_refuse replaces the default list

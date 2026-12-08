@@ -57,6 +57,20 @@ fn save_allows_a_needed_path() {
 }
 
 #[test]
+fn save_in_a_whole_folder_commits_a_root_file_and_a_new_top_level_folder() {
+    let f = Fixture::new();
+    let folder = f.root.join("whole-request");
+    oplog::recover(&f.git, &f.common).unwrap();
+    folders::make_request_folder(&setup(&f.git, &folder), "core", "whole", &[".".into()]).unwrap();
+    write(&folder, "new-root", b"root work\n");
+    write(&folder, "fresh/file", b"fresh work\n");
+    crate::json::check(f.command(&folder, &["--json", "save", "Save whole tree"]).output().unwrap(), "save", 0, "saved");
+    let head = f.git.read_ref("refs/heads/req/core/whole").unwrap().unwrap();
+    assert_eq!(f.blob(&head, "new-root"), b"root work\n");
+    assert_eq!(f.blob(&head, "fresh/file"), b"fresh work\n");
+}
+
+#[test]
 fn save_reports_added_modified_deleted_in_path_order() {
     let f = Fixture::new();
     f.write("src/a-new", b"added\n"); f.write("src/file", b"modified\n");

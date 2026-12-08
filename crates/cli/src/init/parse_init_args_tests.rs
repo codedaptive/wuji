@@ -111,7 +111,7 @@ fn a_missing_or_empty_value_is_refused() {
 
 #[test]
 fn zone_refusals_come_through() {
-    assert_eq!(err_with(&["--zone", "cli"]), "--zone needs <zone>=<path>[,<path>...], not \"cli\"");
+    assert_eq!(err_with(&["--zone", "cli"]), "--zone needs <zone>=[<path>[,<path>...]], not \"cli\"");
     assert_eq!(err_with(&["--zone", "cli=a", "--zone", "cli=b"]), "--zone \"cli\" is given twice");
     assert_eq!(err_with(&["--zone", "cli=a,,b"]), "--zone \"cli\" has an empty path");
 }
