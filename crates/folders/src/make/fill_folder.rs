@@ -23,7 +23,9 @@ use crate::record::{FolderRecord, RecordRead, RequestPartner};
 /// MoveRefused naming it). Otherwise its sparse paths are set to git_cone of `cone` (top-level files left out, nested files
 /// as their parent folder), which fills it; an empty result is set as it is, which leaves the top-level files only.
 /// The record keeps `cone` as given. The lock goes before the record, so a folder this makes with a record is locked; the record goes before the
-/// files, so a fill that is interrupted leaves a folder a repeat recognizes and fills again through refill_folder.
+/// files, so an interrupted fill leaves a folder a repeat recognizes. A repeat fills an interrupted sparse fill again
+/// through refill_folder; it does not refill an interrupted whole fill, since refill_folder leaves a whole folder as
+/// it is.
 pub(crate) fn fill_folder(
     git: &Git,
     path: &Path,

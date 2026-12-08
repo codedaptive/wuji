@@ -6,8 +6,8 @@ use crate::record::{FolderKind, FolderRecord};
 
 /// The record's work-order and needed paths as one cone: their union, cleaned, sorted and deduplicated. A zone
 /// folder's record goes through zone_sparse_paths, so no paths is the empty cone (the top-level files only); a
-/// request or attempt folder's goes through sparse_paths, which refuses no paths. A record with a bad path is
-/// refused as Plan. A record holding "." keeps it: the folder is whole.
+/// request or attempt folder's goes through sparse_paths, which refuses an empty list as Plan. A record with a bad
+/// path is refused as Plan. A record holding "." keeps it: the folder is whole.
 pub(crate) fn refill_cone(record: &FolderRecord) -> Result<Vec<String>, FolderError> {
     let cone = match record.kind {
         FolderKind::Zone => zone_sparse_paths(&record.work_order_paths, &record.needed_paths),

@@ -19,6 +19,8 @@
 //! nothing outside the cone deleted; top-level files alone remake with an empty cone and the top-level files alone
 //! checked out; an orphan whose folder is not sparse, with a cone of top-level files alone or holding a folder, fails
 //! as Git with nothing changed.
+//! tests/folders/whole.rs covers an orphan whole attempt remade with its files, a local edit and its index kept and
+//! no sparse checkout.
 
 use std::path::PathBuf;
 
