@@ -71,6 +71,17 @@ published (05).
   no move either: the new tip has the old tip's tree, so a move would change none of its files or its index
   (SPEC-cli 06).
 - The caller holds `land`, then `join-<zone>`, since the zone may move, and has run recover.
+- **Helpers named above.** read_squash is land's public read of a squash commit (01). The other four are land's
+  crate-private helpers, named so the lead reuses them rather than writing them again; none becomes public:
+  - read_held: the zone's commit standing for a squash source S. It is the value of the replay record
+    `refs/wuji/replayed/<zone>/<S>` when the zone tip holds that commit, else S when the zone tip holds S, else
+    none (05, the publishing zone).
+  - read_zone_records: the zone's replay records under `refs/wuji/replayed/<zone>/`, each with whether it is at or
+    behind a given commit (05, "Replay records").
+  - read_squash_of: the newest squash of the zone on origin's first-parent line and the source it names. It reads
+    a published squash (05), so Fix never uses it.
+  - squash_applied: squash's reading of its op's outcome. Done is success, Repeated is OpRepeated, Failed is
+    OpFailed, and an apply error is Oplog (01).
 
 ## Tests
 ZUT: the commits taken for each part; Ck, P and the new order; the repeat decision; the op's key.
