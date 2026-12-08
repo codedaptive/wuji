@@ -72,6 +72,7 @@ mod publish_error_display;
 mod publish_error_source;
 mod publish_gate;
 mod publish_outcome;
+mod publish_push_key;
 mod publish_push_op;
 mod publish_step;
 mod publish_with_gate;
@@ -80,6 +81,7 @@ mod push_intent_close;
 mod push_intent_state;
 mod push_landed;
 mod push_landing;
+mod push_moving;
 mod push_refusal;
 mod push_result;
 mod read_commit_files_start;
@@ -151,6 +153,8 @@ mod publish_error_display_tests;
 #[cfg(test)]
 mod publish_error_source_tests;
 #[cfg(test)]
+mod publish_push_key_tests;
+#[cfg(test)]
 mod push_intent_close_tests;
 #[cfg(test)]
 mod push_refusal_tests;
@@ -218,6 +222,7 @@ pub(crate) use landing_target_for::landing_target_for;
 pub(crate) use make_landing_target::make_landing_target;
 pub(crate) use open_push_intent_of::open_push_intent_of;
 pub(crate) use publish_gate::PublishGate;
+pub(crate) use publish_push_key::publish_push_key;
 pub(crate) use publish_push_op::publish_push_op;
 pub(crate) use publish_step::PublishStep;
 pub(crate) use publish_with_gate::publish_with_gate;
@@ -225,6 +230,7 @@ pub(crate) use push_intent_close::push_intent_close;
 pub(crate) use push_intent_state::PushIntentState;
 pub(crate) use push_landed::push_landed;
 pub(crate) use push_landing::push_landing;
+pub(crate) use push_moving::push_moving;
 pub(crate) use push_refusal::push_refusal;
 pub(crate) use push_result::PushResult;
 pub(crate) use read_commit_files_start::read_commit_files_start;

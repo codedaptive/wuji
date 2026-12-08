@@ -7,10 +7,11 @@
 //! in a request folder made by the folder verbs in a throwaway repository: a fix to each of two saved commits is
 //! folded into each, a new line no commit touched is left and stays unsaved, every file is kept and the index stands
 //! at the new tip, and undo puts the request back with the files unchanged; a kill after absorb's op and before the
-//! index move leaves status giving next ccwuji absorb, and the next absorb finishes it.
+//! index move leaves status giving next ccwuji absorb, and the next absorb finishes it; an attempt folder whose try
+//! branch is gone refuses absorb, naming its path (absorb_refuses_an_orphan_attempt_folder).
 
 use ::join::AbsorbAnswer;
-use folders::attempts::attempts_of;
+use folders::attempts_left;
 use gitio::Oid;
 use oplog::KillPidProbe;
 use snapshot::{refused_paths, saved_paths, snapshot_folder_formatted, SaveRule};
@@ -50,15 +51,16 @@ pub fn run_absorb(context: &ShellContext) -> Report {
 }
 
 /// The pending move finished first (finish_pending_move; its refusal is the report). Then absorb_refusal over the
-/// paused join (join's paused_join) and the request's attempts (folders' attempts_of over the try branches and the
-/// worktrees), with nothing taken. Then the snapshot as save takes it (snapshot_folder_formatted, with the configured
-/// formatter if any, the excludes and the cap); the cap's files are listed in save's words (cap_refused_line) after
-/// the report's own lines and stay unsaved. The changed paths are saved_paths from the request tip's tree to the
-/// snapshot's; none is nothing_to_absorb_report with next as status gives. Else absorb_paths splits them by
-/// refused_paths under `rule`, and join's absorb runs with the record's base, the snapshot's tree and the paths to
-/// fold; its error is join_refusal_report's under absorb, naming the snapshot ref when the snapshot moved it.
-/// Absorbed sets the folder's index to the new tip's tree, its files untouched. The report is absorb_report's, each
-/// rewritten commit named by its subject (its message's first line), done_next as status gives.
+/// paused join (join's paused_join) and the request's attempts (folders' attempts_left: its try branches and its
+/// orphan attempt folders), with nothing taken. Then the snapshot as save takes it (snapshot_folder_formatted, with
+/// the configured formatter if any, the excludes and the cap); the cap's files are listed in save's words
+/// (cap_refused_line) after the report's own lines and stay unsaved. The changed paths are saved_paths from the
+/// request tip's tree to the snapshot's; none is nothing_to_absorb_report with next as status gives. Else
+/// absorb_paths splits them by refused_paths under `rule`, and join's absorb runs with the record's base, the
+/// snapshot's tree and the paths to fold; its error is join_refusal_report's under absorb, naming the snapshot ref
+/// when the snapshot moved it. Absorbed sets the folder's index to the new tip's tree, its files untouched. The report
+/// is absorb_report's, each rewritten commit named by its subject (its message's first line), done_next as status
+/// gives.
 fn act(context: &ShellContext, run: &RequestRun, rule: &SaveRule) -> Result<Report, Report> {
     finish_pending_move(run, VERB, &|error| snapshot_step_failure(VERB, &error, None))?;
     if let Some(refusal) = absorb_refusal(paused(run)?, &attempts(run)?) {
@@ -106,12 +108,9 @@ fn paused(run: &RequestRun) -> Result<bool, Report> {
         .map_err(|error| failure_report(VERB, &error.to_string()))
 }
 
-/// The branches of the request's attempts that remain (folders' attempts_of over the refs under
-/// `refs/heads/try/<zone>/<request>/` and the worktree list); a git failure is failure_report.
+/// What of the request's attempts remains (folders' attempts_left): its try branches by full ref name, then each
+/// attempt folder whose try branch is gone, by path; a git failure is failure_report.
 fn attempts(run: &RequestRun) -> Result<Vec<String>, Report> {
-    let fail = |error: gitio::GitError| failure_report(VERB, &error.to_string());
-    let (zone, request) = (&run.target.zone, &run.target.request);
-    let refs = run.git.list_refs(&format!("refs/heads/try/{zone}/{request}/")).map_err(fail)?;
-    let worktrees = run.git.worktree_list().map_err(fail)?;
-    Ok(attempts_of(zone, request, &refs, &worktrees).into_iter().map(|attempt| attempt.branch).collect())
+    attempts_left(&run.git, &run.target.zone, &run.target.request)
+        .map_err(|error| failure_report(VERB, &error.to_string()))
 }

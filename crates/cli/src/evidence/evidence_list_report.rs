@@ -2,7 +2,7 @@
 //! needs for it (SPEC-cli 06; SPEC-land 10 "The rule").
 
 use gitio::Oid;
-use land::{EvidenceEntry, EvidenceGap, EvidenceRule};
+use land::{evidence_items_text, EvidenceEntry, EvidenceGap, EvidenceRule};
 
 use super::record_value;
 use crate::landing::{NO_EVIDENCE_REQUIRED, NO_RULE_NEXT, NO_RULE_SET};
@@ -15,7 +15,8 @@ use crate::report::{ExitCode, OutValue, Report};
 /// - both lists empty: NO_EVIDENCE_REQUIRED, `missing` [];
 /// - else the name of each `land` gap (missing_evidence's answer at EvidenceStage::Land for this commit), then of each
 ///   `publish` gap whose name the land gaps do not already hold, so a name in both lists shows once, under land; each
-///   line names its stage, and next says how to record one. No gap: a line saying nothing is missing.
+///   line names its stage and reads the item through land::evidence_items_text, and next says how to record one, or
+///   names the missing items that way when any has '|'. No gap: a line saying nothing is missing.
 ///
 /// Field `records`: a list of each readable record's object (record_value), in `entries`' order; `missing`: a list of
 /// `{name, stage}` objects, stage "land" or "publish". Next is "nothing to do" when nothing is missing.
@@ -51,9 +52,13 @@ pub fn evidence_list_report(
             if missing.is_empty() {
                 lines.push("nothing missing: every name the rule asks for is recorded".to_string());
             } else {
-                next = format!("record each missing name once it holds: ccwuji evidence add <name> {commit} --actor <name>");
+                next = missing_next(&missing, commit);
             }
-            lines.extend(missing.iter().map(|(name, stage)| format!("missing {name}, which {stage} checks")));
+            lines.extend(
+                missing.iter().map(|(name, stage)| {
+                    format!("missing {}, which {stage} checks", evidence_items_text(&[name.to_string()]))
+                }),
+            );
             fields.push(("missing".to_string(), OutValue::List(missing.iter().map(missing_value).collect())));
         }
     }
@@ -78,6 +83,15 @@ fn entry_line(entry: &EvidenceEntry) -> String {
         }
         EvidenceEntry::Unreadable { name, why, .. } => format!("{name}: unreadable, so counted as missing: {why}"),
     }
+}
+
+/// How next records the missing items: each named through land::evidence_items_text when any has '|'.
+fn missing_next(missing: &[(&str, &'static str)], commit: &Oid) -> String {
+    if !missing.iter().any(|(name, _)| name.contains('|')) {
+        return format!("record each missing name once it holds: ccwuji evidence add <name> {commit} --actor <name>");
+    }
+    let items: Vec<String> = missing.iter().map(|(name, _)| name.to_string()).collect();
+    format!("record {} with ccwuji evidence add <name> {commit} --actor <name>", evidence_items_text(&items))
 }
 
 /// Each land gap's name, then each publish gap's name that no land gap holds, with its stage.

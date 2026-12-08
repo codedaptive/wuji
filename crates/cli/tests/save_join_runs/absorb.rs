@@ -115,6 +115,23 @@ fn absorb_folds_each_fix_into_its_commit_and_undo_puts_the_index_back() {
     assert_eq!(f.files(), files);
 }
 
+#[test]
+fn absorb_refuses_an_orphan_attempt_folder() {
+    let f = AbsorbFixture::new();
+    f.save_two();
+    let tries = f.repo.path.join("tries");
+    json::check(f.app(&["--json", "--actor", "harness", "folder", "attempts", "1", tries.to_str().unwrap()]), "folder", 0, "made");
+    let branch = "refs/heads/try/core/task/1";
+    assert!(tries.join("try-1").is_dir());
+    assert!(f.git.read_ref(branch).unwrap().is_some());
+    raw(&f.repo.path, &["update-ref", "-d", branch]);
+    assert!(f.git.read_ref(branch).unwrap().is_none());
+    f.fixes();
+    let report = json::check(f.app(&["--json", "absorb"]), "absorb", 3, "refused");
+    assert!(report.lines().contains("try-1"));
+    assert!(!report.text("next").trim().is_empty());
+}
+
 #[cfg(unix)]
 #[test]
 fn absorb_killed_before_the_index_move_is_finished_by_the_next_absorb() {

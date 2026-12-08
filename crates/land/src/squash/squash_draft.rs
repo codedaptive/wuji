@@ -1,6 +1,6 @@
 //! SquashDraft: everything a squash commit is made from besides its tree and parent, as compose_squash builds it
-//! and record_squash commits it. A plain struct with no behaviour, so no unit test; squash_with_commit_hooks carries
-//! it, covered in a throwaway repository by tests/squash_zit/squash_cases.rs, message_cases.rs,
+//! and squash_commit commits it. A plain struct with no behaviour, so no unit test; squash_commit carries it,
+//! covered in a throwaway repository through squash_with_commit_hooks by tests/squash_zit/squash_cases.rs, message_cases.rs,
 //! commit_hook_cases.rs, resquash.rs and tests/withdraw_zit/withdraw_cases.rs.
 
 use crate::squash::PriorSquash;

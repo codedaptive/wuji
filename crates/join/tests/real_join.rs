@@ -1,5 +1,5 @@
-//! Tests the public join::join, join::resolve and join::paused_join with real git in one throwaway repository; the
-//! op log read with oplog::read_valued_log.
+//! Tests the public join::join, join::resolve and join::paused_join with real git; reads the op log with oplog.
+//! The merge_attributes module covers info/attributes merge=union in a join from a linked folder.
 use gitio::{Git, Oid};
 use join::{JoinAnswer, JoinRunError, PausedJoin};
 use oplog::{with_lock, KillPidProbe, LockName, OpPhase};
@@ -11,6 +11,8 @@ const ZONE_REF: &str = "refs/heads/zone/zit-zone";
 const REQUEST_REF: &str = "refs/heads/request/zit";
 const ACTOR: &str = "real-join-caller";
 const P: &str = "shared.txt";
+
+mod merge_attributes;
 
 struct Fixture { repo: TestRepo, git: Git }
 

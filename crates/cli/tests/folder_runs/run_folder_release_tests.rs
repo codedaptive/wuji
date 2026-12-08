@@ -1,5 +1,5 @@
 use std::fs;
-use crate::{json, support::{fixture_partners::Partners, write, REQUEST}};
+use crate::{json, support::{fixture_partners::Partners, raw, write, REQUEST}};
 
 #[test]
 fn adr47_release_clean_and_repeat() {
@@ -31,6 +31,22 @@ fn adr47_release_conflict_keeps_request() {
     assert!(report.lines().contains("the request keeps its partners; its join takes only its own commits onto the zone"));
     assert_eq!(f.tip(REQUEST), saved);
     assert_eq!(fs::read(f.request.join("web/w.txt")).unwrap(), b"request edits partner line\n");
+}
+
+#[test]
+fn release_refuses_an_orphan_attempt_folder() {
+    let f = Partners::new();
+    f.set();
+    let tries = f.repo.path.join("tries");
+    json::check(f.command(&f.request, &["--json", "--actor", "harness", "folder", "attempts", "1", tries.to_str().unwrap()]), "folder", 0, "made");
+    let branch = "refs/heads/try/core/task/1";
+    assert!(tries.join("try-1").is_dir());
+    assert!(f.git.read_ref(branch).unwrap().is_some());
+    raw(&f.git, &["update-ref", "-d", branch]);
+    assert!(f.git.read_ref(branch).unwrap().is_none());
+    let report = json::check(f.command(&f.repo.path, &["--json", "--actor", "harness", "folder", "release", f.request.to_str().unwrap()]), "folder", 3, "refused");
+    assert!(report.lines().contains("try-1"));
+    assert!(!report.text("next").trim().is_empty());
 }
 
 #[test]

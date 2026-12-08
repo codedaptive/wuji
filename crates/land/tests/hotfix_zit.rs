@@ -12,6 +12,8 @@ mod publishing;
 mod batch;
 #[path = "hotfix_zit/refusals.rs"]
 mod refusals;
+#[path = "hotfix_zit/intents.rs"]
+mod intents;
 #[path = "hotfix_zit/moved_remote.rs"]
 mod moved_remote;
 #[cfg(unix)]
