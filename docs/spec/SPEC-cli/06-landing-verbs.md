@@ -53,12 +53,21 @@
     in `missing`, not here); `missing`: `[{name, stage}]`, `[]` with both lists empty, null with no rule.
   - An item with alternatives (SPEC-land 10 "The rule", ADR 0051). Wherever the lines above name a missing name
     (EvidenceMissing, OriginUnevidenced, the guard's refusal, `evidence list`), such an item reads `one of <a>, <b>`.
-    Its next records any one of them: `record one of <a>, <b> with ccwuji evidence add <name> <commit> --actor
-    <name>`. A plain name reads as before. A line that lists several items (EvidenceMissing, OriginUnevidenced, the
+    A plain name reads as before. A line that lists several items (EvidenceMissing, OriginUnevidenced, the
     guard's refusal) separates them by `, `, or by `; ` when any of them has alternatives (SPEC-land 10 "The
     rule"): `<commit> lacks the evidence approval; one of ccjin-proven, g7-passed, so ...`. JSON keeps the item as
     written (`a|b`) in `missing` and in `name`. Items are compared as written, so an item in both lists is listed
     once, under land.
+  - Its next. When any missing item has alternatives, next names the missing items as a list, in text as SPEC-land
+    10 "The rule" says, in place of `each` or `them`, so an item's next records any one of its names. The rest of
+    next is unchanged:
+    - EvidenceMissing (publish-hotfix's too): `record one of <a>, <b> with ccwuji evidence add <name> <commit>
+      --actor <name> once it is proven, then <the same verb>`, or with two items `record approval; one of <a>, <b>
+      with ...`.
+    - OriginUnevidenced: `record <items> with ccwuji evidence add <name> <found> --actor <name> once it is proven,
+      or ask whoever pushed it, then <the same verb> again`.
+    - `evidence list`: `record <items> with ccwuji evidence add <name> <commit> --actor <name>`.
+    A list of plain names keeps `record each`, `record them` and `record each missing name once it holds`.
   - A word that names no commit (`evidence add` or `list`): exit 3, `"<word>" names no commit in this repository;
     nothing was read or recorded`. Usage (exit 2): a missing name or commit, an unknown option, a word after the
     commit, a flag with no value or given twice, an empty `--file`, `--file <path>` naming no file or one that
