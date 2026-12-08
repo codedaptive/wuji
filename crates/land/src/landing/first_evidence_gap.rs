@@ -4,7 +4,7 @@
 use crate::evidence::EvidenceGap;
 use gitio::Oid;
 
-/// None when `gaps` is empty. Otherwise the first gap's commit, with the names of every gap for that commit in the
+/// None when `gaps` is empty. Otherwise the first gap's commit, with the items (each gap's `name`) of every gap for that commit in the
 /// order given (missing_evidence gives rule order); gaps for other commits are left out.
 pub(crate) fn first_evidence_gap(gaps: Vec<EvidenceGap>) -> Option<(Oid, Vec<String>)> {
     let commit = gaps.first()?.commit.clone();

@@ -5,8 +5,8 @@ use crate::hotfix::HotfixStep;
 use gitio::Oid;
 use std::slice::from_ref;
 
-/// In order: `origin` at `hotfix`, Repeat; `parents` not exactly [`origin`], NotOnOrigin; no hotfix rule names
-/// (`names` None), NoRule; `missing` asked for the names the hotfix lacks among `names` (it reads the hotfix's
+/// In order: `origin` at `hotfix`, Repeat; `parents` not exactly [`origin`], NotOnOrigin; no hotfix rule items
+/// (`names` None), NoRule; `missing` asked for the items the hotfix does not hold among `names` (it reads the hotfix's
 /// evidence, so it runs only here) answering any, EvidenceMissing with them; else Publish. An error from `missing`
 /// is returned as it is.
 pub(crate) fn decide_hotfix<E>(

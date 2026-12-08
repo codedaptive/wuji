@@ -12,8 +12,8 @@ use std::ops::ControlFlow;
 
 /// No rule (the config has no `evidence` key): NoRule, with nothing read or written. Otherwise land_batch_with, whose
 /// gate (run for a new landing only, after Repeat, Resume and Busy are decided and before anything is written) asks
-/// missing_evidence for the rule's `land` names on the squash commit: any missing is EvidenceMissing { commit: the
-/// squash commit, names in rule order }, with nothing written; else Done with land_batch_with's answer. A git failure
+/// missing_evidence for the rule's `land` items on the squash commit: any missing is EvidenceMissing { commit: the
+/// squash commit, the missing items in rule order }, with nothing written; else Done with land_batch_with's answer. A git failure
 /// reading the evidence is Git.
 pub fn land_batch_checked(
     git: &Git,

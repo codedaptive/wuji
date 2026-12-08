@@ -28,8 +28,8 @@ const KIND: &str = "publish-hotfix";
 /// - Reads the local origin O, the hotfix H's parents, integration and whether a landing state exists, then
 ///   decide_hotfix: O at H is the repeat of a run whose step 2 ran, Published with integration_followed when
 ///   integration stands at H and pushed when the push intent for H's parent to H reads Done (a push-off run has
-///   none), nothing written; parents not exactly [O], NotOnOrigin; no `hotfix_rule`, NoRule; H lacking hotfix names,
-///   EvidenceMissing { commit: H, names in rule order }. None of these pushes, moves or opens anything.
+///   none), nothing written; parents not exactly [O], NotOnOrigin; no `hotfix_rule`, NoRule; H not holding every hotfix item,
+///   EvidenceMissing { commit: H, the items it does not hold, in rule order }. None of these pushes, moves or opens anything.
 /// - The run's change ID (hotfix_change_id). Push off: a hotfix push intent still open is PushIntent { phase: Intent
 ///   }, nothing changed. Push on, step 1 (remote_step): pushed, or the remote already at or past H; a remote someone
 ///   else moved is caught up (catch_up_origin) and answered, step 2 not run.

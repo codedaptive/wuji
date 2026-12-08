@@ -17,8 +17,9 @@ const KIND: &str = "publish-hotfix-fetched";
 
 /// Fetches the remote's `refs/heads/<origin_branch>` onto `refs/wuji/fetched/<origin_branch>` (RemoteMissing when
 /// the remote has none) and reads it as F, then brings F's evidence records home (fetch_evidence, one
-/// evidence-fetched op each). F lacking a name of the rule's `publish` list and one of `hotfix_names` (the hotfix
-/// rule's; fetched_gap) is OriginUnevidenced { found: F, names: the `publish` names it lacks }, nothing moved.
+/// evidence-fetched op each). F not holding an item of the rule's `publish` list and not holding one of `hotfix_names` (the
+/// hotfix rule's; fetched_gap) is OriginUnevidenced { found: F, names: the `publish` items it does not hold }, nothing
+/// moved.
 /// Otherwise one `publish-hotfix-fetched` op (hotfix_op, apply_hotfix_op) moves the local origin from O to F, and
 /// integration with it when it follows: Done(OriginMoved { found: F }). The landing state and every squash ref are
 /// left as they are.

@@ -1,5 +1,6 @@
-//! missing_names: names missing in rule order, an unreadable entry (such as a record whose tree does not match) still
-//! missing, every name present, and an empty rule, each row reported on its own.
+//! missing_names: items missing in rule order, an unreadable entry (such as a record whose tree does not match) still
+//! missing, every item held, an item with alternatives held by one record and not by an unreadable one, a name and an
+//! item needing both, and an empty rule, each row reported on its own.
 
 use super::{missing_names, EvidenceEntry, EvidenceRecord};
 use gitio::Oid;
@@ -29,7 +30,7 @@ fn names(list: &[&str]) -> Vec<String> {
 }
 
 #[test]
-fn missing_names_lists_each_rule_name_no_readable_record_carries() {
+fn missing_names_lists_each_rule_item_no_readable_record_holds() {
     let rows = [
         ("none recorded", names(&["approval", "ccjin-proven"]), vec![], names(&["approval", "ccjin-proven"])),
         (
@@ -41,6 +42,9 @@ fn missing_names_lists_each_rule_name_no_readable_record_carries() {
         ("an unreadable entry still missing", names(&["approval"]), vec![unreadable("approval")], names(&["approval"])),
         ("all present", names(&["approval", "docs"]), vec![record("docs"), record("approval")], vec![]),
         ("an empty rule", vec![], vec![unreadable("approval"), record("docs")], vec![]),
+        ("a|b held by a record of b", names(&["a|b"]), vec![record("b")], vec![]),
+        ("a|b not held by an unreadable a", names(&["a|b"]), vec![unreadable("a")], names(&["a|b"])),
+        ("a name and an item need both", names(&["docs", "a|b"]), vec![record("a")], names(&["docs"])),
     ];
     let failures: Vec<String> = rows
         .iter()
