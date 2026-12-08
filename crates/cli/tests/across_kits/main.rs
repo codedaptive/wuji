@@ -13,3 +13,4 @@ mod snapshot_overlap_disk_sweep;
 mod undo_save_join_resolve;
 mod rename_030;
 mod evidence;
+mod gap_verbs;
