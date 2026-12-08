@@ -1,9 +1,11 @@
 //! join: replays a request's commits onto its zone, joins the request, makes a partner merge and joins a request on
-//! that base, pauses a conflicted join for `resolve`, restores a paused join after an undo, and lists the paths open
-//! requests both change (overlap).
+//! that base, pauses a conflicted join for `resolve`, restores a paused join after an undo, lists the paths open
+//! requests both change (overlap), and folds a request folder's unsaved fixes into the request's own commits that
+//! last touched those lines (absorb).
 //! Past 150 lines: this is the crate's bridge, one `mod` or `pub use` line per file, and a `mod` line cannot move
 //! out of the crate root without nesting its module.
 
+mod absorbing;
 mod accumulate_paths;
 mod after_replay;
 mod after_replay_step;
@@ -97,6 +99,7 @@ mod replay_git;
 mod replay_in;
 mod replay_mapped;
 mod replay_mapped_in;
+mod replay_mapped_by_id;
 mod replay_result;
 mod request_base;
 mod resolve;
@@ -119,6 +122,7 @@ mod write_partners;
 mod zone_joined;
 mod zone_request_op;
 
+pub use absorbing::{absorb, AbsorbAnswer, Fold, Left};
 pub use base_after_name::BASE_AFTER;
 pub use base_before_name::BASE_BEFORE;
 pub use as_zone::AsZone;
@@ -155,6 +159,7 @@ pub use release_answer::ReleaseAnswer;
 pub use release_partners::release_partners;
 pub use replay::replay;
 pub use replay_mapped::replay_mapped;
+pub use replay_mapped_by_id::replay_mapped_by_id;
 pub use replay_result::ReplayResult;
 pub use request_base::RequestBase;
 pub use resolve::resolve;

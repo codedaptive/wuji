@@ -11,7 +11,7 @@ pub enum JoinError {
     Git(GitError),
     /// The onto commit does not exist, so merge attributes cannot be read from it.
     OntoMissing(Oid),
-    /// The tip's full ref name is absent.
+    /// The tip does not exist: a full ref name that is absent, or a commit id that names no commit.
     TipMissing(String),
     /// The commit has more than one parent; replay takes one-parent commits only.
     MergeCommit(Oid),

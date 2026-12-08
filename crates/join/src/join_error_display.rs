@@ -11,7 +11,7 @@ impl fmt::Display for JoinError {
                 f,
                 "onto commit {onto} does not exist, so merge attributes cannot be read from it"
             ),
-            JoinError::TipMissing(tip) => write!(f, "tip ref {tip} does not exist (read by its full name)"),
+            JoinError::TipMissing(tip) => write!(f, "tip {tip} does not exist"),
             JoinError::MergeCommit(commit) => {
                 write!(f, "commit {commit} is a merge commit; replay takes one-parent commits only")
             }
