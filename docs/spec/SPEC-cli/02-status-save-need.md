@@ -41,7 +41,9 @@ stays refused in an attempt folder (exit 3): keep carries only the attempt's com
   are those whose entry differs between the snapshot's tree and the tree of the commit the save is built on (HEAD,
   or the HEAD join read for its save). Before any commit, each is checked:
   - **Outside the request's paths:** not at or under one of the folder record's work-order paths or needed paths.
-    A root file counts as outside: it is in the folder to build, not the request's to change.
+    A root file counts as outside: it is in the folder to build, not the request's to change. A folder whose
+    work-order paths hold `.` (the whole tree, SPEC-folders WO-folders-1) has no path outside them, root files
+    included (ADR 0054). ZIT: a save in a request folder made with `.` commits a root file and a new top-level folder.
   - **Matched by the save rule** (an added or modified path; a deletion is not checked against it): the
     config's `save_refuse` (01 "Config"). Unset, the default list, in this order: `**/.env`, `**/.env.*`,
     `!**/.env.example`, `!**/.env.sample`, `**/*.pem`, `**/*.key`, `**/*.p12`, `**/*.pfx`,

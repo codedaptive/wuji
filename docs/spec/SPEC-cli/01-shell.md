@@ -56,9 +56,13 @@
 - `ccwuji init --origin <branch> --integration <branch> --remote <name> ...`: writes it; repeat with the same
   values changes nothing; different values are refused unless `--replace`. Missing config: every other verb
   refuses with next step `ccwuji init`.
-- init's other flags mirror the config keys: repeatable `--zone <zone>=<path>[,<path>...]`, `--root-file`,
+- init's other flags mirror the config keys: repeatable `--zone <zone>=[<path>[,<path>...]]`, `--root-file`,
   `--build-dir`, `--formatter <word>`, `--cap-bytes`, `--floor-bytes`, `--formatter-timeout`. An unset value
   takes folders' or snapshot's default.
+- `--zone <zone>=`, with nothing after `=`, gives the zone no paths (`paths: []`; SPEC-folders WO-folders-1, "A zone
+  may have no paths"; ADR 0054). An empty path among others (`a,,b`, `a,`) is still refused. A path `.` is the whole
+  tree (SPEC-folders WO-folders-1), so `--zone orc=.` gives the orc zone a whole folder. init's usage line shows the
+  form above. ZUT: `app=` gives `[]`, and `app=a,` is refused.
 - A config that cannot be read is refused even with `--replace` (exit 2, bad-config), naming the file; next step: mend or
   remove it by hand.
 - LandRefs and the protected list (the origin branch) are built from it for every call.

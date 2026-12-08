@@ -207,6 +207,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 | tree_entry, path_kind | 46 `tree_entry` |
 | status_paths | 36 `working_copy_changes` |
 | sparse_list; sparse_set, sparse_add | 37 `partial_paths`; 66 `choose_paths`, `add_paths` |
+| is_sparse; sparse_off | 79 `is_sparse`; the question asked of ccvcslib below ("A whole folder", ADR 0054) |
 | worktree_list | 38 `sibling_working_copies`, with bare, prunable and detached derived (above) |
 | worktree_add, worktree_fill, worktree_remove | 64 `make_empty_working_copy`, 65 `fill_working_copy`, 67 `remove_working_copy` |
 | index_tree, tree_with_paths_answered | 58 `index_as_tree`, 59 `tree_with_paths` |
@@ -222,6 +223,14 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 | version | 71 `system_version` |
 | folders' attach_head | 53 `put_on_branch` |
 | commit_with_hooks | 74 `commit_with_hooks`, after 59 `tree_with_paths` with no paths (the peel, above) |
+
+- **A whole folder** (ADR 0054; SPEC-folders WO-folders-1, "`.` is the whole tree"). `is_sparse(folder) -> bool`
+  asks q79. `sparse_off(folder)` asks a question Wuji asks ccvcslib for. It makes a working copy whole, as
+  `git sparse-checkout disable` does. On git 2.56 that writes the files the cone left out, keeps a local edit, a
+  deleted file and an untracked file where they stand, and changes nothing on a copy that is already whole. A copy
+  with no index yet (q64) is filled whole, and a repeat after an interrupted run finishes it. The pin moves to the
+  first ccvcslib tag that carries this question (the orchestrator's, root `Cargo.toml`); that tag carries q79 too.
+  Until then gitio has neither, and folders works as WO-folders-1's last sub-bullet says.
 
 - **Tests for step 2.** ZUTs of gitio's conversions, on ccvcslib answers built in the test. gitio's ZITs that
   prove git's behaviour go when the operation moves: ccvcslib's own tests (`tests/vcs`) now prove it. The callers'
