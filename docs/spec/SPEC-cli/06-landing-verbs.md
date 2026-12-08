@@ -97,4 +97,5 @@
   refusing-hook test per verb per hook.
 
 ## Tests
-RIT (Nagatha, cli_rit): the Done-1 flow end to end through these verbs and the six, on two zones with a bare remote.
+RIT (Nagatha, cli_rit): the Done-1 flow end to end through these verbs and the agent verbs, on two zones with a bare
+remote.

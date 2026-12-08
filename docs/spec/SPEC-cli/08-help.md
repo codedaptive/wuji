@@ -30,6 +30,7 @@ groups. Each verb gets its usage and one line, in the words below. The last line
 | `resolve` | write the conflicted files into your folder with markers; run again when fixed |
 | `need <path>` | add a path to your folder |
 | `undo` | take back your own last step |
+| `absorb` | fold your unsaved fixes into your saved commits that last touched those lines |
 
 **Folder and upkeep verbs (for the harness)**
 | Verb | Line |
@@ -79,7 +80,7 @@ order, each step one command and one line on what it does:
    --require-land approval --require-publish tests-passed --actor <you>`, then `ccwuji guard install --actor <you>`.
 2. One folder per zone: `ccwuji folder zone <zone> <path> --actor <you>`.
 3. One folder per piece of work, handed to an agent: `ccwuji folder request <zone> <request> <path> --paths
-   <path>... --actor <you>`. The agent then runs only its six verbs.
+   <path>... --actor <you>`. The agent then runs only its agent verbs.
 4. Review a zone's work as one change: `ccwuji squash <zone> --actor <you>`; read it; `ccwuji evidence add approval
    <change ID> --actor <you>`.
 5. Land it: `ccwuji would-merge <change ID> --actor <you>`, then `ccwuji land <commit> --actor <you>`.

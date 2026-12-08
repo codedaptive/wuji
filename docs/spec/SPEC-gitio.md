@@ -115,6 +115,18 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
     an `attachment` under a folder read back through `tree_entry` with their blob ids; no files give the empty
     tree; a refused path and an absent blob are GitErrors; the folder's index is byte-equal after each. No ZUT:
     neither converts anything of its own beyond naming q77's `File` kind (errors through `From<VcsError>`).
+- **`tree_with_blobs` replaces files' contents in a tree** (ADR 0049; for SPEC-join WO-join-10's absorb).
+  `tree_with_blobs(base: &Oid, blobs: &[(String, Oid)]) -> Result<Oid, GitError>`: `base`'s tree (a tree or commit
+  id) with each path's entry pointing at that blob, each keeping the kind `base` holds there, a file or an
+  executable file. It asks q46 `tree_entry` for each path's kind, q77 `tree_of_entries` for a tree of those entries
+  with those kinds, then q59 `tree_with_paths` (base, that tree, the paths). Writes objects only: no ref moves, and
+  the folder's own index and files are untouched.
+  - Refused, a GitError naming the path, before anything is written: a path `base` lacks, or holds as a link, a
+    folder or a nested repository; a path given twice. No paths: `base`'s tree. A blob the store lacks is a
+    GitError with git's message.
+  - Tests: ZITs (`tests/typed/tree_with_blobs.rs`): a file and an executable file each take the new blob and keep
+    their kind, read back through q46; every other entry is unchanged; each refusal; no paths; the folder's index is
+    byte-equal after. ZUT: the kind chosen for each answer of q46, as data.
 - **The version.** `version()` becomes q71 `system_version`, and its `meets_write_floor` is the floor check. cli
   still checks once per run as SPEC-cli 01 says: before any verb that runs git, and exit 3 under 2.46.0.
 - **The two runs outside gitio move in.** folders' `make/attach_head.rs` asks q53 `put_on_branch`, and land's
@@ -179,6 +191,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 | commit_tree | 54 `commit_tree` |
 | object_bytes | 14 `stored_contents` |
 | write_blob, tree_of_files | 76 `write_blob`, 77 `tree_of_entries` |
+| tree_with_blobs | 46 `tree_entry`, 77 `tree_of_entries`, 59 `tree_with_paths` |
 | commit_info, rev_list, first_parent_list | 39 `commit_details`, 40 `commits_between`, 41 `first_parent_line` |
 | merge_base, is_ancestor | 42 `merge_base`, 43 `is_ancestor` |
 | patch_id | 44 `change_identity` |

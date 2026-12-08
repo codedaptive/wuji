@@ -7,6 +7,9 @@
 - Before anything, a snapshot is taken, so the state being left can be restored (`ccwuji restore`, WO-cli-5).
 - oplog undo for that op; then the folder:
   - undo of a save: files untouched, index set to the restored HEAD (gitio set_index); the work shows as unsaved.
+  - undo of an absorb (02, ADR 0049): as a save's. The request branch goes back to the tip before the absorb,
+    files untouched, index set to it; the folded fixes show as unsaved again. A kill after the undo op is finished
+    by set_index as 03 item 3 says.
   - undo of a rebase: folders move_folder back to the old tip, and the folder record's base is put back to the
     base it had before the rebase. Undo chooses its target first (a log read only);
     a refused target changes nothing. Then it finishes any pending folder move, as join does

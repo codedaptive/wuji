@@ -54,7 +54,7 @@
   that never started or one already back: the plain refresh brings it to the tip as it brings any zone folder, and
   removes the key. In a folder on a merge, `ccwuji commit-files` is refused and after-publish leaves it where it
   is (06).
-- An agent's reach is its own folder and zone: these verbs are not among the six and print no `next:` aimed at an
+- An agent's reach is its own folder and zone: these verbs are not agent verbs and print no `next:` aimed at an
   agent. Who may run them is the harness's rule; Wuji records `--actor` in every op
   (`ccwuji log` writes none).
 
