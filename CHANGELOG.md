@@ -4,6 +4,22 @@ What each version of Code Chi Wuji does, for the people and agents who use it. V
 
 Versions up to 0.3.0 shipped before the project took the Code Chi Wuji name, with the program under an earlier name. The entries below are written with today's command, `ccwuji`; the verbs, flags, output and exit codes are as each version had them.
 
+## 0.6.0
+
+**An evidence item can name alternatives, and a repository's own merge attributes count.**
+
+### Evidence
+
+- **An item with alternatives.** Each value of `ccwuji init --require-land`, `--require-publish` and `--require-hotfix` is an item: one name, or names joined by `|` (`--require-publish 'ccjin-proven|g7-passed'`), and the item holds when any one of its names is recorded. Each name is checked as before, and an empty name is refused, naming the flag and the item. A refusal and `ccwuji evidence list` read such an item as `one of <a>, <b>` and separate the items by `; `; a rule of plain names reads as before. `--json` keeps each item as written.
+
+### Merges
+
+- **`$GIT_DIR/info/attributes` counts.** A join, a squash, would-merge and a landing read merge attributes as git does, with the repository's `info/attributes` above the commit's `.gitattributes`, the same from every folder. A `merge=union` rule kept there, out of the tree, holds for every merge Wuji makes.
+
+### Attempts
+
+- **An attempt folder whose branch is gone still counts.** `ccwuji absorb` and `ccwuji folder release` refuse while it is there, as `ccwuji join` does, naming it; next: keep or drop the attempts.
+
 ## 0.5.0
 
 **What a harness needs to run its agents on Wuji: requests as partners, a fix published on its own, and absorb.**
