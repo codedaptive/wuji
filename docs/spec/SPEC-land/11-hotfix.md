@@ -5,11 +5,12 @@ moved by Wuji as a publish moves origin, while a batch in flight stays as it is.
 no place in a batch and waits for none. Which checks a hotfix needs, and who may publish one, are the caller's.
 
 ## The rule's hotfix names
-- The config's `evidence` key gains an optional `hotfix` list (SPEC-cli 01 "Config"): the names each hotfix commit
-  must carry. `HotfixRule {names}` is its own type, so EvidenceRule is unchanged. With no `hotfix` key, a hotfix
-  is refused (NoRule): a missing list never means "none". An empty list is the operator's choice to require nothing.
-- The guard lets origin move forward to a commit that carries every name of the rule's `publish` list, or every
-  name of its `hotfix` list (06).
+- The config's `evidence` key gains an optional `hotfix` list (SPEC-cli 01 "Config"): the items each hotfix commit
+  must hold, each a name or names joined by `|` as in every list of the rule (10 "The rule", ADR 0051).
+  `HotfixRule {names}` is its own type, so EvidenceRule is unchanged. With no `hotfix` key, a hotfix is refused
+  (NoRule): a missing list never means "none". An empty list is the operator's choice to require nothing.
+- The guard lets origin move forward to a commit for which every item of the rule's `publish` list holds, or every
+  item of its `hotfix` list (06).
 
 ## publish_hotfix_checked
 `publish_hotfix_checked(git, refs, actor, push, rule: Option<&EvidenceRule>, hotfix_rule: Option<&HotfixRule>,
@@ -31,8 +32,9 @@ OriginUnevidenced are as publish's (10).
   is: it finds the open intent by its key, reads the remote, closes the intent, and skips the push when the remote
   already contains the hotfix.
   - Refused because the remote is not at O: OriginMoved. The remote branch is fetched with its evidence (10, "Where
-    it is checked"). The fetched commit F must carry the rule's `publish` names or the hotfix rule's names; one
-    lacking both is OriginUnevidenced {found: F, names: the `publish` names it lacks}, and nothing is moved.
+    it is checked"). Every item of the rule's `publish` list, or every item of the hotfix rule's, must hold for the
+    fetched commit F; one for which neither does is OriginUnevidenced {found: F, names: the `publish` items that do
+    not hold}, and nothing is moved.
     Otherwise one apply_protected op of kind `publish-hotfix-fetched` fast-forwards the local origin to F, and
     integration follows in it as in step 2. The fetched records are created by `evidence-fetched` ops, as publish's
     catch-up creates them (10). Nothing is backed out. The answer is OriginMoved {found: F}; next: put the fix on F,

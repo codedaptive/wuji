@@ -34,6 +34,11 @@
   ADR 0048) comes from repeatable `--require-hotfix <name>`, and `--require-none` writes it empty too; with no
   `hotfix` key, `ccwuji publish-hotfix` is refused (NoRule). A config written before ADR 0031 has no rule;
   `ccwuji init ... --require-... --replace` adds one.
+- Each value of `--require-land`, `--require-publish` and `--require-hotfix` is one item of SPEC-land 10's rule: a
+  name, or two or more names joined by `|`, any one of which meets it (ADR 0051). For example `--require-publish
+  'ccjin-proven|g7-passed|comments-only'`. Every name in it is checked by the name rule, and an empty name (a
+  leading, trailing or doubled `|`) is refused like a bad name (exit 2, naming the flag and the item). The item is
+  written to the config as given. init's usage line shows each of the three as `<name>[|<name>...]`.
 - `save_refuse` is the save rule of 02 (`ccwuji save`): path patterns, each matched against the whole path from the
   folder's top (ADR 0034). Each is git's wildmatch with WM_PATHNAME: `*` and `?` never
   cross `/`; a leading `**/` matches zero or more folders, so `**/.env` matches a root `.env`; a trailing `/**`

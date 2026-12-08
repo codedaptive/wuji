@@ -54,8 +54,9 @@ binary; the decision is a pure function in land.
   (the URL) equals one of its push URLs (`git remote get-url --push --all`), exact text. Other remotes and
   refs: allowed.
 - Evidence (10-evidence.md, ADR 0031): a line moving the origin branch, in either hook, to a commit that is not
-  an ancestor of its old value is refused unless the rule's `publish` names are recorded for that commit, even
-  under WUJI_OP; with no rule in the config it is refused too. A line on a ref under `refs/wuji/evidence/` is
+  an ancestor of its old value is refused unless every item of the rule's `publish` list holds for that commit
+  (an item `a|b` by any one of its names, 10 "The rule", ADR 0051), even under WUJI_OP; with no rule in the config
+  it is refused too. A line on a ref under `refs/wuji/evidence/` is
   allowed only as a creation (old all-zero) under WUJI_OP; every other move of one is refused.
 - How: `guard_decide_with_evidence(hook, input, refs, op_moves, rule: Option<&EvidenceRule>, evidence:
   &[OriginEvidence]) -> GuardVerdict` runs guard_decide first, and a refusal there stands; then it applies the
@@ -66,8 +67,10 @@ binary; the decision is a pure function in land.
   refused (fail closed). The cli's guard-hook calls only these two.
 - A hotfix (11-hotfix.md, ADR 0048): `guard_decide_with_hotfix(hook, input, refs, op_moves, rule, hotfix_rule:
   Option<&HotfixRule>, evidence) -> GuardVerdict`, beside guard_decide_with_evidence, is that function with one
-  difference. An origin line it would refuse for missing `publish` names passes when hotfix_rule is set and the
-  commit carries every one of its names. With no rule the line is refused as before, whatever names it carries.
+  difference. An origin line it would refuse for missing `publish` items passes when hotfix_rule is set and every
+  one of its items holds for the commit, by the same rule. With no rule the line is refused as before, whatever
+  names it carries. The refusal names the `publish` items that do not hold, an item with alternatives as `one of
+  <a>, <b>`.
   Every other line is decided as before. The cli's guard-hook calls it in
   place of guard_decide_with_evidence, passing the config's hotfix list, so a hotfix's push and its local move pass
   the guard with only the hotfix names recorded.
