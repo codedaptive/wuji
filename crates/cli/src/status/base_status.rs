@@ -5,8 +5,9 @@
 use folders::RequestPartner;
 use gitio::Oid;
 
-/// `base` is the folder record's base; `partners` the partner zones merged into it, in record order, empty for a
-/// plain request; `moved` the names of the partners whose zone tip is no longer the recorded tip, in record order.
+/// `base` is the folder record's base; `partners` the partners merged into it, in record order, empty for a plain
+/// request; `moved` the names of the partners whose side, as join reads it, is gone or no longer the recorded tip, in
+/// record order: a zone partner `<zone>`, a request partner `<zone>/<request>`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BaseStatus {
     pub base: Oid,

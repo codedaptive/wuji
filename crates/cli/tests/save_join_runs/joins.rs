@@ -90,7 +90,7 @@ fn conflicting_join_lists_files_and_real_state_with_no_branch_or_folder_movement
 fn join_arguments_are_usage_without_work_and_missing_zone_is_owned_refusal_with_lock_released() {
     let f = Fixture::new(); let before = f.observe();
     let usage = f.report(&["--json", "join", "unexpected"], "join", 2, "usage");
-    assert!(usage.lines().contains("join takes no arguments")); assert_eq!(usage.text("next"), "ccwuji join [--key <operation key>] [--json]");
+    assert!(usage.lines().contains("\"unexpected\"")); assert_eq!(usage.text("next"), "ccwuji join [--with <zone>|<zone>/<request>]... [--key <operation key>] [--json]");
     assert_eq!(f.observe(), before); assert!(!f.lock_path().exists());
     raw(&f.git, &["update-ref", "-d", ZONE]);
     let refused = f.report(&["--json", "join"], "join", 3, "refused");

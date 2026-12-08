@@ -30,6 +30,14 @@ fn partners_json_cases() {
             vec![partner(r#"we"b\x"#, 'c')],
             vec![r#"{"zone":"we\"b\\x","tip":"cccccccccccccccccccccccccccccccccccccccc"}"#],
         ),
+        (
+            "a request partner names its request between zone and tip",
+            vec![partner("web", 'a'), RequestPartner { request: Some(r#"f"x"#.to_string()), ..partner("api", 'b') }],
+            vec![
+                r#"{"zone":"web","tip":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}"#,
+                r#"{"zone":"api","request":"f\"x","tip":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}"#,
+            ],
+        ),
     ];
     for (name, partners, expected) in cases {
         assert_eq!(partners_json(&partners), expected, "case {name}");

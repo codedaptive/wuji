@@ -1,0 +1,142 @@
+use std::{collections::BTreeMap, fs, path::Path, process::{Command, Output, Stdio}};
+use gitio::{Git, Oid};
+use testkit::{raw_git, RawGitOpts, TestRepo};
+use crate::{json::{self, Value}, support::{Config, OwnDir, ZoneConfig, CHILD_ENV, write_fixture_config}};
+
+const REQUEST: &str = "refs/heads/req/core/task";
+
+struct AbsorbFixture {
+    repo: TestRepo,
+    tmp: OwnDir,
+    git: Git,
+    request: std::path::PathBuf,
+    base: Oid,
+}
+
+impl AbsorbFixture {
+    fn new() -> Self {
+        let repo = TestRepo::new().unwrap();
+        fs::create_dir_all(repo.path.join("src")).unwrap();
+        fs::write(repo.path.join("src/a"), b"base a\n").unwrap();
+        fs::write(repo.path.join("src/b"), b"base b\n").unwrap();
+        fs::write(repo.path.join("src/c"), b"old one\nold two\n").unwrap();
+        raw(&repo.path, &["add", "-A"]);
+        raw(&repo.path, &["commit", "-qm", "base"]);
+        let git = Git::new(&repo.path);
+        let base = git.rev_parse("HEAD").unwrap().unwrap();
+        write_fixture_config(&repo.path, &Config {
+            origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
+            zones: BTreeMap::from([("core".into(), ZoneConfig { paths: vec!["src".into()] })]),
+            root_files: vec![], build_dirs: vec![], cap_bytes: snapshot::DEFAULT_SIZE_CAP,
+            floor_bytes: 0, formatter: None,
+        }).unwrap();
+        let request = repo.path.join("request");
+        let fixture = Self { repo, tmp: OwnDir::new(), git, request, base };
+        let zone = fixture.repo.path.join("zone");
+        let made = fixture.run(&fixture.repo.path, &["--actor", "harness", "folder", "zone", "core", zone.to_str().unwrap()]);
+        assert_eq!(made.status.code(), Some(0), "{made:?}");
+        let made = fixture.run(&fixture.repo.path, &["--actor", "harness", "folder", "request", "core", "task", fixture.request.to_str().unwrap(), "--paths", "src"]);
+        assert_eq!(made.status.code(), Some(0), "{made:?}");
+        fixture
+    }
+    fn command(&self, cwd: &Path, args: &[&str]) -> Command {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
+        cmd.current_dir(cwd).env_clear().envs(CHILD_ENV)
+            .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &self.repo.path)
+            .env("USERPROFILE", &self.repo.path).env("TMPDIR", &self.tmp.0)
+            .env("TMP", &self.tmp.0).env("TEMP", &self.tmp.0).env("CODETEAM_SESSION", "harness")
+            .args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+        cmd
+    }
+    fn run(&self, cwd: &Path, args: &[&str]) -> Output { self.command(cwd, args).output().unwrap() }
+    fn app(&self, args: &[&str]) -> Output { self.run(&self.request, args) }
+    fn write(&self, path: &str, bytes: &[u8]) { fs::write(self.request.join(path), bytes).unwrap(); }
+    fn head(&self) -> Oid { self.git.read_ref(REQUEST).unwrap().unwrap() }
+    fn files(&self) -> Vec<Vec<u8>> { ["src/a", "src/b", "src/c"].iter().map(|p| fs::read(self.request.join(p)).unwrap()).collect() }
+    fn save_two(&self) -> (Oid, Oid, String, String) {
+        self.write("src/a", b"base a\nadded a\n");
+        let first = json::check(self.app(&["--json", "save", "Add a"]), "save", 0, "saved");
+        let a = self.head();
+        self.write("src/b", b"base b\nadded b\n");
+        let second = json::check(self.app(&["--json", "save", "Add b"]), "save", 0, "saved");
+        (a, self.head(), first.text("change_id").into(), second.text("change_id").into())
+    }
+    fn fixes(&self) {
+        self.write("src/a", b"base a\nfixed a\n");
+        self.write("src/b", b"base b\nfixed b\n");
+    }
+}
+
+fn raw(path: &Path, args: &[&str]) -> Vec<u8> {
+    raw_git(path, args, &RawGitOpts { env: vec![("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()), ("GIT_CONFIG_NOSYSTEM".into(), "1".into())], ..Default::default() }).stdout
+}
+
+fn field<'a>(value: &'a Value, name: &str) -> &'a Value {
+    let Value::Object(fields) = value else { panic!("expected object: {value:?}") };
+    &fields.iter().find(|(key, _)| key == name).unwrap().1
+}
+
+#[test]
+fn absorb_folds_each_fix_into_its_commit_and_undo_puts_the_index_back() {
+    let f = AbsorbFixture::new();
+    let (old_first, old_tip, first_id, second_id) = f.save_two();
+    f.fixes();
+    f.write("src/c", b"old one\nnew unowned\nold two\n");
+    let files = f.files();
+    let report = json::check(f.app(&["--json", "absorb"]), "absorb", 0, "absorbed");
+    let folded = report.items("folded");
+    assert_eq!(folded.len(), 2);
+    for (path, old) in [("src/a", &old_first), ("src/b", &old_tip)] {
+        let fold = folded.iter().find(|v| field(v, "path") == &Value::Text(path.into())).unwrap();
+        assert_eq!(field(fold, "commit"), &Value::Text(old.as_str().into()));
+    }
+    let left = report.items("left");
+    assert_eq!(left.len(), 1);
+    assert_eq!(field(&left[0], "path"), &Value::Text("src/c".into()));
+    assert_eq!(field(&left[0], "start"), &Value::Number(2));
+    assert_eq!(field(&left[0], "count"), &Value::Number(1));
+    let new_tip = f.head();
+    let commits = raw(&f.request, &["rev-list", "--reverse", &format!("{}..{}", f.base, new_tip)]);
+    let commits = std::str::from_utf8(&commits).unwrap().lines().map(|s| Oid::parse(s).unwrap()).collect::<Vec<_>>();
+    assert_eq!(commits.len(), 2);
+    for (commit, expected) in [(&commits[0], first_id), (&commits[1], second_id)] {
+        let message = f.git.commit_info(commit).unwrap().message;
+        assert_eq!(oplog::read_wuji_trailers(&f.git, &message).unwrap().change_id.unwrap().as_str(), expected);
+    }
+    assert_eq!(raw(&f.request, &["show", &format!("{}:src/a", commits[0])]), b"base a\nfixed a\n");
+    assert_eq!(raw(&f.request, &["show", &format!("{}:src/b", commits[1])]), b"base b\nfixed b\n");
+    assert_eq!(f.files(), files);
+    assert_eq!(raw(&f.request, &["write-tree"]), raw(&f.request, &["rev-parse", "HEAD^{tree}"]));
+    assert_eq!(raw(&f.request, &["diff", "--name-only"]), b"src/c\n");
+    let undo = f.app(&["undo"]);
+    assert_eq!(undo.status.code(), Some(0), "{undo:?}");
+    assert_eq!(f.head(), old_tip);
+    assert_eq!(raw(&f.request, &["write-tree"]), raw(&f.request, &["rev-parse", "HEAD^{tree}"]));
+    assert_eq!(f.files(), files);
+}
+
+#[cfg(unix)]
+#[test]
+fn absorb_killed_before_the_index_move_is_finished_by_the_next_absorb() {
+    use std::os::unix::process::ExitStatusExt;
+    let f = AbsorbFixture::new();
+    let (_, old_tip, _, _) = f.save_two();
+    f.fixes();
+    let files = f.files();
+    let shim = f.tmp.0.join("git-shim");
+    fs::create_dir(&shim).unwrap();
+    testkit::write_git_path_kill_shim(&shim, 2, testkit::KillPoint::After).unwrap();
+    let mut command = f.command(&f.request, &["--json", "absorb"]);
+    command.env("PATH", testkit::path_with_first(&shim));
+    let killed = testkit::run_with_kill_gate(&mut command, &f.tmp.0).unwrap();
+    assert_eq!(killed.status.signal(), Some(9), "{killed:?}");
+    let tip = f.head();
+    assert_ne!(tip, old_tip);
+    let status = json::read(f.app(&["--json", "status"]), "status", 0);
+    assert_eq!(status.text("next"), "ccwuji absorb");
+    let repeat = f.app(&["absorb"]);
+    assert_eq!(repeat.status.code(), Some(0), "{repeat:?}");
+    assert_eq!(f.head(), tip);
+    assert_eq!(raw(&f.request, &["write-tree"]), raw(&f.request, &["rev-parse", "HEAD^{tree}"]));
+    assert_eq!(f.files(), files);
+}

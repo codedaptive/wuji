@@ -1,5 +1,5 @@
 //! refresh_report: each outcome of a refresh (paths set or already held, then the move's answer) with its exit,
-//! outcome word, lines, owner, next and fields.
+//! outcome word, lines, owner, next and fields; with partners, next repeats the command with each --with.
 
 use std::path::PathBuf;
 
@@ -48,10 +48,12 @@ fn expected(
 fn each_refresh_outcome_has_its_exit_lines_next_and_fields() {
     let in_the_way = format!("{NOT_BROUGHT}: local changes are in the way at:");
     let failed = format!("{NOT_BROUGHT}: git could not read its index");
-    let rows: Vec<(&str, bool, ZoneFolderOutcome, Report)> = vec![
+    let no_commit = format!("{NOT_BROUGHT}: its index matches no commit zone core has held");
+    let rows: Vec<(&str, bool, &[&str], ZoneFolderOutcome, Report)> = vec![
         (
             "paths set and moved",
             true,
+            &[],
             ZoneFolderOutcome::Moved { folder: folder() },
             expected(
                 ExitCode::Done,
@@ -64,6 +66,7 @@ fn each_refresh_outcome_has_its_exit_lines_next_and_fields() {
         (
             "paths set, already at the tip",
             true,
+            &[],
             ZoneFolderOutcome::AtTip { folder: folder() },
             expected(
                 ExitCode::Done,
@@ -76,6 +79,7 @@ fn each_refresh_outcome_has_its_exit_lines_next_and_fields() {
         (
             "nothing to change",
             false,
+            &[],
             ZoneFolderOutcome::AtTip { folder: folder() },
             expected(
                 ExitCode::Done,
@@ -88,6 +92,7 @@ fn each_refresh_outcome_has_its_exit_lines_next_and_fields() {
         (
             "paths set, a path in the way",
             true,
+            &[],
             ZoneFolderOutcome::Refused { folder: folder(), why: FolderRefusal::InTheWay(vec!["src/file".into()]) },
             expected(
                 ExitCode::Refused,
@@ -102,6 +107,7 @@ fn each_refresh_outcome_has_its_exit_lines_next_and_fields() {
         (
             "git failed",
             false,
+            &[],
             ZoneFolderOutcome::Failed { folder: folder(), why: "git could not read its index".to_string() },
             expected(
                 ExitCode::Failure,
@@ -112,10 +118,27 @@ fn each_refresh_outcome_has_its_exit_lines_next_and_fields() {
                 (false, false),
             ),
         ),
+        (
+            "with partners, a staged change matching no zone commit",
+            true,
+            &["web", "docs"],
+            ZoneFolderOutcome::Refused { folder: folder(), why: FolderRefusal::NoZoneCommit },
+            expected(
+                ExitCode::Refused,
+                "folder-not-moved",
+                &[SET, &no_commit, "nothing in it changed"],
+                "take the staged changes out of each zone folder whose index matches no zone commit, without \
+                 resetting its index to HEAD alone; then repeat the same command: ccwuji folder refresh \
+                 /w/zone-core --with web --with docs --actor <name>",
+                (true, false),
+            ),
+        ),
     ];
     let paths = ["src".to_string(), "sub".to_string(), "root.txt".to_string()];
     let tip = Oid::parse(TIP).expect("a valid oid");
-    for (name, paths_changed, outcome, expected) in rows {
-        assert_eq!(refresh_report("core", &folder(), &tip, &paths, paths_changed, &outcome), expected, "row {name}");
+    for (name, paths_changed, with, outcome, expected) in rows {
+        let with: Vec<String> = with.iter().map(ToString::to_string).collect();
+        let report = refresh_report("core", &folder(), &tip, &paths, paths_changed, &outcome, &with);
+        assert_eq!(report, expected, "row {name}");
     }
 }

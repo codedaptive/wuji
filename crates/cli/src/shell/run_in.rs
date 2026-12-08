@@ -8,6 +8,7 @@ use std::path::Path;
 use gitio::Git;
 
 use super::{floor_command, git_floor, left_old_lines, load_config, moves_store, ShellContext, ShellIo};
+use crate::absorb::run_absorb;
 use crate::after_publish::run_after_publish;
 use crate::args::{parse_args, usage_report, ParsedArgs, VerbKind};
 use crate::back_out::run_back_out;
@@ -29,6 +30,7 @@ use crate::log::run_log;
 use crate::need::run_need;
 use crate::overlap::run_overlap;
 use crate::publish::run_publish;
+use crate::publish_hotfix::run_publish_hotfix;
 use crate::report::{failure_report, Report};
 use crate::rereview::run_rereview;
 use crate::resolve::run_resolve;
@@ -106,6 +108,7 @@ fn shell_context(
 // The verb table's help entry never reaches dispatch: main_entry answers every help line before run.
 fn dispatch(context: &ShellContext, cwd: &Path) -> Report {
     match context.args.verb.name {
+        "absorb" => run_absorb(context),
         "after-publish" => run_after_publish(context, cwd),
         "back-out" => run_back_out(context, cwd),
         "backup" => run_backup(context, cwd),
@@ -124,6 +127,7 @@ fn dispatch(context: &ShellContext, cwd: &Path) -> Report {
         "need" => run_need(context),
         "overlap" => run_overlap(context, cwd),
         "publish" => run_publish(context, cwd),
+        "publish-hotfix" => run_publish_hotfix(context, cwd),
         "rereview" => run_rereview(context, cwd),
         "resolve" => run_resolve(context),
         "restore" => run_restore(context, cwd),

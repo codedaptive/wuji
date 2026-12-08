@@ -7,7 +7,7 @@ const STEPS: [&str; 7] = [
      --require-land approval --require-publish tests-passed --actor <you>, then ccwuji guard install --actor <you>.",
     "2. One folder per zone: ccwuji folder zone <zone> <path> --actor <you>.",
     "3. One folder per piece of work, handed to an agent: ccwuji folder request <zone> <request> <path> --paths \
-     <path>... --actor <you>. The agent then runs only its six verbs.",
+     <path>... --actor <you>. The agent then runs only its agent verbs.",
     "4. Review a zone's work as one change: ccwuji squash <zone> --actor <you>; read it; ccwuji evidence add approval \
      <change ID> --actor <you>.",
     "5. Land it: ccwuji would-merge <change ID> --actor <you>, then ccwuji land <commit> --actor <you>.",

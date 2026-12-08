@@ -140,6 +140,14 @@ fn a_move_an_undo_left_stalled_says_the_undo_put_the_branch_back() {
         folder_tree: None,
         cause: MoveCause::Undo,
     });
+    for (cause, expected) in [
+        (MoveCause::Absorb, "an absorb's index move is stalled: refs/heads/req/core/fix-1 stands at 1111111111111111111111111111111111111111, the folder's index at 2222222222222222222222222222222222222222"),
+        (MoveCause::UndoAbsorb, "an undo's index move is stalled: the undo put refs/heads/req/core/fix-1 back at 1111111111111111111111111111111111111111, the folder's index at 2222222222222222222222222222222222222222"),
+    ] {
+        state.stalled.as_mut().unwrap().cause = cause;
+        assert_eq!(status_lines(&state)[4..], [expected], "{cause:?}");
+    }
+    state.stalled.as_mut().unwrap().cause = MoveCause::Undo;
     assert_eq!(
         status_lines(&state)[4..].to_vec(),
         vec![

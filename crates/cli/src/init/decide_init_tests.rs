@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use super::{decide_init, InitDecision};
-use land::EvidenceRule;
+use land::{EvidenceRule, HotfixRule};
 
 use crate::config::{Config, FormatterConfig, ZoneConfig};
 
@@ -20,6 +20,7 @@ fn config() -> Config {
         floor_bytes: 200,
         formatter: None,
         evidence: None,
+        hotfix: None,
         save_refuse: None,
     }
 }
@@ -47,6 +48,23 @@ fn other_values_are_refused_naming_the_key() {
 }
 
 #[test]
+fn the_hotfix_list_is_a_key_of_its_own() {
+    let rule = Some(EvidenceRule { land: vec!["approval".to_string()], publish: Vec::new() });
+    let review = Some(HotfixRule { names: vec!["review".to_string()] });
+    let old = Config { evidence: rule.clone(), hotfix: review, ..config() };
+    let rows = [
+        (old.hotfix.clone(), InitDecision::AlreadyDone),
+        (None, InitDecision::Refused { keys: keys(&["hotfix"]) }),
+        (Some(HotfixRule { names: Vec::new() }), InitDecision::Refused { keys: keys(&["hotfix"]) }),
+        (Some(HotfixRule { names: vec!["proof".to_string()] }), InitDecision::Refused { keys: keys(&["hotfix"]) }),
+    ];
+    for (hotfix, expected) in rows {
+        let wanted = Config { evidence: rule.clone(), hotfix: hotfix.clone(), ..config() };
+        assert_eq!(decide_init(Some(&old), &wanted, false), expected, "{hotfix:?}");
+    }
+}
+
+#[test]
 fn other_values_with_replace_are_replaced_naming_the_key() {
     let wanted = Config { cap_bytes: 101, ..config() };
     assert_eq!(decide_init(Some(&config()), &wanted, true), InitDecision::Replace { keys: keys(&["cap_bytes"]) });
@@ -65,6 +83,7 @@ fn every_key_differing_is_named_in_config_order() {
         floor_bytes: 2,
         formatter: Some(FormatterConfig { command: vec!["fmt".to_string()], timeout_seconds: 9 }),
         evidence: Some(EvidenceRule { land: Vec::new(), publish: Vec::new() }),
+        hotfix: Some(HotfixRule { names: Vec::new() }),
         save_refuse: Some(Vec::new()),
     };
     assert_eq!(
@@ -72,7 +91,7 @@ fn every_key_differing_is_named_in_config_order() {
         InitDecision::Refused {
             keys: keys(&[
                 "origin_branch", "integration_branch", "remote", "zones", "root_files", "build_dirs", "cap_bytes",
-                "floor_bytes", "formatter", "evidence", "save_refuse",
+                "floor_bytes", "formatter", "evidence", "hotfix", "save_refuse",
             ])
         }
     );

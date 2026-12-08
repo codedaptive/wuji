@@ -33,21 +33,16 @@ fn refused(verb: &str, first: &str) -> Report {
 
 #[test]
 fn join_in_attempt_folder_three_is_refused() {
-    assert_eq!(
-        attempt_refusal("join", &record(FolderKind::Attempt(3), Some("fix-1"))),
-        Some(refused("join", "this is attempt folder 3 of request fix-1: ccwuji join runs in the request's own folder"))
-    );
-}
-
-#[test]
-fn resolve_in_attempt_folder_three_is_refused() {
-    assert_eq!(
-        attempt_refusal("resolve", &record(FolderKind::Attempt(3), Some("fix-1"))),
-        Some(refused(
-            "resolve",
-            "this is attempt folder 3 of request fix-1: ccwuji resolve runs in the request's own folder"
-        ))
-    );
+    let cases = [
+        ("join", "this is attempt folder 3 of request fix-1: ccwuji join runs in the request's own folder", "keep or drop the attempts, then ccwuji join in the request's folder"),
+        ("resolve", "this is attempt folder 3 of request fix-1: ccwuji resolve runs in the request's own folder", "keep or drop the attempts, then ccwuji join in the request's folder"),
+        ("absorb", "this is attempt folder 3 of request fix-1: ccwuji absorb runs in the request's own folder", "keep or drop the attempts, then ccwuji absorb in the request's folder"),
+    ];
+    for (verb, first, next) in cases {
+        let mut expected = refused(verb, first);
+        expected.next = next.to_string();
+        assert_eq!(attempt_refusal(verb, &record(FolderKind::Attempt(3), Some("fix-1"))), Some(expected), "{verb}");
+    }
 }
 
 #[test]

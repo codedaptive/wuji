@@ -160,7 +160,11 @@ fn folder_or_guard_naming_none_of_its_sub_verbs_is_a_usage_error_and_a_known_one
     assert_eq!(err(&["--json", "guard", "bogus"]), usage("guard", "unknown guard sub-verb \"bogus\"", true));
     assert_eq!(
         err(&["folder"]),
-        usage("folder", "folder needs a sub-verb: zone, request, remove, refresh, attempts, keep or drop", false)
+        usage(
+            "folder",
+            "folder needs a sub-verb: zone, request, remove, refresh, attempts, keep, drop, release, widen or narrow",
+            false
+        )
     );
     assert_eq!(err(&["folder", "move", "/w/a"]), usage("folder", "unknown folder sub-verb \"move\"", false));
     assert_eq!(ok(&["guard", "install", "extra"]).rest, strings(&["install", "extra"]));

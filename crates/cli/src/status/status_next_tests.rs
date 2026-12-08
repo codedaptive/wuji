@@ -71,7 +71,13 @@ fn stalled_by(cause: MoveCause) -> StatusState {
 
 #[test]
 fn a_move_an_undo_left_stalled_is_finished_by_undo() {
-    assert_eq!(status_next(&stalled_by(MoveCause::Undo)), "ccwuji undo");
+    for (cause, expected) in [
+        (MoveCause::Undo, "ccwuji undo"),
+        (MoveCause::Absorb, "ccwuji absorb"),
+        (MoveCause::UndoAbsorb, "ccwuji undo"),
+    ] {
+        assert_eq!(status_next(&stalled_by(cause)), expected, "{cause:?}");
+    }
 }
 
 #[test]

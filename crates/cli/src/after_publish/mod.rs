@@ -3,6 +3,7 @@
 
 mod after_publish_args;
 mod after_publish_error_report;
+mod after_publish_folder;
 mod after_publish_failure;
 mod after_publish_report;
 mod named_zone;
@@ -28,6 +29,7 @@ mod zone_move_lines_tests;
 pub(crate) use after_publish_args::AfterPublishArgs;
 pub(crate) use after_publish_error_report::after_publish_error_report;
 pub(crate) use after_publish_failure::after_publish_failure;
+pub(crate) use after_publish_folder::AfterPublishFolder;
 pub(crate) use after_publish_report::after_publish_report;
 pub(crate) use named_zone::NamedZone;
 pub(crate) use parse_after_publish_args::parse_after_publish_args;

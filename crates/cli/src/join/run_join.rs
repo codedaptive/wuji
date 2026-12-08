@@ -3,8 +3,9 @@
 //! record when the join replayed the request onto a zone tip, and moves the folder after a rebase or a joined partner
 //! request, all under the zone's join lock after recover; in an attempt folder it runs nothing.
 //! No unit test: it runs git, the formatter and the op log, and takes a real lock; the unit tests in src/join
-//! (request_run_for_tests, save_part_tests, join_report_tests, base_answer_part_tests, join_refusal_report_tests,
-//! partners_conflicted_report_tests and move_refusal_report_tests) and in src (snapshot_settings_for_tests,
+//! (request_run_for_tests, parse_join_args_tests, join_names_tests, partners_to_join_tests, save_part_tests,
+//! join_report_tests, base_answer_part_tests, join_refusal_report_tests, partners_conflicted_report_tests and
+//! move_refusal_report_tests) and in src (snapshot_settings_for_tests,
 //! join_save_subject_tests, save_rule_for_tests, paths_refused_report_tests, saved_part_tests) cover its decisions and reports, and finish_pending_move's header lists the cases of a
 //! move left pending. The integration tests crates/cli/tests/save_join_runs/{joins,recovery,processes,save_rule_tests}.rs and
 //! resolve_runs/resolve_refusals.rs cover, with the ccwuji binary as a child process in a throwaway repository and a
@@ -20,16 +21,21 @@
 //! neither the request nor the zone moved
 //! (save_rule_tests.rs::join_refuses_unsaved_outside_paths_without_moving_branches); a local edit in the way of the folder move is exit 3
 //! listing the paths, and once moved aside the next join finishes the move; a missing zone branch is exit 3 owned by the zone's
-//! coordinator; any argument is exit 2 with join's usage; an attempt folder is exit 3 naming its number with nothing
-//! run; a held join lock is exit 4; a configured formatter runs over the changed files before the save.
+//! coordinator; a word that is not a `--with`, or a `--with` partner check_partner_names refuses, is exit 2 with
+//! join's usage; a `--with` partner zone the config does not name is exit 3 unknown_zone_report, before the lock
+//! (partner_join_tests::join_with_unknown_zone_is_refused_with_nothing_moved); an attempt folder is exit 3 naming its number with nothing run; a held join lock is exit 4; a
+//! configured formatter runs over the changed files before the save. partner_join_tests.rs covers `--with`: a
+//! request partner named at the join rebases onto the merge with it and the record keeps its request, and each
+//! `--with` that check_partner_names refuses is exit 2 with join's usage.
 
+use ::join::{BaseJoinWith, PartnerName};
 use oplog::KillPidProbe;
 use snapshot::{SaveError, SaveOutcome, SaveRule};
 
 use super::follow_answer::follow_answer;
 use super::{
-    finish_pending_move, join_refusal_report, join_report, join_save_subject, moved_before, request_run_for,
-    save_from_formatted, JoinOutcome, RequestRun,
+    finish_pending_move, join_names, join_refusal_report, join_report, join_save_subject, moved_before,
+    partners_to_join, request_run_for, save_from_formatted, JoinOutcome, RequestRun,
 };
 use crate::lock::locked_act;
 use crate::report::{failure_report, hooked_commit_refusal_report, snapshot_step_failure, with_moved_first, Report};
@@ -44,30 +50,33 @@ const VERB: &str = "join";
 const JOIN_NOTHING_MOVED: &str =
     "no save commit was written, the branch did not move and nothing was joined; the snapshot ref may have moved";
 
-/// Takes no arguments. The op key is the verb and the folder with no moves, unless --key gives one. The save checks
-/// its paths against save_rule_for's rule with no named paths (join has no --path).
+/// Takes only `--with` partners (join_names), read and checked before request_run_for. The op key is the verb and
+/// the folder with no moves, unless --key gives one. The save checks its paths against save_rule_for's rule with no
+/// named paths (join has no --path).
 pub fn run_join(context: &ShellContext) -> Report {
-    let run = match request_run_for(context, VERB) {
-        Ok(run) => run,
+    let (with, run) = match join_names(context).and_then(|with| Ok((with, request_run_for(context, VERB)?))) {
+        Ok(read) => read,
         Err(report) => return report,
     };
     let Some(config) = &context.config else {
         return failure_report(VERB, "join runs with the Wuji config, and the shell gave it none");
     };
     let rule = save_rule_for(&run.folder.record, config.save_refuse.as_deref(), &[]);
-    match locked_act(&run.git, &run.folder.common, &run.lock, &run.key, &KillPidProbe, VERB, || act(&run, &rule)) {
+    let joined = || act(&run, &rule, &with);
+    match locked_act(&run.git, &run.folder.common, &run.lock, &run.key, &KillPidProbe, VERB, joined) {
         Ok(report) | Err(report) => report,
     }
 }
 
 /// Finish a pending folder move, then read the record's base and partners (read_request_base), which finishing that
-/// move may have rewritten to the base its join op recorded, save, join on that base, and follow the answer. The
+/// move may have rewritten to the base its join op recorded, save, join on that base with partners_to_join's names
+/// (join_on_base_with; join_on_base when there are none), and follow the answer. The
 /// snapshot ref moved if the finished move's snapshot or the formatter's snapshot before the save moved it; the save
 /// saves from the formatter's snapshot and takes none of its own, and runs the folder's commit hooks. A refused join,
 /// a hook's refusal of the save and every report after the save name what the save and those snapshots moved
 /// (moved_before's line). A failed snapshot of the pending move names nothing moved,
 /// as nothing ran before it; a failed read of the record names what the finished move's snapshot moved.
-fn act(run: &RequestRun, rule: &SaveRule) -> Result<Report, Report> {
+fn act(run: &RequestRun, rule: &SaveRule, with: &[PartnerName]) -> Result<Report, Report> {
     let (finished_move, finish_written) =
         finish_pending_move(run, VERB, &|error| snapshot_step_failure(VERB, &error, None))?;
     let recorded = read_request_base(run.folder).map_err(|why| {
@@ -77,11 +86,18 @@ fn act(run: &RequestRun, rule: &SaveRule) -> Result<Report, Report> {
     let (save, snapshot_written) = save_work(run, rule, finish_written)?;
     let moved = moved_before(save.written, snapshot_written, &run.request_ref);
     let (folder, actor, base) = (&run.folder.toplevel, &run.target.actor, request_base_of(&recorded));
-    let answer = ::join::join_on_base(&run.git, folder, &run.target.zone, &run.request_ref, &base, actor)
-        .map_err(|error| join_refusal_report(&error, moved.as_deref()))?;
+    let (git, zone, request_ref) = (&run.git, &run.target.zone, &run.request_ref);
+    let names = partners_to_join(with, &recorded);
+    let joined = if names.is_empty() {
+        ::join::join_on_base(git, folder, zone, request_ref, &base, actor)
+            .map(|answer| BaseJoinWith { answer, as_zone: Vec::new() })
+    } else {
+        ::join::join_on_base_with(git, folder, zone, request_ref, &base, &names, actor)
+    };
+    let BaseJoinWith { answer, as_zone } = joined.map_err(|error| join_refusal_report(&error, moved.as_deref()))?;
     follow_answer(run, &answer, moved.as_deref())?;
-    let request_ref = run.request_ref.clone();
-    Ok(join_report(&JoinOutcome { request_ref, snapshot_written, finished_move, save, answer }))
+    let request_ref = request_ref.clone();
+    Ok(join_report(&JoinOutcome { request_ref, snapshot_written, finished_move, save, answer, as_zone }))
 }
 
 /// Saves the folder through save_from_formatted (the formatter's one snapshot, then the save from it), returning the

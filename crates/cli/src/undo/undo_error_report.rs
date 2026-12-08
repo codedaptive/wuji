@@ -33,7 +33,7 @@ pub fn undo_error_report(error: &OplogError) -> Report {
             format!("ask {by} about {refname}"),
         ),
         OplogError::Mixed { op_id, refs, .. } => {
-            // An agent runs only the six verbs, so the next is a request in words, not a harness command.
+            // An agent runs only the agent verbs, so the next is a request in words, not a harness command.
             let on = refs.first().map_or(String::new(), |(one, _)| format!(" on {}", one.refname));
             refused(
                 format!("op {op_id} is open with its refs neither all moved nor all unmoved"),

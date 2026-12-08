@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use land::EvidenceRule;
+use land::{EvidenceRule, HotfixRule};
 
 use super::{decode_config, encode_config, Config, ConfigError, FormatterConfig, ZoneConfig};
 
@@ -52,6 +52,7 @@ fn configs() -> Vec<Config> {
         floor_bytes: 0,
         formatter: None,
         evidence: None,
+        hotfix: None,
         save_refuse: None,
     };
     let mut full = base.clone();
@@ -64,11 +65,13 @@ fn configs() -> Vec<Config> {
     full.floor_bytes = 5368709120;
     full.formatter = Some(FormatterConfig { command: strings(&["fmt"]), timeout_seconds: 0 });
     full.evidence = Some(EvidenceRule { land: strings(&["approval"]), publish: strings(&["ccjin-proven", "x"]) });
+    full.hotfix = Some(HotfixRule { names: strings(&["review", "proof"]) });
     full.save_refuse = Some(strings(&["**/.env", "a b"]));
     let mut other = base.clone();
     other.remote = "up\\stream".to_string();
     other.formatter = Some(FormatterConfig { command: strings(&["a", "-b", "c d"]), timeout_seconds: 600 });
     other.evidence = Some(EvidenceRule { land: Vec::new(), publish: Vec::new() });
+    other.hotfix = Some(HotfixRule { names: Vec::new() });
     other.save_refuse = Some(Vec::new());
     let mut rule_only = base.clone();
     rule_only.evidence = Some(EvidenceRule { land: Vec::new(), publish: strings(&["ccjin-proven"]) });
@@ -105,6 +108,7 @@ fn keys_in_any_order_with_whitespace() {
             floor_bytes: 1,
             formatter: Some(FormatterConfig { command: strings(&["f"]), timeout_seconds: 3 }),
             evidence: None,
+            hotfix: None,
             save_refuse: None,
         })
     );

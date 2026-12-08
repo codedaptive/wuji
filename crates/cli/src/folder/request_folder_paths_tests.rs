@@ -17,6 +17,7 @@ fn config(root_files: &[&str]) -> Config {
         floor_bytes: 0,
         formatter: None,
         evidence: None,
+        hotfix: None,
         save_refuse: None,
     }
 }

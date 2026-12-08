@@ -1,16 +1,15 @@
 //! program_help_lines: the usage line, the four groups' headings in order, one row per term padded to the longest
 //! term, the fourteen lines about exit codes, then the eight lines about tokens saved.
 //! Unit test: the help groups are pure data.
-//! The longest term is bisect's, "bisect <last pass> <failed> --timeout <s> -- <command>..." (57 characters), so
-//! every term is padded to 57: "status" (6) with 51 spaces, "install, uninstall" (18) with 39.
+//! The longest term is folder's (74 characters), so every term is padded to 74.
 
 use super::program_help_lines;
 
-const STATUS_ROW: &str = "  status                                                     where you are, what you changed, \
+const STATUS_ROW: &str = "  status                                                                      where you are, what you changed, \
                           whether your zone moved, anything conflicted, and the next step";
-const INSTALL_ROW: &str = "  install, uninstall                                         place ccwuji and offer skill \
+const INSTALL_ROW: &str = "  install, uninstall                                                          place ccwuji and offer skill \
                            wiring; remove what install placed";
-const BISECT_ROW: &str = "  bisect <last pass> <failed> --timeout <s> -- <command>...  find the landing that broke a test";
+const FOLDER_ROW: &str = "  folder zone|request|remove|attempts|keep|drop|refresh|release|widen|narrow  make, refresh and remove zone, request and attempt folders; release a request from its partners; widen a folder for one run, then narrow it";
 
 #[test]
 fn the_first_line_is_the_usage() {
@@ -43,7 +42,7 @@ fn the_status_row_is_padded_to_the_longest_term() {
 
 #[test]
 fn the_longest_term_has_two_spaces_before_its_line() {
-    assert!(program_help_lines().iter().any(|line| line == BISECT_ROW));
+    assert!(program_help_lines().iter().any(|line| line == FOLDER_ROW));
 }
 
 #[test]
@@ -60,20 +59,20 @@ fn backup_and_restore_backup_share_one_row() {
 }
 
 #[test]
-fn there_are_thirty_nine_rows_and_no_trailing_spaces() {
-    // 6 agent rows, 9 folder, 14 landing (backup shares one), 4 setup (install shares one): 33. With the usage line
-    // and an empty line and a heading per group, 42 lines; then the 14 lines about exit codes, 6 of them rows: 56;
-    // then the 8 lines about tokens saved: 64.
+fn there_are_forty_one_rows_and_no_trailing_spaces() {
+    // 7 agent rows, 9 folder, 15 landing (backup shares one), 4 setup (install shares one): 35. With the usage line
+    // and an empty line and a heading per group, 44 lines; then the 14 lines about exit codes, 6 of them rows: 58;
+    // then the 8 lines about tokens saved: 66.
     let lines = program_help_lines();
-    assert_eq!(lines.iter().filter(|line| line.starts_with("  ")).count(), 39);
-    assert_eq!(lines.len(), 64);
+    assert_eq!(lines.iter().filter(|line| line.starts_with("  ")).count(), 41);
+    assert_eq!(lines.len(), 66);
     assert!(lines.iter().all(|line| !line.ends_with(' ')), "{lines:#?}");
 }
 
 #[test]
 fn the_tokens_saved_lines_follow_the_exit_codes() {
     assert_eq!(
-        program_help_lines()[56..],
+        program_help_lines()[58..],
         [
             "",
             "Tokens saved: an answer that replaces reading git output opens with a \"[ccwuji] tokens saved\" line,",

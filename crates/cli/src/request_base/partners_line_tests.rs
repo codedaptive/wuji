@@ -23,6 +23,11 @@ fn partners_line_cases() {
             vec![partner("web", 'a'), partner("api", 'b')],
             "partners: web at aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, api at bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
         ),
+        (
+            "a request partner named with its request",
+            vec![partner("web", 'a'), RequestPartner { request: Some("fix".to_string()), ..partner("api", 'b') }],
+            "partners: web at aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, api/fix at bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        ),
     ];
     for (name, partners, expected) in cases {
         assert_eq!(partners_line(&partners), expected, "case {name}");

@@ -1,5 +1,6 @@
 //! after_publish_report: each zone's move and folder lines in order; exit, outcome and owner from the folders
-//! (Failed beats Refused beats Done); next from the parts that apply in their fixed order, then a repeat; the fields.
+//! (Failed beats Refused beats Done; a folder on a partner merge changes neither); next from the parts that apply in
+//! their fixed order, then a repeat; the fields.
 
 use std::path::PathBuf;
 
@@ -8,7 +9,7 @@ use join::OpenRequest;
 use land::ZoneMove;
 
 use super::after_publish_report;
-use crate::after_publish::AfterPublishArgs;
+use crate::after_publish::{AfterPublishArgs, AfterPublishFolder};
 use crate::report::{ExitCode, OutValue, Report};
 use crate::zone_folder_move::{FolderRefusal, ZoneFolderOutcome};
 
@@ -30,7 +31,10 @@ fn oid(hex: &str) -> Oid {
 }
 
 fn args(published: &str, moves: &[&str]) -> AfterPublishArgs {
-    AfterPublishArgs { published: published.to_string(), moves: moves.iter().map(ToString::to_string).collect() }
+    AfterPublishArgs {
+        published: Some(published.to_string()),
+        moves: moves.iter().map(ToString::to_string).collect(),
+    }
 }
 
 fn moved(zone: &str, rebase: &[&str]) -> ZoneMove {
@@ -62,12 +66,12 @@ fn folder(zone: &str) -> PathBuf {
     PathBuf::from(format!("/work/zones/{zone}"))
 }
 
-fn refused(zone: &str, why: FolderRefusal) -> ZoneFolderOutcome {
-    ZoneFolderOutcome::Refused { folder: folder(zone), why }
+fn refused(zone: &str, why: FolderRefusal) -> AfterPublishFolder {
+    AfterPublishFolder::Brought(ZoneFolderOutcome::Refused { folder: folder(zone), why })
 }
 
-fn failed(zone: &str) -> ZoneFolderOutcome {
-    ZoneFolderOutcome::Failed { folder: folder(zone), why: "git could not read its index".to_string() }
+fn failed(zone: &str) -> AfterPublishFolder {
+    AfterPublishFolder::Brought(ZoneFolderOutcome::Failed { folder: folder(zone), why: "git could not read its index".to_string() })
 }
 
 fn in_the_way() -> FolderRefusal {
@@ -85,9 +89,9 @@ fn strings(lines: &[&str]) -> Vec<String> {
 #[test]
 fn every_zone_done_lists_each_zone_in_order_and_has_nothing_to_do() {
     let zones = [
-        (moved("cli", &[]), ZoneFolderOutcome::Moved { folder: folder("cli") }),
-        (current("land"), ZoneFolderOutcome::AtTip { folder: folder("land") }),
-        (moved("join", &[]), ZoneFolderOutcome::NoFolder),
+        (moved("cli", &[]), AfterPublishFolder::Brought(ZoneFolderOutcome::Moved { folder: folder("cli") })),
+        (current("land"), AfterPublishFolder::Brought(ZoneFolderOutcome::AtTip { folder: folder("land") })),
+        (moved("join", &[]), AfterPublishFolder::Brought(ZoneFolderOutcome::NoFolder)),
     ];
     assert_eq!(
         after_publish_report(&args("cli", &["land", "join"]), &zones),
@@ -115,6 +119,7 @@ fn every_zone_done_lists_each_zone_in_order_and_has_nothing_to_do() {
                 texts("folders_moved", &["/work/zones/cli"]),
                 texts("folders_refused", &[]),
                 texts("folders_failed", &[]),
+                texts("on_merge", &[]),
             ],
         }
     );
@@ -123,8 +128,8 @@ fn every_zone_done_lists_each_zone_in_order_and_has_nothing_to_do() {
 #[test]
 fn requests_to_rebase_send_them_to_join() {
     let zones = [
-        (moved("cli", &["r1", "r2"]), ZoneFolderOutcome::AtTip { folder: folder("cli") }),
-        (moved("land", &["r3"]), ZoneFolderOutcome::NoFolder),
+        (moved("cli", &["r1", "r2"]), AfterPublishFolder::Brought(ZoneFolderOutcome::AtTip { folder: folder("cli") })),
+        (moved("land", &["r3"]), AfterPublishFolder::Brought(ZoneFolderOutcome::NoFolder)),
     ];
     let report = after_publish_report(&args("cli", &["land"]), &zones);
     assert_eq!(report.exit, ExitCode::Done);
@@ -141,8 +146,8 @@ fn requests_to_rebase_send_them_to_join() {
 #[test]
 fn a_conflicted_zone_alone_is_done_with_its_coordinator_and_the_repeat_next() {
     let zones = [
-        (moved("cli", &["r1"]), ZoneFolderOutcome::Moved { folder: folder("cli") }),
-        (conflicted("land"), ZoneFolderOutcome::Moved { folder: folder("land") }),
+        (moved("cli", &["r1"]), AfterPublishFolder::Brought(ZoneFolderOutcome::Moved { folder: folder("cli") })),
+        (conflicted("land"), AfterPublishFolder::Brought(ZoneFolderOutcome::Moved { folder: folder("land") })),
     ];
     assert_eq!(
         after_publish_report(&args("cli", &["land"]), &zones),
@@ -172,6 +177,7 @@ fn a_conflicted_zone_alone_is_done_with_its_coordinator_and_the_repeat_next() {
                 texts("folders_moved", &["/work/zones/cli", "/work/zones/land"]),
                 texts("folders_refused", &[]),
                 texts("folders_failed", &[]),
+                texts("on_merge", &[]),
             ],
         }
     );
@@ -180,9 +186,9 @@ fn a_conflicted_zone_alone_is_done_with_its_coordinator_and_the_repeat_next() {
 #[test]
 fn several_conflicted_zones_are_named_together() {
     let zones = [
-        (conflicted("cli"), ZoneFolderOutcome::NoFolder),
-        (current("join"), ZoneFolderOutcome::NoFolder),
-        (conflicted("land"), ZoneFolderOutcome::NoFolder),
+        (conflicted("cli"), AfterPublishFolder::Brought(ZoneFolderOutcome::NoFolder)),
+        (current("join"), AfterPublishFolder::Brought(ZoneFolderOutcome::NoFolder)),
+        (conflicted("land"), AfterPublishFolder::Brought(ZoneFolderOutcome::NoFolder)),
     ];
     let report = after_publish_report(&args("cli", &["join", "land"]), &zones);
     assert_eq!(report.exit, ExitCode::Done);
@@ -197,7 +203,7 @@ fn several_conflicted_zones_are_named_together() {
 fn a_folder_with_paths_in_the_way_is_refused_with_its_next_and_the_repeat() {
     let zones = [
         (current("cli"), refused("cli", in_the_way())),
-        (moved("land", &[]), ZoneFolderOutcome::Moved { folder: folder("land") }),
+        (moved("land", &[]), AfterPublishFolder::Brought(ZoneFolderOutcome::Moved { folder: folder("land") })),
     ];
     assert_eq!(
         after_publish_report(&args("cli", &["land"]), &zones),
@@ -227,6 +233,7 @@ fn a_folder_with_paths_in_the_way_is_refused_with_its_next_and_the_repeat() {
                 texts("folders_moved", &["/work/zones/land"]),
                 texts("folders_refused", &["/work/zones/cli"]),
                 texts("folders_failed", &[]),
+                texts("on_merge", &[]),
             ],
         }
     );
@@ -261,7 +268,7 @@ fn a_folder_matching_no_zone_commit_is_refused_with_its_next() {
 fn a_failed_folder_is_a_failure_with_its_next() {
     let zones = [
         (moved("cli", &[]), failed("cli")),
-        (current("land"), ZoneFolderOutcome::AtTip { folder: folder("land") }),
+        (current("land"), AfterPublishFolder::Brought(ZoneFolderOutcome::AtTip { folder: folder("land") })),
     ];
     let report = after_publish_report(&args("cli", &["land"]), &zones);
     assert_eq!(report.exit, ExitCode::Failure);
@@ -296,7 +303,7 @@ fn a_failed_folder_beats_a_refused_one_in_either_order() {
 #[test]
 fn every_part_that_applies_is_in_the_fixed_order_whatever_the_zones_order() {
     let zones = [
-        (conflicted("cli"), ZoneFolderOutcome::AtTip { folder: folder("cli") }),
+        (conflicted("cli"), AfterPublishFolder::Brought(ZoneFolderOutcome::AtTip { folder: folder("cli") })),
         (moved("land", &["r1"]), failed("land")),
         (current("join"), refused("join", FolderRefusal::NoZoneCommit)),
         (moved("oplog", &[]), refused("oplog", FolderRefusal::Unmerged(vec![PathBuf::from("x.rs")]))),
@@ -328,4 +335,28 @@ fn a_kind_shared_by_several_folders_is_one_part() {
         format!("{IN_THE_WAY}; then repeat the same command: ccwuji after-publish cli --move land --actor <name>")
     );
     assert_eq!(report.fields[5], texts("folders_refused", &["/work/zones/cli", "/work/zones/land"]));
+}
+
+#[test]
+fn a_folder_on_a_partner_merge_is_left_with_its_line_and_changes_no_exit() {
+    let left = |zone: &str| AfterPublishFolder::OnMerge(folder(zone));
+    let left_line = "left /work/zones/land: on a partner merge for a run; ccwuji folder refresh brings it to the tip";
+    let in_the_way_next =
+        format!("{IN_THE_WAY}; then repeat the same command: ccwuji after-publish cli --move land --actor <name>");
+    let rows = [
+        ([(moved("cli", &[]), left("cli")), (current("land"), left("land"))], ExitCode::Done, "nothing to do"),
+        (
+            [(current("cli"), refused("cli", in_the_way())), (current("land"), left("land"))],
+            ExitCode::Refused,
+            in_the_way_next.as_str(),
+        ),
+    ];
+    for (zones, exit, next) in rows {
+        let report = after_publish_report(&args("cli", &["land"]), &zones);
+        assert_eq!((report.exit, report.next.as_str()), (exit, next), "{zones:?}");
+        assert_eq!(report.lines.last().map(String::as_str), Some(left_line), "{zones:?}");
+        assert_eq!(report.fields[4], texts("folders_moved", &[]), "{zones:?}");
+        let on_merge: &[&str] = if exit == ExitCode::Done { &["/work/zones/cli", "/work/zones/land"] } else { &["/work/zones/land"] };
+        assert_eq!(report.fields[7], texts("on_merge", on_merge), "{zones:?}");
+    }
 }

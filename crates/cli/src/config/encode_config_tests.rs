@@ -1,9 +1,9 @@
 //! encode_config: one line, keys in config order, zones in name order, formatter null or its object, evidence and
-//! save_refuse only when set.
+//! save_refuse only when set, and evidence's hotfix list last inside it only when set.
 
 use std::collections::BTreeMap;
 
-use land::EvidenceRule;
+use land::{EvidenceRule, HotfixRule};
 
 use super::{encode_config, Config, FormatterConfig, ZoneConfig};
 
@@ -23,6 +23,7 @@ fn bare() -> Config {
         floor_bytes: 0,
         formatter: None,
         evidence: None,
+        hotfix: None,
         save_refuse: None,
     }
 }
@@ -65,6 +66,27 @@ fn evidence_and_save_refuse_follow_the_formatter() {
          \"formatter\":null,\"evidence\":{\"land\":[\"approval\"],\"publish\":[\"ccjin-proven\"]},\
          \"save_refuse\":[\"**/.env\",\"*.pem\"]}\n"
     );
+}
+
+#[test]
+fn the_hotfix_list_is_written_last_inside_evidence_only_when_set() {
+    let start = "{\"origin_branch\":\"main\",\"integration_branch\":\"integration\",\"remote\":\"origin\",\"zones\":{},\
+                 \"root_files\":[],\"build_dirs\":[\"target\"],\"cap_bytes\":104857600,\"floor_bytes\":0,\
+                 \"formatter\":null,\"evidence\":{\"land\":[\"approval\"],\"publish\":[\"ccjin-proven\"]";
+    let rows = [
+        (None, format!("{start}}}}}\n")),
+        (Some(HotfixRule { names: Vec::new() }), format!("{start},\"hotfix\":[]}}}}\n")),
+        (
+            Some(HotfixRule { names: strings(&["review", "proof"]) }),
+            format!("{start},\"hotfix\":[\"review\",\"proof\"]}}}}\n"),
+        ),
+    ];
+    for (hotfix, expected) in rows {
+        let mut config = bare();
+        config.evidence = Some(EvidenceRule { land: strings(&["approval"]), publish: strings(&["ccjin-proven"]) });
+        config.hotfix = hotfix;
+        assert_eq!(encode_config(&config), expected, "{:?}", config.hotfix);
+    }
 }
 
 #[test]

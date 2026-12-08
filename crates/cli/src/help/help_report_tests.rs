@@ -29,8 +29,8 @@ fn the_program_help_lists_every_verb_in_its_json() {
         panic!("one Raw field: {:?}", report.fields);
     };
     assert_eq!(key, "verbs");
-    // 6 agent, 9 folder, 15 landing and 5 setup entries.
-    assert_eq!(verbs.len(), 35);
+    // 7 agent, 9 folder, 16 landing and 5 setup entries.
+    assert_eq!(verbs.len(), 37);
     let actual: Vec<_> = verbs
         .iter()
         .map(|verb| {

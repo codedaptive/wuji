@@ -3,7 +3,7 @@
 //! rebase killed before its Done record is seen; status changes nothing in the repository and takes no lock.
 //! No unit test: it reads the op log and runs git; recovered_records_tests, find_pending_move_tests and
 //! move_stalled_tests cover its decisions. The integration tests
-//! crates/cli/tests/status_need_runs/{precheck_status,handoff,status}.rs and
+//! crates/cli/tests/status_need_runs/{precheck_status,handoff,status}.rs, save_join_runs/absorb.rs and
 //! across_kits/undo_save_join_resolve/{rebases,resolve_undo}.rs cover, with the ccwuji binary as a child process in a
 //! request folder made by the landing verbs in a throwaway repository (tests running real git set
 //! GIT_CONFIG_GLOBAL=/dev/null and GIT_CONFIG_NOSYSTEM=1):
@@ -14,6 +14,9 @@
 //!   old/new; refs, index and op log unchanged by status; ccwuji join then finishes the move;
 //! - an undo of a plain join rebase whose folder move was refused: status reports the undo's stall (the request ref
 //!   back at the tip before the rebase, the folder at the rebased tip) and gives next ccwuji undo;
+//! - a kill after absorb's op and before the folder's index is set to the new tip (save_join_runs/absorb.rs): status
+//!   reports the absorb's stall (the request ref at the new tip, the folder's index at the old) and gives next
+//!   ccwuji absorb;
 //! - after ccwuji undo of a resolve's final join step: status reports no stall, shows the paused join
 //!   and gives next ccwuji resolve; the next save, join or resolve moves no folder files;
 //! - a kill after join's rebase op and after the folder move's set_index(folder_tree), before the move itself: status

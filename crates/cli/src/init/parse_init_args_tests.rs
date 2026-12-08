@@ -1,10 +1,10 @@
 //! parse_init_args: the required names, each default, --zone forms and refusals, the formatter with and
-//! without its timeout, the evidence and save-refuse flags and their refusals, repeats and unknown words.
+//! without its timeout, the evidence, hotfix and save-refuse flags and their refusals, repeats and unknown words.
 
 use std::collections::BTreeMap;
 
 use super::{parse_init_args, InitOptions};
-use land::EvidenceRule;
+use land::{EvidenceRule, HotfixRule};
 
 use crate::config::{Config, FormatterConfig, ZoneConfig};
 
@@ -49,6 +49,7 @@ fn the_three_names_alone_take_every_default() {
                 floor_bytes: 10_000_000_000,
                 formatter: None,
                 evidence: None,
+                hotfix: None,
                 save_refuse: None,
             },
             replace: false,
@@ -160,6 +161,24 @@ fn the_evidence_rule_from_the_require_flags() {
 }
 
 #[test]
+fn the_hotfix_list_from_the_require_flags() {
+    let hotfix = |names: &[&str]| Some(HotfixRule { names: strings(names) });
+    let rows: [(&[&str], Option<HotfixRule>); 5] = [
+        (&[], None),
+        (&["--require-land", "approval"], None),
+        (&["--require-none"], hotfix(&[])),
+        (&["--require-land", "approval", "--require-hotfix", "review"], hotfix(&["review"])),
+        (
+            &["--require-hotfix", "review", "--require-publish", "proof", "--require-hotfix", "proof"],
+            hotfix(&["review", "proof"]),
+        ),
+    ];
+    for (extra, expected) in rows {
+        assert_eq!(ok(extra).config.hotfix, expected, "{extra:?}");
+    }
+}
+
+#[test]
 fn save_refuse_from_its_flags() {
     let rows: [(&[&str], Option<Vec<String>>); 4] = [
         (&[], None),
@@ -178,7 +197,7 @@ fn save_refuse_from_its_flags() {
 
 #[test]
 fn evidence_and_save_refuse_refusals() {
-    let rows: [(&[&str], &str); 8] = [
+    let rows: [(&[&str], &str); 11] = [
         (&["--require-none", "--require-land", "a"], "--require-none is refused with --require-land or --require-publish"),
         (&["--require-publish", "a", "--require-none"], "--require-none is refused with --require-land or --require-publish"),
         (&["--require-none", "--require-none"], "--require-none is given twice"),
@@ -190,6 +209,12 @@ fn evidence_and_save_refuse_refusals() {
         ),
         (&["--save-refuse", "a\nb"], "--save-refuse pattern \"a\\nb\": a pattern is non-empty with no line break"),
         (&["--require-publish"], "--require-publish needs a value"),
+        (
+            &["--require-land", "a", "--require-hotfix", "Bad"],
+            "--require-hotfix name \"Bad\": a name is lowercase letters, digits and -, 1 to 40 characters",
+        ),
+        (&["--require-hotfix", "review"], "--require-hotfix needs --require-land or --require-publish"),
+        (&["--require-none", "--require-hotfix", "review"], "--require-none is refused with --require-hotfix"),
     ];
     for (extra, expected) in rows {
         assert_eq!(err_with(extra), expected, "{extra:?}");

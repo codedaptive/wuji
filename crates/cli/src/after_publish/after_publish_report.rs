@@ -6,28 +6,30 @@ use std::path::PathBuf;
 use gitio::Oid;
 use land::ZoneMove;
 
-use super::{repeat_command, zone_move_lines, AfterPublishArgs};
+use super::{repeat_command, zone_move_lines, AfterPublishArgs, AfterPublishFolder};
 use crate::report::{ExitCode, OutValue, Report};
 use crate::zone_folder_move::{folder_part, zone_folder_lines, ZoneFolderOutcome, FOLDER_PARTS};
 
 const VERB: &str = "after-publish";
 
-/// Lines: per zone in order, zone_move_lines then zone_folder_lines at the zone's tip after land's answer. Exit
-/// Failure ("folder-failed") when any folder failed, else Refused ("folder-not-moved") when any was refused, else
-/// Done ("after-published"); the owner is the folders listed unless Done. next: the folder parts that apply and,
-/// when any zone conflicted, its coordinator's part, joined "; " and followed by the repeat; with no part, a join
-/// for the requests to rebase, or nothing to do. Fields: the zones moved, current and conflicted, the requests to
-/// rebase, and the folders moved, refused and failed.
-pub fn after_publish_report(args: &AfterPublishArgs, zones: &[(ZoneMove, ZoneFolderOutcome)]) -> Report {
+/// Lines: per zone in order, zone_move_lines then zone_folder_lines at the zone's tip after land's answer, or for a
+/// folder left on a partner merge the one line `left <path>: on a partner merge for a run; ccwuji folder refresh
+/// brings it to the tip` (SPEC-cli 06), which changes neither the exit nor the next. Exit Failure ("folder-failed")
+/// when any folder failed, else Refused ("folder-not-moved") when any was refused, else Done ("after-published");
+/// the owner is the folders listed unless Done. next: the folder parts that apply and, when any zone conflicted, its
+/// coordinator's part, joined "; " and followed by the repeat; with no part, a join for the requests to rebase, or
+/// nothing to do. Fields: the zones moved, current and conflicted, the requests to rebase, the folders moved, refused
+/// and failed, and the folders left on a merge (on_merge).
+pub fn after_publish_report(args: &AfterPublishArgs, zones: &[(ZoneMove, AfterPublishFolder)]) -> Report {
     let folders = |kind: usize| -> Vec<String> {
         zones
             .iter()
-            .filter_map(|(_, outcome)| folder_field(outcome))
+            .filter_map(|(_, folder)| folder_field(folder))
             .filter(|(listed, _)| *listed == kind)
             .map(|(_, folder)| folder.display().to_string())
             .collect()
     };
-    let (moved, refused, failed) = (folders(0), folders(1), folders(2));
+    let (moved, refused, failed, on_merge) = (folders(0), folders(1), folders(2), folders(3));
     let (exit, outcome) = match (failed.is_empty(), refused.is_empty()) {
         (false, _) => (ExitCode::Failure, "folder-failed"),
         (true, false) => (ExitCode::Refused, "folder-not-moved"),
@@ -51,7 +53,13 @@ pub fn after_publish_report(args: &AfterPublishArgs, zones: &[(ZoneMove, ZoneFol
             .iter()
             .flat_map(|(zone_move, folder)| {
                 let (_, zone, tip) = zone_field(zone_move);
-                zone_move_lines(zone_move).into_iter().chain(zone_folder_lines(zone, tip, folder))
+                zone_move_lines(zone_move).into_iter().chain(match folder {
+                    AfterPublishFolder::Brought(outcome) => zone_folder_lines(zone, tip, outcome),
+                    AfterPublishFolder::OnMerge(path) => vec![format!(
+                        "left {}: on a partner merge for a run; ccwuji folder refresh brings it to the tip",
+                        path.display()
+                    )],
+                })
             })
             .collect(),
         owner: (exit != ExitCode::Done).then(|| "the zone folders listed".to_string()),
@@ -64,6 +72,7 @@ pub fn after_publish_report(args: &AfterPublishArgs, zones: &[(ZoneMove, ZoneFol
             texts("folders_moved", moved),
             texts("folders_refused", refused),
             texts("folders_failed", failed),
+            texts("on_merge", on_merge),
         ],
     }
 }
@@ -72,11 +81,17 @@ pub fn after_publish_report(args: &AfterPublishArgs, zones: &[(ZoneMove, ZoneFol
 /// part, a join when any request rebases, else nothing to do.
 fn next(
     args: &AfterPublishArgs,
-    zones: &[(ZoneMove, ZoneFolderOutcome)],
+    zones: &[(ZoneMove, AfterPublishFolder)],
     conflicted: &[String],
     no_rebase: bool,
 ) -> String {
-    let applies: Vec<usize> = zones.iter().filter_map(|(_, outcome)| folder_part(outcome)).collect();
+    let applies: Vec<usize> = zones
+        .iter()
+        .filter_map(|(_, folder)| match folder {
+            AfterPublishFolder::Brought(outcome) => folder_part(outcome),
+            AfterPublishFolder::OnMerge(_) => None,
+        })
+        .collect();
     let mut parts: Vec<String> = FOLDER_PARTS
         .iter()
         .enumerate()
@@ -112,13 +127,14 @@ fn rebase_names(zone_move: &ZoneMove) -> Vec<String> {
     }
 }
 
-/// The folder field a folder is listed under (0 moved, 1 refused, 2 failed) with its path; None for no folder or
-/// one already at the tip.
-fn folder_field(outcome: &ZoneFolderOutcome) -> Option<(usize, &PathBuf)> {
-    match outcome {
-        ZoneFolderOutcome::NoFolder | ZoneFolderOutcome::AtTip { .. } => None,
-        ZoneFolderOutcome::Moved { folder } => Some((0, folder)),
-        ZoneFolderOutcome::Refused { folder, .. } => Some((1, folder)),
-        ZoneFolderOutcome::Failed { folder, .. } => Some((2, folder)),
+/// The folder field a folder is listed under (0 moved, 1 refused, 2 failed, 3 on a merge) with its path; None for
+/// no folder or one already at the tip.
+fn folder_field(folder: &AfterPublishFolder) -> Option<(usize, &PathBuf)> {
+    match folder {
+        AfterPublishFolder::OnMerge(path) => Some((3, path)),
+        AfterPublishFolder::Brought(ZoneFolderOutcome::NoFolder | ZoneFolderOutcome::AtTip { .. }) => None,
+        AfterPublishFolder::Brought(ZoneFolderOutcome::Moved { folder }) => Some((0, folder)),
+        AfterPublishFolder::Brought(ZoneFolderOutcome::Refused { folder, .. }) => Some((1, folder)),
+        AfterPublishFolder::Brought(ZoneFolderOutcome::Failed { folder, .. }) => Some((2, folder)),
     }
 }

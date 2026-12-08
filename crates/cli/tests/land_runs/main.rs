@@ -14,6 +14,7 @@ mod run_rereview_savings_tests;
 mod run_rereview_same_patch_tests;
 mod run_back_out_tests;
 mod run_publish_tests;
+mod run_publish_hotfix_tests;
 mod run_publish_no_push_tests;
 mod land_flow;
 mod run_withdraw_tests;

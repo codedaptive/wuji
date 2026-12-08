@@ -21,5 +21,10 @@ pub const AGENT_GROUP: HelpGroup = HelpGroup {
         },
         HelpEntry { name: "need", term: "need <path>", line: "add a path to your folder" },
         HelpEntry { name: "undo", term: "undo", line: "take back your own last step" },
+        HelpEntry {
+            name: "absorb",
+            term: "absorb",
+            line: "fold your unsaved fixes into your saved commits that last touched those lines",
+        },
     ],
 };

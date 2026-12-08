@@ -1,7 +1,7 @@
 //! What one `ccwuji join` did, as join_report reads it.
 //! A bare type; join_report_tests exercises it.
 
-use ::join::BaseJoinAnswer;
+use ::join::{AsZone, BaseJoinAnswer};
 use snapshot::SaveOutcome;
 
 use super::PendingMove;
@@ -10,7 +10,8 @@ use super::PendingMove;
 /// request's or an undo's), which this join finished or found already done (None when none was pending);
 /// `snapshot_written` whether the finished move's snapshot or the formatter's snapshot before the save wrote a commit
 /// and moved the snapshot ref; `save` the save of the folder's work before the join (its `written`: whether it moved
-/// the request branch); `answer` the join's on the request's recorded base.
+/// the request branch); `answer` the join's on the request's recorded base; `as_zone` each request partner the join
+/// read as its zone's tip, in the order named (empty for a plain join).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct JoinOutcome {
     pub request_ref: String,
@@ -18,4 +19,5 @@ pub struct JoinOutcome {
     pub finished_move: Option<PendingMove>,
     pub save: SaveOutcome,
     pub answer: BaseJoinAnswer,
+    pub as_zone: Vec<AsZone>,
 }

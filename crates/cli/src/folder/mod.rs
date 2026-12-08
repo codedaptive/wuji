@@ -1,7 +1,9 @@
 //! `ccwuji folder`: its words, the paths a folder is cut on, the decisions its sub-verbs make from
-//! data, its refusals and its reports, and the runners of its sub-verbs (zone, request, remove, refresh, attempts,
-//! keep, drop).
+//! data, its refusals and its reports, and the runners of its sub-verbs (zone, request, remove, refresh, release,
+//! widen, narrow, attempts, keep, drop).
+//! Past 150 lines: this is the module's bridge, one `mod` or `pub use` line per file, and every file needs its line.
 
+mod add_partners_part;
 mod attempt_saved;
 mod attempt_snapshot_failure;
 mod attempts_dir;
@@ -15,18 +17,37 @@ mod dropped_report;
 mod folder_command;
 mod folder_error_report;
 mod folder_error_why;
+mod folder_kind_refusal;
 mod folder_kind_text;
 mod folder_made_report;
+mod folder_positional;
 mod folder_refusal;
 mod folder_removed_report;
 mod folder_setup_for;
 mod kept_report;
 mod parse_folder_args;
+mod parse_refresh_args;
+mod parse_request_args;
+mod parse_widen_args;
+mod parse_zone_args;
 mod partner_conflict_report;
 mod pending_keep_move;
 mod read_folder_at;
+mod merge_refresh_report;
+mod refresh_conflict_report;
+mod refresh_facts;
 mod refresh_folder_refusal;
+mod refresh_onto_merge;
+mod refresh_plain;
 mod refresh_report;
+mod release_paused_report;
+mod release_report;
+mod run_cone_verb;
+mod run_folder_narrow;
+mod run_folder_release;
+mod run_folder_widen;
+mod widen_narrow_report;
+mod zone_merge_paths;
 mod remove_target;
 mod request_folder_paths;
 mod request_folder_refusal;
@@ -42,6 +63,8 @@ mod unknown_zone_report;
 mod zone_folder_of;
 mod zone_folder_paths;
 
+#[cfg(test)]
+mod add_partners_part_tests;
 #[cfg(test)]
 mod attempt_saved_tests;
 #[cfg(test)]
@@ -63,9 +86,13 @@ mod folder_error_report_tests;
 #[cfg(test)]
 mod folder_error_why_tests;
 #[cfg(test)]
+mod folder_kind_refusal_tests;
+#[cfg(test)]
 mod folder_kind_text_tests;
 #[cfg(test)]
 mod folder_made_report_tests;
+#[cfg(test)]
+mod folder_positional_tests;
 #[cfg(test)]
 mod folder_refusal_tests;
 #[cfg(test)]
@@ -77,13 +104,33 @@ mod kept_report_tests;
 #[cfg(test)]
 mod parse_folder_args_tests;
 #[cfg(test)]
+mod parse_refresh_args_tests;
+#[cfg(test)]
+mod parse_request_args_tests;
+#[cfg(test)]
+mod parse_widen_args_tests;
+#[cfg(test)]
+mod parse_zone_args_tests;
+#[cfg(test)]
 mod partner_conflict_report_tests;
 #[cfg(test)]
 mod pending_keep_move_tests;
 #[cfg(test)]
+mod merge_refresh_report_tests;
+#[cfg(test)]
+mod refresh_conflict_report_tests;
+#[cfg(test)]
 mod refresh_folder_refusal_tests;
 #[cfg(test)]
 mod refresh_report_tests;
+#[cfg(test)]
+mod release_paused_report_tests;
+#[cfg(test)]
+mod release_report_tests;
+#[cfg(test)]
+mod widen_narrow_report_tests;
+#[cfg(test)]
+mod zone_merge_paths_tests;
 #[cfg(test)]
 mod request_folder_paths_tests;
 #[cfg(test)]
@@ -93,6 +140,7 @@ mod unknown_zone_report_tests;
 #[cfg(test)]
 mod zone_folder_paths_tests;
 
+pub(crate) use add_partners_part::add_partners_part;
 pub(crate) use attempt_saved::attempt_saved;
 pub(crate) use attempt_snapshot_failure::attempt_snapshot_failure;
 pub(crate) use attempts_dir::attempts_dir;
@@ -106,18 +154,37 @@ pub(crate) use dropped_report::dropped_report;
 pub(crate) use folder_command::FolderCommand;
 pub(crate) use folder_error_report::folder_error_report;
 pub(crate) use folder_error_why::folder_error_why;
+pub(crate) use folder_kind_refusal::folder_kind_refusal;
 pub(crate) use folder_kind_text::folder_kind_text;
 pub(crate) use folder_made_report::folder_made_report;
+pub(crate) use folder_positional::folder_positional;
 pub(crate) use folder_refusal::folder_refusal;
 pub(crate) use folder_removed_report::folder_removed_report;
 pub(crate) use folder_setup_for::folder_setup_for;
 pub(crate) use kept_report::kept_report;
 pub(crate) use parse_folder_args::parse_folder_args;
+pub(crate) use parse_refresh_args::parse_refresh_args;
+pub(crate) use parse_request_args::parse_request_args;
+pub(crate) use parse_widen_args::parse_widen_args;
+pub(crate) use parse_zone_args::parse_zone_args;
 pub(crate) use partner_conflict_report::partner_conflict_report;
 pub(crate) use pending_keep_move::pending_keep_move;
 pub(crate) use read_folder_at::read_folder_at;
+pub(crate) use merge_refresh_report::merge_refresh_report;
+pub(crate) use refresh_conflict_report::refresh_conflict_report;
+pub(crate) use refresh_facts::RefreshFacts;
 pub(crate) use refresh_folder_refusal::refresh_folder_refusal;
+pub(crate) use refresh_onto_merge::refresh_onto_merge;
+pub(crate) use refresh_plain::refresh_plain;
 pub(crate) use refresh_report::refresh_report;
+pub(crate) use release_paused_report::release_paused_report;
+pub(crate) use release_report::release_report;
+pub(crate) use run_cone_verb::run_cone_verb;
+pub(crate) use run_folder_narrow::run_folder_narrow;
+pub(crate) use run_folder_release::run_folder_release;
+pub(crate) use run_folder_widen::run_folder_widen;
+pub(crate) use widen_narrow_report::widen_narrow_report;
+pub(crate) use zone_merge_paths::zone_merge_paths;
 pub(crate) use remove_target::remove_target;
 pub(crate) use request_folder_paths::request_folder_paths;
 pub(crate) use request_folder_refusal::request_folder_refusal;

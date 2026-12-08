@@ -41,7 +41,7 @@ const INSTALLER: &str = "the harness that installs the guard";
 /// Reads guard.json under the common dir of the repository at `cwd`; then the hook's words (after guard.json, because a
 /// pre-push needs guard.json's remote for its push URLs); then the hook's input from stdin; then, only when the
 /// guard reads this hook's input (decide_with_intent), the facts (read_facts); and reports
-/// land::guard_decide_with_evidence's verdict (an allow's report is exit Done and empty; the binary prints none of it).
+/// land::guard_decide_with_hotfix's verdict (an allow's report is exit Done and empty; the binary prints none of it).
 /// A guard.json that is missing or is not a guard config is usage or configuration (exit 2), and input that cannot be
 /// read is refused (exit 3): either way the guard cannot check the move, so it fails closed. Words it cannot read are
 /// usage (exit 2). config.json is read only for a line moving the origin branch to a commit (an origin deletion or a
@@ -62,20 +62,20 @@ fn decide(context: &ShellContext, cwd: &Path) -> Result<Report, Report> {
 }
 
 /// In order: the open intent's moves, land::read_guard_evidence's facts (its error: failure_report), then the
-/// config's rule, read only when the evidence has an entry (a line moving the origin branch to a commit).
+/// config's rule and hotfix list, read only when the evidence has an entry (a line moving the origin to a commit).
 fn read_facts(git: &Git, common: &Path, hook: &GuardHook, input: &str, refs: &LandRefs) -> Result<GuardFacts, Report> {
     let moves = open_moves(common)?;
     let evidence =
         read_guard_evidence(git, hook, input, refs).map_err(|error| failure_report(VERB, &error.to_string()))?;
-    let rule = if evidence.is_empty() { None } else { read_rule(common)? };
-    Ok(GuardFacts { moves, rule, evidence })
+    let (rule, hotfix) = if evidence.is_empty() { (None, None) } else { read_rule(common)? };
+    Ok(GuardFacts { moves, rule, hotfix, evidence })
 }
 
-/// The config's evidence rule. No config is no rule, which the guard refuses for a forward move of the origin
+/// The config's rule and hotfix list. No config is no rule, which the guard refuses for a forward move of the origin
 /// branch, so it fails closed; a config that cannot be read or decoded is config_refusal, naming the file.
-fn read_rule(common: &Path) -> Result<Option<EvidenceRule>, Report> {
+fn read_rule(common: &Path) -> Result<(Option<EvidenceRule>, Option<land::HotfixRule>), Report> {
     match read_config(common) {
-        Ok(config) => Ok(config.and_then(|config| config.evidence)),
+        Ok(config) => Ok(config.map_or((None, None), |config| (config.evidence, config.hotfix))),
         Err(error) => Err(config_refusal(VERB, &error, &config_path(common))),
     }
 }
@@ -137,7 +137,7 @@ fn read_refs(git: &Git, common: &Path) -> Result<LandRefs, Report> {
     }
 }
 
-/// A refusal the cli gives before guard_decide_with_evidence runs, rendered as guard_hook_report renders the
+/// A refusal the cli gives before guard_decide_with_hotfix runs, rendered as guard_hook_report renders the
 /// guard's own.
 fn refuse(why: String, next: &str) -> Report {
     guard_hook_report(&GuardVerdict::Refuse { why, owner: INSTALLER.to_string(), next: next.to_string() })

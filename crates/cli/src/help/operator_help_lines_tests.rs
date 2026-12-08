@@ -19,7 +19,7 @@ fn the_seven_steps_in_order() {
     assert_eq!(
         lines[2],
         "3. One folder per piece of work, handed to an agent: ccwuji folder request <zone> <request> <path> --paths \
-         <path>... --actor <you>. The agent then runs only its six verbs."
+         <path>... --actor <you>. The agent then runs only its agent verbs."
     );
     assert_eq!(
         lines[3],

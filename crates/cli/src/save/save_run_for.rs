@@ -1,6 +1,6 @@
-//! save_run_for: what `ccwuji save` and `ccwuji undo` read once, before their lock, as join's RequestRun, so that
-//! each can finish a pending folder move with join's finish_pending_move.
-//! Shell API: run_save and run_undo call it.
+//! save_run_for: what `ccwuji save`, `ccwuji undo` and `ccwuji absorb` read once, before their lock, as join's
+//! RequestRun, so that each can finish a pending folder move with join's finish_pending_move.
+//! Shell API: run_save, run_undo and run_absorb call it.
 
 use folders::plan::{attempt_branch, request_branch};
 use folders::FolderKind;
@@ -14,8 +14,8 @@ use crate::opkey::op_key;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
 
-/// The run of `verb` (save or undo) in a request folder or attempt folder k; neither is refused (an attempt saves to
-/// and undoes on its own branch). target is snapshot_target_for's (attempt k's for attempt folder k);
+/// The run of `verb` (save, undo or absorb) in a request folder or attempt folder k; neither is refused (an attempt
+/// saves to and undoes on its own branch). target is snapshot_target_for's (attempt k's for attempt folder k);
 /// request_ref is "refs/heads/" and the folder's own branch: the request branch for a request folder, attempt k's
 /// try branch for attempt folder k; the lock is the verb entry's for the folder's zone (lock_name_for); the key is
 /// --key, else `verb`'s op key of the folder with no moves, which names the lock's holder only. A

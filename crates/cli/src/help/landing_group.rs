@@ -36,6 +36,11 @@ pub const LANDING_GROUP: HelpGroup = HelpGroup {
             line: "push integration to origin; with --no-push, move the local origin only",
         },
         HelpEntry {
+            name: "publish-hotfix",
+            term: "publish-hotfix <commit> [--no-push]",
+            line: "publish one commit on origin's tip, outside the batch",
+        },
+        HelpEntry {
             name: "evidence",
             term: "evidence add|list",
             line: "record that a piece of evidence holds for a commit; list a commit's evidence and what the rule \
@@ -43,7 +48,7 @@ pub const LANDING_GROUP: HelpGroup = HelpGroup {
         },
         HelpEntry {
             name: "after-publish",
-            term: "after-publish <zone> [--move <zone>]...",
+            term: "after-publish [<zone>] [--move <zone>]...",
             line: "bring zones onto the new origin",
         },
         HelpEntry {
