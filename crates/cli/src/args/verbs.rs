@@ -1,13 +1,14 @@
 //! The verbs the binary knows: only those that are built.
 
 use super::{
-    LockNeed, VerbKind, VerbSpec, AFTER_PUBLISH_SPEC, BACKUP_SPEC, BACK_OUT_SPEC, BISECT_SPEC, COMMIT_FILES_SPEC,
-    DISK_SPEC, EVIDENCE_SPEC, FOLDER_SPEC, HELP_SPEC, INSTALL_SPEC, OVERLAP_SPEC, RESTORE_BACKUP_SPEC, SNAPSHOT_SPEC,
-    SWEEP_SPEC, UNDO_SPEC, UNINSTALL_SPEC, WITHDRAW_SPEC,
+    LockNeed, VerbKind, VerbSpec, ABSORB_SPEC, AFTER_PUBLISH_SPEC, BACKUP_SPEC, BACK_OUT_SPEC, BISECT_SPEC,
+    COMMIT_FILES_SPEC, DISK_SPEC, EVIDENCE_SPEC, FOLDER_SPEC, HELP_SPEC, INSTALL_SPEC, JOIN_SPEC, OVERLAP_SPEC,
+    PUBLISH_HOTFIX_SPEC, RESTORE_BACKUP_SPEC, SNAPSHOT_SPEC, SWEEP_SPEC, UNDO_SPEC, UNINSTALL_SPEC, WITHDRAW_SPEC,
 };
 
 /// In the order the usage error lists them.
 pub const VERBS: &[VerbSpec] = &[
+    ABSORB_SPEC,
     AFTER_PUBLISH_SPEC,
     BACK_OUT_SPEC,
     BACKUP_SPEC,
@@ -39,17 +40,11 @@ pub const VERBS: &[VerbSpec] = &[
         usage: "ccwuji init --actor <name> --origin <branch> --integration <branch> --remote <name> \
                 [--zone <zone>=<path>[,<path>...]]... [--root-file <path>]... [--build-dir <path>]... \
                 [--cap-bytes <n>] [--floor-bytes <n>] [--formatter <word>]... [--formatter-timeout <seconds>] \
-                [--require-land <name>]... [--require-publish <name>]... [--require-none] \
-                [--save-refuse <pattern>]... [--save-refuse-none] [--replace] [--json]",
+                [--require-land <name>]... [--require-publish <name>]... [--require-hotfix <name>]... \
+                [--require-none] [--save-refuse <pattern>]... [--save-refuse-none] [--replace] [--json]",
     },
     INSTALL_SPEC,
-    VerbSpec {
-        name: "join",
-        kind: VerbKind::Agent,
-        lock: LockNeed::Join,
-        needs_config: true,
-        usage: "ccwuji join [--key <operation key>] [--json]",
-    },
+    JOIN_SPEC,
     VerbSpec {
         name: "land",
         kind: VerbKind::Harness,
@@ -79,6 +74,7 @@ pub const VERBS: &[VerbSpec] = &[
         needs_config: true,
         usage: "ccwuji publish [--no-push] --actor <name> [--key <operation key>] [--json]",
     },
+    PUBLISH_HOTFIX_SPEC,
     VerbSpec {
         name: "rereview",
         kind: VerbKind::Harness,

@@ -30,6 +30,17 @@ fn a_move_is_its_line_and_its_tips() {
         folder_tree: None,
         cause: MoveCause::Rebase,
     };
+    for (cause, line) in [
+        (MoveCause::Absorb, "the folder's index stands at the absorb's tip: 1111111111111111111111111111111111111111 -> 2222222222222222222222222222222222222222"),
+        (MoveCause::UndoAbsorb, "the folder's index stands where the undo put the branch back: 1111111111111111111111111111111111111111 -> 2222222222222222222222222222222222222222"),
+    ] {
+        let answer = finished_move_part(Some(&PendingMove { cause, ..moved.clone() }));
+        assert_eq!(answer.0, vec![line], "{cause:?}");
+        assert_eq!(answer.1, vec![
+            ("finished_move_from".to_string(), OutValue::Text("1111111111111111111111111111111111111111".to_string())),
+            ("finished_move_to".to_string(), OutValue::Text("2222222222222222222222222222222222222222".to_string())),
+        ], "{cause:?}");
+    }
     assert_eq!(
         finished_move_part(Some(&moved)),
         (

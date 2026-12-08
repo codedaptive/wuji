@@ -1,5 +1,6 @@
 //! request_run_for: a request folder gives its ref, its zone's join lock, the snapshot target and the derived op key;
-//! an attempt folder is the attempt-folder refusal for join and for resolve; an argument is the verb's usage.
+//! an attempt folder is the attempt-folder refusal for join and for resolve; an argument is resolve's usage and
+//! passes for join, whose words run_join reads.
 //! Unit tests: join/attempt_refusal, args/usage_report and opkey's op_key are used directly; the request
 //! folder case runs folders::plan::request_branch, exported and pure on data. Git::new runs nothing.
 
@@ -18,7 +19,8 @@ use crate::context::FolderContext;
 use crate::report::{ExitCode, Report};
 use crate::shell::ShellContext;
 
-fn context(kind: FolderKind, rest: Vec<String>) -> ShellContext {
+/// A join line in a request or attempt folder of zone core, request fix-1; join_names_tests uses it too.
+pub(super) fn context(kind: FolderKind, rest: Vec<String>) -> ShellContext {
     let record = FolderRecord {
         kind,
         zone: "core".to_string(),
@@ -39,6 +41,7 @@ fn context(kind: FolderKind, rest: Vec<String>) -> ShellContext {
         floor_bytes: 0,
         formatter: None,
         evidence: None,
+        hotfix: None,
         save_refuse: None,
     };
     ShellContext {
@@ -89,14 +92,19 @@ fn resolve_in_an_attempt_folder_is_refused() {
     assert_eq!(request_run_for(&context, "resolve").unwrap_err(), attempt_refused("resolve"));
 }
 
+/// resolve refuses any word with its usage; join's words are run_join's to read (join_names), so they pass here.
 #[test]
-fn an_argument_is_the_verbs_usage() {
-    let context = context(FolderKind::Request, vec!["now".to_string()]);
-    let report = request_run_for(&context, "join").unwrap_err();
-    assert_eq!(report.exit, ExitCode::Usage);
-    assert_eq!(report.verb, "join");
-    assert_eq!(report.lines[0], "join takes no arguments");
-    assert_eq!(report.next, "ccwuji join [--key <operation key>] [--json]");
+fn an_argument_is_resolves_usage_and_joins_to_read() {
+    for words in [&["now"][..], &["--with", "web"]] {
+        let context = context(FolderKind::Request, words.iter().map(ToString::to_string).collect());
+        let report = request_run_for(&context, "resolve").unwrap_err();
+        assert_eq!(report.exit, ExitCode::Usage, "{words:?}");
+        assert_eq!(report.verb, "resolve");
+        assert_eq!(report.lines[0], "resolve takes no arguments");
+        assert_eq!(report.next, "ccwuji resolve [--key <operation key>] [--json]");
+        let run = request_run_for(&context, "join").expect("join's words are run_join's");
+        assert_eq!(run.request_ref, "refs/heads/req/core/fix-1", "{words:?}");
+    }
 }
 
 #[test]

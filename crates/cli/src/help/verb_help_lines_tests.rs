@@ -48,19 +48,24 @@ fn folder_is_its_forms_its_line_then_its_note() {
         help_of("folder"),
         vec![
             "ccwuji folder zone <zone> <path> [--start <commit>] --actor <name> [--key <operation key>] [--json]",
-            "ccwuji folder request <zone> <request> <path> --paths <path>... [--with <zone>]... --actor <name> [--key \
-             <operation key>] [--json]",
+            "ccwuji folder request <zone> <request> <path> --paths <path>... [--with <zone>|<zone>/<request>]... \
+             --actor <name> [--key <operation key>] [--json]",
             "ccwuji folder remove <path> --actor <name> [--key <operation key>] [--json]",
             "ccwuji folder attempts <n> <dir> --actor <name> [--key <operation key>] [--json]",
             "ccwuji folder keep <k> --actor <name> [--key <operation key>] [--json]",
             "ccwuji folder drop --actor <name> [--key <operation key>] [--json]",
-            "ccwuji folder refresh <zone folder path> --actor <name> [--key <operation key>] [--json]",
-            "make, refresh and remove zone, request and attempt folders",
+            "ccwuji folder refresh <zone folder path> [--with <zone>]... --actor <name> [--key <operation key>] [--json]",
+            "ccwuji folder release <request folder path> --actor <name> [--key <operation key>] [--json]",
+            "ccwuji folder widen <folder path> <path>... --actor <name> [--key <operation key>] [--json]",
+            "ccwuji folder narrow <folder path> --actor <name> [--key <operation key>] [--json]",
+            "make, refresh and remove zone, request and attempt folders; release a request from its partners; \
+             widen a folder for one run, then narrow it",
             "refresh <zone folder path>: sets the zone folder's paths to the zone's paths and root files in the \
              config and brings the folder to the zone branch's tip, so a zone's tests can run between publishes",
-            "request --with <zone>: cuts the request on a merge of its zone's tip with each partner zone's tip, \
-             in the order given; a merge that conflicts is refused, naming the partner and the files; ccwuji join then \
-             gives the zone only the request's own commits",
+            "request --with <zone>|<zone>/<request>: cuts the request on a merge of its zone's tip with each \
+             partner's side, in the order given: a partner zone's tip, or an open request's branch tip (its zone's \
+             tip once that request has joined or gone, which the answer names); a merge that conflicts is refused, \
+             naming the partner and the files; ccwuji join then gives the zone only the request's own commits",
         ]
     );
 }

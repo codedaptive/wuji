@@ -12,6 +12,7 @@ fn built_verbs_are_listed_alphabetically() {
     assert_eq!(
         names,
         vec![
+            "absorb",
             "after-publish",
             "back-out",
             "backup",
@@ -31,6 +32,7 @@ fn built_verbs_are_listed_alphabetically() {
             "need",
             "overlap",
             "publish",
+            "publish-hotfix",
             "rereview",
             "resolve",
             "restore",
@@ -50,6 +52,15 @@ fn built_verbs_are_listed_alphabetically() {
 }
 
 #[test]
+fn absorb_is_an_agent_verb_under_the_join_lock_that_needs_the_config() {
+    let absorb = verb("absorb");
+    assert_eq!(absorb.kind, VerbKind::Agent);
+    assert_eq!(absorb.lock, LockNeed::Join);
+    assert!(absorb.needs_config);
+    assert_eq!(absorb.usage, "ccwuji absorb [--key <key>] [--json]");
+}
+
+#[test]
 fn after_publish_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
     let after_publish = verb("after-publish");
     assert_eq!(after_publish.kind, VerbKind::Harness);
@@ -57,7 +68,7 @@ fn after_publish_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
     assert!(after_publish.needs_config);
     assert_eq!(
         after_publish.usage,
-        "ccwuji after-publish <zone> [--move <zone>]... --actor <name> [--key <operation key>] [--json]"
+        "ccwuji after-publish [<zone>] [--move <zone>]... --actor <name> [--key <operation key>] [--json]"
     );
 }
 
@@ -116,6 +127,18 @@ fn publish_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
     assert_eq!(publish.lock, LockNeed::Land);
     assert!(publish.needs_config);
     assert_eq!(publish.usage, "ccwuji publish [--no-push] --actor <name> [--key <operation key>] [--json]");
+}
+
+#[test]
+fn publish_hotfix_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
+    let publish_hotfix = verb("publish-hotfix");
+    assert_eq!(publish_hotfix.kind, VerbKind::Harness);
+    assert_eq!(publish_hotfix.lock, LockNeed::Land);
+    assert!(publish_hotfix.needs_config);
+    assert_eq!(
+        publish_hotfix.usage,
+        "ccwuji publish-hotfix <commit> [--no-push] --actor <name> [--key <operation key>] [--json]"
+    );
 }
 
 #[test]
@@ -201,8 +224,9 @@ fn folder_is_a_harness_verb_under_the_join_lock_that_needs_the_config() {
     assert_eq!(
         folder.usage,
         "ccwuji folder (zone <zone> <path> [--start <commit>] | request <zone> <request> <path> --paths <path>... \
-         [--with <zone>]... | remove <path> | attempts <n> <dir> | keep <k> | drop | refresh <zone folder path>) \
-         --actor <name> [--key <operation key>] [--json]"
+         [--with <zone>|<zone>/<request>]... | remove <path> | attempts <n> <dir> | keep <k> | drop | refresh <zone \
+         folder path> [--with <zone>]... | release <request folder path> | widen <folder path> <path>... | narrow \
+         <folder path>) --actor <name> [--key <operation key>] [--json]"
     );
 }
 
@@ -223,6 +247,7 @@ fn init_is_a_harness_verb_without_lock_or_config() {
     assert!(!init.needs_config);
     assert!(init.usage.starts_with("ccwuji init --actor <name> --origin <branch> "));
     assert!(init.usage.ends_with(" [--replace] [--json]"));
+    assert!(init.usage.contains(" [--require-publish <name>]... [--require-hotfix <name>]... [--require-none] "));
 }
 
 #[test]
@@ -231,7 +256,7 @@ fn join_is_an_agent_verb_under_the_join_lock_that_needs_the_config() {
     assert_eq!(join.kind, VerbKind::Agent);
     assert_eq!(join.lock, LockNeed::Join);
     assert!(join.needs_config);
-    assert_eq!(join.usage, "ccwuji join [--key <operation key>] [--json]");
+    assert_eq!(join.usage, "ccwuji join [--with <zone>|<zone>/<request>]... [--key <operation key>] [--json]");
 }
 
 #[test]

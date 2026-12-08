@@ -8,5 +8,5 @@ pub const AFTER_PUBLISH_SPEC: VerbSpec = VerbSpec {
     kind: VerbKind::Harness,
     lock: LockNeed::Land,
     needs_config: true,
-    usage: "ccwuji after-publish <zone> [--move <zone>]... --actor <name> [--key <operation key>] [--json]",
+    usage: "ccwuji after-publish [<zone>] [--move <zone>]... --actor <name> [--key <operation key>] [--json]",
 };

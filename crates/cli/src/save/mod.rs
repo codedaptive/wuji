@@ -2,9 +2,11 @@
 //! lock, the save rule it and join check changed paths against (with its default refuse list), the snapshot target a
 //! folder saves to (shared by both verbs), the report of a save and the lines and field of what it saved (shared with
 //! join), of a save that did not happen, of one the save rule refused (shared with join) and of one that failed in a
-//! step that may follow its snapshot ref's move; snapshot's runner,
-//! the report of a snapshot, of a snapshot that did not happen and of one run in a zone folder.
+//! step that may follow its snapshot ref's move; the line of a file the size cap left unsaved (shared with status and
+//! absorb); snapshot's runner, the report of a snapshot, of a snapshot that did not happen and of one run in a zone
+//! folder.
 
+mod cap_refused_line;
 mod default_save_refuse;
 mod paths_refused_report;
 mod run_save;
@@ -21,6 +23,8 @@ mod snapshot_report;
 mod snapshot_target_for;
 mod zone_folder_refusal;
 
+#[cfg(test)]
+mod cap_refused_line_tests;
 #[cfg(test)]
 mod default_save_refuse_tests;
 #[cfg(test)]
@@ -48,6 +52,7 @@ mod snapshot_target_for_tests;
 #[cfg(test)]
 mod zone_folder_refusal_tests;
 
+pub(crate) use cap_refused_line::cap_refused_line;
 pub(crate) use default_save_refuse::DEFAULT_SAVE_REFUSE;
 pub(crate) use paths_refused_report::paths_refused_report;
 pub(crate) use run_save::run_save;

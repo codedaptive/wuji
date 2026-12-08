@@ -2,8 +2,14 @@
 
 use super::AfterPublishArgs;
 
-/// `ccwuji after-publish <published> [--move <zone>]... --actor <name>`, the --moves in their order.
+/// `ccwuji after-publish [<published>] [--move <zone>]... --actor <name>`, the --moves in their order; with no
+/// published zone (after a hotfix), the --moves alone.
 pub fn repeat_command(args: &AfterPublishArgs) -> String {
-    let moves: String = args.moves.iter().map(|zone| format!(" --move {zone}")).collect();
-    format!("ccwuji after-publish {}{moves} --actor <name>", args.published)
+    let zones: String = args
+        .published
+        .iter()
+        .map(|zone| format!(" {zone}"))
+        .chain(args.moves.iter().map(|zone| format!(" --move {zone}")))
+        .collect();
+    format!("ccwuji after-publish{zones} --actor <name>")
 }

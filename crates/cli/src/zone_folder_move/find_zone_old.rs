@@ -1,11 +1,12 @@
 //! find_zone_old: the commit a zone folder stands on, found by its index's tree among the values its zone branch has
-//! held.
+//! held, and the partner merge its record names when ccwuji folder refresh brings it back from one.
 
 use gitio::Oid;
 
 use super::ZoneOld;
 
-/// AtTip when `index_tree` is `tip_tree`, reading no tree. Else the first of `values`, in the order given, whose tree
+/// `tip_tree` is the tree of the commit the folder is to move to: the zone tip, or a partner merge. AtTip when
+/// `index_tree` is `tip_tree`, reading no tree. Else the first of `values`, in the order given, whose tree
 /// (`tree_of`) is `index_tree`: From(that value), reading no value after it. A value whose tree `tree_of` cannot give
 /// (None) is passed over. NoMatch when no value has that tree.
 pub fn find_zone_old(

@@ -20,6 +20,7 @@ fn a_zone_not_in_the_config_is_refused_with_init_replace_next() {
         floor_bytes: 0,
         formatter: None,
         evidence: None,
+        hotfix: None,
         save_refuse: None,
     };
     let report = unknown_zone_report("docs", &config);

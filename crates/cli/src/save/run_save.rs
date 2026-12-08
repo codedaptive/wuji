@@ -60,11 +60,12 @@ use crate::shell::ShellContext;
 /// LockNeed and the key) and the save rule (save_rule_for: the record's paths, the config's save_refuse or the
 /// default list, and the named paths). Under
 /// `join-<zone>` with recover run first, it first finishes the folder's pending move, a join rebase's, a
-/// joined partner request's or an undo's (finish_pending_move, as join does; a refused move is that report and nothing
-/// is saved), then saves with the config's excludes and cap, checking the changed paths against the rule and running
-/// the folder's pre-commit and commit-msg hooks on the save's commit. With a formatter configured it runs snapshot_folder_formatted then save_from_snapshot through
-/// join's save_from_formatted, so the folder is snapshotted once; without one it commits with snapshot::save, which
-/// takes its own snapshot. Every error of the pending move's snapshot and of the save's steps goes through
+/// joined partner request's, an undo's, or an absorb's or its undo's, which sets only the folder's index
+/// (finish_pending_move, as join does; a refused move is that report and nothing is saved), then saves with the
+/// config's excludes and cap, checking the changed paths against the rule and running the folder's pre-commit and
+/// commit-msg hooks on the save's commit. With a formatter configured it runs snapshot_folder_formatted then
+/// save_from_snapshot through join's save_from_formatted, so the folder is snapshotted once; without one it commits
+/// with snapshot::save, which takes its own snapshot. Every error of the pending move's snapshot and of the save's steps goes through
 /// save_step_failure, a hook's refusal through hooked_commit_refusal_report and the rule's refusal through
 /// paths_refused_report (both exit 3 refused), each with
 /// moved_before's line for the snapshot ref first when a step before the failed one moved it (none for the pending

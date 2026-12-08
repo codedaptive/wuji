@@ -1,44 +1,55 @@
-//! run_folder_refresh: `ccwuji folder refresh <zone folder path>`, a zone folder's sparse paths set to its zone's paths
-//! and the root files in the config, then the folder brought to its zone branch's tip by zone_folder_move's
-//! bring_zone_folder.
+//! run_folder_refresh: `ccwuji folder refresh <zone folder path> [--with <zone>]...`, a zone folder's sparse paths set
+//! to its zone's paths and the root files in the config, then the folder brought to its zone branch's tip
+//! (refresh_plain), or with partners put on a merge of its zone's tip with theirs (refresh_onto_merge).
 //! No sibling test: it takes a real lock and runs git, the op log and folders; refresh_report_tests,
-//! refresh_folder_refusal_tests, unknown_zone_report_tests and zone_folder_paths_tests cover its decisions. The
-//! integration test crates/cli/tests/folder_runs/run_folder_refresh_tests.rs covers it through the binary: a zone
-//! folder given relative to the cwd widened to the config's new paths and brought to the tip, then a repeat
-//! already-refreshed with nothing changed; a request folder and an attempt folder refused, next ccwuji join, nothing
-//! changed; an unstaged edit in the way and a staged change matching no zone commit each refuse the move, the work
-//! kept, the unstaged edit's next ending with the repeat; a plain directory and a plain git worktree each exit 3
-//! not-a-folder; a zone folder whose zone the config no longer names exit 3 refused, next ccwuji init --replace with the
-//! zone; the join-<zone> lock held by a live pid exit 4 busy; each with the folder unchanged.
+//! refresh_folder_refusal_tests, unknown_zone_report_tests, zone_folder_paths_tests and zone_merge_paths_tests cover
+//! its decisions. The integration test crates/cli/tests/folder_runs/run_folder_refresh_tests.rs covers it through the
+//! binary: a zone folder given relative to the cwd widened to the config's new paths and brought to the tip, then a
+//! repeat already-refreshed with nothing changed; a request folder and an attempt folder refused, next ccwuji join,
+//! nothing changed; an unstaged edit in the way and a staged change matching no zone commit each refuse the move, the
+//! work kept, the unstaged edit's next ending with the repeat; a plain directory and a plain git worktree each exit 3
+//! not-a-folder; a zone folder whose zone the config no longer names exit 3 refused, next ccwuji init --replace with
+//! the zone; the join-<zone> lock held by a live pid exit 4 busy; each with the folder unchanged.
+//! run_folder_refresh_with_tests.rs covers --with: the folder on the merge and the plain refresh back, a merge
+//! recorded with the folder never moved onto it finished by the plain refresh, and a request partner exit 2.
 
 use std::path::Path;
 
-use folders::set_zone_paths;
+use folders::read_zone_merge;
 use gitio::Git;
+use join::PartnerName;
 use oplog::{read_op_log, KillPidProbe, LockName};
 
 use super::{
-    folder_error_report, read_folder_at, refresh_folder_refusal, refresh_report, unknown_zone_report, zone_folder_paths,
+    read_folder_at, refresh_folder_refusal, refresh_onto_merge, refresh_plain, unknown_zone_report, zone_folder_paths,
+    zone_merge_paths, RefreshFacts,
 };
+use crate::args::{check_partner_names, usage_report, UsageError};
 use crate::config::Config;
 use crate::context::{repository_error, repository_report};
 use crate::lock::locked_act;
 use crate::opkey::op_key;
 use crate::report::{failure_report, ExitCode, Report};
 use crate::shell::ShellContext;
-use crate::zone_folder_move::bring_zone_folder;
 
 const VERB: &str = "folder";
 
 /// `path` is taken from `cwd` when relative and read as the top of its worktree, the path the report and its repeat
 /// name. Before any lock: its folder record by read_folder_at (none, or git finding no worktree there, is exit 3
 /// "not-a-folder"); a request or attempt folder is refresh_folder_refusal's; a zone the config does not name is
-/// unknown_zone_report.
-/// Under join-<zone> after recover (locked_act), keyed by --key or op_key("folder-refresh", the folder): folders'
-/// set_zone_paths with zone_folder_paths (its refusal is folder_error_report), the paths counting as changed when the
-/// record's work-order or needed paths differ from those read before; the op log and refs/heads/zone/<zone>'s tip
-/// read (a failure says the paths are set and the folder was not moved); bring_zone_folder; refresh_report.
-pub fn run_folder_refresh(context: &ShellContext, config: &Config, cwd: &Path, path: &Path) -> Report {
+/// unknown_zone_report; `partners` (zones, in the order given) are refused as `folder request --with` refuses them
+/// (check_partner_names: the folder's own zone, or a zone named twice, is folder's usage, exit 2), then a partner the
+/// config does not name is unknown_zone_report.
+/// Under join-<zone> after recover (locked_act), keyed by --key or op_key("folder-refresh", the folder): the op log,
+/// refs/heads/zone/<zone>'s tip and the record's merge (read_zone_merge) read once, a failure saying nothing changed;
+/// then refresh_plain with no partners, else refresh_onto_merge.
+pub fn run_folder_refresh(
+    context: &ShellContext,
+    config: &Config,
+    cwd: &Path,
+    path: &Path,
+    partners: &[String],
+) -> Report {
     let git = Git::new(cwd);
     let common = match git.common_dir() {
         Ok(common) => common,
@@ -55,27 +66,33 @@ pub fn run_folder_refresh(context: &ShellContext, config: &Config, cwd: &Path, p
     let Some(paths) = zone_folder_paths(config, zone) else {
         return unknown_zone_report(zone, config);
     };
+    let names: Vec<PartnerName> =
+        partners.iter().map(|name| PartnerName { zone: name.clone(), request: None }).collect();
+    if let Err(reason) = check_partner_names(zone, &names) {
+        return usage_report(&UsageError { verb: Some(VERB.to_string()), reason, json: context.args.json });
+    }
+    let merge_paths = match zone_merge_paths(config, zone, partners) {
+        Ok(merge_paths) => merge_paths,
+        Err(unknown) => return unknown_zone_report(&unknown, config),
+    };
     let key = op_key(context.args.key.as_deref(), "folder-refresh", &folder, &[]);
     locked_act(&git, &common, &LockName::Join(zone.to_string()), &key, &KillPidProbe, VERB, || {
-        let set = set_zone_paths(&git, &folder, &paths, &KillPidProbe)
-            .map_err(|error| folder_error_report("refresh", &error))?;
-        let paths_changed =
-            (&set.work_order_paths, &set.needed_paths) != (&record.work_order_paths, &record.needed_paths);
-        let not_moved = |what: String| {
-            failure_report(
-                VERB,
-                &format!("{what}; the zone folder {}'s paths are set and it was not moved", folder.display()),
-            )
-        };
-        let records = read_op_log(&common).map_err(|_| not_moved("the op log could not be read".to_string()))?.records;
+        let unchanged = format!("the zone folder {} is unchanged", folder.display());
+        let unread = |what: String| failure_report(VERB, &format!("{what}; {unchanged}"));
+        let records = read_op_log(&common).map_err(|_| unread("the op log could not be read".to_string()))?.records;
         let zone_ref = format!("refs/heads/zone/{zone}");
         let tip = match git.read_ref(&zone_ref) {
             Ok(Some(tip)) => tip,
-            Ok(None) => return Err(not_moved(format!("{zone_ref} does not exist"))),
-            Err(_) => return Err(not_moved(format!("git could not read {zone_ref}"))),
+            Ok(None) => return Err(unread(format!("{zone_ref} does not exist"))),
+            Err(_) => return Err(unread(format!("git could not read {zone_ref}"))),
         };
-        let outcome = bring_zone_folder(&git, &records, zone, &folder);
-        Ok(refresh_report(zone, &folder, &tip, &paths, paths_changed, &outcome))
+        let git_dir = git.git_dir(&folder).map_err(|error| unread(format!("git could not name its git dir: {error}")))?;
+        let merge = read_zone_merge(&git_dir).map_err(|error| unread(format!("its record: {error}")))?;
+        let facts = RefreshFacts { git: &git, folder: &folder, record: &record, records, tip, merge };
+        match partners.is_empty() {
+            true => refresh_plain(&facts, &paths, partners),
+            false => refresh_onto_merge(&facts, &paths, &merge_paths, partners),
+        }
     })
     .unwrap_or_else(|report| report)
 }

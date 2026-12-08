@@ -16,6 +16,7 @@ mod plain_base_tests;
 #[cfg(unix)]
 mod zone_moved_sideways_tests;
 mod recovery;
+mod absorb;
 // A signal and an exec bit: each test SIGKILLs at testkit's git shim or runs a #!/bin/sh formatter script.
 #[cfg(unix)]
 mod processes;

@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use ::join::{BaseJoinAnswer, JoinAnswer};
+use ::join::{AsZone, BaseJoinAnswer, JoinAnswer};
 use gitio::Oid;
 use snapshot::SaveOutcome;
 
@@ -35,6 +35,7 @@ fn outcome(answer: JoinAnswer) -> JoinOutcome {
             saved: vec![],
         },
         answer: BaseJoinAnswer::Plain(answer),
+        as_zone: Vec::new(),
     }
 }
 
@@ -214,6 +215,36 @@ fn joined_names_a_snapshot_only_move() {
             ("zone_ref".to_string(), OutValue::Text("refs/heads/zone/core".to_string())),
             ("request_tip".to_string(), OutValue::Text("2222222222222222222222222222222222222222".to_string())),
         ],
+    });
+}
+
+#[test]
+fn as_zone_partners_are_named_before_the_answer() {
+    let mut result = outcome(JoinAnswer::Joined { zone_ref: ZONE.to_string(), request_tip: oid(TO) });
+    result.as_zone = vec![
+        AsZone { zone: "web".to_string(), request: "r2".to_string(), why: "joined or gone".to_string() },
+        AsZone { zone: "api".to_string(), request: "r3".to_string(), why: "holds this request's own work".to_string() },
+    ];
+    let entry = |zone: &str, request: &str, why: &str| {
+        OutValue::Object(vec![text("zone", zone), text("request", request), text("why", why)])
+    };
+    assert_eq!(join_report(&result), Report {
+        verb: "join".to_string(), exit: ExitCode::Done, outcome: "joined".to_string(),
+        lines: vec![
+            "no unsaved work".to_string(),
+            "partner web/r2 read as zone web's tip: joined or gone".to_string(),
+            "partner api/r3 read as zone api's tip: holds this request's own work".to_string(),
+            "joined: the request tip 2222222222222222222222222222222222222222 is already in refs/heads/zone/core; nothing moved".to_string(),
+        ],
+        owner: None, next: "wait for the zone's tests".to_string(),
+        fields: fields(vec![
+            text("zone_ref", ZONE),
+            text("request_tip", TO),
+            ("as_zone".to_string(), OutValue::List(vec![
+                entry("web", "r2", "joined or gone"),
+                entry("api", "r3", "holds this request's own work"),
+            ])),
+        ]),
     });
 }
 

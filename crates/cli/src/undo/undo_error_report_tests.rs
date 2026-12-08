@@ -208,7 +208,7 @@ fn a_git_error_is_a_failure() {
 }
 
 /// A repeat meets the same half-moved refs, so the next names the op and its first ref in words; an agent
-/// runs only the six verbs, so no harness command is named.
+/// runs only the agent verbs, so no harness command is named.
 #[test]
 fn an_open_half_moved_op_is_refused_naming_it_and_its_first_ref_for_the_coordinator() {
     assert_eq!(

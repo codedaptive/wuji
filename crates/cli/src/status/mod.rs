@@ -1,5 +1,6 @@
 //! `ccwuji status`: the state it reports, the reads that fill it, the decisions it makes from that state,
-//! its report, the git reads its savings are counted against and its runner, for request folders and attempt folders.
+//! its report, the git reads its savings are counted against, the next step it would give a verb that ends with
+//! nothing to do, and its runner, for request folders and attempt folders.
 
 mod attempt_next;
 mod attempt_status_report;
@@ -11,6 +12,7 @@ mod is_saved;
 mod joined_from_reads;
 mod missing_branch_report;
 mod move_stalled;
+mod next_as_status;
 mod no_work_yet;
 mod open_requests_for;
 mod overlaps_with;
@@ -95,6 +97,7 @@ pub(crate) use is_saved::is_saved;
 pub(crate) use joined_from_reads::joined_from_reads;
 pub(crate) use missing_branch_report::missing_branch_report;
 pub(crate) use move_stalled::move_stalled;
+pub(crate) use next_as_status::next_as_status;
 pub(crate) use no_work_yet::no_work_yet;
 pub(crate) use open_requests_for::open_requests_for;
 pub(crate) use overlaps_with::overlaps_with;

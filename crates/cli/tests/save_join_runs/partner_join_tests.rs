@@ -5,6 +5,74 @@ use std::fs;
 use {crate::support::CHILD_ENV, std::{os::unix::process::ExitStatusExt, process::{Command, Stdio}}, testkit::KillPoint};
 
 #[test]
+fn join_with_request_partner_rebases_then_joins_only_own_work() {
+    let f = Partners::new();
+    json::check(f.cut(&["web", "--with", "web"]), "folder", 0, "made");
+    fs::write(f.request.join("src/core/c.txt"), b"core request work\n").unwrap();
+    json::check(f.command(&f.request, &["--json", "save", "Save core work"]), "save", 0, "saved");
+    let own = f.git.commit_info(&f.tip(REQUEST)).unwrap();
+
+    let web_request = f.repo.path.join("web-request");
+    json::check(f.command(&f.repo.path, &["--actor", "harness", "--json", "folder", "request", "web", "r2",
+        web_request.to_str().unwrap(), "--paths", "web"]), "folder", 0, "made");
+    fs::write(web_request.join("web/w.txt"), b"web request work\n").unwrap();
+    json::check(f.command(&web_request, &["--json", "save", "Save web work"]), "save", 0, "saved");
+    let web_tip = f.tip("refs/heads/req/web/r2");
+
+    let join = ["--json", "join", "--with", "web/r2"];
+    json::check(f.command(&f.request, &join), "join", 0, "rebased");
+    assert_eq!(fs::read(f.request.join("src/core/c.txt")).unwrap(), b"core request work\n");
+    assert_eq!(fs::read(f.request.join("web/w.txt")).unwrap(), b"web request work\n");
+    let status = json::read(f.app("status"), "status", 0);
+    let [json::Value::Object(partner)] = status.items("partners") else { panic!("expected one partner") };
+    for (key, value) in [("zone", "web"), ("request", "r2"), ("tip", web_tip.as_str())] {
+        assert!(partner.contains(&(key.into(), json::Value::Text(value.into()))), "missing {key}");
+    }
+
+    json::check(f.command(&f.request, &join), "join", 0, "joined");
+    let zone = f.zone();
+    let joined = f.git.commit_info(&zone).unwrap();
+    assert_eq!(joined.parents, vec![f.base.clone()]);
+    assert_eq!(joined.message, own.message);
+    assert_eq!(raw(&f.git, &["show", &format!("{zone}:src/core/c.txt")]), b"core request work\n");
+    assert_eq!(raw(&f.git, &["show", &format!("{zone}:web/w.txt")]), b"web base\n");
+}
+
+#[test]
+fn join_with_refusals_are_usage() {
+    let f = Partners::new(); f.set();
+    let cases: &[&[&str]] = &[
+        &["--with", "core"],
+        &["--with", "core/x"],
+        &["--with", "web", "--with", "web/r2"],
+        &["--with"],
+        &["unexpected"],
+    ];
+    let mut failed = Vec::new();
+    for case in cases {
+        let result = std::panic::catch_unwind(|| {
+            let mut args = vec!["--json", "join"];
+            args.extend_from_slice(case);
+            let report = json::check(f.command(&f.request, &args), "join", 2, "usage");
+            assert!(report.text("next").contains("ccwuji join [--with <zone>|<zone>/<request>]..."));
+        });
+        if result.is_err() { failed.push(case); }
+    }
+    assert!(failed.is_empty(), "failed rows: {failed:?}");
+}
+
+#[test]
+fn join_with_unknown_zone_is_refused_with_nothing_moved() {
+    let f = Partners::new(); f.set();
+    f.commit_request("src/core/c.txt", b"request work\n");
+    let (request, zone) = (f.tip(REQUEST), f.zone());
+    let report = json::check(f.command(&f.request, &["--json", "join", "--with", "nowhere"]), "join", 3, "refused");
+    assert!(report.text("next").contains("--zone nowhere="), "{}", report.text("next"));
+    assert_eq!(f.tip(REQUEST), request); assert_eq!(f.zone(), zone);
+    assert!(!f.git.common_dir().unwrap().join("wuji/locks/join-core.lock").exists());
+}
+
+#[test]
 fn partner_join_unmoved_replays_only_request_and_repeats() {
     let f = Partners::new(); f.set();
     f.commit_request("src/core/c.txt", b"request work\n");

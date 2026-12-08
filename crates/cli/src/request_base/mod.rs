@@ -1,9 +1,11 @@
 //! What a request folder stands on: its record's base and partners read for a verb, the conversions between the
 //! folders crate's RecordedBase and the join crate's RequestBase, the base a join op recorded before and after the
-//! join, the partners' renderings as a report line and as JSON objects, and where a request forks (its recorded base
-//! when cut with partners, else its merge base with the zone), for ccwuji folder request, ccwuji join, ccwuji resolve, ccwuji undo,
-//! ccwuji status, ccwuji overlap and ccwuji after-publish.
+//! join, the partners' renderings as a report line and as JSON objects, the lines for request partners read as
+//! their zone's tip, and where a request forks (its recorded base when cut with partners, else its merge base with
+//! the zone), for ccwuji folder request, ccwuji join, ccwuji resolve, ccwuji undo, ccwuji status, ccwuji overlap and
+//! ccwuji after-publish.
 
+mod as_zone_lines;
 mod fork_point;
 mod op_base;
 mod partners_json;
@@ -12,6 +14,8 @@ mod read_request_base;
 mod recorded_base_of;
 mod request_base_of;
 
+#[cfg(test)]
+mod as_zone_lines_tests;
 #[cfg(test)]
 mod op_base_tests;
 #[cfg(test)]
@@ -23,6 +27,7 @@ mod recorded_base_of_tests;
 #[cfg(test)]
 mod request_base_of_tests;
 
+pub(crate) use as_zone_lines::as_zone_lines;
 pub(crate) use fork_point::fork_point;
 pub(crate) use op_base::op_base;
 pub(crate) use partners_json::partners_json;

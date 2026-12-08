@@ -1,5 +1,5 @@
 //! run_guard_hook: hook input that is not UTF-8 is refused (exit 3) by run_guard_hook's read of its input, before
-//! land::guard_decide_with_evidence, with no ref moved. With WUJI_OP set and the op log unreadable (its path a
+//! land::guard_decide_with_hotfix, with no ref moved. With WUJI_OP set and the op log unreadable (its path a
 //! directory), a reference-transaction committed or aborted is let through (exit 0, nothing printed) without reading
 //! the op log, and a prepared one, guarded line or not, fails on the op log (exit 5), with no ref moved.
 //! Each test runs the ccwuji binary with the hook's words and input, as git would, in a
@@ -10,6 +10,31 @@ use std::fs;
 
 use crate::guard_fixture::Guard;
 use crate::json::check;
+
+#[test]
+fn guard_hotfix_evidence_allows_origin_move() {
+    let mut g = Guard::new();
+    check(g.ccwuji(&["--actor", "test", "--json", "evidence", "add", "security", g.new.as_str()]),
+        "evidence", 0, "recorded");
+    crate::support::write_fixture_rule(&g.f.git.repo, &g.f.init_args, &["--require-publish", "tests"]).unwrap();
+    let path = g.f.common.join("wuji/config.json");
+    let mut config = fs::read_to_string(&path).unwrap();
+    let start = config.find("\"evidence\":{").unwrap();
+    let end = start + config[start..].find('}').unwrap() + 1;
+    config.replace_range(start..end, "\"evidence\":{\"land\":[],\"publish\":[\"tests\"],\"hotfix\":[\"security\"]}");
+    fs::write(path, config).unwrap();
+    let op = oplog::Op {
+        op_id: "hotfix-guard-test".into(), key: "hotfix-guard-test".into(), kind: "publish-hotfix".into(),
+        actor: "test".into(), reason: "hotfix".into(), at: 1_700_000_000,
+        moves: vec![oplog::RefMove { refname: "refs/heads/main".into(), old: Some(g.f.base.clone()), new: g.new.clone() }],
+    };
+    oplog::append_op_record(&g.f.common, &oplog::intent_record(&op)).unwrap();
+    g.env.push((oplog::WUJI_OP_ENV.into(), "hotfix-guard-test".into()));
+    let output = g.hook(&["--json", "guard-hook", "reference-transaction", "prepared"], &line(&g, "refs/heads/main"));
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    assert!(output.stdout.is_empty(), "{output:?}");
+    assert!(output.stderr.is_empty(), "{output:?}");
+}
 
 #[test]
 fn guard_invalid_utf8_input_refuses_without_moving_any_ref() {

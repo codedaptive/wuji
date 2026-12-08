@@ -4,14 +4,15 @@ use std::path::PathBuf;
 
 use super::StatusState;
 use crate::join::MoveCause;
+use crate::save::cap_refused_line;
 
 /// Where the folder stands, one fact per line: the request and its zone; the changed and untracked paths (one line
 /// per non-empty list, or one line saying there are none), then git's unmerged paths when there are any (the
 /// `paths.conflicted` list, worded "unmerged" so that "conflicted" names only a paused join); whether everything is
 /// saved, then each file the size cap refused in save's wording; whether the zone has commits this request has not
 /// taken in, then whether the request is joined; a paused join with its conflicted files; a stalled folder move,
-/// worded for the rebase or the undo that left it; each overlapping request with the shared paths;
-/// and the gaps.
+/// worded for the rebase, the undo, the absorb or the undo of an absorb that left it (an absorb's is the index's);
+/// each overlapping request with the shared paths; and the gaps.
 /// Ids are written by `as_str`.
 pub fn status_lines(state: &StatusState) -> Vec<String> {
     let mut lines = vec![format!("request {} in zone {}", state.request, state.zone)];
@@ -28,14 +29,7 @@ pub fn status_lines(state: &StatusState) -> Vec<String> {
         lines.push(format!("unmerged: {}", joined(&state.paths.conflicted)));
     }
     lines.push(if state.saved { "everything is saved" } else { "there is work not yet saved" }.to_string());
-    lines.extend(state.refused.iter().map(|file| {
-        format!(
-            "not saved: {} is {} bytes, over the size cap of {} bytes",
-            file.path.display(),
-            file.size,
-            file.cap
-        )
-    }));
+    lines.extend(state.refused.iter().map(cap_refused_line));
     lines.push(format!(
         "the zone has {}commits this request has not taken in",
         if state.zone_moved { "" } else { "no " }
@@ -58,6 +52,12 @@ pub fn status_lines(state: &StatusState) -> Vec<String> {
             }
             MoveCause::Undo => format!(
                 "an undo's folder move is stalled: the undo put {request_ref} back at {new}, the folder at {old}"
+            ),
+            MoveCause::Absorb => format!(
+                "an absorb's index move is stalled: {request_ref} stands at {new}, the folder's index at {old}"
+            ),
+            MoveCause::UndoAbsorb => format!(
+                "an undo's index move is stalled: the undo put {request_ref} back at {new}, the folder's index at {old}"
             ),
         }
     }));

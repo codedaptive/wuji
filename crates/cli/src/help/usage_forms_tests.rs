@@ -5,18 +5,21 @@
 use super::usage_forms;
 
 #[test]
-fn folder_has_seven_forms() {
+fn folder_has_ten_forms() {
     assert_eq!(
         usage_forms("folder"),
         vec![
             "ccwuji folder zone <zone> <path> [--start <commit>] --actor <name> [--key <operation key>] [--json]",
-            "ccwuji folder request <zone> <request> <path> --paths <path>... [--with <zone>]... --actor <name> [--key \
-             <operation key>] [--json]",
+            "ccwuji folder request <zone> <request> <path> --paths <path>... [--with <zone>|<zone>/<request>]... \
+             --actor <name> [--key <operation key>] [--json]",
             "ccwuji folder remove <path> --actor <name> [--key <operation key>] [--json]",
             "ccwuji folder attempts <n> <dir> --actor <name> [--key <operation key>] [--json]",
             "ccwuji folder keep <k> --actor <name> [--key <operation key>] [--json]",
             "ccwuji folder drop --actor <name> [--key <operation key>] [--json]",
-            "ccwuji folder refresh <zone folder path> --actor <name> [--key <operation key>] [--json]",
+            "ccwuji folder refresh <zone folder path> [--with <zone>]... --actor <name> [--key <operation key>] [--json]",
+            "ccwuji folder release <request folder path> --actor <name> [--key <operation key>] [--json]",
+            "ccwuji folder widen <folder path> <path>... --actor <name> [--key <operation key>] [--json]",
+            "ccwuji folder narrow <folder path> --actor <name> [--key <operation key>] [--json]",
         ]
     );
 }

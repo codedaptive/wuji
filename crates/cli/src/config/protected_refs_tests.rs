@@ -19,6 +19,7 @@ fn only_the_origin_branch_is_protected() {
         floor_bytes: 1,
         formatter: None,
         evidence: None,
+        hotfix: None,
         save_refuse: None,
     };
     assert_eq!(

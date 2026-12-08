@@ -15,7 +15,8 @@ pub(crate) struct InitRead {
     pub(crate) root_files: Vec<String>,
     pub(crate) build_dirs: Vec<String>,
     pub(crate) formatter: Vec<String>,
-    /// The values of --require-land, --require-publish and --save-refuse, keyed by flag, in the order given.
+    /// The values of --require-land, --require-publish, --require-hotfix and --save-refuse, keyed by flag, in the order
+    /// given.
     pub(crate) lists: BTreeMap<String, Vec<String>>,
     /// --require-none and --save-refuse-none, when given.
     pub(crate) nones: BTreeSet<String>,

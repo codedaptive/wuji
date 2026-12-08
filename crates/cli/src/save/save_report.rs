@@ -3,7 +3,7 @@
 
 use snapshot::{FormatterResult, FormatterRun, SaveOutcome};
 
-use super::saved_part;
+use super::{cap_refused_line, saved_part};
 use crate::join::{finished_move_part, PendingMove};
 use crate::report::{ExitCode, OutValue, Report};
 
@@ -46,14 +46,7 @@ pub fn save_report(
     lines.push(first);
     let (saved_lines, saved) = saved_part(&outcome.saved);
     lines.extend(saved_lines);
-    lines.extend(outcome.refused.iter().map(|file| {
-        format!(
-            "not saved: {} is {} bytes, over the size cap of {} bytes",
-            file.path.display(),
-            file.size,
-            file.cap
-        )
-    }));
+    lines.extend(outcome.refused.iter().map(cap_refused_line));
     lines.extend(formatted.map(formatter_lines).unwrap_or_default());
     fields.extend([
         ("commit".to_string(), OutValue::Text(outcome.commit.to_string())),

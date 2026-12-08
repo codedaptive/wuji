@@ -15,4 +15,7 @@ mod run_folder_attempts_tests;
 mod run_folder_keep_tests;
 mod run_folder_drop_tests;
 mod run_folder_refresh_tests;
+mod run_folder_refresh_with_tests;
+mod run_folder_release_tests;
+mod run_folder_widen_narrow_tests;
 mod run_commit_files_tests;

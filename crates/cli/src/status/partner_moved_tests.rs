@@ -1,4 +1,4 @@
-//! partner_moved: the partners whose zone tip is gone or no longer the recorded tip, in record order.
+//! partner_moved: the partners whose side is gone or no longer the recorded tip, in record order.
 
 use folders::RequestPartner;
 use gitio::Oid;
@@ -34,6 +34,18 @@ fn partner_moved_cases() {
             vec![partner("web", 'a'), partner("api", 'b')],
             vec![None, Some(oid('d'))],
             vec!["web", "api"],
+        ),
+        (
+            "a request partner moved is named with its request",
+            vec![partner("web", 'a'), RequestPartner { request: Some("fix".to_string()), ..partner("api", 'b') }],
+            vec![Some(oid('a')), Some(oid('d'))],
+            vec!["api/fix"],
+        ),
+        (
+            "a request partner at its recorded tip has not moved",
+            vec![RequestPartner { request: Some("fix".to_string()), ..partner("api", 'b') }],
+            vec![Some(oid('b'))],
+            vec![],
         ),
     ];
     for (name, partners, current, expected) in cases {
