@@ -11,14 +11,14 @@ use super::hook_value::HookValue;
 use super::intended::intended;
 use super::is_zero::is_zero;
 use super::{guard_decide, GuardHook, GuardVerdict, OriginEvidence};
-use crate::evidence::{EvidenceRule, HotfixRule};
+use crate::evidence::{evidence_items_text, missing_items, EvidenceRule, HotfixRule};
 use crate::LandRefs;
 
 const NEXT: &str =
     "record the evidence with `ccwuji evidence add <name> <commit>` once it is proven, or ask for a landing";
 
 /// Pure. guard_decide first, then the evidence checks as guard_decide_with_evidence documents them, except that an
-/// origin line missing `rule.publish` names passes when `hotfix` is set and its entry holds every hotfix name.
+/// origin line missing `rule.publish` items passes when `hotfix` is set and its entry holds every hotfix item.
 pub(super) fn decide_with_evidence(
     hook: &GuardHook,
     input: &str,
@@ -74,7 +74,8 @@ impl Check<'_> {
         }
     }
 
-    /// No rule refuses whatever the hotfix rule is: a hotfix list only stands in for missing publish names.
+    /// No rule refuses whatever the hotfix rule is: a hotfix list only stands in for missing publish items. Items are
+    /// judged by missing_items; the why names the missing ones by evidence_items_text.
     fn origin_refusal(&self, refname: &str, old: Option<&Oid>, new: &Oid) -> Option<String> {
         let Some(read) = self.evidence.iter().find(|e| e.old.as_ref() == old && e.new == *new) else {
             return Some(format!("the evidence for {refname} moving to {new} was not read, so it cannot move"));
@@ -85,10 +86,10 @@ impl Check<'_> {
         let Some(rule) = self.rule else {
             return Some(format!("no evidence rule is set, so {refname} cannot move to {new}"));
         };
-        let missing: Vec<&str> =
-            rule.publish.iter().filter(|name| !read.names.contains(name)).map(String::as_str).collect();
-        let hotfix_held = self.hotfix.is_some_and(|hotfix| hotfix.names.iter().all(|name| read.names.contains(name)));
-        (!missing.is_empty() && !hotfix_held)
-            .then(|| format!("{refname} cannot move to {new} without the publish evidence {}", missing.join(", ")))
+        let missing = missing_items(&rule.publish, &read.names);
+        let hotfix_held = self.hotfix.is_some_and(|hotfix| missing_items(&hotfix.names, &read.names).is_empty());
+        (!missing.is_empty() && !hotfix_held).then(|| {
+            format!("{refname} cannot move to {new} without the publish evidence {}", evidence_items_text(&missing))
+        })
     }
 }

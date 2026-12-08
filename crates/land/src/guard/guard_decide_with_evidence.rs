@@ -17,7 +17,8 @@ use crate::LandRefs;
 /// - a line moving `refs/heads/<origin_branch>` to a non-zero oid, even under an open intent, is looked up in
 ///   `evidence` by its old (None for all-zero) and new, as read_guard_evidence read it: a backward move passes;
 ///   no entry is refused, since the caller did not read it; with `rule` None it is refused; else it passes only
-///   when the entry's names hold every name of `rule.publish` (an empty list requires nothing).
+///   when the entry's names hold every item of `rule.publish` (missing_items; an empty list requires nothing); the
+///   refusal names the missing items by evidence_items_text.
 pub fn guard_decide_with_evidence(
     hook: &GuardHook,
     input: &str,

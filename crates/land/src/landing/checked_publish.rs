@@ -5,10 +5,10 @@
 use gitio::Oid;
 
 /// Done: the rule held and publish_with_gate (or publish_hotfix_checked) acted, answering `T`. NoRule: the config has no `evidence` key, so nothing was
-/// read or written. EvidenceMissing: `commit` (the batch tip, a member's squash, or a hotfix) lacks `names` (in rule
-/// order), so nothing was pushed or moved. OriginUnevidenced: someone else moved the remote's origin branch to
-/// `found`, which lacks the rule's `publish` names `names` (for a hotfix, and the hotfix rule's names too); the local
-/// origin was not moved and a landing in flight is still in flight.
+/// read or written. EvidenceMissing: `commit` (the batch tip, a member's squash, or a hotfix) does not hold the items `names`
+/// (as written, in rule order), so nothing was pushed or moved. OriginUnevidenced: someone else moved the remote's
+/// origin branch to `found`, which does not hold the rule's `publish` items `names` (for a hotfix, nor the hotfix
+/// rule's items); the local origin was not moved and a landing in flight is still in flight.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CheckedPublish<T> {
     Done(T),
