@@ -45,9 +45,9 @@ fn tree_of_files_writes_exactly_the_files() {
                 }
                 "absent_blob" => {
                     let absent = Oid::parse(&"1".repeat(40)).unwrap();
-                    let answer = r.git.tree_of_files(&[("evidence.json".to_string(), absent)]);
+                    let answer = r.git.tree_of_files(&[("evidence.json".to_string(), absent.clone())]);
                     assert!(
-                        matches!(&answer, Err(error) if error.code.is_some() && !error.stderr.is_empty()),
+                        matches!(&answer, Err(error) if error.code.is_some() && error.stderr.contains(absent.as_str())),
                         "{name}: {answer:?}"
                     );
                 }

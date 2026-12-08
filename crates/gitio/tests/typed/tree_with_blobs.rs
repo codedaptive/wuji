@@ -6,7 +6,7 @@ use testkit::{raw_git, RawGitOpts};
 
 #[test]
 fn tree_with_blobs_preserves_kinds_and_other_entries() {
-    let cases = ["file", "exec", "both", "absent", "link", "dir", "sub", "duplicate", "no_paths", "absent_blob"];
+    let cases = ["file", "exec", "both", "absent", "link", "dir", "sub", "duplicate", "no_paths", "absent_blob", "nested"];
     let mut failed = Vec::new();
     for name in cases {
         let result = catch_unwind(|| {
@@ -27,6 +27,7 @@ fn tree_with_blobs_preserves_kinds_and_other_entries() {
                 "file" => vec![("file", new.clone())],
                 "exec" => vec![("exec", new.clone())],
                 "both" => vec![("file", new.clone()), ("exec", new.clone())],
+                "nested" => vec![("dir/keep", new.clone())],
                 "absent" | "link" | "dir" | "sub" => vec![(name, new.clone())],
                 "duplicate" => vec![("file", new.clone()), ("file", new.clone())],
                 "no_paths" => vec![],
@@ -37,7 +38,7 @@ fn tree_with_blobs_preserves_kinds_and_other_entries() {
             let input = if name == "no_paths" { &base_commit } else { &base };
             let answer = r.git.tree_with_blobs(input, &blobs);
             match name {
-                "file" | "exec" | "both" => {
+                "file" | "exec" | "both" | "nested" => {
                     let written = answer.unwrap();
                     for (path, _) in &paths {
                         let kind = if *path == "exec" { TreeEntryKind::ExecutableFile } else { TreeEntryKind::File };
@@ -45,11 +46,11 @@ fn tree_with_blobs_preserves_kinds_and_other_entries() {
                         assert_eq!(r.git.tree_entry(&written, Path::new(path)).unwrap(), Some(new.clone()), "{name}: {path}");
                     }
                     let diff = raw_git(&r.git.repo, &["diff-tree", "--no-commit-id", "--name-only", "-r", base.as_str(), written.as_str()], &raw_opts());
-                    let expected = match name { "file" => "file\n", "exec" => "exec\n", _ => "exec\nfile\n" };
+                    let expected = match name { "file" => "file\n", "exec" => "exec\n", "nested" => "dir/keep\n", _ => "exec\nfile\n" };
                     assert_eq!(String::from_utf8(diff.stdout).unwrap(), expected, "{name}: other entries changed");
                 }
                 "no_paths" => assert_eq!(answer.unwrap(), base, "{name}"),
-                "absent_blob" => assert!(matches!(&answer, Err(error) if error.code.is_some() && !error.stderr.is_empty()), "{name}: {answer:?}"),
+                "absent_blob" => assert!(matches!(&answer, Err(error) if error.code.is_some() && error.stderr.contains(&"1".repeat(40))), "{name}: {answer:?}"),
                 _ => {
                     let path = if name == "duplicate" { "file" } else { name };
                     assert!(matches!(&answer, Err(error) if error.stderr.contains(path)), "{name}: {answer:?}");
