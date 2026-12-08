@@ -1,5 +1,5 @@
 //! CheckedPublish: the answer of publish_checked, publish_with_push_checked and publish_hotfix_checked. A bare type
-//! with no test of its own: publish_zit's evidence.rs exercises each variant through the first two entries, and
+//! with no test of its own: publish_zit's evidence.rs exercises each variant through publish_checked, and
 //! tests/hotfix_zit (refusals.rs, moved_remote.rs) the hotfix's NoRule, EvidenceMissing and OriginUnevidenced.
 
 use gitio::Oid;

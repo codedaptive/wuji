@@ -1,7 +1,8 @@
 //! publish_checked: publish_with_gate under the repository's evidence rule, push on; publish_with_push_checked has the checks.
 //! It takes no lock: the caller holds `land` and has run recover.
 //! No unit test: it answers through publish_with_push_checked, which runs git. Covered by the publish_zit tests
-//! (evidence.rs) publish_checked_refuses_a_tip_without_ccjin_proven, publish_checked_refuses_a_member_without_approval,
+//! (evidence.rs) publish_checked_without_a_rule_answers_no_rule_and_publishes_nothing,
+//! publish_checked_refuses_a_tip_without_ccjin_proven, publish_checked_refuses_a_member_without_approval,
 //! publish_checked_publishes_with_both_records_and_the_remote_holds_them,
 //! a_moved_remote_with_its_evidence_is_taken_in_with_its_records and
 //! a_moved_remote_without_its_evidence_is_not_taken_in.

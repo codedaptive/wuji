@@ -3,6 +3,7 @@
 //! no push intent opened; published with both, the bare remote then holding both records at the local ids. A remote
 //! someone else moved, with its `ccjin-proven` record pushed beside it, is taken in with that record (OriginMoved);
 //! without the record it is not taken in (OriginUnevidenced): local main unmoved and the landing still in flight.
+//! With no rule: NoRule and nothing published.
 
 use crate::fixture::{refs, state_text, Fixture, ACTOR, ID_A};
 use crate::plain_git::{plain, set_identity};
@@ -41,6 +42,16 @@ fn assert_nothing_published(fx: &Fixture, squash: &Oid) {
     assert_eq!(fx.landing_json(), Some(state_text(ID_A, squash, &fx.base, squash)));
     assert_eq!(fx.push_log(), vec![]);
     assert_eq!(remote_records(fx), vec![]);
+}
+
+#[test]
+fn publish_checked_without_a_rule_answers_no_rule_and_publishes_nothing() {
+    let (fx, squash) = Fixture::landed();
+    assert_eq!(
+        publish_checked(&fx.git, &refs(), ACTOR, None).unwrap(),
+        CheckedPublish::NoRule
+    );
+    assert_nothing_published(&fx, &squash.commit);
 }
 
 #[test]

@@ -3,13 +3,13 @@
 //! an_earlier_batch_member_cannot_be_withdrawn cover it through withdraw.
 
 use crate::landing::LandingState;
-use crate::withdraw::{landing_member, WithdrawError};
+use crate::withdraw::WithdrawError;
 use gitio::Oid;
 
 /// `commit` in origin (an ancestor of the origin tip `origin`) is Published, checked first; else a landing state with
-/// a member, newest or earlier, whose squash is `commit` (landing_member) is Landing with that member's change ID;
-/// else Ok. A state whose members all name other commits does not block: the caller holds lock `land`, so that state
-/// belongs to other squashes.
+/// a member, newest or earlier, whose squash is `commit` (LandingState::member) is Landing with that member's change
+/// ID; else Ok. A state whose members all name other commits does not block: the caller holds lock `land`, so that
+/// state belongs to other squashes.
 pub(crate) fn decide_withdraw(
     zone: &str,
     commit: &Oid,
@@ -20,7 +20,7 @@ pub(crate) fn decide_withdraw(
     if in_origin {
         return Err(WithdrawError::Published { zone: zone.to_string(), commit: commit.clone(), origin: origin.clone() });
     }
-    match landing_member(state, commit) {
+    match state.and_then(|state| state.member(commit)) {
         Some(member) => Err(WithdrawError::Landing {
             zone: zone.to_string(),
             commit: commit.clone(),
