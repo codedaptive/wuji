@@ -13,6 +13,7 @@ fn base_values_is_base_before_then_base_after() {
         base: Oid::parse("2222222222222222222222222222222222222222").unwrap(),
         partners: vec![Partner {
             zone: "east".to_string(),
+            request: None,
             tip: Oid::parse("3333333333333333333333333333333333333333").unwrap(),
         }],
     };

@@ -17,6 +17,8 @@ mod count_empty_tests;
 mod decide_base_join_tests;
 #[path = "decide_join_tests.rs"]
 mod decide_join_tests;
+#[path = "decide_partner_side_tests.rs"]
+mod decide_partner_side_tests;
 #[path = "decide_resolve_tests.rs"]
 mod decide_resolve_tests;
 #[path = "decide_restore_tests.rs"]
@@ -65,6 +67,8 @@ mod read_git_replay_tests;
 mod rebase_op_tests;
 #[path = "recorded_base_tests.rs"]
 mod recorded_base_tests;
+#[path = "release_op_tests.rs"]
+mod release_op_tests;
 #[path = "recorded_join_state_tests.rs"]
 mod recorded_join_state_tests;
 #[path = "replay_commit_tests.rs"]
