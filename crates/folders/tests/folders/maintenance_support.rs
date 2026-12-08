@@ -71,6 +71,7 @@ pub fn caller<T>(git: &Git, common: &Path, work: impl FnOnce() -> Result<T, Fold
 pub fn sweep(f: &Fixture, git: &Git, zones: &[String], extra: &[String], protected: &[ProtectedRef]) -> Result<Vec<String>, FolderError> {
     caller(git, &f.common, || folders::sweep_refs(git, ACTOR, zones, extra, protected)).map(|swept| swept.deleted)
 }
+#[cfg(unix)]
 pub fn worktree(git: &Git, branch: &str) -> gitio::Worktree {
     git.worktree_list().unwrap().into_iter().find(|w| w.branch.as_deref() == Some(branch)).unwrap()
 }
@@ -92,11 +93,13 @@ pub fn refs(git: &Git) -> BTreeMap<String, String> {
         .map(|line| { let (name, id) = line.split_once(' ').unwrap(); (name.into(), id.into()) }).collect()
 }
 /// The values of each op record from `start` on, in log order.
+#[cfg(unix)]
 pub fn values_from(f: &Fixture, start: usize) -> Vec<Vec<(String, String)>> {
     oplog::read_valued_log(&f.common).unwrap().records[start..].iter().map(|r| r.values.clone()).collect()
 }
 /// The teardown values (SPEC-folders WO-folders-8 "The teardown's order", step 1) of one gone folder listed at
 /// `listed`, made on `volume`, whose parent is the nearest ancestor that answers.
+#[cfg(unix)]
 pub fn gone_values(listed: &Path, volume: u64) -> Vec<(String, String)> {
     let ancestor = listed.parent().unwrap().display().to_string();
     [("folder.1", listed.display().to_string()), ("folder.1.presence", "gone".to_string()),

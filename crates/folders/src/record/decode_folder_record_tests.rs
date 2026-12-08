@@ -141,7 +141,7 @@ fn value_of_the_wrong_type_is_refused_naming_the_key() {
     assert_eq!(refused(&zone_with("needed_paths", "null")), "needed_paths is not an array of strings");
     assert_eq!(
         refused(&zone_with("zone", "7")),
-        "unexpected '7' at byte 22 as the value of \"zone\", which must be a string, null or an array of strings"
+        "unexpected '7' at byte 22 as the value of \"zone\", which must be a string, null, an array of strings or an object"
     );
 }
 

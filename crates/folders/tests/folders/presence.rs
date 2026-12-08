@@ -1,5 +1,7 @@
 use super::maintenance_support::*;
-use folders::{folder_presence, FolderError, Presence};
+use folders::{folder_presence, FolderError};
+#[cfg(unix)]
+use folders::Presence;
 use std::fs;
 
 #[cfg(unix)]

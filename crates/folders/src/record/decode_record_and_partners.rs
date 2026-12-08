@@ -1,25 +1,29 @@
-//! A folder record's JSON text back to the record, its volume and its partners.
+//! A folder record's JSON text back to the record, its volume, its partners and its merge.
 
 use gitio::Oid;
 
 use crate::plan::attempt_number;
 
+use super::record_merge::record_merge;
 use super::record_partners::record_partners;
 use super::record_volume::record_volume;
 use super::RecordRead;
 use super::{parse_record_json, FolderKind, FolderRecord, JsonError, RecordError, RecordJsonValue};
 
 /// The keys of a record, in the order encode_record_and_partners writes them; "attempt" is present on attempt
-/// records only, "volume" on records with a volume only, "partners" on request records with partners only.
-const KEYS: [&str; 10] = [
+/// records only, "volume" on records with a volume only, "partners" on request records with partners only, "merge"
+/// on zone records standing on a merge only.
+const KEYS: [&str; 11] = [
     "kind", "attempt", "zone", "request", "base", "work_order_paths", "needed_paths", "parent", "volume", "partners",
+    "merge",
 ];
 
-/// The record, volume and partners in `text`, the strict inverse of encode_record_and_partners: one JSON object with
+/// The record, volume, partners and merge in `text`, the strict inverse of encode_record_and_partners: one JSON object with
 /// exactly its keys, each once, in any order, whitespace allowed around tokens. "attempt" is required on an
 /// attempt record and refused on any other; its value is a decimal string from 1 to u32::MAX with no leading zero.
 /// "volume" is optional on every record, absent meaning no volume; record_volume says what it must hold.
 /// "partners" is optional on a request record and refused on any other; record_partners says what it must hold.
+/// "merge" is optional on a zone record and refused on any other; record_merge says what it must hold.
 /// A zone record's request must be null, and a request or attempt record's must not be. Every refusal names the
 /// key, value or byte that is wrong; text that stops before the record is complete says so.
 pub(crate) fn decode_record_and_partners(
@@ -33,7 +37,7 @@ fn record(text: &str) -> Result<RecordRead, String> {
         JsonError::EndOfInput => "the text ends before the record is complete".to_string(),
         JsonError::Invalid(reason) => reason,
     })?;
-    let [kind, attempt, zone, request, base, work_order_paths, needed_paths, parent, volume, partners] =
+    let [kind, attempt, zone, request, base, work_order_paths, needed_paths, parent, volume, partners, merge] =
         fields(members)?;
     let kind = kind_named(take_string(kind, "kind")?, attempt)?;
     let request = take_optional_string(request, "request")?;
@@ -59,13 +63,18 @@ fn record(text: &str) -> Result<RecordRead, String> {
         needed_paths: take_strings(needed_paths, "needed_paths")?,
         parent: take_optional_string(parent, "parent")?,
     };
-    Ok((record, record_volume(volume)?, record_partners(partners, kind)?))
+    Ok(RecordRead {
+        record,
+        volume: record_volume(volume)?,
+        partners: record_partners(partners, kind)?,
+        merge: record_merge(merge, kind)?,
+    })
 }
 
 /// One slot per name in KEYS, holding that key's value or None when absent; refuses an unknown key and a
 /// key given twice.
-fn fields(members: Vec<(String, RecordJsonValue)>) -> Result<[Option<RecordJsonValue>; 10], String> {
-    let mut slots: [Option<RecordJsonValue>; 10] = Default::default();
+fn fields(members: Vec<(String, RecordJsonValue)>) -> Result<[Option<RecordJsonValue>; 11], String> {
+    let mut slots: [Option<RecordJsonValue>; 11] = Default::default();
     for (name, value) in members {
         let Some(i) = KEYS.iter().position(|k| *k == name) else {
             return Err(format!("unknown key {name:?}"));
@@ -105,7 +114,7 @@ fn take_optional_string(slot: Option<RecordJsonValue>, name: &str) -> Result<Opt
     match slot {
         Some(RecordJsonValue::String(s)) => Ok(Some(s)),
         Some(RecordJsonValue::Null) => Ok(None),
-        Some(RecordJsonValue::Strings(_)) => Err(format!("{name} is not a string or null")),
+        Some(_) => Err(format!("{name} is not a string or null")),
         None => Err(format!("missing key {name:?}")),
     }
 }

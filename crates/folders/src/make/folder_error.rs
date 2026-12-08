@@ -1,9 +1,10 @@
 //! Every way making a folder, reading or rewriting what a request folder stands on with read_recorded_base or
 //! rewrite_request_base, making attempt folders with make_attempts, keeping one with keep, dropping them with
 //! drop_attempts, remaking orphan attempt folders with remake_orphans, widening one with need, reading the widenings
-//! with need_records, setting a zone folder's paths with set_zone_paths, moving one with move_folder, removing one
-//! with remove, or measuring, counting unsaved work or sweeping with disk, folder_unsaved, sweep_build or sweep_refs
-//! can be refused.
+//! with need_records, setting a zone folder's paths with set_zone_paths, reading or setting its merge with
+//! read_zone_merge or set_zone_merge, widening or narrowing a folder's cone for one run with widen or narrow,
+//! moving one with move_folder, removing one with remove, or measuring, counting unsaved work or sweeping with disk,
+//! folder_unsaved, sweep_build or sweep_refs can be refused.
 //! A bare type; folder_error_display_tests exercises each variant's text, folder_error_source_tests its source.
 
 use std::path::PathBuf;
@@ -16,11 +17,14 @@ use crate::record::{FolderRecord, RecordError};
 
 /// A refusal from make_zone_folder, make_request_folder, make_request_folder_on, read_recorded_base,
 /// rewrite_request_base, make_attempts, keep, drop_attempts, remake_orphans, need, need_records, set_zone_paths,
-/// move_folder, remove, disk, folder_unsaved, sweep_build or sweep_refs. Debug only: io::Error,
+/// read_zone_merge, set_zone_merge, widen, narrow, move_folder, remove, disk, folder_unsaved, sweep_build or
+/// sweep_refs. Debug only: io::Error,
 /// OplogError and LockError are neither Clone nor Eq.
 #[derive(Debug)]
 pub enum FolderError {
-    /// A zone, partner zone or request name, a sparse path, or an attempt count of 0, the plan refused.
+    /// A zone, partner zone or request name, a sparse path, or an attempt count of 0, the plan refused; for
+    /// set_zone_merge, also a merge with no partners or with a request partner; for widen, also a path not in the
+    /// repository at the folder's commit.
     Plan(PlanError),
     /// The folder record at `path` is not one Wuji writes.
     Record { path: PathBuf, error: RecordError },
@@ -37,7 +41,8 @@ pub enum FolderError {
     /// `path` is already a folder, and its record differs from the one asked for in more than its base and needed
     /// paths; or make_request_folder_on found it the same folder at the same base but recording other partners
     /// (a no-partner call at the zone tip on a folder whose record holds no partners refills as
-    /// make_request_folder does).
+    /// make_request_folder does); or set_zone_merge found a request or attempt folder, or widen or narrow an
+    /// attempt folder.
     DifferentFolder { path: PathBuf, existing: FolderRecord },
     /// `path` is in the way and is not a folder Wuji made.
     NotAFolder { path: PathBuf, reason: String },

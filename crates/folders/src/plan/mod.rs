@@ -10,6 +10,7 @@ mod below_floor_display;
 mod block_bytes;
 mod branch_op;
 mod check_name;
+mod check_partner;
 mod cone_folders;
 mod default_floor_bytes;
 mod floor_check;
@@ -49,6 +50,8 @@ mod branch_op_tests;
 #[cfg(test)]
 mod check_name_tests;
 #[cfg(test)]
+mod check_partner_tests;
+#[cfg(test)]
 mod cone_folders_tests;
 #[cfg(test)]
 mod floor_check_tests;
@@ -72,6 +75,7 @@ pub use below_floor::BelowFloor;
 pub(crate) use block_bytes::block_bytes;
 pub(crate) use branch_op::branch_op;
 pub(crate) use check_name::check_name;
+pub(crate) use check_partner::check_partner;
 pub(crate) use cone_folders::cone_folders;
 pub use default_floor_bytes::DEFAULT_FLOOR_BYTES;
 pub(crate) use floor_check::floor_check;

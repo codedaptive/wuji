@@ -10,9 +10,10 @@ fn other_base_refusal_cases() {
         base: Oid::parse("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa").unwrap(),
         work_order_paths: vec!["src".into()], needed_paths: vec![], parent: Some("zone/z".into()),
     };
-    let p = RequestPartner { zone: "p".into(), tip: Oid::parse("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb").unwrap() };
-    let q = RequestPartner { zone: "q".into(), tip: Oid::parse("cccccccccccccccccccccccccccccccccccccccc").unwrap() };
-    let changed_p = RequestPartner { zone: "p".into(), tip: Oid::parse("dddddddddddddddddddddddddddddddddddddddd").unwrap() };
+    let p = RequestPartner { zone: "p".into(), request: None, tip: Oid::parse("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb").unwrap() };
+    let q = RequestPartner { zone: "q".into(), request: None, tip: Oid::parse("cccccccccccccccccccccccccccccccccccccccc").unwrap() };
+    let changed_p = RequestPartner { zone: "p".into(), request: None, tip: Oid::parse("dddddddddddddddddddddddddddddddddddddddd").unwrap() };
+    let request_p = RequestPartner { request: Some("r2".into()), ..p.clone() };
     let path = Path::new("/tmp/request-folder");
     let partners = vec![p.clone(), q.clone()];
     for (name, base, wanted_partners, expected) in [
@@ -21,6 +22,7 @@ fn other_base_refusal_cases() {
         ("tip", existing.base.clone(), vec![changed_p, q.clone()], "folder"),
         ("order", existing.base.clone(), vec![q.clone(), p.clone()], "folder"),
         ("missing", existing.base.clone(), vec![p.clone()], "folder"),
+        ("request", existing.base.clone(), vec![request_p, q.clone()], "folder"),
     ] {
         let wanted = RecordedBase { base, partners: wanted_partners };
         let result = other_base_refusal(&wanted, &existing, &partners, "req/z/r", path);
