@@ -4,6 +4,21 @@ What each version of Code Chi Wuji does, for the people and agents who use it. V
 
 Versions up to 0.3.0 shipped before the project took the Code Chi Wuji name, with the program under an earlier name. The entries below are written with today's command, `ccwuji`; the verbs, flags, output and exit codes are as each version had them.
 
+## 0.9.0
+
+**A folder can hold the whole tree, and a zone can hold only the root files.**
+
+### Folders
+
+- **`.` is the whole tree.** A zone's paths (`ccwuji init --zone orc=.`) or a request's (`ccwuji folder request --paths .`) may hold `.`, alone or with other paths. Its folder is whole: every file of the commit is checked out, and git keeps no sparse checkout for it. Zone, request and attempt folders may all be whole. A `.` inside a longer path (`a/./b`) is still refused.
+- In a whole folder, `ccwuji need` still records the path it is given but changes no checkout, and `ccwuji folder widen` and `folder narrow` answer already-widened or already-narrowed with the paths `["."]`. `need .` and `folder widen .` are refused (exit 3) by name.
+- For now a zone folder does not change between sparse and whole in place: `ccwuji folder narrow` of a whole zone folder to a sparse cone, and `ccwuji folder refresh` of a sparse zone folder whose new paths hold `.`, are refused (exit 3) with nothing changed.
+- **A zone may have no paths.** `ccwuji init --zone app=`, with nothing after `=`, gives the zone no paths. Its folder holds the top-level files only. An empty path among others (`a,,b` or `a,`) is still refused, and a request still needs at least one path.
+
+### Saving
+
+- A request folder made with `.` has no path outside its request: `ccwuji save` commits root files and new top-level folders there.
+
 ## 0.8.0
 
 **A conflict resolved once is resolved again on its own.**
