@@ -84,9 +84,10 @@ WO-join-10). An agent verb, in a request folder only; in an attempt folder: exit
   this request remaining (AttemptsRemain), next `wait for the harness to keep or drop the attempts`.
 - The snapshot is taken as save takes it (with the configured formatter), so the work is in the snapshot ref before
   anything moves. Files the cap refused are listed, as save lists them, and stay unsaved.
-- The changed paths are save's: those whose entry differs between the snapshot's tree and the request tip's tree.
-  Save's rule is applied to each, as save applies it. A path it refuses is left, with save's why, and never folded;
-  absorb takes no `--path`. None changed: exit 0, `nothing to absorb`, nothing moved.
+- The changed paths are save's: snapshot saved_paths(the request tip's tree, the snapshot's tree). Save's rule is
+  applied to them with snapshot refused_paths, the SaveRule being save's with no named paths (SPEC-snapshot
+  WO-snapshot-3). A path it refuses is left, with save's why, and never folded; absorb takes no `--path`. The paths
+  join may fold are the rest. None changed: exit 0, `nothing to absorb`, nothing moved.
 - join absorb with the record's base, the snapshot's tree and the paths that pass:
   - Absorbed: the folder's index is set to the new tip (gitio set_index); its files are untouched, so what was left
     shows as unsaved. Exit 0, outcome `absorbed`. One line per folded hunk, `folded <path>:<start>,<count> into

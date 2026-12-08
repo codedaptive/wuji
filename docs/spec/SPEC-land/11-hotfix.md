@@ -51,7 +51,7 @@ OriginUnevidenced are as publish's (10).
 - **Push off** (cli `--no-push`), as publish's push off (04): step 1 does not run. A push intent of a hotfix still
   open is refused, nothing changed, next `ccwuji publish-hotfix <commit>`. Step 2 runs as above.
 
-## after_hotfix(git, refs, zones, actor) -> Vec<ZoneMove>
+## after_hotfix(git, refs, zones, actor) -> Result<Vec<ZoneMove>, AfterPublishError>
 After a hotfix no zone was published, so every zone the caller names moves as after_publish moves "every other
 zone" (05): join's replay(merge_base(zone tip, origin), zone tip, origin), one op per zone, a conflicted zone left
 in place and listed. It is after_publish's own zone move (join's replay_mapped), so each op writes and carries the
