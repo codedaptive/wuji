@@ -11,7 +11,8 @@ use gitio::{Git, Oid};
 /// maps each commit, oldest first, to the running tip after it: a commit dropped as empty maps to the running tip
 /// before it, or to `onto` when nothing before it was kept. `tip` is a full ref name (such as `refs/heads/topic`),
 /// read by full name only. The result has the same outcome as replay's for the range (same trees, messages, authors
-/// and chain; commit ids may differ). Conflicted: only the commits before the conflicted one are mapped; the
+/// and chain; commit ids may differ), except that replay fills a conflicted path whose key is remembered and this reads
+/// no remembered resolution. Conflicted: only the commits before the conflicted one are mapped; the
 /// conflicted commit and the remaining commits are not. Checks first that `onto` exists. Writes objects; moves no
 /// ref.
 pub fn replay_mapped(git: &Git, base: &Oid, tip: &str, onto: &Oid) -> Result<MappedReplay, JoinError> {

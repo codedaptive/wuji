@@ -8,7 +8,6 @@ mod read_zone_commits;
 mod record_squash_part;
 mod reorder;
 mod reorder_zone;
-mod replay_one;
 // The module is named after the type it holds, which shares the folder's name.
 #[allow(clippy::module_inception)]
 mod squash_part;

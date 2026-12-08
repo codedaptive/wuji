@@ -4,6 +4,16 @@ What each version of Code Chi Wuji does, for the people and agents who use it. V
 
 Versions up to 0.3.0 shipped before the project took the Code Chi Wuji name, with the program under an earlier name. The entries below are written with today's command, `ccwuji`; the verbs, flags, output and exit codes are as each version had them.
 
+## 0.8.0
+
+**A conflict resolved once is resolved again on its own.**
+
+### Joining
+
+- **Remembered resolutions.** `ccwuji resolve` records each file it resolves under the three versions that conflicted (base, ours and theirs), in `<git common dir>/wuji/resolutions/`. A later join of a request or `ccwuji folder release`, or the rest of that join's replay after the next resolve, fills a conflicted file whose three versions match a record with the remembered contents instead of stopping on it.
+- A file added on both sides or deleted on one has no record and stays conflicted, a resolution that deletes the file records nothing, and a record whose contents git has since pruned is ignored, never an error.
+- Only a request's own join reads the records. `ccwuji absorb`, the zone moves after a publish and `ccwuji squash --fix` or `--without` read none, so a landing never fills a conflict from them. `ccwuji undo` of a resolve leaves its records, so the next join fills the same files again.
+
 ## 0.7.0
 
 **A zone's squash can take one fix, or leave out work that waits.**

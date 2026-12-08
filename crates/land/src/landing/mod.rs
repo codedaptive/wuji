@@ -55,6 +55,7 @@ mod landing_state;
 mod landing_state_error;
 mod landing_state_error_display;
 mod landing_state_error_source;
+mod landing_state_member;
 mod landing_state_members;
 mod landing_state_path;
 mod landing_status;
@@ -140,6 +141,8 @@ mod landing_applied_tests;
 mod landing_state_error_display_tests;
 #[cfg(test)]
 mod landing_state_error_source_tests;
+#[cfg(test)]
+mod landing_state_member_tests;
 #[cfg(test)]
 mod landing_state_members_tests;
 #[cfg(test)]

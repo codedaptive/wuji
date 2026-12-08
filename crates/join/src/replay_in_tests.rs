@@ -123,7 +123,19 @@ fn available_and_conflicted_returns_the_fallbacks_conflict() {
             files: vec![PathBuf::from("x.txt")],
         })
     );
-    assert_eq!(calls(&git)[4], FakeCall::RevList { base: oid(BASE), tip: oid(TIP_OID) });
+    assert_eq!(
+        calls(&git),
+        vec![
+            FakeCall::RevParse(ONTO.to_string()),
+            FakeCall::ReadRef("refs/heads/topic".to_string()),
+            FakeCall::ReplayAvailable,
+            FakeCall::Replay { onto: oid(ONTO), base: oid(BASE), tip_ref: "refs/heads/topic".to_string() },
+            FakeCall::RevList { base: oid(BASE), tip: oid(TIP_OID) },
+            FakeCall::CommitInfo(oid(A)),
+            FakeCall::MergeTree { attr_source: oid(ONTO), merge_base: Some(oid(BASE)), ours: oid(ONTO), theirs: oid(A) },
+            FakeCall::TreeEntryTyped { tree: oid(BASE), path: PathBuf::from("x.txt") },
+        ]
+    );
 }
 
 #[test]

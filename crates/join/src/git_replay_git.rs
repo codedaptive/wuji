@@ -2,8 +2,11 @@
 //! gitio's attr_source. No unit test: it only runs git; integration tests of `replay` are to cover it.
 
 use crate::replay_git::ReplayGit;
-use gitio::{CommitInfo, Git, GitError, MergeTreeOutcome, Oid, Person, ReplayOutcome, TreeWithPathsAnswerError};
-use std::path::PathBuf;
+use gitio::{
+    CommitInfo, Git, GitError, MergeTreeOutcome, Oid, Person, ReplayOutcome, TreeEntryError, TreeEntryKind,
+    TreeWithPathsAnswerError,
+};
+use std::path::{Path, PathBuf};
 
 impl ReplayGit for Git {
     fn replay_available(&self) -> Result<bool, GitError> {
@@ -54,5 +57,25 @@ impl ReplayGit for Git {
 
     fn tree_with_paths_answered(&self, base: &Oid, from: &Oid, paths: &[PathBuf]) -> Result<Oid, TreeWithPathsAnswerError> {
         Git::tree_with_paths_answered(self, base, from, paths)
+    }
+
+    fn tree_entry_typed(&self, tree: &Oid, path: &Path) -> Result<Option<Oid>, TreeEntryError> {
+        Git::tree_entry_typed(self, tree, path)
+    }
+
+    fn tree_entry_kind(&self, tree: &Oid, path: &Path) -> Result<Option<TreeEntryKind>, GitError> {
+        Git::tree_entry_kind(self, tree, path)
+    }
+
+    fn tree_with_blobs(&self, base: &Oid, blobs: &[(String, Oid)]) -> Result<Oid, GitError> {
+        Git::tree_with_blobs(self, base, blobs)
+    }
+
+    fn common_dir(&self) -> Result<PathBuf, GitError> {
+        Git::common_dir(self)
+    }
+
+    fn object_bytes(&self, ids: &[Oid]) -> Result<Vec<Vec<u8>>, GitError> {
+        Git::object_bytes(self, ids)
     }
 }

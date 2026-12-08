@@ -9,7 +9,8 @@
   squash is found on origin's first-parent line by its own trailers, so the order of the calls does not matter.
   No change to after_publish.
 - The publishing zone: its tip == the published squash's Wuji-Squash-Of -> one op puts `zone/<zone>` on origin.
-  It moved since (requests joined after the squash): replay(squash-of, tip, origin) and one op moves it there.
+  It moved since (requests joined after the squash): join's replay_mapped(squash-of, tip, origin) and one op moves
+  it there.
   Squash-of no longer in the zone (an earlier after_publish replayed the zone, as with an older reviewed squash): the
   source is its replayed counterpart, read from `refs/wuji/replayed/<zone>/<squash-of>`; the replay starts there.
 - Replay records: every op that moves a zone by a replay writes
@@ -25,9 +26,11 @@
 - Older squash: the source is compared only with the zone's newest earlier squash; at or behind
   it: Current. A source not behind it, or one whose object is gone with no record held: SquashOfNotInZone, nothing
   moved (refuse, never guess).
-- Every other zone: join's replay(merge_base(old origin, tip), tip, origin), `--attr-source=<origin>`; clean: one op
-  moves the zone branch. Conflicted (any zone, the publishing one included): the zone is not moved, its records
-  are neither written nor deleted, and it is listed with its files; its next publish deletes them.
+- Every other zone: join's replay_mapped(merge_base(old origin, tip), tip, origin), `--attr-source=<origin>`; clean:
+  one op moves the zone branch. Conflicted (any zone, the publishing one included): the zone is not moved, its
+  records are neither written nor deleted, and it is listed with its files; its next publish deletes them. Every
+  replay here is replay_mapped, commit by commit, and like every land replay it applies no remembered resolutions
+  (SPEC-join WO-join-5).
 - These zone moves rewrite unproven commits only; nothing reachable from origin is touched.
 - Each ZoneMove names the zone, old and new tip, and the open requests (from the caller's list) whose
   base is no longer the zone tip: they will rebase at their next join. Request folders are not moved here.

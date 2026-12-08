@@ -15,4 +15,9 @@ pub(crate) enum FakeCall {
     MergeTree { attr_source: Oid, merge_base: Option<Oid>, ours: Oid, theirs: Oid },
     CommitTree { tree: Oid, parents: Vec<Oid>, message: String, author: Option<Person>, committer: Option<Person> },
     TreeWithPaths { base: Oid, from: Oid, paths: Vec<PathBuf> },
+    TreeEntryTyped { tree: Oid, path: PathBuf },
+    TreeEntryKind { tree: Oid, path: PathBuf },
+    TreeWithBlobs { base: Oid, blobs: Vec<(String, Oid)> },
+    CommonDir,
+    ObjectBytes(Vec<Oid>),
 }
