@@ -88,6 +88,8 @@ mod read_resolution;
 mod read_sides;
 mod rebase_op;
 mod rebased;
+mod record_and_finish;
+mod record_and_pause;
 mod recorded_base;
 mod recorded_base_type;
 mod record_resolutions;

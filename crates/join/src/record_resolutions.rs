@@ -1,5 +1,8 @@
 //! record_resolutions: a resolve's resolutions recorded in the remembered-resolutions store (SPEC-join WO-join-5).
-//! resolve_on_base calls it once the round's trees are built, so a resolve refused while building them records nothing.
+//! resolve_on_base calls it after its continued replay, once the round is accepted: paused again, before writing the
+//! new pause; clean, once the folder tree is built and before the final op. A resolve refused before that point
+//! records nothing; a refusal after it leaves the entries (a repeat records them again, but after a refused
+//! final op it finishes from the saved state without recording).
 //! No unit test: it writes the store's real files. The integration tests in tests/resolution/remembered.rs cover it:
 //! the entry written for the same three blobs, nothing for a path added on both sides or for a resolution that
 //! deletes the path.

@@ -20,7 +20,8 @@ use std::path::{Path, PathBuf};
 ///
 /// Any object_bytes error on the remembered blob reads as unknown, not as a failure: the pinned ccvcslib answers a
 /// missing object and a broken git alike (ccvcslib git_stored_contents.rs:17-18, Failed), the spec asks only that a
-/// blob the repository lacks be unknown, and a real git failure still surfaces at replay's next git call.
+/// blob the repository lacks be unknown, and a real git failure still surfaces at a later git call (resolve's record
+/// at the earliest).
 pub(crate) fn fill_remembered(
     git: &impl ReplayGit,
     parent: &Oid,
