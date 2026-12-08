@@ -38,7 +38,7 @@ pub const VERBS: &[VerbSpec] = &[
         lock: LockNeed::NoLock,
         needs_config: false,
         usage: "ccwuji init --actor <name> --origin <branch> --integration <branch> --remote <name> \
-                [--zone <zone>=<path>[,<path>...]]... [--root-file <path>]... [--build-dir <path>]... \
+                [--zone <zone>=[<path>[,<path>...]]]... [--root-file <path>]... [--build-dir <path>]... \
                 [--cap-bytes <n>] [--floor-bytes <n>] [--formatter <word>]... [--formatter-timeout <seconds>] \
                 [--require-land <name>[|<name>...]]... [--require-publish <name>[|<name>...]]... \
                 [--require-hotfix <name>[|<name>...]]... \

@@ -43,6 +43,22 @@ fn need_bad_or_absent_paths_refuse_before_record_cone_or_refs_change() {
 }
 
 #[test]
+fn need_dot_is_refused_by_name_as_the_whole_tree() {
+    for path in [".", "./"] {
+        let n = Need::new();
+        let old = before(&n.f, &n.folder);
+        let cone = n.f.git.sparse_list(&n.folder).unwrap();
+        let report = n.report(&["--json", "need", path], 3, "refused");
+        assert_eq!(before(&n.f, &n.folder), old, "{path}");
+        assert_eq!(n.f.git.sparse_list(&n.folder).unwrap(), cone, "{path}");
+        assert!(!n.f.lock_path().exists(), "{path}");
+        assert_eq!(report.lines(), "\".\" is the whole tree; need adds one path inside it", "{path}");
+        assert_eq!(report.text("owner"), "this request", "{path}");
+        assert_eq!(report.text("next"), "ccwuji need <a path inside the repository>", "{path}");
+    }
+}
+
+#[test]
 fn need_live_join_and_folders_locks_refuse_without_changing_the_record() {
     // Real live parent lock -> child need; both outer join and inner folders lock refusal paths.
     for name in [LockName::Join("core".into()), LockName::Folders] {
