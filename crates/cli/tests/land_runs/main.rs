@@ -1,4 +1,4 @@
-//! squash (with and without --message), withdraw, re-review, back-out, publish (with and without --no-push) and the
+//! squash (with and without --message, and with --fix or --without), withdraw, re-review, back-out, publish (with and without --no-push) and the
 //! land flow and commit-files (including hooks) through the built ccwuji binary, against throwaway
 //! repositories with real Git.
 #[allow(dead_code)]
@@ -9,6 +9,7 @@ mod json;
 mod support;
 mod require_none_rule;
 mod run_squash_tests;
+mod run_squash_part_tests;
 mod run_rereview_tests;
 mod run_rereview_savings_tests;
 mod run_rereview_same_patch_tests;
