@@ -3,6 +3,7 @@
 
 mod admin_dir_of;
 mod baseline_query;
+mod blob_entry_kind;
 mod commit_info;
 mod commit_info_from_details;
 mod entry_kind;
@@ -68,8 +69,10 @@ mod git_system_version;
 mod git_toplevel;
 mod git_trailers;
 mod git_tree_entry;
+mod git_tree_entry_kind;
 mod git_tree_entry_typed;
 mod git_tree_of_files;
+mod git_tree_with_blobs;
 mod git_tree_with_paths_answered;
 mod git_update_refs;
 mod git_update_refs_labelled;
@@ -129,6 +132,8 @@ mod system_version;
 mod tree_entry_blob;
 mod tree_entry_error;
 mod tree_entry_error_display;
+mod tree_entry_kind;
+mod tree_entry_kind_from_revision_entry_kind;
 mod tree_with_paths_answer_error;
 mod tree_with_paths_answer_error_display;
 mod tree_with_paths_answer_from_vcs;
@@ -177,6 +182,7 @@ pub use replay_outcome::ReplayOutcome;
 pub use status_paths::StatusPaths;
 pub use system_version::SystemVersion;
 pub use tree_entry_error::TreeEntryError;
+pub use tree_entry_kind::TreeEntryKind;
 pub use tree_with_paths_answer_error::TreeWithPathsAnswerError;
 pub use tree_with_paths_refusal::TreeWithPathsRefusal;
 pub use update_refs_outcome::UpdateRefsOutcome;
@@ -185,6 +191,8 @@ pub use worktree::Worktree;
 
 #[cfg(test)]
 mod admin_dir_of_tests;
+#[cfg(test)]
+mod blob_entry_kind_tests;
 #[cfg(test)]
 mod commit_info_from_details_tests;
 #[cfg(test)]
@@ -285,6 +293,8 @@ mod tree_entry_blob_tests;
 mod tree_entry_error_display_tests;
 #[cfg(test)]
 mod tree_entry_error_tests;
+#[cfg(test)]
+mod tree_entry_kind_from_revision_entry_kind_tests;
 #[cfg(test)]
 mod tree_with_paths_answer_error_display_tests;
 #[cfg(test)]
