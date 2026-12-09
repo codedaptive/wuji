@@ -1,5 +1,5 @@
 use std::fs;
-use super::set_aside_support::{stdout, Fixture};
+use super::set_aside_support::{git, stdout, Fixture};
 use crate::json::{self, Value};
 
 const BRANCH: &str = "refs/heads/req/core/task";
@@ -14,7 +14,7 @@ fn drop_case(unsaved: bool, gone: bool, flag_first: bool) {
     if unsaved { fs::write(f.request.join("src/file"), b"unsaved work\n").unwrap(); }
     if gone { fs::remove_dir_all(&f.request).unwrap(); }
     let path = f.request.to_str().unwrap();
-    let args = if flag_first { vec!["folder", "remove", "--drop", path] } else { vec!["folder", "remove", path, "--drop"] };
+    let args = if flag_first { ["folder", "remove", "--drop", path] } else { ["folder", "remove", path, "--drop"] };
     let out = f.run(&f.repo.path, &args);
     let report = json::check(out, "folder", 0, "dropped");
     let listed = f.git.repo.canonicalize().unwrap().join("request-folder");
@@ -108,5 +108,82 @@ fn drop_duplicate_flag_is_usage() {
     assert!(f.request.exists());
     assert_eq!(f.git.read_ref(BRANCH).unwrap(), tip);
     assert_eq!(f.git.read_ref(&snap()).unwrap(), snapshot);
+    assert!(f.git.list_refs("refs/wuji/dropped/").unwrap().is_empty());
+}
+
+#[test]
+fn drop_snapshot_cap_refuses_before_snapshot() {
+    let f = Fixture::with_cap(false, 16);
+    fs::write(f.request.join("src/file"), b"saved work\n").unwrap();
+    json::check(f.run(&f.request, &["save", "Save work"]), "save", 0, "saved");
+    let tip = f.git.read_ref(BRANCH).unwrap().unwrap();
+    assert_ne!(Some(tip.clone()), f.git.read_ref("refs/heads/zone/core").unwrap());
+    git(&f.repo.path, &["update-ref", "-d", &snap()]);
+    fs::write(f.request.join("src/oversized"), b"0123456789abcdefX").unwrap();
+    let report = json::check(f.run(&f.repo.path, &["folder", "remove", f.request.to_str().unwrap(), "--drop"]), "folder", 3, "refused");
+    let lines = report.lines();
+    assert!(lines.contains("src/oversized"), "{lines}");
+    assert!(lines.contains("16"), "{lines}");
+    assert_eq!(f.git.read_ref(BRANCH).unwrap(), Some(tip));
+    assert_eq!(f.git.read_ref(&snap()).unwrap(), None);
+    assert_eq!(fs::read(f.request.join("src/oversized")).unwrap(), b"0123456789abcdefX");
+    assert!(f.git.list_refs("refs/wuji/dropped/").unwrap().is_empty());
+}
+
+#[test]
+fn drop_attempt_folder_refused_without_changes() {
+    let f = Fixture::new(false);
+    f.attempts();
+    let attempt = f.tries.join("try-1");
+    let branch = "refs/heads/try/core/task/1";
+    let tip = f.git.read_ref(branch).unwrap();
+    let request_tip = f.git.read_ref(BRANCH).unwrap();
+    let snapshot = f.git.read_ref(&snap()).unwrap();
+    let bytes = fs::read(attempt.join("src/file")).unwrap();
+    json::check(f.run(&f.repo.path, &["folder", "remove", attempt.to_str().unwrap(), "--drop"]), "folder", 3, "refused");
+    assert_eq!(f.git.read_ref(branch).unwrap(), tip);
+    assert_eq!(f.git.read_ref(BRANCH).unwrap(), request_tip);
+    assert_eq!(f.git.read_ref(&snap()).unwrap(), snapshot);
+    assert_eq!(fs::read(attempt.join("src/file")).unwrap(), bytes);
+    assert!(f.git.list_refs("refs/wuji/dropped/").unwrap().is_empty());
+}
+
+#[test]
+fn drop_missing_request_branch_refused() {
+    let f = Fixture::new(false);
+    let snapshot = f.git.read_ref(&snap()).unwrap();
+    git(&f.repo.path, &["update-ref", "-d", BRANCH]);
+    let report = json::check(f.run(&f.repo.path, &["folder", "remove", f.request.to_str().unwrap(), "--drop"]), "folder", 3, "refused");
+    assert!(report.strings("lines").contains(&format!("the branch {BRANCH} does not exist")));
+    assert!(f.request.exists());
+    assert_eq!(f.git.read_ref(BRANCH).unwrap(), None);
+    assert_eq!(f.git.read_ref(&snap()).unwrap(), snapshot);
+    assert!(f.git.list_refs("refs/wuji/dropped/").unwrap().is_empty());
+}
+
+#[cfg(unix)]
+#[test]
+fn drop_unreachable_folder_refused_without_changes() {
+    use std::os::unix::fs::PermissionsExt;
+    let f = Fixture::new(false);
+    let parent = f.repo.path.join("shut");
+    fs::create_dir(&parent).unwrap();
+    let request = parent.join("other");
+    json::check(f.run(&f.repo.path, &["folder", "request", "core", "other", request.to_str().unwrap(), "--paths", "src"]), "folder", 0, "made");
+    let branch = "refs/heads/req/core/other";
+    let tip = f.git.read_ref(branch).unwrap();
+    let snapshot = folders::plan::snap_ref("core", "other").unwrap();
+    let before = f.git.read_ref(&snapshot).unwrap();
+    fs::set_permissions(&parent, fs::Permissions::from_mode(0o000)).unwrap();
+    let inaccessible = fs::metadata(&request).unwrap_err().kind();
+    let output = f.run(&f.repo.path, &["folder", "remove", request.to_str().unwrap(), "--drop"]);
+    // Readable again before any assert, so the throwaway repository can be removed whatever the outcome.
+    fs::set_permissions(&parent, fs::Permissions::from_mode(0o755)).unwrap();
+    assert_eq!(inaccessible, std::io::ErrorKind::PermissionDenied);
+    let report = json::check(output, "folder", 3, "refused");
+    assert!(report.lines().contains("nothing changed"));
+    assert!(request.exists());
+    assert_eq!(f.git.read_ref(branch).unwrap(), tip);
+    assert_eq!(f.git.read_ref(&snapshot).unwrap(), before);
     assert!(f.git.list_refs("refs/wuji/dropped/").unwrap().is_empty());
 }

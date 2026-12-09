@@ -16,6 +16,10 @@ pub struct Fixture {
 
 impl Fixture {
     pub fn new(receipts: bool) -> Self {
+        Self::with_cap(receipts, snapshot::DEFAULT_SIZE_CAP)
+    }
+
+    pub fn with_cap(receipts: bool, cap_bytes: u64) -> Self {
         let repo = TestRepo::new().unwrap();
         let tmp = OwnDir::new();
         fs::create_dir_all(repo.path.join("src/build")).unwrap();
@@ -31,7 +35,7 @@ impl Fixture {
             origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
             zones: BTreeMap::from([("core".into(), ZoneConfig { paths: vec!["src".into()] })]),
             root_files: vec!["check.receipt".into()], build_dirs: vec!["build".into()],
-            cap_bytes: snapshot::DEFAULT_SIZE_CAP, floor_bytes: 0, formatter: None,
+            cap_bytes, floor_bytes: 0, formatter: None,
         };
         let rule: &[&str] = if receipts { &["--require-none", "--receipts", "check.receipt"] } else { &["--require-none"] };
         write_fixture_rule(&repo.path, &config, rule).unwrap();
