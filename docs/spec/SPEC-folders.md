@@ -40,7 +40,7 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
     is. A folder is then whole when the paths its record names hold `.`, so only a step that writes the record may
     change it. A change from sparse to whole in place is refused, and so is narrow of a whole folder to a cone without
     `.`, since narrow writes no record. set_zone_paths writes the record, so it may still make a whole zone folder
-    sparse. Each refusal names the folder and changes nothing (Coord-folders #10500).
+    sparse. Each refusal names the folder and changes nothing.
 - **A zone may have no paths** (ADR 0054). A zone folder's list may be empty: a zone whose config paths are `[]`, in
   a repository with no root files. make_zone_folder, set_zone_paths and narrow then set git's empty cone, which holds
   the top-level files only, as fill_folder already sets an empty git cone. A request or attempt folder still needs at
@@ -126,7 +126,7 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   it stands (SPEC-gitio "An untracked file the move would write as it is", ADR 0067), so MoveRefused names only the
   paths still in the way. A save, join or resolve that finishes a pending move goes through over such a file, and
   so do a zone folder's move after a publish and a fill.
-- **The files move inside the op** (Kong via Orc #11230). With the branch at `old`, the folder-move op is applied by
+- **The files move inside the op.** With the branch at `old`, the folder-move op is applied by
   oplog's public step form (apply_protected_with_step, no protected refs, no values) with the files-and-index move
   as its step, so `oplog` is held from the intent through the ref move (SPEC-oplog WO-oplog-1, ADR 0055). A held
   `oplog` then refuses before any file moves. A files move git refuses closes the op failed as step-refused, with

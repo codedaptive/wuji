@@ -103,7 +103,7 @@
 - Every verb that moves a ref: take the lock it needs (`join-<zone>`, `land` or `folders`) through oplog with_lock,
   run recover, then act. A held lock: exit 4, naming the holder and since when (`folders` only after its wait,
   SPEC-oplog WO-oplog-3). The log's own lock `oplog` (ADR 0055), which every verb that writes the log takes last,
-  is the same: held past its short wait, exit 4 in every verb, naming the holder and since when (cli #11216).
+  is the same: held past its short wait, exit 4 in every verb, naming the holder and since when.
   When a later op of a verb that runs several (join, save, land) meets a held lock, the
   verb first reports what its earlier ops already moved, as its other late refusals do; "nothing moved" is said
   only of the refused op.

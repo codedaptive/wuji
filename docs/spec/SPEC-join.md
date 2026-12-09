@@ -51,7 +51,7 @@ stops after a rebase.
     01) and join keeps depending on gitio and oplog alone. join exports the settle as one public step; land runs
     it after its own merge_tree (would_merge, the squash, the landing merge). absorb passes none: it is no merge
     onto a moved side (WO-join-10). resolve's continued replay gets the matcher from its caller each run, never
-    from the saved join state (Coord-join #11154).
+    from the saved join state.
   - As built (ADR 0064): join's merges take a `Receipts` matcher and answer `Settled<answer>`, the answer and the
     paths settled, each once, in the order first settled. The public step is `settle_receipts(git, onto, outcome,
     receipts)`: `outcome` a merge_tree outcome whose ours is the commit `onto`; every matched conflicted path takes

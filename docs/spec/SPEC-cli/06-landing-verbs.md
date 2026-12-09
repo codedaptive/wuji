@@ -25,7 +25,7 @@
 | `ccwuji bisect <last pass> <failed> --timeout <s> -- <command>...` | land bisect | 0 with the culprit; 3 not found |
 | `ccwuji backup` / `restore-backup <host>` | land backup / restore_backup | 0; backup's IntentOpen (an open land-backup intent with this run's key, so nothing was pushed): 3 refused, naming the op id, owner this repository's backup, next `ccwuji backup`, whose fresh run settles leftover intents first (SPEC-land 08) |
 
-- **git failing inside the op log** (Coord-cli #10645, #10656). In every report built by land_error_report or
+- **git failing inside the op log.** In every report built by land_error_report or
   squash_error_report (land, squash with its `--fix` and `--without` forms, withdraw, backup, back-out, publish,
   would-merge, commit-files, after-publish), an OplogError::Git (exit 5), whether from a read, a check before the
   intent or the ref transaction, prints `git failed inside the op log`, then one line

@@ -10,7 +10,8 @@
   - SPEC-cli 01: the config key `receipts` and `--receipts`. SPEC-join WO-join-1 "Receipts": a conflict on a
     receipt path settles to the onto side in every merge. SPEC-land 01 points to it.
   - SPEC-oplog WO-oplog-3: a held `folders` is waited for, up to 120 seconds.
-  - SPEC-land 06 "Chained hooks" and SPEC-cli 06's guard rows: `guard install --chain`.
+  - SPEC-land 06 "Chained hooks" and SPEC-cli 06's guard rows: `guard install --chain`; SPEC-land 06 again
+    2026-12-09: a hook with no worktree resolves the chain against the git dir.
 
 ## Why
 - **The zone folder lagged its branch.** join's fast-forward moved `zone/<z>` with the zone folder checked out on
@@ -32,5 +33,23 @@
   Wuji writes no git config (ccvcslib has no question for it), so setup points core.hooksPath at a shared folder
   and install chains to the old one. guard-hook runs the repository's hook after allowing, so the repository's
   rules still hold under the guard.
+- **Refined 2026-12-09: a hook with no worktree** (creator #11658, Orc-Wuji #11660 with its pick, taken; SPEC-land
+  06 "Chained hooks").
+  - In moot every ref transaction run in the bare store aborted: guard-hook allowed it, then read the worktree top
+    to resolve the chain (cli run_chain.rs:39), and git has none there, so it failed with exit 5. The spec said only
+    "the top of the worktree the hook runs in", which a bare repository lacks.
+  - A hook with no worktree now resolves a relative chain against the git dir. That is where git runs the hook and
+    where it reads a relative core.hooksPath, so the chain stands where the repository's own hooks folder would
+    have. ccvcslib's q47 already resolves core.hooksPath so in a bare repository. Checked on git 2.56: a ref
+    transaction run in the store or pushed into it runs the hook with the store as its folder, and `rev-parse
+    --show-toplevel` fails there; in a linked worktree the hook runs at the top, which git names. A push received
+    into a non-bare repository runs the hook in its `.git` with GIT_DIR=., and git then names that folder as the
+    top, so the chain lands on the git dir there too, with no change.
+  - Given `--git-dir` from another folder, git runs the hook in the caller's folder and reads a relative
+    core.hooksPath under it. The chain does not follow: a file in whatever folder the caller stands in is not the
+    repository's hook, so the git dir holds wherever git was started.
+  - An absolute chain needs no top, so nothing is read for it; before, a bare store failed even with one. Any other
+    failure to read the top or the git dir stays a Git failure (exit 5). install and guard_status still resolve
+    the chain against the worktree they run in.
 - **Not taken:** creator's side note on `show` failing for a published change. That text is codeteam-land's
   (land_v55/unknown_revision.py), not Wuji's; Wuji has no `show` verb.
