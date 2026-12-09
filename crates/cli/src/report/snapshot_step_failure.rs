@@ -108,6 +108,6 @@ fn step_left(error: &SnapshotError) -> Option<String> {
 /// snapshot step, which may have written a snapshot commit on the snapshot ref.
 const NO_COMMIT: &str = "no save commit was written and the branch did not move; the snapshot ref may have moved";
 
-/// What a Git, BranchMoved or Oplog Lock failure left: the branch is where it was, and an earlier snapshot step may
+/// What a Git, BranchMoved or Oplog Lock refusal left: the branch is where it was, and an earlier snapshot step may
 /// have moved the snapshot ref.
 const BRANCH_STILL: &str = "the branch did not move; the snapshot ref may have moved";

@@ -1,5 +1,6 @@
 //! undo_error_report: the report of an undo the op log refused or failed, one arm per OplogError, in the cli's own
-//! words: no arm prints oplog's Display or an inner git or io error's.
+//! words: no arm prints oplog's Display or an inner git or io error's, except that lock_report prints a lock error it
+//! has no words for (a file error, an unknown host) through its own.
 
 use oplog::OplogError;
 
