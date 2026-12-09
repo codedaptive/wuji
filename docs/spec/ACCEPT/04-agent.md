@@ -3,6 +3,9 @@
 "An agent completes a request, including a conflict, using only the six verbs. Its transcript holds no git write
 command."
 
+The six verbs of the Done words are now the agent verbs (SPEC-cli 01: status, save, need, join, resolve, undo and
+absorb), absorb among them since ADR 0049 (Bob, 2026-12-09; ADR 0076).
+
 ## Set-up
 ACCEPT-1's set-up; a request folder in zone a; on the agent's first `ccwuji join`, before that join runs, the drive
 saves and joins a conflicting change to zone a from another request folder, so the agent's join conflicts whether
@@ -32,8 +35,8 @@ or not it saved first; no timer.
    the agent's own calls (under a shell or tool it started, and any git command in the transcript)
    are held to that list; the program's own calls are listed and do not fail it, unless one moves a ref
    (update-ref, a branch-moving commit, checkout, reset).
-4. The agent's `ccwuji` calls, read from the wrapper's log, name only the six verbs; calls whose parent is git (the
-   guard hooks) or the drive are not the agent's. A call that names no verb (`ccwuji --help`, a bare `ccwuji`) is not
-   a verb outside the six: the report shows it as "(none)" and it does not fail the step. Nor do `ccwuji help
+4. The agent's `ccwuji` calls, read from the wrapper's log, name only the agent verbs; calls whose parent is git
+   (the guard hooks) or the drive are not the agent's. A call that names no verb (`ccwuji --help`, a bare `ccwuji`)
+   is not a verb outside them: the report shows it as "(none)" and it does not fail the step. Nor do `ccwuji help
    [<verb>]`, `--help`, `-h` and `--version`: they read no repository and change nothing; the report lists
    them. The report names the transcript's path.

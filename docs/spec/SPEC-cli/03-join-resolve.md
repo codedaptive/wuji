@@ -54,6 +54,12 @@
    index still holds the op's old tip's tree; any other index is left as it is, and `ccwuji save` sets it to HEAD's
    tree (SPEC-snapshot WO-snapshot-3). A stalled undo of an absorb gives next `ccwuji undo`, as any undo's stall
    does (02), and undo's already-undone answer finishes it.
+   A keep's move (05 `folder keep`, ADR 0073) is one more kind: the last mover a `folder-keep` op, which moved the
+   request branch from its old tip to the kept attempt's tip. It is finished as a plain rebase's is, by move_folder
+   from that old tip to that new one, with no recorded folder tree, so git's two-tree move refuses rather than
+   overwrite a file. The record's base is not rewritten: the kept commits sit on the request's old tip, whose base
+   stands. status gives next `ccwuji save` for it (02), and save, join, absorb and undo each finish it first, as does
+   a repeat of `ccwuji folder keep <k>`. An undo of a keep is none of these kinds.
 
 ## ccwuji resolve
 - First run in a paused join: join resolve writes the conflicted files with markers into the folder; paths it

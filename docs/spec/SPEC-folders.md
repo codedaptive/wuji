@@ -203,8 +203,8 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   - Not dropped, with nothing changed, while an open request folder's record names this request as a partner
     (WO-folders-7). That is an answer, not a FolderError, so cli's matches on FolderError stand: Dropped is
     `Kept {branch, snapshot}`, `Nothing` (joined, and saved or gone with no snapshot to keep: remove's) or
-    `PartnerOf {folders}`, naming each. Every request folder git lists counts, whatever its presence: a gone one's record and branch stand. Dropped,
-    this request's branch would be gone, and that request's next join would read the partner as its zone's tip
+    `PartnerOf {folders}`, naming each. Every request folder git lists counts, whatever its presence: a gone
+    one's record and branch stand. Dropped, this request's branch would be gone, and that request's next join would read the partner as its zone's tip
     (SPEC-join WO-join-6, `joined or gone`), so this request's work would leave its base unannounced. The next step
     is `ccwuji folder release` of each present one, or dropping it first (a gone one only so).
   - A paused join is no refusal. Its state lives in the folder's git dir and goes with the folder, and the request
@@ -329,9 +329,12 @@ torn down are separate questions. Only the second removes anything, and only on 
   alone. Every Wuji teardown (remove, sweep, keep, drop_attempts) deletes that file just before git removes the
   worktree, and writes it back when git refuses. A folder made before this order has no lock file, and git may
   prune it as before.
-- **remove** (WO-folders-5). Present: as before. Gone: there is no saved check, since no files remain to lose. The
-  record and the lock file are found at the entry's `admin_dir` (SPEC-gitio worktree_list), since the folder
-  cannot be asked; the branch must be joined as for a present folder, and then the teardown below runs.
+- **remove** (WO-folders-5). Present: as before. Gone: no files remain to check, but the last snapshot may hold work
+  the branch lacks (ADR 0074). When the snapshot ref exists and its tree differs from the branch tip's tree, remove
+  refuses with NotRemovedUnsaved (no refused files, no new variant, so cli's matches stand), nothing changed; the
+  drop keeps that snapshot (WO-folders-5 "Drop"). Otherwise the record and the lock file are found at the entry's
+  `admin_dir` (SPEC-gitio worktree_list), since the folder cannot be asked; the branch must be joined as for a
+  present folder, and then the teardown below runs.
   Unreachable: refused (FolderUnreachable, naming the folder and why), nothing changed.
 - **sweep_refs.** Every worktree git lists keeps its branch, whatever its presence, as before, with one exception:
   the picks count the branch of each listed Wuji folder that is Gone and joined as free, so its branch and snapshot
@@ -339,7 +342,10 @@ torn down are separate questions. Only the second removes anything, and only on 
   order below) before the refs move. The step takes them in turn and stops at the first whose removal git refuses;
   its error names that folder, the op closes failed with no ref moved, and the next sweep finishes the folders
   already torn down by the ordinary rule, since their branches then have no worktree. Each Unreachable folder is
-  answered by name with its why, and nothing of it is touched.
+  answered by name with its why, and nothing of it is touched. A Gone, joined folder whose snapshot ref's tree
+  differs from its branch tip's is not counted free, as remove refuses it (ADR 0074): its entry, branch and snapshot
+  ref stay, and it is answered by name in SweptRefs' `held` [{path, why}], an added field, with why `its last
+  snapshot holds work its branch lacks`.
 - **Which folder.** A gone folder cannot answer for its repository, so the caller's git is the store of the
   repository the verb runs in. The entry is the `worktree_list` entry whose root equals the given path made
   absolute and read as gitio reads a relative `gitdir` (the longest existing prefix canonicalized, the missing rest
@@ -410,7 +416,9 @@ torn down are separate questions. Only the second removes anything, and only on 
     partly deleted) is deleted by sweep_set_aside, and one whose op is open is left alone.
   - ZIT (folders zone): a made folder carries the lock file, and its entry survives `git worktree prune` with the
     folder moved away. A folder deleted by hand is removed as gone, its op values naming the evidence, and sweep
-    tears down a gone, joined folder in one op. A folder whose record names another volume, and one whose parent
+    tears down a gone, joined folder in one op. One whose last snapshot differs from its branch tip is refused by
+    remove (NotRemovedUnsaved) and held by sweep, its branch and snapshot ref kept (ADR 0074). A folder whose
+    record names another volume, and one whose parent
     refuses reading (Unix, mode 000), are unreachable: remove refuses, sweep names them, nothing changes. git
     refusing a present folder's removal leaves its lock file in place.
 

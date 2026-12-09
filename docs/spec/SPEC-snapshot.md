@@ -59,11 +59,13 @@ gitio, oplog.
   WO-folders-1), and `./src` in a record is not a state Wuji writes (ADR 0062).
 - **Named paths only** (ADR 0058). `named` not empty: the commit's tree is the built-on commit's tree with only
   the named paths, and what is under a named folder, taken from the snapshot's tree (added, changed or removed).
-  Only those are checked (and pass, being named); every other path is neither checked nor committed. The index is
+  Only those are checked; every other path is neither checked nor committed. Each passes the outside check, being
+  named or under a named path. The pattern check passes only a path named exactly: a path under a named folder
+  still meets `refuse` (ADR 0075). The index is
   set to the new HEAD as always, files untouched, so the rest reads as unsaved. No named path differs: Nothing
   changed, as above. `named` empty: the snapshot's whole tree, as before; join and absorb pass none. A named path's
   `.` parts are dropped before it is matched (ADR 0062), so `./src` and `src/.` name `src`, and `.` names the whole
-  tree: every changed path is committed, and none is checked.
+  tree: every changed path is committed that the pattern check passes, and none is held to the outside check.
 - **What was saved:** a written save's outcome carries `saved: [{path, change: Added | Modified | Deleted}]`, the
   diff of the new commit's tree against the tree of the commit it was built on (its parent), in path order; empty
   when nothing was written. The outcome's `tree` is the snapshot's tree. With no named paths that is the commit's
