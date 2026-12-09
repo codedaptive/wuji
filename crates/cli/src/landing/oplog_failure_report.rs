@@ -8,18 +8,15 @@
 //! op log is lock_report's report, which prints oplog's own text only for a lock error it has no words for (any
 //! other lock error).
 
-use gitio::Oid;
 use oplog::OplogError;
 
-use super::landing_refusal;
+use super::protected_refusal;
 use crate::lock::lock_report;
-use crate::report::{failure_report, is_zero_oid, Report};
+use crate::report::{failure_report, Report};
 
 /// - Lock: the op log's own lock could not be taken or released; lock_report answers it, so a held lock is busy
 ///   (exit 4) naming its holder and since.
-/// - Protected: refused (exit 3), owner "whoever publishes this repository", the line naming the ref, its protector
-///   and the move it refused (a delete, or a move from the ref's oid, "nothing" when absent, to the new one); next
-///   finds what moved the ref in the log, then repeats.
+/// - Protected: protected_refusal's refusal (exit 3), naming the ref, its protector and the move it refused.
 /// - Git: failure_report "git failed inside the op log", then the line `git <args> exited <code>:
 ///   <stderr's first line, trimmed>`, the code written "with no exit code" when git gave none.
 /// - Every other variant: failure_report "the op log could not be read or written".
@@ -41,20 +38,4 @@ pub(crate) fn oplog_failure_report(verb: &str, error: &OplogError) -> Report {
     let mut report = failure_report(verb, "git failed inside the op log");
     report.lines.push(format!("git {} exited {code}: {stderr}", git.args.join(" ")));
     report
-}
-
-/// A protected ref's move that is neither a fast-forward nor a creation: an all-zero `new` is a delete, a None
-/// `current` an absent ref.
-fn protected_refusal(verb: &str, refname: &str, current: Option<&Oid>, new: &Oid, by: &str) -> Report {
-    let line = if is_zero_oid(new) {
-        format!("{refname} is protected by {by}: deleting it is refused")
-    } else {
-        let current = current.map_or_else(|| "nothing".to_string(), Oid::to_string);
-        format!(
-            "{refname} is protected by {by}: moving it from {current} to {new} is not a fast-forward, so nothing \
-             moved"
-        )
-    };
-    let next = format!("find what moved {refname} with ccwuji log --ref {refname}, then repeat");
-    landing_refusal(verb, vec![line], "whoever publishes this repository", next)
 }
