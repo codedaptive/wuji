@@ -33,6 +33,20 @@
   key, and sweep_set_aside asks oplog open_intent with the op id. open_intent matches an op id (oplog
   open_intent.rs:23), and a key names no one op: a repeated remove applies its op again under a key that ends in
   the new op id (folders delete_folder_refs.rs:50).
+- **Refined 2026-12-09: as folders built it** (Orc #11878, folders' squash ltxtlnwl). Written as built; none of it
+  changes what anyone relies on.
+  - The set-aside forms are new entry points beside the unchanged remove, keep and drop_attempts, so cli's build
+    stands until it moves: remove_set_aside (which also carries ADR 0070's receipts and joined rule),
+    keep_set_aside, drop_attempts_set_aside, then finish_set_aside, which the caller runs once it holds no lock.
+    The plain forms go once cli calls these, and these keep their names.
+  - Steps 2 and 3 run in the other order for a folder set aside. The refusals are asked, the file is written and
+    the root renamed, and only then does the lock file go before git removes the entry. A refusal before the rename
+    therefore touches nothing, and while the root is missing the locked entry is safe from git's prune.
+  - git's status refusal comes back as FolderError::MoveRefused naming the paths, and cli words it for the verb.
+  - An op that closes Failed after its step ran leaves what it set aside to sweep_set_aside. The spec was silent
+    on this.
+  - keep sets aside every attempt folder it removes, the kept attempt's included, since its work is on the request
+    branch by then.
 - **Kills.** The set-aside path is listed under the store before the rename, keyed by the op. A kill after the
   rename leaves the folder gone from its path, with evidence (the parent answers on the record's volume), so a
   repeat removes it as gone. Sweep deletes listed files whose op is no longer open, which also catches a deletion

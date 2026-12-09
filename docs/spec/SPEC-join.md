@@ -36,8 +36,8 @@ stops after a rebase.
 - Before any replay or merge_tree, join checks the `--attr-source` commit exists (gitio rev_parse): git exits 0 with
   every attribute unspecified when it names no object, and a `merge=union` file would then conflict.
 - **Receipts** (ADR 0057). The caller passes the config's `receipts` (SPEC-cli 01), as a matcher, to every merge: replay,
-  replay_mapped and replay_mapped_by_id, resolve's continued replay, the partner merge, and land's merges (SPEC-land
-  01, 03, 05, 12). A conflicted path a pattern matches takes the onto side's entry, or none where onto has none,
+  replay_mapped and replay_mapped_by_id, resolve's continued replay, the partner merge, release_partners' replay
+  onto the zone side Z (WO-join-9), and land's merges (SPEC-land 01, 03, 05, 12). A conflicted path a pattern matches takes the onto side's entry, or none where onto has none,
   before remembered resolutions are applied; a rename/rename names the source path and both targets, and each is
   settled so. The onto side is the zone tip in a join, origin in a squash and after-publish, the integration tip
   in a landing: where the work goes. Where one run chains merges, each settles to its own ours side (ADR 0064): a
@@ -57,7 +57,9 @@ stops after a rebase.
     receipts)`: `outcome` a merge_tree outcome whose ours is the commit `onto`; every matched conflicted path takes
     onto's entry, or is removed where onto has none, in one tree build; with no matched path it makes no git call.
     A replayed commit settles to the running tip before any remembered resolution is read, with remembering on or
-    off. A rename/rename lists the source and both targets, and each one matched settles.
+    off. A rename/rename lists the source and both targets, and each one matched settles. The forms cli calls for
+    a request's own merges are join_settling, join_on_base_with_settling, resolve_on_base_settling and
+    release_partners_settling (SPEC-cli 03 and 05).
   - When git refuses the settled tree, or answers it unreadably (onto holds a folder at a matched path), nothing in
     that merge settles: its paths stay conflicted, and remembered resolutions apply to them as to any path. A
     remembered resolution is a person's own earlier answer to that conflict.
