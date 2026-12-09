@@ -2,7 +2,8 @@
 //! child (the `*_shimmed_child` tests) with instrument's git shim first on its PATH; the parent checks the state after.
 use super::maintenance_support::*;
 use crate::support::{assert_child_passed, run, setup};
-use folders::{make_request_folder, FolderError};
+use folders::{make_request_folder_waiting, FolderError};
+use crate::FOLDERS_WAIT;
 use gitio::Oid;
 use oplog::ProtectedRef;
 use std::fs;
@@ -111,7 +112,7 @@ fn sweep_stops_at_the_first_refusing_folder_and_the_next_sweep_finishes() {
         (&second_folder, "two", "refs/wuji/snap/red/two"),
         (&third_folder, "three", "refs/wuji/snap/red/three"),
     ] {
-        make_request_folder(&setup(&m.f.git, folder), "red", request, &["kit/zone".into()]).unwrap();
+        make_request_folder_waiting(&setup(&m.f.git, folder), "red", request, &["kit/zone".into()], FOLDERS_WAIT).unwrap();
         run(&m.f.git, &["update-ref", snap, m.f.head.as_str()]);
     }
     let selected = [BRANCH, "refs/heads/req/red/three", "refs/heads/req/red/two", SNAP,

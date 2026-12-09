@@ -1,5 +1,5 @@
 //! Top-level files given as folder paths in a throwaway repository: make and its
-//! repeat for request and zone folders, need, and remake_orphans hand git's cone-mode sparse_set / sparse_add only
+//! repeat for request and zone folders, need_waiting, and remake_orphans hand git's cone-mode sparse_set / sparse_add only
 //! directories, while the folder record keeps the paths exactly as given; a refill with only top-level files checks
 //! out the top-level files alone; an orphan attempt whose record holds only top-level files is remade with its try ref
 //! back, an empty cone, the top-level files alone and nothing deleted; an orphan whose folder is not sparse fails as
@@ -7,7 +7,8 @@
 use super::attempt_support::{try_ref, Attempts};
 use super::maintenance_support::records;
 use crate::support::{run, setup, Fixture};
-use folders::{make_attempts, make_request_folder, make_zone_folder, need, FolderError};
+use folders::{make_attempts_waiting, make_request_folder_waiting, make_zone_folder_waiting, need_waiting, FolderError};
+use crate::FOLDERS_WAIT;
 use gitio::Git;
 use oplog::KillPidProbe;
 use std::path::{Path, PathBuf};
@@ -36,8 +37,8 @@ fn a_request_folder_with_a_top_level_file_and_a_folder_refills_on_repeat_with_on
     let (f, path) = zone_red();
     let s = setup(&f.git, &path);
     let given = paths(&["Cargo.toml", "kit/zone"]);
-    let made = make_request_folder(&s, "red", "one", &given).unwrap();
-    let again = make_request_folder(&s, "red", "one", &given).unwrap();
+    let made = make_request_folder_waiting(&s, "red", "one", &given, FOLDERS_WAIT).unwrap();
+    let again = make_request_folder_waiting(&s, "red", "one", &given, FOLDERS_WAIT).unwrap();
     assert_eq!(again, made);
     assert_eq!(again.work_order_paths, ["Cargo.toml", "kit/zone"]);
     assert_cone(&path, b"kit/zone\n");
@@ -52,8 +53,8 @@ fn a_zone_folder_with_two_top_level_files_and_a_folder_refills_on_repeat_with_on
     let path = f.repo.path.join("folder");
     let s = setup(&f.git, &path);
     let given = paths(&["Cargo.toml", "README", "kit/zone"]);
-    let made = make_zone_folder(&s, "red", &given, Some(&f.head)).unwrap();
-    let again = make_zone_folder(&s, "red", &given, Some(&f.head)).unwrap();
+    let made = make_zone_folder_waiting(&s, "red", &given, Some(&f.head), FOLDERS_WAIT).unwrap();
+    let again = make_zone_folder_waiting(&s, "red", &given, Some(&f.head), FOLDERS_WAIT).unwrap();
     assert_eq!(again, made);
     assert_eq!(again.work_order_paths, ["Cargo.toml", "README", "kit/zone"]);
     assert_cone(&path, b"kit/zone\n");
@@ -68,8 +69,8 @@ fn a_request_folder_with_only_a_top_level_file_has_an_empty_cone_and_the_top_lev
     let (f, path) = zone_red();
     let s = setup(&f.git, &path);
     let given = paths(&["Cargo.toml"]);
-    let made = make_request_folder(&s, "red", "one", &given).unwrap();
-    let again = make_request_folder(&s, "red", "one", &given).unwrap();
+    let made = make_request_folder_waiting(&s, "red", "one", &given, FOLDERS_WAIT).unwrap();
+    let again = make_request_folder_waiting(&s, "red", "one", &given, FOLDERS_WAIT).unwrap();
     assert_eq!(again, made);
     assert_eq!(again.work_order_paths, ["Cargo.toml"]);
     assert_cone(&path, b"");
@@ -84,22 +85,22 @@ fn need_of_a_top_level_file_is_recorded_but_leaves_the_cone_and_a_later_need_and
     let (f, path) = zone_red();
     let s = setup(&f.git, &path);
     let given = paths(&["Cargo.toml", "kit/zone"]);
-    make_request_folder(&s, "red", "one", &given).unwrap();
-    let root = need(&f.git, &path, "Cargo.toml", "test-actor", &KillPidProbe).unwrap();
+    make_request_folder_waiting(&s, "red", "one", &given, FOLDERS_WAIT).unwrap();
+    let root = need_waiting(&f.git, &path, "Cargo.toml", "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap();
     assert_eq!(root.needed_paths, ["Cargo.toml"]);
     assert_cone(&path, b"kit/zone\n");
-    let record = need(&f.git, &path, "needed", "test-actor", &KillPidProbe).unwrap();
+    let record = need_waiting(&f.git, &path, "needed", "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap();
     assert_eq!(record.needed_paths, ["Cargo.toml", "needed"]);
     assert_cone(&path, b"kit/zone\nneeded\n");
     assert!(path.join("needed/file").is_file());
-    assert_eq!(make_request_folder(&s, "red", "one", &given).unwrap(), record);
+    assert_eq!(make_request_folder_waiting(&s, "red", "one", &given, FOLDERS_WAIT).unwrap(), record);
     assert_cone(&path, b"kit/zone\nneeded\n");
 }
 
 #[test]
 fn remake_of_an_orphan_whose_record_has_a_top_level_file_and_a_folder_remakes_it_with_nothing_outside_its_cone_deleted() {
     let a = Attempts::new();
-    make_attempts(&setup(&a.f.git, &a.dir), "red", "one", &paths(&["Cargo.toml", "kit/zone"]), 1).unwrap();
+    make_attempts_waiting(&setup(&a.f.git, &a.dir), "red", "one", &paths(&["Cargo.toml", "kit/zone"]), 1, FOLDERS_WAIT).unwrap();
     a.trysnap(1, true);
     a.orphan(1);
     assert_eq!(a.remake().unwrap(), vec![a.folder(1)]);
@@ -115,7 +116,7 @@ fn remake_of_an_orphan_whose_record_has_a_top_level_file_and_a_folder_remakes_it
 #[test]
 fn remake_of_an_orphan_whose_record_has_only_top_level_files_remakes_it_with_only_the_top_level_files_checked_out() {
     let a = Attempts::new();
-    make_attempts(&setup(&a.f.git, &a.dir), "red", "one", &paths(&["Cargo.toml"]), 1).unwrap();
+    make_attempts_waiting(&setup(&a.f.git, &a.dir), "red", "one", &paths(&["Cargo.toml"]), 1, FOLDERS_WAIT).unwrap();
     a.trysnap(1, false);
     a.orphan(1);
     assert_eq!(a.remake().unwrap(), vec![a.folder(1)]);
@@ -144,7 +145,7 @@ fn remake_of_an_orphan_with_a_folder_in_its_cone_whose_folder_is_not_sparse_fail
 /// the try ref still absent and the folder's index and the op log unchanged.
 fn assert_not_sparse_orphan_fails_as_git_with_nothing_changed(given: &[&str]) {
     let a = Attempts::new();
-    make_attempts(&setup(&a.f.git, &a.dir), "red", "one", &paths(given), 1).unwrap();
+    make_attempts_waiting(&setup(&a.f.git, &a.dir), "red", "one", &paths(given), 1, FOLDERS_WAIT).unwrap();
     a.trysnap(1, false);
     a.orphan(1);
     let local = a.local(1);

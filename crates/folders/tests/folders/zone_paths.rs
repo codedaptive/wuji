@@ -1,9 +1,10 @@
-//! set_zone_paths on real zone folders in a throwaway repository: widening and narrowing replace the record's
+//! set_zone_paths_waiting on real zone folders in a throwaway repository: widening and narrowing replace the record's
 //! work-order paths, clear its needed paths and set the cone, and a repeat with the same paths changes nothing; a
 //! request folder, a plain worktree and a folder with unmerged entries are refused with nothing changed; a modified
 //! tracked file and an untracked file under a dropped path stay on disk.
 use crate::support::{run, run_output, setup, write, Fixture};
-use folders::{make_request_folder, make_zone_folder, need, read_zone_merge, set_zone_merge, set_zone_paths, FolderError, FolderKind, FolderRecord, RecordedBase, RequestPartner};
+use folders::{make_request_folder_waiting, make_zone_folder_waiting, need_waiting, read_zone_merge, set_zone_merge, set_zone_paths_waiting, FolderError, FolderKind, FolderRecord, RecordedBase, RequestPartner};
+use crate::FOLDERS_WAIT;
 use folders::make::read_folder_record;
 use folders::record::record_path;
 use gitio::Git;
@@ -19,7 +20,7 @@ fn local(folder: &Path) -> Git { Git { repo: folder.to_owned() } }
 fn zone_folder(given: &[&str]) -> (Fixture, PathBuf) {
     let f = Fixture::new();
     let path = f.repo.path.join("folder");
-    make_zone_folder(&setup(&f.git, &path), "red", &paths(given), Some(&f.head)).unwrap();
+    make_zone_folder_waiting(&setup(&f.git, &path), "red", &paths(given), Some(&f.head), FOLDERS_WAIT).unwrap();
     (f, path)
 }
 
@@ -58,19 +59,19 @@ fn set_zone_paths_replaces_the_paths_clears_needed_sets_the_cone_and_a_repeat_ch
     ];
     for row in rows {
         let (f, path) = zone_folder(row.made);
-        assert_eq!(need(&f.git, &path, "needed", "test-actor", &KillPidProbe).unwrap().needed_paths, ["needed"], "{}", row.case);
+        assert_eq!(need_waiting(&f.git, &path, "needed", "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap().needed_paths, ["needed"], "{}", row.case);
         let expected = FolderRecord {
             kind: FolderKind::Zone, zone: "red".into(), request: None, base: f.head.clone(),
             work_order_paths: paths(row.recorded), needed_paths: vec![], parent: None,
         };
-        let record = set_zone_paths(&f.git, &path, &paths(row.given), &KillPidProbe).unwrap();
+        let record = set_zone_paths_waiting(&f.git, &path, &paths(row.given), &KillPidProbe, FOLDERS_WAIT).unwrap();
         assert_eq!(record, expected, "{}", row.case);
         let git_dir = f.git.git_dir(&path).unwrap();
         assert_eq!(read_folder_record(&git_dir).unwrap(), Some(expected), "{}", row.case);
         assert_folder(&path, &row);
         let record_bytes = fs::read(record_path(&git_dir)).unwrap();
         let index = fs::read(git_dir.join("index")).unwrap();
-        assert_eq!(set_zone_paths(&f.git, &path, &paths(row.given), &KillPidProbe).unwrap(), record, "{}", row.case);
+        assert_eq!(set_zone_paths_waiting(&f.git, &path, &paths(row.given), &KillPidProbe, FOLDERS_WAIT).unwrap(), record, "{}", row.case);
         assert_eq!(fs::read(record_path(&git_dir)).unwrap(), record_bytes, "{}", row.case);
         assert_eq!(fs::read(git_dir.join("index")).unwrap(), index, "{}", row.case);
         assert_folder(&path, &row);
@@ -102,9 +103,9 @@ fn zone_merge_survives_path_changes_and_need_and_can_be_removed() {
     set_zone_merge(&f.git, &path, None).unwrap();
     assert_eq!(fs::read(&file).unwrap(), original);
     set_zone_merge(&f.git, &path, Some(&merge)).unwrap();
-    set_zone_paths(&f.git, &path, &paths(&["kit/dependency"]), &KillPidProbe).unwrap();
+    set_zone_paths_waiting(&f.git, &path, &paths(&["kit/dependency"]), &KillPidProbe, FOLDERS_WAIT).unwrap();
     assert_eq!(read_zone_merge(&dir).unwrap(), Some(merge.clone()));
-    need(&f.git, &path, "needed", "test-actor", &KillPidProbe).unwrap();
+    need_waiting(&f.git, &path, "needed", "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap();
     assert_eq!(read_zone_merge(&dir).unwrap(), Some(merge.clone()));
     set_zone_merge(&f.git, &path, None).unwrap();
     let without_merge = fs::read(&file).unwrap();
@@ -115,7 +116,7 @@ fn zone_merge_survives_path_changes_and_need_and_can_be_removed() {
 
     run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
     let request = f.repo.path.join("request");
-    make_request_folder(&setup(&f.git, &request), "red", "one", &paths(&["kit/zone"])).unwrap();
+    make_request_folder_waiting(&setup(&f.git, &request), "red", "one", &paths(&["kit/zone"]), FOLDERS_WAIT).unwrap();
     let request_file = record_path(&f.git.git_dir(&request).unwrap());
     let before = fs::read(&request_file).unwrap();
     assert!(matches!(set_zone_merge(&f.git, &request, Some(&merge)), Err(FolderError::DifferentFolder { .. })));
@@ -127,7 +128,7 @@ fn work_under_a_dropped_path_stays_on_disk_after_a_narrow() {
     let (f, path) = zone_folder(&["kit/dependency", "kit/zone"]);
     write(&path, "kit/dependency/file", b"unsaved work\n");
     write(&path, "kit/dependency/untracked", b"untracked work\n");
-    let record = set_zone_paths(&f.git, &path, &paths(&["kit/zone"]), &KillPidProbe).unwrap();
+    let record = set_zone_paths_waiting(&f.git, &path, &paths(&["kit/zone"]), &KillPidProbe, FOLDERS_WAIT).unwrap();
     assert_eq!(record.work_order_paths, ["kit/zone"]);
     assert_eq!(cone(&path), "kit/zone\n");
     assert_eq!(fs::read(path.join("kit/dependency/file")).unwrap(), b"unsaved work\n");
@@ -152,7 +153,7 @@ fn a_zone_folder_with_unmerged_entries_is_refused_as_not_saved_with_record_cone_
     let record = fs::read(record_path(&git_dir)).unwrap();
     let index = fs::read(git_dir.join("index")).unwrap();
     let conflict = fs::read(path.join("kit/zone/conflict")).unwrap();
-    match set_zone_paths(&f.git, &path, &paths(&["kit/dependency", "kit/zone"]), &KillPidProbe) {
+    match set_zone_paths_waiting(&f.git, &path, &paths(&["kit/dependency", "kit/zone"]), &KillPidProbe, FOLDERS_WAIT) {
         Err(FolderError::NotSaved { path: actual }) => assert_eq!(actual, path),
         other => panic!("expected NotSaved: {other:?}"),
     }
@@ -169,10 +170,10 @@ fn a_request_folder_is_refused_as_a_different_folder_with_record_and_cone_unchan
     let f = Fixture::new();
     run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
     let path = f.repo.path.join("folder");
-    let made = make_request_folder(&setup(&f.git, &path), "red", "one", &paths(&["kit/zone"])).unwrap();
+    let made = make_request_folder_waiting(&setup(&f.git, &path), "red", "one", &paths(&["kit/zone"]), FOLDERS_WAIT).unwrap();
     let git_dir = f.git.git_dir(&path).unwrap();
     let record = fs::read(record_path(&git_dir)).unwrap();
-    match set_zone_paths(&f.git, &path, &paths(&["kit/dependency", "kit/zone"]), &KillPidProbe) {
+    match set_zone_paths_waiting(&f.git, &path, &paths(&["kit/dependency", "kit/zone"]), &KillPidProbe, FOLDERS_WAIT) {
         Err(FolderError::DifferentFolder { path: actual, existing }) => {
             assert_eq!(actual, path);
             assert_eq!(existing, made);
@@ -190,7 +191,7 @@ fn a_plain_worktree_with_no_record_is_refused_as_not_a_folder_without_a_record_w
     let f = Fixture::new();
     let plain = f.repo.path.join("plain");
     f.git.worktree_add(&plain, &f.head, None).unwrap();
-    let result = set_zone_paths(&f.git, &plain, &paths(&["kit/zone"]), &KillPidProbe);
+    let result = set_zone_paths_waiting(&f.git, &plain, &paths(&["kit/zone"]), &KillPidProbe, FOLDERS_WAIT);
     assert!(matches!(result, Err(FolderError::NotAFolder { .. })), "{result:?}");
     assert!(!record_path(&f.git.git_dir(&plain).unwrap()).exists());
     assert!(!plain.join("kit/zone/file").exists());

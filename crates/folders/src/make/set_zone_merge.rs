@@ -1,7 +1,7 @@
 //! Writes or removes the merge a zone folder's record says its index and files stand on.
 //! No unit test: it reads and writes the record file; zone_merge_check_tests covers its refusals.
 //! tests/folders/zone_paths.rs covers it in a throwaway repository: a merge written reads back, removing it gives
-//! back the record file byte for byte, the merge survives set_zone_paths and need, and a request folder is refused
+//! back the record file byte for byte, the merge survives set_zone_paths_waiting and need_waiting, and a request folder is refused
 //! with its record unchanged.
 
 use std::path::Path;

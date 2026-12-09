@@ -1,10 +1,11 @@
 //! Every way making a folder, reading or rewriting what a request folder stands on with read_recorded_base or
-//! rewrite_request_base, making attempt folders with make_attempts, keeping one with keep, dropping them with
-//! drop_attempts, remaking orphan attempt folders with remake_orphans, widening one with need, reading the widenings
-//! with need_records, setting a zone folder's paths with set_zone_paths, reading or setting its merge with
-//! read_zone_merge or set_zone_merge, widening or narrowing a folder's cone for one run with widen or narrow,
-//! moving one with move_folder, removing one with remove, or measuring, counting unsaved work or sweeping with disk,
-//! folder_unsaved, sweep_build or sweep_refs can be refused.
+//! rewrite_request_base, making attempt folders with make_attempts_waiting, keeping one with keep or keep_set_aside,
+//! dropping them with drop_attempts or drop_attempts_set_aside, remaking orphan attempt folders with remake_orphans,
+//! widening one with need_waiting, reading the widenings with need_records, setting a zone folder's paths with
+//! set_zone_paths_waiting, reading or setting its merge with read_zone_merge or set_zone_merge, widening or narrowing
+//! a folder's cone for one run with widen_waiting or narrow_waiting, moving one with move_folder, removing one with
+//! remove or remove_set_aside, or measuring, counting unsaved work or sweeping with disk, folder_unsaved, sweep_build
+//! or sweep_refs can be refused.
 //! A bare type; folder_error_display_tests exercises each variant's text, folder_error_source_tests its source.
 
 use std::path::PathBuf;
@@ -15,17 +16,18 @@ use oplog::{LockError, OplogError};
 use crate::plan::{BelowFloor, PlanError};
 use crate::record::{FolderRecord, RecordError};
 
-/// A refusal from make_zone_folder, make_request_folder, make_request_folder_on, read_recorded_base,
-/// rewrite_request_base, make_attempts, keep, drop_attempts, remake_orphans, need, need_records, set_zone_paths,
-/// read_zone_merge, set_zone_merge, widen, narrow, move_folder, remove, disk, folder_unsaved, sweep_build or
-/// sweep_refs. Debug only: io::Error,
-/// OplogError and LockError are neither Clone nor Eq.
+/// A refusal from make_zone_folder_waiting, make_request_folder_waiting, make_request_folder_on_waiting,
+/// read_recorded_base, rewrite_request_base, make_attempts_waiting, keep, keep_set_aside, drop_attempts,
+/// drop_attempts_set_aside, remake_orphans, need_waiting, need_records, set_zone_paths_waiting, read_zone_merge,
+/// set_zone_merge, widen_waiting, narrow_waiting, move_folder, remove, remove_set_aside, disk, folder_unsaved,
+/// sweep_build or sweep_refs. A variant that names keep, drop_attempts or remove is also the refusal of their
+/// `_set_aside` forms. Debug only: io::Error, OplogError and LockError are neither Clone nor Eq.
 #[derive(Debug)]
 pub enum FolderError {
     /// A zone, partner zone or request name, a sparse path, or an attempt count of 0, the plan refused; for
-    /// set_zone_merge, also a merge with no partners or with a request partner; for widen, also a path not in the
-    /// repository at the folder's commit; for set_zone_paths and narrow, also a sparse folder turned whole in
-    /// place (its paths gaining "."); for widen and need, also "." itself.
+    /// set_zone_merge, also a merge with no partners or with a request partner; for widen_waiting, also a path not
+    /// in the repository at the folder's commit; for set_zone_paths_waiting and narrow_waiting, also a sparse folder
+    /// turned whole in place (its paths gaining "."); for widen_waiting and need_waiting, also "." itself.
     Plan(PlanError),
     /// The folder record at `path` is not one Wuji writes.
     Record { path: PathBuf, error: RecordError },
@@ -40,19 +42,19 @@ pub enum FolderError {
     /// Free disk at `path` could not be read.
     DiskProbe { path: PathBuf, reason: String },
     /// `path` is already a folder, and its record differs from the one asked for in more than its base and needed
-    /// paths; or make_request_folder_on found it the same folder at the same base but recording other partners
-    /// (a no-partner call at the zone tip on a folder whose record holds no partners refills as
-    /// make_request_folder does); or set_zone_merge found a request or attempt folder, or widen or narrow an
-    /// attempt folder.
+    /// paths; or make_request_folder_on_waiting found it the same folder at the same base but recording other
+    /// partners (a no-partner call at the zone tip on a folder whose record holds no partners refills as
+    /// make_request_folder_waiting does); or set_zone_merge found a request or attempt folder, or widen_waiting or
+    /// narrow_waiting an attempt folder.
     DifferentFolder { path: PathBuf, existing: FolderRecord },
     /// `path` is in the way and is not a folder Wuji made.
     NotAFolder { path: PathBuf, reason: String },
     /// The folder's branch is checked out in the worktree at `path`.
     BranchCheckedOut { branch: String, path: PathBuf },
     /// The folder's branch already exists at another commit, or was not made by Wuji at this one, so it
-    /// could not be made; or make_request_folder_on was asked for another base than the folder at its path records
-    /// (a no-partner call at the zone tip on a folder whose record holds no partners refills as make_request_folder
-    /// does).
+    /// could not be made; or make_request_folder_on_waiting was asked for another base than the folder at its path
+    /// records (a no-partner call at the zone tip on a folder whose record holds no partners refills as
+    /// make_request_folder_waiting does).
     BranchExists { branch: String },
     /// The zone branch a folder is cut from does not exist.
     ZoneBranchMissing { branch: String },
@@ -79,12 +81,14 @@ pub enum FolderError {
     /// remove refused the folder at `path`: it is attempt `k`'s folder, and keep removes attempt folders; or
     /// rewrite_request_base refused it, since it rewrites request folders only.
     AttemptFolder { path: PathBuf, k: u32 },
-    /// The folder at `path` holds work that is not saved; for set_zone_paths, its index has unmerged entries;
+    /// The folder at `path` holds work that is not saved; for set_zone_paths_waiting, its index has unmerged entries;
     /// nothing ran.
     NotSaved { path: PathBuf },
     /// git refused to move the folder at `path` over local changes at `paths`; nothing changed, and nothing logged
     /// except, when its branch was at the old tip, one folder-move op closed failed as step-refused. For a new whole
-    /// folder, fill_folder's index refresh refused over a path in the way.
+    /// folder, fill_folder's index refresh refused over a path in the way. Also remove_set_aside, keep_set_aside and
+    /// drop_attempts_set_aside refusing a folder with changed, untracked or conflicted `paths`: nothing moved, its lock
+    /// file as it was.
     MoveRefused { path: PathBuf, paths: Vec<PathBuf> },
     /// The folder's branch is at neither tip of the move; `at` is None when it has no commit.
     BranchElsewhere {
@@ -100,8 +104,9 @@ pub enum FolderError {
         refused: Vec<PathBuf>,
         cap: Option<u64>,
     },
-    /// remove refused the folder at `path`: its branch is not contained in its zone branch, so its work has not
-    /// joined. Both are full ref names.
+    /// remove or remove_set_aside refused the folder at `path`: its branch is not contained in its zone branch, so its
+    /// work has not joined (remove_set_aside also reads the receipts-joined rule: SPEC-folders WO-folders-5 "Joined").
+    /// Both are full ref names.
     NotJoined {
         path: PathBuf,
         branch: String,
@@ -111,21 +116,22 @@ pub enum FolderError {
     /// request folders only.
     ZoneFolder { path: PathBuf, zone: String },
     /// The ref `refname` was not where it was read when sweep_refs' delete op ran, so the op log deleted nothing;
-    /// `at` is where it is now (None when absent). keep and drop_attempts return AttemptRefsLeft for this case, and
-    /// remove (delete_folder_refs) returns RemovedRefsLeft.
+    /// `at` is where it is now (None when absent). keep and drop_attempts (and their `_set_aside` forms) return
+    /// AttemptRefsLeft for this case, and remove and remove_set_aside (delete_folder_refs) return RemovedRefsLeft.
     RefMoved { refname: String, at: Option<Oid> },
-    /// keep or drop_attempts removed the attempt folders at `removed` in its op's step (empty when none was left to
-    /// remove), but the op moved nothing because the ref `moved` was not where it was read (`at`: where it is now, None when absent);
-    /// every attempt branch is kept.
+    /// keep or drop_attempts (or a `_set_aside` form) removed the attempt folders at `removed` in its op's step (empty
+    /// when none was left to remove), but the op moved nothing because the ref `moved` was not where it was read
+    /// (`at`: where it is now, None when absent); every attempt branch is kept.
     AttemptRefsLeft {
         moved: String,
         at: Option<Oid>,
         removed: Vec<PathBuf>,
     },
-    /// remove took the folder at `path` away, but the ref `moved` was not where remove read it when the delete op
-    /// ran (`at`: where it is now, None when absent), so neither `branch` nor its snapshot ref was deleted. The
-    /// branch is already contained in its zone, so the work they hold is in the zone; a ref sweep (sweep_refs)
-    /// deletes both once nothing holds the branch and it is still contained in its zone.
+    /// remove or remove_set_aside took the folder at `path` away, but the ref `moved` was not where it was read when
+    /// the delete op ran (`at`: where it is now, None when absent), so neither `branch` nor its snapshot ref was
+    /// deleted. The branch has joined, so the work they hold is in the zone; a ref sweep (sweep_refs) deletes both
+    /// once nothing holds the branch and it is still contained in its zone, which a branch joined by receipts alone
+    /// is not.
     RemovedRefsLeft {
         path: PathBuf,
         branch: String,

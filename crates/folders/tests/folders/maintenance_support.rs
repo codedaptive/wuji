@@ -1,6 +1,7 @@
 //! Private real-repository fixtures shared by the zone integration tests; caller holds lock and recovers.
 use crate::support::{run, setup, Fixture};
-use folders::{make_request_folder, FolderError};
+use folders::{make_request_folder_waiting, FolderError};
+use crate::FOLDERS_WAIT;
 use gitio::{Git, Oid};
 use oplog::{with_lock, HeldLockError, KillPidProbe, LockName, OpPhase, OpRecord, OpResult, ProtectedRef, RefMove};
 use std::{collections::BTreeMap, fs, path::{Path, PathBuf}};
@@ -36,7 +37,7 @@ pub fn nested_request(f: &Fixture) -> (PathBuf, PathBuf) {
     let parent = f.repo.path.join("restricted-parent");
     fs::create_dir(&parent).unwrap();
     let folder = parent.join("request");
-    make_request_folder(&setup(&f.git, &folder), "red", "one", &["kit/zone".into()]).unwrap();
+    make_request_folder_waiting(&setup(&f.git, &folder), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
     run(&f.git, &["update-ref", SNAP, f.head.as_str()]);
     (parent, folder)
 }
@@ -47,7 +48,7 @@ impl Removal {
         let f = Fixture::new();
         run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
         let folder = f.repo.path.join("removable");
-        make_request_folder(&setup(&f.git, &folder), "red", "one", &["kit/zone".into()]).unwrap();
+        make_request_folder_waiting(&setup(&f.git, &folder), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
         let local = Git { repo: folder.clone() };
         let git_dir = f.git.git_dir(&folder).unwrap();
         Self { f, folder, local, git_dir }

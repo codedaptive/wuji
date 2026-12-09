@@ -1,6 +1,7 @@
 use std::fs;
 use crate::support::{run, setup, write, Fixture};
-use folders::{make_request_folder, make_request_folder_on, make_zone_folder, need, read_recorded_base, rewrite_request_base, FolderError, FolderKind, FolderRecord, RecordedBase, RequestPartner};
+use folders::{make_request_folder_waiting, make_request_folder_on_waiting, make_zone_folder_waiting, need_waiting, read_recorded_base, rewrite_request_base, FolderError, FolderKind, FolderRecord, RecordedBase, RequestPartner};
+use crate::FOLDERS_WAIT;
 use folders::make::read_folder_record;
 use folders::record::record_path;
 use gitio::{Git, Oid};
@@ -61,7 +62,7 @@ fn make_request_folder_on_cases() {
         let path = f.repo.path.join("request");
         let s = setup(&f.git, &path);
         let paths = ["kit/zone".into()];
-        let record = make_request_folder_on(&s, "z", "r", &paths, &base).unwrap();
+        let record = make_request_folder_on_waiting(&s, "z", "r", &paths, &base, FOLDERS_WAIT).unwrap();
         assert_eq!(record, expected(base.base.clone()));
         let branch = "refs/heads/req/z/r";
         assert_eq!(f.git.read_ref(branch).unwrap(), Some(base.base.clone()));
@@ -76,7 +77,7 @@ fn make_request_folder_on_cases() {
         let log = fs::read(oplog_path(&f.common)).unwrap();
         run(&local, &["sparse-checkout", "set", "other"]);
         assert!(!path.join("kit/zone/file").exists());
-        assert_eq!(make_request_folder_on(&s, "z", "r", &paths, &base).unwrap(), record);
+        assert_eq!(make_request_folder_on_waiting(&s, "z", "r", &paths, &base, FOLDERS_WAIT).unwrap(), record);
         assert_eq!(fs::read(path.join("kit/zone/file")).unwrap(), b"zone\n");
         assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), log);
         assert_eq!(f.git.read_ref(branch).unwrap(), Some(base.base.clone()));
@@ -85,7 +86,7 @@ fn make_request_folder_on_cases() {
             let other_partners = RecordedBase { base: base.base.clone(), partners: vec![] };
             let plain_tip = RecordedBase { base: f.head.clone(), partners: vec![] };
             for (name, wanted) in [("base", other_base), ("partners", other_partners), ("plain tip", plain_tip)] {
-                let error = make_request_folder_on(&s, "z", "r", &paths, &wanted).unwrap_err();
+                let error = make_request_folder_on_waiting(&s, "z", "r", &paths, &wanted, FOLDERS_WAIT).unwrap_err();
                 match (name, error) {
                     ("base" | "plain tip", FolderError::BranchExists { branch }) => assert_eq!(branch, "req/z/r"),
                     ("partners", FolderError::DifferentFolder { path: actual, existing }) => { assert_eq!(actual, path); assert_eq!(existing, record); },
@@ -100,7 +101,7 @@ fn make_request_folder_on_cases() {
             run(&local, &["sparse-checkout", "set", "other"]);
             assert!(!path.join("kit/zone/file").exists());
             let new_tip = RecordedBase { base: next_tip, partners: vec![] };
-            assert_eq!(make_request_folder_on(&s, "z", "r", &paths, &new_tip).unwrap(), record);
+            assert_eq!(make_request_folder_on_waiting(&s, "z", "r", &paths, &new_tip, FOLDERS_WAIT).unwrap(), record);
             assert_eq!(fs::read(path.join("kit/zone/file")).unwrap(), b"zone\n");
             assert_eq!(read_recorded_base(&dir).unwrap(), Some(base.clone()));
             assert_eq!(fs::read(record_path(&dir)).unwrap(), bytes);
@@ -118,13 +119,13 @@ fn request_partner_is_recorded_and_distinguishes_repeats() {
     let path = f.repo.path.join("request");
     let s = setup(&f.git, &path);
     let paths = ["kit/zone".into()];
-    let record = make_request_folder_on(&s, "z", "r", &paths, &base).unwrap();
+    let record = make_request_folder_on_waiting(&s, "z", "r", &paths, &base, FOLDERS_WAIT).unwrap();
     let dir = f.git.git_dir(&path).unwrap();
     assert_eq!(read_recorded_base(&dir).unwrap(), Some(base.clone()));
     assert_record_text(&dir, &path, &base.base, &format!(",\"partners\":[\"p/r2:{}\"]", base.partners[0].tip));
     let bytes = fs::read(record_path(&dir)).unwrap();
     base.partners[0].request = None;
-    assert!(matches!(make_request_folder_on(&s, "z", "r", &paths, &base),
+    assert!(matches!(make_request_folder_on_waiting(&s, "z", "r", &paths, &base, FOLDERS_WAIT),
         Err(FolderError::DifferentFolder { path: actual, existing }) if actual == path && existing == record));
     assert_eq!(fs::read(record_path(&dir)).unwrap(), bytes);
 }
@@ -134,7 +135,7 @@ fn read_recorded_base_reads_old_record() {
     let f = Fixture::new();
     run(&f.git, &["update-ref", "refs/heads/zone/z", f.head.as_str()]);
     let path = f.repo.path.join("request");
-    make_request_folder(&setup(&f.git, &path), "z", "r", &["kit/zone".into()]).unwrap();
+    make_request_folder_waiting(&setup(&f.git, &path), "z", "r", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
     let dir = f.git.git_dir(&path).unwrap();
     fs::write(record_path(&dir), format!("{{\"kind\":\"request\",\"zone\":\"z\",\"request\":\"r\",\"base\":\"{}\",\"work_order_paths\":[\"kit/zone\"],\"needed_paths\":[],\"parent\":\"zone/z\"}}\n", f.head)).unwrap();
     assert_eq!(read_recorded_base(&dir).unwrap(), Some(RecordedBase { base: f.head.clone(), partners: vec![] }));
@@ -146,7 +147,7 @@ fn rewrite_request_base_cases() {
     let f = Fixture::new();
     let (first, second) = merges(&f);
     let path = f.repo.path.join("request");
-    let old = make_request_folder_on(&setup(&f.git, &path), "z", "r", &["kit/zone".into()], &first).unwrap();
+    let old = make_request_folder_on_waiting(&setup(&f.git, &path), "z", "r", &["kit/zone".into()], &first, FOLDERS_WAIT).unwrap();
     let dir = f.git.git_dir(&path).unwrap();
     for base in [second.clone(), RecordedBase { base: f.head.clone(), partners: vec![] }] {
         let mut expected = old.clone();
@@ -158,7 +159,7 @@ fn rewrite_request_base_cases() {
         assert_eq!(f.git.read_ref("refs/heads/req/z/r").unwrap(), Some(first.base.clone()));
     }
     let zone_path = f.repo.path.join("zone");
-    make_zone_folder(&setup(&f.git, &zone_path), "z", &["kit/zone".into()], Some(&f.head)).unwrap();
+    make_zone_folder_waiting(&setup(&f.git, &zone_path), "z", &["kit/zone".into()], Some(&f.head), FOLDERS_WAIT).unwrap();
     let zone_file = record_path(&f.git.git_dir(&zone_path).unwrap());
     let before = fs::read(&zone_file).unwrap();
     assert!(matches!(rewrite_request_base(&f.git, &zone_path, &second), Err(FolderError::ZoneFolder { .. })));
@@ -170,8 +171,8 @@ fn need_preserves_recorded_partners() {
     let f = Fixture::new();
     let (base, _) = merges(&f);
     let path = f.repo.path.join("request");
-    make_request_folder_on(&setup(&f.git, &path), "z", "r", &["kit/zone".into()], &base).unwrap();
-    let result = need(&f.git, &path, "needed", "test-actor", &KillPidProbe).unwrap();
+    make_request_folder_on_waiting(&setup(&f.git, &path), "z", "r", &["kit/zone".into()], &base, FOLDERS_WAIT).unwrap();
+    let result = need_waiting(&f.git, &path, "needed", "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap();
     assert_eq!(result.needed_paths, ["needed"]);
     assert_eq!(fs::read(path.join("needed/file")).unwrap(), b"needed\n");
     assert_eq!(read_recorded_base(&f.git.git_dir(&path).unwrap()).unwrap(), Some(base));

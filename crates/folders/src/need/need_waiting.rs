@@ -2,7 +2,7 @@
 //! caller's bound for a held folders lock.
 //! No unit test: it takes the folders lock, runs git and reads and writes the record file and needs.jsonl;
 //! need_path_tests, add_needed_tests, need_record_for_tests and cone_folders_tests cover its decisions. The
-//! integration group is to cover, in a throwaway repository: need adds the path to the folder's cone and to its
+//! integration group is to cover, in a throwaway repository: need_waiting adds the path to the folder's cone and to its
 //! record's needed_paths; a second need of the same path changes nothing and does not fail; a record written but
 //! sparse_add not run is finished by a repeat need; a plain worktree with no record refuses with NotAFolder; a
 //! repeated make after need keeps the needed path in the cone. tests/folders/root_files.rs covers a top-level

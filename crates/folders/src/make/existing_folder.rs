@@ -1,7 +1,7 @@
 //! What is at the path where a folder is to be made: nothing, a folder Wuji made, or something in the way.
 //! No unit test: it reads the worktree list, the file system and a record file. The integration
 //! group is to cover, in a throwaway repository: an absent path and an empty directory answer None; a folder
-//! made by make_request_folder answers its record, also when named through a symlinked parent (macOS /var);
+//! made by make_request_folder_waiting answers its record, also when named through a symlinked parent (macOS /var);
 //! a worktree added by plain git answers NotAFolder "a worktree with no Wuji folder record"; a directory
 //! holding a file, and a plain file, answer NotAFolder "exists and is not a worktree".
 

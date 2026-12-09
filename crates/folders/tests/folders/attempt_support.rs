@@ -1,10 +1,11 @@
 //! Private real-repository fixtures for the attempt zone integration tests: zone branch
-//! red, request folder one on req/red/one, its attempt folders made by make_attempts, and their trysnap commits, in a
+//! red, request folder one on req/red/one, its attempt folders made by make_attempts_waiting, and their trysnap commits, in a
 //! disposable TestRepo.
 use super::maintenance_support::{caller, log, refs, ACTOR};
 use crate::support::{run, setup, write, Fixture};
 use folders::plan::attempt_path;
-use folders::{make_attempts, make_request_folder, FolderError, FolderRecord};
+use folders::{make_attempts_waiting, make_request_folder_waiting, FolderError, FolderRecord};
+use crate::FOLDERS_WAIT;
 use gitio::{Git, Oid};
 use std::{collections::BTreeMap, fs, path::{Path, PathBuf}};
 use testkit::RawGitOpts;
@@ -28,9 +29,10 @@ fn saver() -> RawGitOpts {
 
 pub fn oid(bytes: Vec<u8>) -> Oid { Oid::parse(std::str::from_utf8(&bytes).unwrap().trim_end()).unwrap() }
 
-/// make_attempts for zone red, request one, cone kit/zone, attempts under `dir`; it takes the folders lock itself.
+/// make_attempts_waiting for zone red, request one, cone kit/zone, attempts under `dir`; it takes the folders lock
+/// itself.
 pub fn make(f: &Fixture, dir: &Path, n: u32) -> Result<Vec<FolderRecord>, FolderError> {
-    make_attempts(&setup(&f.git, dir), "red", "one", &["kit/zone".into()], n)
+    make_attempts_waiting(&setup(&f.git, dir), "red", "one", &["kit/zone".into()], n, FOLDERS_WAIT)
 }
 
 /// A repository with zone branch red at the fixture head and request folder one cut from it; paths are canonical and in
@@ -42,7 +44,7 @@ impl Attempts {
         run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
         let root = gitio::git_path(&fs::canonicalize(&f.repo.path).unwrap());
         let request = root.join("request");
-        make_request_folder(&setup(&f.git, &request), "red", "one", &["kit/zone".into()]).unwrap();
+        make_request_folder_waiting(&setup(&f.git, &request), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
         Self { f, request, dir: root.join("attempts") }
     }
     /// new() with attempts 1..=n made.

@@ -1,4 +1,4 @@
-//! move_folder with an index tree t, the four index-tree cases, each on its own throwaway repository. Joins folders::move_folder -> gitio
+//! move_folder with an index tree t, the five index-tree cases, each on its own throwaway repository. Joins folders::move_folder -> gitio
 //! set_index/folder_move -> real sparse index and files, under the caller's lock with oplog::recover first.
 use super::index_tree_support::{TreeFixture, ADDED, KEEP, RESOLVED, ZONE};
 use super::move_support::assert_step_refused;
@@ -68,6 +68,22 @@ fn killed_between_set_index_and_the_move_finishes_once_on_repeat() {
     assert_eq!(m.log(), log);
     // The zone path has N's bytes.
     assert_eq!(m.read(ZONE), b"zone change at new\n");
+}
+
+#[test]
+fn identical_untracked_file_is_taken_in_on_first_move() {
+    let m = TreeFixture::new();
+    write(&m.folder, RESOLVED, b"base\n");
+    write(&m.folder, ADDED, b"added at new\n");
+    super::maintenance_support::caller(&m.f.git, &m.f.common, || {
+        folders::move_folder(&m.f.git, &m.folder, &m.old, &m.new, true, "move-test", None)
+    }).unwrap();
+    assert_eq!(m.read(ADDED), b"added at new\n");
+    assert_eq!(m.status(ADDED), b"");
+    assert_eq!(m.index_tree(), m.tree_of(&m.new));
+    assert_eq!(m.branch(), Some(m.new.clone()));
+    assert_eq!(m.read(ZONE), b"zone change at new\n");
+    assert_eq!(m.read(RESOLVED), b"resolution bytes\n");
 }
 
 #[test]

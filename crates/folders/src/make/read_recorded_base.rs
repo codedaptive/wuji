@@ -1,6 +1,6 @@
 //! Reads what a folder stands on, its base and partners, from its git dir.
 //! No unit test: read_record_and_partners does the reading. tests/folders/partner_base.rs covers a record with
-//! partners, a record written without them (read back with none) and a record after need.
+//! partners, a record written without them (read back with none) and a record after need_waiting.
 
 use std::path::Path;
 

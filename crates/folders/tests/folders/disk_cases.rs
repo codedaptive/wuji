@@ -1,7 +1,8 @@
 //! disk/folder_unsaved/sweep_build -> real worktree discovery, file/symlink sizes and controlled filesystem mtimes.
 use super::maintenance_support::*;
 use crate::support::{run, setup, write};
-use folders::{disk, make_request_folder, make_zone_folder, sweep_build};
+use folders::{disk, make_request_folder_waiting, make_zone_folder_waiting, sweep_build};
+use crate::FOLDERS_WAIT;
 use std::{fs::{self, File, FileTimes}, path::Path, time::{Duration, UNIX_EPOCH}};
 
 #[test]
@@ -13,9 +14,9 @@ fn disk_lists_only_live_wuji_folders_measures_literal_bytes_and_mtimes_and_count
     let before_store = disk(&m.f.git, 1, &[], &[], &[]).unwrap().store_bytes;
     assert!(before_store > 0, "the fixture has real objects");
     let zone = m.f.repo.path.join("standing");
-    make_zone_folder(&setup(&m.f.git, &zone), "red", &["kit/zone".into()], None).unwrap();
+    make_zone_folder_waiting(&setup(&m.f.git, &zone), "red", &["kit/zone".into()], None, FOLDERS_WAIT).unwrap();
     let gone = m.f.repo.path.join("prunable");
-    make_request_folder(&setup(&m.f.git, &gone), "red", "ghost", &["kit/zone".into()]).unwrap();
+    make_request_folder_waiting(&setup(&m.f.git, &gone), "red", "ghost", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
     fs::remove_dir_all(&gone).unwrap();
     assert!(m.f.git.worktree_list().unwrap().iter().any(|w| w.path == gone && w.prunable));
     write(&zone, "local", b"abc");
@@ -61,7 +62,7 @@ fn disk_lists_only_live_wuji_folders_measures_literal_bytes_and_mtimes_and_count
 fn disk_sweep_figure_matches_exact_idle_build_deletion_while_recent_folder_main_and_other_files_survive() {
     let m = Removal::new();
     let zone = m.f.repo.path.join("idle-zone");
-    make_zone_folder(&setup(&m.f.git, &zone), "red", &["kit/zone".into()], None).unwrap();
+    make_zone_folder_waiting(&setup(&m.f.git, &zone), "red", &["kit/zone".into()], None, FOLDERS_WAIT).unwrap();
     write(&zone, "target/build", b"1234567"); write(&zone, "nested/target/keep", b"ok");
     write(&m.folder, "target/build", b"12345"); write(&m.f.repo.path, "target/main-build", b"main stays\n");
     stamp_tree(&zone, 1_000_000_000); stamp_tree(&m.folder, 1_000_000_000);

@@ -80,7 +80,7 @@ fn dots_inside_a_name_are_kept() {
     assert_eq!(sparse_paths(&list(&[".github", "a..b/c.d"]), &[]).unwrap(), list(&[".github", "a..b/c.d"]));
 }
 
-// make_request_folder and make_zone_folder call sparse_paths before they take the folders lock or write
+// make_request_folder_waiting and make_zone_folder_waiting call sparse_paths before they take the folders lock or write
 // anything, so this refusal is make refusing a line break before any write.
 #[test]
 fn refuses_a_line_break_in_either_list() {

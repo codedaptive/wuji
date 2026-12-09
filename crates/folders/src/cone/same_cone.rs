@@ -1,4 +1,4 @@
-//! same_cone: whether narrow's cone is the one a folder already lists.
+//! same_cone: whether narrow_waiting's cone is the one a folder already lists.
 //! same_cone_tests covers it.
 
 use std::collections::BTreeSet;

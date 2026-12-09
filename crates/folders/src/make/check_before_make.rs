@@ -1,7 +1,7 @@
 //! The checks both make functions run, under the lock, before the folder's branch, worktree or record is written.
 //! No unit test: it reads the worktree list, the file system and free disk; repeat_decision_tests,
 //! branch_holder_tests and floor_check_tests cover its decisions. The integration group is to cover,
-//! through make_zone_folder and make_request_folder: a repeat finds the record already there; a different
+//! through make_zone_folder_waiting and make_request_folder_waiting: a repeat finds the record already there; a different
 //! folder at the path refuses with DifferentFolder; a branch checked out elsewhere refuses with
 //! BranchCheckedOut; a disk under the floor refuses with BelowFloor and leaves no branch and no worktree.
 
@@ -13,7 +13,7 @@ use crate::record::FolderRecord;
 
 /// Some(the record already there) when the folder at setup.path is `wanted` but for its base and needed paths:
 /// a repeat, which the caller refills with refill_folder before answering it (a folder whose index has unmerged
-/// entries is returned untouched; make_request_folder_on checks the recorded base and partners before this).
+/// entries is returned untouched; make_request_folder_on_waiting checks the recorded base and partners before this).
 /// None when the folder may be made. Refuses a different folder at the path,
 /// `branch` (a short name) checked out in another worktree, and free disk under setup.floor_bytes.
 pub(crate) fn check_before_make(

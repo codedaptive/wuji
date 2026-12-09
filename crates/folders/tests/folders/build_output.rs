@@ -3,16 +3,17 @@
 #[cfg(target_os = "macos")]
 fn clone_build_dirs_shares_output_and_keeps_request_changes() {
     use crate::support::{setup, write, Fixture};
-    use folders::{clone_build_dirs, make_request_folder, make_zone_folder, BuildDirClone};
+    use folders::{clone_build_dirs, make_request_folder_waiting, make_zone_folder_waiting, BuildDirClone};
+    use crate::FOLDERS_WAIT;
     use std::fs;
 
     let f = Fixture::new();
     let zone_path = f.repo.path.join("zone-folder");
     let req_path = f.repo.path.join("request-folder");
-    make_zone_folder(&setup(&f.git, &zone_path), "red", &["kit/zone".into()], Some(&f.head)).unwrap();
+    make_zone_folder_waiting(&setup(&f.git, &zone_path), "red", &["kit/zone".into()], Some(&f.head), FOLDERS_WAIT).unwrap();
     write(&zone_path, "target/debug/app.bin", b"original app");
     write(&zone_path, "target/note.txt", b"original note");
-    make_request_folder(&setup(&f.git, &req_path), "red", "one", &["kit/zone".into()]).unwrap();
+    make_request_folder_waiting(&setup(&f.git, &req_path), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
 
     assert_eq!(
         clone_build_dirs(&zone_path, &req_path, &["target".into(), "absent-build".into()]),
@@ -37,7 +38,8 @@ fn clone_build_dirs_shares_output_and_keeps_request_changes() {
 #[cfg(unix)]
 fn clone_build_dirs_refuses_request_ancestor_symlink() {
     use crate::support::{setup, write, Fixture};
-    use folders::{clone_build_dirs, make_request_folder, make_zone_folder, BuildDirClone};
+    use folders::{clone_build_dirs, make_request_folder_waiting, make_zone_folder_waiting, BuildDirClone};
+    use crate::FOLDERS_WAIT;
     use std::{fs, os::unix::fs::symlink};
     use testkit::TestRepo;
 
@@ -47,9 +49,9 @@ fn clone_build_dirs_refuses_request_ancestor_symlink() {
     fs::create_dir(&outside_dir).unwrap();
     let zone_path = f.repo.path.join("zone-folder");
     let req_path = f.repo.path.join("request-folder");
-    make_zone_folder(&setup(&f.git, &zone_path), "red", &["kit/zone".into()], Some(&f.head)).unwrap();
+    make_zone_folder_waiting(&setup(&f.git, &zone_path), "red", &["kit/zone".into()], Some(&f.head), FOLDERS_WAIT).unwrap();
     write(&zone_path, "build/out/app.bin", b"parent output");
-    make_request_folder(&setup(&f.git, &req_path), "red", "one", &["kit/zone".into()]).unwrap();
+    make_request_folder_waiting(&setup(&f.git, &req_path), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
     symlink(&outside_dir, req_path.join("build")).unwrap();
 
     let outcomes = clone_build_dirs(&zone_path, &req_path, &["build/out".into()]);
@@ -63,7 +65,8 @@ fn clone_build_dirs_refuses_request_ancestor_symlink() {
 #[cfg(unix)]
 fn clone_build_dirs_refuses_deep_request_ancestor_symlink() {
     use crate::support::{setup, write, Fixture};
-    use folders::{clone_build_dirs, make_request_folder, make_zone_folder, BuildDirClone};
+    use folders::{clone_build_dirs, make_request_folder_waiting, make_zone_folder_waiting, BuildDirClone};
+    use crate::FOLDERS_WAIT;
     use std::{fs, os::unix::fs::symlink};
     use testkit::TestRepo;
 
@@ -73,9 +76,9 @@ fn clone_build_dirs_refuses_deep_request_ancestor_symlink() {
     fs::create_dir(&outside_dir).unwrap();
     let zone_path = f.repo.path.join("zone-folder");
     let req_path = f.repo.path.join("request-folder");
-    make_zone_folder(&setup(&f.git, &zone_path), "red", &["kit/zone".into()], Some(&f.head)).unwrap();
+    make_zone_folder_waiting(&setup(&f.git, &zone_path), "red", &["kit/zone".into()], Some(&f.head), FOLDERS_WAIT).unwrap();
     write(&zone_path, "a/b/out/app.bin", b"parent output");
-    make_request_folder(&setup(&f.git, &req_path), "red", "one", &["kit/zone".into()]).unwrap();
+    make_request_folder_waiting(&setup(&f.git, &req_path), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
     fs::create_dir(req_path.join("a")).unwrap();
     symlink(&outside_dir, req_path.join("a/b")).unwrap();
 
@@ -90,7 +93,8 @@ fn clone_build_dirs_refuses_deep_request_ancestor_symlink() {
 #[cfg(unix)]
 fn clone_build_dirs_refuses_parent_ancestor_symlink() {
     use crate::support::{setup, write, Fixture};
-    use folders::{clone_build_dirs, make_request_folder, make_zone_folder, BuildDirClone};
+    use folders::{clone_build_dirs, make_request_folder_waiting, make_zone_folder_waiting, BuildDirClone};
+    use crate::FOLDERS_WAIT;
     use std::{fs, os::unix::fs::symlink};
     use testkit::TestRepo;
 
@@ -100,8 +104,8 @@ fn clone_build_dirs_refuses_parent_ancestor_symlink() {
     write(&outside_dir, "out/app.bin", b"outside output");
     let zone_path = f.repo.path.join("zone-folder");
     let req_path = f.repo.path.join("request-folder");
-    make_zone_folder(&setup(&f.git, &zone_path), "red", &["kit/zone".into()], Some(&f.head)).unwrap();
-    make_request_folder(&setup(&f.git, &req_path), "red", "one", &["kit/zone".into()]).unwrap();
+    make_zone_folder_waiting(&setup(&f.git, &zone_path), "red", &["kit/zone".into()], Some(&f.head), FOLDERS_WAIT).unwrap();
+    make_request_folder_waiting(&setup(&f.git, &req_path), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
     symlink(&outside_dir, zone_path.join("build")).unwrap();
 
     let outcomes = clone_build_dirs(&zone_path, &req_path, &["build/out".into()]);
@@ -115,7 +119,8 @@ fn clone_build_dirs_refuses_parent_ancestor_symlink() {
 #[cfg(target_os = "macos")]
 fn clone_build_dirs_keeps_todays_edge_outcomes() {
     use crate::support::{setup, write, Fixture};
-    use folders::{clone_build_dirs, make_request_folder, make_zone_folder, BuildDirClone};
+    use folders::{clone_build_dirs, make_request_folder_waiting, make_zone_folder_waiting, BuildDirClone};
+    use crate::FOLDERS_WAIT;
     use std::fs;
 
     let mut failures = Vec::new();
@@ -127,10 +132,10 @@ fn clone_build_dirs_keeps_todays_edge_outcomes() {
         let f = Fixture::new();
         let zone_path = f.repo.path.join("zone-folder");
         let req_path = f.repo.path.join("request-folder");
-        make_zone_folder(&setup(&f.git, &zone_path), "red", &["kit/zone".into()], Some(&f.head)).unwrap();
+        make_zone_folder_waiting(&setup(&f.git, &zone_path), "red", &["kit/zone".into()], Some(&f.head), FOLDERS_WAIT).unwrap();
         write(&zone_path, &format!("{dir}/app.bin"), b"parent output");
         if let Some(obstacle) = obstacle {
-            make_request_folder(&setup(&f.git, &req_path), "red", "one", &["kit/zone".into()]).unwrap();
+            make_request_folder_waiting(&setup(&f.git, &req_path), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
             write(&req_path, obstacle, b"file");
         }
         let expected = match error {
@@ -159,7 +164,8 @@ fn clone_build_dirs_keeps_todays_edge_outcomes() {
 #[cfg(target_os = "macos")]
 fn clone_build_dirs_keeps_todays_permission_outcomes() {
     use crate::support::{setup, write, Fixture};
-    use folders::{clone_build_dirs, make_request_folder, make_zone_folder, BuildDirClone};
+    use folders::{clone_build_dirs, make_request_folder_waiting, make_zone_folder_waiting, BuildDirClone};
+    use crate::FOLDERS_WAIT;
     use std::{fs, os::unix::fs::PermissionsExt, path::PathBuf};
 
     struct RestoreMode(PathBuf, fs::Permissions);
@@ -187,9 +193,9 @@ fn clone_build_dirs_keeps_todays_permission_outcomes() {
         let f = Fixture::new();
         let zone_path = f.repo.path.join("zone-folder");
         let req_path = f.repo.path.join("request-folder");
-        make_zone_folder(&setup(&f.git, &zone_path), "red", &["kit/zone".into()], Some(&f.head)).unwrap();
+        make_zone_folder_waiting(&setup(&f.git, &zone_path), "red", &["kit/zone".into()], Some(&f.head), FOLDERS_WAIT).unwrap();
         write(&zone_path, &format!("{dir}/app.bin"), b"parent out");
-        make_request_folder(&setup(&f.git, &req_path), "red", "one", &["kit/zone".into()]).unwrap();
+        make_request_folder_waiting(&setup(&f.git, &req_path), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
         let component = if dir == "a/b/out" { "a" } else if dir == "target" { "target" } else { "build" };
         if case == "unreadable file as the holder" {
             write(&req_path, "build", b"file");
@@ -237,7 +243,8 @@ fn clone_build_dirs_keeps_todays_permission_outcomes() {
 #[cfg(windows)]
 fn clone_build_dirs_copies_output_on_windows() {
     use crate::support::{setup, write, Fixture};
-    use folders::{clone_build_dirs, make_request_folder, make_zone_folder, BuildDirClone};
+    use folders::{clone_build_dirs, make_request_folder_waiting, make_zone_folder_waiting, BuildDirClone};
+    use crate::FOLDERS_WAIT;
     use std::{fs, os::windows::fs::OpenOptionsExt, process::Command};
     use testkit::TestRepo;
 
@@ -247,13 +254,13 @@ fn clone_build_dirs_copies_output_on_windows() {
     write(&outside_dir, "kept.txt", b"outside file");
     let zone_path = f.repo.path.join("zone-folder");
     let req_path = f.repo.path.join("request-folder");
-    make_zone_folder(&setup(&f.git, &zone_path), "red", &["kit/zone".into()], Some(&f.head)).unwrap();
+    make_zone_folder_waiting(&setup(&f.git, &zone_path), "red", &["kit/zone".into()], Some(&f.head), FOLDERS_WAIT).unwrap();
     write(&zone_path, "target/debug/app.bin", b"original app");
     write(&zone_path, "target/note.txt", b"original note");
     let junction = zone_path.join("target").join("outside");
     let made = Command::new("cmd").args(["/C", "mklink", "/J"]).arg(&junction).arg(&outside_dir).status().unwrap();
     assert!(made.success(), "mklink /J: {made}");
-    make_request_folder(&setup(&f.git, &req_path), "red", "one", &["kit/zone".into()]).unwrap();
+    make_request_folder_waiting(&setup(&f.git, &req_path), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
 
     // A copy that fails part way: a parent file held open with no sharing cannot be read.
     let held = fs::OpenOptions::new().read(true).share_mode(0).open(zone_path.join("target/note.txt")).unwrap();

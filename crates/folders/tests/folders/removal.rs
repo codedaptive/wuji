@@ -5,7 +5,8 @@ use super::maintenance_support::*;
 #[cfg(unix)]
 use crate::support::assert_child_passed;
 use crate::support::{run, setup, write};
-use folders::{make_zone_folder, FolderError};
+use folders::{make_zone_folder_waiting, FolderError};
+use crate::FOLDERS_WAIT;
 // Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
 #[cfg(unix)]
 use gitio::Oid;
@@ -164,7 +165,7 @@ fn remove_refuses_gone_folder_on_another_recorded_volume_without_changes() {
 fn zone_folder_refuses_without_touching_its_record_files_or_log() {
     let m = Removal::new();
     let zone = m.f.repo.path.join("standing-zone");
-    make_zone_folder(&setup(&m.f.git, &zone), "red", &["kit/zone".into()], None).unwrap();
+    make_zone_folder_waiting(&setup(&m.f.git, &zone), "red", &["kit/zone".into()], None, FOLDERS_WAIT).unwrap();
     let record_path = m.f.git.git_dir(&zone).unwrap().join("wuji-folder.json");
     let record = fs::read(&record_path).unwrap(); let before_refs = refs(&m.f.git); let before_log = log(&m.f);
     let error = caller(&m.f.git, &m.f.common, || folders::remove(&m.f.git, &zone, true, &[], None, ACTOR)).unwrap_err();
