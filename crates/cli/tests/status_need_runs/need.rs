@@ -1,11 +1,11 @@
 // The wrong-argument-count usage case is in run_need_tests.rs.
 use crate::{json::check, need_fixture::Need, observe::*, support::*};
 use oplog::{with_lock, KillPidProbe, LockName};
-use std::{fs, path::PathBuf};
+use std::{fs, path::PathBuf, thread, time::Duration};
 
 #[test]
 fn need_expands_real_cone_records_gap_and_repeats_once_with_status_next() {
-    // ccwuji need -> join lock/recover -> folders::need -> actual sparse cone/record -> read_status next.
+    // ccwuji need -> join lock/recover -> folders::need_waiting -> actual sparse cone/record -> read_status next.
     let n = Need::new(); let refs = raw(&n.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]);
     let first = n.report(&["--json", "need", "sub/"], 0, "needed");
     assert_eq!(first.text("path"), "sub"); assert!(first.flag("gap"));
@@ -59,18 +59,48 @@ fn need_dot_is_refused_by_name_as_the_whole_tree() {
 }
 
 #[test]
-fn need_live_join_and_folders_locks_refuse_without_changing_the_record() {
-    // Real live parent lock -> child need; both outer join and inner folders lock refusal paths.
-    for name in [LockName::Join("core".into()), LockName::Folders] {
+fn need_live_join_lock_refuses_without_changing_the_record() {
+    // Real live parent join lock -> child need: the outer join lock refusal path.
+    let n = Need::new(); oplog::recover(&n.f.git, &n.f.common).unwrap();
+    let old = before(&n.f, &n.folder);
+    let output = with_lock(&n.f.git, &n.f.common, &LockName::Join("core".into()), "held-for-need-validation",
+        &KillPidProbe, || Ok::<_, std::io::Error>(n.f.command(&n.folder, &["--json", "need", "sub"]).output().unwrap()))
+        .unwrap();
+    let report = check(output, "need", 4, "busy");
+    assert!(report.lines().contains("held-for-need-validation"));
+    assert!(report.lines().contains(&std::process::id().to_string()));
+    assert_eq!(before(&n.f, &n.folder), old); assert!(!n.folder.join("sub/keep").exists());
+    assert!(!n.f.lock_path().exists());
+}
+
+#[test]
+fn need_obeys_folders_wait_bound_on_child_binary() {
+    for (bound, exit, outcome) in [("0", 4, "busy"), ("30", 0, "needed")] {
         let n = Need::new(); oplog::recover(&n.f.git, &n.f.common).unwrap();
         let old = before(&n.f, &n.folder);
-        let output = with_lock(&n.f.git, &n.f.common, &name, "held-for-need-validation", &KillPidProbe,
-            || Ok::<_, std::io::Error>(n.f.command(&n.folder, &["--json", "need", "sub"]).output().unwrap())).unwrap();
-        let report = check(output, "need", 4, "busy");
-        assert!(report.lines().contains("held-for-need-validation"));
-        assert!(report.lines().contains(&std::process::id().to_string()));
-        assert_eq!(before(&n.f, &n.folder), old); assert!(!n.folder.join("sub/keep").exists());
-        assert!(!n.f.lock_path().exists());
+        let holder = oplog::LockRecord {
+            pid: std::process::id(), host: oplog::host_name().unwrap(),
+            key: "held-for-need-wait".into(), since: 1700000000,
+        };
+        let held = oplog::acquire_lock(&n.f.common, &LockName::Folders, &holder, &KillPidProbe).unwrap();
+        let release = thread::spawn(move || {
+            thread::sleep(Duration::from_secs(2));
+            oplog::release_lock(&held).unwrap();
+        });
+        let output = n.f.command(&n.folder, &["--json", "need", "sub"])
+            .env("WUJI_FOLDERS_WAIT_SECS", bound).output().unwrap();
+        release.join().unwrap();
+        let report = check(output, "need", exit, outcome);
+        if exit == 4 {
+            assert!(report.lines().contains(&holder.key));
+            assert!(report.lines().contains(&holder.pid.to_string()));
+            assert_eq!(before(&n.f, &n.folder), old);
+            assert!(!n.folder.join("sub/keep").exists());
+            assert!(!n.f.lock_path().exists());
+        } else {
+            assert_eq!(n.paths(), vec!["sub"]);
+            assert_eq!(fs::read(n.folder.join("sub/keep")).unwrap(), b"keep\n");
+        }
     }
 }
 
@@ -124,7 +154,8 @@ fn need_unborn_head_is_refused_without_record_or_cone_changes() {
 fn need_attempt_folder_is_refused_without_mutation() {
     let f = Fixture::new(); let attempts = f.root.join("attempts");
     oplog::recover(&f.git, &f.common).unwrap();
-    folders::make_attempts(&setup(&f.git, &attempts), "core", "task", &["src".into()], 1).unwrap();
+    folders::make_attempts_waiting(&setup(&f.git, &attempts), "core", "task", &["src".into()], 1, Duration::ZERO)
+        .unwrap();
     let folder = attempts.join("try-1"); let old = before(&f, &folder);
     check(f.command(&folder, &["--json", "need", "sub"]).output().unwrap(), "need", 3, "refused");
     assert_eq!(before(&f, &folder), old);

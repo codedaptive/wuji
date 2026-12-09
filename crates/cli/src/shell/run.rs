@@ -31,6 +31,7 @@
 //! --actor is exit 2; every report names its verb ("" when none was read).
 
 use std::path::Path;
+use std::time::Duration;
 
 use gitio::Git;
 
@@ -39,13 +40,14 @@ use crate::context::read_folder_context;
 use crate::report::Report;
 
 /// The report of `argv` (without the program name) run in `cwd`, and whether to render it as JSON: run_in with
-/// `Git::new(cwd).version()` answering the floor check, move_old_state making the rename's move and
-/// read_folder_context reading the folder.
-pub fn run(argv: &[String], cwd: &Path) -> (Report, bool) {
+/// `Git::new(cwd).version()` answering the floor check, move_old_state making the rename's move,
+/// read_folder_context reading the folder and `folders_wait` as the bound every verb waits for a held `folders` lock.
+pub fn run(argv: &[String], cwd: &Path, folders_wait: Duration) -> (Report, bool) {
     let io = ShellIo {
         read_version: &|| Git::new(cwd).version(),
         move_old_state: &move_old_state,
         read_folder: &read_folder_context,
+        folders_wait,
     };
     run_in(argv, cwd, &io)
 }

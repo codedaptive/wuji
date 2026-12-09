@@ -4,7 +4,8 @@
 //! not-same-change (exit 3); one word, three words and a word that is not a full commit id are usage errors (exit 2)
 //! with rereview's usage line as next.
 //! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
-//! The squashes are made in setup through land::squash_with_commit_hooks under the land lock.
+//! The squashes are made in setup through land::squash_with_commit_hooks_settling, with no receipts, under the land
+//! lock.
 //! Tests to write (not written here):
 //! - without a config: exit 2, next ccwuji init (the shell's load_config);
 //! - RereviewError::Git and RereviewError::Trailers texts (git or the trailers must fail);
@@ -73,14 +74,15 @@ pub(super) fn commit_on(root: &Path, branch: &str, path: &str, text: &str) {
     git(root, &["checkout", "-q", "main"]);
 }
 
-/// A squash of `zone` made in setup through land::squash_with_commit_hooks, under the land lock after recover, as the cli does.
+/// A squash of `zone` made in setup through land::squash_with_commit_hooks_settling with no receipts, under the land
+/// lock after recover, as the cli does.
 pub(super) fn squash_in_setup(root: &Path, zone: &str) -> Squash {
     let git = Git::new(root);
     let common = git.common_dir().unwrap();
     let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
     let answer = oplog::with_lock(&git, &common, &LockName::Land, "rereview-setup", &KillPidProbe, || {
         oplog::recover(&git, &common).unwrap();
-        Ok::<_, std::io::Error>(land::squash_with_commit_hooks(&git, &refs, zone, "rereview-setup", None).unwrap())
+        Ok::<_, std::io::Error>(land::squash_with_commit_hooks_settling(&git, &refs, zone, "rereview-setup", None, &join::Receipts(&|_: &Path| false)).unwrap().answer)
     }).unwrap();
     match answer {
         SquashAnswer::Made(squash) => squash,

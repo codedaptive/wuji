@@ -1,5 +1,6 @@
 use crate::{json::{check, Report}, support::*};
 use std::{fs, path::{Path, PathBuf}};
+use std::time::Duration;
 
 pub fn record_path(f: &Fixture, folder: &Path) -> PathBuf {
     folders::record::record_path(&f.git.git_dir(folder).unwrap())
@@ -30,6 +31,6 @@ pub fn status_at(f: &Fixture, folder: &Path, outcome: &str) -> Report {
 pub fn peer(f: &Fixture, name: &str, paths: &[String]) -> PathBuf {
     let folder = f.root.join(name);
     oplog::recover(&f.git, &f.common).unwrap();
-    folders::make_request_folder(&setup(&f.git, &folder), "core", name, paths).unwrap();
+    folders::make_request_folder_waiting(&setup(&f.git, &folder), "core", name, paths, Duration::ZERO).unwrap();
     folder
 }

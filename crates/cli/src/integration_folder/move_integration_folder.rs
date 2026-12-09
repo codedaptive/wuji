@@ -35,10 +35,11 @@ use crate::report::{ExitCode, Report};
 /// "folder-not-moved", owned by the repository's worktrees: `done`, the reason the folder was not found and not
 /// moved, and that `verb` stopped; next: check that git can list the worktrees, then repeat. A found folder is moved
 /// from `old` to `new` by folders::move_folder with `saved` true, since the integration folder is not an agent's
-/// folder; move_folder's plain move still refuses over local changes in the way. A held op log lock is
-/// integration_move_lock_report's busy report (exit 4) naming the holder, `done` first: folders takes `oplog` before
-/// any file moves, so the folder did not move. Any other error is folder_move_refusal_report with the paths in the
-/// way, or the cli's words for the error, `repeat` and `then`. Moved is the folder's path.
+/// folder; move_folder's plain move still refuses over local changes in the way. A lock error, folders' own lock or
+/// the op log's, is integration_move_lock_report's report (a held lock busy, exit 4, naming the holder), `done`
+/// first: a lock is refused before the step it guards, so the folder did not move. Any other error is
+/// folder_move_refusal_report with the paths in the way, or the cli's words for the error, `repeat` and `then`. Moved
+/// is the folder's path.
 #[allow(clippy::too_many_arguments)] // nine inputs, each a distinct fact of the move and its refusal
 pub fn move_integration_folder(
     git: &Git,
@@ -80,8 +81,8 @@ pub fn move_integration_folder(
 }
 
 /// MoveRefused gives its paths; every other error is named in the cli's words: folder_error_why's lines joined by
-/// "; ", or the cli's own words for the variants it gives no lines for. An op log lock error never reaches it:
-/// move_integration_folder reports it through integration_move_lock_report first.
+/// "; ", or the cli's own words for the variants it gives no lines for. No lock error reaches it, folders' own or the
+/// op log's: move_integration_folder reports each through integration_move_lock_report first.
 fn block(error: FolderError) -> MoveBlock {
     let why = match error {
         FolderError::MoveRefused { paths, .. } => return MoveBlock::Paths(paths),

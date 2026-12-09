@@ -1,4 +1,5 @@
-//! The report of a `ccwuji land` that land's land_batch_checked answered, with the landing batch read after it.
+//! The report of a `ccwuji land` that land's land_batch_checked_settling answered, with the landing batch read
+//! after it.
 
 use std::path::Path;
 

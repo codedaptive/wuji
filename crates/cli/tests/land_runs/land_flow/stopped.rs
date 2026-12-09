@@ -129,8 +129,12 @@ fn stopped_move_finishes_even_when_the_kit_repeat_answers_nothing(verb: &str) {
     let tip = if verb == "back-out" { s.kit_back_out(); s.f.base.clone() }
     else {
         let tip = s.remote_move();
-        assert_eq!(s.locked(|| land::publish_checked(&s.f.git, &s.refs, "land-flow-setup", Some(&require_none_rule())).unwrap()),
-            land::CheckedPublish::Done(land::PublishAnswer::OriginMoved { found: tip.clone() }));
+        let judged = s.locked(|| {
+            land::publish_with_push_judged(&s.f.git, &s.refs, "land-flow-setup", true, false, Some(&require_none_rule()))
+                .unwrap()
+        });
+        let moved = land::PublishOutcome { answer: land::PublishAnswer::OriginMoved { found: tip.clone() }, pushed: false };
+        assert_eq!(judged, land::PublishJudged::Checked(land::CheckedPublish::Done(moved)));
         tip
     };
     assert_eq!(s.bytes(), b"zone work\n");

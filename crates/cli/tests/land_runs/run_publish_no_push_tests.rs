@@ -7,10 +7,12 @@
 //! and reports `pushed` true; a doubled flag or an extra word is a usage error naming the word.
 //! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
 //! Each case's repository is support's Fixture (zone core over src and sub) with a bare `origin` holding main beside
-//! it; the squash and the landing are made in setup through land::squash_with_commit_hooks and land::land_batch_checked (under the fixtures' require-nothing
-//! rule) under the land lock, the push intent opened through oplog's open_remote_intent, as land's publish_zit fixture.rs (open_push_intent) opens
-//! it for repeats.rs, and closed done through oplog's close_intent, as publish's own push closes it.
+//! it; the squash and the landing are made in setup through land::squash_with_commit_hooks_settling and
+//! land::land_batch_checked_settling (with no receipts, under the fixtures' require-nothing rule) under the land
+//! lock, the push intent opened through oplog's open_remote_intent, as land's publish_zit fixture.rs
+//! (open_push_intent) opens it for repeats.rs, and closed done through oplog's close_intent, as publish's own push closes it.
 
+use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
 use crate::json::{check, Report};
@@ -31,6 +33,11 @@ fn refs() -> LandRefs {
     LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() }
 }
 
+/// The receipt matcher the setup passes: it matches nothing, so nothing settles.
+fn none(_: &Path) -> bool {
+    false
+}
+
 /// `act` under the land lock after recover, as the cli runs its landing verbs.
 fn locked<T>(f: &Fixture, act: impl FnOnce() -> T) -> T {
     oplog::with_lock(&f.git, &f.common, &LockName::Land, SETUP_ACTOR, &KillPidProbe, || {
@@ -49,7 +56,7 @@ fn squashed() -> (Fixture, Squash) {
     let zone = f.commit(&f.base, &[("src/file", b"zone work\n")], "zone work\n");
     raw(&f.git, &["update-ref", ZONE, zone.as_str()]);
     let squash = locked(&f, || {
-        let SquashAnswer::Made(squash) = land::squash_with_commit_hooks(&f.git, &refs(), "core", SETUP_ACTOR, None).unwrap() else {
+        let SquashAnswer::Made(squash) = land::squash_with_commit_hooks_settling(&f.git, &refs(), "core", SETUP_ACTOR, None, &join::Receipts(&none)).unwrap().answer else {
             panic!("setup squash was not made");
         };
         squash
@@ -61,10 +68,11 @@ fn squashed() -> (Fixture, Squash) {
     (f, squash)
 }
 
-/// `squashed`, then the squash landed by land::land_batch_checked under the fixtures' require-nothing rule, asserted to fast-forward integration to it.
+/// `squashed`, then the squash landed by land::land_batch_checked_settling with no receipts and under the fixtures'
+/// require-nothing rule, asserted to fast-forward integration to it.
 fn landed() -> (Fixture, Squash) {
     let (f, squash) = squashed();
-    let answer = locked(&f, || land::land_batch_checked(&f.git, &refs(), &squash, SETUP_ACTOR, Some(&require_none_rule())).unwrap());
+    let answer = locked(&f, || land::land_batch_checked_settling(&f.git, &refs(), &squash, SETUP_ACTOR, Some(&require_none_rule()), &join::Receipts(&none)).unwrap().answer);
     assert_eq!(answer, EvidenceChecked::Done(BatchLandAnswer::Landed { integration: squash.commit.clone() }));
     (f, squash)
 }

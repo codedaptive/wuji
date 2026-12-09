@@ -7,13 +7,13 @@
 //! Attempt(k) records and try branches at the request tip, made by ops of the actor; a relative <dir> run from a
 //! subfolder taken from the request folder; run in a zone folder it is refused exit 3, nothing made; n = 0 or a <dir>
 //! that normalizes inside the request folder is exit 2.
-//! Integration tests to write (not written here): a folders lock held by a live pid, exit 4; free disk
+//! Integration tests to write (not written here): a folders lock held by a live pid past the bound, exit 4; free disk
 //! under the floor at attempt j, exit 3 with the cli's facts, and a repeat making the rest; a request branch gone, the
 //! cli's why and next.
 
 use std::path::{Path, PathBuf};
 
-use folders::make_attempts;
+use folders::make_attempts_waiting;
 use folders::plan::attempt_path;
 use folders::FolderRecord;
 use gitio::Git;
@@ -34,7 +34,8 @@ const VERB: &str = "folder";
 /// 3). `dir` is resolved by attempts_dir: taken from that folder's toplevel when relative, normalized, and it must lie
 /// outside that folder (the toplevel or inside it is folder's usage, exit 2).
 /// Under join-<zone> after recover (locked_act), keyed by --key or op_key("folder-attempts", dir): folders'
-/// make_attempts at `dir` on the request record's cone (its work order paths, then its needed paths), as the actor.
+/// make_attempts_waiting at `dir` on the request record's cone (its work order paths, then its needed paths), as the
+/// actor, waiting up to `context.folders_wait` for a held `folders` lock, then busy (exit 4).
 pub fn run_folder_attempts(context: &ShellContext, config: &Config, cwd: &Path, n: u32, dir: &Path) -> Report {
     let folder = match read_folder_context(cwd) {
         Ok(folder) => folder,
@@ -60,9 +61,9 @@ pub fn run_folder_attempts(context: &ShellContext, config: &Config, cwd: &Path, 
     let lock = LockName::Join(zone.clone());
     locked_act(&git, &folder.common, &lock, &key, &KillPidProbe, VERB, || {
         let setup = folder_setup_for(&git, dir.clone(), config, &context.actor);
-        let records =
-            make_attempts(&setup, zone, request, &paths, n).map_err(|error| folder_error_report("attempts", &error))?;
-        // make_attempts answers attempts 1..=n in k order.
+        let records = make_attempts_waiting(&setup, zone, request, &paths, n, context.folders_wait)
+            .map_err(|error| folder_error_report("attempts", &error))?;
+        // make_attempts_waiting answers attempts 1..=n in k order.
         let made: Vec<(PathBuf, FolderRecord)> =
             (1..).zip(records).map(|(k, record)| (attempt_path(&dir, k), record)).collect();
         Ok(attempts_made_report(&dir, &made))

@@ -5,6 +5,7 @@
 //! log, are integration tests in crates/cli/tests/log_restore_runs/run_log_tests.rs.
 
 use std::path::Path;
+use std::time::Duration;
 
 use super::run_log;
 use crate::args::{find_verb, ParsedArgs};
@@ -27,6 +28,7 @@ fn context(rest: &[&str]) -> ShellContext {
         folder: None,
         config: None,
         protected: Vec::new(),
+        folders_wait: Duration::ZERO,
     }
 }
 

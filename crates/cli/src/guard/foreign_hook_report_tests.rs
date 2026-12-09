@@ -6,7 +6,8 @@ use super::foreign_hook_report;
 use crate::report::{ExitCode, Report};
 
 const NEXT: &str =
-    "move the repository's own hooks to their own folder, then ccwuji guard install --actor <name> --chain <that folder>";
+    "move the repository's own hooks to their own folder, then ccwuji guard install --actor <name> \
+     --chain <that folder>";
 
 #[test]
 fn a_line_per_foreign_hook_and_one_next() {

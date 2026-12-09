@@ -57,7 +57,7 @@ fn each_rename_error_reads_as_the_exit_table_says() {
                 outcome: "busy".to_string(),
                 lines: vec![
                     "the lock /r/.git/wuji/locks/rename.lock is held by pid 4242 on build-7 for op rename-refs \
-                     since 1763100000 (unix seconds); nothing ran"
+                     since 1763100000 (unix seconds); the old refs were not moved"
                         .to_string(),
                 ],
                 owner: Some("pid 4242 on build-7".to_string()),

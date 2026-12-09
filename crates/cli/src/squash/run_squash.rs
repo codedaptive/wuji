@@ -1,12 +1,15 @@
 //! run_squash: `ccwuji squash <zone> [--message <text>]`, a configured zone's changes squashed onto origin as one commit
 //! at refs/wuji/squash/<zone> under the land lock, its message led by the caller's text when one is given, with
-//! the repository's pre-commit and commit-msg hooks run on that commit.
+//! the repository's pre-commit and commit-msg hooks run on that commit, and each conflicted path the config's
+//! `receipts` list matches settled to origin's side.
 //! With --fix or --without it runs run_squash_part instead, which takes the zone's join lock too.
 //! --key names the lock holder only, never passed to the op log: repeat safety comes from land's answers (Same).
 //! No sibling test: it takes a real lock and runs git, the op log and land; parse_squash_args_tests,
-//! squash_report_tests and landing's hooked_squash_error_report_tests and squash_error_report_tests cover its
-//! decisions. The integration tests crates/cli/tests/land_runs/run_squash_tests.rs (among them
-//! squash_hook_refusals_leave_squash_ref_unmoved) and run_squash_message_tests.rs cover it through the binary.
+//! squash_report_tests, with_receipts_tests, with_settled_tests and landing's hooked_squash_error_report_tests and
+//! squash_error_report_tests cover its decisions. The integration tests
+//! crates/cli/tests/land_runs/run_squash_tests.rs (among them squash_hook_refusals_leave_squash_ref_unmoved),
+//! run_squash_message_tests.rs and run_receipts_settling_tests.rs (squash_settles_receipt_to_origin) cover it through
+//! the binary.
 //! Integration tests to write (not written here): the land lock held by a live pid,
 //! exit 4; without a config, exit 2, next ccwuji init; the SquashError Git, Oplog, ChangeId, Trailers, OpFailed and
 //! OpRepeated texts when git or the op log fails for real; the acceptance checks of squash.
@@ -14,26 +17,29 @@
 use std::path::Path;
 
 use gitio::Git;
+use join::Settled;
 use oplog::{KillPidProbe, LockName};
 
 use super::{parse_squash_args, run_squash_part, squash_report, SquashArgs};
 use crate::args::{usage_report, UsageError};
+use crate::config::with_receipts;
 use crate::guard::guard_refs_for;
 use crate::landing::hooked_squash_error_report;
 use crate::lock::locked_act;
 use crate::opkey::op_key;
-use crate::report::{failure_report, Report};
+use crate::report::{failure_report, with_settled, Report};
 use crate::shell::ShellContext;
 
 const VERB: &str = "squash";
 
-/// The config's zone, the --message text and the --fix or --without part read by parse_squash_args (an Err is squash's usage report, exit 2,
-/// before the verb runs git); with --fix or --without, run_squash_part's report; otherwise, under the land lock after
-/// recover (locked_act), keyed by --key or op_key("squash", the common dir), land's squash_with_commit_hooks of that
-/// zone onto the config's origin branch as the context's actor with that text (none without --message), the commit
-/// hooks run on the squash commit; reported by
-/// squash_report or, when refused, hooked_squash_error_report: a refusing hook is exit 3 with the hook's name, exit
-/// code and output, and nothing written.
+/// The config's zone, the --message text and the --fix or --without part read by parse_squash_args (an Err is
+/// squash's usage report, exit 2, before the verb runs git); with --fix or --without, run_squash_part's report;
+/// otherwise, under the land lock after recover (locked_act), keyed by --key or op_key("squash", the common dir),
+/// land's squash_with_commit_hooks_settling of that zone onto the config's origin branch as the context's actor with that
+/// text (none without --message) and the config's receipts (with_receipts), the commit hooks run on the squash
+/// commit; reported by squash_report with the settled paths (with_settled, onto "origin") or, when refused,
+/// hooked_squash_error_report: a refusing hook is exit 3 with the hook's name, exit code and output, and nothing
+/// written.
 pub fn run_squash(context: &ShellContext, cwd: &Path) -> Report {
     let args = &context.args;
     let Some(config) = &context.config else {
@@ -56,8 +62,11 @@ pub fn run_squash(context: &ShellContext, cwd: &Path) -> Report {
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
     locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
         let refs = guard_refs_for(config);
-        Ok(match land::squash_with_commit_hooks(&git, &refs, &zone, &context.actor, message.as_deref()) {
-            Ok(answer) => squash_report(&zone, &answer),
+        let squashed = with_receipts(config, |receipts| {
+            land::squash_with_commit_hooks_settling(&git, &refs, &zone, &context.actor, message.as_deref(), receipts)
+        });
+        Ok(match squashed {
+            Ok(Settled { answer, settled }) => with_settled(squash_report(&zone, &answer), &settled, "origin"),
             Err(error) => hooked_squash_error_report(VERB, &error),
         })
     })

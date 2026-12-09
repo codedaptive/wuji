@@ -1,7 +1,7 @@
 //! move_refusal_report: files in the way, a branch elsewhere and every other variant folder_refusal refuses are exit 3
 //! owned by the folder, after the lines of what was already done, and a disk probe error is a failure, with those
-//! lines first, and the moved line (moved_before's) ahead of them all; a held op log lock is busy naming the holder,
-//! after those same lines. folders' own Display text is never printed.
+//! lines first, and the moved line (moved_before's) ahead of them all; a held op log or folders lock is busy naming
+//! the holder, after those same lines. folders' own Display text is never printed.
 //! Unit tests: report::failure_report, lock::scoped_lock_report, folder::folder_refusal and folder::folder_error_why
 //! are pure and used directly.
 
@@ -191,33 +191,48 @@ fn a_free_disk_that_cannot_be_read_fails_with_its_path_and_reason() {
 }
 
 #[test]
-fn a_held_op_log_lock_is_busy_naming_the_holder_after_the_lines_before() {
-    let error = FolderError::Oplog(OplogError::Lock(LockError::Held {
-        path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
+fn a_held_lock_of_the_op_log_or_of_folders_is_busy_naming_the_holder_after_the_lines_before() {
+    let held = |path: &str| LockError::Held {
+        path: PathBuf::from(path),
         holder: LockRecord { pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 },
         removed_guards: Vec::new(),
-    }));
-    assert_eq!(
-        move_refusal_report(&error, before(), Some("the snapshot ref moved as the work was saved first")),
-        Report {
-            verb: "join".to_string(),
-            exit: ExitCode::Busy,
-            outcome: "busy".to_string(),
-            lines: vec![
-                "the snapshot ref moved as the work was saved first".to_string(),
-                "rebased: refs/heads/req/core/fix-1 moved".to_string(),
-                "the lock /r/.git/wuji/locks/oplog.lock is held by pid 4242 on build-7 for op join-a1b2 since \
-                 1763100000 (unix seconds); the folder move did not run"
-                    .to_string(),
-            ],
-            owner: Some("pid 4242 on build-7".to_string()),
-            next: "repeat the same command later".to_string(),
-            fields: vec![
-                ("holder_pid".to_string(), OutValue::Number(4242)),
-                ("holder_host".to_string(), OutValue::Text("build-7".to_string())),
-                ("holder_key".to_string(), OutValue::Text("join-a1b2".to_string())),
-                ("since".to_string(), OutValue::Number(1_763_100_000)),
-            ],
-        }
-    );
+    };
+    let rows = vec![
+        (
+            "op log lock",
+            FolderError::Oplog(OplogError::Lock(held("/r/.git/wuji/locks/oplog.lock"))),
+            "the lock /r/.git/wuji/locks/oplog.lock is held by pid 4242 on build-7 for op join-a1b2 since 1763100000 \
+             (unix seconds); the folder move did not run",
+        ),
+        (
+            "folders lock",
+            FolderError::Lock(held("/r/.git/wuji/locks/folders.lock")),
+            "the lock /r/.git/wuji/locks/folders.lock is held by pid 4242 on build-7 for op join-a1b2 since 1763100000 \
+             (unix seconds); the folder move did not run",
+        ),
+    ];
+    for (name, error, line) in rows {
+        assert_eq!(
+            move_refusal_report(&error, before(), Some("the snapshot ref moved as the work was saved first")),
+            Report {
+                verb: "join".to_string(),
+                exit: ExitCode::Busy,
+                outcome: "busy".to_string(),
+                lines: vec![
+                    "the snapshot ref moved as the work was saved first".to_string(),
+                    "rebased: refs/heads/req/core/fix-1 moved".to_string(),
+                    line.to_string(),
+                ],
+                owner: Some("pid 4242 on build-7".to_string()),
+                next: "repeat the same command later".to_string(),
+                fields: vec![
+                    ("holder_pid".to_string(), OutValue::Number(4242)),
+                    ("holder_host".to_string(), OutValue::Text("build-7".to_string())),
+                    ("holder_key".to_string(), OutValue::Text("join-a1b2".to_string())),
+                    ("since".to_string(), OutValue::Number(1_763_100_000)),
+                ],
+            },
+            "{name}"
+        );
+    }
 }

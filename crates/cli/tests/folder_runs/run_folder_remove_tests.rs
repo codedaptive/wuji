@@ -20,6 +20,7 @@ use folders::{FolderSetup, SweepEstimate};
 use gitio::{Git, Oid};
 use oplog::{KillPidProbe, OpRecord};
 use testkit::{raw_git, RawGitOpts, TestRepo};
+use std::time::Duration;
 
 const ACTOR: &str = "harness";
 const REQUEST: &str = "refs/heads/req/core/task";
@@ -65,7 +66,7 @@ impl Fixture {
         }).unwrap();
         let request = repo.path.join("request-folder");
         oplog::recover(&git, &common).unwrap();
-        folders::make_request_folder(&setup(&git, &request), "core", "task", &paths()).unwrap();
+        folders::make_request_folder_waiting(&setup(&git, &request), "core", "task", &paths(), Duration::ZERO).unwrap();
         let saved = command(&repo.path, &tmp.0, &request).args(["save", "Start the task"]).output().unwrap();
         assert!(saved.status.success(), "fixture save: {}", text(&saved));
         let request_tip = git.read_ref(REQUEST).unwrap().unwrap();
@@ -184,7 +185,7 @@ fn a_request_folder_with_attempts_left_is_refused_naming_keep_and_drop() {
     let fx = Fixture::new();
     let tries = fx.repo.path.join("tries");
     oplog::recover(&fx.git, &fx.common).unwrap();
-    folders::make_attempts(&setup(&fx.git, &tries), "core", "task", &paths(), 1).unwrap();
+    folders::make_attempts_waiting(&setup(&fx.git, &tries), "core", "task", &paths(), 1, Duration::ZERO).unwrap();
     let try_branch = fx.git.read_ref("refs/heads/try/core/task/1").unwrap();
     assert!(try_branch.is_some());
     let before = ops(&fx.common).len();
@@ -207,7 +208,7 @@ fn attempt_unborn_head_remove_refuses_with_try_branch_next() {
     let fx = Fixture::new();
     let tries = fx.repo.path.join("tries");
     oplog::recover(&fx.git, &fx.common).unwrap();
-    folders::make_attempts(&setup(&fx.git, &tries), "core", "task", &paths(), 1).unwrap();
+    folders::make_attempts_waiting(&setup(&fx.git, &tries), "core", "task", &paths(), 1, Duration::ZERO).unwrap();
     let attempt = tries.join("try-1");
     raw_git(&attempt, &["checkout", "--orphan", "unborn-test"], &RawGitOpts::default());
     let branch = fx.git.read_ref("refs/heads/try/core/task/1").unwrap();
@@ -225,7 +226,7 @@ fn a_zone_folder_is_refused_and_nothing_is_removed() {
     let fx = Fixture::new();
     let zone = fx.repo.path.join("zone-folder");
     oplog::recover(&fx.git, &fx.common).unwrap();
-    folders::make_zone_folder(&setup(&fx.git, &zone), "core", &paths(), None).unwrap();
+    folders::make_zone_folder_waiting(&setup(&fx.git, &zone), "core", &paths(), None, Duration::ZERO).unwrap();
     let zone_tip = fx.git.read_ref("refs/heads/zone/core").unwrap();
     let before = ops(&fx.common).len();
     let refused = fx.remove(&zone);
@@ -272,7 +273,7 @@ fn a_request_folder_whose_parent_refuses_reading_is_unreachable_and_nothing_chan
     fs::create_dir_all(&shut).unwrap();
     let other = shut.join("other");
     oplog::recover(&fx.git, &fx.common).unwrap();
-    folders::make_request_folder(&setup(&fx.git, &other), "core", "other", &paths()).unwrap();
+    folders::make_request_folder_waiting(&setup(&fx.git, &other), "core", "other", &paths(), Duration::ZERO).unwrap();
     let branch = "refs/heads/req/core/other";
     let tip = fx.git.read_ref(branch).unwrap();
     let listed = listed_path(&fx.git, branch);

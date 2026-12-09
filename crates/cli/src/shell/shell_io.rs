@@ -1,6 +1,8 @@
-//! The three calls run_in makes outside itself, given as functions so its unit tests can fake them.
+//! The three calls run_in makes outside itself, given as functions so its unit tests can fake them, and the
+//! folders-lock bound the binary read.
 
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use gitio::{GitError, Version};
 
@@ -13,9 +15,11 @@ type Moved = Result<Vec<PathBuf>, Report>;
 /// `read_version` answers the git floor check; in production it is `|| Git::new(cwd).version()`, which runs
 /// `git version` and applies gitio's floor. `move_old_state` runs the rename's move for a verb that reads the store,
 /// given the verb's name and cwd; in production it is shell::move_old_state. `read_folder` reads an agent verb's
-/// folder; in production it is context::read_folder_context.
+/// folder; in production it is context::read_folder_context. `folders_wait` is the bound the binary read from
+/// WUJI_FOLDERS_WAIT_SECS (entry::folders_wait_from), how long a verb waits for a held `folders` lock.
 pub(crate) struct ShellIo<'a> {
     pub read_version: &'a dyn Fn() -> Result<Version, GitError>,
     pub move_old_state: &'a dyn Fn(&str, &Path) -> Moved,
     pub read_folder: &'a dyn Fn(&Path) -> Result<FolderContext, ContextError>,
+    pub folders_wait: Duration,
 }

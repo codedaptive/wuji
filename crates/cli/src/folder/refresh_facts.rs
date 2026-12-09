@@ -2,13 +2,15 @@
 //! A bare type; run_folder_refresh's integration tests exercise it.
 
 use std::path::Path;
+use std::time::Duration;
 
 use folders::{FolderRecord, RecordedBase};
 use gitio::{Git, Oid};
 use oplog::OpRecord;
 
 /// The zone folder at `folder` with its `record` as read before the lock, the op log's `records`, zone/<zone>'s
-/// `tip` (read once), and the partner merge the record says the folder stands on or is moving onto (`merge`).
+/// `tip` (read once), the partner merge the record says the folder stands on or is moving onto (`merge`), and how
+/// long setting its paths waits for a held `folders` lock (`folders_wait`, the context's).
 pub(crate) struct RefreshFacts<'a> {
     pub git: &'a Git,
     pub folder: &'a Path,
@@ -16,4 +18,5 @@ pub(crate) struct RefreshFacts<'a> {
     pub records: Vec<OpRecord>,
     pub tip: Oid,
     pub merge: Option<RecordedBase>,
+    pub folders_wait: Duration,
 }

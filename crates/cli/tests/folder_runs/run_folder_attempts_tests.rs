@@ -19,6 +19,7 @@ use folders::{FolderKind, FolderSetup, SweepEstimate};
 use gitio::{Git, Oid};
 use oplog::{KillPidProbe, OpPhase, OpRecord};
 use testkit::{raw_git, RawGitOpts, TestRepo};
+use std::time::Duration;
 
 const ACTOR: &str = "harness";
 const USAGE: &str = "ccwuji folder (zone <zone> <path> [--start <commit>] | request <zone> <request> <path> --paths \
@@ -62,8 +63,8 @@ impl Fixture {
         }).unwrap();
         let request = repo.path.join("request-folder");
         oplog::recover(&git, &common).unwrap();
-        folders::make_request_folder(&setup(&git, &request), "core", "task", &["src/a".into(), "Cargo.toml".into()])
-            .unwrap();
+        folders::make_request_folder_waiting(&setup(&git, &request), "core", "task",
+            &["src/a".into(), "Cargo.toml".into()], Duration::ZERO).unwrap();
         let request_tip = git.read_ref("refs/heads/req/core/task").unwrap().unwrap();
         let dir = repo.path.join("tries");
         Self { repo, tmp: OwnDir::new(), git, common, request, request_tip, dir }
@@ -193,7 +194,8 @@ fn attempts_run_in_a_zone_folder_are_refused_and_make_nothing() {
     let fx = Fixture::new();
     let zone = fx.repo.path.join("zone-folder");
     oplog::recover(&fx.git, &fx.common).unwrap();
-    folders::make_zone_folder(&setup(&fx.git, &zone), "core", &["src".into(), "Cargo.toml".into()], None).unwrap();
+    folders::make_zone_folder_waiting(&setup(&fx.git, &zone), "core", &["src".into(), "Cargo.toml".into()], None,
+        Duration::ZERO).unwrap();
     let before = ops(&fx.common).len();
     let refused = fx.folder(&zone, &["attempts", "2", fx.dir_arg()]);
     let out = text(&refused);

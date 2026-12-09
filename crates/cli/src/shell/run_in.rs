@@ -16,7 +16,7 @@ use crate::backup::{run_backup, run_restore_backup};
 use crate::bisect::run_bisect;
 use crate::commit_files::run_commit_files;
 use crate::config::protected_refs;
-use crate::context::{actor_for, context_report, repository_error, repository_report, ContextError, FolderContext};
+use crate::context::{actor_for, context_report, repository_error, repository_report};
 use crate::disk::run_disk;
 use crate::evidence::run_evidence;
 use crate::folder::run_folder;
@@ -53,7 +53,7 @@ use crate::would_merge::run_would_merge;
 /// in the lines after the verb's own, whatever the verb reports. Agent verbs read their folder next through
 /// `io.read_folder`, and no other kind reads one (a setup verb, install or uninstall, reads no folder or config);
 /// every verb then gets its actor (a read-only or setup verb acts as nobody, ""); verbs that need the config load it
-/// and the protected list. The verb runs with the context built.
+/// and the protected list. The verb runs with the context built, carrying `io.folders_wait`.
 pub(crate) fn run_in(argv: &[String], cwd: &Path, io: &ShellIo) -> (Report, bool) {
     match parse_args(argv) {
         Err(error) => (usage_report(&error), error.json),
@@ -70,7 +70,7 @@ pub(crate) fn run_in(argv: &[String], cwd: &Path, io: &ShellIo) -> (Report, bool
                 .map_or_else(
                     |refusal| refusal,
                     |left_old| {
-                        let mut report = shell_context(args, cwd, io.read_folder)
+                        let mut report = shell_context(args, cwd, io)
                             .map_or_else(|refusal| refusal, |context| dispatch(&context, cwd));
                         report.lines.extend(left_old_lines(&left_old));
                         report
@@ -81,14 +81,10 @@ pub(crate) fn run_in(argv: &[String], cwd: &Path, io: &ShellIo) -> (Report, bool
     }
 }
 
-fn shell_context(
-    args: ParsedArgs,
-    cwd: &Path,
-    read_folder: &dyn Fn(&Path) -> Result<FolderContext, ContextError>,
-) -> Result<ShellContext, Report> {
+fn shell_context(args: ParsedArgs, cwd: &Path, io: &ShellIo) -> Result<ShellContext, Report> {
     let verb = args.verb.name;
     let folder = match args.verb.kind {
-        VerbKind::Agent => Some(read_folder(cwd).map_err(|error| context_report(verb, &error))?),
+        VerbKind::Agent => Some((io.read_folder)(cwd).map_err(|error| context_report(verb, &error))?),
         VerbKind::Harness | VerbKind::Hook | VerbKind::ReadOnly | VerbKind::Setup => None,
     };
     let actor = actor_for(args.verb, folder.as_ref().map(|f| &f.record), args.actor.as_deref())?;
@@ -102,7 +98,7 @@ fn shell_context(
         }
     };
     let protected = config.as_ref().map(protected_refs).unwrap_or_default();
-    Ok(ShellContext { args, actor, folder, config, protected })
+    Ok(ShellContext { args, actor, folder, config, protected, folders_wait: io.folders_wait })
 }
 
 // The verb table's help entry never reaches dispatch: main_entry answers every help line before run.

@@ -1,7 +1,7 @@
 //! verb_notes: squash's notes name --message, misread shapes, --fix and --without;
-//! publish's note names --no-push and pushed; commit-files's two notes name its branch and lock in each
-//! folder, the same answer and its next git restore --staged for a stopped run's staged paths, and the folders that
-//! refuse it, then --message; folder's, would-merge's and commit-files's notes are
+//! publish's notes name --no-push and pushed, then --catch-up; commit-files's two notes name its branch and lock in
+//! each folder, the same answer and its next git restore --staged for a stopped run's staged paths, and the folders
+//! that refuse it, then --message; folder's, would-merge's and commit-files's notes are
 //! pinned in full by verb_help_lines_tests; every other verb has none.
 //! Unit test: verb_notes and the verb table are pure.
 
@@ -28,12 +28,13 @@ fn squash_notes_name_the_message_its_trailers_and_the_two_misread_shapes() {
 }
 
 #[test]
-fn publish_note_names_no_push_and_when_pushed_is_true() {
+fn publish_notes_name_no_push_and_when_pushed_is_true_then_catch_up() {
     let notes = verb_notes("publish");
-    assert_eq!(notes.len(), 1, "{notes:?}");
+    assert_eq!(notes.len(), 2, "{notes:?}");
     for token in ["--no-push", "pushed is true only when an earlier publish"] {
         assert!(notes[0].contains(token), "{token}: {}", notes[0]);
     }
+    assert!(notes[1].contains("--catch-up"), "{}", notes[1]);
 }
 
 #[test]

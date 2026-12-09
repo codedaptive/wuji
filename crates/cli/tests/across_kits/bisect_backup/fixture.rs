@@ -7,6 +7,8 @@ use oplog::{KillPidProbe, LockName};
 use std::{fs, path::{Path, PathBuf}, process::Command};
 
 pub const REQUIRE_NONE: land::EvidenceRule = land::EvidenceRule { land: Vec::new(), publish: Vec::new() };
+/// The receipt matcher the setup passes: it matches nothing, so nothing settles.
+pub const NO_RECEIPTS: join::Receipts<'static> = join::Receipts(&|_: &Path| false);
 pub struct Harness { pub f: Fixture, pub bare: PathBuf }
 impl Harness {
     pub fn new() -> Self {
@@ -40,7 +42,7 @@ impl Harness {
     pub fn squash(&self, zone_tip: &Oid) -> Squash {
         raw(&self.f.git, &["update-ref", ZONE, zone_tip.as_str()]);
         self.locked(|| {
-            let SquashAnswer::Made(squash) = land::squash_with_commit_hooks(&self.f.git, &self.refs(), "core", "bisect-backup-setup", None).unwrap() else { panic!("expected squash") };
+            let SquashAnswer::Made(squash) = land::squash_with_commit_hooks_settling(&self.f.git, &self.refs(), "core", "bisect-backup-setup", None, &NO_RECEIPTS).unwrap().answer else { panic!("expected squash") };
             squash
         })
     }
@@ -55,8 +57,8 @@ impl Harness {
             raw(&self.f.git, &["push", "-q", "origin", "refs/heads/main:refs/heads/main"]);
         }
         let landed = self.locked(|| {
-            let land::EvidenceChecked::Done(BatchLandAnswer::Landed { integration }) = land::land_batch_checked(&self.f.git, &self.refs(), &squash, "bisect-backup-setup", Some(&REQUIRE_NONE)).unwrap() else { panic!("expected checked landing") };
-            assert_eq!(land::publish_with_push_checked(&self.f.git, &self.refs(), "bisect-backup-setup", true, Some(&REQUIRE_NONE)).unwrap(), land::CheckedPublish::Done(land::PublishOutcome { answer: land::PublishAnswer::Published { origin: integration.clone() }, pushed: true }));
+            let land::EvidenceChecked::Done(BatchLandAnswer::Landed { integration }) = land::land_batch_checked_settling(&self.f.git, &self.refs(), &squash, "bisect-backup-setup", Some(&REQUIRE_NONE), &NO_RECEIPTS).unwrap().answer else { panic!("expected checked landing") };
+            assert_eq!(land::publish_with_push_judged(&self.f.git, &self.refs(), "bisect-backup-setup", true, false, Some(&REQUIRE_NONE)).unwrap(), land::PublishJudged::Checked(land::CheckedPublish::Done(land::PublishOutcome { answer: land::PublishAnswer::Published { origin: integration.clone() }, pushed: true })));
             integration
         });
         assert_eq!(self.f.git.commit_info(&landed).unwrap().parents.len(), if merge { 2 } else { 1 });

@@ -1,5 +1,5 @@
 //! Wuji's per-repository settings: `<common>/wuji/config.json`, its type, its one-line JSON form,
-//! and the protected list and snapshot settings built from it.
+//! and the protected list, snapshot settings and receipts matcher built from it.
 
 mod config;
 mod config_error;
@@ -18,6 +18,7 @@ mod take_members;
 mod take_name;
 mod take_number;
 mod take_strings;
+mod with_receipts;
 mod write_config;
 mod zone_config;
 
@@ -49,6 +50,8 @@ mod take_name_tests;
 mod take_number_tests;
 #[cfg(test)]
 mod take_strings_tests;
+#[cfg(test)]
+mod with_receipts_tests;
 
 pub(crate) use config::Config;
 pub(crate) use config_error::ConfigError;
@@ -70,3 +73,4 @@ pub(crate) use take_members::take_members;
 pub(crate) use take_name::take_name;
 pub(crate) use take_number::take_number;
 pub(crate) use take_strings::take_strings;
+pub(crate) use with_receipts::with_receipts;

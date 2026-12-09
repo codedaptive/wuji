@@ -1,6 +1,6 @@
-//! `ccwuji after-publish`: its words, land's zone moves and refusals in the cli's own words, its report, and its
-//! runner, which under the zones' join locks brings each named zone's folder to its zone branch's tip through
-//! zone_folder_move, and leaves out a zone whose join lock is held.
+//! `ccwuji after-publish`: its words, land's zone moves, the receipt paths each move settled and land's refusals in
+//! the cli's own words, its report, and its runner, which under the zones' join locks brings each named zone's folder
+//! to its zone branch's tip through zone_folder_move, and leaves out a zone whose join lock is held.
 
 mod after_publish_args;
 mod after_publish_error_report;
@@ -12,6 +12,7 @@ mod parse_after_publish_args;
 mod read_named_zones;
 mod repeat_command;
 mod run_after_publish;
+mod with_zone_settled;
 mod zone_held_line;
 mod zone_move_lines;
 
@@ -25,6 +26,8 @@ mod after_publish_report_tests;
 mod parse_after_publish_args_tests;
 #[cfg(test)]
 mod repeat_command_tests;
+#[cfg(test)]
+mod with_zone_settled_tests;
 #[cfg(test)]
 mod zone_held_line_tests;
 #[cfg(test)]
@@ -40,5 +43,6 @@ pub(crate) use parse_after_publish_args::parse_after_publish_args;
 pub(crate) use read_named_zones::read_named_zones;
 pub(crate) use repeat_command::repeat_command;
 pub(crate) use run_after_publish::run_after_publish;
+pub(crate) use with_zone_settled::with_zone_settled;
 pub(crate) use zone_held_line::zone_held_line;
 pub(crate) use zone_move_lines::zone_move_lines;

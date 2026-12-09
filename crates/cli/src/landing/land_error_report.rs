@@ -1,7 +1,7 @@
-//! The report of a landing verb (land, back-out, publish) that land's land_batch_checked, back_out_batch or one of
-//! publish's ops refused, in the cli's own words: land's, gitio's and oplog's Display texts are never printed; only
-//! an error's oids, op ids and keys are, and through oplog_failure_report, for the Oplog arm's git failure the
-//! GitError's args, exit code and first stderr line, and for a protected ref its refname and protector.
+//! The report of a landing verb (land, back-out, publish) that land's land_batch_checked_settling, back_out_batch or
+//! one of publish's ops refused, in the cli's own words: land's, gitio's and oplog's Display texts are never
+//! printed; only an error's oids, op ids and keys are, and through oplog_failure_report, for the Oplog arm's git
+//! failure the GitError's args, exit code and first stderr line, and for a protected ref its refname and protector.
 //! An op log lock error is lock_report's report (busy_lock_report's on land), which prints oplog's own text only for
 //! a lock error it has no words for (any other lock error).
 

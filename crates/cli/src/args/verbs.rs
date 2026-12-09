@@ -75,7 +75,7 @@ pub const VERBS: &[VerbSpec] = &[
         kind: VerbKind::Harness,
         lock: LockNeed::Land,
         needs_config: true,
-        usage: "ccwuji publish [--no-push] --actor <name> [--key <operation key>] [--json]",
+        usage: "ccwuji publish [--no-push] [--catch-up] --actor <name> [--key <operation key>] [--json]",
     },
     PUBLISH_HOTFIX_SPEC,
     VerbSpec {

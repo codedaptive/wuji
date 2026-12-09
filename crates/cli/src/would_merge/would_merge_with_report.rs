@@ -1,4 +1,4 @@
-//! The report of a `ccwuji would-merge <squash> --with <squash>...` that land's would_merge_with answered.
+//! The report of a `ccwuji would-merge <squash> --with <squash>...` that land's would_merge_with_settling answered.
 
 use std::path::PathBuf;
 

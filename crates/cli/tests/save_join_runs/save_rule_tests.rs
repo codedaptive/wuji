@@ -1,5 +1,6 @@
 use crate::{json::Value, support::*};
 use std::fs;
+use std::time::Duration;
 
 fn item(path: &str, key: &str, value: &str) -> Value {
     Value::Object(vec![("path".into(), Value::Text(path.into())), (key.into(), Value::Text(value.into()))])
@@ -48,7 +49,8 @@ fn save_allows_a_needed_path() {
     let f = Fixture::new();
     let folder = f.root.join("needed-request");
     oplog::recover(&f.git, &f.common).unwrap();
-    folders::make_request_folder(&setup(&f.git, &folder), "core", "needed", &["src".into()]).unwrap();
+    folders::make_request_folder_waiting(&setup(&f.git, &folder), "core", "needed", &["src".into()], Duration::ZERO)
+        .unwrap();
     crate::json::check(f.command(&folder, &["--json", "need", "sub"]).output().unwrap(), "need", 0, "needed");
     write(&folder, "sub/keep", b"needed work\n");
     crate::json::check(f.command(&folder, &["--json", "save", "Save needed"]).output().unwrap(), "save", 0, "saved");
@@ -61,7 +63,8 @@ fn save_in_a_whole_folder_commits_a_root_file_and_a_new_top_level_folder() {
     let f = Fixture::new();
     let folder = f.root.join("whole-request");
     oplog::recover(&f.git, &f.common).unwrap();
-    folders::make_request_folder(&setup(&f.git, &folder), "core", "whole", &[".".into()]).unwrap();
+    folders::make_request_folder_waiting(&setup(&f.git, &folder), "core", "whole", &[".".into()], Duration::ZERO)
+        .unwrap();
     write(&folder, "new-root", b"root work\n");
     write(&folder, "fresh/file", b"fresh work\n");
     crate::json::check(f.command(&folder, &["--json", "save", "Save whole tree"]).output().unwrap(), "save", 0, "saved");

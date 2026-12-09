@@ -27,9 +27,10 @@
 //! binary first gives none, a foreign `ccwuji` near Wuji gives it) and the PATH lookup (first_on_path) and marker read
 //! (file_has_marker) on real files, by the warning line present or absent.
 //! Integration tests to write (not written here): the land lock held by a live pid, exit
-//! 4 (oplog's locks); GuardError::Git and ChainError::Git in the cli's own words; after `ccwuji guard install`, git commit and push against
+//! 4 (oplog's locks); GuardError::Git and ChainError::Git in the cli's own words; after `ccwuji guard install`, git
+//! commit and push against
 //! integration and origin are refused through the installed hook and Wuji's own moves pass (land's
-//! guard_decide_with_hotfix);
+//! guard_decide_with_packs);
 //! crates/cli/tests/guard_runs/guard_fixture.rs to install through `ccwuji guard install` instead of land::guard_install.
 
 use std::path::Path;

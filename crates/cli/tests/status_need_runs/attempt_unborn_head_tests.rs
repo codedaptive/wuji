@@ -4,11 +4,12 @@
 use crate::{json::check, observe::before, support::{raw, setup, Fixture}};
 use oplog::{parse_json, JsonValue};
 use std::path::PathBuf;
+use std::time::Duration;
 
 fn unborn_attempt(f: &Fixture) -> PathBuf {
     let dir = f.root.join("attempts");
     oplog::recover(&f.git, &f.common).unwrap();
-    folders::make_attempts(&setup(&f.git, &dir), "core", "task", &["src".into()], 1).unwrap();
+    folders::make_attempts_waiting(&setup(&f.git, &dir), "core", "task", &["src".into()], 1, Duration::ZERO).unwrap();
     let attempt = dir.join("try-1");
     let git = gitio::Git::new(attempt.clone());
     raw(&git, &["checkout", "--orphan", "unborn-test"]);
