@@ -125,7 +125,11 @@ fn resolve_move_refusal_names_zone_changed_path_and_snapshot_that_keeps_local_wo
     let base = |oid: &gitio::Oid| format!("{{\"base\":\"{oid}\",\"partners\":[]}}");
     let expected = vec![folder_value, ("join_state".to_string(), state_before),
         ("base_before".to_string(), base(&f.base)), ("base_after".to_string(), base(&r.zone))];
-    for record in valued.records.iter().filter(|v| v.record.kind == "join-rebase") { assert_eq!(record.values, expected); }
+    // A resolve's final op may also carry `resolution <key>` values after base_after; they are not pinned here.
+    for record in valued.records.iter().filter(|v| v.record.kind == "join-rebase") {
+        let values: Vec<_> = record.values.iter().filter(|(key, _)| !key.starts_with("resolution ")).cloned().collect();
+        assert_eq!(values, expected);
+    }
 
     // Follow the refusal's actual next step, leaving the chosen resolution intact.
     f.write("sub/keep", b"keep\n");
