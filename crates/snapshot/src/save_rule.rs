@@ -12,7 +12,10 @@ pub struct SaveRule {
     /// Empty means the caller has no record to check against (a zone folder), or a request folder whose paths are `.`
     /// (the whole tree), and only the pattern check runs.
     pub allowed: Vec<PathBuf>,
-    /// Paths named for this save: a changed path at or under one of them passes both checks.
+    /// Paths named for this save: a changed path at or under one of them passes both checks, and when this is not
+    /// empty only those paths are committed; every other changed path is neither checked nor committed
+    /// (SPEC-snapshot WO-snapshot-3, "Named paths only"). Their `.` parts are dropped before matching, so `./src`
+    /// names `src` and `.` names the whole tree.
     pub named: Vec<PathBuf>,
     /// The refuse patterns in order; the last matching pattern decides (refusing_pattern; SPEC-cli 01, `save_refuse`).
     /// Each pattern is matched against the whole path from the folder's top, and only a `**` standing alone between

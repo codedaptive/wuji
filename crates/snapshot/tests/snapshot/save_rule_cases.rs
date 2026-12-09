@@ -162,6 +162,186 @@ fn save_named_new_file_outside_cone_is_saved_and_kept() {
 }
 
 #[test]
+fn named_file_commits_only_its_change_and_leaves_other_work_unsaved() {
+    let f = Fixture::new(&[("other", b"old other"), ("selected", b"old selected")]);
+    write(&f.repo.path, "selected", b"new selected");
+    write(&f.repo.path, "other", b"new other");
+    write(&f.repo.path, "new", b"new file");
+    let rule = SaveRule { named: vec!["selected".into()], ..SaveRule::default() };
+    let saved = save(&f.repo.path, &f.target, "Save selected", &[], DEFAULT_SIZE_CAP, &rule).unwrap();
+    assert!(saved.written);
+    assert_eq!(run(&f.git, &["diff", "--name-status", "HEAD^", "HEAD"]), b"M\tselected\n");
+    assert_eq!(saved.saved, vec![SavedPath { path: "selected".into(), change: SavedChange::Modified }]);
+    let tree = f.git.commit_info(&saved.commit).unwrap().tree;
+    assert_eq!(blob(&f.git, &tree, "selected"), b"new selected");
+    assert_eq!(blob(&f.git, &tree, "other"), b"old other");
+    assert_eq!(tree_names(&f.git, &tree), ["other", "root.txt", "selected"]);
+    assert_eq!(run(&f.git, &["status", "--porcelain=v1"]), b" M other\n?? new\n");
+    assert_eq!(run(&f.git, &["write-tree"]), run(&f.git, &["rev-parse", "HEAD^{tree}"]));
+}
+
+#[test]
+fn named_dot_commits_the_whole_snapshot() {
+    let f = Fixture::new(&[("deleted", b"old"), ("modified", b"old"), ("src/deleted", b"old")]);
+    fs::remove_file(f.repo.path.join("deleted")).unwrap();
+    fs::remove_file(f.repo.path.join("src/deleted")).unwrap();
+    write(&f.repo.path, "modified", b"new");
+    write(&f.repo.path, "added", b"new");
+    write(&f.repo.path, "src/added", b"new");
+    let rule = SaveRule { named: vec![".".into()], ..SaveRule::default() };
+    let outcome = save(&f.repo.path, &f.target, "Save whole folder", &[], DEFAULT_SIZE_CAP, &rule).unwrap();
+    assert!(outcome.written);
+    assert_eq!(outcome.saved, vec![
+        SavedPath { path: "added".into(), change: SavedChange::Added },
+        SavedPath { path: "deleted".into(), change: SavedChange::Deleted },
+        SavedPath { path: "modified".into(), change: SavedChange::Modified },
+        SavedPath { path: "src/added".into(), change: SavedChange::Added },
+        SavedPath { path: "src/deleted".into(), change: SavedChange::Deleted },
+    ]);
+    assert_eq!(f.git.commit_info(&outcome.commit).unwrap().tree, outcome.tree);
+}
+
+#[test]
+fn named_folder_commits_its_changed_descendants_only() {
+    let f = Fixture::new(&[("src/a", b"old"), ("srcx/f", b"old")]);
+    write(&f.repo.path, "src/a", b"new");
+    write(&f.repo.path, "src/b", b"added");
+    write(&f.repo.path, "srcx/f", b"outside");
+    let rule = SaveRule { named: vec!["src".into()], ..SaveRule::default() };
+    let saved = save(&f.repo.path, &f.target, "Save folder", &[], DEFAULT_SIZE_CAP, &rule).unwrap();
+    assert!(saved.written);
+    assert_eq!(run(&f.git, &["diff", "--name-status", "HEAD^", "HEAD"]), b"M\tsrc/a\nA\tsrc/b\n");
+    assert_eq!(saved.saved, vec![
+        SavedPath { path: "src/a".into(), change: SavedChange::Modified },
+        SavedPath { path: "src/b".into(), change: SavedChange::Added },
+    ]);
+    let tree = f.git.commit_info(&saved.commit).unwrap().tree;
+    assert_eq!(blob(&f.git, &tree, "srcx/f"), b"old");
+    assert_eq!(run(&f.git, &["status", "--porcelain=v1"]), b" M srcx/f\n");
+}
+
+#[test]
+fn unnamed_refused_pattern_does_not_block_or_enter_save() {
+    let f = Fixture::new(&[]);
+    write(&f.repo.path, "selected", b"selected");
+    write(&f.repo.path, ".env", b"secret");
+    let rule = SaveRule { named: vec!["selected".into()], refuse: vec!["**/.env".into()], ..SaveRule::default() };
+    let result = save(&f.repo.path, &f.target, "Save selected", &[], DEFAULT_SIZE_CAP, &rule);
+    assert!(result.is_ok(), "unnamed refused pattern must not block save: {result:?}");
+    let saved = result.unwrap();
+    assert!(saved.written);
+    assert_eq!(saved.saved, vec![SavedPath { path: "selected".into(), change: SavedChange::Added }]);
+    assert_eq!(run(&f.git, &["diff", "--name-status", "HEAD^", "HEAD"]), b"A\tselected\n");
+    assert_eq!(run(&f.git, &["status", "--porcelain=v1"]), b"?? .env\n");
+}
+
+#[test]
+fn unnamed_outside_path_does_not_block_or_enter_save() {
+    let f = Fixture::new(&[]);
+    write(&f.repo.path, "src/selected", b"selected");
+    write(&f.repo.path, "outside", b"outside");
+    let rule = SaveRule { allowed: vec!["src".into()], named: vec!["src/selected".into()], ..SaveRule::default() };
+    let result = save(&f.repo.path, &f.target, "Save selected", &[], DEFAULT_SIZE_CAP, &rule);
+    assert!(result.is_ok(), "unnamed outside path must not block save: {result:?}");
+    let saved = result.unwrap();
+    assert!(saved.written);
+    assert_eq!(saved.saved, vec![SavedPath { path: "src/selected".into(), change: SavedChange::Added }]);
+    assert_eq!(run(&f.git, &["diff", "--name-status", "HEAD^", "HEAD"]), b"A\tsrc/selected\n");
+    assert_eq!(run(&f.git, &["status", "--porcelain=v1"]), b"?? outside\n");
+}
+
+#[test]
+fn named_deletion_is_committed_without_other_changes() {
+    let f = Fixture::new(&[("deleted", b"old"), ("other", b"old")]);
+    fs::remove_file(f.repo.path.join("deleted")).unwrap();
+    write(&f.repo.path, "other", b"new");
+    let rule = SaveRule { named: vec!["deleted".into()], ..SaveRule::default() };
+    let saved = save(&f.repo.path, &f.target, "Delete selected", &[], DEFAULT_SIZE_CAP, &rule).unwrap();
+    assert!(saved.written);
+    assert_eq!(saved.saved, vec![SavedPath { path: "deleted".into(), change: SavedChange::Deleted }]);
+    assert_eq!(run(&f.git, &["diff", "--name-status", "HEAD^", "HEAD"]), b"D\tdeleted\n");
+    let tree = f.git.commit_info(&saved.commit).unwrap().tree;
+    assert_eq!(tree_names(&f.git, &tree), ["other", "root.txt"]);
+    assert_eq!(run(&f.git, &["status", "--porcelain=v1"]), b" M other\n");
+}
+
+#[test]
+fn unchanged_named_path_leaves_branch_and_repairs_index() {
+    let f = Fixture::new(&[("selected", b"same"), ("other", b"old")]);
+    write(&f.repo.path, "other", b"new");
+    run(&f.git, &["add", "other"]);
+    let rule = SaveRule { named: vec!["selected".into()], ..SaveRule::default() };
+    let saved = save(&f.repo.path, &f.target, "Nothing named changed", &[], DEFAULT_SIZE_CAP, &rule).unwrap();
+    assert!(!saved.written);
+    assert!(saved.saved.is_empty());
+    assert!(saved.change_id.is_none());
+    assert_eq!(saved.commit, f.head);
+    assert_eq!(f.git.read_ref("refs/heads/main").unwrap(), Some(f.head.clone()));
+    assert_eq!(run(&f.git, &["write-tree"]), run(&f.git, &["rev-parse", "HEAD^{tree}"]));
+    assert_eq!(run(&f.git, &["status", "--porcelain=v1"]), b" M other\n");
+    let snap = f.git.read_ref(&f.refname).unwrap().unwrap();
+    assert_eq!(blob(&f.git, &f.git.commit_info(&snap).unwrap().tree, "other"), b"new");
+}
+
+#[test]
+fn named_file_from_snapshot_commits_only_captured_selection() {
+    let f = Fixture::new(&[("selected", b"old"), ("other", b"old")]);
+    write(&f.repo.path, "selected", b"captured");
+    write(&f.repo.path, "other", b"other work");
+    let snap = snapshot_folder(&f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP).unwrap();
+    write(&f.repo.path, "selected", b"later");
+    let rule = SaveRule { named: vec!["selected".into()], ..SaveRule::default() };
+    let saved = save_from_snapshot(&f.repo.path, &f.target, "Save captured selection", &f.head, snap, &rule).unwrap().outcome;
+    assert!(saved.written);
+    assert_eq!(saved.saved, vec![SavedPath { path: "selected".into(), change: SavedChange::Modified }]);
+    assert_eq!(run(&f.git, &["diff", "--name-status", "HEAD^", "HEAD"]), b"M\tselected\n");
+    let tree = f.git.commit_info(&saved.commit).unwrap().tree;
+    assert_eq!(blob(&f.git, &tree, "selected"), b"captured");
+    assert_eq!(blob(&f.git, &tree, "other"), b"old");
+    assert_eq!(run(&f.git, &["status", "--porcelain=v1"]), b" M other\n M selected\n");
+    assert_eq!(run(&f.git, &["write-tree"]), run(&f.git, &["rev-parse", "HEAD^{tree}"]));
+}
+
+#[test]
+fn named_file_replaced_by_folder_matches_snapshot_shape() {
+    let f = Fixture::new(&[("p", b"old file"), ("other", b"old")]);
+    fs::remove_file(f.repo.path.join("p")).unwrap();
+    write(&f.repo.path, "p/a", b"new child");
+    write(&f.repo.path, "other", b"new");
+    let rule = SaveRule { named: vec!["p".into()], ..SaveRule::default() };
+    let saved = save(&f.repo.path, &f.target, "Save folder shape", &[], DEFAULT_SIZE_CAP, &rule).unwrap();
+    assert!(saved.written);
+    assert_eq!(saved.saved, vec![
+        SavedPath { path: "p".into(), change: SavedChange::Deleted },
+        SavedPath { path: "p/a".into(), change: SavedChange::Added },
+    ]);
+    let tree = f.git.commit_info(&saved.commit).unwrap().tree;
+    assert_eq!(tree_names(&f.git, &tree), ["other", "p/a", "root.txt"]);
+    assert_eq!(blob(&f.git, &tree, "p/a"), b"new child");
+    assert_eq!(blob(&f.git, &tree, "other"), b"old");
+}
+
+#[test]
+fn named_folder_replaced_by_file_matches_snapshot_shape() {
+    let f = Fixture::new(&[("p/a", b"old child"), ("other", b"old")]);
+    fs::remove_file(f.repo.path.join("p/a")).unwrap();
+    fs::remove_dir(f.repo.path.join("p")).unwrap();
+    write(&f.repo.path, "p", b"new file");
+    write(&f.repo.path, "other", b"new");
+    let rule = SaveRule { named: vec!["p".into()], ..SaveRule::default() };
+    let saved = save(&f.repo.path, &f.target, "Save file shape", &[], DEFAULT_SIZE_CAP, &rule).unwrap();
+    assert!(saved.written);
+    assert_eq!(saved.saved, vec![
+        SavedPath { path: "p".into(), change: SavedChange::Added },
+        SavedPath { path: "p/a".into(), change: SavedChange::Deleted },
+    ]);
+    let tree = f.git.commit_info(&saved.commit).unwrap().tree;
+    assert_eq!(tree_names(&f.git, &tree), ["other", "p", "root.txt"]);
+    assert_eq!(blob(&f.git, &tree, "p"), b"new file");
+    assert_eq!(blob(&f.git, &tree, "other"), b"old");
+}
+
+#[test]
 fn sparse_folder_refuses_a_new_file_outside_the_cone_and_keeps_it_in_the_snapshot() {
     let f = Fixture::new(&[("keep/base", b"in cone\n"), ("outside/hidden", b"hidden original\n")]);
     let folder = f.repo.path.join("sparse-folder");

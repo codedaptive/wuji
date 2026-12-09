@@ -3,8 +3,8 @@
 //! snapshot (take_snapshot, with no formatter), and hands the rest to save_snapshot_onto with HEAD as the commit the
 //! snapshot was built on and the caller's save rule. The commit's parents are always [HEAD].
 //! No unit test: it runs git and the hooks and holds no decision of its own; save_message and save_head are its
-//! decisions, and save_snapshot_onto's (save_unchanged, save_change_id, save_trailers, save_op, save_from_apply,
-//! saved_with_snapshot_from, refused_paths, saved_list) and hooked_save_commit's (keeps_save_trailers) are its
+//! decisions, and save_snapshot_onto's (committed_paths, save_unchanged, save_change_id, save_trailers, save_op,
+//! save_from_apply, saved_with_snapshot_from, refused_paths, saved_list) and hooked_save_commit's (keeps_save_trailers) are its
 //! decisions through them; all have their tests.
 //! The integration tests in tests/snapshot, in a throwaway repository, cover:
 //! - a save leaves `git status` clean, a first save on a zone tip draws a new change ID and a second save on the
@@ -21,7 +21,9 @@
 //!   the save with its name, exit code and output, and a commit-msg that drops the trailers still getting each once:
 //!   tests/snapshot/forms_save.rs;
 //! - the saved list in path byte order, outside paths and refuse patterns refused with nothing written and the
-//!   snapshot kept, named paths passing both checks, a deleted refused pattern saved, an empty `allowed` passing a
+//!   snapshot kept, named paths passing both checks, named paths committed alone (a named file, a named folder's
+//!   changed files, a named deletion, a file and folder swapped) with every other change left unsaved and unchecked,
+//!   no named path changed writing no commit, a deleted refused pattern saved, an empty `allowed` passing a
 //!   root file, an unchanged save with no saved paths, PathsRefused over a moved branch, a new file outside a
 //!   sparse folder's cone refused as outside with the snapshot ref holding it, and such a file named in `named`
 //!   saved as Added and left on disk as it was: tests/snapshot/save_rule_cases.rs.
@@ -45,16 +47,19 @@ use std::path::Path;
 ///
 /// The snapshot step is the first that writes, and moves the target's snapshot ref as snapshot_folder does (when
 /// the tree differs from the last snapshot), even when no commit is then written. A tree equal to HEAD's writes no
-/// commit, runs no check or hook and leaves the branch untouched: written false, HEAD as found, change_id None, an
+/// commit, runs no hook and leaves the branch untouched: written false, HEAD as found, change_id None, an
 /// empty saved list, and the folder's index set to HEAD's tree, so a save after IndexNotSet repairs the index.
 /// Otherwise each path whose entry differs between the snapshot's tree and HEAD's is checked against `rule` (SPEC-cli
 /// 02): a path at or under a `named` path passes; else one not at or under a non-empty `allowed` is refused as
-/// outside; else an added or modified one the `refuse` patterns refuse is refused. Then the commit is made by
+/// outside; else an added or modified one the `refuse` patterns refuse is refused. With `named` not empty, only the
+/// paths at or under a named path are checked and committed: the saved tree is HEAD's with those taken from the
+/// snapshot's tree (added, changed or removed), every other change stays unsaved, and no named path changed is the
+/// unchanged case above (SPEC-snapshot WO-snapshot-3, "Named paths only"). Then the commit is made by
 /// Git::commit_with_hooks, which runs the pre-commit and commit-msg hooks on the saved tree and the built message
 /// and writes the commit with the message commit-msg leaves; when commit-msg dropped or changed Wuji-Change-Id,
 /// Wuji-Request or Wuji-Zone, the tree is committed again with them added (hooked_save_commit). The branch then
 /// moves through one op log entry and the folder's index is set to the saved tree; the outcome's `saved` lists the
-/// checked paths with how each changed, in path order. The files are never touched.
+/// committed paths with how each changed, in path order. The files are never touched.
 ///
 /// Errors: HookRefused when a hook refuses: no save commit was written, no branch moved, no save op was logged and
 /// the folder's index is as it was; a snapshot step that wrote keeps its snapshot ref and its op. PathsRefused when

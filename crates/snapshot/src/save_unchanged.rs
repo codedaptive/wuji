@@ -2,7 +2,8 @@
 
 use gitio::Oid;
 
-/// Some(`head_tree`) when the folder's saved `tree` equals the tree of the commit the save is built on and HEAD has
+/// Some(`head_tree`) when the tree the save would commit (`tree`: the snapshot's, or with named paths the built-on
+/// tree with only those taken from it) equals the tree of the commit the save is built on and HEAD has
 /// not moved off that commit (`head_moved` false): no commit is written, and the folder's index is set to that tree,
 /// which repairs an index left stale by an earlier IndexNotSet. None when the trees differ, so a commit is to be
 /// written, and None when HEAD has moved: the save then takes the commit path, whose op apply refuses with

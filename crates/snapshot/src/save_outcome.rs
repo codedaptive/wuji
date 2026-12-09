@@ -6,9 +6,11 @@ use crate::{RefusedFile, SavedPath};
 use gitio::Oid;
 use oplog::ChangeId;
 
-/// The folder's HEAD commit after the call, the saved tree, whether this call wrote that commit and moved the
-/// branch to it (false: the tree equalled HEAD's, no commit was written and the branch did not move, the index is
-/// set to HEAD's tree, `commit` is HEAD as found, `change_id` is None and `saved` is empty), the change ID the
+/// The folder's HEAD commit after the call, the snapshot's tree (the committed tree when the whole snapshot is
+/// saved; with `named` paths the commit's tree is the built-on tree with only those taken from it), whether this call
+/// wrote that commit and moved the branch to it (false: the tree to commit equalled HEAD's, no commit was written and
+/// the branch did not move, the index is set to HEAD's tree, `commit` is HEAD as found, `change_id` is None and
+/// `saved` is empty), the change ID the
 /// written commit carries, the snapshot's refused list passed through: each new file over the size cap left out of
 /// the tree, with its size and the cap; and the saved list: each path the written commit's tree changes against its
 /// parent's, with how, in path order.
