@@ -5,8 +5,8 @@
 //! `ccwuji rereview` (run_rereview), `ccwuji commit-files` (run_commit_files_zone, run_commit_files_integration),
 //! `ccwuji back-out` (run_back_out), `ccwuji publish` (run_publish), `ccwuji would-merge` (run_would_merge),
 //! `ccwuji bisect` (run_bisect), `ccwuji backup` (run_backup), `ccwuji restore-backup` (run_restore_backup),
-//! `ccwuji land` (run_land), `ccwuji after-publish` (run_after_publish), `ccwuji snapshot` (run_snapshot),
-//! `ccwuji sweep` (run_sweep) and `ccwuji undo` (run_undo) call it, and so will each later verb that moves a ref.
+//! `ccwuji land` (run_land), `ccwuji snapshot` (run_snapshot), `ccwuji sweep` (run_sweep) and `ccwuji undo`
+//! (run_undo) call it, and so will each later verb that moves a ref.
 //! No unit test: it takes a real lock file and runs git and the op log; lock_report_tests and
 //! oplog_report_tests cover what it reports. The integration tests
 //! crates/cli/tests/save_join_runs/{recovery,joins}.rs cover, with the ccwuji binary as a

@@ -1,5 +1,6 @@
 //! bring_zone_folder: one zone's folder brought from the commit it stands on to its zone branch's tip. Called by
-//! run_after_publish after land's after_publish answered Ok, whether the zone Moved, was Current or Conflicted.
+//! run_after_publish after land's after_publish answered Ok, whether the zone Moved, was Current or Conflicted, and
+//! by follow_zone_folder for join and restore.
 //! Composed from gitio and the op log's records only: read_ref, then move_zone_folder (index_tree, commit_info and
 //! folder_move; it moves the folder's files and index, never HEAD). No branch op is written, since the branch is
 //! already at the tip, and nothing is checked or saved first.
