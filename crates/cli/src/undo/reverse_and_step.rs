@@ -1,6 +1,6 @@
 //! reverse_and_step: run_undo's undo of one chosen step: the snapshot (whose refusal in an attempt folder with an
 //! unborn HEAD names the try branch, attempt_head_next), the check against a later op, the oplog undo and the folder
-//! step, with the paused join put back for a resolve step.
+//! step, with the remembered resolutions and the paused join put back for a resolve step.
 //! No unit test: it runs git, snapshot or the op log; its decisions have their tests.
 
 use folders::FolderKind;
@@ -10,7 +10,7 @@ use snapshot::{snapshot_folder, SnapshotError};
 use super::folder_step::folder_step;
 use super::{
     already_undone_report, failed_undo_report, later_op_refusal, undo_caller, undo_error_report, undo_report,
-    with_restored, UndoStep,
+    with_kept_resolutions, with_restored, UndoStep,
 };
 use crate::join::RequestRun;
 use crate::report::{attempt_head_next, Report};
@@ -25,9 +25,10 @@ const VERB: &str = "undo";
 /// `index` is still the last on its refs (later_op_refusal), undoes it through oplog on exactly its refs, then makes
 /// the folder step (folder_step): SetIndex sets the index to the tree of the commit the branch now holds; MoveFolder
 /// finishes the undo's own folder move (a refused move is that report and stays pending); RestoreJoin puts the
-/// paused join back, then sets the index (a refused restore is restore_failed_report, and a repeated undo finishes
-/// it). Done is undo_report, Repeated already_undone_report, the folder step made again; either is with_restored
-/// when a restore ran. Failed, a ref moved during the call outside Wuji, is refused naming it. A refusal after
+/// remembered resolutions back, then the paused join, then sets the index (a refused put-back or restore is
+/// restore_failed_report, and a repeated undo finishes it). Done is undo_report, Repeated already_undone_report, the
+/// folder step made again; when a restore ran, either is with_restored, then with_kept_resolutions naming each key
+/// changed since and kept. Failed, a ref moved during the call outside Wuji, is refused naming it. A refusal after
 /// the snapshot (a later op, Failed) keeps the snapshot.
 pub(super) fn reverse_and_step(
     context: &ShellContext,
@@ -54,7 +55,7 @@ pub(super) fn reverse_and_step(
         ApplyOutcome::Failed(failed) => return Err(failed_undo_report(&target.op_id, &failed)),
     };
     let restored = folder_step(run, step, &records[index], &undo_op)?;
-    Ok(restored.iter().fold(report, with_restored))
+    Ok(restored.iter().fold(report, |report, (join, kept)| with_kept_resolutions(with_restored(report, join), kept)))
 }
 
 /// snapshot_error_report for `error` relabelled undo, its next attempt_head_next's when that gives one: the folder's

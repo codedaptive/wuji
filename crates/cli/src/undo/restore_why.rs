@@ -1,17 +1,17 @@
-//! restore_why: the why lines of a refused restore of a paused join, for `ccwuji undo` of a resolve step.
+//! restore_why: the why lines of a refused put-back or restore of a paused join, for `ccwuji undo` of a resolve step.
 //! Built from the error's fields, never join's Display; the match lists every variant with no wildcard.
 
 use ::join::JoinRunError;
 
-/// The lines saying why join's check_restore_join_state or restore_join_state refused. The errors a restore never
-/// gives share one line saying so.
+/// The lines saying why join's check_restore_join_state, put_back_resolutions or restore_join_state refused. The
+/// errors none of them gives share one line saying so.
 pub fn restore_why(error: &JoinRunError) -> Vec<String> {
     match error {
         JoinRunError::NotAResolveOp { op_id } => {
             vec![format!("op {op_id} records no paused join that undo can put back")]
         }
         JoinRunError::RecordedStateCorrupt { op_id, reason } => {
-            vec![format!("the paused join op {op_id} recorded cannot be read back: {reason}")]
+            vec![format!("the values op {op_id} recorded cannot be read back: {reason}")]
         }
         JoinRunError::StatePresent { state } => {
             vec![format!("{} holds another paused join, which undo never overwrites", state.display())]
@@ -22,7 +22,7 @@ pub fn restore_why(error: &JoinRunError) -> Vec<String> {
         ],
         JoinRunError::StateRead { path, source } => vec![format!("{} could not be read: {source}", path.display())],
         JoinRunError::StateWrite { path, source } => {
-            vec![format!("{} could not be written: {source}", path.display())]
+            vec![format!("{} could not be written or removed: {source}", path.display())]
         }
         JoinRunError::StatePath(path) => vec![format!(
             "the conflicted path {} is not UTF-8, so the paused-join file cannot hold it",

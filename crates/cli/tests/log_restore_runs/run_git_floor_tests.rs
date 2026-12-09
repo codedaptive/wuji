@@ -6,7 +6,7 @@ use std::fs;
 use std::process::{Command, Output};
 use testkit::{path_with_first, write_git_path_shim};
 
-fn ccwuji_with_git_version(version: &str, words: &[&str]) -> Output {
+fn ccwuji_with_git_version(version_action: &str, words: &[&str]) -> Output {
     let temp = OwnDir::new();
     let root = &temp.0;
     // The child's TMPDIR, TMP and TEMP, outside `root` so ccvcslib's git-slots folder never lands in it.
@@ -26,7 +26,7 @@ fn ccwuji_with_git_version(version: &str, words: &[&str]) -> Output {
 for a in "$@"; do
   if [ -n "$skip" ]; then skip=; continue; fi
   case "$a" in
-    --version|version) printf 'git version {version}\n'; exit 0 ;;
+    --version|version) {version_action} ;;
     -c|-C) skip=1 ;;
     -*) ;;
     *) break ;;
@@ -53,7 +53,7 @@ exec "$real_git" "$@"
 
 #[test]
 fn ccwuji_join_with_git_2_45_is_refused_by_the_floor_before_any_folder_read() {
-    let output = ccwuji_with_git_version("2.45.2", &["join", "--json"]);
+    let output = ccwuji_with_git_version("printf 'git version 2.45.2\\n'; exit 0", &["join", "--json"]);
     assert_eq!(output.status.code(), Some(3));
     let stdout = String::from_utf8(output.stdout).unwrap();
     assert_eq!(stdout, "{\"verb\":\"join\",\"ok\":false,\"outcome\":\"refused\",\"exit\":3,\"next\":\"install git 2.46 or newer, then run ccwuji join again\",\"lines\":[\"git 2.45.2 found; ccwuji needs git 2.46 or newer\"],\"owner\":\"this machine's git\"}\n");
@@ -61,9 +61,17 @@ fn ccwuji_join_with_git_2_45_is_refused_by_the_floor_before_any_folder_read() {
 }
 
 #[test]
+fn ccwuji_join_with_a_git_killed_on_version_is_a_floor_refusal() {
+    let output = ccwuji_with_git_version("kill -9 $$", &["join", "--json"]);
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert_eq!(output.status.code(), Some(3), "stdout: {stdout}");
+    assert_eq!(stdout, "{\"verb\":\"join\",\"ok\":false,\"outcome\":\"refused\",\"exit\":3,\"next\":\"install a working git 2.46 or newer first among PATH's absolute entries, then run ccwuji join again\",\"lines\":[\"git -c diff.autoRefreshIndex=false version was stopped by signal 9\"],\"owner\":\"this machine's git\"}\n");
+}
+
+#[test]
 fn ccwuji_join_with_git_2_46_outside_a_repository_is_usage_not_a_repository() {
     for words in [vec!["join", "--json"], vec!["join"]] {
-        let output = ccwuji_with_git_version("2.46.0", &words);
+        let output = ccwuji_with_git_version("printf 'git version 2.46.0\\n'; exit 0", &words);
         assert_eq!(output.status.code(), Some(2), "{words:?}: {output:?}");
         let stdout = String::from_utf8(output.stdout).unwrap();
         if words.contains(&"--json") { assert!(stdout.contains("\"outcome\":\"not-a-repository\""), "{stdout}"); }
@@ -75,7 +83,7 @@ fn ccwuji_join_with_git_2_46_outside_a_repository_is_usage_not_a_repository() {
 #[test]
 fn ccwuji_log_outside_a_repository_is_usage_not_a_repository() {
     for words in [vec!["log", "--json"], vec!["log"]] {
-        let output = ccwuji_with_git_version("2.46.0", &words);
+        let output = ccwuji_with_git_version("printf 'git version 2.46.0\\n'; exit 0", &words);
         assert_eq!(output.status.code(), Some(2), "{words:?}: {output:?}");
         let stdout = String::from_utf8(output.stdout).unwrap();
         if words.contains(&"--json") { assert!(stdout.contains("\"outcome\":\"not-a-repository\""), "{stdout}"); }

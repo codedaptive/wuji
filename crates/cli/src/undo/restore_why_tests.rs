@@ -49,7 +49,7 @@ fn a_named_op_that_records_no_paused_join_is_named() {
 #[test]
 fn a_recorded_state_that_cannot_be_read_back_gives_the_op_and_the_reason() {
     let error = JoinRunError::RecordedStateCorrupt { op_id: "op-9".to_string(), reason: "no files key".to_string() };
-    assert_eq!(why(error), vec!["the paused join op op-9 recorded cannot be read back: no files key"]);
+    assert_eq!(why(error), vec!["the values op op-9 recorded cannot be read back: no files key"]);
 }
 
 #[test]
@@ -80,7 +80,7 @@ fn a_state_file_that_cannot_be_read_gives_the_io_error() {
 fn a_state_file_that_cannot_be_written_gives_the_io_error() {
     let source = io::Error::new(io::ErrorKind::NotFound, "gone");
     let error = JoinRunError::StateWrite { path: PathBuf::from("/w/.git/wuji-join.json.tmp"), source };
-    assert_eq!(why(error), vec!["/w/.git/wuji-join.json.tmp could not be written: gone"]);
+    assert_eq!(why(error), vec!["/w/.git/wuji-join.json.tmp could not be written or removed: gone"]);
 }
 
 #[test]

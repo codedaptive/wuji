@@ -20,6 +20,7 @@ mod undo_error_report;
 mod undo_refusal;
 mod undo_report;
 mod undo_step;
+mod with_kept_resolutions;
 mod with_restored;
 
 #[cfg(test)]
@@ -49,6 +50,8 @@ mod undo_refusal_tests;
 #[cfg(test)]
 mod undo_report_tests;
 #[cfg(test)]
+mod with_kept_resolutions_tests;
+#[cfg(test)]
 mod with_restored_tests;
 
 pub(crate) use already_undone_report::already_undone_report;
@@ -67,4 +70,5 @@ pub(crate) use undo_error_report::undo_error_report;
 pub(crate) use undo_refusal::undo_refusal;
 pub(crate) use undo_report::undo_report;
 pub(crate) use undo_step::UndoStep;
+pub(crate) use with_kept_resolutions::with_kept_resolutions;
 pub(crate) use with_restored::with_restored;
