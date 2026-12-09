@@ -49,11 +49,16 @@
   - the zone and the tip the replay read, and origin, the onto;
   - the conflicted commit, its conflicted tree and files, and the commits still to replay;
   - the commits replayed so far with their mapping;
-  - what the zone's clean move would write and delete (the publishing zone's record deletes included).
-  The twin writes nothing for it: nothing moves and no record is written, as before. The forms without the twin
-  answer as before.
+  - the record deletes the zone's clean move would make (the publishing zone's included), and the records for the
+    commits replayed so far. The resolve adds the rest's records as it replays them, since a conflicted replay
+    maps nothing past the conflict.
+  The twin answers `(Vec<ZoneMove>, Vec<ZoneReplayPause>)`. A zone left in place is still its ZoneMove::Conflicted,
+  and its pause names the zone. The twin writes nothing for it: nothing moves and no record is written, as before.
+  The forms without the twin answer as before.
 - **`pause_zone_replay(git, folder, &ZoneReplayPause)`** writes the pause as `wuji-zone-replay.json` in the zone
-  folder's git dir and answers its path. The caller writes it only into a zone folder standing at the zone's tip
+  folder's git dir and answers its path: one JSON object encoded as landing.json is, its keys named after
+  ZoneReplayPause's fields, written atomically. A later pause of the same zone (a resolve conflicted again)
+  replaces it. The caller writes it only into a zone folder standing at the zone's tip
   (SPEC-cli 06). A zone with no such folder is listed as left in place, as before. The pause is a file of its own,
   not wuji-join.json, so no request's resolve ever reads it.
 - **While paused, `zone/<z>` stays at the tip the replay read.** Only the resolve below moves it. Every verb whose op

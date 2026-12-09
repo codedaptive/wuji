@@ -67,8 +67,11 @@
    request branch from its old tip to the kept attempt's tip. It is finished as a plain rebase's is, by move_folder
    from that old tip to that new one, with no recorded folder tree, so git's two-tree move refuses rather than
    overwrite a file. The record's base is not rewritten: the kept commits sit on the request's old tip, whose base
-   stands. status gives next `ccwuji save` for it (02), and save, join, absorb and undo each finish it first, as does
-   a repeat of `ccwuji folder keep <k>`. An undo of a keep is none of these kinds.
+   stands. status gives next `ccwuji save` for it (02), and save, join, resolve, absorb, release and undo each
+   finish it first, as does a repeat of `ccwuji folder keep <k>`. status's line is `folder keep <k>'s folder move is
+   stalled: <ref> stands at <new>, the folder at <old>`; the verb that finishes it says `the folder stands at folder
+   keep <k>'s tip: <old> -> <new>`. A folder-keep op whose branch did not move ends the detector's search with
+   nothing pending. An undo of a keep is none of these kinds.
 
 ## ccwuji resolve
 - First run in a paused join: join resolve writes the conflicted files with markers into the folder; paths it

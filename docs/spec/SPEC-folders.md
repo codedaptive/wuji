@@ -344,7 +344,10 @@ torn down are separate questions. Only the second removes anything, and only on 
   answered by name with its why, and nothing of it is touched. A Gone, joined folder whose snapshot ref's tree
   differs from its branch tip's is not counted free, as remove refuses it (ADR 0074): its entry, branch and snapshot
   ref stay, and it is answered by name in SweptRefs' `held` [{path, why}], an added field, with why `its last
-  snapshot holds work its branch lacks`.
+  snapshot holds work its branch lacks`. A gone, joined folder whose snapshot ref, or the branch tip read to compare
+  with it, gitio refuses to read (a commit whose author, committer or message is not UTF-8) is held alike, with
+  gitio's refusal as its why (ADR 0081). The sweep goes on with the rest. A folder with no snapshot ref reads no tip:
+  there is nothing to keep, its branch is joined, and it is torn down as before.
 - **Which folder.** A gone folder cannot answer for its repository, so the caller's git is the store of the
   repository the verb runs in. The entry is the `worktree_list` entry whose root equals the given path made
   absolute and read as gitio reads a relative `gitdir` (the longest existing prefix canonicalized, the missing rest

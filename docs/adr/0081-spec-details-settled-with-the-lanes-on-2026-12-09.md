@@ -1,0 +1,27 @@
+# 0081: spec details settled with the lanes on 2026-12-09
+
+- Date: 2026-12-09
+- Decided by: Designer-Wuji, 2026-12-09, from the folders and land lanes' picks while building ADR 0074 and
+  ADR 0079, with the orchestrator's correction on the held folder's next step. Bob is away; each detail stays inside
+  his rulings for those two ADRs and adds no capability.
+- Spec changed: SPEC-folders WO-folders-8 (sweep_refs' `held`); SPEC-cli 05 (sweep's held line); SPEC-land 05 (the
+  zone pause).
+
+## Why
+- **A gone folder whose commit gitio cannot read is held, not swept and not a failed sweep** (refines ADR 0074).
+  sweep_refs compares a gone, joined folder's snapshot tree with its branch tip's through gitio's commit read, which
+  refuses a commit whose author, committer or message is not UTF-8. Failing the whole sweep for one such folder
+  would stop every other sweep. Tearing it down would delete a snapshot nobody has compared. So the folder is held,
+  with gitio's refusal as its why, and the sweep goes on.
+  - Its line gives no next step: remove and `--drop` read the same commit and refuse too. The folder stays held
+    until Wuji reads such commits. That question waits on Bob with the other non-UTF-8 commit items.
+- **A gone, unjoined folder whose snapshot differs is refused as unsaved, not as unjoined** (refines ADR 0074).
+  The differing snapshot is checked before the join, so the answer points to `--drop`, which keeps both the branch
+  and the snapshot. A gone folder cannot join, so "join first" would be a next step nobody can take.
+- **The zone pause's details** (refine ADR 0079).
+  - A conflicted replay maps nothing past its conflict. So the pause holds the record deletes and the records for
+    the commits replayed so far, and the resolve adds the rest as it replays them.
+  - The `_pausing` twins answer the moves and the pauses as two lists. A zone left in place stays its
+    ZoneMove::Conflicted, so callers that match ZoneMove keep building.
+  - `wuji-zone-replay.json` is one JSON object, as landing.json is. It is written atomically, so a kill never leaves
+    half a pause for resolve to misread. A later pause of the same zone replaces it.
