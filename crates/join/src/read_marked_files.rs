@@ -13,7 +13,8 @@ use std::path::{Path, PathBuf};
 /// a folder has no file text (a gitlink's checkout is the usual one); a symlink is not a folder here and is
 /// read, so one to a folder fails as FileRead. A file that is gone has none: its deletion is the resolution. Any other
 /// read failure is FileRead naming the file.
-pub(crate) fn read_marked_files(folder: &Path, files: &[PathBuf]) -> Result<Vec<MarkedFile>, JoinRunError> {
+/// It is join's public marker rule, for any caller that writes or checks conflict markers.
+pub fn read_marked_files(folder: &Path, files: &[PathBuf]) -> Result<Vec<MarkedFile>, JoinRunError> {
     files
         .iter()
         .map(|file| {

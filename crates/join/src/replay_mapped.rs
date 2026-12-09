@@ -1,7 +1,7 @@
 //! replay_mapped: replay a request's commits onto a new base and say which zone commit stands for each, moving no
 //! ref, with no receipts.
 //! No unit test: it is replay_mapped_settling with a matcher that matches nothing; replay_mapped_in_tests cover the
-//! decisions and the ZITs in tests/replay_mapped.rs cover it.
+//! decisions and the ZITs in tests/replay_mapped/main.rs cover it.
 
 use crate::receipts::Receipts;
 use crate::replay_mapped_settling::replay_mapped_settling;

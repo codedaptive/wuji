@@ -1,5 +1,5 @@
 //! MappedCommit: one range commit and the zone commit standing for it. A declaration only; map_steps_tests and the
-//! ZITs in tests/replay_mapped.rs exercise it.
+//! ZITs in tests/replay_mapped/main.rs exercise it.
 
 use gitio::Oid;
 

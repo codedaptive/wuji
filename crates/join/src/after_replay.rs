@@ -11,8 +11,8 @@ use std::path::PathBuf;
 
 /// A clean replay rebases the request ref from `request_tip` to the new tip. A conflicted one pauses with
 /// a JoinState carrying the request ref, its tip, `onto` and every field of the conflict, with no files written
-/// yet, no rebased tip and no folder tree. Its `all_files` are `earlier` (the conflicted paths of this join's earlier
-/// rounds; empty for join's own replay) followed by this round's new paths (accumulate_paths), its `base` a copy
+/// yet, no rebased tip, no folder tree and no resolutions. Its `all_files` are `earlier` (the conflicted paths of this
+/// join's earlier rounds; empty for join's own replay) followed by this round's new paths (accumulate_paths), its `base` a copy
 /// of `base` (the request's base and partners after this join; None for a plain join) and its `base_before` a copy
 /// of `before` (the base the request was replayed from; None for join).
 pub(crate) fn after_replay(
@@ -41,6 +41,7 @@ pub(crate) fn after_replay(
             folder_tree: None,
             base: base.cloned(),
             base_before: before.cloned(),
+            resolutions: Vec::new(),
         }),
     }
 }

@@ -11,7 +11,9 @@ use join::ReplayResult;
 use std::{ffi::OsString, fs, path::PathBuf};
 use testkit::{raw_git, RawGitOpts, TestRepo};
 
+#[path = "../common/mod.rs"]
 mod common;
+mod continued;
 
 const TOPIC: &str = "refs/heads/topic";
 

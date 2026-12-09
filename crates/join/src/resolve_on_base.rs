@@ -37,10 +37,12 @@
 //!
 //! The final op records folder_tree in its values under "folder_tree" and the state wuji-join.json held before
 //! the final run under "join_state", which restore_join_state reads back, then, for a state join_on_base paused,
-//! the base before and after under "base_before" and "base_after", which recorded_base reads back; while the state
+//! the base before and after under "base_before" and "base_after", which recorded_base reads back, then one
+//! `resolution <key>` value per store key its rounds wrote, which put_back_resolutions reads back
+//! (tests/resolution/put_back.rs); while the state
 //! exists a repeat answers from it; once it is removed resolve answers NothingToResolve and the cli's pending-move
 //! detector reads folder_tree from the op. real_join.rs a_completed_resolve_records_folder_tree_on_its_final_op
-//! covers the op's values.
+//! covers the op's values, a resolution value among them.
 
 use crate::receipts::Receipts;
 use crate::resolve_on_base_settling::resolve_on_base_settling;

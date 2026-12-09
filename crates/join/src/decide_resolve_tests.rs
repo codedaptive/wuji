@@ -36,6 +36,7 @@ fn state(files_written: bool, rebased_to: Option<&str>) -> JoinState {
         folder_tree: None,
         base: None,
         base_before: None,
+        resolutions: Vec::new(),
     }
 }
 

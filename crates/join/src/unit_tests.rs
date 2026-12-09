@@ -3,6 +3,8 @@
 
 #[path = "accumulate_paths_tests.rs"]
 mod accumulate_paths_tests;
+#[path = "add_resolution_pair_tests.rs"]
+mod add_resolution_pair_tests;
 #[path = "after_replay_tests.rs"]
 mod after_replay_tests;
 #[path = "base_values_tests.rs"]
@@ -19,6 +21,8 @@ mod decide_base_join_tests;
 mod decide_join_tests;
 #[path = "decide_partner_side_tests.rs"]
 mod decide_partner_side_tests;
+#[path = "decide_put_back_tests.rs"]
+mod decide_put_back_tests;
 #[path = "decide_resolve_tests.rs"]
 mod decide_resolve_tests;
 #[path = "decide_restore_tests.rs"]
@@ -29,12 +33,18 @@ mod decode_join_state_tests;
 mod decode_request_base_tests;
 #[path = "decode_resolution_tests.rs"]
 mod decode_resolution_tests;
+#[path = "decode_resolution_value_tests.rs"]
+mod decode_resolution_value_tests;
+#[path = "dropped_as_emptied_tests.rs"]
+mod dropped_as_emptied_tests;
 #[path = "encode_join_state_tests.rs"]
 mod encode_join_state_tests;
 #[path = "encode_request_base_tests.rs"]
 mod encode_request_base_tests;
 #[path = "encode_resolution_tests.rs"]
 mod encode_resolution_tests;
+#[path = "encode_resolution_value_tests.rs"]
+mod encode_resolution_value_tests;
 #[path = "fast_forward_op_tests.rs"]
 mod fast_forward_op_tests;
 #[path = "file_markers_tests.rs"]
@@ -83,6 +93,8 @@ mod replay_commits_tests;
 mod replay_fallback_tests;
 #[path = "replay_in_tests.rs"]
 mod replay_in_tests;
+#[path = "replay_mapped_continued_in_tests.rs"]
+mod replay_mapped_continued_in_tests;
 #[path = "replay_mapped_in_tests.rs"]
 mod replay_mapped_in_tests;
 #[path = "replay_start_tests.rs"]
@@ -93,8 +105,8 @@ mod resolution_key_at_tests;
 mod resolution_name_tests;
 #[path = "resolution_path_tests.rs"]
 mod resolution_path_tests;
-#[path = "resolved_commit_tests.rs"]
-mod resolved_commit_tests;
+#[path = "resolved_commit_of_in_tests.rs"]
+mod resolved_commit_of_in_tests;
 #[path = "resolved_folder_tree_tests.rs"]
 mod resolved_folder_tree_tests;
 #[path = "restore_refusal_tests.rs"]

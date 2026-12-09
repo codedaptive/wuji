@@ -1,7 +1,7 @@
 //! replay_mapped_settling: replay a request's commits onto a new base and say which zone commit stands for each,
 //! settling the conflicted receipt paths, moving no ref.
 //! No unit test: it only joins replay_mapped_in to gitio::Git; replay_mapped_in_tests cover the decisions and the
-//! ZITs in tests/replay_mapped.rs cover it. tests/receipts/mapped.rs covers its settling with a matcher:
+//! ZITs in tests/replay_mapped/main.rs cover it. tests/receipts/mapped.rs covers its settling with a matcher:
 //! replay_mapped_settling_conflict and replay_mapped_settling_deduplicates (a path settled by two commits listed once).
 
 use crate::receipts::Receipts;

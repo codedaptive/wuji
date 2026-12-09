@@ -1,21 +1,27 @@
 //! decode_join_state: reads the text of wuji-join.json back into a JoinState. decode_join_state_tests covers a
-//! hand-written text, an escape encode_join_state never writes, a text with and without the base keys and the base
-//! before keys, a request partner in each, a round trip through encode_join_state, and each refusal, a text missing
-//! all_files or folder_tree included.
+//! hand-written text, an escape encode_join_state never writes, a text with and without the base keys, the base
+//! before keys and the resolutions key, a request partner in each base, a round trip through encode_join_state, and
+//! each refusal, a text missing all_files or folder_tree and a bad or empty resolutions array included.
 //! Why a strict reader of one layout, not a general JSON parser: only encode_join_state writes this file, so text
 //! in any other layout is not a state join wrote, and resolve must not act on it. Strings are read by oplog's
 //! parse_json_string, which takes every JSON escape.
+//! Longer than 150 lines: the reader of each key shares this file's private byte-offset helpers (literal, key,
+//! string, array), so it cannot move to a file of its own without copying them.
 
+use crate::decode_resolution_value::decode_resolution_value;
 use crate::join_state::JoinState;
 use crate::partner::Partner;
 use crate::request_base::RequestBase;
+use crate::resolution_pair::ResolutionPair;
+use crate::resolution_value_name::RESOLUTION_VALUE;
 use gitio::Oid;
 use oplog::{parse_json_string, JsonError};
 use std::path::PathBuf;
 
 /// Reads exactly the layout encode_join_state writes: one JSON object with no whitespace, its 12 keys in
 /// encode_join_state's order, then the base and partners keys or none (a plain join's state), then the base_before
-/// and partners_before keys or none, and at most one trailing newline. Strings may hold any JSON escape; ids must be
+/// and partners_before keys or none, then the resolutions key with at least one entry or none, and at most one
+/// trailing newline. Strings may hold any JSON escape; ids must be
 /// valid object ids. Anything else is refused with the reason and the byte it was found at.
 pub(crate) fn decode_join_state(text: &str) -> Result<JoinState, String> {
     let body = text.strip_suffix('\n').unwrap_or(text);
@@ -33,6 +39,7 @@ pub(crate) fn decode_join_state(text: &str) -> Result<JoinState, String> {
     let (folder_tree, at) = optional_id(body, key(body, at, "folder_tree")?)?;
     let (base, at) = optional_base(body, at, ("base", "partners"))?;
     let (base_before, at) = optional_base(body, at, ("base_before", "partners_before"))?;
+    let (resolutions, at) = optional_resolutions(body, at)?;
     if body.get(at..) != Some("}") {
         return Err(format!("expected the closing brace and the end of the text at byte {at}"));
     }
@@ -51,6 +58,7 @@ pub(crate) fn decode_join_state(text: &str) -> Result<JoinState, String> {
         folder_tree,
         base,
         base_before,
+        resolutions,
     })
 }
 
@@ -66,6 +74,27 @@ fn optional_base(
     let (base, at) = id(body, at_base)?;
     let (partners, at) = array(body, key(body, at, partners_key)?, partner)?;
     Ok((Some(RequestBase { base, partners }), at))
+}
+
+/// `,"resolutions":[...]` with at least one entry when the key comes next (encode_join_state writes no empty list);
+/// else an empty list, `at` unmoved.
+fn optional_resolutions(body: &str, at: usize) -> Result<(Vec<ResolutionPair>, usize), String> {
+    let Ok(at) = key(body, at, "resolutions") else {
+        return Ok((Vec::new(), at));
+    };
+    if literal(body, at, "[]").is_ok() {
+        return Err(format!("expected a resolution in the resolutions array at byte {at}: it is empty"));
+    }
+    array(body, at, resolution)
+}
+
+/// One string `<key> <before> <after>`, split at its first space and read as the value pair `resolution <key>`.
+fn resolution(body: &str, at: usize) -> Result<(ResolutionPair, usize), String> {
+    let (text, next) = string(body, at)?;
+    let (key, value) = text.split_once(' ').unwrap_or((&text, ""));
+    let name = format!("{RESOLUTION_VALUE}{key}");
+    let pair = decode_resolution_value(&name, value).unwrap_or_else(|| Err(format!("{name}: not a resolution")));
+    pair.map(|pair| (pair, next)).map_err(|why| format!("at byte {at}: {why}"))
 }
 
 /// Exactly `{"zone":<string>,"tip":"<hex>"}`, with `"request":<string>` between zone and tip for a request partner.
@@ -109,8 +138,7 @@ fn id(body: &str, at: usize) -> Result<(Oid, usize), String> {
 }
 
 fn path(body: &str, at: usize) -> Result<(PathBuf, usize), String> {
-    let (text, next) = string(body, at)?;
-    Ok((PathBuf::from(text), next))
+    string(body, at).map(|(text, next)| (PathBuf::from(text), next))
 }
 
 /// Reads one item at a byte offset: the value and the offset after it.
@@ -134,11 +162,8 @@ fn array<T>(body: &str, at: usize, item: ItemReader<T>) -> Result<(Vec<T>, usize
 }
 
 fn flag(body: &str, at: usize) -> Result<(bool, usize), String> {
-    match (literal(body, at, "true"), literal(body, at, "false")) {
-        (Ok(next), _) => Ok((true, next)),
-        (_, Ok(next)) => Ok((false, next)),
-        _ => Err(format!("expected true or false at byte {at}")),
-    }
+    let read = |word, value| literal(body, at, word).map(|next| (value, next));
+    read("true", true).or_else(|_| read("false", false)).map_err(|_| format!("expected true or false at byte {at}"))
 }
 
 fn optional_id(body: &str, at: usize) -> Result<(Option<Oid>, usize), String> {

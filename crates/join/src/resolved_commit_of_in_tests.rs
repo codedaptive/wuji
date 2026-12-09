@@ -1,17 +1,16 @@
-//! resolved_commit: commits the resolved tree on the replayed tip with the conflicted commit's message and author;
-//! an empty author date is refused before any commit is written.
+//! resolved_commit_of_in: commits the resolved tree on the replayed tip with the conflicted commit's message and
+//! author; an empty author date is refused before any commit is written.
 
 use crate::fake_call::FakeCall;
-use crate::join_state::JoinState;
 use crate::replay_git_fake::ReplayGitFake;
-use crate::resolved_commit::resolved_commit;
+use crate::resolved_commit_of_in::resolved_commit_of_in;
 use crate::JoinError;
 use gitio::{CommitInfo, Oid, Person};
 use std::cell::RefCell;
 use std::collections::VecDeque;
-use std::path::PathBuf;
 
 const COMMIT: &str = "4444444444444444444444444444444444444444";
+const REPLAYED_TIP: &str = "3333333333333333333333333333333333333333";
 const NEW: &str = "7777777777777777777777777777777777777777";
 const MESSAGE: &str = "Fix the parser\n\nWuji-Change-Id: k3x9q2\nWuji-Zone: join\n";
 
@@ -21,25 +20,6 @@ fn oid(hex: &str) -> Oid {
 
 fn author(date: &str) -> Person {
     Person { name: "Ana Núñez".to_string(), email: "ana@example.com".to_string(), date: Some(date.to_string()) }
-}
-
-fn state() -> JoinState {
-    JoinState {
-        request_ref: "refs/heads/request/r1".to_string(),
-        request_tip: oid("1111111111111111111111111111111111111111"),
-        onto: oid("2222222222222222222222222222222222222222"),
-        replayed_tip: oid("3333333333333333333333333333333333333333"),
-        commit: oid(COMMIT),
-        tree: oid("5555555555555555555555555555555555555555"),
-        remaining: Vec::new(),
-        files: vec![PathBuf::from("x.txt")],
-        all_files: vec![PathBuf::from("x.txt")],
-        files_written: true,
-        rebased_to: None,
-        folder_tree: None,
-        base: None,
-        base_before: None,
-    }
 }
 
 /// The conflicted commit's info: its own old tree and parent, which the resolved commit must not reuse.
@@ -59,7 +39,7 @@ fn fake(date: &str) -> ReplayGitFake {
 fn commits_the_resolved_tree_on_the_replayed_tip_with_message_and_author() {
     let git = fake("1700000000 +0530");
     let tree = oid("6666666666666666666666666666666666666666");
-    assert_eq!(resolved_commit(&git, &state(), &tree), Ok(oid(NEW)));
+    assert_eq!(resolved_commit_of_in(&git, &oid(COMMIT), &oid(REPLAYED_TIP), &tree), Ok(oid(NEW)));
     assert_eq!(
         *git.calls.borrow(),
         vec![
@@ -84,7 +64,7 @@ fn empty_author_date_is_refused_with_no_commit_written() {
     let git = fake("");
     let tree = oid("6666666666666666666666666666666666666666");
     assert_eq!(
-        resolved_commit(&git, &state(), &tree),
+        resolved_commit_of_in(&git, &oid(COMMIT), &oid(REPLAYED_TIP), &tree),
         Err(JoinError::EmptyAuthorDate(oid("4444444444444444444444444444444444444444")))
     );
     assert_eq!(*git.calls.borrow(), vec![FakeCall::CommitInfo(oid(COMMIT))]);

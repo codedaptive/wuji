@@ -68,6 +68,7 @@ fn conflicted_pauses_with_every_field_carried_over() {
             folder_tree: None,
             base: None,
             base_before: None,
+            resolutions: Vec::new(),
         }
     );
 }

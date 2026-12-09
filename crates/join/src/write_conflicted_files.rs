@@ -17,7 +17,8 @@ type Sorted = (Vec<PathBuf>, Vec<PathBuf>, Vec<PathBuf>);
 /// Sorts `files`, in order, into those `tree` has a file version of, those it lacks and those that are gitlinks
 /// (submodules), writes the first into `folder` (no write when there are none) and returns all three:
 /// (written, absent, gitlinks).
-pub(crate) fn write_conflicted_files(
+/// It is join's public first-run writer of a resolve's conflicted files.
+pub fn write_conflicted_files(
     git: &Git,
     folder: &Path,
     tree: &Oid,

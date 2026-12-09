@@ -2,7 +2,8 @@
 //! takes no lock: the caller holds join-<zone> and has run recover.
 //! No unit test: resolve_on_base's header lists the tests of its decisions and the integration cases.
 //! tests/receipts/resolve.rs covers its continued replay with the caller's matcher of each run:
-//! resolve_on_base_settling_uses_current_matcher and resolve_on_base_settling_without_matcher_conflicts.
+//! resolve_on_base_settling_uses_current_matcher and resolve_on_base_settling_without_matcher_conflicts;
+//! tests/resolution/put_back.rs the resolution pairs its rounds record and its final op names.
 
 use crate::after_replay_step::AfterReplayStep;
 use crate::continue_replay::continue_replay;
@@ -39,10 +40,13 @@ use std::path::Path;
 /// (record_and_finish). It records the round's resolutions (record_resolutions; SPEC-join WO-join-5) after its
 /// continued replay, once the round is accepted: paused again, just before it writes the new pause; clean, once the
 /// folder tree is built and before the final op. So the round's own continued replay does not read them; they fill
-/// from the next round or the next join on. A resolve refused before that point (a marker left, a path that became a
+/// from the next round or the next join on. Before it writes the store it saves the round's pairs (each key's
+/// before and after) in the state it resolves from; a new pause carries the list on, and the final op names every
+/// pair after the WO-join-7 values. A resolve refused before that point (a marker left, a path that became a
 /// folder, a tree it cannot build) records nothing; a refusal after it (writing the new pause, the final op) leaves
-/// them; a repeat records the same entries again, but after a refused final op it finishes from the saved state
-/// without recording. A repeat of a clean finish that stopped after the save, with the ref already at the state's
+/// them; a repeat or a kill after the save goes by the saved list, so a repeat records the same entries again with
+/// each key's first before, but after a refused final op it finishes from the saved state without recording, its op
+/// naming the saved pairs. A repeat of a clean finish that stopped after the save, with the ref already at the state's
 /// rebased_to, only removes the state; with the ref still at the request tip it applies the final op (finish_resolve).
 /// Either answers Rebased with the state's folder_tree; a repeat that must still move the ref and has no saved
 /// folder_tree is StateCorrupt, the state kept. No state is NothingToResolve; a request ref moved since the pause is
@@ -87,7 +91,7 @@ pub fn resolve_on_base_settling(
                 AfterReplayStep::Rebase { from, to } => {
                     record_and_finish(git, &git_dir, &path, state, &tree, &resolved_tree, from, to, actor)?
                 }
-                AfterReplayStep::Pause(next) => record_and_pause(git, folder, &state, &resolved_tree, next)?,
+                AfterReplayStep::Pause(next) => record_and_pause(git, &git_dir, folder, state, &resolved_tree, next)?,
             };
             Ok(Settled { answer, settled: continued.settled })
         }
