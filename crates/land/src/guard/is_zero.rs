@@ -1,6 +1,6 @@
 //! is_zero: whether git wrote the all-zero oid. No sibling unit test: guard_decide_tests covers it through
-//! guard_decide (zero old and new, sha1 and sha256), and guard_decide_with_evidence_tests through
-//! guard_decide_with_evidence.
+//! guard_decide (zero old and new, sha1 and sha256), guard_decide_with_evidence_tests through
+//! guard_decide_with_evidence, and backup_intent_closes_tests through backup_intent_closes.
 
 use gitio::Oid;
 

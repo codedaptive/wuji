@@ -5,6 +5,8 @@
 use gitio::Oid;
 use oplog::{open_marked_intents, IntentClose, MarkedRecord, RefMove};
 
+use crate::guard::is_zero;
+
 /// Each open intent in `records` (open_marked_intents) of kind `land-backup`, marked with `remote`, whose key starts
 /// `land-backup:<host>:`, in log order, with its close: Done when every move is at its new value in `listed`
 /// (ls-remote's (id, name) list), a null new (all zeros, a delete) meaning the ref is absent there; otherwise
@@ -31,7 +33,7 @@ fn close(moves: &[RefMove], listed: &[(Oid, String)]) -> IntentClose {
         .iter()
         .filter_map(|m| {
             let held = listed.iter().find(|(_, name)| *name == m.refname).map(|(oid, _)| oid.clone());
-            let wanted = (!m.new.as_str().bytes().all(|b| b == b'0')).then_some(&m.new);
+            let wanted = (!is_zero(&m.new)).then_some(&m.new);
             (held.as_ref() != wanted).then(|| (m.refname.clone(), held))
         })
         .collect();

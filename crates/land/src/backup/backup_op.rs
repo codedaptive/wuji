@@ -12,7 +12,13 @@ use oplog::{Op, RefMove};
 /// delete. The key is `land-backup:<host>:<op_id>`: it carries the op id so each backup run is its own op, because an
 /// earlier done backup must never answer a later one. The reason names the host's backup namespace. Git is returned
 /// only if Oid::parse refuses the all-zero id.
-pub(crate) fn backup_op(host: &str, op_id: String, actor: &str, at: u64, pushes: &[PushRef]) -> Result<Op, BackupError> {
+pub(crate) fn backup_op(
+    host: &str,
+    op_id: String,
+    actor: &str,
+    at: u64,
+    pushes: &[PushRef],
+) -> Result<Op, BackupError> {
     let null = Oid::parse("0000000000000000000000000000000000000000").map_err(BackupError::Git)?;
     let moves = pushes
         .iter()

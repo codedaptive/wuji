@@ -29,15 +29,27 @@ fn names_the_host_in_its_key_and_reason_and_moves_nothing_for_no_pushes() {
 fn each_push_is_a_move_in_push_order_old_from_the_lease_and_a_delete_new_the_null_id() {
     let rows = [
         (
-            PushRef { refname: "refs/wuji-backup/h1/heads/zone/a".to_string(), new: Some(oid('a')), lease: PushLease::Absent },
+            PushRef {
+                refname: "refs/wuji-backup/h1/heads/zone/a".to_string(),
+                new: Some(oid('a')),
+                lease: PushLease::Absent,
+            },
             RefMove { refname: "refs/wuji-backup/h1/heads/zone/a".to_string(), old: None, new: oid('a') },
         ),
         (
-            PushRef { refname: "refs/wuji-backup/h1/heads/req/r".to_string(), new: Some(oid('b')), lease: PushLease::At(oid('c')) },
+            PushRef {
+                refname: "refs/wuji-backup/h1/heads/req/r".to_string(),
+                new: Some(oid('b')),
+                lease: PushLease::At(oid('c')),
+            },
             RefMove { refname: "refs/wuji-backup/h1/heads/req/r".to_string(), old: Some(oid('c')), new: oid('b') },
         ),
         (
-            PushRef { refname: "refs/wuji-backup/h1/wuji/snap/s".to_string(), new: None, lease: PushLease::At(oid('d')) },
+            PushRef {
+                refname: "refs/wuji-backup/h1/wuji/snap/s".to_string(),
+                new: None,
+                lease: PushLease::At(oid('d')),
+            },
             RefMove { refname: "refs/wuji-backup/h1/wuji/snap/s".to_string(), old: Some(oid('d')), new: oid('0') },
         ),
     ];

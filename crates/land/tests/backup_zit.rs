@@ -272,12 +272,19 @@ fn leftover_intent_with_deleted_ref_absent_closes_done_before_next_push() {
 
     let common = work.git.common_dir().unwrap();
     let log = read_marked_log(&common).unwrap().records;
-    let closes: Vec<_> = log.iter().enumerate().filter(|(_, r)| r.record.op_id == op.op_id && r.record.phase != OpPhase::Intent).collect();
+    let closes: Vec<_> = log
+        .iter()
+        .enumerate()
+        .filter(|(_, r)| r.record.op_id == op.op_id && r.record.phase != OpPhase::Intent)
+        .collect();
     assert_eq!(closes.len(), 1, "leftover intent must have exactly one close");
     assert_eq!(closes[0].1.record.phase, OpPhase::Done);
     assert_eq!(closes[0].1.record.result, Some(OpResult::Moved));
     assert_eq!(closes[0].1.remote.as_deref(), Some(refs.remote.as_str()));
-    let seeded_index = log.iter().position(|r| r.record.op_id == op.op_id && r.record.phase == OpPhase::Intent).unwrap();
+    let seeded_index = log
+        .iter()
+        .position(|r| r.record.op_id == op.op_id && r.record.phase == OpPhase::Intent)
+        .unwrap();
     let new_intents: Vec<_> = log.iter().enumerate().filter(|(i, r)| *i > seeded_index
         && r.record.kind == "land-backup" && r.record.phase == OpPhase::Intent && r.record.op_id != op.op_id).collect();
     assert_eq!(new_intents.len(), 1);
@@ -304,16 +311,25 @@ fn leftover_intent_closes_done_when_the_next_backup_has_nothing_to_push() {
     ]);
     let common = work.git.common_dir().unwrap();
     let before = read_marked_log(&common).unwrap().records;
-    let intent_count = before.iter().filter(|r| r.record.kind == "land-backup" && r.record.phase == OpPhase::Intent).count();
+    let intent_count = before
+        .iter()
+        .filter(|r| r.record.kind == "land-backup" && r.record.phase == OpPhase::Intent)
+        .count();
 
     assert!(backup(&work.git, &refs, ACTOR).unwrap().pushed.is_empty());
     let log = read_marked_log(&common).unwrap().records;
-    let closes: Vec<_> = log.iter().filter(|r| r.record.op_id == op.op_id && r.record.phase != OpPhase::Intent).collect();
+    let closes: Vec<_> = log
+        .iter()
+        .filter(|r| r.record.op_id == op.op_id && r.record.phase != OpPhase::Intent)
+        .collect();
     assert_eq!(closes.len(), 1, "leftover intent must have exactly one close");
     assert_eq!(closes[0].record.phase, OpPhase::Done);
     assert_eq!(closes[0].record.result, Some(OpResult::Moved));
     assert_eq!(closes[0].remote.as_deref(), Some(refs.remote.as_str()));
-    assert_eq!(log.iter().filter(|r| r.record.kind == "land-backup" && r.record.phase == OpPhase::Intent).count(), intent_count);
+    assert_eq!(
+        log.iter().filter(|r| r.record.kind == "land-backup" && r.record.phase == OpPhase::Intent).count(),
+        intent_count,
+    );
     assert!(!open_marked_intents(&log).iter().any(|r| r.record.kind == "land-backup"));
 }
 
@@ -338,10 +354,16 @@ fn leftover_intent_with_wrong_remote_value_closes_failed_without_repair_push() {
     assert_eq!(Git::new(&refs.remote).read_ref(&gone).unwrap(), None);
 
     let log = read_marked_log(&work.git.common_dir().unwrap()).unwrap().records;
-    let closes: Vec<_> = log.iter().filter(|r| r.record.op_id == op.op_id && r.record.phase != OpPhase::Intent).collect();
+    let closes: Vec<_> = log
+        .iter()
+        .filter(|r| r.record.op_id == op.op_id && r.record.phase != OpPhase::Intent)
+        .collect();
     assert_eq!(closes.len(), 1, "leftover intent must have exactly one close");
     assert_eq!(closes[0].record.phase, OpPhase::Failed);
-    assert_eq!(closes[0].record.result, Some(OpResult::NotMoved { refs: vec![(name, Some(made[0].1.clone())), (gone, None)] }));
+    assert_eq!(
+        closes[0].record.result,
+        Some(OpResult::NotMoved { refs: vec![(name, Some(made[0].1.clone())), (gone, None)] }),
+    );
     assert_eq!(closes[0].remote.as_deref(), Some(refs.remote.as_str()));
 }
 
@@ -362,7 +384,10 @@ fn recover_leaves_backup_intent_open_until_backup_closes_it_done() {
 
     backup(&work.git, &refs, ACTOR).unwrap();
     let log = read_marked_log(&common).unwrap().records;
-    let closes: Vec<_> = log.iter().filter(|r| r.record.op_id == op.op_id && r.record.phase != OpPhase::Intent).collect();
+    let closes: Vec<_> = log
+        .iter()
+        .filter(|r| r.record.op_id == op.op_id && r.record.phase != OpPhase::Intent)
+        .collect();
     assert_eq!(closes.len(), 1, "backup must close the intent recover left open");
     assert_eq!(closes[0].record.phase, OpPhase::Done);
     assert_eq!(closes[0].record.result, Some(OpResult::Moved));
