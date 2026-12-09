@@ -16,7 +16,14 @@ fn mv(refname: &str, new: char) -> RefMove {
     RefMove { refname: refname.to_string(), old: None, new: oid(new) }
 }
 
-fn marked(op_id: &str, key: &str, kind: &str, phase: OpPhase, moves: Vec<RefMove>, remote: Option<&str>) -> MarkedRecord {
+fn marked(
+    op_id: &str,
+    key: &str,
+    kind: &str,
+    phase: OpPhase,
+    moves: Vec<RefMove>,
+    remote: Option<&str>,
+) -> MarkedRecord {
     let result = match phase {
         OpPhase::Intent => None,
         OpPhase::Done => Some(OpResult::Moved),

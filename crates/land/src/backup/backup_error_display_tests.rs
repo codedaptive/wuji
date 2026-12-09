@@ -112,13 +112,22 @@ fn intent_open_text_is_the_op_its_key_already_open_nothing_pushed_then_what_to_d
 }
 
 #[test]
-fn host_text_is_the_backup_prefix_cannot_read_the_host_name_the_reason_what_to_do_then_nothing_pushed_and_nothing_restored() {
-    assert_eq!(BackupError::Host(LockError::HostUnknown("hostname failed".into())).to_string(), "backup host name: cannot read this host's name: hostname failed; check that `hostname` runs on this machine; nothing was pushed or restored");
+fn host_text_is_the_backup_prefix_cannot_read_host_name_reason_what_to_do_nothing_pushed_or_restored() {
+    assert_eq!(
+        BackupError::Host(LockError::HostUnknown("hostname failed".into())).to_string(),
+        concat!(
+            "backup host name: cannot read this host's name: hostname failed; ",
+            "check that `hostname` runs on this machine; nothing was pushed or restored",
+        )
+    );
 }
 
 #[test]
 fn git_text_is_the_backup_prefix_then_gitios_command_exit_code_and_stderr() {
-    assert_eq!(BackupError::Git(git_error()).to_string(), "backup git: git read-tree HEAD: exit code 128: fatal: no tree");
+    assert_eq!(
+        BackupError::Git(git_error()).to_string(),
+        "backup git: git read-tree HEAD: exit code 128: fatal: no tree"
+    );
 }
 
 #[test]
