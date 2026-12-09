@@ -78,8 +78,8 @@ Wuji needs `git` 2.46 or newer on the path. Pick one way to get the program.
 curl -fsSL https://raw.githubusercontent.com/codedaptive/wuji/main/install.sh | sh
 ```
 
-The script downloads the release for your system, checks its sha256 and its minisign signature (it needs
-[minisign](https://jedisct1.github.io/minisign/) installed), and on macOS checks that Codedaptive signed it. It puts
+The script downloads the release for your system, checks its sha256 and its minisign signature (when no
+[minisign](https://jedisct1.github.io/minisign/) is installed, it fetches a pinned copy), and on macOS checks that Codedaptive signed it. It puts
 the program in `~/.ccwuji/bin` and links it into `~/.local/bin`. Run it again to upgrade. Remove it with
 `curl -fsSL https://raw.githubusercontent.com/codedaptive/wuji/main/install.sh | sh -s -- --uninstall`.
 
