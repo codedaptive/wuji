@@ -29,9 +29,9 @@ impl Resolved {
         assert_eq!(w.s.f.git.commit_info(&new).unwrap().parents, vec![zone.clone()]);
         let mut resolved = resolve_records(&w); assert_eq!(resolved.len(), 1); let target = resolved.remove(0);
         assert_eq!(target.record.moves, vec![oplog::RefMove { refname: REQUEST.into(), old: Some(old.clone()), new: new.clone() }]);
-        // Exactly the four values: the literal tree, the paused state, the cut tip the join started from, the zone tip.
+        // Pin the four undo values; remembered-resolution values belong to a separate contract.
         let [before, after] = bases(&w, &zone);
-        assert_eq!(target.values, vec![("folder_tree".into(), folder_tree.to_string()),
+        assert_eq!(without_resolution(&target.values), vec![("folder_tree".into(), folder_tree.to_string()),
             ("join_state".into(), std::str::from_utf8(&paused).unwrap().strip_suffix('\n').unwrap().to_string()), before, after]);
         assert!(!state(&w).exists()); assert_eq!(fs::read(w.s.f.request.join("src/file")).unwrap(), CHOSEN);
         assert_eq!(fs::read(w.s.f.request.join("sub/keep")).unwrap(), OUTSIDE);
@@ -59,6 +59,10 @@ fn bases(w: &World, zone: &Oid) -> [(String, String); 2] {
     let base = |oid: &Oid| format!("{{\"base\":\"{oid}\",\"partners\":[]}}");
     [("base_before".into(), base(&w.s.f.base)), ("base_after".into(), base(zone))]
 }
+/// Leave remembered-resolution entries to their own contract; compare all remaining values exactly.
+fn without_resolution(values: &[(String, String)]) -> Vec<(String, String)> {
+    values.iter().filter(|(key, _)| !key.starts_with("resolution ")).cloned().collect()
+}
 fn state(w: &World) -> PathBuf { w.s.f.local().git_dir(&w.s.f.request).unwrap().join("wuji-join.json") }
 fn index_bytes(w: &World) -> Vec<u8> { fs::read(w.s.f.local().git_dir(&w.s.f.request).unwrap().join("index")).unwrap() }
 fn resolve_records(w: &World) -> Vec<ValuedRecord> {
@@ -80,7 +84,7 @@ fn binary_resolve_undo_restores_exact_pause_status_has_no_stall_repeat_is_inert_
     assert_eq!(s.assert_report(&repeat), undo); assert_eq!(observe(&s.w), before);
     ours(&s.w, &["resolve"], 0, "rebased");
     let records = resolve_records(&s.w); assert_eq!(records.len(), 2);
-    assert_eq!(records[1].values, s.target.values);
+    assert_eq!(without_resolution(&records[1].values), without_resolution(&s.target.values));
     assert_eq!(records[1].values[0], ("folder_tree".into(), s.folder_tree.to_string()));
     assert_eq!(s.w.s.f.git.commit_info(&s.w.s.f.head()).unwrap().tree, s.w.s.f.git.commit_info(&s.new).unwrap().tree);
     assert!(!state(&s.w).exists()); assert_eq!(s.w.folder_state(&s.w.s.f.request).1, files);
@@ -135,7 +139,7 @@ fn binary_undo_refuses_a_real_resolve_record_in_the_legacy_format_without_record
     fs::write(oplog::oplog_path(&s.w.s.f.common), text).unwrap();
     // Exactly folder_tree and the two bases, which are unchanged.
     let [before, after] = bases(&s.w, &s.zone);
-    assert_eq!(resolve_records(&s.w)[0].values, vec![("folder_tree".into(), s.folder_tree.to_string()), before, after]);
+    assert_eq!(without_resolution(&resolve_records(&s.w)[0].values), vec![("folder_tree".into(), s.folder_tree.to_string()), before, after]);
     let before = observe(&s.w); let index = index_bytes(&s.w);
     let r = ours(&s.w, &["undo"], 3, "refused");
     assert_eq!(r.strings("lines"), &[format!("op {} resolved a join before Wuji recorded the paused join, so undo cannot put it back", s.target.record.op_id), "nothing was changed".into()]);
