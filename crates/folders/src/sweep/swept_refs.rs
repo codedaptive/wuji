@@ -7,7 +7,7 @@ use super::UnreachableFolder;
 
 /// sweep_refs' answer: the refnames it deleted; the gone folders it tore down, by their paths as git listed them;
 /// and the listed folders it could not reach, in the order git lists them, none of which it touched.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SweptRefs {
     pub deleted: Vec<String>,
     pub gone: Vec<PathBuf>,
