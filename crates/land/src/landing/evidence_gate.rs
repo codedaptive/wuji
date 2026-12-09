@@ -1,9 +1,9 @@
-//! evidence_gate: publish's gate under the repository's evidence rule (SPEC-land 10, "Where it is checked"), shared
-//! by publish_with_push_checked and publish_with_push_judged.
+//! evidence_gate: publish's gate under the repository's evidence rule (SPEC-land 10, "Where it is checked"), asked
+//! by publish_judging.
 //! No unit test: it answers through missing_evidence, which runs git; first_evidence_gap_tests covers the refusal it
-//! builds. Covered by the publish_zit tests (evidence.rs, through publish_checked)
-//! publish_checked_refuses_a_tip_without_ccjin_proven, publish_checked_refuses_a_member_without_approval,
-//! publish_checked_publishes_with_both_records_and_the_remote_holds_them,
+//! builds. Covered by the publish_zit tests (evidence.rs, through publish_with_push_judged)
+//! publish_refuses_a_tip_without_ccjin_proven, publish_refuses_a_member_without_approval,
+//! published_with_both_records_the_remote_holds_them,
 //! a_moved_remote_with_its_evidence_is_taken_in_with_its_records and
 //! a_moved_remote_without_its_evidence_is_not_taken_in.
 

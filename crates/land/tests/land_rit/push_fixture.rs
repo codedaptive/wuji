@@ -23,6 +23,9 @@ mod batch;
 mod child;
 // Only the kill cases use it, and Windows lacks a signal and a git shim script.
 #[cfg(unix)]
+mod done;
+// Only the kill cases use it, and Windows lacks a signal and a git shim script.
+#[cfg(unix)]
 mod foreign_push_on;
 // Windows lacks a signal and a git shim script.
 #[cfg(unix)]
@@ -55,6 +58,9 @@ pub use actor::ACTOR;
 // Only the kill cases use it, and Windows lacks a signal and a git shim script.
 #[cfg(unix)]
 pub use answer::ANSWER;
+// Only the kill cases use it, and Windows lacks a signal and a git shim script.
+#[cfg(unix)]
+pub use done::done;
 pub use main::MAIN;
 // Only the kill cases use it, and Windows lacks a signal and a git shim script.
 #[cfg(unix)]

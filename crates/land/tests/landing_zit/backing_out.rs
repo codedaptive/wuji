@@ -3,7 +3,9 @@
 use crate::fixture::{refs, Fixture, ACTOR, ID_A, ORIGIN_FILES, SQUASH_FILES};
 use crate::require_evidence_done::require_evidence_done;
 use crate::require_none::REQUIRE_NONE;
-use land::{back_out, land_batch_checked, BackOutAnswer, BatchLandAnswer};
+use join::Receipts;
+use land::{back_out, land_batch_checked_settling, BackOutAnswer, BatchLandAnswer};
+use std::path::Path;
 use oplog::{read_op_log, ChangeId, OpPhase, RefMove};
 
 #[test]
@@ -11,7 +13,7 @@ fn back_out_restores_integration_then_has_nothing_to_back_out() {
     let fx = Fixture::new();
     let squash = fx.squash(&fx.base, &SQUASH_FILES, ID_A);
     let origin = fx.move_origin(&ORIGIN_FILES);
-    let BatchLandAnswer::Landed { integration: merge } = land_batch_checked(&fx.git, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap() else {
+    let BatchLandAnswer::Landed { integration: merge } = land_batch_checked_settling(&fx.git, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done).unwrap() else {
         panic!("a clean merge landing must answer Landed");
     };
     assert_eq!(

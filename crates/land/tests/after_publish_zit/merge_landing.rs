@@ -1,10 +1,10 @@
 //! The publishing zone landed as a merge. Zone `land` is squashed on the base; zone `b` is then squashed,
 //! landed and published first, so `land`'s squash lands as a merge commit [origin, squash] and origin is that merge,
-//! whose message carries no trailers. after_publish must find the squash's Wuji-Squash-Of through the merge's
+//! whose message carries no trailers. after_publish_settling must find the squash's Wuji-Squash-Of through the merge's
 //! second parent and put the zone on origin.
 
-use crate::fixture::{land_and_publish, made, refs, zone, Fixture, ACTOR, B_FILES, PUBLISHED, PUBLISHED_FILES};
-use land::{after_publish, ZoneMove};
+use crate::fixture::{land_and_publish, made, zone, Fixture, B_FILES, PUBLISHED, PUBLISHED_FILES};
+use land::ZoneMove;
 
 #[test]
 fn the_publishing_zone_landed_as_a_merge_is_found_through_the_second_parent() {
@@ -16,7 +16,7 @@ fn the_publishing_zone_landed_as_a_merge_is_found_through_the_second_parent() {
     let origin = land_and_publish(&fx, &land_squash);
     // The landing went through a merge: origin is [b's published squash, land's squash].
     assert_eq!(fx.git.commit_info(&origin).unwrap().parents, vec![b_origin, land_squash.commit.clone()]);
-    let moves = after_publish(&fx.git, &refs(), &zone(PUBLISHED, vec![]), &[], ACTOR).unwrap();
+    let moves = fx.move_zones(&zone(PUBLISHED, vec![]), &[]).unwrap();
     assert_eq!(
         moves,
         vec![ZoneMove::Moved { zone: PUBLISHED.to_string(), old: tip, new: origin.clone(), rebase: vec![] }]

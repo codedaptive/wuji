@@ -2,8 +2,8 @@
 //! receipt paths. No unit test: it runs git and writes the op log through move_zone; decide_zone_case_tests,
 //! requests_to_rebase_tests, replay_records_tests, record_moves_tests and records_op_tests cover its decisions.
 //! Covered by tests/hotfix_zit:
-//! - after_hotfix.rs: every_named_zone_is_replayed_or_current_on_the_new_origin, through after_hotfix with no
-//!   receipts, and after_hotfix_settles_receipts_per_zone with receipts.
+//! - after_hotfix.rs: every_named_zone_is_replayed_or_current_on_the_new_origin with no receipts, and
+//!   after_hotfix_settles_receipts_per_zone with receipts.
 
 use crate::after_publish::{move_zone, AfterPublishError, ZoneMove, ZoneRequests};
 use crate::squash::{read_tip, LandRefs};

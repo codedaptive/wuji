@@ -2,12 +2,13 @@ use crate::fixture::{refs, Fixture, ACTOR, ID, RECEIPT};
 use crate::require_evidence_done::require_evidence_done;
 use crate::require_none::REQUIRE_NONE;
 use crate::require_publish_done::require_publish_done;
+use join::Receipts;
 use land::{
-    back_out, commit_files_with_commit_hooks, land_batch_checked, publish_checked, BackOutAnswer, BatchLandAnswer, CommitFilesAnswer,
+    back_out, commit_files_with_commit_hooks, land_batch_checked_settling, publish_with_push_judged, BackOutAnswer, BatchLandAnswer, CommitFilesAnswer,
     PublishAnswer, Squash,
 };
 use oplog::{ChangeId, OpPhase};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[test]
 fn named_commit_is_published_without_the_unnamed_edit() {
@@ -25,7 +26,7 @@ fn named_commit_is_published_without_the_unnamed_edit() {
     assert_eq!(after.len(), before.len() + 2);
     assert_eq!(fx.phases(), vec![OpPhase::Intent, OpPhase::Done]);
     assert_eq!(fx.state(), Some(fx.state_text(&squash.commit, &commit, None)));
-    assert_eq!(publish_checked(&git, &refs(), ACTOR, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(), PublishAnswer::Published { origin: commit.clone() });
+    assert_eq!(publish_with_push_judged(&git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap().answer, PublishAnswer::Published { origin: commit.clone() });
     assert_eq!(fx.branch("main"), commit);
     assert_eq!(fx.remote.read_ref("refs/heads/main").unwrap(), Some(commit));
 }
@@ -56,7 +57,7 @@ fn append_after_commit_files_uses_the_named_commit_as_parent() {
         commit: crate::plain_git::commit(&fx.git, &fx.git.commit_info(&first.commit).unwrap().tree, std::slice::from_ref(&fx.base), &message),
         change_id: ChangeId::parse(id).unwrap(), source: fx.base.clone(), requests: vec!["r1".into()],
     };
-    let answer = land_batch_checked(&fx.git, &refs(), &second, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap();
+    let answer = land_batch_checked_settling(&fx.git, &refs(), &second, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done).unwrap();
     assert!(matches!(answer, BatchLandAnswer::Landed { .. }), "{answer:?}");
     let BatchLandAnswer::Landed { integration } = answer else { unreachable!() };
     assert_eq!(fx.git.commit_info(&integration).unwrap().parents, vec![commit.clone(), second.commit.clone()]);

@@ -1,6 +1,6 @@
 //! LandingMember: one squash of the landing batch, as landing.json's `landings` array holds it. A bare type: no
 //! sibling test; landing_state_members_tests, encode_landing_state_tests and decode_landing_state_tests build and
-//! compare it, and tests/landing_zit exercises it through land_batch_checked and back_out.
+//! compare it, and tests/landing_zit exercises it through land_batch_checked_settling and back_out.
 
 use gitio::Oid;
 use oplog::ChangeId;

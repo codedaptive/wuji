@@ -4,7 +4,7 @@ use crate::fixture::{refs, Fixture, ACTOR, OTHER_FILES, SQUASH_REF};
 use crate::plain_git::plain;
 use crate::require_none::REQUIRE_NONE;
 use crate::require_publish_done::require_publish_done;
-use land::{publish_with_push_checked, PublishAnswer, PublishOutcome};
+use land::{publish_with_push_judged, PublishAnswer, PublishOutcome};
 use oplog::{read_op_log, OpPhase, RefMove};
 
 #[test]
@@ -14,7 +14,7 @@ fn push_off_publishes_locally_without_reading_the_remote() {
     plain(&fx.repo.path, &["remote", "set-url", "origin", missing.to_str().unwrap()], &[]);
 
     assert_eq!(
-        publish_with_push_checked(&fx.git, &refs(), ACTOR, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(),
+        publish_with_push_judged(&fx.git, &refs(), ACTOR, false, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(),
         PublishOutcome { answer: PublishAnswer::Published { origin: squash.commit.clone() }, pushed: false }
     );
     assert_eq!(fx.branch("main"), squash.commit);
@@ -42,7 +42,7 @@ fn push_off_repeat_after_origin_advanced_only_cleans_up() {
     fx.set_ref("refs/heads/main", &squash.commit);
 
     assert_eq!(
-        publish_with_push_checked(&fx.git, &refs(), ACTOR, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(),
+        publish_with_push_judged(&fx.git, &refs(), ACTOR, false, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(),
         PublishOutcome { answer: PublishAnswer::Published { origin: squash.commit.clone() }, pushed: false }
     );
     assert_eq!(fx.branch("main"), squash.commit);
@@ -57,7 +57,7 @@ fn push_off_repeat_after_origin_advanced_only_cleans_up() {
         ("publish-squash", OpPhase::Intent), ("publish-squash", OpPhase::Done),
     ]);
     assert_eq!(
-        publish_with_push_checked(&fx.git, &refs(), ACTOR, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(),
+        publish_with_push_judged(&fx.git, &refs(), ACTOR, false, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(),
         PublishOutcome { answer: PublishAnswer::NothingToPublish, pushed: false }
     );
     assert_eq!(read_op_log(&fx.common).unwrap().records.len(), records.len());
@@ -72,7 +72,7 @@ fn push_off_moved_local_origin_backs_out_without_fetching() {
     assert_ne!(local, remote);
 
     assert_eq!(
-        publish_with_push_checked(&fx.git, &refs(), ACTOR, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(),
+        publish_with_push_judged(&fx.git, &refs(), ACTOR, false, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(),
         PublishOutcome { answer: PublishAnswer::OriginMoved { found: local.clone() }, pushed: false }
     );
     assert_eq!(fx.branch("main"), local);
@@ -88,7 +88,7 @@ fn push_on_moved_remote_reports_not_pushed() {
     let (fx, _) = Fixture::landed();
     let moved = fx.someone_else_pushes("main");
     assert_eq!(
-        publish_with_push_checked(&fx.git, &refs(), ACTOR, true, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(),
+        publish_with_push_judged(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(),
         PublishOutcome { answer: PublishAnswer::OriginMoved { found: moved.clone() }, pushed: false }
     );
     assert_eq!(fx.remote_main(), Some(moved));

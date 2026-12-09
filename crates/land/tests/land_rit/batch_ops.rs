@@ -55,7 +55,7 @@ fn rit_publish_logs_each_member_cleanup_in_order_and_the_newest_id_on_push_and_o
     for (i, name) in ["refs/wuji/squash/core", "refs/wuji/squash/second"].iter().enumerate() {
         raw(&b.f, &["update-ref", name, b.squashes[i].commit.as_str()]); b.land(i);
     }
-    assert_eq!(locked(&b.f, || land::publish_with_push_checked(&b.f.git, &refs(), ACTOR, true, Some(&REQUIRE_NONE)).map(require_publish_done)), PublishAnswer::Published { origin: b.landed[1].clone() });
+    assert_eq!(locked(&b.f, || land::publish_with_push_judged(&b.f.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(|judged| require_publish_done(judged).answer)), PublishAnswer::Published { origin: b.landed[1].clone() });
     let cleanups = records(&b, "publish-squash"); assert_eq!(cleanups.len(), 4);
     let zero = Oid::parse("0000000000000000000000000000000000000000").unwrap();
     for (i, name) in ["refs/wuji/squash/core", "refs/wuji/squash/second"].iter().enumerate() {

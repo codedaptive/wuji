@@ -2,7 +2,7 @@
 //! no lock: the caller holds `land` and has run recover. The reviewed squash commit is never rewritten.
 //! No unit test: it runs git, reads and writes the landing state and writes the op log; decide_landing_tests,
 //! zone_in_batch_tests, is_fast_forward_tests and landing_applied_tests cover its decisions.
-//! Covered through land_batch_checked and land_batch_checked_settling by the landing_zit tests in landing.rs,
+//! Covered through land_batch_checked_settling by the landing_zit tests in landing.rs,
 //! batch.rs, backing_out.rs, hooks.rs, kills.rs, evidence.rs and receipts.rs (landing_settles_receipts_to_integration),
 //! and commit_files_zit's committing.rs.
 

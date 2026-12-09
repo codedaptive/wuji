@@ -6,7 +6,7 @@
 //! a_squash_behind_a_moved_origin_lands_as_a_merge_commit,
 //! a_conflicting_squash_moves_nothing_and_writes_no_state, three_zones_append_in_order,
 //! conflict_keeps_batch_and_next_zone_can_append and landing_settles_receipts_to_integration, and by the squash_zit
-//! would_merge_with cases ordered_squashes_merge_cleanly, second_squash_conflicts_with_first_result,
+//! tests ordered_squashes_merge_cleanly, second_squash_conflicts_with_first_result,
 //! preview_leaves_refs_and_reachable_objects_unchanged and would_merge_with_settles_against_the_running_result.
 
 use crate::landing::{make_landing_target, squash_zone, LandError, LandingTarget};

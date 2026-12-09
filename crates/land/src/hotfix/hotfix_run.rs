@@ -1,4 +1,4 @@
-//! HotfixRun: what every step of one publish_hotfix_checked run after its read shares. A bare type with no test of
+//! HotfixRun: what every step of one publish_hotfix_with run after its read shares. A bare type with no test of
 //! its own: tests/hotfix_zit runs it through every step (publishing.rs, batch.rs, moved_remote.rs, kills.rs).
 
 use crate::squash::LandRefs;

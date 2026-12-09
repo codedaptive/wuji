@@ -5,7 +5,9 @@
 //! Decoder refusals still use hand-written malformed files. No private production source is copied or included.
 use crate::{owed_ops::{locked, raw, refs}, support::{commit, git_out, require_evidence_done, require_publish_done, Fixture, REQUIRE_NONE}};
 use gitio::Oid;
+use join::Receipts;
 use land::{BatchBackOutAnswer, BatchLandAnswer, LandError, LandingStateError, PublishAnswer, Squash};
+use std::path::Path;
 use oplog::ChangeId;
 use std::{fs, path::PathBuf};
 
@@ -42,7 +44,7 @@ impl State {
     // Land's merge carries the time it ran, so it is checked by its tree, parents and message, then stored as the
     // integration the state names.
     fn write_via_land(&mut self) {
-        let answer = locked(&self.f, || land::land_batch_checked(&self.f.git, &refs(), &self.squash, "state-rit", Some(&REQUIRE_NONE)).map(require_evidence_done));
+        let answer = locked(&self.f, || land::land_batch_checked_settling(&self.f.git, &refs(), &self.squash, "state-rit", Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done));
         let BatchLandAnswer::Landed { integration } = answer else { panic!("expected real merge landing: {answer:?}") };
         let made = self.f.git.commit_info(&integration).unwrap();
         assert_eq!((made.tree, made.parents, made.message), (self.f.git.commit_info(&self.f.source).unwrap().tree,
@@ -55,14 +57,14 @@ impl State {
     }
     fn assert_public_read(&self, text: &str, zone_ref: Option<&str>) {
         assert_eq!(fs::read(&self.path).unwrap(), text.as_bytes()); let before = self.observe();
-        match locked(&self.f, || land::land_batch_checked(&self.f.git, &refs(), &self.squash, "state-rit", Some(&REQUIRE_NONE)).map(require_evidence_done)) {
+        match locked(&self.f, || land::land_batch_checked_settling(&self.f.git, &refs(), &self.squash, "state-rit", Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done)) {
             BatchLandAnswer::Landed { integration } => assert_eq!(integration, self.integration),
             other => panic!("decoded squash/integration must select repeat: {other:?}"),
         }
         let tree = self.f.git.commit_info(&self.f.source).unwrap().tree;
         let another = Squash { commit: commit(&self.f.git.repo, &tree, std::slice::from_ref(&self.squash.commit),
             &format!("another squash\n\nWuji-Change-Id: {CID}\nWuji-Zone: {}\n", self.zone)), ..self.squash.clone() }; assert_ne!(another.commit, self.squash.commit);
-        assert_eq!(locked(&self.f, || land::land_batch_checked(&self.f.git, &refs(), &another, "state-rit", Some(&REQUIRE_NONE)).map(require_evidence_done)),
+        assert_eq!(locked(&self.f, || land::land_batch_checked_settling(&self.f.git, &refs(), &another, "state-rit", Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done)),
             BatchLandAnswer::ZoneInBatch { zone: self.zone.clone(), change_id: ChangeId::parse(CID).unwrap() });
         assert_eq!(self.observe(), before); assert_eq!(fs::read(&self.path).unwrap(), text.as_bytes());
         assert_eq!(locked(&self.f, || land::back_out_batch(&self.f.git, &refs(), "state-rit")),
@@ -77,7 +79,7 @@ impl State {
             raw(&self.f, &["update-ref", INTEGRATION, self.integration.as_str()]);
             raw(&self.f, &["update-ref", zone_ref, self.squash.commit.as_str()]);
             raw(&self.f, &["update-ref", "refs/wuji/squash/decoy", self.squash.commit.as_str()]);
-            assert_eq!(locked(&self.f, || land::publish_with_push_checked(&self.f.git, &refs(), "state-rit", true, Some(&REQUIRE_NONE)).map(require_publish_done)),
+            assert_eq!(locked(&self.f, || land::publish_with_push_judged(&self.f.git, &refs(), "state-rit", true, false, Some(&REQUIRE_NONE)).map(|judged| require_publish_done(judged).answer)),
                 PublishAnswer::Published { origin: self.integration.clone() });
             assert_eq!(self.f.git.read_ref(zone_ref).unwrap(), None);
             assert_eq!(self.f.git.read_ref("refs/wuji/squash/decoy").unwrap(), Some(self.squash.commit.clone()));
@@ -87,7 +89,7 @@ impl State {
     }
     fn refusal(&self, text: &str) -> String {
         self.seed(text); let before = self.observe();
-        let outcome = locked(&self.f, || Ok::<_, LandError>(land::land_batch_checked(&self.f.git, &refs(), &self.squash, "state-rit", Some(&REQUIRE_NONE)).map(require_evidence_done)));
+        let outcome = locked(&self.f, || Ok::<_, LandError>(land::land_batch_checked_settling(&self.f.git, &refs(), &self.squash, "state-rit", Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done)));
         assert_eq!(self.observe(), before); assert_eq!(fs::read(&self.path).unwrap(), text.as_bytes());
         assert!(!self.path.with_file_name("landing.json.tmp").exists());
         match outcome {

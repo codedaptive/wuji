@@ -1,6 +1,6 @@
-//! ZoneMove: what after_publish did with one zone. A declaration only; tests/after_publish_zit (zone_moves.rs)
-//! exercises Moved, Current and Conflicted, (records_deleted.rs) the records Moved and Current move, and
-//! (older_squash.rs) Current for an older squash published after a newer one.
+//! ZoneMove: what after_publish_settling or after_hotfix_settling did with one zone. A declaration only;
+//! tests/after_publish_zit (zone_moves.rs) exercises Moved, Current and Conflicted, (records_deleted.rs) the records
+//! Moved and Current move, and (older_squash.rs) Current for an older squash published after a newer one.
 
 use gitio::Oid;
 use join::OpenRequest;

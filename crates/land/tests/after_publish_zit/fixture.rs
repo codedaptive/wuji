@@ -1,31 +1,33 @@
-//! The after_publish ZITs' throwaway repositories: a local repository with a base commit on `main` and `integration`,
-//! and a bare remote `origin` (inside a second TestRepo's directory, removed with it) whose `main` is the base. Zone
-//! commits are made with plain git (plain_git: a fixed identity and date, so every commit the fixture makes carries the
-//! same author and date; land's commits take the identity set in the local repository's config when the environment
-//! names none); the publish itself is land's own squash_with_commit_hooks (no hooks installed), land_batch_checked and
-//! publish_checked under the empty rule, so after_publish reads the trailers the squash wrote. made, land_and_publish
-//! and origin_untouched are the cases' shared steps for a kept squash published later; replayed, replayed_chain and
-//! superseded are the shared arrangements (zone `land` replayed onto b's origin at A1, or at A2 on A1, and an older
-//! squash landed after a newer one published); record_ref, deleted, zone_move and done_moves read and spell the op
-//! log's replay record moves.
+//! The after_publish_settling ZITs' throwaway repositories: a local repository with a base commit on `main` and
+//! `integration`, and a bare remote `origin` (inside a second TestRepo's directory, removed with it) whose `main` is
+//! the base. Zone commits are made with plain git (plain_git: a fixed identity and date, so every commit the fixture
+//! makes carries the same author and date; land's commits take the identity set in the local repository's config when
+//! the environment names none); the publish itself is land's own squash_with_commit_hooks_settling (no hooks
+//! installed), land_batch_checked_settling (both with no receipts) and publish_with_push_judged under the empty rule,
+//! so after_publish_settling reads the trailers the squash wrote; move_zones calls it with no receipts. made,
+//! land_and_publish and origin_untouched are the cases' shared steps for a kept squash published later; replayed,
+//! replayed_chain and superseded are the shared arrangements (zone `land` replayed onto b's origin at A1, or at A2 on
+//! A1, and an older squash landed after a newer one published); record_ref, deleted, zone_move and done_moves read and
+//! spell the op log's replay record moves.
 
 use gitio::{Git, Oid};
 use join::OpenRequest;
+use join::Receipts;
 use land::{
-    after_publish, land_batch_checked, publish_checked, squash_with_commit_hooks, BatchLandAnswer, LandRefs,
-    PublishAnswer, Squash, SquashAnswer, ZoneMove, ZoneRequests,
+    after_publish_settling, land_batch_checked_settling, publish_with_push_judged, squash_with_commit_hooks_settling,
+    AfterPublishError, BatchLandAnswer, LandRefs, PublishAnswer, Squash, SquashAnswer, ZoneMove, ZoneRequests,
 };
 use crate::plain_git::{commit, plain, set_identity, tree};
 use crate::require_evidence_done::require_evidence_done;
 use crate::require_none::REQUIRE_NONE;
 use crate::require_publish_done::require_publish_done;
 use oplog::{read_op_log, OpPhase, OpRecord, RefMove};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use testkit::TestRepo;
 
 /// The zone whose squash every case publishes.
 pub const PUBLISHED: &str = "land";
-/// The actor every case's own squash_with_commit_hooks, land_batch_checked, publish_checked and after_publish record.
+/// The actor every case's own squash, landing, publish and after_publish_settling record.
 pub const ACTOR: &str = "zit@host";
 /// The base commit's files: a.txt holds three lines the zones edit.
 pub const BASE_FILES: [(&str, &str); 1] = [("a.txt", "one\ntwo\nthree\n")];
@@ -75,24 +77,30 @@ pub fn request(name: &str, base: &Oid, tip: &Oid) -> OpenRequest {
     OpenRequest { name: name.to_string(), base: base.clone(), tip: tip.clone() }
 }
 
-/// The zone's squash, made with land's own squash_with_commit_hooks.
+/// The zone's squash, made with land's own squash_with_commit_hooks_settling with no receipts.
 pub fn made(fx: &Fixture, zone: &str) -> Squash {
-    let SquashAnswer::Made(made) = squash_with_commit_hooks(&fx.git, &refs(), zone, ACTOR, None).unwrap() else {
+    let squashed = squash_with_commit_hooks_settling(&fx.git, &refs(), zone, ACTOR, None, &Receipts(&|_: &Path| false));
+    let SquashAnswer::Made(made) = squashed.unwrap().answer else {
         panic!("zone {zone} must squash");
     };
     made
 }
 
-/// The squash landed as a batch of one and published with land_batch_checked and publish_checked under the empty
-/// rule; the origin publish answers.
+/// The squash landed as a batch of one and published with land_batch_checked_settling (no receipts) and
+/// publish_with_push_judged under the empty rule; the origin publish answers.
 pub fn land_and_publish(fx: &Fixture, made: &Squash) -> Oid {
     let BatchLandAnswer::Landed { integration } =
-        land_batch_checked(&fx.git, &refs(), made, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap()
+        land_batch_checked_settling(&fx.git, &refs(), made, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false))
+            .map(require_evidence_done)
+            .unwrap()
     else {
         panic!("the squash must land");
     };
     assert_eq!(
-        publish_checked(&fx.git, &refs(), ACTOR, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(),
+        publish_with_push_judged(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE))
+            .map(require_publish_done)
+            .unwrap()
+            .answer,
         PublishAnswer::Published { origin: integration.clone() }
     );
     integration
@@ -126,7 +134,7 @@ pub fn done_moves(fx: &Fixture) -> Vec<Vec<RefMove>> {
 }
 
 /// Zone `land` at A1 (PUBLISHED_FILES on the base) with its squash kept, zone `b` (B_FILES on the base) squashed,
-/// landed and published, then after_publish(b, others=[land]).
+/// landed and published, then after_publish_settling(b, others=[land]).
 pub struct Replayed {
     pub a1: Oid,
     /// Land's kept squash, its Wuji-Squash-Of A1.
@@ -143,7 +151,7 @@ pub fn replayed(fx: &Fixture) -> Replayed {
     fx.join_onto("b", &fx.base, &B_FILES, "b work");
     let land_squash = made(fx, PUBLISHED);
     let b_origin = land_and_publish(fx, &made(fx, "b"));
-    let moves = after_publish(&fx.git, &refs(), &zone("b", vec![]), &[zone(PUBLISHED, vec![])], ACTOR).unwrap();
+    let moves = fx.move_zones(&zone("b", vec![]), &[zone(PUBLISHED, vec![])]).unwrap();
     let ZoneMove::Moved { zone: name, old, new: a1_replayed, rebase } = &moves[1] else {
         panic!("zone land must be replayed onto b's origin: {moves:?}");
     };
@@ -152,20 +160,21 @@ pub fn replayed(fx: &Fixture) -> Replayed {
     Replayed { a1_replayed: a1_replayed.clone(), a1, land_squash, b_origin }
 }
 
-/// Zone `land` at A2 on A1, its squashes already made, replayed onto b's origin by after_publish(b, others=[land]).
+/// Zone `land` at A2 on A1, its squashes already made, replayed onto b's origin by after_publish_settling(b,
+/// others=[land]).
 pub struct ChainReplayed {
     pub b_origin: Oid,
     pub a1_replayed: Oid,
     pub a2_replayed: Oid,
 }
 
-/// Zone `b` (B_FILES on the base) squashed, landed and published, then after_publish(b, others=[land]) with zone
-/// `land` at `a2` on `a1`: checked to put b on its origin and to replay A1 and A2 one for one onto it, each recorded
-/// at its replay record.
+/// Zone `b` (B_FILES on the base) squashed, landed and published, then after_publish_settling(b, others=[land]) with
+/// zone `land` at `a2` on `a1`: checked to put b on its origin and to replay A1 and A2 one for one onto it, each
+/// recorded at its replay record.
 pub fn replayed_chain(fx: &Fixture, a1: &Oid, a2: &Oid) -> ChainReplayed {
     let b_tip = fx.join_onto("b", &fx.base, &B_FILES, "b work");
     let b_origin = land_and_publish(fx, &made(fx, "b"));
-    let moves = after_publish(&fx.git, &refs(), &zone("b", vec![]), &[zone(PUBLISHED, vec![])], ACTOR).unwrap();
+    let moves = fx.move_zones(&zone("b", vec![]), &[zone(PUBLISHED, vec![])]).unwrap();
     assert_eq!(moves[0], ZoneMove::Moved { zone: "b".to_string(), old: b_tip, new: b_origin.clone(), rebase: vec![] });
     let ZoneMove::Moved { zone: name, old, new: a2_replayed, rebase } = &moves[1] else {
         panic!("zone land must be replayed onto b's origin: {moves:?}");
@@ -184,21 +193,21 @@ pub fn replayed_chain(fx: &Fixture, a1: &Oid, a2: &Oid) -> ChainReplayed {
 pub struct Superseded {
     pub a1: Oid,
     pub a2: Oid,
-    /// S2's publish, where after_publish(land) put zone `land`.
+    /// S2's publish, where after_publish_settling(land) put zone `land`.
     pub s2_origin: Oid,
     /// S1's publish: the merge [S2's origin, S1].
     pub origin: Oid,
 }
 
-/// S1 made at A1 (PUBLISHED_FILES on the base) and kept; A2 (A2_FILES) on A1; S2 made at A2, replacing the squash
-/// ref; S2 landed and published and after_publish(land) checked to put the zone on S2's origin; then S1 landed, as
-/// a merge, and published. after_publish(land) for S1's publish is the caller's.
+/// S1 made at A1 (PUBLISHED_FILES on the base) and kept; A2 (A2_FILES) on A1; S2 made at A2, replacing the squash ref;
+/// S2 landed and published and after_publish_settling(land) checked to put the zone on S2's origin; then S1 landed, as
+/// a merge, and published. after_publish_settling(land) for S1's publish is the caller's.
 pub fn superseded(fx: &Fixture) -> Superseded {
     let a1 = fx.join_onto(PUBLISHED, &fx.base, &PUBLISHED_FILES, "published work");
     let s1 = made(fx, PUBLISHED);
     let a2 = fx.join_onto(PUBLISHED, &a1, &A2_FILES, "second work");
     let s2_origin = land_and_publish(fx, &made(fx, PUBLISHED));
-    let moves = after_publish(&fx.git, &refs(), &zone(PUBLISHED, vec![]), &[], ACTOR).unwrap();
+    let moves = fx.move_zones(&zone(PUBLISHED, vec![]), &[]).unwrap();
     let advanced =
         ZoneMove::Moved { zone: PUBLISHED.to_string(), old: a2.clone(), new: s2_origin.clone(), rebase: vec![] };
     assert_eq!(moves, vec![advanced]);
@@ -252,16 +261,32 @@ impl Fixture {
         self.remote.read_ref("refs/heads/main").unwrap()
     }
 
+    /// land::after_publish_settling of `published` then `others`, as ACTOR, with a matcher that matches nothing, so
+    /// nothing settles: each zone's ZoneMove alone.
+    pub fn move_zones(
+        &self,
+        published: &ZoneRequests,
+        others: &[ZoneRequests],
+    ) -> Result<Vec<ZoneMove>, AfterPublishError> {
+        let moves = after_publish_settling(&self.git, &refs(), published, others, ACTOR, &Receipts(&|_: &Path| false))?;
+        Ok(moves.into_iter().map(|settled| settled.answer).collect())
+    }
+
     /// The published zone squashed, landed and published with land's own code; the published origin commit.
     pub fn publish(&self) -> Oid {
-        let SquashAnswer::Made(made) = squash_with_commit_hooks(&self.git, &refs(), PUBLISHED, ACTOR, None).unwrap() else {
+        let none = Receipts(&|_: &Path| false);
+        let squashed = squash_with_commit_hooks_settling(&self.git, &refs(), PUBLISHED, ACTOR, None, &none);
+        let SquashAnswer::Made(made) = squashed.unwrap().answer else {
             panic!("the published zone must squash");
         };
-        let landed =
-            land_batch_checked(&self.git, &refs(), &made, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap();
+        let landed = land_batch_checked_settling(&self.git, &refs(), &made, ACTOR, Some(&REQUIRE_NONE), &none)
+            .map(require_evidence_done)
+            .unwrap();
         assert_eq!(landed, BatchLandAnswer::Landed { integration: made.commit.clone() });
-        let published = publish_checked(&self.git, &refs(), ACTOR, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap();
-        assert_eq!(published, PublishAnswer::Published { origin: made.commit.clone() });
+        let published = publish_with_push_judged(&self.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE))
+            .map(require_publish_done)
+            .unwrap();
+        assert_eq!(published.answer, PublishAnswer::Published { origin: made.commit.clone() });
         made.commit
     }
 

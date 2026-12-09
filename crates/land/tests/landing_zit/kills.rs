@@ -1,6 +1,6 @@
 //! A merge landing killed by SIGKILL before or after its update-ref, or a batch's second member killed before its
 //! update-ref (testkit's PATH kill shim, first on the worker's PATH and held by the kill gate rather than timing), then
-//! oplog::recover, then the same land_batch_checked with the empty rule again, or back_out of the batch.
+//! oplog::recover, then the same land_batch_checked_settling with the empty rule again, or back_out of the batch.
 //! The worker commits with its own committer date, so these cases read the merge it built from landing.json and check
 //! it by tree, parents and message.
 
@@ -9,10 +9,11 @@ use crate::plain_git::{commit, tree};
 use crate::require_evidence_done::require_evidence_done;
 use crate::require_none::REQUIRE_NONE;
 use gitio::{Git, Oid};
-use land::{back_out_batch, land_batch_checked, BatchBackOutAnswer, BatchLandAnswer, Squash};
+use join::Receipts;
+use land::{back_out_batch, land_batch_checked_settling, BatchBackOutAnswer, BatchLandAnswer, Squash};
 use oplog::{oplog_path, read_op_log, recover, ChangeId, OpPhase};
 use std::os::unix::process::ExitStatusExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use testkit::{path_with_first, run_with_kill_gate, test_child, write_git_path_kill_shim, KillPoint};
 
 /// Runs the worker landing `squash`, killed at its first update-ref (the one that moves integration) at `point`.
@@ -73,7 +74,7 @@ fn killed_between_state_and_op_recovers_and_the_repeat_lands_the_states_commit()
     assert_eq!(phases(&fx), vec![("land".to_string(), OpPhase::Intent)]);
     let closed = recover(&fx.git, &fx.common).unwrap();
     assert_eq!(closed.iter().map(|record| record.phase).collect::<Vec<_>>(), vec![OpPhase::Failed]);
-    assert_eq!(land_batch_checked(&fx.git, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap(), BatchLandAnswer::Landed { integration: merge.clone() });
+    assert_eq!(land_batch_checked_settling(&fx.git, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done).unwrap(), BatchLandAnswer::Landed { integration: merge.clone() });
     assert_eq!(fx.branch("integration"), merge);
     // recover takes over the killed landing's `oplog` lock and logs the takeover before it fails the open intent.
     assert_eq!(
@@ -99,7 +100,7 @@ fn killed_after_the_op_recovers_done_and_the_repeat_is_landed_with_no_new_record
     let closed = recover(&fx.git, &fx.common).unwrap();
     assert_eq!(closed.iter().map(|record| record.phase).collect::<Vec<_>>(), vec![OpPhase::Done]);
     let log = std::fs::read(oplog_path(&fx.common)).unwrap();
-    assert_eq!(land_batch_checked(&fx.git, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap(), BatchLandAnswer::Landed { integration: merge.clone() });
+    assert_eq!(land_batch_checked_settling(&fx.git, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done).unwrap(), BatchLandAnswer::Landed { integration: merge.clone() });
     assert_eq!(fx.branch("integration"), merge);
     assert_eq!(std::fs::read(oplog_path(&fx.common)).unwrap(), log);
 }
@@ -107,7 +108,7 @@ fn killed_after_the_op_recovers_done_and_the_repeat_is_landed_with_no_new_record
 fn kill_second_member() -> (Fixture, Squash, Oid) {
     let fx = Fixture::new();
     let first = fx.squash(&fx.base, &SQUASH_FILES, ID_A);
-    assert_eq!(land_batch_checked(&fx.git, &refs(), &first, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap(), BatchLandAnswer::Landed { integration: first.commit.clone() });
+    assert_eq!(land_batch_checked_settling(&fx.git, &refs(), &first, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done).unwrap(), BatchLandAnswer::Landed { integration: first.commit.clone() });
     let message = format!("other squash\n\nWuji-Change-Id: {ID_B}\nWuji-Zone: other\nWuji-Request: r1\n");
     let second = Squash {
         commit: commit(&fx.git, &tree(&fx.git, &[("a.txt", "base\n"), ("other.txt", "other\n")]),
@@ -127,7 +128,7 @@ fn kill_second_member() -> (Fixture, Squash, Oid) {
 fn killed_second_member_recovers_and_repeat_lands_once() {
     let (fx, second, merge) = kill_second_member();
     recover(&fx.git, &fx.common).unwrap();
-    assert_eq!(land_batch_checked(&fx.git, &refs(), &second, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap(), BatchLandAnswer::Landed { integration: merge.clone() });
+    assert_eq!(land_batch_checked_settling(&fx.git, &refs(), &second, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done).unwrap(), BatchLandAnswer::Landed { integration: merge.clone() });
     assert_eq!(fx.branch("integration"), merge);
     let done = read_op_log(&fx.common).unwrap().records.into_iter().filter(|r|
         r.kind == "land" && r.phase == OpPhase::Done && r.reason.starts_with(&format!("land {ID_B} "))).count();
@@ -156,6 +157,6 @@ fn land_worker() {
         source: Oid::parse(&var("WUJI_TEST_SOURCE")).unwrap(),
         requests: vec!["r1".to_string()],
     };
-    let answer = land_batch_checked(&Git::new(PathBuf::from(var("WUJI_TEST_REPO"))), &refs(), &squash, "worker@host", Some(&REQUIRE_NONE)).map(require_evidence_done);
+    let answer = land_batch_checked_settling(&Git::new(PathBuf::from(var("WUJI_TEST_REPO"))), &refs(), &squash, "worker@host", Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done);
     panic!("the kill shim returned without killing land: {answer:?}");
 }

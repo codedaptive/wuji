@@ -1,6 +1,6 @@
 //! Batch public publish -> Oplog marked remote intent -> real SIGKILL/recovery/repeat across the push boundary,
 //! with the kill shim's push count.
-use crate::{batch_fixture::IDS, push_fixture::{Prepared, ACTOR, MAIN}, push_kill::{interrupt, recover_leaves_open}};
+use crate::{batch_fixture::IDS, push_fixture::{done, Prepared, ACTOR, MAIN}, push_kill::{interrupt, recover_leaves_open}};
 use land::PublishAnswer;
 use oplog::{MarkedRecord, OpPhase, OpRecord, OpResult, RefMove};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -14,7 +14,7 @@ fn rit_batch_push_intent_spans_origin_to_newest_integration_across_actual_kills(
         assert_eq!(p.remote_tip(), Some(if mode == KillPoint::Before { p.base.clone() } else { p.new.clone() }));
         assert_eq!(p.f.git.read_ref(MAIN).unwrap(), Some(p.base.clone())); assert!(p.state().is_file());
         recover_leaves_open(&p); assert_eq!(p.pushes(), open);
-        p.publish_in_child(Ok(PublishAnswer::Published { origin: p.new.clone() }));
+        p.publish_in_child(done(PublishAnswer::Published { origin: p.new.clone() }, true));
         let records = p.pushes();
         let phases = if mode == KillPoint::Before {
             vec![(OpPhase::Intent, None), (OpPhase::Failed, Some(OpResult::NotMoved { refs: vec![(MAIN.into(), Some(p.base.clone()))] })),

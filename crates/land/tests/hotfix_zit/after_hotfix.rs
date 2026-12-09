@@ -3,7 +3,7 @@ use crate::plain_git::{commit, tree};
 use crate::require_none::REQUIRE_NONE;
 use join::Receipts;
 use land::{
-    after_hotfix, after_hotfix_settling, publish_hotfix_checked, CheckedPublish, HotfixOutcome, ZoneMove,
+    after_hotfix_settling, publish_hotfix_checked, CheckedPublish, HotfixOutcome, ZoneMove,
     ZoneRequests,
 };
 use std::path::{Path, PathBuf};
@@ -66,7 +66,8 @@ fn every_named_zone_is_replayed_or_current_on_the_new_origin() {
         CheckedPublish::Done(HotfixOutcome::Published { origin: h.clone(), integration_followed: true, pushed: true }));
     fx.set_ref("refs/heads/zone/current", &h);
     let zones = [ZoneRequests { zone: "land".into(), requests: vec![] }, ZoneRequests { zone: "current".into(), requests: vec![] }];
-    let moves: Vec<ZoneMove> = after_hotfix(&fx.git, &refs(), &zones, ACTOR).unwrap();
+    let settled = after_hotfix_settling(&fx.git, &refs(), &zones, ACTOR, &Receipts(&|_: &Path| false)).unwrap();
+    let moves: Vec<ZoneMove> = settled.into_iter().map(|moved| moved.answer).collect();
     assert_eq!(moves.len(), 2);
     let ZoneMove::Moved { zone, old, new, rebase } = &moves[0] else {
         panic!("expected replayed zone: {moves:?}");

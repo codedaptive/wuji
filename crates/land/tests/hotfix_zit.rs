@@ -1,5 +1,5 @@
-//! Hotfix publishing and replay within the land zone, using throwaway repositories; after_hotfix also covers the
-//! receipts settled per zone by after_hotfix_settling.
+//! Hotfix publishing and replay within the land zone, using throwaway repositories; after_hotfix.rs covers
+//! after_hotfix_settling with no receipts and the receipts it settles per zone.
 
 #[path = "hotfix_zit/fixture.rs"]
 mod fixture;
@@ -17,6 +17,11 @@ mod refusals;
 mod intents;
 #[path = "hotfix_zit/moved_remote.rs"]
 mod moved_remote;
+#[path = "hotfix_zit/judged_remote.rs"]
+mod judged_remote;
+#[cfg(unix)]
+#[path = "support/push_close_lock.rs"]
+mod push_close_lock;
 #[cfg(unix)]
 #[path = "hotfix_zit/kills.rs"]
 mod kills;

@@ -4,8 +4,10 @@ use crate::require_evidence_done::require_evidence_done;
 use crate::require_none::REQUIRE_NONE;
 use crate::require_publish_done::require_publish_done;
 use gitio::Oid;
-use land::{land_batch_checked, publish_checked, BatchLandAnswer, PublishAnswer, Squash};
+use join::Receipts;
+use land::{land_batch_checked_settling, publish_with_push_judged, BatchLandAnswer, PublishAnswer, Squash};
 use oplog::{apply, read_op_log, ChangeId, Op, OpPhase, RefMove};
+use std::path::Path;
 
 const ID_B: &str = "zyxwvutsrqponmlkzyxwvutsrqponmlk";
 const REF_B: &str = "refs/wuji/squash/other";
@@ -27,9 +29,9 @@ fn batch() -> (Fixture, Squash, Squash, Oid) {
     let (second, tip) = second_and_tip(&fx, &first.commit);
     fx.set_ref(SQUASH_REF, &first.commit);
     fx.set_ref(REF_B, &second.commit);
-    assert_eq!(land_batch_checked(&fx.git, &refs(), &first, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap(), BatchLandAnswer::Landed { integration: first.commit.clone() });
+    assert_eq!(land_batch_checked_settling(&fx.git, &refs(), &first, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done).unwrap(), BatchLandAnswer::Landed { integration: first.commit.clone() });
     // Land's merge carries the time it ran, so it is checked against the hand-made tip by its tree, parents and message.
-    let BatchLandAnswer::Landed { integration: merge } = land_batch_checked(&fx.git, &refs(), &second, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap() else {
+    let BatchLandAnswer::Landed { integration: merge } = land_batch_checked_settling(&fx.git, &refs(), &second, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done).unwrap() else {
         panic!("the second member must land");
     };
     let (made, wanted) = (fx.git.commit_info(&merge).unwrap(), fx.git.commit_info(&tip).unwrap());
@@ -41,7 +43,7 @@ fn batch() -> (Fixture, Squash, Squash, Oid) {
 fn resquashed_member_is_kept_and_other_member_is_deleted() {
     let (fx, _, _, tip) = batch();
     fx.set_ref(REF_B, &fx.base);
-    assert_eq!(publish_checked(&fx.git, &refs(), ACTOR, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(), PublishAnswer::Published { origin: tip });
+    assert_eq!(publish_with_push_judged(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap().answer, PublishAnswer::Published { origin: tip });
     assert_eq!(fx.git.read_ref(SQUASH_REF).unwrap(), None);
     assert_eq!(fx.git.read_ref(REF_B).unwrap(), Some(fx.base.clone()));
 }
@@ -67,7 +69,7 @@ fn repeat_after_first_squash_cleanup_deletes_the_second_once() {
     };
     apply(&fx.git, &fx.common, &op).unwrap();
     assert_eq!(fx.git.read_ref(SQUASH_REF).unwrap(), None);
-    assert_eq!(publish_checked(&fx.git, &refs(), ACTOR, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(), PublishAnswer::Published { origin: tip });
+    assert_eq!(publish_with_push_judged(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap().answer, PublishAnswer::Published { origin: tip });
     assert_eq!(fx.git.read_ref(REF_B).unwrap(), None);
     assert_eq!(fx.landing_json(), None);
     let records = read_op_log(&fx.common).unwrap().records;

@@ -1,7 +1,7 @@
 //! check_squash_out: the squash already at a zone's squash ref, checked before a squash of part of the zone: not in
 //! the landing in flight, and for a fix, out and unpublished, with the zone commit standing for its source.
 //! No unit test: it runs git and reads the landing state; landing_state_member_tests covers the membership. Covered by
-//! tests/squash_part_zit/refusal_cases.rs through squash_part_with_commit_hooks:
+//! tests/squash_part_zit/refusal_cases.rs through squash_part_with_commit_hooks_settling:
 //! squash_in_landing_is_refused_without_writes, fix_requires_an_unpublished_squash_without_writes and
 //! fix_with_source_not_in_zone_is_refused_without_writes, and by not_moved_cases.rs for the squash a fix keeps.
 

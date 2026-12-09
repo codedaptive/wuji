@@ -1,8 +1,8 @@
-//! would_merge says Yes when the squash merges into integration and No with the conflicted files; neither
-//! moves the integration branch.
+//! would_merge_settling with no receipts says Yes when the squash merges into integration and No with the conflicted
+//! files; neither moves the integration branch.
 
-use crate::fixture::{made, refs, Fixture, ACTOR, ZONE};
-use land::{squash_with_commit_hooks, would_merge, WouldMerge};
+use crate::fixture::{made, Fixture, ZONE};
+use land::WouldMerge;
 use std::path::PathBuf;
 
 #[test]
@@ -10,9 +10,9 @@ fn would_merge_says_yes_when_integration_is_origin() {
     let fx = Fixture::new();
     let z = fx.commit_on(&fx.base, &[("f", "zone\n")], "zone f", Some("r1"));
     fx.set_branch("zone/land", &z);
-    let squash = made(squash_with_commit_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, None).unwrap());
+    let squash = made(fx.squash(ZONE, None).unwrap());
 
-    let answer = would_merge(&fx.land_git(), &refs(), &squash).unwrap();
+    let answer = fx.merges(&squash).unwrap();
 
     assert_eq!(fx.ref_of("refs/heads/integration"), Some(fx.base.clone()));
     assert_eq!(answer, WouldMerge::Yes);
@@ -25,9 +25,9 @@ fn would_merge_says_no_with_the_conflicted_files() {
     fx.set_branch("integration", &i);
     let z = fx.commit_on(&fx.base, &[("f", "zone\n")], "zone f", Some("r1"));
     fx.set_branch("zone/land", &z);
-    let squash = made(squash_with_commit_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, None).unwrap());
+    let squash = made(fx.squash(ZONE, None).unwrap());
 
-    let answer = would_merge(&fx.land_git(), &refs(), &squash).unwrap();
+    let answer = fx.merges(&squash).unwrap();
 
     assert_eq!(fx.ref_of("refs/heads/integration"), Some(i));
     assert_eq!(answer, WouldMerge::No { files: vec![PathBuf::from("f")] });

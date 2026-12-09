@@ -3,7 +3,7 @@
 //! No unit test: it answers through land_batch_with and missing_evidence, which run git; first_evidence_gap_tests
 //! covers the refusal it builds. Covered by the landing_zit tests (evidence.rs)
 //! land_batch_checked_refuses_a_squash_without_approval_and_lands_it_with_approval and
-//! land_batch_checked_with_no_rule_or_an_empty_rule, through land_batch_checked, and (receipts.rs)
+//! land_batch_checked_with_no_rule_or_an_empty_rule, with no receipts, and (receipts.rs)
 //! landing_settles_receipts_to_integration.
 
 use crate::evidence::{missing_evidence, EvidenceChecked, EvidenceRule, EvidenceStage};

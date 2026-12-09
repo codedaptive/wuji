@@ -1,7 +1,7 @@
 //! squash: a zone's changes squashed onto origin as one commit at `refs/wuji/squash/<zone>` with the commit hooks
-//! run (squash_with_commit_hooks, or squash_with_commit_hooks_settling to settle receipt paths, through
-//! Git::commit_with_hooks), with its message, trailers, change-ID choice and repeat decision, whether that squash
-//! merges into integration (would_merge, would_merge_settling), and a squash commit read back as a Squash.
+//! run (squash_with_commit_hooks_settling, which also settles receipt paths, through Git::commit_with_hooks), with
+//! its message, trailers, change-ID choice and repeat decision, whether that squash merges into integration
+//! (would_merge_settling), and a squash commit read back as a Squash.
 
 mod check_attr_source;
 mod choose_change_id;
@@ -43,9 +43,7 @@ mod squash_requests;
 mod squash_step;
 mod squash_trailer_pairs;
 mod squash_type;
-mod squash_with_commit_hooks;
 mod squash_with_commit_hooks_settling;
-mod would_merge;
 mod would_merge_answer;
 mod would_merge_from;
 mod would_merge_settling;
@@ -91,9 +89,7 @@ pub use read_squash::read_squash;
 pub use squash_answer::SquashAnswer;
 pub use squash_error::SquashError;
 pub use squash_type::Squash;
-pub use squash_with_commit_hooks::squash_with_commit_hooks;
 pub use squash_with_commit_hooks_settling::squash_with_commit_hooks_settling;
-pub use would_merge::would_merge;
 pub use would_merge_settling::would_merge_settling;
 pub use would_merge_answer::WouldMerge;
 

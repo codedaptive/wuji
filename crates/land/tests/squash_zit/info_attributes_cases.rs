@@ -1,8 +1,8 @@
-//! Repository info/attributes enables union merges for squash and would_merge;
+//! Repository info/attributes enables union merges for squash and would_merge_settling;
 //! without it, both report the conflicted file.
 
-use crate::fixture::{made, refs, Fixture, ACTOR, SQUASH_REF, ZONE};
-use land::{squash_with_commit_hooks, would_merge, SquashAnswer, WouldMerge};
+use crate::fixture::{made, Fixture, SQUASH_REF, ZONE};
+use land::{SquashAnswer, WouldMerge};
 use std::path::PathBuf;
 
 fn branches(fx: &Fixture, origin_has_change: bool) {
@@ -27,27 +27,29 @@ fn info_attributes_union_makes_squash_and_would_merge_yes() {
     std::fs::create_dir_all(&info).unwrap();
     std::fs::write(info.join("attributes"), "CHANGELOG.md merge=union\n").unwrap();
 
-    let squash = made(squash_with_commit_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, None).unwrap());
+    let squash = made(fx.squash(ZONE, None).unwrap());
     assert_eq!(fx.raw(&["show", &format!("{}:CHANGELOG.md", squash.commit)]), "base\norigin\nzone\n");
-    assert_eq!(would_merge(&fx.land_git(), &refs(), &squash).unwrap(), WouldMerge::Yes);
+    assert_eq!(fx.merges(&squash).unwrap(), WouldMerge::Yes);
 }
 
 #[test]
 fn info_attributes_absent_reports_conflicts() {
     let fx = Fixture::new();
-    // The user's global attributes file must not set union for CHANGELOG.md: this control needs none.
+    // No attributes file may set union for CHANGELOG.md: this control needs none. make exports GIT_ATTR_NOSYSTEM=1,
+    // which turns the system attributes file off, but git still reads core.attributesFile's default in the user's
+    // home ($XDG_CONFIG_HOME/git/attributes), so the repository's own config points it at /dev/null.
     fx.git(&["config", "core.attributesFile", "/dev/null"]);
     branches(&fx, true);
-    let answer = squash_with_commit_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, None).unwrap();
+    let answer = fx.squash(ZONE, None).unwrap();
     assert_eq!(answer, SquashAnswer::Conflicted { files: vec![PathBuf::from("CHANGELOG.md")] });
     assert_eq!(fx.ref_of(SQUASH_REF), None);
 
     let fx = Fixture::new();
     fx.git(&["config", "core.attributesFile", "/dev/null"]);
     branches(&fx, false);
-    let squash = made(squash_with_commit_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, None).unwrap());
+    let squash = made(fx.squash(ZONE, None).unwrap());
     assert_eq!(
-        would_merge(&fx.land_git(), &refs(), &squash).unwrap(),
+        fx.merges(&squash).unwrap(),
         WouldMerge::No { files: vec![PathBuf::from("CHANGELOG.md")] },
     );
 }

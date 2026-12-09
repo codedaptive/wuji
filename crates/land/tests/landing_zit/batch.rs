@@ -3,9 +3,10 @@ use crate::plain_git::{commit, tree};
 use crate::require_evidence_done::require_evidence_done;
 use crate::require_none::REQUIRE_NONE;
 use gitio::Oid;
-use land::{back_out_batch, land_batch_checked, read_landing_batch, BatchBackOutAnswer, BatchLandAnswer, BatchMember, LandingStateError, Squash};
+use join::Receipts;
+use land::{back_out_batch, land_batch_checked_settling, read_landing_batch, BatchBackOutAnswer, BatchLandAnswer, BatchMember, LandingStateError, Squash};
 use oplog::{oplog_path, read_op_log, ChangeId, OpPhase};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 const ID_C: &str = "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk";
 
@@ -18,7 +19,7 @@ fn squash(fx: &Fixture, zone: &str, id: &str, file: &str, content: &str) -> Squa
 }
 
 fn landed(fx: &Fixture, squash: &Squash) -> Oid {
-    match land_batch_checked(&fx.git, &refs(), squash, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap() {
+    match land_batch_checked_settling(&fx.git, &refs(), squash, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done).unwrap() {
         BatchLandAnswer::Landed { integration } => integration,
         answer => panic!("expected Landed, got {answer:?}"),
     }
@@ -44,9 +45,9 @@ fn read_landing_batch_names_the_members_in_landing_order() {
     let first = BatchMember { change_id: ChangeId::parse(ID_A).unwrap(), zone: "alpha".into() };
     let second = BatchMember { change_id: ChangeId::parse(ID_B).unwrap(), zone: "beta".into() };
     assert_eq!(read_landing_batch(&fx.git).unwrap(), None);
-    assert_eq!(land_batch_checked(&fx.git, &refs(), &a, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap(), BatchLandAnswer::Landed { integration: a.commit.clone() });
+    assert_eq!(land_batch_checked_settling(&fx.git, &refs(), &a, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done).unwrap(), BatchLandAnswer::Landed { integration: a.commit.clone() });
     assert_eq!(read_landing_batch(&fx.git).unwrap(), Some(vec![first.clone()]));
-    assert!(matches!(land_batch_checked(&fx.git, &refs(), &b, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap(), BatchLandAnswer::Landed { .. }));
+    assert!(matches!(land_batch_checked_settling(&fx.git, &refs(), &b, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done).unwrap(), BatchLandAnswer::Landed { .. }));
     assert_eq!(read_landing_batch(&fx.git).unwrap(), Some(vec![first, second]));
     assert_eq!(back_out_batch(&fx.git, &refs(), ACTOR).unwrap(), BatchBackOutAnswer::BackedOut {
         change_id: ChangeId::parse(ID_B).unwrap(),
@@ -98,7 +99,7 @@ fn conflict_keeps_batch_and_next_zone_can_append() {
     let ia = landed(&fx, &a);
     let before = fx.landing_json();
     let log = std::fs::read(oplog_path(&fx.common)).unwrap();
-    assert_eq!(land_batch_checked(&fx.git, &refs(), &b, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap(), BatchLandAnswer::Conflicted { files: vec![PathBuf::from("shared")] });
+    assert_eq!(land_batch_checked_settling(&fx.git, &refs(), &b, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done).unwrap(), BatchLandAnswer::Conflicted { files: vec![PathBuf::from("shared")] });
     assert_eq!(fx.branch("integration"), ia);
     assert_eq!(fx.landing_json(), before);
     assert_eq!(std::fs::read(oplog_path(&fx.common)).unwrap(), log);
@@ -114,7 +115,7 @@ fn duplicate_zone_reports_its_member_and_changes_nothing() {
     let ia = landed(&fx, &a);
     let before = fx.landing_json();
     let log = std::fs::read(oplog_path(&fx.common)).unwrap();
-    assert_eq!(land_batch_checked(&fx.git, &refs(), &b, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap(), BatchLandAnswer::ZoneInBatch { zone: "alpha".into(), change_id: ChangeId::parse(ID_A).unwrap() });
+    assert_eq!(land_batch_checked_settling(&fx.git, &refs(), &b, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done).unwrap(), BatchLandAnswer::ZoneInBatch { zone: "alpha".into(), change_id: ChangeId::parse(ID_A).unwrap() });
     assert_eq!(fx.branch("integration"), ia);
     assert_eq!(fx.branch("main"), fx.base);
     assert_eq!(fx.landing_json(), before);
@@ -131,7 +132,7 @@ fn off_tip_is_busy_with_newest_member() {
     fx.set_branch("integration", &c.commit);
     let before = fx.landing_json();
     let log = std::fs::read(oplog_path(&fx.common)).ok();
-    assert_eq!(land_batch_checked(&fx.git, &refs(), &c, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap(), BatchLandAnswer::Busy { change_id: ChangeId::parse(ID_B).unwrap() });
+    assert_eq!(land_batch_checked_settling(&fx.git, &refs(), &c, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done).unwrap(), BatchLandAnswer::Busy { change_id: ChangeId::parse(ID_B).unwrap() });
     assert_eq!(fx.branch("integration"), c.commit);
     assert_eq!(fx.landing_json(), before);
     assert_eq!(std::fs::read(oplog_path(&fx.common)).ok(), log);
@@ -145,7 +146,7 @@ fn repeat_earlier_member_returns_its_own_commit() {
     seed(&fx, &[(ID_A, "alpha", &a, &a.commit), (ID_B, "beta", &b, &b.commit)]);
     let before = fx.landing_json();
     let log = std::fs::read(oplog_path(&fx.common)).ok();
-    assert_eq!(land_batch_checked(&fx.git, &refs(), &a, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap(), BatchLandAnswer::Landed { integration: a.commit.clone() });
+    assert_eq!(land_batch_checked_settling(&fx.git, &refs(), &a, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done).unwrap(), BatchLandAnswer::Landed { integration: a.commit.clone() });
     assert_eq!(fx.branch("integration"), b.commit);
     assert_eq!(fx.landing_json(), before);
     assert_eq!(std::fs::read(oplog_path(&fx.common)).ok(), log);

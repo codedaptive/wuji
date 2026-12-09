@@ -5,11 +5,13 @@ use crate::plain_git::{git_env, plain, tree};
 use crate::require_evidence_done::require_evidence_done;
 use crate::require_none::REQUIRE_NONE;
 use gitio::Oid;
+use join::Receipts;
 use land::{
-    land_batch_checked, publish_with_push_judged, BatchLandAnswer, CheckedPublish, PublishAnswer, PublishJudged,
+    land_batch_checked_settling, publish_with_push_judged, BatchLandAnswer, CheckedPublish, PublishAnswer, PublishJudged,
     PublishOutcome, Squash,
 };
 use oplog::{OpPhase, OpResult, RefMove};
+use std::path::Path;
 use testkit::{raw_git, RawGitOpts};
 
 // The base is dated 2000-01-01 by the shared fixture; the local history is two weeks newer.
@@ -37,7 +39,7 @@ fn landed_with_unpushed(count: usize) -> (Fixture, Vec<Oid>, Squash) {
     let squash = fx.squash(expected, &SQUASH_FILES);
     fx.set_ref(SQUASH_REF, &squash.commit);
     assert_eq!(
-        land_batch_checked(&fx.git, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE))
+        land_batch_checked_settling(&fx.git, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false))
             .map(require_evidence_done)
             .unwrap(),
         BatchLandAnswer::Landed { integration: squash.commit.clone() }

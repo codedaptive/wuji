@@ -1,13 +1,13 @@
-//! AfterPublishError: why after_publish stopped. A declaration only; after_publish_error_display_tests
-//! exercises its texts, after_publish_error_source_tests its source.
+//! AfterPublishError: why after_publish_settling or after_hotfix_settling stopped. A declaration only;
+//! after_publish_error_display_tests exercises its texts, after_publish_error_source_tests its source.
 
 use crate::landing::LandError;
 use crate::squash::SquashError;
 use gitio::{GitError, Oid};
 use join::JoinError;
 
-/// An after_publish refusal; the zones before the one it names were already moved. Debug only: SquashError and
-/// LandError are neither Clone nor Eq.
+/// An after_publish_settling or after_hotfix_settling refusal; the zones before the one it names were already moved.
+/// Debug only: SquashError and LandError are neither Clone nor Eq.
 #[derive(Debug)]
 pub enum AfterPublishError {
     /// A git run failed, or a Wuji-Squash-Of value is not an object id.

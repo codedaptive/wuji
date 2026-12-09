@@ -1,10 +1,6 @@
 //! after_publish: each zone put on or replayed onto the origin a publish or a hotfix left, with its open requests
 //! to rebase.
 
-// The module is named after the function it holds, which shares the folder's name.
-#[allow(clippy::module_inception)]
-mod after_publish;
-mod after_hotfix;
 mod after_hotfix_settling;
 mod after_publish_error;
 mod after_publish_error_display;
@@ -54,9 +50,7 @@ mod requests_to_rebase_tests;
 #[cfg(test)]
 mod squash_of_in_tests;
 
-pub use after_hotfix::after_hotfix;
 pub use after_hotfix_settling::after_hotfix_settling;
-pub use after_publish::after_publish;
 pub use after_publish_error::AfterPublishError;
 pub use after_publish_settling::after_publish_settling;
 pub use zone_move::ZoneMove;

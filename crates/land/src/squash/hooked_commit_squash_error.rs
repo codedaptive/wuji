@@ -1,10 +1,10 @@
-//! HookedCommitSquashError: why squash_with_commit_hooks was refused. A declaration only, with no behaviour of its
-//! own to test, so no sibling test; tests/squash_zit/commit_hook_cases.rs exercises Refused and Unreadable,
+//! HookedCommitSquashError: why squash_with_commit_hooks_settling was refused. A declaration only, with no behaviour of
+//! its own to test, so no sibling test; tests/squash_zit/commit_hook_cases.rs exercises Refused and Unreadable,
 //! hooked_commit_squash_error_from_tests the Squash arm.
 
 use crate::squash::SquashError;
 
-/// A squash_with_commit_hooks refusal. Debug only: SquashError is neither Clone nor Eq.
+/// A squash_with_commit_hooks_settling refusal. Debug only: SquashError is neither Clone nor Eq.
 #[derive(Debug)]
 pub enum HookedCommitSquashError {
     /// Every other refusal, the SquashError as the squash made it.

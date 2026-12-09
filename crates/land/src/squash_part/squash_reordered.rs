@@ -1,8 +1,8 @@
 //! squash_reordered: a zone put in a new order and squashed from P, the squash ref and the zone branch moved by one
 //! op with the replay records, its receipt paths settled.
 //! No unit test: it runs git, join and the op log; decide_order_tests covers the order and squash_part_op_tests the
-//! op. Covered by tests/squash_part_zit/reorder_cases.rs through squash_part_with_commit_hooks, and its receipts by
-//! squash_part_reorders_with_settled_receipts through squash_part_with_commit_hooks_settling.
+//! op. Covered by tests/squash_part_zit/reorder_cases.rs through squash_part_with_commit_hooks_settling, and its
+//! receipts by squash_part_reorders_with_settled_receipts through squash_part_with_commit_hooks_settling.
 
 use crate::after_publish::{read_zone_records, replay_records};
 use crate::squash::{extend_settled, squash_base, squash_commit, SquashStep};
@@ -17,11 +17,11 @@ use oplog::{new_op_id, unix_now, RefMove};
 /// The third argument is squash_bounds' (origin, zone tip, base); the sixth the op's actor and the caller's message.
 /// reorder_zone (its replays settling `receipts` to the running tip) refusing passes through with the paths it
 /// settled, nothing moved. Otherwise the squash is made from P with base squash_base(origin, P), as
-/// squash_with_commit_hooks makes it from the zone tip, `receipts` settled to origin: an Answered squash (Nothing,
-/// Conflicted, Same) is Squashed with nothing moved and no op. A new squash commit is recorded by one
-/// `land-squash-part` op moving the squash ref (from the commit at it, or absent) to it, `refs/heads/zone/<zone>`
-/// from the old tip to the new one, and the replay records of the replayed commits (replay_records over the zone's
-/// records): Reordered. The answer comes with the reorder's settled paths, then the squash's not among them.
+/// squash_with_commit_hooks_settling makes it from the zone tip, `receipts` settled to origin: an Answered squash
+/// (Nothing, Conflicted, Same) is Squashed with nothing moved and no op. A new squash commit is recorded by one
+/// `land-squash-part` op moving the squash ref (from the commit at it, or absent) to it, `refs/heads/zone/<zone>` from
+/// the old tip to the new one, and the replay records of the replayed commits (replay_records over the zone's records):
+/// Reordered. The answer comes with the reorder's settled paths, then the squash's not among them.
 pub(crate) fn squash_reordered(
     git: &Git,
     zone: &str,

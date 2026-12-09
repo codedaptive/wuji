@@ -7,13 +7,14 @@ use crate::plain_git::{commit, plain, set_identity, tree};
 use gitio::{Git, Oid};
 use crate::require_evidence_done::require_evidence_done;
 use crate::require_none::REQUIRE_NONE;
-use land::{land_batch_checked, BatchLandAnswer, LandRefs, Squash};
+use join::Receipts;
+use land::{land_batch_checked_settling, BatchLandAnswer, LandRefs, Squash};
 use oplog::{oplog_path, read_op_log, ChangeId, OpPhase};
 use std::fs;
 // Windows lacks an exec bit.
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use testkit::TestRepo;
 
 pub const ID: &str = "klmnopqrstuvwxyzklmnopqrstuvwxyz";
@@ -87,7 +88,7 @@ impl Fixture {
             change_id: ChangeId::parse(ID).unwrap(), source: fx.base.clone(), requests: vec!["r1".into()],
         };
         run(&fx.git, &["update-ref", "refs/wuji/squash/land", squash.commit.as_str()]);
-        assert_eq!(land_batch_checked(&fx.git, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap(), BatchLandAnswer::Landed { integration: squash.commit.clone() });
+        assert_eq!(land_batch_checked_settling(&fx.git, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done).unwrap(), BatchLandAnswer::Landed { integration: squash.commit.clone() });
         let folder_git = fx.add_folder();
         (fx, squash, folder_git)
     }

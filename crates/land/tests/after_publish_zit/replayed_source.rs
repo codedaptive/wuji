@@ -1,14 +1,14 @@
-//! The publishing zone whose squash source an earlier after_publish replayed. Zone `land` is squashed at A1 and
-//! the squash kept; zone `b` is squashed, landed and published first, and after_publish(b, others=[land]) replays A1
-//! onto b's origin as A1' (fixture replayed). The kept squash, still naming A1 in its Wuji-Squash-Of, then lands
-//! as a merge and publishes. after_publish(land) must take A1', the replay of A1 that after_publish(b) recorded, as
-//! the zone's counterpart of A1: put the zone on origin when A1' is its tip, and replay only a request joined after
-//! A1' onto origin when there is one. Origin is never rewritten.
+//! The publishing zone whose squash source an earlier after_publish_settling replayed. Zone `land` is squashed at A1
+//! and the squash kept; zone `b` is squashed, landed and published first, and after_publish_settling(b, others=[land])
+//! replays A1 onto b's origin as A1' (fixture replayed). The kept squash, still naming A1 in its Wuji-Squash-Of, then
+//! lands as a merge and publishes. after_publish_settling(land) must take A1', the replay of A1 that
+//! after_publish_settling(b) recorded, as the zone's counterpart of A1: put the zone on origin when A1' is its tip, and
+//! replay only a request joined after A1' onto origin when there is one. Origin is never rewritten.
 
 use crate::fixture::{
-    land_and_publish, refs, replayed, request, zone, Fixture, Replayed, ACTOR, JOINED_FILES, PUBLISHED,
+    land_and_publish, replayed, request, zone, Fixture, Replayed, JOINED_FILES, PUBLISHED,
 };
-use land::{after_publish, ZoneMove};
+use land::ZoneMove;
 
 /// Fixture replayed, checked to replay A1 to a new commit carrying A1's message.
 fn replayed_a1(fx: &Fixture) -> Replayed {
@@ -25,7 +25,7 @@ fn the_publishing_zone_whose_source_an_earlier_publish_replayed_is_put_on_origin
     let Replayed { land_squash, b_origin, a1_replayed, .. } = replayed_a1(&fx);
     let origin = land_and_publish(&fx, &land_squash);
     assert_eq!(fx.git.commit_info(&origin).unwrap().parents, vec![b_origin.clone(), land_squash.commit.clone()]);
-    let moves = after_publish(&fx.git, &refs(), &zone(PUBLISHED, vec![]), &[zone("b", vec![])], ACTOR);
+    let moves = fx.move_zones(&zone(PUBLISHED, vec![]), &[zone("b", vec![])]);
     assert!(moves.is_ok(), "{moves:?}");
     assert_eq!(
         moves.unwrap(),
@@ -47,7 +47,7 @@ fn a_request_joined_after_the_replay_is_replayed_onto_origin() {
     let joined = fx.join_onto(PUBLISHED, &a1_replayed, &JOINED_FILES, "joined after the replay");
     let open = request("r1", &a1_replayed, &joined);
     let origin = land_and_publish(&fx, &land_squash);
-    let moves = after_publish(&fx.git, &refs(), &zone(PUBLISHED, vec![open.clone()]), &[], ACTOR);
+    let moves = fx.move_zones(&zone(PUBLISHED, vec![open.clone()]), &[]);
     assert!(moves.is_ok(), "{moves:?}");
     let moves = moves.unwrap();
     let [ZoneMove::Moved { zone: name, old, new, rebase }] = moves.as_slice() else {

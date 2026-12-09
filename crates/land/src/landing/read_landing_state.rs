@@ -7,7 +7,7 @@
 //! publish_moves_the_remote_then_the_local_origin_and_cleans_up,
 //! killed_between_the_steps_recovers_and_the_repeat_publishes_once and
 //! with_no_landing_state_there_is_nothing_to_publish_and_the_remote_is_untouched, which read the state
-//! land_batch_checked wrote or find none.
+//! land_batch_checked_settling wrote or find none.
 
 use crate::landing::{decode_landing_state, landing_state_path, LandingState, LandingStateError};
 use std::io::ErrorKind;

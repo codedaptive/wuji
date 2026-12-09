@@ -1,7 +1,7 @@
 //! reorder_zone: a zone's commits replayed one by one into the order decide_order chose, their receipt paths settled
 //! to the running tip, moving no ref.
 //! No unit test: it runs git and join; decide_order_tests covers the order. Covered by
-//! tests/squash_part_zit/reorder_cases.rs through squash_part_with_commit_hooks, and its receipts by
+//! tests/squash_part_zit/reorder_cases.rs through squash_part_with_commit_hooks_settling, and its receipts by
 //! squash_part_reorders_with_settled_receipts through squash_part_with_commit_hooks_settling.
 
 use crate::squash::{extend_settled, SquashError};

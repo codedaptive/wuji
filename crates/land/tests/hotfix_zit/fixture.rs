@@ -1,9 +1,12 @@
 use crate::plain_git::{commit, plain, set_identity, tree};
 use crate::require_none::REQUIRE_NONE;
 use gitio::{Git, Oid};
-use land::{land_batch_checked, BatchLandAnswer, EvidenceChecked, HotfixRule, LandRefs, RecordEvidenceAnswer, Squash};
+use join::Receipts;
+use land::{
+    land_batch_checked_settling, BatchLandAnswer, EvidenceChecked, HotfixRule, LandRefs, RecordEvidenceAnswer, Squash,
+};
 use oplog::ChangeId;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use testkit::TestRepo;
 
 pub const ACTOR: &str = "zit@host";
@@ -80,7 +83,7 @@ impl Fixture {
             change_id: ChangeId::parse(ID).unwrap(), source: self.base.clone(), requests: vec!["r1".into()],
         };
         self.set_ref(SQUASH_REF, &squash.commit);
-        assert_eq!(land_batch_checked(&self.git, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE)).unwrap(),
+        assert_eq!(land_batch_checked_settling(&self.git, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).unwrap().answer,
             EvidenceChecked::Done(BatchLandAnswer::Landed { integration: squash.commit.clone() }));
         squash
     }

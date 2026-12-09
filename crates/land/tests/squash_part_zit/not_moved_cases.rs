@@ -43,7 +43,7 @@ fn without_accepts_a_published_squash_and_draws_a_new_change_id() {
     fx.set_ref(ZONE_REF, &first);
     let prior = fx.squash();
     fx.set_ref("refs/heads/main", &prior.commit.to_string());
-    // The zone stands on the published squash, as after_publish puts it on origin.
+    // The zone stands on the published squash, as after_publish_settling puts it on origin.
     let next = fx.commit(&prior.commit.to_string(), "next", "next\n", "next");
     let held = fx.commit(&next, "held", "held\n", "held");
     fx.set_ref(ZONE_REF, &held);

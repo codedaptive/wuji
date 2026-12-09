@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-/// The answer of would_merge; it keeps no commit and moves no ref.
+/// The answer of would_merge_settling; it keeps no commit and moves no ref.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum WouldMerge {
     /// The squash merges into the integration tip without conflicts.

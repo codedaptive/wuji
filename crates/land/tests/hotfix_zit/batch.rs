@@ -1,6 +1,11 @@
 use crate::fixture::{hotfix_rule, record, refs, Fixture, ACTOR, SQUASH_REF};
 use crate::require_none::REQUIRE_NONE;
-use land::{land_batch_checked, publish_checked, publish_hotfix_checked, BatchLandAnswer, CheckedPublish, EvidenceChecked, HotfixOutcome, PublishAnswer};
+use join::Receipts;
+use land::{
+    land_batch_checked_settling, publish_hotfix_checked, publish_with_push_judged, BatchLandAnswer, CheckedPublish,
+    EvidenceChecked, HotfixOutcome, PublishAnswer, PublishJudged, PublishOutcome,
+};
+use std::path::Path;
 
 #[test]
 fn in_flight_batch_is_preserved_then_relanded_on_the_hotfix() {
@@ -17,15 +22,21 @@ fn in_flight_batch_is_preserved_then_relanded_on_the_hotfix() {
     assert_eq!(fx.branch("integration"), squash.commit);
     assert_eq!(fx.landing(), state);
     assert_eq!(fx.git.read_ref(SQUASH_REF).unwrap(), Some(squash.commit.clone()));
-    assert_eq!(publish_checked(&fx.git, &refs(), ACTOR, Some(&REQUIRE_NONE)).unwrap(),
-        CheckedPublish::Done(PublishAnswer::OriginMoved { found: h.clone() }));
+    assert_eq!(publish_with_push_judged(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).unwrap(),
+        PublishJudged::Checked(CheckedPublish::Done(PublishOutcome {
+            answer: PublishAnswer::OriginMoved { found: h.clone() },
+            pushed: false,
+        })));
     let EvidenceChecked::Done(BatchLandAnswer::Landed { integration }) =
-        land_batch_checked(&fx.git, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE)).unwrap() else {
+        land_batch_checked_settling(&fx.git, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).unwrap().answer else {
             panic!("the batch must land again");
         };
     assert_eq!(fx.git.commit_info(&integration).unwrap().parents, vec![h.clone(), squash.commit]);
-    assert_eq!(publish_checked(&fx.git, &refs(), ACTOR, Some(&REQUIRE_NONE)).unwrap(),
-        CheckedPublish::Done(PublishAnswer::Published { origin: integration.clone() }));
+    assert_eq!(publish_with_push_judged(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).unwrap(),
+        PublishJudged::Checked(CheckedPublish::Done(PublishOutcome {
+            answer: PublishAnswer::Published { origin: integration.clone() },
+            pushed: true,
+        })));
     assert_eq!(fx.branch("main"), integration);
     assert_eq!(fx.remote_main(), integration);
 }

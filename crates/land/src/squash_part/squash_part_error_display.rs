@@ -3,8 +3,7 @@
 //! refusals name both refs the op moves and say nothing was moved.
 
 use crate::squash::HookedCommitSquashError;
-use crate::squash_part::SquashPartError;
-use oplog::OpRecord;
+use crate::squash_part::{squash_part_refs_joined, SquashPartError};
 use std::fmt;
 
 impl fmt::Display for SquashPartError {
@@ -31,19 +30,14 @@ impl fmt::Display for SquashPartError {
                  afresh",
                 record.op_id,
                 record.key,
-                both_refs(record, " or ")
+                squash_part_refs_joined(record, " or ")
             ),
             SquashPartError::OpRepeated(record) => write!(
                 f,
                 "op key {} is already done in the op log, so this attempt moved neither {}; run again",
                 record.key,
-                both_refs(record, " nor ")
+                squash_part_refs_joined(record, " nor ")
             ),
         }
     }
-}
-
-/// The refs of the op's first two moves, the squash ref then the zone branch, joined by `joiner`.
-fn both_refs(record: &OpRecord, joiner: &str) -> String {
-    record.moves.iter().take(2).map(|m| m.refname.as_str()).collect::<Vec<_>>().join(joiner)
 }

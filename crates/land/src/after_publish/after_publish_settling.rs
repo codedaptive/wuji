@@ -1,8 +1,8 @@
 //! after_publish_settling: every zone moved onto the origin a publish left, each replay settling its receipt
 //! paths. No unit test: it runs git and writes the op log through move_zone; decide_zone_case_tests,
 //! squash_of_in_tests, requests_to_rebase_tests, choose_held_tests, published_records_tests, replay_records_tests,
-//! record_moves_tests and records_op_tests cover its decisions. Covered by tests/after_publish_zit, through
-//! after_publish with no receipts:
+//! record_moves_tests and records_op_tests cover its decisions. Covered by tests/after_publish_zit, with no receipts
+//! unless named:
 //! - zone_moves.rs: another_zone_is_replayed_onto_the_new_origin,
 //!   the_publishing_zone_with_no_later_joins_is_put_on_origin,
 //!   the_publishing_zone_with_a_later_join_is_replayed_onto_origin,

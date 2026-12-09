@@ -1,8 +1,8 @@
 //! compose_squash: a zone's squash message, trailers and change ID, read from the commits it takes in and the
 //! squash already at its ref.
 //! No unit test: it runs git; squash_requests_tests, squash_message_tests and choose_change_id_tests cover its
-//! decisions. In a throwaway repository, squash_with_commit_hooks composes every squash it commits here, covered by
-//! tests/squash_zit/squash_cases.rs, message_cases.rs, commit_hook_cases.rs, resquash.rs and
+//! decisions. In a throwaway repository, squash_with_commit_hooks_settling composes every squash it commits here,
+//! covered by tests/squash_zit/squash_cases.rs, message_cases.rs, commit_hook_cases.rs, resquash.rs and
 //! tests/withdraw_zit/withdraw_cases.rs.
 
 use crate::squash::{

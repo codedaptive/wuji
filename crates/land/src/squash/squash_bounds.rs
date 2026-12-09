@@ -1,6 +1,6 @@
 //! squash_bounds: the three commits a zone's squash is made from: origin's tip, the zone's tip and their merge base.
-//! No unit test: it runs git. In a throwaway repository, squash_with_commit_hooks reads its bounds here on every
-//! call, covered by tests/squash_zit/squash_cases.rs, message_cases.rs, commit_hook_cases.rs, resquash.rs and
+//! No unit test: it runs git. In a throwaway repository, squash_with_commit_hooks_settling reads its bounds here on
+//! every call, covered by tests/squash_zit/squash_cases.rs, message_cases.rs, commit_hook_cases.rs, resquash.rs and
 //! tests/withdraw_zit/withdraw_cases.rs.
 
 use crate::squash::{read_tip, squash_base, LandRefs, SquashError};

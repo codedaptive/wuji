@@ -1,7 +1,7 @@
 //! Land RITs: public interfaces and cross-kit cases.
 //! Real Gitio/Oplog Display/JSON/trailers through public Land APIs; every parent owns a disposable TestRepo.
-//! after_publish -> Gitio/Oplog metadata, and actual interrupted publish -> recover/repeat (unix only).
-//! after_publish's consumed replay record and zone tip recovered by public Oplog undo/restore.
+//! after_publish_settling -> Gitio/Oplog metadata, and actual interrupted publish -> recover/repeat (unix only).
+//! after_publish_settling's consumed replay record and zone tip recovered by public Oplog undo/restore.
 //! push_kill's ignored entries are subprocesses only; the kill case's parent proves actual SIGKILL and kernel reap,
 //! the other two's parents check their answers.
 mod support;

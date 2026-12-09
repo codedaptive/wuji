@@ -1,5 +1,6 @@
 //! LandingState: the landing batch in flight, as `<common>/wuji/landing.json` holds it. A bare type;
-//! tests/landing_zit exercises it through land_batch_checked and back_out, tests/publish_zit through publish_checked.
+//! tests/landing_zit exercises it through land_batch_checked_settling and back_out, tests/publish_zit through
+//! publish_with_push_judged.
 
 use crate::landing::LandingMember;
 use gitio::Oid;

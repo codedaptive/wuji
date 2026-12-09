@@ -1,5 +1,5 @@
-//! source(): the wrapped error for Git, Squash, Join and Land; none for the refusals after_publish makes itself
-//! (Unrelated, NoSquashOf, SquashOfNotInZone).
+//! source(): the wrapped error for Git, Squash, Join and Land; none for the refusals the after_publish module makes
+//! itself (Unrelated, NoSquashOf, SquashOfNotInZone).
 
 use super::AfterPublishError;
 use crate::landing::LandError;

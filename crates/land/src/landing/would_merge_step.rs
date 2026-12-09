@@ -1,5 +1,5 @@
-//! would_merge_step: one step of would_merge_with, from land_batch_with's target (landing_target_for) for that step's
-//! squash.
+//! would_merge_step: one step of would_merge_with_settling, from land_batch_with's target (landing_target_for) for that
+//! step's squash.
 
 use crate::landing::{LandingTarget, WouldMergeWith};
 use gitio::Oid;

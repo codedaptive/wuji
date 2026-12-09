@@ -4,13 +4,13 @@
 //! replay_records_tests, record_moves_tests, records_op_tests and requests_to_rebase_tests cover its decisions.
 //! Covered by tests/after_publish_zit (zone_moves.rs): every case moves its zones through it, and
 //! another_zone_is_replayed_onto_the_new_origin reads the record a replay writes; (replayed_source.rs) the
-//! publishing zone whose squash source an earlier after_publish replayed; (replay_provenance.rs) that source told
-//! apart by the replay record; (record_consumed.rs) the record deleted by the move past its source, put on origin or
-//! replayed, and a repeat that moves nothing; (replay_drop.rs) a zone whose replay drops a commit moved, the dropped
-//! commit recorded; (restored_zone_ref.rs) a record rewritten by the next replay; (squash_ref_replaced.rs) every
-//! replayed commit recorded and a record carried; (records_deleted.rs) the records at or behind the source deleted
-//! in the zone's op, and only the source's own record in a records-only op when Current from Superseded;
-//! (older_squash.rs) an older squash left Current with no op, and one not behind refused; (receipts.rs)
+//! publishing zone whose squash source an earlier after_publish_settling replayed; (replay_provenance.rs) that
+//! source told apart by the replay record; (record_consumed.rs) the record deleted by the move past its source, put
+//! on origin or replayed, and a repeat that moves nothing; (replay_drop.rs) a zone whose replay drops a commit
+//! moved, the dropped commit recorded; (restored_zone_ref.rs) a record rewritten by the next replay;
+//! (squash_ref_replaced.rs) every replayed commit recorded and a record carried; (records_deleted.rs) the records at or
+//! behind the source deleted in the zone's op, and only the source's own record in a records-only op when Current from
+//! Superseded; (older_squash.rs) an older squash left Current with no op, and one not behind refused; (receipts.rs)
 //! after_publish_settles_each_zones_receipts and after_publish_settles_the_publishing_zones_later_join, and
 //! tests/hotfix_zit (after_hotfix.rs) after_hotfix_settles_receipts_per_zone, its receipts settled on a replay.
 
