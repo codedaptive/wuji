@@ -55,6 +55,7 @@ mod run_folder_widen;
 mod widen_narrow_report;
 mod zone_merge_paths;
 mod remove_target;
+mod remove_saved_state;
 mod request_folder_paths;
 mod request_folder_refusal;
 mod request_dropped_report;
@@ -68,6 +69,7 @@ mod run_folder_remove_drop;
 mod run_folder_request;
 mod run_folder_zone;
 mod saved_state_failure;
+mod snapshot_moved_lines;
 mod unknown_zone_report;
 mod with_set_aside_left;
 mod zone_folder_of;
@@ -158,6 +160,10 @@ mod request_folder_refusal_tests;
 #[cfg(test)]
 mod request_dropped_report_tests;
 #[cfg(test)]
+mod saved_state_failure_tests;
+#[cfg(test)]
+mod snapshot_moved_lines_tests;
+#[cfg(test)]
 mod unknown_zone_report_tests;
 #[cfg(test)]
 mod with_set_aside_left_tests;
@@ -216,6 +222,7 @@ pub(crate) use run_folder_widen::run_folder_widen;
 pub(crate) use widen_narrow_report::widen_narrow_report;
 pub(crate) use zone_merge_paths::zone_merge_paths;
 pub(crate) use remove_target::remove_target;
+pub(crate) use remove_saved_state::remove_saved_state;
 pub(crate) use request_folder_paths::request_folder_paths;
 pub(crate) use request_folder_refusal::request_folder_refusal;
 pub(crate) use request_dropped_report::request_dropped_report;
@@ -229,6 +236,7 @@ pub(crate) use run_folder_remove_drop::run_folder_remove_drop;
 pub(crate) use run_folder_request::run_folder_request;
 pub(crate) use run_folder_zone::run_folder_zone;
 pub(crate) use saved_state_failure::saved_state_failure;
+pub(crate) use snapshot_moved_lines::snapshot_moved_lines;
 pub(crate) use unknown_zone_report::unknown_zone_report;
 pub(crate) use with_set_aside_left::with_set_aside_left;
 pub(crate) use zone_folder_of::zone_folder_of;

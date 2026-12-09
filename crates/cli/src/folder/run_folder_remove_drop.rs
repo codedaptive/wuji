@@ -17,29 +17,28 @@ use folders::{
 };
 use gitio::{Git, Worktree};
 use oplog::{KillPidProbe, LockName};
-use snapshot::{folder_saved_state, snapshot_folder, SnapshotTarget};
+use snapshot::{snapshot_folder, SnapshotTarget};
 
 use super::{
-    branch_tip_tree, folder_error_report, folder_removed_report, not_removed_report, partner_of_report,
-    request_dropped_report, saved_state_failure, with_set_aside_left,
+    folder_error_report, folder_removed_report, not_removed_report, partner_of_report, remove_saved_state,
+    request_dropped_report, snapshot_moved_lines, with_set_aside_left,
 };
 use crate::config::{snapshot_settings_for, with_receipts, Config};
 use crate::join::{moved_before, snapshot_failure};
 use crate::lock::locked_act;
 use crate::opkey::op_key;
-use crate::report::{failure_report, with_moved_first, Report};
+use crate::report::{failure_report, Report};
 use crate::save::snapshot_target_for;
 use crate::shell::ShellContext;
-use crate::status::is_saved;
 
 const VERB: &str = "folder";
 
 /// `entry`, `record` and `presence` (Present or Gone) are what run_folder_remove found; `git` runs in `common`. A zone
 /// or attempt record is refused (ZoneFolder, AttemptFolder) before any lock. Under join-<zone> after recover, keyed by
-/// --key or op_key("folder-remove-drop", the folder): attempts left are AttemptsRemain; a present folder's saved and
-/// cap-refused files are read as remove reads them (a refused file is NotRemovedUnsaved with the cap, before any
-/// snapshot); a gone one is saved. A present folder not saved is snapshotted (its own op). Then folders'
-/// drop_request_set_aside with the config's receipts; its error is not_removed_report's after the moved line.
+/// --key or op_key("folder-remove-drop", the folder): attempts left are AttemptsRemain; saved and the cap-refused
+/// files are remove_saved_state's (a refused file is NotRemovedUnsaved with the cap, before any snapshot). A present
+/// folder not saved is snapshotted (its own op). Then folders' drop_request_set_aside with the config's receipts; its
+/// error is not_removed_report's, its lines snapshot_moved_lines', closed but for RemovedRefsLeft and StepRefused.
 /// PartnerOf is partner_of_report (each holder present by folder_presence), Nothing remove's folder_removed_report,
 /// Kept request_dropped_report; with the lock released, finish_set_aside and with_set_aside_left (an object, or null).
 pub fn run_folder_remove_drop(
@@ -89,15 +88,7 @@ fn drop_under_lock(
     let settings = snapshot_settings_for(config);
     let (excludes, cap) = (&settings.excludes, settings.cap_bytes);
     let present = *presence == Presence::Present;
-    let (saved, refused): (bool, Vec<PathBuf>) = if present {
-        let tip_tree = branch_tip_tree(git, &target.zone, &target.request, record.kind, VERB)?;
-        let state =
-            folder_saved_state(folder, target, excludes, cap).map_err(|error| saved_state_failure(target, error))?;
-        (is_saved(&state.tree, &tip_tree), state.refused.into_iter().map(|file| file.path).collect())
-    } else {
-        // A gone folder has no files left to lose (SPEC-cli 05).
-        (true, Vec::new())
-    };
+    let (saved, refused) = remove_saved_state(git, folder, Some(target), record.kind, present, &settings)?;
     if !refused.is_empty() {
         return Err(refused_by(FolderError::NotRemovedUnsaved { path: folder.to_path_buf(), refused, cap: Some(cap) }));
     }
@@ -113,12 +104,17 @@ fn drop_under_lock(
         drop_request_set_aside(git, folder, saved, &refused, Some(cap), receipts.0, &target.actor)
     })
     .map_err(|error| {
+        // RemovedRefsLeft: the folder was removed; StepRefused claims no "nothing changed" (SPEC-cli 05).
+        let closes = !matches!(error, FolderError::RemovedRefsLeft { .. } | FolderError::StepRefused { .. });
         let report = not_removed_report("remove", &error);
-        Report { lines: with_moved_first(moved.as_deref(), report.lines), ..report }
+        Report { lines: snapshot_moved_lines(moved.as_deref(), report.lines, closes), ..report }
     })?;
     let report = match dropped {
         Dropped::PartnerOf { folders } => {
-            let holders = holders_present(git, folders)?;
+            let holders = holders_present(git, folders).map_err(|report| Report {
+                lines: snapshot_moved_lines(moved.as_deref(), report.lines, true),
+                ..report
+            })?;
             return Err(partner_of_report(&target.zone, &target.request, &holders, moved.as_deref()));
         }
         Dropped::Nothing => {
@@ -128,10 +124,14 @@ fn drop_under_lock(
             };
             folder_removed_report(folder, record, &removed)
         }
-        Dropped::Kept { branch, snapshot } => {
-            let (zone, request) = (&target.zone, &target.request);
-            request_dropped_report(folder, zone, request, present, branch.as_deref(), snapshot.as_deref())
-        }
+        Dropped::Kept { branch, snapshot } => request_dropped_report(
+            folder,
+            &target.zone,
+            &target.request,
+            present,
+            branch.as_deref(),
+            snapshot.as_deref(),
+        ),
     };
     Ok((report, set_aside))
 }

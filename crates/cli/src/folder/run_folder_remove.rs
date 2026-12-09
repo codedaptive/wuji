@@ -21,16 +21,15 @@
 //! naming the file and the cap; a request not joined, and a snapshot ref moved under the op, the cli's why and
 //! next; a join-<zone> lock held by a live pid, exit 4.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use folders::{finish_set_aside, folder_presence, remove_set_aside, FolderError, Presence};
 use gitio::Git;
 use oplog::{KillPidProbe, LockName};
-use snapshot::folder_saved_state;
 
 use super::{
-    branch_tip_tree, folder_error_report, folder_removed_report, not_removed_report, remove_target,
-    run_folder_remove_drop, saved_state_failure, with_set_aside_left,
+    folder_error_report, folder_removed_report, not_removed_report, remove_saved_state, remove_target,
+    run_folder_remove_drop, with_set_aside_left,
 };
 use crate::config::{snapshot_settings_for, with_receipts, Config};
 use crate::lock::locked_act;
@@ -38,7 +37,6 @@ use crate::opkey::op_key;
 use crate::report::{failure_report, ExitCode, Report};
 use crate::save::snapshot_target_for;
 use crate::shell::ShellContext;
-use crate::status::is_saved;
 
 const VERB: &str = "folder";
 
@@ -48,11 +46,10 @@ const VERB: &str = "folder";
 /// first: Unreachable is folder_error_report's FolderUnreachable for the entry's path and why (exit 3, nothing
 /// changed, no lock taken). With `drop`, run_folder_remove_drop answers from there. The rest is the plain remove:
 /// under join-<record's zone> after recover (locked_act), keyed by --key or
-/// op_key("folder-remove", the folder): a present request or attempt folder's branch tip tree is read first
-/// (branch_tip_tree; a missing branch is missing_branch_report, exit 3, nothing removed), then it is saved when
-/// snapshot's folder_saved_state's tree, built with the config's build_dirs as folder names and its cap, equals that
-/// tip tree (status's is_saved), never the snapshot ref's tree; its cap-refused files are passed as refused; a gone
-/// folder has no files left to lose, so no branch or folder_saved_state is read and it is passed as saved. Then
+/// op_key("folder-remove", the folder): saved and the cap-refused files are remove_saved_state's (a present request
+/// or attempt folder's branch tip tree first, a missing branch missing_branch_report, exit 3, nothing removed; then
+/// folder_saved_state's tree, built with the config's build_dirs as folder names and its cap, against that tip tree);
+/// a gone folder, or a zone folder for folders to refuse by its kind (ZoneFolder), is passed as saved. Then
 /// folders' remove_set_aside with the cap, the config's receipts (with_receipts) and the actor; its errors are
 /// not_removed_report's (MoveRefused, a change only git's status sees, exit 5). With the lock released,
 /// finish_set_aside deletes the folder set aside; folder_removed_report says what was removed, present or gone, and
@@ -87,17 +84,8 @@ pub fn run_folder_remove(context: &ShellContext, config: &Config, cwd: &Path, pa
     let key = op_key(context.args.key.as_deref(), "folder-remove", &folder, &[]);
     let lock = LockName::Join(record.zone.clone());
     let done = locked_act(&git, &common, &lock, &key, &KillPidProbe, VERB, || {
-        let (saved, refused): (bool, Vec<PathBuf>) = match snapshot_target_for(&record, actor) {
-            Some(target) if present => {
-                let tip_tree = branch_tip_tree(&git, &target.zone, &target.request, record.kind, VERB)?;
-                let state = folder_saved_state(&folder, &target, &settings.excludes, settings.cap_bytes)
-                    .map_err(|error| saved_state_failure(&target, error))?;
-                (is_saved(&state.tree, &tip_tree), state.refused.into_iter().map(|file| file.path).collect())
-            }
-            // A gone folder has no files left to lose (SPEC-cli 05); a zone folder has no snapshot ref, and
-            // folders' remove_set_aside refuses it by its kind (ZoneFolder).
-            _ => (true, Vec::new()),
-        };
+        let target = snapshot_target_for(&record, actor);
+        let (saved, refused) = remove_saved_state(&git, &folder, target.as_ref(), record.kind, present, &settings)?;
         with_receipts(config, |receipts| {
             remove_set_aside(&git, &folder, saved, &refused, Some(settings.cap_bytes), receipts.0, actor)
         })

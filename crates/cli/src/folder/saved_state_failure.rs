@@ -1,7 +1,5 @@
-//! saved_state_failure: the report of a folder_saved_state error in `ccwuji folder remove`, plain or --drop.
-//! No sibling test: it joins attempt_branch, attempt_head_next and snapshot_failure, each tested where it lives; the
-//! integration test crates/cli/tests/folder_runs/run_folder_remove_tests.rs covers it through the binary (an attempt
-//! folder with an unborn HEAD, next checking out the try branch).
+//! saved_state_failure: the report of a folder_saved_state error in `ccwuji folder remove`, plain or --drop
+//! (remove_saved_state). saved_state_failure_tests covers it.
 
 use folders::plan::attempt_branch;
 use snapshot::{SnapshotError, SnapshotTarget};
