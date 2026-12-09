@@ -1,4 +1,4 @@
-//! The PublishOutcome of publish_with_push_judged's Checked(Done); any other answer (a refusal, RemoteBehind or
+//! The PublishOutcome of publish_with_push_judged_recorded's Checked(Done); any other answer (a refusal, RemoteBehind or
 //! RemoteDiverged) panics, so a fixture never silently accepts one.
 use land::{CheckedPublish, PublishJudged, PublishOutcome};
 

@@ -1,6 +1,6 @@
 //! guard_config_text: guard.json's text for a set of branches and an optional chain.
 //! No sibling unit test: every test of it runs oplog's write_json_string. tests/land_rit/guard_codec.rs checks
-//! its exact bytes without a chain through guard_install and round-trips many names through read_guard_config.
+//! its exact bytes without a chain through guard_install_chained and round-trips many names through read_guard_config.
 //! tests/land_rit/guard_installation.rs checks that a repeat install leaves guard.json as it was;
 //! tests/guard_zit/chain.rs checks the bytes with a chain through guard_install_chained.
 

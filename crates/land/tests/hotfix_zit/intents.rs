@@ -1,7 +1,7 @@
 use crate::fixture::{hotfix_rule, record, refs, Fixture, ACTOR};
 use crate::plain_git::plain;
 use crate::require_none::REQUIRE_NONE;
-use land::{publish_hotfix_checked, CheckedPublish, HotfixOutcome, PublishError};
+use land::{publish_hotfix_recorded, CheckedPublish, HotfixJudged, HotfixOutcome, PublishError, PublishRecordedError};
 use oplog::{open_remote_intent, read_marked_log, Op, OpPhase, OpResult, RefMove, RemoteIntentOutcome};
 
 macro_rules! intent_case {
@@ -31,16 +31,16 @@ fn open_intent(case: u8) {
     if case == 1 {
         plain(&fx.repo.path, &["push", "origin", &format!("{h}:refs/heads/main")], &[]);
     }
-    let result = publish_hotfix_checked(&fx.git, &refs(), ACTOR, case != 2, Some(&REQUIRE_NONE), Some(&hotfix_rule()), &h);
+    let result = publish_hotfix_recorded(&fx.git, &refs(), ACTOR, case != 2, false, Some(&REQUIRE_NONE), Some(&hotfix_rule()), &h);
     if case == 2 {
-        assert!(matches!(result, Err(PublishError::PushIntent { op_id, phase: OpPhase::Intent }) if op_id == op.op_id));
+        assert!(matches!(result, Err(PublishRecordedError::Publish(PublishError::PushIntent { op_id, phase: OpPhase::Intent })) if op_id == op.op_id));
         assert_eq!(fx.branch("main"), fx.base);
         assert_eq!(fx.branch("integration"), fx.base);
         assert_eq!(fx.remote_main(), fx.base);
     } else {
-        assert_eq!(result.unwrap(), CheckedPublish::Done(HotfixOutcome::Published {
+        assert_eq!(result.unwrap(), HotfixJudged::Checked(CheckedPublish::Done(HotfixOutcome::Published {
             origin: h.clone(), integration_followed: true, pushed: true,
-        }));
+        })));
         assert_eq!(fx.branch("main"), h);
         assert_eq!(fx.branch("integration"), h);
         assert_eq!(fx.remote_main(), h);

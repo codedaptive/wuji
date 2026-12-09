@@ -1,9 +1,9 @@
-//! publish_hotfix_with: a hotfix publish with its step 1 given (SPEC-land 11): publish_hotfix_checked's and
-//! publish_hotfix_recorded's shared run. It takes no lock: the caller holds `land` and has run recover.
+//! publish_hotfix_with: a hotfix publish with its step 1 given (SPEC-land 11), publish_hotfix_recorded's run. It
+//! takes no lock: the caller holds `land` and has run recover.
 //! No unit test: it runs git, reads the landing state and writes the op log; decide_hotfix_tests,
-//! integration_follows_tests, fetched_gap_tests and hotfix_op_tests cover its decisions. Covered through both entry
-//! points by tests/hotfix_zit: publishing.rs, batch.rs, refusals.rs, intents.rs, moved_remote.rs, kills.rs,
-//! after_hotfix.rs and judged_remote.rs.
+//! integration_follows_tests, fetched_gap_tests and hotfix_op_tests cover its decisions. Covered through
+//! publish_hotfix_recorded by tests/hotfix_zit: publishing.rs, batch.rs, refusals.rs, intents.rs, moved_remote.rs,
+//! kills.rs, after_hotfix.rs and judged_remote.rs.
 
 use crate::evidence::{evidence_for, missing_names, EvidenceRule, HotfixRule};
 use crate::hotfix::{
@@ -21,12 +21,25 @@ use std::path::Path;
 /// Step 2's op kind.
 const KIND: &str = "publish-hotfix";
 
-/// publish_hotfix_checked's run, each CheckedPublish answer passed through `done`: NoRule; the read and decide_hotfix
-/// (the repeat, NotOnOrigin, EvidenceMissing); the change ID and whether integration follows. Push on: `remote_step`
-/// (step 1) with the run, `rule` and the hotfix rule's names; Some(answer) is the answer, step 2 not run. Push off:
-/// the push intent for O to H still open is PushIntent { phase: Intent }, nothing changed. Then step 2, one
-/// `publish-hotfix` op, answering Published.
-// Nine arguments: publish_hotfix_checked's seven, and the step 1 and answer each entry point gives.
+/// A hotfix publish, each CheckedPublish answer passed through `done`. In order:
+/// - No `rule` (the config has no `evidence` key) or no `hotfix_rule` (no `hotfix` list in it): NoRule, nothing read.
+/// - Reads the local origin O, the hotfix H's parents, integration and whether a landing state exists, then
+///   decide_hotfix: O at H is the repeat of a run whose step 2 ran, Published with integration_followed when
+///   integration stands at H and pushed when the push intent for H's parent to H reads Done (a push-off run has
+///   none), nothing written; parents not exactly [O], NotOnOrigin; H not holding every hotfix item,
+///   EvidenceMissing { commit: H, the items it does not hold, in rule order }. None of these pushes, moves or opens
+///   anything.
+/// - The run's change ID (hotfix_change_id). Push on: `remote_step` (step 1) with the run, `rule` and the hotfix
+///   rule's names; Some(answer) is the answer, step 2 not run. Push off: the push intent for O to H still open
+///   (read_push_intent) is PushIntent { phase: Intent }, nothing changed.
+/// - Step 2: one `publish-hotfix` op moves O to H, integration with it when integration_follows (no landing state and
+///   integration at O): Published { origin: H, integration_followed, pushed: the hotfix's push intent reads Done, on
+///   either setting }.
+///
+/// No squash ref is deleted and no landing state written; origin only moves forward (every move protected, the push
+/// leased).
+// Nine arguments: the seven a hotfix publish takes (git, refs, actor, push, both rules, the hotfix), the step 1 and
+// the answer's wrapper.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn publish_hotfix_with<A>(
     git: &Git,

@@ -8,7 +8,7 @@ use crate::fixture::{refs, state_text, Fixture, ACTOR, ID_A};
 use crate::require_none::REQUIRE_NONE;
 use crate::require_publish_done::require_publish_done;
 use gitio::Git;
-use land::{publish_with_push_judged, PublishAnswer};
+use land::{publish_with_push_judged_recorded, PublishAnswer};
 use oplog::{read_op_log, recover, OpPhase, OpResult};
 use std::os::unix::process::ExitStatusExt;
 use std::path::PathBuf;
@@ -41,7 +41,7 @@ fn killed_between_the_steps_recovers_and_the_repeat_publishes_once() {
     assert_eq!(fx.push_log(), push_done);
     let recovered = recover(&fx.git, &fx.common).unwrap();
     assert_eq!(recovered.iter().filter(|record| record.kind == "publish-push").count(), 0, "{recovered:?}");
-    assert_eq!(publish_with_push_judged(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap().answer, PublishAnswer::Published { origin: squash.commit.clone() });
+    assert_eq!(publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap().answer, PublishAnswer::Published { origin: squash.commit.clone() });
     assert_eq!(fx.branch("main"), squash.commit);
     assert_eq!(fx.remote_main(), Some(squash.commit.clone()));
     assert_eq!(fx.landing_json(), None);
@@ -64,6 +64,6 @@ fn killed_between_the_steps_recovers_and_the_repeat_publishes_once() {
 #[ignore = "SIGKILL subprocess entry point; run by the kill case through test_child"]
 fn publish_worker() {
     let git = Git::new(PathBuf::from(std::env::var("WUJI_TEST_REPO").unwrap()));
-    let answer = publish_with_push_judged(&git, &refs(), "worker@host", true, false, Some(&REQUIRE_NONE)).map(require_publish_done);
+    let answer = publish_with_push_judged_recorded(&git, &refs(), "worker@host", true, false, Some(&REQUIRE_NONE)).map(require_publish_done);
     panic!("the crash shim returned without killing publish: {answer:?}");
 }

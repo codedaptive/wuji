@@ -2,8 +2,7 @@
 //! someone else moved is taken in, and on a judged remote that stands. It takes no lock: the caller holds `land` and
 //! has run recover.
 //! No unit test: it runs git, reads the landing state and writes the op log; decide_publish_tests covers its
-//! decisions. Covered through publish_judging (by way of publish_with_push_judged and
-//! publish_with_push_judged_recorded) by the publish_zit tests in publishing.rs, batch.rs, kills.rs, no_push.rs,
+//! decisions. Covered through publish_judging (by way of publish_with_push_judged_recorded) by the publish_zit tests in publishing.rs, batch.rs, kills.rs, no_push.rs,
 //! repeats.rs, status.rs, evidence.rs, catch_up.rs and recorded.rs, and commit_files_zit's committing.rs and kills.rs.
 
 use crate::landing::{

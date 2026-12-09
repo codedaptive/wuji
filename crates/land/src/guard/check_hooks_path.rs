@@ -8,7 +8,7 @@ use gitio::Git;
 use super::decide_hooks_path::decide_hooks_path;
 use super::HooksPathError;
 
-/// Refuses a core.hooksPath that git would resolve per worktree. Callers must run it before guard_install, which would
+/// Refuses a core.hooksPath that git would resolve per worktree. Callers must run it before guard_install_chained, which would
 /// otherwise put hooks only where git looks from its own worktree. A value gitio cannot read (a broken config, or a
 /// value that is not UTF-8) is a Git failure.
 pub fn check_hooks_path(git: &Git) -> Result<(), HooksPathError> {

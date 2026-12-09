@@ -79,7 +79,7 @@ impl State {
             raw(&self.f, &["update-ref", INTEGRATION, self.integration.as_str()]);
             raw(&self.f, &["update-ref", zone_ref, self.squash.commit.as_str()]);
             raw(&self.f, &["update-ref", "refs/wuji/squash/decoy", self.squash.commit.as_str()]);
-            assert_eq!(locked(&self.f, || land::publish_with_push_judged(&self.f.git, &refs(), "state-rit", true, false, Some(&REQUIRE_NONE)).map(|judged| require_publish_done(judged).answer)),
+            assert_eq!(locked(&self.f, || land::publish_with_push_judged_recorded(&self.f.git, &refs(), "state-rit", true, false, Some(&REQUIRE_NONE)).map(|judged| require_publish_done(judged).answer)),
                 PublishAnswer::Published { origin: self.integration.clone() });
             assert_eq!(self.f.git.read_ref(zone_ref).unwrap(), None);
             assert_eq!(self.f.git.read_ref("refs/wuji/squash/decoy").unwrap(), Some(self.squash.commit.clone()));

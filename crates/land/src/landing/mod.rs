@@ -2,7 +2,7 @@
 //! also settles receipt paths: further squashes append as the batch's next members), commit named paths of the
 //! integration folder onto it (commit_files_with_commit_hooks, with the pre-commit and commit-msg hooks run), back it
 //! out (back_out, or back_out_batch for the batch answer: the whole batch goes) and publish it under that rule
-//! (publish_with_push_judged and publish_with_push_judged_recorded, both through publish_judging: one push for the
+//! (publish_with_push_judged_recorded, through publish_judging: one push for the
 //! batch, carrying the batch's evidence refs, with a remote found away from expected judged first), with the landing
 //! state `<common>/wuji/landing.json` that land_batch_with and commit_files_with_commit_hooks write before their ops
 //! and back_out and publish_with_gate read, and would_merge_with_settling (a squash and further squashes merged in
@@ -75,7 +75,6 @@ mod open_push_intent_of;
 mod publish_answer;
 mod publish_error;
 mod publish_error_display;
-mod publish_error_from_push_step;
 mod publish_error_source;
 mod publish_gate;
 mod publish_judged;
@@ -89,7 +88,6 @@ mod publish_recorded_error_from_push_step;
 mod publish_recorded_error_source;
 mod publish_step;
 mod publish_with_gate;
-mod publish_with_push_judged;
 mod publish_with_push_judged_recorded;
 mod push_intent_close;
 mod push_intent_state;
@@ -174,8 +172,6 @@ mod open_push_intent_of_tests;
 #[cfg(test)]
 mod publish_error_display_tests;
 #[cfg(test)]
-mod publish_error_from_push_step_tests;
-#[cfg(test)]
 mod publish_error_source_tests;
 #[cfg(test)]
 mod publish_push_key_tests;
@@ -219,7 +215,6 @@ pub use publish_error::PublishError;
 pub use publish_judged::PublishJudged;
 pub use publish_outcome::PublishOutcome;
 pub use publish_recorded_error::PublishRecordedError;
-pub use publish_with_push_judged::publish_with_push_judged;
 pub use publish_with_push_judged_recorded::publish_with_push_judged_recorded;
 pub use read_landing_batch::read_landing_batch;
 pub use read_landing_status::read_landing_status;

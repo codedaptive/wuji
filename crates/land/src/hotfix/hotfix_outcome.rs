@@ -1,4 +1,4 @@
-//! HotfixOutcome: what publish_hotfix_checked did when the rules held (SPEC-land 11). A bare type with no test of its
+//! HotfixOutcome: what publish_hotfix_recorded did when the rules held (SPEC-land 11). A bare type with no test of its
 //! own: tests/hotfix_zit exercises each variant (publishing.rs Published, moved_remote.rs OriginMoved, refusals.rs
 //! NotOnOrigin).
 

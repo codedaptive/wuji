@@ -5,6 +5,6 @@ use land::PublishAnswer;
 
 impl Prepared {
     pub fn publish(&self, git: &Git) -> PublishAnswer {
-        with_lock(self, || { oplog::recover(git, &self.f.common).unwrap(); land::publish_with_push_judged(git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(|judged| require_publish_done(judged).answer) })
+        with_lock(self, || { oplog::recover(git, &self.f.common).unwrap(); land::publish_with_push_judged_recorded(git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(|judged| require_publish_done(judged).answer) })
     }
 }

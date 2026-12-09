@@ -5,7 +5,7 @@ use crate::require_none::REQUIRE_NONE;
 use crate::require_publish_done::require_publish_done;
 use gitio::Oid;
 use join::Receipts;
-use land::{land_batch_checked_settling, publish_with_push_judged, BatchLandAnswer, PublishAnswer, Squash};
+use land::{land_batch_checked_settling, publish_with_push_judged_recorded, BatchLandAnswer, PublishAnswer, Squash};
 use oplog::{apply, read_op_log, ChangeId, Op, OpPhase, RefMove};
 use std::path::Path;
 
@@ -43,7 +43,7 @@ fn batch() -> (Fixture, Squash, Squash, Oid) {
 fn resquashed_member_is_kept_and_other_member_is_deleted() {
     let (fx, _, _, tip) = batch();
     fx.set_ref(REF_B, &fx.base);
-    assert_eq!(publish_with_push_judged(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap().answer, PublishAnswer::Published { origin: tip });
+    assert_eq!(publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap().answer, PublishAnswer::Published { origin: tip });
     assert_eq!(fx.git.read_ref(SQUASH_REF).unwrap(), None);
     assert_eq!(fx.git.read_ref(REF_B).unwrap(), Some(fx.base.clone()));
 }
@@ -69,7 +69,7 @@ fn repeat_after_first_squash_cleanup_deletes_the_second_once() {
     };
     apply(&fx.git, &fx.common, &op).unwrap();
     assert_eq!(fx.git.read_ref(SQUASH_REF).unwrap(), None);
-    assert_eq!(publish_with_push_judged(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap().answer, PublishAnswer::Published { origin: tip });
+    assert_eq!(publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap().answer, PublishAnswer::Published { origin: tip });
     assert_eq!(fx.git.read_ref(REF_B).unwrap(), None);
     assert_eq!(fx.landing_json(), None);
     let records = read_op_log(&fx.common).unwrap().records;

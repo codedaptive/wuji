@@ -1,5 +1,5 @@
 //! Owed op seams through public squash_with_commit_hooks_settling/land_batch_checked_settling (no receipts) and
-//! publish_with_push_judged,
+//! publish_with_push_judged_recorded,
 //! real Git objects and Oplog records, with an explicit empty evidence rule.
 //! Single-member and multi-member back-out metadata are checked together in batch_ops.rs.
 //! Normal completed push only: interrupted remote-push outcomes are tested in remote_intents.rs.
@@ -122,7 +122,7 @@ fn rit_the_push_intent_moves_the_origin_branch_from_expected_to_new() {
     raw(&f, &["remote", "add", "origin", remote.to_str().unwrap()]);
     raw(&f, &["push", "--quiet", "origin", &format!("{base}:refs/heads/main")]);
     let squash = made(&f); let new = landed(&f, &squash); let before = now();
-    let answer = locked(&f, || land::publish_with_push_judged(&f.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(|judged| require_publish_done(judged).answer)); let after = now();
+    let answer = locked(&f, || land::publish_with_push_judged_recorded(&f.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(|judged| require_publish_done(judged).answer)); let after = now();
     assert_eq!(answer, PublishAnswer::Published { origin: new.clone() });
     assert_op(&f, "publish-push", &format!("publish-push:origin:refs/heads/main:{base}:{new}"),
         &format!("publish-push kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk moves refs/heads/main from {base} to {new}"),

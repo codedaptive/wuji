@@ -1,6 +1,6 @@
 //! push_moving: the leased push moving the remote's origin branch to new with the given evidence refs in one atomic
 //! push, inside its own op's intent so WUJI_OP rides on it and the guard's pre-push check finds every move listed.
-//! Publish's step 1 (push_landing) and a hotfix's (moved_remote_step, judged_remote_step) all push through it.
+//! Publish's step 1 (push_landing) and a hotfix's (judged_remote_step) both push through it.
 //! No sibling unit test: it writes the op log, pushes and reads the remote. Its decisions are push_refusal,
 //! decide_refused_push, push_intent_close and decide_remote_stand (push_refusal_tests, decide_refused_push_tests,
 //! push_intent_close_tests, decide_remote_stand_tests); push_landed says whether the push landed; publish_push_op
@@ -45,7 +45,7 @@ use std::path::Path;
 /// the remote at or past new). An error opening the intent is returned with nothing written; an error re-reading
 /// the remote is returned with the intent left open: in flight and the next run's settle_push_intent closes it from
 /// the remote. The close failing after the push answered is NotRecorded with the intent's op ID, whether the push
-/// landed and the op log's error, a refused push included (its refusal and judging not answered), the intent left
+/// landed, a refused push included (its refusal and judging not answered), the intent left
 /// open the same way; the caller maps it. An error judging the refusal (judge_remote) comes after the close.
 // Ten arguments: the move (expected, lease, new), its op's change ID and actor, the evidence carried with it, whether
 // to judge a refusal, and the repository handles; a hotfix and publish fill them from different records.
@@ -86,8 +86,8 @@ pub(crate) fn push_moving(
         },
         Err(error) => refused(git, refs, expected, lease, new, PublishError::Git(error))?,
     };
-    if let Err(error) = close_intent(common, &op.op_id, push_intent_close(remote.as_ref(), landed, &refname)) {
-        return Err(PushStepError::NotRecorded { op_id: op.op_id, pushed: landed, error });
+    if close_intent(common, &op.op_id, push_intent_close(remote.as_ref(), landed, &refname)).is_err() {
+        return Err(PushStepError::NotRecorded { op_id: op.op_id, pushed: landed });
     }
     match decided {
         Ok(PushResult::Moved) if judge => {

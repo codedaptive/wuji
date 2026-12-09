@@ -1,6 +1,6 @@
 //! RemoteStand: where the remote's origin branch stands against the landing's expected origin when it holds neither
 //! expected nor the landed commit and does not contain expected. A bare type; decide_remote_stand_tests exercises each
-//! variant, and tests/publish_zit/catch_up.rs reaches both through publish_with_push_judged.
+//! variant, and tests/publish_zit/catch_up.rs reaches both through publish_with_push_judged_recorded.
 
 use gitio::Oid;
 

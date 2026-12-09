@@ -2,7 +2,7 @@
 //! push-on run with the local origin at expected.
 //! No unit test: it reads the remote, fetches and appends the op log; its decisions are push_intent_close and
 //! decide_remote_stand (push_intent_close_tests, decide_remote_stand_tests). Covered through
-//! publish_with_push_judged by tests/publish_zit: publishing.rs and repeats.rs (a remote at expected, at or past new,
+//! publish_with_push_judged_recorded by tests/publish_zit: publishing.rs and repeats.rs (a remote at expected, at or past new,
 //! or containing expected) and catch_up.rs (behind, absent, diverged, and the killed catch-up repeats).
 
 use crate::landing::{judge_remote, push_landed, remote_origin, settle_push_intent, Judging, LandingState};

@@ -3,7 +3,7 @@ use crate::plain_git::{commit, tree};
 use crate::require_none::REQUIRE_NONE;
 use join::Receipts;
 use land::{
-    after_hotfix_settling, publish_hotfix_checked, CheckedPublish, HotfixOutcome, ZoneMove,
+    after_hotfix_settling, publish_hotfix_recorded, CheckedPublish, HotfixJudged, HotfixOutcome, ZoneMove,
     ZoneRequests,
 };
 use std::path::{Path, PathBuf};
@@ -19,21 +19,22 @@ fn after_hotfix_settles_receipts_per_zone() {
             std::slice::from_ref(&fx.base), "hotfix\n");
         record(&fx.git, "hotfix-proof", &hotfix);
         assert_eq!(
-            publish_hotfix_checked(
+            publish_hotfix_recorded(
                 &fx.git,
                 &refs(),
                 ACTOR,
                 true,
+                false,
                 Some(&REQUIRE_NONE),
                 Some(&hotfix_rule()),
                 &hotfix,
             )
             .unwrap(),
-            CheckedPublish::Done(HotfixOutcome::Published {
+            HotfixJudged::Checked(CheckedPublish::Done(HotfixOutcome::Published {
                 origin: hotfix.clone(),
                 integration_followed: true,
                 pushed: true,
-            })
+            }))
         );
         let zones = [ZoneRequests { zone: "land".into(), requests: vec![] }];
         let matcher = |p: &Path| p == Path::new("receipts.lock");
@@ -62,8 +63,8 @@ fn every_named_zone_is_replayed_or_current_on_the_new_origin() {
     fx.set_ref("refs/heads/zone/land", &zone_tip);
     let h = fx.hotfix();
     record(&fx.git, "hotfix-proof", &h);
-    assert_eq!(publish_hotfix_checked(&fx.git, &refs(), ACTOR, true, Some(&REQUIRE_NONE), Some(&hotfix_rule()), &h).unwrap(),
-        CheckedPublish::Done(HotfixOutcome::Published { origin: h.clone(), integration_followed: true, pushed: true }));
+    assert_eq!(publish_hotfix_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE), Some(&hotfix_rule()), &h).unwrap(),
+        HotfixJudged::Checked(CheckedPublish::Done(HotfixOutcome::Published { origin: h.clone(), integration_followed: true, pushed: true })));
     fx.set_ref("refs/heads/zone/current", &h);
     let zones = [ZoneRequests { zone: "land".into(), requests: vec![] }, ZoneRequests { zone: "current".into(), requests: vec![] }];
     let settled = after_hotfix_settling(&fx.git, &refs(), &zones, ACTOR, &Receipts(&|_: &Path| false)).unwrap();

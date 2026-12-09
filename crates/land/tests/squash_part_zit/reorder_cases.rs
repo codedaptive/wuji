@@ -3,7 +3,7 @@ use crate::require_evidence_done::require_evidence_done;
 use crate::require_none::REQUIRE_NONE;
 use crate::require_publish_done::require_publish_done;
 use land::{
-    after_publish_settling, land_batch_checked_settling, publish_with_push_judged, BatchLandAnswer, PublishAnswer,
+    after_publish_settling, land_batch_checked_settling, publish_with_push_judged_recorded, BatchLandAnswer, PublishAnswer,
     PublishOutcome, SquashAnswer, SquashPartAnswer, ZoneRequests,
 };
 use oplog::{read_op_log, OpPhase};
@@ -86,7 +86,7 @@ fn without_middle_reorders_records_and_publishes_only_the_taken_work() {
     assert_eq!(fx.part(&part), SquashPartAnswer::Squashed(SquashAnswer::Same(squash.clone())));
     assert_eq!(fx.oplog(), log);
     assert_eq!(land_batch_checked_settling(&fx.land_git(), &refs(), &squash, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done).unwrap(), BatchLandAnswer::Landed { integration: squash.commit.clone() });
-    assert_eq!(publish_with_push_judged(&fx.land_git(), &refs(), ACTOR, false, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(), PublishOutcome { answer: PublishAnswer::Published { origin: squash.commit.clone() }, pushed: false });
+    assert_eq!(publish_with_push_judged_recorded(&fx.land_git(), &refs(), ACTOR, false, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(), PublishOutcome { answer: PublishAnswer::Published { origin: squash.commit.clone() }, pushed: false });
     let published = ZoneRequests { zone: ZONE.into(), requests: vec![] };
     after_publish_settling(&fx.land_git(), &refs(), &published, &[], ACTOR, &Receipts(&|_: &Path| false)).unwrap();
     let new_tip = fx.ref_of(ZONE_REF);

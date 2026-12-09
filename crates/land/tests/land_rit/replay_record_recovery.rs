@@ -32,7 +32,7 @@ fn made(f: &Fixture, zone: &str) -> Squash {
 fn published(f: &Fixture, squash: &Squash) -> Oid {
     let answer = locked(f, || land::land_batch_checked_settling(&f.git, &refs(), squash, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done));
     let BatchLandAnswer::Landed { integration } = answer else { panic!("fixture must land: {answer:?}") };
-    assert_eq!(locked(f, || land::publish_with_push_judged(&f.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(|judged| require_publish_done(judged).answer)), PublishAnswer::Published { origin: integration.clone() });
+    assert_eq!(locked(f, || land::publish_with_push_judged_recorded(&f.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(|judged| require_publish_done(judged).answer)), PublishAnswer::Published { origin: integration.clone() });
     integration
 }
 

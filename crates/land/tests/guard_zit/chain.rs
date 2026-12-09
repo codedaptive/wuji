@@ -2,8 +2,8 @@
 
 use super::fixture::{refs, Fixture, USER};
 use land::{
-    chain_file_runnable, check_chain, decide_chained_hook, guard_chain_status, guard_install,
-    guard_install_chained, read_guard_chain, read_guard_config, ChainError, GuardChainState, GuardError,
+    chain_file_runnable, check_chain, decide_chained_hook, guard_chain_status, guard_install_chained,
+    read_guard_chain, read_guard_config, ChainError, GuardChainState, GuardError,
     GuardVerdict,
 };
 use std::fs;
@@ -52,7 +52,7 @@ fn chain_install_and_repeat() {
 #[test]
 fn chain_install_without_chain() {
     let fixture = Fixture::new();
-    guard_install(&fixture.git, &refs()).unwrap();
+    guard_install_chained(&fixture.git, &refs(), None).unwrap();
     assert_eq!(
         fs::read(fixture.repo.path.join(".git/wuji/guard.json")).unwrap(),
         b"{\"origin_branch\":\"main\",\"integration_branch\":\"integration\",\"remote\":\"origin\"}\n"
@@ -116,7 +116,7 @@ fn chain_status_installed_and_new_hook() {
         GuardChainState { chain: Some("repo-hooks".into()), unrun: vec!["post-merge".into()] }
     );
     let other = Fixture::new();
-    guard_install(&other.git, &refs()).unwrap();
+    guard_install_chained(&other.git, &refs(), None).unwrap();
     assert_eq!(guard_chain_status(&other.git).unwrap(), GuardChainState { chain: None, unrun: vec![] });
 }
 

@@ -1,4 +1,4 @@
-//! Publishing through publish_with_push_judged (push on, no catch-up) under the rule {land: [approval], publish:
+//! Publishing through publish_with_push_judged_recorded (push on, no catch-up) under the rule {land: [approval], publish:
 //! [ccjin-proven]}: refused when the batch tip lacks `ccjin-proven`, and when a member's squash lacks `approval`, with
 //! nothing pushed, nothing moved and no push intent opened; published with both, the bare remote then holding both
 //! records at the local ids. A remote someone else moved onto a commit that contains expected, with its
@@ -10,7 +10,7 @@ use crate::fixture::{refs, state_text, Fixture, ACTOR, ID_A};
 use crate::plain_git::{plain, set_identity};
 use gitio::{Git, Oid};
 use land::{
-    publish_with_push_judged, record_evidence, CheckedPublish, EvidenceRule, PublishAnswer, PublishJudged, PublishOutcome,
+    publish_with_push_judged_recorded, record_evidence, CheckedPublish, EvidenceRule, PublishAnswer, PublishJudged, PublishOutcome,
     RecordEvidenceAnswer,
 };
 use oplog::{read_op_log, RefMove};
@@ -52,7 +52,7 @@ fn assert_nothing_published(fx: &Fixture, squash: &Oid) {
 fn publish_without_a_rule_answers_no_rule_and_publishes_nothing() {
     let (fx, squash) = Fixture::landed();
     assert_eq!(
-        publish_with_push_judged(&fx.git, &refs(), ACTOR, true, false, None).unwrap(),
+        publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, true, false, None).unwrap(),
         PublishJudged::Checked(CheckedPublish::NoRule)
     );
     assert_nothing_published(&fx, &squash.commit);
@@ -62,7 +62,7 @@ fn publish_without_a_rule_answers_no_rule_and_publishes_nothing() {
 fn publish_refuses_a_tip_without_ccjin_proven() {
     let (fx, squash) = Fixture::landed();
     record(&fx.git, "approval", &squash.commit);
-    let answer = publish_with_push_judged(&fx.git, &refs(), ACTOR, true, false, Some(&rule())).unwrap();
+    let answer = publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&rule())).unwrap();
     let missing = PublishJudged::Checked(CheckedPublish::EvidenceMissing {
         commit: squash.commit.clone(),
         names: vec!["ccjin-proven".into()],
@@ -76,7 +76,7 @@ fn publish_refuses_a_member_without_approval() {
     let (fx, squash) = Fixture::landed();
     // A fast-forward landing: the batch tip is the squash itself.
     record(&fx.git, "ccjin-proven", &squash.commit);
-    let answer = publish_with_push_judged(&fx.git, &refs(), ACTOR, true, false, Some(&rule())).unwrap();
+    let answer = publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&rule())).unwrap();
     let missing = PublishJudged::Checked(CheckedPublish::EvidenceMissing {
         commit: squash.commit.clone(),
         names: vec!["approval".into()],
@@ -90,7 +90,7 @@ fn published_with_both_records_the_remote_holds_them() {
     let (fx, squash) = Fixture::landed();
     let approval = record(&fx.git, "approval", &squash.commit);
     let proven = record(&fx.git, "ccjin-proven", &squash.commit);
-    let answer = publish_with_push_judged(&fx.git, &refs(), ACTOR, true, false, Some(&rule())).unwrap();
+    let answer = publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&rule())).unwrap();
     let published = PublishAnswer::Published { origin: squash.commit.clone() };
     assert_eq!(answer, PublishJudged::Checked(CheckedPublish::Done(PublishOutcome { answer: published, pushed: true })));
     assert_eq!(fx.remote_main(), Some(squash.commit.clone()));
@@ -118,7 +118,7 @@ fn a_moved_remote_with_its_evidence_is_taken_in_with_its_records() {
     let remote_record = record(&Git::new(&clone), "ccjin-proven", &moved);
     let refname = format!("refs/wuji/evidence/{moved}/ccjin-proven");
     plain(&clone, &["push", "origin", &format!("{refname}:{refname}")], &[]);
-    let answer = publish_with_push_judged(&fx.git, &refs(), ACTOR, true, false, Some(&rule())).unwrap();
+    let answer = publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&rule())).unwrap();
     let moved_in = PublishAnswer::OriginMoved { found: moved.clone() };
     assert_eq!(answer, PublishJudged::Checked(CheckedPublish::Done(PublishOutcome { answer: moved_in, pushed: false })));
     assert_eq!(fx.branch("main"), moved);
@@ -130,7 +130,7 @@ fn a_moved_remote_with_its_evidence_is_taken_in_with_its_records() {
 fn a_moved_remote_without_its_evidence_is_not_taken_in() {
     let (fx, squash) = Fixture::landed();
     let moved = fx.someone_else_pushes("main");
-    let answer = publish_with_push_judged(&fx.git, &refs(), ACTOR, true, false, Some(&rule())).unwrap();
+    let answer = publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&rule())).unwrap();
     let unevidenced = CheckedPublish::OriginUnevidenced { found: moved.clone(), names: vec!["ccjin-proven".into()] };
     assert_eq!(answer, PublishJudged::Checked(unevidenced));
     assert_eq!(fx.branch("main"), fx.base);

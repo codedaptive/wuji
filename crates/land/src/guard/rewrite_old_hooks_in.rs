@@ -1,6 +1,6 @@
 //! rewrite_old_hooks_in: replace each guard hook in one hooks folder that holds the script written before the
 //! rename. It does file I/O, so it has no unit test; tests/guard_zit/rewrite.rs covers it through
-//! rewrite_old_guard_hooks and tests/guard_zit/install.rs through guard_install.
+//! rewrite_old_guard_hooks and tests/guard_zit/install.rs through guard_install_chained.
 
 use std::path::{Path, PathBuf};
 

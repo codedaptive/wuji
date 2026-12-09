@@ -2,7 +2,6 @@
 //! becomes PushNotRecorded with its op ID and whether the remote took new.
 
 use crate::landing::{PublishError, PublishRecordedError, PushStepError};
-use oplog::OplogError;
 
 /// The answer in words, naming what each expected arm carries.
 fn described(error: PublishRecordedError) -> String {
@@ -16,8 +15,7 @@ fn described(error: PublishRecordedError) -> String {
 }
 
 fn not_recorded(pushed: bool) -> PushStepError {
-    let error = OplogError::UnknownOp { op_id: "op-3".to_string() };
-    PushStepError::NotRecorded { op_id: "op-9".to_string(), pushed, error }
+    PushStepError::NotRecorded { op_id: "op-9".to_string(), pushed }
 }
 
 #[test]

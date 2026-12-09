@@ -3,7 +3,7 @@
 //! the base. Zone commits are made with plain git (plain_git: a fixed identity and date, so every commit the fixture
 //! makes carries the same author and date; land's commits take the identity set in the local repository's config when
 //! the environment names none); the publish itself is land's own squash_with_commit_hooks_settling (no hooks
-//! installed), land_batch_checked_settling (both with no receipts) and publish_with_push_judged under the empty rule,
+//! installed), land_batch_checked_settling (both with no receipts) and publish_with_push_judged_recorded under the empty rule,
 //! so after_publish_settling reads the trailers the squash wrote; move_zones calls it with no receipts. made,
 //! land_and_publish and origin_untouched are the cases' shared steps for a kept squash published later; replayed,
 //! replayed_chain and superseded are the shared arrangements (zone `land` replayed onto b's origin at A1, or at A2 on
@@ -14,7 +14,7 @@ use gitio::{Git, Oid};
 use join::OpenRequest;
 use join::Receipts;
 use land::{
-    after_publish_settling, land_batch_checked_settling, publish_with_push_judged, squash_with_commit_hooks_settling,
+    after_publish_settling, land_batch_checked_settling, publish_with_push_judged_recorded, squash_with_commit_hooks_settling,
     AfterPublishError, BatchLandAnswer, LandRefs, PublishAnswer, Squash, SquashAnswer, ZoneMove, ZoneRequests,
 };
 use crate::plain_git::{commit, plain, set_identity, tree};
@@ -87,7 +87,7 @@ pub fn made(fx: &Fixture, zone: &str) -> Squash {
 }
 
 /// The squash landed as a batch of one and published with land_batch_checked_settling (no receipts) and
-/// publish_with_push_judged under the empty rule; the origin publish answers.
+/// publish_with_push_judged_recorded under the empty rule; the origin publish answers.
 pub fn land_and_publish(fx: &Fixture, made: &Squash) -> Oid {
     let BatchLandAnswer::Landed { integration } =
         land_batch_checked_settling(&fx.git, &refs(), made, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false))
@@ -97,7 +97,7 @@ pub fn land_and_publish(fx: &Fixture, made: &Squash) -> Oid {
         panic!("the squash must land");
     };
     assert_eq!(
-        publish_with_push_judged(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE))
+        publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE))
             .map(require_publish_done)
             .unwrap()
             .answer,
@@ -283,7 +283,7 @@ impl Fixture {
             .map(require_evidence_done)
             .unwrap();
         assert_eq!(landed, BatchLandAnswer::Landed { integration: made.commit.clone() });
-        let published = publish_with_push_judged(&self.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE))
+        let published = publish_with_push_judged_recorded(&self.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE))
             .map(require_publish_done)
             .unwrap();
         assert_eq!(published.answer, PublishAnswer::Published { origin: made.commit.clone() });

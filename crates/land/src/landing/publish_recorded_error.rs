@@ -1,4 +1,4 @@
-//! PublishRecordedError: why publish_with_push_judged_recorded was refused. A bare type;
+//! PublishRecordedError: why publish_with_push_judged_recorded or publish_hotfix_recorded was refused. A bare type;
 //! publish_recorded_error_display_tests covers its text, publish_recorded_error_source_tests its source.
 
 use crate::landing::PublishError;

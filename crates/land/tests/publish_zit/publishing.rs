@@ -1,4 +1,4 @@
-//! Publishing through publish_with_push_judged (push on, no catch-up) under the empty rule (REQUIRE_NONE). Publish
+//! Publishing through publish_with_push_judged_recorded (push on, no catch-up) under the empty rule (REQUIRE_NONE). Publish
 //! moves the remote and then the local origin, its push intent and done record marked with the remote `origin`; a
 //! remote moved by someone else onto a commit that contains expected answers
 //! OriginMoved with integration back on the fetched origin and nothing lost, and the same squash lands again; with no
@@ -14,14 +14,14 @@ use crate::require_none::REQUIRE_NONE;
 use crate::require_publish_done::require_publish_done;
 use gitio::PushRefusal;
 use join::Receipts;
-use land::{land_batch_checked_settling, publish_with_push_judged, BatchLandAnswer, PublishAnswer, PublishError};
+use land::{land_batch_checked_settling, publish_with_push_judged_recorded, BatchLandAnswer, PublishAnswer, PublishError, PublishRecordedError};
 use oplog::{read_op_log, OpPhase, OpResult, RefMove};
 use std::path::Path;
 
 #[test]
 fn publish_moves_the_remote_then_the_local_origin_and_cleans_up() {
     let (fx, squash) = Fixture::landed();
-    assert_eq!(publish_with_push_judged(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap().answer, PublishAnswer::Published { origin: squash.commit.clone() });
+    assert_eq!(publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap().answer, PublishAnswer::Published { origin: squash.commit.clone() });
     assert_eq!(fx.remote_main(), Some(squash.commit.clone()));
     assert_eq!(fx.branch("main"), squash.commit);
     assert_eq!(fx.branch("integration"), squash.commit);
@@ -60,7 +60,7 @@ fn publish_moves_the_remote_then_the_local_origin_and_cleans_up() {
 fn a_remote_moved_by_someone_else_is_fetched_backed_out_onto_and_lands_again() {
     let (fx, squash) = Fixture::landed();
     let moved = fx.someone_else_pushes("main");
-    assert_eq!(publish_with_push_judged(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap().answer, PublishAnswer::OriginMoved { found: moved.clone() });
+    assert_eq!(publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap().answer, PublishAnswer::OriginMoved { found: moved.clone() });
     assert_eq!(fx.branch("main"), moved);
     assert_eq!(fx.branch("integration"), moved);
     assert_eq!(fx.landing_json(), None);
@@ -77,7 +77,7 @@ fn a_remote_moved_by_someone_else_is_fetched_backed_out_onto_and_lands_again() {
 #[test]
 fn with_no_landing_state_there_is_nothing_to_publish_and_the_remote_is_untouched() {
     let fx = Fixture::new();
-    assert_eq!(publish_with_push_judged(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap().answer, PublishAnswer::NothingToPublish);
+    assert_eq!(publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap().answer, PublishAnswer::NothingToPublish);
     assert_eq!(fx.remote_main(), Some(fx.base.clone()));
     assert_eq!(fx.branch("main"), fx.base);
 }
@@ -86,11 +86,11 @@ fn with_no_landing_state_there_is_nothing_to_publish_and_the_remote_is_untouched
 fn a_push_refused_with_the_remote_still_at_expected_is_push_refused_and_keeps_the_landing() {
     let (fx, squash) = Fixture::landed();
     fx.install_pre_receive("#!/bin/sh\nexit 1\n");
-    let result = publish_with_push_judged(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(require_publish_done);
+    let result = publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(require_publish_done);
     assert!(
         matches!(
             &result,
-            Err(PublishError::PushRefused { refname, refusal: PushRefusal::Hook }) if refname == "refs/heads/main"
+            Err(PublishRecordedError::Publish(PublishError::PushRefused { refname, refusal: PushRefusal::Hook })) if refname == "refs/heads/main"
         ),
         "{result:?}"
     );
@@ -111,7 +111,7 @@ fn a_remote_moved_while_the_push_was_refused_answers_origin_moved() {
          git update-ref refs/heads/main {moved} {}\nexit 1\n",
         fx.base
     ));
-    assert_eq!(publish_with_push_judged(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap().answer, PublishAnswer::OriginMoved { found: moved.clone() });
+    assert_eq!(publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap().answer, PublishAnswer::OriginMoved { found: moved.clone() });
     assert_eq!(fx.remote_main(), Some(moved.clone()));
     assert_eq!(fx.branch("main"), moved);
     assert_eq!(fx.branch("integration"), moved);
@@ -131,7 +131,7 @@ fn a_remote_already_past_new_with_no_open_intent_is_published() {
     fx.push_remote_main(&squash.commit);
     let past = fx.someone_else_pushes_on(&squash.commit, &PAST_SQUASH_FILES, "main");
     assert_eq!(fx.branch("main"), fx.base);
-    assert_eq!(publish_with_push_judged(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap().answer, PublishAnswer::Published { origin: squash.commit.clone() });
+    assert_eq!(publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap().answer, PublishAnswer::Published { origin: squash.commit.clone() });
     assert_eq!(fx.branch("main"), squash.commit);
     assert_eq!(fx.branch("integration"), squash.commit);
     assert_eq!(fx.landing_json(), None);

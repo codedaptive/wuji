@@ -1,5 +1,4 @@
-//! PublishJudged: the answer of publish_with_push_judged and publish_with_push_judged_recorded. A bare type with no
-//! test of its own: tests/publish_zit's catch_up.rs exercises each variant.
+//! PublishJudged: the answer of publish_with_push_judged_recorded. A bare type with no test of its own: tests/publish_zit's catch_up.rs exercises each variant.
 
 use crate::landing::{CheckedPublish, PublishOutcome};
 use gitio::Oid;

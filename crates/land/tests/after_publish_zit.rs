@@ -13,7 +13,7 @@
 //! op, and by a records-only op when the zone is Current (records_deleted); an older squash behind the published one
 //! left Current, and one not behind it refused (older_squash). Each case in its own throwaway local repository with a
 //! throwaway bare remote, the published state reached with land's own squash_with_commit_hooks_settling,
-//! land_batch_checked_settling (both with no receipts) and publish_with_push_judged under the empty rule; fixture holds
+//! land_batch_checked_settling (both with no receipts) and publish_with_push_judged_recorded under the empty rule; fixture holds
 //! the shared arrangements, shims the git shims and plain_git the fixture's plain git. receipts checks settlement while
 //! replaying zones. The shim cases (replay_drop, source_not_read) run on unix only.
 

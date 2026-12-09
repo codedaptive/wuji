@@ -1,11 +1,11 @@
 //! guard_install_chained: put the guard's config and its hooks in place, with an optional chain. It runs git and does
 //! file I/O, so it has no sibling unit test; its decisions are decide_hook_writes and decide_config_write, each with
-//! its _tests. tests/land_rit/guard_installation.rs checks, through guard_install, a fresh install's bytes of
-//! guard.json and both hooks and, on unix, their exec bits, a repeat install changing nothing, ForeignHook refusing
-//! either hook with nothing written and an install from a linked worktree. tests/land_rit/guard_codec.rs checks
-//! guard.json's bytes. tests/guard_zit/install.rs checks old scripts replaced and a foreign hook beside an old script
-//! refused with nothing written. tests/guard_zit/chain.rs checks a chained install's hooks, guard.json and exec bits
-//! twice over, and a foreign chain hook refused with nothing written.
+//! its _tests. tests/land_rit/guard_installation.rs checks, with no chain, a fresh install's bytes of guard.json and
+//! both hooks and, on unix, their exec bits, a repeat install changing nothing, ForeignHook refusing either hook with
+//! nothing written and an install from a linked worktree. tests/land_rit/guard_codec.rs checks guard.json's bytes.
+//! tests/guard_zit/install.rs checks old scripts replaced and a foreign hook beside an old script refused with nothing
+//! written. tests/guard_zit/chain.rs checks guard.json with no chain, a chained install's hooks, guard.json and exec
+//! bits twice over, and a foreign chain hook refused with nothing written.
 
 use std::fs::{self, File};
 use std::path::Path;

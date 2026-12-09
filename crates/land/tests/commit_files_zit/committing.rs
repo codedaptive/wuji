@@ -4,7 +4,7 @@ use crate::require_none::REQUIRE_NONE;
 use crate::require_publish_done::require_publish_done;
 use join::Receipts;
 use land::{
-    back_out, commit_files_with_commit_hooks, land_batch_checked_settling, publish_with_push_judged, BackOutAnswer, BatchLandAnswer, CommitFilesAnswer,
+    back_out, commit_files_with_commit_hooks, land_batch_checked_settling, publish_with_push_judged_recorded, BackOutAnswer, BatchLandAnswer, CommitFilesAnswer,
     PublishAnswer, Squash,
 };
 use oplog::{ChangeId, OpPhase};
@@ -26,7 +26,7 @@ fn named_commit_is_published_without_the_unnamed_edit() {
     assert_eq!(after.len(), before.len() + 2);
     assert_eq!(fx.phases(), vec![OpPhase::Intent, OpPhase::Done]);
     assert_eq!(fx.state(), Some(fx.state_text(&squash.commit, &commit, None)));
-    assert_eq!(publish_with_push_judged(&git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap().answer, PublishAnswer::Published { origin: commit.clone() });
+    assert_eq!(publish_with_push_judged_recorded(&git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap().answer, PublishAnswer::Published { origin: commit.clone() });
     assert_eq!(fx.branch("main"), commit);
     assert_eq!(fx.remote.read_ref("refs/heads/main").unwrap(), Some(commit));
 }

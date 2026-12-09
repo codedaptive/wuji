@@ -10,8 +10,9 @@ use crate::landing::PublishRecordedError;
 use crate::squash::LandRefs;
 use gitio::{Git, Oid};
 
-/// publish_hotfix_checked's answers as Checked, except step 1 (push on): a remote neither at the local origin O nor
-/// at or past the hotfix is judged against O. Containing O, it is taken in as publish_hotfix_checked takes it in;
+/// publish_hotfix_with's answers as Checked, with judged_remote_step as step 1 (push on): the remote at or past the
+/// hotfix, nothing to push; at the local origin O, the hotfix pushed leased at O with its evidence refs. Otherwise it
+/// is judged against O. Containing O, it is taken in (catch_up_origin) and Checked answers;
 /// strictly behind O, or with no origin branch, RemoteBehind { found, expected: O }; neither, RemoteDiverged
 /// { found, expected: O }; for both nothing is pushed, fetched into the origin or moved. With `catch_up` a remote
 /// behind is pushed to instead, leased at `found` (creating the branch when absent), carrying the local origin's
@@ -19,7 +20,7 @@ use gitio::{Git, Oid};
 /// except the push intent's close failing after the push answered (a held op log included, a refused push
 /// included): PushNotRecorded { op_id, pushed }, `pushed` whether the remote took the hotfix; the intent stays open
 /// and the local origin has not moved.
-// Eight arguments: publish_hotfix_checked's seven and catch_up, as cli passes them.
+// Eight arguments: git, refs, actor, push, catch_up, both rules and the hotfix, as cli passes them.
 #[allow(clippy::too_many_arguments)]
 pub fn publish_hotfix_recorded(
     git: &Git,
