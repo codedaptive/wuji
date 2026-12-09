@@ -11,6 +11,8 @@ mod run_folder_zone_tests;
 mod run_folder_request_tests;
 mod partner_cut_tests;
 mod run_folder_remove_tests;
+mod run_folder_remove_drop_tests;
+mod drop_partner_of_tests;
 mod set_aside_support;
 mod set_aside_remove_tests;
 mod set_aside_attempts_tests;
