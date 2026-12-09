@@ -6,3 +6,4 @@ mod json;
 #[path = "../common/support/mod.rs"]
 mod support;
 mod init_hotfix_tests;
+mod init_receipts_tests;
