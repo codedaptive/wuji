@@ -17,10 +17,12 @@ use crate::after_replay::after_replay;
 use crate::after_replay_step::AfterReplayStep;
 use crate::check_onto::check_onto;
 use crate::join_state::JoinState;
+use crate::receipts::Receipts;
 use crate::remembering::Remembering;
 use crate::replay_commits::replay_commits;
 use crate::replay_git::ReplayGit;
 use crate::resolved_commit::resolved_commit;
+use crate::settled::Settled;
 use crate::tree_refusal::tree_refusal;
 use crate::JoinRunError;
 use gitio::Oid;
@@ -28,35 +30,35 @@ use gitio::Oid;
 /// Checks the state's onto exists, then builds the resolved tree: the state's conflicted tree with each conflicted
 /// path taken from `caller_tree` (the folder's tree, which the caller passes), so edits outside the conflicted files
 /// are not part of it. Commits the resolved tree as the resolved commit and replays the state's remaining commits onto
-/// it, reading merge attributes from onto and filling conflicted paths from the remembered-resolutions store; a
+/// it, reading merge attributes from onto, settling the conflicted paths `receipts` (the caller's, never the state's)
+/// matches to the running tip's side and then filling conflicted paths from the remembered-resolutions store; a
 /// remaining commit that becomes empty is dropped (replay_commit). Clean: rebase the request ref from the state's
 /// request tip to the replay's tip (the resolved commit when every remaining commit dropped). Conflicted: pause with a
 /// new state for the commit that did not apply, the same request ref, request tip, onto, base and base before, and
 /// all_files the state's all_files with the new round's paths added. Returns the step beside the resolved tree, which
-/// the caller records once it accepts the round. A failure building the resolved tree is mapped by tree_refusal (a
+/// the caller records once it accepts the round, and the paths settled. A failure building the resolved tree is mapped by tree_refusal (a
 /// refused conflicted path, named or not, or Git); any other failure is Replay. Writes objects only; moves no ref.
 pub(crate) fn continue_replay(
     git: &impl ReplayGit,
     state: &JoinState,
     caller_tree: &Oid,
-) -> Result<(AfterReplayStep, Oid), JoinRunError> {
+    receipts: &Receipts,
+) -> Result<Settled<(AfterReplayStep, Oid)>, JoinRunError> {
     check_onto(git, &state.onto).map_err(JoinRunError::Replay)?;
     let resolved_tree = git
         .tree_with_paths_answered(&state.tree, caller_tree, &state.files)
         .map_err(|error| tree_refusal(error, &state.files))?;
     let resolved = resolved_commit(git, state, &resolved_tree).map_err(JoinRunError::Replay)?;
-    let replayed = replay_commits(git, &state.onto, &resolved, &state.remaining, Remembering::On)
+    let replayed = replay_commits(git, &state.onto, &resolved, &state.remaining, Remembering::On, receipts)
         .map_err(JoinRunError::Replay)?;
-    Ok((
-        after_replay(
-            &state.request_ref,
-            &state.request_tip,
-            &state.onto,
-            &state.all_files,
-            state.base.as_ref(),
-            state.base_before.as_ref(),
-            replayed.result,
-        ),
-        resolved_tree,
-    ))
+    let step = after_replay(
+        &state.request_ref,
+        &state.request_tip,
+        &state.onto,
+        &state.all_files,
+        state.base.as_ref(),
+        state.base_before.as_ref(),
+        replayed.answer.result,
+    );
+    Ok(Settled { answer: (step, resolved_tree), settled: replayed.settled })
 }

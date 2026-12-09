@@ -56,6 +56,11 @@ fn restore_after_killed_resolve_and_real_undo_overwrites_only_that_resolves_fini
         ("undo", OpPhase::Intent), ("undo", OpPhase::Done),
         ("join-rebase", OpPhase::Intent), ("join-rebase", OpPhase::Done),
     ]);
+    // Each takeover's key is `lock-takeover:<lock path>:<old pid>@<old host>:<old since>`; the worker held both.
+    for (i, lock) in [(1, "oplog.lock"), (3, "join-restore-rit.lock")] {
+        let key = &records[i].key;
+        assert!(key.starts_with("lock-takeover:") && key.contains(&format!("wuji/locks/{lock}:{pid}@")), "{key}");
+    }
 }
 
 #[test]

@@ -1,8 +1,10 @@
 use crate::fake_call::FakeCall;
+use crate::receipts::Receipts;
 use crate::replay_git_fake::ReplayGitFake;
 use crate::replay_mapped_in::replay_mapped_in;
 use crate::{JoinError, MappedReplay, ReplayResult};
 use gitio::Oid;
+use std::path::Path;
 
 const BASE: &str = "1111111111111111111111111111111111111111";
 const ONTO: &str = "3333333333333333333333333333333333333333";
@@ -29,7 +31,7 @@ fn fake() -> ReplayGitFake {
 #[test]
 fn missing_onto_is_refused_after_only_the_rev_parse() {
     let git = ReplayGitFake { rev_parse: Some(Ok(None)), ..fake() };
-    assert_eq!(replay_mapped_in(&git, &oid(BASE), TIP, &oid(ONTO)), Err(JoinError::OntoMissing(oid(ONTO))));
+    assert_eq!(replay_mapped_in(&git, &oid(BASE), TIP, &oid(ONTO), &Receipts(&|_: &Path| false)).map(|settled| settled.answer), Err(JoinError::OntoMissing(oid(ONTO))));
     assert_eq!(*git.calls.borrow(), vec![FakeCall::RevParse(ONTO.to_string())]);
 }
 
@@ -38,7 +40,7 @@ fn missing_tip_is_refused_with_its_ref_name_before_the_rev_list() {
     let mut git = fake();
     git.refs.clear();
     assert_eq!(
-        replay_mapped_in(&git, &oid(BASE), TIP, &oid(ONTO)),
+        replay_mapped_in(&git, &oid(BASE), TIP, &oid(ONTO), &Receipts(&|_: &Path| false)).map(|settled| settled.answer),
         Err(JoinError::TipMissing("refs/heads/topic".to_string()))
     );
     assert_eq!(
@@ -51,7 +53,7 @@ fn missing_tip_is_refused_with_its_ref_name_before_the_rev_list() {
 fn an_empty_range_is_clean_at_onto_with_no_entries_and_never_asks_for_git_replay() {
     let git = fake();
     assert_eq!(
-        replay_mapped_in(&git, &oid(BASE), TIP, &oid(ONTO)),
+        replay_mapped_in(&git, &oid(BASE), TIP, &oid(ONTO), &Receipts(&|_: &Path| false)).map(|settled| settled.answer),
         Ok(MappedReplay { result: ReplayResult::Clean(oid(ONTO)), mapped: Vec::new() })
     );
     assert_eq!(

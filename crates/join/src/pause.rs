@@ -1,7 +1,7 @@
 //! pause: stops a conflicted replay, saving its state for `ccwuji resolve`.
 //! No unit test: it runs git and writes real files; after_replay_tests covers the state it is given. Integration
 //! tests are to cover, in a throwaway repository: a conflict lists the files, writes wuji-join.json and moves no
-//! ref (join.rs's header); a resolve whose continued replay conflicts again writes a new state for the new commit,
+//! ref (join_recording's header); a resolve whose continued replay conflicts again writes a new state for the new commit,
 //! moves no ref and lists the files.
 
 use crate::join_state::JoinState;
