@@ -4,8 +4,8 @@
 //! a request folder narrows to its record's work-order and needed paths whatever paths are given, a zone folder to
 //! the paths given, a repeat changes nothing and leaves the index as it was, an edited file outside the new cone
 //! stays on disk, and an attempt folder is refused with its record, index and cone unchanged. tests/folders/whole.rs
-//! covers a whole request or zone folder narrowed to ".", which stays whole, and a whole zone folder narrowed to a
-//! sparse cone, refused with nothing changed.
+//! covers a whole request folder narrowed with no paths and a whole zone folder narrowed to ".", which stay whole, and
+//! a whole zone folder narrowed to a sparse cone, refused with nothing changed.
 
 use std::path::Path;
 
