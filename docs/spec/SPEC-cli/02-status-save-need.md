@@ -104,7 +104,18 @@ WO-join-10). An agent verb, in a request folder only; in an attempt folder: exit
     so the words are cli's. OwnMerge: `commit <id> of this request has more than one parent, so absorb rewrites
     nothing; nothing moved`. Mismatch, which only a fault reaches (SPEC-join WO-join-10 "The check"): `the
     rewritten commits do not match the fix at <paths>; nothing moved`.
-  - Every exit 3 of absorb is outcome `refused`, owned by this request.
+  - join absorb's other refusals (ADR 0056), with absorb's own report, never join's: ZoneMissing and Oplog
+    Protected: exit 3, owned by the zone coordinator, next `ask the zone coordinator`. RequestMissing and the Replay
+    refusals (MergeCommit, RootCommit, EmptyAuthorDate): exit 3, owned by this request, next `ccwuji save
+    "<sentence>"`. OpFailed: exit 5, as join's. Each exit 3 prints one line of cli's own, never join's error text,
+    worded as OwnMerge's: `<what>, so absorb rewrites nothing; nothing moved`, where `<what>` is
+    - ZoneMissing: `zone ref <ref> does not exist`;
+    - Protected: `<ref> is protected by <by>`;
+    - RequestMissing: `request ref <ref> does not exist`;
+    - MergeCommit, RootCommit, EmptyAuthorDate: `commit <id> of this request has more than one parent`, `... has
+      no parent`, `... has an empty author date`.
+    `<ref>` is the full ref name the refusal carries; `<id>`, here and in OwnMerge, is the first 12 hex digits.
+  - Every exit 3 of absorb is outcome `refused`, owned by this request, except ZoneMissing and Protected (above).
 - JSON `from`, `to`, `folded` [{path, start, count, commit, into}], `left` [{path, start, count, why}] (start and
   count null for a path left whole).
 - A kill between join's op and the index move leaves a pending move: the detector knows `absorb` (03 item 3), and

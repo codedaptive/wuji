@@ -471,7 +471,7 @@ they are built to be used together.
 | [Code Chi Jin](https://github.com/codedaptive/jin) | `ccjin` | Runs a repository's tests and builds and keeps a receipt of each run |
 | **Code Chi Wuji** | `ccwuji` | Writes the version-control history: folders, saves, joins, landings, the guard |
 | Code Chi Xiu | `ccxiu` | Changes source code by name |
-| `ccvcslib` | a library | The one Rust library through which Code Chi tools read and write version control |
+| [`ccvcslib`](https://github.com/codedaptive/ccvcslib) | a library | The one Rust library through which Code Chi tools read and write version control |
 
 Wuji needs none of the others and calls none of them. It holds no opinion about the code it moves, beyond running
 the formatter you configure over the changed files when it saves, joins and snapshots.
