@@ -176,6 +176,34 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   - A request whose lines later work rewrote, or whose added files later work removed, reads as not joined. It is
     refused, and nothing is lost.
   - sweep_refs keeps ancestry alone: it runs unasked over every branch, and reads no merge.
+- **Drop** (ADR 0071). `drop_request_set_aside(git, folder, saved, refused, cap, receipts, actor) -> (Dropped,
+  [SetAside])` removes a request folder whether or not its branch joined, and keeps under
+  `refs/wuji/dropped/<zone>/<request>/<op id>/` what remove would otherwise lose:
+  - `branch`, at the request branch's tip, when the branch is not joined (Joined above);
+  - `snapshot`, at the snapshot ref's commit, when the folder is present and `saved` is false. The caller takes the
+    folder's snapshot (snapshot_folder, its own op, under the same lock) just before, so that commit holds the
+    folder's files. A snapshot's first parent is the HEAD it was taken on, which a later move of the branch leaves
+    behind, so the branch tip is kept by its own ref.
+  - A joined branch with a saved or gone folder keeps nothing: it is remove's, answered as Dropped with no refs.
+  - Kept or not, one folder-drop op creates the kept refs (old absent), deletes the request branch and the
+    snapshot ref, and tears the folder down in the teardown's order (WO-folders-8), set aside when present.
+  - Refused as remove refuses, with nothing changed: a file the cap refused (NotRemovedUnsaved, since it is in no
+    snapshot), a zone or attempt folder, attempts remaining, an unreachable folder, a missing branch.
+  - Refused, with nothing changed, while an open request folder's record names this request as a partner
+    (WO-folders-7): `PartnerOf {folders}`, naming each. Dropped, its branch would be gone, and that request's next
+    join would read the partner as its zone's tip (SPEC-join WO-join-6, `joined or gone`), so this request's work
+    would leave its base unannounced. The next step is `ccwuji folder release` of each, or dropping it first.
+  - A paused join is no refusal. Its state lives in the folder's git dir and goes with the folder, and the request
+    ref has not moved since the pause; the files resolve wrote are in the snapshot.
+  - Wuji checks no role: dropping is the harness's call, as remove is, and the op names the actor.
+- **Dropped refs are kept.** sweep_refs never takes one. `disk` reports them in their namespace. One goes only by
+  name, as an extra ref of sweep_refs: the only refs under `refs/wuji/` that the extra refs accept are those under
+  `refs/wuji/dropped/`.
+- **Tests** (ADR 0071). ZIT (folders zone): an unjoined, saved request folder is dropped, its branch tip kept at
+  `.../branch`, its branch and snapshot ref gone, its files gone after finish_set_aside; with `saved` false after a
+  snapshot, `.../snapshot` holds that commit too; a joined, saved folder keeps nothing; a folder that another
+  request's record names as a partner is PartnerOf with nothing changed; a folder paused on a conflict is dropped;
+  a gone, unjoined folder keeps its branch tip; sweep_refs leaves a dropped ref, and deletes it when named.
 - **Tests** (ADR 0070).
   - ZUT: the joined decision as data, from the conflicted paths and the paths that differ from the zone tip's tree,
     against the receipts matcher.
@@ -193,8 +221,8 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
 - `sweep_refs(git, actor, extra_refs, protected)`: snapshot refs of closed requests; a joined `req/` branch with no worktree,
   with its snapshot ref; and `extra_refs`, the full names the caller passes. t3code's checkpoint refs come
   in that way: Wuji knows no t3code prefix and maps no checkpoint to a request; the caller (Forge, which records
-  each checkpoint ref against its order) names them. An extra ref under `refs/heads/`, `refs/wuji/` or
-  `refs/remotes/`, is refused; an absent one is skipped. folders holds no protected list: the caller supplies `protected`
+  each checkpoint ref against its order) names them. An extra ref under `refs/heads/`, `refs/wuji/` (but
+  `refs/wuji/dropped/`, ADR 0071) or `refs/remotes/`, is refused; an absent one is skipped. folders holds no protected list: the caller supplies `protected`
   (SPEC-oplog WO-oplog-2) and every deletion goes through oplog's protected apply, which refuses a protected ref.
   Then gitio maintenance.
 - `disk()` reports what a sweep would free as "up to <n>": an upper bound, since gitio's `rev-list --disk-usage`
