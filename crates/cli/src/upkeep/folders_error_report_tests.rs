@@ -1,7 +1,7 @@
-//! folders_error_report: a FolderError from disk or sweep, under the verb it came from. Lock is lock_report's; Git and
-//! Oplog are failures in the cli's own words, never gitio's or oplog's Display; DiskProbe names the path and reason;
-//! ExtraRefRefused names the --ref to drop; every other arm is folder_error_why's lines with folder_refusal's
-//! exit and next.
+//! folders_error_report: a FolderError from disk or sweep, under the verb it came from. Lock, and an op log Lock, are
+//! lock_report's; Git and every other Oplog are failures in the cli's own words, never gitio's or oplog's Display;
+//! DiskProbe names the path and reason; ExtraRefRefused names the --ref to drop; every other arm is folder_error_why's
+//! lines with folder_refusal's exit and next.
 
 use std::path::PathBuf;
 
@@ -220,4 +220,33 @@ fn folder_unreachable_is_refused_and_step_refused_failed_with_folder_refusals_ne
             "move what the step names out of the way, then repeat the same command",
         )
     );
+}
+
+#[test]
+fn a_held_op_log_lock_is_busy_naming_its_holder() {
+    let oplog = OplogError::Lock(LockError::Held {
+        path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
+        holder: LockRecord {
+            pid: 4242,
+            host: "build-7".to_string(),
+            key: "join-a1b2".to_string(),
+            since: 1_763_100_000,
+        },
+        removed_guards: Vec::new(),
+    });
+    let shown = oplog.to_string();
+    let report = folders_error_report("sweep", &FolderError::Oplog(oplog));
+    assert_eq!((report.verb.as_str(), report.exit, report.outcome.as_str()), ("sweep", ExitCode::Busy, "busy"));
+    assert_eq!(report.owner.as_deref(), Some("pid 4242 on build-7"));
+    assert_eq!(report.next, "repeat the same command later");
+    assert_eq!(
+        report.fields,
+        vec![
+            ("holder_pid".to_string(), OutValue::Number(4242)),
+            ("holder_host".to_string(), OutValue::Text("build-7".to_string())),
+            ("holder_key".to_string(), OutValue::Text("join-a1b2".to_string())),
+            ("since".to_string(), OutValue::Number(1_763_100_000)),
+        ]
+    );
+    assert!(!format!("{report:?}").contains(&shown), "{report:?}");
 }

@@ -2,6 +2,8 @@
 //! publish's ops refused, in the cli's own words: land's, gitio's and oplog's Display texts are never printed; only
 //! an error's oids, op ids and keys are, and for the Oplog arm's git failure the GitError's args, exit code and first
 //! stderr line, through oplog_failure_report.
+//! An op log lock error is lock_report's report, which prints oplog's own text only for a lock error it has no
+//! words for (a file error, an unknown host).
 
 use land::LandError;
 use oplog::WUJI_ZONE_KEY;
@@ -11,7 +13,8 @@ use crate::report::{failure_report, Report};
 
 /// - Squash: squash_error_report; State: landing_state_error_report.
 /// - Git, Trailers: failure_report (exit 5) naming what failed.
-/// - Oplog: oplog_failure_report (exit 5); a git failure names git's args, exit code and first stderr line.
+/// - Oplog: oplog_failure_report; a held op log lock is busy (exit 4, lock_report) naming its holder, a git
+///   failure is exit 5 naming git's args, exit code and first stderr line, any other is exit 5.
 /// - NoZone: refused, the next step is to make the squash again.
 /// - NoLandingState, IntegrationElsewhere: refused, owner refs/heads/<integration_branch>; the next step finds the
 ///   op that moved integration in the log and restores it.

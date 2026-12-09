@@ -3,15 +3,17 @@
 use ::join::{JoinError, JoinRunError};
 use oplog::OplogError;
 
+use crate::lock::lock_report;
 use crate::report::{failure_report, with_moved_first, ExitCode, Report};
 
 /// A refusal the caller can act on is exit 3 "refused": the error's text, who owns the fix and the next step. A
 /// missing zone, and a zone moved sideways during the join (the op log's Protected), are the zone coordinator's; a
 /// missing or unrelated request, a conflicted path that is not UTF-8, and a request commit replay cannot take (a
-/// merge, a root, no author date) are this request's. Anything else (git, the op log, a state file) is
-/// failure_report. `moved` (moved_before's line), when given, is the first line of either report: it names the refs
-/// the save or snapshot before the join moved, ahead of join's own text, whose "join moved no ref" speaks for the join
-/// step alone.
+/// merge, a root, no author date) are this request's. The op log's own lock not taken (its Lock) is lock_report's:
+/// busy, exit 4, naming the holder. Anything else (git, the op log, a state file) is failure_report. `moved`
+/// (moved_before's line), when given, is the first line of any of these reports: it names the refs the save or
+/// snapshot before the join moved, ahead of join's own text, whose "join moved no ref" speaks for the join step
+/// alone.
 pub fn join_refusal_report(error: &JoinRunError, moved: Option<&str>) -> Report {
     let report = refusal(error);
     Report { lines: with_moved_first(moved, report.lines), ..report }
@@ -26,6 +28,7 @@ fn refusal(error: &JoinRunError) -> Report {
         JoinRunError::Oplog(OplogError::Protected { refname, .. }) => {
             (COORDINATOR, format!("ask the zone's coordinator why {refname} moved, then ccwuji join"))
         }
+        JoinRunError::Oplog(OplogError::Lock(lock)) => return lock_report("join", lock),
         JoinRunError::RequestMissing(_) => (REQUEST, "make the request folder again, then ccwuji join".to_string()),
         JoinRunError::Unrelated { .. } => (REQUEST, "cut the request again from the zone".to_string()),
         JoinRunError::StatePath(_) => (REQUEST, "rename that file to a UTF-8 name, then ccwuji join".to_string()),

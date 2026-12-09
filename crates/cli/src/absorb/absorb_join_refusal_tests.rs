@@ -1,13 +1,15 @@
 //! absorb_join_refusal: each arm's exit, outcome, owner, next and line as SPEC-cli 02 ("ccwuji absorb") gives them,
-//! and `moved` first in either report. The errors are built as data; a failure's line comes from join's pure Display
-//! impls, so its rows check only that there is one.
+//! a held op log lock busy naming its holder, and `moved` first in every report. The errors are built as data; a
+//! failure's line comes from join's pure Display impls, so its rows check only that there is one.
+
+use std::path::PathBuf;
 
 use ::join::{JoinError, JoinRunError};
 use gitio::Oid;
-use oplog::{OpPhase, OpRecord, OplogError};
+use oplog::{LockError, LockRecord, OpPhase, OpRecord, OplogError};
 
 use super::absorb_join_refusal;
-use crate::report::ExitCode;
+use crate::report::{ExitCode, OutValue, Report};
 
 const SAVE: &str = "ccwuji save \"<sentence>\"";
 const MOVED: &str = "the snapshot ref moved as the work was saved first";
@@ -88,4 +90,38 @@ fn absorb_join_refusal_answers() {
     let failed = absorb_join_refusal(&op_failed(), Some(MOVED));
     assert_eq!(failed.lines.len(), 2, "moved first, failed");
     assert_eq!(failed.lines[0], MOVED, "moved first, failed");
+}
+
+#[test]
+fn a_held_op_log_lock_is_busy_naming_its_holder_after_the_preceding_move() {
+    let lock = OplogError::Lock(LockError::Held {
+        path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
+        holder: LockRecord { pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 },
+        removed_guards: Vec::new(),
+    });
+    let display = lock.to_string();
+    let report = absorb_join_refusal(&JoinRunError::Oplog(lock), Some(MOVED));
+    assert_eq!(
+        report,
+        Report {
+            verb: "absorb".to_string(),
+            exit: ExitCode::Busy,
+            outcome: "busy".to_string(),
+            lines: vec![
+                MOVED.to_string(),
+                "the lock /r/.git/wuji/locks/oplog.lock is held by pid 4242 on build-7 for op join-a1b2 since \
+                 1763100000 (unix seconds); nothing ran"
+                    .to_string(),
+            ],
+            owner: Some("pid 4242 on build-7".to_string()),
+            next: "repeat the same command later".to_string(),
+            fields: vec![
+                ("holder_pid".to_string(), OutValue::Number(4242)),
+                ("holder_host".to_string(), OutValue::Text("build-7".to_string())),
+                ("holder_key".to_string(), OutValue::Text("join-a1b2".to_string())),
+                ("since".to_string(), OutValue::Number(1_763_100_000)),
+            ],
+        }
+    );
+    assert!(!format!("{report:?}").contains(&display));
 }

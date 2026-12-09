@@ -2,6 +2,8 @@
 //! own words: land's, gitio's and oplog's Display texts are never printed; only an error's refnames, oids, op ids,
 //! keys and trailer names and values are, and for the Oplog arm's git failure the GitError's args, exit code and
 //! first stderr line, through oplog_failure_report.
+//! An op log lock error is lock_report's report, which prints oplog's own text only for a lock error it has no
+//! words for (a file error, an unknown host).
 
 use land::SquashError;
 use oplog::WUJI_CHANGE_ID_KEY;
@@ -10,7 +12,8 @@ use super::{landing_refusal, oplog_failure_report};
 use crate::report::{failure_report, Report};
 
 /// - Git, Trailers: failure_report (exit 5) naming what failed.
-/// - Oplog: oplog_failure_report (exit 5); a git failure names git's args, exit code and first stderr line.
+/// - Oplog: oplog_failure_report; a held op log lock is busy (exit 4, lock_report) naming its holder, a git
+///   failure is exit 5 naming git's args, exit code and first stderr line, any other is exit 5.
 /// - ChangeId: refused, a malformed Wuji-Change-Id or no new change ID; the next step in words.
 /// - RefMissing, AttrSourceMissing, Unrelated: refused, naming the ref or commits.
 /// - OpFailed, OpRepeated: refused, naming the record's op id or key; the next step is a repeat.

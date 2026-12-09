@@ -4,7 +4,7 @@
 
 use oplog::{OplogError, RenameError};
 
-use crate::lock::lock_report;
+use crate::lock::{lock_report, scoped_lock_report};
 use crate::report::{failure_report, ExitCode, OutValue, Report};
 
 /// - BothFolders: exit 3 Refused, naming both folders, nothing changed; next: keep the one in use and move the
@@ -15,6 +15,9 @@ use crate::report::{failure_report, ExitCode, OutValue, Report};
 ///   the log command that shows who moved that ref. Worded for anyone: agent verbs run the move too.
 /// - FolderNotMoved, Io: failure_report (exit 5), naming what failed in the cli's own words (Io adds the disk's
 ///   error text).
+/// - Oplog(Lock), the op log's own lock not taken in the refs step: scoped_lock_report, busy, exit 4, naming the
+///   holder, its line ending "the old refs were not moved" rather than "nothing ran", since the folder step may
+///   already have moved the store folder.
 /// - Every other Oplog: failure_report (exit 5) with the RenameError's own text, so the op log's detail is kept.
 pub(crate) fn rename_error_report(verb: &str, error: &RenameError) -> Report {
     match error {
@@ -59,6 +62,7 @@ pub(crate) fn rename_error_report(verb: &str, error: &RenameError) -> Report {
                 fields: Vec::new(),
             }
         }
+        RenameError::Oplog(OplogError::Lock(lock)) => scoped_lock_report(verb, lock, "the old refs were not moved"),
         RenameError::Oplog(_) => failure_report(verb, &error.to_string()),
     }
 }

@@ -2,6 +2,8 @@
 //! gitio's and oplog's Display texts are never printed; only a host, a refname, the remote, an op id or key, git's
 //! summary of a push refusal it did not classify, and for the Oplog arm's git failure the GitError's args, exit code
 //! and first stderr line, through oplog_failure_report, are.
+//! An op log lock error is lock_report's report, which prints oplog's own text only for a lock error it has no
+//! words for (a file error, an unknown host).
 
 use gitio::PushRefusal;
 use land::BackupError;
@@ -13,13 +15,15 @@ const RESTORE: &str = "restore-backup";
 
 /// `verb` is "backup" or "restore-backup"; `remote` is the remote the verb talked to.
 /// - Host, Git: failure_report (exit 5) naming what failed; Git names the remote.
-/// - Oplog: oplog_failure_report (exit 5); a git failure names git's args, exit code and first stderr line.
+/// - Oplog: oplog_failure_report; a held op log lock is busy (exit 4, lock_report) naming its holder, a git
+///   failure is exit 5 naming git's args, exit code and first stderr line, any other is exit 5.
 /// - BadHost: refused; on restore-backup the host named is the owner and the next step names it again; on backup
 ///   this machine's host name is the owner and the next step renames the machine.
 /// - Refused: refused, why the remote refused to move the backup ref; a stale lease is repeated, the other refusals
 ///   are cleared on the remote first.
 /// - OpFailed, OpRepeated: refused, naming the op id or the op key; the next step repeats the command.
-/// - A variant this build has no arm for: failure_report (exit 5) saying this build does not name why.
+/// - IntentOpen: refused, naming the open intent's op id; nothing was pushed, and the owner is this repository's
+///   backup.
 ///
 /// Every refusal is exit 3, outcome "refused", with no fields.
 pub fn backup_error_report(verb: &str, error: &BackupError, remote: &str) -> Report {
@@ -63,10 +67,15 @@ pub fn backup_error_report(verb: &str, error: &BackupError, remote: &str) -> Rep
             "the op log",
             "repeat the same command".to_string(),
         ),
-        // Unreachable while every BackupError variant has its arm above; it keeps cli compiling when land adds its
-        // IntentOpen variant, which a later cli order answers by naming the op, dropping this arm.
-        #[allow(unreachable_patterns)]
-        _ => failure_report(verb, &format!("the {verb} stopped for a reason this build does not name")),
+        BackupError::IntentOpen(record) => landing_refusal(
+            verb,
+            vec![format!(
+                "op {} is an open land-backup intent with this run's key, so nothing was pushed",
+                record.op_id
+            )],
+            "this repository's backup",
+            "ccwuji backup".to_string(),
+        ),
     }
 }
 

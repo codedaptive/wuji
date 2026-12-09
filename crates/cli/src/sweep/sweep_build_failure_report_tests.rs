@@ -1,12 +1,12 @@
 //! sweep_build_failure_report: sweep_refs deleted its refs, then sweep_build failed. Exit 5, naming each deleted ref
 //! and why the build dirs were not cleared; it never says nothing half-done is left (the refs are gone), and a repeat
-//! sweeps only the build dirs.
+//! sweeps only the build dirs. A held op log lock is still exit 5, worded as a lock not taken.
 
 use std::path::PathBuf;
 
 use folders::FolderError;
 use gitio::GitError;
-use oplog::OplogError;
+use oplog::{LockError, LockRecord, OplogError};
 
 use super::sweep_build_failure_report;
 use crate::report::{ExitCode, OutValue, Report};
@@ -89,4 +89,22 @@ fn a_step_refused_lists_the_deleted_refs_then_folder_error_whys_line() {
         sweep_build_failure_report(&deleted(), &error),
         expected("refused by its step: git worktree remove: contains untracked files")
     );
+}
+
+#[test]
+fn a_held_op_log_lock_is_a_lock_not_taken_and_still_a_failure() {
+    let oplog = OplogError::Lock(LockError::Held {
+        path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
+        holder: LockRecord {
+            pid: 4242,
+            host: "build-7".to_string(),
+            key: "join-a1b2".to_string(),
+            since: 1_763_100_000,
+        },
+        removed_guards: Vec::new(),
+    });
+    let shown = oplog.to_string();
+    let report = sweep_build_failure_report(&deleted(), &FolderError::Oplog(oplog));
+    assert_eq!(report, expected("a lock could not be taken"));
+    assert!(!format!("{report:?}").contains(&shown), "{report:?}");
 }

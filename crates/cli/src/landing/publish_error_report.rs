@@ -1,12 +1,15 @@
 //! The report of a `ccwuji publish` that land's publish refused, in the cli's own words: land's, gitio's and
 //! oplog's Display texts are never printed; only an error's refnames, remotes and op ids, and git's summary of a
 //! push refusal it did not classify, are.
+//! An op log lock error is lock_report's report, which prints oplog's own text only for a lock error it has no
+//! words for (a file error, an unknown host).
 
 use gitio::PushRefusal;
 use land::{LandRefs, PublishError};
-use oplog::OpPhase;
+use oplog::{OpPhase, OplogError};
 
 use super::{land_error_report, landing_refusal, landing_state_error_report, squash_error_report};
+use crate::lock::lock_report;
 use crate::report::{failure_report, Report};
 
 const VERB: &str = "publish";
@@ -14,7 +17,8 @@ const PUBLISH: &str = "ccwuji publish --actor <name>";
 
 /// - Squash, Land, State: squash_error_report, land_error_report (with `refs`' integration branch) and
 ///   landing_state_error_report, as "publish".
-/// - Git, Oplog: failure_report (exit 5) naming what failed.
+/// - Oplog with a Lock: lock_report, so a held op log lock is busy (exit 4) naming its holder.
+/// - Git, every other Oplog: failure_report (exit 5) naming what failed.
 /// - PushRefused: refused, why the remote <refs.remote> refused the push and that its branch is still at the
 ///   landing's starting origin; the next step clears the refusal, then publishes again.
 /// - RemoteMissing: refused, nothing pushed; the next step creates the branch on the remote.
@@ -32,6 +36,7 @@ pub fn publish_error_report(error: &PublishError, refs: &LandRefs) -> Report {
         PublishError::Git(_) => {
             failure_report(VERB, "git failed while reading or pushing to the remote, or reading a ref")
         }
+        PublishError::Oplog(OplogError::Lock(lock)) => lock_report(VERB, lock),
         PublishError::Oplog(_) => failure_report(VERB, "the op log could not be written"),
         PublishError::PushRefused { refname, refusal } => landing_refusal(
             VERB,

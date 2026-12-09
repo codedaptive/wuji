@@ -2,18 +2,23 @@
 //! the refs deleted: they are gone, so a repeat sweeps only the build dirs.
 
 use folders::FolderError;
+use oplog::OplogError;
 
 use crate::folder::folder_error_why;
 use crate::report::{ExitCode, OutValue, Report};
 
 /// Exit 5, outcome "failed": a first line that the refs were deleted and clearing the idle build dirs failed, one
 /// line per deleted ref, then why: folder_error_why's lines, or for Lock, Git, Oplog and DiskProbe (which it leaves
-/// empty) the cli's own words, never another crate's Display. Next: repeat the same command. Field: deleted.
+/// empty) the cli's own words, never another crate's Display; a Lock of the op log reads as any lock not taken. A held
+/// lock is still exit 5: the refs are already deleted, so the report says what happened. Next: repeat the same
+/// command. Field: deleted.
 pub fn sweep_build_failure_report(deleted: &[String], error: &FolderError) -> Report {
     let mut lines = vec!["the refs listed were deleted; clearing the idle build dirs failed".to_string()];
     lines.extend(deleted.iter().map(|refname| format!("deleted {refname}")));
     match error {
-        FolderError::Lock(_) => lines.push("a lock could not be taken".to_string()),
+        FolderError::Lock(_) | FolderError::Oplog(OplogError::Lock(_)) => {
+            lines.push("a lock could not be taken".to_string())
+        }
         FolderError::Git(_) => lines.push("a git run failed".to_string()),
         FolderError::Oplog(_) => lines.push("the op log could not be read or written".to_string()),
         FolderError::DiskProbe { path, reason } => {

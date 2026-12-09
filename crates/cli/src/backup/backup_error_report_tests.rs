@@ -226,3 +226,19 @@ fn a_repeated_op_is_refused_naming_its_key() {
         )
     );
 }
+
+#[test]
+fn an_open_intent_is_refused_naming_its_op_id() {
+    let error = BackupError::IntentOpen(record(OpPhase::Intent));
+    let report = backup_error_report("backup", &error, "origin");
+    assert_eq!(
+        report,
+        refused(
+            "backup",
+            "op op-7 is an open land-backup intent with this run's key, so nothing was pushed",
+            "this repository's backup",
+            "ccwuji backup",
+        )
+    );
+    assert!(!format!("{report:?}").contains(&error.to_string()));
+}

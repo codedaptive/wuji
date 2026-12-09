@@ -21,6 +21,7 @@ use std::path::PathBuf;
 
 use folders::{move_folder, FolderError};
 use gitio::{Git, Oid};
+use oplog::OplogError;
 
 use super::{folder_move_refusal_report, integration_folder, MoveBlock, RefusedMoveNext};
 use crate::folder::folder_error_why;
@@ -76,11 +77,12 @@ pub fn move_integration_folder(
 }
 
 /// MoveRefused gives its paths; every other error is named in the cli's words: folder_error_why's lines joined by
-/// "; ", or the cli's own words for the variants it gives no lines for.
+/// "; ", or the cli's own words for the variants it gives no lines for. A Lock of the op log is worded as the
+/// folder's own Lock is.
 fn block(error: FolderError) -> MoveBlock {
     let why = match error {
         FolderError::MoveRefused { paths, .. } => return MoveBlock::Paths(paths),
-        FolderError::Lock(_) => "its lock could not be taken".to_string(),
+        FolderError::Lock(_) | FolderError::Oplog(OplogError::Lock(_)) => "its lock could not be taken".to_string(),
         FolderError::Git(_) => "git could not move its files and index".to_string(),
         FolderError::Oplog(_) => "the op log could not record the move".to_string(),
         FolderError::DiskProbe { path, reason } => {

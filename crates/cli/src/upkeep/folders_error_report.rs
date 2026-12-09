@@ -1,20 +1,23 @@
 //! The report of a `ccwuji disk` or `ccwuji sweep` that folders refused or failed. folders' own Display text, and
-//! gitio's and oplog's inside it, is never printed: the why is the cli's words or folder_error_why's facts.
+//! gitio's and oplog's inside it, is never printed: the why is the cli's words or folder_error_why's facts, except
+//! that lock_report prints a lock error it has no words for (a file error, an unknown host) through its own.
 
 use folders::FolderError;
+use oplog::OplogError;
 
 use crate::folder::{folder_error_why, folder_refusal};
 use crate::lock::lock_report;
 use crate::report::{failure_report, ExitCode, Report};
 
-/// Lock is lock_report(verb). Git, Oplog and DiskProbe are failures (exit 5) led by "ccwuji <verb>:", in the cli's
+/// Lock, and Oplog with a Lock (the op log's own lock), are lock_report(verb). Git, every other Oplog and DiskProbe
+/// are failures (exit 5) led by "ccwuji <verb>:", in the cli's
 /// words (DiskProbe names its path and reason). ExtraRefRefused is exit 3 naming the --ref to drop from the same
 /// command. Every other variant, named one by one so a new one breaks the build, is folder_error_why's lines
 /// with folder_refusal's exit and next: exit 3 "refused", or for Io and StepRefused exit 5 "failed".
 pub fn folders_error_report(verb: &str, error: &FolderError) -> Report {
     let failed = |what: String| failure_report(verb, &format!("ccwuji {verb}: {what}"));
     match error {
-        FolderError::Lock(lock) => lock_report(verb, lock),
+        FolderError::Lock(lock) | FolderError::Oplog(OplogError::Lock(lock)) => lock_report(verb, lock),
         FolderError::Git(_) => failed("a git run failed".to_string()),
         FolderError::Oplog(_) => failed("the op log could not be read or written".to_string()),
         FolderError::DiskProbe { path, reason } => {
