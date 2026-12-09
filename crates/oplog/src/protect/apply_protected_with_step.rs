@@ -6,11 +6,12 @@
 //! the crate's integration tests: tests/oplog/oplog_lock.rs, a recover waits while another process's step runs
 //! and leaves this op's intent for it to close; tests/oplog/protected_step.rs, in a throwaway repository: the
 //! step runs with the intent alone in the log, carrying the values, and no ref moved, then the refs move and a
-//! done record with the values closes the intent; a step that fails closes the intent failed as step-refused with the error's text and the
-//! values, moves no ref and returns its error; a done key returns Repeated with the done record's own values (not
-//! the caller's), runs no step and writes nothing; a bad ref name (BadMove) or a refused protected move
-//! (Protected) returns before the intent and the step, with nothing written; a step that panics leaves the intent
-//! open, recover closes it failed not-moved, and a repeat runs the step again and applies Done.
+//! done record with the values closes the intent; a step that refuses with StepRefused closes the intent failed as
+//! step-refused with its why as the record's why and the values, moves no ref, and the caller gets that StepRefused
+//! back; a done key returns Repeated with the done record's own values (not the caller's), runs no step and writes
+//! nothing; a bad ref name (BadMove) or a refused protected move (Protected) returns before the intent and the
+//! step, with nothing written; a step that panics leaves the intent open, recover closes it failed not-moved, and a
+//! repeat runs the step again and applies Done.
 //! Integration tests should cover: a failed step whose closing append also fails returns the step's error with
 //! the intent left open.
 
@@ -40,10 +41,12 @@ use crate::store::{
 /// the step does not run.
 ///
 /// A step that fails closes the intent `failed` with `{outcome: step-refused, why: <the error's Display>}` and the
-/// values, moves no ref, and returns the step's error. When appending that failed record itself fails, the step's
-/// error is still the one returned (as with_lock returns the work's error over the release's); the intent stays
-/// open and recover closes it failed not-moved. A step that succeeds is followed by transact_and_close: one
-/// transaction carrying the op label, then the closing record with the values, Done or Failed.
+/// values, moves no ref, and returns the step's error. A step gives its own refusal as OplogError::StepRefused,
+/// whose why is recorded as given; Git and Io carry its git and file failures. When appending that failed record
+/// itself fails, the step's error is still the one returned (as with_lock returns the work's error over the
+/// release's); the intent stays open and recover closes it failed not-moved. A step that succeeds is followed by
+/// transact_and_close: one transaction carrying the op label, then the closing record with the values, Done or
+/// Failed.
 ///
 /// The step must be safe to repeat: an intent left open by a kill or panic during the step is closed by recover
 /// as failed not-moved, and the caller's repeat of the op runs the step again.

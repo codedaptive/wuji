@@ -87,7 +87,7 @@ fn bad_move_has_no_source() {
 }
 
 #[test]
-fn protect_undo_and_restore_refusals_have_no_source() {
+fn protect_undo_restore_and_step_refusals_have_no_source() {
     let zero = gitio::Oid::parse("0000000000000000000000000000000000000000").unwrap();
     let errs = [
         OplogError::Protected {
@@ -115,6 +115,9 @@ fn protect_undo_and_restore_refusals_have_no_source() {
         },
         OplogError::EvidenceRecord {
             refname: "refs/wuji/evidence/c1/approval".to_string(),
+        },
+        OplogError::StepRefused {
+            why: "paths in the way".to_string(),
         },
     ];
     for err in &errs {

@@ -18,7 +18,8 @@ impl std::error::Error for OplogError {
             | OplogError::UnknownOp { .. }
             | OplogError::ValueUnknown { .. }
             | OplogError::NotOpen { .. }
-            | OplogError::EvidenceRecord { .. } => None,
+            | OplogError::EvidenceRecord { .. }
+            | OplogError::StepRefused { .. } => None,
         }
     }
 }

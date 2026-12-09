@@ -13,10 +13,10 @@
       },
       "file": "jin.toml",
       "fresh": null,
-      "id": "oplog-zone",
+      "id": "oplog-unit",
       "ignore": [],
       "kind": "test",
-      "level": "zone",
+      "level": "unit",
       "limit_secs": null,
       "numbers": [],
       "outside": [],
@@ -41,8 +41,7 @@
         "test",
         "--manifest-path",
         "crates/oplog/Cargo.toml",
-        "--test",
-        "oplog"
+        "--lib"
       ],
       "runner": "cargo",
       "starts": null,
@@ -50,16 +49,16 @@
         "git"
       ]
     },
-    "definition_hash": "64098a26c543dbd62b9f40382a353182ae39bff5c6eaa3ac51a50146f01fa3ec",
-    "id": "oplog-zone",
+    "definition_hash": "8318a495e9ef3bc3db7a931198dbaad56c3530a2d923041115845799ed3a66a8",
+    "id": "oplog-unit",
     "kind": "test",
-    "level": "zone"
+    "level": "unit"
   },
   "code": {
-    "after": "154b36295b0eb09ef00d0f636f6dc535dfd1418a5d5b6eab951472771675b455",
-    "before": "154b36295b0eb09ef00d0f636f6dc535dfd1418a5d5b6eab951472771675b455",
+    "after": "78f1fda2eff4613305ca1caa20adb6dd0b29387dafc59cd675140a4dab72655c",
+    "before": "78f1fda2eff4613305ca1caa20adb6dd0b29387dafc59cd675140a4dab72655c",
     "clean": true,
-    "commit": "7253fc0986d9a11e5b6aac48300e47630619bbf4",
+    "commit": "ca80f28506992aa6cedf17114f78bb2224f9f664",
     "cover": "package",
     "files": {
       ".gitattributes": "80a5ca22cdb8f60cda37e75c7f4119843298c12bd60c84c9b8f3c1d6b7c94ba2",
@@ -436,7 +435,7 @@
       "crates/oplog/src/locks/tasklist_pid_alive_tests.rs": "ff61681e2693d3ba8d75e35ee4ac539a6b349a96add955bb20f73eb3862c228d",
       "crates/oplog/src/locks/write_new_lock_file.rs": "37101e4000df8b6fdd11eb1cc5b69e5fd76dc683f82353de8668f6facd13e0ce",
       "crates/oplog/src/protect/apply_protected.rs": "bc71b343c4948f017919c8e3f0869fc51294990c1565d03f46b1145021e3ee0e",
-      "crates/oplog/src/protect/apply_protected_with_step.rs": "9f0f1918e240ebaf88f3f94e62163686b05ce37b24d2b3fa13580312f1236730",
+      "crates/oplog/src/protect/apply_protected_with_step.rs": "1d8dfed43a5b655be3145877836851cf5b828071c8313bc10c54b87fdd732368",
       "crates/oplog/src/protect/apply_protected_with_values.rs": "206a98ae440c98c0e151b3637980c874505f076820eab3a1dc2842e0eb6abb08",
       "crates/oplog/src/protect/check_protected_moves.rs": "e023ed9178eaa50351dff6c2aad23bd6bbd5c4b8e6d4f82d662cfedaf6d92b71",
       "crates/oplog/src/protect/mod.rs": "42a568697097e29e80658222dea212bc3916f8d808a897f9cece133cc7d182c2",
@@ -551,11 +550,11 @@
       "crates/oplog/src/store/op_phase.rs": "9b3c759a371748f1f539af2cc1d254b95dc239ef0dbd327a206c1ed8840d1aa7",
       "crates/oplog/src/store/op_record.rs": "408ffe96105b1f19e4b43273ee421e3300fd70930ed22af1ee6cc1454323c51d",
       "crates/oplog/src/store/op_result.rs": "91c9e1e6e655fb02234fc8968ab4854f9e3b2f7fbaa0cadfe46e39020227da57",
-      "crates/oplog/src/store/oplog_error.rs": "16eb2e3e5737b4d62675bce0cabf7e79f16f1377e2e90536dd0e3d5a0128a3e3",
-      "crates/oplog/src/store/oplog_error_display.rs": "6aeb76b3ebc6f2e245c89ef2ccb5fee07f6a9d25b2e3d6921a97452c0baf32bd",
-      "crates/oplog/src/store/oplog_error_display_tests.rs": "53811616644d71a83b1ba70f3ddff8cb96ea12c93999475d02bf889995053ba0",
-      "crates/oplog/src/store/oplog_error_source.rs": "891550ae4269987f98cf2d7837a7f150c19ec56129f92606c046068bbbcb1bcf",
-      "crates/oplog/src/store/oplog_error_source_tests.rs": "ed27373262e3a91545b42578ffe494467087da1fc1f2499544c6111148583206",
+      "crates/oplog/src/store/oplog_error.rs": "c6039df5e38190edf0d9adf378026b956322ba115a05e83c7d58ece031629c68",
+      "crates/oplog/src/store/oplog_error_display.rs": "25c18c093b18d73c7f0d777e9024c0b0e44db0b80b626a33c7df6dffac5dc591",
+      "crates/oplog/src/store/oplog_error_display_tests.rs": "d855f8ebbfe5b6550fd02915ce0d76d178b312ee7d6dceb63596798c0282de66",
+      "crates/oplog/src/store/oplog_error_source.rs": "72bb71c736a051533bac6a5bd1d05e0223b98f5a0da74977b060e426fb38264a",
+      "crates/oplog/src/store/oplog_error_source_tests.rs": "5e91e436afe836632a2ff95553763d43a1a158091d8868df8d3f09128796615e",
       "crates/oplog/src/store/oplog_path.rs": "128eabb716ac20813a0c53e479ea036e76fbe388cc7a5b14e06266e12aca2c61",
       "crates/oplog/src/store/oplog_path_tests.rs": "3a786ded51c12318dbf8bb10f3d106f42ce70c883799c5719b6bb74dda55e238",
       "crates/oplog/src/store/parse_json.rs": "c88abf95fe5a406b88ead2ce668fc0fb5a67a797995e212880c3aa089c04b732",
@@ -646,7 +645,7 @@
       "crates/oplog/tests/oplog/old_trailers.rs": "dac70f762a215f06b8e333bcb357f789dba9abc450f055476ca7b701c6c35a31",
       "crates/oplog/tests/oplog/open_marked_intents.rs": "0cc943090a44a45a3b170d42ac820fa7f73f776268518ce7880f8da5d76b6d52",
       "crates/oplog/tests/oplog/oplog_lock.rs": "46c854a434be8546d2c51943352fed2b1d767d184e88098df2bcdcf72da7606e",
-      "crates/oplog/tests/oplog/protected_step.rs": "8998b560cff5352be543fc1aef44da9b7e15bb3f6b216005707ddaf611478518",
+      "crates/oplog/tests/oplog/protected_step.rs": "65d1dcc859fcb303d7d4948b748ac0bcdc6400275f37437c123355c8126eaf7b",
       "crates/oplog/tests/oplog/protected_values.rs": "9425ac21d6f7d1f593aeaaef3b62af06de9c3aec950224234c8b6f00bfd0be93",
       "crates/oplog/tests/oplog/protection.rs": "b46f568aa2738796b2798c466cdd4a093f2045e60ad7c6e723ea660951a43f98",
       "crates/oplog/tests/oplog/public_appenders.rs": "5d0de74c2da1ee4a17af5857332c5f062b595efd8fea4886fa5afeac34f0f6e3",
@@ -721,10 +720,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "f8f935ff055d7a1f",
+  "id": "cc38792ec608e362",
   "log": {
-    "chars": 11967,
-    "hash": "eb352067acfc009a5ce4f1fa5ac39277764f6c76405b63e6be3ba4b8d9d76575"
+    "chars": 35801,
+    "hash": "3d2e01221401ac9d20a5bbac2e19ba5fcf271add937a5b8c1cebd0ec2aa83809"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -734,32 +733,22 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "ca71a17ca3df965a82345cf6aa113e7b4c378aa23b966ce2a29868f498653fa3",
+  "signature": "b33934fee786a0f7a52177be7bab2ee60250e8d8fffc1c1ad972984d931c9ace",
   "tests": {
-    "earlier_list": "43616aa9f5fd2450",
+    "earlier_list": "1cc5f8e2aeed1b67",
     "failed": 0,
     "failures": [],
-    "list": "552499fd645b3512",
+    "list": "1cc5f8e2aeed1b67",
     "missing": [],
-    "passed": 126,
-    "skipped": 8,
-    "skipped_names": [
-      "attribution::apply_attribution_worker",
-      "attribution::push_attribution_worker",
-      "crash::apply_worker",
-      "locks::dead_holder_worker",
-      "oplog_lock::held_apply_worker",
-      "rename_kill::rename_kill_worker",
-      "rename_race::rename_race_worker",
-      "values::apply_values_worker"
-    ]
+    "passed": 450,
+    "skipped": 0
   },
   "time": {
-    "build_seconds": 6.36,
-    "cpu_seconds": 6.77,
+    "build_seconds": 9.58,
+    "cpu_seconds": 1.99,
     "load": null,
-    "started_ms": 1796789899331,
-    "wall_seconds": 21.948456584
+    "started_ms": 1796795774139,
+    "wall_seconds": 16.477375833
   },
   "tools": {
     "cargo": "1.95.0",

@@ -1,7 +1,7 @@
-//! How an op log refusal reads: each says what to do (a Protected delete and an EvidenceRecord refusal do
-//! not) and names its line, path, op or refs where it has one. A Protected refusal of a delete is told by an
-//! all-zero new value (oid_is_zero). A Lock refusal reads as the lock's own refusal, which names the holder and
-//! since when, and says what to do.
+//! How an op log refusal reads: each says what to do (a Protected delete, an EvidenceRecord refusal and a
+//! StepRefused do not) and names its line, path, op or refs where it has one. A Protected refusal of a delete is
+//! told by an all-zero new value (oid_is_zero). A Lock refusal reads as the lock's own refusal, which names the
+//! holder and since when, and says what to do. A StepRefused reads as its why, as the step's caller gave it.
 
 use std::fmt;
 
@@ -11,7 +11,8 @@ use super::{oid_is_zero, OplogError};
 
 /// A Protected refusal of a delete gives no next step on purpose: this text reaches a person only inside the
 /// caller's report, which gives the next step (cli's join_refusal_report does). An EvidenceRecord refusal
-/// gives none because the spec fixes its text.
+/// gives none because the spec fixes its text. A StepRefused gives no next step of its own: its why is the step's
+/// caller's text.
 impl fmt::Display for OplogError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -130,6 +131,7 @@ impl fmt::Display for OplogError {
                 write!(f, "{refname} is an evidence record, which is never moved")
             }
             OplogError::Lock(e) => write!(f, "the op log's lock: {e}"),
+            OplogError::StepRefused { why } => f.write_str(why),
         }
     }
 }

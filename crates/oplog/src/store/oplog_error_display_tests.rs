@@ -1,5 +1,5 @@
-//! Refusal texts: each variant says what to do (a Protected delete and an EvidenceRecord refusal do not) and
-//! names its line, path, op, refs or lock holder where it has one.
+//! Refusal texts: each variant says what to do (a Protected delete, an EvidenceRecord refusal and a StepRefused
+//! do not) and names its line, path, op, refs or lock holder where it has one.
 
 use std::path::PathBuf;
 
@@ -253,6 +253,14 @@ fn lock_names_the_holder_and_since_and_says_wait() {
         "the op log's lock: /repo/.git/wuji/locks/oplog.lock is held by pid 4242 on host build-1 for op land:zone-a \
          since 1700000000 (unix seconds); wait for it to finish"
     );
+}
+
+#[test]
+fn step_refused_displays_why_as_given() {
+    let err = OplogError::StepRefused {
+        why: "paths in the way: a/b, c/d; move them, then run again".to_string(),
+    };
+    assert_eq!(err.to_string(), "paths in the way: a/b, c/d; move them, then run again");
 }
 
 #[test]
