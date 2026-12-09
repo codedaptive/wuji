@@ -171,8 +171,12 @@ fn binary_log_json_exposes_the_real_resolves_exact_recorded_join_state_on_intent
     let expected = JsonValue::Array([("folder_tree".into(), s.folder_tree.to_string()),
         ("join_state".into(), std::str::from_utf8(&s.paused).unwrap().strip_suffix('\n').unwrap().into()), base_before, base_after].map(pair).into());
     for (row, phase) in selected.iter().zip(["intent", "done"]) {
-        // Exactly the four name/value objects, in the same order as the valued log.
-        assert_eq!(member(row, "phase"), &JsonValue::String(phase.into())); assert_eq!(member(row, "values"), &expected);
+        // Excluding remembered resolutions, exactly the four name/value objects in valued-log order.
+        assert_eq!(member(row, "phase"), &JsonValue::String(phase.into()));
+        let JsonValue::Array(values) = member(row, "values") else { panic!("values must be an array") };
+        assert_eq!(JsonValue::Array(values.iter().filter(|value|
+            !matches!(member(value, "name"), JsonValue::String(name) if name.starts_with("resolution ")))
+            .cloned().collect()), expected);
     }
     assert_eq!(observe(&s.w), before); assert!(!state(&s.w).exists());
 }
