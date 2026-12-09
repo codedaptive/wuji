@@ -28,7 +28,7 @@ use crate::teardown::step_why;
 /// move from t. git refusing every try is MoveRefused naming the last refusal's paths, the files and branch not
 /// moved and, with t, the index left at t. A branch already at `new` (join moved it with its own op) has its files
 /// moved with no op and no lock. A branch at `old` has its files moved as the step of one folder-move op, under
-/// `oplog` from the intent through the ref move: a held `oplog` is Oplog before any file moves, and a refused move
+/// `oplog` from the repeat check through the closing record: a held `oplog` is Oplog before any file moves, and a refused move
 /// also logs that op failed as step-refused. A kill inside the step leaves the intent open for oplog::recover to
 /// close, and a repeat moves again (files already at `new` move as a no-op). The caller holds the folder's lock and
 /// runs oplog::recover first.

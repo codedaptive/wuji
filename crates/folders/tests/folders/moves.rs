@@ -1,5 +1,5 @@
-//! move_folder's refusals, moves and repeats, including a crash between the folder move and the branch operation.
-//! Joins folders::move_folder -> gitio::folder_move -> real sparse index/files and oplog::apply.
+//! move_folder's refusals, moves and repeats, including a crash inside the folder-move op's step.
+//! Joins folders::move_folder -> gitio::folder_move -> real sparse index/files and oplog::apply_protected_with_step.
 use super::move_support::{assert_move_op, assert_step_refused, MoveFixture, BRANCH};
 use crate::support::{run, write};
 use folders::FolderError;
