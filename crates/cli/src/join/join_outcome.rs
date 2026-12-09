@@ -9,7 +9,7 @@ use crate::zone_folder_move::FollowedFolder;
 use super::PendingMove;
 
 /// `request_ref` is the full ref name; `finished_move` the pending folder move (the last rebase's, a joined partner
-/// request's or an undo's), which this join finished or found already done (None when none was pending);
+/// request's, an undo's, an absorb's or a folder keep's), which this join finished or found already done (None when none was pending);
 /// `snapshot_written` whether the finished move's snapshot or the formatter's snapshot before the save wrote a commit
 /// and moved the snapshot ref; `save` the save of the folder's work before the join (its `written`: whether it moved
 /// the request branch); `answer` join_on_base_with_settling's join on the request's recorded base; `as_zone` each
