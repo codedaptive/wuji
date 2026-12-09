@@ -3,7 +3,7 @@
 use super::{help_or_version_call, parse_log_line};
 
 /// From ccwuji.log's text: each of the agent's calls (LogCall::from_agent) that is a help_or_version_call, as
-/// LogCall::shown, in log order. Blank lines and lines that cannot be read are skipped; agent_verbs_outside_six
+/// LogCall::shown, in log order. Blank lines and lines that cannot be read are skipped; calls_outside_agent_verbs
 /// lists the unreadable ones.
 pub fn agent_help_calls(log: &str) -> Vec<String> {
     log.lines()

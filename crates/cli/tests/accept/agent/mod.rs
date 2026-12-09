@@ -14,8 +14,8 @@ mod agent_log_copies;
 mod agent_not_run;
 mod agent_session;
 mod agent_verbs_check;
-mod agent_verbs_outside_six;
 mod agent_zone_check;
+mod calls_outside_agent_verbs;
 mod ccwuji_verb;
 mod conflict_seen;
 mod copy_agent_logs;
@@ -40,7 +40,7 @@ mod agent_log_copies_tests;
 #[cfg(test)]
 mod agent_not_run_tests;
 #[cfg(test)]
-mod agent_verbs_outside_six_tests;
+mod calls_outside_agent_verbs_tests;
 #[cfg(test)]
 mod ccwuji_verb_tests;
 #[cfg(test)]
@@ -70,8 +70,8 @@ pub use agent_log_copies::agent_log_copies;
 pub use agent_not_run::agent_not_run;
 pub use agent_session::agent_session;
 pub use agent_verbs_check::agent_verbs_check;
-pub use agent_verbs_outside_six::agent_verbs_outside_six;
 pub use agent_zone_check::agent_zone_check;
+pub use calls_outside_agent_verbs::calls_outside_agent_verbs;
 pub use ccwuji_verb::ccwuji_verb;
 pub use conflict_seen::conflict_seen;
 pub use copy_agent_logs::copy_agent_logs;
