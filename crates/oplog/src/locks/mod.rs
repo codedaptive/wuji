@@ -1,9 +1,11 @@
 //! Lock files: names, paths, record text, the decisions on liveness, host and staleness, and taking,
-//! taking over and releasing a lock on disk.
+//! taking over and releasing a lock on disk; and the bounded wait a writer of the log gives a held `oplog` lock
+//! before it is refused.
 
 mod acquire_lock;
 mod acquired_lock;
 mod decide_lock_staleness;
+mod decide_oplog_wait;
 mod decode_lock_record;
 mod encode_lock_record;
 mod host_name;
@@ -19,6 +21,7 @@ mod lock_name;
 mod lock_path;
 mod lock_record;
 mod lock_staleness;
+mod oplog_wait;
 mod parse_host_name;
 mod pid_probe;
 mod read_lock_file;
@@ -30,6 +33,8 @@ mod write_new_lock_file;
 
 #[cfg(test)]
 mod decide_lock_staleness_tests;
+#[cfg(test)]
+mod decide_oplog_wait_tests;
 #[cfg(test)]
 mod decode_lock_record_tests;
 #[cfg(test)]
@@ -68,11 +73,13 @@ pub use pid_probe::PidProbe;
 pub use release_lock::release_lock;
 
 pub(crate) use decide_lock_staleness::decide_lock_staleness;
+pub(crate) use decide_oplog_wait::decide_oplog_wait;
 pub(crate) use encode_lock_record::encode_lock_record;
 #[cfg_attr(not(unix), allow(unused_imports))]
 pub(crate) use kill_status_alive::kill_status_alive;
 pub(crate) use lock_file_name::lock_file_name;
 pub(crate) use lock_staleness::LockStaleness;
+pub(crate) use oplog_wait::OplogWait;
 pub(crate) use parse_host_name::parse_host_name;
 pub(crate) use takeover_guard_path::takeover_guard_path;
 #[cfg_attr(unix, allow(unused_imports))]

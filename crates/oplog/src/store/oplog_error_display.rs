@@ -1,6 +1,7 @@
 //! How an op log refusal reads: each says what to do (a Protected delete and an EvidenceRecord refusal do
 //! not) and names its line, path, op or refs where it has one. A Protected refusal of a delete is told by an
-//! all-zero new value (oid_is_zero).
+//! all-zero new value (oid_is_zero). A Lock refusal reads as the lock's own refusal, which names the holder and
+//! since when, and says what to do.
 
 use std::fmt;
 
@@ -128,6 +129,7 @@ impl fmt::Display for OplogError {
             OplogError::EvidenceRecord { refname } => {
                 write!(f, "{refname} is an evidence record, which is never moved")
             }
+            OplogError::Lock(e) => write!(f, "the op log's lock: {e}"),
         }
     }
 }

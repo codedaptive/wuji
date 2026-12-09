@@ -6,6 +6,7 @@ use std::path::PathBuf;
 use gitio::{GitError, Oid};
 
 use super::RefMove;
+use crate::locks::LockError;
 
 /// An op log refusal. Debug only: io::Error is neither Clone nor Eq.
 #[derive(Debug)]
@@ -59,4 +60,7 @@ pub enum OplogError {
     /// undo or restore planned a move or delete of `refname`, an evidence record under refs/wuji/evidence/,
     /// which is never moved; refused before anything was written.
     EvidenceRecord { refname: String },
+    /// The log's own lock `oplog` could not be taken or released: held past the wait bound (naming holder and
+    /// since), or a lock file error.
+    Lock(LockError),
 }

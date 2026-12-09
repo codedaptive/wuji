@@ -22,6 +22,15 @@ fn folders_is_folders_lock() {
 }
 
 #[test]
+fn oplog_is_oplog_lock() {
+    assert_eq!(lock_file_name(&LockName::Oplog).unwrap(), "oplog.lock");
+    assert_eq!(
+        lock_file_name(&LockName::Join("oplog".to_string())).unwrap(),
+        "join-oplog.lock"
+    );
+}
+
+#[test]
 fn join_is_join_zone_lock() {
     assert_eq!(
         lock_file_name(&LockName::Join("zone-a".to_string())).unwrap(),

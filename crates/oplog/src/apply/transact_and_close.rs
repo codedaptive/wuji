@@ -1,5 +1,6 @@
 //! The part of an apply after its intent is in the log: one ref transaction carrying the op label, then the
-//! closing record, with the caller's values written in it.
+//! closing record, with the caller's values written in it. It runs under the `oplog` lock its caller holds and
+//! takes no lock.
 //! No unit test: it runs git and appends the log file. ref_updates_tests and close_after_update_tests cover its
 //! decisions. Covered by the crate's integration tests, in a throwaway repository, through apply_with_values and
 //! apply_protected_with_step: a fresh op moves every ref and leaves a done record carrying the values

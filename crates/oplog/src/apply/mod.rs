@@ -4,8 +4,11 @@
 //! entry point that writes the caller's values in the intent and closing record, apply the one with none; and
 //! running work under a held lock, logging the lock's guard removals and takeover first; and opening a remote
 //! intent, marked with the remote, with no ref transaction.
+//! Every writer of the log holds the log's own lock `oplog` (hold_oplog) from its first record to its last;
+//! apply_held and log_moveless_op are the writes made under it, and take no lock.
 
 mod apply;
+mod apply_held;
 mod apply_outcome;
 mod apply_with_values;
 mod check_ref_moves;
@@ -16,6 +19,8 @@ mod find_done_record;
 mod guard_removal_op;
 mod guard_removal_ops;
 mod held_lock_error;
+mod hold_oplog;
+mod log_moveless_op;
 mod new_op_id;
 mod op_id_from_parts;
 mod op_label;
@@ -72,6 +77,7 @@ pub(crate) use check_ref_names::check_ref_names;
 pub(crate) use close_after_update::close_after_update;
 pub(crate) use find_done_in::find_done_in;
 pub(crate) use guard_removal_op::guard_removal_op;
+pub(crate) use hold_oplog::hold_oplog;
 pub(crate) use op_id_from_parts::op_id_from_parts;
 pub(crate) use ref_format_verdict::ref_format_verdict;
 pub(crate) use ref_updates::ref_updates;

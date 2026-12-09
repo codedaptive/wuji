@@ -1,9 +1,9 @@
 //! Settles every open intent in the op log not marked with a remote: reads its refs, decides, appends the
 //! closing record, which carries the intent's values. An intent marked with a remote (open_remote_intent) is
 //! neither read nor closed: not failed, not unknown, nothing appended; its caller closes it with
-//! close_intent.
-//! No unit test: it reads the log, runs git and appends to the log; the decisions are covered by
-//! open_intents_in_tests, decide_recovery_tests, recovery_close_valued_tests and
+//! close_intent. The whole pass runs under the log's own lock `oplog`.
+//! No unit test: it takes a real lock file, reads the log, runs git and appends to the log; the decisions are
+//! covered by open_intents_in_tests, decide_recovery_tests, recovery_close_valued_tests and
 //! settled_or_first_error_tests, and which intents it settles by crates/oplog/tests/oplog/recoverable.rs.
 //! Covered by the crate's integration tests, each in a throwaway repository: a missing log returns no
 //! records (tests/oplog/recovery.rs); an intent whose changing moves are all at new (unchanged moves never
@@ -22,20 +22,27 @@
 //! one that changes none; an intent written with values is closed failed by a record that read_valued_log
 //! returns with the same values in the same order.
 //! crates/oplog/tests/oplog/remote_intents.rs covers a marked intent left open beside a settled unmarked one.
+//! crates/oplog/tests/oplog/oplog_lock.rs covers a recover started while another process's apply holds `oplog`
+//! between its intent and its transaction: it waits, and the apply's own writer closes that intent done.
 
 use std::path::Path;
 
 use gitio::Git;
 
 use super::{recoverable_intents, settle_intent, settled_or_first_error};
+use crate::apply::hold_oplog;
 use crate::store::{read_marked_log, OpRecord, OplogError};
 
 /// The closing records appended, in log order; after settling every other intent, the first error met.
-/// Intents marked with a remote are skipped.
+/// Intents marked with a remote are skipped. The whole pass, from reading the log to the last closing record,
+/// holds the log's own lock `oplog`, so an intent another writer holds open is never settled under it; a held
+/// `oplog` is waited for up to the bound, then refused as OplogError::Lock with nothing written.
 pub fn recover(git: &Git, common: &Path) -> Result<Vec<OpRecord>, OplogError> {
-    let results = recoverable_intents(&read_marked_log(common)?.records)
-        .iter()
-        .map(|intent| settle_intent(git, common, intent))
-        .collect();
-    settled_or_first_error(results)
+    hold_oplog(common, "recover", || {
+        let results = recoverable_intents(&read_marked_log(common)?.records)
+            .iter()
+            .map(|intent| settle_intent(git, common, intent))
+            .collect();
+        settled_or_first_error(results)
+    })
 }

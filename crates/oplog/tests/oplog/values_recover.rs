@@ -26,9 +26,18 @@ fn kill_after_transaction_then_recover_closes_done_keeping_the_values() {
     assert_eq!(closed[0].phase, OpPhase::Done);
     assert_eq!(closed[0].result, Some(OpResult::Moved));
     let records = read_valued_log(&f.common).unwrap().records;
-    assert_eq!(records.len(), 2);
-    assert_eq!(records[1].record, closed[0]);
-    assert_eq!(records[1].values, pairs());
+    assert_eq!(records.len(), 4);
+    assert_eq!(records[0], open[0]);
+    for (valued, phase) in records[1..3].iter().zip([OpPhase::Intent, OpPhase::Done]) {
+        assert_eq!(valued.record.phase, phase);
+        assert_eq!(valued.record.kind, "lock-takeover");
+        assert!(valued.record.moves.is_empty());
+        assert!(valued.record.reason.contains(&open[0].record.key));
+    }
+    assert_eq!(records[1].record.op_id, records[2].record.op_id);
+    assert_eq!(records[2].record.result, Some(OpResult::Moved));
+    assert_eq!(records[3].record, closed[0]);
+    assert_eq!(records[3].values, pairs());
     let bytes = fs::read(oplog_path(&f.common)).unwrap();
     let retry = vec![("folder_tree".to_string(), "retry".to_string())];
     let again = apply_with_values(&f.git, &f.common, &operation(&f.objects), &retry).unwrap();
