@@ -8,14 +8,15 @@ use std::path::PathBuf;
 /// What the caller allows a save to commit; the default is the empty rule, which refuses nothing.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SaveRule {
-    /// The request's paths, from the folder's top: a changed path not at or under one of them is refused as outside.
-    /// Empty means the caller has no record to check against (a zone folder), or a request folder whose paths are `.`
+    /// The request's paths, from the folder's top: with `named` empty, a changed path not at or under one of them is
+    /// refused as outside. Empty means the caller has no record to check against (a zone folder), or a request folder whose paths are `.`
     /// (the whole tree), and only the pattern check runs.
     pub allowed: Vec<PathBuf>,
-    /// Paths named for this save: a changed path at or under one of them passes both checks, and when this is not
-    /// empty only those paths are committed; every other changed path is neither checked nor committed
-    /// (SPEC-snapshot WO-snapshot-3, "Named paths only"). Their `.` parts are dropped before matching, so `./src`
-    /// names `src` and `.` names the whole tree.
+    /// Paths named for this save: a changed path at or under one of them passes the `allowed` check, and only a path
+    /// named exactly passes the `refuse` patterns, so a path under a named folder or `.` still meets them. When this
+    /// is not empty only those paths are checked and committed; every other changed path is neither checked nor
+    /// committed (SPEC-snapshot WO-snapshot-3, "Named paths only"). Their `.` parts are dropped before matching, so
+    /// `./src` names `src` and `.` names the whole tree.
     pub named: Vec<PathBuf>,
     /// The refuse patterns in order; the last matching pattern decides (refusing_pattern; SPEC-cli 01, `save_refuse`).
     /// Each pattern is matched against the whole path from the folder's top, and only a `**` standing alone between

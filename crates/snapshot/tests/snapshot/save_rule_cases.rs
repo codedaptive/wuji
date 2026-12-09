@@ -72,24 +72,73 @@ fn patterns_refuse_with_the_last_matching_pattern_and_keep_exceptions() {
 }
 
 #[test]
-fn named_file_and_folder_pass_both_checks() {
+fn named_dot_refuses_a_matching_path_without_committing() {
     let f = Fixture::new(&[]);
-    write(&f.repo.path, ".env", b"named root secret");
-    write(&f.repo.path, "srcx/f", b"named outside file");
-    write(&f.repo.path, "srcx/.env.local", b"named nested secret");
-    write(&f.repo.path, "srcx/.env.example", b"named example");
+    write(&f.repo.path, ".env", b"secret");
+    write(&f.repo.path, "clean", b"clean");
     let rule = SaveRule {
-        allowed: vec!["src".into()], named: vec!["srcx".into(), ".env".into()],
+        named: vec![".".into()],
+        refuse: vec!["**/.env".into(), "**/.env.*".into(), "!**/.env.example".into(), "!**/.env.sample".into()],
+        ..SaveRule::default()
+    };
+    let result = save(&f.repo.path, &f.target, "Save named", &[], DEFAULT_SIZE_CAP, &rule);
+    assert!(matches!(&result, Err(SaveError::PathsRefused { .. })), "expected PathsRefused, got {result:?}");
+    match result.unwrap_err() {
+        SaveError::PathsRefused { paths } => assert_eq!(paths, vec![
+            RefusedPath { path: ".env".into(), why: "matches **/.env".into() },
+        ]),
+        other => panic!("expected PathsRefused, got {other:?}"),
+    }
+    assert_eq!(f.git.rev_parse("HEAD").unwrap(), Some(f.head.clone()));
+}
+
+#[test]
+fn named_folder_refuses_a_matching_descendant_without_committing() {
+    let f = Fixture::new(&[]);
+    write(&f.repo.path, "srcx/.env.local", b"secret");
+    write(&f.repo.path, "srcx/f", b"clean");
+    let rule = SaveRule {
+        named: vec!["srcx".into()],
+        refuse: vec!["**/.env".into(), "**/.env.*".into(), "!**/.env.example".into(), "!**/.env.sample".into()],
+        ..SaveRule::default()
+    };
+    let result = save(&f.repo.path, &f.target, "Save named", &[], DEFAULT_SIZE_CAP, &rule);
+    assert!(matches!(&result, Err(SaveError::PathsRefused { .. })), "expected PathsRefused, got {result:?}");
+    match result.unwrap_err() {
+        SaveError::PathsRefused { paths } => assert_eq!(paths, vec![
+            RefusedPath { path: "srcx/.env.local".into(), why: "matches **/.env.*".into() },
+        ]),
+        other => panic!("expected PathsRefused, got {other:?}"),
+    }
+    assert_eq!(f.git.rev_parse("HEAD").unwrap(), Some(f.head.clone()));
+}
+
+#[test]
+fn exactly_named_matching_file_is_committed() {
+    let f = Fixture::new(&[]);
+    write(&f.repo.path, "srcx/.env.local", b"secret");
+    write(&f.repo.path, "srcx/f", b"clean");
+    let rule = SaveRule {
+        named: vec!["srcx/.env.local".into()],
+        refuse: vec!["**/.env".into(), "**/.env.*".into(), "!**/.env.example".into(), "!**/.env.sample".into()],
+        ..SaveRule::default()
+    };
+    let saved = save(&f.repo.path, &f.target, "Save named", &[], DEFAULT_SIZE_CAP, &rule).unwrap();
+    assert!(saved.written);
+    assert_eq!(saved.saved, vec![SavedPath { path: "srcx/.env.local".into(), change: SavedChange::Added }]);
+}
+
+#[test]
+fn named_folder_outside_allowed_commits_its_clean_file() {
+    let f = Fixture::new(&[]);
+    write(&f.repo.path, "srcx/f", b"clean");
+    let rule = SaveRule {
+        allowed: vec!["src".into()], named: vec!["srcx".into()],
         refuse: vec!["**/.env".into(), "**/.env.*".into(), "!**/.env.example".into(), "!**/.env.sample".into()],
     };
     let saved = save(&f.repo.path, &f.target, "Save named", &[], DEFAULT_SIZE_CAP, &rule).unwrap();
     assert!(saved.written);
-    assert_eq!(saved.saved, vec![
-        SavedPath { path: ".env".into(), change: SavedChange::Added },
-        SavedPath { path: "srcx/.env.example".into(), change: SavedChange::Added },
-        SavedPath { path: "srcx/.env.local".into(), change: SavedChange::Added },
-        SavedPath { path: "srcx/f".into(), change: SavedChange::Added },
-    ]);
+    assert_eq!(saved.saved, vec![SavedPath { path: "srcx/f".into(), change: SavedChange::Added }]);
 }
 
 #[test]

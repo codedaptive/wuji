@@ -26,7 +26,7 @@ use std::path::Path;
 /// with a formatter its tree can differ). Writes tree objects (folder_tree does, through gitio's
 /// snapshot_tree_excluding) but moves no ref and appends no op record. Its readers are the callers that must know
 /// whether a folder's work is kept (the cli's commands); folders' remove takes `saved` and the refused paths from its
-/// caller and refuses unless `saved` is true and no file was refused. That rule is not applied here.
+/// caller and refuses a present folder unless `saved` is true and no file was refused. That rule is not applied here.
 pub fn folder_saved_state(
     folder: &Path,
     target: &SnapshotTarget,

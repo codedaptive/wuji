@@ -21,7 +21,8 @@
 //!   the save with its name, exit code and output, and a commit-msg that drops the trailers still getting each once:
 //!   tests/snapshot/forms_save.rs;
 //! - the saved list in path byte order, outside paths and refuse patterns refused with nothing written and the
-//!   snapshot kept, named paths passing both checks, named paths committed alone (a named file, a named folder's
+//!   snapshot kept, named paths lifting the outside check, a path named exactly passing the patterns while a
+//!   matching path under a named folder or `.` is refused, named paths committed alone (a named file, a named folder's
 //!   changed files, a named deletion, a file and folder swapped) with every other change left unsaved and unchecked,
 //!   no named path changed writing no commit, a deleted refused pattern saved, an empty `allowed` passing a
 //!   root file, an unchanged save with no saved paths, PathsRefused over a moved branch, a new file outside a
@@ -50,10 +51,11 @@ use std::path::Path;
 /// commit, runs no hook and leaves the branch untouched: written false, HEAD as found, change_id None, an
 /// empty saved list, and the folder's index set to HEAD's tree, so a save after IndexNotSet repairs the index.
 /// Otherwise each path whose entry differs between the snapshot's tree and HEAD's is checked against `rule` (SPEC-cli
-/// 02): a path at or under a `named` path passes; else one not at or under a non-empty `allowed` is refused as
-/// outside; else an added or modified one the `refuse` patterns refuse is refused. With `named` not empty, only the
-/// paths at or under a named path are checked and committed: the saved tree is HEAD's with those taken from the
-/// snapshot's tree (added, changed or removed), every other change stays unsaved, and no named path changed is the
+/// 02): with no `named` path, one not at or under a non-empty `allowed` is refused as outside; else an added or
+/// modified one the `refuse` patterns refuse is refused. With `named` not empty, only the paths at or under a named
+/// path are checked and committed, none refused as outside, and one the patterns refuse is refused unless it is a
+/// `named` path exactly: the saved tree is HEAD's with those taken from the snapshot's tree (added, changed or
+/// removed), every other change stays unsaved, and no named path changed is the
 /// unchanged case above (SPEC-snapshot WO-snapshot-3, "Named paths only"). Then the commit is made by
 /// Git::commit_with_hooks, which runs the pre-commit and commit-msg hooks on the saved tree and the built message
 /// and writes the commit with the message commit-msg leaves; when commit-msg dropped or changed Wuji-Change-Id,
