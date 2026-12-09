@@ -5,7 +5,8 @@ use oplog::OplogError;
 use crate::make::FolderError;
 
 /// The OplogError for a step's refusal `e`: git's error and a file error as they are (a file error keeps its path,
-/// kind and text, since io::Error is not Clone), anything else as Malformed with no line and the error's own text.
+/// kind and text, since io::Error is not Clone), anything else (MoveRefused among them) as StepRefused with the
+/// error's own text, so the failed record's why is the refusal itself.
 pub(crate) fn step_why(e: &FolderError) -> OplogError {
     match e {
         FolderError::Git(e) => OplogError::Git(e.clone()),
@@ -13,9 +14,6 @@ pub(crate) fn step_why(e: &FolderError) -> OplogError {
             path: path.clone(),
             source: std::io::Error::new(source.kind(), source.to_string()),
         },
-        other => OplogError::Malformed {
-            line: None,
-            reason: other.to_string(),
-        },
+        other => OplogError::StepRefused { why: other.to_string() },
     }
 }

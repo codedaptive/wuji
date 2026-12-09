@@ -112,7 +112,8 @@ fn local_obstructions_refuse_with_a_failed_step_op_and_leave_folder_and_branch_u
         let mut after = m.observe();
         after.log = before.log.clone();
         assert_eq!(after, before, "{obstruction}");
-        assert_step_refused(&read_op_log(&m.f.common).unwrap().records[start..], &m.f.head, &m.new, blocked);
+        assert_step_refused(&read_op_log(&m.f.common).unwrap().records[start..], &m.f.head, &m.new,
+            &format!("{} was not moved: local changes are in the way at {}; nothing changed", m.folder.display(), blocked));
         assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), Some(m.f.head.clone()));
     }
 }
@@ -164,7 +165,8 @@ fn tracked_local_edits_refuse_with_a_failed_step_op_and_leave_folder_and_branch_
         let mut after = m.observe();
         after.log = before.log.clone();
         assert_eq!(after, before, "staged={staged}");
-        assert_step_refused(&read_op_log(&m.f.common).unwrap().records[start..], &m.f.head, &m.new, path);
+        assert_step_refused(&read_op_log(&m.f.common).unwrap().records[start..], &m.f.head, &m.new,
+            &format!("{} was not moved: local changes are in the way at {}; nothing changed", m.folder.display(), path));
         assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), Some(m.f.head.clone()));
         assert_eq!(fs::read(m.folder.join(path)).unwrap(), edit);
     }

@@ -92,13 +92,16 @@ pub fn assert_move_op(records: &[OpRecord], old: &Oid, new: &Oid) {
     }
 }
 
-pub fn assert_step_refused(records: &[OpRecord], old: &Oid, new: &Oid, path: &str) {
+pub fn assert_step_refused(records: &[OpRecord], old: &Oid, new: &Oid, expected: &str) {
     assert_eq!(records.len(), 2, "one Intent/Failed folder-move operation");
     assert_eq!(records[0].phase, OpPhase::Intent);
     assert_eq!(records[0].result, None);
     assert_eq!(records[1].phase, OpPhase::Failed);
     match &records[1].result {
-        Some(OpResult::StepRefused { why }) => assert!(why.contains(path), "{why}"),
+        Some(OpResult::StepRefused { why }) => {
+            assert_eq!(why, expected);
+            assert!(!why.contains("malformed op data"), "{why}");
+        },
         other => panic!("expected step-refused: {other:?}"),
     }
     assert!(!records[0].op_id.is_empty());

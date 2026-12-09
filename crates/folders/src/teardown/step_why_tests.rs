@@ -1,4 +1,4 @@
-//! step_why: Git kept as Git, Io kept with its path, kind and text, any other refusal as Malformed with its text.
+//! step_why: Git kept as Git, Io kept with its path, kind and text, any other refusal as StepRefused with its text.
 
 use std::io::ErrorKind;
 use std::path::PathBuf;
@@ -14,14 +14,14 @@ use crate::make::FolderError;
 enum Want {
     Git(GitError),
     Io(PathBuf, ErrorKind, String),
-    Malformed(String),
+    StepRefused(String),
 }
 
 fn seen(e: OplogError) -> Option<Want> {
     match e {
         OplogError::Git(g) => Some(Want::Git(g)),
         OplogError::Io { path, source } => Some(Want::Io(path, source.kind(), source.to_string())),
-        OplogError::Malformed { line: None, reason } => Some(Want::Malformed(reason)),
+        OplogError::StepRefused { why } => Some(Want::StepRefused(why)),
         _ => None,
     }
 }
@@ -52,7 +52,7 @@ fn step_why_keeps_git_and_io_and_gives_any_other_refusal_as_its_text() {
                 path: PathBuf::from("/wt/a"),
                 paths: vec![PathBuf::from("src/a.rs")],
             },
-            Want::Malformed(
+            Want::StepRefused(
                 "/wt/a was not moved: local changes are in the way at src/a.rs; nothing changed".to_string(),
             ),
         ),

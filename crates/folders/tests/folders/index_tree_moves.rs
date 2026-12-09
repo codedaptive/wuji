@@ -94,7 +94,8 @@ fn a_local_edit_is_step_refused_with_the_index_at_t_and_the_branch_unmoved() {
     assert!(!m.folder.join(ADDED).exists());
     assert_eq!(run(&m.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]), refs);
     assert_eq!(std::fs::read(git_dir.join("wuji-folder.json")).unwrap(), record);
-    assert_step_refused(&oplog::read_op_log(&m.f.common).unwrap().records[start..], &m.old, &m.new, ZONE);
+    assert_step_refused(&oplog::read_op_log(&m.f.common).unwrap().records[start..], &m.old, &m.new,
+        &format!("{} was not moved: local changes are in the way at {}; nothing changed", m.folder.display(), ZONE));
     // The branch is not moved from O.
     assert_eq!(m.branch(), Some(m.old.clone()));
 }
