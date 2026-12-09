@@ -28,7 +28,8 @@
   moved (refuse, never guess).
 - Every other zone: join's replay_mapped(merge_base(old origin, tip), tip, origin), `--attr-source=<origin>`; clean:
   one op moves the zone branch. Conflicted (any zone, the publishing one included): the zone is not moved, its
-  records are neither written nor deleted, and it is listed with its files; its next publish deletes them. Every
+  records are neither written nor deleted, and it is listed with its files; its next publish deletes them. A zone
+  with a zone folder at its tip is paused there for resolve (below). Every
   replay here is replay_mapped, commit by commit, and like every land replay it applies no remembered resolutions
   (SPEC-join WO-join-5).
 - **Receipts** (ADR 0066). Every replay here, the publishing zone's included, takes the config's receipts (SPEC-join
@@ -41,6 +42,49 @@
 - The caller brings each named zone's folder to the zone branch's tip after this call, from the newest value the
   branch has held whose tree equals the folder's index (SPEC-cli 06). land takes no part in it.
 
+## A zone left in place pauses in its zone folder (ADR 0079)
+- **The answer.** after_publish and after_hotfix (SPEC-land 11) each gain a twin, `after_publish_pausing` and
+  `after_hotfix_pausing`. The twin is the same call, but beside each zone left in place it answers that zone's paused
+  replay, a `ZoneReplayPause`. The pause holds what a resolve of it needs:
+  - the zone and the tip the replay read, and origin, the onto;
+  - the conflicted commit, its conflicted tree and files, and the commits still to replay;
+  - the commits replayed so far with their mapping;
+  - what the zone's clean move would write and delete (the publishing zone's record deletes included).
+  The twin writes nothing for it: nothing moves and no record is written, as before. The forms without the twin
+  answer as before.
+- **`pause_zone_replay(git, folder, &ZoneReplayPause)`** writes the pause as `wuji-zone-replay.json` in the zone
+  folder's git dir and answers its path. The caller writes it only into a zone folder standing at the zone's tip
+  (SPEC-cli 06). A zone with no such folder is listed as left in place, as before. The pause is a file of its own,
+  not wuji-join.json, so no request's resolve ever reads it.
+- **While paused, `zone/<z>` stays at the tip the replay read.** Only the resolve below moves it. Every verb whose op
+  would move it refuses first (SPEC-cli 03, 06), and the caller leaves a paused zone out of every after_publish and
+  after_hotfix call. A zone whose folder is gone is no longer paused, and its next after-publish replays it again.
+- **`resolve_zone_replay(git, folder, tree, actor, receipts, open_requests)`** answers as resolve_on_base_settling
+  does, with the paths it settled. The caller holds `join-<z>` and has run recover. It runs WO-join-3's resolve on the
+  paused replay:
+  - The first run writes the conflicted files with markers into the folder.
+  - A next run refuses while a marker remains. Otherwise it takes the conflicted paths from `tree` (the folder's
+    tree, from the caller) and continues the mapped replay from the resolved commit, with receipts settling as
+    above (SPEC-join WO-join-1, the continued mapped replay).
+  - Conflicted again: it writes a new pause and moves nothing.
+  - Clean: the state saves the new tip and folder_tree, as WO-join-3's does. Then one op moves `zone/<z>` from the
+    tip the pause read to the new tip, writing and deleting the records the zone's clean move would have, with
+    every round's mapping. Then it removes the state and answers the ZoneMove (the requests to rebase from
+    `open_requests`) and folder_tree.
+- **No remembered resolutions.** A zone replay's resolve applies none and records none, as no land replay does
+  (SPEC-join WO-join-5). Its op moves a zone branch, which no agent's undo reaches (SPEC-cli 04).
+- **Repeats and refusals are WO-join-3's.** With the zone at the saved new tip, a repeat only removes the state.
+  With the zone still at the tip the pause read, a repeat applies the op from the saved state. A zone branch
+  anywhere else is StateStale, with the state kept. No state is NothingToResolve. A state file land did not write
+  is refused, and kept.
+- **The zone ends on the origin it paused on.** That origin is a published line, so the next after-publish moves the
+  zone on as usual. A later publish never waits for a paused zone.
+
 ## Tests
 ZUT: which case a zone is in; the requests-to-rebase list. RIT (Nagatha): the other zone is replayed onto the new
 origin; the publishing zone with and without later joins; a conflicting zone left in place and listed.
+ZIT (land zone, ADR 0079): a zone conflicting with the new origin answers its pause, and pause_zone_replay writes it;
+resolve_zone_replay's first run writes markers, a next run with markers left refuses, and a resolved run moves the
+zone by one op that writes a record for each replayed commit, the resolved one included; a zone that conflicts
+on two commits pauses twice; a repeat after the op only removes the state; a zone moved since the pause is
+StateStale with the state kept; the publishing zone's resolve deletes the records its clean move deletes.

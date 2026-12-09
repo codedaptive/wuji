@@ -5,10 +5,19 @@
    subject `<request>: work saved at join` when the folder is not saved. Files the cap refused are listed.
 2. join::join under `join-<zone>`, given the folder record's base, so the replay takes only the request's own
    commits (SPEC-join WO-join-2 "The replay range", ADR 0060):
+   - A paused zone (06, ADR 0079): when the zone's folder holds a paused zone replay, join refuses under
+     `join-<zone>` before join::join. Exit 3, `zone <zone> is paused in <folder>: after-publish left its replay onto
+     origin conflicted`, then whether item 1 saved the work and that nothing was joined. Its owner is the zone's
+     coordinator, next `ccwuji resolve in <folder>, then ccwuji join`. Every form below refuses alike.
    - Joined (fast-forward of the zone): `next: wait for the zone's tests`. A repeat answers the same. The zone's
      folder follows the zone branch to the new tip (06 "Zone folders follow their branch", ADR 0057).
    - Rebased (the zone had moved): the cli moves the folder (folders move_folder with join's old and new tips),
      prints that the unit tests must run again, `next: ccwuji join`.
+   - Lock files (SPEC-join WO-join-5, ADR 0080). Any answer that rebased the request may list paths that kept the
+     zone's version: a join, a set member's join, a resolve that completes, release_partners, and the cut with
+     `--with`. Each gets one line, `<path> kept the zone's version (merge=wuji-regenerate): regenerate it here`,
+     JSON `regenerate` [path], empty when none. When the list is not empty, the next becomes `regenerate those
+     files, then ccwuji save`.
    - Conflicted: exit 1, the files, then the line "ccwuji resolve writes both sides into these files with markers; fix
      them, then run ccwuji resolve again", then `next: ccwuji resolve`. The folder is left at the request tip.
    - A set member (a record with partners): join_on_base on the record's base. Its partners' sides are read as
@@ -84,9 +93,26 @@
     reason says, then ccwuji resolve`;
   - a state file join did not write, which is kept: `next: mend or remove that file by hand, then ccwuji join`.
 - No paused join: exit 0, says there is nothing to resolve, `next: ccwuji join`.
+- **In a zone folder** (ADR 0079): resolve settles the zone's paused replay with land resolve_zone_replay (SPEC-land
+  05), under `join-<z>` after recover. The zone's coordinator owns it. The cli passes the folder's tree as snapshot
+  builds it (folder_saved_state's `tree`; no snapshot ref is written, as a zone folder has no saved state), the
+  config's receipts and the zone's open requests.
+  - The first run, a next run with markers left, and the refusals answer as a request's do, owned by the zone's
+    coordinator. A conflicted path outside the folder's cone is widened into it at the first run, as `ccwuji folder
+    widen` widens.
+  - Conflicted again on a later commit: exit 1, the files, `next: fix the files, then ccwuji resolve`.
+  - Clean: the zone has moved onto origin. The zone folder moves from folder_tree to the new tip, by 06's zone
+    folder move; a refused move keeps the zone's move and exits 3 as 06 says. The answer lists the settled paths
+    and the requests that rebase at their next join. Exit 0, the line `zone <zone> is on origin <id>; the next
+    after-publish moves it on`, `next: ccwuji status`.
+  - The zone branch moved since the pause: exit 3, the state kept, `next: remove <state> by hand, then ccwuji
+    after-publish --move <zone>`. No paused replay: as a request folder's, with `next: ccwuji status`.
 
 ## Tests
 ZUT: the step sequence for each join outcome as data. ZIT (cli zone, ADR 0047): a member cut on a partner zone
 joins with `--with <zone>/<request>` once that partner's request opens, is rebased onto the merge with its saved work,
 and its next join with the same `--with` is ZoneJoined. RIT (Nagatha, cli_rit): the Done-4 path: a request joined, a
 zone moved under a request, a conflict listed, resolved and joined, using only these verbs.
+ZIT (cli zone, ADR 0079): a join into a zone whose folder holds a paused zone replay is refused, with nothing
+joined; resolve in that zone folder writes the markers, then moves the zone and brings its folder to the new tip,
+and a join into the zone then goes on.

@@ -148,11 +148,9 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   built): only when its branch is joined (below); worktree_remove, branch deleted, snapshot refs swept, as one op;
   a present folder is set aside (WO-folders-8) and answered, and the caller deletes its files with
   `finish_set_aside(set_aside) -> [SetAsideLeft]` once it holds no lock (step 6).
-  - The forms as built (ADR 0069, ADR 0070): `remove`, `keep` and `drop_attempts` are unchanged beside
-    `remove_set_aside`, `keep_set_aside` and `drop_attempts_set_aside`, which set present folders aside, and only
-    remove_set_aside takes `receipts` and reads Joined below. remove itself reads joined by ancestry alone and takes
-    no matcher. cli calls the set-aside forms (SPEC-cli 05). Once it does, the three plain forms have no caller and
-    go as dead code, and the set-aside forms keep their names, as land's settling forms keep theirs.
+  - The forms as built (ADR 0069, ADR 0070): `remove_set_aside`, `keep_set_aside` and `drop_attempts_set_aside`
+    are folders' only remove, keep and drop forms, which cli calls (SPEC-cli 05); the plain forms are gone. Only
+    remove_set_aside takes `receipts` and reads Joined below.
   - Never removes a folder holding unsaved work (ADR 0070). The caller passes `saved`: whether the folder's tree
     as snapshot builds it (folder_saved_state's `tree`) equals its branch tip's tree, as status reads saved
     (SPEC-cli 02). The tree is never compared with the snapshot ref, which remove deletes. The caller also passes
@@ -239,8 +237,9 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   with its snapshot ref; and `extra_refs`, the full names the caller passes. t3code's checkpoint refs come
   in that way: Wuji knows no t3code prefix and maps no checkpoint to a request; the caller (Forge, which records
   each checkpoint ref against its order) names them. An extra ref under `refs/heads/`, `refs/wuji/` (but
-  `refs/wuji/dropped/`, ADR 0071) or `refs/remotes/`, is refused; an absent one is skipped. folders holds no protected list: the caller supplies `protected`
-  (SPEC-oplog WO-oplog-2) and every deletion goes through oplog's protected apply, which refuses a protected ref.
+  `refs/wuji/dropped/`, ADR 0071) or `refs/remotes/`, is refused; an absent one is skipped. folders holds no
+  protected list: the caller supplies `protected` (SPEC-oplog WO-oplog-2) and every deletion goes through oplog's
+  protected apply, which refuses a protected ref.
   Then gitio maintenance.
 - `disk()` reports what a sweep would free as "up to <n>": an upper bound, since gitio's `rev-list --disk-usage`
   overcounts objects shared below the walk's boundary.
@@ -251,14 +250,14 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   The folder record gains kind Attempt with its number.
 - `make_attempts(request, n)`: n folders on those branches from the request's tip, under the folders lock, as
   make_request_folder.
-- `keep(k)`: the caller holds the lock, has run recover, and passes `saved` for every attempt to be dropped (snapshot
-  folder_saved_state's sense). Any dropped attempt unsaved: refused before anything is touched, naming it.
-  Otherwise: the dropped worktrees and try-k's are removed (no force), then one op moves the request branch to
-  try-k's tip and deletes every try branch; the op key makes a repeat finish a killed run. The caller then moves the
-  request folder (move_folder's "already at new" case).
-- `drop_attempts(request, saved)`, for a set nobody keeps: the same lock, recover and `saved` rule, for
+- `keep_set_aside(k)`: the caller holds the lock, has run recover, and passes `saved` for every attempt to be
+  dropped (snapshot folder_saved_state's sense). Any dropped attempt unsaved: refused before anything is touched,
+  naming it. Otherwise: the dropped worktrees and try-k's are set aside (WO-folders-8; no force), then one op moves
+  the request branch to try-k's tip and deletes every try branch; the op key makes a repeat finish a killed run.
+  The caller then moves the request folder (move_folder's "already at new" case).
+- `drop_attempts_set_aside(request, saved)`, for a set nobody keeps: the same lock, recover and `saved` rule, for
   every attempt. Any unsaved: refused before anything is touched, naming it. Otherwise the attempt worktrees are
-  removed (no force), then one op deletes every try branch; the request branch does not move.
+  set aside (WO-folders-8; no force), then one op deletes every try branch; the request branch does not move.
 - An attempt with a try branch and no folder: the caller passes it saved only when its trysnap ref exists
   and that ref's tree equals the try tip's tree; otherwise it is refused, naming it, next step: make its folder
   again on its try branch and `ccwuji save` there.
@@ -269,10 +268,10 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   else no trailers; set_index to that tree; one op re-makes the try branch at R; files untouched. Answers
   the folders re-made; a repeat changes nothing. No trysnap ref or a parentless T: refused, naming the folder;
   next step: copy out anything wanted, remove it by hand. The cli runs it first, then reads folder_saved_state for every
-  attempt, then calls keep or drop_attempts. A re-made attempt is ordinary and may be kept. keep and drop_attempts
+  attempt, then calls keep_set_aside or drop_attempts_set_aside. A re-made attempt is ordinary and may be kept. Both
   refuse an orphan they still meet (OrphanAttempt, naming it), before anything is touched.
-- `remove` of a request folder refuses while a try branch or attempt folder of that request remains
-  (AttemptsRemain), next step keep or drop_attempts.
+- `remove_set_aside` of a request folder refuses while a try branch or attempt folder of that request remains
+  (AttemptsRemain), next step keep or drop the attempts (SPEC-cli 05).
 - `attempts_left(git, zone, request) -> Result<Vec<String>, FolderError>` (ADR 0047, ADR 0049): what of the
   request's attempts remains, read as remove reads it. That is each try branch `refs/heads/try/<zone>/<request>/<k>`
   with a canonical k, by full name, then each attempt folder whose branch is gone (an orphan), by its path as
@@ -326,8 +325,8 @@ torn down are separate questions. Only the second removes anything, and only on 
   (`git worktree prune`, and gc's own run of it, which both sweep's maintenance and git's automatic gc start), and
   it cannot tell gone from unreachable. So make writes git's lock file, `locked` in the folder's git dir, holding
   `ccwuji folder` (gitrepository-layout's lock, the file `git worktree lock` writes), and git leaves a locked entry
-  alone. Every Wuji teardown (remove, sweep, keep, drop_attempts) deletes that file just before git removes the
-  worktree, and writes it back when git refuses. A folder made before this order has no lock file, and git may
+  alone. Every Wuji teardown (remove_set_aside, sweep, keep_set_aside, drop_attempts_set_aside) deletes that file
+  just before git removes the worktree, and writes it back when git refuses. A folder made before this order has no lock file, and git may
   prune it as before.
 - **remove** (WO-folders-5). Present: as before. Gone: no files remain to check, but the last snapshot may hold work
   the branch lacks (ADR 0074). When the snapshot ref exists and its tree differs from the branch tip's tree, remove
@@ -368,7 +367,7 @@ torn down are separate questions. Only the second removes anything, and only on 
   branch, now with no worktree, goes in the next sweep as before.
 - **Set aside** (ADR 0069). Deleting a folder's files takes as long as the folder is large, so step 3 never
   deletes a present folder's files under the op log's lock, in remove_set_aside, keep_set_aside and
-  drop_attempts_set_aside alike (the plain forms remove in place, as before, until they go: WO-folders-5). In the step,
+  drop_attempts_set_aside alike. In the step,
   before anything moves:
   - git's refusals are asked first, since git asks none of them of a folder that is no longer there. A folder with
     changes against its commit (gitio status_paths: any changed, untracked or conflicted path) is refused, naming
@@ -402,9 +401,10 @@ torn down are separate questions. Only the second removes anything, and only on 
 - **A refused step.** A step that fails comes back as its own error (git's refusal as Git, the lock file's
   write-back as Io), with nothing moved. The step gives the op log Git and Io as they are and every other
   FolderError (MoveRefused among them) as OplogError::StepRefused with the error's text (SPEC-oplog WO-oplog-1,
-  ADR 0065), here and in move_folder's step (WO-folders-4), so the failed record's why is the refusal itself. A failed op whose result is StepRefused, wherever folders reads one
-  (remove, sweep_refs, keep, drop_attempts), is FolderError::StepRefused { why }, shown as
-  `refused by its step: <why>`, never RefMoved, since no ref moved.
+  ADR 0065), here and in move_folder's step (WO-folders-4), so the failed record's why is the refusal itself. A
+  failed op whose result is StepRefused, wherever folders reads one (remove_set_aside, sweep_refs, keep_set_aside,
+  drop_attempts_set_aside), is FolderError::StepRefused { why }, shown as `refused by its step: <why>`, never
+  RefMoved, since no ref moved.
 - **Tests.**
   - ZUT: presence as data (the root's lstat answer, the walk up, the record's volume; each case's answer and why);
     the record with and without a volume; the teardown's values; the set-aside path from a root and a name, and the

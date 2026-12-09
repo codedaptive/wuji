@@ -1,0 +1,54 @@
+name: Install check
+
+# Runs install.sh from the ref it runs on, on Linux x86_64 and arm64, with no
+# minisign on the path, against a published release. It installs into a
+# throwaway HOME and publishes nothing.
+#
+# A manual run needs this file on the default branch; a push to the branch
+# `ci/install-check` runs it from that branch before then.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release tag to install'
+        type: string
+        default: v0.9.3
+  push:
+    branches:
+      - ci/install-check
+
+permissions:
+  contents: read
+
+jobs:
+  install-linux:
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-22.04
+          - arch: arm64
+            runner: ubuntu-22.04-arm
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+      - name: Run install.sh with no minisign on the path
+        env:
+          CCWUJI_VERSION: ${{ github.event.inputs.version || 'v0.9.3' }}
+        run: |
+          set -eu
+          if command -v minisign >/dev/null 2>&1; then
+            echo "minisign is on the path; this check needs it absent" >&2
+            exit 1
+          fi
+          uname -sm
+          export HOME="$RUNNER_TEMP/home"
+          export CCWUJI_INSTALL_DIR="$RUNNER_TEMP/inst"
+          export CCWUJI_BIN_DIR="$RUNNER_TEMP/bin"
+          mkdir -p "$HOME"
+          sh ./install.sh
+          "$CCWUJI_BIN_DIR/ccwuji" --version

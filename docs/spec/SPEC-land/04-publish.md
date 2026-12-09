@@ -5,14 +5,8 @@
 `RemoteBehind {found, expected}` (`found` None: the remote has no origin branch) or `RemoteDiverged {found,
 expected}` (step 1, ADR 0059). `PublishRecordedError` is `Publish(PublishError)` or `PushNotRecorded {op_id,
 pushed}` ("A push not recorded" below). Push on or off (below); a None rule is NoRule before anything is read
-(10-evidence). It is the entry point cli calls for publish (ADR 0059, the names as built).
-- publish_with_push_judged, with the same arguments and answers, has every error as PublishError, a push not
-  recorded included, as PublishError::Oplog. It is the form cli calls until cli moves to the recorded form. Then
-  it has no caller and goes as dead code, and the recorded form keeps its `_recorded` name, which cli calls, as the
-  settling forms keep theirs (01).
-- publish_checked and publish_with_push_checked, the entry points before them, which answer a remote away from
-  expected without judging it, have no caller in cli and go as dead code, and so does the path that does not
-  judge, which only they take. The unchecked publish and publish_with_push are gone.
+(10-evidence). It is land's one publish entry point, the one cli calls (ADR 0059, the names as built); every
+  earlier form is gone.
 - From the landing state: expected = origin_at_start, new = integration.
 - **Evidence** (10-evidence.md, ADR 0031): before step 1, `new` missing a name of the rule's `publish` list, or a
   member squash missing a `land` name, is answered `EvidenceMissing {commit, names}`: nothing pushed, nothing

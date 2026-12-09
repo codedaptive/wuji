@@ -354,6 +354,13 @@ Their git commands and runner rules now say how ccvcslib answers, and gitio no l
 | range_diff_ranges(base1, tip1, base2, tip2) | `range-diff --no-color <base1>..<tip1> <base2>..<tip2>` (two ranges with their own bases; WO-gitio-15) | text |
 | trailers | `interpret-trailers --no-divider --parse` / `--trailer k=v` | Vec<(key, value)> / message |
 | changed_files | `diff --name-only -z --no-renames <a> <b> --` | Vec<path> |
+| merge_attr(source, paths) (ADR 0080) | `check-attr --source=<commit> -z merge -- <paths>` | Vec<(path, Option<value>)>: None for unspecified or unset |
+- **Keeping the current side for lock files** (ADR 0080). merge_tree and replay each gain a form that runs git with
+  `-c merge.wuji-regenerate.driver=true -c merge.mortar-regenerate.driver=true` before the subcommand. Every other
+  argument and answer is unchanged, and the forms without it stay. Only join's request merges call these forms
+  (SPEC-join WO-join-5). The config is given per run and never written. Both forms and merge_attr are asks to
+  team-ccvcslib, as other new git questions are (ADR 0003). gitio pins the ccvcslib tag that answers them, and
+  join builds on them after that pin.
 - Every operation passes `--end-of-options` before caller-supplied revisions and `--` before paths, so no argument
   is read as an option. Where this column and Returns differ, Returns governs; flags that make it true are in scope.
 - The replay fallback (merge-tree + commit-tree per commit) is join's, not gitio's.

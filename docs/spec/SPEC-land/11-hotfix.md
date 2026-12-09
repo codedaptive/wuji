@@ -12,19 +12,15 @@ no place in a batch and waits for none. Which checks a hotfix needs, and who may
 - The guard lets origin move forward to a commit for which every item of the rule's `publish` list holds, or every
   item of its `hotfix` list (06).
 
-## publish_hotfix_checked
-`publish_hotfix_checked(git, refs, actor, push, rule: Option<&EvidenceRule>, hotfix_rule: Option<&HotfixRule>,
-hotfix: &Oid) -> Result<CheckedPublish<HotfixOutcome>, PublishError>`. The caller holds lock `land` and has run
-recover. `HotfixOutcome` is `Published {origin, integration_followed,
-pushed}`, `OriginMoved {found}` or `NotOnOrigin {parents, origin}`. CheckedPublish's NoRule, EvidenceMissing and
-OriginUnevidenced are as publish's (10). The entry point cli calls takes `catch_up` too and answers step 1's
-judging beside that answer, as publish's PublishJudged does (04, ADR 0059), the names as built:
-`publish_hotfix_recorded(git, refs, actor, push, catch_up, rule, hotfix_rule, hotfix) -> Result<HotfixJudged,
-PublishRecordedError>`. `HotfixJudged` is `Checked(CheckedPublish<HotfixOutcome>)`, `RemoteBehind {found,
-expected}` or `RemoteDiverged {found, expected}`, `expected` being O. PublishRecordedError is publish's (04 "A
-push not recorded"). publish_hotfix_checked does not judge and answers a push not recorded as PublishError::Oplog.
-It is the form cli calls until cli moves to publish_hotfix_recorded. Then it has no caller and goes as dead code,
-and the recorded form keeps its name.
+## publish_hotfix_recorded
+`publish_hotfix_recorded(git, refs, actor, push, catch_up, rule: Option<&EvidenceRule>, hotfix_rule:
+Option<&HotfixRule>, hotfix: &Oid) -> Result<HotfixJudged, PublishRecordedError>`, the one hotfix entry point, which
+cli calls (the names as built; the earlier form is gone). The caller holds lock `land` and has run recover.
+`HotfixJudged` is `Checked(CheckedPublish<HotfixOutcome>)`, `RemoteBehind {found, expected}` or `RemoteDiverged
+{found, expected}`, `expected` being O: step 1's judging, as publish's PublishJudged (04, ADR 0059).
+`HotfixOutcome` is `Published {origin, integration_followed, pushed}`, `OriginMoved {found}` or `NotOnOrigin
+{parents, origin}`. CheckedPublish's NoRule, EvidenceMissing and OriginUnevidenced are as publish's (10).
+PublishRecordedError is publish's (04 "A push not recorded").
 - **Read.** The local origin branch O, integration, the landing state and the hotfix's parents.
   - Local origin already at the hotfix: the repeat of a run whose step 2 ran. It finishes as publish's repeat does
     (its push intent closed Done: pushed; none: a push-off run) and answers Published.

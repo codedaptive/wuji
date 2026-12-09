@@ -72,8 +72,7 @@ reviews, then records that it did, and Wuji refuses to move the protected branch
 
 ## Where it is checked
 - **The checked entries.** `land_batch_checked` answers `EvidenceChecked<T>::{Done(T) | NoRule | EvidenceMissing
-  {commit, names}}`; `publish_with_push_judged_recorded` (push on or off), and publish_with_push_judged until cli
-  moves to it, answer, inside their `Checked` (04),
+  {commit, names}}`; `publish_with_push_judged_recorded` (push on or off) answers, inside its `Checked` (04),
   `CheckedPublish<T>::{Done(T) | NoRule | EvidenceMissing {commit, names} | OriginUnevidenced {found, names}}`.
   Each takes `rule: Option<&EvidenceRule>`: None (no `evidence` key) is NoRule before anything is read. `names` are
   the items that do not hold, as written, in the rule's order (a "missing name" below is such an item). cli calls
