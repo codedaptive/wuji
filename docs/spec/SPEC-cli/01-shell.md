@@ -116,7 +116,7 @@
 | 2 | usage or configuration: the command line could not be read, the command ran outside a git repository (not-a-repository), or the config or guard.json it needs is missing (no-config, no-guard-config) or cannot be read (bad-config) |
 | 3 | refused: the text says why, who owns it, what to do (a worktree with no folder record is not-a-folder) |
 | 4 | busy: a lock is held or a landing is in flight; repeat later |
-| 5 | failure: git or the disk failed; nothing half-done is left, repeat is safe |
+| 5 | failure: git or the disk failed; repeat is safe. Nothing half-done is left, except that git failing inside the op log may leave an op's intent open, which the repeat's recover finishes or rolls back (SPEC-oplog) |
 
 ## Operation key
 - `--key` is passed to oplog as the op key. Without it the cli derives one from the verb, the folder and the

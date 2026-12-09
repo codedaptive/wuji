@@ -4,6 +4,14 @@
 - Pushes every `refs/heads/zone/*`, `refs/heads/req/*`, `refs/wuji/snap/*` and `refs/wuji/squash/*` to
   `refs/wuji-backup/<host>/<same path>` on the remote, forced (the backup mirrors; it is nobody's history).
   A ref gone locally is deleted from the backup. Refs already equal are not pushed.
+- First, on every run (one with nothing to push too), a backup closes any open land-backup intent of this host
+  from what it reads on the remote: Done when every named ref is at its new value (a deleted ref: absent),
+  otherwise Failed{refs}. It never pushes to repair them: the backup mirrors again. A killed backup whose pushes
+  all landed leaves nothing to push, so a settle tied to opening a new intent would leave it open for good.
+- Then the push runs inside a remote intent opened through oplog's remote-intent entry point (WO-oplog-13); backup
+  closes it with close_intent from the push's answer. The intent names each pushed ref as a RefMove; a delete's
+  `new` is git's null id (all zeros, as RefMove already carries a delete and as git's pre-push shows one). A run
+  with nothing to push opens no intent.
 - Never touches the remote's origin or integration branch; the guard's pre-push allows the backup namespace.
 
 ## restore_backup(git, refs, host, actor) -> Vec<ref>
@@ -13,4 +21,6 @@
 
 ## Tests
 ZUT: the push/delete/skip plan from two ref lists. RIT (Nagatha): backup then a fresh store restores every ref;
-a second backup pushes nothing.
+a second backup pushes nothing. ZIT (land): an open backup intent whose refs all reached the remote (a deleted
+one absent) closes Done on the next backup, also when that backup has nothing to push; one with a ref short closes Failed{that ref} and the
+next backup pushes by its own plan, no repair push; recover leaves an open backup intent open.

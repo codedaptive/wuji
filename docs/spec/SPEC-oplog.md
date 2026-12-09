@@ -57,8 +57,18 @@ Depends on gitio only.
   `close_intent(op_id, Done | Failed{refs})` lets the caller who read the remote close it, once.
 - Each record is one write(); a torn last line (a kill mid-write) is skipped and listed by recover; any other
   unreadable line is refused.
-- The log takes no lock of its own: the command layer holds `join-<zone>` or `land` (WO-oplog-3) around
-  recover and apply. The rename's refs step holds `rename` and settles only its own kind's intents (below).
+- The command layer holds `join-<zone>` or `land` (WO-oplog-3) around recover and apply. The rename's refs step
+  holds `rename` and settles only its own kind's intents (below).
+- **The log's own lock, `oplog`** (ADR 0055). Commands under different locks share one log, so recover under one
+  lock could settle an intent another lock's apply has open, between its intent and its transaction, as not moved;
+  the guard hook then finds no open intent and refuses the move. So every writer of the log holds the lock `oplog`
+  (WO-oplog-3) from its first record to its last: apply (and the protected and with-step forms, step included) from
+  the intent through the closing record; the remote intent's open and close_intent; the lock-takeover op; and
+  recover for its whole pass. `oplog` is always taken last and held while no other lock is taken, so it never
+  deadlocks with `join-<zone>`, `land`, `rename` or `folders`. Readers take no lock: history, open_intent and the
+  guard hook, which runs inside apply's transaction while apply holds `oplog`, never run recover and never take
+  it. A held `oplog` is waited for, as a short bounded retry (its bound the oplog lane's), and only past that bound
+  refused as any held lock is; a dead holder is taken over as WO-oplog-3 says.
 - Reading: `history(filter by ref | key | actor)`.
 - Lock takeovers: WO-oplog-3's acquire returns the previous holder; this order writes the takeover as an op
   (kind `lock-takeover`, actor = the new holder, reason naming the old pid, host and key).
@@ -78,8 +88,9 @@ Depends on gitio only.
 - `<git-common-dir>/wuji/locks/<name>.lock`, holding pid, host, op key, time. Exclusive create: the record
   is written to a create_new temp file in the locks dir and published with link(2), which fails if the name exists;
   the lock is never seen empty.
-- Names: `join-<zone>` (one per zone), `land` (one), `rename` (one; the rename's move, below) and `folders` (one per
-  store: folders are made one at a time, SPEC-folders §WO-folders-1). Held lock: refusal says who holds it and since
+- Names: `join-<zone>` (one per zone), `land` (one), `rename` (one; the rename's move, below), `folders` (one per
+  store: folders are made one at a time, SPEC-folders §WO-folders-1) and `oplog` (one; the log's writers,
+  WO-oplog-1, ADR 0055). Held lock: refusal says who holds it and since
   when.
 - **One lock, one file, whatever the spelling** (ADR 0046). A lock
   is keyed on its file's real identity, never on a path's text. Each lock is one file in the store's own locks
