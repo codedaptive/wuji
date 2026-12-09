@@ -230,8 +230,8 @@ fn folder_is_a_harness_verb_under_the_join_lock_that_needs_the_config() {
     assert_eq!(
         folder.usage,
         "ccwuji folder (zone <zone> <path> [--start <commit>] | request <zone> <request> <path> --paths <path>... \
-         [--with <zone>|<zone>/<request>]... | remove <path> | attempts <n> <dir> | keep <k> | drop | refresh <zone \
-         folder path> [--with <zone>]... | release <request folder path> | widen <folder path> <path>... | narrow \
+         [--with <zone>|<zone>/<request>]... | remove <path> [--drop] | attempts <n> <dir> | keep <k> | drop | refresh \
+         <zone folder path> [--with <zone>]... | release <request folder path> | widen <folder path> <path>... | narrow \
          <folder path>) --actor <name> [--key <operation key>] [--json]"
     );
 }

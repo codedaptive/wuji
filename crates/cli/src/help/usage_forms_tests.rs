@@ -12,7 +12,7 @@ fn folder_has_ten_forms() {
             "ccwuji folder zone <zone> <path> [--start <commit>] --actor <name> [--key <operation key>] [--json]",
             "ccwuji folder request <zone> <request> <path> --paths <path>... [--with <zone>|<zone>/<request>]... \
              --actor <name> [--key <operation key>] [--json]",
-            "ccwuji folder remove <path> --actor <name> [--key <operation key>] [--json]",
+            "ccwuji folder remove <path> [--drop] --actor <name> [--key <operation key>] [--json]",
             "ccwuji folder attempts <n> <dir> --actor <name> [--key <operation key>] [--json]",
             "ccwuji folder keep <k> --actor <name> [--key <operation key>] [--json]",
             "ccwuji folder drop --actor <name> [--key <operation key>] [--json]",
