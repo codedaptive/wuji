@@ -2,6 +2,7 @@
 //! The context is built by hand and cwd does not exist.
 
 use std::path::Path;
+use std::time::Duration;
 
 use super::run_stats;
 use crate::args::{find_verb, ParsedArgs};
@@ -31,6 +32,7 @@ fn stats_rejects_log_filters_before_reading_config() {
             folder: None,
             config: None,
             protected: Vec::new(),
+            folders_wait: Duration::ZERO,
         };
         let report = run_stats(&context, Path::new("/nonexistent/wuji-run-stats-zut"));
         let result = std::panic::catch_unwind(|| {

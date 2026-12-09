@@ -1,5 +1,5 @@
 //! run_need: a wrong argument count is need's usage (exit 2), answered at run_need.rs's argument check before any
-//! lock, folders::need or git write. A missing zone branch is need's refusal (exit 3, missing_branch_report's
+//! lock, folders::need_waiting or git write. A missing zone branch is need's refusal (exit 3, missing_branch_report's
 //! wording) before need writes its record, cone or refs. need's next step reads only what status_next needs, so an
 //! unreadable record of another folder (read for status's overlaps) does not turn a completed need into a failure.
 //! The ccwuji binary runs as a child in a throwaway repository, reaching folders, gitio and

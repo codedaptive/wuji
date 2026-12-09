@@ -8,7 +8,8 @@ use std::{fs, os::unix::fs::PermissionsExt, path::Path};
 use crate::{guard_fixture::Guard, json::check};
 
 #[cfg(unix)]
-const NEXT: &str = "move the repository's own hooks to their own folder, then ccwuji guard install --actor <name> --chain <that folder>";
+const NEXT: &str = "move the repository's own hooks to their own folder, then ccwuji guard install --actor <name> \
+    --chain <that folder>";
 
 #[cfg(unix)]
 fn script(path: &Path, body: &str) {
@@ -149,19 +150,24 @@ fn refusal(case: &str) {
             "guard", 3, if case == "foreign" { "foreign-hook" } else { "refused" });
         match case {
             "foreign" => {
-                assert!(report.strings("lines").contains(&format!("{} is a hook Wuji did not write; Wuji never overwrites one", pre_push.display())));
+                assert!(report.strings("lines").contains(&format!(
+                    "{} is a hook Wuji did not write; Wuji never overwrites one", pre_push.display())));
                 assert!(report.strings("lines").contains(&"nothing was written".to_string()));
                 assert_eq!(report.text("owner"), "the repository's own hooks");
                 assert_eq!(report.text("next"), NEXT);
             }
             "relative" => {
-                assert!(report.strings("lines").contains(&"core.hooksPath is \"myhooks\", not an absolute path: git resolves a relative hooks path in each folder, so one install cannot guard them all".to_string()));
+                assert!(report.strings("lines").contains(&"core.hooksPath is \"myhooks\", not an absolute path: git \
+                    resolves a relative hooks path in each folder, so one install cannot guard them all".to_string()));
                 assert!(report.strings("lines").contains(&"nothing was written".to_string()));
                 assert_eq!(report.text("owner"), "the repository's git config");
-                assert_eq!(report.text("next"), "set core.hooksPath to an absolute folder, then ccwuji guard install --actor <name> --chain myhooks");
+                assert_eq!(report.text("next"), "set core.hooksPath to an absolute folder, then ccwuji guard install \
+                    --actor <name> --chain myhooks");
             }
             _ => {
-                assert!(report.strings("lines").contains(&format!("the chain .git/hooks is the guard's hooks folder {}, so Wuji's hooks would run themselves", g.f.common.join("hooks").display())));
+                assert!(report.strings("lines").contains(&format!(
+                    "the chain .git/hooks is the guard's hooks folder {}, so Wuji's hooks would run themselves",
+                    g.f.common.join("hooks").display())));
                 assert!(report.strings("lines").contains(&"nothing was written".to_string()));
                 assert_eq!(report.text("owner"), "the repository's own hooks");
                 assert_eq!(report.text("next"), NEXT);

@@ -5,7 +5,7 @@ use super::refusal_parts;
 /// Who may move a guarded ref, as the guard names it (land/src/guard/guard_owner.rs).
 const OWNER: &str = "the landing surface: ccwuji land and ccwuji publish";
 
-/// What to do instead, as land's guard_decide_with_hotfix says it for a move on integration or origin.
+/// What to do instead, as land's guard_decide_with_packs says it for a move on integration or origin.
 const NEXT: &str = "bring your work in with `ccwuji join`, or ask for a landing";
 
 /// True when refusal_parts reads `why` exactly, the guard's owner and its next from `output`.

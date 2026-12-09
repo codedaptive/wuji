@@ -8,9 +8,11 @@
 //! (adr47_cut_open_request_and_join_own_commits), and a gone request partner read as its zone's tip
 //! (adr47_cut_gone_request_as_zone).
 
+use std::time::Duration;
+
 use ::join::{make_partner_merge, partner_side, AsZone, JoinRunError, Partner, PartnerMerge, PartnerName};
 use folders::plan::zone_branch;
-use folders::{make_request_folder_on, FolderError, FolderRecord, FolderSetup};
+use folders::{make_request_folder_on_waiting, FolderError, FolderRecord, FolderSetup};
 
 use super::{folder_error_report, partner_conflict_report};
 use crate::report::{failure_report, Report};
@@ -22,15 +24,16 @@ const VERB: &str = "folder";
 /// order: a zone partner's zone tip, a request partner's branch tip, or its zone's tip when it has joined or gone,
 /// which the answer names in AsZone. A missing zone branch is ZoneBranchMissing naming `zone/<name>`, as folders
 /// names it. Merges them with join's make_partner_merge and makes the folder on the merge with
-/// make_request_folder_on, recording the partners the merge kept, each with its request (join drops a partner the
-/// zone already holds). A conflict is partner_conflict_report's refusal and join's error failure_report, both
-/// before anything is made.
+/// make_request_folder_on_waiting, waiting up to `folders_wait` for a held `folders` lock (then busy, exit 4),
+/// recording the partners the merge kept, each with its request (join drops a partner the zone already holds). A
+/// conflict is partner_conflict_report's refusal and join's error failure_report, both before anything is made.
 pub(crate) fn cut_on_partners(
     setup: &FolderSetup,
     zone: &str,
     request: &str,
     paths: &[String],
     partners: &[PartnerName],
+    folders_wait: Duration,
 ) -> Result<(FolderRecord, Vec<AsZone>), Report> {
     let refused = |error: FolderError| folder_error_report("request", &error);
     let branch = zone_branch(zone).map_err(|error| refused(FolderError::Plan(error)))?;
@@ -58,7 +61,8 @@ pub(crate) fn cut_on_partners(
         Ok(PartnerMerge::Conflicted { zone: partner, files }) => Err(partner_conflict_report(zone, &partner, &files)),
         Ok(PartnerMerge::Merged(base)) => {
             let base = recorded_base_of(&base);
-            Ok((make_request_folder_on(setup, zone, request, paths, &base).map_err(refused)?, as_zone))
+            let made = make_request_folder_on_waiting(setup, zone, request, paths, &base, folders_wait);
+            Ok((made.map_err(refused)?, as_zone))
         }
     }
 }

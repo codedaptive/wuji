@@ -1,4 +1,4 @@
-use std::fs;
+use std::{fs, path::Path};
 
 use crate::{json, require_none_rule::require_none_rule, support::{raw, Fixture, ZONE}};
 use gitio::{Git, Oid};
@@ -76,8 +76,9 @@ fn hotfix_landing_in_flight_stays() {
     let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
     oplog::with_lock(&f.git, &f.common, &LockName::Land, "setup", &KillPidProbe, || {
         oplog::recover(&f.git, &f.common).unwrap();
-        let SquashAnswer::Made(squash) = land::squash_with_commit_hooks(&f.git, &refs, "core", "setup", None).unwrap() else { panic!("no squash") };
-        land::land_batch_checked(&f.git, &refs, &squash, "setup", Some(&require_none_rule())).unwrap();
+        let none = &join::Receipts(&|_: &Path| false);
+        let SquashAnswer::Made(squash) = land::squash_with_commit_hooks_settling(&f.git, &refs, "core", "setup", None, none).unwrap().answer else { panic!("no squash") };
+        land::land_batch_checked_settling(&f.git, &refs, &squash, "setup", Some(&require_none_rule()), none).unwrap();
         Ok::<_, std::io::Error>(())
     }).unwrap();
     let integration = f.git.read_ref(INTEGRATION).unwrap();

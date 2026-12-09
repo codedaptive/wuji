@@ -1,5 +1,5 @@
 //! The report of an op log refusal: the op log's own lock is lock_report's, so a held lock is busy without the op log's text.
-//! Shell API: locked_act and locked_pair_act call it for recover's and the op log's errors.
+//! Shell API: locked_act_waiting and locked_pair_act call it for recover's and the op log's errors.
 
 use oplog::OplogError;
 

@@ -2,6 +2,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use gitio::Version;
 
@@ -29,7 +30,12 @@ fn below_floor_refuses_before_reading_folder() {
         folder_calls.set(folder_calls.get() + 1);
         Err(ContextError::NotAFolder { toplevel: path.to_path_buf() })
     };
-    let io = ShellIo { read_version: &read_version, move_old_state: &move_old_state, read_folder: &read_folder };
+    let io = ShellIo {
+        read_version: &read_version,
+        move_old_state: &move_old_state,
+        read_folder: &read_folder,
+        folders_wait: Duration::ZERO,
+    };
     let error = below_floor();
 
     let (report, json) = run_in(&["status".to_string()], cwd, &io);
@@ -59,7 +65,12 @@ fn floor_version_proceeds_to_folder_read() {
         folder_calls.set(folder_calls.get() + 1);
         Err(ContextError::NotAFolder { toplevel: path.to_path_buf() })
     };
-    let io = ShellIo { read_version: &read_version, move_old_state: &move_old_state, read_folder: &read_folder };
+    let io = ShellIo {
+        read_version: &read_version,
+        move_old_state: &move_old_state,
+        read_folder: &read_folder,
+        folders_wait: Duration::ZERO,
+    };
     let error = ContextError::NotAFolder { toplevel: cwd.to_path_buf() };
 
     let (report, json) = run_in(&["status".to_string()], cwd, &io);
@@ -89,7 +100,12 @@ fn unreadable_version_refuses_before_reading_folder() {
         folder_calls.set(folder_calls.get() + 1);
         Err(ContextError::NotAFolder { toplevel: path.to_path_buf() })
     };
-    let io = ShellIo { read_version: &read_version, move_old_state: &move_old_state, read_folder: &read_folder };
+    let io = ShellIo {
+        read_version: &read_version,
+        move_old_state: &move_old_state,
+        read_folder: &read_folder,
+        folders_wait: Duration::ZERO,
+    };
     let error = Version::parse(b"not git\n").unwrap_err();
 
     let (report, json) = run_in(&["status".to_string()], cwd, &io);
@@ -119,7 +135,12 @@ fn help_skips_both_reads_and_reports_no_runner() {
         folder_calls.set(folder_calls.get() + 1);
         Err(ContextError::NotAFolder { toplevel: path.to_path_buf() })
     };
-    let io = ShellIo { read_version: &read_version, move_old_state: &move_old_state, read_folder: &read_folder };
+    let io = ShellIo {
+        read_version: &read_version,
+        move_old_state: &move_old_state,
+        read_folder: &read_folder,
+        folders_wait: Duration::ZERO,
+    };
 
     let (report, json) = run_in(&["help".to_string()], cwd, &io);
 
@@ -186,7 +207,12 @@ fn a_store_verb_moves_the_old_state_between_the_floor_and_the_folder() {
             log.borrow_mut().push("folder".to_string());
             Err(ContextError::NotAFolder { toplevel: path.to_path_buf() })
         };
-        let io = ShellIo { read_version: &read_version, move_old_state: &move_old_state, read_folder: &read_folder };
+        let io = ShellIo {
+            read_version: &read_version,
+            move_old_state: &move_old_state,
+            read_folder: &read_folder,
+            folders_wait: Duration::ZERO,
+        };
 
         let (report, _) = run_in(&["status".to_string()], cwd, &io);
 
@@ -212,7 +238,12 @@ fn setup_and_hook_verbs_never_move_the_old_state() {
             folder_calls.set(folder_calls.get() + 1);
             Err(ContextError::NotAFolder { toplevel: path.to_path_buf() })
         };
-        let io = ShellIo { read_version: &read_version, move_old_state: &move_old_state, read_folder: &read_folder };
+        let io = ShellIo {
+            read_version: &read_version,
+            move_old_state: &move_old_state,
+            read_folder: &read_folder,
+            folders_wait: Duration::ZERO,
+        };
 
         let (report, _) = run_in(&[verb.to_string(), "--actor".to_string(), "a".to_string()], cwd, &io);
 

@@ -1,5 +1,6 @@
 use crate::{json::check, support::*};
 use std::fs;
+use std::time::Duration;
 
 #[test]
 fn save_hook_refusals_with_and_without_formatter() {
@@ -97,7 +98,8 @@ fn attempt_save_uses_trysnap_and_keeps_request_branch_snapshot_and_change_id() {
     let snap = f.git.read_ref(SNAP).unwrap();
     let attempts = f.root.join("attempts");
     oplog::recover(&f.git, &f.common).unwrap();
-    folders::make_attempts(&setup(&f.git, &attempts), "core", "task", &["src".into(), "sub".into()], 1).unwrap();
+    folders::make_attempts_waiting(&setup(&f.git, &attempts), "core", "task", &["src".into(), "sub".into()], 1,
+        Duration::ZERO).unwrap();
     let path = attempts.join("try-1"); write(&path, "src/file", b"attempt saved output\n");
     let report = check(f.command(&path, &["--json", "save", "Save attempt"]).output().unwrap(), "save", 0, "saved");
     let attempt = f.git.read_ref("refs/heads/try/core/task/1").unwrap().unwrap();

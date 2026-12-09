@@ -1,5 +1,5 @@
-//! hooked_squash_error_report: the report of ccwuji squash when land's squash_with_commit_hooks refused, in the cli's
-//! words.
+//! hooked_squash_error_report: the report of ccwuji squash when land's squash_with_commit_hooks_settling refused, in
+//! the cli's words.
 
 use land::HookedCommitSquashError;
 

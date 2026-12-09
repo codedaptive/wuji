@@ -1,4 +1,5 @@
-//! integration_move_lock_report: a held op log lock is busy naming the holder, `done` first; any other error is None.
+//! integration_move_lock_report: a held op log or folders lock is busy naming the holder, `done` first; any other error
+//! is None.
 //! Unit tests: lock::scoped_lock_report is pure and used directly.
 
 use std::path::PathBuf;
@@ -9,36 +10,49 @@ use oplog::{LockError, LockRecord, OplogError};
 use super::integration_move_lock_report;
 use crate::report::{ExitCode, OutValue, Report};
 
-#[test]
-fn only_a_lock_on_the_op_log_is_reported() {
-    let held = FolderError::Oplog(OplogError::Lock(LockError::Held {
-        path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
+fn held(path: &str) -> LockError {
+    LockError::Held {
+        path: PathBuf::from(path),
         holder: LockRecord { pid: 4242, host: "build-7".to_string(), key: "land-c3d4".to_string(), since: 1_763_100_000 },
         removed_guards: Vec::new(),
-    }));
+    }
+}
+
+fn busy(line: &str) -> Option<Report> {
+    Some(Report {
+        verb: "publish".to_string(),
+        exit: ExitCode::Busy,
+        outcome: "busy".to_string(),
+        lines: vec!["integration is back at 1111111".to_string(), line.to_string()],
+        owner: Some("pid 4242 on build-7".to_string()),
+        next: "repeat the same command later".to_string(),
+        fields: vec![
+            ("holder_pid".to_string(), OutValue::Number(4242)),
+            ("holder_host".to_string(), OutValue::Text("build-7".to_string())),
+            ("holder_key".to_string(), OutValue::Text("land-c3d4".to_string())),
+            ("since".to_string(), OutValue::Number(1_763_100_000)),
+        ],
+    })
+}
+
+#[test]
+fn only_a_lock_refusal_is_reported() {
     let rows = vec![
         (
-            "held lock",
-            held,
-            Some(Report {
-                verb: "publish".to_string(),
-                exit: ExitCode::Busy,
-                outcome: "busy".to_string(),
-                lines: vec![
-                    "integration is back at 1111111".to_string(),
-                    "the lock /r/.git/wuji/locks/oplog.lock is held by pid 4242 on build-7 for op land-c3d4 since \
-                     1763100000 (unix seconds); the integration folder move did not run"
-                        .to_string(),
-                ],
-                owner: Some("pid 4242 on build-7".to_string()),
-                next: "repeat the same command later".to_string(),
-                fields: vec![
-                    ("holder_pid".to_string(), OutValue::Number(4242)),
-                    ("holder_host".to_string(), OutValue::Text("build-7".to_string())),
-                    ("holder_key".to_string(), OutValue::Text("land-c3d4".to_string())),
-                    ("since".to_string(), OutValue::Number(1_763_100_000)),
-                ],
-            }),
+            "held op log lock",
+            FolderError::Oplog(OplogError::Lock(held("/r/.git/wuji/locks/oplog.lock"))),
+            busy(
+                "the lock /r/.git/wuji/locks/oplog.lock is held by pid 4242 on build-7 for op land-c3d4 since \
+                 1763100000 (unix seconds); the integration folder move did not run",
+            ),
+        ),
+        (
+            "held folders lock",
+            FolderError::Lock(held("/r/.git/wuji/locks/folders.lock")),
+            busy(
+                "the lock /r/.git/wuji/locks/folders.lock is held by pid 4242 on build-7 for op land-c3d4 since \
+                 1763100000 (unix seconds); the integration folder move did not run",
+            ),
         ),
         ("not a lock", FolderError::NotSaved { path: PathBuf::from("/w/integration") }, None),
     ];

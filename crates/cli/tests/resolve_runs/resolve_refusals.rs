@@ -1,6 +1,7 @@
 use crate::{json::check, objects::assert_one_rebase, paused::Paused, support::*};
 use oplog::{KillPidProbe, LockName, LockRecord};
 use std::fs;
+use std::time::Duration;
 
 #[test]
 fn resolve_live_join_lock_is_exit_three_with_exact_holder_and_no_snapshot_or_state_changes() {
@@ -53,7 +54,8 @@ fn resolve_argument_is_exit_four_with_full_usage_and_no_lock_or_work() {
 fn real_attempt_folders_refuse_join_and_resolve_before_held_lock_recovery_or_snapshot() {
     let f = Fixture::new(); f.save_topic(); let attempts = f.root.join("attempts");
     oplog::recover(&f.git, &f.common).unwrap();
-    folders::make_attempts(&setup(&f.git, &attempts), "core", "task", &["src".into(), "sub".into()], 2).unwrap();
+    folders::make_attempts_waiting(&setup(&f.git, &attempts), "core", "task", &["src".into(), "sub".into()], 2,
+        Duration::ZERO).unwrap();
     let holder = LockRecord { pid: std::process::id(), host: oplog::host_name().unwrap(), key: "must-not-inspect-lock".into(), since: 456 };
     let held = oplog::acquire_lock(&f.common, &LockName::Join("core".into()), &holder, &KillPidProbe).unwrap();
     let lock = fs::read(f.lock_path()).unwrap();

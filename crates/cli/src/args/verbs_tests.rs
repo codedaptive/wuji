@@ -126,7 +126,10 @@ fn publish_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
     assert_eq!(publish.kind, VerbKind::Harness);
     assert_eq!(publish.lock, LockNeed::Land);
     assert!(publish.needs_config);
-    assert_eq!(publish.usage, "ccwuji publish [--no-push] --actor <name> [--key <operation key>] [--json]");
+    assert_eq!(
+        publish.usage,
+        "ccwuji publish [--no-push] [--catch-up] --actor <name> [--key <operation key>] [--json]"
+    );
 }
 
 #[test]

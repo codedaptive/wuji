@@ -17,13 +17,14 @@
 //! conflicting merge refused with its partner and files, nothing made (partner_cut_conflict_makes_nothing); a request
 //! partner recorded with its request, and one read as its zone's tip named (adr47_cut_*).
 //! Integration tests to write (not written here): a request branch already at another commit or
-//! checked out elsewhere, the cli's why and next; a folders lock held by a live pid, exit 4; free disk under the floor, exit 3
+//! checked out elsewhere, the cli's why and next; a folders lock held by a live pid past the bound, exit 4; free disk
+//! under the floor, exit 3
 //! with the cli's facts; a partner zone with no branch refused, nothing made.
 
 use std::path::Path;
 
 use ::join::PartnerName;
-use folders::{clone_build_dirs, make_request_folder, read_recorded_base, BuildDirClone, RequestPartner};
+use folders::{clone_build_dirs, make_request_folder_waiting, read_recorded_base, BuildDirClone, RequestPartner};
 use gitio::Git;
 use oplog::{KillPidProbe, LockName};
 
@@ -42,9 +43,10 @@ const VERB: &str = "folder";
 
 /// `path` is taken from `cwd` when relative. Under join-<zone> after recover (locked_act), with --key or
 /// op_key("folder-request", the folder) as the op key locked_act records with the lock (a repeat is answered by
-/// folders' own refill of the folder, not by the key): with no `partners`, folders' make_request_folder with `paths`
-/// (the --paths, then the root files) and the setup folder_setup_for gives for the actor; with partners,
-/// cut_on_partners' folder. Then, under the same lock and key, the config's build_dirs
+/// folders' own refill of the folder, not by the key): with no `partners`, folders' make_request_folder_waiting with
+/// `paths` (the --paths, then the root files) and the setup folder_setup_for gives for the actor; with partners,
+/// cut_on_partners' folder. Either waits up to `context.folders_wait` for a held `folders` lock, then is busy (exit
+/// 4), holding join-<zone> through the wait. Then, under the same lock and key, the config's build_dirs
 /// cloned into the folder from zone_folder_of's zone folder (none tried when build_dirs is empty). When
 /// zone_folder_of finds no zone folder, each configured dir is Refused with its why and nothing is copied. The report
 /// is folder_made_report's with build_output_lines' lines after its own and a last field build_output
@@ -75,10 +77,10 @@ pub fn run_folder_request(
     locked_act(&git, &common, &lock, &key, &KillPidProbe, VERB, || {
         let setup = folder_setup_for(&git, path.clone(), config, &context.actor);
         let (record, as_zone) = if partners.is_empty() {
-            let made = make_request_folder(&setup, zone, request, paths);
+            let made = make_request_folder_waiting(&setup, zone, request, paths, context.folders_wait);
             (made.map_err(|error| folder_error_report("request", &error))?, Vec::new())
         } else {
-            cut_on_partners(&setup, zone, request, paths, partners)?
+            cut_on_partners(&setup, zone, request, paths, partners, context.folders_wait)?
         };
         let clones = if config.build_dirs.is_empty() {
             Vec::new()

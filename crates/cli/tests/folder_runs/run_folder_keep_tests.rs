@@ -13,6 +13,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
+use std::time::Duration;
 
 use crate::support::{AmpleFreeDisk, Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
 use folders::plan::TRYSNAP_REF_PREFIX;
@@ -74,11 +75,11 @@ impl Fixture {
         let dir = repo.path.join("tries");
         let paths: Vec<String> = vec!["src/a".into(), "Cargo.toml".into()];
         oplog::recover(&git, &common).unwrap();
-        folders::make_request_folder(&setup(&git, &request), "core", "task", &paths).unwrap();
+        folders::make_request_folder_waiting(&setup(&git, &request), "core", "task", &paths, Duration::ZERO).unwrap();
         save(&repo.path, &tmp.0, &request, "Start the task");
         let request_tip = git.read_ref(REQUEST).unwrap().unwrap();
         oplog::recover(&git, &common).unwrap();
-        folders::make_attempts(&setup(&git, &dir), "core", "task", &paths, 2).unwrap();
+        folders::make_attempts_waiting(&setup(&git, &dir), "core", "task", &paths, 2, Duration::ZERO).unwrap();
         let mut tips = Vec::new();
         let mut trysnaps = Vec::new();
         for (k, content) in [(1, "one\n"), (2, "two\n")] {

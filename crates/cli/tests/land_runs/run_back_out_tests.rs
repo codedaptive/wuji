@@ -2,7 +2,9 @@
 //! files follow it and the squash ref stays; a repeat, and a repository where nothing landed, have nothing to back
 //! out; an extra word is a usage error (exit 2) with back-out's usage line as next and integration unmoved.
 //! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
-//! The squash and the landing are made in setup through land::squash_with_commit_hooks and land::land_batch_checked (under the fixtures' require-nothing rule) under the land lock.
+//! The squash and the landing are made in setup through land::squash_with_commit_hooks_settling and
+//! land::land_batch_checked_settling (with no receipts, under the fixtures' require-nothing rule) under the land
+//! lock.
 //! Tests to write (not written here):
 //! - the land lock held by a live pid: exit 4 (cli with oplog's locks);
 //! - without a config: exit 2, next ccwuji init (the shell's load_config);
@@ -78,18 +80,21 @@ fn integration_worktree(root: &Path, tmp: &TestRepo) -> PathBuf {
     folder
 }
 
-/// Zone a squashed through land::squash_with_commit_hooks, then landed through land::land_batch_checked under the fixtures' require-nothing rule, both under the land lock after recover,
-/// as the cli does; the landing is asserted to have fast-forwarded integration to the squash.
+/// Zone a squashed through land::squash_with_commit_hooks_settling, then landed through
+/// land::land_batch_checked_settling with no receipts and under the fixtures' require-nothing rule, both under the
+/// land lock after recover, as the cli does; the landing is asserted to have fast-forwarded integration to the
+/// squash.
 fn squash_and_land(root: &Path) -> Squash {
     let git = Git::new(root);
     let common = git.common_dir().unwrap();
     let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
+    let none = &join::Receipts(&|_: &Path| false);
     oplog::with_lock(&git, &common, &LockName::Land, "back-out-setup", &KillPidProbe, || {
         oplog::recover(&git, &common).unwrap();
-        let SquashAnswer::Made(squash) = land::squash_with_commit_hooks(&git, &refs, "a", "back-out-setup", None).unwrap() else {
+        let SquashAnswer::Made(squash) = land::squash_with_commit_hooks_settling(&git, &refs, "a", "back-out-setup", None, none).unwrap().answer else {
             panic!("setup squash was not made");
         };
-        let landed = land::land_batch_checked(&git, &refs, &squash, "back-out-setup", Some(&require_none_rule())).unwrap();
+        let landed = land::land_batch_checked_settling(&git, &refs, &squash, "back-out-setup", Some(&require_none_rule()), none).unwrap().answer;
         assert_eq!(landed, EvidenceChecked::Done(BatchLandAnswer::Landed { integration: squash.commit.clone() }));
         Ok::<_, std::io::Error>(squash)
     }).unwrap()

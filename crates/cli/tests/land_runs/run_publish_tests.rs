@@ -2,10 +2,11 @@
 //! removed; with no landing there is nothing to publish and the remote is untouched; a remote main someone else moved
 //! exits 3 origin-moved, with local main and integration on the commit found, the integration worktree's files at it
 //! and the squash ref kept; an extra word is a usage error (exit 2) with publish's usage line as next. --no-push is
-//! run_publish_no_push_tests'.
+//! run_publish_no_push_tests' and --catch-up is run_publish_catch_up_tests'.
 //! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
 //! A bare repository in a second throwaway directory is the remote; the squash and the landing are made in
-//! setup through land::squash_with_commit_hooks and land::land_batch_checked (under the fixtures' require-nothing rule) under the land lock.
+//! setup through land::squash_with_commit_hooks_settling and land::land_batch_checked_settling (under the
+//! fixtures' require-nothing rule, with a receipts matcher that matches nothing) under the land lock.
 //! Tests to write (not written here; the land lock held by a live pid is land_flow/landing.rs', an open push intent
 //! run_publish_no_push_tests', and acceptance step 1's checks 7, 9, 11 and 12 are tests/accept's):
 //! - without a config: exit 2, next ccwuji init (the shell's load_config);
@@ -26,7 +27,7 @@ use land::{BatchLandAnswer, EvidenceChecked, LandRefs, Squash, SquashAnswer};
 use oplog::{KillPidProbe, LockName};
 use testkit::{raw_git, raw_git_output, RawGitOpts, TestRepo};
 
-const USAGE: &str = "ccwuji publish [--no-push] --actor <name> [--key <operation key>] [--json]";
+const USAGE: &str = "ccwuji publish [--no-push] [--catch-up] --actor <name> [--key <operation key>] [--json]";
 const SQUASH_A: &str = "refs/wuji/squash/a";
 const X: &str = "x1\nx2\nx3\n";
 const X_ZONE: &str = "zone edit of x1\nx2\nx3\n";
@@ -95,18 +96,21 @@ fn exists(repo: &Path, refname: &str) -> bool {
     raw_git_output(repo, &["rev-parse", "-q", "--verify", refname], &RawGitOpts::default()).status.success()
 }
 
-/// Zone a squashed through land::squash_with_commit_hooks, then landed through land::land_batch_checked under the fixtures' require-nothing rule, both under the land lock after recover,
-/// as the cli does; the landing is asserted to have fast-forwarded integration to the squash.
+/// Zone a squashed through land::squash_with_commit_hooks_settling, then landed through
+/// land::land_batch_checked_settling with no receipts and under the fixtures' require-nothing rule, both under the
+/// land lock after recover, as the cli does; the landing is asserted to have fast-forwarded integration to the
+/// squash.
 fn squash_and_land(root: &Path) -> Squash {
     let git = Git::new(root);
     let common = git.common_dir().unwrap();
     let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
+    let none = &join::Receipts(&|_: &Path| false);
     oplog::with_lock(&git, &common, &LockName::Land, "publish-setup", &KillPidProbe, || {
         oplog::recover(&git, &common).unwrap();
-        let SquashAnswer::Made(squash) = land::squash_with_commit_hooks(&git, &refs, "a", "publish-setup", None).unwrap() else {
+        let SquashAnswer::Made(squash) = land::squash_with_commit_hooks_settling(&git, &refs, "a", "publish-setup", None, none).unwrap().answer else {
             panic!("setup squash was not made");
         };
-        let landed = land::land_batch_checked(&git, &refs, &squash, "publish-setup", Some(&require_none_rule())).unwrap();
+        let landed = land::land_batch_checked_settling(&git, &refs, &squash, "publish-setup", Some(&require_none_rule()), none).unwrap().answer;
         assert_eq!(landed, EvidenceChecked::Done(BatchLandAnswer::Landed { integration: squash.commit.clone() }));
         Ok::<_, std::io::Error>(squash)
     }).unwrap()

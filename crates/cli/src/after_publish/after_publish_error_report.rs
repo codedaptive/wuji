@@ -1,4 +1,4 @@
-//! land's after_publish refusals and failures in the cli's own words: land's, join's and
+//! land's after_publish_settling refusals and failures in the cli's own words: land's, join's and
 //! gitio's Display texts are never printed; only an error's refnames, zones and oids are. Every report carries
 //! SECOND: after_publish stops at a zone with the zones before it already moved.
 

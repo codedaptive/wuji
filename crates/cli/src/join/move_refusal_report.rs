@@ -17,9 +17,9 @@ const OWNER: &str = "this request's folder";
 /// are listed, and once they are out of the way the next join, resolve, save or undo finishes the move first, since
 /// the request branch already stands at the new tip. A branch at neither tip (BranchElsewhere) is exit 3
 /// "refused" with folder_error_why's line. Any other variant folder_refusal refuses is exit 3 "refused" with
-/// folder_error_why's lines and folder_refusal's next. The rest (Git, Oplog, DiskProbe, and Io and StepRefused, which
-/// folder_refusal makes failures) are fallback_report's report with `moved` and `before` ahead of its lines. Every refusal is owned by
-/// this request's folder.
+/// folder_error_why's lines and folder_refusal's next. The rest (Lock, Git, Oplog, DiskProbe, and Io and StepRefused,
+/// which folder_refusal makes failures) are fallback_report's report with `moved` and `before` ahead of its lines.
+/// Every refusal is owned by this request's folder.
 pub fn move_refusal_report(error: &FolderError, before: Vec<String>, moved: Option<&str>) -> Report {
     let mut lines = with_moved_first(moved, before);
     let next = match error {
@@ -61,15 +61,15 @@ pub fn move_refusal_report(error: &FolderError, before: Vec<String>, moved: Opti
     }
 }
 
-/// Oplog with a Lock (the op log's own lock, `oplog`) is scoped_lock_report's report: a held, taken-over or contended
-/// lock is busy (exit 4) naming the holder, its line ending "; the folder move did not run" (folders takes `oplog`
-/// before any file moves, so nothing of the folder moved); any other lock error is a failure with lock_report's text.
-/// Git and every other Oplog are failure_report with
+/// Lock (folders' own lock, `folders`) and Oplog with a Lock (the op log's own lock, `oplog`) are scoped_lock_report's
+/// report: a held, taken-over or contended lock is busy (exit 4) naming the holder, its line ending "; the folder move
+/// did not run" (a lock is refused before the step it guards, so nothing of the folder moved); any other lock error
+/// is a failure with lock_report's text. Git and every other Oplog are failure_report with
 /// the inner error's own text (gitio's and oplog's), DiskProbe with its path and reason. Every other variant (Io and
 /// StepRefused, which folder_refusal makes failures) is failure_report with folder_error_why's lines joined by "; ".
 fn fallback_report(error: &FolderError) -> Report {
     match error {
-        FolderError::Oplog(OplogError::Lock(lock)) => {
+        FolderError::Lock(lock) | FolderError::Oplog(OplogError::Lock(lock)) => {
             scoped_lock_report(VERB, lock, "the folder move did not run")
         }
         FolderError::Git(git) => failure_report(VERB, &git.to_string()),

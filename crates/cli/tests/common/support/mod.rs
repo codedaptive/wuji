@@ -42,6 +42,7 @@ use gitio::{Git, Oid};
 use oplog::{with_lock, HeldLockError, KillPidProbe, LockName};
 use std::{collections::BTreeMap, fs, path::{Path, PathBuf}, process::{Command, Output, Stdio}, sync::atomic::{AtomicU64, Ordering}};
 use testkit::{raw_git, RawGitOpts};
+use std::time::Duration;
 
 pub const REQUEST: &str = "refs/heads/req/core/task";
 pub const ZONE: &str = "refs/heads/zone/core";
@@ -58,9 +59,9 @@ impl Fixture {
         let (owned, git, base) = main_repo(); let root = owned.0.clone(); let common = git.common_dir().unwrap();
         let request = root.join("request"); let zone = root.join("zone"); let paths = zone_paths();
         oplog::recover(&git, &common).unwrap();
-        folders::make_zone_folder(&setup(&git, &zone), "core", &paths, Some(&base)).unwrap();
+        folders::make_zone_folder_waiting(&setup(&git, &zone), "core", &paths, Some(&base), Duration::ZERO).unwrap();
         oplog::recover(&git, &common).unwrap();
-        folders::make_request_folder(&setup(&git, &request), "core", "task", &paths).unwrap();
+        folders::make_request_folder_waiting(&setup(&git, &request), "core", "task", &paths, Duration::ZERO).unwrap();
         let init_args = configure_main(&git);
         Self { root, git, common, request, zone, base, init_args, _owned: owned, tmp: OwnDir::new() }
     }

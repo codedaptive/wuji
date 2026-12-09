@@ -1,5 +1,6 @@
 use crate::{json::check, observe::*, support::*};
 use std::fs;
+use std::time::Duration;
 
 #[test]
 fn status_reads_clean_saved_unjoined_and_joined_tips_without_changing_the_repository() {
@@ -121,7 +122,8 @@ fn status_rejects_arguments_and_zone_folders_and_reads_attempt_folders_before_mu
     assert_eq!(before(&f, &f.request), old);
     let attempts = f.root.join("attempts");
     oplog::recover(&f.git, &f.common).unwrap();
-    folders::make_attempts(&setup(&f.git, &attempts), "core", "task", &["src".into()], 1).unwrap();
+    folders::make_attempts_waiting(&setup(&f.git, &attempts), "core", "task", &["src".into()], 1, Duration::ZERO)
+        .unwrap();
     let attempt = attempts.join("try-1"); let old = before(&f, &attempt);
     check(f.command(&attempt, &["--json", "status"]).output().unwrap(), "status", 0, "saved");
     assert_eq!(before(&f, &attempt), old);

@@ -1,4 +1,4 @@
-//! The report of a `ccwuji would-merge` that land's would_merge answered.
+//! The report of a `ccwuji would-merge` that land's would_merge_settling answered.
 
 use land::{Squash, WouldMerge};
 

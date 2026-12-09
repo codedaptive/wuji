@@ -1,6 +1,6 @@
-//! squash (with and without --message, and with --fix or --without), withdraw, re-review, back-out, publish (with and without --no-push) and the
-//! land flow and commit-files (including hooks) through the built ccwuji binary, against throwaway
-//! repositories with real Git.
+//! squash (with and without --message, and with --fix or --without), withdraw, re-review, back-out, publish
+//! (including --no-push and --catch-up), the land flow and commit-files (including hooks) through the built ccwuji
+//! binary, against throwaway repositories with real Git.
 #[allow(dead_code)]
 #[path = "../common/json.rs"]
 mod json;
@@ -9,12 +9,14 @@ mod json;
 mod support;
 mod require_none_rule;
 mod run_squash_tests;
+mod run_receipts_settling_tests;
 mod run_squash_part_tests;
 mod run_rereview_tests;
 mod run_rereview_savings_tests;
 mod run_rereview_same_patch_tests;
 mod run_back_out_tests;
 mod run_publish_tests;
+mod run_publish_catch_up_tests;
 mod run_publish_hotfix_tests;
 mod run_publish_no_push_tests;
 mod land_flow;

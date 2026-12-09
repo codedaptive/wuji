@@ -1,4 +1,4 @@
-//! decide_with_intent with land::guard_decide_with_hotfix itself (pure: no repository). Guarded refs are
+//! decide_with_intent with land::guard_decide_with_packs itself (pure: no repository). Guarded refs are
 //! refs/heads/main (origin) and refs/heads/integration on remote origin, whose push URL is ORIGIN_URL; expected
 //! verdicts and call counts are literals from the contracts of decide_with_intent and SPEC-land 06, 10 and 11.
 
@@ -6,7 +6,9 @@ use std::cell::Cell;
 use std::convert::Infallible;
 
 use gitio::Oid;
-use land::{guard_decide_with_hotfix, EvidenceRule, GuardHook, GuardVerdict, HotfixRule, LandRefs, OriginEvidence};
+use land::{
+    guard_decide_with_packs, EvidenceRule, GuardHook, GuardVerdict, HotfixRule, LandRefs, OriginEvidence, RefFacts,
+};
 use oplog::RefMove;
 
 use super::decide_with_intent::decide_with_intent;
@@ -57,7 +59,13 @@ fn integration_move() -> RefMove {
 
 /// The facts with only the intent's moves.
 fn moves_only(moves: Option<Vec<RefMove>>) -> GuardFacts {
-    GuardFacts { moves, rule: None, hotfix: None, evidence: Vec::new() }
+    GuardFacts { moves, rule: None, hotfix: None, evidence: Vec::new(), packs: Vec::new() }
+}
+
+/// The facts with no intent and `refname`'s pack facts: its value now and the value packed-refs holds.
+fn packs_only(refname: &str, resolved: Option<&str>, packed: Option<&str>) -> GuardFacts {
+    let packs = vec![RefFacts { refname: refname.into(), resolved: resolved.map(oid), packed: packed.map(oid) }];
+    GuardFacts { packs, ..moves_only(None) }
 }
 
 /// decide_with_intent's verdict and how many times it called the reader, which gives `moves` and nothing else.
@@ -175,6 +183,7 @@ fn evidence_refs_and_origin_moves_are_decided_on_the_facts_read() {
                 rule: publish(&["ccjin-proven"]),
                 hotfix: None,
                 evidence: vec![read(false, &["ccjin-proven"])],
+                packs: Vec::new(),
             },
             true,
         ),
@@ -186,13 +195,20 @@ fn evidence_refs_and_origin_moves_are_decided_on_the_facts_read() {
                 rule: publish(&["ccjin-proven"]),
                 hotfix: None,
                 evidence: vec![read(false, &["approval"])],
+                packs: Vec::new(),
             },
             false,
         ),
         (
             "origin forward with no rule",
             main_ab.clone(),
-            GuardFacts { moves: main_move(), rule: None, hotfix: None, evidence: vec![read(false, &["ccjin-proven"])] },
+            GuardFacts {
+                moves: main_move(),
+                rule: None,
+                hotfix: None,
+                evidence: vec![read(false, &["ccjin-proven"])],
+                packs: Vec::new(),
+            },
             false,
         ),
         (
@@ -203,6 +219,7 @@ fn evidence_refs_and_origin_moves_are_decided_on_the_facts_read() {
                 rule: publish(&["ccjin-proven"]),
                 hotfix: None,
                 evidence: vec![read(true, &[])],
+                packs: Vec::new(),
             },
             true,
         ),
@@ -214,6 +231,7 @@ fn evidence_refs_and_origin_moves_are_decided_on_the_facts_read() {
                 rule: publish(&["ccjin-proven"]),
                 hotfix: review.clone(),
                 evidence: vec![read(false, &["review"])],
+                packs: Vec::new(),
             },
             true,
         ),
@@ -225,15 +243,43 @@ fn evidence_refs_and_origin_moves_are_decided_on_the_facts_read() {
                 rule: publish(&["ccjin-proven"]),
                 hotfix: None,
                 evidence: vec![read(false, &["review"])],
+                packs: Vec::new(),
             },
             false,
         ),
         (
             "origin forward with only the hotfix names, under a hotfix rule but no rule",
             main_ab,
-            GuardFacts { moves: main_move(), rule: None, hotfix: review, evidence: vec![read(false, &["review"])] },
+            GuardFacts {
+                moves: main_move(),
+                rule: None,
+                hotfix: review,
+                evidence: vec![read(false, &["review"])],
+                packs: Vec::new(),
+            },
             false,
         ),
+    ];
+    for (name, input, facts, allowed) in rows {
+        let (verdict, calls) = decide_facts(&tx("prepared"), &input, facts);
+        assert_eq!(calls, 1, "{name}");
+        assert_eq!(verdict == GuardVerdict::Allow, allowed, "{name}: {verdict:?}");
+    }
+}
+
+/// git's pack-refs in a prepared transaction: a create `0… X` is allowed when the ref resolves to X, a delete `X 0…`
+/// when packed-refs holds X; with no intent, either is refused without those facts (SPEC-land 06).
+#[test]
+fn pack_refs_lines_are_decided_on_the_pack_facts_read() {
+    let int = "refs/heads/integration";
+    let (create, delete) = (|name: &str| format!("{Z} {A} {name}\n"), |name: &str| format!("{A} {Z} {name}\n"));
+    let rows: Vec<(&str, String, GuardFacts, bool)> = vec![
+        ("integration created, resolving to it", create(int), packs_only(int, Some(A), None), true),
+        ("integration created, no pack facts", create(int), moves_only(None), false),
+        ("evidence ref created, resolving to it", create(EV), packs_only(EV, Some(A), None), true),
+        ("evidence ref created, no pack facts", create(EV), moves_only(None), false),
+        ("integration deleted, packed at it", delete(int), packs_only(int, None, Some(A)), true),
+        ("integration deleted, packed elsewhere", delete(int), packs_only(int, None, Some(B)), false),
     ];
     for (name, input, facts, allowed) in rows {
         let (verdict, calls) = decide_facts(&tx("prepared"), &input, facts);
@@ -270,12 +316,12 @@ fn a_hook_that_allows_the_unreadable_line_allows_every_input() {
     ];
     let mut allowing = 0;
     for hook in &hooks {
-        if guard_decide_with_hotfix(hook, "unreadable", &refs(), None, None, None, &[]) != GuardVerdict::Allow {
+        if guard_decide_with_packs(hook, "unreadable", &refs(), None, None, None, &[], &[]) != GuardVerdict::Allow {
             continue;
         }
         allowing += 1;
         for input in &inputs {
-            let verdict = guard_decide_with_hotfix(hook, input, &refs(), None, None, None, &[]);
+            let verdict = guard_decide_with_packs(hook, input, &refs(), None, None, None, &[], &[]);
             assert_eq!(verdict, GuardVerdict::Allow, "{hook:?} {input:?}");
         }
     }
@@ -285,6 +331,7 @@ fn a_hook_that_allows_the_unreadable_line_allows_every_input() {
 #[test]
 fn the_unreadable_line_is_refused_where_the_input_is_read() {
     for hook in [tx("prepared"), push("origin", ORIGIN_URL, Some(&[ORIGIN_URL])), push("fork", FORK_URL, None)] {
-        assert!(is_refuse(&guard_decide_with_hotfix(&hook, "unreadable", &refs(), None, None, None, &[])), "{hook:?}");
+        let verdict = guard_decide_with_packs(&hook, "unreadable", &refs(), None, None, None, &[], &[]);
+        assert!(is_refuse(&verdict), "{hook:?}");
     }
 }
