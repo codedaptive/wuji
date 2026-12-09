@@ -66,13 +66,13 @@ fn decide(context: &ShellContext, cwd: &Path) -> Result<Report, Report> {
     let refs = read_guard_refs(&git, &common)?;
     let rest = &context.args.rest;
     if let Some((name, words)) = rest.split_first().filter(|(name, _)| !GUARDED.contains(&name.as_str())) {
-        return Ok(run_chain(&git, name, None, words, None));
+        return Ok(run_chain(&git, &common, name, None, words, None));
     }
     let hook = hook(context, &git, &refs)?;
     let input = read_input()?;
     let verdict = decide_with_intent(&hook, &input, &refs, || read_facts(&git, &common, &hook, &input, &refs))?;
     Ok(match verdict {
-        GuardVerdict::Allow => run_chain(&git, &rest[0], Some(&verdict), &rest[1..], Some(input.as_bytes())),
+        GuardVerdict::Allow => run_chain(&git, &common, &rest[0], Some(&verdict), &rest[1..], Some(input.as_bytes())),
         GuardVerdict::Refuse { .. } => guard_hook_report(&verdict),
     })
 }

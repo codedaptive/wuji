@@ -4,6 +4,7 @@
 //! them, the repository's own hook run after it from guard.json's chain with its exit code passed on, and the runner
 //! the guard's git hooks call.
 
+mod bare_chain_top;
 mod chained_exit;
 mod chained_status;
 mod decide_with_intent;
@@ -15,6 +16,8 @@ mod run_chain;
 mod run_chained_hook;
 mod run_guard_hook;
 
+#[cfg(test)]
+mod bare_chain_top_tests;
 #[cfg(all(test, unix))]
 mod chained_status_tests;
 #[cfg(test)]
@@ -24,6 +27,7 @@ mod guard_hook_from_args_tests;
 #[cfg(test)]
 mod guard_hook_report_tests;
 
+pub(crate) use bare_chain_top::bare_chain_top;
 pub(crate) use chained_exit::CHAINED_EXIT;
 pub(crate) use chained_status::chained_status;
 pub(crate) use decide_with_intent::decide_with_intent;
