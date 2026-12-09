@@ -184,15 +184,26 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
     folder's snapshot (snapshot_folder, its own op, under the same lock) just before, so that commit holds the
     folder's files. A snapshot's first parent is the HEAD it was taken on, which a later move of the branch leaves
     behind, so the branch tip is kept by its own ref.
-  - A joined branch with a saved or gone folder keeps nothing: it is remove's, answered as Dropped with no refs.
+  - `snapshot` too when the folder is gone and its snapshot ref's tree differs from the branch tip's tree (ADR 0072).
+    A gone folder has no files and no saved state to read, but its last snapshot can hold work that never reached
+    the branch, since a snapshot saves to a hidden ref. A gone folder with no snapshot ref keeps none, and nor does
+    one whose snapshot's tree equals the branch tip's, since the branch then holds all the snapshot does.
+  - A joined branch whose folder is saved, or gone with no snapshot to keep, keeps nothing: it is remove's, answered
+    as Dropped with no refs.
   - Kept or not, one folder-drop op creates the kept refs (old absent), deletes the request branch and the
     snapshot ref, and tears the folder down in the teardown's order (WO-folders-8), set aside when present.
+  - The set-aside step's changes refusal (WO-folders-8 "Set aside": status_paths' changed, untracked or conflicted
+    paths) is not asked of a drop: what the files hold is in `snapshot`, and a snapshot leaves out only what save
+    never saves (build folders, ignored paths). So a folder mid-resolve drops as it stands (ADR 0071 "Not taken",
+    ADR 0072).
   - Refused as remove refuses, with nothing changed: a file the cap refused (NotRemovedUnsaved, since it is in no
-    snapshot), a zone or attempt folder, attempts remaining, an unreachable folder, a missing branch.
+    snapshot), a zone or attempt folder, attempts remaining, an unreachable folder, a missing branch. A present
+    folder with `saved` false and no snapshot ref (the caller took none) is NotRemovedUnsaved too, since nothing
+    would keep its files.
   - Not dropped, with nothing changed, while an open request folder's record names this request as a partner
     (WO-folders-7). That is an answer, not a FolderError, so cli's matches on FolderError stand: Dropped is
-    `Kept {branch, snapshot}`, `Nothing` (joined and saved or gone: remove's) or `PartnerOf {folders}`, naming
-    each. Every request folder git lists counts, whatever its presence: a gone one's record and branch stand. Dropped,
+    `Kept {branch, snapshot}`, `Nothing` (joined, and saved or gone with no snapshot to keep: remove's) or
+    `PartnerOf {folders}`, naming each. Every request folder git lists counts, whatever its presence: a gone one's record and branch stand. Dropped,
     this request's branch would be gone, and that request's next join would read the partner as its zone's tip
     (SPEC-join WO-join-6, `joined or gone`), so this request's work would leave its base unannounced. The next step
     is `ccwuji folder release` of each present one, or dropping it first (a gone one only so).
@@ -202,11 +213,14 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
 - **Dropped refs are kept.** sweep_refs never takes one. `disk` reports them in their namespace. One goes only by
   name, as an extra ref of sweep_refs: the only refs under `refs/wuji/` that the extra refs accept are those under
   `refs/wuji/dropped/`.
-- **Tests** (ADR 0071). ZIT (folders zone): an unjoined, saved request folder is dropped, its branch tip kept at
-  `.../branch`, its branch and snapshot ref gone, its files gone after finish_set_aside; with `saved` false after a
-  snapshot, `.../snapshot` holds that commit too; a joined, saved folder keeps nothing; a folder that another
+- **Tests** (ADR 0071, ADR 0072). ZIT (folders zone): an unjoined, saved request folder is dropped, its branch tip
+  kept at `.../branch`, its branch and snapshot ref gone, its files gone after finish_set_aside; with `saved` false
+  after a snapshot, `.../snapshot` holds that commit too; a joined, saved folder keeps nothing; a folder that another
   request's record names as a partner is PartnerOf with nothing changed; a folder paused on a conflict is dropped;
-  a gone, unjoined folder keeps its branch tip; sweep_refs leaves a dropped ref, and deletes it when named.
+  a gone, unjoined folder keeps its branch tip; a gone folder whose snapshot ref's tree differs from its branch tip
+  keeps that snapshot at `.../snapshot`, joined or not, and one whose snapshot equals the tip keeps none; a folder
+  holding a change only git's status sees is dropped, where remove refuses it; sweep_refs leaves a dropped ref, and
+  deletes it when named.
 - **Tests** (ADR 0070).
   - ZUT: the joined decision as data, from the conflicted paths and the paths that differ from the zone tip's tree,
     against the receipts matcher.
