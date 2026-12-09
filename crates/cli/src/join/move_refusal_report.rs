@@ -5,7 +5,7 @@ use folders::FolderError;
 use oplog::OplogError;
 
 use crate::folder::{folder_error_why, folder_refusal};
-use crate::lock::scoped_lock_report;
+use crate::lock::{scoped_lock_report, unrecorded_move_lock_report};
 use crate::report::{failure_report, with_moved_first, ExitCode, Report};
 
 const VERB: &str = "join";
@@ -62,15 +62,16 @@ pub fn move_refusal_report(error: &FolderError, before: Vec<String>, moved: Opti
     }
 }
 
-/// Lock, and Oplog's own Lock, are scoped_lock_report("join", lock, "the folder move did not run"): the snapshot
-/// before the move may already have written. Git and every other Oplog failure are failure_report with the inner
-/// error's own text (gitio's and oplog's), DiskProbe with its path and reason. Every other variant (Io, the one folder_refusal makes a failure)
-/// is failure_report with folder_error_why's lines joined by "; ".
+/// Lock is scoped_lock_report("join", lock, "the folder move did not run"): the snapshot before the move may
+/// already have written. Oplog's own Lock is met when folders::move_folder applies its folder-move op after moving
+/// the files and index, so it is unrecorded_move_lock_report("join", lock). Git and every other Oplog failure are
+/// failure_report with the inner error's own text (gitio's and oplog's), DiskProbe with its path and reason. Every
+/// other variant (Io, the one folder_refusal makes a failure) is failure_report with folder_error_why's lines joined
+/// by "; ".
 fn fallback_report(error: &FolderError) -> Report {
     match error {
-        FolderError::Lock(lock) | FolderError::Oplog(OplogError::Lock(lock)) => {
-            scoped_lock_report(VERB, lock, DID_NOT_RUN)
-        }
+        FolderError::Lock(lock) => scoped_lock_report(VERB, lock, DID_NOT_RUN),
+        FolderError::Oplog(OplogError::Lock(lock)) => unrecorded_move_lock_report(VERB, lock),
         FolderError::Git(git) => failure_report(VERB, &git.to_string()),
         FolderError::Oplog(oplog) => failure_report(VERB, &oplog.to_string()),
         FolderError::DiskProbe { path, reason } => {

@@ -2,15 +2,15 @@
 //! gitio's and oplog's Display texts are never printed; only a host, a refname, the remote, an op id or key, git's
 //! summary of a push refusal it did not classify, and for the Oplog arm's git failure the GitError's args, exit code
 //! and first stderr line, through oplog_failure_report, are.
-//! An op log lock error is lock_report's report (scoped on backup), which prints oplog's own text only for a lock
-//! error it has no words for (any other lock error).
+//! An op log lock error is lock_report's report (push_lock_report's on backup), which prints oplog's own text only
+//! for a lock error it has no words for (any other lock error).
 
 use gitio::PushRefusal;
 use land::BackupError;
 use oplog::OplogError;
 
 use crate::landing::{landing_refusal, oplog_failure_report};
-use crate::lock::scoped_lock_report;
+use crate::lock::push_lock_report;
 use crate::report::{failure_report, Report};
 
 const BACKUP: &str = "backup";
@@ -18,9 +18,10 @@ const RESTORE: &str = "restore-backup";
 
 /// `verb` is "backup" or "restore-backup"; `remote` is the remote the verb talked to.
 /// - Host, Git: failure_report (exit 5) naming what failed; Git names the remote.
-/// - Oplog with a Lock on backup: scoped_lock_report, a held op log lock busy (exit 4) naming its holder, its line
-///   ending that the push may have run and a repeat settles its intent, since backup closes its push intent after
-///   the push and the error does not say whether the open or the close met the lock.
+/// - Oplog with a Lock on backup: push_lock_report, a held op log lock busy (exit 4) naming its holder, its line
+///   ending that the push may have run and a repeat settles its intent, since the error does not say which op-log
+///   write met the lock: a leftover intent's close before the push, the open, or the close after it. A bad zone
+///   name is refused (exit 3) with nothing run.
 /// - Every other Oplog: oplog_failure_report; on restore-backup a held op log lock is busy (exit 4, lock_report)
 ///   naming its holder; a git failure is exit 5 naming git's args, exit code and first stderr line; any other is
 ///   exit 5.
@@ -61,9 +62,7 @@ pub fn backup_error_report(verb: &str, error: &BackupError, remote: &str) -> Rep
             &format!("the remote {remote}"),
             refusal_next(refusal, remote),
         ),
-        BackupError::Oplog(OplogError::Lock(lock)) if verb == BACKUP => {
-            scoped_lock_report(verb, lock, "the push may have run; a repeat settles its intent")
-        }
+        BackupError::Oplog(OplogError::Lock(lock)) if verb == BACKUP => push_lock_report(verb, lock),
         BackupError::Oplog(error) => oplog_failure_report(verb, error),
         BackupError::OpFailed(record) => landing_refusal(
             verb,

@@ -1,15 +1,15 @@
 //! The report of a `ccwuji publish` that land's publish refused, in the cli's own words: land's, gitio's and
 //! oplog's Display texts are never printed; only an error's refnames, remotes and op ids, and git's summary of a
 //! push refusal it did not classify, are.
-//! An op log lock error is scoped_lock_report's report, which prints oplog's own text only for a lock error it has
-//! no words for (any other lock error).
+//! An op log lock error is push_lock_report's report, which prints oplog's own text only for a lock error it has no
+//! words for (any other lock error).
 
 use gitio::PushRefusal;
 use land::{LandRefs, PublishError};
 use oplog::{OpPhase, OplogError};
 
 use super::{land_error_report, landing_refusal, landing_state_error_report, squash_error_report};
-use crate::lock::scoped_lock_report;
+use crate::lock::push_lock_report;
 use crate::report::{failure_report, Report};
 
 const VERB: &str = "publish";
@@ -17,9 +17,9 @@ const PUBLISH: &str = "ccwuji publish --actor <name>";
 
 /// - Squash, Land, State: squash_error_report, land_error_report (with `refs`' integration branch) and
 ///   landing_state_error_report, as "publish".
-/// - Oplog with a Lock: scoped_lock_report, so a held op log lock is busy (exit 4) naming its holder; its line ends
-///   that the push may have run and a repeat settles its intent, since land takes the op log lock both to open the
-///   push intent before the push and to close it after, and the error does not say which.
+/// - Oplog with a Lock: push_lock_report, so a held op log lock is busy (exit 4) naming its holder; its line ends
+///   that the push may have run and a repeat settles its intent, since the error does not say which op-log write
+///   met the lock. A bad zone name is refused (exit 3) with nothing run.
 /// - Git, every other Oplog: failure_report (exit 5) naming what failed.
 /// - PushRefused: refused, why the remote <refs.remote> refused the push and that its branch is still at the
 ///   landing's starting origin; the next step clears the refusal, then publishes again.
@@ -38,9 +38,7 @@ pub fn publish_error_report(error: &PublishError, refs: &LandRefs) -> Report {
         PublishError::Git(_) => {
             failure_report(VERB, "git failed while reading or pushing to the remote, or reading a ref")
         }
-        PublishError::Oplog(OplogError::Lock(lock)) => {
-            scoped_lock_report(VERB, lock, "the push may have run; a repeat settles its intent")
-        }
+        PublishError::Oplog(OplogError::Lock(lock)) => push_lock_report(VERB, lock),
         PublishError::Oplog(_) => failure_report(VERB, "the op log could not be written"),
         PublishError::PushRefused { refname, refusal } => landing_refusal(
             VERB,

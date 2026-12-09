@@ -81,7 +81,8 @@ pub fn move_integration_folder(
 }
 
 /// MoveRefused gives its paths; every other error is named in the cli's words: folder_error_why's lines joined by
-/// "; ", or the cli's own words for the variants it gives no lines for.
+/// "; ", or the cli's own words for the variants it gives no lines for. A lock error, the folder's or the op log's,
+/// never reaches it: integration_move_lock_report answers it first.
 fn block(error: FolderError) -> MoveBlock {
     let why = match error {
         FolderError::MoveRefused { paths, .. } => return MoveBlock::Paths(paths),

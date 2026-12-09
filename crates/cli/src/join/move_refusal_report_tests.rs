@@ -1,9 +1,9 @@
 //! move_refusal_report: files in the way, a branch elsewhere and every other variant folder_refusal refuses are exit 3
-//! owned by the folder, after the lines of what was already done; a lock, the op log's own lock included, is
-//! lock_report's report with "nothing ran" scoped to the folder move, and a git, op log or disk probe error a
-//! failure, with those lines first, and the moved line (moved_before's) ahead of them all. folders' own Display text
-//! is never printed. Unit tests: report::failure_report, lock::scoped_lock_report, folder::folder_refusal and
-//! folder::folder_error_why are pure and used directly.
+//! owned by the folder, after the lines of what was already done; a folder lock is lock_report's report with
+//! "nothing ran" scoped to the folder move, the op log's own lock says the files moved but the branch and the op log
+//! did not, and a git, op log or disk probe error is a failure, with those lines first, and the moved line
+//! (moved_before's) ahead of them all. folders' own Display text is never printed. Unit tests: report::failure_report,
+//! the lock module's reports, folder::folder_refusal and folder::folder_error_why are pure and used directly.
 
 use std::path::PathBuf;
 
@@ -241,7 +241,7 @@ fn a_lock_that_kept_changing_hands_is_busy_after_the_lines_before() {
 }
 
 #[test]
-fn the_op_logs_lock_held_is_busy_scoped_to_the_folder_move_after_the_lines_before() {
+fn the_op_logs_lock_held_is_busy_saying_the_branch_did_not_move_after_the_lines_before() {
     let error = FolderError::Oplog(OplogError::Lock(LockError::Held {
         path: PathBuf::from("/r/oplog.lock"),
         holder: LockRecord { pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 },
@@ -256,10 +256,14 @@ fn the_op_logs_lock_held_is_busy_scoped_to_the_folder_move_after_the_lines_befor
             lines: vec![
                 "the snapshot ref moved as the work was saved first".to_string(),
                 "rebased: refs/heads/req/core/fix-1 moved".to_string(),
-                "the lock /r/oplog.lock is held by pid 4242 on build-7 for op join-a1b2 since 1763100000 (unix seconds); the folder move did not run".to_string(),
+                "the lock /r/oplog.lock is held by pid 4242 on build-7 for op join-a1b2 since 1763100000 (unix seconds); \
+                 the folder's files and index moved to the new tip, but its branch did not move and the op log did not \
+                 record the move"
+                    .to_string(),
             ],
             owner: Some("pid 4242 on build-7".to_string()),
-            next: "repeat the same command later".to_string(),
+            next: "repeat the same command later: the repeat finds the files at the new tip and moves the branch"
+                .to_string(),
             fields: vec![
                 ("holder_pid".to_string(), OutValue::Number(4242)),
                 ("holder_host".to_string(), OutValue::Text("build-7".to_string())),
