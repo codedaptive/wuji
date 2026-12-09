@@ -28,3 +28,4 @@ mod run_folder_release_tests;
 mod release_receipts_tests;
 mod run_folder_widen_narrow_tests;
 mod run_commit_files_tests;
+mod keep_pending_tests;

@@ -33,16 +33,16 @@ const ACTOR: &str = "harness";
 const REQUEST: &str = "refs/heads/req/core/task";
 const TRY_PREFIX: &str = "refs/heads/try/core/task/";
 
-struct Fixture {
-    repo: TestRepo,
+pub(crate) struct Fixture {
+    pub(crate) repo: TestRepo,
     /// The children's TMPDIR, TMP and TEMP, outside the repository so ccvcslib's git-slots folder never lands in it.
-    tmp: OwnDir,
-    git: Git,
+    pub(crate) tmp: OwnDir,
+    pub(crate) git: Git,
     common: PathBuf,
-    request: PathBuf,
+    pub(crate) request: PathBuf,
     dir: PathBuf,
-    request_tip: Oid,
-    tips: Vec<Oid>,
+    pub(crate) request_tip: Oid,
+    pub(crate) tips: Vec<Oid>,
     trysnaps: Vec<Oid>,
 }
 
@@ -51,7 +51,7 @@ impl Fixture {
     /// and Cargo.toml, saved with nothing changed; attempts 1 and 2 at <repo>/tries, attempt k with src/a/a.txt
     /// changed to "one" or "two" and saved by `ccwuji save` in its folder (a commit on its try branch and its trysnap
     /// ref).
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         let repo = TestRepo::new().unwrap();
         let tmp = OwnDir::new();
         let git = Git::new(&repo.path);
@@ -100,7 +100,7 @@ impl Fixture {
             .args(["--actor", ACTOR, "--json", "folder", "keep", &k.to_string()]).output().unwrap()
     }
 
-    fn try_folder(&self, k: usize) -> PathBuf {
+    pub(crate) fn try_folder(&self, k: usize) -> PathBuf {
         self.dir.join(format!("try-{k}"))
     }
 
@@ -143,7 +143,7 @@ fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a> {
     }
 }
 
-fn command(root: &Path, tmp: &Path, cwd: &Path) -> Command {
+pub(crate) fn command(root: &Path, tmp: &Path, cwd: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
     command.current_dir(cwd).env_clear().envs(CHILD_ENV)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", tmp)
