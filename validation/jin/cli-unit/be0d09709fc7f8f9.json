@@ -1183,7 +1183,7 @@
       "crates/cli/src/would_merge/would_merge_with_report.rs": "7ad24dd681c0769fd4084dbd22c7c660f39b86fa7ab772ae65361bbbff0c4335",
       "crates/cli/src/would_merge/would_merge_with_report_tests.rs": "68efce970cff9f5f6f2886512e360817c805b64e81de451f20d7fbb59b328561",
       "crates/cli/src/would_merge/would_merge_words.rs": "8cf74704d8b4239f06d5a8ae045e9ea8834d1220eb4f247abacacc0db5524243",
-      "crates/cli/src/zone_folder_move/bring_zone_folder.rs": "de472b3a5f203339742ace4c81757e089ae364b4ebf3914729806b11ac8e059f",
+      "crates/cli/src/zone_folder_move/bring_zone_folder.rs": "9616e345e7751391fb566f313212c21b2407814a50eb0e8a4447af62d579587c",
       "crates/cli/src/zone_folder_move/find_zone_old.rs": "8960d0c5fad9eb6a61c13a65ab6a0ad2acb466b0df26dd462b7078c36f5e390f",
       "crates/cli/src/zone_folder_move/find_zone_old_tests.rs": "f0982d1967919e41a1fd4843060ecaef7c826dd5eb36935cf4e180c25eda07e5",
       "crates/cli/src/zone_folder_move/folder_part.rs": "68ff5114a0c31f156241525d1769ac58c0483cebce697b35bc21db54f9c37e66",
