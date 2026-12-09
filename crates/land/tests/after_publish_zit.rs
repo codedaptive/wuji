@@ -1,5 +1,6 @@
-//! Zone integration tests of after_publish_settling, with no receipts except in receipts: another zone replayed onto
-//! the new origin with the record of its replayed commit written, the publishing zone with and without later joins, a
+//! Zone integration tests of after_publish_settling and after_publish_pausing, with no receipts except in
+//! receipts: another zone replayed onto the new origin with the record of its replayed commit written, the
+//! publishing zone with and without later joins, a
 //! conflicting zone left in place and listed, a repeat that moves nothing (zone_moves); the publishing zone landed as a
 //! merge (merge_landing); the publishing zone whose squash source an earlier after_publish_settling replayed, with and
 //! without a later join (replayed_source); that source told apart by the replay rather than by message, author and
@@ -15,7 +16,7 @@
 //! throwaway bare remote, the published state reached with land's own squash_with_commit_hooks_settling,
 //! land_batch_checked_settling (both with no receipts) and publish_with_push_judged_recorded under the empty rule; fixture holds
 //! the shared arrangements, shims the git shims and plain_git the fixture's plain git. receipts checks settlement while
-//! replaying zones. The shim cases (replay_drop, source_not_read) run on unix only.
+//! replaying zones; pausing covers replay pauses and their files. The shim cases (replay_drop, source_not_read) run on unix only.
 
 #[path = "after_publish_zit/fixture.rs"]
 mod fixture;
@@ -27,6 +28,8 @@ mod require_none;
 mod require_evidence_done;
 #[path = "support/require_publish_done.rs"]
 mod require_publish_done;
+#[path = "after_publish_zit/pausing.rs"]
+mod pausing;
 #[path = "after_publish_zit/merge_landing.rs"]
 mod merge_landing;
 #[path = "after_publish_zit/older_squash.rs"]

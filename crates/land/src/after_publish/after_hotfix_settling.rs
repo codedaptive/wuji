@@ -5,7 +5,7 @@
 //! - after_hotfix.rs: every_named_zone_is_replayed_or_current_on_the_new_origin with no receipts, and
 //!   after_hotfix_settles_receipts_per_zone with receipts.
 
-use crate::after_publish::{move_zone, AfterPublishError, ZoneMove, ZoneRequests};
+use crate::after_publish::{move_zone, split_pauses, AfterPublishError, ZoneMove, ZoneRequests};
 use crate::squash::{read_tip, LandRefs};
 use gitio::Git;
 use join::{Receipts, Settled};
@@ -14,8 +14,9 @@ use join::{Receipts, Settled};
 /// ZoneMove each. A hotfix publishes no zone, so every zone moves as after_publish_settling moves a zone other than
 /// the published one: its own commits are replayed onto origin in one op, or it is put on origin when it has none,
 /// and each clean replay records the zone commit standing for each commit it replayed. A zone already on origin
-/// answers Current, so a repeat moves nothing. A conflicted zone is left in place and listed with its files; the
-/// others still move; an error stops the call, the zones before it already moved.
+/// answers Current, so a repeat moves nothing. A conflicted zone is left in place and listed with its files, with
+/// no pause built (after_hotfix_pausing builds them); the others still move; an error stops the call, the zones
+/// before it already moved.
 ///
 /// Every replay settles each conflicted path `receipts` matches to the running tip, starting at origin, so a zone
 /// whose conflicts all settle moves as a clean one. Each ZoneMove comes with its own settled list, each path once
@@ -33,5 +34,9 @@ pub fn after_hotfix_settling(
 ) -> Result<Vec<Settled<ZoneMove>>, AfterPublishError> {
     let common = git.common_dir().map_err(AfterPublishError::Git)?;
     let origin = read_tip(git, &format!("refs/heads/{}", refs.origin_branch)).map_err(AfterPublishError::Squash)?;
-    zones.iter().map(|zone| move_zone(git, &common, &origin, zone, false, actor, receipts)).collect()
+    zones
+        .iter()
+        .map(|zone| move_zone(git, &common, &origin, zone, false, false, actor, receipts))
+        .collect::<Result<Vec<_>, _>>()
+        .map(|moves| split_pauses(moves).0)
 }

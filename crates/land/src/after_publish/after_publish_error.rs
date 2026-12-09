@@ -1,12 +1,14 @@
-//! AfterPublishError: why after_publish_settling or after_hotfix_settling stopped. A declaration only;
-//! after_publish_error_display_tests exercises its texts, after_publish_error_source_tests its source.
+//! AfterPublishError: why after_publish_settling, after_hotfix_settling or their pausing twins stopped. A
+//! declaration only; after_publish_error_display_tests exercises its texts, after_publish_error_source_tests its
+//! source.
 
 use crate::landing::LandError;
 use crate::squash::SquashError;
 use gitio::{GitError, Oid};
 use join::JoinError;
 
-/// An after_publish_settling or after_hotfix_settling refusal; the zones before the one it names were already moved.
+/// An after_publish_settling, after_hotfix_settling or pausing-twin refusal; the zones before the one it names were
+/// already moved.
 /// Debug only: SquashError and LandError are neither Clone nor Eq.
 #[derive(Debug)]
 pub enum AfterPublishError {

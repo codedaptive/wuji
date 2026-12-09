@@ -1,5 +1,5 @@
-//! ZoneRecord: one replay record of a zone, as read for after_publish_settling and after_hotfix_settling. A declaration
-//! only; replay_records_tests and published_records_tests exercise it.
+//! ZoneRecord: one replay record of a zone, as read for the settling and pausing forms of after_publish and
+//! after_hotfix. A declaration only; replay_records_tests and published_records_tests exercise it.
 
 use gitio::Oid;
 

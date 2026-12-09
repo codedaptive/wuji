@@ -154,3 +154,4 @@ pub use rewrite_old_guard_hooks::rewrite_old_guard_hooks;
 
 pub(crate) use guard_decide::guard_decide;
 pub(crate) use is_zero::is_zero;
+pub(crate) use write_replacing::write_replacing;
