@@ -306,7 +306,7 @@ fn removed_refs_left() {
             "/w/fix was removed",
             &format!(
                 "ref refs/wuji/snap/core/fix-1 moved (now at {C}) before branch refs/heads/req/core/fix-1 and its \
-                 snapshot ref were deleted; both are left"
+                 snapshot ref were deleted; both are left and no kept ref was made"
             ),
         ],
     );

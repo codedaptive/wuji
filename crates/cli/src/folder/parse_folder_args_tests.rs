@@ -10,10 +10,21 @@ fn parse(words: &[&str]) -> Result<FolderCommand, String> {
 }
 
 #[test]
-fn remove_takes_one_path() {
-    assert_eq!(parse(&["remove", "/w/fix"]), Ok(FolderCommand::Remove { path: PathBuf::from("/w/fix") }));
-    assert_eq!(parse(&["remove"]), Err("folder remove needs <path>".to_string()));
-    assert_eq!(parse(&["remove", "/w/a", "/w/b"]), Err("unexpected word \"/w/b\" in folder remove".to_string()));
+fn remove_takes_one_path_and_drop_once() {
+    let remove = |drop| Ok(FolderCommand::Remove { path: PathBuf::from("/w/fix"), drop });
+    let rows: Vec<(&[&str], Result<FolderCommand, String>)> = vec![
+        (&["remove", "/w/fix"], remove(false)),
+        (&["remove", "--drop", "/w/fix"], remove(true)),
+        (&["remove", "/w/fix", "--drop"], remove(true)),
+        (&["remove", "--drop", "/w/fix", "--drop"], Err("--drop is given twice".to_string())),
+        (&["remove", "--drop"], Err("folder remove needs <path>".to_string())),
+        (&["remove", "/w/fix", "--keep"], Err("unknown folder remove argument \"--keep\"".to_string())),
+        (&["remove"], Err("folder remove needs <path>".to_string())),
+        (&["remove", "/w/a", "/w/b"], Err("unexpected word \"/w/b\" in folder remove".to_string())),
+    ];
+    for (words, expected) in rows {
+        assert_eq!(parse(words), expected, "{words:?}");
+    }
 }
 
 #[test]

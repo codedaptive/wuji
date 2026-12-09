@@ -9,7 +9,8 @@ use crate::args::{folder_sub_verb, FolderSub};
 
 /// The first word is the sub-verb (folder_sub_verb, whose Err is returned as it is). zone's words are read by
 /// parse_zone_args, request's by parse_request_args, refresh's by parse_refresh_args and widen's by
-/// parse_widen_args; remove, release, narrow, attempts, keep and drop each take exactly their positional words
+/// parse_widen_args; remove takes its <path> and `--drop` at most once, before or after it (twice is refused naming
+/// it); remove's other words and release, narrow, attempts, keep and drop each take exactly their positional words
 /// (folder_positional). n and k are whole numbers from 1 to u32::MAX written without sign or leading zero. The Err is
 /// the reason and names the word refused.
 pub fn parse_folder_args(rest: &[String]) -> Result<FolderCommand, String> {
@@ -19,8 +20,12 @@ pub fn parse_folder_args(rest: &[String]) -> Result<FolderCommand, String> {
         FolderSub::Zone => parse_zone_args(words),
         FolderSub::Request => parse_request_args(words),
         FolderSub::Remove => {
-            let [path] = folder_positional("remove", ["<path>"], words)?;
-            Ok(FolderCommand::Remove { path: PathBuf::from(path) })
+            let (drops, words): (Vec<String>, Vec<String>) = words.iter().cloned().partition(|word| word == "--drop");
+            if drops.len() > 1 {
+                return Err("--drop is given twice".to_string());
+            }
+            let [path] = folder_positional("remove", ["<path>"], &words)?;
+            Ok(FolderCommand::Remove { path: PathBuf::from(path), drop: !drops.is_empty() })
         }
         FolderSub::Refresh => parse_refresh_args(words),
         FolderSub::Release => {

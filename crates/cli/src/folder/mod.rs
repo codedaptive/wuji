@@ -1,6 +1,6 @@
 //! `ccwuji folder`: its words, the paths a folder is cut on, the decisions its sub-verbs make from
-//! data, its refusals and its reports, and the runners of its sub-verbs (zone, request, remove, refresh, release,
-//! widen, narrow, attempts, keep, drop).
+//! data, its refusals and its reports, and the runners of its sub-verbs (zone, request, remove and remove --drop,
+//! refresh, release, widen, narrow, attempts, keep, drop).
 //! Past 150 lines: this is the module's bridge, one `mod` or `pub use` line per file, and every file needs its line.
 
 mod add_partners_part;
@@ -35,6 +35,7 @@ mod parse_request_args;
 mod parse_widen_args;
 mod parse_zone_args;
 mod partner_conflict_report;
+mod partner_of_report;
 mod path_why_value;
 mod pending_keep_move;
 mod read_folder_at;
@@ -56,14 +57,17 @@ mod zone_merge_paths;
 mod remove_target;
 mod request_folder_paths;
 mod request_folder_refusal;
+mod request_dropped_report;
 mod run_folder;
 mod run_folder_attempts;
 mod run_folder_drop;
 mod run_folder_keep;
 mod run_folder_refresh;
 mod run_folder_remove;
+mod run_folder_remove_drop;
 mod run_folder_request;
 mod run_folder_zone;
+mod saved_state_failure;
 mod unknown_zone_report;
 mod with_set_aside_left;
 mod zone_folder_of;
@@ -126,6 +130,8 @@ mod parse_zone_args_tests;
 #[cfg(test)]
 mod partner_conflict_report_tests;
 #[cfg(test)]
+mod partner_of_report_tests;
+#[cfg(test)]
 mod path_why_value_tests;
 #[cfg(test)]
 mod pending_keep_move_tests;
@@ -149,6 +155,8 @@ mod zone_merge_paths_tests;
 mod request_folder_paths_tests;
 #[cfg(test)]
 mod request_folder_refusal_tests;
+#[cfg(test)]
+mod request_dropped_report_tests;
 #[cfg(test)]
 mod unknown_zone_report_tests;
 #[cfg(test)]
@@ -188,6 +196,7 @@ pub(crate) use parse_request_args::parse_request_args;
 pub(crate) use parse_widen_args::parse_widen_args;
 pub(crate) use parse_zone_args::parse_zone_args;
 pub(crate) use partner_conflict_report::partner_conflict_report;
+pub(crate) use partner_of_report::partner_of_report;
 pub(crate) use path_why_value::path_why_value;
 pub(crate) use pending_keep_move::pending_keep_move;
 pub(crate) use read_folder_at::read_folder_at;
@@ -209,14 +218,17 @@ pub(crate) use zone_merge_paths::zone_merge_paths;
 pub(crate) use remove_target::remove_target;
 pub(crate) use request_folder_paths::request_folder_paths;
 pub(crate) use request_folder_refusal::request_folder_refusal;
+pub(crate) use request_dropped_report::request_dropped_report;
 pub(crate) use run_folder::run_folder;
 pub(crate) use run_folder_attempts::run_folder_attempts;
 pub(crate) use run_folder_drop::run_folder_drop;
 pub(crate) use run_folder_keep::run_folder_keep;
 pub(crate) use run_folder_refresh::run_folder_refresh;
 pub(crate) use run_folder_remove::run_folder_remove;
+pub(crate) use run_folder_remove_drop::run_folder_remove_drop;
 pub(crate) use run_folder_request::run_folder_request;
 pub(crate) use run_folder_zone::run_folder_zone;
+pub(crate) use saved_state_failure::saved_state_failure;
 pub(crate) use unknown_zone_report::unknown_zone_report;
 pub(crate) use with_set_aside_left::with_set_aside_left;
 pub(crate) use zone_folder_of::zone_folder_of;
