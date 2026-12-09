@@ -11,8 +11,10 @@
 //! crates/cli/tests/save_join_runs/{joins,recovery,processes,save_rule_tests}.rs and resolve_runs/resolve_refusals.rs
 //! cover, with the ccwuji binary as a child process in a throwaway repository and a
 //! request folder: a request ahead of an unmoved zone fast-forwards it, exit 0 "joined", next "wait for the zone's
-//! tests", and a repeat answers joined with nothing moved; unsaved edits are saved first as "<request>: work saved at
-//! join" on the request branch and joined; a zone moved under the request rebases it, exit 0 "rebased", the folder's
+//! tests", the zone folder on the zone branch brought along or, when it is not moved, one more line naming it, owner
+//! the zone's coordinator, next its refusal's (joins.rs::zone_folder_follows_*), and a repeat answers joined with
+//! nothing moved; unsaved edits are saved first as "<request>: work saved at join" on the request branch and joined; a
+//! zone moved under the request rebases it, exit 0 "rebased", the folder's
 //! files and HEAD at the new tip, next "ccwuji join"; a conflicting zone change is exit 1 listing the files, the join
 //! itself moving no ref (the save and snapshot before it may have moved the request branch and the snapshot ref, and
 //! the line names them), next "ccwuji resolve"; a pre-commit or commit-msg hook refusing the save is exit 3 refused
@@ -97,9 +99,11 @@ fn act(run: &RequestRun, rule: &SaveRule, with: &[PartnerName]) -> Result<Report
         ::join::join_on_base_with(git, folder, zone, request_ref, &base, &names, actor)
     };
     let BaseJoinWith { answer, as_zone } = joined.map_err(|error| join_refusal_report(&error, moved.as_deref()))?;
-    follow_answer(run, &answer, moved.as_deref())?;
-    let request_ref = request_ref.clone();
-    Ok(join_report(&JoinOutcome { request_ref, snapshot_written, finished_move, save, answer, as_zone }))
+    let zone_folder = follow_answer(run, &answer, moved.as_deref())?;
+    let (request_ref, zone) = (request_ref.clone(), zone.clone());
+    let outcome =
+        JoinOutcome { request_ref, snapshot_written, finished_move, save, answer, as_zone, zone, zone_folder };
+    Ok(join_report(&outcome))
 }
 
 /// Saves the folder through save_from_formatted (the formatter's one snapshot, then the save from it), returning the

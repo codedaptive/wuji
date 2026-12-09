@@ -7,7 +7,8 @@
 //! The integration tests are to cover, with the ccwuji binary as a child process in a throwaway repository
 //! (tests running real git set GIT_CONFIG_GLOBAL=/dev/null and GIT_CONFIG_NOSYSTEM=1):
 //! - a request folder on req/<z>/<r> is moved to the restored tip;
-//! - a zone folder on zone/<z> is listed and not moved;
+//! - a zone folder on zone/<z> is brought to the restored value, or, with local changes in the way, left as it
+//!   was with the not-moved line, owner and next (zone_folder_follows_restore_clean, _obstructed);
 //! - a restore that would delete a folder's ref refuses exit 3;
 //! - mixed refs and an unknown ref are exit 2 before any lock;
 //! - a held lock is exit 4.
@@ -18,13 +19,12 @@
 
 use std::path::Path;
 
-use folders::FolderKind;
 use gitio::Git;
-use oplog::{ApplyOutcome, KillPidProbe, OpCaller};
+use oplog::{ApplyOutcome, KillPidProbe, OpCaller, OpRecord};
 
 use super::{
     folders_on_refs, folders_to_move, move_restored_folders, restore_error_report, restore_key, restore_lock,
-    restore_moves, restore_refusal, restore_report, FolderOnRef,
+    restore_moves, restore_refusal, restore_report,
 };
 use crate::args::{usage_report, UsageError};
 use crate::config::{snapshot_settings_for, SnapshotSettings};
@@ -32,6 +32,7 @@ use crate::context::{repository_error, repository_report};
 use crate::lock::locked_act;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
+use crate::zone_folder_move::{follow_zone_folder, ZoneFolderOutcome};
 
 const VERB: &str = "restore";
 
@@ -78,7 +79,9 @@ pub fn run_restore(context: &ShellContext, cwd: &Path) -> Report {
 ///    ref against that ref's old value from the done record (folders_to_move);
 /// 4. restore_refusal, with nothing moved; 5. oplog::restore with the protected refs (a Failed outcome moves no
 ///    folder); 6. the folders moved from the outcome record's moves (move_restored_folders); 7. restore_report, naming
-///    the folders left alone. Zone folders are listed only.
+///    the folders left alone and the zone folders followed: after Done or Repeated, the folder on each
+///    refs/heads/zone/<z> the record moved is brought to its restored value (follow_zone_folder), under the join-<z>
+///    lock restore_lock chose.
 fn act(run: &Restore) -> Result<Report, Report> {
     let (git, common, actor) = (&run.git, run.common, &run.context.actor);
     let oplog_refusal = |error: oplog::OplogError| restore_error_report(&error, &error.to_string());
@@ -93,13 +96,21 @@ fn act(run: &Restore) -> Result<Report, Report> {
         OpCaller { key: run.key.clone(), actor: actor.clone(), reason: format!("ccwuji restore {}", run.op_id) };
     let outcome = oplog::restore(git, common, run.op_id, run.refs, &caller, &run.context.protected)
         .map_err(oplog_refusal)?;
-    let moved = match &outcome {
+    let (moved, zone_folders) = match &outcome {
         ApplyOutcome::Done(record) | ApplyOutcome::Repeated(record) => {
-            move_restored_folders(git, &needing, run.op_id, record, actor)?
+            (move_restored_folders(git, &needing, run.op_id, record, actor)?, follow_zone_folders(git, common, record))
         }
-        ApplyOutcome::Failed(_) => Vec::new(),
+        ApplyOutcome::Failed(_) => (Vec::new(), Vec::new()),
     };
-    let zone_folders: Vec<FolderOnRef> =
-        found.iter().filter(|folder| folder.record.kind == FolderKind::Zone).cloned().collect();
     Ok(restore_report(&outcome, run.op_id, &moved, &in_place, &left_alone, &zone_folders))
+}
+
+/// Each zone the record moved refs/heads/zone/<z> of, with its folder's outcome when follow_zone_folder gave one.
+fn follow_zone_folders(git: &Git, common: &Path, record: &OpRecord) -> Vec<(String, ZoneFolderOutcome)> {
+    record
+        .moves
+        .iter()
+        .filter_map(|m| m.refname.strip_prefix("refs/heads/zone/"))
+        .filter_map(|zone| Some((zone.to_string(), follow_zone_folder(git, common, zone)?)))
+        .collect()
 }

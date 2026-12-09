@@ -5,8 +5,8 @@ use std::path::PathBuf;
 use gitio::Oid;
 use oplog::{ApplyOutcome, OpResult, RefMove};
 
-use super::FolderOnRef;
 use crate::report::{is_zero_oid, ExitCode, OutValue, Report};
+use crate::zone_folder_move::{zone_folder_not_moved, ZoneFolderOutcome};
 
 /// Done is exit 0 "restored"; Repeated (the same key ran before) exit 0 "already-done"; both name next
 /// "ccwuji log --key <key>". Failed is exit 3 "not-moved": a ref was not where it was read, or the op's step refused
@@ -15,15 +15,17 @@ use crate::report::{is_zero_oid, ExitCode, OutValue, Report};
 /// <op_id>" when there is none; for Failed, the ref that stood in the way instead, or "refused by its step: <why>");
 /// each folder `moved`; each folder already `in_place`; each folder `left_alone` because its ref has moved
 /// on since the record's op (a repeat never reapplies its move after a later mover), "the folder <path>
-/// stays: its ref has moved on since op <record op id>"; each zone folder, whose files stay.
-/// Fields: op_id, key, moves, folders_moved, folders_left and zone_folders.
+/// stays: its ref has moved on since op <record op id>"; each zone folder followed to its ref's restored value
+/// (followed_zone_lines). A zone folder not moved makes the owner "the zone's coordinator" and next the first such
+/// folder's next; exit and outcome stay restore's.
+/// Fields: op_id, key, moves, folders_moved, folders_left and zone_folders (the paths of the followed zone folders).
 pub fn restore_report(
     outcome: &ApplyOutcome,
     op_id: &str,
     moved: &[PathBuf],
     in_place: &[PathBuf],
     left_alone: &[PathBuf],
-    zone_folders: &[FolderOnRef],
+    zone_folders: &[(String, ZoneFolderOutcome)],
 ) -> Report {
     let (record, exit, word) = match outcome {
         ApplyOutcome::Done(record) => (record, ExitCode::Done, "restored"),
@@ -43,20 +45,21 @@ pub fn restore_report(
     lines.extend(left_alone.iter().map(|path| {
         format!("the folder {} stays: its ref has moved on since op {}", path.display(), record.op_id)
     }));
-    lines.extend(zone_folders.iter().map(|folder| {
-        let path = folder.path.display();
-        format!("the zone folder {path} stands on {}; its files stay where they were", folder.refname)
-    }));
-    let next = match outcome {
-        ApplyOutcome::Failed(_) => format!("ccwuji log --ref {}", stale_ref(record.result.as_ref(), &record.moves)),
-        _ => format!("ccwuji log --key {}", record.key),
+    let (zone_lines, zone_next, zone_paths) = followed_zone_lines(zone_folders);
+    lines.extend(zone_lines);
+    let (owner, next) = match (outcome, zone_next) {
+        (_, Some(next)) => (Some("the zone's coordinator".to_string()), next),
+        (ApplyOutcome::Failed(_), None) => {
+            (None, format!("ccwuji log --ref {}", stale_ref(record.result.as_ref(), &record.moves)))
+        }
+        (_, None) => (None, format!("ccwuji log --key {}", record.key)),
     };
     Report {
         verb: "restore".to_string(),
         exit,
         outcome: word.to_string(),
         lines,
-        owner: None,
+        owner,
         next,
         fields: vec![
             ("op_id".to_string(), OutValue::Text(op_id.to_string())),
@@ -64,12 +67,33 @@ pub fn restore_report(
             ("moves".to_string(), OutValue::Texts(moves)),
             ("folders_moved".to_string(), OutValue::Texts(moved.iter().map(|p| p.display().to_string()).collect())),
             ("folders_left".to_string(), OutValue::Texts(left_alone.iter().map(|p| p.display().to_string()).collect())),
-            (
-                "zone_folders".to_string(),
-                OutValue::Texts(zone_folders.iter().map(|f| f.path.display().to_string()).collect()),
-            ),
+            ("zone_folders".to_string(), OutValue::Texts(zone_paths)),
         ],
     }
+}
+
+/// Each followed zone folder's line, the first not-moved folder's next, and the paths of every folder that has one.
+fn followed_zone_lines(zone_folders: &[(String, ZoneFolderOutcome)]) -> (Vec<String>, Option<String>, Vec<String>) {
+    let (mut lines, mut next, mut paths) = (Vec::new(), None, Vec::new());
+    for (zone, outcome) in zone_folders {
+        let (folder, line) = match outcome {
+            ZoneFolderOutcome::NoFolder => continue,
+            ZoneFolderOutcome::Moved { folder } => {
+                (folder, format!("moved the zone folder {} to its ref's restored value", folder.display()))
+            }
+            ZoneFolderOutcome::AtTip { folder } => {
+                (folder, format!("the zone folder {} already stands at its ref's restored value", folder.display()))
+            }
+            ZoneFolderOutcome::Refused { folder, .. } | ZoneFolderOutcome::Failed { folder, .. } => {
+                let Some((line, its_next)) = zone_folder_not_moved(zone, outcome) else { continue };
+                next.get_or_insert(its_next);
+                (folder, line)
+            }
+        };
+        lines.push(line);
+        paths.push(folder.display().to_string());
+    }
+    (lines, next, paths)
 }
 
 fn move_line(m: &RefMove) -> String {
