@@ -5,25 +5,14 @@ use crate::GitError;
 
 #[test]
 fn converts_vcs_errors() {
+    let failed = |message: &str, exit_status| {
+        let mut failure = VcsFailure::from(message);
+        failure.exit_status = exit_status;
+        VcsError::Failed(failure)
+    };
     let cases = [
-        (
-            "git failure",
-            VcsError::Failed(VcsFailure {
-                message: "fatal: bad object\n".into(),
-                exit_status: Some(128),
-            }),
-            Some(128),
-            "fatal: bad object\n",
-        ),
-        (
-            "crate refusal",
-            VcsError::Failed(VcsFailure {
-                message: "not a revision id".into(),
-                exit_status: None,
-            }),
-            None,
-            "not a revision id",
-        ),
+        ("git failure", failed("fatal: bad object\n", Some(128)), Some(128), "fatal: bad object\n"),
+        ("crate refusal", failed("not a revision id", None), None, "not a revision id"),
         ("not a working copy", VcsError::NotAWorkingCopy, Some(128), "fatal: not a git repository"),
         ("unavailable", VcsError::Unavailable, None, "git could not be run"),
         (

@@ -1,5 +1,5 @@
 {
-  "build": "feef0d5aea5a",
+  "build": "d123a7feefa20d8da623bf046d20f83c36f427f2",
   "check": {
     "definition": {
       "also": [],
@@ -14,10 +14,10 @@
       },
       "file": "jin.toml",
       "fresh": null,
-      "id": "testkit-unit",
+      "id": "testkit-zone",
       "ignore": [],
       "kind": "test",
-      "level": "unit",
+      "level": "zone",
       "limit_secs": null,
       "numbers": [],
       "outside": [],
@@ -40,9 +40,23 @@
         "GIT_COMMITTER_DATE",
         "cargo",
         "test",
+        "--no-fail-fast",
         "--manifest-path",
         "crates/testkit/Cargo.toml",
-        "--lib"
+        "--test",
+        "kill_gate",
+        "--test",
+        "path_first_call_kill_shim",
+        "--test",
+        "path_kill_shim",
+        "--test",
+        "path_shim",
+        "--test",
+        "raw_git",
+        "--test",
+        "read_git_path_verb_kill_count",
+        "--test",
+        "support"
       ],
       "runner": "cargo",
       "starts": null,
@@ -50,16 +64,16 @@
         "git"
       ]
     },
-    "definition_hash": "40bcbe6ea4d4ccef9a9fa7b51b6ef3d20db8e3040a62a9b33efb99c7e63fc43e",
-    "id": "testkit-unit",
+    "definition_hash": "fae99453082cd46383c3bf6aa05f1bb55e8df44ea187ea3abd85ffff72fa1a5c",
+    "id": "testkit-zone",
     "kind": "test",
-    "level": "unit"
+    "level": "zone"
   },
   "code": {
-    "after": "a6283c62eef6de6af2b1fbc05595a7b280f5d315e2d4c0f5def8d503b9ec7313",
-    "before": "a6283c62eef6de6af2b1fbc05595a7b280f5d315e2d4c0f5def8d503b9ec7313",
-    "clean": false,
-    "commit": "374fcb10aec20515d28729a93c060cd515babb5b",
+    "after": "5418fb7abf766ea0ec96a2057e0af6d07c1781f778f196a7f7b3f66af353465c",
+    "before": "5418fb7abf766ea0ec96a2057e0af6d07c1781f778f196a7f7b3f66af353465c",
+    "clean": true,
+    "commit": "cc94345d048e3fefc88d73c81ed0ba15ecd9719c",
     "cover": "package",
     "files": {
       ".gitattributes": "bc119c1363e341913f66a5eb3029f8a8196e1ca4455daaf8aec92dc5d3836961",
@@ -97,7 +111,7 @@
       "crates/testkit/tests/read_git_path_verb_kill_count.rs": "6541c2766b85348c0b6c2dfeb196cfd4b04a96f45f414744a748c943c09dfa05",
       "crates/testkit/tests/support.rs": "b408031fe7baa4f705fc21ed03f2c773612eebd9964a5aaab98b9b4f81ed6f7a",
       "install.ps1": "6c63355c52ab82b0454edbcd1d4369796519b9270cc1f1c7bc2b0c0910e755d3",
-      "install.sh": "a01fe5ade59579adddd70bc79a9e0aa14479e782dd0bd981bbbd2c45ff05825c",
+      "install.sh": "67422a8b255e2e4b08fe647e9969c1c0891a94ae277ec613a3f0c927900f3ceb",
       "llms.txt": "38cee934e461826bbd65c38eff25ef97b9cb3b8df45e0b97debe5f78596d2058",
       "tao.toml": "b0a3a80788b402ad10b0668e2c78ddec06da25fb5c70a3a0a681a5ec0206f1d9"
     },
@@ -109,10 +123,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "31f5d64153f3f51e",
+  "id": "df0d363532428ab9",
   "log": {
-    "chars": 470,
-    "hash": "d5618aaeec6620adfea60eb04e0c2a2bef0f4d90dff495710a29d92d3be9607f"
+    "chars": 3686,
+    "hash": "3e3a0899e4232ab4ab06602e670fc58cf37cd06719d41972666c7f319d7d9746"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -122,26 +136,35 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "c04585a1c035c4f0cbd1ca58ef92890dc56540f4d8e756efc7c7e93a1d7f02d6",
+  "signature": "b23957057dec53d584c3d5964a6e97e3cc3003bfaf7ac036daa4fd7a8a0496c0",
   "tests": {
-    "earlier_list": null,
+    "earlier_list": "dc99446863f17af4",
     "failed": 0,
     "failures": [],
-    "list": "96c0f848be58375c",
+    "list": "dc99446863f17af4",
     "missing": [],
-    "passed": 1,
-    "skipped": 0
+    "passed": 14,
+    "skipped": 7,
+    "skipped_names": [
+      "ordinary_worker",
+      "unarmed_worker",
+      "path_git_first_call_worker",
+      "path_git_verb_worker",
+      "path_git_worker",
+      "raw_git_output_shim_worker",
+      "child_worker"
+    ]
   },
   "time": {
-    "build_seconds": 0.27,
-    "cpu_seconds": 0.14,
+    "build_seconds": 1.9,
+    "cpu_seconds": 0.98,
     "load": null,
-    "started_ms": 1796826518923,
-    "wall_seconds": 2.271377
+    "started_ms": 1796849876769,
+    "wall_seconds": 7.517385208
   },
   "tools": {
-    "cargo": "1.95.0",
+    "cargo": "1.100.1",
     "git": "2.56.0",
-    "rustc": "1.95.0"
+    "rustc": "1.100.1"
   }
 }

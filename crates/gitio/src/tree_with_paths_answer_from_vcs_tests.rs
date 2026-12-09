@@ -9,7 +9,11 @@ const TREE: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 fn converts_tree_with_paths_answers() {
     use ccvcslib::TreeWithPathsRefusal as Vcs;
     use TreeWithPathsAnswerError::{Git, Refused, Unreadable};
-    let failed = |message: &str, exit_status| Err(VcsError::Failed(VcsFailure { message: message.into(), exit_status }));
+    let failed = |message: &str, exit_status| {
+        let mut failure = VcsFailure::from(message);
+        failure.exit_status = exit_status;
+        Err(VcsError::Failed(failure))
+    };
     let refused = |refusal| Ok(TreeWithPathsOutcome::Refused(refusal));
     let unreadable = |message: &str| Err(Unreadable { message: message.into() });
     let git = |code, stderr: &str| Err(Git(GitError { args: Vec::new(), code, stderr: stderr.into() }));
