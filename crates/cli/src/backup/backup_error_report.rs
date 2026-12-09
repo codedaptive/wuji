@@ -20,8 +20,7 @@ const RESTORE: &str = "restore-backup";
 /// - Host, Git: failure_report (exit 5) naming what failed; Git names the remote.
 /// - Oplog with a Lock on backup: push_lock_report, a held op log lock busy (exit 4) naming its holder, its line
 ///   ending that the push may have run and a repeat settles its intent, since the error does not say which op-log
-///   write met the lock: a leftover intent's close before the push, the open, or the close after it. A bad zone
-///   name is refused (exit 3) with nothing run.
+///   write met the lock: a leftover intent's close before the push, the open, or the close after it.
 /// - Every other Oplog: oplog_failure_report; on restore-backup a held op log lock is busy (exit 4, lock_report)
 ///   naming its holder; a git failure is exit 5 naming git's args, exit code and first stderr line; any other is
 ///   exit 5.

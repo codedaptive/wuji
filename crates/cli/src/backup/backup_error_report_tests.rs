@@ -1,7 +1,7 @@
 //! backup_error_report: every BackupError arm for both verbs, each PushRefusal arm with its own reason and next
 //! step, in the cli's own words; never gitio's or oplog's Display texts, though an op log git failure names git's
 //! args, exit code and first stderr line. A held op log lock is busy naming its holder, and on backup says the push
-//! may have run; a bad zone name on backup is refused with nothing run.
+//! may have run.
 
 use std::path::PathBuf;
 
@@ -277,20 +277,9 @@ fn a_held_op_log_lock_is_busy_and_on_backup_says_the_push_may_have_run() {
             ("since".to_string(), OutValue::Number(1_763_100_000)),
         ],
     };
-    let bad_name = || BackupError::Oplog(OplogError::Lock(LockError::BadName("../x".to_string())));
-    let refused_name = Report {
-        verb: "backup".to_string(),
-        exit: ExitCode::Refused,
-        outcome: "refused".to_string(),
-        lines: vec!["the zone \"../x\" cannot name a lock file; nothing ran".to_string()],
-        owner: Some("the zones in the Wuji config".to_string()),
-        next: "name zones with letters, digits, '-', '_' and '.', not starting with '.'".to_string(),
-        fields: Vec::new(),
-    };
     let rows = [
         ("backup held", "backup", error(), busy("backup", "the push may have run; a repeat settles its intent")),
         ("restore-backup held", "restore-backup", error(), busy("restore-backup", "nothing ran")),
-        ("backup bad name", "backup", bad_name(), refused_name),
     ];
     for (name, verb, error, expected) in rows {
         assert_eq!(backup_error_report(verb, &error, "origin"), expected, "{name}");

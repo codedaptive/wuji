@@ -1,5 +1,5 @@
-//! integration_move_lock_report: a held lock of the folder or of the op log is busy naming its holder, `done` first;
-//! the op log's says the files moved but the branch and the op log did not; any other folder error is None.
+//! integration_move_lock_report: a held op log lock is busy naming its holder, `done` first, and says the files moved
+//! but the branch and the op log did not; any other folder error is None.
 
 use std::path::PathBuf;
 
@@ -25,7 +25,7 @@ fn held() -> LockError {
 
 #[test]
 fn a_held_lock_is_busy_after_done_and_any_other_error_is_none() {
-    let busy = |end: &str, next: &str| Report {
+    let busy = |end: &str| Report {
         verb: "back-out".to_string(),
         exit: ExitCode::Busy,
         outcome: "busy".to_string(),
@@ -37,7 +37,7 @@ fn a_held_lock_is_busy_after_done_and_any_other_error_is_none() {
             ),
         ],
         owner: Some("pid 4242 on build-7".to_string()),
-        next: next.to_string(),
+        next: "repeat the same command later".to_string(),
         fields: vec![
             ("holder_pid".to_string(), OutValue::Number(4242)),
             ("holder_host".to_string(), OutValue::Text("build-7".to_string())),
@@ -48,17 +48,11 @@ fn a_held_lock_is_busy_after_done_and_any_other_error_is_none() {
     let git = GitError { args: vec!["read-tree".to_string()], code: Some(128), stderr: "fatal".to_string() };
     let rows = [
         (
-            "folder lock held",
-            FolderError::Lock(held()),
-            Some(busy("the integration folder move did not run", "repeat the same command later")),
-        ),
-        (
             "op log lock held",
             FolderError::Oplog(OplogError::Lock(held())),
             Some(busy(
                 "the folder's files and index moved to the new tip, but its branch did not move and the op log did \
                  not record the move",
-                "repeat the same command later: the repeat finds the files at the new tip and moves the branch",
             )),
         ),
         ("git failure", FolderError::Git(git), None),

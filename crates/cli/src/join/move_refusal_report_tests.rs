@@ -262,8 +262,7 @@ fn the_op_logs_lock_held_is_busy_saying_the_branch_did_not_move_after_the_lines_
                     .to_string(),
             ],
             owner: Some("pid 4242 on build-7".to_string()),
-            next: "repeat the same command later: the repeat finds the files at the new tip and moves the branch"
-                .to_string(),
+            next: "repeat the same command later".to_string(),
             fields: vec![
                 ("holder_pid".to_string(), OutValue::Number(4242)),
                 ("holder_host".to_string(), OutValue::Text("build-7".to_string())),

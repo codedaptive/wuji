@@ -19,7 +19,7 @@ const PUBLISH: &str = "ccwuji publish --actor <name>";
 ///   landing_state_error_report, as "publish".
 /// - Oplog with a Lock: push_lock_report, so a held op log lock is busy (exit 4) naming its holder; its line ends
 ///   that the push may have run and a repeat settles its intent, since the error does not say which op-log write
-///   met the lock. A bad zone name is refused (exit 3) with nothing run.
+///   met the lock.
 /// - Git, every other Oplog: failure_report (exit 5) naming what failed.
 /// - PushRefused: refused, why the remote <refs.remote> refused the push and that its branch is still at the
 ///   landing's starting origin; the next step clears the refusal, then publishes again.

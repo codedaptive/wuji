@@ -1,7 +1,6 @@
 //! The report of a lock refusal met part way through a verb, when something before the lock may already have run.
 //! Shell API: move_refusal_report (the folder move during `ccwuji join`), undo_error_report, rename_error_report,
-//! snapshot_step_failure, sweep_build_failure_report, integration_move_lock_report, push_lock_report and
-//! unrecorded_move_lock_report call it.
+//! snapshot_step_failure, sweep_build_failure_report, push_lock_report and unrecorded_move_lock_report call it.
 
 use oplog::LockError;
 

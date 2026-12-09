@@ -1,6 +1,5 @@
 //! publish_error_report: every PublishError variant in the cli's own words, as "publish", and each PushRefusal's
-//! reason; a held op log lock is busy naming its holder, and that the push may have run; a bad zone name is refused
-//! with nothing run.
+//! reason; a held op log lock is busy naming its holder, and that the push may have run.
 
 use std::path::PathBuf;
 
@@ -194,8 +193,4 @@ fn a_held_op_log_lock_is_busy_naming_its_holder() {
         ]
     );
     assert!(!format!("{report:?}").contains(&shown), "{report:?}");
-    let bad_name = PublishError::Oplog(OplogError::Lock(LockError::BadName("../x".to_string())));
-    let report = publish_error_report(&bad_name, &refs());
-    assert_eq!((report.exit, report.outcome.as_str()), (ExitCode::Refused, "refused"), "bad name");
-    assert_eq!(report.lines, vec!["the zone \"../x\" cannot name a lock file; nothing ran".to_string()], "bad name");
 }
