@@ -8,6 +8,7 @@ mod json;
 mod support;
 mod saves;
 mod save_rule_tests;
+mod save_dot_path_tests;
 mod joins;
 mod join_receipts_tests;
 mod exit_codes_tests;

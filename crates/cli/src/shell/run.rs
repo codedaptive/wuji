@@ -17,7 +17,9 @@
 //! passes the floor and is a usage error, exit 2, outcome "not-a-repository", next "run ccwuji join inside the git repository"
 //! (ccwuji_join_with_git_2_46_outside_a_repository_is_usage_not_a_repository, which also covers an agent verb outside any git
 //! repository); `ccwuji log`, a read-only verb, outside any git repository is exit 2, outcome "not-a-repository"
-//! (ccwuji_log_outside_a_repository_is_usage_not_a_repository). The other cases are integration tests to write (not written
+//! (ccwuji_log_outside_a_repository_is_usage_not_a_repository); with a git that is killed by a signal on its version read,
+//! `ccwuji join` is refused by the floor, exit 3, with git's stderr as the line
+//! (ccwuji_join_with_a_git_killed_on_version_is_a_floor_refusal). The other cases are integration tests to write (not written
 //! here, except where noted), with the ccwuji binary as a child process in a throwaway repository: an unknown verb is
 //! exit 2 listing the verbs; `ccwuji init` without --actor is exit 2; with --json stdout holds one JSON object and nothing
 //! else, also for a usage error; a verb that needs the config is a configuration error without one, exit 2, outcome

@@ -4,6 +4,7 @@
 mod fixture;
 mod base_undo;
 mod resolve_undo;
+mod resolve_undo_store;
 mod saves;
 mod rebases;
 mod refusals;

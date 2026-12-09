@@ -1,9 +1,9 @@
 //! run_undo: `ccwuji undo [--key <key>] [--json]`, the agent verb that undoes its folder's own last step: a save, a
-//! join's rebase or a resolve's final rebase, whose paused join it puts back.
+//! join's rebase or a resolve's final rebase, whose remembered resolutions and paused join it puts back.
 //! No unit test: it takes the lock, snapshots, runs git and the op log; own_refs, choose_undo, undo_refusal,
 //! later_op_refusal, undo_caller, undo_report, already_undone_report, nothing_to_undo_report, failed_undo_report,
-//! undo_error_report, restore_check_report, restore_failed_report and with_restored are its decisions and have their
-//! tests.
+//! undo_error_report, restore_check_report, restore_failed_report, with_restored and with_kept_resolutions are its
+//! decisions and have their tests.
 //! The integration tests crates/cli/tests/across_kits/undo_save_join_resolve/*.rs cover, with the ccwuji binary as a
 //! child process in a request folder made by the landing verbs in a throwaway repository:
 //! - save then undo keeps the files and shows them unsaved (the index at the branch's restored tree);
@@ -14,6 +14,8 @@
 //! - nothing to undo is exit 0, its next as status would give;
 //! - undo of a resolve step restores the paused join: status shows the join paused, next ccwuji resolve, and ccwuji resolve
 //!   then answers with the same folder_tree; a repeat answers already-done naming the undo op;
+//! - undo of a resolve step puts the remembered-resolutions store back, and a key changed since is kept and named,
+//!   by the undo and by its repeat (crates/cli/tests/across_kits/undo_save_join_resolve/resolve_undo_store.rs);
 //! - each pre-check refusal is exit 3 with nothing moved: another paused join's wuji-join.json present
 //!   (StatePresent), and a wuji-join.json that does not decode (StateCorrupt), the file kept;
 //! - undo of a resolve recorded without its paused join (no join_state value) is refused, exit 3, nothing changed;
@@ -34,7 +36,7 @@ use super::reverse_and_step::reverse_and_step;
 use super::set_index_to_branch::set_index_to_branch;
 use super::{
     already_undone_report, choose_undo, nothing_to_undo_report, own_refs, restore_check_report, undo_error_report,
-    undo_refusal, with_restored, UndoChoice, UndoStep,
+    undo_refusal, with_kept_resolutions, with_restored, UndoChoice, UndoStep,
 };
 use crate::args::no_arguments_report;
 use crate::join::{finish_pending_move, snapshot_failure, RequestRun};
@@ -54,7 +56,8 @@ const VERB: &str = "undo";
 /// join's check_restore_join_state then runs (a read only), and its refusal is restore_check_report with nothing
 /// moved. Otherwise the pending move is finished first, then the step is undone (reverse_and_step);
 /// a refusal after the move is finished and the snapshot taken (a later op, a ref moved during the call) keeps the
-/// snapshot. Already undone, the folder step is made again (already_undone).
+/// snapshot. Already undone, the folder step is made again (already_undone), a resolve step's put-back of the
+/// remembered resolutions and restore of the paused join included.
 pub fn run_undo(context: &ShellContext) -> Report {
     let args = &context.args;
     if let Some(usage) = no_arguments_report(VERB, &args.rest, args.json) {
@@ -93,8 +96,9 @@ pub fn run_undo(context: &ShellContext) -> Report {
 
 /// The pending move finished, then the folder step made again: SetIndex re-sets the index to the branch's tree;
 /// MoveFolder needs nothing more; RestoreJoin reads the reversed op's Done record and runs folder_step, which puts
-/// the folder record and the paused join back and then sets the index (a record missing from the log is
-/// failure_report). The report is already_undone_report, with_restored when a restore ran.
+/// the folder record, the remembered resolutions and the paused join back and then sets the index (a record missing
+/// from the log is failure_report). The report is already_undone_report; when a restore ran, with_restored, then
+/// with_kept_resolutions naming each key changed since and kept.
 fn already_undone(
     run: &RequestRun,
     records: &[ValuedRecord],
@@ -117,5 +121,6 @@ fn already_undone(
             folder_step(run, step, target, undo_op)?
         }
     };
-    Ok(restored.iter().fold(already_undone_report(undo_op, reversed_op, step), with_restored))
+    let report = already_undone_report(undo_op, reversed_op, step);
+    Ok(restored.iter().fold(report, |report, (join, kept)| with_kept_resolutions(with_restored(report, join), kept)))
 }

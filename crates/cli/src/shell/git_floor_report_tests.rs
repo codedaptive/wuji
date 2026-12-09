@@ -78,13 +78,52 @@ fn git_that_could_not_be_run_is_refused_with_the_working_git_first_step() {
 }
 
 #[test]
-fn git_version_spawn_failure_is_a_failure_report() {
+fn killed_git_version_is_refused_with_its_stderr_and_the_working_git_first_step() {
+    for (name, stderr) in [
+        ("whole stderr", "git -c diff.autoRefreshIndex=false version was stopped by signal 9"),
+        ("prefixed", "fatal: x; git -c diff.autoRefreshIndex=false version was stopped by signal 9"),
+    ] {
+        let error = GitError {
+            args: vec!["-c".into(), "diff.autoRefreshIndex=false".into(), "version".into()],
+            code: None,
+            stderr: stderr.into(),
+        };
+        assert_eq!(
+            git_floor_report("folder", "folder request", &error),
+            Report {
+                verb: "folder".into(),
+                exit: ExitCode::Refused,
+                outcome: "refused".into(),
+                lines: vec![stderr.into()],
+                owner: Some("this machine's git".into()),
+                next: "install a working git 2.46 or newer first among PATH's absolute entries, then run ccwuji folder request again".into(),
+                fields: Vec::new(),
+            },
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn git_version_wait_failure_is_a_failure_report() {
+    let stderr = "the system did not report git's exit; git was stopped";
     let error = GitError {
-        args: vec!["version".to_string()],
+        args: vec!["-c".into(), "diff.autoRefreshIndex=false".into(), "version".into()],
         code: None,
-        stderr: "could not run git: No such file or directory (os error 2)".to_string(),
+        stderr: stderr.into(),
     };
-    assert_eq!(git_floor_report("status", "status", &error), report::failure_report("status", &error.to_string()));
+    assert_eq!(git_floor_report("status", "status", &error), report::failure_report("status", &error.to_string()), "{stderr}");
+}
+
+#[test]
+fn git_version_signal_tail_naming_other_args_is_a_failure_report() {
+    let stderr = "git write-tree was stopped by signal 9";
+    let error = GitError {
+        args: vec!["-c".into(), "diff.autoRefreshIndex=false".into(), "version".into()],
+        code: None,
+        stderr: stderr.into(),
+    };
+    assert_eq!(git_floor_report("status", "status", &error), report::failure_report("status", &error.to_string()), "{stderr}");
 }
 
 #[test]

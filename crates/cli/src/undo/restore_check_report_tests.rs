@@ -48,7 +48,7 @@ fn a_recorded_state_that_cannot_be_read_back_is_refused_with_a_fresh_join_next()
         report(
             ExitCode::Refused,
             "refused",
-            &["the paused join op op-9 recorded cannot be read back: no files key", "nothing was changed"],
+            &["the values op op-9 recorded cannot be read back: no files key", "nothing was changed"],
             "change the files, ccwuji save, then ccwuji join",
         )
     );
@@ -122,7 +122,7 @@ fn a_write_error_the_check_never_gives_is_a_failure_with_its_own_why() {
         report(
             ExitCode::Failure,
             "failed",
-            &["/w/.git/wuji-join.json could not be written: full", "nothing was changed"],
+            &["/w/.git/wuji-join.json could not be written or removed: full", "nothing was changed"],
             "repeat the same command",
         )
     );

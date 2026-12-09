@@ -48,7 +48,7 @@ fn an_op_that_records_no_paused_join_is_refused_naming_both_ops() {
 #[test]
 fn a_recorded_state_that_cannot_be_read_back_is_refused() {
     let error = JoinRunError::RecordedStateCorrupt { op_id: "op-7".to_string(), reason: "bad oid".to_string() };
-    assert_eq!(failed(error), refused(&["the paused join op op-7 recorded cannot be read back: bad oid"]));
+    assert_eq!(failed(error), refused(&["the values op op-7 recorded cannot be read back: bad oid"]));
 }
 
 #[test]
@@ -77,7 +77,7 @@ fn disk_errors_are_refusals_too() {
         path: PathBuf::from(STATE),
         source: io::Error::new(io::ErrorKind::NotFound, "gone"),
     };
-    assert_eq!(failed(write), refused(&["/w/.git/wuji-join.json could not be written: gone"]));
+    assert_eq!(failed(write), refused(&["/w/.git/wuji-join.json could not be written or removed: gone"]));
 }
 
 #[test]
