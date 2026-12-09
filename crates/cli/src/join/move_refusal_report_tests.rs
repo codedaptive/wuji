@@ -1,18 +1,18 @@
 //! move_refusal_report: files in the way, a branch elsewhere and every other variant folder_refusal refuses are exit 3
-//! owned by the folder, after the lines of what was already done; a lock is lock_report's report with "nothing ran"
-//! scoped to the folder move, and a git, op log or disk probe error a failure, with those lines first, and the moved
-//! line (moved_before's) ahead of them all. folders' own Display text is never printed. Unit tests:
-//! report::failure_report, lock::lock_report, folder::folder_refusal and folder::folder_error_why are pure and used
-//! directly.
+//! owned by the folder, after the lines of what was already done; a lock, the op log's own lock included, is
+//! lock_report's report with "nothing ran" scoped to the folder move, and a git, op log or disk probe error a
+//! failure, with those lines first, and the moved line (moved_before's) ahead of them all. folders' own Display text
+//! is never printed. Unit tests: report::failure_report, lock::scoped_lock_report, folder::folder_refusal and
+//! folder::folder_error_why are pure and used directly.
 
 use std::path::PathBuf;
 
 use folders::FolderError;
 use gitio::Oid;
-use oplog::{LockError, LockRecord};
+use oplog::{LockError, LockRecord, OplogError};
 
 use super::move_refusal_report;
-use crate::report::{ExitCode, Report};
+use crate::report::{ExitCode, OutValue, Report};
 
 const OLD: &str = "1111111111111111111111111111111111111111";
 const NEW: &str = "2222222222222222222222222222222222222222";
@@ -236,6 +236,36 @@ fn a_lock_that_kept_changing_hands_is_busy_after_the_lines_before() {
             owner: None,
             next: "repeat the same command later".to_string(),
             fields: Vec::new(),
+        }
+    );
+}
+
+#[test]
+fn the_op_logs_lock_held_is_busy_scoped_to_the_folder_move_after_the_lines_before() {
+    let error = FolderError::Oplog(OplogError::Lock(LockError::Held {
+        path: PathBuf::from("/r/oplog.lock"),
+        holder: LockRecord { pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 },
+        removed_guards: Vec::new(),
+    }));
+    assert_eq!(
+        move_refusal_report(&error, before(), Some("the snapshot ref moved as the work was saved first")),
+        Report {
+            verb: "join".to_string(),
+            exit: ExitCode::Busy,
+            outcome: "busy".to_string(),
+            lines: vec![
+                "the snapshot ref moved as the work was saved first".to_string(),
+                "rebased: refs/heads/req/core/fix-1 moved".to_string(),
+                "the lock /r/oplog.lock is held by pid 4242 on build-7 for op join-a1b2 since 1763100000 (unix seconds); the folder move did not run".to_string(),
+            ],
+            owner: Some("pid 4242 on build-7".to_string()),
+            next: "repeat the same command later".to_string(),
+            fields: vec![
+                ("holder_pid".to_string(), OutValue::Number(4242)),
+                ("holder_host".to_string(), OutValue::Text("build-7".to_string())),
+                ("holder_key".to_string(), OutValue::Text("join-a1b2".to_string())),
+                ("since".to_string(), OutValue::Number(1_763_100_000)),
+            ],
         }
     );
 }

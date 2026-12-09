@@ -2,13 +2,15 @@
 //! never printed: it carries next steps that are not cli commands; the facts are folder_error_why's.
 
 use folders::FolderError;
+use oplog::OplogError;
 
 use crate::folder::{folder_error_why, folder_refusal};
-use crate::lock::lock_report;
+use crate::lock::scoped_lock_report;
 use crate::report::{failure_report, with_moved_first, ExitCode, Report};
 
 const VERB: &str = "join";
 const OWNER: &str = "this request's folder";
+const DID_NOT_RUN: &str = "the folder move did not run";
 
 /// `moved` (moved_before's line for the refs the save and the snapshots before the move moved: run_join passes the
 /// save's branch movement with them, finish_pending_move the snapshot's alone) is the first line of each report, then
@@ -60,16 +62,14 @@ pub fn move_refusal_report(error: &FolderError, before: Vec<String>, moved: Opti
     }
 }
 
-/// Lock is lock_report("join") with each line's "; nothing ran" scoped to "; the folder move did not run": the
-/// snapshot before the move may already have written. Git and Oplog are failure_report with the inner error's own text (gitio's and
-/// oplog's), DiskProbe with its path and reason. Every other variant (Io, the one folder_refusal makes a failure)
+/// Lock, and Oplog's own Lock, are scoped_lock_report("join", lock, "the folder move did not run"): the snapshot
+/// before the move may already have written. Git and every other Oplog failure are failure_report with the inner
+/// error's own text (gitio's and oplog's), DiskProbe with its path and reason. Every other variant (Io, the one folder_refusal makes a failure)
 /// is failure_report with folder_error_why's lines joined by "; ".
 fn fallback_report(error: &FolderError) -> Report {
     match error {
-        FolderError::Lock(lock) => {
-            let mut report = lock_report(VERB, lock);
-            report.lines = report.lines.into_iter().map(scope_to_the_move).collect();
-            report
+        FolderError::Lock(lock) | FolderError::Oplog(OplogError::Lock(lock)) => {
+            scoped_lock_report(VERB, lock, DID_NOT_RUN)
         }
         FolderError::Git(git) => failure_report(VERB, &git.to_string()),
         FolderError::Oplog(oplog) => failure_report(VERB, &oplog.to_string()),
@@ -77,13 +77,5 @@ fn fallback_report(error: &FolderError) -> Report {
             failure_report(VERB, &format!("the free disk at {} could not be read: {reason}", path.display()))
         }
         other => failure_report(VERB, &folder_error_why(other).join("; ")),
-    }
-}
-
-/// lock_report's line with its closing "; nothing ran" made "; the folder move did not run"; any other line as is.
-fn scope_to_the_move(line: String) -> String {
-    match line.strip_suffix("; nothing ran") {
-        Some(head) => format!("{head}; the folder move did not run"),
-        None => line,
     }
 }
