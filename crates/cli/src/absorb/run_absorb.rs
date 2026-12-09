@@ -1,14 +1,19 @@
 //! run_absorb: `ccwuji absorb [--key <key>] [--json]`, the agent verb that folds its request folder's unsaved fixes
 //! into the request's own commits that last touched those lines (SPEC-cli 02, "ccwuji absorb"); join's absorb does
 //! the rewrite.
-//! No unit test: it takes the lock, snapshots, runs git, join's absorb and the op log; absorb_paths, absorb_refusal,
-//! absorb_report and nothing_to_absorb_report are its decisions and have their tests.
+//! No unit test: it takes the lock, snapshots, runs git, join's absorb and the op log; absorb_join_refusal,
+//! absorb_paths, absorb_refusal, absorb_report and nothing_to_absorb_report are its decisions and have their tests.
 //! The integration tests crates/cli/tests/save_join_runs/absorb.rs cover, with the ccwuji binary as a child process
 //! in a request folder made by the folder verbs in a throwaway repository: a fix to each of two saved commits is
 //! folded into each, a new line no commit touched is left and stays unsaved, every file is kept and the index stands
 //! at the new tip, and undo puts the request back with the files unchanged; a kill after absorb's op and before the
-//! index move leaves status giving next ccwuji absorb, and the next absorb finishes it; an attempt folder whose try
-//! branch is gone refuses absorb, naming its path (absorb_refuses_an_orphan_attempt_folder).
+//! index move leaves status giving next ccwuji absorb, and the next absorb finishes it
+//! (absorb_killed_before_the_index_move_is_finished_by_the_next_absorb), as does the next save
+//! (absorb_killed_before_the_index_move_is_finished_by_save); an index that is elsewhere then (read-tree of the base)
+//! is left alone, the next absorb is nothing-to-absorb and status shows no stalled move
+//! (absorb_killed_before_the_index_move_leaves_an_index_elsewhere_alone); an attempt folder whose try
+//! branch is gone refuses absorb, naming its path, exit 3 with next `wait for the harness to keep or drop the
+//! attempts` (absorb_refuses_an_orphan_attempt_folder).
 
 use ::join::AbsorbAnswer;
 use folders::attempts_left;
@@ -16,9 +21,9 @@ use gitio::Oid;
 use oplog::KillPidProbe;
 use snapshot::{refused_paths, saved_paths, snapshot_folder_formatted, SaveRule};
 
-use super::{absorb_paths, absorb_refusal, absorb_report, nothing_to_absorb_report};
+use super::{absorb_join_refusal, absorb_paths, absorb_refusal, absorb_report, nothing_to_absorb_report};
 use crate::args::no_arguments_report;
-use crate::join::{attempt_refusal, finish_pending_move, join_refusal_report, moved_before, RequestRun};
+use crate::join::{attempt_refusal, finish_pending_move, moved_before, RequestRun};
 use crate::lock::locked_act;
 use crate::report::{failure_report, snapshot_step_failure, Report};
 use crate::save::{cap_refused_line, save_rule_for, save_run_for};
@@ -57,8 +62,8 @@ pub fn run_absorb(context: &ShellContext) -> Report {
 /// (cap_refused_line) after the report's own lines and stay unsaved. The changed paths are saved_paths from the
 /// request tip's tree to the snapshot's; none is nothing_to_absorb_report with next as status gives. Else
 /// absorb_paths splits them by refused_paths under `rule`, and join's absorb runs with the record's base, the
-/// snapshot's tree and the paths to fold; its error is join_refusal_report's under absorb, naming the snapshot ref
-/// when the snapshot moved it. Absorbed sets the folder's index to the new tip's tree, its files untouched. The report
+/// snapshot's tree and the paths to fold; its error is absorb_join_refusal's, naming the snapshot ref when the
+/// snapshot moved it. Absorbed sets the folder's index to the new tip's tree, its files untouched. The report
 /// is absorb_report's, each rewritten commit named by its subject (its message's first line), done_next as status
 /// gives.
 fn act(context: &ShellContext, run: &RequestRun, rule: &SaveRule) -> Result<Report, Report> {
@@ -85,7 +90,7 @@ fn act(context: &ShellContext, run: &RequestRun, rule: &SaveRule) -> Result<Repo
     let (fold, rule_left) = absorb_paths(&saved, &refused_paths(rule, &saved));
     let (zone, actor, base) = (&run.target.zone, &run.target.actor, &run.folder.record.base);
     let answer = ::join::absorb(git, zone, &run.request_ref, base, &taken.tree, &fold, actor)
-        .map_err(|error| Report { verb: VERB.to_string(), ..join_refusal_report(&error, moved.as_deref()) })?;
+        .map_err(|error| absorb_join_refusal(&error, moved.as_deref()))?;
     let done_next = match &answer {
         AbsorbAnswer::Absorbed { to, .. } => {
             let tree = git.commit_info(to).map_err(|error| fail(&error))?.tree;

@@ -39,14 +39,18 @@
 //! finished by the next save, undo or join, the folder back at the tip before the rebase; after an undo of a resolve
 //! step the next save, join or resolve moves no folder files; a kill after absorb's op and before the index move is
 //! finished by the next absorb, the index set to the new tip and no file touched
-//! (absorb_killed_before_the_index_move_is_finished_by_the_next_absorb); an undo of an absorb puts the index back with
-//! the files unchanged (absorb_folds_each_fix_into_its_commit_and_undo_puts_the_index_back).
+//! (absorb_killed_before_the_index_move_is_finished_by_the_next_absorb), or by the next save, which names the finished
+//! move (absorb_killed_before_the_index_move_is_finished_by_save); a killed absorb whose index is elsewhere is left
+//! alone (absorb_killed_before_the_index_move_leaves_an_index_elsewhere_alone); an undo of an absorb puts the index
+//! back with the files unchanged (absorb_folds_each_fix_into_its_commit_and_undo_puts_the_index_back).
 
 use folders::move_folder;
 use gitio::{IndexTreeError, Oid};
 use snapshot::{snapshot_folder, SnapshotError};
 
-use super::{move_refusal_report, moved_before, read_pending_move, rewrite_record_to, MoveCause, PendingMove, RequestRun};
+use super::{
+    move_refusal_report, moved_before, read_pending_move, rewrite_record_to, MoveCause, PendingMove, RequestRun,
+};
 use crate::report::{failure_report, Report};
 
 /// Undo's verb: its reports name no ref the snapshot moved, so its refused move carries no moved line.

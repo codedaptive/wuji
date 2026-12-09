@@ -32,7 +32,7 @@ fn absorb_report_answers() {
         (&report.lines[1], "folded b:4,2 into ", " second", second_new),
     ] {
         let short = line.strip_prefix(prefix).unwrap().strip_suffix(suffix).unwrap();
-        assert!(!short.is_empty() && short.len() < 40 && full.starts_with(short), "{line}");
+        assert!(short.len() == 12 && full.starts_with(short), "{line}");
     }
     assert_eq!(&report.lines[2..], ["left blocked: rule", "left c:3,1: unowned"]);
     assert_eq!(report.next, "ccwuji save \"<sentence>\"");
@@ -51,16 +51,23 @@ fn absorb_report_answers() {
     let clear = AbsorbAnswer::Absorbed { from: oid(from), to: oid(to), folded: vec![], left: vec![] };
     assert_eq!(absorb_report(&clear, &[], &subject, "done").next, "done");
     let cases = [
-        (AbsorbAnswer::NothingToFold { left: vec![Left { path: "c".into(), start: Some(3), count: Some(1), why: "unowned".into() }] }, true),
-        (AbsorbAnswer::OwnMerge { commit: oid(first) }, false),
-        (AbsorbAnswer::Mismatch { paths: vec!["a".into()] }, false),
+        (AbsorbAnswer::NothingToFold {
+            left: vec![Left { path: "c".into(), start: Some(3), count: Some(1), why: "unowned".into() }],
+        },
+            vec!["left blocked: rule", "left c:3,1: unowned", "nothing was folded"]),
+        (AbsorbAnswer::OwnMerge { commit: oid(first) }, vec!["left blocked: rule", concat!(
+            "commit 333333333333 of this request has more than one parent, ",
+            "so absorb rewrites nothing; nothing moved",
+        )]),
+        (AbsorbAnswer::Mismatch { paths: vec!["a".into()] },
+            vec!["left blocked: rule", "the rewritten commits do not match the fix at a; nothing moved"]),
     ];
-    for (answer, nothing) in cases {
+    for (answer, lines) in cases {
         let report = absorb_report(&answer, &rule_left, &subject, "done");
         assert_eq!(report.exit, ExitCode::Refused);
+        assert_eq!(report.outcome, "refused");
+        assert_eq!(report.owner.as_deref(), Some("this request"));
         assert_eq!(report.next, "ccwuji save \"<sentence>\"");
-        if nothing {
-            assert_eq!(report.lines, vec!["left blocked: rule", "left c:3,1: unowned", "nothing was folded"]);
-        }
+        assert_eq!(report.lines, lines);
     }
 }
