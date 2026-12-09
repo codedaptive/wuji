@@ -11,11 +11,7 @@ fn reads_each_answer() {
     let folder = |configured: Option<&str>| {
         Ok(HooksFolder { folder: PathBuf::from("/r/.git/hooks"), configured: configured.map(str::to_string) })
     };
-    let failed = |message: &str, exit_status| {
-        let mut failure = VcsFailure::from(message);
-        failure.exit_status = exit_status;
-        Err(VcsError::Failed(failure))
-    };
+    let failed = |message: &str, exit_status| Err(VcsError::Failed(VcsFailure::new(message, exit_status)));
     let other = "fatal: bad config line 1 in file .git/config\n";
     let rows: [(&str, Result<HooksFolder, VcsError>, Want); 6] = [
         ("unset", folder(None), Ok(None)),

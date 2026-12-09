@@ -7,7 +7,8 @@ pub struct GitError {
     pub args: Vec<String>,
     /// The exit code; None when git was killed by a signal, did not start, or never ran.
     pub code: Option<i32>,
-    /// What git wrote to stderr (lossy UTF-8), or the refusal's message.
+    /// What git wrote to stderr (lossy UTF-8), or ccvcslib's words when git said none (for example "not a revision
+    /// id"), then `git <args> was stopped by signal <n>` when a signal ended git; or the refusal's message.
     pub stderr: String,
 }
 

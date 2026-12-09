@@ -4,8 +4,7 @@ use crate::GitError;
 
 #[test]
 fn is_unavailable_only_for_the_unavailable_conversion() {
-    let mut failure = VcsFailure::from("git could not be run");
-    failure.exit_status = Some(1);
+    let failure = VcsFailure::new("git could not be run", Some(1));
     let cases = [
         ("unavailable", GitError::from(VcsError::Unavailable), true),
         (

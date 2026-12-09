@@ -9,14 +9,18 @@ const TREE: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 fn converts_tree_with_paths_answers() {
     use ccvcslib::TreeWithPathsRefusal as Vcs;
     use TreeWithPathsAnswerError::{Git, Refused, Unreadable};
-    let failed = |message: &str, exit_status| {
-        let mut failure = VcsFailure::from(message);
-        failure.exit_status = exit_status;
+    let failed = |message: &str, exit_status| Err(VcsError::Failed(VcsFailure::new(message, exit_status)));
+    let killed = |message: &str, args: &[&str], signal| {
+        let mut failure = VcsFailure::new(message, None);
+        failure.args = args.iter().map(|arg| (*arg).to_string()).collect();
+        failure.signal = Some(signal);
         Err(VcsError::Failed(failure))
     };
     let refused = |refusal| Ok(TreeWithPathsOutcome::Refused(refusal));
     let unreadable = |message: &str| Err(Unreadable { message: message.into() });
-    let git = |code, stderr: &str| Err(Git(GitError { args: Vec::new(), code, stderr: stderr.into() }));
+    let git = |args: &[&str], code, stderr: &str| {
+        Err(Git(GitError { args: args.iter().map(|arg| (*arg).to_string()).collect(), code, stderr: stderr.into() }))
+    };
     let path = PathBuf::from;
     let cases = [
         ("tree", Ok(TreeWithPathsOutcome::Tree(Revision(TREE.into()))), Ok(Oid::parse(TREE).unwrap())),
@@ -63,21 +67,24 @@ fn converts_tree_with_paths_answers() {
             unreadable("temporary index path is not UTF-8: /tmp/x"),
         ),
         ("not a revision id", failed("not a revision id", None), unreadable("not a revision id")),
-        ("git exit", failed("fatal: bad tree", Some(128)), git(Some(128), "fatal: bad tree")),
+        ("git exit", failed("fatal: bad tree", Some(128)), git(&[], Some(128), "fatal: bad tree")),
         (
             "unreadable words with an exit code",
             failed("empty answer", Some(1)),
-            git(Some(1), "empty answer"),
+            git(&[], Some(1), "empty answer"),
         ),
-        ("killed git", failed("", None), git(None, "")),
-        ("killed git with stderr", failed("error: partial", None), git(None, "error: partial")),
+        (
+            "killed git whose words are unreadable words",
+            killed("empty answer", &["write-tree"], 9),
+            git(&["write-tree"], None, "empty answer; git write-tree was stopped by signal 9"),
+        ),
         (
             "cannot make a temporary folder",
             failed("cannot make a temporary folder: denied", None),
-            git(None, "cannot make a temporary folder: denied"),
+            git(&[], None, "cannot make a temporary folder: denied"),
         ),
-        ("not a working copy", Err(VcsError::NotAWorkingCopy), git(Some(128), "fatal: not a git repository")),
-        ("unavailable", Err(VcsError::Unavailable), git(None, "git could not be run")),
+        ("not a working copy", Err(VcsError::NotAWorkingCopy), git(&[], Some(128), "fatal: not a git repository")),
+        ("unavailable", Err(VcsError::Unavailable), git(&[], None, "git could not be run")),
     ];
     for (name, answer, expected) in cases {
         assert_eq!(tree_with_paths_answer_from_vcs(answer), expected, "{name}");
