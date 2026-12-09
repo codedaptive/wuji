@@ -28,10 +28,21 @@ impl fmt::Display for BackupError {
                  restore again to read the refs afresh",
                 record.op_id, record.key
             ),
+            BackupError::OpRepeated(record) if record.kind == "land-backup" => write!(
+                f,
+                "op key {} is already done in the op log, so this backup pushed nothing; run backup again",
+                record.key
+            ),
             BackupError::OpRepeated(record) => write!(
                 f,
                 "op key {} is already done in the op log, so this restore moved nothing; run restore again",
                 record.key
+            ),
+            BackupError::IntentOpen(record) => write!(
+                f,
+                "op {} (key {}) already has an open backup intent in the op log, so nothing was pushed; run backup \
+                 again, which settles it from the remote first",
+                record.op_id, record.key
             ),
         }
     }
