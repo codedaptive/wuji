@@ -115,6 +115,10 @@ stops after a rebase.
   answer from git that gitio cannot use) is refused too: resolve refuses naming no path, with gitio's message as the
   reason, and commits nothing (ADR 0014). Use the resolved tree as the resolved commit and continue the replay from
   the paused state.
+- **The conflict-marker rule, from one place** (ADR 0079). join exports `marked_lines`, `read_marked_files` and
+  `write_conflicted_files` (a resolve's first-run writer, answering written, absent and gitlinks). Any caller that
+  writes or checks markers uses these: land's zone resolve (SPEC-land 05) among them. A type or helper they use
+  inside stays crate-private unless a public signature names it.
 - While paused the folder stays at the request tip; the caller moves it only after the join completes.
   Edits outside the conflicted files are not part of the resolution.
 - When a resolve completes the replay: before its final op, folder_tree = gitio tree_with_paths_answered(old request
