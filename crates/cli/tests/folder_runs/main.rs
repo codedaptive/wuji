@@ -1,6 +1,6 @@
 //! The folder verbs through the built ccwuji binary, against throwaway repositories with real Git: each
-//! run_folder_* module drives one folder verb (zone, request, remove, attempts, keep, drop,
-//! refresh), and commit-files in zone and request folders.
+//! run_folder_* module drives one folder verb (zone, request, remove with and without --drop,
+//! attempts, keep, drop, refresh), and commit-files in zone and request folders.
 #[allow(dead_code)]
 #[path = "../common/json.rs"]
 mod json;

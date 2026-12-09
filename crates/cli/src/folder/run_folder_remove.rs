@@ -46,7 +46,8 @@ const VERB: &str = "folder";
 /// repository whether or not the folder's files are there. remove_target finds the folder's worktree entry and its
 /// record before any lock (none, or no Wuji record, is exit 3 "not-a-folder"); then folders' folder_presence answers
 /// first: Unreachable is folder_error_report's FolderUnreachable for the entry's path and why (exit 3, nothing
-/// changed, no lock taken). With `drop`, run_folder_remove_drop answers from there. Under join-<record's zone> after recover (locked_act), keyed by --key or
+/// changed, no lock taken). With `drop`, run_folder_remove_drop answers from there. The rest is the plain remove:
+/// under join-<record's zone> after recover (locked_act), keyed by --key or
 /// op_key("folder-remove", the folder): a present request or attempt folder's branch tip tree is read first
 /// (branch_tip_tree; a missing branch is missing_branch_report, exit 3, nothing removed), then it is saved when
 /// snapshot's folder_saved_state's tree, built with the config's build_dirs as folder names and its cap, equals that

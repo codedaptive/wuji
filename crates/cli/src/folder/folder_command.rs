@@ -9,9 +9,9 @@ use join::PartnerName;
 /// `Request`: make request `request`'s folder at `path`, on `paths`, cut from `zone`'s branch, or with `partners`
 /// (in the order given, each a zone or a request of one) from a merge of `zone`'s branch with each partner's side.
 /// `Remove`: remove the folder at `path`; with `drop`, drop the request folder there, keeping under
-/// refs/wuji/dropped/ the work a plain remove would lose. `Refresh`: set the zone folder at `path` to its zone's current paths and
-/// bring it to its zone branch's tip, or with `partners` (zones, in the order given) put it on a merge of that tip
-/// with each partner zone's tip. `Release`: take the request folder at `path` off its partners. `Widen`: add `paths`
+/// refs/wuji/dropped/ the unjoined branch and unsaved work a plain remove refuses over. `Refresh`: set the zone
+/// folder at `path` to its zone's current paths and bring it to its zone branch's tip, or with `partners` (zones, in
+/// the order given) put it on a merge of that tip with each partner zone's tip. `Release`: take the request folder at `path` off its partners. `Widen`: add `paths`
 /// to the cone of the folder at `path` for a run. `Narrow`: set that cone back to what the folder's record asks.
 /// `Attempts`: make `n` attempt folders of the current request folder under `dir`. `Keep`: keep attempt `k`.
 /// `Drop`: drop every attempt.
