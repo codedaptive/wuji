@@ -14,6 +14,7 @@ mod locks;
 mod marked_lines;
 mod old_trailers;
 mod open_marked_intents;
+mod open_intent_tail;
 mod oplog_lock;
 mod protection;
 mod public_appenders;

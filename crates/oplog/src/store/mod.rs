@@ -13,6 +13,7 @@ mod intent_record;
 mod json_error;
 mod json_value;
 mod line_error;
+mod lines_from_end;
 mod log_line;
 mod marked;
 mod move_changes;
@@ -63,6 +64,8 @@ mod encode_valued_record_tests;
 mod intent_record_tests;
 #[cfg(test)]
 mod log_line_tests;
+#[cfg(test)]
+mod lines_from_end_tests;
 #[cfg(test)]
 mod move_changes_tests;
 #[cfg(test)]
@@ -123,6 +126,8 @@ pub(crate) use decode_valued_log::decode_valued_log;
 pub(crate) use encode_op_record::encode_op_record;
 pub(crate) use encode_valued_record::encode_valued_record;
 pub(crate) use line_error::LineError;
+pub(crate) use lines_from_end::lines_from_end;
+pub(crate) use marked::decode_marked_segment;
 pub(crate) use marked::append_marked_record;
 pub(crate) use log_line::log_line;
 pub(crate) use move_changes::move_changes;
