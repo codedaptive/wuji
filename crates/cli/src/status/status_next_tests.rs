@@ -70,7 +70,7 @@ fn stalled_by(cause: MoveCause) -> StatusState {
 }
 
 #[test]
-fn a_move_an_undo_left_stalled_is_finished_by_undo() {
+fn a_stalled_move_is_finished_by_the_step_its_cause_names() {
     for (cause, expected) in [
         (MoveCause::Undo, "ccwuji undo"),
         (MoveCause::Absorb, "ccwuji absorb"),
