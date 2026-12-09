@@ -11,7 +11,8 @@ use crate::save::cap_refused_line;
 /// `paths.conflicted` list, worded "unmerged" so that "conflicted" names only a paused join); whether everything is
 /// saved, then each file the size cap refused in save's wording; whether the zone has commits this request has not
 /// taken in, then whether the request is joined; a paused join with its conflicted files; a stalled folder move,
-/// worded for the rebase, the undo, the absorb or the undo of an absorb that left it (an absorb's is the index's);
+/// worded for the rebase, the undo, the absorb, the undo of an absorb or the folder keep that left it (an absorb's
+/// is the index's);
 /// each overlapping request with the shared paths; and the gaps.
 /// Ids are written by `as_str`.
 pub fn status_lines(state: &StatusState) -> Vec<String> {
@@ -58,6 +59,9 @@ pub fn status_lines(state: &StatusState) -> Vec<String> {
             ),
             MoveCause::UndoAbsorb => format!(
                 "an undo's index move is stalled: the undo put {request_ref} back at {new}, the folder's index at {old}"
+            ),
+            MoveCause::Keep { attempt } => format!(
+                "folder keep {attempt}'s folder move is stalled: {request_ref} stands at {new}, the folder at {old}"
             ),
         }
     }));

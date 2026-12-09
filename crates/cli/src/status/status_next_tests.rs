@@ -1,5 +1,5 @@
 //! status_next: one state per StatusPhase phase gives its step; a stalled move an undo left is finished by
-//! `ccwuji undo`, one a rebase left by `ccwuji join`; a saved folder with no work yet is told to make its
+//! `ccwuji undo`, one a rebase left by `ccwuji join`, one a folder keep left by `ccwuji save`; a saved folder with no work yet is told to make its
 //! change, then save, after the stall, the paused join and unsaved work;
 //! status_phase_from_status_state_tests holds the whole state table.
 
@@ -70,11 +70,12 @@ fn stalled_by(cause: MoveCause) -> StatusState {
 }
 
 #[test]
-fn a_move_an_undo_left_stalled_is_finished_by_undo() {
+fn a_stalled_move_is_finished_by_the_step_its_cause_names() {
     for (cause, expected) in [
         (MoveCause::Undo, "ccwuji undo"),
         (MoveCause::Absorb, "ccwuji absorb"),
         (MoveCause::UndoAbsorb, "ccwuji undo"),
+        (MoveCause::Keep { attempt: 2 }, "ccwuji save \"<sentence>\""),
     ] {
         assert_eq!(status_next(&stalled_by(cause)), expected, "{cause:?}");
     }

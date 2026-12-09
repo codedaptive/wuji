@@ -56,7 +56,7 @@ pub fn run_folder(context: &ShellContext, cwd: &Path) -> Report {
             let paths = request_folder_paths(&paths, config);
             run_folder_request(context, config, cwd, &zone, &request, &path, &paths, &partners)
         }
-        FolderCommand::Remove { path } => run_folder_remove(context, config, cwd, &path),
+        FolderCommand::Remove { path, drop } => run_folder_remove(context, config, cwd, &path, drop),
         FolderCommand::Refresh { path, partners } => {
             if let Some(unknown) = first_unknown_zone(config, partners.iter().map(String::as_str)) {
                 return unknown_zone_report(unknown, config);

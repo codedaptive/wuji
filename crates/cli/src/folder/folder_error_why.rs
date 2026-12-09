@@ -108,7 +108,8 @@ pub fn folder_error_why(error: &FolderError) -> Vec<String> {
         FolderError::RemovedRefsLeft { path, branch, moved, at } => vec![
             format!("{} was removed", path.display()),
             format!(
-                "ref {moved} moved (now at {}) before branch {branch} and its snapshot ref were deleted; both are left",
+                "ref {moved} moved (now at {}) before branch {branch} and its snapshot ref were deleted; both are left \
+                 and no kept ref was made",
                 at_text(at.as_ref())
             ),
         ],

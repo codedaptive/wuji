@@ -74,6 +74,8 @@ mod saved_state_report_tests;
 #[cfg(test)]
 mod status_fields_tests;
 #[cfg(test)]
+mod status_lines_keep_tests;
+#[cfg(test)]
 mod status_lines_tests;
 #[cfg(test)]
 mod status_next_tests;

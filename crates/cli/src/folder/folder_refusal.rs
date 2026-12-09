@@ -89,7 +89,9 @@ pub fn folder_refusal(error: &FolderError) -> Option<(ExitCode, String)> {
             "leave the zone folder in place; ccwuji folder remove <path> --actor <name> takes request folders only"
         }
         FolderError::RefMoved { .. } | FolderError::AttemptRefsLeft { .. } => "repeat the same command",
-        FolderError::RemovedRefsLeft { .. } => "nothing to do now: the refs hold only work already in the zone",
+        FolderError::RemovedRefsLeft { .. } => {
+            "nothing to do now: the branch and its snapshot ref are left with their work"
+        }
         FolderError::ExtraRefRefused { .. } => "repeat without that ref",
     };
     Some((ExitCode::Refused, next.to_string()))

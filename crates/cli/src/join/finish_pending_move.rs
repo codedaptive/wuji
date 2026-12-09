@@ -1,17 +1,17 @@
-//! Finishes the folder move of a request's last join rebase, of its joined partner request, or of an undo of a join
-//! rebase that is not a resolve step (the undo put the rebased branch back), if one is pending: a kill or a refused
-//! move left it, or it is done and repeats as a no-op. An undo of a resolve step is no pending move: undo set the
-//! index itself and kept the files. An absorb's pending move, or an undo's of an absorb, is the folder's index only:
-//! the absorb touched no files, so the index is set to the new tip's tree (follow_index) with no record rewrite, no
-//! snapshot and no move_folder.
+//! Finishes the folder move of a request's last join rebase, of its joined partner request, of an undo of a join
+//! rebase that is not a resolve step (the undo put the rebased branch back), or of a folder keep (the keep moved the
+//! request branch to the kept attempt's tip), if one is pending: a kill or a refused move left it, or it is done and
+//! repeats as a no-op. An undo of a resolve step is no pending move: undo set the index itself and kept the files. An
+//! absorb's pending move, or an undo's of an absorb, is the folder's index only: the absorb touched no files, so the
+//! index is set to the new tip's tree (follow_index) with no record rewrite, no snapshot and no move_folder.
 //! Before the move it finishes the folder record's rewrite to the base the join op recorded (pending_base): for a
 //! plain rebase (join's or resolve's) the zone tip replayed onto with no partners, for a partner rebase the new merge
 //! and its partners, for a joined partner request the zone's tip before the join, with no partners; for an undo of a
-//! join rebase, a partner one included, the base before that rebase. An op that recorded no base leaves the record
-//! as it is, except a joined partner request's, which joined_zone_base reads from its moves.
-//! Shell API: run_absorb, run_join, run_resolve, run_save, run_undo and undo's folder_step call it.
+//! join rebase, a partner one included, the base before that rebase. An op that recorded no base, and a folder keep,
+//! leave the record as it is, except a joined partner request's, which joined_zone_base reads from its moves.
+//! Shell API: run_absorb, run_join, run_resolve, run_save, run_undo, undo's folder_step and run_folder_release call it.
 //! It passes the op's recorded folder_tree as move_folder's index_tree, None for a plain join's rebase, for a
-//! joined partner request and for an undo's move.
+//! joined partner request, for an undo's move and for a folder keep's.
 //! No unit test: it reads the op log and the folder record, snapshots and moves the folder with git;
 //! find_pending_move_tests and pending_base_tests cover the decisions and move_refusal_report_tests its refusal. The
 //! integration tests
@@ -43,6 +43,8 @@
 //! move (absorb_killed_before_the_index_move_is_finished_by_save); a killed absorb whose index is elsewhere is left
 //! alone (absorb_killed_before_the_index_move_leaves_an_index_elsewhere_alone); an undo of an absorb puts the index
 //! back with the files unchanged (absorb_folds_each_fix_into_its_commit_and_undo_puts_the_index_back).
+//! crates/cli/tests/folder_runs/keep_pending_tests.rs covers a ccwuji folder keep killed before its request folder's
+//! move, finished first by the next save, join, absorb, undo, resolve or folder release.
 
 use folders::move_folder;
 use gitio::{IndexTreeError, Oid};
@@ -58,11 +60,12 @@ const UNDO: &str = "undo";
 
 /// The pending move, finished: rewrite the folder record to the move's base, snapshot the folder's work, then move
 /// the folder from the move's old tip to its new one, saved true from that snapshot, with the op's folder_tree as the
-/// index tree (None for a plain join's rebase, a joined partner request and an undo's move). Gives the move and
-/// whether its snapshot moved the snapshot ref; (None, false) when no move is pending. An absorb's move, or an undo's
-/// of one, is follow_index instead, giving the move and false.
-/// The rewrite is rewrite_record_to with read_pending_move's base, none when the op recorded none; a recorded base
-/// that cannot be read, or a failed rewrite, is its failure_report for `verb` naming the folder, with no moved line.
+/// index tree (None for a plain join's rebase, a joined partner request, an undo's move and a folder keep's). Gives
+/// the move and whether its snapshot moved the snapshot ref; (None, false) when no move is pending. An absorb's move,
+/// or an undo's of one, is follow_index instead, giving the move and false.
+/// The rewrite is rewrite_record_to with read_pending_move's base, none when the op recorded none or is a folder
+/// keep; a recorded base that cannot be read, or a failed rewrite, is its failure_report for `verb` naming the
+/// folder, with no moved line.
 /// A failed read of the op log or the request ref is failure_report and a refused move move_refusal_report, each for
 /// `verb`; a refused move whose
 /// snapshot wrote starts with moved_before's line for the snapshot ref, except under undo.

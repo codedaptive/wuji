@@ -267,7 +267,7 @@ fn removed_refs_left() {
             moved: "refs/wuji/snap/core/fix-1".to_string(),
             at: Some(oid('d')),
         },
-        "nothing to do now: the refs hold only work already in the zone",
+        "nothing to do now: the branch and its snapshot ref are left with their work",
     );
 }
 

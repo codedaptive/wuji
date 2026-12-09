@@ -1,4 +1,5 @@
-//! `ccwuji join`: the pending folder move detector (a rebase's, a joined partner request's or an undo's), the base its
+//! `ccwuji join`: the pending folder move detector (a rebase's, a joined partner request's, an undo's, an absorb's or
+//! a folder keep's), the base its
 //! folder record must hold and its finish, the folder record's rewrite, the `--with` partners and the partners a join
 //! merges with, the run's setup, the save's inputs, the reports and their parts, and the runner.
 
@@ -39,6 +40,8 @@ mod answer_part_tests;
 mod attempt_refusal_tests;
 #[cfg(test)]
 mod base_answer_part_tests;
+#[cfg(test)]
+mod find_pending_move_keep_tests;
 #[cfg(test)]
 mod find_pending_move_tests;
 #[cfg(test)]

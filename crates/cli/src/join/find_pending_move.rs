@@ -1,23 +1,27 @@
 //! The detector of the folder move of a request's last mover, which a kill or a refused move may have left undone:
 //! a join rebase's, a joined partner request's (a "join-zone-request" op), an undo's that put a plain join rebase
-//! back, an absorb's, or an undo's that put an absorb back (for these two only the folder's index moves). An undo of a
-//! resolve's final join step is none: undo puts the paused join back and sets the index itself, keeping the folder's
-//! files.
-//! absorb, join, resolve, save and undo finish the move; status only reports it, and only while the folder's index
-//! is not at the new tip (read_stalled_move).
+//! back, an absorb's, an undo's that put an absorb back (for these two only the folder's index moves), or a folder
+//! keep's (a "folder-keep" op). An undo of a resolve's final join step is none: undo puts the paused join back and
+//! sets the index itself, keeping the folder's files.
+//! absorb, join, resolve, save, undo and folder release finish the move; status only reports it, and only while the
+//! folder's index is not at the new tip (read_stalled_move).
 //! Tested by find_pending_move_tests.rs, including an undo whose reversed op's Done record decides (a resolve step,
-//! one missing from the log or one that only failed) and a join-zone-request whose request move decides.
+//! one missing from the log or one that only failed) and a join-zone-request whose request move decides, and by
+//! find_pending_move_keep_tests.rs for the folder-keep op.
 
 use ::join::FOLDER_TREE;
 use gitio::Oid;
-use oplog::{OpPhase, ValuedRecord};
+use oplog::{OpPhase, OpRecord, ValuedRecord};
 
 use super::{MoveCause, PendingMove};
+use crate::report::is_zero_oid;
 use crate::undo_reason::{done_record, is_resolve_step, reversed_op};
 
-/// The last Done record in `records` (log order) holding a move of `request_ref` that changes it decides. Intent
-/// and Failed records moved nothing and are skipped; recover has settled open intents before this is read, and status,
-/// which runs no recover, gives it the log settled in memory by recovered_records, writing nothing.
+/// The last Done record in `records` (log order) holding a move of `request_ref` that changes it, or any move of it
+/// in a "folder-keep" record, decides. Intent and Failed records moved nothing and are skipped; recover has settled
+/// open intents before this is read, and status, which runs no recover, gives it the log settled in memory by
+/// recovered_records, writing nothing. A folder-keep whose request move leaves the ref where it was (the kept
+/// attempt's tip was the request's tip) ends the search with None: no older op is read past it.
 /// Some only when that move has an old tip and its new tip is `branch_at`, where the request branch stands, and the
 /// record is one of these kinds:
 /// - a "join-rebase" (the op kind join's rebase and resolve's final join step write): the move from that old tip to
@@ -35,26 +39,30 @@ use crate::undo_reason::{done_record, is_resolve_step, reversed_op};
 /// - an "absorb" (the op absorb writes, which moves the request ref and no files): the move from that old tip to that
 ///   new tip, cause Absorb, folder_tree None;
 /// - an "undo" whose reason reversed_op reads as an undo of an "absorb" op: the move from the absorb's tip back to the
-///   tip before it, cause UndoAbsorb, folder_tree None.
+///   tip before it, cause UndoAbsorb, folder_tree None;
+/// - a "folder-keep" (the op `ccwuji folder keep` writes, folders' keep_op): the move from the request's tip to the
+///   kept attempt's tip, cause Keep with attempt k from kept_attempt, folder_tree None. A folder-keep that deletes no
+///   attempt branch from the kept tip is None.
 ///
-/// The values of an undo, of a join-zone-request, of an absorb, and of any record other than these kinds and the
-/// reversed op, are never read. Any other last mover (a save, a folder move, an undo of another kind or with a reason
-/// it cannot read) or a branch elsewhere or absent is None.
+/// The values of an undo, of a join-zone-request, of an absorb, of a folder-keep, and of any record other than these
+/// kinds and the reversed op, are never read. Any other last mover (a save, a folder move, an undo of another kind or
+/// with a reason it cannot read) or a branch elsewhere or absent is None.
 ///
 /// After the folder move has finished this still answers Some, because move_folder logs no op when the branch
 /// already stands at the new tip; finishing it again is a no-op (git's two-tree move keeps an index already
 /// at the new tip). The next save that moves the branch writes a later op, which ends it.
 pub fn find_pending_move(records: &[ValuedRecord], request_ref: &str, branch_at: Option<&Oid>) -> Option<PendingMove> {
     let (valued, last) = records.iter().rev().filter(|valued| valued.record.phase == OpPhase::Done).find_map(|valued| {
+        let keep = valued.record.kind == "folder-keep";
         valued
             .record
             .moves
             .iter()
-            .find(|one| one.refname == request_ref && one.old.as_ref() != Some(&one.new))
+            .find(|one| one.refname == request_ref && (keep || one.old.as_ref() != Some(&one.new)))
             .map(|one| (valued, one))
     })?;
     let record = &valued.record;
-    if branch_at != Some(&last.new) {
+    if branch_at != Some(&last.new) || last.old.as_ref() == Some(&last.new) {
         return None;
     }
     let (cause, folder_tree) = match record.kind.as_str() {
@@ -72,6 +80,7 @@ pub fn find_pending_move(records: &[ValuedRecord], request_ref: &str, branch_at:
             (MoveCause::UndoAbsorb, None)
         }
         "undo" if undoes_plain_rebase(records, &record.reason) => (MoveCause::Undo, None),
+        "folder-keep" => (MoveCause::Keep { attempt: kept_attempt(record, request_ref, &last.new)? }, None),
         _ => return None,
     };
     Some(PendingMove {
@@ -89,4 +98,19 @@ fn undoes_plain_rebase(records: &[ValuedRecord], reason: &str) -> bool {
     reversed_op(reason).is_some_and(|(kind, op_id)| {
         kind == "join-rebase" && !done_record(records, &op_id).is_some_and(is_resolve_step)
     })
+}
+
+/// The k of the first move in `record` (record order) that deletes an attempt branch
+/// `refs/heads/try/<zone>/<request>/<k>` of `request_ref` (`refs/heads/req/<zone>/<request>`) from `kept_tip` (its
+/// old is `kept_tip`, its new all zeros), parsed as u32. None when `request_ref` has no req prefix, no move has that
+/// shape, or the first one's k is not a u32.
+fn kept_attempt(record: &OpRecord, request_ref: &str, kept_tip: &Oid) -> Option<u32> {
+    let prefix = format!("refs/heads/try/{}/", request_ref.strip_prefix("refs/heads/req/")?);
+    record
+        .moves
+        .iter()
+        .filter(|one| one.old.as_ref() == Some(kept_tip) && is_zero_oid(&one.new))
+        .find_map(|one| one.refname.strip_prefix(&prefix))?
+        .parse()
+        .ok()
 }

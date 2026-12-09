@@ -70,7 +70,7 @@ fn moved(cause: MoveCause) -> PendingMove {
     let (op_id, old, new) = match cause {
         MoveCause::Rebase => ("op-5", OLD, REBASED),
         MoveCause::Undo | MoveCause::UndoAbsorb => ("op-undo", REBASED, OLD),
-        MoveCause::Absorb => ("op-5", OLD, REBASED),
+        MoveCause::Absorb | MoveCause::Keep { .. } => ("op-5", OLD, REBASED),
     };
     PendingMove {
         request_ref: REQUEST.to_string(),
@@ -101,6 +101,7 @@ fn pending_base_cases() {
     let rows: Vec<Row> = vec![
         ("absorb never rewrites the base", vec![rebase(&recorded)], MoveCause::Absorb, Ok(None)),
         ("undo absorb never rewrites the base", vec![rebase(&recorded), undo(of_rebase)], MoveCause::UndoAbsorb, Ok(None)),
+        ("a keep never rewrites the base", vec![rebase(&recorded)], MoveCause::Keep { attempt: 2 }, Ok(None)),
         ("a plain rebase", vec![rebase(&recorded)], MoveCause::Rebase, Ok(Some(plain(ZONE)))),
         (
             "a partner rebase onto a new merge",

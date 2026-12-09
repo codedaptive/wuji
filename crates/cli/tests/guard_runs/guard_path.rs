@@ -7,7 +7,7 @@
 //! file_has_marker follows a symlink itself. An empty or unset PATH holds no absolute entry, so no git runs and the
 //! git floor refuses before guard install (SPEC-cli 01, Folder context): those rows assert the refusal and that nothing
 //! was written. With PATH unset, guard or folder with no sub-verb or an unknown one is a usage error before the floor.
-use crate::support::Fixture;
+use crate::support::{Fixture, FOLDER_USAGE};
 use std::{ffi::OsStr, path::Path};
 // A symlink and an exec bit: only the lookup cases, gated below, use these.
 #[cfg(unix)]
@@ -24,13 +24,9 @@ const MARKER: &[u8] = b"\0wuji-binary-marker/5e3a9d7c1e4b9a\0";
 // A foreign ccwuji: the lookup cases write it as a candidate, the unset-PATH row as a plain file in cwd.
 const FOREIGN: &[u8] = b"#!/bin/sh\nprintf 'candidate ran\\n' >\"$GUARD_PATH_CANDIDATE_RAN\"\nexit 97\n";
 
-/// The verb table's usage lines for guard and folder (args/verbs.rs, args/folder_spec.rs), each usage report's next.
+/// The verb table's usage line for guard (args/verbs.rs), its usage report's next; folder's is support's FOLDER_USAGE.
 const GUARD_USAGE: &str = "ccwuji guard (install [--chain <hooks folder>] | status) --actor <name> \
     [--key <operation key>] [--json]";
-const FOLDER_USAGE: &str = "ccwuji folder (zone <zone> <path> [--start <commit>] | request <zone> <request> <path> --paths \
-    <path>... [--with <zone>|<zone>/<request>]... | remove <path> | attempts <n> <dir> | keep <k> | drop | refresh \
-    <zone folder path> [--with <zone>]... | release <request folder path> | widen <folder path> <path>... | narrow \
-    <folder path>) --actor <name> [--key <operation key>] [--json]";
 
 // A symlink and an exec bit: only install, used by the lookup cases alone, reads it.
 #[cfg(unix)]

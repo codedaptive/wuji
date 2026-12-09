@@ -19,6 +19,8 @@ fn texts(items: &[&str]) -> OutValue {
     OutValue::Texts(items.iter().map(ToString::to_string).collect())
 }
 
+// SweptRefs gains a held field (folders, ADR 0074); the update keeps this literal compiling when it lands.
+#[allow(clippy::needless_update)]
 fn swept(deleted: &[&str], gone: &[&str], unreachable: &[&str]) -> SweptRefs {
     SweptRefs {
         deleted: deleted.iter().map(ToString::to_string).collect(),
@@ -27,6 +29,7 @@ fn swept(deleted: &[&str], gone: &[&str], unreachable: &[&str]) -> SweptRefs {
             .iter()
             .map(|path| UnreachableFolder { path: PathBuf::from(path), why: WHY.to_string() })
             .collect(),
+        ..Default::default()
     }
 }
 
