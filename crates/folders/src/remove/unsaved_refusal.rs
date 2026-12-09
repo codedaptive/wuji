@@ -1,4 +1,4 @@
-//! remove's first check: the folder's work is saved and no file of it was refused by the snapshot size cap.
+//! remove_set_aside's first check: the folder's work is saved and no file of it was refused by the snapshot size cap.
 
 use std::path::{Path, PathBuf};
 

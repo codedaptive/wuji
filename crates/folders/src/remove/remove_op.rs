@@ -7,7 +7,7 @@ use oplog::{Op, RefMove};
 /// then, when `snap` is Some((ref, oid)), that snapshot ref deleted from its oid. Each move's old is Some, so the
 /// op moves nothing unless every ref is still where it was read; its new is all zeros the length of `tip`, which
 /// deletes the ref (oplog RefMove). The key holds the tip, so a repeat of the same remove is answered Repeated by
-/// apply_teardown. The caller supplies `op_id` and `at` (unix seconds), so this stays pure. The Err is Oid::parse's
+/// apply_teardown_set_aside. The caller supplies `op_id` and `at` (unix seconds), so this stays pure. The Err is Oid::parse's
 /// refusal of the zeros, which zeros of an Oid's own length (40 or 64) never get.
 pub fn remove_op(
     op_id: String,

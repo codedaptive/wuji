@@ -1,14 +1,14 @@
-//! What of a request's attempts is left: its attempt branches and attempt folders, as remove reads them.
+//! What of a request's attempts is left: its attempt branches and attempt folders, as remove_set_aside reads them.
 
 use gitio::{Oid, Worktree};
 
 use super::orphan_attempts;
 use crate::plan::attempt_number;
 
-/// What counts as an attempt here (attempt_number and orphan_attempts decide), as remove names it: the full names of
+/// What counts as an attempt here (attempt_number and orphan_attempts decide), as remove_set_aside names it: the full names of
 /// the refs in `refs` (list_refs' shape: id, then full refname) named exactly `refs/heads/try/<zone>/<request>/<k>`
 /// with attempt_number(k) Some, in input order; then the display text of the path of each attempt folder whose branch
-/// is gone (orphan_attempts), in the input order of `worktrees`, which keep and drop_attempts refuse (OrphanAttempt)
+/// is gone (orphan_attempts), in the input order of `worktrees`, which keep_set_aside and drop_attempts_set_aside refuse (OrphanAttempt)
 /// until remake_orphans makes them ordinary. Nothing else is an attempt, so nothing else is counted: a ref or worktree
 /// branch under the prefix with a k that is not a canonical attempt number (`01`, `0`) or with a further '/' (`1/x`), a
 /// request that shares a prefix with `request`, another zone, req/ branches and detached worktrees.

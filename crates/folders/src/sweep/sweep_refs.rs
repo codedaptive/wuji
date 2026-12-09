@@ -9,7 +9,7 @@
 //! and sweep_refs_op_tests the op as data.
 //! tests/folders/attempts_sweep.rs covers, in a throwaway repository: a closed request's attempts' trysnap refs are
 //! deleted with its snapshot ref in one folder-sweep-refs op, and an open request's (its request branch or an
-//! attempt branch present) are kept; the trysnap refs drop_attempts and remove leave are deleted; with only a
+//! attempt branch present) are kept; the trysnap refs drop_attempts_set_aside and remove_set_aside leave are deleted; with only a
 //! hand-made `try/<zone>/<request>/01` ref left, which is not an attempt, the snapshot and trysnap refs are deleted
 //! and that ref is untouched. tests/folders/sweeps.rs covers: a joined req/ branch with no worktree is deleted with
 //! its snapshot ref in one folder-sweep-refs op in wuji/oplog.jsonl; a joined branch with a worktree, and one not

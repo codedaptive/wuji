@@ -1,5 +1,5 @@
 //! branch_moved: the refusal for a remove or drop whose branch is no longer where it was read.
-//! No unit test: it only builds the error. tests/folders/removal.rs covers it through remove.
+//! No unit test: it only builds the error. tests/folders/removal.rs covers it through remove_set_aside.
 
 use gitio::Oid;
 

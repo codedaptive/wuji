@@ -1,5 +1,5 @@
-//! folder_state: a folder's branch, tip and record, read where remove can read them for its presence.
-//! No unit test: it runs git and reads the record. tests/folders/removal.rs covers it through remove, present and
+//! folder_state: a folder's branch, tip and record, read where remove_set_aside can read them for its presence.
+//! No unit test: it runs git and reads the record. tests/folders/removal.rs covers it through remove_set_aside, present and
 //! gone.
 
 use std::path::{Path, PathBuf};

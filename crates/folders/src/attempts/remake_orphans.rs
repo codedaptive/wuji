@@ -1,5 +1,5 @@
-//! Re-makes a request's orphan attempt folders (their try branch gone) from their trysnap refs, so keep and
-//! drop_attempts meet ordinary attempts.
+//! Re-makes a request's orphan attempt folders (their try branch gone) from their trysnap refs, so keep_set_aside and
+//! drop_attempts_set_aside meet ordinary attempts.
 //! No unit test: it runs git and appends to the op log. remake_plan_tests, remade_message_tests,
 //! remade_trailers_tests, refill_cone_tests, branch_step_after_tests and orphan_attempts_tests
 //! cover its decisions. tests/folders/attempts_remake.rs covers, in a throwaway repository: an
@@ -11,9 +11,9 @@
 //! record's cone, the case sparse_add finishes: a need interrupted after its record was written); an orphan with no
 //! trysnap ref, or a parentless trysnap commit, is OrphanWithoutSnapshot naming its folder, with nothing changed;
 //! a repeat after completion returns empty and logs nothing; a repeat after a kill before the op re-makes it;
-//! no orphans return empty; keep of a re-made attempt moves the request branch to its commit, with no snapshot commit
-//! between. attempts_keep.rs and attempts_drop.rs cover keep of another attempt, and a drop, after remake_orphans
-//! finishing, and remove of the request folder then going ahead. attempts_remake_refusals.rs covers an orphan whose
+//! no orphans return empty; keep_set_aside of a re-made attempt moves the request branch to its commit, with no snapshot commit
+//! between. attempts_keep.rs and attempts_drop.rs cover keep_set_aside of another attempt, and a drop, after remake_orphans
+//! finishing, and remove_set_aside of the request folder then going ahead. attempts_remake_refusals.rs covers an orphan whose
 //! folder record is gone: NotAFolder naming it, with nothing changed.
 //! tests/folders/root_files.rs covers a record holding top-level files: a top-level file and a folder remake with
 //! nothing outside the cone deleted; top-level files alone remake with an empty cone and the top-level files alone

@@ -1,5 +1,5 @@
 //! Removing a request folder once its work has joined, present or gone: its worktree, its branch and its snapshot ref,
-//! a present folder set aside on request, and a branch the zone was rewritten under joined by git's merge of it.
+//! a present folder set aside, and a branch the zone was rewritten under joined by git's merge of it.
 
 mod attempts_refusal;
 mod branch_moved;
@@ -9,7 +9,6 @@ mod joined_by_merge;
 mod listed_worktree;
 mod merged_into_zone;
 mod refs_left;
-mod remove;
 mod remove_folder;
 mod remove_op;
 mod remove_set_aside;
@@ -40,7 +39,6 @@ pub(crate) use branch_moved::branch_moved;
 pub(crate) use folder_state::folder_state;
 pub(crate) use listed_worktree::listed_worktree;
 pub(crate) use refs_left::refs_left;
-pub use remove::remove;
 pub(crate) use remove_op::remove_op;
 pub use remove_set_aside::remove_set_aside;
 pub(crate) use remove_step::RemoveStep;

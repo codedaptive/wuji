@@ -20,9 +20,7 @@ mod teardown;
 #[cfg(test)]
 mod test_ref_pairs;
 
-pub use attempts::{
-    attempts_left, drop_attempts, drop_attempts_set_aside, keep, keep_set_aside, make_attempts_waiting, remake_orphans,
-};
+pub use attempts::{attempts_left, drop_attempts_set_aside, keep_set_aside, make_attempts_waiting, remake_orphans};
 pub use build_output::{clone_build_dirs, BuildDirClone};
 pub use cone::{narrow_waiting, widen_waiting, ConeSet};
 pub use disk::{disk, folder_unsaved, DiskReport, FolderDisk, UnsavedCounts};
@@ -36,7 +34,7 @@ pub use need::{gaps, need_records, need_waiting, requests_made, NeedLog, NeedRec
 pub use plan::{FreeDisk, SweepEstimate, SystemFreeDisk, DEFAULT_FLOOR_BYTES};
 pub use presence::{folder_presence, GoneEvidence, Presence};
 pub use record::{FolderKind, FolderRecord, RecordedBase, RequestPartner};
-pub use remove::{remove, remove_set_aside, Removed};
+pub use remove::{remove_set_aside, Removed};
 pub use sweep::{
     sweep_build, sweep_refs, sweep_set_aside, SetAsideSwept, SweepBuildOutcome, SweptRefs, UnreachableFolder,
     DEFAULT_BUILD_DIR,

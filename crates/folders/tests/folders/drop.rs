@@ -134,12 +134,56 @@ fn paused_conflict_drop_keeps_marker_snapshot() {
 }
 
 #[test]
-fn gone_unjoined_drop_keeps_branch_without_snapshot() {
+fn gone_unjoined_drop_keeps_branch_and_differing_snapshot() {
     let m = Removal::new();
     let tip = unjoined(&m);
     m.snapshot();
     fs::remove_dir_all(&m.folder).unwrap();
     let (dropped, aside) = drop_folder(&m, false);
-    assert_kept(&m, dropped, Some(&tip), None);
+    assert_kept(&m, dropped, Some(&tip), Some(&m.f.head));
     assert!(aside.is_empty());
+}
+
+#[test]
+fn gone_joined_drop_keeps_differing_snapshot() {
+    let m = Removal::new();
+    write(&m.folder, "kit/zone/file", b"snapshot work\n");
+    let snap = snapshot(&m, &m.f.head);
+    fs::remove_dir_all(&m.folder).unwrap();
+    let (dropped, aside) = drop_folder(&m, false);
+    assert_kept(&m, dropped, None, Some(&snap));
+    assert!(aside.is_empty());
+}
+
+#[test]
+fn gone_joined_drop_discards_equal_tree_snapshot() {
+    let m = Removal::new();
+    let snap = snapshot(&m, &m.f.head);
+    assert_ne!(snap, m.f.head);
+    assert_eq!(run(&m.f.git, &["rev-parse", &format!("{snap}^{{tree}}")]),
+        run(&m.f.git, &["rev-parse", &format!("{}^{{tree}}", m.f.head)]));
+    fs::remove_dir_all(&m.folder).unwrap();
+    let (dropped, aside) = drop_folder(&m, false);
+    assert_eq!(dropped, Dropped::Nothing);
+    assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), None);
+    assert_eq!(m.f.git.read_ref(SNAP).unwrap(), None);
+    assert!(!refs(&m.f.git).keys().any(|name| name.starts_with("refs/wuji/dropped/")));
+    assert!(aside.is_empty());
+}
+
+#[test]
+fn drop_accepts_staged_change_remove_refuses() {
+    let m = Removal::new();
+    write(&m.folder, "kit/zone/file", b"staged work\n");
+    run(&m.local, &["add", "kit/zone/file"]);
+    write(&m.folder, "kit/zone/file", b"zone\n");
+    assert_eq!(run(&m.local, &["diff", "--cached", "--name-only"]), b"kit/zone/file\n");
+    assert_eq!(fs::read(m.folder.join("kit/zone/file")).unwrap(), b"zone\n");
+    assert!(m.remove().is_err());
+    assert!(m.folder.exists());
+    assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), Some(m.f.head.clone()));
+    let (dropped, aside) = drop_folder(&m, true);
+    assert_eq!(dropped, Dropped::Nothing);
+    assert!(!m.folder.exists());
+    finish(&aside);
 }

@@ -1,4 +1,4 @@
-//! The teardowns keep and drop_attempts run for the attempt folders they remove.
+//! The teardowns keep_set_aside and drop_attempts_set_aside run for the attempt folders they remove.
 //! No unit test: teardown_for reads the record and the filesystem. Covered by tests/folders/attempts_keep.rs and
 //! attempts_drop.rs.
 

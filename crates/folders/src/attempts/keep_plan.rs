@@ -1,4 +1,4 @@
-//! What keep(k) removes and deletes, or why it refuses, before anything is touched.
+//! What keep_set_aside(k) removes and deletes, or why it refuses, before anything is touched.
 
 use std::path::PathBuf;
 
