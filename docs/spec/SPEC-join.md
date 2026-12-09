@@ -35,6 +35,32 @@ stops after a rebase.
   (SPEC-land 12).
 - Before any replay or merge_tree, join checks the `--attr-source` commit exists (gitio rev_parse): git exits 0 with
   every attribute unspecified when it names no object, and a `merge=union` file would then conflict.
+- **Receipts** (ADR 0057). The caller passes the config's `receipts` (SPEC-cli 01), as a matcher, to every merge: replay,
+  replay_mapped and replay_mapped_by_id, resolve's continued replay, the partner merge, and land's merges (SPEC-land
+  01, 03, 05, 12). A conflicted path a pattern matches takes the onto side's entry, or none where onto has none,
+  before remembered resolutions are applied; a rename/rename names the source path and both targets, and each is
+  settled so. The onto side is the zone tip in a join, origin in a squash and after-publish, the integration tip
+  in a landing: where the work goes. Where one run chains merges, each settles to its own ours side (ADR 0064): a
+  replayed commit to the running tip it is merged onto, and each partner merge to the merge so far, starting at
+  the zone tip. So a receipt change that merged clean earlier in the same run is kept, as every clean path is.
+  A merge whose conflicts all settle is clean; one with others left is Conflicted with those only.
+  Each answer lists the settled paths (JSON `settled`, one line `settled <n> receipt paths to <onto>`). Paths that
+  merge clean are not touched. No pattern, nothing settles: every merge is as before.
+  - join takes a matcher (a predicate on paths), never raw patterns: the caller builds it from the config's list
+    with snapshot's save_refuse matcher, which snapshot makes public, so the patterns keep one reading (SPEC-cli
+    01) and join keeps depending on gitio and oplog alone. join exports the settle as one public step; land runs
+    it after its own merge_tree (would_merge, the squash, the landing merge). absorb passes none: it is no merge
+    onto a moved side (WO-join-10). resolve's continued replay gets the matcher from its caller each run, never
+    from the saved join state (Coord-join #11154).
+  - As built (ADR 0064): join's merges take a `Receipts` matcher and answer `Settled<answer>`, the answer and the
+    paths settled, each once, in the order first settled. The public step is `settle_receipts(git, onto, outcome,
+    receipts)`: `outcome` a merge_tree outcome whose ours is the commit `onto`; every matched conflicted path takes
+    onto's entry, or is removed where onto has none, in one tree build; with no matched path it makes no git call.
+    A replayed commit settles to the running tip before any remembered resolution is read, with remembering on or
+    off. A rename/rename lists the source and both targets, and each one matched settles.
+  - When git refuses the settled tree, or answers it unreadably (onto holds a folder at a matched path), nothing in
+    that merge settles: its paths stay conflicted, and remembered resolutions apply to them as to any path. A
+    remembered resolution is a person's own earlier answer to that conflict.
 
 ## WO-join-2: join
 - The caller holds lock `join-<zone>` and has run oplog recover. Request base == zone tip: one op moves `zone/<zone>` to the
@@ -43,6 +69,19 @@ stops after a rebase.
   folders); stop, saying the unit tests must run again and the next step is `ccwuji join`.
   Conflicted: no ref moves; the conflict state written; the files listed; next step `ccwuji resolve`.
 - Repeat-safe: a request already contained in the zone answers "joined" and moves nothing.
+- **The replay range is the request's own commits** (ADR 0060). It starts at the later of the folder record's
+  base and merge_base(zone tip, request tip): each is an ancestor of the request tip, and on a request's own line
+  one is always an ancestor of the other. So commits below the record's base, the zone's own, are never replayed,
+  even when after-publish has moved the zone onto a new origin and they are no longer the zone tip's ancestors
+  (their work is in the zone already, or folded into its published squash). Commits the zone already holds above
+  the base (after a fast-forward join, which leaves the base) are not replayed either. The caller passes the
+  record's base to every join, a plain one too (join_on_base with no partners). A record's base that is not an
+  ancestor of the request tip (a branch made by hand) falls back to merge_base alone, as before. resolve's
+  continued replay keeps the range its join started.
+  This rule is the plain join's (join_on_base with no partners). A partner join's arms replay M..tip as WO-join-6
+  says, M being the record's base: a partner merge Wuji made on the request's line, so already the later of the
+  two, and a partner join never fast-forwards (every arm records a new base, WO-join-7). Those arms take no
+  merge_base and no fallback.
 
 ## WO-join-3: resolve
 - First run: write the conflicted tree's versions of the conflicted paths into the folder (gitio write_blob_paths,

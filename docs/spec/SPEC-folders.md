@@ -16,8 +16,9 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   save still counts them outside the request's paths (SPEC-cli 02).
 - **`.` is the whole tree** (ADR 0054). A folder's paths may hold `.`, alone or with others: a zone's config paths
   (`ccwuji init --zone orc=.`), `ccwuji folder request --paths .`, and the paths set_zone_paths and narrow are given.
-  sparse_paths takes a lone `.` or `./` as one entry, kept as `.` in the record; a `.` part inside a longer path
-  (`a/./b`) is still refused. A cone holding `.` is the whole tree, so its folder is whole: git keeps no sparse
+  sparse_paths takes a lone `.` or `./` as one entry, kept as `.` in the record; a `.` part in a longer path
+  (`./a`, `a/./b`, `a/.`) is still refused. Make and need pass every path through it, so a record holds no other
+  `.` part (save's check relies on this, SPEC-snapshot WO-snapshot-3). A cone holding `.` is the whole tree, so its folder is whole: git keeps no sparse
   checkout for it, and every path of the tree is in it. Git's cone mode reads `.` as the top-level files only (git
   2.56), so `.` is never handed to git.
   - Made whole: worktree_add, then gitio sparse_off, which fills a folder that has no index yet. A repeat runs
@@ -51,6 +52,10 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   and keeps a local edit; a zone folder made with an empty list holds the top-level files only.
 - `make_request_folder(zone, request, paths)`: branch `req/<zone>/<request>` at the zone's newest commit, created
   through oplog apply (old = absent); sparse to `paths`. One folder at a time per store (lock `folders`).
+- **The folders wait** (ADR 0057; SPEC-oplog WO-oplog-3). Each entry point that takes `folders` has a bounded
+  form beside it, taking the caller's wait and passing it to oplog's waiting form; the plain form calls it with
+  the default, 120 seconds. Signatures and FolderSetup are otherwise unchanged, so callers move when they choose.
+  Once no caller uses a plain form, it goes as dead code. Tests that meet a held lock pass a wait of 0.
 - Every folder gets its record: kind, zone, request, base commit, work-order paths, needed paths, parent, the
   volume it was made on (WO-folders-8), and for a request on its partners' merge an optional last key `partners`
   (WO-folders-7). Every folder is also locked in git as it is made, so git never prunes it on absence alone
@@ -117,6 +122,18 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   with the next step (`ccwuji save`). The caller holds the lock.
 - gitio folder_move, then the branch: still at `old` -> moved to `new` as one oplog op; already at `new` (join's op
   moved it) -> no second op; anywhere else -> refused (BranchElsewhere).
+- An untracked file whose bytes and mode equal `new`'s entry is not in the way: gitio's folder_move takes it in as
+  it stands (SPEC-gitio "An untracked file the move would write as it is", ADR 0067), so MoveRefused names only the
+  paths still in the way. A save, join or resolve that finishes a pending move goes through over such a file, and
+  so do a zone folder's move after a publish and a fill.
+- **The files move inside the op** (Kong via Orc #11230). With the branch at `old`, the folder-move op is applied by
+  oplog's public step form (apply_protected_with_step, no protected refs, no values) with the files-and-index move
+  as its step, so `oplog` is held from the intent through the ref move (SPEC-oplog WO-oplog-1, ADR 0055). A held
+  `oplog` then refuses before any file moves. A files move git refuses closes the op failed as step-refused, with
+  nothing moved; that failed op is the only change from before, where nothing was logged. A kill during or after
+  the step leaves the intent open, recover closes it not-moved, and the verb's repeat runs the step again: a
+  folder already at `new` moves from `old` as a no-op, then the op moves the branch. The already-at-`new` case
+  takes no op and no lock, as before. No new oplog entry point is needed.
 - `index_tree: Option<&Oid>`, a seventh argument, for the move after a resolve, where the resolved files
   differ from an index still at the old tip and git refuses. Some(t): after the checks above, the plain folder_move(old, new)
   first; only when git refuses it, gitio set_index(folder, t), then folder_move(t, new) (set_index after a
@@ -256,7 +273,9 @@ torn down are separate questions. Only the second removes anything, and only on 
   kill at any point: the folder is then found gone, with evidence, or its entry is already removed, and its joined
   branch, now with no worktree, goes in the next sweep as before.
 - **A refused step.** A step that fails comes back as its own error (git's refusal as Git, the lock file's
-  write-back as Io), with nothing moved. A failed op whose result is StepRefused, wherever folders reads one
+  write-back as Io), with nothing moved. The step gives the op log Git and Io as they are and every other
+  FolderError (MoveRefused among them) as OplogError::StepRefused with the error's text (SPEC-oplog WO-oplog-1,
+  ADR 0065), here and in move_folder's step (WO-folders-4), so the failed record's why is the refusal itself. A failed op whose result is StepRefused, wherever folders reads one
   (remove, sweep_refs, keep, drop_attempts), is FolderError::StepRefused { why }, shown as
   `refused by its step: <why>`, never RefMoved, since no ref moved.
 - **Tests.**

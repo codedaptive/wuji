@@ -13,4 +13,5 @@
 ## WO-oplog-9
 - apply and apply_protected run their update_refs with `WUJI_OP=<op_id>` in the run's env, and offer the same
   env to a caller's push inside an open intent (publish, backup), so the guard's hooks can match the move.
-- `open_intent(op_id)` exported for the hook: the intent's moves, or none.
+- `open_intent(op_id)` exported for the hook: the intent's moves, or none. It reads the log from the end (SPEC-oplog
+  WO-oplog-1 "open_intent reads from the end", ADR 0068).

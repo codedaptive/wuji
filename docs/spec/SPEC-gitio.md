@@ -6,14 +6,18 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 
 ## Step 2: gitio asks ccvcslib (ADR 0003)
 - **The pin.** The workspace depends on `ccvcslib = { git = "https://github.com/codedaptive/ccvcslib", tag =
-  "v0.6.6" }`. Only gitio uses it. ccvcslib's `docs/spec/SPEC-wuji-questions.md` at that tag is the contract for
+  "v0.6.9" }`. Only gitio uses it. ccvcslib's `docs/spec/SPEC-wuji-questions.md` at that tag is the contract for
   each question below; this spec does not repeat it. v0.6.0 is the first tag whose atomic push (q69a) carries the
   operation label and whose `files_as_tree` (q57) takes a partial copy's files ("An atomic push" and
   "`snapshot_tree_excluding`" below, ADR 0036); v0.6.1 reapplies no sparse checkout (q61, q74); v0.6.2 stops a git
   call given up on for being stuck or past its total limit with its whole process group. v0.6.5 never stops a
   bounded git write (read-tree, update-index, checkout-index, write-tree) as stuck, only at its total limit; it adds
   sparse_off (q85), which gitio does not call yet ("A whole folder" below). In v0.6.6 a stopped sparse_off fill
-  leaves no index, so a repeat writes every file.
+  leaves no index, so a repeat writes every file. v0.6.9 runs the ref writes, move_refs (q52, `update-ref`) and
+  put_on_branch (q53, `symbolic-ref`), with no time limit, so a slow guard hook no longer gets one killed
+  mid-write: only a caller's deadline or cancel handle (`GitVcs::under`, its section 11) stops one, and a stop
+  names any lock it left in `locks_left` (its section 19). Wuji gives none, so a ref write runs until git ends. A
+  ref another write moves in its own work (q74's commit) keeps that write's limit. No signature changed.
 - **What gitio is now.** gitio keeps Wuji's types (`Oid`, `GitError`, the typed answers) and the operations below,
   with their names and with the Returns of the tables further down. Each operation asks the ccvcslib question
   named in the table and converts the answer. gitio builds no git argument list. It reads two texts of git's
@@ -28,6 +32,26 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   sets the index whatever the folder's files hold. `folder_move` (q62) refreshes, then checks with a dry run with
   sparse checkout off, then moves, so an untracked file in the way is refused in a partial folder too.
   `tree_with_paths_answered` (q59) and `write_blob_paths` (q63) take a path starting with `-`.
+- **An untracked file the move would write as it is, is not in the way** (ADR 0067). Such a file is untracked
+  (absent from `old`'s tree and from the index), not ignored, and has the same bytes and mode as `new`'s entry at
+  its path. When q62 refuses, gitio takes in every such file at once, not only the path q62 named, since git 2.56
+  names only the first refusing path (SPEC-gitio-3):
+  1. It reads, objects only, the index and every file untouched: the index as a tree, I (index_tree, q58); the
+     folder's files as a tree, F (snapshot_tree_excluding from `old`, q57, which leaves ignored files out); and
+     the candidates, the paths in F absent from `old` and from I whose entry in F, its blob id and its kind (q46:
+     a file, an executable file, a link), equals `new`'s. An index that cannot be read as a tree (unmerged
+     entries) takes nothing in.
+  2. No candidate: Refused as q62 answered, nothing changed.
+  3. Otherwise gitio sets the index to I with the candidates laid on it from F (tree_with_paths_answered(I, F,
+     candidates), q59; set_index, q61), so those files are tracked as they stand and every other index entry,
+     staged work included, is as it was. It then asks q62 again, from `old` to `new` as before: never from the
+     new index, which would let the move write over a staged change instead of refusing it. Moved: every file
+     kept, nothing written over, the index at `new` with staged work on paths the move does not touch kept.
+     Refused: gitio sets the index back to I and answers that refusal, nothing changed.
+  A kill after the index step is finished by a repeat of the same call: the taken-in entries are then staged and
+  equal to `new`'s, which q62 does not name, so the move leaves them. A path staged as added whose staged entry
+  equals `new`'s is likewise never named by q62 and moves as it always did; one staged with other content, and a
+  tracked path with a local edit, are in the way whatever the file holds.
 - **`tree_with_paths_answered` is q59's form** (ADR 0011). `tree_with_paths_answered(base, from, paths) ->
   Result<Oid, TreeWithPathsAnswerError>`, where `TreeWithPathsAnswerError::{Refused(TreeWithPathsRefusal) |
   Unreadable{message} | Git(GitError)}`: Refused is q59's refusal of the paths, Unreadable an answer from git that
@@ -215,7 +239,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 | worktree_add, worktree_fill, worktree_remove | 64 `make_empty_working_copy`, 65 `fill_working_copy`, 67 `remove_working_copy` |
 | index_tree, tree_with_paths_answered | 58 `index_as_tree`, 59 `tree_with_paths` |
 | snapshot_tree_excluding | 57 `files_as_tree` |
-| set_index, folder_move, write_blob_paths | 61 `set_index`, 62 `move_working_copy`, 63 `write_paths_from`, each after 59 `tree_with_paths` with no paths (the peel, above) |
+| set_index, folder_move, write_blob_paths | 61 `set_index`, 62 `move_working_copy`, 63 `write_paths_from`, each after 59 `tree_with_paths` with no paths (the peel, above); folder_move also 58, 57, 46, 59 and 61 when q62 refuses (an untracked file equal to `new`'s, ADR 0067), then 62 again |
 | replay, replay_available | 56 `replay_onto`, `can_replay` |
 | trailers, with_trailers | 48 `message_trailers`, 60 `message_with_trailers` |
 | hooks_path, hooks_path_configured | 47 `hooks_folder` (its `folder`, its `configured`) |

@@ -51,14 +51,19 @@ stays refused in an attempt folder (exit 3): keep carries only the attempt's com
     `**/.pypirc`, `**/credentials.json`, and build output not already left out: `**/*.o`, `**/*.a`, `**/*.so`,
     `**/*.dylib`, `**/*.dll`, `**/*.exe`, `**/*.class`, `**/*.pyc`, `**/__pycache__/**`. Folders snapshot leaves
     out (`target`, `node_modules`, `.build`, the config's `build_dirs`) and paths git ignores are never saved at all.
-  - A path that fails either check is saved only when named: `ccwuji save "<sentence>" --path <path>`
-    (repeatable; a named folder covers what is under it). A named path outside the request's paths is not recorded
-    as needed; `ccwuji need <path>` does that. A `--path` with no value, an empty one or one starting with `-` is a
-    usage error, exit 2, before anything runs.
+  - **Named paths** (ADR 0058): `ccwuji save "<sentence>" --path <path>` (repeatable; a named folder covers what is
+    under it; `.` parts are dropped, so `./src` names `src` and `--path .` the whole tree, ADR 0062) commits only
+    the named paths, as the snapshot has them, each exempt from both checks. Every other
+    changed path is neither checked nor committed: it stays in the folder, unsaved, and status shows it so; the
+    snapshot ref holds the whole folder as always. So a lead closes one unit per commit. No named path changed:
+    exit 0, `nothing to save under the named paths`, nothing committed. With no `--path`, save is as before. A
+    named path outside the request's paths is not recorded as needed; `ccwuji need <path>` does that. A `--path`
+    with no value, an empty one or one starting with `-` is a usage error, exit 2, before anything runs.
   - Otherwise: exit 3, nothing committed, the branch unmoved, the work kept in the snapshot ref. One line per path
     refused, with why (`outside the request's paths` or `matches <pattern>`); next: `ccwuji need <path>` when the
-    request needs it, `ccwuji save "<sentence>" --path <path>` to save it as it is, or take it out of the folder.
-    JSON `refused_paths` [{path, why}].
+    request needs it; to save it as it is, `ccwuji save "<sentence>" --path <path>` naming with it every other
+    path to commit, since only named paths are saved; or take it out of the folder. JSON `refused_paths` [{path,
+    why}].
 - **What it says it saved:** after the commit line, one line per path in the commit against HEAD, `added <path>`,
   `modified <path>` or `deleted <path>`, in path order; JSON `saved` [{path, change}]. The same list comes back from
   snapshot (SPEC-snapshot WO-snapshot-3), so the answer is the commit, not a second read.
