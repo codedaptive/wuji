@@ -138,7 +138,7 @@ fn pause_when(
         return Ok(None);
     }
     let (deletes, writes) = record_changes(git, zone, squash_of, &replay.mapped)?;
-    Ok(paused_replay(zone, tip, origin, replay, deletes, writes))
+    Ok(paused_replay(zone, tip, origin, replay, deletes, writes, vec![]))
 }
 
 /// Applies `op` through the op log; a refused or failed op is Land.

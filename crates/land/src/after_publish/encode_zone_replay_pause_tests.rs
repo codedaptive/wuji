@@ -1,5 +1,6 @@
 //! encode_zone_replay_pause: the contract's layout as literal text, with every array empty and with every array
-//! filled (an old None and an old Some, escapes in zone and a file), and on unix the refusal of a non-UTF-8 path.
+//! filled (an old None and an old Some, escapes in zone, a file and a resolved path), and on unix the refusal of a
+//! non-UTF-8 path in files and in resolved.
 
 use super::{encode_zone_replay_pause, ZoneReplayPause};
 use gitio::Oid;
@@ -20,6 +21,7 @@ fn pause(zone: &str, files: Vec<PathBuf>) -> ZoneReplayPause {
         replayed_tip: oid('4'),
         tree: oid('5'),
         files,
+        resolved: Vec::new(),
         remaining: Vec::new(),
         mapped: Vec::new(),
         deletes: Vec::new(),
@@ -29,6 +31,7 @@ fn pause(zone: &str, files: Vec<PathBuf>) -> ZoneReplayPause {
 
 fn filled() -> ZoneReplayPause {
     ZoneReplayPause {
+        resolved: vec![PathBuf::from("r.txt"), PathBuf::from("q\"x/y.txt")],
         remaining: vec![oid('6'), oid('7')],
         mapped: vec![
             MappedCommit { source: oid('8'), replayed: oid('9') },
@@ -50,7 +53,7 @@ fn a_pause_is_written_in_the_contract_layout() {
              \"commit\":\"3333333333333333333333333333333333333333\",\
              \"replayed_tip\":\"4444444444444444444444444444444444444444\",\
              \"tree\":\"5555555555555555555555555555555555555555\",\
-             \"files\":[],\"remaining\":[],\"mapped\":[],\"deletes\":[],\"writes\":[]}\n",
+             \"files\":[],\"resolved\":[],\"remaining\":[],\"mapped\":[],\"deletes\":[],\"writes\":[]}\n",
         ),
         (
             filled(),
@@ -59,7 +62,7 @@ fn a_pause_is_written_in_the_contract_layout() {
              \"commit\":\"3333333333333333333333333333333333333333\",\
              \"replayed_tip\":\"4444444444444444444444444444444444444444\",\
              \"tree\":\"5555555555555555555555555555555555555555\",\
-             \"files\":[\"a.txt\",\"dir/tab\\there.txt\"],\
+             \"files\":[\"a.txt\",\"dir/tab\\there.txt\"],\"resolved\":[\"r.txt\",\"q\\\"x/y.txt\"],\
              \"remaining\":[\"6666666666666666666666666666666666666666\",\"7777777777777777777777777777777777777777\"],\
              \"mapped\":[{\"source\":\"8888888888888888888888888888888888888888\",\
              \"replayed\":\"9999999999999999999999999999999999999999\"},\
@@ -79,10 +82,13 @@ fn a_pause_is_written_in_the_contract_layout() {
 
 #[cfg(unix)]
 #[test]
-fn a_non_utf8_file_path_is_refused_by_name() {
+fn a_non_utf8_path_is_refused_by_name() {
     use std::ffi::OsString;
     use std::os::unix::ffi::OsStringExt;
     let bad = PathBuf::from(OsString::from_vec(b"bad\xFF.txt".to_vec()));
-    let refused = pause("c", vec![PathBuf::from("a.txt"), bad.clone()]);
-    assert_eq!(encode_zone_replay_pause(&refused), Err(bad));
+    let in_files = pause("c", vec![PathBuf::from("a.txt"), bad.clone()]);
+    let in_resolved = ZoneReplayPause { resolved: vec![PathBuf::from("r.txt"), bad.clone()], ..pause("c", vec![]) };
+    for (name, refused) in [("files", in_files), ("resolved", in_resolved)] {
+        assert_eq!(encode_zone_replay_pause(&refused), Err(bad.clone()), "{name}");
+    }
 }

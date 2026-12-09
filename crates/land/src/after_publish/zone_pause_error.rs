@@ -13,6 +13,6 @@ pub enum ZonePauseError {
     Git(GitError),
     /// The atomic write of the pause file failed.
     Write(GuardError),
-    /// A conflicted path that is not UTF-8 cannot be written without loss.
+    /// A path that is not UTF-8 cannot be written without loss.
     Unencodable { path: PathBuf },
 }
