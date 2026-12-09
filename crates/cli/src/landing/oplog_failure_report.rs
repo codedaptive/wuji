@@ -1,6 +1,6 @@
 //! The report of a landing or backup verb whose op log read or write failed, or refused to move a protected ref.
 //! land_error_report, squash_error_report, withdraw_error_report and backup/backup_error_report call it for their
-//! Oplog arm. A protected ref's refusal names the ref, its protector and the move refused, never the op log's line.
+//! Oplog arm. A protected ref's refusal names the ref, its protector and the move refused, never oplog's Display text.
 //!
 //! It is the one exception to those reports' rule that gitio's and oplog's Display texts are never printed: for a
 //! git failure in the op log it prints the GitError's args, exit code and first stderr line (its fields, not its
