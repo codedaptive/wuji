@@ -5,10 +5,12 @@
 //! folder_refusal_tests and folder_error_why_tests cover its decisions. The integration test
 //! crates/cli/tests/folder_runs/run_folder_remove_tests.rs covers it through the binary: a joined, saved request
 //! folder removed with its branch and snapshot ref by a folder-remove op of the actor, presence present; a joined
-//! request folder deleted by hand removed as gone, presence gone; one under a parent that refuses reading refused
-//! exit 3 as unreachable with nothing changed; unsaved work, remaining attempts (next naming keep and drop), a zone
-//! folder and an attempt folder with an unborn HEAD (next checking out the try branch) each refused exit 3 with
-//! nothing removed.
+//! request folder never saved removed; one whose last snapshot is older than its join's folder move removed; a
+//! joined request folder deleted by hand removed as gone, presence gone; one under a parent that refuses reading
+//! refused exit 3 as unreachable with nothing changed; unsaved work, files equal to the last snapshot but not to the
+//! branch tip (unsaved), remaining attempts (next naming keep and drop), a zone folder and an attempt folder with an
+//! unborn HEAD (next checking out the try branch) each refused exit 3 with nothing removed; a present request whose
+//! branch is gone refused with missing_branch_report.
 //! Integration tests to write (not written here): a file the snapshot cap refuses counts as unsaved,
 //! naming the file and the cap; a request not joined, and a snapshot ref moved under the op, the cli's why and
 //! next; a join-<zone> lock held by a live pid, exit 4.
@@ -21,7 +23,7 @@ use gitio::Git;
 use oplog::{KillPidProbe, LockName};
 use snapshot::{folder_saved_state, SnapshotError, SnapshotTarget};
 
-use super::{folder_error_report, folder_removed_report, remove_target};
+use super::{branch_tip_tree, folder_error_report, folder_removed_report, remove_target};
 use crate::config::{snapshot_settings_for, Config};
 use crate::join::snapshot_failure;
 use crate::lock::locked_act;
@@ -29,6 +31,7 @@ use crate::opkey::op_key;
 use crate::report::{attempt_head_next, failure_report, ExitCode, Report};
 use crate::save::snapshot_target_for;
 use crate::shell::ShellContext;
+use crate::status::is_saved;
 
 const VERB: &str = "folder";
 
@@ -37,14 +40,15 @@ const VERB: &str = "folder";
 /// record before any lock (none, or no Wuji record, is exit 3 "not-a-folder"); then folders' folder_presence answers
 /// first: Unreachable is folder_error_report's FolderUnreachable for the entry's path and why (exit 3, nothing
 /// changed, no lock taken). Under join-<record's zone> after recover (locked_act), keyed by --key or
-/// op_key("folder-remove", the folder): a present request or attempt folder's saved state is snapshot's
-/// folder_saved_state against its own snapshot ref, with the config's build_dirs as folder names and its cap, its
-/// cap-refused files passed as refused; a gone folder has no files left to lose, so no folder_saved_state runs and it
-/// is passed as saved. Then folders' remove with the cap, as the actor; folder_removed_report says what remove
-/// answers, present or gone. A folder_saved_state error is snapshot_failure's report, its next attempt_head_next's
-/// when that gives one: in attempt folder k, an unborn HEAD names the try branch (folders' attempt_branch), since the
-/// request's branch is not the attempt's. A try branch attempt_branch cannot name leaves snapshot_failure's report as
-/// it is.
+/// op_key("folder-remove", the folder): a present request or attempt folder's branch tip tree is read first
+/// (branch_tip_tree; a missing branch is missing_branch_report, exit 3, nothing removed), then it is saved when
+/// snapshot's folder_saved_state's tree, built with the config's build_dirs as folder names and its cap, equals that
+/// tip tree (status's is_saved), never the snapshot ref's tree; its cap-refused files are passed as refused; a gone
+/// folder has no files left to lose, so no branch or folder_saved_state is read and it is passed as saved. Then
+/// folders' remove with the cap, as the actor; folder_removed_report says what remove answers, present or gone. A
+/// folder_saved_state error is snapshot_failure's report, its next attempt_head_next's when that gives one: in attempt
+/// folder k, an unborn HEAD names the try branch (folders' attempt_branch), since the request's branch is not the
+/// attempt's. A try branch attempt_branch cannot name leaves snapshot_failure's report as it is.
 pub fn run_folder_remove(context: &ShellContext, config: &Config, cwd: &Path, path: &Path) -> Report {
     let common = match Git::new(cwd).common_dir() {
         Ok(common) => common,
@@ -71,9 +75,10 @@ pub fn run_folder_remove(context: &ShellContext, config: &Config, cwd: &Path, pa
     locked_act(&git, &common, &lock, &key, &KillPidProbe, VERB, || {
         let (saved, refused): (bool, Vec<PathBuf>) = match snapshot_target_for(&record, actor) {
             Some(target) if present => {
+                let tip_tree = branch_tip_tree(&git, &target.zone, &target.request, record.kind, VERB)?;
                 let state = folder_saved_state(&folder, &target, &settings.excludes, settings.cap_bytes)
                     .map_err(|error| saved_state_failure(&target, error))?;
-                (state.saved, state.refused.into_iter().map(|file| file.path).collect())
+                (is_saved(&state.tree, &tip_tree), state.refused.into_iter().map(|file| file.path).collect())
             }
             // A gone folder has no files left to lose (SPEC-cli 05); a zone folder has no snapshot ref, and
             // folders' remove refuses it by its kind (ZoneFolder).
