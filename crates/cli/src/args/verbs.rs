@@ -22,7 +22,8 @@ pub const VERBS: &[VerbSpec] = &[
         kind: VerbKind::Harness,
         lock: LockNeed::Land,
         needs_config: true,
-        usage: "ccwuji guard (install | status) --actor <name> [--key <operation key>] [--json]",
+        usage: "ccwuji guard (install [--chain <hooks folder>] | status) --actor <name> [--key <operation key>] \
+                [--json]",
     },
     VerbSpec {
         name: "guard-hook",

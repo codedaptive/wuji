@@ -1,4 +1,5 @@
-//! The report of a guard step that land's guard_install, guard_status or rewrite_old_guard_hooks stopped, in the
+//! The report of a guard step that land's guard_install_chained, guard_status, guard_chain_status or
+//! rewrite_old_guard_hooks stopped, in the
 //! cli's own words (the rename's hook step is reported under the verb that runs it, shell/hook_step_report): land's
 //! and gitio's Display texts are never printed.
 //! The Git case is an integration test to write (not written here): it needs git itself to fail to name
@@ -14,8 +15,9 @@ const IO_REPEAT: &str = "what was already written is the guard's own and harmles
                          missing or different";
 
 /// - ForeignHook { path }: exit 3 Refused, outcome "foreign-hook", lines "<path> is a hook Wuji did not write;
-///   Wuji never overwrites one" and "nothing was written", owner "the repository's own hooks", next moving `path`
-///   aside, then `ccwuji guard install --actor <name>` (foreign_hook_report). Fields: none.
+///   Wuji never overwrites one" and "nothing was written", owner "the repository's own hooks", next moving the
+///   repository's own hooks to their own folder, then `ccwuji guard install --actor <name> --chain <that folder>`
+///   (foreign_hook_report). Fields: none.
 /// - BadConfig { path, why }: exit 2 Usage (a configuration problem), outcome "bad-config", line "<path> is not a
 ///   Wuji guard config: <why>", owner "the Wuji guard", next `ccwuji guard install --actor <name>` (install
 ///   rewrites a guard.json whose bytes differ from the config's). Fields: none.

@@ -50,10 +50,9 @@ fn a_foreign_reference_transaction_is_refused_naming_its_path() {
             outcome: "foreign-hook".to_string(),
             lines: vec![foreign("reference-transaction")],
             owner: Some("the repository's own hooks".to_string()),
-            next: format!(
-                "move {} aside or fold it into your own hook by hand, then ccwuji guard install --actor <name>",
-                hook("reference-transaction")
-            ),
+            next: "move the repository's own hooks to their own folder, then ccwuji guard install --actor <name> \
+                   --chain <that folder>"
+                .to_string(),
             fields: vec![
                 ("hooks_dir".to_string(), text("/r/.git/hooks")),
                 ("reference_transaction".to_string(), text("foreign")),
@@ -67,7 +66,7 @@ fn a_foreign_reference_transaction_is_refused_naming_its_path() {
 }
 
 #[test]
-fn both_hooks_foreign_name_both_and_the_next_names_reference_transaction() {
+fn both_hooks_foreign_name_both() {
     let found = state(Some(config_refs()), HookState::Foreign, HookState::Foreign);
     let report = guard_state_report(&found, &config_refs());
     assert_eq!(report.outcome, "foreign-hook");
@@ -78,8 +77,6 @@ fn both_hooks_foreign_name_both_and_the_next_names_reference_transaction() {
             foreign("pre-push"),
         ]
     );
-    let first = format!("move {} aside", hook("reference-transaction"));
-    assert!(report.next.starts_with(&first), "{}", report.next);
 }
 
 #[test]

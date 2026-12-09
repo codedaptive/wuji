@@ -18,8 +18,9 @@
 //! argument is exit 2; a held lock is exit 4 naming the holder and since, and recover runs before the act (with
 //! ccwuji join, the first ref-moving verb); an agent verb in a git worktree with no Wuji record is refused, exit 3,
 //! outcome "not-a-folder", and outside any git repository exit 2, outcome "not-a-repository" (with ccwuji join, the
-//! first agent verb); `ccwuji guard-hook` allowing a move prints nothing on stdout or stderr,
-//! exit 0, also with --json; `ccwuji --version` prints one line "ccwuji <crate version>
+//! first agent verb); `ccwuji guard-hook` allowing a move with no chained hook to run prints nothing on stdout or
+//! stderr, exit 0, also with --json, and one that ran the repository's own hook exits with that hook's code
+//! (CHAINED_EXIT); `ccwuji --version` prints one line "ccwuji <crate version>
 //! <12 hex or unknown>" and nothing else, exit 0, and with --json (either order) one object {verb: "version", ok,
 //! version, commit} on one line, exit 0; `ccwuji help`, `ccwuji --help` and `ccwuji resolve --help` outside any
 //! repository are exit 0; `ccwuji help` in a directory that has been removed is exit 0; `ccwuji save --help` in a
@@ -28,6 +29,7 @@
 use std::ffi::OsString;
 use std::io::Write;
 
+use crate::guard_hook::CHAINED_EXIT;
 use crate::help::{help_asked, help_report};
 use crate::report::Report;
 use crate::savings_record::record_savings;
@@ -66,8 +68,9 @@ pub fn main_entry() -> i32 {
     };
     if !prints_nothing(&report) {
         write_report(&report, json);
+        return report.exit as i32;
     }
-    report.exit as i32
+    CHAINED_EXIT.get().copied().unwrap_or(report.exit as i32)
 }
 
 fn write_report(report: &Report, json: bool) {

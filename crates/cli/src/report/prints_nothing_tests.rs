@@ -1,4 +1,4 @@
-//! prints_nothing: only guard-hook's exit 0 (the guard's allow) prints nothing.
+//! prints_nothing: only guard-hook's exit Done (the guard's allow, or a chained hook that exited) prints nothing.
 
 use super::{prints_nothing, ExitCode, Report};
 

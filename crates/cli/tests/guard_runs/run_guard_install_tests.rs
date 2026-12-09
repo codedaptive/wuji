@@ -22,7 +22,7 @@ use crate::support::{Config, ZoneConfig, write_fixture_config, CHILD_ENV};
 use crate::json::check;
 use testkit::{raw_git, RawGitOpts, TestRepo};
 
-const USAGE: &str = "ccwuji guard (install | status) --actor <name> [--key <operation key>] [--json]";
+const USAGE: &str = "ccwuji guard (install [--chain <hooks folder>] | status) --actor <name> [--key <operation key>] [--json]";
 const CONFIG: &str = "{\"origin_branch\":\"main\",\"integration_branch\":\"integration\",\"remote\":\"origin\"}\n";
 const REFERENCE_TRANSACTION: &str = "#!/bin/sh\nexec ccwuji guard-hook reference-transaction \"$@\"\n";
 const PRE_PUSH: &str = "#!/bin/sh\nexec ccwuji guard-hook pre-push \"$@\"\n";
@@ -152,8 +152,8 @@ fn guard_install_refuses_a_foreign_pre_push_and_writes_nothing() {
         "{path} is a hook Wuji did not write; Wuji never overwrites one")), "{}", report.lines());
     assert!(report.strings("lines").contains(&"nothing was written".to_string()), "{}", report.lines());
     assert_eq!(report.text("owner"), "the repository's own hooks");
-    assert_eq!(report.text("next"), format!(
-        "move {path} aside or fold it into your own hook by hand, then ccwuji guard install --actor <name>"));
+    assert_eq!(report.text("next"),
+        "move the repository's own hooks to their own folder, then ccwuji guard install --actor <name> --chain <that folder>");
     assert_eq!(fs::read_to_string(&foreign).unwrap(), FOREIGN);
     assert!(!root.join(".git/hooks/reference-transaction").exists());
     assert!(!root.join(".git/wuji/guard.json").exists());
@@ -212,7 +212,7 @@ fn guard_install_refuses_a_relative_core_hooks_path() {
     );
     assert_eq!(
         report.text("next"),
-        "unset core.hooksPath or set it to an absolute path, then ccwuji guard install --actor <name>"
+        "set core.hooksPath to an absolute folder, then ccwuji guard install --actor <name> --chain myhooks"
     );
     assert!(!root.join("myhooks").exists());
     assert!(!root.join(".git/hooks/pre-push").exists());

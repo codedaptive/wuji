@@ -12,7 +12,7 @@ fn json_of(name: &str) -> String {
 fn guard_has_its_two_forms() {
     assert_eq!(
         json_of("guard"),
-        r#"{"name":"guard","group":"landing","line":"the git hooks that keep integration and origin to Wuji","usage":["ccwuji guard install --actor <name> [--key <operation key>] [--json]","ccwuji guard status --actor <name> [--key <operation key>] [--json]"]}"#
+        r#"{"name":"guard","group":"landing","line":"the git hooks that keep integration and origin to Wuji","usage":["ccwuji guard install [--chain <hooks folder>] --actor <name> [--key <operation key>] [--json]","ccwuji guard status --actor <name> [--key <operation key>] [--json]"]}"#
     );
 }
 

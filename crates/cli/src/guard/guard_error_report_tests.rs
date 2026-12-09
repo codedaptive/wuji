@@ -22,8 +22,8 @@ fn a_foreign_hook_is_refused_with_nothing_written() {
                 "nothing was written".to_string(),
             ],
             owner: Some("the repository's own hooks".to_string()),
-            next: "move /r/.git/hooks/pre-push aside or fold it into your own hook by hand, then ccwuji guard install \
-                   --actor <name>"
+            next: "move the repository's own hooks to their own folder, then ccwuji guard install --actor <name> \
+                   --chain <that folder>"
                 .to_string(),
             fields: Vec::new(),
         }

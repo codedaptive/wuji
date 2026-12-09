@@ -2,9 +2,10 @@
 
 use land::GuardHook;
 
-/// `["reference-transaction", <state>]` or `["pre-push", <remote>, <url>]`, the words git passes each hook. For
-/// pre-push, `push_urls` gives the guarded remote's push URLs (None when they cannot be read); it is called only for
-/// pre-push. No hook name, an unknown one, or the wrong number of words for the hook is Err with the reason.
+/// `["reference-transaction", <state>]` or `["pre-push", <remote>, <url>]`, the words git passes each hook;
+/// run_guard_hook calls it with no hook name or one of these two (other names run the chain instead). For pre-push,
+/// `push_urls` gives the guarded remote's push URLs (None when they cannot be read); it is called only for pre-push.
+/// No hook name, an unknown one, or the wrong number of words for the hook is Err with the reason.
 pub fn guard_hook_from_args(
     rest: &[String],
     push_urls: impl FnOnce() -> Option<Vec<String>>,

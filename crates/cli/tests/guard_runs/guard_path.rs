@@ -25,7 +25,7 @@ const MARKER: &[u8] = b"\0wuji-binary-marker/5e3a9d7c1e4b9a\0";
 const FOREIGN: &[u8] = b"#!/bin/sh\nprintf 'candidate ran\\n' >\"$GUARD_PATH_CANDIDATE_RAN\"\nexit 97\n";
 
 /// The verb table's usage lines for guard and folder (args/verbs.rs, args/folder_spec.rs), each usage report's next.
-const GUARD_USAGE: &str = "ccwuji guard (install | status) --actor <name> [--key <operation key>] [--json]";
+const GUARD_USAGE: &str = "ccwuji guard (install [--chain <hooks folder>] | status) --actor <name> [--key <operation key>] [--json]";
 const FOLDER_USAGE: &str = "ccwuji folder (zone <zone> <path> [--start <commit>] | request <zone> <request> <path> --paths \
     <path>... [--with <zone>|<zone>/<request>]... | remove <path> | attempts <n> <dir> | keep <k> | drop | refresh \
     <zone folder path> [--with <zone>]... | release <request folder path> | widen <folder path> <path>... | narrow \
