@@ -18,9 +18,13 @@ hotfix: &Oid) -> Result<CheckedPublish<HotfixOutcome>, PublishError>`. The calle
 recover. `HotfixOutcome` is `Published {origin, integration_followed,
 pushed}`, `OriginMoved {found}` or `NotOnOrigin {parents, origin}`. CheckedPublish's NoRule, EvidenceMissing and
 OriginUnevidenced are as publish's (10). The entry point cli calls takes `catch_up` too and answers step 1's
-judging (RemoteBehind {found, expected}, RemoteDiverged {found, expected}) beside that answer, as publish's
-PublishJudged does (04, ADR 0059); its name and type are land's. Once cli calls it, publish_hotfix_checked has no
-caller and goes as dead code.
+judging beside that answer, as publish's PublishJudged does (04, ADR 0059), the names as built:
+`publish_hotfix_recorded(git, refs, actor, push, catch_up, rule, hotfix_rule, hotfix) -> Result<HotfixJudged,
+PublishRecordedError>`. `HotfixJudged` is `Checked(CheckedPublish<HotfixOutcome>)`, `RemoteBehind {found,
+expected}` or `RemoteDiverged {found, expected}`, `expected` being O. PublishRecordedError is publish's (04 "A
+push not recorded"). publish_hotfix_checked does not judge and answers a push not recorded as PublishError::Oplog.
+It is the form cli calls until cli moves to publish_hotfix_recorded. Then it has no caller and goes as dead code,
+and the recorded form keeps its name.
 - **Read.** The local origin branch O, integration, the landing state and the hotfix's parents.
   - Local origin already at the hotfix: the repeat of a run whose step 2 ran. It finishes as publish's repeat does
     (its push intent closed Done: pushed; none: a push-off run) and answers Published.
@@ -38,7 +42,7 @@ caller and goes as dead code.
     against `expected` (04 "Step 1", ADR 0059), `expected` here being O. Each answer below moves nothing unless it
     says so.
     - `found` strictly behind O (the local origin holds commits never pushed), or the remote has no origin branch
-      (`found` None): RemoteBehind {found, expected: O}. Nothing is pushed, fetched or moved: a remote behind is
+      (`found` None): RemoteBehind {found, expected: O}. Nothing is pushed, fetched into the origin or moved: a remote behind is
       never fast-forwarded into the local origin, which would move it backward. With `catch_up` (cli
       `--catch-up`) that choice is made: the push leases at `found` instead (creating the branch when absent),
       carrying the local origin's unpushed commits with the hotfix and its evidence refs, and the push intent

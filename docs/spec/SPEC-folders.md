@@ -315,8 +315,8 @@ torn down are separate questions. Only the second removes anything, and only on 
     and refuses one holding a submodule.
   - The set-aside path is a sibling of the folder's root, `.<root's name>.wuji-set-aside.<name>`, where `<name>` is
     unique to this teardown and chosen before the intent, so it is on the root's volume. A file
-    `<common>/wuji/set-aside/<name>` is written first, holding the op's key, the folder's path and the set-aside
-    path. Then the root is renamed to that path. A rename that fails (a root that is a mount point, a Windows folder
+    `<common>/wuji/set-aside/<name>` is written first, holding the op's id and its key, the folder's path and the
+    set-aside path. Then the root is renamed to that path. A rename that fails (a root that is a mount point, a Windows folder
     in use) is no refusal: the file goes, and git's remove runs on the folder in place, as before.
   - Every refusal in the step writes the lock file back, as git's refusal does. One that comes after the rename
     (git's remove of the entry failing) first renames the folder back and removes the file: nothing moved, nothing
@@ -326,7 +326,8 @@ torn down are separate questions. Only the second removes anything, and only on 
     sweep deletes it. A kill after the rename leaves the folder gone from its path, with evidence, so a repeat
     removes it as gone, and sweep deletes the files set aside.
   - `sweep_set_aside(common) -> SetAsideSwept {deleted, left}`: for each file under `<common>/wuji/set-aside/`
-    whose op has no open intent (oplog open_intent with its key), step 6's deletion; a listed path that does not
+    whose op has no open intent (oplog open_intent with the file's op id: open_intent takes an op id, and a key
+    names no one op, since a repeated remove's key carries its own op id), step 6's deletion; a listed path that does not
     exist only drops its file. `deleted` holds the set-aside paths deleted, and `left` each path that could not be
     deleted, with why. It takes no lock. A file it cannot read is left, named, with why. cli's sweep runs it last,
     once it holds no lock.

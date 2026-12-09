@@ -1,13 +1,18 @@
 # WO-land-4: publish
 
-## publish_with_push_judged(git, refs, actor, push, catch_up, rule) -> PublishJudged
+## publish_with_push_judged_recorded(git, refs, actor, push, catch_up, rule) -> Result<PublishJudged, PublishRecordedError>
 `PublishJudged` is `Checked(CheckedPublish<Published {origin} | OriginMoved {found} | NothingToPublish>)`,
 `RemoteBehind {found, expected}` (`found` None: the remote has no origin branch) or `RemoteDiverged {found,
-expected}` (step 1, ADR 0059). Push on or off (below); a None rule is NoRule before anything is read
-(10-evidence). It is the one entry point cli calls for publish. publish_checked and publish_with_push_checked, the
-entry points before it, which answer a remote away from expected without judging it, have no caller in cli and go as
-dead code, and so does the path that does not judge, which only they take. The unchecked publish and
-publish_with_push are gone.
+expected}` (step 1, ADR 0059). `PublishRecordedError` is `Publish(PublishError)` or `PushNotRecorded {op_id,
+pushed}` ("A push not recorded" below). Push on or off (below); a None rule is NoRule before anything is read
+(10-evidence). It is the entry point cli calls for publish (ADR 0059, the names as built).
+- publish_with_push_judged, with the same arguments and answers, has every error as PublishError, a push not
+  recorded included, as PublishError::Oplog. It is the form cli calls until cli moves to the recorded form. Then
+  it has no caller and goes as dead code, and the recorded form keeps its `_recorded` name, which cli calls, as the
+  settling forms keep theirs (01).
+- publish_checked and publish_with_push_checked, the entry points before them, which answer a remote away from
+  expected without judging it, have no caller in cli and go as dead code, and so does the path that does not
+  judge, which only they take. The unchecked publish and publish_with_push are gone.
 - From the landing state: expected = origin_at_start, new = integration.
 - **Evidence** (10-evidence.md, ADR 0031): before step 1, `new` missing a name of the rule's `publish` list, or a
   member squash missing a `land` name, is answered `EvidenceMissing {commit, names}`: nothing pushed, nothing
@@ -19,12 +24,13 @@ publish_with_push are gone.
   Refused because the remote is not at expected: the remote's value `found` is judged against expected (ADR 0059).
   - `found` contains expected: OriginMoved, as below.
   - `found` is strictly behind expected (an ancestor of it: the local origin holds commits never pushed):
-    RemoteBehind {found, expected}. Nothing is pushed, fetched or moved, there is no back_out, and the landing
+    RemoteBehind {found, expected}. Nothing is pushed, fetched into the origin or moved (judging's own fetch,
+    below, is into `refs/wuji/fetched`), there is no back_out, and the landing
     stays. Publish never pushes commits nobody chose to push. With `catch_up` (cli `--catch-up`), that choice is
     made: the push leases at `found` instead, carrying the local origin's unpushed commits with `new`, and the
     push intent names `found` as the old value. Without it, RemoteBehind is the answer.
   - `found` neither contains expected nor is behind it: RemoteDiverged {found, expected}. Nothing is pushed,
-    fetched or moved, and there is no back_out. Which line stands is a person's call: Wuji moves origin only
+    fetched into the origin or moved, and there is no back_out. Which line stands is a person's call: Wuji moves origin only
     forward and pushes only under its own intent.
   - The details. To judge `found`, publish may fetch it into its private `refs/wuji/fetched`; that
     moves neither origin nor integration. A remote with no origin branch is RemoteBehind with `found` absent
@@ -47,13 +53,16 @@ publish_with_push are gone.
   publish closes it with
   close_intent from the push's answer. recover leaves it open.
 - **A push not recorded.** Writing the intent failing is the op log's error, as now: nothing was
-  pushed. Closing it failing after the push answered (a held `oplog` included) is its own answer, the PublishError
-  arm `PushNotRecorded {op_id, pushed}`, `pushed` saying whether the remote took `new`. It is the answer whenever
+  pushed. Closing it failing after the push answered (a held `oplog` included) is its own answer,
+  PublishRecordedError's `PushNotRecorded {op_id, pushed}`, `pushed` saying whether the remote took `new`. It is the
+  answer whenever
   that close fails, a refused push included: PushRefused, and the judging of a refused push, are not answered
   then (`pushed` false), since the repeat reads the remote again. The intent stays open, the
   local origin has not moved, and the next publish settles the intent from the remote and finishes (the kill
   case below). cli: exit 5, `the push ran (pushed | refused) but the op log did not record it`, next `ccwuji
-  publish`. publish-hotfix's push, which shares the push step, answers the same.
+  publish`. publish-hotfix's push, which shares the push step, answers the same (11). It covers this run's own
+  push only. A repeat that fails to close an intent an earlier run left open ran no push: that is the op log's
+  error, `Publish(PublishError::Oplog)`, as now, the intent still open for the next publish.
 - Kill between step 1 and 2: the repeat finds its open push intent by its key, reads the remote, closes the intent
   (Done when the remote contains `new`, Failed at `expected`), then skips the push when the remote contains `new`
   and finishes step 2.

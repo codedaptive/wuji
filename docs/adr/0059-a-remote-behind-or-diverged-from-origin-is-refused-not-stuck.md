@@ -9,6 +9,7 @@
     remote that is behind.
   - SPEC-cli 06: publish's two new refusals and `--catch-up`; a protected ref's refusal printed plainly.
   - 2026-12-09: SPEC-land 11 and SPEC-cli 06 and 08, publish-hotfix's judging and `--catch-up` (below).
+  - 2026-12-09: SPEC-land 04, 10 and 11 and SPEC-cli 06, the recorded forms as built (below).
 
 ## Why
 - **Every team's first push after the switch can hit it.** codeteam-jj's remote main (0154bf4e) was an ancestor
@@ -36,6 +37,19 @@
   NothingToPublish without reading the remote (land publish_with_gate.rs:20). Without it, a hotfix meeting a
   remote behind could reach the remote only after the next batch publishes, and a hotfix is the publish that
   cannot wait. The choice stays explicit, as here: nothing is pushed that nobody chose to push.
+- **Refined 2026-12-09: the recorded forms, as land built them** (Coord-land #11835). A push not recorded (SPEC-land
+  04) and the hotfix's judging come through two new entry points beside the old ones, so cli's matches on
+  PublishError and on the hotfix's answer still build until cli moves:
+  - publish_with_push_judged_recorded answers `Result<PublishJudged, PublishRecordedError>`, where
+    PublishRecordedError is `Publish(PublishError)` or `PushNotRecorded {op_id, pushed}`;
+  - publish_hotfix_recorded answers `Result<HotfixJudged, PublishRecordedError>`.
+  Once cli calls them, publish_with_push_judged and publish_hotfix_checked have no caller and go. The recorded
+  forms keep their names, as the settling forms keep theirs (ADR 0066), so cli is not changed twice. SPEC-land 04
+  called PushNotRecorded a PublishError arm (Coord-land #11785). As built it is PublishRecordedError's, and an arm
+  added to PublishError would have broken cli's build from land's lane. Taken as Coord-land picked: a repeat that fails to
+  close an intent an earlier run left open answers the op log's error, not PushNotRecorded, since that run pushed
+  nothing. "Nothing is pushed, fetched or moved" now reads "fetched into the origin", since judging fetches into
+  `refs/wuji/fetched`.
 - **The Protected refusal said nothing useful.** cli printed every op-log refusal but git's as "the op log could
   not be read or written", which hid the cause here. A protected ref's refusal now names the ref, who protects
   it and the move it refused.

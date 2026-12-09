@@ -29,6 +29,10 @@
 - **A rename that fails is no refusal** (amended). Orc's pick refused when the rename failed. But a root that is a
   mount point, or a Windows folder in use, cannot be renamed and can be removed in place, as today. Refusing would
   strand a folder git can remove. So a failed rename runs today's removal, with today's wait.
+- **Refined 2026-12-09** (Coord-folders #11820, its pick taken). The set-aside file holds the op's id as well as its
+  key, and sweep_set_aside asks oplog open_intent with the op id. open_intent matches an op id (oplog
+  open_intent.rs:23), and a key names no one op: a repeated remove applies its op again under a key that ends in
+  the new op id (folders delete_folder_refs.rs:50).
 - **Kills.** The set-aside path is listed under the store before the rename, keyed by the op. A kill after the
   rename leaves the folder gone from its path, with evidence (the parent answers on the record's volume), so a
   repeat removes it as gone. Sweep deletes listed files whose op is no longer open, which also catches a deletion
