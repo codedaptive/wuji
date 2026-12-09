@@ -11,13 +11,15 @@ use land::{EvidenceRule, HotfixRule};
 use crate::config::{Config, FormatterConfig};
 
 /// Reads `rest` word by word; each word is offered to read_rule_flag, then read_once_flag, then read_list_flag, and
-/// one that none of them reads is refused with "unknown init argument <word>". read_rule_flag reads the six rule
+/// one that none of them reads is refused with "unknown init argument <word>". read_rule_flag reads the eight rule
 /// flags: --require-land, --require-publish and --require-hotfix repeat, --require-none at most once and never with
 /// them; with none of the four the config has no evidence rule, and --require-none sets all three lists empty.
 /// --require-hotfix sets the hotfix list and needs --require-land or --require-publish: the list lives inside the
 /// evidence rule (SPEC-land 11), and none of them leaves no hotfix list. --save-refuse repeats,
 /// --save-refuse-none at most once and never with it; with neither, save_refuse is None (no list set), and
-/// --save-refuse-none sets it empty. read_once_flag reads the six once-valued flags: --origin, --integration and
+/// --save-refuse-none sets it empty. --receipts and --receipts-none pair the same way, except that with neither,
+/// receipts is None meaning "not given": run_init then keeps the stored list. read_once_flag reads the six
+/// once-valued flags: --origin, --integration and
 /// --remote are required; --cap-bytes (default DEFAULT_SIZE_CAP), --floor-bytes (default DEFAULT_FLOOR_BYTES) and
 /// --formatter-timeout are whole numbers, and --formatter-timeout comes with --formatter and only with it.
 /// read_list_flag reads --replace, at most once, and the repeating --zone, --root-file, --build-dir and --formatter,
@@ -43,7 +45,7 @@ fn finish(mut read: InitRead) -> Result<InitOptions, String> {
     let (origin_branch, integration_branch, remote) = (name("--origin")?, name("--integration")?, name("--remote")?);
     let cap_bytes = number(&read.once, "--cap-bytes")?.unwrap_or(DEFAULT_SIZE_CAP);
     let floor_bytes = number(&read.once, "--floor-bytes")?.unwrap_or(DEFAULT_FLOOR_BYTES);
-    let (evidence, hotfix, save_refuse) = rules(&mut read)?;
+    let (evidence, hotfix, save_refuse, receipts) = rules(&mut read)?;
     let formatter = match (read.formatter.is_empty(), number(&read.once, "--formatter-timeout")?) {
         (true, None) => None,
         (true, Some(_)) => return Err("--formatter-timeout needs --formatter".to_string()),
@@ -66,19 +68,18 @@ fn finish(mut read: InitRead) -> Result<InitOptions, String> {
         evidence,
         hotfix,
         save_refuse,
-        receipts: None,
+        receipts,
     };
     Ok(InitOptions { config, replace: read.replace })
 }
 
-/// What `rules` reads: the evidence rule, its hotfix list and the save_refuse list.
-type Rules = (Option<EvidenceRule>, Option<HotfixRule>, Option<Vec<String>>);
+/// What `rules` reads: the evidence rule, its hotfix list, the save_refuse list and the receipts list.
+type Rules = (Option<EvidenceRule>, Option<HotfixRule>, Option<Vec<String>>, Option<Vec<String>>);
 
-/// The evidence rule, its hotfix list and the save_refuse list from the rule flags read.
+/// The evidence rule, its hotfix list, the save_refuse list and the receipts list from the rule flags read.
 fn rules(read: &mut InitRead) -> Result<Rules, String> {
     let mut list = |flag: &str| read.lists.remove(flag).unwrap_or_default();
     let (land, publish, names) = (list("--require-land"), list("--require-publish"), list("--require-hotfix"));
-    let patterns = list("--save-refuse");
     let none = read.nones.contains("--require-none");
     let evidence = match (none, land.is_empty() && publish.is_empty(), names.is_empty()) {
         (true, false, _) => {
@@ -90,12 +91,18 @@ fn rules(read: &mut InitRead) -> Result<Rules, String> {
         _ => Some(EvidenceRule { land, publish }),
     };
     let hotfix = (none || !names.is_empty()).then_some(HotfixRule { names });
-    let save_refuse = match (read.nones.contains("--save-refuse-none"), patterns.is_empty()) {
-        (true, false) => return Err("--save-refuse-none is refused with --save-refuse".to_string()),
-        (false, true) => None,
-        _ => Some(patterns),
-    };
-    Ok((evidence, hotfix, save_refuse))
+    Ok((evidence, hotfix, patterns(read, "--save-refuse")?, patterns(read, "--receipts")?))
+}
+
+/// The patterns of `flag` in order; None when neither it nor `<flag>-none` was given, empty for `<flag>-none` alone,
+/// refused when both were.
+fn patterns(read: &mut InitRead, flag: &str) -> Result<Option<Vec<String>>, String> {
+    let patterns = read.lists.remove(flag).unwrap_or_default();
+    match (read.nones.contains(&format!("{flag}-none")), patterns.is_empty()) {
+        (true, false) => Err(format!("{flag}-none is refused with {flag}")),
+        (false, true) => Ok(None),
+        _ => Ok(Some(patterns)),
+    }
 }
 
 /// The flag's value as a whole number of digits only (no sign), None when the flag was not given.

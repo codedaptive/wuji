@@ -222,6 +222,7 @@ config::decode_config_tests::formatter_refusals
 config::decode_config_tests::keys_in_any_order_with_whitespace
 config::decode_config_tests::list_and_number_refusals
 config::decode_config_tests::name_refusals
+config::decode_config_tests::receipts_absent_listed_empty_or_refused
 config::decode_config_tests::round_trip_returns_each_config
 config::decode_config_tests::save_refuse_refusals
 config::decode_config_tests::the_valid_text_of_the_refusal_tests_decodes
@@ -236,6 +237,7 @@ config::decode_zones_tests::missing_and_non_object_zones_are_refused
 config::decode_zones_tests::zones_by_name
 config::encode_config_tests::a_config_without_zones_or_formatter
 config::encode_config_tests::evidence_and_save_refuse_follow_the_formatter
+config::encode_config_tests::receipts_are_written_last_after_save_refuse_only_when_set
 config::encode_config_tests::strings_are_escaped_and_stay_on_one_line
 config::encode_config_tests::the_hotfix_list_is_written_last_inside_evidence_only_when_set
 config::encode_config_tests::zones_in_name_order_and_the_formatter_object
@@ -598,6 +600,7 @@ help::verb_notes_tests::squash_notes_name_the_message_its_trailers_and_the_two_m
 home::home_var_tests::home_var_names_the_platforms_variable
 init::check_require_name_tests::check_require_name_cases
 init::check_save_pattern_tests::check_save_pattern_cases
+init::decide_init_tests::a_differing_receipts_list_is_named
 init::decide_init_tests::a_zone_path_differing_names_zones
 init::decide_init_tests::every_key_differing_is_named_in_config_order
 init::decide_init_tests::no_config_is_write
@@ -623,6 +626,7 @@ init::parse_init_args_tests::every_flag_given
 init::parse_init_args_tests::evidence_and_save_refuse_refusals
 init::parse_init_args_tests::flags_may_come_in_any_order
 init::parse_init_args_tests::numbers_are_whole_and_unsigned
+init::parse_init_args_tests::receipts_from_its_flags
 init::parse_init_args_tests::save_refuse_from_its_flags
 init::parse_init_args_tests::the_evidence_rule_from_the_require_flags
 init::parse_init_args_tests::the_hotfix_list_from_the_require_flags

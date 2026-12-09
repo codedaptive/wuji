@@ -1,5 +1,6 @@
 //! parse_init_args: the required names, each default, --zone forms and refusals, the formatter with and
-//! without its timeout, the evidence, hotfix and save-refuse flags and their refusals, repeats and unknown words.
+//! without its timeout, the evidence, hotfix, save-refuse and receipts flags and their refusals, repeats and unknown
+//! words.
 
 use std::collections::BTreeMap;
 
@@ -198,8 +199,24 @@ fn save_refuse_from_its_flags() {
 }
 
 #[test]
+fn receipts_from_its_flags() {
+    let rows: [(&[&str], Option<Vec<String>>); 3] = [
+        (&[], None),
+        (&["--receipts-none"], Some(Vec::new())),
+        (
+            &["--receipts", "validation/jin/**", "--receipts", "*.receipt"],
+            Some(strings(&["validation/jin/**", "*.receipt"])),
+        ),
+    ];
+    for (extra, expected) in rows {
+        assert_eq!(ok(extra).config.receipts, expected, "{extra:?}");
+    }
+}
+
+#[test]
 fn evidence_and_save_refuse_refusals() {
-    let rows: [(&[&str], &str); 12] = [
+    let rows: [(&[&str], &str); 13] = [
+        (&["--receipts", "a", "--receipts-none"], "--receipts-none is refused with --receipts"),
         (&["--require-none", "--require-land", "a"], "--require-none is refused with --require-land or --require-publish"),
         (&["--require-publish", "a", "--require-none"], "--require-none is refused with --require-land or --require-publish"),
         (&["--require-none", "--require-none"], "--require-none is given twice"),
