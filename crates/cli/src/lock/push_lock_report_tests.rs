@@ -1,5 +1,7 @@
-//! push_lock_report: a held, taken-over or contended op log lock is busy and says the push may have run.
+//! push_lock_report: a held, taken-over or contended op log lock is busy and says the push may have run; any other
+//! lock error, such as a file error, is lock_report's failure.
 
+use std::io;
 use std::path::PathBuf;
 
 use oplog::{LockError, LockRecord};
@@ -12,7 +14,7 @@ fn holder() -> LockRecord {
 }
 
 #[test]
-fn a_busy_lock_says_the_push_may_have_run() {
+fn a_busy_lock_says_the_push_may_have_run_and_a_file_error_fails() {
     let rows = [
         (
             "held",
@@ -76,6 +78,25 @@ fn a_busy_lock_says_the_push_may_have_run() {
                     ("holder_key".to_string(), OutValue::Text("join-a1b2".to_string())),
                     ("since".to_string(), OutValue::Number(1_763_100_000)),
                 ],
+            },
+        ),
+        (
+            "file error",
+            LockError::Io {
+                path: PathBuf::from("/r/.git/wuji/locks"),
+                source: io::Error::other("denied here"),
+                removed_guards: Vec::new(),
+            },
+            Report {
+                verb: "publish".to_string(),
+                exit: ExitCode::Failure,
+                outcome: "failed".to_string(),
+                lines: vec!["/r/.git/wuji/locks: denied here; check that path's folder and its permissions, then run \
+                             again"
+                    .to_string()],
+                owner: None,
+                next: "repeat the same command".to_string(),
+                fields: Vec::new(),
             },
         ),
     ];
