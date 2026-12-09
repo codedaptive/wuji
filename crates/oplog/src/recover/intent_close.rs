@@ -8,7 +8,7 @@ use gitio::Oid;
 pub enum IntentClose {
     /// The op's moves were made: the closing record is done, its result Moved.
     Done,
-    /// Nothing moved: each ref with the value it holds now (None: the ref is absent), as recover's failed
-    /// records carry them. The closing record is failed, its result NotMoved { refs }.
+    /// The caller found the refs it names short: each with the value it holds now (None: absent); other moves
+    /// of the op may have reached the remote. The closing record is failed, its result NotMoved { refs }.
     Failed { refs: Vec<(String, Option<Oid>)> },
 }

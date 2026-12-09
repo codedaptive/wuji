@@ -1,5 +1,6 @@
 //! Logs an op that moves no ref (a lock-takeover or a takeover-guard-removal) under an `oplog` lock its caller
-//! holds: its intent, then its done record, with no git run, so a caller with no Git (close_intent) can log one too.
+//! holds: its intent, then its done record, with no git run. Its callers are hold_oplog, which has no Git, and
+//! with_lock_waiting.
 //! No unit test: it reads and appends the log file. Covered by the crate's integration tests, in a throwaway
 //! repository: a dead `oplog` holder's takeover is logged as an intent then a done record before the writer's op
 //! (tests/oplog/oplog_lock.rs); a stale lock's takeover is logged before with_lock's work (tests/oplog/with_lock.rs);

@@ -17,9 +17,9 @@ use crate::store::{append_marked_record, intent_record, read_marked_log, MarkedR
 /// remote's name) and with no values. It runs no ref transaction: the moves happen on the remote.
 ///
 /// It takes the log's own lock `oplog` itself, from the verdict through the intent; a held `oplog` is waited for
-/// up to the bound, then refused as OplogError::Lock with nothing written. The caller holds its zone's join lock
-/// or the landing lock and has run recover first. recover leaves this intent open; the caller closes it with
-/// close_intent once it knows the remote's answer.
+/// up to the bound, then refused as OplogError::Lock with nothing written. Its callers in land (backup,
+/// push_moving) run under the landing lock `land`, taken by the cli's locked_act, which runs recover first.
+/// recover leaves this intent open; the caller closes it with close_intent once it knows the remote's answer.
 ///
 /// A key already done answers Repeated, and a key whose marked intent is still open answers AlreadyOpen;
 /// both write nothing (remote_intent_verdict). Otherwise a move whose ref name is unusable returns BadMove,

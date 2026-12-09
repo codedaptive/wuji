@@ -1,4 +1,6 @@
 mod caller;
+#[cfg(target_os = "macos")]
+mod clear_immutable;
 mod commit;
 mod exiting_child;
 mod held_apply;
@@ -16,6 +18,8 @@ mod rename_layout;
 mod set_ref;
 
 pub use caller::caller;
+#[cfg(target_os = "macos")]
+pub use clear_immutable::ClearImmutable;
 pub use commit::commit;
 pub use exiting_child::exiting_child;
 pub use held_apply::held_apply;

@@ -1,6 +1,9 @@
 //! Public with_lock and with_lock_waiting join real PID probes, lock files, oplog durability and work; each takeover
-//! guard the acquire removed, on success or refusal, is logged as an op.
+//! guard the acquire removed, on success or refusal, is logged as an op when possible. If logging is refused,
+//! the named lock's refusal names its removed guards followed by any removed during the refused oplog take.
 use crate::support::{exiting_child, refs, Fixture};
+#[cfg(target_os = "macos")]
+use crate::support::ClearImmutable;
 use oplog::{acquire_lock, decode_lock_record, host_name, oplog_path, read_op_log,
     release_lock, with_lock, with_lock_waiting, HeldLockError, KillPidProbe, LockError, LockName, LockRecord, OpPhase, OpResult, PidProbe};
 use std::{cell::Cell, fs, path::{Path, PathBuf}, sync::{atomic::{AtomicBool, AtomicUsize, Ordering}, mpsc, Mutex}, time::{Duration, Instant}};
@@ -189,6 +192,85 @@ fn removed_guard_is_still_logged_when_a_real_competing_holder_makes_acquire_refu
     assert_pair(&records, "takeover-guard-removal", &guard_key(&guard_path, &guard));
     assert!(records.iter().all(|r| r.kind != "lock-takeover"));
     assert_eq!(refs(&f), before);
+}
+
+#[test]
+fn refused_take_whose_guards_cannot_be_logged_answers_the_lock_refusal_naming_them() {
+    let (f, path, guard_path, _, guard) = guard_fixture();
+    let replacement = record(std::process::id(), "competing-live-owner");
+    let probe = ReplacingProbe { guard_pid: guard.pid, path: path.clone(), replacement: replacement.clone(), replaced: AtomicBool::new(false) };
+    let oplog_lock = f.common.join("wuji/locks/oplog.lock");
+    put(&oplog_lock, &record(std::process::id(), "live-oplog-owner"));
+    let bytes = fs::read(&oplog_lock).unwrap();
+    let before = refs(&f);
+    let ran = Cell::new(false);
+    let error = with_lock(&f.git, &f.common, &LockName::Land, "guard-loser", &probe, || {
+        ran.set(true); Ok::<_, ()>(())
+    }).unwrap_err();
+    assert!(!ran.get());
+    assert!(!oplog_path(&f.common).exists());
+    assert!(!guard_path.exists());
+    assert_eq!(fs::read(&oplog_lock).unwrap(), bytes);
+    assert_eq!(refs(&f), before);
+    match error {
+        HeldLockError::Lock(error @ LockError::Held { .. }) => {
+            let text = error.to_string();
+            for part in ["removed dead takeover guards on the way".to_string(), guard.pid.to_string(), guard.host.clone(), guard.key.clone()] {
+                assert!(text.contains(&part), "{text:?} lacks {part:?}");
+            }
+            if let LockError::Held { path: actual, holder, removed_guards } = error {
+                assert_eq!(actual, path);
+                assert_eq!(holder, replacement);
+                assert_eq!(removed_guards, vec![guard]);
+            }
+        }
+        other => panic!("expected land held-lock refusal, got {other:?}"),
+    }
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn refused_take_names_its_own_guards_then_those_the_refused_oplog_take_removed() {
+    let (f, path, guard_path, _, land_guard) = guard_fixture();
+    let replacement = record(std::process::id(), "competing-live-owner");
+    let probe = ReplacingProbe { guard_pid: land_guard.pid, path: path.clone(), replacement: replacement.clone(), replaced: AtomicBool::new(false) };
+    let mut first = exiting_child();
+    let mut second = exiting_child();
+    let stale = record(first.id(), "stale-oplog");
+    let oplog_guard = record(second.id(), "dead-oplog-guard");
+    assert_ne!(stale.pid, oplog_guard.pid);
+    assert!(first.wait().unwrap().success());
+    assert!(second.wait().unwrap().success());
+    assert!(!KillPidProbe.pid_alive(stale.pid));
+    assert!(!KillPidProbe.pid_alive(oplog_guard.pid));
+    let oplog_lock = f.common.join("wuji/locks/oplog.lock");
+    let oplog_guard_path = f.common.join("wuji/locks/oplog.lock.takeover");
+    put(&oplog_lock, &stale);
+    put(&oplog_guard_path, &oplog_guard);
+    let _clear = ClearImmutable(oplog_lock.clone());
+    assert!(std::process::Command::new("chflags").arg("uchg").arg(&oplog_lock).status().unwrap().success());
+    let before = refs(&f);
+    let ran = Cell::new(false);
+    let error = with_lock(&f.git, &f.common, &LockName::Land, "guard-loser", &probe, || {
+        ran.set(true); Ok::<_, ()>(())
+    }).unwrap_err();
+    assert!(!ran.get());
+    assert!(!oplog_path(&f.common).exists());
+    assert!(!guard_path.exists());
+    assert!(!oplog_guard_path.exists());
+    assert_eq!(refs(&f), before);
+    match error {
+        HeldLockError::Lock(error @ LockError::Held { .. }) => {
+            let text = error.to_string();
+            assert!(text.find(&land_guard.key).unwrap() < text.find(&oplog_guard.key).unwrap(), "{text}");
+            if let LockError::Held { path: actual, holder, removed_guards } = error {
+                assert_eq!(actual, path);
+                assert_eq!(holder, replacement);
+                assert_eq!(removed_guards, vec![land_guard, oplog_guard]);
+            }
+        }
+        other => panic!("expected land held-lock refusal, got {other:?}"),
+    }
 }
 
 fn record(pid: u32, key: &str) -> LockRecord { LockRecord { pid, host: host_name().unwrap(), key: key.into(), since: 100 } }

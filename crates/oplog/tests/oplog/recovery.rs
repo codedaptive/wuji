@@ -11,7 +11,7 @@ use testkit::KillPoint;
 
 #[cfg(unix)] // SIGKILL: apply is killed after its transaction
 #[test]
-fn true_mixed_recovery_refuses_and_appends_nothing() {
+fn true_mixed_recovery_refuses_keeping_the_intent_open_and_logs_only_the_oplog_takeover() {
     // Joins killed apply -> foreign ref write -> recover's mixed refusal, preserving the intent.
     let f = Fixture::new();
     kill_apply(&f, KillPoint::After);
@@ -46,10 +46,11 @@ fn true_mixed_recovery_refuses_and_appends_nothing() {
 }
 
 #[test]
-fn recovery_of_missing_log_is_empty_and_creates_nothing() {
+fn recovery_of_missing_log_is_empty_writes_no_log_and_makes_the_locks_folder() {
     // Joins recover -> read_op_log on a real git common directory without a log.
     let f = Fixture::new();
     assert!(recover(&f.git, &f.common).unwrap().is_empty());
+    assert!(f.common.join("wuji").join("locks").is_dir());
     assert!(!oplog_path(&f.common).exists());
     assert!(read_op_log(&f.common).unwrap().records.is_empty());
 }

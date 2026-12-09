@@ -110,17 +110,7 @@ fn a_dead_oplog_holder_is_taken_over_and_logged_before_the_writer() {
 }
 
 #[cfg(target_os = "macos")]
-struct ClearImmutable(std::path::PathBuf);
-
-#[cfg(target_os = "macos")]
-impl Drop for ClearImmutable {
-    fn drop(&mut self) {
-        let status = std::process::Command::new("chflags").arg("nouchg").arg(&self.0).status();
-        if !std::thread::panicking() {
-            assert!(status.unwrap().success(), "failed to clear immutable flag");
-        }
-    }
-}
+use crate::support::ClearImmutable;
 
 #[cfg(target_os = "macos")]
 #[test]

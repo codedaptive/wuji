@@ -10,10 +10,11 @@ use crate::store::OplogError;
 /// The error from running work under a held lock.
 #[derive(Debug)]
 pub enum HeldLockError<E> {
-    /// Taking, naming or releasing the lock failed: host_name, lock_path, the acquire's refusal, or the release.
+    /// Taking, naming or releasing the lock failed: host_name, lock_path, the acquire's refusal (naming the guards
+    /// that could not be logged, SPEC-oplog WO-oplog-5), or the release.
     Lock(LockError),
-    /// Logging a takeover-guard-removal op or a lock-takeover op failed, taking the log's own lock `oplog` to log
-    /// them included.
+    /// Logging a takeover-guard-removal op or a lock-takeover op failed: on a won lock, taking `oplog` included; on
+    /// a refused take, only a failure after `oplog` was taken.
     Oplog(OplogError),
     /// The error `work` returned, untouched.
     Work(E),
