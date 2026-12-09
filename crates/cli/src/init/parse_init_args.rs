@@ -66,6 +66,7 @@ fn finish(mut read: InitRead) -> Result<InitOptions, String> {
         evidence,
         hotfix,
         save_refuse,
+        receipts: None,
     };
     Ok(InitOptions { config, replace: read.replace })
 }

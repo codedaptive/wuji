@@ -51,6 +51,7 @@ fn the_three_names_alone_take_every_default() {
                 evidence: None,
                 hotfix: None,
                 save_refuse: None,
+                receipts: None,
             },
             replace: false,
         }

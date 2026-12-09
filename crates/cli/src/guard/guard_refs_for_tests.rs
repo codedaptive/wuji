@@ -22,6 +22,7 @@ fn the_configs_branches_and_remote_each_in_their_field() {
         evidence: None,
         hotfix: None,
         save_refuse: None,
+        receipts: None,
     };
     assert_eq!(
         guard_refs_for(&config),

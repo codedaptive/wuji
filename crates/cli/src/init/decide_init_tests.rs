@@ -22,6 +22,7 @@ fn config() -> Config {
         evidence: None,
         hotfix: None,
         save_refuse: None,
+        receipts: None,
     }
 }
 
@@ -85,6 +86,7 @@ fn every_key_differing_is_named_in_config_order() {
         evidence: Some(EvidenceRule { land: Vec::new(), publish: Vec::new() }),
         hotfix: Some(HotfixRule { names: Vec::new() }),
         save_refuse: Some(Vec::new()),
+        receipts: None,
     };
     assert_eq!(
         decide_init(Some(&config()), &wanted, false),

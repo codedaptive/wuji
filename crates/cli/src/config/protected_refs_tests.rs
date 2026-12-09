@@ -21,6 +21,7 @@ fn only_the_origin_branch_is_protected() {
         evidence: None,
         hotfix: None,
         save_refuse: None,
+        receipts: None,
     };
     assert_eq!(
         protected_refs(&config),

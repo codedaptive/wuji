@@ -1,5 +1,5 @@
-//! decode_config: the inverse of encode_config over many configs, a config without the two optional keys, and one
-//! refusal per rule, by key.
+//! decode_config: the inverse of encode_config over many configs, a config without the optional keys, the receipts
+//! list's forms, and one refusal per rule, by key.
 
 use std::collections::BTreeMap;
 
@@ -54,6 +54,7 @@ fn configs() -> Vec<Config> {
         evidence: None,
         hotfix: None,
         save_refuse: None,
+        receipts: None,
     };
     let mut full = base.clone();
     full.origin_branch = "trunk/ü \"q\"".to_string();
@@ -67,17 +68,21 @@ fn configs() -> Vec<Config> {
     full.evidence = Some(EvidenceRule { land: strings(&["approval"]), publish: strings(&["ccjin-proven", "x"]) });
     full.hotfix = Some(HotfixRule { names: strings(&["review", "proof"]) });
     full.save_refuse = Some(strings(&["**/.env", "a b"]));
+    full.receipts = Some(strings(&["validation/jin/**", "*.r"]));
     let mut other = base.clone();
     other.remote = "up\\stream".to_string();
     other.formatter = Some(FormatterConfig { command: strings(&["a", "-b", "c d"]), timeout_seconds: 600 });
     other.evidence = Some(EvidenceRule { land: Vec::new(), publish: Vec::new() });
     other.hotfix = Some(HotfixRule { names: Vec::new() });
     other.save_refuse = Some(Vec::new());
+    other.receipts = Some(Vec::new());
     let mut rule_only = base.clone();
     rule_only.evidence = Some(EvidenceRule { land: Vec::new(), publish: strings(&["ccjin-proven"]) });
     let mut patterns_only = base.clone();
     patterns_only.save_refuse = Some(strings(&["*.key"]));
-    vec![base, full, other, rule_only, patterns_only]
+    let mut receipts_only = base.clone();
+    receipts_only.receipts = Some(strings(&["*.r"]));
+    vec![base, full, other, rule_only, patterns_only, receipts_only]
 }
 
 #[test]
@@ -110,6 +115,7 @@ fn keys_in_any_order_with_whitespace() {
             evidence: None,
             hotfix: None,
             save_refuse: None,
+            receipts: None,
         })
     );
 }
@@ -124,6 +130,20 @@ fn a_config_without_evidence_or_save_refuse_has_neither() {
 fn save_refuse_refusals() {
     assert_eq!(reason(&with("formatter", r#"null,"save_refuse":null"#)), "save_refuse is not an array of strings");
     assert_eq!(reason(&with("formatter", r#"null,"save_refuse":[1]"#)), "save_refuse item 0 is not a string");
+}
+
+#[test]
+fn receipts_absent_listed_empty_or_refused() {
+    let rows = [
+        ("null", Ok::<_, String>(None)),
+        (r#"null,"receipts":["validation/jin/**","*.r"]"#, Ok(Some(strings(&["validation/jin/**", "*.r"])))),
+        (r#"null,"receipts":[]"#, Ok(Some(Vec::new()))),
+        (r#"null,"receipts":["a",1]"#, Err("receipts item 1 is not a string".to_string())),
+    ];
+    for (formatter, expected) in rows {
+        let decoded = decode_config(&with("formatter", formatter)).map(|c| c.receipts).map_err(|e| e.reason);
+        assert_eq!(decoded, expected, "{formatter}");
+    }
 }
 
 #[test]

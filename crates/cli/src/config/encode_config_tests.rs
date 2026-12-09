@@ -1,5 +1,5 @@
-//! encode_config: one line, keys in config order, zones in name order, formatter null or its object, evidence and
-//! save_refuse only when set, and evidence's hotfix list last inside it only when set.
+//! encode_config: one line, keys in config order, zones in name order, formatter null or its object, evidence,
+//! save_refuse and receipts only when set, and evidence's hotfix list last inside it only when set.
 
 use std::collections::BTreeMap;
 
@@ -25,6 +25,7 @@ fn bare() -> Config {
         evidence: None,
         hotfix: None,
         save_refuse: None,
+        receipts: None,
     }
 }
 
@@ -86,6 +87,27 @@ fn the_hotfix_list_is_written_last_inside_evidence_only_when_set() {
         config.evidence = Some(EvidenceRule { land: strings(&["approval"]), publish: strings(&["ccjin-proven"]) });
         config.hotfix = hotfix;
         assert_eq!(encode_config(&config), expected, "{:?}", config.hotfix);
+    }
+}
+
+#[test]
+fn receipts_are_written_last_after_save_refuse_only_when_set() {
+    let start = "{\"origin_branch\":\"main\",\"integration_branch\":\"integration\",\"remote\":\"origin\",\"zones\":{},\
+                 \"root_files\":[],\"build_dirs\":[\"target\"],\"cap_bytes\":104857600,\"floor_bytes\":0,\
+                 \"formatter\":null,\"save_refuse\":[\"*.pem\"]";
+    let rows = [
+        (None, format!("{start}}}\n")),
+        (Some(Vec::new()), format!("{start},\"receipts\":[]}}\n")),
+        (
+            Some(strings(&["validation/jin/**", "*.r"])),
+            format!("{start},\"receipts\":[\"validation/jin/**\",\"*.r\"]}}\n"),
+        ),
+    ];
+    for (receipts, expected) in rows {
+        let mut config = bare();
+        config.save_refuse = Some(strings(&["*.pem"]));
+        config.receipts = receipts;
+        assert_eq!(encode_config(&config), expected, "{:?}", config.receipts);
     }
 }
 

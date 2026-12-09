@@ -24,6 +24,7 @@ fn first_unknown_zone_cases() {
         evidence: None,
         hotfix: None,
         save_refuse: None,
+        receipts: None,
     };
     let rows: [(&[&str], Option<&str>); 4] = [
         (&[], None),
