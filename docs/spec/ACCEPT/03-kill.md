@@ -27,6 +27,6 @@ step's (join, land, publish).
 
 ## Consistent (checked after every case)
 `git fsck` clean; no lock left held; every request and attempt folder's HEAD and index match its branch (no
-half-merged folder; a zone folder moves only after publish); no
+half-merged folder; a zone folder moves only with its zone branch, ADR 0057); no
 open intent left in the op log except the case's own while it is being repeated; repeating the finished command
 once more moves nothing (exit 0, already done).

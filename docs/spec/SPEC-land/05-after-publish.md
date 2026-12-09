@@ -31,6 +31,10 @@
   records are neither written nor deleted, and it is listed with its files; its next publish deletes them. Every
   replay here is replay_mapped, commit by commit, and like every land replay it applies no remembered resolutions
   (SPEC-join WO-join-5).
+- **Receipts** (ADR 0066). Every replay here, the publishing zone's included, takes the config's receipts (SPEC-join
+  WO-join-1 "Receipts"): each replayed commit settles to the running tip, starting at origin (ADR 0064), and a
+  zone whose conflicts all settle moves as a clean one. Each ZoneMove carries its own settled list (empty when none
+  settled); a zone left in place is listed with the paths left conflicted only.
 - These zone moves rewrite unproven commits only; nothing reachable from origin is touched.
 - Each ZoneMove names the zone, old and new tip, and the open requests (from the caller's list) whose
   base is no longer the zone tip: they will rebase at their next join. Request folders are not moved here.

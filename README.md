@@ -70,7 +70,38 @@ Each of these removes something that goes wrong when agents share a repository.
 
 ### Install
 
-Wuji is built from source. It needs a Rust toolchain with Cargo, and `git` 2.46 or newer on the path.
+Wuji needs `git` 2.46 or newer on the path. Pick one way to get the program.
+
+**curl (macOS and Linux)**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/codedaptive/wuji/main/install.sh | sh
+```
+
+The script downloads the release for your system, checks its sha256 and its minisign signature (it needs
+[minisign](https://jedisct1.github.io/minisign/) installed), and on macOS checks that Codedaptive signed it. It puts
+the program in `~/.ccwuji/bin` and links it into `~/.local/bin`. Run it again to upgrade. Remove it with
+`curl -fsSL https://raw.githubusercontent.com/codedaptive/wuji/main/install.sh | sh -s -- --uninstall`.
+
+**Homebrew (macOS and Linux)**
+
+```bash
+brew install codedaptive/codechi/ccwuji
+```
+
+**Windows (PowerShell)**
+
+Download the script, read it, then run it:
+
+```powershell
+irm https://raw.githubusercontent.com/codedaptive/wuji/main/install.ps1 -OutFile install.ps1
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+It checks the release the same way, installs into `%LOCALAPPDATA%\ccwuji\bin` and adds that folder to your user
+path. `-Uninstall` removes both.
+
+**From source** needs a Rust toolchain with Cargo.
 
 ```bash
 git clone https://github.com/codedaptive/wuji.git
@@ -80,7 +111,8 @@ cargo build --release --locked -p cli
 ```
 
 `ccwuji install` copies the program to `~/.local/bin` without root. It then offers to add a Wuji skill file to the
-agent harnesses it finds (Claude Code, Codex, Cursor); that part is optional, and the program works without it.
+agent harnesses it finds (Claude Code, Codex, Cursor); that part is optional, and the program works without it. After a
+curl or Homebrew install the program is already in place: run `ccwuji install --no-place` for the skill step alone.
 
 | Flag | What it does |
 |---|---|

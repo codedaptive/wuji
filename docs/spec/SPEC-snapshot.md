@@ -53,14 +53,29 @@ gitio, oplog.
   failing path is `SaveError::PathsRefused {paths: [{path, why}]}`: no commit, no branch move, no save op, the index
   as it was, the snapshot ref kept. The check runs before the branch is looked at, so when both apply PathsRefused
   is the answer, not BranchMoved. `allowed` empty means the caller has no record to check against (a zone folder),
-  and only the pattern check runs.
+  or a record whose work-order paths hold `.`, the whole tree (SPEC-cli 02), and only the pattern check runs. A path
+  is at or under an `allowed` path when it matches it part by part, as given (`srcx/f` is not under `src`); `allowed`
+  needs no `.` handling, since a folder record never holds a `.` part other than a lone `.` (SPEC-folders
+  WO-folders-1), and `./src` in a record is not a state Wuji writes (ADR 0062).
+- **Named paths only** (ADR 0058). `named` not empty: the commit's tree is the built-on commit's tree with only
+  the named paths, and what is under a named folder, taken from the snapshot's tree (added, changed or removed).
+  Only those are checked (and pass, being named); every other path is neither checked nor committed. The index is
+  set to the new HEAD as always, files untouched, so the rest reads as unsaved. No named path differs: Nothing
+  changed, as above. `named` empty: the snapshot's whole tree, as before; join and absorb pass none. A named path's
+  `.` parts are dropped before it is matched (ADR 0062), so `./src` and `src/.` name `src`, and `.` names the whole
+  tree: every changed path is committed, and none is checked.
 - **What was saved:** a written save's outcome carries `saved: [{path, change: Added | Modified | Deleted}]`, the
   diff of the new commit's tree against the tree of the commit it was built on (its parent), in path order; empty
-  when nothing was written.
+  when nothing was written. The outcome's `tree` is the snapshot's tree. With no named paths that is the commit's
+  tree; with named paths it is not, and the commit's tree is read from `commit`.
 - **The check's two parts are public** (ADR 0049; for `ccwuji absorb`, SPEC-cli 02), so a caller checks paths as
   save does without saving: `saved_paths(git, head_tree, tree) -> Result<Vec<SavedPath>, SnapshotError>`, each path
   whose entry differs between the two trees with its change, and `refused_paths(rule, saved) -> Vec<RefusedPath>`,
   the ones the rule refuses with why. Both are save's own, exported as they are; save is unchanged.
+  `refusing_pattern(refuse, path)` is public too (ADR 0057): the pattern in `refuse` that refuses `path`, as
+  written, or None; the last matching pattern decides, and a negated pattern unrefuses. A caller passes the
+  `save_refuse` list or the config's `receipts` list (SPEC-join WO-join-1 "Receipts"); it reads no config. It
+  gives the pattern, not a yes or no: a caller building join's path matcher takes `is_some`.
 
 ## WO-snapshot-4: formatter
 - `snapshot_folder_formatted(folder, target, extra_folders, size_cap, formatter)`: the entry point that runs a

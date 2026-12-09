@@ -11,6 +11,15 @@
   origin's `.gitattributes` and the repository's `info/attributes` among them; so are would_merge's and every
   landing merge's. This moves the zone's changes, not its files: what landed meanwhile is kept.
   Conflicted: no commit, no ref; the files listed; next step: the zone joins a rebase (after-publish, WO-land-5).
+  Receipt paths settle to origin's side first (SPEC-join WO-join-1 "Receipts", ADR 0057); so do would_merge's
+  and every landing merge's, to the integration tip's side, and would_merge_with's at each step, to the result it
+  merges onto, as successive lands would (ADR 0064). after_publish, after_hotfix and squash_part's reorder settle
+  as 05, 11 and 12 say (ADR 0066).
+- **The settling forms** (ADR 0066). Each land entry point that merges or replays has a form beside it, named
+  `<name>_settling`, that takes join's `Receipts` and answers join's `Settled<T>`: its own answer and the paths
+  settled, each once, in the order first settled. The form without the suffix is that form with a matcher that
+  matches nothing, so its answers are as before. Once cli calls the settling forms, the old forms have no caller
+  and are removed.
 - The commit: that tree, parent origin, made through gitio commit_with_hooks (below). Message: subject `<zone>: <n> requests`, then a blank line and one line `- <request>: <subject>; <subject>` per request (the subjects of
   the commits in base..source carrying that Wuji-Request trailer, in order, joined by "; "; the dash keeps git
   from reading the lines as a trailer block). read_squash reads the requests back from this form (WO-land-20). Trailers:
