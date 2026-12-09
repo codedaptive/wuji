@@ -3,14 +3,16 @@
 //! No unit test: it runs git and appends to the op log; kept_refs_tests and drop_op_tests cover the kept refs and
 //! the op as data. tests/folders/drop.rs covers it: an unjoined saved folder (branch kept, files set aside until
 //! finish_set_aside), an unsaved one after a snapshot (snapshot kept too), a joined saved one (Nothing), a partner
-//! holder present or gone (PartnerOf, nothing changed), a folder paused on a conflict, and a gone unjoined folder.
+//! holder present or gone (PartnerOf, nothing changed), a folder paused on a conflict, a gone unjoined folder, a gone
+//! folder whose snapshot differs from the tip (joined and unjoined), one whose snapshot equals it, and a folder with a
+//! change only git's status sees.
 
 use std::path::{Path, PathBuf};
 
 use gitio::{Git, Oid, Worktree};
 use oplog::new_op_id;
 
-use super::{apply_drop, kept_refs, partner_holders, Dropped};
+use super::{apply_drop, gone_snapshot_differs, kept_refs, partner_holders, Dropped};
 use crate::make::FolderError;
 use crate::plan::snap_ref;
 use crate::presence::{folder_presence, GoneEvidence, Presence};
@@ -25,9 +27,9 @@ use crate::teardown::{name_set_aside, SetAside, Teardown};
 /// remove_set_aside reads it with `receipts`; not joined is no refusal. While a request folder git lists names this
 /// request as a partner, answers PartnerOf naming each, with nothing changed. Otherwise one folder-drop op by `actor`
 /// creates the kept refs (kept_refs: `branch` at the tip when not joined, `snapshot` at the snapshot ref's commit when
-/// present and not `saved`), deletes the branch and the snapshot ref, and tears the folder down, a present one set
-/// aside. Answers Kept naming the refs, or Nothing when none were kept, with the folders set aside for the caller's
-/// finish_set_aside; a failed op is apply_drop's refusal.
+/// present and not `saved`, or gone with a snapshot ref whose tree differs from the tip's), deletes the branch and
+/// the snapshot ref, and tears the folder down, a present one set aside. Answers Kept naming the refs, or Nothing when
+/// none were kept, with the folders set aside for the caller's finish_set_aside; a failed op is apply_drop's refusal.
 pub fn drop_request_set_aside(
     git: &Git,
     folder: &Path,
@@ -65,8 +67,9 @@ pub fn drop_request_set_aside(
     if !holders.is_empty() {
         return Ok((Dropped::PartnerOf { folders: holders }, Vec::new()));
     }
+    let differs = gone_snapshot_differs(git, !present, snap_tip.as_ref(), &tip)?;
     let op_id = new_op_id();
-    let kept = kept_refs(&record.zone, &request, &op_id, joined, present, saved, &tip, snap_tip.as_ref())
+    let kept = kept_refs(&record.zone, &request, &op_id, joined, present, saved, differs, &tip, snap_tip.as_ref())
         .map_err(FolderError::Plan)?;
     let teardowns = name_set_aside(vec![Teardown {
         path: worktree.path,

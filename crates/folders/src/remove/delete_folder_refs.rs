@@ -1,7 +1,7 @@
 //! Tears a folder down and deletes its branch and snapshot ref by one journalled folder-remove op, and answers a
 //! repeat of it. No unit test: it appends to the op log and runs git; remove_op_tests covers the op as data,
 //! repeat_step_for_tests the repeat decision and failed_op_refusal_tests the failed record. tests/folders/removal.rs
-//! covers it through remove's cases, and tests/folders/set_aside.rs through remove_set_aside's.
+//! covers it through remove_set_aside's cases, and tests/folders/set_aside.rs through remove_set_aside's.
 
 use std::path::Path;
 

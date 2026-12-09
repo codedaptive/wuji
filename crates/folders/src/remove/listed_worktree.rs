@@ -1,5 +1,5 @@
 //! listed_worktree: the worktree git lists at a folder's path, whether or not the folder is still there.
-//! No unit test: it reads the filesystem. tests/folders/removal.rs covers it through remove, present and gone.
+//! No unit test: it reads the filesystem. tests/folders/removal.rs covers it through remove_set_aside, present and gone.
 
 use std::path::Path;
 

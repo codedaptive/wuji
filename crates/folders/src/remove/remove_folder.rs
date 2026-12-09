@@ -1,10 +1,10 @@
-//! remove_folder: the body of remove and remove_set_aside (SPEC-folders WO-folders-5, WO-folders-8).
+//! remove_folder: the body of remove_set_aside (SPEC-folders WO-folders-5, WO-folders-8).
 //! No unit test: presence comes first and needs git, and the rest runs git and appends to the op log.
 //! unsaved_refusal_tests covers the unsaved refusal, remove_step_for_tests the folder's kind, HEAD and containment,
 //! joined_by_merge_tests the joined decision from a merge, step_refusal_tests each refusal, repeat_step_for_tests a
 //! repeated op, and remove_op_tests the op as data; attempts_refusal's header names the tests of the attempts check.
-//! The ZITs that cover it are named in remove.rs's header, and in tests/folders/set_aside.rs (a present folder set
-//! aside until finish_set_aside, git's refusal of an untracked file before anything moves, a folder with `modules`
+//! The ZITs that cover it are named in remove_set_aside.rs's header, and in tests/folders/set_aside.rs (a present
+//! folder set aside until finish_set_aside, an untracked file refused before anything moves, a folder with `modules`
 //! removed in place) and removal_receipts.rs (the receipts matcher).
 
 use std::path::{Path, PathBuf};
@@ -24,20 +24,18 @@ use crate::presence::{folder_presence, Presence};
 use crate::record::FolderKind;
 use crate::teardown::{name_set_aside, SetAside, Teardown};
 
-/// remove's contract, with two choices: `receipts`, given, lets step_check take a branch not contained in its zone as
-/// joined when merged_into_zone says the zone holds its work; and `set_aside` names the folder's teardown
-/// (name_set_aside) so a present folder is set aside rather than deleted under the lock. Answers how the folder was
-/// found, and the folders set aside, whose files the caller deletes with finish_set_aside once it holds no lock
-/// (empty without `set_aside`, for a gone folder, or for a repeat that ran no step).
-#[allow(clippy::too_many_arguments)] // remove's six inputs plus its two choices, each a distinct input
+/// remove_set_aside's contract: `receipts` lets step_check take a branch not contained in its zone as joined when
+/// merged_into_zone says the zone holds its work, and the folder's teardown is named (name_set_aside) so a present
+/// folder is set aside rather than deleted under the lock. Answers how the folder was found, and the folders set
+/// aside, whose files the caller deletes with finish_set_aside once it holds no lock (empty for a gone folder, or for
+/// a repeat that ran no step).
 pub(crate) fn remove_folder(
     git: &Git,
     folder: &Path,
     saved: bool,
     refused: &[PathBuf],
     cap: Option<u64>,
-    receipts: Option<&dyn Fn(&Path) -> bool>,
-    set_aside: bool,
+    receipts: &dyn Fn(&Path) -> bool,
     actor: &str,
 ) -> Result<(Removed, Vec<SetAside>), FolderError> {
     let not_a_folder = |reason: &str| FolderError::NotAFolder {
@@ -84,20 +82,17 @@ pub(crate) fn remove_folder(
         (FolderKind::Request, Some(request)) => request.clone(),
         (FolderKind::Request, None) => return Err(not_a_folder("its record names no request")),
     };
-    step_check(git, folder, &record, &request, &head, &tip, receipts)?;
+    step_check(git, folder, &record, &request, &head, &tip, Some(receipts))?;
     // Only a request record reaches here: step_check answered ZoneFolder for a zone record.
     attempts_refusal(git, folder, &record.zone, &request)?;
     let snap_name = snap_ref(&record.zone, &request).map_err(FolderError::Plan)?;
     let snap_tip = git.read_ref(&snap_name).map_err(FolderError::Git)?;
-    let mut teardowns = vec![Teardown {
+    let teardowns = name_set_aside(vec![Teardown {
         path: worktree.path,
         admin_dir,
         gone: gone.clone(),
         set_aside: None,
-    }];
-    if set_aside {
-        teardowns = name_set_aside(teardowns);
-    }
+    }]);
     let snap = snap_tip.as_ref().map(|oid| (snap_name.as_str(), oid));
     let aside = delete_folder_refs(git, folder, &head, &tip, snap, actor, &teardowns)?;
     Ok((gone.map_or(Removed::Present, |evidence| Removed::Gone { evidence }), aside))

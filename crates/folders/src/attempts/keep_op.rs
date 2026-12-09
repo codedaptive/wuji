@@ -9,7 +9,7 @@ use super::Kept;
 /// <request_ref>". Its first move takes the full ref `request_ref` from `request_tip` to `kept.tip`; then each of
 /// `kept.delete` (refname, oid), in order, is deleted from that oid: new is all zeros the oid's length, which
 /// deletes the ref (oplog RefMove). Every old is Some, so the op moves nothing unless every ref is still where it
-/// was read. The key holds the kept tip, so a repeat of this keep after the op was logged is answered Repeated by apply_teardown. The caller
+/// was read. The key holds the kept tip, so a repeat of this keep after the op was logged is answered Repeated by apply_teardown_set_aside. The caller
 /// supplies `op_id` and `at` (unix seconds), so this stays pure. The Err is Oid::parse's refusal of the zeros,
 /// which zeros of an Oid's own length (40 or 64) never get.
 pub fn keep_op(

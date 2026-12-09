@@ -1,6 +1,6 @@
 //! Which snapshot refs, a request's and its attempts', belong to closed requests, so sweep_refs may delete them. A
 //! closed request is one whose request branch and every attempt branch (`refs/heads/try/<zone>/<request>/<k>` with
-//! attempt_number(k) Some) are gone. keep and drop_attempts delete every attempt branch; remove refuses
+//! attempt_number(k) Some) are gone. keep_set_aside and drop_attempts_set_aside delete every attempt branch; remove_set_aside refuses
 //! (AttemptsRemain) while an attempt branch or attempt folder remains, so a request with an attempt branch has not
 //! been removed and stays open. Any other branch under that prefix (`01`, `0`, `1/x`) is not Wuji's: it does not
 //! keep a request open, and the sweep picks only snap and trysnap refs, so that branch is never touched.

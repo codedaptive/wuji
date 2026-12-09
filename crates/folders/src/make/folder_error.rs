@@ -1,10 +1,10 @@
 //! Every way making a folder, reading or rewriting what a request folder stands on with read_recorded_base or
-//! rewrite_request_base, making attempt folders with make_attempts_waiting, keeping one with keep or keep_set_aside,
-//! dropping them with drop_attempts or drop_attempts_set_aside, remaking orphan attempt folders with remake_orphans,
+//! rewrite_request_base, making attempt folders with make_attempts_waiting, keeping one with keep_set_aside,
+//! dropping them with drop_attempts_set_aside, remaking orphan attempt folders with remake_orphans,
 //! widening one with need_waiting, reading the widenings with need_records, setting a zone folder's paths with
 //! set_zone_paths_waiting, reading or setting its merge with read_zone_merge or set_zone_merge, widening or narrowing
 //! a folder's cone for one run with widen_waiting or narrow_waiting, moving one with move_folder, removing one with
-//! remove or remove_set_aside, or measuring, counting unsaved work or sweeping with disk, folder_unsaved, sweep_build
+//! remove_set_aside, or measuring, counting unsaved work or sweeping with disk, folder_unsaved, sweep_build
 //! or sweep_refs can be refused.
 //! A bare type; folder_error_display_tests exercises each variant's text, folder_error_source_tests its source.
 
@@ -17,11 +17,10 @@ use crate::plan::{BelowFloor, PlanError};
 use crate::record::{FolderRecord, RecordError};
 
 /// A refusal from make_zone_folder_waiting, make_request_folder_waiting, make_request_folder_on_waiting,
-/// read_recorded_base, rewrite_request_base, make_attempts_waiting, keep, keep_set_aside, drop_attempts,
-/// drop_attempts_set_aside, remake_orphans, need_waiting, need_records, set_zone_paths_waiting, read_zone_merge,
-/// set_zone_merge, widen_waiting, narrow_waiting, move_folder, remove, remove_set_aside, disk, folder_unsaved,
-/// sweep_build or sweep_refs. A variant that names keep, drop_attempts or remove is also the refusal of their
-/// `_set_aside` forms. Debug only: io::Error, OplogError and LockError are neither Clone nor Eq.
+/// read_recorded_base, rewrite_request_base, make_attempts_waiting, keep_set_aside, drop_attempts_set_aside,
+/// remake_orphans, need_waiting, need_records, set_zone_paths_waiting, read_zone_merge, set_zone_merge,
+/// widen_waiting, narrow_waiting, move_folder, remove_set_aside, disk, folder_unsaved, sweep_build or sweep_refs.
+/// Debug only: io::Error, OplogError and LockError are neither Clone nor Eq.
 #[derive(Debug)]
 pub enum FolderError {
     /// A zone, partner zone or request name, a sparse path, or an attempt count of 0, the plan refused; for
@@ -58,28 +57,28 @@ pub enum FolderError {
     BranchExists { branch: String },
     /// The zone branch a folder is cut from does not exist.
     ZoneBranchMissing { branch: String },
-    /// The request branch (short name) that attempts are cut from, or that keep moves, does not exist.
+    /// The request branch (short name) that attempts are cut from, or that keep_set_aside moves, does not exist.
     RequestBranchMissing { branch: String },
-    /// keep found no attempt branch (short name) for the attempt asked for.
+    /// keep_set_aside found no attempt branch (short name) for the attempt asked for.
     AttemptMissing { branch: String },
-    /// keep or drop_attempts refused: the attempts at `paths`, each named by its folder, or by its full branch name
-    /// when it has no folder, are not marked saved by the caller; nothing was touched.
+    /// keep_set_aside or drop_attempts_set_aside refused: the attempts at `paths`, each named by its folder, or by its
+    /// full branch name when it has no folder, are not marked saved by the caller; nothing was touched.
     AttemptsUnsaved { paths: Vec<PathBuf> },
-    /// remove refused the request folder at `path`: attempt branches (full names) or attempt folders (paths, as
-    /// display text) of its request remain; nothing changed.
+    /// remove_set_aside refused the request folder at `path`: attempt branches (full names) or attempt folders (paths,
+    /// as display text) of its request remain; nothing changed.
     AttemptsRemain { path: PathBuf, attempts: Vec<String> },
-    /// keep or drop_attempts refused: the attempt folders at `paths` have lost their try branch (orphans); nothing
-    /// was touched; next step: remake_orphans, which the caller runs.
+    /// keep_set_aside or drop_attempts_set_aside refused: the attempt folders at `paths` have lost their try branch
+    /// (orphans); nothing was touched; next step: remake_orphans, which the caller runs.
     OrphanAttempt { paths: Vec<PathBuf> },
     /// remake_orphans refused: the orphan attempt folders at `paths` have no trysnap ref, or its commit has no
     /// parent, so Wuji holds no copy of them; nothing changed; next step: copy out anything wanted, then remove
     /// each folder by hand.
     OrphanWithoutSnapshot { paths: Vec<PathBuf> },
-    /// keep refused: request branch `branch` has commits the kept attempt's branch `attempt` does not hold, so
-    /// moving it would drop them; nothing was touched.
+    /// keep_set_aside refused: request branch `branch` has commits the kept attempt's branch `attempt` does not hold,
+    /// so moving it would drop them; nothing was touched.
     RequestMovedOn { branch: String, attempt: String },
-    /// remove refused the folder at `path`: it is attempt `k`'s folder, and keep removes attempt folders; or
-    /// rewrite_request_base refused it, since it rewrites request folders only.
+    /// remove_set_aside refused the folder at `path`: it is attempt `k`'s folder, and keep_set_aside removes attempt
+    /// folders; or rewrite_request_base refused it, since it rewrites request folders only.
     AttemptFolder { path: PathBuf, k: u32 },
     /// The folder at `path` holds work that is not saved; for set_zone_paths_waiting, its index has unmerged entries;
     /// nothing ran.
@@ -97,38 +96,38 @@ pub enum FolderError {
         old: Oid,
         new: Oid,
     },
-    /// remove refused the folder at `path`: its work is not saved, or the snapshot size cap (`cap` bytes, None
-    /// when the caller does not know it) refused the files at `refused`, so they are in no snapshot.
+    /// remove_set_aside refused the folder at `path`: its work is not saved, or the snapshot size cap (`cap` bytes,
+    /// None when the caller does not know it) refused the files at `refused`, so they are in no snapshot.
     NotRemovedUnsaved {
         path: PathBuf,
         refused: Vec<PathBuf>,
         cap: Option<u64>,
     },
-    /// remove or remove_set_aside refused the folder at `path`: its branch is not contained in its zone branch, so its
-    /// work has not joined (remove_set_aside also reads the receipts-joined rule: SPEC-folders WO-folders-5 "Joined").
-    /// Both are full ref names.
+    /// remove_set_aside refused the folder at `path`: its branch is not contained in its zone branch, so its work has
+    /// not joined, and the receipts-joined rule does not take it as joined (SPEC-folders WO-folders-5 "Joined"). Both
+    /// are full ref names.
     NotJoined {
         path: PathBuf,
         branch: String,
         zone_branch: String,
     },
-    /// remove or rewrite_request_base refused the folder at `path`: it is `zone`'s standing folder, and each takes
-    /// request folders only.
+    /// remove_set_aside or rewrite_request_base refused the folder at `path`: it is `zone`'s standing folder, and each
+    /// takes request folders only.
     ZoneFolder { path: PathBuf, zone: String },
     /// The ref `refname` was not where it was read when sweep_refs' delete op ran, so the op log deleted nothing;
-    /// `at` is where it is now (None when absent). keep and drop_attempts (and their `_set_aside` forms) return
-    /// AttemptRefsLeft for this case, and remove and remove_set_aside (delete_folder_refs) and drop_request_set_aside
-    /// (apply_drop) return RemovedRefsLeft.
+    /// `at` is where it is now (None when absent). keep_set_aside and drop_attempts_set_aside return AttemptRefsLeft
+    /// for this case, and remove_set_aside (delete_folder_refs) and drop_request_set_aside (apply_drop) return
+    /// RemovedRefsLeft.
     RefMoved { refname: String, at: Option<Oid> },
-    /// keep or drop_attempts (or a `_set_aside` form) removed the attempt folders at `removed` in its op's step (empty
-    /// when none was left to remove), but the op moved nothing because the ref `moved` was not where it was read
+    /// keep_set_aside or drop_attempts_set_aside removed the attempt folders at `removed` in its op's step (empty when
+    /// none was left to remove), but the op moved nothing because the ref `moved` was not where it was read
     /// (`at`: where it is now, None when absent); every attempt branch is kept.
     AttemptRefsLeft {
         moved: String,
         at: Option<Oid>,
         removed: Vec<PathBuf>,
     },
-    /// remove, remove_set_aside or drop_request_set_aside took the folder at `path` away, but the ref `moved` was not
+    /// remove_set_aside or drop_request_set_aside took the folder at `path` away, but the ref `moved` was not
     /// where it was read when the delete op ran (`at`: where it is now, None when absent), so neither `branch` nor its
     /// snapshot ref was deleted (and a drop created no kept ref). A removed branch has joined, so the work they hold
     /// is in the zone; a dropped one may not have, and its work stays in `branch`. A ref sweep (sweep_refs) deletes
@@ -143,7 +142,8 @@ pub enum FolderError {
     /// sweep_refs refused the caller's extra ref `refname` for `reason` (a phrase that follows the name): it is
     /// under refs/heads/, refs/wuji/ (but refs/wuji/dropped/) or refs/remotes/, or protected; nothing was swept.
     ExtraRefRefused { refname: String, reason: String },
-    /// remove refused the folder at `path`, or keep or drop_attempts refused an attempt folder: it cannot be reached
+    /// remove_set_aside refused the folder at `path`, or keep_set_aside or drop_attempts_set_aside refused an attempt
+    /// folder: it cannot be reached
     /// now (an lstat error other than not found, no answering ancestor, an ancestor on another volume, or a record
     /// with no volume), `why` says which; nothing changed.
     FolderUnreachable { path: PathBuf, why: String },

@@ -1,7 +1,7 @@
-//! remove's check of a folder's kind, HEAD and branch against its zone: whether its work has joined.
+//! remove_set_aside's check of a folder's kind, HEAD and branch against its zone: whether its work has joined.
 //! No unit test: it reads the zone branch and the merge base with git. remove_step_for_tests covers the kind, HEAD
 //! and containment, joined_by_merge_tests the joined decision from a merge, and step_refusal_tests each refusal;
-//! tests/folders/removal.rs and removal_receipts.rs cover it through remove and remove_set_aside.
+//! tests/folders/removal.rs and removal_receipts.rs cover it through remove_set_aside.
 
 use std::path::Path;
 

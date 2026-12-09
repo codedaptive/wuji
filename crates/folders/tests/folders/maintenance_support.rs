@@ -53,10 +53,20 @@ impl Removal {
         let git_dir = f.git.git_dir(&folder).unwrap();
         Self { f, folder, local, git_dir }
     }
+    /// remove_set_aside of the folder, saved, with a receipts matcher that matches nothing, under the caller's lock; on Ok the folders it set aside
+    /// are deleted (finish_set_aside, which must leave none).
     pub fn remove(&self) -> Result<folders::Removed, FolderError> {
-        caller(&self.f.git, &self.f.common, || folders::remove(&self.f.git, &self.folder, true, &[], None, ACTOR))
+        removed_finished(caller(&self.f.git, &self.f.common, || {
+            folders::remove_set_aside(&self.f.git, &self.folder, true, &[], None, &|_: &Path| false, ACTOR)
+        }))
     }
     pub fn snapshot(&self) { run(&self.f.git, &["update-ref", SNAP, self.f.head.as_str()]); }
+}
+
+/// A remove_set_aside answer with the folders it set aside deleted on Ok (finish_set_aside must leave none), so the
+/// files are gone; an error leaves its set-aside folders for sweep_set_aside.
+pub fn removed_finished(answer: Result<(folders::Removed, Vec<folders::SetAside>), FolderError>) -> Result<folders::Removed, FolderError> {
+    answer.map(|(removed, aside)| { assert!(folders::finish_set_aside(&aside).is_empty()); removed })
 }
 
 pub fn caller<T>(git: &Git, common: &Path, work: impl FnOnce() -> Result<T, FolderError>) -> Result<T, FolderError> {

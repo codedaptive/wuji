@@ -1,4 +1,4 @@
-//! What drop_attempts removes and deletes, or why it refuses, before anything is touched.
+//! What drop_attempts_set_aside removes and deletes, or why it refuses, before anything is touched.
 
 use std::path::PathBuf;
 

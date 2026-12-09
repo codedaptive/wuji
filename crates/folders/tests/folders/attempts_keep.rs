@@ -1,6 +1,7 @@
-//! keep in a throwaway repository: the cases src/attempts/keep.rs's header names, orphan attempt folders refused and
-//! then kept past after remake_orphans, and AttemptRefsLeft from a ref moved between keep's read and
-//! its op; those raced keeps run in a test child (keep_shimmed_child) with instrument's git shim first on its PATH.
+//! keep_set_aside in a throwaway repository: the cases src/attempts/keep_with.rs's header names, orphan attempt
+//! folders refused and then kept past after remake_orphans, and AttemptRefsLeft from a ref moved between
+//! keep_set_aside's read and its op; those raced keeps run in a test child (keep_shimmed_child) with instrument's git
+//! shim first on its PATH.
 use super::attempt_support::{trysnap_ref, try_ref, worktrees, Attempts, REQ_REF};
 use super::maintenance_support::{child, records, ACTOR};
 // Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
@@ -100,14 +101,17 @@ fn a_request_branch_moved_on_is_request_moved_on_with_nothing_changed() {
 }
 
 #[test]
-fn an_untracked_file_is_gits_refusal_with_the_op_failed_step_refused_and_a_repeat_after_cleaning_finishes() {
+fn an_untracked_file_is_move_refused_with_the_op_failed_step_refused_and_a_repeat_after_cleaning_finishes() {
     let a = Attempts::with(3);
     let head = a.f.head.clone();
     write(&a.folder(3), "kit/zone/untracked", b"must survive\n");
     let start = records(&a.f).len();
     match a.keep(&a.f.git, 2, ALL_SAVED) {
-        Err(FolderError::Git(error)) => assert!(error.stderr.contains("untracked"), "{error:?}"),
-        other => panic!("expected git's refusal, got {other:?}"),
+        Err(FolderError::MoveRefused { path, paths }) => {
+            assert_eq!(path, a.dir.join("try-3"));
+            assert_eq!(paths, vec![std::path::PathBuf::from("kit/zone/untracked")]);
+        }
+        other => panic!("expected MoveRefused, got {other:?}"),
     }
     assert!(!a.dir.join("try-1").exists(), "try-1 is removed before try-3, the kept try-2 last");
     assert!(a.dir.join("try-2").exists());
@@ -223,7 +227,7 @@ fn keep_shimmed_child() {
     use super::maintenance_support::{caller, given, worker_git};
     let (git, common) = worker_git();
     let dir = std::path::PathBuf::from(given("WUJI_TEST_DIR"));
-    match caller(&git, &common, || folders::keep(&git, "red", "one", 2, ALL_SAVED, ACTOR)) {
+    match caller(&git, &common, || folders::keep_set_aside(&git, "red", "one", 2, ALL_SAVED, ACTOR)) {
         Err(FolderError::AttemptRefsLeft { moved, at, removed }) => {
             assert_eq!(moved, given("WUJI_TEST_REF"));
             assert_eq!(at, Some(Oid::parse(&given("WUJI_TEST_NEW")).unwrap()));

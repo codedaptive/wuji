@@ -1,6 +1,6 @@
 //! refs_left: the refusal for a folder-remove or folder-drop op whose record is Failed.
 //! No unit test: it reads the branch with git. failed_op_refusal_tests covers the failed record; tests/folders/
-//! removal.rs covers it through remove.
+//! removal.rs covers it through remove_set_aside.
 
 use std::path::Path;
 

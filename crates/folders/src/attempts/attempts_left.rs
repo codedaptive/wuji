@@ -1,4 +1,4 @@
-//! What of a request's attempts remains, read from the repository as remove reads it. No unit test: it runs git
+//! What of a request's attempts remains, read from the repository as remove_set_aside reads it. No unit test: it runs git
 //! to list the refs and the worktrees; attempts_remaining_tests covers what counts; tests/folders/attempts_left.rs
 //! covers it in a throwaway repository.
 
