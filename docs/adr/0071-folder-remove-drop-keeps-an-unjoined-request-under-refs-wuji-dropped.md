@@ -9,8 +9,8 @@
 
 ## Why
 - **No request could be let go.** remove takes a folder only once its branch has joined, so a request that is recut,
-  or abandoned mid-join, stays for good: five cli and folders folders were parked on this, and every other request's
-  status listed overlaps with them.
+  or abandoned mid-join, stays for good: five request folders (four of cli's, one of folders') were parked on this,
+  and every other request's status listed overlaps with them.
 - **Nothing is lost.** Bob's condition. The branch tip is kept when it has not joined. The folder's snapshot is kept
   when its files hold unsaved work, taken just before, so the files as they stand are in it. They are two refs,
   `branch` and `snapshot`, under one folder per drop named by the op's id. A snapshot reaches the HEAD it was taken

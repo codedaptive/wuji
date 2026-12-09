@@ -189,10 +189,13 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
     snapshot ref, and tears the folder down in the teardown's order (WO-folders-8), set aside when present.
   - Refused as remove refuses, with nothing changed: a file the cap refused (NotRemovedUnsaved, since it is in no
     snapshot), a zone or attempt folder, attempts remaining, an unreachable folder, a missing branch.
-  - Refused, with nothing changed, while an open request folder's record names this request as a partner
-    (WO-folders-7): `PartnerOf {folders}`, naming each. Dropped, its branch would be gone, and that request's next
-    join would read the partner as its zone's tip (SPEC-join WO-join-6, `joined or gone`), so this request's work
-    would leave its base unannounced. The next step is `ccwuji folder release` of each, or dropping it first.
+  - Not dropped, with nothing changed, while an open request folder's record names this request as a partner
+    (WO-folders-7). That is an answer, not a FolderError, so cli's matches on FolderError stand: Dropped is
+    `Kept {branch, snapshot}`, `Nothing` (joined and saved or gone: remove's) or `PartnerOf {folders}`, naming
+    each. Every request folder git lists counts, whatever its presence: a gone one's record and branch stand. Dropped,
+    this request's branch would be gone, and that request's next join would read the partner as its zone's tip
+    (SPEC-join WO-join-6, `joined or gone`), so this request's work would leave its base unannounced. The next step
+    is `ccwuji folder release` of each present one, or dropping it first (a gone one only so).
   - A paused join is no refusal. Its state lives in the folder's git dir and goes with the folder, and the request
     ref has not moved since the pause; the files resolve wrote are in the snapshot.
   - Wuji checks no role: dropping is the harness's call, as remove is, and the op names the actor.
