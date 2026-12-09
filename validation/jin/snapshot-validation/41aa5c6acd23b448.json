@@ -57,16 +57,16 @@
     "level": "validation"
   },
   "code": {
-    "after": "1c581401a66c1b1dddeb7fabc1ce638377221f5d8ba7aa31e98e6c0f19569761",
-    "before": "1c581401a66c1b1dddeb7fabc1ce638377221f5d8ba7aa31e98e6c0f19569761",
+    "after": "eee19e182e697c4d0abf1e2b57622a6ad91e90e5911e1eec4377ddbc097c261a",
+    "before": "eee19e182e697c4d0abf1e2b57622a6ad91e90e5911e1eec4377ddbc097c261a",
     "clean": true,
-    "commit": "89806a28a389237745586620d863f814d614234c",
+    "commit": "e55f77414caa2f15bdda9d0e7484e2a0f271a881",
     "cover": "package",
     "files": {
       ".gitattributes": "bc119c1363e341913f66a5eb3029f8a8196e1ca4455daaf8aec92dc5d3836961",
       ".gitignore": "44fc927c9005ee6fdb01d5810d6703d2398b9af06b06814d204cc9483c6d2e64",
-      "Cargo.lock": "8805ba3867d19d57178a4b18e11de2e95da72632f59c4b9dcefc2c58532c4839",
-      "Cargo.toml": "15671c520e196bca2a68ffd23e0841855f475e048d9f433b534c3d7b308c464a",
+      "Cargo.lock": "c0e94b3ae3e4c789832a474096449c3329cba0207c565863ecde6d03e3e785b0",
+      "Cargo.toml": "f9782a01405bdf33c18de418f4f4a35410c17dfd2b90c09a3548ee802b098eda",
       "LICENSE": "1d9affa4c6961df2353c4fe036bd66b1cd84640b4b21a252be91520d0fb91b64",
       "Makefile": "cd619e699d96ebfdaa0a6a949e2834f3ddd803bbfcd0ef0ec9e56dfa41d3e9fc",
       "crates/gitio/Cargo.toml": "2ae9006453d1427e90d63fc8bd1e7b34a76a475f7a697e52d5c36bc5d6e57668",
@@ -948,10 +948,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "7d7ed4051fa3d676",
+  "id": "41aa5c6acd23b448",
   "log": {
-    "chars": 432,
-    "hash": "4d1c8afe8a622007a349f45f1fc08d3851772ef92ee524a042287437c30bf63f"
+    "chars": 521,
+    "hash": "676366ea87adf7394959f3de726fa8d8748c014034fcabc66ea1091a61b7b5cf"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -961,7 +961,7 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "ca74ce5929a7954e61d2328578639681f7c32f3949e0323f893686b847066b2a",
+  "signature": "5109b459232da1ad3b1835a6be10fead20f71faa70642a8b96337d77ae02cdb7",
   "tests": {
     "earlier_list": "32da7a3a2105d882",
     "failed": 0,
@@ -972,11 +972,11 @@
     "skipped": 0
   },
   "time": {
-    "build_seconds": 0.06,
-    "cpu_seconds": 0.42,
+    "build_seconds": 0.44,
+    "cpu_seconds": 0.38,
     "load": null,
-    "started_ms": 1796850452828,
-    "wall_seconds": 24.227002041
+    "started_ms": 1796851303351,
+    "wall_seconds": 25.306736458
   },
   "tools": {
     "cargo": "1.100.1",
