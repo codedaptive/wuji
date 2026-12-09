@@ -87,12 +87,22 @@
     and listed as WO-join-3 says.
   - **The state** is the one file, wuji-zone-replay.json. It adds `files_written` (false in every new pause) and, on
     a clean run, `new_tip` and `folder_tree`, with `mapped` the full mapping, so a repeat rebuilds the op's writes.
+    Its keys, in order (as built): zone, tip, origin, commit, replayed_tip, tree, files, resolved, remaining, mapped,
+    deletes, writes, files_written, then new_tip and folder_tree on a clean run only, both or neither.
     Its decoder is strict: a file land did not write is refused, and kept.
   - **The answers** (land's own types): `Settled<ZoneResolved>`, the settled paths beside every answer, as
     resolve_on_base_settling's are (none for a run that continues no replay). ZoneResolved is FilesWritten {written,
-    skipped, gitlinks}, Paused(ZoneReplayPause), or Moved {zone_move, folder_tree}. ZoneResolveError is Git,
-    Join(JoinError), Oplog, StillMarked {files}, StateStale, NothingToResolve, NotOurs {path} or Write.
-    `open_requests` is what after_publish takes for its requests to rebase.
+    skipped, gitlinks}, Paused(ZoneReplayPause), or Moved {zone_move, folder_tree}. `open_requests` is what
+    after_publish takes for its requests to rebase. ZoneResolveError (as built):
+    - `Git(GitError)`, `Join(JoinError)` (resolved_commit_of or the continued replay), `Oplog(OplogError)`, and
+      `Write(GuardError)` (writing or removing the state).
+    - `Op(OpRecord)`: apply answered Failed or Repeated; nothing moved, and the state is kept.
+    - `Files(JoinRunError)`: join's read_marked_files or write_conflicted_files failed.
+    - `Tree(TreeWithPathsAnswerError)`: building the resolved tree or folder_tree failed.
+    - `Unencodable { path }`: a path in a state to write is not UTF-8; nothing is written.
+    - `StillMarked { files }`; `StateStale { state, refname, expected, actual }`, for the zone branch moved or a
+      record changed since the pause; `NothingToResolve { state }`; and `NotOurs { path, reason }`, for a state file
+      that cannot be read or is not land's layout, which is kept.
   - **The op's record deletes** expect the values the pause stored. A record changed since the pause makes the op
     StateStale, with the state kept. Its writes are read again at the resolve.
 - **No remembered resolutions.** A zone replay's resolve applies none and records none, as no land replay does
