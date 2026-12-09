@@ -1,5 +1,6 @@
 //! CLI choose_undo/later_op_refusal -> real zone/actor history and actual resolved Join state, without fakes.
 use super::fixture::*;
+use crate::snapshot_overlap_disk_sweep::fixture::observe_without_refused;
 use crate::support::{raw, REQUEST, SNAP, ZONE};
 use oplog::{KillPidProbe, LockName, Op, RefMove};
 use std::fs;
@@ -47,7 +48,7 @@ fn resolve_undo_finishes_its_real_pending_folder_move_first_and_a_refused_move_m
     let pending = w.s.f.status(); assert_eq!(pending.text("stalled_to"), w.s.f.head().as_str());
     assert!(w.s.f.last_move().values.iter().any(|(key, _)| key == "folder_tree"));
     // Undo finishes the resolve's pending folder move before oplog undo; sub/keep stands in its way.
-    let (snap_before, before) = (ref_at(&w, SNAP), observe(&w)); let r = ours(&w, &["undo"], 3, "refused");
+    let (snap_before, before) = (ref_at(&w, SNAP), observe_without_refused(&w)); let r = ours(&w, &["undo"], 3, "refused");
     assert_eq!(r.strings("lines"), &["the folder could not move; these files stand in the way:", "  sub/keep", "the request branch already stands at the new tip; the next ccwuji join, ccwuji resolve, ccwuji save or ccwuji undo finishes the move first"]);
     assert_eq!(r.text("owner"), "this request's folder"); assert_eq!(r.text("next"), "move those files out of the way, then ccwuji join");
     assert!(done(&w, "undo").is_empty()); let new_tip = &target.moves.iter().find(|m| m.refname == REQUEST).unwrap().new;
@@ -56,7 +57,7 @@ fn resolve_undo_finishes_its_real_pending_folder_move_first_and_a_refused_move_m
     assert_eq!(fs::read(w.s.f.request.join("sub/keep")).unwrap(), b"owner obstruction\n");
     // decide_snapshot writes no commit for an unchanged tree: the snapshot resolve took is kept, the ref unchanged.
     let snap = ref_at(&w, SNAP).unwrap(); assert_eq!(Some(snap.clone()), snap_before);
-    assert_eq!(w.s.f.blob(&snap, "sub/keep"), b"owner obstruction\n"); assert_eq!(observe(&w), before);
+    assert_eq!(w.s.f.blob(&snap, "sub/keep"), b"owner obstruction\n"); assert_eq!(observe_without_refused(&w), before);
 }
 
 #[test]

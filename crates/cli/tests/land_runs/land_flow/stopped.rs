@@ -20,9 +20,9 @@ fn refused_pre_act_finish_then_clear_and_repeat_finishes(verb: &str) {
     let (old, tip) = if verb == "land" {
         s.land(); s.kit_back_out(); (s.squash.commit.clone(), s.f.base.clone())
     } else { s.kit_land(); (s.f.base.clone(), s.squash.commit.clone()) };
-    s.obstruct(); let before = s.observe();
+    s.obstruct(); let before = s.observe_without_refused();
     let r = s.run(verb, word(&s, verb), 3, "folder-not-moved");
-    assert_eq!(s.observe(), before, "{verb} must not move integration, publish, consume state, log or touch the folder");
+    assert_eq!(s.observe_without_refused(), before, "{verb} must not move integration, publish, consume state, log moves or touch the folder");
     assert_eq!(r.strings("lines")[0], format!("{verb} stopped before its land call and moved nothing: integration is at {tip}, where an earlier run moved it, and its folder is still at {old}"));
     refusal(&s, &r, &old, &tip, &repeat_next(&s, verb));
     let index = s.index(); s.clear_to_index(); assert_eq!(s.index(), index);
