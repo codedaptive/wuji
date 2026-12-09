@@ -1,12 +1,13 @@
 //! Reads the op log with each record's values and the request branch, and asks find_pending_move whether a folder
 //! move is pending, a join rebase's, a joined partner request's, an undo's of a join rebase that is not a resolve
-//! step (an undo of a resolve step is none), an absorb's or an undo's of an absorb, and from which recorded
-//! folder_tree; and asks pending_base, from the same read, the base the folder record must hold once that move is
-//! finished.
-//! finish_pending_move (absorb, join, resolve, save, undo) calls it, after recover has settled open intents, and
+//! step (an undo of a resolve step is none), an absorb's, an undo's of an absorb or a folder keep's, and from which
+//! recorded folder_tree; and asks pending_base, from the same read, the base the folder record must hold once that
+//! move is finished.
+//! finish_pending_move (absorb, join, resolve, save, undo, folder release) calls it, after recover has settled open
+//! intents, and
 //! follow_answer calls it after join's plain rebase op for the base that op recorded.
-//! No unit test: it reads the op log file and runs git; find_pending_move_tests and pending_base_tests cover the
-//! decisions.
+//! No unit test: it reads the op log file and runs git; find_pending_move_tests, find_pending_move_keep_tests and
+//! pending_base_tests cover the decisions.
 //! The integration tests crates/cli/tests/save_join_runs/{recovery,processes}.rs, resolve_runs/resolve_pending.rs and
 //! across_kits/undo_save_join_resolve/{rebases,resolve_undo}.rs cover, in a throwaway repository with a request
 //! folder: a join-rebase op

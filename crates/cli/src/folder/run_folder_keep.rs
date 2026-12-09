@@ -7,7 +7,8 @@
 //! crates/cli/tests/folder_runs/ cover it through the binary. run_folder_keep_tests.rs: keep 2 of two saved attempts
 //! by a folder-keep op of the actor; an unsaved attempt, and unsaved work in the request folder, refused exit 3 with
 //! nothing changed; an orphan attempt re-made and the keep of another finished in one command; a keep killed between
-//! its op and the request folder's move finished by a plain repeat, outcome already-done.
+//! its op and the request folder's move finished by a plain repeat, outcome already-done. keep_pending_tests.rs: that
+//! kill reported by status and finished first by the next save, join, absorb, undo, resolve or folder release.
 //! set_aside_attempts_tests.rs: a clean keep leaves no set-aside folder, set_aside_left an empty list.
 //! set_aside_keep_move_tests.rs: a request folder move refused after keep's op, exit 3 naming the keep done and the
 //! files in the way; refused the same way on repeat; finished by a repeat once the staged change is cleared.
@@ -45,7 +46,8 @@ const VERB: &str = "folder";
 ///    (pending_keep_move), the folder's move a killed or refused keep left is finished: the folder snapshotted, then
 ///    moved from the op's old tip to its new one; outcome already-done (a refused move is keep_move_refused_report's,
 ///    as kept before). A file the snapshot's cap refused does not stop the move: move_folder keeps untracked files,
-///    so it stays in the folder untouched, as join's finish_pending_move does;
+///    so it stays in the folder untouched, as join's finish_pending_move does (the agent verbs finish the same move
+///    through it, its detector find_pending_move reading keep k's op, SPEC-cli 03);
 /// 2. the request folder's own work must be saved, with no file the cap refused, else exit 3 and nothing runs;
 /// 3. folders' remake_orphans, before 4; 4. attempts_saved; 5. folders' keep_set_aside, its errors
 ///    not_removed_report's (MoveRefused exit 5); 6. the request folder moved from the request branch's old tip to the
