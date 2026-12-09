@@ -85,10 +85,11 @@
   Wuji runs only the first `git` on an absolute PATH entry: none was there, or it did not start or did not answer
   in time. next: put a working git 2.46 or newer first among PATH's absolute entries, then run `ccwuji <verb>` again
   (ADR 0016, ADR 0017).
-- A git killed by a signal from outside while the check runs (gitio's failed GitError, its stderr ending `git
-  version was stopped by signal <n>`, ADR 0082) is a floor refusal too, exit 3. Its owner is this machine's git,
-  its line gitio's stderr, next: install a working git 2.46 or newer first among PATH's absolute entries, then run
-  `ccwuji <verb>` again. The cause is the machine's git, not Wuji's state.
+- A git killed by a signal from outside while the check runs (gitio's failed GitError with no exit code, its stderr
+  ending `git version was stopped by signal <n>`, ADR 0082) is a floor refusal too, exit 3. The refusal prints
+  gitio's stderr as its one line, names this machine's git as the owner, and gives next: install a working git 2.46
+  or newer first among PATH's absolute entries, then run `ccwuji <verb>` again. The cause is the machine's git, not
+  Wuji's state.
 - In every floor refusal `ccwuji <verb>` names the command that was run, its subcommand included when the verb has
   them (`folder`, `guard`): `ccwuji guard install`, `ccwuji folder request`. `ccwuji guard` alone is not a step anyone
   can run (ADR 0017). So the floor never meets a `folder` or `guard` with no subcommand, or with a word that is not
