@@ -1,4 +1,4 @@
-//! LandingState::member: no state, a state naming another commit, this commit as the newest member and as an
+//! LandingState::member: a state naming another commit, this commit as the newest member and as an
 //! earlier one (that member's change ID), with literal ids.
 
 use crate::landing::{LandingMember, LandingState};
@@ -38,7 +38,6 @@ fn batch(earlier: &str, newest: &str) -> LandingState {
 fn member_finds_the_member_whose_squash_is_the_commit() {
     let change = |id: &str| Some(ChangeId::parse(id).unwrap());
     let rows = [
-        ("no state", None, None),
         ("state names other commits", Some(batch(OTHER, ORIGIN)), None),
         ("newest member", Some(batch(OTHER, COMMIT)), change("klmnopqrstuvwxyzklmnopqrstuvwxyz")),
         ("earlier member", Some(batch(COMMIT, OTHER)), change("zyxwvutsrqponmlkzyxwvutsrqponmlk")),

@@ -80,12 +80,34 @@ fn op_failed_text_is_the_op_its_key_failed_why_nothing_restored_then_what_to_do(
     );
 }
 
+fn backup_record(phase: OpPhase) -> OpRecord {
+    OpRecord { key: "land-backup:h1:op-7".to_string(), kind: "land-backup".to_string(), ..record(phase) }
+}
+
 #[test]
 fn op_repeated_text_is_the_key_already_done_in_the_op_log_nothing_moved_then_what_to_do() {
+    let rows = [
+        (
+            record(OpPhase::Done),
+            "op key land-restore-backup:h1:op-7 is already done in the op log, so this restore moved nothing; run \
+             restore again",
+        ),
+        (
+            backup_record(OpPhase::Done),
+            "op key land-backup:h1:op-7 is already done in the op log, so this backup pushed nothing; run backup again",
+        ),
+    ];
+    for (done, expected) in rows {
+        assert_eq!(BackupError::OpRepeated(done).to_string(), expected);
+    }
+}
+
+#[test]
+fn intent_open_text_is_the_op_its_key_already_open_nothing_pushed_then_what_to_do() {
     assert_eq!(
-        BackupError::OpRepeated(record(OpPhase::Done)).to_string(),
-        "op key land-restore-backup:h1:op-7 is already done in the op log, so this restore moved nothing; run restore \
-         again"
+        BackupError::IntentOpen(backup_record(OpPhase::Intent)).to_string(),
+        "op op-7 (key land-backup:h1:op-7) already has an open backup intent in the op log, so nothing was pushed; run \
+         backup again, which settles it from the remote first"
     );
 }
 

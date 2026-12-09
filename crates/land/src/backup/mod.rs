@@ -15,8 +15,10 @@ mod restored;
 #[allow(clippy::module_inception)]
 mod backup;
 mod backup_answer;
+mod backup_intent_closes;
 mod backup_op;
 mod list_backed_up_refs;
+mod opened_backup_intent;
 mod plan_backup;
 
 mod restore_applied;
@@ -38,7 +40,11 @@ mod local_ref_tests;
 #[cfg(test)]
 mod backup_answer_tests;
 #[cfg(test)]
+mod backup_intent_closes_tests;
+#[cfg(test)]
 mod backup_op_tests;
+#[cfg(test)]
+mod opened_backup_intent_tests;
 #[cfg(test)]
 mod plan_backup_tests;
 
@@ -60,8 +66,10 @@ pub(crate) use local_ref::local_ref;
 pub(crate) use push_plan::PushPlan;
 pub use backup::backup;
 pub(crate) use backup_answer::backup_answer;
+pub(crate) use backup_intent_closes::backup_intent_closes;
 pub(crate) use backup_op::backup_op;
 pub(crate) use list_backed_up_refs::list_backed_up_refs;
+pub(crate) use opened_backup_intent::opened_backup_intent;
 pub(crate) use plan_backup::plan_backup;
 
 pub use restore_backup::restore_backup;

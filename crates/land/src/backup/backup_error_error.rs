@@ -12,7 +12,8 @@ impl std::error::Error for BackupError {
             BackupError::BadHost(_)
             | BackupError::Refused { .. }
             | BackupError::OpFailed(_)
-            | BackupError::OpRepeated(_) => None,
+            | BackupError::OpRepeated(_)
+            | BackupError::IntentOpen(_) => None,
         }
     }
 }
