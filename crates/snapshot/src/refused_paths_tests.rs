@@ -15,7 +15,7 @@ fn rule(allowed: &[&str], named: &[&str], refuse: &[&str]) -> SaveRule {
 #[test]
 fn refused_paths_gives_each_failing_path_with_its_why() {
     let env = ["**/.env", "**/.env.*", "!**/.env.example", "!**/.env.sample"];
-    let rows: [(SaveRule, &str, SavedChange, Option<&str>); 14] = [
+    let rows: [(SaveRule, &str, SavedChange, Option<&str>); 21] = [
         (rule(&["src"], &[], &[]), "src/a", SavedChange::Added, None),
         (rule(&["src"], &[], &[]), "root-new", SavedChange::Added, Some(OUTSIDE)),
         (rule(&["src"], &[], &[]), "srcx/f", SavedChange::Modified, Some(OUTSIDE)),
@@ -26,10 +26,17 @@ fn refused_paths_gives_each_failing_path_with_its_why() {
         (rule(&[], &[], &env), "src/.env.example", SavedChange::Added, None),
         (rule(&[], &[], &["**/*.pem"]), "src/k.pem", SavedChange::Deleted, None),
         (rule(&["src"], &[], &env), "x/.env", SavedChange::Added, Some(OUTSIDE)),
-        (rule(&["src"], &["srcx", ".env"], &env), "srcx/.env.local", SavedChange::Added, None),
+        (rule(&["src"], &["srcx", ".env"], &env), "srcx/.env.local", SavedChange::Added, Some("matches **/.env.*")),
         (rule(&["src"], &["."], &[]), "root-new", SavedChange::Added, None),
-        (rule(&[], &["."], &env), ".env", SavedChange::Added, None),
-        (rule(&[], &["./src"], &env), "src/.env", SavedChange::Added, None),
+        (rule(&[], &["."], &env), ".env", SavedChange::Added, Some("matches **/.env")),
+        (rule(&[], &["./src"], &env), "src/.env", SavedChange::Added, Some("matches **/.env")),
+        (rule(&[], &[".env"], &env), ".env", SavedChange::Added, None),
+        (rule(&[], &["src/k.pem"], &["**/*.pem"]), "src/k.pem", SavedChange::Added, None),
+        (rule(&[], &["."], &env), "src/a", SavedChange::Added, None),
+        (rule(&["src"], &["srcx"], &[]), "srcx/f", SavedChange::Added, None),
+        (rule(&["src"], &["srcx"], &env), "srcx/.env", SavedChange::Deleted, None),
+        (rule(&["src"], &["srcx"], &env), "x/.env", SavedChange::Added, None),
+        (rule(&["src"], &["srcx"], &env), "srcx/a/.env", SavedChange::Modified, Some("matches **/.env")),
     ];
     for (rule, path, change, why) in rows {
         let saved = [SavedPath { path: PathBuf::from(path), change }];

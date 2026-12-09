@@ -36,7 +36,8 @@ use std::path::PathBuf;
 /// The paths whose entry differs between `snap`'s tree and `built_on`'s are listed (saved_paths); with `rule.named`
 /// set, only those at or under a named path are kept (committed_paths), and every other path is neither checked nor
 /// committed. Each kept path is checked against `rule` (refused_paths), and any refused path gives PathsRefused
-/// before anything is written; a named path always passes, so with `named` set nothing is refused. The tree to commit
+/// before anything is written; with `rule.named` set, a kept path passes the `allowed` check, and the `refuse`
+/// patterns only when named exactly, so a path under a named folder or `.` can still be refused. The tree to commit
 /// is `snap`'s whole tree when `named` is empty, else `built_on`'s tree with each kept path taken from `snap`'s tree
 /// (added, changed or removed). That tree equal to `built_on`'s with HEAD still at `built_on` writes no commit and
 /// sets the folder's index to that tree, with an empty saved list. Otherwise the commit is written and the branch
