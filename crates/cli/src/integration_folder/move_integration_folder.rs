@@ -37,7 +37,7 @@ use crate::report::{ExitCode, Report};
 /// "folder-not-moved", owned by the repository's worktrees: `done`, the reason the folder was not found and not
 /// moved, and that `verb` stopped; next: check that git can list the worktrees, then repeat. A found folder is moved
 /// from `old` to `new` by folders::move_folder with `saved` true, since the integration folder is not an agent's
-/// folder; move_folder's plain move still refuses over local changes in the way. A lock error of the folder or of
+/// folder; move_folder's plain move still refuses over local changes in the way. A lock error of
 /// the op log is integration_move_lock_report: `done` first, and a held lock is busy (exit 4) naming its holder.
 /// Any other error is folder_move_refusal_report with the paths in the way, or the cli's words for any other error,
 /// `repeat` and `then`. Moved is the folder's path.
@@ -81,7 +81,7 @@ pub fn move_integration_folder(
 }
 
 /// MoveRefused gives its paths; every other error is named in the cli's words: folder_error_why's lines joined by
-/// "; ", or the cli's own words for the variants it gives no lines for. A lock error, the folder's or the op log's,
+/// "; ", or the cli's own words for the variants it gives no lines for. A lock error of the op log
 /// never reaches it: integration_move_lock_report answers it first.
 fn block(error: FolderError) -> MoveBlock {
     let why = match error {
