@@ -54,6 +54,45 @@ fn drop_unjoined_unsaved_flag_first() { drop_case(true, false, true); }
 fn drop_unjoined_gone() { drop_case(false, true, false); }
 
 #[test]
+fn drop_gone_differing_snapshot_keeps_it() {
+    for joined in [true, false] {
+        let f = Fixture::new(false);
+        if !joined {
+            fs::write(f.request.join("src/file"), b"saved work\n").unwrap();
+            json::check(f.run(&f.request, &["save", "Save work"]), "save", 0, "saved");
+        }
+        let tip = f.git.read_ref(BRANCH).unwrap().unwrap();
+        fs::write(f.request.join("src/file"), b"unsnapshotted work\n").unwrap();
+        json::check(f.run(&f.request, &["snapshot"]), "snapshot", 0, "snapshotted");
+        fs::remove_dir_all(&f.request).unwrap();
+        let report = json::check(
+            f.run(&f.repo.path, &["folder", "remove", f.request.to_str().unwrap(), "--drop"]),
+            "folder", 0, "dropped",
+        );
+        assert_eq!(report.text("presence"), "gone", "joined={joined}");
+        let fields = report.object("dropped");
+        let field = |key: &str| &fields.iter().find(|(k, _)| k == key).unwrap().1;
+        let Value::Text(root) = field("ref") else { panic!("missing dropped ref, joined={joined}") };
+        let op = root.strip_prefix("refs/wuji/dropped/core/task/").unwrap();
+        assert!(!op.is_empty() && !op.contains('/'));
+        let snapshot = format!("{root}/snapshot");
+        assert_eq!(field("snapshot"), &Value::Text(snapshot.clone()), "joined={joined}");
+        let branch = format!("{root}/branch");
+        let expected_branch = if joined { Value::Null } else { Value::Text(branch.clone()) };
+        assert_eq!(field("branch"), &expected_branch, "joined={joined}");
+        let what = if joined { "snapshot" } else { "branch, snapshot" };
+        assert_eq!(report.strings("lines")[0], format!("dropped core/task: its folder is removed and its work kept at {root}/ ({what})"));
+        assert_eq!(f.git.read_ref(&branch).unwrap(), if joined { None } else { Some(tip) });
+        let commit = f.git.read_ref(&snapshot).unwrap().unwrap();
+        let file = testkit::raw_git(&f.repo.path, &["show", &format!("{commit}:src/file")], &testkit::RawGitOpts::default());
+        assert_eq!(file.stdout, b"unsnapshotted work\n");
+        assert_eq!(f.git.read_ref(BRANCH).unwrap(), None);
+        assert_eq!(f.git.read_ref(&snap()).unwrap(), None);
+        f.assert_clean(&f.request);
+    }
+}
+
+#[test]
 fn drop_joined_saved_matches_remove() {
     let f = Fixture::new(false);
     let out = f.run(&f.repo.path, &["folder", "remove", f.request.to_str().unwrap(), "--drop"]);
