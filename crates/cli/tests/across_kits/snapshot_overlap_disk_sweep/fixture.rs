@@ -30,8 +30,8 @@ pub fn observe(w: &World) -> Observation {
     }).collect();
     Observation { store: w.store(), folders }
 }
-/// observe's state with the store's op-log bytes swapped for the op log's records without failed ops: a refused move
-/// logs a failed op, which moved nothing.
+/// observe's state without the store's op-log bytes (element 1), and beside it the op log's records minus every failed
+/// op: a refused move logs a failed op, which moved nothing.
 pub fn observe_without_refused(w: &World) -> (Observation, Vec<oplog::OpRecord>) {
     let mut state = observe(w); state.store.remove(1);
     (state, w.s.f.records_without_refused())
