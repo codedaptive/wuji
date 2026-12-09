@@ -4,7 +4,7 @@
 //! update-ref, or a batch's second member killed before its update-ref, with their worker), hooks (a merge
 //! landing runs no commit hooks) and evidence (land_batch_checked refused without the rule's evidence, landed with
 //! it, with no rule and with an empty rule), each case in its own throwaway repository; plain_git is the fixture's plain git.
-//! kills runs on unix only.
+//! receipts checks receipt settlement on a merge landing; kills runs on unix only.
 
 #[path = "landing_zit/batch.rs"]
 mod batch;
@@ -22,6 +22,8 @@ mod hooks;
 mod kills;
 #[path = "landing_zit/landing.rs"]
 mod landing;
+#[path = "landing_zit/receipts.rs"]
+mod receipts;
 #[path = "support/plain_git/mod.rs"]
 mod plain_git;
 #[path = "support/require_none.rs"]

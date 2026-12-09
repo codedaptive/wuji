@@ -1,16 +1,14 @@
-//! would_merge: whether a zone's squash merges into integration, by a trial merge.
-//! No unit test: it runs git; would_merge_from_tests covers its answer. tests/squash_zit.rs covers it, in a
-//! throwaway repository: would_merge yes and no.
+//! would_merge: whether a zone's squash merges into integration, by a trial merge, with no receipts.
+//! No unit test: it is would_merge_settling with a matcher that matches nothing; would_merge_from_tests covers its
+//! answer. tests/squash_zit/would_merge_cases.rs covers it, in a throwaway repository: Yes, and No with the files.
 
-use crate::squash::{check_attr_source, read_tip, would_merge_from, LandRefs, Squash, SquashError, WouldMerge};
+use crate::squash::{would_merge_settling, LandRefs, Squash, SquashError, WouldMerge};
 use gitio::Git;
+use join::Receipts;
+use std::path::Path;
 
-/// Merges `squash.commit` into the tip of `refs/heads/<integration_branch>` with that tip as the attribute source
-/// (checked to exist first): Yes when clean, No with the conflicted files. No ref moves and no commit is
-/// written, but git's merge-tree writes the merged tree objects, which nothing keeps (not read only).
+/// would_merge_settling with no receipts: nothing settles, so the answer is the trial merge's alone: Yes when clean,
+/// No with the conflicted files.
 pub fn would_merge(git: &Git, refs: &LandRefs, squash: &Squash) -> Result<WouldMerge, SquashError> {
-    let integration = read_tip(git, &format!("refs/heads/{}", refs.integration_branch))?;
-    check_attr_source(git, &integration)?;
-    let outcome = git.merge_tree(&integration, None, &integration, &squash.commit).map_err(SquashError::Git)?;
-    Ok(would_merge_from(outcome))
+    would_merge_settling(git, refs, squash, &Receipts(&|_: &Path| false)).map(|settled| settled.answer)
 }

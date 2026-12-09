@@ -1,12 +1,14 @@
-//! landing: land a squash on integration under the repository's evidence rule (land_batch_checked: further squashes
+//! landing: land a squash on integration under the repository's evidence rule (land_batch_checked, or
+//! land_batch_checked_settling to settle receipt paths: further squashes
 //! append as the batch's next members), commit named paths of the integration folder onto it
 //! (commit_files_with_commit_hooks, with the pre-commit and commit-msg hooks run), back it out (back_out, or
 //! back_out_batch for the batch answer: the whole batch goes) and publish it under that rule (publish_checked and
 //! publish_with_push_checked: one push for the batch, carrying the batch's evidence refs), with the landing state
 //! `<common>/wuji/landing.json` that land_batch_with and commit_files_with_commit_hooks write before their ops and
-//! back_out and publish_with_gate read, and would_merge_with (a squash and further squashes merged in order onto
-//! integration, as successive landings would), read_landing_status (the landing in flight and whether its publish
-//! push intent is open, for status) and read_landing_batch (the batch's members in landing order).
+//! back_out and publish_with_gate read, and would_merge_with, or would_merge_with_settling (a squash and further
+//! squashes merged in order onto integration, as successive landings would), read_landing_status (the landing in
+//! flight and whether its publish push intent is open, for status) and read_landing_batch (the batch's members in
+//! landing order).
 //! Past 150 lines: this is the folder's bridge, one line per file it declares or exports.
 
 mod advance_origin;
@@ -48,6 +50,7 @@ mod is_fast_forward;
 mod judge_remote;
 mod judging;
 mod land_batch_checked;
+mod land_batch_checked_settling;
 mod land_batch_with;
 mod land_error;
 mod land_error_display;
@@ -108,6 +111,7 @@ mod settle_push_intent;
 mod squash_zone;
 mod would_merge_step;
 mod would_merge_with;
+mod would_merge_with_settling;
 mod would_merge_with_answer;
 mod write_landing_state;
 mod zone_in_batch;
@@ -193,6 +197,7 @@ pub use commit_files_error::CommitFilesError;
 pub use commit_files_with_commit_hooks::commit_files_with_commit_hooks;
 pub use hooked_commit_files_commit_error::HookedCommitFilesCommitError;
 pub use land_batch_checked::land_batch_checked;
+pub use land_batch_checked_settling::land_batch_checked_settling;
 pub use land_error::LandError;
 pub use landing_state_error::LandingStateError;
 pub use landing_status::LandingStatus;
@@ -207,6 +212,7 @@ pub use publish_with_push_judged::publish_with_push_judged;
 pub use read_landing_batch::read_landing_batch;
 pub use read_landing_status::read_landing_status;
 pub use would_merge_with::would_merge_with;
+pub use would_merge_with_settling::would_merge_with_settling;
 pub use would_merge_with_answer::WouldMergeWith;
 
 pub(crate) use advance_origin::advance_origin;

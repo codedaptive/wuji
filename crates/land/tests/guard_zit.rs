@@ -9,6 +9,8 @@ mod evidence;
 mod fixture;
 #[path = "guard_zit/install.rs"]
 mod install;
+#[path = "guard_zit/pack.rs"]
+mod pack;
 #[path = "support/plain_git/mod.rs"]
 mod plain_git;
 #[path = "guard_zit/rewrite.rs"]

@@ -5,9 +5,11 @@
 #[allow(clippy::module_inception)]
 mod after_publish;
 mod after_hotfix;
+mod after_hotfix_settling;
 mod after_publish_error;
 mod after_publish_error_display;
 mod after_publish_error_source;
+mod after_publish_settling;
 mod choose_held;
 mod decide_zone_case;
 mod move_zone;
@@ -53,8 +55,10 @@ mod requests_to_rebase_tests;
 mod squash_of_in_tests;
 
 pub use after_hotfix::after_hotfix;
+pub use after_hotfix_settling::after_hotfix_settling;
 pub use after_publish::after_publish;
 pub use after_publish_error::AfterPublishError;
+pub use after_publish_settling::after_publish_settling;
 pub use zone_move::ZoneMove;
 pub use zone_requests::ZoneRequests;
 

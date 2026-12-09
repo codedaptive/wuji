@@ -245,7 +245,7 @@ fn push_url_cases() -> Vec<Case> {
 #[test]
 fn guard_decide_cases() {
     for c in transaction_cases().into_iter().chain(push_cases()).chain(push_url_cases()) {
-        let got = guard_decide(&c.hook, &c.input, &refs(), c.moves.as_deref());
+        let got = guard_decide(&c.hook, &c.input, &refs(), c.moves.as_deref(), &[]);
         assert_eq!(got, c.want, "case {:?}", c.name);
     }
 }

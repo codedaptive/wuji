@@ -1,7 +1,58 @@
 use crate::fixture::{hotfix_rule, record, refs, Fixture, ACTOR};
 use crate::plain_git::{commit, tree};
 use crate::require_none::REQUIRE_NONE;
-use land::{after_hotfix, publish_hotfix_checked, CheckedPublish, HotfixOutcome, ZoneMove, ZoneRequests};
+use join::Receipts;
+use land::{
+    after_hotfix, after_hotfix_settling, publish_hotfix_checked, CheckedPublish, HotfixOutcome, ZoneMove,
+    ZoneRequests,
+};
+use std::path::{Path, PathBuf};
+
+#[test]
+fn after_hotfix_settles_receipts_per_zone() {
+    for extra_conflict in [false, true] {
+        let fx = Fixture::new();
+        let zone_tip = commit(&fx.git, &tree(&fx.git, &[("a.txt", if extra_conflict { "zone\n" } else { "base\n" }),
+            ("receipts.lock", "zone\n"), ("zone.txt", "zone\n")]), std::slice::from_ref(&fx.base), "zone\n");
+        fx.set_ref("refs/heads/zone/land", &zone_tip);
+        let hotfix = commit(&fx.git, &tree(&fx.git, &[("a.txt", "hotfix\n"), ("receipts.lock", "hotfix\n")]),
+            std::slice::from_ref(&fx.base), "hotfix\n");
+        record(&fx.git, "hotfix-proof", &hotfix);
+        assert_eq!(
+            publish_hotfix_checked(
+                &fx.git,
+                &refs(),
+                ACTOR,
+                true,
+                Some(&REQUIRE_NONE),
+                Some(&hotfix_rule()),
+                &hotfix,
+            )
+            .unwrap(),
+            CheckedPublish::Done(HotfixOutcome::Published {
+                origin: hotfix.clone(),
+                integration_followed: true,
+                pushed: true,
+            })
+        );
+        let zones = [ZoneRequests { zone: "land".into(), requests: vec![] }];
+        let matcher = |p: &Path| p == Path::new("receipts.lock");
+        let moves: Vec<join::Settled<ZoneMove>> =
+            after_hotfix_settling(&fx.git, &refs(), &zones, ACTOR, &Receipts(&matcher)).unwrap();
+        assert_eq!(moves[0].settled, vec![PathBuf::from("receipts.lock")]);
+        if extra_conflict {
+            assert_eq!(moves[0].answer, ZoneMove::Conflicted { zone: "land".into(), tip: zone_tip.clone(),
+                commit: zone_tip.clone(), files: vec![PathBuf::from("a.txt")] });
+            assert_eq!(fx.branch("zone/land"), zone_tip);
+        } else {
+            let answer: &ZoneMove = &moves[0].answer;
+            let ZoneMove::Moved { ref old, ref new, .. } = *answer else { panic!("expected move: {moves:?}") };
+            assert_eq!(old, &zone_tip);
+            assert_eq!(fx.branch("zone/land"), *new);
+            assert_eq!(fx.git.commit_info(new).unwrap().parents, vec![hotfix]);
+        }
+    }
+}
 
 #[test]
 fn every_named_zone_is_replayed_or_current_on_the_new_origin() {

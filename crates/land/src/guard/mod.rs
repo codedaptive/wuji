@@ -1,6 +1,7 @@
 //! guard: installs and reads Wuji's git hooks, with an optional chain folder whose hooks they run, and decides that
 //! only Wuji moves integration and origin and the evidence refs, and that origin moves forward only with its
 //! publish evidence (or, for a hotfix, its hotfix evidence).
+//! It is allowed past 150 lines because it is the module's bridge: one declaration per file of the module.
 
 mod chain_error;
 mod chain_error_display;
@@ -27,6 +28,7 @@ mod guard_config_text;
 mod guard_decide;
 mod guard_decide_with_evidence;
 mod guard_decide_with_hotfix;
+mod guard_decide_with_packs;
 mod guard_error;
 mod guard_error_display;
 mod guard_error_source;
@@ -54,16 +56,20 @@ mod is_zero;
 mod list_chain_hooks;
 mod old_guard_hook_script;
 mod origin_evidence;
+mod pack_line;
+mod packed_ref;
 mod parse_guard_config;
 mod read_guard_chain;
 mod read_guard_config;
 mod read_guard_evidence;
 mod read_guard_file;
+mod read_guard_packs;
 mod read_hook;
 mod read_hooks;
 mod read_line;
 mod read_optional;
 mod read_value;
+mod ref_facts;
 mod resolve_chain;
 mod rewrite_old_guard_hooks;
 mod rewrite_old_hooks_in;
@@ -101,6 +107,8 @@ mod guard_decide_with_evidence_tests;
 #[cfg(test)]
 mod guard_decide_with_hotfix_tests;
 #[cfg(test)]
+mod guard_decide_with_packs_tests;
+#[cfg(test)]
 mod guard_error_display_tests;
 #[cfg(test)]
 mod guard_error_source_tests;
@@ -112,6 +120,8 @@ mod hooks_path_error_display_tests;
 mod hooks_path_error_source_tests;
 #[cfg(test)]
 mod old_guard_hook_script_tests;
+#[cfg(test)]
+mod packed_ref_tests;
 #[cfg(test)]
 mod parse_guard_config_tests;
 #[cfg(test)]
@@ -126,6 +136,7 @@ pub use guard_chain_state::GuardChainState;
 pub use guard_chain_status::guard_chain_status;
 pub use guard_decide_with_evidence::guard_decide_with_evidence;
 pub use guard_decide_with_hotfix::guard_decide_with_hotfix;
+pub use guard_decide_with_packs::guard_decide_with_packs;
 pub use guard_error::GuardError;
 pub use guard_hook::GuardHook;
 pub use guard_install::guard_install;
@@ -139,6 +150,8 @@ pub use origin_evidence::OriginEvidence;
 pub use read_guard_chain::read_guard_chain;
 pub use read_guard_config::read_guard_config;
 pub use read_guard_evidence::read_guard_evidence;
+pub use read_guard_packs::read_guard_packs;
+pub use ref_facts::RefFacts;
 pub use rewrite_old_guard_hooks::rewrite_old_guard_hooks;
 
 pub(crate) use guard_decide::guard_decide;
