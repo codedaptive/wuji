@@ -9,8 +9,8 @@
 //! and the op can tell its own staged paths from a lagging folder's (read_pending_commit). No sibling test: it takes a
 //! real lock and runs git, the hooks, snapshot, the op log and the marker file; on_merge_refusal_tests,
 //! zone_off_tip_refusal_tests, stopped_run_refusal_tests, moved_since_read_refusal_tests,
-//! commit_paths_error_report_tests, zone_commit_op_tests, commit_files_report_tests, same_staged_report_tests and
-//! protected_refusal_tests cover its decisions. crates/cli/tests/folder_runs/run_commit_files_tests.rs covers it
+//! commit_paths_error_report_tests, zone_commit_op_tests, commit_files_report_tests and same_staged_report_tests cover
+//! its decisions; no test reaches its Protected arm. crates/cli/tests/folder_runs/run_commit_files_tests.rs covers it
 //! through the binary: only the named paths committed, the unnamed edit kept in the folder, one op moving zone/<zone>
 //! as the actor; a repeat answers same with the ref unmoved; a folder behind its zone's tip refused, next ccwuji folder
 //! refresh; commit_files_zone_repeat_after_a_stopped_run_commits_once: a repeat after a stopped run commits once and
