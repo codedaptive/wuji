@@ -1,5 +1,5 @@
-//! A folder's plan as data: branch, attempt and snapshot ref names, attempt numbers, attempt folder paths, sparse
-//! paths, the free-disk floor, the branch op.
+//! A folder's plan as data: branch, attempt, snapshot and dropped ref names, attempt numbers, attempt folder paths,
+//! sparse paths, the free-disk floor, the branch op.
 
 mod attempt_branch;
 mod attempt_number;
@@ -13,6 +13,8 @@ mod check_name;
 mod check_partner;
 mod cone_folders;
 mod default_floor_bytes;
+mod dropped_ref;
+mod dropped_ref_prefix;
 mod floor_check;
 mod free_disk;
 // Free disk on Windows: GetDiskFreeSpaceExW.
@@ -56,6 +58,8 @@ mod check_partner_tests;
 #[cfg(test)]
 mod cone_folders_tests;
 #[cfg(test)]
+mod dropped_ref_tests;
+#[cfg(test)]
 mod floor_check_tests;
 #[cfg(test)]
 mod is_whole_tests;
@@ -84,6 +88,8 @@ pub(crate) use check_name::check_name;
 pub(crate) use check_partner::check_partner;
 pub(crate) use cone_folders::cone_folders;
 pub use default_floor_bytes::DEFAULT_FLOOR_BYTES;
+pub(crate) use dropped_ref::dropped_ref;
+pub(crate) use dropped_ref_prefix::DROPPED_REF_PREFIX;
 pub(crate) use floor_check::floor_check;
 pub use free_disk::FreeDisk;
 // Free disk on Windows: GetDiskFreeSpaceExW.

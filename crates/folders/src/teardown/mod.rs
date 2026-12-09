@@ -4,6 +4,7 @@
 
 mod apply_teardown;
 mod apply_teardown_set_aside;
+mod apply_teardown_with;
 mod decode_set_aside_record;
 mod delete_set_aside;
 mod encode_set_aside_record;
@@ -15,6 +16,7 @@ mod set_aside_file;
 mod set_aside_folder;
 mod set_aside_left;
 mod set_aside_path;
+mod set_aside_unchecked;
 mod set_aside_record;
 mod step_why;
 mod tear_down_folders;
@@ -38,6 +40,7 @@ mod teardown_values_tests;
 
 pub(crate) use apply_teardown::apply_teardown;
 pub(crate) use apply_teardown_set_aside::apply_teardown_set_aside;
+pub(crate) use apply_teardown_with::apply_teardown_with;
 pub(crate) use decode_set_aside_record::decode_set_aside_record;
 pub(crate) use delete_set_aside::delete_set_aside;
 pub(crate) use encode_set_aside_record::encode_set_aside_record;
@@ -49,6 +52,7 @@ pub(crate) use set_aside_file::set_aside_file;
 pub(crate) use set_aside_folder::set_aside_folder;
 pub use set_aside_left::SetAsideLeft;
 pub(crate) use set_aside_path::set_aside_path;
+pub(crate) use set_aside_unchecked::set_aside_unchecked;
 pub(crate) use set_aside_record::SetAsideRecord;
 pub(crate) use step_why::step_why;
 pub(crate) use tear_down_folders::tear_down_folders;

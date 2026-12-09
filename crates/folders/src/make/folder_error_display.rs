@@ -123,8 +123,8 @@ impl fmt::Display for FolderError {
             ),
             FolderError::ExtraRefRefused { refname, reason } => write!(
                 f,
-                "extra ref {refname} {reason}; sweep_refs deletes no ref under refs/heads/, refs/wuji/ or \
-                 refs/remotes/, nor a protected one; nothing was swept"
+                "extra ref {refname} {reason}; sweep_refs deletes no ref under refs/heads/, refs/wuji/ (but \
+                 refs/wuji/dropped/) or refs/remotes/, nor a protected one; nothing was swept"
             ),
             FolderError::FolderUnreachable { path, why } => write!(
                 f,

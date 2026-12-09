@@ -1,8 +1,9 @@
 //! Tears down the listed Wuji folders that are gone and whose branch has joined, and deletes the refs a sweep picks,
 //! in one op-log op, then packs the store: closed requests' snapshot refs (attempts' included), replay-record refs
 //! (`refs/wuji/replayed/<zone>/<source>`) of zones the caller no longer lists, joined leftover request branches with
-//! their snapshot refs, and the caller's extra refs; and names the listed folders it cannot reach, touching nothing
-//! of them.
+//! their snapshot refs, and the caller's extra refs, which may name dropped refs (`refs/wuji/dropped/`); and names
+//! the listed folders it cannot reach, touching nothing of them. A dropped ref is never picked unless named as an
+//! extra ref.
 //! No unit test: it runs git and appends to the op log; leftover_branches_tests, joined_leftovers_tests,
 //! extra_ref_verdict_tests, stale_replayed_refs_tests, sweep_pick_tests and closed_snap_refs_tests cover the choice,
 //! and sweep_refs_op_tests the op as data.
@@ -13,14 +14,14 @@
 //! and that ref is untouched. tests/folders/sweeps.rs covers: a joined req/ branch with no worktree is deleted with
 //! its snapshot ref in one folder-sweep-refs op in wuji/oplog.jsonl; a joined branch with a worktree, and one not
 //! joined, are kept; a caller's extra ref is deleted, an absent one skipped, and a refs/heads/ or protected one
-//! refused with nothing deleted; maintenance runs, also when there is nothing to sweep and no op is logged; a ref
-//! moved between its read and the op gives RefMoved with nothing deleted; a gone, joined folder is torn down in one
-//! folder-sweep-refs op, its branch and snapshot ref deleted and its entry gone; a gone folder whose teardown refuses
-//! stops the sweep at that folder with no ref moved, the folders after it untouched, and the next sweep finishes
-//! them; a gone folder whose branch is not joined is left alone; a request folder whose parent refuses reading
-//! (Unix, mode 000) is named unreachable with its branch, snapshot ref, record and files kept; and a gone folder
-//! whose record names another volume is named
-//! unreachable, with its branch, snapshot ref and record kept.
+//! refused with nothing deleted; a dropped ref is kept, and deleted when named as an extra ref; maintenance runs,
+//! also when there is nothing to sweep and no op is logged; a ref moved between its read and the op gives RefMoved
+//! with nothing deleted; a gone, joined folder is torn down in one folder-sweep-refs op, its branch and snapshot ref
+//! deleted and its entry gone; a gone folder whose teardown refuses stops the sweep at that folder with no ref moved,
+//! the folders after it untouched, and the next sweep finishes them; a gone folder whose branch is not joined is left
+//! alone; a request folder whose parent refuses reading (Unix, mode 000) is named unreachable with its branch,
+//! snapshot ref, record and files kept; and a gone folder whose record names another volume is named unreachable,
+//! with its branch, snapshot ref and record kept.
 //! tests/folders/sweeps_replayed.rs covers replay-record refs: those of zones not in the zone list are deleted in one
 //! folder-sweep-refs op, a listed zone's are kept, and a zone dropped from the list loses its refs in the next sweep.
 
@@ -37,9 +38,10 @@ use crate::teardown::apply_teardown;
 /// checked out in no listed worktree) that joined_leftovers chooses from their merge bases with their zone tips
 /// (contained, so joined). Each gone folder whose branch is among them is torn down, in list order; any other gone
 /// folder is left alone. sweep_pick picks from `refs`, `zones` (Wuji's config zones: replay-record refs of any other
-/// zone are picked), the joined leftovers, `extra_refs` and `protected`; when it picks any, one folder-sweep-refs op
-/// runs through apply_teardown with `protected`: its intent is logged, its step tears the gone folders down, then the
-/// picked refs are deleted in its transaction. Then git maintenance runs, whether or not anything was swept.
+/// zone are picked), the joined leftovers, `extra_refs` (which may name refs under refs/wuji/dropped/; no other
+/// source picks a dropped ref) and `protected`; when it picks any, one folder-sweep-refs op runs through
+/// apply_teardown with `protected`: its intent is logged, its step tears the gone folders down, then the picked refs
+/// are deleted in its transaction. Then git maintenance runs, whether or not anything was swept.
 ///
 /// `deleted` holds the deleted refnames and `gone` the torn-down folders' paths as git listed them. A refused extra
 /// ref is ExtraRefRefused before any op. A folder whose teardown refuses stops the step: its error comes back (Git

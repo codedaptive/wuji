@@ -6,11 +6,11 @@
 use std::path::Path;
 
 use gitio::{Git, Oid};
-use oplog::{new_op_id, unix_now, ApplyOutcome, OpRecord};
+use oplog::{new_op_id, unix_now, ApplyOutcome};
 
 use super::repeat_step_for::repeat_step_for;
-use super::{remove_op, RepeatStep};
-use crate::make::{failed_op_refusal, FolderError};
+use super::{branch_moved, refs_left, remove_op, RepeatStep};
+use crate::make::FolderError;
 use crate::teardown::{apply_teardown_set_aside, SetAside, Teardown};
 
 /// Applies the folder-remove op for `branch` at `tip` and `snap` with apply_teardown_set_aside, in the teardown's
@@ -62,29 +62,4 @@ pub(crate) fn delete_folder_refs(
         }
     };
     Err(refs_left(git, folder, branch, &record)?)
-}
-
-/// RefMoved naming `branch` and where it is now: nothing was torn down.
-fn branch_moved(branch: &str, at: Option<Oid>) -> FolderError {
-    FolderError::RefMoved {
-        refname: branch.to_string(),
-        at,
-    }
-}
-
-/// The refusal for a Failed `record`: StepRefused as failed_op_refusal gives it, the step having refused; otherwise
-/// the step ran, so RemovedRefsLeft for `folder`, naming the stale ref, or `branch` and where it is now when the
-/// record names none.
-fn refs_left(git: &Git, folder: &Path, branch: &str, record: &OpRecord) -> Result<FolderError, FolderError> {
-    let (moved, at) = match failed_op_refusal(record) {
-        Some(FolderError::RefMoved { refname, at }) => (refname, at),
-        Some(other) => return Ok(other),
-        None => (branch.to_string(), git.read_ref(branch).map_err(FolderError::Git)?),
-    };
-    Ok(FolderError::RemovedRefsLeft {
-        path: folder.to_path_buf(),
-        branch: branch.to_string(),
-        moved,
-        at,
-    })
 }

@@ -98,6 +98,8 @@ disk::sweep_figure_tests::build_plus_refs_bytes_saturates
 disk::sweep_figure_tests::no_folders_and_no_refs_free_nothing
 disk::sweep_figure_tests::sums_the_idle_folders_build_bytes_and_the_refs_bytes
 disk::sweep_figure_tests::the_build_sum_saturates
+drop_request::drop_op_tests::creates_the_kept_refs_then_deletes_the_branch_and_snapshot_ref
+drop_request::kept_refs_tests::keeps_the_branch_when_unjoined_and_the_snapshot_when_present_and_unsaved
 make::attempt_refs_left_text_tests::an_absent_ref_reads_no_commit
 make::attempt_refs_left_text_tests::names_the_ref_where_it_is_and_every_removed_folder
 make::attempt_refs_left_text_tests::with_no_folder_removed_says_so
@@ -269,6 +271,7 @@ plan::cone_folders_tests::keeps_the_input_order
 plan::cone_folders_tests::nested_paths_go_as_folders_once_in_the_order_first_met
 plan::cone_folders_tests::only_top_level_files_give_an_empty_list
 plan::cone_folders_tests::the_first_error_is_returned_and_nothing_more_is_asked
+plan::dropped_ref_tests::dropped_ref_names_or_refuses
 plan::floor_check_tests::above_is_allowed
 plan::floor_check_tests::below_is_refused_with_the_three_values
 plan::floor_check_tests::equal_is_allowed
@@ -389,6 +392,7 @@ sweep::closed_snap_refs_tests::an_odd_shaped_trysnap_ref_is_ignored
 sweep::closed_snap_refs_tests::an_open_request_is_kept
 sweep::closed_snap_refs_tests::input_order_is_kept
 sweep::extra_ref_verdict_tests::a_branch_is_refused
+sweep::extra_ref_verdict_tests::a_dropped_ref_is_an_ordinary_extra_ref
 sweep::extra_ref_verdict_tests::a_prefix_needs_its_slash
 sweep::extra_ref_verdict_tests::a_present_ref_is_accepted_with_its_id
 sweep::extra_ref_verdict_tests::a_protected_ref_is_refused_naming_its_protector

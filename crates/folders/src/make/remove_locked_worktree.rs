@@ -1,6 +1,6 @@
 //! Removes a folder's worktree through git, taking its lock file away first and putting it back when git refuses.
-//! Only set_aside_folder calls it: for a folder removed in place, and for the entry of a folder it set aside, after
-//! its rename.
+//! Only set_aside_folder and set_aside_unchecked call it: for a folder removed in place, and for the entry of a folder
+//! set aside, after its rename.
 //! No unit test: it writes files and runs git. tests/folders/removal.rs covers the lock file kept on git's refusal;
 //! the teardown ZITs (removal, sweep and attempts) cover removal of a locked folder, present or gone.
 

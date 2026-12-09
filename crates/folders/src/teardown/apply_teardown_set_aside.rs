@@ -6,9 +6,9 @@
 use std::path::Path;
 
 use gitio::Git;
-use oplog::{apply_protected_with_step, ApplyOutcome, Op, ProtectedRef};
+use oplog::{ApplyOutcome, Op, ProtectedRef};
 
-use super::{step_why, tear_down_folders, teardown_values, SetAside, Teardown};
+use super::{apply_teardown_with, tear_down_folders, SetAside, Teardown};
 use crate::make::FolderError;
 
 /// Runs `op` through oplog::apply_protected_with_step on `common` with `protected`, in the teardown's order
@@ -27,24 +27,5 @@ pub(crate) fn apply_teardown_set_aside(
     protected: &[ProtectedRef],
     folders: &[Teardown],
 ) -> Result<(ApplyOutcome, Vec<SetAside>), FolderError> {
-    // apply_protected_with_step returns the step's error and its own through one Err, so the step keeps its
-    // FolderError here and gives the op log step_why's OplogError for the record's why.
-    let mut refused: Option<FolderError> = None;
-    let mut set_aside = Vec::new();
-    match apply_protected_with_step(git, common, op, protected, &teardown_values(folders), || {
-        match tear_down_folders(git, common, &op.op_id, &op.key, folders) {
-            Ok(done) => {
-                set_aside = done;
-                Ok(())
-            }
-            Err(e) => {
-                let why = step_why(&e);
-                refused = Some(e);
-                Err(why)
-            }
-        }
-    }) {
-        Ok(valued) => Ok((valued.outcome, set_aside)),
-        Err(e) => Err(refused.take().unwrap_or(FolderError::Oplog(e))),
-    }
+    apply_teardown_with(git, common, op, protected, folders, &tear_down_folders)
 }

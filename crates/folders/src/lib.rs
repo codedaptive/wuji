@@ -6,6 +6,7 @@ pub mod attempts;
 pub mod build_output;
 pub mod cone;
 pub mod disk;
+pub mod drop_request;
 pub mod make;
 pub mod moves;
 pub mod need;
@@ -25,6 +26,7 @@ pub use attempts::{
 pub use build_output::{clone_build_dirs, BuildDirClone};
 pub use cone::{narrow_waiting, widen_waiting, ConeSet};
 pub use disk::{disk, folder_unsaved, DiskReport, FolderDisk, UnsavedCounts};
+pub use drop_request::{drop_request_set_aside, Dropped};
 pub use make::{
     make_request_folder_on_waiting, make_request_folder_waiting, make_zone_folder_waiting, read_recorded_base,
     read_zone_merge, rewrite_request_base, set_zone_merge, set_zone_paths_waiting, FolderError, FolderSetup,

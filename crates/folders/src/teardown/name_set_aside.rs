@@ -8,8 +8,8 @@ use oplog::new_op_id;
 use super::Teardown;
 
 /// `folders` with each present one (gone None) named for setting aside by a fresh oplog::new_op_id, unique to this
-/// teardown; gone ones as they are. The caller names them before apply_teardown_set_aside, so the intent's values
-/// carry each set-aside path.
+/// teardown; gone ones as they are. The caller names them before apply_teardown_set_aside or apply_drop, so the
+/// intent's values carry each set-aside path.
 pub(crate) fn name_set_aside(folders: Vec<Teardown>) -> Vec<Teardown> {
     folders
         .into_iter()

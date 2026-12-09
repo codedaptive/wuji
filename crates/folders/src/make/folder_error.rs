@@ -117,7 +117,8 @@ pub enum FolderError {
     ZoneFolder { path: PathBuf, zone: String },
     /// The ref `refname` was not where it was read when sweep_refs' delete op ran, so the op log deleted nothing;
     /// `at` is where it is now (None when absent). keep and drop_attempts (and their `_set_aside` forms) return
-    /// AttemptRefsLeft for this case, and remove and remove_set_aside (delete_folder_refs) return RemovedRefsLeft.
+    /// AttemptRefsLeft for this case, and remove and remove_set_aside (delete_folder_refs) and drop_request_set_aside
+    /// (apply_drop) return RemovedRefsLeft.
     RefMoved { refname: String, at: Option<Oid> },
     /// keep or drop_attempts (or a `_set_aside` form) removed the attempt folders at `removed` in its op's step (empty
     /// when none was left to remove), but the op moved nothing because the ref `moved` was not where it was read
@@ -127,11 +128,12 @@ pub enum FolderError {
         at: Option<Oid>,
         removed: Vec<PathBuf>,
     },
-    /// remove or remove_set_aside took the folder at `path` away, but the ref `moved` was not where it was read when
-    /// the delete op ran (`at`: where it is now, None when absent), so neither `branch` nor its snapshot ref was
-    /// deleted. The branch has joined, so the work they hold is in the zone; a ref sweep (sweep_refs) deletes both
-    /// once nothing holds the branch and it is still contained in its zone, which a branch joined by receipts alone
-    /// is not.
+    /// remove, remove_set_aside or drop_request_set_aside took the folder at `path` away, but the ref `moved` was not
+    /// where it was read when the delete op ran (`at`: where it is now, None when absent), so neither `branch` nor its
+    /// snapshot ref was deleted (and a drop created no kept ref). A removed branch has joined, so the work they hold
+    /// is in the zone; a dropped one may not have, and its work stays in `branch`. A ref sweep (sweep_refs) deletes
+    /// both once nothing holds the branch and it is still contained in its zone, which a branch joined by receipts
+    /// alone is not.
     RemovedRefsLeft {
         path: PathBuf,
         branch: String,
@@ -139,7 +141,7 @@ pub enum FolderError {
         at: Option<Oid>,
     },
     /// sweep_refs refused the caller's extra ref `refname` for `reason` (a phrase that follows the name): it is
-    /// under refs/heads/, refs/wuji/ or refs/remotes/, or protected; nothing was swept.
+    /// under refs/heads/, refs/wuji/ (but refs/wuji/dropped/) or refs/remotes/, or protected; nothing was swept.
     ExtraRefRefused { refname: String, reason: String },
     /// remove refused the folder at `path`, or keep or drop_attempts refused an attempt folder: it cannot be reached
     /// now (an lstat error other than not found, no answering ancestor, an ancestor on another volume, or a record

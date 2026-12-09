@@ -57,6 +57,20 @@ fn sweep_deletes_shimmed_child() {
 }
 
 #[test]
+fn sweep_keeps_dropped_ref_until_named_as_extra() {
+    let f = crate::support::Fixture::new();
+    let name = "refs/wuji/dropped/red/one/example/branch";
+    run(&f.git, &["update-ref", name, f.head.as_str()]);
+    let swept = caller(&f.git, &f.common, || folders::sweep_refs(&f.git, ACTOR, &[], &[], &[])).unwrap();
+    assert!(!swept.deleted.iter().any(|deleted| deleted == name));
+    assert_eq!(f.git.read_ref(name).unwrap(), Some(f.head.clone()));
+    let swept = caller(&f.git, &f.common, || folders::sweep_refs(&f.git, ACTOR, &[], &[name.into()], &[]));
+    assert!(swept.is_ok(), "named dropped ref must be accepted: {swept:?}");
+    assert_eq!(swept.unwrap().deleted, [name.to_string()]);
+    assert_eq!(f.git.read_ref(name).unwrap(), None);
+}
+
+#[test]
 fn sweep_names_unreachable_request_and_keeps_its_refs_and_record() {
     let f = crate::support::Fixture::new();
     let (parent, folder) = nested_request(&f);

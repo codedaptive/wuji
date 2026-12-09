@@ -7,7 +7,7 @@ use super::{set_aside_path, Teardown};
 /// For folder i of `folders` (1-based, in order): `folder.<i>` is its path, `folder.<i>.presence` is `present` or
 /// `gone`; a present one with a set-aside name adds `folder.<i>.set_aside`, the path set_aside_path gives it; a gone
 /// one adds `folder.<i>.record_volume`, `folder.<i>.ancestor` and `folder.<i>.ancestor_volume`, the evidence that
-/// shows it gone. Volumes are decimal. apply_teardown_set_aside writes them in the op's records.
+/// shows it gone. Volumes are decimal. apply_teardown_with writes them in the op's records.
 pub(crate) fn teardown_values(folders: &[Teardown]) -> Vec<(String, String)> {
     let mut values = Vec::new();
     for (i, folder) in folders.iter().enumerate() {

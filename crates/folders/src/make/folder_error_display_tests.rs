@@ -337,7 +337,7 @@ fn extra_ref_refused_names_the_ref_and_its_reason() {
     assert_eq!(
         text(err),
         "extra ref refs/heads/main is under refs/heads/; sweep_refs deletes no ref under refs/heads/, refs/wuji/ \
-         or refs/remotes/, nor a protected one; nothing was swept"
+         (but refs/wuji/dropped/) or refs/remotes/, nor a protected one; nothing was swept"
     );
 }
 
@@ -350,7 +350,7 @@ fn extra_ref_refused_for_a_protected_ref() {
     assert_eq!(
         text(err),
         "extra ref refs/proven/folders is protected by land; sweep_refs deletes no ref under refs/heads/, \
-         refs/wuji/ or refs/remotes/, nor a protected one; nothing was swept"
+         refs/wuji/ (but refs/wuji/dropped/) or refs/remotes/, nor a protected one; nothing was swept"
     );
 }
 

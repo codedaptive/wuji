@@ -28,6 +28,7 @@ mod index_tree_support;
 mod index_tree_moves;
 mod maintenance_support;
 mod removal;
+mod drop;
 mod set_aside;
 mod removal_receipts;
 // Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
