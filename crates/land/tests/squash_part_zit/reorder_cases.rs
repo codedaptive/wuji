@@ -4,7 +4,53 @@ use crate::require_none::REQUIRE_NONE;
 use crate::require_publish_done::require_publish_done;
 use land::{after_publish, land_batch_checked, publish_with_push_checked, BatchLandAnswer, PublishAnswer, PublishOutcome, SquashAnswer, SquashPartAnswer, ZoneRequests};
 use oplog::{read_op_log, OpPhase};
-use std::path::PathBuf;
+use join::Receipts;
+use land::squash_part_with_commit_hooks_settling;
+use std::path::{Path, PathBuf};
+
+#[test]
+fn squash_part_reorders_with_settled_receipts() {
+    let fx = Fixture::new();
+    fx.git(&["checkout", "-q", "--detach", &fx.base]);
+    std::fs::write(fx.repo.path.join("receipts.lock"), "base\n").unwrap();
+    fx.git(&["add", "receipts.lock"]);
+    fx.git(&["commit", "-q", "--amend", "--no-edit"]);
+    let base = fx.git(&["rev-parse", "HEAD"]);
+    fx.set_ref("refs/heads/main", &base);
+    fx.set_ref("refs/heads/integration", &base);
+    let commit = |parent: &str, file: &str, content: &str, request: &str| {
+        fx.commit(parent, file, content, request);
+        std::fs::write(fx.repo.path.join("receipts.lock"), content).unwrap();
+        fx.git(&["add", "receipts.lock"]);
+        fx.git(&["commit", "-q", "--amend", "--no-edit"]);
+        fx.git(&["rev-parse", "HEAD"])
+    };
+    let c1 = commit(&base, "one", "one\n", "r1");
+    let c2 = commit(&c1, "two", "two\n", "r2");
+    let c3 = commit(&c2, "three", "three\n", "r3");
+    fx.set_ref(ZONE_REF, &c3);
+    let part = without(&["r2"]);
+    assert_eq!(fx.part(&part), SquashPartAnswer::ReorderConflicted { commit: oid(&c3), request: Some("r3".into()),
+        files: vec![PathBuf::from("receipts.lock")] });
+    let matcher = |p: &Path| p == Path::new("receipts.lock");
+    let result = squash_part_with_commit_hooks_settling(
+        &fx.land_git(),
+        &refs(),
+        ZONE,
+        &part,
+        ACTOR,
+        None,
+        &Receipts(&matcher),
+    )
+    .unwrap();
+    assert_eq!(result.settled, vec![PathBuf::from("receipts.lock")]);
+    let SquashPartAnswer::Reordered { squash, zone_old, zone_new } = result.answer else {
+        panic!("expected reorder: {:?}", result.answer);
+    };
+    assert_eq!(zone_old, oid(&c3));
+    assert_eq!(fx.ref_of(ZONE_REF), zone_new.to_string());
+    assert_eq!(squash.requests, vec!["r1", "r3"]);
+}
 
 #[test]
 fn without_middle_reorders_records_and_publishes_only_the_taken_work() {

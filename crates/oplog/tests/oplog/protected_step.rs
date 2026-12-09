@@ -40,11 +40,12 @@ fn protected_step_failure_closes_intent_and_returns_the_error() {
     let f = Fixture::new();
     let op = operation(&f.objects);
     let values = vec![("folder".into(), "a".into()), ("note".into(), "x".into())];
+    let why = "paths in the way: a/b, c/d; move them, then run again";
     let error = apply_protected_with_step(&f.git, &f.common, &op, &[], &values, || {
-        Err(OplogError::EvidenceRecord { refname: "teardown".into() })
+        Err(OplogError::StepRefused { why: why.into() })
     }).unwrap_err();
-    assert!(matches!(&error, OplogError::EvidenceRecord { refname } if refname == "teardown"));
-    assert_eq!(error.to_string(), "teardown is an evidence record, which is never moved");
+    assert!(matches!(&error, OplogError::StepRefused { why: got } if got == why));
+    assert_eq!(error.to_string(), why);
     let log = read_valued_log(&f.common).unwrap();
     assert_eq!(log.records.len(), 2);
     assert_eq!(log.records[0].record, intent_record(&op));
@@ -52,7 +53,7 @@ fn protected_step_failure_closes_intent_and_returns_the_error() {
     assert_eq!(log.records[1].record.phase, OpPhase::Failed);
     assert_eq!(log.records[1].record.op_id, op.op_id);
     assert_eq!(log.records[1].record.result, Some(OpResult::StepRefused {
-        why: "teardown is an evidence record, which is never moved".into(),
+        why: why.into(),
     }));
     assert_eq!(log.records[1].values, values);
     for name in ["refs/wuji/a", "refs/wuji/b"] {

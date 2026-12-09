@@ -10,7 +10,7 @@
 
 use ::join::{make_partner_merge, Partner, PartnerMerge};
 use folders::plan::zone_branch;
-use folders::{set_zone_merge, set_zone_paths, FolderError};
+use folders::{set_zone_merge, set_zone_paths_waiting, FolderError};
 use gitio::Oid;
 use oplog::KillPidProbe;
 
@@ -28,7 +28,8 @@ const VERB: &str = "folder";
 /// refresh_conflict_report, both before anything changes. Partners the merge dropped as already in the zone are named
 /// (merge_refresh_report's in_zone); with none left this is refresh_plain with the zone's own `paths`.
 /// Else: a folder whose record names another merge is first brought back by refresh_plain (a report that is not Done
-/// is the answer); the paths set to `merge_paths`, the zone's and each partner's (set_zone_paths); the merge recorded
+/// is the answer); the paths set to `merge_paths`, the zone's and each partner's (set_zone_paths_waiting, waiting up
+/// to `facts.folders_wait` for a held `folders` lock); the merge recorded
 /// (set_zone_merge) before any file moves; then move_zone_folder from the zone value the index stands on to the
 /// merge, an index at the merge's tree being AtTip. The report is refresh_report's at the merge with
 /// merge_refresh_report's partners and fields; on that merge with those paths already it is "already-refreshed".
@@ -66,7 +67,7 @@ pub(crate) fn refresh_onto_merge(
             return Ok(back);
         }
     }
-    let set = set_zone_paths(git, folder, merge_paths, &KillPidProbe).map_err(refused)?;
+    let set = set_zone_paths_waiting(git, folder, merge_paths, &KillPidProbe, facts.folders_wait).map_err(refused)?;
     let record = facts.record;
     let paths_changed = (&set.work_order_paths, &set.needed_paths) != (&record.work_order_paths, &record.needed_paths);
     set_zone_merge(git, folder, Some(&merge)).map_err(refused)?;

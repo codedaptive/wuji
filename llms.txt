@@ -38,7 +38,7 @@ Agent verbs, run inside a request folder, with no folder argument and no
 `--actor`:
 
 - `ccwuji status`
-- `ccwuji save "<sentence>"`
+- `ccwuji save "<sentence>" [--path <path>]...`: with `--path`, commits only the named paths (`.` is the whole tree) and leaves the rest unsaved
 - `ccwuji absorb`: fold unsaved fixes into the request's own commits that last touched those lines; refused in an attempt folder
 - `ccwuji join`
 - `ccwuji resolve`
@@ -47,8 +47,8 @@ Agent verbs, run inside a request folder, with no folder argument and no
 
 Set-up and folder verbs, run by a harness or a person, with `--actor <name>`:
 
-- `ccwuji init --origin <branch> --integration <branch> --remote <name> [--zone <zone>=[<path>[,<path>...]]]...` `--zone <zone>=` with nothing after `=` gives the zone no paths; `.` is the whole tree (`--zone orc=.`).
-- `ccwuji guard install`, `ccwuji guard status`
+- `ccwuji init --origin <branch> --integration <branch> --remote <name> [--zone <zone>=[<path>[,<path>...]]]...` `--zone <zone>=` with nothing after `=` gives the zone no paths; `.` is the whole tree (`--zone orc=.`). `--receipts <pattern>...` names receipt files (`'validation/jin/**'`); a conflict on one settles to the side the work moves onto.
+- `ccwuji guard install [--chain <hooks folder>]`, `ccwuji guard status`: with `--chain`, the guard runs the repository's own hooks from that folder after it allows a move
 - `ccwuji folder zone <zone> <path> [--start <commit>]`
 - `ccwuji folder refresh <zone folder path>`: set a zone folder's paths to the config's zone paths and bring it to the zone tip; refused on a request or attempt folder (next `ccwuji join`)
 - `ccwuji folder refresh <zone folder path> --with <zone>...`: put a zone folder on a merge of its zone with each partner zone for one run; a plain refresh brings it back
@@ -72,7 +72,7 @@ Landing verbs, with `--actor <name>`:
 - `ccwuji rereview <reviewed commit> <new commit>`
 - `ccwuji land <commit>`
 - `ccwuji back-out`
-- `ccwuji publish [--no-push]`: with `--no-push`, move the local origin branch only (no push, nothing fetched); JSON `pushed` is true only when this publish's push intent closed done
+- `ccwuji publish [--no-push] [--catch-up]`: with `--no-push`, move the local origin branch only (no push, nothing fetched); JSON `pushed` is true only when this publish's push intent closed done. A remote behind the local origin is `remote-behind` and one diverged from it `remote-diverged` (exit 3, nothing moved, JSON `found` and `expected`); `--catch-up` pushes a remote that is behind, carrying the local origin's unpushed commits
 - `ccwuji after-publish <zone> [--move <zone>]...`
 - `ccwuji publish-hotfix <commit> [--no-push]`: publish one fix whose only parent is origin's tip, proven by the rule's `hotfix` list (`init --require-hotfix <name>[|<name>...]`); a landing in flight stays
 - `ccwuji after-publish --move <zone>...`: after a hotfix, bring each named zone onto the new origin

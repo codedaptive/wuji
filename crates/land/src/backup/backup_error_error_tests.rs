@@ -56,6 +56,7 @@ fn refusals_backup_makes_itself_have_no_source() {
         BackupError::Refused { refname: "refs/wuji-backup/h1/heads/zone/a".to_string(), refusal: PushRefusal::Hook },
         BackupError::OpFailed(record()),
         BackupError::OpRepeated(record()),
+        BackupError::IntentOpen(record()),
     ];
     for refusal in &refusals {
         assert!(refusal.source().is_none(), "{refusal:?}");

@@ -1,5 +1,5 @@
 //! Owned real CLI/Folders/Join/Land/Oplog setup. Reuses the existing isolated Git/process fixture, never a team repo.
-use crate::{json::{check, Report}, bisect_backup::fixture::{Harness, REQUIRE_NONE}, support::{raw, write}};
+use crate::{json::{check, Report}, bisect_backup::fixture::{Harness, NO_RECEIPTS, REQUIRE_NONE}, support::{raw, write}};
 use gitio::{Git, Oid};
 use land::{BatchLandAnswer, PublishAnswer, Squash, ZoneRequests};
 use std::{fs, path::{Path, PathBuf}};
@@ -32,10 +32,27 @@ impl World {
     pub fn b_join(&self, name: &str, edits: &[(&str, &[u8])]) -> Oid {
         let path = self.request("b", name); self.join(&path, "b", name, edits)
     }
+    pub fn lag_join(&self, folder: &Path, zone: &str, name: &str, edits: &[(&str, &[u8])]) -> Oid {
+        let zone_folder = if zone == "core" { &self.s.f.zone } else { &self.b };
+        let path = zone_folder.join(edits[0].0);
+        let original = fs::read(&path).ok();
+        write(zone_folder, edits[0].0, b"join move obstruction\n");
+        let before = self.folder_state(zone_folder);
+        let tip = self.join(folder, zone, name, edits);
+        assert_eq!(self.folder_state(zone_folder), before, "the refused join must leave the folder untouched");
+        if let Some(bytes) = original { fs::write(path, bytes).unwrap(); } else { fs::remove_file(path).unwrap(); }
+        tip
+    }
+    pub fn lag_core(&self, edits: &[(&str, &[u8])]) -> Oid {
+        self.lag_join(&self.s.f.request, "core", "task", edits)
+    }
+    pub fn lag_b_join(&self, name: &str, edits: &[(&str, &[u8])]) -> Oid {
+        let path = self.request("b", name); self.lag_join(&path, "b", name, edits)
+    }
     pub fn publish_squash(&self, squash: &Squash) -> Oid {
         self.s.locked(|| {
-            let land::EvidenceChecked::Done(BatchLandAnswer::Landed { integration }) = land::land_batch_checked(&self.s.f.git, &self.s.refs(), squash, "after-publish-setup", Some(&REQUIRE_NONE)).unwrap() else { panic!("not checked/landed") };
-            assert_eq!(land::publish_with_push_checked(&self.s.f.git, &self.s.refs(), "after-publish-setup", true, Some(&REQUIRE_NONE)).unwrap(), land::CheckedPublish::Done(land::PublishOutcome { answer: PublishAnswer::Published { origin: integration.clone() }, pushed: true }));
+            let land::EvidenceChecked::Done(BatchLandAnswer::Landed { integration }) = land::land_batch_checked_settling(&self.s.f.git, &self.s.refs(), squash, "after-publish-setup", Some(&REQUIRE_NONE), &NO_RECEIPTS).unwrap().answer else { panic!("not checked/landed") };
+            assert_eq!(land::publish_with_push_judged(&self.s.f.git, &self.s.refs(), "after-publish-setup", true, false, Some(&REQUIRE_NONE)).unwrap(), land::PublishJudged::Checked(land::CheckedPublish::Done(land::PublishOutcome { answer: PublishAnswer::Published { origin: integration.clone() }, pushed: true })));
             integration
         })
     }
@@ -49,7 +66,7 @@ impl World {
     /// Land-only completion intentionally leaves the actual zone folders behind for CLI catch-up cases.
     pub fn kit_after(&self) {
         let zone = |name: &str| ZoneRequests { zone: name.into(), requests: vec![] };
-        self.s.locked(|| land::after_publish(&self.s.f.git, &self.s.refs(), &zone("core"), &[zone("b")], "after-publish-setup").unwrap());
+        self.s.locked(|| land::after_publish_settling(&self.s.f.git, &self.s.refs(), &zone("core"), &[zone("b")], "after-publish-setup", &NO_RECEIPTS).unwrap());
     }
     pub fn folder_at(&self, folder: &Path, tip: &Oid, files: &[(&str, &[u8])]) {
         assert_eq!(self.s.f.git.index_tree(folder).unwrap(), self.s.f.git.commit_info(tip).unwrap().tree);

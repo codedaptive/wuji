@@ -36,7 +36,7 @@ fn a_later_real_logged_actor_move_is_named_without_undoing_that_actors_work() {
 }
 
 #[test]
-fn resolve_undo_finishes_its_real_pending_folder_move_first_and_a_refused_move_undoes_nothing() {
+fn resolve_undo_finishes_its_real_pending_folder_move_first_and_a_refused_move_moves_no_ref() {
     let w = World::new(); w.s.f.save_topic();
     let zone = w.s.f.commit(&w.s.f.base, &[("src/file", b"zone conflict\n"), ("sub/keep", b"zone changed keep\n")], "zone conflict\n");
     raw(&w.s.f.git, &["update-ref", ZONE, zone.as_str()]);

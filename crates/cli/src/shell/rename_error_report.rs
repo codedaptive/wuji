@@ -4,17 +4,22 @@
 
 use oplog::{OplogError, RenameError};
 
-use crate::lock::lock_report;
+use crate::lock::scoped_lock_report;
 use crate::report::{failure_report, ExitCode, OutValue, Report};
 
 /// - BothFolders: exit 3 Refused, naming both folders, nothing changed; next: keep the one in use and move the
 ///   other out of the store by hand (SPEC-oplog, step 1). Fields: old_folder and new_folder.
-/// - Lock: lock_report: a lock held by another run is busy, exit 4 (SPEC-cli 01), naming the holder.
+/// - Lock, the rename's own lock not taken in the refs step (oplog::move_old_refs): scoped_lock_report, a lock held
+///   by another run is busy, exit 4 (SPEC-cli 01), naming the holder, its line ending "the old refs were not moved"
+///   rather than "nothing ran", since the folder step and the hook step before it may already have moved things.
 /// - Oplog(Mixed): exit 3 Refused (SPEC-oplog, step 3: a repeat meets the same open op), naming the op as open
 ///   with its refs neither all moved nor all unmoved; next: ask the operator to settle it on its first ref, with
 ///   the log command that shows who moved that ref. Worded for anyone: agent verbs run the move too.
 /// - FolderNotMoved, Io: failure_report (exit 5), naming what failed in the cli's own words (Io adds the disk's
 ///   error text).
+/// - Oplog(Lock), the op log's own lock not taken in the refs step: scoped_lock_report, busy, exit 4, naming the
+///   holder, its line ending "the old refs were not moved" rather than "nothing ran", since the folder step may
+///   already have moved the store folder.
 /// - Every other Oplog: failure_report (exit 5) with the RenameError's own text, so the op log's detail is kept.
 pub(crate) fn rename_error_report(verb: &str, error: &RenameError) -> Report {
     match error {
@@ -33,7 +38,7 @@ pub(crate) fn rename_error_report(verb: &str, error: &RenameError) -> Report {
                 ("new_folder".to_string(), OutValue::Text(new.display().to_string())),
             ],
         },
-        RenameError::Lock(e) => lock_report(verb, e),
+        RenameError::Lock(e) => scoped_lock_report(verb, e, "the old refs were not moved"),
         RenameError::FolderNotMoved { old } => failure_report(
             verb,
             &format!(
@@ -59,6 +64,7 @@ pub(crate) fn rename_error_report(verb: &str, error: &RenameError) -> Report {
                 fields: Vec::new(),
             }
         }
+        RenameError::Oplog(OplogError::Lock(lock)) => scoped_lock_report(verb, lock, "the old refs were not moved"),
         RenameError::Oplog(_) => failure_report(verb, &error.to_string()),
     }
 }

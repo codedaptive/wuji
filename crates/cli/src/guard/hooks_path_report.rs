@@ -10,8 +10,9 @@ const VERB: &str = "guard";
 
 /// - Relative { value }: exit 3 Refused, outcome "refused", lines "core.hooksPath is \"<value>\", not an absolute
 ///   path: ..." (git resolves a relative hooks path in each folder, so one install cannot guard them all) and
-///   "nothing was written", owner "the repository's git config", next unsetting core.hooksPath or setting it to an
-///   absolute path, then `ccwuji guard install --actor <name>`. Fields: none.
+///   "nothing was written", owner "the repository's git config", next setting core.hooksPath to an absolute folder,
+///   then `ccwuji guard install --actor <name> --chain <value>`, so the hooks in the relative folder run as the
+///   chain. Fields: none.
 /// - Git: failure_report, "git could not read core.hooksPath".
 pub fn hooks_path_report(error: &HooksPathError) -> Report {
     match error {
@@ -28,8 +29,10 @@ pub fn hooks_path_report(error: &HooksPathError) -> Report {
                 "nothing was written".to_string(),
             ],
             owner: Some("the repository's git config".to_string()),
-            next: "unset core.hooksPath or set it to an absolute path, then ccwuji guard install --actor <name>"
-                .to_string(),
+            next: format!(
+                "set core.hooksPath to an absolute folder, then ccwuji guard install --actor <name> --chain {}",
+                value.display()
+            ),
             fields: Vec::new(),
         },
         HooksPathError::Git(_) => failure_report(VERB, "git could not read core.hooksPath"),

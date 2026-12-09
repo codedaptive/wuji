@@ -4,6 +4,27 @@ use crate::support::{raw, stdin, write};
 use std::fs;
 use testkit::raw_git;
 
+macro_rules! gone_folder_case {
+    ($name:ident, $zone_folder:expr) => {
+        #[test]
+        fn $name() {
+            let w = World::new(); w.core(&[("src/file", b"published\n")]); let (_, origin) = w.publish();
+            let gone = if $zone_folder { &w.b } else { &w.s.f.request };
+            fs::remove_dir_all(gone).unwrap();
+            let r = w.after(0, "after-published");
+            assert_eq!(r.strings("moved"), &["core", "b"]);
+            assert_eq!(w.tip("core"), origin); assert_eq!(w.tip("b"), origin);
+            w.folder_at(&w.s.f.zone, &origin, &[("src/file", b"published\n")]);
+            if !$zone_folder { w.folder_at(&w.b, &origin, &[("src/file", b"published\n")]); }
+            let listed = raw(&w.s.f.git, &["worktree", "list", "--porcelain"]);
+            assert!(String::from_utf8(listed).unwrap().lines().any(|line| line == format!("worktree {}", gone.display())));
+            assert!(!gone.exists());
+        }
+    };
+}
+gone_folder_case!(gone_request_folder_is_skipped, false);
+gone_folder_case!(gone_zone_folder_is_skipped, true);
+
 #[test]
 fn staged_work_at_a_path_the_published_tip_changes_is_kept_then_clear_and_repeat_finishes() {
     let w = World::new(); w.core(&[("src/file", b"published\n")]); let (_, origin) = w.publish();
@@ -32,7 +53,7 @@ fn staged_work_at_a_path_the_published_tip_changes_is_kept_then_clear_and_repeat
 #[test]
 fn unstaged_untracked_and_unmerged_refusals_preserve_every_byte_leave_other_zones_done_and_repeat() {
     for kind in ["unstaged", "untracked", "unmerged"] {
-        let w = World::new(); w.core(&[("src/file", b"published\n"), ("src/new", b"new upstream\n")]);
+        let w = World::new(); w.lag_core(&[("src/file", b"published\n"), ("src/new", b"new upstream\n")]);
         let (_, origin) = w.publish(); let folder = &w.s.f.zone; let git = w.git(folder);
         let path = if kind == "untracked" { "src/new" } else { "src/file" };
         write(folder, path, b"owner's obstruction\n");

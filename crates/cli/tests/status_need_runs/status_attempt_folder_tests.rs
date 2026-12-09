@@ -11,6 +11,7 @@ use crate::json::check;
 use crate::observe::{before, status_at};
 use crate::support::{raw, setup, write, Fixture, ZONE};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 const WAIT: &str = "wait for the harness to keep or drop the attempts";
 const TRY_2: &str = "refs/heads/try/core/task/2";
@@ -19,7 +20,7 @@ const TRY_2: &str = "refs/heads/try/core/task/2";
 fn attempts(f: &Fixture) -> (PathBuf, PathBuf) {
     let dir = f.root.join("attempts");
     oplog::recover(&f.git, &f.common).unwrap();
-    folders::make_attempts(&setup(&f.git, &dir), "core", "task", &["src".into()], 2).unwrap();
+    folders::make_attempts_waiting(&setup(&f.git, &dir), "core", "task", &["src".into()], 2, Duration::ZERO).unwrap();
     (dir.join("try-1"), dir.join("try-2"))
 }
 

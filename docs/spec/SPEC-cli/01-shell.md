@@ -27,7 +27,8 @@
 - `<git-common-dir>/wuji/config.json`, read with oplog's JSON reader, written by `ccwuji init`:
   {origin_branch, integration_branch, remote, zones: {<zone>: {paths: [...]}}, root_files: [...],
    build_dirs: [...], cap_bytes, floor_bytes, formatter: {command: [...], timeout_seconds} | null,
-   evidence: {land: [...], publish: [...]}, save_refuse: [<pattern>...]} (the last two: ADR 0031).
+   evidence: {land: [...], publish: [...]}, save_refuse: [<pattern>...], receipts: [<pattern>...]} (evidence and
+   save_refuse: ADR 0031; receipts: ADR 0057).
 - `evidence` is the rule of SPEC-land 10. It has no default: without it land and publish refuse. `ccwuji init`
   writes it from repeatable `--require-land <name>` and `--require-publish <name>`, or every list empty from
   `--require-none`. Its optional `hotfix` list (SPEC-land 10 and 11, ADR 0048) comes from repeatable
@@ -53,6 +54,12 @@
   negated.
   Unset, it is the default list in 02; `--save-refuse <pattern>` (repeatable, in order) replaces that list, and
   `--save-refuse-none` empties it (refused with `--save-refuse`, exit 2, naming both, as `--require-none` is).
+- `receipts` (ADR 0057) names files a tool rewrites and proves again after every move, such as check receipts:
+  path patterns read as `save_refuse`'s are. A conflict on a path they match settles to the onto side in every
+  merge Wuji makes (SPEC-join WO-join-1 "Receipts"). Unset, or set empty, no path settles. `--receipts <pattern>`
+  (repeatable, in order) sets it; a repeat of init without it leaves the list as it is. `--receipts-none` empties
+  it (refused with `--receipts`, exit 2, naming both, as `--save-refuse-none` is). The key is written only when
+  set, and an absent key reads as unset.
 - `ccwuji init --origin <branch> --integration <branch> --remote <name> ...`: writes it; repeat with the same
   values changes nothing; different values are refused unless `--replace`. Missing config: every other verb
   refuses with next step `ccwuji init`.
@@ -94,7 +101,12 @@
   own (log takes `--actor` as a filter; WO-cli-5). The rename's refs op, run before every verb that reads the
   store, records the actor `ccwuji` whatever the verb (SPEC-oplog, "The rename's move", step 3).
 - Every verb that moves a ref: take the lock it needs (`join-<zone>`, `land` or `folders`) through oplog with_lock,
-  run recover, then act. A held lock: exit 4, naming the holder and since when.
+  run recover, then act. A held lock: exit 4, naming the holder and since when (`folders` only after its wait,
+  SPEC-oplog WO-oplog-3). The log's own lock `oplog` (ADR 0055), which every verb that writes the log takes last,
+  is the same: held past its short wait, exit 4 in every verb, naming the holder and since when.
+  When a later op of a verb that runs several (join, save, land) meets a held lock, the
+  verb first reports what its earlier ops already moved, as its other late refusals do; "nothing moved" is said
+  only of the refused op.
 
 ## Output
 - Plain text: what happened, then where things stand; the last line is always `next: <one step>`.
@@ -116,7 +128,7 @@
 | 2 | usage or configuration: the command line could not be read, the command ran outside a git repository (not-a-repository), or the config or guard.json it needs is missing (no-config, no-guard-config) or cannot be read (bad-config) |
 | 3 | refused: the text says why, who owns it, what to do (a worktree with no folder record is not-a-folder) |
 | 4 | busy: a lock is held or a landing is in flight; repeat later |
-| 5 | failure: git or the disk failed; nothing half-done is left, repeat is safe |
+| 5 | failure: git or the disk failed; repeat is safe. Nothing half-done is left, except that git failing inside the op log may leave an op's intent open, which the repeat's recover finishes or rolls back (SPEC-oplog) |
 
 ## Operation key
 - `--key` is passed to oplog as the op key. Without it the cli derives one from the verb, the folder and the

@@ -32,7 +32,7 @@ pub const LANDING_GROUP: HelpGroup = HelpGroup {
         HelpEntry { name: "back-out", term: "back-out", line: "put integration back on origin" },
         HelpEntry {
             name: "publish",
-            term: "publish [--no-push]",
+            term: "publish [--no-push] [--catch-up]",
             line: "push integration to origin; with --no-push, move the local origin only",
         },
         HelpEntry {

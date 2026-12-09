@@ -75,9 +75,18 @@ fn killed_between_state_and_op_recovers_and_the_repeat_lands_the_states_commit()
     assert_eq!(closed.iter().map(|record| record.phase).collect::<Vec<_>>(), vec![OpPhase::Failed]);
     assert_eq!(land_batch_checked(&fx.git, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap(), BatchLandAnswer::Landed { integration: merge.clone() });
     assert_eq!(fx.branch("integration"), merge);
+    // recover takes over the killed landing's `oplog` lock and logs the takeover before it fails the open intent.
     assert_eq!(
         phases(&fx),
-        [OpPhase::Intent, OpPhase::Failed, OpPhase::Intent, OpPhase::Done].map(|phase| ("land".to_string(), phase))
+        [
+            ("land", OpPhase::Intent),
+            ("lock-takeover", OpPhase::Intent),
+            ("lock-takeover", OpPhase::Done),
+            ("land", OpPhase::Failed),
+            ("land", OpPhase::Intent),
+            ("land", OpPhase::Done),
+        ]
+        .map(|(kind, phase)| (kind.to_string(), phase))
     );
 }
 

@@ -12,8 +12,8 @@ const HOOKS: [&str; 2] = ["reference-transaction", "pre-push"];
 
 /// Fields in every case: guard_fields(state).
 /// - Any hook Foreign: exit 3 Refused, outcome "foreign-hook", foreign_hook_report's lines (one per foreign hook,
-///   naming `<hooks_dir>/<name>`), owner "the repository's own hooks", next moving the first aside, then
-///   `ccwuji guard install --actor <name>`.
+///   naming `<hooks_dir>/<name>`), owner "the repository's own hooks", next moving the repository's own hooks to
+///   their own folder, then `ccwuji guard install --actor <name> --chain <that folder>`.
 /// - Else in place (guard_in_place against `refs`): guard_installed_report's exit 0 Done, outcome "installed", lines
 ///   (installed in hooks_dir, guarding refs/heads/<integration> and refs/heads/<origin> and pushes to <remote>), no
 ///   owner, next "nothing to do: git now refuses moves of <integration> and <origin> that Wuji did not make".

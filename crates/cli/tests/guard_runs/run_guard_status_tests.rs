@@ -9,7 +9,7 @@
 //! - GuardError::Git: the cli's own words, never gitio's Display text;
 //! - after `ccwuji guard install`, git update-ref, commit and push against integration and origin are refused
 //!   through the installed hook and Wuji's own moves pass (acceptance step 2's checks 1-9; land's
-//!   guard_decide_with_evidence);
+//!   guard_decide_with_packs);
 //! - guard_fixture.rs to install through `ccwuji guard install` instead of land::guard_install.
 
 use std::collections::BTreeMap;
@@ -113,8 +113,9 @@ fn guard_status_of_a_foreign_reference_transaction_is_refused_naming_its_path() 
     assert!(report.strings("lines").contains(&format!(
         "{path} is a hook Wuji did not write; Wuji never overwrites one")), "{}", report.lines());
     assert_eq!(report.text("owner"), "the repository's own hooks");
-    assert_eq!(report.text("next"), format!(
-        "move {path} aside or fold it into your own hook by hand, then ccwuji guard install --actor <name>"));
+    assert_eq!(report.text("next"),
+        "move the repository's own hooks to their own folder, then ccwuji guard install --actor <name> \
+         --chain <that folder>");
     assert_eq!(report.text("reference_transaction"), "foreign");
     assert_eq!(report.text("pre_push"), "missing");
     assert_eq!(fs::read_to_string(&foreign).unwrap(), FOREIGN);

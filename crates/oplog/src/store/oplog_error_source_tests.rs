@@ -1,4 +1,4 @@
-//! source(): the inner io::Error for Io, the GitError for Git, nothing for the rest.
+//! source(): the inner io::Error for Io, the GitError for Git, the LockError for Lock, nothing for the rest.
 
 use std::error::Error;
 use std::io::ErrorKind;
@@ -7,6 +7,7 @@ use std::path::PathBuf;
 use gitio::GitError;
 
 use super::OplogError;
+use crate::locks::{LockError, LockRecord};
 
 #[test]
 fn io_source_is_the_inner_io_error() {
@@ -40,6 +41,28 @@ fn git_source_is_the_git_error() {
 }
 
 #[test]
+fn lock_source_is_the_lock_error() {
+    let holder = LockRecord {
+        pid: 4242,
+        host: "build-1".to_string(),
+        key: "land:zone-a".to_string(),
+        since: 1_700_000_000,
+    };
+    let err = OplogError::Lock(LockError::Held {
+        path: PathBuf::from("/repo/.git/wuji/locks/oplog.lock"),
+        holder: holder.clone(),
+        removed_guards: Vec::new(),
+    });
+    match err.source().and_then(|s| s.downcast_ref::<LockError>()) {
+        Some(LockError::Held { path, holder: got, .. }) => {
+            assert_eq!(path, &PathBuf::from("/repo/.git/wuji/locks/oplog.lock"));
+            assert_eq!(got, &holder);
+        }
+        other => panic!("expected the held LockError: {other:?}"),
+    }
+}
+
+#[test]
 fn malformed_and_mixed_have_no_source() {
     let malformed = OplogError::Malformed {
         line: Some(1),
@@ -64,7 +87,7 @@ fn bad_move_has_no_source() {
 }
 
 #[test]
-fn protect_undo_and_restore_refusals_have_no_source() {
+fn protect_undo_restore_and_step_refusals_have_no_source() {
     let zero = gitio::Oid::parse("0000000000000000000000000000000000000000").unwrap();
     let errs = [
         OplogError::Protected {
@@ -92,6 +115,9 @@ fn protect_undo_and_restore_refusals_have_no_source() {
         },
         OplogError::EvidenceRecord {
             refname: "refs/wuji/evidence/c1/approval".to_string(),
+        },
+        OplogError::StepRefused {
+            why: "paths in the way".to_string(),
         },
     ];
     for err in &errs {

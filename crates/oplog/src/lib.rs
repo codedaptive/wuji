@@ -12,8 +12,9 @@ pub mod trailers;
 pub mod undo;
 
 pub use apply::{
-    apply, apply_with_values, find_done_record, new_op_id, op_label, open_remote_intent, takeover_op, with_lock,
-    ApplyOutcome, HeldLockError, RemoteIntentOutcome, ValuedOutcome, WUJI_OP_ENV,
+    append_op_record, append_valued_record, apply, apply_with_values, find_done_record, new_op_id, op_label,
+    open_remote_intent, takeover_op, with_lock, with_lock_waiting, ApplyOutcome, HeldLockError, RemoteIntentOutcome,
+    ValuedOutcome, WUJI_OP_ENV,
 };
 pub use change_id::{new_change_id, ChangeId, ChangeIdError};
 pub use history::{history, history_matches, HistoryFilter};
@@ -27,10 +28,9 @@ pub use recover::{
 };
 pub use rename::{move_old_refs, move_store_folder, FolderMoved, RenameError};
 pub use store::{
-    append_op_record, append_valued_record, close_record, encode_marked_record, intent_record, oplog_path,
-    parse_json, parse_json_string, read_marked_log, read_op_log, read_ref_value, read_valued_log, unix_now,
-    write_json_string, JsonError, JsonValue, MarkedLog, MarkedRecord, Op, OpLog, OpPhase, OpRecord, OpResult,
-    OplogError, RefMove, ValuedLog, ValuedRecord,
+    close_record, encode_marked_record, intent_record, oplog_path, parse_json, parse_json_string, read_marked_log,
+    read_op_log, read_ref_value, read_valued_log, unix_now, write_json_string, JsonError, JsonValue, MarkedLog,
+    MarkedRecord, Op, OpLog, OpPhase, OpRecord, OpResult, OplogError, RefMove, ValuedLog, ValuedRecord,
 };
 pub use trailers::{
     pick_wuji_trailers, read_wuji_trailers, squash_of_pair, squash_of_value, trailer_value, wuji_trailer_pairs,

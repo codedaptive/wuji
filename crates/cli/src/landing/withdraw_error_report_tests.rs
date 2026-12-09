@@ -1,5 +1,6 @@
 //! withdraw_error_report: every WithdrawError variant in the cli's own words, none of land's, gitio's or oplog's
-//! texts; Published and Landing refused with nothing moved and their next steps.
+//! Display texts (an op log git failure names git's args, exit code and first stderr line); Published and Landing
+//! refused with nothing moved and their next steps.
 
 use std::path::PathBuf;
 
@@ -26,6 +27,15 @@ fn record(phase: OpPhase) -> OpRecord {
         moves: Vec::new(),
         result: Some(OpResult::Moved),
     }
+}
+
+fn protected(new: &str) -> WithdrawError {
+    WithdrawError::Oplog(OplogError::Protected {
+        refname: "refs/heads/main".to_string(),
+        current: Some(Oid::parse(A).unwrap()),
+        new: Oid::parse(new).unwrap(),
+        by: "the publish guard".to_string(),
+    })
 }
 
 fn refused(lines: &[&str], owner: &str, next: &str) -> Report {
@@ -73,6 +83,38 @@ fn each_error_is_its_report() {
         (
             WithdrawError::Oplog(OplogError::Malformed { line: Some(3), reason: "oplog text".to_string() }),
             failed("the op log could not be read or written"),
+        ),
+        (
+            WithdrawError::Oplog(OplogError::Git(GitError {
+                args: vec!["update-ref".to_string(), "--stdin".to_string()],
+                code: Some(128),
+                stderr: "fatal: cannot lock ref 'refs/heads/x'\n".to_string(),
+            })),
+            Report {
+                lines: vec![
+                    "git failed inside the op log".to_string(),
+                    "git update-ref --stdin exited 128: fatal: cannot lock ref 'refs/heads/x'".to_string(),
+                ],
+                ..failed("")
+            },
+        ),
+        (
+            protected(B),
+            refused(
+                &["refs/heads/main is protected by the publish guard: moving it from \
+                   1111111111111111111111111111111111111111 to 2222222222222222222222222222222222222222 is not a \
+                   fast-forward, so nothing moved"],
+                "whoever publishes this repository",
+                "find what moved refs/heads/main with ccwuji log --ref refs/heads/main, then repeat",
+            ),
+        ),
+        (
+            protected(&"0".repeat(40)),
+            refused(
+                &["refs/heads/main is protected by the publish guard: deleting it is refused"],
+                "whoever publishes this repository",
+                "find what moved refs/heads/main with ccwuji log --ref refs/heads/main, then repeat",
+            ),
         ),
         (
             WithdrawError::State(LandingStateError::Read {

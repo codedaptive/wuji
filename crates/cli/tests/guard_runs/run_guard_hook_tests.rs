@@ -1,5 +1,5 @@
 //! run_guard_hook: hook input that is not UTF-8 is refused (exit 3) by run_guard_hook's read of its input, before
-//! land::guard_decide_with_hotfix, with no ref moved. With WUJI_OP set and the op log unreadable (its path a
+//! land::guard_decide_with_packs, with no ref moved. With WUJI_OP set and the op log unreadable (its path a
 //! directory), a reference-transaction committed or aborted is let through (exit 0, nothing printed) without reading
 //! the op log, and a prepared one, guarded line or not, fails on the op log (exit 5), with no ref moved.
 //! Each test runs the ccwuji binary with the hook's words and input, as git would, in a

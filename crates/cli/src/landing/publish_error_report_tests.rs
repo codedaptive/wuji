@@ -1,14 +1,16 @@
 //! publish_error_report: every PublishError variant in the cli's own words, as "publish", and each PushRefusal's
-//! reason.
+//! reason; a git failure inside the op log names git's args, exit code and first stderr line; a held op log lock is
+//! busy naming its holder, and that an earlier step of this publish may already have run, whether bare or inside a
+//! land error.
 
 use std::path::PathBuf;
 
 use gitio::{GitError, Oid, PushRefusal};
 use land::{LandError, LandRefs, LandingStateError, PublishError, SquashError};
-use oplog::{OpPhase, OplogError};
+use oplog::{LockError, LockRecord, OpPhase, OplogError};
 
 use super::publish_error_report;
-use crate::report::{ExitCode, Report};
+use crate::report::{ExitCode, OutValue, Report};
 
 fn refs() -> LandRefs {
     LandRefs {
@@ -103,6 +105,26 @@ fn git_and_oplog_are_failures_in_the_clis_words() {
     );
     let oplog = PublishError::Oplog(OplogError::Malformed { line: None, reason: "oplog text".to_string() });
     assert_eq!(publish_error_report(&oplog, &refs()), failed("the op log could not be written"));
+    let oplog_git = PublishError::Oplog(OplogError::Git(GitError {
+        args: vec!["update-ref".to_string(), "--stdin".to_string()],
+        code: Some(128),
+        stderr: "fatal: cannot lock ref 'refs/heads/main'\nmore\n".to_string(),
+    }));
+    assert_eq!(
+        publish_error_report(&oplog_git, &refs()),
+        Report {
+            verb: "publish".to_string(),
+            exit: ExitCode::Failure,
+            outcome: "failed".to_string(),
+            lines: vec![
+                "git failed inside the op log".to_string(),
+                "git update-ref --stdin exited 128: fatal: cannot lock ref 'refs/heads/main'".to_string(),
+            ],
+            owner: None,
+            next: "repeat the same command".to_string(),
+            fields: Vec::new(),
+        }
+    );
 }
 
 #[test]
@@ -157,5 +179,47 @@ fn a_push_intent_names_its_op_id_and_says_open_or_already_done() {
     for (phase, expected) in [(OpPhase::Intent, open), (OpPhase::Done, done)] {
         let error = PublishError::PushIntent { op_id: "op-3".to_string(), phase };
         assert_eq!(publish_error_report(&error, &refs()), expected, "{phase:?}");
+    }
+}
+
+fn held_op_log_lock() -> OplogError {
+    OplogError::Lock(LockError::Held {
+        path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
+        holder: LockRecord {
+            pid: 4242,
+            host: "build-7".to_string(),
+            key: "join-a1b2".to_string(),
+            since: 1_763_100_000,
+        },
+        removed_guards: Vec::new(),
+    })
+}
+
+#[test]
+fn a_held_op_log_lock_bare_or_inside_a_land_error_is_busy_naming_its_holder() {
+    let expected = Report {
+        verb: "publish".to_string(),
+        exit: ExitCode::Busy,
+        outcome: "busy".to_string(),
+        lines: vec!["the lock /r/.git/wuji/locks/oplog.lock is held by pid 4242 on build-7 for op join-a1b2 since \
+                     1763100000 (unix seconds); an earlier step of this publish may already have run"
+            .to_string()],
+        owner: Some("pid 4242 on build-7".to_string()),
+        next: "repeat the same command later".to_string(),
+        fields: vec![
+            ("holder_pid".to_string(), OutValue::Number(4242)),
+            ("holder_host".to_string(), OutValue::Text("build-7".to_string())),
+            ("holder_key".to_string(), OutValue::Text("join-a1b2".to_string())),
+            ("since".to_string(), OutValue::Number(1_763_100_000)),
+        ],
+    };
+    let shown = held_op_log_lock().to_string();
+    for (case, error) in [
+        ("Oplog", PublishError::Oplog(held_op_log_lock())),
+        ("Land(Oplog)", PublishError::Land(LandError::Oplog(held_op_log_lock()))),
+    ] {
+        let report = publish_error_report(&error, &refs());
+        assert_eq!(report, expected, "{case}");
+        assert!(!format!("{report:?}").contains(&shown), "{case}: {report:?}");
     }
 }

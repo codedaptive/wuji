@@ -6,10 +6,13 @@
 //! - a conflict at the first listed commit stops at start, the tip replayed so far, with the rest of the commits
 //!   remaining.
 
+use crate::accumulate_paths::accumulate_paths;
 use crate::map_steps::map_steps;
+use crate::receipts::Receipts;
 use crate::remembering::Remembering;
 use crate::replay_commit::replay_commit;
 use crate::replay_git::ReplayGit;
+use crate::settled::Settled;
 use crate::{JoinError, MappedReplay};
 use gitio::Oid;
 
@@ -18,14 +21,23 @@ use gitio::Oid;
 /// last commit (`start` for an empty list or when every commit dropped), with each commit mapped to the running tip
 /// after it. At the first conflict it stops: the conflicted commit, the tip replayed before it, the commits after
 /// it, and the conflicted tree and files, with only the commits before it mapped. `remembering` is passed to each
-/// replay_commit: On fills conflicted paths from the remembered-resolutions store first. Writes objects (and reads the
-/// store when On); moves no ref.
+/// replay_commit: On fills conflicted paths from the remembered-resolutions store first. `receipts` is passed to each
+/// replay_commit, which settles the matched conflicted paths to the running tip's side before that; the answer lists
+/// every path settled, each once, in the order first settled. Writes objects (and reads the store when On); moves no
+/// ref.
 pub(crate) fn replay_commits(
     git: &impl ReplayGit,
     onto: &Oid,
     start: &Oid,
     commits: &[Oid],
     remembering: Remembering,
-) -> Result<MappedReplay, JoinError> {
-    map_steps(start, commits, |running, commit| replay_commit(git, onto, running, commit, remembering))
+    receipts: &Receipts,
+) -> Result<Settled<MappedReplay>, JoinError> {
+    let mut settled = Vec::new();
+    let answer = map_steps(start, commits, |running, commit| {
+        let step = replay_commit(git, onto, running, commit, remembering, receipts)?;
+        settled = accumulate_paths(&settled, &step.settled);
+        Ok(step.answer)
+    })?;
+    Ok(Settled { answer, settled })
 }

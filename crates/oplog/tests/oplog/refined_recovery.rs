@@ -29,7 +29,7 @@ fn recovery_with_no_ref_at_new_closes_failed_even_when_a_ref_is_not_at_old() {
     assert_closes(&f, &op, OpPhase::Failed, OpResult::NotMoved { refs: vec![
         ("refs/wuji/a".into(), Some(f.objects[0].clone())),
         ("refs/wuji/b".into(), Some(f.objects[2].clone())),
-    ] });
+    ] }, true);
     assert_eq!(refs(&f), before);
 }
 
@@ -47,7 +47,7 @@ fn unchanged_moves_at_new_cannot_turn_a_never_run_transaction_into_a_mix() {
         ("refs/wuji/b".into(), Some(f.objects[2].clone())),
         ("refs/wuji/unchanged".into(), Some(f.objects[0].clone())),
         ("refs/wuji/absent-delete".into(), None),
-    ] });
+    ] }, false);
 }
 
 #[test]
@@ -64,7 +64,7 @@ fn unchanged_moves_holding_foreign_values_do_not_prevent_failed_recovery() {
         ("refs/wuji/b".into(), Some(f.objects[0].clone())),
         ("refs/wuji/unchanged".into(), Some(f.objects[2].clone())),
         ("refs/wuji/absent-delete".into(), Some(f.objects[2].clone())),
-    ] });
+    ] }, false);
 }
 
 #[test]
@@ -79,7 +79,7 @@ fn all_changing_moves_at_new_close_done_despite_foreign_unchanged_moves() {
         set_ref(&f.git, name, &f.objects[2]);
     }
     append_op_record(&f.common, &intent_record(&op)).unwrap();
-    assert_closes(&f, &op, OpPhase::Done, OpResult::Moved);
+    assert_closes(&f, &op, OpPhase::Done, OpResult::Moved, false);
 }
 
 #[test]
@@ -121,7 +121,7 @@ fn all_unchanged_moves_close_done_even_when_their_actual_values_are_foreign() {
         set_ref(&f.git, name, &f.objects[2]);
     }
     append_op_record(&f.common, &intent_record(&op)).unwrap();
-    assert_closes(&f, &op, OpPhase::Done, OpResult::Moved);
+    assert_closes(&f, &op, OpPhase::Done, OpResult::Moved, false);
 }
 
 fn add_noop_moves(f: &Fixture, op: &mut Op) {
@@ -135,7 +135,7 @@ fn add_noop_moves(f: &Fixture, op: &mut Op) {
     });
 }
 
-fn assert_closes(f: &Fixture, op: &Op, phase: OpPhase, result: OpResult) {
+fn assert_closes(f: &Fixture, op: &Op, phase: OpPhase, result: OpResult, takeover: bool) {
     let before = refs(f);
     let closed = recover(&f.git, &f.common).unwrap();
     assert_eq!(closed.len(), 1);
@@ -146,7 +146,21 @@ fn assert_closes(f: &Fixture, op: &Op, phase: OpPhase, result: OpResult) {
     assert_eq!(closed[0].moves, op.moves);
     let log = read_op_log(&f.common).unwrap();
     assert!(log.torn_lines.is_empty());
-    assert_eq!(log.records, vec![intent_record(op), closed[0].clone()]);
+    if takeover {
+        assert_eq!(log.records.len(), 4);
+        assert_eq!(log.records[0], intent_record(op));
+        for (record, phase) in log.records[1..3].iter().zip([OpPhase::Intent, OpPhase::Done]) {
+            assert_eq!(record.phase, phase);
+            assert_eq!(record.kind, "lock-takeover");
+            assert!(record.moves.is_empty());
+            assert!(record.reason.contains(&op.key));
+        }
+        assert_eq!(log.records[1].op_id, log.records[2].op_id);
+        assert_eq!(log.records[2].result, Some(OpResult::Moved));
+        assert_eq!(log.records[3], closed[0]);
+    } else {
+        assert_eq!(log.records, vec![intent_record(op), closed[0].clone()]);
+    }
     let bytes = fs::read(oplog_path(&f.common)).unwrap();
     assert!(recover(&f.git, &f.common).unwrap().is_empty());
     assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), bytes);

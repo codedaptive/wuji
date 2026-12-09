@@ -1,12 +1,14 @@
-//! landing: land a squash on integration under the repository's evidence rule (land_batch_checked: further squashes
+//! landing: land a squash on integration under the repository's evidence rule (land_batch_checked, or
+//! land_batch_checked_settling to settle receipt paths: further squashes
 //! append as the batch's next members), commit named paths of the integration folder onto it
 //! (commit_files_with_commit_hooks, with the pre-commit and commit-msg hooks run), back it out (back_out, or
 //! back_out_batch for the batch answer: the whole batch goes) and publish it under that rule (publish_checked and
 //! publish_with_push_checked: one push for the batch, carrying the batch's evidence refs), with the landing state
 //! `<common>/wuji/landing.json` that land_batch_with and commit_files_with_commit_hooks write before their ops and
-//! back_out and publish_with_gate read, and would_merge_with (a squash and further squashes merged in order onto
-//! integration, as successive landings would), read_landing_status (the landing in flight and whether its publish
-//! push intent is open, for status) and read_landing_batch (the batch's members in landing order).
+//! back_out and publish_with_gate read, and would_merge_with, or would_merge_with_settling (a squash and further
+//! squashes merged in order onto integration, as successive landings would), read_landing_status (the landing in
+//! flight and whether its publish push intent is open, for status) and read_landing_batch (the batch's members in
+//! landing order).
 //! Past 150 lines: this is the folder's bridge, one line per file it declares or exports.
 
 mod advance_origin;
@@ -31,8 +33,10 @@ mod decide_commit_files;
 mod decide_landing;
 mod decide_publish;
 mod decide_refused_push;
+mod decide_remote_stand;
 mod decode_landing_state;
 mod encode_landing_state;
+mod evidence_gate;
 mod evidence_pushes;
 mod fetch_evidence;
 mod fetch_origin;
@@ -43,7 +47,10 @@ mod hooked_commit_files_commit_error_from;
 mod hooked_commit_files_commit_error_from_failure;
 mod integration_op;
 mod is_fast_forward;
+mod judge_remote;
+mod judging;
 mod land_batch_checked;
+mod land_batch_checked_settling;
 mod land_batch_with;
 mod land_error;
 mod land_error_display;
@@ -72,20 +79,24 @@ mod publish_error;
 mod publish_error_display;
 mod publish_error_source;
 mod publish_gate;
+mod publish_judged;
 mod publish_outcome;
 mod publish_push_key;
 mod publish_push_op;
 mod publish_step;
 mod publish_with_gate;
 mod publish_with_push_checked;
+mod publish_with_push_judged;
 mod push_intent_close;
 mod push_intent_state;
+mod push_key_moves_to;
 mod push_landed;
 mod push_landing;
 mod push_moving;
 mod push_refusal;
 mod push_result;
 mod read_commit_files_start;
+mod read_judged_remote;
 mod read_landing_batch;
 mod read_landing_state;
 mod read_landing_status;
@@ -93,12 +104,14 @@ mod read_push_intent;
 mod read_resolved_landing_state;
 mod record_integration_commit;
 mod remote_origin;
+mod remote_stand;
 mod remove_landing_state;
 mod resolve_landing_state;
 mod settle_push_intent;
 mod squash_zone;
 mod would_merge_step;
 mod would_merge_with;
+mod would_merge_with_settling;
 mod would_merge_with_answer;
 mod write_landing_state;
 mod zone_in_batch;
@@ -119,6 +132,8 @@ mod decide_landing_tests;
 mod decide_publish_tests;
 #[cfg(test)]
 mod decide_refused_push_tests;
+#[cfg(test)]
+mod decide_remote_stand_tests;
 #[cfg(test)]
 mod decode_landing_state_tests;
 #[cfg(test)]
@@ -160,6 +175,8 @@ mod publish_push_key_tests;
 #[cfg(test)]
 mod push_intent_close_tests;
 #[cfg(test)]
+mod push_key_moves_to_tests;
+#[cfg(test)]
 mod push_refusal_tests;
 #[cfg(test)]
 mod resolve_landing_state_tests;
@@ -180,6 +197,7 @@ pub use commit_files_error::CommitFilesError;
 pub use commit_files_with_commit_hooks::commit_files_with_commit_hooks;
 pub use hooked_commit_files_commit_error::HookedCommitFilesCommitError;
 pub use land_batch_checked::land_batch_checked;
+pub use land_batch_checked_settling::land_batch_checked_settling;
 pub use land_error::LandError;
 pub use landing_state_error::LandingStateError;
 pub use landing_status::LandingStatus;
@@ -187,25 +205,30 @@ pub use open_push_intent::OpenPushIntent;
 pub use publish_answer::PublishAnswer;
 pub use publish_checked::publish_checked;
 pub use publish_error::PublishError;
+pub use publish_judged::PublishJudged;
 pub use publish_outcome::PublishOutcome;
 pub use publish_with_push_checked::publish_with_push_checked;
+pub use publish_with_push_judged::publish_with_push_judged;
 pub use read_landing_batch::read_landing_batch;
 pub use read_landing_status::read_landing_status;
 pub use would_merge_with::would_merge_with;
+pub use would_merge_with_settling::would_merge_with_settling;
 pub use would_merge_with_answer::WouldMergeWith;
 
 pub(crate) use advance_origin::advance_origin;
 pub(crate) use back_out_onto::back_out_onto;
+pub(crate) use back_out_step::BackOutStep;
 pub(crate) use batch_members::batch_members;
 pub(crate) use commit_files_start::CommitFilesStart;
-pub(crate) use back_out_step::BackOutStep;
 pub(crate) use decide_back_out::decide_back_out;
 pub(crate) use decide_commit_files::decide_commit_files;
 pub(crate) use decide_landing::decide_landing;
 pub(crate) use decide_publish::decide_publish;
 pub(crate) use decide_refused_push::decide_refused_push;
+pub(crate) use decide_remote_stand::decide_remote_stand;
 pub(crate) use decode_landing_state::decode_landing_state;
 pub(crate) use encode_landing_state::encode_landing_state;
+pub(crate) use evidence_gate::evidence_gate;
 pub(crate) use evidence_pushes::evidence_pushes;
 pub(crate) use fetch_evidence::fetch_evidence;
 pub(crate) use fetch_origin::fetch_origin;
@@ -213,6 +236,8 @@ pub(crate) use finish_publish::finish_publish;
 pub(crate) use first_evidence_gap::first_evidence_gap;
 pub(crate) use integration_op::integration_op;
 pub(crate) use is_fast_forward::is_fast_forward;
+pub(crate) use judge_remote::judge_remote;
+pub(crate) use judging::Judging;
 pub(crate) use land_batch_with::land_batch_with;
 pub(crate) use landing_applied::landing_applied;
 pub(crate) use landing_member::LandingMember;
@@ -231,17 +256,20 @@ pub(crate) use publish_step::PublishStep;
 pub(crate) use publish_with_gate::publish_with_gate;
 pub(crate) use push_intent_close::push_intent_close;
 pub(crate) use push_intent_state::PushIntentState;
+pub(crate) use push_key_moves_to::push_key_moves_to;
 pub(crate) use push_landed::push_landed;
 pub(crate) use push_landing::push_landing;
 pub(crate) use push_moving::push_moving;
 pub(crate) use push_refusal::push_refusal;
 pub(crate) use push_result::PushResult;
 pub(crate) use read_commit_files_start::read_commit_files_start;
+pub(crate) use read_judged_remote::read_judged_remote;
 pub(crate) use read_landing_state::read_landing_state;
 pub(crate) use read_push_intent::read_push_intent;
 pub(crate) use read_resolved_landing_state::read_resolved_landing_state;
 pub(crate) use record_integration_commit::record_integration_commit;
 pub(crate) use remote_origin::remote_origin;
+pub(crate) use remote_stand::RemoteStand;
 pub(crate) use remove_landing_state::remove_landing_state;
 pub(crate) use resolve_landing_state::resolve_landing_state;
 pub(crate) use settle_push_intent::settle_push_intent;

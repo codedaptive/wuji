@@ -1,5 +1,6 @@
-//! join_refusal_report: each refusal the caller can act on is exit 3 with its owner and next step; the rest are
-//! failures. The expected lines are join's own refusal texts; the Protected line wraps oplog's text, pinned by prefix.
+//! join_refusal_report: each refusal the caller can act on is exit 3 with its owner and next step; a held op log lock
+//! is busy (exit 4) naming its holder; the rest are failures. The expected lines are join's own refusal texts; the
+//! Protected line wraps oplog's text, pinned by prefix.
 //! Unit tests: the errors are built as data; their lines come from join's exported, pure Display impls,
 //! and report::failure_report is used directly.
 
@@ -8,9 +9,10 @@ use std::path::PathBuf;
 
 use ::join::{JoinError, JoinRunError};
 use gitio::Oid;
+use oplog::{LockError, LockRecord, OplogError};
 
 use super::join_refusal_report;
-use crate::report::{ExitCode, Report};
+use crate::report::{ExitCode, OutValue, Report};
 
 const COMMIT: &str = "1111111111111111111111111111111111111111";
 
@@ -218,4 +220,41 @@ fn a_state_write_error_is_a_failure_naming_it() {
             fields: Vec::new(),
         }
     );
+}
+
+fn held_lock() -> OplogError {
+    OplogError::Lock(LockError::Held {
+        path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
+        holder: LockRecord { pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 },
+        removed_guards: Vec::new(),
+    })
+}
+
+#[test]
+fn a_held_op_log_lock_is_busy_naming_its_holder_after_the_preceding_move() {
+    let error = JoinRunError::Oplog(held_lock());
+    let report = join_refusal_report(&error, Some("the snapshot ref moved as the work was saved first"));
+    assert_eq!(
+        report,
+        Report {
+            verb: "join".to_string(),
+            exit: ExitCode::Busy,
+            outcome: "busy".to_string(),
+            lines: vec![
+                "the snapshot ref moved as the work was saved first".to_string(),
+                "the lock /r/.git/wuji/locks/oplog.lock is held by pid 4242 on build-7 for op join-a1b2 since \
+                 1763100000 (unix seconds); nothing ran"
+                    .to_string(),
+            ],
+            owner: Some("pid 4242 on build-7".to_string()),
+            next: "repeat the same command later".to_string(),
+            fields: vec![
+                ("holder_pid".to_string(), OutValue::Number(4242)),
+                ("holder_host".to_string(), OutValue::Text("build-7".to_string())),
+                ("holder_key".to_string(), OutValue::Text("join-a1b2".to_string())),
+                ("since".to_string(), OutValue::Number(1_763_100_000)),
+            ],
+        }
+    );
+    assert!(!format!("{report:?}").contains(&held_lock().to_string()));
 }

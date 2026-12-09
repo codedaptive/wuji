@@ -3,7 +3,7 @@
 
 use land::{evidence_items_text, LandRefs};
 
-use super::{EvidenceRefusal, NO_RULE_NEXT, NO_RULE_SET};
+use super::{evidence_names_text, EvidenceRefusal, NO_RULE_NEXT, NO_RULE_SET};
 use crate::report::{ExitCode, OutValue, Report};
 
 /// Who sets the config's rule, as the config refusal names them.
@@ -11,8 +11,8 @@ const RULE_OWNER: &str = "whoever sets up Wuji in this repository";
 
 /// `publish` is None for `ccwuji land`, and Some(push) for `ccwuji publish`, push false under --no-push; a publish
 /// report also ends its fields with `pushed`, false, since nothing was pushed. Missing items read in lines and next
-/// through land::evidence_items_text; when any item has '|', next names them in place of "each" or "them". Field
-/// `missing` keeps the items as written. Every refusal is exit 3 (Refused):
+/// through land::evidence_items_text; when any item has '|', next names them that way (evidence_names_text) in place
+/// of "each" or "them". Field `missing` keeps the items as written. Every refusal is exit 3 (Refused):
 /// - NoRule: outcome "no-evidence-rule", NO_RULE_SET then that nothing was landed (or published); next NO_RULE_NEXT;
 ///   no fields beyond publish's `pushed`.
 /// - EvidenceMissing: outcome "evidence-missing", the commit and its missing items, and that nothing was landed with
@@ -47,7 +47,7 @@ pub(crate) fn evidence_refusal_report(refusal: &EvidenceRefusal, publish: Option
             owner: Some(format!("whoever proves and reviews {commit}")),
             next: format!(
                 "record {} with ccwuji evidence add <name> {commit} --actor <name> once it is proven, then {}",
-                which(names, "each"),
+                evidence_names_text(names).unwrap_or_else(|| "each".to_string()),
                 repeat(commit.to_string())
             ),
             fields: vec![("commit".to_string(), OutValue::Text(commit.to_string())), missing(names)],
@@ -71,7 +71,7 @@ pub(crate) fn evidence_refusal_report(refusal: &EvidenceRefusal, publish: Option
                 next: format!(
                     "record {} with ccwuji evidence add <name> {found} --actor <name> once it is proven, or ask \
                      whoever pushed it, then {} again",
-                    which(names, "them"),
+                    evidence_names_text(names).unwrap_or_else(|| "them".to_string()),
                     repeat(found.to_string())
                 ),
                 fields: vec![("found".to_string(), OutValue::Text(found.to_string())), missing(names)],
@@ -100,9 +100,4 @@ fn refused(verb: &str) -> Report {
 
 fn missing(names: &[String]) -> (String, OutValue) {
     ("missing".to_string(), OutValue::Texts(names.to_vec()))
-}
-
-/// What next records: `plain` for a list of plain names, else the items as land::evidence_items_text reads them.
-fn which(names: &[String], plain: &str) -> String {
-    if names.iter().any(|name| name.contains('|')) { evidence_items_text(names) } else { plain.to_string() }
 }

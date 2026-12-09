@@ -72,7 +72,7 @@ reviews, then records that it did, and Wuji refuses to move the protected branch
 
 ## Where it is checked
 - **The checked entries.** `land_batch_checked` answers `EvidenceChecked<T>::{Done(T) | NoRule | EvidenceMissing
-  {commit, names}}`; `publish_checked` and `publish_with_push_checked` (push on or off) answer
+  {commit, names}}`; `publish_with_push_judged` (push on or off) answers, inside its `Checked` (04),
   `CheckedPublish<T>::{Done(T) | NoRule | EvidenceMissing {commit, names} | OriginUnevidenced {found, names}}`.
   Each takes `rule: Option<&EvidenceRule>`: None (no `evidence` key) is NoRule before anything is read. `names` are
   the items that do not hold, as written, in the rule's order (a "missing name" below is such an item). cli calls
@@ -80,7 +80,7 @@ reviews, then records that it did, and Wuji refuses to move the protected branch
 - land_batch_checked (03): after Repeat and Resume are decided and before any write, a squash missing a `land` name is
   refused: `EvidenceMissing {commit, names}`, nothing written. Repeat and Resume are not re-checked: they finish a
   landing already allowed.
-- publish_checked and publish_with_push_checked (04): before step 1 (before step 2 with push off), the batch tip
+- publish_with_push_judged (04): before step 1 (before step 2 with push off), the batch tip
   missing a `publish` name, or a member squash missing a `land` name, is refused: `EvidenceMissing` for the first commit lacking any (the tip's `publish`
   names first, then each member's `land` names in landing order), nothing pushed, nothing moved, no push intent
   opened. A repeat that finds its push intent open and the push

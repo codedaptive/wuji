@@ -6,8 +6,8 @@ use crate::join_read::JoinRead;
 
 /// Zone refs only move forward, so the merge base is the request's fork point. The rules, in this order:
 /// fork is the request tip -> Joined (so equal tips are Joined); fork is the zone tip -> FastForward from
-/// the zone tip to the request tip; any other fork -> Replay onto the zone tip from that fork; no fork ->
-/// Unrelated.
+/// the zone tip to the request tip; any other fork -> Replay onto the zone tip with that fork as its base
+/// (join_recording may start the replay later, at the record's base); no fork -> Unrelated.
 pub(crate) fn decide_join(read: &JoinRead) -> JoinDecision {
     match &read.fork {
         Some(fork) if *fork == read.request_tip => JoinDecision::Joined,

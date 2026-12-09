@@ -81,12 +81,12 @@ pub fn publish_hotfix_checked(
         if let Some(caught_up) = remote_step(&run, rule, hotfix_names)? {
             return Ok(caught_up);
         }
-    } else if let PushIntentState::Open { op_id } = read_push_intent(&common, refs, &origin, hotfix)? {
+    } else if let PushIntentState::Open { op_id } = read_push_intent(&common, refs, hotfix)? {
         return Err(PublishError::PushIntent { op_id, phase: OpPhase::Intent });
     }
     let op = hotfix_op(KIND, refs, &origin, hotfix, follows, &change_id, new_op_id(), actor, unix_now());
     apply_hotfix_op(&run, &op)?;
-    let pushed = read_push_intent(&common, refs, &origin, hotfix)? == PushIntentState::Done;
+    let pushed = read_push_intent(&common, refs, hotfix)? == PushIntentState::Done;
     Ok(CheckedPublish::Done(HotfixOutcome::Published { origin: hotfix.clone(), integration_followed: follows, pushed }))
 }
 
@@ -102,7 +102,7 @@ fn remote_step(
 ) -> Result<Option<CheckedPublish<HotfixOutcome>>, PublishError> {
     let remote = remote_origin(run.git, run.refs)?;
     let landed = push_landed(run.git, run.refs, remote.as_ref(), run.origin, run.hotfix)?;
-    settle_push_intent(run.common, run.refs, run.origin, run.hotfix, remote.as_ref(), landed)?;
+    settle_push_intent(run.common, run.refs, run.hotfix, remote.as_ref(), landed)?;
     let result = match remote {
         _ if landed => PushResult::Pushed,
         None => {
@@ -113,18 +113,20 @@ fn remote_step(
         }
         Some(at) if at == *run.origin => {
             let evidence = evidence_pushes(run.git, [run.hotfix]).map_err(PublishError::Git)?;
-            push_moving(run.git, run.common, run.refs, run.origin, run.hotfix, run.change_id, evidence, run.actor)?
+            let (git, common, refs, origin) = (run.git, run.common, run.refs, run.origin);
+            push_moving(git, common, refs, origin, Some(origin), false, run.hotfix, run.change_id, evidence, run.actor)?
         }
         Some(_) => PushResult::Moved,
     };
     Ok(match result {
         PushResult::Pushed => None,
-        PushResult::Moved => Some(catch_up_origin(run, rule, hotfix_names)?),
+        // push_moving does not judge here (judge false), so it never answers Stood.
+        PushResult::Moved | PushResult::Stood(_) => Some(catch_up_origin(run, rule, hotfix_names)?),
     })
 }
 
-/// The repeat: the local origin already at the hotfix. pushed reads the push intent for the hotfix's one parent (the
-/// origin it was published onto) to the hotfix; a hotfix without exactly one parent has none.
+/// The repeat: the local origin already at the hotfix. pushed reads the push intent to the hotfix (from its one
+/// parent, the origin it was published onto); a hotfix without exactly one parent has none.
 fn repeated(
     common: &Path,
     refs: &LandRefs,
@@ -133,7 +135,7 @@ fn repeated(
     integration: &Oid,
 ) -> Result<CheckedPublish<HotfixOutcome>, PublishError> {
     let pushed = match parents {
-        [parent] => read_push_intent(common, refs, parent, hotfix)? == PushIntentState::Done,
+        [_] => read_push_intent(common, refs, hotfix)? == PushIntentState::Done,
         _ => false,
     };
     let integration_followed = integration == hotfix;

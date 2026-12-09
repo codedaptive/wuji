@@ -1,9 +1,10 @@
-//! `ccwuji after-publish`: its words, land's zone moves and refusals in the cli's own words, its report, and its
-//! runner, which brings each named zone's folder to its zone branch's tip through zone_folder_move.
+//! `ccwuji after-publish`: its words, land's zone moves, the receipt paths each move settled and land's refusals in
+//! the cli's own words, its report, and its runner, which under the zones' join locks brings each named zone's folder
+//! to its zone branch's tip through zone_folder_move, and leaves out a zone whose join lock is held.
 
 mod after_publish_args;
 mod after_publish_error_report;
-mod after_publish_folder;
+mod after_publish_next;
 mod after_publish_failure;
 mod after_publish_report;
 mod named_zone;
@@ -11,6 +12,8 @@ mod parse_after_publish_args;
 mod read_named_zones;
 mod repeat_command;
 mod run_after_publish;
+mod with_zone_settled;
+mod zone_held_line;
 mod zone_move_lines;
 
 #[cfg(test)]
@@ -24,16 +27,22 @@ mod parse_after_publish_args_tests;
 #[cfg(test)]
 mod repeat_command_tests;
 #[cfg(test)]
+mod with_zone_settled_tests;
+#[cfg(test)]
+mod zone_held_line_tests;
+#[cfg(test)]
 mod zone_move_lines_tests;
 
 pub(crate) use after_publish_args::AfterPublishArgs;
 pub(crate) use after_publish_error_report::after_publish_error_report;
 pub(crate) use after_publish_failure::after_publish_failure;
-pub(crate) use after_publish_folder::AfterPublishFolder;
+pub(crate) use after_publish_next::after_publish_next;
 pub(crate) use after_publish_report::after_publish_report;
 pub(crate) use named_zone::NamedZone;
 pub(crate) use parse_after_publish_args::parse_after_publish_args;
 pub(crate) use read_named_zones::read_named_zones;
 pub(crate) use repeat_command::repeat_command;
 pub(crate) use run_after_publish::run_after_publish;
+pub(crate) use with_zone_settled::with_zone_settled;
+pub(crate) use zone_held_line::zone_held_line;
 pub(crate) use zone_move_lines::zone_move_lines;

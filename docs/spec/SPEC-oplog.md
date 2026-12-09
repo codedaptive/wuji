@@ -26,7 +26,12 @@ Depends on gitio only.
   and runs no step (repeat-safe).
   - A step that fails closes the intent `failed` as `{outcome: step-refused, why}` (OpResult StepRefused, `why`
     the error's text), moves no ref, and returns the step's own error. The step is
-    `FnOnce() -> Result<(), OplogError>`: the caller maps its failures into the arms that exist (Git, Io).
+    `FnOnce() -> Result<(), OplogError>`: the caller gives a git failure as Git, a file failure as Io, and any
+    other refusal of its own as `OplogError::StepRefused { why }` (ADR 0065), whose text is `why` as given, so the
+    record's why reads as the step's refusal and never as a malformed log. oplog never answers StepRefused itself,
+    and it has no source. A new OplogError arm needs an arm wherever a match on OplogError is exhaustive: cli's
+    undo report is (its catch-all went with the lock report's fix-forward), so cli adds StepRefused there as exit 5,
+    `refused by its step: <why>`, as a StepRefused result reads; its restore report keeps a catch-all.
   - Every report of a StepRefused result says `refused by its step: <why>` wherever it would report a not-moved
     one, and never says a ref moved: a step refusal moves nothing, and no other writer moved anything (SPEC-cli 05
     `ccwuji log`).
@@ -54,11 +59,37 @@ Depends on gitio only.
 - Remote intents (WO-oplog-13): a separate entry point opens an intent for a move on a remote
   (op, remote name): the intent record is marked with the remote and written with no local transaction. Op,
   RefMove and apply are unchanged. recover leaves a remote intent open: not read, not closed, not foreign.
-  `close_intent(op_id, Done | Failed{refs})` lets the caller who read the remote close it, once.
-- Each record is one write(); a torn last line (a kill mid-write) is skipped and listed by recover; any other
-  unreadable line is refused.
-- The log takes no lock of its own: the command layer holds `join-<zone>` or `land` (WO-oplog-3) around
-  recover and apply. The rename's refs step holds `rename` and settles only its own kind's intents (below).
+  `close_intent(op_id, Done | Failed{refs})` lets the caller who read the remote close it, once: Done as done
+  (Moved), Failed as failed, `not-moved` naming each given ref with the value the caller read there (None:
+  absent). Only the caller read the remote, so what a close means is the caller's to say: a push to a remote need
+  not be all-or-nothing, so a failed close can follow moves of the op that did reach it, the refs it does not
+  name (a backup's, SPEC-land 08). Unlike recover's failed record, it does not say that nothing moved.
+- Each record is one write(). A torn line (JSON or UTF-8 cut short by a kill mid-write) is skipped wherever it
+  is: the next append starts on a line of its own, so a torn tail can end up mid-file. recover lists each one. Any
+  other unreadable line is refused by every reader that reads it. recover and history read the whole log, so a
+  command never starts on a log holding one.
+- **open_intent reads from the end** (ADR 0068). The guard hook runs inside every ref transaction and asks
+  `open_intent(op_id)` for one op, so its cost must not grow with the log. It reads the log's lines from the last
+  back and stops at the newest record of `op_id`: an intent is open and answers its moves, a done or failed record
+  answers none, and no record of it, the whole log read, answers none. Torn lines are skipped wherever met; an
+  unreadable line met before the stop is refused as Malformed with no line number (it is counted from the end);
+  lines past the stop are not read, so a bad line there does not fail the hook (recover reads them at the start of
+  every command). Op ids are unique, so the newest record of one is its last.
+- The command layer holds `join-<zone>` or `land` (WO-oplog-3) around recover and apply. The rename's refs step
+  holds `rename` and settles only its own kind's intents (below).
+- **The log's own lock, `oplog`** (ADR 0055). Commands under different locks share one log, so recover under one
+  lock could settle an intent another lock's apply has open, between its intent and its transaction, as not moved;
+  the guard hook then finds no open intent and refuses the move. So every writer of the log holds the lock `oplog`
+  (WO-oplog-3) from its first record to its last: apply (and the protected and with-step forms, step included) from
+  the intent through the closing record; the remote intent's open and close_intent; the lock-takeover op; and
+  recover for its whole pass. `oplog` is always taken last and held while no other lock is taken, so it never
+  deadlocks with `join-<zone>`, `land`, `rename` or `folders`. Readers take no lock: history, open_intent and the
+  guard hook, which runs inside apply's transaction while apply holds `oplog`, never run recover and never take
+  it. A held `oplog` is waited for, as a short bounded retry (its bound the oplog lane's), and only past that bound
+  refused as any held lock is; a dead holder is taken over as WO-oplog-3 says. recover takes it also on a store
+  with no log yet, so it makes the store's locks folder, as taking any lock does (WO-oplog-3), and writes nothing
+  else. Every verb runs the rename's folder step before recover ("The rename's move"), so this never makes
+  `<git-common-dir>/wuji/` beside an old `mortar/`.
 - Reading: `history(filter by ref | key | actor)`.
 - Lock takeovers: WO-oplog-3's acquire returns the previous holder; this order writes the takeover as an op
   (kind `lock-takeover`, actor = the new holder, reason naming the old pid, host and key).
@@ -78,9 +109,19 @@ Depends on gitio only.
 - `<git-common-dir>/wuji/locks/<name>.lock`, holding pid, host, op key, time. Exclusive create: the record
   is written to a create_new temp file in the locks dir and published with link(2), which fails if the name exists;
   the lock is never seen empty.
-- Names: `join-<zone>` (one per zone), `land` (one), `rename` (one; the rename's move, below) and `folders` (one per
-  store: folders are made one at a time, SPEC-folders §WO-folders-1). Held lock: refusal says who holds it and since
-  when.
+- Names: `join-<zone>` (one per zone), `land` (one), `rename` (one; the rename's move, below), `folders` (one per
+  store: folders are made one at a time, SPEC-folders §WO-folders-1) and `oplog` (one; the log's writers,
+  WO-oplog-1, ADR 0055). Held lock: refusal says who holds it and since
+  when. A held `folders` is waited for, up to 120 seconds, and only past that refused, with the same text (ADR
+  0057): a folder verb that meets another's make (or widen, refresh, need) waits its turn. A dead holder is
+  taken over as below, without waiting out the bound. `join-<zone>`, `land` and `rename` still refuse at once.
+  The bound is the caller's to give: the libraries take it as an argument, and only the binary reads it, from
+  `WUJI_FOLDERS_WAIT_SECS` (whole seconds; unset, 120; 0 refuses at once, as before; a value that is not a whole
+  number is unset). So a test passes its own bound, or sets the variable on the binary it runs; no library reads
+  the environment for it. The change is additive, so no caller has to move with oplog: `with_lock` keeps its
+  form and waits the default 120 seconds for `folders`, and a waiting form beside it takes the caller's bound.
+  A verb holding `join-<zone>` that waits on `folders` (need, a request folder's make)
+  keeps `join-<zone>` through the wait, and other takers of it refuse at once as before.
 - **One lock, one file, whatever the spelling** (ADR 0046). A lock
   is keyed on its file's real identity, never on a path's text. Each lock is one file in the store's own locks
   folder, and the exclusive create (link(2)) is decided by the file system on that folder. So every spelling of
@@ -109,7 +150,12 @@ Depends on gitio only.
 - One taker removes a given dead guard: it first makes a reap guard `<lock>.takeover.reap-<pid>-<since>` (exclusive
   create), named for the dead guard's pid and time. A reap guard left by a crash refuses, as a takeover guard does.
 - acquire returns every guard it removed in that call, in order, on success (AcquiredLock) and on each refusal
-  (`removed_guards` on the LockError); the caller logs each removal as an op.
+  (`removed_guards` on the LockError); the caller logs each removal as an op. A refused take of `oplog` itself
+  cannot log them, since logging needs that lock: its refusal names each removed guard in its text, and nothing
+  is written. When a take of another lock removed guards and is then refused because a live holder has it, and
+  `oplog` cannot be taken to log the removals, that lock's refusal is the answer (exit 4, naming its live holder
+  and since when), its text naming each removed guard; nothing is written. Those are the guards its own take
+  removed, then any the refused take of `oplog` removed, each list in its order, so no removed guard goes unnamed.
 
 ## WO-oplog-4: change IDs and trailers
 - Change ID: 128 random bits, written as 32 chars of `k`..`z` (jj's alphabet, cannot be mistaken for a hex hash).

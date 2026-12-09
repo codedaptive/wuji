@@ -1,11 +1,14 @@
 //! squash: a zone's changes squashed onto origin as one commit at `refs/wuji/squash/<zone>` with the commit hooks
-//! run (squash_with_commit_hooks, through Git::commit_with_hooks), with its message, trailers, change-ID choice and
-//! repeat decision, whether that squash merges into integration, and a squash commit read back as a Squash.
+//! run (squash_with_commit_hooks, or squash_with_commit_hooks_settling to settle receipt paths, through
+//! Git::commit_with_hooks), with its message, trailers, change-ID choice and repeat decision, whether that squash
+//! merges into integration (would_merge, would_merge_settling), and a squash commit read back as a Squash.
 
 mod check_attr_source;
 mod choose_change_id;
 mod commit_subject;
 mod compose_squash;
+mod extend_settled;
+mod git_error_from_join;
 mod hooked_commit_squash_error;
 mod hooked_commit_squash_error_from;
 mod hooked_message_reads_back;
@@ -41,14 +44,20 @@ mod squash_step;
 mod squash_trailer_pairs;
 mod squash_type;
 mod squash_with_commit_hooks;
+mod squash_with_commit_hooks_settling;
 mod would_merge;
 mod would_merge_answer;
 mod would_merge_from;
+mod would_merge_settling;
 
 #[cfg(test)]
 mod choose_change_id_tests;
 #[cfg(test)]
 mod commit_subject_tests;
+#[cfg(test)]
+mod extend_settled_tests;
+#[cfg(test)]
+mod git_error_from_join_tests;
 #[cfg(test)]
 mod hooked_commit_squash_error_from_tests;
 #[cfg(test)]
@@ -83,13 +92,17 @@ pub use squash_answer::SquashAnswer;
 pub use squash_error::SquashError;
 pub use squash_type::Squash;
 pub use squash_with_commit_hooks::squash_with_commit_hooks;
+pub use squash_with_commit_hooks_settling::squash_with_commit_hooks_settling;
 pub use would_merge::would_merge;
+pub use would_merge_settling::would_merge_settling;
 pub use would_merge_answer::WouldMerge;
 
 pub(crate) use check_attr_source::check_attr_source;
 pub(crate) use choose_change_id::choose_change_id;
 pub(crate) use commit_subject::commit_subject;
 pub(crate) use compose_squash::compose_squash;
+pub(crate) use extend_settled::extend_settled;
+pub(crate) use git_error_from_join::git_error_from_join;
 pub(crate) use hooked_message_reads_back::hooked_message_reads_back;
 pub(crate) use hooked_squash_commit::hooked_squash_commit;
 pub(crate) use last_trailer_value::last_trailer_value;

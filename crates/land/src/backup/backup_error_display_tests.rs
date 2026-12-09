@@ -80,23 +80,54 @@ fn op_failed_text_is_the_op_its_key_failed_why_nothing_restored_then_what_to_do(
     );
 }
 
+fn backup_record(phase: OpPhase) -> OpRecord {
+    OpRecord { key: "land-backup:h1:op-7".to_string(), kind: "land-backup".to_string(), ..record(phase) }
+}
+
 #[test]
 fn op_repeated_text_is_the_key_already_done_in_the_op_log_nothing_moved_then_what_to_do() {
+    let rows = [
+        (
+            record(OpPhase::Done),
+            "op key land-restore-backup:h1:op-7 is already done in the op log, so this restore moved nothing; run \
+             restore again",
+        ),
+        (
+            backup_record(OpPhase::Done),
+            "op key land-backup:h1:op-7 is already done in the op log, so this backup pushed nothing; run backup again",
+        ),
+    ];
+    for (done, expected) in rows {
+        assert_eq!(BackupError::OpRepeated(done).to_string(), expected);
+    }
+}
+
+#[test]
+fn intent_open_text_is_the_op_its_key_already_open_nothing_pushed_then_what_to_do() {
     assert_eq!(
-        BackupError::OpRepeated(record(OpPhase::Done)).to_string(),
-        "op key land-restore-backup:h1:op-7 is already done in the op log, so this restore moved nothing; run restore \
-         again"
+        BackupError::IntentOpen(backup_record(OpPhase::Intent)).to_string(),
+        "op op-7 (key land-backup:h1:op-7) already has an open backup intent in the op log, so nothing was pushed; run \
+         backup again, which settles it from the remote first"
     );
 }
 
 #[test]
-fn host_text_is_the_backup_prefix_cannot_read_the_host_name_the_reason_what_to_do_then_nothing_pushed_and_nothing_restored() {
-    assert_eq!(BackupError::Host(LockError::HostUnknown("hostname failed".into())).to_string(), "backup host name: cannot read this host's name: hostname failed; check that `hostname` runs on this machine; nothing was pushed or restored");
+fn host_text_is_the_backup_prefix_cannot_read_host_name_reason_what_to_do_nothing_pushed_or_restored() {
+    assert_eq!(
+        BackupError::Host(LockError::HostUnknown("hostname failed".into())).to_string(),
+        concat!(
+            "backup host name: cannot read this host's name: hostname failed; ",
+            "check that `hostname` runs on this machine; nothing was pushed or restored",
+        )
+    );
 }
 
 #[test]
 fn git_text_is_the_backup_prefix_then_gitios_command_exit_code_and_stderr() {
-    assert_eq!(BackupError::Git(git_error()).to_string(), "backup git: git read-tree HEAD: exit code 128: fatal: no tree");
+    assert_eq!(
+        BackupError::Git(git_error()).to_string(),
+        "backup git: git read-tree HEAD: exit code 128: fatal: no tree"
+    );
 }
 
 #[test]

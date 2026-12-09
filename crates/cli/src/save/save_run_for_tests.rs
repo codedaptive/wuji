@@ -4,6 +4,7 @@
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::time::Duration;
 
 use folders::{FolderKind, FolderRecord};
 use gitio::Oid;
@@ -43,6 +44,7 @@ fn config() -> Config {
         evidence: None,
         hotfix: None,
         save_refuse: None,
+        receipts: None,
     }
 }
 
@@ -65,6 +67,7 @@ fn context(toplevel: &str, record: FolderRecord, key: Option<&str>) -> ShellCont
         }),
         config: Some(config()),
         protected: Vec::new(),
+        folders_wait: Duration::ZERO,
     }
 }
 

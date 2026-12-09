@@ -1,29 +1,35 @@
 //! run_squash_part: `ccwuji squash <zone> --fix <request>` or `--without <request>...`, part of a configured zone
-//! squashed onto origin under the land lock, then the zone's join lock, since the zone may move.
+//! squashed onto origin under the land lock, then the zone's join lock, since the zone may move, each conflicted
+//! path the config's `receipts` list matches settled.
 //! --key names the lock holder only, never passed to the op log: repeat safety comes from land's answers (Same).
 //! No sibling test: it takes real locks and runs git, the op log and land; squash_part_report_tests,
-//! squash_part_refusal_report_tests and landing's squash_part_error_report_tests cover its decisions. The
-//! integration tests crates/cli/tests/land_runs/run_squash_part_tests.rs cover it through the binary.
+//! squash_part_refusal_report_tests, with_receipts_tests, with_settled_tests and landing's
+//! squash_part_error_report_tests cover its decisions. The integration tests
+//! crates/cli/tests/land_runs/run_squash_part_tests.rs cover it through the binary.
 
 use std::path::Path;
 
 use gitio::Git;
-use land::SquashPart;
+use join::Settled;
+use land::{SquashPart, SquashPartAnswer};
 use oplog::{KillPidProbe, LockName};
 
 use super::squash_part_report;
+use crate::config::with_receipts;
 use crate::guard::guard_refs_for;
 use crate::landing::squash_part_error_report;
 use crate::lock::locked_pair_act;
 use crate::opkey::op_key;
-use crate::report::{failure_report, Report};
+use crate::report::{failure_report, with_settled, Report};
 use crate::shell::ShellContext;
 
 const VERB: &str = "squash";
 
 /// Under `land`, then `join-<zone>`, after recover (locked_pair_act), keyed by --key or op_key("squash", the common
-/// dir): land's squash_part_with_commit_hooks of `part` of `zone` onto the config's origin branch as the context's
-/// actor with `message`, reported by squash_part_report or, when it fails, squash_part_error_report.
+/// dir): land's squash_part_with_commit_hooks_settling of `part` of `zone` onto the config's origin branch as the
+/// context's actor with `message` and the config's receipts (with_receipts), reported by squash_part_report with the
+/// settled paths (with_settled, onto "the reordered zone tip, then origin" for a Reordered answer, whose reorder
+/// settles before its squash; "origin" otherwise) or, when it fails, squash_part_error_report.
 pub fn run_squash_part(
     context: &ShellContext,
     cwd: &Path,
@@ -43,8 +49,17 @@ pub fn run_squash_part(
     let join = LockName::Join(zone.to_string());
     locked_pair_act(&git, &common, &LockName::Land, &join, &key, &KillPidProbe, VERB, || {
         let refs = guard_refs_for(config);
-        Ok(match land::squash_part_with_commit_hooks(&git, &refs, zone, part, &context.actor, message) {
-            Ok(answer) => squash_part_report(zone, part, &answer),
+        let squashed = with_receipts(config, |receipts| {
+            land::squash_part_with_commit_hooks_settling(&git, &refs, zone, part, &context.actor, message, receipts)
+        });
+        Ok(match squashed {
+            Ok(Settled { answer, settled }) => {
+                let onto = match answer {
+                    SquashPartAnswer::Reordered { .. } => "the reordered zone tip, then origin",
+                    _ => "origin",
+                };
+                with_settled(squash_part_report(zone, part, &answer), &settled, onto)
+            }
             Err(error) => squash_part_error_report(VERB, &error),
         })
     })

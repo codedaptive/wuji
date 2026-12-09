@@ -1,6 +1,7 @@
 //! `ccwuji guard`: its words, the config's branches as land's LandRefs, whether the guard is in place,
-//! its reports and refusals in the cli's own words, and the runners of install and status.
+//! its reports and refusals in the cli's own words, the chain on its reports, and the runners of install and status.
 
+mod chain_report;
 mod foreign_hook_report;
 mod guard_error_report;
 mod guard_fields;
@@ -14,8 +15,11 @@ mod parse_guard_args;
 mod run_guard;
 mod run_guard_install;
 mod run_guard_status;
+mod with_chain;
 mod with_path_warning;
 
+#[cfg(test)]
+mod chain_report_tests;
 #[cfg(test)]
 mod foreign_hook_report_tests;
 #[cfg(test)]
@@ -37,8 +41,11 @@ mod install_outcome_tests;
 #[cfg(test)]
 mod parse_guard_args_tests;
 #[cfg(test)]
+mod with_chain_tests;
+#[cfg(test)]
 mod with_path_warning_tests;
 
+pub(crate) use chain_report::chain_report;
 pub(crate) use foreign_hook_report::foreign_hook_report;
 pub(crate) use guard_error_report::guard_error_report;
 pub(crate) use guard_fields::guard_fields;
@@ -52,4 +59,5 @@ pub(crate) use parse_guard_args::parse_guard_args;
 pub(crate) use run_guard::run_guard;
 pub(crate) use run_guard_install::run_guard_install;
 pub(crate) use run_guard_status::run_guard_status;
+pub(crate) use with_chain::with_chain;
 pub(crate) use with_path_warning::with_path_warning;

@@ -82,8 +82,9 @@ pub enum FolderError {
     /// The folder at `path` holds work that is not saved; for set_zone_paths, its index has unmerged entries;
     /// nothing ran.
     NotSaved { path: PathBuf },
-    /// git refused to move the folder at `path` over local changes at `paths`; nothing changed, nothing logged. For
-    /// a new whole folder, fill_folder's index refresh refused over a path in the way.
+    /// git refused to move the folder at `path` over local changes at `paths`; nothing changed, and nothing logged
+    /// except, when its branch was at the old tip, one folder-move op closed failed as step-refused. For a new whole
+    /// folder, fill_folder's index refresh refused over a path in the way.
     MoveRefused { path: PathBuf, paths: Vec<PathBuf> },
     /// The folder's branch is at neither tip of the move; `at` is None when it has no commit.
     BranchElsewhere {

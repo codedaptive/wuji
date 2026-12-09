@@ -8,6 +8,7 @@ mod read_zone_commits;
 mod record_squash_part;
 mod reorder;
 mod reorder_zone;
+mod squash_in_place;
 // The module is named after the type it holds, which shares the folder's name.
 #[allow(clippy::module_inception)]
 mod squash_part;
@@ -20,6 +21,7 @@ mod squash_part_error_from_squash;
 mod squash_part_error_source;
 mod squash_part_op;
 mod squash_part_with_commit_hooks;
+mod squash_part_with_commit_hooks_settling;
 mod squash_reordered;
 mod taken_commits;
 mod zone_commit;
@@ -44,6 +46,7 @@ pub use squash_part::SquashPart;
 pub use squash_part_answer::SquashPartAnswer;
 pub use squash_part_error::SquashPartError;
 pub use squash_part_with_commit_hooks::squash_part_with_commit_hooks;
+pub use squash_part_with_commit_hooks_settling::squash_part_with_commit_hooks_settling;
 
 pub(crate) use check_squash_out::check_squash_out;
 pub(crate) use decide_order::decide_order;
@@ -52,6 +55,7 @@ pub(crate) use read_zone_commits::read_zone_commits;
 pub(crate) use record_squash_part::record_squash_part;
 pub(crate) use reorder::Reorder;
 pub(crate) use reorder_zone::reorder_zone;
+pub(crate) use squash_in_place::squash_in_place;
 pub(crate) use squash_part_error_from_read::squash_part_error_from_read;
 pub(crate) use squash_part_op::squash_part_op;
 pub(crate) use squash_reordered::squash_reordered;

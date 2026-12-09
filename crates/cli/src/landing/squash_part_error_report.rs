@@ -1,11 +1,14 @@
-//! squash_part_error_report: the report of ccwuji squash --fix or --without when land's squash_part_with_commit_hooks
-//! failed, in the cli's own words: land's, join's, gitio's and oplog's Display texts are never printed; only an
-//! error's refnames, oids, op ids and keys are (and, for a refusing hook, its name, exit code and output).
+//! squash_part_error_report: the report of ccwuji squash --fix or --without when land's
+//! squash_part_with_commit_hooks_settling failed, in the cli's own words: land's, join's, gitio's and oplog's Display
+//! texts are never printed; only an error's refnames, oids, op ids and keys are (and, for a refusing hook, its name,
+//! exit code and output; for a landing state error, the path it names, and for a corrupt state file the reason that
+//! names where its text is wrong).
 
 use join::JoinError;
-use land::{SquashError, SquashPartError};
+use land::SquashPartError;
+use oplog::OpRecord;
 
-use super::{hooked_squash_error_report, landing_refusal, landing_state_error_report, squash_error_report};
+use super::{hooked_squash_error_report, landing_refusal, landing_state_error_report};
 use crate::report::{failure_report, Report};
 
 /// Every Join arm's last line: a replay that stops before it answers comes before the one op, so nothing moved.
@@ -20,14 +23,33 @@ const ONE_PARENT_NEXT: &str =
 ///   conflicted. Git and TipNotReplayed: failure_report (exit 5) naming what failed. OntoMissing, TipMissing,
 ///   MergeCommit, RootCommit, EmptyAuthorDate: refused (exit 3, no fields), naming the commit or ref, its owner and
 ///   the next step. Each ends with the line that nothing moved.
-/// - OpFailed, OpRepeated: as squash_error_report words them.
+/// - OpFailed, OpRepeated: refused (exit 3, no fields), naming both refs the land-squash-part op moves, the squash
+///   ref then the zone branch.
 pub(crate) fn squash_part_error_report(verb: &str, error: &SquashPartError) -> Report {
     match error {
         SquashPartError::Squash(error) => hooked_squash_error_report(verb, error),
         SquashPartError::State(error) => landing_state_error_report(verb, error),
         SquashPartError::Join(error) => join_error_report(verb, error),
-        SquashPartError::OpFailed(record) => squash_error_report(verb, &SquashError::OpFailed(record.clone())),
-        SquashPartError::OpRepeated(record) => squash_error_report(verb, &SquashError::OpRepeated(record.clone())),
+        SquashPartError::OpFailed(record) => landing_refusal(
+            verb,
+            vec![format!(
+                "op {} moved nothing: {} was not at its expected value",
+                record.op_id,
+                both_refs(record, " or ")
+            )],
+            "the squash ref and the zone branch",
+            "repeat the same command; it reads the refs afresh".to_string(),
+        ),
+        SquashPartError::OpRepeated(record) => landing_refusal(
+            verb,
+            vec![format!(
+                "op key {} is already done in the op log, so this attempt moved neither {}",
+                record.key,
+                both_refs(record, " nor ")
+            )],
+            "the op log",
+            "repeat the same command".to_string(),
+        ),
     }
 }
 
@@ -65,4 +87,9 @@ fn failed(verb: &str, what: &str) -> Report {
     let mut report = failure_report(verb, what);
     report.lines.push(NOTHING_MOVED.to_string());
     report
+}
+
+/// The refs of the op's first two moves, the squash ref then the zone branch, joined by `joiner`.
+fn both_refs(record: &OpRecord, joiner: &str) -> String {
+    record.moves.iter().take(2).map(|m| m.refname.as_str()).collect::<Vec<_>>().join(joiner)
 }

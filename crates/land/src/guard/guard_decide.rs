@@ -8,9 +8,10 @@ use super::guarded_push::guarded_push;
 use super::hook_value::HookValue;
 use super::intended::intended;
 use super::is_zero::is_zero;
+use super::pack_line::pack_line;
 use super::read_line::read_line;
 use super::read_value::read_value;
-use super::{GuardHook, GuardVerdict};
+use super::{GuardHook, GuardVerdict, RefFacts};
 use crate::LandRefs;
 
 const NEXT: &str = "bring your work in with `ccwuji join`, or ask for a landing";
@@ -21,18 +22,27 @@ const NEXT: &str = "bring your work in with `ccwuji join`, or ask for a landing"
 /// whose old and new are the same non-zero oid moves nothing and is allowed, as a checkout of the branch writes it;
 /// a line that changes them is allowed only when the intent lists that ref with the same old and new. A
 /// symbolic value (`ref:<target>`, as git 2.46+ writes it) as old or new is refused on those two refs whatever the
-/// intent lists, since an intent's moves hold oids only, and allowed on any other ref. Every other readable line is
-/// allowed, and a line the guard cannot read is refused. The first line refused decides.
+/// intent lists, since an intent's moves hold oids only, and allowed on any other ref. A create `0… X` or delete
+/// `X 0…` on those two refs that `packs` shows to be git's pack-refs (pack_line: the ref resolves to X, or
+/// packed-refs holds X for it) moves nothing and is allowed with no intent. Every other readable line is allowed,
+/// and a line the guard cannot read is refused. The first line refused decides.
 ///
 /// A pre-push is read only when it is to the guarded remote `refs.remote`: its first argument is that name,
 /// or its URL is exactly one of the push URLs the caller read for it (text compared as is: no folding of case,
 /// trailing slash, `.git` or ssh against https, since the guard stops accidental moves and is no defence against
 /// someone working round it). A push by that name is decided without the URLs. A push under another name when the
 /// caller could not read those URLs (`push_urls` None) is refused whole, unread: the guard cannot tell where it
-/// goes, so it fails closed, as it does on input it cannot read.
+/// goes, so it fails closed, as it does on input it cannot read. A pre-push line never consults `packs`: a pushed
+/// ref's local facts say nothing about the remote.
 ///
-/// It is the first step of guard_decide_with_evidence, which checks the evidence after it.
-pub(crate) fn guard_decide(hook: &GuardHook, input: &str, refs: &LandRefs, op_moves: Option<&[RefMove]>) -> GuardVerdict {
+/// It is the first step of decide_with_evidence, which checks the evidence after it.
+pub(crate) fn guard_decide(
+    hook: &GuardHook,
+    input: &str,
+    refs: &LandRefs,
+    op_moves: Option<&[RefMove]>,
+    packs: &[RefFacts],
+) -> GuardVerdict {
     let guarded = [format!("refs/heads/{}", refs.origin_branch), format!("refs/heads/{}", refs.integration_branch)];
     let moves = op_moves.unwrap_or_default();
     let lines = || input.split('\n').filter(|line| !line.is_empty());
@@ -41,7 +51,7 @@ pub(crate) fn guard_decide(hook: &GuardHook, input: &str, refs: &LandRefs, op_mo
         // prepared is the state in which every ref is locked and git still aborts on a non-zero exit, so one check
         // there covers each transaction; the other states are let through unread.
         GuardHook::ReferenceTransaction { state } if state == "prepared" => {
-            lines().find_map(|line| transaction_refusal(line, &guarded, moves))
+            lines().find_map(|line| transaction_refusal(line, &guarded, moves, packs))
         }
         GuardHook::PrePush { remote, url, push_urls } => {
             match guarded_push(remote, url, push_urls.as_deref(), &refs.remote) {
@@ -63,7 +73,7 @@ pub(crate) fn guard_decide(hook: &GuardHook, input: &str, refs: &LandRefs, op_mo
 
 /// A reference-transaction line, `<old> SP <new> SP <refname>`, each of old and new an oid or a symbolic value: the
 /// refusal's why, or None when it may pass.
-fn transaction_refusal(line: &str, guarded: &[String], moves: &[RefMove]) -> Option<String> {
+fn transaction_refusal(line: &str, guarded: &[String], moves: &[RefMove], packs: &[RefFacts]) -> Option<String> {
     let Some([old, new, refname]) = read_line(line) else {
         return Some(unreadable("reference-transaction", line));
     };
@@ -77,7 +87,7 @@ fn transaction_refusal(line: &str, guarded: &[String], moves: &[RefMove]) -> Opt
     let (HookValue::Oid(old), HookValue::Oid(new)) = (old, new) else {
         return refused;
     };
-    if (old == new && !is_zero(&old)) || intended(moves, refname, old, new) {
+    if (old == new && !is_zero(&old)) || pack_line(packs, refname, &old, &new) || intended(moves, refname, old, new) {
         return None;
     }
     refused

@@ -36,7 +36,11 @@ published (05).
     when it has none) and the conflicted files, nothing moved. With Without, a later request needs the held one,
     and the caller holds it back too (codeteam v5.5 §19 step 3). With Fix, the fix needs work the squash does not
     carry, or later work needs to come before the fix.
-  - The new tip's tree must equal the old tip's: the order changes, the zone's work does not. Otherwise
+  - Receipts (ADR 0066): each replay takes the config's receipts, and a receipt conflict settles to the running
+    tip (SPEC-join WO-join-1 "Receipts", ADR 0064) rather than refusing the order. The answer carries the paths
+    settled.
+  - The new tip's tree must equal the old tip's at every path that did not settle: the order changes, the zone's
+    work does not. A settled receipt path may differ, since its tool rewrites it after the move. Otherwise
     `ReorderMismatch {expected, found}`, nothing moved.
 - **The squash** is then made from P exactly as squash_with_commit_hooks makes it from the zone tip (01): base is
   merge_base(origin, P); the same merge onto origin (Conflicted as there), message, request lines (the requests of

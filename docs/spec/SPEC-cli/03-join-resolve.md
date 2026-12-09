@@ -3,8 +3,10 @@
 ## ccwuji join
 1. Unsaved work is never a refusal: the cli first runs save with the
    subject `<request>: work saved at join` when the folder is not saved. Files the cap refused are listed.
-2. join::join under `join-<zone>`:
-   - Joined (fast-forward of the zone): `next: wait for the zone's tests`. A repeat answers the same.
+2. join::join under `join-<zone>`, given the folder record's base, so the replay takes only the request's own
+   commits (SPEC-join WO-join-2 "The replay range", ADR 0060):
+   - Joined (fast-forward of the zone): `next: wait for the zone's tests`. A repeat answers the same. The zone's
+     folder follows the zone branch to the new tip (06 "Zone folders follow their branch", ADR 0057).
    - Rebased (the zone had moved): the cli moves the folder (folders move_folder with join's old and new tips),
      prints that the unit tests must run again, `next: ccwuji join`.
    - Conflicted: exit 1, the files, then the line "ccwuji resolve writes both sides into these files with markers; fix

@@ -1,4 +1,5 @@
-//! OplogError as a std error: Io and Git refusals expose the underlying error as their source; the rest have none.
+//! OplogError as a std error: Io, Git and Lock refusals expose the underlying error as their source; the rest have
+//! none.
 
 use super::OplogError;
 
@@ -7,6 +8,7 @@ impl std::error::Error for OplogError {
         match self {
             OplogError::Io { source, .. } => Some(source),
             OplogError::Git(e) => Some(e),
+            OplogError::Lock(e) => Some(e),
             OplogError::Malformed { .. }
             | OplogError::Mixed { .. }
             | OplogError::BadMove { .. }
@@ -16,7 +18,8 @@ impl std::error::Error for OplogError {
             | OplogError::UnknownOp { .. }
             | OplogError::ValueUnknown { .. }
             | OplogError::NotOpen { .. }
-            | OplogError::EvidenceRecord { .. } => None,
+            | OplogError::EvidenceRecord { .. }
+            | OplogError::StepRefused { .. } => None,
         }
     }
 }

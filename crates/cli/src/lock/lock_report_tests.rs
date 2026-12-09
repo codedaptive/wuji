@@ -1,5 +1,6 @@
-//! lock_report: a held lock or a takeover is busy naming the holder; contention is busy; a bad zone is refused; a
-//! file system error and an unknown host are failures.
+//! lock_report: a held lock or a takeover is busy naming the holder; contention is busy; each of the three names the
+//! takeover guards it removed after its line; a bad zone is refused; a file system error and an unknown host are
+//! failures.
 //! Unit tests: the lock errors are built as data; the failures run oplog's exported, pure Display and
 //! report::failure_report directly.
 
@@ -72,6 +73,51 @@ fn contention_is_busy_without_a_holder() {
     assert_eq!(report.owner, None);
     assert_eq!(report.fields, Vec::new());
     assert_eq!(report.next, "repeat the same command later");
+}
+
+#[test]
+fn each_removed_takeover_guard_is_named_after_the_busy_line() {
+    let guards = vec![
+        LockRecord { pid: 77, host: "build-7".to_string(), key: "land-c3d4".to_string(), since: 1_763_000_000 },
+        LockRecord { pid: 78, host: "build-7".to_string(), key: "join-e5f6".to_string(), since: 1_763_000_100 },
+    ];
+    let guard_lines = [
+        "removed the dead takeover guard of pid 77 on build-7 for op land-c3d4 since 1763000000 (unix seconds)",
+        "removed the dead takeover guard of pid 78 on build-7 for op join-e5f6 since 1763000100 (unix seconds)",
+    ];
+    let rows = vec![
+        (
+            "held",
+            LockError::Held {
+                path: PathBuf::from("/r/.git/wuji/locks/land.lock"),
+                holder: holder(),
+                removed_guards: guards.clone(),
+            },
+            "the lock /r/.git/wuji/locks/land.lock is held by pid 4242 on build-7 for op join-a1b2 since 1763100000 \
+             (unix seconds); nothing ran",
+        ),
+        (
+            "takeover in progress",
+            LockError::TakeoverInProgress {
+                path: PathBuf::from("/r/.git/wuji/locks/land.lock.takeover"),
+                holder: holder(),
+                removed_guards: guards.clone(),
+            },
+            "a takeover of the lock is in progress: /r/.git/wuji/locks/land.lock.takeover is held by pid 4242 on \
+             build-7 for op join-a1b2 since 1763100000 (unix seconds); nothing ran",
+        ),
+        (
+            "contended",
+            LockError::Contended { path: PathBuf::from("/r/.git/wuji/locks/land.lock"), removed_guards: guards },
+            "the lock /r/.git/wuji/locks/land.lock kept changing hands; nothing ran",
+        ),
+    ];
+    for (name, error, first) in rows {
+        let report = lock_report("land", &error);
+        assert_eq!(report.exit, ExitCode::Busy, "{name}");
+        let expected = vec![first.to_string(), guard_lines[0].to_string(), guard_lines[1].to_string()];
+        assert_eq!(report.lines, expected, "{name}");
+    }
 }
 
 #[test]

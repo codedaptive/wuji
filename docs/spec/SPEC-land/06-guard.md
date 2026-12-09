@@ -10,6 +10,31 @@ binary; the decision is a pure function in land.
   or read: git for Windows runs a hook that begins `#!` with its own sh, which finds `ccwuji.exe` by the bare name
   (SPEC-platforms). A hook already there that is not Wuji's: refused, naming the file; Wuji
   never overwrites it. Repeat-safe. Worktrees share the store's hooks, so every folder is covered.
+- **Chained hooks** (ADR 0057). `guard_install` takes an optional `chain`: the repository's own hooks folder, as
+  core.hooksPath would be written (absolute, or relative to the top of each worktree). guard.json records it.
+  Install writes, beside Wuji's two hooks, one more for each file the chain folder holds (read from the worktree
+  install runs in) that has a git hook's name, each the same one line `ccwuji guard-hook <name>`; these count as
+  Wuji's own. A chain that resolves to the hooks dir itself is refused. With a chain, `guard-hook <name>` decides
+  as before for Wuji's two; on allow, and for any other name at once, it runs `<chain>/<name>` when that file is
+  there and git would run it, resolved against the top of the worktree the hook runs in (with no worktree, the git
+  dir: below), with the same arguments and the same input bytes, its output passed through, and exits with its
+  exit code. On refuse it runs nothing.
+  No file there: exit 0, as before. guard_status names the chain and each chain file with no hook of Wuji's to
+  run it (added since install; next: `ccwuji guard install` again).
+  So a repository with its own hooks keeps them under the guard: its hooks folder moves to its own place (the
+  foreign hook's refusal next says so), core.hooksPath is set to a folder every worktree shares, and install is
+  given the old folder as its chain. A worktree's own config that sets core.hooksPath is setup's to remove.
+  - A git hook's name is one of githooks(5)'s, a fixed list in land. guard.json keeps the chain as written. An
+    absolute chain is used as it is, and nothing is read to resolve it. A relative one is resolved against the top
+    of the worktree the command or the hook runs in. A hook that runs with no worktree (a bare repository, as for
+    every ref transaction run in a bare store itself) resolves it against the git dir instead, the store: git runs
+    the hook there and reads a relative core.hooksPath against it (githooks(5); git 2.56 answers `rev-parse
+    --show-toplevel` there with "this operation must be run in a work tree"). That holds wherever git was started:
+    the chain never follows the caller's folder, as git's own lookup does when it is given `--git-dir` from another
+    folder. Any other failure to read the top, or the git dir, is a Git failure (exit 5). Git would run a file that
+    is a regular file, or a symlink to one, with an exec bit; on Windows any such file. The chain is the hooks dir
+    itself when their canonical paths are equal. A chain `pre-push` or `reference-transaction` needs no hook of its
+    own: Wuji's runs it after allowing.
 - The script Wuji wrote before the rename (`exec mortar guard-hook <name>` after `#!/bin/sh`, exactly) counts as
   Wuji's own: guard_install replaces it. land also gives the rename's hook step (SPEC-oplog "The rename's move",
   step 2): each hook in the store's hooks dir whose text is exactly that old script is rewritten to the new one, and
@@ -49,6 +74,19 @@ binary; the decision is a pure function in land.
   allowed. `ref:` with an empty target cannot be read, so it is refused (fail closed).
 - A line on the origin or integration branch whose old and new are the same object ID (not all-zero) moves
   nothing, so it is allowed, as a checkout of that branch writes.
+- **A pack of the refs** (ADR 0061). git's pack-refs (gc --auto, maintenance) on the files backend gives two
+  transactions for each loose ref, neither moving its value: `0… X` (the copy into packed-refs) and `X 0…` (the
+  loose file's removal). On the origin or integration branch, and on a ref under `refs/wuji/evidence/` (ADR
+  0063), a create line `0… X` is allowed when the ref already resolves to X, and a delete line `X 0…` when
+  packed-refs already holds X for it, so the ref still resolves to X after. Every other create or delete is refused
+  as now. A line allowed as a pack's moves nothing, so the evidence lines below do not apply to it: it needs no
+  publish evidence and no intent. The facts are read for each such ref the input names: its resolved value (gitio
+  read_ref) and its packed value, by land's packed-refs reader over `<common>/packed-refs` (a plain read of git's
+  file: `<oid> SP <refname>` lines, the `#` header and `^` peel lines skipped; no value when the file is absent or
+  has no line for the ref; a file that cannot be read gives no value, so a delete line that needs one is refused,
+  fail closed). The cli passes them into the decision, which stays pure. The guard cannot tell a pack's removal from a hand-made delete of a
+  ref whose loose and packed copies both hold X; that state lasts only through a pack (or a `--no-prune` one).
+  Under the reftable backend git packs without these lines, so nothing changes there.
 - pre-push: a line whose remote ref is the origin or integration branch on `remote` is allowed only under the same
   WUJI_OP rule (publish's op). The push is to `remote` when the hook's first argument is its name or its second
   (the URL) equals one of its push URLs (`git remote get-url --push --all`), exact text. Other remotes and
@@ -57,7 +95,8 @@ binary; the decision is a pure function in land.
   an ancestor of its old value is refused unless every item of the rule's `publish` list holds for that commit
   (an item `a|b` by any one of its names, 10 "The rule", ADR 0051), even under WUJI_OP; with no rule in the config
   it is refused too. A line on a ref under `refs/wuji/evidence/` is
-  allowed only as a creation (old all-zero) under WUJI_OP; every other move of one is refused.
+  allowed only as a creation (old all-zero) under WUJI_OP, or as a pack's line ("A pack of the refs" above); every
+  other move of one is refused. A pack's line on the origin branch is not a move, so it is not judged here.
 - How: `guard_decide_with_evidence(hook, input, refs, op_moves, rule: Option<&EvidenceRule>, evidence:
   &[OriginEvidence]) -> GuardVerdict` runs guard_decide first, and a refusal there stands; then it applies the
   evidence lines above. It stays pure: the caller reads the facts with `read_guard_evidence(git, hook, input,
@@ -84,7 +123,16 @@ binary; the decision is a pure function in land.
   Wuji's own move goes through.
 
 ## Tests
-ZUT: guard_decide over every case as data; the hooks-path decision (unset, absolute, relative forms, empty). RIT (Nagatha): with the guard installed, update-ref, commit and push
+ZUT: guard_decide over every case as data; the hooks-path decision (unset, absolute, relative forms, empty); the
+packed-refs reader over a file with a header, peel lines and none. ZIT (land, ADR 0063): in a throwaway repository
+holding loose origin, integration and evidence refs, the reference-transaction input of a real `git pack-refs
+--all` is recorded and fed, with the facts land's readers give, to the decision the cli's guard-hook calls, and
+every line is allowed with an evidence rule set; a create of a ref that does not resolve to X and a delete of a ref
+packed-refs does not hold are still refused. RIT (Nagatha): with the guard installed, update-ref, commit and push
 against integration and origin are refused with nothing moved; land and publish pass; a foreign hook is not
 overwritten; a relative core.hooksPath is refused with nothing written; with an absolute core.hooksPath installed
-from one worktree, a direct update-ref on integration from another linked worktree is refused.
+from one worktree, a direct update-ref on integration from another linked worktree is refused; `git pack-refs
+--all` passes and every guarded and evidence ref resolves as before. cli's guard_runs (ADR 0057): in a bare
+repository with the guard and a relative chain, an update-ref the guard allows, run in the store, exits 0 with
+nothing run when the git dir holds no such file, and runs the file when it does; with an absolute chain the same
+move runs that file.

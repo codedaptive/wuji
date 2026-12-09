@@ -1,17 +1,20 @@
-//! parse_guard_config: guard.json's text back to the branches it names.
+//! parse_guard_config: guard.json's text back to the branches it names and its chain, if any.
+//! parse_guard_config_tests covers refusals and a config with and without a chain.
 
 use oplog::{parse_json_string, JsonError};
 
+use super::guard_file::GuardFile;
 use crate::LandRefs;
 
-/// The three keys guard.json holds, each exactly once.
-const KEYS: [&str; 3] = ["origin_branch", "integration_branch", "remote"];
+/// The keys guard.json may hold, each at most once; the first three are required, "chain" is optional.
+const KEYS: [&str; 4] = ["origin_branch", "integration_branch", "remote", "chain"];
 
-/// Reads a JSON object holding exactly origin_branch, integration_branch and remote with string values, in any
-/// order and with JSON whitespace around its tokens (so a trailing newline is fine). Err says why it is refused: not
-/// an object, a missing, repeated or unknown key, a value that is not a string, or text after the object. Strict, so
-/// a hand-edited or damaged config is reported rather than half-read by the hook that guards the branches.
-pub(crate) fn parse_guard_config(text: &str) -> Result<LandRefs, String> {
+/// Reads a JSON object holding exactly origin_branch, integration_branch and remote, and optionally chain, each with
+/// a string value, in any order and with JSON whitespace around its tokens (so a trailing newline is fine). Err says
+/// why it is refused: not an object, a missing, repeated or unknown key, a value that is not a string, or text after
+/// the object. Strict, so a hand-edited or damaged config is reported rather than half-read by the hook that guards
+/// the branches.
+pub(crate) fn parse_guard_config(text: &str) -> Result<GuardFile, String> {
     let bytes = text.as_bytes();
     let start = skip_ws(bytes, 0);
     if bytes.get(start) != Some(&b'{') {
@@ -22,20 +25,21 @@ pub(crate) fn parse_guard_config(text: &str) -> Result<LandRefs, String> {
     if rest < bytes.len() {
         return Err(format!("text after the object at byte {rest}"));
     }
-    let [origin_branch, integration_branch, remote] = values;
+    let [origin_branch, integration_branch, remote, chain] = values;
     let take = |value: Option<String>, key: &str| value.ok_or_else(|| format!("key \"{key}\" is missing"));
-    Ok(LandRefs {
+    let refs = LandRefs {
         origin_branch: take(origin_branch, KEYS[0])?,
         integration_branch: take(integration_branch, KEYS[1])?,
         remote: take(remote, KEYS[2])?,
-    })
+    };
+    Ok((refs, chain))
 }
 
 /// The object's members from `pos` (after `{` and its whitespace) through the closing `}`: each key's value in KEYS
 /// order, and the byte after the `}`.
-fn members(text: &str, mut pos: usize) -> Result<([Option<String>; 3], usize), String> {
+fn members(text: &str, mut pos: usize) -> Result<([Option<String>; 4], usize), String> {
     let bytes = text.as_bytes();
-    let mut values: [Option<String>; 3] = Default::default();
+    let mut values: [Option<String>; 4] = Default::default();
     if bytes.get(pos) == Some(&b'}') {
         return Ok((values, pos + 1));
     }

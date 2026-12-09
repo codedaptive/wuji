@@ -3,9 +3,17 @@
 //! after the intent, shared with protect's apply_protected_with_step); apply_with_values is the
 //! entry point that writes the caller's values in the intent and closing record, apply the one with none; and
 //! running work under a held lock, logging the lock's guard removals and takeover first; and opening a remote
-//! intent, marked with the remote, with no ref transaction.
+//! intent, marked with the remote, with no ref transaction; and the public appenders append_op_record and
+//! append_valued_record, each one record under its own take of the lock.
+//! Every writer of the log holds the log's own lock `oplog` (hold_oplog) from its first record to its last;
+//! The writes made under it (apply_held, transact_and_close, log_moveless_op, the protected step's appends,
+//! settle_intent, open_remote_intent and close_intent) append through the unlocked append_marked_record, which
+//! takes no lock.
 
+mod append_op_record;
+mod append_valued_record;
 mod apply;
+mod apply_held;
 mod apply_outcome;
 mod apply_with_values;
 mod check_ref_moves;
@@ -16,6 +24,8 @@ mod find_done_record;
 mod guard_removal_op;
 mod guard_removal_ops;
 mod held_lock_error;
+mod hold_oplog;
+mod log_moveless_op;
 mod new_op_id;
 mod op_id_from_parts;
 mod op_label;
@@ -28,6 +38,7 @@ mod takeover_op;
 mod transact_and_close;
 mod valued_outcome;
 mod with_lock;
+mod with_lock_waiting;
 mod wuji_op_env;
 
 #[cfg(test)]
@@ -52,7 +63,11 @@ mod ref_format_verdict_tests;
 mod ref_updates_tests;
 #[cfg(test)]
 mod takeover_op_tests;
+#[cfg(test)]
+mod with_lock_tests;
 
+pub use append_op_record::append_op_record;
+pub use append_valued_record::append_valued_record;
 pub use apply::apply;
 pub use apply_outcome::ApplyOutcome;
 pub use apply_with_values::apply_with_values;
@@ -65,6 +80,7 @@ pub use remote_intent_outcome::RemoteIntentOutcome;
 pub use takeover_op::takeover_op;
 pub use valued_outcome::ValuedOutcome;
 pub use with_lock::with_lock;
+pub use with_lock_waiting::with_lock_waiting;
 pub use wuji_op_env::WUJI_OP_ENV;
 
 pub(crate) use check_ref_moves::check_ref_moves;
@@ -72,6 +88,7 @@ pub(crate) use check_ref_names::check_ref_names;
 pub(crate) use close_after_update::close_after_update;
 pub(crate) use find_done_in::find_done_in;
 pub(crate) use guard_removal_op::guard_removal_op;
+pub(crate) use hold_oplog::hold_oplog;
 pub(crate) use op_id_from_parts::op_id_from_parts;
 pub(crate) use ref_format_verdict::ref_format_verdict;
 pub(crate) use ref_updates::ref_updates;

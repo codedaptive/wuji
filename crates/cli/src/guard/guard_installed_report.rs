@@ -6,7 +6,8 @@ use land::GuardState;
 use super::guard_fields;
 use crate::report::{ExitCode, Report};
 
-/// Exit 0 Done, outcome "already-installed" when `already` (the guard was in place before, nothing was written),
+/// Exit 0 Done, outcome "already-installed" when `already` (the guard and its chain were in place before, nothing
+/// was written),
 /// else "installed". Owner: none. Lines: the guard is installed (or already installed, nothing written) in
 /// `state.hooks_dir`; then that it guards refs/heads/<integration> and refs/heads/<origin> and pushes of them to
 /// <remote>, as `state.refs` names them. Next: "nothing to do: git now refuses moves of <integration> and <origin>

@@ -1,6 +1,6 @@
 use crate::support::{kill_apply, operation, refs, Fixture};
 use gitio::{Git, Oid};
-use oplog::{apply, oplog_path, read_op_log, recover, ApplyOutcome, OpPhase, OpResult};
+use oplog::{apply, oplog_path, read_op_log, recover, ApplyOutcome, OpPhase, OpRecord, OpResult};
 use std::fs;
 use testkit::KillPoint;
 
@@ -24,11 +24,14 @@ fn killed_between_intent_and_transaction_recovers_failed_then_retry_moves_once()
             ]
         })
     );
-    assert_eq!(read_op_log(&f.common).unwrap().records[1], closed[0]);
+    let records = read_op_log(&f.common).unwrap().records;
+    assert_eq!(records.len(), 4);
+    assert_takeover(&records[1..3], &op.key);
+    assert_eq!(records[3], closed[0]);
     assert!(matches!(apply(&f.git, &f.common, &op).unwrap(), ApplyOutcome::Done(_)));
     assert_eq!(refs(&f), format!("refs/wuji/a {0}\nrefs/wuji/b {0}\n", f.objects[1]));
     let bytes = fs::read(oplog_path(&f.common)).unwrap();
-    assert_eq!(read_op_log(&f.common).unwrap().records.len(), 4);
+    assert_eq!(read_op_log(&f.common).unwrap().records.len(), 6);
     assert!(matches!(apply(&f.git, &f.common, &op).unwrap(), ApplyOutcome::Repeated(_)));
     assert!(recover(&f.git, &f.common).unwrap().is_empty());
     assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), bytes);
@@ -46,12 +49,27 @@ fn killed_after_transaction_before_done_recovers_done_and_repeat_appends_nothing
     assert_eq!(closed.len(), 1);
     assert_eq!(closed[0].phase, OpPhase::Done);
     assert_eq!(closed[0].result, Some(OpResult::Moved));
-    assert_eq!(read_op_log(&f.common).unwrap().records[1], closed[0]);
+    let records = read_op_log(&f.common).unwrap().records;
+    assert_eq!(records.len(), 4);
+    assert_takeover(&records[1..3], &op.key);
+    assert_eq!(records[3], closed[0]);
     let bytes = fs::read(oplog_path(&f.common)).unwrap();
     assert_eq!(apply(&f.git, &f.common, &op).unwrap(), ApplyOutcome::Repeated(closed[0].clone()));
     assert!(recover(&f.git, &f.common).unwrap().is_empty());
     assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), bytes);
     assert_eq!(refs(&f), format!("refs/wuji/a {0}\nrefs/wuji/b {0}\n", f.objects[1]));
+}
+
+fn assert_takeover(records: &[OpRecord], key: &str) {
+    assert_eq!(records.len(), 2);
+    for (record, phase) in records.iter().zip([OpPhase::Intent, OpPhase::Done]) {
+        assert_eq!(record.phase, phase);
+        assert_eq!(record.kind, "lock-takeover");
+        assert!(record.moves.is_empty());
+        assert!(record.reason.contains(key));
+    }
+    assert_eq!(records[0].op_id, records[1].op_id);
+    assert_eq!(records[1].result, Some(OpResult::Moved));
 }
 
 fn assert_open_intent(f: &Fixture) {

@@ -1,5 +1,6 @@
 //! Appends one record with its values and remote mark to the op log and syncs it to disk.
-//! The I/O only. No unit test of its own: it writes a real file.
+//! The I/O only: it takes no lock, so a writer calls it while holding `oplog` (hold_oplog); the public appenders
+//! append_op_record and append_valued_record take the lock and call it. No unit test of its own: it writes a real file.
 //! crates/oplog/tests/oplog/marked_lines.rs covers the exact bytes it writes, including the append after a
 //! torn tail (a file not ending in '\n') that starts on a new line. Covered by the crate's integration tests:
 //! the first append creates `<common>/wuji/` and the file (tests/oplog/valued_lines.rs); each append adds

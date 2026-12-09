@@ -6,13 +6,13 @@
 //! With no --start, a missing zone branch is started at the origin branch tip (default_zone_start_tests covers
 //! the decision); the same integration test file covers a bare folder zone on a missing zone branch made at the
 //! origin branch tip, and, with no origin branch either, refused with a next naming --start.
-//! Integration tests to write (not written here): a folders lock held by a live pid, exit 4; free disk
+//! Integration tests to write (not written here): a folders lock held by a live pid past the bound, exit 4; free disk
 //! under the floor, exit 3 with the cli's facts; the zone branch checked out elsewhere or a different folder at the
 //! path, the cli's why and next.
 
 use std::path::Path;
 
-use folders::make_zone_folder;
+use folders::make_zone_folder_waiting;
 use folders::plan::zone_branch;
 use gitio::{Git, Oid};
 use oplog::{KillPidProbe, LockName};
@@ -29,9 +29,10 @@ const VERB: &str = "folder";
 
 /// `path` is taken from `cwd` when relative. `start` is resolved to a commit before any lock (none: exit 3, nothing
 /// made). With no `start` and no zone branch, the start is the tip of `config.origin_branch`; with no origin branch
-/// either, there is none and make_zone_folder's refusal stands. Under join-<zone> after recover (locked_act), keyed by
-/// --key or op_key("folder-zone", the folder): folders' make_zone_folder with `paths` (the zone's paths and root
-/// files) and the setup folder_setup_for gives for the actor.
+/// either, there is none and make_zone_folder_waiting's refusal stands. Under join-<zone> after recover (locked_act),
+/// keyed by --key or op_key("folder-zone", the folder): folders' make_zone_folder_waiting with `paths` (the zone's
+/// paths and root files) and the setup folder_setup_for gives for the actor, waiting up to `context.folders_wait` for
+/// a held `folders` lock, then busy (exit 4).
 pub fn run_folder_zone(
     context: &ShellContext,
     config: &Config,
@@ -60,15 +61,16 @@ pub fn run_folder_zone(
     let lock = LockName::Join(zone.to_string());
     locked_act(&git, &common, &lock, &key, &KillPidProbe, VERB, || {
         let setup = folder_setup_for(&git, path.clone(), config, &context.actor);
-        let record =
-            make_zone_folder(&setup, zone, paths, start.as_ref()).map_err(|error| folder_error_report("zone", &error))?;
+        let record = make_zone_folder_waiting(&setup, zone, paths, start.as_ref(), context.folders_wait)
+            .map_err(|error| folder_error_report("zone", &error))?;
         Ok(folder_made_report("zone", &path, &record))
     })
     .unwrap_or_else(|report| report)
 }
 
 /// The commit a bare `ccwuji folder zone` starts `zone`'s branch at: the origin branch tip when the zone branch is
-/// missing (default_zone_start), else None. A zone name zone_branch rejects gives None, for make_zone_folder to refuse.
+/// missing (default_zone_start), else None. A zone name zone_branch rejects gives None, for make_zone_folder_waiting
+/// to refuse.
 fn origin_start(git: &Git, zone: &str, origin_branch: &str) -> Result<Option<Oid>, Report> {
     let failure = |error: gitio::GitError| failure_report(VERB, &error.to_string());
     let Ok(branch) = zone_branch(zone) else { return Ok(None) };

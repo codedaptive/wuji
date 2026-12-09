@@ -15,7 +15,7 @@
 //! repository with a throwaway bare remote, the published state reached with land's own squash_with_commit_hooks,
 //! land_batch_checked and publish_checked under the empty rule; fixture holds the shared arrangements, shims the git
 //! shims and plain_git the fixture's plain git.
-//! The shim cases (replay_drop, source_not_read) run on unix only.
+//! receipts checks settlement while replaying zones. The shim cases (replay_drop, source_not_read) run on unix only.
 
 #[path = "after_publish_zit/fixture.rs"]
 mod fixture;
@@ -31,6 +31,8 @@ mod require_publish_done;
 mod merge_landing;
 #[path = "after_publish_zit/older_squash.rs"]
 mod older_squash;
+#[path = "after_publish_zit/receipts.rs"]
+mod receipts;
 #[path = "after_publish_zit/record_consumed.rs"]
 mod record_consumed;
 #[path = "after_publish_zit/records_deleted.rs"]

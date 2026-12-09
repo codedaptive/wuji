@@ -1,5 +1,5 @@
-//! The report of a `ccwuji squash --fix` or `--without` that land's squash_part_with_commit_hooks answered without
-//! moving anything: a refusal (exit 3) or a reorder that conflicted (exit 1).
+//! The report of a `ccwuji squash --fix` or `--without` that land's squash_part_with_commit_hooks_settling answered
+//! without moving anything: a refusal (exit 3) or a reorder that conflicted (exit 1).
 
 use std::path::PathBuf;
 

@@ -9,6 +9,7 @@ use snapshot::SaveOutcome;
 
 use super::{join_report, JoinOutcome};
 use crate::report::{ExitCode, OutValue, Report};
+use crate::zone_folder_move::{FolderRefusal, FollowedFolder, ZoneFolderOutcome};
 
 const REQUEST: &str = "refs/heads/req/core/fix-1";
 const ZONE: &str = "refs/heads/zone/core";
@@ -36,6 +37,8 @@ fn outcome(answer: JoinAnswer) -> JoinOutcome {
         },
         answer: BaseJoinAnswer::Plain(answer),
         as_zone: Vec::new(),
+        zone: "core".to_string(),
+        zone_folder: None,
     }
 }
 
@@ -246,6 +249,82 @@ fn as_zone_partners_are_named_before_the_answer() {
             ])),
         ]),
     });
+}
+
+/// A row's name, the followed zone folder, then the report's expected lines, owner and next.
+type FolderRow =
+    (&'static str, Result<FollowedFolder, String>, Vec<&'static str>, Option<&'static str>, &'static str);
+
+#[test]
+fn a_fast_forward_notes_the_zone_folder_it_followed() {
+    let fast_forward = || JoinAnswer::FastForwarded { zone_ref: ZONE.to_string(), from: oid(FROM), to: oid(TO) };
+    let joined_line = "joined: refs/heads/zone/core moved forward from 1111111111111111111111111111111111111111 to \
+                       2222222222222222222222222222222222222222";
+    let folder = PathBuf::from("/work/zones/core");
+    let in_the_way = vec![PathBuf::from("Cargo.toml"), PathBuf::from("src/core/c.txt")];
+    let rows: Vec<FolderRow> = vec![
+        (
+            "refused in the way",
+            Ok(FollowedFolder::Brought(ZoneFolderOutcome::Refused {
+                folder: folder.clone(),
+                why: FolderRefusal::InTheWay(in_the_way),
+            })),
+            vec![
+                "no unsaved work",
+                joined_line,
+                "zone folder /work/zones/core not moved: local changes are in the way at Cargo.toml, src/core/c.txt",
+            ],
+            Some("the zone's coordinator"),
+            "move each path listed as in the way out of its zone folder, or put it back to that folder's index copy, \
+             and leave the index as it is; then ccwuji folder refresh /work/zones/core --actor <name>",
+        ),
+        (
+            "moved",
+            Ok(FollowedFolder::Brought(ZoneFolderOutcome::Moved { folder: folder.clone() })),
+            vec!["no unsaved work", joined_line],
+            None,
+            "wait for the zone's tests",
+        ),
+        (
+            "left on a partner merge",
+            Ok(FollowedFolder::OnMerge(folder.clone())),
+            vec![
+                "no unsaved work",
+                joined_line,
+                "left /work/zones/core: on a partner merge for a run; ccwuji folder refresh brings it to the tip",
+            ],
+            None,
+            "wait for the zone's tests",
+        ),
+        (
+            "worktrees not listed",
+            Err("git could not list the repository's worktrees".to_string()),
+            vec![
+                "no unsaved work",
+                joined_line,
+                "zone folder of zone core not moved: git could not list the repository's worktrees",
+            ],
+            Some("the zone's coordinator"),
+            "once git answers again, run ccwuji folder refresh in zone core's folder",
+        ),
+    ];
+    for (name, zone_folder, lines, owner, next) in rows {
+        let mut result = outcome(fast_forward());
+        result.zone_folder = Some(zone_folder);
+        assert_eq!(
+            join_report(&result),
+            Report {
+                verb: "join".to_string(),
+                exit: ExitCode::Done,
+                outcome: "joined".to_string(),
+                lines: lines.iter().map(|line| line.to_string()).collect(),
+                owner: owner.map(str::to_string),
+                next: next.to_string(),
+                fields: fields(vec![text("zone_ref", ZONE), text("from", FROM), text("to", TO)]),
+            },
+            "row {name}"
+        );
+    }
 }
 
 #[test]

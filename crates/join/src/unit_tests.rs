@@ -85,6 +85,8 @@ mod replay_fallback_tests;
 mod replay_in_tests;
 #[path = "replay_mapped_in_tests.rs"]
 mod replay_mapped_in_tests;
+#[path = "replay_start_tests.rs"]
+mod replay_start_tests;
 #[path = "resolution_key_at_tests.rs"]
 mod resolution_key_at_tests;
 #[path = "resolution_name_tests.rs"]
@@ -99,6 +101,8 @@ mod resolved_folder_tree_tests;
 mod restore_refusal_tests;
 #[path = "restore_state_step_tests.rs"]
 mod restore_state_step_tests;
+#[path = "settle_in_tests.rs"]
+mod settle_in_tests;
 #[path = "state_base_after_tests.rs"]
 mod state_base_after_tests;
 #[path = "tree_refusal_tests.rs"]

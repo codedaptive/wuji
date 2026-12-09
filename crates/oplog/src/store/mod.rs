@@ -1,8 +1,6 @@
 //! The op log store: the record types, their one-line JSON form, and reading and appending the log file
 //! `<common>/wuji/oplog.jsonl`.
 
-mod append_op_record;
-mod append_valued_record;
 mod close_record;
 mod decode_op_result;
 mod decode_op_values;
@@ -15,6 +13,7 @@ mod intent_record;
 mod json_error;
 mod json_value;
 mod line_error;
+mod lines_from_end;
 mod log_line;
 mod marked;
 mod move_changes;
@@ -66,6 +65,8 @@ mod intent_record_tests;
 #[cfg(test)]
 mod log_line_tests;
 #[cfg(test)]
+mod lines_from_end_tests;
+#[cfg(test)]
 mod move_changes_tests;
 #[cfg(test)]
 mod object_fields_tests;
@@ -94,8 +95,6 @@ mod write_json_string_tests;
 #[cfg(test)]
 mod zero_oid_like_tests;
 
-pub use append_op_record::append_op_record;
-pub use append_valued_record::append_valued_record;
 pub use close_record::close_record;
 pub use intent_record::intent_record;
 pub use json_error::JsonError;
@@ -127,6 +126,8 @@ pub(crate) use decode_valued_log::decode_valued_log;
 pub(crate) use encode_op_record::encode_op_record;
 pub(crate) use encode_valued_record::encode_valued_record;
 pub(crate) use line_error::LineError;
+pub(crate) use lines_from_end::lines_from_end;
+pub(crate) use marked::decode_marked_segment;
 pub(crate) use marked::append_marked_record;
 pub(crate) use log_line::log_line;
 pub(crate) use move_changes::move_changes;

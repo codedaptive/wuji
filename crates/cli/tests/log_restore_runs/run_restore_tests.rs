@@ -23,6 +23,81 @@ fn ccwuji(cwd: &Path, args: &[&str]) -> Output {
         .args(args).stdin(Stdio::null()).output().unwrap()
 }
 
+macro_rules! zone_folder_follows_restore_case {
+    ($name:ident, $obstructed:expr) => {
+        #[test]
+        fn $name() {
+            let f = crate::support::Fixture::new();
+            let checkpoint = f.records().into_iter().find(|r| r.phase == oplog::OpPhase::Done && r.moves.iter().any(|m| m.refname == crate::support::ZONE)).unwrap().op_id;
+            f.write("src/file", b"joined\n");
+            f.report(&["--json", "join"], "join", 0, "joined");
+            let joined = f.git.read_ref(crate::support::ZONE).unwrap().unwrap();
+            let zone_git = Git::new(&f.zone);
+            if f.git.index_tree(&f.zone).unwrap() != f.git.commit_info(&joined).unwrap().tree {
+                crate::support::raw(&zone_git, &["read-tree", "-m", "-u", f.base.as_str(), joined.as_str()]);
+            }
+            if $obstructed { std::fs::write(f.zone.join("src/file"), b"local edit\n").unwrap(); }
+            let before_index = crate::support::raw(&zone_git, &["ls-files", "--stage"]);
+            let output = f.app(&["--json", "--actor", "harness", "restore", &checkpoint, crate::support::ZONE]);
+            let r = crate::json::read(output, "restore", 0);
+            assert_eq!(f.git.read_ref(crate::support::ZONE).unwrap(), Some(f.base.clone()));
+            if $obstructed {
+                assert_eq!(std::fs::read(f.zone.join("src/file")).unwrap(), b"local edit\n");
+                assert_eq!(crate::support::raw(&zone_git, &["ls-files", "--stage"]), before_index);
+                assert!(r.strings("lines").contains(&format!("zone folder {} not moved: local changes are in the way at src/file", f.zone.display())));
+                assert_eq!(r.text("owner"), "the zone's coordinator");
+                assert_eq!(r.text("next"), format!("move each path listed as in the way out of its zone folder, or put it back to that folder's index copy, and leave the index as it is; then ccwuji folder refresh {} --actor <name>", f.zone.display()));
+            } else {
+                assert_eq!(std::fs::read(f.zone.join("src/file")).unwrap(), b"base\n");
+                assert_eq!(f.git.index_tree(&f.zone).unwrap(), f.git.commit_info(&f.base).unwrap().tree);
+                assert!(r.strings("lines").contains(&format!("moved the zone folder {} to its ref's restored value", f.zone.display())));
+            }
+        }
+    };
+}
+zone_folder_follows_restore_case!(zone_folder_follows_restore_clean, false);
+zone_folder_follows_restore_case!(zone_folder_follows_restore_obstructed, true);
+
+#[test]
+fn repeat_restore_after_zone_ref_moves_on_leaves_zone_folder() {
+    let f = crate::support::Fixture::new();
+    let checkpoint = f.records().into_iter().find(|r| r.phase == oplog::OpPhase::Done && r.moves.iter().any(|m| m.refname == crate::support::ZONE)).unwrap().op_id;
+    f.write("src/file", b"joined\n");
+    f.report(&["--json", "join"], "join", 0, "joined");
+    let args = ["--json", "--actor", "harness", "--key", "zone-restore-repeat", "restore", &checkpoint, crate::support::ZONE];
+    let first = f.report(&args, "restore", 0, "restored");
+    let restore_id = f.records().into_iter().find(|r| r.phase == oplog::OpPhase::Done && r.key == first.text("key")).unwrap().op_id;
+    assert_eq!(f.git.read_ref(crate::support::ZONE).unwrap(), Some(f.base.clone()));
+    assert_eq!(std::fs::read(f.zone.join("src/file")).unwrap(), b"base\n");
+    f.report(&["--json", "join"], "join", 0, "joined");
+    let current = f.git.read_ref(crate::support::ZONE).unwrap().unwrap();
+    assert_ne!(current, f.base);
+    assert_eq!(std::fs::read(f.zone.join("src/file")).unwrap(), b"joined\n");
+    let repeated = f.report(&args, "restore", 0, "already-done");
+    assert_eq!(f.git.read_ref(crate::support::ZONE).unwrap(), Some(current));
+    assert_eq!(std::fs::read(f.zone.join("src/file")).unwrap(), b"joined\n");
+    assert!(repeated.strings("lines").contains(&format!("the folder {} stays: its ref has moved on since op {restore_id}", f.zone.display())), "{:?}", repeated.strings("lines"));
+    assert_eq!(repeated.strings("folders_left"), &[f.zone.display().to_string()]);
+}
+
+#[test]
+fn repeat_restore_after_zone_folder_is_removed_omits_it() {
+    let f = crate::support::Fixture::new();
+    let checkpoint = f.records().into_iter().find(|r| r.phase == oplog::OpPhase::Done && r.moves.iter().any(|m| m.refname == crate::support::ZONE)).unwrap().op_id;
+    f.write("src/file", b"joined\n");
+    f.report(&["--json", "join"], "join", 0, "joined");
+    let args = ["--json", "--actor", "harness", "--key", "zone-restore-repeat", "restore", &checkpoint, crate::support::ZONE];
+    f.report(&args, "restore", 0, "restored");
+    f.report(&["--json", "join"], "join", 0, "joined");
+    assert_ne!(f.git.read_ref(crate::support::ZONE).unwrap(), Some(f.base.clone()));
+    // The gone-while-read race is not reached deterministically: git lists a removed worktree as prunable.
+    std::fs::remove_dir_all(&f.zone).unwrap();
+    let repeated = f.report(&args, "restore", 0, "already-done");
+    let path = f.zone.display().to_string();
+    assert!(!repeated.strings("lines").iter().any(|line| line.contains(&path)), "{:?}", repeated.strings("lines"));
+    assert!(!repeated.strings("folders_left").contains(&path), "{:?}", repeated.strings("folders_left"));
+}
+
 #[test]
 fn a_ref_name_git_refuses_is_oplogs_bad_move_with_nothing_written() {
     let repo = TestRepo::new().unwrap();

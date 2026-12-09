@@ -1,5 +1,5 @@
-//! Opens a remote intent: the repeat check, the ref name check, then the intent marked with the remote; no ref
-//! transaction runs.
+//! Opens a remote intent under the log's own lock `oplog`: the repeat check, the ref name check, then the intent
+//! marked with the remote; no ref transaction runs.
 //! No unit test: it reads and appends the log file and runs git. crates/oplog/tests/oplog/remote_verdict.rs
 //! covers its decision on a seeded log. The integration tests in crates/oplog/tests/oplog/remote_intents.rs cover,
 //! in a throwaway repository: a fresh op opens an intent with no ref moving, which reads back marked with the remote; a
@@ -10,14 +10,16 @@ use std::path::Path;
 
 use gitio::Git;
 
-use super::{check_ref_names, remote_intent_verdict, RemoteIntentOutcome};
+use super::{check_ref_names, hold_oplog, remote_intent_verdict, RemoteIntentOutcome};
 use crate::store::{append_marked_record, intent_record, read_marked_log, MarkedRecord, Op, OplogError};
 
 /// Writes the intent record for `op` to the log at `<common>/wuji/oplog.jsonl`, marked with `remote` (the
 /// remote's name) and with no values. It runs no ref transaction: the moves happen on the remote.
 ///
-/// The caller holds the lock and has run recover first. recover leaves this intent open; the caller
-/// closes it with close_intent once it knows the remote's answer.
+/// It takes the log's own lock `oplog` itself, from the verdict through the intent; a held `oplog` is waited for
+/// up to the bound, then refused as OplogError::Lock with nothing written. Its callers in land (backup,
+/// push_moving) run under the landing lock `land`, taken by the cli's locked_act, which runs recover first.
+/// recover leaves this intent open; the caller closes it with close_intent once it knows the remote's answer.
 ///
 /// A key already done answers Repeated, and a key whose marked intent is still open answers AlreadyOpen;
 /// both write nothing (remote_intent_verdict). Otherwise a move whose ref name is unusable returns BadMove,
@@ -28,15 +30,17 @@ pub fn open_remote_intent(
     op: &Op,
     remote: &str,
 ) -> Result<RemoteIntentOutcome, OplogError> {
-    if let Some(outcome) = remote_intent_verdict(&read_marked_log(common)?.records, &op.key) {
-        return Ok(outcome);
-    }
-    check_ref_names(git, &op.moves)?;
-    let intent = intent_record(op);
-    append_marked_record(common, &intent, &[], Some(remote))?;
-    Ok(RemoteIntentOutcome::Opened(MarkedRecord {
-        record: intent,
-        values: vec![],
-        remote: Some(remote.to_string()),
-    }))
+    hold_oplog(common, &op.key, || {
+        if let Some(outcome) = remote_intent_verdict(&read_marked_log(common)?.records, &op.key) {
+            return Ok(outcome);
+        }
+        check_ref_names(git, &op.moves)?;
+        let intent = intent_record(op);
+        append_marked_record(common, &intent, &[], Some(remote))?;
+        Ok(RemoteIntentOutcome::Opened(MarkedRecord {
+            record: intent,
+            values: vec![],
+            remote: Some(remote.to_string()),
+        }))
+    })
 }

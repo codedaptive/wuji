@@ -8,7 +8,11 @@ mod json;
 #[path = "../common/support/mod.rs"]
 mod support;
 mod guard;
+mod guard_chain;
+#[cfg(unix)]
+mod guard_chain_bare;
 mod guard_evidence;
+mod guard_packs;
 mod guard_path;
 mod guard_symref;
 mod guard_linked_worktree;

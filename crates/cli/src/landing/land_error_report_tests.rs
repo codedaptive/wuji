@@ -1,13 +1,17 @@
-//! land_error_report: every LandError variant in the cli's own words, none of land's, gitio's or oplog's texts.
+//! land_error_report: every LandError variant in the cli's own words, none of land's, gitio's or oplog's Display
+//! texts; an op log git failure names git's args, exit code and first stderr line. A held op log lock is busy naming
+//! its holder; on land it says the landing state may already be written and integration did not move.
 
 use std::path::PathBuf;
 
 use gitio::{GitError, Oid};
 use land::{LandError, LandingStateError, SquashError};
-use oplog::{ChangeIdError, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError, WUJI_ZONE_KEY};
+use oplog::{
+    ChangeIdError, LockError, LockRecord, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError, WUJI_ZONE_KEY,
+};
 
 use super::land_error_report;
-use crate::report::{ExitCode, Report};
+use crate::report::{ExitCode, OutValue, Report};
 
 const A: &str = "1111111111111111111111111111111111111111";
 const B: &str = "2222222222222222222222222222222222222222";
@@ -86,6 +90,16 @@ fn git_oplog_and_trailers_are_failures_in_the_clis_words() {
     assert_eq!(report(&git), failed("git failed while reading or moving integration"));
     let oplog = LandError::Oplog(OplogError::Malformed { line: None, reason: "oplog text".to_string() });
     assert_eq!(report(&oplog), failed("the op log could not be read or written"));
+    let oplog_git = LandError::Oplog(OplogError::Git(GitError {
+        args: vec!["update-ref".to_string(), "--stdin".to_string()],
+        code: Some(128),
+        stderr: "fatal: cannot lock ref 'refs/heads/x'\n".to_string(),
+    }));
+    let lines = vec![
+        "git failed inside the op log".to_string(),
+        "git update-ref --stdin exited 128: fatal: cannot lock ref 'refs/heads/x'".to_string(),
+    ];
+    assert_eq!(report(&oplog_git), Report { lines, ..failed("") });
     let malformed = ChangeIdError::Malformed { text: "x".to_string(), reason: "r".to_string() };
     let trailers = LandError::Trailers(WujiTrailerError::ChangeId(malformed));
     assert_eq!(report(&trailers), failed("the squash commit's Wuji trailers could not be read"));
@@ -151,4 +165,88 @@ fn a_repeated_op_is_refused_naming_its_key() {
             "repeat the same command",
         )
     );
+}
+
+#[test]
+fn a_protected_ref_is_refused_naming_the_ref_and_its_protector() {
+    let protected = |new: &str| LandError::Oplog(OplogError::Protected {
+        refname: "refs/heads/main".to_string(),
+        current: Some(oid(A)),
+        new: oid(new),
+        by: "the publish guard".to_string(),
+    });
+    let next = "find what moved refs/heads/main with ccwuji log --ref refs/heads/main, then repeat";
+    let owner = "whoever publishes this repository";
+    assert_eq!(
+        report(&protected(B)),
+        refused(
+            "refs/heads/main is protected by the publish guard: moving it from \
+             1111111111111111111111111111111111111111 to 2222222222222222222222222222222222222222 is not a \
+             fast-forward, so nothing moved",
+            owner,
+            next,
+        )
+    );
+    assert_eq!(
+        report(&protected(&"0".repeat(40))),
+        refused("refs/heads/main is protected by the publish guard: deleting it is refused", owner, next)
+    );
+}
+
+#[test]
+fn a_held_op_log_lock_is_busy_and_on_land_says_the_landing_state_may_be_written() {
+    let error = LandError::Oplog(OplogError::Lock(LockError::Held {
+        path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
+        holder: LockRecord {
+            pid: 4242,
+            host: "build-7".to_string(),
+            key: "join-a1b2".to_string(),
+            since: 1_763_100_000,
+        },
+        removed_guards: Vec::new(),
+    }));
+    let rows = [
+        (
+            "land",
+            Report {
+                verb: "land".to_string(),
+                exit: ExitCode::Busy,
+                outcome: "busy".to_string(),
+                lines: vec!["the lock /r/.git/wuji/locks/oplog.lock is held by pid 4242 on build-7 for op join-a1b2 \
+                             since 1763100000 (unix seconds); the landing's merge commit and landing state may \
+                             already have been written; refs/heads/integ did not move"
+                    .to_string()],
+                owner: Some("pid 4242 on build-7".to_string()),
+                next: "repeat the same command later".to_string(),
+                fields: vec![
+                    ("holder_pid".to_string(), OutValue::Number(4242)),
+                    ("holder_host".to_string(), OutValue::Text("build-7".to_string())),
+                    ("holder_key".to_string(), OutValue::Text("join-a1b2".to_string())),
+                    ("since".to_string(), OutValue::Number(1_763_100_000)),
+                ],
+            },
+        ),
+        (
+            "back-out",
+            Report {
+                verb: "back-out".to_string(),
+                exit: ExitCode::Busy,
+                outcome: "busy".to_string(),
+                lines: vec!["the lock /r/.git/wuji/locks/oplog.lock is held by pid 4242 on build-7 for op join-a1b2 \
+                             since 1763100000 (unix seconds); nothing ran"
+                    .to_string()],
+                owner: Some("pid 4242 on build-7".to_string()),
+                next: "repeat the same command later".to_string(),
+                fields: vec![
+                    ("holder_pid".to_string(), OutValue::Number(4242)),
+                    ("holder_host".to_string(), OutValue::Text("build-7".to_string())),
+                    ("holder_key".to_string(), OutValue::Text("join-a1b2".to_string())),
+                    ("since".to_string(), OutValue::Number(1_763_100_000)),
+                ],
+            },
+        ),
+    ];
+    for (verb, expected) in rows {
+        assert_eq!(land_error_report(verb, &error, "integ"), expected, "{verb}");
+    }
 }

@@ -7,6 +7,7 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::time::Duration;
 
 use super::run_restore;
 use crate::args::{find_verb, ParsedArgs};
@@ -31,6 +32,7 @@ fn context(rest: &[&str]) -> ShellContext {
         evidence: None,
         hotfix: None,
         save_refuse: None,
+        receipts: None,
     };
     ShellContext {
         args: ParsedArgs {
@@ -45,6 +47,7 @@ fn context(rest: &[&str]) -> ShellContext {
         folder: None,
         config: Some(config),
         protected: Vec::new(),
+        folders_wait: Duration::ZERO,
     }
 }
 

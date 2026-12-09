@@ -16,8 +16,9 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   save still counts them outside the request's paths (SPEC-cli 02).
 - **`.` is the whole tree** (ADR 0054). A folder's paths may hold `.`, alone or with others: a zone's config paths
   (`ccwuji init --zone orc=.`), `ccwuji folder request --paths .`, and the paths set_zone_paths and narrow are given.
-  sparse_paths takes a lone `.` or `./` as one entry, kept as `.` in the record; a `.` part inside a longer path
-  (`a/./b`) is still refused. A cone holding `.` is the whole tree, so its folder is whole: git keeps no sparse
+  sparse_paths takes a lone `.` or `./` as one entry, kept as `.` in the record; a `.` part in a longer path
+  (`./a`, `a/./b`, `a/.`) is still refused. Make and need pass every path through it, so a record holds no other
+  `.` part (save's check relies on this, SPEC-snapshot WO-snapshot-3). A cone holding `.` is the whole tree, so its folder is whole: git keeps no sparse
   checkout for it, and every path of the tree is in it. Git's cone mode reads `.` as the top-level files only (git
   2.56), so `.` is never handed to git.
   - Made whole: worktree_add, then gitio sparse_off, which fills a folder that has no index yet. A repeat runs
@@ -39,7 +40,7 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
     is. A folder is then whole when the paths its record names hold `.`, so only a step that writes the record may
     change it. A change from sparse to whole in place is refused, and so is narrow of a whole folder to a cone without
     `.`, since narrow writes no record. set_zone_paths writes the record, so it may still make a whole zone folder
-    sparse. Each refusal names the folder and changes nothing (Coord-folders #10500).
+    sparse. Each refusal names the folder and changes nothing.
 - **A zone may have no paths** (ADR 0054). A zone folder's list may be empty: a zone whose config paths are `[]`, in
   a repository with no root files. make_zone_folder, set_zone_paths and narrow then set git's empty cone, which holds
   the top-level files only, as fill_folder already sets an empty git cone. A request or attempt folder still needs at
@@ -51,6 +52,10 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   and keeps a local edit; a zone folder made with an empty list holds the top-level files only.
 - `make_request_folder(zone, request, paths)`: branch `req/<zone>/<request>` at the zone's newest commit, created
   through oplog apply (old = absent); sparse to `paths`. One folder at a time per store (lock `folders`).
+- **The folders wait** (ADR 0057; SPEC-oplog WO-oplog-3). Each entry point that takes `folders` has a bounded
+  form beside it, taking the caller's wait and passing it to oplog's waiting form; the plain form calls it with
+  the default, 120 seconds. Signatures and FolderSetup are otherwise unchanged, so callers move when they choose.
+  Once no caller uses a plain form, it goes as dead code. Tests that meet a held lock pass a wait of 0.
 - Every folder gets its record: kind, zone, request, base commit, work-order paths, needed paths, parent, the
   volume it was made on (WO-folders-8), and for a request on its partners' merge an optional last key `partners`
   (WO-folders-7). Every folder is also locked in git as it is made, so git never prunes it on absence alone
@@ -117,6 +122,18 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   with the next step (`ccwuji save`). The caller holds the lock.
 - gitio folder_move, then the branch: still at `old` -> moved to `new` as one oplog op; already at `new` (join's op
   moved it) -> no second op; anywhere else -> refused (BranchElsewhere).
+- An untracked file whose bytes and mode equal `new`'s entry is not in the way: gitio's folder_move takes it in as
+  it stands (SPEC-gitio "An untracked file the move would write as it is", ADR 0067), so MoveRefused names only the
+  paths still in the way. A save, join or resolve that finishes a pending move goes through over such a file, and
+  so do a zone folder's move after a publish and a fill.
+- **The files move inside the op.** With the branch at `old`, the folder-move op is applied by
+  oplog's public step form (apply_protected_with_step, no protected refs, no values) with the files-and-index move
+  as its step, so `oplog` is held from the intent through the ref move (SPEC-oplog WO-oplog-1, ADR 0055). A held
+  `oplog` then refuses before any file moves. A files move git refuses closes the op failed as step-refused, with
+  nothing moved; that failed op is the only change from before, where nothing was logged. A kill during or after
+  the step leaves the intent open, recover closes it not-moved, and the verb's repeat runs the step again: a
+  folder already at `new` moves from `old` as a no-op, then the op moves the branch. The already-at-`new` case
+  takes no op and no lock, as before. No new oplog entry point is needed.
 - `index_tree: Option<&Oid>`, a seventh argument, for the move after a resolve, where the resolved files
   differ from an index still at the old tip and git refuses. Some(t): after the checks above, the plain folder_move(old, new)
   first; only when git refuses it, gitio set_index(folder, t), then folder_move(t, new) (set_index after a
@@ -135,6 +152,8 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
 - `disk()`: per folder (files, build dir), the store (objects counted once), refs by namespace; what a sweep frees.
 - `sweep_build(idle_days)`: build dirs of folders untouched that long (newest mtime of any file in the folder, build
   dir included).
+- `sweep_set_aside(common)`: the files of folders a teardown set aside and did not finish deleting (WO-folders-8
+  "Set aside", ADR 0069).
 - `sweep_refs(git, actor, extra_refs, protected)`: snapshot refs of closed requests; a joined `req/` branch with no worktree,
   with its snapshot ref; and `extra_refs`, the full names the caller passes. t3code's checkpoint refs come
   in that way: Wuji knows no t3code prefix and maps no checkpoint to a request; the caller (Forge, which records
@@ -245,23 +264,59 @@ torn down are separate questions. Only the second removes anything, and only on 
   absolute and read as gitio reads a relative `gitdir` (the longest existing prefix canonicalized, the missing rest
   as given); its `admin_dir` holds the record. No such entry is NotAFolder, as before.
 - **The teardown's order** is fixed and journalled:
-  1. the op's intent is written, its values naming each folder with `present` or `gone`, and for a gone one the
-     record's volume and the ancestor's path and volume;
+  1. the op's intent is written, its values naming each folder with `present` or `gone`, for a gone one the
+     record's volume and the ancestor's path and volume, and for a present one the path it is set aside to;
   2. the lock file goes;
-  3. gitio worktree_remove without force (for a gone folder, git removes only its entry);
+  3. a present folder is set aside (below); then gitio worktree_remove without force, which for a folder set
+     aside, as for a gone one, removes only its entry;
   4. the refs move in the op's transaction;
-  5. the op closes.
+  5. the op closes;
+  6. once the verb holds no lock, the files of each folder it set aside are deleted (below).
 
   Steps 2 and 3 are the step of oplog's `apply_protected_with_step` (SPEC-oplog WO-oplog-1). A repeat finishes a
   kill at any point: the folder is then found gone, with evidence, or its entry is already removed, and its joined
   branch, now with no worktree, goes in the next sweep as before.
+- **Set aside** (ADR 0069). Deleting a folder's files takes as long as the folder is large, so step 3 never
+  deletes a present folder's files under the op log's lock, in remove, keep and drop_attempts alike. In the step,
+  before anything moves:
+  - git's refusals are asked first, since git asks none of them of a folder that is no longer there. A folder with
+    changes against its commit (gitio status_paths: any changed, untracked or conflicted path) is refused, naming
+    the paths, as git's remove without force refuses it. A folder whose index records a nested repository (gitio
+    nested_pins) or whose git dir holds `modules` is not set aside: git's remove runs on it in place, as before,
+    and refuses one holding a submodule.
+  - The set-aside path is a sibling of the folder's root, `.<root's name>.wuji-set-aside.<name>`, where `<name>` is
+    unique to this teardown and chosen before the intent, so it is on the root's volume. A file
+    `<common>/wuji/set-aside/<name>` is written first, holding the op's key, the folder's path and the set-aside
+    path. Then the root is renamed to that path. A rename that fails (a root that is a mount point, a Windows folder
+    in use) is no refusal: the file goes, and git's remove runs on the folder in place, as before.
+  - Every refusal in the step writes the lock file back, as git's refusal does. One that comes after the rename
+    (git's remove of the entry failing) first renames the folder back and removes the file: nothing moved, nothing
+    set aside.
+  - Step 6 deletes the set-aside folder, never following a link out of it, and then its file. A path already gone
+    counts as deleted. A deletion that fails leaves both: the teardown stands, the verb names the path and why, and
+    sweep deletes it. A kill after the rename leaves the folder gone from its path, with evidence, so a repeat
+    removes it as gone, and sweep deletes the files set aside.
+  - `sweep_set_aside(common) -> SetAsideSwept {deleted, left}`: for each file under `<common>/wuji/set-aside/`
+    whose op has no open intent (oplog open_intent with its key), step 6's deletion; a listed path that does not
+    exist only drops its file. `deleted` holds the set-aside paths deleted, and `left` each path that could not be
+    deleted, with why. It takes no lock. A file it cannot read is left, named, with why. cli's sweep runs it last,
+    once it holds no lock.
+  - sweep_refs tears down gone folders only, so it sets nothing aside.
 - **A refused step.** A step that fails comes back as its own error (git's refusal as Git, the lock file's
-  write-back as Io), with nothing moved. A failed op whose result is StepRefused, wherever folders reads one
+  write-back as Io), with nothing moved. The step gives the op log Git and Io as they are and every other
+  FolderError (MoveRefused among them) as OplogError::StepRefused with the error's text (SPEC-oplog WO-oplog-1,
+  ADR 0065), here and in move_folder's step (WO-folders-4), so the failed record's why is the refusal itself. A failed op whose result is StepRefused, wherever folders reads one
   (remove, sweep_refs, keep, drop_attempts), is FolderError::StepRefused { why }, shown as
   `refused by its step: <why>`, never RefMoved, since no ref moved.
 - **Tests.**
   - ZUT: presence as data (the root's lstat answer, the walk up, the record's volume; each case's answer and why);
-    the record with and without a volume; the teardown's values.
+    the record with and without a volume; the teardown's values; the set-aside path from a root and a name, and the
+    set-aside file read back.
+  - ZIT (folders zone, ADR 0069): a present, clean folder is set aside and its entry removed within the step, and
+    its files are gone after the teardown with no set-aside file left; an untracked file in the folder is refused,
+    naming it, with the folder, its entry and its lock file as they were; a folder whose git dir holds `modules`
+    is removed in place, as before; a set-aside folder whose deletion was cut short (its file left, the folder
+    partly deleted) is deleted by sweep_set_aside, and one whose op is open is left alone.
   - ZIT (folders zone): a made folder carries the lock file, and its entry survives `git worktree prune` with the
     folder moved away. A folder deleted by hand is removed as gone, its op values naming the evidence, and sweep
     tears down a gone, joined folder in one op. A folder whose record names another volume, and one whose parent

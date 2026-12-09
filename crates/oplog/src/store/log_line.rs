@@ -7,8 +7,9 @@ use super::marked::encode_marked_record;
 use super::OpRecord;
 
 /// encode_marked_record(r, values, remote) as one '\n'-ended line. `last_byte` is the log file's last
-/// byte, None for an empty file. A file whose last byte is not '\n' was cut by a torn write, so a '\n'
-/// goes first: the torn line stays torn and the new record starts on a line of its own.
+/// byte, None for an empty file. A file whose last byte is not '\n' ends in a line a torn write left without
+/// its '\n', so a '\n' goes first: that line stays one line and the new record starts on a line of its own.
+/// Readers skip that line, wherever it sits, when its JSON stops early, and keep it when it decodes whole.
 pub(crate) fn log_line(
     r: &OpRecord,
     values: &[(String, String)],

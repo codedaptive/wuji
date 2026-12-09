@@ -70,7 +70,38 @@ Each of these removes something that goes wrong when agents share a repository.
 
 ### Install
 
-Wuji is built from source. It needs a Rust toolchain with Cargo, and `git` 2.46 or newer on the path.
+Wuji needs `git` 2.46 or newer on the path. Pick one way to get the program.
+
+**curl (macOS and Linux)**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/codedaptive/wuji/main/install.sh | sh
+```
+
+The script downloads the release for your system, checks its sha256 and its minisign signature (it needs
+[minisign](https://jedisct1.github.io/minisign/) installed), and on macOS checks that Codedaptive signed it. It puts
+the program in `~/.ccwuji/bin` and links it into `~/.local/bin`. Run it again to upgrade. Remove it with
+`curl -fsSL https://raw.githubusercontent.com/codedaptive/wuji/main/install.sh | sh -s -- --uninstall`.
+
+**Homebrew (macOS and Linux)**
+
+```bash
+brew install codedaptive/codechi/ccwuji
+```
+
+**Windows (PowerShell)**
+
+Download the script, read it, then run it:
+
+```powershell
+irm https://raw.githubusercontent.com/codedaptive/wuji/main/install.ps1 -OutFile install.ps1
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+It checks the release the same way, installs into `%LOCALAPPDATA%\ccwuji\bin` and adds that folder to your user
+path. `-Uninstall` removes both.
+
+**From source** needs a Rust toolchain with Cargo.
 
 ```bash
 git clone https://github.com/codedaptive/wuji.git
@@ -80,7 +111,8 @@ cargo build --release --locked -p cli
 ```
 
 `ccwuji install` copies the program to `~/.local/bin` without root. It then offers to add a Wuji skill file to the
-agent harnesses it finds (Claude Code, Codex, Cursor); that part is optional, and the program works without it.
+agent harnesses it finds (Claude Code, Codex, Cursor); that part is optional, and the program works without it. After a
+curl or Homebrew install the program is already in place: run `ccwuji install --no-place` for the skill step alone.
 
 | Flag | What it does |
 |---|---|
@@ -372,7 +404,7 @@ who you are. Each prints where things stand, with the next step as its last line
 | Verb | What it does |
 |---|---|
 | `ccwuji status` | Where the folder is, what has changed, whether the zone has moved, any conflict. It reads only |
-| `ccwuji save "<sentence>" [--path <path>]...` | Keeps the work as a commit, with the one-line sentence as its subject. No staging and no branch names. A file the save rules leave out is saved only when named with `--path` |
+| `ccwuji save "<sentence>" [--path <path>]...` | Keeps the work as a commit, with the one-line sentence as its subject. No staging and no branch names. With `--path`, only the named paths are committed (a folder covers what is under it, and `.` the whole tree), the rest stays unsaved, and a file the save rules leave out is saved when named |
 | `ccwuji absorb` | Folds the folder's unsaved fixes into the request's own commits that last touched those lines. What has no single home is left unsaved and named. Refused in an attempt folder |
 | `ccwuji join` | Joins the request to its zone, saving any unsaved work first. If the zone has moved, it rebases the request onto the zone and stops there, so the tests can run again; the next `ccwuji join` joins |
 | `ccwuji resolve` | Puts the conflicted files in the folder with markers; run it again once they are fixed |
@@ -385,8 +417,8 @@ For the harness or person that runs the team. Every one takes `--actor <name>`.
 
 | Verb | What it does |
 |---|---|
-| `ccwuji init --origin <branch> --integration <branch> --remote <name> [--zone <zone>=[<path>[,<path>...]]]...` | Writes the config and nothing else: it makes no branch and contacts no remote. `--zone <zone>=` with nothing after `=` gives the zone no paths (its folder holds the top-level files only); `.` is the whole tree (`--zone orc=.`). `--root-file`, `--build-dir`, `--cap-bytes`, `--floor-bytes`, `--formatter` and `--replace` set the rest. The evidence rule comes from repeatable `--require-land <item>`, `--require-publish <item>` and `--require-hotfix <item>`, or `--require-none`; an item is one name or names joined by `|`, and holds when any one of them is recorded |
-| `ccwuji guard install`, `ccwuji guard status` | Adds the guard's two git hooks; says whether the guard is in place |
+| `ccwuji init --origin <branch> --integration <branch> --remote <name> [--zone <zone>=[<path>[,<path>...]]]...` | Writes the config and nothing else: it makes no branch and contacts no remote. `--zone <zone>=` with nothing after `=` gives the zone no paths (its folder holds the top-level files only); `.` is the whole tree (`--zone orc=.`). `--root-file`, `--build-dir`, `--cap-bytes`, `--floor-bytes`, `--formatter` and `--replace` set the rest. The evidence rule comes from repeatable `--require-land <item>`, `--require-publish <item>` and `--require-hotfix <item>`, or `--require-none`; an item is one name or names joined by `|`, and holds when any one of them is recorded. Repeatable `--receipts <pattern>` names the receipt files a tool rewrites after every run (`--receipts 'validation/jin/**'` for ccjin's); a conflict on one settles to the side the work moves onto. `--receipts-none` empties the list |
+| `ccwuji guard install [--chain <hooks folder>]`, `ccwuji guard status` | Adds the guard's two git hooks; says whether the guard is in place. With `--chain`, the guard runs the repository's own hooks from that folder after it allows a move, so a repository with hooks of its own keeps them |
 | `ccwuji folder zone <zone> <path> [--start <commit>]` | Makes or refills a zone's folder |
 | `ccwuji folder refresh <zone folder path> [--with <zone>]...` | Brings a zone folder to the zone branch's tip, so a zone's tests can run between publishes. With `--with`, puts it on a merge of the zone with each named partner zone for one run; a plain refresh brings it back |
 | `ccwuji folder request <zone> <request> <path> --paths <path>... [--with <zone>\|<zone>/<request>]...` | Makes a request's folder, cut from the zone's branch, and shares the zone folder's build output into it as copy-on-write clones. With `--with`, cuts it from a merge of the zone with each partner: another zone, or one open request of a zone |
@@ -410,7 +442,7 @@ reviewed squash commit is never rewritten.
 | `ccwuji rereview <reviewed commit> <new commit>` | Only what changed since a reviewed squash; says when the new squash carries the same patch |
 | `ccwuji land <commit>` | Moves integration to the squash, or to a merge of integration and the squash |
 | `ccwuji back-out` | Puts integration back on origin after a failed test |
-| `ccwuji publish [--no-push]` | Pushes integration to the remote's origin, then moves the local origin. With `--no-push` it moves the local origin only |
+| `ccwuji publish [--no-push] [--catch-up]` | Pushes integration to the remote's origin, then moves the local origin. With `--no-push` it moves the local origin only. A remote behind the local origin or diverged from it is refused with nothing moved; `--catch-up` pushes a remote that is behind |
 | `ccwuji after-publish <zone> [--move <zone>]...` | Brings the published zone, and each zone named with `--move`, onto the new origin |
 | `ccwuji join --with <zone>\|<zone>/<request>...` | Run by the harness in a request folder: joins the request with the partners it names, for a landing set |
 | `ccwuji publish-hotfix <commit> [--no-push]` | Publishes one fix whose only parent is origin's tip, proven by the rule's `hotfix` list, outside the landing; a landing in flight stays |
@@ -471,7 +503,7 @@ they are built to be used together.
 | [Code Chi Jin](https://github.com/codedaptive/jin) | `ccjin` | Runs a repository's tests and builds and keeps a receipt of each run |
 | **Code Chi Wuji** | `ccwuji` | Writes the version-control history: folders, saves, joins, landings, the guard |
 | Code Chi Xiu | `ccxiu` | Changes source code by name |
-| `ccvcslib` | a library | The one Rust library through which Code Chi tools read and write version control |
+| [`ccvcslib`](https://github.com/codedaptive/ccvcslib) | a library | The one Rust library through which Code Chi tools read and write version control |
 
 Wuji needs none of the others and calls none of them. It holds no opinion about the code it moves, beyond running
 the formatter you configure over the changed files when it saves, joins and snapshots.

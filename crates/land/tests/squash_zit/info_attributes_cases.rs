@@ -35,12 +35,15 @@ fn info_attributes_union_makes_squash_and_would_merge_yes() {
 #[test]
 fn info_attributes_absent_reports_conflicts() {
     let fx = Fixture::new();
+    // The user's global attributes file must not set union for CHANGELOG.md: this control needs none.
+    fx.git(&["config", "core.attributesFile", "/dev/null"]);
     branches(&fx, true);
     let answer = squash_with_commit_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, None).unwrap();
     assert_eq!(answer, SquashAnswer::Conflicted { files: vec![PathBuf::from("CHANGELOG.md")] });
     assert_eq!(fx.ref_of(SQUASH_REF), None);
 
     let fx = Fixture::new();
+    fx.git(&["config", "core.attributesFile", "/dev/null"]);
     branches(&fx, false);
     let squash = made(squash_with_commit_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, None).unwrap());
     assert_eq!(

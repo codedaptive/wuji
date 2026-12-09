@@ -19,6 +19,7 @@ mod commit_paths_failure_display;
 mod commit_paths_failure_error;
 mod commit_paths_failure_from;
 mod commit_paths_outcome;
+mod committed_paths;
 mod decide_formatter_end;
 mod decide_formatter_result;
 mod decide_formatter_wait;
@@ -59,6 +60,7 @@ mod keeps_save_trailers;
 mod kept_bytes;
 mod kill_process_group;
 mod leader_state;
+mod named_roots;
 mod outside_path;
 #[cfg(unix)]
 mod peek_exit_call;
@@ -133,6 +135,7 @@ pub use group_run_end::GroupRunEnd;
 pub use refused_file::RefusedFile;
 pub use refused_path::RefusedPath;
 pub use refused_paths::refused_paths;
+pub use refusing_pattern::refusing_pattern;
 pub use run_in_group::run_in_group;
 pub use save::save;
 pub use save_error::SaveError;
@@ -171,6 +174,8 @@ mod commit_paths_failure_error_tests;
 #[cfg(test)]
 mod commit_paths_failure_from_tests;
 #[cfg(test)]
+mod committed_paths_tests;
+#[cfg(test)]
 mod decide_formatter_end_tests;
 #[cfg(test)]
 mod decide_formatter_result_tests;
@@ -200,6 +205,8 @@ mod hooked_refusal_text_tests;
 mod keeps_save_trailers_tests;
 #[cfg(test)]
 mod kept_bytes_tests;
+#[cfg(test)]
+mod named_roots_tests;
 #[cfg(test)]
 mod outside_path_tests;
 #[cfg(all(test, unix))]

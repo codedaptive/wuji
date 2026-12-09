@@ -22,7 +22,8 @@ pub const VERBS: &[VerbSpec] = &[
         kind: VerbKind::Harness,
         lock: LockNeed::Land,
         needs_config: true,
-        usage: "ccwuji guard (install | status) --actor <name> [--key <operation key>] [--json]",
+        usage: "ccwuji guard (install [--chain <hooks folder>] | status) --actor <name> [--key <operation key>] \
+                [--json]",
     },
     VerbSpec {
         name: "guard-hook",
@@ -42,7 +43,8 @@ pub const VERBS: &[VerbSpec] = &[
                 [--cap-bytes <n>] [--floor-bytes <n>] [--formatter <word>]... [--formatter-timeout <seconds>] \
                 [--require-land <name>[|<name>...]]... [--require-publish <name>[|<name>...]]... \
                 [--require-hotfix <name>[|<name>...]]... \
-                [--require-none] [--save-refuse <pattern>]... [--save-refuse-none] [--replace] [--json]",
+                [--require-none] [--save-refuse <pattern>]... [--save-refuse-none] \
+                [--receipts <pattern>]... [--receipts-none] [--replace] [--json]",
     },
     INSTALL_SPEC,
     JOIN_SPEC,
@@ -73,7 +75,7 @@ pub const VERBS: &[VerbSpec] = &[
         kind: VerbKind::Harness,
         lock: LockNeed::Land,
         needs_config: true,
-        usage: "ccwuji publish [--no-push] --actor <name> [--key <operation key>] [--json]",
+        usage: "ccwuji publish [--no-push] [--catch-up] --actor <name> [--key <operation key>] [--json]",
     },
     PUBLISH_HOTFIX_SPEC,
     VerbSpec {

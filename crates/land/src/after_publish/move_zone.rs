@@ -10,7 +10,9 @@
 //! commit recorded; (restored_zone_ref.rs) a record rewritten by the next replay; (squash_ref_replaced.rs) every
 //! replayed commit recorded and a record carried; (records_deleted.rs) the records at or behind the source deleted
 //! in the zone's op, and only the source's own record in a records-only op when Current from Superseded;
-//! (older_squash.rs) an older squash left Current with no op, and one not behind refused.
+//! (older_squash.rs) an older squash left Current with no op, and one not behind refused; (receipts.rs)
+//! after_publish_settles_each_zones_receipts and after_publish_settles_the_publishing_zones_later_join, and
+//! tests/hotfix_zit (after_hotfix.rs) after_hotfix_settles_receipts_per_zone, its receipts settled on a replay.
 
 use crate::after_publish::{
     decide_zone_case, published_records, read_publishing, read_zone_records, record_moves, records_op, replay_records,
@@ -19,20 +21,23 @@ use crate::after_publish::{
 use crate::landing::landing_applied;
 use crate::squash::read_tip;
 use gitio::{Git, Oid};
-use join::{replay_mapped, MappedCommit, ReplayResult};
+use join::{replay_mapped_settling, MappedCommit, Receipts, ReplayResult, Settled};
 use oplog::{apply, new_op_id, unix_now, Op, RefMove};
 use std::path::Path;
 
 /// Reads the zone tip (a missing branch is Squash) and its merge base with `origin` (none: Unrelated); for the
 /// publishing zone also what it holds for the published squash's source (read_publishing). Then, by
 /// decide_zone_case: NoSquashOf and SquashOfNotInZone are refused, moving nothing. Replay replays the zone's commits
-/// after the case's base onto origin commit by commit (join's replay_mapped, merge attributes read from origin);
-/// conflicted, nothing moves and the answer names the commit and files. Advance and a clean Replay move the zone
-/// branch in one op that also moves its replay records (record_moves): the publishing zone's records at or behind
-/// the published source deleted (published_records), and a clean replay's records written for every
+/// after the case's base onto origin commit by commit (join's replay_mapped_settling, merge attributes read from
+/// origin), each conflicted path `receipts` matches settled to the running tip, starting at origin; conflicted,
+/// nothing moves and the answer names the commit and the files left conflicted. Advance and a clean Replay move
+/// the zone branch in one op that also moves its replay records (record_moves): the publishing zone's records at
+/// or behind the published source deleted (published_records), and a clean replay's records written for every
 /// replayed commit and carried forward (replay_records). Current moves no branch; the publishing zone's
 /// deletes, when there are any, go in one records-only op (records_op), and otherwise no op is written. Another
-/// zone deletes no record. Origin and what it reaches are never rewritten.
+/// zone deletes no record. Origin and what it reaches are never rewritten. The answer comes with the paths the
+/// replay settled, each once, in the order first settled (on a conflict, those settled up to and in the
+/// conflicting commit); Current and Advance settle nothing.
 pub(crate) fn move_zone(
     git: &Git,
     common: &Path,
@@ -40,7 +45,8 @@ pub(crate) fn move_zone(
     zone: &ZoneRequests,
     publishing: bool,
     actor: &str,
-) -> Result<ZoneMove, AfterPublishError> {
+    receipts: &Receipts,
+) -> Result<Settled<ZoneMove>, AfterPublishError> {
     let zone_ref = format!("refs/heads/zone/{}", zone.zone);
     let tip = read_tip(git, &zone_ref).map_err(AfterPublishError::Squash)?;
     let base = git.merge_base(origin, &tip).map_err(AfterPublishError::Git)?.ok_or_else(|| {
@@ -50,19 +56,21 @@ pub(crate) fn move_zone(
         false => SquashOfRead::NotPublishing,
         true => read_publishing(git, &zone.zone, origin, &tip, &base)?,
     };
-    let (new, mapped) = match decide_zone_case(&tip, &base, origin, &squash_of) {
+    let (new, mapped, settled) = match decide_zone_case(&tip, &base, origin, &squash_of) {
         ZoneCase::NoSquashOf => return Err(AfterPublishError::NoSquashOf { zone: zone.zone.clone() }),
         ZoneCase::SquashOfNotInZone { squash_of } => {
             return Err(AfterPublishError::SquashOfNotInZone { zone: zone.zone.clone(), squash_of })
         }
-        ZoneCase::Current => (None, vec![]),
-        ZoneCase::Advance => (Some(origin.clone()), vec![]),
+        ZoneCase::Current => (None, vec![], vec![]),
+        ZoneCase::Advance => (Some(origin.clone()), vec![], vec![]),
         ZoneCase::Replay { base } => {
-            let replay = replay_mapped(git, &base, &zone_ref, origin).map_err(AfterPublishError::Join)?;
+            let Settled { answer: replay, settled } =
+                replay_mapped_settling(git, &base, &zone_ref, origin, receipts).map_err(AfterPublishError::Join)?;
             match replay.result {
-                ReplayResult::Clean(new) => (Some(new), replay.mapped),
+                ReplayResult::Clean(new) => (Some(new), replay.mapped, settled),
                 ReplayResult::Conflicted { commit, files, .. } => {
-                    return Ok(ZoneMove::Conflicted { zone: zone.zone.clone(), tip, commit, files })
+                    let answer = ZoneMove::Conflicted { zone: zone.zone.clone(), tip, commit, files };
+                    return Ok(Settled { answer, settled });
                 }
             }
         }
@@ -72,12 +80,12 @@ pub(crate) fn move_zone(
         if !deletes.is_empty() {
             applied(git, common, records_op(&zone_ref, deletes, new_op_id(), actor, unix_now()))?;
         }
-        return Ok(ZoneMove::Current { zone: zone.zone.clone(), tip });
+        return Ok(Settled { answer: ZoneMove::Current { zone: zone.zone.clone(), tip }, settled });
     };
     let moves = record_moves(deletes, writes);
     applied(git, common, zone_move_op(&zone_ref, &tip, &new, moves, new_op_id(), actor, unix_now()))?;
     let rebase = requests_to_rebase(&zone.requests, &new);
-    Ok(ZoneMove::Moved { zone: zone.zone.clone(), old: tip, new, rebase })
+    Ok(Settled { answer: ZoneMove::Moved { zone: zone.zone.clone(), old: tip, new, rebase }, settled })
 }
 
 /// The publishing zone's deletes (published_records of the source its squash named, over its records read against

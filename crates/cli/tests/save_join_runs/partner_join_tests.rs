@@ -1,8 +1,61 @@
 use crate::{json, support::{fixture_partners::{partners, text, Partners}, raw, REQUEST, ZONE}};
+use oplog::{KillPidProbe, LockName, LockRecord};
 use std::fs;
 // A signal: only the tests that SIGKILL ccwuji at testkit's #!/bin/sh git shim use these.
 #[cfg(unix)]
 use {crate::support::CHILD_ENV, std::{os::unix::process::ExitStatusExt, process::{Command, Stdio}}, testkit::KillPoint};
+
+#[test]
+fn zone_folder_follows_partner_zone_joined() {
+    let f = Partners::new();
+    f.set();
+    let zone = f.repo.path.join("zone-folder");
+    json::check(f.command(&f.repo.path, &["--actor", "harness", "--json", "folder", "zone", "core", zone.to_str().unwrap()]), "folder", 0, "made");
+    let before = f.zone();
+    f.commit_request("src/core/c.txt", b"request work\n");
+    json::check(f.app("join"), "join", 0, "joined");
+    let after = f.zone();
+    assert_ne!(before, after);
+    assert_eq!(f.tip(REQUEST), after);
+    assert_eq!(fs::read(zone.join("src/core/c.txt")).unwrap(), b"request work\n");
+}
+
+macro_rules! partner_join_request_move_refused_case {
+    ($name:ident, $obstructed:expr) => {
+        #[test]
+        fn $name() {
+            let f = Partners::new();
+            f.advance("refs/heads/zone/web", &[("Cargo.toml", b"partner content\n")]);
+            f.set();
+            let zone = f.repo.path.join("zone-folder");
+            json::check(f.command(&f.repo.path, &["--actor", "harness", "--json", "folder", "zone", "core", zone.to_str().unwrap()]), "folder", 0, "made");
+            let before = f.zone();
+            fs::write(f.request.join("src/core/c.txt"), b"request work\n").unwrap();
+            if $obstructed { fs::write(zone.join("src/core/c.txt"), b"zone local edit\n").unwrap(); }
+            // The save snapshots before its pre-commit hook; the hook adds an edit that obstructs the later move.
+            crate::support::write_hook(&f.git.common_dir().unwrap(), "pre-commit", b"#!/bin/sh\nprintf 'request local edit\\n' > Cargo.toml\n");
+            let report = json::read(f.app("join"), "join", 3);
+            let after = f.zone();
+            assert_ne!(before, after);
+            assert_eq!(f.tip(REQUEST), after);
+            assert_eq!(fs::read(f.request.join("Cargo.toml")).unwrap(), b"request local edit\n");
+            let line = format!("zone folder {} not moved: local changes are in the way at src/core/c.txt", zone.display());
+            if $obstructed {
+                assert_eq!(fs::read(zone.join("src/core/c.txt")).unwrap(), b"zone local edit\n");
+                assert!(report.strings("lines").contains(&line), "{:?}", report.strings("lines"));
+                assert_eq!(report.text("owner"), "the zone's coordinator");
+                assert_eq!(report.text("next"), format!("move each path listed as in the way out of its zone folder, or put it back to that folder's index copy, and leave the index as it is; then ccwuji folder refresh {} --actor <name>; and in the request folder: move those files out of the way, then ccwuji join", zone.display()));
+            } else {
+                assert_eq!(fs::read(zone.join("src/core/c.txt")).unwrap(), b"request work\n");
+                assert!(!report.strings("lines").iter().any(|line| line.starts_with(&format!("zone folder {} not moved:", zone.display()))));
+                assert_eq!(report.text("owner"), "this request's folder");
+                assert_eq!(report.text("next"), "move those files out of the way, then ccwuji join");
+            }
+        }
+    };
+}
+partner_join_request_move_refused_case!(partner_join_request_move_refused_zone_clean, false);
+partner_join_request_move_refused_case!(partner_join_request_move_refused_zone_obstructed, true);
 
 #[test]
 fn join_with_request_partner_rebases_then_joins_only_own_work() {
@@ -66,10 +119,19 @@ fn join_with_unknown_zone_is_refused_with_nothing_moved() {
     let f = Partners::new(); f.set();
     f.commit_request("src/core/c.txt", b"request work\n");
     let (request, zone) = (f.tip(REQUEST), f.zone());
+    // The join-core lock is held throughout: the names are refused before join takes it, so the answer is refused,
+    // not busy, and the holder's lock file is left as it was.
+    let common = f.git.common_dir().unwrap();
+    let holder = LockRecord { pid: std::process::id(), host: oplog::host_name().unwrap(), key: "partner-join-holder".into(), since: 123 };
+    let held = oplog::acquire_lock(&common, &LockName::Join("core".into()), &holder, &KillPidProbe).unwrap();
+    let lock = common.join("wuji/locks/join-core.lock");
+    let lock_bytes = fs::read(&lock).unwrap();
     let report = json::check(f.command(&f.request, &["--json", "join", "--with", "nowhere"]), "join", 3, "refused");
     assert!(report.text("next").contains("--zone nowhere="), "{}", report.text("next"));
     assert_eq!(f.tip(REQUEST), request); assert_eq!(f.zone(), zone);
-    assert!(!f.git.common_dir().unwrap().join("wuji/locks/join-core.lock").exists());
+    assert_eq!(fs::read(&lock).unwrap(), lock_bytes);
+    oplog::release_lock(&held).unwrap();
+    assert!(!lock.exists());
 }
 
 #[test]

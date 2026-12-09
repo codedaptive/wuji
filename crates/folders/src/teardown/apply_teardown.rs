@@ -5,9 +5,9 @@
 use std::path::Path;
 
 use gitio::Git;
-use oplog::{apply_protected_with_step, ApplyOutcome, Op, OplogError, ProtectedRef};
+use oplog::{apply_protected_with_step, ApplyOutcome, Op, ProtectedRef};
 
-use super::{tear_down_folders, teardown_values, Teardown};
+use super::{step_why, tear_down_folders, teardown_values, Teardown};
 use crate::make::FolderError;
 
 /// Runs `op` through oplog::apply_protected_with_step on `common` with `protected`, in the teardown's order
@@ -26,7 +26,7 @@ pub(crate) fn apply_teardown(
     folders: &[Teardown],
 ) -> Result<ApplyOutcome, FolderError> {
     // apply_protected_with_step returns the step's error and its own through one Err, so the step keeps its
-    // FolderError here and gives the op log an OplogError for the record's why.
+    // FolderError here and gives the op log step_why's OplogError for the record's why.
     let mut refused: Option<FolderError> = None;
     match apply_protected_with_step(git, common, op, protected, &teardown_values(folders), || {
         tear_down_folders(git, folders).map_err(|e| {
@@ -40,18 +40,3 @@ pub(crate) fn apply_teardown(
     }
 }
 
-/// The OplogError a refused step gives the op log, whose text is the record's why: git's error and a file error as
-/// they are, anything else as its text.
-fn step_why(e: &FolderError) -> OplogError {
-    match e {
-        FolderError::Git(e) => OplogError::Git(e.clone()),
-        FolderError::Io { path, source } => OplogError::Io {
-            path: path.clone(),
-            source: std::io::Error::new(source.kind(), source.to_string()),
-        },
-        other => OplogError::Malformed {
-            line: None,
-            reason: other.to_string(),
-        },
-    }
-}

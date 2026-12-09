@@ -1,5 +1,5 @@
 //! Settles one open intent: reads each move's ref, decides by decide_recovery, closes the intent with its
-//! values and appends the record.
+//! values and appends the record. The caller holds `oplog`; this takes no lock.
 //! No unit test (it runs git and appends the log). Its parts: decide_recovery_tests,
 //! recovery_close_valued_tests. Whole, through recover: tests/oplog/refined_recovery.rs, crash.rs,
 //! values_recover.rs.
@@ -10,7 +10,7 @@ use gitio::Git;
 
 use super::{decide_recovery, recovery_close_valued};
 use crate::store::{
-    append_valued_record, read_ref_value, unix_now, OpRecord, OplogError, ValuedRecord,
+    append_marked_record, read_ref_value, unix_now, OpRecord, OplogError, ValuedRecord,
 };
 
 /// Reads each move's ref, closes the intent by the decision with its values and appends the record.
@@ -26,6 +26,6 @@ pub(crate) fn settle_intent(
         .map(|m| Ok((m.clone(), read_ref_value(git, &m.refname)?)))
         .collect::<Result<Vec<_>, OplogError>>()?;
     let closing = recovery_close_valued(intent, decide_recovery(&refs), unix_now())?;
-    append_valued_record(common, &closing.record, &closing.values)?;
+    append_marked_record(common, &closing.record, &closing.values, None)?;
     Ok(closing.record)
 }

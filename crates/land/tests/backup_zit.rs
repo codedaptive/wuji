@@ -6,11 +6,14 @@
 //! Each store's op log is recovered before its first backup or restore, as the caller's contract asks.
 //! The plan_ cases prove the decisions of plan_backup and restore_plan that run another land file: leases,
 //! refs outside this host's mapped backups, another host's backup, and the order of Backup.pushed and of restore's
-//! entries, each against refs set by hand on the bare remote.
+//! entries, each against refs set by hand on the bare remote. Leftover backup intents close Done when a deleted
+//! ref is absent, including when the next backup has nothing to push; they close Failed without a repair push when a
+//! ref differs, and stay open across recover until backup.
 
 use gitio::{Git, Oid, RefUpdate, UpdateRefsOutcome};
 use land::{backup, restore_backup, Backup, LandRefs, Restored};
-use oplog::{host_name, read_op_log, recover, OpPhase};
+use oplog::{host_name, open_marked_intents, open_remote_intent, read_marked_log, read_op_log, recover, Op, OpPhase,
+    OpResult, RefMove, RemoteIntentOutcome};
 use testkit::{raw_git, RawGitOpts, TestRepo};
 
 const ACTOR: &str = "zit@backup";
@@ -229,6 +232,167 @@ fn a_pushing_backup_logs_an_intent_then_done_and_an_idle_one_logs_nothing() {
 
     backup(&work.git, &refs, ACTOR).unwrap();
     assert_eq!(read_op_log(&common).unwrap().records.len(), log.len());
+}
+
+fn open_backup_intent(git: &Git, refs: &LandRefs, moves: Vec<RefMove>) -> Op {
+    let op_id = oplog::new_op_id();
+    let op = Op {
+        key: format!("land-backup:{}:{op_id}", host()),
+        op_id,
+        kind: "land-backup".into(),
+        actor: ACTOR.into(),
+        reason: "leftover backup".into(),
+        at: oplog::unix_now(),
+        moves,
+    };
+    assert!(matches!(
+        open_remote_intent(git, &git.common_dir().unwrap(), &op, &refs.remote).unwrap(),
+        RemoteIntentOutcome::Opened(_)
+    ));
+    op
+}
+
+#[test]
+fn leftover_intent_with_deleted_ref_absent_closes_done_before_next_push() {
+    let (work, refs) = work_and_remote();
+    let made = four_refs(&work.git);
+    settle(&work.git);
+    backup(&work.git, &refs, ACTOR).unwrap();
+    let name = format!("refs/wuji-backup/{}/heads/zone/a", host());
+    let gone = format!("refs/wuji-backup/{}/heads/zone/gone", host());
+    let op = open_backup_intent(&work.git, &refs, vec![
+        RefMove { refname: name.clone(), old: None, new: made[0].1.clone() },
+        RefMove { refname: gone, old: None, new: Oid::parse("0000000000000000000000000000000000000000").unwrap() },
+    ]);
+    let next = commit(&work.git, "next zone\n");
+    delete(&work.git, ZONE, &made[0].1);
+    set(&work.git, ZONE, &next);
+    delete(&work.git, REQ, &made[1].1);
+    assert_eq!(backup(&work.git, &refs, ACTOR).unwrap().pushed, vec![ZONE, REQ]);
+
+    let common = work.git.common_dir().unwrap();
+    let log = read_marked_log(&common).unwrap().records;
+    let closes: Vec<_> = log
+        .iter()
+        .enumerate()
+        .filter(|(_, r)| r.record.op_id == op.op_id && r.record.phase != OpPhase::Intent)
+        .collect();
+    assert_eq!(closes.len(), 1, "leftover intent must have exactly one close");
+    assert_eq!(closes[0].1.record.phase, OpPhase::Done);
+    assert_eq!(closes[0].1.record.result, Some(OpResult::Moved));
+    assert_eq!(closes[0].1.remote.as_deref(), Some(refs.remote.as_str()));
+    let seeded_index = log
+        .iter()
+        .position(|r| r.record.op_id == op.op_id && r.record.phase == OpPhase::Intent)
+        .unwrap();
+    let new_intents: Vec<_> = log.iter().enumerate().filter(|(i, r)| *i > seeded_index
+        && r.record.kind == "land-backup" && r.record.phase == OpPhase::Intent && r.record.op_id != op.op_id).collect();
+    assert_eq!(new_intents.len(), 1);
+    assert!(closes[0].0 < new_intents[0].0);
+    assert_eq!(new_intents[0].1.remote.as_deref(), Some(refs.remote.as_str()));
+    assert_eq!(new_intents[0].1.record.moves, vec![
+        RefMove { refname: name, old: Some(made[0].1.clone()), new: next },
+        RefMove { refname: format!("refs/wuji-backup/{}/heads/req/land/r1", host()), old: Some(made[1].1.clone()),
+            new: Oid::parse("0000000000000000000000000000000000000000").unwrap() },
+    ]);
+    assert!(!open_marked_intents(&log).iter().any(|r| r.record.kind == "land-backup"));
+}
+
+#[test]
+fn leftover_intent_closes_done_when_the_next_backup_has_nothing_to_push() {
+    let (work, refs) = work_and_remote();
+    let made = four_refs(&work.git);
+    settle(&work.git);
+    backup(&work.git, &refs, ACTOR).unwrap();
+    let op = open_backup_intent(&work.git, &refs, vec![
+        RefMove { refname: format!("refs/wuji-backup/{}/heads/zone/a", host()), old: None, new: made[0].1.clone() },
+        RefMove { refname: format!("refs/wuji-backup/{}/heads/zone/gone", host()), old: None,
+            new: Oid::parse("0000000000000000000000000000000000000000").unwrap() },
+    ]);
+    let common = work.git.common_dir().unwrap();
+    let before = read_marked_log(&common).unwrap().records;
+    let intent_count = before
+        .iter()
+        .filter(|r| r.record.kind == "land-backup" && r.record.phase == OpPhase::Intent)
+        .count();
+
+    assert!(backup(&work.git, &refs, ACTOR).unwrap().pushed.is_empty());
+    let log = read_marked_log(&common).unwrap().records;
+    let closes: Vec<_> = log
+        .iter()
+        .filter(|r| r.record.op_id == op.op_id && r.record.phase != OpPhase::Intent)
+        .collect();
+    assert_eq!(closes.len(), 1, "leftover intent must have exactly one close");
+    assert_eq!(closes[0].record.phase, OpPhase::Done);
+    assert_eq!(closes[0].record.result, Some(OpResult::Moved));
+    assert_eq!(closes[0].remote.as_deref(), Some(refs.remote.as_str()));
+    assert_eq!(
+        log.iter().filter(|r| r.record.kind == "land-backup" && r.record.phase == OpPhase::Intent).count(),
+        intent_count,
+    );
+    assert!(!open_marked_intents(&log).iter().any(|r| r.record.kind == "land-backup"));
+}
+
+#[test]
+fn leftover_intent_with_wrong_remote_value_closes_failed_without_repair_push() {
+    let (work, refs) = work_and_remote();
+    let made = four_refs(&work.git);
+    settle(&work.git);
+    backup(&work.git, &refs, ACTOR).unwrap();
+    let name = format!("refs/wuji-backup/{}/heads/zone/a", host());
+    let gone = format!("refs/wuji-backup/{}/heads/zone/gone", host());
+    let unwanted = commit(&work.git, "abandoned push\n");
+    let op = open_backup_intent(&work.git, &refs, vec![
+        RefMove { refname: name.clone(), old: Some(made[0].1.clone()), new: unwanted.clone() },
+        RefMove { refname: gone.clone(), old: None, new: unwanted },
+    ]);
+    let next = commit(&work.git, "local backup plan\n");
+    delete(&work.git, ZONE, &made[0].1);
+    set(&work.git, ZONE, &next);
+    backup(&work.git, &refs, ACTOR).unwrap();
+    assert_eq!(Git::new(&refs.remote).read_ref(&name).unwrap(), Some(next));
+    assert_eq!(Git::new(&refs.remote).read_ref(&gone).unwrap(), None);
+
+    let log = read_marked_log(&work.git.common_dir().unwrap()).unwrap().records;
+    let closes: Vec<_> = log
+        .iter()
+        .filter(|r| r.record.op_id == op.op_id && r.record.phase != OpPhase::Intent)
+        .collect();
+    assert_eq!(closes.len(), 1, "leftover intent must have exactly one close");
+    assert_eq!(closes[0].record.phase, OpPhase::Failed);
+    assert_eq!(
+        closes[0].record.result,
+        Some(OpResult::NotMoved { refs: vec![(name, Some(made[0].1.clone())), (gone, None)] }),
+    );
+    assert_eq!(closes[0].remote.as_deref(), Some(refs.remote.as_str()));
+}
+
+#[test]
+fn recover_leaves_backup_intent_open_until_backup_closes_it_done() {
+    let (work, refs) = work_and_remote();
+    let made = four_refs(&work.git);
+    settle(&work.git);
+    backup(&work.git, &refs, ACTOR).unwrap();
+    let op = open_backup_intent(&work.git, &refs, vec![RefMove {
+        refname: format!("refs/wuji-backup/{}/heads/zone/a", host()), old: None, new: made[0].1.clone(),
+    }]);
+    settle(&work.git);
+    let common = work.git.common_dir().unwrap();
+    let log = read_marked_log(&common).unwrap().records;
+    assert!(open_marked_intents(&log).iter().any(|r| r.record.op_id == op.op_id));
+    assert!(!log.iter().any(|r| r.record.op_id == op.op_id && r.record.phase != OpPhase::Intent));
+
+    backup(&work.git, &refs, ACTOR).unwrap();
+    let log = read_marked_log(&common).unwrap().records;
+    let closes: Vec<_> = log
+        .iter()
+        .filter(|r| r.record.op_id == op.op_id && r.record.phase != OpPhase::Intent)
+        .collect();
+    assert_eq!(closes.len(), 1, "backup must close the intent recover left open");
+    assert_eq!(closes[0].record.phase, OpPhase::Done);
+    assert_eq!(closes[0].record.result, Some(OpResult::Moved));
+    assert_eq!(closes[0].remote.as_deref(), Some(refs.remote.as_str()));
+    assert!(!open_marked_intents(&log).iter().any(|r| r.record.op_id == op.op_id));
 }
 
 /// `name` in the remote at a commit of `message`, made there; the commit's id.

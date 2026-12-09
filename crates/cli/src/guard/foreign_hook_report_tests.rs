@@ -1,46 +1,43 @@
-//! foreign_hook_report: a line per foreign hook, the repository's hooks as owner, the first path in the next.
+//! foreign_hook_report: a line per foreign hook, the repository's hooks as owner, a next that chains them.
 
 use std::path::PathBuf;
 
 use super::foreign_hook_report;
 use crate::report::{ExitCode, Report};
 
-#[test]
-fn one_foreign_hook() {
-    assert_eq!(
-        foreign_hook_report(&[PathBuf::from("/r/.git/hooks/pre-push")]),
-        Report {
-            verb: "guard".to_string(),
-            exit: ExitCode::Refused,
-            outcome: "foreign-hook".to_string(),
-            lines: vec![
-                "/r/.git/hooks/pre-push is a hook Wuji did not write; Wuji never overwrites one".to_string()
-            ],
-            owner: Some("the repository's own hooks".to_string()),
-            next: "move /r/.git/hooks/pre-push aside or fold it into your own hook by hand, then ccwuji guard install \
-                   --actor <name>"
-                .to_string(),
-            fields: Vec::new(),
-        }
-    );
-}
+const NEXT: &str =
+    "move the repository's own hooks to their own folder, then ccwuji guard install --actor <name> \
+     --chain <that folder>";
 
 #[test]
-fn two_foreign_hooks_each_get_a_line_and_the_next_names_the_first() {
-    let report = foreign_hook_report(&[
-        PathBuf::from("/r/hooks/reference-transaction"),
-        PathBuf::from("/r/hooks/pre-push"),
-    ]);
-    assert_eq!(
-        report.lines,
-        vec![
-            "/r/hooks/reference-transaction is a hook Wuji did not write; Wuji never overwrites one".to_string(),
-            "/r/hooks/pre-push is a hook Wuji did not write; Wuji never overwrites one".to_string(),
-        ]
-    );
-    assert_eq!(
-        report.next,
-        "move /r/hooks/reference-transaction aside or fold it into your own hook by hand, then ccwuji guard install \
-         --actor <name>"
-    );
+fn a_line_per_foreign_hook_and_one_next() {
+    let cases: &[(&[&str], &[&str])] = &[
+        (
+            &["/r/.git/hooks/pre-push"],
+            &["/r/.git/hooks/pre-push is a hook Wuji did not write; Wuji never overwrites one"],
+        ),
+        (
+            &["/r/hooks/reference-transaction", "/r/hooks/pre-push"],
+            &[
+                "/r/hooks/reference-transaction is a hook Wuji did not write; Wuji never overwrites one",
+                "/r/hooks/pre-push is a hook Wuji did not write; Wuji never overwrites one",
+            ],
+        ),
+    ];
+    for (paths, lines) in cases {
+        let foreign: Vec<PathBuf> = paths.iter().map(PathBuf::from).collect();
+        assert_eq!(
+            foreign_hook_report(&foreign),
+            Report {
+                verb: "guard".to_string(),
+                exit: ExitCode::Refused,
+                outcome: "foreign-hook".to_string(),
+                lines: lines.iter().map(ToString::to_string).collect(),
+                owner: Some("the repository's own hooks".to_string()),
+                next: NEXT.to_string(),
+                fields: Vec::new(),
+            },
+            "{paths:?}"
+        );
+    }
 }

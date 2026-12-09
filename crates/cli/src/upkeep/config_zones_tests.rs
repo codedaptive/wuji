@@ -23,6 +23,7 @@ fn config(zones: &[&str]) -> Config {
         evidence: None,
         hotfix: None,
         save_refuse: None,
+        receipts: None,
     }
 }
 

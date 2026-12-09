@@ -1,8 +1,12 @@
 # WO-land-4: publish
 
-## publish_checked(git, refs, actor, rule) -> CheckedPublish<Published {origin} | OriginMoved {found} | NothingToPublish>
-`publish_with_push_checked(git, refs, actor, push, rule)` is the same with push on or off (below); a None rule is
-NoRule before anything is read (10-evidence). The unchecked publish and publish_with_push are gone.
+## publish_with_push_judged(git, refs, actor, push, catch_up, rule) -> PublishJudged
+`PublishJudged` is `Checked(CheckedPublish<Published {origin} | OriginMoved {found} | NothingToPublish>)`,
+`RemoteBehind {found, expected}` (`found` None: the remote has no origin branch) or `RemoteDiverged {found,
+expected}` (step 1, ADR 0059). Push on or off (below); a None rule is NoRule before anything is read
+(10-evidence). It is the one entry point cli calls for publish. publish_checked and publish_with_push_checked, the
+entry points before it, which answer a remote away from expected without judging it, have no caller in cli and go as
+dead code. The unchecked publish and publish_with_push are gone.
 - From the landing state: expected = origin_at_start, new = integration.
 - **Evidence** (10-evidence.md, ADR 0031): before step 1, `new` missing a name of the rule's `publish` list, or a
   member squash missing a `land` name, is answered `EvidenceMissing {commit, names}`: nothing pushed, nothing
@@ -11,7 +15,25 @@ NoRule before anything is read (10-evidence). The unchecked publish and publish_
 - Step 1, the remote: one atomic gitio push_labelled to remote: first new -> `refs/heads/<origin_branch>`, lease =
   expected; then each evidence ref of `new` and of each member squash, at its record, lease = absent. The push
   intent's op lists each evidence ref as a creation (old null), so the guard's pre-push allows it (06).
-  Refused because the remote is not at expected: OriginMoved. Then fetch the remote branch, one apply_protected op
+  Refused because the remote is not at expected: the remote's value `found` is judged against expected (ADR 0059).
+  - `found` contains expected: OriginMoved, as below.
+  - `found` is strictly behind expected (an ancestor of it: the local origin holds commits never pushed):
+    RemoteBehind {found, expected}. Nothing is pushed, fetched or moved, there is no back_out, and the landing
+    stays. Publish never pushes commits nobody chose to push. With `catch_up` (cli `--catch-up`), that choice is
+    made: the push leases at `found` instead, carrying the local origin's unpushed commits with `new`, and the
+    push intent names `found` as the old value. Without it, RemoteBehind is the answer.
+  - `found` neither contains expected nor is behind it: RemoteDiverged {found, expected}. Nothing is pushed,
+    fetched or moved, and there is no back_out. Which line stands is a person's call: Wuji moves origin only
+    forward and pushes only under its own intent.
+  - The details. To judge `found`, publish may fetch it into its private `refs/wuji/fetched`; that
+    moves neither origin nor integration. A remote with no origin branch is RemoteBehind with `found` absent
+    ("the remote has no <branch>"); `catch_up` then creates it, leasing at absent. `catch_up` carries the evidence
+    refs as step 1 does; the unpushed origin commits are not checked again, since each passed the guard's evidence
+    check when the local origin moved onto it. Its push intent is keyed and settled on its lease, `found`: a repeat
+    that finds it open closes it Done when the remote contains `new`, else Failed, and a remote still behind needs
+    `catch_up` again. publish-hotfix (11) keeps its path in 0.9.3; its push meets a remote behind or diverged the
+    same way, and the same judging is its next order.
+  OriginMoved: fetch the remote branch, one apply_protected op
   fast-forwards the local origin branch to it, back_out, and the answer says to land again. A
   fetched commit lacking a `publish` name of the rule is not taken in: `OriginUnevidenced {found, names}`, with no
   fast-forward and no back_out (10-evidence.md "Where it is checked", ADR 0038).
@@ -24,12 +46,19 @@ NoRule before anything is read (10-evidence). The unchecked publish and publish_
 - The push runs inside a remote intent opened through oplog's remote-intent entry point (WO-oplog-13);
   publish closes it with
   close_intent from the push's answer. recover leaves it open.
+- **A push not recorded.** Writing the intent failing is the op log's error, as now: nothing was
+  pushed. Closing it failing after the push answered (a held `oplog` included) is its own answer,
+  `PushNotRecorded {op_id, pushed}`, `pushed` saying whether the remote took `new`. The intent stays open, the
+  local origin has not moved, and the next publish settles the intent from the remote and finishes (the kill
+  case below). cli: exit 5, `the push ran (pushed | refused) but the op log did not record it`, next `ccwuji
+  publish`. publish-hotfix's push, which shares the push step, answers the same.
 - Kill between step 1 and 2: the repeat finds its open push intent by its key, reads the remote, closes the intent
   (Done when the remote contains `new`, Failed at `expected`), then skips the push when the remote contains `new`
   and finishes step 2.
   Status and the landing state report an open push intent: "a publish was interrupted; next: ccwuji publish".
-- After a push error, publish re-reads the remote; not at `expected` is OriginMoved (the guard's pre-push may refuse
-  before git's lease does), unless the remote contains `new` (next line).
+- After a push error, publish re-reads the remote; not at `expected` is judged as above (OriginMoved,
+  RemoteBehind or RemoteDiverged; the guard's pre-push may refuse before git's lease does), unless the remote
+  contains `new` (next line). With `catch_up`, a kill between the steps closes the intent Failed at `found`.
 - A remote at or past `new` (`new` is the remote's tip or its ancestor): the push landed. Published {origin: new}, the
   local origin fast-forwards to `new` and the clean-up runs; the remote's later commits are not publish's to take
   in. Only a remote that does not contain `new` is OriginMoved.
@@ -57,4 +86,6 @@ ZUT: the step decision from (remote value, local value, state).
 ZIT: a batch of two publishes with one push and deletes both squash refs; a member's ref moved by a re-squash
 during the landing is left; a kill between two publish-squash ops, then a repeat, deletes the rest once.
 RIT (Nagatha): publish moves remote and local; a remote moved by someone else gives OriginMoved, integration back
-on the fetched origin, nothing lost; a kill between the steps, then a repeat finishing once.
+on the fetched origin, nothing lost; a kill between the steps, then a repeat finishing once. ZIT (land, ADR 0059):
+a remote behind the local origin is RemoteBehind with nothing moved, then publish with catch_up pushes and
+publishes; a remote diverged from it is RemoteDiverged with nothing moved; neither ends on a Protected refusal.

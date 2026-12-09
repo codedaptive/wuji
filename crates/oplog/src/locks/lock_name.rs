@@ -1,4 +1,5 @@
-//! Which lock: one per zone for joins, one for landing, one for the rename's move, one per store for folders work.
+//! Which lock: one per zone for joins, one for landing, one for the rename's move, one per store for folders work,
+//! and one per store for the log's writers.
 //! A bare type; lock_file_name_tests and lock_path_tests exercise it.
 
 /// A typed lock name. `Join` carries the zone; its spelling is checked by `lock_file_name`.
@@ -8,4 +9,6 @@ pub enum LockName {
     Land,
     Rename,
     Folders,
+    /// The log's own lock: every writer of the op log holds it from its first record to its last.
+    Oplog,
 }

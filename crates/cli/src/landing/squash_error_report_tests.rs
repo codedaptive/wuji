@@ -1,13 +1,18 @@
-//! squash_error_report: every SquashError variant in the cli's own words, none of land's, gitio's or oplog's texts.
+//! squash_error_report: every SquashError variant in the cli's own words, none of land's, gitio's or oplog's
+//! Display texts; an op log git failure names git's args, exit code and first stderr line. A held op log lock is busy
+//! naming its holder and that the new squash commit was written but no ref moved.
+
+use std::path::PathBuf;
 
 use gitio::{GitError, Oid};
 use land::SquashError;
 use oplog::{
-    ChangeIdError, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError, WUJI_CHANGE_ID_KEY, WUJI_SQUASH_OF_KEY,
+    ChangeIdError, LockError, LockRecord, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError, WUJI_CHANGE_ID_KEY,
+    WUJI_SQUASH_OF_KEY,
 };
 
 use super::squash_error_report;
-use crate::report::{ExitCode, Report};
+use crate::report::{ExitCode, OutValue, Report};
 
 const A: &str = "1111111111111111111111111111111111111111";
 const B: &str = "2222222222222222222222222222222222222222";
@@ -67,6 +72,16 @@ fn git_is_a_failure_in_the_clis_words() {
 fn oplog_is_a_failure_in_the_clis_words() {
     let error = SquashError::Oplog(OplogError::Malformed { line: Some(3), reason: "oplog text".to_string() });
     assert_eq!(squash_error_report("squash", &error), failed("the op log could not be read or written"));
+    let error = SquashError::Oplog(OplogError::Git(GitError {
+        args: vec!["update-ref".to_string(), "--stdin".to_string()],
+        code: Some(128),
+        stderr: "fatal: cannot lock ref 'refs/heads/x'\n".to_string(),
+    }));
+    let lines = vec![
+        "git failed inside the op log".to_string(),
+        "git update-ref --stdin exited 128: fatal: cannot lock ref 'refs/heads/x'".to_string(),
+    ];
+    assert_eq!(squash_error_report("squash", &error), Report { lines, ..failed("") });
 }
 
 #[test]
@@ -217,4 +232,63 @@ fn malformed_request_lines_are_refused_naming_the_commit() {
 fn the_verb_given_is_the_reports_verb() {
     let error = SquashError::RefMissing { refname: "refs/heads/main".to_string() };
     assert_eq!(squash_error_report("publish", &error).verb, "publish");
+}
+
+#[test]
+fn a_protected_ref_is_refused_naming_the_ref_and_its_protector() {
+    let protected = |new: &str| SquashError::Oplog(OplogError::Protected {
+        refname: "refs/heads/main".to_string(),
+        current: Some(oid(A)),
+        new: oid(new),
+        by: "the publish guard".to_string(),
+    });
+    let next = "find what moved refs/heads/main with ccwuji log --ref refs/heads/main, then repeat";
+    let owner = "whoever publishes this repository";
+    assert_eq!(
+        squash_error_report("squash", &protected(B)),
+        refused(
+            "refs/heads/main is protected by the publish guard: moving it from \
+             1111111111111111111111111111111111111111 to 2222222222222222222222222222222222222222 is not a \
+             fast-forward, so nothing moved",
+            owner,
+            next,
+        )
+    );
+    assert_eq!(
+        squash_error_report("squash", &protected(&"0".repeat(40))),
+        refused("refs/heads/main is protected by the publish guard: deleting it is refused", owner, next)
+    );
+}
+
+#[test]
+fn a_held_op_log_lock_is_busy_naming_the_squash_commit_written_and_no_ref_moved() {
+    let error = SquashError::Oplog(OplogError::Lock(LockError::Held {
+        path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
+        holder: LockRecord {
+            pid: 4242,
+            host: "build-7".to_string(),
+            key: "join-a1b2".to_string(),
+            since: 1_763_100_000,
+        },
+        removed_guards: Vec::new(),
+    }));
+    assert_eq!(
+        squash_error_report("squash", &error),
+        Report {
+            verb: "squash".to_string(),
+            exit: ExitCode::Busy,
+            outcome: "busy".to_string(),
+            lines: vec!["the lock /r/.git/wuji/locks/oplog.lock is held by pid 4242 on build-7 for op join-a1b2 since \
+                         1763100000 (unix seconds); the new squash commit was written; no ref moved"
+                .to_string()],
+            owner: Some("pid 4242 on build-7".to_string()),
+            next: "repeat the same command later".to_string(),
+            fields: vec![
+                ("holder_pid".to_string(), OutValue::Number(4242)),
+                ("holder_host".to_string(), OutValue::Text("build-7".to_string())),
+                ("holder_key".to_string(), OutValue::Text("join-a1b2".to_string())),
+                ("since".to_string(), OutValue::Number(1_763_100_000)),
+            ],
+        }
+    );
 }

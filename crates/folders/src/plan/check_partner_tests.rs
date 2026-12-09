@@ -12,6 +12,7 @@ fn check_partner_cases() {
         ("web", None, None),
         ("web", Some("fix-1"), None),
         (".z", None, Some(zone_branch(".z").unwrap_err().reason)),
+        (".z", Some("fix-1"), Some(zone_branch(".z").unwrap_err().reason)),
         ("web", Some("a..b"), Some(request_branch("web", "a..b").unwrap_err().reason)),
     ] {
         let partner = RequestPartner { zone: zone.into(), request: request.map(Into::into), tip: tip.clone() };

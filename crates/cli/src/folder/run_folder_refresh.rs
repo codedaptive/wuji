@@ -88,7 +88,8 @@ pub fn run_folder_refresh(
         };
         let git_dir = git.git_dir(&folder).map_err(|error| unread(format!("git could not name its git dir: {error}")))?;
         let merge = read_zone_merge(&git_dir).map_err(|error| unread(format!("its record: {error}")))?;
-        let facts = RefreshFacts { git: &git, folder: &folder, record: &record, records, tip, merge };
+        let folders_wait = context.folders_wait;
+        let facts = RefreshFacts { git: &git, folder: &folder, record: &record, records, tip, merge, folders_wait };
         match partners.is_empty() {
             true => refresh_plain(&facts, &paths, partners),
             false => refresh_onto_merge(&facts, &paths, &merge_paths, partners),

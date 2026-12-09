@@ -7,7 +7,10 @@
 //! The integration tests are to cover, with the ccwuji binary as a child process in a throwaway repository
 //! (tests running real git set GIT_CONFIG_GLOBAL=/dev/null and GIT_CONFIG_NOSYSTEM=1):
 //! - a request folder on req/<z>/<r> is moved to the restored tip;
-//! - a zone folder on zone/<z> is listed and not moved;
+//! - a zone folder on zone/<z> is brought to the restored value, or, with local changes in the way, left as it
+//!   was with the not-moved line, owner and next (zone_folder_follows_restore_clean, _obstructed);
+//! - a repeat after the zone ref moved on since leaves the zone folder and names it among the folders left
+//!   (repeat_restore_after_zone_ref_moves_on_leaves_zone_folder);
 //! - a restore that would delete a folder's ref refuses exit 3;
 //! - mixed refs and an unknown ref are exit 2 before any lock;
 //! - a held lock is exit 4.
@@ -16,15 +19,14 @@
 //!   the move), such a repeat with work added after the kill refusing exit 3 with nothing moved, and a
 //!   repeat after a later restore leaving the folder and its ref.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-use folders::FolderKind;
 use gitio::Git;
-use oplog::{ApplyOutcome, KillPidProbe, OpCaller};
+use oplog::{ApplyOutcome, KillPidProbe, OpCaller, OpRecord};
 
 use super::{
-    folders_on_refs, folders_to_move, move_restored_folders, restore_error_report, restore_key, restore_lock,
-    restore_moves, restore_refusal, restore_report, FolderOnRef,
+    folders_on_refs, folders_to_move, move_restored_folders, ref_moved_on, restore_error_report, restore_key,
+    restore_lock, restore_moves, restore_refusal, restore_report,
 };
 use crate::args::{usage_report, UsageError};
 use crate::config::{snapshot_settings_for, SnapshotSettings};
@@ -32,6 +34,7 @@ use crate::context::{repository_error, repository_report};
 use crate::lock::locked_act;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
+use crate::zone_folder_move::{follow_zone_folder, zone_folder_on_branch, FollowedFolder};
 
 const VERB: &str = "restore";
 
@@ -78,13 +81,16 @@ pub fn run_restore(context: &ShellContext, cwd: &Path) -> Report {
 ///    ref against that ref's old value from the done record (folders_to_move);
 /// 4. restore_refusal, with nothing moved; 5. oplog::restore with the protected refs (a Failed outcome moves no
 ///    folder); 6. the folders moved from the outcome record's moves (move_restored_folders); 7. restore_report, naming
-///    the folders left alone. Zone folders are listed only.
+///    the folders left alone and the zone folders followed: after Done or Repeated, the folder on each
+///    refs/heads/zone/<z> the record moved is brought to its restored value or left on its partner merge
+///    (follow_zone_folders), under the join-<z> lock restore_lock chose; on a repeat whose zone ref has moved on
+///    since, that folder joins the folders left alone instead.
 fn act(run: &Restore) -> Result<Report, Report> {
     let (git, common, actor) = (&run.git, run.common, &run.context.actor);
     let oplog_refusal = |error: oplog::OplogError| restore_error_report(&error, &error.to_string());
     let found = folders_on_refs(git, run.refs).map_err(|what| failure_report(VERB, &what))?;
     let (moves, repeated) = restore_moves(git, common, &run.key, run.op_id, run.refs).map_err(oplog_refusal)?;
-    let (needing, in_place, unsaved, left_alone) =
+    let (needing, in_place, unsaved, mut left_alone) =
         folders_to_move(git, &found, &moves, repeated, &run.settings, actor)?;
     if let Some(refusal) = restore_refusal(&found, &unsaved, &moves) {
         return Err(refusal);
@@ -93,13 +99,48 @@ fn act(run: &Restore) -> Result<Report, Report> {
         OpCaller { key: run.key.clone(), actor: actor.clone(), reason: format!("ccwuji restore {}", run.op_id) };
     let outcome = oplog::restore(git, common, run.op_id, run.refs, &caller, &run.context.protected)
         .map_err(oplog_refusal)?;
-    let moved = match &outcome {
+    let (moved, zone_folders) = match &outcome {
         ApplyOutcome::Done(record) | ApplyOutcome::Repeated(record) => {
-            move_restored_folders(git, &needing, run.op_id, record, actor)?
+            let repeated = matches!(outcome, ApplyOutcome::Repeated(_));
+            let moved = move_restored_folders(git, &needing, run.op_id, record, actor)?;
+            let (followed, zones_left) = follow_zone_folders(git, common, record, repeated);
+            left_alone.extend(zones_left);
+            (moved, followed)
         }
-        ApplyOutcome::Failed(_) => Vec::new(),
+        ApplyOutcome::Failed(_) => (Vec::new(), Vec::new()),
     };
-    let zone_folders: Vec<FolderOnRef> =
-        found.iter().filter(|folder| folder.record.kind == FolderKind::Zone).cloned().collect();
     Ok(restore_report(&outcome, run.op_id, &moved, &in_place, &left_alone, &zone_folders))
+}
+
+/// follow_zone_folders' answer: each zone with what became of its followed folder, and the zone folders left alone.
+type ZoneFolders = (Vec<(String, Result<FollowedFolder, String>)>, Vec<PathBuf>);
+
+/// For each move of refs/heads/zone/<z> in the record, in its order: on a repeat whose zone ref no longer holds the
+/// move's new value (ref_moved_on), a later mover has moved it on, so the folder git lists on that branch
+/// (zone_folder_on_branch; none, or a folder that does not exist, nothing) is left alone and not followed; otherwise
+/// the zone with follow_zone_folder's answer, when it gives one. oplog::restore has already moved the refs, so a git
+/// failure never fails the restore: a ref git cannot read, or a worktree list it cannot give on the moved-on path, is
+/// that zone's Err, which restore_report names with its next.
+fn follow_zone_folders(git: &Git, common: &Path, record: &OpRecord, repeated: bool) -> ZoneFolders {
+    let (mut followed, mut left) = (Vec::new(), Vec::new());
+    for m in &record.moves {
+        let Some(zone) = m.refname.strip_prefix("refs/heads/zone/") else {
+            continue;
+        };
+        let Ok(current) = git.read_ref(&m.refname) else {
+            followed.push((zone.to_string(), Err(format!("git could not read {}", m.refname))));
+            continue;
+        };
+        if ref_moved_on(repeated, current.as_ref(), &m.new) {
+            match git.worktree_list() {
+                Ok(worktrees) => left.extend(zone_folder_on_branch(&worktrees, zone).filter(|folder| folder.exists())),
+                Err(_) => {
+                    followed.push((zone.to_string(), Err("git could not list the repository's worktrees".to_string())))
+                }
+            }
+        } else if let Some(result) = follow_zone_folder(git, common, zone) {
+            followed.push((zone.to_string(), result));
+        }
+    }
+    (followed, left)
 }

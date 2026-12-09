@@ -1,11 +1,12 @@
-//! read_need_path: the path `ccwuji need` adds, cleaned and checked against the folder's commit before any lock.
-//! `.` itself is passed through: folders::need refuses it under `join-<zone>`, after recover. No unit test: it runs
+//! read_need_path: the path `ccwuji need` adds, cleaned and, unless it is `.`, checked against the folder's commit
+//! before any lock. `.` itself is passed through: folders::need_waiting refuses it while the cli holds `join-<zone>`,
+//! after recover and before folders takes its own `folders` lock. No unit test: it runs
 //! git; need_error_report_tests and missing_path_report_tests cover the refusals it gives. The integration tests
 //! crates/cli/tests/status_need_runs/need.rs cover, with the ccwuji binary as a child process in a request folder
 //! made by the landing verbs in a throwaway repository (tests running real git set GIT_CONFIG_GLOBAL=/dev/null and
 //! GIT_CONFIG_NOSYSTEM=1):
-//! - `.`, `./` and `.//` are exit 3, refused by folders::need under the lock, with record, cone and refs unchanged
-//!   (need_dot_is_refused_by_name_as_the_whole_tree, lock free and no open intent);
+//! - `.`, `./` and `.//` are exit 3, refused by folders::need_waiting under `join-<zone>`, with record, cone and
+//!   refs unchanged (need_dot_is_refused_by_name_as_the_whole_tree, lock free and no open intent);
 //! - a path not at the folder's commit is exit 3, and nothing changed (record, cone, refs and op log);
 //! - a bad path ("../x", an absolute path) is exit 3;
 //! - a folder whose HEAD has no commit: need is refused with repeat_head_refusal, exit 3, nothing changed.
@@ -19,9 +20,10 @@ use gitio::Git;
 use super::{missing_path_report, need_error_report};
 use crate::report::{failure_report, repeat_head_refusal, Report};
 
-/// `raw` is cleaned as folders' sparse_paths cleans a cone path (its trailing '/' removed); a path it refuses is
-/// need_error_report of the plan's refusal. A HEAD with no commit is repeat_head_refusal. A clean `.` is returned
-/// as it is, without asking path_kind: the root tree is always at the commit, and folders::need refuses it.
+/// `raw` is cleaned as folders' sparse_paths cleans a cone path (every trailing '/' removed, so `./` and `.//` are
+/// `.`); a path it refuses is need_error_report of the plan's refusal. A HEAD with no commit is repeat_head_refusal.
+/// A clean `.` is returned as it is, without asking path_kind: the root tree is always at the commit, and
+/// folders::need_waiting refuses it.
 /// Any other path must be in the tree of the commit the folder's HEAD stands at, as gitio's path_kind answers; a
 /// path it does not find is missing_path_report. A git failure is failure_report. Reads only.
 pub fn read_need_path(git: &Git, toplevel: &Path, raw: &str) -> Result<String, Report> {

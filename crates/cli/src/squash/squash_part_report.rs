@@ -1,4 +1,4 @@
-//! The report of a `ccwuji squash --fix` or `--without` that land's squash_part_with_commit_hooks answered.
+//! The report of a `ccwuji squash --fix` or `--without` that land's squash_part_with_commit_hooks_settling answered.
 
 use land::{SquashAnswer, SquashPart, SquashPartAnswer};
 

@@ -10,8 +10,8 @@ checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
 
 [[package]]
 name = "ccvcslib"
-version = "0.6.6"
-source = "git+https://github.com/codedaptive/ccvcslib?tag=v0.6.6#5f814c95b16242ad87cbefdbb2fa82f5de391574"
+version = "0.6.13"
+source = "git+https://github.com/codedaptive/ccvcslib?tag=v0.6.13#f72c8e55015c4d39ed7d450b10369ad2d23eb712"
 dependencies = [
  "libc",
 ]
@@ -24,7 +24,7 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
 name = "cli"
-version = "0.9.1"
+version = "0.9.3"
 dependencies = [
  "folders",
  "gitio",
@@ -53,7 +53,7 @@ checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 
 [[package]]
 name = "folders"
-version = "0.9.1"
+version = "0.9.3"
 dependencies = [
  "gitio",
  "libc",
@@ -75,7 +75,7 @@ dependencies = [
 
 [[package]]
 name = "gitio"
-version = "0.9.1"
+version = "0.9.3"
 dependencies = [
  "ccvcslib",
  "testkit",
@@ -83,7 +83,7 @@ dependencies = [
 
 [[package]]
 name = "join"
-version = "0.9.1"
+version = "0.9.3"
 dependencies = [
  "gitio",
  "oplog",
@@ -92,7 +92,7 @@ dependencies = [
 
 [[package]]
 name = "land"
-version = "0.9.1"
+version = "0.9.3"
 dependencies = [
  "gitio",
  "join",
@@ -121,7 +121,7 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "oplog"
-version = "0.9.1"
+version = "0.9.3"
 dependencies = [
  "getrandom",
  "gitio",
@@ -149,7 +149,7 @@ dependencies = [
 
 [[package]]
 name = "snapshot"
-version = "0.9.1"
+version = "0.9.3"
 dependencies = [
  "gitio",
  "oplog",
@@ -172,7 +172,7 @@ dependencies = [
 
 [[package]]
 name = "testkit"
-version = "0.9.1"
+version = "0.9.3"
 dependencies = [
  "tempfile",
 ]

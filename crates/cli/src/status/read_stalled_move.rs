@@ -15,8 +15,8 @@
 //! - an undo of a plain join rebase whose folder move was refused: status reports the undo's stall (the request ref
 //!   back at the tip before the rebase, the folder at the rebased tip) and gives next ccwuji undo;
 //! - a kill after absorb's op and before the folder's index is set to the new tip (save_join_runs/absorb.rs): status
-//!   reports the absorb's stall (the request ref at the new tip, the folder's index at the old) and gives next
-//!   ccwuji absorb;
+//!   exits 0 with outcome "stalled", stalled_from the folder's old tip and stalled_to the new tip the request ref
+//!   is at, and next ccwuji absorb; the next ccwuji absorb then finishes the move;
 //! - after ccwuji undo of a resolve's final join step: status reports no stall, shows the paused join
 //!   and gives next ccwuji resolve; the next save, join or resolve moves no folder files;
 //! - a kill after join's rebase op and after the folder move's set_index(folder_tree), before the move itself: status

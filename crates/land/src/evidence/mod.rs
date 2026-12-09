@@ -21,6 +21,7 @@ mod evidence_stage;
 mod hotfix_rule;
 mod is_evidence_detail;
 mod is_evidence_name;
+mod item_alternatives;
 mod missing_evidence;
 mod missing_items;
 mod missing_names;
@@ -47,6 +48,8 @@ mod evidence_refname_tests;
 mod is_evidence_detail_tests;
 #[cfg(test)]
 mod is_evidence_name_tests;
+#[cfg(test)]
+mod item_alternatives_tests;
 #[cfg(test)]
 mod missing_items_tests;
 #[cfg(test)]
@@ -78,5 +81,6 @@ pub use record_evidence_answer::RecordEvidenceAnswer;
 
 pub(crate) use decode_evidence_record::decode_evidence_record;
 pub(crate) use encode_evidence_record::encode_evidence_record;
+pub(crate) use item_alternatives::item_alternatives;
 pub(crate) use read_evidence_ref::read_evidence_ref;
 pub(crate) use utc_time_text::utc_time_text;

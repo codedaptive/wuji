@@ -3,6 +3,7 @@
 mod append_marked_record;
 mod decode_marked_line;
 mod decode_marked_log;
+mod decode_marked_segment;
 mod encode_marked_record;
 mod marked_log;
 mod marked_record;
@@ -11,6 +12,8 @@ mod unmarked_log;
 
 #[cfg(test)]
 mod decode_marked_log_tests;
+#[cfg(test)]
+mod decode_marked_segment_tests;
 #[cfg(test)]
 mod encode_marked_record_tests;
 #[cfg(test)]
@@ -24,4 +27,5 @@ pub use read_marked_log::read_marked_log;
 pub(crate) use append_marked_record::append_marked_record;
 pub(crate) use decode_marked_line::decode_marked_line;
 pub(crate) use decode_marked_log::decode_marked_log;
+pub(crate) use decode_marked_segment::decode_marked_segment;
 pub(crate) use unmarked_log::unmarked_log;

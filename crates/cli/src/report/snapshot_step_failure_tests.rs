@@ -1,9 +1,14 @@
+use std::path::PathBuf;
+
 use gitio::GitError;
-use oplog::{ChangeIdError, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError, WUJI_CHANGE_ID_KEY};
+use oplog::{
+    ChangeIdError, LockError, LockRecord, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError,
+    WUJI_CHANGE_ID_KEY,
+};
 use snapshot::SnapshotError;
 
 use super::snapshot_step_failure;
-use crate::report::{ExitCode, Report};
+use crate::report::{ExitCode, OutValue, Report};
 
 fn git_error() -> GitError {
     GitError {
@@ -256,4 +261,41 @@ fn unborn_head_for_resolve_is_refused() {
             lines: vec!["HEAD of the folder /w/a has no commit".to_string()],
         }
     );
+}
+
+#[test]
+fn a_held_op_log_lock_is_busy_naming_its_holder_with_and_without_a_preceding_move() {
+    const MOVED: &str = "the snapshot ref moved as the work was saved first";
+    const HELD: &str = "the lock /r/.git/wuji/locks/oplog.lock is held by pid 4242 on build-7 for op join-a1b2 since \
+                        1763100000 (unix seconds); the op that needed it moved nothing";
+    const BRANCH: &str = "the branch did not move; the snapshot ref may have moved";
+    let lock = OplogError::Lock(LockError::Held {
+        path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
+        holder: LockRecord { pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 },
+        removed_guards: Vec::new(),
+    });
+    let display = lock.to_string();
+    let error = SnapshotError::Oplog(lock);
+    for (moved, lines) in [(Some(MOVED), vec![MOVED, HELD, BRANCH]), (None, vec![HELD, BRANCH])] {
+        let report = snapshot_step_failure("join", &error, moved);
+        assert_eq!(
+            report,
+            Report {
+                verb: "join".to_string(),
+                exit: ExitCode::Busy,
+                outcome: "busy".to_string(),
+                lines: lines.into_iter().map(str::to_string).collect(),
+                owner: Some("pid 4242 on build-7".to_string()),
+                next: "repeat the same command later".to_string(),
+                fields: vec![
+                    ("holder_pid".to_string(), OutValue::Number(4242)),
+                    ("holder_host".to_string(), OutValue::Text("build-7".to_string())),
+                    ("holder_key".to_string(), OutValue::Text("join-a1b2".to_string())),
+                    ("since".to_string(), OutValue::Number(1_763_100_000)),
+                ],
+            },
+            "{moved:?}"
+        );
+        assert!(!format!("{report:?}").contains(&display), "{moved:?}");
+    }
 }

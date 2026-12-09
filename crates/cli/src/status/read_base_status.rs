@@ -12,25 +12,27 @@ use super::{partner_moved, BaseStatus};
 use crate::context::FolderContext;
 use crate::request_base::read_request_base;
 
-/// read_request_base on the folder, each partner's side read as join reads it (join's partner_side, for this
-/// request joining onto its zone's tip: a zone partner's zone tip, a request partner's branch tip or its zone's tip),
-/// then partner_moved. A partner whose zone ref is gone has no side. A record that cannot be read or is missing is
-/// read_request_base's text; this request's zone ref missing, or a git read that fails, is its error's text. A plain
-/// request reads no ref. Reads only: no lock, no ref move.
+/// read_request_base on the folder, each partner's side read as join reads it (join's partner_side: a zone
+/// partner's zone tip, a request partner's branch tip or its zone's tip), then partner_moved. Only when a request
+/// partner is in the set is this request read as joining onto its zone's tip, and so its own zone ref read; a set of
+/// zone partners alone reads only those partners' zone refs. A partner whose zone ref is gone has no side. A record
+/// that cannot be read or is missing is read_request_base's text; this request's zone ref missing (read only with a
+/// request partner), or a git read that fails, is its error's text. A plain request reads no ref. Reads only: no
+/// lock, no ref move.
 pub fn read_base_status(git: &Git, folder: &FolderContext) -> Result<BaseStatus, String> {
     let RecordedBase { base, partners } = read_request_base(folder)?;
-    let current = if partners.is_empty() {
-        Vec::new()
+    let joining = if partners.iter().any(|partner| partner.request.is_some()) {
+        Some(joining(git, folder)?)
     } else {
-        let joining = joining(git, folder)?;
-        partners
-            .iter()
-            .map(|partner| {
-                let name = PartnerName { zone: partner.zone.clone(), request: partner.request.clone() };
-                side_tip(partner_side(git, &name, Some(&joining)))
-            })
-            .collect::<Result<Vec<_>, String>>()?
+        None
     };
+    let current = partners
+        .iter()
+        .map(|partner| {
+            let name = PartnerName { zone: partner.zone.clone(), request: partner.request.clone() };
+            side_tip(partner_side(git, &name, joining.as_ref()))
+        })
+        .collect::<Result<Vec<_>, String>>()?;
     let moved = partner_moved(&partners, &current);
     Ok(BaseStatus { base, partners, moved })
 }

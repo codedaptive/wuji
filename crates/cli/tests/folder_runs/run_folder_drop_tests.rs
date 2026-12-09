@@ -19,6 +19,7 @@ use folders::{FolderSetup, SweepEstimate};
 use gitio::{Git, Oid};
 use oplog::{KillPidProbe, OpRecord};
 use testkit::{raw_git, RawGitOpts, TestRepo};
+use std::time::Duration;
 
 const ACTOR: &str = "harness";
 const REQUEST: &str = "refs/heads/req/core/task";
@@ -60,7 +61,7 @@ impl Fixture {
         }).unwrap();
         let request = repo.path.join("request-folder");
         oplog::recover(&git, &common).unwrap();
-        folders::make_request_folder(&setup(&git, &request), "core", "task", &paths()).unwrap();
+        folders::make_request_folder_waiting(&setup(&git, &request), "core", "task", &paths(), Duration::ZERO).unwrap();
         save(&repo.path, &tmp.0, &request, "Start the task");
         let request_tip = git.read_ref(REQUEST).unwrap().unwrap();
         let dir = repo.path.join("tries");
@@ -71,7 +72,8 @@ impl Fixture {
     /// answers their trysnap refs' values.
     fn saved_attempts(&self) -> Vec<Oid> {
         oplog::recover(&self.git, &self.common).unwrap();
-        folders::make_attempts(&setup(&self.git, &self.dir), "core", "task", &paths(), 2).unwrap();
+        folders::make_attempts_waiting(&setup(&self.git, &self.dir), "core", "task", &paths(), 2, Duration::ZERO)
+            .unwrap();
         (1..=2)
             .map(|k| {
                 let folder = self.dir.join(format!("try-{k}"));

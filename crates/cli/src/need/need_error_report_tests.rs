@@ -1,13 +1,15 @@
 //! need_error_report's Plan and NotAFolder arms: each is exit 3 "refused", owned by this request, with its own line
-//! and next step. The Lock and fallback arms are pure and can also be covered by unit tests (need_error_report.rs names them).
+//! and next step; a held op log lock is busy naming its holder. The Lock and fallback arms are pure and can also be
+//! covered by unit tests (need_error_report.rs names them).
 
 use std::path::PathBuf;
 
 use folders::plan::PlanError;
 use folders::FolderError;
+use oplog::{LockError, LockRecord, OplogError};
 
 use super::need_error_report;
-use crate::report::{ExitCode, Report};
+use crate::report::{ExitCode, OutValue, Report};
 
 fn refused(line: &str, next: &str) -> Report {
     Report {
@@ -43,4 +45,33 @@ fn a_folder_without_a_record_is_refused_naming_the_folder_and_why() {
             "make the request folder again, then ccwuji need",
         ),
     );
+}
+
+#[test]
+fn a_held_op_log_lock_is_busy_naming_its_holder() {
+    let oplog = OplogError::Lock(LockError::Held {
+        path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
+        holder: LockRecord {
+            pid: 4242,
+            host: "build-7".to_string(),
+            key: "join-a1b2".to_string(),
+            since: 1_763_100_000,
+        },
+        removed_guards: Vec::new(),
+    });
+    let shown = oplog.to_string();
+    let report = need_error_report(&FolderError::Oplog(oplog));
+    assert_eq!((report.verb.as_str(), report.exit, report.outcome.as_str()), ("need", ExitCode::Busy, "busy"));
+    assert_eq!(report.owner.as_deref(), Some("pid 4242 on build-7"));
+    assert_eq!(report.next, "repeat the same command later");
+    assert_eq!(
+        report.fields,
+        vec![
+            ("holder_pid".to_string(), OutValue::Number(4242)),
+            ("holder_host".to_string(), OutValue::Text("build-7".to_string())),
+            ("holder_key".to_string(), OutValue::Text("join-a1b2".to_string())),
+            ("since".to_string(), OutValue::Number(1_763_100_000)),
+        ]
+    );
+    assert!(!format!("{report:?}").contains(&shown), "{report:?}");
 }

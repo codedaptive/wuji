@@ -6,8 +6,9 @@
 #                real limit) and cli's accept suite, the Done list.
 # covers = "package" takes each crate, the crates it depends on by path, and the files at the top of the repository
 # other than its .md files (SPEC-jin s8).
-# Every check keeps the caller's git out of its tests, as the Makefile does: it sets GIT_CONFIG_GLOBAL=/dev/null and
-# GIT_CONFIG_NOSYSTEM=1, so no machine's git config reaches a test, and its command starts with env -u for the six
+# Every check keeps the caller's git out of its tests, as the Makefile does: it sets GIT_CONFIG_GLOBAL=/dev/null,
+# GIT_CONFIG_NOSYSTEM=1 and GIT_ATTR_NOSYSTEM=1, so no machine's git config or system attributes file reaches a test,
+# and its command starts with env -u for the six
 # GIT_AUTHOR_* and GIT_COMMITTER_* variables, since git prefers them to the throwaway repository's own identity and
 # `env` in a check can only set a variable, not remove one (SPEC-jin s4). The env -u prefix hides cargo from ccjin,
 # so each check names its runner and package. Each names git as a tool: the tests run git, so a missing git is
@@ -21,7 +22,7 @@ run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_C
 runner = "cargo"
 package = "cli"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1", GIT_ATTR_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "unit"
 
@@ -31,7 +32,7 @@ run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_C
 runner = "cargo"
 package = "folders"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1", GIT_ATTR_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "unit"
 
@@ -41,7 +42,7 @@ run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_C
 runner = "cargo"
 package = "gitio"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1", GIT_ATTR_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "unit"
 
@@ -51,7 +52,7 @@ run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_C
 runner = "cargo"
 package = "join"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1", GIT_ATTR_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "unit"
 
@@ -61,7 +62,7 @@ run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_C
 runner = "cargo"
 package = "land"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1", GIT_ATTR_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "unit"
 
@@ -71,7 +72,7 @@ run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_C
 runner = "cargo"
 package = "oplog"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1", GIT_ATTR_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "unit"
 
@@ -81,7 +82,7 @@ run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_C
 runner = "cargo"
 package = "snapshot"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1", GIT_ATTR_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "unit"
 
@@ -91,7 +92,7 @@ run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_C
 runner = "cargo"
 package = "testkit"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1", GIT_ATTR_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "unit"
 
@@ -103,17 +104,17 @@ run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_C
 runner = "cargo"
 package = "cli"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1", GIT_ATTR_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "zone"
 
 [[check]]
 id     = "cli-zone"
-run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --no-fail-fast --manifest-path crates/cli/Cargo.toml --test accept --test folder_runs --test guard_runs --test land_runs --test log_restore_runs --test rename_runs --test resolve_runs --test save_join_runs --test status_need_runs"
+run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --no-fail-fast --manifest-path crates/cli/Cargo.toml --test accept --test folder_runs --test guard_runs --test init_runs --test land_runs --test log_restore_runs --test rename_runs --test resolve_runs --test save_join_runs --test status_need_runs"
 runner = "cargo"
 package = "cli"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1", GIT_ATTR_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "zone"
 
@@ -123,7 +124,7 @@ run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_C
 runner = "cargo"
 package = "folders"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1", GIT_ATTR_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "zone"
 
@@ -133,17 +134,17 @@ run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_C
 runner = "cargo"
 package = "gitio"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1", GIT_ATTR_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "zone"
 
 [[check]]
 id     = "join-zone"
-run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --no-fail-fast --manifest-path crates/join/Cargo.toml --test absorb --test partner_base --test paused_join --test real_join --test replay --test replay_mapped"
+run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --no-fail-fast --manifest-path crates/join/Cargo.toml --test absorb --test partner_base --test paused_join --test real_join --test receipts --test replay --test replay_mapped --test replay_range"
 runner = "cargo"
 package = "join"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1", GIT_ATTR_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "zone"
 
@@ -153,7 +154,7 @@ run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_C
 runner = "cargo"
 package = "land"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1", GIT_ATTR_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "zone"
 
@@ -163,7 +164,7 @@ run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_C
 runner = "cargo"
 package = "oplog"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1", GIT_ATTR_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "zone"
 
@@ -173,7 +174,7 @@ run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_C
 runner = "cargo"
 package = "snapshot"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1", GIT_ATTR_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "zone"
 
@@ -183,7 +184,7 @@ run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_C
 runner = "cargo"
 package = "testkit"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1", GIT_ATTR_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "zone"
 
@@ -195,7 +196,7 @@ run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_C
 runner = "cargo"
 package = "cli"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1", GIT_ATTR_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "integration"
 
@@ -205,7 +206,7 @@ run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_C
 runner = "cargo"
 package = "join"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1", GIT_ATTR_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "integration"
 
@@ -215,7 +216,7 @@ run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_C
 runner = "cargo"
 package = "land"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1", GIT_ATTR_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "integration"
 
@@ -229,7 +230,7 @@ run     = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_
 runner  = "cargo"
 package = "cli"
 covers  = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1", GIT_ATTR_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "validation"
 
@@ -239,7 +240,7 @@ run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_C
 runner = "cargo"
 package = "land"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1", GIT_ATTR_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "validation"
 
@@ -250,7 +251,7 @@ run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_C
 runner = "cargo"
 package = "cli"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1", GIT_ATTR_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "validation"
 
@@ -261,6 +262,6 @@ run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_C
 runner = "cargo"
 package = "snapshot"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1", GIT_ATTR_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "validation"

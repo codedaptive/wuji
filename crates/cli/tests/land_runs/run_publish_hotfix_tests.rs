@@ -1,4 +1,4 @@
-use std::fs;
+use std::{fs, path::Path};
 
 use crate::{json, require_none_rule::require_none_rule, support::{raw, Fixture, ZONE}};
 use gitio::{Git, Oid};
@@ -76,8 +76,9 @@ fn hotfix_landing_in_flight_stays() {
     let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
     oplog::with_lock(&f.git, &f.common, &LockName::Land, "setup", &KillPidProbe, || {
         oplog::recover(&f.git, &f.common).unwrap();
-        let SquashAnswer::Made(squash) = land::squash_with_commit_hooks(&f.git, &refs, "core", "setup", None).unwrap() else { panic!("no squash") };
-        land::land_batch_checked(&f.git, &refs, &squash, "setup", Some(&require_none_rule())).unwrap();
+        let none = &join::Receipts(&|_: &Path| false);
+        let SquashAnswer::Made(squash) = land::squash_with_commit_hooks_settling(&f.git, &refs, "core", "setup", None, none).unwrap().answer else { panic!("no squash") };
+        land::land_batch_checked_settling(&f.git, &refs, &squash, "setup", Some(&require_none_rule()), none).unwrap();
         Ok::<_, std::io::Error>(())
     }).unwrap();
     let integration = f.git.read_ref(INTEGRATION).unwrap();
@@ -167,26 +168,4 @@ fn hotfix_remote_moved_without_evidence_moves_nothing() {
     assert_eq!(f.git.read_ref(MAIN).unwrap(), Some(f.base.clone()));
     assert_eq!(f.git.read_ref(INTEGRATION).unwrap(), Some(f.base.clone()));
     assert_eq!(remote(&f), found);
-}
-
-fn init_hotfix(rule: &[&str], expected: &str) {
-    let f = Fixture::new();
-    let mut args = vec!["--json", "--actor", "test", "init", "--", "--replace", "--origin", "main", "--integration", "integration", "--remote", "origin", "--zone", "core=src,sub"];
-    args.extend_from_slice(rule);
-    json::read(f.command(&f.git.repo, &args).output().unwrap(), "init", 0);
-    let config = fs::read_to_string(f.common.join("wuji/config.json")).unwrap();
-    assert!(config.contains(expected), "{config}");
-}
-
-#[test]
-fn init_hotfix_repeatable_names() {
-    init_hotfix(
-        &["--require-publish", "proof", "--require-hotfix", "security", "--require-hotfix", "tests"],
-        "\"hotfix\":[\"security\",\"tests\"]",
-    );
-}
-
-#[test]
-fn init_hotfix_require_none() {
-    init_hotfix(&["--require-none"], "\"hotfix\":[]");
 }

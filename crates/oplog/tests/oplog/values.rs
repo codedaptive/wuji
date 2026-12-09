@@ -19,7 +19,7 @@ pub fn pairs() -> Vec<(String, String)> {
 
 #[test]
 fn apply_with_values_writes_intent_and_done_carrying_the_values() {
-    // Joins apply_with_values -> Git::update_refs_labelled -> append_valued_record -> read_valued_log/read_op_log.
+    // Joins apply_with_values -> Git::update_refs_labelled -> append_marked_record -> read_valued_log/read_op_log.
     let f = Fixture::new();
     let got = apply_with_values(&f.git, &f.common, &operation(&f.objects), &pairs()).unwrap();
     let done = match got.outcome {

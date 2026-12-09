@@ -11,6 +11,7 @@ use std::fs;
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
+use std::time::Duration;
 
 use folders::{FolderSetup, SweepEstimate};
 use gitio::{Git, Oid};
@@ -71,9 +72,9 @@ impl Fixture {
             pids: &KillPidProbe, actor: "fixture".into(),
         };
         oplog::recover(&git, &common).unwrap();
-        folders::make_zone_folder(&setup(&zone), "core", &paths, Some(&base)).unwrap();
+        folders::make_zone_folder_waiting(&setup(&zone), "core", &paths, Some(&base), Duration::ZERO).unwrap();
         oplog::recover(&git, &common).unwrap();
-        folders::make_request_folder(&setup(&request), "core", "task", &paths).unwrap();
+        folders::make_request_folder_waiting(&setup(&request), "core", "task", &paths, Duration::ZERO).unwrap();
         let output = command(&repo.path, &tmp.0, &repo.path).args([
             "--actor", "harness", "init", "--origin", "main", "--integration", "integration", "--remote", "origin",
             "--zone", "core=src", "--floor-bytes", "0",

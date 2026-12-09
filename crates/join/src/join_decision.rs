@@ -9,7 +9,8 @@ pub(crate) enum JoinDecision {
     Joined,
     /// The zone ref moves forward from the zone tip to the request tip.
     FastForward { from: Oid, to: Oid },
-    /// The request's commits after `base` are replayed onto the zone tip `onto`.
+    /// The request's commits after `base` (the fork), or after the later start replay_start chooses, are replayed onto
+    /// the zone tip `onto`.
     Replay { base: Oid, onto: Oid },
     /// The request and the zone share no history; join refuses.
     Unrelated,

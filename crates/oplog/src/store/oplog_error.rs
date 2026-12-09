@@ -1,4 +1,5 @@
-//! Every way reading, writing or settling the op log can be refused.
+//! Every way reading, writing or settling the op log, or a step run under apply_protected_with_step, can be
+//! refused.
 //! A bare type; oplog_error_display_tests exercises each variant's text, oplog_error_source_tests its source.
 
 use std::path::PathBuf;
@@ -6,6 +7,7 @@ use std::path::PathBuf;
 use gitio::{GitError, Oid};
 
 use super::RefMove;
+use crate::locks::LockError;
 
 /// An op log refusal. Debug only: io::Error is neither Clone nor Eq.
 #[derive(Debug)]
@@ -59,4 +61,10 @@ pub enum OplogError {
     /// undo or restore planned a move or delete of `refname`, an evidence record under refs/wuji/evidence/,
     /// which is never moved; refused before anything was written.
     EvidenceRecord { refname: String },
+    /// The log's own lock `oplog` could not be taken or released: held past the wait bound (naming holder and
+    /// since), or a lock file error.
+    Lock(LockError),
+    /// A step's own refusal under apply_protected_with_step, given by the step's caller: its text is `why` as
+    /// given. oplog never makes one itself.
+    StepRefused { why: String },
 }

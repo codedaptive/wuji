@@ -1,5 +1,5 @@
 //! run_need: `ccwuji need <path> [--key <key>] [--json]`, the agent verb that adds a path to its folder's cone.
-//! No unit test: it takes the lock, runs git, the op log and folders::need; need_report_tests,
+//! No unit test: it takes the lock, runs git, the op log and folders::need_waiting; need_report_tests,
 //! missing_path_report_tests, need_error_report_tests and need_with_next_tests cover what it reports. The integration
 //! test crates/cli/tests/status_need_runs/run_need_tests.rs covers, with the ccwuji binary in a throwaway repository:
 //! a wrong argument count is usage without work; a missing zone branch refuses before writing
@@ -15,7 +15,7 @@
 //! - next is the one status gives;
 //! - an attempt folder is refused.
 
-use folders::{gaps, need};
+use folders::{gaps, need_waiting};
 use gitio::Git;
 use oplog::KillPidProbe;
 
@@ -35,12 +35,13 @@ use crate::status::{read_branch_tips, read_progress};
 /// lock, so a refusal changes nothing (`.` is not one: read_need_path passes it): the path is checked, and so is
 /// what the next step reads that need's write cannot change: the record names a request, and the request and zone
 /// branches exist (read_branch_tips, missing_branch_report's refusal). Then, under `join-<zone>` from the verb table
-/// with recover first (locked_act), folders::need adds it, or refuses `.` by name (SPEC-cli 02: recover, then
-/// folders need, for every path); folders::need takes the folders lock itself, so the cli does
-/// not hold it too. The key (--key, else the verb and the folder with no moves) names the lock's holder.
-/// Already-done comes from the record read before need; the gap from the record need returns. next is status_next of
-/// read_progress for the folder as need left it, which reads no paths and no other folder's record; once need has
-/// written, a failed read keeps need's report and gives next "ccwuji status" (need_with_next).
+/// with recover first (locked_act), folders::need_waiting adds it, or refuses `.` by name (SPEC-cli 02: recover,
+/// then folders need, for every path); need_waiting takes the folders lock itself, waiting up to
+/// `context.folders_wait` for a holder while join-<zone> stays held, then busy (exit 4, need_error_report naming the
+/// holder), so the cli does not hold it too. The key (--key, else the verb and the folder with no moves) names the
+/// lock's holder. Already-done comes from the record read before need; the gap from the record need returns. next
+/// is status_next of read_progress for the folder as need left it, which reads no paths and no other folder's
+/// record; once need has written, a failed read keeps need's report and gives next "ccwuji status" (need_with_next).
 pub fn run_need(context: &ShellContext) -> Report {
     act(context).unwrap_or_else(|report| report)
 }
@@ -75,7 +76,7 @@ fn act(context: &ShellContext) -> Result<Report, Report> {
         &KillPidProbe,
         "need",
         || {
-            need(&git, &folder.toplevel, &clean, &context.actor, &KillPidProbe)
+            need_waiting(&git, &folder.toplevel, &clean, &context.actor, &KillPidProbe, context.folders_wait)
                 .map_err(|error| need_error_report(&error))
         },
     )?;

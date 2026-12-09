@@ -1,6 +1,8 @@
 //! Takes a lock: creates its file by exclusive create (create_new temp + link(2), fails if the name exists), refuses a live holder, takes over a stale one.
+//! It does not wait: a live holder is refused at once, and a lock that vanishes or changes hands under it is taken
+//! again, three takes in all, then refused as Contended; waiting for a busy lock is acquire_waiting's.
 //! Every stale takeover guard removed on the way, across all attempts, is returned on the lock or on the refusal,
-//! so the caller logs each one.
+//! so the caller can log each one (a refused take of `oplog` names them in its text instead).
 //! No unit test: it creates directories and files and asks about real processes; the staleness
 //! decision it applies is decide_lock_staleness, tested on its own. Covered by the crate's integration tests
 //! (tests/oplog/locks.rs): acquire on a fresh dir (creates wuji/locks), refusal while held, stale takeover

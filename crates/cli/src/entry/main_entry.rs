@@ -1,5 +1,7 @@
 //! main_entry: the body of the `ccwuji` binary: reads the arguments and the
 //! current directory, runs the verb, prints its report unless it prints nothing, and returns the exit code.
+//! `folders_wait_var` is WUJI_FOLDERS_WAIT_SECS as main.rs read it; folders_wait_from turns it into the bound every
+//! verb waits for a held `folders` lock, given to run.
 //! `--version` (alone or with `--json`) prints its one line, `ccwuji <version> <commit>` or the JSON object, with no
 //! `next:` line, and returns 0 without running a verb.
 //! Help is answered next (help::help_asked): after --version and before the current directory, config,
@@ -18,8 +20,9 @@
 //! argument is exit 2; a held lock is exit 4 naming the holder and since, and recover runs before the act (with
 //! ccwuji join, the first ref-moving verb); an agent verb in a git worktree with no Wuji record is refused, exit 3,
 //! outcome "not-a-folder", and outside any git repository exit 2, outcome "not-a-repository" (with ccwuji join, the
-//! first agent verb); `ccwuji guard-hook` allowing a move prints nothing on stdout or stderr,
-//! exit 0, also with --json; `ccwuji --version` prints one line "ccwuji <crate version>
+//! first agent verb); `ccwuji guard-hook` allowing a move with no chained hook to run prints nothing on stdout or
+//! stderr, exit 0, also with --json, and one that ran the repository's own hook exits with that hook's code
+//! (CHAINED_EXIT); `ccwuji --version` prints one line "ccwuji <crate version>
 //! <12 hex or unknown>" and nothing else, exit 0, and with --json (either order) one object {verb: "version", ok,
 //! version, commit} on one line, exit 0; `ccwuji help`, `ccwuji --help` and `ccwuji resolve --help` outside any
 //! repository are exit 0; `ccwuji help` in a directory that has been removed is exit 0; `ccwuji save --help` in a
@@ -28,13 +31,15 @@
 use std::ffi::OsString;
 use std::io::Write;
 
+use super::folders_wait_from;
+use crate::guard_hook::CHAINED_EXIT;
 use crate::help::{help_asked, help_report};
 use crate::report::Report;
 use crate::savings_record::record_savings;
 use crate::version::{version_asked, version_text};
 use crate::{failure_report, prints_nothing, render_json, render_plain, run, usage_report, UsageError};
 
-pub fn main_entry() -> i32 {
+pub fn main_entry(folders_wait_var: Option<OsString>) -> i32 {
     // Keeps WUJI_MARKER's bytes in the binary, debug and release, so `ccwuji guard install` can find them.
     std::hint::black_box(&crate::path::WUJI_MARKER);
     let words = std::env::args_os().skip(1).collect::<Vec<OsString>>();
@@ -60,14 +65,15 @@ pub fn main_entry() -> i32 {
         }
         (Ok(_), Err(error)) => (failure_report("", &format!("cannot read the current directory: {error}")), json),
         (Ok(argv), Ok(cwd)) => {
-            let (report, json) = run(&argv, &cwd);
+            let (report, json) = run(&argv, &cwd, folders_wait_from(folders_wait_var.as_deref()));
             (record_savings(report, json, &cwd), json)
         }
     };
     if !prints_nothing(&report) {
         write_report(&report, json);
+        return report.exit as i32;
     }
-    report.exit as i32
+    CHAINED_EXIT.get().copied().unwrap_or(report.exit as i32)
 }
 
 fn write_report(report: &Report, json: bool) {

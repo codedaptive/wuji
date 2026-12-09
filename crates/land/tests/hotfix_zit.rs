@@ -1,4 +1,5 @@
-//! Hotfix publishing and replay within the land zone, using throwaway repositories.
+//! Hotfix publishing and replay within the land zone, using throwaway repositories; after_hotfix also covers the
+//! receipts settled per zone by after_hotfix_settling.
 
 #[path = "hotfix_zit/fixture.rs"]
 mod fixture;

@@ -1,11 +1,12 @@
 use crate::fake_call::FakeCall;
+use crate::receipts::Receipts;
 use crate::replay_git_fake::ReplayGitFake;
 use crate::replay_in::replay_in;
 use crate::{JoinError, ReplayResult};
 use gitio::{CommitInfo, MergeTreeOutcome, Oid, Person, RefUpdate, ReplayOutcome};
 use std::cell::RefCell;
 use std::collections::VecDeque;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 const BASE: &str = "1111111111111111111111111111111111111111";
 const ONTO: &str = "3333333333333333333333333333333333333333";
@@ -51,7 +52,7 @@ fn calls(git: &ReplayGitFake) -> Vec<FakeCall> {
 #[test]
 fn missing_onto_is_refused_after_only_the_rev_parse() {
     let git = ReplayGitFake { rev_parse: Some(Ok(None)), ..fake(true, MergeTreeOutcome::Clean(oid(TREE_A))) };
-    assert_eq!(replay_in(&git, &oid(BASE), TIP, &oid(ONTO)), Err(JoinError::OntoMissing(oid(ONTO))));
+    assert_eq!(replay_in(&git, &oid(BASE), TIP, &oid(ONTO), &Receipts(&|_: &Path| false)).map(|settled| settled.answer), Err(JoinError::OntoMissing(oid(ONTO))));
     assert_eq!(calls(&git), vec![FakeCall::RevParse(ONTO.to_string())]);
 }
 
@@ -60,7 +61,7 @@ fn missing_tip_is_refused_before_any_replay_or_merge() {
     let mut git = fake(true, MergeTreeOutcome::Clean(oid(TREE_A)));
     git.refs.clear();
     assert_eq!(
-        replay_in(&git, &oid(BASE), TIP, &oid(ONTO)),
+        replay_in(&git, &oid(BASE), TIP, &oid(ONTO), &Receipts(&|_: &Path| false)).map(|settled| settled.answer),
         Err(JoinError::TipMissing("refs/heads/topic".to_string()))
     );
     assert_eq!(
@@ -83,7 +84,7 @@ macro_rules! clean_replay_cases {
             let author = Person { name: "Bo".into(), email: "bo@example.com".into(), date: None };
             git.commits.insert(oid(NEW), CommitInfo { tree: oid($result_tree), parents: vec![oid(ONTO)], author: author.clone(), message: "new\n".into() });
             git.commits.insert(oid(BASE), CommitInfo { tree: oid($base_tree), parents: Vec::new(), author, message: "base\n".into() });
-            let result = replay_in(&git, &oid(BASE), TIP, &oid(ONTO));
+            let result = replay_in(&git, &oid(BASE), TIP, &oid(ONTO), &Receipts(&|_: &Path| false)).map(|settled| settled.answer);
             assert_eq!(result, Ok(ReplayResult::Clean(oid($expected))));
             if $native {
                 assert_eq!(calls(&git), vec![
@@ -114,7 +115,7 @@ fn available_and_conflicted_returns_the_fallbacks_conflict() {
     let conflict = MergeTreeOutcome::Conflicted { tree: oid(TREE_A), files: vec![PathBuf::from("x.txt")] };
     let git = ReplayGitFake { replay: Some(ReplayOutcome::Conflicted), ..fake(true, conflict) };
     assert_eq!(
-        replay_in(&git, &oid(BASE), TIP, &oid(ONTO)),
+        replay_in(&git, &oid(BASE), TIP, &oid(ONTO), &Receipts(&|_: &Path| false)).map(|settled| settled.answer),
         Ok(ReplayResult::Conflicted {
             commit: oid(A),
             replayed_tip: oid(ONTO),
@@ -141,7 +142,7 @@ fn available_and_conflicted_returns_the_fallbacks_conflict() {
 #[test]
 fn unavailable_skips_git_replay_and_returns_the_fallbacks_tip() {
     let git = fake(false, MergeTreeOutcome::Clean(oid(TREE_A)));
-    assert_eq!(replay_in(&git, &oid(BASE), TIP, &oid(ONTO)), Ok(ReplayResult::Clean(oid(NEW))));
+    assert_eq!(replay_in(&git, &oid(BASE), TIP, &oid(ONTO), &Receipts(&|_: &Path| false)).map(|settled| settled.answer), Ok(ReplayResult::Clean(oid(NEW))));
     let calls = calls(&git);
     assert_eq!(calls[2], FakeCall::ReplayAvailable);
     assert_eq!(calls[3], FakeCall::RevList { base: oid(BASE), tip: oid(TIP_OID) });
@@ -154,7 +155,7 @@ fn available_with_no_updates_runs_the_fallback_and_returns_its_tip() {
         replay: Some(ReplayOutcome::Replayed(Vec::new())),
         ..fake(true, MergeTreeOutcome::Clean(oid(TREE_A)))
     };
-    assert_eq!(replay_in(&git, &oid(BASE), TIP, &oid(ONTO)), Ok(ReplayResult::Clean(oid(NEW))));
+    assert_eq!(replay_in(&git, &oid(BASE), TIP, &oid(ONTO), &Receipts(&|_: &Path| false)).map(|settled| settled.answer), Ok(ReplayResult::Clean(oid(NEW))));
     assert_eq!(
         calls(&git),
         vec![

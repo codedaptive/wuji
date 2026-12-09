@@ -129,7 +129,7 @@ fn absorb_refuses_an_orphan_attempt_folder() {
     f.fixes();
     let report = json::check(f.app(&["--json", "absorb"]), "absorb", 3, "refused");
     assert!(report.lines().contains("try-1"));
-    assert!(!report.text("next").trim().is_empty());
+    assert_eq!(report.text("next"), "wait for the harness to keep or drop the attempts");
 }
 
 #[cfg(unix)]
@@ -150,10 +150,70 @@ fn absorb_killed_before_the_index_move_is_finished_by_the_next_absorb() {
     let tip = f.head();
     assert_ne!(tip, old_tip);
     let status = json::read(f.app(&["--json", "status"]), "status", 0);
+    assert_eq!(status.text("outcome"), "stalled");
+    assert_eq!(status.text("stalled_from"), old_tip.as_str());
+    assert_eq!(status.text("stalled_to"), tip.as_str());
     assert_eq!(status.text("next"), "ccwuji absorb");
     let repeat = f.app(&["absorb"]);
     assert_eq!(repeat.status.code(), Some(0), "{repeat:?}");
     assert_eq!(f.head(), tip);
     assert_eq!(raw(&f.request, &["write-tree"]), raw(&f.request, &["rev-parse", "HEAD^{tree}"]));
     assert_eq!(f.files(), files);
+}
+
+#[cfg(unix)]
+#[test]
+fn absorb_killed_before_the_index_move_is_finished_by_save() {
+    use std::os::unix::process::ExitStatusExt;
+    let f = AbsorbFixture::new();
+    let (_, old_tip, _, _) = f.save_two();
+    f.fixes();
+    let files = f.files();
+    let shim = f.tmp.0.join("git-shim");
+    fs::create_dir(&shim).unwrap();
+    testkit::write_git_path_kill_shim(&shim, 2, testkit::KillPoint::After).unwrap();
+    let mut command = f.command(&f.request, &["--json", "absorb"]);
+    command.env("PATH", testkit::path_with_first(&shim));
+    let killed = testkit::run_with_kill_gate(&mut command, &f.tmp.0).unwrap();
+    assert_eq!(killed.status.signal(), Some(9), "{killed:?}");
+    let tip = f.head();
+    assert_ne!(tip, old_tip);
+    let report = json::check(f.app(&["--json", "save", "Save fixes"]), "save", 0, "unchanged");
+    assert_eq!(report.text("finished_move_from"), old_tip.as_str());
+    assert_eq!(report.text("finished_move_to"), tip.as_str());
+    assert!(!report.flag("written"));
+    assert_eq!(f.head(), tip);
+    assert_eq!(raw(&f.request, &["write-tree"]), raw(&f.request, &["rev-parse", &format!("{tip}^{{tree}}")]));
+    assert_eq!(f.files(), files);
+}
+
+#[cfg(unix)]
+#[test]
+fn absorb_killed_before_the_index_move_leaves_an_index_elsewhere_alone() {
+    use std::os::unix::process::ExitStatusExt;
+    let f = AbsorbFixture::new();
+    let (_, old_tip, _, _) = f.save_two();
+    f.fixes();
+    let files = f.files();
+    let shim = f.tmp.0.join("git-shim");
+    fs::create_dir(&shim).unwrap();
+    testkit::write_git_path_kill_shim(&shim, 2, testkit::KillPoint::After).unwrap();
+    let mut command = f.command(&f.request, &["--json", "absorb"]);
+    command.env("PATH", testkit::path_with_first(&shim));
+    let killed = testkit::run_with_kill_gate(&mut command, &f.tmp.0).unwrap();
+    assert_eq!(killed.status.signal(), Some(9), "{killed:?}");
+    let tip = f.head();
+    assert_ne!(tip, old_tip);
+    raw(&f.request, &["read-tree", f.base.as_str()]);
+    let base_tree = raw(&f.request, &["rev-parse", &format!("{}^{{tree}}", f.base)]);
+    assert_ne!(base_tree, raw(&f.request, &["rev-parse", &format!("{old_tip}^{{tree}}")]));
+    assert_ne!(base_tree, raw(&f.request, &["rev-parse", &format!("{tip}^{{tree}}")]));
+    assert_eq!(raw(&f.request, &["write-tree"]), base_tree);
+    json::check(f.app(&["--json", "absorb"]), "absorb", 0, "nothing-to-absorb");
+    assert_eq!(raw(&f.request, &["write-tree"]), base_tree);
+    assert_eq!(f.head(), tip);
+    assert_eq!(f.files(), files);
+    let status = json::read(f.app(&["--json", "status"]), "status", 0);
+    assert!(status.is_null("stalled_from"));
+    assert!(status.is_null("stalled_to"));
 }

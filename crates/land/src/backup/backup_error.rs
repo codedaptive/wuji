@@ -20,6 +20,10 @@ pub enum BackupError {
     Oplog(OplogError),
     /// A local ref was not at its expected value, so the restore op moved nothing; its `failed` record.
     OpFailed(OpRecord),
-    /// The log already held a done op with this attempt's key, so this restore moved nothing; that done record.
+    /// The log already held a done op with this attempt's key, so this backup pushed nothing or this restore moved
+    /// nothing; that done record.
     OpRepeated(OpRecord),
+    /// An open land-backup intent with this run's key is already in the op log, so nothing was pushed; that intent
+    /// record.
+    IntentOpen(OpRecord),
 }

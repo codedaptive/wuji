@@ -1,6 +1,6 @@
 //! Shell/CLI upkeep and snapshot runners joined to real config, folder records and Oplog lock refusal.
 use super::fixture::*;
-use crate::support::{raw, write};
+use crate::{json::check, support::{raw, write}};
 use oplog::{KillPidProbe, LockName, LockRecord};
 use std::fs;
 
@@ -13,7 +13,9 @@ fn snapshot_and_sweep_respect_the_actual_join_and_folders_locks_with_exact_holde
         let holder = LockRecord { pid: std::process::id(), host: oplog::host_name().unwrap(), key: format!("snapshot-overlap-disk-sweep-held-{verb}"), since: 1700000000 };
         let lock = oplog::acquire_lock(&w.s.f.common, &name, &holder, &KillPidProbe).unwrap(); let before = observe(&w);
         let words = if verb == "snapshot" { vec![verb] } else { vec![verb, "--ref", "refs/t3/eligible", "--idle-days", "0"] };
-        let r = run(&w, &w.s.f.request, &words, 4, "busy");
+        let output = w.s.f.command(&w.s.f.request, &["--json", "--actor", "snapshot-overlap-disk-sweep"])
+            .args(&words).env("WUJI_FOLDERS_WAIT_SECS", "0").output().unwrap();
+        let r = check(output, verb, 4, "busy");
         assert_eq!(r.number("holder_pid"), u64::from(holder.pid)); assert_eq!(r.text("holder_host"), holder.host);
         assert_eq!(r.text("holder_key"), holder.key); assert_eq!(r.number("since"), 1700000000);
         assert_eq!(r.text("owner"), format!("pid {} on {}", holder.pid, holder.host));

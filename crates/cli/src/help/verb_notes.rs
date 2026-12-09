@@ -6,11 +6,12 @@
 /// two message shapes land's read_squash reads back wrong (squash_message_requests' known limit); squash's
 /// `--fix <request>`: fold a joined fix into the squash that is out; squash's `--without <request>...`: squash the
 /// rest, the named requests held back. publish's
-/// --no-push: what push off leaves alone and the JSON pushed it gives. would-merge's --with: each further squash
-/// merged onto the one before, in order, as successive lands would. commit-files: the folders it commits in, the
-/// branch and lock in each, its refusal while a zone folder's index holds staged changes except a stopped run's own
-/// paths (same, next git restore --staged), and the folders that refuse it; its --message, the message without one,
-/// and the folder's other changes left alone. Every other verb has none.
+/// --no-push: what push off leaves alone and the JSON pushed it gives; publish's --catch-up: pushing the local
+/// origin branch's never-pushed commits with the batch when the remote is behind it. would-merge's --with: each
+/// further squash merged onto the one before, in order, as successive lands would. commit-files: the folders it
+/// commits in, the branch and lock in each, its refusal while a zone folder's index holds staged changes except a
+/// stopped run's own paths (same, next git restore --staged), and the folders that refuse it; its --message, the
+/// message without one, and the folder's other changes left alone. Every other verb has none.
 pub fn verb_notes(name: &str) -> &'static [&'static str] {
     match name {
         "folder" => &[
@@ -34,6 +35,9 @@ pub fn verb_notes(name: &str) -> &'static [&'static str] {
         "publish" => &[
             "--no-push: the local origin branch only; nothing is pushed, the remote is not read and nothing is \
              fetched; JSON pushed is true only when an earlier publish of this landing already pushed it",
+            "--catch-up: when the remote's origin branch is behind the local origin branch (it holds commits never \
+             pushed), push them with this batch, leasing at the remote's value; a remote that has moved apart is \
+             still refused",
         ],
         "would-merge" => &[
             "--with <commit or change ID>: each further squash, in the order given, merges onto the result of the \

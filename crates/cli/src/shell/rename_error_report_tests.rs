@@ -1,5 +1,5 @@
-//! rename_error_report: both folders and mixed refs are refused (exit 3); a held lock is busy (exit 4); the other
-//! refusals are failures (exit 5) naming what failed. The errors are built as data.
+//! rename_error_report: both folders and mixed refs are refused (exit 3); a held lock, the rename's or the op log's,
+//! is busy (exit 4); the other refusals are failures (exit 5) naming what failed. The errors are built as data.
 
 use std::io;
 use std::path::PathBuf;
@@ -48,7 +48,7 @@ fn each_rename_error_reads_as_the_exit_table_says() {
         (
             RenameError::Lock(LockError::Held {
                 path: PathBuf::from("/r/.git/wuji/locks/rename.lock"),
-                holder,
+                holder: holder.clone(),
                 removed_guards: Vec::new(),
             }),
             Report {
@@ -57,7 +57,32 @@ fn each_rename_error_reads_as_the_exit_table_says() {
                 outcome: "busy".to_string(),
                 lines: vec![
                     "the lock /r/.git/wuji/locks/rename.lock is held by pid 4242 on build-7 for op rename-refs \
-                     since 1763100000 (unix seconds); nothing ran"
+                     since 1763100000 (unix seconds); the old refs were not moved"
+                        .to_string(),
+                ],
+                owner: Some("pid 4242 on build-7".to_string()),
+                next: "repeat the same command later".to_string(),
+                fields: vec![
+                    ("holder_pid".to_string(), OutValue::Number(4242)),
+                    ("holder_host".to_string(), OutValue::Text("build-7".to_string())),
+                    ("holder_key".to_string(), OutValue::Text("rename-refs".to_string())),
+                    ("since".to_string(), OutValue::Number(1_763_100_000)),
+                ],
+            },
+        ),
+        (
+            RenameError::Oplog(OplogError::Lock(LockError::Held {
+                path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
+                holder,
+                removed_guards: Vec::new(),
+            })),
+            Report {
+                verb: "log".to_string(),
+                exit: ExitCode::Busy,
+                outcome: "busy".to_string(),
+                lines: vec![
+                    "the lock /r/.git/wuji/locks/oplog.lock is held by pid 4242 on build-7 for op rename-refs \
+                     since 1763100000 (unix seconds); the old refs were not moved"
                         .to_string(),
                 ],
                 owner: Some("pid 4242 on build-7".to_string()),
@@ -112,6 +137,9 @@ fn each_rename_error_reads_as_the_exit_table_says() {
     for (error, expected) in rows {
         let actual = rename_error_report("log", &error);
         let label = format!("{error:?}");
+        if let RenameError::Oplog(oplog @ OplogError::Lock(_)) = &error {
+            assert!(!format!("{actual:?}").contains(&oplog.to_string()), "{label}");
+        }
         if std::panic::catch_unwind(|| {
             assert_eq!(actual, expected, "{label}");
         }).is_err() {
