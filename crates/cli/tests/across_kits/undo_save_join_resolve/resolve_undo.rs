@@ -255,10 +255,10 @@ fn save_after_a_resolve_undo_keeps_every_file_instead_of_finishing_a_plain_rebas
 }
 
 #[test]
-fn join_after_a_resolve_undo_reuses_the_remembered_resolution_and_keeps_every_file() {
+fn join_after_a_resolve_undo_fills_nothing_from_the_taken_back_resolution_and_keeps_every_file() {
     let s = Resolved::new(); s.undo(); let files = s.w.folder_state(&s.w.s.f.request).1;
-    // Undo restores the paused join and refs, not the resolution cache; the repeat fills CHOSEN from that cache.
-    let r = ours(&s.w, &["join"], 0, "rebased"); assert_eq!(r.text("next"), "ccwuji join");
-    assert_eq!(s.w.s.f.blob(&s.w.s.f.head(), "src/file"), CHOSEN);
+    // Undo takes back the remembered answer: the repeat conflicts again instead of filling CHOSEN from the cache.
+    let r = ours(&s.w, &["join"], 1, "conflicted"); assert_eq!(r.text("next"), "ccwuji resolve");
+    assert_eq!(r.strings("files"), &["src/file"]);
     assert_eq!(s.w.folder_state(&s.w.s.f.request).1, files); assert_eq!(done(&s.w, "undo").len(), 1);
 }

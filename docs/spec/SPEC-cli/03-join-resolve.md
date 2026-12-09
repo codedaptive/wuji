@@ -100,16 +100,24 @@
   05), under `join-<z>` after recover. The zone's coordinator owns it. The cli passes the folder's tree as snapshot
   builds it (folder_saved_state's `tree`; no snapshot ref is written, as a zone folder has no saved state), the
   config's receipts and the zone's open requests.
-  - The first run, a next run with markers left, and the refusals answer as a request's do, owned by the zone's
-    coordinator. A conflicted path outside the folder's cone is widened into it at the first run, as `ccwuji folder
-    widen` widens.
+  - The first run and a next run with markers left (StillMarked) answer as a request's do, owned by the zone's
+    coordinator, as is every refusal below. A conflicted path outside the folder's cone is widened into it at the
+    first run, as `ccwuji folder widen` widens.
   - Conflicted again on a later commit: exit 1, the files, `next: fix the files, then ccwuji resolve`.
   - Clean: the zone has moved onto origin. The zone folder moves from folder_tree to the new tip, by 06's zone
     folder move; a refused move keeps the zone's move and exits 3 as 06 says. The answer lists the settled paths
     and the requests that rebase at their next join. Exit 0, the line `zone <zone> is on origin <id>; the next
     after-publish moves it on`, `next: ccwuji status`.
-  - The zone branch moved since the pause: exit 3, the state kept, `next: remove <state> by hand, then ccwuji
-    after-publish --move <zone>`. No paused replay: as a request folder's, with `next: ccwuji status`.
+  - StateStale (the zone branch moved, or a record the pause deletes changed, since the pause): exit 3, naming the
+    ref and both values, the state kept, `next: remove <state> by hand, then ccwuji after-publish --move <zone>`.
+    No paused replay: as a request folder's, with `next: ccwuji status`.
+  - land's other errors (SPEC-land 05) answer as a request's resolve answers what each one wraps:
+    - Join, Files, Tree and Git answer as the JoinError, JoinRunError, gitio tree refusal or GitError would.
+    - Op answers as join's OpFailed does (exit 5); its repeat applies the saved op again, or answers StateStale.
+    - Oplog and Write are failures, exit 5.
+    - Unencodable answers as gitio's refusal of a path that is not UTF-8 does: a Git failure, exit 5.
+    - NotOurs: exit 3, the file kept, `next: mend that file by hand, then ccwuji resolve; or remove it, then ccwuji
+      after-publish --move <zone>`.
 
 ## Tests
 ZUT: the step sequence for each join outcome as data. ZIT (cli zone, ADR 0047): a member cut on a partner zone

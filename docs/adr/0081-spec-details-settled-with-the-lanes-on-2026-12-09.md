@@ -5,7 +5,7 @@
   ADR 0079, with the orchestrator's correction on the held folder's next step. Bob is away; each detail stays inside
   his rulings for those two ADRs and adds no capability.
 - Spec changed: SPEC-folders WO-folders-8 (sweep_refs' `held`); SPEC-cli 05 (sweep's held line); SPEC-land 05 (the
-  zone pause and its resolve).
+  zone pause and its resolve); SPEC-cli 03 (the zone resolve's errors).
 
 ## Why
 - **A gone folder whose commit gitio cannot read is held, not swept and not a failed sweep** (refines ADR 0074).
@@ -31,3 +31,7 @@
     that a repeat can finish from.
   - The zone move's record deletes expect the values the pause stored. A record that changed since makes the op
     StateStale, rather than deleting what another op wrote.
+  - The zone resolve's error, as land built it, wraps join's and gitio's own errors rather than renaming them. So
+    cli answers each one as a request's resolve answers the error it wraps. Only the answers a zone has that a
+    request lacks get lines of their own. Their next steps lead back to after-publish, which replays the zone again
+    once its pause is gone.
