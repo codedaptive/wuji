@@ -53,7 +53,7 @@ fn staged_work_at_a_path_the_published_tip_changes_is_kept_then_clear_and_repeat
 #[test]
 fn unstaged_untracked_and_unmerged_refusals_preserve_every_byte_leave_other_zones_done_and_repeat() {
     for kind in ["unstaged", "untracked", "unmerged"] {
-        let w = World::new(); w.core(&[("src/file", b"published\n"), ("src/new", b"new upstream\n")]);
+        let w = World::new(); w.lag_core(&[("src/file", b"published\n"), ("src/new", b"new upstream\n")]);
         let (_, origin) = w.publish(); let folder = &w.s.f.zone; let git = w.git(folder);
         let path = if kind == "untracked" { "src/new" } else { "src/file" };
         write(folder, path, b"owner's obstruction\n");

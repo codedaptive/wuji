@@ -17,8 +17,7 @@ fn absent_zone_folder_still_lists_open_requests_using_their_actual_snapshot_tips
     assert!(snapshot.written); assert_ne!(snapshot.commit, old);
     assert_eq!(w.s.f.git.read_ref("refs/heads/req/b/unsaved").unwrap(), Some(old.clone()));
     assert_eq!(w.s.f.blob(&snapshot.commit, "src/local"), b"not saved on the request branch\n");
-    // Join advanced the branch, not this folder: first catch up the owned, untouched folder so Git removes it cleanly.
-    raw(&w.git(&w.b), &["read-tree", "-m", "-u", w.s.f.base.as_str(), old.as_str()]);
+    // The join brought the untouched zone folder to its branch, so Git can remove it cleanly.
     w.folder_at(&w.b, &old, &[("src/r3", b"joined three\n")]);
     // Wuji locks every folder it makes ('ccwuji folder'); a plain git worktree remove needs it unlocked first.
     raw(&w.s.f.git, &["worktree", "unlock", w.b.to_str().unwrap()]);
@@ -31,7 +30,7 @@ fn absent_zone_folder_still_lists_open_requests_using_their_actual_snapshot_tips
     assert_eq!(w.s.f.git.commit_info(&snapshot.commit).unwrap().parents.first(), Some(&old));
     let read = w.s.app(&["overlap", "b"], 0, "no-overlap");
     assert!(read.strings("pairs").is_empty()); assert_eq!(w.store(), before_read);
-    w.core(&[("src/file", b"published\n")]); let (_, origin) = w.publish();
+    w.lag_core(&[("src/file", b"published\n")]); let (_, origin) = w.publish();
     let request_states = (w.folder_state(&plain), w.folder_state(&unsaved));
     let report = w.after(0, "after-published");
     assert_eq!(report.strings("moved"), &["core", "b"]);
@@ -49,7 +48,7 @@ fn absent_zone_folder_still_lists_open_requests_using_their_actual_snapshot_tips
 #[test]
 fn unrelated_request_missing_zone_and_unreadable_folder_record_stop_before_land_or_folder_movement() {
     for kind in ["unrelated", "missing-zone", "bad-record"] {
-        let w = World::new(); w.core(&[("src/file", b"published\n")]); let (_, origin) = w.publish();
+        let w = World::new(); w.lag_core(&[("src/file", b"published\n")]); let (_, origin) = w.publish();
         let request = w.request("b", "victim"); let git_dir = w.s.f.git.git_dir(&request).unwrap();
         let record_path = folders::record::record_path(&git_dir);
         let expected = match kind {
