@@ -1,5 +1,6 @@
 //! sweep_refs joins real branch containment/worktree discovery, oplog and maintenance. Each sweep runs in a test
 //! child (the `*_shimmed_child` tests) with instrument's git shim first on its PATH; the parent checks the state after.
+//! A gone joined folder with a differing snapshot is held, with its refs and worktree entry intact.
 use super::maintenance_support::*;
 use crate::support::{assert_child_passed, run, setup};
 use folders::{make_request_folder_waiting, FolderError};
@@ -89,6 +90,38 @@ fn sweep_names_unreachable_request_and_keeps_its_refs_and_record() {
     assert_eq!(f.git.read_ref(SNAP).unwrap(), Some(f.head.clone()));
     assert_eq!(fs::read(record_file).unwrap(), record);
     assert_eq!(fs::read(folder.join("kit/zone/file")).unwrap(), b"zone\n");
+}
+
+#[cfg(unix)]
+fn differing_snapshot(m: &Removal) {
+    let tree = String::from_utf8(run(&m.f.git, &["rev-parse", "HEAD:kit"])).unwrap();
+    let commit = String::from_utf8(run(&m.f.git, &["commit-tree", tree.trim(), "-p", m.f.head.as_str(), "-m", "snapshot work"])).unwrap();
+    run(&m.f.git, &["update-ref", SNAP, commit.trim()]);
+}
+
+#[cfg(unix)]
+#[test]
+fn sweep_holds_gone_joined_folder_with_differing_snapshot() {
+    let m = Removal::new();
+    differing_snapshot(&m);
+    let listed = worktree(&m.f.git, BRANCH).path;
+    let branch = m.f.git.read_ref(BRANCH).unwrap();
+    let snapshot = m.f.git.read_ref(SNAP).unwrap();
+    let before_log = log(&m.f);
+    let record = m.git_dir.join("wuji-folder.json");
+    let before_record = fs::read(&record).unwrap();
+    fs::remove_dir_all(&m.folder).unwrap();
+    let swept = caller(&m.f.git, &m.f.common, || folders::sweep_refs(&m.f.git, ACTOR, &[], &[], &[])).unwrap();
+    assert_eq!(swept.held, vec![folders::HeldFolder {
+        path: listed.clone(), why: "its last snapshot holds work its branch lacks".to_string(),
+    }]);
+    assert!(!swept.deleted.iter().any(|name| name == BRANCH || name == SNAP));
+    assert!(swept.gone.is_empty());
+    assert_eq!(worktree(&m.f.git, BRANCH).path, listed);
+    assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), branch);
+    assert_eq!(m.f.git.read_ref(SNAP).unwrap(), snapshot);
+    assert_eq!(fs::read(record).unwrap(), before_record);
+    assert_eq!(log(&m.f), before_log);
 }
 
 #[test]

@@ -18,17 +18,19 @@ use super::listed_worktree::listed_worktree;
 use super::step_check::step_check;
 use super::unsaved_refusal::unsaved_refusal;
 use super::Removed;
+use crate::drop_request::gone_snapshot_differs;
 use crate::make::FolderError;
 use crate::plan::snap_ref;
 use crate::presence::{folder_presence, Presence};
 use crate::record::FolderKind;
 use crate::teardown::{name_set_aside, SetAside, Teardown};
 
-/// remove_set_aside's contract: `receipts` lets step_check take a branch not contained in its zone as joined when
-/// merged_into_zone says the zone holds its work, and the folder's teardown is named (name_set_aside) so a present
-/// folder is set aside rather than deleted under the lock. Answers how the folder was found, and the folders set
-/// aside, whose files the caller deletes with finish_set_aside once it holds no lock (empty for a gone folder, or for
-/// a repeat that ran no step).
+/// remove_set_aside's contract: a gone request folder whose snapshot's tree differs from its branch tip's
+/// (gone_snapshot_differs) is NotRemovedUnsaved, with nothing changed, before the join check; `receipts` lets
+/// step_check take a branch not contained in its zone as joined when merged_into_zone says the zone holds its work,
+/// and the folder's teardown is named (name_set_aside) so a present folder is set aside rather than deleted under the
+/// lock. Answers how the folder was found, and the folders set aside, whose files the caller deletes with
+/// finish_set_aside once it holds no lock (empty for a gone folder, or for a repeat that ran no step).
 pub(crate) fn remove_folder(
     git: &Git,
     folder: &Path,
@@ -71,22 +73,33 @@ pub(crate) fn remove_folder(
         return Err(not_a_folder("git keeps no admin folder for it, so it is not a Wuji folder"));
     };
     let (head, tip, record) = folder_state(git, folder, &worktree, &admin_dir, gone.is_some())?;
-    let request = match (record.kind, &record.request) {
+    // A zone record reads no snapshot ref (it has no request to name one), so it reaches step_check's ZoneFolder.
+    let (request, snap_name, snap_tip) = match (record.kind, &record.request) {
         (FolderKind::Attempt(k), _) => {
             return Err(FolderError::AttemptFolder {
                 path: folder.to_path_buf(),
                 k,
             })
         }
-        (FolderKind::Zone, _) => String::new(),
-        (FolderKind::Request, Some(request)) => request.clone(),
+        (FolderKind::Zone, _) => (String::new(), String::new(), None),
+        (FolderKind::Request, Some(request)) => {
+            let snap_name = snap_ref(&record.zone, request).map_err(FolderError::Plan)?;
+            let snap_tip = git.read_ref(&snap_name).map_err(FolderError::Git)?;
+            (request.clone(), snap_name, snap_tip)
+        }
         (FolderKind::Request, None) => return Err(not_a_folder("its record names no request")),
     };
+    // A gone folder's snapshot with a tree its branch tip lacks holds work no branch keeps, joined or not.
+    if gone_snapshot_differs(git, gone.is_some(), snap_tip.as_ref(), &tip)? {
+        return Err(FolderError::NotRemovedUnsaved {
+            path: folder.to_path_buf(),
+            refused: vec![],
+            cap: None,
+        });
+    }
     step_check(git, folder, &record, &request, &head, &tip, Some(receipts))?;
     // Only a request record reaches here: step_check answered ZoneFolder for a zone record.
     attempts_refusal(git, folder, &record.zone, &request)?;
-    let snap_name = snap_ref(&record.zone, &request).map_err(FolderError::Plan)?;
-    let snap_tip = git.read_ref(&snap_name).map_err(FolderError::Git)?;
     let teardowns = name_set_aside(vec![Teardown {
         path: worktree.path,
         admin_dir,

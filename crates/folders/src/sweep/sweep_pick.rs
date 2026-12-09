@@ -7,9 +7,8 @@ use std::collections::HashSet;
 use gitio::Oid;
 use oplog::ProtectedRef;
 
-use super::{closed_snap_refs, extra_ref_verdict, stale_replayed_refs, ExtraRef, Leftover};
+use super::{closed_snap_refs, extra_ref_verdict, snapshot_of, stale_replayed_refs, ExtraRef, Leftover};
 use crate::make::FolderError;
-use crate::plan::SNAP_REF_PREFIX;
 
 /// The first of `extra_refs` that extra_ref_verdict refuses is ExtraRefRefused, and nothing is picked. Otherwise
 /// (refname, id) pairs, de-duplicated by refname with the first kept, in this order: closed_snap_refs(refs); the
@@ -46,13 +45,4 @@ pub fn sweep_pick(
     let mut seen = HashSet::new();
     picked.retain(|(refname, _)| seen.insert(refname.clone()));
     Ok(picked)
-}
-
-/// The snapshot ref of `refs/heads/req/<zone>/<request>` (leftover_branches' shape) with its id, when `refs`
-/// holds it.
-fn snapshot_of(branch: &str, refs: &[(Oid, String)]) -> Option<(String, Oid)> {
-    let zone_request = branch.strip_prefix("refs/heads/req/")?;
-    let name = format!("{SNAP_REF_PREFIX}{zone_request}");
-    let (oid, _) = refs.iter().find(|(_, other)| *other == name)?;
-    Some((name, oid.clone()))
 }

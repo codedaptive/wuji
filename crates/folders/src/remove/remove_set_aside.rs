@@ -8,7 +8,9 @@
 //! a joined, saved request folder is removed with its branch and snapshot ref deleted by one folder-remove op, and a
 //! repeat after the branch was made again at the same tip deletes it again; a folder deleted by hand is removed as
 //! gone in one op; a parent refusing reading (mode 000) and a gone folder whose record names another volume are
-//! FolderUnreachable, with nothing changed; unsaved work and a capped file are NotRemovedUnsaved; a branch not joined
+//! FolderUnreachable, with nothing changed; unsaved work and a capped file are NotRemovedUnsaved; a gone folder whose
+//! snapshot's tree differs from its branch tip's is NotRemovedUnsaved before the join check, with nothing changed
+//! (remove_gone_folder_with_differing_snapshot_refuses_before_join_check); a branch not joined
 //! is NotJoined; a detached HEAD, an unborn branch, a wrong branch and a worktree with no record each refuse with
 //! NotAFolder; a zone folder is ZoneFolder; a missing zone branch is ZoneBranchMissing; an untracked file in the
 //! folder is MoveRefused naming it, with the lock file kept; a snapshot ref moved during the op, or a repeat with the
@@ -35,7 +37,9 @@ use crate::teardown::SetAside;
 /// check, since no files remain; HEAD, tip and record come from git's entry and its admin folder (folder_state).
 /// Then, for both: a HEAD with no branch or no commit, a worktree with no folder record, a request record with no
 /// request, or HEAD on another branch than the record's request branch is NotAFolder; an attempt folder is
-/// AttemptFolder; a zone folder is ZoneFolder; a missing zone branch is ZoneBranchMissing. A branch not contained in
+/// AttemptFolder; a gone request folder whose snapshot ref's tree differs from its branch tip's is NotRemovedUnsaved
+/// (no files named, no cap), with nothing changed, before the join check below, and a git error in that compare
+/// passes through as Git; a zone folder is ZoneFolder; a missing zone branch is ZoneBranchMissing. A branch not contained in
 /// its zone branch is joined all the same when git's merge of its tip into the zone tip (from the base its own commits
 /// start at) leaves every conflicted path a receipt path by `receipts` and the merged tree equal to the zone tip's at
 /// every other path; otherwise NotJoined, with nothing changed. A request whose attempt branches or attempt folders

@@ -1,5 +1,6 @@
 //! folders::remove_set_aside -> real gitio worktree removal -> oplog transactional ref deletion/repeat. A remove that needs
 //! instrument's git shim runs in a test child (the `remove_*_shimmed_child` tests); the parent checks the state after.
+//! A gone joined or unjoined folder with a differing snapshot is refused without changing its state.
 use super::maintenance_support::*;
 // Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
 #[cfg(unix)]
@@ -98,6 +99,47 @@ fn unsaved_refused_files_and_invalid_folder_states_preserve_real_work_refs_index
             assert_eq!(records(&m.f).len(), start, "{case}");
         }
         assert_eq!(after, before, "{case}");
+    }
+}
+
+#[cfg(unix)]
+fn differing_snapshot(m: &Removal) {
+    let tree = String::from_utf8(run(&m.f.git, &["rev-parse", "HEAD:kit"])).unwrap();
+    let commit = String::from_utf8(run(&m.f.git, &["commit-tree", tree.trim(), "-p", m.f.head.as_str(), "-m", "snapshot work"])).unwrap();
+    run(&m.f.git, &["update-ref", SNAP, commit.trim()]);
+}
+
+#[cfg(unix)]
+#[test]
+fn remove_gone_folder_with_differing_snapshot_refuses_before_join_check() {
+    for joined in [true, false] {
+        let m = Removal::new();
+        if !joined {
+            write(&m.folder, "kit/zone/request-only", b"request work\n");
+            run(&m.local, &["add", "kit/zone"]);
+            run(&m.local, &["commit", "-q", "-m", "request not in zone"]);
+            let tip = m.f.git.read_ref(BRANCH).unwrap().unwrap();
+            run(&m.f.git, &["update-ref", SNAP, tip.as_str()]);
+        }
+        let entry = worktree(&m.f.git, BRANCH);
+        fs::remove_dir_all(&m.folder).unwrap();
+        if !joined {
+            assert!(matches!(m.remove(), Err(FolderError::NotJoined { path, branch, zone_branch })
+                if path == m.folder && branch == BRANCH && zone_branch == "refs/heads/zone/red"));
+        }
+        differing_snapshot(&m);
+        let before_refs = refs(&m.f.git);
+        let before_log = log(&m.f);
+        let record = m.git_dir.join("wuji-folder.json");
+        let before_record = fs::read(&record).unwrap();
+        let error = m.remove().expect_err("differing snapshot must be kept");
+        assert!(matches!(&error, FolderError::NotRemovedUnsaved { path, refused, cap }
+            if path == &m.folder && refused.is_empty() && cap.is_none()), "joined={joined}: {error:?}");
+        assert_eq!(refs(&m.f.git), before_refs, "joined={joined}");
+        assert_eq!(log(&m.f), before_log, "joined={joined}");
+        assert_eq!(fs::read(record).unwrap(), before_record, "joined={joined}");
+        assert_eq!(worktree(&m.f.git, BRANCH).path, entry.path, "joined={joined}");
+        assert!(!m.folder.exists(), "joined={joined}");
     }
 }
 
