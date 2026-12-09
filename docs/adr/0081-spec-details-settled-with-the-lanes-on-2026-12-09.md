@@ -5,7 +5,7 @@
   ADR 0079, with the orchestrator's correction on the held folder's next step. Bob is away; each detail stays inside
   his rulings for those two ADRs and adds no capability.
 - Spec changed: SPEC-folders WO-folders-8 (sweep_refs' `held`); SPEC-cli 05 (sweep's held line); SPEC-land 05 (the
-  zone pause).
+  zone pause and its resolve).
 
 ## Why
 - **A gone folder whose commit gitio cannot read is held, not swept and not a failed sweep** (refines ADR 0074).
@@ -25,3 +25,9 @@
     ZoneMove::Conflicted, so callers that match ZoneMove keep building.
   - `wuji-zone-replay.json` is one JSON object, as landing.json is. It is written atomically, so a kill never leaves
     half a pause for resolve to misread. A later pause of the same zone replaces it.
+  - The zone resolve follows a request's resolve wherever it can. Its folder tree takes every round's resolved
+    paths, and the pause carries them on as a request's state carries `all_files`. The paths a run settled stand
+    beside every answer, a pause included, so cli reports receipts alike for both resolves. Its state stays one file
+    that a repeat can finish from.
+  - The zone move's record deletes expect the values the pause stored. A record that changed since makes the op
+    StateStale, rather than deleting what another op wrote.

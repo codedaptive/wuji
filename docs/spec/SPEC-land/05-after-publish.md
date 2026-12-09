@@ -50,14 +50,19 @@
   - the conflicted commit, its conflicted tree and files, and the commits still to replay;
   - the commits replayed so far with their mapping;
   - the record deletes the zone's clean move would make (the publishing zone's included), and the records for the
-    commits replayed so far. The resolve adds the rest's records as it replays them, since a conflicted replay
-    maps nothing past the conflict.
-  The twin answers `(Vec<ZoneMove>, Vec<ZoneReplayPause>)`. A zone left in place is still its ZoneMove::Conflicted,
-  and its pause names the zone. The twin writes nothing for it: nothing moves and no record is written, as before.
-  The forms without the twin answer as before.
-- **`pause_zone_replay(git, folder, &ZoneReplayPause)`** writes the pause as `wuji-zone-replay.json` in the zone
-  folder's git dir and answers its path: one JSON object encoded as landing.json is, its keys named after
-  ZoneReplayPause's fields, written atomically. A later pause of the same zone (a resolve conflicted again)
+    commits replayed so far: replay_records over the mapping so far, so they carry the zone's existing records
+    forward and leave out no-op writes, as the clean move's do. The resolve adds the rest's records as it replays
+    them, since a conflicted replay maps nothing past the conflict.
+  The twin answers `(Vec<Settled<ZoneMove>>, Vec<ZoneReplayPause>)` (as built). The first is exactly what
+  after_publish_settling and after_hotfix_settling answer, with the settled lists (ADR 0066). The second holds one
+  pause per ZoneMove::Conflicted, in the same order; a zone left in place is still its ZoneMove::Conflicted, and its
+  pause names the zone. The twin writes nothing for it: nothing moves and no record is written, as before. The
+  forms without the twin answer as before.
+- **`pause_zone_replay(git, folder, &ZoneReplayPause) -> Result<PathBuf, ZonePauseError>`** (as built) writes the
+  pause as `wuji-zone-replay.json` in the zone folder's git dir and answers its path. ZonePauseError is
+  `Git(GitError)`, `Write(GuardError)`, or `Unencodable { path }` for a conflicted path that is not UTF-8, with
+  nothing written. The file is one JSON object encoded as landing.json is, its keys named after ZoneReplayPause's
+  fields, written atomically. A later pause of the same zone (a resolve conflicted again)
   replaces it. The caller writes it only into a zone folder standing at the zone's tip
   (SPEC-cli 06). A zone with no such folder is listed as left in place, as before. The pause is a file of its own,
   not wuji-join.json, so no request's resolve ever reads it.
@@ -76,6 +81,20 @@
     tip the pause read to the new tip, writing and deleting the records the zone's clean move would have, with
     every round's mapping. Then it removes the state and answers the ZoneMove (the requests to rebase from
     `open_requests`) and folder_tree.
+  - **folder_tree** is the tree of the tip the pause read, with every path resolved in this replay, all rounds,
+    taken from the caller's tree, as WO-join-3 builds it from the request's old tip. So the pause carries
+    `resolved`, every earlier round's paths, into each new pause. A rename/rename or gitlink conflict is skipped
+    and listed as WO-join-3 says.
+  - **The state** is the one file, wuji-zone-replay.json. It adds `files_written` (false in every new pause) and, on
+    a clean run, `new_tip` and `folder_tree`, with `mapped` the full mapping, so a repeat rebuilds the op's writes.
+    Its decoder is strict: a file land did not write is refused, and kept.
+  - **The answers** (land's own types): `Settled<ZoneResolved>`, the settled paths beside every answer, as
+    resolve_on_base_settling's are (none for a run that continues no replay). ZoneResolved is FilesWritten {written,
+    skipped, gitlinks}, Paused(ZoneReplayPause), or Moved {zone_move, folder_tree}. ZoneResolveError is Git,
+    Join(JoinError), Oplog, StillMarked {files}, StateStale, NothingToResolve, NotOurs {path} or Write.
+    `open_requests` is what after_publish takes for its requests to rebase.
+  - **The op's record deletes** expect the values the pause stored. A record changed since the pause makes the op
+    StateStale, with the state kept. Its writes are read again at the resolve.
 - **No remembered resolutions.** A zone replay's resolve applies none and records none, as no land replay does
   (SPEC-join WO-join-5). Its op moves a zone branch, which no agent's undo reaches (SPEC-cli 04).
 - **Repeats and refusals are WO-join-3's.** With the zone at the saved new tip, a repeat only removes the state.

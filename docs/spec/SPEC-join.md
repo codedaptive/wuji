@@ -36,12 +36,13 @@ stops after a rebase.
 - **The continued mapped replay** (ADR 0079). land's resolve of a paused zone replay (SPEC-land 05) continues a
   replay_mapped that conflicted. It takes the resolved commit and replays the commits still to replay onto it. As
   built: `replay_mapped_continued_settling(git, onto, commit, resolved, replayed_tip, remaining, receipts) ->
-  Settled<MappedReplay>`. It goes commit by commit, as replay_mapped does, with the same emptied-commit rule,
-  receipts and Conflicted answer, and adds to the mapping: the conflicted source commit maps to the resolved commit
-  (to the running tip when the rule drops it as emptied), and the rest map as replay_mapped maps them. It reads no
-  remembered resolutions. It writes objects and moves no ref.
-  - **The resolved commit, from one maker.** join exports `resolved_commit_of(git, commit, replayed_tip,
-    resolved_tree) -> Result<Oid, JoinError>`, the maker a request's resolve uses (WO-join-3), taking plain fields
+  Result<Settled<MappedReplay>, JoinError>`. It goes commit by commit, as replay_mapped does, with the same
+  emptied-commit rule, receipts and Conflicted answer. Its mapping holds this run only: the conflicted source
+  commit maps to the resolved commit (to the running tip when the rule drops it as emptied), and the rest map as
+  replay_mapped maps them. The caller keeps the earlier rounds' mapping. It reads no remembered resolutions. It
+  writes objects and moves no ref.
+  - **The resolved commit, from one rule.** join exports `resolved_commit_of(git, commit, replayed_tip,
+    resolved_tree) -> Result<Oid, JoinError>`, the same rule a request's resolve uses (WO-join-3), taking plain fields
     in place of the paused state. It writes the resolved tree on the replayed tip with the conflicted commit's
     message (trailers and change ID kept) and author (its date unchanged), and it refuses an empty author date
     before writing (WO-join-1c). land calls it before the continued replay, so the rule lives in join alone. land
@@ -159,15 +160,21 @@ stops after a rebase.
       the state it resolves from, as wuji-join.json's `resolutions`. A key the list does not name yet takes the blob
       the key holds, or `none`, as its `<before>`; a key it names keeps its first `<before>`. Either way the blob
       this round writes is its `<after>`. Then it writes the store. A new pause carries the list on, and a clean
-      resolve's saved state (with its new tip) holds it. The list is written only when it has an entry, so older
-      states read unchanged.
+      resolve's saved state (with its new tip) holds it. The list is an array of strings `<key> <before> <after>`,
+      written only when it has an entry, so older states read unchanged.
     - The final op carries one value pair per entry, after the values WO-join-7 lists, in the list's order: name
       `resolution <key>`, the key as the store names it, value `<before> <after>`, `<before>` being a blob or
       `none`. A repeat after a refused final op takes them from the saved state. The state that op records under
       `join_state` holds no `resolutions`: undo puts every pair back, so the paused join it restores starts with none.
+      Undo's restore of that paused join (restore_join_state) overwrites a state file holding the undone resolve's
+      own finished state, whatever resolutions it holds: it is the same join. A file holding another paused join is
+      kept (StatePresent).
     - A repeat or a kill after the save goes by the saved list, so a key written again keeps the `<before>` it had
       before the first write, and no refusal or kill leaves an entry that no record names.
-    - join gives undo one public call that takes a resolve op's values and puts the store back: each key that still
+    - join gives undo one public call, `put_back_resolutions(git, op: &ValuedRecord) -> Result<ResolutionsPutBack
+      {put_back, kept}, JoinRunError>` (as built). It takes the resolve's final op, reads its values and puts the
+      store back. A `resolution` value that does not decode is RecordedStateCorrupt, refused before any write. Each key
+      that still
       holds its `<after>` is set to its `<before>`, or removed when that is `none`; a key holding its `<before>` is
       back already; a key holding anything else was written since and is left, and named in the answer. A second
       call finds every key already back and changes nothing. A record with no such values (a resolve before this

@@ -6,7 +6,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 
 ## Step 2: gitio asks ccvcslib (ADR 0003)
 - **The pin.** The workspace depends on `ccvcslib = { git = "https://github.com/codedaptive/ccvcslib", tag =
-  "v0.6.13" }`. Only gitio uses it. ccvcslib's `docs/spec/SPEC-wuji-questions.md` at that tag is the contract for
+  "v0.7.0" }`. Only gitio uses it. ccvcslib's `docs/spec/SPEC-wuji-questions.md` at that tag is the contract for
   each question below; this spec does not repeat it. v0.6.0 is the first tag whose atomic push (q69a) carries the
   operation label and whose `files_as_tree` (q57) takes a partial copy's files ("An atomic push" and
   "`snapshot_tree_excluding`" below, ADR 0036); v0.6.1 reapplies no sparse checkout (q61, q74); v0.6.2 stops a git
@@ -20,8 +20,11 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   ref another write moves in its own work (q74's commit) keeps that write's limit. v0.6.13 runs q57's `add
   --sparse -A` as a bounded write too, so it is never stopped as stuck, only at its 60 s total limit: a quiet add on
   a loaded machine no longer fails a save's snapshot (`snapshot_tree_excluding`) or a folder move's take-in
-  (its ccvcslib ADR 0072). v0.6.10 to v0.6.12 add questions 87 to 89 and change q83, none of which Wuji asks. No
-  signature Wuji calls changed, and no dependency.
+  (its ccvcslib ADR 0072). v0.6.10 to v0.6.12 add questions 87 to 89 and change q83, none of which Wuji asks.
+  v0.7.0 gives `VcsFailure` the args git ran with and the signal that ended it (its section 25; "A git that failed"
+  below, ADR 0082). VcsFailure is now `#[non_exhaustive]`, so gitio and its tests build one with `VcsFailure::new`.
+  Its other changes (rules 6 and 9 over questions 1 to 30, the floor checked by a run) change no answer Wuji reads:
+  q1, q2 (changed_between) and q14 answer as before. No other signature Wuji calls changed, and no dependency.
 - **What gitio is now.** gitio keeps Wuji's types (`Oid`, `GitError`, the typed answers) and the operations below,
   with their names and with the Returns of the tables further down. Each operation asks the ccvcslib question
   named in the table and converts the answer. gitio builds no git argument list. It reads two texts of git's
@@ -77,7 +80,15 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 - **A git that could not be run.** ccvcslib's Unavailable (no git on an absolute PATH entry, one that did not
   start, one stopped before it answered) is a `GitError` with no args, no code and stderr "git could not be run".
   `GitError::is_unavailable() -> bool` is true for exactly that error, so a caller (cli's floor check, SPEC-cli 01)
-  tells it apart without matching the text.
+  tells it apart without matching the text. "Stopped before it answered" is ccvcslib's own stop at its stuck or
+  total limit (and Stopped, for a deadline Wuji never gives); a git killed from outside is not one (below).
+- **A git that failed, or was killed** (ADR 0082, on v0.7.0). ccvcslib's Failed becomes a `GitError` with `args` the
+  failure's args (as git ran them, a URL's user part already masked by ccvcslib; empty where no git ran) and `code`
+  its exit status. Its `stderr` is the failure's Display text: the message, then `git <args> was stopped by signal
+  <n>` when git was ended by a signal ccvcslib did not send (the OOM killer, a `kill`). So every caller that shows a
+  GitError says which git ran and that a signal ended it. On Windows the signal is never set, and a killed git's
+  exit code is `code`. GitError gains no field: no caller decides anything by the signal, and every caller already
+  shows the text.
 - **`Git` is the repository folder only.** `program` and `env` are gone. ccvcslib runs the first `git` file on the
   absolute entries of `PATH`, and keeps running that file while it exists, in every thread of the process (its
   `git_program.rs`). It takes no environment from its caller except the one operation label (q72, below). So a git
