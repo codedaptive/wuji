@@ -6,6 +6,7 @@
 //! line that the rule requires nothing; and the op log's failure report, which names git's failure in the op log.
 
 mod change_conflict_next;
+mod evidence_names_text;
 mod evidence_refusal;
 mod evidence_refusal_report;
 mod hooked_squash_error_report;
@@ -31,6 +32,8 @@ mod withdraw_error_report;
 
 #[cfg(test)]
 mod change_conflict_next_tests;
+#[cfg(test)]
+mod evidence_names_text_tests;
 #[cfg(test)]
 mod evidence_refusal_report_tests;
 #[cfg(test)]
@@ -61,6 +64,7 @@ mod with_no_evidence_required_tests;
 mod withdraw_error_report_tests;
 
 pub(crate) use change_conflict_next::CHANGE_CONFLICT_NEXT;
+pub(crate) use evidence_names_text::evidence_names_text;
 pub(crate) use evidence_refusal::EvidenceRefusal;
 pub(crate) use evidence_refusal_report::evidence_refusal_report;
 pub(crate) use hooked_squash_error_report::hooked_squash_error_report;

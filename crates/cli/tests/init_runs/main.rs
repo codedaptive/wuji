@@ -1,0 +1,8 @@
+//! Runs `ccwuji init` through the built ccwuji binary, against throwaway repositories with real Git.
+#[allow(dead_code)]
+#[path = "../common/json.rs"]
+mod json;
+#[allow(dead_code)]
+#[path = "../common/support/mod.rs"]
+mod support;
+mod init_hotfix_tests;

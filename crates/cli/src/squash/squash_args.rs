@@ -1,4 +1,5 @@
 //! The words of `ccwuji squash`, read: the zone, the caller's message and the part of the zone, if any.
+//! A declaration only; parse_squash_args_tests.rs covers it through the SquashArgs that parse_squash_args returns.
 
 use land::SquashPart;
 

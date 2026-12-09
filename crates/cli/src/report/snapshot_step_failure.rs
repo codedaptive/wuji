@@ -1,6 +1,6 @@
-//! snapshot_step_failure: the report of ccwuji save, join or resolve failing in a snapshot or save step, any of which may
-//! follow an earlier step's move of the snapshot ref, or refused for a folder HEAD the verb cannot start from. It
-//! sits in report/, the lowest level covering save, join and resolve.
+//! snapshot_step_failure: the report of ccwuji save, join, resolve, absorb or folder release failing in a snapshot or
+//! save step, any of which may follow an earlier step's move of the snapshot ref, or refused for a folder HEAD the verb
+//! cannot start from. It sits in report/, the lowest level covering save, join, resolve, absorb and folder release.
 
 use snapshot::SnapshotError;
 
@@ -50,8 +50,8 @@ use super::{failure_report, repeat_head_refusal, snapshot_error_detail, with_mov
 ///   own, so the lines hold with the formatter's snapshot as the one that may have moved the ref. Save without a
 ///   formatter runs snapshot::save alone, so every line can hold as written. Save sends ChangeIdMissing and
 ///   BranchMoved to save_error_report instead (save/save_step_failure.rs says why); join gets them here.
-/// - The pending move's snapshot (join/finish_pending_move.rs), which save, join and resolve run first, and resolve's
-///   own snapshot (resolve/run_resolve.rs) are snapshot::snapshot_folder only: snapshot_folder_formatted with no
+/// - The pending move's snapshot (join/finish_pending_move.rs), which save, join, resolve, absorb and folder release
+///   run first, and resolve's own snapshot (resolve/run_resolve.rs) are snapshot::snapshot_folder only: snapshot_folder_formatted with no
 ///   formatter, which writes no save commit. They give Git and Oplog errors here, and UnbornHead, refused here; never DetachedHead
 ///   (only save_head refuses one, in the save steps), Trailers, ChangeIdMissing, ChangeId or
 ///   BranchMoved. They move no branch, so the Oplog line's "the branch may have moved" is a hedge there: it covers
