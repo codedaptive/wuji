@@ -24,9 +24,9 @@ use crate::undo_reason::{done_record, is_resolve_step, reversed_op};
 ///   that new tip, cause Rebase, with folder_tree the tree in that record's first value pair named FOLDER_TREE. No
 ///   such pair, or a value that is not an Oid, is folder_tree None: then move_folder makes the plain move, which git
 ///   refuses rather than overwrite anything, so nothing is lost;
-/// - a "join-zone-request" (the op join_on_base writes for a joined partner request, which moves the zone ref and
-///   the request ref to one commit): the move of `request_ref` from that old tip to that new tip, cause Rebase,
-///   folder_tree None, a plain two-tree move; its move of the zone ref is not read;
+/// - a "join-zone-request" (the op join_on_base_with_settling writes (zone_joined) for a joined partner request,
+///   which moves the zone ref and the request ref to one commit): the move of `request_ref` from that old tip to that
+///   new tip, cause Rebase, folder_tree None, a plain two-tree move; its move of the zone ref is not read;
 /// - an "undo" whose reason reversed_op reads as an undo of a "join-rebase" op that was not a resolve step: the move
 ///   from the rebased tip back to the tip before the rebase, cause Undo, folder_tree None. The reversed op is a
 ///   resolve step when its done_record is_resolve_step; then the undo is None, since undo itself put the paused join

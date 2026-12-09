@@ -25,7 +25,7 @@ impl Guard {
         raw(&f.git, &["update-ref", "refs/heads/integration", f.base.as_str()]);
         let env = vec![("PATH".into(), path_with_first(&hook_bin(&f.root)))];
         // Actual product installer and its untouched executable hook scripts, not a fake hook.
-        land::guard_install(&f.git, &refs()).unwrap();
+        land::guard_install_chained(&f.git, &refs(), None).unwrap();
         Self { f, new, origin, other, env }
     }
     pub fn command(&self, args: &[&str]) -> Command {

@@ -4,7 +4,8 @@
 //! folders idle that long cleared. Under the folders lock after recover, waiting up to the binary's bound
 //! (ShellContext's folders_wait) for a holder: sweep_refs deletes refs of every zone, so no one join lock covers
 //! it. --key names the lock holder only, never passed to the op log: sweep_refs draws its own op id, and a repeat
-//! finds nothing left to sweep.
+//! finds nothing left to sweep. Last, once the verb holds no lock, the folders teardowns set aside and did not
+//! finish deleting are deleted (sweep_set_aside, which takes no lock).
 //! No sibling test: it takes a real lock and runs git, the op log and folders; parse_sweep_args_tests,
 //! config_zones_tests, no_zones_report_tests, folders_error_report_tests, sweep_report_tests and
 //! sweep_build_failure_report_tests cover its decisions.
@@ -15,7 +16,10 @@
 //! folders lock held by a live pid, exit 4; without a config, exit 2; a joined request folder deleted by hand is torn
 //! down, named on a "tore down gone folder" line and in JSON gone; a folder under a parent that refuses reading is
 //! left, named with its why on a "left unreachable folder" line and in JSON unreachable, with the next to reach its
-//! volume.
+//! volume. crates/cli/tests/folder_runs/set_aside_remove_tests.rs (set_aside_remove_failed_deletion_and_sweep) covers
+//! the set-aside lines: a set-aside folder sweep cannot delete is named with its why on a "left files set aside at"
+//! line and in JSON set_aside_left; once it can, it is deleted, named on a "deleted files set aside at" line and in
+//! JSON set_aside.
 
 use std::path::Path;
 
@@ -38,7 +42,9 @@ const VERB: &str = "sweep";
 /// common dir): folders' sweep_refs as the context's actor over every zone, the extra refs and the protected refs
 /// (a refusal or failure is folders_error_report, nothing deleted), which also tears down each gone, joined folder
 /// and names each unreachable one; then, only with --idle-days, sweep_build (a failure is
-/// sweep_build_failure_report naming the refs already deleted); reported by sweep_report.
+/// sweep_build_failure_report naming the refs already deleted). A failure of the locked part is its report, and
+/// nothing more runs. Otherwise, with the lock released, sweep_set_aside over the common dir; the refs, build-dir
+/// and set-aside results are all reported by sweep_report.
 pub fn run_sweep(context: &ShellContext, cwd: &Path) -> Report {
     let args = &context.args;
     let words = match parse_sweep_args(&args.rest, args.dash_dash) {
@@ -69,7 +75,8 @@ pub fn run_sweep(context: &ShellContext, cwd: &Path) -> Report {
             ),
             None => None,
         };
-        Ok(sweep_report(&swept, build.as_ref()))
+        Ok((swept, build))
     })
+    .map(|(swept, build)| sweep_report(&swept, build.as_ref(), &folders::sweep_set_aside(&common)))
     .unwrap_or_else(|report| report)
 }

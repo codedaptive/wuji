@@ -1,4 +1,4 @@
-//! The report of a resolve that resolve_on_base refused.
+//! The report of a resolve that resolve_on_base_settling refused.
 //! resolve_refusal_report_tests covers no paused join, markers left and the refusals that carry join's own text
 //! (through join_refusal_report and join's exported, pure Display, so a unit test may use it).
 
@@ -11,14 +11,15 @@ const VERB: &str = "resolve";
 const REQUEST: &str = "this request";
 
 /// `moved` is moved_before's line for what the steps before resolve moved. No paused join is exit 0
-/// "nothing-to-resolve", next "ccwuji join", with `moved` as its first line. Markers left are exit 1 "still-marked", each
+/// "nothing-to-resolve", next "ccwuji join", with `moved` as its first line and no fields (run_resolve adds `settled`,
+/// empty, with with_settled). Markers left are exit 1 "still-marked", each
 /// file with its marker line numbers, next "fix the files, then ccwuji resolve"; `moved` is named in its first line,
 /// which then says no other commit or ref moved. A request
 /// ref moved since the pause (StateStale), a conflicted path that is a folder or that gitio refused, and a state file
 /// join did not write (StateCorrupt, which is kept) are exit 3 "refused", owned by this request, with `moved` as the
 /// first line and then the error's text. A folder, or a refusal naming its path, has next "put a file at that path,
-/// then ccwuji resolve"; a refusal naming no path has next "fix what the reason says, then ccwuji resolve". Every other error
-/// is join_refusal_report's report, given `moved`, under the verb resolve.
+/// then ccwuji resolve"; a refusal naming no path has next "fix what the reason says, then ccwuji resolve". Every
+/// other error is join_refusal_report's report, given `moved`, under the verb resolve.
 pub fn resolve_refusal_report(error: &JoinRunError, moved: Option<&str>) -> Report {
     let (lines, next) = match error {
         JoinRunError::NothingToResolve { .. } => {

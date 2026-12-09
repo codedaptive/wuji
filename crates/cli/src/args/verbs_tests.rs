@@ -140,7 +140,7 @@ fn publish_hotfix_is_a_harness_verb_under_the_land_lock_that_needs_the_config() 
     assert!(publish_hotfix.needs_config);
     assert_eq!(
         publish_hotfix.usage,
-        "ccwuji publish-hotfix <commit> [--no-push] --actor <name> [--key <operation key>] [--json]"
+        "ccwuji publish-hotfix <commit> [--no-push] [--catch-up] --actor <name> [--key <operation key>] [--json]"
     );
 }
 

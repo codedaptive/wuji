@@ -1,5 +1,5 @@
-//! The report of a `ccwuji publish-hotfix` that land's publish_hotfix_checked answered with a HotfixOutcome (SPEC-cli
-//! 06's publish-hotfix row; SPEC-land 11).
+//! The report of a `ccwuji publish-hotfix` that land's publish_hotfix_recorded answered with a HotfixOutcome
+//! (SPEC-cli 06's publish-hotfix row; SPEC-land 11).
 
 use std::path::Path;
 

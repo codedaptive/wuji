@@ -1,5 +1,5 @@
-//! with_settled: a land answer's report with the receipt paths settled to reach it (SPEC-cli 01, `receipts`).
-//! squash, would-merge and land build it here, in report/, the lowest level covering the three.
+//! with_settled: a merge answer's report with the receipt paths settled to reach it (SPEC-cli 01, `receipts`).
+//! squash, would-merge, land, join, resolve and release build it here, in report/, the lowest level covering them.
 
 use std::path::PathBuf;
 

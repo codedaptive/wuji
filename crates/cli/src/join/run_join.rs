@@ -1,14 +1,16 @@
 //! `ccwuji join`: finishes a folder move a kill or a refused move left (a rebase's, a joined partner request's or an
 //! undo's), saves the folder's work, joins the request to its zone on the base its folder record names, rewrites that
 //! record when the join replayed the request onto a zone tip, and moves the folder after a rebase or a joined partner
-//! request, all under the zone's join lock after recover; in an attempt folder it runs nothing.
+//! request, all under the zone's join lock after recover; in an attempt folder it runs nothing. Each conflicted path
+//! the config's `receipts` list matches is settled to the zone's side, and the report lists those paths as `settled`.
 //! No unit test: it runs git, the formatter and the op log, and takes a real lock; the unit tests in src/join
 //! (request_run_for_tests, parse_join_args_tests, join_names_tests, partners_to_join_tests, save_part_tests,
 //! join_report_tests, base_answer_part_tests, join_refusal_report_tests, partners_conflicted_report_tests and
 //! move_refusal_report_tests) and in src (snapshot_settings_for_tests, join_save_subject_tests, save_rule_for_tests,
 //! paths_refused_report_tests, saved_part_tests) cover its decisions and reports, and finish_pending_move's header
 //! lists the cases of a move left pending. The integration tests
-//! crates/cli/tests/save_join_runs/{joins,recovery,processes,save_rule_tests}.rs and resolve_runs/resolve_refusals.rs
+//! crates/cli/tests/save_join_runs/{joins,recovery,processes,save_rule_tests,join_receipts_tests}.rs and
+//! resolve_runs/resolve_refusals.rs
 //! cover, with the ccwuji binary as a child process in a throwaway repository and a
 //! request folder: a request ahead of an unmoved zone fast-forwards it, exit 0 "joined", next "wait for the zone's
 //! tests", the zone folder on the zone branch brought along or, when it is not moved, one more line naming it, owner
@@ -32,7 +34,7 @@
 //! rebases onto the merge with it and the record keeps its request, and each `--with` that check_partner_names refuses
 //! is exit 2 with join's usage.
 
-use ::join::{BaseJoinWith, PartnerName};
+use ::join::{BaseJoinWith, PartnerName, Settled};
 use oplog::KillPidProbe;
 use snapshot::{SaveError, SaveOutcome, SaveRule};
 
@@ -41,8 +43,11 @@ use super::{
     finish_pending_move, join_names, join_refusal_report, join_report, join_save_subject, moved_before,
     partners_to_join, request_run_for, save_from_formatted, JoinOutcome, RequestRun,
 };
+use crate::config::with_receipts;
 use crate::lock::locked_act;
-use crate::report::{failure_report, hooked_commit_refusal_report, snapshot_step_failure, with_moved_first, Report};
+use crate::report::{
+    failure_report, hooked_commit_refusal_report, snapshot_step_failure, with_moved_first, with_settled, Report,
+};
 use crate::request_base::{read_request_base, request_base_of};
 use crate::save::{paths_refused_report, save_rule_for};
 use crate::shell::ShellContext;
@@ -62,10 +67,7 @@ pub fn run_join(context: &ShellContext) -> Report {
         Ok(read) => read,
         Err(report) => return report,
     };
-    let Some(config) = &context.config else {
-        return failure_report(VERB, "join runs with the Wuji config, and the shell gave it none");
-    };
-    let rule = save_rule_for(&run.folder.record, config.save_refuse.as_deref(), &[]);
+    let rule = save_rule_for(&run.folder.record, run.config.save_refuse.as_deref(), &[]);
     let joined = || act(&run, &rule, &with);
     match locked_act(&run.git, &run.folder.common, &run.lock, &run.key, &KillPidProbe, VERB, joined) {
         Ok(report) | Err(report) => report,
@@ -74,7 +76,8 @@ pub fn run_join(context: &ShellContext) -> Report {
 
 /// Finish a pending folder move, then read the record's base and partners (read_request_base), which finishing that
 /// move may have rewritten to the base its join op recorded, save, join on that base with partners_to_join's names
-/// (join_on_base_with; join_on_base when there are none), and follow the answer. The
+/// (join_on_base_with_settling: none means the record's partners, and with none recorded a plain join), settling
+/// the conflicted paths the config's `receipts` match to the zone's side, and follow the answer. The
 /// snapshot ref moved if the finished move's snapshot or the formatter's snapshot before the save moved it; the save
 /// saves from the formatter's snapshot and takes none of its own, and runs the folder's commit hooks. A refused join,
 /// a hook's refusal of the save and every report after the save name what the save and those snapshots moved
@@ -92,18 +95,16 @@ fn act(run: &RequestRun, rule: &SaveRule, with: &[PartnerName]) -> Result<Report
     let (folder, actor, base) = (&run.folder.toplevel, &run.target.actor, request_base_of(&recorded));
     let (git, zone, request_ref) = (&run.git, &run.target.zone, &run.request_ref);
     let names = partners_to_join(with, &recorded);
-    let joined = if names.is_empty() {
-        ::join::join_on_base(git, folder, zone, request_ref, &base, actor)
-            .map(|answer| BaseJoinWith { answer, as_zone: Vec::new() })
-    } else {
-        ::join::join_on_base_with(git, folder, zone, request_ref, &base, &names, actor)
-    };
-    let BaseJoinWith { answer, as_zone } = joined.map_err(|error| join_refusal_report(&error, moved.as_deref()))?;
+    let joined = with_receipts(run.config, |receipts| {
+        ::join::join_on_base_with_settling(git, folder, zone, request_ref, &base, &names, actor, receipts)
+    });
+    let Settled { answer: BaseJoinWith { answer, as_zone }, settled } =
+        joined.map_err(|error| join_refusal_report(&error, moved.as_deref()))?;
     let zone_folder = follow_answer(run, &answer, moved.as_deref())?;
     let (request_ref, zone) = (request_ref.clone(), zone.clone());
     let outcome =
         JoinOutcome { request_ref, snapshot_written, finished_move, save, answer, as_zone, zone, zone_folder };
-    Ok(join_report(&outcome))
+    Ok(with_settled(join_report(&outcome), &settled, "zone"))
 }
 
 /// Saves the folder through save_from_formatted (the formatter's one snapshot, then the save from it), returning the

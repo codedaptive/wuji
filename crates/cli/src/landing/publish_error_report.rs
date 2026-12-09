@@ -9,12 +9,14 @@ use gitio::PushRefusal;
 use land::{LandError, LandRefs, PublishError};
 use oplog::{OpPhase, OplogError};
 
-use super::{land_error_report, landing_refusal, landing_state_error_report, oplog_failure_report, squash_error_report};
+use super::{
+    land_error_report, landing_refusal, landing_state_error_report, oplog_failure_report, squash_error_report,
+    PUBLISH_AGAIN,
+};
 use crate::lock::busy_lock_report;
 use crate::report::{failure_report, Report};
 
 const VERB: &str = "publish";
-const PUBLISH: &str = "ccwuji publish --actor <name>";
 /// Publish writes the op log at more than one step, and not all of them around a push; the error does not say which
 /// write met the lock, so an earlier step may have run.
 const EARLIER_STEP: &str = "an earlier step of this publish may already have run";
@@ -57,13 +59,13 @@ pub fn publish_error_report(error: &PublishError, refs: &LandRefs) -> Report {
                 format!("the remote's {refname} is still at the landing's starting origin"),
             ],
             &format!("the remote {}", refs.remote),
-            format!("clear what the remote refused, then {PUBLISH}"),
+            format!("clear what the remote refused, then {PUBLISH_AGAIN}"),
         ),
         PublishError::RemoteMissing { remote, refname } => landing_refusal(
             VERB,
             vec![format!("{remote} has no {refname} to publish onto; nothing was pushed")],
             &format!("the remote {remote}"),
-            format!("create {refname} on {remote}, then {PUBLISH}"),
+            format!("create {refname} on {remote}, then {PUBLISH_AGAIN}"),
         ),
         PublishError::PushIntent { op_id, phase: OpPhase::Intent } => landing_refusal(
             VERB,
@@ -72,7 +74,7 @@ pub fn publish_error_report(error: &PublishError, refs: &LandRefs) -> Report {
                  was pushed or changed"
             )],
             "the op log",
-            format!("{PUBLISH}: a plain publish reads the remote and closes the intent"),
+            format!("{PUBLISH_AGAIN}: a plain publish reads the remote and closes the intent"),
         ),
         PublishError::PushIntent { op_id, .. } => landing_refusal(
             VERB,
@@ -80,7 +82,7 @@ pub fn publish_error_report(error: &PublishError, refs: &LandRefs) -> Report {
                 "the push intent {op_id} for this move was already done when publish opened it, so nothing was pushed"
             )],
             "the op log",
-            format!("check {}'s {}, then {PUBLISH}", refs.remote, refs.origin_branch),
+            format!("check {}'s {}, then {PUBLISH_AGAIN}", refs.remote, refs.origin_branch),
         ),
     }
 }

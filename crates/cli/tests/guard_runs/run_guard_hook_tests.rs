@@ -3,7 +3,7 @@
 //! directory), a reference-transaction committed or aborted is let through (exit 0, nothing printed) without reading
 //! the op log, and a prepared one, guarded line or not, fails on the op log (exit 5), with no ref moved.
 //! Each test runs the ccwuji binary with the hook's words and input, as git would, in a
-//! throwaway repository whose guard land::guard_install put in; the cli lane owns it.
+//! throwaway repository whose guard land::guard_install_chained put in; the cli lane owns it.
 //! The installed-hook and marked-op cases are in guard.rs.
 
 use std::fs;

@@ -5,7 +5,7 @@
 //! folder's snapshot in ccwuji folder keep and drop name their own next, and status, undo and ccwuji folder remove in an
 //! attempt folder whose HEAD is unborn name the try branch (attempt_head_next); and the refusal of a verb whose commit
 //! a pre-commit or commit-msg hook refused: hooked_commit_refusal_report for a Git::commit_with_hooks commit's
-//! HookedCommitRefusal; and the receipt paths a land answer settled (with_settled).
+//! HookedCommitRefusal; and the receipt paths a merge answer settled (with_settled).
 
 mod attempt_head_next;
 mod exit_code;

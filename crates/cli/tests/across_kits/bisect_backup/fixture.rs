@@ -58,7 +58,7 @@ impl Harness {
         }
         let landed = self.locked(|| {
             let land::EvidenceChecked::Done(BatchLandAnswer::Landed { integration }) = land::land_batch_checked_settling(&self.f.git, &self.refs(), &squash, "bisect-backup-setup", Some(&REQUIRE_NONE), &NO_RECEIPTS).unwrap().answer else { panic!("expected checked landing") };
-            assert_eq!(land::publish_with_push_judged(&self.f.git, &self.refs(), "bisect-backup-setup", true, false, Some(&REQUIRE_NONE)).unwrap(), land::PublishJudged::Checked(land::CheckedPublish::Done(land::PublishOutcome { answer: land::PublishAnswer::Published { origin: integration.clone() }, pushed: true })));
+            assert_eq!(land::publish_with_push_judged_recorded(&self.f.git, &self.refs(), "bisect-backup-setup", true, false, Some(&REQUIRE_NONE)).unwrap(), land::PublishJudged::Checked(land::CheckedPublish::Done(land::PublishOutcome { answer: land::PublishAnswer::Published { origin: integration.clone() }, pushed: true })));
             integration
         });
         assert_eq!(self.f.git.commit_info(&landed).unwrap().parents.len(), if merge { 2 } else { 1 });

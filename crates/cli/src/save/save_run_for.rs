@@ -17,10 +17,10 @@ use crate::shell::ShellContext;
 /// The run of `verb` (save, undo or absorb) in a request folder or attempt folder k; neither is refused (an attempt
 /// saves to and undoes on its own branch). target is snapshot_target_for's (attempt k's for attempt folder k);
 /// request_ref is "refs/heads/" and the folder's own branch: the request branch for a request folder, attempt k's
-/// try branch for attempt folder k; the lock is the verb entry's for the folder's zone (lock_name_for); the key is
-/// --key, else `verb`'s op key of the folder with no moves, which names the lock's holder only. A
-/// missing folder or config, a record naming no request, a branch name that cannot be formed or a verb entry naming
-/// no lock is failure_report for `verb`.
+/// try branch for attempt folder k; the lock is the verb entry's for the folder's zone (lock_name_for); config is
+/// the shell's; the key is --key, else `verb`'s op key of the folder with no moves, which names the lock's holder
+/// only. A missing folder or config, a record naming no request, a branch name that cannot be formed or a verb entry
+/// naming no lock is failure_report for `verb`.
 pub fn save_run_for<'a>(context: &'a ShellContext, verb: &str) -> Result<RequestRun<'a>, Report> {
     let Some(folder) = &context.folder else {
         return Err(failure_report(verb, &format!("{verb} runs in its folder, and the shell gave it none")));
@@ -43,6 +43,7 @@ pub fn save_run_for<'a>(context: &'a ShellContext, verb: &str) -> Result<Request
     Ok(RequestRun {
         git: Git::new(&folder.toplevel),
         folder,
+        config,
         settings: snapshot_settings_for(config),
         target,
         request_ref: format!("refs/heads/{branch}"),

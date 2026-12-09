@@ -1,6 +1,6 @@
-//! The report of a `ccwuji publish` that land's publish_with_push_judged answered as Checked, with `pushed` on every
-//! answer (land's: true only when this publish's push intent closed done, so the published commit is on the remote by
-//! this publish's push or an earlier one of this landing's).
+//! The report of a `ccwuji publish` that land's publish_with_push_judged_recorded answered as Checked, with `pushed`
+//! on every answer (land's: true only when this publish's push intent closed done, so the published commit is on the
+//! remote by this publish's push or an earlier one of this landing's).
 
 use std::path::Path;
 
@@ -8,6 +8,7 @@ use gitio::Oid;
 use land::{LandRefs, PublishAnswer};
 
 use crate::integration_folder::integration_folder_line;
+use crate::landing::PUBLISH_AGAIN;
 use crate::report::{ExitCode, OutValue, Report};
 
 const VERB: &str = "publish";
@@ -101,7 +102,7 @@ fn origin_moved(found: &Oid, push: bool, refs: &LandRefs, folder: Option<&Path>)
         (
             format!("someone else moved {remote}'s {origin_branch} to {found}; nothing was published"),
             format!("whoever pushed {found} to {remote}"),
-            "ccwuji publish --actor <name>",
+            PUBLISH_AGAIN,
         )
     } else {
         (

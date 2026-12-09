@@ -2,15 +2,19 @@
 //! ref: saved when present, removed as gone when its files are gone, refused when it cannot be reached (SPEC-cli 05);
 //! a folder_saved_state refusal for an attempt folder's unborn HEAD names the try branch (attempt_head_next).
 //! No sibling test: it takes a real lock and runs git, the op log, snapshot and folders; folder_removed_report_tests,
-//! folder_refusal_tests and folder_error_why_tests cover its decisions. The integration test
-//! crates/cli/tests/folder_runs/run_folder_remove_tests.rs covers it through the binary: a joined, saved request
-//! folder removed with its branch and snapshot ref by a folder-remove op of the actor, presence present; a joined
-//! request folder never saved removed; one whose last snapshot is older than its join's folder move removed; a
-//! joined request folder deleted by hand removed as gone, presence gone; one under a parent that refuses reading
-//! refused exit 3 as unreachable with nothing changed; unsaved work, files equal to the last snapshot but not to the
-//! branch tip (unsaved), remaining attempts (next naming keep and drop), a zone folder and an attempt folder with an
-//! unborn HEAD (next checking out the try branch) each refused exit 3 with nothing removed; a present request whose
-//! branch is gone refused with missing_branch_report.
+//! with_set_aside_left_tests, not_removed_report_tests, folder_refusal_tests and folder_error_why_tests cover its
+//! decisions. The integration tests in crates/cli/tests/folder_runs/ cover it through the binary.
+//! run_folder_remove_tests.rs: a joined, saved request folder removed with its branch and snapshot ref by a
+//! folder-remove op of the actor, presence present; a joined request folder never saved removed; one whose last
+//! snapshot is older than its join's folder move removed; a joined request folder deleted by hand removed as gone,
+//! presence gone; one under a parent that refuses reading refused exit 3 as unreachable with nothing changed; unsaved
+//! work, files equal to the last snapshot but not to the branch tip (unsaved), remaining attempts (next naming keep
+//! and drop), a zone folder and an attempt folder with an unborn HEAD (next checking out the try branch) each refused
+//! exit 3 with nothing removed; a present request whose branch is gone refused with missing_branch_report.
+//! set_aside_remove_tests.rs: a clean removal leaves no set-aside folder, set_aside_left null; a failed deletion is
+//! exit 0 with the set_aside_left line and object, next ccwuji sweep. set_aside_refusal_tests.rs: a change only git's
+//! status sees refused exit 5 on a first run and its repeat. remove_receipts_joined_tests.rs: a request joined by
+//! content after a zone rewrite, with receipt paths, removed.
 //! Integration tests to write (not written here): a file the snapshot cap refuses counts as unsaved,
 //! naming the file and the cap; a request not joined, and a snapshot ref moved under the op, the cli's why and
 //! next; a join-<zone> lock held by a live pid, exit 4.
@@ -18,13 +22,15 @@
 use std::path::{Path, PathBuf};
 
 use folders::plan::attempt_branch;
-use folders::{folder_presence, remove, FolderError, Presence};
+use folders::{finish_set_aside, folder_presence, remove_set_aside, FolderError, Presence};
 use gitio::Git;
 use oplog::{KillPidProbe, LockName};
 use snapshot::{folder_saved_state, SnapshotError, SnapshotTarget};
 
-use super::{branch_tip_tree, folder_error_report, folder_removed_report, remove_target};
-use crate::config::{snapshot_settings_for, Config};
+use super::{
+    branch_tip_tree, folder_error_report, folder_removed_report, not_removed_report, remove_target, with_set_aside_left,
+};
+use crate::config::{snapshot_settings_for, with_receipts, Config};
 use crate::join::snapshot_failure;
 use crate::lock::locked_act;
 use crate::opkey::op_key;
@@ -45,10 +51,13 @@ const VERB: &str = "folder";
 /// snapshot's folder_saved_state's tree, built with the config's build_dirs as folder names and its cap, equals that
 /// tip tree (status's is_saved), never the snapshot ref's tree; its cap-refused files are passed as refused; a gone
 /// folder has no files left to lose, so no branch or folder_saved_state is read and it is passed as saved. Then
-/// folders' remove with the cap, as the actor; folder_removed_report says what remove answers, present or gone. A
-/// folder_saved_state error is snapshot_failure's report, its next attempt_head_next's when that gives one: in attempt
-/// folder k, an unborn HEAD names the try branch (folders' attempt_branch), since the request's branch is not the
-/// attempt's. A try branch attempt_branch cannot name leaves snapshot_failure's report as it is.
+/// folders' remove_set_aside with the cap, the config's receipts (with_receipts) and the actor; its errors are
+/// not_removed_report's (MoveRefused, a change only git's status sees, exit 5). With the lock released,
+/// finish_set_aside deletes the folder set aside; folder_removed_report says what was removed, present or gone, and
+/// with_set_aside_left adds what could not be deleted (set_aside_left an object, or null). A folder_saved_state error
+/// is snapshot_failure's report, its next attempt_head_next's when that gives one: in attempt folder k, an unborn HEAD
+/// names the try branch (folders' attempt_branch), since the request's branch is not the attempt's. A try branch
+/// attempt_branch cannot name leaves snapshot_failure's report as it is.
 pub fn run_folder_remove(context: &ShellContext, config: &Config, cwd: &Path, path: &Path) -> Report {
     let common = match Git::new(cwd).common_dir() {
         Ok(common) => common,
@@ -72,7 +81,7 @@ pub fn run_folder_remove(context: &ShellContext, config: &Config, cwd: &Path, pa
     let actor = &context.actor;
     let key = op_key(context.args.key.as_deref(), "folder-remove", &folder, &[]);
     let lock = LockName::Join(record.zone.clone());
-    locked_act(&git, &common, &lock, &key, &KillPidProbe, VERB, || {
+    let done = locked_act(&git, &common, &lock, &key, &KillPidProbe, VERB, || {
         let (saved, refused): (bool, Vec<PathBuf>) = match snapshot_target_for(&record, actor) {
             Some(target) if present => {
                 let tip_tree = branch_tip_tree(&git, &target.zone, &target.request, record.kind, VERB)?;
@@ -81,14 +90,20 @@ pub fn run_folder_remove(context: &ShellContext, config: &Config, cwd: &Path, pa
                 (is_saved(&state.tree, &tip_tree), state.refused.into_iter().map(|file| file.path).collect())
             }
             // A gone folder has no files left to lose (SPEC-cli 05); a zone folder has no snapshot ref, and
-            // folders' remove refuses it by its kind (ZoneFolder).
+            // folders' remove_set_aside refuses it by its kind (ZoneFolder).
             _ => (true, Vec::new()),
         };
-        let removed = remove(&git, &folder, saved, &refused, Some(settings.cap_bytes), actor)
-            .map_err(|error| folder_error_report("remove", &error))?;
-        Ok(folder_removed_report(&folder, &record, &removed))
-    })
-    .unwrap_or_else(|report| report)
+        with_receipts(config, |receipts| {
+            remove_set_aside(&git, &folder, saved, &refused, Some(settings.cap_bytes), receipts.0, actor)
+        })
+        .map_err(|error| not_removed_report("remove", &error))
+    });
+    let (removed, set_aside) = match done {
+        Ok(done) => done,
+        Err(report) => return report,
+    };
+    let left = finish_set_aside(&set_aside);
+    with_set_aside_left(folder_removed_report(&folder, &record, &removed), &left, false)
 }
 
 /// Exit 3 "not-a-folder": nothing at `path` is a folder Wuji made, for `reason`; nothing was removed.

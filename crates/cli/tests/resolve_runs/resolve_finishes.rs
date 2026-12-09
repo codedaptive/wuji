@@ -9,6 +9,7 @@ fn clean_resolve_consumes_folder_tree_moves_real_index_files_and_head_preserves_
     f.write("src/local-only", b"untracked work must survive\n");
     let expected_tree = tree(f, &r.zone, &[("src/file", b"chosen resolution\n")], &[], &[]);
     let report = f.report(&["--json", "resolve"], "resolve", 0, "rebased"); let new = f.head();
+    assert!(report.strings("settled").is_empty());
     assert_ne!(new, r.old); assert_eq!(report.text("request_ref"), REQUEST);
     assert_eq!(report.text("from"), r.old.as_str()); assert_eq!(report.text("to"), new.as_str());
     assert_eq!(report.text("next"), "ccwuji join"); assert_eq!(report.text("snapshot_ref"), SNAP);

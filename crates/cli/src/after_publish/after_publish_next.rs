@@ -32,7 +32,7 @@ pub fn after_publish_next(
         .collect();
     if !conflicted.is_empty() {
         let zones = conflicted.join(", ");
-        parts.push(format!("zone {zones} conflicts with origin: its coordinator resolves the conflict"));
+        parts.push(format!("zone {zones} conflicts with origin and stays on the old origin: no verb moves it yet"));
     }
     match (parts.is_empty(), any_held, no_rebase) {
         (false, ..) => format!("{}; then repeat the same command: {}", parts.join("; "), repeat_command(args)),

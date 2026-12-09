@@ -1,4 +1,5 @@
-//! The report of a join that join_on_base refused.
+//! The report of a join that join_on_base_with_settling refused, also given a release_partners_settling refusal
+//! (run_folder_release) and a resolve refusal through resolve_refusal_report.
 
 use ::join::{JoinError, JoinRunError};
 use oplog::OplogError;

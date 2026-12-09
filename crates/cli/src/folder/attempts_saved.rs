@@ -1,4 +1,4 @@
-//! Whether each attempt of a request is saved, the list folders' keep and drop_attempts take.
+//! Whether each attempt of a request is saved, the list folders' keep_set_aside and drop_attempts_set_aside take.
 //! No sibling test: it reads refs, worktrees, commits and folder trees with git; attempt_saved_tests cover the
 //! branch-only rule. The integration tests crates/cli/tests/folder_runs/run_folder_keep_tests.rs (saved attempts kept, an unsaved one
 //! refused) and run_folder_drop_tests.rs (a branch-only attempt saved by its trysnap tree, one with no trysnap ref refused)

@@ -5,8 +5,7 @@
 //! names where its text is wrong).
 
 use join::JoinError;
-use land::SquashPartError;
-use oplog::OpRecord;
+use land::{squash_part_refs_joined, SquashPartError};
 
 use super::{hooked_squash_error_report, landing_refusal, landing_state_error_report};
 use crate::report::{failure_report, Report};
@@ -35,7 +34,7 @@ pub(crate) fn squash_part_error_report(verb: &str, error: &SquashPartError) -> R
             vec![format!(
                 "op {} moved nothing: {} was not at its expected value",
                 record.op_id,
-                both_refs(record, " or ")
+                squash_part_refs_joined(record, " or ")
             )],
             "the squash ref and the zone branch",
             "repeat the same command; it reads the refs afresh".to_string(),
@@ -45,7 +44,7 @@ pub(crate) fn squash_part_error_report(verb: &str, error: &SquashPartError) -> R
             vec![format!(
                 "op key {} is already done in the op log, so this attempt moved neither {}",
                 record.key,
-                both_refs(record, " nor ")
+                squash_part_refs_joined(record, " nor ")
             )],
             "the op log",
             "repeat the same command".to_string(),
@@ -87,9 +86,4 @@ fn failed(verb: &str, what: &str) -> Report {
     let mut report = failure_report(verb, what);
     report.lines.push(NOTHING_MOVED.to_string());
     report
-}
-
-/// The refs of the op's first two moves, the squash ref then the zone branch, joined by `joiner`.
-fn both_refs(record: &OpRecord, joiner: &str) -> String {
-    record.moves.iter().take(2).map(|m| m.refname.as_str()).collect::<Vec<_>>().join(joiner)
 }

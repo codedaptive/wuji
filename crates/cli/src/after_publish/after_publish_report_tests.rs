@@ -168,8 +168,8 @@ fn a_conflicted_zone_alone_is_done_with_its_coordinator_and_the_repeat_next() {
                 "brought the zone folder /work/zones/land to 9c1f3e2a7b6d5c4e3f2a1b0c9d8e7f6a5b4c3d2e",
             ]),
             owner: None,
-            next: "zone land conflicts with origin: its coordinator resolves the conflict; then repeat the same \
-                   command: ccwuji after-publish cli --move land --actor <name>"
+            next: "zone land conflicts with origin and stays on the old origin: no verb moves it yet; then repeat \
+                   the same command: ccwuji after-publish cli --move land --actor <name>"
                 .to_string(),
             fields: vec![
                 texts("moved", &["cli"]),
@@ -197,8 +197,8 @@ fn several_conflicted_zones_are_named_together() {
     assert_eq!(report.exit, ExitCode::Done);
     assert_eq!(
         report.next,
-        "zone cli, land conflicts with origin: its coordinator resolves the conflict; then repeat the same command: \
-         ccwuji after-publish cli --move join --move land --actor <name>"
+        "zone cli, land conflicts with origin and stays on the old origin: no verb moves it yet; then repeat the \
+         same command: ccwuji after-publish cli --move join --move land --actor <name>"
     );
 }
 
@@ -317,9 +317,9 @@ fn every_part_that_applies_is_in_the_fixed_order_whatever_the_zones_order() {
     assert_eq!(
         report.next,
         format!(
-            "{IN_THE_WAY}; {UNMERGED}; {NO_ZONE_COMMIT}; {FAILED}; zone cli conflicts with origin: its coordinator \
-             resolves the conflict; then repeat the same command: ccwuji after-publish cli --move land --move join \
-             --move oplog --move gitio --actor <name>"
+            "{IN_THE_WAY}; {UNMERGED}; {NO_ZONE_COMMIT}; {FAILED}; zone cli conflicts with origin and stays on the old \
+             origin: no verb moves it yet; then repeat the same command: ccwuji after-publish cli --move land \
+             --move join --move oplog --move gitio --actor <name>"
         )
     );
     assert_eq!(report.exit, ExitCode::Failure);

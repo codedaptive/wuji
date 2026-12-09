@@ -10,7 +10,7 @@ use crate::join::PendingMove;
 /// undo's), which
 /// this resolve finished or found already done (None when none was pending); `snapshot_ref` and `snapshot_commit` the
 /// snapshot of the folder taken before join resolve ran, and `snapshot_written` whether that snapshot or the finished
-/// move's wrote a commit and moved the snapshot ref; `answer` join resolve's.
+/// move's wrote a commit and moved the snapshot ref; `answer` resolve_on_base_settling's.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ResolveOutcome {
     pub request_ref: String,

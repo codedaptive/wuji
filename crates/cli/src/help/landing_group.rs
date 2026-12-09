@@ -37,7 +37,7 @@ pub const LANDING_GROUP: HelpGroup = HelpGroup {
         },
         HelpEntry {
             name: "publish-hotfix",
-            term: "publish-hotfix <commit> [--no-push]",
+            term: "publish-hotfix <commit> [--no-push] [--catch-up]",
             line: "publish one commit on origin's tip, outside the batch",
         },
         HelpEntry {

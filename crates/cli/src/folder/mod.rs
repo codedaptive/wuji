@@ -26,13 +26,16 @@ mod folder_positional;
 mod folder_refusal;
 mod folder_removed_report;
 mod folder_setup_for;
+mod keep_move_refused_report;
 mod kept_report;
+mod not_removed_report;
 mod parse_folder_args;
 mod parse_refresh_args;
 mod parse_request_args;
 mod parse_widen_args;
 mod parse_zone_args;
 mod partner_conflict_report;
+mod path_why_value;
 mod pending_keep_move;
 mod read_folder_at;
 mod merge_refresh_report;
@@ -62,6 +65,7 @@ mod run_folder_remove;
 mod run_folder_request;
 mod run_folder_zone;
 mod unknown_zone_report;
+mod with_set_aside_left;
 mod zone_folder_of;
 mod zone_folder_paths;
 
@@ -104,7 +108,11 @@ mod folder_removed_report_tests;
 #[cfg(test)]
 mod folder_setup_for_tests;
 #[cfg(test)]
+mod keep_move_refused_report_tests;
+#[cfg(test)]
 mod kept_report_tests;
+#[cfg(test)]
+mod not_removed_report_tests;
 #[cfg(test)]
 mod parse_folder_args_tests;
 #[cfg(test)]
@@ -117,6 +125,8 @@ mod parse_widen_args_tests;
 mod parse_zone_args_tests;
 #[cfg(test)]
 mod partner_conflict_report_tests;
+#[cfg(test)]
+mod path_why_value_tests;
 #[cfg(test)]
 mod pending_keep_move_tests;
 #[cfg(test)]
@@ -141,6 +151,8 @@ mod request_folder_paths_tests;
 mod request_folder_refusal_tests;
 #[cfg(test)]
 mod unknown_zone_report_tests;
+#[cfg(test)]
+mod with_set_aside_left_tests;
 #[cfg(test)]
 mod zone_folder_paths_tests;
 
@@ -167,13 +179,16 @@ pub(crate) use folder_positional::folder_positional;
 pub(crate) use folder_refusal::folder_refusal;
 pub(crate) use folder_removed_report::folder_removed_report;
 pub(crate) use folder_setup_for::folder_setup_for;
+pub(crate) use keep_move_refused_report::keep_move_refused_report;
 pub(crate) use kept_report::kept_report;
+pub(crate) use not_removed_report::not_removed_report;
 pub(crate) use parse_folder_args::parse_folder_args;
 pub(crate) use parse_refresh_args::parse_refresh_args;
 pub(crate) use parse_request_args::parse_request_args;
 pub(crate) use parse_widen_args::parse_widen_args;
 pub(crate) use parse_zone_args::parse_zone_args;
 pub(crate) use partner_conflict_report::partner_conflict_report;
+pub(crate) use path_why_value::path_why_value;
 pub(crate) use pending_keep_move::pending_keep_move;
 pub(crate) use read_folder_at::read_folder_at;
 pub(crate) use merge_refresh_report::merge_refresh_report;
@@ -203,5 +218,6 @@ pub(crate) use run_folder_remove::run_folder_remove;
 pub(crate) use run_folder_request::run_folder_request;
 pub(crate) use run_folder_zone::run_folder_zone;
 pub(crate) use unknown_zone_report::unknown_zone_report;
+pub(crate) use with_set_aside_left::with_set_aside_left;
 pub(crate) use zone_folder_of::zone_folder_of;
 pub(crate) use zone_folder_paths::zone_folder_paths;
