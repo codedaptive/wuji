@@ -97,9 +97,11 @@ impl Scenario {
     }
 
     pub fn assert_values(&self, op: &ValuedRecord, before: &[u8]) {
-        let before = std::str::from_utf8(before).unwrap().strip_suffix('\n').expect("state newline");
+        let before = std::str::from_utf8(before).unwrap().strip_suffix('\n').expect("state newline"); let blob = |id: &Oid| String::from_utf8(git_out(&self.f, &["rev-parse", &format!("{id}:ok.txt")])).unwrap().trim().to_string();
+        let key = format!("{}-{}-{}", blob(&self.base), blob(&self.zone), blob(&self.tip));
         assert_eq!(op.values, vec![
             ("folder_tree".into(), self.folder_tree.to_string()), ("join_state".into(), before.to_string()),
+            (format!("resolution {key}"), format!("none {}", blob(&self.folder_tree))),
         ]);
         assert_eq!(op.record.moves.len(), 1);
         assert_eq!(op.record.moves[0].refname, REQUEST);

@@ -7,7 +7,8 @@
 /// and a line of 7 or more `=` and nothing else, are markers too: an `=======` underline elsewhere is text.
 /// 7 or more, not exactly 7, because git writes longer markers for a larger conflict-marker-size. Bytes, not
 /// text, so a file that is not UTF-8 is checked too.
-pub(crate) fn marked_lines(text: &[u8]) -> Vec<usize> {
+/// It is join's public marker rule, for any caller that writes or checks conflict markers.
+pub fn marked_lines(text: &[u8]) -> Vec<usize> {
     let mut marked = Vec::new();
     let mut in_conflict = false;
     for (index, raw) in text.split(|&byte| byte == b'\n').enumerate() {

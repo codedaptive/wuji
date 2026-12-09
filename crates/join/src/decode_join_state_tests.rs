@@ -5,13 +5,16 @@
 //! reads with no base; a base with two partners, with a request partner and with none read back; a truncated or
 //! misordered base key refused naming its byte; the base before keys, a request partner in them, read after the base
 //! keys or alone, and refused before them; and encode_join_state's output read back to the state it encoded, with
-//! and without a base before, request partners in either.
+//! and without a base before, request partners in either. The resolutions key: hand-written entries read after the
+//! base before keys or alone, its absence read as an empty list, encode_join_state's output with resolutions read
+//! back, and an empty array, a bad entry or the key before the base keys refused.
 
 use crate::decode_join_state::decode_join_state;
 use crate::encode_join_state::encode_join_state;
 use crate::join_state::JoinState;
 use crate::partner::Partner;
 use crate::request_base::RequestBase;
+use crate::resolution_pair::ResolutionPair;
 use gitio::Oid;
 use std::path::PathBuf;
 
@@ -62,6 +65,7 @@ fn base() -> JoinState {
         folder_tree: None,
         base: None,
         base_before: None,
+        resolutions: Vec::new(),
     }
 }
 
@@ -363,4 +367,73 @@ fn the_base_before_keys_read_after_the_base_keys_or_alone_and_are_refused_before
         assert_eq!(decode_join_state(&with_tail(&tail)), Ok(JoinState { base: kept, base_before, ..base() }), "{tail}");
     }
     assert!(decode_join_state(&with_tail(&format!("{before_keys}{base_keys}"))).is_err());
+}
+
+fn pair(key: &str, before: Option<&str>, after: &str) -> ResolutionPair {
+    ResolutionPair { key: key.to_string(), before: before.map(oid), after: oid(after) }
+}
+
+#[test]
+fn the_resolutions_key_reads_into_the_list_and_its_absence_into_none() {
+    let before_keys = ",\"base_before\":\"dddddddddddddddddddddddddddddddddddddddd\",\"partners_before\":[]";
+    let list = ",\"resolutions\":[\"k1 none aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\
+        \"k\\\"2 bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb cccccccccccccccccccccccccccccccccccccccc\"]";
+    let read = vec![
+        pair("k1", None, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+        pair("k\"2", Some("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"), "cccccccccccccccccccccccccccccccccccccccc"),
+    ];
+    let before = RequestBase { base: oid("dddddddddddddddddddddddddddddddddddddddd"), partners: Vec::new() };
+    let rows = [
+        (list.to_string(), None, read.clone()),
+        (format!("{before_keys}{list}"), Some(before.clone()), read),
+        (before_keys.to_string(), Some(before), Vec::new()),
+        (String::new(), None, Vec::new()),
+    ];
+    for (tail, base_before, resolutions) in rows {
+        let expected = JoinState { base_before, resolutions, ..base() };
+        assert_eq!(decode_join_state(&with_tail(&tail)), Ok(expected), "{tail}");
+    }
+}
+
+#[test]
+fn encode_join_state_output_with_resolutions_reads_back_to_the_state() {
+    let long = "e".repeat(64);
+    let lists = [
+        vec![pair("k", None, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")],
+        vec![
+            pair("0123abcd", Some(&"b".repeat(40)), &"c".repeat(40)),
+            pair("q\"\n", None, &long),
+            pair("long", Some(&long), "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+        ],
+    ];
+    for resolutions in lists {
+        let before = RequestBase { base: oid("dddddddddddddddddddddddddddddddddddddddd"), partners: Vec::new() };
+        let state = JoinState { base_before: Some(before), resolutions, ..base() };
+        assert_eq!(decode_join_state(&encode_join_state(&state).unwrap()), Ok(state.clone()));
+    }
+}
+
+#[test]
+fn an_empty_or_bad_resolutions_array_is_refused() {
+    let one = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    let base_keys = ",\"base\":\"dddddddddddddddddddddddddddddddddddddddd\",\"partners\":[]";
+    let rows = [
+        ",\"resolutions\":[]".to_string(),
+        ",\"resolutions\":[\"\"]".to_string(),
+        ",\"resolutions\":[\"k\"]".to_string(),
+        format!(",\"resolutions\":[\" none {one}\"]"),
+        ",\"resolutions\":[\"k none\"]".to_string(),
+        format!(",\"resolutions\":[\"k nothing {one}\"]"),
+        format!(",\"resolutions\":[\"k none {one} {one}\"]"),
+        format!(",\"resolutions\":[\"k none {}\"]", one.to_uppercase()),
+        format!(",\"resolutions\":[\"k none {one}\",]"),
+        ",\"resolutions\":[1]".to_string(),
+        format!(",\"resolutions\":\"k none {one}\""),
+        format!(",\"resolutions\":[\"k none {one}\"]{base_keys}"),
+    ];
+    for tail in rows {
+        assert!(decode_join_state(&with_tail(&tail)).is_err(), "{tail}");
+    }
+    let refused = decode_join_state(&with_tail(&format!(",\"resolutions\":[\"k nothing {one}\"]"))).unwrap_err();
+    assert!(refused.contains(": resolution k: "), "{refused}");
 }

@@ -1,9 +1,10 @@
 //! restore_state_step: no file is Write, the recorded state is AlreadyRestored, the undone resolve's own finished
-//! state (both or one of rebased_to and folder_tree set) is Write, and another join's paused or finished state is
-//! StatePresent.
+//! state (both or one of rebased_to and folder_tree set, with or without resolutions) is Write, and another join's
+//! paused or finished state, with or without resolutions, is StatePresent.
 
 use crate::join_state::JoinState;
 use crate::restore_state_step::restore_state_step;
+use crate::resolution_pair::ResolutionPair;
 use crate::restore_step::RestoreStep;
 use gitio::Oid;
 use std::path::PathBuf;
@@ -29,6 +30,7 @@ fn recorded() -> JoinState {
         folder_tree: None,
         base: None,
         base_before: None,
+        resolutions: Vec::new(),
     }
 }
 
@@ -76,5 +78,14 @@ fn another_paused_join_is_state_present() {
 #[test]
 fn another_joins_finished_state_is_state_present() {
     let other = JoinState { commit: oid('a'), ..finished() };
+    assert_eq!(restore_state_step(Some(&other), &recorded()), RestoreStep::StatePresent);
+}
+
+#[test]
+fn a_finished_state_holding_resolutions_is_write_for_the_undone_resolve_only() {
+    let resolutions = vec![ResolutionPair { key: "k".to_string(), before: None, after: oid('b') }];
+    let own = JoinState { resolutions: resolutions.clone(), ..finished() };
+    let other = JoinState { commit: oid('a'), resolutions, ..finished() };
+    assert_eq!(restore_state_step(Some(&own), &recorded()), RestoreStep::Write);
     assert_eq!(restore_state_step(Some(&other), &recorded()), RestoreStep::StatePresent);
 }

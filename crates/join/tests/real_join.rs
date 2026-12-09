@@ -106,7 +106,10 @@ fn a_completed_resolve_records_folder_tree_on_its_final_op() {
     let JoinAnswer::Rebased { folder_tree: Some(t), .. } = f.resolve(&caller_tree) else { panic!("expected Rebased with a folder_tree") };
     // The old request tip's tree with P taken from the caller's tree; the caller's edit to keep stays out.
     assert_eq!(t, f.tree(&[(P, b"resolved\n"), ("keep", b"keep\n")]));
-    let values = vec![("folder_tree".to_string(), t.to_string()), ("join_state".to_string(), state)];
+    let blob = |bytes: &[u8]| f.oid(&["hash-object", "--stdin"], Some(bytes), false);
+    let key = format!("{}-{}-{}", blob(b"base\n"), blob(b"zone\n"), blob(b"request\n"));
+    let values = vec![("folder_tree".to_string(), t.to_string()), ("join_state".to_string(), state),
+        (format!("resolution {key}"), format!("none {}", blob(b"resolved\n")))];
     assert_eq!(f.rebase_records(), vec![(OpPhase::Intent, values.clone()), (OpPhase::Done, values)]);
 }
 

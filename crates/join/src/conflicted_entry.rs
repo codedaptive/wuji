@@ -2,6 +2,7 @@
 //! classify_conflicted_tests exercises it.
 
 /// What the conflicted tree holds at a conflicted path, chosen by classify_conflicted.
+/// It is the answer write_conflicted_files sorts each conflicted path into.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ConflictedEntry {
     /// A file: its conflicted version is written into the folder.

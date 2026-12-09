@@ -1,12 +1,15 @@
 //! encode_join_state: literal expected text written by hand, empty arrays, both flag values, a rebased tip and
 //! folder tree, all_files differing from files, escapes, a non-UTF-8 path in files and in all_files, and a base with
 //! two partners, with a request partner and with none written after folder_tree; a base before, a zone partner and a
-//! request partner in it, written after the base keys, or after folder_tree when there is no base.
+//! request partner in it, written after the base keys, or after folder_tree when there is no base; resolutions written
+//! last as `<key> <before> <after>` strings, after the base before keys or after folder_tree (an empty list writes
+//! no key, as the tests above show).
 
 use crate::encode_join_state::encode_join_state;
 use crate::join_state::JoinState;
 use crate::partner::Partner;
 use crate::request_base::RequestBase;
+use crate::resolution_pair::ResolutionPair;
 use gitio::Oid;
 use crate::not_unicode_path::not_unicode_path;
 use std::path::PathBuf;
@@ -31,6 +34,7 @@ fn state(remaining: Vec<Oid>, files: Vec<PathBuf>) -> JoinState {
         folder_tree: None,
         base: None,
         base_before: None,
+        resolutions: Vec::new(),
     }
 }
 
@@ -198,6 +202,49 @@ fn a_base_before_follows_the_base_keys_or_folder_tree() {
     ];
     for (base, tail) in rows {
         let s = JoinState { base, base_before: Some(before.clone()), ..state(Vec::new(), Vec::new()) };
+        let expected = format!(
+            "{{\"request_ref\":\"refs/heads/request/r1\",\
+             \"request_tip\":\"1111111111111111111111111111111111111111\",\
+             \"onto\":\"2222222222222222222222222222222222222222\",\
+             \"replayed_tip\":\"3333333333333333333333333333333333333333\",\
+             \"commit\":\"4444444444444444444444444444444444444444\",\
+             \"tree\":\"5555555555555555555555555555555555555555\",\
+             \"remaining\":[],\"files\":[],\"all_files\":[],\"files_written\":false,\"rebased_to\":null,\
+             \"folder_tree\":null{tail}"
+        );
+        assert_eq!(encode_join_state(&s), Ok(expected), "{tail}");
+    }
+}
+
+#[test]
+fn resolutions_are_written_last_as_key_before_after_strings() {
+    let before = RequestBase { base: oid("dddddddddddddddddddddddddddddddddddddddd"), partners: Vec::new() };
+    let resolutions = vec![
+        ResolutionPair {
+            key: "k1".to_string(),
+            before: None,
+            after: oid("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+        },
+        ResolutionPair {
+            key: "k\"2".to_string(),
+            before: Some(oid("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")),
+            after: oid(&"c".repeat(64)),
+        },
+    ];
+    let list = format!(
+        ",\"resolutions\":[\"k1 none aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\
+         \"k\\\"2 bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb {}\"]}}\n",
+        "c".repeat(64)
+    );
+    let rows = [
+        (None, list.clone()),
+        (
+            Some(before),
+            format!(",\"base_before\":\"dddddddddddddddddddddddddddddddddddddddd\",\"partners_before\":[]{list}"),
+        ),
+    ];
+    for (base_before, tail) in rows {
+        let s = JoinState { base_before, resolutions: resolutions.clone(), ..state(Vec::new(), Vec::new()) };
         let expected = format!(
             "{{\"request_ref\":\"refs/heads/request/r1\",\
              \"request_tip\":\"1111111111111111111111111111111111111111\",\
