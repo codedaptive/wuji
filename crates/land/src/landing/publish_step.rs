@@ -1,6 +1,7 @@
 //! PublishStep: what publish_with_gate does next, as decide_publish chooses it. A bare type; decide_publish_tests exercises
 //! each variant.
 
+use crate::landing::RemoteStand;
 use gitio::Oid;
 
 /// Nothing: no landing waits. Push: step 1, push the landing to the remote. Advance: the remote has it (with push
@@ -9,7 +10,9 @@ use gitio::Oid;
 /// onto it. BackOut: the local origin already moved to `onto` for that (with push off: the local origin was found
 /// at `onto`); finish the back-out onto it. RemoteMissing: the remote has no origin branch. PushOpen: push off while
 /// this publish's push intent `op_id` is open; refuse with nothing changed, for a push-on publish to read the remote
-/// and close it.
+/// and close it. Stood: the remote, judged, is behind expected or diverged from it; ask the gate. CatchUp: the remote
+/// is behind expected at `found` (None: it has no origin branch) and catching up was asked; step 1 with the push
+/// leased at `found`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum PublishStep {
     Nothing,
@@ -20,4 +23,6 @@ pub(crate) enum PublishStep {
     BackOut { onto: Oid },
     RemoteMissing,
     PushOpen { op_id: String },
+    Stood(RemoteStand),
+    CatchUp { found: Option<Oid> },
 }

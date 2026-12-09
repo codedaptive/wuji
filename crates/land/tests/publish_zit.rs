@@ -12,6 +12,8 @@
 
 #[path = "publish_zit/batch.rs"]
 mod batch;
+#[path = "publish_zit/catch_up.rs"]
+mod catch_up;
 #[path = "publish_zit/evidence.rs"]
 mod evidence;
 #[path = "publish_zit/fixture.rs"]

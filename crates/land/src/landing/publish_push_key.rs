@@ -4,8 +4,10 @@
 use crate::squash::LandRefs;
 use gitio::Oid;
 
-/// `publish-push:<remote>:refs/heads/<origin_branch>:<expected>:<new>`: only the remote, the branch and the move, so
-/// a later run finds an intent left open for the same move whatever its op id, change ID, actor or time.
-pub(crate) fn publish_push_key(refs: &LandRefs, expected: &Oid, new: &Oid) -> String {
-    format!("publish-push:{}:refs/heads/{}:{expected}:{new}", refs.remote, refs.origin_branch)
+/// `publish-push:<remote>:refs/heads/<origin_branch>:<old>:<new>`, old being the push's lease (the word `absent` for
+/// None, a push creating the branch): only the remote, the branch and the move, so a later run finds an intent left
+/// open for the same move whatever its op id, change ID, actor or time (push_key_moves_to matches it by its new).
+pub(crate) fn publish_push_key(refs: &LandRefs, old: Option<&Oid>, new: &Oid) -> String {
+    let old = old.map_or_else(|| "absent".to_string(), Oid::to_string);
+    format!("publish-push:{}:refs/heads/{}:{old}:{new}", refs.remote, refs.origin_branch)
 }

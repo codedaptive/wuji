@@ -1,7 +1,7 @@
-//! decide_publish: push-on and push-off decisions, including open and done push intents and a batch of two, using
-//! literal ids.
+//! decide_publish: push-on and push-off decisions, including open and done push intents, a batch of two and a
+//! judged remote (behind, absent, diverged, with and without catch_up), using literal ids.
 
-use super::{decide_publish, LandingMember, LandingState, PublishStep, PushIntentState};
+use super::{decide_publish, LandingMember, LandingState, PublishStep, PushIntentState, RemoteStand};
 use gitio::Oid;
 use oplog::ChangeId;
 
@@ -50,7 +50,7 @@ fn push_off_decisions_ignore_the_remote() {
         ("other remote, other local", Some(&other), &other, Some(&landing), PublishStep::BackOut { onto: oid(OTHER) }),
     ];
     let failures: Vec<_> = rows.into_iter().filter_map(|(name, remote, local, state, answer)| {
-        let actual = decide_publish(false, &PushIntentState::Absent, remote, local, state);
+        let actual = decide_publish(false, &PushIntentState::Absent, remote, local, state, None, false);
         (actual != answer).then(|| format!("{name}: expected {answer:?}, got {actual:?}"))
     }).collect();
     assert!(failures.is_empty(), "{}", failures.join("\n"));
@@ -81,7 +81,7 @@ fn push_intent_decisions_finish_the_started_run() {
         ("done, on, expected", true, &PushIntentState::Done, Some(&expected), &expected, Some(&landing), PublishStep::Push),
     ];
     let failures: Vec<_> = rows.into_iter().filter_map(|(name, push, intent, remote, local, state, answer)| {
-        let actual = decide_publish(push, intent, remote, local, state);
+        let actual = decide_publish(push, intent, remote, local, state, None, false);
         (actual != answer).then(|| format!("{name}: expected {answer:?}, got {actual:?}"))
     }).collect();
     assert!(failures.is_empty(), "{}", failures.join("\n"));
@@ -89,41 +89,91 @@ fn push_intent_decisions_finish_the_started_run() {
 
 #[test]
 fn no_state_is_nothing_whatever_the_tips() {
-    assert_eq!(decide_publish(true, &PushIntentState::Absent, Some(&oid(EXPECTED)), &oid(EXPECTED), None), PublishStep::Nothing);
-    assert_eq!(decide_publish(true, &PushIntentState::Absent, None, &oid(NEW), None), PublishStep::Nothing);
+    assert_eq!(
+        decide_publish(true, &PushIntentState::Absent, Some(&oid(EXPECTED)), &oid(EXPECTED), None, None, false),
+        PublishStep::Nothing
+    );
+    assert_eq!(
+        decide_publish(true, &PushIntentState::Absent, None, &oid(NEW), None, None, false),
+        PublishStep::Nothing
+    );
 }
 
 #[test]
 fn local_at_new_is_cleanup_without_the_remote() {
-    assert_eq!(decide_publish(true, &PushIntentState::Absent, None, &oid(NEW), Some(&state())), PublishStep::Cleanup);
+    assert_eq!(
+        decide_publish(true, &PushIntentState::Absent, None, &oid(NEW), Some(&state()), None, false),
+        PublishStep::Cleanup
+    );
 }
 
 #[test]
 fn local_at_expected_and_remote_at_new_is_advance() {
-    assert_eq!(decide_publish(true, &PushIntentState::Absent, Some(&oid(NEW)), &oid(EXPECTED), Some(&state())), PublishStep::Advance);
+    assert_eq!(
+        decide_publish(true, &PushIntentState::Absent, Some(&oid(NEW)), &oid(EXPECTED), Some(&state()), None, false),
+        PublishStep::Advance
+    );
 }
 
 #[test]
 fn local_and_remote_at_expected_is_push() {
-    assert_eq!(decide_publish(true, &PushIntentState::Absent, Some(&oid(EXPECTED)), &oid(EXPECTED), Some(&state())), PublishStep::Push);
+    assert_eq!(
+        decide_publish(
+            true, &PushIntentState::Absent, Some(&oid(EXPECTED)), &oid(EXPECTED), Some(&state()), None, false
+        ),
+        PublishStep::Push
+    );
 }
 
 #[test]
 fn local_at_expected_and_remote_elsewhere_is_fetch_origin() {
-    assert_eq!(decide_publish(true, &PushIntentState::Absent, Some(&oid(OTHER)), &oid(EXPECTED), Some(&state())), PublishStep::FetchOrigin);
+    assert_eq!(
+        decide_publish(true, &PushIntentState::Absent, Some(&oid(OTHER)), &oid(EXPECTED), Some(&state()), None, false),
+        PublishStep::FetchOrigin
+    );
 }
 
 #[test]
 fn local_at_expected_and_no_remote_branch_is_remote_missing() {
-    assert_eq!(decide_publish(true, &PushIntentState::Absent, None, &oid(EXPECTED), Some(&state())), PublishStep::RemoteMissing);
+    assert_eq!(
+        decide_publish(true, &PushIntentState::Absent, None, &oid(EXPECTED), Some(&state()), None, false),
+        PublishStep::RemoteMissing
+    );
 }
 
 #[test]
 fn local_elsewhere_backs_out_onto_the_local_tip() {
     assert_eq!(
-        decide_publish(true, &PushIntentState::Absent, None, &oid(OTHER), Some(&state())),
+        decide_publish(true, &PushIntentState::Absent, None, &oid(OTHER), Some(&state()), None, false),
         PublishStep::BackOut { onto: oid("3333333333333333333333333333333333333333") }
     );
+}
+
+#[test]
+fn a_judged_remote_decides_where_a_remote_elsewhere_or_absent_would() {
+    let landing = state();
+    let other = oid(OTHER);
+    let behind = RemoteStand::Behind { found: Some(oid(OTHER)) };
+    let absent = RemoteStand::Behind { found: None };
+    let diverged = RemoteStand::Diverged { found: oid(OTHER) };
+    let stood_behind = PublishStep::Stood(RemoteStand::Behind { found: Some(oid(OTHER)) });
+    let stood_diverged = PublishStep::Stood(RemoteStand::Diverged { found: oid(OTHER) });
+    let rows = [
+        ("behind, catch_up", Some(&other), Some(&behind), true, PublishStep::CatchUp { found: Some(oid(OTHER)) }),
+        ("behind", Some(&other), Some(&behind), false, stood_behind),
+        ("diverged", Some(&other), Some(&diverged), false, stood_diverged.clone()),
+        ("diverged, catch_up", Some(&other), Some(&diverged), true, stood_diverged),
+        ("absent, catch_up", None, Some(&absent), true, PublishStep::CatchUp { found: None }),
+        ("absent", None, Some(&absent), false, PublishStep::Stood(RemoteStand::Behind { found: None })),
+        ("no stand, elsewhere, catch_up", Some(&other), None, true, PublishStep::FetchOrigin),
+        ("no stand, absent, catch_up", None, None, true, PublishStep::RemoteMissing),
+    ];
+    let failures: Vec<_> = rows.into_iter().filter_map(|(name, remote, stand, catch_up, answer)| {
+        let (expected, intent) = (oid(EXPECTED), PushIntentState::Absent);
+        let actual = decide_publish(true, &intent, remote, &expected, Some(&landing), stand, catch_up);
+        (actual != answer).then(|| format!("{name}: expected {answer:?}, got {actual:?}"))
+    }).collect();
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 /// A batch of two: the earlier member landed at FIRST, the newest at NEW, so new is the newest member's integration.
@@ -148,7 +198,7 @@ fn batch_of_two_publishes_from_origin_at_start_to_the_newest_members_integration
         ("local at expected, remote at new", Some(&new), &expected, PublishStep::Advance),
     ];
     let failures: Vec<_> = rows.into_iter().filter_map(|(name, remote, local, answer)| {
-        let actual = decide_publish(true, &PushIntentState::Absent, remote, local, Some(&batch));
+        let actual = decide_publish(true, &PushIntentState::Absent, remote, local, Some(&batch), None, false);
         (actual != answer).then(|| format!("{name}: expected {answer:?}, got {actual:?}"))
     }).collect();
     assert!(failures.is_empty(), "{}", failures.join("\n"));

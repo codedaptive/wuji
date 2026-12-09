@@ -1,6 +1,8 @@
 //! Guard hook migration and installation, and the evidence the guard reads with git, in disposable repositories;
 //! plain_git makes the evidence cases' commits.
 
+#[path = "guard_zit/chain.rs"]
+mod chain;
 #[path = "guard_zit/evidence.rs"]
 mod evidence;
 #[path = "guard_zit/fixture.rs"]
