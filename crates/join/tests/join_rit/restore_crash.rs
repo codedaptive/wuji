@@ -47,11 +47,13 @@ fn restore_after_killed_resolve_and_real_undo_overwrites_only_that_resolves_fini
     assert_eq!(r.f.git.commit_info(&again).unwrap(), r.f.git.commit_info(&to).unwrap());
     r.assert_git_committer(&again); r.assert_git_committer(&to);
     let records = oplog::read_op_log(&r.common()).unwrap().records;
-    // Recovering the dead worker's caller lock also logs exactly one takeover, before closing the resolve.
+    // Two takeovers before the resolve is closed: oplog's own lock (held from intent to close; the kill lands inside
+    // it) first, then the dead worker's caller lock (join's).
     let phases: Vec<_> = records.iter().map(|v| (v.kind.as_str(), v.phase)).collect();
     assert_eq!(phases, vec![
         ("join-rebase", OpPhase::Intent), ("lock-takeover", OpPhase::Intent), ("lock-takeover", OpPhase::Done),
-        ("join-rebase", OpPhase::Done), ("undo", OpPhase::Intent), ("undo", OpPhase::Done),
+        ("lock-takeover", OpPhase::Intent), ("lock-takeover", OpPhase::Done), ("join-rebase", OpPhase::Done),
+        ("undo", OpPhase::Intent), ("undo", OpPhase::Done),
         ("join-rebase", OpPhase::Intent), ("join-rebase", OpPhase::Done),
     ]);
 }

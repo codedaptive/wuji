@@ -75,10 +75,11 @@ use std::path::Path;
 /// from the next round or the next join on. A resolve refused before that point (a marker left, a path that became a
 /// folder, a tree it cannot build) records nothing; a refusal after it (writing the new pause, the final op) leaves
 /// them; a repeat records the same entries again, but after a refused final op it finishes from the saved state
-/// without recording. A repeat after a clean finish stopped finds where it stopped
-/// and finishes it with the state's folder_tree; a repeat that must still move the ref and finds none is
-/// StateCorrupt, the state kept. No state is NothingToResolve; a request ref moved since the pause is StateStale,
-/// and the state is kept. Beside Rebased it answers the base the request now stands on (state_base_after): the
+/// without recording. A repeat of a clean finish that stopped after the save, with the ref already at the state's
+/// rebased_to, only removes the state; with the ref still at the request tip it applies the final op (finish_resolve).
+/// Either answers Rebased with the state's folder_tree; a repeat that must still move the ref and has no saved
+/// folder_tree is StateCorrupt, the state kept. No state is NothingToResolve; a request ref moved since the pause is
+/// StateStale, and the state is kept. Beside Rebased it answers the base the request now stands on (state_base_after): the
 /// state's base when the join kept one (the new merge and its partners, or the zone tip with no partners for a
 /// join_on_base replay onto the unchanged zone), else the zone tip replayed onto with no partners; beside every
 /// other answer, None.

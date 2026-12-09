@@ -19,9 +19,10 @@ use std::path::{Path, PathBuf};
 /// `tree` and `files` as given, and tree_with_blobs is not called.
 ///
 /// Any object_bytes error on the remembered blob reads as unknown, not as a failure: the pinned ccvcslib answers a
-/// missing object and a broken git alike (ccvcslib git_stored_contents.rs:17-18, Failed), the spec asks only that a
-/// blob the repository lacks be unknown, and a real git failure still surfaces at a later git call (resolve's record
-/// at the earliest).
+/// missing object (git_stored_contents.rs:17-18, Failed) and an ordinary git failure (reply_error.rs, Failed; it maps
+/// only NotAWorkingCopy and Unavailable apart) alike, the spec asks only that a blob the repository lacks be unknown,
+/// and a real git failure still surfaces at a later git call (resolve's folder-tree build or its record, whichever
+/// runs first).
 pub(crate) fn fill_remembered(
     git: &impl ReplayGit,
     parent: &Oid,
