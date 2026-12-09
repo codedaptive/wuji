@@ -1,8 +1,8 @@
-//! move_folder with an index tree t, the four index-tree cases named in
-//! move_folder.rs's header, each on its own throwaway repository. Joins folders::move_folder -> gitio
+//! move_folder with an index tree t, the four index-tree cases, each on its own throwaway repository. Joins folders::move_folder -> gitio
 //! set_index/folder_move -> real sparse index and files, under the caller's lock with oplog::recover first.
 use super::index_tree_support::{TreeFixture, ADDED, KEEP, RESOLVED, ZONE};
-use crate::support::write;
+use super::move_support::assert_step_refused;
+use crate::support::{run, write};
 use folders::FolderError;
 use oplog::HeldLockError;
 use std::path::PathBuf;
@@ -71,11 +71,16 @@ fn killed_between_set_index_and_the_move_finishes_once_on_repeat() {
 }
 
 #[test]
-fn a_local_edit_on_a_zone_changed_path_is_refused_with_the_index_at_t_and_the_branch_unmoved() {
+fn a_local_edit_is_step_refused_with_the_index_at_t_and_the_branch_unmoved() {
     let m = TreeFixture::new();
     let edit = b"local edit on the zone path\n";
     write(&m.folder, ZONE, edit);
-    let log = m.log();
+    let start = oplog::read_op_log(&m.f.common).unwrap().records.len();
+    let refs = run(&m.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]);
+    let git_dir = m.f.git.git_dir(&m.folder).unwrap();
+    let record = std::fs::read(git_dir.join("wuji-folder.json")).unwrap();
+    let resolved = m.read(RESOLVED);
+    let keep = m.read(KEEP);
     let error = m.move_with_tree().expect_err("an edit on a path the zone changed must refuse");
     let HeldLockError::Work(FolderError::MoveRefused { path, paths }) = error else {
         panic!("expected MoveRefused: {error:?}")
@@ -84,7 +89,13 @@ fn a_local_edit_on_a_zone_changed_path_is_refused_with_the_index_at_t_and_the_br
     assert_eq!(paths, vec![PathBuf::from(ZONE)]);
     assert_eq!(m.index_tree(), format!("{}\n", m.tree).into_bytes());
     assert_eq!(m.read(ZONE), edit);
-    assert_eq!(m.log(), log);
+    assert_eq!(m.read(RESOLVED), resolved);
+    assert_eq!(m.read(KEEP), keep);
+    assert!(!m.folder.join(ADDED).exists());
+    assert_eq!(run(&m.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]), refs);
+    assert_eq!(std::fs::read(git_dir.join("wuji-folder.json")).unwrap(), record);
+    assert_step_refused(&oplog::read_op_log(&m.f.common).unwrap().records[start..], &m.old, &m.new,
+        &format!("{} was not moved: local changes are in the way at {}; nothing changed", m.folder.display(), ZONE));
     // The branch is not moved from O.
     assert_eq!(m.branch(), Some(m.old.clone()));
 }

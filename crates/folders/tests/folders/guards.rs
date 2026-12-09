@@ -1,8 +1,8 @@
 use crate::support::{run, setup, Fixture};
-use folders::{make_request_folder, make_zone_folder, FolderError, FreeDisk, SystemFreeDisk};
+use folders::{make_request_folder, make_request_folder_waiting, make_zone_folder, make_zone_folder_waiting, FolderError, FreeDisk, SystemFreeDisk};
 use gitio::Git;
 use oplog::{acquire_lock, host_name, oplog_path, release_lock, KillPidProbe, LockError, LockName, LockRecord};
-use std::fs;
+use std::{fs, time::Duration};
 
 #[test]
 fn free_bytes_on_a_throwaway_folder_answers_a_positive_figure() {
@@ -62,8 +62,8 @@ fn live_folders_holder_refuses_both_makes_without_touching_holder_or_creating_an
     let before = fs::read(&held.path).unwrap();
     let zone = f.repo.path.join("not-zone");
     let req = f.repo.path.join("not-request");
-    let first = make_zone_folder(&setup(&f.git, &zone), "blocked", &["kit/zone".into()], Some(&f.head)).unwrap_err();
-    let second = make_request_folder(&setup(&f.git, &req), "red", "one", &["kit/zone".into()]).unwrap_err();
+    let first = make_zone_folder_waiting(&setup(&f.git, &zone), "blocked", &["kit/zone".into()], Some(&f.head), Duration::ZERO).unwrap_err();
+    let second = make_request_folder_waiting(&setup(&f.git, &req), "red", "one", &["kit/zone".into()], Duration::ZERO).unwrap_err();
     for error in [first, second] {
         let text = error.to_string();
         assert!(text.contains("other-command"), "{text}");

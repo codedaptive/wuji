@@ -1,11 +1,11 @@
-//! make_attempts in a throwaway repository: the cases src/attempts/make_attempts.rs's header names.
+//! make_attempts and make_attempts_waiting in a throwaway repository: the cases src/attempts/make_attempts_waiting.rs's header names.
 use super::attempt_support::{make, try_ref, Attempts, REQ_REF};
 use super::maintenance_support::records;
-use crate::support::{assert_branch_op, assert_ordinary, Fixture};
+use crate::support::{assert_branch_op, assert_ordinary, setup, Fixture};
 use folders::make::read_folder_record;
 use folders::{FolderError, FolderKind, FolderRecord};
 use oplog::{acquire_lock, host_name, oplog_path, release_lock, KillPidProbe, LockError, LockName, LockRecord};
-use std::fs;
+use std::{fs, time::Duration};
 
 fn expected(a: &Attempts, k: u32) -> FolderRecord {
     FolderRecord {
@@ -87,7 +87,7 @@ fn a_folders_lock_held_by_a_live_pid_is_lock_with_nothing_made_and_the_holder_un
     let held = acquire_lock(&a.f.common, &LockName::Folders, &holder, &KillPidProbe).unwrap();
     let lock = fs::read(&held.path).unwrap();
     let before = a.state();
-    match a.make(2) {
+    match folders::make_attempts_waiting(&setup(&a.f.git, &a.dir), "red", "one", &["kit/zone".into()], 2, Duration::ZERO) {
         Err(FolderError::Lock(LockError::Held { path, holder: actual, .. })) => {
             assert_eq!(path, held.path);
             assert_eq!(actual, holder);

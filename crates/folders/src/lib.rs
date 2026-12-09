@@ -19,16 +19,17 @@ mod teardown;
 #[cfg(test)]
 mod test_ref_pairs;
 
-pub use attempts::{attempts_left, drop_attempts, keep, make_attempts, remake_orphans};
+pub use attempts::{attempts_left, drop_attempts, keep, make_attempts, make_attempts_waiting, remake_orphans};
 pub use build_output::{clone_build_dirs, BuildDirClone};
-pub use cone::{narrow, widen, ConeSet};
+pub use cone::{narrow, narrow_waiting, widen, widen_waiting, ConeSet};
 pub use disk::{disk, folder_unsaved, DiskReport, FolderDisk, UnsavedCounts};
 pub use make::{
-    make_request_folder, make_request_folder_on, make_zone_folder, read_recorded_base, read_zone_merge,
-    rewrite_request_base, set_zone_merge, set_zone_paths, FolderError, FolderSetup,
+    make_request_folder, make_request_folder_on, make_request_folder_on_waiting, make_request_folder_waiting,
+    make_zone_folder, make_zone_folder_waiting, read_recorded_base, read_zone_merge, rewrite_request_base,
+    set_zone_merge, set_zone_paths, set_zone_paths_waiting, FolderError, FolderSetup,
 };
 pub use moves::move_folder;
-pub use need::{gaps, need, need_records, requests_made, NeedLog, NeedRecord};
+pub use need::{gaps, need, need_records, need_waiting, requests_made, NeedLog, NeedRecord};
 pub use plan::{FreeDisk, SweepEstimate, SystemFreeDisk, DEFAULT_FLOOR_BYTES};
 pub use presence::{folder_presence, GoneEvidence, Presence};
 pub use record::{FolderKind, FolderRecord, RecordedBase, RequestPartner};

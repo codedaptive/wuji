@@ -1,6 +1,6 @@
-//! move_folder's refusals, moves and repeats, including a crash between the folder move and the branch operation.
-//! Joins folders::move_folder -> gitio::folder_move -> real sparse index/files and oplog::apply.
-use super::move_support::{assert_move_op, MoveFixture, BRANCH};
+//! move_folder's refusals, moves and repeats, including a crash inside the folder-move op's step.
+//! Joins folders::move_folder -> gitio::folder_move -> real sparse index/files and oplog::apply_protected_with_step.
+use super::move_support::{assert_move_op, assert_step_refused, MoveFixture, BRANCH};
 use crate::support::{run, write};
 use folders::FolderError;
 use oplog::{read_op_log, HeldLockError};
@@ -89,7 +89,7 @@ fn branch_at_old_moves_only_the_request_branch_with_one_exact_folder_move_operat
 }
 
 #[test]
-fn local_unstaged_staged_and_untracked_obstructions_refuse_without_branch_entry_file_or_log_changes() {
+fn local_obstructions_refuse_with_a_failed_step_op_and_leave_folder_and_branch_unchanged() {
     // Even when the caller passes saved=true, real gitio read-tree must refuse work it would overwrite.
     for obstruction in ["unstaged", "staged", "untracked"] {
         let m = MoveFixture::new();
@@ -99,6 +99,7 @@ fn local_unstaged_staged_and_untracked_obstructions_refuse_without_branch_entry_
         let prefix = match obstruction { "unstaged" => " M", "staged" => "M ", _ => "??" };
         assert_eq!(run(&m.local, &["status", "--porcelain", "--", blocked]), format!("{prefix} {blocked}\n").as_bytes(), "{obstruction} fixture precondition");
         let before = m.observe();
+        let start = read_op_log(&m.f.common).unwrap().records.len();
         let error = m.move_saved(true).expect_err(&format!("real {obstruction} obstruction must refuse without overwriting {blocked}"));
         match error {
             HeldLockError::Work(FolderError::MoveRefused { path, paths }) => {
@@ -108,7 +109,11 @@ fn local_unstaged_staged_and_untracked_obstructions_refuse_without_branch_entry_
             other => panic!("expected MoveRefused for {obstruction}: {other:?}"),
         }
         // Compare semantic index entries: gitio legitimately refreshes index stat/cache data before refusing.
-        assert_eq!(m.observe(), before, "{obstruction}");
+        let mut after = m.observe();
+        after.log = before.log.clone();
+        assert_eq!(after, before, "{obstruction}");
+        assert_step_refused(&read_op_log(&m.f.common).unwrap().records[start..], &m.f.head, &m.new,
+            &format!("{} was not moved: local changes are in the way at {}; nothing changed", m.folder.display(), blocked));
         assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), Some(m.f.head.clone()));
     }
 }
@@ -134,8 +139,8 @@ fn ignored_obstruction_is_replaced_by_the_target_blob_while_unrelated_ignored_wo
 }
 
 #[test]
-fn tracked_local_edits_refuse_the_move_without_ref_index_file_or_log_changes() {
-    // move_folder case 4: folders -> real gitio refusal -> no oplog operation.
+fn tracked_local_edits_refuse_with_a_failed_step_op_and_leave_folder_and_branch_unchanged() {
+    // A real gitio refusal closes the folder-move op as step-refused.
     // saved=true deliberately reaches gitio's protection, rather than the early NotSaved guard.
     for staged in [false, true] {
         let m = MoveFixture::new();
@@ -147,6 +152,7 @@ fn tracked_local_edits_refuse_the_move_without_ref_index_file_or_log_changes() {
         assert_eq!(run(&m.local, &["status", "--porcelain", "--", path]), status.as_bytes());
         assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), Some(m.f.head.clone()));
         let before = m.observe();
+        let start = read_op_log(&m.f.common).unwrap().records.len();
         let error = m.move_saved(true).expect_err("a tracked edit in the move's way must refuse");
         match error {
             HeldLockError::Work(FolderError::MoveRefused { path: folder, paths }) => {
@@ -155,8 +161,12 @@ fn tracked_local_edits_refuse_the_move_without_ref_index_file_or_log_changes() {
             }
             other => panic!("expected MoveRefused for staged={staged}: {other:?}"),
         }
-        // gitio may refresh index stat/cache bytes; staged entries, files, refs, folder record and log must not change.
-        assert_eq!(m.observe(), before, "staged={staged}");
+        // gitio may refresh index stat/cache bytes; compare entries and the other state apart from the new log records.
+        let mut after = m.observe();
+        after.log = before.log.clone();
+        assert_eq!(after, before, "staged={staged}");
+        assert_step_refused(&read_op_log(&m.f.common).unwrap().records[start..], &m.f.head, &m.new,
+            &format!("{} was not moved: local changes are in the way at {}; nothing changed", m.folder.display(), path));
         assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), Some(m.f.head.clone()));
         assert_eq!(fs::read(m.folder.join(path)).unwrap(), edit);
     }
@@ -165,14 +175,13 @@ fn tracked_local_edits_refuse_the_move_without_ref_index_file_or_log_changes() {
 // Unix only: SIGKILL of the worker and run_with_kill_gate's mkfifo gate.
 #[cfg(unix)]
 #[test]
-fn killed_after_real_folder_move_before_branch_op_repeats_to_new_with_one_folder_move_operation() {
+fn killed_inside_folder_move_step_recovers_open_intent_and_repeats_to_new() {
     use crate::support::shim_child;
     use oplog::{decode_lock_record, KillPidProbe, OpPhase, OpResult, PidProbe};
     use std::os::unix::process::ExitStatusExt;
     use testkit::run_with_kill_gate;
     // Real worker under its caller lock -> successful read-tree -> SIGKILL/reap -> caller takeover/recover/repeat.
     let m = MoveFixture::new();
-    let before_log = m.log();
     let before_records = read_op_log(&m.f.common).unwrap().records.len();
     let mut expected_refs = m.refs();
     expected_refs.insert(BRANCH.into(), m.new.to_string());
@@ -192,7 +201,12 @@ fn killed_after_real_folder_move_before_branch_op_repeats_to_new_with_one_folder
     assert_eq!(fs::read(m.folder.join("kit/zone/file")).unwrap(), b"moved new bytes\n");
     assert_eq!(fs::read(m.folder.join("kit/zone/new")).unwrap(), b"new path bytes\n");
     assert!(!m.folder.join("kit/zone/conflict").exists());
-    assert_eq!(m.log(), before_log, "crash was before any branch-op Intent, not merely before update-ref");
+    let killed_records = read_op_log(&m.f.common).unwrap().records;
+    let open = &killed_records[before_records..];
+    assert_eq!(open.len(), 1, "the step was killed with one open intent");
+    assert_eq!(open[0].kind, "folder-move");
+    assert_eq!(open[0].phase, OpPhase::Intent);
+    assert_eq!(open[0].result, None);
     let held = decode_lock_record(&fs::read_to_string(m.f.common.join("wuji/locks/join-red.lock")).unwrap()).unwrap();
     assert_eq!(held.key, "move-folder-caller");
     assert!(!KillPidProbe.pid_alive(held.pid), "worker was actually reaped");
@@ -201,13 +215,23 @@ fn killed_after_real_folder_move_before_branch_op_repeats_to_new_with_one_folder
     assert_eq!(m.refs(), expected_refs);
     let records = read_op_log(&m.f.common).unwrap().records;
     let added = &records[before_records..];
-    assert_eq!(added.len(), 4, "one caller-lock takeover plus one folder-move, each Intent/Done");
-    assert_eq!(added[0].kind, "lock-takeover");
-    assert_eq!(added[0].phase, OpPhase::Intent);
-    assert_eq!(added[1].kind, "lock-takeover");
-    assert_eq!(added[1].phase, OpPhase::Done);
-    assert_eq!(added[1].result, Some(OpResult::Moved));
-    assert_move_op(&added[2..], &m.f.head, &m.new);
+    assert_eq!(added.len(), 8, "open intent, two lock takeovers, recovery and repeat");
+    assert_eq!(added[0], open[0]);
+    for pair in [&added[1..3], &added[3..5]] {
+        assert_eq!(pair[0].kind, "lock-takeover");
+        assert_eq!(pair[0].phase, OpPhase::Intent);
+        assert_eq!(pair[1].kind, "lock-takeover");
+        assert_eq!(pair[1].phase, OpPhase::Done);
+        assert_eq!(pair[0].op_id, pair[1].op_id);
+        assert_eq!(pair[1].result, Some(OpResult::Moved));
+    }
+    assert!(added[1].reason.contains("oplog"));
+    assert!(added[3].reason.contains("join-red"));
+    assert_eq!(added[5].kind, "folder-move");
+    assert_eq!(added[5].op_id, open[0].op_id);
+    assert_eq!(added[5].phase, OpPhase::Failed);
+    assert_eq!(added[5].result, Some(OpResult::NotMoved { refs: vec![(BRANCH.into(), Some(m.f.head.clone()))] }));
+    assert_move_op(&added[6..], &m.f.head, &m.new);
     let after = m.observe();
     m.move_saved(true).unwrap();
     m.assert_moved();
@@ -226,5 +250,5 @@ fn move_folder_crash_worker() {
     let old = Oid::parse(&std::env::var("WUJI_TEST_MOVE_OLD").unwrap()).unwrap();
     let new = Oid::parse(&std::env::var("WUJI_TEST_MOVE_NEW").unwrap()).unwrap();
     caller_move(&git, &path("WUJI_TEST_MOVE_COMMON"), &path("WUJI_TEST_MOVE_FOLDER"), &old, &new, true).unwrap();
-    panic!("real worker must be killed before branch-op creation");
+    panic!("real worker must be killed inside the folder-move step");
 }

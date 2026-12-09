@@ -1,5 +1,6 @@
-//! Attempt folders: making a request's attempts, re-making its orphan attempts from their snapshots,
-//! keeping one and dropping them all, and as data the attempts to make, the attempts a repository holds, the
+//! Attempt folders: making a request's attempts (make_attempts waiting the default bound for a held folders lock,
+//! make_attempts_waiting the caller's), re-making its orphan attempts from their snapshots, keeping one and
+//! dropping them all, and as data the attempts to make, the attempts a repository holds, the
 //! attempt folders whose branch is gone, what of a request's attempts is left, which are unsaved, what keeping one
 //! removes, deletes and moves, what dropping them removes and deletes, and how an orphan attempt is re-made from its
 //! snapshot: at which tree and parent, with which message and trailers.
@@ -19,6 +20,7 @@ mod keep_op;
 mod keep_plan;
 mod kept;
 mod make_attempts;
+mod make_attempts_waiting;
 mod orphan_attempts;
 mod plan_attempts;
 mod planned_attempt;
@@ -74,6 +76,7 @@ pub(crate) use keep_op::keep_op;
 pub(crate) use keep_plan::keep_plan;
 pub(crate) use kept::Kept;
 pub use make_attempts::make_attempts;
+pub use make_attempts_waiting::make_attempts_waiting;
 pub(crate) use orphan_attempts::orphan_attempts;
 pub(crate) use plan_attempts::plan_attempts;
 pub(crate) use planned_attempt::PlannedAttempt;
