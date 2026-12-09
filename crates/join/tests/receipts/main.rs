@@ -1,5 +1,8 @@
 //! Receipt settlement through join's public interface, with real Git and caller-held locks.
 mod support;
+mod partners;
+mod mapped;
+mod resolve;
 
 use gitio::MergeTreeOutcome;
 use join::{JoinAnswer, Receipts};

@@ -4,8 +4,11 @@
 //! settle_in, whose decisions settle_in_tests cover. tests/partner_base covers it in a throwaway repository:
 //! partner_merge_is_deterministic_and_omits_ancestors (two runs give the same commit, parents in order, the zone
 //! tip's author as author and committer, the merged tree, partners already in the zone dropped, none left answering
-//! the zone tip) and partner_merge_conflict_refuses_without_moving_refs_or_writing_state.
+//! the zone tip) and partner_merge_conflict_refuses_without_moving_refs_or_writing_state. tests/receipts/partners.rs
+//! covers its settling with a matcher: make_partner_merge_zone_then_p1_p2, make_partner_merge_zone_then_p2_p1 and
+//! make_partner_merge_keeps_clean_first_partner.
 
+use crate::accumulate_paths::accumulate_paths;
 use crate::check_onto::check_onto;
 use crate::partner::Partner;
 use crate::partner_merge::PartnerMerge;
@@ -46,11 +49,7 @@ pub fn make_partner_merge_settling(
     let mut settled = Vec::new();
     for (index, partner) in kept.iter().enumerate() {
         let merged = settle_in(git, &running, git.merge_tree(zone_tip, None, &running, &partner.tip)?, receipts)?;
-        for path in merged.settled {
-            if !settled.contains(&path) {
-                settled.push(path);
-            }
-        }
+        settled = accumulate_paths(&settled, &merged.settled);
         let tree = match merged.answer {
             MergeTreeOutcome::Clean(tree) => tree,
             MergeTreeOutcome::Conflicted { files, .. } => {

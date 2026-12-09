@@ -1,5 +1,6 @@
 use gitio::{Git, Oid};
-use join::JoinRunError;
+use join::{JoinRunError, Partner};
+use std::path::Path;
 use oplog::{with_lock, KillPidProbe, LockName};
 use testkit::{raw_git, RawGitOpts, TestRepo};
 
@@ -9,6 +10,12 @@ pub const FIRST_REF: &str = "refs/heads/request/first";
 pub const SECOND_REF: &str = "refs/heads/request/second";
 pub const ACTOR: &str = "receipts-caller";
 pub const RECEIPT: &str = "receipts/check.json";
+pub const REAL_REQUEST_REF: &str = "refs/heads/req/zit-zone/zit";
+
+pub fn receipt(path: &Path) -> bool { path.starts_with("receipts") }
+pub fn partner(zone: &str, tip: &Oid) -> Partner {
+    Partner { zone: zone.into(), request: None, tip: tip.clone() }
+}
 
 pub struct Fixture { pub repo: TestRepo, pub git: Git }
 

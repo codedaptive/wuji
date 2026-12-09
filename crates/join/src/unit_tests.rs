@@ -85,6 +85,8 @@ mod replay_fallback_tests;
 mod replay_in_tests;
 #[path = "replay_mapped_in_tests.rs"]
 mod replay_mapped_in_tests;
+#[path = "replay_start_tests.rs"]
+mod replay_start_tests;
 #[path = "resolution_key_at_tests.rs"]
 mod resolution_key_at_tests;
 #[path = "resolution_name_tests.rs"]

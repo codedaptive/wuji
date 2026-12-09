@@ -13,8 +13,9 @@ use std::path::PathBuf;
 /// matched path, comes back unchanged with nothing settled and no git call. Otherwise all matched paths, in git's
 /// order, are settled in one tree_with_paths_answered call: none left is Clean with the settled tree, else
 /// Conflicted with the settled tree and only the paths left. A rename/rename needs nothing apart: each path git lists
-/// for it is settled when matched. A refused or unreadable answer (onto holding a folder at a matched path) settles
-/// nothing: the outcome comes back unchanged, its paths still conflicted. A git failure is Git.
+/// for it is settled when matched. A refused or unreadable answer (for example onto holding a folder at a matched
+/// path) settles nothing: the outcome comes back unchanged, its paths still conflicted, so remembered resolutions may
+/// then answer them as any conflicted path. A git failure is Git.
 pub(crate) fn settle_in(
     git: &impl ReplayGit,
     onto: &Oid,

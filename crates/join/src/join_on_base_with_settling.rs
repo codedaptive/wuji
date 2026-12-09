@@ -7,15 +7,14 @@ use crate::base_join_decision::BaseJoinDecision;
 use crate::base_join_read::BaseJoinRead;
 use crate::decide_base_join::decide_base_join;
 use crate::join_recording::join_recording;
-use crate::make_partner_merge_settling::make_partner_merge_settling;
 use crate::pause::pause;
 use crate::read_sides::read_sides;
-use crate::rebased::rebased;
 use crate::receipts::Receipts;
+use crate::remerged::remerged;
 use crate::replayed_step::replayed_step;
 use crate::settled::Settled;
 use crate::zone_joined::zone_joined;
-use crate::{BaseJoinAnswer, BaseJoinWith, JoinAnswer, JoinRunError, Joining, PartnerMerge, PartnerName, RequestBase};
+use crate::{BaseJoinAnswer, BaseJoinWith, JoinAnswer, JoinRunError, Joining, PartnerName, RequestBase};
 use gitio::Git;
 use std::borrow::Cow;
 use std::path::Path;
@@ -31,11 +30,11 @@ use std::path::Path;
 /// nothing. The sides read are the recorded partners, zone unmoved: the request's commits after the base are replayed
 /// onto the zone tip (never a fast-forward through the merge) and, clean, one op moves the zone ref and the request
 /// ref to the replayed tip: ZoneJoined. The zone ref is protected by "join", so a zone moved since it was read is
-/// refused with nothing moved (zone_joined). Anything else: the partner merge is made from the zone tip and the sides
-/// read (make_partner_merge_settling; a conflict left after settling is PartnersConflicted, nothing moved, no state)
-/// and the request's commits after the base are replayed onto it; clean, one op moves the request ref: Rebased with
-/// the new base. Every merge, partner merge and replay alike, first settles its conflicted paths `receipts` matches to
-/// the side it merges onto. A replay with conflicted paths left pauses as join does and answers Plain(Conflicted); the
+/// refused with nothing moved (zone_joined). Anything else (remerged): the partner merge is made from the zone tip
+/// and the sides read (make_partner_merge_settling; a conflict left after settling is PartnersConflicted, nothing
+/// moved, no state) and the request's commits after the base are replayed onto it; clean, one op moves the request
+/// ref: Rebased with the new base. Every merge, partner merge and replay alike, first settles its conflicted paths
+/// `receipts` matches to the side it merges onto. A replay with conflicted paths left pauses as join does and answers Plain(Conflicted); the
 /// state keeps the base the request sits on once resolved: the zone tip with no partners when replayed onto the
 /// unchanged zone, the new merge and its kept partners after a remerge. The completing resolve_on_base hands that base
 /// back, and the state keeps `base` as its base before. Each op that moves the request ref records
@@ -107,26 +106,8 @@ pub fn join_on_base_with_settling(
             (answer, replayed.settled)
         }
         BaseJoinDecision::Remerge => {
-            let merged = make_partner_merge_settling(git, &read.zone_tip, &read.current, receipts)
-                .map_err(JoinRunError::Replay)?;
-            let mut settled = merged.settled;
-            let answer = match merged.answer {
-                PartnerMerge::Conflicted { zone, files } => BaseJoinAnswer::PartnersConflicted { zone, files },
-                PartnerMerge::Merged(new) => {
-                    let replayed =
-                        replayed_step(git, &base.base, request_ref, &request_tip, &new.base, &new, base, receipts)?;
-                    for path in replayed.settled {
-                        if !settled.contains(&path) {
-                            settled.push(path);
-                        }
-                    }
-                    match replayed.answer {
-                        AfterReplayStep::Rebase { from, to } => rebased(git, request_ref, from, to, base, new, actor)?,
-                        AfterReplayStep::Pause(state) => BaseJoinAnswer::Plain(pause(git, folder, state)?),
-                    }
-                }
-            };
-            (answer, settled)
+            let remerged = remerged(git, folder, request_ref, &request_tip, base, &read, actor, receipts)?;
+            (remerged.answer, remerged.settled)
         }
     };
     Ok(Settled { answer: BaseJoinWith { answer, as_zone }, settled })

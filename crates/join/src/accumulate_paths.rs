@@ -1,5 +1,5 @@
-//! accumulate_paths: the conflicted paths of a join over all its rounds. accumulate_paths_tests covers an empty
-//! earlier list, disjoint and overlapping lists, and a repeat within a round.
+//! accumulate_paths: the conflicted or settled receipt paths of a join over all its rounds, merges or steps.
+//! accumulate_paths_tests covers an empty earlier list, disjoint and overlapping lists, and a repeat within a round.
 
 use std::path::PathBuf;
 

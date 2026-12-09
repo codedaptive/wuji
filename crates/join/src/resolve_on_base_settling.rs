@@ -1,6 +1,8 @@
 //! resolve_on_base_settling: resolve_on_base, settling the conflicted receipt paths of its continued replay. It
 //! takes no lock: the caller holds join-<zone> and has run recover.
 //! No unit test: resolve_on_base's header lists the tests of its decisions and the integration cases.
+//! tests/receipts/resolve.rs covers its continued replay with the caller's matcher of each run:
+//! resolve_on_base_settling_uses_current_matcher and resolve_on_base_settling_without_matcher_conflicts.
 
 use crate::after_replay_step::AfterReplayStep;
 use crate::continue_replay::continue_replay;

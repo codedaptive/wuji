@@ -1,7 +1,9 @@
 //! replay_mapped_by_id_settling: replay_mapped_settling for a tip given by commit id, so a commit no ref names can
 //! be replayed and mapped, moving no ref.
 //! No unit test: it only joins check_onto, gitio's rev_parse and replay_fallback over gitio::Git; the ZITs (by_id_*)
-//! in tests/replay_mapped.rs cover it.
+//! in tests/replay_mapped.rs cover it. tests/receipts/mapped.rs covers its settling with a matcher:
+//! replay_mapped_by_id_settling_conflict and replay_mapped_by_id_settling_deduplicates (a path settled by two commits
+//! listed once).
 
 use crate::check_onto::check_onto;
 use crate::receipts::Receipts;

@@ -4,6 +4,7 @@
 //! No unit test: it only composes git reads, replay_settling and one op; release_op_tests, base_values_tests and
 //! op_applied_tests cover its parts, and tests/partner_base/release.rs covers it in a throwaway repository: a release
 //! with and without commits of its own, a conflicted release that moves nothing, and a base with no partners.
+//! tests/receipts/partners.rs (release_partners_settling_takes_zone_receipt) covers its settling with a matcher.
 
 use crate::base_values::base_values;
 use crate::op_applied::op_applied;

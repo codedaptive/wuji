@@ -6,6 +6,7 @@
 //! - a conflict at the first listed commit stops at start, the tip replayed so far, with the rest of the commits
 //!   remaining.
 
+use crate::accumulate_paths::accumulate_paths;
 use crate::map_steps::map_steps;
 use crate::receipts::Receipts;
 use crate::remembering::Remembering;
@@ -35,11 +36,7 @@ pub(crate) fn replay_commits(
     let mut settled = Vec::new();
     let answer = map_steps(start, commits, |running, commit| {
         let step = replay_commit(git, onto, running, commit, remembering, receipts)?;
-        for path in step.settled {
-            if !settled.contains(&path) {
-                settled.push(path);
-            }
-        }
+        settled = accumulate_paths(&settled, &step.settled);
         Ok(step.answer)
     })?;
     Ok(Settled { answer, settled })
