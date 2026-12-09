@@ -1,5 +1,6 @@
 //! The folders zone's integration tests.
 //! index_tree_moves: move_folder with an index tree.
+//! move_held_oplog: a folder move refused by a held oplog lock.
 //! build_output: copy-on-write build output in request folders.
 //! attempts_make, attempts_keep, attempts_drop, attempts_remove, attempts_left, attempts_sweep (fixtures in attempt_support):
 //! the attempt folder lifecycle; attempts_remake, attempts_remake_refusals and the orphan cases: remaking attempts.
@@ -18,6 +19,7 @@ mod repeat;
 mod need;
 mod guards;
 mod move_support;
+mod move_held_oplog;
 mod moves;
 mod index_tree_support;
 mod index_tree_moves;
