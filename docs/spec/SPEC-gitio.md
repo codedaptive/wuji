@@ -275,7 +275,10 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 
 - **Tests for step 2.** ZUTs of gitio's conversions, on ccvcslib answers built in the test. gitio's ZITs that
   prove git's behaviour go when the operation moves: ccvcslib's own tests (`tests/vcs`) now prove it. The callers'
-  tests in folders, snapshot, join, land and cli stay, and prove Wuji works on ccvcslib.
+  tests in folders, snapshot, join, land and cli stay, and prove Wuji works on ccvcslib. An operation added since
+  is the same: it is owed its conversion's ZUT, and a gitio ZIT against real git only for what the question's
+  contract promises and ccvcslib's tests do not yet prove. That ZIT goes as superseded once they do (nested_pins':
+  several pins in order, none, and nothing written, beside q20's one pin from a sub-folder).
 
 ## Step 3: paths on Windows (ADR 0026)
 - **`git_path(path: &Path) -> PathBuf`**: the form of a canonical path that git accepts as an argument. On Windows

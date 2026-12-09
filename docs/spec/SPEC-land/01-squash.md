@@ -19,7 +19,7 @@
   `<name>_settling`, that takes join's `Receipts` and answers join's `Settled<T>`: its own answer and the paths
   settled, each once, in the order first settled. The form without the suffix is that form with a matcher that
   matches nothing, so its answers are as before. Once cli calls the settling forms, the old forms have no caller
-  and are removed.
+  and are removed; the settling forms keep their `_settling` names, which cli calls.
 - The commit: that tree, parent origin, made through gitio commit_with_hooks (below). Message: subject `<zone>: <n> requests`, then a blank line and one line `- <request>: <subject>; <subject>` per request (the subjects of
   the commits in base..source carrying that Wuji-Request trailer, in order, joined by "; "; the dash keeps git
   from reading the lines as a trailer block). read_squash reads the requests back from this form (WO-land-20). Trailers:

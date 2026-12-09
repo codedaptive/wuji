@@ -6,7 +6,8 @@
 expected}` (step 1, ADR 0059). Push on or off (below); a None rule is NoRule before anything is read
 (10-evidence). It is the one entry point cli calls for publish. publish_checked and publish_with_push_checked, the
 entry points before it, which answer a remote away from expected without judging it, have no caller in cli and go as
-dead code. The unchecked publish and publish_with_push are gone.
+dead code, and so does the path that does not judge, which only they take. The unchecked publish and
+publish_with_push are gone.
 - From the landing state: expected = origin_at_start, new = integration.
 - **Evidence** (10-evidence.md, ADR 0031): before step 1, `new` missing a name of the rule's `publish` list, or a
   member squash missing a `land` name, is answered `EvidenceMissing {commit, names}`: nothing pushed, nothing
@@ -31,8 +32,7 @@ dead code. The unchecked publish and publish_with_push are gone.
     refs as step 1 does; the unpushed origin commits are not checked again, since each passed the guard's evidence
     check when the local origin moved onto it. Its push intent is keyed and settled on its lease, `found`: a repeat
     that finds it open closes it Done when the remote contains `new`, else Failed, and a remote still behind needs
-    `catch_up` again. publish-hotfix (11) keeps its path in 0.9.3; its push meets a remote behind or diverged the
-    same way, and the same judging is its next order.
+    `catch_up` again. publish-hotfix judges its remote the same way, with its own `catch_up` (11 "Step 1").
   OriginMoved: fetch the remote branch, one apply_protected op
   fast-forwards the local origin branch to it, back_out, and the answer says to land again. A
   fetched commit lacking a `publish` name of the rule is not taken in: `OriginUnevidenced {found, names}`, with no
@@ -47,8 +47,10 @@ dead code. The unchecked publish and publish_with_push are gone.
   publish closes it with
   close_intent from the push's answer. recover leaves it open.
 - **A push not recorded.** Writing the intent failing is the op log's error, as now: nothing was
-  pushed. Closing it failing after the push answered (a held `oplog` included) is its own answer,
-  `PushNotRecorded {op_id, pushed}`, `pushed` saying whether the remote took `new`. The intent stays open, the
+  pushed. Closing it failing after the push answered (a held `oplog` included) is its own answer, the PublishError
+  arm `PushNotRecorded {op_id, pushed}`, `pushed` saying whether the remote took `new`. It is the answer whenever
+  that close fails, a refused push included: PushRefused, and the judging of a refused push, are not answered
+  then (`pushed` false), since the repeat reads the remote again. The intent stays open, the
   local origin has not moved, and the next publish settles the intent from the remote and finishes (the kill
   case below). cli: exit 5, `the push ran (pushed | refused) but the op log did not record it`, next `ccwuji
   publish`. publish-hotfix's push, which shares the push step, answers the same.

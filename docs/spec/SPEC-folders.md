@@ -144,11 +144,40 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
 - Used by join's rebase, by resolve and after a publish.
 
 ## WO-folders-5: remove, disk, sweeps
-- `remove(git, folder, saved, refused, cap, actor)`: only when its branch is contained in its zone (joined);
-  worktree_remove, branch deleted, snapshot refs swept, as one op. Never removes a folder holding unsaved work: the
-  caller passes snapshot folder_saved_state's `saved` and `refused` and the cap as they are, and remove applies the rule:
-  `saved` false or any refused file is NotRemovedUnsaved, naming the files and the cap. A folder that is
-  gone or unreachable, and the teardown's order: WO-folders-8.
+- `remove(git, folder, saved, refused, cap, receipts, actor)`: only when its branch is joined (below);
+  worktree_remove, branch deleted, snapshot refs swept, as one op. Never removes a folder holding unsaved work
+  (ADR 0070). The caller passes `saved`: whether the folder's tree as snapshot builds it (folder_saved_state's
+  `tree`) equals its branch tip's tree, as status reads saved (SPEC-cli 02). The tree is never compared with the
+  snapshot ref, which remove deletes. The caller also passes folder_saved_state's `refused` and the cap as they
+  are. remove applies the rule: `saved` false or any refused file is NotRemovedUnsaved, naming the files and the
+  cap. So a folder with no snapshot yet (a request that saved nothing), or one whose files a join moved after its
+  last snapshot, is saved when its files equal its branch tip. A folder that is gone or unreachable, and the
+  teardown's order: WO-folders-8.
+- **Joined** (ADR 0070). The branch is joined when its tip is an ancestor of the zone tip, as before. When it is
+  not, because the zone was rewritten under it (after_publish, a squash's new order), it is joined when the zone
+  already holds what the request's own commits change. That is read from git's merge (gitio merge_tree) of the
+  request tip into the zone tip, with merge attributes from the zone tip. The merge starts from the base the
+  request's own commits start at, read as join reads its replay range (SPEC-join WO-join-2): the later of the
+  record's base and merge_base(zone tip, request tip), or merge_base alone when the record's base is not an
+  ancestor of the request tip.
+  - The branch is joined when every conflicted path is a receipt path, and the merge's tree equals the zone tip's
+    at every path that is not one. Anything else is NotJoined, as before, with nothing changed.
+  - `receipts` is the caller's matcher, a predicate on paths, built from the config's `receipts` as join's is
+    (SPEC-join WO-join-1 "Receipts"). folders takes no patterns. A receipt is rewritten by its tool after every
+    move, so the request's own receipts are not work the zone lacks: a later run's receipt replaces them.
+  - No remembered resolution is read. The merge writes tree objects only, and nothing names them.
+  - A request whose lines later work rewrote, or whose added files later work removed, reads as not joined. It is
+    refused, and nothing is lost.
+  - sweep_refs keeps ancestry alone: it runs unasked over every branch, and reads no merge.
+- **Tests** (ADR 0070).
+  - ZUT: the joined decision as data, from the conflicted paths and the paths that differ from the zone tip's tree,
+    against the receipts matcher.
+  - ZIT (folders zone), in a throwaway repository with a receipts matcher for one folder:
+    - a request is joined, then its zone is rewritten under it: the zone's tree on a new commit, with the request's
+      commits not beneath it, and a later commit replacing the request's receipt file. The request is removed, and
+      so is the same request after its folder was deleted by hand (removed as gone);
+    - the same request after a later commit rewrote one of its own lines is NotJoined, with nothing changed;
+    - a request holding a file the zone lacks is NotJoined, with nothing changed.
 - `disk()`: per folder (files, build dir), the store (objects counted once), refs by namespace; what a sweep frees.
 - `sweep_build(idle_days)`: build dirs of folders untouched that long (newest mtime of any file in the folder, build
   dir included).
