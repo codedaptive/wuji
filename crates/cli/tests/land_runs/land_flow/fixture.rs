@@ -128,12 +128,6 @@ impl Landing {
         if self.folder.exists() { state.extend([self.index(), self.bytes()]); }
         state
     }
-    /// observe's state without the op-log bytes (element 1), and beside it the op log's records minus every failed op: a
-    /// refused move logs a failed op, which moved nothing.
-    pub fn observe_without_refused(&self) -> (Vec<Vec<u8>>, Vec<oplog::OpRecord>) {
-        let mut state = self.observe(); state.remove(1);
-        (state, self.f.records_without_refused())
-    }
     pub fn assert_finished(&self, report: &Report, old: &Oid, tip: &Oid) {
         assert_eq!(report.strings("lines")[0], format!("first finished a stopped move: the integration folder {} moved from {old} to {tip}", self.folder.display()));
     }

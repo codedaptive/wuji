@@ -87,12 +87,6 @@ impl Fixture {
     pub fn local(&self) -> Git { Git::new(self.request.clone()) }
     pub fn head(&self) -> Oid { self.git.read_ref(REQUEST).unwrap().unwrap() }
     pub fn records(&self) -> Vec<oplog::OpRecord> { oplog::read_op_log(&self.common).unwrap().records }
-    /// The op log's records with every failed op dropped whole (its Failed record and the Intent it closes): a failed op moved nothing.
-    pub fn records_without_refused(&self) -> Vec<oplog::OpRecord> {
-        let records = self.records();
-        let failed: Vec<String> = records.iter().filter(|r| r.phase == oplog::OpPhase::Failed).map(|r| r.op_id.clone()).collect();
-        records.into_iter().filter(|r| !failed.contains(&r.op_id)).collect()
-    }
     pub fn log(&self) -> Option<Vec<u8>> { fs::read(oplog::oplog_path(&self.common)).ok() }
     pub fn lock_path(&self) -> PathBuf { self.common.join("wuji/locks/join-core.lock") }
     pub fn write(&self, path: &str, bytes: &[u8]) { write(&self.request, path, bytes); }
