@@ -24,6 +24,9 @@ pub struct ZoneReplayPause {
     pub tree: Oid,
     /// The paths left conflicted (ZoneMove::Conflicted's `files`).
     pub files: Vec<PathBuf>,
+    /// Every path resolved in earlier rounds of this replay's resolve, first-seen order; empty in the pause
+    /// after_publish_pausing or after_hotfix_pausing answers.
+    pub resolved: Vec<PathBuf>,
     /// The commits after `commit` still to replay, oldest first.
     pub remaining: Vec<Oid>,
     /// The commits replayed before `commit`, each with the zone commit standing for it, oldest first.

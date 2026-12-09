@@ -39,8 +39,8 @@ fn conflicting_zone_answers_pause_and_writes_it_in_its_worktree() {
     let path = fx.common.join("worktrees/linked/wuji-zone-replay.json");
     assert_eq!(pause_zone_replay(&fx.git, &folder, pause).unwrap(), path);
     let text = format!(concat!("{{\"zone\":\"c\",\"tip\":\"{}\",\"origin\":\"{}\",\"commit\":\"{}\",",
-        "\"replayed_tip\":\"{}\",\"tree\":\"{}\",\"files\":[\"a.txt\"],\"remaining\":[],",
-        "\"mapped\":[],\"deletes\":[],\"writes\":[]}}\n"), tip, origin, tip, origin, pause.tree);
+        "\"replayed_tip\":\"{}\",\"tree\":\"{}\",\"files\":[\"a.txt\"],\"resolved\":[],\"remaining\":[],",
+        "\"mapped\":[],\"deletes\":[],\"writes\":[],\"files_written\":false}}\n"), tip, origin, tip, origin, pause.tree);
     assert_eq!(std::fs::read_to_string(&path).unwrap(), text);
     let mut replacement = pause.clone();
     replacement.zone = "other".into();

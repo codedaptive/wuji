@@ -31,6 +31,7 @@ fn pause(zone: &str) -> ZoneReplayPause {
         replayed_tip: oid(C),
         tree: oid(C),
         files: vec![PathBuf::from("a.txt")],
+        resolved: vec![],
         remaining: vec![],
         mapped: vec![],
         deletes: vec![],

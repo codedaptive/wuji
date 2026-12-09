@@ -1,5 +1,6 @@
 //! paused_replay: a clean replay has no pause; a conflict on the first commit pauses at origin with nothing mapped;
-//! a conflict after mapped commits keeps the mapping, the remaining commits and the record changes handed in.
+//! a conflict after mapped commits keeps the mapping, the remaining commits, and the record changes and resolved
+//! paths handed in.
 
 use super::{paused_replay, ZoneReplayPause};
 use gitio::Oid;
@@ -27,8 +28,8 @@ fn moved(refname: &str, old: Option<&str>, new: &str) -> RefMove {
     RefMove { refname: refname.to_string(), old: old.map(oid), new: oid(new) }
 }
 
-/// One case: its name, the replay, the deletes and writes handed in, and the pause expected.
-type Row = (&'static str, MappedReplay, Vec<RefMove>, Vec<RefMove>, Option<ZoneReplayPause>);
+/// One case: its name, the replay, the deletes, writes and resolved paths handed in, and the pause expected.
+type Row = (&'static str, MappedReplay, Vec<RefMove>, Vec<RefMove>, Vec<PathBuf>, Option<ZoneReplayPause>);
 
 #[test]
 fn paused_replay_answers_the_pause_of_a_conflicted_replay_only() {
@@ -53,11 +54,12 @@ fn paused_replay_answers_the_pause_of_a_conflicted_replay_only() {
         mapped: vec![MappedCommit { source: oid(FIRST), replayed: oid(REPLAYED) }],
     };
     let rows: Vec<Row> = vec![
-        ("clean", MappedReplay { result: ReplayResult::Clean(oid(REPLAYED)), mapped: vec![] }, vec![], vec![], None),
+        ("clean", MappedReplay { result: ReplayResult::Clean(oid(REPLAYED)), mapped: vec![] }, vec![], vec![], vec![], None),
         (
             "conflict on the first commit",
             first_conflicts,
             vec![moved(DELETED, Some(THIRD), ZERO)],
+            vec![],
             vec![],
             Some(ZoneReplayPause {
                 zone: "land".to_string(),
@@ -67,6 +69,7 @@ fn paused_replay_answers_the_pause_of_a_conflicted_replay_only() {
                 replayed_tip: oid(ORIGIN),
                 tree: oid(TREE),
                 files: vec![PathBuf::from("a.txt")],
+                resolved: vec![],
                 remaining: vec![oid(SECOND)],
                 mapped: vec![],
                 deletes: vec![moved(DELETED, Some(THIRD), ZERO)],
@@ -78,6 +81,7 @@ fn paused_replay_answers_the_pause_of_a_conflicted_replay_only() {
             later_conflicts,
             vec![],
             vec![moved(RECORD, None, REPLAYED)],
+            vec![PathBuf::from("r.txt"), PathBuf::from("a.txt")],
             Some(ZoneReplayPause {
                 zone: "land".to_string(),
                 tip: oid(TIP),
@@ -86,6 +90,7 @@ fn paused_replay_answers_the_pause_of_a_conflicted_replay_only() {
                 replayed_tip: oid(REPLAYED),
                 tree: oid(TREE),
                 files: vec![PathBuf::from("a.txt"), PathBuf::from("b/c.txt")],
+                resolved: vec![PathBuf::from("r.txt"), PathBuf::from("a.txt")],
                 remaining: vec![oid(THIRD)],
                 mapped: vec![MappedCommit { source: oid(FIRST), replayed: oid(REPLAYED) }],
                 deletes: vec![],
@@ -93,7 +98,8 @@ fn paused_replay_answers_the_pause_of_a_conflicted_replay_only() {
             }),
         ),
     ];
-    for (name, replay, deletes, writes, expected) in rows {
-        assert_eq!(paused_replay("land", &oid(TIP), &oid(ORIGIN), &replay, deletes, writes), expected, "{name}");
+    for (name, replay, deletes, writes, resolved, expected) in rows {
+        let paused = paused_replay("land", &oid(TIP), &oid(ORIGIN), &replay, deletes, writes, resolved);
+        assert_eq!(paused, expected, "{name}");
     }
 }
