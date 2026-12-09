@@ -16,7 +16,11 @@
     (refused: exit 3, nothing undone), then acts. The target is the same in either order. A refusal or kill after the undo op
     leaves a pending move the detector knows (the undo names the join-rebase it reversed): status reports it
     with next `ccwuji undo`; undo, join, resolve and save finish it first.
-  - undo of a resolve step: the paused join's state restored with the refs.
+  - undo of a resolve step: the paused join's state restored with the refs, and the remembered resolutions that
+    resolve wrote put back with join's call (SPEC-join WO-join-5 "What a resolve records", ADR 0077), so a later
+    join fills nothing from an answer the agent took back. A key written since by a later resolve is left, one line
+    each, `remembered resolution <key> was changed since, so it is kept`. The store is put back after the undo op is
+    written, with the paused join; the repeat that answers already undone runs both again.
     A restore refused after the undo op is written: exit 3, lines `op <X> was undone by op <Y>; the paused join
     was not put back` and the refusal's why, next `ccwuji undo`; the repeat answers already undone and runs the
     restore again, so it finishes once the cause is gone.
