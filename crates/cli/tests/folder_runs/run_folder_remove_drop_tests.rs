@@ -67,6 +67,29 @@ fn drop_joined_saved_matches_remove() {
 }
 
 #[test]
+fn drop_joined_unsaved_keeps_snapshot() {
+    let f = Fixture::new(false);
+    fs::write(f.request.join("src/file"), b"unsaved work\n").unwrap();
+    let out = f.run(&f.repo.path, &["folder", "remove", f.request.to_str().unwrap(), "--drop"]);
+    let report = json::check(out, "folder", 0, "dropped");
+    let fields = report.object("dropped");
+    let field = |key: &str| &fields.iter().find(|(k, _)| k == key).unwrap().1;
+    let Value::Text(root) = field("ref") else { panic!("missing dropped ref") };
+    assert!(root.starts_with("refs/wuji/dropped/core/task/"));
+    assert_eq!(report.strings("lines")[0], format!("dropped core/task: its folder is removed and its work kept at {root}/ (snapshot)"));
+    assert_eq!(field("branch"), &Value::Null);
+    let snapshot = format!("{root}/snapshot");
+    assert_eq!(field("snapshot"), &Value::Text(snapshot.clone()));
+    let commit = f.git.read_ref(&snapshot).unwrap().unwrap();
+    let file = testkit::raw_git(&f.repo.path, &["show", &format!("{commit}:src/file")], &testkit::RawGitOpts::default());
+    assert_eq!(file.stdout, b"unsaved work\n");
+    assert_eq!(f.git.read_ref(BRANCH).unwrap(), None);
+    assert_eq!(f.git.read_ref(&snap()).unwrap(), None);
+    assert_eq!(f.git.read_ref(&format!("{root}/branch")).unwrap(), None);
+    f.assert_clean(&f.request);
+}
+
+#[test]
 fn drop_attempts_remaining_does_not_snapshot() {
     let f = Fixture::new(false);
     f.attempts();
@@ -123,7 +146,7 @@ fn drop_snapshot_cap_refuses_before_snapshot() {
     let report = json::check(f.run(&f.repo.path, &["folder", "remove", f.request.to_str().unwrap(), "--drop"]), "folder", 3, "refused");
     let lines = report.lines();
     assert!(lines.contains("src/oversized"), "{lines}");
-    assert!(lines.contains("16"), "{lines}");
+    assert!(lines.contains("of 16 bytes"), "{lines}");
     assert_eq!(f.git.read_ref(BRANCH).unwrap(), Some(tip));
     assert_eq!(f.git.read_ref(&snap()).unwrap(), None);
     assert_eq!(fs::read(f.request.join("src/oversized")).unwrap(), b"0123456789abcdefX");
