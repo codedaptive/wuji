@@ -5,7 +5,7 @@
 
 use std::path::PathBuf;
 
-use gitio::{GitError, PushRefusal};
+use gitio::{GitError, Oid, PushRefusal};
 use land::BackupError;
 use oplog::{LockError, LockRecord, OpPhase, OpRecord, OpResult, OplogError};
 
@@ -13,6 +13,12 @@ use super::backup_error_report;
 use crate::report::{ExitCode, OutValue, Report};
 
 const BACKUP_REF: &str = "refs/wuji-backup/build-mac-02/heads/zone/cli";
+const A: &str = "1111111111111111111111111111111111111111";
+const B: &str = "2222222222222222222222222222222222222222";
+
+fn oid(hex: &str) -> Oid {
+    Oid::parse(hex).unwrap()
+}
 
 fn record(phase: OpPhase) -> OpRecord {
     OpRecord {
@@ -284,4 +290,31 @@ fn a_held_op_log_lock_is_busy_and_on_backup_says_the_push_may_have_run() {
     for (verb, expected) in rows {
         assert_eq!(backup_error_report(verb, &error(), "origin"), expected, "{verb}");
     }
+}
+
+#[test]
+fn a_protected_ref_is_refused_naming_the_ref_and_its_protector() {
+    let protected = |new: &str| BackupError::Oplog(OplogError::Protected {
+        refname: "refs/heads/main".to_string(),
+        current: Some(oid(A)),
+        new: oid(new),
+        by: "the publish guard".to_string(),
+    });
+    let next = "find what moved refs/heads/main with ccwuji log --ref refs/heads/main, then repeat";
+    let owner = "whoever publishes this repository";
+    assert_eq!(
+        backup_error_report("backup", &protected(B), "origin"),
+        refused(
+            "backup",
+            "refs/heads/main is protected by the publish guard: moving it from \
+             1111111111111111111111111111111111111111 to 2222222222222222222222222222222222222222 is not a \
+             fast-forward, so nothing moved",
+            owner,
+            next,
+        )
+    );
+    assert_eq!(
+        backup_error_report("backup", &protected(&"0".repeat(40)), "origin"),
+        refused("backup", "refs/heads/main is protected by the publish guard: deleting it is refused", owner, next)
+    );
 }

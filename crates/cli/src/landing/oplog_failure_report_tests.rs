@@ -1,9 +1,10 @@
 //! oplog_failure_report: a git failure in the op log names git's args, exit code and first stderr line; a held op
-//! log lock is busy naming its holder; any other op log error is one line.
+//! log lock is busy naming its holder; a protected ref is refused naming the ref, its protector and the move; any
+//! other op log error is one line.
 
 use std::path::PathBuf;
 
-use gitio::GitError;
+use gitio::{GitError, Oid};
 use oplog::{LockError, LockRecord, OplogError};
 
 use super::oplog_failure_report;
@@ -92,4 +93,48 @@ fn a_held_op_log_lock_is_busy_naming_its_holder() {
         }
     );
     assert!(!format!("{report:?}").contains(&error.to_string()));
+}
+
+#[test]
+fn a_protected_ref_is_refused_naming_the_ref_its_protector_and_the_move() {
+    let oid = |hex: &str| Oid::parse(hex).unwrap();
+    let protected = |current: Option<Oid>, new: Oid| OplogError::Protected {
+        refname: "refs/heads/main".to_string(),
+        current,
+        new,
+        by: "the publish guard".to_string(),
+    };
+    let a = "1111111111111111111111111111111111111111";
+    let b = "2222222222222222222222222222222222222222";
+    let rows = [
+        (
+            "a move",
+            protected(Some(oid(a)), oid(b)),
+            "refs/heads/main is protected by the publish guard: moving it from 1111111111111111111111111111111111111111 \
+             to 2222222222222222222222222222222222222222 is not a fast-forward, so nothing moved",
+        ),
+        (
+            "a move from nothing",
+            protected(None, oid(b)),
+            "refs/heads/main is protected by the publish guard: moving it from nothing to \
+             2222222222222222222222222222222222222222 is not a fast-forward, so nothing moved",
+        ),
+        (
+            "a delete",
+            protected(Some(oid(a)), oid(&"0".repeat(40))),
+            "refs/heads/main is protected by the publish guard: deleting it is refused",
+        ),
+    ];
+    for (name, error, line) in rows {
+        let expected = Report {
+            verb: "land".to_string(),
+            exit: ExitCode::Refused,
+            outcome: "refused".to_string(),
+            lines: vec![line.to_string()],
+            owner: Some("whoever publishes this repository".to_string()),
+            next: "find what moved refs/heads/main with ccwuji log --ref refs/heads/main, then repeat".to_string(),
+            fields: Vec::new(),
+        };
+        assert_eq!(oplog_failure_report("land", &error), expected, "{name}");
+    }
 }

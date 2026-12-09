@@ -229,3 +229,29 @@ fn the_verb_given_is_the_reports_verb() {
     let error = SquashError::RefMissing { refname: "refs/heads/main".to_string() };
     assert_eq!(squash_error_report("publish", &error).verb, "publish");
 }
+
+#[test]
+fn a_protected_ref_is_refused_naming_the_ref_and_its_protector() {
+    let protected = |new: &str| SquashError::Oplog(OplogError::Protected {
+        refname: "refs/heads/main".to_string(),
+        current: Some(oid(A)),
+        new: oid(new),
+        by: "the publish guard".to_string(),
+    });
+    let next = "find what moved refs/heads/main with ccwuji log --ref refs/heads/main, then repeat";
+    let owner = "whoever publishes this repository";
+    assert_eq!(
+        squash_error_report("squash", &protected(B)),
+        refused(
+            "refs/heads/main is protected by the publish guard: moving it from \
+             1111111111111111111111111111111111111111 to 2222222222222222222222222222222222222222 is not a \
+             fast-forward, so nothing moved",
+            owner,
+            next,
+        )
+    );
+    assert_eq!(
+        squash_error_report("squash", &protected(&"0".repeat(40))),
+        refused("refs/heads/main is protected by the publish guard: deleting it is refused", owner, next)
+    );
+}

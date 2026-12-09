@@ -1,7 +1,8 @@
 //! The report of a `ccwuji backup` or `ccwuji restore-backup` that land refused, in the cli's own words: land's,
 //! gitio's and oplog's Display texts are never printed; only a host, a refname, the remote, an op id or key, git's
-//! summary of a push refusal it did not classify, and for the Oplog arm's git failure the GitError's args, exit code
-//! and first stderr line, through oplog_failure_report, are.
+//! summary of a push refusal it did not classify, and through oplog_failure_report, for the Oplog arm's git failure
+//! the GitError's args, exit code and first stderr line, and for a protected ref its refname, oids and protector,
+//! are.
 //! An op log lock error is lock_report's report (scoped on backup), which prints oplog's own text only for a lock
 //! error it has no words for (any other lock error).
 
@@ -22,8 +23,8 @@ const RESTORE: &str = "restore-backup";
 ///   ending that the push may have run and a repeat settles its intent, since backup closes its push intent after
 ///   the push and the error does not say whether the open or the close met the lock.
 /// - Every other Oplog: oplog_failure_report; on restore-backup a held op log lock is busy (exit 4, lock_report)
-///   naming its holder; a git failure is exit 5 naming git's args, exit code and first stderr line; any other is
-///   exit 5.
+///   naming its holder; a git failure is exit 5 naming git's args, exit code and first stderr line; a protected ref
+///   is refused (exit 3) naming the ref and its protector; any other is exit 5.
 /// - BadHost: refused; on restore-backup the host named is the owner and the next step names it again; on backup
 ///   this machine's host name is the owner and the next step renames the machine.
 /// - Refused: refused, why the remote refused to move the backup ref; a stale lease is repeated, the other refusals
