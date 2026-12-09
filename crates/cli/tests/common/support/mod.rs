@@ -11,6 +11,10 @@ mod fixture_plain;
 mod fixture_zone;
 mod child_env;
 pub use child_env::CHILD_ENV;
+mod folder_usage;
+// Only folder_runs and guard_runs (guard_path.rs) assert it; the other targets that share this module do not.
+#[allow(unused_imports)]
+pub use folder_usage::FOLDER_USAGE;
 mod pass_testkit_real_git;
 // The kill-shim tests' targets call it (folder_runs, log_restore_runs, status_need_runs, across_kits); the other
 // targets that share this module (guard_runs, land_runs, rename_runs, resolve_runs, save_join_runs, validation) do
