@@ -47,7 +47,7 @@ const VERB: &str = "folder";
 ///    moved from the op's old tip to its new one; outcome already-done (a refused move is keep_move_refused_report's,
 ///    as kept before). A file the snapshot's cap refused does not stop the move: move_folder keeps untracked files,
 ///    so it stays in the folder untouched, as join's finish_pending_move does (the agent verbs finish the same move
-///    through it, its detector find_pending_move reading keep k's op, SPEC-cli 03);
+///    through finish_pending_move, whose detector find_pending_move reads keep k's op, SPEC-cli 03);
 /// 2. the request folder's own work must be saved, with no file the cap refused, else exit 3 and nothing runs;
 /// 3. folders' remake_orphans, before 4; 4. attempts_saved; 5. folders' keep_set_aside, its errors
 ///    not_removed_report's (MoveRefused exit 5); 6. the request folder moved from the request branch's old tip to the

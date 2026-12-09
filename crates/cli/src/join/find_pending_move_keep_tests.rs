@@ -42,14 +42,15 @@ fn done(op_id: &str, kind: &str, reason: &str, moves: Vec<RefMove>) -> ValuedRec
     }
 }
 
-/// A folder-keep op-keep: the request from `from` to `to`, then try/1 deleted from OTHER and try/2 from `to`.
+/// A folder-keep op `op-keep`: the request moves from `from` to `to`, then try/1 is deleted from OTHER and try/2
+/// from `to`.
 fn keep(from: &str, to: &str) -> ValuedRecord {
     let moves = vec![one(REQUEST, from, to), one(TRY_1, OTHER, ZERO), one(TRY_2, to, ZERO)];
     done("op-keep", "folder-keep", "keep 2222222222222222222222222222222222222222 on refs/heads/req/core/task", moves)
 }
 
 #[test]
-fn a_folder_keep_as_last_mover_is_keeps_pending_move() {
+fn a_folder_keep_as_last_mover_is_its_pending_move() {
     let kept = PendingMove {
         request_ref: REQUEST.to_string(),
         old: oid(OLD),
