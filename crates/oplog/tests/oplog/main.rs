@@ -16,6 +16,7 @@ mod old_trailers;
 mod open_marked_intents;
 mod oplog_lock;
 mod protection;
+mod public_appenders;
 mod protected_step;
 mod protected_values;
 mod takeover_guards;

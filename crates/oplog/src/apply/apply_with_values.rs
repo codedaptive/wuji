@@ -20,7 +20,7 @@ use crate::store::{Op, OplogError};
 /// against refs that already moved, and log a stale failure for an op that moved.
 ///
 /// It holds `oplog` from the repeat check through the closing record. A held `oplog` is waited for up to the
-/// bound (decide_oplog_wait), then refused as OplogError::Lock naming the holder, with nothing written.
+/// bound (decide_lock_wait), then refused as OplogError::Lock naming the holder, with nothing written.
 ///
 /// A repeat of a done key returns Repeated, with the done record's own values, before the ref names are
 /// checked. A move whose ref name is empty, holds a NUL, is not a full refs/ name, or that git check-ref-format

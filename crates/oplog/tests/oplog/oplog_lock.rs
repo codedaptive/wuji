@@ -109,6 +109,50 @@ fn a_dead_oplog_holder_is_taken_over_and_logged_before_the_writer() {
     assert_eq!(fs::read_dir(dir).unwrap().count(), 0);
 }
 
+#[cfg(target_os = "macos")]
+struct ClearImmutable(std::path::PathBuf);
+
+#[cfg(target_os = "macos")]
+impl Drop for ClearImmutable {
+    fn drop(&mut self) {
+        let status = std::process::Command::new("chflags").arg("nouchg").arg(&self.0).status();
+        if !std::thread::panicking() {
+            assert!(status.unwrap().success(), "failed to clear immutable flag");
+        }
+    }
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn refused_oplog_take_names_removed_guard_and_writes_nothing() {
+    let f = Fixture::new();
+    let mut first = exiting_child();
+    let mut second = exiting_child();
+    let stale = LockRecord { pid: first.id(), ..holder("stale-oplog") };
+    let guard = LockRecord { pid: second.id(), ..holder("dead-oplog-guard") };
+    assert_ne!(stale.pid, guard.pid);
+    assert!(first.wait().unwrap().success());
+    assert!(second.wait().unwrap().success());
+    assert!(!KillPidProbe.pid_alive(stale.pid));
+    assert!(!KillPidProbe.pid_alive(guard.pid));
+    let path = f.common.join("wuji/locks/oplog.lock");
+    let guard_path = f.common.join("wuji/locks/oplog.lock.takeover");
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    for (file, record) in [(&path, &stale), (&guard_path, &guard)] {
+        fs::write(file, format!("pid={}\nhost={}\nkey={}\nsince={}\n", record.pid, record.host, record.key, record.since)).unwrap();
+    }
+    let _clear = ClearImmutable(path.clone());
+    assert!(std::process::Command::new("chflags").arg("uchg").arg(&path).status().unwrap().success());
+    let error = recover(&f.git, &f.common).unwrap_err();
+    assert!(matches!(&error, OplogError::Lock(LockError::Io { .. })), "{error:?}");
+    assert!(!oplog_path(&f.common).exists());
+    assert!(!guard_path.exists());
+    let text = error.to_string();
+    for part in ["removed dead takeover guards on the way".to_string(), guard.pid.to_string(), guard.host, guard.key, guard.since.to_string()] {
+        assert!(text.contains(&part), "{text:?} lacks {part:?}");
+    }
+}
+
 #[test]
 #[ignore = "subprocess entry point; parent releases the step through stdin"]
 fn held_apply_worker() {

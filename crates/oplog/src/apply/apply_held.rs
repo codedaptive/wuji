@@ -21,7 +21,7 @@ use std::path::Path;
 use gitio::Git;
 
 use super::{check_ref_names, find_done_in, transact_and_close, ApplyOutcome, ValuedOutcome};
-use crate::store::{append_valued_record, intent_record, read_valued_log, Op, OplogError};
+use crate::store::{append_marked_record, intent_record, read_valued_log, Op, OplogError};
 
 /// Runs `op` against the log at `<common>/wuji/oplog.jsonl` and the refs of `git`, writing `values` (the
 /// caller's name/value pairs, in the caller's order) in the intent and the closing record. The caller holds
@@ -49,7 +49,7 @@ pub(crate) fn apply_held(
     }
     check_ref_names(git, &op.moves)?;
     let intent = intent_record(op);
-    append_valued_record(common, &intent, values)?;
+    append_marked_record(common, &intent, values, None)?;
     Ok(ValuedOutcome {
         outcome: transact_and_close(git, common, op, &intent, values)?,
         values: values.to_vec(),

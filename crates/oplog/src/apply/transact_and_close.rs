@@ -18,7 +18,7 @@ use std::path::Path;
 use gitio::{Git, UpdateRefsOutcome};
 
 use super::{close_after_update, op_label, ref_updates, ApplyOutcome};
-use crate::store::{append_valued_record, read_ref_value, unix_now, Op, OpRecord, OplogError};
+use crate::store::{append_marked_record, read_ref_value, unix_now, Op, OpRecord, OplogError};
 
 /// Runs `op`'s moves as one transaction and appends the record closing `intent` (already in the log at
 /// `<common>/wuji/oplog.jsonl`), writing `values` in it: Done when the transaction applied, Failed naming the
@@ -49,7 +49,7 @@ pub(crate) fn transact_and_close(
         UpdateRefsOutcome::Stale { refname } => read_ref_value(git, refname)?,
     };
     let closed = close_after_update(intent, &outcome, actual, unix_now());
-    append_valued_record(common, &closed, values)?;
+    append_marked_record(common, &closed, values, None)?;
     Ok(match outcome {
         UpdateRefsOutcome::Updated => ApplyOutcome::Done(closed),
         UpdateRefsOutcome::Stale { .. } => ApplyOutcome::Failed(closed),

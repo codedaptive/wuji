@@ -1,5 +1,6 @@
 //! Refusal texts: each test checks its variant names the holder (pid, host, key, since), path, zone or
-//! reason it carries, and the action it tells the reader to take.
+//! reason it carries, and the action it tells the reader to take; one test checks that a refusal names the takeover
+//! guards it removed.
 
 use std::path::PathBuf;
 
@@ -18,6 +19,36 @@ fn assert_names_holder(text: &str, path: &str) {
     for part in ["4242", "build-mac", "join:zone-a", "1763030400", path] {
         assert!(text.contains(part), "{text:?} lacks {part:?}");
     }
+}
+
+#[test]
+fn lock_error_display_names_removed_guards() {
+    let first = LockRecord { pid: 7, host: "build-mac".into(), key: "dead-one".into(), since: 11 };
+    let second = LockRecord { pid: 8, host: "build-mac".into(), key: "dead-two".into(), since: 12 };
+    let path = PathBuf::from("/repo/.git/wuji/locks/oplog.lock");
+    let cases = [
+        (LockError::Held { path: path.clone(), holder: holder(), removed_guards: vec![first.clone(), second] },
+         Some("/repo/.git/wuji/locks/oplog.lock is held by pid 4242 on host build-mac for op join:zone-a since 1763030400 (unix seconds); wait for it to finish; removed dead takeover guards on the way: pid 7 on host build-mac for op dead-one since 11 (unix seconds), pid 8 on host build-mac for op dead-two since 12 (unix seconds)")),
+        (LockError::Contended { path: path.clone(), removed_guards: vec![first.clone()] },
+         Some("/repo/.git/wuji/locks/oplog.lock changed hands repeatedly while acquiring; try again; removed dead takeover guards on the way: pid 7 on host build-mac for op dead-one since 11 (unix seconds)")),
+        (LockError::TakeoverInProgress { path: path.clone(), holder: holder(), removed_guards: vec![first.clone()] }, None),
+        (LockError::Malformed { path: Some(path.clone()), reason: "bad record".into(), removed_guards: vec![first.clone()] }, None),
+        (LockError::Io { path: path.clone(), source: std::io::Error::new(std::io::ErrorKind::PermissionDenied, "denied"), removed_guards: vec![first] }, None),
+        (LockError::Held { path, holder: holder(), removed_guards: Vec::new() },
+         Some("/repo/.git/wuji/locks/oplog.lock is held by pid 4242 on host build-mac for op join:zone-a since 1763030400 (unix seconds); wait for it to finish")),
+    ];
+    let mut failures = Vec::new();
+    for (index, (error, expected)) in cases.into_iter().enumerate() {
+        let text = error.to_string();
+        if let Some(expected) = expected {
+            if text != expected { failures.push(format!("row {index}: {text:?} != {expected:?}")); }
+        } else {
+            for part in ["removed dead takeover guards on the way: ", "pid 7", "host build-mac", "op dead-one", "since 11"] {
+                if !text.contains(part) { failures.push(format!("row {index}: {text:?} lacks {part:?}")); }
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 #[test]

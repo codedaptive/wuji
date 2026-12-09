@@ -1,4 +1,6 @@
-//! How a lock refusal reads: every refusal names its holder, path, zone or reason, and says what to do.
+//! How a lock refusal reads: every refusal names its holder, path, zone or reason, and says what to do; a refusal
+//! that removed dead takeover guards on the way also names each one, since a refused take of `oplog` cannot log
+//! them (SPEC-oplog WO-oplog-5).
 
 use std::fmt;
 
@@ -12,22 +14,34 @@ fn holder_text(holder: &LockRecord) -> String {
     )
 }
 
+/// "; removed dead takeover guards on the way: G1, G2": each guard removed, in order, as holder_text names it;
+/// empty when none was removed, so a refusal that removed none reads as it always has.
+fn removed_text(removed_guards: &[LockRecord]) -> String {
+    if removed_guards.is_empty() {
+        return String::new();
+    }
+    let guards: Vec<String> = removed_guards.iter().map(holder_text).collect();
+    format!("; removed dead takeover guards on the way: {}", guards.join(", "))
+}
+
 impl fmt::Display for LockError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            LockError::Held { path, holder, .. } => write!(
+            LockError::Held { path, holder, removed_guards } => write!(
                 f,
-                "{} is held by {}; wait for it to finish",
-                path.display(),
-                holder_text(holder)
-            ),
-            LockError::TakeoverInProgress { path, holder, .. } => write!(
-                f,
-                "takeover guard {} is held by {}: a takeover is running or crashed; \
-                 if no takeover is running, remove {} by hand",
+                "{} is held by {}; wait for it to finish{}",
                 path.display(),
                 holder_text(holder),
-                path.display()
+                removed_text(removed_guards)
+            ),
+            LockError::TakeoverInProgress { path, holder, removed_guards } => write!(
+                f,
+                "takeover guard {} is held by {}: a takeover is running or crashed; \
+                 if no takeover is running, remove {} by hand{}",
+                path.display(),
+                holder_text(holder),
+                path.display(),
+                removed_text(removed_guards)
             ),
             LockError::NotOurs {
                 path,
@@ -41,10 +55,11 @@ impl fmt::Display for LockError {
             LockError::NotOurs { path, holder: None } => {
                 write!(f, "{} is not ours to release: no lock file, so nothing to release", path.display())
             }
-            LockError::Contended { path, .. } => write!(
+            LockError::Contended { path, removed_guards } => write!(
                 f,
-                "{} changed hands repeatedly while acquiring; try again",
-                path.display()
+                "{} changed hands repeatedly while acquiring; try again{}",
+                path.display(),
+                removed_text(removed_guards)
             ),
             LockError::BadName(zone) => write!(
                 f,
@@ -55,23 +70,27 @@ impl fmt::Display for LockError {
             LockError::Malformed {
                 path: Some(path),
                 reason,
-                ..
+                removed_guards,
             } => write!(
                 f,
-                "{} is not a lock record ({reason}); check no Wuji process holds it, then remove it by hand",
-                path.display()
+                "{} is not a lock record ({reason}); check no Wuji process holds it, then remove it by hand{}",
+                path.display(),
+                removed_text(removed_guards)
             ),
-            LockError::Malformed { path: None, reason, .. } => {
-                write!(f, "lock record is malformed: {reason}; Wuji did not write this text, so check what did")
-            }
+            LockError::Malformed { path: None, reason, removed_guards } => write!(
+                f,
+                "lock record is malformed: {reason}; Wuji did not write this text, so check what did{}",
+                removed_text(removed_guards)
+            ),
             LockError::HostUnknown(reason) => write!(
                 f,
                 "cannot read this host's name: {reason}; check that `hostname` runs on this machine"
             ),
-            LockError::Io { path, source, .. } => write!(
+            LockError::Io { path, source, removed_guards } => write!(
                 f,
-                "{}: {source}; check that path's folder and its permissions, then run again",
-                path.display()
+                "{}: {source}; check that path's folder and its permissions, then run again{}",
+                path.display(),
+                removed_text(removed_guards)
             ),
         }
     }

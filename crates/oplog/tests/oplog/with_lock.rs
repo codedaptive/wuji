@@ -1,9 +1,9 @@
-//! Public with_lock joins real PID probes, lock files, oplog durability and work; each takeover
+//! Public with_lock and with_lock_waiting join real PID probes, lock files, oplog durability and work; each takeover
 //! guard the acquire removed, on success or refusal, is logged as an op.
 use crate::support::{exiting_child, refs, Fixture};
 use oplog::{acquire_lock, decode_lock_record, host_name, oplog_path, read_op_log,
-    release_lock, with_lock, HeldLockError, KillPidProbe, LockError, LockName, LockRecord, OpPhase, OpResult, PidProbe};
-use std::{cell::Cell, fs, path::{Path, PathBuf}, sync::atomic::{AtomicBool, Ordering}};
+    release_lock, with_lock, with_lock_waiting, HeldLockError, KillPidProbe, LockError, LockName, LockRecord, OpPhase, OpResult, PidProbe};
+use std::{cell::Cell, fs, path::{Path, PathBuf}, sync::{atomic::{AtomicBool, AtomicUsize, Ordering}, mpsc, Mutex}, time::{Duration, Instant}};
 
 #[test]
 fn work_observes_the_named_lock_and_success_or_work_error_always_releases_it() {
@@ -34,6 +34,68 @@ fn work_observes_the_named_lock_and_success_or_work_error_always_releases_it() {
             let after = acquire_lock(&f.common, &name, &record(std::process::id(), "reacquire"), &KillPidProbe).unwrap();
             release_lock(&after).unwrap();
         }
+    }
+}
+
+#[test]
+fn folders_waits_for_live_holder_then_runs_and_releases() {
+    for custom_wait in [false, true] {
+        let f = Fixture::new();
+        let held = acquire_lock(&f.common, &LockName::Folders, &record(std::process::id(), "first-holder"), &KillPidProbe).unwrap();
+        let (tx, rx) = mpsc::channel();
+        let (result, called) = std::thread::scope(|scope| {
+            let (git, common, path) = (&f.git, &f.common, &held.path);
+            let waiter = scope.spawn(move || {
+                let probe = SignallingProbe { holder_pid: std::process::id(), signal: Mutex::new(Some(tx)) };
+                let called = Cell::new(0);
+                let work = || {
+                    called.set(called.get() + 1);
+                    assert_eq!(decode_lock_record(&fs::read_to_string(path).unwrap()).unwrap().key, "waiter");
+                    Ok::<_, ()>("work value")
+                };
+                let result = if custom_wait {
+                    with_lock_waiting(git, common, &LockName::Folders, "waiter", Duration::from_secs(30), &probe, work)
+                } else {
+                    with_lock(git, common, &LockName::Folders, "waiter", &probe, work)
+                };
+                (result, called.get())
+            });
+            rx.recv().unwrap();
+            release_lock(&held).unwrap();
+            waiter.join().unwrap()
+        });
+        assert!(matches!(result, Ok("work value")), "custom_wait={custom_wait}: {result:?}");
+        assert_eq!(called, 1);
+        assert!(!held.path.exists());
+        assert!(!oplog_path(&f.common).exists());
+    }
+}
+
+#[test]
+fn folders_waits_or_land_refuses_with_live_holder() {
+    for (name, bound, waits) in [(LockName::Folders, Duration::from_millis(200), true), (LockName::Land, Duration::from_secs(30), false)] {
+        let f = Fixture::new();
+        let held = acquire_lock(&f.common, &name, &record(std::process::id(), "first-holder"), &KillPidProbe).unwrap();
+        let bytes = fs::read(&held.path).unwrap();
+        let called = Cell::new(false);
+        let probe = CountingProbe { holder_pid: std::process::id(), calls: AtomicUsize::new(0) };
+        let start = Instant::now();
+        let result = with_lock_waiting(&f.git, &f.common, &name, "waiter", bound, &probe, || {
+            called.set(true); Ok::<_, ()>(())
+        });
+        if waits {
+            assert!(start.elapsed() >= bound);
+            let calls = probe.calls.load(Ordering::SeqCst);
+            assert!((2..=50).contains(&calls), "expected 2 to 50 holder checks, got {calls}");
+        } else { assert_eq!(probe.calls.load(Ordering::SeqCst), 1); }
+        match result {
+            Err(HeldLockError::Lock(LockError::Held { path, holder, .. })) => { assert_eq!(path, held.path); assert_eq!(holder, held.record); }
+            other => panic!("expected held-lock error, got {other:?}"),
+        }
+        assert!(!called.get());
+        assert_eq!(fs::read(&held.path).unwrap(), bytes);
+        assert!(!oplog_path(&f.common).exists());
+        release_lock(&held).unwrap();
     }
 }
 
@@ -164,6 +226,23 @@ fn assert_pair(records: &[oplog::OpRecord], kind: &str, key: &str) {
     assert!(records.iter().all(|r| r.kind == kind && r.key == key && r.moves.is_empty()));
     assert_eq!(records[1].result, Some(OpResult::Moved));
     assert_eq!(records[1].actor, format!("{}@{}", std::process::id(), host_name().unwrap()));
+}
+struct CountingProbe { holder_pid: u32, calls: AtomicUsize }
+impl PidProbe for CountingProbe {
+    fn pid_alive(&self, pid: u32) -> bool {
+        if pid == self.holder_pid { self.calls.fetch_add(1, Ordering::SeqCst); }
+        KillPidProbe.pid_alive(pid)
+    }
+}
+struct SignallingProbe { holder_pid: u32, signal: Mutex<Option<mpsc::Sender<()>>> }
+impl PidProbe for SignallingProbe {
+    fn pid_alive(&self, pid: u32) -> bool {
+        let alive = KillPidProbe.pid_alive(pid);
+        if alive && pid == self.holder_pid {
+            if let Some(tx) = self.signal.lock().unwrap().take() { tx.send(()).unwrap(); }
+        }
+        alive
+    }
 }
 struct ReplacingProbe { guard_pid: u32, path: PathBuf, replacement: LockRecord, replaced: AtomicBool }
 impl PidProbe for ReplacingProbe {

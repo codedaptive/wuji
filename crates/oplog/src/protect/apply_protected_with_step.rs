@@ -23,7 +23,7 @@ use crate::apply::{
     check_ref_moves, check_ref_names, find_done_in, hold_oplog, transact_and_close, ApplyOutcome, ValuedOutcome,
 };
 use crate::store::{
-    append_valued_record, close_record, intent_record, read_valued_log, unix_now, Op, OpPhase, OpResult, OplogError,
+    append_marked_record, close_record, intent_record, read_valued_log, unix_now, Op, OpPhase, OpResult, OplogError,
 };
 
 /// Runs `op` as apply_protected_with_values runs it, writing `values` in the intent, the done or failed record and
@@ -66,12 +66,12 @@ pub fn apply_protected_with_step(
         check_protected_moves(git, &op.moves, protected)?;
         check_ref_names(git, &op.moves)?;
         let intent = intent_record(op);
-        append_valued_record(common, &intent, values)?;
+        append_marked_record(common, &intent, values, None)?;
         if let Err(e) = step() {
             let why = OpResult::StepRefused { why: e.to_string() };
             let closed = close_record(&intent, OpPhase::Failed, why, unix_now());
             // The step's error wins over a failure to log its closing record; recover closes the open intent.
-            let _ = append_valued_record(common, &closed, values);
+            let _ = append_marked_record(common, &closed, values, None);
             return Err(e);
         }
         Ok(ValuedOutcome {

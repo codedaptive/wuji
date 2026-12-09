@@ -1,8 +1,6 @@
 //! The op log store: the record types, their one-line JSON form, and reading and appending the log file
 //! `<common>/wuji/oplog.jsonl`.
 
-mod append_op_record;
-mod append_valued_record;
 mod close_record;
 mod decode_op_result;
 mod decode_op_values;
@@ -94,8 +92,6 @@ mod write_json_string_tests;
 #[cfg(test)]
 mod zero_oid_like_tests;
 
-pub use append_op_record::append_op_record;
-pub use append_valued_record::append_valued_record;
 pub use close_record::close_record;
 pub use intent_record::intent_record;
 pub use json_error::JsonError;

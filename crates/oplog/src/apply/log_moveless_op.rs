@@ -10,7 +10,7 @@ use std::path::Path;
 use gitio::UpdateRefsOutcome;
 
 use super::{close_after_update, find_done_in};
-use crate::store::{append_valued_record, intent_record, read_valued_log, unix_now, Op, OplogError};
+use crate::store::{append_marked_record, intent_record, read_valued_log, unix_now, Op, OplogError};
 
 /// Appends `op`'s intent, then the done record an applied transaction would close it with, both with no values.
 /// A key the log already has a done record for writes nothing, as apply's repeat check does. The caller holds
@@ -21,7 +21,7 @@ pub(crate) fn log_moveless_op(common: &Path, op: &Op) -> Result<(), OplogError> 
         return Ok(());
     }
     let intent = intent_record(op);
-    append_valued_record(common, &intent, &[])?;
+    append_marked_record(common, &intent, &[], None)?;
     let done = close_after_update(&intent, &UpdateRefsOutcome::Updated, None, unix_now());
-    append_valued_record(common, &done, &[])
+    append_marked_record(common, &done, &[], None)
 }

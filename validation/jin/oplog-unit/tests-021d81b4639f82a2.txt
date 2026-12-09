@@ -48,6 +48,7 @@ apply::ref_updates_tests::moves_become_updates_in_order_as_given
 apply::ref_updates_tests::no_moves_give_no_updates
 apply::takeover_op_tests::a_takeover_gives_the_logged_op
 apply::takeover_op_tests::no_takeover_gives_no_op
+apply::with_lock_tests::with_lock_tests_default_folders_wait_is_120_seconds
 change_id::change_id_as_str_tests::gives_the_text
 change_id::change_id_display_tests::prints_the_32_chars
 change_id::change_id_error_display_tests::malformed_names_text_and_reason
@@ -89,7 +90,7 @@ locks::decide_lock_staleness_tests::other_host_dead_pid_is_held
 locks::decide_lock_staleness_tests::other_host_live_pid_is_held
 locks::decide_lock_staleness_tests::same_host_dead_pid_is_stale
 locks::decide_lock_staleness_tests::same_host_live_pid_is_held
-locks::decide_oplog_wait_tests::busy_lock_is_retried_under_ten_seconds_and_everything_else_refused
+locks::decide_lock_wait_tests::busy_lock_is_retried_under_its_names_bound_and_everything_else_refused
 locks::decode_lock_record_tests::decodes_literal
 locks::decode_lock_record_tests::refuses_malformed_text
 locks::decode_lock_record_tests::round_trips_many_records
@@ -106,6 +107,7 @@ locks::lock_error_display_tests::contended_names_path_and_says_try_again
 locks::lock_error_display_tests::held_names_holder_path_and_says_wait
 locks::lock_error_display_tests::host_unknown_names_the_reason
 locks::lock_error_display_tests::io_names_path_and_cause
+locks::lock_error_display_tests::lock_error_display_names_removed_guards
 locks::lock_error_display_tests::malformed_names_path_and_reason
 locks::lock_error_display_tests::malformed_without_path_names_reason
 locks::lock_error_display_tests::not_ours_with_holder_names_holder
