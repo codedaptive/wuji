@@ -11,9 +11,12 @@ minutes; moot-sized runs only when Bob says.
   `git update-ref` the guard must refuse, a push to origin from a second clone) and to read state.
 - Every step makes its own throwaway repositories under a temp dir and removes them: a working repo, a bare
   repository as the remote `origin`, and a second clone of the remote for "someone else". Never a real team's repo.
-- Every git the tests and the drive run gets `GIT_CONFIG_GLOBAL=/dev/null` and `GIT_CONFIG_NOSYSTEM=1`, so no
-  global or system git config reaches it (land's finding: a global core.hooksPath leaks in): make exports both for
-  every target, and the drive sets them again on the children it starts with a cleared environment.
+- Every git the tests and the drive run gets `GIT_CONFIG_GLOBAL=/dev/null`, `GIT_CONFIG_NOSYSTEM=1` and
+  `GIT_ATTR_NOSYSTEM=1`, so no global or system git config, and no system attributes file, reaches it (land's
+  finding: a global core.hooksPath leaks in; a system attributes file would bring merge rules no test wrote): make
+  exports the three for every target, and the drive sets them again on the children it starts with a cleared
+  environment. Wuji itself still reads the system attributes file in its merges (SPEC-gitio WO-gitio-2, ADR 0052);
+  only the tests shut it out.
 - Kills use the testkit crate's PATH kill shim (`write_git_path_kill_shim`, at a ref update; first on the PATH of
   `ccwuji`, before the drive's own PATH) and `run_with_kill_gate`: a real SIGKILL of the Wuji process, reaped before
   the next command; no timers, no product hook, no Wuji environment variable.

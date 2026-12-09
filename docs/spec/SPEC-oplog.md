@@ -59,7 +59,11 @@ Depends on gitio only.
 - Remote intents (WO-oplog-13): a separate entry point opens an intent for a move on a remote
   (op, remote name): the intent record is marked with the remote and written with no local transaction. Op,
   RefMove and apply are unchanged. recover leaves a remote intent open: not read, not closed, not foreign.
-  `close_intent(op_id, Done | Failed{refs})` lets the caller who read the remote close it, once.
+  `close_intent(op_id, Done | Failed{refs})` lets the caller who read the remote close it, once: Done as done
+  (Moved), Failed as failed, `not-moved` naming each given ref with the value the caller read there (None:
+  absent). Only the caller read the remote, so what a close means is the caller's to say: a push to a remote need
+  not be all-or-nothing, so a failed close can follow moves of the op that did reach it, the refs it does not
+  name (a backup's, SPEC-land 08). Unlike recover's failed record, it does not say that nothing moved.
 - Each record is one write(). A torn line (JSON or UTF-8 cut short by a kill mid-write) is skipped wherever it
   is: the next append starts on a line of its own, so a torn tail can end up mid-file. recover lists each one. Any
   other unreadable line is refused by every reader that reads it. recover and history read the whole log, so a
@@ -82,7 +86,10 @@ Depends on gitio only.
   deadlocks with `join-<zone>`, `land`, `rename` or `folders`. Readers take no lock: history, open_intent and the
   guard hook, which runs inside apply's transaction while apply holds `oplog`, never run recover and never take
   it. A held `oplog` is waited for, as a short bounded retry (its bound the oplog lane's), and only past that bound
-  refused as any held lock is; a dead holder is taken over as WO-oplog-3 says.
+  refused as any held lock is; a dead holder is taken over as WO-oplog-3 says. recover takes it also on a store
+  with no log yet, so it makes the store's locks folder, as taking any lock does (WO-oplog-3), and writes nothing
+  else. Every verb runs the rename's folder step before recover ("The rename's move"), so this never makes
+  `<git-common-dir>/wuji/` beside an old `mortar/`.
 - Reading: `history(filter by ref | key | actor)`.
 - Lock takeovers: WO-oplog-3's acquire returns the previous holder; this order writes the takeover as an op
   (kind `lock-takeover`, actor = the new holder, reason naming the old pid, host and key).
@@ -112,8 +119,8 @@ Depends on gitio only.
   `WUJI_FOLDERS_WAIT_SECS` (whole seconds; unset, 120; 0 refuses at once, as before; a value that is not a whole
   number is unset). So a test passes its own bound, or sets the variable on the binary it runs; no library reads
   the environment for it. The change is additive, so no caller has to move with oplog: `with_lock` keeps its
-  form and waits the default 120 seconds for `folders`, and a waiting form beside it takes the caller's bound
-  (Orc #11152). A verb holding `join-<zone>` that waits on `folders` (need, a request folder's make)
+  form and waits the default 120 seconds for `folders`, and a waiting form beside it takes the caller's bound.
+  A verb holding `join-<zone>` that waits on `folders` (need, a request folder's make)
   keeps `join-<zone>` through the wait, and other takers of it refuse at once as before.
 - **One lock, one file, whatever the spelling** (ADR 0046). A lock
   is keyed on its file's real identity, never on a path's text. Each lock is one file in the store's own locks
@@ -147,7 +154,8 @@ Depends on gitio only.
   cannot log them, since logging needs that lock: its refusal names each removed guard in its text, and nothing
   is written. When a take of another lock removed guards and is then refused because a live holder has it, and
   `oplog` cannot be taken to log the removals, that lock's refusal is the answer (exit 4, naming its live holder
-  and since when), its text naming each removed guard; nothing is written (Orc #11224).
+  and since when), its text naming each removed guard; nothing is written. Those are the guards its own take
+  removed, then any the refused take of `oplog` removed, each list in its order, so no removed guard goes unnamed.
 
 ## WO-oplog-4: change IDs and trailers
 - Change ID: 128 random bits, written as 32 chars of `k`..`z` (jj's alphabet, cannot be mistaken for a hex hash).

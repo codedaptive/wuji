@@ -21,7 +21,7 @@ NoRule before anything is read (10-evidence). The unchecked publish and publish_
   - `found` neither contains expected nor is behind it: RemoteDiverged {found, expected}. Nothing is pushed,
     fetched or moved, and there is no back_out. Which line stands is a person's call: Wuji moves origin only
     forward and pushes only under its own intent.
-  - The details (land #11204). To judge `found`, publish may fetch it into its private `refs/wuji/fetched`; that
+  - The details. To judge `found`, publish may fetch it into its private `refs/wuji/fetched`; that
     moves neither origin nor integration. A remote with no origin branch is RemoteBehind with `found` absent
     ("the remote has no <branch>"); `catch_up` then creates it, leasing at absent. `catch_up` carries the evidence
     refs as step 1 does; the unpushed origin commits are not checked again, since each passed the guard's evidence
@@ -43,7 +43,7 @@ NoRule before anything is read (10-evidence). The unchecked publish and publish_
 - The push runs inside a remote intent opened through oplog's remote-intent entry point (WO-oplog-13);
   publish closes it with
   close_intent from the push's answer. recover leaves it open.
-- **A push not recorded** (Orc #11217). Writing the intent failing is the op log's error, as now: nothing was
+- **A push not recorded.** Writing the intent failing is the op log's error, as now: nothing was
   pushed. Closing it failing after the push answered (a held `oplog` included) is its own answer,
   `PushNotRecorded {op_id, pushed}`, `pushed` saying whether the remote took `new`. The intent stays open, the
   local origin has not moved, and the next publish settles the intent from the remote and finishes (the kill

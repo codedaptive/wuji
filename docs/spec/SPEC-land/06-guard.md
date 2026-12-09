@@ -16,18 +16,25 @@ binary; the decision is a pure function in land.
   install runs in) that has a git hook's name, each the same one line `ccwuji guard-hook <name>`; these count as
   Wuji's own. A chain that resolves to the hooks dir itself is refused. With a chain, `guard-hook <name>` decides
   as before for Wuji's two; on allow, and for any other name at once, it runs `<chain>/<name>` when that file is
-  there and git would run it, resolved against the top of the worktree the hook runs in, with the same arguments
-  and the same input bytes, its output passed through, and exits with its exit code. On refuse it runs nothing.
+  there and git would run it, resolved against the top of the worktree the hook runs in (with no worktree, the git
+  dir: below), with the same arguments and the same input bytes, its output passed through, and exits with its
+  exit code. On refuse it runs nothing.
   No file there: exit 0, as before. guard_status names the chain and each chain file with no hook of Wuji's to
   run it (added since install; next: `ccwuji guard install` again).
   So a repository with its own hooks keeps them under the guard: its hooks folder moves to its own place (the
   foreign hook's refusal next says so), core.hooksPath is set to a folder every worktree shares, and install is
   given the old folder as its chain. A worktree's own config that sets core.hooksPath is setup's to remove.
-  - A git hook's name is one of githooks(5)'s, a fixed list in land. guard.json keeps the chain as written; it is
-    resolved against the worktree the command or the hook runs in. Git would run a file that is a regular file, or
-    a symlink to one, with an exec bit; on Windows any such file. The chain is the hooks dir itself when their
-    canonical paths are equal. A chain `pre-push` or `reference-transaction` needs no hook of its own: Wuji's runs
-    it after allowing (land #11150).
+  - A git hook's name is one of githooks(5)'s, a fixed list in land. guard.json keeps the chain as written. An
+    absolute chain is used as it is, and nothing is read to resolve it. A relative one is resolved against the top
+    of the worktree the command or the hook runs in. A hook that runs with no worktree (a bare repository, as for
+    every ref transaction run in a bare store itself) resolves it against the git dir instead, the store: git runs
+    the hook there and reads a relative core.hooksPath against it (githooks(5); git 2.56 answers `rev-parse
+    --show-toplevel` there with "this operation must be run in a work tree"). That holds wherever git was started:
+    the chain never follows the caller's folder, as git's own lookup does when it is given `--git-dir` from another
+    folder. Any other failure to read the top, or the git dir, is a Git failure (exit 5). Git would run a file that
+    is a regular file, or a symlink to one, with an exec bit; on Windows any such file. The chain is the hooks dir
+    itself when their canonical paths are equal. A chain `pre-push` or `reference-transaction` needs no hook of its
+    own: Wuji's runs it after allowing.
 - The script Wuji wrote before the rename (`exec mortar guard-hook <name>` after `#!/bin/sh`, exactly) counts as
   Wuji's own: guard_install replaces it. land also gives the rename's hook step (SPEC-oplog "The rename's move",
   step 2): each hook in the store's hooks dir whose text is exactly that old script is rewritten to the new one, and
@@ -125,4 +132,7 @@ packed-refs does not hold are still refused. RIT (Nagatha): with the guard insta
 against integration and origin are refused with nothing moved; land and publish pass; a foreign hook is not
 overwritten; a relative core.hooksPath is refused with nothing written; with an absolute core.hooksPath installed
 from one worktree, a direct update-ref on integration from another linked worktree is refused; `git pack-refs
---all` passes and every guarded and evidence ref resolves as before.
+--all` passes and every guarded and evidence ref resolves as before. cli's guard_runs (ADR 0057): in a bare
+repository with the guard and a relative chain, an update-ref the guard allows, run in the store, exits 0 with
+nothing run when the git dir holds no such file, and runs the file when it does; with an absolute chain the same
+move runs that file.
