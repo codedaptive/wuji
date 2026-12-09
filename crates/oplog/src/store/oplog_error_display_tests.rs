@@ -1,11 +1,12 @@
 //! Refusal texts: each variant says what to do (a Protected delete and an EvidenceRecord refusal do not) and
-//! names its line, path, op or refs where it has one.
+//! names its line, path, op, refs or lock holder where it has one.
 
 use std::path::PathBuf;
 
 use gitio::{GitError, Oid};
 
 use super::{OplogError, RefMove};
+use crate::locks::{LockError, LockRecord};
 
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()
@@ -232,6 +233,25 @@ fn not_open_names_the_op_and_says_find_it_in_the_log_file() {
         "cannot close op op-9: it has no open intent in the op log (never written, or already closed); nothing \
          was written; in wuji/oplog.jsonl, find the intent line that no later done or failed line closes and \
          use its op_id"
+    );
+}
+
+#[test]
+fn lock_names_the_holder_and_since_and_says_wait() {
+    let err = OplogError::Lock(LockError::Held {
+        path: PathBuf::from("/repo/.git/wuji/locks/oplog.lock"),
+        holder: LockRecord {
+            pid: 4242,
+            host: "build-1".to_string(),
+            key: "land:zone-a".to_string(),
+            since: 1_700_000_000,
+        },
+        removed_guards: Vec::new(),
+    });
+    assert_eq!(
+        err.to_string(),
+        "the op log's lock: /repo/.git/wuji/locks/oplog.lock is held by pid 4242 on host build-1 for op land:zone-a \
+         since 1700000000 (unix seconds); wait for it to finish"
     );
 }
 

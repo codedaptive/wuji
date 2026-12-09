@@ -89,6 +89,7 @@ locks::decide_lock_staleness_tests::other_host_dead_pid_is_held
 locks::decide_lock_staleness_tests::other_host_live_pid_is_held
 locks::decide_lock_staleness_tests::same_host_dead_pid_is_stale
 locks::decide_lock_staleness_tests::same_host_live_pid_is_held
+locks::decide_oplog_wait_tests::busy_lock_is_retried_under_ten_seconds_and_everything_else_refused
 locks::decode_lock_record_tests::decodes_literal
 locks::decode_lock_record_tests::refuses_malformed_text
 locks::decode_lock_record_tests::round_trips_many_records
@@ -126,6 +127,7 @@ locks::lock_file_name_tests::join_accepts_exactly_100_bytes
 locks::lock_file_name_tests::join_is_join_zone_lock
 locks::lock_file_name_tests::join_refuses_bad_zones
 locks::lock_file_name_tests::land_is_land_lock
+locks::lock_file_name_tests::oplog_is_oplog_lock
 locks::lock_file_name_tests::rename_is_rename_lock
 locks::lock_path_tests::bad_zone_is_refused
 locks::lock_path_tests::join_path
@@ -300,6 +302,7 @@ store::oplog_error_display_tests::bad_move_shows_an_empty_ref_name_as_empty_quot
 store::oplog_error_display_tests::evidence_record_names_the_ref
 store::oplog_error_display_tests::git_shows_git_error_and_says_fix
 store::oplog_error_display_tests::io_names_the_path_and_the_cause
+store::oplog_error_display_tests::lock_names_the_holder_and_since_and_says_wait
 store::oplog_error_display_tests::malformed_line_names_the_line_and_says_repair
 store::oplog_error_display_tests::malformed_without_line_names_the_reason_and_says_check
 store::oplog_error_display_tests::mixed_names_op_key_and_each_ref_with_its_values
@@ -314,6 +317,7 @@ store::oplog_error_display_tests::value_unknown_names_the_ref_and_the_op
 store::oplog_error_source_tests::bad_move_has_no_source
 store::oplog_error_source_tests::git_source_is_the_git_error
 store::oplog_error_source_tests::io_source_is_the_inner_io_error
+store::oplog_error_source_tests::lock_source_is_the_lock_error
 store::oplog_error_source_tests::malformed_and_mixed_have_no_source
 store::oplog_error_source_tests::protect_undo_and_restore_refusals_have_no_source
 store::oplog_path_tests::log_is_wuji_oplog_jsonl_under_common

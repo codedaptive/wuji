@@ -1,6 +1,7 @@
 mod caller;
 mod commit;
 mod exiting_child;
+mod held_apply;
 mod test_op;
 mod fixture;
 mod fixture_new;
@@ -17,6 +18,7 @@ mod set_ref;
 pub use caller::caller;
 pub use commit::commit;
 pub use exiting_child::exiting_child;
+pub use held_apply::held_apply;
 pub use test_op::test_op;
 pub use fixture::Fixture;
 #[cfg(unix)] // SIGKILL

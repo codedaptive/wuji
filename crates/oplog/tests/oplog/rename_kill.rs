@@ -2,7 +2,7 @@ use std::os::unix::process::ExitStatusExt;
 use std::path::PathBuf;
 
 use crate::support::RenameLayout;
-use oplog::{append_op_record, move_old_refs, move_store_folder, read_op_log, recover, KillPidProbe, OpPhase, OpRecord, RefMove};
+use oplog::{append_op_record, move_old_refs, move_store_folder, read_op_log, recover, KillPidProbe, OpPhase, OpRecord, OpResult, RefMove};
 use testkit::{path_with_first, run_with_kill_gate, test_child, write_git_path_kill_shim, KillPoint};
 
 #[test]
@@ -24,9 +24,18 @@ fn killed_ref_transaction_recovers_and_repeats_once() {
         assert_eq!(f.refs(), if point == KillPoint::Before { f.old_refs() } else { f.new_refs() });
         recover(&f.git, &f.common).unwrap();
         let closed = read_op_log(&f.common).unwrap();
-        assert_eq!(closed.records.len(), 3);
-        assert_eq!(closed.records[2].op_id, log.records[1].op_id);
-        assert_eq!(closed.records[2].phase, if point == KillPoint::Before { OpPhase::Failed } else { OpPhase::Done });
+        assert_eq!(closed.records.len(), 5);
+        assert_eq!(&closed.records[..2], &log.records);
+        for (record, phase) in closed.records[2..4].iter().zip([OpPhase::Intent, OpPhase::Done]) {
+            assert_eq!(record.phase, phase);
+            assert_eq!(record.kind, "lock-takeover");
+            assert!(record.moves.is_empty());
+            assert!(record.reason.contains(&log.records[1].key));
+        }
+        assert_eq!(closed.records[2].op_id, closed.records[3].op_id);
+        assert_eq!(closed.records[3].result, Some(OpResult::Moved));
+        assert_eq!(closed.records[4].op_id, log.records[1].op_id);
+        assert_eq!(closed.records[4].phase, if point == KillPoint::Before { OpPhase::Failed } else { OpPhase::Done });
         move_old_refs(&f.git, &f.common, "rename-actor", &KillPidProbe).unwrap();
         assert_eq!(f.refs(), f.new_refs());
         let done = read_op_log(&f.common).unwrap();
