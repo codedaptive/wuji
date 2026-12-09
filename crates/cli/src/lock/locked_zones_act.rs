@@ -3,7 +3,7 @@
 //! Shell API: `ccwuji after-publish` (run_after_publish) calls it, so neither a zone's move nor its folder's
 //! interleaves with a join or a commit-files on that zone (SPEC-cli 06).
 //! No unit test: it takes real lock files and runs git and the op log; lock_report_tests and
-//! failure_report_tests cover what it reports. The integration test
+//! oplog_report_tests cover what it reports. The integration test
 //! crates/cli/tests/across_kits/after_publish/guards.rs::held_join_lock_skips_that_zone_but_finishes_the_other
 //! covers, with the ccwuji binary: a join lock held by a live pid leaves that zone and its folder as they were,
 //! names the holder, and the other zone still moves.
@@ -13,7 +13,7 @@ use std::path::Path;
 use gitio::Git;
 use oplog::{recover, with_lock, HeldLockError, LockError, LockName, LockRecord, PidProbe};
 
-use super::lock_report;
+use super::{lock_report, oplog_report};
 use crate::report::{failure_report, Report};
 
 /// What every lock of one run shares.
@@ -29,8 +29,8 @@ struct Locks<'a> {
 /// (oplog with_lock), all recording `key` as the holder's op key. A join lock refused as Held or
 /// TakeoverInProgress leaves that zone out: it goes into the held list with its holder and the other zones go on.
 /// Any other refusal, and a refused `land`, is lock_report. Then oplog recover runs once, with every lock taken
-/// held, and `act` runs with the held list in zone-name order. Recover or the op log failing is failure_report;
-/// `act`'s own report comes back as it is. The locks are released in the reverse of the order they were taken.
+/// held, and `act` runs with the held list in zone-name order. Recover or the op log failing is oplog_report, so
+/// the op log's own lock held is busy (exit 4) like any lock; `act`'s own report comes back as it is. The locks are released in the reverse of the order they were taken.
 pub fn locked_zones_act<T>(
     git: &Git,
     common: &Path,
@@ -61,7 +61,7 @@ where
     F: FnOnce(&[(String, LockRecord)]) -> Result<T, Report>,
 {
     let Some((zone, rest)) = zones.split_first() else {
-        recover(locks.git, locks.common).map_err(|error| failure_report(locks.verb, &error.to_string()))?;
+        recover(locks.git, locks.common).map_err(|error| oplog_report(locks.verb, &error))?;
         return act.take().map_or_else(|| Err(failure_report(locks.verb, "the act already ran")), |act| act(held));
     };
     let name = LockName::Join(zone.clone());
@@ -77,11 +77,11 @@ where
     }
 }
 
-/// The report for one with_lock's error: the lock's refusal, the op log's failure, or the work's own report.
+/// The report for one with_lock's error: the lock's refusal, the op log's (oplog_report), or the work's own report.
 fn held_report(verb: &str, error: HeldLockError<Report>) -> Report {
     match error {
         HeldLockError::Lock(error) => lock_report(verb, &error),
-        HeldLockError::Oplog(error) => failure_report(verb, &error.to_string()),
+        HeldLockError::Oplog(error) => oplog_report(verb, &error),
         HeldLockError::Work(report) => report,
     }
 }
