@@ -4,8 +4,8 @@
 //! It is the one exception to those reports' rule that gitio's and oplog's Display texts are never printed: for a
 //! git failure in the op log it prints the GitError's args, exit code and first stderr line (its fields, not its
 //! Display), since a git run that failed in the op log otherwise reads as an unreadable op log. A lock error of the
-//! op log is lock_report's report, which prints oplog's own text only for a lock error it has no words for (a file
-//! error, an unknown host).
+//! op log is lock_report's report, which prints oplog's own text only for a lock error it has no words for (any
+//! other lock error).
 
 use oplog::OplogError;
 

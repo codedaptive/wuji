@@ -1,6 +1,7 @@
-//! sweep_build_failure_report: sweep_refs deleted its refs, then sweep_build failed. Exit 5, naming each deleted ref
+//! sweep_build_failure_report: sweep_refs deleted its refs, then sweep_build failed. Exit 5 naming each deleted ref
 //! and why the build dirs were not cleared; it never says nothing half-done is left (the refs are gone), and a repeat
-//! sweeps only the build dirs. A held op log lock is still exit 5, worded as a lock not taken.
+//! sweeps only the build dirs. A lock error is the lock report's after the deleted refs: a held lock is busy (exit 4)
+//! naming its holder, a lock error it has no words for stays exit 5, and the deleted field follows its fields.
 
 use std::path::PathBuf;
 
@@ -92,8 +93,8 @@ fn a_step_refused_lists_the_deleted_refs_then_folder_error_whys_line() {
 }
 
 #[test]
-fn a_held_op_log_lock_is_a_lock_not_taken_and_still_a_failure() {
-    let oplog = OplogError::Lock(LockError::Held {
+fn a_lock_error_is_the_lock_reports_after_the_deleted_refs() {
+    let held = || LockError::Held {
         path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
         holder: LockRecord {
             pid: 4242,
@@ -102,9 +103,58 @@ fn a_held_op_log_lock_is_a_lock_not_taken_and_still_a_failure() {
             since: 1_763_100_000,
         },
         removed_guards: Vec::new(),
-    });
-    let shown = oplog.to_string();
-    let report = sweep_build_failure_report(&deleted(), &FolderError::Oplog(oplog));
-    assert_eq!(report, expected("a lock could not be taken"));
-    assert!(!format!("{report:?}").contains(&shown), "{report:?}");
+    };
+    let lines = |last: &str| {
+        vec![
+            FIRST.to_string(),
+            "deleted refs/wuji/replayed/gone/abc".to_string(),
+            "deleted refs/t3/old".to_string(),
+            last.to_string(),
+        ]
+    };
+    let deleted_field = || {
+        (
+            "deleted".to_string(),
+            OutValue::Texts(vec!["refs/wuji/replayed/gone/abc".to_string(), "refs/t3/old".to_string()]),
+        )
+    };
+    let busy = Report {
+        verb: "sweep".to_string(),
+        exit: ExitCode::Busy,
+        outcome: "busy".to_string(),
+        lines: lines(
+            "the lock /r/.git/wuji/locks/oplog.lock is held by pid 4242 on build-7 for op join-a1b2 since 1763100000 \
+             (unix seconds); the build dirs were not cleared",
+        ),
+        owner: Some("pid 4242 on build-7".to_string()),
+        next: "repeat the same command later".to_string(),
+        fields: vec![
+            ("holder_pid".to_string(), OutValue::Number(4242)),
+            ("holder_host".to_string(), OutValue::Text("build-7".to_string())),
+            ("holder_key".to_string(), OutValue::Text("join-a1b2".to_string())),
+            ("since".to_string(), OutValue::Number(1_763_100_000)),
+            deleted_field(),
+        ],
+    };
+    let failed = Report {
+        verb: "sweep".to_string(),
+        exit: ExitCode::Failure,
+        outcome: "failed".to_string(),
+        lines: lines("cannot read this host's name: no hostname; check that `hostname` runs on this machine"),
+        owner: None,
+        next: "repeat the same command".to_string(),
+        fields: vec![deleted_field()],
+    };
+    let rows = [
+        ("folder lock held", FolderError::Lock(held()), busy.clone()),
+        ("op log lock held", FolderError::Oplog(OplogError::Lock(held())), busy),
+        (
+            "host unknown",
+            FolderError::Lock(LockError::HostUnknown("no hostname".to_string())),
+            failed,
+        ),
+    ];
+    for (name, error, expected) in rows {
+        assert_eq!(sweep_build_failure_report(&deleted(), &error), expected, "{name}");
+    }
 }

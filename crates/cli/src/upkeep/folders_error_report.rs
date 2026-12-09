@@ -1,6 +1,6 @@
 //! The report of a `ccwuji disk` or `ccwuji sweep` that folders refused or failed. folders' own Display text, and
 //! gitio's and oplog's inside it, is never printed: the why is the cli's words or folder_error_why's facts, except
-//! that lock_report prints a lock error it has no words for (a file error, an unknown host) through its own.
+//! that lock_report prints a lock error it has no words for (any other lock error) through its own.
 
 use folders::FolderError;
 use oplog::OplogError;

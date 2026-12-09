@@ -70,7 +70,7 @@ pub(crate) fn snapshot_step_failure(verb: &str, error: &SnapshotError, moved: Op
     if let SnapshotError::Oplog(OplogError::Lock(lock)) = error {
         let report = scoped_lock_report(verb, lock, "the op that needed it moved nothing");
         let mut lines = with_moved_first(moved, report.lines);
-        // A failure is a lock taken and then not released, after the op ran: BRANCH_STILL would be false.
+        // A failure may be a release after the op ran (taking errors are failures too), so BRANCH_STILL is left out.
         if report.exit != ExitCode::Failure {
             lines.push(BRANCH_STILL.to_string());
         }

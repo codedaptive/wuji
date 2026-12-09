@@ -1,5 +1,5 @@
 //! publish_error_report: every PublishError variant in the cli's own words, as "publish", and each PushRefusal's
-//! reason; a held op log lock is busy naming its holder.
+//! reason; a held op log lock is busy naming its holder, and that the push may have run.
 
 use std::path::PathBuf;
 
@@ -175,6 +175,12 @@ fn a_held_op_log_lock_is_busy_naming_its_holder() {
     let shown = oplog.to_string();
     let report = publish_error_report(&PublishError::Oplog(oplog), &refs());
     assert_eq!((report.verb.as_str(), report.exit, report.outcome.as_str()), ("publish", ExitCode::Busy, "busy"));
+    assert_eq!(
+        report.lines,
+        vec!["the lock /r/.git/wuji/locks/oplog.lock is held by pid 4242 on build-7 for op join-a1b2 since \
+              1763100000 (unix seconds); the push may have run; a repeat settles its intent"
+            .to_string()]
+    );
     assert_eq!(report.owner.as_deref(), Some("pid 4242 on build-7"));
     assert_eq!(report.next, "repeat the same command later");
     assert_eq!(

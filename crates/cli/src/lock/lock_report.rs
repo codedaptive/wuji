@@ -1,7 +1,7 @@
 //! The report of a verb whose lock could not be taken (busy is exit 4).
 //! Shell API: locked_act, locked_pair_act, oplog_report, scoped_lock_report, absorb_join_refusal, join_refusal_report,
 //! evidence_error_report, folder_error_report, folders_error_report, need_error_report, oplog_failure_report,
-//! publish_error_report, rename_error_report, restore_error_report, save_error_report and snapshot_error_report
+//! rename_error_report, restore_error_report, save_error_report and snapshot_error_report
 //! call it.
 
 use oplog::{LockError, LockRecord};

@@ -1,13 +1,16 @@
 //! backup_error_report: every BackupError arm for both verbs, each PushRefusal arm with its own reason and next
 //! step, in the cli's own words; never gitio's or oplog's Display texts, though an op log git failure names git's
-//! args, exit code and first stderr line.
+//! args, exit code and first stderr line. A held op log lock is busy naming its holder, and on backup says the push
+//! may have run.
+
+use std::path::PathBuf;
 
 use gitio::{GitError, PushRefusal};
 use land::BackupError;
-use oplog::{LockError, OpPhase, OpRecord, OpResult, OplogError};
+use oplog::{LockError, LockRecord, OpPhase, OpRecord, OpResult, OplogError};
 
 use super::backup_error_report;
-use crate::report::{ExitCode, Report};
+use crate::report::{ExitCode, OutValue, Report};
 
 const BACKUP_REF: &str = "refs/wuji-backup/build-mac-02/heads/zone/cli";
 
@@ -241,4 +244,44 @@ fn an_open_intent_is_refused_naming_its_op_id() {
         )
     );
     assert!(!format!("{report:?}").contains(&error.to_string()));
+}
+
+#[test]
+fn a_held_op_log_lock_is_busy_and_on_backup_says_the_push_may_have_run() {
+    let error = || {
+        BackupError::Oplog(OplogError::Lock(LockError::Held {
+            path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
+            holder: LockRecord {
+                pid: 4242,
+                host: "build-7".to_string(),
+                key: "join-a1b2".to_string(),
+                since: 1_763_100_000,
+            },
+            removed_guards: Vec::new(),
+        }))
+    };
+    let busy = |verb: &str, end: &str| Report {
+        verb: verb.to_string(),
+        exit: ExitCode::Busy,
+        outcome: "busy".to_string(),
+        lines: vec![format!(
+            "the lock /r/.git/wuji/locks/oplog.lock is held by pid 4242 on build-7 for op join-a1b2 since 1763100000 \
+             (unix seconds); {end}"
+        )],
+        owner: Some("pid 4242 on build-7".to_string()),
+        next: "repeat the same command later".to_string(),
+        fields: vec![
+            ("holder_pid".to_string(), OutValue::Number(4242)),
+            ("holder_host".to_string(), OutValue::Text("build-7".to_string())),
+            ("holder_key".to_string(), OutValue::Text("join-a1b2".to_string())),
+            ("since".to_string(), OutValue::Number(1_763_100_000)),
+        ],
+    };
+    let rows = [
+        ("backup", busy("backup", "the push may have run; a repeat settles its intent")),
+        ("restore-backup", busy("restore-backup", "nothing ran")),
+    ];
+    for (verb, expected) in rows {
+        assert_eq!(backup_error_report(verb, &error(), "origin"), expected, "{verb}");
+    }
 }

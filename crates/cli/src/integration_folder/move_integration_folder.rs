@@ -21,9 +21,10 @@ use std::path::PathBuf;
 
 use folders::{move_folder, FolderError};
 use gitio::{Git, Oid};
-use oplog::OplogError;
 
-use super::{folder_move_refusal_report, integration_folder, MoveBlock, RefusedMoveNext};
+use super::{
+    folder_move_refusal_report, integration_folder, integration_move_lock_report, MoveBlock, RefusedMoveNext,
+};
 use crate::folder::folder_error_why;
 use crate::report::{ExitCode, Report};
 
@@ -36,9 +37,10 @@ use crate::report::{ExitCode, Report};
 /// "folder-not-moved", owned by the repository's worktrees: `done`, the reason the folder was not found and not
 /// moved, and that `verb` stopped; next: check that git can list the worktrees, then repeat. A found folder is moved
 /// from `old` to `new` by folders::move_folder with `saved` true, since the integration folder is not an agent's
-/// folder; move_folder's plain move still refuses over local changes in the way. A move it refuses is
-/// folder_move_refusal_report with the paths in the way, or the cli's words for any other error, `repeat` and
-/// `then`. Moved is the folder's path.
+/// folder; move_folder's plain move still refuses over local changes in the way. A lock error of the folder or of
+/// the op log is integration_move_lock_report: `done` first, and a held lock is busy (exit 4) naming its holder.
+/// Any other error is folder_move_refusal_report with the paths in the way, or the cli's words for any other error,
+/// `repeat` and `then`. Moved is the folder's path.
 #[allow(clippy::too_many_arguments)] // nine inputs, each a distinct fact of the move and its refusal
 pub fn move_integration_folder(
     git: &Git,
@@ -72,17 +74,17 @@ pub fn move_integration_folder(
     };
     match move_folder(git, &path, old, new, true, actor, None) {
         Ok(()) => Ok(Some(path)),
-        Err(error) => Err(folder_move_refusal_report(verb, done, &path, old, new, &block(error), repeat, then)),
+        Err(error) => Err(integration_move_lock_report(verb, done, &error).unwrap_or_else(|| {
+            folder_move_refusal_report(verb, done, &path, old, new, &block(error), repeat, then)
+        })),
     }
 }
 
 /// MoveRefused gives its paths; every other error is named in the cli's words: folder_error_why's lines joined by
-/// "; ", or the cli's own words for the variants it gives no lines for. A Lock of the op log is worded as the
-/// folder's own Lock is.
+/// "; ", or the cli's own words for the variants it gives no lines for.
 fn block(error: FolderError) -> MoveBlock {
     let why = match error {
         FolderError::MoveRefused { paths, .. } => return MoveBlock::Paths(paths),
-        FolderError::Lock(_) | FolderError::Oplog(OplogError::Lock(_)) => "its lock could not be taken".to_string(),
         FolderError::Git(_) => "git could not move its files and index".to_string(),
         FolderError::Oplog(_) => "the op log could not record the move".to_string(),
         FolderError::DiskProbe { path, reason } => {

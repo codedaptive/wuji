@@ -3,7 +3,7 @@
 //! an error's oids, op ids and keys are, and for the Oplog arm's git failure the GitError's args, exit code and first
 //! stderr line, through oplog_failure_report.
 //! An op log lock error is lock_report's report, which prints oplog's own text only for a lock error it has no
-//! words for (a file error, an unknown host).
+//! words for (any other lock error).
 
 use land::LandError;
 use oplog::WUJI_ZONE_KEY;

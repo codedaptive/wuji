@@ -1,6 +1,6 @@
 //! undo_error_report: the report of an undo the op log refused or failed, one arm per OplogError, in the cli's own
 //! words: no arm prints oplog's Display or an inner git or io error's, except that lock_report prints a lock error it
-//! has no words for (a file error, an unknown host) through its own.
+//! has no words for (any other lock error) through its own.
 
 use oplog::OplogError;
 
@@ -76,7 +76,7 @@ pub fn undo_error_report(error: &OplogError) -> Report {
         }
         OplogError::Lock(lock) => {
             let mut report = scoped_lock_report(VERB, lock, "the undo did not run");
-            // A failure is a lock taken and then not released, after the undo ran: KEPT would be false.
+            // A failure may be a release after the undo ran (taking errors are failures too), so KEPT is left out.
             if report.exit != ExitCode::Failure {
                 report.lines.push(KEPT.to_string());
             }

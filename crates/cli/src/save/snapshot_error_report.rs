@@ -1,6 +1,6 @@
 //! snapshot_error_report: the report of a `ccwuji snapshot` that did not happen, one arm per SnapshotError, in the
 //! cli's own words: no arm prints an inner git, op log, trailer, change ID or io error's Display, except that
-//! lock_report prints an op log lock error it has no words for (a file error, an unknown host) through its own.
+//! lock_report prints an op log lock error it has no words for (any other lock error) through its own.
 
 use oplog::{OpResult, OplogError, WUJI_CHANGE_ID_KEY};
 use snapshot::SnapshotError;
