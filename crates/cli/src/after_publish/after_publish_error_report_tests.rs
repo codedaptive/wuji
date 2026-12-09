@@ -2,13 +2,15 @@
 //! refusal's and failure's second line says the zones before it were already moved and no zone folder was brought to
 //! its tip.
 
+use std::path::PathBuf;
+
 use gitio::{GitError, Oid};
 use join::JoinError;
 use land::{AfterPublishError, LandError, SquashError};
-use oplog::WUJI_SQUASH_OF_KEY;
+use oplog::{LockError, LockRecord, OplogError, WUJI_SQUASH_OF_KEY};
 
 use super::after_publish_error_report;
-use crate::report::{ExitCode, Report};
+use crate::report::{ExitCode, OutValue, Report};
 
 const ORIGIN: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 const TIP: &str = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391";
@@ -90,6 +92,39 @@ fn a_land_error_is_worded_as_the_landing_verbs_word_it_with_the_integration_bran
             "find the op that moved it with ccwuji log --ref refs/heads/stage, then ccwuji restore <op id> \
              refs/heads/stage --actor <name>",
         )
+    );
+}
+
+#[test]
+fn a_held_op_log_lock_is_busy_saying_this_zones_move_did_not_run_then_second() {
+    let holder =
+        LockRecord { pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 };
+    let error = AfterPublishError::Land(LandError::Oplog(OplogError::Lock(LockError::Held {
+        path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
+        holder,
+        removed_guards: Vec::new(),
+    })));
+    assert_eq!(
+        report(&error),
+        Report {
+            verb: "after-publish".to_string(),
+            exit: ExitCode::Busy,
+            outcome: "busy".to_string(),
+            lines: vec![
+                "the lock /r/.git/wuji/locks/oplog.lock is held by pid 4242 on build-7 for op join-a1b2 since \
+                 1763100000 (unix seconds); this zone's move did not run"
+                    .to_string(),
+                SECOND.to_string(),
+            ],
+            owner: Some("pid 4242 on build-7".to_string()),
+            next: "repeat the same command later".to_string(),
+            fields: vec![
+                ("holder_pid".to_string(), OutValue::Number(4242)),
+                ("holder_host".to_string(), OutValue::Text("build-7".to_string())),
+                ("holder_key".to_string(), OutValue::Text("join-a1b2".to_string())),
+                ("since".to_string(), OutValue::Number(1_763_100_000)),
+            ],
+        }
     );
 }
 

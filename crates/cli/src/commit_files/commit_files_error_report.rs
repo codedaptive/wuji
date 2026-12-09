@@ -1,11 +1,15 @@
 //! The report of land's commit_files_with_commit_hooks refusing or failing (a CommitFilesError), in the
 //! cli's own words: land's, snapshot's, gitio's and oplog's Display texts are never printed, only the oids an error
-//! carries. commit_files_error_report_tests covers it.
+//! carries, with one exception: an op log lock error is lock_report's report (busy_lock_report's when the lock is
+//! busy), which prints oplog's own text for a lock error it has no words for (any other lock error).
+//! commit_files_error_report_tests covers it.
 
-use land::CommitFilesError;
+use land::{CommitFilesError, LandError};
+use oplog::OplogError;
 
 use super::commit_paths_error_report;
 use crate::landing::{land_error_report, landing_refusal};
+use crate::lock::busy_lock_report;
 use crate::report::Report;
 
 const VERB: &str = "commit-files";
@@ -15,7 +19,11 @@ const VERB: &str = "commit-files";
 ///   log and restores it, as land_error_report's IntegrationElsewhere does.
 /// - FolderOffTip: refused, the integration folder is not on integration's tip; next repeats the landing verb that
 ///   last moved integration.
-/// - Paths: commit_paths_error_report; Land: land_error_report.
+/// - Paths: commit_paths_error_report.
+/// - Land(Oplog(Lock)): busy_lock_report. The op log's lock refuses only the land-commit-files apply, which runs after
+///   the commit is written and the landing state names it as pending (land's record_integration_commit), so a busy
+///   lock's line ends with that in place of "; nothing ran".
+/// - Every other Land: land_error_report.
 ///
 /// Each NotLanding, NotLanded and FolderOffTip refusal is exit 3, outcome "refused", owner
 /// refs/heads/<integration_branch>, no fields, its last line "nothing was written and no ref moved".
@@ -43,6 +51,13 @@ pub fn commit_files_error_report(error: &CommitFilesError, integration_branch: &
             )
         }
         CommitFilesError::Paths(error) => return commit_paths_error_report(VERB, error),
+        CommitFilesError::Land(LandError::Oplog(OplogError::Lock(lock))) => {
+            return busy_lock_report(
+                VERB,
+                lock,
+                "the commit was written and the landing state names it as pending; integration did not move",
+            )
+        }
         CommitFilesError::Land(error) => return land_error_report(VERB, error, integration_branch),
     };
     landing_refusal(VERB, vec![line, "nothing was written and no ref moved".to_string()], &integration_ref, next)

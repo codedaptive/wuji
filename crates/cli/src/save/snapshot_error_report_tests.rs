@@ -1,16 +1,18 @@
 //! snapshot_error_report: every SnapshotError arm under the verb "snapshot", in the cli's own words. An unborn or
 //! detached HEAD and a path that is not UTF-8 are refusals (exit 3) with a next in words; a moved snapshot ref is busy
-//! (exit 4); a repeated op is already done (exit 0); every other arm is a failure (exit 5) naming what happened. No
-//! arm prints an inner error's Display (gitio's, oplog's, io's).
+//! (exit 4), as is a held op log lock, naming its holder; a repeated op is already done (exit 0); every other arm is
+//! a failure (exit 5) naming what happened. No arm here prints an inner error's Display (gitio's, oplog's, io's).
 
 use std::path::PathBuf;
 
 use gitio::{GitError, Oid};
-use oplog::{ChangeIdError, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError, WUJI_CHANGE_ID_KEY};
+use oplog::{
+    ChangeIdError, LockError, LockRecord, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError, WUJI_CHANGE_ID_KEY,
+};
 use snapshot::SnapshotError;
 
 use super::snapshot_error_report;
-use crate::report::{ExitCode, Report};
+use crate::report::{ExitCode, OutValue, Report};
 
 const HEAD: &str = "0123456789abcdef0123456789abcdef01234567";
 const NEXT_HEAD: &str = "check out the request's branch in the folder, then repeat the same command";
@@ -256,4 +258,33 @@ fn every_report_is_under_the_verb_snapshot() {
     for error in errors {
         assert_eq!(snapshot_error_report(&error).verb, "snapshot");
     }
+}
+
+#[test]
+fn a_held_op_log_lock_is_busy_naming_its_holder() {
+    let oplog = OplogError::Lock(LockError::Held {
+        path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
+        holder: LockRecord {
+            pid: 4242,
+            host: "build-7".to_string(),
+            key: "join-a1b2".to_string(),
+            since: 1_763_100_000,
+        },
+        removed_guards: Vec::new(),
+    });
+    let shown = oplog.to_string();
+    let report = snapshot_error_report(&SnapshotError::Oplog(oplog));
+    assert_eq!((report.verb.as_str(), report.exit, report.outcome.as_str()), ("snapshot", ExitCode::Busy, "busy"));
+    assert_eq!(report.owner.as_deref(), Some("pid 4242 on build-7"));
+    assert_eq!(report.next, "repeat the same command later");
+    assert_eq!(
+        report.fields,
+        vec![
+            ("holder_pid".to_string(), OutValue::Number(4242)),
+            ("holder_host".to_string(), OutValue::Text("build-7".to_string())),
+            ("holder_key".to_string(), OutValue::Text("join-a1b2".to_string())),
+            ("since".to_string(), OutValue::Number(1_763_100_000)),
+        ]
+    );
+    assert!(!format!("{report:?}").contains(&shown), "{report:?}");
 }

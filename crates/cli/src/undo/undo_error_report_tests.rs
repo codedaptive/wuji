@@ -1,16 +1,19 @@
 //! undo_error_report: every OplogError arm in the cli's own words, never oplog's or git's Display. A ref
 //! moved since is refused naming the op, the ref and the op and actor that moved it, or that it moved outside
 //! Wuji; a protected ref is refused; an open op with its refs half moved is refused, its next in words naming the
-//! op; an evidence record, which is never moved, is refused naming it; every other arm is a failure. The snapshot is taken before oplog's undo, so a refusal says it is kept.
+//! op; an evidence record, which is never moved, is refused naming it; a held op log lock is busy naming its
+//! holder; every other arm is a failure, a step's refusal (which undo never receives) saying whose it is. The
+//! snapshot is taken before oplog's undo, so a refusal or a held lock says it is kept. every_arm's match has no
+//! wildcard, so a new OplogError variant breaks this file's build until its row is added.
 
 use std::io;
 use std::path::PathBuf;
 
 use gitio::{GitError, Oid};
-use oplog::{OplogError, RefMove};
+use oplog::{LockError, LockRecord, OplogError, RefMove};
 
 use super::undo_error_report;
-use crate::report::{ExitCode, Report};
+use crate::report::{ExitCode, OutValue, Report};
 
 const REQ: &str = "refs/heads/req/a/r1";
 const KEPT: &str = "nothing was undone; the snapshot taken first is kept";
@@ -110,8 +113,20 @@ fn evidence_record() -> OplogError {
     OplogError::EvidenceRecord { refname: format!("refs/wuji/evidence/{}/approval", "a".repeat(40)) }
 }
 
-/// One error per arm. The match lists every variant this build names; its wildcard arm only keeps it compiling when
-/// oplog adds a variant, so a new one is not caught here and its arm and error are added by hand.
+fn step_refused() -> OplogError {
+    OplogError::StepRefused { why: "step text 7741".to_string() }
+}
+
+fn held_lock() -> OplogError {
+    OplogError::Lock(LockError::Held {
+        path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
+        holder: LockRecord { pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 },
+        removed_guards: Vec::new(),
+    })
+}
+
+/// One error per arm. The match names every OplogError variant with no wildcard, so a variant oplog adds fails to
+/// compile here until its error is added to the list.
 fn every_arm() -> Vec<OplogError> {
     let errors = vec![
         malformed_at_line(),
@@ -126,6 +141,8 @@ fn every_arm() -> Vec<OplogError> {
         value_unknown(),
         not_open(),
         evidence_record(),
+        step_refused(),
+        held_lock(),
     ];
     for error in &errors {
         match error {
@@ -140,9 +157,9 @@ fn every_arm() -> Vec<OplogError> {
             | OplogError::UnknownOp { .. }
             | OplogError::ValueUnknown { .. }
             | OplogError::NotOpen { .. }
-            | OplogError::EvidenceRecord { .. } => {}
-            #[allow(unreachable_patterns)]
-            _ => {}
+            | OplogError::EvidenceRecord { .. }
+            | OplogError::StepRefused { .. }
+            | OplogError::Lock(_) => {}
         }
     }
     errors
@@ -271,6 +288,41 @@ fn a_close_of_an_op_not_open_is_a_failure_naming_it() {
     assert_eq!(undo_error_report(&not_open()), failed("op op-3 has no open intent in the op log"));
 }
 
+/// oplog's Display of a StepRefused is the bare why, so the line must say whose refusal it is.
+#[test]
+fn a_step_refused_is_a_failure_saying_its_step_refused_and_why() {
+    assert_eq!(undo_error_report(&step_refused()), failed("refused by its step: step text 7741"));
+}
+
+#[test]
+fn a_held_op_log_lock_is_busy_naming_its_holder_and_keeping_the_snapshot() {
+    let error = held_lock();
+    let report = undo_error_report(&error);
+    assert_eq!(
+        report,
+        Report {
+            verb: "undo".to_string(),
+            exit: ExitCode::Busy,
+            outcome: "busy".to_string(),
+            lines: vec![
+                "the lock /r/.git/wuji/locks/oplog.lock is held by pid 4242 on build-7 for op join-a1b2 since \
+                 1763100000 (unix seconds); the undo did not run"
+                    .to_string(),
+                KEPT.to_string(),
+            ],
+            owner: Some("pid 4242 on build-7".to_string()),
+            next: "repeat the same command later".to_string(),
+            fields: vec![
+                ("holder_pid".to_string(), OutValue::Number(4242)),
+                ("holder_host".to_string(), OutValue::Text("build-7".to_string())),
+                ("holder_key".to_string(), OutValue::Text("join-a1b2".to_string())),
+                ("since".to_string(), OutValue::Number(1_763_100_000)),
+            ],
+        }
+    );
+    assert!(!format!("{report:?}").contains(&error.to_string()));
+}
+
 #[test]
 fn no_arm_prints_an_inner_errors_text_or_oplogs_display() {
     for error in every_arm().iter().chain([malformed_data(), moved_since(None)].iter()) {
@@ -290,6 +342,7 @@ fn no_arm_prints_an_inner_errors_text_or_oplogs_display() {
             "find the op id with ccwuji log",
             "name only refs Wuji has moved",
             "find the intent line",
+            "the op log's lock",
         ] {
             assert!(!printed.contains(inner), "{inner:?} in {printed}");
         }

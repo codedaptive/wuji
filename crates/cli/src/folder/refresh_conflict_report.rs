@@ -5,8 +5,9 @@ use std::path::{Path, PathBuf};
 use crate::report::{ExitCode, OutValue, Report};
 
 /// Exit 3 "refused": the merge of `zone` with `partner` conflicts on `files` (one line each, indented two spaces),
-/// then that the zone folder at `folder` is unchanged. The coordinators of both zones own it; the next step runs the
-/// zone's tests without that partner, or repeats once the zones agree. Fields: partner, then files.
+/// then that the zone folder at `folder` is unchanged. The coordinators of both zones own it; the next step refreshes
+/// the zone folder without --with that partner, or repeats once the zones agree on those files. Fields: partner, then
+/// files.
 pub fn refresh_conflict_report(zone: &str, folder: &Path, partner: &str, files: &[PathBuf]) -> Report {
     let files: Vec<String> = files.iter().map(|file| file.display().to_string()).collect();
     let mut lines = vec![format!("the merge of zone {zone} with partner {partner} conflicts on these files:")];

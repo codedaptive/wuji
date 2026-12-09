@@ -150,6 +150,9 @@ fn absorb_killed_before_the_index_move_is_finished_by_the_next_absorb() {
     let tip = f.head();
     assert_ne!(tip, old_tip);
     let status = json::read(f.app(&["--json", "status"]), "status", 0);
+    assert_eq!(status.text("outcome"), "stalled");
+    assert_eq!(status.text("stalled_from"), old_tip.as_str());
+    assert_eq!(status.text("stalled_to"), tip.as_str());
     assert_eq!(status.text("next"), "ccwuji absorb");
     let repeat = f.app(&["absorb"]);
     assert_eq!(repeat.status.code(), Some(0), "{repeat:?}");

@@ -3,11 +3,12 @@
 //! SECOND: after_publish stops at a zone with the zones before it already moved.
 
 use join::JoinError;
-use land::AfterPublishError;
-use oplog::WUJI_SQUASH_OF_KEY;
+use land::{AfterPublishError, LandError};
+use oplog::{OplogError, WUJI_SQUASH_OF_KEY};
 
 use super::after_publish_failure;
 use crate::landing::{land_error_report, landing_refusal, squash_error_report};
+use crate::lock::busy_lock_report;
 use crate::report::Report;
 
 const VERB: &str = "after-publish";
@@ -21,11 +22,17 @@ const ONE_PARENT_NEXT: &str =
 /// Git and Join's Git and TipNotReplayed are failures (exit 5) naming what failed, then SECOND; Squash and Land are
 /// worded as the landing verbs word them, Land with `integration_branch`, with SECOND added after their lines;
 /// every other arm is a refusal (exit 3) naming what stopped the zone, SECOND, its owner and a
-/// next step.
+/// next step. A held, taken-over or contended op log lock in Land is busy_lock_report's, its line ending "this
+/// zone's move did not run" in place of "nothing ran", then SECOND: the lock is met only at the zone's one op, before
+/// which it moved no ref, while the zones before it already moved. Every other lock error in Land keeps
+/// lock_report's line, then SECOND.
 pub fn after_publish_error_report(error: &AfterPublishError, integration_branch: &str) -> Report {
     match error {
         AfterPublishError::Git(_) => failed("git failed while reading or replaying a zone"),
         AfterPublishError::Squash(error) => with_second(squash_error_report(VERB, error)),
+        AfterPublishError::Land(LandError::Oplog(OplogError::Lock(lock))) => {
+            with_second(busy_lock_report(VERB, lock, "this zone's move did not run"))
+        }
         AfterPublishError::Land(error) => with_second(land_error_report(VERB, error, integration_branch)),
         AfterPublishError::Join(error) => join_error_report(error),
         AfterPublishError::Unrelated { zone, origin, tip } => refused(

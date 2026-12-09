@@ -1,14 +1,14 @@
 //! restore_report: what a done, repeated and failed restore say, with the folders moved, already in place, left
-//! alone because their ref has moved on since the record's op, and the zone folders left where they were.
+//! alone because their ref has moved on since the record's op, and the zone folders followed to the restored value.
 
 use std::path::PathBuf;
 
-use folders::{FolderKind, FolderRecord};
 use gitio::Oid;
 use oplog::{ApplyOutcome, OpPhase, OpRecord, OpResult, RefMove};
 
-use super::{restore_report, FolderOnRef};
+use super::restore_report;
 use crate::report::{ExitCode, OutValue, Report};
+use crate::zone_folder_move::{FolderRefusal, FollowedFolder, ZoneFolderOutcome};
 
 fn oid(c: char) -> Oid {
     Oid::parse(&c.to_string().repeat(40)).expect("a valid oid")
@@ -35,20 +35,12 @@ fn two_moves() -> Vec<RefMove> {
     ]
 }
 
-fn zone_folder() -> FolderOnRef {
-    FolderOnRef {
-        path: PathBuf::from("/w/core"),
-        refname: "refs/heads/zone/core".to_string(),
-        record: FolderRecord {
-            kind: FolderKind::Zone,
-            zone: "core".to_string(),
-            request: None,
-            base: oid('a'),
-            work_order_paths: Vec::new(),
-            needed_paths: Vec::new(),
-            parent: None,
-        },
-    }
+fn zone(outcome: ZoneFolderOutcome) -> (String, Result<FollowedFolder, String>) {
+    ("core".to_string(), Ok(FollowedFolder::Brought(outcome)))
+}
+
+fn in_the_way() -> ZoneFolderOutcome {
+    ZoneFolderOutcome::Refused { folder: PathBuf::from("/w/core"), why: FolderRefusal::InTheWay(vec!["src/f".into()]) }
 }
 
 fn texts(items: &[&str]) -> OutValue {
@@ -60,7 +52,7 @@ const MOVE_A: &str =
 const MOVE_SNAP: &str = "refs/wuji/snap/core/a absent -> deleted";
 
 #[test]
-fn a_done_restore_lists_moves_folders_and_zone_folders() {
+fn a_done_restore_lists_moves_folders_and_the_zone_folder_moved() {
     let outcome = ApplyOutcome::Done(record(OpPhase::Done, two_moves(), Some(OpResult::Moved)));
     let report = restore_report(
         &outcome,
@@ -68,7 +60,7 @@ fn a_done_restore_lists_moves_folders_and_zone_folders() {
         &[PathBuf::from("/w/a")],
         &[PathBuf::from("/w/b")],
         &[PathBuf::from("/w/c")],
-        &[zone_folder()],
+        &[zone(ZoneFolderOutcome::Moved { folder: PathBuf::from("/w/core") }), zone(ZoneFolderOutcome::NoFolder)],
     );
     assert_eq!(
         report,
@@ -82,7 +74,7 @@ fn a_done_restore_lists_moves_folders_and_zone_folders() {
                 "moved the folder /w/a to its ref's restored value".to_string(),
                 "the folder /w/b already stands at its ref's restored value".to_string(),
                 "the folder /w/c stays: its ref has moved on since op op-new".to_string(),
-                "the zone folder /w/core stands on refs/heads/zone/core; its files stay where they were".to_string(),
+                "moved the zone folder /w/core to its ref's restored value".to_string(),
             ],
             owner: None,
             next: "ccwuji log --key restore-1".to_string(),
@@ -137,7 +129,7 @@ fn a_restore_with_no_moves_says_every_ref_already_holds_its_value() {
 fn a_failed_restore_names_the_stale_ref_and_points_at_its_log() {
     let stale = OpResult::Stale { refname: "refs/wuji/snap/core/a".to_string(), actual: Some(oid('d')) };
     let outcome = ApplyOutcome::Failed(record(OpPhase::Failed, two_moves(), Some(stale)));
-    let report = restore_report(&outcome, "op-1", &[], &[], &[], &[zone_folder()]);
+    let report = restore_report(&outcome, "op-1", &[], &[], &[], &[]);
     assert_eq!(report.exit, ExitCode::Refused);
     assert_eq!(report.outcome, "not-moved");
     assert_eq!(
@@ -145,8 +137,6 @@ fn a_failed_restore_names_the_stale_ref_and_points_at_its_log() {
         vec![
             "refs/wuji/snap/core/a was not where it was read (it holds dddddddddddddddddddddddddddddddddddddddd), \
              so nothing moved"
-                .to_string(),
-            "the zone folder /w/core stands on refs/heads/zone/core; its files stay where they were".to_string(),
         ]
     );
     assert_eq!(report.next, "ccwuji log --ref refs/wuji/snap/core/a");
@@ -174,4 +164,63 @@ fn a_failed_restore_refused_by_its_step_says_why_and_points_at_the_first_moves_l
     assert_eq!(report.outcome, "not-moved");
     assert_eq!(report.lines, vec!["refused by its step: the guard refused the move"]);
     assert_eq!(report.next, "ccwuji log --ref refs/heads/req/core/a");
+}
+
+#[test]
+fn a_zone_folder_already_at_the_restored_value_says_so() {
+    let outcome = ApplyOutcome::Repeated(record(OpPhase::Done, two_moves(), Some(OpResult::Moved)));
+    let at_tip = zone(ZoneFolderOutcome::AtTip { folder: PathBuf::from("/w/core") });
+    let report = restore_report(&outcome, "op-1", &[], &[], &[], &[at_tip]);
+    assert_eq!(report.lines[2], "the zone folder /w/core already stands at its ref's restored value");
+    assert_eq!((report.owner, report.next), (None, "ccwuji log --key restore-1".to_string()));
+    assert_eq!(report.fields[5], ("zone_folders".to_string(), texts(&["/w/core"])));
+}
+
+/// A row: its name, the followed folder, then the line, owner, next and zone_folders the report gives.
+type Row = (
+    &'static str,
+    Result<FollowedFolder, String>,
+    &'static str,
+    Option<&'static str>,
+    &'static str,
+    &'static [&'static str],
+);
+
+#[test]
+fn a_zone_folder_not_moved_or_left_or_unlisted_says_so_and_keeps_restores_answer() {
+    let rows: [Row; 3] = [
+        (
+            "in the way",
+            Ok(FollowedFolder::Brought(in_the_way())),
+            "zone folder /w/core not moved: local changes are in the way at src/f",
+            Some("the zone's coordinator"),
+            "move each path listed as in the way out of its zone folder, or put it back to that folder's index copy, \
+             and leave the index as it is; then ccwuji folder refresh /w/core --actor <name>",
+            &["/w/core"],
+        ),
+        (
+            "on a partner merge",
+            Ok(FollowedFolder::OnMerge(PathBuf::from("/w/core"))),
+            "left /w/core: on a partner merge for a run; ccwuji folder refresh brings it to the tip",
+            None,
+            "ccwuji log --key restore-1",
+            &["/w/core"],
+        ),
+        (
+            "no worktree list",
+            Err("git could not list the repository's worktrees".to_string()),
+            "zone folder of zone core not moved: git could not list the repository's worktrees",
+            Some("the zone's coordinator"),
+            "once git answers again, run ccwuji folder refresh in zone core's folder",
+            &[],
+        ),
+    ];
+    for (name, followed, line, owner, next, paths) in rows {
+        let outcome = ApplyOutcome::Done(record(OpPhase::Done, two_moves(), Some(OpResult::Moved)));
+        let report = restore_report(&outcome, "op-1", &[], &[], &[], &[("core".to_string(), followed)]);
+        assert_eq!((report.exit, report.outcome.as_str()), (ExitCode::Done, "restored"), "{name}");
+        assert_eq!(report.lines, vec![MOVE_A.to_string(), MOVE_SNAP.to_string(), line.to_string()], "{name}");
+        assert_eq!((report.owner.as_deref(), report.next.as_str()), (owner, next), "{name}");
+        assert_eq!(report.fields[5], ("zone_folders".to_string(), texts(paths)), "{name}");
+    }
 }

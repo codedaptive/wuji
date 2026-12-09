@@ -22,6 +22,7 @@ fn config() -> Config {
         evidence: None,
         hotfix: None,
         save_refuse: None,
+        receipts: None,
     }
 }
 
@@ -65,6 +66,26 @@ fn the_hotfix_list_is_a_key_of_its_own() {
 }
 
 #[test]
+fn a_differing_receipts_list_is_named() {
+    let old = Config { receipts: Some(keys(&["*.receipt"])), ..config() };
+    let unset = Config { receipts: None, ..config() };
+    let empty = Config { receipts: Some(Vec::new()), ..config() };
+    let other = Config { receipts: Some(keys(&["other"])), ..config() };
+    let refused = InitDecision::Refused { keys: keys(&["receipts"]) };
+    let replaced = InitDecision::Replace { keys: keys(&["receipts"]) };
+    let rows = [
+        (&old, &old, false, InitDecision::AlreadyDone),
+        (&old, &other, false, refused.clone()),
+        (&old, &other, true, replaced.clone()),
+        (&unset, &empty, false, refused),
+        (&empty, &unset, true, replaced),
+    ];
+    for (existing, wanted, replace, expected) in rows {
+        assert_eq!(decide_init(Some(existing), wanted, replace), expected, "{:?} {replace}", wanted.receipts);
+    }
+}
+
+#[test]
 fn other_values_with_replace_are_replaced_naming_the_key() {
     let wanted = Config { cap_bytes: 101, ..config() };
     assert_eq!(decide_init(Some(&config()), &wanted, true), InitDecision::Replace { keys: keys(&["cap_bytes"]) });
@@ -85,6 +106,7 @@ fn every_key_differing_is_named_in_config_order() {
         evidence: Some(EvidenceRule { land: Vec::new(), publish: Vec::new() }),
         hotfix: Some(HotfixRule { names: Vec::new() }),
         save_refuse: Some(Vec::new()),
+        receipts: None,
     };
     assert_eq!(
         decide_init(Some(&config()), &wanted, false),

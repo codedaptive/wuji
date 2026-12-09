@@ -29,6 +29,15 @@ fn record(phase: OpPhase) -> OpRecord {
     }
 }
 
+fn protected(new: &str) -> WithdrawError {
+    WithdrawError::Oplog(OplogError::Protected {
+        refname: "refs/heads/main".to_string(),
+        current: Some(Oid::parse(A).unwrap()),
+        new: Oid::parse(new).unwrap(),
+        by: "the publish guard".to_string(),
+    })
+}
+
 fn refused(lines: &[&str], owner: &str, next: &str) -> Report {
     Report {
         verb: "withdraw".to_string(),
@@ -88,6 +97,24 @@ fn each_error_is_its_report() {
                 ],
                 ..failed("")
             },
+        ),
+        (
+            protected(B),
+            refused(
+                &["refs/heads/main is protected by the publish guard: moving it from \
+                   1111111111111111111111111111111111111111 to 2222222222222222222222222222222222222222 is not a \
+                   fast-forward, so nothing moved"],
+                "whoever publishes this repository",
+                "find what moved refs/heads/main with ccwuji log --ref refs/heads/main, then repeat",
+            ),
+        ),
+        (
+            protected(&"0".repeat(40)),
+            refused(
+                &["refs/heads/main is protected by the publish guard: deleting it is refused"],
+                "whoever publishes this repository",
+                "find what moved refs/heads/main with ccwuji log --ref refs/heads/main, then repeat",
+            ),
         ),
         (
             WithdrawError::State(LandingStateError::Read {

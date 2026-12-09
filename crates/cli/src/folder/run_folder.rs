@@ -15,9 +15,9 @@ use std::iter::once;
 use std::path::Path;
 
 use super::{
-    parse_folder_args, request_folder_paths, run_folder_attempts, run_folder_drop, run_folder_keep, run_folder_narrow,
-    run_folder_refresh, run_folder_release, run_folder_remove, run_folder_request, run_folder_widen, run_folder_zone,
-    unknown_zone_report, zone_folder_paths, FolderCommand,
+    first_unknown_zone, parse_folder_args, request_folder_paths, run_folder_attempts, run_folder_drop, run_folder_keep,
+    run_folder_narrow, run_folder_refresh, run_folder_release, run_folder_remove, run_folder_request, run_folder_widen,
+    run_folder_zone, unknown_zone_report, zone_folder_paths, FolderCommand,
 };
 use crate::args::{usage_report, UsageError};
 use crate::report::{failure_report, Report};
@@ -28,7 +28,8 @@ const VERB: &str = "folder";
 /// The words after the verb read by parse_folder_args (an Err is folder's usage report, exit 2, before the verb runs
 /// git; a missing or unknown sub-verb never gets here, since parse_args answers it before the git floor). zone and
 /// request name a zone that must be in the config (else exit 3 "refused", nothing made), and so must the zone of
-/// each of request's and refresh's --with partners, checked after the zone in the order given; zone's paths are
+/// each of request's and refresh's --with partners: first_unknown_zone over request's zone then its partners' zones,
+/// and over refresh's partner zones, in the order given, its answer refused by unknown_zone_report; zone's paths are
 /// zone_folder_paths', request's its --paths then the root files (request_folder_paths); refresh, release, widen and
 /// narrow read their zone from the folder's record. Then the sub-verb's runner.
 pub fn run_folder(context: &ShellContext, cwd: &Path) -> Report {
@@ -48,8 +49,8 @@ pub fn run_folder(context: &ShellContext, cwd: &Path) -> Report {
             None => unknown_zone_report(&zone, config),
         },
         FolderCommand::Request { zone, request, path, paths, partners } => {
-            let mut zones = once(&zone).chain(partners.iter().map(|partner| &partner.zone));
-            if let Some(unknown) = zones.find(|zone| !config.zones.contains_key(*zone)) {
+            let zones = once(zone.as_str()).chain(partners.iter().map(|partner| partner.zone.as_str()));
+            if let Some(unknown) = first_unknown_zone(config, zones) {
                 return unknown_zone_report(unknown, config);
             }
             let paths = request_folder_paths(&paths, config);
@@ -57,7 +58,7 @@ pub fn run_folder(context: &ShellContext, cwd: &Path) -> Report {
         }
         FolderCommand::Remove { path } => run_folder_remove(context, config, cwd, &path),
         FolderCommand::Refresh { path, partners } => {
-            if let Some(unknown) = partners.iter().find(|zone| !config.zones.contains_key(*zone)) {
+            if let Some(unknown) = first_unknown_zone(config, partners.iter().map(String::as_str)) {
                 return unknown_zone_report(unknown, config);
             }
             run_folder_refresh(context, config, cwd, &path, &partners)

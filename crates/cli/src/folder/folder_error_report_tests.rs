@@ -1,11 +1,13 @@
-//! folder_error_report: a failure folder_refusal answers keeps folder_refusal's next, not failure_report's.
+//! folder_error_report: a failure folder_refusal answers keeps folder_refusal's next, not failure_report's; a held op
+//! log lock is busy naming its holder.
 
 use std::path::PathBuf;
 
 use folders::FolderError;
+use oplog::{LockError, LockRecord, OplogError};
 
 use super::folder_error_report;
-use crate::report::{ExitCode, Report};
+use crate::report::{ExitCode, OutValue, Report};
 
 #[test]
 fn a_failure_keeps_folder_refusals_next() {
@@ -36,4 +38,33 @@ fn a_failure_keeps_folder_refusals_next() {
             "{error:?}"
         );
     }
+}
+
+#[test]
+fn a_held_op_log_lock_is_busy_naming_its_holder() {
+    let oplog = OplogError::Lock(LockError::Held {
+        path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
+        holder: LockRecord {
+            pid: 4242,
+            host: "build-7".to_string(),
+            key: "join-a1b2".to_string(),
+            since: 1_763_100_000,
+        },
+        removed_guards: Vec::new(),
+    });
+    let shown = oplog.to_string();
+    let report = folder_error_report("remove", &FolderError::Oplog(oplog));
+    assert_eq!((report.verb.as_str(), report.exit, report.outcome.as_str()), ("folder", ExitCode::Busy, "busy"));
+    assert_eq!(report.owner.as_deref(), Some("pid 4242 on build-7"));
+    assert_eq!(report.next, "repeat the same command later");
+    assert_eq!(
+        report.fields,
+        vec![
+            ("holder_pid".to_string(), OutValue::Number(4242)),
+            ("holder_host".to_string(), OutValue::Text("build-7".to_string())),
+            ("holder_key".to_string(), OutValue::Text("join-a1b2".to_string())),
+            ("since".to_string(), OutValue::Number(1_763_100_000)),
+        ]
+    );
+    assert!(!format!("{report:?}").contains(&shown), "{report:?}");
 }

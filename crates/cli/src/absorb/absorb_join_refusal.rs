@@ -6,14 +6,16 @@ use oplog::OplogError;
 
 use super::absorb_report::SAVE_NEXT;
 use super::short_id;
+use crate::lock::lock_report;
 use crate::report::{failure_report, with_moved_first, ExitCode, Report};
 
 /// A missing zone, and a zone ref moved sideways (the op log's Protected), are exit 3 "refused", owner the zone
 /// coordinator, next "ask the zone coordinator". A missing request, and a request commit replay cannot take (a merge,
 /// a root, no author date), are exit 3 "refused", owner this request, next `ccwuji save "<sentence>"`. A refusal's
 /// line is `<what>, so absorb rewrites nothing; nothing moved`, OwnMerge's form, with the full ref name and a commit
-/// as its short_id (12 hex digits). Anything else (OpFailed included) is failure_report under absorb. `moved`
-/// (moved_before's line), when given, is the first line of either report.
+/// as its short_id (12 hex digits). The op log's own lock not taken (its Lock) is lock_report's under absorb: busy,
+/// exit 4, naming the holder. Anything else (OpFailed included) is failure_report under absorb. `moved`
+/// (moved_before's line), when given, is the first line of any of these reports.
 pub(crate) fn absorb_join_refusal(error: &JoinRunError, moved: Option<&str>) -> Report {
     let report = refusal(error);
     Report { lines: with_moved_first(moved, report.lines), ..report }
@@ -28,6 +30,7 @@ fn refusal(error: &JoinRunError) -> Report {
         JoinRunError::Oplog(OplogError::Protected { refname, by, .. }) => {
             (COORDINATOR, format!("{refname} is protected by {by}"))
         }
+        JoinRunError::Oplog(OplogError::Lock(lock)) => return lock_report("absorb", lock),
         JoinRunError::RequestMissing(request) => (REQUEST, format!("request ref {request} does not exist")),
         JoinRunError::Replay(JoinError::MergeCommit(id)) => {
             (REQUEST, format!("commit {} of this request has more than one parent", short_id(id)))

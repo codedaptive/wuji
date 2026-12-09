@@ -5,7 +5,7 @@ use gitio::Oid;
 use land::{evidence_items_text, EvidenceEntry, EvidenceGap, EvidenceRule};
 
 use super::record_value;
-use crate::landing::{NO_EVIDENCE_REQUIRED, NO_RULE_NEXT, NO_RULE_SET};
+use crate::landing::{evidence_names_text, NO_EVIDENCE_REQUIRED, NO_RULE_NEXT, NO_RULE_SET};
 use crate::report::{ExitCode, OutValue, Report};
 
 /// Exit 0, outcome "listed". Lines: "evidence for <commit>"; one per readable record (name, actor, time, and the
@@ -85,13 +85,14 @@ fn entry_line(entry: &EvidenceEntry) -> String {
     }
 }
 
-/// How next records the missing items: each named through land::evidence_items_text when any has '|'.
+/// How next records the missing items: each named through land::evidence_items_text when any has '|'
+/// (evidence_names_text).
 fn missing_next(missing: &[(&str, &'static str)], commit: &Oid) -> String {
-    if !missing.iter().any(|(name, _)| name.contains('|')) {
-        return format!("record each missing name once it holds: ccwuji evidence add <name> {commit} --actor <name>");
+    let names: Vec<String> = missing.iter().map(|(name, _)| name.to_string()).collect();
+    match evidence_names_text(&names) {
+        None => format!("record each missing name once it holds: ccwuji evidence add <name> {commit} --actor <name>"),
+        Some(text) => format!("record {text} with ccwuji evidence add <name> {commit} --actor <name>"),
     }
-    let items: Vec<String> = missing.iter().map(|(name, _)| name.to_string()).collect();
-    format!("record {} with ccwuji evidence add <name> {commit} --actor <name>", evidence_items_text(&items))
 }
 
 /// Each land gap's name, then each publish gap's name that no land gap holds, with its stage.

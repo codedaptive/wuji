@@ -1,6 +1,6 @@
 //! join_names: a join line's `--with` partners, join's usage report naming what was refused, or the refusal of a
 //! partner zone the config does not name.
-//! Unit tests: parse_join_args, check_partner_names, usage_report and unknown_zone_report are pure and used directly.
+//! Unit tests: join_names over a request folder's context; unknown_zone_report builds the expected refusal.
 
 use ::join::PartnerName;
 use folders::FolderKind;

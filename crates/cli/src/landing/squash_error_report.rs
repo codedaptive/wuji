@@ -1,16 +1,24 @@
 //! The report of a landing verb that land's squash (or a squash step inside land or publish) refused, in the cli's
 //! own words: land's, gitio's and oplog's Display texts are never printed; only an error's refnames, oids, op ids,
-//! keys and trailer names and values are, and for the Oplog arm's git failure the GitError's args, exit code and
-//! first stderr line, through oplog_failure_report.
+//! keys and trailer names and values are, and through oplog_failure_report, for the Oplog arm's git failure the
+//! GitError's args, exit code and first stderr line, and for a protected ref its protector.
+//! An op log lock error is busy_lock_report's report, which prints oplog's own text only for a lock error it has no
+//! words for (any other lock error).
 
 use land::SquashError;
-use oplog::WUJI_CHANGE_ID_KEY;
+use oplog::{OplogError, WUJI_CHANGE_ID_KEY};
 
 use super::{landing_refusal, oplog_failure_report};
+use crate::lock::busy_lock_report;
 use crate::report::{failure_report, Report};
 
 /// - Git, Trailers: failure_report (exit 5) naming what failed.
-/// - Oplog: oplog_failure_report (exit 5); a git failure names git's args, exit code and first stderr line.
+/// - Oplog with a Lock: busy_lock_report, so a held, taken-over or contended op log lock is busy (exit 4), a held one
+///   naming its holder, its line ending that the new squash commit was written and no ref moved: the op log is
+///   written only by the op that records a new squash (squash's, or squash-part's), after that commit is made through
+///   the commit hooks. Any other lock error is lock_report's.
+/// - Every other Oplog: oplog_failure_report; a git failure is exit 5 naming git's args, exit code and first stderr
+///   line, a protected ref is refused (exit 3) naming the ref and its protector, any other is exit 5.
 /// - ChangeId: refused, a malformed Wuji-Change-Id or no new change ID; the next step in words.
 /// - RefMissing, AttrSourceMissing, Unrelated: refused, naming the ref or commits.
 /// - OpFailed, OpRepeated: refused, naming the record's op id or key; the next step is a repeat.
@@ -27,6 +35,9 @@ pub fn squash_error_report(verb: &str, error: &SquashError) -> Report {
     match error {
         SquashError::Git(_) => {
             failure_report(verb, "git failed while reading the branches or writing the squash commit")
+        }
+        SquashError::Oplog(OplogError::Lock(lock)) => {
+            busy_lock_report(verb, lock, "the new squash commit was written; no ref moved")
         }
         SquashError::Oplog(error) => oplog_failure_report(verb, error),
         SquashError::Trailers(_) => {

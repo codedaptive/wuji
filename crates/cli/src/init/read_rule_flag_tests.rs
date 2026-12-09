@@ -1,4 +1,4 @@
-//! read_rule_flag: each of the six rule flags is read into the lists or the nones, taking the next word only when
+//! read_rule_flag: each of the eight rule flags is read into the lists or the nones, taking the next word only when
 //! it has a value; any other flag is left unread.
 //! Unit test: read_rule_flag and the checks it calls are pure.
 
@@ -32,6 +32,8 @@ fn each_rule_flag_is_read_and_others_are_not() {
         ("--save-refuse", "*.key", listed("--save-refuse", "*.key"), vec![]),
         ("--require-none", "next", vec![], strings(&["--require-none"])),
         ("--save-refuse-none", "next", vec![], strings(&["--save-refuse-none"])),
+        ("--receipts", "*.receipt", listed("--receipts", "*.receipt"), vec![]),
+        ("--receipts-none", "next", vec![], strings(&["--receipts-none"])),
     ];
     for (flag, next, lists, nones) in rows {
         let left = if nones.is_empty() { vec![] } else { strings(&[next]) };
