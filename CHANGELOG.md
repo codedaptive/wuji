@@ -4,6 +4,42 @@ What each version of Code Chi Wuji does, for the people and agents who use it. V
 
 Versions up to 0.3.0 shipped before the project took the Code Chi Wuji name, with the program under an earlier name. The entries below are written with today's command, `ccwuji`; the verbs, flags, output and exit codes are as each version had them.
 
+## 0.9.3
+
+**What teams met in their first days on Wuji: receipts that conflicted on every move, folders that lagged their branch, a guard that blocked gc and a repository's own hooks, and a first push that could go neither forward nor back.** There is no 0.9.2 release; its changes are here.
+
+### Setting up
+
+- **Receipts settle themselves.** `ccwuji init --receipts <pattern>` (repeatable) names the receipt files a tool rewrites after every run, for example `--receipts 'validation/jin/**'` for ccjin's. In every merge Wuji makes (a join's replay, a partner merge, a squash, would-merge, a landing, the zone moves after a publish or a hotfix, and the reorder of `squash --without`), a conflict on a receipt settles to the side that merge is made onto, and the receipt is proven again after the move. There is no default: with no list, nothing settles. A repeat of init without the flag keeps the list, and `--receipts-none` empties it.
+- **The guard keeps a repository's own hooks.** `ccwuji guard install --chain <hooks folder>` runs the repository's own hooks from that folder after the guard allows a move. Install over a foreign hook, or a relative `core.hooksPath`, is refused (exit 3) with the step that sets it up. In a bare repository, where a hook has no worktree, a relative chain is found against the git dir.
+- **The guard lets git pack the refs.** `git gc` and `git pack-refs` work on a guarded repository, evidence refs included. The copy into `packed-refs` and the removal of the loose file are allowed when neither moves the ref; every other create or delete of a guarded ref is refused as before.
+
+### Folders
+
+- **A zone folder follows its branch.** Every verb that moves a zone branch (a join's fast-forward among them) brings the zone's folder with it, so the folder no longer shows a join as staged reverts. A folder that is gone, or goes while it is read, is skipped.
+- **The folders lock waits.** A verb that needs the `folders` lock waits up to 120 seconds for a holder before it answers busy (exit 4). `WUJI_FOLDERS_WAIT_SECS` sets the wait in whole seconds; 0 refuses at once, as before.
+
+### Saving and joining
+
+- **`ccwuji save --path` commits only the named paths.** The paths not named stay in the folder as unsaved work, and are kept in the save's snapshot as always. A named path still passes the save rules. `--path ./src` names `src`, and `--path .` the whole tree. Without `--path`, save is unchanged.
+- **A join replays only the request's own commits.** A request cut before its zone's squash was published no longer replays the zone's old commits on join: the replay starts at the later of the request's recorded base and its merge base with the zone.
+- `ccwuji absorb`'s refusals give absorb's own next step and owner, not join's.
+
+### Publishing
+
+- **A remote behind or diverged from the local origin is refused, not stuck.** Before, publish read either as the remote having moved ahead, then tried to rewind the local origin and stopped there. Now a remote behind the local origin is `remote-behind` and one diverged from it `remote-diverged` (exit 3, nothing moved; `--json` gives `found` and `expected`). **`ccwuji publish --catch-up`** pushes a remote that is behind, carrying the local origin's unpushed commits with the batch. A diverged remote is a person's call: Wuji never force-pushes.
+- A protected ref's refusal names the ref, who protects it and the move it refused, instead of "the op log could not be read or written".
+
+### The operation log
+
+- **The op log takes its own lock.** Commands under different locks share one log; a save's recovery could close another command's open intent as failed, and the guard then refused that command's move. Every writer now holds the log's own lock from its first record to its last. The guard hook takes none.
+- **The guard hook reads the log from the end**, so its cost no longer grows with the log. On a busy machine the whole-log read could push a publish's ref write past its time limit.
+- A step's own refusal is recorded as a refusal (`refused by its step: <why>`, exit 5), not as a malformed log.
+
+### Underneath
+
+- Wuji now uses ccvcslib 0.6.13. Ref writes run with no time limit, so a slow guard hook no longer gets git killed mid-publish, and the `git add` that writes a tree of files is no longer stopped as stuck.
+
 ## 0.9.1
 
 **A slow git write is no longer stopped as stuck.**

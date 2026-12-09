@@ -47,19 +47,20 @@ groups. Each verb gets its usage and one line, in the words below. The last line
 **Landing verbs (for the landing script)**
 | Verb | Line |
 |---|---|
-| `squash <zone>` | make a zone's squash |
+| `squash <zone> [--message <text>]` | make a zone's squash |
+| `withdraw <zone>` | withdraw a zone's squash before it lands |
 | `would-merge <commit or change ID> [--with ...]...` | say whether it would merge into integration |
 | `rereview <reviewed commit> <new commit>` | the diff since a reviewed squash |
 | `land <commit>` | land a squash on integration |
+| `commit-files <path>... [--message <text>]` | commit named files onto the zone, or onto integration inside a landing (its notes in verb_notes.rs say, among other things, that it is refused while a zone folder's index holds staged changes other than its own stopped run's, which answer same with next `git restore --staged -- <paths>`) |
 | `back-out` | put integration back on origin |
-| `publish` | push integration to origin |
+| `publish [--no-push] [--catch-up]` | push integration to origin; with --no-push, move the local origin only |
 | `publish-hotfix <commit> [--no-push]` | publish one commit on origin's tip, outside the batch |
 | `after-publish [<zone>] [--move <zone>]...` | bring zones onto the new origin |
 | `guard install\|status` | the git hooks that keep integration and origin to Wuji |
-| `guard-hook <name>` | run by git's hooks, not by hand |
+| `guard-hook <name>` | run by git's hooks, not by hand; a refusal is exit 3, and git stops the push or the ref update it was preparing |
 | `bisect <last pass> <failed> --timeout <s> -- <command>...` | find the landing that broke a test |
 | `backup`, `restore-backup <host>` | make a backup; restore from one |
-| `commit-files <path>... [--message <text>]` | commit named files onto the zone, or onto integration inside a landing (after bisect in the usage verb list; its notes in verb_notes.rs say, among other things, that it is refused while a zone folder's index holds staged changes other than its own stopped run's, which answer same with next `git restore --staged -- <paths>`) |
 
 **Setup**
 | Verb | Line |
@@ -92,16 +93,16 @@ order, each step one command and one line on what it does:
 The last line is `next: ccwuji init`. The program help's last group lists `help operator` with the line "the
 operator's flow, from init to publish and recovery"; in `--json` its entry's `usage` is empty (`[]`), since it is a
 topic of `help`, whose own usage line covers it. The tables above gain one row `evidence add|list` (landing
-group, after `publish`: "record that a piece of evidence holds for a commit; list a commit's evidence and what the
-rule still needs")
-and `stats` (upkeep group, last in it: "how often requests needed paths outside their own").
+group, after `publish-hotfix`: "record that a piece of evidence holds for a commit; list a commit's evidence and
+what the rule still needs") and `stats` (upkeep group, last in it: "how often requests needed paths outside their own").
 
 ## A verb's help
 The verb's usage lines: the forms the shell already holds for it, as today's usage refusal prints after `next:`, one
 line per form (folder, guard). Then the verb's line from the tables. Then the verb's notes, when it has any
 (src/help/verb_notes.rs: squash's `--message` and its two misread shapes, squash's `--fix <request>` (fold a joined
 fix into the squash that is out) and `--without <request>...` (squash the rest, the named requests held back;
-ADR 0050), publish's `--no-push`,
+ADR 0050), publish's `--no-push` and `--catch-up` (push the local origin's never-pushed commits with the batch when
+the remote is behind it, leasing at the remote's value; a remote that has moved apart is still refused; ADR 0059),
 folder's refresh, would-merge's `--with` (its full usage form stays in the usage line, the table term is kept
 short so bisect stays the longest)): lines a reader of the usage would otherwise get wrong, kept out of the tables and
 the usage forms so `ccwuji help` and the usage refusals stay as they are. `--json` help carries no notes. The last

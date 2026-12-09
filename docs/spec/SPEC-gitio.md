@@ -246,6 +246,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 | changed_files | 2 `changed_between` |
 | tree_entry, path_kind | 46 `tree_entry` |
 | status_paths | 36 `working_copy_changes` |
+| nested_pins | 20 `nested_repository_pins`: each nested repository the folder's index records, its path from the top and the commit it pins (SPEC-folders WO-folders-8 "Set aside", ADR 0069) |
 | sparse_list; sparse_set, sparse_add | 37 `partial_paths`; 66 `choose_paths`, `add_paths` |
 | is_sparse; sparse_off | 79 `is_sparse`; the question asked of ccvcslib below ("A whole folder", ADR 0054) |
 | worktree_list | 38 `sibling_working_copies`, with bare, prunable and detached derived (above) |

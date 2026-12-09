@@ -1,11 +1,13 @@
 # Wuji workspace targets: test-one, test-group, check, check-cross, test, accept and script-test. A make
 # file named in MAKEFILES may add its own targets beside them.
 CARGO ?= cargo
-# Every test runs git against throwaway repositories only, so no developer's or machine's git config reaches it
-# (a global core.hooksPath or commit.gpgsign would change what the tests see). Set for every target and inherited by
-# the git ccvcslib starts, which keeps these two (Wuji step 2: gitio has no per-call environment to set them).
+# Every test runs git against throwaway repositories only, so no developer's or machine's git config or system
+# attributes file reaches it (a global core.hooksPath or commit.gpgsign, or a system merge rule, would change what
+# the tests see). Set for every target and inherited by the git ccvcslib starts, which keeps these three (Wuji step
+# 2: gitio has no per-call environment to set them).
 export GIT_CONFIG_GLOBAL := /dev/null
 export GIT_CONFIG_NOSYSTEM := 1
+export GIT_ATTR_NOSYSTEM := 1
 # Nor does the identity of whoever runs make: git prefers these variables to the throwaway repository's own config.
 unexport GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_AUTHOR_DATE GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL GIT_COMMITTER_DATE
 .PHONY: test-one test-group check check-cross test accept script-test

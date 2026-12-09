@@ -152,6 +152,8 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
 - `disk()`: per folder (files, build dir), the store (objects counted once), refs by namespace; what a sweep frees.
 - `sweep_build(idle_days)`: build dirs of folders untouched that long (newest mtime of any file in the folder, build
   dir included).
+- `sweep_set_aside(common)`: the files of folders a teardown set aside and did not finish deleting (WO-folders-8
+  "Set aside", ADR 0069).
 - `sweep_refs(git, actor, extra_refs, protected)`: snapshot refs of closed requests; a joined `req/` branch with no worktree,
   with its snapshot ref; and `extra_refs`, the full names the caller passes. t3code's checkpoint refs come
   in that way: Wuji knows no t3code prefix and maps no checkpoint to a request; the caller (Forge, which records
@@ -262,16 +264,44 @@ torn down are separate questions. Only the second removes anything, and only on 
   absolute and read as gitio reads a relative `gitdir` (the longest existing prefix canonicalized, the missing rest
   as given); its `admin_dir` holds the record. No such entry is NotAFolder, as before.
 - **The teardown's order** is fixed and journalled:
-  1. the op's intent is written, its values naming each folder with `present` or `gone`, and for a gone one the
-     record's volume and the ancestor's path and volume;
+  1. the op's intent is written, its values naming each folder with `present` or `gone`, for a gone one the
+     record's volume and the ancestor's path and volume, and for a present one the path it is set aside to;
   2. the lock file goes;
-  3. gitio worktree_remove without force (for a gone folder, git removes only its entry);
+  3. a present folder is set aside (below); then gitio worktree_remove without force, which for a folder set
+     aside, as for a gone one, removes only its entry;
   4. the refs move in the op's transaction;
-  5. the op closes.
+  5. the op closes;
+  6. once the verb holds no lock, the files of each folder it set aside are deleted (below).
 
   Steps 2 and 3 are the step of oplog's `apply_protected_with_step` (SPEC-oplog WO-oplog-1). A repeat finishes a
   kill at any point: the folder is then found gone, with evidence, or its entry is already removed, and its joined
   branch, now with no worktree, goes in the next sweep as before.
+- **Set aside** (ADR 0069). Deleting a folder's files takes as long as the folder is large, so step 3 never
+  deletes a present folder's files under the op log's lock, in remove, keep and drop_attempts alike. In the step,
+  before anything moves:
+  - git's refusals are asked first, since git asks none of them of a folder that is no longer there. A folder with
+    changes against its commit (gitio status_paths: any changed, untracked or conflicted path) is refused, naming
+    the paths, as git's remove without force refuses it. A folder whose index records a nested repository (gitio
+    nested_pins) or whose git dir holds `modules` is not set aside: git's remove runs on it in place, as before,
+    and refuses one holding a submodule.
+  - The set-aside path is a sibling of the folder's root, `.<root's name>.wuji-set-aside.<name>`, where `<name>` is
+    unique to this teardown and chosen before the intent, so it is on the root's volume. A file
+    `<common>/wuji/set-aside/<name>` is written first, holding the op's key, the folder's path and the set-aside
+    path. Then the root is renamed to that path. A rename that fails (a root that is a mount point, a Windows folder
+    in use) is no refusal: the file goes, and git's remove runs on the folder in place, as before.
+  - Every refusal in the step writes the lock file back, as git's refusal does. One that comes after the rename
+    (git's remove of the entry failing) first renames the folder back and removes the file: nothing moved, nothing
+    set aside.
+  - Step 6 deletes the set-aside folder, never following a link out of it, and then its file. A path already gone
+    counts as deleted. A deletion that fails leaves both: the teardown stands, the verb names the path and why, and
+    sweep deletes it. A kill after the rename leaves the folder gone from its path, with evidence, so a repeat
+    removes it as gone, and sweep deletes the files set aside.
+  - `sweep_set_aside(common) -> SetAsideSwept {deleted, left}`: for each file under `<common>/wuji/set-aside/`
+    whose op has no open intent (oplog open_intent with its key), step 6's deletion; a listed path that does not
+    exist only drops its file. `deleted` holds the set-aside paths deleted, and `left` each path that could not be
+    deleted, with why. It takes no lock. A file it cannot read is left, named, with why. cli's sweep runs it last,
+    once it holds no lock.
+  - sweep_refs tears down gone folders only, so it sets nothing aside.
 - **A refused step.** A step that fails comes back as its own error (git's refusal as Git, the lock file's
   write-back as Io), with nothing moved. The step gives the op log Git and Io as they are and every other
   FolderError (MoveRefused among them) as OplogError::StepRefused with the error's text (SPEC-oplog WO-oplog-1,
@@ -280,7 +310,13 @@ torn down are separate questions. Only the second removes anything, and only on 
   `refused by its step: <why>`, never RefMoved, since no ref moved.
 - **Tests.**
   - ZUT: presence as data (the root's lstat answer, the walk up, the record's volume; each case's answer and why);
-    the record with and without a volume; the teardown's values.
+    the record with and without a volume; the teardown's values; the set-aside path from a root and a name, and the
+    set-aside file read back.
+  - ZIT (folders zone, ADR 0069): a present, clean folder is set aside and its entry removed within the step, and
+    its files are gone after the teardown with no set-aside file left; an untracked file in the folder is refused,
+    naming it, with the folder, its entry and its lock file as they were; a folder whose git dir holds `modules`
+    is removed in place, as before; a set-aside folder whose deletion was cut short (its file left, the folder
+    partly deleted) is deleted by sweep_set_aside, and one whose op is open is left alone.
   - ZIT (folders zone): a made folder carries the lock file, and its entry survives `git worktree prune` with the
     folder moved away. A folder deleted by hand is removed as gone, its op values naming the evidence, and sweep
     tears down a gone, joined folder in one op. A folder whose record names another volume, and one whose parent

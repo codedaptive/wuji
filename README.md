@@ -404,7 +404,7 @@ who you are. Each prints where things stand, with the next step as its last line
 | Verb | What it does |
 |---|---|
 | `ccwuji status` | Where the folder is, what has changed, whether the zone has moved, any conflict. It reads only |
-| `ccwuji save "<sentence>" [--path <path>]...` | Keeps the work as a commit, with the one-line sentence as its subject. No staging and no branch names. A file the save rules leave out is saved only when named with `--path` |
+| `ccwuji save "<sentence>" [--path <path>]...` | Keeps the work as a commit, with the one-line sentence as its subject. No staging and no branch names. With `--path`, only the named paths are committed (a folder covers what is under it, and `.` the whole tree), the rest stays unsaved, and a file the save rules leave out is saved when named |
 | `ccwuji absorb` | Folds the folder's unsaved fixes into the request's own commits that last touched those lines. What has no single home is left unsaved and named. Refused in an attempt folder |
 | `ccwuji join` | Joins the request to its zone, saving any unsaved work first. If the zone has moved, it rebases the request onto the zone and stops there, so the tests can run again; the next `ccwuji join` joins |
 | `ccwuji resolve` | Puts the conflicted files in the folder with markers; run it again once they are fixed |
@@ -417,8 +417,8 @@ For the harness or person that runs the team. Every one takes `--actor <name>`.
 
 | Verb | What it does |
 |---|---|
-| `ccwuji init --origin <branch> --integration <branch> --remote <name> [--zone <zone>=[<path>[,<path>...]]]...` | Writes the config and nothing else: it makes no branch and contacts no remote. `--zone <zone>=` with nothing after `=` gives the zone no paths (its folder holds the top-level files only); `.` is the whole tree (`--zone orc=.`). `--root-file`, `--build-dir`, `--cap-bytes`, `--floor-bytes`, `--formatter` and `--replace` set the rest. The evidence rule comes from repeatable `--require-land <item>`, `--require-publish <item>` and `--require-hotfix <item>`, or `--require-none`; an item is one name or names joined by `|`, and holds when any one of them is recorded |
-| `ccwuji guard install`, `ccwuji guard status` | Adds the guard's two git hooks; says whether the guard is in place |
+| `ccwuji init --origin <branch> --integration <branch> --remote <name> [--zone <zone>=[<path>[,<path>...]]]...` | Writes the config and nothing else: it makes no branch and contacts no remote. `--zone <zone>=` with nothing after `=` gives the zone no paths (its folder holds the top-level files only); `.` is the whole tree (`--zone orc=.`). `--root-file`, `--build-dir`, `--cap-bytes`, `--floor-bytes`, `--formatter` and `--replace` set the rest. The evidence rule comes from repeatable `--require-land <item>`, `--require-publish <item>` and `--require-hotfix <item>`, or `--require-none`; an item is one name or names joined by `|`, and holds when any one of them is recorded. Repeatable `--receipts <pattern>` names the receipt files a tool rewrites after every run (`--receipts 'validation/jin/**'` for ccjin's); a conflict on one settles to the side the work moves onto. `--receipts-none` empties the list |
+| `ccwuji guard install [--chain <hooks folder>]`, `ccwuji guard status` | Adds the guard's two git hooks; says whether the guard is in place. With `--chain`, the guard runs the repository's own hooks from that folder after it allows a move, so a repository with hooks of its own keeps them |
 | `ccwuji folder zone <zone> <path> [--start <commit>]` | Makes or refills a zone's folder |
 | `ccwuji folder refresh <zone folder path> [--with <zone>]...` | Brings a zone folder to the zone branch's tip, so a zone's tests can run between publishes. With `--with`, puts it on a merge of the zone with each named partner zone for one run; a plain refresh brings it back |
 | `ccwuji folder request <zone> <request> <path> --paths <path>... [--with <zone>\|<zone>/<request>]...` | Makes a request's folder, cut from the zone's branch, and shares the zone folder's build output into it as copy-on-write clones. With `--with`, cuts it from a merge of the zone with each partner: another zone, or one open request of a zone |
@@ -442,7 +442,7 @@ reviewed squash commit is never rewritten.
 | `ccwuji rereview <reviewed commit> <new commit>` | Only what changed since a reviewed squash; says when the new squash carries the same patch |
 | `ccwuji land <commit>` | Moves integration to the squash, or to a merge of integration and the squash |
 | `ccwuji back-out` | Puts integration back on origin after a failed test |
-| `ccwuji publish [--no-push]` | Pushes integration to the remote's origin, then moves the local origin. With `--no-push` it moves the local origin only |
+| `ccwuji publish [--no-push] [--catch-up]` | Pushes integration to the remote's origin, then moves the local origin. With `--no-push` it moves the local origin only. A remote behind the local origin or diverged from it is refused with nothing moved; `--catch-up` pushes a remote that is behind |
 | `ccwuji after-publish <zone> [--move <zone>]...` | Brings the published zone, and each zone named with `--move`, onto the new origin |
 | `ccwuji join --with <zone>\|<zone>/<request>...` | Run by the harness in a request folder: joins the request with the partners it names, for a landing set |
 | `ccwuji publish-hotfix <commit> [--no-push]` | Publishes one fix whose only parent is origin's tip, proven by the rule's `hotfix` list, outside the landing; a landing in flight stays |
