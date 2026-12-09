@@ -2,6 +2,7 @@
 #[path = "../support/mod.rs"]
 mod support;
 mod fixture;
+mod folder_move_identical_untracked;
 mod commit_with_hooks_refusal;
 mod hooks_path_configured;
 mod tree_ish_writes;
@@ -16,3 +17,4 @@ mod write_blob;
 mod tree_of_files;
 mod tree_entry_kind;
 mod tree_with_blobs;
+mod nested_pins;

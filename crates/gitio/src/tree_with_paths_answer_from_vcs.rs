@@ -4,11 +4,11 @@
 use crate::{GitError, Oid, TreeWithPathsAnswerError, TreeWithPathsRefusal};
 use ccvcslib::{TreeWithPathsOutcome, VcsError};
 
-/// The starts of the messages ccvcslib v0.5.0 gives, with no exit status, when question 59 cannot use what git
+/// The starts of the messages ccvcslib v0.6.9 gives, with no exit status, when question 59 cannot use what git
 /// answered or refuses an id before git runs: "not a revision id" (check_full_revision_id.rs), "write-tree answered
 /// no tree id" (reply_tree_id.rs), "empty answer" (reply_error.rs, which reply_line.rs asks for an empty
 /// write-tree answer), "ls-tree record" (parse_tree_entry.rs, ls_tree_record_bytes.rs) and "temporary index"
-/// (temp_index.rs, an index path that is not UTF-8). ccvcslib
+/// (temp_index/make.rs, the temporary index's own path, which is not UTF-8). ccvcslib
 /// gives a git killed by a signal the same shape (Failed, no exit status, git's stderr as the message), so only these
 /// words tell the two apart.
 const UNREADABLE_STARTS: [&str; 5] =

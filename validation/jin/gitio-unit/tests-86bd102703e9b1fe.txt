@@ -43,6 +43,7 @@ index_tree_from_outcome_tests::converts_index_tree_outcomes
 label_for_vcs_tests::converts_labels
 listing_from_query_tests::converts_baseline_queries
 merge_tree_outcome_from_merge_tests::converts_merge_outcomes
+nested_pins_from_vcs_tests::converts_nested_pins
 no_nul_tests::empty_text_passes
 no_nul_tests::nul_is_refused_naming_what_and_the_text
 no_nul_tests::text_without_nul_passes
