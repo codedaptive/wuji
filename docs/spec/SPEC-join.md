@@ -34,12 +34,18 @@ stops after a rebase.
   ref-name tip, so its callers are unchanged. land's squash of part of a zone replays each commit alone with it
   (SPEC-land 12).
 - **The continued mapped replay** (ADR 0079). land's resolve of a paused zone replay (SPEC-land 05) continues a
-  replay_mapped that conflicted. It takes the resolved commit, made as WO-join-3 makes it from the conflicted tree
-  with the resolved paths, and replays the commits still to replay onto it. It goes commit by commit, as replay_mapped
-  does, with the same emptied-commit rule, receipts and Conflicted answer, and adds to the mapping: the conflicted
-  source commit maps to the resolved commit (to the running tip when the rule drops it as emptied), and the rest
-  map as replay_mapped maps them. It reads no remembered
-  resolutions. Its form and name are the join lane's. It writes objects and moves no ref.
+  replay_mapped that conflicted. It takes the resolved commit and replays the commits still to replay onto it. As
+  built: `replay_mapped_continued_settling(git, onto, commit, resolved, replayed_tip, remaining, receipts) ->
+  Settled<MappedReplay>`. It goes commit by commit, as replay_mapped does, with the same emptied-commit rule,
+  receipts and Conflicted answer, and adds to the mapping: the conflicted source commit maps to the resolved commit
+  (to the running tip when the rule drops it as emptied), and the rest map as replay_mapped maps them. It reads no
+  remembered resolutions. It writes objects and moves no ref.
+  - **The resolved commit, from one maker.** join exports `resolved_commit_of(git, commit, replayed_tip,
+    resolved_tree) -> Result<Oid, JoinError>`, the maker a request's resolve uses (WO-join-3), taking plain fields
+    in place of the paused state. It writes the resolved tree on the replayed tip with the conflicted commit's
+    message (trailers and change ID kept) and author (its date unchanged), and it refuses an empty author date
+    before writing (WO-join-1c). land calls it before the continued replay, so the rule lives in join alone. land
+    builds the resolved tree itself with gitio tree_with_paths_answered, as WO-join-3 says, with its refusals.
 - Before any replay or merge_tree, join checks the `--attr-source` commit exists (gitio rev_parse): git exits 0 with
   every attribute unspecified when it names no object, and a `merge=union` file would then conflict.
 - **Receipts** (ADR 0057). The caller passes the config's `receipts` (SPEC-cli 01), as a matcher, to every merge: replay,
