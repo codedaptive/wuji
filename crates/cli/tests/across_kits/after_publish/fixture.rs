@@ -32,6 +32,23 @@ impl World {
     pub fn b_join(&self, name: &str, edits: &[(&str, &[u8])]) -> Oid {
         let path = self.request("b", name); self.join(&path, "b", name, edits)
     }
+    pub fn lag_join(&self, folder: &Path, zone: &str, name: &str, edits: &[(&str, &[u8])]) -> Oid {
+        let zone_folder = if zone == "core" { &self.s.f.zone } else { &self.b };
+        let path = zone_folder.join(edits[0].0);
+        let original = fs::read(&path).ok();
+        write(zone_folder, edits[0].0, b"join move obstruction\n");
+        let before = self.folder_state(zone_folder);
+        let tip = self.join(folder, zone, name, edits);
+        assert_eq!(self.folder_state(zone_folder), before, "the refused join must leave the folder untouched");
+        if let Some(bytes) = original { fs::write(path, bytes).unwrap(); } else { fs::remove_file(path).unwrap(); }
+        tip
+    }
+    pub fn lag_core(&self, edits: &[(&str, &[u8])]) -> Oid {
+        self.lag_join(&self.s.f.request, "core", "task", edits)
+    }
+    pub fn lag_b_join(&self, name: &str, edits: &[(&str, &[u8])]) -> Oid {
+        let path = self.request("b", name); self.lag_join(&path, "b", name, edits)
+    }
     pub fn publish_squash(&self, squash: &Squash) -> Oid {
         self.s.locked(|| {
             let land::EvidenceChecked::Done(BatchLandAnswer::Landed { integration }) = land::land_batch_checked(&self.s.f.git, &self.s.refs(), squash, "after-publish-setup", Some(&REQUIRE_NONE)).unwrap() else { panic!("not checked/landed") };

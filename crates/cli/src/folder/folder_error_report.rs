@@ -7,6 +7,7 @@
 //! NotRemovedUnsaved, AttemptsRemain, ZoneFolder, AttemptsUnsaved, FolderUnreachable) through the binary.
 
 use folders::FolderError;
+use oplog::OplogError;
 
 use super::{folder_error_why, folder_refusal};
 use crate::lock::lock_report;
@@ -14,14 +15,14 @@ use crate::report::{failure_report, ExitCode, Report};
 
 const VERB: &str = "folder";
 
-/// Lock is lock_report("folder"). Git and Oplog are failure_report with the inner error's own text (gitio's and
-/// oplog's, not folders'), DiskProbe with its path and reason, Io and StepRefused with folder_error_why's line and
-/// folder_refusal's next, each led by "ccwuji folder <sub>". Every other variant is exit 3, outcome "refused",
-/// folder_error_why's lines and folder_refusal's next.
+/// Lock, and Oplog with a Lock (the op log's own lock), are lock_report("folder"). Git and every other Oplog are
+/// failure_report with the inner error's own text (gitio's and oplog's, not folders'), DiskProbe with its path and
+/// reason, Io and StepRefused with folder_error_why's line and folder_refusal's next, each led by "ccwuji folder
+/// <sub>". Every other variant is exit 3, outcome "refused", folder_error_why's lines and folder_refusal's next.
 pub fn folder_error_report(sub: &str, error: &FolderError) -> Report {
     let failed = |what: String| failure_report(VERB, &format!("ccwuji folder {sub}: {what}"));
     match error {
-        FolderError::Lock(lock) => lock_report(VERB, lock),
+        FolderError::Lock(lock) | FolderError::Oplog(OplogError::Lock(lock)) => lock_report(VERB, lock),
         FolderError::Git(git) => failed(git.to_string()),
         FolderError::Oplog(oplog) => failed(oplog.to_string()),
         FolderError::DiskProbe { path, reason } => {

@@ -42,7 +42,8 @@ pub const VERBS: &[VerbSpec] = &[
                 [--cap-bytes <n>] [--floor-bytes <n>] [--formatter <word>]... [--formatter-timeout <seconds>] \
                 [--require-land <name>[|<name>...]]... [--require-publish <name>[|<name>...]]... \
                 [--require-hotfix <name>[|<name>...]]... \
-                [--require-none] [--save-refuse <pattern>]... [--save-refuse-none] [--replace] [--json]",
+                [--require-none] [--save-refuse <pattern>]... [--save-refuse-none] \
+                [--receipts <pattern>]... [--receipts-none] [--replace] [--json]",
     },
     INSTALL_SPEC,
     JOIN_SPEC,

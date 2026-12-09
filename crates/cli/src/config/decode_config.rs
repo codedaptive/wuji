@@ -6,8 +6,8 @@ use super::{
     decode_evidence, decode_formatter, decode_zones, take_members, take_name, take_number, take_strings, Config, ConfigError,
 };
 
-/// The keys of the config, in the order encode_config writes them; the last two may be absent.
-const KEYS: [&str; 11] = [
+/// The keys of the config, in the order encode_config writes them; the last three may be absent.
+const KEYS: [&str; 12] = [
     "origin_branch",
     "integration_branch",
     "remote",
@@ -19,11 +19,12 @@ const KEYS: [&str; 11] = [
     "formatter",
     "evidence",
     "save_refuse",
+    "receipts",
 ];
 
 /// The config in `text`, the strict inverse of encode_config: one JSON object with its nine required keys and
-/// the optional evidence (with its optional hotfix list) and save_refuse (absent: None), each once, in any order,
-/// whitespace allowed around tokens.
+/// the optional evidence (with its optional hotfix list), save_refuse and receipts (each absent: None), each once,
+/// in any order, whitespace allowed around tokens.
 /// Every refusal names the key (or byte) and what is wrong; text that stops before the config is complete says so.
 pub fn decode_config(text: &str) -> Result<Config, ConfigError> {
     config(text).map_err(|reason| ConfigError { reason })
@@ -34,8 +35,8 @@ fn config(text: &str) -> Result<Config, String> {
         JsonError::EndOfInput => "the text ends before the config is complete".to_string(),
         JsonError::Invalid(reason) => reason,
     })?;
-    let [origin, integration, remote, zones, root_files, build_dirs, cap, floor, formatter, evidence, save_refuse] =
-        take_members(value, KEYS, "the config")?;
+    let [origin, integration, remote, zones, root_files, build_dirs, cap, floor, formatter, evidence, save_refuse,
+        receipts] = take_members(value, KEYS, "the config")?;
     let (evidence, hotfix) = decode_evidence(evidence)?;
     Ok(Config {
         origin_branch: take_name(origin, "origin_branch")?,
@@ -52,6 +53,10 @@ fn config(text: &str) -> Result<Config, String> {
         save_refuse: match save_refuse {
             None => None,
             slot => Some(take_strings(slot, "save_refuse")?),
+        },
+        receipts: match receipts {
+            None => None,
+            slot => Some(take_strings(slot, "receipts")?),
         },
     })
 }

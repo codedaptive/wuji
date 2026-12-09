@@ -12,7 +12,9 @@ use super::{FormatterConfig, ZoneConfig};
 /// means the team runs none. `evidence` None means no evidence rule is set (SPEC-land 10 has land and publish
 /// refuse without one). `hotfix` is the evidence key's optional `hotfix` list (SPEC-land 11): None means no list,
 /// and publish-hotfix refuses; it is None whenever `evidence` is. `save_refuse` None means no list is set (SPEC-cli
-/// 02 names the default list for that case); Some(empty) is an explicit empty list.
+/// 02 names the default list for that case); Some(empty) is an explicit empty list. `receipts` holds the path
+/// patterns whose conflicts settle to the onto side (SPEC-cli 01); None means no list is set and Some(empty) an
+/// explicit empty list: either way no path settles.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Config {
     pub origin_branch: String,
@@ -27,4 +29,5 @@ pub struct Config {
     pub evidence: Option<EvidenceRule>,
     pub hotfix: Option<HotfixRule>,
     pub save_refuse: Option<Vec<String>>,
+    pub receipts: Option<Vec<String>>,
 }

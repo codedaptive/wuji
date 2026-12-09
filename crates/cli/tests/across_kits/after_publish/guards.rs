@@ -20,6 +20,22 @@ fn a_live_land_lock_refuses_before_after_publish_and_names_the_exact_holder() {
 }
 
 #[test]
+fn held_join_lock_skips_that_zone_but_finishes_the_other() {
+    let w = World::new(); w.core(&[("src/file", b"published\n")]); let (_, origin) = w.publish();
+    let holder = LockRecord { pid: std::process::id(), host: oplog::host_name().unwrap(), key: "held-join".into(), since: 1700000000 };
+    let lock = oplog::acquire_lock(&w.s.f.common, &LockName::Join("b".into()), &holder, &KillPidProbe).unwrap();
+    let before_tip = w.tip("b"); let before_folder = w.folder_state(&w.b);
+    let output = w.s.command(&w.s.f.git.repo, &["after-publish", "core", "--move", "b"]).output().unwrap();
+    let r = crate::json::read(output, "after-publish", 3);
+    assert!(r.strings("lines").contains(&format!("zone b not moved: join-b is held by pid {} on {} since {} (unix seconds)", holder.pid, holder.host, holder.since)));
+    assert_eq!(r.strings("held"), &["b"]);
+    assert!(r.text("next").starts_with("repeat the same command: ccwuji after-publish"));
+    assert_eq!(w.tip("b"), before_tip); assert_eq!(w.folder_state(&w.b), before_folder);
+    assert_eq!(w.tip("core"), origin); w.folder_at(&w.s.f.zone, &origin, &[("src/file", b"published\n")]);
+    oplog::release_lock(&lock).unwrap();
+}
+
+#[test]
 fn missing_config_stops_without_any_work_and_names_init_as_next() {
     let w = World::new(); w.core(&[("src/file", b"published\n")]); w.publish();
     let config = w.s.f.common.join("wuji").join("config.json"); fs::rename(&config, config.with_extension("held")).unwrap();

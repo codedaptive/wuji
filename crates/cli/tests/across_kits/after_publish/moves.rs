@@ -6,10 +6,10 @@ use std::fs;
 #[test]
 fn zone_b_made_before_r3_and_several_more_joins_gets_all_joined_bytes_after_publish() {
     let w = World::new(); let base_tree = w.s.f.git.commit_info(&w.s.f.base).unwrap().tree;
-    let r3 = w.b_join("r3", &[("src/r3", b"r3's literal contribution\n")]);
-    w.b_join("r4", &[("src/r4", b"four\n")]); w.b_join("r5", &[("src/r5", b"five\n")]);
+    let r3 = w.lag_b_join("r3", &[("src/r3", b"r3's literal contribution\n")]);
+    w.lag_b_join("r4", &[("src/r4", b"four\n")]); w.lag_b_join("r5", &[("src/r5", b"five\n")]);
     assert_eq!(w.s.f.git.index_tree(&w.b).unwrap(), base_tree); assert!(!w.b.join("src/r3").exists());
-    w.core(&[("src/file", b"published\n")]); let (_, origin) = w.publish();
+    w.lag_core(&[("src/file", b"published\n")]); let (_, origin) = w.publish();
     let report = w.after(0, "after-published");
     assert_eq!(report.strings("moved"), &["core", "b"]); assert!(report.strings("conflicted").is_empty());
     assert_eq!(report.strings("folders_moved"), &[w.s.f.zone.display().to_string(), w.b.display().to_string()]);
@@ -25,8 +25,8 @@ fn zone_b_made_before_r3_and_several_more_joins_gets_all_joined_bytes_after_publ
 
 #[test]
 fn current_zones_catch_up_folders_without_writing_a_branch_op_or_changing_any_ref() {
-    let w = World::new(); w.b_join("r3", &[("src/r3", b"three\n")]);
-    w.core(&[("src/file", b"published\n")]); let (_, origin) = w.publish(); w.kit_after();
+    let w = World::new(); w.lag_b_join("r3", &[("src/r3", b"three\n")]);
+    w.lag_core(&[("src/file", b"published\n")]); let (_, origin) = w.publish(); w.kit_after();
     assert!(!w.b.join("src/r3").exists()); assert_eq!(fs::read(w.s.f.zone.join("src/file")).unwrap(), b"base\n");
     let before = w.store(); let r = w.after(0, "after-published");
     assert_eq!(r.strings("current"), &["core", "b"]); assert!(r.strings("moved").is_empty());
@@ -37,8 +37,8 @@ fn current_zones_catch_up_folders_without_writing_a_branch_op_or_changing_any_re
 
 #[test]
 fn a_conflicted_zone_keeps_its_branch_but_its_lagging_folder_is_brought_to_that_branch_tip() {
-    let w = World::new(); let b_tip = w.b_join("r3", &[("src/file", b"b's conflicting bytes\n")]);
-    w.core(&[("src/file", b"published\n")]); let (_, origin) = w.publish();
+    let w = World::new(); let b_tip = w.lag_b_join("r3", &[("src/file", b"b's conflicting bytes\n")]);
+    w.lag_core(&[("src/file", b"published\n")]); let (_, origin) = w.publish();
     let r = w.after(0, "after-published");
     assert_eq!(r.strings("moved"), &["core"]); assert_eq!(r.strings("conflicted"), &["b"]);
     assert_eq!(w.tip("b"), b_tip); assert_eq!(r.strings("folders_moved").len(), 2);
@@ -53,8 +53,7 @@ fn a_conflicted_zone_keeps_its_branch_but_its_lagging_folder_is_brought_to_that_
 #[test]
 fn refused_pre_replay_folder_is_found_in_done_op_history_on_a_current_repeat() {
     let w = World::new(); let old = w.b_join("r3", &[("src/r3", b"three\n")]);
-    // Put the zone folder at its actual pre-replay tip; after_publish must later find this off-line held value.
-    raw(&w.git(&w.b), &["read-tree", "-m", "-u", w.s.f.base.as_str(), old.as_str()]);
+    // The join brought the zone folder to its pre-replay tip; after_publish must later find this held value.
     crate::support::write(&w.b, "src/file", b"owner's obstruction\n");
     w.core(&[("src/file", b"published\n")]); let (_, origin) = w.publish(); let preserved = w.folder_state(&w.b);
     let refused = w.after(3, "folder-not-moved"); let tip = w.tip("b");

@@ -51,10 +51,22 @@ impl Refresh {
         self.harness(cwd, &["folder", "refresh", path], exit, outcome)
     }
 
-    /// The edits written in the request folder and joined through `ccwuji join`: the zone tip after it.
+    /// Join the edits while local work blocks the zone folder, then leave that folder clean at its old index.
     fn join(&self, edits: &[(&str, &[u8])]) -> Oid {
-        for (path, bytes) in edits { write(&self.request, path, bytes); }
-        check(self.f.command(&self.request, &["--json", "join"]).output().unwrap(), "join", 0, "joined");
+        let originals: Vec<_> = edits.iter().map(|(path, bytes)| {
+            let original = fs::read(self.zone.join(path)).ok();
+            write(&self.zone, path, b"block the zone folder move\n");
+            write(&self.request, path, bytes);
+            original
+        }).collect();
+        let report = check(self.f.command(&self.request, &["--json", "join"]).output().unwrap(), "join", 0, "joined");
+        assert!(report.lines().contains("not moved"));
+        for ((path, _), original) in edits.iter().zip(originals) {
+            if let Some(bytes) = original { write(&self.zone, path, &bytes); }
+            else { fs::remove_file(self.zone.join(path)).unwrap(); }
+        }
+        assert_eq!(raw(&self.git(&self.zone), &["diff", "--name-only"]), b"");
+        assert_eq!(raw(&self.git(&self.zone), &["ls-files", "--others", "--exclude-standard"]), b"");
         self.f.git.read_ref(ZONE).unwrap().unwrap()
     }
 

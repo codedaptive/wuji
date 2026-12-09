@@ -22,6 +22,7 @@ fn a_zone_not_in_the_config_is_refused_with_init_replace_next() {
         evidence: None,
         hotfix: None,
         save_refuse: None,
+        receipts: None,
     };
     let report = unknown_zone_report("docs", &config);
     assert_eq!((report.exit, report.outcome.as_str()), (ExitCode::Refused, "refused"));

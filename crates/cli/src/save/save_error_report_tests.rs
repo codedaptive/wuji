@@ -1,17 +1,19 @@
 //! save_error_report: each SnapshotError's exit, outcome, lines, owner and next, whether the lines are cli's
 //! own text, a reason carried as data, or gitio's or oplog's own text (an index not set, git, op log, trailers and
-//! change ID errors).
+//! change ID errors); a held op log lock is busy naming its holder, without oplog's text.
 //! Unit tests: report::failure_report is pure and used directly; the errors are built as data, and the
 //! gitio and oplog lines come from their exported, pure Display impls.
 
 use std::path::PathBuf;
 
 use gitio::{GitError, Oid};
-use oplog::{ChangeIdError, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError, WUJI_CHANGE_ID_KEY};
+use oplog::{
+    ChangeIdError, LockError, LockRecord, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError, WUJI_CHANGE_ID_KEY,
+};
 use snapshot::SnapshotError;
 
 use super::save_error_report;
-use crate::report::{ExitCode, Report};
+use crate::report::{ExitCode, OutValue, Report};
 
 const HEAD: &str = "0123456789abcdef0123456789abcdef01234567";
 
@@ -295,4 +297,33 @@ fn a_trailers_error_is_a_failure_with_its_text() {
 fn a_change_id_error_is_a_failure_with_its_text() {
     let error = SnapshotError::ChangeId(ChangeIdError::Malformed { text: "abc".to_string(), reason: "too short".to_string() });
     assert_eq!(save_error_report(&error), failed("not a change ID: \"abc\": too short"));
+}
+
+#[test]
+fn a_held_op_log_lock_is_busy_naming_its_holder() {
+    let oplog = OplogError::Lock(LockError::Held {
+        path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
+        holder: LockRecord {
+            pid: 4242,
+            host: "build-7".to_string(),
+            key: "join-a1b2".to_string(),
+            since: 1_763_100_000,
+        },
+        removed_guards: Vec::new(),
+    });
+    let shown = oplog.to_string();
+    let report = save_error_report(&SnapshotError::Oplog(oplog));
+    assert_eq!((report.verb.as_str(), report.exit, report.outcome.as_str()), ("save", ExitCode::Busy, "busy"));
+    assert_eq!(report.owner.as_deref(), Some("pid 4242 on build-7"));
+    assert_eq!(report.next, "repeat the same command later");
+    assert_eq!(
+        report.fields,
+        vec![
+            ("holder_pid".to_string(), OutValue::Number(4242)),
+            ("holder_host".to_string(), OutValue::Text("build-7".to_string())),
+            ("holder_key".to_string(), OutValue::Text("join-a1b2".to_string())),
+            ("since".to_string(), OutValue::Number(1_763_100_000)),
+        ]
+    );
+    assert!(!format!("{report:?}").contains(&shown), "{report:?}");
 }

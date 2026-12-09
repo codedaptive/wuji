@@ -23,6 +23,7 @@ fn config(build_dirs: &[&str], formatter: Option<FormatterConfig>) -> Config {
         evidence: None,
         hotfix: None,
         save_refuse: None,
+        receipts: None,
     }
 }
 

@@ -2,13 +2,15 @@
 
 use oplog::OplogError;
 
+use crate::lock::lock_report;
 use crate::report::{failure_report, ExitCode, Report};
 
 /// `text` is `error` as the op log words it (its Display, passed in by the caller), which already says what to do.
 /// UnknownOp, ValueUnknown, BadMove, Protected and EvidenceRecord are exit 3 "refused" with `text` as the one line
 /// and a next step that runs now: UnknownOp "ccwuji log"; ValueUnknown "ccwuji log --ref <ref>"; BadMove,
 /// Protected and EvidenceRecord (a ref under refs/wuji/evidence/, never moved) in words, Protected owned by its
-/// protector. Anything else is the op log or git failing: failure_report.
+/// protector. Lock, the op log's own lock not taken, is lock_report's (busy, exit 4, naming the holder), with no
+/// `text`. Anything else is the op log or git failing: failure_report.
 pub fn restore_error_report(error: &OplogError, text: &str) -> Report {
     let (next, owner) = match error {
         OplogError::UnknownOp { .. } => ("ccwuji log".to_string(), None),
@@ -22,6 +24,7 @@ pub fn restore_error_report(error: &OplogError, text: &str) -> Report {
         OplogError::EvidenceRecord { refname } => {
             (format!("restore without {refname}: an evidence record is never moved"), None)
         }
+        OplogError::Lock(lock) => return lock_report("restore", lock),
         _ => return failure_report("restore", text),
     };
     Report {

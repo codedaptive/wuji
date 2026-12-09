@@ -25,6 +25,7 @@ fn the_setup_carries_the_config_floor_the_actor_and_an_unmeasured_sweep() {
         evidence: None,
         hotfix: None,
         save_refuse: None,
+        receipts: None,
     };
     let setup = folder_setup_for(&git, PathBuf::from("/w/fix"), &config, "harness");
     assert!(std::ptr::eq(setup.git, &git));

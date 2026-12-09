@@ -1,6 +1,7 @@
 //! squash_part_error_report: the report of ccwuji squash --fix or --without when land's squash_part_with_commit_hooks
 //! failed, in the cli's own words: land's, join's, gitio's and oplog's Display texts are never printed; only an
-//! error's refnames, oids, op ids and keys are (and, for a refusing hook, its name, exit code and output).
+//! error's refnames, oids, op ids and keys are (and, for a refusing hook, its name, exit code and output; for a
+//! landing state error, the path it names, and for a corrupt state file the reason that names where its text is wrong).
 
 use join::JoinError;
 use land::SquashPartError;

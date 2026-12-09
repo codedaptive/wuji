@@ -103,7 +103,11 @@ fn commit_files_zone_repeat_is_same_and_does_not_move_the_ref() {
 fn commit_files_zone_off_tip_is_refused_with_refresh_next() {
     let f = Fixture::new();
     write(&f.request, "src/joined", b"joined\n");
-    check(f.command(&f.request, &["--json", "join"]).output().unwrap(), "join", 0, "joined");
+    write(&f.zone, "src/joined", b"block the zone folder move\n");
+    let joined = check(f.command(&f.request, &["--json", "join"]).output().unwrap(), "join", 0, "joined");
+    assert!(joined.lines().contains("not moved"));
+    fs::remove_file(f.zone.join("src/joined")).unwrap();
+    assert_eq!(f.git.index_tree(&f.zone).unwrap(), f.git.commit_info(&f.base).unwrap().tree);
     let tip = f.git.read_ref(ZONE).unwrap().unwrap();
     assert_ne!(tip, f.base);
     let r = commit_files(&f, &f.zone, 3, "refused");
@@ -187,7 +191,11 @@ fn commit_files_zone_repeat_after_a_stopped_run_and_a_revert_names_staged_paths_
 fn commit_files_zone_lagging_with_a_staged_named_path_is_refused() {
     let f = Fixture::new();
     write(&f.request, "src/file", b"joined edit\n");
-    check(f.command(&f.request, &["--json", "join"]).output().unwrap(), "join", 0, "joined");
+    write(&f.zone, "src/file", b"block the zone folder move\n");
+    let joined = check(f.command(&f.request, &["--json", "join"]).output().unwrap(), "join", 0, "joined");
+    assert!(joined.lines().contains("not moved"));
+    raw(&Git::new(f.zone.clone()), &["restore", "--worktree", "--", "src/file"]);
+    assert_eq!(f.git.index_tree(&f.zone).unwrap(), f.git.commit_info(&f.base).unwrap().tree);
     let tip = f.git.read_ref(ZONE).unwrap().unwrap();
     assert_ne!(tip, f.base);
     assert_eq!(f.blob(&tip, "src/file"), b"joined edit\n");

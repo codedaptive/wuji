@@ -1,13 +1,14 @@
-//! restore_error_report: the op log's restore refusals are exit 3 with a next step that runs now; anything else is a
-//! failure (exit 5). The error's text is passed in, so no oplog code runs here.
+//! restore_error_report: the op log's restore refusals are exit 3 with a next step that runs now; a held op log lock
+//! is busy (exit 4) naming its holder; anything else is a failure (exit 5). The error's text is passed in, so no
+//! oplog code runs here.
 
 use std::path::PathBuf;
 
 use gitio::Oid;
-use oplog::OplogError;
+use oplog::{LockError, LockRecord, OplogError};
 
 use super::restore_error_report;
-use crate::report::{ExitCode, Report};
+use crate::report::{ExitCode, OutValue, Report};
 
 fn refused(line: &str, owner: Option<&str>, next: &str) -> Report {
     Report {
@@ -83,4 +84,40 @@ fn any_other_error_is_a_failure() {
     assert_eq!(report.outcome, "failed");
     assert_eq!(report.lines[0], "the disk failed");
     assert_eq!(report.next, "repeat the same command");
+}
+
+fn held_lock() -> OplogError {
+    OplogError::Lock(LockError::Held {
+        path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
+        holder: LockRecord { pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 },
+        removed_guards: Vec::new(),
+    })
+}
+
+#[test]
+fn a_held_op_log_lock_is_busy_naming_its_holder() {
+    let error = held_lock();
+    let report = restore_error_report(&error, &error.to_string());
+    assert_eq!(
+        report,
+        Report {
+            verb: "restore".to_string(),
+            exit: ExitCode::Busy,
+            outcome: "busy".to_string(),
+            lines: vec![
+                "the lock /r/.git/wuji/locks/oplog.lock is held by pid 4242 on build-7 for op join-a1b2 since \
+                 1763100000 (unix seconds); nothing ran"
+                    .to_string(),
+            ],
+            owner: Some("pid 4242 on build-7".to_string()),
+            next: "repeat the same command later".to_string(),
+            fields: vec![
+                ("holder_pid".to_string(), OutValue::Number(4242)),
+                ("holder_host".to_string(), OutValue::Text("build-7".to_string())),
+                ("holder_key".to_string(), OutValue::Text("join-a1b2".to_string())),
+                ("since".to_string(), OutValue::Number(1_763_100_000)),
+            ],
+        }
+    );
+    assert!(!format!("{report:?}").contains(&error.to_string()));
 }

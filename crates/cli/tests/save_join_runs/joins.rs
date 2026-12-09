@@ -1,8 +1,67 @@
 use crate::support::*;
+use crate::support::fixture_partners::Partners;
 // An exec bit: only the test whose formatter is a #!/bin/sh script uses it.
 #[cfg(unix)]
 use crate::support::FormatterConfig;
 use std::fs;
+
+fn zone_folder_fixture() -> (Partners, std::path::PathBuf) {
+    let f = Partners::new();
+    crate::json::check(f.cut(&[]), "folder", 0, "made");
+    let zone = f.repo.path.join("zone-folder");
+    crate::json::check(f.command(&f.repo.path, &["--actor", "harness", "--json", "folder", "zone", "core", zone.to_str().unwrap()]), "folder", 0, "made");
+    (f, zone)
+}
+
+#[test]
+fn zone_folder_follows_plain_join() {
+    let (f, zone) = zone_folder_fixture();
+    let before = f.zone();
+    f.commit_request("src/core/c.txt", b"request work\n");
+    let request = f.tip(REQUEST);
+    let report = crate::json::check(f.app("join"), "join", 0, "joined");
+    assert_eq!(report.text("next"), "wait for the zone's tests");
+    assert_ne!(before, request);
+    assert_eq!(f.zone(), request);
+    let local = gitio::Git::new(&zone);
+    assert_eq!(raw(&local, &["symbolic-ref", "HEAD"]), b"refs/heads/zone/core\n");
+    assert_eq!(local.rev_parse("HEAD").unwrap(), Some(request.clone()));
+    assert_eq!(fs::read(zone.join("src/core/c.txt")).unwrap(), b"request work\n");
+    assert_eq!(f.git.index_tree(&zone).unwrap(), f.git.commit_info(&request).unwrap().tree);
+}
+
+#[test]
+fn zone_folder_follows_join_reports_local_obstructions() {
+    let (f, zone) = zone_folder_fixture();
+    let before = f.zone();
+    f.commit_request("Cargo.toml", b"[workspace]\n# request\n");
+    f.commit_request("src/core/c.txt", b"request work\n");
+    let request = f.tip(REQUEST);
+    let index = f.git.index_tree(&zone).unwrap();
+    fs::write(zone.join("Cargo.toml"), b"local root edit\n").unwrap();
+    fs::write(zone.join("src/core/c.txt"), b"local core edit\n").unwrap();
+    let report = crate::json::check(f.app("join"), "join", 0, "joined");
+    assert_ne!(before, request);
+    assert_eq!(f.zone(), request);
+    assert_eq!(fs::read(zone.join("Cargo.toml")).unwrap(), b"local root edit\n");
+    assert_eq!(fs::read(zone.join("src/core/c.txt")).unwrap(), b"local core edit\n");
+    assert_eq!(f.git.index_tree(&zone).unwrap(), index);
+    let expected = format!("zone folder {} not moved: local changes are in the way at Cargo.toml, src/core/c.txt", zone.display());
+    assert_eq!(report.strings("lines").iter().filter(|line| line.starts_with("zone folder ")).collect::<Vec<_>>(), vec![&expected]);
+    assert_eq!(report.text("owner"), "the zone's coordinator");
+    assert_eq!(report.text("next"), format!("move each path listed as in the way out of its zone folder, or put it back to that folder's index copy, and leave the index as it is; then ccwuji folder refresh {} --actor <name>", zone.display()));
+}
+
+#[test]
+fn zone_folder_follows_join_skips_gone_folder() {
+    let (f, zone) = zone_folder_fixture();
+    f.commit_request("src/core/c.txt", b"request work\n");
+    let request = f.tip(REQUEST);
+    fs::remove_dir_all(&zone).unwrap();
+    let report = crate::json::check(f.app("join"), "join", 0, "joined");
+    assert_eq!(f.zone(), request);
+    assert!(report.strings("lines").iter().all(|line| !line.starts_with("zone folder ")));
+}
 
 #[test]
 fn join_hook_refusals_leave_request_and_zone_unmoved() {
