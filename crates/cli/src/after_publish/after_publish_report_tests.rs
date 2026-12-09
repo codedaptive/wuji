@@ -1,12 +1,13 @@
 //! after_publish_report: each zone's move and folder lines in order; exit, outcome and owner from the folders
-//! (Failed beats Refused beats Done; a folder on a partner merge changes neither); next from the parts that apply in
-//! their fixed order, then a repeat; the fields.
+//! (Failed beats Refused beats a held zone beats Done; a folder on a partner merge changes neither); next from the
+//! parts that apply in their fixed order, then a repeat; a held zone's line, next and field; the fields.
 
 use std::path::PathBuf;
 
 use gitio::Oid;
 use join::OpenRequest;
 use land::ZoneMove;
+use oplog::LockRecord;
 
 use super::after_publish_report;
 use crate::after_publish::{AfterPublishArgs, AfterPublishFolder};
@@ -94,7 +95,7 @@ fn every_zone_done_lists_each_zone_in_order_and_has_nothing_to_do() {
         (moved("join", &[]), AfterPublishFolder::Brought(ZoneFolderOutcome::NoFolder)),
     ];
     assert_eq!(
-        after_publish_report(&args("cli", &["land", "join"]), &zones),
+        after_publish_report(&args("cli", &["land", "join"]), &zones, &[]),
         Report {
             verb: "after-publish".to_string(),
             exit: ExitCode::Done,
@@ -120,6 +121,7 @@ fn every_zone_done_lists_each_zone_in_order_and_has_nothing_to_do() {
                 texts("folders_refused", &[]),
                 texts("folders_failed", &[]),
                 texts("on_merge", &[]),
+                texts("held", &[]),
             ],
         }
     );
@@ -131,7 +133,7 @@ fn requests_to_rebase_send_them_to_join() {
         (moved("cli", &["r1", "r2"]), AfterPublishFolder::Brought(ZoneFolderOutcome::AtTip { folder: folder("cli") })),
         (moved("land", &["r3"]), AfterPublishFolder::Brought(ZoneFolderOutcome::NoFolder)),
     ];
-    let report = after_publish_report(&args("cli", &["land"]), &zones);
+    let report = after_publish_report(&args("cli", &["land"]), &zones, &[]);
     assert_eq!(report.exit, ExitCode::Done);
     assert_eq!(report.outcome, "after-published");
     assert_eq!(report.owner, None);
@@ -150,7 +152,7 @@ fn a_conflicted_zone_alone_is_done_with_its_coordinator_and_the_repeat_next() {
         (conflicted("land"), AfterPublishFolder::Brought(ZoneFolderOutcome::Moved { folder: folder("land") })),
     ];
     assert_eq!(
-        after_publish_report(&args("cli", &["land"]), &zones),
+        after_publish_report(&args("cli", &["land"]), &zones, &[]),
         Report {
             verb: "after-publish".to_string(),
             exit: ExitCode::Done,
@@ -178,6 +180,7 @@ fn a_conflicted_zone_alone_is_done_with_its_coordinator_and_the_repeat_next() {
                 texts("folders_refused", &[]),
                 texts("folders_failed", &[]),
                 texts("on_merge", &[]),
+                texts("held", &[]),
             ],
         }
     );
@@ -190,7 +193,7 @@ fn several_conflicted_zones_are_named_together() {
         (current("join"), AfterPublishFolder::Brought(ZoneFolderOutcome::NoFolder)),
         (conflicted("land"), AfterPublishFolder::Brought(ZoneFolderOutcome::NoFolder)),
     ];
-    let report = after_publish_report(&args("cli", &["join", "land"]), &zones);
+    let report = after_publish_report(&args("cli", &["join", "land"]), &zones, &[]);
     assert_eq!(report.exit, ExitCode::Done);
     assert_eq!(
         report.next,
@@ -206,7 +209,7 @@ fn a_folder_with_paths_in_the_way_is_refused_with_its_next_and_the_repeat() {
         (moved("land", &[]), AfterPublishFolder::Brought(ZoneFolderOutcome::Moved { folder: folder("land") })),
     ];
     assert_eq!(
-        after_publish_report(&args("cli", &["land"]), &zones),
+        after_publish_report(&args("cli", &["land"]), &zones, &[]),
         Report {
             verb: "after-publish".to_string(),
             exit: ExitCode::Refused,
@@ -234,6 +237,7 @@ fn a_folder_with_paths_in_the_way_is_refused_with_its_next_and_the_repeat() {
                 texts("folders_refused", &["/work/zones/cli"]),
                 texts("folders_failed", &[]),
                 texts("on_merge", &[]),
+                texts("held", &[]),
             ],
         }
     );
@@ -243,7 +247,7 @@ fn a_folder_with_paths_in_the_way_is_refused_with_its_next_and_the_repeat() {
 fn an_unmerged_folder_is_refused_with_its_next() {
     let unmerged = FolderRefusal::Unmerged(vec![PathBuf::from("Cargo.lock")]);
     let zones = [(moved("cli", &["r1"]), refused("cli", unmerged))];
-    let report = after_publish_report(&args("cli", &[]), &zones);
+    let report = after_publish_report(&args("cli", &[]), &zones, &[]);
     assert_eq!(report.exit, ExitCode::Refused);
     assert_eq!(report.outcome, "folder-not-moved");
     assert_eq!(report.owner, Some("the zone folders listed".to_string()));
@@ -253,7 +257,7 @@ fn an_unmerged_folder_is_refused_with_its_next() {
 #[test]
 fn a_folder_matching_no_zone_commit_is_refused_with_its_next() {
     let zones = [(current("cli"), refused("cli", FolderRefusal::NoZoneCommit))];
-    let report = after_publish_report(&args("cli", &[]), &zones);
+    let report = after_publish_report(&args("cli", &[]), &zones, &[]);
     assert_eq!(report.exit, ExitCode::Refused);
     assert_eq!(report.outcome, "folder-not-moved");
     assert_eq!(report.owner, Some("the zone folders listed".to_string()));
@@ -270,7 +274,7 @@ fn a_failed_folder_is_a_failure_with_its_next() {
         (moved("cli", &[]), failed("cli")),
         (current("land"), AfterPublishFolder::Brought(ZoneFolderOutcome::AtTip { folder: folder("land") })),
     ];
-    let report = after_publish_report(&args("cli", &["land"]), &zones);
+    let report = after_publish_report(&args("cli", &["land"]), &zones, &[]);
     assert_eq!(report.exit, ExitCode::Failure);
     assert_eq!(report.outcome, "folder-failed");
     assert_eq!(report.owner, Some("the zone folders listed".to_string()));
@@ -293,7 +297,7 @@ fn a_failed_folder_beats_a_refused_one_in_either_order() {
     let refused_first = [(current("cli"), refused("cli", in_the_way())), (current("land"), failed("land"))];
     let failed_first = [(current("cli"), failed("cli")), (current("land"), refused("land", in_the_way()))];
     for zones in [refused_first, failed_first] {
-        let report = after_publish_report(&args("cli", &["land"]), &zones);
+        let report = after_publish_report(&args("cli", &["land"]), &zones, &[]);
         assert_eq!(report.exit, ExitCode::Failure);
         assert_eq!(report.outcome, "folder-failed");
         assert_eq!(report.owner, Some("the zone folders listed".to_string()));
@@ -309,7 +313,7 @@ fn every_part_that_applies_is_in_the_fixed_order_whatever_the_zones_order() {
         (moved("oplog", &[]), refused("oplog", FolderRefusal::Unmerged(vec![PathBuf::from("x.rs")]))),
         (current("gitio"), refused("gitio", in_the_way())),
     ];
-    let report = after_publish_report(&args("cli", &["land", "join", "oplog", "gitio"]), &zones);
+    let report = after_publish_report(&args("cli", &["land", "join", "oplog", "gitio"]), &zones, &[]);
     assert_eq!(
         report.next,
         format!(
@@ -329,7 +333,7 @@ fn every_part_that_applies_is_in_the_fixed_order_whatever_the_zones_order() {
 #[test]
 fn a_kind_shared_by_several_folders_is_one_part() {
     let zones = [(current("cli"), refused("cli", in_the_way())), (current("land"), refused("land", in_the_way()))];
-    let report = after_publish_report(&args("cli", &["land"]), &zones);
+    let report = after_publish_report(&args("cli", &["land"]), &zones, &[]);
     assert_eq!(
         report.next,
         format!("{IN_THE_WAY}; then repeat the same command: ccwuji after-publish cli --move land --actor <name>")
@@ -352,11 +356,50 @@ fn a_folder_on_a_partner_merge_is_left_with_its_line_and_changes_no_exit() {
         ),
     ];
     for (zones, exit, next) in rows {
-        let report = after_publish_report(&args("cli", &["land"]), &zones);
+        let report = after_publish_report(&args("cli", &["land"]), &zones, &[]);
         assert_eq!((report.exit, report.next.as_str()), (exit, next), "{zones:?}");
         assert_eq!(report.lines.last().map(String::as_str), Some(left_line), "{zones:?}");
         assert_eq!(report.fields[4], texts("folders_moved", &[]), "{zones:?}");
         let on_merge: &[&str] = if exit == ExitCode::Done { &["/work/zones/cli", "/work/zones/land"] } else { &["/work/zones/land"] };
         assert_eq!(report.fields[7], texts("on_merge", on_merge), "{zones:?}");
+    }
+}
+
+#[test]
+fn a_held_zone_is_refused_with_its_line_its_holders_and_the_repeat() {
+    let holder = LockRecord { pid: 4242, host: "build-7".to_string(), key: "join-op".to_string(), since: 1700000000 };
+    let held = [("land".to_string(), holder)];
+    let held_line = "zone land not moved: join-land is held by pid 4242 on build-7 since 1700000000 (unix seconds)";
+    let at_tip = (moved("cli", &["r1"]), AfterPublishFolder::Brought(ZoneFolderOutcome::Moved { folder: folder("cli") }));
+    let rows = [
+        (
+            vec![at_tip],
+            ExitCode::Refused,
+            "zone-held",
+            Some("the holders of the join locks listed"),
+            "repeat the same command: ccwuji after-publish cli --move land --actor <name>".to_string(),
+        ),
+        (
+            vec![(current("cli"), refused("cli", in_the_way()))],
+            ExitCode::Refused,
+            "folder-not-moved",
+            Some("the zone folders listed"),
+            format!("{IN_THE_WAY}; then repeat the same command: ccwuji after-publish cli --move land --actor <name>"),
+        ),
+        (
+            Vec::new(),
+            ExitCode::Refused,
+            "zone-held",
+            Some("the holders of the join locks listed"),
+            "repeat the same command: ccwuji after-publish cli --move land --actor <name>".to_string(),
+        ),
+    ];
+    for (zones, exit, outcome, owner, next) in rows {
+        let report = after_publish_report(&args("cli", &["land"]), &zones, &held);
+        assert_eq!((report.exit, report.outcome.as_str()), (exit, outcome), "{zones:?}");
+        assert_eq!(report.owner.as_deref(), owner, "{zones:?}");
+        assert_eq!(report.next, next, "{zones:?}");
+        assert_eq!(report.lines.last().map(String::as_str), Some(held_line), "{zones:?}");
+        assert_eq!(report.fields[8], texts("held", &["land"]), "{zones:?}");
     }
 }

@@ -5,9 +5,9 @@ use std::path::PathBuf;
 
 use crate::zone_folder_move::ZoneFolderOutcome;
 
-/// Brought: the folder (or its absence) as bring_zone_folder answered. OnMerge: the zone folder at this path stands
-/// on a partner merge (its record's `merge`), so it was left where it is; its plain refresh brings it to the tip
-/// (SPEC-cli 06).
+/// Brought: the folder as bring_zone_folder answered, or NoFolder, which run_after_publish's zone_folder gives for a
+/// zone with no folder or a folder that is gone. OnMerge: the zone folder at this path stands on a partner merge
+/// (its record's `merge`), so it was left where it is; its plain refresh brings it to the tip (SPEC-cli 06).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AfterPublishFolder {
     Brought(ZoneFolderOutcome),

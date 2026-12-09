@@ -6,6 +6,21 @@ use std::fs;
 use {crate::support::CHILD_ENV, std::{os::unix::process::ExitStatusExt, process::{Command, Stdio}}, testkit::KillPoint};
 
 #[test]
+fn zone_folder_follows_partner_zone_joined() {
+    let f = Partners::new();
+    f.set();
+    let zone = f.repo.path.join("zone-folder");
+    json::check(f.command(&f.repo.path, &["--actor", "harness", "--json", "folder", "zone", "core", zone.to_str().unwrap()]), "folder", 0, "made");
+    let before = f.zone();
+    f.commit_request("src/core/c.txt", b"request work\n");
+    json::check(f.app("join"), "join", 0, "joined");
+    let after = f.zone();
+    assert_ne!(before, after);
+    assert_eq!(f.tip(REQUEST), after);
+    assert_eq!(fs::read(zone.join("src/core/c.txt")).unwrap(), b"request work\n");
+}
+
+#[test]
 fn join_with_request_partner_rebases_then_joins_only_own_work() {
     let f = Partners::new();
     json::check(f.cut(&["web", "--with", "web"]), "folder", 0, "made");
