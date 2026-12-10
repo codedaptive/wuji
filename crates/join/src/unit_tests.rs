@@ -103,6 +103,8 @@ mod replay_start_tests;
 mod resolution_key_at_tests;
 #[path = "resolution_name_tests.rs"]
 mod resolution_name_tests;
+#[path = "resolution_pairs_of_tests.rs"]
+mod resolution_pairs_of_tests;
 #[path = "resolution_path_tests.rs"]
 mod resolution_path_tests;
 #[path = "resolved_commit_of_in_tests.rs"]

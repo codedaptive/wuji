@@ -57,6 +57,19 @@ fn precheck_rejects_a_real_plain_join_record_without_writing_or_moving_anything(
 }
 
 #[test]
+fn precheck_refuses_an_undecodable_resolution_value_as_recorded_state_corrupt_before_any_read() {
+    let r = Scenario::paused(); r.assert_rebased(r.resolve().unwrap()); let mut op = r.done();
+    let mut resolutions = op.values.iter_mut().filter(|(name, _)| name.starts_with("resolution "));
+    let (_, value) = resolutions.next().unwrap();
+    assert!(resolutions.next().is_none());
+    *value = "not a pair".to_string();
+    let before = r.observe();
+    assert!(matches!(check(&r, &op), Err(JoinRunError::RecordedStateCorrupt { op_id, reason })
+        if op_id == op.record.op_id && reason.starts_with("resolution ")));
+    assert!(!r.state().exists()); assert_eq!(r.observe(), before);
+}
+
+#[test]
 fn precheck_accepts_its_own_already_restored_pause_and_keeps_every_byte() {
     let r = Scenario::paused(); let paused = r.state_bytes();
     r.assert_rebased(r.resolve().unwrap()); let op = r.done(); r.undo(&op);

@@ -11,11 +11,11 @@ use crate::JoinRunError;
 use oplog::ValuedRecord;
 use std::path::PathBuf;
 
-/// Ok unless a restore of `op` would be refused for the record or the state file. `record` decides the state `op`
-/// recorded, and its error (NotAResolveOp, RecordedStateCorrupt) is returned before `read_state` is called;
-/// `read_state` is then called once for the state file's path and contents, and its errors pass through;
-/// `state_step` decides from the state read and the recorded state. StatePresent is refused at the path read; Write
-/// and AlreadyRestored are both Ok. The request ref is not read, so it is never a refusal here.
+/// Ok unless a restore of `op` would be refused for the record or the state file. `record` checks `op`'s record and
+/// decides the state `op` recorded, and its error (NotAResolveOp, RecordedStateCorrupt) is returned before
+/// `read_state` is called; `read_state` is then called once for the state file's path and contents, and its errors
+/// pass through; `state_step` decides from the state read and the recorded state. StatePresent is refused at the
+/// path read; Write and AlreadyRestored are both Ok. The request ref is not read, so it is never a refusal here.
 pub(crate) fn restore_refusal<D, R, S>(
     op: &ValuedRecord,
     record: D,

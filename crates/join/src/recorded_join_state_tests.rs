@@ -172,6 +172,14 @@ fn a_recorded_rebased_to_or_folder_tree_is_corrupt() {
 }
 
 #[test]
+fn a_recorded_state_with_resolutions_is_corrupt() {
+    let entry = ",\"resolutions\":[\"k none 1111111111111111111111111111111111111111\"]}";
+    let text = RECORDED.replace("\"folder_tree\":null}", &format!("\"folder_tree\":null{entry}"));
+    let reason = corrupt_reason(with_state(&text));
+    assert_eq!(reason, "the recorded state has resolutions; a recorded state has none");
+}
+
+#[test]
 fn a_recorded_request_ref_other_than_the_moved_ref_is_corrupt() {
     let reason = corrupt_reason(with_state(&RECORDED.replace("request/r1", "request/r2")));
     assert_eq!(

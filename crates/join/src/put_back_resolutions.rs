@@ -4,9 +4,9 @@
 //! a previous blob, one written since, a second call, and two keys from two resolve rounds.
 
 use crate::decide_put_back::decide_put_back;
-use crate::decode_resolution_value::decode_resolution_value;
 use crate::put_back_step::PutBackStep;
 use crate::read_resolution::read_resolution;
+use crate::resolution_pairs_of::resolution_pairs_of;
 use crate::resolution_path::resolution_path;
 use crate::write_resolution::write_resolution;
 use crate::{JoinRunError, ResolutionsPutBack};
@@ -21,12 +21,7 @@ use std::io::ErrorKind;
 /// It takes no lock and does not check the op's kind: the caller holds join-<zone> and passes the op it undoes.
 /// A failed write or removal is StateWrite naming the path that failed; the keys before it are already put back.
 pub fn put_back_resolutions(git: &Git, op: &ValuedRecord) -> Result<ResolutionsPutBack, JoinRunError> {
-    let pairs = op
-        .values
-        .iter()
-        .filter_map(|(name, value)| decode_resolution_value(name, value))
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|reason| JoinRunError::RecordedStateCorrupt { op_id: op.record.op_id.clone(), reason })?;
+    let pairs = resolution_pairs_of(op)?;
     let mut answer = ResolutionsPutBack::default();
     if pairs.is_empty() {
         return Ok(answer);

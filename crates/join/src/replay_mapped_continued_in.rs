@@ -16,8 +16,6 @@ use gitio::Oid;
 /// dropped_as_emptied drops `resolved`, and replays `remaining` onto it with replay_commits, reading no remembered
 /// resolution (Remembering::Off). The answer is that replay's result and settled paths, with `commit` mapped to the
 /// tip the replay went on from ahead of the replay's mapping. Writes objects; moves no ref.
-// Each argument is a plain field of the paused replay; a struct would be a new public type for one call.
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn replay_mapped_continued_in(
     git: &impl ReplayGit,
     onto: &Oid,

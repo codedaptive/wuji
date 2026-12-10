@@ -4,10 +4,10 @@
 //! restore_join_state keeps its own checks for a change between this check and the restore; the caller holds
 //! join-<zone>.
 //! No unit test: it runs git and reads a real file. restore_refusal_tests (its rules, with fakes),
-//! recorded_join_state_tests and restore_state_step_tests (the decisions it passes in) cover it. No test runs it
-//! with join's own code alone: every test through it runs git through gitio for real, so its tests are tests of join
-//! with gitio. The tests in tests/join_rit/precheck.rs and tests/join_rit/precheck_crash.rs each run it in a
-//! throwaway repository. tests/join_rit/precheck.rs covers
+//! recorded_join_state_tests, resolution_pairs_of_tests and restore_state_step_tests (the decisions it passes in)
+//! cover it. No test runs it with join's own code alone: every test through it runs git through gitio for real, so
+//! its tests are tests of join with gitio. The tests in tests/join_rit/precheck.rs and
+//! tests/join_rit/precheck_crash.rs each run it in a throwaway repository. tests/join_rit/precheck.rs covers
 //! - the pre-check, then oplog undo of the resolve's final op, then restore_join_state: Restored
 //!   (precheck_then_real_undo_and_restore_recreates_the_exact_pause_and_resolves_the_same_tree);
 //! - the pre-check while another paused join's state is present: StatePresent, and no ref moved and no file written
@@ -20,6 +20,8 @@
 //!   (precheck_at_the_new_request_tip_is_ok_not_restore_stale_before_any_undo);
 //! - the pre-check with a wuji-join.json that does not decode: StateCorrupt, and the file kept
 //!   (precheck_keeps_a_corrupt_real_state_file_and_reports_state_corrupt_without_undo);
+//! - the pre-check on a resolve op whose resolution value does not decode: RecordedStateCorrupt, and no ref moved and
+//!   no file written (precheck_refuses_an_undecodable_resolution_value_as_recorded_state_corrupt_before_any_read);
 //!
 //! and tests/join_rit/precheck_crash.rs covers
 //! - the pre-check with the undone resolve's own finished state left by a kill: Ok, then undo and restore: Restored
@@ -28,6 +30,7 @@
 use crate::join_state_path::join_state_path;
 use crate::read_join_state::read_join_state;
 use crate::recorded_join_state::recorded_join_state;
+use crate::resolution_pairs_of::resolution_pairs_of;
 use crate::restore_refusal::restore_refusal;
 use crate::restore_state_step::restore_state_step;
 use crate::JoinRunError;
@@ -35,11 +38,12 @@ use gitio::Git;
 use oplog::ValuedRecord;
 use std::path::Path;
 
-/// Ok, or the refusal restore_join_state would give for `op` in `folder` that a ref read cannot change:
-/// NotAResolveOp or RecordedStateCorrupt from the record, checked before anything is read; Git when `folder`'s git
-/// dir cannot be found; StateRead or StateCorrupt when wuji-join.json cannot be read or decoded; StatePresent when
-/// it holds another paused join. Never RestoreStale: before the undo the request ref is at the op's new tip. It
-/// writes nothing and reads no ref.
+/// Ok, or the refusal restore_join_state would give for `op` in `folder` that a ref read cannot change, or the one
+/// put_back_resolutions would give: NotAResolveOp or RecordedStateCorrupt from the record (a recorded state, or a
+/// resolution value, that does not decode; restore_join_state itself refuses only the state), checked before
+/// anything is read; Git when `folder`'s git dir cannot be found; StateRead or StateCorrupt when wuji-join.json
+/// cannot be read or decoded; StatePresent when it holds another paused join. Never RestoreStale: before the undo
+/// the request ref is at the op's new tip. It writes nothing and reads no ref.
 pub fn check_restore_join_state(git: &Git, folder: &Path, op: &ValuedRecord) -> Result<(), JoinRunError> {
     let read_state = || {
         let git_dir = git.git_dir(folder).map_err(JoinRunError::Git)?;
@@ -47,5 +51,10 @@ pub fn check_restore_join_state(git: &Git, folder: &Path, op: &ValuedRecord) -> 
         let existing = read_join_state(&path)?;
         Ok((path, existing))
     };
-    restore_refusal(op, recorded_join_state, read_state, restore_state_step)
+    let record = |op: &ValuedRecord| {
+        let recorded = recorded_join_state(op)?;
+        resolution_pairs_of(op)?;
+        Ok(recorded)
+    };
+    restore_refusal(op, record, read_state, restore_state_step)
 }

@@ -18,8 +18,6 @@ use gitio::{Git, Oid};
 /// mapping starts with `commit` mapped to `resolved` (to `replayed_tip` when dropped), then each of `remaining` mapped
 /// as replay_mapped_settling maps them; on a new conflict only the commits before it. The answer lists the paths
 /// settled, each once. Writes objects; moves no ref.
-// Each argument is a plain field of the paused replay; a struct would be a new public type for one call.
-#[allow(clippy::too_many_arguments)]
 pub fn replay_mapped_continued_settling(
     git: &Git,
     onto: &Oid,
