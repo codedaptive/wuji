@@ -89,7 +89,9 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   its exit status. Its `stderr` is the failure's Display text: the message, then `git <args> was stopped by signal
   <n>` when git was ended by a signal ccvcslib did not send (the OOM killer, a `kill`). So every caller that shows a
   GitError says which git ran and that a signal ended it. From v0.7.1 the message is masked as the args are, so no
-  URL password reaches such a GitError's `args` or `stderr`. On Windows the signal is never set, and a killed git's
+  URL password reaches such a GitError's `args` or `stderr`, with ccvcslib's one limit: a password that itself
+  holds `://` is masked only after its last `://`, since no rule tells it apart from two URLs in one argument. Such
+  a password is kept whole when it is written percent-encoded (`%3A%2F%2F`). On Windows the signal is never set, and a killed git's
   exit code is `code`. GitError gains no field: no caller decides anything by the signal, and every caller already
   shows the text.
 - **`Git` is the repository folder only.** `program` and `env` are gone. ccvcslib runs the first `git` file on the
