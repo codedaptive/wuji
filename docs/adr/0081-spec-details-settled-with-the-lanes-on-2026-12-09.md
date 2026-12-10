@@ -11,7 +11,7 @@
   (RecordedStateCorrupt's text, the restore pre-check); SPEC-gitio (`tree_of`, `is_killed_by_signal`); SPEC-folders
   WO-folders-5, 6 and 8 (trees compared through `tree_of`); SPEC-cli 01 (the floor asks gitio; a next's quoting)
   and 04 (the pre-check's refusal); SPEC-platforms (On Windows 12); SPEC-folders WO-folders-6 and SPEC-cli 05
-  keep and drop (an unsaved attempt's next).
+  keep and drop (an unsaved attempt's next); SPEC-land 03 and 07 and SPEC-cli 06 (ADR 0083 as land built it).
 
 ## Why
 - **A gone folder whose commit gitio cannot read is held, not swept and not a failed sweep** (refines ADR 0074).
@@ -100,3 +100,21 @@
   - The rule that refuses such an attempt is unchanged: it refuses one whose try tip holds no work beyond the
     request's tip and that never took a snapshot, even though keep and drop keep every trysnap ref and log every try
     tip they delete. Whether a folderless attempt should be refused at all waits on Bob.
+- **A landing on a resolution, as land built it** (refines ADR 0083). cli builds BatchMember and Culprit with struct
+  literals, so a new field would break cli. Land therefore keeps both types and names the resolution through
+  two new readers: read_landing_resolutions for the batch, and culprit_resolution for a culprit. cli's land line
+  drops the resolved files, since no land answer carries them. The lead's open points were settled so:
+  - A folder or gitlink in the resolution at a conflicted path is a Git error. As built, land read those entries
+    after it wrote the landing state. A repeat then resumed into the same error until a back-out, against every
+    landing refusal's "nothing written". So the read moves before the state. A landing takes no gitlink
+    resolution; join's resolve does, so that conflict goes back to the zone.
+  - A `resolution` value that is not a commit id is an error, not None. Wuji wrote it, and Wuji does not read a
+    record it cannot read back as absent: the landing state's Corrupt and join's RecordedStateCorrupt do the same.
+    None would tell bisect's reader the landing was plain. The error names the op and the commit it landed, so
+    cli's failure answer still says which landing it was.
+  - Kept as built:
+    - BisectError gains no arm, so an op-log failure is a Git refusal naming it.
+    - A clean merge's NotConflicted leaves its commit object on no ref.
+    - The answers that land nothing carry the paths the merge settled, as plain land's Conflicted does.
+    - The lossy write of a path that is not UTF-8 is never reached, because gitio's merge_tree refuses such a
+      path first.
