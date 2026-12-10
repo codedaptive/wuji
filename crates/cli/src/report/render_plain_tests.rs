@@ -1,7 +1,7 @@
 //! render_plain: the lines, then owner when there is one, and always `next: ...` last; with savings, their line
 //! and an empty line first.
 
-use super::{render_plain, ExitCode, OutValue, Report};
+use super::{next_word, render_plain, ExitCode, OutValue, Report};
 use crate::savings::Savings;
 
 fn report(lines: &[&str], owner: Option<&str>, next: &str) -> Report {
@@ -46,6 +46,12 @@ fn the_last_line_is_always_next() {
         let text = render_plain(&report(&["a", "b"], owner, "do it"));
         assert_eq!(text.lines().last(), Some("next: do it"));
     }
+}
+
+#[test]
+fn a_marked_next_word_prints_as_one_shell_word() {
+    let next = format!("git restore --staged -- {} src/file", next_word("src/a b"));
+    assert_eq!(render_plain(&report(&[], None, &next)), "next: git restore --staged -- 'src/a b' src/file\n");
 }
 
 fn with_saved(mut report: Report) -> Report {

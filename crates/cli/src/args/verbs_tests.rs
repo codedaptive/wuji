@@ -163,7 +163,10 @@ fn land_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
     assert_eq!(land.kind, VerbKind::Harness);
     assert_eq!(land.lock, LockNeed::Land);
     assert!(land.needs_config);
-    assert_eq!(land.usage, "ccwuji land <commit> --actor <name> [--key <operation key>] [--json]");
+    assert_eq!(
+        land.usage,
+        "ccwuji land <commit> [--resolution <commit>] --actor <name> [--key <operation key>] [--json]"
+    );
 }
 
 #[test]

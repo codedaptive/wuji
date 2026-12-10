@@ -4,12 +4,12 @@
 //! reach run; install and uninstall set up the harness (checks_git_floor says why no git version stops them);
 //! guard-hook runs on every ref update, where an extra `git version` process would cost every update.
 //!
-//! An error with an exit code is a failure report. A git killed by a signal, told by its stderr's signal tail for its
-//! args, is a refusal with its own next step; any other error with args is a failure report. One with neither is a
-//! refusal: gitio's Unavailable (the error `GitError::is_unavailable` answers true for), a git below the floor, or
-//! `git version` output gitio cannot read. Unavailable means git could not be run: no `git` on an absolute PATH entry
-//! (so none with PATH unset or empty), one that did not start, or one that did not answer in time. The error cannot
-//! tell those apart, so each gets SPEC-cli 01's could-not-be-run refusal, naming all three.
+//! An error with an exit code is a failure report. A git killed by a signal, told by gitio's
+//! `GitError::is_killed_by_signal`, is a refusal with its own next step; any other error with args is a failure
+//! report. One with neither is a refusal: gitio's Unavailable (the error `GitError::is_unavailable` answers true for),
+//! a git below the floor, or `git version` output gitio cannot read. Unavailable means git could not be run: no `git`
+//! on an absolute PATH entry (so none with PATH unset or empty), one that did not start, or one that did not answer in
+//! time. The error cannot tell those apart, so each gets SPEC-cli 01's could-not-be-run refusal, naming all three.
 
 use gitio::{GitError, Version};
 
@@ -27,7 +27,7 @@ use crate::report::{failure_report, ExitCode, Report};
 /// command run, with its sub-verb for evidence, folder and guard (floor_command), since `ccwuji guard` alone is not a
 /// step anyone can run.
 pub(crate) fn git_floor_report(verb: &str, command: &str, error: &GitError) -> Report {
-    let killed = error.code.is_none() && killed_by_signal(error);
+    let killed = error.is_killed_by_signal();
     if error.code.is_some() || (!error.args.is_empty() && !killed) {
         return failure_report(verb, &error.to_string());
     }
@@ -60,17 +60,4 @@ pub(crate) fn git_floor_report(verb: &str, command: &str, error: &GitError) -> R
         next,
         fields: Vec::new(),
     }
-}
-
-/// True when stderr ends with ccvcslib's signal tail for these args, `git <args> was stopped by signal <n>`, either
-/// as the whole stderr or after "<message>; ".
-fn killed_by_signal(error: &GitError) -> bool {
-    let Some((head, signal)) = error.stderr.rsplit_once(" was stopped by signal ") else {
-        return false;
-    };
-    let run = format!("git {}", error.args.join(" "));
-    !error.args.is_empty()
-        && !signal.is_empty()
-        && signal.bytes().all(|byte| byte.is_ascii_digit())
-        && (head == run || head.ends_with(&format!("; {run}")))
 }

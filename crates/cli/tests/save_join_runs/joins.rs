@@ -158,6 +158,16 @@ fn join_arguments_are_usage_without_work_and_missing_zone_is_owned_refusal_with_
 }
 
 #[test]
+fn pending_plain_move_refusal_preserves_staged_edit() {
+    let f = Fixture::new(); f.pending_rebase();
+    f.write("src/file", b"staged edit survives\n"); raw(&f.local(), &["add", "src/file"]);
+    f.write("src/upstream", b"local obstruction must survive\n");
+    f.report(&["--json", "join"], "join", 3, "refused");
+    assert_eq!(raw(&f.local(), &["show", ":src/file"]), b"staged edit survives\n");
+    assert_eq!(fs::read(f.request.join("src/file")).unwrap(), b"staged edit survives\n");
+}
+
+#[test]
 fn pending_folder_move_refuses_over_local_work_then_finishes_after_work_is_moved_aside() {
     let f = Fixture::new(); let (old, new, _) = f.pending_rebase();
     f.write("src/upstream", b"local obstruction must survive\n");

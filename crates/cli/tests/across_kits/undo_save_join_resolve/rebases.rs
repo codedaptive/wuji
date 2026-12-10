@@ -20,10 +20,10 @@ fn undo_rebase_moves_the_actual_folder_back_and_the_repeat_is_not_a_redo() {
     assert!(status.is_null("stalled_from")); assert!(status.is_null("stalled_to")); assert_eq!(observe(&w), before);
     let files = w.folder_state(&w.s.f.request); let start = w.s.f.records().len();
     let repeat = ours(&w, &["undo"], 0, "already-done"); assert_eq!(repeat.text("undo_op"), undo.op_id);
-    // Finishing the already-completed move writes exactly one snapshot op: its intent and done (two records).
+    // The index already holds the new tip's tree, so the move is finished and needs no snapshot.
     assert_eq!(w.folder_state(&w.s.f.request), files); assert_eq!(w.s.f.head(), undo.moves[0].new);
-    let records = w.s.f.records(); assert_eq!(records.len() - start, 2, "exactly one snapshot's intent and done");
-    assert_eq!(done(&w, "undo").len(), 1); assert!(records[start..].iter().all(|r| r.kind == "snapshot"));
+    let records = w.s.f.records(); assert_eq!(records.len(), start);
+    assert_eq!(done(&w, "undo").len(), 1);
     let before = observe(&w); ours(&w, &["undo"], 0, "already-done"); assert_eq!(observe(&w), before);
     assert!(!w.s.f.lock_path().exists());
 }

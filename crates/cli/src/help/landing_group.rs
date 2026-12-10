@@ -23,7 +23,12 @@ pub const LANDING_GROUP: HelpGroup = HelpGroup {
             term: "rereview <reviewed commit> <new commit>",
             line: "the diff since a reviewed squash",
         },
-        HelpEntry { name: "land", term: "land <commit>", line: "land a squash on integration" },
+        HelpEntry {
+            name: "land",
+            term: "land <commit> [--resolution <commit>]",
+            line: "land a squash on integration; with --resolution, a conflicting one on a commit that resolves only \
+                   its conflicted files",
+        },
         HelpEntry {
             name: "commit-files",
             term: "commit-files <path>... [--message <text>]",

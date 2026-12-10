@@ -10,13 +10,14 @@ use oplog::OplogError;
 use super::commit_paths_error_report;
 use crate::landing::{land_error_report, landing_refusal};
 use crate::lock::busy_lock_report;
-use crate::report::Report;
+use crate::report::{next_word, Report};
 
 const VERB: &str = "commit-files";
 
 /// - NotLanding: refused, no landing is in flight; next lands a squash first.
 /// - NotLanded: refused, the landing state and integration disagree; next finds the op that moved integration in the
-///   log and restores it, as land_error_report's IntegrationElsewhere does.
+///   log and restores it, as land_error_report's IntegrationElsewhere does; the ref goes in as a fill-in word
+///   (report::next_word), so the printed next shows it as one shell word and --json shows it raw.
 /// - FolderOffTip: refused, the integration folder is not on integration's tip; next repeats the landing verb that
 ///   last moved integration.
 /// - Paths: commit_paths_error_report.
@@ -37,8 +38,9 @@ pub fn commit_files_error_report(error: &CommitFilesError, integration_branch: &
         CommitFilesError::NotLanded { landed, integration } => (
             format!("the landing state names {landed}, but integration is at {integration}"),
             format!(
-                "find the op that moved it with ccwuji log --ref {integration_ref}, then ccwuji restore <op id> \
-                 {integration_ref} --actor <name>"
+                "find the op that moved it with ccwuji log --ref {ref_word}, then ccwuji restore <op id> {ref_word} \
+                 --actor <name>",
+                ref_word = next_word(&integration_ref)
             ),
         ),
         CommitFilesError::FolderOffTip { folder, integration } => {

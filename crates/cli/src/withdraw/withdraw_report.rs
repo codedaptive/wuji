@@ -2,11 +2,12 @@
 
 use land::WithdrawAnswer;
 
-use crate::report::{ExitCode, OutValue, Report};
+use crate::report::{next_word, ExitCode, OutValue, Report};
 
 /// - Withdrawn: exit 0 "withdrawn", naming the commit the squash ref held and its change ID ("no change ID" when it
-///   carried none), and that only that ref was deleted; next is a new squash, which draws a new change ID. Fields
-///   zone, withdrawn (the commit) and change_id (null when none).
+///   carried none), and that only that ref was deleted; next is a new squash, which draws a new change ID, the zone
+///   going into its command through report::next_word (one shell word in plain, raw in --json). Fields zone,
+///   withdrawn (the commit) and change_id (null when none).
 /// - Absent: exit 0 "nothing-to-withdraw", the zone has no squash ref and nothing was written; next "nothing to do".
 ///   Fields zone, withdrawn null and change_id null.
 pub fn withdraw_report(zone: &str, answer: &WithdrawAnswer) -> Report {
@@ -21,8 +22,9 @@ pub fn withdraw_report(zone: &str, answer: &WithdrawAnswer) -> Report {
                     format!("{squash_ref} is deleted; no other ref moved"),
                 ],
                 format!(
-                    "ccwuji squash {zone} --actor <name> makes a new squash, with a new change ID, when the zone is ready \
-                     for review"
+                    "ccwuji squash {} --actor <name> makes a new squash, with a new change ID, when the zone is ready \
+                     for review",
+                    next_word(zone)
                 ),
                 OutValue::Text(commit.to_string()),
                 change_id.as_ref().map_or(OutValue::Null, |id| OutValue::Text(id.to_string())),

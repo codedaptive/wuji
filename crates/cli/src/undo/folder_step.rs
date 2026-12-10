@@ -25,8 +25,9 @@ const VERB: &str = "undo";
 /// A recorded base that cannot be read is failure_report naming `target`'s op, the paused join not put back. The
 /// store is put back before the restore: a refused put-back leaves the paused join as it was and the store as it was
 /// but for the keys put back before a failed write; a refused restore leaves the store put back and the paused join
-/// not put back. Each refusal is restore_failed_report naming `target`'s op and `undo_op` (exit 3, next ccwuji undo),
-/// a refused restore's with the kept keys' lines; the repeat runs both again.
+/// not put back. Each refusal is restore_failed_report naming `target`'s op and `undo_op` (exit 3, next ccwuji undo; for
+/// RecordedStateCorrupt, next to ask the zone's coordinator, since a repeat would refuse again), a refused restore's
+/// with the kept keys' lines; otherwise the repeat runs both again.
 /// The restore runs before the index is set so that a refused restore leaves the index as it was.
 pub(super) fn folder_step(
     run: &RequestRun,

@@ -9,12 +9,13 @@
 //! and the op can tell its own staged paths from a lagging folder's (read_pending_commit). No sibling test: it takes a
 //! real lock and runs git, the hooks, snapshot, the op log and the marker file; on_merge_refusal_tests,
 //! zone_off_tip_refusal_tests, stopped_run_refusal_tests, moved_since_read_refusal_tests,
-//! commit_paths_error_report_tests, zone_commit_op_tests, zone_commit_apply_report_tests, commit_files_report_tests and
-//! same_staged_report_tests cover its decisions. crates/cli/tests/folder_runs/run_commit_files_tests.rs covers it
-//! through the binary: only the named paths committed, the unnamed edit kept in the folder, one op moving zone/<zone>
-//! as the actor; a repeat answers same with the ref unmoved; a folder behind its zone's tip refused, next ccwuji folder
-//! refresh; commit_files_zone_repeat_after_a_stopped_run_commits_once: a repeat after a stopped run commits once and
-//! removes the marker; commit_files_zone_repeat_after_a_stopped_run_and_a_revert_names_staged_paths_until_restored;
+//! commit_paths_error_report_tests, zone_commit_op_tests, zone_commit_apply_report_tests, commit_files_report_tests,
+//! same_staged_report_tests and squash_zone_next_tests cover its decisions.
+//! crates/cli/tests/folder_runs/run_commit_files_tests.rs covers it through the binary: only the named paths committed,
+//! the unnamed edit kept in the folder, one op moving zone/<zone> as the actor; a repeat answers same with the ref
+//! unmoved; a folder behind its zone's tip refused, next ccwuji folder refresh;
+//! commit_files_zone_repeat_after_a_stopped_run_commits_once: a repeat after a stopped run commits once and removes the
+//! marker; commit_files_zone_repeat_after_a_stopped_run_and_a_revert_names_staged_paths_until_restored;
 //! commit_files_zone_lagging_with_a_staged_named_path_is_refused: a lagging folder with a named path staged refused,
 //! the tip unchanged; commit_files_hook_refusals_leave_zone_unmoved: refusing pre-commit and commit-msg hooks exit 3;
 //! commit_files_hook_fixed_after_refusal_commits_named_paths. run_folder_refresh_with_tests.rs: a folder on a partner
@@ -33,7 +34,7 @@ use super::tip_for_commit::tip_for_commit;
 use super::write_pending_commit::write_pending_commit;
 use super::{
     commit_files_report, commit_paths_error_report, moved_since_read_refusal, on_merge_refusal, same_staged_report,
-    zone_commit_apply_report, zone_commit_op, PendingCommit,
+    squash_zone_next, zone_commit_apply_report, zone_commit_op, PendingCommit,
 };
 use crate::context::FolderContext;
 use crate::lock::locked_act;
@@ -90,7 +91,8 @@ pub(super) fn run_commit_files_zone(
 /// must tell them from a lagging folder's; and after IndexNotSet, a Failed op or an op log error, where the index may
 /// hold the named paths and a repeat must tell. A failed removal is ignored: a marker left behind counts only while the
 /// index differs from its tip at most at its paths, and after Done or Repeated the next run is AtTip, which reads no
-/// marker, and overwrites it.
+/// marker, and overwrites it. The next of Done, Repeated and Same at the tip is squash_zone_next's `ccwuji squash
+/// <zone>`, the zone going in as a fill-in word (report::next_word): one shell word printed, raw in --json.
 fn commit_and_move(
     context: &ShellContext,
     git: &Git,
@@ -102,7 +104,7 @@ fn commit_and_move(
 ) -> Result<Report, Report> {
     let (zone, top, marker) = (folder.record.zone.as_str(), folder.toplevel.as_path(), &folder.git_dir.join(MARKER));
     let zone_ref = format!("refs/heads/zone/{zone}");
-    let next = format!("ccwuji squash {zone} --actor <name> carries it in the zone's next squash");
+    let next = squash_zone_next(zone);
     write_pending_commit(marker, &PendingCommit { tip: tip.clone(), paths: paths.to_vec() })?;
     let commit = match snapshot::commit_paths(top, tip, paths, message) {
         Ok(CommitPathsOutcome::Committed { commit, .. }) => commit,

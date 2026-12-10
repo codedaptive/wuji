@@ -107,6 +107,18 @@ fn guard_hook_is_run_by_git() {
 }
 
 #[test]
+fn land_has_the_resolution_term_and_the_spec_line_without_the_citation() {
+    assert_eq!(
+        entry("land"),
+        &HelpEntry {
+            name: "land",
+            term: "land <commit> [--resolution <commit>]",
+            line: "land a squash on integration; with --resolution, a conflicting one on a commit that resolves only its conflicted files",
+        }
+    );
+}
+
+#[test]
 fn version_has_the_spec_line_without_the_citation() {
     assert_eq!(
         entry("--version"),

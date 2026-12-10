@@ -2,11 +2,12 @@
 
 use std::path::PathBuf;
 
-use crate::report::{ExitCode, OutValue, Report};
+use crate::report::{next_word, ExitCode, OutValue, Report};
 
 /// Exit 3 "refused": the merge of `zone` with `partner` conflicts on `files` (one line each, indented two spaces)
 /// and nothing was made. The coordinators of both zones own it; the next step cuts the request without the partner
-/// or repeats once the zones agree. Fields: partner, then files.
+/// or repeats once the zones agree, the partner after --with going in as a fill-in word (report::next_word: one shell
+/// word in plain, raw in --json). Fields: partner, then files.
 pub fn partner_conflict_report(zone: &str, partner: &str, files: &[PathBuf]) -> Report {
     let files: Vec<String> = files.iter().map(|file| file.display().to_string()).collect();
     let mut lines = vec![format!("the merge of zone {zone} with partner {partner} conflicts on these files:")];
@@ -19,7 +20,8 @@ pub fn partner_conflict_report(zone: &str, partner: &str, files: &[PathBuf]) -> 
         lines,
         owner: Some(format!("the coordinators of zones {zone} and {partner}")),
         next: format!(
-            "cut the request without --with {partner}, or repeat once zones {zone} and {partner} agree on these files"
+            "cut the request without --with {}, or repeat once zones {zone} and {partner} agree on these files",
+            next_word(partner)
         ),
         fields: vec![
             ("partner".to_string(), OutValue::Text(partner.to_string())),

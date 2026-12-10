@@ -1,6 +1,5 @@
-//! `ccwuji folder drop`: saved attempts dropped with the request branch unmoved and their snapshots kept; a
-//! branch-only attempt whose trysnap tree equals its tip's tree dropped; one with no trysnap ref refused
-//! naming its branch, with nothing changed.
+//! `ccwuji folder drop`: saved and folderless attempts dropped with the request branch unmoved and snapshots kept,
+//! including folderless attempts with no snapshot or a snapshot whose tree differs from the branch tip.
 //! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
 //! Tests to write (not written here):
 //! - a try branch moved under the op (AttemptRefsLeft): the cli's why and next, never folders' FolderError Display
@@ -185,18 +184,18 @@ fn saved_attempts_are_dropped_with_the_request_unmoved_and_their_snapshots_kept(
 }
 
 #[test]
-fn a_branch_only_attempt_whose_snapshot_tree_equals_its_tip_tree_is_dropped() {
+fn a_folderless_attempt_with_a_different_snapshot_tree_is_dropped_and_its_snapshot_kept() {
     let fx = Fixture::new();
     fx.branch_only_attempt();
-    // A snapshot commit other than the tip, holding the tip's tree: saved by the trees-equal rule, not by identity.
-    let tree = fx.git.commit_info(&fx.request_tip).unwrap().tree;
-    let made = raw_git(
-        &fx.git.repo, &["commit-tree", tree.as_str(), "-p", fx.request_tip.as_str(), "-m", "snapshot"], &RawGitOpts::default(),
-    );
+    let made = raw_git(&fx.git.repo, &["hash-object", "-t", "tree", "-w", "--stdin"],
+        &RawGitOpts { stdin: Some(Vec::new()), ..RawGitOpts::default() });
+    let tree = String::from_utf8(made.stdout).unwrap().trim().to_string();
+    assert_ne!(tree, fx.git.commit_info(&fx.request_tip).unwrap().tree.as_str());
+    let made = raw_git(&fx.git.repo, &["commit-tree", &tree, "-p", fx.request_tip.as_str(), "-m", "snapshot"],
+        &RawGitOpts::default());
     let trysnap = String::from_utf8(made.stdout).unwrap().trim().to_string();
-    assert_ne!(trysnap, fx.request_tip.as_str());
     let trysnap_ref = format!("{TRYSNAP_REF_PREFIX}core/task/1");
-    raw_git(&fx.git.repo, &["update-ref", trysnap_ref.as_str(), trysnap.as_str()], &RawGitOpts::default());
+    raw_git(&fx.git.repo, &["update-ref", &trysnap_ref, &trysnap], &RawGitOpts::default());
     let before = ops(&fx.common).len();
     let dropped = fx.drop_attempts();
     let out = text(&dropped);
@@ -211,19 +210,17 @@ fn a_branch_only_attempt_whose_snapshot_tree_equals_its_tip_tree_is_dropped() {
 }
 
 #[test]
-fn a_branch_only_attempt_with_no_snapshot_is_refused_naming_its_branch() {
+fn a_folderless_attempt_with_no_snapshot_is_dropped() {
     let fx = Fixture::new();
     fx.branch_only_attempt();
     let before = ops(&fx.common).len();
-    let refused = fx.drop_attempts();
-    let out = text(&refused);
-    assert_eq!(refused.status.code(), Some(3), "{out}");
-    assert_eq!(member(&refused, "outcome"), "refused", "{out}");
-    assert!(out.contains("try/core/task/1"), "the refusal names the branch: {out}");
-    let next = member(&refused, "next");
-    assert_eq!(next, "repeat once each listed attempt's work is saved", "{out}");
-    assert_harness_next(&next);
+    let dropped = fx.drop_attempts();
+    let out = text(&dropped);
+    assert_eq!(dropped.status.code(), Some(0), "{out}");
+    assert_eq!(member(&dropped, "outcome"), "dropped", "{out}");
+    assert_harness_next(&member(&dropped, "next"));
     fx.assert_request_unmoved(&out);
-    assert_eq!(fx.git.read_ref(&format!("{TRY_PREFIX}1")).unwrap(), Some(fx.request_tip.clone()), "{out}");
-    assert_eq!(ops(&fx.common).len(), before, "{out}");
+    assert_eq!(fx.git.read_ref(&format!("{TRY_PREFIX}1")).unwrap(), None, "{out}");
+    assert_eq!(fx.git.read_ref(&format!("{TRYSNAP_REF_PREFIX}core/task/1")).unwrap(), None, "{out}");
+    assert_dropped_by_the_actor(&fx.common, before, &out);
 }

@@ -4,24 +4,27 @@
 use std::path::PathBuf;
 
 use super::snapshot_moved_lines;
-use crate::report::{ExitCode, OutValue, Report};
+use crate::report::{next_word, ExitCode, OutValue, Report};
 
 /// Exit 3, outcome "refused". Lines: `moved` first when given (a snapshot the drop took before it was refused), then
 /// `<zone>/<request> is a partner of <holder>` for each of `holders` (its path, and whether it is present), then
 /// "nothing changed", or "nothing else changed" after `moved` (snapshot_moved_lines). Owner: `the folders holding
 /// <zone>/<request> as a partner: <path>, <path>`, the holders' paths in order. Field partner_of: the holders' paths.
 /// Next, per holder joined by "; ": release it or drop it when present, drop it when gone; then "then repeat
-/// this drop".
+/// this drop". Each holder's path goes in as a fill-in word (report::next_word), so the printed next shows it as one
+/// shell word and --json shows it raw.
 pub fn partner_of_report(zone: &str, request: &str, holders: &[(PathBuf, bool)], moved: Option<&str>) -> Report {
     let paths: Vec<String> = holders.iter().map(|(path, _)| path.display().to_string()).collect();
     let partners = paths.iter().map(|path| format!("{zone}/{request} is a partner of {path}"));
     let lines = snapshot_moved_lines(moved, partners.chain(["nothing changed".to_string()]).collect(), true);
     let steps: Vec<String> = holders
         .iter()
-        .map(|(path, present)| {
-            let drop = format!("ccwuji folder remove {} --drop --actor <name>", path.display());
+        .zip(&paths)
+        .map(|((_, present), path)| {
+            let path = next_word(path);
+            let drop = format!("ccwuji folder remove {path} --drop --actor <name>");
             if *present {
-                format!("ccwuji folder release {} --actor <name> or {drop}", path.display())
+                format!("ccwuji folder release {path} --actor <name> or {drop}")
             } else {
                 drop
             }

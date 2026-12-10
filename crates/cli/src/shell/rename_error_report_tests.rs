@@ -8,7 +8,7 @@ use gitio::Oid;
 use oplog::{LockError, LockRecord, OplogError, RefMove, RenameError};
 
 use super::rename_error_report;
-use crate::report::{ExitCode, OutValue, Report};
+use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
 
 fn failed(line: &str) -> Report {
     Report {
@@ -132,10 +132,33 @@ fn each_rename_error_reads_as_the_exit_table_says() {
                 fields: Vec::new(),
             },
         ),
+        (
+            RenameError::Oplog(OplogError::Mixed {
+                op_id: "op-8".to_string(),
+                key: "rename-refs".to_string(),
+                refs: vec![(RefMove {
+                    refname: "refs/wuji/snap/my zone/a".to_string(),
+                    old: None,
+                    new: Oid::parse("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa").unwrap(),
+                }, None)],
+            }),
+            Report {
+                verb: "log".to_string(),
+                exit: ExitCode::Refused,
+                outcome: "refused".to_string(),
+                lines: vec!["op op-8 is open with its refs neither all moved nor all unmoved".to_string()],
+                owner: None,
+                next: "ask the operator to settle op op-8 on refs/wuji/snap/my zone/a (ccwuji log --ref \
+                       'refs/wuji/snap/my zone/a' shows who moved it)"
+                    .to_string(),
+                fields: Vec::new(),
+            },
+        ),
     ];
     let mut failures = 0;
     for (error, expected) in rows {
-        let actual = rename_error_report("log", &error);
+        let mut actual = rename_error_report("log", &error);
+        actual.next = fill_next_words(&actual.next, |word| shell_word_for(word, false));
         let label = format!("{error:?}");
         if let RenameError::Oplog(oplog @ OplogError::Lock(_)) = &error {
             assert!(!format!("{actual:?}").contains(&oplog.to_string()), "{label}");

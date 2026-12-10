@@ -7,7 +7,7 @@ use gitio::Oid;
 use oplog::{ApplyOutcome, OpPhase, OpRecord, OpResult, RefMove};
 
 use super::restore_report;
-use crate::report::{ExitCode, OutValue, Report};
+use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
 use crate::zone_folder_move::{FolderRefusal, FollowedFolder, ZoneFolderOutcome};
 
 fn oid(c: char) -> Oid {
@@ -222,5 +222,24 @@ fn a_zone_folder_not_moved_or_left_or_unlisted_says_so_and_keeps_restores_answer
         assert_eq!(report.lines, vec![MOVE_A.to_string(), MOVE_SNAP.to_string(), line.to_string()], "{name}");
         assert_eq!((report.owner.as_deref(), report.next.as_str()), (owner, next), "{name}");
         assert_eq!(report.fields[5], ("zone_folders".to_string(), texts(paths)), "{name}");
+    }
+}
+
+#[test]
+fn the_key_and_the_ref_in_restores_next_print_as_one_shell_word() {
+    let stale = OpResult::Stale { refname: "refs/heads/my zone".to_string(), actual: None };
+    let mut spaced_key = record(OpPhase::Done, two_moves(), Some(OpResult::Moved));
+    spaced_key.key = "restore 1".to_string();
+    let rows = [
+        (
+            "a ref with a space",
+            ApplyOutcome::Failed(record(OpPhase::Failed, two_moves(), Some(stale))),
+            "ccwuji log --ref 'refs/heads/my zone'",
+        ),
+        ("a key with a space", ApplyOutcome::Done(spaced_key), "ccwuji log --key 'restore 1'"),
+    ];
+    for (name, outcome, next) in rows {
+        let report = restore_report(&outcome, "op-1", &[], &[], &[], &[]);
+        assert_eq!(fill_next_words(&report.next, |word| shell_word_for(word, false)), next, "{name}");
     }
 }

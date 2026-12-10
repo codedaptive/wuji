@@ -3,13 +3,14 @@
 //! and its folder moved as a plain join's rebase moves it (SPEC-cli 05), each conflicted path the config's `receipts`
 //! list matches settled to the zone side and listed.
 //! No sibling test: it takes a real lock and runs git, the op log, snapshot, join and folders;
-//! folder_kind_refusal_tests, release_paused_report_tests, release_report_tests and with_settled_tests cover its
-//! decisions, and join's own pieces (finish_pending_move, save_from_formatted, rewrite_record_to, move_refusal_report)
-//! are covered where they live. The integration tests in crates/cli/tests/folder_runs/ cover it through the binary:
-//! run_folder_release_tests.rs a clean release and its repeat (not-on-partners), a conflicted release that keeps the
-//! request where it was, a zone folder refused, and an attempt folder whose try branch is gone refusing release with
-//! AttemptsRemain (release_refuses_an_orphan_attempt_folder); release_receipts_tests.rs a receipt path settled to the
-//! zone side, in JSON and text.
+//! folder_kind_refusal_tests, release_paused_report_tests, release_paths_refused_next_tests, release_report_tests and
+//! with_settled_tests cover its decisions, and join's own pieces (finish_pending_move, save_from_formatted,
+//! rewrite_record_to, move_refusal_report) are covered where they live. The integration tests in
+//! crates/cli/tests/folder_runs/ cover it through the binary: run_folder_release_tests.rs a clean release and its
+//! repeat (not-on-partners), a conflicted release that keeps the request where it was, a zone folder refused, and an
+//! attempt folder whose try branch is gone refusing release with AttemptsRemain
+//! (release_refuses_an_orphan_attempt_folder); release_receipts_tests.rs a receipt path settled to the zone side, in
+//! JSON and text.
 
 use std::path::Path;
 
@@ -20,7 +21,9 @@ use gitio::Git;
 use oplog::{KillPidProbe, LockName};
 use snapshot::{SaveError, SaveRule, SnapshotTarget};
 
-use super::{folder_error_report, folder_kind_refusal, release_paused_report, release_report};
+use super::{
+    folder_error_report, folder_kind_refusal, release_paths_refused_next, release_paused_report, release_report,
+};
 use crate::config::{snapshot_settings_for, with_receipts, Config};
 use crate::context::{context_report, read_folder_context};
 use crate::join::{
@@ -119,7 +122,8 @@ fn release(run: &RequestRun, rule: &SaveRule) -> Result<Report, Report> {
 /// its changed paths against `rule`, and answers moved_before's line for what the save and the snapshots before it
 /// moved. A failure names what the steps before it moved: a snapshot or save error through snapshot_step_failure, a
 /// hook's refusal through hooked_commit_refusal_report, a path the rule refuses through paths_refused_report with the
-/// harness's next (nothing saved or released in either).
+/// harness's next (release_paths_refused_next: the folder goes in as a fill-in word through report::next_word, quoted
+/// in plain, raw in --json); nothing saved or released in either.
 fn save_work(run: &RequestRun, rule: &SaveRule, finish_written: bool) -> Result<Option<String>, Report> {
     let subject = format!("{}: work saved at release", run.target.request);
     let folder = &run.folder.toplevel;
@@ -133,11 +137,7 @@ fn save_work(run: &RequestRun, rule: &SaveRule, finish_written: bool) -> Result<
                     Report { lines: with_moved_first(moved.as_deref(), report.lines), ..report }
                 }
                 SaveError::PathsRefused { paths } => Report {
-                    next: format!(
-                        "have the request's agent save those paths or take them out, then ccwuji folder release {} \
-                         --actor <name>",
-                        folder.display()
-                    ),
+                    next: release_paths_refused_next(folder),
                     ..paths_refused_report(VERB, &paths, moved.as_deref())
                 },
             }

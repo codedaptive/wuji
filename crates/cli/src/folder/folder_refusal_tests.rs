@@ -1,5 +1,6 @@
 //! folder_refusal: the exit code and next step of each FolderError variant, built as data; Lock, Git, Oplog and
-//! DiskProbe are left to the cli's lock and failure reports.
+//! DiskProbe are left to the cli's lock and failure reports. FolderUnreachable's path is a word of its next, compared
+//! as a POSIX shell prints it (fill_next_words with shell_word_for for POSIX).
 
 use std::path::PathBuf;
 
@@ -10,7 +11,7 @@ use gitio::{GitError, Oid};
 use oplog::{LockError, OplogError};
 
 use super::folder_refusal;
-use crate::report::ExitCode;
+use crate::report::{fill_next_words, shell_word_for, ExitCode};
 
 fn oid(c: char) -> Oid {
     Oid::parse(&c.to_string().repeat(40)).expect("a valid oid")
@@ -281,15 +282,18 @@ fn extra_ref_refused() {
 
 #[test]
 fn folder_unreachable_names_the_volume_and_the_hand_unlock_of_its_path() {
-    refused(
-        FolderError::FolderUnreachable {
-            path: path("/v/fix"),
-            why: "/v is on volume 9, the record names 7".to_string(),
-        },
-        "reach the volume it was on, then repeat; if it was deleted from a volume that came back under another \
-         identity, unlock and prune it by hand (git worktree unlock /v/fix, git worktree prune) and the next ccwuji \
-         sweep --actor <name> deletes its joined branch",
-    );
+    let rows = [("/v/fix", "/v/fix"), ("/v/my fix", "'/v/my fix'")];
+    for (folder, word) in rows {
+        let error = FolderError::FolderUnreachable { path: path(folder), why: "/v is on volume 9".to_string() };
+        let printed = folder_refusal(&error)
+            .map(|(exit, next)| (exit, fill_next_words(&next, |word| shell_word_for(word, false))));
+        let next = format!(
+            "reach the volume it was on, then repeat; if it was deleted from a volume that came back under another \
+             identity, unlock and prune it by hand (git worktree unlock {word}, git worktree prune) and the next \
+             ccwuji sweep --actor <name> deletes its joined branch"
+        );
+        assert_eq!(printed, Some((ExitCode::Refused, next)), "{folder}");
+    }
 }
 
 #[test]

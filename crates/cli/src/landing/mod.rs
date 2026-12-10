@@ -1,8 +1,9 @@
 //! The cli's words for land's refusals and failures, shared by the landing verbs: squash's, would-merge's, land's,
 //! the landing state file's, back-out's, publish's and withdraw's, ccwuji squash's when a commit hook refused or
 //! left an unreadable message, and ccwuji squash --fix's and --without's; the squash those verbs read, named by its
-//! commit or by the change ID its squash ref carries; the landing batch land and publish read; the check that a zone
-//! word is a zone the config names; and the evidence rule's words: land's and publish's evidence refusals, and the
+//! commit or by the change ID its squash ref carries; the landing batch land and publish read, and the members of
+//! it landed on a resolution, which publish reads; the check that a zone word is a zone the config names; and the
+//! evidence rule's words: land's and publish's evidence refusals, and the
 //! line that the rule requires nothing; the op log's failure report, which names git's failure in the op log; a
 //! protected ref's refusal; publish's recorded answer, a push the op log did not record told apart, and the plain
 //! publish both name as their next step; and the refusal
@@ -27,6 +28,7 @@ mod publish_again;
 mod publish_error_report;
 mod publish_recorded_error_report;
 mod read_batch;
+mod read_resolutions;
 mod remote_stand_refusal;
 mod resolve_squash;
 mod squash_error_report;
@@ -96,6 +98,7 @@ pub(crate) use publish_again::PUBLISH_AGAIN;
 pub(crate) use publish_error_report::publish_error_report;
 pub(crate) use publish_recorded_error_report::publish_recorded_error_report;
 pub(crate) use read_batch::read_batch;
+pub(crate) use read_resolutions::read_resolutions;
 pub(crate) use remote_stand_refusal::remote_stand_refusal;
 pub(crate) use resolve_squash::resolve_squash;
 pub(crate) use squash_error_report::squash_error_report;

@@ -7,7 +7,7 @@ use gitio::Oid;
 use land::{HotfixOutcome, LandRefs};
 
 use super::publish_hotfix_report;
-use crate::report::{ExitCode, OutValue, Report};
+use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
 
 const HOTFIX: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 const FOUND: &str = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391";
@@ -49,6 +49,7 @@ type Row<'a> = (&'a str, HotfixOutcome, bool, bool, &'a [String], Option<&'a Pat
 fn publish_hotfix_report_cases() {
     let published = |integration_followed, pushed| HotfixOutcome::Published { origin: oid(HOTFIX), integration_followed, pushed };
     let zones = ["cli".to_string(), "land".to_string()];
+    let spaced = ["my zone".to_string()];
     let folder = Path::new("/work/integration");
     let published_fields = |pushed, followed| vec![text("origin", HOTFIX), flag("pushed", pushed), flag("integration_followed", followed)];
     let rows: Vec<Row> = vec![
@@ -187,8 +188,31 @@ fn publish_hotfix_report_cases() {
                 )
             },
         ),
+        (
+            "a zone with a space",
+            published(false, false),
+            false,
+            true,
+            &spaced,
+            None,
+            Report {
+                fields: published_fields(false, false),
+                ..report(
+                    ExitCode::Done,
+                    "published",
+                    &[
+                        &format!("published the hotfix {HOTFIX}: the local main is at it; nothing was pushed to origin"),
+                        "the landing in flight stays; its publish will land it again on the new origin",
+                    ],
+                    None,
+                    "ccwuji after-publish --move 'my zone' --actor <name>",
+                )
+            },
+        ),
     ];
     for (name, outcome, push, in_flight, zones, folder, expected) in rows {
-        assert_eq!(publish_hotfix_report(&outcome, push, &refs(), in_flight, zones, folder), expected, "{name}");
+        let mut got = publish_hotfix_report(&outcome, push, &refs(), in_flight, zones, folder);
+        got.next = fill_next_words(&got.next, |word| shell_word_for(word, false));
+        assert_eq!(got, expected, "{name}");
     }
 }

@@ -7,7 +7,7 @@ use ::join::{tree_refusal, JoinRunError};
 use land::ZoneResolveError;
 
 use super::resolve_refusal_report;
-use crate::report::{failure_report, ExitCode, Report};
+use crate::report::{failure_report, next_word, ExitCode, Report};
 
 const VERB: &str = "resolve";
 /// The resolve command the reused request reports' nexts name: resolve in a zone folder requires --actor.
@@ -16,7 +16,8 @@ const RESOLVE: &str = "ccwuji resolve --actor <name>";
 /// Every answer but NothingToResolve is owned by the zone's coordinator. StateStale and NotOurs are exit 3
 /// "refused", land's text, the state file kept: next `remove <state> by hand, then ccwuji after-publish --move
 /// <zone> --actor <name>`, and `mend that file by hand, then ccwuji resolve --actor <name>; or remove it, then ccwuji
-/// after-publish --move <zone> --actor <name>`. NothingToResolve is exit 0 "nothing-to-resolve", next `ccwuji
+/// after-publish --move <zone> --actor <name>`, the zone going in through report::next_word (one shell word in
+/// plain, raw in --json) and the state path staying raw. NothingToResolve is exit 0 "nothing-to-resolve", next `ccwuji
 /// status`. StillMarked, Join, Files, Tree, Git and Op answer as a request's resolve answers what each wraps
 /// (resolve_refusal_report over the JoinRunError a request's resolve gives for it: StillMarked, Replay, the error
 /// itself, join's tree refusal over `files`, the paused replay's conflicted paths, then Git and OpFailed), given
@@ -33,6 +34,7 @@ pub fn zone_resolve_error_report(error: ZoneResolveError, zone: &str, files: &[P
         next,
         fields: Vec::new(),
     };
+    let zone = next_word(zone);
     let report = match error {
         ZoneResolveError::StateStale { state, .. } => {
             refused(format!("remove {} by hand, then ccwuji after-publish --move {zone} --actor <name>", state.display()))

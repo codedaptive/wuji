@@ -1,6 +1,6 @@
 //! `ccwuji folder keep <k>`: the request branch and folder moved to the kept attempt, the attempts gone and their
-//! snapshots kept; an unsaved attempt or request folder refused with nothing changed; an orphan attempt re-made in the
-//! same command; and a keep killed between its op and the request folder's move finished by a plain repeat.
+//! snapshots kept, including folderless attempts with no snapshot or a different snapshot tree; an unsaved attempt or
+//! request folder refused; an orphan re-made; and an interrupted keep finished by a plain repeat.
 //! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
 //! Tests to write (not written here):
 //! - a request branch moved on after the attempts were cut (RequestMovedOn) and a try branch moved under the op
@@ -92,6 +92,11 @@ impl Fixture {
             trysnaps.push(git.read_ref(&format!("{TRYSNAP_REF_PREFIX}core/task/{k}")).unwrap().unwrap());
         }
         Self { repo, tmp, git, common, request, dir, request_tip, tips, trysnaps }
+    }
+
+    fn branch_only_attempt(&self, k: u32) {
+        raw_git(&self.git.repo, &["update-ref", &format!("{TRY_PREFIX}{k}"), self.request_tip.as_str()],
+            &RawGitOpts::default());
     }
 
     /// `ccwuji --actor harness --json folder keep <k>`, run in the request folder.
@@ -199,6 +204,42 @@ fn keep_of_a_saved_attempt_moves_the_request_to_it_and_removes_the_attempts() {
     let logged = &all[before..];
     assert!(logged.iter().any(|r| r.kind == "folder-keep"), "no folder-keep op: {logged:?}\n{out}");
     assert_ops_by_actor(logged, &out);
+}
+
+#[test]
+fn keep_over_a_folderless_attempt_with_no_snapshot_goes_ahead() {
+    let fx = Fixture::new();
+    fx.branch_only_attempt(3);
+    let kept = fx.keep(2);
+    let out = text(&kept);
+    assert_eq!(kept.status.code(), Some(0), "{out}");
+    assert_eq!(member(&kept, "outcome"), "kept", "{out}");
+    assert_harness_next(&member(&kept, "next"));
+    fx.assert_kept_two(&out);
+    assert_eq!(fx.git.read_ref(&format!("{TRYSNAP_REF_PREFIX}core/task/3")).unwrap(), None, "{out}");
+}
+
+#[test]
+fn keep_over_a_folderless_attempt_with_a_different_snapshot_tree_keeps_its_snapshot() {
+    let fx = Fixture::new();
+    fx.branch_only_attempt(3);
+    let made = raw_git(&fx.git.repo, &["hash-object", "-t", "tree", "-w", "--stdin"],
+        &RawGitOpts { stdin: Some(Vec::new()), ..RawGitOpts::default() });
+    let tree = String::from_utf8(made.stdout).unwrap().trim().to_string();
+    assert_ne!(tree, fx.git.commit_info(&fx.request_tip).unwrap().tree.as_str());
+    let made = raw_git(&fx.git.repo, &["commit-tree", &tree, "-p", fx.request_tip.as_str(), "-m", "snapshot"],
+        &RawGitOpts::default());
+    let trysnap = String::from_utf8(made.stdout).unwrap().trim().to_string();
+    let trysnap_ref = format!("{TRYSNAP_REF_PREFIX}core/task/3");
+    raw_git(&fx.git.repo, &["update-ref", &trysnap_ref, &trysnap], &RawGitOpts::default());
+    let kept = fx.keep(2);
+    let out = text(&kept);
+    assert_eq!(kept.status.code(), Some(0), "{out}");
+    assert_eq!(member(&kept, "outcome"), "kept", "{out}");
+    assert_harness_next(&member(&kept, "next"));
+    fx.assert_kept_two(&out);
+    let snapshot = fx.git.read_ref(&trysnap_ref).unwrap().map(|oid| oid.as_str().to_string());
+    assert_eq!(snapshot, Some(trysnap), "{out}");
 }
 
 #[test]

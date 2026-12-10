@@ -11,6 +11,7 @@ mod save_rule_tests;
 mod save_dot_path_tests;
 mod joins;
 mod join_receipts_tests;
+mod join_dropped_receipt_tests;
 mod exit_codes_tests;
 mod partner_join_tests;
 mod plain_base_tests;

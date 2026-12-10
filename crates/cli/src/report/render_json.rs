@@ -2,12 +2,13 @@
 
 use oplog::write_json_string;
 
-use super::{ExitCode, OutValue, Report};
+use super::{fill_next_words, ExitCode, OutValue, Report};
 use crate::json::write_json_strings;
 use crate::savings::{answer_chars, write_saved_json};
 
 /// One JSON object on one line, then "\n". Keys in this order: verb, ok (exit is Done), outcome, exit (the
-/// process code), next, lines, owner (a string or null), then the report's fields in their order. A Raw field's
+/// process code), next (its marked words raw: fill_next_words with each word as it is), lines, owner (a string or
+/// null), then the report's fields in their order. A Raw field's
 /// values go in unchanged, so the line is JSON only when each of them is. A List field is `[value,...]` and an Object
 /// field `{"name":value,...}`, each in its order, each value written as a field's is. A Saved field is its savings
 /// object, whose outputChars is the characters of the report's plain body without the savings line (answer_chars).
@@ -17,7 +18,7 @@ pub fn render_json(report: &Report) -> String {
     out.push_str(&format!(",\"ok\":{},\"outcome\":", report.exit == ExitCode::Done));
     write_json_string(&mut out, &report.outcome);
     out.push_str(&format!(",\"exit\":{},\"next\":", report.exit as i32));
-    write_json_string(&mut out, &report.next);
+    write_json_string(&mut out, &fill_next_words(&report.next, str::to_string));
     out.push_str(",\"lines\":");
     write_json_strings(&mut out, &report.lines);
     out.push_str(",\"owner\":");

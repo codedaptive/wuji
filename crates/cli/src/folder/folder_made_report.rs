@@ -4,14 +4,15 @@ use std::path::Path;
 
 use folders::{FolderKind, FolderRecord};
 
-use crate::report::{ExitCode, OutValue, Report};
+use crate::report::{next_word, ExitCode, OutValue, Report};
 
 /// Exit 0, outcome "made". Lines: the folder's kind, zone and request and its path; its base (full commit id); its
 /// cone (the work order's paths, then the needed paths). Fields: path, kind ("zone", "request" or "attempt"), zone,
 /// request (null for a zone folder), base, paths. Next for `sub` "zone": make request folders with ccwuji folder
-/// request in that zone; for any other sub: start the request's agent in `path`. `ccwuji folder request` adds to this
-/// report: with --with, add_partners_part's lines and fields after these; then build_output_lines' lines, and a
-/// last field build_output (see run_folder_request).
+/// request in that zone; for any other sub: start the request's agent in `path`. The zone goes in as a fill-in word
+/// (report::next_word), so the printed next shows it as one shell word and --json shows it raw; the path is prose.
+/// `ccwuji folder request` adds to this report: with --with, add_partners_part's lines and fields after these; then
+/// build_output_lines' lines, and a last field build_output (see run_folder_request).
 pub fn folder_made_report(sub: &str, path: &Path, record: &FolderRecord) -> Report {
     let (zone, request) = (&record.zone, record.request.as_deref());
     let (kind, what) = match (record.kind, request) {
@@ -25,7 +26,8 @@ pub fn folder_made_report(sub: &str, path: &Path, record: &FolderRecord) -> Repo
     let cone: Vec<String> = record.work_order_paths.iter().chain(&record.needed_paths).cloned().collect();
     let next = if sub == "zone" {
         format!(
-            "make request folders with ccwuji folder request {zone} <request> <path> --paths <path>... --actor <name>"
+            "make request folders with ccwuji folder request {} <request> <path> --paths <path>... --actor <name>",
+            next_word(zone)
         )
     } else {
         format!("start the request's agent in {}", path.display())

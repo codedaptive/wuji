@@ -64,6 +64,21 @@ impl Harness {
         assert_eq!(self.f.git.commit_info(&landed).unwrap().parents.len(), if merge { 2 } else { 1 });
         (squash, landed)
     }
+    pub fn resolved_failing_landing(&self) -> (Oid, Oid, Oid) {
+        let zone = self.f.commit(&self.f.base, &[("src/file", b"zone work\n")], "zone work\n");
+        let squash = self.squash(&zone);
+        let origin = self.f.commit(&self.f.base, &[("src/file", b"origin\n")], "origin work\n");
+        raw(&self.f.git, &["update-ref", "refs/heads/main", origin.as_str()]);
+        raw(&self.f.git, &["update-ref", "refs/heads/integration", origin.as_str()]);
+        raw(&self.f.git, &["push", "-q", "origin", "refs/heads/main:refs/heads/main"]);
+        let resolution = self.f.commit(&origin, &[("src/file", b"resolved\n")], "resolution\n");
+        let landed = self.locked(|| {
+            let land::EvidenceChecked::Done(land::ResolvedLandAnswer::Batch(BatchLandAnswer::Landed { integration })) = land::land_batch_checked_with_resolution(&self.f.git, &self.refs(), &squash, &resolution, "bisect-backup-setup", Some(&REQUIRE_NONE), &NO_RECEIPTS).unwrap().answer else { panic!("expected resolved landing") };
+            assert_eq!(land::publish_with_push_judged_recorded(&self.f.git, &self.refs(), "bisect-backup-setup", true, false, Some(&REQUIRE_NONE)).unwrap(), land::PublishJudged::Checked(land::CheckedPublish::Done(land::PublishOutcome { answer: land::PublishAnswer::Published { origin: integration.clone() }, pushed: true })));
+            integration
+        });
+        (origin, resolution, landed)
+    }
     pub fn bisect_command(&self, last: &Oid, failed: &Oid, timeout: &str, program: &Path, args: &[&str]) -> Command {
         let mut c = self.command(&self.f.git.repo, &["bisect", last.as_str(), failed.as_str(), "--timeout", timeout, "--", program.to_str().unwrap()]);
         c.args(args); c

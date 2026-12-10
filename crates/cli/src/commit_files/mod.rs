@@ -18,6 +18,7 @@ mod run_commit_files;
 mod run_commit_files_integration;
 mod run_commit_files_zone;
 mod same_staged_report;
+mod squash_zone_next;
 mod stopped_run_refusal;
 mod tip_for_commit;
 mod write_pending_commit;
@@ -48,6 +49,8 @@ mod pending_commit_text_tests;
 #[cfg(test)]
 mod same_staged_report_tests;
 #[cfg(test)]
+mod squash_zone_next_tests;
+#[cfg(test)]
 mod stopped_run_refusal_tests;
 #[cfg(test)]
 mod zone_commit_apply_report_tests;
@@ -69,6 +72,7 @@ pub(crate) use pending_commit::PendingCommit;
 pub(crate) use pending_commit_text::pending_commit_text;
 pub(crate) use run_commit_files::run_commit_files;
 pub(crate) use same_staged_report::same_staged_report;
+pub(crate) use squash_zone_next::squash_zone_next;
 pub(crate) use stopped_run_refusal::stopped_run_refusal;
 pub(crate) use zone_commit_apply_report::zone_commit_apply_report;
 pub(crate) use zone_commit_op::zone_commit_op;

@@ -2,11 +2,12 @@
 //! moved to it, every attempt folder set aside and its try branch gone, their trysnap refs kept, the set-aside folders
 //! deleted once the lock is released (SPEC-cli 05).
 //! No sibling test: it takes a real lock and runs git, the op log, snapshot and folders; request_folder_refusal_tests,
-//! pending_keep_move_tests, attempt_saved_tests, kept_report_tests, keep_move_refused_report_tests,
-//! not_removed_report_tests and with_set_aside_left_tests cover its decisions. The integration tests in
-//! crates/cli/tests/folder_runs/ cover it through the binary. run_folder_keep_tests.rs: keep 2 of two saved attempts
-//! by a folder-keep op of the actor; an unsaved attempt, and unsaved work in the request folder, refused exit 3 with
-//! nothing changed; an orphan attempt re-made and the keep of another finished in one command; a keep killed between
+//! pending_keep_move_tests, kept_report_tests, keep_move_refused_report_tests, not_removed_report_tests and
+//! with_set_aside_left_tests cover its decisions. The integration tests in crates/cli/tests/folder_runs/ cover it
+//! through the binary. run_folder_keep_tests.rs: keep 2 of two saved attempts by a folder-keep op of the actor; keep
+//! over a folderless attempt, with no snapshot or a differing one, goes ahead, any snapshot kept; an unsaved
+//! attempt, and unsaved work in the request folder, refused exit 3 with nothing changed; an orphan attempt re-made
+//! and the keep of another finished in one command; a keep killed between
 //! its op and the request folder's move finished by a plain repeat, outcome already-done. keep_pending_tests.rs: that
 //! kill reported by status and finished first by the next save, join, absorb, undo, resolve or folder release.
 //! set_aside_attempts_tests.rs: a clean keep leaves no set-aside folder, set_aside_left an empty list.

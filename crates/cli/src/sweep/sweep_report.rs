@@ -5,7 +5,7 @@ use std::path::Path;
 use folders::{HeldFolder, HeldReason, SetAsideSwept, SweepBuildOutcome, SweptRefs};
 
 use crate::folder::path_why_value;
-use crate::report::{ExitCode, OutValue, Report};
+use crate::report::{next_word, ExitCode, OutValue, Report};
 
 /// Exit 0. Outcome "swept" when a ref was deleted, a gone folder torn down, a build dir removed or a set-aside
 /// folder deleted, naming each, else "nothing-to-sweep" with the line "nothing to sweep". Each unreachable folder
@@ -17,8 +17,9 @@ use crate::report::{ExitCode, OutValue, Report};
 /// lines and changes no outcome; its why is folders' own when the last snapshot holds work its branch lacks, else
 /// folders' why (gitio's refusal) followed by "; Wuji cannot read that commit, so the folder is kept as it is".
 /// Next: with any unreachable folder, "reach the volume each was on, then sweep again"; else, with any folder held
-/// for snapshot work, `ccwuji folder remove <path> --drop --actor <name>` for each, joined by "; " (one held for an
-/// unreadable commit gets none: remove reads the same commit and fails on it too); else "nothing to do". Fields:
+/// for snapshot work, `ccwuji folder remove <path> --drop --actor <name>` for each, joined by "; ", each path going in
+/// through report::next_word (one shell word in plain, raw in --json; one held for an unreadable commit gets none:
+/// remove reads the same commit and fails on it too); else "nothing to do". The lines show each path raw. Fields:
 /// deleted, gone (paths), unreachable (objects of path and why), held (objects of path and the printed why),
 /// removed, freed_bytes (null without --idle-days), set_aside (paths), set_aside_left (objects of path and why).
 pub fn sweep_report(swept: &SweptRefs, build: Option<&SweepBuildOutcome>, set_aside: &SetAsideSwept) -> Report {
@@ -85,7 +86,8 @@ fn held_why(folder: &HeldFolder) -> String {
     }
 }
 
-/// Reaching an unreachable volume comes first; else dropping each folder held for snapshot work; else nothing.
+/// Reaching an unreachable volume comes first; else dropping each folder held for snapshot work, its path a
+/// report::next_word; else nothing.
 fn sweep_next(swept: &SweptRefs) -> String {
     if !swept.unreachable.is_empty() {
         return "reach the volume each was on, then sweep again".to_string();
@@ -94,7 +96,9 @@ fn sweep_next(swept: &SweptRefs) -> String {
         .held
         .iter()
         .filter(|folder| matches!(folder.reason(), HeldReason::SnapshotHoldsWork))
-        .map(|folder| format!("ccwuji folder remove {} --drop --actor <name>", folder.path.display()))
+        .map(|folder| {
+            format!("ccwuji folder remove {} --drop --actor <name>", next_word(&folder.path.display().to_string()))
+        })
         .collect();
     if drops.is_empty() {
         "nothing to do".to_string()

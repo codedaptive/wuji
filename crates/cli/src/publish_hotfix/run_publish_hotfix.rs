@@ -5,12 +5,13 @@
 //! --key names the lock holder only, never passed to the op log; repeat safety is land's (a repeat finds the local
 //! origin at the hotfix, or its push intent open) and the stopped-move finish's, as publish's is.
 //! No sibling test: it takes a real lock and runs git, the op log and land; parse_publish_hotfix_args_tests,
-//! publish_hotfix_report_tests, hotfix_refusal_report_tests, hotfix_remote_stand_report_tests and
-//! as_publish_hotfix_tests cover its decisions. The integration tests in crates/cli/tests/land_runs/ cover it through
-//! the binary: run_publish_hotfix_tests.rs, published with and without a push, the integration folder moved; a
-//! landing in flight left as it is; not on origin, no hotfix list, evidence missing and a remote moved by someone
-//! else (with and without the names), nothing moved; run_publish_hotfix_catch_up_tests.rs, a remote behind and a
-//! diverged one, with and without --catch-up; run_publish_not_recorded_tests.rs, a push the op log did not record.
+//! publish_hotfix_report_tests, hotfix_refusal_report_tests, hotfix_remote_stand_report_tests,
+//! publish_hotfix_repeat_tests and as_publish_hotfix_tests cover its decisions. The integration tests in
+//! crates/cli/tests/land_runs/ cover it through the binary: run_publish_hotfix_tests.rs, published with and without a
+//! push, the integration folder moved; a landing in flight left as it is; not on origin, no hotfix list, evidence
+//! missing and a remote moved by someone else (with and without the names), nothing moved;
+//! run_publish_hotfix_catch_up_tests.rs, a remote behind and a diverged one, with and without --catch-up;
+//! run_publish_not_recorded_tests.rs, a push the op log did not record.
 
 use std::path::Path;
 
@@ -20,7 +21,7 @@ use oplog::{KillPidProbe, LockName};
 
 use super::{
     as_publish_hotfix, hotfix_refusal_report, hotfix_remote_stand_report, parse_publish_hotfix_args,
-    publish_hotfix_report,
+    publish_hotfix_repeat, publish_hotfix_report,
 };
 use crate::args::{usage_report, UsageError};
 use crate::config::Config;
@@ -39,7 +40,9 @@ const VERB: &str = "publish-hotfix";
 /// Words parse_publish_hotfix_args refuses are publish-hotfix's usage report, exit 2, before the verb runs git. Then,
 /// under the land lock after recover (locked_act), keyed by --key or op_key("publish-hotfix", the common dir): a
 /// stopped integration folder move finished first (finish_stopped_move), then `hotfix`. A finished stopped move is
-/// the first line of every report after it (note_finished_move).
+/// the first line of every report after it (note_finished_move). The repeat a refused folder move's next ends with is
+/// publish_hotfix_repeat's: the commit as it was given goes in through report::next_word, quoted in plain, raw in
+/// --json.
 pub fn run_publish_hotfix(context: &ShellContext, cwd: &Path) -> Report {
     let args = &context.args;
     let Some(config) = &context.config else {
@@ -55,8 +58,7 @@ pub fn run_publish_hotfix(context: &ShellContext, cwd: &Path) -> Report {
         Err(_) => return failure_report(VERB, "git could not name the repository's common dir"),
     };
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
-    let no_push = if words.push { "" } else { " --no-push" };
-    let repeat = format!("ccwuji publish-hotfix {}{no_push} --actor <name>", words.commit);
+    let repeat = publish_hotfix_repeat(&words.commit, words.push);
     locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
         let finished = finish_stopped_move(&git, &common, VERB, &config.integration_branch, &context.actor, &repeat)?;
         let hotfix = resolve(&git, &words.commit)?;

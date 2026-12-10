@@ -4,7 +4,6 @@
 //! Past 150 lines: this is the module's bridge, one `mod` or `pub use` line per file, and every file needs its line.
 
 mod add_partners_part;
-mod attempt_saved;
 mod attempt_snapshot_failure;
 mod attempts_dir;
 mod attempts_made_report;
@@ -46,7 +45,9 @@ mod refresh_facts;
 mod refresh_folder_refusal;
 mod refresh_onto_merge;
 mod refresh_plain;
+mod refresh_not_a_folder;
 mod refresh_report;
+mod release_paths_refused_next;
 mod release_paused_report;
 mod release_report;
 mod run_cone_verb;
@@ -78,8 +79,6 @@ mod zone_folder_paths;
 
 #[cfg(test)]
 mod add_partners_part_tests;
-#[cfg(test)]
-mod attempt_saved_tests;
 #[cfg(test)]
 mod attempt_snapshot_failure_tests;
 #[cfg(test)]
@@ -147,7 +146,11 @@ mod refresh_conflict_report_tests;
 #[cfg(test)]
 mod refresh_folder_refusal_tests;
 #[cfg(test)]
+mod refresh_not_a_folder_tests;
+#[cfg(test)]
 mod refresh_report_tests;
+#[cfg(test)]
+mod release_paths_refused_next_tests;
 #[cfg(test)]
 mod release_paused_report_tests;
 #[cfg(test)]
@@ -174,7 +177,6 @@ mod with_set_aside_left_tests;
 mod zone_folder_paths_tests;
 
 pub(crate) use add_partners_part::add_partners_part;
-pub(crate) use attempt_saved::attempt_saved;
 pub(crate) use attempt_snapshot_failure::attempt_snapshot_failure;
 pub(crate) use attempts_dir::attempts_dir;
 pub(crate) use attempts_made_report::attempts_made_report;
@@ -216,7 +218,9 @@ pub(crate) use refresh_facts::RefreshFacts;
 pub(crate) use refresh_folder_refusal::refresh_folder_refusal;
 pub(crate) use refresh_onto_merge::refresh_onto_merge;
 pub(crate) use refresh_plain::refresh_plain;
+pub(crate) use refresh_not_a_folder::refresh_not_a_folder;
 pub(crate) use refresh_report::refresh_report;
+pub(crate) use release_paths_refused_next::release_paths_refused_next;
 pub(crate) use release_paused_report::release_paused_report;
 pub(crate) use release_report::release_report;
 pub(crate) use run_cone_verb::run_cone_verb;

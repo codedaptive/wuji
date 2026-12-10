@@ -2,7 +2,7 @@
 
 use land::{Squash, SquashAnswer};
 
-use crate::report::{ExitCode, OutValue, Report};
+use crate::report::{next_word, ExitCode, OutValue, Report};
 
 const VERB: &str = "squash";
 
@@ -11,7 +11,8 @@ const VERB: &str = "squash";
 /// - Same: exit 0 "already-squashed", the commit already at the squash ref; nothing written. Fields and next as Made.
 /// - Nothing: exit 0 "nothing-to-squash", the zone holds nothing origin lacks; fields zone and source.
 /// - Conflicted: exit 1 "conflict", each conflicting file on its own line, owner the zone; next brings the zone up
-///   to date through a request, then squashes again. Fields zone and files.
+///   to date through a request, then squashes again; the zone goes into those two commands through report::next_word
+///   (one shell word in plain, raw in --json) and stays raw in the prose. Fields zone and files.
 pub fn squash_report(zone: &str, answer: &SquashAnswer) -> Report {
     let report = |exit, outcome: &str, lines, owner, next: String, fields| Report {
         verb: VERB.to_string(),
@@ -54,9 +55,10 @@ pub fn squash_report(zone: &str, answer: &SquashAnswer) -> Report {
             let mut lines = vec![format!("zone {zone} conflicts with origin in:")];
             lines.extend(files.iter().cloned());
             lines.push("nothing was written and no ref moved".to_string());
+            let word = next_word(zone);
             let next = format!(
-                "bring zone {zone} up to date with origin through a request (ccwuji folder request {zone} <request> \
-                 <path> --paths <path>... --actor <name>), then ccwuji squash {zone} --actor <name>"
+                "bring zone {zone} up to date with origin through a request (ccwuji folder request {word} <request> \
+                 <path> --paths <path>... --actor <name>), then ccwuji squash {word} --actor <name>"
             );
             let fields = vec![zone_field, ("files".to_string(), OutValue::Texts(files))];
             report(ExitCode::Conflict, "conflict", lines, Some(format!("zone {zone}")), next, fields)

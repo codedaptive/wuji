@@ -1,8 +1,10 @@
 //! repeat_command: the same zones, published first (none after a hotfix) and each --move in order, with --actor
-//! <name>.
+//! <name>. A zone that needs quoting is compared as a POSIX shell prints it (fill_next_words with shell_word_for for
+//! POSIX).
 
 use super::repeat_command;
 use crate::after_publish::AfterPublishArgs;
+use crate::report::{fill_next_words, shell_word_for};
 
 fn args(published: Option<&str>, moves: &[&str]) -> AfterPublishArgs {
     AfterPublishArgs {
@@ -34,5 +36,14 @@ fn after_a_hotfix_the_moves_stand_alone() {
     assert_eq!(
         repeat_command(&args(None, &["join", "cli"])),
         "ccwuji after-publish --move join --move cli --actor <name>"
+    );
+}
+
+#[test]
+fn a_zone_that_needs_quoting_is_one_word() {
+    let command = repeat_command(&args(Some("a b"), &["c d"]));
+    assert_eq!(
+        fill_next_words(&command, |word| shell_word_for(word, false)),
+        "ccwuji after-publish 'a b' --move 'c d' --actor <name>"
     );
 }
