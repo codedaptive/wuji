@@ -1,7 +1,7 @@
 //! move_refusal_report: files in the way, a branch elsewhere and every other variant folder_refusal refuses are exit 3
-//! owned by the folder, after the lines of what was already done, and a disk probe error is a failure, with those
-//! lines first, and the moved line (moved_before's) ahead of them all; a held op log or folders lock is busy naming
-//! the holder, after those same lines. folders' own Display text is never printed.
+//! owned by folder_error_owner's owner or else the folder, after the lines of what was already done, and a disk probe
+//! error is a failure, with those lines first, and the moved line (moved_before's) ahead of them all; a held op log
+//! or folders lock is busy naming the holder, after those same lines. folders' own Display text is never printed.
 //! Unit tests: report::failure_report, lock::scoped_lock_report, folder::folder_refusal and folder::folder_error_why
 //! are pure and used directly.
 
@@ -152,7 +152,8 @@ fn a_branch_at_no_commit_says_no_commit() {
 
 #[test]
 fn a_folders_variant_is_refused_with_the_cli_line_not_folders_text() {
-    let error = FolderError::NotAFolder { path: PathBuf::from("/w/fix-1"), reason: "no record".to_string() };
+    let error =
+        FolderError::NotAFolder { path: PathBuf::from("/w/fix-1"), reason: "its HEAD names no branch".to_string() };
     assert_eq!(
         move_refusal_report(&error, before(), None),
         Report {
@@ -161,13 +162,19 @@ fn a_folders_variant_is_refused_with_the_cli_line_not_folders_text() {
             outcome: "refused".to_string(),
             lines: vec![
                 "rebased: refs/heads/req/core/fix-1 moved".to_string(),
-                "/w/fix-1 is in the way and is not a Wuji folder: no record".to_string(),
+                "/w/fix-1 is in the way and is not a Wuji folder: its HEAD names no branch".to_string(),
             ],
-            owner: Some("this request's folder".to_string()),
+            owner: Some("this request".to_string()),
             next: "choose another path, or move what is at that path out of the way, then repeat".to_string(),
             fields: Vec::new(),
         }
     );
+}
+
+#[test]
+fn a_zone_folder_is_owned_by_the_zones_coordinator() {
+    let error = FolderError::ZoneFolder { path: PathBuf::from("/w/core"), zone: "core".to_string() };
+    assert_eq!(move_refusal_report(&error, before(), None).owner.as_deref(), Some("the zone's coordinator"));
 }
 
 #[test]

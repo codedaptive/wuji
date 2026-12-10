@@ -4,7 +4,7 @@
 use folders::FolderError;
 use oplog::OplogError;
 
-use crate::folder::{folder_error_why, folder_refusal};
+use crate::folder::{folder_error_owner, folder_error_why, folder_refusal};
 use crate::lock::scoped_lock_report;
 use crate::report::{failure_report, with_moved_first, ExitCode, Report};
 
@@ -19,7 +19,8 @@ const OWNER: &str = "this request's folder";
 /// "refused" with folder_error_why's line. Any other variant folder_refusal refuses is exit 3 "refused" with
 /// folder_error_why's lines and folder_refusal's next. The rest (Lock, Git, Oplog, DiskProbe, and Io and StepRefused,
 /// which folder_refusal makes failures) are fallback_report's report with `moved` and `before` ahead of its lines.
-/// Every refusal is owned by this request's folder.
+/// A refusal's owner is folder_error_owner's (own folder: the folder moved is always this request's), else this
+/// request's folder, as for MoveRefused and BranchElsewhere.
 pub fn move_refusal_report(error: &FolderError, before: Vec<String>, moved: Option<&str>) -> Report {
     let mut lines = with_moved_first(moved, before);
     let next = match error {
@@ -55,7 +56,7 @@ pub fn move_refusal_report(error: &FolderError, before: Vec<String>, moved: Opti
         exit: ExitCode::Refused,
         outcome: "refused".to_string(),
         lines,
-        owner: Some(OWNER.to_string()),
+        owner: Some(folder_error_owner(error, true).unwrap_or_else(|| OWNER.to_string())),
         next,
         fields: Vec::new(),
     }

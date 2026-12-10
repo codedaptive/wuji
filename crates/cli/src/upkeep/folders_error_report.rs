@@ -5,7 +5,7 @@
 use folders::FolderError;
 use oplog::OplogError;
 
-use crate::folder::{folder_error_why, folder_refusal};
+use crate::folder::{folder_error_owner, folder_error_why, folder_refusal};
 use crate::lock::lock_report;
 use crate::report::{failure_report, next_word, ExitCode, Report};
 
@@ -14,7 +14,8 @@ use crate::report::{failure_report, next_word, ExitCode, Report};
 /// ExtraRefRefused is exit 3 naming the --ref to drop from the same command, the ref going in as a fill-in word
 /// (report::next_word: one shell word in plain, raw in --json). Every other variant, named one by one so a new one
 /// breaks the build, is folder_error_why's lines with folder_refusal's exit and next: exit 3 "refused", or for Io and
-/// StepRefused exit 5 "failed".
+/// StepRefused exit 5 "failed". Those and ExtraRefRefused carry folder_error_owner's owner (not own folder; None for
+/// most).
 pub fn folders_error_report(verb: &str, error: &FolderError) -> Report {
     let failed = |what: String| failure_report(verb, &format!("ccwuji {verb}: {what}"));
     match error {
@@ -64,7 +65,8 @@ pub fn folders_error_report(verb: &str, error: &FolderError) -> Report {
     }
 }
 
-/// folder_error_why's lines under `verb` with `exit` and `next`; outcome "refused" for exit 3, else "failed".
+/// folder_error_why's lines under `verb` with `exit`, `next` and folder_error_owner's owner; outcome "refused" for
+/// exit 3, else "failed".
 fn why_report(verb: &str, error: &FolderError, exit: ExitCode, next: String) -> Report {
     let outcome = if exit == ExitCode::Refused { "refused" } else { "failed" };
     Report {
@@ -72,7 +74,7 @@ fn why_report(verb: &str, error: &FolderError, exit: ExitCode, next: String) -> 
         exit,
         outcome: outcome.to_string(),
         lines: folder_error_why(error),
-        owner: None,
+        owner: folder_error_owner(error, false),
         next,
         fields: Vec::new(),
     }

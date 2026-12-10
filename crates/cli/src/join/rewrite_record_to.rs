@@ -11,7 +11,7 @@ use folders::{rewrite_request_base, RecordedBase};
 use gitio::Oid;
 
 use super::RequestRun;
-use crate::folder::folder_error_why;
+use crate::folder::{folder_error_owner, folder_error_why};
 use crate::report::{failure_report, with_moved_first, Report};
 use crate::request_base::read_request_base;
 
@@ -19,7 +19,8 @@ use crate::request_base::read_request_base;
 /// finished rewrite repeats as no write; Ok(None) writes nothing. A base that could not be read (its why), a failed
 /// read of the record or a failed rewrite is failure_report for `verb`, with `moved` as its first line, saying the
 /// record was not rewritten and the folder did not move: after `done` when given (what the caller's op moved), else
-/// naming the folder and, when there is one, the base.
+/// naming the folder and, when there is one, the base. A failed rewrite carries folder_error_owner's owner (own
+/// folder: the record is the request folder's); the rest carry none.
 pub(crate) fn rewrite_record_to(
     run: &RequestRun,
     verb: &str,
@@ -51,7 +52,9 @@ pub(crate) fn rewrite_record_to(
     if read_request_base(run.folder).map_err(|why| not_rewritten(Some(&base.base), why))? == base {
         return Ok(());
     }
-    rewrite_request_base(&run.git, folder, &base)
-        .map_err(|error| not_rewritten(Some(&base.base), folder_error_why(&error).join("; ")))?;
+    rewrite_request_base(&run.git, folder, &base).map_err(|error| Report {
+        owner: folder_error_owner(&error, true),
+        ..not_rewritten(Some(&base.base), folder_error_why(&error).join("; "))
+    })?;
     Ok(())
 }
