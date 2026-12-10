@@ -17,7 +17,6 @@ mod hotfix_step;
 mod integration_follows;
 mod judged_remote_step;
 mod publish_hotfix_recorded;
-mod publish_hotfix_with;
 
 #[cfg(test)]
 mod decide_hotfix_remote_tests;
@@ -46,4 +45,3 @@ pub(crate) use hotfix_run::HotfixRun;
 pub(crate) use hotfix_step::HotfixStep;
 pub(crate) use integration_follows::integration_follows;
 pub(crate) use judged_remote_step::judged_remote_step;
-pub(crate) use publish_hotfix_with::publish_hotfix_with;

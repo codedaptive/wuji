@@ -25,5 +25,5 @@ pub(crate) fn push_landing(
     let commits = once(&state.newest.integration).chain(state.members().map(|member| &member.squash));
     let evidence = evidence_pushes(git, commits).map_err(PublishError::Git)?;
     let (expected, new) = (&state.origin_at_start, &state.newest.integration);
-    push_moving(git, common, refs, expected, lease, true, new, &state.newest.change_id, evidence, actor)
+    push_moving(git, common, refs, expected, lease, new, &state.newest.change_id, evidence, actor)
 }

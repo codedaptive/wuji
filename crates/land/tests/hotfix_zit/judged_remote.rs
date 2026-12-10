@@ -56,6 +56,25 @@ fn diverged(catch_up: bool) {
     no_open_push(&fx);
 }
 
+#[test]
+fn a_remote_diverged_while_the_hotfix_push_was_refused() {
+    let fx = Fixture::new();
+    let (origin, hotfix) = unpushed(&fx);
+    plain(&fx.repo.path, &["push", "origin", &format!("{origin}:refs/heads/main")], &[]);
+    let moved = fx.someone_else_pushes_on(&fx.base, &[("a.txt", "base\n"), ("other.txt", "other\n")], "other");
+    // The moved commit is already in the remote; leave the push quarantine before updating its ref.
+    fx.install_pre_receive(&format!(
+        "#!/bin/sh\nset -e\nunset GIT_QUARANTINE_PATH GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES\n\
+         git update-ref refs/heads/main {moved} {origin}\nexit 1\n"
+    ));
+    assert_eq!(publish_hotfix_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE), Some(&hotfix_rule()), &hotfix).unwrap(),
+        HotfixJudged::RemoteDiverged { found: moved.clone(), expected: origin.clone() });
+    assert_eq!(fx.branch("main"), origin);
+    assert_eq!(fx.branch("integration"), origin);
+    assert_eq!(fx.remote_main(), moved);
+    no_open_push(&fx);
+}
+
 macro_rules! cases {
     ($($name:ident: $case:ident($value:expr)),+ $(,)?) => {$(
         #[test]

@@ -4,7 +4,9 @@
 //! a clean continue after a conflict on the second of three commits, resolve_two_conflicts_preserves_earlier_resolutions_in_folder_tree
 //! a continue that pauses again and then one whose folder tree holds both rounds' paths.
 
-use crate::after_publish::{current_zone_records, replay_records, ZoneReplayPause, ZoneReplayState, ZoneResolveError};
+use crate::after_publish::{
+    conflicted_pause, current_zone_records, replay_records, ZoneReplayPause, ZoneReplayState, ZoneResolveError,
+};
 use gitio::{Git, Oid};
 use join::{replay_mapped_continued_settling, resolved_commit_of, MappedCommit, Receipts, ReplayResult, Settled};
 use std::path::PathBuf;
@@ -13,12 +15,12 @@ use std::path::PathBuf;
 /// on the replayed tip (join's resolved_commit_of) and continues the replay of the remaining commits onto it (join's
 /// replay_mapped_continued_settling, `receipts` settling as there). The full mapping is the pause's followed by the
 /// continued one; the resolved paths are the pause's `resolved` then each of its `files` not already among them.
-/// Conflicted again: the next state is the new pause (the new conflict's commit, replayed tip, tree, files and
-/// remaining commits, the full mapping and resolved paths, its writes replay_records over the full mapping and the
-/// records read now, the same zone, tip, origin and deletes), files not written. Clean: the next state is the pause with the full
-/// mapping and resolved paths, files written, the new tip, and the folder tree (the pause tip's tree with every
-/// resolved path taken from `tree`). Answers the next state, not yet written, with the paths settled. Writes objects
-/// only; moves no ref.
+/// Conflicted again: the next state is the new pause built by conflicted_pause (the new conflict's commit, replayed
+/// tip, tree, files and remaining commits, the full mapping and resolved paths, its writes replay_records over the
+/// full mapping and the records read now, the same zone, tip, origin and deletes), files not written. Clean: the next
+/// state is the pause with the full mapping and resolved paths, files written, the new tip, and the folder tree (the
+/// pause tip's tree with every resolved path taken from `tree`). Answers the next state, not yet written, with the
+/// paths settled. Writes objects only; moves no ref.
 pub(crate) fn continue_zone_replay(
     git: &Git,
     state: ZoneReplayState,
@@ -47,8 +49,20 @@ pub(crate) fn continue_zone_replay(
         ReplayResult::Conflicted { commit, replayed_tip, remaining, tree, files } => {
             let records = current_zone_records(git, &pause.zone).map_err(ZoneResolveError::Git)?;
             let writes = replay_records(&pause.zone, &mapped, &records);
-            let pause =
-                ZoneReplayPause { commit, replayed_tip, tree, files, resolved, remaining, mapped, writes, ..pause };
+            let pause = conflicted_pause(
+                pause.zone,
+                pause.tip,
+                pause.origin,
+                commit,
+                replayed_tip,
+                tree,
+                files,
+                resolved,
+                remaining,
+                mapped,
+                pause.deletes,
+                writes,
+            );
             ZoneReplayState { pause, files_written: false, new_tip: None, folder_tree: None }
         }
     };

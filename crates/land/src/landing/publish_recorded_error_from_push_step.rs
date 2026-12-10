@@ -5,11 +5,11 @@ use crate::landing::{PublishRecordedError, PushStepError};
 
 impl From<PushStepError> for PublishRecordedError {
     /// Publish's error unchanged; a push intent close failing after the push answered is PushNotRecorded with its
-    /// op ID and whether the remote took new, the op log's error dropped.
+    /// op ID and whether the remote took new.
     fn from(error: PushStepError) -> Self {
         match error {
             PushStepError::Publish(error) => PublishRecordedError::Publish(error),
-            PushStepError::NotRecorded { op_id, pushed, .. } => PublishRecordedError::PushNotRecorded { op_id, pushed },
+            PushStepError::NotRecorded { op_id, pushed } => PublishRecordedError::PushNotRecorded { op_id, pushed },
         }
     }
 }

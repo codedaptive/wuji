@@ -9,9 +9,8 @@ use crate::landing::RemoteStand;
 
 /// Pushed: the remote's origin branch is at or past the landed commit (pushed now, or found there after a refused
 /// push). Moved: the push did not go through and the remote's origin branch is neither at the push's lease nor at or
-/// past the landed commit (whether git's lease or the guard refused it); when push_moving judges, it also contains the
-/// landing's expected origin. Stood: push_moving was asked to judge, and the remote is behind expected or diverged
-/// from it (judge_remote).
+/// past the landed commit (whether git's lease or the guard refused it), and it contains the landing's expected origin
+/// (judge_remote). Stood: the remote is behind expected or diverged from it (judge_remote).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum PushResult {
     Pushed,

@@ -15,8 +15,8 @@
 //! rit_remote_intent_killed_before_push_is_failed_then_a_fresh_attempt_pushes_once (the second intent, closed done);
 //! and by tests/hotfix_zit: publishing.rs hotfix_pushes_evidence_and_moves_both_branches_in_one_op, intents.rs
 //! open_at_base_is_failed_then_pushed, kills.rs killed_between_push_and_local_move_recovers_once and judged_remote.rs
-//! hotfix_push_landed_close_failed. The close failing: tests/publish_zit/recorded.rs push_landed_close_failed and
-//! push_refused_close_failed.
+//! a_remote_diverged_while_the_hotfix_push_was_refused (the refusal judged) and hotfix_push_landed_close_failed. The
+//! close failing: tests/publish_zit/recorded.rs push_landed_close_failed and push_refused_close_failed.
 
 use crate::landing::{
     decide_refused_push, judge_remote, publish_push_op, push_intent_close, push_landed, push_refusal, remote_origin,
@@ -39,16 +39,16 @@ use std::path::Path;
 /// pushed or up to date: the answer is Pushed. Any refusal (push_refusal names the ref git refused for its own
 /// reason), or a git error (a guard's pre-push refusal arrives as one): the remote is read again, and
 /// decide_refused_push decides from what it holds, a remote at or past new (push_landed) counting as at new: at new,
-/// Pushed; at the lease, the error (PushRefused for a refusal, Git for a git error); anything else Moved, which with
-/// `judge` is judged against `expected` (judge_remote): containing it stays Moved, behind or diverged is Stood. The
+/// Pushed; at the lease, the error (PushRefused for a refusal, Git for a git error); anything else Moved, which is
+/// judged against `expected` (judge_remote): containing it stays Moved, behind or diverged is Stood. The
 /// intent is closed once, through close_intent with push_intent_close: done exactly when the push landed (pushed, or
 /// the remote at or past new). An error opening the intent is returned with nothing written; an error re-reading
 /// the remote is returned with the intent left open: in flight and the next run's settle_push_intent closes it from
 /// the remote. The close failing after the push answered is NotRecorded with the intent's op ID, whether the push
 /// landed, a refused push included (its refusal and judging not answered), the intent left
 /// open the same way; the caller maps it. An error judging the refusal (judge_remote) comes after the close.
-// Ten arguments: the move (expected, lease, new), its op's change ID and actor, the evidence carried with it, whether
-// to judge a refusal, and the repository handles; a hotfix and publish fill them from different records.
+// Nine arguments: the move (expected, lease, new), its op's change ID and actor, the evidence carried with it, and the
+// repository handles; a hotfix and publish fill them from different records.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn push_moving(
     git: &Git,
@@ -56,7 +56,6 @@ pub(crate) fn push_moving(
     refs: &LandRefs,
     expected: &Oid,
     lease: Option<&Oid>,
-    judge: bool,
     new: &Oid,
     change_id: &ChangeId,
     evidence: Vec<(String, Oid)>,
@@ -89,11 +88,9 @@ pub(crate) fn push_moving(
     if close_intent(common, &op.op_id, push_intent_close(remote.as_ref(), landed, &refname)).is_err() {
         return Err(PushStepError::NotRecorded { op_id: op.op_id, pushed: landed });
     }
-    match decided {
-        Ok(PushResult::Moved) if judge => {
-            Ok(judge_remote(git, refs, expected)?.map_or(PushResult::Moved, PushResult::Stood))
-        }
-        decided => Ok(decided?),
+    match decided? {
+        PushResult::Moved => Ok(judge_remote(git, refs, expected)?.map_or(PushResult::Moved, PushResult::Stood)),
+        decided => Ok(decided),
     }
 }
 
