@@ -6,7 +6,7 @@
 
 ### Version control built for teams of AI coding agents. Plain git underneath.
 
-[Install](#install) · [Quick start](#quick-start) ·
+[code-chi.ai/wuji](https://code-chi.ai/wuji) · [Install](#install) · [Quick start](#quick-start) ·
 [Trying it on your repository](#trying-wuji-on-a-repository-you-already-have) ·
 [git and ccwuji side by side](#git-and-ccwuji-side-by-side) · [Features](#features-in-depth) · [Commands](#commands) ·
 [Before 1.0](#before-10-what-holds-and-what-may-change) · [Documentation](#documentation) ·
@@ -33,16 +33,9 @@ program and keeps no store of its own: a person can read everything it writes wi
 ![platforms](https://img.shields.io/badge/platforms-macOS%20·%20Linux%20·%20Windows-blue)
 ![license](https://img.shields.io/badge/license-MIT-success)
 
-## Where the ideas come from
-
-Wuji is a Rust program, and most of its ideas are borrowed:
-
-- **[Jujutsu (jj)](https://github.com/jj-vcs/jj):** the operation log with undo and restore, change IDs that
-  survive a rewrite, and work that is rebased for you when what it sits on moves.
-- **Git worktrees and sparse checkout:** one small folder per task, holding only the files that task needs,
-  all sharing one object store.
-- **Merge queues:** one reviewed change lands at a time, is tested where it landed, and is published only when the
-  tests pass.
+> **Before you install the guard:** run `git config --show-origin core.hooksPath`. If it names a folder from your
+> global git config, give the repository its own hooks folder first (see [Trying it](#trying-wuji-on-a-repository-you-already-have)),
+> or the guard's hooks would run in every repository that shares that folder. Wuji needs git 2.46 or later.
 
 ## What it adds for agents
 
@@ -586,10 +579,10 @@ plain git repository.
 - **Not a security boundary.** The guard stops accidental moves of the protected branches, not someone who sets
   out to work around it. See [`SECURITY.md`](SECURITY.md).
 
-## How it fits Code Chi
+## Part of Code Chi, works with MOOT
 
-Code Chi is a family of small tools for people and coding agents, each with one job. Each one works alone, and
-they are built to be used together.
+Wuji is one of the [Code Chi](https://code-chi.ai) tools for teams of coding agents. Each works alone, and they are
+built to be used together. Wuji works beside [MOOT](https://mootx01.ai), the memory layer for coding agents: Code Chi keeps each run honest, and MOOT keeps what your agents learn from one session to the next. A MOOT-aware mode, in which Wuji files its collisions, conflicts and recoveries in MOOT so a team can see its trends, is coming.
 
 | Tool | Program | Its job |
 |---|---|---|
@@ -603,6 +596,17 @@ they are built to be used together.
 
 Wuji needs none of the others and calls none of them. It holds no opinion about the code it moves, beyond running
 the formatter you configure over the changed files when it saves, joins and snapshots.
+
+## Where the ideas come from
+
+Wuji is a Rust program, and most of its ideas are borrowed:
+
+- **[Jujutsu (jj)](https://github.com/jj-vcs/jj):** the operation log with undo and restore, change IDs that
+  survive a rewrite, and work that is rebased for you when what it sits on moves.
+- **Git worktrees and sparse checkout:** one small folder per task, holding only the files that task needs,
+  all sharing one object store.
+- **Merge queues:** one reviewed change lands at a time, is tested where it landed, and is published only when the
+  tests pass.
 
 ## Related work
 
