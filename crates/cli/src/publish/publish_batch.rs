@@ -11,7 +11,7 @@ use gitio::Git;
 use land::{CheckedPublish, EvidenceRule, LandRefs, PublishAnswer};
 
 use super::{publish_report, remote_stand_report, PublishWords};
-use crate::integration_folder::{integration_tip, move_integration_folder, RefusedMoveNext};
+use crate::integration_folder::{integration_tip, move_integration_folder, RefusedMoveNext, TipRead};
 use crate::landing::{
     evidence_refusal_report, publish_recorded_error_report, read_batch, read_resolutions, EvidenceRefusal,
 };
@@ -19,15 +19,15 @@ use crate::report::Report;
 
 const VERB: &str = "publish";
 
-/// integration's tip read (integration_tip), then the batch's zones in landing order (read_batch) and its members
-/// landed on a resolution (read_resolutions), both before land removes the landing state (no state is none of
-/// either), then land's publish_with_push_judged_recorded under `rule` with `words`' push and catch_up. A remote
-/// behind or diverged is reported by remote_stand_report, with no folder move; the evidence rule's refusals by
-/// evidence_refusal_report, with no folder move; an error by publish_recorded_error_report (a push the op log did not
-/// record is exit 5, next a plain publish). On OriginMoved the integration folder is moved with integration onto
-/// `found`, its done line naming the remote's origin branch under push on and the local one under push off, and a
-/// refused move names `repeat`. Published, OriginMoved and NothingToPublish are reported by publish_report with the
-/// zones and the resolutions read.
+/// integration's tip read (integration_tip; a missing integration branch is refused, exit 3, nothing written), then
+/// the batch's zones in landing order (read_batch) and its members landed on a resolution (read_resolutions), both
+/// before land removes the landing state (no state is none of either), then land's publish_with_push_judged_recorded
+/// under `rule` with `words`' push and catch_up. A remote behind or diverged is reported by remote_stand_report, with
+/// no folder move; the evidence rule's refusals by evidence_refusal_report, with no folder move; an error by
+/// publish_recorded_error_report (a push the op log did not record is exit 5, next a plain publish). On OriginMoved
+/// the integration folder is moved with integration onto `found`, its done line naming the remote's origin branch
+/// under push on and the local one under push off, and a refused move names `repeat`. Published, OriginMoved and
+/// NothingToPublish are reported by publish_report with the zones and the resolutions read.
 pub(crate) fn publish_batch(
     git: &Git,
     refs: &LandRefs,
@@ -38,7 +38,7 @@ pub(crate) fn publish_batch(
 ) -> Result<Report, Report> {
     let push = words.push;
     let integration = &refs.integration_branch;
-    let before = integration_tip(git, VERB, integration)?;
+    let before = integration_tip(git, VERB, integration, TipRead::BeforeWrite)?;
     let zones: Vec<String> = read_batch(git, VERB)?.into_iter().map(|member| member.zone).collect();
     let resolutions = read_resolutions(git, VERB)?;
     let refused = |refusal: EvidenceRefusal| Ok(evidence_refusal_report(&refusal, Some(push), refs));

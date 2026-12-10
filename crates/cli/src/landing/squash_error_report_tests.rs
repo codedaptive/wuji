@@ -11,7 +11,7 @@ use oplog::{
     WUJI_SQUASH_OF_KEY,
 };
 
-use super::squash_error_report;
+use super::{ref_missing_refusal, squash_error_report};
 use crate::report::{ExitCode, OutValue, Report};
 
 const A: &str = "1111111111111111111111111111111111111111";
@@ -109,17 +109,11 @@ fn a_bad_change_id_is_refused_with_the_next_step_in_words() {
     );
 }
 
+/// The words are ref_missing_refusal's (ref_missing_refusal_tests); this proves the arm answers with them.
 #[test]
-fn a_missing_ref_is_refused_naming_it() {
+fn a_missing_ref_is_ref_missing_refusal() {
     let error = SquashError::RefMissing { refname: "refs/heads/zone/b".to_string() };
-    assert_eq!(
-        squash_error_report("squash", &error),
-        refused(
-            "refs/heads/zone/b does not exist; nothing was written and no ref moved",
-            "the repository's branches",
-            "create refs/heads/zone/b, then repeat the same command",
-        )
-    );
+    assert_eq!(squash_error_report("squash", &error), ref_missing_refusal("squash", "refs/heads/zone/b"));
 }
 
 #[test]

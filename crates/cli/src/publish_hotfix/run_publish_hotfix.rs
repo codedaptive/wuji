@@ -11,7 +11,8 @@
 //! push, the integration folder moved; a landing in flight left as it is; not on origin, no hotfix list, evidence
 //! missing and a remote moved by someone else (with and without the names), nothing moved;
 //! run_publish_hotfix_catch_up_tests.rs, a remote behind and a diverged one, with and without --catch-up;
-//! run_publish_not_recorded_tests.rs, a push the op log did not record.
+//! run_publish_not_recorded_tests.rs, a push the op log did not record; land_flow/no_integration.rs, a missing
+//! integration branch refused with nothing moved.
 
 use std::path::Path;
 
@@ -27,7 +28,7 @@ use crate::args::{usage_report, UsageError};
 use crate::config::Config;
 use crate::guard::guard_refs_for;
 use crate::integration_folder::{
-    finish_stopped_move, integration_tip, move_integration_folder, note_finished_move, RefusedMoveNext,
+    finish_stopped_move, integration_tip, move_integration_folder, note_finished_move, RefusedMoveNext, TipRead,
 };
 use crate::landing::{landing_refusal, publish_recorded_error_report, read_batch, EvidenceRefusal};
 use crate::lock::locked_act;
@@ -83,7 +84,8 @@ fn resolve(git: &Git, word: &str) -> Result<Oid, Report> {
     }
 }
 
-/// Integration's tip and whether a landing is in flight (read_batch: a landing state with members) read first; then
+/// Integration's tip (a missing integration branch is refused, exit 3, nothing written) and whether a landing is in
+/// flight (read_batch: a landing state with members) read first; then
 /// land's publish_hotfix_recorded under the config's rule, hotfix list and `catch_up`: a remote behind or diverged
 /// from the local origin is hotfix_remote_stand_report's exit 3, its other refusals hotfix_refusal_report, its
 /// errors publish_recorded_error_report told as publish-hotfix's (a push the op log did not record: exit 5). When
@@ -101,7 +103,7 @@ fn publish_hotfix(
 ) -> Result<Report, Report> {
     let refs = guard_refs_for(config);
     let integration = &refs.integration_branch;
-    let before = integration_tip(git, VERB, integration)?;
+    let before = integration_tip(git, VERB, integration, TipRead::BeforeWrite)?;
     let in_flight = !read_batch(git, VERB)?.is_empty();
     let rule = config.evidence.as_ref();
     let refused = |refusal: EvidenceRefusal| Ok(hotfix_refusal_report(&refusal, push, &refs, hotfix));
@@ -121,7 +123,7 @@ fn publish_hotfix(
     let folder = match &outcome {
         HotfixOutcome::NotOnOrigin { .. } => None,
         HotfixOutcome::Published { .. } | HotfixOutcome::OriginMoved { .. } => {
-            let after = integration_tip(git, VERB, integration)?;
+            let after = integration_tip(git, VERB, integration, TipRead::AfterWrite)?;
             let done = format!("integration followed {} to {after}", refs.origin_branch);
             move_integration_folder(git, VERB, integration, &before, &after, actor, &done, repeat, RefusedMoveNext::Repeat)?
         }
