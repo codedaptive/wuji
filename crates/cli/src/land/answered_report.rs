@@ -14,19 +14,20 @@ use super::land_report;
 use super::run_land::VERB;
 use crate::integration_folder::{
     integration_tip, last_integration_old, move_integration_folder, stopped_before_move, RefusedMoveNext,
+    TipRead,
 };
 use crate::landing::{evidence_refusal_report, read_batch, EvidenceRefusal};
 use crate::report::{failure_report, Report};
 
 /// The report of land's answer, before the settled paths: NoRule or EvidenceMissing is evidence_refusal_report,
 /// nothing moved. Conflicted, Busy and ZoneInBatch move no folder; Conflicted also reads the landing batch. On Landed
-/// integration's tip is read again (`after`) and reported as its tip (a repeat of an earlier member answers that
-/// member's commit), then the op log and the batch are read: each of those reads' errors is exit 3
-/// "folder-not-moved" led by the landed line (stopped_before_move; without the tip when the tip read failed),
-/// `repeat` as next. The folder moves to `after` from the old value of the last op that moved integration
-/// (last_integration_old), or `before` when there is none or it is `after`; a repeat re-runs that move. A refused
-/// move's next clears what blocks the folder, backs out the batch and lands again each squash that stands
-/// (RefusedMoveNext::BackOutThenLandAgain).
+/// integration's tip is read again (`after`; a branch missing then is a failure, not ref_missing_refusal) and
+/// reported as its tip (a repeat of an earlier member answers that member's commit), then the op log and the batch
+/// are read: each of those reads' errors is exit 3 "folder-not-moved" led by the landed line (stopped_before_move;
+/// without the tip when the tip read failed), `repeat` as next. The folder moves to `after` from the old value of the
+/// last op that moved integration (last_integration_old), or `before` when there is none or it is `after`; a repeat
+/// re-runs that move. A refused move's next clears what blocks the folder, backs out the batch and lands again each
+/// squash that stands (RefusedMoveNext::BackOutThenLandAgain).
 #[allow(clippy::too_many_arguments)] // eight inputs, each a distinct fact of the landing and its repeat
 pub(super) fn answered_report(
     git: &Git,
@@ -53,7 +54,7 @@ pub(super) fn answered_report(
             return Ok(land_report(squash, &answer, &[], None))
         }
     }
-    let after = integration_tip(git, VERB, integration).map_err(|error| {
+    let after = integration_tip(git, VERB, integration, TipRead::AfterWrite).map_err(|error| {
         stopped_before_move(&format!("landed change {} (commit {})", squash.change_id, squash.commit), error, repeat)
     })?;
     let done = format!("landed change {}: integration is at {after}", squash.change_id);

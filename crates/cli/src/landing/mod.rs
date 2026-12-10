@@ -5,9 +5,9 @@
 //! it landed on a resolution, which publish reads; the check that a zone word is a zone the config names; and the
 //! evidence rule's words: land's and publish's evidence refusals, and the
 //! line that the rule requires nothing; the op log's failure report, which names git's failure in the op log; a
-//! protected ref's refusal; publish's recorded answer, a push the op log did not record told apart, and the plain
-//! publish both name as their next step; and the refusal
-//! of a remote behind or diverged from the local origin branch, shared by publish and publish-hotfix.
+//! protected ref's refusal; the refusal of a ref that does not exist, before anything was written; publish's
+//! recorded answer, a push the op log did not record told apart, and the plain publish both name as their next step;
+//! and the refusal of a remote behind or diverged from the local origin branch, shared by publish and publish-hotfix.
 
 mod change_conflict_next;
 mod evidence_names_text;
@@ -29,6 +29,7 @@ mod publish_error_report;
 mod publish_recorded_error_report;
 mod read_batch;
 mod read_resolutions;
+mod ref_missing_refusal;
 mod remote_stand_refusal;
 mod resolve_squash;
 mod squash_error_report;
@@ -68,6 +69,8 @@ mod publish_error_report_tests;
 #[cfg(test)]
 mod publish_recorded_error_report_tests;
 #[cfg(test)]
+mod ref_missing_refusal_tests;
+#[cfg(test)]
 mod remote_stand_refusal_tests;
 #[cfg(test)]
 mod squash_error_report_tests;
@@ -99,6 +102,7 @@ pub(crate) use publish_error_report::publish_error_report;
 pub(crate) use publish_recorded_error_report::publish_recorded_error_report;
 pub(crate) use read_batch::read_batch;
 pub(crate) use read_resolutions::read_resolutions;
+pub(crate) use ref_missing_refusal::ref_missing_refusal;
 pub(crate) use remote_stand_refusal::remote_stand_refusal;
 pub(crate) use resolve_squash::resolve_squash;
 pub(crate) use squash_error_report::squash_error_report;

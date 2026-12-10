@@ -8,7 +8,7 @@
 use land::SquashError;
 use oplog::{OplogError, WUJI_CHANGE_ID_KEY};
 
-use super::{landing_refusal, oplog_failure_report};
+use super::{landing_refusal, oplog_failure_report, ref_missing_refusal};
 use crate::lock::busy_lock_report;
 use crate::report::{failure_report, Report};
 
@@ -20,7 +20,8 @@ use crate::report::{failure_report, Report};
 /// - Every other Oplog: oplog_failure_report; a git failure is exit 5 naming git's args, exit code and first stderr
 ///   line, a protected ref is refused (exit 3) naming the ref and its protector, any other is exit 5.
 /// - ChangeId: refused, a malformed Wuji-Change-Id or no new change ID; the next step in words.
-/// - RefMissing, AttrSourceMissing, Unrelated: refused, naming the ref or commits.
+/// - RefMissing: ref_missing_refusal, naming the ref.
+/// - AttrSourceMissing, Unrelated: refused, naming the commits.
 /// - OpFailed, OpRepeated: refused, naming the record's op id or key; the next step is a repeat.
 /// - TrailerMissing: refused, naming the commit and the trailer; the next step is to name the commit at the zone's
 ///   squash ref, or to make the squash again.
@@ -51,11 +52,7 @@ pub fn squash_error_report(verb: &str, error: &SquashError) -> Report {
                  request, then repeat the same command"
             ),
         ),
-        SquashError::RefMissing { refname } => refused(
-            format!("{refname} does not exist; nothing was written and no ref moved"),
-            "the repository's branches",
-            format!("create {refname}, then repeat the same command"),
-        ),
+        SquashError::RefMissing { refname } => ref_missing_refusal(verb, refname),
         SquashError::AttrSourceMissing { commit } => refused(
             format!("commit {commit}, the merge's attribute source, does not exist; nothing was written"),
             "the repository's objects",
