@@ -69,5 +69,5 @@ Wuji is maintained on a best-effort basis. We read security reports, work confir
 
 | Version | Supported |
 |---|---|
-| 0.3.x | Yes: the current line |
-| 0.2.x and older | No |
+| 0.9.x | Yes: the current line |
+| 0.8.x and older | No |
