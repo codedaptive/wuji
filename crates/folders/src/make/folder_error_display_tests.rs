@@ -402,15 +402,13 @@ fn attempt_missing_names_the_branch_and_what_keep_leaves() {
 }
 
 #[test]
-fn attempts_unsaved_names_every_folder_and_the_next_step() {
+fn attempts_unsaved_names_every_folder_and_nothing_changed() {
     let err = FolderError::AttemptsUnsaved {
         paths: vec![PathBuf::from("/wt/try-1"), PathBuf::from("refs/heads/try/z/r/3")],
     };
     assert_eq!(
         text(err),
-        "attempts /wt/try-1, refs/heads/try/z/r/3 are not marked saved; nothing changed; next step: have each \
-         listed folder's agent run ccwuji save, then repeat; for a listed branch with no folder, make its attempt \
-         folder again on its try branch and have its agent run ccwuji save there, then repeat"
+        "attempts /wt/try-1, refs/heads/try/z/r/3 are not marked saved; nothing changed"
     );
 }
 

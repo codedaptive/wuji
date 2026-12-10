@@ -14,10 +14,10 @@
       },
       "file": "jin.toml",
       "fresh": null,
-      "id": "folders-zone",
+      "id": "folders-unit",
       "ignore": [],
       "kind": "test",
-      "level": "zone",
+      "level": "unit",
       "limit_secs": null,
       "numbers": [],
       "outside": [],
@@ -42,8 +42,7 @@
         "test",
         "--manifest-path",
         "crates/folders/Cargo.toml",
-        "--test",
-        "folders"
+        "--lib"
       ],
       "runner": "cargo",
       "starts": null,
@@ -51,16 +50,16 @@
         "git"
       ]
     },
-    "definition_hash": "ac7a2f82ba68566f99ec4f32db3fd01459b42b7330adda1b3522f0ea87dc70e3",
-    "id": "folders-zone",
+    "definition_hash": "ef48c0463088828b54e2636df96c1901762643c2ff6e13bba3297633b37412aa",
+    "id": "folders-unit",
     "kind": "test",
-    "level": "zone"
+    "level": "unit"
   },
   "code": {
-    "after": "df15be619226dc8e428cc56d026c9dcb47ad6ff631c90c2fcff10dade9e45776",
-    "before": "df15be619226dc8e428cc56d026c9dcb47ad6ff631c90c2fcff10dade9e45776",
+    "after": "b446da4419486f0804574304a602ab0abb5f3c858fb5d08cb1905219e9c4c910",
+    "before": "b446da4419486f0804574304a602ab0abb5f3c858fb5d08cb1905219e9c4c910",
     "clean": true,
-    "commit": "bdf19dcb324ec97522da6bbf38db794d251dc178",
+    "commit": "e30313c08ddbee6005feebfec32cf9e1b57aa5d0",
     "cover": "package",
     "files": {
       ".gitattributes": "bc119c1363e341913f66a5eb3029f8a8196e1ca4455daaf8aec92dc5d3836961",
@@ -186,8 +185,8 @@
       "crates/folders/src/make/failed_op_refusal_tests.rs": "4c1e9288024ee0948bb9765d7eb0e25ffd562cd45d4fe26ffd7ea5e7dc8dc95c",
       "crates/folders/src/make/fill_folder.rs": "b364cc0f76695c693b2714869b8764cfaf6fc0fdc354fd920702f0f4171028d9",
       "crates/folders/src/make/folder_error.rs": "765381b9b490c11d51d4c32fe73c60812dba5ccd1baed69e6554e7aa2da3a982",
-      "crates/folders/src/make/folder_error_display.rs": "0de2a56659fdf9626977806664ab384fff2af30343401ac674a04fef6ce95bd8",
-      "crates/folders/src/make/folder_error_display_tests.rs": "bca6c2b3e49951ae3436e18df5f01cc7d8ab446c6490c7704b929e4cc929850f",
+      "crates/folders/src/make/folder_error_display.rs": "edd1e97dd7e8ea8301388533c68f1568d92eed3c6ffafe5f2a32b1fe412caf1a",
+      "crates/folders/src/make/folder_error_display_tests.rs": "4f59f0102f8d7aa7c60e4b1e7c7bef16c007eb847a74fdfef53b880c21acec38",
       "crates/folders/src/make/folder_error_source.rs": "54dc8f259926757fc07e5096177460a80eb68f5247b79f84fe5d661caee8bde9",
       "crates/folders/src/make/folder_error_source_tests.rs": "d540ef3ee6872b313174567ebff5ad4ccd59d8eff97b697214047e1989b21def",
       "crates/folders/src/make/folder_setup.rs": "0e810f8dc803599e5c3bd304129c6db2bad0d4e85c34d54fabf4284fb5c98c68",
@@ -241,9 +240,9 @@
       "crates/folders/src/moves/branch_move_for_tests.rs": "94d5590f5a7c24d98174feb5355b0d5e5f14d98fc032218f26b28ad98620e8c0",
       "crates/folders/src/moves/mod.rs": "b00644329becfc78780de1e8196546f7ab73711533adc0378974119e0cee85c0",
       "crates/folders/src/moves/move_attempt.rs": "a32ee9426f3d2e662b724b5fb343882f73b20bc13636ca45f2b7c9073e3cf6eb",
-      "crates/folders/src/moves/move_attempts.rs": "749a2d5152c89ad48aa2c6a74d5a792931bcd20fc8c892fe18348ba21ca3bf7c",
+      "crates/folders/src/moves/move_attempts.rs": "003e8976abf8affd4a917eeb8a4c8bb3ea9a1e64d4ccb4906639de7590a90898",
       "crates/folders/src/moves/move_attempts_tests.rs": "ed6f993c3104708a7ae8ed07dd661115940709e82cae5b00608286a9719c9127",
-      "crates/folders/src/moves/move_folder.rs": "392a436a0ab09c34aed58a822c6e822e37985a69254460962be22c7775119b2b",
+      "crates/folders/src/moves/move_folder.rs": "04eaa8952cc917c20f6794845de3ca3da84a1c86cb3de0fd455657ba2ff651b6",
       "crates/folders/src/moves/move_folder_tests.rs": "10e27d6c4ed5464e0121c94a92b78d2fdf6d686d0e2274d8b3a79fa9430317d2",
       "crates/folders/src/moves/move_op.rs": "62131d3581c8749355b52dc1e8758c16a7a46650be6a99802593e1ac43d72991",
       "crates/folders/src/moves/move_op_tests.rs": "03aaa59e626c7bb6480823ca895436bf73c72d7c1fcc1a6c0ef5fba471193006",
@@ -1183,10 +1182,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "44ed7798eeb9d084",
+  "id": "051379b19e890108",
   "log": {
-    "chars": 18511,
-    "hash": "0cb84bf8430910cbbc4860df66cc71acbb8222b1ef2e0ecc5ea3bca02612a93f"
+    "chars": 37061,
+    "hash": "617f35a933ca75e4a3e8a59203ae822f850cbe92671114b1bf31b431c0d537b6"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -1196,38 +1195,24 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "6801192f776008c12b3b68402f9cf309b208173d85bed1a3ec4ce5176d54cdba",
+  "signature": "b50e218b1a081b8e819faddd52336a00d82b697b72c7b8beba199fd3d2478388",
   "tests": {
-    "earlier_list": "e4a1bbecc464220d",
+    "earlier_list": "3199bce044a1b822",
     "failed": 0,
     "failures": [],
-    "list": "d51221899f026280",
+    "list": "9da75583a362346a",
     "missing": [
-      "sweeps::sweep_holds_gone_joined_folder_with_unreadable_commit"
+      "make::folder_error_display_tests::attempts_unsaved_names_every_folder_and_the_next_step"
     ],
-    "passed": 179,
-    "skipped": 12,
-    "skipped_names": [
-      "attempts_drop::drop_attempts_shimmed_child",
-      "attempts_keep::keep_shimmed_child",
-      "moves::move_folder_crash_worker",
-      "need::interrupted_need_child",
-      "removal::remove_branch_raced_shimmed_child",
-      "removal::remove_lock_writeback_failure_shimmed_child",
-      "removal::remove_post_removal_error_shimmed_child",
-      "removal::remove_snapshot_raced_shimmed_child",
-      "repeat::interrupted_fill_child",
-      "sweeps::sweep_deletes_shimmed_child",
-      "sweeps::sweep_race_shimmed_child",
-      "sweeps::sweep_refused_shimmed_child"
-    ]
+    "passed": 452,
+    "skipped": 0
   },
   "time": {
-    "build_seconds": 19.42,
-    "cpu_seconds": 36.93,
+    "build_seconds": 0.38,
+    "cpu_seconds": 0.18,
     "load": null,
-    "started_ms": 1796872998949,
-    "wall_seconds": 94.704367958
+    "started_ms": 1796876990509,
+    "wall_seconds": 2.566831583
   },
   "tools": {
     "cargo": "1.100.1",
