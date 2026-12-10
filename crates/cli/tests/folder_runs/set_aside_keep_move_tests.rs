@@ -41,6 +41,49 @@ fn set_aside_keep_move_refused_after_keep() {
     assert_eq!(f.git.read_ref("refs/heads/req/core/task").unwrap(), Some(tip));
 }
 
+#[cfg(unix)]
+#[test]
+fn set_aside_keep_move_refused_and_lock_release_failed() {
+    let f = staged_request();
+    let old = f.git.read_ref("refs/heads/req/core/task").unwrap().unwrap();
+    let tip = f.git.read_ref("refs/heads/try/core/task/2").unwrap().unwrap();
+    let lock = oplog::lock_path(&f.common, &oplog::LockName::Join("core".into())).unwrap();
+    let out = f.run_lock_lost(&f.request, &["folder", "keep", "2"], &lock);
+    let report = json::check(out, "folder", 3, "refused");
+    assert_eq!(report.text("owner"), "this request's folder");
+    let why = "the lock was not released, so nothing was deleted";
+    let items = report.items("set_aside_left");
+    assert_eq!(items.len(), 2);
+    let paths: Vec<_> = items.iter().map(|item| {
+        let json::Value::Object(fields) = item else { panic!("{item:?}") };
+        assert_eq!(fields.len(), 2);
+        assert!(fields.contains(&("why".into(), json::Value::Text(why.into()))));
+        match &fields.iter().find(|(key, _)| key == "path").unwrap().1 {
+            json::Value::Text(path) => path.clone(), other => panic!("path: {other:?}"),
+        }
+    }).collect();
+    assert_eq!(report.strings("lines"), &[
+        format!("kept attempt 2: the request branch moved from {} to {}; the attempt folders are removed", old.as_str(), tip.as_str()),
+        "the request folder could not move; these files stand in the way:".into(),
+        "  src/file".into(),
+        "the request branch already stands at attempt 2's tip; ccwuji folder keep 2 finishes the move".into(),
+        format!("its files set aside at {} were not all deleted: {why}", paths[0]),
+        format!("its files set aside at {} were not all deleted: {why}", paths[1]),
+    ]);
+    assert_eq!(report.text("next"), "move those files out of the way, then ccwuji folder keep 2, then ccwuji sweep");
+    assert_eq!(f.git.read_ref("refs/heads/req/core/task").unwrap(), Some(tip));
+    for (n, path) in paths.iter().enumerate() {
+        assert_eq!(fs::read(std::path::Path::new(path).join("src/file")).unwrap(), format!("attempt {}\n", n + 1).as_bytes());
+    }
+    let sweep = json::read(f.run(&f.repo.path, &["sweep"]), "sweep", 0);
+    let mut swept = sweep.strings("set_aside").to_vec();
+    swept.sort();
+    let mut expected = paths.clone();
+    expected.sort();
+    assert_eq!(swept, expected);
+    for path in &paths { assert!(!std::path::Path::new(path).exists()); }
+}
+
 #[test]
 fn set_aside_keep_move_refused_again() {
     let f = staged_request();

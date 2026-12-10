@@ -17,9 +17,10 @@
 //! remove_gone_held_tests.rs: a gone request folder whose last snapshot holds work its branch lacks refused exit 3 with
 //! nothing changed, then removed by the --drop its next names, keeping the snapshot.
 //! set_aside_remove_tests.rs: a clean removal leaves no set-aside folder, set_aside_left null; a failed deletion is
-//! exit 0 with the set_aside_left line and object, next ccwuji sweep. set_aside_refusal_tests.rs: a change only git's
-//! status sees refused exit 5 on a first run and its repeat. remove_receipts_joined_tests.rs: a request joined by
-//! content after a zone rewrite, with receipt paths, removed.
+//! exit 0 with the set_aside_left line and object, next ccwuji sweep; a release that fails is the release's exit 5
+//! with remove's line kept, the folder named, next `, then ccwuji sweep`. set_aside_refusal_tests.rs: a change only
+//! git's status sees refused exit 5 on a first run and its repeat. remove_receipts_joined_tests.rs: a request joined
+//! by content after a zone rewrite, with receipt paths, removed.
 //! Integration tests to write (not written here): a file the snapshot cap refuses counts as unsaved,
 //! naming the file and the cap; a request not joined, and a snapshot ref moved under the op, the cli's why and
 //! next; a join-<zone> lock held by a live pid, exit 4.
@@ -57,11 +58,12 @@ const VERB: &str = "folder";
 /// the request, next its --drop); its other errors are not_removed_report's (MoveRefused, a change only git's status
 /// sees, exit 5). folder_removed_report says what was removed, present or gone, and set_aside_locked answers for the
 /// folder set aside, set_aside_left an object, or null: with the lock released, finish_set_aside deletes it and
-/// with_set_aside_left adds it when it could not be deleted; when the release fails, its lock report answers and the
-/// folder is left, its next followed by `, then ccwuji sweep`. A folder_saved_state error
-/// is snapshot_failure's report, its next attempt_head_next's when that gives one: in attempt folder k, an unborn HEAD
-/// names the try branch (folders' attempt_branch), since the request's branch is not the attempt's. A try branch
-/// attempt_branch cannot name leaves snapshot_failure's report as it is.
+/// with_set_aside_left adds it when it could not be deleted. When the release fails, the removal answers with its
+/// lines then the release's, with the release's exit and next, the folder named as left undeleted and
+/// `, then ccwuji sweep` after the next. A folder_saved_state error is snapshot_failure's report, its next
+/// attempt_head_next's when that gives one: in attempt folder k, an unborn HEAD names the try branch (folders'
+/// attempt_branch), since the request's branch is not the attempt's. A try branch attempt_branch cannot name leaves
+/// snapshot_failure's report as it is.
 pub fn run_folder_remove(context: &ShellContext, config: &Config, cwd: &Path, path: &Path, drop: bool) -> Report {
     let common = match Git::new(cwd).common_dir() {
         Ok(common) => common,

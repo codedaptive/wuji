@@ -49,7 +49,7 @@ undo_store_rows! {
 }
 
 #[test]
-fn a_repeat_undo_over_an_older_binarys_undo_state_refuses_and_puts_back_neither_the_paused_join_nor_the_store() {
+fn a_repeat_undo_over_unreadable_undo_values_refuses_and_puts_back_neither_paused_join_nor_store() {
     let w = World::new();
     let old = w.s.f.save_topic();
     let zone = w.s.f.commit(&w.s.f.base, &[("src/file", b"zone conflict\n")], "zone conflict\n");

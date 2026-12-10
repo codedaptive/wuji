@@ -1,4 +1,4 @@
-//! attempt_next: unsaved gives ccwuji save, saved with no work yet gives "make your change, then ccwuji save"
+//! attempt_status_next: unsaved gives ccwuji save, saved with no work yet gives "make your change, then ccwuji save"
 //! and other saved work waits for the harness, whatever else holds; no answer is join or resolve.
 
 use std::path::PathBuf;
@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use ::join::PausedJoin;
 use gitio::{Oid, StatusPaths};
 
-use super::{attempt_next, StatusState};
+use super::{attempt_status_next, StatusState};
 use crate::join::{MoveCause, PendingMove};
 
 fn oid(hex: &str) -> Oid {
@@ -68,7 +68,7 @@ const EVERY_STATE: [(bool, bool, bool, bool, &str); 16] = [
 fn unsaved_is_save_and_saved_is_wait_whatever_else_holds() {
     for (stalled, paused, saved, joined, answer) in EVERY_STATE {
         assert_eq!(
-            attempt_next(&state(stalled, paused, saved, joined)),
+            attempt_status_next(&state(stalled, paused, saved, joined)),
             answer,
             "stalled {stalled}, paused {paused}, saved {saved}, joined {joined}"
         );
@@ -79,7 +79,7 @@ fn unsaved_is_save_and_saved_is_wait_whatever_else_holds() {
 fn no_state_answers_join_or_resolve() {
     for (stalled, paused, saved, joined, _) in EVERY_STATE {
         for no_work_yet in [false, true] {
-            let next = attempt_next(&StatusState { no_work_yet, ..state(stalled, paused, saved, joined) });
+            let next = attempt_status_next(&StatusState { no_work_yet, ..state(stalled, paused, saved, joined) });
             assert!(!next.contains("join") && !next.contains("resolve"), "{next}");
         }
     }
@@ -94,7 +94,7 @@ fn saved_with_no_work_yet_is_make_your_change_and_unsaved_is_still_save() {
     for (stalled, paused, saved, joined, _) in EVERY_STATE {
         let answer = if saved { MAKE_CHANGE } else { SAVE };
         assert_eq!(
-            attempt_next(&StatusState { no_work_yet: true, ..state(stalled, paused, saved, joined) }),
+            attempt_status_next(&StatusState { no_work_yet: true, ..state(stalled, paused, saved, joined) }),
             answer,
             "stalled {stalled}, paused {paused}, saved {saved}, joined {joined}"
         );

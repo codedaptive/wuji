@@ -4,19 +4,19 @@
 //! No sibling test: it takes a real lock and runs git, the op log, snapshot and folders; request_folder_refusal_tests,
 //! pending_keep_move_tests, kept_report_tests, keep_move_refused_report_tests, not_removed_report_tests,
 //! with_set_aside_left_tests and set_aside_answer_tests cover its decisions. The integration tests in
-//! crates/cli/tests/folder_runs/ cover it through the binary. run_folder_keep_tests.rs: keep 2 of two saved attempts by a folder-keep op of the actor; keep
-//! over a folderless attempt, with no snapshot or a differing one, goes ahead, any snapshot kept; an unsaved
-//! attempt, and unsaved work in the request folder, refused exit 3 with nothing changed; an orphan attempt re-made
-//! and the keep of another finished in one command; a keep killed between
-//! its op and the request folder's move finished by a plain repeat, outcome already-done. keep_pending_tests.rs: that
-//! kill reported by status and finished first by the next save, join, absorb, undo, resolve or folder release.
+//! crates/cli/tests/folder_runs/ cover it through the binary. run_folder_keep_tests.rs: keep 2 of two saved attempts
+//! by a folder-keep op of the actor; keep over a folderless attempt, with no snapshot or a differing one, goes ahead,
+//! any snapshot kept; an unsaved attempt, and unsaved work in the request folder, refused exit 3 with nothing changed;
+//! an orphan attempt re-made and the keep of another finished in one command; a keep killed between its op and the
+//! request folder's move finished by a plain repeat, outcome already-done. keep_pending_tests.rs: that kill reported
+//! by status and finished first by the next save, join, absorb, undo, resolve or folder release.
 //! set_aside_attempts_tests.rs: a clean keep leaves no set-aside folder, set_aside_left an empty list.
 //! set_aside_keep_move_tests.rs: a request folder move refused after keep's op, exit 3 naming the keep done and the
-//! files in the way; refused the same way on repeat; finished by a repeat once the staged change is cleared.
-//! Integration tests to write (not written here): the request branch moved on after the attempts were
-//! cut, and a try branch moved under the op, the cli's why and next; an orphan with no trysnap ref, exit 3 naming its
-//! folder; a file the snapshot cap refuses in an attempt counts as unsaved; a join-<zone> lock held by a live pid,
-//! exit 4.
+//! files in the way; refused the same way on repeat; finished by a repeat once the staged change is cleared; a refused
+//! move whose lock release also fails, exit 3 with keep's lines, the set-aside folders named and `, then ccwuji sweep`.
+//! Integration tests to write (not written here): the request branch moved on after the attempts were cut, and a try
+//! branch moved under the op, the cli's why and next; an orphan with no trysnap ref, exit 3 naming its folder; a file
+//! the snapshot cap refuses in an attempt counts as unsaved; a join-<zone> lock held by a live pid, exit 4.
 
 use std::path::Path;
 
@@ -56,8 +56,10 @@ const VERB: &str = "folder";
 ///    and the set-asides of step 5 are carried out of the lock with that refusal).
 ///
 /// set_aside_locked answers for the folders step 5 set aside (none in 1), set_aside_left a list: with the lock
-/// released, finish_set_aside deletes them and with_set_aside_left adds what could not be deleted; when the release
-/// fails, its lock report answers and each is left, its next followed by `, then ccwuji sweep`.
+/// released, finish_set_aside deletes them and with_set_aside_left adds what could not be deleted. When the release
+/// fails, a done keep answers with its lines then the release's, with the release's exit and next; a refused move
+/// (keep_move_refused_report) answers as itself, exit 3; either way each folder is named as left undeleted and
+/// `, then ccwuji sweep` follows the next.
 pub fn run_folder_keep(context: &ShellContext, config: &Config, cwd: &Path, k: u32) -> Report {
     let folder = match read_folder_context(cwd) {
         Ok(folder) => folder,

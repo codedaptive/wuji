@@ -35,8 +35,8 @@ const VERB: &str = "folder";
 /// actor: folders' remake_orphans, then attempts_saved, then folders' drop_attempts_set_aside, in that order, its
 /// errors not_removed_report's (MoveRefused exit 5). set_aside_locked answers for the folders it set aside,
 /// set_aside_left a list: with the lock released, finish_set_aside deletes them and with_set_aside_left adds what could
-/// not be deleted; when the release fails, its lock report answers and each is left, its next followed by
-/// `, then ccwuji sweep`.
+/// not be deleted. When the release fails, the drop answers with its lines then the release's, with the release's
+/// exit and next, each folder named as left undeleted and `, then ccwuji sweep` after the next.
 pub fn run_folder_drop(context: &ShellContext, config: &Config, cwd: &Path) -> Report {
     let folder = match read_folder_context(cwd) {
         Ok(folder) => folder,

@@ -1,8 +1,8 @@
-//! run_squash: `ccwuji squash <zone> [--message <text>]`, a configured zone's changes squashed onto origin as one commit
-//! at refs/wuji/squash/<zone> under the land lock, then the zone's join lock, its message led by the caller's text
-//! when one is given, with the repository's pre-commit and commit-msg hooks run on that commit, and each conflicted
-//! path the config's `receipts` list matches settled to origin's side; a zone paused in its zone folder is refused,
-//! exit 3.
+//! run_squash: `ccwuji squash <zone> [--message <text>]`, a configured zone's changes squashed onto origin as one
+//! commit at refs/wuji/squash/<zone> under the land lock, then the zone's join lock, its message led by the caller's
+//! text when one is given, with the repository's pre-commit and commit-msg hooks run on that commit, and each
+//! conflicted path the config's `receipts` list matches settled to origin's side; a zone paused in its zone folder is
+//! refused, exit 3.
 //! With --fix or --without it runs run_squash_part instead, which takes the same two locks.
 //! --key names the lock holder only, never passed to the op log: repeat safety comes from land's answers (Same).
 //! No sibling test: it takes real locks and runs git, the op log and land; parse_squash_args_tests,
@@ -40,10 +40,10 @@ const VERB: &str = "squash";
 /// otherwise, under the land lock, then `join-<zone>`, after recover (locked_pair_act), keyed by --key or
 /// op_key("squash", the common dir): a zone paused in its zone folder refused (refuse_if_paused, next `cd <folder>,
 /// then ccwuji resolve --actor <name>`), else land's squash_with_commit_hooks_settling of that zone onto the config's
-/// origin branch as the context's actor with that text (none without --message) and the config's receipts (with_receipts),
-/// the commit hooks run on the squash commit; reported by squash_report with the settled paths (with_settled, onto "origin") or, when refused,
-/// hooked_squash_error_report: a refusing hook is exit 3 with the hook's name, exit code and output, and nothing
-/// written.
+/// origin branch as the context's actor with that text (none without --message) and the config's receipts
+/// (with_receipts), the commit hooks run on the squash commit; reported by squash_report with the settled paths
+/// (with_settled, onto "origin") or, when refused, hooked_squash_error_report: a refusing hook is exit 3 with the
+/// hook's name, exit code and output, and nothing written.
 pub fn run_squash(context: &ShellContext, cwd: &Path) -> Report {
     let args = &context.args;
     let Some(config) = &context.config else {

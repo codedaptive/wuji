@@ -75,6 +75,25 @@ impl Fixture {
         cmd.args(args).output().unwrap()
     }
 
+    #[cfg(unix)]
+    pub fn run_lock_lost(&self, cwd: &Path, args: &[&str], lock: &Path) -> Output {
+        use crate::support::pass_testkit_real_git;
+        use testkit::{path_with_first, write_git_path_shim};
+
+        let bin = self.tmp.0.join("git-shim");
+        fs::create_dir_all(&bin).unwrap();
+        write_git_path_shim(&bin, b"rm -f \"$WUJI_TEST_LOCK\"\nexec \"$real_git\" \"$@\"\n").unwrap();
+        let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
+        command.current_dir(cwd).env_clear().envs(CHILD_ENV)
+            .env("PATH", path_with_first(&bin)).env("WUJI_TEST_LOCK", lock)
+            .env("HOME", &self.repo.path).env("USERPROFILE", &self.repo.path)
+            .env("TMPDIR", &self.tmp.0).env("TMP", &self.tmp.0).env("TEMP", &self.tmp.0)
+            .env("CODETEAM_SESSION", "set-aside-test").stdin(Stdio::null())
+            .args(["--json", "--actor", "harness"]).args(args);
+        pass_testkit_real_git(&mut command);
+        command.output().unwrap()
+    }
+
     pub fn assert_clean(&self, path: &Path) {
         assert!(!path.exists(), "{} still exists", path.display());
         let prefix = format!(".{}.wuji-set-aside.", path.file_name().unwrap().to_string_lossy());

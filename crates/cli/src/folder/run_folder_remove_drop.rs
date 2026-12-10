@@ -3,11 +3,12 @@
 //! refs/wuji/dropped/<zone>/<request>/<op id>/, then the folder, its branch and its snapshot ref gone (SPEC-cli 05).
 //! No sibling test: it takes a real lock and runs git, snapshot and folders; request_dropped_report_tests,
 //! partner_of_report_tests, folder_removed_report_tests, not_removed_report_tests, with_set_aside_left_tests and
-//! set_aside_answer_tests cover its decisions. crates/cli/tests/folder_runs/run_folder_remove_drop_tests.rs
-//! covers it through the binary: an unjoined saved folder dropped with its branch kept; an unjoined unsaved one with its branch and a fresh snapshot
-//! kept; an unjoined gone one dropped as gone; a joined saved one answered as remove answers; remaining attempts
-//! refused exit 3 before any snapshot; a zone folder refused exit 3; --drop twice exit 2. drop_partner_of_tests.rs: a
-//! request held as a partner refused exit 3 naming the holder, nothing else changed, a snapshot taken first named.
+//! set_aside_answer_tests cover its decisions. crates/cli/tests/folder_runs/run_folder_remove_drop_tests.rs covers it
+//! through the binary: an unjoined saved folder dropped with its branch kept; an unjoined unsaved one with its branch
+//! and a fresh snapshot kept; an unjoined gone one dropped as gone; a joined saved one answered as remove answers;
+//! remaining attempts refused exit 3 before any snapshot; a zone folder refused exit 3; --drop twice exit 2.
+//! drop_partner_of_tests.rs: a request held as a partner refused exit 3 naming the holder, nothing else changed, a
+//! snapshot taken first named.
 
 use std::path::{Path, PathBuf};
 
@@ -40,8 +41,9 @@ const VERB: &str = "folder";
 /// error is not_removed_report's, its lines snapshot_moved_lines', closed but for RemovedRefsLeft and StepRefused.
 /// PartnerOf is partner_of_report (each holder present by folder_presence), Nothing remove's folder_removed_report,
 /// Kept request_dropped_report. set_aside_locked answers for the folder set aside (set_aside_left an object, or null):
-/// with the lock released, finish_set_aside and with_set_aside_left; when the release fails, its lock report with the
-/// folder left and `, then ccwuji sweep` after its next.
+/// with the lock released, finish_set_aside and with_set_aside_left. When the release fails, the drop's lines then the
+/// release's, with the release's exit and next, the folder named as left undeleted and `, then ccwuji sweep` after
+/// the next.
 pub fn run_folder_remove_drop(
     context: &ShellContext,
     config: &Config,

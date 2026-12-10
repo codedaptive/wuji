@@ -1,4 +1,5 @@
-//! status_next: the one next step `ccwuji status` gives in a request folder; an attempt folder's is attempt_next.
+//! status_next: the one next step `ccwuji status` gives in a request folder; an attempt folder's is
+//! attempt_status_next.
 
 use super::{StatusPhase, StatusState};
 use crate::join::MoveCause;

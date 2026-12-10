@@ -3,7 +3,7 @@
 //! nothing to do, and its runner, for request folders and attempt folders, and its report in a zone folder
 //! (zone_status_report).
 
-mod attempt_next;
+mod attempt_status_next;
 mod attempt_status_report;
 mod base_status;
 mod branch_reads;
@@ -44,7 +44,7 @@ mod with_base_status;
 mod zone_status_report;
 
 #[cfg(test)]
-mod attempt_next_tests;
+mod attempt_status_next_tests;
 #[cfg(test)]
 mod attempt_status_report_tests;
 #[cfg(test)]
@@ -94,7 +94,7 @@ mod with_base_status_tests;
 #[cfg(test)]
 mod zone_status_report_tests;
 
-pub(crate) use attempt_next::attempt_next;
+pub(crate) use attempt_status_next::attempt_status_next;
 pub(crate) use attempt_status_report::attempt_status_report;
 pub(crate) use base_status::BaseStatus;
 pub(crate) use branch_reads::BranchReads;

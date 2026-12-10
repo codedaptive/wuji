@@ -1,4 +1,4 @@
-//! attempt_next: the one next step `ccwuji status` gives in an attempt folder.
+//! attempt_status_next: the one next step `ccwuji status` gives in an attempt folder.
 
 use super::StatusState;
 
@@ -7,7 +7,7 @@ use super::StatusState;
 /// attempt with no work yet (its try branch still at its base) makes its change, then `ccwuji save`. Other
 /// saved work waits for the harness, which keeps or drops the attempts. An attempt never joins or resolves: that is the
 /// request's, after the harness keeps one attempt.
-pub fn attempt_next(state: &StatusState) -> String {
+pub fn attempt_status_next(state: &StatusState) -> String {
     match (state.saved, state.no_work_yet) {
         (false, _) => "ccwuji save \"<sentence>\"",
         (true, true) => "make your change, then ccwuji save",
