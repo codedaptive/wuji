@@ -55,12 +55,19 @@ impl Removal {
     }
     /// remove_set_aside of the folder, saved, with a receipts matcher that matches nothing, under the caller's lock; on Ok the folders it set aside
     /// are deleted (finish_set_aside, which must leave none).
-    pub fn remove(&self) -> Result<folders::Removed, FolderError> {
+    pub fn remove_set_aside(&self) -> Result<folders::Removed, FolderError> {
         removed_finished(caller(&self.f.git, &self.f.common, || {
             folders::remove_set_aside(&self.f.git, &self.folder, true, &[], None, &|_: &Path| false, ACTOR)
         }))
     }
     pub fn snapshot(&self) { run(&self.f.git, &["update-ref", SNAP, self.f.head.as_str()]); }
+}
+/// Points SNAP at a commit whose tree is the head's `kit` subtree, so the snapshot differs from the branch tip's tree.
+#[cfg(unix)]
+pub fn differing_snapshot(m: &Removal) {
+    let tree = String::from_utf8(run(&m.f.git, &["rev-parse", "HEAD:kit"])).unwrap();
+    let commit = String::from_utf8(run(&m.f.git, &["commit-tree", tree.trim(), "-p", m.f.head.as_str(), "-m", "snapshot work"])).unwrap();
+    run(&m.f.git, &["update-ref", SNAP, commit.trim()]);
 }
 
 /// A remove_set_aside answer with the folders it set aside deleted on Ok (finish_set_aside must leave none), so the

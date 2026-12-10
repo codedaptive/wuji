@@ -35,8 +35,8 @@ fn after_drop_attempts_and_remove_the_trysnap_refs_left_are_swept() {
     let a = Attempts::with(2);
     a.trysnaps(2);
     let head = a.f.head.clone();
-    assert_eq!(a.drop_attempts(&[(1, true), (2, true)]).unwrap(), vec![1, 2]);
-    a.remove_request().unwrap();
+    assert_eq!(a.drop_attempts_set_aside(&[(1, true), (2, true)]).unwrap(), vec![1, 2]);
+    a.remove_request_set_aside().unwrap();
     assert_eq!(a.f.git.read_ref(&trysnap_ref(1)).unwrap(), Some(head.clone()), "remove leaves trysnap refs");
     let start = records(&a.f).len();
     let swept = [trysnap_ref(1), trysnap_ref(2)];

@@ -89,7 +89,7 @@ pub(crate) fn remove_folder(
         }
         (FolderKind::Request, None) => return Err(not_a_folder("its record names no request")),
     };
-    // A gone folder's snapshot with a tree its branch tip lacks holds work no branch keeps, joined or not.
+    // A gone folder's snapshot with a tree its branch tip lacks may hold work no branch keeps, joined or not.
     if gone_snapshot_differs(git, gone.is_some(), snap_tip.as_ref(), &tip)? {
         return Err(FolderError::NotRemovedUnsaved {
             path: folder.to_path_buf(),
@@ -97,7 +97,7 @@ pub(crate) fn remove_folder(
             cap: None,
         });
     }
-    step_check(git, folder, &record, &request, &head, &tip, Some(receipts))?;
+    step_check(git, folder, &record, &request, &head, &tip, receipts)?;
     // Only a request record reaches here: step_check answered ZoneFolder for a zone record.
     attempts_refusal(git, folder, &record.zone, &request)?;
     let teardowns = name_set_aside(vec![Teardown {

@@ -11,7 +11,7 @@ const HAND_MADE: &str = "refs/heads/try/red/one/01";
 
 fn assert_attempts_remain(a: &Attempts, attempts: Vec<String>) {
     let before = a.state();
-    match a.remove_request() {
+    match a.remove_request_set_aside() {
         Err(FolderError::AttemptsRemain { path, attempts: actual }) => {
             assert_eq!(path, a.request);
             assert_eq!(actual, attempts);
@@ -46,7 +46,7 @@ fn an_attempt_folder_left_on_its_branch_is_attempts_remain_naming_the_branch_wit
 fn only_a_hand_made_try_ref_that_is_not_an_attempt_lets_remove_go_ahead_and_leaves_that_ref() {
     let a = Attempts::new();
     run(&a.f.git, &["update-ref", HAND_MADE, a.f.head.as_str()]);
-    a.remove_request().unwrap();
+    a.remove_request_set_aside().unwrap();
     assert_removed(&a);
     assert_eq!(a.f.git.read_ref(HAND_MADE).unwrap(), Some(a.f.head.clone()));
 }
@@ -55,16 +55,16 @@ fn only_a_hand_made_try_ref_that_is_not_an_attempt_lets_remove_go_ahead_and_leav
 fn after_keep_remove_goes_ahead() {
     let a = Attempts::with(3);
     let head = a.f.head.clone();
-    assert_eq!(a.keep(&a.f.git, 2, &[(1, true), (3, true)]).unwrap(), (head.clone(), head));
-    a.remove_request().unwrap();
+    assert_eq!(a.keep_set_aside(&a.f.git, 2, &[(1, true), (3, true)]).unwrap(), (head.clone(), head));
+    a.remove_request_set_aside().unwrap();
     assert_removed(&a);
 }
 
 #[test]
 fn after_drop_attempts_remove_goes_ahead() {
     let a = Attempts::with(3);
-    assert_eq!(a.drop_attempts(&[(1, true), (2, true), (3, true)]).unwrap(), vec![1, 2, 3]);
-    a.remove_request().unwrap();
+    assert_eq!(a.drop_attempts_set_aside(&[(1, true), (2, true), (3, true)]).unwrap(), vec![1, 2, 3]);
+    a.remove_request_set_aside().unwrap();
     assert_removed(&a);
 }
 

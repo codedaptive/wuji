@@ -30,7 +30,7 @@ fn rewritten(missing: bool, rewrite_line: bool) -> Removal {
     m
 }
 
-fn remove(m: &Removal) -> Result<(Removed, Vec<folders::SetAside>), FolderError> {
+fn remove_set_aside(m: &Removal) -> Result<(Removed, Vec<folders::SetAside>), FolderError> {
     caller(&m.f.git, &m.f.common, || folders::remove_set_aside(&m.f.git, &m.folder, true, &[], None,
         &|p: &Path| p.starts_with("kit/zone/receipts"), ACTOR))
 }
@@ -40,7 +40,7 @@ fn rewritten_zone_with_replaced_receipt_removes_present_or_gone_request() {
     for gone in [false, true] {
         let m = rewritten(false, false);
         if gone { fs::remove_dir_all(&m.folder).unwrap(); }
-        let (removed, aside) = remove(&m).unwrap();
+        let (removed, aside) = remove_set_aside(&m).unwrap();
         if gone { assert!(matches!(removed, Removed::Gone { .. }), "gone={gone}"); }
         else { assert_eq!(removed, Removed::Present, "gone={gone}"); }
         assert!(!m.folder.exists(), "gone={gone}");
@@ -55,7 +55,7 @@ fn rewritten_zone_refuses_when_request_line_was_replaced() {
     let m = rewritten(false, true);
     let before = observe(&m);
     let before_worktrees = worktrees(&m.f.git);
-    assert!(matches!(remove(&m), Err(FolderError::NotJoined { .. })));
+    assert!(matches!(remove_set_aside(&m), Err(FolderError::NotJoined { .. })));
     assert_eq!(observe(&m), before);
     assert_eq!(worktrees(&m.f.git), before_worktrees);
 }
@@ -65,7 +65,7 @@ fn rewritten_zone_refuses_when_request_file_is_missing() {
     let m = rewritten(true, false);
     let before = observe(&m);
     let before_worktrees = worktrees(&m.f.git);
-    assert!(matches!(remove(&m), Err(FolderError::NotJoined { .. })));
+    assert!(matches!(remove_set_aside(&m), Err(FolderError::NotJoined { .. })));
     assert_eq!(observe(&m), before);
     assert_eq!(worktrees(&m.f.git), before_worktrees);
 }

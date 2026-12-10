@@ -11,6 +11,7 @@ mod extra_ref;
 mod extra_ref_verdict;
 mod folder_age;
 mod held_folder;
+mod held_folder_reason;
 mod held_reason;
 mod hold_differing;
 mod idle_folders;
@@ -18,6 +19,7 @@ mod joined_leftovers;
 mod leftover;
 mod leftover_branches;
 mod set_aside_swept;
+mod snapshot_differs;
 mod snapshot_of;
 mod stale_replayed_refs;
 mod sweep_build;
@@ -35,13 +37,15 @@ mod closed_snap_refs_tests;
 #[cfg(test)]
 mod extra_ref_verdict_tests;
 #[cfg(test)]
-mod held_folder_tests;
+mod held_folder_reason_tests;
 #[cfg(test)]
 mod idle_folders_tests;
 #[cfg(test)]
 mod joined_leftovers_tests;
 #[cfg(test)]
 mod leftover_branches_tests;
+#[cfg(test)]
+mod snapshot_of_tests;
 #[cfg(test)]
 mod stale_replayed_refs_tests;
 #[cfg(test)]

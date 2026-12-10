@@ -400,6 +400,7 @@ sweep::extra_ref_verdict_tests::a_remote_ref_is_refused
 sweep::extra_ref_verdict_tests::a_wuji_ref_is_refused
 sweep::extra_ref_verdict_tests::an_absent_branch_is_refused_not_skipped
 sweep::extra_ref_verdict_tests::an_absent_ref_is_skipped
+sweep::held_folder_reason_tests::reason_reads_the_kind_from_why
 sweep::idle_folders_tests::a_huge_day_count_saturates_instead_of_overflowing
 sweep::idle_folders_tests::a_time_after_now_is_not_idle
 sweep::idle_folders_tests::exactly_at_the_boundary_is_idle
@@ -419,6 +420,7 @@ sweep::leftover_branches_tests::a_non_req_ref_is_not_picked
 sweep::leftover_branches_tests::a_three_segment_name_and_empty_segments_are_not_picked
 sweep::leftover_branches_tests::a_try_attempt_branch_is_not_picked
 sweep::leftover_branches_tests::input_order_is_kept
+sweep::snapshot_of_tests::a_non_request_branch_has_no_snapshot_ref
 sweep::stale_replayed_refs_tests::a_listed_zones_ref_is_kept
 sweep::stale_replayed_refs_tests::a_zone_with_a_slash_is_kept_only_by_its_whole_name
 sweep::stale_replayed_refs_tests::an_empty_list_picks_every_family_ref

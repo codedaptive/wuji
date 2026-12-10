@@ -94,13 +94,6 @@ fn sweep_names_unreachable_request_and_keeps_its_refs_and_record() {
 }
 
 #[cfg(unix)]
-fn differing_snapshot(m: &Removal) {
-    let tree = String::from_utf8(run(&m.f.git, &["rev-parse", "HEAD:kit"])).unwrap();
-    let commit = String::from_utf8(run(&m.f.git, &["commit-tree", tree.trim(), "-p", m.f.head.as_str(), "-m", "snapshot work"])).unwrap();
-    run(&m.f.git, &["update-ref", SNAP, commit.trim()]);
-}
-
-#[cfg(unix)]
 #[test]
 fn sweep_holds_gone_joined_folder_with_differing_snapshot() {
     let m = Removal::new();

@@ -36,7 +36,7 @@ fn joined_saved_remove_deletes_folder_branch_and_snapshot_in_one_exact_op_and_re
     let record = fs::read(m.git_dir.join("wuji-folder.json")).unwrap();
     let mut expected_refs = refs(&m.f.git); expected_refs.remove(BRANCH); expected_refs.remove(SNAP);
     let start = records(&m.f).len();
-    assert!(matches!(m.remove().unwrap(), folders::Removed::Present));
+    assert!(matches!(m.remove_set_aside().unwrap(), folders::Removed::Present));
     assert!(!m.folder.exists());
     assert_eq!(refs(&m.f.git), expected_refs);
     let ops = records(&m.f);
@@ -45,7 +45,7 @@ fn joined_saved_remove_deletes_folder_branch_and_snapshot_in_one_exact_op_and_re
     assert_eq!(ops[start].reason, format!("remove folder branch {BRANCH}"));
     recreate(&m, &record); m.snapshot();
     let start = records(&m.f).len();
-    assert!(matches!(m.remove().unwrap(), folders::Removed::Present));
+    assert!(matches!(m.remove_set_aside().unwrap(), folders::Removed::Present));
     assert!(!m.folder.exists());
     assert_eq!(refs(&m.f.git), expected_refs);
     let ops = records(&m.f);
@@ -103,13 +103,6 @@ fn unsaved_refused_files_and_invalid_folder_states_preserve_real_work_refs_index
 }
 
 #[cfg(unix)]
-fn differing_snapshot(m: &Removal) {
-    let tree = String::from_utf8(run(&m.f.git, &["rev-parse", "HEAD:kit"])).unwrap();
-    let commit = String::from_utf8(run(&m.f.git, &["commit-tree", tree.trim(), "-p", m.f.head.as_str(), "-m", "snapshot work"])).unwrap();
-    run(&m.f.git, &["update-ref", SNAP, commit.trim()]);
-}
-
-#[cfg(unix)]
 #[test]
 fn remove_gone_folder_with_differing_snapshot_refuses_before_join_check() {
     for joined in [true, false] {
@@ -124,7 +117,7 @@ fn remove_gone_folder_with_differing_snapshot_refuses_before_join_check() {
         let entry = worktree(&m.f.git, BRANCH);
         fs::remove_dir_all(&m.folder).unwrap();
         if !joined {
-            assert!(matches!(m.remove(), Err(FolderError::NotJoined { path, branch, zone_branch })
+            assert!(matches!(m.remove_set_aside(), Err(FolderError::NotJoined { path, branch, zone_branch })
                 if path == m.folder && branch == BRANCH && zone_branch == "refs/heads/zone/red"));
         }
         differing_snapshot(&m);
@@ -132,7 +125,7 @@ fn remove_gone_folder_with_differing_snapshot_refuses_before_join_check() {
         let before_log = log(&m.f);
         let record = m.git_dir.join("wuji-folder.json");
         let before_record = fs::read(&record).unwrap();
-        let error = m.remove().expect_err("differing snapshot must be kept");
+        let error = m.remove_set_aside().expect_err("differing snapshot must be kept");
         assert!(matches!(&error, FolderError::NotRemovedUnsaved { path, refused, cap }
             if path == &m.folder && refused.is_empty() && cap.is_none()), "joined={joined}: {error:?}");
         assert_eq!(refs(&m.f.git), before_refs, "joined={joined}");
@@ -203,7 +196,7 @@ fn remove_refuses_gone_folder_on_another_recorded_volume_without_changes() {
     let before_refs = refs(&m.f.git); let before_log = log(&m.f);
     let entry = worktree(&m.f.git, BRANCH);
     fs::remove_dir_all(&m.folder).unwrap();
-    assert!(matches!(m.remove(), Err(FolderError::FolderUnreachable { path, why }) if path == m.folder && !why.is_empty()));
+    assert!(matches!(m.remove_set_aside(), Err(FolderError::FolderUnreachable { path, why }) if path == m.folder && !why.is_empty()));
     assert_eq!(refs(&m.f.git), before_refs);
     assert_eq!(fs::read(record).unwrap(), before_record);
     assert_eq!(log(&m.f), before_log);
@@ -249,7 +242,7 @@ fn snapshot_raced_after_actual_worktree_removal_keeps_both_refs_and_sweep_finish
 fn repeated_remove_with_branch_moved_after_worktree_removal_refuses_and_keeps_the_refs() {
     let m = Removal::new(); m.snapshot();
     let record = fs::read(m.git_dir.join("wuji-folder.json")).unwrap();
-    m.remove().unwrap(); recreate(&m, &record); m.snapshot();
+    m.remove_set_aside().unwrap(); recreate(&m, &record); m.snapshot();
     let start = records(&m.f).len(); let next = child(&m.f, "branch raced on repeat");
     let (mut child, _, _) = instrument(&m.f, "move-ref", BRANCH, &next, "removal::remove_branch_raced_shimmed_child");
     assert_child_passed(&child.env("WUJI_TEST_FOLDER", &m.folder).output().unwrap());

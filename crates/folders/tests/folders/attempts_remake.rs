@@ -114,7 +114,7 @@ fn a_remade_attempt_is_kept_like_any_other_and_the_request_branch_holds_no_snaps
     a.orphan(1);
     a.remake().unwrap();
     let remade = a.f.git.read_ref(&try_ref(1)).unwrap().unwrap();
-    assert_eq!(a.keep(&a.f.git, 1, &[(2, true)]).unwrap(), (head.clone(), remade.clone()));
+    assert_eq!(a.keep_set_aside(&a.f.git, 1, &[(2, true)]).unwrap(), (head.clone(), remade.clone()));
     assert_eq!(a.f.git.read_ref(REQ_REF).unwrap(), Some(remade.clone()));
     let between = run(&a.f.git, &["rev-list", "--topo-order", &format!("{head}..{remade}")]);
     assert_eq!(String::from_utf8(between).unwrap(), format!("{remade}\n{parent}\n"));

@@ -18,9 +18,9 @@ use crate::record::{FolderKind, FolderRecord};
 /// Ok when `folder`, a request folder by `record` for `request`, has HEAD (`head`, a full branch name) on its request
 /// branch and that branch, at `tip`, is joined. A missing zone branch is ZoneBranchMissing; then remove_step_for
 /// decides from the kind, HEAD and whether the zone tip descends from `tip`. A branch it answers NotJoined is joined
-/// all the same when `receipts` is given and merged_into_zone says the zone already holds what its own commits change
-/// (from the record's base); with no `receipts`, ancestry alone decides. Every other answer is step_refusal's
-/// refusal (ZoneFolder, NotAFolder, NotJoined), with nothing changed.
+/// all the same when merged_into_zone, with `receipts`, says the zone already holds what its own commits change (from
+/// the record's base). Every other answer is step_refusal's refusal (ZoneFolder, NotAFolder, NotJoined), with nothing
+/// changed.
 pub(crate) fn step_check(
     git: &Git,
     folder: &Path,
@@ -28,7 +28,7 @@ pub(crate) fn step_check(
     request: &str,
     head: &str,
     tip: &Oid,
-    receipts: Option<&dyn Fn(&Path) -> bool>,
+    receipts: &dyn Fn(&Path) -> bool,
 ) -> Result<(), FolderError> {
     let zone_short = zone_branch(&record.zone).map_err(FolderError::Plan)?;
     let zone_ref = format!("refs/heads/{zone_short}");
@@ -50,7 +50,7 @@ pub(crate) fn step_check(
         None => None,
     };
     let mut step = remove_step_for(record.kind, &expected, head, tip, merge_base.as_ref());
-    if let (RemoveStep::NotJoined, Some(receipts), Some(zone_tip)) = (step, receipts, &zone_tip) {
+    if let (RemoveStep::NotJoined, Some(zone_tip)) = (step, &zone_tip) {
         if merged_into_zone(git, &record.base, zone_tip, tip, receipts)? {
             step = RemoveStep::Go;
         }
