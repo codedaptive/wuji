@@ -125,6 +125,7 @@ version = "0.9.4"
 dependencies = [
  "getrandom",
  "gitio",
+ "libc",
  "testkit",
 ]
 

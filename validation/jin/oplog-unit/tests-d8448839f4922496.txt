@@ -97,10 +97,7 @@ locks::decode_lock_record_tests::round_trips_many_records
 locks::encode_lock_record_tests::encodes_four_lines
 locks::encode_lock_record_tests::key_may_hold_equals
 locks::encode_lock_record_tests::refuses_empty_or_line_breaking_host_and_key
-locks::kill_status_alive_tests::no_such_process_is_dead_in_any_case
-locks::kill_status_alive_tests::not_permitted_is_alive
-locks::kill_status_alive_tests::success_is_alive
-locks::kill_status_alive_tests::unknown_failure_is_alive
+locks::kill_probe_alive_tests::kill_probe_alive_reads_errno_and_skips_unfit_pids
 locks::lock_error_display_tests::bad_name_names_the_zone
 locks::lock_error_display_tests::bad_record_names_the_reason
 locks::lock_error_display_tests::contended_names_path_and_says_try_again
@@ -137,6 +134,7 @@ locks::lock_path_tests::land_path
 locks::parse_host_name_tests::accepts_unicode
 locks::parse_host_name_tests::refuses_bad_output
 locks::parse_host_name_tests::trims_surrounding_whitespace
+locks::system32_program_tests::system32_program_needs_an_absolute_root
 locks::takeover_guard_path_tests::absolute_lock_path
 locks::takeover_guard_path_tests::relative_lock_path
 locks::tasklist_pid_alive_tests::tasklist_pid_alive_reads_the_pid_field

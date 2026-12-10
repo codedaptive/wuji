@@ -132,7 +132,7 @@ fn refused_oplog_take_names_removed_guard_and_writes_nothing() {
         fs::write(file, format!("pid={}\nhost={}\nkey={}\nsince={}\n", record.pid, record.host, record.key, record.since)).unwrap();
     }
     let _clear = ClearImmutable(path.clone());
-    assert!(std::process::Command::new("chflags").arg("uchg").arg(&path).status().unwrap().success());
+    assert!(std::process::Command::new("/usr/bin/chflags").arg("uchg").arg(&path).status().unwrap().success());
     let error = recover(&f.git, &f.common).unwrap_err();
     assert!(matches!(&error, OplogError::Lock(LockError::Io { .. })), "{error:?}");
     assert!(!oplog_path(&f.common).exists());

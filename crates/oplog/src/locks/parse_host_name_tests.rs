@@ -1,4 +1,4 @@
-//! Host names from `hostname` output.
+//! Host names from the bytes the system gives.
 
 use super::{parse_host_name, LockError};
 

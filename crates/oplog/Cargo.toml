@@ -9,5 +9,8 @@ rust-version.workspace = true
 gitio = { path = "../gitio" }
 getrandom = { workspace = true }
 
+[target.'cfg(unix)'.dependencies]
+libc = { workspace = true }
+
 [dev-dependencies]
 testkit = { path = "../testkit" }

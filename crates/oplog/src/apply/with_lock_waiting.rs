@@ -1,6 +1,6 @@
 //! Runs one piece of work while holding a named lock, waiting for a held `folders` up to the caller's bound; the
 //! lock's guard removals and takeover are logged first, under the log's own lock `oplog`.
-//! No unit test: it takes and releases real lock files, sleeps between takes, runs `hostname`, and appends to the
+//! No unit test: it takes and releases real lock files, sleeps between takes, reads the host name, and appends to the
 //! op log; decide_lock_wait_tests covers the wait decision. Covered by the crate's integration tests
 //! (tests/oplog/with_lock.rs), in a throwaway repository, for a lock `name`: work runs with
 //! `wuji/locks/<lock_file_name(name)>` present and the file is gone after; a stale lock left by a dead pid is taken
