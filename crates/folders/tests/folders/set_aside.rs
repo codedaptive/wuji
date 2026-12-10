@@ -5,7 +5,7 @@ use crate::support::write;
 use folders::{FolderError, Removed, SetAside};
 use std::{fs, path::{Path, PathBuf}};
 
-fn remove(m: &Removal) -> Result<(Removed, Vec<SetAside>), FolderError> {
+fn remove_set_aside(m: &Removal) -> Result<(Removed, Vec<SetAside>), FolderError> {
     caller(&m.f.git, &m.f.common, || folders::remove_set_aside(
         &m.f.git, &m.folder, true, &[], None, &|_| false, ACTOR))
 }
@@ -26,7 +26,7 @@ fn siblings(folder: &Path) -> Vec<PathBuf> {
 fn remove_present_sets_aside_until_finished() {
     let m = Removal::new();
     let start = oplog::read_valued_log(&m.f.common).unwrap().records.len();
-    let (removed, aside) = remove(&m).unwrap();
+    let (removed, aside) = remove_set_aside(&m).unwrap();
     assert_eq!(removed, Removed::Present);
     assert_eq!(aside.len(), 1);
     let a = &aside[0];
@@ -53,7 +53,7 @@ fn remove_refuses_untracked_file_without_moving_folder() {
     write(&m.folder, "kit/zone/untracked", b"unsaved\n");
     let before_worktrees = worktrees(&m.f.git);
     assert_eq!(fs::read(m.git_dir.join("locked")).unwrap(), b"ccwuji folder\n");
-    let FolderError::MoveRefused { path, paths } = remove(&m).unwrap_err() else { panic!("expected MoveRefused") };
+    let FolderError::MoveRefused { path, paths } = remove_set_aside(&m).unwrap_err() else { panic!("expected MoveRefused") };
     assert_eq!(path, m.folder);
     assert_eq!(paths, vec![PathBuf::from("kit/zone/untracked")]);
     assert_eq!(fs::read(m.folder.join("kit/zone/untracked")).unwrap(), b"unsaved\n");
@@ -69,7 +69,7 @@ fn remove_with_modules_runs_gits_remove_in_place_which_refuses() {
     let m = Removal::new();
     fs::create_dir(m.git_dir.join("modules")).unwrap();
     let before_worktrees = worktrees(&m.f.git);
-    let FolderError::Git(error) = remove(&m).unwrap_err() else { panic!("expected git refusal") };
+    let FolderError::Git(error) = remove_set_aside(&m).unwrap_err() else { panic!("expected git refusal") };
     assert!(error.stderr.contains("submodules"), "{error:?}");
     assert!(m.folder.is_dir());
     assert_eq!(fs::read(m.folder.join("kit/zone/file")).unwrap(), b"zone\n");
@@ -82,7 +82,7 @@ fn remove_with_modules_runs_gits_remove_in_place_which_refuses() {
 #[test]
 fn sweep_finishes_an_interrupted_deletion() {
     let m = Removal::new();
-    let (_, aside) = remove(&m).unwrap();
+    let (_, aside) = remove_set_aside(&m).unwrap();
     assert_eq!(aside.len(), 1);
     fs::remove_file(aside[0].path.join("kit/zone/file")).unwrap();
     let swept = folders::sweep_set_aside(&m.f.common);

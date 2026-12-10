@@ -138,7 +138,7 @@ fn is_joined(
     tip: &Oid,
     receipts: &dyn Fn(&Path) -> bool,
 ) -> Result<bool, FolderError> {
-    match step_check(git, folder, record, request, head, tip, Some(receipts)) {
+    match step_check(git, folder, record, request, head, tip, receipts) {
         Ok(()) => Ok(true),
         Err(FolderError::NotJoined { .. }) => Ok(false),
         Err(other) => Err(other),

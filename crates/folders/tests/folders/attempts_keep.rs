@@ -57,7 +57,7 @@ fn keep_2_of_3_saved_moves_the_request_to_try_2_clears_every_attempt_in_one_op_k
     let tip = a.commit_in(2);
     let head = a.f.head.clone();
     let start = records(&a.f).len();
-    assert_eq!(a.keep(&a.f.git, 2, ALL_SAVED).unwrap(), (head.clone(), tip.clone()));
+    assert_eq!(a.keep_set_aside(&a.f.git, 2, ALL_SAVED).unwrap(), (head.clone(), tip.clone()));
     assert_eq!(a.f.git.read_ref(REQ_REF).unwrap(), Some(tip.clone()));
     assert_attempts_gone(&a);
     for k in 1..=3 { assert_eq!(a.f.git.read_ref(&trysnap_ref(k)).unwrap(), Some(head.clone()), "trysnap {k}"); }
@@ -65,7 +65,7 @@ fn keep_2_of_3_saved_moves_the_request_to_try_2_clears_every_attempt_in_one_op_k
         mv(REQ_REF, &head, &tip), mv(&try_ref(1), &head, &zero()), mv(&try_ref(2), &tip, &zero()), mv(&try_ref(3), &head, &zero()),
     ]);
     let before = a.state();
-    match a.keep(&a.f.git, 2, ALL_SAVED) {
+    match a.keep_set_aside(&a.f.git, 2, ALL_SAVED) {
         Err(FolderError::AttemptMissing { branch }) => assert_eq!(branch, "try/red/one/2"),
         other => panic!("expected AttemptMissing, got {other:?}"),
     }
@@ -77,7 +77,7 @@ fn an_unsaved_dropped_attempt_is_attempts_unsaved_naming_its_folder_with_nothing
     let a = Attempts::with(3);
     let before = a.state();
     for saved in [&[(1, true)][..], &[(1, true), (3, false)][..]] {
-        match a.keep(&a.f.git, 2, saved) {
+        match a.keep_set_aside(&a.f.git, 2, saved) {
             Err(FolderError::AttemptsUnsaved { paths }) => assert_eq!(paths, vec![a.dir.join("try-3")], "{saved:?}"),
             other => panic!("expected AttemptsUnsaved, got {other:?}"),
         }
@@ -90,7 +90,7 @@ fn a_request_branch_moved_on_is_request_moved_on_with_nothing_changed() {
     let a = Attempts::with(3);
     run(&a.f.git, &["update-ref", REQ_REF, child(&a.f, "request moves on").as_str()]);
     let before = a.state();
-    match a.keep(&a.f.git, 2, ALL_SAVED) {
+    match a.keep_set_aside(&a.f.git, 2, ALL_SAVED) {
         Err(FolderError::RequestMovedOn { branch, attempt }) => {
             assert_eq!(branch, "req/red/one");
             assert_eq!(attempt, "try/red/one/2");
@@ -106,7 +106,7 @@ fn an_untracked_file_is_move_refused_with_the_op_failed_step_refused_and_a_repea
     let head = a.f.head.clone();
     write(&a.folder(3), "kit/zone/untracked", b"must survive\n");
     let start = records(&a.f).len();
-    match a.keep(&a.f.git, 2, ALL_SAVED) {
+    match a.keep_set_aside(&a.f.git, 2, ALL_SAVED) {
         Err(FolderError::MoveRefused { path, paths }) => {
             assert_eq!(path, a.dir.join("try-3"));
             assert_eq!(paths, vec![std::path::PathBuf::from("kit/zone/untracked")]);
@@ -127,7 +127,7 @@ fn an_untracked_file_is_move_refused_with_the_op_failed_step_refused_and_a_repea
     assert_eq!(ops[1].kind, "folder-keep");
     assert!(matches!(&ops[1].result, Some(OpResult::StepRefused { why }) if !why.is_empty()), "{:?}", ops[1].result);
     fs::remove_file(a.dir.join("try-3/kit/zone/untracked")).unwrap();
-    assert_eq!(a.keep(&a.f.git, 2, ALL_SAVED).unwrap(), (head.clone(), head.clone()));
+    assert_eq!(a.keep_set_aside(&a.f.git, 2, ALL_SAVED).unwrap(), (head.clone(), head.clone()));
     assert_attempts_gone(&a);
     assert_eq!(a.f.git.read_ref(REQ_REF).unwrap(), Some(head));
 }
@@ -137,7 +137,7 @@ fn an_orphan_attempt_folder_is_orphan_attempt_naming_its_folder_with_nothing_tou
     let a = Attempts::with(3);
     a.orphan(3);
     let before = a.state();
-    match a.keep(&a.f.git, 2, ALL_SAVED) {
+    match a.keep_set_aside(&a.f.git, 2, ALL_SAVED) {
         Err(FolderError::OrphanAttempt { paths }) => assert_eq!(paths, vec![a.dir.join("try-3")]),
         other => panic!("expected OrphanAttempt, got {other:?}"),
     }
@@ -150,7 +150,7 @@ fn keep_of_an_orphan_k_is_attempt_missing_with_nothing_touched() {
     let a = Attempts::with(3);
     a.orphan(2);
     let before = a.state();
-    match a.keep(&a.f.git, 2, ALL_SAVED) {
+    match a.keep_set_aside(&a.f.git, 2, ALL_SAVED) {
         Err(FolderError::AttemptMissing { branch }) => assert_eq!(branch, "try/red/one/2"),
         other => panic!("expected AttemptMissing, got {other:?}"),
     }
@@ -165,10 +165,10 @@ fn after_remake_orphans_keep_of_another_attempt_with_every_dropped_one_saved_fin
     a.trysnap(3, true);
     a.orphan(3);
     assert_eq!(a.remake().unwrap(), vec![a.dir.join("try-3")]);
-    assert_eq!(a.keep(&a.f.git, 2, ALL_SAVED).unwrap(), (head.clone(), head.clone()));
+    assert_eq!(a.keep_set_aside(&a.f.git, 2, ALL_SAVED).unwrap(), (head.clone(), head.clone()));
     assert_attempts_gone(&a);
     assert_eq!(a.f.git.read_ref(REQ_REF).unwrap(), Some(head));
-    a.remove_request().unwrap();
+    a.remove_request_set_aside().unwrap();
     assert!(!a.request.exists());
     assert_eq!(a.f.git.read_ref(REQ_REF).unwrap(), None);
 }
@@ -188,7 +188,7 @@ fn a_try_branch_moved_after_the_removals_is_attempt_refs_left_and_a_repeat_on_fr
     assert_eq!(a.f.git.read_ref(&try_ref(2)).unwrap(), Some(head.clone()));
     assert_eq!(a.f.git.read_ref(&try_ref(3)).unwrap(), Some(next));
     assert_eq!(a.f.git.read_ref(REQ_REF).unwrap(), Some(head.clone()));
-    assert_eq!(a.keep(&a.f.git, 2, ALL_SAVED).unwrap(), (head.clone(), head.clone()));
+    assert_eq!(a.keep_set_aside(&a.f.git, 2, ALL_SAVED).unwrap(), (head.clone(), head.clone()));
     assert_attempts_gone(&a);
     assert_eq!(a.f.git.read_ref(REQ_REF).unwrap(), Some(head));
 }
@@ -208,7 +208,7 @@ fn the_request_branch_moved_after_the_removals_is_attempt_refs_left_and_a_repeat
     }
     assert_eq!(a.f.git.read_ref(REQ_REF).unwrap(), Some(next.clone()));
     let before = a.state();
-    match a.keep(&a.f.git, 2, ALL_SAVED) {
+    match a.keep_set_aside(&a.f.git, 2, ALL_SAVED) {
         Err(FolderError::RequestMovedOn { branch, attempt }) => {
             assert_eq!(branch, "req/red/one");
             assert_eq!(attempt, "try/red/one/2");

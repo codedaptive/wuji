@@ -1,6 +1,6 @@
 //! snapshot_of: a request branch's snapshot ref, read from a ref list.
-//! No sibling test: sweep_pick_tests covers it through sweep_pick (a joined branch with and without its snapshot
-//! ref), and tests/folders/sweeps.rs through hold_differing.
+//! snapshot_of_tests covers a non-request branch; sweep_pick_tests covers it through sweep_pick (a joined branch with
+//! and without its snapshot ref), and tests/folders/sweeps.rs through hold_differing.
 
 use gitio::Oid;
 

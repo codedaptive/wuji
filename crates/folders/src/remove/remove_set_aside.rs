@@ -14,11 +14,11 @@
 //! is NotJoined; a detached HEAD, an unborn branch, a wrong branch and a worktree with no record each refuse with
 //! NotAFolder; a zone folder is ZoneFolder; a missing zone branch is ZoneBranchMissing; an untracked file in the
 //! folder is MoveRefused naming it, with the lock file kept; a snapshot ref moved during the op, or a repeat with the
-//! branch moved, is RemovedRefsLeft; a git error in the step passes through as Git, and one in the op's ref
-//! transaction comes back as Oplog(Git), since apply_teardown_set_aside wraps every op log error but the step's own
-//! as Oplog. tests/folders/attempts_remove.rs covers the AttemptsRemain cases attempts_refusal's header names, and an
-//! attempt folder being AttemptFolder, with nothing changed. tests/folders/set_aside.rs and removal_receipts.rs cover
-//! the folder set aside and the receipts matcher.
+//! branch moved, is RemovedRefsLeft; a git error in the op's ref transaction comes back as Oplog(Git), since
+//! apply_teardown_set_aside wraps every op log error but the step's own as Oplog. tests/folders/attempts_remove.rs
+//! covers the AttemptsRemain cases attempts_refusal's header names, and an attempt folder being AttemptFolder, with
+//! nothing changed. tests/folders/set_aside.rs and removal_receipts.rs cover the folder set aside (set_aside.rs also
+//! covers a git error in the step passing through as Git) and the receipts matcher.
 
 use std::path::{Path, PathBuf};
 
