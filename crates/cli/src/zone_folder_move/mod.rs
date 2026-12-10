@@ -1,6 +1,8 @@
 //! The zone-folder move: a zone folder brought from the commit it stands on to its zone branch's tip, its outcome in
 //! the cli's words and the next parts that clear it; shared by `ccwuji after-publish` and `ccwuji folder refresh`,
-//! which also moves it onto and back from a partner merge (`ccwuji commit-files` uses find_zone_old and zone_values).
+//! which also moves it onto and back from a partner merge (`ccwuji commit-files` uses find_zone_old and zone_values;
+//! `ccwuji resolve` in a zone folder brings it on with its own bring_resolved_folder and reports it with
+//! zone_folder_lines and zone_folder_not_moved).
 //! A zone-moving verb brings the folder on a moved zone branch along or leaves it on its partner merge
 //! (bring_or_leave, FollowedFolder): after-publish for each zone it moved, `ccwuji join` and `ccwuji restore` through
 //! follow_zone_folder, which say what became of it with followed_folder_note.

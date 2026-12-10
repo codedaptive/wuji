@@ -1,7 +1,8 @@
 //! sweep_report: exit 0; "swept" naming each deleted ref, each gone folder torn down, each removed build dir and the
 //! bytes freed, or "nothing-to-sweep"; each unreachable folder named with its why and the next to reach its volume,
 //! never counted as swept; without --idle-days (build None) it says the build dirs were not swept; each set-aside
-//! folder deleted named and counted as swept, each left named with its why and counted as nothing.
+//! folder deleted named and counted as swept, each left named with its why and counted as nothing; with nothing
+//! held, JSON held is empty (sweep_report_held_tests covers held folders).
 
 use std::path::PathBuf;
 
@@ -19,8 +20,6 @@ fn texts(items: &[&str]) -> OutValue {
     OutValue::Texts(items.iter().map(ToString::to_string).collect())
 }
 
-// SweptRefs gains a held field (folders, ADR 0074); the update keeps this literal compiling when it lands.
-#[allow(clippy::needless_update)]
 fn swept(deleted: &[&str], gone: &[&str], unreachable: &[&str]) -> SweptRefs {
     SweptRefs {
         deleted: deleted.iter().map(ToString::to_string).collect(),
@@ -29,7 +28,7 @@ fn swept(deleted: &[&str], gone: &[&str], unreachable: &[&str]) -> SweptRefs {
             .iter()
             .map(|path| UnreachableFolder { path: PathBuf::from(path), why: WHY.to_string() })
             .collect(),
-        ..Default::default()
+        held: Vec::new(),
     }
 }
 
@@ -40,7 +39,7 @@ fn path_why(path: &str, why: &str) -> OutValue {
     ])
 }
 
-/// The report expected: `fields` holds gone, unreachable (each with WHY), removed, freed_bytes, set_aside and
+/// The report expected: `fields` holds gone, unreachable (each with WHY), held (empty), removed, freed_bytes, set_aside and
 /// set_aside_left (each with LEFT_WHY) after deleted.
 #[allow(clippy::too_many_arguments)]
 fn report(
@@ -68,6 +67,7 @@ fn report(
             ("deleted".to_string(), texts(deleted)),
             ("gone".to_string(), texts(gone)),
             ("unreachable".to_string(), OutValue::List(unreachable)),
+            ("held".to_string(), OutValue::List(vec![])),
             ("removed".to_string(), texts(removed)),
             ("freed_bytes".to_string(), freed),
             ("set_aside".to_string(), texts(set_aside)),

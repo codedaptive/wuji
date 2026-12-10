@@ -14,3 +14,4 @@ mod undo_save_join_resolve;
 mod rename_030;
 mod evidence;
 mod gap_verbs;
+mod zone_pause;

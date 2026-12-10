@@ -26,6 +26,7 @@ mod folder_positional;
 mod folder_refusal;
 mod folder_removed_report;
 mod folder_setup_for;
+mod gone_unsaved_report;
 mod keep_move_refused_report;
 mod kept_report;
 mod not_removed_report;
@@ -114,6 +115,8 @@ mod folder_removed_report_tests;
 #[cfg(test)]
 mod folder_setup_for_tests;
 #[cfg(test)]
+mod gone_unsaved_report_tests;
+#[cfg(test)]
 mod keep_move_refused_report_tests;
 #[cfg(test)]
 mod kept_report_tests;
@@ -193,6 +196,7 @@ pub(crate) use folder_positional::folder_positional;
 pub(crate) use folder_refusal::folder_refusal;
 pub(crate) use folder_removed_report::folder_removed_report;
 pub(crate) use folder_setup_for::folder_setup_for;
+pub(crate) use gone_unsaved_report::gone_unsaved_report;
 pub(crate) use keep_move_refused_report::keep_move_refused_report;
 pub(crate) use kept_report::kept_report;
 pub(crate) use not_removed_report::not_removed_report;

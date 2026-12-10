@@ -7,5 +7,6 @@ mod snapshots;
 mod overlap;
 mod disk;
 mod sweep;
+mod sweep_held;
 mod sweep_dropped_ref;
 mod guards;

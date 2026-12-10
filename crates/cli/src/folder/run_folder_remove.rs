@@ -4,8 +4,9 @@
 //! With --drop, the folder found and its presence read here (refused here when unreachable) go to
 //! run_folder_remove_drop, which answers.
 //! No sibling test: it takes a real lock and runs git, the op log, snapshot and folders; folder_removed_report_tests,
-//! with_set_aside_left_tests, not_removed_report_tests, folder_refusal_tests and folder_error_why_tests cover its
-//! decisions. The integration tests in crates/cli/tests/folder_runs/ cover it through the binary.
+//! with_set_aside_left_tests, not_removed_report_tests, gone_unsaved_report_tests, folder_refusal_tests and
+//! folder_error_why_tests cover its decisions. The integration tests in crates/cli/tests/folder_runs/ cover it through
+//! the binary.
 //! run_folder_remove_tests.rs: a joined, saved request folder removed with its branch and snapshot ref by a
 //! folder-remove op of the actor, presence present; a joined request folder never saved removed; one whose last
 //! snapshot is older than its join's folder move removed; a joined request folder deleted by hand removed as gone,
@@ -13,6 +14,8 @@
 //! work, files equal to the last snapshot but not to the branch tip (unsaved), remaining attempts (next naming keep
 //! and drop), a zone folder and an attempt folder with an unborn HEAD (next checking out the try branch) each refused
 //! exit 3 with nothing removed; a present request whose branch is gone refused with missing_branch_report.
+//! remove_gone_held_tests.rs: a gone request folder whose last snapshot holds work its branch lacks refused exit 3 with
+//! nothing changed, then removed by the --drop its next names, keeping the snapshot.
 //! set_aside_remove_tests.rs: a clean removal leaves no set-aside folder, set_aside_left null; a failed deletion is
 //! exit 0 with the set_aside_left line and object, next ccwuji sweep. set_aside_refusal_tests.rs: a change only git's
 //! status sees refused exit 5 on a first run and its repeat. remove_receipts_joined_tests.rs: a request joined by
@@ -28,8 +31,8 @@ use gitio::Git;
 use oplog::{KillPidProbe, LockName};
 
 use super::{
-    folder_error_report, folder_removed_report, not_removed_report, remove_saved_state, remove_target,
-    run_folder_remove_drop, with_set_aside_left,
+    folder_error_report, folder_removed_report, gone_unsaved_report, not_removed_report, remove_saved_state,
+    remove_target, run_folder_remove_drop, with_set_aside_left,
 };
 use crate::config::{snapshot_settings_for, with_receipts, Config};
 use crate::lock::locked_act;
@@ -50,8 +53,10 @@ const VERB: &str = "folder";
 /// or attempt folder's branch tip tree first, a missing branch missing_branch_report, exit 3, nothing removed; then
 /// folder_saved_state's tree, built with the config's build_dirs as folder names and its cap, against that tip tree);
 /// a gone folder, or a zone folder for folders to refuse by its kind (ZoneFolder), is passed as saved. Then
-/// folders' remove_set_aside with the cap, the config's receipts (with_receipts) and the actor; its errors are
-/// not_removed_report's (MoveRefused, a change only git's status sees, exit 5). With the lock released,
+/// folders' remove_set_aside with the cap, the config's receipts (with_receipts) and the actor. Its NotRemovedUnsaved
+/// for a gone request folder (its last snapshot holds work its branch lacks) is gone_unsaved_report's (exit 3, owner
+/// the request, next its --drop); its other errors are not_removed_report's (MoveRefused, a change only git's status
+/// sees, exit 5). With the lock released,
 /// finish_set_aside deletes the folder set aside; folder_removed_report says what was removed, present or gone, and
 /// with_set_aside_left adds what could not be deleted (set_aside_left an object, or null). A folder_saved_state error
 /// is snapshot_failure's report, its next attempt_head_next's when that gives one: in attempt folder k, an unborn HEAD
@@ -89,7 +94,12 @@ pub fn run_folder_remove(context: &ShellContext, config: &Config, cwd: &Path, pa
         with_receipts(config, |receipts| {
             remove_set_aside(&git, &folder, saved, &refused, Some(settings.cap_bytes), receipts.0, actor)
         })
-        .map_err(|error| not_removed_report("remove", &error))
+        .map_err(|error| match (&error, &record.request) {
+            (FolderError::NotRemovedUnsaved { .. }, Some(request)) if !present => {
+                gone_unsaved_report(&folder, &record.zone, request)
+            }
+            _ => not_removed_report("remove", &error),
+        })
     });
     let (removed, set_aside) = match done {
         Ok(done) => done,

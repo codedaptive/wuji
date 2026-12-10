@@ -29,8 +29,9 @@
 //! is exit 3 owned by the zone's coordinator; a word that is not a `--with`, or a `--with` partner check_partner_names
 //! refuses, is exit 2 with join's usage; a `--with` partner zone the config does not name is exit 3
 //! unknown_zone_report, before the lock (partner_join_tests::join_with_unknown_zone_is_refused_with_nothing_moved); an
-//! attempt folder is exit 3 naming its number with nothing run; a held join lock is exit 4; a configured formatter runs
-//! over the changed files before the save. partner_join_tests.rs covers `--with`: a request partner named at the join
+//! attempt folder is exit 3 naming its number with nothing run; a zone paused in its zone folder is exit 3 after the
+//! save, nothing joined, next resolve there, then join (join_paused_refusal_tests; across_kits/zone_pause/
+//! join_resolve.rs); a held join lock is exit 4; a configured formatter runs over the changed files before the save. partner_join_tests.rs covers `--with`: a request partner named at the join
 //! rebases onto the merge with it and the record keeps its request, and each `--with` that check_partner_names refuses
 //! is exit 2 with join's usage.
 
@@ -40,8 +41,8 @@ use snapshot::{SaveError, SaveOutcome, SaveRule};
 
 use super::follow_answer::follow_answer;
 use super::{
-    finish_pending_move, join_names, join_refusal_report, join_report, join_save_subject, moved_before,
-    partners_to_join, request_run_for, save_from_formatted, JoinOutcome, RequestRun,
+    finish_pending_move, join_names, join_paused_refusal, join_refusal_report, join_report, join_save_subject,
+    moved_before, partners_to_join, request_run_for, save_from_formatted, JoinOutcome, RequestRun,
 };
 use crate::config::with_receipts;
 use crate::lock::locked_act;
@@ -51,6 +52,7 @@ use crate::report::{
 use crate::request_base::{read_request_base, request_base_of};
 use crate::save::{paths_refused_report, save_rule_for};
 use crate::shell::ShellContext;
+use crate::zone_pause::find_paused_zone;
 
 const VERB: &str = "join";
 
@@ -75,7 +77,8 @@ pub fn run_join(context: &ShellContext) -> Report {
 }
 
 /// Finish a pending folder move, then read the record's base and partners (read_request_base), which finishing that
-/// move may have rewritten to the base its join op recorded, save, join on that base with partners_to_join's names
+/// move may have rewritten to the base its join op recorded, save, refuse when the zone is paused in its zone folder
+/// (join_paused_refusal, with find_paused_zone's answer), join on that base with partners_to_join's names
 /// (join_on_base_with_settling: none means the record's partners, and with none recorded a plain join), settling
 /// the conflicted paths the config's `receipts` match to the zone's side, and follow the answer. The
 /// snapshot ref moved if the finished move's snapshot or the formatter's snapshot before the save moved it; the save
@@ -94,6 +97,7 @@ fn act(run: &RequestRun, rule: &SaveRule, with: &[PartnerName]) -> Result<Report
     let moved = moved_before(save.written, snapshot_written, &run.request_ref);
     let (folder, actor, base) = (&run.folder.toplevel, &run.target.actor, request_base_of(&recorded));
     let (git, zone, request_ref) = (&run.git, &run.target.zone, &run.request_ref);
+    join_paused_refusal(find_paused_zone(git, zone), zone, moved.as_deref())?;
     let names = partners_to_join(with, &recorded);
     let joined = with_receipts(run.config, |receipts| {
         ::join::join_on_base_with_settling(git, folder, zone, request_ref, &base, &names, actor, receipts)

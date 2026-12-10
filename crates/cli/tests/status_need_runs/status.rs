@@ -112,13 +112,16 @@ fn status_corrupt_peer_record_fails_instead_of_claiming_no_overlap() {
 }
 
 #[test]
-fn status_rejects_arguments_and_zone_folders_and_reads_attempt_folders_before_mutation() {
-    // Actual shell/actor/attempt decisions with real folder records, not status_report unit-test data; a fresh attempt
-    // (its try branch at its base, its tree the tip's) reads as saved with no work yet.
+fn status_rejects_arguments_and_reads_zone_and_attempt_folders_before_mutation() {
+    // Actual shell/actor/attempt decisions with real folder records, not status_report unit-test data; a zone folder
+    // with no paused replay says so (SPEC-cli 02); a fresh attempt (its try branch at its base, its tree the tip's)
+    // reads as saved with no work yet.
     let f = Fixture::new(); let old = before(&f, &f.request);
     check(f.app(&["--json", "status", "unexpected"]), "status", 2, "usage");
     assert_eq!(before(&f, &f.request), old);
-    check(f.command(&f.zone, &["--json", "status"]).output().unwrap(), "status", 3, "refused");
+    let zone = check(f.command(&f.zone, &["--json", "status"]).output().unwrap(), "status", 0, "not-paused");
+    assert!(zone.is_null("paused"));
+    assert_eq!(zone.text("next"), "nothing to resolve here");
     assert_eq!(before(&f, &f.request), old);
     let attempts = f.root.join("attempts");
     oplog::recover(&f.git, &f.common).unwrap();

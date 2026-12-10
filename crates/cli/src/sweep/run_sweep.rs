@@ -7,8 +7,8 @@
 //! finds nothing left to sweep. Last, once the verb holds no lock, the folders teardowns set aside and did not
 //! finish deleting are deleted (sweep_set_aside, which takes no lock).
 //! No sibling test: it takes a real lock and runs git, the op log and folders; parse_sweep_args_tests,
-//! config_zones_tests, no_zones_report_tests, folders_error_report_tests, sweep_report_tests and
-//! sweep_build_failure_report_tests cover its decisions.
+//! config_zones_tests, no_zones_report_tests, folders_error_report_tests, sweep_report_tests,
+//! sweep_report_held_tests and sweep_build_failure_report_tests cover its decisions.
 //! The integration tests crates/cli/tests/across_kits/snapshot_overlap_disk_sweep/{sweep,guards}.rs cover: sweep with an
 //! extra ref deletes it in one folder-sweep-refs op with the actor; sweep keeps a configured zone's refs/wuji/replayed/
 //! record and deletes a removed zone's; sweep --idle-days 0 clears build dirs, without it none; a refused extra ref
@@ -20,6 +20,9 @@
 //! the set-aside lines: a set-aside folder sweep cannot delete is named with its why on a "left files set aside at"
 //! line and in JSON set_aside_left; once it can, it is deleted, named on a "deleted files set aside at" line and in
 //! JSON set_aside.
+//! crates/cli/tests/across_kits/snapshot_overlap_disk_sweep/sweep_held.rs covers a gone, joined folder whose last
+//! snapshot holds work its branch lacks: it is held, named with its why on a "left gone folder" line and in JSON
+//! held, with the next to remove it with --drop.
 
 use std::path::Path;
 

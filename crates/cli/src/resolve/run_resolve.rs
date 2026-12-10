@@ -1,7 +1,7 @@
 //! `ccwuji resolve`: finishes a folder move a kill or a refused move left (a rebase's, a joined partner request's or an
 //! undo's), snapshots the folder, resolves the join paused in it, rewrites the folder record to the base the paused
 //! join kept and moves the folder after the rebase that completes it, all under the zone's join lock after recover; in
-//! an attempt folder it runs nothing. Its continued replay settles each conflicted path the config's `receipts` list
+//! an attempt folder it runs nothing; in a zone folder it is run_zone_resolve. Its continued replay settles each conflicted path the config's `receipts` list
 //! matches to the running tip's side, and the report lists those paths as `settled`.
 //! No unit test: it runs git and the op log, and takes a real lock; the unit tests in src
 //! (request_run_for_tests, resolve_report_tests, resolve_refusal_report_tests, resolve_move_refusal_report_tests and
@@ -24,12 +24,14 @@
 //! side, listed in `settled` and in the line "settled 1 receipt paths to zone".
 
 use folders::plan::snap_ref;
-use folders::move_folder;
+use folders::{move_folder, FolderKind};
 use ::join::JoinRunError;
 use oplog::KillPidProbe;
 use snapshot::snapshot_folder;
 
-use super::{left_set_report, resolve_move_refusal_report, resolve_refusal_report, resolve_report, ResolveOutcome};
+use super::{
+    left_set_report, resolve_move_refusal_report, resolve_refusal_report, resolve_report, run_zone_resolve, ResolveOutcome,
+};
 use crate::config::with_receipts;
 use crate::join::{finish_pending_move, moved_before, request_run_for, rewrite_record_to, RequestRun};
 use crate::lock::locked_act;
@@ -39,9 +41,13 @@ use crate::shell::ShellContext;
 
 const VERB: &str = "resolve";
 
-/// Takes no arguments. The op key is the verb and the folder with no moves, unless --key gives one; request_run_for
-/// refuses a missing config. A snapshot ref that cannot be named is failure_report, before the lock.
+/// A zone folder is run_zone_resolve's. Otherwise: takes no arguments. The op key is the verb and the folder with no
+/// moves, unless --key gives one; request_run_for refuses a missing config. A snapshot ref that cannot be named is
+/// failure_report, before the lock.
 pub fn run_resolve(context: &ShellContext) -> Report {
+    if context.folder.as_ref().is_some_and(|folder| folder.record.kind == FolderKind::Zone) {
+        return run_zone_resolve(context);
+    }
     let run = match request_run_for(context, VERB) {
         Ok(run) => run,
         Err(report) => return report,

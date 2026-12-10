@@ -1,9 +1,9 @@
 //! run_undo: `ccwuji undo [--key <key>] [--json]`, the agent verb that undoes its folder's own last step: a save, a
 //! join's rebase or a resolve's final rebase, whose remembered resolutions and paused join it puts back.
-//! No unit test: it takes the lock, snapshots, runs git and the op log; own_refs, choose_undo, undo_refusal,
-//! later_op_refusal, undo_caller, undo_report, already_undone_report, nothing_to_undo_report, failed_undo_report,
-//! undo_error_report, restore_check_report, restore_failed_report, with_restored and with_kept_resolutions are its
-//! decisions and have their tests.
+//! No unit test: it takes the lock, snapshots, runs git and the op log; own_refs, choose_undo, choice_refusal,
+//! undo_refusal, later_op_refusal, undo_caller, undo_report, already_undone_report, nothing_to_undo_report,
+//! failed_undo_report, undo_error_report, restore_check_report, restore_failed_report, with_restored and
+//! with_kept_resolutions are its decisions and have their tests.
 //! The integration tests crates/cli/tests/across_kits/undo_save_join_resolve/*.rs cover, with the ccwuji binary as a
 //! child process in a request folder made by the landing verbs in a throwaway repository:
 //! - save then undo keeps the files and shows them unsaved (the index at the branch's restored tree);
@@ -35,8 +35,8 @@ use super::folder_step::folder_step;
 use super::reverse_and_step::reverse_and_step;
 use super::set_index_to_branch::set_index_to_branch;
 use super::{
-    already_undone_report, choose_undo, nothing_to_undo_report, own_refs, restore_check_report, undo_error_report,
-    undo_refusal, with_kept_resolutions, with_restored, UndoChoice, UndoStep,
+    already_undone_report, choice_refusal, choose_undo, nothing_to_undo_report, own_refs, restore_check_report,
+    undo_error_report, with_kept_resolutions, with_restored, UndoChoice, UndoStep,
 };
 use crate::args::no_arguments_report;
 use crate::join::{finish_pending_move, snapshot_failure, RequestRun};
@@ -46,14 +46,16 @@ use crate::save::save_run_for;
 use crate::shell::ShellContext;
 use crate::status::next_as_status;
 use crate::undo_reason::done_record;
+use crate::zone_pause::find_paused_zone;
 
 const VERB: &str = "undo";
 
 /// Any argument is no_arguments_report's usage report. The run is save_run_for's for undo (the folder's own branch,
 /// its snapshot target, the lock join-<zone> and the key, which names the lock's holder only; oplog gets
 /// "undo:<op id>"). Under the lock, with recover run first: choose_undo over the op log (a read
-/// only); a refusal or nothing to undo changes nothing, a pending move left as it is. For a RestoreJoin step,
-/// join's check_restore_join_state then runs (a read only), and its refusal is restore_check_report with nothing
+/// only); a refusal or nothing to undo changes nothing, a pending move left as it is. An op that moved the zone branch
+/// is choice_refusal's answer with the zone's pause as find_paused_zone reads it, checked under join-<zone>; a pause
+/// that cannot be read is failure_report. For a RestoreJoin step, join's check_restore_join_state then runs (a read only), and its refusal is restore_check_report with nothing
 /// moved. Otherwise the pending move is finished first, then the step is undone (reverse_and_step);
 /// a refusal after the move is finished and the snapshot taken (a later op, a ref moved during the call) keeps the
 /// snapshot. Already undone, the folder step is made again (already_undone), a resolve step's put-back of the
@@ -76,7 +78,14 @@ pub fn run_undo(context: &ShellContext) -> Report {
         match choice {
             UndoChoice::Nothing => Ok(nothing_to_undo_report(&next_as_status(context, &run, VERB))),
             UndoChoice::ZoneOwns { .. } | UndoChoice::Resolved { .. } | UndoChoice::NotAStep { .. } => {
-                undo_refusal(&choice).ok_or_else(|| failure_report(VERB, "a refused choice gave no refusal"))
+                let paused = match choice {
+                    UndoChoice::ZoneOwns { .. } => {
+                        find_paused_zone(&run.git, &run.target.zone).map_err(|why| failure_report(VERB, &why))?
+                    }
+                    _ => None,
+                };
+                choice_refusal(&choice, &run.target.zone, paused.as_ref().map(|paused| paused.folder.as_path()))
+                    .ok_or_else(|| failure_report(VERB, "a refused choice gave no refusal"))
             }
             UndoChoice::Step { index, step } => {
                 if step == UndoStep::RestoreJoin {

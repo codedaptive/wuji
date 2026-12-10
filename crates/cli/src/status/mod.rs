@@ -1,6 +1,7 @@
 //! `ccwuji status`: the state it reports, the reads that fill it, the decisions it makes from that state,
 //! its report, the git reads its savings are counted against, the next step it would give a verb that ends with
-//! nothing to do, and its runner, for request folders and attempt folders.
+//! nothing to do, and its runner, for request folders and attempt folders, and its report in a zone folder
+//! (zone_status_report).
 
 mod attempt_next;
 mod attempt_status_report;
@@ -40,6 +41,7 @@ mod status_queries;
 mod status_report;
 mod status_state;
 mod with_base_status;
+mod zone_status_report;
 
 #[cfg(test)]
 mod attempt_next_tests;
@@ -89,6 +91,8 @@ mod status_queries_tests;
 mod status_report_tests;
 #[cfg(test)]
 mod with_base_status_tests;
+#[cfg(test)]
+mod zone_status_report_tests;
 
 pub(crate) use attempt_next::attempt_next;
 pub(crate) use attempt_status_report::attempt_status_report;
@@ -127,3 +131,4 @@ pub(crate) use status_queries::status_queries;
 pub(crate) use status_report::status_report;
 pub(crate) use status_state::StatusState;
 pub(crate) use with_base_status::with_base_status;
+pub(crate) use zone_status_report::zone_status_report;

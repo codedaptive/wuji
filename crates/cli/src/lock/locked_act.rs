@@ -1,8 +1,8 @@
 //! Runs a verb's act under its oplog lock, after recover: locked_act_waiting with FOLDERS_WAIT_DEFAULT, so the
 //! lock-to-report mapping lives in one place.
 //! Shell API: `ccwuji folder` (run_folder's runners), `ccwuji join` (run_join), `ccwuji need` (run_need),
-//! `ccwuji resolve` (run_resolve), `ccwuji restore` (run_restore), `ccwuji save` (run_save), `ccwuji guard`
-//! (run_guard_install, run_guard_status), `ccwuji squash` (run_squash), `ccwuji withdraw` (run_withdraw),
+//! `ccwuji resolve` (run_resolve, run_zone_resolve), `ccwuji restore` (run_restore), `ccwuji save` (run_save),
+//! `ccwuji guard` (run_guard_install, run_guard_status), `ccwuji withdraw` (run_withdraw),
 //! `ccwuji rereview` (run_rereview), `ccwuji commit-files` (run_commit_files_zone, run_commit_files_integration),
 //! `ccwuji back-out` (run_back_out), `ccwuji publish` (run_publish), `ccwuji would-merge` (run_would_merge),
 //! `ccwuji bisect` (run_bisect), `ccwuji backup` (run_backup), `ccwuji restore-backup` (run_restore_backup),

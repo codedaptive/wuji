@@ -18,7 +18,8 @@
 //! commit_files_zone_lagging_with_a_staged_named_path_is_refused: a lagging folder with a named path staged refused,
 //! the tip unchanged; commit_files_hook_refusals_leave_zone_unmoved: refusing pre-commit and commit-msg hooks exit 3;
 //! commit_files_hook_fixed_after_refusal_commits_named_paths. run_folder_refresh_with_tests.rs: a folder on a partner
-//! merge refused, its index and zone/<zone> unchanged.
+//! merge refused, its index and zone/<zone> unchanged. across_kits/zone_pause/after_publish_pause.rs
+//! (commit_files_refuses_paused_zone): a paused zone refused exit 3, no ref, folder or pause file changed.
 
 use std::fs;
 use std::path::PathBuf;
@@ -39,6 +40,7 @@ use crate::lock::locked_act;
 use crate::opkey::op_key;
 use crate::report::{failure_report, hooked_commit_refusal_report, Report};
 use crate::shell::ShellContext;
+use crate::zone_pause::refuse_if_paused;
 
 const VERB: &str = "commit-files";
 /// The pending marker's file name in the zone folder's own git dir.
@@ -46,8 +48,9 @@ const MARKER: &str = "wuji-commit-files-pending";
 
 /// A folder whose record names a partner merge (read_zone_merge) is on_merge_refusal's, before any lock and before
 /// anything else is read or written; its record unreadable is failure_report. Then under join-<zone> after recover
-/// (locked_act), keyed by --key or op_key("commit-files", the folder) for the lock holder: the tip checked
-/// (tip_for_commit), then the commit written and the branch moved (commit_and_move).
+/// (locked_act), keyed by --key or op_key("commit-files", the folder) for the lock holder: a zone paused in its zone
+/// folder refused before anything is read for the commit (refuse_if_paused, exit 3, next ccwuji resolve in that
+/// folder), then the tip checked (tip_for_commit), then the commit written and the branch moved (commit_and_move).
 pub(super) fn run_commit_files_zone(
     context: &ShellContext,
     folder: &FolderContext,
@@ -65,6 +68,7 @@ pub(super) fn run_commit_files_zone(
     let git = Git::new(&folder.toplevel);
     let key = op_key(context.args.key.as_deref(), VERB, &folder.toplevel, &[]);
     locked_act(&git, &folder.common, &LockName::Join(zone.to_string()), &key, &KillPidProbe, VERB, || {
+        refuse_if_paused(&git, VERB, zone, &format!("nothing was committed and zone/{zone} did not move"))?;
         let (tip, index_at_tip) = tip_for_commit(&git, folder, &folder.git_dir.join(MARKER), paths)?;
         commit_and_move(context, &git, folder, &tip, index_at_tip, paths, message)
     })

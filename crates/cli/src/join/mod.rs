@@ -13,6 +13,7 @@ mod finished_move_part;
 mod follow_answer;
 mod join_names;
 mod join_outcome;
+mod join_paused_refusal;
 mod join_refusal_report;
 mod join_report;
 mod join_save_subject;
@@ -49,6 +50,8 @@ mod finished_move_part_tests;
 #[cfg(test)]
 mod join_names_tests;
 #[cfg(test)]
+mod join_paused_refusal_tests;
+#[cfg(test)]
 mod join_refusal_report_tests;
 #[cfg(test)]
 mod join_report_tests;
@@ -84,6 +87,7 @@ pub(crate) use finish_pending_move::finish_pending_move;
 pub(crate) use finished_move_part::finished_move_part;
 pub(crate) use join_names::join_names;
 pub(crate) use join_outcome::JoinOutcome;
+pub(crate) use join_paused_refusal::join_paused_refusal;
 pub(crate) use join_refusal_report::join_refusal_report;
 pub(crate) use join_report::join_report;
 pub(crate) use join_save_subject::join_save_subject;

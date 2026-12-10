@@ -1,5 +1,5 @@
-//! partner_of_report: each holder named in a line and in partner_of, its next by presence, the moved line first and
-//! "nothing else changed" last when a snapshot moved.
+//! partner_of_report: each holder named in a line, in the owner and in partner_of, its next by presence, the moved
+//! line first and "nothing else changed" last when a snapshot moved.
 
 use std::path::PathBuf;
 
@@ -25,7 +25,7 @@ fn partner_of_report_names_each_holder_and_its_step() {
             exit: ExitCode::Refused,
             outcome: "refused".to_string(),
             lines: lines.iter().map(ToString::to_string).collect(),
-            owner: None,
+            owner: Some("the folders holding web/other as a partner: /w/a, /w/b".to_string()),
             next: next.to_string(),
             fields: vec![("partner_of".to_string(), OutValue::Texts(vec!["/w/a".to_string(), "/w/b".to_string()]))],
         };

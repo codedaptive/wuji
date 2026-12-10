@@ -22,6 +22,7 @@ fn partner_drop(unsaved: bool, gone: bool) {
     assert!(lines.contains(&format!("web/other is a partner of {}", holder.display())));
     assert_eq!(lines.last().unwrap(), if unsaved { "nothing else changed" } else { "nothing changed" });
     assert_eq!(report.strings("partner_of"), &[holder.to_string_lossy().into_owned()]);
+    assert_eq!(report.text("owner"), format!("the folders holding web/other as a partner: {}", holder.display()));
     if gone {
         assert!(report.text("next").contains(&format!("ccwuji folder remove {} --drop", holder.display())));
         assert!(!report.text("next").contains("release"));

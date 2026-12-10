@@ -2,6 +2,7 @@
 //! oplog caller, the check against a later op, the reports and refusals, and the runner.
 
 mod already_undone_report;
+mod choice_refusal;
 mod choose_undo;
 mod failed_undo_report;
 mod folder_step;
@@ -25,6 +26,8 @@ mod with_restored;
 
 #[cfg(test)]
 mod already_undone_report_tests;
+#[cfg(test)]
+mod choice_refusal_tests;
 #[cfg(test)]
 mod choose_undo_tests;
 #[cfg(test)]
@@ -55,6 +58,7 @@ mod with_kept_resolutions_tests;
 mod with_restored_tests;
 
 pub(crate) use already_undone_report::already_undone_report;
+pub(crate) use choice_refusal::choice_refusal;
 pub(crate) use choose_undo::choose_undo;
 pub(crate) use failed_undo_report::failed_undo_report;
 pub(crate) use later_op_refusal::later_op_refusal;
