@@ -1,9 +1,9 @@
 //! PushResult: what push_moving's push came to. A bare type, checked through the publish answers: in
 //! tests/publish_zit/publishing.rs, publish_moves_the_remote_then_the_local_origin_and_cleans_up exercises Pushed and
-//! a_remote_moved_while_the_push_was_refused_answers_origin_moved Moved; Stood comes from a refused push that
-//! push_moving judges (publish_judging, judged_remote_step) or, for a hotfix, from judged_remote_step's own judging;
-//! the RemoteBehind and RemoteDiverged answers are checked by publish_zit's catch_up.rs and hotfix_zit's
-//! judged_remote.rs.
+//! a_remote_moved_while_the_push_was_refused_answers_origin_moved Moved; Stood comes from push_moving judging a
+//! refused push (push_landing, judged_remote_step) or from judged_remote_step's decide_hotfix_remote; a publish's
+//! remote read before its push gives decide_publish's Stood step instead. The RemoteBehind and RemoteDiverged answers
+//! are checked by publish_zit's catch_up.rs and hotfix_zit's judged_remote.rs.
 
 use crate::landing::RemoteStand;
 

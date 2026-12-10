@@ -5,7 +5,7 @@
 //! publish_with_push_judged_recorded by tests/publish_zit: publishing.rs and repeats.rs (a remote at expected, at or past new,
 //! or containing expected) and catch_up.rs (behind, absent, diverged, and the killed catch-up repeats).
 
-use crate::landing::{judge_remote, push_landed, remote_origin, settle_push_intent, Judging, LandingState};
+use crate::landing::{judge_remote, push_landed, remote_origin, settle_push_intent, LandingState};
 use crate::landing::{PublishError, RemoteStand};
 use crate::squash::LandRefs;
 use gitio::{Git, Oid};
@@ -21,7 +21,6 @@ pub(crate) fn read_judged_remote(
     common: &Path,
     refs: &LandRefs,
     state: &LandingState,
-    judging: Judging,
 ) -> Result<(Option<Oid>, Option<RemoteStand>), PublishError> {
     let (expected, new) = (&state.origin_at_start, &state.newest.integration);
     let remote = remote_origin(git, refs)?;
@@ -30,9 +29,6 @@ pub(crate) fn read_judged_remote(
     if landed {
         return Ok((Some(new.clone()), None));
     }
-    let stand = match judging {
-        Judging::On { .. } if remote.as_ref() != Some(expected) => judge_remote(git, refs, expected)?,
-        Judging::On { .. } => None,
-    };
+    let stand = if remote.as_ref() != Some(expected) { judge_remote(git, refs, expected)? } else { None };
     Ok((remote, stand))
 }

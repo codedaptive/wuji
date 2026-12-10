@@ -7,7 +7,7 @@
 
 use crate::landing::{
     advance_origin, back_out_onto, decide_publish, fetch_origin, finish_publish, push_landing, read_judged_remote,
-    read_push_intent, read_resolved_landing_state, Judging, LandingState, PublishAnswer, PublishError, PublishGate,
+    read_push_intent, read_resolved_landing_state, LandingState, PublishAnswer, PublishError, PublishGate,
     PublishOutcome, PublishStep, PushIntentState, PushResult, PushStepError, RemoteStand,
 };
 use crate::squash::{read_tip, LandRefs};
@@ -28,11 +28,11 @@ use std::path::Path;
 /// push; a local origin already at new does only the clean-up. A local origin at neither expected nor new finishes the
 /// back-out onto it.
 ///
-/// `judging`: a remote elsewhere (seen before the push, or after it was refused) is judged against expected
-/// (judge_remote). One that contains expected is fetched with its evidence refs, the local origin fast-forwarded to
-/// it and the landing backed out onto it: OriginMoved { found }. One behind or diverged (absent included) asks the
-/// gate Stood; Continue takes it in the same way. With `catch_up` a remote behind is caught up instead: the push
-/// leases at its found tip (absent: creating the branch) and goes on as a plain push.
+/// A remote elsewhere (seen before the push, or after it was refused) is judged against expected (judge_remote). One
+/// that contains expected is fetched with its evidence refs, the local origin fast-forwarded to it and the landing
+/// backed out onto it: OriginMoved { found }. One behind or diverged (absent included) asks the gate Stood; Continue
+/// takes it in the same way. With `catch_up` a remote behind is caught up instead: the push leases at its found tip
+/// (absent: creating the branch) and goes on as a plain push.
 ///
 /// Push off (SPEC 04 "publish with push off"): no push, no remote intent, the remote is never read and nothing is
 /// fetched; only the op log is read for this publish's push intent. While that intent is open (a push-on run killed
@@ -53,7 +53,7 @@ pub(crate) fn publish_with_gate<R>(
     refs: &LandRefs,
     actor: &str,
     push: bool,
-    judging: Judging,
+    catch_up: bool,
     gate: impl Fn(PublishGate<'_>) -> Result<ControlFlow<R>, PublishError>,
 ) -> Result<Result<PublishOutcome, R>, PushStepError> {
     let common = git.common_dir().map_err(PublishError::Git)?;
@@ -64,8 +64,7 @@ pub(crate) fn publish_with_gate<R>(
     let local = read_tip(git, &format!("refs/heads/{}", refs.origin_branch)).map_err(PublishError::Squash)?;
     let intent = read_push_intent(&common, refs, new)?;
     let read = push && local == *expected;
-    let (remote, stand) = if read { read_judged_remote(git, &common, refs, &state, judging)? } else { (None, None) };
-    let catch_up = judging == Judging::On { catch_up: true };
+    let (remote, stand) = if read { read_judged_remote(git, &common, refs, &state)? } else { (None, None) };
     let step = decide_publish(push, &intent, remote.as_ref(), &local, Some(&state), stand.as_ref(), catch_up);
     if matches!(step, PublishStep::Push | PublishStep::CatchUp { .. }) || (!push && step == PublishStep::Advance) {
         if let ControlFlow::Break(refusal) = gate(PublishGate::Publish { state: &state })? {
