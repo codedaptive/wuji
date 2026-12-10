@@ -224,6 +224,7 @@ pub use restore_join_state::restore_join_state;
 pub use restored_join::RestoredJoin;
 pub use settle_receipts::settle_receipts;
 pub use settled::Settled;
+pub use tree_refusal::tree_refusal;
 pub use write_conflicted_files::write_conflicted_files;
 
 #[cfg(test)]

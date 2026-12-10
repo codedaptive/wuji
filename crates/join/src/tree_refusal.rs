@@ -1,12 +1,12 @@
-//! tree_refusal: resolve's refusal for a failed build of the resolved tree, chosen by gitio's
+//! tree_refusal: join's public rule for a failed build of the resolved tree, chosen by gitio's
 //! TreeWithPathsAnswerError. tree_refusal_tests covers every rule.
 
 use crate::JoinRunError;
 use gitio::{TreeWithPathsAnswerError, TreeWithPathsRefusal};
 use std::path::PathBuf;
 
-/// Maps a failure of tree_with_paths_answered over `files` (both callers pass the paths they asked for, and gitio
-/// names each path as the caller gave it):
+/// Maps a failure of tree_with_paths_answered over `files`, the paths passed to it (gitio names each path as
+/// the caller gave it):
 /// - FolderInFrom or FolderInBase is ConflictedPathIsFolder naming that path;
 /// - Overlap is ConflictedPathRefused naming whichever of its two paths comes first in `files` (None if neither is
 ///   there);
@@ -16,7 +16,7 @@ use std::path::PathBuf;
 /// - Git is Git, unchanged.
 ///
 /// Each ConflictedPathRefused from a refusal keeps the refusal's Display text as its reason.
-pub(crate) fn tree_refusal(error: TreeWithPathsAnswerError, files: &[PathBuf]) -> JoinRunError {
+pub fn tree_refusal(error: TreeWithPathsAnswerError, files: &[PathBuf]) -> JoinRunError {
     let refusal = match error {
         TreeWithPathsAnswerError::Unreadable { message } => {
             return JoinRunError::ConflictedPathRefused { path: None, reason: message };
