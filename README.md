@@ -582,7 +582,7 @@ plain git repository.
 ## Part of Code Chi, works with MOOT
 
 Wuji is one of the [Code Chi](https://code-chi.ai) tools for teams of coding agents. Each works alone, and they are
-built to be used together. Wuji works beside [MOOT](https://mootx01.ai), the memory layer for coding agents: Code Chi keeps each run honest, and MOOT keeps what your agents learn from one session to the next. A MOOT-aware mode, in which Wuji files its collisions, conflicts and recoveries in MOOT so a team can see its trends, is coming.
+built to be used together. Wuji works beside [MOOT](https://mootx01.ai), the memory layer for coding agents: MOOT keeps what your agents learn from one session to the next. A MOOT-aware mode, in which Wuji files its collisions, conflicts and recoveries in MOOT so a team can see its trends, is coming.
 
 | Tool | Program | Its job |
 |---|---|---|
