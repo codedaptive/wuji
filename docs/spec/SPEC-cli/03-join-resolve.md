@@ -63,7 +63,7 @@
    a finished move, which git could refuse over a file that appeared since (as built). An unmerged
    index is not finished: move_folder answers it. A git failure reading the index or the new tip is a failure of
    that verb (exit 5).
-   A refused move leaves the folder's index at the move's old tip, whichever verb ran it.
+   A refused move's index, whichever verb ran the move:
    - A move with a folder_tree is the move after resolve's rebase (below), or a pending one whose op recorded a
      folder_tree. move_folder's second try sets the index to that tree, which the branch never held. So when
      move_folder refuses it for edits in the way (MoveRefused), the cli sets the index back to the old tip's tree
@@ -102,7 +102,7 @@
 - The move refused over an edit outside the resolved files (a path the zone changed): exit 3, the paths and the
   snapshot ref that holds them, `next: put those files back to the folder's version, then ccwuji join`.
   The request branch (HEAD) stays at the rebased tip, the record rewritten, and the folder's index goes back to the
-  old tip as item 3 says of every refused move; the next join finishes the move.
+  old tip as item 3 says of a move with a folder_tree; the next join finishes the move.
 - A set member's resolve: when the resolve leaves the set's merge (the request now sits on the zone
   tip without the partners' content), the answer says so (JSON `left_partners`), the record is rewritten to {zone
   tip, no partners}, and next is `ccwuji join`.
