@@ -45,6 +45,10 @@ jobs:
     name: Build macOS ${{ matrix.arch }}
     if: ${{ startsWith(github.ref, 'refs/tags/') || github.event.inputs.platform == 'all' || github.event.inputs.platform == 'macos' }}
     runs-on: macos-15
+    # Secrets come only from a protected environment. A tag push uses `release` (deployment limited to v* tags:
+    # signing and notarizing); a manual run is compile-only and uses `dispatch` (deployment limited to the default
+    # branch, holding no secret). A run from any other branch or tag is refused before a step starts.
+    environment: ${{ github.event_name == 'push' && 'release' || 'dispatch' }}
     strategy:
       fail-fast: false
       matrix:
@@ -267,6 +271,8 @@ jobs:
     if: ${{ startsWith(github.ref, 'refs/tags/') && github.event_name == 'push' }}
     needs: build-windows
     runs-on: windows-latest
+    # The Azure signing secrets come only from the `release` environment (v* tags only).
+    environment: release
     strategy:
       fail-fast: false
       matrix:
@@ -360,6 +366,8 @@ jobs:
       - sign-windows
     # ubuntu-24.04: the minisign package is in the universe repository from 23.10.
     runs-on: ubuntu-24.04
+    # The minisign key and the tap token come only from the `release` environment (v* tags only).
+    environment: release
     permissions:
       contents: write
     steps:
