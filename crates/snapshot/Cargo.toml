@@ -3,6 +3,7 @@ name = "snapshot"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+rust-version.workspace = true
 
 [dependencies]
 gitio = { path = "../gitio" }
