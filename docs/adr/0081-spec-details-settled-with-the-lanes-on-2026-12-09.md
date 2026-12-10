@@ -9,8 +9,8 @@
   zone pause and its resolve, its public reader); SPEC-cli 03 (the zone resolve's errors); SPEC-cli 01 to 06
   (cli's zone pause as built, and the four points below); SPEC-join WO-join-3 (tree_refusal exported) and WO-join-5
   (RecordedStateCorrupt's text, the restore pre-check); SPEC-gitio (`tree_of`, `is_killed_by_signal`); SPEC-folders
-  WO-folders-5, 6 and 8 (trees compared through `tree_of`); SPEC-cli 01 (the floor asks gitio) and 04 (the
-  pre-check's refusal).
+  WO-folders-5, 6 and 8 (trees compared through `tree_of`); SPEC-cli 01 (the floor asks gitio; a next's quoting)
+  and 04 (the pre-check's refusal); SPEC-platforms (On Windows 12).
 
 ## Why
 - **A gone folder whose commit gitio cannot read is held, not swept and not a failed sweep** (refines ADR 0074).
@@ -47,6 +47,12 @@
     cli answers each one as a request's resolve answers the error it wraps. Only the answers a zone has that a
     request lacks get lines of their own. Their next steps lead back to after-publish, which replays the zone again
     once its pause is gone.
+- **A next's words are quoted when they need it** (from ADR 0017: a next must be a step one can run). A next that
+  prints a path with a space, pasted, ran as two words. cli's own rule is taken once for every next: plain words
+  print as they always have, so no next changes for a path that needs no quotes, and any other word goes in single
+  quotes, which no shell expands. JSON stays raw, since a program reads it, not a shell. Windows doubles an embedded
+  quote, as PowerShell does: cmd reads no single quotes, so no form serves every Windows shell, and Windows' own
+  shell is the one written for. Only a path holding a single quote reads differently in Git for Windows' bash.
 - **cli's zone pause, four points settled from its build.**
   - A printed next carries `--actor <name>` wherever its verb requires one. Without it the step is a usage error,
     and a next must be a step one can run (ADR 0017). cli already prints them so. The spec keeps writing the short

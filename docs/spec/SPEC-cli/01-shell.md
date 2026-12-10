@@ -125,6 +125,16 @@
 - A next that names a verb requiring `--actor` (Folder context, "Actor") prints it with `--actor <name>`, for the
   reader to fill in, so the step runs as written (as built). This spec writes such nexts without it, as `ccwuji
   folder remove <path> --drop` (05) or `ccwuji resolve in <folder>` (03, 06), and the printed next adds it.
+- **A word a next fills in is quoted when it needs it** (ADR 0081), so a pasted next runs as written whatever the
+  path. That is every path, ref, id or name a printed next puts in a command, each path of a `<paths>` list a word of
+  its own. A
+  word made only of ASCII letters and digits and `- _ . / , : @ = + %` prints as it is, so every next that prints
+  today keeps its bytes. Any other word, the empty one included, is printed in single quotes; an embedded single
+  quote is written `'\''` (close, escaped quote, reopen), as a POSIX shell reads it. On Windows the same rule holds,
+  but an embedded single quote is doubled (`''`), as PowerShell reads it (SPEC-platforms, On Windows 12). A Windows
+  path holds a backslash, so it is always quoted, and both shells read a backslash inside single quotes as itself.
+  One rule serves every next, through one helper. Only the printed `next:` quotes: its words stay raw in `--json`,
+  and the report's other lines name paths as they are.
 - `--json`: one object {verb, ok, outcome, next, ...} with full commit ids and change IDs; nothing else on stdout.
 - A refusal says why, who owns the thing, and what to do (`next:`), in both forms.
 - A commit hook's refusal (gitio's `HookedCommitRefusal`: save, the save `ccwuji join` makes, squash, commit-files) is

@@ -227,21 +227,23 @@ stops after a rebase.
     answer as `settled` does, through twins so cli and land keep building. Its names are the join lane's.
 
 ## WO-join-6: a request on its partners' merge
-- `make_partner_merge(git, zone_tip, partners) -> Merged(RequestBase{base, partners}) | Conflicted{zone, files}`:
-  the zone tip merged with each partner tip in turn (merge_tree with `--attr-source`, rules by path as in replay),
-  then commit_tree with parents the zone tip and the partners as given. Partners already in the zone are dropped;
-  with none left the base is the zone tip. Deterministic: the zone tip's author is M's author and committer, with
-  its date, so a repeat makes the same M. Used by the cut (`ccwuji folder request --with`) and by
-  join_on_base's moved case. A conflict names the partner zone and files and makes nothing.
-  Its settling twin (ADR 0066), `make_partner_merge_settling(git, zone_tip, partners, receipts) ->
-  Settled<PartnerMerge>` (as built), settles each merge's conflicted receipt paths to the side merged so far, the
-  zone tip with the partners merged before it (WO-join-1 "Receipts"); a merge with other paths left is Conflicted
-  with those only. cli's cut and `folder refresh --with` call it with the config's receipts (SPEC-cli 05).
+- `make_partner_merge_settling(git, zone_tip, partners, receipts) -> Settled<PartnerMerge>`, PartnerMerge being
+  `Merged(RequestBase{base, partners}) | Conflicted{zone, files}` (as built; ADR 0066): the zone tip merged with
+  each partner tip in turn (merge_tree with `--attr-source`, rules by path as in replay), then commit_tree with
+  parents the zone tip and the partners as given. Partners already in the zone are dropped; with none left the base
+  is the zone tip. Deterministic: the zone tip's author is M's author and committer, with its date, so a repeat
+  makes the same M. Each merge's conflicted receipt paths settle to the side merged so far, the zone tip with the
+  partners merged before it (WO-join-1 "Receipts"); a merge with other paths left is Conflicted with those only,
+  naming the partner zone and files, and makes nothing. Used by the cut (`ccwuji folder request --with`) and
+  `folder refresh --with`, which pass the config's receipts (SPEC-cli 05), and by join_on_base's moved case. Its
+  plain form is gone (as built), as the plain joins below are; this spec still calls the merge
+  make_partner_merge where it says what the merge does.
 - join_on_base, the join of a request made on a base, answers `Plain(JoinAnswer) | ZoneJoined{..} | Rebased{..,
   base} | PartnersConflicted{zone, files}`. Its public form is join_on_base_with_settling with no names (below).
-  The plain join_on_base, join_on_base_with, resolve_on_base and release_partners are join's own, each behind its
-  `_settling` form, the one public form (ADR 0066, "Twins, then one form"); this spec still calls each join by its
-  plain name where it says what the join does. No partners: today's join, as Plain. Zone and partners where
+  Each `_settling` form is the one form of its entry point (ADR 0066, "Twins, then one form"; as built): the
+  plain join_on_base, join_on_base_with, release_partners and make_partner_merge are gone, and resolve_on_base is
+  join's own, inside resolve_on_base_settling. This spec still calls each join by its plain name where it says what
+  the join does. No partners: today's join, as Plain. Zone and partners where
   M had them: M..tip replayed onto the zone tip, one op moving the zone and the request ref, no stop. Moved:
   M' made as above, M..tip replayed onto it, the request ref moved, the new base returned for the caller's record,
   stop. A conflict making M' is PartnersConflicted: a refusal, nothing moved, no paused state. A missing
