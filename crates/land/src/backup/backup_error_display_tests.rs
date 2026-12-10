@@ -1,6 +1,7 @@
 //! Display for BackupError: each test pins the whole Display text, in land's own words around the values the test
-//! passes, except: the Host arm is land's prefix, oplog's LockError text, then land's suffix; the Oplog arm is land's
-//! prefix then oplog's text; the Git arm is land's prefix then gitio's text.
+//! passes, except: the Host arm is land's prefix, oplog's LockError text, then land's suffix, and the Oplog arm is
+//! land's prefix then oplog's text, each with oplog's text interpolated, not pinned; the Git arm is land's prefix then
+//! gitio's text.
 
 use super::BackupError;
 use gitio::{GitError, PushRefusal};
@@ -112,13 +113,11 @@ fn intent_open_text_is_the_op_its_key_already_open_nothing_pushed_then_what_to_d
 }
 
 #[test]
-fn host_text_is_the_backup_prefix_cannot_read_host_name_reason_what_to_do_nothing_pushed_or_restored() {
+fn host_text_is_the_backup_prefix_then_oplogs_own_text_then_nothing_pushed_or_restored() {
+    let unknown = || LockError::HostUnknown("hostname failed".into());
     assert_eq!(
-        BackupError::Host(LockError::HostUnknown("hostname failed".into())).to_string(),
-        concat!(
-            "backup host name: cannot read this host's name: hostname failed; ",
-            "check that `hostname` runs on this machine; nothing was pushed or restored",
-        )
+        BackupError::Host(unknown()).to_string(),
+        format!("backup host name: {}; nothing was pushed or restored", unknown())
     );
 }
 
