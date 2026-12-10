@@ -14,10 +14,10 @@
       },
       "file": "jin.toml",
       "fresh": null,
-      "id": "testkit-unit",
+      "id": "testkit-zone",
       "ignore": [],
       "kind": "test",
-      "level": "unit",
+      "level": "zone",
       "limit_secs": null,
       "numbers": [],
       "outside": [],
@@ -40,9 +40,23 @@
         "GIT_COMMITTER_DATE",
         "cargo",
         "test",
+        "--no-fail-fast",
         "--manifest-path",
         "crates/testkit/Cargo.toml",
-        "--lib"
+        "--test",
+        "kill_gate",
+        "--test",
+        "path_first_call_kill_shim",
+        "--test",
+        "path_kill_shim",
+        "--test",
+        "path_shim",
+        "--test",
+        "raw_git",
+        "--test",
+        "read_git_path_verb_kill_count",
+        "--test",
+        "support"
       ],
       "runner": "cargo",
       "starts": null,
@@ -50,22 +64,22 @@
         "git"
       ]
     },
-    "definition_hash": "40bcbe6ea4d4ccef9a9fa7b51b6ef3d20db8e3040a62a9b33efb99c7e63fc43e",
-    "id": "testkit-unit",
+    "definition_hash": "fae99453082cd46383c3bf6aa05f1bb55e8df44ea187ea3abd85ffff72fa1a5c",
+    "id": "testkit-zone",
     "kind": "test",
-    "level": "unit"
+    "level": "zone"
   },
   "code": {
-    "after": "22c8dd1eeb3f4ca0b71f2f24d6e8ace45f0a0262d3ffae5226f12b44d8aa7b44",
-    "before": "22c8dd1eeb3f4ca0b71f2f24d6e8ace45f0a0262d3ffae5226f12b44d8aa7b44",
+    "after": "b81fc0b09a4aff1d4581139b31026e03230dbb0f1d1886f975cbb7e780614269",
+    "before": "b81fc0b09a4aff1d4581139b31026e03230dbb0f1d1886f975cbb7e780614269",
     "clean": true,
-    "commit": "5d1aede2420cd9acbe54fd0442e5a40400e3cb14",
+    "commit": "6ec5a33cb34f00fac81b63f3227f3cb34277ded9",
     "cover": "package",
     "files": {
       ".gitattributes": "bc119c1363e341913f66a5eb3029f8a8196e1ca4455daaf8aec92dc5d3836961",
       ".gitignore": "44fc927c9005ee6fdb01d5810d6703d2398b9af06b06814d204cc9483c6d2e64",
-      "Cargo.lock": "c0e94b3ae3e4c789832a474096449c3329cba0207c565863ecde6d03e3e785b0",
-      "Cargo.toml": "f9782a01405bdf33c18de418f4f4a35410c17dfd2b90c09a3548ee802b098eda",
+      "Cargo.lock": "0e4aa0b12a005bcf15171d96358bcfcdd5406582faff8805906c8818ddd5a891",
+      "Cargo.toml": "f977fc93e733bfd6e90cae871ca9f3daeac4d5a029cb7b6196124ef7fb219495",
       "LICENSE": "1d9affa4c6961df2353c4fe036bd66b1cd84640b4b21a252be91520d0fb91b64",
       "Makefile": "cd619e699d96ebfdaa0a6a949e2834f3ddd803bbfcd0ef0ec9e56dfa41d3e9fc",
       "crates/testkit/Cargo.toml": "c5cbe2fc399c3595760b4717014d56ef12fd49b74681767dafba32b39c73fc76",
@@ -109,10 +123,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "36b0da47436ee769",
+  "id": "7f3574b8346b3168",
   "log": {
-    "chars": 507,
-    "hash": "60cd4bf7ce0d73012195d462fdf25f53787be5d914bef8a7d013de19c4250339"
+    "chars": 3462,
+    "hash": "5e8995d9a5bcb345dd49ffa2d2d9b1910846f7b6eb8c378a28418ce8839692ab"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -122,22 +136,31 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "e076c5fe0b3864e86aa4cf2ac22224321b88b2dbfd5e52d08a0d16897d9aa724",
+  "signature": "db3a2e93a2fbb17781e1d814721708aefab2e91dbb41e7b4a91232ec63c2c7da",
   "tests": {
-    "earlier_list": "96c0f848be58375c",
+    "earlier_list": "dc99446863f17af4",
     "failed": 0,
     "failures": [],
-    "list": "96c0f848be58375c",
+    "list": "dc99446863f17af4",
     "missing": [],
-    "passed": 1,
-    "skipped": 0
+    "passed": 14,
+    "skipped": 7,
+    "skipped_names": [
+      "ordinary_worker",
+      "unarmed_worker",
+      "path_git_first_call_worker",
+      "path_git_verb_worker",
+      "path_git_worker",
+      "raw_git_output_shim_worker",
+      "child_worker"
+    ]
   },
   "time": {
-    "build_seconds": 0.76,
-    "cpu_seconds": 0.39,
+    "build_seconds": 0.1,
+    "cpu_seconds": 0.57,
     "load": null,
-    "started_ms": 1796851879077,
-    "wall_seconds": 4.535926375
+    "started_ms": 1796863421787,
+    "wall_seconds": 8.9169175
   },
   "tools": {
     "cargo": "1.100.1",

@@ -1,5 +1,5 @@
 //! peeled_tree: the tree a tree-ish id names, read from ccvcslib's question 59 (`tree_with_paths`) asked with no
-//! paths, for the ccvcslib questions that take only a tree id.
+//! paths, for the ccvcslib questions that take only a tree id and for Git::tree_of, which answers that tree.
 
 use crate::GitError;
 use ccvcslib::{Revision, TreeWithPathsOutcome, VcsError};

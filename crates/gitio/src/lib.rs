@@ -27,6 +27,7 @@ mod git_error_display;
 mod git_error_from_tree_entry_error;
 mod git_error_from_tree_with_paths_answer_error;
 mod git_error_from_vcs_error;
+mod git_error_is_killed_by_signal;
 mod git_error_is_unavailable;
 mod git_error_refusal;
 mod git_fetch_ref;
@@ -73,6 +74,7 @@ mod git_trailers;
 mod git_tree_entry;
 mod git_tree_entry_kind;
 mod git_tree_entry_typed;
+mod git_tree_of;
 mod git_tree_of_files;
 mod git_tree_with_blobs;
 mod git_tree_with_paths_answered;
@@ -220,6 +222,8 @@ mod git_error_from_tree_entry_error_tests;
 mod git_error_from_tree_with_paths_answer_error_tests;
 #[cfg(test)]
 mod git_error_from_vcs_error_tests;
+#[cfg(test)]
+mod git_error_is_killed_by_signal_tests;
 #[cfg(test)]
 mod git_error_is_unavailable_tests;
 #[cfg(test)]

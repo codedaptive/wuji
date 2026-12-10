@@ -8,7 +8,8 @@ pub struct GitError {
     /// The exit code; None when git was killed by a signal, did not start, or never ran.
     pub code: Option<i32>,
     /// What git wrote to stderr (lossy UTF-8), or ccvcslib's words when git said none (for example "not a revision
-    /// id"), then `git <args> was stopped by signal <n>` when a signal ended git; or the refusal's message.
+    /// id"), then (after `; ` when that text is not empty) `git <args> was stopped by signal <n>` when a signal ended
+    /// git, the tail `is_killed_by_signal` reads; or the refusal's message.
     pub stderr: String,
 }
 
