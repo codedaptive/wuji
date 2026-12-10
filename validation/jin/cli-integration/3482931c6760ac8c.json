@@ -1,5 +1,5 @@
 {
-  "build": "d123a7feefa20d8da623bf046d20f83c36f427f2",
+  "build": "07086e07443b3dbe0b6a05127b2bc46d15de3240",
   "check": {
     "definition": {
       "also": [],
@@ -57,10 +57,10 @@
     "level": "integration"
   },
   "code": {
-    "after": "9d84a7a30af55b0414821e701b7418597a3f8d031b73d57d2ac35b84484ad988",
-    "before": "9d84a7a30af55b0414821e701b7418597a3f8d031b73d57d2ac35b84484ad988",
+    "after": "96eed3d636bb11f463c45e5cd265fc992166ed185182b05815ff481b3a120b52",
+    "before": "96eed3d636bb11f463c45e5cd265fc992166ed185182b05815ff481b3a120b52",
     "clean": true,
-    "commit": "fc2158f9eb06e3a9b1af1e65d4e1fb0d3e447d11",
+    "commit": "006c2813ba0a129649b44fca190570f15aa9459d",
     "cover": "package",
     "files": {
       ".gitattributes": "bc119c1363e341913f66a5eb3029f8a8196e1ca4455daaf8aec92dc5d3836961",
@@ -4226,7 +4226,7 @@
       "crates/testkit/tests/support.rs": "b408031fe7baa4f705fc21ed03f2c773612eebd9964a5aaab98b9b4f81ed6f7a",
       "install.ps1": "6c63355c52ab82b0454edbcd1d4369796519b9270cc1f1c7bc2b0c0910e755d3",
       "install.sh": "67422a8b255e2e4b08fe647e9969c1c0891a94ae277ec613a3f0c927900f3ceb",
-      "llms.txt": "70496b918078a6c2dd59403e88a066e3a8eb558ef8e9d5190a15a5b4ba8dcdd0",
+      "llms.txt": "87913749f43fb22fc78a9811c97341abc22b0670c7dae3b9b1a58ca7e5a9f72d",
       "tao.toml": "b0a3a80788b402ad10b0668e2c78ddec06da25fb5c70a3a0a681a5ec0206f1d9"
     },
     "paths": [],
@@ -4237,10 +4237,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "f34c16a22df88b64",
+  "id": "3482931c6760ac8c",
   "log": {
     "chars": 13511,
-    "hash": "eb1a7cc3e7b0fe94b57a064ebe32a9046a153ae3b746f73e8bde28c05caa1599"
+    "hash": "8e428b8c2bb2d784333d0e0c777d96ae0d96f47f894d1c64582510403d82194c"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -4250,24 +4250,22 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "d1709c29c08fe1ca6bad7cf122ea53eaedb71aa56eed132b08f454d1e255ebae",
+  "signature": "39aa23da4df119fccaf784e59d9656cf57e8aa7cbf7f1f9d997565d5aa3ca944",
   "tests": {
-    "earlier_list": "3c9b113766e49134",
+    "earlier_list": "05121fb3fa834372",
     "failed": 0,
     "failures": [],
     "list": "05121fb3fa834372",
-    "missing": [
-      "undo_save_join_resolve::resolve_undo_store::a_repeat_undo_over_an_older_binarys_undo_state_refuses_and_puts_back_neither_the_paused_join_nor_the_store"
-    ],
+    "missing": [],
     "passed": 114,
     "skipped": 0
   },
   "time": {
-    "build_seconds": 4.85,
-    "cpu_seconds": 45.85,
+    "build_seconds": 6.46,
+    "cpu_seconds": 48.14,
     "load": null,
-    "started_ms": 1796908397228,
-    "wall_seconds": 79.54444725
+    "started_ms": 1796913488371,
+    "wall_seconds": 83.404275083
   },
   "tools": {
     "cargo": "1.100.1",
