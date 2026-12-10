@@ -440,9 +440,9 @@ reviewed squash commit is never rewritten.
 | `ccwuji withdraw <zone>` | Takes back a zone's squash before it lands |
 | `ccwuji would-merge <commit or change ID>` | Whether a squash would merge onto integration, without merging |
 | `ccwuji rereview <reviewed commit> <new commit>` | Only what changed since a reviewed squash; says when the new squash carries the same patch |
-| `ccwuji land <commit>` | Moves integration to the squash, or to a merge of integration and the squash |
+| `ccwuji land <commit> [--resolution <commit>]` | Moves integration to the squash, or to a merge of integration and the squash. With `--resolution`, a squash that conflicts lands on a commit that resolves only its conflicted files |
 | `ccwuji back-out` | Puts integration back on origin after a failed test |
-| `ccwuji publish [--no-push] [--catch-up]` | Pushes integration to the remote's origin, then moves the local origin. With `--no-push` it moves the local origin only. A remote behind the local origin or diverged from it is refused with nothing moved; `--catch-up` pushes a remote that is behind |
+| `ccwuji publish [--no-push] [--catch-up]` | Pushes integration to the remote's origin, then moves the local origin. With `--no-push` it moves the local origin only. A remote behind the local origin or diverged from it is refused with nothing moved; `--catch-up` pushes a remote that is behind. It names each change that landed on a resolution |
 | `ccwuji after-publish <zone> [--move <zone>]...` | Brings the published zone, and each zone named with `--move`, onto the new origin |
 | `ccwuji join --with <zone>\|<zone>/<request>...` | Run by the harness in a request folder: joins the request with the partners it names, for a landing set |
 | `ccwuji publish-hotfix <commit> [--no-push]` | Publishes one fix whose only parent is origin's tip, proven by the rule's `hotfix` list, outside the landing; a landing in flight stays |
@@ -460,7 +460,7 @@ reviewed squash commit is never rewritten.
 | `ccwuji disk` | What each folder, the object store and the refs cost on disk, and which folders hold unsaved or unjoined work |
 | `ccwuji sweep [--idle-days <n>] [--ref <full ref name>]...` | Deletes what finished requests and removed zones leave behind |
 | `ccwuji backup`, `ccwuji restore-backup <host>` | Mirrors a machine's in-flight branches, snapshots and squashes to the remote, and brings them back |
-| `ccwuji bisect <last pass> <failed> --timeout <seconds> -- <command>...` | Names the landing that broke a test, running your command at each step in a throwaway worktree |
+| `ccwuji bisect <last pass> <failed> --timeout <seconds> -- <command>...` | Names the landing that broke a test, running your command at each step in a throwaway worktree, and the resolution it landed on, if any |
 
 ### Output and exit codes
 
