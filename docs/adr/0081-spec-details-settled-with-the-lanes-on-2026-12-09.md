@@ -77,3 +77,8 @@
   that resolve back, so one refusal serves both, RecordedStateCorrupt, with a text that names no cause. join's
   pre-check decodes every recorded value, so cli refuses before its snapshot and op. A new variant would only widen
   every match on join's error for an answer cli gives alike.
+  - Its next sends the agent to the zone's coordinator, as an evidence record in the way does. A bad value in the
+    op log is not the agent's to mend, and neither a repeat nor new work clears it. "ccwuji undo" would refuse
+    again forever. "Change the files, save, join", as for a resolve recorded before the paused join was, would
+    work around a value nothing in Wuji should ever write, and nobody who can look into it would hear of it. The
+    coordinator decides whether the op must still be undone.

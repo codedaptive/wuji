@@ -237,15 +237,19 @@ stops after a rebase.
   Settled<PartnerMerge>` (as built), settles each merge's conflicted receipt paths to the side merged so far, the
   zone tip with the partners merged before it (WO-join-1 "Receipts"); a merge with other paths left is Conflicted
   with those only. cli's cut and `folder refresh --with` call it with the config's receipts (SPEC-cli 05).
-- `join_on_base(git, folder, zone, request_ref, &RequestBase, actor) -> Plain(JoinAnswer) | ZoneJoined{..} |
-  Rebased{.., base} | PartnersConflicted{zone, files}`. No partners: today's join, as Plain. Zone and partners where
+- join_on_base, the join of a request made on a base, answers `Plain(JoinAnswer) | ZoneJoined{..} | Rebased{..,
+  base} | PartnersConflicted{zone, files}`. Its public form is join_on_base_with_settling with no names (below).
+  The plain join_on_base, join_on_base_with, resolve_on_base and release_partners are join's own, each behind its
+  `_settling` form, the one public form (ADR 0066, "Twins, then one form"); this spec still calls each join by its
+  plain name where it says what the join does. No partners: today's join, as Plain. Zone and partners where
   M had them: M..tip replayed onto the zone tip, one op moving the zone and the request ref, no stop. Moved:
   M' made as above, M..tip replayed onto it, the request ref moved, the new base returned for the caller's record,
   stop. A conflict making M' is PartnersConflicted: a refusal, nothing moved, no paused state. A missing
   partner ref is JoinRunError::ZoneMissing.
 - A replay conflict pauses as WO-join-3. The paused state (wuji-join.json) gains optional `base` and `partners`
-  keys, absent for a plain join, so resolve hands the caller the request's new base. `resolve_on_base` returns it
-  with Rebased. In the unchanged case the base after the resolve is {zone tip, no partners}: the request's commits now
+  keys, absent for a plain join, so resolve hands the caller the request's new base.
+  `resolve_on_base_settling(git, folder, tree, actor, receipts) -> Settled<(JoinAnswer, Option<RequestBase>)>` (as
+  built) returns it with Rebased. In the unchanged case the base after the resolve is {zone tip, no partners}: the request's commits now
   sit on the zone tip without the partners' content, and the folder moves there with them, so it holds
   no partner files.
 - **A partner is a zone, or one open request of a zone** (ADR 0047). Partner, and RequestBase's partners, carry an
@@ -269,12 +273,12 @@ stops after a rebase.
   partner. A missing partner zone ref is still JoinRunError::ZoneMissing. Each request partner read as its zone's tip
   is answered beside the answer, as `as_zone` [{zone, request, why}], so the cli can say so. The paused state and the
   op values (WO-join-7) keep each partner's `request`.
-- **`join_on_base_with(git, folder, zone, request_ref, &RequestBase, names, actor)`** (ADR 0047), beside
-  join_on_base. `names` are the partners this join merges with, each `{zone, request: Option}`, in order; the
+- **`join_on_base_with_settling(git, folder, zone, request_ref, &RequestBase, names, actor, receipts) ->
+  Settled<BaseJoinWith>`** (ADR 0047, ADR 0066; as built), beside join_on_base. `names` are the partners this join merges with, each `{zone, request: Option}`, in order; the
   harness passes them, so a member can read a partner's request that opened after its own cut. Empty `names` mean
   the record's own partners, in the record's order, each read as a named one is, so join_on_base_with with none is
   join_on_base. An empty list never asks for a join without them: each is kept or dropped by the rules below, as a
-  named one is. The harness takes a request off its partners with release_partners (WO-join-9).
+  named one is. The harness takes a request off its partners with release_partners_settling (WO-join-9).
   - Each side is read by the rule above. A partner whose side the zone already holds is dropped, as
     make_partner_merge drops one.
   - The rest are compared with the record's partners by name, order and side. All the same, with the zone unmoved,
@@ -292,10 +296,11 @@ stops after a rebase.
     Option<String>}`: here `as_zone` is the why alone, one string, Some when the side is the zone's tip in place of
     the request's. It is not BaseJoinWith's `as_zone` below, a list of AsZone {zone, request, why}, one for each
     partner so read; both keep their names as built. status's `partner_moved` and the cut call it.
-  - join_on_base_with answers `BaseJoinWith {answer: BaseJoinAnswer, as_zone: Vec<AsZone {zone, request, why}>}`.
+  - join_on_base_with answers `BaseJoinWith {answer: BaseJoinAnswer, as_zone: Vec<AsZone {zone, request, why}>}`,
+    inside the settling form's `Settled`.
     join_on_base and make_partner_merge keep their answers; make_partner_merge reads no side, so the cut takes
-    as_zone from partner_side. cli calls join_on_base_with whenever the record has partners or `--with` is given,
-    with the record's names when there is no `--with`.
+    as_zone from partner_side. cli calls join_on_base_with_settling whenever the record has partners or `--with` is
+    given, with the record's names when there is no `--with`.
 
 ## WO-join-7: ops record the request base
 The cli rewrites the folder record's `base` (the join boundary) after a join or resolve that replays the
@@ -321,7 +326,7 @@ request, and must finish or undo that rewrite after a kill (SPEC-cli 03). So joi
   - NotRecorded: another kind, or an op lacking either value (ops older than this). NotRecorded is never an error.
   - Unreadable: a value that does not decode. Its reason starts with the key.
   - Any phase is read. An undo leaves the undone op's values in the log, so `before` stays readable.
-- **`resolve_on_base` answers the base after beside every Rebased:** the state's base, or `{onto tip, []}` for a
+- **`resolve_on_base_settling` answers the base after beside every Rebased:** the state's base, or `{onto tip, []}` for a
   plain pause. Before this change a plain Rebased answered None. Every other answer is still None.
 - **`wuji-join.json` may carry `base_before` and `partners_before`,** after `base`/`partners`. They are written
   only when set, so older states read unchanged.
@@ -337,9 +342,9 @@ request, and must finish or undo that rewrite after a kill (SPEC-cli 03). So joi
 ## WO-join-9: a request released from its partners (ADR 0047)
 When a set ends, or drops a zone, the harness takes each open request of that zone off its partners, so its next
 join is a plain one and carries no partner's work onto the zone.
-- `release_partners(git, zone, request_ref, &RequestBase, actor) -> Released{from, to, base} | NotOnPartners |
-  Conflicted{files}`. The caller holds `join-<zone>`, has run recover, has finished any pending folder move, and has
-  saved the folder's work, so every edit is in a commit.
+- `release_partners_settling(git, zone, request_ref, &RequestBase, actor, receipts) -> Settled<Released{from, to,
+  base} | NotOnPartners | Conflicted{files}>` (as built; ADR 0066). The caller holds `join-<zone>`, has run
+  recover, has finished any pending folder move, and has saved the folder's work, so every edit is in a commit.
   - No partners: NotOnPartners, nothing read or moved.
   - Otherwise the zone side is Z, the base's first parent: the zone commit its merge was made on
     (make_partner_merge's first parent). The request's own commits (base..request tip) are replayed onto Z, as
