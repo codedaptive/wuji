@@ -194,10 +194,13 @@ stops after a rebase.
       back already; a key holding anything else was written since and is left, and named in the answer. A second
       call finds every key already back and changes nothing. A record with no such values (a resolve before this
       change, or a join whose resolves recorded nothing) puts nothing back.
-    - RecordedStateCorrupt is one refusal for any value an op recorded that does not decode: the paused join's state
-      that restore_join_state reads, or a `resolution` value that put_back_resolutions reads. So its text names
-      neither the cause nor a next step: `the values op <op_id> recorded cannot be read back: <reason>; nothing was
-      written`. The caller gives the next (SPEC-cli 04).
+    - RecordedStateCorrupt is one refusal for any value an op recorded that cannot be read back as that op's: one
+      that does not decode, the paused join's state that restore_join_state reads or a `resolution` value that
+      put_back_resolutions reads; or a recorded state that decodes but does not fit its op (as built,
+      recorded_join_state): `rebased_to` or `folder_tree` set, `resolutions` present, `request_ref` not the op's
+      moved ref, or the op's old value for that ref not the state's `request_tip`. So its own words name neither a
+      cause nor a next step, and `<reason>` says which it was: `the values op <op_id> recorded cannot be read back:
+      <reason>; nothing was written`. The caller gives the next (SPEC-cli 04).
     - `check_restore_join_state(git, folder, op)` (as built), which cli runs before undo's snapshot and op, gives
       the refusals restore_join_state and put_back_resolutions would give from the record and the state file. It
       writes nothing and reads no ref. It decodes every `resolution` value with the recorded state, so an
