@@ -28,9 +28,12 @@ attempt folder: status runs once its progress read knows attempts: it reports at
 saved state, and its `next:` never names join or resolve (refused there): save when unsaved, "make your change,
 then ccwuji save" when it has no work yet, otherwise "wait for the harness to keep or drop the attempts". need
 stays refused in an attempt folder (exit 3): keep carries only the attempt's commits, not needed paths.
-In a zone folder holding a paused zone replay (06, ADR 0079), status also prints the paused replay: the commit
-that conflicted, the origin it replays onto and the conflicted files, with `next: ccwuji resolve`. JSON `paused`
-{commit, onto, files}, null when there is none.
+In a zone folder (01: status and resolve are the agent verbs that run there; ADR 0079), status reports only the zone
+replay paused there, exit 0 either way (as built). Paused (06): outcome `paused`, the line `paused replay of zone
+<z>: <commit> conflicted replaying onto origin <onto>`, each conflicted file, `next: ccwuji resolve`. None: outcome
+`not-paused`, the line `zone folder of zone <z>: no paused replay`, `next: nothing to resolve here`. JSON `zone`, and
+`paused` {commit, onto, files}, null when there is none. A pause file Wuji cannot read is a failure (exit 5) naming
+it and why.
 
 ## ccwuji save "<sentence>"
 - First, a pending folder move (a join-rebase's, an undo's, an absorb's or a keep's) is finished, as join does; a refused

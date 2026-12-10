@@ -101,7 +101,10 @@
   names the join's partners, never its own folder, zone or request (03; ADR 0047).
 - Actor: for agent verbs, `<zone>/<request>` from the record; for other verbs `--actor`, required, except
   `ccwuji guard-hook`: git runs it with git's own arguments, it moves nothing and records no op, so it takes no
-  `--actor` (WO-cli-6). `--actor` on an agent verb is exit 2. An agent verb run in a zone folder is refused (exit 3), naming the folder's kind.
+  `--actor` (WO-cli-6). `--actor` on an agent verb is exit 2. An agent verb run in a zone folder is refused (exit 3),
+  naming the folder's kind, except status and resolve, which serve a zone replay paused there (02, 03; ADR 0079).
+  A zone folder names no request to act as, so resolve there takes `--actor`, required as on a harness verb; status
+  there records no op and takes none (exit 2, as on any agent verb).
   `ccwuji log` and `ccwuji stats` are also excepted: they only read and record no op, so they take no actor of their
   own (log takes `--actor` as a filter; WO-cli-5). The rename's refs op, run before every verb that reads the
   store, records the actor `ccwuji` whatever the verb (SPEC-oplog, "The rename's move", step 3).
@@ -115,6 +118,9 @@
 
 ## Output
 - Plain text: what happened, then where things stand; the last line is always `next: <one step>`.
+- A next that names a verb requiring `--actor` (Folder context, "Actor") prints it with `--actor <name>`, for the
+  reader to fill in, so the step runs as written (as built). This spec writes such nexts without it, as `ccwuji
+  folder remove <path> --drop` (05) or `ccwuji resolve in <folder>` (03, 06), and the printed next adds it.
 - `--json`: one object {verb, ok, outcome, next, ...} with full commit ids and change IDs; nothing else on stdout.
 - A refusal says why, who owns the thing, and what to do (`next:`), in both forms.
 - A commit hook's refusal (gitio's `HookedCommitRefusal`: save, the save `ccwuji join` makes, squash, commit-files) is

@@ -128,6 +128,9 @@
     tree the tip's, not on a partner merge), the cli writes its pause there (land pause_zone_replay), under the
     `join-<z>` it holds. It prints `zone <z> left in place: its replay onto origin conflicted at <commit>; paused in
     <folder>`, then the files, next `ccwuji resolve in <folder>`, owner the zone's coordinator.
+  - A pause write that fails (pause_zone_replay's error; as built): the zone's lines as before, then `zone <z> not
+    paused: <why>`. The exit is 5, outcome `pause-failed` (a failed folder's `folder-failed` comes first), owner the
+    zone's coordinator, next `fix why zone <z> was not paused, then ccwuji after-publish --move <z>`.
   - A zone with no zone folder, or one not at the tip: listed with its files as before. Its next is `ccwuji folder
     zone <z> <path>` or `ccwuji folder refresh <folder>`, then `ccwuji after-publish --move <z>`.
   - A zone left in place is no refusal: the exit stays 0 for both. JSON `paused` lists [{zone, folder, commit}].
@@ -137,7 +140,12 @@
   - While a zone is paused, every verb whose op would move `zone/<z>` refuses, exit 3, nothing changed, next
     `ccwuji resolve in <folder>`. That covers join into it (03), commit-files in its folder, its squash and `squash
     --fix`, and undo or restore of a zone op. Only resolve in its folder moves it (03). Each verb checks while it
-    holds `join-<z>`, taken after `land` where the verb takes `land`, as `squash --fix` takes them.
+    holds `join-<z>`, taken after `land` where the verb takes `land`, as `squash --fix` takes them. So a plain
+    `ccwuji squash` takes `join-<z>` after `land` too (as built).
+  - The refusal (as built): outcome `zone-paused`, the line `zone <z> is paused in <folder>: after-publish left its
+    replay onto origin conflicted`, then the verb's own `nothing was ...` line (`nothing was joined`, `nothing was
+    squashed`, `nothing was undone`, `nothing was restored`), owner the zone's coordinator, JSON `paused_folder`.
+    restore refuses a `refs/heads/zone/<z>` of a paused zone before it moves any ref or folder.
 - A zone folder on a partner merge (its record's `merge`, SPEC-folders WO-folders-9; ADR 0047) is left where it
   is: one line `left <path>: on a partner merge for a run; ccwuji folder refresh brings it to the tip`, JSON
   `on_merge` [path]. It is no refusal and does not change the exit code: its plain refresh brings it to the new tip.

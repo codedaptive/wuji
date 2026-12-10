@@ -96,18 +96,31 @@
     reason says, then ccwuji resolve`;
   - a state file join did not write, which is kept: `next: mend or remove that file by hand, then ccwuji join`.
 - No paused join: exit 0, says there is nothing to resolve, `next: ccwuji join`.
-- **In a zone folder** (ADR 0079): resolve settles the zone's paused replay with land resolve_zone_replay (SPEC-land
-  05), under `join-<z>` after recover. The zone's coordinator owns it. The cli passes the folder's tree as snapshot
-  builds it (folder_saved_state's `tree`; no snapshot ref is written, as a zone folder has no saved state), the
-  config's receipts and the zone's open requests.
+- **In a zone folder** (ADR 0079): `ccwuji resolve --actor <name>` (01) settles the zone's paused replay with land
+  resolve_zone_replay (SPEC-land 05), under `join-<z>` after recover. The zone's coordinator owns it. The cli passes
+  the folder's tree as snapshot builds it (folder_saved_state's `tree`; no snapshot ref is written, as a zone folder
+  has no saved state), the config's receipts and the zone's open requests.
   - The first run and a next run with markers left (StillMarked) answer as a request's do, owned by the zone's
-    coordinator, as is every refusal below. A conflicted path outside the folder's cone is widened into it at the
-    first run, as `ccwuji folder widen` widens.
+    coordinator, as is every refusal below. The first run widens into the folder's cone each conflicted path outside
+    it that the zone's tip holds, as `ccwuji folder widen` widens. A conflicted path the tip lacks (the zone deleted
+    it, in a delete/modify conflict) is not widened, since widen refuses a path its commit lacks; land writes it as a
+    new file, which no skip-worktree entry hides (as built, ADR 0081).
   - Conflicted again on a later commit: exit 1, the files, `next: fix the files, then ccwuji resolve`.
-  - Clean: the zone has moved onto origin. The zone folder moves from folder_tree to the new tip, by 06's zone
-    folder move; a refused move keeps the zone's move and exits 3 as 06 says. The answer lists the settled paths
-    and the requests that rebase at their next join. Exit 0, the line `zone <zone> is on origin <id>; the next
-    after-publish moves it on`, `next: ccwuji status`.
+  - Clean: the zone has moved onto origin. The answer lists the settled paths and the requests that rebase at their
+    next join, then the line `zone <zone> is on origin <id>; the next after-publish moves it on`. The zone folder
+    moves from folder_tree to the new tip, by 06's zone folder move:
+    - Its index is set to folder_tree first, files untouched, as a request's resolve passes folder_tree as the
+      index tree (ADR 0081). Staged changes in the zone folder are unstaged by it, their contents kept. A file whose
+      edit is in the way refuses the move as 06 says. Moved, or already at the tip: exit 0, `next: ccwuji status`.
+    - Refused: exit 3, outcome `folder-not-moved`, the zone's move kept. The cli sets the index back to the zone's
+      old tip, a value the zone has held, so `ccwuji folder refresh <folder>` finds the folder. The next is 06's
+      for the refusal, then that refresh, and adds `(the resolution stays in zone/<zone>'s history, which ends at
+      <new>)`. So putting a resolved file back to its index copy for the refresh loses nothing.
+    - Failed: exit 5, outcome `folder-failed`, the zone's move kept, the line naming where the index stands. A
+      failure can leave the index off the zone's old tip: at folder_tree, or as the first run left it. So the next
+      is `git restore --staged --source=<old> -- <paths>`, where the paths are every conflicted path of every round
+      (the pause's `files` and `resolved`). That puts the index at the old tip's tree, files and skip-worktree bits
+      untouched. Then `ccwuji folder refresh <folder>` (ADR 0081).
   - StateStale (the zone branch moved, or a record the pause deletes changed, since the pause): exit 3, naming the
     ref and both values, the state kept, `next: remove <state> by hand, then ccwuji after-publish --move <zone>`.
     No paused replay: as a request folder's, with `next: ccwuji status`.

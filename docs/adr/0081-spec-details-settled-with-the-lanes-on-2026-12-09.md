@@ -1,11 +1,12 @@
 # 0081: spec details settled with the lanes on 2026-12-09
 
 - Date: 2026-12-09
-- Decided by: Designer-Wuji, 2026-12-09, from the folders and land lanes' picks while building ADR 0074 and
+- Decided by: Designer-Wuji, 2026-12-09, from the folders, land and cli lanes' picks while building ADR 0074 and
   ADR 0079, with the orchestrator's correction on the held folder's next step. Bob is away; each detail stays inside
   his rulings for those two ADRs and adds no capability.
 - Spec changed: SPEC-folders WO-folders-8 (sweep_refs' `held`); SPEC-cli 05 (sweep's held line); SPEC-land 05 (the
-  zone pause and its resolve); SPEC-cli 03 (the zone resolve's errors).
+  zone pause and its resolve); SPEC-cli 03 (the zone resolve's errors); SPEC-cli 01 to 06 (cli's zone pause as
+  built, and the four points below).
 
 ## Why
 - **A gone folder whose commit gitio cannot read is held, not swept and not a failed sweep** (refines ADR 0074).
@@ -35,3 +36,17 @@
     cli answers each one as a request's resolve answers the error it wraps. Only the answers a zone has that a
     request lacks get lines of their own. Their next steps lead back to after-publish, which replays the zone again
     once its pause is gone.
+- **cli's zone pause, four points settled from its build.**
+  - A printed next carries `--actor <name>` wherever its verb requires one. Without it the step is a usage error,
+    and a next must be a step one can run (ADR 0017). cli already prints them so. The spec keeps writing the short
+    form, and SPEC-cli 01 says once that the printed next adds it.
+  - The zone resolve's first run widens only the conflicted paths the zone's tip holds. Widen refuses a path its
+    commit lacks. A path the tip lacks has no skip-worktree entry to hide it, so land's written file is in plain
+    view without widening.
+  - The resolved zone folder's index is set to folder_tree before its move, files untouched, as a request's resolve
+    passes folder_tree as the index tree. Staging in a zone folder carries no meaning a move must keep; the contents
+    stay, and an edit in the way still refuses the move.
+  - When the move fails and the index may be off the zone's old tip, the next restores the index at every
+    conflicted path from that tip, files untouched (`git restore --staged --source=<old>`, checked on git 2.56 to
+    keep skip-worktree bits), then refresh. Refresh finds a zone folder only at a value the zone has held, and
+    without this step it could not finish.
