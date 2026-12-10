@@ -52,6 +52,7 @@ fn killed_inside_the_push_the_landing_status_names_the_open_intent() {
             squash: squash.commit.clone(),
             origin_at_start: fx.base.clone(),
             integration: squash.commit.clone(),
+            resolution: None,
             open_push: Some(OpenPushIntent { op_id: op_id.clone() }),
         })
     );
@@ -77,6 +78,7 @@ fn with_no_publish_in_progress_the_landing_status_carries_no_intent() {
             squash: squash.commit.clone(),
             origin_at_start: fx.base.clone(),
             integration: squash.commit.clone(),
+            resolution: None,
             open_push: None,
         })
     );

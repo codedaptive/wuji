@@ -5,12 +5,13 @@
 //! through commit_files_with_commit_hooks and publish_with_push_judged_recorded.
 //! Why a strict reader of two layouts, not a general JSON parser: only encode_landing_state writes this file (the
 //! one-landing form is read as a batch of one, so a state in that layout, from a landing in flight across an upgrade,
-//! finishes), so text in any other layout is not a landing state, and land_batch_with, back_out and publish_with_gate
+//! finishes), so text in any other layout is not a landing state, and land_batch_with_target, back_out and publish_with_gate
 //! must not act on it. Strings are read by oplog's parse_json_string, which takes every JSON escape.
 
-use crate::landing::{LandingMember, LandingState};
+use crate::landing::{LandingMember, LandingState, Resolution};
 use gitio::Oid;
 use oplog::{parse_json_string, ChangeId, JsonError};
+use std::path::PathBuf;
 
 /// How the batch form starts; text starting any other way is read in the one-landing form.
 const BATCH: &str = "{\"origin_at_start\":";
@@ -18,6 +19,8 @@ const BATCH: &str = "{\"origin_at_start\":";
 /// Reads exactly the layout encode_landing_state writes: one JSON object with no whitespace, origin_at_start, then
 /// `landings` with at least one member (keys change_id, zone, squash, integration), the last member the newest; or
 /// the one-landing form, its keys change_id, zone, squash, origin_at_start, integration, read as a batch of one.
+/// Either form: a member may follow its integration with resolution (an id) and resolved (an array of strings, read
+/// as paths in order), the two together.
 /// Either form: pending last and only when present, and at most one trailing newline. Strings may hold any JSON
 /// escape; change_id must be a change ID and the ids object ids. Anything else is refused with the reason and the
 /// byte it was found at.
@@ -64,7 +67,8 @@ fn member(body: &str, at: usize) -> Result<(LandingMember, usize), String> {
     let (zone, at) = string(body, key(body, at, "zone")?)?;
     let (squash, at) = id(body, key(body, at, "squash")?)?;
     let (integration, at) = id(body, key(body, at, "integration")?)?;
-    Ok((LandingMember { change_id, zone, squash, integration }, literal(body, at, "}")?))
+    let (resolution, at) = resolution(body, at)?;
+    Ok((LandingMember { change_id, zone, squash, integration, resolution }, literal(body, at, "}")?))
 }
 
 /// The one-landing form up to its integration, as a batch of one.
@@ -74,7 +78,24 @@ fn one_landing(body: &str) -> Result<Parsed, String> {
     let (squash, at) = id(body, key(body, at, "squash")?)?;
     let (origin_at_start, at) = id(body, key(body, at, "origin_at_start")?)?;
     let (integration, at) = id(body, key(body, at, "integration")?)?;
-    Ok((origin_at_start, Vec::new(), LandingMember { change_id, zone, squash, integration }, at))
+    let (resolution, at) = resolution(body, at)?;
+    Ok((origin_at_start, Vec::new(), LandingMember { change_id, zone, squash, integration, resolution }, at))
+}
+
+/// After a member's integration: `,"resolution":<id>,"resolved":[<string>,...]` as Some, nothing as None.
+fn resolution(body: &str, at: usize) -> Result<(Option<Resolution>, usize), String> {
+    if !body.get(at..).is_some_and(|rest| rest.starts_with(",\"resolution\":")) {
+        return Ok((None, at));
+    }
+    let (commit, at) = id(body, key(body, at, "resolution")?)?;
+    let mut at = literal(body, key(body, at, "resolved")?, "[")?;
+    let mut paths = Vec::new();
+    while !body.get(at..).is_some_and(|rest| rest.starts_with(']')) {
+        let (path, next) = string(body, if paths.is_empty() { at } else { literal(body, at, ",")? })?;
+        paths.push(PathBuf::from(path));
+        at = next;
+    }
+    Ok((Some(Resolution { commit, paths }), at + 1))
 }
 
 /// The index after `lit`, which must start at byte `at`.

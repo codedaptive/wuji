@@ -31,6 +31,7 @@ fn batch(origin_at_start: &str, members: &[(&str, &str, &str)]) -> Option<Landin
             zone: "land".to_string(),
             squash: oid(squash),
             integration: oid(integration),
+            resolution: None,
         })
         .collect();
     let newest = members.pop().unwrap();

@@ -12,6 +12,7 @@ fn member(zone: &str, id: &str, hex: char) -> LandingMember {
         zone: zone.to_string(),
         squash: Oid::parse(&hex.to_string().repeat(40)).unwrap(),
         integration: Oid::parse(&hex.to_string().repeat(40)).unwrap(),
+        resolution: None,
     }
 }
 

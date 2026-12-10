@@ -20,7 +20,10 @@ fn step_answers() {
         (
             "conflicted at step 2 breaks",
             2,
-            LandingTarget::Conflicted(vec![PathBuf::from("src/b.rs"), PathBuf::from("a.txt")]),
+            LandingTarget::Conflicted {
+                tree: oid("3333333333333333333333333333333333333333"),
+                files: vec![PathBuf::from("src/b.rs"), PathBuf::from("a.txt")],
+            },
             ControlFlow::Break(WouldMergeWith::Conflicted {
                 step: 2,
                 commit: oid(squash),

@@ -21,6 +21,7 @@ fn member(zone: &str, integration: &str) -> LandingMember {
         zone: zone.to_string(),
         squash: oid("4444444444444444444444444444444444444444"),
         integration: oid(integration),
+        resolution: None,
     }
 }
 

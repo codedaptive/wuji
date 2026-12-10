@@ -26,6 +26,7 @@ fn state(integration: &str, pending: Option<&str>) -> LandingState {
             zone: "land".to_string(),
             squash: oid("4444444444444444444444444444444444444444"),
             integration: oid(integration),
+            resolution: None,
         },
         pending: pending.map(oid),
     }

@@ -15,9 +15,9 @@ use join::{settle_receipts, Receipts, Settled};
 /// the squash is merged into `integration`, with `integration` as the attribute source (checked to exist first), and
 /// settle_receipts takes each conflicted path `receipts` matches from `integration`'s side; `settled` names those
 /// paths. The settled merge decides: clean, a commit of the merged tree with parents `[integration, squash]` and
-/// the landing message naming the change ID and `zone`; conflicted, the files left, and no commit and no ref are
-/// written (git's merge-tree and the settling still write tree objects). The squash commit is never rewritten. A
-/// settle refusal is Git (git_error_from_join).
+/// the landing message naming the change ID and `zone`; conflicted, the settled conflicted tree and the files left,
+/// and no commit and no ref are written (git's merge-tree and the settling still write tree objects). The squash
+/// commit is never rewritten. A settle refusal is Git (git_error_from_join).
 pub(crate) fn make_landing_target(
     git: &Git,
     integration: &Oid,
@@ -35,8 +35,8 @@ pub(crate) fn make_landing_target(
         settle_receipts(git, integration, outcome, receipts).map_err(|e| LandError::Git(git_error_from_join(e)))?;
     let tree = match outcome {
         MergeTreeOutcome::Clean(tree) => tree,
-        MergeTreeOutcome::Conflicted { files, .. } => {
-            return Ok(Settled { answer: LandingTarget::Conflicted(files), settled })
+        MergeTreeOutcome::Conflicted { tree, files } => {
+            return Ok(Settled { answer: LandingTarget::Conflicted { tree, files }, settled })
         }
     };
     let message = landing_message(&squash.change_id, zone);

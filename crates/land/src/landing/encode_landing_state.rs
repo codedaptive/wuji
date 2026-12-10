@@ -12,7 +12,9 @@ use std::fmt::Write;
 /// form (keys change_id, zone, squash, origin_at_start, integration), byte for byte the layout written before
 /// batches, so older readers see no change. Two or more members are written in the batch form:
 /// origin_at_start, then `landings`, an array of every member in landing order (each an object with keys
-/// change_id, zone, squash, integration).
+/// change_id, zone, squash, integration). A member that landed on a resolution adds resolution (its commit as hex)
+/// and resolved (its paths as an array of JSON strings, `[]` when empty) right after its integration; a member
+/// without one writes neither key, so its text is the same as a plain landing's.
 pub(crate) fn encode_landing_state(state: &LandingState) -> String {
     // Writing to a String cannot fail. Ids are hex, so they need no escaping.
     let mut out = if state.earlier.is_empty() { one_landing(state) } else { batch(state) };
@@ -32,6 +34,7 @@ fn one_landing(state: &LandingState) -> String {
         ",\"squash\":\"{}\",\"origin_at_start\":\"{}\",\"integration\":\"{}\"",
         state.newest.squash, state.origin_at_start, state.newest.integration
     );
+    resolution(&mut out, &state.newest);
     out
 }
 
@@ -44,7 +47,9 @@ fn batch(state: &LandingState) -> String {
         }
         out.push('{');
         names(&mut out, member);
-        let _ = write!(out, ",\"squash\":\"{}\",\"integration\":\"{}\"}}", member.squash, member.integration);
+        let _ = write!(out, ",\"squash\":\"{}\",\"integration\":\"{}\"", member.squash, member.integration);
+        resolution(&mut out, member);
+        out.push('}');
     }
     out.push(']');
     out
@@ -56,4 +61,18 @@ fn names(out: &mut String, member: &LandingMember) {
     write_json_string(out, member.change_id.as_str());
     out.push_str(",\"zone\":");
     write_json_string(out, &member.zone);
+}
+
+/// `,"resolution":"<hex>","resolved":[<json>,...]` for a member that landed on a resolution, else nothing. A path is
+/// written as the JSON string of its text, lossy where it is not UTF-8.
+fn resolution(out: &mut String, member: &LandingMember) {
+    let Some(resolution) = &member.resolution else { return };
+    let _ = write!(out, ",\"resolution\":\"{}\",\"resolved\":[", resolution.commit);
+    for (index, path) in resolution.paths.iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        write_json_string(out, &path.to_string_lossy());
+    }
+    out.push(']');
 }

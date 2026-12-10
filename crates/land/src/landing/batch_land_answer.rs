@@ -8,7 +8,7 @@ use std::path::PathBuf;
 
 /// Landed: integration is at `integration` (the squash commit for a fast-forward, else the merge commit), moved by
 /// this call or by an earlier one this call repeats. Conflicted: the squash does not merge into integration; these
-/// files conflict, integration was not moved, and the next step is back to the zone. Busy: another batch is in
+/// files conflict, integration was not moved, and the next step is back to the zone, or a landing on a resolution where the caller's rule allows one. Busy: another batch is in
 /// flight, its newest member having this change ID; integration was not moved. ZoneInBatch: a member of the batch
 /// already holds this squash's zone, and `change_id` is that member's; nothing was written.
 #[derive(Clone, Debug, PartialEq, Eq)]

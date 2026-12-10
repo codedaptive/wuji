@@ -5,7 +5,7 @@
 //! its update-ref, with their worker), hooks (a merge landing runs no commit hooks) and evidence
 //! (land_batch_checked_settling refused without the rule's evidence, landed with it, with no rule and with an empty
 //! rule), each case in its own throwaway repository; plain_git is the fixture's plain git. receipts checks receipt
-//! settlement on a merge landing; kills runs on unix only.
+//! settlement on a merge landing; resolution covers resolved landings (land_batch_checked_with_resolution) and recovery; kills runs on unix only.
 
 #[path = "landing_zit/batch.rs"]
 mod batch;
@@ -25,6 +25,8 @@ mod kills;
 mod landing;
 #[path = "landing_zit/receipts.rs"]
 mod receipts;
+#[path = "landing_zit/resolution.rs"]
+mod resolution;
 #[path = "support/plain_git/mod.rs"]
 mod plain_git;
 #[path = "support/require_none.rs"]

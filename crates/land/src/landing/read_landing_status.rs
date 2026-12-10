@@ -9,10 +9,10 @@ use crate::squash::LandRefs;
 use gitio::Git;
 
 /// No landing state is None. Otherwise the state as read_resolved_landing_state resolves it: its newest member's
-/// change ID, zone, squash and integration and the batch's origin_at_start, with `open_push` the open push intent
-/// read_push_intent finds for a move of the origin branch to that integration from any old value (a plain push's
-/// lease at origin_at_start or a catch-up's at the remote's found tip). Read only: it takes no lock, writes nothing
-/// and never contacts the remote, so the caller needs no lock. Finding the common dir failing is Git; reading the
+/// change ID, zone, squash, integration and resolution commit (None for a plain landing) and the batch's
+/// origin_at_start, with `open_push` the open push intent read_push_intent finds for a move of the origin branch to
+/// that integration from any old value (a plain push's lease at origin_at_start or a catch-up's at the remote's found
+/// tip). Read only: it takes no lock, writes nothing and never contacts the remote, so the caller needs no lock. Finding the common dir failing is Git; reading the
 /// state, integration's tip or the op log fails as State, Squash or Oplog.
 pub fn read_landing_status(git: &Git, refs: &LandRefs) -> Result<Option<LandingStatus>, PublishError> {
     let common = git.common_dir().map_err(PublishError::Git)?;
@@ -26,6 +26,7 @@ pub fn read_landing_status(git: &Git, refs: &LandRefs) -> Result<Option<LandingS
         squash: state.newest.squash,
         origin_at_start: state.origin_at_start,
         integration: state.newest.integration,
+        resolution: state.newest.resolution.map(|resolution| resolution.commit),
         open_push,
     }))
 }
