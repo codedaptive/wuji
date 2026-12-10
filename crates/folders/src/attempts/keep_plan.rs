@@ -10,11 +10,11 @@ use super::{unsaved_attempts, Attempt, Kept};
 /// `kept_branch`) when no attempt is numbered k, which covers an orphan k, as it has no branch; then OrphanAttempt
 /// naming, in k order, the folder of every orphan in `orphans` (orphan_attempts: (k, folder) for a folder whose
 /// attempt branch is gone), as remake_orphans must re-make them first; then AttemptsUnsaved naming, in k order, every
-/// other attempt not listed in `saved` as (its k, true), each by its folder or, when it has none, by its full branch
-/// name (unsaved_attempts). Attempt k needs no saved entry: its commits stay on the request branch, and git's
-/// no-force remove refuses its uncommitted files. Otherwise: the kept tip; the dropped attempts' folders in k order,
-/// skipping attempts with no folder (a repeat after a kill, given the same `saved` list), then attempt k's folder
-/// last; every attempt's (branch, tip), attempt k's included, in k order.
+/// other attempt folder not listed in `saved` as (its k, true) (unsaved_attempts); attempts with no folder need no
+/// entry. Attempt k needs no saved entry: its commits stay on the request branch, and git's no-force remove refuses
+/// its uncommitted files. Otherwise: the kept tip; the dropped attempts' folders in k order, skipping attempts with
+/// no folder (a repeat after a kill, given the same `saved` list), then attempt k's folder last; every attempt's
+/// (branch, tip), attempt k's included, in k order.
 pub fn keep_plan(
     kept_branch: &str,
     k: u32,

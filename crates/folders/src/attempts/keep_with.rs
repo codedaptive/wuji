@@ -5,7 +5,7 @@
 //! A kill inside the op leaves the remaining folders and every branch; a repeat given the same saved list finds them
 //! and finishes. tests/folders/attempts_keep.rs covers, in a throwaway repository: keep_set_aside(2) of 3 with every
 //! dropped attempt saved leaves the request branch at try-2's tip, all three try folders and branches gone, and one
-//! folder-keep op logged; an unsaved dropped attempt is AttemptsUnsaved, with nothing changed; a request branch moved
+//! folder-keep op logged; an unsaved dropped attempt folder is AttemptsUnsaved, with nothing changed; a request branch moved
 //! on (a commit on it after the attempts were cut) is RequestMovedOn, with nothing changed; an untracked file in an
 //! attempt folder is MoveRefused naming it, with the op logged as failed (refused by its step) and no ref moved, and a
 //! repeat after cleaning it finishes; a repeat after a completed keep is AttemptMissing; the attempts' trysnap refs

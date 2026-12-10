@@ -16,8 +16,10 @@ use crate::teardown::SetAside;
 /// set aside. `saved` is the caller's answer per attempt, as (k, saved): for an attempt with a folder, snapshot's
 /// folder_saved_state(..).saved with no file refused. Before anything is touched: the names must make a request
 /// branch (Plan), no attempt folder may have lost its branch (OrphanAttempt naming them; next step: remake_orphans,
-/// which the caller runs), every attempt, with a folder or not, must be saved (AttemptsUnsaved), and every attempt
-/// folder must be reachable (FolderUnreachable naming it and why; one that cannot be reached is never taken as gone).
+/// which the caller runs), every attempt folder must be saved (AttemptsUnsaved; an attempt with no folder is no
+/// refusal, the caller passes it saved, and its branch is deleted with its tip recorded in the op and its trysnap ref
+/// left), and every attempt folder must be reachable (FolderUnreachable naming it and why; one that cannot be
+/// reached is never taken as gone).
 /// No attempts and no orphan folders: Ok(empty), nothing removed and no op logged, which is also what a repeat after
 /// a completed drop finds. Then, when there is a branch to delete, the folder-drop-attempts op runs (drop_with's
 /// apply_drop); with none there is no attempt folder either, and no op is logged. Its intent is logged, then its step

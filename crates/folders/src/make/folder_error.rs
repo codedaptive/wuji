@@ -61,8 +61,8 @@ pub enum FolderError {
     RequestBranchMissing { branch: String },
     /// keep_set_aside found no attempt branch (short name) for the attempt asked for.
     AttemptMissing { branch: String },
-    /// keep_set_aside or drop_attempts_set_aside refused: the attempts at `paths`, each named by its folder, or by its
-    /// full branch name when it has no folder, are not marked saved by the caller; nothing was touched.
+    /// keep_set_aside or drop_attempts_set_aside refused: the attempt folders at `paths` are not marked saved by the
+    /// caller; an attempt with no folder is never named; nothing was touched.
     AttemptsUnsaved { paths: Vec<PathBuf> },
     /// remove_set_aside refused the request folder at `path`: attempt branches (full names) or attempt folders (paths,
     /// as display text) of its request remain; nothing changed.

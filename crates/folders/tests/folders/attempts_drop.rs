@@ -1,6 +1,6 @@
-//! drop_attempts_set_aside in a throwaway repository: the cases src/attempts/drop_with.rs's header names, an orphan
-//! attempt folder refused, and a drop after remake_orphans going through. The raced drop runs in a test child
-//! (drop_attempts_shimmed_child) with instrument's git shim first on its PATH.
+//! drop_attempts_set_aside in a throwaway repository: saved attempts drop, unsaved attempt folders are refused,
+//! folderless attempts drop without a saved entry, and a drop after remake_orphans goes through. The raced drop runs
+//! in a test child (drop_attempts_shimmed_child) with instrument's git shim first on its PATH.
 use super::attempt_support::{trysnap_ref, try_ref, worktrees, Attempts, REQ_REF};
 use super::maintenance_support::{caller, records, ACTOR};
 use crate::support::{run, write};
@@ -56,8 +56,10 @@ fn drop_of_3_saved_attempts_removes_every_folder_and_branch_in_one_op_and_a_repe
 }
 
 #[test]
-fn an_unsaved_attempt_with_a_folder_or_folderless_is_attempts_unsaved_with_nothing_changed() {
+fn an_unsaved_attempt_folder_is_attempts_unsaved_and_a_folderless_attempt_goes_ahead_recording_its_tip() {
     let a = Attempts::with(3);
+    a.trysnaps(3);
+    let head = a.f.head.clone();
     let before = a.state();
     match a.drop_attempts_set_aside(TWO_SAVED) {
         Err(FolderError::AttemptsUnsaved { paths }) => assert_eq!(paths, vec![a.folder(3)]),
@@ -66,12 +68,16 @@ fn an_unsaved_attempt_with_a_folder_or_folderless_is_attempts_unsaved_with_nothi
     assert_eq!(a.state(), before);
     run(&a.f.git, &["worktree", "unlock", a.folder(3).to_str().unwrap()]);
     run(&a.f.git, &["worktree", "remove", a.folder(3).to_str().unwrap()]);
-    let before = a.state();
-    match a.drop_attempts_set_aside(TWO_SAVED) {
-        Err(FolderError::AttemptsUnsaved { paths }) => assert_eq!(paths, vec![PathBuf::from(try_ref(3))]),
-        other => panic!("expected AttemptsUnsaved, got {other:?}"),
-    }
-    assert_eq!(a.state(), before);
+    let dropped = a.drop_attempts_set_aside(TWO_SAVED);
+    assert!(dropped.is_ok(), "expected attempts to be dropped, got {dropped:?}");
+    assert_eq!(dropped.unwrap(), vec![1, 2, 3]);
+    assert_attempts_gone(&a);
+    assert_eq!(a.f.git.read_ref(REQ_REF).unwrap(), Some(head.clone()));
+    assert_eq!(a.f.git.read_ref(&trysnap_ref(3)).unwrap(), Some(head.clone()));
+    let ops = records(&a.f);
+    let last = ops.last().unwrap();
+    assert_eq!(last.kind, "folder-drop-attempts");
+    assert!(last.moves.contains(&deleted(&try_ref(3), &head)));
 }
 
 #[test]

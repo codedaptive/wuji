@@ -8,10 +8,10 @@ use super::{unsaved_attempts, Attempt, Dropped};
 
 /// Plans dropping every attempt in `attempts`. Refuses OrphanAttempt naming, in k order, the folder of every orphan
 /// in `orphans` (orphan_attempts: (k, folder) for a folder whose attempt branch is gone), as remake_orphans must
-/// re-make them first; then AttemptsUnsaved naming every attempt not listed in `saved` as (its k, true), in k order,
-/// by its folder or, when it has none, by its full branch name (unsaved_attempts). Otherwise: every attempt's folder
-/// in k order, skipping attempts with no folder (a repeat after a kill, given the same `saved` list); every
-/// attempt's (branch, tip) in k order. No attempts plan an empty Dropped.
+/// re-make them first; then AttemptsUnsaved naming every attempt folder not listed in `saved` as (its k, true), in k
+/// order (unsaved_attempts); an attempt with no folder needs no saved entry and is deleted. Otherwise: every
+/// attempt's folder in k order, skipping attempts with no folder (a repeat after a kill, given the same `saved`
+/// list); every attempt's (branch, tip) in k order. No attempts plan an empty Dropped.
 pub fn drop_plan(attempts: &[Attempt], orphans: &[(u32, PathBuf)], saved: &[(u32, bool)]) -> Result<Dropped, FolderError> {
     if !orphans.is_empty() {
         let mut sorted_orphans: Vec<&(u32, PathBuf)> = orphans.iter().collect();

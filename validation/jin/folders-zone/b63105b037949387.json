@@ -14,10 +14,10 @@
       },
       "file": "jin.toml",
       "fresh": null,
-      "id": "folders-unit",
+      "id": "folders-zone",
       "ignore": [],
       "kind": "test",
-      "level": "unit",
+      "level": "zone",
       "limit_secs": null,
       "numbers": [],
       "outside": [],
@@ -42,7 +42,8 @@
         "test",
         "--manifest-path",
         "crates/folders/Cargo.toml",
-        "--lib"
+        "--test",
+        "folders"
       ],
       "runner": "cargo",
       "starts": null,
@@ -50,16 +51,16 @@
         "git"
       ]
     },
-    "definition_hash": "ef48c0463088828b54e2636df96c1901762643c2ff6e13bba3297633b37412aa",
-    "id": "folders-unit",
+    "definition_hash": "ac7a2f82ba68566f99ec4f32db3fd01459b42b7330adda1b3522f0ea87dc70e3",
+    "id": "folders-zone",
     "kind": "test",
-    "level": "unit"
+    "level": "zone"
   },
   "code": {
-    "after": "b446da4419486f0804574304a602ab0abb5f3c858fb5d08cb1905219e9c4c910",
-    "before": "b446da4419486f0804574304a602ab0abb5f3c858fb5d08cb1905219e9c4c910",
+    "after": "44b9b104369a3ebc798fa4e734e3e6bca2a24cbd7dc94410306de32ae8f806d4",
+    "before": "44b9b104369a3ebc798fa4e734e3e6bca2a24cbd7dc94410306de32ae8f806d4",
     "clean": true,
-    "commit": "e30313c08ddbee6005feebfec32cf9e1b57aa5d0",
+    "commit": "b68633163c08652918d57fc8a449cf7bf22926c0",
     "cover": "package",
     "files": {
       ".gitattributes": "bc119c1363e341913f66a5eb3029f8a8196e1ca4455daaf8aec92dc5d3836961",
@@ -78,19 +79,19 @@
       "crates/folders/src/attempts/attempts_of_tests.rs": "2ba8810e037645b8346700beadf41dad733b332f9b96076525c220647a99645d",
       "crates/folders/src/attempts/attempts_remaining.rs": "1aee47acb8019c61c57e738135ec63109f004ec99609459fa57724adc03ecd0e",
       "crates/folders/src/attempts/attempts_remaining_tests.rs": "349d254d8fe9af874277b2c5a9eca99570ae1bfdf1270758e28ee66282ce9a25",
-      "crates/folders/src/attempts/drop_attempts_set_aside.rs": "4bd809b44d072fe472bfac6c2750936f0c4be36d2d9c029a21c735f0e9677e64",
+      "crates/folders/src/attempts/drop_attempts_set_aside.rs": "7eee6fb1cc8ffb5a94fc76ac09a438d932c5ce2fe6b6bc11e5e4d823f7362d72",
       "crates/folders/src/attempts/drop_op.rs": "756b9ac18dfb5bc594a9b22df440467bcf4871331a11642a319e5bba69ba291a",
       "crates/folders/src/attempts/drop_op_tests.rs": "f4029db26ac881fff7a2a67093cf42cf853be9cd253f0165184a4480c8d1807a",
-      "crates/folders/src/attempts/drop_plan.rs": "018184dded3ffed2d1577f7baca0bb11f6f9b20d04df26cecfe304972d24546b",
-      "crates/folders/src/attempts/drop_plan_tests.rs": "b29c138ccc12e90f043b336f52afe88da089255e475dc1799c5f7bfb6a80b6f0",
-      "crates/folders/src/attempts/drop_with.rs": "f70fba94c1c25be90d26dc1faacf718970a6d9c3f4eab01dfc3c08fe733415c4",
+      "crates/folders/src/attempts/drop_plan.rs": "30d7df0cf5257c83a5c0a6c413d187eaafa724976d399f02ed745393e471551d",
+      "crates/folders/src/attempts/drop_plan_tests.rs": "75186f9a08e062e08f6529d000dcb21c2af8e0eba5d51cc07f625707320d0c16",
+      "crates/folders/src/attempts/drop_with.rs": "334a9015194e6dce33d55fda78bc2e6b6407df7f5105d3625909c91877daa3eb",
       "crates/folders/src/attempts/dropped.rs": "3c9262654abbe5dfd1c18d6d63b7b8d59e8cc073b86dcb6fdd7e42ed8a6e04be",
       "crates/folders/src/attempts/keep_op.rs": "d8ef8f7eb99000c289dd1af126f7118446be8a8cd6eca6fed0feade8d31b8563",
       "crates/folders/src/attempts/keep_op_tests.rs": "333af3d05295ee74c0d1346c872049f1c76b18e3c08951436f38d81e68686b4a",
-      "crates/folders/src/attempts/keep_plan.rs": "57f8f57431501c37cd3226ba48b807bb25e260e5996176997b9834a0bba8a6b5",
-      "crates/folders/src/attempts/keep_plan_tests.rs": "f9f2254bb5efd6592b212b35103022ec701e280f6c3e9de317137d9a1aa41de3",
-      "crates/folders/src/attempts/keep_set_aside.rs": "b336dc7c30e219c0276b03bc54b15099c249cb6900bf9214100211579e59a119",
-      "crates/folders/src/attempts/keep_with.rs": "a80addb68455986601161b2cec51a50f210b0a3c262dc8785e0db22d0f59fcfc",
+      "crates/folders/src/attempts/keep_plan.rs": "4a74d8be239ff7a6b5523156b227ad6bdcf12182ad818504b66d604b2f20fdf0",
+      "crates/folders/src/attempts/keep_plan_tests.rs": "e9ab1742ace74b5b3af5be8a7a399fbb2b2a4fcb27e177c4436a63df466d93c1",
+      "crates/folders/src/attempts/keep_set_aside.rs": "352b15ba682f575821fdb626a65d4eecdd4eb243ce45c3c68b38b3c8a0efda81",
+      "crates/folders/src/attempts/keep_with.rs": "6172c831fbfc861c86d57fffbf677dc6a1f4fe71f9bb62796d7af6f2f8165659",
       "crates/folders/src/attempts/kept.rs": "f3d19dc8f5cab71e81aac2e89de2445dc7fa55207dcc69a63cda0b2fb3745f04",
       "crates/folders/src/attempts/make_attempts_waiting.rs": "6be947b504eb95dec966d9be7cebcc2c501ba2b24f2e5c8ccd337ff4df8f4ea1",
       "crates/folders/src/attempts/mod.rs": "154c0776e9a34e9f7c0c5004c44dc19911210948b8e9cc0c58b5b676899e8138",
@@ -110,8 +111,8 @@
       "crates/folders/src/attempts/request_held.rs": "3cb13e6e87faacbba599d63e7c8fc0b2fc5e51cd52f06db0b40d233dd96c17de",
       "crates/folders/src/attempts/request_held_tests.rs": "5c1070c9cf14f57cc2979a86186ddde3c9c682c4548727b0f861621bef675a52",
       "crates/folders/src/attempts/snap.rs": "f72219b3f46133bb093258a6e0a26ff6c803bcec8ad846f1bbe7c7b34b78e943",
-      "crates/folders/src/attempts/unsaved_attempts.rs": "5e0746b3d5d21ba82a7d7b100a2ecbe7a95c7908f40aec8665a6be3dbc1e2ba1",
-      "crates/folders/src/attempts/unsaved_attempts_tests.rs": "f782d046fbccd38371c7b888afea0a25c7cd06a9e0a61e1efc8fe606f177bdd2",
+      "crates/folders/src/attempts/unsaved_attempts.rs": "6f07c0a032f52af32c5e14d781377e13a02a876f23b14dcce9862fde098fc125",
+      "crates/folders/src/attempts/unsaved_attempts_tests.rs": "1db00c76d5f039c844c145b5c2fa17b240def5db362b0afa6504f912fae46b38",
       "crates/folders/src/build_output/ancestor_link_why.rs": "aebc5148f8bb07ee45eab60fb00b2dbad60f9b6ebcc71215641e73ac0901e153",
       "crates/folders/src/build_output/ancestor_link_why_tests.rs": "65a8ef04eb6158ebea2a0ab68f618111bc65adfc8930b22051c3190485bcffd7",
       "crates/folders/src/build_output/ancestor_refusal.rs": "707186af08a516e87b82a3b511311b8cb3ac6db37cb19201c045710899a7ce65",
@@ -184,7 +185,7 @@
       "crates/folders/src/make/failed_op_refusal.rs": "8784ce921fa31f0cb6b0b592be8b80c979c121a9a03242f3d3f546224aa6ca81",
       "crates/folders/src/make/failed_op_refusal_tests.rs": "4c1e9288024ee0948bb9765d7eb0e25ffd562cd45d4fe26ffd7ea5e7dc8dc95c",
       "crates/folders/src/make/fill_folder.rs": "b364cc0f76695c693b2714869b8764cfaf6fc0fdc354fd920702f0f4171028d9",
-      "crates/folders/src/make/folder_error.rs": "765381b9b490c11d51d4c32fe73c60812dba5ccd1baed69e6554e7aa2da3a982",
+      "crates/folders/src/make/folder_error.rs": "b408650cf03fe09b99e2b76f6668b3f6bb52e9cf373616df675ccb902159ad68",
       "crates/folders/src/make/folder_error_display.rs": "edd1e97dd7e8ea8301388533c68f1568d92eed3c6ffafe5f2a32b1fe412caf1a",
       "crates/folders/src/make/folder_error_display_tests.rs": "4f59f0102f8d7aa7c60e4b1e7c7bef16c007eb847a74fdfef53b880c21acec38",
       "crates/folders/src/make/folder_error_source.rs": "54dc8f259926757fc07e5096177460a80eb68f5247b79f84fe5d661caee8bde9",
@@ -461,7 +462,7 @@
       "crates/folders/src/test_ref_pairs/refs.rs": "1d36fe17bd0570715faed33918a4782e7dce1eff85dedb31c5ee9c63c7c4d992",
       "crates/folders/src/test_ref_pairs/strings.rs": "8a1ab1711b5c68672db809aa6d733e0435e23e3bc135cef855b9ab5e79b42d7e",
       "crates/folders/tests/folders/attempt_support.rs": "ca5d52413130bce043fd8353ac76b62f73cc440be1ba94e592ec17ed304370bd",
-      "crates/folders/tests/folders/attempts_drop.rs": "b0adef66d716fc7e5aaf1b5dbaab3150277f365902e65d0393e5a6ef5eaac7a3",
+      "crates/folders/tests/folders/attempts_drop.rs": "ef1359256f7ab70959628a7e2ea96d4cc43b5d02a9529e4090e85589bd708653",
       "crates/folders/tests/folders/attempts_keep.rs": "786417da62655230200e71d014782945e5c175e2422596c42c1546753e71322b",
       "crates/folders/tests/folders/attempts_left.rs": "0281f12f1a7b7debb888580c0f88f13139967c980f259d99f2b46c6255155da7",
       "crates/folders/tests/folders/attempts_make.rs": "23af6ab8e7fcaab321499979e1db1fce95a0b2468a62e000ae7d85f1d62df7f3",
@@ -1182,10 +1183,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "051379b19e890108",
+  "id": "b63105b037949387",
   "log": {
-    "chars": 37061,
-    "hash": "617f35a933ca75e4a3e8a59203ae822f850cbe92671114b1bf31b431c0d537b6"
+    "chars": 18360,
+    "hash": "5a02f1816dabd43979f6ad19cbadb5dbec184a43589cfe56309b93e1855e352f"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -1195,24 +1196,38 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "b50e218b1a081b8e819faddd52336a00d82b697b72c7b8beba199fd3d2478388",
+  "signature": "1bca4e56828ac5d74590278de8eea95c10b92d517ff3007a6bb58873fdc2ac1c",
   "tests": {
-    "earlier_list": "3199bce044a1b822",
+    "earlier_list": "d51221899f026280",
     "failed": 0,
     "failures": [],
-    "list": "9da75583a362346a",
+    "list": "89ad50f2b50a7ce6",
     "missing": [
-      "make::folder_error_display_tests::attempts_unsaved_names_every_folder_and_the_next_step"
+      "attempts_drop::an_unsaved_attempt_with_a_folder_or_folderless_is_attempts_unsaved_with_nothing_changed"
     ],
-    "passed": 452,
-    "skipped": 0
+    "passed": 179,
+    "skipped": 12,
+    "skipped_names": [
+      "attempts_drop::drop_attempts_shimmed_child",
+      "attempts_keep::keep_shimmed_child",
+      "moves::move_folder_crash_worker",
+      "need::interrupted_need_child",
+      "removal::remove_branch_raced_shimmed_child",
+      "removal::remove_lock_writeback_failure_shimmed_child",
+      "removal::remove_post_removal_error_shimmed_child",
+      "removal::remove_snapshot_raced_shimmed_child",
+      "repeat::interrupted_fill_child",
+      "sweeps::sweep_deletes_shimmed_child",
+      "sweeps::sweep_race_shimmed_child",
+      "sweeps::sweep_refused_shimmed_child"
+    ]
   },
   "time": {
-    "build_seconds": 0.38,
-    "cpu_seconds": 0.18,
+    "build_seconds": 5.02,
+    "cpu_seconds": 35.35,
     "load": null,
-    "started_ms": 1796876990509,
-    "wall_seconds": 2.566831583
+    "started_ms": 1796880652378,
+    "wall_seconds": 42.482371375
   },
   "tools": {
     "cargo": "1.100.1",

@@ -5,9 +5,10 @@
 //! repeat given the same saved list finds them and finishes.
 //! tests/folders/attempts_drop.rs covers, in a throwaway repository: a drop of 3 saved attempts removes all three
 //! folders and branches in one folder-drop-attempts op, with the request branch unmoved and the trysnap refs left; an
-//! unsaved attempt (with a folder, or a folderless branch) is AttemptsUnsaved, with nothing changed; an untracked file
-//! in an attempt folder is MoveRefused naming it, with the op logged as failed (refused by its step) and no ref moved,
-//! and a repeat after cleaning it finishes; a repeat after a completed drop returns empty and logs nothing; a try
+//! unsaved attempt folder is AttemptsUnsaved, with nothing changed, and a folderless attempt with no saved entry is
+//! dropped, its tip recorded in the op and its trysnap ref left; an untracked file in an attempt folder is MoveRefused
+//! naming it, with the op logged as failed (refused by its step) and no ref moved, and a repeat after cleaning it
+//! finishes; a repeat after a completed drop returns empty and logs nothing; a try
 //! branch moved between the read and the op is AttemptRefsLeft, with the branches kept and the folders already
 //! removed, and a repeat given the same saved list finishes; an attempt folder whose try branch was deleted is
 //! OrphanAttempt naming its folder, with nothing touched, and after remake_orphans a drop with every attempt saved
