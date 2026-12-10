@@ -145,6 +145,15 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
     `core.hooksPath`. q47 fails there, as git does ("The empty string is not a valid path"), and gitio reads that
     failure as the empty value, so the guard check refuses it as it refuses every value it does not pass (SPEC-land
     06) (ADR 0013).
+  - `hooks_path_setting() -> Result<Option<HooksPathSetting>, GitError>` (ADR 0086): core.hooksPath as git uses it
+    in the repository, with where it is set: None when unset; else `HooksPathSetting { value, scope, origin }`,
+    `value` as written (empty included), `scope` the config scope git reports for it (`ConfigScope`: `System`,
+    `Global`, `Local`, `Worktree`, `Command`), and `origin` the text git gives for where it is set (`file:<path>`
+    for a file), as written. It is the value git uses, the last it reads, so a value in the repository's own config
+    over a global one answers `Local`. It asks the ccvcslib question that reads one config key with its scope and
+    origin (`git config --show-scope --show-origin --get core.hooksPath`), asked of ccvcslib through creator with
+    ADR 0086; until that ccvcslib release is pinned, nothing calls it. land's guard check reads it in place of
+    `hooks_path_configured`, which is then removed when nothing else calls it.
 - **The op label.** An op's ref moves and its pushes carry ccvcslib's operation label (q72) `WUJI_OP=<op id>` on
   q52 and q69, through gitio's `update_refs_labelled` and `push_labelled` (`update_refs` and `push` are the same
   with no label). A folder's branch attach (q53) carries no label: the guard checks only the origin and integration
@@ -283,6 +292,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 | replay, replay_available | 56 `replay_onto`, `can_replay` |
 | trailers, with_trailers | 48 `message_trailers`, 60 `message_with_trailers` |
 | hooks_path, hooks_path_configured | 47 `hooks_folder` (its `folder`, its `configured`) |
+| hooks_path_setting | the config read with scope and origin asked of ccvcslib with ADR 0086 (its number is ccvcslib's) |
 | ls_remote, remote_push_urls | 49 `remote_refs`, `remote_push_urls` |
 | fetch_ref, push | 68 `fetch_ref`, 69 `push_refs` |
 | disk_usage_only, output_chars | 50 `bytes_only_reached_by`, 51 `listing_size` |

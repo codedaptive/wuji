@@ -53,12 +53,26 @@ binary; the decision is a pure function in land.
 - On Windows (SPEC-platforms On Windows 11) a value starting with `/` or `\` also passes: git does not resolve it
   against the worktree top but reads it as one folder (the top of the current drive, or under Git for Windows'
   install), and guard_install_chained writes where `hooks_path` says. A drive-relative value such as `C:x` is refused.
-- How: land exports a check with its own error type (`HooksPathError`, refusing as
-  `Relative { value }`), not a GuardError variant, built on a pure decision over the value as written: the forms
-  above pass, anything else is refused, and empty fails closed. guard_install_chained's doc says its caller runs the check
-  first. `ccwuji guard install` runs it before
-  guard_install_chained and refuses with exit 3, giving why, and next: unset core.hooksPath or set it to an absolute path,
-  then repeat `ccwuji guard install --actor <name>`.
+- **A hooks folder shared with other repositories is refused** (ADR 0086, Bob: "(a) with an error message that
+  helps the agent guide the user to wider use of ccwuji"). A value that passes the check above, but that git reads
+  from a config outside this repository's own, names a folder every repository using that config shares: the
+  guard's hooks there would run in all of them, and in each one with no guard.json they fail closed, so git refuses
+  every ref update there, `git init` included. So the check also reads where the value is set (gitio
+  `hooks_path_setting`, SPEC-gitio): set in the system or the global config, or in any scope but the repository's
+  own (`local`) and its worktree config (`worktree`), it is refused before anything is written, guard.json
+  included, naming the value, the scope and the file git names for it. Unset, or set in `local` or `worktree`,
+  passes on to the install as before. The form check runs first, so a relative or empty value is refused as
+  Relative whatever its scope. The decision is on the value git uses, the last one it reads: a value set in the
+  repository's own config overrides a global one and passes, even when it names the same folder (ADR 0086, "Not
+  covered").
+- How: land exports a check with its own error type (`HooksPathError`), not a GuardError variant, built on a pure
+  decision over the value as written and its scope: the forms above pass, anything else is refused as
+  `Relative { value }`, and empty fails closed; then a passing value set outside `local` and `worktree` is refused as
+  `Shared { value, scope, origin, folder }`, `folder` being the hooks folder git resolves it to (gitio `hooks_path`).
+  guard_install_chained's doc says its caller runs the check first. `ccwuji guard install` runs it before
+  guard_install_chained and refuses with exit 3: Relative with next `set core.hooksPath to an absolute folder, then
+  ccwuji guard install --actor <name> --chain <the old value>` (SPEC-cli 06), Shared with the text and next SPEC-cli
+  06 gives, written for an agent to relay to its user.
 
 ## guard_decide(hook, input lines, refs, op_moves) -> Allow | Refuse {why, owner, next}
 - Pure. The caller (the cli's `ccwuji guard-hook`) reads guard.json into `refs`, WUJI_OP and its open intent's
@@ -136,3 +150,19 @@ from one worktree, a direct update-ref on integration from another linked worktr
 repository with the guard and a relative chain, an update-ref the guard allows, run in the store, exits 0 with
 nothing run when the git dir holds no such file, and runs the file when it does; with an absolute chain the same
 move runs that file.
+
+Shared hooks folder (ADR 0086). Each test gives the git it starts a temporary global config with
+`GIT_CONFIG_GLOBAL=<file>` (and a system one with `GIT_CONFIG_SYSTEM=<file>` and `GIT_CONFIG_NOSYSTEM` unset), so the
+user's own config is never read or written. ZUT (land): the decision over value and scope as data: unset passes; an
+absolute, `~` and `%(prefix)/` value passes in `local` and `worktree` and is Shared in `system`, `global` and
+`command`; a relative or empty value is Relative in every scope. ZIT (land guard_zit): check_hooks_path on a
+throwaway repository with an absolute core.hooksPath in a temporary global config is Shared naming `global`, the
+file and the folder, and nothing is written in that folder or the repository's hooks dir; the same value set in the
+repository's own config passes. ZIT (gitio): `hooks_path_setting` answers None unset, and the value, scope and
+origin for a value set in the local, the worktree, the global and the system config, and for one in a file the
+local config includes (scope `local`). cli's guard_runs: with an absolute core.hooksPath in a temporary global
+config, `ccwuji guard install --actor <name>` exits 3, outcome `shared-hooks-folder`, with SPEC-cli 06's lines and
+next, and no file in the shared folder or the hooks dir; then the next as printed (the `git config` step, then the
+install with `--chain`) installs the guard in the repository's own hooks folder, a hook placed in the shared folder
+runs on an allowed move, a direct move of the origin branch is refused, and a second repository using the global
+config makes a commit and runs `git init` with exit 0.

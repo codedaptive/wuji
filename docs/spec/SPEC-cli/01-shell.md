@@ -60,6 +60,9 @@
   (repeatable, in order) sets it; a repeat of init without it leaves the list as it is. `--receipts-none` empties
   it (refused with `--receipts`, exit 2, naming both, as `--save-refuse-none` is). The key is written only when
   set, and an absent key reads as unset.
+- `moot` (ADR 0087) turns the MOOT-aware mode on for this repository ("The MOOT-aware mode", below). `--moot` writes
+  `moot: true` and `--moot-off` writes `moot: false`; given together they are refused, exit 2, naming both; a repeat
+  of init with neither leaves the key as it is. The key is written only when set, and an absent key reads as false.
 - `ccwuji init --origin <branch> --integration <branch> --remote <name> ...`: writes it; repeat with the same
   values changes nothing; different values are refused unless `--replace`. Missing config: every other verb
   refuses with next step `ccwuji init`.
@@ -191,3 +194,58 @@
   business. The baseline and the output count stay in `--json`'s `savings` object and in `ccwuji help <verb>`
   ("tokens saved is counted against: ..."). The switch stays: `{"savings_line": false}` in the user config file
   above turns the line off; `--json` keeps `savings`.
+
+## The MOOT-aware mode (ADR 0087)
+Bob: "all the tools should become moot aware mode that can log agentic trends and states into moot". In this mode
+Wuji hands MOOT a record of each event an agent team meets: the collisions, conflicts, pauses, recoveries, undos and
+refusals whose trend tells the team where its work keeps running into trouble.
+- **Off unless asked.** On when the config's `moot` is true (`ccwuji init --moot`), or when `CCWUJI_MOOT` is `1` for
+  the run. `CCWUJI_MOOT=0` turns it off for the run whatever the config says; any other value, or none, leaves the
+  config's answer. With the mode off, or with no `mootx01` found, Wuji runs exactly as it does without this section:
+  no process, no file, no line.
+- **What it logs.** After a verb has written its answer, cli builds at most one record from that answer, when the
+  answer carries one or more of these events; any other answer (a status, a save, a join that joined, a landing that
+  landed) sends nothing:
+  - `conflict`: a join or a resolve that answers exit 1;
+  - `pause`: an after-publish or an after-hotfix that paused a zone's replay in its zone folder (ADR 0079);
+  - `resolved`: a resolve that finished a join's rebase or a zone's replay;
+  - `collision`: an overlap answer that names at least one pair of open requests changing the same paths;
+  - `recovery`: a verb whose start-up recover (oplog recover, under the verb's lock) closed one or more intents a
+    killed run left;
+  - `undo`: an undo, or a restore, that moved a ref;
+  - `refusal`: every exit 3 answer from any verb, guard-hook's refusals included, and an exit 2 answer whose verb
+    is one of the seven agent verbs (an agent's usage mistake, such as `--actor` on `ccwuji join`).
+- **The record** is one JSON object: `ccwuji` (the version), `time` (UTC, RFC 3339, to the second), `kinds` (the
+  events above that hold, in that order), `verb`, `outcome`, `exit`, `repo` (the repository's common git dir),
+  `folder` (the top of the folder the verb ran in, or null), `zone` and `request` (from the folder record, else from
+  the verb's arguments, else null), `actor`, `why` (the answer's first line), `owner` (or null), `next`, `paths`
+  (the conflicted or overlapping paths, at most 50, else empty) with `paths_more` (how many were left out), `ops`
+  (for `recovery`, each closed intent as {`op`, `closed`}: its op id and `done` or `rolled-back`; else empty) and
+  `session` (`CODETEAM_SESSION` when set and not empty, else null). Commit and change ids are full, as in `--json`.
+- **How it reaches MOOT: MOOT's own command line.** cli finds `mootx01` on an absolute PATH entry, as it finds git
+  (SPEC-gitio), and starts `mootx01 query write_journal -- --content <record> --tags ccwuji,ccwuji-<kind>...` (one
+  tag for each kind), with no shell, its stdin, stdout and stderr null, in a process group of its own (on Windows
+  detached, in a new process group), and never waits for it or reads its answer. At most one process per answer. No
+  `mootx01` found: nothing is started. A start that fails is dropped with no line and no change of exit.
+- **Never in the way.** The answer, its exit code, its plain text and its `--json` are the same bytes as with the
+  mode off: the record is built after the answer is written, and any fault in building it or starting `mootx01`
+  drops the record. The verb waits for nothing MOOT does, so a `mootx01` that never returns, or that fails, changes
+  nothing a caller sees.
+- **cli alone.** The mode lives in one cli module: cli holds the answer, the folder record, the config and, from its
+  lock helpers, oplog recover's closed records, which those helpers now keep for it instead of dropping. No other
+  crate learns of MOOT, gitio still runs only git, and no dependency is added.
+- **Help.** `ccwuji help` adds one paragraph after the tokens-saved one: `MOOT-aware mode: with "moot": true in the
+  config (ccwuji init --moot) or CCWUJI_MOOT=1, each conflict, pause, resolve, collision, recovery, undo and refusal
+  is handed to MOOT (mootx01 query write_journal) when mootx01 is on PATH, without waiting for it; CCWUJI_MOOT=0
+  turns it off for one run.`
+- **Tests, none needing MOOT.** ZUT: the switch over config and environment as data; the event decision (verb,
+  answer, folder kind and recover records in, kinds or none out) over each kind and over routine answers; the
+  record's JSON, the 50-path cap included; the argument list. Integration (cli), in throwaway repositories with a
+  fake `mootx01` first on an absolute PATH entry (a script that writes its arguments to a file the test names), and
+  no sleeps or timers: with the mode off it is never started; with it on, a conflicted join, a refused agent verb,
+  an overlap with a collision, an undo, and the run after a killed land (testkit's kill shim) each start it once,
+  with the record's kinds and fields; a save that saves and a join that joins start nothing; plain and `--json`
+  output and the exit are the same with the mode on and off; a fake that does not return until the test lets it
+  go, and one that exits 1, leave the answer and the exit as they are, and the verb returns before the fake ends;
+  with no `mootx01` on PATH the answer is the same and nothing is started; `CCWUJI_MOOT=0` over a config that is on
+  starts nothing, and `CCWUJI_MOOT=1` over one that is off starts it.
