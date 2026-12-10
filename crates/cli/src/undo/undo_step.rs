@@ -4,8 +4,9 @@
 /// SetIndex: a save or an absorb was undone, so the folder's index is set to the tree of the commit its branch now
 /// holds and the files stay as they are. MoveFolder: a join's rebase was undone, so the folder moves back to the tip
 /// before it.
-/// RestoreJoin: a resolve's final join-rebase was undone, so the paused join is put back (join's restore_join_state)
-/// and then the index is set to the branch's tree, the files kept.
+/// RestoreJoin: a resolve's final join-rebase was undone, so the remembered resolutions are put back (join's
+/// put_back_resolutions), then the paused join (join's restore_join_state), and then the index is set to the branch's
+/// tree, the files kept.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UndoStep {
     SetIndex,

@@ -1,6 +1,7 @@
 //! Private real-repository fixtures shared by the zone integration tests; caller holds lock and recovers.
 use crate::support::{run, setup, Fixture};
-use folders::{make_request_folder, FolderError};
+use folders::{make_request_folder_waiting, FolderError};
+use crate::FOLDERS_WAIT;
 use gitio::{Git, Oid};
 use oplog::{with_lock, HeldLockError, KillPidProbe, LockName, OpPhase, OpRecord, OpResult, ProtectedRef, RefMove};
 use std::{collections::BTreeMap, fs, path::{Path, PathBuf}};
@@ -36,7 +37,7 @@ pub fn nested_request(f: &Fixture) -> (PathBuf, PathBuf) {
     let parent = f.repo.path.join("restricted-parent");
     fs::create_dir(&parent).unwrap();
     let folder = parent.join("request");
-    make_request_folder(&setup(&f.git, &folder), "red", "one", &["kit/zone".into()]).unwrap();
+    make_request_folder_waiting(&setup(&f.git, &folder), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
     run(&f.git, &["update-ref", SNAP, f.head.as_str()]);
     (parent, folder)
 }
@@ -47,15 +48,43 @@ impl Removal {
         let f = Fixture::new();
         run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
         let folder = f.repo.path.join("removable");
-        make_request_folder(&setup(&f.git, &folder), "red", "one", &["kit/zone".into()]).unwrap();
+        make_request_folder_waiting(&setup(&f.git, &folder), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
         let local = Git { repo: folder.clone() };
         let git_dir = f.git.git_dir(&folder).unwrap();
         Self { f, folder, local, git_dir }
     }
-    pub fn remove(&self) -> Result<folders::Removed, FolderError> {
-        caller(&self.f.git, &self.f.common, || folders::remove(&self.f.git, &self.folder, true, &[], None, ACTOR))
+    /// remove_set_aside of the folder, saved, with a receipts matcher that matches nothing, under the caller's lock; on Ok the folders it set aside
+    /// are deleted (finish_set_aside, which must leave none).
+    pub fn remove_set_aside(&self) -> Result<folders::Removed, FolderError> {
+        removed_finished(caller(&self.f.git, &self.f.common, || {
+            folders::remove_set_aside(&self.f.git, &self.folder, true, &[], None, &|_: &Path| false, ACTOR)
+        }))
     }
     pub fn snapshot(&self) { run(&self.f.git, &["update-ref", SNAP, self.f.head.as_str()]); }
+}
+/// Points SNAP at a commit whose tree is the head's `kit` subtree, so the snapshot differs from the branch tip's tree.
+#[cfg(unix)]
+pub fn differing_snapshot(m: &Removal) {
+    let tree = String::from_utf8(run(&m.f.git, &["rev-parse", "HEAD:kit"])).unwrap();
+    let commit = String::from_utf8(run(&m.f.git, &["commit-tree", tree.trim(), "-p", m.f.head.as_str(), "-m", "snapshot work"])).unwrap();
+    run(&m.f.git, &["update-ref", SNAP, commit.trim()]);
+}
+
+/// Writes a commit with non-UTF-8 author and message bytes, using the supplied tree and fixture head as parent.
+#[cfg(unix)]
+pub fn non_utf8_commit(m: &Removal, tree: &str) -> Oid {
+    let mut object = format!("tree {}\nparent {}\nauthor ", tree.trim(), m.f.head).into_bytes();
+    object.extend_from_slice(b"Author\xff <author@example.com> 1234567890 +0000\ncommitter Committer <committer@example.com> 1234567890 +0000\n\nmessage\xff\n");
+    let output = testkit::raw_git(&m.f.git.repo, &["hash-object", "-t", "commit", "-w", "--stdin"], &testkit::RawGitOpts {
+        stdin: Some(object), ..Default::default()
+    });
+    Oid::parse(String::from_utf8(output.stdout).unwrap().trim()).unwrap()
+}
+
+/// A remove_set_aside answer with the folders it set aside deleted on Ok (finish_set_aside must leave none), so the
+/// files are gone; an error leaves its set-aside folders for sweep_set_aside.
+pub fn removed_finished(answer: Result<(folders::Removed, Vec<folders::SetAside>), FolderError>) -> Result<folders::Removed, FolderError> {
+    answer.map(|(removed, aside)| { assert!(folders::finish_set_aside(&aside).is_empty()); removed })
 }
 
 pub fn caller<T>(git: &Git, common: &Path, work: impl FnOnce() -> Result<T, FolderError>) -> Result<T, FolderError> {

@@ -1,6 +1,6 @@
 use crate::fixture::{hotfix_rule, record, refs, Fixture, ACTOR};
 use crate::require_none::REQUIRE_NONE;
-use land::{publish_hotfix_checked, CheckedPublish, HotfixOutcome};
+use land::{publish_hotfix_recorded, CheckedPublish, HotfixJudged, HotfixOutcome};
 use oplog::{read_op_log, ChangeId, OpPhase, RefMove};
 
 #[test]
@@ -8,8 +8,8 @@ fn hotfix_trailer_change_id_is_used_for_push_and_publish() {
     let fx = Fixture::new();
     let h = fx.hotfix_with_message("hotfix\n\nWuji-Change-Id: klmnopqrstuvwxyzklmnopqrstuvwxyz\n");
     record(&fx.git, "hotfix-proof", &h);
-    assert_eq!(publish_hotfix_checked(&fx.git, &refs(), ACTOR, true, Some(&REQUIRE_NONE), Some(&hotfix_rule()), &h).unwrap(),
-        CheckedPublish::Done(HotfixOutcome::Published { origin: h, integration_followed: true, pushed: true }));
+    assert_eq!(publish_hotfix_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE), Some(&hotfix_rule()), &h).unwrap(),
+        HotfixJudged::Checked(CheckedPublish::Done(HotfixOutcome::Published { origin: h, integration_followed: true, pushed: true })));
     let records = read_op_log(&fx.common).unwrap().records;
     for (kind, phase) in [("publish-push", OpPhase::Intent), ("publish-hotfix", OpPhase::Done)] {
         let op = records.iter().find(|r| r.kind == kind && r.phase == phase).unwrap();
@@ -24,8 +24,8 @@ fn hotfix_pushes_evidence_and_moves_both_branches_in_one_op() {
     let h = fx.hotfix();
     let evidence = record(&fx.git, "hotfix-proof", &h);
     let evidence_ref = format!("refs/wuji/evidence/{h}/hotfix-proof");
-    assert_eq!(publish_hotfix_checked(&fx.git, &refs(), ACTOR, true, Some(&REQUIRE_NONE), Some(&hotfix_rule()), &h).unwrap(),
-        CheckedPublish::Done(HotfixOutcome::Published { origin: h.clone(), integration_followed: true, pushed: true }));
+    assert_eq!(publish_hotfix_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE), Some(&hotfix_rule()), &h).unwrap(),
+        HotfixJudged::Checked(CheckedPublish::Done(HotfixOutcome::Published { origin: h.clone(), integration_followed: true, pushed: true })));
     assert_eq!(fx.branch("main"), h);
     assert_eq!(fx.branch("integration"), h);
     assert_eq!(fx.remote_main(), h);

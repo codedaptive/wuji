@@ -1,4 +1,4 @@
-//! How an AttemptsRemain refusal reads: the request folder remove kept, every attempt left, and the next step,
+//! How an AttemptsRemain refusal reads: the request folder remove_set_aside kept, every attempt left, and the next step,
 //! including the one for an attempt folder whose try branch is gone.
 
 use std::path::Path;

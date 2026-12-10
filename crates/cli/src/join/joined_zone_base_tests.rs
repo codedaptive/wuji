@@ -39,7 +39,8 @@ fn record(op_id: &str, kind: &str, moves: Vec<RefMove>) -> ValuedRecord {
     }
 }
 
-/// join_on_base's joined partner request: the zone from ZONE_FROM to NEW, then the request from OLD to NEW.
+/// join_on_base_with_settling's joined partner request (zone_joined): the zone from ZONE_FROM to NEW, then the
+/// request from OLD to NEW.
 fn joined() -> ValuedRecord {
     record("op-joined", "join-zone-request", vec![one(ZONE, Some(ZONE_FROM), NEW), one(REQUEST, Some(OLD), NEW)])
 }

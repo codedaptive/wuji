@@ -13,7 +13,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{oid, stdin, Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
+use crate::support::{oid, stdin, Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV, FOLDER_USAGE};
 use folders::make::read_folder_record;
 use folders::{FolderKind, FolderRecord};
 use gitio::{Git, Oid};
@@ -21,10 +21,6 @@ use oplog::OpRecord;
 use testkit::{raw_git, RawGitOpts, TestRepo};
 
 const ACTOR: &str = "harness";
-const USAGE: &str = "ccwuji folder (zone <zone> <path> [--start <commit>] | request <zone> <request> <path> --paths \
-                     <path>... [--with <zone>|<zone>/<request>]... | remove <path> | attempts <n> <dir> | keep <k> | \
-                     drop | refresh <zone folder path> [--with <zone>]... | release <request folder path> | widen \
-                     <folder path> <path>... | narrow <folder path>) --actor <name> [--key <operation key>] [--json]";
 
 struct Fixture {
     repo: TestRepo,
@@ -204,7 +200,7 @@ fn without_an_actor_it_is_a_usage_error_and_makes_nothing() {
     let out = text(&refused);
     assert_eq!(refused.status.code(), Some(2), "{out}");
     assert_eq!(member(&refused, "outcome"), "usage", "{out}");
-    assert_eq!(member(&refused, "next"), USAGE, "{out}");
+    assert_eq!(member(&refused, "next"), FOLDER_USAGE, "{out}");
     assert!(!fx.path.exists(), "{out}");
     assert_eq!(fx.worktrees(), worktrees, "{out}");
 }

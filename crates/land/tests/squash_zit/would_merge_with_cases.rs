@@ -1,18 +1,18 @@
 //! Ordered squash previews use successive results without changing refs or reachable objects.
 
-use crate::fixture::{made, oid, refs, Fixture, ACTOR, ZONE};
-use land::{squash_with_commit_hooks, would_merge_with, Squash, WouldMergeWith};
+use crate::fixture::{made, oid, Fixture, ZONE};
+use land::{Squash, WouldMergeWith};
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 fn squashes(fx: &Fixture, second_file: &str) -> (Squash, Squash) {
     let first = fx.commit_on(&fx.base, &[("f", "first\n")], "first", Some("r1"));
     fx.set_branch("zone/land", &first);
-    let first = made(squash_with_commit_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, None).unwrap());
+    let first = made(fx.squash(ZONE, None).unwrap());
 
     let second = fx.commit_on(&fx.base, &[(second_file, "second\n")], "second", Some("r2"));
     fx.set_branch("zone/join", &second);
-    let second = made(squash_with_commit_hooks(&fx.land_git(), &refs(), "join", ACTOR, None).unwrap());
+    let second = made(fx.squash("join", None).unwrap());
     (first, second)
 }
 
@@ -21,7 +21,7 @@ fn ordered_squashes_merge_cleanly() {
     let fx = Fixture::new();
     let (first, second) = squashes(&fx, "other");
 
-    assert_eq!(would_merge_with(&fx.land_git(), &refs(), &first, &[second]).unwrap(), WouldMergeWith::Clean);
+    assert_eq!(fx.merges_with(&first, &[second]).unwrap(), WouldMergeWith::Clean);
 }
 
 #[test]
@@ -31,7 +31,7 @@ fn second_squash_conflicts_with_first_result() {
     let second_commit = oid(&fx.git(&["rev-parse", "refs/wuji/squash/join"]));
 
     assert_eq!(
-        would_merge_with(&fx.land_git(), &refs(), &first, &[second]).unwrap(),
+        fx.merges_with(&first, &[second]).unwrap(),
         WouldMergeWith::Conflicted { step: 2, commit: second_commit, files: vec![PathBuf::from("f")] }
     );
 }
@@ -43,7 +43,7 @@ fn preview_leaves_refs_and_reachable_objects_unchanged() {
     let refs_before = fx.raw(&["for-each-ref", "--format=%(refname) %(objectname)"]);
     let objects_before: BTreeSet<_> = fx.raw(&["rev-list", "--objects", "--all"]).lines().map(str::to_owned).collect();
 
-    assert_eq!(would_merge_with(&fx.land_git(), &refs(), &first, &[second]).unwrap(), WouldMergeWith::Clean);
+    assert_eq!(fx.merges_with(&first, &[second]).unwrap(), WouldMergeWith::Clean);
 
     let objects_after: BTreeSet<_> = fx.raw(&["rev-list", "--objects", "--all"]).lines().map(str::to_owned).collect();
     assert_eq!(fx.raw(&["for-each-ref", "--format=%(refname) %(objectname)"]), refs_before);

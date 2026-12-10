@@ -1,4 +1,4 @@
-//! SquashError: why a squash, would_merge or read_squash was refused. A declaration only;
+//! SquashError: why a squash, would_merge_settling or read_squash was refused. A declaration only;
 //! squash_error_display_tests exercise the texts of RefMissing, OpFailed, OpRepeated, AttrSourceMissing, Unrelated,
 //! Git, Oplog, Trailers, ChangeId, TrailerMissing, TrailerMalformed and RequestsMalformed.
 //! squash_error_error_tests exercise its source, squash_applied_tests the op variants, squash_from_parts_tests the
@@ -7,7 +7,8 @@
 use gitio::{GitError, Oid};
 use oplog::{ChangeIdError, OpRecord, OplogError, WujiTrailerError};
 
-/// A squash, would_merge or read_squash refusal. Debug only: OplogError and ChangeIdError are neither Clone nor Eq.
+/// A squash, would_merge_settling or read_squash refusal. Debug only: OplogError and ChangeIdError are neither Clone
+/// nor Eq.
 #[derive(Debug)]
 pub enum SquashError {
     /// A git run failed.

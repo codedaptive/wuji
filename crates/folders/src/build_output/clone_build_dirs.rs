@@ -12,7 +12,7 @@ use super::{
 
 /// Clones each of `build_dirs` from `parent` into `folder` (with clonefile(2) on macOS, by a copy on Windows), in
 /// order, and answers one outcome per dir. `parent` is the folder whose build output is shared (for a request folder,
-/// its zone folder); `folder` is the newly made one: call this after make_request_folder or make_zone_folder returns.
+/// its zone folder); `folder` is the newly made one: call this after make_request_folder_waiting or make_zone_folder_waiting returns.
 /// `build_dirs` are the caller's, relative to both folders (a caller with no list passes DEFAULT_BUILD_DIR).
 /// On macOS only: the two folders, which are trusted, are opened once by path, and a missing `folder` is made by path
 /// when a dir is cloned into it; below them every ancestor of a dir, on both sides, is opened by descriptor,

@@ -1,5 +1,6 @@
-//! Display of the restore refusals (NotAResolveOp, RecordedStateCorrupt, RestoreStale, StatePresent): each says why,
-//! that nothing was written, and what the caller does next. Expected texts are written out by hand.
+//! Display of the restore refusals (NotAResolveOp, RecordedStateCorrupt, RestoreStale, StatePresent): each says why
+//! and that nothing was written, and all but RecordedStateCorrupt what the caller does next. Expected texts are
+//! written out by hand.
 
 use crate::JoinRunError;
 use gitio::Oid;
@@ -24,16 +25,14 @@ fn not_a_resolve_op_names_the_op_and_says_to_undo_it_plainly_or_check_the_id() {
 }
 
 #[test]
-fn recorded_state_corrupt_names_the_op_the_reason_and_to_join_afresh() {
+fn recorded_state_corrupt_names_the_op_and_the_reason_and_no_next_step() {
     let error = JoinRunError::RecordedStateCorrupt {
         op_id: "op-13".to_string(),
         reason: "expected true or false at byte 400".to_string(),
     };
     assert_eq!(
         error.to_string(),
-        "the state recorded in op op-13 cannot be used: expected true or false at byte 400; nothing was written. \
-         The op's ref move can still be undone, but the paused join cannot be put back from it: run `ccwuji join` \
-         to replay the request afresh"
+        "the values op op-13 recorded cannot be read back: expected true or false at byte 400; nothing was written"
     );
 }
 

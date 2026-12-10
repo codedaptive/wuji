@@ -45,6 +45,7 @@ fn expected() -> JoinState {
         folder_tree: None,
         base: None,
         base_before: None,
+        resolutions: Vec::new(),
     }
 }
 
@@ -168,6 +169,14 @@ fn a_recorded_rebased_to_or_folder_tree_is_corrupt() {
         let reason = corrupt_reason(with_state(&text));
         assert!(reason.contains("rebased_to or folder_tree set"), "{reason}");
     }
+}
+
+#[test]
+fn a_recorded_state_with_resolutions_is_corrupt() {
+    let entry = ",\"resolutions\":[\"k none 1111111111111111111111111111111111111111\"]}";
+    let text = RECORDED.replace("\"folder_tree\":null}", &format!("\"folder_tree\":null{entry}"));
+    let reason = corrupt_reason(with_state(&text));
+    assert_eq!(reason, "the recorded state has resolutions; a recorded state has none");
 }
 
 #[test]

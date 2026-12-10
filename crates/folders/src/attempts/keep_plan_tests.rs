@@ -1,6 +1,6 @@
-//! keep_plan: a missing attempt (an orphan k included) refused, then any orphan folder, then unsaved dropped
-//! attempts (folder or not); the kept tip, the folders to remove (dropped attempts', the kept one last) and every
-//! branch to delete, in k order.
+//! keep_plan: a missing attempt (an orphan k included) refused, then any orphan folder, then unsaved dropped attempt
+//! folders; the kept tip, the folders to remove (dropped attempts', the kept one last) and every branch to delete,
+//! in k order. Attempts without folders need no saved entry.
 
 use std::path::PathBuf;
 
@@ -98,9 +98,11 @@ fn the_kept_attempt_needs_no_saved_entry() {
 }
 
 #[test]
-fn attempts_without_folders_are_skipped_from_remove_but_need_a_saved_entry() {
+fn attempts_without_folders_are_skipped_from_remove_and_need_no_saved_entry() {
     let attempts = vec![attempt(1, A, None), attempt(2, B, None), attempt(3, C, Some("/t/try-3"))];
-    let kept = keep_plan("try/z/r/2", 2, &attempts, &[], &[(1, true), (3, true)]).unwrap();
+    let kept = keep_plan("try/z/r/2", 2, &attempts, &[], &[(3, true)]);
+    assert!(kept.is_ok(), "expected a keep plan, got {kept:?}");
+    let kept = kept.unwrap();
     assert_eq!(
         kept,
         Kept {
@@ -113,17 +115,6 @@ fn attempts_without_folders_are_skipped_from_remove_but_need_a_saved_entry() {
             ],
         }
     );
-}
-
-#[test]
-fn a_folderless_dropped_attempt_with_no_entry_is_refused_naming_its_branch() {
-    let attempts = vec![attempt(1, A, None), attempt(2, B, None), attempt(3, C, Some("/t/try-3"))];
-    match keep_plan("try/z/r/2", 2, &attempts, &[], &[]) {
-        Err(FolderError::AttemptsUnsaved { paths }) => {
-            assert_eq!(paths, vec![PathBuf::from("refs/heads/try/z/r/1"), PathBuf::from("/t/try-3")])
-        }
-        other => panic!("expected AttemptsUnsaved, got {other:?}"),
-    }
 }
 
 #[test]

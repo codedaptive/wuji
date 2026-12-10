@@ -51,11 +51,11 @@ groups. Each verb gets its usage and one line, in the words below. The last line
 | `withdraw <zone>` | withdraw a zone's squash before it lands |
 | `would-merge <commit or change ID> [--with ...]...` | say whether it would merge into integration |
 | `rereview <reviewed commit> <new commit>` | the diff since a reviewed squash |
-| `land <commit>` | land a squash on integration |
+| `land <commit> [--resolution <commit>]` | land a squash on integration; with --resolution, a conflicting one on a commit that resolves only its conflicted files (ADR 0083) |
 | `commit-files <path>... [--message <text>]` | commit named files onto the zone, or onto integration inside a landing (its notes in verb_notes.rs say, among other things, that it is refused while a zone folder's index holds staged changes other than its own stopped run's, which answer same with next `git restore --staged -- <paths>`) |
 | `back-out` | put integration back on origin |
 | `publish [--no-push] [--catch-up]` | push integration to origin; with --no-push, move the local origin only |
-| `publish-hotfix <commit> [--no-push]` | publish one commit on origin's tip, outside the batch |
+| `publish-hotfix <commit> [--no-push] [--catch-up]` | publish one commit on origin's tip, outside the batch |
 | `after-publish [<zone>] [--move <zone>]...` | bring zones onto the new origin |
 | `guard install\|status` | the git hooks that keep integration and origin to Wuji |
 | `guard-hook <name>` | run by git's hooks, not by hand; a refusal is exit 3, and git stops the push or the ref update it was preparing |

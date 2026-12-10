@@ -7,7 +7,7 @@ use gitio::Oid;
 use land::{SquashPart, SquashPartAnswer};
 
 use crate::landing::landing_refusal;
-use crate::report::{failure_report, ExitCode, OutValue, Report};
+use crate::report::{failure_report, next_word, ExitCode, OutValue, Report};
 
 const VERB: &str = "squash";
 
@@ -21,12 +21,14 @@ const VERB: &str = "squash";
 /// ReorderConflicted is exit 1 "conflict", owner the zone, naming the commit, its request and each file on its own
 /// line; fields zone, commit, request (null without one), files and zone_move (null). Next `ccwuji squash <zone>`,
 /// or for --without with a request, the same --without line holding that request back too.
+/// Every zone and request a next puts into a `ccwuji squash` command goes in through report::next_word (one shell
+/// word in plain, raw in --json); names in prose stay raw.
 /// Squashed and Reordered are squashes, not refusals: failure_report (exit 5) says so.
 pub fn squash_part_refusal_report(zone: &str, part: &SquashPart, answer: &SquashPartAnswer) -> Report {
     let refused = |line: String, owner: &str, next: String| {
         landing_refusal(VERB, vec![line, "nothing was moved".to_string()], owner, next)
     };
-    let whole = || format!("ccwuji squash {zone} --actor <name>");
+    let whole = || format!("ccwuji squash {} --actor <name>", next_word(zone));
     match answer {
         SquashPartAnswer::Squashed(_) | SquashPartAnswer::Reordered { .. } => {
             failure_report(VERB, "a squash's answer, not a refusal, reached the refusal report")
@@ -88,10 +90,10 @@ fn conflicted_report(zone: &str, part: &SquashPart, commit: &Oid, request: Optio
     lines.push("nothing was moved".to_string());
     let next = match (part, request) {
         (SquashPart::Without { requests }, Some(request)) => {
-            let held: String = requests.iter().map(|held| format!(" --without {held}")).collect();
-            format!("ccwuji squash {zone}{held} --without {request} --actor <name>")
+            let held: String = requests.iter().map(|held| format!(" --without {}", next_word(held))).collect();
+            format!("ccwuji squash {}{held} --without {} --actor <name>", next_word(zone), next_word(request))
         }
-        _ => format!("ccwuji squash {zone} --actor <name>"),
+        _ => format!("ccwuji squash {} --actor <name>", next_word(zone)),
     };
     let text = |name: &str, value: String| (name.to_string(), OutValue::Text(value));
     let fields = vec![

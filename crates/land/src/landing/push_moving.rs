@@ -1,6 +1,6 @@
 //! push_moving: the leased push moving the remote's origin branch to new with the given evidence refs in one atomic
 //! push, inside its own op's intent so WUJI_OP rides on it and the guard's pre-push check finds every move listed.
-//! Publish's step 1 (push_landing) and a hotfix's (publish_hotfix_checked) both push through it.
+//! Publish's step 1 (push_landing) and a hotfix's (judged_remote_step) both push through it.
 //! No sibling unit test: it writes the op log, pushes and reads the remote. Its decisions are push_refusal,
 //! decide_refused_push, push_intent_close and decide_remote_stand (push_refusal_tests, decide_refused_push_tests,
 //! push_intent_close_tests, decide_remote_stand_tests); push_landed says whether the push landed; publish_push_op
@@ -9,16 +9,18 @@
 //! a_push_refused_with_the_remote_still_at_expected_is_push_refused_and_keeps_the_landing and
 //! a_remote_moved_while_the_push_was_refused_answers_origin_moved; kills.rs
 //! killed_between_the_steps_recovers_and_the_repeat_publishes_once; evidence.rs
-//! publish_checked_publishes_with_both_records_and_the_remote_holds_them (the records pushed with the branch);
+//! published_with_both_records_the_remote_holds_them (the records pushed with the branch);
 //! catch_up.rs behind_three_commits and absent_remote_branch_is_created_only_with_catch_up (a lease at the found tip
 //! and at absent); by tests/land_rit/remote_intents.rs
 //! rit_remote_intent_killed_before_push_is_failed_then_a_fresh_attempt_pushes_once (the second intent, closed done);
 //! and by tests/hotfix_zit: publishing.rs hotfix_pushes_evidence_and_moves_both_branches_in_one_op, intents.rs
-//! open_at_base_is_failed_then_pushed and kills.rs killed_between_push_and_local_move_recovers_once.
+//! open_at_base_is_failed_then_pushed, kills.rs killed_between_push_and_local_move_recovers_once and judged_remote.rs
+//! a_remote_diverged_while_the_hotfix_push_was_refused (the refusal judged) and hotfix_push_landed_close_failed. The
+//! close failing: tests/publish_zit/recorded.rs push_landed_close_failed and push_refused_close_failed.
 
 use crate::landing::{
     decide_refused_push, judge_remote, publish_push_op, push_intent_close, push_landed, push_refusal, remote_origin,
-    PublishError, PushResult,
+    PublishError, PushResult, PushStepError,
 };
 use crate::squash::LandRefs;
 use gitio::{Git, Oid, PushLease, PushRef};
@@ -37,14 +39,16 @@ use std::path::Path;
 /// pushed or up to date: the answer is Pushed. Any refusal (push_refusal names the ref git refused for its own
 /// reason), or a git error (a guard's pre-push refusal arrives as one): the remote is read again, and
 /// decide_refused_push decides from what it holds, a remote at or past new (push_landed) counting as at new: at new,
-/// Pushed; at the lease, the error (PushRefused for a refusal, Git for a git error); anything else Moved, which with
-/// `judge` is judged against `expected` (judge_remote): containing it stays Moved, behind or diverged is Stood. The
+/// Pushed; at the lease, the error (PushRefused for a refusal, Git for a git error); anything else Moved, which is
+/// judged against `expected` (judge_remote): containing it stays Moved, behind or diverged is Stood. The
 /// intent is closed once, through close_intent with push_intent_close: done exactly when the push landed (pushed, or
 /// the remote at or past new). An error opening the intent is returned with nothing written; an error re-reading
-/// the remote or closing the intent is returned with the intent left open: in flight and the next run's
-/// settle_push_intent closes it from the remote. An error judging the refusal (judge_remote) comes after the close.
-// Ten arguments: the move (expected, lease, new), its op's change ID and actor, the evidence carried with it, whether
-// to judge a refusal, and the repository handles; a hotfix and publish fill them from different records.
+/// the remote is returned with the intent left open: in flight and the next run's settle_push_intent closes it from
+/// the remote. The close failing after the push answered is NotRecorded with the intent's op ID, whether the push
+/// landed, a refused push included (its refusal and judging not answered), the intent left
+/// open the same way; the caller maps it. An error judging the refusal (judge_remote) comes after the close.
+// Nine arguments: the move (expected, lease, new), its op's change ID and actor, the evidence carried with it, and the
+// repository handles; a hotfix and publish fill them from different records.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn push_moving(
     git: &Git,
@@ -52,12 +56,11 @@ pub(crate) fn push_moving(
     refs: &LandRefs,
     expected: &Oid,
     lease: Option<&Oid>,
-    judge: bool,
     new: &Oid,
     change_id: &ChangeId,
     evidence: Vec<(String, Oid)>,
     actor: &str,
-) -> Result<PushResult, PublishError> {
+) -> Result<PushResult, PushStepError> {
     let refname = format!("refs/heads/{}", refs.origin_branch);
     let mut op = publish_push_op(refs, lease, new, change_id, new_op_id(), actor, unix_now());
     let creations = evidence.iter().map(|(refname, oid)| RefMove { refname: refname.clone(), old: None, new: oid.clone() });
@@ -65,7 +68,7 @@ pub(crate) fn push_moving(
     match open_remote_intent(git, common, &op, &refs.remote).map_err(PublishError::Oplog)? {
         RemoteIntentOutcome::Opened(_) => {}
         RemoteIntentOutcome::AlreadyOpen(found) | RemoteIntentOutcome::Repeated(found) => {
-            return Err(PublishError::PushIntent { op_id: found.record.op_id, phase: found.record.phase })
+            return Err(PublishError::PushIntent { op_id: found.record.op_id, phase: found.record.phase }.into())
         }
     }
     let branch_lease = lease.map_or(PushLease::Absent, |at| PushLease::At(at.clone()));
@@ -82,12 +85,12 @@ pub(crate) fn push_moving(
         },
         Err(error) => refused(git, refs, expected, lease, new, PublishError::Git(error))?,
     };
-    close_intent(common, &op.op_id, push_intent_close(remote.as_ref(), landed, &refname)).map_err(PublishError::Oplog)?;
-    match decided {
-        Ok(PushResult::Moved) if judge => {
-            Ok(judge_remote(git, refs, expected)?.map_or(PushResult::Moved, PushResult::Stood))
-        }
-        decided => decided,
+    if close_intent(common, &op.op_id, push_intent_close(remote.as_ref(), landed, &refname)).is_err() {
+        return Err(PushStepError::NotRecorded { op_id: op.op_id, pushed: landed });
+    }
+    match decided? {
+        PushResult::Moved => Ok(judge_remote(git, refs, expected)?.map_or(PushResult::Moved, PushResult::Stood)),
+        decided => Ok(decided),
     }
 }
 

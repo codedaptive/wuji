@@ -52,7 +52,7 @@ impl World {
     pub fn publish_squash(&self, squash: &Squash) -> Oid {
         self.s.locked(|| {
             let land::EvidenceChecked::Done(BatchLandAnswer::Landed { integration }) = land::land_batch_checked_settling(&self.s.f.git, &self.s.refs(), squash, "after-publish-setup", Some(&REQUIRE_NONE), &NO_RECEIPTS).unwrap().answer else { panic!("not checked/landed") };
-            assert_eq!(land::publish_with_push_judged(&self.s.f.git, &self.s.refs(), "after-publish-setup", true, false, Some(&REQUIRE_NONE)).unwrap(), land::PublishJudged::Checked(land::CheckedPublish::Done(land::PublishOutcome { answer: PublishAnswer::Published { origin: integration.clone() }, pushed: true })));
+            assert_eq!(land::publish_with_push_judged_recorded(&self.s.f.git, &self.s.refs(), "after-publish-setup", true, false, Some(&REQUIRE_NONE)).unwrap(), land::PublishJudged::Checked(land::CheckedPublish::Done(land::PublishOutcome { answer: PublishAnswer::Published { origin: integration.clone() }, pushed: true })));
             integration
         })
     }

@@ -1,5 +1,5 @@
-//! progress_branch: the branch whose progress `ccwuji status` reads for a folder: the request branch, or attempt
-//! k's own try branch.
+//! progress_branch: the branch whose progress `ccwuji status` reads, and whose tip tree `ccwuji folder remove` reads,
+//! for a folder: the request branch, or attempt k's own try branch.
 
 use folders::plan::{attempt_branch, request_branch, PlanError};
 use folders::FolderKind;

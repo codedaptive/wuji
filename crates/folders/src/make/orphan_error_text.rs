@@ -1,4 +1,4 @@
-//! How the orphan refusals read: OrphanAttempt (keep or drop_attempts met attempt folders whose try branch is gone)
+//! How the orphan refusals read: OrphanAttempt (keep_set_aside or drop_attempts_set_aside met attempt folders whose try branch is gone)
 //! and OrphanWithoutSnapshot (remake_orphans found no copy of them), each with its next step.
 
 use std::path::PathBuf;

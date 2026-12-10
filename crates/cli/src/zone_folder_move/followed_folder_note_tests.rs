@@ -41,7 +41,7 @@ fn each_followed_folder_gives_its_note() {
             Err("git could not list the repository's worktrees".to_string()),
             Some((
                 "zone folder of zone cli not moved: git could not list the repository's worktrees",
-                Some("once git answers again, run ccwuji folder refresh in zone cli's folder"),
+                Some("once git answers again, run ccwuji folder refresh --actor <name> in zone cli's folder"),
             )),
         ),
     ];

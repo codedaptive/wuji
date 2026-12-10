@@ -1,10 +1,25 @@
 //! Reuses after_publish's and snapshot_overlap_disk_sweep's owned repositories and full folder/ref/log observation,
 //! not a second whole-kit fake.
-pub use crate::snapshot_overlap_disk_sweep::fixture::{observe, ref_at, World};
+pub use crate::snapshot_overlap_disk_sweep::fixture::{ref_at, World};
 use crate::{json::{check, Report}, support::REQUEST};
 use gitio::Oid;
 use oplog::{OpPhase, OpRecord};
-use std::{fs, path::Path};
+use std::{fs, path::{Path, PathBuf}};
+
+pub fn observe(w: &World) -> (crate::snapshot_overlap_disk_sweep::fixture::Observation, Vec<(PathBuf, Vec<u8>)>) {
+    fn collect(root: &Path, dir: &Path, files: &mut Vec<(PathBuf, Vec<u8>)>) {
+        for entry in fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() { collect(root, &path, files); }
+            else { files.push((path.strip_prefix(root).unwrap().to_path_buf(), fs::read(&path).unwrap())); }
+        }
+    }
+    let root = w.s.f.common.join("wuji/resolutions");
+    let mut files = Vec::new();
+    if root.exists() { collect(&root, &root, &mut files); }
+    files.sort();
+    (crate::snapshot_overlap_disk_sweep::fixture::observe(w), files)
+}
 
 pub fn agent(w: &World, path: &Path, words: &[&str], exit: i32, outcome: &str) -> Report {
     let mut c = w.s.f.command(path, &["--json"]); c.args(words);

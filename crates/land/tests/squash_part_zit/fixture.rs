@@ -1,5 +1,10 @@
 use gitio::{Git, Oid};
-use land::{LandRefs, Squash, SquashAnswer, SquashPart, SquashPartAnswer, squash_part_with_commit_hooks, squash_with_commit_hooks};
+use join::Receipts;
+use land::{
+    squash_part_with_commit_hooks_settling, squash_with_commit_hooks_settling, LandRefs, Squash, SquashAnswer, SquashPart,
+    SquashPartAnswer,
+};
+use std::path::Path;
 use testkit::{raw_git, RawGitOpts, TestRepo};
 
 pub const ZONE: &str = "land";
@@ -44,10 +49,15 @@ impl Fixture {
     pub fn ref_of(&self, name: &str) -> String { self.git(&["rev-parse", name]) }
     pub fn files(&self, commit: &str) -> Vec<String> { self.git(&["ls-tree", "--name-only", commit]).lines().map(str::to_string).collect() }
     pub fn part(&self, part: &SquashPart) -> SquashPartAnswer {
-        squash_part_with_commit_hooks(&self.land_git(), &refs(), ZONE, part, ACTOR, None).unwrap()
+        squash_part_with_commit_hooks_settling(&self.land_git(), &refs(), ZONE, part, ACTOR, None, &Receipts(&|_: &Path| false))
+            .unwrap()
+            .answer
     }
     pub fn squash(&self) -> Squash {
-        match squash_with_commit_hooks(&self.land_git(), &refs(), ZONE, ACTOR, None).unwrap() {
+        match squash_with_commit_hooks_settling(&self.land_git(), &refs(), ZONE, ACTOR, None, &Receipts(&|_: &Path| false))
+            .unwrap()
+            .answer
+        {
             SquashAnswer::Made(s) => s,
             other => panic!("expected Made: {other:?}"),
         }

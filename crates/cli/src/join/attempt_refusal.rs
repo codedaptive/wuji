@@ -4,18 +4,17 @@
 
 use folders::{FolderKind, FolderRecord};
 
+use super::attempt_next;
 use crate::report::{ExitCode, Report};
 
 /// Some for an attempt folder record: exit 3 "refused" naming k and the request, "nothing ran", owned by this
-/// request, next "keep or drop the attempts, then ccwuji absorb in the request's folder" for verb "absorb" and
-/// "keep or drop the attempts, then ccwuji join in the request's folder" for any other verb. None for a request or zone
-/// folder, and for an attempt record naming no request (decode_folder_record never gives one).
+/// request, next attempt_next(verb) ("keep or drop the attempts, then ccwuji absorb in the request's folder" for verb
+/// "absorb", the same with join for any other verb). None for a request or zone folder, and for an attempt record
+/// naming no request (decode_folder_record never gives one).
 pub fn attempt_refusal(verb: &str, record: &FolderRecord) -> Option<Report> {
     let (FolderKind::Attempt(k), Some(request)) = (record.kind, record.request.as_deref()) else {
         return None;
     };
-    // An absorb is run again once the attempts are settled; join and resolve both go on with a join.
-    let then = if verb == "absorb" { "absorb" } else { "join" };
     Some(Report {
         verb: verb.to_string(),
         exit: ExitCode::Refused,
@@ -25,7 +24,7 @@ pub fn attempt_refusal(verb: &str, record: &FolderRecord) -> Option<Report> {
             "nothing ran".to_string(),
         ],
         owner: Some("this request".to_string()),
-        next: format!("keep or drop the attempts, then ccwuji {} in the request's folder", then),
+        next: attempt_next(verb),
         fields: Vec::new(),
     })
 }

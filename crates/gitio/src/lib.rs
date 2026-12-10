@@ -13,6 +13,7 @@ mod fetch_ref_outcome;
 mod fetch_ref_outcome_from_fetch;
 mod folder_move_outcome;
 mod folder_move_outcome_from_vcs;
+mod folder_move_past_identical_untracked;
 mod git;
 mod git_changed_files;
 mod git_check_ref_format;
@@ -26,6 +27,7 @@ mod git_error_display;
 mod git_error_from_tree_entry_error;
 mod git_error_from_tree_with_paths_answer_error;
 mod git_error_from_vcs_error;
+mod git_error_is_killed_by_signal;
 mod git_error_is_unavailable;
 mod git_error_refusal;
 mod git_fetch_ref;
@@ -42,6 +44,7 @@ mod git_ls_remote;
 mod git_maintenance;
 mod git_merge_base;
 mod git_merge_tree;
+mod git_nested_pins;
 mod git_new;
 mod git_object_bytes;
 mod git_output_chars;
@@ -71,6 +74,7 @@ mod git_trailers;
 mod git_tree_entry;
 mod git_tree_entry_kind;
 mod git_tree_entry_typed;
+mod git_tree_of;
 mod git_tree_of_files;
 mod git_tree_with_blobs;
 mod git_tree_with_paths_answered;
@@ -88,6 +92,7 @@ mod hooked_commit_outcome;
 mod hooked_commit_outcome_from_vcs;
 mod hooked_commit_refusal;
 mod hooks_path_configured_from_vcs;
+mod identical_untracked_candidates;
 mod index_tree_error;
 mod index_tree_error_display;
 mod index_tree_from_outcome;
@@ -95,6 +100,8 @@ mod label_for_vcs;
 mod listing_from_query;
 mod merge_tree_outcome;
 mod merge_tree_outcome_from_merge;
+mod nested_pin;
+mod nested_pins_from_vcs;
 mod no_nul;
 mod oid;
 mod oid_as_str;
@@ -125,6 +132,7 @@ mod ref_update;
 mod replay_available_from_vcs;
 mod replay_outcome;
 mod replay_outcome_from_vcs;
+mod same_tree_entry;
 mod status_paths;
 mod status_paths_from_changes;
 mod strip_verbatim;
@@ -166,6 +174,7 @@ pub use hooked_commit_outcome::HookedCommitOutcome;
 pub use hooked_commit_refusal::HookedCommitRefusal;
 pub use index_tree_error::IndexTreeError;
 pub use merge_tree_outcome::MergeTreeOutcome;
+pub use nested_pin::NestedPin;
 pub use oid::Oid;
 pub use operation_label::OperationLabel;
 pub use patch_id::PatchId;
@@ -214,6 +223,8 @@ mod git_error_from_tree_with_paths_answer_error_tests;
 #[cfg(test)]
 mod git_error_from_vcs_error_tests;
 #[cfg(test)]
+mod git_error_is_killed_by_signal_tests;
+#[cfg(test)]
 mod git_error_is_unavailable_tests;
 #[cfg(test)]
 mod git_error_refusal_tests;
@@ -241,6 +252,8 @@ mod label_for_vcs_tests;
 mod listing_from_query_tests;
 #[cfg(test)]
 mod merge_tree_outcome_from_merge_tests;
+#[cfg(test)]
+mod nested_pins_from_vcs_tests;
 #[cfg(test)]
 mod no_nul_tests;
 #[cfg(test)]

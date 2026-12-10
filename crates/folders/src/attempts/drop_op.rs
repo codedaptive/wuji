@@ -7,7 +7,7 @@ use super::Dropped;
 
 /// Kind "folder-drop-attempts", key "folders:drop-attempts:<request_ref>:<op_id>", reason "drop <n> attempts of
 /// <request_ref>", n being the number of branches in `dropped.delete`. Each drop is planned afresh from the refs, so
-/// its key is unique and apply_teardown never answers it Repeated. One move per `dropped.delete` (refname, oid), in
+/// its key is unique and apply_teardown_set_aside never answers it Repeated. One move per `dropped.delete` (refname, oid), in
 /// order: old Some(oid), so the op moves nothing unless every branch is still where it was read, and new all zeros
 /// of the oid's length, which deletes the ref (oplog RefMove). The request ref is not moved. The caller supplies
 /// `op_id` and `at` (unix seconds), so this stays pure. The Err is Oid::parse's refusal of the zeros, which zeros of

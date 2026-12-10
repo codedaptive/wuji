@@ -1,5 +1,5 @@
 //! read_fix_held: for a fix, the zone commit standing for the source of the squash that is out.
-//! No unit test: it runs git. Covered by tests/squash_part_zit through squash_part_with_commit_hooks:
+//! No unit test: it runs git. Covered by tests/squash_part_zit through squash_part_with_commit_hooks_settling:
 //! not_moved_cases.rs fix_joined_last_keeps_the_change_id_without_moving_the_zone (the source in the zone),
 //! refusal_cases.rs fix_with_source_not_in_zone_is_refused_without_writes (neither) and reorder_cases.rs
 //! successive_fixes_reorder_beside_the_source_and_keep_the_change_id (the second fix's source, the first fix's

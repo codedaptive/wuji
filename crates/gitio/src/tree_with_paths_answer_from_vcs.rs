@@ -4,18 +4,18 @@
 use crate::{GitError, Oid, TreeWithPathsAnswerError, TreeWithPathsRefusal};
 use ccvcslib::{TreeWithPathsOutcome, VcsError};
 
-/// The starts of the messages ccvcslib v0.5.0 gives, with no exit status, when question 59 cannot use what git
-/// answered or refuses an id before git runs: "not a revision id" (check_full_revision_id.rs), "write-tree answered
-/// no tree id" (reply_tree_id.rs), "empty answer" (reply_error.rs, which reply_line.rs asks for an empty
+/// The starts of the messages ccvcslib v0.7.0 gives, with no exit status and no signal, when question 59 cannot use
+/// what git answered or refuses an id before git runs: "not a revision id" (check_full_revision_id.rs), "write-tree
+/// answered no tree id" (reply_tree_id.rs), "empty answer" (reply_error.rs, which reply_line.rs asks for an empty
 /// write-tree answer), "ls-tree record" (parse_tree_entry.rs, ls_tree_record_bytes.rs) and "temporary index"
-/// (temp_index.rs, an index path that is not UTF-8). ccvcslib
-/// gives a git killed by a signal the same shape (Failed, no exit status, git's stderr as the message), so only these
-/// words tell the two apart.
+/// (temp_index/make.rs, the temporary index's own path, which is not UTF-8). Other failures with no exit status and
+/// no signal also reach here, such as "cannot make a temporary folder" (run_folder/make.rs), so only these words tell
+/// an unreadable answer apart.
 const UNREADABLE_STARTS: [&str; 5] =
     ["write-tree answered no tree id", "ls-tree record", "empty answer", "temporary index", "not a revision id"];
 
 /// Tree as its Oid (an id Oid::parse refuses is Unreadable with that refusal's words); Refused as Refused, each path
-/// as a PathBuf, variant for variant. Failed with no exit status and a message starting with one of
+/// as a PathBuf, variant for variant. Failed with no exit status, no signal and a message starting with one of
 /// UNREADABLE_STARTS is Unreadable with that message; every other error is Git, as GitError::from reads it.
 pub(crate) fn tree_with_paths_answer_from_vcs(
     answer: Result<TreeWithPathsOutcome, VcsError>,
@@ -27,6 +27,7 @@ pub(crate) fn tree_with_paths_answer_from_vcs(
         Ok(TreeWithPathsOutcome::Refused(refusal)) => Err(TreeWithPathsAnswerError::Refused(refusal_from_vcs(refusal))),
         Err(VcsError::Failed(failure))
             if failure.exit_status.is_none()
+                && failure.signal.is_none()
                 && UNREADABLE_STARTS.iter().any(|start| failure.message.starts_with(start)) =>
         {
             Err(TreeWithPathsAnswerError::Unreadable { message: failure.message })

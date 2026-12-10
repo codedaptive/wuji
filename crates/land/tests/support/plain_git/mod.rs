@@ -10,9 +10,12 @@ mod oid_out;
 mod plain;
 mod set_identity;
 mod tree;
+mod tree_with_entry;
 
 pub use commit::commit;
 pub use git_env::git_env;
 pub use plain::plain;
 pub use set_identity::set_identity;
 pub use tree::tree;
+#[allow(unused_imports)]
+pub use tree_with_entry::tree_with_entry;

@@ -1,6 +1,7 @@
 //! after_publish_error_report: every AfterPublishError arm, and JoinError's arm by arm, in the cli's own words; each
 //! refusal's and failure's second line says the zones before it were already moved and no zone folder was brought to
-//! its tip.
+//! its tip. A next that fills in a word is compared as a POSIX shell prints it (fill_next_words with shell_word_for for
+//! POSIX).
 
 use std::path::PathBuf;
 
@@ -10,7 +11,7 @@ use land::{AfterPublishError, LandError, SquashError};
 use oplog::{LockError, LockRecord, OplogError, WUJI_SQUASH_OF_KEY};
 
 use super::after_publish_error_report;
-use crate::report::{ExitCode, OutValue, Report};
+use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
 
 const ORIGIN: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 const TIP: &str = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391";
@@ -257,21 +258,29 @@ fn no_squash_of_is_refused_asking_for_the_published_zone() {
 
 #[test]
 fn a_squash_source_the_zone_does_not_hold_is_refused_naming_the_zone_and_the_source() {
-    let error = AfterPublishError::SquashOfNotInZone { zone: "cli".to_string(), squash_of: oid(COMMIT) };
-    assert_eq!(
-        report(&error),
-        refused(
-            &[
-                "zone cli's published squash was made from 9c1f3e2a7b6d5c4e3f2a1b0c9d8e7f6a5b4c3d2e, which zone cli \
-                 does not hold, itself or as a recorded replay",
-                SECOND,
-            ],
-            "zone cli",
+    for (zone, line, next) in [
+        (
+            "cli",
+            "zone cli's published squash was made from 9c1f3e2a7b6d5c4e3f2a1b0c9d8e7f6a5b4c3d2e, which zone cli does \
+             not hold, itself or as a recorded replay",
             "restore refs/heads/zone/cli to a commit that holds 9c1f3e2a7b6d5c4e3f2a1b0c9d8e7f6a5b4c3d2e (find it \
              with ccwuji log --ref refs/heads/zone/cli, then ccwuji restore <op id> refs/heads/zone/cli --actor \
              <name>), then repeat the same command",
-        )
-    );
+        ),
+        (
+            "a b",
+            "zone a b's published squash was made from 9c1f3e2a7b6d5c4e3f2a1b0c9d8e7f6a5b4c3d2e, which zone a b does \
+             not hold, itself or as a recorded replay",
+            "restore refs/heads/zone/a b to a commit that holds 9c1f3e2a7b6d5c4e3f2a1b0c9d8e7f6a5b4c3d2e (find it \
+             with ccwuji log --ref 'refs/heads/zone/a b', then ccwuji restore <op id> 'refs/heads/zone/a b' --actor \
+             <name>), then repeat the same command",
+        ),
+    ] {
+        let error = AfterPublishError::SquashOfNotInZone { zone: zone.to_string(), squash_of: oid(COMMIT) };
+        let mut actual = report(&error);
+        actual.next = fill_next_words(&actual.next, |word| shell_word_for(word, false));
+        assert_eq!(actual, refused(&[line, SECOND], &format!("zone {zone}"), next), "{zone}");
+    }
 }
 
 #[test]

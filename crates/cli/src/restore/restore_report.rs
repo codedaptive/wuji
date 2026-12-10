@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use gitio::Oid;
 use oplog::{ApplyOutcome, OpResult, RefMove};
 
-use crate::report::{is_zero_oid, ExitCode, OutValue, Report};
+use crate::report::{is_zero_oid, next_word, ExitCode, OutValue, Report};
 use crate::zone_folder_move::{followed_folder_note, FollowedFolder, ZoneFolderOutcome};
 
 /// Done is exit 0 "restored"; Repeated (the same key ran before) exit 0 "already-done"; both name next
@@ -19,7 +19,8 @@ use crate::zone_folder_move::{followed_folder_note, FollowedFolder, ZoneFolderOu
 /// "moved the zone folder <path> to its ref's restored value", AtTip "the zone folder <path> already stands at its
 /// ref's restored value", any other followed_folder_note's line (a folder not moved, one left on its partner merge,
 /// no worktree list, or a zone ref git could not read). The first note with a next makes the owner "the zone's
-/// coordinator" and next that note's next; exit and outcome stay restore's.
+/// coordinator" and next that note's next; exit and outcome stay restore's. The key and the ref in restore's own
+/// next go in as fill-in words (report::next_word): the printed next shows each as one shell word, --json raw.
 /// Fields: op_id, key, moves, folders_moved, folders_left and zone_folders (the paths of the followed zone folders).
 pub fn restore_report(
     outcome: &ApplyOutcome,
@@ -52,9 +53,9 @@ pub fn restore_report(
     let (owner, next) = match (outcome, zone_next) {
         (_, Some(next)) => (Some("the zone's coordinator".to_string()), next),
         (ApplyOutcome::Failed(_), None) => {
-            (None, format!("ccwuji log --ref {}", stale_ref(record.result.as_ref(), &record.moves)))
+            (None, format!("ccwuji log --ref {}", next_word(stale_ref(record.result.as_ref(), &record.moves))))
         }
-        (_, None) => (None, format!("ccwuji log --key {}", record.key)),
+        (_, None) => (None, format!("ccwuji log --key {}", next_word(&record.key))),
     };
     Report {
         verb: "restore".to_string(),

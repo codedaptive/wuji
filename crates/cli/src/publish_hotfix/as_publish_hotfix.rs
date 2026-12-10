@@ -3,6 +3,7 @@
 
 use gitio::Oid;
 
+use crate::landing::PUBLISH_AGAIN;
 use crate::report::Report;
 
 /// The verb becomes publish-hotfix, and in `next` publish's repeat (`ccwuji publish --actor <name>`, and its
@@ -13,6 +14,6 @@ pub(crate) fn as_publish_hotfix(mut report: Report, hotfix: &Oid) -> Report {
     report.next = report
         .next
         .replace("ccwuji publish --no-push --actor <name>", &format!("ccwuji publish-hotfix {hotfix} --no-push --actor <name>"))
-        .replace("ccwuji publish --actor <name>", &format!("ccwuji publish-hotfix {hotfix} --actor <name>"));
+        .replace(PUBLISH_AGAIN, &format!("ccwuji publish-hotfix {hotfix} --actor <name>"));
     report
 }

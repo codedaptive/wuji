@@ -1,12 +1,11 @@
 //! Needing a path outside the work order: adding it to a folder's cone and record, recording each widening in
-//! needs.jsonl (need waiting the default bound for a held folders lock, need_waiting the caller's),
+//! needs.jsonl (need_waiting, waiting the caller's bound for a held folders lock),
 //! reading those records back, listing the gaps, and counting the request branches made.
 
 mod add_needed;
 mod append_need_line;
 mod encode_need_line;
 mod gaps;
-mod need;
 mod need_waiting;
 mod need_log;
 mod need_path;
@@ -37,7 +36,6 @@ pub(crate) use add_needed::add_needed;
 pub(crate) use append_need_line::append_need_line;
 pub(crate) use encode_need_line::encode_need_line;
 pub use gaps::gaps;
-pub use need::need;
 pub use need_waiting::need_waiting;
 pub use need_log::NeedLog;
 pub(crate) use need_path::need_path;

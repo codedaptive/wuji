@@ -1,5 +1,5 @@
-//! release_report: the report of a `ccwuji folder release` that join's release_partners answered, or that found no
-//! partners to release (SPEC-cli 05).
+//! release_report: the report of a `ccwuji folder release` that join's release_partners_settling answered, or that
+//! found no partners to release (SPEC-cli 05).
 
 use ::join::ReleaseAnswer;
 

@@ -1,5 +1,5 @@
 //! read_hook: one hook's path and state in a hooks folder. It reads a file, so it has no unit test.
-//! tests/land_rit/guard_installation.rs reaches it for Wuji's two hooks through guard_status and guard_install;
+//! tests/land_rit/guard_installation.rs reaches it for Wuji's two hooks through guard_status and guard_install_chained;
 //! tests/guard_zit/chain.rs for chain hooks through guard_install_chained and guard_chain_status.
 
 use std::path::{Path, PathBuf};

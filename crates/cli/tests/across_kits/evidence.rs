@@ -1,5 +1,5 @@
 //! SPEC-land 10 RIT: cli::{run_evidence, run_land, run_publish, run_guard_hook} joins
-//! land::{record_evidence, land_batch_checked_settling, publish_with_push_judged, read_guard_evidence,
+//! land::{record_evidence, land_batch_checked_settling, publish_with_push_judged_recorded, read_guard_evidence,
 //! guard_decide_with_packs} and real Gitio/Oplog through the binary and installed Git hooks.
 //! Each Harness owns its throwaway repositories; raw Git is the independent ref/state oracle.
 use crate::{bisect_backup::fixture::Harness, json::{check, Report}, support::{write_fixture_rule, ZONE}};

@@ -47,10 +47,7 @@ pub fn run_absorb(context: &ShellContext) -> Report {
         Ok(run) => run,
         Err(report) => return report,
     };
-    let Some(config) = &context.config else {
-        return failure_report(VERB, "absorb runs with the Wuji config, and the shell gave it none");
-    };
-    let rule = save_rule_for(&run.folder.record, config.save_refuse.as_deref(), &[]);
+    let rule = save_rule_for(&run.folder.record, run.config.save_refuse.as_deref(), &[]);
     locked_act(&run.git, &run.folder.common, &run.lock, &run.key, &KillPidProbe, VERB, || act(context, &run, &rule))
         .unwrap_or_else(|report| report)
 }

@@ -53,7 +53,7 @@ pub const VERBS: &[VerbSpec] = &[
         kind: VerbKind::Harness,
         lock: LockNeed::Land,
         needs_config: true,
-        usage: "ccwuji land <commit> --actor <name> [--key <operation key>] [--json]",
+        usage: "ccwuji land <commit> [--resolution <commit>] --actor <name> [--key <operation key>] [--json]",
     },
     VerbSpec {
         name: "log",
@@ -90,7 +90,10 @@ pub const VERBS: &[VerbSpec] = &[
         kind: VerbKind::Agent,
         lock: LockNeed::Join,
         needs_config: true,
-        usage: "ccwuji resolve [--key <operation key>] [--json]",
+        // Two forms, split one line each by split_usage_forms: the request folder's, then the zone folder's,
+        // which requires --actor (SPEC-cli 01, 03); actor_for gives the zone form, the last, as its usage next in a
+        // zone folder.
+        usage: "ccwuji resolve ([--key <operation key>] [--json] | --actor <name> [--key <operation key>] [--json])",
     },
     VerbSpec {
         name: "restore",

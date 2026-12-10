@@ -9,7 +9,7 @@ type Want = Result<&'static str, (Option<i32>, &'static str)>;
 fn peels_each_answer() {
     let tree = "1111111111111111111111111111111111111111";
     let bad = "fatal: failed to unpack tree object 2222222222222222222222222222222222222222\n";
-    let failed = VcsError::Failed(VcsFailure { message: bad.into(), exit_status: Some(128) });
+    let failed = VcsError::Failed(VcsFailure::new(bad, Some(128)));
     let refused = TreeWithPathsOutcome::Refused(TreeWithPathsRefusal::Unusable { path: String::new() });
     let rows: [(&str, Result<TreeWithPathsOutcome, VcsError>, Want); 4] = [
         ("tree", Ok(TreeWithPathsOutcome::Tree(Revision(tree.into()))), Ok(tree)),

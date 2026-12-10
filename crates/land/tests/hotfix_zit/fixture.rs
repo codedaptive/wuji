@@ -1,9 +1,14 @@
 use crate::plain_git::{commit, plain, set_identity, tree};
 use crate::require_none::REQUIRE_NONE;
 use gitio::{Git, Oid};
-use land::{land_batch_checked, BatchLandAnswer, EvidenceChecked, HotfixRule, LandRefs, RecordEvidenceAnswer, Squash};
+use join::Receipts;
+use land::{
+    land_batch_checked_settling, BatchLandAnswer, EvidenceChecked, HotfixRule, LandRefs, RecordEvidenceAnswer, Squash,
+};
 use oplog::ChangeId;
-use std::path::PathBuf;
+#[cfg(unix)]
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
 use testkit::TestRepo;
 
 pub const ACTOR: &str = "zit@host";
@@ -80,9 +85,26 @@ impl Fixture {
             change_id: ChangeId::parse(ID).unwrap(), source: self.base.clone(), requests: vec!["r1".into()],
         };
         self.set_ref(SQUASH_REF, &squash.commit);
-        assert_eq!(land_batch_checked(&self.git, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE)).unwrap(),
+        assert_eq!(land_batch_checked_settling(&self.git, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).unwrap().answer,
             EvidenceChecked::Done(BatchLandAnswer::Landed { integration: squash.commit.clone() }));
         squash
+    }
+
+    pub fn someone_else_pushes_on(&self, parent: &Oid, files: &[(&str, &str)], branch: &str) -> Oid {
+        let clone = self.elsewhere.path.join("other");
+        let bare = self.remote.repo.to_str().unwrap();
+        plain(&self.elsewhere.path, &["clone", "--quiet", bare, clone.to_str().unwrap()], &[]);
+        let other = Git::new(&clone);
+        let moved = commit(&other, &tree(&other, files), std::slice::from_ref(parent), "other\n");
+        plain(&clone, &["push", "origin", &format!("{moved}:refs/heads/{branch}")], &[]);
+        moved
+    }
+
+    pub fn install_pre_receive(&self, script: &str) {
+        let hook = self.remote.repo.join("hooks").join("pre-receive");
+        std::fs::write(&hook, script).unwrap();
+        #[cfg(unix)]
+        std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
     }
 
     pub fn landing(&self) -> Option<String> {

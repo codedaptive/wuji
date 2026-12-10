@@ -7,5 +7,5 @@ pub const AGENT_CHECKS: [&str; 5] = [
     "1. zone a holds the agent's two edits, and src/a/a.txt keeps both sides' lines with no markers",
     "2. ccwuji log --json shows the agent's actor a/r1 on save, join and resolve ops",
     "3. every git call in git.log whose parent is not a Wuji process is a read",
-    "4. every ccwuji call of the agent's in ccwuji.log names one of the six verbs, or asks for help or the version",
+    "4. every ccwuji call of the agent's in ccwuji.log names one of the agent verbs, or asks for help or the version",
 ];

@@ -1,8 +1,8 @@
 //! after_publish_settling: every zone moved onto the origin a publish left, each replay settling its receipt
 //! paths. No unit test: it runs git and writes the op log through move_zone; decide_zone_case_tests,
 //! squash_of_in_tests, requests_to_rebase_tests, choose_held_tests, published_records_tests, replay_records_tests,
-//! record_moves_tests and records_op_tests cover its decisions. Covered by tests/after_publish_zit, through
-//! after_publish with no receipts:
+//! record_moves_tests and records_op_tests cover its decisions. Covered by tests/after_publish_zit, with no receipts
+//! unless named:
 //! - zone_moves.rs: another_zone_is_replayed_onto_the_new_origin,
 //!   the_publishing_zone_with_no_later_joins_is_put_on_origin,
 //!   the_publishing_zone_with_a_later_join_is_replayed_onto_origin,
@@ -27,7 +27,7 @@
 //! - receipts.rs: after_publish_settles_each_zones_receipts and after_publish_settles_the_publishing_zones_later_join
 //!   call it with receipts.
 
-use crate::after_publish::{move_zone, AfterPublishError, ZoneMove, ZoneRequests};
+use crate::after_publish::{move_zone, split_pauses, AfterPublishError, ZoneMove, ZoneRequests};
 use crate::squash::{read_tip, LandRefs};
 use gitio::Git;
 use join::{Receipts, Settled};
@@ -42,8 +42,9 @@ use join::{Receipts, Settled};
 /// moves nothing. The published zone also answers Current, its branch unmoved, when its squash's source is at or
 /// behind one already published; a records-only op then deletes the record keyed by that source and, only when the
 /// zone holds that source (itself or through a record), the records at or behind it, and with nothing to
-/// delete no op is written. A conflicted zone is left in place and listed with its files; the others still move; an
-/// error stops the call, the zones before it already moved.
+/// delete no op is written. A conflicted zone is left in place and listed with its files, with no pause built
+/// (after_publish_pausing builds them); the others still move; an error stops the call, the zones before it
+/// already moved.
 ///
 /// Every replay, the published zone's included, settles each conflicted path `receipts` matches to the running
 /// tip, starting at origin, so a zone whose conflicts all settle moves as a clean one. Each ZoneMove comes with
@@ -66,6 +67,7 @@ pub fn after_publish_settling(
     let origin = read_tip(git, &format!("refs/heads/{}", refs.origin_branch)).map_err(AfterPublishError::Squash)?;
     std::iter::once((published, true))
         .chain(others.iter().map(|zone| (zone, false)))
-        .map(|(zone, publishing)| move_zone(git, &common, &origin, zone, publishing, actor, receipts))
-        .collect()
+        .map(|(zone, publishing)| move_zone(git, &common, &origin, zone, publishing, false, actor, receipts))
+        .collect::<Result<Vec<_>, _>>()
+        .map(|moves| split_pauses(moves).0)
 }

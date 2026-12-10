@@ -1,5 +1,5 @@
 //! The lines and --json fields of a join report that say what was saved and the pending folder move (the last
-//! rebase's, a joined partner request's or an undo's), finished or found already done, and each path the save saved.
+//! rebase's, a joined partner request's, an undo's, an absorb's or a folder keep's), finished or found already done, and each path the save saved.
 
 use snapshot::SaveOutcome;
 

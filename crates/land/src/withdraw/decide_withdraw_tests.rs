@@ -26,6 +26,7 @@ fn state(squash: &str) -> LandingState {
             zone: "land".to_string(),
             squash: oid(squash),
             integration: oid(squash),
+            resolution: None,
         },
         pending: None,
     }
@@ -84,6 +85,7 @@ fn batch(earlier: &str, newest: &str) -> LandingState {
         zone: "other".to_string(),
         squash: oid(earlier),
         integration: oid(earlier),
+        resolution: None,
     };
     LandingState { earlier: vec![member], ..state(newest) }
 }

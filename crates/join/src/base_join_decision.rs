@@ -1,4 +1,4 @@
-//! BaseJoinDecision: what join_on_base_with does with what it read. A declaration only; decide_base_join_tests
+//! BaseJoinDecision: what join_on_base_with_settling does with what it read. A declaration only; decide_base_join_tests
 //! exercises it.
 
 use gitio::Oid;

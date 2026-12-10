@@ -3,14 +3,14 @@
 Only Wuji moves integration and origin. Two git hooks, both calling the
 binary; the decision is a pure function in land.
 
-## guard_install(git, refs) / guard_status(git)
+## guard_install_chained(git, refs, chain) / guard_status(git)
 - Writes `<common>/wuji/guard.json` {origin_branch, integration_branch, remote} and two hooks in the store's
   hooks dir (gitio hooks_path, honouring core.hooksPath): `reference-transaction` and `pre-push`, each one line
   running `ccwuji guard-hook <name>` after `#!/bin/sh`. On Windows the scripts are the same, and no exec bit is set
   or read: git for Windows runs a hook that begins `#!` with its own sh, which finds `ccwuji.exe` by the bare name
   (SPEC-platforms). A hook already there that is not Wuji's: refused, naming the file; Wuji
   never overwrites it. Repeat-safe. Worktrees share the store's hooks, so every folder is covered.
-- **Chained hooks** (ADR 0057). `guard_install` takes an optional `chain`: the repository's own hooks folder, as
+- **Chained hooks** (ADR 0057). `guard_install_chained` takes an optional `chain`: the repository's own hooks folder, as
   core.hooksPath would be written (absolute, or relative to the top of each worktree). guard.json records it.
   Install writes, beside Wuji's two hooks, one more for each file the chain folder holds (read from the worktree
   install runs in) that has a git hook's name, each the same one line `ccwuji guard-hook <name>`; these count as
@@ -36,10 +36,10 @@ binary; the decision is a pure function in land.
     itself when their canonical paths are equal. A chain `pre-push` or `reference-transaction` needs no hook of its
     own: Wuji's runs it after allowing.
 - The script Wuji wrote before the rename (`exec mortar guard-hook <name>` after `#!/bin/sh`, exactly) counts as
-  Wuji's own: guard_install replaces it. land also gives the rename's hook step (SPEC-oplog "The rename's move",
+  Wuji's own: guard_install_chained replaces it. land also gives the rename's hook step (SPEC-oplog "The rename's move",
   step 2): each hook in the store's hooks dir whose text is exactly that old script is rewritten to the new one, and
   every other hook is left as it is. cli runs it after oplog's folder step and before its refs step.
-- guard_status names whose each hook is; a hook guard_install wrote is labelled `wuji` (ADR 0028). An old script
+- guard_status names whose each hook is; a hook guard_install_chained wrote is labelled `wuji` (ADR 0028). An old script
   never reaches it, since the rename's hook step runs first.
 - A core.hooksPath that git resolves per worktree is refused before anything is written, guard.json included. The
   value is judged as written in the config, without expanding it. Unset, an absolute path, a value starting with
@@ -48,16 +48,16 @@ binary; the decision is a pure function in land.
   empty one included, is refused naming the value: git resolves it against the top of each worktree, so hooks
   written for one folder would leave the others unguarded. A value git cannot read (a broken config, a non-UTF-8
   value) is a Git failure. A `~user/` value naming no user passes the check; git cannot expand it, so
-  guard_install's first git read fails as a Git failure, before anything is written (git 2.56: every git command
+  guard_install_chained's first git read fails as a Git failure, before anything is written (git 2.56: every git command
   in that repository fails the same way).
 - On Windows (SPEC-platforms On Windows 11) a value starting with `/` or `\` also passes: git does not resolve it
   against the worktree top but reads it as one folder (the top of the current drive, or under Git for Windows'
-  install), and guard_install writes where `hooks_path` says. A drive-relative value such as `C:x` is refused.
+  install), and guard_install_chained writes where `hooks_path` says. A drive-relative value such as `C:x` is refused.
 - How: land exports a check with its own error type (`HooksPathError`, refusing as
   `Relative { value }`), not a GuardError variant, built on a pure decision over the value as written: the forms
-  above pass, anything else is refused, and empty fails closed. guard_install's doc says its caller runs the check
+  above pass, anything else is refused, and empty fails closed. guard_install_chained's doc says its caller runs the check
   first. `ccwuji guard install` runs it before
-  guard_install and refuses with exit 3, giving why, and next: unset core.hooksPath or set it to an absolute path,
+  guard_install_chained and refuses with exit 3, giving why, and next: unset core.hooksPath or set it to an absolute path,
   then repeat `ccwuji guard install --actor <name>`.
 
 ## guard_decide(hook, input lines, refs, op_moves) -> Allow | Refuse {why, owner, next}

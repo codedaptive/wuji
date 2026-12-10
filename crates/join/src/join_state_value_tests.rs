@@ -1,11 +1,13 @@
 //! join_state_value: the name, a hand-written expected text with rebased_to and folder_tree cleared, the same text
-//! for a state that had them None already, the round trip through decode_join_state, and a non-UTF-8 path refused.
+//! for a state that had them None already and for one holding resolutions, the round trip through
+//! decode_join_state, and a non-UTF-8 path refused.
 
 use crate::decode_join_state::decode_join_state;
 use crate::join_state::JoinState;
 use crate::join_state_name::JOIN_STATE;
 use crate::join_state_value::join_state_value;
 use crate::not_unicode_path::not_unicode_path;
+use crate::resolution_pair::ResolutionPair;
 use gitio::Oid;
 use std::path::PathBuf;
 
@@ -30,6 +32,7 @@ fn rebased() -> JoinState {
         folder_tree: Some(oid('9')),
         base: None,
         base_before: None,
+        resolutions: Vec::new(),
     }
 }
 
@@ -85,4 +88,14 @@ fn a_conflicted_path_that_is_not_utf8_is_the_error() {
     let bad = not_unicode_path("bad", ".txt");
     let state = JoinState { files: vec![bad.clone()], all_files: vec![bad.clone()], ..rebased() };
     assert_eq!(join_state_value(&state), Err(bad));
+}
+
+#[test]
+fn a_state_holding_resolutions_is_recorded_without_them() {
+    let resolutions = vec![
+        ResolutionPair { key: "k1".to_string(), before: None, after: oid('a') },
+        ResolutionPair { key: "k2".to_string(), before: Some(oid('b')), after: oid('c') },
+    ];
+    let state = JoinState { resolutions, ..rebased() };
+    assert_eq!(join_state_value(&state), Ok(("join_state".to_string(), PAUSED_TEXT.to_string())));
 }

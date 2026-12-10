@@ -272,8 +272,8 @@ fn absorb_and_its_undo_are_pending_index_moves() {
 const ZONE: &str = "refs/heads/zone/core";
 const ZONE_FROM: &str = "6666666666666666666666666666666666666666";
 
-/// join_on_base's joined partner request: one op moving the zone from ZONE_FROM to NEW, then the request from OLD to
-/// NEW, carrying a folder_tree value that is never read.
+/// join_on_base_with_settling's joined partner request (zone_joined): one op moving the zone from ZONE_FROM to NEW,
+/// then the request from OLD to NEW, carrying a folder_tree value that is never read.
 fn joined() -> ValuedRecord {
     let mut valued = with_values(
         record("op-joined", "join-zone-request", OpPhase::Done, REQUEST, Some(OLD), NEW),

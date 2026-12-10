@@ -31,7 +31,8 @@
 //! commit and push against
 //! integration and origin are refused through the installed hook and Wuji's own moves pass (land's
 //! guard_decide_with_packs);
-//! crates/cli/tests/guard_runs/guard_fixture.rs to install through `ccwuji guard install` instead of land::guard_install.
+//! crates/cli/tests/guard_runs/guard_fixture.rs to install through `ccwuji guard install` instead of
+//! land::guard_install_chained.
 
 use std::path::Path;
 

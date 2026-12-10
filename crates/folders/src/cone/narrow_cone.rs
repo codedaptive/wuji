@@ -1,4 +1,4 @@
-//! narrow_cone: the paths narrow sets a folder's cone back to, by the kind of folder its record names.
+//! narrow_cone: the paths narrow_waiting sets a folder's cone back to, by the kind of folder its record names.
 //! narrow_cone_tests covers it.
 
 use std::path::Path;

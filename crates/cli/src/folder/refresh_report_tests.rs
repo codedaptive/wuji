@@ -1,12 +1,14 @@
 //! refresh_report: each outcome of a refresh (paths set or already held, then the move's answer) with its exit,
-//! outcome word, lines, owner, next and fields; with partners, next repeats the command with each --with.
+//! outcome word, lines, owner, next and fields; with partners, next repeats the command with each --with. The folder
+//! and each partner zone are fill-in words of the next, so each next is compared as a POSIX shell prints it
+//! (fill_next_words with shell_word_for for POSIX).
 
 use std::path::PathBuf;
 
 use gitio::Oid;
 
 use super::refresh_report;
-use crate::report::{ExitCode, OutValue, Report};
+use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
 use crate::zone_folder_move::{FolderRefusal, ZoneFolderOutcome};
 
 const TIP: &str = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391";
@@ -133,12 +135,40 @@ fn each_refresh_outcome_has_its_exit_lines_next_and_fields() {
                 (true, false),
             ),
         ),
+        (
+            "a partner zone that needs quoting",
+            true,
+            &["web site"],
+            ZoneFolderOutcome::Refused { folder: folder(), why: FolderRefusal::NoZoneCommit },
+            expected(
+                ExitCode::Refused,
+                "folder-not-moved",
+                &[SET, &no_commit, "nothing in it changed"],
+                "take the staged changes out of each zone folder whose index matches no zone commit, without \
+                 resetting its index to HEAD alone; then repeat the same command: ccwuji folder refresh \
+                 /w/zone-core --with 'web site' --actor <name>",
+                (true, false),
+            ),
+        ),
     ];
     let paths = ["src".to_string(), "sub".to_string(), "root.txt".to_string()];
     let tip = Oid::parse(TIP).expect("a valid oid");
     for (name, paths_changed, with, outcome, expected) in rows {
         let with: Vec<String> = with.iter().map(ToString::to_string).collect();
         let report = refresh_report("core", &folder(), &tip, &paths, paths_changed, &outcome, &with);
-        assert_eq!(report, expected, "row {name}");
+        let next = fill_next_words(&report.next, |word| shell_word_for(word, false));
+        assert_eq!(Report { next, ..report }, expected, "row {name}");
     }
+}
+
+#[test]
+fn a_folder_path_that_needs_quoting_is_one_word_in_the_repeat() {
+    let outcome = ZoneFolderOutcome::Failed { folder: PathBuf::from("/w/zone core"), why: "git failed".to_string() };
+    let tip = Oid::parse(TIP).expect("a valid oid");
+    let report = refresh_report("core", &PathBuf::from("/w/zone core"), &tip, &[], false, &outcome, &[]);
+    assert_eq!(
+        fill_next_words(&report.next, |word| shell_word_for(word, false)),
+        "clear what stopped git in each zone folder that failed; then repeat the same command: ccwuji folder \
+         refresh '/w/zone core' --actor <name>"
+    );
 }

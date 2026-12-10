@@ -20,8 +20,8 @@ use crate::shell::ShellContext;
 /// `--with` partners, which run_join reads and checks first (join_names). Then an attempt folder is attempt_refusal.
 /// A missing folder or config, a record naming no request, a request branch name that cannot be formed, or a verb
 /// entry naming no lock is failure_report. Else the run: request_ref "refs/heads/<request_branch>", the verb's lock
-/// for the folder's zone, the snapshot target of the request's own folder (attempt None), the config's snapshot
-/// settings and the op key of `verb` and the folder with no moves, unless --key gives one.
+/// for the folder's zone, the snapshot target of the request's own folder (attempt None), the config and its
+/// snapshot settings and the op key of `verb` and the folder with no moves, unless --key gives one.
 pub fn request_run_for<'a>(context: &'a ShellContext, verb: &str) -> Result<RequestRun<'a>, Report> {
     let args = &context.args;
     if let Some(usage) = no_arguments_report(verb, &args.rest, args.json).filter(|_| verb != "join") {
@@ -46,6 +46,7 @@ pub fn request_run_for<'a>(context: &'a ShellContext, verb: &str) -> Result<Requ
     Ok(RequestRun {
         git: Git::new(&folder.toplevel),
         folder,
+        config,
         settings: snapshot_settings_for(config),
         target: SnapshotTarget { zone, request, attempt: None, actor },
         request_ref: format!("refs/heads/{branch}"),

@@ -1,6 +1,7 @@
 //! Private fixtures for the move_folder ZITs; real sparse request folders and caller-held lock/recovery.
 use crate::support::{run, setup, write, Fixture};
-use folders::{make_request_folder, move_folder, FolderError};
+use folders::{make_request_folder_waiting, move_folder, FolderError};
+use crate::FOLDERS_WAIT;
 use gitio::{Git, Oid};
 use oplog::{with_lock, HeldLockError, KillPidProbe, LockName, OpPhase, OpRecord, OpResult, RefMove};
 use std::{collections::BTreeMap, fs, path::{Path, PathBuf}};
@@ -27,7 +28,7 @@ impl MoveFixture {
         let new = f.git.rev_parse("HEAD").unwrap().unwrap();
         run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
         let folder = f.repo.path.join("moving-folder");
-        make_request_folder(&setup(&f.git, &folder), "red", "move", &["kit/zone".into()]).unwrap();
+        make_request_folder_waiting(&setup(&f.git, &folder), "red", "move", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
         let local = Git { repo: folder.clone() };
         let git_dir = f.git.git_dir(&folder).unwrap();
         assert_eq!(fs::read(folder.join("kit/zone/file")).unwrap(), b"zone\n");

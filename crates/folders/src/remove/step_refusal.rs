@@ -1,4 +1,4 @@
-//! The refusal remove answers for each step but Go.
+//! The refusal remove_set_aside answers for each step but Go.
 
 use std::path::Path;
 

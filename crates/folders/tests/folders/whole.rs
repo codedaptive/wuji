@@ -1,7 +1,8 @@
 //! Whole-tree and empty zone folders, exercised through the folders interface.
 use super::maintenance_support::{caller, ACTOR};
 use crate::support::{run, run_output, setup, write, Fixture};
-use folders::{make_attempts, make_request_folder, make_zone_folder, narrow, need, need_records, remake_orphans, set_zone_paths, widen, FolderError};
+use folders::{make_attempts_waiting, make_request_folder_waiting, make_zone_folder_waiting, narrow_waiting, need_waiting, need_records, remake_orphans, set_zone_paths_waiting, widen_waiting, FolderError};
+use crate::FOLDERS_WAIT;
 use folders::record::record_path;
 use gitio::Git;
 use oplog::KillPidProbe;
@@ -18,12 +19,12 @@ fn fixture() -> Fixture {
 }
 
 fn zone(f: &Fixture, path: &Path, paths: &[String]) {
-    make_zone_folder(&setup(&f.git, path), "red", paths, Some(&f.head)).unwrap();
+    make_zone_folder_waiting(&setup(&f.git, path), "red", paths, Some(&f.head), FOLDERS_WAIT).unwrap();
 }
 
 fn request(f: &Fixture, path: &Path) {
     run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
-    make_request_folder(&setup(&f.git, path), "red", "one", &[".".into()]).unwrap();
+    make_request_folder_waiting(&setup(&f.git, path), "red", "one", &[".".into()], FOLDERS_WAIT).unwrap();
 }
 
 fn files(path: &Path) -> Vec<PathBuf> {
@@ -54,11 +55,11 @@ fn make_zone_whole_and_repeat() {
     let f = fixture();
     let path = f.repo.path.join("zone-folder");
     let s = setup(&f.git, &path);
-    let made = make_zone_folder(&s, "red", &[".".into()], Some(&f.head)).unwrap();
+    let made = make_zone_folder_waiting(&s, "red", &[".".into()], Some(&f.head), FOLDERS_WAIT).unwrap();
     assert_eq!(made.work_order_paths, ["."]);
     assert_whole(&path);
     write(&path, "sub/file", b"local edit\n");
-    assert_eq!(make_zone_folder(&s, "red", &[".".into()], Some(&f.head)).unwrap(), made);
+    assert_eq!(make_zone_folder_waiting(&s, "red", &[".".into()], Some(&f.head), FOLDERS_WAIT).unwrap(), made);
     assert_eq!(fs::read(path.join("sub/file")).unwrap(), b"local edit\n");
     assert!(!run_output(&Git::new(&path), &["sparse-checkout", "list"]).status.success());
 }
@@ -69,11 +70,11 @@ fn make_request_whole_and_repeat() {
     run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
     let path = f.repo.path.join("request-folder");
     let s = setup(&f.git, &path);
-    let made = make_request_folder(&s, "red", "one", &["./".into()]).unwrap();
+    let made = make_request_folder_waiting(&s, "red", "one", &["./".into()], FOLDERS_WAIT).unwrap();
     assert_eq!(made.work_order_paths, ["."]);
     assert_whole(&path);
     write(&path, "sub/file", b"local edit\n");
-    assert_eq!(make_request_folder(&s, "red", "one", &["./".into()]).unwrap(), made);
+    assert_eq!(make_request_folder_waiting(&s, "red", "one", &["./".into()], FOLDERS_WAIT).unwrap(), made);
     assert_eq!(fs::read(path.join("sub/file")).unwrap(), b"local edit\n");
     assert!(!run_output(&Git::new(&path), &["sparse-checkout", "list"]).status.success());
 }
@@ -83,7 +84,7 @@ fn make_attempts_whole() {
     let f = fixture();
     let path = f.repo.path.join("request-folder");
     request(&f, &path);
-    let records = make_attempts(&setup(&f.git, &path), "red", "one", &[".".into()], 1).unwrap();
+    let records = make_attempts_waiting(&setup(&f.git, &path), "red", "one", &[".".into()], 1, FOLDERS_WAIT).unwrap();
     assert_eq!(records.len(), 1);
     assert_eq!(records[0].work_order_paths, ["."]);
     assert_whole(&path.join("try-1"));
@@ -94,7 +95,7 @@ fn remake_orphans_whole_attempt_keeps_files_and_index() {
     let f = fixture();
     let path = f.repo.path.join("request-folder");
     request(&f, &path);
-    make_attempts(&setup(&f.git, &path), "red", "one", &[".".into()], 1).unwrap();
+    make_attempts_waiting(&setup(&f.git, &path), "red", "one", &[".".into()], 1, FOLDERS_WAIT).unwrap();
     let attempt = path.join("try-1");
     let git = Git::new(&attempt);
     write(&attempt, "src/file", b"saved in snapshot\n");
@@ -126,10 +127,10 @@ fn widen_whole() {
     request(&f, &path);
     let record = record_path(&f.git.git_dir(&path).unwrap());
     let before = fs::read(&record).unwrap();
-    let result = widen(&f.git, &path, &["sub".into()], &KillPidProbe).unwrap();
+    let result = widen_waiting(&f.git, &path, &["sub".into()], &KillPidProbe, FOLDERS_WAIT).unwrap();
     assert_eq!(result.paths, ["."]);
     assert!(!result.changed);
-    match widen(&f.git, &path, &[".".into()], &KillPidProbe) {
+    match widen_waiting(&f.git, &path, &[".".into()], &KillPidProbe, FOLDERS_WAIT) {
         Err(FolderError::Plan(e)) => assert!(e.reason.contains("\".\""), "{}", e.reason),
         other => panic!("expected Plan, got {other:?}"),
     }
@@ -142,7 +143,7 @@ fn need_whole() {
     let f = fixture();
     let path = f.repo.path.join("request-folder");
     request(&f, &path);
-    let result = need(&f.git, &path, "sub", "test-actor", &KillPidProbe).unwrap();
+    let result = need_waiting(&f.git, &path, "sub", "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap();
     assert_eq!(result.needed_paths, ["sub"]);
     let log = need_records(&f.git).unwrap();
     assert_eq!(log.unreadable, 0);
@@ -152,7 +153,7 @@ fn need_whole() {
     assert_eq!(fs::read(f.common.join("wuji/needs.jsonl")).unwrap().iter().filter(|&&b| b == b'\n').count(), 1);
     let record = record_path(&f.git.git_dir(&path).unwrap());
     let before = fs::read(&record).unwrap();
-    match need(&f.git, &path, ".", "test-actor", &KillPidProbe) {
+    match need_waiting(&f.git, &path, ".", "test-actor", &KillPidProbe, FOLDERS_WAIT) {
         Err(FolderError::Plan(e)) => assert!(e.reason.contains("\".\""), "{}", e.reason),
         other => panic!("expected Plan, got {other:?}"),
     }
@@ -166,7 +167,7 @@ fn narrow_whole_request_and_zone() {
         let f = fixture();
         let path = f.repo.path.join("folder");
         if is_zone { zone(&f, &path, &[".".into()]); } else { request(&f, &path); }
-        let result = narrow(&f.git, &path, &given, &KillPidProbe).unwrap();
+        let result = narrow_waiting(&f.git, &path, &given, &KillPidProbe, FOLDERS_WAIT).unwrap();
         assert_eq!(result.paths, ["."], "zone={is_zone}");
         assert!(!result.changed, "zone={is_zone}");
         assert_whole(&path);
@@ -181,14 +182,14 @@ fn narrow_whole_zone_to_sparse_is_refused_with_nothing_changed() {
     let record = record_path(&f.git.git_dir(&path).unwrap());
     let before = fs::read(&record).unwrap();
     let before_files = files(&path);
-    let result = narrow(&f.git, &path, &["src".into()], &KillPidProbe);
+    let result = narrow_waiting(&f.git, &path, &["src".into()], &KillPidProbe, FOLDERS_WAIT);
     assert!(matches!(&result, Err(FolderError::Plan(_))), "expected Plan, got {result:?}");
     let Err(FolderError::Plan(error)) = result else { unreachable!() };
     assert!(error.reason.contains(&path.display().to_string()), "{}", error.reason);
     assert_eq!(fs::read(&record).unwrap(), before);
     assert_eq!(files(&path), before_files);
     assert!(!run_output(&Git::new(&path), &["sparse-checkout", "list"]).status.success());
-    let repeated = narrow(&f.git, &path, &["src".into()], &KillPidProbe);
+    let repeated = narrow_waiting(&f.git, &path, &["src".into()], &KillPidProbe, FOLDERS_WAIT);
     match repeated {
         Err(FolderError::Plan(again)) => assert_eq!(again.reason, error.reason),
         other => panic!("expected repeated Plan, got {other:?}"),
@@ -207,7 +208,7 @@ fn set_zone_paths_whole_to_whole_keeps_files() {
     let before = fs::read(&record).unwrap();
     let before_files = files(&path);
     write(&path, "sub/file", b"local edit\n");
-    let result = set_zone_paths(&f.git, &path, &[".".into()], &KillPidProbe).unwrap();
+    let result = set_zone_paths_waiting(&f.git, &path, &[".".into()], &KillPidProbe, FOLDERS_WAIT).unwrap();
     assert_eq!(result.work_order_paths, ["."]);
     assert_eq!(fs::read(record).unwrap(), before);
     assert_eq!(fs::read(path.join("sub/file")).unwrap(), b"local edit\n");
@@ -226,7 +227,7 @@ fn set_zone_paths_to_whole_is_refused_with_nothing_changed() {
     let git = Git::new(&path);
     let cone = run(&git, &["sparse-checkout", "list"]);
     let before_files = files(&path);
-    match set_zone_paths(&f.git, &path, &[".".into()], &KillPidProbe) {
+    match set_zone_paths_waiting(&f.git, &path, &[".".into()], &KillPidProbe, FOLDERS_WAIT) {
         Err(FolderError::Plan(e)) => assert!(e.reason.contains(&path.display().to_string()), "{}", e.reason),
         other => panic!("expected Plan, got {other:?}"),
     }
@@ -241,7 +242,7 @@ fn set_zone_paths_from_whole_to_sparse() {
     let f = fixture();
     let path = f.repo.path.join("folder");
     zone(&f, &path, &[".".into()]);
-    let record = set_zone_paths(&f.git, &path, &["src".into()], &KillPidProbe).unwrap();
+    let record = set_zone_paths_waiting(&f.git, &path, &["src".into()], &KillPidProbe, FOLDERS_WAIT).unwrap();
     assert_eq!(record.work_order_paths, ["src"]);
     assert_eq!(run(&Git::new(&path), &["sparse-checkout", "list"]), b"src\n");
     assert!(path.join("src/file").is_file());
@@ -252,7 +253,7 @@ fn set_zone_paths_from_whole_to_sparse() {
 fn make_zone_with_no_paths_holds_only_root_files() {
     let f = fixture();
     let path = f.repo.path.join("folder");
-    let record = make_zone_folder(&setup(&f.git, &path), "red", &[], Some(&f.head)).unwrap();
+    let record = make_zone_folder_waiting(&setup(&f.git, &path), "red", &[], Some(&f.head), FOLDERS_WAIT).unwrap();
     assert!(record.work_order_paths.is_empty());
     assert_eq!(files(&path), ["Cargo.toml", "README"].map(PathBuf::from));
     assert_eq!(run(&Git::new(&path), &["sparse-checkout", "list"]), b"");

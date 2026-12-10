@@ -37,10 +37,10 @@ fn undo_killed_at_its_first_git_call_after_done_repeats_once_without_redo() {
         let files = w.folder_state(&w.s.f.request); let start = w.s.f.records().len();
         ours(&w, &["undo"], 0, "already-done");
         assert_eq!(w.s.f.head(), old); assert_eq!(w.folder_state(&w.s.f.request), files); assert_eq!(done(&w, "undo").len(), 1);
-        // This repeat writes nothing after save undo; after a reverse move, one snapshot op (intent + done).
+        // The repeat finds nothing to finish, so it writes no snapshot: after a save undo no folder move is pending, and
+        // after a rebase undo the index already holds the tree of the tip the undo moved back to.
         let records = w.s.f.records();
-        assert_eq!(records.len() - start, if step == "rebase" { 2 } else { 0 }, "at most one snapshot's intent and done");
-        assert!(records[start..].iter().all(|r| r.kind == "snapshot"));
+        assert_eq!(records.len(), start);
         let before = observe(&w); ours(&w, &["undo"], 0, "already-done"); assert_eq!(observe(&w), before);
     }
 }

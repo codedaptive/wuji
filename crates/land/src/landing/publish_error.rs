@@ -1,4 +1,4 @@
-//! PublishError: why publish_with_gate or publish_hotfix_checked was refused. A bare type;
+//! PublishError: why publish_with_gate or publish_hotfix_recorded was refused. A bare type;
 //! publish_error_display_tests exercises the PushRefused, RemoteMissing, PushIntent, Land and State texts,
 //! publish_error_source_tests its source.
 

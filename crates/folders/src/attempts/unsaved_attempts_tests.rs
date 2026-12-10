@@ -1,5 +1,5 @@
-//! unsaved_attempts: unlisted and false entries named in k order, by folder or else by full branch name; the
-//! excepted k never named.
+//! unsaved_attempts: unlisted and false attempt folders named in k order by folder; a folderless attempt and the
+//! excepted k are never named.
 
 use std::path::PathBuf;
 
@@ -33,12 +33,11 @@ fn unlisted_and_false_attempts_are_named_in_k_order() {
 }
 
 #[test]
-fn a_folderless_attempt_is_named_by_its_full_branch() {
+fn a_folderless_attempt_is_never_named() {
     let attempts = vec![attempt(1, None), attempt(2, Some("/t/try-2"))];
-    assert_eq!(
-        unsaved_attempts(&attempts, &[], None),
-        vec![PathBuf::from("refs/heads/try/z/r/1"), PathBuf::from("/t/try-2")]
-    );
+    let cases: &[&[(u32, bool)]] = &[&[], &[(1, false)]];
+    let results: Vec<_> = cases.iter().map(|saved| unsaved_attempts(&attempts, saved, None)).collect();
+    assert_eq!(results, vec![vec![PathBuf::from("/t/try-2")], vec![PathBuf::from("/t/try-2")]]);
 }
 
 #[test]

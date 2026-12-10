@@ -8,5 +8,5 @@ pub const PUBLISH_HOTFIX_SPEC: VerbSpec = VerbSpec {
     kind: VerbKind::Harness,
     lock: LockNeed::Land,
     needs_config: true,
-    usage: "ccwuji publish-hotfix <commit> [--no-push] --actor <name> [--key <operation key>] [--json]",
+    usage: "ccwuji publish-hotfix <commit> [--no-push] [--catch-up] --actor <name> [--key <operation key>] [--json]",
 };

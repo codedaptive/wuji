@@ -1,4 +1,4 @@
-//! Where make_attempts puts an attempt's folder.
+//! Where make_attempts_waiting puts an attempt's folder.
 
 use std::path::{Path, PathBuf};
 

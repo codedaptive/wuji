@@ -1,22 +1,29 @@
-//! folders::remove -> real gitio worktree removal -> oplog transactional ref deletion/repeat. A remove that needs
+//! folders::remove_set_aside -> real gitio worktree removal -> oplog transactional ref deletion/repeat. A remove that needs
 //! instrument's git shim runs in a test child (the `remove_*_shimmed_child` tests); the parent checks the state after.
+//! A gone joined or unjoined folder with a differing snapshot is refused without changing its state.
 use super::maintenance_support::*;
 // Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
 #[cfg(unix)]
 use crate::support::assert_child_passed;
 use crate::support::{run, setup, write};
-use folders::{make_zone_folder, FolderError};
+use folders::{make_zone_folder_waiting, FolderError};
+use crate::FOLDERS_WAIT;
 // Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
 #[cfg(unix)]
 use gitio::Oid;
-use std::{fs, path::PathBuf};
+use std::{fs, path::{Path, PathBuf}};
 
-/// In a child: a saved remove of WUJI_TEST_FOLDER under the caller's lock.
+/// The receipts matcher that matches nothing: no path is a receipt, so only ancestry or a merge that changes nothing
+/// takes a branch as joined.
+const NO_RECEIPTS: fn(&Path) -> bool = |_| false;
+
+/// In a child: a saved remove_set_aside of WUJI_TEST_FOLDER, with NO_RECEIPTS, under the caller's lock.
 // Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
 #[cfg(unix)]
 fn remove_in_child() -> Result<folders::Removed, FolderError> {
     let (git, common) = worker_git();
-    caller(&git, &common, || folders::remove(&git, &PathBuf::from(given("WUJI_TEST_FOLDER")), true, &[], None, ACTOR))
+    let folder = PathBuf::from(given("WUJI_TEST_FOLDER"));
+    removed_finished(caller(&git, &common, || folders::remove_set_aside(&git, &folder, true, &[], None, &NO_RECEIPTS, ACTOR)))
 }
 /// In a child: the ref instrument moves and the commit it moves it to.
 // Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
@@ -29,7 +36,7 @@ fn joined_saved_remove_deletes_folder_branch_and_snapshot_in_one_exact_op_and_re
     let record = fs::read(m.git_dir.join("wuji-folder.json")).unwrap();
     let mut expected_refs = refs(&m.f.git); expected_refs.remove(BRANCH); expected_refs.remove(SNAP);
     let start = records(&m.f).len();
-    assert!(matches!(m.remove().unwrap(), folders::Removed::Present));
+    assert!(matches!(m.remove_set_aside().unwrap(), folders::Removed::Present));
     assert!(!m.folder.exists());
     assert_eq!(refs(&m.f.git), expected_refs);
     let ops = records(&m.f);
@@ -38,7 +45,7 @@ fn joined_saved_remove_deletes_folder_branch_and_snapshot_in_one_exact_op_and_re
     assert_eq!(ops[start].reason, format!("remove folder branch {BRANCH}"));
     recreate(&m, &record); m.snapshot();
     let start = records(&m.f).len();
-    assert!(matches!(m.remove().unwrap(), folders::Removed::Present));
+    assert!(matches!(m.remove_set_aside().unwrap(), folders::Removed::Present));
     assert!(!m.folder.exists());
     assert_eq!(refs(&m.f.git), expected_refs);
     let ops = records(&m.f);
@@ -51,7 +58,9 @@ fn unsaved_refused_files_and_invalid_folder_states_preserve_real_work_refs_index
     for case in ["unsaved", "cap", "not-joined", "detached", "unborn", "no-record", "wrong-branch", "missing-zone", "untracked"] {
         let m = Removal::new(); m.snapshot();
         match case {
-            "not-joined" => { let next = child(&m.f, "request not in zone"); run(&m.f.git, &["update-ref", BRANCH, next.as_str()]); }
+            // A commit that changes a file the zone lacks: remove_set_aside's merge-joined rule takes a commit whose
+            // tree equals the zone tip's as joined (SPEC-folders WO-folders-5 "Joined").
+            "not-joined" => { write(&m.folder, "kit/zone/request-only", b"request work\n"); run(&m.local, &["add", "kit/zone"]); run(&m.local, &["commit", "-q", "-m", "request not in zone"]); }
             "detached" => { run(&m.local, &["checkout", "--detach", "HEAD"]); }
             "unborn" => { run(&m.local, &["symbolic-ref", "HEAD", "refs/heads/unborn"]); }
             "no-record" => { fs::remove_file(m.git_dir.join("wuji-folder.json")).unwrap(); }
@@ -62,7 +71,7 @@ fn unsaved_refused_files_and_invalid_folder_states_preserve_real_work_refs_index
         }
         let before = observe(&m); let start = records(&m.f).len();
         let refused = if case == "cap" { vec![PathBuf::from("large-file")] } else { vec![] };
-        let error = caller(&m.f.git, &m.f.common, || folders::remove(&m.f.git, &m.folder, case != "unsaved", &refused, Some(17), ACTOR)).expect_err(case);
+        let error = removed_finished(caller(&m.f.git, &m.f.common, || folders::remove_set_aside(&m.f.git, &m.folder, case != "unsaved", &refused, Some(17), &NO_RECEIPTS, ACTOR))).expect_err(case);
         match (case, error) {
             ("unsaved" | "cap", FolderError::NotRemovedUnsaved { path, refused: actual, cap }) => {
                 assert_eq!(path, m.folder); assert_eq!(actual, refused); assert_eq!(cap, Some(17));
@@ -72,24 +81,64 @@ fn unsaved_refused_files_and_invalid_folder_states_preserve_real_work_refs_index
             }
             ("detached" | "unborn" | "no-record" | "wrong-branch", FolderError::NotAFolder { path, reason }) => { assert_eq!(path, m.folder); assert!(!reason.is_empty()); }
             ("missing-zone", FolderError::ZoneBranchMissing { branch }) => assert_eq!(branch, "zone/red"),
-            ("untracked", FolderError::Git(error)) => {
-                assert!(error.code.is_some_and(|c| c != 0)); assert!(error.stderr.contains("untracked"), "{error:?}");
+            ("untracked", FolderError::MoveRefused { path, paths }) => {
+                assert_eq!(path, m.folder); assert_eq!(paths, vec![PathBuf::from("local-only")]);
                 assert_eq!(fs::read(m.git_dir.join("locked")).unwrap(), b"ccwuji folder\n");
             }
             (_, other) => panic!("{case}: wrong refusal {other:?}"),
         }
         let mut after = observe(&m);
         if case == "untracked" {
-            // git refused inside the op's step: its intent and a step-refused record are logged, and no ref moved.
+            // Refused inside the op's step: its intent and a step-refused record are logged, and no ref moved.
             let ops = records(&m.f);
             assert_eq!(ops.len(), start + 2);
             assert_eq!((ops[start].phase, ops[start + 1].phase), (oplog::OpPhase::Intent, oplog::OpPhase::Failed));
-            assert!(matches!(&ops[start + 1].result, Some(oplog::OpResult::StepRefused { why }) if why.contains("untracked")));
+            assert!(matches!(&ops[start + 1].result, Some(oplog::OpResult::StepRefused { why }) if why.contains("local-only")));
             after.log = before.log.clone();
         } else {
             assert_eq!(records(&m.f).len(), start, "{case}");
         }
         assert_eq!(after, before, "{case}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn remove_gone_folder_with_differing_snapshot_refuses_before_join_check() {
+    for (joined, non_utf8) in [(true, false), (false, false), (true, true), (false, true)] {
+        let m = Removal::new();
+        if !joined {
+            write(&m.folder, "kit/zone/request-only", b"request work\n");
+            run(&m.local, &["add", "kit/zone"]);
+            run(&m.local, &["commit", "-q", "-m", "request not in zone"]);
+            let tip = m.f.git.read_ref(BRANCH).unwrap().unwrap();
+            run(&m.f.git, &["update-ref", SNAP, tip.as_str()]);
+        }
+        let entry = worktree(&m.f.git, BRANCH);
+        fs::remove_dir_all(&m.folder).unwrap();
+        if !joined {
+            assert!(matches!(m.remove_set_aside(), Err(FolderError::NotJoined { path, branch, zone_branch })
+                if path == m.folder && branch == BRANCH && zone_branch == "refs/heads/zone/red"));
+        }
+        if non_utf8 {
+            let tree = String::from_utf8(run(&m.f.git, &["rev-parse", "HEAD:kit"])).unwrap();
+            let commit = non_utf8_commit(&m, &tree);
+            run(&m.f.git, &["update-ref", SNAP, commit.as_str()]);
+        } else {
+            differing_snapshot(&m);
+        }
+        let before_refs = refs(&m.f.git);
+        let before_log = log(&m.f);
+        let record = m.git_dir.join("wuji-folder.json");
+        let before_record = fs::read(&record).unwrap();
+        let error = m.remove_set_aside().expect_err("differing snapshot must be kept");
+        assert!(matches!(&error, FolderError::NotRemovedUnsaved { path, refused, cap }
+            if path == &m.folder && refused.is_empty() && cap.is_none()), "joined={joined} non_utf8={non_utf8}: {error:?}");
+        assert_eq!(refs(&m.f.git), before_refs, "joined={joined}");
+        assert_eq!(log(&m.f), before_log, "joined={joined}");
+        assert_eq!(fs::read(record).unwrap(), before_record, "joined={joined}");
+        assert_eq!(worktree(&m.f.git, BRANCH).path, entry.path, "joined={joined}");
+        assert!(!m.folder.exists(), "joined={joined}");
     }
 }
 
@@ -104,7 +153,7 @@ fn remove_gone_joined_folder_tears_down_entry_and_refs_in_one_op() {
     let admin = entry.admin_dir.unwrap();
     let start = records(&m.f).len();
     fs::remove_dir_all(&m.folder).unwrap();
-    let result = caller(&m.f.git, &m.f.common, || folders::remove(&m.f.git, &m.folder, false, &[], None, ACTOR)).unwrap();
+    let result = removed_finished(caller(&m.f.git, &m.f.common, || folders::remove_set_aside(&m.f.git, &m.folder, false, &[], None, &NO_RECEIPTS, ACTOR))).unwrap();
     match result {
         folders::Removed::Gone { evidence } => {
             assert_eq!(evidence.record_volume, volume);
@@ -132,7 +181,7 @@ fn remove_refuses_unreachable_request_without_changing_its_state() {
     let before_refs = refs(&f.git); let before_log = log(&f);
     let guard = DenyAccess::new(&parent);
     assert_eq!(fs::symlink_metadata(&folder).unwrap_err().kind(), std::io::ErrorKind::PermissionDenied);
-    let error = caller(&f.git, &f.common, || folders::remove(&f.git, &folder, true, &[], None, ACTOR)).unwrap_err();
+    let error = removed_finished(caller(&f.git, &f.common, || folders::remove_set_aside(&f.git, &folder, true, &[], None, &NO_RECEIPTS, ACTOR))).unwrap_err();
     assert!(matches!(error, FolderError::FolderUnreachable { path, why } if path == folder && !why.is_empty()));
     drop(guard);
     assert_eq!(refs(&f.git), before_refs);
@@ -153,7 +202,7 @@ fn remove_refuses_gone_folder_on_another_recorded_volume_without_changes() {
     let before_refs = refs(&m.f.git); let before_log = log(&m.f);
     let entry = worktree(&m.f.git, BRANCH);
     fs::remove_dir_all(&m.folder).unwrap();
-    assert!(matches!(m.remove(), Err(FolderError::FolderUnreachable { path, why }) if path == m.folder && !why.is_empty()));
+    assert!(matches!(m.remove_set_aside(), Err(FolderError::FolderUnreachable { path, why }) if path == m.folder && !why.is_empty()));
     assert_eq!(refs(&m.f.git), before_refs);
     assert_eq!(fs::read(record).unwrap(), before_record);
     assert_eq!(log(&m.f), before_log);
@@ -164,10 +213,10 @@ fn remove_refuses_gone_folder_on_another_recorded_volume_without_changes() {
 fn zone_folder_refuses_without_touching_its_record_files_or_log() {
     let m = Removal::new();
     let zone = m.f.repo.path.join("standing-zone");
-    make_zone_folder(&setup(&m.f.git, &zone), "red", &["kit/zone".into()], None).unwrap();
+    make_zone_folder_waiting(&setup(&m.f.git, &zone), "red", &["kit/zone".into()], None, FOLDERS_WAIT).unwrap();
     let record_path = m.f.git.git_dir(&zone).unwrap().join("wuji-folder.json");
     let record = fs::read(&record_path).unwrap(); let before_refs = refs(&m.f.git); let before_log = log(&m.f);
-    let error = caller(&m.f.git, &m.f.common, || folders::remove(&m.f.git, &zone, true, &[], None, ACTOR)).unwrap_err();
+    let error = removed_finished(caller(&m.f.git, &m.f.common, || folders::remove_set_aside(&m.f.git, &zone, true, &[], None, &NO_RECEIPTS, ACTOR))).unwrap_err();
     assert!(matches!(error, FolderError::ZoneFolder { path, zone: name } if path == zone && name == "red"));
     assert_eq!(fs::read(&record_path).unwrap(), record);
     assert_eq!(fs::read(zone.join("kit/zone/file")).unwrap(), b"zone\n");
@@ -199,7 +248,7 @@ fn snapshot_raced_after_actual_worktree_removal_keeps_both_refs_and_sweep_finish
 fn repeated_remove_with_branch_moved_after_worktree_removal_refuses_and_keeps_the_refs() {
     let m = Removal::new(); m.snapshot();
     let record = fs::read(m.git_dir.join("wuji-folder.json")).unwrap();
-    m.remove().unwrap(); recreate(&m, &record); m.snapshot();
+    m.remove_set_aside().unwrap(); recreate(&m, &record); m.snapshot();
     let start = records(&m.f).len(); let next = child(&m.f, "branch raced on repeat");
     let (mut child, _, _) = instrument(&m.f, "move-ref", BRANCH, &next, "removal::remove_branch_raced_shimmed_child");
     assert_child_passed(&child.env("WUJI_TEST_FOLDER", &m.folder).output().unwrap());

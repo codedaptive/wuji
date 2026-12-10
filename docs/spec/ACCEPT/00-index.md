@@ -47,7 +47,7 @@ minutes; moot-sized runs only when Bob says.
 | ACCEPT-1 the flow | 01-flow.md | WO-cli-5 folder verbs; WO-cli-6 squash, would-merge, rereview, land, back-out, publish, after-publish |
 | ACCEPT-2 the guard | 02-guard.md | WO-cli-6 guard install |
 | ACCEPT-3 nothing lost, nothing twice | 03-kill.md | ACCEPT-1's verbs; `ccwuji log` (built) |
-| ACCEPT-4 the agent test | 04-agent.md | WO-cli-4 undo; the six verbs |
+| ACCEPT-4 the agent test | 04-agent.md | WO-cli-4 undo; the agent verbs |
 | ACCEPT-5 disk | 05-disk.md | `ccwuji disk`, `ccwuji snapshot` (WO-cli-5); Bob's word |
 
 Every verb the Done list needs is on main (WO-cli-4, -5 and -6 published by 2026-11-17); Steps 0-4 pass on main

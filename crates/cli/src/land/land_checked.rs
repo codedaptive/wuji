@@ -1,113 +1,105 @@
-//! land_checked: one squash landed on integration as a member of the landing batch (land
-//! land_batch_checked_settling, under the config's evidence rule, each conflicted path the config's `receipts` list
-//! matches settled to integration's side) and the integration folder moved with integration. run_land calls it
-//! under the land lock.
-//! No sibling test: it runs git, the op log and land; land_report_tests, with_receipts_tests, with_settled_tests
-//! and landing's land_error_report_tests and evidence_refusal_report_tests cover its decisions. The integration
-//! tests in crates/cli/tests/land_runs/land_flow/ cover it through the binary: landing.rs, batch.rs, killed.rs,
-//! stopped.rs and evidence_land.rs, as run_land's header lists them.
+//! land_checked: one squash landed on integration as a member of the landing batch, under the config's evidence
+//! rule, each conflicted path the config's `receipts` list matches settled to integration's side, and the
+//! integration folder moved with integration: by land's land_batch_checked_settling, or, with a resolution, by
+//! land_batch_checked_with_resolution. run_land calls it under the land lock.
+//! No sibling test: it runs git, the op log and land; land_report_tests, resolution_refusal_report_tests,
+//! with_repeat_next_tests, with_resolution_tests, with_receipts_tests, with_settled_tests and landing's
+//! land_error_report_tests, landing_state_error_report_tests and evidence_refusal_report_tests cover its decisions.
+//! The integration tests in crates/cli/tests/land_runs/land_flow/ cover it through the binary, as run_land's header
+//! lists them.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-use ::land::{BatchLandAnswer, EvidenceChecked, LandRefs, Squash};
-use gitio::{Git, Oid};
+use ::land::{BatchLandAnswer, EvidenceChecked, LandRefs, ResolvedLandAnswer, Squash};
+use gitio::Git;
 use join::Settled;
-use oplog::read_op_log;
 
-use super::land_report;
+use super::answered_report::answered_report;
 use super::run_land::VERB;
+use super::{resolution_refusal_report, with_repeat_next, with_resolution, LandWords};
 use crate::config::{with_receipts, Config};
-use crate::integration_folder::{
-    integration_tip, last_integration_old, move_integration_folder, stopped_before_move, RefusedMoveNext,
-};
-use crate::landing::{
-    evidence_refusal_report, land_error_report, read_batch, resolve_squash, EvidenceRefusal, SquashName,
-};
-use crate::report::{failure_report, with_settled, Report};
+use crate::integration_folder::integration_tip;
+use crate::landing::{land_error_report, landing_state_error_report, resolve_squash, SquashName};
+use crate::report::{with_settled, Report};
 
-/// The squash at `commit` read (resolve_squash), integration's tip read (`before`), and land's
-/// land_batch_checked_settling under the config's evidence rule with its receipts (with_receipts); an error is
-/// land_error_report. Every report returned after land answers, an error's included, carries the settled paths
-/// (with_settled, onto "integration"); answered_report builds it.
+/// The squash at `words.commit` read (resolve_squash) and integration's tip read (`before`). Without a resolution,
+/// land's land_batch_checked_settling under the config's evidence rule with its receipts (with_receipts), its
+/// answer reported by answered_report. With one, land's land_batch_checked_with_resolution the same way: its Batch
+/// answer, NoRule and EvidenceMissing are reported as the plain landing's are; NotConflicted and OutsideConflicts
+/// are resolution_refusal_report, nothing moved; a Landed report then carries the resolution the landing state
+/// records for this squash (with_recorded_resolution), and every report of answered_report, Ok or Err, whose next
+/// ends with the plain repeat (Busy, ZoneInBatch, EvidenceMissing) ends with `repeat` instead, which carries the
+/// resolution (with_repeat_next). An error of either land call is land_error_report. Every report returned after
+/// land answers, an error's included, carries the settled paths (with_settled, onto "integration").
 pub(crate) fn land_checked(
     git: &Git,
     common: &Path,
     refs: &LandRefs,
-    commit: Oid,
+    words: &LandWords,
     actor: &str,
     repeat: &str,
     config: &Config,
 ) -> Result<Report, Report> {
-    let squash = resolve_squash(git, VERB, &SquashName::Commit(commit))?;
+    let squash = resolve_squash(git, VERB, &SquashName::Commit(words.commit.clone()))?;
     let before = integration_tip(git, VERB, &refs.integration_branch)?;
+    let land_error = |error| land_error_report(VERB, &error, &refs.integration_branch);
+    let Some(resolution) = &words.resolution else {
+        let Settled { answer, settled } = with_receipts(config, |receipts| {
+            ::land::land_batch_checked_settling(git, refs, &squash, actor, config.evidence.as_ref(), receipts)
+        })
+        .map_err(land_error)?;
+        let settle = |report| with_settled(report, &settled, "integration");
+        return answered_report(git, common, refs, &squash, answer, before, actor, repeat).map(settle).map_err(settle);
+    };
     let Settled { answer, settled } = with_receipts(config, |receipts| {
-        ::land::land_batch_checked_settling(git, refs, &squash, actor, config.evidence.as_ref(), receipts)
+        let rule = config.evidence.as_ref();
+        ::land::land_batch_checked_with_resolution(git, refs, &squash, resolution, actor, rule, receipts)
     })
-    .map_err(|error| land_error_report(VERB, &error, &refs.integration_branch))?;
+    .map_err(land_error)?;
     let settle = |report| with_settled(report, &settled, "integration");
-    answered_report(git, common, refs, &squash, answer, before, actor, repeat).map(settle).map_err(settle)
+    let answer = match batch_answer(answer) {
+        Ok(answer) => answer,
+        Err(outside) => return Ok(settle(resolution_refusal_report(&squash, resolution, outside.as_deref()))),
+    };
+    let landed = matches!(answer, EvidenceChecked::Done(BatchLandAnswer::Landed { .. }));
+    let plain = format!("ccwuji land {} --actor <name>", words.commit);
+    let resolved = |report| settle(with_repeat_next(report, &plain, repeat));
+    answered_report(git, common, refs, &squash, answer, before, actor, repeat)
+        .and_then(|report| if landed { with_recorded_resolution(git, &squash, report) } else { Ok(report) })
+        .map(resolved)
+        .map_err(resolved)
 }
 
-/// The report of land's answer, before the settled paths: NoRule or EvidenceMissing is evidence_refusal_report,
-/// nothing moved. Conflicted, Busy and ZoneInBatch move no folder; Conflicted also reads the landing batch. On Landed
-/// integration's tip is read again (`after`) and reported as its tip (a repeat of an earlier member answers that
-/// member's commit), then the op log and the batch are read: each of those reads' errors is exit 3
-/// "folder-not-moved" led by the landed line (stopped_before_move; without the tip when the tip read failed),
-/// `repeat` as next. The folder moves to `after` from the old value of the last op that moved integration
-/// (last_integration_old), or `before` when there is none or it is `after`; a repeat re-runs that move. A refused
-/// move's next clears what blocks the folder, backs out the batch and lands again each squash that stands
-/// (RefusedMoveNext::BackOutThenLandAgain).
-#[allow(clippy::too_many_arguments)] // eight inputs, each a distinct fact of the landing and its repeat
-fn answered_report(
-    git: &Git,
-    common: &Path,
-    refs: &LandRefs,
-    squash: &Squash,
-    answer: EvidenceChecked<BatchLandAnswer>,
-    before: Oid,
-    actor: &str,
-    repeat: &str,
-) -> Result<Report, Report> {
-    let integration = &refs.integration_branch;
-    let answer = match answer {
-        EvidenceChecked::Done(answer) => answer,
-        EvidenceChecked::NoRule => return Ok(evidence_refusal_report(&EvidenceRefusal::NoRule, None, refs)),
-        EvidenceChecked::EvidenceMissing { commit, names } => {
-            return Ok(evidence_refusal_report(&EvidenceRefusal::EvidenceMissing { commit, names }, None, refs))
+/// land's answer on a resolution as the plain landing's answer: Batch's answer as Done, NoRule and EvidenceMissing
+/// as they are. The Err is resolution_refusal_report's input: None for NotConflicted, the paths for
+/// OutsideConflicts.
+fn batch_answer(
+    answer: EvidenceChecked<ResolvedLandAnswer>,
+) -> Result<EvidenceChecked<BatchLandAnswer>, Option<Vec<PathBuf>>> {
+    match answer {
+        EvidenceChecked::Done(ResolvedLandAnswer::Batch(answer)) => Ok(EvidenceChecked::Done(answer)),
+        EvidenceChecked::Done(ResolvedLandAnswer::NotConflicted) => Err(None),
+        EvidenceChecked::Done(ResolvedLandAnswer::OutsideConflicts { paths }) => Err(Some(paths)),
+        EvidenceChecked::NoRule => Ok(EvidenceChecked::NoRule),
+        EvidenceChecked::EvidenceMissing { commit, names } => Ok(EvidenceChecked::EvidenceMissing { commit, names }),
+    }
+}
+
+/// A Landed report with the resolution land's landing state records for `squash`'s change ID (with_resolution):
+/// on a repeat the one the landing used, whatever this run's word; none when the squash landed without one. A read
+/// error is landing_state_error_report led by the landed report's lines, since the landing and the folder move
+/// stand.
+fn with_recorded_resolution(git: &Git, squash: &Squash, report: Report) -> Result<Report, Report> {
+    match ::land::read_landing_resolutions(git) {
+        Ok(resolutions) => {
+            let id = squash.change_id.to_string();
+            let recorded = resolutions.unwrap_or_default().into_iter().find(|(change, _)| *change == id);
+            Ok(with_resolution(report, recorded.map(|(_, commit)| commit).as_ref()))
         }
-    };
-    match &answer {
-        BatchLandAnswer::Landed { .. } => {}
-        BatchLandAnswer::Conflicted { .. } => return Ok(land_report(squash, &answer, &read_batch(git, VERB)?, None)),
-        BatchLandAnswer::Busy { .. } | BatchLandAnswer::ZoneInBatch { .. } => {
-            return Ok(land_report(squash, &answer, &[], None))
+        Err(error) => {
+            let mut failed = landing_state_error_report(VERB, &error);
+            failed.lines.splice(0..0, report.lines);
+            Err(failed)
         }
     }
-    let after = integration_tip(git, VERB, integration).map_err(|error| {
-        stopped_before_move(&format!("landed change {} (commit {})", squash.change_id, squash.commit), error, repeat)
-    })?;
-    let done = format!("landed change {}: integration is at {after}", squash.change_id);
-    let log = read_op_log(common).map_err(|_| {
-        stopped_before_move(&done, failure_report(VERB, "the op log could not be read"), repeat)
-    })?;
-    // An old equal to `after` is replaced by `before`: move_integration_folder answers Ok(None) ("no integration
-    // folder to move") when old == new, which would be false when a folder exists; old == after happens only when
-    // the log's last integration op is a move of integration back to that op's old value that the op log does not
-    // hold (last_integration_old skips moves that leave the ref where it was).
-    let old = last_integration_old(&log.records, &format!("refs/heads/{integration}"))
-        .filter(|old| *old != after)
-        .unwrap_or(before);
-    let batch = read_batch(git, VERB).map_err(|error| stopped_before_move(&done, error, repeat))?;
-    let folder = move_integration_folder(
-        git,
-        VERB,
-        integration,
-        &old,
-        &after,
-        actor,
-        &done,
-        repeat,
-        RefusedMoveNext::BackOutThenLandAgain,
-    )?;
-    Ok(land_report(squash, &BatchLandAnswer::Landed { integration: after }, &batch, folder.as_deref()))
 }

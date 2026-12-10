@@ -1,6 +1,6 @@
 //! record_squash: a hooked squash commit moved onto its squash ref by one op.
 //! No unit test: it runs the op log; squash_applied_tests covers its decision. In a throwaway repository,
-//! squash_with_commit_hooks records every new squash here, covered by tests/squash_zit/squash_cases.rs,
+//! squash_with_commit_hooks_settling records every new squash here, covered by tests/squash_zit/squash_cases.rs,
 //! message_cases.rs, commit_hook_cases.rs, resquash.rs and tests/withdraw_zit/withdraw_cases.rs.
 
 use crate::squash::{squash_applied, squash_op, HookedCommitSquashError, NewSquash, SquashAnswer, SquashError};

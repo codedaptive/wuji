@@ -20,9 +20,9 @@ fn a_drives_or_a_hooks_help_call_is_not_listed() {
 }
 
 #[test]
-fn the_six_verbs_are_not_listed() {
+fn the_agent_verbs_are_not_listed() {
     let log = "1\t0\tsh\tccwuji\tstatus\n2\t0\tsh\tccwuji\tsave\tr1: work\n3\t0\tsh\tccwuji\tjoin\n4\t0\tsh\tccwuji\tresolve\n\
-               5\t0\tsh\tccwuji\tneed\tb\n6\t0\tsh\tccwuji\tundo\n";
+               5\t0\tsh\tccwuji\tneed\tb\n6\t0\tsh\tccwuji\tundo\n7\t0\tsh\tccwuji\tabsorb\n";
     assert_eq!(agent_help_calls(log), Vec::<String>::new());
 }
 

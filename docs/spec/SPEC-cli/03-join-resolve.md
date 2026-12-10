@@ -5,10 +5,20 @@
    subject `<request>: work saved at join` when the folder is not saved. Files the cap refused are listed.
 2. join::join under `join-<zone>`, given the folder record's base, so the replay takes only the request's own
    commits (SPEC-join WO-join-2 "The replay range", ADR 0060):
+   - A paused zone (06, ADR 0079): when the zone's folder holds a paused zone replay, join refuses under
+     `join-<zone>` before join::join. Exit 3, `zone <zone> is paused in <folder>: after-publish left its replay onto
+     origin conflicted`, then whether item 1 saved the work and that nothing was joined. Its owner is the zone's
+     coordinator, next `cd <folder>, then ccwuji resolve --actor <name>, then cd <request folder>, then ccwuji
+     join` (01), where `<request folder>` is the folder join ran in. Every form below refuses alike.
    - Joined (fast-forward of the zone): `next: wait for the zone's tests`. A repeat answers the same. The zone's
      folder follows the zone branch to the new tip (06 "Zone folders follow their branch", ADR 0057).
    - Rebased (the zone had moved): the cli moves the folder (folders move_folder with join's old and new tips),
      prints that the unit tests must run again, `next: ccwuji join`.
+   - Lock files (SPEC-join WO-join-5, ADR 0080). Any answer that rebased the request may list paths that kept the
+     zone's version: a join, a set member's join, a resolve that completes, release_partners, and the cut with
+     `--with`. Each gets one line, `<path> kept the zone's version (merge=wuji-regenerate): regenerate it here`,
+     JSON `regenerate` [path], empty when none. When the list is not empty, the next becomes `regenerate those
+     files, then ccwuji save`.
    - Conflicted: exit 1, the files, then the line "ccwuji resolve writes both sides into these files with markers; fix
      them, then run ccwuji resolve again", then `next: ccwuji resolve`. The folder is left at the request tip.
    - A set member (a record with partners): join_on_base on the record's base. Its partners' sides are read as
@@ -39,17 +49,47 @@
      (apply_with_values), and join has one public reader for them, so cli can finish or undo a rewrite exactly. That
      reader also closes the open kill window for a partner Rebased and its undo.
      Order: join, then cli.
+   - **Receipts** (SPEC-join WO-join-1 "Receipts", ADR 0057). Every join, and resolve's continued replay, passes
+     the config's `receipts` (01) as join's matcher, through join's settling forms (join_settling,
+     join_on_base_with_settling, resolve_on_base_settling), never a matcher that matches nothing. When any path
+     settled, the answer's lines end with `settled <n> receipt paths to zone` (JSON `settled`, the paths).
 3. A kill between join's branch move and the folder move: the next join or resolve sees the branch ahead of the folder
    and finishes the move first. status only reports it, with `next: ccwuji join`. A pending move left by a
    plain rebase, whether join's or resolve's, finishes the record's `base` rewrite first, as finish_pending_move
    already does for a joined partner request. The new base is the one the rebase op recorded, read through join's
    reader. An undo of such a rebase puts the recorded old base back.
+   A move whose folder's index already holds the new tip's tree is finished, the rule status reads for a stalled
+   move (stalled while the index holds the old tip's tree or the op's folder_tree, never the new tip's). The verb
+   that finds it rewrites the record's base as above, then takes no snapshot and moves nothing, so no verb repeats
+   a finished move, which git could refuse over a file that appeared since (as built). An unmerged
+   index is not finished: move_folder answers it. A git failure reading the index or the new tip is a failure of
+   that verb (exit 5).
+   A refused move's index, whichever verb ran the move:
+   - A move with a folder_tree is the move after resolve's rebase (below), or a pending one whose op recorded a
+     folder_tree. move_folder's second try sets the index to that tree, which the branch never held. So when
+     move_folder refuses it for edits in the way (MoveRefused), the cli sets the index back to the old tip's tree
+     with gitio set_index, the files untouched. That holds whichever verb ran it: resolve's own move, or join,
+     save, resolve, absorb, release or undo finishing a pending one. When that set_index fails, the answer keeps
+     its exit and next and gains one last line, `its index could not be set back to <old>: <why>; it stands at the
+     resolved tree <folder_tree>`.
+   - A move with no folder_tree is left as git leaves it. git's two-tree move refuses with the index as it was: at
+     the old tip, with whatever the agent had staged, so a reset would only unstage that (ADR 0081).
+   - Either way the next verb finishes the move, a resolve's from the op's folder_tree.
    An absorb's move (02, ADR 0049) is one more kind the detector knows: the last mover an `absorb` op, or an undo
    of one. Either is finished by gitio set_index to the tip the op left the branch at, never by move_folder, since
    an absorb never touches the files; the record's base is not rewritten. It is finished only while the folder's
    index still holds the op's old tip's tree; any other index is left as it is, and `ccwuji save` sets it to HEAD's
    tree (SPEC-snapshot WO-snapshot-3). A stalled undo of an absorb gives next `ccwuji undo`, as any undo's stall
    does (02), and undo's already-undone answer finishes it.
+   A keep's move (05 `folder keep`, ADR 0073) is one more kind: the last mover a `folder-keep` op, which moved the
+   request branch from its old tip to the kept attempt's tip. It is finished as a plain rebase's is, by move_folder
+   from that old tip to that new one, with no recorded folder tree, so git's two-tree move refuses rather than
+   overwrite a file. The record's base is not rewritten: the kept commits sit on the request's old tip, whose base
+   stands. status gives next `ccwuji save` for it (02), and save, join, resolve, absorb, release and undo each
+   finish it first, as does a repeat of `ccwuji folder keep <k>`. status's line is `folder keep <k>'s folder move is
+   stalled: <ref> stands at <new>, the folder at <old>`; the verb that finishes it says `the folder stands at folder
+   keep <k>'s tip: <old> -> <new>`. A folder-keep op whose branch did not move ends the detector's search with
+   nothing pending. An undo of a keep is none of these kinds.
 
 ## ccwuji resolve
 - First run in a paused join: join resolve writes the conflicted files with markers into the folder; paths it
@@ -62,6 +102,8 @@
   the join op's `values` and passes it the same way.
 - The move refused over an edit outside the resolved files (a path the zone changed): exit 3, the paths and the
   snapshot ref that holds them, `next: put those files back to the folder's version, then ccwuji join`.
+  The request branch (HEAD) stays at the rebased tip, the record rewritten, and the folder's index goes back to the
+  old tip as item 3 says of a move with a folder_tree; the next join finishes the move.
 - A set member's resolve: when the resolve leaves the set's merge (the request now sits on the zone
   tip without the partners' content), the answer says so (JSON `left_partners`), the record is rewritten to {zone
   tip, no partners}, and next is `ccwuji join`.
@@ -74,9 +116,50 @@
     reason says, then ccwuji resolve`;
   - a state file join did not write, which is kept: `next: mend or remove that file by hand, then ccwuji join`.
 - No paused join: exit 0, says there is nothing to resolve, `next: ccwuji join`.
+- **In a zone folder** (ADR 0079): `ccwuji resolve --actor <name>` (01) settles the zone's paused replay with land
+  resolve_zone_replay (SPEC-land 05), under `join-<z>` after recover. The zone's coordinator owns it. The cli passes
+  the folder's tree as snapshot builds it (folder_saved_state's `tree`; no snapshot ref is written, as a zone folder
+  has no saved state), the config's receipts and the zone's open requests. Before land's call the cli reads the
+  pause (for its widening and its lines) with land's decode_zone_replay_state (SPEC-land 05). A file it refuses is
+  answered as land's NotOurs, below; no file is NothingToResolve.
+  - The first run and a next run with markers left (StillMarked) answer as a request's do, owned by the zone's
+    coordinator, as is every refusal below. The first run widens into the folder's cone each conflicted path outside
+    it that the zone's tip holds, as `ccwuji folder widen` widens. A conflicted path the tip lacks (the zone deleted
+    it, in a delete/modify conflict) is not widened, since widen refuses a path its commit lacks; land writes it as a
+    new file, which no skip-worktree entry hides (as built, ADR 0081).
+  - Conflicted again on a later commit: exit 1, the files, `next: fix the files, then ccwuji resolve`.
+  - Clean: the zone has moved onto origin. The answer lists the settled paths and the requests that rebase at their
+    next join, then the line `zone <zone> is on origin <id>; the next after-publish moves it on`. The zone folder
+    moves from folder_tree to the new tip, by 06's zone folder move:
+    - Its index is set to folder_tree first, files untouched, as a request's resolve passes folder_tree as the
+      index tree (ADR 0081). Staged changes in the zone folder are unstaged by it, their contents kept. A file whose
+      edit is in the way refuses the move as 06 says. Moved, or already at the tip: exit 0, `next: ccwuji status`.
+    - Refused: exit 3, outcome `folder-not-moved`, the zone's move kept. The cli sets the index back to the zone's
+      old tip, a value the zone has held, so `ccwuji folder refresh <folder>` finds the folder. The next is 06's
+      for the refusal, then that refresh, and adds `(the resolution stays in zone/<zone>'s history, which ends at
+      <new>)`. So putting a resolved file back to its index copy for the refresh loses nothing.
+    - Failed: exit 5, outcome `folder-failed`, the zone's move kept, the line naming where the index stands. A
+      failure can leave the index off the zone's old tip: at folder_tree, or as the first run left it. So the next
+      is `git restore --staged --source=<old> -- <paths>`, where the paths are every conflicted path of every round
+      (the pause's `files` and `resolved`). That puts the index at the old tip's tree, files and skip-worktree bits
+      untouched. Then `ccwuji folder refresh <folder>` (ADR 0081).
+  - StateStale (the zone branch moved, or a record the pause deletes changed, since the pause): exit 3, naming the
+    ref and both values, the state kept, `next: remove <state> by hand, then ccwuji after-publish --move <zone>`.
+    No paused replay: as a request folder's, with `next: ccwuji status`.
+  - land's other errors (SPEC-land 05) answer as a request's resolve answers what each one wraps:
+    - Tree answers as join's `tree_refusal` (SPEC-join WO-join-3) would, the paths being the pause's conflicted
+      files; Join, Files and Git answer as the JoinError, JoinRunError or GitError would.
+    - Op answers as join's OpFailed does (exit 5); its repeat applies the saved op again, or answers StateStale.
+    - Oplog and Write are failures, exit 5.
+    - Unencodable answers as gitio's refusal of a path that is not UTF-8 does: a Git failure, exit 5.
+    - NotOurs: exit 3, the file kept, `next: mend that file by hand, then ccwuji resolve; or remove it, then ccwuji
+      after-publish --move <zone>`.
 
 ## Tests
 ZUT: the step sequence for each join outcome as data. ZIT (cli zone, ADR 0047): a member cut on a partner zone
 joins with `--with <zone>/<request>` once that partner's request opens, is rebased onto the merge with its saved work,
 and its next join with the same `--with` is ZoneJoined. RIT (Nagatha, cli_rit): the Done-4 path: a request joined, a
 zone moved under a request, a conflict listed, resolved and joined, using only these verbs.
+ZIT (cli zone, ADR 0079): a join into a zone whose folder holds a paused zone replay is refused, with nothing
+joined; resolve in that zone folder writes the markers, then moves the zone and brings its folder to the new tip,
+and a join into the zone then goes on.

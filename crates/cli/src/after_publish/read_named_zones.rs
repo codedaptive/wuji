@@ -1,8 +1,8 @@
 //! read_named_zones: each named zone with its zone folder and its open requests, read from the worktrees' folder
 //! records, each request forked at its recorded base when it was cut with partners and that base is an ancestor of
-//! its tip, else at the merge base with the zone (request_base's fork_point). Two callers: run_after_publish, for
-//! the zones on its line, before land's call; and run_overlap, for its one zone, which uses only the open requests
-//! (relabelling a failure report to its own verb).
+//! its tip, else at the merge base with the zone (request_base's fork_point). Three callers: run_after_publish, for
+//! the zones on its line, before land's call; run_overlap, for its one zone, which uses only the open requests
+//! (relabelling a failure report to its own verb); and run_zone_resolve, likewise for its zone.
 //! No sibling test: it runs git and reads the folders' records; status's open_requests_for_tests covers the
 //! choice of open requests, and crates/cli/tests/status_need_runs/status_partners_tests.rs
 //! (partner_overlap_verb_forks_at_recorded_base) the overlap verb on a request cut with a partner, whose partner's
@@ -21,56 +21,29 @@
 
 use std::path::{Path, PathBuf};
 
-use folders::make::read_folder_record;
 use folders::plan::{request_branch, snap_ref, PlanError};
 use folders::{FolderKind, FolderRecord};
 use gitio::{Git, Oid};
 
 use super::NamedZone;
+use crate::folder_records::read_folder_records;
 use crate::report::{failure_report, Report};
 use crate::request_base::fork_point;
 use crate::status::open_requests_for;
 
 const VERB: &str = "after-publish";
 
-/// In `zones` order, each zone's NamedZone. Every worktree but bare and prunable ones is read for its folder record
-/// (one with none is not a Wuji folder); one whose git dir or record cannot be read while its path does not exist is
-/// gone, and skipped (SPEC-cli 06). A zone's folder is the first Zone record of it in git's worktree order;
-/// its open requests are open_requests_for over its Request records, each with its request branch's tip and its
-/// snapshot ref's commit, based at request_base's fork_point: the recorded base of a request cut with partners, else
-/// the merge base of its tip and refs/heads/zone/<zone>'s tip, which is read only when a request needs it.
+/// In `zones` order, each zone's NamedZone, from every folder read_folder_records reads (it is never told to stop).
+/// A zone's folder is the first Zone record of it in git's worktree order; its open requests are open_requests_for
+/// over its Request records, each with its request branch's tip and its snapshot ref's commit, based at
+/// request_base's fork_point: the recorded base of a request cut with partners, else the merge base of its tip and
+/// refs/heads/zone/<zone>'s tip, which is read only when a request needs it.
 /// After-publish's answer is the same either way: land lists the requests whose base is not the zone's new tip
 /// (requests_to_rebase), and a recorded merge of a zone and its partners is never a zone tip. Every failure is
 /// failure_report in the cli's words. Reads only.
 pub fn read_named_zones(git: &Git, zones: &[String]) -> Result<Vec<NamedZone>, Report> {
-    let records = read_records(git)?;
+    let records = read_folder_records(git, |_| false).map_err(|what| failure_report(VERB, &what))?;
     zones.iter().map(|zone| named_zone(git, zone, &records)).collect()
-}
-
-/// Each worktree's path, git dir and folder record, in git's order, skipping bare and prunable worktrees, those
-/// with none, and gone ones: a git dir or record read that fails while the path does not exist. Nothing here
-/// touches git's registration of a gone folder.
-fn read_records(git: &Git) -> Result<Vec<(PathBuf, PathBuf, FolderRecord)>, Report> {
-    let fail = |what: String| failure_report(VERB, &what);
-    let worktrees =
-        git.worktree_list().map_err(|_| fail("git could not list the repository's worktrees".to_string()))?;
-    let mut records = Vec::new();
-    for worktree in worktrees.into_iter().filter(|worktree| !worktree.bare && !worktree.prunable) {
-        let folder = worktree.path.display().to_string();
-        let read = git
-            .git_dir(&worktree.path)
-            .map_err(|_| format!("git could not find the git dir of {folder}"))
-            .and_then(|git_dir| match read_folder_record(&git_dir) {
-                Ok(record) => Ok(record.map(|record| (git_dir, record))),
-                Err(_) => Err(format!("the folder record of {folder} cannot be read")),
-            });
-        match read {
-            Ok(record) => records.extend(record.map(|(git_dir, record)| (worktree.path, git_dir, record))),
-            Err(_) if !worktree.path.exists() => {}
-            Err(what) => return Err(fail(what)),
-        }
-    }
-    Ok(records)
 }
 
 /// `zone`'s folder and open requests from `records`.

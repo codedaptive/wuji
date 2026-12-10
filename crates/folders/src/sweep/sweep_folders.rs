@@ -39,6 +39,7 @@ pub(crate) fn sweep_folders(
                         path: worktree.path.clone(),
                         admin_dir: admin_dir.clone(),
                         gone: Some(evidence),
+                        set_aside: None,
                     };
                     gone.push((branch.clone(), teardown));
                 }

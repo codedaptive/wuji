@@ -17,7 +17,8 @@
 #
 # The release is checked twice before anything is unpacked: the archive's
 # sha256 must match checksums.txt, and checksums.txt must carry a valid
-# minisign signature from the key embedded below. minisign must be installed.
+# minisign signature from the key embedded below. If minisign is not installed,
+# a pinned copy (jedisct1/minisign 0.12, sha256 checked) is fetched into the temp folder.
 set -eu
 
 REPO="${CCWUJI_REPO:-codedaptive/wuji}"
@@ -75,17 +76,54 @@ verify_checksum() {
   fi
 }
 
+# fetch_minisign DIR: download jedisct1/minisign 0.12 for this platform, check its pinned sha256, and print the
+# path of the minisign program unpacked in DIR. Prints nothing and returns 1 if the fetch, the hash or the
+# unpack fails. The trust anchor stays the embedded public key, so a bad copy cannot make a bad release pass.
+fetch_minisign() {
+  ms_base="https://github.com/jedisct1/minisign/releases/download/0.12"
+  if [ "$os" = "macos" ]; then
+    ms_file="minisign-0.12-macos.zip"
+    ms_sha="89000b19535765f9cffc65a65d64a820f433ef6db8020667f7570e06bf6aac63"
+  else
+    ms_file="minisign-0.12-linux.tar.gz"
+    ms_sha="9a599b48ba6eb7b1e80f12f36b94ceca7c00b7a5173c95c3efc88d9822957e73"
+  fi
+  mkdir -p "$1/minisign-bin" || return 1
+  curl -fsSL "$ms_base/$ms_file" -o "$1/$ms_file" || return 1
+  ms_got="$(sha256_file "$1/$ms_file")"
+  if [ "$ms_got" != "$ms_sha" ]; then
+    echo "ccwuji: minisign archive sha256 mismatch (expected $ms_sha, got $ms_got)." >&2
+    return 1
+  fi
+  if [ "$os" = "macos" ]; then
+    unzip -q -o "$1/$ms_file" minisign -d "$1/minisign-bin" || return 1
+    ms_bin="$1/minisign-bin/minisign"
+  else
+    tar -xzf "$1/$ms_file" -C "$1/minisign-bin" || return 1
+    if [ "$arch" = "arm64" ]; then ms_dir="aarch64"; else ms_dir="x86_64"; fi
+    ms_bin="$1/minisign-bin/minisign-linux/$ms_dir/minisign"
+  fi
+  [ -f "$ms_bin" ] || return 1
+  chmod 0755 "$ms_bin" || return 1
+  printf '%s\n' "$ms_bin"
+}
+
 # verify_minisign CHECKSUMS_FILE SIG_FILE PUBLIC_KEY_FILE
 verify_minisign() {
+  minisign_cmd="minisign"
   if ! command -v minisign >/dev/null 2>&1; then
-    echo "ccwuji: minisign is needed to check the release signature and was not found." >&2
+    echo "  minisign not found; fetching a pinned copy..."
+    minisign_cmd="$(fetch_minisign "$tmp")" || minisign_cmd=""
+  fi
+  if [ -z "$minisign_cmd" ]; then
+    echo "ccwuji: minisign is needed to check the release signature; it was not found and could not be fetched." >&2
     echo "  Homebrew (macOS, Linux):  brew install minisign" >&2
     echo "  Debian/Ubuntu:            apt-get install minisign" >&2
     echo "  Fedora:                   dnf install minisign" >&2
     echo "  Arch:                     pacman -S minisign" >&2
     exit 1
   fi
-  minisign -V -p "$3" -m "$1" -x "$2" >/dev/null \
+  "$minisign_cmd" -V -p "$3" -m "$1" -x "$2" >/dev/null \
     || { echo "ccwuji: the signature on checksums.txt is not valid; the release may have been tampered with." >&2; exit 1; }
 }
 

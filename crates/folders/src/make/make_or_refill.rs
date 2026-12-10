@@ -1,11 +1,11 @@
 //! Makes one folder on its branch at a tip, locked in git and recorded with its volume, or refills it when a
-//! repeat finds it already there: the steps make_request_folder, make_request_folder_on and make_attempts run
-//! under the folders lock once they know the record they want.
+//! repeat finds it already there: the steps make_request_folder_waiting, make_request_folder_on_waiting and
+//! make_attempts_waiting run under the folders lock once they know the record they want.
 //! No unit test: it appends to the op log, runs git and writes files. repeat_decision_tests,
 //! branch_holder_tests, floor_check_tests, branch_op_tests, branch_step_after_tests, skip_refill_tests
 //! and refill_cone_tests cover its decisions. tests/folders/make.rs covers a new folder's lock file and volume,
-//! and a refill adding neither. The integration group is to cover it through make_request_folder's,
-//! make_request_folder_on's and make_attempts' cases.
+//! and a refill adding neither. The integration group is to cover it through make_request_folder_waiting's,
+//! make_request_folder_on_waiting's and make_attempts_waiting's cases.
 
 use std::path::Path;
 

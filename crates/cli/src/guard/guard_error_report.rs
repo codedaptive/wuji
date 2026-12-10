@@ -42,7 +42,8 @@ pub fn guard_error_report(error: &GuardError) -> Report {
             fields: Vec::new(),
         },
         GuardError::Io { path, error } => {
-            // guard_install writes guard.json before the hooks, so a failed hook write can leave guard.json behind.
+            // guard_install_chained writes guard.json before the hooks, so a failed hook write can leave guard.json
+            // behind.
             let mut report = failure_report(VERB, &format!("reading or writing {} failed: {error}", path.display()));
             report.lines.push(IO_REPEAT.to_string());
             report

@@ -1,6 +1,7 @@
-//! ZoneMove: what after_publish did with one zone. A declaration only; tests/after_publish_zit (zone_moves.rs)
-//! exercises Moved, Current and Conflicted, (records_deleted.rs) the records Moved and Current move, and
-//! (older_squash.rs) Current for an older squash published after a newer one.
+//! ZoneMove: what after_publish_settling, after_hotfix_settling or their pausing twins (after_publish_pausing,
+//! after_hotfix_pausing) did with one zone. A declaration only;
+//! tests/after_publish_zit (zone_moves.rs) exercises Moved, Current and Conflicted, (records_deleted.rs) the records
+//! Moved and Current move, and (older_squash.rs) Current for an older squash published after a newer one.
 
 use gitio::Oid;
 use join::OpenRequest;
@@ -14,8 +15,9 @@ use std::path::PathBuf;
 /// for the publishing zone one records-only op deleted the record keyed by that source and, only when the zone holds
 /// that source (itself or through a record), the records at or behind it, and no op ran when nothing was
 /// deleted. Conflicted: replaying the zone onto origin stopped at `commit`, whose `files` conflict; the zone branch
-/// and its records stay as they were. Whatever the answer, the caller brings the zone's folder to the zone branch's
-/// tip from the newest value `zone/<zone>` has held whose tree equals the folder's index, not from `old`.
+/// and its records stay as they were; the pausing twins also answer a ZoneReplayPause beside it. Whatever the
+/// answer, the caller brings the zone's folder to the zone branch's tip from the newest value `zone/<zone>` has held
+/// whose tree equals the folder's index, not from `old`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ZoneMove {
     Moved { zone: String, old: Oid, new: Oid, rebase: Vec<OpenRequest> },

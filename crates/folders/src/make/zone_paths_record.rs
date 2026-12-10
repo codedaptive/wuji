@@ -1,4 +1,4 @@
-//! zone_paths_record: the record a zone folder has once set_zone_paths gives it a new list of paths.
+//! zone_paths_record: the record a zone folder has once set_zone_paths_waiting gives it a new list of paths.
 //! zone_paths_record_tests covers it.
 
 use std::path::Path;

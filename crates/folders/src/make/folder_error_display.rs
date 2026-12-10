@@ -51,9 +51,7 @@ impl fmt::Display for FolderError {
             ),
             FolderError::AttemptsUnsaved { paths } => write!(
                 f,
-                "attempts {} are not marked saved; nothing changed; next step: have each listed folder's agent run \
-                 ccwuji save, then repeat; for a listed branch with no folder, make its attempt folder again on its \
-                 try branch and have its agent run ccwuji save there, then repeat",
+                "attempts {} are not marked saved; nothing changed",
                 paths.iter().map(|p| p.display().to_string()).collect::<Vec<_>>().join(", ")
             ),
             FolderError::AttemptsRemain { path, attempts } => f.write_str(&attempts_remain_text(path, attempts)),
@@ -123,8 +121,8 @@ impl fmt::Display for FolderError {
             ),
             FolderError::ExtraRefRefused { refname, reason } => write!(
                 f,
-                "extra ref {refname} {reason}; sweep_refs deletes no ref under refs/heads/, refs/wuji/ or \
-                 refs/remotes/, nor a protected one; nothing was swept"
+                "extra ref {refname} {reason}; sweep_refs deletes no ref under refs/heads/, refs/wuji/ (but \
+                 refs/wuji/dropped/) or refs/remotes/, nor a protected one; nothing was swept"
             ),
             FolderError::FolderUnreachable { path, why } => write!(
                 f,

@@ -9,6 +9,7 @@ fn no_pause_is_exit_zero_with_real_pre_act_snapshot_and_inert_repeat() {
     let f = Fixture::new(); f.write("src/file", b"unsaved work without a pause\n");
     let old = f.head(); let start = f.records().len();
     let report = f.report(&["--json", "resolve"], "resolve", 0, "nothing-to-resolve");
+    assert!(report.strings("settled").is_empty());
     assert_eq!(report.text("next"), "ccwuji join");
     assert_eq!(report.strings("lines"), &["the snapshot ref moved as the work was saved first", "no join is paused in this folder; nothing to resolve"]);
     assert_eq!(f.head(), old); assert_eq!(fs::read(f.request.join("src/file")).unwrap(), b"unsaved work without a pause\n");

@@ -1,8 +1,11 @@
 //! sweep_refs joins real branch containment/worktree discovery, oplog and maintenance. Each sweep runs in a test
 //! child (the `*_shimmed_child` tests) with instrument's git shim first on its PATH; the parent checks the state after.
+//! A differing snapshot, readable or non-UTF-8, is held; a snapshot tree git cannot read is held with gitio's error.
+//! In both cases the gone joined folder's refs and worktree entry remain intact.
 use super::maintenance_support::*;
 use crate::support::{assert_child_passed, run, setup};
-use folders::{make_request_folder, FolderError};
+use folders::{make_request_folder_waiting, FolderError};
+use crate::FOLDERS_WAIT;
 use gitio::Oid;
 use oplog::ProtectedRef;
 use std::fs;
@@ -56,6 +59,20 @@ fn sweep_deletes_shimmed_child() {
 }
 
 #[test]
+fn sweep_keeps_dropped_ref_until_named_as_extra() {
+    let f = crate::support::Fixture::new();
+    let name = "refs/wuji/dropped/red/one/example/branch";
+    run(&f.git, &["update-ref", name, f.head.as_str()]);
+    let swept = caller(&f.git, &f.common, || folders::sweep_refs(&f.git, ACTOR, &[], &[], &[])).unwrap();
+    assert!(!swept.deleted.iter().any(|deleted| deleted == name));
+    assert_eq!(f.git.read_ref(name).unwrap(), Some(f.head.clone()));
+    let swept = caller(&f.git, &f.common, || folders::sweep_refs(&f.git, ACTOR, &[], &[name.into()], &[]));
+    assert!(swept.is_ok(), "named dropped ref must be accepted: {swept:?}");
+    assert_eq!(swept.unwrap().deleted, [name.to_string()]);
+    assert_eq!(f.git.read_ref(name).unwrap(), None);
+}
+
+#[test]
 fn sweep_names_unreachable_request_and_keeps_its_refs_and_record() {
     let f = crate::support::Fixture::new();
     let (parent, folder) = nested_request(&f);
@@ -74,6 +91,90 @@ fn sweep_names_unreachable_request_and_keeps_its_refs_and_record() {
     assert_eq!(f.git.read_ref(SNAP).unwrap(), Some(f.head.clone()));
     assert_eq!(fs::read(record_file).unwrap(), record);
     assert_eq!(fs::read(folder.join("kit/zone/file")).unwrap(), b"zone\n");
+}
+
+#[cfg(unix)]
+#[test]
+fn sweep_holds_gone_joined_folder_with_differing_snapshot() {
+    let m = Removal::new();
+    differing_snapshot(&m);
+    let listed = worktree(&m.f.git, BRANCH).path;
+    let branch = m.f.git.read_ref(BRANCH).unwrap();
+    let snapshot = m.f.git.read_ref(SNAP).unwrap();
+    let before_log = log(&m.f);
+    let record = m.git_dir.join("wuji-folder.json");
+    let before_record = fs::read(&record).unwrap();
+    fs::remove_dir_all(&m.folder).unwrap();
+    let swept = caller(&m.f.git, &m.f.common, || folders::sweep_refs(&m.f.git, ACTOR, &[], &[], &[])).unwrap();
+    assert_eq!(swept.held, vec![folders::HeldFolder {
+        path: listed.clone(), why: "its last snapshot holds work its branch lacks".to_string(),
+    }]);
+    assert_eq!(swept.held[0].reason(), folders::HeldReason::SnapshotHoldsWork);
+    assert!(!swept.deleted.iter().any(|name| name == BRANCH || name == SNAP));
+    assert!(swept.gone.is_empty());
+    assert_eq!(worktree(&m.f.git, BRANCH).path, listed);
+    assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), branch);
+    assert_eq!(m.f.git.read_ref(SNAP).unwrap(), snapshot);
+    assert_eq!(fs::read(record).unwrap(), before_record);
+    assert_eq!(log(&m.f), before_log);
+}
+
+#[cfg(unix)]
+#[test]
+fn sweep_holds_gone_joined_folder_with_non_utf8_snapshot() {
+    let m = Removal::new();
+    let tree = String::from_utf8(run(&m.f.git, &["rev-parse", "HEAD:kit"])).unwrap();
+    let commit = non_utf8_commit(&m, &tree);
+    assert!(m.f.git.commit_info(&commit).is_err());
+    run(&m.f.git, &["update-ref", SNAP, commit.as_str()]);
+    let listed = worktree(&m.f.git, BRANCH).path;
+    let branch = m.f.git.read_ref(BRANCH).unwrap();
+    let snapshot = m.f.git.read_ref(SNAP).unwrap();
+    let before_log = log(&m.f);
+    let record = m.git_dir.join("wuji-folder.json");
+    let before_record = fs::read(&record).unwrap();
+    fs::remove_dir_all(&m.folder).unwrap();
+    let swept = caller(&m.f.git, &m.f.common, || folders::sweep_refs(&m.f.git, ACTOR, &[], &[], &[])).unwrap();
+    assert_eq!(swept.held, vec![folders::HeldFolder {
+        path: listed.clone(), why: "its last snapshot holds work its branch lacks".to_string(),
+    }]);
+    assert_eq!(swept.held[0].reason(), folders::HeldReason::SnapshotHoldsWork);
+    assert!(!swept.deleted.iter().any(|name| name == BRANCH || name == SNAP));
+    assert!(swept.gone.is_empty());
+    assert_eq!(worktree(&m.f.git, BRANCH).path, listed);
+    assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), branch);
+    assert_eq!(m.f.git.read_ref(SNAP).unwrap(), snapshot);
+    assert_eq!(fs::read(record).unwrap(), before_record);
+    assert_eq!(log(&m.f), before_log);
+}
+
+#[cfg(unix)]
+#[test]
+fn sweep_holds_gone_joined_folder_with_unreadable_snapshot_tree() {
+    let m = Removal::new();
+    let output = testkit::raw_git(&m.f.git.repo, &["hash-object", "-w", "--stdin"], &testkit::RawGitOpts {
+        stdin: Some(b"not a tree".to_vec()), ..Default::default()
+    });
+    let blob = Oid::parse(String::from_utf8(output.stdout).unwrap().trim()).unwrap();
+    run(&m.f.git, &["update-ref", SNAP, blob.as_str()]);
+    let error = m.f.git.tree_of(&blob).unwrap_err().to_string();
+    assert!(!error.is_empty());
+    let listed = worktree(&m.f.git, BRANCH).path;
+    let before_refs = refs(&m.f.git);
+    let before_log = log(&m.f);
+    let record = m.git_dir.join("wuji-folder.json");
+    let before_record = fs::read(&record).unwrap();
+    fs::remove_dir_all(&m.folder).unwrap();
+    let swept = caller(&m.f.git, &m.f.common, || folders::sweep_refs(&m.f.git, ACTOR, &[], &[], &[])).unwrap();
+    assert_eq!(swept.held.len(), 1);
+    assert_eq!(swept.held[0].path, listed);
+    assert_eq!(swept.held[0].why, error);
+    assert_eq!(swept.held[0].reason(), folders::HeldReason::Unreadable(error));
+    assert!(swept.gone.is_empty());
+    assert_eq!(refs(&m.f.git), before_refs);
+    assert_eq!(worktree(&m.f.git, BRANCH).path, listed);
+    assert_eq!(fs::read(record).unwrap(), before_record);
+    assert_eq!(log(&m.f), before_log);
 }
 
 #[test]
@@ -111,7 +212,7 @@ fn sweep_stops_at_the_first_refusing_folder_and_the_next_sweep_finishes() {
         (&second_folder, "two", "refs/wuji/snap/red/two"),
         (&third_folder, "three", "refs/wuji/snap/red/three"),
     ] {
-        make_request_folder(&setup(&m.f.git, folder), "red", request, &["kit/zone".into()]).unwrap();
+        make_request_folder_waiting(&setup(&m.f.git, folder), "red", request, &["kit/zone".into()], FOLDERS_WAIT).unwrap();
         run(&m.f.git, &["update-ref", snap, m.f.head.as_str()]);
     }
     let selected = [BRANCH, "refs/heads/req/red/three", "refs/heads/req/red/two", SNAP,

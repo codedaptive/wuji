@@ -20,7 +20,7 @@ mod squash_part_error_from_read;
 mod squash_part_error_from_squash;
 mod squash_part_error_source;
 mod squash_part_op;
-mod squash_part_with_commit_hooks;
+mod squash_part_refs_joined;
 mod squash_part_with_commit_hooks_settling;
 mod squash_reordered;
 mod taken_commits;
@@ -40,12 +40,14 @@ mod squash_part_error_source_tests;
 #[cfg(test)]
 mod squash_part_op_tests;
 #[cfg(test)]
+mod squash_part_refs_joined_tests;
+#[cfg(test)]
 mod taken_commits_tests;
 
 pub use squash_part::SquashPart;
 pub use squash_part_answer::SquashPartAnswer;
 pub use squash_part_error::SquashPartError;
-pub use squash_part_with_commit_hooks::squash_part_with_commit_hooks;
+pub use squash_part_refs_joined::squash_part_refs_joined;
 pub use squash_part_with_commit_hooks_settling::squash_part_with_commit_hooks_settling;
 
 pub(crate) use check_squash_out::check_squash_out;

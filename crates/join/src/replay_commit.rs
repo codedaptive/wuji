@@ -1,5 +1,6 @@
 //! replay_commit: replay one commit onto the running tip.
 
+use crate::dropped_as_emptied::dropped_as_emptied;
 use crate::fill_remembered::fill_remembered;
 use crate::receipts::Receipts;
 use crate::remembering::Remembering;
@@ -14,9 +15,8 @@ use gitio::{MergeTreeOutcome, Oid};
 /// the conflicted paths `receipts` matches to `running_tip`'s side (settle_in, ours being `running_tip`) before any
 /// remembered resolution is read. Clean: writes a commit of the merged tree on `running_tip` with the original message
 /// (trailers and change ID kept) and author (its raw date unchanged); the committer is left to git's own identity, as
-/// git replay does. A commit that becomes empty is dropped: when the merged tree equals the running tip's tree and the
-/// commit changed its parent's tree, no commit is written. A commit already empty at its source (its tree equals its
-/// parent's) is kept. git's replay is used only when its answer keeps no commit it made empty, so both replay paths
+/// git replay does. A commit the emptied-commit rule (dropped_as_emptied) drops is answered Dropped and no commit is
+/// written. git's replay is used only when its answer keeps no commit it made empty, so both replay paths
 /// give one answer. A merge whose conflicted paths all settle goes on as a clean merge with the settled tree.
 /// Conflicted with `remembering` Off: the tree and the paths left, and no commit is written. With it On, the paths left
 /// are first filled from the remembered-resolutions store (fill_remembered): when none is left, the filled tree goes
@@ -54,7 +54,7 @@ pub(crate) fn replay_commit(
             }
         }
     };
-    if git.commit_info(running_tip)?.tree == tree && git.commit_info(parent)?.tree != info.tree {
+    if dropped_as_emptied(git, running_tip, &tree, parent, &info.tree)? {
         return Ok(Settled { answer: Step::Dropped, settled });
     }
     let new = git.commit_tree(&tree, std::slice::from_ref(running_tip), &info.message, Some(&info.author), None)?;

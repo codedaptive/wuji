@@ -46,7 +46,7 @@ reviews, then records that it did, and Wuji refuses to move the protected branch
   - Example, Bob's: `{"land": ["approval"], "publish": ["ccjin-proven"]}`: a reviewer approves each squash, and
     ccjin's proof is recorded for the integration commit the tests ran on.
   - `hotfix` (optional; 11-hotfix.md, ADR 0048): each item must hold for a hotfix commit before
-    publish_hotfix_checked moves origin to it. It is read as its own `HotfixRule {names}`, so EvidenceRule is
+    a hotfix publish (11) moves origin to it. It is read as its own `HotfixRule {names}`, so EvidenceRule is
     unchanged. With no `hotfix` key, a hotfix is refused (NoRule); `--require-none` writes it empty too.
   - The types are unchanged: EvidenceRule's `land` and `publish` and HotfixRule's `names` hold the items as written,
     `|` and all. Every reader of a list judges an item by the one rule above: missing_names (so missing_evidence,
@@ -72,7 +72,7 @@ reviews, then records that it did, and Wuji refuses to move the protected branch
 
 ## Where it is checked
 - **The checked entries.** `land_batch_checked` answers `EvidenceChecked<T>::{Done(T) | NoRule | EvidenceMissing
-  {commit, names}}`; `publish_with_push_judged` (push on or off) answers, inside its `Checked` (04),
+  {commit, names}}`; `publish_with_push_judged_recorded` (push on or off) answers, inside its `Checked` (04),
   `CheckedPublish<T>::{Done(T) | NoRule | EvidenceMissing {commit, names} | OriginUnevidenced {found, names}}`.
   Each takes `rule: Option<&EvidenceRule>`: None (no `evidence` key) is NoRule before anything is read. `names` are
   the items that do not hold, as written, in the rule's order (a "missing name" below is such an item). cli calls
@@ -80,7 +80,7 @@ reviews, then records that it did, and Wuji refuses to move the protected branch
 - land_batch_checked (03): after Repeat and Resume are decided and before any write, a squash missing a `land` name is
   refused: `EvidenceMissing {commit, names}`, nothing written. Repeat and Resume are not re-checked: they finish a
   landing already allowed.
-- publish_with_push_judged (04): before step 1 (before step 2 with push off), the batch tip
+- publish, in both its forms (04): before step 1 (before step 2 with push off), the batch tip
   missing a `publish` name, or a member squash missing a `land` name, is refused: `EvidenceMissing` for the first commit lacking any (the tip's `publish`
   names first, then each member's `land` names in landing order), nothing pushed, nothing moved, no push intent
   opened. A repeat that finds its push intent open and the push

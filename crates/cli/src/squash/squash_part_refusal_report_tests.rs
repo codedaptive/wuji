@@ -8,7 +8,7 @@ use land::{SquashAnswer, SquashPart, SquashPartAnswer};
 use oplog::ChangeId;
 
 use super::squash_part_refusal_report;
-use crate::report::{ExitCode, OutValue, Report};
+use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
 
 const C1: &str = "1111111111111111111111111111111111111111";
 const C2: &str = "2222222222222222222222222222222222222222";
@@ -112,6 +112,27 @@ fn squash_part_refusal_report_words_each_answer_that_moved_nothing() {
             "repeat the same command",
         )),
     ] {
-        assert_eq!(squash_part_refusal_report("a", part, &answer), expected, "{name}");
+        let mut got = squash_part_refusal_report("a", part, &answer);
+        got.next = fill_next_words(&got.next, |word| shell_word_for(word, false));
+        assert_eq!(got, expected, "{name}");
+    }
+}
+
+#[test]
+fn a_zone_or_request_with_a_space_is_one_shell_word_in_the_squash_next() {
+    let without = SquashPart::Without { requests: vec!["r 2".to_string()] };
+    let conflicted = |request: Option<&str>| SquashPartAnswer::ReorderConflicted {
+        commit: oid(C1),
+        request: request.map(str::to_string),
+        files: Vec::new(),
+    };
+    for (name, answer, expected) in [
+        ("whole zone", SquashPartAnswer::NoSquashOut, "ccwuji squash 'my zone' --actor <name>"),
+        ("without conflicted", conflicted(Some("r 5")),
+            "ccwuji squash 'my zone' --without 'r 2' --without 'r 5' --actor <name>"),
+        ("without conflicted, no request", conflicted(None), "ccwuji squash 'my zone' --actor <name>"),
+    ] {
+        let next = squash_part_refusal_report("my zone", &without, &answer).next;
+        assert_eq!(fill_next_words(&next, |word| shell_word_for(word, false)), expected, "{name}");
     }
 }

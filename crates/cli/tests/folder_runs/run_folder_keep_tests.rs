@@ -1,6 +1,6 @@
 //! `ccwuji folder keep <k>`: the request branch and folder moved to the kept attempt, the attempts gone and their
-//! snapshots kept; an unsaved attempt or request folder refused with nothing changed; an orphan attempt re-made in the
-//! same command; and a keep killed between its op and the request folder's move finished by a plain repeat.
+//! snapshots kept, including folderless attempts with no snapshot or a different snapshot tree; an unsaved attempt or
+//! request folder refused; an orphan re-made; and an interrupted keep finished by a plain repeat.
 //! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
 //! Tests to write (not written here):
 //! - a request branch moved on after the attempts were cut (RequestMovedOn) and a try branch moved under the op
@@ -33,16 +33,16 @@ const ACTOR: &str = "harness";
 const REQUEST: &str = "refs/heads/req/core/task";
 const TRY_PREFIX: &str = "refs/heads/try/core/task/";
 
-struct Fixture {
-    repo: TestRepo,
+pub(crate) struct Fixture {
+    pub(crate) repo: TestRepo,
     /// The children's TMPDIR, TMP and TEMP, outside the repository so ccvcslib's git-slots folder never lands in it.
-    tmp: OwnDir,
-    git: Git,
+    pub(crate) tmp: OwnDir,
+    pub(crate) git: Git,
     common: PathBuf,
-    request: PathBuf,
+    pub(crate) request: PathBuf,
     dir: PathBuf,
-    request_tip: Oid,
-    tips: Vec<Oid>,
+    pub(crate) request_tip: Oid,
+    pub(crate) tips: Vec<Oid>,
     trysnaps: Vec<Oid>,
 }
 
@@ -51,7 +51,7 @@ impl Fixture {
     /// and Cargo.toml, saved with nothing changed; attempts 1 and 2 at <repo>/tries, attempt k with src/a/a.txt
     /// changed to "one" or "two" and saved by `ccwuji save` in its folder (a commit on its try branch and its trysnap
     /// ref).
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         let repo = TestRepo::new().unwrap();
         let tmp = OwnDir::new();
         let git = Git::new(&repo.path);
@@ -94,13 +94,18 @@ impl Fixture {
         Self { repo, tmp, git, common, request, dir, request_tip, tips, trysnaps }
     }
 
+    fn branch_only_attempt(&self, k: u32) {
+        raw_git(&self.git.repo, &["update-ref", &format!("{TRY_PREFIX}{k}"), self.request_tip.as_str()],
+            &RawGitOpts::default());
+    }
+
     /// `ccwuji --actor harness --json folder keep <k>`, run in the request folder.
     fn keep(&self, k: u32) -> Output {
         command(&self.repo.path, &self.tmp.0, &self.request)
             .args(["--actor", ACTOR, "--json", "folder", "keep", &k.to_string()]).output().unwrap()
     }
 
-    fn try_folder(&self, k: usize) -> PathBuf {
+    pub(crate) fn try_folder(&self, k: usize) -> PathBuf {
         self.dir.join(format!("try-{k}"))
     }
 
@@ -143,7 +148,7 @@ fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a> {
     }
 }
 
-fn command(root: &Path, tmp: &Path, cwd: &Path) -> Command {
+pub(crate) fn command(root: &Path, tmp: &Path, cwd: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
     command.current_dir(cwd).env_clear().envs(CHILD_ENV)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", tmp)
@@ -185,6 +190,17 @@ fn assert_ops_by_actor(records: &[OpRecord], out: &str) {
     }
 }
 
+fn assert_folderless_keep_recorded(fx: &Fixture) {
+    let records = oplog::read_valued_log(&fx.common).unwrap().records;
+    let done: Vec<_> = records.iter().filter(|r|
+        r.record.kind == "folder-keep" && r.record.phase == oplog::OpPhase::Done).collect();
+    assert_eq!(done.len(), 1);
+    assert!(done[0].record.moves.contains(&oplog::RefMove {
+        refname: "refs/heads/try/core/task/3".into(), old: Some(fx.request_tip.clone()),
+        new: Oid::parse(&"0".repeat(fx.request_tip.as_str().len())).unwrap(),
+    }));
+}
+
 #[test]
 fn keep_of_a_saved_attempt_moves_the_request_to_it_and_removes_the_attempts() {
     let fx = Fixture::new();
@@ -199,6 +215,44 @@ fn keep_of_a_saved_attempt_moves_the_request_to_it_and_removes_the_attempts() {
     let logged = &all[before..];
     assert!(logged.iter().any(|r| r.kind == "folder-keep"), "no folder-keep op: {logged:?}\n{out}");
     assert_ops_by_actor(logged, &out);
+}
+
+#[test]
+fn keep_over_a_folderless_attempt_with_no_snapshot_goes_ahead() {
+    let fx = Fixture::new();
+    fx.branch_only_attempt(3);
+    let kept = fx.keep(2);
+    let out = text(&kept);
+    assert_eq!(kept.status.code(), Some(0), "{out}");
+    assert_eq!(member(&kept, "outcome"), "kept", "{out}");
+    assert_harness_next(&member(&kept, "next"));
+    fx.assert_kept_two(&out);
+    assert_folderless_keep_recorded(&fx);
+    assert_eq!(fx.git.read_ref(&format!("{TRYSNAP_REF_PREFIX}core/task/3")).unwrap(), None, "{out}");
+}
+
+#[test]
+fn keep_over_a_folderless_attempt_with_a_different_snapshot_tree_keeps_its_snapshot() {
+    let fx = Fixture::new();
+    fx.branch_only_attempt(3);
+    let made = raw_git(&fx.git.repo, &["hash-object", "-t", "tree", "-w", "--stdin"],
+        &RawGitOpts { stdin: Some(Vec::new()), ..RawGitOpts::default() });
+    let tree = String::from_utf8(made.stdout).unwrap().trim().to_string();
+    assert_ne!(tree, fx.git.commit_info(&fx.request_tip).unwrap().tree.as_str());
+    let made = raw_git(&fx.git.repo, &["commit-tree", &tree, "-p", fx.request_tip.as_str(), "-m", "snapshot"],
+        &RawGitOpts::default());
+    let trysnap = String::from_utf8(made.stdout).unwrap().trim().to_string();
+    let trysnap_ref = format!("{TRYSNAP_REF_PREFIX}core/task/3");
+    raw_git(&fx.git.repo, &["update-ref", &trysnap_ref, &trysnap], &RawGitOpts::default());
+    let kept = fx.keep(2);
+    let out = text(&kept);
+    assert_eq!(kept.status.code(), Some(0), "{out}");
+    assert_eq!(member(&kept, "outcome"), "kept", "{out}");
+    assert_harness_next(&member(&kept, "next"));
+    fx.assert_kept_two(&out);
+    assert_folderless_keep_recorded(&fx);
+    let snapshot = fx.git.read_ref(&trysnap_ref).unwrap().map(|oid| oid.as_str().to_string());
+    assert_eq!(snapshot, Some(trysnap), "{out}");
 }
 
 #[test]

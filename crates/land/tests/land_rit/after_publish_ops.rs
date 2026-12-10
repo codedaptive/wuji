@@ -1,14 +1,17 @@
-//! after_publish -> actual Gitio movement and Oplog Intent/Done; zone_move_op is reached only publicly.
+//! after_publish_settling (no receipts) -> actual Gitio movement and Oplog Intent/Done; zone_move_op is reached only
+//! publicly.
 use crate::{owed_ops::{locked, raw, refs}, push_fixture::{Prepared, ACTOR, ZONE}};
+use join::Receipts;
 use land::{PublishAnswer, ZoneMove, ZoneRequests};
 use oplog::{OpPhase, OpRecord, OpResult, RefMove};
+use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 fn now() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() }
 fn move_zone(p: &Prepared) {
     let expected = vec![ZoneMove::Moved { zone: "core".into(), old: p.f.source.clone(), new: p.new.clone(), rebase: vec![] }];
     let zone = ZoneRequests { zone: "core".into(), requests: vec![] };
-    assert_eq!(locked(&p.f, || land::after_publish(&p.f.git, &refs(), &zone, &[], ACTOR)), expected);
+    assert_eq!(locked(&p.f, || land::after_publish_settling(&p.f.git, &refs(), &zone, &[], ACTOR, &Receipts(&|_: &Path| false)).map(|moves| moves.into_iter().map(|settled| settled.answer).collect::<Vec<_>>())), expected);
     assert_eq!(p.f.git.read_ref(ZONE).unwrap(), Some(p.new.clone()));
 }
 fn records(p: &Prepared) -> Vec<OpRecord> {

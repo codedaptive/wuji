@@ -3,7 +3,8 @@
 use crate::json::JsonValue;
 
 /// What a resolve's final op reads as: join's finish_resolve writes it as a "join-rebase" that records the paused
-/// join's state among its values under the name "join_state", which no other join-rebase carries.
+/// join's state, without its resolutions list, among its values under the name "join_state", which no other
+/// join-rebase carries; the pairs go in its `resolution <key>` values.
 const RESOLVE: &str = "resolve (join-rebase)";
 
 /// The kind of each record in the report's "records" array whose actor is `actor` and whose phase is "done", in

@@ -15,6 +15,7 @@ mod disk;
 mod entry;
 mod evidence;
 mod folder;
+mod folder_records;
 mod guard;
 mod guard_hook;
 mod help;
@@ -54,6 +55,7 @@ mod version;
 mod withdraw;
 mod would_merge;
 mod zone_folder_move;
+mod zone_pause;
 
 pub use entry::main_entry;
 

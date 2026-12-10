@@ -56,7 +56,7 @@ use snapshot::{save, SaveError};
 use super::{paths_refused_report, save_report, save_rule_for, save_run_for, save_sentence, save_step_failure};
 use crate::join::{finish_pending_move, moved_before, save_from_formatted};
 use crate::lock::locked_act;
-use crate::report::{failure_report, hooked_commit_refusal_report, with_moved_first, Report};
+use crate::report::{hooked_commit_refusal_report, with_moved_first, Report};
 use crate::shell::ShellContext;
 
 /// Checks the sentence and reads the --path names before any lock, formatter or git; then reads the run
@@ -64,7 +64,7 @@ use crate::shell::ShellContext;
 /// LockNeed and the key) and the save rule (save_rule_for: the record's paths, the config's save_refuse or the
 /// default list, and the named paths). Under
 /// `join-<zone>` with recover run first, it first finishes the folder's pending move, a join rebase's, a
-/// joined partner request's, an undo's, or an absorb's or its undo's, which sets only the folder's index
+/// joined partner request's, an undo's, a folder keep's, or an absorb's or its undo's, which sets only the folder's index
 /// (finish_pending_move, as join does; a refused move is that report and nothing is saved), then saves with the
 /// config's excludes and cap, checking the changed paths against the rule and running the folder's pre-commit and
 /// commit-msg hooks on the save's commit. With a formatter configured it runs snapshot_folder_formatted then
@@ -80,7 +80,8 @@ use crate::shell::ShellContext;
 /// the folder with no moves) names the lock's holder only and is not passed to oplog's apply; a plain repeat
 /// is safe because save writes no commit and moves no branch when the folder equals HEAD, and a
 /// finished move is a no-op when repeated. The shell gives an agent verb its folder (actor_for refuses a zone
-/// folder, so the record names a request) and a verb that needs the config its config; a missing one is a failure.
+/// folder, so the record names a request) and a verb that needs the config its config; save_run_for refuses a missing
+/// one, so the run carries it.
 pub fn run_save(context: &ShellContext) -> Report {
     let (sentence, named) = match save_sentence(&context.args.rest, context.args.json) {
         Ok(read) => read,
@@ -90,10 +91,7 @@ pub fn run_save(context: &ShellContext) -> Report {
         Ok(run) => run,
         Err(report) => return report,
     };
-    let Some(config) = &context.config else {
-        return failure_report("save", "save runs with the Wuji config, and the shell gave it none");
-    };
-    let rule = save_rule_for(&run.folder.record, config.save_refuse.as_deref(), &named);
+    let rule = save_rule_for(&run.folder.record, run.config.save_refuse.as_deref(), &named);
     let (git, toplevel, target, settings) = (&run.git, &run.folder.toplevel, &run.target, &run.settings);
     let moved_line = |snapshot_written: bool| moved_before(false, snapshot_written, &run.request_ref);
     locked_act(git, &run.folder.common, &run.lock, &run.key, &KillPidProbe, "save", || {

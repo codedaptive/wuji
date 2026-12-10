@@ -13,7 +13,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{AmpleFreeDisk, Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
+use crate::support::{AmpleFreeDisk, Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV, FOLDER_USAGE};
 use folders::make::read_folder_record;
 use folders::{FolderKind, FolderSetup, SweepEstimate};
 use gitio::{Git, Oid};
@@ -22,10 +22,6 @@ use testkit::{raw_git, RawGitOpts, TestRepo};
 use std::time::Duration;
 
 const ACTOR: &str = "harness";
-const USAGE: &str = "ccwuji folder (zone <zone> <path> [--start <commit>] | request <zone> <request> <path> --paths \
-                     <path>... [--with <zone>|<zone>/<request>]... | remove <path> | attempts <n> <dir> | keep <k> | \
-                     drop | refresh <zone folder path> [--with <zone>]... | release <request folder path> | widen \
-                     <folder path> <path>... | narrow <folder path>) --actor <name> [--key <operation key>] [--json]";
 const TRY_PREFIX: &str = "refs/heads/try/core/task/";
 
 struct Fixture {
@@ -215,7 +211,7 @@ fn zero_attempts_is_a_usage_error_and_makes_nothing() {
     let out = text(&refused);
     assert_eq!(refused.status.code(), Some(2), "{out}");
     assert_eq!(member(&refused, "outcome"), "usage", "{out}");
-    assert_eq!(member(&refused, "next"), USAGE, "{out}");
+    assert_eq!(member(&refused, "next"), FOLDER_USAGE, "{out}");
     fx.assert_nothing_made(before, &out);
 }
 

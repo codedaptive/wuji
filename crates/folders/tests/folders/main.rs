@@ -1,12 +1,13 @@
 //! The folders zone's integration tests.
 //! index_tree_moves: move_folder with an index tree.
+//! set_aside and removal_receipts: deferred teardown and joined work after a zone rewrite.
 //! move_held_oplog: a folder move refused by a held oplog lock.
 //! folders_wait: request folder creation waits for a live folders lock.
 //! build_output: copy-on-write build output in request folders.
 //! attempts_make, attempts_keep, attempts_drop, attempts_remove, attempts_left, attempts_sweep (fixtures in attempt_support):
 //! the attempt folder lifecycle; attempts_remake, attempts_remake_refusals and the orphan cases: remaking attempts.
 //! root_files: top-level files given as folder paths.
-//! zone_paths: set_zone_paths replacing a zone folder's sparse paths; set_zone_merge and read_zone_merge.
+//! zone_paths: set_zone_paths_waiting replacing a zone folder's sparse paths; set_zone_merge and read_zone_merge.
 //! widen_narrow: temporary cone changes in request, zone and attempt folders.
 //! shim_verbs: git shim argument word selection.
 //! Real gitio worktrees, oplog transactions/locks and OS disk queries in disposable TestRepo fixtures.
@@ -27,6 +28,9 @@ mod index_tree_support;
 mod index_tree_moves;
 mod maintenance_support;
 mod removal;
+mod drop;
+mod set_aside;
+mod removal_receipts;
 // Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
 #[cfg(unix)]
 mod sweeps;
@@ -48,3 +52,6 @@ mod widen_narrow;
 // Unix only: runs GIT_WORDS under /bin/sh, the git shim script's shell.
 #[cfg(unix)]
 mod shim_verbs;
+
+/// The bound the folders ZITs wait for a held folders lock; nothing else holds one in a throwaway repository.
+pub(crate) const FOLDERS_WAIT: std::time::Duration = std::time::Duration::from_secs(120);

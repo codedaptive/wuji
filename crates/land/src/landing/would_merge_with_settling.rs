@@ -3,8 +3,8 @@
 //! settled to the tip it merges onto.
 //! No unit test: it runs git; would_merge_step_tests covers its step answers, extend_settled_tests the union and
 //! join's settle_in_tests the settling. In a throwaway repository, tests/squash_zit/receipt_cases.rs covers it
-//! (would_merge_with_settles_against_the_running_result), and tests/squash_zit/would_merge_with_cases.rs through
-//! would_merge_with: ordered_squashes_merge_cleanly, second_squash_conflicts_with_first_result and
+//! (would_merge_with_settles_against_the_running_result), and tests/squash_zit/would_merge_with_cases.rs with no
+//! receipts: ordered_squashes_merge_cleanly, second_squash_conflicts_with_first_result and
 //! preview_leaves_refs_and_reachable_objects_unchanged.
 
 use crate::landing::{landing_target_for, would_merge_step, LandError, WouldMergeWith};

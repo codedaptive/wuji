@@ -1,7 +1,7 @@
 use crate::fixture::{hotfix_rule, refs, Fixture, ACTOR};
 use crate::plain_git::{commit, tree};
 use crate::require_none::REQUIRE_NONE;
-use land::{publish_hotfix_checked, CheckedPublish, HotfixOutcome, HotfixRule};
+use land::{publish_hotfix_recorded, CheckedPublish, HotfixJudged, HotfixOutcome, HotfixRule};
 use oplog::read_op_log;
 
 macro_rules! refusal_case {
@@ -37,7 +37,7 @@ fn refusal(case: u8) {
     if case >= 4 {
         fx.set_ref("refs/heads/main", &h);
     }
-    assert_eq!(publish_hotfix_checked(&fx.git, &refs(), ACTOR, true, evidence, hotfix, &h).unwrap(), expected);
+    assert_eq!(publish_hotfix_recorded(&fx.git, &refs(), ACTOR, true, false, evidence, hotfix, &h).unwrap(), HotfixJudged::Checked(expected));
     assert_eq!(fx.branch("main"), if case >= 4 { h } else { fx.base.clone() });
     assert_eq!(fx.branch("integration"), fx.base);
     assert_eq!(fx.remote_main(), fx.base);

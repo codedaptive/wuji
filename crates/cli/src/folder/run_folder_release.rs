@@ -1,26 +1,30 @@
 //! run_folder_release: `ccwuji folder release <request folder path>`, a request taken off its partners: its own commits
 //! replayed onto the zone commit its partner merge was made on, its record rewritten to that commit with no partners,
-//! and its folder moved as a plain join's rebase moves it (SPEC-cli 05).
+//! and its folder moved as a plain join's rebase moves it (SPEC-cli 05), each conflicted path the config's `receipts`
+//! list matches settled to the zone side and listed.
 //! No sibling test: it takes a real lock and runs git, the op log, snapshot, join and folders;
-//! folder_kind_refusal_tests, release_paused_report_tests and release_report_tests cover its decisions, and join's own
-//! pieces (finish_pending_move, save_from_formatted, rewrite_record_to, move_refusal_report) are covered where they
-//! live. The integration test
-//! crates/cli/tests/folder_runs/run_folder_release_tests.rs covers it through the binary: a clean release and its
+//! folder_kind_refusal_tests, release_paused_report_tests, release_paths_refused_next_tests, release_report_tests and
+//! with_settled_tests cover its decisions, and join's own pieces (finish_pending_move, save_from_formatted,
+//! rewrite_record_to, move_refusal_report) are covered where they live. The integration tests in
+//! crates/cli/tests/folder_runs/ cover it through the binary: run_folder_release_tests.rs a clean release and its
 //! repeat (not-on-partners), a conflicted release that keeps the request where it was, a zone folder refused, and an
 //! attempt folder whose try branch is gone refusing release with AttemptsRemain
-//! (release_refuses_an_orphan_attempt_folder).
+//! (release_refuses_an_orphan_attempt_folder); release_receipts_tests.rs a receipt path settled to the zone side, in
+//! JSON and text.
 
 use std::path::Path;
 
-use ::join::{paused_join, release_partners, ReleaseAnswer};
+use ::join::{paused_join, release_partners_settling, ReleaseAnswer, Settled};
 use folders::plan::request_branch;
 use folders::{attempts_left, move_folder, FolderError};
 use gitio::Git;
 use oplog::{KillPidProbe, LockName};
 use snapshot::{SaveError, SaveRule, SnapshotTarget};
 
-use super::{folder_error_report, folder_kind_refusal, release_paused_report, release_report};
-use crate::config::{snapshot_settings_for, Config};
+use super::{
+    folder_error_report, folder_kind_refusal, release_paths_refused_next, release_paused_report, release_report,
+};
+use crate::config::{snapshot_settings_for, with_receipts, Config};
 use crate::context::{context_report, read_folder_context};
 use crate::join::{
     finish_pending_move, join_refusal_report, move_refusal_report, moved_before, rewrite_record_to,
@@ -28,7 +32,9 @@ use crate::join::{
 };
 use crate::lock::locked_act;
 use crate::opkey::op_key;
-use crate::report::{failure_report, hooked_commit_refusal_report, snapshot_step_failure, with_moved_first, Report};
+use crate::report::{
+    failure_report, hooked_commit_refusal_report, snapshot_step_failure, with_moved_first, with_settled, Report,
+};
 use crate::request_base::{read_request_base, recorded_base_of, request_base_of};
 use crate::save::{paths_refused_report, save_rule_for};
 use crate::shell::ShellContext;
@@ -60,6 +66,7 @@ pub fn run_folder_release(context: &ShellContext, config: &Config, cwd: &Path, p
     let run = RequestRun {
         git: Git::new(&folder.toplevel),
         folder: &folder,
+        config,
         settings: snapshot_settings_for(config),
         target: SnapshotTarget { zone: zone.clone(), request, attempt: None, actor: context.actor.clone() },
         request_ref: format!("refs/heads/{branch}"),
@@ -74,10 +81,11 @@ pub fn run_folder_release(context: &ShellContext, config: &Config, cwd: &Path, p
 /// A paused join is release_paused_report; an attempt left (folders' attempts_left: a try branch or an orphan attempt
 /// folder) is AttemptsRemain (folder_error_report). Then a pending folder move is finished as join finishes one, and
 /// the record read: no partners is release_report's not-on-partners, nothing saved. Otherwise the work is saved as
-/// join saves it, and join's release_partners answers (its error join_refusal_report's). Released: the record
-/// rewritten to the new base with no partners (rewrite_record_to), then the folder moved from the old tip to the new
-/// (move_folder, saved true from that save; a refusal move_refusal_report's). Every report after the save names what
-/// it moved first.
+/// join saves it, and join's release_partners_settling answers with the config's receipts (with_receipts; its error
+/// join_refusal_report's). Released: the record rewritten to the new base with no partners (rewrite_record_to), then
+/// the folder moved from the old tip to the new (move_folder, saved true from that save; a refusal
+/// move_refusal_report's). Every report after the save names what it moved first; every success report carries the
+/// settled paths (with_settled, onto "zone"; none for not-on-partners).
 fn release(run: &RequestRun, rule: &SaveRule) -> Result<Report, Report> {
     let (git, folder, target) = (&run.git, run.folder, &run.target);
     let failed = |why: String| failure_report(VERB, &why);
@@ -92,26 +100,30 @@ fn release(run: &RequestRun, rule: &SaveRule) -> Result<Report, Report> {
     let (_, finish_written) = finish_pending_move(run, VERB, &|error| snapshot_step_failure(VERB, &error, None))?;
     let recorded = read_request_base(folder).map_err(failed)?;
     if recorded.partners.is_empty() {
-        return Ok(release_report(&target.request, &ReleaseAnswer::NotOnPartners, None));
+        return Ok(with_settled(release_report(&target.request, &ReleaseAnswer::NotOnPartners, None), &[], "zone"));
     }
     let moved = save_work(run, rule, finish_written)?;
     let moved = moved.as_deref();
-    let answer = release_partners(git, &target.zone, &run.request_ref, &request_base_of(&recorded), &target.actor)
-        .map_err(|error| Report { verb: VERB.to_string(), ..join_refusal_report(&error, moved) })?;
+    let base = request_base_of(&recorded);
+    let Settled { answer, settled } = with_receipts(run.config, |receipts| {
+        release_partners_settling(git, &target.zone, &run.request_ref, &base, &target.actor, receipts)
+    })
+    .map_err(|error| Report { verb: VERB.to_string(), ..join_refusal_report(&error, moved) })?;
     if let ReleaseAnswer::Released { from, to, base } = &answer {
         let done = format!("released: {} moved from {from} to {to}, replayed onto {}", run.request_ref, base.base);
         rewrite_record_to(run, VERB, Ok(Some(recorded_base_of(base))), Some(&done), moved)?;
         move_folder(git, &folder.toplevel, from, to, true, &target.actor, None)
             .map_err(|error| Report { verb: VERB.to_string(), ..move_refusal_report(&error, vec![done], moved) })?;
     }
-    Ok(release_report(&target.request, &answer, moved))
+    Ok(with_settled(release_report(&target.request, &answer, moved), &settled, "zone"))
 }
 
 /// Saves the folder as join saves it (save_from_formatted, the subject "<request>: work saved at release"), checking
 /// its changed paths against `rule`, and answers moved_before's line for what the save and the snapshots before it
 /// moved. A failure names what the steps before it moved: a snapshot or save error through snapshot_step_failure, a
 /// hook's refusal through hooked_commit_refusal_report, a path the rule refuses through paths_refused_report with the
-/// harness's next (nothing saved or released in either).
+/// harness's next (release_paths_refused_next: the folder goes in as a fill-in word through report::next_word, quoted
+/// in plain, raw in --json); nothing saved or released in either.
 fn save_work(run: &RequestRun, rule: &SaveRule, finish_written: bool) -> Result<Option<String>, Report> {
     let subject = format!("{}: work saved at release", run.target.request);
     let folder = &run.folder.toplevel;
@@ -125,11 +137,7 @@ fn save_work(run: &RequestRun, rule: &SaveRule, finish_written: bool) -> Result<
                     Report { lines: with_moved_first(moved.as_deref(), report.lines), ..report }
                 }
                 SaveError::PathsRefused { paths } => Report {
-                    next: format!(
-                        "have the request's agent save those paths or take them out, then ccwuji folder release {} \
-                         --actor <name>",
-                        folder.display()
-                    ),
+                    next: release_paths_refused_next(folder),
                     ..paths_refused_report(VERB, &paths, moved.as_deref())
                 },
             }

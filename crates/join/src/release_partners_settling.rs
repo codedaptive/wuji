@@ -19,14 +19,14 @@ use oplog::{apply_with_values, new_op_id, unix_now};
 /// Releases `request_ref` (a full ref name), made on `base`, from its partners. The caller holds join-<zone>, has
 /// run recover, has finished any pending folder move and has saved the folder. `_zone` names the zone only: the
 /// zone ref is neither read nor moved. A base with no partners answers NotOnPartners and reads nothing. Otherwise
-/// Z is the base's first parent (the zone commit make_partner_merge merged onto), used even when the zone has moved
-/// since, and the commits of `base.base..request tip` are replayed onto Z (replay_settling), each merge's conflicted
-/// paths `receipts` matches taking Z's side's entry (or none where it has none) first. Clean: one `join-rebase` op,
-/// naming `actor`, moves the request ref from its tip to the replayed tip (Z itself when the request has no commits
-/// of its own) and records base_values(base, {Z, no partners}); the answer is Released. Conflicted with paths left:
-/// the answer names only those, no ref moves, no state is written and nothing is logged. The answer lists the paths
-/// settled, each once, in the order first settled. A base with no parent is refused as Replay(RootCommit); a missing
-/// request ref as RequestMissing.
+/// Z is the base's first parent (the zone commit make_partner_merge_settling merged onto), used even when the zone has
+/// moved since, and the commits of `base.base..request tip` are replayed onto Z (replay_settling), each merge's
+/// conflicted paths `receipts` matches taking Z's side's entry (or none where it has none) first. Clean: one
+/// `join-rebase` op, naming `actor`, moves the request ref from its tip to the replayed tip (Z itself when the request
+/// has no commits of its own) and records base_values(base, {Z, no partners}); the answer is Released. Conflicted with
+/// paths left: the answer names only those, no ref moves, no state is written and nothing is logged. The answer lists
+/// the paths settled, each once, in the order first settled. A base with no parent is refused as Replay(RootCommit); a
+/// missing request ref as RequestMissing.
 pub fn release_partners_settling(
     git: &Git,
     _zone: &str,

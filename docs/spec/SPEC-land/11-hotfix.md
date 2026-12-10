@@ -12,12 +12,15 @@ no place in a batch and waits for none. Which checks a hotfix needs, and who may
 - The guard lets origin move forward to a commit for which every item of the rule's `publish` list holds, or every
   item of its `hotfix` list (06).
 
-## publish_hotfix_checked
-`publish_hotfix_checked(git, refs, actor, push, rule: Option<&EvidenceRule>, hotfix_rule: Option<&HotfixRule>,
-hotfix: &Oid) -> Result<CheckedPublish<HotfixOutcome>, PublishError>`. The caller holds lock `land` and has run
-recover. `HotfixOutcome` is `Published {origin, integration_followed,
-pushed}`, `OriginMoved {found}` or `NotOnOrigin {parents, origin}`. CheckedPublish's NoRule, EvidenceMissing and
-OriginUnevidenced are as publish's (10).
+## publish_hotfix_recorded
+`publish_hotfix_recorded(git, refs, actor, push, catch_up, rule: Option<&EvidenceRule>, hotfix_rule:
+Option<&HotfixRule>, hotfix: &Oid) -> Result<HotfixJudged, PublishRecordedError>`, the one hotfix entry point, which
+cli calls (the names as built; the earlier form is gone). The caller holds lock `land` and has run recover.
+`HotfixJudged` is `Checked(CheckedPublish<HotfixOutcome>)`, `RemoteBehind {found, expected}` or `RemoteDiverged
+{found, expected}`, `expected` being O: step 1's judging, as publish's PublishJudged (04, ADR 0059).
+`HotfixOutcome` is `Published {origin, integration_followed, pushed}`, `OriginMoved {found}` or `NotOnOrigin
+{parents, origin}`. CheckedPublish's NoRule, EvidenceMissing and OriginUnevidenced are as publish's (10).
+PublishRecordedError is publish's (04 "A push not recorded").
 - **Read.** The local origin branch O, integration, the landing state and the hotfix's parents.
   - Local origin already at the hotfix: the repeat of a run whose step 2 ran. It finishes as publish's repeat does
     (its push intent closed Done: pushed; none: a push-off run) and answers Published.
@@ -31,14 +34,25 @@ OriginUnevidenced are as publish's (10).
   of the hotfix at its record, with lease absent. A kill between the steps is finished by the repeat as publish's
   is: it finds the open intent by its key, reads the remote, closes the intent, and skips the push when the remote
   already contains the hotfix.
-  - Refused because the remote is not at O: OriginMoved. The remote branch is fetched with its evidence (10, "Where
-    it is checked"). Every item of the rule's `publish` list, or every item of the hotfix rule's, must hold for the
-    fetched commit F; one for which neither does is OriginUnevidenced {found: F, names: the `publish` items that do
-    not hold}, and nothing is moved.
-    Otherwise one apply_protected op of kind `publish-hotfix-fetched` fast-forwards the local origin to F, and
-    integration follows in it as in step 2. The fetched records are created by `evidence-fetched` ops, as publish's
-    catch-up creates them (10). Nothing is backed out. The answer is OriginMoved {found: F}; next: put the fix on F,
-    then publish it again.
+  - Refused because the remote is not at O: the remote's value `found` is judged against O as publish judges it
+    against `expected` (04 "Step 1", ADR 0059), `expected` here being O. Each answer below moves nothing unless it
+    says so.
+    - `found` strictly behind O (the local origin holds commits never pushed), or the remote has no origin branch
+      (`found` None): RemoteBehind {found, expected: O}. Nothing is pushed, fetched into the origin or moved: a remote behind is
+      never fast-forwarded into the local origin, which would move it backward. With `catch_up` (cli
+      `--catch-up`) that choice is made: the push leases at `found` instead (creating the branch when absent),
+      carrying the local origin's unpushed commits with the hotfix and its evidence refs, and the push intent
+      names `found` as the old value; it is settled and repeated as publish's catch-up is (04 "The details").
+      Publish's own catch-up cannot serve a hotfix, since with no landing in flight publish reads no remote.
+    - `found` neither contains O nor is behind it: RemoteDiverged {found, expected: O}. Which line stands is a
+      person's call, as in publish.
+    - `found` contains O: OriginMoved. The remote branch is fetched with its evidence (10, "Where it is checked").
+      Every item of the rule's `publish` list, or every item of the hotfix rule's, must hold for the fetched commit
+      F; one for which neither does is OriginUnevidenced {found: F, names: the `publish` items that do not hold},
+      and nothing is moved. Otherwise one apply_protected op of kind `publish-hotfix-fetched` fast-forwards the
+      local origin to F, and integration follows in it as in step 2. The fetched records are created by
+      `evidence-fetched` ops, as publish's catch-up creates them (10). Nothing is backed out. The answer is
+      OriginMoved {found: F}; next: put the fix on F, then publish it again.
 - **Step 2, the local branches**: one apply_protected op of kind `publish-hotfix` moves the local origin O to the
   hotfix, a fast-forward by construction. It lists the origin move, and integration's when integration follows,
   so it is built by hand rather than as a one-move integration op. Integration follows in the same op when no
@@ -50,16 +64,19 @@ OriginUnevidenced are as publish's (10).
   to the commit. No op key holds a change ID, so a repeat that names another is harmless.
 - **Nothing else moves.** No squash ref is deleted and no landing state is written. Origin is never moved backward,
   so undo does not reverse a hotfix: a hotfix is mended by another hotfix.
-- **Push off** (cli `--no-push`), as publish's push off (04): step 1 does not run. A push intent of a hotfix still
-  open is refused, nothing changed, next `ccwuji publish-hotfix <commit>`. Step 2 runs as above.
+- **Push off** (cli `--no-push`), as publish's push off (04): step 1 does not run, so `catch_up` changes nothing.
+  A push intent of a hotfix still open is refused, nothing changed, next `ccwuji publish-hotfix <commit>`. Step 2
+  runs as above.
 
-## after_hotfix(git, refs, zones, actor) -> Result<Vec<ZoneMove>, AfterPublishError>
+## after_hotfix_settling(git, refs, zones, actor, receipts) -> Result<Vec<Settled<ZoneMove>>, AfterPublishError>
+The entry points (as built) are `after_hotfix_settling` and its twin `after_hotfix_pausing` (05), each zone a
+ZoneRequests; the plain `after_hotfix` is gone, and "after_hotfix" here names the step both run.
 After a hotfix no zone was published, so every zone the caller names moves as after_publish moves "every other
 zone" (05): join's replay(merge_base(zone tip, origin), zone tip, origin), one op per zone, a conflicted zone left
 in place and listed. It is after_publish's own zone move (join's replay_mapped), so each op writes and carries the
 zone's replay records as 05 "Replay records" says, and a later after_publish finds a replayed squash-of there.
 Receipts settle as 05 "Receipts" says, each ZoneMove carrying its own settled list (ADR 0066).
-It sits beside after_publish, which is unchanged. Request folders are not moved here: a request reaches the new
+It sits beside after_publish_settling, which is unchanged. Request folders are not moved here: a request reaches the new
 origin at its join, as after any publish.
 
 ## Tests
@@ -70,6 +87,9 @@ origin at its join, as after any publish.
   OriginMoved and lands again on the new origin; a hotfix whose parent is not origin's tip, or that lacks the hotfix
   names, moves nothing; with no rule, or no hotfix list, it answers NoRule before reading anything and moves
   nothing; a remote moved by someone else is taken in without a back-out; a kill between the steps,
-  then a repeat, finishes once; after_hotfix replays a zone onto the new origin.
+  then a repeat, finishes once; after_hotfix replays a zone onto the new origin. ADR 0059: a remote behind the
+  local origin, and one with no origin branch, are RemoteBehind with nothing moved, then with catch_up the hotfix
+  is pushed with the unpushed commits and published; a diverged remote is RemoteDiverged with nothing moved;
+  neither ends on a Protected refusal.
 - RIT (Nagatha): through the binary with the guard installed: `ccwuji publish-hotfix` passes the guard with only the
   hotfix names recorded, and a direct `git push` of the same commit to origin is still refused.

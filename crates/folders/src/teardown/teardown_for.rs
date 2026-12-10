@@ -33,5 +33,6 @@ pub(crate) fn teardown_for(git: &Git, worktree: &Worktree) -> Result<Teardown, F
         path: worktree.path.clone(),
         admin_dir,
         gone,
+        set_aside: None,
     })
 }

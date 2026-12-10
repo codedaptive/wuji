@@ -1,9 +1,9 @@
-//! read_squash: a squash land::squash_with_commit_hooks made reads back as the same Squash (requests in message
-//! order, none for a zone without request commits), and reads a legacy Squash-Of trailer; a commit missing
+//! read_squash: a squash land::squash_with_commit_hooks_settling made reads back as the same Squash (requests in
+//! message order, none for a zone without request commits), and reads a legacy Squash-Of trailer; a commit missing
 //! Squash-Of, one with a malformed old Mortar-Change-Id, and one with a mismatched request count are refused.
 
-use crate::fixture::{made, oid, refs, Fixture, ACTOR, ZONE};
-use land::{read_squash, squash_with_commit_hooks, SquashError};
+use crate::fixture::{made, oid, Fixture, ZONE};
+use land::{read_squash, SquashError};
 use oplog::WUJI_CHANGE_ID_KEY;
 
 /// A well-formed change ID: 32 letters k..z.
@@ -22,7 +22,7 @@ fn read_squash_reads_back_the_squash_that_squash_made() {
     let z2 = fx.commit_on(&z1, &[("y", "y\n")], "add y", Some("r1"));
     let z3 = fx.commit_on(&z2, &[("x", "x\n")], "add x", Some("r2"));
     fx.set_branch("zone/land", &z3);
-    let squash = made(squash_with_commit_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, None).unwrap());
+    let squash = made(fx.squash(ZONE, None).unwrap());
 
     let read = read_squash(&fx.land_git(), &squash.commit).unwrap();
 
@@ -36,7 +36,7 @@ fn a_squash_of_a_zone_with_no_request_commits_reads_no_requests() {
     let fx = Fixture::new();
     let z = fx.commit_on(&fx.base, &[("z", "zone\n")], "add z", None);
     fx.set_branch("zone/land", &z);
-    let squash = made(squash_with_commit_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, None).unwrap());
+    let squash = made(fx.squash(ZONE, None).unwrap());
 
     let read = read_squash(&fx.land_git(), &squash.commit).unwrap();
 

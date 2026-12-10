@@ -5,7 +5,7 @@
 use oplog::{OplogError, RenameError};
 
 use crate::lock::scoped_lock_report;
-use crate::report::{failure_report, ExitCode, OutValue, Report};
+use crate::report::{failure_report, next_word, ExitCode, OutValue, Report};
 
 /// - BothFolders: exit 3 Refused, naming both folders, nothing changed; next: keep the one in use and move the
 ///   other out of the store by hand (SPEC-oplog, step 1). Fields: old_folder and new_folder.
@@ -14,7 +14,9 @@ use crate::report::{failure_report, ExitCode, OutValue, Report};
 ///   rather than "nothing ran", since the folder step and the hook step before it may already have moved things.
 /// - Oplog(Mixed): exit 3 Refused (SPEC-oplog, step 3: a repeat meets the same open op), naming the op as open
 ///   with its refs neither all moved nor all unmoved; next: ask the operator to settle it on its first ref, with
-///   the log command that shows who moved that ref. Worded for anyone: agent verbs run the move too.
+///   the log command that shows who moved that ref, the ref going into that command through report::next_word (one
+///   shell word in plain, raw in --json) and staying raw in the prose. Worded for anyone: agent verbs run the move
+///   too.
 /// - FolderNotMoved, Io: failure_report (exit 5), naming what failed in the cli's own words (Io adds the disk's
 ///   error text).
 /// - Oplog(Lock), the op log's own lock not taken in the refs step: scoped_lock_report, busy, exit 4, naming the
@@ -59,7 +61,8 @@ pub(crate) fn rename_error_report(verb: &str, error: &RenameError) -> Report {
                 lines: vec![format!("op {op_id} is open with its refs neither all moved nor all unmoved")],
                 owner: None,
                 next: format!(
-                    "ask the operator to settle op {op_id} on {first} (ccwuji log --ref {first} shows who moved it)"
+                    "ask the operator to settle op {op_id} on {first} (ccwuji log --ref {} shows who moved it)",
+                    next_word(first)
                 ),
                 fields: Vec::new(),
             }

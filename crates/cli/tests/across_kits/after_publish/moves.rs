@@ -42,9 +42,9 @@ fn a_conflicted_zone_keeps_its_branch_but_its_lagging_folder_is_brought_to_that_
     let r = w.after(0, "after-published");
     assert_eq!(r.strings("moved"), &["core"]); assert_eq!(r.strings("conflicted"), &["b"]);
     assert_eq!(w.tip("b"), b_tip); assert_eq!(r.strings("folders_moved").len(), 2);
-    assert!(r.strings("lines").contains(&format!("zone b left in place at {b_tip}: replaying {b_tip} onto origin conflicts in:")));
+    assert!(r.strings("lines").contains(&format!("zone b left in place: its replay onto origin conflicted at {b_tip}; paused in {}", w.b.display())));
     assert!(r.strings("lines").contains(&"src/file".into()));
-    assert_eq!(r.text("next"), "zone b conflicts with origin: its coordinator resolves the conflict; then repeat the same command: ccwuji after-publish core --move b --actor <name>");
+    assert_eq!(r.text("next"), format!("cd {}, then ccwuji resolve --actor <name>", w.b.display()));
     w.folder_at(&w.b, &b_tip, &[("src/file", b"b's conflicting bytes\n")]);
     w.folder_at(&w.s.f.zone, &origin, &[("src/file", b"published\n")]); w.assert_origin(&origin);
     assert!(raw(&w.git(&w.b), &["ls-files", "-u"]).is_empty());

@@ -5,12 +5,14 @@ use std::path::Path;
 
 use folders::ConeSet;
 
-use crate::report::{ExitCode, OutValue, Report};
+use crate::report::{next_word, ExitCode, OutValue, Report};
 
 /// Exit 0 for `sub` "widen" or "narrow" at `folder`. Changed: outcome "widened" or "narrowed", the line
 /// "<sub>ed the cone of <folder> to: <paths>"; not changed: outcome "already-widened" or "already-narrowed", the line
 /// that the cone already holds what was asked, then "nothing changed". next: after a widen, ccwuji folder narrow
-/// takes the cone back; after a narrow, "nothing to do". Fields: folder, paths (the cone's paths), changed.
+/// takes the cone back, the folder going in as a fill-in word (report::next_word), so the printed next shows it as one
+/// shell word and --json shows it raw; after a narrow, "nothing to do". Fields: folder, paths (the cone's paths),
+/// changed.
 pub fn widen_narrow_report(sub: &str, folder: &Path, cone: &ConeSet) -> Report {
     let shown = folder.display();
     let done = format!("{sub}ed");
@@ -24,7 +26,10 @@ pub fn widen_narrow_report(sub: &str, folder: &Path, cone: &ConeSet) -> Report {
         false => vec![first, "nothing changed".to_string()],
     };
     let next = match sub {
-        "widen" => format!("ccwuji folder narrow {shown} --actor <name> sets the cone back after the run"),
+        "widen" => format!(
+            "ccwuji folder narrow {} --actor <name> sets the cone back after the run",
+            next_word(&shown.to_string())
+        ),
         _ => "nothing to do".to_string(),
     };
     Report {

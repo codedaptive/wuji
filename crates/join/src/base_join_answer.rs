@@ -1,12 +1,12 @@
 //! BaseJoinAnswer: what a join on a request's base did. A declaration only; tests/partner_base exercises each
-//! variant through join_on_base.
+//! variant through join_on_base_with_settling.
 
 use crate::request_base::RequestBase;
 use crate::JoinAnswer;
 use gitio::Oid;
 use std::path::PathBuf;
 
-/// The answer of join_on_base.
+/// The answer of join_on_base_with_settling.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum BaseJoinAnswer {
     /// join's answer, unchanged: the base has no partners, the request is already in the zone, or a replay paused on

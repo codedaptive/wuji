@@ -5,7 +5,7 @@
 //! `join-<zone>`, and has run recover.
 //! No unit test: it runs git, the hooks and the op log; taken_commits_tests, decide_order_tests and
 //! squash_part_op_tests cover its decisions. Covered by tests/squash_part_zit/reorder_cases.rs
-//! (squash_part_reorders_with_settled_receipts) and, through squash_part_with_commit_hooks, by tests/squash_part_zit:
+//! (squash_part_reorders_with_settled_receipts) and, with no receipts, by tests/squash_part_zit:
 //! not_moved_cases.rs (the zone not moved, repeat Same), refusal_cases.rs (NotJoined, NoSquashOut, Landing,
 //! MergeInZone, SourceNotInZone, nothing moved) and reorder_cases.rs (a new order, ReorderConflicted).
 
@@ -25,11 +25,11 @@ use join::{Receipts, Settled};
 ///
 /// When no commit left out lies below a taken one (decide_order), the zone is not moved: the squash is made from P,
 /// the last taken commit (base when none is), with base squash_base(origin, P), and recorded by its own
-/// `land-squash` op: Squashed with squash_with_commit_hooks' answer. Otherwise squash_reordered puts the zone in its
-/// new order and squashes from P, the replay of the last taken commit: a conflicting replay is ReorderConflicted,
-/// a new tip whose tree differs from the old tip's at a path that did not settle ReorderMismatch, an Answered squash
-/// Squashed, each moving nothing; a new squash commit and the zone's move are one `land-squash-part` op:
-/// Reordered. `message` leads the squash message as squash_with_commit_hooks' does.
+/// `land-squash` op: Squashed with squash_with_commit_hooks_settling's answer. Otherwise squash_reordered puts the
+/// zone in its new order and squashes from P, the replay of the last taken commit: a conflicting replay is
+/// ReorderConflicted, a new tip whose tree differs from the old tip's at a path that did not settle ReorderMismatch, an
+/// Answered squash Squashed, each moving nothing; a new squash commit and the zone's move are one `land-squash-part`
+/// op: Reordered. `message` leads the squash message as squash_with_commit_hooks_settling's does.
 ///
 /// Each replay of the new order settles each conflicted path `receipts` matches to the running tip, and the squash
 /// settles each to origin's side (squash_commit). The answer comes with the paths so settled, each once, in the

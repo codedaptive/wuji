@@ -140,7 +140,7 @@ fn publish_hotfix_is_a_harness_verb_under_the_land_lock_that_needs_the_config() 
     assert!(publish_hotfix.needs_config);
     assert_eq!(
         publish_hotfix.usage,
-        "ccwuji publish-hotfix <commit> [--no-push] --actor <name> [--key <operation key>] [--json]"
+        "ccwuji publish-hotfix <commit> [--no-push] [--catch-up] --actor <name> [--key <operation key>] [--json]"
     );
 }
 
@@ -163,7 +163,10 @@ fn land_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
     assert_eq!(land.kind, VerbKind::Harness);
     assert_eq!(land.lock, LockNeed::Land);
     assert!(land.needs_config);
-    assert_eq!(land.usage, "ccwuji land <commit> --actor <name> [--key <operation key>] [--json]");
+    assert_eq!(
+        land.usage,
+        "ccwuji land <commit> [--resolution <commit>] --actor <name> [--key <operation key>] [--json]"
+    );
 }
 
 #[test]
@@ -230,8 +233,8 @@ fn folder_is_a_harness_verb_under_the_join_lock_that_needs_the_config() {
     assert_eq!(
         folder.usage,
         "ccwuji folder (zone <zone> <path> [--start <commit>] | request <zone> <request> <path> --paths <path>... \
-         [--with <zone>|<zone>/<request>]... | remove <path> | attempts <n> <dir> | keep <k> | drop | refresh <zone \
-         folder path> [--with <zone>]... | release <request folder path> | widen <folder path> <path>... | narrow \
+         [--with <zone>|<zone>/<request>]... | remove <path> [--drop] | attempts <n> <dir> | keep <k> | drop | refresh \
+         <zone folder path> [--with <zone>]... | release <request folder path> | widen <folder path> <path>... | narrow \
          <folder path>) --actor <name> [--key <operation key>] [--json]"
     );
 }
@@ -271,7 +274,7 @@ fn resolve_is_an_agent_verb_under_the_join_lock_that_needs_the_config() {
     assert_eq!(resolve.kind, VerbKind::Agent);
     assert_eq!(resolve.lock, LockNeed::Join);
     assert!(resolve.needs_config);
-    assert_eq!(resolve.usage, "ccwuji resolve [--key <operation key>] [--json]");
+    assert_eq!(resolve.usage, "ccwuji resolve ([--key <operation key>] [--json] | --actor <name> [--key <operation key>] [--json])");
 }
 
 #[test]

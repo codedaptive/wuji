@@ -21,18 +21,25 @@ order). `--json` in a request folder adds `base` (the record's base: the commit 
 partner that is its zone's tip, as before), after `gaps` and before `savings`. The plain lines are unchanged, and
 so are attempt folders.
 `next:` is chosen in this order: join (stalled folder move; undo when the stalled move is an undo's; absorb when it
-is an absorb's, ADR 0049), resolve
+is an absorb's, ADR 0049; save when it is a keep's, ADR 0073), resolve
 (paused join), save (unsaved work), "make your change, then ccwuji save" (no work yet: the branch tip is the record's
 base and the folder's tree is the tip's), join (saved, not joined), "wait for the zone's tests" (joined). In an
 attempt folder: status runs once its progress read knows attempts: it reports attempt k's own try branch and
 saved state, and its `next:` never names join or resolve (refused there): save when unsaved, "make your change,
 then ccwuji save" when it has no work yet, otherwise "wait for the harness to keep or drop the attempts". need
 stays refused in an attempt folder (exit 3): keep carries only the attempt's commits, not needed paths.
+In a zone folder (01: status and resolve are the agent verbs that run there; ADR 0079), status reports only the zone
+replay paused there, exit 0 either way (as built). Paused (06): outcome `paused`, the line `paused replay of zone
+<z>: <commit> conflicted replaying onto origin <onto>`, each conflicted file, `next: ccwuji resolve`. None: outcome
+`not-paused`, the line `zone folder of zone <z>: no paused replay`, `next: nothing to resolve here`. JSON `zone`, and
+`paused` {commit, onto, files}, null when there is none. The pause is read with land's decode_zone_replay_state
+(SPEC-land 05). A pause file it refuses, or one that cannot be read, is a failure (exit 5) naming it and why, and is
+kept.
 
 ## ccwuji save "<sentence>"
-- First, a pending folder move (a join-rebase's, an undo's or an absorb's) is finished, as join does; a refused
+- First, a pending folder move (a join-rebase's, an undo's, an absorb's or a keep's) is finished, as join does; a refused
   move refuses the save: exit 3, the paths in the way and the next step, nothing committed (the work is in the
-  snapshot ref).
+  snapshot ref), the folder's index as 03 item 3 says of a refused move.
 - With a formatter configured: snapshot_folder_formatted (the config's formatter and timeout), then
   save_from_snapshot from that snapshot. With none: snapshot save, which takes its own snapshot.
 - The sentence is one non-blank line; otherwise exit 3 with the rule.
@@ -53,7 +60,9 @@ stays refused in an attempt folder (exit 3): keep carries only the attempt's com
     out (`target`, `node_modules`, `.build`, the config's `build_dirs`) and paths git ignores are never saved at all.
   - **Named paths** (ADR 0058): `ccwuji save "<sentence>" --path <path>` (repeatable; a named folder covers what is
     under it; `.` parts are dropped, so `./src` names `src` and `--path .` the whole tree, ADR 0062) commits only
-    the named paths, as the snapshot has them, each exempt from both checks. Every other
+    the named paths, as the snapshot has them. Each is exempt from the outside check, as is everything under a
+    named folder. The save rule passes only a path named exactly: a path under a named folder, `--path .`
+    included, still meets it and is refused as below, its next naming it (ADR 0075). Every other
     changed path is neither checked nor committed: it stays in the folder, unsaved, and status shows it so; the
     snapshot ref holds the whole folder as always. So a lead closes one unit per commit. No named path changed:
     exit 0, `nothing to save under the named paths`, nothing committed. With no `--path`, save is as before. A
@@ -84,7 +93,9 @@ Hooks: the save commit is made through gitio commit_with_hooks (SPEC-gitio "Comm
 
 ## ccwuji absorb   (ADR 0049)
 Folds the folder's unsaved fixes into the request's own commits that last touched those lines (SPEC-join
-WO-join-10). An agent verb, in a request folder only; in an attempt folder: exit 3, naming its kind.
+WO-join-10). An agent verb, in a request folder only; in an attempt folder: exit 3, naming its kind, next `keep or
+drop the attempts, then ccwuji absorb in the request's folder` (as built; join and resolve there give the same next
+with `ccwuji join`).
 - Under `join-<zone>`, after recover. First, a pending folder move is finished, as save finishes one; a refused
   move refuses the absorb: exit 3, as save says it.
 - Refused before anything is taken (exit 3, nothing changed): a paused join, next `ccwuji resolve`; attempts of

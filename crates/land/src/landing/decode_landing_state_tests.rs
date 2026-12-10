@@ -1,10 +1,13 @@
 //! decode_landing_state: the batch form (a batch of one, a batch of two, with pending, a zone needing escapes), the
-//! one-landing form read as a batch of one (with and without pending), and the batch form refused for an empty
-//! landings array and a missing key, each from text written out by hand.
+//! one-landing form read as a batch of one (with and without pending), members on a resolution (two paths in the
+//! one-landing form, none in the batch form; the same texts encode_landing_state_tests writes, so the two make a round
+//! trip), and the batch form refused for an empty landings array, a missing key and a resolution without resolved,
+//! each from text written out by hand.
 
-use super::{decode_landing_state, LandingMember, LandingState};
+use super::{decode_landing_state, LandingMember, LandingState, Resolution};
 use gitio::Oid;
 use oplog::ChangeId;
+use std::path::PathBuf;
 
 /// The one helper building values only a constructor makes (Oid::parse).
 fn oid(hex: &str) -> Oid {
@@ -17,7 +20,15 @@ fn member(change_id: &str, zone: &str, squash: &str, integration: &str) -> Landi
         zone: zone.to_string(),
         squash: oid(squash),
         integration: oid(integration),
+        resolution: None,
     }
+}
+
+/// `given` landed on a resolution: commit 7777... and `paths`, in order.
+fn resolved(given: LandingMember, paths: &[&str]) -> LandingMember {
+    let paths = paths.iter().map(PathBuf::from).collect();
+    let commit = oid("7777777777777777777777777777777777777777");
+    LandingMember { resolution: Some(Resolution { commit, paths }), ..given }
 }
 
 fn gitio() -> LandingMember {
@@ -89,6 +100,25 @@ fn decode_landing_state_reads_both_forms_and_refuses_a_batch_without_a_member_or
             "a member missing its zone is refused",
             "{\"origin_at_start\":\"1111111111111111111111111111111111111111\",\"landings\":[{\"change_id\":\"klmnopqrstuvwxyzklmnopqrstuvwxyz\",\"squash\":\"2222222222222222222222222222222222222222\",\"integration\":\"3333333333333333333333333333333333333333\"}]}\n",
             Err("expected ,\"zone\": at byte 121".to_string()),
+        ),
+        (
+            "the one-landing form on a resolution of two paths, before pending",
+            "{\"change_id\":\"klmnopqrstuvwxyzklmnopqrstuvwxyz\",\"zone\":\"land\",\"squash\":\"2222222222222222222222222222222222222222\",\"origin_at_start\":\"1111111111111111111111111111111111111111\",\"integration\":\"3333333333333333333333333333333333333333\",\"resolution\":\"7777777777777777777777777777777777777777\",\"resolved\":[\"src/a.rs\",\"src/b.rs\"],\"pending\":\"6666666666666666666666666666666666666666\"}\n",
+            state(
+                vec![],
+                resolved(zone("land"), &["src/a.rs", "src/b.rs"]),
+                Some("6666666666666666666666666666666666666666"),
+            ),
+        ),
+        (
+            "the earlier member on a resolution of no paths, the newest plain",
+            "{\"origin_at_start\":\"1111111111111111111111111111111111111111\",\"landings\":[{\"change_id\":\"zyxwvutsrqponmlkzyxwvutsrqponmlk\",\"zone\":\"gitio\",\"squash\":\"4444444444444444444444444444444444444444\",\"integration\":\"5555555555555555555555555555555555555555\",\"resolution\":\"7777777777777777777777777777777777777777\",\"resolved\":[]},{\"change_id\":\"klmnopqrstuvwxyzklmnopqrstuvwxyz\",\"zone\":\"land\",\"squash\":\"2222222222222222222222222222222222222222\",\"integration\":\"3333333333333333333333333333333333333333\"}]}\n",
+            state(vec![resolved(gitio(), &[])], zone("land"), None),
+        ),
+        (
+            "a resolution without resolved is refused",
+            "{\"origin_at_start\":\"1111111111111111111111111111111111111111\",\"landings\":[{\"change_id\":\"klmnopqrstuvwxyzklmnopqrstuvwxyz\",\"zone\":\"land\",\"squash\":\"2222222222222222222222222222222222222222\",\"integration\":\"3333333333333333333333333333333333333333\",\"resolution\":\"7777777777777777777777777777777777777777\"}]}\n",
+            Err("expected ,\"resolved\": at byte 300".to_string()),
         ),
     ];
     for (name, text, expected) in rows {

@@ -1,7 +1,8 @@
 //! `ccwuji folder refresh <zone folder path>`: the zone folder's sparse paths set to the config's current zone paths
 //! and root files, then the folder brought to its zone branch's tip by the zone-folder move; a repeat with nothing
-//! new is already-refreshed; a request or attempt folder is refused with ccwuji join as next; an unstaged edit in the
-//! way and a staged change matching no zone commit refuse the move with the work kept; no path is a usage error
+//! new is already-refreshed; a request folder is refused with next `cd <path>, then ccwuji join`, an attempt folder
+//! with join's attempt next (keep or drop the attempts, then ccwuji join in the request's folder); an unstaged edit
+//! in the way and a staged change matching no zone commit refuse the move with the work kept; no path is a usage error
 //! whose usage line names refresh; a plain directory and a plain git worktree are not-a-folder; a zone folder whose
 //! zone the config no longer names is refused with ccwuji init --replace next; a live join-core lock is busy. Each
 //! refusal leaves the folder as it was.
@@ -126,7 +127,7 @@ fn refresh_of_a_request_folder_is_refused_with_ccwuji_join_next() {
     let s = Refresh::new();
     let before = s.state(&s.request);
     let r = s.refresh(&s.f.git.repo, s.request.to_str().unwrap(), 3, "refused");
-    assert!(r.text("next").contains("ccwuji join"), "{}", r.text("next"));
+    assert_eq!(r.text("next"), format!("cd {}, then ccwuji join", s.request.display()));
     assert_eq!(s.state(&s.request), before);
 }
 
@@ -138,7 +139,7 @@ fn refresh_of_an_attempt_folder_is_refused_with_ccwuji_join_next() {
     let attempt = tries.join("try-1");
     let before = s.state(&attempt);
     let r = s.refresh(&s.f.git.repo, attempt.to_str().unwrap(), 3, "refused");
-    assert!(r.text("next").contains("ccwuji join"), "{}", r.text("next"));
+    assert_eq!(r.text("next"), "keep or drop the attempts, then ccwuji join in the request's folder");
     assert_eq!(s.state(&attempt), before);
 }
 

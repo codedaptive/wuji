@@ -1,6 +1,10 @@
 use gitio::{Git, Oid};
-use join::{BaseJoinAnswer, BaseJoinWith, JoinRunError, Partner, PartnerMerge, PartnerName, ReleaseAnswer, RequestBase};
+use join::{
+    BaseJoinAnswer, BaseJoinWith, JoinAnswer, JoinRunError, Partner, PartnerMerge, PartnerName, Receipts, ReleaseAnswer,
+    RequestBase,
+};
 use oplog::{with_lock, KillPidProbe, LockName};
+use std::path::Path;
 use testkit::{raw_git, RawGitOpts, TestRepo};
 
 pub const ZONE: &str = "zit-zone";
@@ -51,10 +55,22 @@ impl Fixture {
         self.run(&["checkout", "--force", "req/zit-zone/zit"], None, false);
     }
     pub fn join_with(&self, base: &RequestBase, names: &[PartnerName]) -> BaseJoinWith {
-        self.caller(|| join::join_on_base_with(&self.git, &self.repo.path, ZONE, REAL_REQUEST_REF, base, names, ACTOR))
+        self.caller(|| {
+            join::join_on_base_with_settling(&self.git, &self.repo.path, ZONE, REAL_REQUEST_REF, base, names, ACTOR,
+                &Receipts(&|_: &Path| false)).map(|settled| settled.answer)
+        })
     }
     pub fn release(&self, base: &RequestBase) -> ReleaseAnswer {
-        self.caller(|| join::release_partners(&self.git, ZONE, REAL_REQUEST_REF, base, ACTOR))
+        self.caller(|| {
+            join::release_partners_settling(&self.git, ZONE, REAL_REQUEST_REF, base, ACTOR, &Receipts(&|_: &Path| false))
+                .map(|settled| settled.answer)
+        })
+    }
+    pub fn resolve(&self, tree: &Oid) -> (JoinAnswer, Option<RequestBase>) {
+        self.caller(|| {
+            join::resolve_on_base_settling(&self.git, &self.repo.path, tree, ACTOR, &Receipts(&|_: &Path| false))
+                .map(|settled| settled.answer)
+        })
     }
     pub fn refs(&self) -> String { self.run(&["for-each-ref", "--format=%(refname) %(objectname)"], None, false) }
     pub fn caller<T>(&self, work: impl FnOnce() -> Result<T, JoinRunError>) -> T {
@@ -66,10 +82,13 @@ impl Fixture {
         }
     }
     pub fn join(&self, base: &RequestBase) -> BaseJoinAnswer {
-        self.caller(|| join::join_on_base(&self.git, &self.repo.path, ZONE, REQUEST_REF, base, ACTOR))
+        self.caller(|| {
+            join::join_on_base_with_settling(&self.git, &self.repo.path, ZONE, REQUEST_REF, base, &[], ACTOR,
+                &Receipts(&|_: &Path| false)).map(|settled| settled.answer.answer)
+        })
     }
     pub fn merge(&self, zone: &Oid, partners: &[Partner]) -> RequestBase {
-        match join::make_partner_merge(&self.git, zone, partners).unwrap() {
+        match join::make_partner_merge_settling(&self.git, zone, partners, &Receipts(&|_: &Path| false)).unwrap().answer {
             PartnerMerge::Merged(base) => base, other => panic!("expected merge: {other:?}"),
         }
     }

@@ -21,7 +21,6 @@ mod operator_row_name;
 mod program_help_lines;
 mod scan_help_words;
 mod setup_group;
-mod split_usage_forms;
 mod usage_forms;
 mod verb_help_lines;
 mod verb_notes;
@@ -44,8 +43,6 @@ mod operator_help_lines_tests;
 mod program_help_lines_tests;
 #[cfg(test)]
 mod scan_help_words_tests;
-#[cfg(test)]
-mod split_usage_forms_tests;
 #[cfg(test)]
 mod usage_forms_tests;
 #[cfg(test)]
@@ -73,7 +70,6 @@ use operator_row_name::OPERATOR_ROW_NAME;
 use program_help_lines::program_help_lines;
 use scan_help_words::scan_help_words;
 use setup_group::SETUP_GROUP;
-use split_usage_forms::split_usage_forms;
 use usage_forms::usage_forms;
 use verb_help_lines::verb_help_lines;
 use verb_notes::verb_notes;

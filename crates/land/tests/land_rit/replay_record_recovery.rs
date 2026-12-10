@@ -1,10 +1,12 @@
-//! Public land::after_publish -> oplog::{undo, restore}.
+//! Public land::after_publish_settling (no receipts) -> oplog::{undo, restore}.
 //! A kept squash consumes the replay record an earlier publish wrote; undo restores both of its op's refs,
 //! and restore to the earlier replay op recreates the record and zone tip. Local and remote origin stay published.
 //! Existing support owns/removes the disposable repository and its nested bare remote; no private Land API is used.
 use crate::{owed_ops::{locked, raw, refs}, support::{commit, git_oid, git_out, require_evidence_done, require_publish_done, Fixture, REQUIRE_NONE}};
 use gitio::{Git, Oid};
+use join::Receipts;
 use land::{BatchLandAnswer, PublishAnswer, Squash, SquashAnswer, ZoneMove, ZoneRequests};
+use std::path::Path;
 use oplog::{ApplyOutcome, OpCaller, OpPhase, OpRecord, RefMove};
 
 const ACTOR: &str = "land-rit-4";
@@ -22,15 +24,15 @@ struct Consumed {
 }
 
 fn made(f: &Fixture, zone: &str) -> Squash {
-    let answer = locked(f, || land::squash_with_commit_hooks(&f.git, &refs(), zone, ACTOR, None));
+    let answer = locked(f, || land::squash_with_commit_hooks_settling(&f.git, &refs(), zone, ACTOR, None, &Receipts(&|_: &Path| false)).map(|settled| settled.answer));
     let SquashAnswer::Made(squash) = answer else { panic!("fixture must squash {zone}: {answer:?}") };
     squash
 }
 
 fn published(f: &Fixture, squash: &Squash) -> Oid {
-    let answer = locked(f, || land::land_batch_checked(&f.git, &refs(), squash, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done));
+    let answer = locked(f, || land::land_batch_checked_settling(&f.git, &refs(), squash, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done));
     let BatchLandAnswer::Landed { integration } = answer else { panic!("fixture must land: {answer:?}") };
-    assert_eq!(locked(f, || land::publish_with_push_checked(&f.git, &refs(), ACTOR, true, Some(&REQUIRE_NONE)).map(require_publish_done)), PublishAnswer::Published { origin: integration.clone() });
+    assert_eq!(locked(f, || land::publish_with_push_judged_recorded(&f.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(|judged| require_publish_done(judged).answer)), PublishAnswer::Published { origin: integration.clone() });
     integration
 }
 
@@ -58,7 +60,7 @@ impl Consumed {
         raw(&f, &["update-ref", "refs/heads/zone/b", b.as_str()]);
         let kept = made(&f, "core");
         let b_origin = published(&f, &made(&f, "b"));
-        let moved = locked(&f, || land::after_publish(&f.git, &refs(), &zone("b"), &[zone("core")], ACTOR));
+        let moved = locked(&f, || land::after_publish_settling(&f.git, &refs(), &zone("b"), &[zone("core")], ACTOR, &Receipts(&|_: &Path| false)).map(|moves| moves.into_iter().map(|settled| settled.answer).collect::<Vec<_>>()));
         let [ZoneMove::Moved { old: b_old, new: b_new, .. }, ZoneMove::Moved { zone: name, old, new, rebase }] = moved.as_slice() else {
             panic!("b advances and core replays: {moved:?}");
         };
@@ -75,7 +77,7 @@ impl Consumed {
         let origin = published(&f, &kept);
         assert_eq!(f.git.commit_info(&origin).unwrap().parents, vec![b_origin, kept.commit]);
         let before = done_after_publish(&f);
-        assert_eq!(locked(&f, || land::after_publish(&f.git, &refs(), &zone("core"), &[], ACTOR)),
+        assert_eq!(locked(&f, || land::after_publish_settling(&f.git, &refs(), &zone("core"), &[], ACTOR, &Receipts(&|_: &Path| false)).map(|moves| moves.into_iter().map(|settled| settled.answer).collect::<Vec<_>>())),
             vec![ZoneMove::Moved { zone: "core".into(), old: replayed.clone(), new: origin.clone(), rebase: vec![] }]);
         let after = done_after_publish(&f); assert_eq!(after.len(), before.len() + 1);
         assert_eq!(after.last().unwrap().moves, vec![

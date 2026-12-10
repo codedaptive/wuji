@@ -8,7 +8,7 @@ use super::{read_need_log, NeedLog};
 use crate::make::FolderError;
 
 /// The needs log of the repository `git` runs in, read from its git common dir: every line that parses, in file
-/// order, and how many do not. Takes no lock: need appends whole lines in one write each, and a torn last line
+/// order, and how many do not. Takes no lock: need_waiting appends whole lines in one write each, and a torn last line
 /// counts as unreadable.
 pub fn need_records(git: &Git) -> Result<NeedLog, FolderError> {
     read_need_log(&git.common_dir().map_err(FolderError::Git)?)

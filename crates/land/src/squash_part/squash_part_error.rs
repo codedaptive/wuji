@@ -7,8 +7,8 @@ use crate::squash::HookedCommitSquashError;
 use join::JoinError;
 use oplog::OpRecord;
 
-/// A squash_part_with_commit_hooks failure. Debug only: HookedCommitSquashError and LandingStateError are neither
-/// Clone nor Eq.
+/// A squash_part_with_commit_hooks_settling failure. Debug only: HookedCommitSquashError and LandingStateError are
+/// neither Clone nor Eq.
 #[derive(Debug)]
 pub enum SquashPartError {
     /// Every refusal the squash itself makes, and every git or op-log failure of the reads around it.

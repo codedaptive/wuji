@@ -1,7 +1,7 @@
 //! Reads the merge a zone folder's record says its index and files stand on.
 //! No unit test: it reads a real file; the record decode tests cover the `merge` key.
 //! tests/folders/zone_paths.rs covers it in a throwaway repository: the merge set_zone_merge writes reads back,
-//! survives set_zone_paths and need, and reads None once set_zone_merge removes it.
+//! survives set_zone_paths_waiting and need_waiting, and reads None once set_zone_merge removes it.
 
 use std::path::Path;
 

@@ -23,6 +23,7 @@ fn state() -> LandingState {
             zone: "land".to_string(),
             squash: oid("4444444444444444444444444444444444444444"),
             integration: oid(NEW),
+            resolution: None,
         },
         pending: None,
     }
@@ -183,6 +184,7 @@ fn batch_of_two() -> LandingState {
         zone: "other".to_string(),
         squash: oid("5555555555555555555555555555555555555555"),
         integration: oid("6666666666666666666666666666666666666666"),
+        resolution: None,
     };
     LandingState { earlier: vec![earlier], ..state() }
 }

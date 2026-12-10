@@ -1,4 +1,4 @@
-//! A folder's sparse list as Strings, for widen and narrow.
+//! A folder's sparse list as Strings, for widen_waiting and narrow_waiting.
 //! No unit test: it runs git; tests/folders/widen_narrow.rs covers it against `git sparse-checkout list`.
 
 use std::path::Path;

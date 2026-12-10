@@ -1,4 +1,4 @@
-//! decide_config_write: whether guard_install writes guard.json. decide_config_write_tests covers every case.
+//! decide_config_write: whether guard_install_chained writes guard.json. decide_config_write_tests covers every case.
 
 /// True when guard.json is absent (`on_disk` None) or its bytes differ from `text`; false when they are the same, so
 /// a repeat install leaves the file alone.

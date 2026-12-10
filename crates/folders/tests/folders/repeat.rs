@@ -1,5 +1,6 @@
 use crate::support::{run, run_output, setup, write, Fixture};
-use folders::{make_request_folder, make_zone_folder, FolderError};
+use folders::{make_request_folder_waiting, make_zone_folder_waiting, FolderError};
+use crate::FOLDERS_WAIT;
 use folders::make::read_folder_record;
 use folders::record::record_path;
 use gitio::Git;
@@ -43,8 +44,8 @@ exec "$real_git" "$@"
         let before_log = fs::read(oplog_path(&f.common)).unwrap();
         assert_eq!(oplog::read_op_log(&f.common).unwrap().records.len(), 2);
         let s = setup(&f.git, &path);
-        let record = if request { make_request_folder(&s, "red", "one", &paths).unwrap() }
-            else { make_zone_folder(&s, "red", &paths, Some(&f.head)).unwrap() };
+        let record = if request { make_request_folder_waiting(&s, "red", "one", &paths, FOLDERS_WAIT).unwrap() }
+            else { make_zone_folder_waiting(&s, "red", &paths, Some(&f.head), FOLDERS_WAIT).unwrap() };
         assert_eq!(record, before_record);
         assert_eq!(fs::read(record_path(&git_dir)).unwrap(), record_bytes);
         assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), before_log);
@@ -53,8 +54,8 @@ exec "$real_git" "$@"
         assert_eq!(fs::read(path.join("kit/zone/file")).unwrap(), b"zone\n");
         write(&path, "kit/zone/file", b"unsaved work\n");
         write(&path, "kit/zone/untracked", b"untracked work\n");
-        let again = if request { make_request_folder(&s, "red", "one", &paths).unwrap() }
-            else { make_zone_folder(&s, "red", &paths, None).unwrap() };
+        let again = if request { make_request_folder_waiting(&s, "red", "one", &paths, FOLDERS_WAIT).unwrap() }
+            else { make_zone_folder_waiting(&s, "red", &paths, None, FOLDERS_WAIT).unwrap() };
         assert_eq!(again, record);
         assert_eq!(fs::read(path.join("kit/zone/file")).unwrap(), b"unsaved work\n");
         assert_eq!(fs::read(path.join("kit/zone/untracked")).unwrap(), b"untracked work\n");
@@ -74,8 +75,8 @@ fn interrupted_fill_child() {
     let head = Oid::parse(&std::env::var("WUJI_TEST_HEAD").unwrap()).unwrap();
     let s = setup(&git, &path("WUJI_TEST_FOLDER"));
     let paths = ["kit/zone".into()];
-    let result = if std::env::var("WUJI_TEST_REQUEST").unwrap() == "1" { make_request_folder(&s, "red", "one", &paths) }
-        else { make_zone_folder(&s, "red", &paths, Some(&head)) };
+    let result = if std::env::var("WUJI_TEST_REQUEST").unwrap() == "1" { make_request_folder_waiting(&s, "red", "one", &paths, FOLDERS_WAIT) }
+        else { make_zone_folder_waiting(&s, "red", &paths, Some(&head), FOLDERS_WAIT) };
     assert!(matches!(result, Err(FolderError::Git(_))), "{result:?}");
 }
 
@@ -87,14 +88,14 @@ fn different_record_refuses_naming_existing_folder_without_replacing_record_or_w
         if request { run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]); }
         let path = f.repo.path.join("folder");
         let s = setup(&f.git, &path);
-        let record = if request { make_request_folder(&s, "red", "one", &["kit/zone".into()]).unwrap() }
-            else { make_zone_folder(&s, "red", &["kit/zone".into()], Some(&f.head)).unwrap() };
+        let record = if request { make_request_folder_waiting(&s, "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap() }
+            else { make_zone_folder_waiting(&s, "red", &["kit/zone".into()], Some(&f.head), FOLDERS_WAIT).unwrap() };
         write(&path, "kit/zone/file", b"do not replace\n");
         let git_dir = f.git.git_dir(&path).unwrap();
         let before_record = fs::read(record_path(&git_dir)).unwrap();
         let before_log = fs::read(oplog_path(&f.common)).unwrap();
-        let result = if request { make_request_folder(&s, "red", "two", &["kit/zone".into()]) }
-            else { make_zone_folder(&s, "red", &["needed".into()], Some(&f.head)) };
+        let result = if request { make_request_folder_waiting(&s, "red", "two", &["kit/zone".into()], FOLDERS_WAIT) }
+            else { make_zone_folder_waiting(&s, "red", &["needed".into()], Some(&f.head), FOLDERS_WAIT) };
         let error = result.unwrap_err();
         let text = error.to_string();
         assert!(text.contains(&path.display().to_string()) && text.contains("red"), "{text}");
@@ -119,7 +120,7 @@ fn same_record_repeat_during_conflicted_rebase_preserves_unmerged_index_and_work
     run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
     let path = f.repo.path.join("folder");
     let s = setup(&f.git, &path);
-    let record = make_request_folder(&s, "red", "one", &["kit/zone".into()]).unwrap();
+    let record = make_request_folder_waiting(&s, "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
     let local = Git::new(&path);
     write(&path, "kit/zone/conflict", b"request side\n");
     run(&local, &["add", "kit/zone/conflict"]);
@@ -137,7 +138,7 @@ fn same_record_repeat_during_conflicted_rebase_preserves_unmerged_index_and_work
     let index_before = fs::read(git_dir.join("index")).unwrap();
     let conflict_before = fs::read(path.join("kit/zone/conflict")).unwrap();
     let log_before = fs::read(oplog_path(&f.common)).unwrap();
-    let result = make_request_folder(&s, "red", "one", &["kit/zone".into()]);
+    let result = make_request_folder_waiting(&s, "red", "one", &["kit/zone".into()], FOLDERS_WAIT);
     assert_eq!(run(&local, &["ls-files", "--unmerged", "-z"]), unmerged);
     assert_eq!(fs::read(git_dir.join("index")).unwrap(), index_before);
     assert_eq!(fs::read(path.join("kit/zone/conflict")).unwrap(), conflict_before);

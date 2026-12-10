@@ -30,8 +30,8 @@ use crate::teardown::step_why;
 /// moved with no op and no lock. A branch at `old` has its files moved as the step of one folder-move op, under
 /// `oplog` from the repeat check through the closing record: a held `oplog` is Oplog before any file moves, and a refused move
 /// also logs that op failed as step-refused. A kill inside the step leaves the intent open for oplog::recover to
-/// close, and a repeat moves again (files already at `new` move as a no-op). The caller holds the folder's lock and
-/// runs oplog::recover first.
+/// close, and a repeat runs the same move again: Ok if git allows it, else MoveRefused (an untracked file at a path
+/// the old tree held is in the way). The caller holds the folder's lock and runs oplog::recover first.
 pub fn move_folder(
     git: &Git,
     folder: &Path,

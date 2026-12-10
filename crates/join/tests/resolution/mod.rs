@@ -8,6 +8,7 @@ use oplog::{with_lock, HeldLockError, KillPidProbe, LockName};
 use std::{fs, path::PathBuf};
 
 mod remembered;
+mod put_back;
 mod outcomes;
 mod unusual_paths;
 // Windows lacks SIGKILL from sh's kill, read through ExitStatusExt: a resolve killed at a boundary

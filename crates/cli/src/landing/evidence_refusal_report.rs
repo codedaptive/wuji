@@ -3,7 +3,7 @@
 
 use land::{evidence_items_text, LandRefs};
 
-use super::{evidence_names_text, EvidenceRefusal, NO_RULE_NEXT, NO_RULE_SET};
+use super::{evidence_names_text, EvidenceRefusal, NO_RULE_NEXT, NO_RULE_SET, PUBLISH_AGAIN};
 use crate::report::{ExitCode, OutValue, Report};
 
 /// Who sets the config's rule, as the config refusal names them.
@@ -30,7 +30,7 @@ pub(crate) fn evidence_refusal_report(refusal: &EvidenceRefusal, publish: Option
     };
     let repeat = |commit: String| match publish {
         None => format!("ccwuji land {commit} --actor <name>"),
-        Some(true) => "ccwuji publish --actor <name>".to_string(),
+        Some(true) => PUBLISH_AGAIN.to_string(),
         Some(false) => "ccwuji publish --no-push --actor <name>".to_string(),
     };
     let mut report = match refusal {

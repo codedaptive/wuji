@@ -1,8 +1,11 @@
-//! zone_folder_not_moved: the not-moved line and next for each zone folder outcome.
+//! zone_folder_not_moved: the not-moved line and next for each zone folder outcome; the next carries the folder as a
+//! fill-in word, the line prints it raw and is compared raw. Each next is compared as a POSIX shell prints it
+//! (fill_next_words with shell_word_for for POSIX), so the rows hold on every platform.
 
 use std::path::PathBuf;
 
 use super::zone_folder_not_moved;
+use crate::report::{fill_next_words, shell_word_for};
 use crate::zone_folder_move::{FolderRefusal, ZoneFolderOutcome};
 
 /// The line and next a row expects; None when the folder needs no line.
@@ -52,9 +55,23 @@ fn each_outcome_gives_its_not_moved_line_and_next() {
                  --actor <name>",
             )),
         ),
+        (
+            "failed, a folder with a space",
+            ZoneFolderOutcome::Failed {
+                folder: PathBuf::from("/work/zones/my cli"),
+                why: "git could not find its git dir".to_string(),
+            },
+            Some((
+                "zone folder /work/zones/my cli not moved: git could not find its git dir",
+                "clear what stopped git in each zone folder that failed; then ccwuji folder refresh \
+                 '/work/zones/my cli' --actor <name>",
+            )),
+        ),
     ];
     for (name, outcome, expected) in rows {
         let expected = expected.map(|(line, next)| (line.to_string(), next.to_string()));
-        assert_eq!(zone_folder_not_moved("cli", &outcome), expected, "row {name}");
+        let printed = zone_folder_not_moved("cli", &outcome)
+            .map(|(line, next)| (line, fill_next_words(&next, |word| shell_word_for(word, false))));
+        assert_eq!(printed, expected, "row {name}");
     }
 }

@@ -1,8 +1,8 @@
 //! read_stalled_move: the folder move a kill or a refused move left undone, if any, read without finishing it,
 //! from the op log settled in memory as recover would leave it (recovered_records), so a join
 //! rebase killed before its Done record is seen; status changes nothing in the repository and takes no lock.
-//! No unit test: it reads the op log and runs git; recovered_records_tests, find_pending_move_tests and
-//! move_stalled_tests cover its decisions. The integration tests
+//! No unit test: it reads the op log and runs git; recovered_records_tests, find_pending_move_tests,
+//! find_pending_move_keep_tests and move_stalled_tests cover its decisions. The integration tests
 //! crates/cli/tests/status_need_runs/{precheck_status,handoff,status}.rs, save_join_runs/absorb.rs and
 //! across_kits/undo_save_join_resolve/{rebases,resolve_undo}.rs cover, with the ccwuji binary as a child process in a
 //! request folder made by the landing verbs in a throwaway repository (tests running real git set
@@ -17,6 +17,8 @@
 //! - a kill after absorb's op and before the folder's index is set to the new tip (save_join_runs/absorb.rs): status
 //!   exits 0 with outcome "stalled", stalled_from the folder's old tip and stalled_to the new tip the request ref
 //!   is at, and next ccwuji absorb; the next ccwuji absorb then finishes the move;
+//! - a ccwuji folder keep killed after its op and before the request folder's move (folder_runs/keep_pending_tests.rs):
+//!   status exits 0 with outcome "stalled", the folder keep's line, and next ccwuji save "<sentence>";
 //! - after ccwuji undo of a resolve's final join step: status reports no stall, shows the paused join
 //!   and gives next ccwuji resolve; the next save, join or resolve moves no folder files;
 //! - a kill after join's rebase op and after the folder move's set_index(folder_tree), before the move itself: status

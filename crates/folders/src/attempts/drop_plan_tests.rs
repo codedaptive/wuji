@@ -1,6 +1,6 @@
-//! drop_plan: any orphan folder refused first, all named in k order, saved or not; then unsaved attempts
-//! (folder or not) refused in k order; every attempt folder to remove and every branch to delete, in k order; no
-//! attempts plan nothing.
+//! drop_plan: any orphan folder refused first, all named in k order, saved or not; then unsaved attempt folders
+//! refused in k order; every attempt folder to remove and every branch to delete, in k order. An attempt without a
+//! folder needs no saved entry and is deleted; no attempts plan nothing.
 
 use std::path::PathBuf;
 
@@ -39,9 +39,11 @@ fn drops_three_saved_attempts_in_k_order_whatever_the_input_order() {
 }
 
 #[test]
-fn attempts_without_folders_are_skipped_from_remove_but_deleted() {
+fn attempts_without_folders_need_no_saved_entry_are_skipped_from_remove_and_deleted() {
     let attempts = vec![attempt(1, A, None), attempt(2, B, Some("/t/try-2"))];
-    let dropped = drop_plan(&attempts, &[], &[(1, true), (2, true)]).unwrap();
+    let dropped = drop_plan(&attempts, &[], &[(2, true)]);
+    assert!(dropped.is_ok(), "expected a drop plan, got {dropped:?}");
+    let dropped = dropped.unwrap();
     assert_eq!(
         dropped,
         Dropped {
@@ -58,15 +60,6 @@ fn unlisted_and_false_attempts_are_refused_in_k_order() {
         Err(FolderError::AttemptsUnsaved { paths }) => {
             assert_eq!(paths, vec![PathBuf::from("/t/try-1"), PathBuf::from("/t/try-3")])
         }
-        other => panic!("expected AttemptsUnsaved, got {other:?}"),
-    }
-}
-
-#[test]
-fn an_unsaved_folderless_attempt_is_refused_naming_its_branch() {
-    let attempts = vec![attempt(1, A, None), attempt(2, B, Some("/t/try-2"))];
-    match drop_plan(&attempts, &[], &[(2, true)]) {
-        Err(FolderError::AttemptsUnsaved { paths }) => assert_eq!(paths, vec![PathBuf::from("refs/heads/try/z/r/1")]),
         other => panic!("expected AttemptsUnsaved, got {other:?}"),
     }
 }

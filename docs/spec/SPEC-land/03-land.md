@@ -5,8 +5,8 @@
   onto integration in turn, then one test run and one publish. The landing state holds the batch in landing order
   (below). The batch's tip is its newest member's `integration`, resolved as below, so a commit_files_with_commit_hooks commit on
   it counts.
-- **land_batch_checked is the only landing entry** (the unchecked land_batch is gone):
-  a single landing is a batch of one. `ccwuji
+- **land_batch_checked is the only landing entry** (the unchecked land_batch is gone), with its twin for a landing
+  on a resolution (below, ADR 0083): a single landing is a batch of one. `ccwuji
   land` calls it and `ccwuji back-out` calls back_out_batch (SPEC-cli 06).
 - **Evidence** (10-evidence.md, ADR 0031): a squash missing a name of the rule's `land` list is answered
   `EvidenceMissing {commit, names}` with nothing written, after Repeat and Resume are decided and before any write.
@@ -32,7 +32,8 @@
   from merge_tree(integration, squash), message `land <change id> (<zone>)`. The reviewed commit is never
   rewritten, so an approval naming its id still names what landed.
 - Conflicted: integration not moved (it stays where it was before this squash), no state written, files listed,
-  next step: back to the zone. The batch goes on: the next land appends to the same tip.
+  next step: back to the zone, or a landing on a resolution where the caller's rule allows one (below). The batch
+  goes on: the next land appends to the same tip.
 - One op moves integration (expected old = the tip it was decided on: origin, or the batch tip), with the squash's
   change ID. The landing state `<common>/wuji/landing.json` {origin_at_start, landings: [{change_id, zone,
   squash, integration}...], pending?} is written before the op and read by back_out, publish,
@@ -49,6 +50,67 @@
   else. cli reads it after land_batch_checked answers Landed (which member this is), and before publish (the zones that
   after-publish is named for, since publish removes the state). It answers LandingStateError::Git (the repository's
   path and the git error) when the common dir cannot be found; reading the state answers Read or Corrupt.
+
+## A landing on a resolution (ADR 0083)
+`land_batch_checked_with_resolution(git, refs, squash, resolution: &Oid, actor, rule, receipts) ->
+Result<Settled<EvidenceChecked<ResolvedLandAnswer>>, LandError>`, where `ResolvedLandAnswer` is
+`Batch(BatchLandAnswer) | NotConflicted | OutsideConflicts {paths}`. It is land_batch_checked_settling's twin, so
+cli's matches on BatchLandAnswer keep building. It lands a squash whose landing merge conflicts on a commit that
+resolves that conflict, made by whoever the landing script names; who may resolve at landing, and which conflicts,
+is the caller's rule (00-index).
+- It decides as land_batch_checked_settling does, in the same order. NoRule comes first. Repeat answers Landed and
+  reads no resolution. Resume lands the state's commit. Busy and ZoneInBatch are as before, inside Batch; no
+  landing state where one is needed is `Err(LandError::NoLandingState)`, as land_batch_checked_settling gives it (as
+  built). The evidence gate is the squash's, as before (10-evidence): the resolution needs no evidence of its own.
+- `settled` names the paths the landing merge settled for every new landing's answer: Landed, and also
+  NotConflicted and OutsideConflicts, which land nothing, as a plain landing's Conflicted names them (as built).
+- A new landing (Fresh, or Append onto the batch tip) builds its target onto that commit as
+  land_batch_checked_settling does, with the receipt paths settled to the side merged onto:
+  - A fast-forward, or a merge that is clean: NotConflicted, nothing written but the objects its target leaves (a
+    clean merge's commit object, on no ref, as built). A landing that does not conflict takes no resolution, and
+    lands with a plain `ccwuji land`.
+  - Conflicted, with the files F left after settling: the resolution's tree R is read with gitio `tree_of`. Every
+    path where R differs from the conflicted merge's tree (gitio `changed_files`) must be one of F. Any other:
+    OutsideConflicts naming each, nothing written but the objects merge-tree and the reads leave. F holds no path
+    that is not UTF-8: gitio's merge_tree refuses one as a Git failure (SPEC-gitio) before any resolution is read.
+  - The outside check comes first. A folder in R at a path of F holds files at paths below it, which are outside
+    F, so it is OutsideConflicts like any other change outside F: exit 3 in cli, with a next its maker can act on.
+    Only a gitlink or an empty folder at a path of F passes that check, since changed_files lists only that path
+    for either (as built; a tree written by hand can hold an empty folder, as git's own commands never do). It is
+    LandError::Git, gitio tree_entry_typed's NotABlob error naming the path and its kind, refused before the
+    landing state is written, so nothing is written but git objects. A landing
+    takes no gitlink resolution: that conflict goes back to the zone, where join's resolve takes one (SPEC-join
+    WO-join-3).
+  - Otherwise the landing merge commit is written as a clean merge's is, with tree R: parents [the commit landed
+    onto, squash], message `land <change id> (<zone>)`. The reviewed squash is never rewritten, so an approval
+    naming it still names what landed. The resolution commit itself goes on no branch: only its tree lands. Wuji
+    reads no file's content, so what R holds at the paths of F is the resolver's.
+  - Then the landing state is written with the new member, which carries the resolution (below). One `land` op
+    moves integration, through oplog apply_with_values with the values `resolution` (the resolution commit), then
+    `resolved <path>` for each path of F in merge-tree's order, its value R's blob at that path or `none` where R
+    has none. Landed, inside Batch.
+- **The member records it.** LandingMember gains `resolution: Option<Resolution {commit, paths}>`, paths being F.
+  In landing.json a resolved member adds `"resolution":"<hex>","resolved":[<path>,...]` after its `integration`
+  (in the one-landing form, before `pending`). The keys are written only for a resolved landing, so every other
+  state is written and read byte for byte as before.
+- Resume, whichever form runs it, takes the op's values from the state's newest member. So a resolved landing
+  killed between its state and its op is recorded alike when the repeat lands it.
+- Who names it:
+  - `read_landing_resolutions(git) -> Result<Option<Vec<(String, Oid)>>, LandingStateError>` (as built): each
+    member that landed on a resolution, as its change ID's text and its resolution commit, in landing order (empty
+    when none did); None with no landing state. It reads the state as read_landing_batch does, with the same
+    errors, and writes nothing. BatchMember keeps {change_id, zone}, since cli builds it, so cli's publish answer
+    reads the resolutions here (SPEC-cli 06).
+  - `read_landing_status`: LandingStatus gains `resolution: Option<Oid>` for the newest member.
+  - back_out_batch drops it with the batch, as any member: no change.
+  - bisect's culprit_resolution (07) names it from the land op's values.
+  - commit_files_with_commit_hooks sits on a resolved member's commit as on any member's.
+- Tests (ZIT, landing_zit): a conflicting squash lands on a resolution that changes only conflicted files, its
+  merge commit holding R with parents [integration, squash] and the landing message, and the state and the op
+  recording the resolution; a fast-forward and a clean merge are NotConflicted, nothing written; a resolution that
+  differs outside F is OutsideConflicts naming the path, nothing written; a squash lacking evidence is
+  EvidenceMissing, nothing written; a repeat answers Landed; a kill between the state and the op, then a plain
+  repeat, records the same values; back_out drops a resolved member with its batch.
 
 ## commit_files_with_commit_hooks(git, refs, paths, message, actor) -> Result<CommitFilesAnswer, HookedCommitFilesCommitError> (the hookless commit_files removed; on ccvcslib q74, ADR 0020)
 - `HookedCommitFilesCommitError::{CommitFiles(CommitFilesError) | Refused(gitio::HookedCommitRefusal)}`.

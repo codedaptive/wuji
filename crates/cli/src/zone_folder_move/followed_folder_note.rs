@@ -9,8 +9,10 @@ use super::{zone_folder_not_moved, FollowedFolder};
 /// refusal path puts it first in the refusal's next and sets the same owner.
 /// Brought: zone_folder_not_moved's line and next, None for NoFolder, AtTip and Moved. OnMerge: `left <path>: on a
 /// partner merge for a run; ccwuji folder refresh brings it to the tip` with no next (SPEC-cli 06: no refusal).
-/// Err(why), no worktree list or a zone ref git could not read: `zone folder of zone <zone> not moved: <why>`, next
-/// `once git answers again, run ccwuji folder refresh in zone <zone>'s folder`.
+/// Err(why), a worktree list git cannot give (follow_zone_folder, or restore's follow_zone_folders on a moved-on
+/// zone ref) or a zone ref git cannot read (follow_zone_folders): `zone folder of zone <zone> not moved: <why>`, next
+/// `once git answers again, run ccwuji folder refresh --actor <name> in zone <zone>'s folder`: refresh requires
+/// --actor (SPEC-cli 01, "Actor" and "Output"), and this note has no folder path to name.
 pub fn followed_folder_note(zone: &str, followed: &Result<FollowedFolder, String>) -> Option<(String, Option<String>)> {
     match followed {
         Ok(FollowedFolder::Brought(outcome)) => {
@@ -25,7 +27,7 @@ pub fn followed_folder_note(zone: &str, followed: &Result<FollowedFolder, String
         )),
         Err(why) => Some((
             format!("zone folder of zone {zone} not moved: {why}"),
-            Some(format!("once git answers again, run ccwuji folder refresh in zone {zone}'s folder")),
+            Some(format!("once git answers again, run ccwuji folder refresh --actor <name> in zone {zone}'s folder")),
         )),
     }
 }

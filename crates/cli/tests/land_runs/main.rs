@@ -17,6 +17,13 @@ mod run_rereview_same_patch_tests;
 mod run_back_out_tests;
 mod run_publish_tests;
 mod run_publish_catch_up_tests;
+mod run_publish_hotfix_catch_up_tests;
+// An exec bit and a FIFO: its tests push through a #!/bin/sh pre-push hook blocked on a mkfifo pipe.
+#[cfg(unix)]
+mod run_publish_not_recorded_tests;
+// An exec bit and a FIFO: it writes a #!/bin/sh pre-push hook blocked on a mkfifo pipe.
+#[cfg(unix)]
+mod during_push;
 mod run_publish_hotfix_tests;
 mod run_publish_no_push_tests;
 mod land_flow;

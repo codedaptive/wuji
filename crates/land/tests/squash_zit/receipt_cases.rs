@@ -1,7 +1,9 @@
 use crate::fixture::{made, oid, refs, Fixture, ACTOR, ZONE};
 use join::Receipts;
-use land::{squash_with_commit_hooks, squash_with_commit_hooks_settling, would_merge, would_merge_settling,
-    would_merge_with, would_merge_with_settling, SquashAnswer, WouldMerge, WouldMergeWith};
+use land::{
+    squash_with_commit_hooks_settling, would_merge_settling, would_merge_with_settling, SquashAnswer, WouldMerge,
+    WouldMergeWith,
+};
 use std::path::{Path, PathBuf};
 
 #[test]
@@ -20,7 +22,7 @@ fn squash_settles_receipts_to_origin() {
         fx.set_branch("main", &origin);
         fx.set_branch("zone/land", &zone);
         if !also_conflict {
-            assert_eq!(squash_with_commit_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, None).unwrap(),
+            assert_eq!(fx.squash(ZONE, None).unwrap(),
                 SquashAnswer::Conflicted { files: vec![PathBuf::from("receipts.lock")] });
         }
         let matcher = |p: &Path| p == Path::new("receipts.lock");
@@ -46,8 +48,8 @@ fn would_merge_settles_receipts_to_integration() {
     fx.set_branch("integration", &integration);
     let zone = fx.commit_on(&base, &[("receipts.lock", "zone\n")], "zone", Some("r1"));
     fx.set_branch("zone/land", &zone);
-    let squash = made(squash_with_commit_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, None).unwrap());
-    assert_eq!(would_merge(&fx.land_git(), &refs(), &squash).unwrap(),
+    let squash = made(fx.squash(ZONE, None).unwrap());
+    assert_eq!(fx.merges(&squash).unwrap(),
         WouldMerge::No { files: vec![PathBuf::from("receipts.lock")] });
     let matcher = |p: &Path| p == Path::new("receipts.lock");
     let result = would_merge_settling(&fx.land_git(), &refs(), &squash, &Receipts(&matcher)).unwrap();
@@ -64,13 +66,13 @@ fn would_merge_with_settles_against_the_running_result() {
     fx.set_branch("integration", &base);
     let first = fx.commit_on(&base, &[("receipts.lock", "first\n")], "first", Some("r1"));
     fx.set_branch("zone/land", &first);
-    let first = made(squash_with_commit_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, None).unwrap());
+    let first = made(fx.squash(ZONE, None).unwrap());
     let second = fx.commit_on(&base, &[("receipts.lock", "second\n")], "second", Some("r2"));
     fx.set_branch("zone/join", &second);
-    let second = made(squash_with_commit_hooks(&fx.land_git(), &refs(), "join", ACTOR, None).unwrap());
+    let second = made(fx.squash("join", None).unwrap());
     let before = fx.raw(&["for-each-ref", "--format=%(refname) %(objectname)"]);
     assert_eq!(
-        would_merge_with(&fx.land_git(), &refs(), &first, std::slice::from_ref(&second)).unwrap(),
+        fx.merges_with(&first, std::slice::from_ref(&second)).unwrap(),
         WouldMergeWith::Conflicted {
             step: 2,
             commit: oid(&second.commit.to_string()),

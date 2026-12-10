@@ -11,7 +11,7 @@
 //! - after `ccwuji guard install`, git update-ref, commit and push against integration and origin are refused
 //!   through the installed hook and Wuji's own moves pass (acceptance step 2's checks 1-9; land's
 //!   guard_decide_with_packs);
-//! - guard_fixture.rs to install through `ccwuji guard install` instead of land::guard_install.
+//! - guard_fixture.rs to install through `ccwuji guard install` instead of land::guard_install_chained.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -61,7 +61,7 @@ fn install(root: &Path, cwd: &Path) -> Output {
     ccwuji(root, cwd, &["--actor", "harness", "--json", "guard", "install"])
 }
 
-/// The permission bits of `path`: land's guard_install sets each hook's mode to 0o755.
+/// The permission bits of `path`: land's guard_install_chained sets each hook's mode to 0o755.
 // An exec bit: git for Windows runs a hook through its own sh and neither sets nor reads one (SPEC-platforms, On Windows 4).
 #[cfg(unix)]
 fn mode(path: &Path) -> u32 {

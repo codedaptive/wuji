@@ -20,7 +20,7 @@ use crate::record::FolderKind;
 
 /// Adds `paths` to the cone of the request or zone folder at `folder` for one run, as the cone rule gives them (a
 /// top-level file left out, a nested file as its parent folder). Cleans the paths with sparse_paths first,
-/// refusing a bad one as Plan before anything runs, and refuses "." itself as Plan: widen adds a path inside the
+/// refusing a bad one as Plan before anything runs, and refuses "." itself as Plan: widen_waiting adds a path inside the
 /// tree, and "." is the whole tree (SPEC-folders, "`.` is the whole tree"). Under the folders lock, keyed
 /// `folders:widen:<git dir>`: a live holder is waited for up to `folders_wait`, then refused as Lock (a zero bound
 /// refuses at once); a dead holder's lock is taken over without waiting. Under it: reads the folder's record, refusing a worktree with none as NotAFolder and an attempt folder as DifferentFolder; asks
@@ -32,8 +32,8 @@ use crate::record::FolderKind;
 /// there are none it runs nothing and answers changed false, so a repeat is safe. Answers the sparse list as read
 /// after.
 ///
-/// Records nothing: no needed path, no needs.jsonl line, no record write. Need is an agent's counted widening;
-/// widen is the harness's, for one run, and narrow takes it back.
+/// Records nothing: no needed path, no needs.jsonl line, no record write. need_waiting is an agent's counted
+/// widening; widen_waiting is the harness's, for one run, and narrow_waiting takes it back.
 ///
 /// The caller runs oplog::recover first, as apply requires: with_folders_lock may apply a takeover op or
 /// guard-removal ops.

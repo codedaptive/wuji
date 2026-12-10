@@ -1,7 +1,10 @@
 //! would_merge_settling: whether a zone's squash merges into integration, by a trial merge with its receipt paths
 //! settled to integration's side.
 //! No unit test: it runs git; would_merge_from_tests covers its answer and join's settle_in_tests the settling. In a
-//! throwaway repository, tests/squash_zit/receipt_cases.rs covers it: would_merge_settles_receipts_to_integration.
+//! throwaway repository, tests/squash_zit/receipt_cases.rs covers it (would_merge_settles_receipts_to_integration),
+//! and with no receipts would_merge_cases.rs (would_merge_says_yes_when_integration_is_origin,
+//! would_merge_says_no_with_the_conflicted_files) and info_attributes_cases.rs
+//! (info_attributes_union_makes_squash_and_would_merge_yes, info_attributes_absent_reports_conflicts).
 
 use crate::squash::{
     check_attr_source, git_error_from_join, read_tip, would_merge_from, LandRefs, Squash, SquashError, WouldMerge,

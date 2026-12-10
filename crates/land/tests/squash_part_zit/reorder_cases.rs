@@ -2,7 +2,10 @@ use crate::fixture::{fix, oid, refs, without, Fixture, ACTOR, SQUASH_REF, ZONE, 
 use crate::require_evidence_done::require_evidence_done;
 use crate::require_none::REQUIRE_NONE;
 use crate::require_publish_done::require_publish_done;
-use land::{after_publish, land_batch_checked, publish_with_push_checked, BatchLandAnswer, PublishAnswer, PublishOutcome, SquashAnswer, SquashPartAnswer, ZoneRequests};
+use land::{
+    after_publish_settling, land_batch_checked_settling, publish_with_push_judged_recorded, BatchLandAnswer, PublishAnswer,
+    PublishOutcome, SquashAnswer, SquashPartAnswer, ZoneRequests,
+};
 use oplog::{read_op_log, OpPhase};
 use join::Receipts;
 use land::squash_part_with_commit_hooks_settling;
@@ -82,9 +85,10 @@ fn without_middle_reorders_records_and_publishes_only_the_taken_work() {
     let log = fx.oplog();
     assert_eq!(fx.part(&part), SquashPartAnswer::Squashed(SquashAnswer::Same(squash.clone())));
     assert_eq!(fx.oplog(), log);
-    assert_eq!(land_batch_checked(&fx.land_git(), &refs(), &squash, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap(), BatchLandAnswer::Landed { integration: squash.commit.clone() });
-    assert_eq!(publish_with_push_checked(&fx.land_git(), &refs(), ACTOR, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(), PublishOutcome { answer: PublishAnswer::Published { origin: squash.commit.clone() }, pushed: false });
-    after_publish(&fx.land_git(), &refs(), &ZoneRequests { zone: ZONE.into(), requests: vec![] }, &[], ACTOR).unwrap();
+    assert_eq!(land_batch_checked_settling(&fx.land_git(), &refs(), &squash, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done).unwrap(), BatchLandAnswer::Landed { integration: squash.commit.clone() });
+    assert_eq!(publish_with_push_judged_recorded(&fx.land_git(), &refs(), ACTOR, false, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(), PublishOutcome { answer: PublishAnswer::Published { origin: squash.commit.clone() }, pushed: false });
+    let published = ZoneRequests { zone: ZONE.into(), requests: vec![] };
+    after_publish_settling(&fx.land_git(), &refs(), &published, &[], ACTOR, &Receipts(&|_: &Path| false)).unwrap();
     let new_tip = fx.ref_of(ZONE_REF);
     assert_eq!(fx.files(&new_tip), vec!["base", "held", "later", "one"]);
     assert_eq!(fx.git(&["log", "-1", "--format=%s", &new_tip]), "held");

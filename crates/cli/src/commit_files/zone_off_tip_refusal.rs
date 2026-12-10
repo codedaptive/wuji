@@ -5,7 +5,7 @@ use std::path::Path;
 
 use gitio::Oid;
 
-use crate::report::{ExitCode, OutValue, Report};
+use crate::report::{next_word, ExitCode, OutValue, Report};
 use crate::zone_folder_move::ZoneOld;
 
 /// `old` is find_zone_old's answer for the zone folder's index tree. AtTip gives None. From and NoMatch are exit 3
@@ -19,13 +19,16 @@ use crate::zone_folder_move::ZoneOld;
 ///   bring_zone_folder refuses the same state (NoZoneCommit); a run of ccwuji commit-files stopped after staging its
 ///   paths is told apart before this by the runner's pending marker. Next has the caller see with git diff what the
 ///   commit would change on the tip, and unstage the paths when that is only their own change.
+///
+/// In the next the folder and the ref zone/<zone> go in as a fill-in word (report::next_word), so the printed next
+/// shows each as one shell word and --json shows it raw; the line shows them as they stand.
 pub fn zone_off_tip_refusal(zone: &str, folder: &Path, tip: &Oid, old: &ZoneOld) -> Option<Report> {
-    let folder = folder.display();
+    let folder = folder.display().to_string();
     let (line, next) = match old {
         ZoneOld::AtTip => return None,
         ZoneOld::From(stands_on) => (
             format!("the zone folder {folder} stands on {stands_on}, not on zone/{zone}'s tip {tip}"),
-            format!("ccwuji folder refresh {folder} --actor <name>, then ccwuji commit-files again"),
+            format!("ccwuji folder refresh {} --actor <name>, then ccwuji commit-files again", next_word(&folder)),
         ),
         ZoneOld::NoMatch => (
             format!(
@@ -33,8 +36,9 @@ pub fn zone_off_tip_refusal(zone: &str, folder: &Path, tip: &Oid, old: &ZoneOld)
                  commit it stands on cannot be told"
             ),
             format!(
-                "git diff zone/{zone} -- <path>... shows what the commit would change on the tip; if that is only \
-                 your change, git restore --staged -- <path>... and run ccwuji commit-files again"
+                "git diff {} -- <path>... shows what the commit would change on the tip; if that is only your \
+                 change, git restore --staged -- <path>... and run ccwuji commit-files again",
+                next_word(&format!("zone/{zone}"))
             ),
         ),
     };

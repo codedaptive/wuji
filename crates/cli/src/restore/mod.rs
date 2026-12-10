@@ -4,6 +4,7 @@
 mod folder_on_ref;
 mod folders_on_refs;
 mod folders_to_move;
+mod follow_zone_folders;
 mod move_restored_folders;
 mod ref_moved_on;
 mod restore_error_report;
@@ -38,6 +39,7 @@ mod snapshot_value_to_check_tests;
 pub(crate) use folder_on_ref::FolderOnRef;
 pub(crate) use folders_on_refs::folders_on_refs;
 pub(crate) use folders_to_move::folders_to_move;
+pub(crate) use follow_zone_folders::follow_zone_folders;
 pub(crate) use move_restored_folders::move_restored_folders;
 pub(crate) use ref_moved_on::ref_moved_on;
 pub(crate) use restore_error_report::restore_error_report;

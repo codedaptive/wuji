@@ -29,9 +29,9 @@ impl Resolved {
         assert_eq!(w.s.f.git.commit_info(&new).unwrap().parents, vec![zone.clone()]);
         let mut resolved = resolve_records(&w); assert_eq!(resolved.len(), 1); let target = resolved.remove(0);
         assert_eq!(target.record.moves, vec![oplog::RefMove { refname: REQUEST.into(), old: Some(old.clone()), new: new.clone() }]);
-        // Exactly the four values: the literal tree, the paused state, the cut tip the join started from, the zone tip.
+        // Pin the four undo values; remembered-resolution values belong to a separate contract.
         let [before, after] = bases(&w, &zone);
-        assert_eq!(target.values, vec![("folder_tree".into(), folder_tree.to_string()),
+        assert_eq!(without_resolution(&target.values), vec![("folder_tree".into(), folder_tree.to_string()),
             ("join_state".into(), std::str::from_utf8(&paused).unwrap().strip_suffix('\n').unwrap().to_string()), before, after]);
         assert!(!state(&w).exists()); assert_eq!(fs::read(w.s.f.request.join("src/file")).unwrap(), CHOSEN);
         assert_eq!(fs::read(w.s.f.request.join("sub/keep")).unwrap(), OUTSIDE);
@@ -59,6 +59,10 @@ fn bases(w: &World, zone: &Oid) -> [(String, String); 2] {
     let base = |oid: &Oid| format!("{{\"base\":\"{oid}\",\"partners\":[]}}");
     [("base_before".into(), base(&w.s.f.base)), ("base_after".into(), base(zone))]
 }
+/// Leave remembered-resolution entries to their own contract; compare all remaining values exactly.
+fn without_resolution(values: &[(String, String)]) -> Vec<(String, String)> {
+    values.iter().filter(|(key, _)| !key.starts_with("resolution ")).cloned().collect()
+}
 fn state(w: &World) -> PathBuf { w.s.f.local().git_dir(&w.s.f.request).unwrap().join("wuji-join.json") }
 fn index_bytes(w: &World) -> Vec<u8> { fs::read(w.s.f.local().git_dir(&w.s.f.request).unwrap().join("index")).unwrap() }
 fn resolve_records(w: &World) -> Vec<ValuedRecord> {
@@ -80,7 +84,7 @@ fn binary_resolve_undo_restores_exact_pause_status_has_no_stall_repeat_is_inert_
     assert_eq!(s.assert_report(&repeat), undo); assert_eq!(observe(&s.w), before);
     ours(&s.w, &["resolve"], 0, "rebased");
     let records = resolve_records(&s.w); assert_eq!(records.len(), 2);
-    assert_eq!(records[1].values, s.target.values);
+    assert_eq!(without_resolution(&records[1].values), without_resolution(&s.target.values));
     assert_eq!(records[1].values[0], ("folder_tree".into(), s.folder_tree.to_string()));
     assert_eq!(s.w.s.f.git.commit_info(&s.w.s.f.head()).unwrap().tree, s.w.s.f.git.commit_info(&s.new).unwrap().tree);
     assert!(!state(&s.w).exists()); assert_eq!(s.w.folder_state(&s.w.s.f.request).1, files);
@@ -121,6 +125,51 @@ fn binary_undo_precheck_keeps_corrupt_state_and_refuses_before_snapshot_or_any_u
     assert!(done(&s.w, "undo").is_empty());
 }
 
+fn corrupt_recorded_value(s: &Resolved, name: &str) {
+    let mut log = oplog::read_marked_log(&s.w.s.f.common).unwrap(); let mut changed = 0;
+    for line in &mut log.records {
+        if line.record.op_id == s.target.record.op_id {
+            for (key, value) in &mut line.values {
+                if key == name { *value = "not a paused join".into(); changed += 1; }
+            }
+        }
+    }
+    assert_eq!(changed, 2);
+    let text: String = log.records.iter().map(|m| format!("{}\n", oplog::encode_marked_record(&m.record, &m.values, m.remote.as_deref()))).collect();
+    fs::write(oplog::oplog_path(&s.w.s.f.common), text).unwrap();
+}
+
+#[test]
+fn binary_undo_precheck_refuses_an_undecodable_recorded_join_state_with_ask_the_coordinator_next() {
+    let s = Resolved::new(); corrupt_recorded_value(&s, "join_state");
+    let before = observe(&s.w); let index = index_bytes(&s.w);
+    let r = ours(&s.w, &["undo"], 3, "refused");
+    assert_eq!(r.strings("lines").len(), 2);
+    assert!(r.strings("lines")[0].starts_with(&format!("the values op {} recorded cannot be read back: ", s.target.record.op_id)));
+    assert_eq!(r.strings("lines")[1], "nothing was changed");
+    assert_eq!(observe(&s.w), before); assert_eq!(index_bytes(&s.w), index);
+    assert_eq!(s.w.s.f.head(), s.new); assert!(!state(&s.w).exists()); assert!(done(&s.w, "undo").is_empty());
+    assert_eq!(r.text("next"), format!("leave the files as they are; ask the zone's coordinator if op {} must still be undone", s.target.record.op_id));
+}
+
+#[test]
+fn binary_repeat_undo_refuses_an_undecodable_recorded_resolution_after_the_undo_op_with_ask_the_coordinator_next() {
+    let s = Resolved::new(); let undo = s.undo();
+    let name = &s.target.values.iter().find(|(name, _)| name.starts_with("resolution ")).unwrap().0;
+    corrupt_recorded_value(&s, name);
+    let before = observe(&s.w); let index = index_bytes(&s.w); let paused = fs::read(state(&s.w)).unwrap();
+    let files = s.w.folder_state(&s.w.s.f.request).1;
+    let r = ours(&s.w, &["undo"], 3, "refused");
+    assert_eq!(r.strings("lines").len(), 2);
+    assert_eq!(r.strings("lines")[0], format!("op {} was undone by op {}; the paused join was not put back", s.target.record.op_id, undo));
+    assert!(r.strings("lines")[1].starts_with(&format!("the values op {} recorded cannot be read back: ", s.target.record.op_id)));
+    assert_eq!(r.text("undone_op"), s.target.record.op_id); assert_eq!(r.text("undo_op"), undo);
+    assert_eq!(s.w.s.f.head(), s.old); assert_eq!(s.w.folder_state(&s.w.s.f.request).1, files);
+    assert_eq!(index_bytes(&s.w), index); assert_eq!(fs::read(state(&s.w)).unwrap(), paused);
+    assert_eq!(done(&s.w, "undo").len(), 1); assert_eq!(observe(&s.w), before);
+    assert_eq!(r.text("next"), format!("leave the files as they are; ask the zone's coordinator if op {} must still be undone", s.target.record.op_id));
+}
+
 #[test]
 fn binary_undo_refuses_a_real_resolve_record_in_the_legacy_format_without_recorded_join_state() {
     let s = Resolved::new(); let mut log = oplog::read_marked_log(&s.w.s.f.common).unwrap(); let mut removed = 0;
@@ -135,7 +184,7 @@ fn binary_undo_refuses_a_real_resolve_record_in_the_legacy_format_without_record
     fs::write(oplog::oplog_path(&s.w.s.f.common), text).unwrap();
     // Exactly folder_tree and the two bases, which are unchanged.
     let [before, after] = bases(&s.w, &s.zone);
-    assert_eq!(resolve_records(&s.w)[0].values, vec![("folder_tree".into(), s.folder_tree.to_string()), before, after]);
+    assert_eq!(without_resolution(&resolve_records(&s.w)[0].values), vec![("folder_tree".into(), s.folder_tree.to_string()), before, after]);
     let before = observe(&s.w); let index = index_bytes(&s.w);
     let r = ours(&s.w, &["undo"], 3, "refused");
     assert_eq!(r.strings("lines"), &[format!("op {} resolved a join before Wuji recorded the paused join, so undo cannot put it back", s.target.record.op_id), "nothing was changed".into()]);
@@ -167,8 +216,12 @@ fn binary_log_json_exposes_the_real_resolves_exact_recorded_join_state_on_intent
     let expected = JsonValue::Array([("folder_tree".into(), s.folder_tree.to_string()),
         ("join_state".into(), std::str::from_utf8(&s.paused).unwrap().strip_suffix('\n').unwrap().into()), base_before, base_after].map(pair).into());
     for (row, phase) in selected.iter().zip(["intent", "done"]) {
-        // Exactly the four name/value objects, in the same order as the valued log.
-        assert_eq!(member(row, "phase"), &JsonValue::String(phase.into())); assert_eq!(member(row, "values"), &expected);
+        // Excluding remembered resolutions, exactly the four name/value objects in valued-log order.
+        assert_eq!(member(row, "phase"), &JsonValue::String(phase.into()));
+        let JsonValue::Array(values) = member(row, "values") else { panic!("values must be an array") };
+        assert_eq!(JsonValue::Array(values.iter().filter(|value|
+            !matches!(member(value, "name"), JsonValue::String(name) if name.starts_with("resolution ")))
+            .cloned().collect()), expected);
     }
     assert_eq!(observe(&s.w), before); assert!(!state(&s.w).exists());
 }
@@ -247,10 +300,10 @@ fn save_after_a_resolve_undo_keeps_every_file_instead_of_finishing_a_plain_rebas
 }
 
 #[test]
-fn join_after_a_resolve_undo_reuses_the_remembered_resolution_and_keeps_every_file() {
+fn join_after_a_resolve_undo_fills_nothing_from_the_taken_back_resolution_and_keeps_every_file() {
     let s = Resolved::new(); s.undo(); let files = s.w.folder_state(&s.w.s.f.request).1;
-    // Undo restores the paused join and refs, not the resolution cache; the repeat fills CHOSEN from that cache.
-    let r = ours(&s.w, &["join"], 0, "rebased"); assert_eq!(r.text("next"), "ccwuji join");
-    assert_eq!(s.w.s.f.blob(&s.w.s.f.head(), "src/file"), CHOSEN);
+    // Undo takes back the remembered answer: the repeat conflicts again instead of filling CHOSEN from the cache.
+    let r = ours(&s.w, &["join"], 1, "conflicted"); assert_eq!(r.text("next"), "ccwuji resolve");
+    assert_eq!(r.strings("files"), &["src/file"]);
     assert_eq!(s.w.folder_state(&s.w.s.f.request).1, files); assert_eq!(done(&s.w, "undo").len(), 1);
 }

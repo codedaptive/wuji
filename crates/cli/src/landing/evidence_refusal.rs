@@ -3,9 +3,9 @@
 
 use gitio::Oid;
 
-/// The refusals land_batch_checked_settling (EvidenceChecked) and publish_with_push_judged (CheckedPublish) give
-/// besides Done. NoRule: the config has no `evidence` key. EvidenceMissing: `commit` lacks `names`, in the rule's
-/// order. OriginUnevidenced (publish only): someone else moved the remote's origin branch to `found`, which lacks
+/// The refusals land_batch_checked_settling (EvidenceChecked) and publish_with_push_judged_recorded (CheckedPublish)
+/// give besides Done. NoRule: the config has no `evidence` key. EvidenceMissing: `commit` lacks `names`, in the
+/// rule's order. OriginUnevidenced (publish only): someone else moved the remote's origin branch to `found`, which lacks
 /// the rule's `publish` names `names`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum EvidenceRefusal {

@@ -2,10 +2,12 @@
 //! line, refresh reads it from the zone folder's record.
 
 use crate::config::Config;
-use crate::report::{ExitCode, Report};
+use crate::report::{next_word, ExitCode, Report};
 
 /// Exit 3 "refused": the zone is not in the config's zones (those it has are named), nothing was made; the next step
-/// is the harness's own: init's whole command with --replace, the zone added to what the config already holds.
+/// is the harness's own: init's whole command with --replace, the zone added to what the config already holds, the
+/// zone going in as a fill-in word (report::next_word), so the printed next shows it as one shell word and --json
+/// shows it raw.
 pub fn unknown_zone_report(zone: &str, config: &Config) -> Report {
     let known: Vec<&str> = config.zones.keys().map(String::as_str).collect();
     Report {
@@ -19,7 +21,8 @@ pub fn unknown_zone_report(zone: &str, config: &Config) -> Report {
         owner: Some("the zones in the Wuji config".to_string()),
         next: format!(
             "ccwuji init --replace --actor <name> --origin <branch> --integration <branch> --remote <name> \
-             --zone {zone}=<path>[,<path>...] with every other zone and setting the config already holds, then repeat"
+             --zone {}=<path>[,<path>...] with every other zone and setting the config already holds, then repeat",
+            next_word(zone)
         ),
         fields: Vec::new(),
     }

@@ -1,4 +1,4 @@
-//! ReleaseAnswer: what release_partners did. A declaration only; tests/partner_base/release.rs exercises each
+//! ReleaseAnswer: what release_partners_settling did. A declaration only; tests/partner_base/release.rs exercises each
 //! variant.
 
 use crate::RequestBase;

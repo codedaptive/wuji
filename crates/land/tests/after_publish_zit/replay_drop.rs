@@ -1,11 +1,11 @@
-//! A zone whose replay drops a commit that becomes empty still moves, and records the dropped commit as the commit
-//! it collapsed into. Zone `land` holds A1 (d.txt added) then A2 (PUBLISHED_FILES' changes), and its
-//! squash, source A2, is kept; zone `b` adds the same d.txt with b.txt, so on b's origin A1 replays to nothing and
-//! is dropped. after_publish(b, others=[land]) moves zone `land` to A2' on b's origin and records A1 = b's origin
-//! and A2 = A2'; when land's own squash publishes, after_publish(land) puts the zone on origin and deletes both
-//! records. Each after_publish runs in a child whose git (shims runner) answers git's replay probe as installed, or
-//! as unavailable in a second run: the answer must not depend on the installation (an installation without native
-//! replay runs the forced arm only). Origin is never rewritten.
+//! A zone whose replay drops a commit that becomes empty still moves, and records the dropped commit as the commit it
+//! collapsed into. Zone `land` holds A1 (d.txt added) then A2 (PUBLISHED_FILES' changes), and its squash, source A2, is
+//! kept; zone `b` adds the same d.txt with b.txt, so on b's origin A1 replays to nothing and is dropped.
+//! after_publish_settling(b, others=[land]) moves zone `land` to A2' on b's origin and records A1 = b's origin and A2 =
+//! A2'; when land's own squash publishes, after_publish_settling(land) puts the zone on origin and deletes both
+//! records. Each after_publish_settling runs in a child whose git (shims runner) answers git's replay probe as
+//! installed, or as unavailable in a second run: the answer must not depend on the installation (an installation
+//! without native replay runs the forced arm only). Origin is never rewritten.
 
 use crate::fixture::{land_and_publish, made, origin_untouched, record_ref, Fixture, PUBLISHED};
 use crate::shims::{after_publish_in_child, runner};

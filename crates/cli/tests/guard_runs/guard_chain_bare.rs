@@ -10,7 +10,7 @@ fn bare() -> (Fixture, Git, PathBuf) {
     raw(&f.git, &["init", "--bare", path.to_str().unwrap()]);
     raw(&f.git, &["push", path.to_str().unwrap(), &format!("{}:refs/heads/main", f.base)]);
     let git = Git::new(&path);
-    land::guard_install(&git, &refs()).unwrap();
+    land::guard_install_chained(&git, &refs(), None).unwrap();
     let bin = hook_bin(&f.root);
     (f, git, bin)
 }

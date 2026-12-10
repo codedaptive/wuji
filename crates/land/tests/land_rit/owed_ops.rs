@@ -1,10 +1,13 @@
-//! Owed op seams through public squash_with_commit_hooks/land_batch_checked/publish_with_push_checked,
+//! Owed op seams through public squash_with_commit_hooks_settling/land_batch_checked_settling (no receipts) and
+//! publish_with_push_judged_recorded,
 //! real Git objects and Oplog records, with an explicit empty evidence rule.
 //! Single-member and multi-member back-out metadata are checked together in batch_ops.rs.
 //! Normal completed push only: interrupted remote-push outcomes are tested in remote_intents.rs.
 use crate::support::{git_out, require_evidence_done, require_publish_done, Fixture, CHANGE_ID, REQUIRE_NONE};
 use gitio::Oid;
+use join::Receipts;
 use land::{BatchLandAnswer, LandRefs, PublishAnswer, Squash, SquashAnswer};
+use std::path::Path;
 use oplog::{KillPidProbe, LockName, OpPhase, OpRecord, OpResult, RefMove};
 use std::{fmt::Debug, time::{SystemTime, UNIX_EPOCH}};
 
@@ -23,12 +26,12 @@ fn records(f: &Fixture, kind: &str) -> Vec<OpRecord> {
     oplog::read_op_log(&f.common).unwrap().records.into_iter().filter(|r| r.kind == kind).collect()
 }
 fn made(f: &Fixture) -> Squash {
-    let answer = locked(f, || land::squash_with_commit_hooks(&f.git, &refs(), "core", ACTOR, None));
+    let answer = locked(f, || land::squash_with_commit_hooks_settling(&f.git, &refs(), "core", ACTOR, None, &Receipts(&|_: &Path| false)).map(|settled| settled.answer));
     let SquashAnswer::Made(squash) = answer else { panic!("fresh fixture must make a squash: {answer:?}") };
     squash
 }
 fn landed(f: &Fixture, squash: &Squash) -> Oid {
-    let answer = locked(f, || land::land_batch_checked(&f.git, &refs(), squash, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done));
+    let answer = locked(f, || land::land_batch_checked_settling(&f.git, &refs(), squash, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done));
     let BatchLandAnswer::Landed { integration } = answer else { panic!("fixture must land: {answer:?}") };
     integration
 }
@@ -119,7 +122,7 @@ fn rit_the_push_intent_moves_the_origin_branch_from_expected_to_new() {
     raw(&f, &["remote", "add", "origin", remote.to_str().unwrap()]);
     raw(&f, &["push", "--quiet", "origin", &format!("{base}:refs/heads/main")]);
     let squash = made(&f); let new = landed(&f, &squash); let before = now();
-    let answer = locked(&f, || land::publish_with_push_checked(&f.git, &refs(), ACTOR, true, Some(&REQUIRE_NONE)).map(require_publish_done)); let after = now();
+    let answer = locked(&f, || land::publish_with_push_judged_recorded(&f.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(|judged| require_publish_done(judged).answer)); let after = now();
     assert_eq!(answer, PublishAnswer::Published { origin: new.clone() });
     assert_op(&f, "publish-push", &format!("publish-push:origin:refs/heads/main:{base}:{new}"),
         &format!("publish-push kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk moves refs/heads/main from {base} to {new}"),

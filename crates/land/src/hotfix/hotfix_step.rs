@@ -1,4 +1,4 @@
-//! HotfixStep: what publish_hotfix_checked's read decides, as decide_hotfix answers it. A bare type;
+//! HotfixStep: what publish_hotfix_recorded's read decides, as decide_hotfix answers it. A bare type;
 //! decide_hotfix_tests takes each variant.
 
 /// Repeat: the local origin already stands at the hotfix (a run whose step 2 ran). NotOnOrigin: the hotfix's parents

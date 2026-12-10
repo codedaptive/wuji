@@ -8,15 +8,15 @@
 //! choose_change_id_tests, same_squash_tests and squash_applied_tests cover its decisions, and
 //! hooked_message_reads_back_tests covers its trailer and request comparison. In a throwaway repository,
 //! tests/squash_zit/receipt_cases.rs covers its receipts (squash_settles_receipts_to_origin), and
-//! tests/squash_zit/commit_hook_cases.rs covers it with hooks through squash_with_commit_hooks:
+//! tests/squash_zit/commit_hook_cases.rs covers it with hooks and no receipts:
 //! a_refusing_hook_stops_the_squash_and_moves_nothing, a_killed_hook_stops_the_squash_and_moves_nothing,
 //! a_commit_msg_edit_is_committed_and_a_repeat_is_same, a_refusing_pre_commit_refuses_a_repeat_that_would_be_same,
 //! a_commit_msg_hook_that_drops_the_trailers_is_unreadable_and_moves_nothing,
 //! a_commit_msg_hook_that_adds_a_malformed_change_id_is_unreadable_and_moves_nothing,
 //! a_commit_msg_hook_that_adds_a_malformed_old_change_id_is_committed and nothing_and_conflicted_run_no_hooks;
 //! tests/squash_zit/message_cases.rs, squash_cases.rs, resquash.rs,
-//! read_squash_cases.rs, would_merge_cases.rs and would_merge_with_cases.rs call squash_with_commit_hooks with no
-//! hooks installed.
+//! read_squash_cases.rs, would_merge_cases.rs and would_merge_with_cases.rs call it with no hooks installed and no
+//! receipts.
 
 use crate::squash::{
     record_squash, squash_bounds, squash_commit, HookedCommitSquashError, LandRefs, SquashAnswer, SquashStep,

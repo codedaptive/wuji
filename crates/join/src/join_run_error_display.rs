@@ -108,12 +108,9 @@ impl fmt::Display for JoinRunError {
                  written. Only a resolve's final op restores a paused join: undo that op as a plain step, or check \
                  the op id with `ccwuji log`"
             ),
-            JoinRunError::RecordedStateCorrupt { op_id, reason } => write!(
-                f,
-                "the state recorded in op {op_id} cannot be used: {reason}; nothing was written. The op's ref move \
-                 can still be undone, but the paused join cannot be put back from it: run `ccwuji join` to replay \
-                 the request afresh"
-            ),
+            JoinRunError::RecordedStateCorrupt { op_id, reason } => {
+                write!(f, "the values op {op_id} recorded cannot be read back: {reason}; nothing was written")
+            }
             JoinRunError::RestoreStale { request_ref, expected, actual } => {
                 match actual {
                     Some(actual) => write!(f, "request ref {request_ref} is at {actual}, ")?,

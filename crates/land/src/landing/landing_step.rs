@@ -1,4 +1,4 @@
-//! LandingStep: what land_batch_with does next, as decide_landing chooses it. A bare type; decide_landing_tests
+//! LandingStep: what land_batch_with_target does next, as decide_landing chooses it. A bare type; decide_landing_tests
 //! exercises each variant.
 
 use gitio::Oid;

@@ -2,7 +2,8 @@
 //! takes no lock: the caller holds join-<zone> and has run recover.
 //! No unit test: resolve_on_base's header lists the tests of its decisions and the integration cases.
 //! tests/receipts/resolve.rs covers its continued replay with the caller's matcher of each run:
-//! resolve_on_base_settling_uses_current_matcher and resolve_on_base_settling_without_matcher_conflicts.
+//! resolve_on_base_settling_uses_current_matcher and resolve_on_base_settling_without_matcher_conflicts;
+//! tests/resolution/put_back.rs the resolution pairs its rounds record and its final op names.
 
 use crate::after_replay_step::AfterReplayStep;
 use crate::continue_replay::continue_replay;
@@ -34,21 +35,24 @@ use std::path::Path;
 /// the remembered resolutions. Conflicted again with paths left, it pauses with a new state and answers Conflicted
 /// (record_and_pause); clean, it builds the folder tree
 /// (resolved_folder_tree), saves that tree with the new tip in the state, moves the request ref there by one op naming
-/// `actor` that records it, the state it resolved from and, for a join_on_base pause, the base before and after,
+/// `actor` that records it, the state it resolved from and, for a join_on_base_with_settling pause, the base before and after,
 /// removes the state and answers Rebased carrying that folder_tree, the tree the caller moves the folder from
 /// (record_and_finish). It records the round's resolutions (record_resolutions; SPEC-join WO-join-5) after its
 /// continued replay, once the round is accepted: paused again, just before it writes the new pause; clean, once the
 /// folder tree is built and before the final op. So the round's own continued replay does not read them; they fill
-/// from the next round or the next join on. A resolve refused before that point (a marker left, a path that became a
+/// from the next round or the next join on. Before it writes the store it saves the round's pairs (each key's
+/// before and after) in the state it resolves from; a new pause carries the list on, and the final op names every
+/// pair after the WO-join-7 values. A resolve refused before that point (a marker left, a path that became a
 /// folder, a tree it cannot build) records nothing; a refusal after it (writing the new pause, the final op) leaves
-/// them; a repeat records the same entries again, but after a refused final op it finishes from the saved state
-/// without recording. A repeat of a clean finish that stopped after the save, with the ref already at the state's
+/// them; a repeat or a kill after the save goes by the saved list, so a repeat records the same entries again with
+/// each key's first before, but after a refused final op it finishes from the saved state without recording, its op
+/// naming the saved pairs. A repeat of a clean finish that stopped after the save, with the ref already at the state's
 /// rebased_to, only removes the state; with the ref still at the request tip it applies the final op (finish_resolve).
 /// Either answers Rebased with the state's folder_tree; a repeat that must still move the ref and has no saved
 /// folder_tree is StateCorrupt, the state kept. No state is NothingToResolve; a request ref moved since the pause is
 /// StateStale, and the state is kept. Beside Rebased it answers the base the request now stands on
 /// (state_base_after): the state's base when the join kept one (the new merge and its partners, or the zone tip with
-/// no partners for a join_on_base replay onto the unchanged zone), else the zone tip replayed onto with no partners;
+/// no partners for a join_on_base_with_settling replay onto the unchanged zone), else the zone tip replayed onto with no partners;
 /// beside every other answer, None. The answer lists the paths the continued replay settled, each once, in the order first
 /// settled; none for a run that continues no replay.
 pub fn resolve_on_base_settling(
@@ -87,7 +91,7 @@ pub fn resolve_on_base_settling(
                 AfterReplayStep::Rebase { from, to } => {
                     record_and_finish(git, &git_dir, &path, state, &tree, &resolved_tree, from, to, actor)?
                 }
-                AfterReplayStep::Pause(next) => record_and_pause(git, folder, &state, &resolved_tree, next)?,
+                AfterReplayStep::Pause(next) => record_and_pause(git, &git_dir, folder, state, &resolved_tree, next)?,
             };
             Ok(Settled { answer, settled: continued.settled })
         }

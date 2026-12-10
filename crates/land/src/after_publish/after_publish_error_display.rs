@@ -1,5 +1,5 @@
-//! Display for AfterPublishError: each variant says why and names what it carries; the refusals after_publish makes
-//! itself also say that the zone was not moved.
+//! Display for AfterPublishError: each variant says why and names what it carries; the refusals the after_publish
+//! module makes itself also say that the zone was not moved.
 
 use crate::after_publish::AfterPublishError;
 use std::fmt;

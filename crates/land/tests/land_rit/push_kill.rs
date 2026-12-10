@@ -1,6 +1,6 @@
 //! Public publish -> real push boundary -> SIGKILL by testkit's verb kill shim; the kill gate reaps the worker first.
 //! No seeded intent or private producer/codec: the worker itself opens the actual remote-marked intent.
-use crate::{owed_ops::refs, push_fixture::{with_lock, Prepared, ACTOR, ANSWER}, support::{require_publish_done, REQUIRE_NONE}};
+use crate::{owed_ops::refs, push_fixture::{with_lock, Prepared, ACTOR, ANSWER}, support::REQUIRE_NONE};
 use gitio::Git;
 use oplog::{KillPidProbe, LockName};
 use std::{fs, os::unix::process::ExitStatusExt, path::PathBuf};
@@ -26,7 +26,7 @@ fn rit_remote_push_worker() {
     let (git, common) = worker_git();
     let answer = oplog::with_lock(&git, &common, &LockName::Land, "rit3-killed-worker", &KillPidProbe, || {
         oplog::recover(&git, &common).unwrap();
-        land::publish_with_push_checked(&git, &refs(), ACTOR, true, Some(&REQUIRE_NONE)).map(require_publish_done)
+        land::publish_with_push_judged_recorded(&git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE))
     });
     panic!("the selected push boundary must kill this worker before publish returns: {answer:?}");
 }
@@ -37,7 +37,7 @@ fn rit_publish_worker() {
     let (git, common) = worker_git();
     let answer = oplog::with_lock(&git, &common, &LockName::Land, "rit3-publish-worker", &KillPidProbe, || {
         oplog::recover(&git, &common).unwrap();
-        Ok::<_, oplog::OplogError>(land::publish_with_push_checked(&git, &refs(), ACTOR, true, Some(&REQUIRE_NONE)).map(require_publish_done))
+        Ok::<_, oplog::OplogError>(land::publish_with_push_judged_recorded(&git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)))
     }).unwrap();
     // The leading newline keeps the answer off libtest's own `test ... ` line.
     println!("\n{ANSWER}{answer:?}");

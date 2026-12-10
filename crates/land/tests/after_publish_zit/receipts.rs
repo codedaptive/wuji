@@ -1,6 +1,6 @@
 use crate::fixture::{land_and_publish, made, refs, zone, Fixture, ACTOR, PUBLISHED};
 use join::Receipts;
-use land::{after_publish, after_publish_settling, squash_with_commit_hooks_settling, SquashAnswer, ZoneMove};
+use land::{after_publish_settling, squash_with_commit_hooks_settling, SquashAnswer, ZoneMove};
 use std::path::{Path, PathBuf};
 
 #[test]
@@ -21,7 +21,7 @@ fn after_publish_settles_each_zones_receipts() {
         let origin = fx.publish();
         let others = [zone("b", vec![])];
         if !extra_conflict {
-            let old = after_publish(&fx.git, &refs(), &zone(PUBLISHED, vec![]), &others, ACTOR).unwrap();
+            let old = fx.move_zones(&zone(PUBLISHED, vec![]), &others).unwrap();
             assert_eq!(old[1], ZoneMove::Conflicted { zone: "b".into(), tip: tip.clone(), commit: tip.clone(),
                 files: vec![PathBuf::from("receipts.lock")] });
         }

@@ -10,8 +10,9 @@ use oplog::{OpPhase, ValuedRecord};
 
 /// The state `op` recorded, as wuji-join.json held it before the resolve's final run. NotAResolveOp unless the op
 /// is a done join-rebase op with exactly one ref move and a JOIN_STATE value (the first one is taken). The value
-/// must decode (decode_join_state) and match the op: rebased_to and folder_tree null, as join_state_value writes it,
-/// request_ref the move's ref, and request_tip the move's old value; else RecordedStateCorrupt with the reason.
+/// must decode (decode_join_state) and match the op: rebased_to and folder_tree null and no resolutions, as
+/// join_state_value writes it, request_ref the move's ref, and request_tip the move's old value; else
+/// RecordedStateCorrupt with the reason.
 pub(crate) fn recorded_join_state(op: &ValuedRecord) -> Result<JoinState, JoinRunError> {
     let record = &op.record;
     let not_a_resolve_op = || JoinRunError::NotAResolveOp { op_id: record.op_id.clone() };
@@ -28,6 +29,10 @@ pub(crate) fn recorded_join_state(op: &ValuedRecord) -> Result<JoinState, JoinRu
     let state = decode_join_state(text).map_err(corrupt)?;
     if state.rebased_to.is_some() || state.folder_tree.is_some() {
         let reason = "the recorded state has rebased_to or folder_tree set; a recorded state has both null";
+        return Err(corrupt(reason.to_string()));
+    }
+    if !state.resolutions.is_empty() {
+        let reason = "the recorded state has resolutions; a recorded state has none";
         return Err(corrupt(reason.to_string()));
     }
     if state.request_ref != ref_move.refname {

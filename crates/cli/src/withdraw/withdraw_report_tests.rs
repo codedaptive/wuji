@@ -6,7 +6,7 @@ use land::WithdrawAnswer;
 use oplog::ChangeId;
 
 use super::withdraw_report;
-use crate::report::{ExitCode, OutValue, Report};
+use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
 
 const COMMIT: &str = "1111111111111111111111111111111111111111";
 const CHANGE: &str = "kkkkllllmmmmnnnnooooppppqqqqrrrr";
@@ -79,4 +79,15 @@ fn each_answer_is_its_report() {
     ] {
         assert_eq!(withdraw_report("core", &answer), expected, "{name}");
     }
+}
+
+#[test]
+fn a_withdrawn_zone_with_a_space_is_one_shell_word_in_the_squash_next() {
+    let answer = WithdrawAnswer::Withdrawn { commit: Oid::parse(COMMIT).unwrap(), change_id: None };
+    let next = withdraw_report("my zone", &answer).next;
+    assert_eq!(
+        fill_next_words(&next, |word| shell_word_for(word, false)),
+        "ccwuji squash 'my zone' --actor <name> makes a new squash, with a new change ID, when the zone is ready for \
+         review"
+    );
 }

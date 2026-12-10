@@ -10,7 +10,7 @@ const EMAIL: &str = "zit@example.invalid";
 pub(super) const DATE: &str = "2000-01-01T00:00:00+00:00";
 
 /// The fixed identity with `date`, for the fixtures' own git runs. Config isolation comes from make, which exports
-/// GIT_CONFIG_GLOBAL=/dev/null and GIT_CONFIG_NOSYSTEM=1 for every test run.
+/// GIT_CONFIG_GLOBAL=/dev/null, GIT_CONFIG_NOSYSTEM=1 and GIT_ATTR_NOSYSTEM=1 for every test run.
 pub fn git_env(date: &str) -> Vec<(OsString, OsString)> {
     [
         ("GIT_AUTHOR_NAME", NAME),

@@ -1,4 +1,4 @@
-//! The attempt folders make_attempts makes for a request.
+//! The attempt folders make_attempts_waiting makes for a request.
 
 use gitio::Oid;
 

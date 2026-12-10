@@ -1,6 +1,6 @@
-//! replayed_step: join_on_base_with's replay of a request onto its new base and the step after it.
+//! replayed_step: join_on_base_with_settling's replay of a request onto its new base and the step after it.
 //! No unit test: it only joins replay_settling to after_replay, whose after_replay_tests cover the step;
-//! tests/partner_base covers it through join_on_base and join_on_base_with.
+//! tests/partner_base covers it through join_on_base_with_settling.
 
 use crate::after_replay::after_replay;
 use crate::after_replay_step::AfterReplayStep;

@@ -1,5 +1,5 @@
 //! Reorder: a zone put in a new order, not yet on its branch. A declaration only; covered by
-//! tests/squash_part_zit/reorder_cases.rs through squash_part_with_commit_hooks and, for `settled`,
+//! tests/squash_part_zit/reorder_cases.rs through squash_part_with_commit_hooks_settling and, for `settled`,
 //! squash_part_reorders_with_settled_receipts through squash_part_with_commit_hooks_settling.
 
 use gitio::Oid;

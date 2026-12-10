@@ -27,6 +27,7 @@ fn state(base: Option<RequestBase>) -> JoinState {
         folder_tree: None,
         base,
         base_before: Some(RequestBase { base: oid("6666666666666666666666666666666666666666"), partners: vec![] }),
+        resolutions: Vec::new(),
     }
 }
 

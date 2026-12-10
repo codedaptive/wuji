@@ -1,7 +1,8 @@
 //! `ccwuji folder remove`: a joined, saved request folder removed with its branch and snapshot ref, presence present;
 //! one deleted by hand removed as gone; one under a parent that refuses reading refused as unreachable, nothing
 //! changed; unsaved work, remaining attempts, a zone folder and an attempt folder with an unborn HEAD each refused
-//! with nothing removed.
+//! with nothing removed. A joined request that never saved, and one with a snapshot older than its join's folder
+//! move, are removed; snapshot-only changes and a missing request branch are refused with nothing removed.
 //! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
 //! Tests to write (not written here):
 //! - a file the snapshot cap refuses counts as unsaved: exit 3, the cli's facts naming the file and the cap
@@ -161,6 +162,106 @@ fn a_joined_saved_request_folder_is_removed_with_its_branch_and_snapshot_ref() {
     for record in logged {
         assert_eq!(record.actor, ACTOR, "op {} ({}) logged by another actor: {out}", record.op_id, record.kind);
     }
+}
+
+#[test]
+fn a_joined_request_that_never_saved_is_removed() {
+    let fx = Fixture::new();
+    let request = fx.repo.path.join("never-saved");
+    let branch = "refs/heads/req/core/never-saved";
+    let snapshot = folders::plan::snap_ref("core", "never-saved").unwrap();
+    oplog::recover(&fx.git, &fx.common).unwrap();
+    folders::make_request_folder_waiting(&setup(&fx.git, &request), "core", "never-saved", &paths(), Duration::ZERO).unwrap();
+    fs::write(request.join("src/a/a.txt"), b"committed without save\n").unwrap();
+    raw_git(&request, &["add", "src/a/a.txt"], &RawGitOpts::default());
+    raw_git(&request, &["commit", "-qm", "work without save"], &RawGitOpts::default());
+    let tip = fx.git.read_ref(branch).unwrap().unwrap();
+    raw_git(&fx.repo.path, &["update-ref", "refs/heads/zone/core", tip.as_str()], &RawGitOpts::default());
+    assert_eq!(fx.git.read_ref(&snapshot).unwrap(), None);
+
+    let removed = fx.remove(&request);
+    let out = text(&removed);
+    assert_eq!(removed.status.code(), Some(0), "{out}");
+    assert_eq!(member(&removed, "outcome"), "removed", "{out}");
+    assert!(!request.exists(), "{out}");
+    assert_eq!(fx.git.read_ref(branch).unwrap(), None, "{out}");
+}
+
+#[test]
+fn a_joined_request_with_a_snapshot_older_than_its_folder_move_is_removed() {
+    let fx = Fixture::new();
+    fs::write(fx.request.join("src/a/a.txt"), b"request work\n").unwrap();
+    let saved = command(&fx.repo.path, &fx.tmp.0, &fx.request)
+        .args(["--json", "save", "Save request work"]).output().unwrap();
+    assert_eq!(saved.status.code(), Some(0), "{}", text(&saved));
+    let snapshot = fx.git.read_ref(&snap()).unwrap().unwrap();
+    fs::write(fx.repo.path.join("src/a/upstream.txt"), b"zone work\n").unwrap();
+    raw_git(&fx.repo.path, &["add", "src/a/upstream.txt"], &RawGitOpts::default());
+    raw_git(&fx.repo.path, &["commit", "-qm", "zone work"], &RawGitOpts::default());
+    let zone = fx.git.rev_parse("HEAD").unwrap().unwrap();
+    raw_git(&fx.repo.path, &["update-ref", "refs/heads/zone/core", zone.as_str()], &RawGitOpts::default());
+    let joined = command(&fx.repo.path, &fx.tmp.0, &fx.request)
+        .args(["--json", "join"]).output().unwrap();
+    assert_eq!(joined.status.code(), Some(0), "{}", text(&joined));
+    assert_eq!(member(&joined, "outcome"), "rebased", "{}", text(&joined));
+    let tip = fx.git.read_ref(REQUEST).unwrap().unwrap();
+    raw_git(&fx.repo.path, &["update-ref", "refs/heads/zone/core", tip.as_str()], &RawGitOpts::default());
+    assert_eq!(fx.git.read_ref(&snap()).unwrap(), Some(snapshot.clone()));
+    let snapshot_tree = raw_git(&fx.repo.path, &["rev-parse", &format!("{snapshot}^{{tree}}")], &RawGitOpts::default()).stdout;
+    let tip_tree = raw_git(&fx.repo.path, &["rev-parse", &format!("{tip}^{{tree}}")], &RawGitOpts::default()).stdout;
+    assert_ne!(snapshot_tree, tip_tree);
+    assert_eq!(fs::read(fx.request.join("src/a/upstream.txt")).unwrap(), b"zone work\n");
+
+    let removed = fx.remove(&fx.request);
+    let out = text(&removed);
+    assert_eq!(removed.status.code(), Some(0), "{out}");
+    assert_eq!(member(&removed, "outcome"), "removed", "{out}");
+    assert!(!fx.request.exists(), "{out}");
+    assert_eq!(fx.git.read_ref(REQUEST).unwrap(), None, "{out}");
+    assert_eq!(fx.git.read_ref(&snap()).unwrap(), None, "{out}");
+}
+
+#[test]
+fn a_joined_request_with_snapshot_only_changes_is_refused() {
+    let fx = Fixture::new();
+    fs::write(fx.request.join("src/a/a.txt"), b"snapshot only\n").unwrap();
+    let snapshot = command(&fx.repo.path, &fx.tmp.0, &fx.request)
+        .args(["--json", "--actor", "core/task", "snapshot"]).output().unwrap();
+    assert_eq!(snapshot.status.code(), Some(0), "{}", text(&snapshot));
+    assert_eq!(member(&snapshot, "outcome"), "snapshotted", "{}", text(&snapshot));
+    let snapshot = fx.git.read_ref(&snap()).unwrap().unwrap();
+    assert_ne!(snapshot, fx.snap);
+    assert_eq!(fx.git.read_ref(REQUEST).unwrap(), Some(fx.request_tip.clone()));
+    let snapshot_file = raw_git(&fx.repo.path, &["show", &format!("{snapshot}:src/a/a.txt")], &RawGitOpts::default()).stdout;
+    let tip_file = raw_git(&fx.repo.path, &["show", &format!("{}:src/a/a.txt", fx.request_tip)], &RawGitOpts::default()).stdout;
+    assert_eq!(snapshot_file, b"snapshot only\n");
+    assert_eq!(tip_file, b"a\n");
+
+    let refused = fx.remove(&fx.request);
+    let out = text(&refused);
+    assert_eq!(refused.status.code(), Some(3), "{out}");
+    assert_eq!(member(&refused, "outcome"), "refused", "{out}");
+    assert_eq!(member(&refused, "next"), "repeat once the folder's work is saved", "{out}");
+    assert_eq!(fs::read(fx.request.join("src/a/a.txt")).unwrap(), b"snapshot only\n", "{out}");
+    assert_eq!(fx.git.read_ref(REQUEST).unwrap(), Some(fx.request_tip.clone()), "{out}");
+    assert_eq!(fx.git.read_ref(&snap()).unwrap(), Some(snapshot), "{out}");
+}
+
+#[test]
+fn a_present_request_with_a_missing_branch_is_refused() {
+    let fx = Fixture::new();
+    raw_git(&fx.repo.path, &["update-ref", "-d", REQUEST], &RawGitOpts::default());
+    assert_eq!(fx.git.read_ref(REQUEST).unwrap(), None);
+    let refused = fx.remove(&fx.request);
+    let out = text(&refused);
+    assert_eq!(refused.status.code(), Some(3), "{out}");
+    assert_eq!(member(&refused, "outcome"), "refused", "{out}");
+    assert_eq!(member(&refused, "next"), "make the request folder again, then ccwuji folder", "{out}");
+    let report = crate::json::check(refused, "folder", 3, "refused");
+    assert_eq!(report.strings("lines"), &["the branch refs/heads/req/core/task does not exist"]);
+    assert_eq!(fs::read(fx.request.join("src/a/a.txt")).unwrap(), b"a\n");
+    assert_eq!(fx.git.read_ref(REQUEST).unwrap(), None);
+    assert_eq!(fx.git.read_ref(&snap()).unwrap(), Some(fx.snap.clone()));
 }
 
 #[test]

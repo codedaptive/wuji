@@ -5,7 +5,8 @@
 //! oplog::recover, as caller_move does.
 use super::move_support::{ACTOR, BRANCH};
 use crate::support::{run, setup, write, Fixture};
-use folders::{make_request_folder, move_folder, FolderError};
+use folders::{make_request_folder_waiting, move_folder, FolderError};
+use crate::FOLDERS_WAIT;
 use gitio::{Git, Oid};
 use oplog::{with_lock, HeldLockError, KillPidProbe, LockName};
 use std::{fs, path::PathBuf};
@@ -42,7 +43,7 @@ impl TreeFixture {
         let tree = Oid::parse(std::str::from_utf8(&tree).unwrap().trim()).unwrap();
         run(&f.git, &["update-ref", "refs/heads/zone/red", old.as_str()]);
         let folder = f.repo.path.join("resolved-folder");
-        make_request_folder(&setup(&f.git, &folder), "red", "move", &["kit/zone".into()]).unwrap();
+        make_request_folder_waiting(&setup(&f.git, &folder), "red", "move", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
         let local = Git { repo: folder.clone() };
         assert_eq!(f.git.read_ref(BRANCH).unwrap(), Some(old.clone()));
         assert_eq!(fs::read(folder.join(RESOLVED)).unwrap(), b"base\n");

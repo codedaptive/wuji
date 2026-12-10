@@ -5,7 +5,9 @@
 use crate::fixture::{made, refs, Fixture, ACTOR, SQUASH_REF, ZONE};
 use crate::require_evidence_done::require_evidence_done;
 use crate::require_none::REQUIRE_NONE;
-use land::{land_batch_checked, squash_with_commit_hooks, withdraw, BatchLandAnswer, WithdrawAnswer, WithdrawError};
+use join::Receipts;
+use land::{land_batch_checked_settling, squash_with_commit_hooks_settling, withdraw, BatchLandAnswer, WithdrawAnswer, WithdrawError};
+use std::path::Path;
 
 #[test]
 fn a_withdraw_deletes_the_squash_ref_and_answers_its_commit_and_change_id() {
@@ -71,7 +73,7 @@ fn a_published_squash_is_refused_and_moves_nothing() {
 fn the_squash_in_the_landing_state_is_refused_and_moves_nothing() {
     let fx = Fixture::new();
     let squashed = fx.squashed();
-    let landed = land_batch_checked(&fx.land_git(), &refs(), &squashed, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap();
+    let landed = land_batch_checked_settling(&fx.land_git(), &refs(), &squashed, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done).unwrap();
     assert_eq!(landed, BatchLandAnswer::Landed { integration: squashed.commit.clone() });
     let refs_before = fx.ref_lines();
     let log_before = fx.oplog();
@@ -117,7 +119,7 @@ fn squash_withdraw_squash_draws_a_new_change_id() {
     let first = fx.squashed();
     withdraw(&fx.land_git(), &refs(), ZONE, ACTOR).unwrap();
 
-    let second = made(squash_with_commit_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, None).unwrap());
+    let second = made(squash_with_commit_hooks_settling(&fx.land_git(), &refs(), ZONE, ACTOR, None, &Receipts(&|_: &Path| false)).unwrap().answer);
 
     assert_ne!(second.change_id, first.change_id);
     assert_eq!(fx.ref_of(SQUASH_REF), Some(second.commit.to_string()));

@@ -41,15 +41,15 @@ fn an_op_that_records_no_paused_join_is_refused_with_a_fresh_join_next() {
 }
 
 #[test]
-fn a_recorded_state_that_cannot_be_read_back_is_refused_with_a_fresh_join_next() {
+fn a_recorded_state_that_cannot_be_read_back_is_refused_with_ask_the_coordinator_next() {
     let error = JoinRunError::RecordedStateCorrupt { op_id: "op-9".to_string(), reason: "no files key".to_string() };
     assert_eq!(
         restore_check_report(&error),
         report(
             ExitCode::Refused,
             "refused",
-            &["the paused join op op-9 recorded cannot be read back: no files key", "nothing was changed"],
-            "change the files, ccwuji save, then ccwuji join",
+            &["the values op op-9 recorded cannot be read back: no files key", "nothing was changed"],
+            "leave the files as they are; ask the zone's coordinator if op op-9 must still be undone",
         )
     );
 }
@@ -122,7 +122,7 @@ fn a_write_error_the_check_never_gives_is_a_failure_with_its_own_why() {
         report(
             ExitCode::Failure,
             "failed",
-            &["/w/.git/wuji-join.json could not be written: full", "nothing was changed"],
+            &["/w/.git/wuji-join.json could not be written or removed: full", "nothing was changed"],
             "repeat the same command",
         )
     );

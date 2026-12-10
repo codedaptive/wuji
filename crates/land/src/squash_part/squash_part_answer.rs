@@ -1,15 +1,16 @@
 //! SquashPartAnswer: what a squash of part of a zone did. A declaration only; tests/squash_part_zit exercises each
-//! variant through squash_part_with_commit_hooks.
+//! variant through squash_part_with_commit_hooks_settling.
 
 use crate::squash::{Squash, SquashAnswer};
 use gitio::Oid;
 use oplog::ChangeId;
 use std::path::PathBuf;
 
-/// The answer of one squash_part_with_commit_hooks. Only Squashed (as SquashAnswer::Made) and Reordered move a ref.
+/// The answer of one squash_part_with_commit_hooks_settling. Only Squashed (as SquashAnswer::Made) and Reordered move a
+/// ref.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SquashPartAnswer {
-    /// The zone was not moved; the squash answered as squash_with_commit_hooks answers.
+    /// The zone was not moved; the squash answered as squash_with_commit_hooks_settling answers.
     Squashed(SquashAnswer),
     /// The zone was put in a new order, from `zone_old` to `zone_new` (same tree), and a new squash commit made;
     /// one `land-squash-part` op moved both refs and the replay records.

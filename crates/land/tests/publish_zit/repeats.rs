@@ -4,7 +4,7 @@
 use crate::fixture::{refs, Fixture, ACTOR, OPEN_PUSH_OP_ID, SQUASH_REF};
 use crate::require_none::REQUIRE_NONE;
 use crate::require_publish_done::require_publish_done;
-use land::{publish_with_push_checked, PublishAnswer, PublishError, PublishOutcome};
+use land::{publish_with_push_judged_recorded, PublishAnswer, PublishError, PublishOutcome, PublishRecordedError};
 use oplog::{read_op_log, OpPhase};
 // Windows lacks a signal and a git shim script.
 #[cfg(unix)]
@@ -24,8 +24,8 @@ fn open_push_intent_refuses_push_off_then_push_on_finishes() {
     assert!(landing.is_some());
     let records = read_op_log(&fx.common).unwrap().records.len();
 
-    let result = publish_with_push_checked(&fx.git, &refs(), ACTOR, false, Some(&REQUIRE_NONE)).map(require_publish_done);
-    assert!(matches!(&result, Err(PublishError::PushIntent { op_id, phase: OpPhase::Intent })
+    let result = publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, false, false, Some(&REQUIRE_NONE)).map(require_publish_done);
+    assert!(matches!(&result, Err(PublishRecordedError::Publish(PublishError::PushIntent { op_id, phase: OpPhase::Intent }))
         if op_id == OPEN_PUSH_OP_ID), "{result:?}");
     assert_eq!(fx.branch("main"), fx.base);
     assert_eq!(fx.branch("integration"), squash.commit);
@@ -35,7 +35,7 @@ fn open_push_intent_refuses_push_off_then_push_on_finishes() {
     assert_eq!(fx.remote_main(), Some(fx.base.clone()));
 
     assert_eq!(
-        publish_with_push_checked(&fx.git, &refs(), ACTOR, true, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(),
+        publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(),
         PublishOutcome { answer: PublishAnswer::Published { origin: squash.commit.clone() }, pushed: true }
     );
     assert_eq!(fx.branch("main"), squash.commit);
@@ -63,7 +63,7 @@ fn push_off_killed_after_origin_move_finishes_push_on_without_push() {
 
     recover(&fx.git, &fx.common).unwrap();
     assert_eq!(
-        publish_with_push_checked(&fx.git, &refs(), ACTOR, true, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(),
+        publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(),
         PublishOutcome { answer: PublishAnswer::Published { origin: squash.commit.clone() }, pushed: false }
     );
     assert_eq!(fx.branch("main"), squash.commit);
@@ -79,6 +79,6 @@ fn push_off_killed_after_origin_move_finishes_push_on_without_push() {
 #[ignore = "SIGKILL subprocess entry point; run by the push-off kill case"]
 fn push_off_worker() {
     let git = Git::new(PathBuf::from(std::env::var("WUJI_TEST_REPO").unwrap()));
-    let answer = publish_with_push_checked(&git, &refs(), "worker@host", false, Some(&REQUIRE_NONE)).map(require_publish_done);
+    let answer = publish_with_push_judged_recorded(&git, &refs(), "worker@host", false, false, Some(&REQUIRE_NONE)).map(require_publish_done);
     panic!("the crash shim returned without killing publish: {answer:?}");
 }

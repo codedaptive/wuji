@@ -2,7 +2,8 @@
 //! no lock: the caller holds join-<zone> and has run recover.
 //! No unit test: it only drops the base from resolve_on_base's answer; resolve_on_base's header lists the cases.
 
-use crate::{resolve_on_base, JoinAnswer, JoinRunError};
+use crate::resolve_on_base::resolve_on_base;
+use crate::{JoinAnswer, JoinRunError};
 use gitio::{Git, Oid};
 use std::path::Path;
 

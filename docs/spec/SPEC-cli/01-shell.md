@@ -85,7 +85,16 @@
   Wuji runs only the first `git` on an absolute PATH entry: none was there, or it did not start or did not answer
   in time. next: put a working git 2.46 or newer first among PATH's absolute entries, then run `ccwuji <verb>` again
   (ADR 0016, ADR 0017).
-- In both floor refusals `ccwuji <verb>` names the command that was run, its subcommand included when the verb has
+- A git killed by a signal from outside while the check runs (gitio's failed GitError with no exit code, its stderr
+  ending `git <args> was stopped by signal <n>`, ADR 0082) is a floor refusal too, exit 3. The check asks gitio's
+  `GitError::is_killed_by_signal()` (SPEC-gitio), as it asks `is_unavailable()` above, and never reads the text
+  itself (ADR 0081). The args are those
+  ccvcslib ran, its own `-c` settings included, so the line reads `git -c diff.autoRefreshIndex=false version was
+  stopped by signal 9`. The refusal prints
+  gitio's stderr as its one line, names this machine's git as the owner, and gives next: install a working git 2.46
+  or newer first among PATH's absolute entries, then run `ccwuji <verb>` again. The cause is the machine's git, not
+  Wuji's state.
+- In every floor refusal `ccwuji <verb>` names the command that was run, its subcommand included when the verb has
   them (`folder`, `guard`): `ccwuji guard install`, `ccwuji folder request`. `ccwuji guard` alone is not a step anyone
   can run (ADR 0017). So the floor never meets a `folder` or `guard` with no subcommand, or with a word that is not
   one of its subcommands: that names no verb that runs git, so it is a usage error answered before the floor (exit 2
@@ -96,7 +105,10 @@
   names the join's partners, never its own folder, zone or request (03; ADR 0047).
 - Actor: for agent verbs, `<zone>/<request>` from the record; for other verbs `--actor`, required, except
   `ccwuji guard-hook`: git runs it with git's own arguments, it moves nothing and records no op, so it takes no
-  `--actor` (WO-cli-6). `--actor` on an agent verb is exit 2. An agent verb run in a zone folder is refused (exit 3), naming the folder's kind.
+  `--actor` (WO-cli-6). `--actor` on an agent verb is exit 2. An agent verb run in a zone folder is refused (exit 3),
+  naming the folder's kind, except status and resolve, which serve a zone replay paused there (02, 03; ADR 0079).
+  A zone folder names no request to act as, so resolve there takes `--actor`, required as on a harness verb; status
+  there records no op and takes none (exit 2, as on any agent verb).
   `ccwuji log` and `ccwuji stats` are also excepted: they only read and record no op, so they take no actor of their
   own (log takes `--actor` as a filter; WO-cli-5). The rename's refs op, run before every verb that reads the
   store, records the actor `ccwuji` whatever the verb (SPEC-oplog, "The rename's move", step 3).
@@ -110,6 +122,24 @@
 
 ## Output
 - Plain text: what happened, then where things stand; the last line is always `next: <one step>`.
+- A next that names a verb requiring `--actor` (Folder context, "Actor") prints it with `--actor <name>`, for the
+  reader to fill in, so the step runs as written (as built). This spec writes such nexts without it, as `ccwuji
+  folder remove <path> --drop` (05), and the printed next adds it.
+- **A step that runs in another folder is reached by `cd`** (ADR 0085). An agent verb takes no folder argument
+  (Folder context), so a next never passes it one: a step that must run in a folder other than the one the reader
+  stands in is written `cd <folder>, then <step>`, as `cd <folder>, then ccwuji resolve --actor <name>` for a zone
+  paused in its folder (03, 04, 06). The folder is a word of that `cd`, quoted as the next point says. A step that
+  names its place in words and prints no path, as `ccwuji join in the request's folder`, stays prose.
+- **A word a next fills in is quoted when it needs it** (ADR 0081), so a pasted next runs as written whatever the
+  path. That is every path, ref, id or name a printed next puts in a command, each path of a `<paths>` list a word of
+  its own. A
+  word made only of ASCII letters and digits and `- _ . / , : @ = + %` prints as it is, so every next that prints
+  today keeps its bytes. Any other word, the empty one included, is printed in single quotes; an embedded single
+  quote is written `'\''` (close, escaped quote, reopen), as a POSIX shell reads it. On Windows the same rule holds,
+  but an embedded single quote is doubled (`''`), as PowerShell reads it (SPEC-platforms, On Windows 12). A Windows
+  path holds a backslash, so it is always quoted, and both shells read a backslash inside single quotes as itself.
+  One rule serves every next, through one helper. Only the printed `next:` quotes: its words stay raw in `--json`,
+  and the report's other lines name paths as they are.
 - `--json`: one object {verb, ok, outcome, next, ...} with full commit ids and change IDs; nothing else on stdout.
 - A refusal says why, who owns the thing, and what to do (`next:`), in both forms.
 - A commit hook's refusal (gitio's `HookedCommitRefusal`: save, the save `ccwuji join` makes, squash, commit-files) is

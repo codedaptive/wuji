@@ -1,4 +1,4 @@
-//! One attempt folder make_attempts is to make.
+//! One attempt folder make_attempts_waiting is to make.
 //! A bare type; plan_attempts_tests exercises it.
 
 use crate::record::FolderRecord;

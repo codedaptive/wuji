@@ -1,7 +1,7 @@
 use crate::fixture::{hotfix_rule, record, refs, Fixture, ACTOR, SQUASH_REF};
 use crate::plain_git::{commit, plain, set_identity, tree};
 use gitio::Git;
-use land::{publish_hotfix_checked, CheckedPublish, EvidenceRule, HotfixOutcome};
+use land::{publish_hotfix_recorded, CheckedPublish, EvidenceRule, HotfixJudged, HotfixOutcome};
 use oplog::{read_op_log, OpPhase, RefMove};
 
 macro_rules! remote_case {
@@ -35,16 +35,16 @@ fn moved_remote(evidenced: bool) {
         plain(&clone, &["push", "origin", &format!("{f}:refs/heads/main")], &[]);
     }
     let rule = EvidenceRule { land: vec![], publish: vec!["publish-proof".into()] };
-    let answer = publish_hotfix_checked(&fx.git, &refs(), ACTOR, true, Some(&rule), Some(&hotfix_rule()), &h).unwrap();
+    let answer = publish_hotfix_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&rule), Some(&hotfix_rule()), &h).unwrap();
     if evidenced {
-        assert_eq!(answer, CheckedPublish::Done(HotfixOutcome::OriginMoved { found: f.clone() }));
+        assert_eq!(answer, HotfixJudged::Checked(CheckedPublish::Done(HotfixOutcome::OriginMoved { found: f.clone() })));
         assert_eq!(fx.branch("main"), f);
         assert_eq!(fx.git.read_ref(&evidence_ref).unwrap(), record_id);
         let records = read_op_log(&fx.common).unwrap().records;
         let op = records.iter().find(|r| r.kind == "publish-hotfix-fetched" && r.phase == OpPhase::Done).unwrap();
         assert_eq!(op.moves, vec![RefMove { refname: "refs/heads/main".into(), old: Some(fx.base.clone()), new: f.clone() }]);
     } else {
-        assert_eq!(answer, CheckedPublish::OriginUnevidenced { found: f.clone(), names: vec!["publish-proof".into()] });
+        assert_eq!(answer, HotfixJudged::Checked(CheckedPublish::OriginUnevidenced { found: f.clone(), names: vec!["publish-proof".into()] }));
         assert_eq!(fx.branch("main"), fx.base);
     }
     assert_eq!(fx.remote_main(), f);

@@ -33,11 +33,25 @@ stops after a rebase.
   mapping, emptied-commit rule and Conflicted answer; it writes objects and moves no ref. replay_mapped keeps its
   ref-name tip, so its callers are unchanged. land's squash of part of a zone replays each commit alone with it
   (SPEC-land 12).
+- **The continued mapped replay** (ADR 0079). land's resolve of a paused zone replay (SPEC-land 05) continues a
+  replay_mapped that conflicted. It takes the resolved commit and replays the commits still to replay onto it. As
+  built: `replay_mapped_continued_settling(git, onto, commit, resolved, replayed_tip, remaining, receipts) ->
+  Result<Settled<MappedReplay>, JoinError>`. It goes commit by commit, as replay_mapped does, with the same
+  emptied-commit rule, receipts and Conflicted answer. Its mapping holds this run only: the conflicted source
+  commit maps to the resolved commit (to the running tip when the rule drops it as emptied), and the rest map as
+  replay_mapped maps them. The caller keeps the earlier rounds' mapping. It reads no remembered resolutions. It
+  writes objects and moves no ref.
+  - **The resolved commit, from one rule.** join exports `resolved_commit_of(git, commit, replayed_tip,
+    resolved_tree) -> Result<Oid, JoinError>`, the same rule a request's resolve uses (WO-join-3), taking plain fields
+    in place of the paused state. It writes the resolved tree on the replayed tip with the conflicted commit's
+    message (trailers and change ID kept) and author (its date unchanged), and it refuses an empty author date
+    before writing (WO-join-1c). land calls it before the continued replay, so the rule lives in join alone. land
+    builds the resolved tree itself with gitio tree_with_paths_answered, as WO-join-3 says, with its refusals.
 - Before any replay or merge_tree, join checks the `--attr-source` commit exists (gitio rev_parse): git exits 0 with
   every attribute unspecified when it names no object, and a `merge=union` file would then conflict.
 - **Receipts** (ADR 0057). The caller passes the config's `receipts` (SPEC-cli 01), as a matcher, to every merge: replay,
-  replay_mapped and replay_mapped_by_id, resolve's continued replay, the partner merge, and land's merges (SPEC-land
-  01, 03, 05, 12). A conflicted path a pattern matches takes the onto side's entry, or none where onto has none,
+  replay_mapped and replay_mapped_by_id, resolve's continued replay, the partner merge, release_partners' replay
+  onto the zone side Z (WO-join-9), and land's merges (SPEC-land 01, 03, 05, 12). A conflicted path a pattern matches takes the onto side's entry, or none where onto has none,
   before remembered resolutions are applied; a rename/rename names the source path and both targets, and each is
   settled so. The onto side is the zone tip in a join, origin in a squash and after-publish, the integration tip
   in a landing: where the work goes. Where one run chains merges, each settles to its own ours side (ADR 0064): a
@@ -57,7 +71,9 @@ stops after a rebase.
     receipts)`: `outcome` a merge_tree outcome whose ours is the commit `onto`; every matched conflicted path takes
     onto's entry, or is removed where onto has none, in one tree build; with no matched path it makes no git call.
     A replayed commit settles to the running tip before any remembered resolution is read, with remembering on or
-    off. A rename/rename lists the source and both targets, and each one matched settles.
+    off. A rename/rename lists the source and both targets, and each one matched settles. The forms cli calls for
+    a request's own merges are join_settling, join_on_base_with_settling, resolve_on_base_settling,
+    release_partners_settling and make_partner_merge_settling (SPEC-cli 03 and 05).
   - When git refuses the settled tree, or answers it unreadably (onto holds a folder at a matched path), nothing in
     that merge settles: its paths stay conflicted, and remembered resolutions apply to them as to any path. A
     remembered resolution is a person's own earlier answer to that conflict.
@@ -99,6 +115,21 @@ stops after a rebase.
   answer from git that gitio cannot use) is refused too: resolve refuses naming no path, with gitio's message as the
   reason, and commits nothing (ADR 0014). Use the resolved tree as the resolved commit and continue the replay from
   the paused state.
+- **The conflict-marker rule, from one place** (ADR 0079). join exports `marked_lines`, `read_marked_files` and
+  `write_conflicted_files` (a resolve's first-run writer, answering written, absent and gitlinks). Any caller that
+  writes or checks markers uses these: land's zone resolve (SPEC-land 05) among them. A type or helper they use
+  inside stays crate-private unless a public signature names it.
+- **The resolved tree's refusal, from one place** (as built, ADR 0081). join exports `tree_refusal(error:
+  TreeWithPathsAnswerError, files: &[PathBuf]) -> JoinRunError`, its rule for a failed build of the resolved tree
+  over the conflicted `files`:
+  - a folder (FolderInFrom, FolderInBase) is ConflictedPathIsFolder naming it;
+  - an Overlap is ConflictedPathRefused naming the first of `files` that is either of its two paths (no path when
+    neither is there);
+  - NotAsStored and Unusable are ConflictedPathRefused naming their path;
+  - Unreadable is ConflictedPathRefused naming no path, its message the reason;
+  - Git passes through.
+  Each refusal keeps its Display text as the reason. join's resolve and continued replay use it, and cli's zone
+  resolve answers land's Tree error with it (SPEC-cli 03).
 - While paused the folder stays at the request tip; the caller moves it only after the join completes.
   Edits outside the conflicted files are not part of the resolution.
 - When a resolve completes the replay: before its final op, folder_tree = gitio tree_with_paths_answered(old request
@@ -127,8 +158,9 @@ stops after a rebase.
   - The store is read only by a request's own replay in join: replay (WO-join-1) as join, join_on_base,
     join_on_base_with and release_partners run it, and resolve's continued replay (WO-join-3). absorb's rewrite reads
     none, since its new tip must be T's tree with only the folded hunks (WO-join-10, "The check"), so its conflicts
-    leave hunks as that WO says. Nor do replay_mapped and replay_mapped_by_id: their callers are land's after-publish
-    zone move and its squash of part of a zone, and land applies no remembered resolutions (SPEC-land 01).
+    leave hunks as that WO says. Nor do replay_mapped, replay_mapped_by_id and the continued mapped replay: their
+    callers are land's after-publish zone move, its resolve of a paused zone replay and its squash of part of a zone,
+    and land applies no remembered resolutions (SPEC-land 01). A zone replay's resolve records none (ADR 0079).
   - When a resolve records. A resolve records its round's resolutions after its continued replay, once the round
     is accepted: paused again, just before it writes the new pause; clean, once its folder tree is built and before
     its final op. So the round's own continued replay does not read them; they fill from the next round or the next
@@ -136,28 +168,93 @@ stops after a rebase.
     build) records nothing. A refusal after it leaves them. A clean resolve saves the state with its new tip before
     its final op, so a repeat goes by what was saved: after a refused new pause, or a refused save of that state,
     the repeat continues the replay again and records the same entries again; after a refused final op it finishes
-    from the saved state (WO-join-3) and records nothing.
+    from the saved state (WO-join-3) and writes no entry.
+  - What a join's resolves record, and the op that names it (ADR 0077, ADR 0078). A paused join writes no op, so
+    the one op of a conflicted join is its last resolve's final op, and it names what every round of the join wrote.
+    - Each round, once accepted and before it writes the store, reads each key it will write and saves the pairs in
+      the state it resolves from, as wuji-join.json's `resolutions`. A key the list does not name yet takes the blob
+      the key holds, or `none`, as its `<before>`; a key it names keeps its first `<before>`. Either way the blob
+      this round writes is its `<after>`. Then it writes the store. A new pause carries the list on, and a clean
+      resolve's saved state (with its new tip) holds it. The list is an array of strings `<key> <before> <after>`,
+      written only when it has an entry, so older states read unchanged.
+    - The final op carries one value pair per entry, after the values WO-join-7 lists, in the list's order: name
+      `resolution <key>`, the key as the store names it, value `<before> <after>`, `<before>` being a blob or
+      `none`. A repeat after a refused final op takes them from the saved state. The state that op records under
+      `join_state` holds no `resolutions`: undo puts every pair back, so the paused join it restores starts with none.
+      Undo's restore of that paused join (restore_join_state) overwrites a state file holding the undone resolve's
+      own finished state, whatever resolutions it holds: it is the same join. A file holding another paused join is
+      kept (StatePresent).
+    - A repeat or a kill after the save goes by the saved list, so a key written again keeps the `<before>` it had
+      before the first write, and no refusal or kill leaves an entry that no record names.
+    - join gives undo one public call, `put_back_resolutions(git, op: &ValuedRecord) -> Result<ResolutionsPutBack
+      {put_back, kept}, JoinRunError>` (as built). It takes the resolve's final op, reads its values and puts the
+      store back. A `resolution` value that does not decode is RecordedStateCorrupt, refused before any write. Each key
+      that still
+      holds its `<after>` is set to its `<before>`, or removed when that is `none`; a key holding its `<before>` is
+      back already; a key holding anything else was written since and is left, and named in the answer. A second
+      call finds every key already back and changes nothing. A record with no such values (a resolve before this
+      change, or a join whose resolves recorded nothing) puts nothing back.
+    - RecordedStateCorrupt is one refusal for any value an op recorded that cannot be read back as that op's: one
+      that does not decode, the paused join's state that restore_join_state reads or a `resolution` value that
+      put_back_resolutions reads; or a recorded state that decodes but does not fit its op (as built,
+      recorded_join_state): `rebased_to` or `folder_tree` set, `resolutions` present, `request_ref` not the op's
+      moved ref, or the op's old value for that ref not the state's `request_tip`. So its own words name neither a
+      cause nor a next step, and `<reason>` says which it was: `the values op <op_id> recorded cannot be read back:
+      <reason>; nothing was written`. The caller gives the next (SPEC-cli 04).
+    - `check_restore_join_state(git, folder, op)` (as built), which cli runs before undo's snapshot and op, gives
+      the refusals restore_join_state and put_back_resolutions would give from the record and the state file. It
+      writes nothing and reads no ref. It decodes every `resolution` value with the recorded state, so an
+      undecodable one is RecordedStateCorrupt before anything moves. restore_join_state itself decodes no
+      `resolution` value: the state it restores holds none (above).
 - `merge=union` honoured through `--attr-source`, wherever git reads it (WO-join-1): onto's `.gitattributes` or the
-  repository's `info/attributes`. Paths whose attribute is `merge=wuji-regenerate` (or
-  `merge=mortar-regenerate`, its spelling before the rename; ADR 0027) (lock files) are taken from the onto side and
-  listed as needing regeneration; Wuji runs no build.
+  repository's `info/attributes`.
+- **Lock files are regenerated, not merged** (ADR 0080). A path whose `merge` attribute is `wuji-regenerate` (or
+  `mortar-regenerate`, its spelling before the rename; ADR 0027), read from onto as every merge reads it, takes
+  the side merged onto wherever both sides changed it. Wuji runs no build.
+  - How: join runs these merges with a git merge driver of each name that keeps the current side: `-c
+    merge.wuji-regenerate.driver=true -c merge.mortar-regenerate.driver=true`, given per run and never written to a
+    config file. The current side is the side merged onto: the running tip in a replay, the merge so far in a
+    partner merge. git runs a driver only where both sides changed the path. So a lock file changed on one side
+    takes that side, as any path does, and a lock file never conflicts or gets markers. Native replay honours the
+    driver as merge-tree does (git 2.56, checked).
+  - Where: a request's own merges in join only. That is replay as join, join_on_base, join_on_base_with and
+    release_partners run it (native and fallback), resolve's continued replay, and make_partner_merge. absorb's
+    rewrite is not one of them: its tree must be T's with only the folded hunks (WO-join-10). Nor are replay_mapped,
+    replay_mapped_by_id or the continued mapped replay, whose callers are land's.
+  - land's merges keep git's text merge. Without the config, git reads a driver name it has no definition for as
+    its text merge, so land needs no change, and a published squash never carries origin's lock under a zone's
+    manifests.
+  - The list. Each of those merges answers, beside its answer, the paths it kept so: each path both sides changed
+    whose `merge` attribute, read from onto, is one of the two names (gitio merge_attr, SPEC-gitio). A pause
+    carries the list so far in the paused state, and the clean answer gives the whole list. The list rides beside the
+    answer as `settled` does, through twins so cli and land keep building. Its names are the join lane's.
 
 ## WO-join-6: a request on its partners' merge
-- `make_partner_merge(git, zone_tip, partners) -> Merged(RequestBase{base, partners}) | Conflicted{zone, files}`:
-  the zone tip merged with each partner tip in turn (merge_tree with `--attr-source`, rules by path as in replay),
-  then commit_tree with parents the zone tip and the partners as given. Partners already in the zone are dropped;
-  with none left the base is the zone tip. Deterministic: the zone tip's author is M's author and committer, with
-  its date, so a repeat makes the same M. Used by the cut (`ccwuji folder request --with`) and by
-  join_on_base's moved case. A conflict names the partner zone and files and makes nothing.
-- `join_on_base(git, folder, zone, request_ref, &RequestBase, actor) -> Plain(JoinAnswer) | ZoneJoined{..} |
-  Rebased{.., base} | PartnersConflicted{zone, files}`. No partners: today's join, as Plain. Zone and partners where
+- `make_partner_merge_settling(git, zone_tip, partners, receipts) -> Settled<PartnerMerge>`, PartnerMerge being
+  `Merged(RequestBase{base, partners}) | Conflicted{zone, files}` (as built; ADR 0066): the zone tip merged with
+  each partner tip in turn (merge_tree with `--attr-source`, rules by path as in replay), then commit_tree with
+  parents the zone tip and the partners as given. Partners already in the zone are dropped; with none left the base
+  is the zone tip. Deterministic: the zone tip's author is M's author and committer, with its date, so a repeat
+  makes the same M. Each merge's conflicted receipt paths settle to the side merged so far, the zone tip with the
+  partners merged before it (WO-join-1 "Receipts"); a merge with other paths left is Conflicted with those only,
+  naming the partner zone and files, and makes nothing. Used by the cut (`ccwuji folder request --with`) and
+  `folder refresh --with`, which pass the config's receipts (SPEC-cli 05), and by join_on_base's moved case. Its
+  plain form is gone (as built), as the plain joins below are; this spec still calls the merge
+  make_partner_merge where it says what the merge does.
+- join_on_base, the join of a request made on a base, answers `Plain(JoinAnswer) | ZoneJoined{..} | Rebased{..,
+  base} | PartnersConflicted{zone, files}`. Its public form is join_on_base_with_settling with no names (below).
+  Each `_settling` form is the one form of its entry point (ADR 0066, "Twins, then one form"; as built): the
+  plain join_on_base, join_on_base_with, release_partners and make_partner_merge are gone, and resolve_on_base is
+  join's own, inside resolve_on_base_settling. This spec still calls each join by its plain name where it says what
+  the join does. No partners: today's join, as Plain. Zone and partners where
   M had them: M..tip replayed onto the zone tip, one op moving the zone and the request ref, no stop. Moved:
   M' made as above, M..tip replayed onto it, the request ref moved, the new base returned for the caller's record,
   stop. A conflict making M' is PartnersConflicted: a refusal, nothing moved, no paused state. A missing
   partner ref is JoinRunError::ZoneMissing.
 - A replay conflict pauses as WO-join-3. The paused state (wuji-join.json) gains optional `base` and `partners`
-  keys, absent for a plain join, so resolve hands the caller the request's new base. `resolve_on_base` returns it
-  with Rebased. In the unchanged case the base after the resolve is {zone tip, no partners}: the request's commits now
+  keys, absent for a plain join, so resolve hands the caller the request's new base.
+  `resolve_on_base_settling(git, folder, tree, actor, receipts) -> Settled<(JoinAnswer, Option<RequestBase>)>` (as
+  built) returns it with Rebased. In the unchanged case the base after the resolve is {zone tip, no partners}: the request's commits now
   sit on the zone tip without the partners' content, and the folder moves there with them, so it holds
   no partner files.
 - **A partner is a zone, or one open request of a zone** (ADR 0047). Partner, and RequestBase's partners, carry an
@@ -181,12 +278,12 @@ stops after a rebase.
   partner. A missing partner zone ref is still JoinRunError::ZoneMissing. Each request partner read as its zone's tip
   is answered beside the answer, as `as_zone` [{zone, request, why}], so the cli can say so. The paused state and the
   op values (WO-join-7) keep each partner's `request`.
-- **`join_on_base_with(git, folder, zone, request_ref, &RequestBase, names, actor)`** (ADR 0047), beside
-  join_on_base. `names` are the partners this join merges with, each `{zone, request: Option}`, in order; the
+- **`join_on_base_with_settling(git, folder, zone, request_ref, &RequestBase, names, actor, receipts) ->
+  Settled<BaseJoinWith>`** (ADR 0047, ADR 0066; as built), beside join_on_base. `names` are the partners this join merges with, each `{zone, request: Option}`, in order; the
   harness passes them, so a member can read a partner's request that opened after its own cut. Empty `names` mean
   the record's own partners, in the record's order, each read as a named one is, so join_on_base_with with none is
   join_on_base. An empty list never asks for a join without them: each is kept or dropped by the rules below, as a
-  named one is. The harness takes a request off its partners with release_partners (WO-join-9).
+  named one is. The harness takes a request off its partners with release_partners_settling (WO-join-9).
   - Each side is read by the rule above. A partner whose side the zone already holds is dropped, as
     make_partner_merge drops one.
   - The rest are compared with the record's partners by name, order and side. All the same, with the zone unmoved,
@@ -204,10 +301,11 @@ stops after a rebase.
     Option<String>}`: here `as_zone` is the why alone, one string, Some when the side is the zone's tip in place of
     the request's. It is not BaseJoinWith's `as_zone` below, a list of AsZone {zone, request, why}, one for each
     partner so read; both keep their names as built. status's `partner_moved` and the cut call it.
-  - join_on_base_with answers `BaseJoinWith {answer: BaseJoinAnswer, as_zone: Vec<AsZone {zone, request, why}>}`.
+  - join_on_base_with answers `BaseJoinWith {answer: BaseJoinAnswer, as_zone: Vec<AsZone {zone, request, why}>}`,
+    inside the settling form's `Settled`.
     join_on_base and make_partner_merge keep their answers; make_partner_merge reads no side, so the cut takes
-    as_zone from partner_side. cli calls join_on_base_with whenever the record has partners or `--with` is given,
-    with the record's names when there is no `--with`.
+    as_zone from partner_side. cli calls join_on_base_with_settling whenever the record has partners or `--with` is
+    given, with the record's names when there is no `--with`.
 
 ## WO-join-7: ops record the request base
 The cli rewrites the folder record's `base` (the join boundary) after a join or resolve that replays the
@@ -222,7 +320,8 @@ request, and must finish or undo that rewrite after a kill (SPEC-cli 03). So joi
     - for a plain Rebased or a ZoneJoined: the zone tip replayed onto, with no partners;
     - after a remerge: the new merge and its partners;
     - for resolve's final op: the paused state's base, or `{onto, []}` when the state kept none.
-  - Resolve's final op values are `[folder_tree, join_state, base_before, base_after]`.
+  - Resolve's final op values are `[folder_tree, join_state, base_before, base_after]`, then its `resolution <key>`
+    values (WO-join-5).
   - Nothing records base values in three cases, and all three keep their log byte-identical:
     - a fast-forward, which leaves `base` unchanged;
     - plain `join::join`, which knows no base;
@@ -232,7 +331,7 @@ request, and must finish or undo that rewrite after a kill (SPEC-cli 03). So joi
   - NotRecorded: another kind, or an op lacking either value (ops older than this). NotRecorded is never an error.
   - Unreadable: a value that does not decode. Its reason starts with the key.
   - Any phase is read. An undo leaves the undone op's values in the log, so `before` stays readable.
-- **`resolve_on_base` answers the base after beside every Rebased:** the state's base, or `{onto tip, []}` for a
+- **`resolve_on_base_settling` answers the base after beside every Rebased:** the state's base, or `{onto tip, []}` for a
   plain pause. Before this change a plain Rebased answered None. Every other answer is still None.
 - **`wuji-join.json` may carry `base_before` and `partners_before`,** after `base`/`partners`. They are written
   only when set, so older states read unchanged.
@@ -248,9 +347,9 @@ request, and must finish or undo that rewrite after a kill (SPEC-cli 03). So joi
 ## WO-join-9: a request released from its partners (ADR 0047)
 When a set ends, or drops a zone, the harness takes each open request of that zone off its partners, so its next
 join is a plain one and carries no partner's work onto the zone.
-- `release_partners(git, zone, request_ref, &RequestBase, actor) -> Released{from, to, base} | NotOnPartners |
-  Conflicted{files}`. The caller holds `join-<zone>`, has run recover, has finished any pending folder move, and has
-  saved the folder's work, so every edit is in a commit.
+- `release_partners_settling(git, zone, request_ref, &RequestBase, actor, receipts) -> Settled<Released{from, to,
+  base} | NotOnPartners | Conflicted{files}>` (as built; ADR 0066). The caller holds `join-<zone>`, has run
+  recover, has finished any pending folder move, and has saved the folder's work, so every edit is in a commit.
   - No partners: NotOnPartners, nothing read or moved.
   - Otherwise the zone side is Z, the base's first parent: the zone commit its merge was made on
     (make_partner_merge's first parent). The request's own commits (base..request tip) are replayed onto Z, as
@@ -357,4 +456,14 @@ ZIT (join zone, WO-join-5): a path resolved once is filled with its remembered b
 meets the same three blobs, and that join answers clean; a path added on both sides, and one whose resolution deleted
 it, stay conflicted on the repeat; absorb's rewrite and replay_mapped fill nothing from the store; a replay that fills
 one path and pauses on another, once resolved, leaves a folder moved from folder_tree to the new tip (gitio
-folder_move) holding the remembered blob, with nothing left to save there.
+folder_move) holding the remembered blob, with nothing left to save there. ADR 0077: a resolve's op carries
+`resolution <key>` values for the keys it wrote, and join's put-back call on them leaves the store as before that
+resolve, so the next replay of the same conflict stays conflicted; a key a later resolve rewrote is left and named;
+a second call changes nothing. ADR 0078: a join paused twice, each round resolved, ends with a final op naming both
+rounds' keys, and the put-back leaves the store as before the join; the repeat after a refused final op carries the
+same values; the op's `join_state` holds no `resolutions`.
+ZIT (join zone, ADR 0080): a request and the zone both change a lock file marked `merge=wuji-regenerate` in
+`.gitattributes`; the join rebases clean, the lock file is the zone's, and the answer lists it; a lock file changed on
+the request's side only keeps the request's version and is not listed; a partner merge keeps the merge so far's
+version and lists it; `merge=mortar-regenerate` does the same. A RIT (Nagatha): land's squash of such a zone
+against origin keeps git's text merge.

@@ -10,7 +10,7 @@ use oplog::{OplogError, WUJI_ZONE_KEY};
 
 use super::{landing_refusal, landing_state_error_report, oplog_failure_report, squash_error_report};
 use crate::lock::busy_lock_report;
-use crate::report::{failure_report, Report};
+use crate::report::{failure_report, next_word, Report};
 
 const LAND: &str = "land";
 
@@ -25,16 +25,18 @@ const LAND: &str = "land";
 ///   naming the ref and its protector, any other is exit 5.
 /// - NoZone: refused, the next step is to make the squash again.
 /// - NoLandingState, IntegrationElsewhere: refused, owner refs/heads/<integration_branch>; the next step finds the
-///   op that moved integration in the log and restores it.
+///   op that moved integration in the log and restores it, the ref a fill-in word in both commands
+///   (report::next_word: one shell word in plain, raw in --json).
 /// - OpFailed, OpRepeated: refused, naming the record's op id or key; the next step is a repeat.
 ///
 /// Every refusal is exit 3, outcome "refused", with no fields.
 pub fn land_error_report(verb: &str, error: &LandError, integration_branch: &str) -> Report {
     let refused = |line: String, owner: &str, next: String| landing_refusal(verb, vec![line], owner, next);
     let integration_ref = format!("refs/heads/{integration_branch}");
+    let ref_word = next_word(&integration_ref);
     let restore = format!(
-        "find the op that moved it with ccwuji log --ref {integration_ref}, then ccwuji restore <op id> \
-         {integration_ref} --actor <name>"
+        "find the op that moved it with ccwuji log --ref {ref_word}, then ccwuji restore <op id> {ref_word} --actor \
+         <name>"
     );
     match error {
         LandError::Squash(error) => squash_error_report(verb, error),

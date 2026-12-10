@@ -3,7 +3,9 @@
 use crate::fixture::{refs, Fixture, ACTOR, ID_A, ORIGIN_FILES, SQUASH_FILES};
 use crate::require_evidence_done::require_evidence_done;
 use crate::require_none::REQUIRE_NONE;
-use land::{land_batch_checked, BatchLandAnswer};
+use join::Receipts;
+use land::{land_batch_checked_settling, BatchLandAnswer};
+use std::path::Path;
 // Windows lacks an exec bit.
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
@@ -22,7 +24,7 @@ fn a_landing_merge_runs_no_hooks() {
         std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
     }
 
-    let BatchLandAnswer::Landed { integration } = land_batch_checked(&fx.git, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE)).map(require_evidence_done).unwrap() else {
+    let BatchLandAnswer::Landed { integration } = land_batch_checked_settling(&fx.git, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done).unwrap() else {
         panic!("a clean merge landing must answer Landed");
     };
     let info = fx.git.commit_info(&integration).unwrap();

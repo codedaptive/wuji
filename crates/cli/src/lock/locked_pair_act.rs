@@ -1,6 +1,6 @@
 //! Runs a verb's act under two oplog locks taken in order, after recover.
-//! Shell API: `ccwuji squash --fix` and `ccwuji squash --without` (run_squash_part) calls it: they hold `land`,
-//! then `join-<zone>`, since the zone may move while the squash is cut.
+//! Shell API: `ccwuji squash` (run_squash) and its `--fix` and `--without` forms (run_squash_part) call it: they hold
+//! `land`, then `join-<zone>`, since the zone may move while the squash is cut and a paused zone is refused under it.
 //! No unit test: it takes real lock files and runs git and the op log; lock_report_tests and
 //! oplog_report_tests cover what it reports. The integration tests
 //! crates/cli/tests/land_runs/run_squash_part_tests.rs (squash_part_land_lock_busy, squash_part_join_lock_busy)

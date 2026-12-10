@@ -6,8 +6,8 @@ use super::FolderError;
 use crate::plan::PlanError;
 
 /// Plan, naming `folder`: a whole folder is not narrowed to a cone without "." while whole-ness is read from the
-/// record, since narrow writes no record and the record's "." keeps the folder whole (SPEC-folders, "`.` is the whole
-/// tree"); set_zone_paths, which writes the record, may make it sparse. The caller refuses before it changes anything.
+/// record, since narrow_waiting writes no record and the record's "." keeps the folder whole (SPEC-folders, "`.` is the whole
+/// tree"); set_zone_paths_waiting, which writes the record, may make it sparse. The caller refuses before it changes anything.
 pub(crate) fn narrow_whole_refusal(folder: &Path) -> FolderError {
     FolderError::Plan(PlanError {
         reason: format!(

@@ -1,4 +1,4 @@
-//! Does a repeat of make_request_folder_on ask for another base or other partners than the folder records?
+//! Does a repeat of make_request_folder_on_waiting ask for another base or other partners than the folder records?
 
 use std::path::Path;
 

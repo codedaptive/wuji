@@ -1,5 +1,5 @@
 //! BatchLandAnswer: what land_batch_with did. A bare type with no sibling test; the landing_zit tests exercise
-//! each variant through land_batch_checked: Landed, Conflicted and Busy, and
+//! each variant through land_batch_checked_settling: Landed, Conflicted and Busy, and
 //! batch::duplicate_zone_reports_its_member_and_changes_nothing ZoneInBatch.
 
 use gitio::Oid;
@@ -8,7 +8,7 @@ use std::path::PathBuf;
 
 /// Landed: integration is at `integration` (the squash commit for a fast-forward, else the merge commit), moved by
 /// this call or by an earlier one this call repeats. Conflicted: the squash does not merge into integration; these
-/// files conflict, integration was not moved, and the next step is back to the zone. Busy: another batch is in
+/// files conflict, integration was not moved, and the next step is back to the zone, or a landing on a resolution where the caller's rule allows one. Busy: another batch is in
 /// flight, its newest member having this change ID; integration was not moved. ZoneInBatch: a member of the batch
 /// already holds this squash's zone, and `change_id` is that member's; nothing was written.
 #[derive(Clone, Debug, PartialEq, Eq)]

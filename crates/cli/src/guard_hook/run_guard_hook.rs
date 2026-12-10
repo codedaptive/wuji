@@ -9,8 +9,8 @@
 //! with their words and input and exit with its code, a refused move never runs it, another hook with no chain exits
 //! 0 printing nothing, and with guard.json missing exits 2 "no-guard-config".
 //! The integration tests in crates/cli/tests/guard_runs/guard.rs cover, with the built binary run by the hooks (the
-//! fixture installs them with land::guard_install, the code under `ccwuji guard install`) in a throwaway repository,
-//! git run with GIT_CONFIG_GLOBAL=/dev/null and GIT_CONFIG_NOSYSTEM=1:
+//! fixture installs them with land::guard_install_chained, the code under `ccwuji guard install`) in a throwaway
+//! repository, git run with GIT_CONFIG_GLOBAL=/dev/null and GIT_CONFIG_NOSYSTEM=1:
 //! - an allowed move prints nothing on stdout or stderr, exit 0, also with --json;
 //! - update-ref, commit and push against integration and origin are refused, with nothing moved;
 //! - WUJI_OP naming no open intent is refused;

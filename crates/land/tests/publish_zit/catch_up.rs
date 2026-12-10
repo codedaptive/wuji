@@ -5,11 +5,13 @@ use crate::plain_git::{git_env, plain, tree};
 use crate::require_evidence_done::require_evidence_done;
 use crate::require_none::REQUIRE_NONE;
 use gitio::Oid;
+use join::Receipts;
 use land::{
-    land_batch_checked, publish_with_push_judged, BatchLandAnswer, CheckedPublish, PublishAnswer, PublishJudged,
+    land_batch_checked_settling, publish_with_push_judged_recorded, BatchLandAnswer, CheckedPublish, PublishAnswer, PublishJudged,
     PublishOutcome, Squash,
 };
 use oplog::{OpPhase, OpResult, RefMove};
+use std::path::Path;
 use testkit::{raw_git, RawGitOpts};
 
 // The base is dated 2000-01-01 by the shared fixture; the local history is two weeks newer.
@@ -37,7 +39,7 @@ fn landed_with_unpushed(count: usize) -> (Fixture, Vec<Oid>, Squash) {
     let squash = fx.squash(expected, &SQUASH_FILES);
     fx.set_ref(SQUASH_REF, &squash.commit);
     assert_eq!(
-        land_batch_checked(&fx.git, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE))
+        land_batch_checked_settling(&fx.git, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false))
             .map(require_evidence_done)
             .unwrap(),
         BatchLandAnswer::Landed { integration: squash.commit.clone() }
@@ -65,12 +67,12 @@ fn behind_then_catch_up(count: usize) {
     let (fx, history, squash) = landed_with_unpushed(count);
     let expected = history.last().unwrap();
     assert_eq!(
-        publish_with_push_judged(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).unwrap(),
+        publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).unwrap(),
         PublishJudged::RemoteBehind { found: Some(fx.base.clone()), expected: expected.clone() }
     );
     assert_unchanged(&fx, expected, &squash.commit, Some(fx.base.clone()));
     assert_eq!(
-        publish_with_push_judged(&fx.git, &refs(), ACTOR, true, true, Some(&REQUIRE_NONE)).unwrap(),
+        publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, true, true, Some(&REQUIRE_NONE)).unwrap(),
         published(&squash.commit)
     );
     assert_eq!(fx.remote_main(), Some(squash.commit.clone()));
@@ -105,12 +107,12 @@ fn absent_remote_branch_is_created_only_with_catch_up() {
     let expected = history.last().unwrap();
     plain(&fx.remote.repo, &["update-ref", "-d", "refs/heads/main"], &[]);
     assert_eq!(
-        publish_with_push_judged(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).unwrap(),
+        publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).unwrap(),
         PublishJudged::RemoteBehind { found: None, expected: expected.clone() }
     );
     assert_unchanged(&fx, expected, &squash.commit, None);
     assert_eq!(
-        publish_with_push_judged(&fx.git, &refs(), ACTOR, true, true, Some(&REQUIRE_NONE)).unwrap(),
+        publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, true, true, Some(&REQUIRE_NONE)).unwrap(),
         published(&squash.commit)
     );
     assert_eq!(fx.remote_main(), Some(squash.commit.clone()));
@@ -131,7 +133,7 @@ fn diverged_remote_is_not_pushed_or_backed_out_with_either_setting() {
     let found = fx.someone_else_pushes("main");
     for catch_up in [false, true] {
         assert_eq!(
-            publish_with_push_judged(&fx.git, &refs(), ACTOR, true, catch_up, Some(&REQUIRE_NONE)).unwrap(),
+            publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, true, catch_up, Some(&REQUIRE_NONE)).unwrap(),
             PublishJudged::RemoteDiverged { found: found.clone(), expected: expected.clone() }
         );
         assert_unchanged(&fx, expected, &squash.commit, Some(found.clone()));
@@ -167,7 +169,7 @@ fn killed_catch_up(point: testkit::KillPoint, landed: bool) {
     let op_id = intent[0].record.op_id.clone();
     assert_eq!(read_landing_status(&fx.git, &refs()).unwrap().unwrap().open_push.unwrap().op_id, op_id);
 
-    let answer = publish_with_push_judged(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).unwrap();
+    let answer = publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).unwrap();
     if landed {
         assert_eq!(answer, published(&squash.commit));
         assert_eq!(fx.push_log(), vec![
@@ -187,7 +189,7 @@ fn killed_catch_up(point: testkit::KillPoint, landed: bool) {
             }), Some("origin".into())),
         ]);
         assert_eq!(
-            publish_with_push_judged(&fx.git, &refs(), ACTOR, true, true, Some(&REQUIRE_NONE)).unwrap(),
+            publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, true, true, Some(&REQUIRE_NONE)).unwrap(),
             published(&squash.commit)
         );
     }
@@ -213,6 +215,6 @@ fn killed_after_catch_up_push_repeat_closes_done_and_publishes() {
 #[ignore = "SIGKILL subprocess entry point; run by the catch-up kill cases"]
 fn push_worker() {
     let git = gitio::Git::new(std::path::PathBuf::from(std::env::var("WUJI_TEST_REPO").unwrap()));
-    let answer = publish_with_push_judged(&git, &refs(), "worker@host", true, true, Some(&REQUIRE_NONE));
+    let answer = publish_with_push_judged_recorded(&git, &refs(), "worker@host", true, true, Some(&REQUIRE_NONE));
     panic!("the crash shim returned without killing publish: {answer:?}");
 }

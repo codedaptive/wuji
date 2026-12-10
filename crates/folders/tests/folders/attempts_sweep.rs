@@ -1,7 +1,7 @@
 //! sweep_refs against attempts' trysnap refs in a throwaway repository: the cases src/sweep/sweep_refs.rs's header
 //! names for them. A request is closed when its request branch and every attempt branch are gone.
 use super::attempt_support::{trysnap_ref, Attempts, REQ_REF};
-use super::maintenance_support::{assert_delete_pair, caller, records, refs, sweep, ACTOR, SNAP};
+use super::maintenance_support::{assert_delete_pair, records, refs, sweep, SNAP};
 use crate::support::{run, Fixture};
 
 const OPEN_SNAP: &str = "refs/wuji/snap/red/open";
@@ -35,10 +35,8 @@ fn after_drop_attempts_and_remove_the_trysnap_refs_left_are_swept() {
     let a = Attempts::with(2);
     a.trysnaps(2);
     let head = a.f.head.clone();
-    let saved = [(1, true), (2, true)];
-    let dropped = caller(&a.f.git, &a.f.common, || folders::drop_attempts(&a.f.git, "red", "one", &saved, ACTOR));
-    assert_eq!(dropped.unwrap(), vec![1, 2]);
-    a.remove_request().unwrap();
+    assert_eq!(a.drop_attempts_set_aside(&[(1, true), (2, true)]).unwrap(), vec![1, 2]);
+    a.remove_request_set_aside().unwrap();
     assert_eq!(a.f.git.read_ref(&trysnap_ref(1)).unwrap(), Some(head.clone()), "remove leaves trysnap refs");
     let start = records(&a.f).len();
     let swept = [trysnap_ref(1), trysnap_ref(2)];

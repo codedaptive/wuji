@@ -1,17 +1,17 @@
-//! The publish deletes every replay record of its zone at or behind its source, in the op that moves the zone, and
-//! in a records-only op when the zone is Current. Replay: zone `land` holds A1 then A2, squashed at A2
-//! and kept; after_publish(b, others=[land]) replays both onto b's origin and records A1 = A1', A2 = A2' (fixture
-//! replayed_chain); A3 joins on A2'; the squash lands as a merge and publishes; after_publish(land) replays only A3
-//! onto origin and, in one done op, moves the zone, deletes A2's record (the published source) and A1's (A1' is
+//! The publish deletes every replay record of its zone at or behind its source, in the op that moves the zone, and in a
+//! records-only op when the zone is Current. Replay: zone `land` holds A1 then A2, squashed at A2 and kept;
+//! after_publish_settling(b, others=[land]) replays both onto b's origin and records A1 = A1', A2 = A2' (fixture
+//! replayed_chain); A3 joins on A2'; the squash lands as a merge and publishes; after_publish_settling(land) replays
+//! only A3 onto origin and, in one done op, moves the zone, deletes A2's record (the published source) and A1's (A1' is
 //! behind A2') and writes A3's. Current: an older squash S1 at A1 published after the newer S2 at A2 (fixture
 //! superseded) leaves the zone Current, and a stale record keyed by A1, naming a commit the zone does not hold, is
 //! deleted by one records-only op while A2's record, neither keyed by A1 nor behind it, stays.
 
 use crate::fixture::{
-    deleted, done_moves, land_and_publish, made, origin_untouched, record_ref, refs, replayed_chain, superseded, zone,
-    zone_move, Fixture, ACTOR, A2_FILES, PUBLISHED, PUBLISHED_FILES,
+    deleted, done_moves, land_and_publish, made, origin_untouched, record_ref, replayed_chain, superseded, zone,
+    zone_move, Fixture, A2_FILES, PUBLISHED, PUBLISHED_FILES,
 };
-use land::{after_publish, ZoneMove};
+use land::ZoneMove;
 use oplog::RefMove;
 
 /// A3 on A2': the files of A2' (b.txt carried in by the replay) plus j.txt.
@@ -40,7 +40,7 @@ fn a_replaying_publish_deletes_the_records_at_or_behind_its_source_and_writes_it
     let a3 = fx.join_onto(PUBLISHED, &chain.a2_replayed, &A3_FILES, "joined after the replay");
     let origin = land_and_publish(&fx, &land_squash);
     let before = done_moves(&fx);
-    let moves = after_publish(&fx.git, &refs(), &zone(PUBLISHED, vec![]), &[], ACTOR);
+    let moves = fx.move_zones(&zone(PUBLISHED, vec![]), &[]);
     assert!(moves.is_ok(), "{moves:?}");
     let moves = moves.unwrap();
     let [ZoneMove::Moved { zone: name, old, new, rebase }] = moves.as_slice() else {
@@ -76,7 +76,7 @@ fn a_current_publish_deletes_only_the_stale_record_of_its_source_in_a_records_on
     fx.set_ref(&a1_record, &older.a2);
     fx.set_ref(&a2_record, &older.a2);
     let before = done_moves(&fx);
-    let moves = after_publish(&fx.git, &refs(), &zone(PUBLISHED, vec![]), &[], ACTOR);
+    let moves = fx.move_zones(&zone(PUBLISHED, vec![]), &[]);
     let expected = vec![ZoneMove::Current { zone: PUBLISHED.to_string(), tip: older.s2_origin.clone() }];
     assert!(matches!(&moves, Ok(answer) if *answer == expected), "{moves:?}");
     assert_eq!(fx.branch("zone/land"), older.s2_origin);

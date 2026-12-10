@@ -79,6 +79,10 @@ Where Wuji does something different on Windows, the spec of each verb says so to
 11. **A core.hooksPath starting with a slash** (SPEC-land 06): `/x` or `\x` names one folder (the top of the current
     drive, or under Git for Windows' install), as git reads it, so it passes the guard check. A drive-relative value
     such as `C:x` is refused, as any value that is not plainly one folder is.
+12. **A next's quoting** (SPEC-cli 01 "Output"): a word that needs quoting is put in single quotes, as on Unix, and
+    a single quote inside it is doubled (`''`), as PowerShell, Windows' own shell, reads it. cmd does not read
+    single quotes, so a next is written for PowerShell; Git for Windows' bash reads the same quotes alike for every
+    word without a single quote in it.
 
 ## The home folder
 - macOS and Linux: `HOME`, as before. Windows: `USERPROFILE`. `HOME` is not read on Windows.

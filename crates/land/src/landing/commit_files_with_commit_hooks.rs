@@ -37,7 +37,7 @@ use std::path::PathBuf;
 /// member's change ID moves integration from the tip to it, and the state then names it as the newest member's
 /// integration. Every other refusal is a CommitFilesError inside CommitFiles: snapshot's Paths(e) as
 /// CommitFiles(CommitFilesError::Paths(e)), the mapping hooked_commit_files_commit_error_from_failure makes. A run
-/// killed before the last landing-state write leaves the pending commit, which land_batch_with, back_out,
+/// killed before the last landing-state write leaves the pending commit, which land_batch_with_target, back_out,
 /// publish_with_gate and a repeat take as integration only when the op moved integration to it (resolve_landing_state).
 pub fn commit_files_with_commit_hooks(
     git: &Git,

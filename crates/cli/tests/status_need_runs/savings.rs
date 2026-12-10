@@ -206,8 +206,9 @@ fn assert_unsuccessful_status_has_no_savings(f: &Fixture, cwd: &Path, exit: i32,
 
 #[test]
 fn savings_bad_status_refusal_has_no_savings() {
+    // The main checkout has no Wuji record, so status there is refused (exit 3) before it reads anything.
     let f = Fixture::new();
-    assert_unsuccessful_status_has_no_savings(&f, &f.zone, 3, "refused");
+    assert_unsuccessful_status_has_no_savings(&f, &f.git.repo, 3, "not-a-folder");
 }
 
 #[test]

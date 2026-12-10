@@ -1,8 +1,8 @@
 use super::support::*;
 use gitio::{Git, Oid};
-use join::{JoinRunError, RequestBase};
+use join::{JoinRunError, Receipts, RequestBase};
 use oplog::{HeldLockError, KillPidProbe, LockName, OplogError};
-use std::{fs, path::PathBuf};
+use std::{fs, path::{Path, PathBuf}};
 use testkit::{path_with_first, test_child, write_git_path_shim};
 
 // A write_git_path_shim body: at the first `merge-base --is-ancestor`, after join has read the zone tip, moves the
@@ -44,7 +44,7 @@ fn racing_zone_move_is_protected_before_logging() {
 }
 
 #[test]
-#[ignore = "join_on_base run by racing_zone_move_is_protected_before_logging in a child whose PATH starts with its racing git shim"]
+#[ignore = "join_on_base_with_settling run by racing_zone_move_is_protected_before_logging in a child whose PATH starts with its racing git shim"]
 fn racing_join_worker() {
     let var = |name: &str| std::env::var(name).unwrap_or_else(|_| panic!("{name} is not set"));
     let repo = PathBuf::from(var("RACE_REPO"));
@@ -54,7 +54,8 @@ fn racing_join_worker() {
         partners: vec![partner("p1", &Oid::parse(&var("RACE_P1")).unwrap())] };
     let answer = oplog::with_lock(&git, &common, &LockName::Join(ZONE.into()), ACTOR, &KillPidProbe, || {
         oplog::recover(&git, &common).map_err(JoinRunError::Oplog)?;
-        join::join_on_base(&git, &repo, ZONE, REQUEST_REF, &base, ACTOR)
+        join::join_on_base_with_settling(&git, &repo, ZONE, REQUEST_REF, &base, &[], ACTOR, &Receipts(&|_: &Path| false))
+            .map(|settled| settled.answer.answer)
     });
     assert!(matches!(&answer, Err(HeldLockError::Work(JoinRunError::Oplog(OplogError::Protected { .. })))),
         "expected Protected, got {answer:?}");

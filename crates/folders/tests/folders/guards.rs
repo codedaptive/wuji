@@ -1,5 +1,6 @@
 use crate::support::{run, setup, Fixture};
-use folders::{make_request_folder, make_request_folder_waiting, make_zone_folder, make_zone_folder_waiting, FolderError, FreeDisk, SystemFreeDisk};
+use folders::{make_request_folder_waiting, make_zone_folder_waiting, FolderError, FreeDisk, SystemFreeDisk};
+use crate::FOLDERS_WAIT;
 use gitio::Git;
 use oplog::{acquire_lock, host_name, oplog_path, release_lock, KillPidProbe, LockError, LockName, LockRecord};
 use std::{fs, time::Duration};
@@ -30,8 +31,8 @@ fn caller_floor_above_real_free_disk_refuses_before_branch_or_worktree_creation(
         let path = f.repo.path.join("not-made");
         let mut s = setup(&f.git, &path);
         s.floor_bytes = u64::MAX;
-        let error = if request { make_request_folder(&s, "red", "one", &["kit/zone".into()]) }
-            else { make_zone_folder(&s, "red", &["kit/zone".into()], Some(&f.head)) }.unwrap_err();
+        let error = if request { make_request_folder_waiting(&s, "red", "one", &["kit/zone".into()], FOLDERS_WAIT) }
+            else { make_zone_folder_waiting(&s, "red", &["kit/zone".into()], Some(&f.head), FOLDERS_WAIT) }.unwrap_err();
         let text = error.to_string();
         assert!(text.contains("1234") && text.contains("fixture sweep estimate"), "{text}");
         match error {
@@ -79,7 +80,7 @@ fn live_folders_holder_refuses_both_makes_without_touching_holder_or_creating_an
     assert_eq!(f.git.worktree_list().unwrap().len(), 1);
     assert!(!oplog_path(&f.common).exists());
     release_lock(&held).unwrap();
-    make_zone_folder(&setup(&f.git, &zone), "blocked", &["kit/zone".into()], Some(&f.head)).unwrap();
+    make_zone_folder_waiting(&setup(&f.git, &zone), "blocked", &["kit/zone".into()], Some(&f.head), FOLDERS_WAIT).unwrap();
     assert_eq!(f.git.read_ref("refs/heads/zone/blocked").unwrap(), Some(f.head.clone()));
     assert!(!held.path.exists());
 }
@@ -94,7 +95,7 @@ fn branch_already_checked_out_elsewhere_refuses_naming_its_worktree_without_a_ne
     let local = Git { repo: held.clone() };
     run(&local, &["checkout", "zone/red"]);
     let path = f.repo.path.join("not-made");
-    let error = make_zone_folder(&setup(&f.git, &path), "red", &["kit/zone".into()], None).unwrap_err();
+    let error = make_zone_folder_waiting(&setup(&f.git, &path), "red", &["kit/zone".into()], None, FOLDERS_WAIT).unwrap_err();
     match error {
         FolderError::BranchCheckedOut { branch, path: actual } => {
             assert_eq!(branch, "zone/red");

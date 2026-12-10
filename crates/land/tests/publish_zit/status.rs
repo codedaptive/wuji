@@ -11,7 +11,7 @@ use {
     crate::require_none::REQUIRE_NONE,
     crate::require_publish_done::require_publish_done,
     gitio::Git,
-    land::{publish_checked, OpenPushIntent, PublishAnswer},
+    land::{publish_with_push_judged_recorded, OpenPushIntent, PublishAnswer},
     oplog::{recover, OpPhase},
     std::os::unix::process::ExitStatusExt,
     std::path::PathBuf,
@@ -52,6 +52,7 @@ fn killed_inside_the_push_the_landing_status_names_the_open_intent() {
             squash: squash.commit.clone(),
             origin_at_start: fx.base.clone(),
             integration: squash.commit.clone(),
+            resolution: None,
             open_push: Some(OpenPushIntent { op_id: op_id.clone() }),
         })
     );
@@ -59,7 +60,7 @@ fn killed_inside_the_push_the_landing_status_names_the_open_intent() {
         status.unwrap().open_push.unwrap().to_string(),
         format!("push intent {op_id} is still open: a publish was interrupted; next: ccwuji publish")
     );
-    assert_eq!(publish_checked(&fx.git, &refs(), ACTOR, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(), PublishAnswer::Published { origin: squash.commit.clone() });
+    assert_eq!(publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap().answer, PublishAnswer::Published { origin: squash.commit.clone() });
     assert_eq!(read_landing_status(&fx.git, &refs()).unwrap(), None);
 }
 
@@ -77,6 +78,7 @@ fn with_no_publish_in_progress_the_landing_status_carries_no_intent() {
             squash: squash.commit.clone(),
             origin_at_start: fx.base.clone(),
             integration: squash.commit.clone(),
+            resolution: None,
             open_push: None,
         })
     );
@@ -88,6 +90,6 @@ fn with_no_publish_in_progress_the_landing_status_carries_no_intent() {
 #[ignore = "SIGKILL subprocess entry point; run by the push kill case through test_child"]
 fn push_worker() {
     let git = Git::new(PathBuf::from(std::env::var("WUJI_TEST_REPO").unwrap()));
-    let answer = publish_checked(&git, &refs(), "worker@host", Some(&REQUIRE_NONE)).map(require_publish_done);
+    let answer = publish_with_push_judged_recorded(&git, &refs(), "worker@host", true, false, Some(&REQUIRE_NONE)).map(require_publish_done);
     panic!("the crash shim returned without killing publish: {answer:?}");
 }

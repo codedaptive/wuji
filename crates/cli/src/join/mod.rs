@@ -1,17 +1,22 @@
-//! `ccwuji join`: the pending folder move detector (a rebase's, a joined partner request's or an undo's), the base its
+//! `ccwuji join`: the pending folder move detector (a rebase's, a joined partner request's, an undo's, an absorb's or
+//! a folder keep's), the base its
 //! folder record must hold and its finish, the folder record's rewrite, the `--with` partners and the partners a join
 //! merges with, the run's setup, the save's inputs, the reports and their parts, and the runner.
 
 mod answer_part;
 mod answer_part_value;
+mod attempt_next;
 mod attempt_refusal;
 mod base_answer_part;
 mod find_pending_move;
 mod finish_pending_move;
 mod finished_move_part;
 mod follow_answer;
+mod follow_index;
+mod index_back_to_old_tip;
 mod join_names;
 mod join_outcome;
+mod join_paused_refusal;
 mod join_refusal_report;
 mod join_report;
 mod join_save_subject;
@@ -36,15 +41,21 @@ mod snapshot_failure;
 #[cfg(test)]
 mod answer_part_tests;
 #[cfg(test)]
+mod attempt_next_tests;
+#[cfg(test)]
 mod attempt_refusal_tests;
 #[cfg(test)]
 mod base_answer_part_tests;
+#[cfg(test)]
+mod find_pending_move_keep_tests;
 #[cfg(test)]
 mod find_pending_move_tests;
 #[cfg(test)]
 mod finished_move_part_tests;
 #[cfg(test)]
 mod join_names_tests;
+#[cfg(test)]
+mod join_paused_refusal_tests;
 #[cfg(test)]
 mod join_refusal_report_tests;
 #[cfg(test)]
@@ -74,13 +85,17 @@ mod snapshot_failure_tests;
 
 pub(crate) use answer_part::answer_part;
 pub(crate) use answer_part_value::AnswerPart;
+pub(crate) use attempt_next::attempt_next;
 pub(crate) use attempt_refusal::attempt_refusal;
 pub(crate) use base_answer_part::base_answer_part;
 pub(crate) use find_pending_move::find_pending_move;
 pub(crate) use finish_pending_move::finish_pending_move;
 pub(crate) use finished_move_part::finished_move_part;
+pub(crate) use follow_index::follow_index;
+pub(crate) use index_back_to_old_tip::index_back_to_old_tip;
 pub(crate) use join_names::join_names;
 pub(crate) use join_outcome::JoinOutcome;
+pub(crate) use join_paused_refusal::join_paused_refusal;
 pub(crate) use join_refusal_report::join_refusal_report;
 pub(crate) use join_report::join_report;
 pub(crate) use join_save_subject::join_save_subject;

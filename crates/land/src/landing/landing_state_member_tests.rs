@@ -20,6 +20,7 @@ fn member(change: &str, squash: &str) -> LandingMember {
         zone: "land".to_string(),
         squash: oid(squash),
         integration: oid(squash),
+        resolution: None,
     }
 }
 

@@ -6,15 +6,20 @@
 //! (partner_cut_reports_partner_already_in_zone), a conflicting merge refused with nothing made
 //! (partner_cut_conflict_makes_nothing), an open request partner's saved work in the cut, recorded with its request
 //! (adr47_cut_open_request_and_join_own_commits), and a gone request partner read as its zone's tip
-//! (adr47_cut_gone_request_as_zone).
+//! (adr47_cut_gone_request_as_zone). crates/cli/tests/folder_runs/partner_receipts_tests.rs covers its settling: a
+//! receipt path both partners change settled to the side merged so far and listed, in JSON and text.
 
+use std::path::PathBuf;
 use std::time::Duration;
 
-use ::join::{make_partner_merge, partner_side, AsZone, JoinRunError, Partner, PartnerMerge, PartnerName};
+use ::join::{
+    make_partner_merge_settling, partner_side, AsZone, JoinRunError, Partner, PartnerMerge, PartnerName, Settled,
+};
 use folders::plan::zone_branch;
 use folders::{make_request_folder_on_waiting, FolderError, FolderRecord, FolderSetup};
 
 use super::{folder_error_report, partner_conflict_report};
+use crate::config::{with_receipts, Config};
 use crate::report::{failure_report, Report};
 use crate::request_base::recorded_base_of;
 
@@ -23,18 +28,20 @@ const VERB: &str = "folder";
 /// Reads refs/heads/zone/<zone> and each partner's side with join's partner_side at the cut (no joining request), in
 /// order: a zone partner's zone tip, a request partner's branch tip, or its zone's tip when it has joined or gone,
 /// which the answer names in AsZone. A missing zone branch is ZoneBranchMissing naming `zone/<name>`, as folders
-/// names it. Merges them with join's make_partner_merge and makes the folder on the merge with
-/// make_request_folder_on_waiting, waiting up to `folders_wait` for a held `folders` lock (then busy, exit 4),
-/// recording the partners the merge kept, each with its request (join drops a partner the zone already holds). A
-/// conflict is partner_conflict_report's refusal and join's error failure_report, both before anything is made.
+/// names it. Merges them with join's make_partner_merge_settling with the config's receipts (with_receipts) and makes
+/// the folder on the merge with make_request_folder_on_waiting, waiting up to `folders_wait` for a held `folders`
+/// lock (then busy, exit 4), recording the partners the merge kept, each with its request (join drops a partner the
+/// zone already holds). The answer carries the receipt paths the merge settled. A conflict is
+/// partner_conflict_report's refusal and join's error failure_report, both before anything is made.
 pub(crate) fn cut_on_partners(
     setup: &FolderSetup,
+    config: &Config,
     zone: &str,
     request: &str,
     paths: &[String],
     partners: &[PartnerName],
     folders_wait: Duration,
-) -> Result<(FolderRecord, Vec<AsZone>), Report> {
+) -> Result<(FolderRecord, Vec<AsZone>, Vec<PathBuf>), Report> {
     let refused = |error: FolderError| folder_error_report("request", &error);
     let branch = zone_branch(zone).map_err(|error| refused(FolderError::Plan(error)))?;
     let zone_tip = setup
@@ -56,13 +63,16 @@ pub(crate) fn cut_on_partners(
         }
         sides.push(Partner { zone: name.zone.clone(), request: name.request.clone(), tip: side.tip });
     }
-    match make_partner_merge(setup.git, &zone_tip, &sides) {
+    let merged = with_receipts(config, |receipts| make_partner_merge_settling(setup.git, &zone_tip, &sides, receipts));
+    match merged {
         Err(error) => Err(failure_report(VERB, &format!("ccwuji folder request: {error}"))),
-        Ok(PartnerMerge::Conflicted { zone: partner, files }) => Err(partner_conflict_report(zone, &partner, &files)),
-        Ok(PartnerMerge::Merged(base)) => {
+        Ok(Settled { answer: PartnerMerge::Conflicted { zone: partner, files }, .. }) => {
+            Err(partner_conflict_report(zone, &partner, &files))
+        }
+        Ok(Settled { answer: PartnerMerge::Merged(base), settled }) => {
             let base = recorded_base_of(&base);
             let made = make_request_folder_on_waiting(setup, zone, request, paths, &base, folders_wait);
-            Ok((made.map_err(refused)?, as_zone))
+            Ok((made.map_err(refused)?, as_zone, settled))
         }
     }
 }

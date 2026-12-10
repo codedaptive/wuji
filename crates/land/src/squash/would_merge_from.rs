@@ -1,4 +1,4 @@
-//! would_merge_from: would_merge's answer from a trial merge.
+//! would_merge_from: would_merge_settling's answer from a trial merge.
 
 use crate::squash::WouldMerge;
 use gitio::MergeTreeOutcome;

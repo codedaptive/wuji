@@ -6,7 +6,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 
 ## Step 2: gitio asks ccvcslib (ADR 0003)
 - **The pin.** The workspace depends on `ccvcslib = { git = "https://github.com/codedaptive/ccvcslib", tag =
-  "v0.6.13" }`. Only gitio uses it. ccvcslib's `docs/spec/SPEC-wuji-questions.md` at that tag is the contract for
+  "v0.7.1" }`. Only gitio uses it. ccvcslib's `docs/spec/SPEC-wuji-questions.md` at that tag is the contract for
   each question below; this spec does not repeat it. v0.6.0 is the first tag whose atomic push (q69a) carries the
   operation label and whose `files_as_tree` (q57) takes a partial copy's files ("An atomic push" and
   "`snapshot_tree_excluding`" below, ADR 0036); v0.6.1 reapplies no sparse checkout (q61, q74); v0.6.2 stops a git
@@ -20,8 +20,13 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   ref another write moves in its own work (q74's commit) keeps that write's limit. v0.6.13 runs q57's `add
   --sparse -A` as a bounded write too, so it is never stopped as stuck, only at its 60 s total limit: a quiet add on
   a loaded machine no longer fails a save's snapshot (`snapshot_tree_excluding`) or a folder move's take-in
-  (its ccvcslib ADR 0072). v0.6.10 to v0.6.12 add questions 87 to 89 and change q83, none of which Wuji asks. No
-  signature Wuji calls changed, and no dependency.
+  (its ccvcslib ADR 0072). v0.6.10 to v0.6.12 add questions 87 to 89 and change q83, none of which Wuji asks.
+  v0.7.0 gives `VcsFailure` the args git ran with and the signal that ended it (its section 25; "A git that failed"
+  below, ADR 0082). VcsFailure is now `#[non_exhaustive]`, so gitio and its tests build one with `VcsFailure::new`.
+  Its other changes (rules 6 and 9 over questions 1 to 30, the floor checked by a run) change no answer Wuji reads:
+  q1, q2 (changed_between) and q14 answer as before. No other signature Wuji calls changed, and no dependency.
+  v0.7.1 masks a URL's user part, password included, in `VcsFailure`'s message and in the stuck-git stop notice, by
+  the rule its args already follow (its section 25). It changes no API and no dependency.
 - **What gitio is now.** gitio keeps Wuji's types (`Oid`, `GitError`, the typed answers) and the operations below,
   with their names and with the Returns of the tables further down. Each operation asks the ccvcslib question
   named in the table and converts the answer. gitio builds no git argument list. It reads two texts of git's
@@ -77,7 +82,22 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 - **A git that could not be run.** ccvcslib's Unavailable (no git on an absolute PATH entry, one that did not
   start, one stopped before it answered) is a `GitError` with no args, no code and stderr "git could not be run".
   `GitError::is_unavailable() -> bool` is true for exactly that error, so a caller (cli's floor check, SPEC-cli 01)
-  tells it apart without matching the text.
+  tells it apart without matching the text. "Stopped before it answered" is ccvcslib's own stop at its stuck or
+  total limit (and Stopped, for a deadline Wuji never gives); a git killed from outside is not one (below).
+- **A git that failed, or was killed** (ADR 0082, on v0.7.0). ccvcslib's Failed becomes a `GitError` with `args` the
+  failure's args (as git ran them, a URL's user part already masked by ccvcslib; empty where no git ran) and `code`
+  its exit status. Its `stderr` is the failure's Display text: the message, then `git <args> was stopped by signal
+  <n>` when git was ended by a signal ccvcslib did not send (the OOM killer, a `kill`). So every caller that shows a
+  GitError says which git ran and that a signal ended it. From v0.7.1 the message is masked as the args are, so no
+  URL password reaches such a GitError's `args` or `stderr`, with ccvcslib's one limit: a password that itself
+  holds `://` is masked only after its last `://`, since no rule tells it apart from two URLs in one argument. Such
+  a password is kept whole when it is written percent-encoded (`%3A%2F%2F`). On Windows the signal is never set, and a killed git's
+  exit code is `code`. GitError gains no field: every caller already shows the text. One caller decides by the
+  signal, cli's floor check (SPEC-cli 01), and it asks gitio rather than reading the text (ADR 0081):
+  `GitError::is_killed_by_signal(&self) -> bool` (as built) is true exactly when `code` is None, `args` are not
+  empty and `stderr` ends with `git <args joined by one space> was stopped by signal <n>` (`<n>` one or more ASCII
+  digits), as the whole of it or after `<message>; `. It reads only those fields and runs no git. On Windows it is
+  false, since no signal is set there.
 - **`Git` is the repository folder only.** `program` and `env` are gone. ccvcslib runs the first `git` file on the
   absolute entries of `PATH`, and keeps running that file while it exists, in every thread of the process (its
   `git_program.rs`). It takes no environment from its caller except the one operation label (q72, below). So a git
@@ -116,6 +136,11 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
     git's read-tree takes: a commit, an annotated tag or a tree. Those four questions refuse an id that is not a
     tree's, so gitio first peels the id to its tree with q59 (the id as base and from, no paths), then asks. An id
     that names no object, or a blob's, is a Git failure (ADR 0013).
+  - `tree_of(commit: &Oid) -> Result<Oid, GitError>` (as built) is that peel on its own: the tree of a commit, an
+    annotated tag or a tree id, and a Git failure for a blob's id or one that names no object. It reads only the
+    tree, never a message, author or committer, so a commit whose message or person lines are not UTF-8, which
+    `commit_info` (q39) refuses, still answers its tree. A gone folder's snapshot compare reads its trees with it
+    (SPEC-folders WO-folders-5 and WO-folders-8). A folderless attempt is no longer compared (ADR 0084).
   - `hooks_path_configured` (q47's `configured`, which land's guard check reads) answers `Some("")` for an empty
     `core.hooksPath`. q47 fails there, as git does ("The empty string is not a valid path"), and gitio reads that
     failure as the empty value, so the guard check refuses it as it refuses every value it does not pass (SPEC-land
@@ -239,6 +264,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 | write_blob, tree_of_files | 76 `write_blob`, 77 `tree_of_entries` |
 | tree_with_blobs | 46 `tree_entry`, 77 `tree_of_entries`, 59 `tree_with_paths` |
 | tree_entry_kind | 46 `tree_entry` (its kind) |
+| tree_of | 59 `tree_with_paths`, with no paths (the peel, above) |
 | commit_info, rev_list, first_parent_list | 39 `commit_details`, 40 `commits_between`, 41 `first_parent_line` |
 | merge_base, is_ancestor | 42 `merge_base`, 43 `is_ancestor` |
 | patch_id | 44 `change_identity` |
@@ -275,7 +301,10 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 
 - **Tests for step 2.** ZUTs of gitio's conversions, on ccvcslib answers built in the test. gitio's ZITs that
   prove git's behaviour go when the operation moves: ccvcslib's own tests (`tests/vcs`) now prove it. The callers'
-  tests in folders, snapshot, join, land and cli stay, and prove Wuji works on ccvcslib.
+  tests in folders, snapshot, join, land and cli stay, and prove Wuji works on ccvcslib. An operation added since
+  is the same: it is owed its conversion's ZUT, and a gitio ZIT against real git only for what the question's
+  contract promises and ccvcslib's tests do not yet prove. That ZIT goes as superseded once they do (nested_pins':
+  several pins in order, none, and nothing written, beside q20's one pin from a sub-folder).
 
 ## Step 3: paths on Windows (ADR 0026)
 - **`git_path(path: &Path) -> PathBuf`**: the form of a canonical path that git accepts as an argument. On Windows
@@ -351,6 +380,13 @@ Their git commands and runner rules now say how ccvcslib answers, and gitio no l
 | range_diff_ranges(base1, tip1, base2, tip2) | `range-diff --no-color <base1>..<tip1> <base2>..<tip2>` (two ranges with their own bases; WO-gitio-15) | text |
 | trailers | `interpret-trailers --no-divider --parse` / `--trailer k=v` | Vec<(key, value)> / message |
 | changed_files | `diff --name-only -z --no-renames <a> <b> --` | Vec<path> |
+| merge_attr(source, paths) (ADR 0080) | `check-attr --source=<commit> -z merge -- <paths>` | Vec<(path, Option<value>)>: None for unspecified or unset |
+- **Keeping the current side for lock files** (ADR 0080). merge_tree and replay each gain a form that runs git with
+  `-c merge.wuji-regenerate.driver=true -c merge.mortar-regenerate.driver=true` before the subcommand. Every other
+  argument and answer is unchanged, and the forms without it stay. Only join's request merges call these forms
+  (SPEC-join WO-join-5). The config is given per run and never written. Both forms and merge_attr are asks to
+  team-ccvcslib, as other new git questions are (ADR 0003). gitio pins the ccvcslib tag that answers them, and
+  join builds on them after that pin.
 - Every operation passes `--end-of-options` before caller-supplied revisions and `--` before paths, so no argument
   is read as an option. Where this column and Returns differ, Returns governs; flags that make it true are in scope.
 - The replay fallback (merge-tree + commit-tree per commit) is join's, not gitio's.

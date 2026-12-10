@@ -1,8 +1,13 @@
-//! The squash ZITs' throwaway repository: base B (files `base` and `f`) on `main` and `integration`, and helpers
-//! that build commits and read refs and messages with plain git, and install hooks, never using land's own code.
+//! The squash ZITs' throwaway repository: base B (files `base` and `f`) on `main` and `integration`, helpers that
+//! build commits and read refs and messages with plain git and install hooks, never using land's own code, and the
+//! land calls under test with a matcher that matches nothing (squash, merges, merges_with).
 
 use gitio::{Git, Oid};
-use land::{LandRefs, Squash, SquashAnswer};
+use join::Receipts;
+use land::{
+    squash_with_commit_hooks_settling, would_merge_settling, would_merge_with_settling, HookedCommitSquashError,
+    LandError, LandRefs, Squash, SquashAnswer, SquashError, WouldMerge, WouldMergeWith,
+};
 // Windows lacks an exec bit.
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
@@ -70,6 +75,23 @@ impl Fixture {
     /// own config.
     pub fn land_git(&self) -> Git {
         Git::new(self.path())
+    }
+
+    /// land::squash_with_commit_hooks_settling of `zone` with `message`, as ACTOR, with a matcher that matches
+    /// nothing, so nothing settles: its answer alone.
+    pub fn squash(&self, zone: &str, message: Option<&str>) -> Result<SquashAnswer, HookedCommitSquashError> {
+        squash_with_commit_hooks_settling(&self.land_git(), &refs(), zone, ACTOR, message, &Receipts(&|_: &Path| false))
+            .map(|settled| settled.answer)
+    }
+
+    /// land::would_merge_settling of `squash` with a matcher that matches nothing: the trial merge's answer alone.
+    pub fn merges(&self, squash: &Squash) -> Result<WouldMerge, SquashError> {
+        would_merge_settling(&self.land_git(), &refs(), squash, &Receipts(&|_: &Path| false)).map(|settled| settled.answer)
+    }
+
+    /// land::would_merge_with_settling of `squash` then `with` with a matcher that matches nothing: its answer alone.
+    pub fn merges_with(&self, squash: &Squash, with: &[Squash]) -> Result<WouldMergeWith, LandError> {
+        would_merge_with_settling(&self.land_git(), &refs(), squash, with, &Receipts(&|_: &Path| false)).map(|settled| settled.answer)
     }
 
     /// Installs a hook in this repository, executable on unix; git for Windows runs it through its own sh.

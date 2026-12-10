@@ -1,7 +1,7 @@
 //! evidence_pushes: the evidence refs a push of the remote's origin branch carries with the branch, publish's (the
 //! batch tip and each member's squash) and a hotfix's (the hotfix).
 //! No unit test: it lists local refs with git. Covered by the publish_zit test evidence.rs
-//! publish_checked_publishes_with_both_records_and_the_remote_holds_them (the bare remote holds the tip's and the
+//! published_with_both_records_the_remote_holds_them (the bare remote holds the tip's and the
 //! squash's records at the local ids), by every publish_zit test that pushes with no records (none listed), and by
 //! tests/hotfix_zit/publishing.rs hotfix_pushes_evidence_and_moves_both_branches_in_one_op (the hotfix's record).
 

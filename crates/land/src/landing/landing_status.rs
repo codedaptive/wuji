@@ -8,7 +8,8 @@ use oplog::ChangeId;
 
 /// The newest squash of the landing batch (its change ID, zone and commit), the origin tip when the batch started,
 /// and the commit integration moves to for that squash, resolved: a pending commit_files_with_commit_hooks commit
-/// folded in when integration reached it, else dropped. `open_push` is Some while this landing's publish push intent
+/// folded in when integration reached it, else dropped. `resolution` is that squash's resolution commit when it landed
+/// on a resolution, None for a plain landing. `open_push` is Some while this landing's publish push intent
 /// is open (a publish killed inside its push; next: ccwuji publish), else None.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LandingStatus {
@@ -17,5 +18,6 @@ pub struct LandingStatus {
     pub squash: Oid,
     pub origin_at_start: Oid,
     pub integration: Oid,
+    pub resolution: Option<Oid>,
     pub open_push: Option<OpenPushIntent>,
 }

@@ -1,6 +1,7 @@
 //! actor_for: a hook verb with no --actor acts as "git" and refuses --actor; a read-only verb acts as nobody with or
 //! without --actor; a setup verb acts as nobody and refuses --actor; agent verbs act as "<zone>/<request>" and
-//! refuse --actor; harness verbs require --actor.
+//! refuse --actor; harness verbs require --actor; in a zone folder status acts as nobody and refuses --actor, and
+//! resolve requires --actor, while other agent verbs are refused there.
 //! Unit tests: besides actor_for it uses the args verb types and the folder record, which are plain data, and
 //! args/usage_report and the verb table, which are pure.
 
@@ -46,8 +47,12 @@ const AGENT: VerbSpec = VerbSpec {
     usage: "ccwuji save [--json]",
 };
 
+fn verb(name: &str) -> &'static VerbSpec {
+    VERBS.iter().find(|verb| verb.name == name).expect("the verb is in the table")
+}
+
 fn init() -> &'static VerbSpec {
-    VERBS.iter().find(|verb| verb.name == "init").expect("init is in the table")
+    verb("init")
 }
 
 fn record(request: Option<&str>) -> FolderRecord {
@@ -89,6 +94,42 @@ fn an_agent_verb_outside_a_request_folder_is_refused_naming_the_folder() {
         assert_eq!(report.verb, "save");
         assert_eq!(report.lines, vec![why.to_string(), "nothing ran".to_string()]);
         assert_eq!(report.next, "run ccwuji save inside a request folder Wuji made");
+    }
+}
+
+/// A verb's name, its folder's record, its --actor, and the actor it acts as or its usage reason and next step (None:
+/// the verb table's usage line).
+type ZoneRow<'a> = (&'a str, &'a FolderRecord, Option<&'a str>, Result<&'a str, (&'a str, Option<&'a str>)>);
+
+#[test]
+fn status_and_resolve_run_in_a_zone_folder() {
+    let (zone, request) = (record(None), record(Some("r1")));
+    let resolve_usage = Err((
+        "--actor <name> is required to resolve in a zone folder",
+        Some("ccwuji resolve --actor <name> [--key <operation key>] [--json]"),
+    ));
+    let agent_usage = Err(("agent verbs take the actor from the folder record", None));
+    let cases: [ZoneRow; 8] = [
+        ("status", &zone, None, Ok("")),
+        ("status", &zone, Some("coord"), agent_usage),
+        ("resolve", &zone, Some("coord"), Ok("coord")),
+        ("resolve", &zone, None, resolve_usage),
+        ("resolve", &zone, Some(""), resolve_usage),
+        ("save", &zone, Some("coord"), agent_usage),
+        ("status", &request, Some("coord"), agent_usage),
+        ("resolve", &request, None, Ok("a/r1")),
+    ];
+    for (name, folder, flag, expected) in cases {
+        let row = format!("{name} in {:?} with {flag:?}", folder.kind);
+        match (actor_for(verb(name), Some(folder), flag), expected) {
+            (Ok(actor), Ok(want)) => assert_eq!(actor, want, "{row}"),
+            (Err(report), Err((why, next))) => {
+                assert_eq!(report.exit, ExitCode::Usage, "{row}");
+                assert_eq!(report.lines[0], why, "{row}");
+                assert_eq!(report.next, next.unwrap_or(verb(name).usage), "{row}");
+            }
+            (answer, _) => panic!("{row}: {answer:?}"),
+        }
     }
 }
 

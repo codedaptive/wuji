@@ -4,7 +4,7 @@ use ccvcslib::{VcsError, VcsFailure};
 
 #[test]
 fn converts_replay_answers() {
-    let failed = |message: &str, exit_status| VcsError::Failed(VcsFailure { message: message.into(), exit_status });
+    let failed = |message: &str, exit_status| VcsError::Failed(VcsFailure::new(message, exit_status));
     let error = |code, stderr: &str| GitError { args: Vec::new(), code, stderr: stderr.into() };
     let cases = [
         ("present", Ok(true), Ok(true)),

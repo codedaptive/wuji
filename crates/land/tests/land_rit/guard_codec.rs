@@ -1,4 +1,4 @@
-//! Twelve guard codec RITs through public guard_install/read_guard_config and real persisted bytes.
+//! Twelve guard codec RITs through public guard_install_chained/read_guard_config and real persisted bytes.
 //! Land -> Oplog JSON strings; the private parser/encoder are neither copied nor included.
 use gitio::Git;
 use land::{GuardError, LandRefs};
@@ -32,13 +32,13 @@ impl Guard {
 
 #[test]
 fn rit_guard_config_plain_names_have_the_literal_key_order_and_one_final_newline() {
-    let f = Guard::new(); land::guard_install(&f.git, &main_refs()).unwrap();
+    let f = Guard::new(); land::guard_install_chained(&f.git, &main_refs(), None).unwrap();
     assert_eq!(fs::read(&f.path).unwrap(), b"{\"origin_branch\":\"main\",\"integration_branch\":\"integration\",\"remote\":\"origin\"}\n");
 }
 
 #[test]
 fn rit_guard_config_names_needing_escapes_stay_on_one_line() {
-    let f = Guard::new(); land::guard_install(&f.git, &refs("ma\"in", "integ\\ration", "or\nigin")).unwrap();
+    let f = Guard::new(); land::guard_install_chained(&f.git, &refs("ma\"in", "integ\\ration", "or\nigin"), None).unwrap();
     assert_eq!(fs::read(&f.path).unwrap(), b"{\"origin_branch\":\"ma\\\"in\",\"integration_branch\":\"integ\\\\ration\",\"remote\":\"or\\nigin\"}\n");
 }
 
@@ -49,7 +49,7 @@ fn rit_guard_config_round_trip_over_many_names() {
         "\u{8}\u{c}", "\u{7f}", "café", "分支", "emoji 🦘", "/ slash", "{\"key\":\"x\"}", "  spaced  "];
     for (i, a) in names.iter().enumerate() {
         let original = refs(a, names[(i + 3) % names.len()], names[(i + 7) % names.len()]);
-        land::guard_install(&f.git, &original).unwrap(); assert_eq!(f.read(), original);
+        land::guard_install_chained(&f.git, &original, None).unwrap(); assert_eq!(f.read(), original);
     }
 }
 

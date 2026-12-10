@@ -1,6 +1,6 @@
 //! read_zone_commits: a zone's commits after its base, each with its Wuji-Request and whether it is a merge.
 //! No unit test: it runs git; taken_commits_tests and decide_order_tests cover what is decided from its answer.
-//! Covered by tests/squash_part_zit through squash_part_with_commit_hooks: every case reads the zone here, and
+//! Covered by tests/squash_part_zit through squash_part_with_commit_hooks_settling: every case reads the zone here, and
 //! refusal_cases.rs merge_in_zone_is_refused_without_writes reads a merge.
 
 use crate::squash::{read_wuji_request, SquashError};

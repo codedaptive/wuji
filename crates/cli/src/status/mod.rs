@@ -1,8 +1,9 @@
 //! `ccwuji status`: the state it reports, the reads that fill it, the decisions it makes from that state,
 //! its report, the git reads its savings are counted against, the next step it would give a verb that ends with
-//! nothing to do, and its runner, for request folders and attempt folders.
+//! nothing to do, and its runner, for request folders and attempt folders, and its report in a zone folder
+//! (zone_status_report).
 
-mod attempt_next;
+mod attempt_status_next;
 mod attempt_status_report;
 mod base_status;
 mod branch_reads;
@@ -27,6 +28,7 @@ mod read_stalled_move;
 mod read_status;
 mod read_tips;
 mod recovered_records;
+mod ref_tip;
 mod saved_state_report;
 mod run_status;
 mod status_fields;
@@ -39,9 +41,10 @@ mod status_queries;
 mod status_report;
 mod status_state;
 mod with_base_status;
+mod zone_status_report;
 
 #[cfg(test)]
-mod attempt_next_tests;
+mod attempt_status_next_tests;
 #[cfg(test)]
 mod attempt_status_report_tests;
 #[cfg(test)]
@@ -73,6 +76,8 @@ mod saved_state_report_tests;
 #[cfg(test)]
 mod status_fields_tests;
 #[cfg(test)]
+mod status_lines_keep_tests;
+#[cfg(test)]
 mod status_lines_tests;
 #[cfg(test)]
 mod status_next_tests;
@@ -86,8 +91,10 @@ mod status_queries_tests;
 mod status_report_tests;
 #[cfg(test)]
 mod with_base_status_tests;
+#[cfg(test)]
+mod zone_status_report_tests;
 
-pub(crate) use attempt_next::attempt_next;
+pub(crate) use attempt_status_next::attempt_status_next;
 pub(crate) use attempt_status_report::attempt_status_report;
 pub(crate) use base_status::BaseStatus;
 pub(crate) use branch_reads::BranchReads;
@@ -112,6 +119,7 @@ pub(crate) use read_stalled_move::read_stalled_move;
 pub(crate) use read_status::read_status;
 pub(crate) use read_tips::read_tips;
 pub(crate) use recovered_records::recovered_records;
+pub(crate) use ref_tip::ref_tip;
 pub(crate) use saved_state_report::saved_state_report;
 pub(crate) use run_status::run_status;
 pub(crate) use status_fields::status_fields;
@@ -123,3 +131,4 @@ pub(crate) use status_queries::status_queries;
 pub(crate) use status_report::status_report;
 pub(crate) use status_state::StatusState;
 pub(crate) use with_base_status::with_base_status;
+pub(crate) use zone_status_report::zone_status_report;

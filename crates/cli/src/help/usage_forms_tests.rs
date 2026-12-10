@@ -1,6 +1,6 @@
 //! usage_forms: a verb's usage one line per form of its "( a | b )" group, unchanged without one; --version's
 //! line; nothing for an unknown name.
-//! Unit test: args/find_verb, the verb table and split_usage_forms are pure and used directly.
+//! Unit test: args/find_verb, the verb table and args/split_usage_forms are pure and used directly.
 
 use super::usage_forms;
 
@@ -12,7 +12,7 @@ fn folder_has_ten_forms() {
             "ccwuji folder zone <zone> <path> [--start <commit>] --actor <name> [--key <operation key>] [--json]",
             "ccwuji folder request <zone> <request> <path> --paths <path>... [--with <zone>|<zone>/<request>]... \
              --actor <name> [--key <operation key>] [--json]",
-            "ccwuji folder remove <path> --actor <name> [--key <operation key>] [--json]",
+            "ccwuji folder remove <path> [--drop] --actor <name> [--key <operation key>] [--json]",
             "ccwuji folder attempts <n> <dir> --actor <name> [--key <operation key>] [--json]",
             "ccwuji folder keep <k> --actor <name> [--key <operation key>] [--json]",
             "ccwuji folder drop --actor <name> [--key <operation key>] [--json]",
@@ -52,6 +52,17 @@ fn guard_hook_has_two_forms_with_nothing_after() {
     assert_eq!(
         usage_forms("guard-hook"),
         vec!["ccwuji guard-hook reference-transaction <state>", "ccwuji guard-hook pre-push <remote> <url>"]
+    );
+}
+
+#[test]
+fn resolve_has_its_request_and_zone_folder_forms() {
+    assert_eq!(
+        usage_forms("resolve"),
+        vec![
+            "ccwuji resolve [--key <operation key>] [--json]",
+            "ccwuji resolve --actor <name> [--key <operation key>] [--json]",
+        ]
     );
 }
 
