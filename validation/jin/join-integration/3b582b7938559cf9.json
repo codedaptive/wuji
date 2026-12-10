@@ -57,16 +57,16 @@
     "level": "integration"
   },
   "code": {
-    "after": "6957332c62a578440c5e795c3753737307aa972a39a07bf0ecfb4fdd4b020504",
-    "before": "6957332c62a578440c5e795c3753737307aa972a39a07bf0ecfb4fdd4b020504",
+    "after": "fe028c35092e4ec5166b5683e2e3cfacea557857e7afaf92be30a6d5a48026ec",
+    "before": "fe028c35092e4ec5166b5683e2e3cfacea557857e7afaf92be30a6d5a48026ec",
     "clean": true,
-    "commit": "a25ea211b354871c058954e1e5f6514fda4d5b9e",
+    "commit": "87905eee65eed9e463c7ebd656c0d59c093eace6",
     "cover": "package",
     "files": {
       ".gitattributes": "bc119c1363e341913f66a5eb3029f8a8196e1ca4455daaf8aec92dc5d3836961",
       ".gitignore": "44fc927c9005ee6fdb01d5810d6703d2398b9af06b06814d204cc9483c6d2e64",
       "Cargo.lock": "650ef634812f4d7bccdbefda7227871b589d615d40543c30336e984da96ca7f0",
-      "Cargo.toml": "6ba7de5cab6fd0a8690cb3f8a501224039f7aaa531bea14d4c15ea82ecc425c5",
+      "Cargo.toml": "84dc188e06d9ca272746725c4a319a284b1e31cf45277e89ab43c2a2c629640c",
       "LICENSE": "1d9affa4c6961df2353c4fe036bd66b1cd84640b4b21a252be91520d0fb91b64",
       "Makefile": "cd619e699d96ebfdaa0a6a949e2834f3ddd803bbfcd0ef0ec9e56dfa41d3e9fc",
       "crates/gitio/Cargo.toml": "2ae9006453d1427e90d63fc8bd1e7b34a76a475f7a697e52d5c36bc5d6e57668",
@@ -714,7 +714,7 @@
       "crates/oplog/src/change_id/change_id_from_bytes_tests.rs": "0c2dd152b5d95904dcc9f5df5da9c4f83a7a4f63f25485c8508ad06558c5c70c",
       "crates/oplog/src/change_id/change_id_parse.rs": "34e452776bba9bfcdb65c671c06dc5e09c70e7ab8ce5fe8512b9dbd3202e5c8b",
       "crates/oplog/src/change_id/change_id_parse_tests.rs": "bbe79e9c715ff73a8280a972c07ab227af58adb845bdd4869e8a79cb499aec2b",
-      "crates/oplog/src/change_id/change_id_to_bytes.rs": "44baea1677471f03e444ddea53663a9a8b22eb3378543cfca3d798a0eb096037",
+      "crates/oplog/src/change_id/change_id_to_bytes.rs": "2852ff49662870e3841ca77197323981ef3d428308279a53f543118bcae1654a",
       "crates/oplog/src/change_id/change_id_to_bytes_tests.rs": "a4ea84417478a2fb08b3e84a8a458328ea605f9cd1c695ff8b311af848de4880",
       "crates/oplog/src/change_id/mod.rs": "2632f9fe6e1ff0da0bc92fa9e0067df4b7bbde96cb2e39596c341c677a981187",
       "crates/oplog/src/change_id/new_change_id.rs": "e4d6e018475fbf4b22870aeaeafa1da78d6801bb2855c3fdfea1805f863801a0",
@@ -1064,10 +1064,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "9837b7aeb83f0626",
+  "id": "3b582b7938559cf9",
   "log": {
-    "chars": 2659,
-    "hash": "620ffb00bcca02da852910223eed3b090aaf4a7a33476c47f60020ea9df42b52"
+    "chars": 3075,
+    "hash": "43108a168b3c6b5579e80911d589d6eb78407fa1d2f29ac3f36fbb3a9009ba3e"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -1076,11 +1076,8 @@
     "verdict": "proven"
   },
   "platform": "macos-arm64",
-  "replaces": [
-    "8bcd95f19635dcad"
-  ],
   "selection": "all",
-  "signature": "f61ccd4bec953dcfe9529551410b81c42a6a7848f8c5de9c2c8eca53a65e5728",
+  "signature": "27c7fd86052f0434aefcac9e21669cb31edc75e0858a95fa0ab5723a765bc80d",
   "tests": {
     "earlier_list": "85befbb9216dabd6",
     "failed": 0,
@@ -1095,11 +1092,11 @@
     ]
   },
   "time": {
-    "build_seconds": 0.53,
-    "cpu_seconds": 3.39,
+    "build_seconds": 2.94,
+    "cpu_seconds": 3.79,
     "load": null,
-    "started_ms": 1796919463669,
-    "wall_seconds": 13.761643083
+    "started_ms": 1796920563626,
+    "wall_seconds": 15.371442875
   },
   "tools": {
     "cargo": "1.100.1",
