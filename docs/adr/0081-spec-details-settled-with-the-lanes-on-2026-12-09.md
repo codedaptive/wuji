@@ -48,10 +48,11 @@
     cli answers each one as a request's resolve answers the error it wraps. Only the answers a zone has that a
     request lacks get lines of their own. Their next steps lead back to after-publish, which replays the zone again
     once its pause is gone.
-- **A next's words are quoted when they need it** (from ADR 0017: a next must be a step one can run). A next that
-  prints a path with a space, pasted, ran as two words. cli's own rule is taken once for every next: plain words
-  print as they always have, so no next changes for a path that needs no quotes, and any other word goes in single
-  quotes, which no shell expands. JSON stays raw, since a program reads it, not a shell. Windows doubles an embedded
+- **A word a next fills in is quoted when it needs it** (from ADR 0017: a next must be a step one can run). A next
+  that prints a path with a space, pasted, ran as two words. cli's own rule is taken once for every next, and it
+  covers the words a next fills in: each path, ref, id or name it puts in a command (SPEC-cli 01), not its fixed
+  text. Plain words print as they always have, so no next changes for a path that needs no quotes, and any other
+  such word goes in single quotes, which no shell expands. JSON stays raw, since a program reads it, not a shell. Windows doubles an embedded
   quote, as PowerShell does: cmd reads no single quotes, so no form serves every Windows shell, and Windows' own
   shell is the one written for. Only a path holding a single quote reads differently in Git for Windows' bash.
 - **cli's zone pause, four points settled from its build.**

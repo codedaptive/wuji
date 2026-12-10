@@ -124,7 +124,12 @@
 - Plain text: what happened, then where things stand; the last line is always `next: <one step>`.
 - A next that names a verb requiring `--actor` (Folder context, "Actor") prints it with `--actor <name>`, for the
   reader to fill in, so the step runs as written (as built). This spec writes such nexts without it, as `ccwuji
-  folder remove <path> --drop` (05) or `ccwuji resolve in <folder>` (03, 06), and the printed next adds it.
+  folder remove <path> --drop` (05), and the printed next adds it.
+- **A step that runs in another folder is reached by `cd`** (ADR 0085). An agent verb takes no folder argument
+  (Folder context), so a next never passes it one: a step that must run in a folder other than the one the reader
+  stands in is written `cd <folder>, then <step>`, as `cd <folder>, then ccwuji resolve --actor <name>` for a zone
+  paused in its folder (03, 04, 06). The folder is a word of that `cd`, quoted as the next point says. A step that
+  names its place in words and prints no path, as `ccwuji join in the request's folder`, stays prose.
 - **A word a next fills in is quoted when it needs it** (ADR 0081), so a pasted next runs as written whatever the
   path. That is every path, ref, id or name a printed next puts in a command, each path of a `<paths>` list a word of
   its own. A

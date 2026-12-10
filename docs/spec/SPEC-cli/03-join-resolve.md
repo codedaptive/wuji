@@ -8,7 +8,8 @@
    - A paused zone (06, ADR 0079): when the zone's folder holds a paused zone replay, join refuses under
      `join-<zone>` before join::join. Exit 3, `zone <zone> is paused in <folder>: after-publish left its replay onto
      origin conflicted`, then whether item 1 saved the work and that nothing was joined. Its owner is the zone's
-     coordinator, next `ccwuji resolve in <folder>, then ccwuji join`. Every form below refuses alike.
+     coordinator, next `cd <folder>, then ccwuji resolve --actor <name>, then cd <request folder>, then ccwuji
+     join` (01), where `<request folder>` is the folder join ran in. Every form below refuses alike.
    - Joined (fast-forward of the zone): `next: wait for the zone's tests`. A repeat answers the same. The zone's
      folder follows the zone branch to the new tip (06 "Zone folders follow their branch", ADR 0057).
    - Rebased (the zone had moved): the cli moves the folder (folders move_folder with join's old and new tips),

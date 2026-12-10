@@ -4,8 +4,8 @@
 - Scope: the last done op whose actor is this folder's `<zone>/<request>` and whose refs are all this
   request's own (`req/<zone>/<request>...`, `refs/wuji/snap/<zone>/<request>`). An op that moved the zone
   branch (a completed join) is not in scope: exit 3, saying the zone owns it and what to ask for. While the zone is
-  paused (06, ADR 0079), that answer is the zone-paused refusal instead (06), `nothing was undone`, next `ccwuji
-  resolve in <folder>` (as built): backing the join out waits on the zone's resolve.
+  paused (06, ADR 0079), that answer is the zone-paused refusal instead (06), `nothing was undone`, next `cd
+  <folder>, then ccwuji resolve --actor <name>` (01): backing the join out waits on the zone's resolve.
 - Before anything, a snapshot is taken, so the state being left can be restored (`ccwuji restore`, WO-cli-5).
 - oplog undo for that op; then the folder:
   - undo of a save: files untouched, index set to the restored HEAD (gitio set_index); the work shows as unsaved.
