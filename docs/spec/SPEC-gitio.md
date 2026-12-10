@@ -92,8 +92,12 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   URL password reaches such a GitError's `args` or `stderr`, with ccvcslib's one limit: a password that itself
   holds `://` is masked only after its last `://`, since no rule tells it apart from two URLs in one argument. Such
   a password is kept whole when it is written percent-encoded (`%3A%2F%2F`). On Windows the signal is never set, and a killed git's
-  exit code is `code`. GitError gains no field: no caller decides anything by the signal, and every caller already
-  shows the text.
+  exit code is `code`. GitError gains no field: every caller already shows the text. One caller decides by the
+  signal, cli's floor check (SPEC-cli 01), and it asks gitio rather than reading the text (ADR 0081):
+  `GitError::is_killed_by_signal(&self) -> bool` (as built) is true exactly when `code` is None, `args` are not
+  empty and `stderr` ends with `git <args joined by one space> was stopped by signal <n>` (`<n>` one or more ASCII
+  digits), as the whole of it or after `<message>; `. It reads only those fields and runs no git. On Windows it is
+  false, since no signal is set there.
 - **`Git` is the repository folder only.** `program` and `env` are gone. ccvcslib runs the first `git` file on the
   absolute entries of `PATH`, and keeps running that file while it exists, in every thread of the process (its
   `git_program.rs`). It takes no environment from its caller except the one operation label (q72, below). So a git
@@ -132,6 +136,11 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
     git's read-tree takes: a commit, an annotated tag or a tree. Those four questions refuse an id that is not a
     tree's, so gitio first peels the id to its tree with q59 (the id as base and from, no paths), then asks. An id
     that names no object, or a blob's, is a Git failure (ADR 0013).
+  - `tree_of(commit: &Oid) -> Result<Oid, GitError>` (as built) is that peel on its own: the tree of a commit, an
+    annotated tag or a tree id, and a Git failure for a blob's id or one that names no object. It reads only the
+    tree, never a message, author or committer, so a commit whose message or person lines are not UTF-8, which
+    `commit_info` (q39) refuses, still answers its tree. A gone folder's snapshot compare and a folderless
+    attempt's saved check read their trees with it (SPEC-folders WO-folders-5, WO-folders-6 and WO-folders-8).
   - `hooks_path_configured` (q47's `configured`, which land's guard check reads) answers `Some("")` for an empty
     `core.hooksPath`. q47 fails there, as git does ("The empty string is not a valid path"), and gitio reads that
     failure as the empty value, so the guard check refuses it as it refuses every value it does not pass (SPEC-land
@@ -255,6 +264,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 | write_blob, tree_of_files | 76 `write_blob`, 77 `tree_of_entries` |
 | tree_with_blobs | 46 `tree_entry`, 77 `tree_of_entries`, 59 `tree_with_paths` |
 | tree_entry_kind | 46 `tree_entry` (its kind) |
+| tree_of | 59 `tree_with_paths`, with no paths (the peel, above) |
 | commit_info, rev_list, first_parent_list | 39 `commit_details`, 40 `commits_between`, 41 `first_parent_line` |
 | merge_base, is_ancestor | 42 `merge_base`, 43 `is_ancestor` |
 | patch_id | 44 `change_identity` |

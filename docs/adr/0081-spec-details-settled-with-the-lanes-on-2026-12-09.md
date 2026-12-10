@@ -2,11 +2,15 @@
 
 - Date: 2026-12-09
 - Decided by: Designer-Wuji, 2026-12-09, from the folders, land and cli lanes' picks while building ADR 0074 and
-  ADR 0079, with the orchestrator's correction on the held folder's next step. Bob is away; each detail stays inside
-  his rulings for those two ADRs and adds no capability.
+  ADR 0079, with the orchestrator's correction on the held folder's next step, and from the join and gitio lanes'
+  picks on the fixes Kong asked for. Bob is away; each detail stays inside his rulings for ADRs 0074, 0077 and 0079
+  and adds no capability.
 - Spec changed: SPEC-folders WO-folders-8 (sweep_refs' `held`); SPEC-cli 05 (sweep's held line); SPEC-land 05 (the
   zone pause and its resolve, its public reader); SPEC-cli 03 (the zone resolve's errors); SPEC-cli 01 to 06
-  (cli's zone pause as built, and the four points below); SPEC-join WO-join-3 (tree_refusal exported).
+  (cli's zone pause as built, and the four points below); SPEC-join WO-join-3 (tree_refusal exported) and WO-join-5
+  (RecordedStateCorrupt's text, the restore pre-check); SPEC-gitio (`tree_of`, `is_killed_by_signal`); SPEC-folders
+  WO-folders-5, 6 and 8 (trees compared through `tree_of`); SPEC-cli 01 (the floor asks gitio) and 04 (the
+  pre-check's refusal).
 
 ## Why
 - **A gone folder whose commit gitio cannot read is held, not swept and not a failed sweep** (refines ADR 0074).
@@ -18,6 +22,11 @@
     until Wuji reads such commits. That question waits on Bob with the other non-UTF-8 commit items.
   - A gone, joined folder with no snapshot ref reads no tip, so no such refusal can hold it. Nothing is there to
     keep and its branch is joined, so it is torn down as before.
+  - Later the same day gitio gained `tree_of`, which reads a commit's tree and nothing else. The compare reads its
+    trees with it, as does cli's check of a folderless attempt, so a commit that is not UTF-8 no longer holds a
+    folder or fails a keep or drop: a comparison needs only the trees. A folder is now held only when git cannot read a
+    tree at all, such as a missing object. The other non-UTF-8 commit items, a message replayed or shown, still
+    wait on Bob.
 - **A gone, unjoined folder whose snapshot differs is refused as unsaved, not as unjoined** (refines ADR 0074).
   The differing snapshot is checked before the join, so the answer points to `--drop`, which keeps both the branch
   and the snapshot. A gone folder cannot join, so "join first" would be a next step nobody can take.
@@ -60,3 +69,11 @@
     layout is not a pause, and a resolve must not act on it.
   - The decoder's error stays a String: cli prints it and decides nothing by it.
   - HeldFolder gains a reader, not a field, so sweep's answer and JSON are unchanged.
+  - The floor check's test for a killed git is gitio's too. cli had parsed ccvcslib's signal tail itself; gitio
+    now answers it with `GitError::is_killed_by_signal`, a method like `is_unavailable`, so GitError still gains no
+    field.
+- **Undo refuses an unreadable record before anything moves** (refines ADR 0077). A resolve's op records the paused
+  join's state and the remembered resolutions it wrote. Either may fail to decode, and either way undo cannot put
+  that resolve back, so one refusal serves both, RecordedStateCorrupt, with a text that names no cause. join's
+  pre-check decodes every recorded value, so cli refuses before its snapshot and op. A new variant would only widen
+  every match on join's error for an answer cli gives alike.

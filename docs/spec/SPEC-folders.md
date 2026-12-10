@@ -182,7 +182,8 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
     folder's snapshot (snapshot_folder, its own op, under the same lock) just before, so that commit holds the
     folder's files. A snapshot's first parent is the HEAD it was taken on, which a later move of the branch leaves
     behind, so the branch tip is kept by its own ref.
-  - `snapshot` too when the folder is gone and its snapshot ref's tree differs from the branch tip's tree (ADR 0072).
+  - `snapshot` too when the folder is gone and its snapshot ref's tree differs from the branch tip's tree (ADR 0072),
+    both read as remove reads them (WO-folders-8).
     A gone folder has no files and no saved state to read, but its last snapshot can hold work that never reached
     the branch, since a snapshot saves to a hidden ref. A gone folder with no snapshot ref keeps none, and nor does
     one whose snapshot's tree equals the branch tip's, since the branch then holds all the snapshot does.
@@ -259,7 +260,8 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   every attempt. Any unsaved: refused before anything is touched, naming it. Otherwise the attempt worktrees are
   set aside (WO-folders-8; no force), then one op deletes every try branch; the request branch does not move.
 - An attempt with a try branch and no folder: the caller passes it saved only when its trysnap ref exists
-  and that ref's tree equals the try tip's tree; otherwise it is refused, naming it, next step: make its folder
+  and that ref's tree equals the try tip's tree, each read with gitio's `tree_of` (SPEC-gitio), so a commit that
+  is not UTF-8 compares as any other; otherwise it is refused, naming it, next step: make its folder
   again on its try branch and `ccwuji save` there.
 - An orphan attempt folder (its try branch gone; HEAD unborn, so git refuses a no-force remove):
   `remake_orphans(request)`, under the same lock and recover: for each orphan of the request, with T its trysnap
@@ -331,7 +333,9 @@ torn down are separate questions. Only the second removes anything, and only on 
 - **remove** (WO-folders-5). Present: as before. Gone: no files remain to check, but the last snapshot may hold work
   the branch lacks (ADR 0074). When the snapshot ref exists and its tree differs from the branch tip's tree, remove
   refuses with NotRemovedUnsaved (no refused files, no new variant, so cli's matches stand), nothing changed; the
-  drop keeps that snapshot (WO-folders-5 "Drop"). Otherwise the record and the lock file are found at the entry's
+  drop keeps that snapshot (WO-folders-5 "Drop"). Both trees are read with gitio's `tree_of` (SPEC-gitio), which
+  reads no message, author or committer, so a commit that is not UTF-8 compares as any other; the drop and
+  sweep_refs compare the same way. Otherwise the record and the lock file are found at the entry's
   `admin_dir` (SPEC-gitio worktree_list), since the folder cannot be asked; the branch must be joined as for a
   present folder, and then the teardown below runs.
   Unreachable: refused (FolderUnreachable, naming the folder and why), nothing changed.
@@ -344,11 +348,12 @@ torn down are separate questions. Only the second removes anything, and only on 
   answered by name with its why, and nothing of it is touched. A Gone, joined folder whose snapshot ref's tree
   differs from its branch tip's is not counted free, as remove refuses it (ADR 0074): its entry, branch and snapshot
   ref stay, and it is answered by name in SweptRefs' `held` [{path, why}], an added field, with why `its last
-  snapshot holds work its branch lacks`. A gone, joined folder whose snapshot ref, or the branch tip read to compare
-  with it, gitio refuses to read (a commit whose author, committer or message is not UTF-8) is held alike, with
-  gitio's refusal as its why (ADR 0081). The sweep goes on with the rest. `HeldFolder::reason(&self) -> HeldReason`
+  snapshot holds work its branch lacks`. The trees are read with gitio's `tree_of`, as remove reads them, so a
+  commit that is not UTF-8 compares as any other. A gone, joined folder whose snapshot ref's tree, or the branch
+  tip's read to compare with it, git cannot read (a missing or broken object) is held alike, with gitio's error as
+  its why (ADR 0081). The sweep goes on with the rest. `HeldFolder::reason(&self) -> HeldReason`
   (as built) tells the two apart without a caller matching the text: `HeldReason` is `SnapshotHoldsWork`, or
-  `Unreadable(String)` carrying gitio's refusal. It is read from `why`, which folders writes from the same text, so
+  `Unreadable(String)` carrying gitio's error. It is read from `why`, which folders writes from the same text, so
   `held` keeps its fields and its JSON [{path, why}]. A folder with no snapshot ref reads no tip:
   there is nothing to keep, its branch is joined, and it is torn down as before.
 - **Which folder.** A gone folder cannot answer for its repository, so the caller's git is the store of the
