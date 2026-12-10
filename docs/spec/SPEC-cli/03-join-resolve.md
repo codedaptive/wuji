@@ -57,6 +57,20 @@
    plain rebase, whether join's or resolve's, finishes the record's `base` rewrite first, as finish_pending_move
    already does for a joined partner request. The new base is the one the rebase op recorded, read through join's
    reader. An undo of such a rebase puts the recorded old base back.
+   A move whose folder's index already holds the new tip's tree is finished, the rule status reads for a stalled
+   move (stalled while the index holds the old tip's tree or the op's folder_tree, never the new tip's). The verb
+   that finds it rewrites the record's base as above, then takes no snapshot and moves nothing, so no verb repeats
+   a finished move, which git could refuse over a file that appeared since (as built). An unmerged
+   index is not finished: move_folder answers it. A git failure reading the index or the new tip is a failure of
+   that verb (exit 5).
+   A refused move leaves the folder's index at the move's old tip, whichever verb ran it. When move_folder refuses
+   for edits in the way (MoveRefused), on the move after resolve's rebase (below) or on a pending move that join,
+   save, resolve, absorb, release or undo finishes, the cli sets the index back to the old tip's tree with gitio
+   set_index, the files untouched. move_folder's second try may have set it to the op's folder_tree, a tree the
+   branch never held; at the old tip, status reads the move as stalled and the next verb finishes it, a resolve's
+   from the op's folder_tree. When that set_index fails, the answer keeps its exit and next and gains one last
+   line, `its index could not be set back to <old>: <why>; it stands at the resolved tree <folder_tree>`, or `it
+   stands as the move left it` when the move had no folder_tree (as cli builds it).
    An absorb's move (02, ADR 0049) is one more kind the detector knows: the last mover an `absorb` op, or an undo
    of one. Either is finished by gitio set_index to the tip the op left the branch at, never by move_folder, since
    an absorb never touches the files; the record's base is not rewritten. It is finished only while the folder's
@@ -84,6 +98,8 @@
   the join op's `values` and passes it the same way.
 - The move refused over an edit outside the resolved files (a path the zone changed): exit 3, the paths and the
   snapshot ref that holds them, `next: put those files back to the folder's version, then ccwuji join`.
+  The request branch (HEAD) stays at the rebased tip, the record rewritten, and the folder's index goes back to the
+  old tip as item 3 says of every refused move; the next join finishes the move.
 - A set member's resolve: when the resolve leaves the set's merge (the request now sits on the zone
   tip without the partners' content), the answer says so (JSON `left_partners`), the record is rewritten to {zone
   tip, no partners}, and next is `ccwuji join`.

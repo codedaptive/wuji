@@ -10,7 +10,8 @@
   (cli's zone pause as built, and the four points below); SPEC-join WO-join-3 (tree_refusal exported) and WO-join-5
   (RecordedStateCorrupt's text, the restore pre-check); SPEC-gitio (`tree_of`, `is_killed_by_signal`); SPEC-folders
   WO-folders-5, 6 and 8 (trees compared through `tree_of`); SPEC-cli 01 (the floor asks gitio; a next's quoting)
-  and 04 (the pre-check's refusal); SPEC-platforms (On Windows 12).
+  and 04 (the pre-check's refusal); SPEC-platforms (On Windows 12); SPEC-folders WO-folders-6 and SPEC-cli 05
+  keep and drop (an unsaved attempt's next).
 
 ## Why
 - **A gone folder whose commit gitio cannot read is held, not swept and not a failed sweep** (refines ADR 0074).
@@ -88,3 +89,14 @@
     again forever. "Change the files, save, join", as for a resolve recorded before the paused join was, would
     work around a value nothing in Wuji should ever write, and nobody who can look into it would hear of it. The
     coordinator decides whether the op must still be undone.
+- **A try branch with no folder that keep or drop refuses as unsaved gets a next one can run** (from ADR 0017).
+  The old next, "make its folder again on its try branch and ccwuji save there", named a step no Wuji verb takes:
+  `folder attempts` makes new attempts from the request's tip, and a worktree made by hand has no Wuji record, so
+  `ccwuji save` is refused there. "Repeat once saved" can never come true for an attempt whose files are gone, and
+  `ccwuji folder drop` refuses the same attempts, so it is no way out either. Renaming the branch is a step git
+  takes as it stands: it keeps every commit the attempt made and takes the attempt out of keep's and drop's reach.
+  Its trysnap ref stays as a dropped attempt's does. An attempt folder keeps cli's next as built, since its agent
+  can still save it.
+  - The rule that refuses such an attempt is unchanged: it refuses one whose try tip holds no work beyond the
+    request's tip and that never took a snapshot, even though keep and drop keep every trysnap ref and log every try
+    tip they delete. Whether a folderless attempt should be refused at all waits on Bob.

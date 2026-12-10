@@ -261,8 +261,10 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   set aside (WO-folders-8; no force), then one op deletes every try branch; the request branch does not move.
 - An attempt with a try branch and no folder: the caller passes it saved only when its trysnap ref exists
   and that ref's tree equals the try tip's tree, each read with gitio's `tree_of` (SPEC-gitio), so a commit that
-  is not UTF-8 compares as any other; otherwise it is refused, naming it, next step: make its folder
-  again on its try branch and `ccwuji save` there.
+  is not UTF-8 compares as any other; otherwise it is refused (AttemptsUnsaved), which names an attempt with a
+  folder by the folder's path and one with none by its try branch's full name (as built). The next step is the
+  caller's (SPEC-cli 05 keep and drop): no Wuji verb makes a folder again on an existing try branch, and a
+  worktree made by hand has no Wuji record, so `ccwuji save` is refused there (ADR 0081).
 - An orphan attempt folder (its try branch gone; HEAD unborn, so git refuses a no-force remove):
   `remake_orphans(request)`, under the same lock and recover: for each orphan of the request, with T its trysnap
   commit and P T's first parent, R = commit_tree(T's tree, [P]), message `<request>: attempt <k> re-made from its
