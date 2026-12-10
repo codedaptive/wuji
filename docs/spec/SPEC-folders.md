@@ -140,7 +140,8 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   completed move would put the index back to t under files already at `new`, and git refuses). None: as above. A
   repeat at any point finishes once: an index already at `new` makes the plain move a no-op, and a kill after
   set_index is finished by the plain move or the fallback. A local edit on a path the zone changed is refused both
-  times: MoveRefused with the paths, the index at t.
+  times: MoveRefused with the paths, the index at t. The caller then sets the index back to `old` (SPEC-cli 03
+  item 3), since t is a tree the branch never held. With None, git's refused move leaves the index as it was.
 - Used by join's rebase, by resolve and after a publish.
 
 ## WO-folders-5: remove, disk, sweeps
@@ -259,12 +260,12 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
 - `drop_attempts_set_aside(request, saved)`, for a set nobody keeps: the same lock, recover and `saved` rule, for
   every attempt. Any unsaved: refused before anything is touched, naming it. Otherwise the attempt worktrees are
   set aside (WO-folders-8; no force), then one op deletes every try branch; the request branch does not move.
-- An attempt with a try branch and no folder: the caller passes it saved only when its trysnap ref exists
-  and that ref's tree equals the try tip's tree, each read with gitio's `tree_of` (SPEC-gitio), so a commit that
-  is not UTF-8 compares as any other; otherwise it is refused (AttemptsUnsaved), which names an attempt with a
-  folder by the folder's path and one with none by its try branch's full name (as built). The next step is the
-  caller's (SPEC-cli 05 keep and drop): no Wuji verb makes a folder again on an existing try branch, and a
-  worktree made by hand has no Wuji record, so `ccwuji save` is refused there (ADR 0081).
+- An attempt with a try branch and no folder is no refusal (ADR 0084): the caller passes it saved, with or
+  without a trysnap ref and whatever that ref's tree. Its files are already gone, so nothing unsaved is left to
+  lose. keep_set_aside and drop_attempts_set_aside treat it as any dropped attempt. Their op deletes its try
+  branch, recording the tip it deletes, and its trysnap ref, when it has one, stays until the request closes
+  (below). So only an attempt folder can be unsaved, and AttemptsUnsaved names each by its path. The next step
+  is the caller's (SPEC-cli 05 keep and drop).
 - An orphan attempt folder (its try branch gone; HEAD unborn, so git refuses a no-force remove):
   `remake_orphans(request)`, under the same lock and recover: for each orphan of the request, with T its trysnap
   commit and P T's first parent, R = commit_tree(T's tree, [P]), message `<request>: attempt <k> re-made from its

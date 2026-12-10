@@ -39,7 +39,7 @@ kept.
 ## ccwuji save "<sentence>"
 - First, a pending folder move (a join-rebase's, an undo's, an absorb's or a keep's) is finished, as join does; a refused
   move refuses the save: exit 3, the paths in the way and the next step, nothing committed (the work is in the
-  snapshot ref).
+  snapshot ref), the folder's index as 03 item 3 says of a refused move.
 - With a formatter configured: snapshot_folder_formatted (the config's formatter and timeout), then
   save_from_snapshot from that snapshot. With none: snapshot save, which takes its own snapshot.
 - The sentence is one non-blank line; otherwise exit 3 with the rule.

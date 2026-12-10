@@ -99,15 +99,19 @@
   can still save it.
   - The rule that refuses such an attempt is unchanged: it refuses one whose try tip holds no work beyond the
     request's tip and that never took a snapshot, even though keep and drop keep every trysnap ref and log every try
-    tip they delete. Whether a folderless attempt should be refused at all waits on Bob.
+    tip they delete. Whether a folderless attempt should be refused at all went to Bob. He said no the same day
+    (ADR 0084), so this next lasts only until that is built.
 - **A landing on a resolution, as land built it** (refines ADR 0083). cli builds BatchMember and Culprit with struct
   literals, so a new field would break cli. Land therefore keeps both types and names the resolution through
   two new readers: read_landing_resolutions for the batch, and culprit_resolution for a culprit. cli's land line
   drops the resolved files, since no land answer carries them. The lead's open points were settled so:
-  - A folder or gitlink in the resolution at a conflicted path is a Git error. As built, land read those entries
-    after it wrote the landing state. A repeat then resumed into the same error until a back-out, against every
-    landing refusal's "nothing written". So the read moves before the state. A landing takes no gitlink
-    resolution; join's resolve does, so that conflict goes back to the zone.
+  - A gitlink in the resolution at a conflicted path is a Git error. As built, land read those entries after it
+    wrote the landing state. A repeat then resumed into the same error until a back-out, against every landing
+    refusal's "nothing written". So the read moves before the state. A landing takes no gitlink resolution; join's
+    resolve does, so that conflict goes back to the zone.
+  - A folder there is OutsideConflicts, because the outside check runs first. Its files lie outside the
+    conflicted files, and that refusal gives its maker exit 3 and a step to take. A Git error would give only a
+    failure whose repeat fails again. land had first built the entry read before the outside check.
   - A `resolution` value that is not a commit id is an error, not None. Wuji wrote it, and Wuji does not read a
     record it cannot read back as absent: the landing state's Corrupt and join's RecordedStateCorrupt do the same.
     None would tell bisect's reader the landing was plain. The error names the op and the commit it landed, so
@@ -118,3 +122,10 @@
     - The answers that land nothing carry the paths the merge settled, as plain land's Conflicted does.
     - The lossy write of a path that is not UTF-8 is never reached, because gitio's merge_tree refuses such a
       path first.
+- **A refused folder move resets the index only when the move had a resolved tree.** move_folder's fallback sets
+  the index to the resolve's folder_tree before its second try, and a refusal then leaves the index at a tree the
+  branch never held. So the cli puts it back at the old tip, where status and the next verb find the move. A plain
+  move has no fallback: git refuses its two-tree move with the index as it was. Resetting that index changes nothing
+  the next verb needs, and only unstages what the agent had staged, so staging that differs from the files would be
+  lost. cli first built the reset for every refused move; its change review found this cost, and the reset narrowed
+  to the folder_tree case.

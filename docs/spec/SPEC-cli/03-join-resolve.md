@@ -63,14 +63,17 @@
    a finished move, which git could refuse over a file that appeared since (as built). An unmerged
    index is not finished: move_folder answers it. A git failure reading the index or the new tip is a failure of
    that verb (exit 5).
-   A refused move leaves the folder's index at the move's old tip, whichever verb ran it. When move_folder refuses
-   for edits in the way (MoveRefused), on the move after resolve's rebase (below) or on a pending move that join,
-   save, resolve, absorb, release or undo finishes, the cli sets the index back to the old tip's tree with gitio
-   set_index, the files untouched. move_folder's second try may have set it to the op's folder_tree, a tree the
-   branch never held; at the old tip, status reads the move as stalled and the next verb finishes it, a resolve's
-   from the op's folder_tree. When that set_index fails, the answer keeps its exit and next and gains one last
-   line, `its index could not be set back to <old>: <why>; it stands at the resolved tree <folder_tree>`, or `it
-   stands as the move left it` when the move had no folder_tree (as cli builds it).
+   A refused move leaves the folder's index at the move's old tip, whichever verb ran it.
+   - A move with a folder_tree is the move after resolve's rebase (below), or a pending one whose op recorded a
+     folder_tree. move_folder's second try sets the index to that tree, which the branch never held. So when
+     move_folder refuses it for edits in the way (MoveRefused), the cli sets the index back to the old tip's tree
+     with gitio set_index, the files untouched. That holds whichever verb ran it: resolve's own move, or join,
+     save, resolve, absorb, release or undo finishing a pending one. When that set_index fails, the answer keeps
+     its exit and next and gains one last line, `its index could not be set back to <old>: <why>; it stands at the
+     resolved tree <folder_tree>`.
+   - A move with no folder_tree is left as git leaves it. git's two-tree move refuses with the index as it was: at
+     the old tip, with whatever the agent had staged, so a reset would only unstage that (ADR 0081).
+   - Either way the next verb finishes the move, a resolve's from the op's folder_tree.
    An absorb's move (02, ADR 0049) is one more kind the detector knows: the last mover an `absorb` op, or an undo
    of one. Either is finished by gitio set_index to the tip the op left the branch at, never by move_folder, since
    an absorb never touches the files; the record's base is not rewritten. It is finished only while the folder's

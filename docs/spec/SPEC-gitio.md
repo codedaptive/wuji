@@ -139,8 +139,8 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   - `tree_of(commit: &Oid) -> Result<Oid, GitError>` (as built) is that peel on its own: the tree of a commit, an
     annotated tag or a tree id, and a Git failure for a blob's id or one that names no object. It reads only the
     tree, never a message, author or committer, so a commit whose message or person lines are not UTF-8, which
-    `commit_info` (q39) refuses, still answers its tree. A gone folder's snapshot compare and a folderless
-    attempt's saved check read their trees with it (SPEC-folders WO-folders-5, WO-folders-6 and WO-folders-8).
+    `commit_info` (q39) refuses, still answers its tree. A gone folder's snapshot compare reads its trees with it
+    (SPEC-folders WO-folders-5 and WO-folders-8). A folderless attempt is no longer compared (ADR 0084).
   - `hooks_path_configured` (q47's `configured`, which land's guard check reads) answers `Some("")` for an empty
     `core.hooksPath`. q47 fails there, as git does ("The empty string is not a valid path"), and gitio reads that
     failure as the empty value, so the guard check refuses it as it refuses every value it does not pass (SPEC-land

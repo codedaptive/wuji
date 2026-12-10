@@ -73,8 +73,10 @@ is the caller's rule (00-index).
     path where R differs from the conflicted merge's tree (gitio `changed_files`) must be one of F. Any other:
     OutsideConflicts naming each, nothing written but the objects merge-tree and the reads leave. F holds no path
     that is not UTF-8: gitio's merge_tree refuses one as a Git failure (SPEC-gitio) before any resolution is read.
-  - R holding a folder or a gitlink at a path of F (gitio tree_entry_typed's NotABlob) is LandError::Git, gitio's
-    error for it, refused before the landing state is written, so nothing is written but git objects. A landing
+  - The outside check comes first. A folder in R at a path of F holds files at paths below it, which are outside
+    F, so it is OutsideConflicts like any other change outside F: exit 3 in cli, with a next its maker can act on.
+    Only a gitlink at a path of F passes that check. It is LandError::Git, gitio tree_entry_typed's NotABlob
+    error, refused before the landing state is written, so nothing is written but git objects. A landing
     takes no gitlink resolution: that conflict goes back to the zone, where join's resolve takes one (SPEC-join
     WO-join-3).
   - Otherwise the landing merge commit is written as a clean merge's is, with tree R: parents [the commit landed

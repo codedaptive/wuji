@@ -15,7 +15,7 @@
   - undo of a rebase: folders move_folder back to the old tip, and the folder record's base is put back to the
     base it had before the rebase. Undo chooses its target first (a log read only);
     a refused target changes nothing. Then it finishes any pending folder move, as join does
-    (refused: exit 3, nothing undone), then acts. The target is the same in either order. A refusal or kill after the undo op
+    (refused: exit 3, nothing undone, the folder's index as 03 item 3 says of a refused move), then acts. The target is the same in either order. A refusal or kill after the undo op
     leaves a pending move the detector knows (the undo names the join-rebase it reversed): status reports it
     with next `ccwuji undo`; undo, join, resolve and save finish it first.
   - undo of a resolve step: the paused join's state restored with the refs, and the remembered resolutions that
