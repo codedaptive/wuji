@@ -14,7 +14,7 @@ fn after_publish_reports_and_preserves_a_paused_zone() {
     field(item, "zone", Value::Text("b".into()));
     field(item, "folder", Value::Text(w.b.display().to_string()));
     field(item, "commit", Value::Text(tip.to_string()));
-    assert_eq!(report.text("next"), format!("ccwuji resolve --actor <name> in {}", w.b.display()));
+    assert_eq!(report.text("next"), format!("cd {}, then ccwuji resolve --actor <name>", w.b.display()));
     let before = fs::read(&pause).unwrap();
     let folder = w.folder_state(&w.b);
     let again = w.s.app(&["after-publish", "--move", "b"], 0, "after-published");
@@ -52,7 +52,7 @@ macro_rules! paused_verb {
             let refs = raw(&w.s.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]);
             let cwd = if $in_zone { &w.b } else { &w.s.f.git.repo };
             let report = w.s.run(cwd, $words, 3, "zone-paused");
-            assert_eq!(report.text("next"), format!("ccwuji resolve --actor <name> in {}", w.b.display()));
+            assert_eq!(report.text("next"), format!("cd {}, then ccwuji resolve --actor <name>", w.b.display()));
             assert_eq!(w.tip("b"), tip);
             assert_eq!(raw(&w.s.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]), refs);
             assert_eq!(fs::read(pause).unwrap(), before);
@@ -74,7 +74,7 @@ fn restore_refuses_paused_zone() {
     let before = fs::read(&pause).unwrap();
     let refs = raw(&w.s.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]);
     let report = w.s.app(&["restore", &op, "refs/heads/zone/b"], 3, "zone-paused");
-    assert_eq!(report.text("next"), format!("ccwuji resolve --actor <name> in {}", w.b.display()));
+    assert_eq!(report.text("next"), format!("cd {}, then ccwuji resolve --actor <name>", w.b.display()));
     assert_eq!(w.tip("b"), tip);
     assert_eq!(raw(&w.s.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]), refs);
     assert_eq!(fs::read(pause).unwrap(), before);

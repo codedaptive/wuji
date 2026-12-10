@@ -1,8 +1,10 @@
-//! The JSON object of a path and why it was left, for the cli's set_aside_left and unreachable fields.
+//! The JSON object of a path and why it was left, for the set_aside_left fields of `ccwuji folder` remove, keep and
+//! drop (folder::with_set_aside_left) and the unreachable, held and set_aside_left fields of `ccwuji sweep`
+//! (sweep::sweep_report).
 
 use std::path::Path;
 
-use crate::report::OutValue;
+use super::OutValue;
 
 /// The object {path, why}: `path` displayed as text, then `why`.
 pub fn path_why_value(path: &Path, why: &str) -> OutValue {

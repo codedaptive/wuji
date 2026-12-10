@@ -53,12 +53,12 @@
 //! move, finished first by the next save, join, absorb, undo, resolve or folder release.
 
 use folders::{move_folder, FolderError};
-use gitio::{IndexTreeError, Oid};
+use gitio::IndexTreeError;
 use snapshot::{snapshot_folder, SnapshotError};
 
 use super::{
-    index_back_to_old_tip, move_refusal_report, moved_before, read_pending_move, rewrite_record_to, MoveCause,
-    PendingMove, RequestRun,
+    follow_index, index_back_to_old_tip, move_refusal_report, moved_before, read_pending_move, rewrite_record_to,
+    MoveCause, PendingMove, RequestRun,
 };
 use crate::report::{failure_report, Report};
 
@@ -130,21 +130,4 @@ fn moved_already(run: &RequestRun, verb: &str, pending: &PendingMove) -> Result<
         Err(IndexTreeError::Unmerged { .. }) => Ok(false),
         Err(IndexTreeError::Git(error)) => Err(fail(&error)),
     }
-}
-
-/// The folder's index set to the tree of `pending`'s new tip, only while it holds the old tip's tree: an index
-/// elsewhere (already moved, moved on by the agent, or unmerged) is left as it is, the rule status's move_stalled
-/// reads. The folder's files are untouched. A git failure is failure_report for `verb`.
-fn follow_index(run: &RequestRun, verb: &str, pending: &PendingMove) -> Result<(), Report> {
-    let fail = |error: &dyn std::fmt::Display| failure_report(verb, &error.to_string());
-    let tree = |tip: &Oid| run.git.commit_info(tip).map(|info| info.tree).map_err(|error| fail(&error));
-    let at_old = match run.git.index_tree(&run.folder.toplevel) {
-        Ok(index) => index == tree(&pending.old)?,
-        Err(IndexTreeError::Unmerged { .. }) => false,
-        Err(IndexTreeError::Git(error)) => return Err(fail(&error)),
-    };
-    if !at_old {
-        return Ok(());
-    }
-    run.git.set_index(&run.folder.toplevel, &tree(&pending.new)?).map_err(|error| fail(&error))
 }

@@ -7,7 +7,8 @@
 //! a pre-commit or commit-msg hook refused: hooked_commit_refusal_report for a Git::commit_with_hooks commit's
 //! HookedCommitRefusal; the receipt paths a merge answer settled (with_settled); and a next's fill-in words, marked
 //! in it (next_word, between NEXT_WORD_MARKS) and filled per form (fill_next_words): quoted for this platform's shell
-//! in plain (shell_word, through shell_word_for), raw in JSON.
+//! in plain (shell_word, through shell_word_for), raw in JSON; and the {path, why} object of a folder left behind
+//! (path_why_value).
 
 mod attempt_head_next;
 mod exit_code;
@@ -19,6 +20,7 @@ mod is_zero_oid;
 mod next_word;
 mod next_word_marks;
 mod out_value;
+mod path_why_value;
 mod prints_nothing;
 mod render_json;
 mod render_plain;
@@ -45,6 +47,8 @@ mod hooked_commit_refusal_report_tests;
 mod is_zero_oid_tests;
 #[cfg(test)]
 mod next_word_tests;
+#[cfg(test)]
+mod path_why_value_tests;
 #[cfg(test)]
 mod prints_nothing_tests;
 #[cfg(test)]
@@ -76,6 +80,7 @@ pub(crate) use is_zero_oid::is_zero_oid;
 pub(crate) use next_word::next_word;
 use next_word_marks::NEXT_WORD_MARKS;
 pub(crate) use out_value::OutValue;
+pub(crate) use path_why_value::path_why_value;
 pub(crate) use prints_nothing::prints_nothing;
 pub(crate) use render_json::render_json;
 pub(crate) use render_plain::render_plain;

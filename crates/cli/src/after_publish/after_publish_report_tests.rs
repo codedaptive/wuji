@@ -171,7 +171,7 @@ fn a_conflicted_zone_paused_at_the_tip_is_done_with_its_coordinator_and_the_reso
                 "brought the zone folder /work/zones/land to 9c1f3e2a7b6d5c4e3f2a1b0c9d8e7f6a5b4c3d2e",
             ]),
             owner: Some("the zone's coordinator".to_string()),
-            next: "ccwuji resolve --actor <name> in /work/zones/land".to_string(),
+            next: "cd /work/zones/land, then ccwuji resolve --actor <name>".to_string(),
             fields: vec![
                 texts("moved", &["cli"]),
                 texts("current", &[]),
@@ -330,7 +330,7 @@ fn every_part_that_applies_is_in_the_fixed_order_whatever_the_zones_order() {
     assert_eq!(
         report.next,
         format!(
-            "{IN_THE_WAY}; {UNMERGED}; {NO_ZONE_COMMIT}; {FAILED}; ccwuji resolve --actor <name> in /work/zones/cli; then repeat the \
+            "{IN_THE_WAY}; {UNMERGED}; {NO_ZONE_COMMIT}; {FAILED}; cd /work/zones/cli, then ccwuji resolve --actor <name>; then repeat the \
              same command: ccwuji after-publish cli --move land --move join --move oplog --move gitio --actor <name>"
         )
     );
@@ -428,7 +428,7 @@ fn a_zone_found_paused_or_a_refused_pause_sets_line_exit_owner_and_next() {
             found,
             ExitCode::Done,
             "after-published",
-            "ccwuji resolve --actor <name> in /work/zones/land",
+            "cd /work/zones/land, then ccwuji resolve --actor <name>",
             Some("zone land is paused in /work/zones/land: ccwuji resolve there first"),
         ),
         (

@@ -190,6 +190,17 @@ fn assert_ops_by_actor(records: &[OpRecord], out: &str) {
     }
 }
 
+fn assert_folderless_keep_recorded(fx: &Fixture) {
+    let records = oplog::read_valued_log(&fx.common).unwrap().records;
+    let done: Vec<_> = records.iter().filter(|r|
+        r.record.kind == "folder-keep" && r.record.phase == oplog::OpPhase::Done).collect();
+    assert_eq!(done.len(), 1);
+    assert!(done[0].record.moves.contains(&oplog::RefMove {
+        refname: "refs/heads/try/core/task/3".into(), old: Some(fx.request_tip.clone()),
+        new: Oid::parse(&"0".repeat(fx.request_tip.as_str().len())).unwrap(),
+    }));
+}
+
 #[test]
 fn keep_of_a_saved_attempt_moves_the_request_to_it_and_removes_the_attempts() {
     let fx = Fixture::new();
@@ -216,6 +227,7 @@ fn keep_over_a_folderless_attempt_with_no_snapshot_goes_ahead() {
     assert_eq!(member(&kept, "outcome"), "kept", "{out}");
     assert_harness_next(&member(&kept, "next"));
     fx.assert_kept_two(&out);
+    assert_folderless_keep_recorded(&fx);
     assert_eq!(fx.git.read_ref(&format!("{TRYSNAP_REF_PREFIX}core/task/3")).unwrap(), None, "{out}");
 }
 
@@ -238,6 +250,7 @@ fn keep_over_a_folderless_attempt_with_a_different_snapshot_tree_keeps_its_snaps
     assert_eq!(member(&kept, "outcome"), "kept", "{out}");
     assert_harness_next(&member(&kept, "next"));
     fx.assert_kept_two(&out);
+    assert_folderless_keep_recorded(&fx);
     let snapshot = fx.git.read_ref(&trysnap_ref).unwrap().map(|oid| oid.as_str().to_string());
     assert_eq!(snapshot, Some(trysnap), "{out}");
 }

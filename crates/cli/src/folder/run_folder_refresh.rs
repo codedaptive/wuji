@@ -6,14 +6,14 @@
 //! zone_merge_paths_tests cover its decisions. The integration test
 //! crates/cli/tests/folder_runs/run_folder_refresh_tests.rs covers it through the binary: a zone folder given relative
 //! to the cwd widened to the config's new paths and brought to the tip, then a repeat already-refreshed with nothing
-//! changed; a request folder and an attempt folder refused, next ccwuji join, nothing changed; an unstaged edit in the
-//! way and a staged change matching no zone commit each refuse the move, the work kept, the unstaged edit's next ending
-//! with the repeat; a plain directory and a plain git worktree each exit 3 not-a-folder; a zone folder whose zone the
-//! config no longer names exit 3 refused, next ccwuji init --replace with the zone; the join-<zone> lock held by a live
-//! pid exit 4 busy; each with the folder unchanged. run_folder_refresh_with_tests.rs covers --with: the folder on the
-//! merge and the plain refresh back, a merge recorded with the folder never moved onto it finished by the plain
-//! refresh, and a request partner exit 2. partner_receipts_tests.rs covers --with settling a receipt path to the side
-//! merged so far, the settled field and line, in JSON and text.
+//! changed; a request folder and an attempt folder refused, a next naming ccwuji join, nothing changed; an unstaged
+//! edit in the way and a staged change matching no zone commit each refuse the move, the work kept, the unstaged edit's
+//! next ending with the repeat; a plain directory and a plain git worktree each exit 3 not-a-folder; a zone folder
+//! whose zone the config no longer names exit 3 refused, next ccwuji init --replace with the zone; the join-<zone> lock
+//! held by a live pid exit 4 busy; each with the folder unchanged. run_folder_refresh_with_tests.rs covers --with: the
+//! folder on the merge and the plain refresh back, a merge recorded with the folder never moved onto it finished by the
+//! plain refresh, and a request partner exit 2. partner_receipts_tests.rs covers --with settling a receipt path to the
+//! side merged so far, the settled field and line, in JSON and text.
 
 use std::path::Path;
 

@@ -2,9 +2,9 @@
 //! moved to it, every attempt folder set aside and its try branch gone, their trysnap refs kept, the set-aside folders
 //! deleted once the lock is released (SPEC-cli 05).
 //! No sibling test: it takes a real lock and runs git, the op log, snapshot and folders; request_folder_refusal_tests,
-//! pending_keep_move_tests, kept_report_tests, keep_move_refused_report_tests, not_removed_report_tests and
-//! with_set_aside_left_tests cover its decisions. The integration tests in crates/cli/tests/folder_runs/ cover it
-//! through the binary. run_folder_keep_tests.rs: keep 2 of two saved attempts by a folder-keep op of the actor; keep
+//! pending_keep_move_tests, kept_report_tests, keep_move_refused_report_tests, not_removed_report_tests,
+//! with_set_aside_left_tests and set_aside_answer_tests cover its decisions. The integration tests in
+//! crates/cli/tests/folder_runs/ cover it through the binary. run_folder_keep_tests.rs: keep 2 of two saved attempts by a folder-keep op of the actor; keep
 //! over a folderless attempt, with no snapshot or a differing one, goes ahead, any snapshot kept; an unsaved
 //! attempt, and unsaved work in the request folder, refused exit 3 with nothing changed; an orphan attempt re-made
 //! and the keep of another finished in one command; a keep killed between
@@ -21,19 +21,18 @@
 use std::path::Path;
 
 use folders::plan::{attempt_branch, request_branch};
-use folders::{finish_set_aside, keep_set_aside, move_folder, remake_orphans, FolderError, SetAside};
+use folders::{keep_set_aside, move_folder, remake_orphans, FolderError, SetAside};
 use gitio::{Git, GitError};
-use oplog::{KillPidProbe, LockName};
+use oplog::LockName;
 use snapshot::{folder_saved_state, snapshot_folder, SnapshotTarget};
 
 use super::{
     attempts_saved, folder_error_report, keep_move_refused_report, kept_report, not_removed_report, pending_keep_move,
-    request_folder_refusal, with_set_aside_left,
+    request_folder_refusal, set_aside_locked,
 };
 use crate::config::{snapshot_settings_for, Config};
 use crate::context::{context_report, read_folder_context, FolderContext};
 use crate::join::snapshot_failure;
-use crate::lock::locked_act;
 use crate::opkey::op_key;
 use crate::report::{failure_report, ExitCode, Report};
 use crate::save::snapshot_target_for;
@@ -42,7 +41,8 @@ use crate::shell::ShellContext;
 const VERB: &str = "folder";
 
 /// `cwd` must be in a request folder (read_folder_context; a zone or attempt folder is request_folder_refusal's exit
-/// 3). Under join-<zone> after recover (locked_act), keyed by --key or op_key("folder-keep", the folder), as the actor:
+/// 3). Under join-<zone> after recover (set_aside_locked), keyed by --key or op_key("folder-keep", the folder), as the
+/// actor:
 /// 1. with try branch k gone and the op log holding keep k's op with the request branch still at its new tip
 ///    (pending_keep_move), the folder's move a killed or refused keep left is finished: the folder snapshotted, then
 ///    moved from the op's old tip to its new one; outcome already-done (a refused move is keep_move_refused_report's,
@@ -55,8 +55,9 @@ const VERB: &str = "folder";
 ///    kept one, saved as step 2 found it (move_folder's errors are keep_move_refused_report's: the branch has moved,
 ///    and the set-asides of step 5 are carried out of the lock with that refusal).
 ///
-/// With the lock released, finish_set_aside deletes the folders step 5 set aside (none in 1), and with_set_aside_left
-/// adds what could not be deleted (set_aside_left a list).
+/// set_aside_locked answers for the folders step 5 set aside (none in 1), set_aside_left a list: with the lock
+/// released, finish_set_aside deletes them and with_set_aside_left adds what could not be deleted; when the release
+/// fails, its lock report answers and each is left, its next followed by `, then ccwuji sweep`.
 pub fn run_folder_keep(context: &ShellContext, config: &Config, cwd: &Path, k: u32) -> Report {
     let folder = match read_folder_context(cwd) {
         Ok(folder) => folder,
@@ -71,14 +72,9 @@ pub fn run_folder_keep(context: &ShellContext, config: &Config, cwd: &Path, k: u
     let git = Git::new(&folder.toplevel);
     let key = op_key(context.args.key.as_deref(), "folder-keep", &folder.toplevel, &[]);
     let lock = LockName::Join(target.zone.clone());
-    let done = locked_act(&git, &folder.common, &lock, &key, &KillPidProbe, VERB, || {
+    set_aside_locked(&git, &folder.common, &lock, &key, VERB, true, || {
         keep_under_lock(&git, &folder, &target, config, k)
-    });
-    let (report, set_aside) = match done {
-        Ok(done) => done,
-        Err(report) => return report,
-    };
-    with_set_aside_left(report, &finish_set_aside(&set_aside), true)
+    })
 }
 
 fn keep_under_lock(

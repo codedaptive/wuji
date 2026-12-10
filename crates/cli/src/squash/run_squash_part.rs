@@ -27,10 +27,10 @@ use crate::zone_pause::refuse_if_paused;
 const VERB: &str = "squash";
 
 /// Under `land`, then `join-<zone>`, after recover (locked_pair_act), keyed by --key or op_key("squash", the common
-/// dir): a zone paused in its zone folder refused (refuse_if_paused, next `ccwuji resolve --actor <name> in
-/// <folder>`), else land's squash_part_with_commit_hooks_settling of `part` of `zone` onto the config's origin branch as the
-/// context's actor with `message` and the config's receipts (with_receipts), reported by squash_part_report with the
-/// settled paths (with_settled, onto "the reordered zone tip, then origin" for a Reordered answer, whose reorder
+/// dir): a zone paused in its zone folder refused (refuse_if_paused, next `cd <folder>, then ccwuji resolve --actor
+/// <name>`), else land's squash_part_with_commit_hooks_settling of `part` of `zone` onto the config's origin branch as
+/// the context's actor with `message` and the config's receipts (with_receipts), reported by squash_part_report with
+/// the settled paths (with_settled, onto "the reordered zone tip, then origin" for a Reordered answer, whose reorder
 /// settles before its squash; "origin" otherwise) or, when it fails, squash_part_error_report.
 pub fn run_squash_part(
     context: &ShellContext,

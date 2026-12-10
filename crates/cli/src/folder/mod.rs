@@ -36,16 +36,15 @@ mod parse_widen_args;
 mod parse_zone_args;
 mod partner_conflict_report;
 mod partner_of_report;
-mod path_why_value;
 mod pending_keep_move;
 mod read_folder_at;
 mod merge_refresh_report;
 mod refresh_conflict_report;
 mod refresh_facts;
 mod refresh_folder_refusal;
+mod refresh_not_a_folder;
 mod refresh_onto_merge;
 mod refresh_plain;
-mod refresh_not_a_folder;
 mod refresh_report;
 mod release_paths_refused_next;
 mod release_paused_report;
@@ -71,7 +70,10 @@ mod run_folder_remove_drop;
 mod run_folder_request;
 mod run_folder_zone;
 mod saved_state_failure;
+mod set_aside_answer;
+mod set_aside_locked;
 mod snapshot_moved_lines;
+mod step_refused_next;
 mod unknown_zone_report;
 mod with_set_aside_left;
 mod zone_folder_of;
@@ -136,8 +138,6 @@ mod partner_conflict_report_tests;
 #[cfg(test)]
 mod partner_of_report_tests;
 #[cfg(test)]
-mod path_why_value_tests;
-#[cfg(test)]
 mod pending_keep_move_tests;
 #[cfg(test)]
 mod merge_refresh_report_tests;
@@ -168,7 +168,11 @@ mod request_dropped_report_tests;
 #[cfg(test)]
 mod saved_state_failure_tests;
 #[cfg(test)]
+mod set_aside_answer_tests;
+#[cfg(test)]
 mod snapshot_moved_lines_tests;
+#[cfg(test)]
+mod step_refused_next_tests;
 #[cfg(test)]
 mod unknown_zone_report_tests;
 #[cfg(test)]
@@ -209,16 +213,15 @@ pub(crate) use parse_widen_args::parse_widen_args;
 pub(crate) use parse_zone_args::parse_zone_args;
 pub(crate) use partner_conflict_report::partner_conflict_report;
 pub(crate) use partner_of_report::partner_of_report;
-pub(crate) use path_why_value::path_why_value;
 pub(crate) use pending_keep_move::pending_keep_move;
 pub(crate) use read_folder_at::read_folder_at;
 pub(crate) use merge_refresh_report::merge_refresh_report;
 pub(crate) use refresh_conflict_report::refresh_conflict_report;
 pub(crate) use refresh_facts::RefreshFacts;
 pub(crate) use refresh_folder_refusal::refresh_folder_refusal;
+pub(crate) use refresh_not_a_folder::refresh_not_a_folder;
 pub(crate) use refresh_onto_merge::refresh_onto_merge;
 pub(crate) use refresh_plain::refresh_plain;
-pub(crate) use refresh_not_a_folder::refresh_not_a_folder;
 pub(crate) use refresh_report::refresh_report;
 pub(crate) use release_paths_refused_next::release_paths_refused_next;
 pub(crate) use release_paused_report::release_paused_report;
@@ -244,7 +247,10 @@ pub(crate) use run_folder_remove_drop::run_folder_remove_drop;
 pub(crate) use run_folder_request::run_folder_request;
 pub(crate) use run_folder_zone::run_folder_zone;
 pub(crate) use saved_state_failure::saved_state_failure;
+pub(crate) use set_aside_answer::set_aside_answer;
+pub(crate) use set_aside_locked::set_aside_locked;
 pub(crate) use snapshot_moved_lines::snapshot_moved_lines;
+pub(crate) use step_refused_next::step_refused_next;
 pub(crate) use unknown_zone_report::unknown_zone_report;
 pub(crate) use with_set_aside_left::with_set_aside_left;
 pub(crate) use zone_folder_of::zone_folder_of;

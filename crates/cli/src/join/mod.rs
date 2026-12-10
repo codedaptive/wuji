@@ -5,12 +5,14 @@
 
 mod answer_part;
 mod answer_part_value;
+mod attempt_next;
 mod attempt_refusal;
 mod base_answer_part;
 mod find_pending_move;
 mod finish_pending_move;
 mod finished_move_part;
 mod follow_answer;
+mod follow_index;
 mod index_back_to_old_tip;
 mod join_names;
 mod join_outcome;
@@ -38,6 +40,8 @@ mod snapshot_failure;
 
 #[cfg(test)]
 mod answer_part_tests;
+#[cfg(test)]
+mod attempt_next_tests;
 #[cfg(test)]
 mod attempt_refusal_tests;
 #[cfg(test)]
@@ -81,11 +85,13 @@ mod snapshot_failure_tests;
 
 pub(crate) use answer_part::answer_part;
 pub(crate) use answer_part_value::AnswerPart;
+pub(crate) use attempt_next::attempt_next;
 pub(crate) use attempt_refusal::attempt_refusal;
 pub(crate) use base_answer_part::base_answer_part;
 pub(crate) use find_pending_move::find_pending_move;
 pub(crate) use finish_pending_move::finish_pending_move;
 pub(crate) use finished_move_part::finished_move_part;
+pub(crate) use follow_index::follow_index;
 pub(crate) use index_back_to_old_tip::index_back_to_old_tip;
 pub(crate) use join_names::join_names;
 pub(crate) use join_outcome::JoinOutcome;

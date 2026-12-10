@@ -163,6 +163,17 @@ fn assert_dropped_by_the_actor(common: &Path, before: usize, out: &str) {
     }
 }
 
+fn assert_folderless_drop_recorded(fx: &Fixture) {
+    let records = oplog::read_valued_log(&fx.common).unwrap().records;
+    let done: Vec<_> = records.iter().filter(|r|
+        r.record.kind == "folder-drop-attempts" && r.record.phase == oplog::OpPhase::Done).collect();
+    assert_eq!(done.len(), 1);
+    assert!(done[0].record.moves.contains(&oplog::RefMove {
+        refname: "refs/heads/try/core/task/1".into(), old: Some(fx.request_tip.clone()),
+        new: Oid::parse(&"0".repeat(fx.request_tip.as_str().len())).unwrap(),
+    }));
+}
+
 #[test]
 fn saved_attempts_are_dropped_with_the_request_unmoved_and_their_snapshots_kept() {
     let fx = Fixture::new();
@@ -207,6 +218,7 @@ fn a_folderless_attempt_with_a_different_snapshot_tree_is_dropped_and_its_snapsh
     let kept = fx.git.read_ref(&trysnap_ref).unwrap().map(|oid| oid.as_str().to_string());
     assert_eq!(kept, Some(trysnap), "{out}");
     assert_dropped_by_the_actor(&fx.common, before, &out);
+    assert_folderless_drop_recorded(&fx);
 }
 
 #[test]
@@ -223,4 +235,5 @@ fn a_folderless_attempt_with_no_snapshot_is_dropped() {
     assert_eq!(fx.git.read_ref(&format!("{TRY_PREFIX}1")).unwrap(), None, "{out}");
     assert_eq!(fx.git.read_ref(&format!("{TRYSNAP_REF_PREFIX}core/task/1")).unwrap(), None, "{out}");
     assert_dropped_by_the_actor(&fx.common, before, &out);
+    assert_folderless_drop_recorded(&fx);
 }

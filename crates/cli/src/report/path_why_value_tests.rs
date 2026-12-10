@@ -2,8 +2,7 @@
 
 use std::path::Path;
 
-use super::path_why_value;
-use crate::report::OutValue;
+use super::{path_why_value, OutValue};
 
 #[test]
 fn a_path_and_why_are_an_object_of_path_then_why() {

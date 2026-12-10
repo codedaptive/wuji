@@ -13,6 +13,53 @@ fn set_aside_remove_clean() {
     assert!(report.is_null("set_aside_left"));
 }
 
+// A git shim script: testkit's #!/bin/sh shim removes the lock before running real git.
+#[cfg(unix)]
+#[test]
+fn set_aside_remove_failed_lock_release_and_sweep() {
+    use std::{path::Path, process::{Command, Stdio}};
+    use crate::support::{pass_testkit_real_git, CHILD_ENV};
+    use testkit::{path_with_first, write_git_path_shim};
+
+    let f = Fixture::new(false);
+    let lock = oplog::lock_path(&f.common, &oplog::LockName::Join("core".into())).unwrap();
+    let bin = f.tmp.0.join("git-shim");
+    fs::create_dir(&bin).unwrap();
+    write_git_path_shim(&bin, b"rm -f \"$WUJI_TEST_LOCK\"\nexec \"$real_git\" \"$@\"\n").unwrap();
+    let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
+    command.current_dir(&f.repo.path).env_clear().envs(CHILD_ENV)
+        .env("PATH", path_with_first(&bin)).env("WUJI_TEST_LOCK", &lock)
+        .env("HOME", &f.repo.path).env("USERPROFILE", &f.repo.path)
+        .env("TMPDIR", &f.tmp.0).env("TMP", &f.tmp.0).env("TEMP", &f.tmp.0)
+        .env("CODETEAM_SESSION", "set-aside-test").stdin(Stdio::null())
+        .args(["--json", "--actor", "harness", "folder", "remove", f.request.to_str().unwrap()]);
+    pass_testkit_real_git(&mut command);
+    let report = json::check(command.output().unwrap(), "folder", 5, "failed");
+    let object = report.object("set_aside_left");
+    let path = match &object.iter().find(|(key, _)| key == "path").unwrap().1 {
+        json::Value::Text(path) => path, other => panic!("path: {other:?}"),
+    };
+    let why = "the lock was not released, so nothing was deleted";
+    assert_eq!(object.len(), 2);
+    assert!(object.contains(&("why".into(), json::Value::Text(why.into()))));
+    assert_eq!(report.strings("lines"), &[
+        format!("{} is not ours to release: no lock file, so nothing to release", lock.display()),
+        format!("its files set aside at {path} were not all deleted: {why}"),
+    ]);
+    assert_eq!(report.text("next"), "repeat the same command, then ccwuji sweep");
+    assert!(!f.request.exists());
+    assert_eq!(fs::read(Path::new(path).join("src/file")).unwrap(), b"base\n");
+    assert_eq!(f.git.worktree_list().unwrap().len(), 1);
+    assert_eq!(f.git.read_ref("refs/heads/req/core/task").unwrap(), None);
+    assert_eq!(f.git.read_ref(&folders::plan::snap_ref("core", "task").unwrap()).unwrap(), None);
+
+    let sweep = json::read(f.run(&f.repo.path, &["sweep"]), "sweep", 0);
+    assert_eq!(sweep.strings("set_aside"), std::slice::from_ref(path));
+    assert!(sweep.lines().lines().any(|line| line == format!("deleted files set aside at {path}")));
+    assert!(!Path::new(path).exists());
+    f.assert_clean(&f.request);
+}
+
 #[cfg(unix)]
 #[test]
 fn set_aside_remove_failed_deletion_and_sweep() {

@@ -3,12 +3,12 @@
 
 use folders::FolderError;
 
-use super::{folder_error_report, folder_refusal};
+use super::{folder_error_report, step_refused_next};
 use crate::report::{failure_report, Report};
 
 /// MoveRefused (the teardown refusing a folder whose changes only git's status sees) is answered as StepRefused is:
 /// failure_report's exit 5 with the line `ccwuji folder <sub>: <path> was not removed: local changes are in the way
-/// at <paths>` and folder_refusal's next for StepRefused. Every other error is folder_error_report's.
+/// at <paths>` and step_refused_next's next. Every other error is folder_error_report's.
 pub fn not_removed_report(sub: &str, error: &FolderError) -> Report {
     let FolderError::MoveRefused { path, paths } = error else {
         return folder_error_report(sub, error);
@@ -19,9 +19,5 @@ pub fn not_removed_report(sub: &str, error: &FolderError) -> Report {
         path.display(),
         paths.join(", ")
     );
-    let report = failure_report("folder", &line);
-    match folder_refusal(&FolderError::StepRefused { why: String::new() }) {
-        Some((_, next)) => Report { next, ..report },
-        None => report,
-    }
+    Report { next: step_refused_next(), ..failure_report("folder", &line) }
 }

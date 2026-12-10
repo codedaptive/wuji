@@ -38,9 +38,9 @@ const VERB: &str = "squash";
 /// The config's zone, the --message text and the --fix or --without part read by parse_squash_args (an Err is
 /// squash's usage report, exit 2, before the verb runs git); with --fix or --without, run_squash_part's report;
 /// otherwise, under the land lock, then `join-<zone>`, after recover (locked_pair_act), keyed by --key or
-/// op_key("squash", the common dir): a zone paused in its zone folder refused (refuse_if_paused, next `ccwuji resolve
-/// --actor <name> in <folder>`), else land's squash_with_commit_hooks_settling of that zone onto the config's origin
-/// branch as the context's actor with that text (none without --message) and the config's receipts (with_receipts),
+/// op_key("squash", the common dir): a zone paused in its zone folder refused (refuse_if_paused, next `cd <folder>,
+/// then ccwuji resolve --actor <name>`), else land's squash_with_commit_hooks_settling of that zone onto the config's
+/// origin branch as the context's actor with that text (none without --message) and the config's receipts (with_receipts),
 /// the commit hooks run on the squash commit; reported by squash_report with the settled paths (with_settled, onto "origin") or, when refused,
 /// hooked_squash_error_report: a refusing hook is exit 3 with the hook's name, exit code and output, and nothing
 /// written.

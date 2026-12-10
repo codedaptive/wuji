@@ -24,7 +24,7 @@ fn join_waits_for_zone_resolve_then_goes_on() {
     let pause = pause_path(&w);
     assert!(pause.exists());
     let refused = check(w.s.f.command(&request, &["--json", "join"]).output().unwrap(), "join", 3, "zone-paused");
-    assert_eq!(refused.text("next"), format!("ccwuji resolve --actor <name> in {}, then ccwuji join", w.b.display()));
+    assert_eq!(refused.text("next"), format!("cd {}, then ccwuji resolve --actor <name>, then cd {}, then ccwuji join", w.b.display(), request.display()));
     assert_eq!(w.tip("b"), old);
     let saved = w.s.f.git.read_ref("refs/heads/req/b/later").unwrap().unwrap();
     assert_ne!(saved, old);
@@ -32,7 +32,7 @@ fn join_waits_for_zone_resolve_then_goes_on() {
     let before_pause = fs::read(&pause).unwrap();
     let refs = raw(&w.s.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]);
     let with = check(w.s.f.command(&request, &["--json", "join", "--with", "core"]).output().unwrap(), "join", 3, "zone-paused");
-    assert_eq!(with.text("next"), format!("ccwuji resolve --actor <name> in {}, then ccwuji join", w.b.display()));
+    assert_eq!(with.text("next"), format!("cd {}, then ccwuji resolve --actor <name>, then cd {}, then ccwuji join", w.b.display(), request.display()));
     assert_eq!(raw(&w.s.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]), refs);
     assert_eq!(fs::read(&pause).unwrap(), before_pause);
 

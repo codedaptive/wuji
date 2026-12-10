@@ -36,7 +36,7 @@ fn choice_refusal_answers_a_zone_op_of_a_paused_zone_with_the_zone_paused_refusa
                     "nothing was undone",
                 ],
                 Some("the zone's coordinator"),
-                "ccwuji resolve --actor <name> in /w/zone-a",
+                "cd /w/zone-a, then ccwuji resolve --actor <name>",
                 vec![("paused_folder".to_string(), OutValue::Text("/w/zone-a".to_string()))],
             )),
         ),

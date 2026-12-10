@@ -5,9 +5,10 @@
 //! conflicted path the config's `receipts` list matches to the running tip's side, and the report lists those paths as
 //! `settled`.
 //! No unit test: it runs git and the op log, and takes a real lock; the unit tests in src
-//! (request_run_for_tests, resolve_report_tests, resolve_refusal_report_tests, resolve_move_refusal_report_tests and
-//! run_resolve_tests, which covers an attempt folder and an argument, both returning before any lock or git run) cover
-//! its decisions and reports, and finish_pending_move's header lists the cases of a move left pending. The integration
+//! (request_run_for_tests, left_partners_tests, resolve_report_tests, resolve_refusal_report_tests,
+//! resolve_move_refusal_report_tests and run_resolve_tests, which covers an attempt folder and an argument, both
+//! returning before any lock or git run) cover its decisions and reports, and finish_pending_move's header lists the
+//! cases of a move left pending. The integration
 //! tests crates/cli/tests/resolve_runs/{resolve_first_runs,resolve_finishes,resolve_unusual,resolve_refusals,
 //! resolve_catch_up,resolve_base_tests,resolve_receipts_tests}.rs cover, with the ccwuji binary as a child process in a
 //! throwaway repository and a request folder: no paused join is exit 0 nothing-to-resolve; the first run writes the
@@ -34,8 +35,8 @@ use oplog::KillPidProbe;
 use snapshot::snapshot_folder;
 
 use super::{
-    left_set_report, resolve_move_refusal_report, resolve_refusal_report, resolve_report, run_zone_resolve,
-    ResolveOutcome,
+    left_partners, left_set_report, resolve_move_refusal_report, resolve_refusal_report, resolve_report,
+    run_zone_resolve, ResolveOutcome,
 };
 use crate::config::with_receipts;
 use crate::join::{
@@ -74,9 +75,9 @@ pub fn run_resolve(context: &ShellContext) -> Report {
 /// move may have rewritten, snapshot the folder (no formatter: the files may hold markers), resolve with the
 /// snapshot's tree and the run config's receipts (with_receipts, built on each run), and after
 /// a rebase rewrite the record to the base the paused join kept (when it kept one) and move the folder: saved from that
-/// snapshot, from the answer's folder_tree. A rebase onto the zone tip with no partners,
-/// for a request whose record named partners, is left_set_report: the request stands without them now. A
-/// failed read of the record is failure_report naming what the finished move's snapshot moved (moved_before's line);
+/// snapshot, from the answer's folder_tree. A rebase onto the zone tip with no partners, for a request whose record
+/// named partners (left_partners), is left_set_report: the request stands without them now. A failed read of the
+/// record is failure_report naming what the finished move's snapshot moved (moved_before's line);
 /// the rewrite is rewrite_record_to, no write when the record already holds that base, and its failure is
 /// failure_report naming the rebase and moved_before's line, the folder not moved. A kill or a
 /// failed write between resolve's final op and the rewrite leaves the record naming the base and partners from before
@@ -141,10 +142,7 @@ fn act(run: &RequestRun, snapshot_ref: &str) -> Result<Report, Report> {
         snapshot_commit: taken.commit,
         answer,
     });
-    let left: Vec<String> = match &base {
-        Some(base) if base.partners.is_empty() => recorded.partners.into_iter().map(|partner| partner.zone).collect(),
-        _ => Vec::new(),
-    };
+    let left = left_partners(base.as_ref(), &recorded);
     let report = if left.is_empty() { report } else { left_set_report(report, &left) };
     Ok(with_settled(report, &settled, "zone"))
 }

@@ -7,7 +7,8 @@ use super::{find_paused_zone, resolve_in_next, zone_paused_refusal};
 use crate::report::{failure_report, Report};
 
 /// Ok when `zone` is not paused. Paused: zone_paused_refusal under `verb` with the verb's `nothing` line and next
-/// `ccwuji resolve --actor <name> in <folder>` (resolve_in_next). A pause that cannot be found or read is failure_report with why.
+/// `cd <folder>, then ccwuji resolve --actor <name>` (resolve_in_next). A pause that cannot be found or read is
+/// failure_report with why.
 pub(crate) fn refuse_if_paused(git: &Git, verb: &str, zone: &str, nothing: &str) -> Result<(), Report> {
     match find_paused_zone(git, zone) {
         Ok(None) => Ok(()),

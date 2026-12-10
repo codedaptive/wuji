@@ -4,9 +4,9 @@
 //! With --drop, the folder found and its presence read here (refused here when unreachable) go to
 //! run_folder_remove_drop, which answers.
 //! No sibling test: it takes a real lock and runs git, the op log, snapshot and folders; folder_removed_report_tests,
-//! with_set_aside_left_tests, not_removed_report_tests, gone_unsaved_report_tests, folder_refusal_tests and
-//! folder_error_why_tests cover its decisions. The integration tests in crates/cli/tests/folder_runs/ cover it through
-//! the binary.
+//! with_set_aside_left_tests, set_aside_answer_tests, not_removed_report_tests, gone_unsaved_report_tests,
+//! folder_refusal_tests and folder_error_why_tests cover its decisions. The integration tests in
+//! crates/cli/tests/folder_runs/ cover it through the binary.
 //! run_folder_remove_tests.rs: a joined, saved request folder removed with its branch and snapshot ref by a
 //! folder-remove op of the actor, presence present; a joined request folder never saved removed; one whose last
 //! snapshot is older than its join's folder move removed; a joined request folder deleted by hand removed as gone,
@@ -26,16 +26,15 @@
 
 use std::path::Path;
 
-use folders::{finish_set_aside, folder_presence, remove_set_aside, FolderError, Presence};
+use folders::{folder_presence, remove_set_aside, FolderError, Presence};
 use gitio::Git;
-use oplog::{KillPidProbe, LockName};
+use oplog::LockName;
 
 use super::{
     folder_error_report, folder_removed_report, gone_unsaved_report, not_removed_report, remove_saved_state,
-    remove_target, run_folder_remove_drop, with_set_aside_left,
+    remove_target, run_folder_remove_drop, set_aside_locked,
 };
 use crate::config::{snapshot_settings_for, with_receipts, Config};
-use crate::lock::locked_act;
 use crate::opkey::op_key;
 use crate::report::{failure_report, ExitCode, Report};
 use crate::save::snapshot_target_for;
@@ -48,7 +47,7 @@ const VERB: &str = "folder";
 /// record before any lock (none, or no Wuji record, is exit 3 "not-a-folder"); then folders' folder_presence answers
 /// first: Unreachable is folder_error_report's FolderUnreachable for the entry's path and why (exit 3, nothing
 /// changed, no lock taken). With `drop`, run_folder_remove_drop answers from there. The rest is the plain remove:
-/// under join-<record's zone> after recover (locked_act), keyed by --key or
+/// under join-<record's zone> after recover (set_aside_locked), keyed by --key or
 /// op_key("folder-remove", the folder): saved and the cap-refused files are remove_saved_state's (a present request
 /// or attempt folder's branch tip tree first, a missing branch missing_branch_report, exit 3, nothing removed; then
 /// folder_saved_state's tree, built with the config's build_dirs as folder names and its cap, against that tip tree);
@@ -56,9 +55,10 @@ const VERB: &str = "folder";
 /// folders' remove_set_aside with the cap, the config's receipts (with_receipts) and the actor. Its NotRemovedUnsaved
 /// for a gone request folder (its last snapshot holds work its branch lacks) is gone_unsaved_report's (exit 3, owner
 /// the request, next its --drop); its other errors are not_removed_report's (MoveRefused, a change only git's status
-/// sees, exit 5). With the lock released,
-/// finish_set_aside deletes the folder set aside; folder_removed_report says what was removed, present or gone, and
-/// with_set_aside_left adds what could not be deleted (set_aside_left an object, or null). A folder_saved_state error
+/// sees, exit 5). folder_removed_report says what was removed, present or gone, and set_aside_locked answers for the
+/// folder set aside, set_aside_left an object, or null: with the lock released, finish_set_aside deletes it and
+/// with_set_aside_left adds it when it could not be deleted; when the release fails, its lock report answers and the
+/// folder is left, its next followed by `, then ccwuji sweep`. A folder_saved_state error
 /// is snapshot_failure's report, its next attempt_head_next's when that gives one: in attempt folder k, an unborn HEAD
 /// names the try branch (folders' attempt_branch), since the request's branch is not the attempt's. A try branch
 /// attempt_branch cannot name leaves snapshot_failure's report as it is.
@@ -88,10 +88,10 @@ pub fn run_folder_remove(context: &ShellContext, config: &Config, cwd: &Path, pa
     let actor = &context.actor;
     let key = op_key(context.args.key.as_deref(), "folder-remove", &folder, &[]);
     let lock = LockName::Join(record.zone.clone());
-    let done = locked_act(&git, &common, &lock, &key, &KillPidProbe, VERB, || {
+    set_aside_locked(&git, &common, &lock, &key, VERB, false, || {
         let target = snapshot_target_for(&record, actor);
         let (saved, refused) = remove_saved_state(&git, &folder, target.as_ref(), record.kind, present, &settings)?;
-        with_receipts(config, |receipts| {
+        let (removed, set_aside) = with_receipts(config, |receipts| {
             remove_set_aside(&git, &folder, saved, &refused, Some(settings.cap_bytes), receipts.0, actor)
         })
         .map_err(|error| match (&error, &record.request) {
@@ -99,14 +99,9 @@ pub fn run_folder_remove(context: &ShellContext, config: &Config, cwd: &Path, pa
                 gone_unsaved_report(&folder, &record.zone, request)
             }
             _ => not_removed_report("remove", &error),
-        })
-    });
-    let (removed, set_aside) = match done {
-        Ok(done) => done,
-        Err(report) => return report,
-    };
-    let left = finish_set_aside(&set_aside);
-    with_set_aside_left(folder_removed_report(&folder, &record, &removed), &left, false)
+        })?;
+        Ok((folder_removed_report(&folder, &record, &removed), set_aside))
+    })
 }
 
 /// Exit 3 "not-a-folder": nothing at `path` is a folder Wuji made, for `reason`; nothing was removed.

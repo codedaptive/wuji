@@ -2,7 +2,7 @@
 //! wrote wuji-zone-replay.json in that folder's git dir (SPEC-cli 06). Finding the zone folder and reading its pause
 //! (find_paused_zone, read_zone_pause through land's decode_zone_replay_state, ZONE_PAUSE_FILE), and the refusal
 //! every verb that would move zone/<z> gives while the zone is paused (zone_paused_refusal, refuse_if_paused) with
-//! its next step, `ccwuji resolve --actor <name> in <folder>` (resolve_in_next).
+//! its next step, `cd <folder>, then ccwuji resolve --actor <name>` (resolve_in_next).
 
 mod find_paused_zone;
 mod paused_zone;

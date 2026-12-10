@@ -4,6 +4,7 @@
 mod bring_resolved_folder;
 mod failed_folder_answer;
 mod index_at;
+mod left_partners;
 mod left_set_report;
 mod resolve_move_refusal_report;
 mod resolve_outcome;
@@ -17,6 +18,8 @@ mod zone_resolve_report;
 
 #[cfg(test)]
 mod failed_folder_answer_tests;
+#[cfg(test)]
+mod left_partners_tests;
 #[cfg(test)]
 mod left_set_report_tests;
 #[cfg(test)]
@@ -35,6 +38,7 @@ mod zone_resolve_report_tests;
 pub(crate) use bring_resolved_folder::bring_resolved_folder;
 pub(crate) use failed_folder_answer::failed_folder_answer;
 pub(crate) use index_at::IndexAt;
+pub(crate) use left_partners::left_partners;
 pub(crate) use left_set_report::left_set_report;
 pub(crate) use resolve_move_refusal_report::resolve_move_refusal_report;
 pub(crate) use resolve_outcome::ResolveOutcome;

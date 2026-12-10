@@ -3,8 +3,7 @@
 
 use folders::SetAsideLeft;
 
-use super::path_why_value;
-use crate::report::{ExitCode, OutValue, Report};
+use crate::report::{path_why_value, ExitCode, OutValue, Report};
 
 /// `report` with one line `its files set aside at <path> were not all deleted: <why>` per `left`; its exit and
 /// outcome stand, as the removal does. When any is left, a Done report's next becomes `ccwuji sweep` and any other

@@ -50,8 +50,9 @@ const MARKER: &str = "wuji-commit-files-pending";
 /// A folder whose record names a partner merge (read_zone_merge) is on_merge_refusal's, before any lock and before
 /// anything else is read or written; its record unreadable is failure_report. Then under join-<zone> after recover
 /// (locked_act), keyed by --key or op_key("commit-files", the folder) for the lock holder: a zone paused in its zone
-/// folder refused before anything is read for the commit (refuse_if_paused, exit 3, next `ccwuji resolve --actor
-/// <name> in <folder>`), then the tip checked (tip_for_commit), then the commit written and the branch moved (commit_and_move).
+/// folder refused before anything is read for the commit (refuse_if_paused, exit 3, next `cd <folder>, then ccwuji
+/// resolve --actor <name>`), then the tip checked (tip_for_commit), then the commit written and the branch moved
+/// (commit_and_move).
 pub(super) fn run_commit_files_zone(
     context: &ShellContext,
     folder: &FolderContext,

@@ -15,7 +15,7 @@
 //! - mixed refs and an unknown ref are exit 2 before any lock;
 //! - a held lock is exit 4;
 //! - a restore naming refs/heads/zone/<z> while zone <z> is paused in its zone folder is exit 3, nothing restored,
-//!   next `ccwuji resolve --actor <name> in <folder>`.
+//!   next `cd <folder>, then ccwuji resolve --actor <name>`.
 //!   The integration test crates/cli/tests/log_restore_runs/run_restore_repeat_tests.rs covers an unsaved request folder refusing exit 3
 //!   with nothing moved, a kill between oplog::restore and the folder move finished by a plain repeat (Repeated, then
 //!   the move), such a repeat with work added after the kill refusing exit 3 with nothing moved, and a

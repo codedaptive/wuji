@@ -4,13 +4,15 @@
 
 use folders::FolderError;
 
+use super::step_refused_next;
 use crate::report::{next_word, ExitCode};
 
 /// None for Lock, Git, Oplog and DiskProbe: those are reported as every cli verb reports them (lock_report,
 /// failure_report). Io is Failure (exit 5), its next a repeat of the same command. StepRefused is Failure (exit 5)
-/// too: its step is git refusing the teardown, the same event as that step's own Git error. Every other
-/// variant is Refused (exit 3) with one next step for the harness: a command the harness runs with its placeholders
-/// filled in (each verb it names that needs `--actor` carries `--actor <name>`), or the step in words when none does.
+/// too, its next step_refused_next's: its step is git refusing the teardown, the same event as that step's own Git
+/// error. Every other variant is Refused (exit 3) with one next step for the harness: a command the harness runs with
+/// its placeholders filled in (each verb it names that needs `--actor` carries `--actor <name>`), or the step in words
+/// when none does.
 /// No next is aimed at an agent; placeholders such as `<k>` and `<name>` are printed as written. FolderUnreachable's
 /// path goes into its git worktree unlock as a fill-in word (report::next_word), so the printed next shows it as one
 /// shell word and --json shows it raw.
@@ -22,12 +24,7 @@ pub fn folder_refusal(error: &FolderError) -> Option<(ExitCode, String)> {
         FolderError::Io { .. } => {
             return Some((ExitCode::Failure, "repeat the same command".to_string()))
         }
-        FolderError::StepRefused { .. } => {
-            return Some((
-                ExitCode::Failure,
-                "move what the step names out of the way, then repeat the same command".to_string(),
-            ))
-        }
+        FolderError::StepRefused { .. } => return Some((ExitCode::Failure, step_refused_next())),
         // SPEC-cli 05 folder remove, Unreachable: a volume that came back under another identity is the operator's
         // by hand, since Wuji never takes an unreachable folder as gone.
         FolderError::FolderUnreachable { path, .. } => {

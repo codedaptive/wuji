@@ -16,12 +16,12 @@ fn zone_pause_part_by_outcome() {
         (
             "land",
             ZonePauseOutcome::Found { folder: folder.clone(), commit: commit.clone() },
-            "ccwuji resolve --actor <name> in /work/zones/land",
+            "cd /work/zones/land, then ccwuji resolve --actor <name>",
         ),
         (
             "land",
             ZonePauseOutcome::Paused { folder: folder.clone(), commit },
-            "ccwuji resolve --actor <name> in /work/zones/land",
+            "cd /work/zones/land, then ccwuji resolve --actor <name>",
         ),
         (
             "land",
