@@ -1,11 +1,12 @@
 //! partner_conflict_report: a conflicted partner merge is refused exit 3, naming the partner and each file, owned by
-//! both zones' coordinators.
+//! both zones' coordinators. The partner after --with is a fill-in word: the spaced partner's next is compared as a
+//! POSIX shell prints it (fill_next_words with shell_word_for for POSIX); the prose names it raw.
 //! Unit test: the report is pure.
 
 use std::path::PathBuf;
 
 use super::partner_conflict_report;
-use crate::report::{ExitCode, OutValue, Report};
+use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
 
 #[test]
 fn a_conflicted_partner_merge_is_refused_naming_the_partner_and_its_files() {
@@ -28,4 +29,9 @@ fn a_conflicted_partner_merge_is_refused_naming_the_partner_and_its_files() {
         ],
     };
     assert_eq!(partner_conflict_report("core", "web", &files), expected);
+    let spaced = partner_conflict_report("core", "web b", &files).next;
+    assert_eq!(
+        fill_next_words(&spaced, |word| shell_word_for(word, false)),
+        "cut the request without --with 'web b', or repeat once zones core and web b agree on these files"
+    );
 }

@@ -1,4 +1,5 @@
-//! folder_made_report: a zone and a request folder made, each with its lines, fields and next.
+//! folder_made_report: a zone and a request folder made, each with its lines, fields and next; the zone is a word of
+//! the next (compared as a POSIX shell prints it: fill_next_words with shell_word_for for POSIX).
 
 use std::path::Path;
 
@@ -6,7 +7,7 @@ use folders::{FolderKind, FolderRecord};
 use gitio::Oid;
 
 use super::folder_made_report;
-use crate::report::{ExitCode, OutValue, Report};
+use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
 
 const BASE: &str = "abababababababababababababababababababab";
 
@@ -52,6 +53,12 @@ fn a_zone_folder_made_names_its_zone_base_and_cone_and_next_makes_request_folder
                 ("paths".to_string(), OutValue::Texts(vec!["Cargo.toml".to_string(), "src/a".to_string()])),
             ],
         }
+    );
+    let record = FolderRecord { zone: "my core".to_string(), ..record(FolderKind::Zone, None, &[]) };
+    let report = folder_made_report("zone", Path::new("/w/core"), &record);
+    assert_eq!(
+        fill_next_words(&report.next, |word| shell_word_for(word, false)),
+        "make request folders with ccwuji folder request 'my core' <request> <path> --paths <path>... --actor <name>"
     );
 }
 

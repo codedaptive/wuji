@@ -1,5 +1,5 @@
 //! refresh_folder_refusal: a zone folder is not refused; a request or attempt folder is, naming what it is, with
-//! ccwuji join in that folder as next.
+//! ccwuji join as next (SPEC-cli 05).
 
 use std::path::Path;
 
@@ -28,7 +28,7 @@ fn refused(first: &str) -> Option<Report> {
         outcome: "refused".to_string(),
         lines: vec![first.to_string(), "nothing changed".to_string()],
         owner: Some("the harness that makes Wuji folders".to_string()),
-        next: "run ccwuji join in /w/f to bring it up to its zone".to_string(),
+        next: "run ccwuji join to bring it up to its zone".to_string(),
         fields: Vec::new(),
     })
 }

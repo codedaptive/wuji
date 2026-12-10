@@ -15,6 +15,7 @@
 use std::path::Path;
 
 use gitio::Git;
+use land::BisectAnswer;
 use oplog::{KillPidProbe, LockName};
 
 use super::{bisect_error_report, bisect_report, parse_bisect_args};
@@ -30,7 +31,8 @@ const VERB: &str = "bisect";
 /// The words read by parse_bisect_args from the line's rest and its `--` mark (an Err is bisect's usage report,
 /// exit 2, before the verb runs git). Then, under the land lock after recover (locked_act), keyed by --key or
 /// op_key("bisect", the common dir), land's bisect over the config's origin branch, reported by bisect_report or,
-/// when refused or failed, bisect_error_report.
+/// when refused or failed, bisect_error_report. A culprit is then asked land's culprit_resolution for its commit, the
+/// resolution its landing was made with passed to bisect_report; that call's error is bisect_error_report's too.
 pub fn run_bisect(context: &ShellContext, cwd: &Path) -> Report {
     let args = &context.args;
     let words = match parse_bisect_args(&args.rest, args.dash_dash) {
@@ -50,10 +52,18 @@ pub fn run_bisect(context: &ShellContext, cwd: &Path) -> Report {
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
     locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
         let refs = guard_refs_for(config);
-        Ok(match land::bisect(&git, &refs, &words.last_pass, &words.failed, &words.command, words.timeout) {
-            Ok(report) => bisect_report(&report, &words.last_pass, &words.failed),
-            Err(error) => bisect_error_report(&error),
-        })
+        let report = match land::bisect(&git, &refs, &words.last_pass, &words.failed, &words.command, words.timeout) {
+            Ok(report) => report,
+            Err(error) => return Ok(bisect_error_report(&error)),
+        };
+        let resolution = match &report.answer {
+            BisectAnswer::Culprit(culprit) => match land::culprit_resolution(&git, &culprit.commit) {
+                Ok(resolution) => resolution,
+                Err(error) => return Ok(bisect_error_report(&error)),
+            },
+            BisectAnswer::NotFound(_) => None,
+        };
+        Ok(bisect_report(&report, &words.last_pass, &words.failed, resolution.as_ref()))
     })
     .unwrap_or_else(|report| report)
 }

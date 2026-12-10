@@ -125,6 +125,51 @@ fn binary_undo_precheck_keeps_corrupt_state_and_refuses_before_snapshot_or_any_u
     assert!(done(&s.w, "undo").is_empty());
 }
 
+fn corrupt_recorded_value(s: &Resolved, name: &str) {
+    let mut log = oplog::read_marked_log(&s.w.s.f.common).unwrap(); let mut changed = 0;
+    for line in &mut log.records {
+        if line.record.op_id == s.target.record.op_id {
+            for (key, value) in &mut line.values {
+                if key == name { *value = "not a paused join".into(); changed += 1; }
+            }
+        }
+    }
+    assert_eq!(changed, 2);
+    let text: String = log.records.iter().map(|m| format!("{}\n", oplog::encode_marked_record(&m.record, &m.values, m.remote.as_deref()))).collect();
+    fs::write(oplog::oplog_path(&s.w.s.f.common), text).unwrap();
+}
+
+#[test]
+fn binary_undo_precheck_refuses_an_undecodable_recorded_join_state_with_ask_the_coordinator_next() {
+    let s = Resolved::new(); corrupt_recorded_value(&s, "join_state");
+    let before = observe(&s.w); let index = index_bytes(&s.w);
+    let r = ours(&s.w, &["undo"], 3, "refused");
+    assert_eq!(r.strings("lines").len(), 2);
+    assert!(r.strings("lines")[0].starts_with(&format!("the values op {} recorded cannot be read back: ", s.target.record.op_id)));
+    assert_eq!(r.strings("lines")[1], "nothing was changed");
+    assert_eq!(observe(&s.w), before); assert_eq!(index_bytes(&s.w), index);
+    assert_eq!(s.w.s.f.head(), s.new); assert!(!state(&s.w).exists()); assert!(done(&s.w, "undo").is_empty());
+    assert_eq!(r.text("next"), format!("leave the files as they are; ask the zone's coordinator if op {} must still be undone", s.target.record.op_id));
+}
+
+#[test]
+fn binary_repeat_undo_refuses_an_undecodable_recorded_resolution_after_the_undo_op_with_ask_the_coordinator_next() {
+    let s = Resolved::new(); let undo = s.undo();
+    let name = &s.target.values.iter().find(|(name, _)| name.starts_with("resolution ")).unwrap().0;
+    corrupt_recorded_value(&s, name);
+    let before = observe(&s.w); let index = index_bytes(&s.w); let paused = fs::read(state(&s.w)).unwrap();
+    let files = s.w.folder_state(&s.w.s.f.request).1;
+    let r = ours(&s.w, &["undo"], 3, "refused");
+    assert_eq!(r.strings("lines").len(), 2);
+    assert_eq!(r.strings("lines")[0], format!("op {} was undone by op {}; the paused join was not put back", s.target.record.op_id, undo));
+    assert!(r.strings("lines")[1].starts_with(&format!("the values op {} recorded cannot be read back: ", s.target.record.op_id)));
+    assert_eq!(r.text("undone_op"), s.target.record.op_id); assert_eq!(r.text("undo_op"), undo);
+    assert_eq!(s.w.s.f.head(), s.old); assert_eq!(s.w.folder_state(&s.w.s.f.request).1, files);
+    assert_eq!(index_bytes(&s.w), index); assert_eq!(fs::read(state(&s.w)).unwrap(), paused);
+    assert_eq!(done(&s.w, "undo").len(), 1); assert_eq!(observe(&s.w), before);
+    assert_eq!(r.text("next"), format!("leave the files as they are; ask the zone's coordinator if op {} must still be undone", s.target.record.op_id));
+}
+
 #[test]
 fn binary_undo_refuses_a_real_resolve_record_in_the_legacy_format_without_recorded_join_state() {
     let s = Resolved::new(); let mut log = oplog::read_marked_log(&s.w.s.f.common).unwrap(); let mut removed = 0;

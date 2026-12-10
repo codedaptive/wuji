@@ -1,5 +1,6 @@
-//! bisect_report: a culprit (exit 0) naming its landing, its trailers and the next step in its zone; no culprit
-//! (exit 3) for each reason; every probe as a line and in the "probes" field, in the order it ran.
+//! bisect_report: a culprit (exit 0) naming its landing, its trailers, the resolution it was landed on (a line and
+//! the "resolution" field, Null when none) and the next step in its zone; no culprit (exit 3) for each reason; every
+//! probe as a line and in the "probes" field, in the order it ran.
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -9,12 +10,13 @@ use land::{BisectAnswer, BisectNotFound, BisectReport, Culprit, Probe, ProbeOutc
 use oplog::{ChangeId, WUJI_CHANGE_ID_KEY, WUJI_ZONE_KEY};
 
 use super::bisect_report;
-use crate::report::{ExitCode, OutValue, Report};
+use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
 
 const LAST: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 const MID: &str = "3a7d1c9e5b2f8a4d6c0e9b1f7a3d5c8e2b4f6a90";
 const CULPRIT: &str = "9c1f3e2a7b6d5c4e3f2a1b0c9d8e7f6a5b4c3d2e";
 const FAILED: &str = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391";
+const RESOLUTION: &str = "7d2e4f6a8b0c1d3e5f7a9b2c4d6e8f0a1b3c5d7e";
 const CHANGE: &str = "zqxnmwkrtpvsloyuytlmnwqxrkopzsvu";
 
 fn oid(hex: &str) -> Oid {
@@ -45,7 +47,7 @@ fn not_found(reason: BisectNotFound) -> BisectReport {
 }
 
 fn report(answer: &BisectReport) -> Report {
-    bisect_report(answer, &oid(LAST), &oid(FAILED))
+    bisect_report(answer, &oid(LAST), &oid(FAILED), None)
 }
 
 fn text(name: &str, value: &str) -> (String, OutValue) {
@@ -81,6 +83,7 @@ fn a_culprit_with_a_zone_names_the_landing_and_sends_the_fix_to_that_zone() {
                 text("commit", CULPRIT),
                 text("change_id", CHANGE),
                 text("zone", "cli"),
+                ("resolution".to_string(), OutValue::Null),
                 probes_field(&[MID_PASSED, CULPRIT_FAILED]),
             ],
         }
@@ -109,6 +112,7 @@ fn a_culprit_without_trailers_has_null_fields_and_a_next_step_for_the_owning_zon
                 text("commit", CULPRIT),
                 ("change_id".to_string(), OutValue::Null),
                 ("zone".to_string(), OutValue::Null),
+                ("resolution".to_string(), OutValue::Null),
                 probes_field(&[MID_PASSED, CULPRIT_FAILED]),
             ],
         }
@@ -142,6 +146,16 @@ fn a_culprit_with_a_zone_and_no_change_id_still_sends_the_fix_to_that_zone() {
     );
     assert_eq!(answer.fields[1], ("change_id".to_string(), OutValue::Null));
     assert_eq!(answer.fields[2], text("zone", "join"));
+}
+
+#[test]
+fn a_culprits_zone_with_a_space_is_one_shell_word_in_the_commands_and_raw_in_the_prose() {
+    let answer = report(&culprit(None, Some("my zone")));
+    assert_eq!(
+        fill_next_words(&answer.next, |word| shell_word_for(word, false)),
+        "fix the break in zone my zone through a request (ccwuji folder request 'my zone' <request> <path> --paths \
+         <path>... --actor <name>), then ccwuji squash 'my zone' --actor <name>"
+    );
 }
 
 #[test]
@@ -235,4 +249,21 @@ fn no_probes_gives_no_probe_lines_and_an_empty_probes_field() {
     let result = report(&answer);
     assert_eq!(result.lines.len(), 1);
     assert_eq!(result.fields[2], ("probes".to_string(), OutValue::Texts(Vec::new())));
+}
+
+#[test]
+fn a_culprit_landed_on_a_resolution_names_it_after_the_trailers_and_in_its_field() {
+    let answer = bisect_report(&culprit(Some(CHANGE), Some("cli")), &oid(LAST), &oid(FAILED), Some(&oid(RESOLUTION)));
+    assert_eq!(
+        answer.lines,
+        vec![
+            "the first failing landing is 9c1f3e2a7b6d5c4e3f2a1b0c9d8e7f6a5b4c3d2e".to_string(),
+            "its squash is change zqxnmwkrtpvsloyuytlmnwqxrkopzsvu from zone cli".to_string(),
+            "it was landed on the resolution 7d2e4f6a8b0c1d3e5f7a9b2c4d6e8f0a1b3c5d7e".to_string(),
+            "probe 3a7d1c9e5b2f8a4d6c0e9b1f7a3d5c8e2b4f6a90: passed".to_string(),
+            "probe 9c1f3e2a7b6d5c4e3f2a1b0c9d8e7f6a5b4c3d2e: failed with exit 1".to_string(),
+        ]
+    );
+    assert_eq!(answer.fields[3], text("resolution", RESOLUTION));
+    assert_eq!(answer.fields[4], probes_field(&[MID_PASSED, CULPRIT_FAILED]));
 }

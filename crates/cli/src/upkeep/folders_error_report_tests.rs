@@ -1,7 +1,8 @@
 //! folders_error_report: a FolderError from disk or sweep, under the verb it came from. Lock, and an op log Lock, are
 //! lock_report's; Git and every other Oplog are failures in the cli's own words, never gitio's or oplog's Display;
 //! DiskProbe names the path and reason; ExtraRefRefused names the --ref to drop; every other arm is folder_error_why's
-//! lines with folder_refusal's exit and next.
+//! lines with folder_refusal's exit and next. The ref to drop is a fill-in word: its rows compare the next as a POSIX
+//! shell prints it (fill_next_words with shell_word_for for POSIX).
 
 use std::path::PathBuf;
 
@@ -11,7 +12,7 @@ use gitio::GitError;
 use oplog::{LockError, LockRecord, OplogError};
 
 use super::folders_error_report;
-use crate::report::{ExitCode, OutValue, Report};
+use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
 
 fn report(verb: &str, exit: ExitCode, outcome: &str, lines: &[&str], next: &str) -> Report {
     Report {
@@ -57,14 +58,20 @@ fn an_extra_ref_refused_names_the_ref_to_drop_from_the_same_command() {
 
 #[test]
 fn an_extra_ref_refused_names_the_verb_it_came_from() {
-    let error = FolderError::ExtraRefRefused {
-        refname: "refs/t3/x".to_string(),
-        reason: "is not a full ref name".to_string(),
-    };
-    assert_eq!(
-        folders_error_report("disk", &error).next,
-        "ccwuji disk with the same words without --ref refs/t3/x, with --actor <name>"
-    );
+    let rows = [
+        ("disk", "refs/t3/x", "ccwuji disk with the same words without --ref refs/t3/x, with --actor <name>"),
+        (
+            "sweep",
+            "refs/heads/it's",
+            "ccwuji sweep with the same words without --ref 'refs/heads/it'\\''s', with --actor <name>",
+        ),
+    ];
+    for (verb, refname, next) in rows {
+        let error =
+            FolderError::ExtraRefRefused { refname: refname.to_string(), reason: "is not a full ref name".to_string() };
+        let got = folders_error_report(verb, &error).next;
+        assert_eq!(fill_next_words(&got, |word| shell_word_for(word, false)), next, "{refname}");
+    }
 }
 
 #[test]

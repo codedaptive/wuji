@@ -9,7 +9,7 @@ use land::{LandingStateError, SquashError, WithdrawError};
 use oplog::{ChangeId, OpPhase, OpRecord, OpResult, OplogError};
 
 use super::withdraw_error_report;
-use crate::report::{ExitCode, Report};
+use crate::report::{fill_next_words, shell_word_for, ExitCode, Report};
 
 const A: &str = "1111111111111111111111111111111111111111";
 const B: &str = "2222222222222222222222222222222222222222";
@@ -156,6 +156,38 @@ fn each_error_is_its_report() {
             ),
         ),
         (
+            WithdrawError::Published {
+                zone: "my zone".to_string(),
+                commit: Oid::parse(A).unwrap(),
+                origin: Oid::parse(B).unwrap(),
+            },
+            refused(
+                &[
+                    "squash 1111111111111111111111111111111111111111 of zone my zone is already in origin (at \
+                     2222222222222222222222222222222222222222): it was published and cannot be withdrawn",
+                    "nothing was moved",
+                ],
+                "the squash ref",
+                "commit new work on zone my zone, then ccwuji squash 'my zone' --actor <name> starts a new change",
+            ),
+        ),
+        (
+            WithdrawError::Landing {
+                zone: "my zone".to_string(),
+                commit: Oid::parse(A).unwrap(),
+                change_id: ChangeId::parse(CHANGE).unwrap(),
+            },
+            refused(
+                &[
+                    "squash 1111111111111111111111111111111111111111 of zone my zone is the landing in flight (change \
+                     kkkkllllmmmmnnnnooooppppqqqqrrrr), so it cannot be withdrawn",
+                    "nothing was moved",
+                ],
+                "the landing in flight",
+                "ccwuji back-out --actor <name>, then ccwuji withdraw 'my zone' --actor <name>",
+            ),
+        ),
+        (
             WithdrawError::OpFailed(record(OpPhase::Failed)),
             refused(
                 &["op op-7 moved nothing: the squash ref was not at its expected value"],
@@ -173,6 +205,8 @@ fn each_error_is_its_report() {
         ),
     ];
     for (error, expected) in rows {
-        assert_eq!(withdraw_error_report("withdraw", &error), expected, "{error:?}");
+        let mut report = withdraw_error_report("withdraw", &error);
+        report.next = fill_next_words(&report.next, |word| shell_word_for(word, false));
+        assert_eq!(report, expected, "{error:?}");
     }
 }

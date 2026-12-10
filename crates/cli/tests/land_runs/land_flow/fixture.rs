@@ -102,6 +102,20 @@ impl Landing {
         });
         (s, peer)
     }
+    pub fn conflict_resolution(&self, extra: bool) -> (Oid, Oid) {
+        let origin = self.f.commit(&self.f.base, &[("src/file", b"origin work\n")], "origin\n");
+        raw(&self.f.git, &["update-ref", "refs/heads/main", origin.as_str()]);
+        raw(&self.f.git, &["update-ref", "refs/heads/integration", origin.as_str()]);
+        if self.folder.exists() { self.sync(&self.f.base, &origin); }
+        if self.bare.exists() { raw(&self.f.git, &["push", "-q", "origin", "refs/heads/main:refs/heads/main"]); }
+        let edits: &[(&str, &[u8])] = if extra { &[("src/file", b"resolved\n"), ("extra.txt", b"extra\n")] } else { &[("src/file", b"resolved\n")] };
+        let resolution = self.f.commit(&origin, edits, "resolution\n");
+        (origin, resolution)
+    }
+    pub fn kit_land_resolution(&self, resolution: &Oid) {
+        assert!(matches!(self.locked(|| land::land_batch_checked_with_resolution(&self.f.git, &self.refs, &self.squash, resolution, "land-flow-setup", Some(&require_none_rule()), &join::Receipts(&none)).unwrap().answer),
+            EvidenceChecked::Done(land::ResolvedLandAnswer::Batch(BatchLandAnswer::Landed { .. }))));
+    }
     pub fn peer_squash(&self) -> Squash {
         let commit = self.f.commit(&self.f.base, &[("src/peer", b"peer work\n")], "peer work\n");
         raw(&self.f.git, &["update-ref", "refs/heads/zone/peer", commit.as_str()]);

@@ -12,7 +12,7 @@ use land::{GuardError, ZoneResolveError};
 use oplog::{OpPhase, OpRecord, OplogError};
 
 use super::zone_resolve_error_report;
-use crate::report::ExitCode;
+use crate::report::{fill_next_words, shell_word_for, ExitCode};
 
 const A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
@@ -109,5 +109,22 @@ fn zone_resolve_error_report_answers_each_arm_as_03_says() {
         for text in held {
             assert!(lines.contains(text), "{name}: {text} not in {lines}");
         }
+    }
+}
+
+#[test]
+fn a_zone_with_a_space_is_one_shell_word_in_the_after_publish_next() {
+    let state = PathBuf::from("/g/a b/wuji-zone-replay.json");
+    let stale = ZoneResolveError::StateStale { state: state.clone(), refname: "r".to_string(), expected: None, actual: None };
+    let not_ours = ZoneResolveError::NotOurs { path: state, reason: "it is not JSON".to_string() };
+    for (name, error, expected) in [
+        ("state stale", stale,
+            "remove /g/a b/wuji-zone-replay.json by hand, then ccwuji after-publish --move 'my zone' --actor <name>"),
+        ("not ours", not_ours,
+            "mend that file by hand, then ccwuji resolve --actor <name>; or remove it, then ccwuji after-publish --move \
+             'my zone' --actor <name>"),
+    ] {
+        let next = zone_resolve_error_report(error, "my zone", &[]).next;
+        assert_eq!(fill_next_words(&next, |word| shell_word_for(word, false)), expected, "{name}");
     }
 }

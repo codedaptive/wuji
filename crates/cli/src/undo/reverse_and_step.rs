@@ -26,7 +26,8 @@ const VERB: &str = "undo";
 /// the folder step (folder_step): SetIndex sets the index to the tree of the commit the branch now holds; MoveFolder
 /// finishes the undo's own folder move (a refused move is that report and stays pending); RestoreJoin puts the
 /// remembered resolutions back, then the paused join, then sets the index (a refused put-back or restore is
-/// restore_failed_report, and a repeated undo finishes it). Done is undo_report, Repeated already_undone_report, the
+/// restore_failed_report; a repeated undo finishes it unless the cause is a recorded value that cannot be read back).
+/// Done is undo_report, Repeated already_undone_report, the
 /// folder step made again; when a restore ran, either is with_restored, then with_kept_resolutions naming each key
 /// changed since and kept. Failed, a ref moved during the call outside Wuji, is refused naming it. A refusal after
 /// the snapshot (a later op, Failed) keeps the snapshot.

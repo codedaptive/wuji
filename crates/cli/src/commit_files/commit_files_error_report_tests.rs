@@ -1,6 +1,7 @@
 //! commit_files_error_report: NotLanding, NotLanded and FolderOffTip refused in the cli's own words, owned by
 //! integration; Paths through commit_paths_error_report; a busy op log lock busy with the commit written and pending;
-//! every other Land through land_error_report, under commit-files.
+//! every other Land through land_error_report, under commit-files. Each next is compared as a POSIX shell prints it
+//! (fill_next_words with shell_word_for for POSIX).
 
 use std::path::PathBuf;
 
@@ -10,7 +11,7 @@ use oplog::{LockError, LockRecord, OplogError};
 use snapshot::CommitPathsError;
 
 use super::commit_files_error_report;
-use crate::report::{ExitCode, OutValue, Report};
+use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
 
 const A: &str = "1111111111111111111111111111111111111111";
 const B: &str = "2222222222222222222222222222222222222222";
@@ -40,8 +41,9 @@ fn refused(line: &str, next: &str) -> Report {
 
 #[test]
 fn each_error_is_reported_in_the_clis_words() {
-    for (error, expected) in [
+    for (branch, error, expected) in [
         (
+            "integ",
             CommitFilesError::NotLanding,
             refused(
                 "no landing is in flight on integ: nothing has landed since the last publish",
@@ -49,6 +51,7 @@ fn each_error_is_reported_in_the_clis_words() {
             ),
         ),
         (
+            "integ",
             CommitFilesError::NotLanded { landed: oid(A), integration: oid(B) },
             refused(
                 "the landing state names 1111111111111111111111111111111111111111, but integration is at \
@@ -58,6 +61,7 @@ fn each_error_is_reported_in_the_clis_words() {
             ),
         ),
         (
+            "integ",
             CommitFilesError::FolderOffTip { folder: Some(oid(A)), integration: oid(B) },
             refused(
                 "the integration folder stands on 1111111111111111111111111111111111111111, not on integration's \
@@ -66,6 +70,7 @@ fn each_error_is_reported_in_the_clis_words() {
             ),
         ),
         (
+            "integ",
             CommitFilesError::FolderOffTip { folder: None, integration: oid(B) },
             refused(
                 "the integration folder stands on no commit, not on integration's tip \
@@ -74,6 +79,7 @@ fn each_error_is_reported_in_the_clis_words() {
             ),
         ),
         (
+            "integ",
             CommitFilesError::Paths(CommitPathsError::Absolute { path: PathBuf::from("/x") }),
             report(
                 ExitCode::Refused,
@@ -84,6 +90,7 @@ fn each_error_is_reported_in_the_clis_words() {
             ),
         ),
         (
+            "integ",
             CommitFilesError::Land(LandError::Git(GitError::refusal(Vec::new(), "gitio text"))),
             report(
                 ExitCode::Failure,
@@ -93,8 +100,26 @@ fn each_error_is_reported_in_the_clis_words() {
                 "repeat the same command",
             ),
         ),
+        (
+            "a b",
+            CommitFilesError::NotLanded { landed: oid(A), integration: oid(B) },
+            report(
+                ExitCode::Refused,
+                "refused",
+                &[
+                    "the landing state names 1111111111111111111111111111111111111111, but integration is at \
+                     2222222222222222222222222222222222222222",
+                    "nothing was written and no ref moved",
+                ],
+                Some("refs/heads/a b"),
+                "find the op that moved it with ccwuji log --ref 'refs/heads/a b', then ccwuji restore <op id> \
+                 'refs/heads/a b' --actor <name>",
+            ),
+        ),
     ] {
-        assert_eq!(commit_files_error_report(&error, "integ"), expected, "{error:?}");
+        let mut actual = commit_files_error_report(&error, branch);
+        actual.next = fill_next_words(&actual.next, |word| shell_word_for(word, false));
+        assert_eq!(actual, expected, "{branch} {error:?}");
     }
 }
 

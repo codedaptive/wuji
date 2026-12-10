@@ -1,6 +1,6 @@
 //! render_json: one line, keys verb, ok, outcome, exit, next, lines, owner, then the fields in order.
 
-use super::{render_json, ExitCode, OutValue, Report};
+use super::{next_word, render_json, ExitCode, OutValue, Report};
 use crate::savings::Savings;
 
 fn report(exit: ExitCode, outcome: &str) -> Report {
@@ -133,5 +133,16 @@ fn a_saved_field_is_the_savings_object_with_the_body_chars() {
         "{\"verb\":\"init\",\"ok\":true,\"outcome\":\"clean\",\"exit\":0,\"next\":\"ccwuji init\",\
          \"lines\":[\"one\",\"two \\\"q\\\"\"],\"owner\":null,\"zone\":\"z\",\"savings\":{\"baseline\":\
          \"git status --short over this folder\",\"baselineChars\":400,\"outputChars\":30}}\n"
+    );
+}
+
+#[test]
+fn a_marked_next_word_is_written_raw() {
+    let mut done = report(ExitCode::Done, "written");
+    done.next = format!("git restore --staged -- {} src/file", next_word("src/a b"));
+    assert_eq!(
+        render_json(&done),
+        "{\"verb\":\"init\",\"ok\":true,\"outcome\":\"written\",\"exit\":0,\
+         \"next\":\"git restore --staged -- src/a b src/file\",\"lines\":[\"one\",\"two \\\"q\\\"\"],\"owner\":null}\n"
     );
 }

@@ -2,11 +2,11 @@
 //! set aside and their try branches gone, the request branch unmoved and the trysnap refs kept, the set-aside folders
 //! deleted once the lock is released (SPEC-cli 05).
 //! No sibling test: it takes a real lock and runs git, the op log, snapshot and folders; request_folder_refusal_tests,
-//! attempt_saved_tests, dropped_report_tests, not_removed_report_tests and with_set_aside_left_tests cover its
-//! decisions. The integration tests in crates/cli/tests/folder_runs/ cover it through the binary.
+//! dropped_report_tests, not_removed_report_tests and with_set_aside_left_tests cover its decisions. The integration
+//! tests in crates/cli/tests/folder_runs/ cover it through the binary.
 //! run_folder_drop_tests.rs: saved attempts dropped by an op of the actor with the request unmoved and their snapshots
-//! kept; a branch-only attempt whose trysnap tree equals its tip's tree dropped; one with no trysnap ref refused exit
-//! 3 naming its branch, nothing changed. set_aside_attempts_tests.rs: a clean drop leaves no set-aside folder,
+//! kept; a folderless attempt with no snapshot, or one whose snapshot differs, dropped, any snapshot kept.
+//! set_aside_attempts_tests.rs: a clean drop leaves no set-aside folder,
 //! set_aside_left an empty list; a failed deletion is exit 0 with the set_aside_left line and list, next ccwuji sweep.
 //! set_aside_refusal_tests.rs: a change only git's status sees in an attempt refused exit 5 naming its folder.
 //! Integration tests to write (not written here): a try branch moved under the op, the cli's why and

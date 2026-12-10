@@ -19,6 +19,12 @@
 //! - each pre-check refusal is exit 3 with nothing moved: another paused join's wuji-join.json present
 //!   (StatePresent), and a wuji-join.json that does not decode (StateCorrupt), the file kept;
 //! - undo of a resolve recorded without its paused join (no join_state value) is refused, exit 3, nothing changed;
+//! - a recorded join_state or resolution that does not decode is refused by the pre-check, nothing moved; a repeat
+//!   after an undo op an older binary wrote before the pre-check refuses a recorded resolution that does not decode
+//!   and puts neither the paused join nor the store back (the folder record may be set back to its base first); each
+//!   is exit 3 with next asking the zone's coordinator. The tests cover the join_state pre-check, and the repeat's
+//!   refusal, lines and next (an undo with this binary, then the resolve's recorded resolution made undecodable);
+//!   join's own tests cover the resolution pre-check;
 //! - `ccwuji log --json` shows the join_state value on the resolve op's line;
 //! - a resolve undo whose own folder move is pending with a file in the way is the move refusal, exit 3, the
 //!   snapshot kept and no undo op (crates/cli/tests/across_kits/undo_save_join_resolve/refusals.rs covers it);

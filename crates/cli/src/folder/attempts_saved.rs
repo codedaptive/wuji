@@ -1,17 +1,17 @@
 //! Whether each attempt of a request is saved, the list folders' keep_set_aside and drop_attempts_set_aside take.
-//! No sibling test: it reads refs, worktrees, commits and folder trees with git; attempt_saved_tests cover the
-//! branch-only rule. The integration tests crates/cli/tests/folder_runs/run_folder_keep_tests.rs (saved attempts kept, an unsaved one
-//! refused) and run_folder_drop_tests.rs (a branch-only attempt saved by its trysnap tree, one with no trysnap ref refused)
-//! cover it through the binary.
+//! No sibling test: it reads refs, worktrees and folder trees with git. The integration tests
+//! crates/cli/tests/folder_runs/run_folder_keep_tests.rs (saved attempts kept, an unsaved attempt folder refused, keep
+//! over a folderless attempt with or without a differing snapshot goes ahead) and run_folder_drop_tests.rs (saved
+//! attempts dropped; a folderless attempt with no snapshot, or one whose snapshot differs, dropped, any snapshot
+//! kept) cover it through the binary.
 //! Integration tests to write (not written here): a file the snapshot cap refuses in an attempt folder
 //! counts as unsaved (cli with snapshot's folder_saved_state).
 
 use folders::attempts::attempts_of;
-use folders::plan::TRYSNAP_REF_PREFIX;
-use gitio::{Git, GitError, Oid};
+use gitio::{Git, GitError};
 use snapshot::{folder_saved_state, SnapshotTarget};
 
-use super::{attempt_saved, attempt_snapshot_failure};
+use super::attempt_snapshot_failure;
 use crate::config::SnapshotSettings;
 use crate::report::{failure_report, Report};
 
@@ -20,9 +20,10 @@ const VERB: &str = "folder";
 /// (k, saved) for every attempt of `request` in `zone`, in k order: every branch under git's `refs/heads/` is listed
 /// and folders' attempts_of picks the request's try branches and their worktrees, so the cli holds no copy of
 /// folders' try-branch naming. An attempt with a folder is saved when snapshot's folder_saved_state on that folder,
-/// against its trysnap ref (attempt Some(k)), says saved and no file was refused by the cap. An attempt with a branch and no
-/// folder is attempt_saved of its trysnap commit's tree and its tip's tree. A git failure is failure_report; a
-/// snapshot error is attempt_snapshot_failure's report for the attempt's branch.
+/// against its trysnap ref (attempt Some(k)), says saved and no file was refused by the cap. A try branch with no
+/// folder is saved, its trysnap ref and trees not read: its files are already gone, so it is never unsaved (SPEC-cli
+/// 05 keep, ADR 0084). A git failure is failure_report; a snapshot error is attempt_snapshot_failure's report for the
+/// attempt's branch.
 pub fn attempts_saved(
     git: &Git,
     zone: &str,
@@ -48,19 +49,9 @@ pub fn attempts_saved(
                         .map_err(|error| attempt_snapshot_failure(VERB, &attempt.branch, error))?;
                     state.saved && state.refused.is_empty()
                 }
-                None => {
-                    let trysnap = git
-                        .read_ref(&format!("{TRYSNAP_REF_PREFIX}{zone}/{request}/{}", attempt.k))
-                        .map_err(git_failed)?;
-                    let trysnap_tree = trysnap.map(|commit| tree_of(git, &commit)).transpose().map_err(git_failed)?;
-                    attempt_saved(trysnap_tree.as_ref(), &tree_of(git, &attempt.tip).map_err(git_failed)?)
-                }
+                None => true,
             };
             Ok((attempt.k, saved))
         })
         .collect()
-}
-
-fn tree_of(git: &Git, commit: &Oid) -> Result<Oid, GitError> {
-    git.commit_info(commit).map(|info| info.tree)
 }

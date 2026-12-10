@@ -7,7 +7,7 @@ use land::{Squash, SquashAnswer};
 use oplog::ChangeId;
 
 use super::squash_report;
-use crate::report::{ExitCode, OutValue, Report};
+use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
 
 const COMMIT: &str = "1111111111111111111111111111111111111111";
 const SOURCE: &str = "2222222222222222222222222222222222222222";
@@ -126,5 +126,15 @@ fn conflicted_exits_1_listing_each_file() {
                 ("files".to_string(), OutValue::Texts(vec!["src/a/x".to_string(), "src/a/y".to_string()])),
             ],
         }
+    );
+}
+
+#[test]
+fn a_conflicted_zone_with_a_space_is_one_shell_word_in_the_commands_and_raw_in_the_prose() {
+    let next = squash_report("my zone", &SquashAnswer::Conflicted { files: Vec::new() }).next;
+    assert_eq!(
+        fill_next_words(&next, |word| shell_word_for(word, false)),
+        "bring zone my zone up to date with origin through a request (ccwuji folder request 'my zone' <request> \
+         <path> --paths <path>... --actor <name>), then ccwuji squash 'my zone' --actor <name>"
     );
 }

@@ -7,20 +7,22 @@ use std::path::Path;
 use gitio::Oid;
 use land::{LandRefs, PublishAnswer};
 
-use crate::integration_folder::integration_folder_line;
-use crate::landing::PUBLISH_AGAIN;
-use crate::report::{ExitCode, OutValue, Report};
+use super::origin_moved_report;
+use crate::report::{next_word, ExitCode, OutValue, Report};
 
 const VERB: &str = "publish";
 
 /// `pushed` is land's PublishOutcome's; `push` is false for `ccwuji publish --no-push`. Every answer carries the field
 /// pushed (a boolean).
-/// `zones` are the published batch's zones in landing order, read before land removed the state (empty when it was
+/// `zones` are the published batch's zones in landing order and `resolutions` its members that landed on a resolution
+/// (change ID and resolution commit, in landing order), both read before land removed the state (empty when it was
 /// already gone).
-/// - Published: exit 0 "published", the landing state and the squash refs removed (removed_line); field origin. When
-///   pushed, its line says the remote's and the local origin branch are at `origin`; otherwise it names only the local
-///   origin branch and says this publish pushed nothing to the remote. Next names `ccwuji after-publish` for each zone
-///   (after_publish_next).
+/// - Published: exit 0 "published", the landing state and the squash refs removed (removed_line), then a line
+///   `<change id> was landed on the resolution <commit>` for each resolution; fields origin and resolutions (a list of
+///   objects change_id and commit, empty when none). When pushed, its first line says the remote's and the local
+///   origin branch are at `origin`; otherwise it names only the local origin branch and says this publish pushed
+///   nothing to the remote. Next names `ccwuji after-publish` for each zone (after_publish_next), each zone a fill-in
+///   word.
 /// - OriginMoved: exit 3 "origin-moved", nothing published; the local origin branch and integration are on `found`,
 ///   the squash kept, and `folder` (the integration folder moved onto `found`, if any) is named. Push on: someone
 ///   else moved the remote's origin branch to `found`, owned by whoever pushed it. Push off: someone else moved the
@@ -34,6 +36,7 @@ pub fn publish_report(
     push: bool,
     refs: &LandRefs,
     zones: &[String],
+    resolutions: &[(String, Oid)],
     folder: Option<&Path>,
 ) -> Report {
     let remote = &refs.remote;
@@ -44,7 +47,7 @@ pub fn publish_report(
             verb: VERB.to_string(),
             exit: ExitCode::Done,
             outcome: "published".to_string(),
-            lines: vec![
+            lines: [
                 if pushed {
                     format!("published {origin}: {remote}'s {origin_branch} and the local {origin_branch} are at it")
                 } else {
@@ -54,13 +57,20 @@ pub fn publish_report(
                     )
                 },
                 removed_line(zones),
-            ],
+            ]
+            .into_iter()
+            .chain(resolutions.iter().map(|(id, commit)| format!("{id} was landed on the resolution {commit}")))
+            .collect(),
             owner: None,
             next: after_publish_next(zones),
-            fields: vec![("origin".to_string(), OutValue::Text(origin.to_string())), pushed_field],
+            fields: vec![
+                ("origin".to_string(), OutValue::Text(origin.to_string())),
+                ("resolutions".to_string(), resolutions_list(resolutions)),
+                pushed_field,
+            ],
         },
         PublishAnswer::OriginMoved { found } => {
-            let mut report = origin_moved(found, push, refs, folder);
+            let mut report = origin_moved_report(found, push, refs, folder);
             report.fields.push(pushed_field);
             report
         }
@@ -86,49 +96,30 @@ fn removed_line(zones: &[String]) -> String {
     }
 }
 
-/// Published's next: `ccwuji after-publish` for each zone in landing order; with no zones read, the general form.
+/// Published's next: `ccwuji after-publish` for each zone in landing order, each zone a fill-in word
+/// (report::next_word: one shell word in plain, raw in --json); with no zones read, the general form.
 fn after_publish_next(zones: &[String]) -> String {
     if zones.is_empty() {
         return "ccwuji after-publish <zone> --actor <name> for each zone this landing published".to_string();
     }
-    zones.iter().map(|zone| format!("ccwuji after-publish {zone} --actor <name>")).collect::<Vec<_>>().join(", then ")
+    zones
+        .iter()
+        .map(|zone| format!("ccwuji after-publish {} --actor <name>", next_word(zone)))
+        .collect::<Vec<_>>()
+        .join(", then ")
 }
 
-/// OriginMoved's report without the pushed field: push on names the remote's origin branch, push off the local one.
-fn origin_moved(found: &Oid, push: bool, refs: &LandRefs, folder: Option<&Path>) -> Report {
-    let remote = &refs.remote;
-    let origin_branch = &refs.origin_branch;
-    let (moved, owner, repeat) = if push {
-        (
-            format!("someone else moved {remote}'s {origin_branch} to {found}; nothing was published"),
-            format!("whoever pushed {found} to {remote}"),
-            PUBLISH_AGAIN,
-        )
-    } else {
-        (
-            format!(
-                "someone else moved the local {origin_branch} to {found}; nothing was published and nothing was \
-                 fetched"
-            ),
-            format!("whoever moved the local {origin_branch} to {found}"),
-            "ccwuji publish --no-push --actor <name>",
-        )
-    };
-    Report {
-        verb: VERB.to_string(),
-        exit: ExitCode::Refused,
-        outcome: "origin-moved".to_string(),
-        lines: vec![
-            moved,
-            format!("the local {origin_branch} and integration are on {found}; the squash and its ref are kept"),
-            integration_folder_line(folder, found),
-        ],
-        owner: Some(owner),
-        next: format!("land the change's squash again onto {found}: ccwuji land <commit> --actor <name>, then {repeat}"),
-        fields: vec![
-            ("found".to_string(), OutValue::Text(found.to_string())),
-            ("integration".to_string(), OutValue::Text(found.to_string())),
-            ("folder".to_string(), folder.map_or(OutValue::Null, |path| OutValue::Text(path.display().to_string()))),
-        ],
-    }
+/// Published's resolutions field: one object of change_id and commit for each resolution, in landing order.
+fn resolutions_list(resolutions: &[(String, Oid)]) -> OutValue {
+    OutValue::List(
+        resolutions
+            .iter()
+            .map(|(change_id, commit)| {
+                OutValue::Object(vec![
+                    ("change_id".to_string(), OutValue::Text(change_id.clone())),
+                    ("commit".to_string(), OutValue::Text(commit.to_string())),
+                ])
+            })
+            .collect(),
+    )
 }

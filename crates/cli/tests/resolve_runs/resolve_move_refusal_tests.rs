@@ -11,6 +11,9 @@ fn resolve_move_refusal_names_zone_changed_path_and_snapshot_that_keeps_local_wo
     let blob = |oid: &gitio::Oid| String::from_utf8(raw(&f.git, &["rev-parse", &format!("{oid}:src/file")])).unwrap().trim().to_string();
     let key = format!("{}-{}-{}", blob(&f.base), blob(&r.zone), blob(&r.old));
     let report = f.report(&["--json", "resolve"], "resolve", 3, "refused"); let new = f.head();
+    assert_eq!(raw(&f.local(), &["write-tree"]), format!("{}\n", f.git.commit_info(&r.old).unwrap().tree).as_bytes());
+    assert_eq!(fs::read(f.request.join("sub/keep")).unwrap(), b"local obstruction must survive\n");
+    assert_eq!(fs::read(f.request.join("src/file")).unwrap(), b"chosen resolution\n");
     assert_ne!(new, r.old); assert_eq!(report.text("owner"), "this request's folder");
     let snap = f.git.read_ref(SNAP).unwrap().unwrap();
     // The snapshot before resolve wrote the local edits, so the refused move names that move first; then the rebase
@@ -25,8 +28,6 @@ fn resolve_move_refusal_names_zone_changed_path_and_snapshot_that_keeps_local_wo
     assert_eq!(report.text("next"), "put those files back to the folder's version, then ccwuji join");
     assert_eq!(f.blob(&snap, "sub/keep"), b"local obstruction must survive\n");
     assert_eq!(f.blob(&snap, "src/file"), b"chosen resolution\n");
-    assert_eq!(fs::read(f.request.join("sub/keep")).unwrap(), b"local obstruction must survive\n");
-    assert_eq!(fs::read(f.request.join("src/file")).unwrap(), b"chosen resolution\n");
     assert_eq!(f.blob(&new, "sub/keep"), b"zone changed this path\n");
     assert_eq!(f.blob(&new, "src/file"), b"chosen resolution\n");
     assert_eq!(f.git.read_ref(ZONE).unwrap(), Some(r.zone.clone())); assert_one_rebase(f, &r.old, &new);
@@ -51,7 +52,8 @@ fn resolve_move_refusal_names_zone_changed_path_and_snapshot_that_keeps_local_wo
     }
 
     // Follow the refusal's actual next step, leaving the chosen resolution intact.
-    f.write("sub/keep", b"keep\n");
+    raw(&f.local(), &["checkout", "--", "sub/keep"]);
+    assert_eq!(fs::read(f.request.join("sub/keep")).unwrap(), b"keep\n");
     let start = f.records().len();
     let done = f.report(&["--json", "join"], "join", 0, "joined");
     assert_eq!(done.text("finished_move_from"), r.old.as_str());

@@ -4,7 +4,7 @@
 use gitio::Oid;
 
 use super::protected_refusal;
-use crate::report::{ExitCode, Report};
+use crate::report::{fill_next_words, shell_word_for, ExitCode, Report};
 
 #[test]
 fn protected_refusal_names_the_ref_its_protector_and_the_move() {
@@ -49,4 +49,9 @@ fn protected_refusal_names_the_ref_its_protector_and_the_move() {
             "{name}"
         );
     }
+    let spaced = protected_refusal("land", "refs/heads/my main", None, &oid(b), "the publish guard");
+    assert_eq!(
+        fill_next_words(&spaced.next, |word| shell_word_for(word, false)),
+        "find what moved refs/heads/my main with ccwuji log --ref 'refs/heads/my main', then repeat"
+    );
 }

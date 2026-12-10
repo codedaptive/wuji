@@ -1,10 +1,11 @@
 //! with_chain: the chain's fields always, its lines with a chain, and the next to install the unrun hooks on a Done
-//! report only.
+//! report only. Each next is compared as a POSIX shell prints it (fill_next_words with shell_word_for for POSIX): a
+//! chain with a space is one quoted word there, raw on the lines and in the field.
 
 use land::GuardChainState;
 
 use super::with_chain;
-use crate::report::{ExitCode, OutValue, Report};
+use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
 
 fn report(exit: ExitCode) -> Report {
     Report {
@@ -33,7 +34,7 @@ type Case = (ExitCode, GuardChainState, &'static [&'static str], &'static str, O
 fn appends_the_chain_fields_lines_and_next() {
     let hooks_dir = ("hooks_dir".to_string(), OutValue::Text("/r/.git/hooks".to_string()));
     let installed = "the guard is installed in /r/.git/hooks";
-    let cases: [Case; 4] = [
+    let cases: [Case; 5] = [
         (ExitCode::Done, state(None, &[]), &[], "nothing to do", OutValue::Null, texts(&[])),
         (
             ExitCode::Done,
@@ -56,6 +57,14 @@ fn appends_the_chain_fields_lines_and_next() {
             texts(&["post-commit", "post-merge"]),
         ),
         (
+            ExitCode::Done,
+            state(Some("/r/my hooks"), &["post-merge"]),
+            &["chain /r/my hooks", "no hook of Wuji's runs /r/my hooks/post-merge"],
+            "ccwuji guard install --actor <name> --chain '/r/my hooks'",
+            OutValue::Text("/r/my hooks".to_string()),
+            texts(&["post-merge"]),
+        ),
+        (
             ExitCode::Refused,
             state(Some("/abs/hooks"), &["post-merge"]),
             &["chain /abs/hooks", "no hook of Wuji's runs /abs/hooks/post-merge"],
@@ -67,8 +76,10 @@ fn appends_the_chain_fields_lines_and_next() {
     for (exit, chain_state, added, next, chain, unrun) in cases {
         let mut lines = vec![installed.to_string()];
         lines.extend(added.iter().map(ToString::to_string));
+        let mut got = with_chain(report(exit), &chain_state);
+        got.next = fill_next_words(&got.next, |word| shell_word_for(word, false));
         assert_eq!(
-            with_chain(report(exit), &chain_state),
+            got,
             Report {
                 verb: "guard".to_string(),
                 exit,

@@ -11,7 +11,7 @@ use oplog::{
 };
 
 use super::land_error_report;
-use crate::report::{ExitCode, OutValue, Report};
+use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
 
 const A: &str = "1111111111111111111111111111111111111111";
 const B: &str = "2222222222222222222222222222222222222222";
@@ -140,6 +140,18 @@ fn integration_elsewhere_is_refused_with_the_restore_steps() {
             "refs/heads/integ",
             RESTORE,
         )
+    );
+}
+
+#[test]
+fn an_integration_branch_with_a_space_is_one_shell_word_in_the_restore_steps() {
+    let error = LandError::IntegrationElsewhere { expected: oid(A), actual: oid(B) };
+    let answer = land_error_report("back-out", &error, "my integ");
+    assert_eq!(answer.owner.as_deref(), Some("refs/heads/my integ"));
+    assert_eq!(
+        fill_next_words(&answer.next, |word| shell_word_for(word, false)),
+        "find the op that moved it with ccwuji log --ref 'refs/heads/my integ', then ccwuji restore <op id> \
+         'refs/heads/my integ' --actor <name>"
     );
 }
 

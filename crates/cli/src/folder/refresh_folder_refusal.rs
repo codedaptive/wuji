@@ -10,7 +10,8 @@ use crate::report::{ExitCode, Report};
 
 /// None for a Zone record. A Request or Attempt record is exit 3 "refused": a line naming `path` and what the folder
 /// is (folder_kind_text) and that ccwuji folder refresh runs on a zone folder, then "nothing changed"; owner "the harness
-/// that makes Wuji folders"; next "run ccwuji join in <path> to bring it up to its zone".
+/// that makes Wuji folders"; next "run ccwuji join to bring it up to its zone" (SPEC-cli 05: next `ccwuji join`, which
+/// takes no folder; the line names the folder).
 pub fn refresh_folder_refusal(path: &Path, record: &FolderRecord) -> Option<Report> {
     if record.kind == FolderKind::Zone {
         return None;
@@ -25,7 +26,7 @@ pub fn refresh_folder_refusal(path: &Path, record: &FolderRecord) -> Option<Repo
             "nothing changed".to_string(),
         ],
         owner: Some("the harness that makes Wuji folders".to_string()),
-        next: format!("run ccwuji join in {path} to bring it up to its zone"),
+        next: "run ccwuji join to bring it up to its zone".to_string(),
         fields: Vec::new(),
     })
 }

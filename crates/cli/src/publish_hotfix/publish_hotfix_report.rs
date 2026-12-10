@@ -7,7 +7,7 @@ use gitio::Oid;
 use land::{HotfixOutcome, LandRefs};
 
 use crate::integration_folder::integration_folder_line;
-use crate::report::{ExitCode, OutValue, Report};
+use crate::report::{next_word, ExitCode, OutValue, Report};
 
 const VERB: &str = "publish-hotfix";
 /// The line of a Published hotfix that left a landing in flight as it was (SPEC-cli 06).
@@ -18,8 +18,8 @@ const IN_FLIGHT: &str = "the landing in flight stays; its publish will land it a
 /// - Published: exit 0 "published". Its line names the remote's and the local origin branch when pushed, else the
 ///   local one only and that nothing was pushed. Integration followed: a line saying so and integration_folder_line;
 ///   else IN_FLIGHT with a landing in flight, or that integration was not at the old origin and stays. Next: one
-///   `ccwuji after-publish --move <zone>...` naming every zone, or nothing to do with none. Fields origin, pushed,
-///   integration_followed.
+///   `ccwuji after-publish --move <zone>...` naming every zone, each through report::next_word (one shell word in
+///   plain, raw in --json), or nothing to do with none. Fields origin, pushed, integration_followed.
 /// - OriginMoved: exit 3 "origin-moved": someone else moved the remote's origin branch to `found`, the hotfix not
 ///   published; the local origin branch caught up to it and nothing backed out; the folder's line when one moved.
 ///   Owned by whoever pushed `found`; next puts the fix on `found`, then publishes it. Fields found, folder, pushed.
@@ -115,12 +115,12 @@ fn integration_lines(
     }
 }
 
-/// `ccwuji after-publish --move <zone>...` naming every zone; with none, nothing to do.
+/// `ccwuji after-publish --move <zone>...` naming every zone, each a fill-in word; with none, nothing to do.
 fn after_hotfix_next(zones: &[String]) -> String {
     if zones.is_empty() {
         return "nothing to do".to_string();
     }
-    let moves: String = zones.iter().map(|zone| format!(" --move {zone}")).collect();
+    let moves: String = zones.iter().map(|zone| format!(" --move {}", next_word(zone))).collect();
     format!("ccwuji after-publish{moves} --actor <name>")
 }
 

@@ -1,14 +1,15 @@
 //! sweep_report with held folders: each gone, joined folder held is named on a `left gone folder` line after the
 //! unreachable lines and in JSON held, never counted as swept; one held for snapshot work gets a drop command as next
 //! (several joined by "; "), one held for an unreadable commit gets the why's suffix and no drop as
-//! next, and an unreachable folder's next comes first.
+//! next, and an unreachable folder's next comes first. Each next is compared as a POSIX shell prints it
+//! (fill_next_words with shell_word_for for POSIX): a path with a space is one quoted word there, raw on the lines.
 
 use std::path::PathBuf;
 
 use folders::{HeldFolder, SetAsideSwept, SweptRefs, UnreachableFolder};
 
 use super::sweep_report;
-use crate::report::{ExitCode, OutValue, Report};
+use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
 
 const WORK: &str = "its last snapshot holds work its branch lacks";
 const BAD: &str = "git cat-file failed: bad object abc";
@@ -91,6 +92,20 @@ fn sweep_report_held_cases() {
             ),
         ),
         (
+            "a held path with a space is one quoted word in the drop, raw on its line",
+            swept(&[("/w/a b", WORK)], &[]),
+            report(
+                &[
+                    "left gone folder /w/a b: its last snapshot holds work its branch lacks",
+                    "nothing to sweep",
+                    NOT_SWEPT,
+                ],
+                "ccwuji folder remove '/w/a b' --drop --actor <name>",
+                &[],
+                &[("/w/a b", WORK)],
+            ),
+        ),
+        (
             "a folder held for an unreadable commit says Wuji cannot read it and gets no next",
             swept(&[("/w/bad", BAD)], &[]),
             report(
@@ -122,6 +137,8 @@ fn sweep_report_held_cases() {
         ),
     ];
     for (case, swept, expected) in rows {
-        assert_eq!(sweep_report(&swept, None, &SetAsideSwept::default()), expected, "{case}");
+        let mut got = sweep_report(&swept, None, &SetAsideSwept::default());
+        got.next = fill_next_words(&got.next, |word| shell_word_for(word, false));
+        assert_eq!(got, expected, "{case}");
     }
 }

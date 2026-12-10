@@ -8,7 +8,7 @@ use gitio::Oid;
 use oplog::{LockError, LockRecord, OplogError};
 
 use super::restore_error_report;
-use crate::report::{ExitCode, OutValue, Report};
+use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
 
 fn refused(line: &str, owner: Option<&str>, next: &str) -> Report {
     Report {
@@ -35,6 +35,9 @@ fn an_unknown_value_points_at_the_refs_log() {
         restore_error_report(&error, "value unknown"),
         refused("value unknown", None, "ccwuji log --ref refs/heads/zone/core")
     );
+    let spaced = OplogError::ValueUnknown { op_id: "op-9".to_string(), refname: "refs/heads/my zone".to_string() };
+    let next = restore_error_report(&spaced, "value unknown").next;
+    assert_eq!(fill_next_words(&next, |word| shell_word_for(word, false)), "ccwuji log --ref 'refs/heads/my zone'");
 }
 
 #[test]

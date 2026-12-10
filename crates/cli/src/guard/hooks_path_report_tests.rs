@@ -1,4 +1,6 @@
 //! hooks_path_report: a relative core.hooksPath refused naming the value, and a git failure in the cli's own words.
+//! Each next is compared as a POSIX shell prints it (fill_next_words with shell_word_for for POSIX): a value with a
+//! space is one quoted word there, raw on the line.
 
 use std::path::PathBuf;
 
@@ -6,7 +8,7 @@ use gitio::GitError;
 use land::HooksPathError;
 
 use super::hooks_path_report;
-use crate::report::{ExitCode, Report};
+use crate::report::{fill_next_words, shell_word_for, ExitCode, Report};
 
 fn refused(value: &str, next: &str) -> Report {
     Report {
@@ -45,6 +47,13 @@ fn a_relative_hooks_path_is_refused_naming_it_and_a_git_failure_is_a_failure() {
             ),
         ),
         (
+            relative("my hooks"),
+            refused(
+                "my hooks",
+                "set core.hooksPath to an absolute folder, then ccwuji guard install --actor <name> --chain 'my hooks'",
+            ),
+        ),
+        (
             HooksPathError::Git(GitError::refusal(vec!["config".to_string()], "fatal: gitio text 7731")),
             Report {
                 verb: "guard".to_string(),
@@ -58,6 +67,8 @@ fn a_relative_hooks_path_is_refused_naming_it_and_a_git_failure_is_a_failure() {
         ),
     ];
     for (error, expected) in cases {
-        assert_eq!(hooks_path_report(&error), expected, "{error:?}");
+        let mut got = hooks_path_report(&error);
+        got.next = fill_next_words(&got.next, |word| shell_word_for(word, false));
+        assert_eq!(got, expected, "{error:?}");
     }
 }

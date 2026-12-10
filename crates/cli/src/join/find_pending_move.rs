@@ -49,8 +49,8 @@ use crate::undo_reason::{done_record, is_resolve_step, reversed_op};
 /// with a reason it cannot read) or a branch elsewhere or absent is None.
 ///
 /// After the folder move has finished this still answers Some, because move_folder logs no op when the branch
-/// already stands at the new tip; finishing it again is a no-op (git's two-tree move keeps an index already
-/// at the new tip). The next save that moves the branch writes a later op, which ends it.
+/// already stands at the new tip; finishing it again moves nothing (finish_pending_move sees the folder's index
+/// already at the new tip's tree). The next save that moves the branch writes a later op, which ends it.
 pub fn find_pending_move(records: &[ValuedRecord], request_ref: &str, branch_at: Option<&Oid>) -> Option<PendingMove> {
     let (valued, last) = records.iter().rev().filter(|valued| valued.record.phase == OpPhase::Done).find_map(|valued| {
         let keep = valued.record.kind == "folder-keep";

@@ -9,7 +9,7 @@ use oplog::{OplogError, WUJI_SQUASH_OF_KEY};
 use super::after_publish_failure;
 use crate::landing::{land_error_report, landing_refusal, squash_error_report};
 use crate::lock::busy_lock_report;
-use crate::report::Report;
+use crate::report::{next_word, Report};
 
 const VERB: &str = "after-publish";
 /// Every refusal's and failure's second line: after_publish stops at the zone it names, so the zones before it
@@ -25,7 +25,8 @@ const ONE_PARENT_NEXT: &str =
 /// next step. A held, taken-over or contended op log lock in Land is busy_lock_report's, its line ending "this
 /// zone's move did not run" in place of "nothing ran", then SECOND: the lock is met only at the zone's one op, before
 /// which it moved no ref, while the zones before it already moved. Every other lock error in Land keeps
-/// lock_report's line, then SECOND.
+/// lock_report's line, then SECOND. SquashOfNotInZone's next puts refs/heads/zone/<zone> into its ccwuji log and
+/// ccwuji restore as a fill-in word (report::next_word): one shell word printed, raw in --json.
 pub fn after_publish_error_report(error: &AfterPublishError, integration_branch: &str) -> Report {
     match error {
         AfterPublishError::Git(_) => failed("git failed while reading or replaying a zone"),
@@ -57,8 +58,8 @@ pub fn after_publish_error_report(error: &AfterPublishError, integration_branch:
             &format!("zone {zone}"),
             format!(
                 "restore refs/heads/zone/{zone} to a commit that holds {squash_of} (find it with ccwuji log --ref \
-                 refs/heads/zone/{zone}, then ccwuji restore <op id> refs/heads/zone/{zone} --actor <name>), then \
-                 repeat the same command"
+                 {ref_word}, then ccwuji restore <op id> {ref_word} --actor <name>), then repeat the same command",
+                ref_word = next_word(&format!("refs/heads/zone/{zone}"))
             ),
         ),
     }

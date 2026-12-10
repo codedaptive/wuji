@@ -31,6 +31,7 @@ fn fast_forward_and_merge_culprits_name_the_actual_landing_squash_and_zone_and_r
         let mut c = s.bisect_command(&s.f.base, &failed, "60", &program, &[trace.to_str().unwrap()]);
         let r = run(&s, &mut c, 0, "culprit");
         assert_eq!(r.text("commit"), failed.as_str()); assert_eq!(r.text("change_id"), squash.change_id.as_str()); assert_eq!(r.text("zone"), "core");
+        assert!(r.is_null("resolution"));
         assert_eq!(r.strings("lines")[0], format!("the first failing landing is {failed}"));
         assert_eq!(r.strings("lines")[1], format!("its squash is change {} from zone core", squash.change_id));
         assert_eq!(r.text("next"), "fix the break in zone core through a request (ccwuji folder request core <request> <path> --paths <path>... --actor <name>), then ccwuji squash core --actor <name>");
@@ -39,6 +40,20 @@ fn fast_forward_and_merge_culprits_name_the_actual_landing_squash_and_zone_and_r
         removed_trace(&trace, if merge { 3 } else { 2 });
         assert_eq!(r.strings("probes").len(), if merge { 3 } else { 2 });
     }
+}
+
+// An exec bit: the probe is a script run directly as a program.
+#[cfg(unix)]
+#[test]
+fn culprit_landed_on_a_resolution_names_the_resolution() {
+    let s = Harness::new();
+    let (last_pass, resolution, failed) = s.resolved_failing_landing();
+    let program = s.f.root.join("resolution-probe.sh");
+    script(&program, b"#!/bin/sh\nexec grep -qx origin src/file\n");
+    let r = run(&s, &mut s.bisect_command(&last_pass, &failed, "60", &program, &[]), 0, "culprit");
+    assert_eq!(r.text("commit"), failed.as_str());
+    assert_eq!(r.strings("lines")[2], format!("it was landed on the resolution {resolution}"));
+    assert_eq!(r.text("resolution"), resolution.as_str());
 }
 
 // An exec bit: the probe is a script run directly as a program.

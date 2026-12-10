@@ -5,19 +5,20 @@
 
 use ::join::JoinRunError;
 
-use super::restore_why;
+use super::{ask_coordinator_next, restore_why};
 use crate::report::{ExitCode, Report};
 
-/// The why lines, then "nothing was changed". An op recording no usable paused join, another paused join present
-/// and a state file Wuji did not write are exit 3 "refused", each with its own next step. Git or the disk failing,
-/// and every error the check never gives, are exit 5 "failed": a repeat is safe because nothing moved.
+/// The why lines, then "nothing was changed". An op recording no paused join, a recorded value that cannot be read
+/// back, another paused join present and a state file Wuji did not write are exit 3 "refused", each with its own
+/// next step. A recorded value that cannot be read back is sent to the zone's coordinator, since neither a repeat
+/// nor new work clears it. Git or the disk failing, and every error the check never gives, are exit 5 "failed": a
+/// repeat is safe because nothing moved.
 pub fn restore_check_report(error: &JoinRunError) -> Report {
     let refused = |next: &str| (ExitCode::Refused, "refused", next.to_string());
     let failed = (ExitCode::Failure, "failed", "repeat the same command".to_string());
     let (exit, outcome, next) = match error {
-        JoinRunError::NotAResolveOp { .. } | JoinRunError::RecordedStateCorrupt { .. } => {
-            refused("change the files, ccwuji save, then ccwuji join")
-        }
+        JoinRunError::NotAResolveOp { .. } => refused("change the files, ccwuji save, then ccwuji join"),
+        JoinRunError::RecordedStateCorrupt { op_id, .. } => refused(&ask_coordinator_next(op_id)),
         JoinRunError::StatePresent { .. } => refused("ccwuji status"),
         JoinRunError::StateCorrupt { .. } => refused("mend or remove that file by hand, then ccwuji undo"),
         JoinRunError::StateRead { .. }

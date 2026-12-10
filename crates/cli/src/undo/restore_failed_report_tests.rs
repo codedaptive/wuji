@@ -1,5 +1,6 @@
 //! restore_failed_report: restore_join_state refused after the oplog undo moved the ref; every error is a
-//! refusal naming both ops, then why, with ccwuji undo next to finish the restore.
+//! refusal naming both ops, then why, with ccwuji undo next to finish the restore, except a recorded value that
+//! cannot be read back, whose next is to ask the zone's coordinator.
 //! Unit tests: restore_failed_report builds its why lines by calling undo::restore_why, which is pure on these
 //! errors, directly. Git failing, a_git_failure_is_a_refusal_too, runs gitio's GitError Display, exported, pure and
 //! below cli.
@@ -17,6 +18,10 @@ const STATE: &str = "/w/.git/wuji-join.json";
 const FIRST: &str = "op op-7 was undone by op op-12; the paused join was not put back";
 
 fn refused(why: &[&str]) -> Report {
+    refused_with_next(why, "ccwuji undo")
+}
+
+fn refused_with_next(why: &[&str], next: &str) -> Report {
     let mut lines = vec![FIRST.to_string()];
     lines.extend(why.iter().map(ToString::to_string));
     Report {
@@ -25,7 +30,7 @@ fn refused(why: &[&str]) -> Report {
         outcome: "refused".to_string(),
         lines,
         owner: None,
-        next: "ccwuji undo".to_string(),
+        next: next.to_string(),
         fields: vec![
             ("undone_op".to_string(), OutValue::Text("op-7".to_string())),
             ("undo_op".to_string(), OutValue::Text("op-12".to_string())),
@@ -46,9 +51,15 @@ fn an_op_that_records_no_paused_join_is_refused_naming_both_ops() {
 }
 
 #[test]
-fn a_recorded_state_that_cannot_be_read_back_is_refused() {
-    let error = JoinRunError::RecordedStateCorrupt { op_id: "op-7".to_string(), reason: "bad oid".to_string() };
-    assert_eq!(failed(error), refused(&["the values op op-7 recorded cannot be read back: bad oid"]));
+fn a_recorded_state_that_cannot_be_read_back_is_refused_with_ask_the_coordinator_next() {
+    let error = JoinRunError::RecordedStateCorrupt { op_id: "op-5".to_string(), reason: "bad oid".to_string() };
+    assert_eq!(
+        failed(error),
+        refused_with_next(
+            &["the values op op-5 recorded cannot be read back: bad oid"],
+            "leave the files as they are; ask the zone's coordinator if op op-7 must still be undone"
+        )
+    );
 }
 
 #[test]
