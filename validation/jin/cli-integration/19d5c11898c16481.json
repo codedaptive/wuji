@@ -1,5 +1,5 @@
 {
-  "build": "d123a7feefa20d8da623bf046d20f83c36f427f2",
+  "build": "07086e07443b3dbe0b6a05127b2bc46d15de3240",
   "check": {
     "definition": {
       "also": [],
@@ -14,10 +14,10 @@
       },
       "file": "jin.toml",
       "fresh": null,
-      "id": "cli-accept",
+      "id": "cli-integration",
       "ignore": [],
       "kind": "test",
-      "level": "validation",
+      "level": "integration",
       "limit_secs": null,
       "numbers": [],
       "outside": [],
@@ -38,9 +38,12 @@
         "GIT_COMMITTER_EMAIL",
         "-u",
         "GIT_COMMITTER_DATE",
-        "sh",
-        "-c",
-        "cargo build -p cli --bins && cargo test -p cli --test accept -- --ignored --test-threads=1"
+        "cargo",
+        "test",
+        "--manifest-path",
+        "crates/cli/Cargo.toml",
+        "--test",
+        "across_kits"
       ],
       "runner": "cargo",
       "starts": null,
@@ -48,22 +51,22 @@
         "git"
       ]
     },
-    "definition_hash": "ab818858da922b1ee9874330ccac963eb8906d82c968fdb0e1a9bfe10779491b",
-    "id": "cli-accept",
+    "definition_hash": "d463c56a0484cb0af75889ef16a56017d353b2e70c602785a21cacea79b9307b",
+    "id": "cli-integration",
     "kind": "test",
-    "level": "validation"
+    "level": "integration"
   },
   "code": {
-    "after": "9d84a7a30af55b0414821e701b7418597a3f8d031b73d57d2ac35b84484ad988",
-    "before": "9d84a7a30af55b0414821e701b7418597a3f8d031b73d57d2ac35b84484ad988",
+    "after": "b4eaf42770f09b8e56abfe1a25c175814feda8c9990b72f9a71f1898de40d510",
+    "before": "b4eaf42770f09b8e56abfe1a25c175814feda8c9990b72f9a71f1898de40d510",
     "clean": true,
-    "commit": "1a9a50a1ce253cf889bfa03512e90fd319320800",
+    "commit": "9004c14e1d5d59d8dc27c0eaacaa7d3b9202fc58",
     "cover": "package",
     "files": {
       ".gitattributes": "bc119c1363e341913f66a5eb3029f8a8196e1ca4455daaf8aec92dc5d3836961",
       ".gitignore": "44fc927c9005ee6fdb01d5810d6703d2398b9af06b06814d204cc9483c6d2e64",
-      "Cargo.lock": "0e4aa0b12a005bcf15171d96358bcfcdd5406582faff8805906c8818ddd5a891",
-      "Cargo.toml": "f977fc93e733bfd6e90cae871ca9f3daeac4d5a029cb7b6196124ef7fb219495",
+      "Cargo.lock": "650ef634812f4d7bccdbefda7227871b589d615d40543c30336e984da96ca7f0",
+      "Cargo.toml": "6ba7de5cab6fd0a8690cb3f8a501224039f7aaa531bea14d4c15ea82ecc425c5",
       "LICENSE": "1d9affa4c6961df2353c4fe036bd66b1cd84640b4b21a252be91520d0fb91b64",
       "Makefile": "cd619e699d96ebfdaa0a6a949e2834f3ddd803bbfcd0ef0ec9e56dfa41d3e9fc",
       "crates/cli/Cargo.toml": "864311a54cd1979e20041d7f07675f336ac9bbc5351bbe2bc8b0d5c268b5c095",
@@ -4223,7 +4226,7 @@
       "crates/testkit/tests/support.rs": "b408031fe7baa4f705fc21ed03f2c773612eebd9964a5aaab98b9b4f81ed6f7a",
       "install.ps1": "6c63355c52ab82b0454edbcd1d4369796519b9270cc1f1c7bc2b0c0910e755d3",
       "install.sh": "67422a8b255e2e4b08fe647e9969c1c0891a94ae277ec613a3f0c927900f3ceb",
-      "llms.txt": "70496b918078a6c2dd59403e88a066e3a8eb558ef8e9d5190a15a5b4ba8dcdd0",
+      "llms.txt": "87913749f43fb22fc78a9811c97341abc22b0670c7dae3b9b1a58ca7e5a9f72d",
       "tao.toml": "b0a3a80788b402ad10b0668e2c78ddec06da25fb5c70a3a0a681a5ec0206f1d9"
     },
     "paths": [],
@@ -4234,10 +4237,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "8c3de3c3b4d019a0",
+  "id": "19d5c11898c16481",
   "log": {
-    "chars": 794,
-    "hash": "e454832c9cf562e1460aacfbbcb03dfd8d50853685bef13c7dff2703b5765e43"
+    "chars": 14110,
+    "hash": "5fd070836bb34887c3d861df22de2b0f23a958a35536c5d0af188826b3465b6c"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -4247,22 +4250,22 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "b0f80abab46f6dda6d8de8f32f4a70efcbbc967ffe5f56d9c9a915fc00a3e1bb",
+  "signature": "bd98baf4d79cd057a8983fadf297f35e8544a07dc61f809291ef6cb56667520d",
   "tests": {
-    "earlier_list": "7a68f2b5d74380ee",
+    "earlier_list": "05121fb3fa834372",
     "failed": 0,
     "failures": [],
-    "list": "7a68f2b5d74380ee",
+    "list": "05121fb3fa834372",
     "missing": [],
-    "passed": 4,
+    "passed": 114,
     "skipped": 0
   },
   "time": {
-    "build_seconds": 5.83,
-    "cpu_seconds": 5.37,
+    "build_seconds": 12.02,
+    "cpu_seconds": 47.14,
     "load": null,
-    "started_ms": 1796908558190,
-    "wall_seconds": 95.69993375
+    "started_ms": 1796914766540,
+    "wall_seconds": 101.966350334
   },
   "tools": {
     "cargo": "1.100.1",

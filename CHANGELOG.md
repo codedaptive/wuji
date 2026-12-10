@@ -4,6 +4,50 @@ What each version of Code Chi Wuji does, for the people and agents who use it. V
 
 Versions up to 0.3.0 shipped before the project took the Code Chi Wuji name, with the program under an earlier name. The entries below are written with today's command, `ccwuji`; the verbs, flags, output and exit codes are as each version had them.
 
+## 0.9.4
+
+**A request can be let go, removing a folder no longer holds other commands up, a zone left behind by a publish waits in its folder for a resolve, a conflicting squash can land on its resolution, and every `next:` runs as printed.**
+
+### Folders
+
+- **`ccwuji folder remove <path> --drop` lets go of a request that will never join.** It removes the folder whether or not the request joined, and keeps what would otherwise be lost under `refs/wuji/dropped/<zone>/<request>/<op id>/`: the branch tip when it has not joined, and the folder's unsaved work, snapshotted first under the same lock. A folder deleted by hand keeps its last snapshot there when that snapshot holds work its branch lacks. `--json` gives `dropped` {ref, branch, snapshot}. Only `ccwuji sweep --ref <full ref name>` deletes a dropped ref; a plain sweep never takes one. A request another folder holds as a partner is refused, naming each such folder.
+- **`ccwuji folder remove` reads saved as `ccwuji status` does:** the folder's files against its branch tip, never its last snapshot. A joined folder that never saved, or whose last snapshot is older than its join's move, is now removed; one whose files match its snapshot but not its branch is refused as unsaved. A request whose work reached its zone through a rewrite of the zone counts as joined. A folder whose branch is missing is refused (exit 3) with nothing removed.
+- **Removing a folder no longer holds other commands up.** `folder remove`, `--drop`, `folder keep` and `folder drop` set each folder aside beside its old place and delete its files once the command holds no lock. A deletion that fails leaves the removal standing (exit 0), names the folder (`its files set aside at <path> were not all deleted: <why>`, `--json` `set_aside_left`) and gives `next: ccwuji sweep`, which deletes it (`deleted files set aside at <path>`, `--json` `set_aside`). When the lock's release fails after the folders were set aside, nothing is deleted, each folder is named, and the next step ends `, then ccwuji sweep`.
+- **A folder deleted by hand whose last snapshot holds work is kept.** `ccwuji sweep` no longer tears down such a joined folder: it names it (`left gone folder <path>: <why>`, `--json` `held`) with the step `ccwuji folder remove <path> --drop`, which keeps that snapshot. A plain `ccwuji folder remove` of it is refused (exit 3) with the same step. A commit whose message or author is not UTF-8 is compared like any other.
+- **A keep that stopped before moving its folder is finished first.** When `ccwuji folder keep <k>` moved the request branch but not the request folder, `ccwuji status` says so, and save, join, absorb, undo, resolve and `folder release` finish the move before anything else. A keep whose folder move is refused by files in the way is exit 3, naming what it did, with next: move those files, then `ccwuji folder keep <k>`.
+- **An attempt whose folder is gone no longer refuses keep or drop.** Its try branch's tip and any snapshot are kept, as a dropped attempt's are.
+- A folder move takes in an untracked file it would write exactly as it already is, instead of refusing it.
+- A folder move that had in fact finished is not run again, so a receipt rewritten in the folder no longer blocks `ccwuji save` and `ccwuji join`. A plain move that git refuses leaves the folder's index and staging as they were.
+
+### Saving and joining
+
+- **`ccwuji join`, `ccwuji resolve` and `ccwuji folder release` settle receipts.** A conflict on a path `--receipts` names settles to the side the work moves onto, and the answer says how many (`settled <n> receipt paths to zone`, `--json` `settled`). `ccwuji folder request --with` and `ccwuji folder refresh --with` settle the partner merge the same way.
+- **`ccwuji save --path` applies the save rules under a named folder,** `--path .` included: a refused file under it stays unsaved. A file named exactly still passes, as before.
+- **`ccwuji undo` of a resolve puts back the remembered resolutions** that the join's resolves wrote, every round of it, so the next join fills nothing from an answer you took back. A resolution a later resolve has changed is kept, and named.
+- An undo that meets a record it cannot read back refuses with nothing written, and says to leave the files as they are and ask the zone's coordinator whether that operation must still be undone, instead of asking for a repeat that cannot succeed.
+
+### Publishing and landing
+
+- **A zone left behind by a publish waits in its zone folder.** When `ccwuji after-publish` (or `after-publish --move` after a hotfix) cannot replay a zone onto the new origin without a conflict, it pauses the zone in its zone folder: `zone <z> left in place: its replay onto origin conflicted at <commit>; paused in <folder>`, the files, and next `cd <folder>, then ccwuji resolve --actor <name>`; `--json` `paused`. `ccwuji status` there shows the paused replay. `ccwuji resolve --actor <name>` there writes the conflicted files with markers, and once they are fixed finishes the replay and moves the zone. Until then join, squash, commit-files, and undo or restore of the zone's operations refuse (exit 3) with that next step.
+- **`ccwuji land <commit> --resolution <commit>`** lands a squash that conflicts with integration on a commit that resolves only its conflicted files (`--json` `resolution`). It is refused (exit 3, nothing landed) as `not-conflicted` when the squash lands without a conflict, and as `outside-conflicts` (`--json` `paths`) when the resolution changes other files. `ccwuji publish` names each change landed on a resolution (`--json` `resolutions` [{change_id, commit}]), and `ccwuji bisect` names the culprit's resolution (`--json` `resolution`).
+- **`ccwuji publish-hotfix --catch-up`** pushes a remote that is behind, as `ccwuji publish --catch-up` does; a remote behind or diverged is refused (exit 3) as publish refuses it.
+- A push that ran but that the operation log could not record is a failure (exit 5): `the push ran (pushed | refused) but the op log did not record it`. The next publish reads the remote and finishes.
+
+### Output
+
+- **Every `next:` runs as printed.** Each path, ref, ID or name a next puts in a command is quoted for the shell when it needs it (single quotes; PowerShell's form on Windows), and `--json` keeps it raw. A next that names a verb needing `--actor` prints `--actor <name>` for you to fill in.
+- **A step in another folder starts with `cd`:** `cd <folder>, then ccwuji resolve --actor <name>`. A join refused because its zone is paused adds `, then cd <request folder>, then ccwuji join`. `ccwuji folder refresh` run on a request folder gives `cd <path>, then ccwuji join`.
+- **A git that failed names its arguments,** and one stopped by a signal says so (`git <args> was stopped by signal <n>`). A git killed while Wuji checks its version is refused (exit 3) as this machine's git, not as Wuji's state.
+
+### Install and documents
+
+- `install.sh` fetches a pinned, sha256-checked minisign into its temporary folder when none is installed, as `install.ps1` does; the signature check is unchanged.
+- **The README says what 0.9 holds and what may change before 1.0** (commands, exit codes, `--json`, on-disk formats), and how to try Wuji on a repository you already have: what it writes, and how to remove all of it. Its quick start's `ccwuji init` passes `--require-none`, so the quick start's landing runs.
+
+### Underneath
+
+- Wuji now uses ccvcslib 0.7.1. A failed git carries its arguments and the signal that stopped it, and a password in a remote URL is masked in git's error text and in the notice when a stuck git is stopped.
+
 ## 0.9.3
 
 **What teams met in their first days on Wuji: receipts that conflicted on every move, folders that lagged their branch, a guard that blocked gc and a repository's own hooks, and a first push that could go neither forward nor back.** There is no 0.9.2 release; its changes are here.
