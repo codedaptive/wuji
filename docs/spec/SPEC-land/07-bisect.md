@@ -1,6 +1,6 @@
 # WO-land-7: name the squash that broke the suite
 
-## bisect(git, refs, last_pass, failed, test_command, timeout) -> Culprit {commit, change_id: Option, zone: Option} | NotFound
+## bisect(git, refs, last_pass, failed, test_command, timeout) -> Culprit {commit, change_id: Option, zone: Option, resolution: Option} | NotFound
 - Candidates: `rev-list --first-parent last_pass..failed` on the origin branch, oldest first: each landing, and each
   commit-files commit on it (03, commit_files_with_commit_hooks), probed like any other commit.
 - Wuji's own binary search: for each probe, a detached throwaway worktree at that commit (gitio
@@ -13,6 +13,10 @@
 - No `git bisect` state is written in any folder or the store. No ref moves.
 - Answers the first failing commit, with the change ID and zone from its squash's trailers (through the merge's
   second parent when the landing was a merge). failed passes, or last_pass fails: NotFound saying which.
+- A landing made on a resolution (03, ADR 0083) is named with it: `resolution` is the commit the newest done
+  `land` op whose move ends at the culprit records as its `resolution` value, read from the op log. Any other
+  commit, or a log holding no such op, answers None. The landing message is a plain landing's, so the log is
+  where a resolved landing is told apart.
 - A probe that times out is a fail (not exit 0); the report says "timed out" for that probe.
 - last_pass not on failed's first-parent line: refused before any probe, naming both commits.
 - change_id and zone are each an Option: a commit with no squash trailers is still named as the culprit, and the
@@ -24,5 +28,5 @@
 
 ## Tests
 ZUT: the search over a pass/fail table; reading the change ID from a fast-forward and a merge landing; a one-parent
-commit with no trailers named with neither.
+commit with no trailers named with neither; the resolution read from a land op's values, and None without one.
 RIT (Nagatha): five landings, the third breaks a script; bisect names it and leaves no worktree behind.

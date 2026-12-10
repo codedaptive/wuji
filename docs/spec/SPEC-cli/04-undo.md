@@ -26,13 +26,17 @@
     already undone runs both again.
     A restore refused after the undo op is written: exit 3, lines `op <X> was undone by op <Y>; the paused join
     was not put back` and the refusal's why, next `ccwuji undo`; the repeat answers already undone and runs the
-    restore again, so it finishes once the cause is gone.
+    restore again, so it finishes once the cause is gone. A RecordedStateCorrupt refusal there (an undo op an
+    older binary wrote before this check) is the exception: its cause never goes, so its next is the one below,
+    never `ccwuji undo`.
     Refused before any snapshot or op (exit 3, `nothing was changed`): a resolve recorded without the
     paused join's state (older format): `op <X> resolved a join before Wuji recorded the paused join, so undo
     cannot put it back`, next `change the files, ccwuji save, then ccwuji join`. A value the resolve's op recorded
     that cannot be read back, its paused join's state or a remembered resolution's (join's RecordedStateCorrupt,
     which join's check_restore_join_state gives before anything moves, SPEC-join WO-join-5): `the values op <X>
-    recorded cannot be read back: <why>`, next `change the files, ccwuji save, then ccwuji join` (as built). A
+    recorded cannot be read back: <why>`, next `leave the files as they are; ask the zone's coordinator if op <X>
+    must still be undone`, as for an evidence record in the way (below). The op log holds a value Wuji wrote and
+    cannot read, so neither a repeat nor new work in the folder clears it, and it is not the agent's to mend. A
     paused-join file Wuji cannot read:
     `<path> is not a paused-join file Wuji wrote: <why>`, `the file is kept`, next `mend or remove that file by
     hand, then ccwuji undo`; the file is never overwritten or removed.
