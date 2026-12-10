@@ -1,10 +1,10 @@
-//! Tears down the listed Wuji folders that are gone and whose branch has joined, holds those whose last snapshot
-//! holds work their branch lacks, touching nothing of them, and deletes the refs a sweep picks, in one op-log op,
-//! then packs the store: closed requests' snapshot refs (attempts' included), replay-record refs
-//! (`refs/wuji/replayed/<zone>/<source>`) of zones the caller no longer lists, joined leftover request branches with
-//! their snapshot refs, and the caller's extra refs, which may name dropped refs (`refs/wuji/dropped/`); and names
-//! the listed folders it cannot reach, touching nothing of them. A dropped ref is never picked unless named as an
-//! extra ref.
+//! Tears down the listed Wuji folders that are gone and whose branch has joined, holds those whose last snapshot holds
+//! work their branch lacks or whose snapshot or tip commit gitio cannot read, touching nothing of them, and deletes the
+//! refs a sweep picks, in one op-log op, then packs the store: closed requests' snapshot refs (attempts' included),
+//! replay-record refs (`refs/wuji/replayed/<zone>/<source>`) of zones the caller no longer lists, joined leftover
+//! request branches with their snapshot refs, and the caller's extra refs, which may name dropped refs
+//! (`refs/wuji/dropped/`); and names the listed folders it cannot reach, touching nothing of them. A dropped ref is
+//! never picked unless named as an extra ref.
 //! No unit test: it runs git and appends to the op log; leftover_branches_tests, joined_leftovers_tests,
 //! extra_ref_verdict_tests, stale_replayed_refs_tests, sweep_pick_tests and closed_snap_refs_tests cover the choice,
 //! and sweep_refs_op_tests the op as data.
@@ -20,11 +20,12 @@
 //! with nothing deleted; a gone, joined folder is torn down in one folder-sweep-refs op, its branch and snapshot ref
 //! deleted and its entry gone; a gone, joined folder whose last snapshot's tree differs from its branch tip's is
 //! held with its why, its entry, branch, snapshot ref and record kept and no op logged
-//! (sweep_holds_gone_joined_folder_with_differing_snapshot); a gone folder whose teardown refuses stops the sweep at
-//! that folder with no ref moved, the folders after it untouched, and the next sweep finishes them; a gone folder
-//! whose branch is not joined is left alone; a request folder whose parent refuses reading (Unix, mode 000) is named
-//! unreachable with its branch, snapshot ref, record and files kept; and a gone folder whose record names another
-//! volume is named unreachable, with its branch, snapshot ref and record kept.
+//! (sweep_holds_gone_joined_folder_with_differing_snapshot), and one whose snapshot commit gitio cannot read is held
+//! the same way with that error's text as its why (sweep_holds_gone_joined_folder_with_unreadable_commit); a gone
+//! folder whose teardown refuses stops the sweep at that folder with no ref moved, the folders after it untouched, and
+//! the next sweep finishes them; a gone folder whose branch is not joined is left alone; a request folder whose parent
+//! refuses reading (Unix, mode 000) is named unreachable with its branch, snapshot ref, record and files kept; and a
+//! gone folder whose record names another volume is named unreachable, with its branch, snapshot ref and record kept.
 //! tests/folders/sweeps_replayed.rs covers replay-record refs: those of zones not in the zone list are deleted in one
 //! folder-sweep-refs op, a listed zone's are kept, and a zone dropped from the list loses its refs in the next sweep.
 

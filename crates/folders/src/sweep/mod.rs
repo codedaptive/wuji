@@ -1,8 +1,9 @@
 //! Sweeps: idle folders' build dirs, and refs: closed requests' snapshot refs (attempts' included), replay-record
 //! refs of zones the caller no longer lists, joined leftover request branches with their snapshot refs, and refs the
 //! caller names; a ref sweep also tears down the listed folders that are gone and whose branch has joined, holds
-//! those whose last snapshot holds work their branch lacks, and names the listed folders it cannot reach, touching
-//! nothing of the held or unreachable ones; and the folders teardowns set aside and did not finish deleting.
+//! those whose last snapshot holds work their branch lacks or whose snapshot or tip commit gitio cannot read, and
+//! names the listed folders it cannot reach, touching nothing of the held or unreachable ones; and the folders
+//! teardowns set aside and did not finish deleting.
 
 mod closed_snap_refs;
 mod default_build_dir;
@@ -10,6 +11,7 @@ mod extra_ref;
 mod extra_ref_verdict;
 mod folder_age;
 mod held_folder;
+mod held_reason;
 mod hold_differing;
 mod idle_folders;
 mod joined_leftovers;
@@ -33,6 +35,8 @@ mod closed_snap_refs_tests;
 #[cfg(test)]
 mod extra_ref_verdict_tests;
 #[cfg(test)]
+mod held_folder_tests;
+#[cfg(test)]
 mod idle_folders_tests;
 #[cfg(test)]
 mod joined_leftovers_tests;
@@ -51,6 +55,7 @@ pub(crate) use extra_ref::ExtraRef;
 pub(crate) use extra_ref_verdict::extra_ref_verdict;
 pub(crate) use folder_age::FolderAge;
 pub use held_folder::HeldFolder;
+pub use held_reason::HeldReason;
 pub(crate) use hold_differing::hold_differing;
 pub(crate) use idle_folders::idle_folders;
 pub(crate) use joined_leftovers::joined_leftovers;

@@ -36,7 +36,7 @@ pub use presence::{folder_presence, GoneEvidence, Presence};
 pub use record::{FolderKind, FolderRecord, RecordedBase, RequestPartner};
 pub use remove::{remove_set_aside, Removed};
 pub use sweep::{
-    sweep_build, sweep_refs, sweep_set_aside, HeldFolder, SetAsideSwept, SweepBuildOutcome, SweptRefs,
+    sweep_build, sweep_refs, sweep_set_aside, HeldFolder, HeldReason, SetAsideSwept, SweepBuildOutcome, SweptRefs,
     UnreachableFolder, DEFAULT_BUILD_DIR,
 };
 pub use teardown::{finish_set_aside, SetAside, SetAsideLeft};

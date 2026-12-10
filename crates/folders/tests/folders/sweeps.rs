@@ -1,6 +1,7 @@
 //! sweep_refs joins real branch containment/worktree discovery, oplog and maintenance. Each sweep runs in a test
 //! child (the `*_shimmed_child` tests) with instrument's git shim first on its PATH; the parent checks the state after.
-//! A gone joined folder with a differing snapshot is held, with its refs and worktree entry intact.
+//! A gone joined folder with a differing snapshot or an unreadable commit is held, with its refs and worktree entry
+//! intact.
 use super::maintenance_support::*;
 use crate::support::{assert_child_passed, run, setup};
 use folders::{make_request_folder_waiting, FolderError};
@@ -115,12 +116,51 @@ fn sweep_holds_gone_joined_folder_with_differing_snapshot() {
     assert_eq!(swept.held, vec![folders::HeldFolder {
         path: listed.clone(), why: "its last snapshot holds work its branch lacks".to_string(),
     }]);
+    assert_eq!(swept.held[0].reason(), folders::HeldReason::SnapshotHoldsWork);
     assert!(!swept.deleted.iter().any(|name| name == BRANCH || name == SNAP));
     assert!(swept.gone.is_empty());
     assert_eq!(worktree(&m.f.git, BRANCH).path, listed);
     assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), branch);
     assert_eq!(m.f.git.read_ref(SNAP).unwrap(), snapshot);
     assert_eq!(fs::read(record).unwrap(), before_record);
+    assert_eq!(log(&m.f), before_log);
+}
+
+#[cfg(unix)]
+#[test]
+fn sweep_holds_gone_joined_folder_with_unreadable_commit() {
+    let m = Removal::new();
+    let tree = String::from_utf8(run(&m.f.git, &["rev-parse", "HEAD:kit"])).unwrap();
+    let mut object = format!("tree {}\nparent {}\nauthor ", tree.trim(), m.f.head).into_bytes();
+    object.extend_from_slice(b"Author\xff <author@example.com> 1234567890 +0000\ncommitter Committer <committer@example.com> 1234567890 +0000\n\nmessage\xff\n");
+    let output = testkit::raw_git(&m.f.git.repo, &["hash-object", "-t", "commit", "-w", "--stdin"], &testkit::RawGitOpts {
+        stdin: Some(object), ..Default::default()
+    });
+    let commit = Oid::parse(String::from_utf8(output.stdout).unwrap().trim()).unwrap();
+    let error = m.f.git.commit_info(&commit).unwrap_err().to_string();
+    run(&m.f.git, &["update-ref", SNAP, commit.as_str()]);
+    let listed = worktree(&m.f.git, BRANCH).path;
+    let branch = m.f.git.read_ref(BRANCH).unwrap();
+    let snapshot = m.f.git.read_ref(SNAP).unwrap();
+    let before_log = log(&m.f);
+    fs::remove_dir_all(&m.folder).unwrap();
+    let swept = caller(&m.f.git, &m.f.common, || folders::sweep_refs(&m.f.git, ACTOR, &[], &[], &[])).unwrap();
+    assert_eq!(swept.held.len(), 1);
+    let held = &swept.held[0];
+    assert_eq!(held.path, listed);
+    match held.reason() {
+        folders::HeldReason::Unreadable(text) => {
+            assert_eq!(text, held.why);
+            assert_eq!(text, error);
+            assert!(!text.is_empty());
+        }
+        other => panic!("expected unreadable reason, got {other:?}"),
+    }
+    assert!(!swept.deleted.iter().any(|name| name == BRANCH || name == SNAP));
+    assert!(swept.gone.is_empty());
+    assert_eq!(worktree(&m.f.git, BRANCH).path, listed);
+    assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), branch);
+    assert_eq!(m.f.git.read_ref(SNAP).unwrap(), snapshot);
     assert_eq!(log(&m.f), before_log);
 }
 

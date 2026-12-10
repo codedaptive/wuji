@@ -3,13 +3,11 @@
 
 use gitio::{Git, Oid};
 
+use super::held_reason::SNAPSHOT_DIFFERS;
 use super::{snapshot_of, HeldFolder, Leftover};
 use crate::drop_request::gone_snapshot_differs;
 use crate::make::FolderError;
 use crate::teardown::Teardown;
-
-/// Why a folder whose last snapshot's tree differs from its branch tip's is held.
-const SNAPSHOT_DIFFERS: &str = "its last snapshot holds work its branch lacks";
 
 /// For each of `gone` (a branch and the Teardown that would remove its folder), in order, whose branch is among
 /// `joined`: compares the tree of its snapshot ref (snapshot_of in `refs`) with its tip's through
