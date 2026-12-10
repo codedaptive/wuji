@@ -57,16 +57,16 @@
     "level": "integration"
   },
   "code": {
-    "after": "02e5aeb118750328f90953ed06260f58b6523d84025b9bac2cf4697d8dc8b2be",
-    "before": "02e5aeb118750328f90953ed06260f58b6523d84025b9bac2cf4697d8dc8b2be",
+    "after": "408b4cf843416ecebb4c704721ccef433da7db00bff5c3ccdc69357c7767904a",
+    "before": "408b4cf843416ecebb4c704721ccef433da7db00bff5c3ccdc69357c7767904a",
     "clean": true,
-    "commit": "bb673af9609680c20972650d15a2fb988d4c5032",
+    "commit": "d5cac068dab1a7c53e7217f474bae68242c86afa",
     "cover": "package",
     "files": {
       ".gitattributes": "bc119c1363e341913f66a5eb3029f8a8196e1ca4455daaf8aec92dc5d3836961",
       ".gitignore": "44fc927c9005ee6fdb01d5810d6703d2398b9af06b06814d204cc9483c6d2e64",
-      "Cargo.lock": "c0e94b3ae3e4c789832a474096449c3329cba0207c565863ecde6d03e3e785b0",
-      "Cargo.toml": "f9782a01405bdf33c18de418f4f4a35410c17dfd2b90c09a3548ee802b098eda",
+      "Cargo.lock": "0e4aa0b12a005bcf15171d96358bcfcdd5406582faff8805906c8818ddd5a891",
+      "Cargo.toml": "f977fc93e733bfd6e90cae871ca9f3daeac4d5a029cb7b6196124ef7fb219495",
       "LICENSE": "1d9affa4c6961df2353c4fe036bd66b1cd84640b4b21a252be91520d0fb91b64",
       "Makefile": "cd619e699d96ebfdaa0a6a949e2834f3ddd803bbfcd0ef0ec9e56dfa41d3e9fc",
       "crates/cli/Cargo.toml": "864311a54cd1979e20041d7f07675f336ac9bbc5351bbe2bc8b0d5c268b5c095",
@@ -4105,10 +4105,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "5fe70b35675887b6",
+  "id": "4a39c920f8c2f28d",
   "log": {
-    "chars": 12027,
-    "hash": "82418f87fe6b35c056f0c0b5a0b4e396155554cd6ab988cf952e64b049039faa"
+    "chars": 12458,
+    "hash": "cbcaf434727644aa9f561ad83b8c9ff3e7fe04669360107fe41847458dbbbac3"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -4118,24 +4118,22 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "4c1518bd60f49477e0760fc5f982ccd03513c0ce6622134962347cac81552f67",
+  "signature": "318d4ebaf77dee425775dcb3bec25e9a3576293a67072d9ffd57a841c4301dee",
   "tests": {
-    "earlier_list": "eff8d342ef277d84",
+    "earlier_list": "b3fc7352d9c67ef3",
     "failed": 0,
     "failures": [],
     "list": "b3fc7352d9c67ef3",
-    "missing": [
-      "undo_save_join_resolve::resolve_undo::join_after_a_resolve_undo_reuses_the_remembered_resolution_and_keeps_every_file"
-    ],
+    "missing": [],
     "passed": 97,
     "skipped": 0
   },
   "time": {
-    "build_seconds": 3.46,
-    "cpu_seconds": 27.09,
+    "build_seconds": 5.88,
+    "cpu_seconds": 30.03,
     "load": null,
-    "started_ms": 1796858696965,
-    "wall_seconds": 42.706384667
+    "started_ms": 1796863272155,
+    "wall_seconds": 49.060078417
   },
   "tools": {
     "cargo": "1.100.1",
