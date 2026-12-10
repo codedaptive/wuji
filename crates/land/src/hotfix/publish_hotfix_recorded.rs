@@ -59,22 +59,20 @@ pub fn publish_hotfix_recorded(
     hotfix_rule: Option<&HotfixRule>,
     hotfix: &Oid,
 ) -> Result<HotfixJudged, PublishRecordedError> {
-    publish(git, refs, actor, push, catch_up, rule, hotfix_rule, hotfix).map_err(PublishRecordedError::from)
+    publish(git, refs, actor, push, catch_up, rule.zip(hotfix_rule), hotfix).map_err(PublishRecordedError::from)
 }
 
 /// The run, answering PushStepError so `?` lifts each PublishError into it.
-#[allow(clippy::too_many_arguments)]
 fn publish(
     git: &Git,
     refs: &LandRefs,
     actor: &str,
     push: bool,
     catch_up: bool,
-    rule: Option<&EvidenceRule>,
-    hotfix_rule: Option<&HotfixRule>,
+    rules: Option<(&EvidenceRule, &HotfixRule)>,
     hotfix: &Oid,
 ) -> Result<HotfixJudged, PushStepError> {
-    let (Some(rule), Some(hotfix_rule)) = (rule, hotfix_rule) else {
+    let Some((rule, hotfix_rule)) = rules else {
         return Ok(HotfixJudged::Checked(CheckedPublish::NoRule));
     };
     let common = git.common_dir().map_err(PublishError::Git)?;

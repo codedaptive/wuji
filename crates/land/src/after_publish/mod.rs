@@ -1,5 +1,4 @@
-//! after_publish: each zone put on or replayed onto the origin a publish or a hotfix left, with its open requests
-//! to rebase, the paused replay of each zone left in place, and its resolve in the zone folder.
+//! after_publish: zones put on or replayed onto a published origin, requests to rebase, paused replays, zone resolve.
 
 mod after_hotfix_pausing;
 mod after_hotfix_settling;
@@ -148,5 +147,4 @@ pub(crate) use squash_of_read::SquashOfRead;
 pub(crate) use zone_case::ZoneCase;
 pub(crate) use zone_move_op::zone_move_op;
 pub(crate) use write_zone_replay_state::write_zone_replay_state;
-pub(crate) use zone_record::ZoneRecord;
-pub(crate) use zone_resolve_step::ZoneResolveStep;
+pub(crate) use {zone_record::ZoneRecord, zone_resolve_step::ZoneResolveStep};
