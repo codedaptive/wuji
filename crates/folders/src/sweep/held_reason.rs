@@ -6,7 +6,6 @@
 pub enum HeldReason {
     /// The folder's last snapshot holds work its branch lacks.
     SnapshotHoldsWork,
-    /// gitio refused to read the snapshot or the tip commit; carries that error's text, which is the held folder's
-    /// `why`.
+    /// git cannot read the snapshot's or the tip's tree; carries gitio's error text, which is the held folder's `why`.
     Unreadable(String),
 }

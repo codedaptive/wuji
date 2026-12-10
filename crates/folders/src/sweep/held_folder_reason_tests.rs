@@ -10,8 +10,8 @@ fn reason_reads_the_kind_from_why() {
     let rows = [
         ("its last snapshot holds work its branch lacks", HeldReason::SnapshotHoldsWork),
         (
-            "git cat-file: commit abc is not UTF-8",
-            HeldReason::Unreadable("git cat-file: commit abc is not UTF-8".to_string()),
+            "git read-tree abc: fatal: failed to unpack tree object abc",
+            HeldReason::Unreadable("git read-tree abc: fatal: failed to unpack tree object abc".to_string()),
         ),
         ("", HeldReason::Unreadable(String::new())),
     ];

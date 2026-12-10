@@ -1,5 +1,5 @@
 //! Tears down the listed Wuji folders that are gone and whose branch has joined, holds those whose last snapshot holds
-//! work their branch lacks or whose snapshot or tip commit gitio cannot read, touching nothing of them, and deletes the
+//! work their branch lacks or whose snapshot or tip tree git cannot read, touching nothing of them, and deletes the
 //! refs a sweep picks, in one op-log op, then packs the store: closed requests' snapshot refs (attempts' included),
 //! replay-record refs (`refs/wuji/replayed/<zone>/<source>`) of zones the caller no longer lists, joined leftover
 //! request branches with their snapshot refs, and the caller's extra refs, which may name dropped refs
@@ -20,8 +20,9 @@
 //! with nothing deleted; a gone, joined folder is torn down in one folder-sweep-refs op, its branch and snapshot ref
 //! deleted and its entry gone; a gone, joined folder whose last snapshot's tree differs from its branch tip's is
 //! held with its why, its entry, branch, snapshot ref and record kept and no op logged
-//! (sweep_holds_gone_joined_folder_with_differing_snapshot), and one whose snapshot commit gitio cannot read is held
-//! the same way with that error's text as its why (sweep_holds_gone_joined_folder_with_unreadable_commit); a gone
+//! (sweep_holds_gone_joined_folder_with_differing_snapshot), also when its snapshot commit is not UTF-8
+//! (sweep_holds_gone_joined_folder_with_non_utf8_snapshot), and one whose snapshot tree git cannot read is held the
+//! same way with gitio's error text as its why (sweep_holds_gone_joined_folder_with_unreadable_snapshot_tree); a gone
 //! folder whose teardown refuses stops the sweep at that folder with no ref moved, the folders after it untouched, and
 //! the next sweep finishes them; a gone folder whose branch is not joined is left alone; a request folder whose parent
 //! refuses reading (Unix, mode 000) is named unreachable with its branch, snapshot ref, record and files kept; and a
@@ -41,7 +42,7 @@ use crate::teardown::apply_teardown;
 /// keeps its branch checked out except a gone Wuji folder's. Then keeps the leftover_branches results (branches
 /// checked out in no listed worktree) that joined_leftovers chooses from their merge bases with their zone tips
 /// (contained, so joined). hold_differing then takes each gone folder whose branch is among them, in list order:
-/// one whose last snapshot's tree differs from its branch tip's, or whose snapshot or tip gitio refuses to read, is
+/// one whose last snapshot's tree differs from its branch tip's, or whose snapshot or tip tree git cannot read, is
 /// held in `held` with its why, and its leftover leaves the joined ones, so neither its branch nor its snapshot ref
 /// is picked; the others are torn down. Any other gone folder is left alone. sweep_pick picks from `refs`, `zones`
 /// (Wuji's config zones: replay-record refs of any other zone are picked), the joined leftovers, `extra_refs` (which

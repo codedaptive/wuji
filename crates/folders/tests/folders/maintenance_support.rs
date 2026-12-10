@@ -70,6 +70,17 @@ pub fn differing_snapshot(m: &Removal) {
     run(&m.f.git, &["update-ref", SNAP, commit.trim()]);
 }
 
+/// Writes a commit with non-UTF-8 author and message bytes, using the supplied tree and fixture head as parent.
+#[cfg(unix)]
+pub fn non_utf8_commit(m: &Removal, tree: &str) -> Oid {
+    let mut object = format!("tree {}\nparent {}\nauthor ", tree.trim(), m.f.head).into_bytes();
+    object.extend_from_slice(b"Author\xff <author@example.com> 1234567890 +0000\ncommitter Committer <committer@example.com> 1234567890 +0000\n\nmessage\xff\n");
+    let output = testkit::raw_git(&m.f.git.repo, &["hash-object", "-t", "commit", "-w", "--stdin"], &testkit::RawGitOpts {
+        stdin: Some(object), ..Default::default()
+    });
+    Oid::parse(String::from_utf8(output.stdout).unwrap().trim()).unwrap()
+}
+
 /// A remove_set_aside answer with the folders it set aside deleted on Ok (finish_set_aside must leave none), so the
 /// files are gone; an error leaves its set-aside folders for sweep_set_aside.
 pub fn removed_finished(answer: Result<(folders::Removed, Vec<folders::SetAside>), FolderError>) -> Result<folders::Removed, FolderError> {

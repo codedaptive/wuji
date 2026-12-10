@@ -1,6 +1,8 @@
 //! Request drops against real worktrees, refs and the folders oplog.
 use super::attempt_support::{oid, worktrees};
 use super::maintenance_support::{caller, observe, records, refs, Removal, ACTOR, BRANCH, SNAP};
+#[cfg(unix)]
+use super::maintenance_support::non_utf8_commit;
 use crate::support::{run, setup, write};
 use crate::FOLDERS_WAIT;
 use folders::{Dropped, RecordedBase, RequestPartner};
@@ -164,6 +166,41 @@ fn gone_joined_drop_discards_equal_tree_snapshot() {
         run(&m.f.git, &["rev-parse", &format!("{}^{{tree}}", m.f.head)]));
     fs::remove_dir_all(&m.folder).unwrap();
     let (dropped, aside) = drop_folder(&m, false);
+    assert_eq!(dropped, Dropped::Nothing);
+    assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), None);
+    assert_eq!(m.f.git.read_ref(SNAP).unwrap(), None);
+    assert!(!refs(&m.f.git).keys().any(|name| name.starts_with("refs/wuji/dropped/")));
+    assert!(aside.is_empty());
+}
+
+#[cfg(unix)]
+#[test]
+fn gone_joined_drop_keeps_non_utf8_differing_snapshot() {
+    let m = Removal::new();
+    let tree = String::from_utf8(run(&m.f.git, &["rev-parse", "HEAD:kit"])).unwrap();
+    let snap = non_utf8_commit(&m, &tree);
+    run(&m.f.git, &["update-ref", SNAP, snap.as_str()]);
+    fs::remove_dir_all(&m.folder).unwrap();
+    let result = caller(&m.f.git, &m.f.common, || folders::drop_request_set_aside(
+        &m.f.git, &m.folder, false, &[], None, &|_| false, ACTOR));
+    assert!(result.is_ok(), "drop must keep the snapshot: {result:?}");
+    let (dropped, aside) = result.unwrap();
+    assert_kept(&m, dropped, None, Some(&snap));
+    assert!(aside.is_empty());
+}
+
+#[cfg(unix)]
+#[test]
+fn gone_joined_drop_discards_non_utf8_equal_tree_snapshot() {
+    let m = Removal::new();
+    let tree = String::from_utf8(run(&m.f.git, &["rev-parse", "HEAD^{tree}"])).unwrap();
+    let snap = non_utf8_commit(&m, &tree);
+    run(&m.f.git, &["update-ref", SNAP, snap.as_str()]);
+    fs::remove_dir_all(&m.folder).unwrap();
+    let result = caller(&m.f.git, &m.f.common, || folders::drop_request_set_aside(
+        &m.f.git, &m.folder, false, &[], None, &|_| false, ACTOR));
+    assert!(result.is_ok(), "drop must discard the equal-tree snapshot: {result:?}");
+    let (dropped, aside) = result.unwrap();
     assert_eq!(dropped, Dropped::Nothing);
     assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), None);
     assert_eq!(m.f.git.read_ref(SNAP).unwrap(), None);

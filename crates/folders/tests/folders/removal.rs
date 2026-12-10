@@ -105,7 +105,7 @@ fn unsaved_refused_files_and_invalid_folder_states_preserve_real_work_refs_index
 #[cfg(unix)]
 #[test]
 fn remove_gone_folder_with_differing_snapshot_refuses_before_join_check() {
-    for joined in [true, false] {
+    for (joined, non_utf8) in [(true, false), (false, false), (true, true), (false, true)] {
         let m = Removal::new();
         if !joined {
             write(&m.folder, "kit/zone/request-only", b"request work\n");
@@ -120,14 +120,20 @@ fn remove_gone_folder_with_differing_snapshot_refuses_before_join_check() {
             assert!(matches!(m.remove_set_aside(), Err(FolderError::NotJoined { path, branch, zone_branch })
                 if path == m.folder && branch == BRANCH && zone_branch == "refs/heads/zone/red"));
         }
-        differing_snapshot(&m);
+        if non_utf8 {
+            let tree = String::from_utf8(run(&m.f.git, &["rev-parse", "HEAD:kit"])).unwrap();
+            let commit = non_utf8_commit(&m, &tree);
+            run(&m.f.git, &["update-ref", SNAP, commit.as_str()]);
+        } else {
+            differing_snapshot(&m);
+        }
         let before_refs = refs(&m.f.git);
         let before_log = log(&m.f);
         let record = m.git_dir.join("wuji-folder.json");
         let before_record = fs::read(&record).unwrap();
         let error = m.remove_set_aside().expect_err("differing snapshot must be kept");
         assert!(matches!(&error, FolderError::NotRemovedUnsaved { path, refused, cap }
-            if path == &m.folder && refused.is_empty() && cap.is_none()), "joined={joined}: {error:?}");
+            if path == &m.folder && refused.is_empty() && cap.is_none()), "joined={joined} non_utf8={non_utf8}: {error:?}");
         assert_eq!(refs(&m.f.git), before_refs, "joined={joined}");
         assert_eq!(log(&m.f), before_log, "joined={joined}");
         assert_eq!(fs::read(record).unwrap(), before_record, "joined={joined}");

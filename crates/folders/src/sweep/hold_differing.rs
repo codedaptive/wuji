@@ -12,7 +12,7 @@ use crate::teardown::Teardown;
 /// For each of `gone` (a branch and the Teardown that would remove its folder), in order, whose branch is among
 /// `joined`: compares the tree of its snapshot ref (snapshot_of in `refs`) with its tip's through
 /// gone_snapshot_differs. Equal, or no snapshot ref: its Teardown is returned, to be run. Different: held, why
-/// SNAPSHOT_DIFFERS. A Git error reading either commit: held, why that error's text, and the rest go on. A held
+/// SNAPSHOT_DIFFERS. A Git error reading either tree: held, why that error's text, and the rest go on. A held
 /// folder's leftover is taken out of `joined`, so neither its branch nor its snapshot ref is picked. A gone folder
 /// whose branch is not among `joined` is in neither list. Any other error is returned.
 pub(crate) fn hold_differing(

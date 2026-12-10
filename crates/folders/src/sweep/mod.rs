@@ -1,7 +1,7 @@
 //! Sweeps: idle folders' build dirs, and refs: closed requests' snapshot refs (attempts' included), replay-record
 //! refs of zones the caller no longer lists, joined leftover request branches with their snapshot refs, and refs the
 //! caller names; a ref sweep also tears down the listed folders that are gone and whose branch has joined, holds
-//! those whose last snapshot holds work their branch lacks or whose snapshot or tip commit gitio cannot read, and
+//! those whose last snapshot holds work their branch lacks or whose snapshot or tip tree git cannot read, and
 //! names the listed folders it cannot reach, touching nothing of the held or unreachable ones; and the folders
 //! teardowns set aside and did not finish deleting.
 
