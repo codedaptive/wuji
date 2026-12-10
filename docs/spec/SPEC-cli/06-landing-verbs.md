@@ -140,8 +140,9 @@
     untouched. It gets one line, `zone <z> is paused in <folder>: ccwuji resolve there first`, JSON `paused`, exit 0.
     So does `--move <z>` on it.
   - While a zone is paused, every verb whose op would move `zone/<z>` refuses, exit 3, nothing changed, next
-    `cd <folder>, then ccwuji resolve --actor <name>` (01), join's with its own step after it (03). That covers join into it (03), commit-files in its folder, its squash and `squash
-    --fix`, and undo or restore of a zone op. Only resolve in its folder moves it (03). Each verb checks while it
+    `cd <folder>, then ccwuji resolve --actor <name>` (01); join's next adds `, then cd <request folder>, then
+    ccwuji join` (03). That covers join into it (03), commit-files in its folder, its squash and `squash --fix`, and
+    undo or restore of a zone op. Only resolve in its folder moves it (03). Each verb checks while it
     holds `join-<z>`, taken after `land` where the verb takes `land`, as `squash --fix` takes them. So a plain
     `ccwuji squash` takes `join-<z>` after `land` too (as built).
   - The refusal (as built): outcome `zone-paused`, the line `zone <z> is paused in <folder>: after-publish left its
