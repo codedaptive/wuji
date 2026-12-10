@@ -17,4 +17,7 @@ libc = "0.2"
 [workspace.package]
 version = "0.9.4"
 edition = "2021"
+# The oldest Rust the workspace is checked with (cargo +1.95.0 check --workspace --all-targets); each crate takes it
+# with rust-version.workspace = true.
+rust-version = "1.95"
 publish = false
