@@ -787,11 +787,10 @@ built to be used together. Wuji works beside [MOOT](https://mootx01.ai), the mem
 | [Code Chi Tao](https://github.com/codedaptive/tao) | `cctao` | Checks the code for lint against standards |
 | [Code Chi Jin](https://github.com/codedaptive/jin) | `ccjin` | Proves the code via tests and receipts |
 | **Code Chi Wuji** | `ccwuji` | Keeps agents apart and lands their work in plain git |
-| [Code Chi Xiu](https://code-chi.ai/xiu) | `ccxiu` | Changes code by name |
-| [Code Chi Dan](https://code-chi.ai/dan) | `ccdan` | Runs a standing team of agents |
+| [Code Chi Xiu](https://github.com/codedaptive/xiu) | `ccxiu` | Changes code by name |
+| [Code Chi Dan](https://github.com/codedaptive/dan) | `ccdan` | Runs a standing team of agents |
 | [ccvcslib](https://github.com/codedaptive/ccvcslib) | a library | The git library |
-| [MOOT](https://mootx01.ai) | `mootx01` | The memory layer for coding agents |
-| [code-chi.ai](https://code-chi.ai) | | The suite: docs and install for every tool |
+| [MOOT](https://github.com/codedaptive/mootx01-ce) | `mootx01` | The memory layer for coding agents |
 
 Wuji is built on `ccvcslib`. It needs none of the other tools and calls none of them. It holds no opinion about the
 code it moves, beyond running

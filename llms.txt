@@ -247,12 +247,17 @@ Program verbs:
 
 ## Sibling tools
 
-Wuji is built on ccvcslib, the Rust library through which Code Chi tools read
-and write version control. Among the other Code Chi tools:
+Wuji is one of the Code Chi tools (https://code-chi.ai) and is built on
+ccvcslib. The suite, each with its repository:
 
-- Code Chi Ting (`ccting`) reads a codebase and answers questions about it from an index.
-- Code Chi Tao (`cctao`) checks code against the rules a repository has chosen.
-- Code Chi Jin (`ccjin`) runs a repository's tests and builds and keeps a receipt of each run.
+- Code Chi Ting (`ccting`) reads the code and graphs it: https://github.com/codedaptive/ting
+- Code Chi Tao (`cctao`) checks the code for lint against standards: https://github.com/codedaptive/tao
+- Code Chi Jin (`ccjin`) proves the code via tests and receipts: https://github.com/codedaptive/jin
+- Code Chi Wuji (`ccwuji`), this tool, keeps agents apart and lands their work in plain git.
+- Code Chi Xiu (`ccxiu`) changes code by name: https://github.com/codedaptive/xiu
+- Code Chi Dan (`ccdan`) runs a standing team of agents: https://github.com/codedaptive/dan
+- ccvcslib, the git library: https://github.com/codedaptive/ccvcslib
+- MOOT (`mootx01`), the memory layer for coding agents: https://github.com/codedaptive/mootx01-ce
 
 Each works alone. Wuji needs none of them and calls none of them.
 
