@@ -34,7 +34,10 @@ Limits, as plainly as possible.
 
 ## Verifying what you run
 
-Wuji is built from source; there are no signed release binaries. Build from a commit you have checked out and inspected:
+Each release on GitHub carries a `checksums.txt` with every archive's sha256, signed with minisign (key id
+`BC4D1E6ABCB5B788`, in `distribution/minisign.pub`). `install.sh` and `install.ps1` check that signature and the
+archive's sha256 before they unpack anything, and on macOS `install.sh` also checks that Codedaptive signed the
+program (README, Install). To build it yourself instead, build from a commit you have checked out and inspected:
 
 ```
 cargo build --release --locked -p cli

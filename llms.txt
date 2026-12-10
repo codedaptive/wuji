@@ -109,10 +109,15 @@ Program verbs:
 
 - Config, operation log, locks, guard config and the landing in flight: `config.json`, `oplog.jsonl`, `locks/`, `guard.json`, `landing.json` in `<git common dir>/wuji/`
 - Remembered resolutions, recorded by `ccwuji resolve` and read by a request's own join: `<git common dir>/wuji/resolutions/`
-- A folder's record and a paused join: `wuji-folder.json` and `wuji-join.json` in the worktree's own git dir
+- A note for each removed folder whose files are not yet deleted: `<git common dir>/wuji/set-aside/`; the folder itself is renamed beside its old place as `.<name>.wuji-set-aside.<id>` until `ccwuji sweep` deletes it
+- A folder's record and a paused join: `wuji-folder.json` and `wuji-join.json` in the worktree's own git dir; Wuji locks each folder's worktree entry
+- The first sparse folder makes git set `extensions.worktreeConfig = true` in the repository's config
+- The guard's hooks, after `ccwuji guard install`: `reference-transaction` and `pre-push` (and one per chained hook) in the hooks folder git uses, honouring `core.hooksPath`
 - Branches: `zone/<zone>`, `req/<zone>/<request>`, `try/<zone>/<request>/<k>`
-- Hidden refs: `refs/wuji/snap/` and `refs/wuji/trysnap/` (snapshots of request and attempt folders), `refs/wuji/squash/` (each zone's squash)
+- Hidden refs: `refs/wuji/snap/` and `refs/wuji/trysnap/` (snapshots of request and attempt folders), `refs/wuji/squash/` (each zone's squash), `refs/wuji/evidence/` (evidence records), `refs/wuji/dropped/` (the kept work of dropped requests), `refs/wuji/replayed/` (replay records), `refs/wuji/fetched/` (evidence fetched from the remote)
+- On the remote: publish and publish-hotfix push the origin branch with its evidence refs; `ccwuji backup` pushes `refs/wuji-backup/<host>/`
 - Commit trailers: `Wuji-Change-Id`, `Wuji-Request`, `Wuji-Zone`, and `Wuji-Squash-Of` on a squash
+- What it writes, and how to remove all of it: README.md, "Trying Wuji on a repository you already have"
 
 ## Code map
 
@@ -142,5 +147,10 @@ Platforms: macOS, Linux and Windows.
 
 ## Version note
 
-Wuji is built from source. The command line, the `--json` fields and the layout
-of the hidden refs may still change before 1.0.
+Wuji is at 0.9. It installs from a release (install.sh, install.ps1,
+Homebrew) or builds from source. Before 1.0 any release may change the
+commands, the exit codes, the `--json` fields and the on-disk formats;
+CHANGELOG.md says what each version changed. What holds in 0.9 and what may
+change: README.md, "Before 1.0: what holds and what may change". Whatever
+changes, what Wuji has written stays plain git, and removing Wuji leaves a
+plain git repository.

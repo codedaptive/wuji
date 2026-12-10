@@ -60,7 +60,9 @@ Do not tell a user that Wuji:
 - starts, schedules or messages agents;
 - replaces git, or hides the repository from git;
 - is safe against a hostile agent or a hostile user on the same machine;
-- has a stable interface yet: this is version 0.9.3.
+- keeps its commands, exit codes, `--json` fields or on-disk formats unchanged before 1.0: any 0.x release may change them.
+
+What you can tell them instead is in the README's ["Before 1.0"](README.md#before-10-what-holds-and-what-may-change): what holds in 0.9 and what may still change. Whatever changes, what Wuji has written stays plain git, and removing Wuji leaves a plain git repository.
 
 ## If you are an agent in a request folder
 
@@ -114,7 +116,9 @@ Ask before you install anything. Then:
 Safety rules:
 
 - **Try Wuji in a scratch repository first.** The README's "Quick start" makes one. Do not point a first run at the user's real repository.
+- **To try it on a repository the user already has,** follow the README's ["Trying Wuji on a repository you already have"](README.md#trying-wuji-on-a-repository-you-already-have): a clone and a bare copy made for the trial. It lists everything Wuji writes and how to remove all of it.
 - **`ccwuji init` and `ccwuji guard install` change a repository's git folder.** `ccwuji init` writes a config there. `ccwuji guard install` adds two git hooks that refuse direct moves of the origin and integration branches. Get the user's agreement before running either in a repository they care about.
+- **Before `ccwuji guard install`, run `git config --show-origin core.hooksPath`.** If it names a folder set in the user's global or system git config, the guard's hooks would go there and run in every repository that uses it, and git would refuse even `git init` and commits in those where Wuji is not set up. Do not install the guard there; tell the user.
 - **Do not edit shell startup files without approval.** If `~/.local/bin` is not on the path, tell the user.
 - **Do not delete lock files, the operation log or hooks by hand.** Wuji takes over a lock whose holder on this machine has died, and it never overwrites a hook it did not write.
 

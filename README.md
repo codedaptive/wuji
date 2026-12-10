@@ -6,8 +6,10 @@
 
 ### Version control built for teams of AI coding agents. Plain git underneath.
 
-[Install](#install) · [Quick start](#quick-start) · [git and ccwuji side by side](#git-and-ccwuji-side-by-side) ·
-[Features](#features-in-depth) · [Commands](#commands) · [Documentation](#documentation) ·
+[Install](#install) · [Quick start](#quick-start) ·
+[Trying it on your repository](#trying-wuji-on-a-repository-you-already-have) ·
+[git and ccwuji side by side](#git-and-ccwuji-side-by-side) · [Features](#features-in-depth) · [Commands](#commands) ·
+[Before 1.0](#before-10-what-holds-and-what-may-change) · [Documentation](#documentation) ·
 [Contributing](#contributing)
 
 </div>
@@ -161,9 +163,13 @@ git push origin main
 git branch integration main
 
 ccwuji init --actor harness --origin main --integration integration --remote origin \
-            --zone api=src/api --zone web=src/web
+            --zone api=src/api --zone web=src/web --require-none
 ccwuji folder zone api ../zone-api --actor harness
 ```
+
+`--require-none` lets work land with no evidence recorded, which suits a scratch repository. With no evidence rule
+at all, `ccwuji land` and `ccwuji publish` refuse. A real repository names the evidence each step needs with
+`--require-land` and `--require-publish`.
 
 Now the five commands. The harness makes the request's folder:
 
@@ -195,6 +201,76 @@ carries.
 
 Wuji refuses to make a folder when less than 10 GB of disk is free; `--floor-bytes` on `ccwuji init` sets another
 floor.
+
+### Trying Wuji on a repository you already have
+
+Don't use the clone you work in, or the remote your team pushes to. Make a clone for the trial and a bare copy to
+be its remote. Everything Wuji writes then stays in folders you can delete:
+
+```bash
+git clone <your repository> wuji-trial
+git clone --bare <your repository> wuji-trial-origin.git
+cd wuji-trial
+git remote set-url origin "$(cd .. && pwd)/wuji-trial-origin.git"
+git branch integration main            # your main branch's name in place of main
+ccwuji init --actor you --origin main --integration integration --remote origin \
+            --zone <zone>=<path>[,<path>...] --require-none
+```
+
+**Check `core.hooksPath` before `ccwuji guard install`.** The guard writes its two hooks into the hooks folder
+git uses for the repository. Run `git config --show-origin core.hooksPath` first. If it shows a folder set in your
+global or system git config, that folder is shared by every repository that uses that setting, and the guard's
+hooks would run in all of them. In a repository where Wuji is not set up the hooks fail, and git then refuses even
+`git init` and commits there. Leave the guard out of the trial, or first give the trial clone a hooks folder of its
+own: `git config core.hooksPath "$(git rev-parse --absolute-git-dir)/hooks"`.
+
+**What Wuji writes:**
+
+- In the repository's git folder (`git rev-parse --git-common-dir`):
+  - `wuji/` holds Wuji's state: the config (`config.json`, written by `ccwuji init`), the operation log
+    (`oplog.jsonl`), lock files (`locks/`), the guard's config (`guard.json`) and the landing in flight
+    (`landing.json`). It also holds the remembered resolutions (`resolutions/`), and a note for each removed folder
+    whose files are not yet deleted (`set-aside/`).
+  - Each folder Wuji makes has git's own worktree entry under `worktrees/`. Wuji locks that entry and adds its
+    record, `wuji-folder.json`, and `wuji-join.json` while a join is paused on a conflict.
+  - The first time Wuji makes a folder sparse, git sets `extensions.worktreeConfig = true` in the repository's
+    `config`, and each sparse folder's entry gets a `config.worktree`.
+  - `ccwuji guard install` adds the hooks `reference-transaction` and `pre-push` to the hooks folder
+    (`git rev-parse --git-path hooks`). Each is a two-line script that runs `ccwuji guard-hook`. With `--chain` it
+    adds one more such script for each hook the repository has of its own.
+- Branches `zone/<zone>`, `req/<zone>/<request>` and `try/<zone>/<request>/<k>`, and hidden refs under `refs/wuji/`
+  (snapshots, squashes, evidence records, the kept work of dropped requests, replay records and fetched evidence).
+  `ccwuji init` makes no branch: you make `integration`.
+- The folders themselves, at the paths you give `ccwuji folder`. A folder being removed is first renamed beside
+  itself (`.<name>.wuji-set-aside.<id>`) and deleted when the command ends; `ccwuji sweep` deletes any left behind.
+- Commits: each save, squash and landing is an ordinary commit, with `Wuji-` trailers in its message. What lands on
+  the main branch stays there, like any commit.
+- On the one remote you configured: `ccwuji publish` and `ccwuji publish-hotfix` push the main branch with its
+  evidence refs (`refs/wuji/evidence/...`), and `ccwuji backup` pushes `refs/wuji-backup/<host>/...`.
+- Outside any repository: the files `ccwuji install` placed, which it lists. Wuji also writes
+  `~/.local/state/ccwuji/savings.jsonl`, but only when the `CODETEAM_SESSION` variable is set.
+
+**Removing it**, in this order:
+
+1. **The guard first.** Delete the hook files whose last line starts `exec ccwuji guard-hook` from the hooks folder
+   (`git rev-parse --git-path hooks`). While they are there, git runs `ccwuji` on every ref update and refuses the
+   update once `ccwuji` or the `wuji/` folder is gone. If you installed with `--chain`, point `core.hooksPath` back
+   at your own hooks.
+2. **The folders.** For each folder `git worktree list` shows on a `zone/`, `req/` or `try/` branch, run
+   `git worktree unlock <path>`, then `git worktree remove <path>`. git refuses a folder with uncommitted changes,
+   so look before you add `--force`. Then run `git worktree prune`.
+3. **The branches and hidden refs.** `git for-each-ref refs/heads/zone/ refs/heads/req/ refs/heads/try/ refs/wuji/`
+   lists them. A `req/` branch holds work that has not joined its zone. Delete each with `git update-ref -d <ref>`.
+4. **Wuji's state:** delete the `wuji/` folder in the git folder.
+5. **The worktree setting:** run `git config --unset extensions.worktreeConfig`, if it was not set before the trial
+   and no worktree is sparse any more.
+6. **The remote:** `git ls-remote <remote> 'refs/wuji/*' 'refs/wuji-backup/*'` lists what Wuji pushed; delete each
+   ref with `git push <remote> --delete <ref>`.
+7. **The program:** `ccwuji uninstall` removes exactly what `ccwuji install` placed.
+
+After a trial made as above, deleting `wuji-trial`, `wuji-trial-origin.git` and the folders you made beside them
+(with any `.<name>.wuji-set-aside.<id>` left there) does steps 1 to 6 at once, unless the guard went into a shared
+hooks folder. The repository you started from is unchanged.
 
 ### git and ccwuji side by side
 
@@ -440,6 +516,8 @@ reviewed squash commit is never rewritten.
 | `ccwuji withdraw <zone>` | Takes back a zone's squash before it lands |
 | `ccwuji would-merge <commit or change ID>` | Whether a squash would merge onto integration, without merging |
 | `ccwuji rereview <reviewed commit> <new commit>` | Only what changed since a reviewed squash; says when the new squash carries the same patch |
+| `ccwuji evidence add <name> <commit or change ID> [--detail <text>] [--file <path>]` | Records that a check passed on a commit (a review's approval, a test run), as a ref under `refs/wuji/evidence/`. Land, publish and publish-hotfix refuse until the repository's evidence rule holds |
+| `ccwuji evidence list <commit or change ID>` | The evidence recorded for a commit, then each name the rule still needs. Reads only |
 | `ccwuji land <commit> [--resolution <commit>]` | Moves integration to the squash, or to a merge of integration and the squash. With `--resolution`, a squash that conflicts lands on a commit that resolves only its conflicted files |
 | `ccwuji back-out` | Puts integration back on origin after a failed test |
 | `ccwuji publish [--no-push] [--catch-up]` | Pushes integration to the remote's origin, then moves the local origin. With `--no-push` it moves the local origin only. A remote behind the local origin or diverged from it is refused with nothing moved; `--catch-up` pushes a remote that is behind. It names each change that landed on a resolution |
@@ -477,6 +555,24 @@ then the verb's own fields.
 | 3 | Refused: the text says why, who owns the thing in the way, and what to do |
 | 4 | Busy: a lock is held, or a landing is in flight; repeat later, or finish the landing first |
 | 5 | Failure: git or the disk failed. The report says what happened, and `next:` says what to do |
+
+## Before 1.0: what holds and what may change
+
+Wuji is at version 0.9. Each release does what its documents and `ccwuji help` say, and the program is built and
+tested to the spec in [`docs/spec/`](docs/spec/). None of the interfaces below is frozen before 1.0: any release
+may change them, and [`CHANGELOG.md`](CHANGELOG.md) says what each version changed.
+
+Whatever a later version changes, what Wuji has already written stays readable with plain git. Its commits,
+branches and refs are git's own, and the files it keeps have fixed names, listed under
+[what Wuji writes](#trying-wuji-on-a-repository-you-already-have). Removing Wuji, as that section shows, leaves a
+plain git repository.
+
+| | What holds in 0.9 | What may change before 1.0 |
+|---|---|---|
+| Commands | The verbs and flags `ccwuji help` lists. The seven agent verbs take no folder, zone or request argument. Every answer ends with `next:`, the one step to take, and a repeat of a finished command answers already done (exit 0) | Verbs and flags may be added, renamed or removed. The wording of the answer lines and of `next:` changes between releases: act on `next:` and on `--json`, not on the words of the other lines |
+| Exit codes | 0 done, 1 conflict, 2 usage or configuration, 3 refused, 4 busy, 5 failure, the same for every verb | The numbers were changed once, in 0.4.0, and have held since. 0.9 does not promise they stay |
+| `--json` | One object on one line: `verb`, `ok`, `outcome`, `exit`, `next`, `lines`, `owner`, then the verb's own fields, with full commit IDs and change IDs | Verbs gain fields and outcomes as they gain behaviour (0.9.3 gave publish `found` and `expected`), and a field's name or shape may change. Read the fields you need by name |
+| On-disk formats | The config, the operation log, the folder records, the landing file and the refs are where [what Wuji writes](#trying-wuji-on-a-repository-you-already-have) says | Any of them may change. In 0.4.0 Wuji renamed its state folder, its refs and its trailers, and the first command to open an older repository moved the state folder, the guard's hooks and the refs itself. Commits made before keep their old trailers, which Wuji still reads. Keys added later, such as the config's `receipts` and the operation log's `values`, read as absent in files written before them. A config from before the evidence rule has none, so land and publish refuse until `ccwuji init ... --replace` adds one. 0.9 does not promise that a later change is moved for you |
 
 ## What Wuji is not
 
