@@ -109,6 +109,12 @@ Depends on gitio only.
 - `<git-common-dir>/wuji/locks/<name>.lock`, holding pid, host, op key, time. Exclusive create: the record
   is written to a create_new temp file in the locks dir and published with link(2), which fails if the name exists;
   the lock is never seen empty.
+- The host is this machine's name as the system gives it, with no program found on PATH (ADR 0088). On Unix it is
+  `gethostname` through libc, no program run: the name `hostname` prints, so a lock an earlier ccwuji wrote by
+  running `hostname` names the same host. On Windows it is what `%SystemRoot%\System32\hostname.exe` prints, run by
+  that absolute path. The name is judged as before: one word with no whitespace or control character, else
+  HostUnknown; so is a name the system does not give, a `SystemRoot` that is unset, empty or not absolute, and a
+  `hostname.exe` that cannot run or fails.
 - Names: `join-<zone>` (one per zone), `land` (one), `rename` (one; the rename's move, below), `folders` (one per
   store: folders are made one at a time, SPEC-folders §WO-folders-1) and `oplog` (one; the log's writers,
   WO-oplog-1, ADR 0055). Held lock: refusal says who holds it and since
@@ -135,11 +141,18 @@ Depends on gitio only.
     holder: a `..` part (every platform), a symlinked folder (Unix), and a case variant where the volume ignores
     case (probed first; skipped where the volume keeps case).
 - Stale (same host, pid not alive): taken over. acquire returns the previous holder; WO-oplog-1 logs it.
-- Whether a pid is alive is asked of the system, leaning to alive, so a lock is never taken over on doubt. On Unix
-  the probe is `kill -0 <pid>`: alive unless it fails saying there is no such process. Windows has no `kill`, so
-  there it is `tasklist /FI "PID eq <pid>" /FO CSV /NH`: dead only when tasklist exits 0 and no row's PID field is
-  that pid. The PID field is read, never tasklist's message, which Windows translates. A probe that cannot run, or
-  that fails, answers alive (SPEC-platforms, ADR 0024).
+- Whether a pid is alive is asked of the system, leaning to alive, so a lock is never taken over on doubt, and no
+  program is found on PATH to ask it (ADR 0088). On Unix the probe is the call `kill(pid, 0)` through libc, no
+  program run: alive unless it fails with ESRCH (no such process); any other failure, such as EPERM (the process is
+  another user's), is alive. A pid of 0, or one too large for a `pid_t`, is alive with no call, since `kill` would
+  read it as a process group. Windows has no `kill`, so there it is `tasklist /FI "PID eq <pid>" /FO CSV /NH`, run
+  as `%SystemRoot%\System32\tasklist.exe` by that absolute path: dead only when tasklist exits 0 and no row's PID
+  field is that pid. The PID field is read, never tasklist's message, which Windows translates. A `SystemRoot` that
+  is unset, empty or not absolute, a probe that cannot run, and one that fails each answer alive (SPEC-platforms,
+  ADR 0024).
+  - ZIT (oplog zone): this process is alive and a child that has exited and been waited for is not; pid 0 is
+    alive; the host name equals what `hostname` prints (Unix). Binary (cli): with a PATH that holds only git, a
+    verb that takes a lock records this host in it and takes over a dead holder's lock on this host.
 - Takeovers are serialized by a `<lock>.takeover` guard, made the same way (create_new temp + link(2)). A guard
   present refuses with TakeoverInProgress naming its holder only when that holder is live or on another host, or
   when a crash-left reap guard stands (WO-oplog-5); a dead holder's guard on this host is removed there.
