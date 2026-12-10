@@ -58,10 +58,10 @@
     "level": "validation"
   },
   "code": {
-    "after": "abb5e22ede58579b9bac9b9cc1c1ce467e8a4d8ba043c5f70477a805da3658f2",
-    "before": "abb5e22ede58579b9bac9b9cc1c1ce467e8a4d8ba043c5f70477a805da3658f2",
+    "after": "ee5d768c976fd1f901607049fe77b194cf2ebda8a6c2085ce282723eea11c944",
+    "before": "ee5d768c976fd1f901607049fe77b194cf2ebda8a6c2085ce282723eea11c944",
     "clean": true,
-    "commit": "099a2047c0ff9f5d1c41118831e2bd506e4ab8bb",
+    "commit": "8a8167866cac52574f8ffb88606f01968da223c6",
     "cover": "package",
     "files": {
       ".gitattributes": "bc119c1363e341913f66a5eb3029f8a8196e1ca4455daaf8aec92dc5d3836961",
@@ -1861,7 +1861,7 @@
       "crates/snapshot/src/save_op.rs": "e7466da76632a1df533f274646c3da5c57c2be151baa9a94f9d71297a64aa113",
       "crates/snapshot/src/save_op_tests.rs": "7b77e1e1d961ccf0f6c41b47508fe46ea63f9e00947fc8e95698d0271ceedccb",
       "crates/snapshot/src/save_outcome.rs": "f26343b666a65ed59009e7942a4b412fb5333862661153aa7383735d33afabf3",
-      "crates/snapshot/src/save_rule.rs": "ec7e0e8e34b48d99b35bb27a6f0e46ed38679fea1363aedc7aaad8a5846d6a8b",
+      "crates/snapshot/src/save_rule.rs": "d3211fc4bd3eadcd2a36c163700667d8fe0445240b70dae4e3112e46f3f9736d",
       "crates/snapshot/src/save_rule_tests.rs": "c1c7001bf9666d47f8360ccf5f262e32791b5b7b7a8dc33739dd90071bffaaa6",
       "crates/snapshot/src/save_snapshot_onto.rs": "e76d2790ca6ee0f436bec0db1cf8efb8e15c2a2fe8cef46dd092429a78d60a73",
       "crates/snapshot/src/save_trailers.rs": "a199d5634d0f54b6d168dddd7f604c898c2c04c485ca31ad1c9f08e0b3afc9ac",
@@ -1996,10 +1996,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "d19d43f3c6f762d7",
+  "id": "3fac2e2c5a33b055",
   "log": {
-    "chars": 1266,
-    "hash": "558ab0e1ca25428f99d715f5aa1610899a5fcfb08a7dfd0f2b241805a2b356d2"
+    "chars": 1274,
+    "hash": "492878336231e72ab3e9e04c62a86a10085436f8532da903f10b6ad3450ee76f"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -2009,7 +2009,7 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "24a60c86b3ece3af2d9bcf8aa087939dbf711dea918a6447033376a70633139e",
+  "signature": "d72dd7d5ce6cb8f63b5147af00f1e3b1cec3c44ee8d01f9a80e9c3751d698fbd",
   "tests": {
     "earlier_list": "32f597f1c2ba0caf",
     "failed": 0,
@@ -2020,11 +2020,11 @@
     "skipped": 0
   },
   "time": {
-    "build_seconds": 9.91,
-    "cpu_seconds": 0.63,
+    "build_seconds": 6.09,
+    "cpu_seconds": 1.45,
     "load": null,
-    "started_ms": 1796866126691,
-    "wall_seconds": 75.082220166
+    "started_ms": 1796868293126,
+    "wall_seconds": 69.842334916
   },
   "tools": {
     "cargo": "1.100.1",
