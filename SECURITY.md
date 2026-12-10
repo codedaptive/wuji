@@ -32,7 +32,7 @@ Limits, as plainly as possible.
 
 **Wuji holds no opinion about the code it moves.** It does not scan, test or review. A commit that lands through Wuji is exactly as trustworthy as the checks the caller ran before asking for the landing.
 
-**The operation log is a record, not a proof.** It is a plain file. It tells an honest operator what happened and lets Wuji recover from a kill. It is not signed and does not detect tampering.
+**The operation log is a record, not a proof.** It is a plain file. It tells an operator who has not altered it what happened and lets Wuji recover from a kill. It is not signed and does not detect tampering.
 
 ## Verifying what you run
 

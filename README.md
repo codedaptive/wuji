@@ -343,7 +343,7 @@ Add `--json` to any command for the same answer as one JSON object: `outcome`, `
 
 #### Wuji and MOOT: remembering across runs
 
-Code Chi keeps each run honest; [MOOT](https://mootx01.ai) remembers across runs. The teams that build Wuji run it
+[MOOT](https://mootx01.ai) keeps what your agents learn from one session to the next. The teams that build Wuji run it
 beside MOOT: an agent files what it learned in a session in MOOT, and Wuji's own records give it facts to file.
 Every answer's `--json` names its `outcome`, `next` and `owner`, and `ccwuji log` names who moved each branch,
 when and why, so a conflict met or a refusal understood in one session reaches the next. In 0.9.4 Wuji itself does
@@ -779,17 +779,19 @@ plain git repository.
 ## Part of Code Chi, works with MOOT
 
 Wuji is one of the [Code Chi](https://code-chi.ai) tools for teams of coding agents. Each works alone, and they are
-built to be used together. Wuji works beside [MOOT](https://mootx01.ai), the memory layer for coding agents: Code Chi keeps each run honest, and MOOT keeps what your agents learn from one session to the next. A MOOT-aware mode, in which Wuji files its collisions, conflicts and recoveries in MOOT so a team can see its trends, is coming.
+built to be used together. Wuji works beside [MOOT](https://mootx01.ai), the memory layer for coding agents: MOOT keeps what your agents learn from one session to the next. A MOOT-aware mode, in which Wuji files its collisions, conflicts and recoveries in MOOT so a team can see its trends, is coming.
 
 | Tool | Program | Its job |
 |---|---|---|
-| Code Chi Dan | `ccdan` | Turns a repository into a working team of coding agents, and connects the other tools |
-| Code Chi Ting | `ccting` | Reads the code into an index and answers questions about it |
-| [Code Chi Tao](https://github.com/codedaptive/tao) | `cctao` | Checks code against the rules a repository has chosen |
-| [Code Chi Jin](https://github.com/codedaptive/jin) | `ccjin` | Runs a repository's tests and builds and keeps a receipt of each run |
-| **Code Chi Wuji** | `ccwuji` | Writes the version-control history: folders, saves, joins, landings, the guard |
-| Code Chi Xiu | `ccxiu` | Changes source code by name |
-| [`ccvcslib`](https://github.com/codedaptive/ccvcslib) | a library | The one Rust library through which Code Chi tools read and write version control |
+| [Code Chi Ting](https://github.com/codedaptive/ting) | `ccting` | Reads the code and graphs it |
+| [Code Chi Tao](https://github.com/codedaptive/tao) | `cctao` | Checks the code for lint against standards |
+| [Code Chi Jin](https://github.com/codedaptive/jin) | `ccjin` | Proves the code via tests and receipts |
+| **Code Chi Wuji** | `ccwuji` | Keeps agents apart and lands their work in plain git |
+| [Code Chi Xiu](https://code-chi.ai/xiu) | `ccxiu` | Changes code by name |
+| [Code Chi Dan](https://code-chi.ai/dan) | `ccdan` | Runs a standing team of agents |
+| [ccvcslib](https://github.com/codedaptive/ccvcslib) | a library | The git library |
+| [MOOT](https://mootx01.ai) | `mootx01` | The memory layer for coding agents |
+| [code-chi.ai](https://code-chi.ai) | | The suite: docs and install for every tool |
 
 Wuji is built on `ccvcslib`. It needs none of the other tools and calls none of them. It holds no opinion about the
 code it moves, beyond running

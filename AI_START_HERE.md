@@ -155,7 +155,7 @@ Every refusal says what happened and `next:`; most also name who owns the fix. F
 
 #### Wuji and MOOT: remembering across runs
 
-Code Chi keeps each run honest; [MOOT](https://mootx01.ai) remembers across runs. The teams that build Wuji run it beside MOOT: an agent files what it learned in a session in MOOT, and Wuji's own records give it facts to file. Every answer's `--json` names its `outcome`, `next` and `owner`, and `ccwuji log` names who moved each branch, when and why, so a conflict met or a refusal understood in one session reaches the next. In 0.9.4 Wuji itself does not call MOOT and needs nothing from it; do not tell the user it does.
+[MOOT](https://mootx01.ai) keeps what agents learn from one session to the next. The teams that build Wuji run it beside MOOT: an agent files what it learned in a session in MOOT, and Wuji's own records give it facts to file. Every answer's `--json` names its `outcome`, `next` and `owner`, and `ccwuji log` names who moved each branch, when and why, so a conflict met or a refusal understood in one session reaches the next. In 0.9.4 Wuji itself does not call MOOT and needs nothing from it; do not tell the user it does.
 
 ### 5. Contributing
 

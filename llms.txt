@@ -109,8 +109,8 @@ to a first landed change.
    finished the work once, git fsck clean, no lock or open intent left:
    PASS at 0.9.4. `make test`: 3,878 unit tests pass in a fresh clone on
    macOS.
-   Wuji and MOOT (https://mootx01.ai): Code Chi keeps each run honest, MOOT
-   remembers across runs. The teams that build Wuji run it beside MOOT, and
+   Wuji and MOOT (https://mootx01.ai): MOOT keeps what agents learn from
+   one session to the next. The teams that build Wuji run it beside MOOT, and
    Wuji's records (each answer's --json outcome, next and owner; ccwuji log's
    who, when and why) are what an agent files there. In 0.9.4 Wuji itself
    does not call MOOT and needs nothing from it. README.md, "Wuji and MOOT".
