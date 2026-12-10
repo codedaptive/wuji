@@ -18,7 +18,7 @@ type Read<T> = Result<(T, usize), String>;
 /// and folder_tree both or neither, and at most one trailing newline. Strings may hold any JSON escape; ids must be
 /// object ids, a delete's or write's old may be null. Anything else is refused with the reason and the byte it was
 /// found at.
-pub(crate) fn decode_zone_replay_state(text: &str) -> Result<ZoneReplayState, String> {
+pub fn decode_zone_replay_state(text: &str) -> Result<ZoneReplayState, String> {
     let body = text.strip_suffix('\n').unwrap_or(text);
     let (zone, at) = string(body, literal(body, 0, "{\"zone\":")?)?;
     let (tip, at) = id(body, key(body, at, "tip")?)?;

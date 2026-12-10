@@ -8,7 +8,7 @@ use gitio::Oid;
 /// once a resolve's continued replay came out clean, the zone's new tip and the folder's tree saved before the op that
 /// moves the zone.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct ZoneReplayState {
+pub struct ZoneReplayState {
     /// The paused replay.
     pub pause: ZoneReplayPause,
     /// True once a resolve wrote the pause's conflicted files, with markers, into the folder.
