@@ -6,7 +6,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 
 ## Step 2: gitio asks ccvcslib (ADR 0003)
 - **The pin.** The workspace depends on `ccvcslib = { git = "https://github.com/codedaptive/ccvcslib", tag =
-  "v0.7.0" }`. Only gitio uses it. ccvcslib's `docs/spec/SPEC-wuji-questions.md` at that tag is the contract for
+  "v0.7.1" }`. Only gitio uses it. ccvcslib's `docs/spec/SPEC-wuji-questions.md` at that tag is the contract for
   each question below; this spec does not repeat it. v0.6.0 is the first tag whose atomic push (q69a) carries the
   operation label and whose `files_as_tree` (q57) takes a partial copy's files ("An atomic push" and
   "`snapshot_tree_excluding`" below, ADR 0036); v0.6.1 reapplies no sparse checkout (q61, q74); v0.6.2 stops a git
@@ -25,6 +25,8 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   below, ADR 0082). VcsFailure is now `#[non_exhaustive]`, so gitio and its tests build one with `VcsFailure::new`.
   Its other changes (rules 6 and 9 over questions 1 to 30, the floor checked by a run) change no answer Wuji reads:
   q1, q2 (changed_between) and q14 answer as before. No other signature Wuji calls changed, and no dependency.
+  v0.7.1 masks a URL's user part, password included, in `VcsFailure`'s message and in the stuck-git stop notice, by
+  the rule its args already follow (its section 25). It changes no API and no dependency.
 - **What gitio is now.** gitio keeps Wuji's types (`Oid`, `GitError`, the typed answers) and the operations below,
   with their names and with the Returns of the tables further down. Each operation asks the ccvcslib question
   named in the table and converts the answer. gitio builds no git argument list. It reads two texts of git's
@@ -86,7 +88,8 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   failure's args (as git ran them, a URL's user part already masked by ccvcslib; empty where no git ran) and `code`
   its exit status. Its `stderr` is the failure's Display text: the message, then `git <args> was stopped by signal
   <n>` when git was ended by a signal ccvcslib did not send (the OOM killer, a `kill`). So every caller that shows a
-  GitError says which git ran and that a signal ended it. On Windows the signal is never set, and a killed git's
+  GitError says which git ran and that a signal ended it. From v0.7.1 the message is masked as the args are, so no
+  URL password reaches such a GitError's `args` or `stderr`. On Windows the signal is never set, and a killed git's
   exit code is `code`. GitError gains no field: no caller decides anything by the signal, and every caller already
   shows the text.
 - **`Git` is the repository folder only.** `program` and `env` are gone. ccvcslib runs the first `git` file on the
