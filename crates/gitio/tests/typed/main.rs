@@ -15,6 +15,7 @@ mod op_label;
 mod object_bytes;
 mod write_blob;
 mod tree_of_files;
+mod tree_of;
 mod tree_entry_kind;
 mod tree_with_blobs;
 mod nested_pins;
