@@ -112,6 +112,9 @@
   - A folder there is OutsideConflicts, because the outside check runs first. Its files lie outside the
     conflicted files, and that refusal gives its maker exit 3 and a step to take. A Git error would give only a
     failure whose repeat fails again. land had first built the entry read before the outside check.
+  - An empty folder passes the outside check as a gitlink does, since changed_files lists only that path, so it is
+    a Git error too. Only a tree written by hand can hold one, which is rare enough that no refusal of its own is
+    needed (as land probed it).
   - A `resolution` value that is not a commit id is an error, not None. Wuji wrote it, and Wuji does not read a
     record it cannot read back as absent: the landing state's Corrupt and join's RecordedStateCorrupt do the same.
     None would tell bisect's reader the landing was plain. The error names the op and the commit it landed, so
