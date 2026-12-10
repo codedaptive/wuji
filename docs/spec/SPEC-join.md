@@ -72,8 +72,8 @@ stops after a rebase.
     onto's entry, or is removed where onto has none, in one tree build; with no matched path it makes no git call.
     A replayed commit settles to the running tip before any remembered resolution is read, with remembering on or
     off. A rename/rename lists the source and both targets, and each one matched settles. The forms cli calls for
-    a request's own merges are join_settling, join_on_base_with_settling, resolve_on_base_settling and
-    release_partners_settling (SPEC-cli 03 and 05).
+    a request's own merges are join_settling, join_on_base_with_settling, resolve_on_base_settling,
+    release_partners_settling and make_partner_merge_settling (SPEC-cli 03 and 05).
   - When git refuses the settled tree, or answers it unreadably (onto holds a folder at a matched path), nothing in
     that merge settles: its paths stay conflicted, and remembered resolutions apply to them as to any path. A
     remembered resolution is a person's own earlier answer to that conflict.
@@ -194,6 +194,15 @@ stops after a rebase.
       back already; a key holding anything else was written since and is left, and named in the answer. A second
       call finds every key already back and changes nothing. A record with no such values (a resolve before this
       change, or a join whose resolves recorded nothing) puts nothing back.
+    - RecordedStateCorrupt is one refusal for any value an op recorded that does not decode: the paused join's state
+      that restore_join_state reads, or a `resolution` value that put_back_resolutions reads. So its text names
+      neither the cause nor a next step: `the values op <op_id> recorded cannot be read back: <reason>; nothing was
+      written`. The caller gives the next (SPEC-cli 04).
+    - `check_restore_join_state(git, folder, op)` (as built), which cli runs before undo's snapshot and op, gives
+      the refusals restore_join_state and put_back_resolutions would give from the record and the state file. It
+      writes nothing and reads no ref. It decodes every `resolution` value with the recorded state, so an
+      undecodable one is RecordedStateCorrupt before anything moves. restore_join_state itself decodes no
+      `resolution` value: the state it restores holds none (above).
 - `merge=union` honoured through `--attr-source`, wherever git reads it (WO-join-1): onto's `.gitattributes` or the
   repository's `info/attributes`.
 - **Lock files are regenerated, not merged** (ADR 0080). A path whose `merge` attribute is `wuji-regenerate` (or
@@ -224,6 +233,10 @@ stops after a rebase.
   with none left the base is the zone tip. Deterministic: the zone tip's author is M's author and committer, with
   its date, so a repeat makes the same M. Used by the cut (`ccwuji folder request --with`) and by
   join_on_base's moved case. A conflict names the partner zone and files and makes nothing.
+  Its settling twin (ADR 0066), `make_partner_merge_settling(git, zone_tip, partners, receipts) ->
+  Settled<PartnerMerge>` (as built), settles each merge's conflicted receipt paths to the side merged so far, the
+  zone tip with the partners merged before it (WO-join-1 "Receipts"); a merge with other paths left is Conflicted
+  with those only. cli's cut and `folder refresh --with` call it with the config's receipts (SPEC-cli 05).
 - `join_on_base(git, folder, zone, request_ref, &RequestBase, actor) -> Plain(JoinAnswer) | ZoneJoined{..} |
   Rebased{.., base} | PartnersConflicted{zone, files}`. No partners: today's join, as Plain. Zone and partners where
   M had them: M..tip replayed onto the zone tip, one op moving the zone and the request ref, no stop. Moved:

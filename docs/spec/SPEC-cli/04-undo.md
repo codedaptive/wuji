@@ -29,7 +29,11 @@
     restore again, so it finishes once the cause is gone.
     Refused before any snapshot or op (exit 3, `nothing was changed`): a resolve recorded without the
     paused join's state (older format): `op <X> resolved a join before Wuji recorded the paused join, so undo
-    cannot put it back`, next `change the files, ccwuji save, then ccwuji join`. A paused-join file Wuji cannot read:
+    cannot put it back`, next `change the files, ccwuji save, then ccwuji join`. A value the resolve's op recorded
+    that cannot be read back, its paused join's state or a remembered resolution's (join's RecordedStateCorrupt,
+    which join's check_restore_join_state gives before anything moves, SPEC-join WO-join-5): `the values op <X>
+    recorded cannot be read back: <why>`, next `change the files, ccwuji save, then ccwuji join` (as built). A
+    paused-join file Wuji cannot read:
     `<path> is not a paused-join file Wuji wrote: <why>`, `the file is kept`, next `mend or remove that file by
     hand, then ccwuji undo`; the file is never overwritten or removed.
 - A ref moved since by someone else: exit 3, naming the op and actor (SPEC-oplog WO-oplog-2).
