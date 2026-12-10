@@ -1,8 +1,8 @@
 //! resolution_of_landing: the newest done land op whose last move ends at the commit decides; its resolution
-//! value is the answer, and a missing value, a non-done phase, a move ending elsewhere or a newer plain op
-//! answers None.
+//! value is the answer, a missing value, a non-done phase, a move ending elsewhere or a newer plain op answers
+//! Ok(None), and a value that is not a commit id is a refusal naming the op, the commit and the value.
 
-use gitio::Oid;
+use gitio::{GitError, Oid};
 use oplog::{OpPhase, OpRecord, OpResult, RefMove, ValuedRecord};
 
 use super::resolution_of_landing;
@@ -10,6 +10,9 @@ use super::resolution_of_landing;
 const COMMIT: &str = "cccccccccccccccccccccccccccccccccccccccc";
 const ELSEWHERE: &str = "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
 const RESOLUTION: &str = "9999999999999999999999999999999999999999";
+
+/// A row: its name, the records, and what resolution_of_landing answers for COMMIT.
+type Row = (&'static str, Vec<ValuedRecord>, Result<Option<Oid>, GitError>);
 
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()
@@ -49,26 +52,36 @@ fn resolution_of_landing_reads_the_newest_done_land_op_ending_at_the_commit() {
     other_kind.record.kind = "join".to_string();
     let mut first_move_only = land(OpPhase::Done, ELSEWHERE, resolved);
     first_move_only.record.moves[0].new = oid(COMMIT);
-    let rows: Vec<(&str, Vec<ValuedRecord>, Option<Oid>)> = vec![
-        ("done land op with a resolution", vec![land(OpPhase::Done, COMMIT, resolved)], Some(oid(RESOLUTION))),
-        ("done land op without values", vec![land(OpPhase::Done, COMMIT, &[])], None),
-        ("no op ending at the commit", vec![land(OpPhase::Done, ELSEWHERE, resolved)], None),
-        ("only a move before the last ends at the commit", vec![first_move_only], None),
-        ("empty log", vec![], None),
-        ("intent with a resolution", vec![land(OpPhase::Intent, COMMIT, resolved)], None),
-        ("failed with a resolution", vec![land(OpPhase::Failed, COMMIT, resolved)], None),
-        ("another kind with a resolution", vec![other_kind], None),
+    let rows: Vec<Row> = vec![
+        ("done land op with a resolution", vec![land(OpPhase::Done, COMMIT, resolved)], Ok(Some(oid(RESOLUTION)))),
+        ("done land op without values", vec![land(OpPhase::Done, COMMIT, &[])], Ok(None)),
+        ("no op ending at the commit", vec![land(OpPhase::Done, ELSEWHERE, resolved)], Ok(None)),
+        ("only a move before the last ends at the commit", vec![first_move_only], Ok(None)),
+        ("empty log", vec![], Ok(None)),
+        ("intent with a resolution", vec![land(OpPhase::Intent, COMMIT, resolved)], Ok(None)),
+        ("failed with a resolution", vec![land(OpPhase::Failed, COMMIT, resolved)], Ok(None)),
+        ("another kind with a resolution", vec![other_kind], Ok(None)),
         (
             "newer plain done op after an older resolved one",
             vec![land(OpPhase::Done, COMMIT, resolved), land(OpPhase::Done, COMMIT, &[])],
-            None,
+            Ok(None),
         ),
         (
             "newer resolved done op after an older plain one",
             vec![land(OpPhase::Done, COMMIT, &[]), land(OpPhase::Done, COMMIT, resolved)],
-            Some(oid(RESOLUTION)),
+            Ok(Some(oid(RESOLUTION))),
         ),
-        ("unparseable resolution", vec![land(OpPhase::Done, COMMIT, &[("resolution", "not-an-oid")])], None),
+        (
+            "unparseable resolution",
+            vec![land(OpPhase::Done, COMMIT, &[("resolution", "not-an-oid")])],
+            Err(GitError {
+                args: Vec::new(),
+                code: None,
+                stderr: "the land op op-1 that landed cccccccccccccccccccccccccccccccccccccccc records a resolution \
+                         that is not a commit id: not-an-oid"
+                    .to_string(),
+            }),
+        ),
     ];
     for (name, records, expected) in rows {
         assert_eq!(resolution_of_landing(&records, &oid(COMMIT)), expected, "{name}");

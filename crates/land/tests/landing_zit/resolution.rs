@@ -1,7 +1,7 @@
 //! Resolved landing, refusals, repeat, recovery, back-out and resolution attribution in throwaway repositories.
 
 use crate::fixture::{refs, Fixture, ACTOR, ID_A, ORIGIN_FILES, SQUASH_FILES};
-use crate::plain_git::{commit, plain, tree};
+use crate::plain_git::{commit, plain, tree, tree_with_entry};
 use crate::require_evidence_done::require_evidence_done;
 use crate::require_none::REQUIRE_NONE;
 use gitio::Oid;
@@ -9,7 +9,7 @@ use join::Receipts;
 use land::{
     back_out_batch, culprit_resolution, land_batch_checked_settling, land_batch_checked_with_resolution,
     read_landing_resolutions, read_landing_status, BatchBackOutAnswer, BatchLandAnswer, EvidenceChecked,
-    EvidenceRule, ResolvedLandAnswer, Squash,
+    EvidenceRule, LandError, ResolvedLandAnswer, Squash,
 };
 use oplog::{oplog_path, read_op_log, read_valued_log, ChangeId, OpPhase};
 use std::path::{Path, PathBuf};
@@ -87,6 +87,31 @@ fn resolution_changing_a_path_outside_conflicts_is_refused() {
     let answer = land_batch_checked_with_resolution(&fx.git, &refs(), &squash, &resolution, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done).unwrap();
     assert_eq!(answer, ResolvedLandAnswer::OutsideConflicts { paths: vec![PathBuf::from("x.txt")] });
     assert_no_landing(&fx, &origin);
+}
+
+#[test]
+fn non_blob_resolution_at_conflicted_path_is_refused_without_state() {
+    let rows = [
+        ("gitlink", "160000 commit"),
+        ("folder holding files", "040000 tree"),
+    ];
+    for (name, kind) in rows {
+        let fx = Fixture::new();
+        let (squash, origin, _) = conflict(&fx);
+        let oid = if name == "gitlink" { fx.base.clone() } else { tree(&fx.git, &[("x.txt", "x\n")]) };
+        let entry = format!("{kind} {oid}\ta.txt");
+        let resolution = commit(&fx.git, &tree_with_entry(&fx.git, &[], &entry), std::slice::from_ref(&origin), "resolve\n");
+        for attempt in 1..=if name == "gitlink" { 2 } else { 1 } {
+            let answer = land_batch_checked_with_resolution(&fx.git, &refs(), &squash, &resolution, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false));
+            if name == "gitlink" {
+                assert!(matches!(&answer, Err(LandError::Git(e)) if e.stderr == "not a blob: \"a.txt\" is a \"commit\""), "{name}, attempt {attempt}: {answer:?}");
+            } else {
+                assert!(matches!(&answer, Ok(result) if matches!(&result.answer, EvidenceChecked::Done(ResolvedLandAnswer::OutsideConflicts { paths }) if paths == &[PathBuf::from("a.txt/x.txt")])), "{name}, attempt {attempt}: {answer:?}");
+            }
+            eprintln!("{name}, attempt {attempt}: landing state");
+            assert_no_landing(&fx, &origin);
+        }
+    }
 }
 
 #[test]

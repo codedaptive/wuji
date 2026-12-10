@@ -9,7 +9,7 @@ use oplog::OplogError;
 use super::{resolution_of_landing, BisectError};
 
 /// The commit the newest done `land` op ending at `commit` records as its resolution; None when that op
-/// records none or the log holds no such op. Reads only.
+/// records none or the log holds no such op; a recorded value that is not a commit id is a Git refusal. Reads only.
 ///
 /// BisectError has no op log variant (cli matches it exhaustively), so a non-git op log failure is a Git refusal.
 pub fn culprit_resolution(git: &Git, commit: &Oid) -> Result<Option<Oid>, BisectError> {
@@ -18,5 +18,5 @@ pub fn culprit_resolution(git: &Git, commit: &Oid) -> Result<Option<Oid>, Bisect
         OplogError::Git(e) => BisectError::Git(e),
         other => BisectError::Git(GitError::refusal(Vec::new(), format!("reading the op log failed: {other}"))),
     })?;
-    Ok(resolution_of_landing(&log.records, commit))
+    resolution_of_landing(&log.records, commit).map_err(BisectError::Git)
 }
