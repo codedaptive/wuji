@@ -14,10 +14,10 @@
       },
       "file": "jin.toml",
       "fresh": null,
-      "id": "land-validation",
+      "id": "land-integration",
       "ignore": [],
       "kind": "test",
-      "level": "validation",
+      "level": "integration",
       "limit_secs": null,
       "numbers": [],
       "outside": [],
@@ -42,9 +42,8 @@
         "test",
         "--manifest-path",
         "crates/land/Cargo.toml",
-        "--release",
         "--test",
-        "validation"
+        "land_rit"
       ],
       "runner": "cargo",
       "starts": null,
@@ -52,16 +51,16 @@
         "git"
       ]
     },
-    "definition_hash": "e486b3a1c38b2b0ec0dc9ced67d4dd02c78a49d71a658b215fa601bc957d4629",
-    "id": "land-validation",
+    "definition_hash": "fdcda95d0bd42fc2bbb2635a7210a362ed27e7c4575325460a5120fbba1c489b",
+    "id": "land-integration",
     "kind": "test",
-    "level": "validation"
+    "level": "integration"
   },
   "code": {
-    "after": "3d19084d69a258908ece5d4f3bb8436f43ee8067d6c6d64945fe983fe619b65a",
-    "before": "3d19084d69a258908ece5d4f3bb8436f43ee8067d6c6d64945fe983fe619b65a",
+    "after": "a9d262de7ea0269777093c6e2a708e181b302811c3c1d587bd6d15e3fa213205",
+    "before": "a9d262de7ea0269777093c6e2a708e181b302811c3c1d587bd6d15e3fa213205",
     "clean": true,
-    "commit": "8ca7efed6e0ef4562ba114c27f63890c1c09d940",
+    "commit": "f531c9f519ab2fc5469fd585c49a3a75b7e2c8d6",
     "cover": "package",
     "files": {
       ".gitattributes": "bc119c1363e341913f66a5eb3029f8a8196e1ca4455daaf8aec92dc5d3836961",
@@ -1369,7 +1368,7 @@
       "crates/land/tests/landing_zit/kills.rs": "753109cefd75b9bda2bd8acedbe6e82ed380a18265049ad6bb4aaf461298f522",
       "crates/land/tests/landing_zit/landing.rs": "a5616bc0c7b84a7a8908a805e49cad9700024fa06ccb504a9a306398606b33ac",
       "crates/land/tests/landing_zit/receipts.rs": "5b79b8e886225ea54738731e3484e37433dafb2de2ef548950a7804bb9b6bde0",
-      "crates/land/tests/landing_zit/resolution.rs": "407cb82ae555bb00655344796fb458c704cdfdb758a8347f4e65256ebb7e37d6",
+      "crates/land/tests/landing_zit/resolution.rs": "e923faf762ae02cfcf4c784a9def07995ca8915795a237eb6c8581797ac36596",
       "crates/land/tests/publish_zit.rs": "3c50f26210292dafcbe487269cd310a27ae49408b8463302e782eca935d099e1",
       "crates/land/tests/publish_zit/batch.rs": "897e2ac936021ac70c1473a6d94d31f03f517f9d3be047d945c368c172852de7",
       "crates/land/tests/publish_zit/catch_up.rs": "e58ae0f36ff5d994fcb10c582d3a560946740b482f1b10e0123bad3a4146bd3b",
@@ -2020,7 +2019,7 @@
       "crates/testkit/tests/support.rs": "b408031fe7baa4f705fc21ed03f2c773612eebd9964a5aaab98b9b4f81ed6f7a",
       "install.ps1": "6c63355c52ab82b0454edbcd1d4369796519b9270cc1f1c7bc2b0c0910e755d3",
       "install.sh": "67422a8b255e2e4b08fe647e9969c1c0891a94ae277ec613a3f0c927900f3ceb",
-      "llms.txt": "38cee934e461826bbd65c38eff25ef97b9cb3b8df45e0b97debe5f78596d2058",
+      "llms.txt": "70496b918078a6c2dd59403e88a066e3a8eb558ef8e9d5190a15a5b4ba8dcdd0",
       "tao.toml": "b0a3a80788b402ad10b0668e2c78ddec06da25fb5c70a3a0a681a5ec0206f1d9"
     },
     "paths": [],
@@ -2031,10 +2030,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "86e1cbd09443142e",
+  "id": "49d30ce2cecdd9d1",
   "log": {
-    "chars": 501,
-    "hash": "d0a6d22009fe09f731d2f9f0a092fa90d53012dac41746525b1e84733052cff6"
+    "chars": 6757,
+    "hash": "8e6c5bccc97ae6b7736b9464936977f2abbf6d42a5f088e216a07a499d84e419"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -2044,22 +2043,27 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "c1522f847acb1b99c3869a06e31efd24dd5a183e72aef3d523bab7c6eb85753d",
+  "signature": "e59cc53b5880bd2eab0185a0324d78c6134e62d5d92b70c40819ed70e4bba073",
   "tests": {
-    "earlier_list": "32f597f1c2ba0caf",
+    "earlier_list": "bea642c0caf2c9d9",
     "failed": 0,
     "failures": [],
-    "list": "32f597f1c2ba0caf",
+    "list": "bea642c0caf2c9d9",
     "missing": [],
-    "passed": 1,
-    "skipped": 0
+    "passed": 69,
+    "skipped": 3,
+    "skipped_names": [
+      "push_kill::rit_publish_worker",
+      "push_kill::rit_recover_worker",
+      "push_kill::rit_remote_push_worker"
+    ]
   },
   "time": {
-    "build_seconds": 4.2,
-    "cpu_seconds": 1.24,
+    "build_seconds": 0.02,
+    "cpu_seconds": 4.75,
     "load": null,
-    "started_ms": 1796880334761,
-    "wall_seconds": 68.451573
+    "started_ms": 1796885334135,
+    "wall_seconds": 8.483798333
   },
   "tools": {
     "cargo": "1.100.1",
