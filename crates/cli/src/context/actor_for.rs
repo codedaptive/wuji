@@ -3,12 +3,12 @@
 
 use folders::{FolderKind, FolderRecord};
 
-use crate::args::{usage_report, UsageError, VerbKind, VerbSpec};
+use crate::args::{split_usage_forms, usage_report, UsageError, VerbKind, VerbSpec};
 use crate::report::{ExitCode, Report};
 
 /// Agent verbs act as "<zone>/<request>" from the folder record and refuse --actor (usage, exit 2). In a zone
 /// folder, status acts as nobody ("") and refuses --actor as every agent verb does, and resolve acts as --actor,
-/// which it requires there (usage, exit 2, whose next step is ZONE_RESOLVE_USAGE), since its op is the zone
+/// which it requires there (usage, exit 2, whose next step is its usage's zone form), since its op is the zone
 /// coordinator's; every other agent verb there is refused (exit 3) naming the folder's kind and zone, or is usage
 /// when given --actor. No record is refused (exit 3) as not a Wuji folder; both refusals say to run the verb in a
 /// request folder. Harness verbs act as --actor, which they require (usage, exit 2). Hook verbs, run by git, act as
@@ -26,7 +26,10 @@ pub fn actor_for(verb: &VerbSpec, record: Option<&FolderRecord>, flag: Option<&s
         (VerbKind::Agent, _) if verb.name == "resolve" && in_zone_folder => match flag {
             Some(actor) if !actor.is_empty() => Ok(actor.to_string()),
             _ => Err(Report {
-                next: ZONE_RESOLVE_USAGE.to_string(),
+                // The zone form: the last line split_usage_forms gives of the table's usage, as `ccwuji resolve
+                // --help` prints it, so the form is written once. The splitter always gives a line; the empty default
+                // is never taken.
+                next: split_usage_forms(verb.usage).pop().unwrap_or_default(),
                 ..usage("--actor <name> is required to resolve in a zone folder")
             }),
         },
@@ -48,10 +51,6 @@ pub fn actor_for(verb: &VerbSpec, record: Option<&FolderRecord>, flag: Option<&s
         (VerbKind::Setup, Some(_)) => Err(usage("install and uninstall take no --actor")),
     }
 }
-
-/// resolve's usage in a zone folder (SPEC-cli 03, "In a zone folder"): the verb table's line is the request
-/// folder's form, which takes no --actor.
-const ZONE_RESOLVE_USAGE: &str = "ccwuji resolve --actor <name> [--key <operation key>] [--json]";
 
 fn is_zone_folder(record: Option<&FolderRecord>) -> bool {
     matches!(record, Some(FolderRecord { kind: FolderKind::Zone, request: None, .. }))

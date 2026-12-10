@@ -28,5 +28,5 @@ fn json_asked_for_gives_the_same_usage_report() {
     assert_eq!(report.exit, ExitCode::Usage);
     assert_eq!(report.outcome, "usage");
     assert_eq!(report.lines[0], "resolve takes no arguments");
-    assert_eq!(report.next, "ccwuji resolve [--key <operation key>] [--json]");
+    assert_eq!(report.next, "ccwuji resolve ([--key <operation key>] [--json] | --actor <name> [--key <operation key>] [--json])");
 }

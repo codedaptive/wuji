@@ -14,7 +14,7 @@ fn after_publish_reports_and_preserves_a_paused_zone() {
     field(item, "zone", Value::Text("b".into()));
     field(item, "folder", Value::Text(w.b.display().to_string()));
     field(item, "commit", Value::Text(tip.to_string()));
-    assert!(report.text("next").contains("ccwuji resolve"));
+    assert_eq!(report.text("next"), format!("ccwuji resolve --actor <name> in {}", w.b.display()));
     let before = fs::read(&pause).unwrap();
     let folder = w.folder_state(&w.b);
     let again = w.s.app(&["after-publish", "--move", "b"], 0, "after-published");
@@ -36,7 +36,7 @@ fn status_reports_zone_pause() {
     field(item, "commit", Value::Text(tip.to_string()));
     field(item, "onto", Value::Text(origin.to_string()));
     field(item, "files", Value::Texts(vec!["src/file".into()]));
-    assert!(report.text("next").contains("ccwuji resolve"));
+    assert_eq!(report.text("next"), "ccwuji resolve --actor <name>");
 }
 
 macro_rules! paused_verb {
@@ -52,7 +52,7 @@ macro_rules! paused_verb {
             let refs = raw(&w.s.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]);
             let cwd = if $in_zone { &w.b } else { &w.s.f.git.repo };
             let report = w.s.run(cwd, $words, 3, "zone-paused");
-            assert!(report.text("next").contains(&format!("ccwuji resolve in {}", w.b.display())));
+            assert_eq!(report.text("next"), format!("ccwuji resolve --actor <name> in {}", w.b.display()));
             assert_eq!(w.tip("b"), tip);
             assert_eq!(raw(&w.s.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]), refs);
             assert_eq!(fs::read(pause).unwrap(), before);
@@ -73,7 +73,8 @@ fn restore_refuses_paused_zone() {
     let pause = pause_path(&w);
     let before = fs::read(&pause).unwrap();
     let refs = raw(&w.s.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]);
-    w.s.app(&["restore", &op, "refs/heads/zone/b"], 3, "zone-paused");
+    let report = w.s.app(&["restore", &op, "refs/heads/zone/b"], 3, "zone-paused");
+    assert_eq!(report.text("next"), format!("ccwuji resolve --actor <name> in {}", w.b.display()));
     assert_eq!(w.tip("b"), tip);
     assert_eq!(raw(&w.s.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]), refs);
     assert_eq!(fs::read(pause).unwrap(), before);
@@ -87,7 +88,9 @@ fn conflicting_zone_without_folder_is_listed_without_a_pause() {
     let report = paused(&w);
     assert!(report.strings("conflicted").contains(&"b".into()));
     assert!(report.strings("paused").is_empty());
-    assert!(report.text("next").contains("ccwuji folder zone"));
-    assert!(report.text("next").contains("ccwuji after-publish --move b"));
+    assert_eq!(
+        report.text("next"),
+        "ccwuji folder zone b <path> --actor <name>, then ccwuji after-publish --move b --actor <name>"
+    );
     assert_eq!(w.tip("b"), tip);
 }

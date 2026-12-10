@@ -1,6 +1,10 @@
 //! resolve_refusal_report: no paused join is exit 0; markers left are exit 1 with each file's marker lines; a stale
 //! state, a conflicted path that is a folder or refused, and a corrupt state are exit 3 owned by this request; the
 //! rest are join_refusal_report's reports under the verb resolve. The expected lines are join's own refusal texts.
+//! The tests of markers left, a stale state and a conflicted path that is a folder or refused check their next in
+//! both forms the caller gives: bare (a request folder) and with `--actor <name>` (a zone folder);
+//! markers_left_name_the_preceding_move and conflicted_folder_puts_the_preceding_move_first check the bare form
+//! only, since the move does not change the next.
 //! Unit tests: the errors are built as data; their lines come from join's exported, pure Display impls,
 //! and join_refusal_report and the report module are pure and used directly.
 
@@ -16,6 +20,11 @@ use crate::report::{ExitCode, Report};
 const ONE: &str = "1111111111111111111111111111111111111111";
 const TWO: &str = "2222222222222222222222222222222222222222";
 const STATE: &str = "/r/.git/worktrees/fix-1/wuji-join.json";
+/// The resolve command a request folder's nexts name.
+const BARE: &str = "ccwuji resolve";
+/// The resolve command a zone folder's nexts name: resolve there requires --actor (SPEC-cli 01 "Output", 03 "In a
+/// zone folder").
+const ZONE: &str = "ccwuji resolve --actor <name>";
 
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()
@@ -36,7 +45,7 @@ fn refused(lines: &[&str], next: &str) -> Report {
 #[test]
 fn no_paused_join_is_nothing_to_resolve() {
     assert_eq!(
-        resolve_refusal_report(&JoinRunError::NothingToResolve { state: PathBuf::from(STATE) }, None),
+        resolve_refusal_report(&JoinRunError::NothingToResolve { state: PathBuf::from(STATE) }, None, BARE),
         Report {
             verb: "resolve".to_string(),
             exit: ExitCode::Done,
@@ -55,6 +64,7 @@ fn no_paused_join_names_the_preceding_move() {
         resolve_refusal_report(
             &JoinRunError::NothingToResolve { state: PathBuf::from(STATE) },
             Some("the snapshot ref moved as the work was saved first"),
+            BARE,
         ),
         Report {
             verb: "resolve".to_string(),
@@ -77,22 +87,28 @@ fn markers_left_name_each_file_and_its_lines() {
         MarkedFile { path: PathBuf::from("src/a.rs"), lines: vec![3, 7, 12] },
         MarkedFile { path: PathBuf::from("b.txt"), lines: vec![1] },
     ];
-    assert_eq!(
-        resolve_refusal_report(&JoinRunError::StillMarked(files), None),
-        Report {
-            verb: "resolve".to_string(),
-            exit: ExitCode::Conflict,
-            outcome: "still-marked".to_string(),
-            lines: vec![
-                "conflict markers remain in these files; no commit was made and no ref moved:".to_string(),
-                "  src/a.rs (lines 3, 7, 12)".to_string(),
-                "  b.txt (lines 1)".to_string(),
-            ],
-            owner: None,
-            next: "fix the files, then ccwuji resolve".to_string(),
-            fields: Vec::new(),
-        }
-    );
+    for (resolve, next) in [
+        (BARE, "fix the files, then ccwuji resolve"),
+        (ZONE, "fix the files, then ccwuji resolve --actor <name>"),
+    ] {
+        assert_eq!(
+            resolve_refusal_report(&JoinRunError::StillMarked(files.clone()), None, resolve),
+            Report {
+                verb: "resolve".to_string(),
+                exit: ExitCode::Conflict,
+                outcome: "still-marked".to_string(),
+                lines: vec![
+                    "conflict markers remain in these files; no commit was made and no ref moved:".to_string(),
+                    "  src/a.rs (lines 3, 7, 12)".to_string(),
+                    "  b.txt (lines 1)".to_string(),
+                ],
+                owner: None,
+                next: next.to_string(),
+                fields: Vec::new(),
+            },
+            "{resolve}"
+        );
+    }
 }
 
 #[test]
@@ -102,7 +118,7 @@ fn markers_left_name_the_preceding_move() {
         MarkedFile { path: PathBuf::from("b.txt"), lines: vec![1] },
     ];
     assert_eq!(
-        resolve_refusal_report(&JoinRunError::StillMarked(files), Some("the snapshot ref moved as the work was saved first")),
+        resolve_refusal_report(&JoinRunError::StillMarked(files), Some("the snapshot ref moved as the work was saved first"), BARE),
         Report {
             verb: "resolve".to_string(), exit: ExitCode::Conflict, outcome: "still-marked".to_string(),
             lines: vec![
@@ -120,6 +136,7 @@ fn conflicted_folder_puts_the_preceding_move_first() {
     let report = resolve_refusal_report(
         &JoinRunError::ConflictedPathIsFolder { path: PathBuf::from("src/dir") },
         Some("the snapshot ref moved as the work was saved first"),
+        BARE,
     );
     assert_eq!(report.lines.len(), 2);
     assert_eq!(report.lines[0], "the snapshot ref moved as the work was saved first");
@@ -142,6 +159,7 @@ fn missing_request_fallback_puts_the_preceding_move_first_once() {
         resolve_refusal_report(
             &JoinRunError::RequestMissing("refs/heads/req/core/fix-1".to_string()),
             Some("the snapshot ref moved as the work was saved first"),
+            BARE,
         ),
         refused(
             &[
@@ -161,50 +179,72 @@ fn a_stale_state_puts_the_request_back() {
         actual: Some(oid(TWO)),
         state: PathBuf::from(STATE),
     };
-    assert_eq!(
-        resolve_refusal_report(&error, None),
-        refused(
-            &["request ref refs/heads/req/core/fix-1 is at 2222222222222222222222222222222222222222, not at \
-               1111111111111111111111111111111111111111 where the paused join left it, so \
-               /r/.git/worktrees/fix-1/wuji-join.json no longer describes the request; the state file was kept and \
-               join moved no ref. To start over: remove /r/.git/worktrees/fix-1/wuji-join.json, then run `ccwuji \
-               join` to replay the request afresh"],
-            "put refs/heads/req/core/fix-1 back at 1111111111111111111111111111111111111111, then ccwuji resolve",
-        )
-    );
+    for (resolve, next) in [
+        (BARE, "put refs/heads/req/core/fix-1 back at 1111111111111111111111111111111111111111, then ccwuji resolve"),
+        (
+            ZONE,
+            "put refs/heads/req/core/fix-1 back at 1111111111111111111111111111111111111111, then ccwuji resolve \
+             --actor <name>",
+        ),
+    ] {
+        assert_eq!(
+            resolve_refusal_report(&error, None, resolve),
+            refused(
+                &["request ref refs/heads/req/core/fix-1 is at 2222222222222222222222222222222222222222, not at \
+                   1111111111111111111111111111111111111111 where the paused join left it, so \
+                   /r/.git/worktrees/fix-1/wuji-join.json no longer describes the request; the state file was kept \
+                   and join moved no ref. To start over: remove /r/.git/worktrees/fix-1/wuji-join.json, then run \
+                   `ccwuji join` to replay the request afresh"],
+                next,
+            ),
+            "{resolve}"
+        );
+    }
 }
 
 #[test]
 fn a_conflicted_path_that_is_a_folder_needs_a_file() {
-    assert_eq!(
-        resolve_refusal_report(&JoinRunError::ConflictedPathIsFolder { path: PathBuf::from("src/dir") }, None),
-        refused(
-            &["conflicted path src/dir names a folder; join moved no ref. A conflicted path \
-               must be a file or removed: make it one, then run `ccwuji resolve` again"],
-            "put a file at that path, then ccwuji resolve",
-        )
-    );
+    for (resolve, next) in [
+        (BARE, "put a file at that path, then ccwuji resolve"),
+        (ZONE, "put a file at that path, then ccwuji resolve --actor <name>"),
+    ] {
+        assert_eq!(
+            resolve_refusal_report(&JoinRunError::ConflictedPathIsFolder { path: PathBuf::from("src/dir") }, None, resolve),
+            refused(
+                &["conflicted path src/dir names a folder; join moved no ref. A conflicted path \
+                   must be a file or removed: make it one, then run `ccwuji resolve` again"],
+                next,
+            ),
+            "{resolve}"
+        );
+    }
 }
 
 #[test]
 fn a_refused_conflicted_path_names_its_next_step_by_whether_it_has_a_path() {
-    for (label, path, line, next) in [
+    let with_path = "conflicted path src/x.rs was refused: bad mode; join moved no ref";
+    let without_path = "the conflicted paths were refused: bad mode; join moved no ref";
+    for (label, path, resolve, line, next) in [
+        ("with path", Some("src/x.rs"), BARE, with_path, "put a file at that path, then ccwuji resolve"),
         (
-            "with path",
-            Some(PathBuf::from("src/x.rs")),
-            "conflicted path src/x.rs was refused: bad mode; join moved no ref",
-            "put a file at that path, then ccwuji resolve",
+            "with path, zone",
+            Some("src/x.rs"),
+            ZONE,
+            with_path,
+            "put a file at that path, then ccwuji resolve --actor <name>",
         ),
+        ("without path", None, BARE, without_path, "fix what the reason says, then ccwuji resolve"),
         (
-            "without path",
+            "without path, zone",
             None,
-            "the conflicted paths were refused: bad mode; join moved no ref",
-            "fix what the reason says, then ccwuji resolve",
+            ZONE,
+            without_path,
+            "fix what the reason says, then ccwuji resolve --actor <name>",
         ),
     ] {
-        let error = JoinRunError::ConflictedPathRefused { path, reason: "bad mode".to_string() };
+        let error = JoinRunError::ConflictedPathRefused { path: path.map(PathBuf::from), reason: "bad mode".to_string() };
         assert_eq!(
-            resolve_refusal_report(&error, Some("the snapshot ref moved as the work was saved first")),
+            resolve_refusal_report(&error, Some("the snapshot ref moved as the work was saved first"), resolve),
             refused(&["the snapshot ref moved as the work was saved first", line], next),
             "{label}",
         );
@@ -215,7 +255,7 @@ fn a_refused_conflicted_path_names_its_next_step_by_whether_it_has_a_path() {
 fn a_corrupt_state_is_kept_and_mended_by_hand() {
     let error = JoinRunError::StateCorrupt { path: PathBuf::from(STATE), reason: "no commit field".to_string() };
     assert_eq!(
-        resolve_refusal_report(&error, None),
+        resolve_refusal_report(&error, None, BARE),
         refused(
             &[
                 "/r/.git/worktrees/fix-1/wuji-join.json is not a state join wrote: no commit field; join moved no ref",
@@ -229,7 +269,7 @@ fn a_corrupt_state_is_kept_and_mended_by_hand() {
 #[test]
 fn a_missing_request_is_joins_refusal_under_resolve() {
     assert_eq!(
-        resolve_refusal_report(&JoinRunError::RequestMissing("refs/heads/req/core/fix-1".to_string()), None),
+        resolve_refusal_report(&JoinRunError::RequestMissing("refs/heads/req/core/fix-1".to_string()), None, BARE),
         refused(
             &["request ref refs/heads/req/core/fix-1 does not exist; nothing to join"],
             "make the request folder again, then ccwuji join",
@@ -241,7 +281,7 @@ fn a_missing_request_is_joins_refusal_under_resolve() {
 fn an_unreadable_state_is_joins_failure_under_resolve() {
     let error = JoinRunError::StateRead { path: PathBuf::from(STATE), source: Error::other("denied") };
     assert_eq!(
-        resolve_refusal_report(&error, None),
+        resolve_refusal_report(&error, None, BARE),
         Report {
             verb: "resolve".to_string(),
             exit: ExitCode::Failure,

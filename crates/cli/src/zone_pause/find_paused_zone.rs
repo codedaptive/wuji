@@ -1,6 +1,6 @@
 //! find_paused_zone: the pause of a zone, read from its zone folder.
-//! No sibling test: it runs git and reads the folders' records and the pause file; decode_zone_pause_tests covers
-//! the pause's text.
+//! No sibling test: it runs git and reads the folders' records and the pause file; land's
+//! decode_zone_replay_state_tests covers the pause's text.
 
 use folders::{FolderKind, FolderRecord};
 use gitio::Git;

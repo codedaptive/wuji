@@ -18,7 +18,7 @@
 //! partner_moved members, after gaps and before savings, for a request cut with and without `--with`.
 //!
 //! crates/cli/tests/across_kits/zone_pause/after_publish_pause.rs (status_reports_zone_pause) covers a zone folder
-//! after-publish paused: exit 0, `paused` {commit, onto, files}, next ccwuji resolve.
+//! after-publish paused: exit 0, `paused` {commit, onto, files}, next `ccwuji resolve --actor <name>`.
 //!
 //! crates/cli/tests/status_need_runs/savings.rs covers the "[ccwuji] tokens saved" line first in the plain answer, the
 //! --json "savings" object with its baseline equal to git status plus git diff HEAD over the folder, the switch that

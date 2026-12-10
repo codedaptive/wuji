@@ -305,7 +305,7 @@ fn a_fast_forward_notes_the_zone_folder_it_followed() {
                 "zone folder of zone core not moved: git could not list the repository's worktrees",
             ],
             Some("the zone's coordinator"),
-            "once git answers again, run ccwuji folder refresh in zone core's folder",
+            "once git answers again, run ccwuji folder refresh --actor <name> in zone core's folder",
         ),
     ];
     for (name, zone_folder, lines, owner, next) in rows {

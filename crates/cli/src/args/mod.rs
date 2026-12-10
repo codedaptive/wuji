@@ -29,6 +29,7 @@ mod partner_names;
 mod publish_hotfix_spec;
 mod restore_backup_spec;
 mod snapshot_spec;
+mod split_usage_forms;
 mod sub_verb_reader;
 mod sweep_spec;
 mod undo_spec;
@@ -54,6 +55,8 @@ mod no_arguments_report_tests;
 mod parse_args_tests;
 #[cfg(test)]
 mod partner_names_tests;
+#[cfg(test)]
+mod split_usage_forms_tests;
 #[cfg(test)]
 mod sub_verb_reader_tests;
 #[cfg(test)]
@@ -92,6 +95,7 @@ pub(crate) use partner_names::partner_names;
 pub(crate) use publish_hotfix_spec::PUBLISH_HOTFIX_SPEC;
 pub(crate) use restore_backup_spec::RESTORE_BACKUP_SPEC;
 pub(crate) use snapshot_spec::SNAPSHOT_SPEC;
+pub(crate) use split_usage_forms::split_usage_forms;
 pub(crate) use sub_verb_reader::sub_verb_reader;
 pub(crate) use sweep_spec::SWEEP_SPEC;
 pub(crate) use undo_spec::UNDO_SPEC;

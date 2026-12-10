@@ -61,8 +61,10 @@ pub fn run_zone_resolve(context: &ShellContext) -> Report {
 /// "zone-folder" and the actor; no snapshot ref is written), the zone's open requests (read_named_zones) and land's
 /// resolve_zone_replay with the config's receipts. Moved brings the folder from folder_tree to the new tip
 /// (bring_resolved_folder): a move git refuses or fails after the index was set to folder_tree leaves the index at the
-/// old tip; if that reset fails, the index stays at folder_tree; an earlier failure leaves the index as it was. Every
-/// answer from land lists its settled paths (with_settled, "zone").
+/// old tip; if that reset fails, the index stays at folder_tree; an earlier failure leaves the index as it was;
+/// bring_resolved_folder's Failed says which (IndexAt) and the report names it. The report is given every conflicted
+/// path of every round, the pause's files then its resolved, for a failed move's next.
+/// Every answer from land lists its settled paths (with_settled, "zone").
 fn act(context: &ShellContext, git: &Git, folder: &FolderContext, config: &Config) -> Result<Report, Report> {
     let zone = folder.record.zone.as_str();
     let state = folder.git_dir.join(ZONE_PAUSE_FILE);
@@ -105,7 +107,8 @@ fn act(context: &ShellContext, git: &Git, folder: &FolderContext, config: &Confi
         }
         _ => None,
     };
-    let report = zone_resolve_report(&paused, zone, &settled.answer, moved.as_ref());
+    let conflicted = [paused.files.as_slice(), paused.resolved.as_slice()].concat();
+    let report = zone_resolve_report(&paused, zone, &settled.answer, moved.as_ref(), &conflicted);
     Ok(with_settled(report, &settled.settled, "zone"))
 }
 

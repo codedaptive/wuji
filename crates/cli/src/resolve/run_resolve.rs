@@ -102,7 +102,7 @@ fn act(run: &RequestRun, snapshot_ref: &str) -> Result<Report, Report> {
         ::join::resolve_on_base_settling(&run.git, folder, &taken.tree, actor, receipts)
     });
     let ::join::Settled { answer: (answer, base), settled } = resolved.map_err(|error| {
-        let report = resolve_refusal_report(&error, moved.as_deref());
+        let report = resolve_refusal_report(&error, moved.as_deref(), "ccwuji resolve");
         match error {
             JoinRunError::NothingToResolve { .. } => with_settled(report, &[], "zone"),
             _ => report,

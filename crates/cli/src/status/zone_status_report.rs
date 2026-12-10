@@ -5,7 +5,7 @@ use crate::zone_pause::PausedZone;
 
 /// Exit 0 either way, with the member `zone`. Paused: outcome "paused", the line `paused replay of zone <z>:
 /// <commit> conflicted replaying onto origin <onto>`, each conflicted file indented, the member `paused` {commit,
-/// onto, files} and next `ccwuji resolve`. None: outcome "not-paused", the line `zone folder of zone <z>: no paused
+/// onto, files} and next `ccwuji resolve --actor <name>` (resolve in a zone folder requires --actor). None: outcome "not-paused", the line `zone folder of zone <z>: no paused
 /// replay`, `paused` null and next `nothing to resolve here`.
 pub fn zone_status_report(zone: &str, paused: Option<&PausedZone>) -> Report {
     let zone_field = ("zone".to_string(), OutValue::Text(zone.to_string()));
@@ -37,7 +37,7 @@ pub fn zone_status_report(zone: &str, paused: Option<&PausedZone>) -> Report {
         outcome: "paused".to_string(),
         lines,
         owner: None,
-        next: "ccwuji resolve".to_string(),
+        next: "ccwuji resolve --actor <name>".to_string(),
         fields: vec![zone_field, ("paused".to_string(), OutValue::Object(item))],
     }
 }
