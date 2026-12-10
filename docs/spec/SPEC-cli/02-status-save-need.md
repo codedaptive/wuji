@@ -93,7 +93,9 @@ Hooks: the save commit is made through gitio commit_with_hooks (SPEC-gitio "Comm
 
 ## ccwuji absorb   (ADR 0049)
 Folds the folder's unsaved fixes into the request's own commits that last touched those lines (SPEC-join
-WO-join-10). An agent verb, in a request folder only; in an attempt folder: exit 3, naming its kind.
+WO-join-10). An agent verb, in a request folder only; in an attempt folder: exit 3, naming its kind, next `keep or
+drop the attempts, then ccwuji absorb in the request's folder` (as built; join and resolve there give the same next
+with `ccwuji join`).
 - Under `join-<zone>`, after recover. First, a pending folder move is finished, as save finishes one; a refused
   move refuses the absorb: exit 3, as save says it.
 - Refused before anything is taken (exit 3, nothing changed): a paused join, next `ccwuji resolve`; attempts of
