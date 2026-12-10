@@ -119,6 +119,17 @@ stops after a rebase.
   `write_conflicted_files` (a resolve's first-run writer, answering written, absent and gitlinks). Any caller that
   writes or checks markers uses these: land's zone resolve (SPEC-land 05) among them. A type or helper they use
   inside stays crate-private unless a public signature names it.
+- **The resolved tree's refusal, from one place** (as built, ADR 0081). join exports `tree_refusal(error:
+  TreeWithPathsAnswerError, files: &[PathBuf]) -> JoinRunError`, its rule for a failed build of the resolved tree
+  over the conflicted `files`:
+  - a folder (FolderInFrom, FolderInBase) is ConflictedPathIsFolder naming it;
+  - an Overlap is ConflictedPathRefused naming the first of `files` that is either of its two paths (no path when
+    neither is there);
+  - NotAsStored and Unusable are ConflictedPathRefused naming their path;
+  - Unreadable is ConflictedPathRefused naming no path, its message the reason;
+  - Git passes through.
+  Each refusal keeps its Display text as the reason. join's resolve and continued replay use it, and cli's zone
+  resolve answers land's Tree error with it (SPEC-cli 03).
 - While paused the folder stays at the request tip; the caller moves it only after the join completes.
   Edits outside the conflicted files are not part of the resolution.
 - When a resolve completes the replay: before its final op, folder_tree = gitio tree_with_paths_answered(old request

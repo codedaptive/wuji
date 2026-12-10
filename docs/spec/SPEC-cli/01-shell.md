@@ -86,7 +86,9 @@
   in time. next: put a working git 2.46 or newer first among PATH's absolute entries, then run `ccwuji <verb>` again
   (ADR 0016, ADR 0017).
 - A git killed by a signal from outside while the check runs (gitio's failed GitError with no exit code, its stderr
-  ending `git version was stopped by signal <n>`, ADR 0082) is a floor refusal too, exit 3. The refusal prints
+  ending `git <args> was stopped by signal <n>`, ADR 0082) is a floor refusal too, exit 3. The args are those
+  ccvcslib ran, its own `-c` settings included, so the line reads `git -c diff.autoRefreshIndex=false version was
+  stopped by signal 9`. The refusal prints
   gitio's stderr as its one line, names this machine's git as the owner, and gives next: install a working git 2.46
   or newer first among PATH's absolute entries, then run `ccwuji <verb>` again. The cause is the machine's git, not
   Wuji's state.

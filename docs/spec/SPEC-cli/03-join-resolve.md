@@ -99,7 +99,9 @@
 - **In a zone folder** (ADR 0079): `ccwuji resolve --actor <name>` (01) settles the zone's paused replay with land
   resolve_zone_replay (SPEC-land 05), under `join-<z>` after recover. The zone's coordinator owns it. The cli passes
   the folder's tree as snapshot builds it (folder_saved_state's `tree`; no snapshot ref is written, as a zone folder
-  has no saved state), the config's receipts and the zone's open requests.
+  has no saved state), the config's receipts and the zone's open requests. Before land's call the cli reads the
+  pause (for its widening and its lines) with land's decode_zone_replay_state (SPEC-land 05). A file it refuses is
+  answered as land's NotOurs, below; no file is NothingToResolve.
   - The first run and a next run with markers left (StillMarked) answer as a request's do, owned by the zone's
     coordinator, as is every refusal below. The first run widens into the folder's cone each conflicted path outside
     it that the zone's tip holds, as `ccwuji folder widen` widens. A conflicted path the tip lacks (the zone deleted
@@ -125,7 +127,8 @@
     ref and both values, the state kept, `next: remove <state> by hand, then ccwuji after-publish --move <zone>`.
     No paused replay: as a request folder's, with `next: ccwuji status`.
   - land's other errors (SPEC-land 05) answer as a request's resolve answers what each one wraps:
-    - Join, Files, Tree and Git answer as the JoinError, JoinRunError, gitio tree refusal or GitError would.
+    - Tree answers as join's `tree_refusal` (SPEC-join WO-join-3) would, the paths being the pause's conflicted
+      files; Join, Files and Git answer as the JoinError, JoinRunError or GitError would.
     - Op answers as join's OpFailed does (exit 5); its repeat applies the saved op again, or answers StateStale.
     - Oplog and Write are failures, exit 5.
     - Unencodable answers as gitio's refusal of a path that is not UTF-8 does: a Git failure, exit 5.

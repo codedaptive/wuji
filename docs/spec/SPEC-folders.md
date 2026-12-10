@@ -346,7 +346,10 @@ torn down are separate questions. Only the second removes anything, and only on 
   ref stay, and it is answered by name in SweptRefs' `held` [{path, why}], an added field, with why `its last
   snapshot holds work its branch lacks`. A gone, joined folder whose snapshot ref, or the branch tip read to compare
   with it, gitio refuses to read (a commit whose author, committer or message is not UTF-8) is held alike, with
-  gitio's refusal as its why (ADR 0081). The sweep goes on with the rest. A folder with no snapshot ref reads no tip:
+  gitio's refusal as its why (ADR 0081). The sweep goes on with the rest. `HeldFolder::reason(&self) -> HeldReason`
+  (as built) tells the two apart without a caller matching the text: `HeldReason` is `SnapshotHoldsWork`, or
+  `Unreadable(String)` carrying gitio's refusal. It is read from `why`, which folders writes from the same text, so
+  `held` keeps its fields and its JSON [{path, why}]. A folder with no snapshot ref reads no tip:
   there is nothing to keep, its branch is joined, and it is torn down as before.
 - **Which folder.** A gone folder cannot answer for its repository, so the caller's git is the store of the
   repository the verb runs in. The entry is the `worktree_list` entry whose root equals the given path made

@@ -32,8 +32,9 @@ In a zone folder (01: status and resolve are the agent verbs that run there; ADR
 replay paused there, exit 0 either way (as built). Paused (06): outcome `paused`, the line `paused replay of zone
 <z>: <commit> conflicted replaying onto origin <onto>`, each conflicted file, `next: ccwuji resolve`. None: outcome
 `not-paused`, the line `zone folder of zone <z>: no paused replay`, `next: nothing to resolve here`. JSON `zone`, and
-`paused` {commit, onto, files}, null when there is none. A pause file Wuji cannot read is a failure (exit 5) naming
-it and why.
+`paused` {commit, onto, files}, null when there is none. The pause is read with land's decode_zone_replay_state
+(SPEC-land 05). A pause file it refuses, or one that cannot be read, is a failure (exit 5) naming it and why, and is
+kept.
 
 ## ccwuji save "<sentence>"
 - First, a pending folder move (a join-rebase's, an undo's, an absorb's or a keep's) is finished, as join does; a refused

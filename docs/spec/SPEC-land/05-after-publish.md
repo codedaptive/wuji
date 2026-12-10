@@ -1,6 +1,9 @@
 # WO-land-5: after a publish
 
-## after_publish(git, refs, published_zone, other_zones, actor) -> Result<Vec<ZoneMove>, AfterPublishError>
+## after_publish_settling(git, refs, published, others, actor, receipts) -> Result<Vec<Settled<ZoneMove>>, AfterPublishError>
+- **The entry points** (as built). `after_publish_settling` and its twin `after_publish_pausing` (below) are land's
+  only after-publish forms; the plain `after_publish` is gone. `published` and each of `others` is a ZoneRequests,
+  a zone with its open requests. This section's "after_publish" names the step they both run.
 - The caller passes `other_zones`: the zones it wants moved now. A zone mid-test is left out by the caller and
   moved later with the same call (which zone is testing is not Wuji's to know).
 - After a batch, the caller makes one call per published member zone, each naming that zone as
@@ -43,8 +46,8 @@
   branch has held whose tree equals the folder's index (SPEC-cli 06). land takes no part in it.
 
 ## A zone left in place pauses in its zone folder (ADR 0079)
-- **The answer.** after_publish and after_hotfix (SPEC-land 11) each gain a twin, `after_publish_pausing` and
-  `after_hotfix_pausing`. The twin is the same call, but beside each zone left in place it answers that zone's paused
+- **The answer.** after_publish_settling and after_hotfix_settling (SPEC-land 11) each have a twin,
+  `after_publish_pausing` and `after_hotfix_pausing`, with the same arguments. The twin is the same call, but beside each zone left in place it answers that zone's paused
   replay, a `ZoneReplayPause`. The pause holds what a resolve of it needs:
   - the zone and the tip the replay read, and origin, the onto;
   - the conflicted commit, its conflicted tree and files, and the commits still to replay;
@@ -57,7 +60,7 @@
   after_publish_settling and after_hotfix_settling answer, with the settled lists (ADR 0066). The second holds one
   pause per ZoneMove::Conflicted, in the same order; a zone left in place is still its ZoneMove::Conflicted, and its
   pause names the zone. The twin writes nothing for it: nothing moves and no record is written, as before. The
-  forms without the twin answer as before.
+  _settling forms build no pause and answer as before.
 - **`pause_zone_replay(git, folder, &ZoneReplayPause) -> Result<PathBuf, ZonePauseError>`** (as built) writes the
   pause as `wuji-zone-replay.json` in the zone folder's git dir and answers its path. ZonePauseError is
   `Git(GitError)`, `Write(GuardError)`, or `Unencodable { path }` for a conflicted path that is not UTF-8, with
@@ -90,6 +93,12 @@
     Its keys, in order (as built): zone, tip, origin, commit, replayed_tip, tree, files, resolved, remaining, mapped,
     deletes, writes, files_written, then new_tip and folder_tree on a clean run only, both or neither.
     Its decoder is strict: a file land did not write is refused, and kept.
+  - **Readers of the state** (as built, ADR 0081). `ZoneReplayState {pause, files_written, new_tip, folder_tree}`
+    and `decode_zone_replay_state(text: &str) -> Result<ZoneReplayState, String>` are public from land. The decoder
+    takes exactly the layout above and refuses anything else with the reason and the byte it was found at. A
+    caller that refuses the file leaves it in place. The error stays a String: callers print it and decide nothing
+    by it. Every reader of the file uses this decoder, cli's status and zone resolve included (SPEC-cli 02, 03). The
+    encoder stays inside land, the file's only writer.
   - **The answers** (land's own types): `Settled<ZoneResolved>`, the settled paths beside every answer, as
     resolve_on_base_settling's are (none for a run that continues no replay). ZoneResolved is FilesWritten {written,
     skipped, gitlinks}, Paused(ZoneReplayPause), or Moved {zone_move, folder_tree}. `open_requests` is what

@@ -68,13 +68,15 @@ PublishRecordedError is publish's (04 "A push not recorded").
   A push intent of a hotfix still open is refused, nothing changed, next `ccwuji publish-hotfix <commit>`. Step 2
   runs as above.
 
-## after_hotfix(git, refs, zones, actor) -> Result<Vec<ZoneMove>, AfterPublishError>
+## after_hotfix_settling(git, refs, zones, actor, receipts) -> Result<Vec<Settled<ZoneMove>>, AfterPublishError>
+The entry points (as built) are `after_hotfix_settling` and its twin `after_hotfix_pausing` (05), each zone a
+ZoneRequests; the plain `after_hotfix` is gone, and "after_hotfix" here names the step both run.
 After a hotfix no zone was published, so every zone the caller names moves as after_publish moves "every other
 zone" (05): join's replay(merge_base(zone tip, origin), zone tip, origin), one op per zone, a conflicted zone left
 in place and listed. It is after_publish's own zone move (join's replay_mapped), so each op writes and carries the
 zone's replay records as 05 "Replay records" says, and a later after_publish finds a replayed squash-of there.
 Receipts settle as 05 "Receipts" says, each ZoneMove carrying its own settled list (ADR 0066).
-It sits beside after_publish, which is unchanged. Request folders are not moved here: a request reaches the new
+It sits beside after_publish_settling, which is unchanged. Request folders are not moved here: a request reaches the new
 origin at its join, as after any publish.
 
 ## Tests

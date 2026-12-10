@@ -5,8 +5,8 @@
   ADR 0079, with the orchestrator's correction on the held folder's next step. Bob is away; each detail stays inside
   his rulings for those two ADRs and adds no capability.
 - Spec changed: SPEC-folders WO-folders-8 (sweep_refs' `held`); SPEC-cli 05 (sweep's held line); SPEC-land 05 (the
-  zone pause and its resolve); SPEC-cli 03 (the zone resolve's errors); SPEC-cli 01 to 06 (cli's zone pause as
-  built, and the four points below).
+  zone pause and its resolve, its public reader); SPEC-cli 03 (the zone resolve's errors); SPEC-cli 01 to 06
+  (cli's zone pause as built, and the four points below); SPEC-join WO-join-3 (tree_refusal exported).
 
 ## Why
 - **A gone folder whose commit gitio cannot read is held, not swept and not a failed sweep** (refines ADR 0074).
@@ -16,6 +16,8 @@
   with gitio's refusal as its why, and the sweep goes on.
   - Its line gives no next step: remove and `--drop` read the same commit and refuse too. The folder stays held
     until Wuji reads such commits. That question waits on Bob with the other non-UTF-8 commit items.
+  - A gone, joined folder with no snapshot ref reads no tip, so no such refusal can hold it. Nothing is there to
+    keep and its branch is joined, so it is torn down as before.
 - **A gone, unjoined folder whose snapshot differs is refused as unsaved, not as unjoined** (refines ADR 0074).
   The differing snapshot is checked before the join, so the answer points to `--drop`, which keeps both the branch
   and the snapshot. A gone folder cannot join, so "join first" would be a next step nobody can take.
@@ -50,3 +52,11 @@
     conflicted path from that tip, files untouched (`git restore --staged --source=<old>`, checked on git 2.56 to
     keep skip-worktree bits), then refresh. Refresh finds a zone folder only at a value the zone has held, and
     without this step it could not finish.
+- **Each shared rule is read through its owner** (SPEC-land 05, SPEC-join WO-join-3, SPEC-folders WO-folders-8).
+  cli had copied three rules that other crates own: the pause file's reader, the resolved tree's refusal, and
+  which why a held folder carries. Each owner now exports its own, and cli calls it, so the rule cannot drift
+  between two copies.
+  - cli takes land's strict decoder, not its own lenient one. The file has one writer, so a file in another
+    layout is not a pause, and a resolve must not act on it.
+  - The decoder's error stays a String: cli prints it and decides nothing by it.
+  - HeldFolder gains a reader, not a field, so sweep's answer and JSON are unchanged.
