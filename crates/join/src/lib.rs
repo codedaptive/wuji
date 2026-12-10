@@ -1,5 +1,5 @@
 //! join: replays a request's commits onto its zone, joins the request, makes a partner merge and joins a request on
-//! that base, takes a request off its partners (release_partners), pauses a conflicted join for `resolve`, restores a
+//! that base, takes a request off its partners (release_partners_settling), pauses a conflicted join for `resolve`, restores a
 //! paused join after an undo, lists the paths open requests both change (overlap), and folds a request folder's
 //! unsaved fixes into the request's own commits that last touched those lines (absorb).
 //! Past 150 lines: this is the crate's bridge, one `mod` or `pub use` line per file, and a `mod` line cannot move
@@ -66,8 +66,6 @@ mod join_error;
 mod join_error_display;
 mod join_error_error;
 mod join_error_from_git;
-mod join_on_base;
-mod join_on_base_with;
 mod join_on_base_with_settling;
 mod join_read;
 mod join_recording;
@@ -79,7 +77,6 @@ mod join_state_name;
 mod join_state_path;
 mod join_state_value;
 mod joining;
-mod make_partner_merge;
 mod make_partner_merge_settling;
 mod map_steps;
 mod mapped_commit;
@@ -118,7 +115,6 @@ mod recorded_base_type;
 mod record_resolutions;
 mod release_answer;
 mod release_op;
-mod release_partners;
 mod release_partners_settling;
 mod recorded_join_state;
 mod remembering;
@@ -187,14 +183,11 @@ pub use folder_tree_name::FOLDER_TREE;
 pub use join::join;
 pub use join_answer::JoinAnswer;
 pub use join_error::JoinError;
-pub use join_on_base::join_on_base;
-pub use join_on_base_with::join_on_base_with;
 pub use join_on_base_with_settling::join_on_base_with_settling;
 pub use join_run_error::JoinRunError;
 pub use join_settling::join_settling;
 pub use join_state_name::JOIN_STATE;
 pub use joining::Joining;
-pub use make_partner_merge::make_partner_merge;
 pub use make_partner_merge_settling::make_partner_merge_settling;
 pub use mapped_commit::MappedCommit;
 pub use mapped_replay::MappedReplay;
@@ -217,7 +210,6 @@ pub use recorded_base::recorded_base;
 pub use receipts::Receipts;
 pub use recorded_base_type::RecordedBase;
 pub use release_answer::ReleaseAnswer;
-pub use release_partners::release_partners;
 pub use release_partners_settling::release_partners_settling;
 pub use replay::replay;
 pub use replay_mapped::replay_mapped;
@@ -230,7 +222,6 @@ pub use replay_settling::replay_settling;
 pub use request_base::RequestBase;
 pub use resolutions_put_back::ResolutionsPutBack;
 pub use resolve::resolve;
-pub use resolve_on_base::resolve_on_base;
 pub use resolve_on_base_settling::resolve_on_base_settling;
 pub use resolved_commit_of::resolved_commit_of;
 pub use restore_join_state::restore_join_state;

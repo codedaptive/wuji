@@ -17,7 +17,7 @@ use std::path::PathBuf;
 /// whether that op was applied and answers the same folder_tree. `base` is the request's base and partners after
 /// this join: the zone tip replayed onto with no partners for a replay onto the unchanged zone, the new merge and
 /// its kept partners for a remerge, and None for a plain join; every later round of the same join keeps it.
-/// `base_before` is the base the request was replayed from, the base passed to join_on_base, which resolve's final op
+/// `base_before` is the base the request was replayed from, the base passed to join_on_base_with_settling, which resolve's final op
 /// records as the base before; None for join and for states written before join kept it; every later round keeps it.
 /// `resolutions` is the pairs this join's accepted resolve rounds wrote to the remembered-resolutions store, saved
 /// before each round writes the store, carried by each new pause and by a clean resolve's saved state; empty for a

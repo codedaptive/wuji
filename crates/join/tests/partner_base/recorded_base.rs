@@ -63,10 +63,10 @@ fn zone_join_records_bases_and_survives_undo() {
 }
 
 fn finish_conflict(f: &Fixture, tree: &Oid, after: &RequestBase) {
-    assert!(matches!(f.caller(|| join::resolve_on_base(&f.git, &f.repo.path, tree, ACTOR)),
+    assert!(matches!(f.resolve(tree),
         (JoinAnswer::FilesWritten { .. }, None)));
     fs::write(f.repo.path.join("shared"), b"resolved\n").unwrap();
-    let (answer, base) = f.caller(|| join::resolve_on_base(&f.git, &f.repo.path, tree, ACTOR));
+    let (answer, base) = f.resolve(tree);
     assert!(matches!(answer, JoinAnswer::Rebased { .. }));
     assert_eq!(base, Some(after.clone()));
     let op = done(f, "join-rebase");

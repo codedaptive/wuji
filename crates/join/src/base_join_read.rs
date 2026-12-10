@@ -1,4 +1,4 @@
-//! BaseJoinRead: what join_on_base_with reads before deciding. A declaration only; decide_base_join_tests
+//! BaseJoinRead: what join_on_base_with_settling reads before deciding. A declaration only; decide_base_join_tests
 //! exercises it.
 
 use crate::partner::Partner;

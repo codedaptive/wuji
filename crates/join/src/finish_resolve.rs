@@ -20,7 +20,7 @@ use std::path::Path;
 
 /// Moves the request ref from `from` to `to` by one op, as join's rebase does, recording in its values through
 /// apply_with_values `folder_tree` under FOLDER_TREE and then the state as wuji-join.json held it before the
-/// final run under JOIN_STATE, then, when the state has a base before (a join_on_base pause), base_values(that base
+/// final run under JOIN_STATE, then, when the state has a base before (a join_on_base_with_settling pause), base_values(that base
 /// before, state_base_after(state)) under BASE_BEFORE and BASE_AFTER, and last one `resolution <key>` value per pair
 /// of `state.resolutions`, in the list's order (encode_resolution_value; SPEC-join WO-join-5); then removes the
 /// state at `path` and answers Rebased with that folder_tree. A repeat after a refused op is given the saved state,

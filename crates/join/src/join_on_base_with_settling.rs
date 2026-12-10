@@ -1,6 +1,19 @@
-//! join_on_base_with_settling: join_on_base_with, settling the conflicted receipt paths of its partner merge and its
-//! replay. It takes no lock: the caller holds join-<zone> and has run recover.
-//! No unit test: join_on_base_with's header lists the tests of its decisions and the integration cases.
+//! join_on_base_with_settling: joins a request made on a base to its zone, merging with the partners named or the
+//! record's own, settling the conflicted receipt paths of its partner merge and its replay. It takes no lock: the
+//! caller holds join-<zone> and has run recover.
+//! No unit test: it runs git, applies ops and, through pause, writes real files; decide_base_join_tests covers its
+//! decision, decide_partner_side_tests the sides it reads, zone_request_op_tests and rebase_op_tests its ops,
+//! after_replay_tests the paused state it keeps. tests/partner_base covers it in a throwaway repository with a matcher
+//! that matches nothing. With empty names: an unchanged base joins the request's own commits to the zone by one op
+//! and a repeat answers Plain(Joined); a moved partner rebases the request onto a new partner merge, or is refused as
+//! PartnersConflicted with nothing moved; a replay conflict pauses keeping the new base, which resolve_on_base hands
+//! back; a replay conflict onto the unchanged zone pauses keeping the zone tip with no partners, which resolve_on_base
+//! hands back; no partners answers join's own answer. partner_side.rs: a request partner holding the joining
+//! request's own work merged as its zone's tip, answered in as_zone, whose join keeps every own commit, and a partner
+//! named for a record with none rebasing the request onto their merge. empty_names.rs: empty names keep the record's
+//! partners; an unchanged zone and partners answer ZoneJoined, and a moved partner Rebased onto a new merge that
+//! keeps it. recorded_base.rs: the base before and after each op records, plain, remerged and onto the unchanged
+//! zone. racing_zone_move.rs: a zone moved sideways since it was read, refused as Protected with nothing logged.
 
 use crate::after_replay_step::AfterReplayStep;
 use crate::base_join_decision::BaseJoinDecision;

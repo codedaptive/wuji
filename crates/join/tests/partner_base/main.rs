@@ -16,9 +16,9 @@ use support::*;
 use author_name::AUTHOR_NAME;
 use author_email::AUTHOR_EMAIL;
 use author_date::AUTHOR_DATE;
-use join::{BaseJoinAnswer, JoinAnswer, PartnerMerge, RequestBase};
+use join::{BaseJoinAnswer, JoinAnswer, PartnerMerge, Receipts, RequestBase};
 use oplog::{OpPhase, RefMove};
-use std::{fs, path::PathBuf};
+use std::{fs, path::{Path, PathBuf}};
 
 #[test]
 fn partner_merge_is_deterministic_and_omits_ancestors() {
@@ -55,7 +55,7 @@ fn partner_merge_conflict_refuses_without_moving_refs_or_writing_state() {
     let p1 = f.commit(&[("shared", b"partner\n")], Some(&root), "p1\n");
     f.update(ZONE_REF, &zone); f.update(P1_REF, &p1);
     let before = f.refs();
-    assert_eq!(join::make_partner_merge(&f.git, &zone, &[partner("p1", &p1)]).unwrap(),
+    assert_eq!(join::make_partner_merge_settling(&f.git, &zone, &[partner("p1", &p1)], &Receipts(&|_: &Path| false)).unwrap().answer,
         PartnerMerge::Conflicted { zone: "p1".into(), files: vec![PathBuf::from("shared")] });
     assert_eq!(f.refs(), before); assert!(!f.state_exists());
 }
@@ -131,10 +131,10 @@ fn moved_partner_replay_conflict_resolves_with_new_base() {
         if commit == s.request && files == vec![PathBuf::from("shared")]));
     assert_eq!(s.f.refs(), before);
     let tree = s.f.tree(&[("shared", b"resolved\n"), ("zone", b"own\n"), ("partner", b"p1\n")]);
-    let first = s.f.caller(|| join::resolve_on_base(&s.f.git, &s.f.repo.path, &tree, ACTOR));
+    let first = s.f.resolve(&tree);
     assert!(matches!(first, (JoinAnswer::FilesWritten { .. }, None)));
     fs::write(s.f.repo.path.join("shared"), b"resolved\n").unwrap();
-    let (answer, base) = s.f.caller(|| join::resolve_on_base(&s.f.git, &s.f.repo.path, &tree, ACTOR));
+    let (answer, base) = s.f.resolve(&tree);
     let JoinAnswer::Rebased { request_ref, from, to, .. } = answer else { panic!("expected resolved rebase") };
     assert_eq!(request_ref, REQUEST_REF); assert_eq!(from, s.request); assert_eq!(base, Some(expected.clone()));
     let replayed = s.f.git.commit_info(&to).unwrap();
@@ -160,10 +160,10 @@ fn unchanged_base_replay_conflict_resolves_onto_the_zone_tip() {
         if commit == request && files == vec![PathBuf::from("partner")]));
     assert_eq!(f.refs(), refs);
     let tree = f.tree(&[("shared", b"base\n"), ("zone", b"zone\n"), ("partner", b"resolved\n")]);
-    let first = f.caller(|| join::resolve_on_base(&f.git, &f.repo.path, &tree, ACTOR));
+    let first = f.resolve(&tree);
     assert!(matches!(first, (JoinAnswer::FilesWritten { .. }, None)));
     fs::write(f.repo.path.join("partner"), b"resolved\n").unwrap();
-    let (answer, answered_base) = f.caller(|| join::resolve_on_base(&f.git, &f.repo.path, &tree, ACTOR));
+    let (answer, answered_base) = f.resolve(&tree);
     let JoinAnswer::Rebased { request_ref, from, to, .. } = answer else { panic!("expected resolved rebase") };
     assert_eq!(request_ref, REQUEST_REF); assert_eq!(from, request);
     assert_eq!(f.git.read_ref(ZONE_REF).unwrap(), Some(zone.clone()));

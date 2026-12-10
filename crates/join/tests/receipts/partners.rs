@@ -1,5 +1,6 @@
 use super::{paths, support::*};
 use join::{BaseJoinAnswer, PartnerMerge, Receipts, ReleaseAnswer};
+use std::path::Path;
 
 macro_rules! partner_merge_cases {
     ($( $name:ident: ($zone:expr, $reverse:expr, $expected:expr) ),+ $(,)?) => {$ (
@@ -32,7 +33,7 @@ fn join_on_base_with_settling_remerges_moved_partner() {
     let root = f.commit(&[(RECEIPT, b"base\n")], None, "root\n");
     let zone = f.commit(&[(RECEIPT, b"zone\n")], Some(&root), "zone\n");
     let p1 = f.commit(&[(RECEIPT, b"base\n"), ("partner", b"one\n")], Some(&root), "p1\n");
-    let PartnerMerge::Merged(base) = join::make_partner_merge(&f.git, &zone, &[partner("p1", &p1)]).unwrap() else { panic!("expected base") };
+    let PartnerMerge::Merged(base) = join::make_partner_merge_settling(&f.git, &zone, &[partner("p1", &p1)], &Receipts(&|_: &Path| false)).unwrap().answer else { panic!("expected base") };
     let request = f.commit(&[(RECEIPT, b"zone\n"), ("partner", b"one\n"), ("own", b"own\n")], Some(&base.base), "own\n");
     let moved = f.commit(&[(RECEIPT, b"partner moved\n"), ("partner", b"one\n")], Some(&p1), "moved\n");
     f.update(ZONE_REF, &zone);
@@ -52,7 +53,7 @@ fn release_partners_settling_takes_zone_receipt() {
     let root = f.commit(&[(RECEIPT, b"base\n")], None, "root\n");
     let zone = f.commit(&[(RECEIPT, b"base\n"), ("zone", b"zone\n")], Some(&root), "zone\n");
     let p1 = f.commit(&[(RECEIPT, b"partner\n")], Some(&root), "p1\n");
-    let PartnerMerge::Merged(base) = join::make_partner_merge(&f.git, &zone, &[partner("p1", &p1)]).unwrap() else { panic!("expected base") };
+    let PartnerMerge::Merged(base) = join::make_partner_merge_settling(&f.git, &zone, &[partner("p1", &p1)], &Receipts(&|_: &Path| false)).unwrap().answer else { panic!("expected base") };
     let request = f.commit(&[(RECEIPT, b"request\n"), ("zone", b"zone\n"), ("own", b"own\n")], Some(&base.base), "own\n");
     f.update(REAL_REQUEST_REF, &request);
     let result = f.caller(|| join::release_partners_settling(&f.git, ZONE, REAL_REQUEST_REF, &base, ACTOR, &Receipts(&receipt)));

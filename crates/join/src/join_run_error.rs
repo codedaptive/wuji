@@ -56,9 +56,9 @@ pub enum JoinRunError {
     /// not exactly one ref move, or no join_state value. Nothing was written; the caller undoes the op as a plain
     /// step, or checks the op id.
     NotAResolveOp { op_id: String },
-    /// The state recorded in op `op_id` does not decode, or does not match the op's ref move; `reason` says which.
-    /// Nothing was written; the op's ref move can still be undone, and the caller replays the request afresh with a
-    /// join.
+    /// A value op `op_id` recorded (its paused join's state, or a resolution value) does not decode, or the state
+    /// does not match the op's ref move (including a state carrying resolutions); `reason` says which. Nothing was
+    /// written; the caller gives the next step.
     RecordedStateCorrupt { op_id: String, reason: String },
     /// The request ref is not at the recorded state's request tip (`actual` is None when the ref is gone), so the
     /// restored state would not describe the request. Nothing was written.

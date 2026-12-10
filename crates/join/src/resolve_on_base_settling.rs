@@ -35,7 +35,7 @@ use std::path::Path;
 /// the remembered resolutions. Conflicted again with paths left, it pauses with a new state and answers Conflicted
 /// (record_and_pause); clean, it builds the folder tree
 /// (resolved_folder_tree), saves that tree with the new tip in the state, moves the request ref there by one op naming
-/// `actor` that records it, the state it resolved from and, for a join_on_base pause, the base before and after,
+/// `actor` that records it, the state it resolved from and, for a join_on_base_with_settling pause, the base before and after,
 /// removes the state and answers Rebased carrying that folder_tree, the tree the caller moves the folder from
 /// (record_and_finish). It records the round's resolutions (record_resolutions; SPEC-join WO-join-5) after its
 /// continued replay, once the round is accepted: paused again, just before it writes the new pause; clean, once the
@@ -52,7 +52,7 @@ use std::path::Path;
 /// folder_tree is StateCorrupt, the state kept. No state is NothingToResolve; a request ref moved since the pause is
 /// StateStale, and the state is kept. Beside Rebased it answers the base the request now stands on
 /// (state_base_after): the state's base when the join kept one (the new merge and its partners, or the zone tip with
-/// no partners for a join_on_base replay onto the unchanged zone), else the zone tip replayed onto with no partners;
+/// no partners for a join_on_base_with_settling replay onto the unchanged zone), else the zone tip replayed onto with no partners;
 /// beside every other answer, None. The answer lists the paths the continued replay settled, each once, in the order first
 /// settled; none for a run that continues no replay.
 pub fn resolve_on_base_settling(

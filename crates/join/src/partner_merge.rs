@@ -1,5 +1,5 @@
 //! PartnerMerge: what making a partner merge gave. A declaration only; tests/partner_base exercises it through
-//! make_partner_merge and join_on_base.
+//! make_partner_merge_settling and join_on_base_with_settling.
 
 use crate::request_base::RequestBase;
 use std::path::PathBuf;
