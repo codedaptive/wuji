@@ -342,6 +342,22 @@ fn a_zone_folder_is_refused_and_nothing_is_removed() {
 }
 
 #[test]
+fn a_path_with_no_worktree_is_not_a_folder_owned_by_this_request() {
+    let fx = Fixture::new();
+    let nowhere = fx.repo.path.join("no-folder-here");
+    let refused = fx.remove(&nowhere);
+    let out = text(&refused);
+    assert_eq!(refused.status.code(), Some(3), "{out}");
+    assert_eq!(member(&refused, "outcome"), "not-a-folder", "{out}");
+    assert_eq!(member(&refused, "owner"), "this request", "{out}");
+    let plain = command(&fx.repo.path, &fx.tmp.0, &fx.repo.path)
+        .args(["--actor", ACTOR, "folder", "remove", nowhere.to_str().unwrap()]).output().unwrap();
+    assert_eq!(plain.status.code(), Some(3), "{}", text(&plain));
+    assert!(String::from_utf8_lossy(&plain.stdout).lines().any(|line| line == "owner: this request"), "{}", text(&plain));
+    fx.assert_request_untouched(&out);
+}
+
+#[test]
 fn a_joined_request_folder_deleted_by_hand_is_removed_as_gone() {
     let fx = Fixture::new();
     let listed = listed_path(&fx.git, REQUEST);

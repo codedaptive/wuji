@@ -23,7 +23,7 @@ use folders::{move_folder, FolderError};
 use gitio::{Git, Oid};
 
 use super::{folder_move_refusal_report, integration_folder, integration_move_lock_report, MoveBlock, RefusedMoveNext};
-use crate::folder::folder_error_why;
+use crate::folder::{folder_error_owner, folder_error_why};
 use crate::report::{ExitCode, Report};
 
 /// `done` is the caller's line saying what already happened (such as "integration is back at <oid>"); `repeat` is
@@ -38,8 +38,8 @@ use crate::report::{ExitCode, Report};
 /// folder; move_folder's plain move still refuses over local changes in the way. A lock error, folders' own lock or
 /// the op log's, is integration_move_lock_report's report (a held lock busy, exit 4, naming the holder), `done`
 /// first: a lock is refused before the step it guards, so the folder did not move. Any other error is
-/// folder_move_refusal_report with the paths in the way, or the cli's words for the error, `repeat` and `then`. Moved
-/// is the folder's path.
+/// folder_move_refusal_report with the paths in the way, or the cli's words for the error, `repeat` and `then`, its
+/// owner folder_error_owner's (not own folder) when that names one, else the report's own. Moved is the folder's path.
 #[allow(clippy::too_many_arguments)] // nine inputs, each a distinct fact of the move and its refusal
 pub fn move_integration_folder(
     git: &Git,
@@ -75,7 +75,11 @@ pub fn move_integration_folder(
         Ok(()) => Ok(Some(path)),
         Err(error) => Err(match integration_move_lock_report(verb, done, &error) {
             Some(report) => report,
-            None => folder_move_refusal_report(verb, done, &path, old, new, &block(error), repeat, then),
+            None => {
+                let owner = folder_error_owner(&error, false);
+                let report = folder_move_refusal_report(verb, done, &path, old, new, &block(error), repeat, then);
+                Report { owner: owner.or(report.owner), ..report }
+            }
         }),
     }
 }

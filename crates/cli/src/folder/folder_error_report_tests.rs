@@ -1,5 +1,5 @@
-//! folder_error_report: a failure folder_refusal answers keeps folder_refusal's next, not failure_report's; a held op
-//! log lock is busy naming its holder.
+//! folder_error_report: a refusal carries folder_error_owner's owner; a failure folder_refusal answers keeps
+//! folder_refusal's next, not failure_report's; a held op log lock is busy naming its holder.
 
 use std::path::PathBuf;
 
@@ -8,6 +8,31 @@ use oplog::{LockError, LockRecord, OplogError};
 
 use super::folder_error_report;
 use crate::report::{ExitCode, OutValue, Report};
+
+#[test]
+fn a_refusal_carries_folder_error_owners_owner() {
+    let rows = [
+        ("zone", FolderError::ZoneBranchMissing { branch: "zone/cli".to_string() }, "the zone's coordinator"),
+        (
+            "remove",
+            FolderError::NotAFolder { path: PathBuf::from("/w/x"), reason: "git lists no worktree there".to_string() },
+            "this request",
+        ),
+        (
+            "keep",
+            FolderError::NotAFolder { path: PathBuf::from("/w/x"), reason: "git lists no worktree there".to_string() },
+            "this request",
+        ),
+        (
+            "zone",
+            FolderError::NotAFolder { path: PathBuf::from("/w/x"), reason: "a file is there".to_string() },
+            "whoever put /w/x there",
+        ),
+    ];
+    for (sub, error, owner) in rows {
+        assert_eq!(folder_error_report(sub, &error).owner.as_deref(), Some(owner), "{error:?}");
+    }
+}
 
 #[test]
 fn a_failure_keeps_folder_refusals_next() {

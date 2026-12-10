@@ -1,8 +1,10 @@
 //! next_as_status: the next step `ccwuji status` would give for a run's folder, for a verb that ends with nothing to
-//! do (undo with nothing to undo, absorb with nothing to absorb or after it folded everything).
+//! do (undo with nothing to undo, absorb with nothing to absorb or after it folded everything) or, for save, in an
+//! attempt folder.
 //! No unit test: it reads the folder with read_status (git and files); attempt_status_next_tests and
 //! status_next_tests cover the choice, and the integration tests
-//! crates/cli/tests/across_kits/undo_save_join_resolve/*.rs and save_join_runs/absorb.rs reach it through the binary.
+//! crates/cli/tests/across_kits/undo_save_join_resolve/*.rs and save_join_runs/{absorb,saves}.rs reach it through the
+//! binary.
 
 use folders::FolderKind;
 

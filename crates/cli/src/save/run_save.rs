@@ -7,7 +7,8 @@
 //! The integration tests crates/cli/tests/save_join_runs/{saves,processes,recovery,joins,save_rule_tests}.rs and
 //! across_kits/undo_save_join_resolve/{rebases,killed}.rs cover, with the ccwuji binary as a child process in a
 //! request folder made by the landing verbs in a throwaway repository:
-//! - a first save writes a commit with the sentence as subject and prints next ccwuji join, exit 0, outcome saved;
+//! - a first save in a request folder writes a commit with the sentence as subject and prints next ccwuji join,
+//!   exit 0, outcome saved (in an attempt folder next is the one ccwuji status gives, not join);
 //! - a save in attempt folder k moves refs/wuji/trysnap/<zone>/<request>/<k>, not the request's snapshot ref;
 //! - a repeat with nothing changed is exit 0, outcome unchanged, and writes no commit and moves no branch;
 //! - a blank or two-line sentence is exit 3 and nothing runs (no lock file, no snapshot ref move);
@@ -50,6 +51,7 @@
 //!   (save_rule_tests.rs::save_configured_refuse_list_replaces_defaults);
 //! - --path with no value is exit 2 usage (save_sentence_tests, as a unit).
 
+use folders::FolderKind;
 use oplog::KillPidProbe;
 use snapshot::{save, SaveError};
 
@@ -58,6 +60,7 @@ use crate::join::{finish_pending_move, moved_before, save_from_formatted};
 use crate::lock::locked_act;
 use crate::report::{hooked_commit_refusal_report, with_moved_first, Report};
 use crate::shell::ShellContext;
+use crate::status::next_as_status;
 
 /// Checks the sentence and reads the --path names before any lock, formatter or git; then reads the run
 /// (save_run_for: the folder's own branch, its snapshot target, the config's settings, the lock from the verb table's
@@ -76,8 +79,9 @@ use crate::shell::ShellContext;
 /// move's snapshot, the first step). It reports the finished move with the save, and moved_before's line when the
 /// pending move's snapshot or the formatter's moved the snapshot ref. Without a formatter the line names the pending
 /// move's snapshot only: snapshot::save's SaveOutcome says whether it wrote the save commit, not whether its snapshot
-/// step moved the snapshot ref. The key (--key, else the verb and
-/// the folder with no moves) names the lock's holder only and is not passed to oplog's apply; a plain repeat
+/// step moved the snapshot ref. Next is `ccwuji join` in a request folder; in an attempt folder, where join and
+/// resolve are refused, it is next_as_status's answer after the save, under the lock. The key (--key, else the verb
+/// and the folder with no moves) names the lock's holder only and is not passed to oplog's apply; a plain repeat
 /// is safe because save writes no commit and moves no branch when the folder equals HEAD, and a
 /// finished move is a no-op when repeated. The shell gives an agent verb its folder (actor_for refuses a zone
 /// folder, so the record names a request) and a verb that needs the config its config; save_run_for refuses a missing
@@ -111,7 +115,9 @@ pub fn run_save(context: &ShellContext) -> Report {
             }
         };
         let moved = moved_line(snapshot_written);
-        Ok(save_report(&saved, formatted.as_ref(), finished.as_ref(), moved.as_deref()))
+        let attempt_next =
+            matches!(run.folder.record.kind, FolderKind::Attempt(_)).then(|| next_as_status(context, &run, "save"));
+        Ok(save_report(&saved, formatted.as_ref(), finished.as_ref(), moved.as_deref(), attempt_next.as_deref()))
     })
     .unwrap_or_else(|report| report)
 }

@@ -1,7 +1,8 @@
 //! sweep_build_failure_report: sweep_refs deleted its refs, then sweep_build failed. Exit 5 naming each deleted ref
 //! and why the build dirs were not cleared; it never says nothing half-done is left (the refs are gone), and a repeat
 //! sweeps only the build dirs. A lock error is the lock report's after the deleted refs: a held lock is busy (exit 4)
-//! naming its holder, a lock error it has no words for stays exit 5, and the deleted field follows its fields.
+//! naming its holder, a lock error it has no words for stays exit 5, and the deleted field follows its fields. A
+//! folders refusal carries folder_error_owner's owner.
 
 use std::path::PathBuf;
 
@@ -46,6 +47,12 @@ fn git_error() -> GitError {
 fn an_io_failure_lists_the_deleted_refs_then_folder_error_whys_line() {
     let error = FolderError::Io { path: PathBuf::from("/w/fix-1/target"), source: std::io::Error::other("disk gone") };
     assert_eq!(sweep_build_failure_report(&deleted(), &error), expected("/w/fix-1/target: disk gone"));
+}
+
+#[test]
+fn a_zone_folder_is_owned_by_the_zones_coordinator() {
+    let error = FolderError::ZoneFolder { path: PathBuf::from("/w/core"), zone: "core".to_string() };
+    assert_eq!(sweep_build_failure_report(&deleted(), &error).owner.as_deref(), Some("the zone's coordinator"));
 }
 
 #[test]
@@ -136,11 +143,13 @@ fn a_lock_error_is_the_lock_reports_after_the_deleted_refs() {
             deleted_field(),
         ],
     };
+    let host_unknown = LockError::HostUnknown("no hostname".to_string());
+    let host_unknown_line = host_unknown.to_string();
     let failed = Report {
         verb: "sweep".to_string(),
         exit: ExitCode::Failure,
         outcome: "failed".to_string(),
-        lines: lines("cannot read this host's name: no hostname; check that `hostname` runs on this machine"),
+        lines: lines(&host_unknown_line),
         owner: None,
         next: "repeat the same command".to_string(),
         fields: vec![deleted_field()],
@@ -148,11 +157,7 @@ fn a_lock_error_is_the_lock_reports_after_the_deleted_refs() {
     let rows = [
         ("folder lock held", FolderError::Lock(held()), busy.clone()),
         ("op log lock held", FolderError::Oplog(OplogError::Lock(held())), busy),
-        (
-            "host unknown",
-            FolderError::Lock(LockError::HostUnknown("no hostname".to_string())),
-            failed,
-        ),
+        ("host unknown", FolderError::Lock(host_unknown), failed),
     ];
     for (name, error, expected) in rows {
         assert_eq!(sweep_build_failure_report(&deleted(), &error), expected, "{name}");

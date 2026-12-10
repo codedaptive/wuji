@@ -110,6 +110,13 @@ fn attempt_save_uses_trysnap_and_keeps_request_branch_snapshot_and_change_id() {
     assert_eq!(f.blob(&try_snap, "src/file"), b"attempt saved output\n");
     let original = oplog::read_wuji_trailers(&f.git, &f.git.commit_info(&request).unwrap().message).unwrap().change_id.unwrap();
     assert_eq!(report.text("change_id"), original.as_str()); assert!(!f.lock_path().exists());
+    write(&path, "src/file", b"attempt saved again\n");
+    let plain = f.command(&path, &["save", "Save attempt again"]).output().unwrap();
+    assert_eq!(plain.status.code(), Some(0), "{plain:?}");
+    let stdout = String::from_utf8(plain.stdout).unwrap();
+    assert!(stdout.lines().any(|line| line.starts_with("saved commit ")
+        && line.contains(" on the try branch, change ID ") && !line.contains("request's branch")), "{stdout}");
+    assert!(stdout.lines().any(|line| line == "next: wait for the harness to keep or drop the attempts"), "{stdout}");
 }
 
 #[test]

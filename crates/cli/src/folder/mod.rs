@@ -16,6 +16,7 @@ mod default_zone_start;
 mod dropped_report;
 mod first_unknown_zone;
 mod folder_command;
+mod folder_error_owner;
 mod folder_error_report;
 mod folder_error_why;
 mod folder_kind_refusal;
@@ -97,6 +98,8 @@ mod default_zone_start_tests;
 mod dropped_report_tests;
 #[cfg(test)]
 mod first_unknown_zone_tests;
+#[cfg(test)]
+mod folder_error_owner_tests;
 #[cfg(test)]
 mod folder_error_report_tests;
 #[cfg(test)]
@@ -193,6 +196,7 @@ pub(crate) use default_zone_start::default_zone_start;
 pub(crate) use dropped_report::dropped_report;
 pub(crate) use first_unknown_zone::first_unknown_zone;
 pub(crate) use folder_command::FolderCommand;
+pub(crate) use folder_error_owner::folder_error_owner;
 pub(crate) use folder_error_report::folder_error_report;
 pub(crate) use folder_error_why::folder_error_why;
 pub(crate) use folder_kind_refusal::folder_kind_refusal;

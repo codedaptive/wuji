@@ -258,6 +258,11 @@ fn precheck_scope_a_bare_zone_without_an_origin_or_zone_branch_refuses_naming_st
     assert!(!fx.path.exists()); assert_eq!(fx.git.read_ref("refs/heads/zone/core").unwrap(), None);
     assert_eq!(fx.git.read_ref("refs/heads/main").unwrap(), None);
     assert_eq!(fx.worktrees(), worktrees); assert_eq!(ops(&fx.common), before);
+    let plain = command(&fx.repo.path, &fx.tmp.0, &fx.repo.path)
+        .args(["--actor", ACTOR, "folder", "zone", "core", fx.path_arg()]).output().unwrap();
+    assert_eq!(plain.status.code(), Some(3), "{}", text(&plain));
+    assert_eq!(member(&refused, "owner"), "the zone's coordinator", "{out}");
+    assert!(String::from_utf8_lossy(&plain.stdout).lines().any(|line| line == "owner: the zone's coordinator"), "{}", text(&plain));
 }
 
 #[test]
