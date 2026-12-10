@@ -7,16 +7,22 @@ Wuji's documents are few on purpose. The program explains itself: every verb end
 ## How to find what you want
 
 **You are new and want to know what this is.**
-Read the top of [`../README.md`](../README.md): what Wuji is, the problem it solves and what it adds for agents. Then "Quick start", which takes a scratch repository from nothing to one request landed on the main branch.
+Read the top of [`../README.md`](../README.md): what Wuji is, the problem it solves and what it adds for agents. Then "Getting started": install, a first request landed on a copy of your own repository in five minutes, the refusals a newcomer meets, what we measured, and how to build Wuji yourself.
 
 **You are an AI deciding whether Wuji helps, or asked to install it.**
 [`../AI_START_HERE.md`](../AI_START_HERE.md) says what to read and in what order, what not to promise, and how to install without surprising the user. [`../llms.txt`](../llms.txt) is the compact index.
 
 **You are a coding agent working in a folder Wuji made.**
-[`../AI_START_HERE.md`](../AI_START_HERE.md), "If you are an agent in a request folder": the six verbs, the rules, and a request from start to finish. In the folder itself, `ccwuji status` gives the next step.
+[`../AI_START_HERE.md`](../AI_START_HERE.md), "If you are an agent in a request folder": the seven verbs, the rules, and a request from start to finish. In the folder itself, `ccwuji status` gives the next step.
 
 **You run a team of agents and want to set a repository up.**
 [`../README.md`](../README.md), "Setting up a repository": `ccwuji init` and each of its flags, the guard, and the folder verbs.
+
+**You use Wuji in more than one repository.**
+[`../README.md`](../README.md), "Using Wuji across many repositories": what each repository keeps of its own, what the machine shares, and the hooks folder to set before the guard.
+
+**You keep your memory across sessions in MOOT.**
+[`../README.md`](../README.md), "Wuji and MOOT: remembering across runs": what Wuji's records give an agent to file, and what 0.9.4 does and does not do with MOOT.
 
 **You are writing the script that lands work.**
 [`../README.md`](../README.md), "Landing" for the verbs in order, and "Output and exit codes" for the `--json` object and the exit codes a script reads.
@@ -25,7 +31,7 @@ Read the top of [`../README.md`](../README.md): what Wuji is, the problem it sol
 Ask the program: `ccwuji help <verb>` or `ccwuji <verb> --help`. The usage lines live in one place in the code, [`../crates/cli/src/args/verbs.rs`](../crates/cli/src/args/verbs.rs) and the `*_spec.rs` files beside it.
 
 **You want to know what Wuji writes into a repository.**
-[`../llms.txt`](../llms.txt), "Where Wuji keeps things": the files under git's folder, the branches and the hidden refs.
+[`../README.md`](../README.md), "Using Wuji on a repository you care about": everything Wuji writes and how to remove it. [`../llms.txt`](../llms.txt), "Where Wuji keeps things", lists the same in short.
 
 **You want to know what the guard protects, and what it does not.**
 [`../README.md`](../README.md), "The guard", then [`../SECURITY.md`](../SECURITY.md), which lists the limits plainly.
@@ -46,13 +52,14 @@ Ask the program: `ccwuji help <verb>` or `ccwuji <verb> --help`. The usage lines
 
 | Document | What it holds |
 |---|---|
-| [`../README.md`](../README.md) | What Wuji is and is not, install, a quick start, every verb, output and exit codes, the guard, how it fits Code Chi, license |
-| [`../AI_START_HERE.md`](../AI_START_HERE.md) | The reading order for an AI, whether Wuji fits, the agent's rules, installing for a user, troubleshooting |
-| [`../llms.txt`](../llms.txt) | The index for machine readers: documents, verbs, exit codes, paths, code map |
+| [`../README.md`](../README.md) | What Wuji is and is not; the path from install to a first landed change, the refusals a newcomer meets, what we measured, Wuji beside MOOT, and how to contribute; what Wuji writes into a repository, using it across many repositories, every verb, output and exit codes, the guard, how it fits Code Chi, license |
+| [`../AI_START_HERE.md`](../AI_START_HERE.md) | The reading order for an AI, whether Wuji fits, the same path, safety rules, the agent's rules |
+| [`../llms.txt`](../llms.txt) | The index for machine readers: documents, the same path in short, verbs, exit codes, paths, code map |
 | [`../SECURITY.md`](../SECURITY.md) | What Wuji does to stay safe, what it does not defend against, how to report a vulnerability |
 | [`../CONTRIBUTING.md`](../CONTRIBUTING.md) | Issues, the layout of the code, build and test, the rules for tests and documents |
 | [`../CHANGELOG.md`](../CHANGELOG.md) | What each version does |
 | [`../LICENSE`](../LICENSE) | The license: MIT |
+| [`spec/`](spec/), [`adr/`](adr/) | The contract each crate is built and tested to, and the record of why and when it changed; written for the team that builds Wuji |
 
 ## The code
 
@@ -60,7 +67,7 @@ One Cargo workspace, one program. Each crate is a folder under `crates/` with it
 
 | Topic | Crate |
 |---|---|
-| Running git | [`gitio`](../crates/gitio) |
+| Running git, through ccvcslib | [`gitio`](../crates/gitio) |
 | The operation log, recovery after a kill, undo, restore, locks, change IDs | [`oplog`](../crates/oplog) |
 | Zone, request and attempt folders; sparse paths; `need`; the disk report; sweeps | [`folders`](../crates/folders) |
 | Saves, snapshots, the size cap, the formatter | [`snapshot`](../crates/snapshot) |
@@ -69,7 +76,7 @@ One Cargo workspace, one program. Each crate is a folder under `crates/` with it
 | The verbs, their arguments, their reports and exit codes | [`cli`](../crates/cli) |
 | Throwaway repositories for tests | [`testkit`](../crates/testkit) |
 
-Each source file holds one public symbol and opens with a comment that says what it does. To find where a verb is carried out, start at [`../crates/cli/src/shell/run.rs`](../crates/cli/src/shell/run.rs), which names the function that runs each verb, and follow its calls down.
+Each source file holds one public symbol and opens with a comment that says what it does. To find where a verb is carried out, start at [`../crates/cli/src/shell/run_in.rs`](../crates/cli/src/shell/run_in.rs), which names the function that runs each verb, and follow its calls down.
 
 ## Conventions
 

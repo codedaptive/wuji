@@ -17,7 +17,8 @@ A good issue includes:
 - `ccwuji --version` and `git --version`;
 - what you expected instead.
 
-Wuji's output is written to be pasted: every refusal says why, who owns the thing in the way, and the next step. If that text was wrong or unhelpful, that is a bug too.
+Wuji's output is written to be pasted: every refusal says why and gives the next step, and most name who owns the
+thing in the way. If that text was wrong or unhelpful, that is a bug too.
 
 For a problem with security consequences, do not open an issue. See "Reporting security issues" below.
 
@@ -25,11 +26,11 @@ For a problem with security consequences, do not open an issue. See "Reporting s
 
 ## The code
 
-Wuji is a Cargo workspace that ships one program, `ccwuji`. It needs a Rust toolchain with Cargo and `git` 2.46 or newer.
+Wuji is a Cargo workspace that ships one program, `ccwuji`. It needs Rust 1.95 or newer with Cargo (`rust-version` in `Cargo.toml`; 0.9.4 is checked with `cargo +1.95.0 check --workspace --all-targets`), `git` 2.46 or newer, `make`, and network access for the first build, which fetches ccvcslib from GitHub.
 
 | Crate | What it holds | Depends on |
 |---|---|---|
-| `crates/gitio` | The one place that runs git | nothing |
+| `crates/gitio` | The one place that runs git, through ccvcslib | ccvcslib |
 | `crates/oplog` | The operation log, recovery, undo and restore, locks, change IDs | gitio |
 | `crates/folders` | Worktrees, sparse paths, folder records, attempts, the disk report, sweeps | gitio, oplog |
 | `crates/snapshot` | Saving a folder to a commit or a hidden ref; the formatter run | gitio, oplog |
@@ -46,13 +47,22 @@ House rules for a file:
 - **Files stay small:** about 150 lines.
 - **Unit tests sit beside the file,** in `<name>_tests.rs`.
 - **A comment says what the code does now and why.** No history, and no promise the code does not keep.
-- **No new runtime dependency.** The program is built on the standard library alone.
+- **No new runtime dependency.** Outside its own crates, the program links only
+  [ccvcslib](https://github.com/codedaptive/ccvcslib) (Codedaptive's version-control library, pinned by tag) and
+  `getrandom`, with the platform crates they and Wuji need: `libc` and `cfg-if`, and on Windows `windows-sys` and
+  `windows-link`. `cargo tree -e normal -p cli` lists them for the system you build on. A new one is a design
+  question: raise it in an issue first.
 
 ---
 
 ## Build and test
 
+From a fresh clone, these three pass on 0.9.4: `make check`, `make test` (3,878 unit tests) and `make accept`
+(it ends `Result: PASS`).
+
 ```
+git clone https://github.com/codedaptive/wuji.git
+cd wuji
 make check                                  # type-check every crate and test
 make test                                   # the unit tests of every crate
 make test GROUP=integration                 # the integration tests of every crate
@@ -82,9 +92,13 @@ Rules for tests:
 - **A test proves an outcome, never a speed.** A test that fails on a busy machine is in the wrong group or is wrong.
 - **Put a test in the group that matches what it reaches.** A unit test that runs git is an integration test; move it.
 
-Lints: clippy over every target, with every warning an error except `clippy::result_large_err` and `clippy::module_inception`.
+Lints: clippy over every target, with every warning an error except `clippy::result_large_err` and `clippy::module_inception`:
 
-Development happens on the `develop` branch; `main` is the stable line and moves only at a release. An accepted patch may be carried to `develop` first and reach `main` with the next release.
+```
+cargo clippy --workspace --all-targets -- -D warnings -A clippy::result_large_err -A clippy::module_inception
+```
+
+Development happens on the `develop` branch; `main` is the stable line and moves only at a release. Branch from `develop` and open your pull request against it; an accepted change reaches `main` with the next release.
 
 ---
 
