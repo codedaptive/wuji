@@ -108,7 +108,6 @@ fn non_blob_resolution_at_conflicted_path_is_refused_without_state() {
             } else {
                 assert!(matches!(&answer, Ok(result) if matches!(&result.answer, EvidenceChecked::Done(ResolvedLandAnswer::OutsideConflicts { paths }) if paths == &[PathBuf::from("a.txt/x.txt")])), "{name}, attempt {attempt}: {answer:?}");
             }
-            eprintln!("{name}, attempt {attempt}: landing state");
             assert_no_landing(&fx, &origin);
         }
     }
