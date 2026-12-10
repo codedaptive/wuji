@@ -1,11 +1,11 @@
 //! Runs one step of making or widening a folder while holding the folders lock, waiting a bounded time for a held one.
-//! No unit test: it takes and releases a real lock file, sleeps between takes, runs `hostname`, and appends to the
-//! op log. The integration group is to cover, in a throwaway repository: work runs with `wuji/locks/folders.lock`
-//! present and the file is gone after; a stale lock left by a dead pid is taken over at once and a lock-takeover op
-//! is logged before work runs; a dead same-host takeover guard removed during the acquire is logged as one
-//! takeover-guard-removal op, both when the acquire wins the lock and when it refuses; a work error is returned and
-//! the lock is still released. tests/folders/folders_wait.rs covers the bound: a holder released inside it is waited
-//! out and the make succeeds; one kept past it is refused as FolderError::Lock.
+//! No unit test: it takes and releases a real lock file, sleeps between takes, writes and reads its host and pid
+//! record, and appends to the op log. The integration group is to cover, in a throwaway repository: work runs with
+//! `wuji/locks/folders.lock` present and the file is gone after; a stale lock left by a dead pid is taken over at once
+//! and a lock-takeover op is logged before work runs; a dead same-host takeover guard removed during the acquire is
+//! logged as one takeover-guard-removal op, both when the acquire wins the lock and when it refuses; a work error is
+//! returned and the lock is still released. tests/folders/folders_wait.rs covers the bound: a holder released inside it
+//! is waited out and the make succeeds; one kept past it is refused as FolderError::Lock.
 
 use std::path::Path;
 use std::time::Duration;
