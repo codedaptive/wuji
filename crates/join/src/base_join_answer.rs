@@ -6,7 +6,7 @@ use crate::JoinAnswer;
 use gitio::Oid;
 use std::path::PathBuf;
 
-/// The answer of join_on_base_with_settling.
+/// The join's answer inside BaseJoinWith (BaseJoinWith.answer).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum BaseJoinAnswer {
     /// join's answer, unchanged: the base has no partners, the request is already in the zone, or a replay paused on
