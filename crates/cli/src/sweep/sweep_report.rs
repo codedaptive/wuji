@@ -2,13 +2,10 @@
 
 use std::path::Path;
 
-use folders::{SetAsideSwept, SweepBuildOutcome, SweptRefs};
+use folders::{HeldFolder, HeldReason, SetAsideSwept, SweepBuildOutcome, SweptRefs};
 
 use crate::folder::path_why_value;
 use crate::report::{ExitCode, OutValue, Report};
-
-/// folders' why for a gone folder held because its last snapshot holds work its branch lacks (hold_differing).
-const SNAPSHOT_HOLDS_WORK: &str = "its last snapshot holds work its branch lacks";
 
 /// Exit 0. Outcome "swept" when a ref was deleted, a gone folder torn down, a build dir removed or a set-aside
 /// folder deleted, naming each, else "nothing-to-sweep" with the line "nothing to sweep". Each unreachable folder
@@ -39,7 +36,7 @@ pub fn sweep_report(swept: &SweptRefs, build: Option<&SweepBuildOutcome>, set_as
             .map(|folder| format!("left unreachable folder {}: {}", folder.path.display(), folder.why)),
     );
     let held: Vec<(&Path, String)> =
-        swept.held.iter().map(|folder| (folder.path.as_path(), held_why(&folder.why))).collect();
+        swept.held.iter().map(|folder| (folder.path.as_path(), held_why(folder))).collect();
     lines.extend(held.iter().map(|(path, why)| format!("left gone folder {}: {why}", path.display())));
     lines.extend(removed.iter().map(|path| format!("removed build dir {path}")));
     lines.extend(set_aside_deleted.iter().map(|path| format!("deleted files set aside at {path}")));
@@ -79,12 +76,12 @@ pub fn sweep_report(swept: &SweptRefs, build: Option<&SweepBuildOutcome>, set_as
     }
 }
 
-/// The why printed for a held folder: folders' own for snapshot work, else its refusal with what Wuji does about it.
-fn held_why(why: &str) -> String {
-    if why == SNAPSHOT_HOLDS_WORK {
-        why.to_string()
-    } else {
-        format!("{why}; Wuji cannot read that commit, so the folder is kept as it is")
+/// The why printed for a held folder, chosen by folders' HeldFolder::reason: folders' own why for snapshot work, else
+/// gitio's refusal with what Wuji does about it.
+fn held_why(folder: &HeldFolder) -> String {
+    match folder.reason() {
+        HeldReason::SnapshotHoldsWork => folder.why.clone(),
+        HeldReason::Unreadable(why) => format!("{why}; Wuji cannot read that commit, so the folder is kept as it is"),
     }
 }
 
@@ -96,7 +93,7 @@ fn sweep_next(swept: &SweptRefs) -> String {
     let drops: Vec<String> = swept
         .held
         .iter()
-        .filter(|folder| folder.why == SNAPSHOT_HOLDS_WORK)
+        .filter(|folder| matches!(folder.reason(), HeldReason::SnapshotHoldsWork))
         .map(|folder| format!("ccwuji folder remove {} --drop --actor <name>", folder.path.display()))
         .collect();
     if drops.is_empty() {

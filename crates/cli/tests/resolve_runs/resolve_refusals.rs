@@ -46,7 +46,10 @@ fn resolve_argument_is_exit_four_with_full_usage_and_no_lock_or_work() {
     let r = Paused::new(false); let f = &r.f; let before = f.observe(); let state = r.state_bytes();
     let report = f.report(&["--json", "resolve", "unexpected"], "resolve", 2, "usage");
     assert!(report.lines().contains("resolve takes no arguments"));
-    assert_eq!(report.text("next"), "ccwuji resolve [--key <operation key>] [--json]");
+    assert_eq!(
+        report.text("next"),
+        "ccwuji resolve ([--key <operation key>] [--json] | --actor <name> [--key <operation key>] [--json])"
+    );
     assert_eq!(f.observe(), before); assert_eq!(r.state_bytes(), state); r.assert_unmoved();
 }
 

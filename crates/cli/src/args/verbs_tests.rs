@@ -271,7 +271,7 @@ fn resolve_is_an_agent_verb_under_the_join_lock_that_needs_the_config() {
     assert_eq!(resolve.kind, VerbKind::Agent);
     assert_eq!(resolve.lock, LockNeed::Join);
     assert!(resolve.needs_config);
-    assert_eq!(resolve.usage, "ccwuji resolve [--key <operation key>] [--json]");
+    assert_eq!(resolve.usage, "ccwuji resolve ([--key <operation key>] [--json] | --actor <name> [--key <operation key>] [--json])");
 }
 
 #[test]

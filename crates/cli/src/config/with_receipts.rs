@@ -6,8 +6,8 @@ use super::Config;
 
 /// Runs `act` with a matcher that answers true for a path the config's `receipts` list matches by
 /// snapshot::refusing_pattern (the last matching pattern decides; a `!` pattern unmatches). No list, or an empty
-/// one, matches nothing, so the merge call (squash, would-merge, land, after-publish, join, resolve, release)
-/// settles nothing.
+/// one, matches nothing, so the merge call (squash, would-merge, land, after-publish, join, resolve, release, folder
+/// request, folder refresh) settles nothing.
 pub(crate) fn with_receipts<T>(config: &Config, act: impl FnOnce(&join::Receipts) -> T) -> T {
     let patterns = config.receipts.as_deref().unwrap_or_default();
     let matches = |path: &Path| snapshot::refusing_pattern(patterns, path).is_some();

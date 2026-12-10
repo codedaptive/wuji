@@ -171,7 +171,7 @@ fn a_conflicted_zone_paused_at_the_tip_is_done_with_its_coordinator_and_the_reso
                 "brought the zone folder /work/zones/land to 9c1f3e2a7b6d5c4e3f2a1b0c9d8e7f6a5b4c3d2e",
             ]),
             owner: Some("the zone's coordinator".to_string()),
-            next: "ccwuji resolve in /work/zones/land".to_string(),
+            next: "ccwuji resolve --actor <name> in /work/zones/land".to_string(),
             fields: vec![
                 texts("moved", &["cli"]),
                 texts("current", &[]),
@@ -208,8 +208,8 @@ fn several_conflicted_zones_without_a_folder_each_get_their_part() {
     assert_eq!(report.owner, None);
     assert_eq!(
         report.next,
-        "ccwuji folder zone cli <path>, then ccwuji after-publish --move cli; ccwuji folder zone land <path>, then \
-         ccwuji after-publish --move land"
+        "ccwuji folder zone cli <path> --actor <name>, then ccwuji after-publish --move cli --actor <name>; \
+         ccwuji folder zone land <path> --actor <name>, then ccwuji after-publish --move land --actor <name>"
     );
 }
 
@@ -330,7 +330,7 @@ fn every_part_that_applies_is_in_the_fixed_order_whatever_the_zones_order() {
     assert_eq!(
         report.next,
         format!(
-            "{IN_THE_WAY}; {UNMERGED}; {NO_ZONE_COMMIT}; {FAILED}; ccwuji resolve in /work/zones/cli; then repeat the \
+            "{IN_THE_WAY}; {UNMERGED}; {NO_ZONE_COMMIT}; {FAILED}; ccwuji resolve --actor <name> in /work/zones/cli; then repeat the \
              same command: ccwuji after-publish cli --move land --move join --move oplog --move gitio --actor <name>"
         )
     );
@@ -428,7 +428,7 @@ fn a_zone_found_paused_or_a_refused_pause_sets_line_exit_owner_and_next() {
             found,
             ExitCode::Done,
             "after-published",
-            "ccwuji resolve in /work/zones/land",
+            "ccwuji resolve --actor <name> in /work/zones/land",
             Some("zone land is paused in /work/zones/land: ccwuji resolve there first"),
         ),
         (
@@ -437,7 +437,7 @@ fn a_zone_found_paused_or_a_refused_pause_sets_line_exit_owner_and_next() {
             refused.clone(),
             ExitCode::Failure,
             "pause-failed",
-            "fix why zone land was not paused, then ccwuji after-publish --move land",
+            "fix why zone land was not paused, then ccwuji after-publish --move land --actor <name>",
             Some("zone land not paused: read-only"),
         ),
         (
@@ -447,7 +447,7 @@ fn a_zone_found_paused_or_a_refused_pause_sets_line_exit_owner_and_next() {
             ExitCode::Failure,
             "folder-failed",
             "clear what stopped git in each zone folder that failed; fix why zone land was not paused, then ccwuji \
-             after-publish --move land; then repeat the same command: ccwuji after-publish cli --move land --actor <name>",
+             after-publish --move land --actor <name>; then repeat the same command: ccwuji after-publish cli --move land --actor <name>",
             None,
         ),
     ];

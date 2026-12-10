@@ -23,7 +23,7 @@ fn report(exit: ExitCode, outcome: &str, lines: &[&str], paused: bool) -> Report
         outcome: outcome.to_string(),
         lines: lines.iter().map(|line| line.to_string()).collect(),
         owner: paused.then(|| "the zone's coordinator".to_string()),
-        next: if paused { "ccwuji resolve in /w/zone-a, then ccwuji join" } else { "repeat the same command" }
+        next: if paused { "ccwuji resolve --actor <name> in /w/zone-a, then ccwuji join" } else { "repeat the same command" }
             .to_string(),
         fields: if paused {
             vec![("paused_folder".to_string(), OutValue::Text("/w/zone-a".to_string()))]
@@ -41,6 +41,7 @@ fn join_paused_refusal_refuses_a_paused_zone_after_the_save() {
         commit: id.clone(),
         origin: id,
         files: vec![PathBuf::from("src/a.rs")],
+        resolved: Vec::new(),
         files_written: false,
     };
     let rows = vec![

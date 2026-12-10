@@ -44,7 +44,7 @@ fn a_conflicted_zone_keeps_its_branch_but_its_lagging_folder_is_brought_to_that_
     assert_eq!(w.tip("b"), b_tip); assert_eq!(r.strings("folders_moved").len(), 2);
     assert!(r.strings("lines").contains(&format!("zone b left in place: its replay onto origin conflicted at {b_tip}; paused in {}", w.b.display())));
     assert!(r.strings("lines").contains(&"src/file".into()));
-    assert_eq!(r.text("next"), format!("ccwuji resolve in {}", w.b.display()));
+    assert_eq!(r.text("next"), format!("ccwuji resolve --actor <name> in {}", w.b.display()));
     w.folder_at(&w.b, &b_tip, &[("src/file", b"b's conflicting bytes\n")]);
     w.folder_at(&w.s.f.zone, &origin, &[("src/file", b"published\n")]); w.assert_origin(&origin);
     assert!(raw(&w.git(&w.b), &["ls-files", "-u"]).is_empty());

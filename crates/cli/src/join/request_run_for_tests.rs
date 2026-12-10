@@ -104,7 +104,7 @@ fn an_argument_is_resolves_usage_and_joins_to_read() {
         assert_eq!(report.exit, ExitCode::Usage, "{words:?}");
         assert_eq!(report.verb, "resolve");
         assert_eq!(report.lines[0], "resolve takes no arguments");
-        assert_eq!(report.next, "ccwuji resolve [--key <operation key>] [--json]");
+        assert_eq!(report.next, "ccwuji resolve ([--key <operation key>] [--json] | --actor <name> [--key <operation key>] [--json])");
         let run = request_run_for(&context, "join").expect("join's words are run_join's");
         assert_eq!(run.request_ref, "refs/heads/req/core/fix-1", "{words:?}");
     }

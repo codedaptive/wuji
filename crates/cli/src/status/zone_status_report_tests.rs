@@ -22,6 +22,7 @@ fn zone_status_report_shows_the_paused_replay_or_says_there_is_none() {
         commit: Oid::parse(B).expect("an id"),
         origin: Oid::parse(C).expect("an id"),
         files: vec![PathBuf::from("src/file"), PathBuf::from("docs/a.md")],
+        resolved: Vec::new(),
         files_written: false,
     };
     let rows: Vec<Row> = vec![
@@ -39,7 +40,7 @@ fn zone_status_report_shows_the_paused_replay_or_says_there_is_none() {
                 ("onto".to_string(), OutValue::Text(C.to_string())),
                 ("files".to_string(), OutValue::Texts(vec!["src/file".to_string(), "docs/a.md".to_string()])),
             ]),
-            "ccwuji resolve",
+            "ccwuji resolve --actor <name>",
         ),
         (
             "none",

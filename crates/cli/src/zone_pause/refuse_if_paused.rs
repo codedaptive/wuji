@@ -3,21 +3,17 @@
 
 use gitio::Git;
 
-use super::{find_paused_zone, zone_paused_refusal};
+use super::{find_paused_zone, resolve_in_next, zone_paused_refusal};
 use crate::report::{failure_report, Report};
 
 /// Ok when `zone` is not paused. Paused: zone_paused_refusal under `verb` with the verb's `nothing` line and next
-/// `ccwuji resolve in <folder>`. A pause that cannot be found or read is failure_report with why.
+/// `ccwuji resolve --actor <name> in <folder>` (resolve_in_next). A pause that cannot be found or read is failure_report with why.
 pub(crate) fn refuse_if_paused(git: &Git, verb: &str, zone: &str, nothing: &str) -> Result<(), Report> {
     match find_paused_zone(git, zone) {
         Ok(None) => Ok(()),
-        Ok(Some(paused)) => Err(zone_paused_refusal(
-            verb,
-            zone,
-            &paused.folder,
-            nothing,
-            &format!("ccwuji resolve in {}", paused.folder.display()),
-        )),
+        Ok(Some(paused)) => {
+            Err(zone_paused_refusal(verb, zone, &paused.folder, nothing, &resolve_in_next(&paused.folder)))
+        }
         Err(why) => Err(failure_report(verb, &why)),
     }
 }

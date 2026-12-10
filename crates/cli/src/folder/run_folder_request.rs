@@ -16,6 +16,8 @@
 //! already holds reported in partners_in_zone and not recorded (partner_cut_reports_partner_already_in_zone); a
 //! conflicting merge refused with its partner and files, nothing made (partner_cut_conflict_makes_nothing); a request
 //! partner recorded with its request, and one read as its zone's tip named (adr47_cut_*).
+//! crates/cli/tests/folder_runs/partner_receipts_tests.rs covers --with settling a receipt path to the side merged
+//! so far, the settled field and line, in JSON and text.
 //! Integration tests to write (not written here): a request branch already at another commit or
 //! checked out elsewhere, the cli's why and next; a folders lock held by a live pid past the bound, exit 4; free disk
 //! under the floor, exit 3
@@ -36,7 +38,7 @@ use crate::config::Config;
 use crate::context::{repository_error, repository_report};
 use crate::lock::locked_act;
 use crate::opkey::op_key;
-use crate::report::{failure_report, OutValue, Report};
+use crate::report::{failure_report, with_settled, OutValue, Report};
 use crate::shell::ShellContext;
 
 const VERB: &str = "folder";
@@ -54,7 +56,9 @@ const VERB: &str = "folder";
 /// "made" whatever the clone gave, since a build dir not shared never fails the verb. With partners, the partners
 /// read back from the new folder's record (read_recorded_base) and cut_on_partners' request partners read as their
 /// zone's tip go through add_partners_part, right after folder_made_report's lines and fields; an unreadable or
-/// missing record is failure_report.
+/// missing record is failure_report. With partners the report then carries the receipt paths cut_on_partners' merge
+/// settled (with_settled, onto "zone": the field `settled` after build_output, its line after the others); with none
+/// it has no settled field.
 #[allow(clippy::too_many_arguments)] // the folder's facts and the shell's, each one the verb's distinct input
 pub fn run_folder_request(
     context: &ShellContext,
@@ -76,11 +80,11 @@ pub fn run_folder_request(
     let lock = LockName::Join(zone.to_string());
     locked_act(&git, &common, &lock, &key, &KillPidProbe, VERB, || {
         let setup = folder_setup_for(&git, path.clone(), config, &context.actor);
-        let (record, as_zone) = if partners.is_empty() {
+        let (record, as_zone, settled) = if partners.is_empty() {
             let made = make_request_folder_waiting(&setup, zone, request, paths, context.folders_wait);
-            (made.map_err(|error| folder_error_report("request", &error))?, Vec::new())
+            (made.map_err(|error| folder_error_report("request", &error))?, Vec::new(), Vec::new())
         } else {
-            cut_on_partners(&setup, zone, request, paths, partners, context.folders_wait)?
+            cut_on_partners(&setup, config, zone, request, paths, partners, context.folders_wait)?
         };
         let clones = if config.build_dirs.is_empty() {
             Vec::new()
@@ -100,7 +104,10 @@ pub fn run_folder_request(
         }
         report.lines.extend(build_output_lines(&clones));
         report.fields.push(("build_output".to_string(), OutValue::Raw(build_output_json(&clones))));
-        Ok(report)
+        match partners.is_empty() {
+            true => Ok(report),
+            false => Ok(with_settled(report, &settled, "zone")),
+        }
     })
     .unwrap_or_else(|report| report)
 }

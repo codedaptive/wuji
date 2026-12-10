@@ -9,8 +9,8 @@ use crate::report::{ExitCode, OutValue};
 
 #[test]
 fn zone_paused_refusal_names_the_zone_its_folder_and_the_next_step() {
-    let report =
-        zone_paused_refusal("squash", "a", Path::new("/w/zone-a"), "nothing was squashed", "ccwuji resolve in /w/zone-a");
+    let next = "ccwuji resolve --actor <name> in /w/zone-a";
+    let report = zone_paused_refusal("squash", "a", Path::new("/w/zone-a"), "nothing was squashed", next);
     assert_eq!(report.verb, "squash");
     assert_eq!(report.exit, ExitCode::Refused);
     assert_eq!(report.outcome, "zone-paused");
@@ -22,6 +22,6 @@ fn zone_paused_refusal_names_the_zone_its_folder_and_the_next_step() {
         ]
     );
     assert_eq!(report.owner.as_deref(), Some("the zone's coordinator"));
-    assert_eq!(report.next, "ccwuji resolve in /w/zone-a");
+    assert_eq!(report.next, "ccwuji resolve --actor <name> in /w/zone-a");
     assert_eq!(report.fields, vec![("paused_folder".to_string(), OutValue::Text("/w/zone-a".to_string()))]);
 }

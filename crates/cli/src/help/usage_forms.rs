@@ -1,7 +1,6 @@
 //! usage_forms: a verb's usage as one line per form, for its help.
 
-use super::split_usage_forms;
-use crate::args::find_verb;
+use crate::args::{find_verb, split_usage_forms};
 
 /// `ccwuji --version` is read before the verb table (version::version_asked), so its usage is not in it.
 const VERSION_USAGE: &str = "ccwuji --version [--json]";

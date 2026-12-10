@@ -17,10 +17,10 @@ use crate::report::ExitCode;
 const A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 const COORDINATOR: Option<&str> = Some("the zone's coordinator");
-const FIX: &str = "fix the files, then ccwuji resolve";
+const FIX: &str = "fix the files, then ccwuji resolve --actor <name>";
 const REPEAT: &str = "repeat the same command";
-const PUT_A_FILE: &str = "put a file at that path, then ccwuji resolve";
-const FIX_THE_REASON: &str = "fix what the reason says, then ccwuji resolve";
+const PUT_A_FILE: &str = "put a file at that path, then ccwuji resolve --actor <name>";
+const FIX_THE_REASON: &str = "fix what the reason says, then ccwuji resolve --actor <name>";
 const STATE: &str = "/g/worktrees/zone-b/wuji-zone-replay.json";
 
 fn id(text: &str) -> Oid {
@@ -69,13 +69,13 @@ fn zone_resolve_error_report_answers_each_arm_as_03_says() {
         ("state stale", ZoneResolveError::StateStale {
                 state: state.clone(), refname: "refs/heads/zone/b".to_string(), expected: Some(id(A)), actual: Some(id(B)),
             }, ExitCode::Refused, "refused", COORDINATOR,
-            "remove /g/worktrees/zone-b/wuji-zone-replay.json by hand, then ccwuji after-publish --move b".to_string(),
+            "remove /g/worktrees/zone-b/wuji-zone-replay.json by hand, then ccwuji after-publish --move b --actor <name>".to_string(),
             vec!["refs/heads/zone/b", A, B, STATE]),
         ("nothing to resolve", ZoneResolveError::NothingToResolve { state: state.clone() }, ExitCode::Done,
             "nothing-to-resolve", None, "ccwuji status".to_string(), vec![]),
         ("not ours", ZoneResolveError::NotOurs { path: state.clone(), reason: "it is not JSON".to_string() },
             ExitCode::Refused, "refused", COORDINATOR,
-            "mend that file by hand, then ccwuji resolve; or remove it, then ccwuji after-publish --move b".to_string(),
+            "mend that file by hand, then ccwuji resolve --actor <name>; or remove it, then ccwuji after-publish --move b --actor <name>".to_string(),
             vec![STATE]),
         ("write", ZoneResolveError::Write(GuardError::BadConfig { path: state.clone(), why: "w".to_string() }),
             ExitCode::Failure, "failed", COORDINATOR, REPEAT.to_string(), vec![]),

@@ -211,7 +211,7 @@ fn a_zone_folder_not_moved_or_left_or_unlisted_says_so_and_keeps_restores_answer
             Err("git could not list the repository's worktrees".to_string()),
             "zone folder of zone core not moved: git could not list the repository's worktrees",
             Some("the zone's coordinator"),
-            "once git answers again, run ccwuji folder refresh in zone core's folder",
+            "once git answers again, run ccwuji folder refresh --actor <name> in zone core's folder",
             &[],
         ),
     ];
