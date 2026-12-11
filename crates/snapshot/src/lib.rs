@@ -5,6 +5,7 @@
 //! the 150-line ceiling by design; it is not split.
 
 mod at_or_under;
+mod built_in_folders;
 mod candidate_size;
 mod cap_candidate;
 mod cap_candidates;
@@ -60,6 +61,7 @@ mod keeps_save_trailers;
 mod kept_bytes;
 mod kill_process_group;
 mod leader_state;
+mod left_out_by_folder;
 mod named_roots;
 mod outside_path;
 #[cfg(unix)]
@@ -132,6 +134,7 @@ pub use formatter::Formatter;
 pub use formatter_result::FormatterResult;
 pub use formatter_run::FormatterRun;
 pub use group_run_end::GroupRunEnd;
+pub use left_out_by_folder::left_out_by_folder;
 pub use refused_file::RefusedFile;
 pub use refused_path::RefusedPath;
 pub use refused_paths::refused_paths;
@@ -205,6 +208,8 @@ mod hooked_refusal_text_tests;
 mod keeps_save_trailers_tests;
 #[cfg(test)]
 mod kept_bytes_tests;
+#[cfg(test)]
+mod left_out_by_folder_tests;
 #[cfg(test)]
 mod named_roots_tests;
 #[cfg(test)]
