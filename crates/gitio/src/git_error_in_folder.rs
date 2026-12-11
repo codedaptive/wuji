@@ -4,8 +4,8 @@
 use crate::GitError;
 use std::path::Path;
 
-/// `error` as a GitError whose args begin `-C`, `<folder>` (lossy, as the other args are) when git ran: args not
-/// empty, or args empty with an exit code (NotAWorkingCopy, which then has args exactly `-C`, `<folder>`). An error
+/// `error` as a GitError whose args begin `-C`, `<folder>` (lossy, as the other args are) when it has args, or
+/// no args and an exit code (NotAWorkingCopy, which then has args exactly `-C`, `<folder>`). An error
 /// with no args and no code is returned as it is, whether or not git ran: the could-not-be-run error (with or
 /// without its reason), a refusal made before git runs, or an answer ccvcslib or gitio could not read after git ran
 /// (for example "not cone mode"), which carries no args either. Code and stderr never

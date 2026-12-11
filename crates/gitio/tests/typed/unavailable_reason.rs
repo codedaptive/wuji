@@ -26,6 +26,8 @@ fn unavailable_reason() {
         .output().unwrap();
     assert!(output.status.success(), "{}{}", String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr));
+    assert!(String::from_utf8_lossy(&output.stdout).contains("test result: ok. 1 passed; 0 failed;"),
+        "{}{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
 }
 
 #[test]

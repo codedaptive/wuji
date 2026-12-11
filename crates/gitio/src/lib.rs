@@ -7,6 +7,7 @@ mod blob_entry_kind;
 mod commit_info;
 mod commit_info_from_details;
 mod config_scope;
+mod config_scope_word;
 mod delete_receipts;
 mod entry_kind;
 mod exclude;
@@ -41,7 +42,6 @@ mod git_folder_move_with_receipts;
 mod git_git_dir;
 mod git_head;
 mod git_hooks_path;
-mod git_hooks_path_configured;
 mod git_hooks_path_setting;
 mod git_index_tree;
 mod git_is_ancestor;
@@ -97,7 +97,6 @@ mod git_write_blob_paths;
 mod hooked_commit_outcome;
 mod hooked_commit_outcome_from_vcs;
 mod hooked_commit_refusal;
-mod hooks_path_configured_from_vcs;
 mod hooks_path_setting;
 mod hooks_path_setting_from_vcs;
 mod identical_untracked_candidates;
@@ -222,6 +221,8 @@ mod blob_entry_kind_tests;
 #[cfg(test)]
 mod commit_info_from_details_tests;
 #[cfg(test)]
+mod config_scope_word_tests;
+#[cfg(test)]
 mod entry_kind_tests;
 #[cfg(test)]
 mod excludes_for_vcs_tests;
@@ -261,8 +262,6 @@ mod git_path_tests;
 mod git_version_tests;
 #[cfg(test)]
 mod hooked_commit_outcome_from_vcs_tests;
-#[cfg(test)]
-mod hooks_path_configured_from_vcs_tests;
 #[cfg(test)]
 mod hooks_path_setting_from_vcs_tests;
 #[cfg(test)]

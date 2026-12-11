@@ -17,6 +17,8 @@ fn conversion_worktree_remove_relative() {
         .current_dir(&cwd).env("REPO", &r.path).env("TARGET", &target).output().unwrap();
     assert!(output.status.success(), "{}{}", String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr));
+    assert!(String::from_utf8_lossy(&output.stdout).contains("test result: ok. 1 passed; 0 failed;"),
+        "{}{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
     assert!(fs::read_dir(&cwd).unwrap().next().is_none());
 }
 

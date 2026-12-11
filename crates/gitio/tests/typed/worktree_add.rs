@@ -16,7 +16,9 @@ fn conversion_worktree_add() {
             .current_dir(&cwd).env("CASE", case).env("REPO", &r.path).env("BASE", base.as_str())
             .output().unwrap();
         let cwd_empty = fs::read_dir(&cwd).unwrap().next().is_none();
-        if !output.status.success() || !cwd_empty {
+        if !output.status.success() || !cwd_empty
+            || !String::from_utf8_lossy(&output.stdout).contains("test result: ok. 1 passed; 0 failed;")
+        {
             failures.push(format!("{case}: cwd_empty={cwd_empty}\n{}{}",
                 String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr)));
         }

@@ -1,5 +1,5 @@
 //! ConfigScope: the level of git's configuration a setting came from, as Git::hooks_path_setting answers it. A
-//! declaration only; hooks_path_setting_from_vcs_tests exercises it.
+//! declaration only; hooks_path_setting_from_vcs_tests exercises it, and config_scope_word gives its word.
 
 /// The scope of the file that sets a configuration key, as `git config --show-scope` names it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
