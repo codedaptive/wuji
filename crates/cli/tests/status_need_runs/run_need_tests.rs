@@ -12,10 +12,9 @@ use crate::support::{raw, ZONE};
 #[test]
 fn need_wrong_argument_count_is_usage_without_work() {
     let n = Need::new(); let old = before(&n.f, &n.folder);
-    for args in [vec!["--json", "need"], vec!["--json", "need", "src", "sub"]] {
-        let report = n.report(&args, 2, "usage"); assert!(report.lines().contains("need takes one path"));
-        assert_eq!(before(&n.f, &n.folder), old);
-    }
+    let report = n.report(&["--json", "need"], 2, "usage");
+    assert!(report.lines().contains("need takes one or more paths"));
+    assert_eq!(before(&n.f, &n.folder), old);
 }
 
 #[test]
@@ -39,6 +38,8 @@ fn need_does_not_read_other_folders_for_its_next_step() {
     // A fresh request folder: its branch is at its base and its tree is the tip's, so it reads saved with no work
     // yet, and status_next tells it to make its change.
     assert_eq!(report.text("next"), "make your change, then ccwuji save");
-    assert_eq!(report.text("path"), "sub"); assert_eq!(n.paths(), vec!["sub"]);
+    let [crate::json::Value::Object(path)] = report.items("paths") else { panic!("expected one path item") };
+    assert!(path.contains(&("path".into(), crate::json::Value::Text("sub".into()))));
+    assert_eq!(n.paths(), vec!["sub"]);
     assert_eq!(std::fs::read(n.folder.join("sub/keep")).unwrap(), b"keep\n");
 }

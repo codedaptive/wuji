@@ -1,5 +1,12 @@
 // The wrong-argument-count usage case is in run_need_tests.rs.
-use crate::{json::check, need_fixture::Need, observe::*, support::*};
+use crate::{json::{check, Value}, need_fixture::Need, observe::*, support::*};
+
+fn path_item(report: &crate::json::Report, path: &str, added: bool, gap: bool) {
+    let [Value::Object(item)] = report.items("paths") else { panic!("expected one path item") };
+    assert!(item.contains(&("path".into(), Value::Text(path.into()))));
+    assert!(item.contains(&("added".into(), Value::Bool(added))));
+    assert!(item.contains(&("gap".into(), Value::Bool(gap))));
+}
 use oplog::{with_lock, KillPidProbe, LockName};
 use std::{fs, path::PathBuf, time::Duration};
 
@@ -8,7 +15,7 @@ fn need_expands_real_cone_records_gap_and_repeats_once_with_status_next() {
     // ccwuji need -> join lock/recover -> folders::need_waiting -> actual sparse cone/record -> read_status next.
     let n = Need::new(); let refs = raw(&n.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]);
     let first = n.report(&["--json", "need", "sub/"], 0, "needed");
-    assert_eq!(first.text("path"), "sub"); assert!(first.flag("gap"));
+    path_item(&first, "sub", true, true);
     assert_eq!(n.paths(), vec!["sub"]); assert_eq!(fs::read(n.folder.join("sub/keep")).unwrap(), b"keep\n");
     let records = folders::need_records(&n.f.git).unwrap().records;
     assert_eq!(records.len(), 1);
@@ -21,7 +28,7 @@ fn need_expands_real_cone_records_gap_and_repeats_once_with_status_next() {
     assert_eq!(raw(&n.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]), refs);
     let old = before(&n.f, &n.folder);
     let repeat = n.report(&["--json", "need", "sub"], 0, "already-done");
-    assert!(repeat.flag("gap")); assert_eq!(repeat.text("next"), current.text("next"));
+    path_item(&repeat, "sub", false, true); assert_eq!(repeat.text("next"), current.text("next"));
     assert_eq!(n.paths(), vec!["sub"]); assert_eq!(before(&n.f, &n.folder), old);
     assert!(!n.f.lock_path().exists());
 }
@@ -34,10 +41,12 @@ fn need_bad_or_absent_paths_refuse_before_record_cone_or_refs_change() {
         let cone = n.f.git.sparse_list(&n.folder).unwrap();
         let report = n.report(&["--json", "need", path], 3, "refused");
         if path == "not-present" {
-            assert!(report.lines().contains(&format!(
-                "not-present is not in the repository at the folder's commit {}", n.f.base
-            )));
-            assert_eq!(report.text("commit"), n.f.base.as_str()); assert_eq!(report.text("path"), path);
+            let why = format!("not-present is not in the repository at the folder's commit {}", n.f.base);
+            assert_eq!(report.strings("lines"), &[why.clone(), "nothing changed".into()]);
+            assert_eq!(report.text("commit"), n.f.base.as_str());
+            let [Value::Object(item)] = report.items("refused_paths") else { panic!("expected one refusal") };
+            assert!(item.contains(&("path".into(), Value::Text(path.into()))));
+            assert!(item.contains(&("why".into(), Value::Text(why))));
         }
         assert_eq!(before(&n.f, &n.folder), old); assert_eq!(n.f.git.sparse_list(&n.folder).unwrap(), cone);
         assert!(!n.folder.join("sub/keep").exists()); assert!(!n.f.lock_path().exists());
@@ -55,10 +64,10 @@ fn need_dot_is_refused_by_name_as_the_whole_tree() {
         assert_eq!(n.f.git.sparse_list(&n.folder).unwrap(), cone, "{path}");
         assert!(!n.f.lock_path().exists(), "{path}");
         assert_eq!(
-            report.lines(), "need path \".\" is \".\", the whole tree: need adds a path inside the tree", "{path}"
+            report.lines(), "need path \".\" is \".\", the whole tree: need adds a path inside the tree\nnothing changed", "{path}"
         );
         assert_eq!(report.text("owner"), "this request", "{path}");
-        assert_eq!(report.text("next"), "ccwuji need <a path inside the repository>", "{path}");
+        assert_eq!(report.text("next"), "ccwuji need with paths the repository holds at this folder's commit", "{path}");
     }
 }
 
@@ -149,6 +158,6 @@ fn need_sparse_add_failure_reports_failure_and_repeat_finishes_the_recorded_path
     assert_eq!(n.paths(), vec!["sub"]); assert!(!n.folder.join("sub/keep").exists());
     assert!(!n.f.lock_path().exists());
     let repeated = n.report(&["--json", "need", "sub"], 0, "already-done");
-    assert_eq!(repeated.text("path"), "sub"); assert!(repeated.flag("gap"));
+    path_item(&repeated, "sub", false, true);
     assert_eq!(fs::read(n.folder.join("sub/keep")).unwrap(), b"keep\n"); assert_eq!(n.paths(), vec!["sub"]);
 }
