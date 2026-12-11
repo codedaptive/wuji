@@ -5,14 +5,15 @@
 
 mod check_attr_source;
 mod choose_change_id;
+mod commit_squash;
 mod commit_subject;
-mod compose_squash;
 mod extend_settled;
 mod git_error_from_join;
 mod hooked_commit_squash_error;
 mod hooked_commit_squash_error_from;
 mod hooked_message_reads_back;
 mod hooked_squash_commit;
+mod is_request_squash;
 mod land_refs;
 mod last_trailer_value;
 mod new_squash;
@@ -23,17 +24,19 @@ mod read_tip;
 mod read_wuji_request;
 mod record_squash;
 mod request_commits;
+mod request_squash_name;
+mod request_squash_ref;
 mod same_squash;
 mod squash_answer;
 mod squash_applied;
 mod squash_base;
 mod squash_bounds;
 mod squash_commit;
-mod squash_draft;
 mod squash_error;
 mod squash_error_display;
 mod squash_error_error;
 mod squash_from_parts;
+mod squash_inputs;
 mod squash_message;
 mod squash_message_requests;
 mod squash_op;
@@ -47,6 +50,7 @@ mod squash_with_commit_hooks_settling;
 mod would_merge_answer;
 mod would_merge_from;
 mod would_merge_settling;
+mod wuji_squash_request_key;
 
 #[cfg(test)]
 mod choose_change_id_tests;
@@ -61,7 +65,13 @@ mod hooked_commit_squash_error_from_tests;
 #[cfg(test)]
 mod hooked_message_reads_back_tests;
 #[cfg(test)]
+mod is_request_squash_tests;
+#[cfg(test)]
 mod last_trailer_value_tests;
+#[cfg(test)]
+mod request_squash_name_tests;
+#[cfg(test)]
+mod request_squash_ref_tests;
 #[cfg(test)]
 mod same_squash_tests;
 #[cfg(test)]
@@ -77,13 +87,18 @@ mod squash_message_requests_tests;
 #[cfg(test)]
 mod squash_message_tests;
 #[cfg(test)]
+mod squash_op_tests;
+#[cfg(test)]
 mod squash_ref_tests;
 #[cfg(test)]
 mod squash_requests_tests;
 #[cfg(test)]
+mod squash_trailer_pairs_tests;
+#[cfg(test)]
 mod would_merge_from_tests;
 
 pub use hooked_commit_squash_error::HookedCommitSquashError;
+pub use is_request_squash::is_request_squash;
 pub use land_refs::LandRefs;
 pub use read_squash::read_squash;
 pub use squash_answer::SquashAnswer;
@@ -95,8 +110,8 @@ pub use would_merge_answer::WouldMerge;
 
 pub(crate) use check_attr_source::check_attr_source;
 pub(crate) use choose_change_id::choose_change_id;
+pub(crate) use commit_squash::commit_squash;
 pub(crate) use commit_subject::commit_subject;
-pub(crate) use compose_squash::compose_squash;
 pub(crate) use extend_settled::extend_settled;
 pub(crate) use git_error_from_join::git_error_from_join;
 pub(crate) use hooked_message_reads_back::hooked_message_reads_back;
@@ -109,13 +124,15 @@ pub(crate) use read_tip::read_tip;
 pub(crate) use read_wuji_request::read_wuji_request;
 pub(crate) use record_squash::record_squash;
 pub(crate) use request_commits::request_commits;
+pub(crate) use request_squash_name::request_squash_name;
+pub(crate) use request_squash_ref::request_squash_ref;
 pub(crate) use same_squash::same_squash;
 pub(crate) use squash_applied::squash_applied;
 pub(crate) use squash_base::squash_base;
 pub(crate) use squash_bounds::squash_bounds;
 pub(crate) use squash_commit::squash_commit;
-pub(crate) use squash_draft::SquashDraft;
 pub(crate) use squash_from_parts::squash_from_parts;
+pub(crate) use squash_inputs::SquashInputs;
 pub(crate) use squash_message::squash_message;
 pub(crate) use squash_message_requests::squash_message_requests;
 pub(crate) use squash_op::squash_op;
@@ -125,3 +142,4 @@ pub(crate) use squash_requests::squash_requests;
 pub(crate) use squash_step::SquashStep;
 pub(crate) use squash_trailer_pairs::squash_trailer_pairs;
 pub(crate) use would_merge_from::would_merge_from;
+pub(crate) use wuji_squash_request_key::WUJI_SQUASH_REQUEST_KEY;

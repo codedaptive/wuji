@@ -11,19 +11,12 @@ use crate::squash::{check_attr_source, git_error_from_join, Squash};
 use gitio::{Git, MergeTreeOutcome, Oid};
 use join::{settle_receipts, Receipts, Settled};
 
-/// A squash whose only parent is `integration` is its own target, nothing is written and nothing settled. Otherwise
-/// the squash is merged into `integration`, with `integration` as the attribute source (checked to exist first), and
-/// settle_receipts takes each conflicted path `receipts` matches from `integration`'s side; `settled` names those
-/// paths. The settled merge decides: clean, a commit of the merged tree with parents `[integration, squash]` and
-/// the landing message naming the change ID and `zone`; conflicted, the settled conflicted tree and the files left,
-/// and no commit and no ref are written (git's merge-tree and the settling still write tree objects). The squash
-/// commit is never rewritten. A settle refusal is Git (git_error_from_join).
 pub(crate) fn make_landing_target(
     git: &Git,
     integration: &Oid,
     squash: &Squash,
     parents: &[Oid],
-    zone: &str,
+    name: &str,
     receipts: &Receipts,
 ) -> Result<Settled<LandingTarget>, LandError> {
     if is_fast_forward(parents, integration) {
@@ -39,7 +32,7 @@ pub(crate) fn make_landing_target(
             return Ok(Settled { answer: LandingTarget::Conflicted { tree, files }, settled })
         }
     };
-    let message = landing_message(&squash.change_id, zone);
+    let message = landing_message(&squash.change_id, name);
     let parents = [integration.clone(), squash.commit.clone()];
     let commit = git.commit_tree(&tree, &parents, &message, None, None).map_err(LandError::Git)?;
     Ok(Settled { answer: LandingTarget::Commit(commit), settled })

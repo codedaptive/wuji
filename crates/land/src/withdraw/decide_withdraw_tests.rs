@@ -24,6 +24,7 @@ fn state(squash: &str) -> LandingState {
         newest: LandingMember {
             change_id: ChangeId::parse(CHANGE).unwrap(),
             zone: "land".to_string(),
+            request: None,
             squash: oid(squash),
             integration: oid(squash),
             resolution: None,
@@ -83,6 +84,7 @@ fn batch(earlier: &str, newest: &str) -> LandingState {
     let member = LandingMember {
         change_id: ChangeId::parse(EARLIER_CHANGE).unwrap(),
         zone: "other".to_string(),
+        request: None,
         squash: oid(earlier),
         integration: oid(earlier),
         resolution: None,

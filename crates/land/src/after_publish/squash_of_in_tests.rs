@@ -33,6 +33,16 @@ fn squash_of_in_cases() {
             &[("Wuji-Zone", "land"), ("Wuji-Squash-Of", "first"), ("Wuji-Squash-Of", "last")],
             Some("last"),
         ),
+        (
+            "request squash of this zone",
+            &[("Wuji-Zone", "land"), ("Wuji-Squash-Of", "new"), ("Wuji-Squash-Request", "docs-fix")],
+            None,
+        ),
+        (
+            "lowercase request key",
+            &[("Wuji-Zone", "land"), ("Wuji-Squash-Of", "new"), ("wuji-squash-request", "docs-fix")],
+            None,
+        ),
     ];
     for (case, pairs, expected) in cases {
         let trailers: Vec<_> = pairs.iter().map(|(key, value)| (key.to_string(), value.to_string())).collect();

@@ -24,6 +24,7 @@ fn state(integration: &str, pending: Option<&str>) -> LandingState {
         newest: LandingMember {
             change_id: ChangeId::parse("klmnopqrstuvwxyzklmnopqrstuvwxyz").unwrap(),
             zone: "land".to_string(),
+            request: None,
             squash: oid("4444444444444444444444444444444444444444"),
             integration: oid(integration),
             resolution: None,

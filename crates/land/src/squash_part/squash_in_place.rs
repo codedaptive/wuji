@@ -1,8 +1,3 @@
-//! squash_in_place: part of a zone squashed from a source the zone already has in place, no zone move, its receipt
-//! paths settled to origin.
-//! No unit test: it runs git, the hooks and the op log. Covered by tests/squash_part_zit/not_moved_cases.rs through
-//! squash_part_with_commit_hooks_settling.
-
 use crate::squash::{record_squash, squash_base, squash_commit, SquashAnswer, SquashStep};
 use crate::squash_part::SquashPartError;
 use gitio::{Git, Oid};
@@ -24,7 +19,7 @@ pub(crate) fn squash_in_place(
     let Settled { answer, settled } = squash_commit(git, zone, origin, source, &base, message, receipts)?;
     let answer = match answer {
         SquashStep::Answered(answer) => answer,
-        SquashStep::New(new) => record_squash(git, new, actor)?,
+        SquashStep::New(new) => record_squash(git, "land-squash", new, actor)?,
     };
     Ok(Settled { answer, settled })
 }

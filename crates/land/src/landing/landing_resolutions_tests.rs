@@ -18,6 +18,7 @@ fn member(id: &str, zone: &str, resolution: Option<&str>) -> LandingMember {
     LandingMember {
         change_id: ChangeId::parse(id).unwrap(),
         zone: zone.to_string(),
+        request: None,
         squash: oid("2222222222222222222222222222222222222222"),
         integration: oid("3333333333333333333333333333333333333333"),
         resolution: resolution.map(|hex| Resolution { commit: oid(hex), paths: vec![PathBuf::from("a.txt")] }),

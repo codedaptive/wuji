@@ -1,4 +1,4 @@
-//! local_ref: a backup ref back to its local name, only under the four backed-up prefixes. The backup names are
+//! local_ref: a backup ref back to its local name, only under the backed-up prefixes. The backup names are
 //! written by hand as backup_ref would write them; this file does not run backup_ref.
 
 use super::local_ref;
@@ -17,6 +17,7 @@ fn each_backed_up_prefix_maps_back() {
         ("refs/wuji-backup/h1/heads/req/land/r1", "refs/heads/req/land/r1"),
         ("refs/wuji-backup/h1/wuji/snap/s1", "refs/wuji/snap/s1"),
         ("refs/wuji-backup/h1/wuji/squash/land", "refs/wuji/squash/land"),
+        ("refs/wuji-backup/h1/wuji/request-squash/land/docs-fix", "refs/wuji/request-squash/land/docs-fix"),
     ];
     for (backup, local) in pairs {
         assert_eq!(local_ref(PREFIX, backup), Some(local.to_string()), "{backup}");

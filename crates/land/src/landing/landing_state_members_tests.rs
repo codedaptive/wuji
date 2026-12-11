@@ -10,6 +10,7 @@ fn member(zone: &str, id: &str, hex: char) -> LandingMember {
     LandingMember {
         change_id: ChangeId::parse(id).unwrap(),
         zone: zone.to_string(),
+        request: None,
         squash: Oid::parse(&hex.to_string().repeat(40)).unwrap(),
         integration: Oid::parse(&hex.to_string().repeat(40)).unwrap(),
         resolution: None,

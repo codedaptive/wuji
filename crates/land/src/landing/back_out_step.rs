@@ -5,13 +5,10 @@
 use crate::landing::LandingState;
 use gitio::Oid;
 
-/// Nothing: integration is at origin. NoState: integration is off origin and no landing state explains it.
-/// Revert: integration is at the batch's tip or at the point before its newest member; move it back to the state's
-/// origin, every member with it. Elsewhere: integration is at none of those; `expected` is the batch's tip.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum BackOutStep {
     Nothing,
     NoState,
-    Revert(LandingState),
+    Revert(Box<LandingState>),
     Elsewhere { expected: Oid },
 }

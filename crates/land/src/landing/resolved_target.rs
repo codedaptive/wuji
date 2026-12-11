@@ -12,19 +12,11 @@ use crate::squash::Squash;
 use gitio::{Git, Oid};
 use std::ops::ControlFlow;
 
-/// A commit target (a fast-forward or a clean merge) takes no resolution: Break(NotConflicted). Conflicted on
-/// `files`, with the settled merge tree `tree`: the resolution's tree R (gitio tree_of) may differ from `tree` only
-/// at paths of `files` (gitio changed_files); any other is Break(OutsideConflicts) naming each. R's entries at
-/// `files` are then read as the land op will read them (resolution_values): a gitlink there, or an empty folder,
-/// is LandError::Git (NotABlob); a folder holding files puts those files outside `files`, so it is OutsideConflicts
-/// above, naming its nested paths. Else the landing merge commit is written with tree R, parents [`onto`, the squash]
-/// and the landing message naming the change ID and `zone`: Continue with it and the resolution, its paths
-/// `files`. Nothing but git objects is written here.
 pub(crate) fn resolved_target(
     git: &Git,
     onto: &Oid,
     squash: &Squash,
-    zone: &str,
+    name: &str,
     resolution: &Oid,
     target: LandingTarget,
 ) -> Result<ControlFlow<ResolvedLandAnswer, (Oid, Option<Resolution>)>, LandError> {
@@ -38,7 +30,7 @@ pub(crate) fn resolved_target(
     }
     let resolution = Resolution { commit: resolution.clone(), paths: files };
     resolution_values(git, &resolution)?;
-    let message = landing_message(&squash.change_id, zone);
+    let message = landing_message(&squash.change_id, name);
     let parents = [onto.clone(), squash.commit.clone()];
     let commit = git.commit_tree(&resolved, &parents, &message, None, None).map_err(LandError::Git)?;
     Ok(ControlFlow::Continue((commit, Some(resolution))))
