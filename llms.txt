@@ -14,6 +14,7 @@ to a first landed change.
 - What an AI should read first, and the rules for an agent: AI_START_HERE.md
 - Documentation index, by reader and by topic: docs/README.md
 - What the guard protects and what it does not: SECURITY.md
+- Every verb, the features in depth, beside git, pull requests and CI: docs/reference.md
 - Build, test and layout of the code: CONTRIBUTING.md
 - What each version does: CHANGELOG.md
 - License (MIT): LICENSE
@@ -21,7 +22,7 @@ to a first landed change.
 ## The path (tested on macOS with 0.9.4)
 
 1. Get it. Needs git 2.46 or newer, with user.name and user.email set as for
-   any commit. Releases for macOS, Linux and Windows, arm64 and x86-64.
+   any commit. Tested on macOS; built for Linux and Windows, arm64 and x86-64.
    - macOS, Linux: curl -fsSL https://raw.githubusercontent.com/codedaptive/wuji/main/install.sh | sh
      (checks sha256 against checksums.txt and checksums.txt's minisign
      signature, key BC4D1E6ABCB5B788; on macOS Codedaptive's signature and
@@ -109,20 +110,22 @@ to a first landed change.
    ccwuji rereview answered in 444 tokens against 7,625 for the git diff it
    replaces (median of 251 answers). Source: ccwuji's own record of each
    answer, four characters to a token (`--json` carries both counts as
-   `savings`). Where it does not save: ccwuji would-merge answers in 59
+   `savings`); our team's own figures, from that record on our machines,
+   which is not in this repository. Where it does not save: ccwuji would-merge answers in 59
    tokens (median of 480); git merge-tree --write-tree --name-only answers
    the same yes/no in about 10 (clean) or about 35 (one conflicted file).
    Tested about kills: `make accept` kills ccwuji at five points inside
    join, land and publish; at each, the repeat finished the work once,
-   git fsck clean, no lock or open intent left: PASS at 0.9.4. Other kill
-   points rest on the operation log's design, not on that test. `make test`: 3,878 unit tests pass in a fresh clone on
-   macOS.
-   Wuji and MOOT (https://mootx01.ai): MOOT keeps what agents learn from
-   one session to the next. The teams that build Wuji run it beside MOOT, and
-   Wuji's records (each answer's --json outcome, next and owner; ccwuji log's
-   who, when and why) are what an agent files there. In 0.9.4 Wuji itself
-   does not call MOOT and needs nothing from it. README.md, "Wuji and MOOT".
-5. Contributing: needs Rust 1.95 or newer with Cargo, git 2.46 or newer,
+   git fsck clean, no lock or open intent left: proven on 2f91681b, 0.9.4's
+   code before its version number (validation/jin/cli-accept/ in the tag). Other kill
+   points rest on the operation log's design, not on that test. `make test`:
+   3,878 unit tests pass in a fresh clone on macOS. The Linux and Windows
+   programs are built from the same code; no test run is made on Linux or
+   Windows.
+   MOOT (https://mootx01.ai) keeps what agents learn across sessions;
+   a MOOT-aware mode for Wuji is planned. This release does
+   not call MOOT and needs nothing from it.
+5. Contributing: needs a stable Rust toolchain with Cargo, git 2.46 or newer,
    make, and network access for the first build (it fetches ccvcslib).
    git clone https://github.com/codedaptive/wuji.git; cd wuji;
    make check; make test; make accept. Branch from develop, one behaviour
@@ -239,7 +242,7 @@ Program verbs:
 - Branches: `zone/<zone>`, `req/<zone>/<request>`, `try/<zone>/<request>/<k>`
 - Hidden refs: `refs/wuji/snap/` and `refs/wuji/trysnap/` (snapshots of request and attempt folders), `refs/wuji/squash/` (each zone's squash), `refs/wuji/evidence/` (evidence records), `refs/wuji/dropped/` (the kept work of dropped requests), `refs/wuji/replayed/` (replay records), `refs/wuji/fetched/` (evidence fetched from the remote)
 - On the remote: publish and publish-hotfix push the origin branch with its evidence refs; `ccwuji backup` pushes `refs/wuji-backup/<host>/`
-- Commit trailers: `Wuji-Change-Id`, `Wuji-Request`, `Wuji-Zone`, and `Wuji-Squash-Of` on a squash; a landing's merge commit, `land <change ID> (<zone>)`, has none. Wuji's commits are unsigned whatever commit.gpgsign says; signing as git commit would is planned for the release after 0.9.5
+- Commit trailers: `Wuji-Change-Id`, `Wuji-Request`, `Wuji-Zone`, and `Wuji-Squash-Of` on a squash; a landing's merge commit, `land <change ID> (<zone>)`, has none. Wuji's commits are unsigned whatever commit.gpgsign says; signing as git commit would is planned
 - A save never takes a file under a folder named `target`, `node_modules` or `.build`, or one named with `--build-dir`, even when git tracks it
 - Outside any repository: what `ccwuji install` placed, its record `~/.local/state/ccwuji/install.json`, `~/.local/state/ccwuji/savings.jsonl` (only with CODETEAM_SESSION set and not empty), and a folder of empty files, `ccvcslib-git-slots-<user id>`, in the system's temporary folder
 - What it writes, and how to remove all of it: README.md, "Using Wuji on a repository you care about"
@@ -262,14 +265,15 @@ ccvcslib. The suite, each with its repository:
 
 - Code Chi Ting (`ccting`) reads the code and graphs it: https://github.com/codedaptive/ting
 - Code Chi Tao (`cctao`) checks the code for lint against standards: https://github.com/codedaptive/tao
-- Code Chi Jin (`ccjin`) proves the code via tests and receipts: https://github.com/codedaptive/jin
+- Code Chi Jin (`ccjin`) skips tests that already passed on the same inputs, with a receipt for each run: https://github.com/codedaptive/jin
 - Code Chi Wuji (`ccwuji`), this tool, keeps agents apart and lands their work in plain git.
-- Code Chi Xiu (`ccxiu`) changes code by name: https://github.com/codedaptive/xiu
-- Code Chi Dan (`ccdan`) runs a standing team of agents: https://github.com/codedaptive/dan
+- Code Chi Xiu (`ccxiu`) edits code across files, checked before it writes: https://github.com/codedaptive/xiu
+- Code Chi Dan (`codeteam2`; ccdan is coming) runs a standing team of agents: https://github.com/codedaptive/dan
 - ccvcslib, the git library: https://github.com/codedaptive/ccvcslib
 - MOOT (`mootx01`), the memory layer for coding agents: https://github.com/codedaptive/mootx01-ce
 
-Each installs and runs without the others; Code Chi Dan puts them together, and on a Dan team every change goes through four of them. Wuji needs none of them and calls none of them.
+Which needs which: Xiu needs Ting, and Dan needs Wuji. Wuji needs none of the others and calls none of them.
+MOOT-aware mode in Wuji: planned.
 
 ## What Wuji is not
 
