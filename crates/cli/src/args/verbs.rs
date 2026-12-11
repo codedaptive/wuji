@@ -67,7 +67,7 @@ pub const VERBS: &[VerbSpec] = &[
         kind: VerbKind::Agent,
         lock: LockNeed::Join,
         needs_config: true,
-        usage: "ccwuji need <path> [--key <key>] [--json]",
+        usage: "ccwuji need <path>... [--key <key>] [--json]",
     },
     OVERLAP_SPEC,
     VerbSpec {

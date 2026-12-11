@@ -19,7 +19,7 @@ pub const AGENT_GROUP: HelpGroup = HelpGroup {
             term: "resolve",
             line: "write the conflicted files into your folder with markers; run again when fixed",
         },
-        HelpEntry { name: "need", term: "need <path>", line: "add a path to your folder" },
+        HelpEntry { name: "need", term: "need <path>...", line: "add paths to your folder" },
         HelpEntry { name: "undo", term: "undo", line: "take back your own last step" },
         HelpEntry {
             name: "absorb",

@@ -292,7 +292,7 @@ fn need_is_an_agent_verb_under_the_join_lock_that_needs_the_config() {
     assert_eq!(need.kind, VerbKind::Agent);
     assert_eq!(need.lock, LockNeed::Join);
     assert!(need.needs_config);
-    assert_eq!(need.usage, "ccwuji need <path> [--key <key>] [--json]");
+    assert_eq!(need.usage, "ccwuji need <path>... [--key <key>] [--json]");
 }
 
 #[test]

@@ -11,6 +11,7 @@ mod savings_baseline;
 mod status;
 mod status_partners_tests;
 mod need;
+mod need_multi_path;
 mod stats_tests;
 mod handoff;
 mod status_joined_tests;
