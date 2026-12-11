@@ -6,7 +6,8 @@
 use super::{delete_set_aside, SetAside, SetAsideLeft};
 
 /// Deletes each of `set_aside` with its record file (delete_set_aside), never following a link out of a folder. The
-/// caller runs it once it holds no lock. Answers each folder that could not be deleted with why; its file stays, so
+/// caller runs it once the teardown's op has closed: after its locks for a remove or drop, under its locks for
+/// uninit (remove_every_folder). Answers each folder that could not be deleted with why; its file stays, so
 /// sweep_set_aside deletes it later. Empty when all went.
 pub fn finish_set_aside(set_aside: &[SetAside]) -> Vec<SetAsideLeft> {
     set_aside

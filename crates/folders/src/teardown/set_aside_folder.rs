@@ -3,7 +3,8 @@
 //! order", "Set aside").
 //! No unit test: it runs git. The set-aside ZITs in tests/folders/ cover a clean folder set aside and its entry
 //! removed, an untracked file refused with the folder, its entry and its lock file as they were, and a folder whose
-//! git dir holds `modules` removed in place.
+//! git dir holds `modules` removed in place; set_aside_status_error.rs covers a status failure, whose Git error names
+//! the folder, with the folder and its set-aside files left as they were.
 
 use std::path::Path;
 
@@ -16,8 +17,9 @@ use crate::make::{remove_locked_worktree, FolderError};
 /// `op_id` with `key`. A gone or unnamed folder is removed in place by remove_locked_worktree, Ok(None). A named,
 /// present one asks git's refusals first, nothing touched: any changed, untracked or conflicted path (gitio
 /// status_paths) is MoveRefused naming the folder and those paths, and status_paths' own error is Git with
-/// `-C <folder>` in its args (folder_git_error), since ccvcslib's args alone do not name it. Otherwise set_aside_unchecked removes it: in
-/// place for a nested repository or `modules`, else set aside with its record file and its entry removed.
+/// `-C <folder>` in its args (folder_git_error; an error with no args stays as it is), since ccvcslib's args alone do
+/// not name it. Otherwise set_aside_unchecked removes it: in place for a nested repository or `modules`, else set
+/// aside with its record file and its entry removed.
 ///
 /// Answers the folder set aside and its record file.
 pub(crate) fn set_aside_folder(

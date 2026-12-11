@@ -1,4 +1,4 @@
-//! Six index-tree move cases, each on its own throwaway repository. move_folder and move_folder_with_receipts use
+//! Six index-tree move cases, each on its own throwaway repository. move_folder_with_receipts uses
 //! gitio's real sparse index and files under the caller's lock, with oplog::recover first.
 use super::index_tree_support::{TreeFixture, ADDED, KEEP, RECEIPT, RESOLVED, ZONE};
 use super::move_support::assert_step_refused;
@@ -88,7 +88,7 @@ fn identical_untracked_file_is_taken_in_on_first_move() {
     write(&m.folder, RESOLVED, b"base\n");
     write(&m.folder, ADDED, b"added at new\n");
     super::maintenance_support::caller(&m.f.git, &m.f.common, || {
-        folders::move_folder(&m.f.git, &m.folder, &m.old, &m.new, true, "move-test", None)
+        folders::move_folder_with_receipts(&m.f.git, &m.folder, &m.old, &m.new, true, "move-test", None, &|_| false)
     }).unwrap();
     assert_eq!(m.read(ADDED), b"added at new\n");
     assert_eq!(m.status(ADDED), b"");

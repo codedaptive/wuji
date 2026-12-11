@@ -1,6 +1,6 @@
-//! Private fixtures for the move_folder ZITs; real sparse request folders and caller-held lock/recovery.
+//! Private fixtures for the move_folder_with_receipts ZITs; real sparse request folders and caller-held lock/recovery.
 use crate::support::{run, setup, write, Fixture};
-use folders::{make_request_folder_waiting, move_folder, FolderError};
+use folders::{make_request_folder_waiting, move_folder_with_receipts, FolderError};
 use crate::FOLDERS_WAIT;
 use gitio::{Git, Oid};
 use oplog::{with_lock, HeldLockError, KillPidProbe, LockName, OpPhase, OpRecord, OpResult, RefMove};
@@ -69,10 +69,10 @@ impl MoveFixture {
 
 pub fn caller_move(git: &Git, common: &Path, folder: &Path, old: &Oid, new: &Oid, saved: bool)
     -> Result<(), HeldLockError<FolderError>> {
-    // The caller, not folders::move_folder, owns this precondition.
+    // The caller, not folders::move_folder_with_receipts, owns this precondition.
     with_lock(git, common, &LockName::Join("red".into()), "move-folder-caller", &KillPidProbe, || {
         oplog::recover(git, common).map_err(FolderError::Oplog)?;
-        move_folder(git, folder, old, new, saved, ACTOR, None)
+        move_folder_with_receipts(git, folder, old, new, saved, ACTOR, None, &|_| false)
     })
 }
 

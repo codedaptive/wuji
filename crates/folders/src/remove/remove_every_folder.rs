@@ -29,13 +29,16 @@ type EveryRemoved = (Vec<(PathBuf, Removed)>, Vec<SetAside>);
 /// with nothing changed. Then each folder goes by its own folder-remove op (remove_every_op, no ref moved): a present
 /// one set aside, unless a nested repository or `modules` keeps it in place, a gone one's entry removed. Answers one
 /// `(path, Removed)` per folder in removal order, and the folders set aside. The first failure returns as it is (git's
-/// refusal as Git, its args naming the folder; MoveRefused naming the folder and its changed paths; a Failed op as
-/// its refusal; a Repeated op as StepRefused naming the folder), with the folders before it staying removed. It checks
-/// nothing itself and deletes no branch or ref. The caller holds the folders lock and has run oplog::recover. Once it
-/// holds no lock, it deletes the set-aside files before it deletes Wuji's state: on success finish_set_aside with the
-/// answered list, then sweep_set_aside(common); on failure sweep_set_aside(common) alone, since the error carries no
-/// list. Every folder-remove op, the failing one's included, has closed by then, so the sweep finds every folder this
-/// run set aside; the failing folder is not among them, since its refusal renamed it back and removed its file.
+/// refusal as Git, its args naming the folder unless git gave none, as when it could not be run; MoveRefused naming
+/// the folder and its changed paths; a Failed op as its refusal; a Repeated op as StepRefused naming the folder), with
+/// the folders before it staying removed. It checks nothing itself and deletes no branch or ref. The caller holds the
+/// folders lock and has run oplog::recover. Still under its locks, the caller deletes the set-aside files before it
+/// deletes Wuji's state: on success finish_set_aside with the answered list, then sweep_set_aside(common); on failure
+/// sweep_set_aside(common) alone, since the error carries no list. Every folder-remove op, the failing one's
+/// included, has closed by then, unless the op log could not write its closing record: that op's intent stays open
+/// and the sweep leaves its set-aside folder until oplog::recover closes it. So the sweep finds every folder this run
+/// set aside under a closed op; the failing folder is not among them, since its refusal renamed it back and removed
+/// its file, unless that rename back failed, which is Io naming the set-aside path (its file removed all the same).
 pub fn remove_every_folder(git: &Git, actor: &str) -> Result<EveryRemoved, FolderError> {
     let common = git.common_dir().map_err(FolderError::Git)?;
     let teardowns = order_every_folder(listed_wuji_folders(git)?)

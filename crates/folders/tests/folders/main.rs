@@ -1,6 +1,7 @@
 //! The folders zone's integration tests.
-//! index_tree_moves: move_folder and move_folder_with_receipts with an index tree.
+//! index_tree_moves: move_folder_with_receipts with an index tree.
 //! set_aside (fixtures in set_aside_support) and removal_receipts: deferred teardown and joined work after a zone rewrite.
+//! set_aside_status_error: a git status failure names the folder being torn down.
 //! move_held_oplog: a folder move refused by a held oplog lock.
 //! move_receipts (fixture in sparse_move_fixture): receipt and non-receipt files in the way of a folder move, and a
 //! receipt outside a sparse folder's paths.
@@ -37,6 +38,7 @@ mod maintenance_support;
 mod removal;
 mod drop;
 mod set_aside;
+mod set_aside_status_error;
 mod set_aside_support;
 mod removal_receipts;
 // Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).

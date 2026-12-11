@@ -4,7 +4,6 @@ mod branch_move;
 mod branch_move_for;
 mod move_attempt;
 mod move_attempts;
-mod move_folder;
 mod move_folder_with_receipts;
 mod move_op;
 mod moved_or_refused;
@@ -22,6 +21,5 @@ mod moved_or_refused_tests;
 
 pub(crate) use branch_move::BranchMove;
 pub(crate) use move_attempt::MoveAttempt;
-pub use move_folder::move_folder;
 pub use move_folder_with_receipts::move_folder_with_receipts;
 pub(crate) use move_op::move_op;

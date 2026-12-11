@@ -1,9 +1,9 @@
 //! Fixture for the index-tree move ZITs: a request folder at old tip O with resolved bytes, index tree t (O with the
 //! resolution), and new tip N, which changes the zone path, keeps the resolution and adds paths including a receipt.
-//! The caller runs move_folder or move_folder_with_receipts with Some(t) under its lock after oplog::recover.
+//! The caller runs move_folder_with_receipts with Some(t) under its lock after oplog::recover.
 use super::move_support::{ACTOR, BRANCH};
 use crate::support::{run, setup, write, Fixture};
-use folders::{make_request_folder_waiting, move_folder, move_folder_with_receipts, FolderError};
+use folders::{make_request_folder_waiting, move_folder_with_receipts, FolderError};
 use crate::FOLDERS_WAIT;
 use gitio::{Git, Oid};
 use oplog::{with_lock, HeldLockError, KillPidProbe, LockName};
@@ -61,7 +61,7 @@ impl TreeFixture {
         let (git, common) = (&self.f.git, &self.f.common);
         with_lock(git, common, &LockName::Join("red".into()), "move-folder-caller", &KillPidProbe, || {
             oplog::recover(git, common).map_err(FolderError::Oplog)?;
-            move_folder(git, &self.folder, &self.old, &self.new, true, ACTOR, Some(&self.tree))
+            move_folder_with_receipts(git, &self.folder, &self.old, &self.new, true, ACTOR, Some(&self.tree), &|_| false)
         })
     }
 

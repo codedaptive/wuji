@@ -2,8 +2,9 @@
 //! "uninit_folder_checks"): gone folders whose last snapshot may hold work, and folders that cannot be reached.
 //! No unit test: it runs git and reads each folder's presence from disk. tests/folders/uninit_checks.rs covers it in
 //! a throwaway repository (uninit_checks_report_only_unreachable_or_gone_snapshots_with_work): a gone request and a
-//! gone attempt whose snapshot's tree differs, a gone attempt whose try branch is deleted, an unreachable folder, and
-//! a gone folder with an equal tree or no snapshot ref, which it does not name.
+//! gone attempt whose snapshot's tree differs, a gone request whose branch is deleted, a gone attempt whose try
+//! branch is deleted, an unreachable folder, and a gone folder with an equal tree or no snapshot ref, which it does
+//! not name.
 
 use gitio::{Git, Worktree};
 
@@ -43,7 +44,7 @@ fn gone_snapshot(git: &Git, worktree: Worktree, record: &FolderRecord) -> Result
     let Some(snapshot) = git.read_ref(&snapshot_ref).map_err(FolderError::Git)? else {
         return Ok(None);
     };
-    // A gone attempt whose try branch was deleted lists HEAD as all zeros, which names no commit to compare with.
+    // A gone request or attempt whose branch was deleted lists HEAD as all zeros, naming no commit to compare with.
     let tip = worktree.head.as_ref().filter(|head| !head.as_str().bytes().all(|b| b == b'0'));
     let held = match tip {
         None => true,
