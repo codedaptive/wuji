@@ -4,6 +4,46 @@ What each version of Code Chi Wuji does, for the people and agents who use it. V
 
 Versions up to 0.3.0 shipped before the project took the Code Chi Wuji name, with the program under an earlier name. The entries below are written with today's command, `ccwuji`; the verbs, flags, output and exit codes are as each version had them.
 
+## 0.9.5
+
+**Commits Wuji writes are signed when git is set to sign, one request can be squashed and landed without its zone, `ccwuji need` takes several paths at once, the guard refuses a hooks folder other repositories share, and a failed git names the folder it ran in.**
+
+### Landing
+
+- **`ccwuji squash <zone> --only <request>` squashes one request alone.** The request's work, what it joined and what it saved but has not joined, becomes one commit on the current origin under its own ref, `refs/wuji/request-squash/<zone>/<request>`, with the trailer `Wuji-Squash-Request: <request>`. The zone's branch, its squash ref and that squash's evidence stay as they were. The answer adds `squashed <zone>/<request> alone at refs/wuji/request-squash/<zone>/<request>` (`--json` adds `request` and `ref`). A request squashed again before it publishes keeps its change ID. `ccwuji would-merge`, `ccwuji rereview`, `ccwuji evidence`, `ccwuji land` and `ccwuji publish` take it as they take any squash; its landing merge is named `land <change ID> (<zone>/<request>)`, and publish deletes its ref and names its zone with `--move <zone>` in the `ccwuji after-publish` next.
+- A request whose work needs zone work origin does not hold yet is a conflict (exit 1): `commit <commit> of <zone>/<request> does not apply to origin without the zone's other work`, its files listed, nothing written, next `ccwuji squash <zone> --actor <name>`. A request with a merge commit, and a name that is not a request of the zone, are refused (exit 3) with nothing moved. `--only` with `--fix` or `--without`, or given twice, is a usage error (exit 2).
+- **`ccwuji withdraw <zone> --only <request>`** takes back a request's squash before it lands, as `ccwuji withdraw` does a zone's: `withdrew <zone>/<request>'s squash: ...`, `--json` adds `request`. With nothing to withdraw it is exit 0, `nothing-to-withdraw`.
+- `ccwuji land` and `ccwuji publish` refuse (exit 3) when the integration branch does not exist: `refs/heads/<integration> does not exist; nothing was written and no ref moved`, next: create it, then repeat. `ccwuji publish-hotfix` refuses it the same way before its push.
+
+### Signing
+
+- **Commits Wuji writes are signed when `commit.gpgSign` is true** in the git config the repository reads, with the key, format and program that config names.
+- **A commit that cannot be signed** (the key is locked, or the signer fails) is exit 5, outcome `signing-failed`, in every verb that writes one: `the commit could not be signed: commit.gpgSign is on in this repository's git config`, then one `output: <line>` per line the signer wrote (`--json` `output`). Nothing is committed and the ref it would have moved stays where it was; a step that had already moved is named first. The owner is whoever holds the signing key, and next is `make the signing key available to git without a prompt (unlock it in gpg-agent or ssh-agent), then <the command as you ran it>`.
+
+### Folders
+
+- **`ccwuji need <path>...` takes one or more paths in one call.** Every path is checked before any lock is taken, so a path it refuses, `.` included, no longer waits on the join lock. Any refused or missing path is exit 3 with one line for each, in the order given, then `nothing changed`, and nothing is added; next `ccwuji need with paths the repository holds at this folder's commit`. Otherwise each path gets its line, `added <path> to this folder` or `<path> was already needed by this folder`, and `<path> is outside the work order: recorded as a gap` when it is. `--json` `paths` [{path, added, gap}] replaces `path` and `gap`; a refusal gives `refused_paths` [{path, why}] and `commit`.
+- **Every folder move settles receipts.** A file the config's `--receipts` patterns name, untracked and in the way of a folder move, is overwritten by the incoming version, in save, join, resolve, undo, absorb, `folder keep`, `folder release`, `folder refresh`, restore, after-publish and every integration folder move. Anything else in the way still refuses the move.
+- **`ccwuji status` names the changed and untracked paths a save never takes,** those under `target`, `node_modules`, `.build` or a `--build-dir` folder: `left out of the snapshot by rule, never saved: <paths>` (`--json` `left_out`), and its saved line then reads `everything else is saved`.
+- An agent verb run in a worktree with no Wuji record says `<path> is not a Wuji folder: the worktree has no Wuji record`, next `ask the zone coordinator for a new request folder`.
+
+### The guard
+
+- **`ccwuji guard install` refuses a hooks folder shared through the system or global git config** (exit 3, outcome `shared-hooks-folder`, nothing written), since the guard's hooks there would run in every repository that uses that config. It names the value, the config file that sets it and the shared folder, and next is `git config core.hooksPath <this repository's own hooks folder>, then ccwuji guard install --actor <name> --chain <shared folder>`. `--json` `hooks_path`, `scope`, `origin`, `folder`, `own_folder`.
+- `ccwuji guard status` answers such a folder with exit 0, outcome `shared-hooks-folder`, install's lines about the folder and its next, and says whether the guard's hooks are in that shared folder now. `ccwuji init` still writes its config, and adds a line saying `ccwuji guard install` will refuse the folder (`--json` `shared_hooks`, null otherwise).
+
+### Output
+
+- **A failed git names the folder it ran in:** `git -C <folder> <args>: exit code <n>: ...`. A folder that is not there is said so (`no folder at <folder>`) before git runs.
+- **`git could not be run: ...` ends with the cause** when git was found but would not start (`; the cause: <why>`), so a git that would not start is told from a missing one.
+- **A next that repeats the command repeats it as you ran it:** a hook's refusal of a commit gives `fix what the <hook> hook reports, then <the command as you ran it>`, each word quoted for the shell where it needs it, in place of `ccwuji <verb> again`.
+- **The `[ccwuji] tokens saved` line is off unless switched on.** The first switch that answers decides: `CCWUJI_TOKENS_SAVED=1` or `0` for the run, then `"savings_line": true` or `false` in `~/.config/ccwuji/config.json`, then `CODETEAM_SESSION` set and not empty. `--json` always carries `savings`, and every answer that carries one is recorded in `~/.local/state/ccwuji/savings.jsonl` whatever the switches say.
+- **`ccwuji stats --since <when>`** (`<n>d`, `<n>h` or `YYYY-MM-DD`; default `7d`) adds the tokens saved per repository and in total since then (`--json` `tokens_saved`), and runs outside a repository too.
+
+### Underneath
+
+- Wuji now uses ccvcslib 0.7.3. The lock checks run no program found on the path: on macOS and Linux they ask the system directly, and on Windows they run `tasklist.exe` and `hostname.exe` from the System32 folder.
+
 ## 0.9.4
 
 **A request can be let go, removing a folder no longer holds other commands up, a zone left behind by a publish waits in its folder for a resolve, a conflicting squash can land on its resolution, and every `next:` runs as printed.**

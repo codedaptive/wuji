@@ -2,7 +2,7 @@
 
 Every verb, the features behind them, and how Wuji sits beside git, pull requests and CI. The [README](../README.md)
 has what Wuji is, the first run, what it needs and touches, its limits and how to remove it. This page describes
-Wuji 0.9.4. `ccwuji help` lists every verb; when this page and the program disagree, the program is right.
+Wuji 0.9.5. `ccwuji help` lists every verb; when this page and the program disagree, the program is right.
 
 ## Features in depth
 
@@ -16,8 +16,8 @@ the repository, and nothing else. `ccwuji folder request` cuts it from the zone'
 folder's build output into it as copy-on-write clones, so a new folder does not start with a cold build. That is
 on macOS (APFS), and never a byte copy there. Windows has no copy-on-write clone, so the build output is copied
 and takes its full size on disk; on Linux nothing is shared, and the command says so. When the
-work turns out to need a file from elsewhere, `ccwuji need <path>` adds it and records that the request reached
-outside its own paths.
+work turns out to need a file from elsewhere, `ccwuji need <path>...` adds it, or several in one call, and records
+that the request reached outside its own paths.
 
 Inside the folder the agent never says who it is. The folder says it:
 
@@ -149,7 +149,7 @@ next: nothing to do
 Every move also names the value it expects to replace, so two agents that race for the same branch cannot
 overwrite each other: one moves it, and the other is refused and nothing moves. Every operation is recorded in the
 operation log under an operation key, which `ccwuji log` prints and `ccwuji log --key <operation key>` filters by.
-In 0.9.4 two verbs record a key you pass with `--key`: `ccwuji restore`, and `ccwuji commit-files` in a zone
+In 0.9.5 two verbs record a key you pass with `--key`: `ccwuji restore`, and `ccwuji commit-files` in a zone
 folder. The other verbs record keys of their own, and use yours only to name who holds the lock.
 
 ### The guard
@@ -171,15 +171,20 @@ overwrites a hook it did not write. [`SECURITY.md`](../SECURITY.md) says what it
 ### Tokens saved
 
 An agent pays for every line of git output it reads. Where one Wuji answer replaces reading git's, the answer
-opens with an estimate of what was saved, and `--json` carries the counts behind it (`savings`, in characters).
+can open with an estimate of what was saved, and `--json` carries the counts behind it (`savings`, in characters).
 The `ccwuji status` above opened with one: `[ccwuji] tokens saved ≈ 25 (37%), estimate`.
 
 Each figure compares the answer with the git output it replaces, counted at four characters to a token, as if all
 of that output would have been read. For `ccwuji rereview` that is the `git diff` it stands in for, which is the
 figure the [README](../README.md#4-why-try-it-what-we-measured) quotes. For `ccwuji would-merge` it is
 `git log -p`, which is not the cheapest way to ask; `git merge-tree` answers in fewer tokens, so read would-merge's
-figure as an overstatement. `{"savings_line": false}` in `~/.config/ccwuji/config.json` turns the line off
-(`ccwuji help` says where else it is read from), and `--json` keeps the counts.
+figure as an overstatement.
+
+The line is off unless switched on, and the examples on this page show it as if it were. The first switch that
+answers decides: `CCWUJI_TOKENS_SAVED=1` or `0` for the run, then `"savings_line": true` or `false` in
+`~/.config/ccwuji/config.json`, then `CODETEAM_SESSION` set and not empty. `--json` always keeps the counts, every
+answer that carries one is recorded in `~/.local/state/ccwuji/savings.jsonl` whatever the switches say, and
+`ccwuji stats --since <when>` sums that record per repository and in total.
 
 ## Commands
 
@@ -199,7 +204,7 @@ who you are. Each prints where things stand, with the next step as its last line
 | `ccwuji absorb` | Folds the folder's unsaved fixes into the request's own commits that last touched those lines. What has no single home is left unsaved and named. Refused in an attempt folder |
 | `ccwuji join` | Joins the request to its zone, saving any unsaved work first. If the zone has moved, it rebases the request onto the zone and stops there, so the tests can run again; the next `ccwuji join` joins |
 | `ccwuji resolve` | Puts the conflicted files in the folder with markers; run it again once they are fixed |
-| `ccwuji need <path>` | Adds a path to the folder. A path outside the request's own paths is recorded as a gap |
+| `ccwuji need <path>...` | Adds one or more paths to the folder. A path outside the request's own paths is recorded as a gap. Every path is checked before anything changes: a refused or missing path, `.` included, is exit 3 with one line each, and nothing is added |
 | `ccwuji undo` | Takes back the agent's own last save or absorb, or the last rebase or resolve step of a join, in its own folder |
 
 ### Setting up a repository
@@ -209,7 +214,7 @@ For the harness or person that runs the team. Every one takes `--actor <name>`.
 | Verb | What it does |
 |---|---|
 | `ccwuji init --origin <branch> --integration <branch> --remote <name> [--zone <zone>=[<path>[,<path>...]]]...` | Writes the config and nothing else: it makes no branch and contacts no remote. `--zone <zone>=` with nothing after `=` gives the zone no paths (its folder holds the top-level files only); `.` is the whole tree (`--zone app=.`). `--root-file`, `--build-dir`, `--floor-bytes` and `--replace` set the rest. `--cap-bytes <n>` sets the largest new file a save takes (5,242,880 bytes unless set); a larger one is named and left unsaved. Repeatable `--formatter <word>` gives the formatter's command one word at a time, and needs `--formatter-timeout <seconds>`. Repeatable `--save-refuse <pattern>` replaces the list of files a save refuses, and `--save-refuse-none` empties it. The evidence rule comes from repeatable `--require-land <item>`, `--require-publish <item>` and `--require-hotfix <item>`, or `--require-none`; an item is one name or names joined by `|`, and holds when any one of them is recorded. Repeatable `--receipts <pattern>` names the receipt files a tool rewrites after every run (`--receipts 'validation/jin/**'` for ccjin's); a conflict on one settles to the side the work moves onto. `--receipts-none` empties the list |
-| `ccwuji guard install [--chain <hooks folder>]`, `ccwuji guard status` | Adds the guard's two git hooks; says whether the guard is in place. With `--chain`, the guard runs the repository's own hooks from that folder after it allows a move, so a repository with hooks of its own keeps them |
+| `ccwuji guard install [--chain <hooks folder>]`, `ccwuji guard status` | Adds the guard's two git hooks; says whether the guard is in place. With `--chain`, the guard runs the repository's own hooks from that folder after it allows a move, so a repository with hooks of its own keeps them. A hooks folder shared through the system or global git config is refused (exit 3, `shared-hooks-folder`, nothing written), and `guard status` and `init` say so |
 | `ccwuji install [--no-place] [--target <harness>[,<harness>...]] [--mode skill] [--location global\|local] [-y]` | Copies the program to `~/.local/bin` without root, then adds Wuji's skill file to the harnesses you pick. `--no-place` does the skill step alone. A `--target` harness whose folder is not in your home is refused (exit 3) and nothing is written |
 | `ccwuji uninstall` | Removes exactly what `ccwuji install` placed, and nothing else |
 | `ccwuji folder zone <zone> <path> [--start <commit>]` | Makes or refills a zone's folder |
@@ -230,7 +235,8 @@ reviewed squash commit is never rewritten.
 | `ccwuji squash <zone> [--message <text>]` | The zone's joined work as one commit on the current origin |
 | `ccwuji squash <zone> --fix <request> [--message <text>]` | Makes the squash that is out again with one request's fix folded in; the request has joined the zone |
 | `ccwuji squash <zone> --without <request>... [--message <text>]` | The zone's joined work less the named requests, which are held back above the squash's source |
-| `ccwuji withdraw <zone>` | Takes back a zone's squash before it lands |
+| `ccwuji squash <zone> --only <request> [--message <text>]` | One request's work alone as one commit on the current origin, under `refs/wuji/request-squash/<zone>/<request>`; the zone and its squash stay as they were. It lands and publishes as any squash. A request that needs zone work origin does not hold yet is a conflict (exit 1), nothing moved |
+| `ccwuji withdraw <zone> [--only <request>]` | Takes back a zone's squash, or with `--only` one request's, before it lands |
 | `ccwuji would-merge <commit or change ID> [--with <commit or change ID>]...` | Whether a squash would merge onto integration, without merging. With `--with`, each further squash merges onto the result of the one before, as successive landings would |
 | `ccwuji rereview <reviewed commit> <new commit>` | Only what changed since a reviewed squash; says when the new squash carries the same patch |
 | `ccwuji evidence add <name> <commit or change ID> [--detail <text>] [--file <path>]` | Records that a check passed on a commit (a review's approval, a test run), as a ref under `refs/wuji/evidence/`. Land, publish and publish-hotfix refuse until the repository's evidence rule holds |
@@ -249,7 +255,7 @@ reviewed squash commit is never rewritten.
 | Verb | What it does |
 |---|---|
 | `ccwuji log [--ref <full ref name>] [--actor <name>] [--key <operation key>]` | The operation log: every ref move Wuji makes, with who asked and why |
-| `ccwuji stats [--zone <zone>]` | Per zone: requests made, paths they needed from outside their own, and the paths needed most. Reads only |
+| `ccwuji stats [--zone <zone>] [--since <when>]` | Per zone: requests made, paths they needed from outside their own, and the paths needed most; then the tokens saved per repository and in total since `<when>` (`<n>d`, `<n>h` or `YYYY-MM-DD`; default `7d`). Runs outside a repository too, with the tokens saved alone. Reads only |
 | `ccwuji restore <op id> <full ref name>...` | Sets refs back to their values as of an operation in the log |
 | `ccwuji snapshot` | Saves a folder's state to a hidden ref, without a commit on its branch |
 | `ccwuji overlap <zone>` | Which open requests of a zone change the same paths, before anyone joins |
@@ -301,7 +307,7 @@ fits in front of the review and CI you have:
 |---|---|
 | `main` takes changes only through reviewed pull requests | Give Wuji a branch of its own as its origin (`ccwuji init ... --origin agents`). `ccwuji publish` pushes to `agents`; open a pull request from `agents` into `main` as for any branch, and your CI and reviewers run on it as usual |
 | CI runs on every push to a branch | Point it at the branch Wuji publishes to. Between `ccwuji land` and `ccwuji publish`, the landed change sits on the local `integration` branch: run your test command there, then publish when it passes or `ccwuji back-out` when it fails, as `land`'s `next:` line says |
-| `main` requires signed commits | Not yet: Wuji's commits are unsigned (signing is planned). Publish to a branch that does not require signing, and merge the pull request from it with a merge your forge signs |
+| `main` requires signed commits | Set `commit.gpgSign` to true, with a signing key git can use without a prompt: Wuji then signs every commit it writes, with the key, format and program your git config names. A commit that cannot be signed is exit 5, `signing-failed`, with nothing committed and the signer's output printed |
 
 A person reviewing one of Wuji's commits reads it as any other: its message names the zone and how many requests
 it carries, and its `Wuji-` trailers name the change, the zone and the zone tip it squashes.

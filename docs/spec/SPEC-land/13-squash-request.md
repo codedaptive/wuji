@@ -6,7 +6,7 @@ docs pipeline lands a docs-only request this way while the zone's code squash is
 
 ## squash_request_with_commit_hooks(git, refs, zone, request, request_ref, base, actor, message, receipts) -> Result<Settled<SquashRequestAnswer>, SquashRequestError>
 - `request` is the request's name; `request_ref` its branch and `base` its folder record's base, both read by the
-  caller from the record as join's caller reads them (SPEC-join WO-join-1, "The replay range"). `message` is
+  caller from the record as join's caller reads them (SPEC-join WO-join-2, "The replay range"). `message` is
   squash's (01, "The caller's message"). `receipts` is the config's, as every land replay takes it (ADR 0066).
 - **The ref** is `refs/wuji/request-squash/<zone>/<request>`. It sits outside `refs/wuji/squash/`, which holds
   one ref per zone named by the zone alone, so no reader of a zone's squash ever finds it.
@@ -14,13 +14,15 @@ docs pipeline lands a docs-only request this way while the zone's code squash is
 - **The commits taken**, in this order:
   1. The zone's commits C1..Cn (rev_list(merge_base(origin, zone tip), zone tip), oldest first, as squash's
      request lines read them, 01) that carry `Wuji-Request: <request>`: what the request has joined.
-  2. The request's own commits the zone does not hold: join's replay range for `request_ref` and `base`
-     (SPEC-join WO-join-1, ADR 0060), oldest first. Empty when the request has joined all it saved.
+  2. The request's own commits the zone does not hold: join's replay range (SPEC-join WO-join-2, ADR 0060),
+     from `join::replay_range_start(git, zone tip, request tip, base)` to the tip of `request_ref`, oldest first.
+     Empty when the request has joined all it saved.
   - A merge commit among them is `MergeInRequest {commit}`, nothing moved: a merge cannot be replayed as one change.
   - None taken: `Nothing {source: origin}`, as squash answers a zone with nothing to squash (01), nothing moved.
 - **The replay.** Each taken commit is replayed alone onto the one before, starting at origin, as squash_part's
   new order replays (12): join's replay_mapped_by_id from its parent to itself, by id, no ref made for it, an
-  emptied commit dropped by WO-join-8's rule, `--attr-source=<origin>`. Receipt conflicts settle to the running tip
+  emptied commit dropped by WO-join-8's rule, its merge attributes read from the running tip it replays onto, as
+  squash_part's replays read them (as built). Receipt conflicts settle to the running tip
   (SPEC-join WO-join-1 "Receipts", ADR 0064); the answer carries the paths settled.
   - A replay that conflicts is `ReplayConflicted {commit, files}`, nothing moved: the request needs work origin
     does not hold yet, so it lands with its zone's squash, or after it.
@@ -50,9 +52,9 @@ docs pipeline lands a docs-only request this way while the zone's code squash is
   beside SquashAnswer: `SquashRequestAnswer::{Squashed(SquashAnswer) | MergeInRequest {commit} | ReplayConflicted
   {commit, files} | Landing {commit, change_id}}`, with the settled paths beside it.
 
-## withdraw_request(git, refs, zone, request, actor) -> Withdrawn {commit, change_id} | NothingToWithdraw
+## withdraw_request(git, refs, zone, request, actor) -> Withdrawn {commit, change_id} | Absent
 - withdraw (01) for the request squash's ref: one op deletes `refs/wuji/request-squash/<zone>/<request>`, with the
-  same refusals (published; a member of the landing batch) and NothingToWithdraw with no ref.
+  same refusals (published; a member of the landing batch) and Absent with no ref.
 
 ## Who reads a request squash
 - **A squash is a request squash** when it carries `Wuji-Squash-Request`. `is_request_squash(commit message)` is
@@ -76,7 +78,7 @@ docs pipeline lands a docs-only request this way while the zone's code squash is
   published squash skip a commit that carries `Wuji-Squash-Request`. A published request squash is never a
   zone's newest earlier squash (05).
 - **The request after the publish** joins as before: its own commits replay empty onto a zone that holds origin's
-  work and are dropped (SPEC-join WO-join-1), and its folder is then removed as any joined request's.
+  work and are dropped (SPEC-join WO-join-2, by WO-join-1's empty-commit rule), and its folder is then removed as any joined request's.
 - **Evidence** is the squash commit's, as for any squash (10): the rule's `land` list holds for it at land.
 
 ## Tests

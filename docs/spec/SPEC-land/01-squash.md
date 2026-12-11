@@ -54,11 +54,11 @@ Test: one refusing pre-commit, one refusing commit-msg.
 - The change ID rule is unchanged. Same tree, parent and message as the commit at the ref: Same. A new message on an
   unchanged tree: a new commit with the same change ID (codeteam's relabel).
 
-## withdraw(git, refs, zone, actor) -> Withdrawn {commit, change_id} | NothingToWithdraw
+## withdraw(git, refs, zone, actor) -> Withdrawn {commit, change_id} | Absent (WithdrawAnswer, as built)
 - One op deletes `refs/wuji/squash/<zone>`, expected old = its commit. The zone branch is untouched (it never
   stood on the squash), so the next squash gets a new change ID.
 - Refused, nothing moved: the commit is in origin (published), or it is a member of the batch in the landing state
-  (back it out first). No ref: NothingToWithdraw, exit 0 (repeat-safe).
+  (back it out first). No ref: Absent, exit 0 (repeat-safe).
 - The answer names the withdrawn commit, so a caller can keep it.
 
 ## would_merge(git, refs, squash) -> Yes | No {files}

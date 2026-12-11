@@ -93,7 +93,8 @@ stops after a rebase.
   the base (after a fast-forward join, which leaves the base) are not replayed either. The caller passes the
   record's base to every join, a plain one too (join_on_base with no partners). A record's base that is not an
   ancestor of the request tip (a branch made by hand) falls back to merge_base alone, as before. resolve's
-  continued replay keeps the range its join started.
+  continued replay keeps the range its join started. `replay_range_start(git, zone_tip, request_tip, base)`
+  answers that start, public for land's squash of one request (SPEC-land 13, ADR 0101).
   This rule is the plain join's (join_on_base with no partners). A partner join's arms replay M..tip as WO-join-6
   says, M being the record's base: a partner merge Wuji made on the request's line, so already the later of the
   two, and a partner join never fast-forwards (every arm records a new base, WO-join-7). Those arms take no
