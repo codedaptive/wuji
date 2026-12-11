@@ -35,7 +35,7 @@ fn need_expands_real_cone_records_gap_and_repeats_once_with_status_next() {
 
 #[test]
 fn need_bad_or_absent_paths_refuse_before_record_cone_or_refs_change() {
-    // read_need_path -> real Folders plan and Gitio path_kind; no lock, record or sparse mutation.
+    // read_need_paths -> real Folders plan and Gitio path_kind; no lock, record or sparse mutation.
     for path in ["../x", "/absolute", "not-present"] {
         let n = Need::new(); let old = before(&n.f, &n.folder);
         let cone = n.f.git.sparse_list(&n.folder).unwrap();
@@ -122,7 +122,7 @@ fn need_with_a_request_name_no_branch_can_carry_fails_in_the_clis_words() {
 
 #[test]
 fn need_unborn_head_is_refused_without_record_or_cone_changes() {
-    // Public request folder whose symbolic HEAD no longer resolves; read_need_path's HEAD refusal.
+    // Public request folder whose symbolic HEAD no longer resolves; read_need_paths' HEAD refusal.
     let n = Need::new(); raw(&n.f.git, &["update-ref", "-d", "refs/heads/req/core/need"]);
     let old = before(&n.f, &n.folder); let cone = n.f.git.sparse_list(&n.folder).unwrap();
     let report = n.report(&["--json", "need", "sub"], 3, "refused");
