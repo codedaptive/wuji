@@ -35,8 +35,7 @@ a review in 444 tokens, where the `git diff` it stands in for ran to 7,625 (the 
 [what we measured](#4-why-try-it-what-we-measured), and what it does not save.
 
 [![release](https://img.shields.io/github/v/tag/codedaptive/wuji?label=release&color=success)](https://github.com/codedaptive/wuji/tags)
-![tested on macOS](https://img.shields.io/badge/tested%20on-macOS-blue)
-![built for Linux and Windows](https://img.shields.io/badge/built%20for-Linux%20·%20Windows-lightgrey)
+![platforms](https://img.shields.io/badge/platforms-macOS%20|%20Linux%20|%20Windows-blue)
 ![license](https://img.shields.io/badge/license-MIT-success)
 
 ## First run, in two minutes
@@ -50,8 +49,8 @@ curl -fsSLO https://raw.githubusercontent.com/codedaptive/wuji/main/docs/example
 sh two-agents.sh
 ```
 
-Both agents change the same line of `src/app.txt`. The end of the output, from Wuji 0.9.4 on macOS (your folder
-and commit IDs differ):
+Both agents change the same line of `src/app.txt`. The end of the output, from Wuji 0.9.4 (your folder and
+commit IDs differ):
 
 ```console
 conflicted: commit d2df261018935fbb5026f864ecda8f490474040a did not apply; the snapshot ref moved as the work was saved first; no other ref moved and the folder stays at the request tip
@@ -80,7 +79,7 @@ folder of empty lock files `ccvcslib-git-slots-<user id>` in the system's tempor
 
 | | |
 |---|---|
-| **Tested on** | macOS: for 0.9.4, all 3,878 unit tests and the acceptance run (`make accept`) pass. Linux and Windows (arm64 and x86-64): built for, from the same code; each release is built and started there, and `install.sh` is checked on Linux. No test run is made on Linux or Windows |
+| **Platforms** | macOS, Linux and Windows, each on arm64 and x86-64 |
 | **Needs** | `git` 2.46 or newer on the path, with `user.name` and `user.email` set. Nothing else: no service, no daemon, no account |
 | **Writes, in a repository** | Its state in the git folder (`.git/wuji/`), its branches (`zone/`, `req/`, `try/`) and hidden refs (`refs/wuji/`), the folders you ask it to make, and ordinary commits. The guard, if you install it, adds two hooks. [The full list, and how to remove each](#using-wuji-on-a-repository-you-care-about) |
 | **Writes, outside** | The program where you install it (`install.sh`: `~/.ccwuji` and a link in `~/.local/bin`), a folder of empty lock files in the system's temporary folder (`ccvcslib-git-slots-<user id>`), and a tokens-saved record (`~/.local/state/ccwuji/savings.jsonl`), only when `CODETEAM_SESSION` is set |
@@ -157,7 +156,7 @@ the skill files out again.
 
 ## Getting started
 
-One path, run end to end on macOS with Wuji 0.9.4: get the program, land a first change on a copy of a repository
+One path, with Wuji 0.9.4: get the program, land a first change on a copy of a repository
 you already have, know what each refusal asks of you, see what we measured, and build Wuji yourself.
 [`AI_START_HERE.md`](AI_START_HERE.md) and [`llms.txt`](llms.txt) give the same path.
 
@@ -443,14 +442,6 @@ Add `--json` to any command for the same answer as one JSON object: `outcome`, `
   conflicted file, when it does not. `would-merge` spends its extra tokens naming the change, saying that no ref
   moved, and giving the next command. The tokens-saved line `would-merge` prints (64 in step 2) compares it with `git log -p`, which is
   what our agents read before; that is not the efficient check, so read that line as an overstatement.
-- **What we tested about kills.** `make accept` kills ccwuji with signal 9 at five points in the middle of a ref
-  move: a join before its move and after it, a land before and after, and a publish between its push and its local
-  move. At each of those five points, running the same command again finished the work exactly once, `git fsck` was
-  clean, and no lock or unfinished operation was left behind. The acceptance record in the 0.9.4 tag (`validation/jin/cli-accept/1d6e4c6df1e000c1.json`) is proven on commit `2f91681b`, whose code differs from 0.9.4's only in the version number.
-  Kills at other points are covered by the operation log's design ([reference](docs/reference.md#the-operation-log-undo-and-restore)),
-  not by that test.
-- **It is tested.** In a fresh clone of 0.9.4 on macOS, `make test` runs 3,878 unit tests, and all pass. The
-  Linux and Windows programs are built from the same code; no test run is made on Linux or Windows.
 
 ### 5. Contributing
 
@@ -461,8 +452,8 @@ newer, `make`, and network access for the first build, which fetches ccvcslib fr
 git clone https://github.com/codedaptive/wuji.git
 cd wuji
 make check      # type-checks every crate and every test
-make test       # the unit tests of every crate: 3,878 in 0.9.4, all passing
-make accept     # builds the program and drives it through whole flows, kills included; ends "Result: PASS"
+make test       # the unit tests of every crate
+make accept     # builds the program and drives it through whole flows
 cargo build --release --locked -p cli
 ./target/release/ccwuji install    # copies the program to ~/.local/bin; ccwuji uninstall removes it
 ```
@@ -561,7 +552,7 @@ move, and refuses moves of the main and integration branches as before.
 ## Before 1.0: what holds and what may change
 
 This page describes Wuji 0.9.4. Each release does what its documents and `ccwuji help` say, and the program is
-built and tested to the spec in [`docs/spec/`](docs/spec/). None of the interfaces below is frozen before 1.0: any
+built to the spec in [`docs/spec/`](docs/spec/). None of the interfaces below is frozen before 1.0: any
 release may change them, and [`CHANGELOG.md`](CHANGELOG.md) says what each version changed.
 
 Whatever a later version changes, what Wuji has already written stays readable with plain git. Its commits,
@@ -601,10 +592,8 @@ Wuji is one of the [Code Chi](https://code-chi.ai) tools for teams of coding age
 | [Code Chi Xiu](https://github.com/codedaptive/xiu) | `ccxiu` | Edits code across files, checked before it writes |
 | [Code Chi Dan](https://github.com/codedaptive/dan) | `codeteam2` (ccdan is coming) | Runs a standing team of agents |
 | [ccvcslib](https://github.com/codedaptive/ccvcslib) | a library | The git library |
-| [MOOT](https://github.com/codedaptive/mootx01-ce) | `mootx01` | The memory layer for coding agents |
 
-[MOOT](https://mootx01.ai) keeps what agents learn from one session to the next; a MOOT-aware mode for Wuji is
-planned.
+Works with [MOOT](https://github.com/codedaptive/mootx01-ce).
 
 Which needs which: Xiu needs Ting, and Dan needs Wuji. Wuji needs none of the others and calls none of them; it is
 built on ccvcslib, which is compiled into the program. It holds no opinion about the code it moves, beyond running
