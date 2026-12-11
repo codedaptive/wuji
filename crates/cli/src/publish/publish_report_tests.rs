@@ -1,9 +1,3 @@
-//! publish_report: Published (pushed and not, each under push on and push off; one zone, two zones and none; no
-//! resolution and two resolved members),
-//! NothingToPublish, each with its exit, outcome, lines, owner, next and fields, pushed among them; OriginMoved as
-//! origin_moved_report's answer for the same push and folder with pushed appended (origin_moved_report_tests pins its
-//! text).
-
 use std::path::Path;
 
 use gitio::Oid;
@@ -72,6 +66,7 @@ fn published_names_the_landed_commit_and_where_it_is() {
                 &refs(),
                 &zones(&["core"]),
                 &[],
+                &[],
                 None
             ),
             Report {
@@ -109,7 +104,7 @@ fn published_of_two_zones_or_none_names_after_publish_for_each_zone() {
     ];
     for (batch, second, next) in rows {
         let origin = Oid::parse(ORIGIN).unwrap();
-        let mut report = publish_report(&PublishAnswer::Published { origin }, true, true, &refs(), &batch, &[], None);
+        let mut report = publish_report(&PublishAnswer::Published { origin }, true, true, &refs(), &batch, &[], &[], None);
         report.next = fill_next_words(&report.next, |word| shell_word_for(word, false));
         assert_eq!(
             report,
@@ -138,7 +133,7 @@ fn origin_moved_is_origin_moved_report_with_pushed_appended() {
         let mut expected = origin_moved_report(&Oid::parse(FOUND).unwrap(), push, &refs(), folder);
         expected.fields.push(pushed(was_pushed));
         assert_eq!(
-            publish_report(&moved(), was_pushed, push, &refs(), &[], &[], folder),
+            publish_report(&moved(), was_pushed, push, &refs(), &[], &[], &[], folder),
             expected,
             "push {push}, folder {folder:?}, pushed {was_pushed}"
         );
@@ -149,7 +144,7 @@ fn origin_moved_is_origin_moved_report_with_pushed_appended() {
 fn nothing_to_publish_is_done_with_pushed_false() {
     for push in [true, false] {
         assert_eq!(
-            publish_report(&PublishAnswer::NothingToPublish, false, push, &refs(), &[], &[], None),
+            publish_report(&PublishAnswer::NothingToPublish, false, push, &refs(), &[], &[], &[], None),
             Report {
                 verb: "publish".to_string(),
                 exit: ExitCode::Done,
@@ -176,6 +171,7 @@ fn published_names_each_resolved_member_in_landing_order() {
         true,
         &refs(),
         &zones(&["core", "peer"]),
+        &[],
         &resolutions,
         None,
     );
@@ -211,4 +207,75 @@ fn published_names_each_resolved_member_in_landing_order() {
             pushed(true),
         ]
     );
+}
+
+fn members(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
+    pairs.iter().map(|(zone, request)| (zone.to_string(), request.to_string())).collect()
+}
+
+#[test]
+fn published_with_request_members_moves_their_zones_in_after_publish() {
+    let rows = [
+        (
+            zones(&["core"]),
+            members(&[("docs", "task")]),
+            "the landing state, the squash refs of zones core and the request squash refs of docs/task are removed",
+            "ccwuji after-publish core --move docs --actor <name>",
+        ),
+        (
+            zones(&["core", "land"]),
+            members(&[("docs", "task")]),
+            "the landing state, the squash refs of zones core, land and the request squash refs of docs/task are \
+             removed",
+            "ccwuji after-publish core --move docs --actor <name>, then ccwuji after-publish land --actor <name>",
+        ),
+        (
+            zones(&[]),
+            members(&[("docs", "task"), ("web", "fix")]),
+            "the landing state and the request squash refs of docs/task, web/fix are removed",
+            "ccwuji after-publish --move docs --move web --actor <name>",
+        ),
+        (
+            zones(&[]),
+            members(&[("docs", "task"), ("docs", "more")]),
+            "the landing state and the request squash refs of docs/task, docs/more are removed",
+            "ccwuji after-publish --move docs --actor <name>",
+        ),
+        (
+            zones(&["core"]),
+            members(&[("core", "task")]),
+            "the landing state, the squash refs of zones core and the request squash refs of core/task are removed",
+            "ccwuji after-publish core --actor <name>",
+        ),
+        (
+            zones(&["core"]),
+            members(&[("my docs", "task")]),
+            "the landing state, the squash refs of zones core and the request squash refs of my docs/task are \
+             removed",
+            "ccwuji after-publish core --move 'my docs' --actor <name>",
+        ),
+    ];
+    for (batch, requests, second, next) in rows {
+        let origin = Oid::parse(ORIGIN).unwrap();
+        let mut report =
+            publish_report(&PublishAnswer::Published { origin }, true, true, &refs(), &batch, &requests, &[], None);
+        report.next = fill_next_words(&report.next, |word| shell_word_for(word, false));
+        assert_eq!(
+            report,
+            Report {
+                verb: "publish".to_string(),
+                exit: ExitCode::Done,
+                outcome: "published".to_string(),
+                lines: vec![
+                    "published 1111111111111111111111111111111111111111: origin's main and the local main are at it"
+                        .to_string(),
+                    second.to_string(),
+                ],
+                owner: None,
+                next: next.to_string(),
+                fields: vec![text("origin", ORIGIN), no_resolutions(), pushed(true)],
+            },
+            "zones {batch:?}, requests {requests:?}"
+        );
+    }
 }

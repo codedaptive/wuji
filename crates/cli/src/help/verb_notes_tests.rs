@@ -11,7 +11,7 @@ use crate::args::VERBS;
 #[test]
 fn squash_notes_name_the_message_its_trailers_and_the_two_misread_shapes() {
     let notes = verb_notes("squash");
-    assert_eq!(notes.len(), 4, "{notes:?}");
+    assert_eq!(notes.len(), 5, "{notes:?}");
     for token in ["--message <text>", "no trailers"] {
         assert!(notes[0].contains(token), "{token}: {}", notes[0]);
     }
@@ -25,6 +25,10 @@ fn squash_notes_name_the_message_its_trailers_and_the_two_misread_shapes() {
     assert!(notes[3].starts_with("--without <request>...: "), "{}", notes[3]);
     assert!(notes[3].contains("held back"), "{}", notes[3]);
     assert!(notes[3].matches("--without").count() > 1, "{}", notes[3]);
+    assert!(notes[4].starts_with("--only <request>: "), "{}", notes[4]);
+    for token in ["refs/wuji/request-squash/<zone>/<request>", "ccwuji withdraw <zone> --only <request>"] {
+        assert!(notes[4].contains(token), "{token}: {}", notes[4]);
+    }
 }
 
 #[test]

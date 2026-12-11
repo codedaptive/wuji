@@ -1,17 +1,27 @@
-//! The words of `ccwuji withdraw` after its globals, read into the zone whose squash it withdraws.
-
 use crate::config::Config;
 use crate::landing::known_zone;
 
-/// Exactly one word, a zone the config names. The Err is the reason: no word, a second word (named), or
-/// known_zone's reason for a word that is not one of the config's zones.
-pub fn parse_withdraw_args(rest: &[String], config: &Config) -> Result<String, String> {
-    let Some((zone, words)) = rest.split_first() else {
+pub fn parse_withdraw_args(rest: &[String], config: &Config) -> Result<(String, Option<String>), String> {
+    let mut zone: Option<&String> = None;
+    let mut request: Option<String> = None;
+    let mut words = rest.iter();
+    while let Some(word) = words.next() {
+        let value = match word.strip_prefix("--only") {
+            Some("") => Some(words.next().map(String::as_str)),
+            Some(tail) => tail.strip_prefix('=').map(Some),
+            None => None,
+        };
+        match (value, zone) {
+            (Some(_), _) if request.is_some() => return Err("--only is given twice".to_string()),
+            (Some(Some(name)), _) if !name.trim().is_empty() => request = Some(name.to_string()),
+            (Some(_), _) => return Err("--only needs a request name".to_string()),
+            (None, None) => zone = Some(word),
+            (None, Some(_)) => return Err(format!("unexpected word {word:?} after the zone")),
+        }
+    }
+    let Some(zone) = zone else {
         return Err("withdraw needs a zone".to_string());
     };
-    if let Some(extra) = words.first() {
-        return Err(format!("unexpected word {extra:?} after the zone"));
-    }
     known_zone(zone, config)?;
-    Ok(zone.clone())
+    Ok((zone.clone(), request))
 }

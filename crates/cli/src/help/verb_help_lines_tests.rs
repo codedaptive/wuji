@@ -92,7 +92,7 @@ fn squash_is_its_usage_its_line_then_its_notes_and_no_baseline() {
     assert_eq!(
         lines[..2],
         [
-            "ccwuji squash <zone> [--fix <request> | --without <request>...] [--message <text>] --actor <name> [--key <operation key>] [--json]",
+            "ccwuji squash <zone> [--fix <request> | --without <request>... | --only <request>] [--message <text>] --actor <name> [--key <operation key>] [--json]",
             "make a zone's squash",
         ]
     );
@@ -122,8 +122,8 @@ fn withdraw_is_its_usage_and_its_line() {
     assert_eq!(
         help_of("withdraw"),
         vec![
-            "ccwuji withdraw <zone> --actor <name> [--key <operation key>] [--json]",
-            "withdraw a zone's squash before it lands",
+            "ccwuji withdraw <zone> [--only <request>] --actor <name> [--key <operation key>] [--json]",
+            "withdraw a zone's squash, or one request's, before it lands",
         ]
     );
 }

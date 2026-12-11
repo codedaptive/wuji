@@ -71,7 +71,7 @@ fn missing_with_change_id_is_refused_like_plain_form_without_moving_refs() {
     let missing = "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk";
     let before = s.observe();
     let plain = s.run("would-merge", Some(missing), 3, "refused");
-    assert!(plain.lines().contains("no squash at refs/wuji/squash/* carries change ID"));
+    assert!(plain.lines().contains("no squash at refs/wuji/squash/* or refs/wuji/request-squash/*/* carries change ID"));
     let with = check(s.command("would-merge", Some(s.squash.commit.as_str()))
         .args(["--with", missing]).output().unwrap(), "would-merge", 3, "refused");
     assert_eq!(with.strings("lines"), plain.strings("lines"));

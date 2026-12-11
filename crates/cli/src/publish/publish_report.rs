@@ -1,7 +1,3 @@
-//! The report of a `ccwuji publish` that land's publish_with_push_judged_recorded answered as Checked, with `pushed`
-//! on every answer (land's: true only when this publish's push intent closed done, so the published commit is on the
-//! remote by this publish's push or an earlier one of this landing's).
-
 use std::path::Path;
 
 use gitio::Oid;
@@ -12,30 +8,14 @@ use crate::report::{next_word, ExitCode, OutValue, Report};
 
 const VERB: &str = "publish";
 
-/// `pushed` is land's PublishOutcome's; `push` is false for `ccwuji publish --no-push`. Every answer carries the field
-/// pushed (a boolean).
-/// `zones` are the published batch's zones in landing order and `resolutions` its members that landed on a resolution
-/// (change ID and resolution commit, in landing order), both read before land removed the state (empty when it was
-/// already gone).
-/// - Published: exit 0 "published", the landing state and the squash refs removed (removed_line), then a line
-///   `<change id> was landed on the resolution <commit>` for each resolution; fields origin and resolutions (a list of
-///   objects change_id and commit, empty when none). When pushed, its first line says the remote's and the local
-///   origin branch are at `origin`; otherwise it names only the local origin branch and says this publish pushed
-///   nothing to the remote. Next names `ccwuji after-publish` for each zone (after_publish_next), each zone a fill-in
-///   word.
-/// - OriginMoved: exit 3 "origin-moved", nothing published; the local origin branch and integration are on `found`,
-///   the squash kept, and `folder` (the integration folder moved onto `found`, if any) is named. Push on: someone
-///   else moved the remote's origin branch to `found`, owned by whoever pushed it. Push off: someone else moved the
-///   local origin branch to `found`, nothing was fetched, owned by whoever moved it. Next lands the squash again onto
-///   `found` with `ccwuji land <commit>`, then publishes with the same setting. Fields found, integration (also
-///   `found`) and folder (its path, or null).
-/// - NothingToPublish: exit 0 "nothing-to-publish", no landing waiting.
+#[allow(clippy::too_many_arguments)]
 pub fn publish_report(
     answer: &PublishAnswer,
     pushed: bool,
     push: bool,
     refs: &LandRefs,
     zones: &[String],
+    requests: &[(String, String)],
     resolutions: &[(String, Oid)],
     folder: Option<&Path>,
 ) -> Report {
@@ -56,13 +36,13 @@ pub fn publish_report(
                          {remote}"
                     )
                 },
-                removed_line(zones),
+                removed_line(zones, requests),
             ]
             .into_iter()
             .chain(resolutions.iter().map(|(id, commit)| format!("{id} was landed on the resolution {commit}")))
             .collect(),
             owner: None,
-            next: after_publish_next(zones),
+            next: after_publish_next(zones, requests),
             fields: vec![
                 ("origin".to_string(), OutValue::Text(origin.to_string())),
                 ("resolutions".to_string(), resolutions_list(resolutions)),
@@ -86,30 +66,50 @@ pub fn publish_report(
     }
 }
 
-/// Published's second line. A batch of one (or a state already gone) keeps the single-zone wording; a batch of more
-/// names its zones.
-fn removed_line(zones: &[String]) -> String {
-    if zones.len() > 1 {
-        format!("the landing state and the squash refs of zones {} are removed", zones.join(", "))
+fn removed_line(zones: &[String], requests: &[(String, String)]) -> String {
+    if requests.is_empty() {
+        return if zones.len() > 1 {
+            format!("the landing state and the squash refs of zones {} are removed", zones.join(", "))
+        } else {
+            "the landing state and the zone's squash ref are removed".to_string()
+        };
+    }
+    let members = requests.iter().map(|(zone, request)| format!("{zone}/{request}")).collect::<Vec<_>>().join(", ");
+    if zones.is_empty() {
+        format!("the landing state and the request squash refs of {members} are removed")
     } else {
-        "the landing state and the zone's squash ref are removed".to_string()
+        format!(
+            "the landing state, the squash refs of zones {} and the request squash refs of {members} are removed",
+            zones.join(", ")
+        )
     }
 }
 
-/// Published's next: `ccwuji after-publish` for each zone in landing order, each zone a fill-in word
-/// (report::next_word: one shell word in plain, raw in --json); with no zones read, the general form.
-fn after_publish_next(zones: &[String]) -> String {
-    if zones.is_empty() {
+fn after_publish_next(zones: &[String], requests: &[(String, String)]) -> String {
+    let mut moved: Vec<&String> = Vec::new();
+    for (zone, _) in requests {
+        if !zones.contains(zone) && !moved.contains(&zone) {
+            moved.push(zone);
+        }
+    }
+    let moves: String = moved.iter().map(|zone| format!(" --move {}", next_word(zone))).collect();
+    if zones.is_empty() && moves.is_empty() {
         return "ccwuji after-publish <zone> --actor <name> for each zone this landing published".to_string();
+    }
+    if zones.is_empty() {
+        return format!("ccwuji after-publish{moves} --actor <name>");
     }
     zones
         .iter()
-        .map(|zone| format!("ccwuji after-publish {} --actor <name>", next_word(zone)))
+        .enumerate()
+        .map(|(at, zone)| {
+            let moves = if at == 0 { moves.as_str() } else { "" };
+            format!("ccwuji after-publish {}{moves} --actor <name>", next_word(zone))
+        })
         .collect::<Vec<_>>()
         .join(", then ")
 }
 
-/// Published's resolutions field: one object of change_id and commit for each resolution, in landing order.
 fn resolutions_list(resolutions: &[(String, Oid)]) -> OutValue {
     OutValue::List(
         resolutions

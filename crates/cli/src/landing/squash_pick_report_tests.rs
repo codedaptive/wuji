@@ -30,7 +30,9 @@ fn missing_is_a_refusal_that_says_to_make_the_squash() {
             exit: ExitCode::Refused,
             outcome: "refused".to_string(),
             lines: vec![
-                "no squash at refs/wuji/squash/* carries change ID kkkkllllmmmmnnnnooooppppqqqqrrrr".to_string()
+                "no squash at refs/wuji/squash/* or refs/wuji/request-squash/*/* carries change ID \
+                 kkkkllllmmmmnnnnooooppppqqqqrrrr"
+                    .to_string()
             ],
             owner: Some("the zones' squash refs".to_string()),
             next: "make the change's squash with ccwuji squash <zone> --actor <name>, then repeat the same command"
