@@ -39,15 +39,16 @@ fn repositories_are_initialized_independently_and_removed_on_drop_or_close() {
 
 #[test]
 fn shared_child_selector_runs_the_requested_worker_with_its_environment() {
-    // Joins test_child -> this executable's ignored worker -> an independently observed marker.
     let repo = TestRepo::new().unwrap();
     let marker = repo.path.join("child-marker");
     let output = test_child("child_worker").unwrap()
         .env("WUJI_TESTKIT_CHILD_MARKER", &marker).output().unwrap();
-    assert!(output.status.success(), "stdout: {}\nstderr: {}",
-        String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "stdout: {stdout}\nstderr: {stderr}");
+    assert!(stdout.contains("test result: ok. 1 passed; 0 failed;"),
+        "worker ran no test:\nstdout: {stdout}\nstderr: {stderr}");
     assert_eq!(fs::read(marker).unwrap(), b"child-ran\n");
-    assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed"));
 }
 
 // Unix only: the shim is a #!/bin/sh script and the test reads its Unix exec bits.
