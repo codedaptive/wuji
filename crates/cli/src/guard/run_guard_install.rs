@@ -3,7 +3,7 @@
 //! `ccwuji` on PATH is not Wuji.
 //! No sibling test: it takes a real lock, runs git, the op log and land, and reads PATH, this binary's path and
 //! the file system; guard_in_place_tests, guard_installed_report_tests, guard_error_report_tests,
-//! hooks_path_report_tests (the core.hooksPath refusal), chain_report_tests (the chain refusal), with_chain_tests (the
+//! hooks_path_report_tests (the core.hooksPath refusals, relative and shared), chain_report_tests (the chain refusal), with_chain_tests (the
 //! chain in the report), install_outcome_tests (the warning on installed outcomes only,
 //! last before next), with_path_warning_tests and path's path_warning_for_tests (the warning's decision),
 //! same_build_tests, marker_in_chunks_tests, path_entries_tests and ccwuji_path_warning_tests cover its decisions.
@@ -16,6 +16,9 @@
 //! install writes the chain's hooks, a repeat is "already-installed", another chain folder or none is "installed";
 //! a foreign hook, a relative core.hooksPath and a chain that is the hooks folder are refused exit 3 with nothing
 //! written and the next naming --chain.
+//! The integration test crates/cli/tests/guard_runs/guard_shared_hooks.rs covers the shared refusal through the
+//! binary: a core.hooksPath set in the global config is refused exit 3 "shared-hooks-folder" naming the shared folder
+//! and the repository's own, with no hook and no guard.json written.
 //! The integration test crates/cli/tests/guard_runs/guard_linked_worktree.rs covers the refusal after install through
 //! the binary: with an absolute core.hooksPath, `ccwuji guard install` from one linked worktree writes the hooks there,
 //! and in a second linked worktree made afterwards git update-ref of integration is refused through the installed
@@ -53,8 +56,9 @@ use crate::shell::ShellContext;
 
 const VERB: &str = "guard";
 
-/// First, before the lock, land's check_hooks_path: a core.hooksPath git would resolve per worktree, or one git could
-/// not read, returns hooks_path_report; then, with a `chain`, land's check_chain: a chain that is the hooks folder, or
+/// First, before the lock, land's check_hooks_path: a relative core.hooksPath (git resolves it per worktree), one set
+/// in the system or global config (a hooks folder shared with other repositories), or one git could not read,
+/// returns hooks_path_report, which names the common dir's hooks folder for the shared case; then, with a `chain`, land's check_chain: a chain that is the hooks folder, or
 /// a git failure reading it, returns chain_report. Each with no lock taken, no recover run, nothing written and no
 /// PATH warning.
 /// Then, under the land lock after recover (locked_act), keyed by --key or op_key("guard-install", the common dir):
@@ -75,7 +79,7 @@ pub fn run_guard_install(context: &ShellContext, config: &Config, cwd: &Path, ch
         Err(_) => return failure_report(VERB, "git could not name the repository's common dir"),
     };
     if let Err(error) = check_hooks_path(&git) {
-        return hooks_path_report(&error);
+        return hooks_path_report(&error, &common);
     }
     if let Err(error) = chain.map_or(Ok(()), |chain| check_chain(&git, chain)) {
         return chain_report(&error);
