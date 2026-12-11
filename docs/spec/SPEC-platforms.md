@@ -112,7 +112,7 @@ The program is `ccwuji` on every platform; on Windows its file is `ccwuji.exe`, 
 | the binary install places | `~/.local/bin/ccwuji` | `%USERPROFILE%\.local\bin\ccwuji.exe` |
 | state: install's record, the tokens-saved record | `~/.local/state/ccwuji/` | `%USERPROFILE%\.local\state\ccwuji\` |
 | config: the tokens-saved record's | `~/.config/ccwuji/` | `%USERPROFILE%\.config\ccwuji\` |
-| a harness's skill | `~/.claude/skills/ccwuji/SKILL.md`, and the same under `.agents` and `.cursor` | `%USERPROFILE%\.claude\skills\ccwuji\SKILL.md`, and the same under `.agents` and `.cursor` |
+| a harness's skill | `~/.claude/skills/ccwuji/SKILL.md`, and the same under `.agents` and `.grok` | `%USERPROFILE%\.claude\skills\ccwuji\SKILL.md`, and the same under `.agents` and `.grok` |
 
 - **Placement** copies the running binary to `<home>\.local\bin\ccwuji.exe` through a temporary file beside it, as
   on Unix. No file mode is set: Windows starts a program by its extension.

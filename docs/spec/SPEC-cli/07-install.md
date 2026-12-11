@@ -34,8 +34,13 @@ moves no ref (as guard-hook, 01 "Folder context"). It runs from any directory.
    repository's config
    (`<git-common-dir>/wuji/config.json`, 01 "Config") and its op log stay in that repository.
 3. **Harness wiring** is offered, never required: the bare binary works alone.
-   - The harnesses are claude, codex and cursor. One is detected when its folder (`.claude`, `.codex`, `.cursor`)
-     is in HOME.
+   - The harnesses are claude, codex and grok (ADR 0100; accepted, and built once the stop on new work lifts). One
+     is detected when its folder (`.claude`, `.codex`, `.grok`) is in HOME.
+   - grok is Grok Build: its CLI (`grok`) and its desktop app both read `~/.grok`, so one skill file serves both.
+     Install writes only that file there: no MCP entry (Wuji has none), slash command or trusted folder.
+   - cursor is not a harness: `--target cursor` is an unknown name (exit 2), and install never writes `.cursor`.
+     A skill file an earlier install put under `.cursor` stays in install's record, and uninstall removes it as
+     it removes every recorded item.
    - `--target` is a comma list of detected harnesses. A name not detected is refused (exit 3) and an unknown name
      is a usage error (exit 2), both before anything is written.
    - By default, install offers an interactive picker of the detected harnesses when stdin and stdout are a
@@ -49,7 +54,7 @@ moves no ref (as guard-hook, 01 "Folder context"). It runs from any directory.
    |---|---|---|
    | claude | `~/.claude/skills/ccwuji/SKILL.md` | `<project>/.claude/skills/ccwuji/SKILL.md` |
    | codex | `~/.agents/skills/ccwuji/SKILL.md` | `<project>/.agents/skills/ccwuji/SKILL.md` |
-   | cursor | `~/.cursor/skills/ccwuji/SKILL.md` | `<project>/.cursor/skills/ccwuji/SKILL.md` |
+   | grok | `~/.grok/skills/ccwuji/SKILL.md` | `<project>/.grok/skills/ccwuji/SKILL.md` |
 
    `<project>` is the git toplevel holding the current directory (gitio), or the current directory outside a
    repository. A skill file already there is replaced only when install's record lists it or its text is the same;
@@ -126,5 +131,6 @@ files and the folders it created. Wuji has no MCP entries.
   test may hand the program it runs the real PATH after its own folders, so git is found.
 
 ## Done
-WO-cli-install has landed, and Orc has run `ccwuji install -y` on this Mac and reported to creator. Orc installs from
+WO-cli-install has landed, and Orc has run `ccwuji install -y` on this Mac and reported to creator. For grok
+(ADR 0100), the report also says whether Grok Build's CLI and its desktop app each list the ccwuji skill. Orc installs from
 the build make produces; a `--release` build needs Bob's word.
