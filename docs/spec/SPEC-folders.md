@@ -126,7 +126,7 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   it stands (SPEC-gitio "An untracked file the move would write as it is", ADR 0067), so MoveRefused names only the
   paths still in the way. A save, join or resolve that finishes a pending move goes through over such a file, and
   so do a zone folder's move after a publish and a fill.
-- `receipts`, an eighth argument (ADR 0089): the caller's receipts matcher, as remove_set_aside's is ("Joined"
+- `receipts`, an argument after `index_tree` (ADR 0089): the caller's receipts matcher, as remove_set_aside's is ("Joined"
   below), passed to gitio's folder_move unchanged. An untracked file in the way whose path it matches is
   overwritten by `new`'s version (SPEC-gitio "An untracked receipt in the way is overwritten"), so a request
   folder whose paths leave out the receipts' folder still moves when its tool wrote a receipt there. A fill moves
@@ -141,7 +141,8 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   takes no op and no lock, as before. No new oplog entry point is needed.
 - `index_tree: Option<&Oid>`, a seventh argument, for the move after a resolve, where the resolved files
   differ from an index still at the old tip and git refuses. Some(t): after the checks above, the plain folder_move(old, new)
-  first; only when git refuses it, gitio set_index(folder, t), then folder_move(t, new) (set_index after a
+  first; only when git refuses it, gitio set_index(folder, t), then folder_move(t, new), each folder_move with the
+  caller's `receipts` (set_index after a
   completed move would put the index back to t under files already at `new`, and git refuses). None: as above. A
   repeat at any point finishes once: an index already at `new` makes the plain move a no-op, and a kill after
   set_index is finished by the plain move or the fallback. A local edit on a path the zone changed is refused both

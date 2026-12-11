@@ -20,6 +20,16 @@ order). `--json` in a request folder adds `base` (the record's base: the commit 
 `partner_moved` (a partner's side, read as join reads it (SPEC-join WO-join-6), is not the tip recorded; for a zone
 partner that is its zone's tip, as before), after `gaps` and before `savings`. The plain lines are unchanged, and
 so are attempt folders.
+- **What the snapshot leaves out** (ADR 0092). Some changed or untracked paths lie under a folder the snapshot
+  leaves out at any depth: `target`, `node_modules`, `.build`, and the config's `build_dirs`. snapshot's
+  left_out_by_folder (SPEC-snapshot WO-snapshot-1) finds them from the status paths. When there are any, these
+  lines change:
+  - After the changed line, a new line: `left out of the snapshot by rule, never saved: <paths>`, in path order.
+  - The saved line reads `everything else is saved` in place of `everything is saved`. Its unsaved form, `there
+    is work not yet saved`, is unchanged.
+  - The paths stay in the changed line, since git sees them. JSON adds `left_out` [paths], empty when none.
+  - `next:` is chosen as before. These paths never count as unsaved work, since a save cannot keep them.
+  This holds in request and attempt folders. Without such a path, every line is as before.
 `next:` is chosen in this order: join (stalled folder move; undo when the stalled move is an undo's; absorb when it
 is an absorb's, ADR 0049; save when it is a keep's, ADR 0073), resolve
 (paused join), save (unsaved work), "make your change, then ccwuji save" (no work yet: the branch tip is the record's
@@ -79,7 +89,9 @@ kept.
 - `ccwuji join` saves by the same rule. A path it refuses refuses the join, exit 3, nothing moved, with the same
   lines and next steps; join has no `--path`, so its next names `ccwuji save "<sentence>" --path <path>`.
 - Nothing changed: exit 0, says so. Files the cap refused are listed with the cap, exit 0.
-- `next: ccwuji join`.
+- `next: ccwuji join` in a request folder, with the commit line naming `the request's branch`. In an attempt
+  folder, where join and resolve are refused (03), the commit line names `the try branch`, and the next is the one
+  `ccwuji status` gives in that folder after the save, read under the save's lock (as built in cli 0.9.4).
 - The derived op key is the verb and the folder, with no moves.
 
 Hooks: the save commit is made through gitio commit_with_hooks (SPEC-gitio "Commit hooks"), which runs pre-commit and commit-msg first; a refusal is exit 3, no commit, no branch move, no save op, the index as it was; the safety snapshot taken before it stands, the hook's output shown (01 "Output"). Test: one refusing pre-commit, one refusing commit-msg.

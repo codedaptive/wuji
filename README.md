@@ -6,7 +6,8 @@
 
 ### Version control built for teams of AI coding agents. Plain git underneath.
 
-[code-chi.ai/wuji](https://code-chi.ai/wuji) · [Get it](#1-get-it) · [First success in five minutes](#2-first-success-in-five-minutes-on-your-own-repository) ·
+[code-chi.ai/wuji](https://code-chi.ai/wuji) · [First run](#first-run-in-two-minutes) ·
+[What it needs and touches](#what-it-needs-and-what-it-touches) · [Get it](#1-get-it) · [First success in five minutes](#2-first-success-in-five-minutes-on-your-own-repository) ·
 [When it fails](#3-when-it-fails) · [What we measured](#4-why-try-it-what-we-measured) ·
 [MOOT](#wuji-and-moot-remembering-across-runs) · [Contributing](#5-contributing) · [Features](#features-in-depth) ·
 [Commands](#commands) · [Many repositories](#using-wuji-across-many-repositories) ·
@@ -29,17 +30,65 @@ types a git write command.
 worktree, every save is a git commit, and every git tool, forge and CI system keeps working. Wuji runs `git` as a
 program and keeps no store of its own: a person can read everything it writes with plain git.
 
-**It saves your agents reading.** On the agent teams that build it, `ccwuji would-merge` says whether a change
-merges in 59 tokens, where the `git log -p` it replaces runs to 5,579 (the median of 480 answers). See
-[what we measured](#4-why-try-it-what-we-measured).
+**It saves your agents reading.** On the agent teams that build it, `ccwuji rereview` showed what changed since
+a review in 444 tokens, where the `git diff` it stands in for ran to 7,625 (the median of 251 answers). See
+[what we measured](#4-why-try-it-what-we-measured), and what it does not save.
 
 [![release](https://img.shields.io/github/v/tag/codedaptive/wuji?label=release&color=success)](https://github.com/codedaptive/wuji/tags)
 ![platforms](https://img.shields.io/badge/platforms-macOS%20·%20Linux%20·%20Windows-blue)
 ![license](https://img.shields.io/badge/license-MIT-success)
 
+## First run, in two minutes
+
+Install, then run the example harness: two agents on a repository it makes in a new temporary folder. It touches
+nothing else.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/codedaptive/wuji/main/install.sh | sh
+curl -fsSLO https://raw.githubusercontent.com/codedaptive/wuji/main/docs/examples/two-agents.sh
+sh two-agents.sh
+```
+
+Both agents change the same line of `src/app.txt`. The end of the output, from Wuji 0.9.4 on macOS (your folder
+and commit IDs differ):
+
+```console
+conflicted: commit d2df261018935fbb5026f864ecda8f490474040a did not apply; the snapshot ref moved as the work was saved first; no other ref moved and the folder stays at the request tip
+  src/app.txt
+ccwuji resolve writes both sides into these files with markers; fix them, then run ccwuji resolve again
+next: ccwuji resolve
+...
+joined: refs/heads/zone/app moved forward from 519a45975f9b529c57caf1e4f9cade1854e47d4c to e7693273cdb1f3918724db8e3c33226627f9b8e0
+...
+change xqzpzoxoupmtumtzryuylwzrvyutsmkv (commit 22964ede0476a8195b30fd6eb9d7ee707e4f2c0a) merges cleanly into integration
+no ref moved and no commit was written
+...
+published 22964ede0476a8195b30fd6eb9d7ee707e4f2c0a: origin's main and the local main are at it
+...
+22964ed app: 2 requests
+a9b2156 start
+```
+
+The second agent's conflict was written into its own folder, fixed there, and both requests reached `main` as one
+commit. To remove it all: delete the folder named on the first line of the output (`working in ...`), then
+`curl -fsSL https://raw.githubusercontent.com/codedaptive/wuji/main/install.sh | sh -s -- --uninstall`.
+[Getting started](#getting-started) runs the same cycle on a copy of your own repository, one step at a time.
+
+## What it needs and what it touches
+
+| | |
+|---|---|
+| **Tested on** | macOS: for 0.9.4, all 3,878 unit tests and the acceptance run (`make accept`) pass. Linux and Windows (arm64 and x86-64): each release is built and started there, and `install.sh` is checked on Linux; the test suites are not yet run there |
+| **Needs** | `git` 2.46 or newer on the path, with `user.name` and `user.email` set. Nothing else: no service, no daemon, no account |
+| **Writes, in a repository** | Its state in the git folder (`.git/wuji/`), its branches (`zone/`, `req/`, `try/`) and hidden refs (`refs/wuji/`), the folders you ask it to make, and ordinary commits. The guard, if you install it, adds two hooks. [The full list, and how to remove each](#using-wuji-on-a-repository-you-care-about) |
+| **Writes, outside** | The program where you install it (`install.sh`: `~/.ccwuji` and a link in `~/.local/bin`), a folder of empty lock files in the system's temporary folder (`ccvcslib-git-slots-<user id>`), and, only when `CODETEAM_SESSION` is set, a tokens-saved record (`~/.local/state/ccwuji/savings.jsonl`) |
+| **Network** | None of its own: it links no network library and sends no telemetry. git fetches from and pushes to the one remote you configure, in `publish`, `publish-hotfix` and `backup` only |
+| **Records it keeps** | An operation log of every branch it moves (`.git/wuji/oplog.jsonl`), readable with `ccwuji log` or any text tool |
+| **Not yet** | Commits Wuji writes are unsigned whatever `commit.gpgsign` says, so a remote that accepts only signed commits refuses its publish |
+
 > **Before you install the guard:** run `git config --show-origin core.hooksPath`. If it names a folder from your
 > global git config, give the repository its own hooks folder first (see [Many repositories](#using-wuji-across-many-repositories)),
-> or the guard's hooks would run in every repository that shares that folder. Wuji needs git 2.46 or later.
+> or the guard's hooks would run in every repository that shares that folder.
 
 ## What it adds for agents
 
@@ -284,9 +333,20 @@ commit, on the bare copy too (`git -C ../wuji-trial-origin.git log --oneline -1 
 request it carries, and plain git reads all of it. That commit is the squash commit, the one `squash` printed:
 `land` put it on `integration` as it is, since nothing else had landed. When another landing has moved
 `integration` first, `land` adds a landing commit on top, a merge named `land <change ID> (<zone>)`, and `main`
-takes both. Read it with `git log` or `git show`: Wuji moved the `main`
-branch, not the files of `wuji-trial`, which has `main` checked out, so `git status` there shows your new file as a
-staged deletion.
+takes both. Read it with `git log` or `git show`.
+
+Nothing is lost if `git status` in `wuji-trial` now shows your new file as a staged deletion. Wuji moved the
+`main` branch and, on purpose, not the files of `wuji-trial`, which has `main` checked out: it never writes over a
+checkout someone may be working in. `git status` compares those old files with the moved branch. To bring them up
+to `main`, in this trial clone, which holds no edits of yours:
+
+```bash
+git restore --source=HEAD --staged --worktree -- :/    # git status then shows nothing to commit
+```
+
+That command replaces the checked-out files with `main`'s, so in a clone of your own run it only when `git status`
+showed nothing else. A harness avoids the question by keeping its own clone off the branches Wuji moves
+(`git switch --detach`).
 
 That is the whole cycle: the harness makes a folder per request, the agent runs `status`, `save` and `join` inside
 it, and the harness squashes, checks, lands and publishes. In a team, each zone covers the paths one group of
@@ -323,7 +383,7 @@ fix. These are the ones a newcomer meets, as 0.9.4 prints them:
 | `refs/heads/integration does not exist` (from `would-merge`) | 3 | The integration branch is missing: `git branch integration main`, then repeat |
 | `git could not read the integration branch integration` (from `land`) | 5 | The same missing branch, as `land` reports it in 0.9.4: `git branch integration main`, then repeat |
 | `no evidence rule is set` | 3 | `ccwuji init` ran without a rule. Run it again with the same values and `--require-none --replace`, or name the checks with `--require-land` and `--require-publish` |
-| `free disk <n> bytes is under the floor of <n> bytes` | 3 | Wuji makes no folder with less than 10 GB free. Free space, or set another floor with `--floor-bytes <n>` on `ccwuji init ... --replace` |
+| `free disk <n> bytes is under the floor of <n> bytes` | 3 | Wuji makes no folder with less than 10 GB free, so that a team of agents each making folders and builds cannot fill the disk halfway through a run. The floor is per repository: set it with `--floor-bytes <n>` on `ccwuji init ... --replace` (`--floor-bytes 2000000000` for 2 GB), or free space |
 | `the lock <path> is held by pid <n> on <host> ...` | 4 | Another ccwuji is working in this repository. Repeat the same command when it ends |
 | `someone else moved origin's main to <commit>; nothing was published` | 3 | Someone pushed to the remote first. Land the squash again, then publish: `next:` gives both commands |
 | `only Wuji moves refs/heads/main` (from git) | | The guard refused a direct move. Bring work in with `ccwuji join`, or land it |
@@ -333,18 +393,23 @@ Add `--json` to any command for the same answer as one JSON object: `outcome`, `
 
 ### 4. Why try it: what we measured
 
-- **Your agents read less.** Wuji runs on Codedaptive's agent teams, the teams that build the Code Chi tools. From
-  8 to 10 December 2026, `ccwuji would-merge` said whether a change would merge in 59 tokens (the median of 480
-  answers), where the `git log -p` it stands in for ran to 5,579 tokens; over all 480, that is 99.6% less to
-  read. `ccwuji rereview` showed what changed since a review in 444 tokens (median of 251 answers), where the
-  `git diff` it stands in for ran to 7,625. Source: ccwuji's own record of each answer, which counts the answer
-  and the git output it replaces at four characters to a token; `--json` carries both counts, in characters, as
-  `savings`.
-- **Nothing is lost, and nothing happens twice.** `make accept` kills ccwuji with signal 9 at five points in the
-  middle of a ref move: a join before its move and after it, a land before and after, and a publish between its
-  push and its local move. After each kill, running the same command again finished the work exactly once,
-  `git fsck` was clean, and no lock or unfinished operation was left behind. Its report for 0.9.4 (commit
-  `a11382b9`) is PASS.
+- **Your agents read less, where they would read a diff.** Wuji runs on Codedaptive's agent teams, the teams that
+  build the Code Chi tools. From 8 to 10 December 2026, `ccwuji rereview` showed what changed since a review in
+  444 tokens (the median of 251 answers), where the `git diff` it stands in for ran to 7,625. Source: ccwuji's own
+  record of each answer, which counts the answer and the git output it replaces at four characters to a token;
+  `--json` carries both counts, in characters, as `savings`.
+- **Where it does not save reading.** `ccwuji would-merge` answered in 59 tokens (median of 480). The cheapest git
+  check, `git merge-tree --write-tree --name-only <integration> <commit>`, answers the same question in fewer: a tree ID, about
+  10 tokens, on a clean merge, and the tree ID, the conflicted paths and git's messages, about 35 tokens for one
+  conflicted file, when it does not. `would-merge` spends its extra tokens naming the change, saying that no ref
+  moved, and giving the next command. (Its record compares it with `git log -p`, which is what our agents read
+  before; that is not the efficient check, so we no longer quote that figure.)
+- **What we tested about kills.** `make accept` kills ccwuji with signal 9 at five points in the middle of a ref
+  move: a join before its move and after it, a land before and after, and a publish between its push and its local
+  move. At each of those five points, running the same command again finished the work exactly once, `git fsck` was
+  clean, and no lock or unfinished operation was left behind. Its report for 0.9.4 (commit `a11382b9`) is PASS.
+  Kills at other points are covered by the operation log's design ([below](#the-operation-log-undo-and-restore)),
+  not by that test.
 - **It is tested.** In a fresh clone of 0.9.4 on macOS, `make test` runs 3,878 unit tests, and all pass.
 
 #### Wuji and MOOT: remembering across runs
@@ -477,6 +542,20 @@ move, and refuses moves of the main and integration branches as before.
 | Put a change on the main branch | `git merge`, test, `git push`, and hope nobody else pushed | `ccwuji land`, then `ccwuji publish` |
 | Stop anyone pushing to the main branch by mistake | Server rules, or hooks written by hand | `ccwuji guard install` |
 | Find the change that broke a test | `git bisect` over every commit | `ccwuji bisect`, over landings |
+
+## Beside pull requests and CI
+
+Wuji opens no pull requests and runs no CI. It keeps agents apart and decides nothing about what may land, so it
+fits in front of the review and CI you have:
+
+| Your flow | How Wuji fits |
+|---|---|
+| `main` takes changes only through reviewed pull requests | Give Wuji a branch of its own as its origin (`ccwuji init ... --origin agents`). `ccwuji publish` pushes to `agents`; open a pull request from `agents` into `main` as for any branch, and your CI and reviewers run on it as usual |
+| CI runs on every push to a branch | Point it at the branch Wuji publishes to. Between `ccwuji land` and `ccwuji publish`, the landed change sits on the local `integration` branch: run your test command there, then publish when it passes or `ccwuji back-out` when it fails, as `land`'s `next:` line says |
+| `main` requires signed commits | Not yet: Wuji's commits are unsigned. Publish to a branch that does not require signing, and merge the pull request from it with a merge your forge signs |
+
+A person reviewing one of Wuji's commits reads it as any other: its message names the zone and how many requests
+it carries, and its `Wuji-` trailers name the change, the zone and the zone tip it squashes.
 
 ## Features in depth
 
@@ -623,7 +702,8 @@ next: nothing to do
 Every move also names the value it expects to replace, so two agents that race for the same branch cannot
 overwrite each other: one moves it, and the other is refused and nothing moves. Every operation is recorded in the
 operation log under an operation key, which `ccwuji log` prints and `ccwuji log --key <operation key>` filters by.
-In 0.9.4 only `ccwuji restore` records a key you pass with `--key`; the other verbs record a key of their own.
+In 0.9.4 two verbs record a key you pass with `--key`: `ccwuji restore`, and `ccwuji commit-files` in a zone
+folder. The other verbs record keys of their own, and use yours only to name who holds the lock.
 
 ### The guard
 
@@ -777,15 +857,15 @@ plain git repository.
 - **Not a harness.** It starts no agents, assigns no work and sends no messages. The caller does that.
 - **Not a test runner or a reviewer.** It does not decide what may land. The caller decides, and Wuji moves the
   commits. (`ccwuji bisect` runs the test command you hand it.)
-- **Not a hosting or pull-request tool.** The only network use is git's own fetch, push and ls-remote against the
+- **Not a hosting or pull-request tool** ([how it sits beside them](#beside-pull-requests-and-ci)). The only network use is git's own fetch, push and ls-remote against the
   one remote you configure.
 - **Not a security boundary.** The guard stops accidental moves of the protected branches, not someone who sets
   out to work around it. See [`SECURITY.md`](SECURITY.md).
 
 ## Part of Code Chi, works with MOOT
 
-Wuji is one of the [Code Chi](https://code-chi.ai) tools for teams of coding agents. Each works alone, and they are
-built to be used together. Wuji works beside [MOOT](https://mootx01.ai), the memory layer for coding agents: MOOT keeps what your agents learn from one session to the next. A MOOT-aware mode, in which Wuji files its collisions, conflicts and recoveries in MOOT so a team can see its trends, is coming.
+Wuji is one of the [Code Chi](https://code-chi.ai) tools for teams of coding agents. Each installs and runs without
+the others. Code Chi Dan is the one that puts them together: on a Dan team, every change goes through four of them. Wuji works beside [MOOT](https://mootx01.ai), the memory layer for coding agents: MOOT keeps what your agents learn from one session to the next. A MOOT-aware mode, in which Wuji files its collisions, conflicts and recoveries in MOOT so a team can see its trends, is coming.
 
 | Tool | Program | Its job |
 |---|---|---|

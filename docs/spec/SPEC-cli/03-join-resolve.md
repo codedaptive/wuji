@@ -98,7 +98,7 @@
   Otherwise the cli takes a snapshot, passes its tree to join
   resolve, and reports as join does (Rebased, or Conflicted again on a later commit).
 - Rebased from a resolve carries `folder_tree`: the cli calls folders move_folder(old, new, saved = true
-  from the snapshot just taken, index_tree = folder_tree). After a kill, item 3's detector reads folder_tree from
+  from the snapshot just taken, index_tree = folder_tree, receipts = the config's, 01). After a kill, item 3's detector reads folder_tree from
   the join op's `values` and passes it the same way.
 - The move refused over an edit outside the resolved files (a path the zone changed): exit 3, the paths and the
   snapshot ref that holds them, `next: put those files back to the folder's version, then ccwuji join`.

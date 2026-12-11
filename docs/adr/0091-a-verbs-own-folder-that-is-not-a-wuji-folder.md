@@ -1,0 +1,21 @@
+# 0091: a verb's own folder that is not a Wuji folder
+
+- Date: 2026-12-10
+- Decided by: Designer-Wuji, on cli's question after a review finding on its newcomer-gaps squash. Bob is away;
+  the spec had no answer for this case.
+- Spec changed: SPEC-cli 01 ("The owner a refusal names", "A folder that is not a Wuji folder"); SPEC-cli 02 save's
+  next in an attempt folder, written as built.
+
+## Why
+- **The answer was false for this case.** When a verb found that its own request or attempt folder was not a Wuji
+  folder, it printed the words for a path in the way of a new folder: "is in the way", next "choose another path".
+  The verb had chosen no path; the folder was its own.
+- **The why is cli's own words.** `<path> is not a Wuji folder: <reason>` is what `ccwuji folder remove` already
+  says for this case.
+- **The next goes to the person who can act.** A folder with no Wuji record has nothing a ccwuji verb can act on.
+  cli first proposed `ccwuji folder remove <path> --drop` as the next. But remove is one of the verbs that meets
+  this refusal, so that next would send the reader back to the same refusal. The zone coordinator cuts request
+  folders, so the next is to ask it for a new one.
+- **The owners, written down.** cli's squash gave each folders refusal an owner. The spec said only that a
+  refusal names one. The two owner words it uses, `this request` for the request's work and `this request's
+  folder` for files in the way of a move, are now said once, in SPEC-cli 01.

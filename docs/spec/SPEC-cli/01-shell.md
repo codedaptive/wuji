@@ -149,6 +149,23 @@
   and the report's other lines name paths as they are.
 - `--json`: one object {verb, ok, outcome, next, ...} with full commit ids and change IDs; nothing else on stdout.
 - A refusal says why, who owns the thing, and what to do (`next:`), in both forms.
+- **The owner a refusal names** (as built in cli 0.9.4, and ADR 0091 for an own folder):
+  - `this request`: a refusal about the request's own work or record, such as absorb's, join resolve's, and a
+    request not joined.
+  - `this request's folder`: a move refused because files in the folder are in the way (join's, resolve's and
+    keep's MoveRefused). The fix is in the folder's files, so the folder is named.
+  - For the folders refusals: `the zone's coordinator` for a missing zone branch or a zone's standing folder;
+    `whoever runs this machine` for disk under the floor; `the agent working in <path>` for a branch checked out
+    in another folder; none for every other variant. NotAFolder is below.
+- **A folder that is not a Wuji folder** (ADR 0091). NotAFolder means the path has no worktree, no Wuji record or
+  no branch, or its HEAD is on another branch. What the refusal says depends on whose folder it is:
+  - **The verb's own folder.** That is the request or attempt folder an agent verb runs in, the folder a folder
+    verb acts on (remove, keep, drop, release), or a folder join, resolve or undo moves. The why is `<path> is not
+    a Wuji folder: <reason>`, the owner is `this request`, and the next is `ask the zone coordinator for a new
+    request folder`. No ccwuji verb can act on a folder with no Wuji record. `ccwuji folder remove --drop` meets
+    the same refusal, so a next that names it would send the reader back to the same refusal.
+  - **A path in the way of a verb that makes a folder.** The why and next stay as they are (`is in the way`,
+    next: choose another path), and the owner is `whoever put <path> there`.
 - A commit hook's refusal (gitio's `HookedCommitRefusal`: save, the save `ccwuji join` makes, squash, commit-files) is
   exit 3. The text names the hook, its exit code and what did not move, then gives one `output: <line>` per line the
   hook wrote. `--json` adds `hook` (`pre-commit` or `commit-msg`), `code` (the hook's exit code, or 128 plus the
@@ -168,19 +185,21 @@
 | 5 | failure: git or the disk failed; repeat is safe. Nothing half-done is left, except that git failing inside the op log may leave an op's intent open, which the repeat's recover finishes or rolls back (SPEC-oplog) |
 
 ## Operation key
-- `--key` is passed to oplog as the op key. Without it the cli derives one from the verb, the folder and the
-  values it is about to move (ref, old, new), so a plain repeat of the same command is the same operation.
-  Its form is `<verb>-<16 hex of FNV-1a 64>` over those values.
-- save is the exception: its key (given or derived) names the lock holder and is reported, and is not passed
-  to oplog. oplog finds a repeat by key alone, so a key per folder would make every later save answer already-done
-  with its work unsaved; save is repeat-safe (a folder equal to HEAD writes nothing).
-- The landing verbs (06: squash, land, back-out, publish, publish-hotfix, after-publish, bisect, backup,
-  restore-backup) and
-  `ccwuji guard install` are exceptions too, as save is: land's calls take no key and draw their own op
-  id, so the key names the lock holder and is reported only. Repeat safety is land's own, never the key: squash
-  Same, land Landed, back-out NothingToBackOut, publish by its push intent, after-publish Current for a
-  zone already on origin, guard install by its installed check. The read-only verbs (would-merge, rereview,
-  guard status, guard-hook) write no op.
+As built in 0.9.4 (ADR 0092 records the change from the earlier text):
+- `--key` names the lock's holder in every verb that takes a lock. Without it the cli
+  derives one from the verb, the folder and the values it is about to move (ref, old, new), of the form
+  `<verb>-<16 hex of FNV-1a 64>` over those values.
+- Two verbs also record it as the op's key, where `ccwuji log --key` finds it: `ccwuji restore`, and
+  `ccwuji commit-files` in a zone folder (its zone commit op). For restore, the key is also its repeat safety: a
+  done record with the key gives the moves of a repeat.
+- Every other verb's ops carry keys built by the crate that writes them (folders, join, snapshot, land, evidence),
+  and one verb may write several ops. undo's op key is `undo:<op id>`, its repeat safety. need writes no op.
+- Repeat safety is never `--key`'s, except restore's: save is repeat-safe because a folder equal to HEAD writes
+  nothing; squash answers Same, land Landed, back-out NothingToBackOut, publish by its push intent, after-publish
+  Current for a zone already on origin, guard install by its installed check. The read-only verbs (would-merge,
+  rereview, guard status, guard-hook) write no op.
+- Help says no more than this: a usage line shows `[--key <operation key>]`, and nothing says the key is recorded
+  by any verb but these two.
 
 ## The tokens-saved record (WO-cli-savings-session)
 - A verb that replaces git output an agent would otherwise read appends one line to `savings.jsonl`, counted against

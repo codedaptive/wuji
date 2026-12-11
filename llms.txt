@@ -64,9 +64,13 @@ to a first landed change.
      ccwuji folder remove ../first --actor you
      ccwuji after-publish trial --actor you   # next: nothing to do
      git log --oneline -2 main         # one new commit: trial: 1 requests
-   Every command exits 0. Read main with git log or git show: wuji-trial has
-   main checked out, and Wuji moves the branch, not that folder's files, so
-   git status there shows the new file as a staged deletion. Delete wuji-try
+   Every command exits 0. Read main with git log or git show. Nothing is
+   lost if git status in wuji-trial shows the new file as a staged deletion:
+   Wuji moves the branch, on purpose not the files of a folder that has it
+   checked out. In the trial clone (no edits of yours),
+   git restore --source=HEAD --staged --worktree -- :/ brings the files up
+   to main; it replaces checked-out files, so elsewhere run it only when
+   git status showed nothing else. Delete wuji-try
    when done (a folder of empty files, ccvcslib-git-slots-<user id>, stays in
    the system's temporary folder); the copied repository is unchanged.
 3. When it fails: every refusal ends with `next:`, and most name who owns
@@ -90,8 +94,10 @@ to a first landed change.
      not read the integration branch integration` (land, 5):
      git branch integration main, then repeat
    - `no evidence rule is set` (3): ccwuji init <same values> --require-none --replace
-   - `free disk <n> bytes is under the floor of <n> bytes` (3): free space,
-     or --floor-bytes <n> on ccwuji init ... --replace (default 10 GB)
+   - `free disk <n> bytes is under the floor of <n> bytes` (3): the floor
+     (default 10 GB) keeps agents making folders and builds from filling the
+     disk mid-run; free space, or set it per repository with
+     --floor-bytes <n> on ccwuji init ... --replace
    - `the lock <path> is held by pid <n> ...` (4): repeat when it ends
    - `someone else moved origin's main to <commit>` (3): land again, then publish
    - `git 2.45.2 found; ccwuji needs git 2.46 or newer` (3) or `git could
@@ -100,14 +106,16 @@ to a first landed change.
      user.name and user.email, then repeat
    The full table: README.md, "3. When it fails".
 4. Why try it, measured: on Codedaptive's agent teams, 8 to 10 December 2026,
-   ccwuji would-merge answered in 59 tokens where the git log -p it
-   replaces ran to 5,579 (median of 480 answers; 99.6% less over all 480);
-   ccwuji rereview in 444 against 7,625 for git diff (median of 251).
-   Source: ccwuji's own record of each answer, four characters to a token
-   (`--json` carries both counts as `savings`). `make accept` kills ccwuji
-   at five points inside join, land and publish; each time the repeat
-   finished the work once, git fsck clean, no lock or open intent left:
-   PASS at 0.9.4. `make test`: 3,878 unit tests pass in a fresh clone on
+   ccwuji rereview answered in 444 tokens against 7,625 for the git diff it
+   replaces (median of 251 answers). Source: ccwuji's own record of each
+   answer, four characters to a token (`--json` carries both counts as
+   `savings`). Where it does not save: ccwuji would-merge answers in 59
+   tokens (median of 480); git merge-tree --write-tree --name-only answers
+   the same yes/no in about 10 (clean) or about 35 (one conflicted file).
+   Tested about kills: `make accept` kills ccwuji at five points inside
+   join, land and publish; at each, the repeat finished the work once,
+   git fsck clean, no lock or open intent left: PASS at 0.9.4. Other kill
+   points rest on the operation log's design, not on that test. `make test`: 3,878 unit tests pass in a fresh clone on
    macOS.
    Wuji and MOOT (https://mootx01.ai): MOOT keeps what agents learn from
    one session to the next. The teams that build Wuji run it beside MOOT, and
@@ -194,7 +202,7 @@ Landing verbs, with `--actor <name>`:
 
 Read only, no `--actor` needed:
 
-- `ccwuji log [--ref <full ref name>] [--actor <name>] [--key <operation key>]`: in 0.9.4 only `ccwuji restore` records a key passed with `--key`; the other verbs record their own
+- `ccwuji log [--ref <full ref name>] [--actor <name>] [--key <operation key>]`: in 0.9.4 `ccwuji restore`, and `ccwuji commit-files` in a zone folder, record a key passed with `--key`; the other verbs record their own
 - `ccwuji stats [--zone <zone>]`: per zone, requests made and the paths they needed from outside their own
 
 Run by git's hooks, never by hand:
@@ -261,7 +269,7 @@ ccvcslib. The suite, each with its repository:
 - ccvcslib, the git library: https://github.com/codedaptive/ccvcslib
 - MOOT (`mootx01`), the memory layer for coding agents: https://github.com/codedaptive/mootx01-ce
 
-Each works alone. Wuji needs none of them and calls none of them.
+Each installs and runs without the others; Code Chi Dan puts them together, and on a Dan team every change goes through four of them. Wuji needs none of them and calls none of them.
 
 ## What Wuji is not
 

@@ -26,3 +26,10 @@
   matchers already are. cli passes it to every folder move. A repository with no `receipts` set sees no change.
 - **When.** In 0.9.5, as a hotfix. Until it ships, deleting the one receipt file in the request folder and repeating
   the save unblocks it.
+- **Corrected the same day, after review.**
+  - move_folder's `receipts` is named as the argument after `index_tree`, not by a count.
+  - Every folder move the spec writes out now passes the receipts: the resolve fallback (SPEC-folders), resolve's
+    move (SPEC-cli 03), and the zone folders' move after a publish (SPEC-cli 06).
+  - SPEC-gitio's step 2 refuses only when there is no candidate of either kind, as the receipts bullet needs.
+  - SPEC-gitio-3's folder_move row says a refusal can leave a deleted receipt deleted.
+  - The form without `receipts` stays only until every caller passes them, so each lane can land on its own.

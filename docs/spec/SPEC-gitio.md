@@ -50,7 +50,8 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
      top, which q8 `working_copy_root` gives: q57 takes only a top, and the folder may be a subfolder of it); and
      the candidates, the paths where F differs from `old` (q2) that are absent from `old` and from I and whose
      entry in F, its blob id and its kind (q46: a file, an executable file, a link), equals `new`'s.
-  2. No candidate: Refused as q62 answered, less the paths below, nothing changed.
+  2. No candidate of either kind (this one, or a receipt candidate below): Refused as q62 answered, less the
+     paths below, nothing changed.
   3. Otherwise gitio sets the index to I with the candidates laid on it from F (tree_with_paths_answered(I, F,
      candidates), q59; set_index, q61), so those files are tracked as they stand and every other index entry,
      staged work included, is as it was. It then asks q62 again, from `old` to `new` as before: never from the
