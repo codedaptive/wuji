@@ -99,3 +99,17 @@ fn a_held_op_log_lock_for_undo_is_busy_and_the_snapshot_did_not_run() {
         }
     );
 }
+
+#[test]
+fn a_commit_that_could_not_be_signed_for_folder_keep_is_signing_failed() {
+    let signing = gitio::GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key");
+    let report = snapshot_failure("folder", SnapshotError::Git(signing));
+    assert_eq!(report.outcome, "signing-failed");
+    assert_eq!(
+        report.lines,
+        vec![
+            "the commit could not be signed: commit.gpgSign is on in this repository's git config",
+            "output: fake signer: no key",
+        ]
+    );
+}

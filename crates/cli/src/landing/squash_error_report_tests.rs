@@ -66,6 +66,16 @@ fn git_is_a_failure_in_the_clis_words() {
         squash_error_report("squash", &error),
         failed("git failed while reading the branches or writing the squash commit")
     );
+    let signing = SquashError::Git(GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key"));
+    let report = squash_error_report("squash", &signing);
+    assert_eq!(
+        (report.outcome.as_str(), report.next.as_str()),
+        (
+            "signing-failed",
+            "make the signing key available to git without a prompt (unlock it in gpg-agent or ssh-agent), then \
+             \u{FDD3}"
+        )
+    );
 }
 
 #[test]

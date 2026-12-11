@@ -1,11 +1,12 @@
 //! The shell every verb runs in: the git floor check it makes first (for every verb but help, install, uninstall
 //! and guard-hook), the rename's move it makes next (for every verb that reads the store), the context it builds,
-//! the config it loads, and the one entry point.
+//! the config it loads, the repeat it fills into a next, and the one entry point.
 
 mod checks_git_floor;
 mod common_dir_refusal;
 mod config_refusal;
 mod dispatch;
+mod fill_repeat;
 mod floor_command;
 mod git_floor;
 mod git_floor_report;
@@ -31,6 +32,8 @@ mod common_dir_refusal_tests;
 #[cfg(test)]
 mod config_refusal_tests;
 #[cfg(test)]
+mod fill_repeat_tests;
+#[cfg(test)]
 mod floor_command_tests;
 #[cfg(test)]
 mod git_floor_report_tests;
@@ -54,6 +57,7 @@ mod run_in_tests;
 pub(crate) use checks_git_floor::checks_git_floor;
 pub(crate) use common_dir_refusal::common_dir_refusal;
 pub(crate) use dispatch::dispatch;
+pub(crate) use fill_repeat::fill_repeat;
 pub(crate) use floor_command::floor_command;
 pub(crate) use git_floor::git_floor;
 pub(crate) use git_floor_report::git_floor_report;

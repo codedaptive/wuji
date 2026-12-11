@@ -7,7 +7,7 @@ use gitio::{GitError, IndexTreeError, Oid, TreeWithPathsRefusal};
 use snapshot::CommitPathsError;
 
 use super::commit_paths_error_report;
-use crate::report::{ExitCode, Report};
+use crate::report::{ExitCode, OutValue, Report};
 
 const INSIDE: &str = "name paths inside the folder, relative to its top";
 const FILES: &str = "name the files inside the folder, not the folder that holds them";
@@ -91,6 +91,23 @@ fn each_error_is_reported_in_the_clis_words() {
         (
             CommitPathsError::Git(GitError::refusal(Vec::new(), "gitio text")),
             failed("git or the file system failed while reading the named paths"),
+        ),
+        (
+            CommitPathsError::Git(GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key")),
+            Report {
+                exit: ExitCode::Failure,
+                outcome: "signing-failed".to_string(),
+                lines: vec![
+                    "the commit could not be signed: commit.gpgSign is on in this repository's git config".to_string(),
+                    "output: fake signer: no key".to_string(),
+                ],
+                owner: Some("whoever holds the signing key".to_string()),
+                next: "make the signing key available to git without a prompt (unlock it in gpg-agent or ssh-agent), \
+                       then \u{FDD3}"
+                    .to_string(),
+                fields: vec![("output".to_string(), OutValue::Text("fake signer: no key".to_string()))],
+                ..failed("")
+            },
         ),
         (
             CommitPathsError::IndexNotSet { commit, error: IndexTreeError::Unmerged { paths: vec![path("x")] } },

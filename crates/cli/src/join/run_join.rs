@@ -104,7 +104,7 @@ fn act(run: &RequestRun, rule: &SaveRule, with: &[PartnerName]) -> Result<Report
         ::join::join_on_base_with_settling(git, folder, zone, request_ref, &base, &names, actor, receipts)
     });
     let Settled { answer: BaseJoinWith { answer, as_zone }, settled } =
-        joined.map_err(|error| join_refusal_report(&error, moved.as_deref()))?;
+        joined.map_err(|error| join_refusal_report(VERB, &error, moved.as_deref()))?;
     let zone_folder = follow_answer(run, &answer, moved.as_deref())?;
     let (request_ref, zone) = (request_ref.clone(), zone.clone());
     let outcome =

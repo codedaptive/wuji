@@ -110,7 +110,7 @@ fn release(run: &RequestRun, rule: &SaveRule) -> Result<Report, Report> {
     let Settled { answer, settled } = with_receipts(run.config, |receipts| {
         release_partners_settling(git, &target.zone, &run.request_ref, &base, &target.actor, receipts)
     })
-    .map_err(|error| Report { verb: VERB.to_string(), ..join_refusal_report(&error, moved) })?;
+    .map_err(|error| join_refusal_report(VERB, &error, moved))?;
     if let ReleaseAnswer::Released { from, to, base } = &answer {
         let done = format!("released: {} moved from {from} to {to}, replayed onto {}", run.request_ref, base.base);
         rewrite_record_to(run, VERB, Ok(Some(recorded_base_of(base))), Some(&done), moved)?;

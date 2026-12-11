@@ -1,7 +1,8 @@
 //! The report of a landing verb that land's squash (or a squash step inside land or publish) refused, in the cli's
 //! own words: land's, gitio's and oplog's Display texts are never printed; only an error's refnames, oids, op ids,
 //! keys and trailer names and values are, and through oplog_failure_report, for the Oplog arm's git failure the
-//! GitError's args, exit code and first stderr line, and for a protected ref its protector.
+//! GitError's args, exit code and first stderr line, and for a protected ref its protector; a signing failure's
+//! signer output is printed through commit_signing_report.
 //! An op log lock error is busy_lock_report's report, which prints oplog's own text only for a lock error it has no
 //! words for (any other lock error).
 
@@ -10,9 +11,10 @@ use oplog::{OplogError, WUJI_CHANGE_ID_KEY};
 
 use super::{landing_refusal, oplog_failure_report, ref_missing_refusal};
 use crate::lock::busy_lock_report;
-use crate::report::{failure_report, Report};
+use crate::report::{commit_signing_report, failure_report, Report};
 
-/// - Git, Trailers: failure_report (exit 5) naming what failed.
+/// - Git: commit_signing_report for a squash commit git could not sign; else, and Trailers, failure_report (exit 5)
+///   naming what failed.
 /// - Oplog with a Lock: busy_lock_report, so a held, taken-over or contended op log lock is busy (exit 4), a held one
 ///   naming its holder, its line ending that the new squash commit was written and no ref moved: the op log is
 ///   written only by the op that records a new squash (squash's, or squash-part's), after that commit is made through
@@ -34,9 +36,9 @@ use crate::report::{failure_report, Report};
 pub fn squash_error_report(verb: &str, error: &SquashError) -> Report {
     let refused = |line: String, owner: &str, next: String| landing_refusal(verb, vec![line], owner, next);
     match error {
-        SquashError::Git(_) => {
+        SquashError::Git(error) => commit_signing_report(verb, error, None).unwrap_or_else(|| {
             failure_report(verb, "git failed while reading the branches or writing the squash commit")
-        }
+        }),
         SquashError::Oplog(OplogError::Lock(lock)) => {
             busy_lock_report(verb, lock, "the new squash commit was written; no ref moved")
         }

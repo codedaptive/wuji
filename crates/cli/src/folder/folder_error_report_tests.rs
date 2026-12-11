@@ -131,3 +131,15 @@ fn a_held_op_log_lock_is_busy_naming_its_holder() {
     );
     assert!(!format!("{report:?}").contains(&shown), "{report:?}");
 }
+
+#[test]
+fn a_commit_that_could_not_be_signed_is_signing_failed() {
+    let signing = gitio::GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key");
+    let report = folder_error_report("zone", &FolderError::Git(signing));
+    assert_eq!(report.outcome, "signing-failed");
+    assert_eq!(
+        report.next,
+        "make the signing key available to git without a prompt (unlock it in gpg-agent or ssh-agent), then \
+         \u{FDD3}"
+    );
+}

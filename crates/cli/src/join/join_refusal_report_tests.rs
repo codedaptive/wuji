@@ -44,7 +44,7 @@ fn a_protected_zone_move_is_the_zone_coordinators() {
         new: Oid::parse("2222222222222222222222222222222222222222").unwrap(),
         by: "join".to_string(),
     });
-    let report = join_refusal_report(&error, None);
+    let report = join_refusal_report("join", &error, None);
     assert_eq!(report.verb, "join");
     assert_eq!(report.exit, ExitCode::Refused);
     assert_eq!(report.outcome, "refused");
@@ -68,7 +68,7 @@ fn a_protected_zone_move_is_the_zone_coordinators() {
 #[test]
 fn a_missing_zone_is_the_zone_coordinators() {
     assert_eq!(
-        join_refusal_report(&JoinRunError::ZoneMissing("refs/heads/zone/core".to_string()), None),
+        join_refusal_report("join", &JoinRunError::ZoneMissing("refs/heads/zone/core".to_string()), None),
         refused(
             "zone ref refs/heads/zone/core does not exist; join does not create it: make the zone folder first",
             "the zone's coordinator",
@@ -81,6 +81,7 @@ fn a_missing_zone_is_the_zone_coordinators() {
 fn missing_zone_puts_the_preceding_move_first() {
     assert_eq!(
         join_refusal_report(
+            "join",
             &JoinRunError::ZoneMissing("refs/heads/zone/core".to_string()),
             Some("the snapshot ref moved as the work was saved first"),
         ),
@@ -103,7 +104,7 @@ fn state_write_failure_puts_the_preceding_move_first() {
         source: Error::new(ErrorKind::PermissionDenied, "denied"),
     };
     assert_eq!(
-        join_refusal_report(&error, Some("the snapshot ref moved as the work was saved first")),
+        join_refusal_report("join", &error, Some("the snapshot ref moved as the work was saved first")),
         Report {
             verb: "join".to_string(), exit: ExitCode::Failure, outcome: "failed".to_string(),
             lines: vec![
@@ -119,7 +120,7 @@ fn state_write_failure_puts_the_preceding_move_first() {
 #[test]
 fn a_missing_request_is_this_requests() {
     assert_eq!(
-        join_refusal_report(&JoinRunError::RequestMissing("refs/heads/req/core/fix-1".to_string()), None),
+        join_refusal_report("join", &JoinRunError::RequestMissing("refs/heads/req/core/fix-1".to_string()), None),
         refused(
             "request ref refs/heads/req/core/fix-1 does not exist; nothing to join",
             "this request",
@@ -135,7 +136,7 @@ fn an_unrelated_request_is_cut_again() {
         request_ref: "refs/heads/req/core/fix-1".to_string(),
     };
     assert_eq!(
-        join_refusal_report(&error, None),
+        join_refusal_report("join", &error, None),
         refused(
             "request ref refs/heads/req/core/fix-1 shares no history with zone ref refs/heads/zone/core; join \
              refuses and moved no ref",
@@ -148,7 +149,7 @@ fn an_unrelated_request_is_cut_again() {
 #[test]
 fn a_state_path_is_renamed() {
     assert_eq!(
-        join_refusal_report(&JoinRunError::StatePath(PathBuf::from("src/bad-name")), None),
+        join_refusal_report("join", &JoinRunError::StatePath(PathBuf::from("src/bad-name")), None),
         refused(
             "conflicted path src/bad-name is not UTF-8, so wuji-join.json cannot record it; join moved no ref",
             "this request",
@@ -161,7 +162,7 @@ fn a_state_path_is_renamed() {
 fn commits_replay_cannot_take_are_rewritten() {
     const NEXT: &str = "rewrite the request's commits as one-parent commits with author dates, then ccwuji join";
     assert_eq!(
-        join_refusal_report(&replay(JoinError::MergeCommit(oid())), None),
+        join_refusal_report("join", &replay(JoinError::MergeCommit(oid())), None),
         refused(
             "join replay: commit 1111111111111111111111111111111111111111 is a merge commit; replay takes \
              one-parent commits only; join moved no ref",
@@ -170,7 +171,7 @@ fn commits_replay_cannot_take_are_rewritten() {
         )
     );
     assert_eq!(
-        join_refusal_report(&replay(JoinError::RootCommit(oid())), None),
+        join_refusal_report("join", &replay(JoinError::RootCommit(oid())), None),
         refused(
             "join replay: commit 1111111111111111111111111111111111111111 is a root commit; replay takes \
              one-parent commits only; join moved no ref",
@@ -179,7 +180,7 @@ fn commits_replay_cannot_take_are_rewritten() {
         )
     );
     assert_eq!(
-        join_refusal_report(&replay(JoinError::EmptyAuthorDate(oid())), None),
+        join_refusal_report("join", &replay(JoinError::EmptyAuthorDate(oid())), None),
         refused(
             "join replay: commit 1111111111111111111111111111111111111111 has an empty author date; commit_tree \
              cannot hand an empty date back unchanged; join moved no ref",
@@ -191,7 +192,7 @@ fn commits_replay_cannot_take_are_rewritten() {
 
 #[test]
 fn other_replay_errors_are_failures() {
-    let report = join_refusal_report(&replay(JoinError::OntoMissing(oid())), None);
+    let report = join_refusal_report("join", &replay(JoinError::OntoMissing(oid())), None);
     assert_eq!(report.exit, ExitCode::Failure);
     assert_eq!(report.outcome, "failed");
     assert_eq!(report.owner, None);
@@ -205,7 +206,7 @@ fn a_state_write_error_is_a_failure_naming_it() {
         source: Error::new(ErrorKind::PermissionDenied, "denied"),
     };
     assert_eq!(
-        join_refusal_report(&error, None),
+        join_refusal_report("join", &error, None),
         Report {
             verb: "join".to_string(),
             exit: ExitCode::Failure,
@@ -233,7 +234,7 @@ fn held_lock() -> OplogError {
 #[test]
 fn a_held_op_log_lock_is_busy_naming_its_holder_after_the_preceding_move() {
     let error = JoinRunError::Oplog(held_lock());
-    let report = join_refusal_report(&error, Some("the snapshot ref moved as the work was saved first"));
+    let report = join_refusal_report("join", &error, Some("the snapshot ref moved as the work was saved first"));
     assert_eq!(
         report,
         Report {
@@ -257,4 +258,18 @@ fn a_held_op_log_lock_is_busy_naming_its_holder_after_the_preceding_move() {
         }
     );
     assert!(!format!("{report:?}").contains(&held_lock().to_string()));
+}
+
+#[test]
+fn a_commit_that_could_not_be_signed_is_signing_failed_after_the_preceding_move() {
+    let error = JoinRunError::Git(gitio::GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key"));
+    let report = join_refusal_report("folder", &error, Some("the snapshot ref moved as the work was saved first"));
+    assert_eq!(report.verb, "folder");
+    assert_eq!(report.outcome, "signing-failed");
+    assert_eq!(report.lines[0], "the snapshot ref moved as the work was saved first");
+    assert_eq!(
+        report.next,
+        "make the signing key available to git without a prompt (unlock it in gpg-agent or ssh-agent), then \
+         \u{FDD3}"
+    );
 }

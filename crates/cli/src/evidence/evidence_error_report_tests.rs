@@ -45,6 +45,16 @@ fn evidence_error_report_refuses_bad_words_and_fails_on_git() {
         );
         assert!(report.fields.is_empty(), "{error:?}");
     }
+    let signing = EvidenceError::Git(GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key"));
+    let report = evidence_error_report(&signing);
+    assert_eq!(
+        (report.outcome.as_str(), report.next.as_str()),
+        (
+            "signing-failed",
+            "make the signing key available to git without a prompt (unlock it in gpg-agent or ssh-agent), then \
+             \u{FDD3}"
+        )
+    );
 }
 
 #[test]

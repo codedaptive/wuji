@@ -13,11 +13,12 @@ use oplog::OplogError;
 
 use super::{folder_error_owner, folder_error_why_for, folder_refusal};
 use crate::lock::lock_report;
-use crate::report::{failure_report, ExitCode, Report};
+use crate::report::{commit_signing_report, failure_report, ExitCode, Report};
 
 const VERB: &str = "folder";
 
-/// Lock, and Oplog with a Lock (the op log's own lock), are lock_report("folder"). Git and every other Oplog are
+/// Lock, and Oplog with a Lock (the op log's own lock), are lock_report("folder"). A Git that is a signing failure is
+/// commit_signing_report("folder"). Every other Git, and every other Oplog, are
 /// failure_report with the inner error's own text (gitio's and oplog's, not folders'), DiskProbe with its path and
 /// reason, Io and StepRefused with folder_error_why_for's line and folder_refusal's next, each led by "ccwuji folder
 /// <sub>". Every other variant is exit 3, outcome "refused", folder_error_why_for's lines, folder_refusal's next and
@@ -31,7 +32,7 @@ pub fn folder_error_report(sub: &str, error: &FolderError) -> Report {
     let own = matches!(sub, "remove" | "keep" | "drop" | "release");
     match error {
         FolderError::Lock(lock) | FolderError::Oplog(OplogError::Lock(lock)) => lock_report(VERB, lock),
-        FolderError::Git(git) => failed(git.to_string()),
+        FolderError::Git(git) => commit_signing_report(VERB, git, None).unwrap_or_else(|| failed(git.to_string())),
         FolderError::Oplog(oplog) => failed(oplog.to_string()),
         FolderError::DiskProbe { path, reason } => {
             failed(format!("the free disk at {} could not be read: {reason}", path.display()))

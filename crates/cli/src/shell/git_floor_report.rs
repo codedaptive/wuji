@@ -9,7 +9,9 @@
 //! report. One with neither is a refusal: gitio's Unavailable (the error `GitError::is_unavailable` answers true for),
 //! a git below the floor, or `git version` output gitio cannot read. Unavailable means git could not be run: no `git`
 //! on an absolute PATH entry (so none with PATH unset or empty), one that did not start, or one that did not answer in
-//! time. The error cannot tell those apart, so each gets SPEC-cli 01's could-not-be-run refusal, naming all three.
+//! time. Each gets SPEC-cli 01's could-not-be-run refusal, naming all three; when gitio gives a reason
+//! (`GitError::unavailable_reason`, a git found that would not start), the line ends with it as the cause, so a
+//! refused start is told from a missing git. cli asks gitio for the reason and never reads stderr itself.
 
 use gitio::{GitError, Version};
 
@@ -20,7 +22,8 @@ use crate::report::{failure_report, ExitCode, Report};
 /// (`Version::FLOOR`, as major.minor) or newer first among PATH's absolute entries, then run `ccwuji <command>` again.
 /// Any other error with args or an exit code is a failure report of the error. gitio's Unavailable
 /// (`error.is_unavailable()`) is Refused, saying git could not be run because Wuji runs only the first git on an
-/// absolute PATH entry and none was there, or it did not start or did not answer in time; next, put a working git at
+/// absolute PATH entry and none was there, or it did not start or did not answer in time, then "; the cause: <reason>"
+/// when `error.unavailable_reason()` gives one; next (either way), put a working git at
 /// the floor or newer first among PATH's absolute entries, then run `ccwuji <command>` again. Any other error (a git
 /// below the floor, or `git version` output gitio cannot read) is Refused with gitio's stderr as the one line; next,
 /// install git at the floor or newer, then run `ccwuji <command>` again. `verb` is the report's verb; `command` is the
@@ -40,10 +43,13 @@ pub(crate) fn git_floor_report(verb: &str, command: &str, error: &GitError) -> R
             ),
         )
     } else if error.is_unavailable() {
+        let line = "git could not be run: Wuji runs only the first git on an absolute PATH entry, and none was there, \
+                    or it did not start or did not answer in time";
         (
-            "git could not be run: Wuji runs only the first git on an absolute PATH entry, and none was there, or it \
-             did not start or did not answer in time"
-                .to_string(),
+            match error.unavailable_reason() {
+                Some(reason) => format!("{line}; the cause: {reason}"),
+                None => line.to_string(),
+            },
             format!(
                 "put a working git {floor} or newer first among PATH's absolute entries, then run ccwuji {command} again"
             ),

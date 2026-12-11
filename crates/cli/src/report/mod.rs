@@ -5,12 +5,15 @@
 //! folder's snapshot in ccwuji folder keep and drop name their own next, and status, undo and ccwuji folder remove in
 //! an attempt folder whose HEAD is unborn name the try branch (attempt_head_next); and the refusal of a verb whose
 //! commit a pre-commit or commit-msg hook refused: hooked_commit_refusal_report for a Git::commit_with_hooks commit's
-//! HookedCommitRefusal; the receipt paths a merge answer settled (with_settled); and a next's fill-in words, marked
-//! in it (next_word, between NEXT_WORD_MARKS) and filled per form (fill_next_words): quoted for this platform's shell
-//! in plain (shell_word, through shell_word_for), raw in JSON; and the {path, why} object of a folder left behind
-//! (path_why_value); and the next of a verb whose own folder is not a Wuji folder (OWN_NOT_A_FOLDER_NEXT).
+//! HookedCommitRefusal; the report of a verb whose commit git could not sign (commit_signing_report); the receipt
+//! paths a merge answer settled (with_settled); and a next's fill-in words, marked in it (next_word, between
+//! NEXT_WORD_MARKS) and filled per form (fill_next_words): quoted for this platform's shell in plain (shell_word,
+//! through shell_word_for), raw in JSON; and the {path, why} object of a folder left behind (path_why_value); and the
+//! next of a verb whose own folder is not a Wuji folder (OWN_NOT_A_FOLDER_NEXT); and the mark a next carries for the
+//! command line as run, which the shell fills (THE_REPEAT).
 
 mod attempt_head_next;
+mod commit_signing_report;
 mod exit_code;
 mod failure_report;
 mod fill_next_words;
@@ -31,11 +34,14 @@ mod shell_word;
 mod shell_word_for;
 mod snapshot_error_detail;
 mod snapshot_step_failure;
+mod the_repeat;
 mod with_moved_first;
 mod with_settled;
 
 #[cfg(test)]
 mod attempt_head_next_tests;
+#[cfg(test)]
+mod commit_signing_report_tests;
 #[cfg(test)]
 mod failure_report_tests;
 #[cfg(test)]
@@ -74,6 +80,7 @@ mod with_moved_first_tests;
 mod with_settled_tests;
 
 pub(crate) use attempt_head_next::attempt_head_next;
+pub(crate) use commit_signing_report::commit_signing_report;
 pub(crate) use exit_code::ExitCode;
 pub(crate) use failure_report::failure_report;
 pub(crate) use fill_next_words::fill_next_words;
@@ -94,5 +101,6 @@ pub(crate) use shell_word::shell_word;
 pub(crate) use shell_word_for::shell_word_for;
 use snapshot_error_detail::snapshot_error_detail;
 pub(crate) use snapshot_step_failure::snapshot_step_failure;
+pub(crate) use the_repeat::THE_REPEAT;
 pub(crate) use with_moved_first::with_moved_first;
 pub(crate) use with_settled::with_settled;

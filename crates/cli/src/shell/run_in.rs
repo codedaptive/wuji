@@ -7,7 +7,9 @@ use std::path::Path;
 
 use gitio::Git;
 
-use super::{dispatch, floor_command, git_floor, left_old_lines, load_config, moves_store, ShellContext, ShellIo};
+use super::{
+    dispatch, fill_repeat, floor_command, git_floor, left_old_lines, load_config, moves_store, ShellContext, ShellIo,
+};
 use crate::args::{parse_args, usage_report, ParsedArgs};
 use crate::config::protected_refs;
 use crate::context::{actor_for, context_report, repository_error, repository_report};
@@ -25,7 +27,7 @@ use crate::report::Report;
 /// no other kind reads one (a setup verb, install or uninstall, reads no folder or config); verbs that need the
 /// config load it and the protected list. The verb runs with the context built, carrying `io.folders_wait`; just
 /// before it runs, moot's RUN_FACTS is set from that context (facts_from_context) for the MOOT-aware mode, once per
-/// process.
+/// process. A parsed line's report has its next's THE_REPEAT filled with `argv` (fill_repeat).
 pub(crate) fn run_in(argv: &[String], cwd: &Path, io: &ShellIo) -> (Report, bool) {
     match parse_args(argv) {
         Err(error) => (usage_report(&error), error.json),
@@ -54,7 +56,7 @@ pub(crate) fn run_in(argv: &[String], cwd: &Path, io: &ShellIo) -> (Report, bool
                         report
                     },
                 );
-            (report, json)
+            (fill_repeat(report, argv), json)
         }
     }
 }

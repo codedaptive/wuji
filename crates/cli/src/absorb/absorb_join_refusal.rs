@@ -6,6 +6,7 @@ use oplog::OplogError;
 
 use super::absorb_report::SAVE_NEXT;
 use super::short_id;
+use crate::join::join_signing_report;
 use crate::lock::lock_report;
 use crate::report::{failure_report, with_moved_first, ExitCode, Report};
 
@@ -14,9 +15,13 @@ use crate::report::{failure_report, with_moved_first, ExitCode, Report};
 /// a root, no author date), are exit 3 "refused", owner this request, next `ccwuji save "<sentence>"`. A refusal's
 /// line is `<what>, so absorb rewrites nothing; nothing moved`, OwnMerge's form, with the full ref name and a commit
 /// as its short_id (12 hex digits). The op log's own lock not taken (its Lock) is lock_report's under absorb: busy,
-/// exit 4, naming the holder. Anything else (OpFailed included) is failure_report under absorb. `moved`
-/// (moved_before's line), when given, is the first line of any of these reports.
+/// exit 4, naming the holder. A commit that could not be signed is join_signing_report's under absorb. Anything else
+/// (OpFailed included) is failure_report under absorb. `moved` (moved_before's line), when given, is the first line
+/// of any of these reports.
 pub(crate) fn absorb_join_refusal(error: &JoinRunError, moved: Option<&str>) -> Report {
+    if let Some(report) = join_signing_report("absorb", error, moved) {
+        return report;
+    }
     let report = refusal(error);
     Report { lines: with_moved_first(moved, report.lines), ..report }
 }

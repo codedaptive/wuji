@@ -9,7 +9,7 @@ use land::{HookedCommitSquashError, LandingStateError, SquashPartError};
 use oplog::{OpPhase, OpRecord, OpResult, RefMove};
 
 use super::{hooked_squash_error_report, squash_part_error_report};
-use crate::report::{ExitCode, Report};
+use crate::report::{ExitCode, OutValue, Report};
 
 const A: &str = "1111111111111111111111111111111111111111";
 
@@ -93,6 +93,22 @@ fn each_squash_part_error_is_its_report() {
             "Join Git",
             join(JoinError::Git(GitError::refusal(vec!["replay".to_string()], "fatal: gitio text"))),
             failed(&["git failed while replaying a zone commit", "nothing moved"]),
+        ),
+        (
+            "Join Git signing",
+            join(JoinError::Git(GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key"))),
+            Report {
+                outcome: "signing-failed".to_string(),
+                owner: Some("whoever holds the signing key".to_string()),
+                next: "make the signing key available to git without a prompt (unlock it in gpg-agent or ssh-agent), \
+                       then \u{FDD3}"
+                    .to_string(),
+                fields: vec![("output".to_string(), OutValue::Text("fake signer: no key".to_string()))],
+                ..failed(&[
+                    "the commit could not be signed: commit.gpgSign is on in this repository's git config",
+                    "output: fake signer: no key",
+                ])
+            },
         ),
         (
             "Join OntoMissing",

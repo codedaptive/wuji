@@ -1,21 +1,24 @@
 //! The report of a CommitPathsError, from snapshot's commit_paths (a zone folder) or from land's
 //! commit_files_with_commit_hooks (the integration folder), in the cli's own words: snapshot's and gitio's
-//! Display texts are never printed, only the paths and commit an error carries.
+//! Display texts are never printed, only the paths and commit an error carries, and a signing failure's signer
+//! output (commit_signing_report).
 //! commit_paths_error_report_tests covers it.
 
 use gitio::TreeWithPathsRefusal;
 use snapshot::CommitPathsError;
 
-use crate::report::{failure_report, ExitCode, Report};
+use crate::report::{commit_signing_report, failure_report, ExitCode, Report};
 
 const INSIDE: &str = "name paths inside the folder, relative to its top";
 const FILES: &str = "name the files inside the folder, not the folder that holds them";
+const READ_FAILED: &str = "git or the file system failed while reading the named paths";
 
 /// - Absolute, ParentPart, ThroughSymlink: refused, naming the path (and the symlinked folder); next names paths
 ///   inside the folder.
 /// - NotAdded: refused, git ignores the path; next names paths git tracks or does not ignore.
 /// - Paths: refused, naming the path or paths gitio's refusal carries (paths_line).
-/// - Ancestor, Git: failure_report, git or the file system failed while reading the paths.
+/// - Git: commit_signing_report for a commit git could not sign; else, and Ancestor, failure_report, git or the file
+///   system failed while reading the paths.
 /// - IndexNotSet: failure_report naming the commit written, with the index not set and no ref moved.
 ///
 /// Every refusal is exit 3, outcome "refused", no owner and no fields, its last line "nothing was written and no
@@ -37,9 +40,10 @@ pub fn commit_paths_error_report(verb: &str, error: &CommitPathsError) -> Report
             "name paths git tracks or does not ignore",
         ),
         CommitPathsError::Paths(refusal) => paths_line(refusal),
-        CommitPathsError::Ancestor { .. } | CommitPathsError::Git(_) => {
-            return failure_report(verb, "git or the file system failed while reading the named paths");
+        CommitPathsError::Git(error) => {
+            return commit_signing_report(verb, error, None).unwrap_or_else(|| failure_report(verb, READ_FAILED));
         }
+        CommitPathsError::Ancestor { .. } => return failure_report(verb, READ_FAILED),
         CommitPathsError::IndexNotSet { commit, .. } => {
             let what = format!(
                 "commit {commit} was written but the folder's index was not set for the named paths; no ref moved"

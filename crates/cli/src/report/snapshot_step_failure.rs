@@ -7,18 +7,22 @@ use snapshot::SnapshotError;
 
 use crate::lock::scoped_lock_report;
 
-use super::{failure_report, repeat_head_refusal, snapshot_error_detail, with_moved_first, ExitCode, Report};
+use super::{
+    commit_signing_report, failure_report, repeat_head_refusal, snapshot_error_detail, with_moved_first, ExitCode,
+    Report,
+};
 
-/// UnbornHead and DetachedHead are repeat_head_refusal's refusal (exit Refused, owner the folder's HEAD, next check out
-/// the request's branch, then repeat), since no repeat can pass until HEAD is mended; its lines are `moved` when given,
-/// then the detail. An Oplog Lock (the op log's own lock) is scoped_lock_report's report (held: busy, exit 4, owner,
+/// A Git error that is a signing failure is commit_signing_report's under `verb`, with `moved` first, then its own
+/// lines and next, and none of the lines below. UnbornHead and DetachedHead are repeat_head_refusal's refusal (exit
+/// Refused, owner the folder's HEAD, next check out the request's branch, then repeat), since no repeat can pass until HEAD is mended; its lines are
+/// `moved` when given, then the detail. An Oplog Lock (the op log's own lock) is scoped_lock_report's report (held: busy, exit 4, owner,
 /// next and fields naming the holder, its line ending "the op that needed it moved nothing"); its lines are `moved`
-/// when given, then that report's line, then BRANCH_STILL unless the report is a failure. Every other error is exit Failure, outcome "failed", next
-/// "repeat the same command", under `verb`. The lines come in this order:
+/// when given, then that report's line, then BRANCH_STILL unless the report is a failure. Every other error is exit
+/// Failure, outcome "failed", next "repeat the same command", under `verb`. The lines come in this order:
 /// `moved` when given (moved_before's line for what the verb's steps before the failed one moved; None when nothing
 /// did), so what earlier steps moved is read before anything about the failed step; then snapshot_error_detail's
-/// line, whose no-movement and no-commit claims speak for the failed step only; then, for a Git, Trailers,
-/// ChangeId, ChangeIdMissing, Oplog (Lock aside), BranchMoved or IndexNotSet error, a line saying what the failed
+/// line, whose no-movement and no-commit claims speak for the failed step only; then, for a Git (not a signing
+/// failure), Trailers, ChangeId, ChangeIdMissing, Oplog (Lock aside), BranchMoved or IndexNotSet error, a line saying what the failed
 /// step may have left and a line saying that a repeat finishes the verb. IndexNotSet comes after
 /// save's commit and apply (the branch at the new commit) or on save's unchanged path (the branch at HEAD): its
 /// commit is where the branch stands either way, so its line names it rather than say whether the branch moved.
@@ -64,6 +68,13 @@ use super::{failure_report, repeat_head_refusal, snapshot_error_detail, with_mov
 ///   BranchMoved. They move no branch, so the Oplog line's "the branch may have moved" is a hedge there: it covers
 ///   more than those steps can have done.
 pub(crate) fn snapshot_step_failure(verb: &str, error: &SnapshotError, moved: Option<&str>) -> Report {
+    let signing = match error {
+        SnapshotError::Git(git) => commit_signing_report(verb, git, moved),
+        _ => None,
+    };
+    if let Some(report) = signing {
+        return report;
+    }
     if let SnapshotError::UnbornHead { .. } | SnapshotError::DetachedHead { .. } = error {
         return repeat_head_refusal(verb, with_moved_first(moved, vec![snapshot_error_detail(error)]));
     }

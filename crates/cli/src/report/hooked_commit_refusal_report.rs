@@ -1,11 +1,11 @@
 //! hooked_commit_refusal_report: the report of a verb whose commit, made through gitio's Git::commit_with_hooks, a
 //! pre-commit or commit-msg hook refused.
 
-use super::{ExitCode, OutValue, Report};
+use super::{ExitCode, OutValue, Report, THE_REPEAT};
 
 /// Exit Refused, outcome "refused". The lines are the refusal (the hook and its exit code), then `nothing_moved`,
 /// then one "output: " line per line of the hook's output (its stdout then its stderr, as gitio gives them). The
-/// owner is whoever maintains the hook; the next is to fix what it reports and run the verb again. The --json fields
+/// owner is whoever maintains the hook; the next is to fix what it reports, then THE_REPEAT. The --json fields
 /// are hook, code and the whole output. The code is always a number: gitio gives the hook's exit code, or 128 plus
 /// the signal for a hook killed by one, so it is never negative.
 pub(crate) fn hooked_commit_refusal_report(
@@ -25,7 +25,7 @@ pub(crate) fn hooked_commit_refusal_report(
         outcome: "refused".to_string(),
         lines,
         owner: Some(format!("whoever maintains the {hook} hook")),
-        next: format!("fix what the {hook} hook reports, then ccwuji {verb} again"),
+        next: format!("fix what the {hook} hook reports, then {THE_REPEAT}"),
         fields: vec![
             ("hook".to_string(), OutValue::Text(hook.to_string())),
             ("code".to_string(), OutValue::Number(code)),

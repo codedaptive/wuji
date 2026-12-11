@@ -13,14 +13,15 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use ::join::{
-    make_partner_merge_settling, partner_side, AsZone, JoinRunError, Partner, PartnerMerge, PartnerName, Settled,
+    make_partner_merge_settling, partner_side, AsZone, JoinError, JoinRunError, Partner, PartnerMerge, PartnerName,
+    Settled,
 };
 use folders::plan::zone_branch;
 use folders::{make_request_folder_on_waiting, FolderError, FolderRecord, FolderSetup};
 
 use super::{folder_error_report, partner_conflict_report};
 use crate::config::{with_receipts, Config};
-use crate::report::{failure_report, Report};
+use crate::report::{commit_signing_report, failure_report, Report};
 use crate::request_base::recorded_base_of;
 
 const VERB: &str = "folder";
@@ -32,7 +33,8 @@ const VERB: &str = "folder";
 /// the folder on the merge with make_request_folder_on_waiting, waiting up to `folders_wait` for a held `folders`
 /// lock (then busy, exit 4), recording the partners the merge kept, each with its request (join drops a partner the
 /// zone already holds). The answer carries the receipt paths the merge settled. A conflict is
-/// partner_conflict_report's refusal and join's error failure_report, both before anything is made.
+/// partner_conflict_report's refusal and join's error failure_report, both before anything is made; a merge commit
+/// that could not be signed is commit_signing_report's.
 pub(crate) fn cut_on_partners(
     setup: &FolderSetup,
     config: &Config,
@@ -65,7 +67,11 @@ pub(crate) fn cut_on_partners(
     }
     let merged = with_receipts(config, |receipts| make_partner_merge_settling(setup.git, &zone_tip, &sides, receipts));
     match merged {
-        Err(error) => Err(failure_report(VERB, &format!("ccwuji folder request: {error}"))),
+        Err(error) => Err(match &error {
+            JoinError::Git(git) => commit_signing_report(VERB, git, None),
+            _ => None,
+        }
+        .unwrap_or_else(|| failure_report(VERB, &format!("ccwuji folder request: {error}")))),
         Ok(Settled { answer: PartnerMerge::Conflicted { zone: partner, files }, .. }) => {
             Err(partner_conflict_report(zone, &partner, &files))
         }

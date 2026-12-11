@@ -9,6 +9,8 @@ mod support;
 mod saves;
 mod save_rule_tests;
 mod save_dot_path_tests;
+#[cfg(unix)]
+mod signing_tests;
 mod joins;
 mod join_receipts_tests;
 mod join_move_receipts_tests;

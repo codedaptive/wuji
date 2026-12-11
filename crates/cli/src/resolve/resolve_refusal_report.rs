@@ -20,7 +20,7 @@ const REQUEST: &str = "this request";
 /// "refused", owned by this request, with `moved` as the first line and then the error's text. StateStale has next
 /// "put <ref> back at <id>, then <resolve>"; a folder, or a refusal naming its path, "put a file at that path, then
 /// <resolve>"; a refusal naming no path "fix what the reason says, then <resolve>". Every other error is
-/// join_refusal_report's report, given `moved`, under the verb resolve.
+/// join_refusal_report's report, given `moved`, under the verb resolve, a signing failure included.
 pub fn resolve_refusal_report(error: &JoinRunError, moved: Option<&str>, resolve: &str) -> Report {
     let (lines, next) = match error {
         JoinRunError::NothingToResolve { .. } => {
@@ -71,7 +71,7 @@ pub fn resolve_refusal_report(error: &JoinRunError, moved: Option<&str>, resolve
             vec![error.to_string(), "the file is kept".to_string()],
             "mend or remove that file by hand, then ccwuji join".to_string(),
         ),
-        _ => return Report { verb: VERB.to_string(), ..join_refusal_report(error, moved) },
+        _ => return join_refusal_report(VERB, error, moved),
     };
     Report {
         verb: VERB.to_string(),

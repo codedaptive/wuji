@@ -136,6 +136,17 @@ fn a_join_git_error_is_a_failure_in_the_clis_words() {
         report,
         failed("git failed while replaying a zone onto origin")
     );
+    let signing = GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key");
+    let signing = after_publish_error_report(&AfterPublishError::Join(JoinError::Git(signing)), "stage");
+    assert_eq!(
+        (signing.outcome.as_str(), signing.lines.first().map(String::as_str), signing.next.as_str()),
+        (
+            "signing-failed",
+            Some(SECOND),
+            "make the signing key available to git without a prompt (unlock it in gpg-agent or ssh-agent), then \
+             \u{FDD3}"
+        )
+    );
 }
 
 #[test]

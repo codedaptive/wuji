@@ -1,5 +1,10 @@
 use crate::json::{check, Report};
 mod hook_script;
+#[cfg(unix)]
+mod signing_config;
+#[cfg(unix)]
+#[allow(unused_imports)]
+pub use signing_config::signing_config;
 // Only the hook tests' targets call it (across_kits, folder_runs, land_runs, save_join_runs); the other targets that
 // share this module (guard_runs, log_restore_runs, rename_runs, resolve_runs, status_need_runs, validation) do not.
 #[allow(unused_imports)]
