@@ -27,7 +27,7 @@ use crate::undo_reason::{done_record, is_resolve_step, reversed_op};
 /// - a "join-rebase" (the op kind join's rebase and resolve's final join step write): the move from that old tip to
 ///   that new tip, cause Rebase, with folder_tree the tree in that record's first value pair named FOLDER_TREE. No
 ///   such pair, or a value that is not an Oid, is folder_tree None: then move_folder_with_receipts makes the plain
-///   move, which git refuses rather than overwrite anything but an untracked receipt, so no work is lost;
+///   move, which git refuses rather than overwrite anything but an untracked receipt, so only a receipt is lost;
 /// - a "join-zone-request" (the op join_on_base_with_settling writes (zone_joined) for a joined partner request,
 ///   which moves the zone ref and the request ref to one commit): the move of `request_ref` from that old tip to that
 ///   new tip, cause Rebase, folder_tree None, a plain two-tree move; its move of the zone ref is not read;

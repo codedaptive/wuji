@@ -22,13 +22,13 @@ use crate::zone_folder_move::{FolderRefusal, ZoneFolderOutcome};
 /// AtTip, nothing changed. Otherwise the index is set to `folder_tree` (set_index keeps the files, and a sparse
 /// folder's skip-worktree bits) and the folder moves from `folder_tree` to the new tree with `receipts` (an untracked
 /// file in the way whose path `receipts` matches is overwritten, anything else refuses). A move git refuses (the
-/// paths in the way, files unchanged) or fails sets the index back to `old`'s tree, the zone's tip before the
-/// resolve and a zone value, so that `ccwuji folder refresh` and after-publish find the folder there; the answer is
-/// the refusal or failure, the zone's move standing. If that reset fails, the answer is Failed. A Failed names where
-/// the index stands: OldTip when the move failed and the reset held, FolderTree when the reset failed,
+/// paths in the way, files that are not receipts unchanged) or fails sets the index back to `old`'s tree, the zone's
+/// tip before the resolve and a zone value, so that `ccwuji folder refresh` and after-publish find the folder there;
+/// the answer is the refusal or failure, the zone's move standing. If that reset fails, the answer is Failed. A Failed
+/// names where the index stands: OldTip when the move failed and the reset held, FolderTree when the reset failed,
 /// AsFirstRunLeft when git failed before or while setting the index to `folder_tree`. An edit outside the resolved
-/// paths is not in `folder_tree`, so it is a local edit the move keeps, or one in the way. It moves the files and
-/// index only, never HEAD. Any git failure is Failed with its why in the cli's words.
+/// paths is not in `folder_tree`, so it is a local edit the move keeps, or one in the way. It moves the files and index
+/// only, never HEAD. Any git failure is Failed with its why in the cli's words.
 pub fn bring_resolved_folder(
     git: &Git,
     folder: &Path,

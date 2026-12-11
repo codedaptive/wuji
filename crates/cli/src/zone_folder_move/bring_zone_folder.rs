@@ -6,7 +6,7 @@
 //! op is written, since the branch is already at the tip, and nothing is checked or saved first.
 //! The folder stands on the first value, newest first, that zone/<zone> has held (zone_values) whose tree equals its
 //! index's tree (find_zone_old); it moves from that tree to the tip's, so git refuses an unstaged edit or an untracked
-//! file that is not a receipt in the way and nothing in the folder changes. An index matching no value holds staged
+//! file that is not a receipt in the way and no file but a receipt changes. An index matching no value holds staged
 //! changes, or stands nowhere the branch has been: it is refused, never moved from a guessed commit. A folder on a
 //! partner merge (ccwuji folder refresh --with) matches no value here, since the merge is not one: refresh_plain brings
 //! it back itself, with the merge its record names as a further value.
