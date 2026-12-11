@@ -67,9 +67,17 @@
 - `moot` (ADR 0087) turns the MOOT-aware mode on for this repository ("The MOOT-aware mode", below). `--moot` writes
   `moot: true` and `--moot-off` writes `moot: false`; given together they are refused, exit 2, naming both; a repeat
   of init with neither leaves the key as it is. The key is written only when set, and an absent key reads as false.
+  So `--moot-off` over a config with no `moot` key is not a different value: it writes `moot: false` with no
+  `--replace` and answers as a repeat that wrote does. `--moot` over `moot: false`, or `--moot-off` over
+  `moot: true`, is a different value, refused unless `--replace`, as every other key is.
 - `ccwuji init --origin <branch> --integration <branch> --remote <name> ...`: writes it; repeat with the same
   values changes nothing; different values are refused unless `--replace`. Missing config: every other verb
   refuses with next step `ccwuji init`.
+- init reads core.hooksPath's scope as `ccwuji guard install` does (SPEC-land 06, ADR 0094). When install would
+  refuse it as Shared, init still writes the config and exits 0, but adds one line before its next:
+  `core.hooksPath is set in the <scope> git config (<origin>), shared with other repositories: ccwuji guard
+  install will refuse it; ccwuji guard status says how to give this repository its own`. JSON `shared_hooks`
+  {hooks_path, scope, origin}, null otherwise. init's next is unchanged.
 - init's other flags mirror the config keys: repeatable `--zone <zone>=[<path>[,<path>...]]`, `--root-file`,
   `--build-dir`, `--formatter <word>`, `--cap-bytes`, `--floor-bytes`, `--formatter-timeout`. An unset value
   takes folders' or snapshot's default.
@@ -171,6 +179,12 @@
   hook wrote. `--json` adds `hook` (`pre-commit` or `commit-msg`), `code` (the hook's exit code, or 128 plus the
   signal that killed it: always a number) and `output` (its stdout then its stderr as one text, as gitio gives them).
   The owner is whoever maintains that hook; next: fix what it reports, then run the verb again.
+- **A commit that could not be signed** (ADR 0093; gitio SigningFailed, SPEC-gitio "Signed commits"): every verb
+  that writes a commit answers it alike: exit 5, outcome `signing-failed`, nothing committed and no ref moved by
+  that step. The first line is `the commit could not be signed: commit.gpgSign is on in this repository's git
+  config`, then one `output: <line>` per line the signer wrote. The owner is `whoever holds the signing key`.
+  The next is `make the signing key available to git without a prompt (unlock it in gpg-agent or ssh-agent), then
+  repeat`. A repeat is safe, as every verb's is. JSON adds `output`.
 - One exception: `ccwuji guard-hook` allows silently (exit 0, nothing on stdout or stderr, also with `--json`);
   it prints only a refusal or a failure.
 
@@ -244,12 +258,13 @@ refusals whose trend tells the team where its work keeps running into trouble.
 - **Off unless asked.** On when the config's `moot` is true (`ccwuji init --moot`), or when `CCWUJI_MOOT` is `1` for
   the run. `CCWUJI_MOOT=0` turns it off for the run whatever the config says; any other value, or none, leaves the
   config's answer. With the mode off, or with no `mootx01` found, Wuji runs exactly as it does without this section:
-  no process, no file, no line.
+  no process started, no file written, no line printed. cli still reads the repository's config to learn the
+  switch, as every verb reads it.
 - **What it logs.** After a verb has written its answer, cli builds at most one record from that answer, when the
   answer carries one or more of these events; any other answer (a status, a save, a join that joined, a landing that
   landed) sends nothing:
   - `conflict`: a join or a resolve that answers exit 1;
-  - `pause`: an after-publish or an after-hotfix that paused a zone's replay in its zone folder (ADR 0079);
+  - `pause`: an after-publish, or after-publish in hotfix mode (06), that paused a zone's replay in its zone folder (ADR 0079);
   - `resolved`: a resolve that finished a join's rebase or a zone's replay;
   - `collision`: an overlap answer that names at least one pair of open requests changing the same paths;
   - `recovery`: a verb whose start-up recover (oplog recover, under the verb's lock) closed one or more intents a
@@ -265,7 +280,7 @@ refusals whose trend tells the team where its work keeps running into trouble.
   (for `recovery`, each closed intent as {`op`, `closed`}: its op id and `done` or `rolled-back`; else empty) and
   `session` (`CODETEAM_SESSION` when set and not empty, else null). Commit and change ids are full, as in `--json`.
 - **How it reaches MOOT: MOOT's own command line.** cli finds `mootx01` on an absolute PATH entry, as it finds git
-  (SPEC-gitio), and starts `mootx01 query write_journal -- --content <record> --tags ccwuji,ccwuji-<kind>...` (one
+  (SPEC-gitio): on Windows as `mootx01.exe` only, as git is found, never through PATHEXT's other endings, and starts `mootx01 query write_journal -- --content <record> --tags ccwuji,ccwuji-<kind>...` (one
   tag for each kind), with no shell, its stdin, stdout and stderr null, in a process group of its own (on Windows
   detached, in a new process group), and never waits for it or reads its answer. At most one process per answer. No
   `mootx01` found: nothing is started. A start that fails is dropped with no line and no change of exit.

@@ -70,7 +70,8 @@ a9b2156 start
 ```
 
 The second agent's conflict was written into its own folder, fixed there, and both requests reached `main` as one
-commit. To remove it all: delete the folder named on the first line of the output (`working in ...`), then
+commit. To remove it all: delete the folder named on the first line of the output (`working in ...`) and the
+folder of empty lock files `ccvcslib-git-slots-<user id>` in the system's temporary folder, then
 `curl -fsSL https://raw.githubusercontent.com/codedaptive/wuji/main/install.sh | sh -s -- --uninstall`.
 [Getting started](#getting-started) runs the same cycle on a copy of your own repository, one step at a time.
 
@@ -82,13 +83,14 @@ commit. To remove it all: delete the folder named on the first line of the outpu
 | **Needs** | `git` 2.46 or newer on the path, with `user.name` and `user.email` set. Nothing else: no service, no daemon, no account |
 | **Writes, in a repository** | Its state in the git folder (`.git/wuji/`), its branches (`zone/`, `req/`, `try/`) and hidden refs (`refs/wuji/`), the folders you ask it to make, and ordinary commits. The guard, if you install it, adds two hooks. [The full list, and how to remove each](#using-wuji-on-a-repository-you-care-about) |
 | **Writes, outside** | The program where you install it (`install.sh`: `~/.ccwuji` and a link in `~/.local/bin`), a folder of empty lock files in the system's temporary folder (`ccvcslib-git-slots-<user id>`), and, only when `CODETEAM_SESSION` is set, a tokens-saved record (`~/.local/state/ccwuji/savings.jsonl`) |
-| **Network** | None of its own: it links no network library and sends no telemetry. git fetches from and pushes to the one remote you configure, in `publish`, `publish-hotfix` and `backup` only |
+| **Network** | None of its own: it links no network library and sends no telemetry. git fetches from and pushes to the one remote you configure, in `publish`, `publish-hotfix`, `backup` and `restore-backup` only |
 | **Records it keeps** | An operation log of every branch it moves (`.git/wuji/oplog.jsonl`), readable with `ccwuji log` or any text tool |
-| **Not yet** | Commits Wuji writes are unsigned whatever `commit.gpgsign` says, so a remote that accepts only signed commits refuses its publish |
+| **Not yet** | Commits Wuji writes are unsigned whatever `commit.gpgsign` says, so a remote that accepts only signed commits refuses its publish. Signing exactly when `git commit` would sign is planned for the release after 0.9.5 |
 
 > **Before you install the guard:** run `git config --show-origin core.hooksPath`. If it names a folder from your
 > global git config, give the repository its own hooks folder first (see [Many repositories](#using-wuji-across-many-repositories)),
-> or the guard's hooks would run in every repository that shares that folder.
+> or the guard's hooks would run in every repository that shares that folder. In the release after 0.9.5,
+> `ccwuji guard install` makes this check itself and refuses a shared folder.
 
 ## What it adds for agents
 
@@ -451,7 +453,8 @@ a hooks folder shared between repositories needs one step first.
 Two things a save never does. It never takes a file in a folder named `target`, `node_modules` or `.build`, at any
 depth, or in a folder named with `--build-dir`, even when git tracks it; a repository that keeps tracked files
 there cannot change them through Wuji. And it never signs: Wuji's commits are unsigned, whatever `commit.gpgsign`
-says, so a remote that accepts only signed commits refuses the publish.
+says, so a remote that accepts only signed commits refuses the publish. Signing as `git commit` would is planned
+for the release after 0.9.5.
 
 **What Wuji writes:**
 
@@ -552,7 +555,7 @@ fits in front of the review and CI you have:
 |---|---|
 | `main` takes changes only through reviewed pull requests | Give Wuji a branch of its own as its origin (`ccwuji init ... --origin agents`). `ccwuji publish` pushes to `agents`; open a pull request from `agents` into `main` as for any branch, and your CI and reviewers run on it as usual |
 | CI runs on every push to a branch | Point it at the branch Wuji publishes to. Between `ccwuji land` and `ccwuji publish`, the landed change sits on the local `integration` branch: run your test command there, then publish when it passes or `ccwuji back-out` when it fails, as `land`'s `next:` line says |
-| `main` requires signed commits | Not yet: Wuji's commits are unsigned. Publish to a branch that does not require signing, and merge the pull request from it with a merge your forge signs |
+| `main` requires signed commits | Not yet: Wuji's commits are unsigned until the release after 0.9.5. Publish to a branch that does not require signing, and merge the pull request from it with a merge your forge signs |
 
 A person reviewing one of Wuji's commits reads it as any other: its message names the zone and how many requests
 it carries, and its `Wuji-` trailers name the change, the zone and the zone tip it squashes.

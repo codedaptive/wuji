@@ -73,6 +73,12 @@ binary; the decision is a pure function in land.
   guard_install_chained and refuses with exit 3: Relative with next `set core.hooksPath to an absolute folder, then
   ccwuji guard install --actor <name> --chain <the old value>` (SPEC-cli 06), Shared with the text and next SPEC-cli
   06 gives, written for an agent to relay to its user.
+- **guard_status runs the same check** (ADR 0094). It reads core.hooksPath's value and scope as the install check
+  does. When the value would be refused as Shared, it answers the hooks it finds there as before and adds
+  `shared: Some({value, scope, origin, folder})`, else `shared: None`. That covers the case the install check
+  cannot: a guard installed in a shared folder before ADR 0086, or a core.hooksPath set globally after the
+  install. A Relative value is reported the same way, as `relative: Some(value)`. guard_status refuses nothing
+  and writes nothing.
 
 ## guard_decide(hook, input lines, refs, op_moves) -> Allow | Refuse {why, owner, next}
 - Pure. The caller (the cli's `ccwuji guard-hook`) reads guard.json into `refs`, WUJI_OP and its open intent's

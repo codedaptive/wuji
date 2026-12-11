@@ -33,3 +33,7 @@
   - SPEC-gitio's step 2 refuses only when there is no candidate of either kind, as the receipts bullet needs.
   - SPEC-gitio-3's folder_move row says a refusal can leave a deleted receipt deleted.
   - The form without `receipts` stays only until every caller passes them, so each lane can land on its own.
+- **Settled with gitio as it built the rule.** A receipt candidate is one `new` holds as a file or a link; a folder
+  in `new` over an untracked receipt file still refuses, since the rule never asked Wuji to delete a file to make
+  room for a folder. A link is deleted as a link. When the take-in itself is refused, the receipts are still
+  deleted and the move goes on with the index as it was.

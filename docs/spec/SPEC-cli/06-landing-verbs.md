@@ -55,6 +55,14 @@
   `git config` writes the repository's own config, so the guard's hooks go into its own folder and the shared
   folder's hooks still run here through the chain. JSON fields: `hooks_path` (the value), `scope`, `origin`,
   `folder`, `own_folder` (`<common dir>/hooks`).
+- **`ccwuji guard status` reports a shared hooks folder** (ADR 0094; SPEC-land 06 "guard_status runs the same
+  check"). With `shared` set, the answer stays exit 0, since status reports and changes nothing. The outcome is
+  `shared-hooks-folder`, and the lines are install's lines 1, 2 and 4, then:
+  - with Wuji's hooks in that folder: `the guard's hooks are in that shared folder now`;
+  - without them: `ccwuji guard install will refuse it until this repository has a hooks folder of its own`.
+  The next is install's next. When Wuji's hooks are in the shared folder, it ends `, then delete the two hooks
+  whose last line is exec ccwuji guard-hook from <folder> once no other guarded repository uses it`. JSON adds
+  `shared` {hooks_path, scope, origin, folder, own_folder}, null when not shared.
 
 - **Evidence answers** (ADR 0044). Outcome words: `evidence add` recorded, already-recorded, differs, refused;
   `evidence list` listed, refused; land and publish no-evidence-rule, evidence-missing, origin-unevidenced.

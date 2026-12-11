@@ -23,3 +23,6 @@
   snapshot leaves those folders out, so a save could not keep the edit, and no answer said why. status now names
   those paths and says `everything else is saved`. The names of the left-out folders live in one snapshot function,
   so status and the snapshot cannot drift apart.
+- **Corrected the same day.** The config's build folders may have several parts, such as `build/out`, and gitio's
+  exclude matches them as a run of parts. left_out_by_folder now matches the same way, so status and the snapshot
+  agree for those folders too.

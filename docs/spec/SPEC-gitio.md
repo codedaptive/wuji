@@ -68,12 +68,14 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   - A receipt candidate is a path that step 1's reading finds and that meets all of these:
     - F differs from `old` there;
     - it is absent from `old` and from I;
-    - `new` holds it;
+    - `new` holds it as a file or a link (a folder in `new` at that path is not a receipt candidate: the file
+      stays in the way, as before);
     - F's entry there differs from `new`'s (an equal one is a take-in candidate above);
     - the predicate matches it.
   - When q62 refuses and there is any receipt candidate, gitio deletes each such file from the folder before
-    step 3. Only a file is deleted: a folder at that path is left, and stays in the way. Step 3 then runs even
-    with no take-in candidate, with I itself as the index. Its q62 writes `new`'s version where the folder's
+    step 3. Only a file or a link is deleted, a link as a link: a folder at that path is left, and stays in the
+    way. Step 3 then runs even with no take-in candidate, with I itself as the index, and so it does when q59
+    refuses the take-in: the receipts are still deleted and the move goes on with I as the index. Its q62 writes `new`'s version where the folder's
     paths hold the path, and leaves it out where they do not.
   - A receipt is its tool's output, rewritten after every move, so it is not work. It is overwritten as an
     ignored file is, and receipts already settle to the side a merge moves onto.
@@ -457,6 +459,30 @@ Their git commands and runner rules now say how ccvcslib answers, and gitio no l
   and merge).
 - Tests: ccvcslib's prove how the hooks run. The callers' tests stay: a refusing pre-commit and a refusing
   commit-msg, each with nothing committed; a commit-msg edit kept.
+
+## Signed commits (ADR 0093)
+- **Wuji signs a commit whenever git would.** Every commit gitio writes, through commit_tree (q54) and
+  commit_with_hooks (q74), is signed exactly when `git commit` in that repository would sign it. That is when
+  `commit.gpgSign` is true in the config git reads there, whatever its scope. It is signed with what that config
+  names: `user.signingKey`, `gpg.format` (`openpgp`, `ssh` or `x509`) and the program for that format
+  (`gpg.program`, `gpg.ssh.program`, `gpg.x509.program`). With `commit.gpgSign` unset or false, nothing is signed,
+  as now. That covers every commit: saves, snapshots, replays, resolved commits, absorb's, partner and landing
+  merges, squashes, commit-files and the hotfix's. gitio reads none of these keys: git applies them itself, as it
+  does for `git commit`.
+- **How: ccvcslib's signing forms.** Today q54 runs `commit-tree --no-gpg-sign` and q74 runs `git -c
+  commit.gpgsign=false commit`, so nothing is signed whatever the config says. gitio asks a form of each that
+  leaves both out, so git signs as configured. The signer runs with stdin null and no terminal, reaching the user's
+  agent (gpg-agent, ssh-agent) through the environment it inherits. A key that needs a passphrase no agent holds
+  fails rather than waits, and a signer that never returns is stopped at the call's time limit.
+- **A signing that fails** is a typed answer, `SigningFailed { output }`, the signer's stderr as git gives it.
+  Nothing is committed, and the caller moves nothing. cli answers it as SPEC-cli 01 "A commit that could not be
+  signed" says.
+- **What git checks, not Wuji.** Wuji never verifies a signature, and never reads `user.signingKey` to decide
+  anything. A commit Wuji did not write (an agent's own, a remote's) keeps its signature or lack of one.
+- **Tests.** ccvcslib's prove the forms sign with an ssh key in a throwaway repository and its config. gitio's ZITs:
+  with `commit.gpgSign` true and an ssh signing key made for the test, commit_tree and commit_with_hooks each give
+  a commit `git verify-commit` accepts; unset, the commit has no signature; with a missing key, SigningFailed and
+  no commit. The tests never touch the user's own keys or agent.
 
 ## Tests
 - ZUT (coders, test-writer): argument building and every parser, on captured git output bytes. No git process in a ZUT.
