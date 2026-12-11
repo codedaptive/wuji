@@ -20,7 +20,8 @@ use crate::zone_folder_move::{FolderRefusal, ZoneFolderOutcome};
 
 /// The folder's index tree is read (unmerged entries refuse it), then `new`'s tree. An index at the new tree is
 /// AtTip, nothing changed. Otherwise the index is set to `folder_tree` (set_index keeps the files, and a sparse
-/// folder's skip-worktree bits) and the folder moves from `folder_tree` to the new tree. A move git refuses (the
+/// folder's skip-worktree bits) and the folder moves from `folder_tree` to the new tree with `receipts` (an untracked
+/// file in the way whose path `receipts` matches is overwritten, anything else refuses). A move git refuses (the
 /// paths in the way, files unchanged) or fails sets the index back to `old`'s tree, the zone's tip before the
 /// resolve and a zone value, so that `ccwuji folder refresh` and after-publish find the folder there; the answer is
 /// the refusal or failure, the zone's move standing. If that reset fails, the answer is Failed. A Failed names where
@@ -28,7 +29,14 @@ use crate::zone_folder_move::{FolderRefusal, ZoneFolderOutcome};
 /// AsFirstRunLeft when git failed before or while setting the index to `folder_tree`. An edit outside the resolved
 /// paths is not in `folder_tree`, so it is a local edit the move keeps, or one in the way. It moves the files and
 /// index only, never HEAD. Any git failure is Failed with its why in the cli's words.
-pub fn bring_resolved_folder(git: &Git, folder: &Path, folder_tree: &Oid, old: &Oid, new: &Oid) -> ResolvedFolder {
+pub fn bring_resolved_folder(
+    git: &Git,
+    folder: &Path,
+    folder_tree: &Oid,
+    old: &Oid,
+    new: &Oid,
+    receipts: &dyn Fn(&Path) -> bool,
+) -> ResolvedFolder {
     let failed = |why: String, index_at: IndexAt| ResolvedFolder::Failed { folder: folder.to_path_buf(), why, index_at };
     let ended = ResolvedFolder::Ended;
     let index_tree = match git.index_tree(folder) {
@@ -51,7 +59,7 @@ pub fn bring_resolved_folder(git: &Git, folder: &Path, folder_tree: &Oid, old: &
         let why = format!("git could not set its index to the resolved tree {folder_tree}");
         return failed(why, IndexAt::AsFirstRunLeft);
     }
-    let not_moved = match git.folder_move(folder, folder_tree, &new_tree) {
+    let not_moved = match git.folder_move_with_receipts(folder, folder_tree, &new_tree, receipts) {
         Ok(FolderMoveOutcome::Moved) => return ended(ZoneFolderOutcome::Moved { folder: folder.to_path_buf() }),
         Ok(FolderMoveOutcome::Refused(paths)) => {
             ended(ZoneFolderOutcome::Refused { folder: folder.to_path_buf(), why: FolderRefusal::InTheWay(paths) })

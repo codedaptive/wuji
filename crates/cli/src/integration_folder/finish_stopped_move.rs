@@ -32,18 +32,20 @@ use super::{
     integration_folder, integration_move_stopped, last_integration_old, move_integration_folder, FinishedMove,
     RefusedMoveNext,
 };
+use crate::config::Config;
 use crate::report::{failure_report, Report};
 
 /// The caller holds the land lock after recover. The last Done op that moved refs/heads/<integration_branch>
 /// (last_integration_old) gives the old value; the branch missing, no such op, or no integration folder is
 /// Ok(None). When the folder's index tree is still old's tree and the branch is past old
-/// (integration_move_stopped), the folder is moved from old to the tip by move_integration_folder as `actor`, and the
-/// move is the answer; any other index is Ok(None) with the folder untouched. A read that fails is failure_report
-/// for `verb` in the cli's words. A refused move is move_integration_folder's report, whose first line says `verb`
-/// stopped before its land call and moved nothing, and whose next ends with `repeat`: the caller returns it, so the
-/// verb stops before its land call, integration is not moved by it and nothing changed.
+/// (integration_move_stopped), the folder is moved from old to the tip by move_integration_folder as `actor` with
+/// `config`'s receipts, and the move is the answer; any other index is Ok(None) with the folder untouched. A read
+/// that fails is failure_report for `verb` in the cli's words. A refused move is move_integration_folder's report,
+/// whose first line says `verb` stopped before its land call and moved nothing, and whose next ends with `repeat`:
+/// the caller returns it, so the verb stops before its land call, integration is not moved by it and nothing changed.
 pub fn finish_stopped_move(
     git: &Git,
+    config: &Config,
     common: &Path,
     verb: &str,
     integration_branch: &str,
@@ -85,6 +87,7 @@ pub fn finish_stopped_move(
     );
     let moved = move_integration_folder(
         git,
+        config,
         verb,
         integration_branch,
         &old,

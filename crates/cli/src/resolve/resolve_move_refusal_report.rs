@@ -1,4 +1,4 @@
-//! The report of the folder move after a resolve that folders::move_folder refused.
+//! The report of the folder move after a resolve that folders::move_folder_with_receipts refused.
 //! resolve_move_refusal_report_tests covers it (it calls move_refusal_report, which is pure, directly).
 
 use folders::FolderError;

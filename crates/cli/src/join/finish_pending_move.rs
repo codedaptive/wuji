@@ -5,15 +5,16 @@
 //! git could refuse the repeat over a file that appeared since. An undo of a resolve step is no pending move: undo set
 //! the index itself and kept the files. An
 //! absorb's pending move, or an undo's of an absorb, is the folder's index only: the absorb touched no files, so the
-//! index is set to the new tip's tree (follow_index) with no record rewrite, no snapshot and no move_folder.
+//! index is set to the new tip's tree (follow_index) with no record rewrite, no snapshot and no folder move.
 //! Before the move it finishes the folder record's rewrite to the base the join op recorded (pending_base): for a
 //! plain rebase (join's or resolve's) the zone tip replayed onto with no partners, for a partner rebase the new merge
 //! and its partners, for a joined partner request the zone's tip before the join, with no partners; for an undo of a
 //! join rebase, a partner one included, the base before that rebase. An op that recorded no base, and a folder keep,
 //! leave the record as it is, except a joined partner request's, which joined_zone_base reads from its moves.
 //! Shell API: run_absorb, run_join, run_resolve, run_save, run_undo, undo's folder_step and run_folder_release call it.
-//! It passes the op's recorded folder_tree as move_folder's index_tree, None for a plain join's rebase, for a
-//! joined partner request, for an undo's move and for a folder keep's. A refused move with a folder_tree goes through
+//! It passes the op's recorded folder_tree as move_folder_with_receipts' index_tree, None for a plain join's rebase,
+//! for a joined partner request, for an undo's move and for a folder keep's, and the config's receipts: an untracked
+//! receipt in the way is overwritten, anything else refuses. A refused move with a folder_tree goes through
 //! index_back_to_old_tip; one with none leaves the index as git's refusal left it, the agent's staging kept.
 //! No unit test: it reads the op log and the folder record, snapshots and moves the folder with git;
 //! find_pending_move_tests and pending_base_tests cover the decisions and move_refusal_report_tests its refusal. The
@@ -52,7 +53,7 @@
 //! crates/cli/tests/folder_runs/keep_pending_tests.rs covers a ccwuji folder keep killed before its request folder's
 //! move, finished first by the next save, join, absorb, undo, resolve or folder release.
 
-use folders::{move_folder, FolderError};
+use folders::{move_folder_with_receipts, FolderError};
 use gitio::IndexTreeError;
 use snapshot::{snapshot_folder, SnapshotError};
 
@@ -60,17 +61,19 @@ use super::{
     follow_index, index_back_to_old_tip, move_refusal_report, moved_before, read_pending_move, rewrite_record_to,
     MoveCause, PendingMove, RequestRun,
 };
+use crate::config::with_receipts;
 use crate::report::{failure_report, Report};
 
 /// Undo's verb: its reports name no ref the snapshot moved, so its refused move carries no moved line.
 const UNDO: &str = "undo";
 
-/// The pending move, finished: rewrite the folder record to the move's base; when the folder's index already holds
-/// the new tip's tree (moved_already) give the move and false with no snapshot and no move; otherwise snapshot the
-/// folder's work, then move the folder from the move's old tip to its new one, saved true from that snapshot, with the
-/// op's folder_tree as the index tree (None for a plain join's rebase, a joined partner request, an undo's move and a
-/// folder keep's). Gives the move and whether its snapshot moved the snapshot ref; (None, false) when no move is
-/// pending. An absorb's move, or an undo's of one, is follow_index instead, giving the move and false.
+/// The pending move, finished: rewrite the folder record to the move's base; when the folder's index already holds the
+/// new tip's tree (moved_already) give the move and false with no snapshot and no move; otherwise snapshot the folder's
+/// work, then move the folder from the move's old tip to its new one, saved true from that snapshot, with the op's
+/// folder_tree as the index tree (None for a plain join's rebase, a joined partner request, an undo's move and a folder
+/// keep's) and the config's receipts (with_receipts). Gives the move and whether its snapshot moved the snapshot ref;
+/// (None, false) when no move is pending. An absorb's move, or an undo's of one, is follow_index instead, giving the
+/// move and false.
 /// The rewrite is rewrite_record_to with read_pending_move's base, none when the op recorded none or is a folder
 /// keep; a recorded base that cannot be read, or a failed rewrite, is its failure_report (a NotAFolder:
 /// rewrite_refusal's refusal) for `verb` naming the folder, with no moved line.
@@ -98,15 +101,18 @@ pub fn finish_pending_move(
     }
     let (excludes, cap) = (&run.settings.excludes, run.settings.cap_bytes);
     let taken = snapshot_folder(&run.folder.toplevel, &run.target, excludes, cap).map_err(on_snapshot_error)?;
-    move_folder(
-        &run.git,
-        &run.folder.toplevel,
-        &pending.old,
-        &pending.new,
-        true,
-        &run.target.actor,
-        pending.folder_tree.as_ref(),
-    )
+    with_receipts(run.config, |receipts| {
+        move_folder_with_receipts(
+            &run.git,
+            &run.folder.toplevel,
+            &pending.old,
+            &pending.new,
+            true,
+            &run.target.actor,
+            pending.folder_tree.as_ref(),
+            receipts.0,
+        )
+    })
     .map_err(|error| {
         let moved = moved_before(false, taken.written && verb != UNDO, &run.request_ref);
         let report = Report { verb: verb.to_string(), ..move_refusal_report(&error, Vec::new(), moved.as_deref()) };
@@ -122,7 +128,7 @@ pub fn finish_pending_move(
 }
 
 /// Whether the folder's index holds the tree of `pending`'s new tip: the move is finished. An unmerged index is not;
-/// move_folder answers it. A git failure reading the index or the commit is failure_report for `verb`.
+/// move_folder_with_receipts answers it. A git failure reading the index or the commit is failure_report for `verb`.
 fn moved_already(run: &RequestRun, verb: &str, pending: &PendingMove) -> Result<bool, Report> {
     let fail = |error: &dyn std::fmt::Display| failure_report(verb, &error.to_string());
     match run.git.index_tree(&run.folder.toplevel) {

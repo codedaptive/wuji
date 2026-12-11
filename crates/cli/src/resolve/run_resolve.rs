@@ -29,7 +29,7 @@
 //! in `settled` and in the line "settled 1 receipt paths to zone".
 
 use folders::plan::snap_ref;
-use folders::{move_folder, FolderError, FolderKind};
+use folders::{move_folder_with_receipts, FolderError, FolderKind};
 use ::join::JoinRunError;
 use oplog::KillPidProbe;
 use snapshot::snapshot_folder;
@@ -71,28 +71,26 @@ pub fn run_resolve(context: &ShellContext) -> Report {
     }
 }
 
-/// Finish a pending folder move, then read the record's base and partners (read_request_base), which finishing the
-/// move may have rewritten, snapshot the folder (no formatter: the files may hold markers), resolve with the
-/// snapshot's tree and the run config's receipts (with_receipts, built on each run), and after
-/// a rebase rewrite the record to the base the paused join kept (when it kept one) and move the folder: saved from that
-/// snapshot, from the answer's folder_tree. A rebase onto the zone tip with no partners, for a request whose record
-/// named partners (left_partners), is left_set_report: the request stands without them now. A failed read of the
-/// record is failure_report naming what the finished move's snapshot moved (moved_before's line);
-/// the rewrite is rewrite_record_to, no write when the record already holds that base, and its failure is
-/// failure_report (a NotAFolder: rewrite_refusal's refusal) naming the rebase and moved_before's line, the folder not
-/// moved. A kill or a
-/// failed write between resolve's final op and the rewrite leaves the record naming the base and partners from before
-/// the resolve, with the folder move pending; resolve's final op records the base before and after
-/// (::join::recorded_base), and the next join's or resolve's finish_pending_move rewrites the record to the base
-/// after before it moves the folder.
-/// The snapshot runs every time, so the first run keeps the folder's files before resolve writes over them. A
-/// refusal from resolve and a refused folder move after the rebase name the snapshot ref when either snapshot (the
-/// pending move's or this one) wrote a commit (moved_before's line). A move refused for edits in the way
-/// (MoveRefused) with a folder_tree goes through index_back_to_old_tip from the old tip `from` (its doc has the rule);
-/// with none, the index stays as git's refusal left it. HEAD stands at the new tip, status shows the stalled move, and
-/// the next join finishes it from the op's folder_tree.
-/// A failure of this snapshot names the snapshot ref when the pending move's snapshot wrote; a failure of the
-/// pending move's snapshot names nothing moved, as nothing ran before it.
+/// Finish a pending folder move, then read the record's base and partners (read_request_base), which finishing the move
+/// may have rewritten, snapshot the folder (no formatter: the files may hold markers), resolve with the snapshot's tree
+/// and the run config's receipts (with_receipts, built on each run), and after a rebase rewrite the record to the base
+/// the paused join kept (when it kept one) and move the folder: saved from that snapshot, from the answer's
+/// folder_tree, with the receipts (an untracked receipt in the way is overwritten, anything else refuses). A rebase
+/// onto the zone tip with no partners, for a request whose record named partners (left_partners), is left_set_report:
+/// the request stands without them now. A failed read of the record is failure_report naming what the finished move's
+/// snapshot moved (moved_before's line); the rewrite is rewrite_record_to, no write when the record already holds that
+/// base, and its failure is failure_report (a NotAFolder: rewrite_refusal's refusal) naming the rebase and
+/// moved_before's line, the folder not moved. A kill or a failed write between resolve's final op and the rewrite
+/// leaves the record naming the base and partners from before the resolve, with the folder move pending; resolve's
+/// final op records the base before and after (::join::recorded_base), and the next join's or resolve's
+/// finish_pending_move rewrites the record to the base after before it moves the folder.
+/// The snapshot runs every time, so the first run keeps the folder's files before resolve writes over them. A refusal
+/// from resolve and a refused folder move after the rebase name the snapshot ref when either snapshot (the pending
+/// move's or this one) wrote a commit (moved_before's line). A move refused for edits in the way (MoveRefused) with a
+/// folder_tree goes through index_back_to_old_tip from the old tip `from` (its doc has the rule); with none, the index
+/// stays as git's refusal left it. HEAD stands at the new tip, status shows the stalled move, and the next join
+/// finishes it from the op's folder_tree. A failure of this snapshot names the snapshot ref when the pending move's
+/// snapshot wrote; a failure of the pending move's snapshot names nothing moved, as nothing ran before it.
 /// snapshot_written is finish's flag or this snapshot's: when finish's snapshot wrote and the move changed no folder
 /// file this one writes nothing; when finish found the move already done it took none, so this one alone may write.
 /// The success report lists the settled paths (with_settled, onto "zone"), after left_set_report when it applies; the
@@ -124,7 +122,10 @@ fn act(run: &RequestRun, snapshot_ref: &str) -> Result<Report, Report> {
     if let ::join::JoinAnswer::Rebased { from, to, folder_tree, .. } = &answer {
         let done = format!("rebased: {} moved from {from} to {to}", run.request_ref);
         rewrite_record_to(run, VERB, Ok(base.as_ref().map(recorded_base_of)), Some(&done), moved.as_deref())?;
-        move_folder(&run.git, folder, from, to, true, actor, folder_tree.as_ref()).map_err(|error| {
+        with_receipts(run.config, |receipts| {
+            move_folder_with_receipts(&run.git, folder, from, to, true, actor, folder_tree.as_ref(), receipts.0)
+        })
+        .map_err(|error| {
             let report = resolve_move_refusal_report(&error, snapshot_ref, &taken.commit, vec![done], moved.as_deref());
             match error {
                 FolderError::MoveRefused { .. } => match folder_tree {

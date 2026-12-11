@@ -61,7 +61,8 @@ pub fn run_publish_hotfix(context: &ShellContext, cwd: &Path) -> Report {
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
     let repeat = publish_hotfix_repeat(&words.commit, words.push);
     locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
-        let finished = finish_stopped_move(&git, &common, VERB, &config.integration_branch, &context.actor, &repeat)?;
+        let integration = &config.integration_branch;
+        let finished = finish_stopped_move(&git, config, &common, VERB, integration, &context.actor, &repeat)?;
         let hotfix = resolve(&git, &words.commit)?;
         publish_hotfix(&git, config, &context.actor, words.push, words.catch_up, &hotfix, &repeat)
             .map(|report| note_finished_move(report, finished.as_ref()))
@@ -125,7 +126,18 @@ fn publish_hotfix(
         HotfixOutcome::Published { .. } | HotfixOutcome::OriginMoved { .. } => {
             let after = integration_tip(git, VERB, integration, TipRead::AfterWrite)?;
             let done = format!("integration followed {} to {after}", refs.origin_branch);
-            move_integration_folder(git, VERB, integration, &before, &after, actor, &done, repeat, RefusedMoveNext::Repeat)?
+            move_integration_folder(
+                git,
+                config,
+                VERB,
+                integration,
+                &before,
+                &after,
+                actor,
+                &done,
+                repeat,
+                RefusedMoveNext::Repeat,
+            )?
         }
     };
     let zones: Vec<String> = config.zones.keys().cloned().collect();

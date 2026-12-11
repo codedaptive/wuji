@@ -9,14 +9,13 @@
 //! No unit test: it reads the op log file and runs git; find_pending_move_tests, find_pending_move_keep_tests and
 //! pending_base_tests cover the decisions.
 //! The integration tests crates/cli/tests/save_join_runs/{recovery,processes}.rs, resolve_runs/resolve_pending.rs and
-//! across_kits/undo_save_join_resolve/{rebases,resolve_undo}.rs cover, in a throwaway repository with a request
-//! folder: a join-rebase op
-//! done and the folder still at the old tip gives the move from the op's old tip to its new; after the folder
-//! move it still gives that move (move_folder logs no op then); after a later save of the request branch it gives
-//! None; a request branch moved elsewhere by hand gives None; a join-rebase op carrying folder_tree gives the move
-//! with that tree; one carrying none gives the move with folder_tree None; no op log file gives None; an op log that
-//! cannot be read is exit 5 naming its path; an undo of a plain join-rebase op, the folder still at the rebased tip,
-//! gives the move back to the tip before the rebase; after ccwuji undo of a resolve's final join step it
+//! across_kits/undo_save_join_resolve/{rebases,resolve_undo}.rs cover, in a throwaway repository with a request folder:
+//! a join-rebase op done and the folder still at the old tip gives the move from the op's old tip to its new; after the
+//! folder move it still gives that move (move_folder_with_receipts logs no op then); after a later save of the request
+//! branch it gives None; a request branch moved elsewhere by hand gives None; a join-rebase op carrying folder_tree
+//! gives the move with that tree; one carrying none gives the move with folder_tree None; no op log file gives None; an
+//! op log that cannot be read is exit 5 naming its path; an undo of a plain join-rebase op, the folder still at the
+//! rebased tip, gives the move back to the tip before the rebase; after ccwuji undo of a resolve's final join step it
 //! gives None, and the next save, join or resolve moves no folder files. It moves no ref and writes no file.
 
 use std::path::Path;

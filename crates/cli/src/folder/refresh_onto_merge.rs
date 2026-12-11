@@ -31,14 +31,13 @@ const VERB: &str = "folder";
 /// error is failure_report and a conflict refresh_conflict_report, both before anything changes. Partners the merge
 /// dropped as already in the zone are named (merge_refresh_report's in_zone); with none left this is refresh_plain
 /// with the zone's own `paths`.
-/// Else: a folder whose record names another merge is first brought back by refresh_plain (a report that is not Done
-/// is the answer); the paths set to `merge_paths`, the zone's and each partner's (set_zone_paths_waiting, waiting up
-/// to `facts.folders_wait` for a held `folders` lock); the merge recorded
-/// (set_zone_merge) before any file moves; then move_zone_folder from the zone value the index stands on to the
-/// merge, an index at the merge's tree being AtTip. The report is refresh_report's at the merge with
-/// merge_refresh_report's partners and fields; on that merge with those paths already it is "already-refreshed".
-/// Both that report and the one with none left carry the receipt paths the merge settled (with_settled, onto "zone":
-/// the field `settled` and its line last).
+/// Else: a folder whose record names another merge is first brought back by refresh_plain (a report that is not Done is
+/// the answer); the paths set to `merge_paths`, the zone's and each partner's (set_zone_paths_waiting, waiting up to
+/// `facts.folders_wait` for a held `folders` lock); the merge recorded (set_zone_merge) before any file moves; then
+/// move_zone_folder with the config from the zone value the index stands on to the merge, an index at the merge's tree
+/// being AtTip. The report is refresh_report's at the merge with merge_refresh_report's partners and fields; on that
+/// merge with those paths already it is "already-refreshed". Both that report and the one with none left carry the
+/// receipt paths the merge settled (with_settled, onto "zone": the field `settled` and its line last).
 pub(crate) fn refresh_onto_merge(
     facts: &RefreshFacts,
     config: &Config,
@@ -67,12 +66,12 @@ pub(crate) fn refresh_onto_merge(
     let in_zone: Vec<String> =
         partners.iter().filter(|name| !merge.partners.iter().any(|kept| &kept.zone == *name)).cloned().collect();
     if merge.partners.is_empty() {
-        let report = refresh_plain(facts, paths, partners)?;
+        let report = refresh_plain(facts, config, paths, partners)?;
         let report = merge_refresh_report(report, zone, &facts.tip, None, &in_zone, None);
         return Ok(with_settled(report, &settled, "zone"));
     }
     if facts.merge.as_ref().is_some_and(|recorded| recorded != &merge) {
-        let back = refresh_plain(facts, paths, partners)?;
+        let back = refresh_plain(facts, config, paths, partners)?;
         if back.exit != ExitCode::Done {
             return Ok(back);
         }
@@ -82,7 +81,7 @@ pub(crate) fn refresh_onto_merge(
     let paths_changed = (&set.work_order_paths, &set.needed_paths) != (&record.work_order_paths, &record.needed_paths);
     set_zone_merge(git, folder, Some(&merge)).map_err(refused)?;
     let values = zone_values(&facts.records, &format!("refs/heads/zone/{zone}"), &facts.tip);
-    let outcome = move_zone_folder(git, folder, &values, &merge.base);
+    let outcome = move_zone_folder(git, config, folder, &values, &merge.base);
     let report = refresh_report(zone, folder, &merge.base, merge_paths, paths_changed, &outcome, partners);
     let report = merge_refresh_report(report, zone, &facts.tip, Some(&merge), &in_zone, None);
     Ok(with_settled(report, &settled, "zone"))

@@ -77,7 +77,8 @@ fn locked_land(context: &ShellContext, config: &Config, cwd: &Path) -> Report {
         None => format!("ccwuji land {} --actor <name>", words.commit),
     };
     locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
-        let finished = finish_stopped_move(&git, &common, VERB, &refs.integration_branch, &context.actor, &repeat)?;
+        let integration = &refs.integration_branch;
+        let finished = finish_stopped_move(&git, config, &common, VERB, integration, &context.actor, &repeat)?;
         land_checked(&git, &common, &refs, &words, &context.actor, &repeat, config)
             .map(|report| note_finished_move(report, finished.as_ref()))
             .map_err(|report| note_finished_move(report, finished.as_ref()))

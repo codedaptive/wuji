@@ -1,5 +1,6 @@
-//! The report of a folder move that folders::move_folder refused during `ccwuji join`. folders' own Display text is
-//! never printed: it carries next steps that are not cli commands; the facts are folder_error_why_for's.
+//! The report of a folder move that folders::move_folder_with_receipts refused during `ccwuji join`. folders' own
+//! Display text is never printed: it carries next steps that are not cli commands; the facts are
+//! folder_error_why_for's.
 
 use folders::FolderError;
 use oplog::OplogError;

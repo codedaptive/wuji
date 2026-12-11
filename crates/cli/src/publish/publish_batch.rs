@@ -8,9 +8,10 @@
 //! through the binary.
 
 use gitio::Git;
-use land::{CheckedPublish, EvidenceRule, LandRefs, PublishAnswer};
+use land::{CheckedPublish, LandRefs, PublishAnswer};
 
 use super::{publish_report, remote_stand_report, PublishWords};
+use crate::config::Config;
 use crate::integration_folder::{integration_tip, move_integration_folder, RefusedMoveNext, TipRead};
 use crate::landing::{
     evidence_refusal_report, publish_recorded_error_report, read_batch, read_resolutions, EvidenceRefusal,
@@ -22,19 +23,20 @@ const VERB: &str = "publish";
 /// integration's tip read (integration_tip; a missing integration branch is refused, exit 3, nothing written), then
 /// the batch's zones in landing order (read_batch) and its members landed on a resolution (read_resolutions), both
 /// before land removes the landing state (no state is none of either), then land's publish_with_push_judged_recorded
-/// under `rule` with `words`' push and catch_up. A remote behind or diverged is reported by remote_stand_report, with
-/// no folder move; the evidence rule's refusals by evidence_refusal_report, with no folder move; an error by
-/// publish_recorded_error_report (a push the op log did not record is exit 5, next a plain publish). On OriginMoved
-/// the integration folder is moved with integration onto `found`, its done line naming the remote's origin branch
-/// under push on and the local one under push off, and a refused move names `repeat`. Published, OriginMoved and
-/// NothingToPublish are reported by publish_report with the zones and the resolutions read.
+/// under `config`'s evidence rule with `words`' push and catch_up. A remote behind or diverged is reported by
+/// remote_stand_report, with no folder move; the evidence rule's refusals by evidence_refusal_report, with no folder
+/// move; an error by publish_recorded_error_report (a push the op log did not record is exit 5, next a plain
+/// publish). On OriginMoved the integration folder is moved with integration onto `found` with `config`'s receipts,
+/// its done line naming the remote's origin branch under push on and the local one under push off, and a refused
+/// move names `repeat`. Published, OriginMoved and NothingToPublish are reported by publish_report with the zones and
+/// the resolutions read.
 pub(crate) fn publish_batch(
     git: &Git,
     refs: &LandRefs,
     actor: &str,
     words: PublishWords,
     repeat: &str,
-    rule: Option<&EvidenceRule>,
+    config: &Config,
 ) -> Result<Report, Report> {
     let push = words.push;
     let integration = &refs.integration_branch;
@@ -42,6 +44,7 @@ pub(crate) fn publish_batch(
     let zones: Vec<String> = read_batch(git, VERB)?.into_iter().map(|member| member.zone).collect();
     let resolutions = read_resolutions(git, VERB)?;
     let refused = |refusal: EvidenceRefusal| Ok(evidence_refusal_report(&refusal, Some(push), refs));
+    let rule = config.evidence.as_ref();
     let judged = land::publish_with_push_judged_recorded(git, refs, actor, push, words.catch_up, rule)
         .map_err(|error| publish_recorded_error_report(&error, refs))?;
     let outcome = match remote_stand_report(judged, refs) {
@@ -67,7 +70,17 @@ pub(crate) fn publish_batch(
     } else {
         format!("the local {origin_branch} was moved to {found}; integration is back on it")
     };
-    let folder =
-        move_integration_folder(git, VERB, integration, &before, found, actor, &done, repeat, RefusedMoveNext::Repeat)?;
+    let folder = move_integration_folder(
+        git,
+        config,
+        VERB,
+        integration,
+        &before,
+        found,
+        actor,
+        &done,
+        repeat,
+        RefusedMoveNext::Repeat,
+    )?;
     Ok(publish_report(&outcome.answer, outcome.pushed, push, refs, &zones, &resolutions, folder.as_deref()))
 }

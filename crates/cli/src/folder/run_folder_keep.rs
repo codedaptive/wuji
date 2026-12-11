@@ -21,8 +21,8 @@
 use std::path::Path;
 
 use folders::plan::{attempt_branch, request_branch};
-use folders::{keep_set_aside, move_folder, remake_orphans, FolderError, SetAside};
-use gitio::{Git, GitError};
+use folders::{keep_set_aside, move_folder_with_receipts, remake_orphans, FolderError, SetAside};
+use gitio::{Git, GitError, Oid};
 use oplog::LockName;
 use snapshot::{folder_saved_state, snapshot_folder, SnapshotTarget};
 
@@ -30,7 +30,7 @@ use super::{
     attempts_saved, folder_error_report, keep_move_refused_report, kept_report, not_removed_report, pending_keep_move,
     request_folder_refusal, request_unsaved, set_aside_locked,
 };
-use crate::config::{snapshot_settings_for, Config};
+use crate::config::{snapshot_settings_for, with_receipts, Config};
 use crate::context::{context_report, read_folder_context, FolderContext};
 use crate::join::snapshot_failure;
 use crate::opkey::op_key;
@@ -46,14 +46,17 @@ const VERB: &str = "folder";
 /// 1. with try branch k gone and the op log holding keep k's op with the request branch still at its new tip
 ///    (pending_keep_move), the folder's move a killed or refused keep left is finished: the folder snapshotted, then
 ///    moved from the op's old tip to its new one; outcome already-done (a refused move is keep_move_refused_report's,
-///    as kept before). A file the snapshot's cap refused does not stop the move: move_folder keeps untracked files,
-///    so it stays in the folder untouched, as join's finish_pending_move does (the agent verbs finish the same move
-///    through finish_pending_move, whose detector find_pending_move reads keep k's op, SPEC-cli 03);
+///    as kept before). A file the snapshot's cap refused does not stop the move: move_folder_with_receipts keeps
+///    untracked files that are not receipts, so it stays in the folder untouched, as join's finish_pending_move does
+///    (the agent verbs finish the same move through finish_pending_move, whose detector find_pending_move reads keep
+///    k's op, SPEC-cli 03);
 /// 2. the request folder's own work must be saved, with no file the cap refused, else exit 3 and nothing runs;
 /// 3. folders' remake_orphans, before 4; 4. attempts_saved; 5. folders' keep_set_aside, its errors
 ///    not_removed_report's (MoveRefused exit 5); 6. the request folder moved from the request branch's old tip to the
-///    kept one, saved as step 2 found it (move_folder's errors are keep_move_refused_report's: the branch has moved,
-///    and the set-asides of step 5 are carried out of the lock with that refusal).
+///    kept one, saved as step 2 found it (move_folder_with_receipts' errors are keep_move_refused_report's: the
+///    branch has moved, and the set-asides of step 5 are carried out of the lock with that refusal).
+///
+/// Both moves pass the config's receipts: an untracked receipt in the way is overwritten, anything else refuses.
 ///
 /// set_aside_locked answers for the folders step 5 set aside (none in 1), set_aside_left a list: with the lock
 /// released, finish_set_aside deletes them and with_set_aside_left adds what could not be deleted. When the release
@@ -99,10 +102,10 @@ fn keep_under_lock(
             oplog::read_op_log(&folder.common).map_err(|error| failure_report(VERB, &error.to_string()))?.records;
         let branch_at = git.read_ref(&request_ref).map_err(git_failed)?;
         if let Some((old, new)) = pending_keep_move(&records, &request_ref, &kept_branch, branch_at.as_ref()) {
-            // The snapshot's refused list is not a refusal here: move_folder keeps untracked files, so a cap-refused
-            // file stays in the folder untouched.
+            // The snapshot's refused list is not a refusal here: move_folder_with_receipts keeps untracked files that
+            // are not receipts, so a cap-refused file stays in the folder untouched.
             snapshot_folder(&folder.toplevel, target, excludes, cap).map_err(|error| snapshot_failure(VERB, error))?;
-            let report = match move_folder(git, &folder.toplevel, &old, &new, true, actor, None) {
+            let report = match move_with_receipts(git, &folder.toplevel, &old, &new, actor, config) {
                 Ok(_) => kept_report(k, &old, &new, &[], true),
                 Err(error) => keep_move_refused_report(k, &old, &new, true, &error),
             };
@@ -122,9 +125,21 @@ fn keep_under_lock(
     let saved = attempts_saved(git, zone, request, &settings, actor)?;
     let (old, new, set_aside) =
         keep_set_aside(git, zone, request, k, &saved, actor).map_err(|error| not_removed_report("keep", &error))?;
-    let report = match move_folder(git, &folder.toplevel, &old, &new, true, actor, None) {
+    let report = match move_with_receipts(git, &folder.toplevel, &old, &new, actor, config) {
         Ok(_) => kept_report(k, &old, &new, &remade, false),
         Err(error) => keep_move_refused_report(k, &old, &new, false, &error),
     };
     Ok((report, set_aside))
+}
+
+/// The request folder moved from `old` to `new`, saved, with no index tree and the config's receipts.
+fn move_with_receipts(
+    git: &Git,
+    folder: &Path,
+    old: &Oid,
+    new: &Oid,
+    actor: &str,
+    config: &Config,
+) -> Result<(), FolderError> {
+    with_receipts(config, |receipts| move_folder_with_receipts(git, folder, old, new, true, actor, None, receipts.0))
 }

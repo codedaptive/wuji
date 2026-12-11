@@ -50,7 +50,9 @@ pub(crate) fn land_checked(
         })
         .map_err(land_error)?;
         let settle = |report| with_settled(report, &settled, "integration");
-        return answered_report(git, common, refs, &squash, answer, before, actor, repeat).map(settle).map_err(settle);
+        return answered_report(git, config, common, refs, &squash, answer, before, actor, repeat)
+            .map(settle)
+            .map_err(settle);
     };
     let Settled { answer, settled } = with_receipts(config, |receipts| {
         let rule = config.evidence.as_ref();
@@ -65,7 +67,7 @@ pub(crate) fn land_checked(
     let landed = matches!(answer, EvidenceChecked::Done(BatchLandAnswer::Landed { .. }));
     let plain = format!("ccwuji land {} --actor <name>", words.commit);
     let resolved = |report| settle(with_repeat_next(report, &plain, repeat));
-    answered_report(git, common, refs, &squash, answer, before, actor, repeat)
+    answered_report(git, config, common, refs, &squash, answer, before, actor, repeat)
         .and_then(|report| if landed { with_recorded_resolution(git, &squash, report) } else { Ok(report) })
         .map(resolved)
         .map_err(resolved)

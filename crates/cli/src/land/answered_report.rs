@@ -12,6 +12,7 @@ use oplog::read_op_log;
 
 use super::land_report;
 use super::run_land::VERB;
+use crate::config::Config;
 use crate::integration_folder::{
     integration_tip, last_integration_old, move_integration_folder, stopped_before_move, RefusedMoveNext,
     TipRead,
@@ -24,13 +25,14 @@ use crate::report::{failure_report, Report};
 /// integration's tip is read again (`after`; a branch missing then is a failure, not ref_missing_refusal) and
 /// reported as its tip (a repeat of an earlier member answers that member's commit), then the op log and the batch
 /// are read: each of those reads' errors is exit 3 "folder-not-moved" led by the landed line (stopped_before_move;
-/// without the tip when the tip read failed), `repeat` as next. The folder moves to `after` from the old value of the
-/// last op that moved integration (last_integration_old), or `before` when there is none or it is `after`; a repeat
-/// re-runs that move. A refused move's next clears what blocks the folder, backs out the batch and lands again each
-/// squash that stands (RefusedMoveNext::BackOutThenLandAgain).
-#[allow(clippy::too_many_arguments)] // eight inputs, each a distinct fact of the landing and its repeat
+/// without the tip when the tip read failed), `repeat` as next. The folder moves, with `config`'s receipts, to `after`
+/// from the old value of the last op that moved integration (last_integration_old), or `before` when there is none or
+/// it is `after`; a repeat re-runs that move. A refused move's next clears what blocks the folder, backs out the batch
+/// and lands again each squash that stands (RefusedMoveNext::BackOutThenLandAgain).
+#[allow(clippy::too_many_arguments)] // nine inputs, each a distinct fact of the landing and its repeat
 pub(super) fn answered_report(
     git: &Git,
+    config: &Config,
     common: &Path,
     refs: &LandRefs,
     squash: &Squash,
@@ -71,6 +73,7 @@ pub(super) fn answered_report(
     let batch = read_batch(git, VERB).map_err(|error| stopped_before_move(&done, error, repeat))?;
     let folder = move_integration_folder(
         git,
+        config,
         VERB,
         integration,
         &old,
