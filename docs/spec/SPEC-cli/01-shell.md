@@ -100,9 +100,11 @@
   there, one that did not start, or one that did not answer in time. The text says git could not be run, and that
   Wuji runs only the first `git` on an absolute PATH entry: none was there, or it did not start or did not answer
   in time. next: put a working git 2.46 or newer first among PATH's absolute entries, then run `ccwuji <verb>` again
-  (ADR 0016, ADR 0017). When gitio's stderr carries ccvcslib's reason ("git could not be run: <reason>", SPEC-gitio,
-  ADR 0095), the line ends "; the cause: <reason>", so a refused spawn (too many processes or open files) is told
-  from a missing git. The next step is unchanged.
+  (ADR 0016, ADR 0017). When gitio gives a reason (`GitError::unavailable_reason()`, SPEC-gitio "Why git could not
+  be run", ADR 0095: a git found that would not start), the line ends "; the cause: <reason>", for example `; the
+  cause: git could not be started: /usr/bin/git in /work/repo: Resource temporarily unavailable (os error 35)
+  (tried 3 times)`. So a refused start (too many processes or open files, a folder git may not enter) is told
+  from a missing git. cli asks gitio for the reason and never reads the text. The next step is unchanged.
 - A git killed by a signal from outside while the check runs (gitio's failed GitError with no exit code, its stderr
   ending `git <args> was stopped by signal <n>`, ADR 0082) is a floor refusal too, exit 3. The check asks gitio's
   `GitError::is_killed_by_signal()` (SPEC-gitio), as it asks `is_unavailable()` above, and never reads the text

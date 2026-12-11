@@ -6,7 +6,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 
 ## Step 2: gitio asks ccvcslib (ADR 0003)
 - **The pin.** The workspace depends on `ccvcslib = { git = "https://github.com/codedaptive/ccvcslib", tag =
-  "v0.7.1" }`. Only gitio uses it. ccvcslib's `docs/spec/SPEC-wuji-questions.md` at that tag is the contract for
+  "v0.7.3" }`. Only gitio uses it. ccvcslib's `docs/spec/SPEC-wuji-questions.md` at that tag is the contract for
   each question below; this spec does not repeat it. v0.6.0 is the first tag whose atomic push (q69a) carries the
   operation label and whose `files_as_tree` (q57) takes a partial copy's files ("An atomic push" and
   "`snapshot_tree_excluding`" below, ADR 0036); v0.6.1 reapplies no sparse checkout (q61, q74); v0.6.2 stops a git
@@ -27,6 +27,16 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   q1, q2 (changed_between) and q14 answer as before. No other signature Wuji calls changed, and no dependency.
   v0.7.1 masks a URL's user part, password included, in `VcsFailure`'s message and in the stuck-git stop notice, by
   the rule its args already follow (its section 25). It changes no API and no dependency.
+  v0.7.2 answers NotAWorkingCopy, starting no git, for a folder that does not exist or is not a folder, where it
+  answered Unavailable. gitio's own check comes first for a call given a folder ("A folder that is not there",
+  below), so Wuji sees that answer only in the `Git`'s repository folder.
+  v0.7.3 adds three methods and one field, changing no signature Wuji calls:
+  - the signing forms `commit_tree_signed_if_configured` and `commit_with_hooks_signed_if_configured`, answering
+    `Committed { signed, .. }` or `SigningFailed { output }` ("Wuji signs a commit whenever git would", below);
+  - question 92, `config_origin(dir, key)`, which `hooks_path_setting` asks;
+  - `VcsFailure::os_error`, set when git was found but would not start ("Why git could not be run", below).
+  Its Unavailable now means only that no git was found, or that ccvcslib's own stuck or total limit stopped git. A
+  git that would not start, a folder git may not enter, and output that could not be read are Failed.
 - **What gitio is now.** gitio keeps Wuji's types (`Oid`, `GitError`, the typed answers) and the operations below,
   with their names and with the Returns of the tables further down. Each operation asks the ccvcslib question
   named in the table and converts the answer. gitio builds no git argument list. It reads two texts of git's
@@ -102,18 +112,25 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   that wants only a `GitError` converts with `From<TreeWithPathsAnswerError> for GitError`: Refused becomes a
   refusal with no args and no code, the refusal's Display text as stderr; Unreadable the same with its message
   alone; Git(e) is e.
-- **A git that could not be run.** ccvcslib's Unavailable (no git on an absolute PATH entry, one that did not
-  start, one stopped before it answered) is a `GitError` with no args, no code and stderr "git could not be run".
-  `GitError::is_unavailable() -> bool` is true for exactly that error, so a caller (cli's floor check, SPEC-cli 01)
-  tells it apart without matching the text. "Stopped before it answered" is ccvcslib's own stop at its stuck or
-  total limit (and Stopped, for a deadline Wuji never gives); a git killed from outside is not one (below).
-- **Why git could not be run** (ADR 0095). From the ccvcslib tag whose Unavailable carries its reason (the step that
-  failed, the git path, the OS error number and text), the stderr is "git could not be run: <reason>", the reason as
-  ccvcslib's Display gives it, unchanged. An Unavailable or Stopped with no reason keeps the bare "git could not be
-  run". `is_unavailable()` is then true for a `GitError` with no args and no code whose stderr is the bare text or
-  starts with "git could not be run: "; anything else stays false, the bare text with a trailing newline included.
-  Retries of a spawn the OS refused for a moment are ccvcslib's, inside its spawn; gitio adds none. Until gitio
-  pins that tag, the bare text stands.
+- **A git that could not be run.** ccvcslib's Unavailable (no git on an absolute PATH entry, or one ccvcslib
+  stopped at its own stuck or total limit) and Stopped (a deadline Wuji never gives) are a `GitError` with no args,
+  no code and stderr "git could not be run". `GitError::is_unavailable() -> bool` is true for that error and for
+  the one below, so a caller (cli's floor check, SPEC-cli 01) tells them apart without matching the text. A git
+  killed from outside is neither (below).
+- **Why git could not be run** (ADR 0095, settled on v0.7.3). A git that was found but would not start is
+  ccvcslib's Failed with `os_error` set, its message `git could not be started: <program> in <dir>: <error>`, then
+  ` (tried <n> times)` when ccvcslib tried more than once. gitio makes it the could-not-be-run error with its
+  reason: no args, no code, stderr `git could not be run: <message>`, the message as ccvcslib gives it, unchanged.
+  It keeps no args, so the folder rule below adds none; the message names the folder already. A folder git may not
+  enter (permission) is this error too, by the same rule. A Failed with no `os_error` (output that could not be
+  read among them) stays a failed git, below.
+  - `is_unavailable()` is true for a `GitError` with no args and no code whose stderr is the bare text or starts
+    with "git could not be run: ". Anything else is false, the bare text with a trailing newline included.
+  - `GitError::unavailable_reason(&self) -> Option<&str>` is the text after "git could not be run: " when
+    `is_unavailable()` is true and that prefix is there, else None. It reads only those fields and runs no git.
+    cli asks it for the floor line's cause and never reads the text itself.
+  - Retries are ccvcslib's: on every system but Windows it tries a start refused with EAGAIN, EMFILE or ENFILE
+    twice more (after 100 ms, then 400 ms) before it answers. gitio adds none.
 - **A git that failed, or was killed** (ADR 0082, on v0.7.0). ccvcslib's Failed becomes a `GitError` with `args` the
   failure's args (as git ran them, a URL's user part already masked by ccvcslib; empty where no git ran) and `code`
   its exit status. Its `stderr` is the failure's Display text: the message, then `git <args> was stopped by signal
@@ -146,11 +163,13 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   - A step that runs at the working copy's top, not in the folder given, names the top. The move's reading of an
     untracked file that equals `new`'s (files_as_tree, q57, which refuses any folder but the top) gives `-C <top>`.
   - **A folder that is not there.** Before it asks ccvcslib, such a call refuses a folder that is not an existing
-    directory: a refusal (no args, no code), stderr `no folder at <folder>`. Without this check, git's start in a
-    missing folder fails as ccvcslib's Unavailable, which reads as "git could not be run" and names no folder, so a
-    gone folder would read as a broken git. (cli's floor check runs with no folder, SPEC-cli 01, so the refusal
-    never reaches it: cli shows it as any other GitError.) A folder that goes in the moment between the check and
-    git's start still answers Unavailable.
+    directory: a refusal (no args, no code), stderr `no folder at <folder>`. Without this check, ccvcslib answers
+    a missing folder as NotAWorkingCopy (from v0.7.2; Unavailable before), which gitio words as "not a git
+    repository", so a gone folder would read as a folder that is not a repository. (cli's floor check runs with no
+    folder, SPEC-cli 01, so the refusal never reaches it: cli shows it as any other GitError.) A folder that goes
+    in the moment after this check answers as ccvcslib finds it: before ccvcslib's own folder check, NotAWorkingCopy
+    with `-C <folder>`; between that check and git's start, a start that fails (Failed with `os_error`, its section
+    29), which gitio makes the could-not-be-run error with its reason ("Why git could not be run", above).
   - The scope is these calls alone. A call given no folder runs in the `Git`'s repository folder, whose path the
     caller holds, and its errors are as before.
 - **`Git` is the repository folder only.** `program` and `env` are gone. ccvcslib runs the first `git` file on the
@@ -202,12 +221,12 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
     06) (ADR 0013).
   - `hooks_path_setting() -> Result<Option<HooksPathSetting>, GitError>` (ADR 0086): core.hooksPath as git uses it
     in the repository, with where it is set: None when unset; else `HooksPathSetting { value, scope, origin }`,
-    `value` as written (empty included), `scope` the config scope git reports for it (`ConfigScope`: `System`,
-    `Global`, `Local`, `Worktree`, `Command`), and `origin` the text git gives for where it is set (`file:<path>`
-    for a file), as written. It is the value git uses, the last it reads, so a value in the repository's own config
-    over a global one answers `Local`. It asks the ccvcslib question that reads one config key with its scope and
-    origin (`git config --show-scope --show-origin --get core.hooksPath`), asked of ccvcslib through creator with
-    ADR 0086; until that ccvcslib release is pinned, nothing calls it. land's guard check reads it in place of
+    `value` as written (empty included), `scope` the scope of the file that sets it (`ConfigScope`: `System`,
+    `Global`, `Local`, `Worktree`; an included file takes the scope of the file that includes it), and `origin`
+    the absolute path of that file (`PathBuf`). It is the value git uses, the last it reads, so a value in the
+    repository's own config over a global one answers `Local`. It asks ccvcslib's question 92, `config_origin(dir,
+    "core.hooksPath")` (v0.7.3), and converts its `ConfigSetting`; None when no file sets it. land's guard check
+    reads it in place of
     `hooks_path_configured`, which is then removed when nothing else calls it.
 - **The op label.** An op's ref moves and its pushes carry ccvcslib's operation label (q72) `WUJI_OP=<op id>` on
   q52 and q69, through gitio's `update_refs_labelled` and `push_labelled` (`update_refs` and `push` are the same
@@ -347,7 +366,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 | replay, replay_available | 56 `replay_onto`, `can_replay` |
 | trailers, with_trailers | 48 `message_trailers`, 60 `message_with_trailers` |
 | hooks_path, hooks_path_configured | 47 `hooks_folder` (its `folder`, its `configured`) |
-| hooks_path_setting | the config read with scope and origin asked of ccvcslib with ADR 0086 (its number is ccvcslib's) |
+| hooks_path_setting | 92 `config_origin` (v0.7.3, ADR 0086) |
 | ls_remote, remote_push_urls | 49 `remote_refs`, `remote_push_urls` |
 | fetch_ref, push | 68 `fetch_ref`, 69 `push_refs` |
 | disk_usage_only, output_chars | 50 `bytes_only_reached_by`, 51 `listing_size` |
@@ -501,7 +520,10 @@ Their git commands and runner rules now say how ccvcslib answers, and gitio no l
   as now. That covers every commit: saves, snapshots, replays, resolved commits, absorb's, partner and landing
   merges, squashes, commit-files and the hotfix's. gitio reads none of these keys: ccvcslib reads the one it
   needs, and git applies the rest.
-- **How: ccvcslib's signing forms.** Today q54 runs `commit-tree --no-gpg-sign` and q74 runs `git -c
+- **How: ccvcslib's signing forms.** v0.7.3 gives them as `commit_tree_signed_if_configured` (q54's) and
+  `commit_with_hooks_signed_if_configured` (q74's). gitio's commit_tree and commit_with_hooks ask these in place of
+  the plain forms, which never sign. A signer that holds git's output open past ccvcslib's 60 s limit is stopped,
+  and the answer is Unavailable ("git could not be run"). Before them, q54 runs `commit-tree --no-gpg-sign` and q74 runs `git -c
   commit.gpgsign=false commit`, so nothing is signed whatever the config says. The two git commands differ:
   - `git commit` applies `commit.gpgSign` itself, so q74's signing form leaves out `-c commit.gpgsign=false`.
   - `git commit-tree` ignores `commit.gpgSign` (git 2.56.0 writes an unsigned commit with it true, and calls no

@@ -37,11 +37,11 @@
   in `new` over an untracked receipt file still refuses, since the rule never asked Wuji to delete a file to make
   room for a folder. A link is deleted as a link. When the take-in itself is refused, the receipts are still
   deleted and the move goes on with the index as it was.
-- **Names as built (0.9.5 hotfix).** The forms with receipts got names of their own, and the old names stay as the
-  forms without: gitio's `folder_move_with_receipts(folder, old, new, receipts)` beside `folder_move`, and folders'
-  `move_folder_with_receipts(git, folder, old, new, saved, actor, index_tree, receipts)` beside `move_folder`.
-  The plain form is the receipts form with a matcher that matches nothing. Every caller kept compiling, and each
-  lane landed on its own. cli moves every caller to the receipts form, and then the plain forms go. SPEC-folders
+- **Names.** The forms with receipts get names of their own: gitio's `folder_move_with_receipts(folder, old, new,
+  receipts)` and folders' `move_folder_with_receipts(git, folder, old, new, saved, actor, index_tree, receipts)`.
+  The plain forms, `folder_move` and `move_folder`, are the receipts forms with a matcher that matches nothing, kept
+  so every caller compiles while each lane moves its callers, and removed once no caller outside their crate is
+  left. SPEC-folders
   WO-folders-4 and SPEC-gitio-3 name both. SPEC-cli 01's list of verbs that pass receipts now names undo as
   well, which its "every folder move a verb makes" already covered.
 - **The plain folders form goes (2026-12-11).** cli now passes receipts on every folder move, so folders removes

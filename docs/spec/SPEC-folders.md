@@ -87,10 +87,24 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
     through a run. A repository with small builds sets its own floor (cli's `--floor-bytes`, SPEC-cli 01).
 
 ## WO-folders-2: need and the gap
-- `need(git, folder, path, actor, pids)`: sparse_add of the path as WO-folders-1's cone rule gives it (a nested
-  file adds its parent folder), and the path itself added to the record's `needed` list; `actor` is
-  who asked, written to the line below, and `pids` is the lock's process probe. `gaps()` = needed minus work-order
-  paths. Repeat-safe.
+- `need_waiting(git, folder, paths, actor, pids, folders_wait) -> Result<Needed, FolderError>` (ADR 0099): sparse_add
+  of the paths as WO-folders-1's cone rule gives them (a nested file adds its parent folder), and each path itself
+  added to the record's `needed` list; `actor` is who asked, written to the lines below, `pids` is the lock's process
+  probe, and `folders_wait` how long a held `folders` lock is waited for, as built. `gaps()` = needed minus
+  work-order paths. Repeat-safe.
+  - `paths` is one or more; an empty list is a Plan refusal with nothing written. Every path is cleaned first
+    (need_path), and any it refuses, `.` included, is that refusal, naming the path, with nothing written. A path
+    given twice counts once. folders does not check that a path is at the folder's commit: cli does, before any
+    lock.
+  - Then, under one `folders` lock: the record is read once, and written once with every path not already needed
+    added, only when there is one. Each path gets its needs.jsonl line as "Every widening is recorded" below says,
+    the repeat's mending included. Then one sparse_add of the cone every given path gives, the already needed
+    included, so git writes the sparse-checkout file once, and a repeat that adds nothing still finishes a kill
+    between the record write and sparse_add. It is skipped when the folder is whole or that cone is empty. The
+    order stays record, lines, sparse_add.
+  - `Needed { record, added }`: the record as it now is, and `added` the cleaned paths this call put in the
+    `needed` list, in the order given. A path given and not in `added` was already needed.
+  - The one-path form goes: cli is its only caller and passes a list.
 - **Every widening is recorded** (ADR 0031; Bob: "record every 'need' widening and report the
   count"). A `need` that adds a path not already in the record's `needed` list appends one line to
   `<git-common-dir>/wuji/needs.jsonl` under the `folders` lock: `{"time", "zone", "request", "path", "gap":

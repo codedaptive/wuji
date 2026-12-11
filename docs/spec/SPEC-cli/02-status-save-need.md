@@ -104,12 +104,29 @@ kept.
 
 Hooks: the save commit is made through gitio commit_with_hooks (SPEC-gitio "Commit hooks"), which runs pre-commit and commit-msg first; a refusal is exit 3, no commit, no branch move, no save op, the index as it was; the safety snapshot taken before it stands, the hook's output shown (01 "Output"). Test: one refusing pre-commit, one refusing commit-msg.
 
-## ccwuji need <path>
-- oplog recover under `join-<zone>`, then folders need, which takes the folders lock itself; the cli does not
-  hold it too. Prints the path added; when it is outside the work order, a line saying it is recorded as a gap.
-- A path that is not in the repository at the folder's commit: exit 3. Told by gitio path_kind(tree, path)
-  (WO-gitio-16); need is built with status, as WO-cli-2s.
+## ccwuji need <path>... (ADR 0099)
+- One or more paths; none is usage (exit 2), the reason `need takes one or more paths`, the usage line `ccwuji need
+  <path>... [--key <key>] [--json]`. A path given twice, after cleaning, counts once, where first given: one line
+  and one JSON item.
+- Every path is checked first, before any lock: cleaned as now, then looked up at the folder's commit with gitio
+  path_kind(tree, path) (WO-gitio-16). `.` is refused in this pass too, with folders' words for it, so no refusal
+  waits on `join-<zone>`; folders keeps its own refusal of `.` behind it. Any path refused or not there is exit 3,
+  outcome `refused`: one line for each in the order given, refused and missing alike (the line need gives today for
+  that refusal), then one `nothing changed` line; next: `ccwuji need` with paths the repository holds at this
+  folder's commit. JSON `refused_paths` [{path, why}], as save's, in place of the one-path refusal's `path`; its
+  other fields as they are. So a repeat with those paths fixed or dropped does all the rest.
+- Then oplog recover under `join-<zone>`, then one folders need_waiting of the whole list, which takes the folders
+  lock itself, once; the cli does not hold it too. That is one record write and one sparse-checkout write for the
+  call, whatever the number of paths.
+- Lines, one per path in the order given: `added <path> to this folder`, or `<path> was already needed by this
+  folder`, each followed by `<path> is outside the work order: recorded as a gap` when it is. Exit 0; outcome
+  `needed` when any path was added, else `already-done`.
+- JSON `paths`: one object per path in that order, {`path`, `added`, `gap`}. It replaces the one-path `path` and
+  `gap`.
 - `next:` as status would give.
+- ZIT (cli zone): need of three paths, one already needed and one outside the work order, gives the three lines and
+  the gap line, puts the two new ones in the cone and in the record, and appends two needs.jsonl lines; a list with
+  one path not at the folder's commit is exit 3 naming it, with record, cone and needs.jsonl unchanged.
 
 ## ccwuji absorb   (ADR 0049)
 Folds the folder's unsaved fixes into the request's own commits that last touched those lines (SPEC-join

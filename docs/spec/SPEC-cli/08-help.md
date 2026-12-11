@@ -28,7 +28,7 @@ groups. Each verb gets its usage and one line, in the words below. The last line
 | `save "<sentence>"` | keep your work as a commit |
 | `join` | join your request to its zone; rebased if the zone moved |
 | `resolve` | write the conflicted files into your folder with markers; run again when fixed |
-| `need <path>` | add a path to your folder |
+| `need <path>...` | add paths to your folder |
 | `undo` | take back your own last step |
 | `absorb` | fold your unsaved fixes into your saved commits that last touched those lines |
 
