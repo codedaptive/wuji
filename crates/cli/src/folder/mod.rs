@@ -11,6 +11,8 @@ mod attempts_saved;
 mod branch_tip_tree;
 mod build_output_json;
 mod build_output_lines;
+mod cone_not_a_folder;
+mod cone_verb_error;
 mod cut_on_partners;
 mod default_zone_start;
 mod dropped_report;
@@ -33,6 +35,7 @@ mod keep_move_refused_report;
 mod kept_report;
 mod merge_refresh_report;
 mod not_removed_report;
+mod own_folder_owner;
 mod own_not_a_folder_next;
 mod parse_folder_args;
 mod parse_refresh_args;
@@ -79,11 +82,11 @@ mod snapshot_moved_lines;
 mod step_refused_next;
 mod unknown_zone_report;
 mod widen_narrow_report;
-mod widen_not_a_folder;
 mod with_set_aside_left;
 mod zone_folder_of;
 mod zone_folder_paths;
 mod zone_merge_paths;
+mod zone_not_a_folder_next;
 
 #[cfg(test)]
 mod add_partners_part_tests;
@@ -97,6 +100,10 @@ mod attempts_made_report_tests;
 mod build_output_json_tests;
 #[cfg(test)]
 mod build_output_lines_tests;
+#[cfg(test)]
+mod cone_not_a_folder_tests;
+#[cfg(test)]
+mod cone_verb_error_tests;
 #[cfg(test)]
 mod default_zone_start_tests;
 #[cfg(test)]
@@ -188,8 +195,6 @@ mod unknown_zone_report_tests;
 #[cfg(test)]
 mod widen_narrow_report_tests;
 #[cfg(test)]
-mod widen_not_a_folder_tests;
-#[cfg(test)]
 mod with_set_aside_left_tests;
 #[cfg(test)]
 mod zone_folder_paths_tests;
@@ -204,6 +209,8 @@ pub(crate) use attempts_saved::attempts_saved;
 pub(crate) use branch_tip_tree::branch_tip_tree;
 pub(crate) use build_output_json::build_output_json;
 pub(crate) use build_output_lines::build_output_lines;
+pub(crate) use cone_not_a_folder::cone_not_a_folder;
+pub(crate) use cone_verb_error::cone_verb_error;
 pub(crate) use cut_on_partners::cut_on_partners;
 pub(crate) use default_zone_start::default_zone_start;
 pub(crate) use dropped_report::dropped_report;
@@ -226,6 +233,7 @@ pub(crate) use keep_move_refused_report::keep_move_refused_report;
 pub(crate) use kept_report::kept_report;
 pub(crate) use merge_refresh_report::merge_refresh_report;
 pub(crate) use not_removed_report::not_removed_report;
+pub(crate) use own_folder_owner::OWN_FOLDER_OWNER;
 pub(crate) use own_not_a_folder_next::OWN_NOT_A_FOLDER_NEXT;
 pub(crate) use parse_folder_args::parse_folder_args;
 pub(crate) use parse_refresh_args::parse_refresh_args;
@@ -272,8 +280,8 @@ pub(crate) use snapshot_moved_lines::snapshot_moved_lines;
 pub(crate) use step_refused_next::step_refused_next;
 pub(crate) use unknown_zone_report::unknown_zone_report;
 pub(crate) use widen_narrow_report::widen_narrow_report;
-pub(crate) use widen_not_a_folder::widen_not_a_folder;
 pub(crate) use with_set_aside_left::with_set_aside_left;
 pub(crate) use zone_folder_of::zone_folder_of;
 pub(crate) use zone_folder_paths::zone_folder_paths;
 pub(crate) use zone_merge_paths::zone_merge_paths;
+pub(crate) use zone_not_a_folder_next::ZONE_NOT_A_FOLDER_NEXT;

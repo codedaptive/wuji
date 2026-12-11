@@ -17,6 +17,61 @@ fn status_reads_clean_saved_unjoined_and_joined_tips_without_changing_the_reposi
 }
 
 #[test]
+fn status_reports_paths_left_out_of_the_snapshot() {
+    let f = Fixture::new(); f.save_topic();
+    let clean = f.app(&["--json", "status"]);
+    let clean_json = String::from_utf8(clean.stdout.clone()).unwrap();
+    check(clean, "status", 0, "saved");
+
+    f.write("node_modules/pkg/index.js", b"dependency\n");
+    f.write("src/target/debug/out.bin", b"build output\n");
+    let saved = status(&f, "saved");
+    let paths = ["node_modules/pkg/index.js", "src/target/debug/out.bin"];
+    assert_eq!(saved.strings("untracked"), &paths);
+    assert!(clean_json.contains("\"left_out\":[]"), "clean status must include an empty left_out array: {clean_json}");
+    assert_eq!(saved.strings("left_out"), &paths);
+    assert!(saved.flag("saved")); assert_eq!(saved.text("next"), "ccwuji join");
+    assert!(saved.lines().contains("untracked: node_modules/pkg/index.js, src/target/debug/out.bin\nleft out of the snapshot by rule, never saved: node_modules/pkg/index.js, src/target/debug/out.bin\neverything else is saved"));
+    assert!(!saved.lines().lines().any(|line| line == "everything is saved"));
+    let json = String::from_utf8(f.app(&["--json", "status"]).stdout).unwrap();
+    assert!(json.contains("\"untracked\":[\"node_modules/pkg/index.js\",\"src/target/debug/out.bin\"],\"left_out\":[\"node_modules/pkg/index.js\",\"src/target/debug/out.bin\"]"));
+
+    f.write("src/file", b"unsaved tracked work\n");
+    let unsaved = status(&f, "unsaved");
+    assert!(!unsaved.flag("saved")); assert_eq!(unsaved.text("next"), "ccwuji save \"<sentence>\"");
+    assert_eq!(unsaved.strings("changed"), &["src/file"]);
+    assert_eq!(unsaved.strings("untracked"), &paths);
+    assert_eq!(unsaved.strings("left_out"), &paths);
+    assert!(unsaved.lines().contains("changed: src/file\nuntracked: node_modules/pkg/index.js, src/target/debug/out.bin\nleft out of the snapshot by rule, never saved: node_modules/pkg/index.js, src/target/debug/out.bin\nthere is work not yet saved"));
+}
+
+#[test]
+fn status_reports_edited_tracked_path_left_out_of_snapshot() {
+    let f = Fixture::new(); f.save_topic();
+    f.write("target/keep.txt", b"tracked build output\n");
+    raw(&f.local(), &["add", "-f", "--sparse", "target/keep.txt"]);
+    raw(&f.local(), &["-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-m", "Track build output"]);
+    assert_eq!(raw(&f.local(), &["ls-tree", "--name-only", f.head().as_str(), "target/keep.txt"]), b"target/keep.txt\n");
+    f.write("target/keep.txt", b"edited build output\n");
+
+    let plain = f.app(&["status"]);
+    assert!(plain.status.success(), "status failed: {}", String::from_utf8_lossy(&plain.stderr));
+    let text = String::from_utf8(plain.stdout).unwrap();
+    assert!(text.lines().any(|line| line == "everything else is saved"));
+    assert!(!text.lines().any(|line| line == "everything is saved" || line == "there is work not yet saved"));
+    assert!(text.lines().any(|line| line == "left out of the snapshot by rule, never saved: target/keep.txt"));
+    assert!(text.lines().any(|line| line == "next: ccwuji join"));
+    assert!(!text.lines().any(|line| line == "next: ccwuji save \"<sentence>\""));
+
+    let report = status(&f, "saved");
+    assert_eq!(report.strings("left_out"), &["target/keep.txt"]);
+    assert!(report.strings("changed").iter().any(|path| path == "target/keep.txt"));
+    assert!(report.flag("saved"));
+    assert_eq!(report.text("next"), "ccwuji join");
+    assert_ne!(report.text("next"), "ccwuji save \"<sentence>\"");
+}
+
+#[test]
 fn status_unsaved_tracked_edit_and_new_cap_refusal_name_actual_bytes() {
     // ccwuji status -> Snapshot folder_saved_state/cap + Gitio paths, no snapshot/save operation.
     let f = Fixture::new(); f.save_topic();

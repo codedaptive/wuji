@@ -1,5 +1,6 @@
 //! restore_move_refused: a NotAFolder on a restored folder is the own folder's (its why, owner this request and the
-//! new-request-folder next); any other move error keeps the restore report's owner and repeat next.
+//! new-request-folder next); files in the way are owned by this request's folder; any other move error has no owner;
+//! every error but NotAFolder has the repeat next.
 
 use std::path::{Path, PathBuf};
 
@@ -9,7 +10,7 @@ use super::restore_move_refused;
 use crate::report::{ExitCode, Report};
 
 #[test]
-fn restore_move_refused_words_a_not_a_folder_as_the_own_folder() {
+fn restore_move_refused_words_each_move_error_with_its_owner() {
     let rows = [
         (
             FolderError::NotAFolder {
@@ -18,14 +19,22 @@ fn restore_move_refused_words_a_not_a_folder_as_the_own_folder() {
             },
             "the folder /w/b on refs/heads/req/core/b could not move: /w/b is not a Wuji folder: the worktree has no \
              Wuji record",
-            "this request",
+            Some("this request"),
             "ask the zone coordinator for a new request folder",
         ),
         (
             FolderError::MoveRefused { path: PathBuf::from("/w/b"), paths: vec![PathBuf::from("src/a.rs")] },
             "the folder /w/b on refs/heads/req/core/b could not move: /w/b was not moved: local changes are in the way \
              at src/a.rs; nothing changed",
-            "the agent working in /w/b",
+            Some("this request's folder"),
+            "clear what stops the folder's move, then repeat the same ccwuji restore command; the repeat finishes the \
+             move",
+        ),
+        (
+            FolderError::BranchCheckedOut { branch: "req/core/b".to_string(), path: PathBuf::from("/w/c") },
+            "the folder /w/b on refs/heads/req/core/b could not move: branch req/core/b is checked out in the folder at \
+             /w/c",
+            None,
             "clear what stops the folder's move, then repeat the same ccwuji restore command; the repeat finishes the \
              move",
         ),
@@ -48,7 +57,7 @@ fn restore_move_refused_words_a_not_a_folder_as_the_own_folder() {
                     "moved the folder /w/a to its ref's restored value".to_string(),
                     line.to_string(),
                 ],
-                owner: Some(owner.to_string()),
+                owner: owner.map(str::to_string),
                 next: next.to_string(),
                 fields: Vec::new(),
             },

@@ -23,10 +23,10 @@ use crate::report::{failure_report, Report};
 /// in the branch (the zone has commits the folder has not taken in); joined by joined_from_reads (is_joined:
 /// the branch tip is in the zone, the branch has commits of its own and the folder is saved); no_work_yet when the
 /// branch tip is still the record's base and the folder is saved; the paused join; the stalled folder move of the
-/// branch (read_stalled_move). It leaves `paths` default and `overlaps` and `gaps` empty: status_next reads only
-/// the fields above, so it runs no path, overlap or gap read; read_status fills them, reading overlaps against the
-/// returned zone tip. A record naming no request is a failure_report (read_branch_reads); a missing request or
-/// zone branch is missing_branch_report's refusal (read_tips); a save error is saved_state_report's; every other
+/// branch (read_stalled_move). It leaves `paths` default and `left_out`, `overlaps` and `gaps` empty: status_next
+/// reads only the fields above, so it runs no path, overlap or gap read; read_status fills them, reading overlaps
+/// against the returned zone tip. A record naming no request is a failure_report (read_branch_reads); a missing
+/// request or zone branch is missing_branch_report's refusal (read_tips); a save error is saved_state_report's; every other
 /// failure is failure_report. Moves no ref, takes no lock and writes no file in
 /// the folder.
 pub fn read_progress(
@@ -44,6 +44,7 @@ pub fn read_progress(
         zone: record.zone.clone(),
         request: record.request.clone().unwrap_or_default(),
         paths: StatusPaths::default(),
+        left_out: Vec::new(),
         saved: is_saved(&reads.saved.tree, &reads.tip_tree),
         refused: reads.saved.refused.clone(),
         zone_moved,

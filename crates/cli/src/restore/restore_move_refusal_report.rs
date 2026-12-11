@@ -8,6 +8,7 @@ use crate::report::{ExitCode, Report};
 /// `refname` that could not move, and `why` (the move's error, as folder_error_text words it). A plain repeat of the
 /// same command finishes the move: oplog answers Repeated with the restore's moves, and the folder is moved from them.
 /// `next` replaces that next when given (the own folder's OWN_NOT_A_FOLDER_NEXT when the folder is no Wuji folder).
+/// The report names no owner: the caller sets one when the error has one (restore_move_refused).
 pub fn restore_move_refusal_report(
     op_id: &str,
     moved: &[PathBuf],
@@ -24,7 +25,7 @@ pub fn restore_move_refusal_report(
         exit: ExitCode::Refused,
         outcome: "refused".to_string(),
         lines,
-        owner: Some(format!("the agent working in {}", folder.display())),
+        owner: None,
         next: next
             .unwrap_or(
                 "clear what stops the folder's move, then repeat the same ccwuji restore command; the repeat \

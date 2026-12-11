@@ -1,6 +1,7 @@
-//! context_report: a worktree without a record is refused "not-a-folder" naming it; a bad record is refused naming
-//! the file; outside a repository is a usage error "not-a-repository" naming the directory, with git's line; an
-//! unreadable record, any other folder error and git failing are failures.
+//! context_report: a worktree without a record is refused "not-a-folder" naming it as no Wuji folder, with the
+//! new-request-folder next; a bad record is refused naming the file; outside a repository is a usage error
+//! "not-a-repository" naming the directory, with git's line; an unreadable record, any other folder error and git
+//! failing are failures.
 //! Unit test: the error values are built as data; the lines that carry gitio's or folders' own text come
 //! from their exported, pure Display impls, and report::failure_report is used directly.
 
@@ -18,16 +19,16 @@ fn git_error(code: Option<i32>, stderr: &str) -> GitError {
 }
 
 #[test]
-fn a_worktree_without_a_record_is_not_a_folder_naming_it() {
+fn a_worktree_without_a_record_is_not_a_wuji_folder_and_asks_for_a_new_one() {
     let report = context_report("join", &ContextError::NotAFolder { toplevel: PathBuf::from("/r/main") });
     assert_eq!(report.exit, ExitCode::Refused);
     assert_eq!(report.outcome, "not-a-folder");
     assert_eq!(
         report.lines,
-        vec!["this directory is not in a Wuji folder: the worktree /r/main has no Wuji record".to_string()]
+        vec!["/r/main is not a Wuji folder: the worktree has no Wuji record".to_string()]
     );
     assert_eq!(report.owner.as_deref(), Some("the harness that makes Wuji folders"));
-    assert_eq!(report.next, "run ccwuji join inside a folder Wuji made");
+    assert_eq!(report.next, "ask the zone coordinator for a new request folder");
 }
 
 #[test]

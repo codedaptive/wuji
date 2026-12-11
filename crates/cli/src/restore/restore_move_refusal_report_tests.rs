@@ -1,5 +1,5 @@
 //! restore_move_refusal_report: the refs are restored, the folders already moved are named, then the folder that
-//! could not move and why; a plain repeat finishes the move, unless a next is given, which replaces it.
+//! could not move and why; a plain repeat finishes the move, unless a next is given, which replaces it; no owner.
 
 use std::path::{Path, PathBuf};
 
@@ -38,7 +38,7 @@ fn the_report_says_the_refs_moved_and_names_the_folder_that_did_not() {
                     "moved the folder /w/a to its ref's restored value".to_string(),
                     "the folder /w/b on refs/heads/req/core/b could not move: files stand in the way".to_string(),
                 ],
-                owner: Some("the agent working in /w/b".to_string()),
+                owner: None,
                 next: expected_next.to_string(),
                 fields: Vec::new(),
             },

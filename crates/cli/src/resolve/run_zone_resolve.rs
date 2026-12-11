@@ -21,7 +21,7 @@ use crate::after_publish::read_named_zones;
 use crate::args::no_arguments_report;
 use crate::config::{snapshot_settings_for, with_receipts, Config};
 use crate::context::FolderContext;
-use crate::folder::folder_error_report;
+use crate::folder::cone_verb_error;
 use crate::lock::{lock_name_for, locked_act};
 use crate::opkey::op_key;
 use crate::report::{failure_report, snapshot_step_failure, with_settled, Report};
@@ -79,7 +79,9 @@ fn act(context: &ShellContext, git: &Git, folder: &FolderContext, config: &Confi
     if !paused.files_written {
         widen_conflicted(context, git, folder, &paused.files).map_err(|error| match error {
             Widen::Git(error) => refusal(ZoneResolveError::Git(error)),
-            Widen::Folder(error) => Report { verb: VERB.to_string(), ..folder_error_report("widen", &error) },
+            Widen::Folder(error) => {
+                Report { verb: VERB.to_string(), ..cone_verb_error("widen", &error, &folder.record.kind) }
+            }
         })?;
     }
     let settings = snapshot_settings_for(config);

@@ -5,6 +5,8 @@
 //! crates/cli/tests/status_need_runs/{status,status_attempt_folder_tests}.rs cover, with the ccwuji binary as a child
 //! process in a request folder made by the landing verbs in a throwaway repository (tests running real git set
 //! GIT_CONFIG_GLOBAL=/dev/null and GIT_CONFIG_NOSYSTEM=1):
+//! - status.rs: paths under a left-out folder are listed in `left_out` and the saved line reads "everything else is
+//!   saved";
 //! - in an attempt folder: exit 0, attempt k's own branch and snapshot, next ccwuji save or the wait for
 //!   the harness, never join (status_attempt_folder_tests.rs);
 //! - a zone folder with no paused replay: exit 0, `paused` null, next "nothing to resolve here";

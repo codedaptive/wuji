@@ -35,8 +35,8 @@ fn a_refusal_carries_folder_error_owners_owner() {
     }
 }
 
-/// NotAFolder on the verb's own folder (release) asks for a new request folder; widen's folder is not counted as the
-/// verb's own (it can be a zone folder), so there it keeps the in-the-way words: the path and whoever put it there.
+/// NotAFolder on the verb's own folder (release) asks for a new request folder; on the path folder zone is making a
+/// folder at, something is in the way, so it keeps the in-the-way words: the path and whoever put it there.
 #[test]
 fn not_a_folder_reports_by_whose_folder_it_is() {
     let rows = [
@@ -47,7 +47,7 @@ fn not_a_folder_reports_by_whose_folder_it_is() {
             "ask the zone coordinator for a new request folder",
         ),
         (
-            "widen",
+            "zone",
             "/w/fix-1 is in the way and is not a Wuji folder: its HEAD names no branch",
             "whoever put /w/fix-1 there",
             "choose another path, or move what is at that path out of the way, then repeat",

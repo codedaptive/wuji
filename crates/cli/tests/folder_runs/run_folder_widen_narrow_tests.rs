@@ -55,3 +55,16 @@ fn widen_of_a_plain_worktree_is_not_a_folder_owned_by_whoever_gave_the_path() {
     assert_eq!(report.text("owner"), "whoever gave the path");
     assert_eq!(report.text("next"), "give ccwuji folder widen a folder Wuji made");
 }
+
+#[test]
+fn narrow_of_a_plain_worktree_is_not_a_folder_owned_by_whoever_gave_the_path() {
+    let f = Fixture::plain();
+    let worktree = f.root.join("plain-worktree");
+    let path = worktree.to_str().unwrap();
+    crate::support::raw(&f.git, &["worktree", "add", "-q", "--detach", path, f.base.as_str()]);
+    let output =
+        f.command(&f.git.repo, &["--json", "--actor", "harness", "folder", "narrow", path]).output().unwrap();
+    let report = json::check(output, "folder", 3, "not-a-folder");
+    assert_eq!(report.text("owner"), "whoever gave the path");
+    assert_eq!(report.text("next"), "give ccwuji folder narrow a folder Wuji made");
+}

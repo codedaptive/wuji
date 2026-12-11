@@ -23,8 +23,9 @@ const VERB: &str = "folder";
 /// <sub>". Every other variant is exit 3, outcome "refused", folder_error_why_for's lines, folder_refusal's next and
 /// folder_error_owner's owner (None for most). The folder is the verb's own when `sub` is remove, keep, drop or
 /// release (remove on the path it is given, keep and drop on the request's attempt folders, release on the request
-/// folder; widen, narrow and refresh are not, as their folder can be a zone folder); all three take that, so a
-/// NotAFolder there is the own folder's why, next and owner, and anywhere else a path in the way.
+/// folder), so a NotAFolder there is the own folder's why, next and owner, and anywhere else a
+/// path in the way. Widen's and narrow's NotAFolder does not come here: cone_verb_error sends it to
+/// cone_not_a_folder, which words it by the kind of record read.
 pub fn folder_error_report(sub: &str, error: &FolderError) -> Report {
     let failed = |what: String| failure_report(VERB, &format!("ccwuji folder {sub}: {what}"));
     let own = matches!(sub, "remove" | "keep" | "drop" | "release");

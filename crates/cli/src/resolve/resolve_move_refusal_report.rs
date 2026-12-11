@@ -4,6 +4,7 @@
 use folders::FolderError;
 use gitio::Oid;
 
+use crate::folder::OWN_FOLDER_OWNER;
 use crate::join::move_refusal_report;
 use crate::report::{with_moved_first, ExitCode, Report};
 
@@ -33,7 +34,7 @@ pub fn resolve_move_refusal_report(
         exit: ExitCode::Refused,
         outcome: "refused".to_string(),
         lines,
-        owner: Some("this request's folder".to_string()),
+        owner: Some(OWN_FOLDER_OWNER.to_string()),
         next: "put those files back to the folder's version, then ccwuji join".to_string(),
         fields: Vec::new(),
     }

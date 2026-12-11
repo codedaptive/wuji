@@ -42,6 +42,7 @@ fn clean() -> StatusState {
         zone: "core".to_string(),
         request: "fix-1".to_string(),
         paths: StatusPaths::default(),
+        left_out: Vec::new(),
         saved: true,
         refused: Vec::new(),
         zone_moved: false,
@@ -63,6 +64,7 @@ fn full() -> StatusState {
             untracked: paths(&["notes.txt"]),
             conflicted: paths(&["src/c.rs"]),
         },
+        left_out: Vec::new(),
         saved: false,
         refused: vec![RefusedFile { path: PathBuf::from("data/big.bin"), size: 2_000_000, cap: 1_048_576 }],
         zone_moved: true,
@@ -107,6 +109,7 @@ fn a_clean_saved_joined_folder_waits_for_the_zones_tests() {
                 field("request", text("fix-1")),
                 field("changed", texts(&[])),
                 field("untracked", texts(&[])),
+                field("left_out", texts(&[])),
                 field("conflicted", texts(&[])),
                 field("saved", OutValue::Bool(true)),
                 field("refused", texts(&[])),
@@ -158,6 +161,7 @@ fn a_folder_with_every_part_reports_each_and_is_stalled_first() {
                 field("request", text("fix-1")),
                 field("changed", texts(&["src/a.rs", "src/b.rs"])),
                 field("untracked", texts(&["notes.txt"])),
+                field("left_out", texts(&[])),
                 field("conflicted", texts(&["src/c.rs"])),
                 field("saved", OutValue::Bool(false)),
                 field("refused", texts(&["data/big.bin"])),
@@ -194,7 +198,7 @@ fn a_clean_folder_renders_plain_and_json() {
          \"lines\":[\"request fix-1 in zone core\",\"no changed or untracked paths\",\
          \"everything is saved\",\"the zone has no commits this request has not taken in\",\
          \"the request is joined to the zone\"],\"owner\":null,\"zone\":\"core\",\"request\":\"fix-1\",\
-         \"changed\":[],\"untracked\":[],\"conflicted\":[],\"saved\":true,\"refused\":[],\"cap\":null,\
+         \"changed\":[],\"untracked\":[],\"left_out\":[],\"conflicted\":[],\"saved\":true,\"refused\":[],\"cap\":null,\
          \"zone_moved\":false,\"joined\":true,\"paused_commit\":null,\"paused_files\":[],\"stalled_from\":null,\
          \"stalled_to\":null,\"overlaps\":[],\"overlap_paths\":[],\"gaps\":[]}\n"
     );
@@ -235,7 +239,7 @@ fn a_full_folder_renders_plain_and_json() {
          \"overlaps with fix-2: src/b.rs\",\"overlaps with fix-3: src/a.rs, src/b.rs\",\
          \"gaps (needed outside the work order): docs/guide.txt, tools/gen.rs\"],\"owner\":null,\
          \"zone\":\"core\",\"request\":\"fix-1\",\"changed\":[\"src/a.rs\",\"src/b.rs\"],\
-         \"untracked\":[\"notes.txt\"],\"conflicted\":[\"src/c.rs\"],\"saved\":false,\"refused\":[\"data/big.bin\"],\
+         \"untracked\":[\"notes.txt\"],\"left_out\":[],\"conflicted\":[\"src/c.rs\"],\"saved\":false,\"refused\":[\"data/big.bin\"],\
          \"cap\":1048576,\"zone_moved\":true,\"joined\":false,\
          \"paused_commit\":\"3333333333333333333333333333333333333333\",\"paused_files\":[\"src/c.rs\",\"src/d.rs\"],\
          \"stalled_from\":\"1111111111111111111111111111111111111111\",\

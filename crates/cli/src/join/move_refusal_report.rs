@@ -4,12 +4,11 @@
 use folders::FolderError;
 use oplog::OplogError;
 
-use crate::folder::{folder_error_owner, folder_error_why, folder_error_why_for, folder_refusal};
+use crate::folder::{folder_error_owner, folder_error_why, folder_error_why_for, folder_refusal, OWN_FOLDER_OWNER};
 use crate::lock::scoped_lock_report;
 use crate::report::{failure_report, with_moved_first, ExitCode, Report};
 
 const VERB: &str = "join";
-const OWNER: &str = "this request's folder";
 
 /// `moved` (moved_before's line for the refs the save and the snapshots before the move moved: run_join passes the
 /// save's branch movement with them, finish_pending_move the snapshot's alone) is the first line of each report, then
@@ -58,7 +57,7 @@ pub fn move_refusal_report(error: &FolderError, before: Vec<String>, moved: Opti
         exit: ExitCode::Refused,
         outcome: "refused".to_string(),
         lines,
-        owner: Some(folder_error_owner(error, true).unwrap_or_else(|| OWNER.to_string())),
+        owner: Some(folder_error_owner(error, true).unwrap_or_else(|| OWN_FOLDER_OWNER.to_string())),
         next,
         fields: Vec::new(),
     }
