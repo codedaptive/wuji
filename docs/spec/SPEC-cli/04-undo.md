@@ -12,7 +12,7 @@
   - undo of an absorb (02, ADR 0049): as a save's. The request branch goes back to the tip before the absorb,
     files untouched, index set to it; the folded fixes show as unsaved again. A kill after the undo op is finished
     by set_index as 03 item 3 says.
-  - undo of a rebase: folders move_folder back to the old tip, and the folder record's base is put back to the
+  - undo of a rebase: folders move_folder_with_receipts back to the old tip, and the folder record's base is put back to the
     base it had before the rebase. Undo chooses its target first (a log read only);
     a refused target changes nothing. Then it finishes any pending folder move, as join does
     (refused: exit 3, nothing undone, the folder's index as 03 item 3 says of a refused move), then acts. The target is the same in either order. A refusal or kill after the undo op

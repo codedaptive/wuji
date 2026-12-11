@@ -81,7 +81,7 @@ stops after a rebase.
 ## WO-join-2: join
 - The caller holds lock `join-<zone>` and has run oplog recover. Request base == zone tip: one op moves `zone/<zone>` to the
   request tip (fast-forward only). Zone moved: replay the request onto the zone tip; clean: one op moves the request
-  branch; join returns the old and new tips and the caller runs folders move_folder (join does not depend on
+  branch; join returns the old and new tips and the caller runs folders move_folder_with_receipts (join does not depend on
   folders); stop, saying the unit tests must run again and the next step is `ccwuji join`.
   Conflicted: no ref moves; the conflict state written; the files listed; next step `ccwuji resolve`.
 - Repeat-safe: a request already contained in the zone answers "joined" and moves nothing.

@@ -123,21 +123,21 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   work after 0.3.0). A zone folder has no parent named, so nothing is cloned for it (on the next review list).
 
 ## WO-folders-4: move a folder
-- `move_folder_with_receipts(git, folder, old, new, saved, actor, index_tree, receipts)`, and `move_folder` with the
-  same first seven arguments: only when the caller passes `saved = true` (the caller
+- `move_folder_with_receipts(git, folder, old, new, saved, actor, index_tree, receipts)`: only when the caller passes
+  `saved = true` (the caller
   asks snapshot's `folder_saved_state`; folders does not depend on snapshot, a sibling crate); otherwise refused
   with the next step (`ccwuji save`). The caller holds the lock.
 - gitio folder_move_with_receipts, then the branch: still at `old` -> moved to `new` as one oplog op; already at `new` (join's op
   moved it) -> no second op; anywhere else -> refused (BranchElsewhere).
-- An untracked file whose bytes and mode equal `new`'s entry is not in the way: gitio's folder_move takes it in as
+- An untracked file whose bytes and mode equal `new`'s entry is not in the way: gitio's folder_move_with_receipts takes it in as
   it stands (SPEC-gitio "An untracked file the move would write as it is", ADR 0067), so MoveRefused names only the
   paths still in the way. A save, join or resolve that finishes a pending move goes through over such a file, and
   so do a zone folder's move after a publish and a fill.
 - `receipts`, `move_folder_with_receipts`'s argument after `index_tree` (ADR 0089): the caller's receipts matcher
   (`&dyn Fn(&Path) -> bool`, a path from the top of the working copy), as remove_set_aside's is ("Joined" below),
   passed unchanged to gitio's `folder_move_with_receipts` on every move it makes, both `index_tree` moves included.
-  `move_folder` is the form without receipts: `move_folder_with_receipts` with a matcher that matches nothing. It is
-  kept only until every caller passes receipts, and is then removed. An untracked file in the way whose path it matches is
+  There is no form without receipts (ADR 0089): a caller with none passes a matcher that matches nothing. An
+  untracked file in the way whose path the matcher matches is
   overwritten by `new`'s version (SPEC-gitio "An untracked receipt in the way is overwritten"), so a request
   folder whose paths leave out the receipts' folder still moves when its tool wrote a receipt there. A fill moves
   from `base` to `base` and passes one that matches nothing.
@@ -305,7 +305,7 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   dropped (snapshot folder_saved_state's sense). Any dropped attempt unsaved: refused before anything is touched,
   naming it. Otherwise: the dropped worktrees and try-k's are set aside (WO-folders-8; no force), then one op moves
   the request branch to try-k's tip and deletes every try branch; the op key makes a repeat finish a killed run.
-  The caller then moves the request folder (move_folder's "already at new" case).
+  The caller then moves the request folder (move_folder_with_receipts's "already at new" case).
 - `drop_attempts_set_aside(request, saved)`, for a set nobody keeps: the same lock, recover and `saved` rule, for
   every attempt. Any unsaved: refused before anything is touched, naming it. Otherwise the attempt worktrees are
   set aside (WO-folders-8; no force), then one op deletes every try branch; the request branch does not move.
@@ -464,7 +464,7 @@ torn down are separate questions. Only the second removes anything, and only on 
 - **A refused step.** A step that fails comes back as its own error (git's refusal as Git, the lock file's
   write-back as Io), with nothing moved. The step gives the op log Git and Io as they are and every other
   FolderError (MoveRefused among them) as OplogError::StepRefused with the error's text (SPEC-oplog WO-oplog-1,
-  ADR 0065), here and in move_folder's step (WO-folders-4), so the failed record's why is the refusal itself. A
+  ADR 0065), here and in move_folder_with_receipts's step (WO-folders-4), so the failed record's why is the refusal itself. A
   failed op whose result is StepRefused, wherever folders reads one (remove_set_aside, sweep_refs, keep_set_aside,
   drop_attempts_set_aside), is FolderError::StepRefused { why }, shown as `refused by its step: <why>`, never
   RefMoved, since no ref moved.

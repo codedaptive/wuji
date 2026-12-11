@@ -22,3 +22,9 @@
 - **Not taken.** A folder named in `stderr` (as `in <folder>: ...`): it would break is_unavailable's exact text,
   signing_failed's prefix and the signal tail. Naming the repository folder on every call: it adds a long path to
   every error for a folder the caller already knows.
+- **Settled with gitio after its check (same day).** Three errors carry no args. NotAWorkingCopy is a git that ran
+  and found no repository, and ccvcslib gives no args for it, so it gets `-C <folder>` alone and still names the
+  folder. A folder that is not there makes git's start fail, and ccvcslib answers that as Unavailable, "git could not
+  be run". cli treats that as its git floor, so a gone folder would read as a broken git. So gitio checks the folder
+  is there before it asks, and refuses `no folder at <folder>`, which names the folder and is no Unavailable.
+  Unavailable itself stays bare: no git ran, so nothing can be run again, and is_unavailable reads its exact text.

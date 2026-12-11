@@ -44,3 +44,7 @@
   lane landed on its own. cli moves every caller to the receipts form, and then the plain forms go. SPEC-folders
   WO-folders-4 and SPEC-gitio-3 name both. SPEC-cli 01's list of verbs that pass receipts now names undo as
   well, which its "every folder move a verb makes" already covered.
+- **The plain folders form goes (2026-12-11).** cli now passes receipts on every folder move, so folders removes
+  `move_folder`, and the spec names `move_folder_with_receipts` wherever a folder moves (SPEC-folders, SPEC-join,
+  SPEC-land 03, SPEC-cli 02 to 06). A caller with no receipts passes a matcher that matches nothing. gitio's plain
+  `folder_move` stays until nothing outside gitio calls it (SPEC-gitio-3).

@@ -132,7 +132,7 @@
   names whose zone folder exists, whatever land answered for it, the folder moves to the zone branch's tip. It moves
   from <old>: the newest value zone/<z> has held whose tree equals the folder's index tree (gitio index_tree). The
   values are the tip now, then the old and new of every op in the op log that moved refs/heads/zone/<z>. The move is
-  gitio folder_move(<old>, tip) with the config's receipts (01). There is no saved check: a zone folder has no saved state. An index already
+  gitio folder_move_with_receipts(<old>, tip) with the config's receipts (01). There is no saved check: a zone folder has no saved state. An index already
   at the tip's tree is left as it is. A folder is refused, nothing in it changed and the other zones still done, in
   two cases:
   - No value matches (staged changes, or an index nowhere the branch has been). The refusal says the index matches

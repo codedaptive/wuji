@@ -44,7 +44,7 @@
   newest member. `pending` is optional and written only while commit_files_with_commit_hooks has one in
   flight (below); each reader resolves it against integration's tip first (resolve_landing_state): at the tip, it is
   the newest member's integration; elsewhere it is dropped. The caller puts the integration folder on the new commit
-  (folders move_folder).
+  (folders move_folder_with_receipts).
 - `read_landing_batch(git) -> Result<Option<Vec<BatchMember {change_id, zone}>>, LandingStateError>`: the
   batch's members in landing order, from the resolved state, or None with no state. It reads and writes nothing
   else. cli reads it after land_batch_checked answers Landed (which member this is), and before publish (the zones that

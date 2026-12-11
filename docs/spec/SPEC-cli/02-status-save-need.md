@@ -155,7 +155,7 @@ with `ccwuji join`).
 - JSON `from`, `to`, `folded` [{path, start, count, commit, into}], `left` [{path, start, count, why}] (start and
   count null for a path left whole).
 - A kill between join's op and the index move leaves a pending move: the detector knows `absorb` (03 item 3), and
-  finishes it with set_index to the op's new tip, never with move_folder, so no file is touched. status reports it
+  finishes it with set_index to the op's new tip, never with move_folder_with_receipts, so no file is touched. status reports it
   with next `ccwuji absorb`, which finishes it first. Its undo is a save's (04).
 
 ## Tests

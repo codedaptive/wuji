@@ -139,6 +139,15 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
     left out.
   - An error with no args (Unavailable, a refusal made before git runs) gains none, so `is_unavailable` and
     Display's `git: ` form are as before. `signing_failed` reads `stderr` only.
+  - NotAWorkingCopy (git ran, exit 128, and found no repository there; ccvcslib gives no args for it) has `args`
+    exactly `-C`, `<folder>`, with its code and stderr as before. So `args` are empty only where no git ran.
+  - **A folder that is not there.** Before it asks ccvcslib, such a call refuses a folder that is not an existing
+    directory: a refusal (no args, no code), stderr `no folder at <folder>`. Without this check, git's start in a
+    missing folder fails as ccvcslib's Unavailable, which reads as "git could not be run", and cli would answer a
+    gone folder as its git floor. A folder that goes in the moment between the check and git's start still answers
+    Unavailable.
+  - The scope is these calls alone. A call given no folder runs in the `Git`'s repository folder, whose path the
+    caller holds, and its errors are as before.
 - **`Git` is the repository folder only.** `program` and `env` are gone. ccvcslib runs the first `git` file on the
   absolute entries of `PATH`, and keeps running that file while it exists, in every thread of the process (its
   `git_program.rs`). It takes no environment from its caller except the one operation label (q72, below). So a git
