@@ -7,7 +7,11 @@ and change nothing. Models: `tm help` (each command's usage line); tessera's pro
 ## The calls
 - **The verb list:** `ccwuji help`, `ccwuji --help` and `ccwuji -h` print the program help.
 - **One verb:** `ccwuji help <verb>`, `ccwuji <verb> --help` and `ccwuji <verb> -h` print that verb's help. `--help`
-  or `-h` anywhere among a verb's arguments counts.
+  or `-h` anywhere among a verb's arguments counts, up to a `--`: a `--` ends ccwuji's own words, so a `--help`
+  after it is an argument (`ccwuji bisect ... -- <command> --help` runs the command with it; `ccwuji disk --
+  --help` is not help and is answered as the verb answers that argument).
+- **Help before a bad word:** a word that is not UTF-8 does not stop help. `--help` or `-h` before any `--` is
+  answered as help, wherever the other word stands (01:24); without them, the not-UTF-8 refusal stands.
 - **Changes nothing:** the shell answers help before anything else (config, folder context, lock, recover, snapshot).
   It reads no repository and writes nothing, so it works in any directory, inside a repository or not.
   `ccwuji save --help` in a folder with unsaved work saves nothing.

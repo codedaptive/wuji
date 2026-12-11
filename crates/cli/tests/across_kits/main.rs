@@ -15,3 +15,4 @@ mod rename_030;
 mod evidence;
 mod gap_verbs;
 mod zone_pause;
+mod request_squash_only;
