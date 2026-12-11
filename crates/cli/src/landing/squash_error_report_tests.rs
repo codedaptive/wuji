@@ -191,8 +191,8 @@ fn a_missing_trailer_is_refused_naming_the_commit_and_trailer() {
                  not a squash Wuji wrote"
             ),
             "the commit 1111111111111111111111111111111111111111",
-            "name the commit at refs/wuji/squash/<zone>, or make the squash again: ccwuji squash <zone> --actor \
-             <name>",
+            "name the commit at refs/wuji/squash/<zone> or refs/wuji/request-squash/<zone>/<request>, or make the \
+             squash again: ccwuji squash <zone> --actor <name>",
         )
     );
 }
