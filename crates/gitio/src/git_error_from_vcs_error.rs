@@ -7,8 +7,9 @@ use ccvcslib::VcsError;
 impl From<VcsError> for GitError {
     /// Failed keeps the arguments git ran with as args, git's exit status as code, and its Display as stderr: the
     /// message, then the signal that ended git when one did. NotAWorkingCopy is code 128 with stderr "fatal: not a
-    /// git repository" and no args: ccvcslib gives it only for git's exit 128 saying so, and callers read a code as
-    /// "git ran and found no repository". Unavailable, and Stopped (a git stopped before it answered), have no args,
+    /// git repository" and no args here (git_error_in_folder gives it `-C`, `<folder>` for a call given a folder):
+    /// ccvcslib gives it only for git's exit 128 saying so, and callers read a code as "git ran and found no
+    /// repository". Unavailable, and Stopped (a git stopped before it answered), have no args,
     /// no code and the fixed stderr UNAVAILABLE_STDERR, which GitError::is_unavailable checks for; Stopped's lock
     /// files are not carried.
     fn from(error: VcsError) -> GitError {

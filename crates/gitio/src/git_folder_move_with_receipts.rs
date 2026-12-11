@@ -13,6 +13,7 @@
 
 use crate::folder_move_outcome_from_vcs::folder_move_outcome_from_vcs;
 use crate::folder_move_past_identical_untracked::folder_move_past_identical_untracked;
+use crate::in_folder::in_folder;
 use crate::peeled_tree::peeled_tree;
 use crate::{FolderMoveOutcome, Git, GitError, Oid};
 use ccvcslib::{GitVcs, MoveOutcome, Revision, Vcs};
@@ -36,7 +37,8 @@ impl Git {
     /// Refused, naming the paths in the way (from the top of the working copy) with the index as it was, staged work
     /// included, and nothing changed but the receipts deleted. Every Refused is ccvcslib's answer less each named path
     /// whose entry in the index the refusal came from is `new`'s; the list is never empty. On Moved, staged work on
-    /// paths the move does not touch is kept. HEAD is never moved.
+    /// paths the move does not touch is kept. HEAD is never moved. A folder that is not there is refused before git
+    /// runs, and a failed git names the folder it ran in (in_folder).
     pub fn folder_move_with_receipts(
         &self,
         folder: &Path,
@@ -44,13 +46,17 @@ impl Git {
         new: &Oid,
         receipts: &dyn Fn(&Path) -> bool,
     ) -> Result<FolderMoveOutcome, GitError> {
-        let vcs = GitVcs::default();
-        let tree = |id: &Oid| {
-            let id = Revision(id.as_str().to_string());
-            peeled_tree(vcs.tree_with_paths(folder, &id, &id, &[]))
-        };
-        let (old, new) = (tree(old)?, tree(new)?);
-        match vcs.move_working_copy(folder, &old, &new)? {
+        let (old, new, first) = in_folder(folder, || -> Result<_, GitError> {
+            let vcs = GitVcs::default();
+            let tree = |id: &Oid| {
+                let id = Revision(id.as_str().to_string());
+                peeled_tree(vcs.tree_with_paths(folder, &id, &id, &[]))
+            };
+            let (old, new) = (tree(old)?, tree(new)?);
+            let first = vcs.move_working_copy(folder, &old, &new)?;
+            Ok((old, new, first))
+        })?;
+        match first {
             MoveOutcome::Refused { paths } => {
                 folder_move_past_identical_untracked(self, folder, &old, &new, paths, receipts)
             }

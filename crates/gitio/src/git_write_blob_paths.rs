@@ -5,6 +5,7 @@
 //! unchanged; gitio's tests/typed/tree_ish_writes.rs covers it given a commit, an annotated tag, a commit whose text
 //! is not UTF-8 and a tree.
 
+use crate::in_folder::in_folder;
 use crate::path_text::path_text;
 use crate::peeled_tree::peeled_tree;
 use crate::{Git, GitError, Oid};
@@ -21,8 +22,10 @@ impl Git {
     /// Ok. A path starting with '-' is written as it is.
     pub fn write_blob_paths(&self, folder: &Path, tree: &Oid, paths: &[PathBuf]) -> Result<(), GitError> {
         let texts = paths.iter().map(|path| path_text(path)).collect::<Result<Vec<_>, _>>()?;
-        let vcs = GitVcs::default();
-        let id = Revision(tree.as_str().to_string());
-        Ok(vcs.write_paths_from(folder, &peeled_tree(vcs.tree_with_paths(folder, &id, &id, &[]))?, &texts)?)
+        in_folder(folder, || -> Result<(), GitError> {
+            let vcs = GitVcs::default();
+            let id = Revision(tree.as_str().to_string());
+            Ok(vcs.write_paths_from(folder, &peeled_tree(vcs.tree_with_paths(folder, &id, &id, &[]))?, &texts)?)
+        })
     }
 }
