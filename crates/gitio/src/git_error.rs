@@ -3,7 +3,9 @@
 /// A git run that failed, or a refusal made before or without running git.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GitError {
-    /// The git arguments, converted lossily: a non-UTF-8 argument shows with U+FFFD.
+    /// The git arguments, converted lossily: a non-UTF-8 argument shows with U+FFFD. A call given a folder begins them
+    /// with `-C`, `<folder>` when the error has args or a code (git_error_in_folder); a ccvcslib answer it could not
+    /// read carries neither, so it names no folder.
     pub args: Vec<String>,
     /// The exit code; None when git was killed by a signal, did not start, or never ran.
     pub code: Option<i32>,

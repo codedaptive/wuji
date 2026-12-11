@@ -28,6 +28,7 @@ mod git_error_display;
 mod git_error_from_tree_entry_error;
 mod git_error_from_tree_with_paths_answer_error;
 mod git_error_from_vcs_error;
+mod git_error_in_folder;
 mod git_error_is_killed_by_signal;
 mod git_error_is_unavailable;
 mod git_error_refusal;
@@ -95,6 +96,7 @@ mod hooked_commit_outcome_from_vcs;
 mod hooked_commit_refusal;
 mod hooks_path_configured_from_vcs;
 mod identical_untracked_candidates;
+mod in_folder;
 mod index_tree_error;
 mod index_tree_error_display;
 mod index_tree_from_outcome;
@@ -225,6 +227,8 @@ mod git_error_from_tree_entry_error_tests;
 mod git_error_from_tree_with_paths_answer_error_tests;
 #[cfg(test)]
 mod git_error_from_vcs_error_tests;
+#[cfg(test)]
+mod git_error_in_folder_tests;
 #[cfg(test)]
 mod git_error_is_killed_by_signal_tests;
 #[cfg(test)]

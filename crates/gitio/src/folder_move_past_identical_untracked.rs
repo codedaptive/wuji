@@ -10,12 +10,13 @@
 //! and tests/typed/folder_move_receipts.rs cover it.
 
 use crate::delete_receipts::delete_receipts;
+use crate::git_error_in_folder::git_error_in_folder;
 use crate::identical_untracked_candidates::identical_untracked_candidates;
 use crate::oid_from_revision::oid_from_revision;
 use crate::receipt_candidates::receipt_candidates;
 use crate::same_tree_entry::same_tree_entry;
 use crate::{FolderMoveOutcome, Git, GitError, IndexTreeError, Oid, TreeWithPathsAnswerError};
-use ccvcslib::{GitVcs, MoveOutcome, Revision, Vcs};
+use ccvcslib::{GitVcs, MoveOutcome, Revision, Vcs, VcsError};
 use std::path::{Path, PathBuf};
 
 /// `refused` is q62's refusal of moving `folder` from tree `old` to tree `new`; `receipts` matches receipt paths from
@@ -23,7 +24,8 @@ use std::path::{Path, PathBuf};
 /// that refusal came from equals `new`'s, in q62's order.
 /// - No take-in and no receipt candidate: Refused(`refused` less those paths, read against I), nothing changed. A q59
 ///   refusal of the take-in candidates answers the same when there is no receipt candidate, and is otherwise dropped
-///   with I kept as the index. q8's, q57's, q58's and q59's failures are GitErrors.
+///   with I kept as the index. q8's, q57's, q58's and q59's failures are GitErrors; a failed git run in a folder
+///   names it (git_error_in_folder): `folder` for q8, q58, q61 and q62, the working copy's top for q57.
 /// - Otherwise it deletes the receipt candidates, sets the index to I with the take-in candidates from F, and asks q62
 ///   again from `old`, never from that index. Moved: Moved. Refused: the index is set back to I and that refusal,
 ///   less those paths read against the taken-in tree, is the answer. A failure of the second q62 is answered after
@@ -48,8 +50,8 @@ pub(crate) fn folder_move_past_identical_untracked(
     };
     let vcs = GitVcs::default();
     // q57 takes only a working copy's top; q62's and q58's paths are from that top too, so F is read there.
-    let top = vcs.working_copy_root(folder)?;
-    let files = oid_from_revision(vcs.files_as_tree(&top, old, &[])?)?;
+    let top = vcs.working_copy_root(folder).map_err(|error| git_error_in_folder(folder, error))?;
+    let files = oid_from_revision(vcs.files_as_tree(&top, old, &[]).map_err(|error| git_error_in_folder(&top, error))?)?;
     let candidates = identical_untracked_candidates(git, &old_oid, &index, &files, &new_oid)?;
     let receipt_paths = receipt_candidates(git, &old_oid, &index, &files, &new_oid, receipts)?;
     if candidates.is_empty() && receipt_paths.is_empty() {
@@ -59,8 +61,9 @@ pub(crate) fn folder_move_past_identical_untracked(
         return first_refusal();
     };
     delete_receipts(&top, &receipt_paths)?;
-    vcs.set_index(folder, &Revision(taken_in.as_str().to_string()))?;
-    let restore = || vcs.set_index(folder, &Revision(index.as_str().to_string()));
+    let in_folder = |error: VcsError| git_error_in_folder(folder, error);
+    vcs.set_index(folder, &Revision(taken_in.as_str().to_string())).map_err(in_folder)?;
+    let restore = || vcs.set_index(folder, &Revision(index.as_str().to_string())).map_err(in_folder);
     let paths = match vcs.move_working_copy(folder, old, new) {
         Ok(MoveOutcome::Moved) => return Ok(FolderMoveOutcome::Moved),
         // q62 also names each path the move changes that differs locally (a taken-in file is one), so a path whose
@@ -70,7 +73,7 @@ pub(crate) fn folder_move_past_identical_untracked(
         // answered and q62's is the cause.
         Err(error) => {
             let _ = restore();
-            return Err(GitError::from(error));
+            return Err(in_folder(error));
         }
     };
     restore()?;
