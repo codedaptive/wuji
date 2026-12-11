@@ -28,8 +28,6 @@ on:
           - none
 
 permissions:
-  # Build jobs run untrusted build code (cargo build scripts), so the default
-  # holds no write token. Only the `release` job raises itself to write.
   contents: read
 
 env:
@@ -370,6 +368,8 @@ jobs:
     environment: release
     permissions:
       contents: write
+    outputs:
+      hashes: ${{ steps.checksums.outputs.hashes }}
     steps:
       # Checkout first: it cleans the working folder, so after the download it
       # would delete assets/.
@@ -397,10 +397,9 @@ jobs:
           path: assets
 
       - name: Write checksums.txt
+        id: checksums
         working-directory: assets
         run: |
-          # Only the archives. The unsigned Windows hand-offs are bare .exe
-          # files and are not release assets.
           mkdir flat
           find . \( -name '*.tar.gz' -o -name '*.zip' \) -print0 | xargs -0 -I{} cp {} flat/
           expected=6
@@ -411,6 +410,7 @@ jobs:
             exit 1
           fi
           (cd flat && sha256sum -- * > ../checksums.txt)
+          echo "hashes=$(base64 -w0 checksums.txt)" >> "$GITHUB_OUTPUT"
 
       - name: Sign checksums with minisign
         working-directory: assets
@@ -465,3 +465,15 @@ jobs:
             "https://api.github.com/repos/codedaptive/homebrew-codechi/dispatches" \
             -d "{\"event_type\":\"release\",\"client_payload\":{\"tool\":\"ccwuji\",\"tag\":\"$RELEASE_TAG\"}}" \
           || echo "::warning::Homebrew tap dispatch failed; the daily run will catch up"
+
+  provenance:
+    needs: release
+    permissions:
+      actions: read
+      id-token: write
+      contents: write
+    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v2.1.0
+    with:
+      base64-subjects: ${{ needs.release.outputs.hashes }}
+      provenance-name: ccwuji.intoto.jsonl
+      upload-assets: true
