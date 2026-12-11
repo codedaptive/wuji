@@ -79,10 +79,10 @@ folder of empty lock files `ccvcslib-git-slots-<user id>` in the system's tempor
 
 | | |
 |---|---|
-| **Tested on** | macOS: for 0.9.4, all 3,878 unit tests and the acceptance run (`make accept`) pass. Linux and Windows (arm64 and x86-64): built from the same code, and each release is built and started there; `install.sh` is checked on Linux. Their tests last ran on 3 December 2026, before 0.9.4 |
+| **Tested on** | macOS: for 0.9.4, all 3,878 unit tests and the acceptance run (`make accept`) pass. Linux and Windows (arm64 and x86-64): built from the same code, and each release is built and started there; `install.sh` is checked on Linux. No test run is made on Linux or Windows |
 | **Needs** | `git` 2.46 or newer on the path, with `user.name` and `user.email` set. Nothing else: no service, no daemon, no account |
 | **Writes, in a repository** | Its state in the git folder (`.git/wuji/`), its branches (`zone/`, `req/`, `try/`) and hidden refs (`refs/wuji/`), the folders you ask it to make, and ordinary commits. The guard, if you install it, adds two hooks. [The full list, and how to remove each](#using-wuji-on-a-repository-you-care-about) |
-| **Writes, outside** | The program where you install it (`install.sh`: `~/.ccwuji` and a link in `~/.local/bin`), a folder of empty lock files in the system's temporary folder (`ccvcslib-git-slots-<user id>`), and, only when `CODETEAM_SESSION` is set, a tokens-saved record (`~/.local/state/ccwuji/savings.jsonl`) |
+| **Writes, outside** | The program where you install it (`install.sh`: `~/.ccwuji` and a link in `~/.local/bin`), a folder of empty lock files in the system's temporary folder (`ccvcslib-git-slots-<user id>`), and a tokens-saved record (`~/.local/state/ccwuji/savings.jsonl`): in 0.9.4 only when `CODETEAM_SESSION` is set, from 0.9.5 for every answer that carries one |
 | **Network** | None of its own: it links no network library and sends no telemetry. git fetches from and pushes to the one remote you configure, in `publish`, `publish-hotfix`, `backup` and `restore-backup` only |
 | **Records it keeps** | An operation log of every branch it moves (`.git/wuji/oplog.jsonl`), readable with `ccwuji log` or any text tool |
 | **Not yet** | Commits Wuji writes are unsigned whatever `commit.gpgsign` says, so a remote that accepts only signed commits refuses its publish. Signing exactly when `git commit` would sign is planned for the release after 0.9.5 |
@@ -329,7 +329,8 @@ ba61b079 trial: 1 requests
 a11382b9 Wuji 0.9.4
 ```
 
-Your commit IDs, change IDs and paths differ, and so do the `tokens saved` figure, the `build dir` line and the
+Your commit IDs, change IDs and paths differ, and so do the `tokens saved` figure (from 0.9.5 shown only when
+[switched on](#tokens-saved)), the `build dir` line and the
 last line of `git log`, your repository's own latest commit; every other line reads as above. `main` has one new
 commit, on the bare copy too (`git -C ../wuji-trial-origin.git log --oneline -1 main`). Its message names the
 request it carries, and plain git reads all of it. That commit is the squash commit, the one `squash` printed:
@@ -413,7 +414,7 @@ Add `--json` to any command for the same answer as one JSON object: `outcome`, `
   Kills at other points are covered by the operation log's design ([below](#the-operation-log-undo-and-restore)),
   not by that test.
 - **It is tested.** In a fresh clone of 0.9.4 on macOS, `make test` runs 3,878 unit tests, and all pass. The
-  Linux and Windows programs are built from the same code; their tests last ran on 3 December 2026, before 0.9.4.
+  Linux and Windows programs are built from the same code; no test run is made on Linux or Windows.
 
 #### Wuji and MOOT: remembering across runs
 
@@ -493,7 +494,7 @@ for the release after 0.9.5.
 - Outside any repository: the files `ccwuji install` placed, which it lists, and its record of them,
   `~/.local/state/ccwuji/install.json`. Wuji also leaves a folder of empty files, `ccvcslib-git-slots-<user id>`,
   in the system's temporary folder, and writes `~/.local/state/ccwuji/savings.jsonl` when the `CODETEAM_SESSION`
-  variable is set and not empty.
+  variable is set and not empty; from 0.9.5, one line for every answer that carries savings, whatever the switch.
 
 **Removing it**, in this order:
 
@@ -751,6 +752,12 @@ scratch repository it is small; on a real one it is the difference [measured abo
 `{"savings_line": false}` in `~/.config/ccwuji/config.json` turns the line off (`ccwuji help` says where else it
 is read from), and `--json` keeps the counts.
 
+From 0.9.5 the line is off unless switched on, and the examples on this page show it as if it were. The first
+switch that answers decides: `CCWUJI_TOKENS_SAVED=1` or `0` for the run, then `"savings_line": true` or `false` in
+`~/.config/ccwuji/config.json`, then `CODETEAM_SESSION` set. `--json` always keeps the counts, every answer that
+carries one is recorded in `~/.local/state/ccwuji/savings.jsonl` whatever the switch says, and
+`ccwuji stats --since <when>` sums that record per repository and in total.
+
 ## Commands
 
 `ccwuji help` lists every verb with one line each, and the exit codes. `ccwuji help <verb>` and
@@ -817,7 +824,7 @@ reviewed squash commit is never rewritten.
 | Verb | What it does |
 |---|---|
 | `ccwuji log [--ref <full ref name>] [--actor <name>] [--key <operation key>]` | The operation log: every ref move Wuji makes, with who asked and why |
-| `ccwuji stats [--zone <zone>]` | Per zone: requests made, paths they needed from outside their own, and the paths needed most. Reads only |
+| `ccwuji stats [--zone <zone>] [--since <when>]` | Per zone: requests made, paths they needed from outside their own, and the paths needed most. From 0.9.5 also the tokens saved per repository and in total since `<when>` (`<n>d`, `<n>h` or `YYYY-MM-DD`; default `7d`), and it runs outside a repository too. Reads only |
 | `ccwuji restore <op id> <full ref name>...` | Sets refs back to their values as of an operation in the log |
 | `ccwuji snapshot` | Saves a folder's state to a hidden ref, without a commit on its branch |
 | `ccwuji overlap <zone>` | Which open requests of a zone change the same paths, before anyone joins |

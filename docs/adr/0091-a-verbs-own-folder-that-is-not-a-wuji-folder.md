@@ -23,3 +23,6 @@
   they are this zone's request or attempt folders; any other path is named as not a Wuji folder, never as in the
   way, since widen makes no folder. An own-folder NotAFolder is exit 3 everywhere, a record rewrite's included:
   its old exit 5, whose next was a repeat, could never succeed.
+- **Settled again with cli's build.** narrow follows widen. The record's kind, not the caller's folder, decides
+  what is own for a harness verb. A zone folder's own refusal names the zone's coordinator. An agent verb in a
+  folder that was never Wuji's names the harness as owner, since no request exists there to own it.

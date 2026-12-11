@@ -24,10 +24,13 @@ so are attempt folders.
   leaves out at any depth: `target`, `node_modules`, `.build`, and the config's `build_dirs`. snapshot's
   left_out_by_folder (SPEC-snapshot WO-snapshot-1) finds them from the status paths. When there are any, these
   lines change:
-  - After the changed line, a new line: `left out of the snapshot by rule, never saved: <paths>`, in path order.
+  - After the last path line (the changed line, else the untracked one), a new line: `left out of the snapshot by
+    rule, never saved: <paths>`. It is one list of the changed and untracked paths left out, sorted by path, each
+    once.
   - The saved line reads `everything else is saved` in place of `everything is saved`. Its unsaved form, `there
     is work not yet saved`, is unchanged.
-  - The paths stay in the changed line, since git sees them. JSON adds `left_out` [paths], empty when none.
+  - The paths stay in the changed line, since git sees them. JSON adds `left_out` [paths], the same list, empty
+    when none, right after `untracked` and before `gaps`.
   - `next:` is chosen as before. These paths never count as unsaved work, since a save cannot keep them.
   This holds in request and attempt folders. Without such a path, every line is as before.
 `next:` is chosen in this order: join (stalled folder move; undo when the stalled move is an undo's; absorb when it

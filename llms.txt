@@ -117,8 +117,8 @@ to a first landed change.
    git fsck clean, no lock or open intent left: PASS at 0.9.4. Other kill
    points rest on the operation log's design, not on that test. `make test`:
    3,878 unit tests pass in a fresh clone on macOS. The Linux and Windows
-   programs are built from the same code; their tests last ran on
-   3 December 2026, before 0.9.4.
+   programs are built from the same code; no test run is made on Linux or
+   Windows.
    Wuji and MOOT (https://mootx01.ai): MOOT keeps what agents learn from
    one session to the next. The teams that build Wuji run it beside MOOT, and
    Wuji's records (each answer's --json outcome, next and owner; ccwuji log's
@@ -209,7 +209,7 @@ Landing verbs, with `--actor <name>`:
 Read only, no `--actor` needed:
 
 - `ccwuji log [--ref <full ref name>] [--actor <name>] [--key <operation key>]`: in 0.9.4 `ccwuji restore`, and `ccwuji commit-files` in a zone folder, record a key passed with `--key`; the other verbs record their own
-- `ccwuji stats [--zone <zone>]`: per zone, requests made and the paths they needed from outside their own
+- `ccwuji stats [--zone <zone>]` (from 0.9.5 also `[--since <n>d|<n>h|YYYY-MM-DD]`, default 7d, then tokens saved per repository and in total, as estimates; it then works outside a repository too): per zone, requests made and the paths they needed from outside their own
 
 Run by git's hooks, never by hand:
 
@@ -247,7 +247,7 @@ Program verbs:
 - On the remote: publish and publish-hotfix push the origin branch with its evidence refs; `ccwuji backup` pushes `refs/wuji-backup/<host>/`
 - Commit trailers: `Wuji-Change-Id`, `Wuji-Request`, `Wuji-Zone`, and `Wuji-Squash-Of` on a squash; a landing's merge commit, `land <change ID> (<zone>)`, has none. Wuji's commits are unsigned whatever commit.gpgsign says; signing as git commit would is planned for the release after 0.9.5
 - A save never takes a file under a folder named `target`, `node_modules` or `.build`, or one named with `--build-dir`, even when git tracks it
-- Outside any repository: what `ccwuji install` placed, its record `~/.local/state/ccwuji/install.json`, `~/.local/state/ccwuji/savings.jsonl` (only with CODETEAM_SESSION set and not empty), and a folder of empty files, `ccvcslib-git-slots-<user id>`, in the system's temporary folder
+- Outside any repository: what `ccwuji install` placed, its record `~/.local/state/ccwuji/install.json`, `~/.local/state/ccwuji/savings.jsonl` (in 0.9.4 only with CODETEAM_SESSION set and not empty; from 0.9.5 every answer that carries savings, while the printed line is off unless CCWUJI_TOKENS_SAVED, savings_line or CODETEAM_SESSION turns it on), and a folder of empty files, `ccvcslib-git-slots-<user id>`, in the system's temporary folder
 - What it writes, and how to remove all of it: README.md, "Using Wuji on a repository you care about"
 
 ## Code map

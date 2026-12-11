@@ -175,10 +175,21 @@
   - **A path in the way of a verb that makes a folder.** The why and next stay as they are (`is in the way`,
     next: choose another path), and the owner is `whoever put <path> there`.
   - **Settled with cli as it built this:**
-    - `ccwuji restore` moving request folders back: each is its own folder.
-    - `ccwuji folder widen`: a path that is a request or attempt folder of this zone is its own. Any other path is
-      named the same way (`<path> is not a Wuji folder: <reason>`), with owner `whoever gave the path` and next
-      `give ccwuji folder widen a folder Wuji made`. widen makes no folder, so `is in the way` is never its words.
+    - `ccwuji restore` moving request folders back: each is its own folder. Its other move errors take the owners
+      join's and keep's do: MoveRefused `this request's folder`, the rest none.
+    - `ccwuji folder widen` and `ccwuji folder narrow`: a path whose record is a request or attempt folder is its
+      own (a harness verb has no current folder, so the record's kind decides). Any other path is named the same
+      way (`<path> is not a Wuji folder: <reason>`), with owner `whoever gave the path` and next `give ccwuji folder
+      <verb> a folder Wuji made`. Neither makes a folder, so `is in the way` is never their words.
+    - A zone folder's own NotAFolder: why `<path> is not a Wuji folder: <reason>`, owner `the zone's coordinator`,
+      next `ask the zone coordinator to make the zone folder again`. It applies where the record was read as a zone
+      folder's and is gone under the lock: widen, narrow, and a zone resolve's widen of its zone folder. When no
+      record is found at read time, no kind is known, and widen and narrow use the words for any other path above.
+    - An agent verb in a folder with no record keeps the words below, even if it was once a zone folder. `ccwuji
+      need`, which runs only in request folders, names `this request`.
+    - `ccwuji folder refresh` can make a zone folder at its path, so a path in its way keeps `is in the way`.
+    - An agent verb run in a folder with no Wuji record at all (a plain worktree or clone): no request exists
+      there, so the owner is `the harness that makes Wuji folders`; the why and the next are the own folder's.
     - An own-folder NotAFolder is always a refusal, exit 3, with the own next, wherever it is met. That includes a
       record rewrite, where it used to be an exit 5 failure whose next was a repeat. A repeat cannot bring back a
       missing record.
