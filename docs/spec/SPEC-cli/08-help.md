@@ -48,7 +48,7 @@ groups. Each verb gets its usage and one line, in the words below. The last line
 | Verb | Line |
 |---|---|
 | `squash <zone> [--message <text>]` | make a zone's squash |
-| `withdraw <zone>` | withdraw a zone's squash before it lands |
+| `withdraw <zone> [--only <request>]` | withdraw a zone's squash, or one request's, before it lands |
 | `would-merge <commit or change ID> [--with ...]...` | say whether it would merge into integration |
 | `rereview <reviewed commit> <new commit>` | the diff since a reviewed squash |
 | `land <commit> [--resolution <commit>]` | land a squash on integration; with --resolution, a conflicting one on a commit that resolves only its conflicted files (ADR 0083) |
@@ -106,7 +106,8 @@ The verb's usage lines: the forms the shell already holds for it, as today's usa
 line per form (folder, guard). Then the verb's line from the tables. Then the verb's notes, when it has any
 (src/help/verb_notes.rs: squash's `--message` and its two misread shapes, squash's `--fix <request>` (fold a joined
 fix into the squash that is out) and `--without <request>...` (squash the rest, the named requests held back;
-ADR 0050), publish's `--no-push` and `--catch-up` (push the local origin's never-pushed commits with the batch when
+ADR 0050) and `--only <request>` (squash one request alone under its own ref, to land without the zone's squash;
+withdraw takes it too; ADR 0101), publish's `--no-push` and `--catch-up` (push the local origin's never-pushed commits with the batch when
 the remote is behind it, leasing at the remote's value; a remote that has moved apart is still refused; ADR 0059),
 folder's refresh, would-merge's `--with` (its full usage form stays in the usage line, the table term is kept
 short so bisect stays the longest)): lines a reader of the usage would otherwise get wrong, kept out of the tables and

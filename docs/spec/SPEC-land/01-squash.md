@@ -32,6 +32,8 @@
 - A squash of part of the zone (a fix folded into the squash that is out, or the zone less a request held back) is
   squash_part_with_commit_hooks (12-squash-part.md, ADR 0050). It may put the zone in a new order, then squashes
   from the last commit it takes, exactly as here.
+- A squash of one request alone, under `refs/wuji/request-squash/<zone>/<request>` with the zone and its squash
+  left as they are, is squash_request_with_commit_hooks (13-squash-request.md, ADR 0101).
 
 Hooks: `squash_with_commit_hooks`, land's only squash form (the earlier `squash_with_hooks` and
 `HookedSquashError` are gone, ADR 0020), makes its commit through gitio commit_with_hooks (SPEC-gitio "Commit

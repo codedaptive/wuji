@@ -41,7 +41,8 @@ pushed}` ("A push not recorded" below). Push on or off (below); a None rule is N
   anything else is refused). Then the clean-up (finish_publish). For each member of the batch in landing order,
   when `refs/wuji/squash/<zone>` still holds that member's squash, one `publish-squash` op with its
   change ID deletes it. A ref already gone, or holding another commit (the zone squashed again during the landing),
-  is left alone. Then the landing state is removed. A repeat after a kill finishes once. One push and one origin
+  is left alone. A request member's ref is `refs/wuji/request-squash/<zone>/<request>` (13, ADR 0101), deleted by
+  the same rule. Then the landing state is removed. A repeat after a kill finishes once. One push and one origin
   move serve the whole batch. The push and origin ops carry the newest member's change ID.
 - The push runs inside a remote intent opened through oplog's remote-intent entry point (WO-oplog-13);
   publish closes it with
