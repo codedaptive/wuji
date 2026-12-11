@@ -14,7 +14,7 @@
       },
       "file": "jin.toml",
       "fresh": null,
-      "id": "cli-validation",
+      "id": "cli-accept",
       "ignore": [],
       "kind": "test",
       "level": "validation",
@@ -38,12 +38,9 @@
         "GIT_COMMITTER_EMAIL",
         "-u",
         "GIT_COMMITTER_DATE",
-        "cargo",
-        "test",
-        "--manifest-path",
-        "crates/cli/Cargo.toml",
-        "--test",
-        "validation"
+        "sh",
+        "-c",
+        "cargo build -p cli --bins && cargo test -p cli --test accept -- --ignored --test-threads=1"
       ],
       "runner": "cargo",
       "starts": null,
@@ -51,16 +48,16 @@
         "git"
       ]
     },
-    "definition_hash": "1250f1f854e7a5098c59828e0112e46c8b8608413d3bbdc2da3aebee29a2ee62",
-    "id": "cli-validation",
+    "definition_hash": "ab818858da922b1ee9874330ccac963eb8906d82c968fdb0e1a9bfe10779491b",
+    "id": "cli-accept",
     "kind": "test",
     "level": "validation"
   },
   "code": {
-    "after": "39ddebeb1ed910f03a59b09b817ee4bf2056ff6f465b3c3418a475666a5e35cb",
-    "before": "39ddebeb1ed910f03a59b09b817ee4bf2056ff6f465b3c3418a475666a5e35cb",
+    "after": "982ea12a263f481020c159e2a8d8c9e26242bae2de7b8a2808d87a40ad2e611d",
+    "before": "982ea12a263f481020c159e2a8d8c9e26242bae2de7b8a2808d87a40ad2e611d",
     "clean": true,
-    "commit": "5e91c7163a767fbe4ac1a273690d8fd039e66640",
+    "commit": "5baede41576f2177cd3ce7241e0ad6950e5ba05c",
     "cover": "package",
     "files": {
       ".gitattributes": "bc119c1363e341913f66a5eb3029f8a8196e1ca4455daaf8aec92dc5d3836961",
@@ -815,7 +812,7 @@
       "crates/cli/src/landing/no_rule_next.rs": "b14f576370368a51e8d00ee4b136b40d3073df534abb13e2818db14730bdbef4",
       "crates/cli/src/landing/no_rule_set.rs": "a220dbe501d9f172ad2a989774188df0aa4afaf9641f5240d905cc0b2911fbee",
       "crates/cli/src/landing/oplog_failure_report.rs": "6387c2c0962122138de1bbb74d9507ee5ec9e875c0e6fd5937aa31843b1dc1eb",
-      "crates/cli/src/landing/oplog_failure_report_tests.rs": "207a3c3943ce2e9903759faeda95e8b7172fe128ba1fdda5411bc1bc98650aa4",
+      "crates/cli/src/landing/oplog_failure_report_tests.rs": "9077ff454c554089b8e307eea7e3aff89446178bf4f75931837b59f2af6b1777",
       "crates/cli/src/landing/pick_squash_ref.rs": "e8bc6489f24ebcc61f2ea23de4228aafffa3ab09cbe08f293eac133957918bf6",
       "crates/cli/src/landing/pick_squash_ref_tests.rs": "ed27d224b92269128b2f5a0faac170f5038ee1ccee225344b3ed667f56d9a258",
       "crates/cli/src/landing/protected_refusal.rs": "a842968e8b18106595bba22f2806049eb2fa406a4a74fac5f6900ef72d02f480",
@@ -4364,10 +4361,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "c67ef3b1a42c4083",
+  "id": "0c13cbd8f65dda98",
   "log": {
-    "chars": 700,
-    "hash": "57934bb5ef504772762d978fd630ad156046484ec9c7a1633b8b215afbe13ef5"
+    "chars": 795,
+    "hash": "0b0b157ef588a6d24d3bac8065968653f94720c262b93b1192f2691691a9feb5"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -4377,22 +4374,22 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "0a99fef4107cb5d80c80d1e446928f122d49f5d69840a9a7fc3bd2a4459af915",
+  "signature": "64978b6918b2b51e492570a26ec324ac45ce419b552ea4141a5d2e244cf11580",
   "tests": {
-    "earlier_list": "46f81dfcdd7de507",
+    "earlier_list": "7a68f2b5d74380ee",
     "failed": 0,
     "failures": [],
-    "list": "46f81dfcdd7de507",
+    "list": "7a68f2b5d74380ee",
     "missing": [],
-    "passed": 3,
+    "passed": 4,
     "skipped": 0
   },
   "time": {
-    "build_seconds": 0.99,
-    "cpu_seconds": 1.7,
+    "build_seconds": 25.860000000000003,
+    "cpu_seconds": 6.96,
     "load": null,
-    "started_ms": 1796992347139,
-    "wall_seconds": 9.830651917
+    "started_ms": 1796993752488,
+    "wall_seconds": 113.727090625
   },
   "tools": {
     "cargo": "1.100.1",
