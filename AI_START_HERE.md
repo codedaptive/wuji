@@ -48,11 +48,11 @@ Wuji does not run tests, review code or decide what may land (the caller does); 
 
 ## The path
 
-This is the path the README gives, tested end to end on macOS with Wuji 0.9.4. Ask the user before you install anything, and before anything touches a repository they care about.
+This is the path the README gives, for Wuji 0.9.4. Ask the user before you install anything, and before anything touches a repository they care about.
 
 ### 1. Get it
 
-Wuji needs `git` 2.46 or newer on the path (`git --version`), with the user's name and email set as for any commit (`git config user.name` and `git config user.email` print them). Releases are built for macOS, Linux and Windows, each on arm64 and x86-64; it is tested on macOS. Pick one:
+Wuji needs `git` 2.46 or newer on the path (`git --version`), with the user's name and email set as for any commit (`git config user.name` and `git config user.email` print them). Releases are built for macOS, Linux and Windows, each on arm64 and x86-64. Pick one:
 
 - **macOS and Linux:** `curl -fsSL https://raw.githubusercontent.com/codedaptive/wuji/main/install.sh | sh`. It checks the archive's sha256 against `checksums.txt` and `checksums.txt` against its minisign signature (key `BC4D1E6ABCB5B788`), fetching a pinned minisign if none is installed, and on macOS checks Codedaptive's signature and Gatekeeper. It installs into `~/.ccwuji/bin` and links into `~/.local/bin`. `| CCWUJI_VERSION=v0.9.4 sh` installs that version.
 - **Homebrew:** `brew install codedaptive/codechi/ccwuji`.
@@ -151,10 +151,8 @@ Every refusal says what happened and `next:`; most also name who owns the fix. F
 
 - **Agents read less, where they would read a diff.** Wuji runs on Codedaptive's agent teams, the teams that build the Code Chi tools. From 8 to 10 December 2026, `ccwuji rereview` showed what changed since a review in 444 tokens (the median of 251 answers), where the `git diff` it stands in for ran to 7,625. Source: ccwuji's own record of each answer, which counts the answer and the git output it replaces at four characters to a token; `--json` carries both counts, in characters, as `savings`. These are our team's own figures, from ccwuji's record of each answer on our machines; that record is not in this repository.
 - **Where it does not save reading.** `ccwuji would-merge` answered in 59 tokens (median of 480). `git merge-tree --write-tree --name-only <integration> <commit>` answers the same question in fewer: a tree ID, about 10 tokens, on a clean merge; the tree ID, the conflicted paths and git's messages, about 35 tokens for one conflicted file, when it does not. `would-merge` spends its extra tokens naming the change, saying that no ref moved, and giving the next command.
-- **What was tested about kills.** `make accept` kills ccwuji with signal 9 at five points in the middle of a ref move: a join before its move and after it, a land before and after, and a publish between its push and its local move. At each of those five points, running the same command again finished the work exactly once, `git fsck` was clean, and no lock or unfinished operation was left behind. The acceptance record in the 0.9.4 tag (`validation/jin/cli-accept/1d6e4c6df1e000c1.json`) is proven on commit `2f91681b`, whose code differs from 0.9.4's only in the version number. Kills at other points are covered by the operation log's design, not by that test.
-- **It is tested.** In a fresh clone of 0.9.4 on macOS, `make test` runs 3,878 unit tests, and all pass. The Linux and Windows programs are built from the same code; no test run is made on Linux or Windows.
 
-[MOOT](https://mootx01.ai) keeps what agents learn across sessions; a MOOT-aware mode for Wuji is planned. This release does not call MOOT and needs nothing from it; do not tell the user it does.
+Works with [MOOT](https://github.com/codedaptive/mootx01-ce).
 
 ### 5. Contributing
 

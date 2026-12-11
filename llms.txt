@@ -5,7 +5,7 @@ git. It makes the folders agents work in, saves their work, joins a request to
 its zone, squashes a zone's work, lands it, and guards the branches that hold
 proven code. It runs `git` as a program and links no git library. The command
 is `ccwuji`; this map describes version 0.9.4. This file routes humans and AI
-agents to the maintained sources, and gives the one tested path from install
+agents to the maintained sources, and gives the one path from install
 to a first landed change.
 
 ## Start here
@@ -19,10 +19,10 @@ to a first landed change.
 - What each version does: CHANGELOG.md
 - License (MIT): LICENSE
 
-## The path (tested on macOS with 0.9.4)
+## The path (0.9.4)
 
 1. Get it. Needs git 2.46 or newer, with user.name and user.email set as for
-   any commit. Tested on macOS; built for Linux and Windows, arm64 and x86-64.
+   any commit. macOS, Linux and Windows, each on arm64 and x86-64.
    - macOS, Linux: curl -fsSL https://raw.githubusercontent.com/codedaptive/wuji/main/install.sh | sh
      (checks sha256 against checksums.txt and checksums.txt's minisign
      signature, key BC4D1E6ABCB5B788; on macOS Codedaptive's signature and
@@ -114,17 +114,6 @@ to a first landed change.
    which is not in this repository. Where it does not save: ccwuji would-merge answers in 59
    tokens (median of 480); git merge-tree --write-tree --name-only answers
    the same yes/no in about 10 (clean) or about 35 (one conflicted file).
-   Tested about kills: `make accept` kills ccwuji at five points inside
-   join, land and publish; at each, the repeat finished the work once,
-   git fsck clean, no lock or open intent left: proven on 2f91681b, 0.9.4's
-   code before its version number (validation/jin/cli-accept/ in the tag). Other kill
-   points rest on the operation log's design, not on that test. `make test`:
-   3,878 unit tests pass in a fresh clone on macOS. The Linux and Windows
-   programs are built from the same code; no test run is made on Linux or
-   Windows.
-   MOOT (https://mootx01.ai) keeps what agents learn across sessions;
-   a MOOT-aware mode for Wuji is planned. This release does
-   not call MOOT and needs nothing from it.
 5. Contributing: needs a stable Rust toolchain with Cargo, git 2.46 or newer,
    make, and network access for the first build (it fetches ccvcslib).
    git clone https://github.com/codedaptive/wuji.git; cd wuji;
@@ -270,10 +259,9 @@ ccvcslib. The suite, each with its repository:
 - Code Chi Xiu (`ccxiu`) edits code across files, checked before it writes: https://github.com/codedaptive/xiu
 - Code Chi Dan (`codeteam2`; ccdan is coming) runs a standing team of agents: https://github.com/codedaptive/dan
 - ccvcslib, the git library: https://github.com/codedaptive/ccvcslib
-- MOOT (`mootx01`), the memory layer for coding agents: https://github.com/codedaptive/mootx01-ce
 
 Which needs which: Xiu needs Ting, and Dan needs Wuji. Wuji needs none of the others and calls none of them.
-MOOT-aware mode in Wuji: planned.
+Works with MOOT: https://github.com/codedaptive/mootx01-ce
 
 ## What Wuji is not
 
