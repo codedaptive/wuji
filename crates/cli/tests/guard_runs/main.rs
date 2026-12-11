@@ -15,6 +15,7 @@ mod guard_evidence;
 #[cfg(unix)]
 mod guard_lock_host;
 mod guard_packs;
+mod guard_shared_hooks;
 mod guard_path;
 mod guard_symref;
 mod guard_linked_worktree;

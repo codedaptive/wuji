@@ -1,8 +1,10 @@
-//! guard_state_report: foreign-hook, installed and not-installed, each with what it names.
+//! guard_state_report: foreign-hook, shared-hooks-folder, installed and not-installed, each with what it names; the
+//! shared and relative fields on each, and a relative core.hooksPath's lines after the case's own.
 
 use std::path::{Path, PathBuf};
 
-use land::{GuardState, HookState, LandRefs};
+use gitio::ConfigScope;
+use land::{GuardState, HookState, LandRefs, SharedHooksPath};
 
 use super::guard_state_report;
 use crate::report::{ExitCode, OutValue, Report};
@@ -36,12 +38,23 @@ fn config_refs() -> LandRefs {
 }
 
 fn state(refs: Option<LandRefs>, reference_transaction: HookState, pre_push: HookState) -> GuardState {
-    GuardState { refs, hooks_dir: PathBuf::from(HOOKS_DIR), reference_transaction, pre_push }
+    GuardState {
+        refs,
+        hooks_dir: PathBuf::from(HOOKS_DIR),
+        reference_transaction,
+        pre_push,
+        shared: None,
+        relative: None,
+    }
+}
+
+fn common() -> &'static Path {
+    Path::new("/r/.git")
 }
 
 #[test]
 fn a_foreign_reference_transaction_is_refused_naming_its_path() {
-    let report = guard_state_report(&state(None, HookState::Foreign, HookState::Missing), &config_refs());
+    let report = guard_state_report(&state(None, HookState::Foreign, HookState::Missing), &config_refs(), common());
     assert_eq!(
         report,
         Report {
@@ -60,6 +73,8 @@ fn a_foreign_reference_transaction_is_refused_naming_its_path() {
                 ("origin_branch".to_string(), OutValue::Null),
                 ("integration_branch".to_string(), OutValue::Null),
                 ("remote".to_string(), OutValue::Null),
+                ("shared".to_string(), OutValue::Null),
+                ("relative".to_string(), OutValue::Null),
             ],
         }
     );
@@ -68,7 +83,7 @@ fn a_foreign_reference_transaction_is_refused_naming_its_path() {
 #[test]
 fn both_hooks_foreign_name_both() {
     let found = state(Some(config_refs()), HookState::Foreign, HookState::Foreign);
-    let report = guard_state_report(&found, &config_refs());
+    let report = guard_state_report(&found, &config_refs(), common());
     assert_eq!(report.outcome, "foreign-hook");
     assert_eq!(
         report.lines,
@@ -81,7 +96,7 @@ fn both_hooks_foreign_name_both() {
 
 #[test]
 fn a_foreign_pre_push_beside_a_wuji_reference_transaction_is_refused() {
-    let report = guard_state_report(&state(Some(config_refs()), HookState::Wuji, HookState::Foreign), &config_refs());
+    let report = guard_state_report(&state(Some(config_refs()), HookState::Wuji, HookState::Foreign), &config_refs(), common());
     assert_eq!(report.exit, ExitCode::Refused);
     assert_eq!(
         report.lines,
@@ -91,7 +106,7 @@ fn a_foreign_pre_push_beside_a_wuji_reference_transaction_is_refused() {
 
 #[test]
 fn in_place_is_installed_naming_the_hooks_folder_and_branches() {
-    let report = guard_state_report(&state(Some(config_refs()), HookState::Wuji, HookState::Wuji), &config_refs());
+    let report = guard_state_report(&state(Some(config_refs()), HookState::Wuji, HookState::Wuji), &config_refs(), common());
     assert_eq!(report.exit, ExitCode::Done);
     assert_eq!(report.outcome, "installed");
     assert_eq!(
@@ -109,7 +124,7 @@ fn in_place_is_installed_naming_the_hooks_folder_and_branches() {
 #[test]
 fn an_untouched_repository_names_both_hooks_and_guard_json_missing() {
     assert_eq!(
-        guard_state_report(&state(None, HookState::Missing, HookState::Missing), &config_refs()),
+        guard_state_report(&state(None, HookState::Missing, HookState::Missing), &config_refs(), common()),
         Report {
             verb: "guard".to_string(),
             exit: ExitCode::Done,
@@ -129,6 +144,8 @@ fn an_untouched_repository_names_both_hooks_and_guard_json_missing() {
                 ("origin_branch".to_string(), OutValue::Null),
                 ("integration_branch".to_string(), OutValue::Null),
                 ("remote".to_string(), OutValue::Null),
+                ("shared".to_string(), OutValue::Null),
+                ("relative".to_string(), OutValue::Null),
             ],
         }
     );
@@ -136,7 +153,7 @@ fn an_untouched_repository_names_both_hooks_and_guard_json_missing() {
 
 #[test]
 fn one_missing_hook_is_named_alone() {
-    let report = guard_state_report(&state(Some(config_refs()), HookState::Wuji, HookState::Missing), &config_refs());
+    let report = guard_state_report(&state(Some(config_refs()), HookState::Wuji, HookState::Missing), &config_refs(), common());
     assert_eq!(report.outcome, "not-installed");
     assert_eq!(
         report.lines,
@@ -153,6 +170,7 @@ fn a_guard_json_for_other_branches_names_both_sets() {
     let report = guard_state_report(
         &state(Some(written), HookState::Wuji, HookState::Wuji),
         &refs("release", "develop", "upstream"),
+        common(),
     );
     assert_eq!(report.exit, ExitCode::Done);
     assert_eq!(report.outcome, "not-installed");
@@ -167,4 +185,81 @@ fn a_guard_json_for_other_branches_names_both_sets() {
     );
     assert_eq!(report.next, "ccwuji guard install --actor <name>");
     assert_eq!(report.fields[3], ("origin_branch".to_string(), text("main")));
+}
+
+#[test]
+fn shared_and_relative_join_each_case() {
+    let shared = SharedHooksPath {
+        value: PathBuf::from("/home/u/hooks"),
+        scope: ConfigScope::Global,
+        origin: PathBuf::from("/home/u/.gitconfig"),
+        folder: PathBuf::from("/home/u/hooks"),
+    };
+    let shared_object = OutValue::Object(vec![
+        ("hooks_path".to_string(), text("/home/u/hooks")),
+        ("scope".to_string(), text("global")),
+        ("origin".to_string(), text("/home/u/.gitconfig")),
+        ("folder".to_string(), text("/home/u/hooks")),
+        ("own_folder".to_string(), text(if cfg!(windows) { "/r/.git\\hooks" } else { "/r/.git/hooks" })),
+    ]);
+    let with = |mut found: GuardState, shared: Option<SharedHooksPath>, relative: Option<&str>| {
+        found.shared = shared;
+        found.relative = relative.map(PathBuf::from);
+        found
+    };
+    let rows = [
+        (
+            with(state(None, HookState::Foreign, HookState::Missing), Some(shared.clone()), None),
+            ExitCode::Refused,
+            "foreign-hook",
+            vec![foreign("reference-transaction")],
+            shared_object.clone(),
+            OutValue::Null,
+        ),
+        (
+            with(state(Some(config_refs()), HookState::Wuji, HookState::Wuji), Some(shared.clone()), None),
+            ExitCode::Done,
+            "shared-hooks-folder",
+            vec![
+                "core.hooksPath is \"/home/u/hooks\", set in the global git config (/home/u/.gitconfig): every \
+                 repository that uses that config shares the hooks folder /home/u/hooks"
+                    .to_string(),
+                "the guard's hooks there would run in each of those repositories, and in each one where Wuji is not \
+                 set up git would refuse every ref update, every commit and even git init"
+                    .to_string(),
+                "to guard this repository alone, give it a hooks folder of its own; --chain <folder> keeps the shared \
+                 folder's hooks running here after the guard allows a move"
+                    .to_string(),
+                "the guard's hooks are in that shared folder now".to_string(),
+            ],
+            shared_object.clone(),
+            OutValue::Null,
+        ),
+        (
+            with(state(None, HookState::Missing, HookState::Missing), None, Some("myhooks")),
+            ExitCode::Done,
+            "not-installed",
+            vec![
+                "the guard is not installed in /r/.git/hooks as the Wuji config asks".to_string(),
+                "the reference-transaction hook is missing from /r/.git/hooks".to_string(),
+                "the pre-push hook is missing from /r/.git/hooks".to_string(),
+                "there is no guard.json, so the guard has no branches to check".to_string(),
+                "core.hooksPath is \"myhooks\", not an absolute path: git resolves a relative hooks path in each \
+                 folder, so one install cannot guard them all"
+                    .to_string(),
+                "nothing was written".to_string(),
+            ],
+            OutValue::Null,
+            text("myhooks"),
+        ),
+    ];
+    for (found, exit, outcome, lines, shared_field, relative_field) in rows {
+        let report = guard_state_report(&found, &config_refs(), common());
+        assert_eq!((report.exit, report.outcome.as_str(), &report.lines), (exit, outcome, &lines), "{outcome}");
+        assert_eq!(
+            report.fields[6..],
+            [("shared".to_string(), shared_field), ("relative".to_string(), relative_field)],
+            "{outcome}"
+        );
+    }
 }
