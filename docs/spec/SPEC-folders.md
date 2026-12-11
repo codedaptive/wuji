@@ -79,6 +79,12 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   - A call that is `unsafe` sits in one file per platform whose header says why, as dir_fd.rs's calls do. A new
     crate for it is a root dependency (the orchestrator's), used by folders only. A volume the system cannot answer
     for is DiskProbe, naming the path asked and the system's error, as today; never a guess.
+  - **Why 10 GB** (ADR 0097). The floor is checked only when a folder is made. What fills the disk comes after:
+    each agent's build in its folder. Build output measured about 4 GB per agent folder (tessera's 30 trees once
+    held 125 GB). Only macOS shares a parent's build output copy-on-write: on Linux a folder builds from nothing, and
+    on Windows the parent's is copied at its full size (WO-folders-3). So the floor leaves room for about two such
+    builds after the folder that passed it, and a smaller one lets the second agent's build fill the disk halfway
+    through a run. A repository with small builds sets its own floor (cli's `--floor-bytes`, SPEC-cli 01).
 
 ## WO-folders-2: need and the gap
 - `need(git, folder, path, actor, pids)`: sparse_add of the path as WO-folders-1's cone rule gives it (a nested
@@ -256,16 +262,38 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
 - `disk()` reports what a sweep would free as "up to <n>": an upper bound, since gitio's `rev-list --disk-usage`
   overcounts objects shared below the walk's boundary.
 
-- **remove_every_folder(git, actor) -> (Removed, [SetAside])** (ADR 0096, for `ccwuji uninit`, SPEC-cli 09). It
-  takes out every folder with a Wuji record: attempts first, then requests, then zones, each by the teardown's order
-  (WO-folders-8). That means unlocked in git, the worktree entry and its Wuji records removed, present files set
-  aside, and gone folders handled as remove handles them. It deletes no branch and no ref: cli's next step deletes
-  them all in one transaction. It is one folder-remove op per folder, in the op log the state's deletion then
-  removes, so a kill part way leaves a log a repeat can recover.
-  - It checks nothing itself. The caller has already refused every folder with unsaved work (SPEC-cli 09 check 1,
-    read as remove reads saved). A folder whose worktree git cannot remove is a failure (exit 5), naming it, with
-    the folders already removed staying removed.
-  - The caller deletes the set-aside files with finish_set_aside once it holds no lock, as remove's caller does.
+- **remove_every_folder(git, actor) -> (Vec<(PathBuf, Removed)>, Vec<SetAside>)** (ADR 0096, for `ccwuji uninit`,
+  SPEC-cli 09). It takes out every folder with a Wuji record: attempts first, then requests, then zones, each by the
+  teardown's order (WO-folders-8). That means unlocked in git, the worktree entry and its Wuji records removed,
+  present files set aside, and gone folders handled as remove handles them. A folder's build output, cloned or
+  copied into it (WO-folders-3), lives inside it and is set aside with it. It answers one `(path, Removed)` per
+  folder, in removal order. It deletes no branch and no ref: cli's next step deletes them all in one transaction.
+  It is one folder-remove op per folder, in the op log the state's deletion then removes, so a kill part way leaves
+  a log a repeat can recover. It is built from the teardown's pieces, not remove_folder, which deletes refs and
+  refuses zone and attempt folders.
+  - It checks nothing itself. The caller has already refused every folder with work left (SPEC-cli 09 check 1):
+    present folders read as remove reads saved, and the folders `uninit_folder_checks` below names. A folder whose
+    worktree git cannot remove is a failure (exit 5), naming it, with the folders already removed staying removed.
+  - It reads every folder's presence (WO-folders-8) before anything moves. One that is Unreachable then is refused,
+    FolderUnreachable naming it and why, with nothing removed, as remove refuses it.
+  - The caller deletes the set-aside files before it deletes Wuji's state, which holds their set-aside files
+    (SPEC-cli 09 step 2). On success it runs finish_set_aside with the answered list, then `sweep_set_aside(common)`,
+    which finds any an earlier run, remove or sweep left. On failure it runs `sweep_set_aside(common)` alone, since
+    the error carries no list: every folder-remove op, the failing one's included, has closed by then, so the sweep
+    finds every folder this run set aside. The failing folder itself is not among them: its refusal renamed it back
+    and removed its file ("Set aside" below).
+- **uninit_folder_checks(git) -> Result<Vec<FolderLeft>, FolderError>** (ADR 0096). This is the read for SPEC-cli 09
+  check 1 that no file can answer. It reads every folder with a Wuji record by its presence (WO-folders-8) and changes
+  nothing. Two findings:
+  - `FolderLeft::GoneSnapshot { path, snapshot_ref, snapshot }`: a gone request or attempt folder whose snapshot
+    ref (`refs/wuji/snap/...` or `refs/wuji/trysnap/...`) holds a tree its branch tip lacks, read as remove reads
+    it (remove_folder's gone check, ADR 0072). Its last snapshot may hold work no branch keeps. cli then applies
+    SPEC-cli 09's "held elsewhere" to `snapshot`. A folder whose branch is gone (git lists its HEAD as all zeros)
+    reads no tip, so any snapshot it has is named here.
+  - `FolderLeft::Unreachable { path, why }`: a folder whose presence is Unreachable. Its files cannot be read, so
+    whether it holds work cannot be told.
+  A present folder is not read here: cli reads it with snapshot's folder_saved_state, since folders does not depend
+  on snapshot. Joins are not read either: SPEC-cli 09's checks 2 to 4 cover them.
 
 ## WO-folders-6: attempt folders
 - Names (git cannot hold an attempt branch under the request branch's own name): attempt branch

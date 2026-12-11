@@ -31,3 +31,11 @@
   is true. A bare `-S` takes `user.signingKey` and `gpg.format` as `git commit` does; the designer checked that with an
   ssh key in a throwaway repository. gitio still reads no key, and the outcome is the same: a commit is signed
   exactly when `git commit` would sign it.
+- **Moved into 0.9.5 (2026-12-11).** Bob, through creator, from the third round of outside reviews: honour
+  `commit.gpgsign` in 0.9.5 if at all possible. The spec does not change. The order stands: ccvcslib tags its forms,
+  then gitio, then cli's answer, and 0.9.5 waits for them, no longer for receipts alone. README says commits are
+  unsigned until the release that carries it.
+- **Settled with gitio as it planned the build (same day).** The typed failure is read from the `GitError`
+  (`GitError::signing_failed()`), not added as a field or an outcome variant. A new field would change about 100
+  files across six crates, and gitio's squash could no longer land alone. Reading it from the error is what ADR 0081
+  chose for a killed git.
