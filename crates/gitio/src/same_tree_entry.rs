@@ -1,7 +1,8 @@
 //! same_tree_entry: whether two trees hold the same file, executable file or link at a path, for
-//! identical_untracked_candidates and folder_move_past_identical_untracked. It asks ccvcslib's question 46
-//! (`tree_entry`, through Git::tree_entry_kind and Git::tree_entry), reading objects only. All of it asks git, so it
-//! has no unit tests; the ZIT tests/typed/folder_move_identical_untracked.rs covers it.
+//! identical_untracked_candidates, receipt_candidates and folder_move_past_identical_untracked. It asks ccvcslib's
+//! question 46 (`tree_entry`, through Git::tree_entry_kind and Git::tree_entry), reading objects only. All of it asks
+//! git, so it has no unit tests; the ZITs tests/typed/folder_move_identical_untracked.rs and
+//! tests/typed/folder_move_receipts.rs cover it.
 
 use crate::{Git, GitError, Oid, TreeEntryKind};
 use std::path::Path;
