@@ -209,7 +209,7 @@
   The owner is whoever maintains that hook; next: `fix what it reports, then <the repeat>`.
   - **The repeat** in this next and the signing one below is the command line that runs the verb again as
     written: the verb's own repeat, as it already words it in its other refusals, with its subcommand and the
-    flags it needs (`ccwuji folder keep <k>`, `ccwuji zone resolve <zone> --actor <name>`, `ccwuji after-publish
+    flags it needs (`ccwuji folder keep <k>`, `ccwuji resolve --actor <name>` in a zone folder, `ccwuji after-publish
     --move ... --actor <name>`, `ccwuji squash <zone> --fix <request>`, `ccwuji save "<sentence>"`), each value
     through the quoting rule. A bare `ccwuji <verb>` that cannot run is never given.
 - **A commit that could not be signed** (ADR 0093; gitio SigningFailed, SPEC-gitio "Signed commits"): every verb
