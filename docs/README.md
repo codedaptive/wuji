@@ -25,7 +25,7 @@ Read the top of [`../README.md`](../README.md): what Wuji is, the problem it sol
 [`../README.md`](../README.md), "Wuji and MOOT: remembering across runs": what Wuji's records give an agent to file, and what 0.9.4 does and does not do with MOOT.
 
 **You are writing the script that lands work.**
-[`../README.md`](../README.md), "Landing" for the verbs in order, and "Output and exit codes" for the `--json` object and the exit codes a script reads.
+[`../README.md`](../README.md), "Landing" for the verbs in order, and "Output and exit codes" for the `--json` object and the exit codes a script reads. [`examples/two-agents.sh`](examples/two-agents.sh) is a working harness of 31 lines: two agents, the seven agent verbs, then a landing and a publish.
 
 **You want to know what a verb takes.**
 Ask the program: `ccwuji help <verb>` or `ccwuji <verb> --help`. The usage lines live in one place in the code, [`../crates/cli/src/args/verbs.rs`](../crates/cli/src/args/verbs.rs) and the `*_spec.rs` files beside it.
@@ -59,6 +59,7 @@ Ask the program: `ccwuji help <verb>` or `ccwuji <verb> --help`. The usage lines
 | [`../CONTRIBUTING.md`](../CONTRIBUTING.md) | Issues, the layout of the code, build and test, the rules for tests and documents |
 | [`../CHANGELOG.md`](../CHANGELOG.md) | What each version does |
 | [`../LICENSE`](../LICENSE) | The license: MIT |
+| [`examples/two-agents.sh`](examples/two-agents.sh) | A harness for two agents on one repository, run on 0.9.4: the seven agent verbs, a conflict resolved, a landing and a publish |
 | [`spec/`](spec/), [`adr/`](adr/) | The contract each crate is built and tested to, and the record of why and when it changed; written for the team that builds Wuji |
 
 ## The code
