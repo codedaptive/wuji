@@ -377,7 +377,7 @@ fix. These are the ones a newcomer meets, as 0.9.4 prints them:
 | `there is no Wuji config at <path>` | 2 | Run `ccwuji init` in this repository (step 2) |
 | `zone branch zone/<zone> does not exist` | 3 | From `ccwuji folder request`: the zone has no folder yet, so run `ccwuji folder zone <zone> <path> --actor <name>`, then repeat. From `ccwuji folder zone`: the repository has no local branch of the name `--origin` gives; make it (`git branch main origin/main`), then repeat |
 | `<path> is in the way and is not a Wuji folder` | 3 | Something is already at that path: choose another |
-| `this directory is not in a Wuji folder` | 3 | The agent verbs run inside a request folder: `cd` there |
+| `<path> is not a Wuji folder: the worktree has no Wuji record` (from 0.9.5; 0.9.4 says `this directory is not in a Wuji folder`) | 3 | The agent verbs run inside a request folder: `cd` there, or ask the zone coordinator for a new request folder |
 | `this is a zone folder (zone <zone>)` | 3 | The same: run it in a request folder |
 | `refused: <path> (outside the request's paths)` or `refused: <path> (matches <pattern>)` | 3 | A save takes only the request's own paths, and never a file the save rule names, such as `.env`. `ccwuji need <path>` when the request needs the path, or `ccwuji save "<sentence>" --path <path>` to save it as it is |
 | `git commit-tree ...: exit code 128: Author identity unknown` | 5 | git does not know who you are: `git config --global user.name "<name>"` and `git config --global user.email "<address>"`, then repeat |
@@ -771,7 +771,7 @@ who you are. Each prints where things stand, with the next step as its last line
 
 | Verb | What it does |
 |---|---|
-| `ccwuji status` | Where the folder is, what has changed, whether the zone has moved, any conflict. It reads only |
+| `ccwuji status` | Where the folder is, what has changed, whether the zone has moved, any conflict. It reads only. From 0.9.5 it names the changed paths under `target`, `node_modules`, `.build` or a configured build folder as `left out of the snapshot by rule, never saved` (`left_out` in `--json`), and its saved line reads `everything else is saved` |
 | `ccwuji save "<sentence>" [--path <path>]...` | Keeps the work as a commit, with the one-line sentence as its subject. No staging and no branch names. With `--path`, only the named paths are committed (a folder covers what is under it, and `.` the whole tree), the rest stays unsaved, and a file the save rules leave out is saved when named |
 | `ccwuji absorb` | Folds the folder's unsaved fixes into the request's own commits that last touched those lines. What has no single home is left unsaved and named. Refused in an attempt folder |
 | `ccwuji join` | Joins the request to its zone, saving any unsaved work first. If the zone has moved, it rebases the request onto the zone and stops there, so the tests can run again; the next `ccwuji join` joins |

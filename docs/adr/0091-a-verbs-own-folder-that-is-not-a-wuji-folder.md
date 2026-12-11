@@ -20,7 +20,7 @@
   refusal names one. The two owner words it uses, `this request` for the request's work and `this request's
   folder` for files in the way of a move, are now said once, in SPEC-cli 01.
 - **Settled with cli as it built this.** restore's folder moves count as its own folders. widen's are its own when
-  they are this zone's request or attempt folders; any other path is named as not a Wuji folder, never as in the
+  their record is a request or attempt folder's; any other path is named as not a Wuji folder, never as in the
   way, since widen makes no folder. An own-folder NotAFolder is exit 3 everywhere, a record rewrite's included:
   its old exit 5, whose next was a repeat, could never succeed.
 - **Settled again with cli's build.** narrow follows widen. The record's kind, not the caller's folder, decides

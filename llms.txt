@@ -84,8 +84,10 @@ to a first landed change.
    - `zone branch zone/<zone> does not exist` (3): from folder request, run
      ccwuji folder zone first; from folder zone, the repository has no local
      branch named as --origin gives: git branch main origin/main
-   - `this directory is not in a Wuji folder`, `this is a zone folder` (3):
-     agent verbs run in a request folder
+   - `<path> is not a Wuji folder: the worktree has no Wuji record` (from
+     0.9.5; 0.9.4 says `this directory is not in a Wuji folder`), `this is a
+     zone folder` (3): agent verbs run in a request folder; cd there, or ask
+     the zone coordinator for a new request folder
    - `refused: <path> (outside the request's paths)` or `(matches <pattern>)`
      (3): ccwuji need <path>, or ccwuji save "<sentence>" --path <path>
    - `conflicted: commit <commit> did not apply` (1): ccwuji resolve, fix

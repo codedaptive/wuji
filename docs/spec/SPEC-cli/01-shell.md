@@ -176,7 +176,9 @@
     next: choose another path), and the owner is `whoever put <path> there`.
   - **Settled with cli as it built this:**
     - `ccwuji restore` moving request folders back: each is its own folder. Its other move errors take the owners
-      join's and keep's do: MoveRefused `this request's folder`, the rest none.
+      join's do: MoveRefused and BranchElsewhere (the request branch at neither end of the move, since another
+      op moved it) `this request's folder`, the rest none. restore only moves folders, so it never meets
+      BranchCheckedOut, which only a verb that makes a folder can.
     - `ccwuji folder widen` and `ccwuji folder narrow`: a path whose record is a request or attempt folder is its
       own (a harness verb has no current folder, so the record's kind decides). Any other path is named the same
       way (`<path> is not a Wuji folder: <reason>`), with owner `whoever gave the path` and next `give ccwuji folder
