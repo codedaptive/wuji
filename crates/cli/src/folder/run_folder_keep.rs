@@ -47,7 +47,8 @@ const VERB: &str = "folder";
 ///    (pending_keep_move), the folder's move a killed or refused keep left is finished: the folder snapshotted, then
 ///    moved from the op's old tip to its new one; outcome already-done (a refused move is keep_move_refused_report's,
 ///    as kept before). A file the snapshot's cap refused does not stop the move: move_folder_with_receipts keeps
-///    untracked files that are not receipts, so it stays in the folder untouched, as join's finish_pending_move does
+///    untracked files that are not receipts, so such a file stays in the folder untouched (a receipt is overwritten),
+///    as join's finish_pending_move does
 ///    (the agent verbs finish the same move through finish_pending_move, whose detector find_pending_move reads keep
 ///    k's op, SPEC-cli 03);
 /// 2. the request folder's own work must be saved, with no file the cap refused, else exit 3 and nothing runs;
@@ -103,7 +104,7 @@ fn keep_under_lock(
         let branch_at = git.read_ref(&request_ref).map_err(git_failed)?;
         if let Some((old, new)) = pending_keep_move(&records, &request_ref, &kept_branch, branch_at.as_ref()) {
             // The snapshot's refused list is not a refusal here: move_folder_with_receipts keeps untracked files that
-            // are not receipts, so a cap-refused file stays in the folder untouched.
+            // are not receipts, so a cap-refused file that is not a receipt stays untouched.
             snapshot_folder(&folder.toplevel, target, excludes, cap).map_err(|error| snapshot_failure(VERB, error))?;
             let report = match move_with_receipts(git, &folder.toplevel, &old, &new, actor, config) {
                 Ok(_) => kept_report(k, &old, &new, &[], true),
