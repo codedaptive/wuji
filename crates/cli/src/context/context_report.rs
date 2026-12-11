@@ -3,8 +3,7 @@
 use folders::FolderError;
 
 use super::ContextError;
-use crate::folder::OWN_NOT_A_FOLDER_NEXT;
-use crate::report::{failure_report, ExitCode, Report};
+use crate::report::{failure_report, ExitCode, Report, OWN_NOT_A_FOLDER_NEXT};
 
 const OWNER: &str = "the harness that makes Wuji folders";
 

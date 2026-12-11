@@ -12,10 +12,9 @@ use crate::save::cap_refused_line;
 /// there are any (the `paths.conflicted` list, worded "unmerged" so that "conflicted" names only a paused join);
 /// whether everything is saved ("everything else is saved" when paths are left out, since a save cannot keep them;
 /// the unsaved line is the same either way), then each file the size cap refused in save's wording; whether the
-/// zone has commits this request has not taken in, then whether the request is joined; a paused join with its conflicted files; a stalled folder move,
-/// worded for the rebase, the undo, the absorb, the undo of an absorb or the folder keep that left it (an absorb's
-/// is the index's);
-/// each overlapping request with the shared paths; and the gaps.
+/// zone has commits this request has not taken in, then whether the request is joined; a paused join with its
+/// conflicted files; a stalled folder move, worded for the rebase, the undo, the absorb, the undo of an absorb or the
+/// folder keep that left it (an absorb's is the index's); each overlapping request with the shared paths; and the gaps.
 /// Ids are written by `as_str`.
 pub fn status_lines(state: &StatusState) -> Vec<String> {
     let mut lines = vec![format!("request {} in zone {}", state.request, state.zone)];

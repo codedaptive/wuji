@@ -5,8 +5,8 @@ use std::path::Path;
 
 use folders::{FolderError, FolderKind};
 
-use super::{folder_error_owner, folder_error_why_for, OWN_NOT_A_FOLDER_NEXT, ZONE_NOT_A_FOLDER_NEXT};
-use crate::report::{ExitCode, Report};
+use super::{folder_error_owner, folder_error_why_for, ZONE_NOT_A_FOLDER_NEXT};
+use crate::report::{ExitCode, Report, OWN_NOT_A_FOLDER_NEXT};
 
 /// Exit 3 "not-a-folder" from `ccwuji folder <sub>`: nothing at `path` is a folder Wuji made, for `reason`. The why
 /// is "<path> is not a Wuji folder: <reason>" for every `kind`. With no record read (`kind` None) the path is in

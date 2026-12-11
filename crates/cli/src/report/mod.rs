@@ -2,13 +2,13 @@
 //! save, join or resolve failing in a step that may follow the snapshot ref's move, and the placing of
 //! moved_before's line first in a report's lines, which all three share; and the refusal of a verb whose folder's
 //! HEAD is unborn or detached (head_refusal), with the next the verbs take (repeat_head_refusal): save and an attempt
-//! folder's snapshot in ccwuji folder keep and drop name their own next, and status, undo and ccwuji folder remove in an
-//! attempt folder whose HEAD is unborn name the try branch (attempt_head_next); and the refusal of a verb whose commit
-//! a pre-commit or commit-msg hook refused: hooked_commit_refusal_report for a Git::commit_with_hooks commit's
+//! folder's snapshot in ccwuji folder keep and drop name their own next, and status, undo and ccwuji folder remove in
+//! an attempt folder whose HEAD is unborn name the try branch (attempt_head_next); and the refusal of a verb whose
+//! commit a pre-commit or commit-msg hook refused: hooked_commit_refusal_report for a Git::commit_with_hooks commit's
 //! HookedCommitRefusal; the receipt paths a merge answer settled (with_settled); and a next's fill-in words, marked
 //! in it (next_word, between NEXT_WORD_MARKS) and filled per form (fill_next_words): quoted for this platform's shell
 //! in plain (shell_word, through shell_word_for), raw in JSON; and the {path, why} object of a folder left behind
-//! (path_why_value).
+//! (path_why_value); and the next of a verb whose own folder is not a Wuji folder (OWN_NOT_A_FOLDER_NEXT).
 
 mod attempt_head_next;
 mod exit_code;
@@ -20,6 +20,7 @@ mod is_zero_oid;
 mod next_word;
 mod next_word_marks;
 mod out_value;
+mod own_not_a_folder_next;
 mod path_why_value;
 mod prints_nothing;
 mod render_json;
@@ -47,6 +48,8 @@ mod hooked_commit_refusal_report_tests;
 mod is_zero_oid_tests;
 #[cfg(test)]
 mod next_word_tests;
+#[cfg(test)]
+mod own_not_a_folder_next_tests;
 #[cfg(test)]
 mod path_why_value_tests;
 #[cfg(test)]
@@ -80,6 +83,7 @@ pub(crate) use is_zero_oid::is_zero_oid;
 pub(crate) use next_word::next_word;
 use next_word_marks::NEXT_WORD_MARKS;
 pub(crate) use out_value::OutValue;
+pub(crate) use own_not_a_folder_next::OWN_NOT_A_FOLDER_NEXT;
 pub(crate) use path_why_value::path_why_value;
 pub(crate) use prints_nothing::prints_nothing;
 pub(crate) use render_json::render_json;

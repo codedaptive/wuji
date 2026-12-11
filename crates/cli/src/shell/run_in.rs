@@ -8,7 +8,7 @@ use std::path::Path;
 use gitio::Git;
 
 use super::{dispatch, floor_command, git_floor, left_old_lines, load_config, moves_store, ShellContext, ShellIo};
-use crate::args::{parse_args, usage_report, ParsedArgs, VerbKind};
+use crate::args::{parse_args, usage_report, ParsedArgs};
 use crate::config::protected_refs;
 use crate::context::{actor_for, context_report, repository_error, repository_report};
 use crate::moot::{facts_from_context, RUN_FACTS};
@@ -20,11 +20,12 @@ use crate::report::Report;
 /// stops with its report, its next step naming floor_command's command, before anything else runs. Then, for a verb
 /// that reads the store (moves_store), `io.move_old_state` runs the rename's move once, before any folder or config
 /// read (they read the new names); its refusal is the report and no verb runs, and the old files it left are named
-/// in the lines after the verb's own, whatever the verb reports. Agent verbs read their folder next through
-/// `io.read_folder`, and no other kind reads one (a setup verb, install or uninstall, reads no folder or config);
-/// every verb then gets its actor (a read-only or setup verb acts as nobody, ""); verbs that need the config load it
-/// and the protected list. The verb runs with the context built, carrying `io.folders_wait`; just before it runs,
-/// moot's RUN_FACTS is set from that context (facts_from_context) for the MOOT-aware mode, once per process.
+/// in the lines after the verb's own, whatever the verb reports. Every verb then gets its actor (a read-only or setup
+/// verb acts as nobody, ""); an agent verb reads its folder through `io.read_folder` as actor_for asks, first, and
+/// no other kind reads one (a setup verb, install or uninstall, reads no folder or config); verbs that need the
+/// config load it and the protected list. The verb runs with the context built, carrying `io.folders_wait`; just
+/// before it runs, moot's RUN_FACTS is set from that context (facts_from_context) for the MOOT-aware mode, once per
+/// process.
 pub(crate) fn run_in(argv: &[String], cwd: &Path, io: &ShellIo) -> (Report, bool) {
     match parse_args(argv) {
         Err(error) => (usage_report(&error), error.json),
@@ -60,11 +61,12 @@ pub(crate) fn run_in(argv: &[String], cwd: &Path, io: &ShellIo) -> (Report, bool
 
 fn shell_context(args: ParsedArgs, cwd: &Path, io: &ShellIo) -> Result<ShellContext, Report> {
     let verb = args.verb.name;
-    let folder = match args.verb.kind {
-        VerbKind::Agent => Some((io.read_folder)(cwd).map_err(|error| context_report(verb, &error))?),
-        VerbKind::Harness | VerbKind::Hook | VerbKind::ReadOnly | VerbKind::Setup => None,
-    };
-    let actor = actor_for(args.verb, folder.as_ref().map(|f| &f.record), args.actor.as_deref())?;
+    let mut folder = None;
+    let slot = &mut folder;
+    let actor = actor_for(args.verb, args.actor.as_deref(), move || {
+        let read = (io.read_folder)(cwd).map_err(|error| context_report(verb, &error))?;
+        Ok(&slot.insert(read).record)
+    })?;
     let config = match (args.verb.needs_config, &folder) {
         (false, _) => None,
         (true, Some(folder)) => Some(load_config(verb, &folder.common)?),

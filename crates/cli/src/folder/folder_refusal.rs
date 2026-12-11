@@ -4,8 +4,8 @@
 
 use folders::FolderError;
 
-use super::{step_refused_next, OWN_NOT_A_FOLDER_NEXT};
-use crate::report::{next_word, ExitCode};
+use super::step_refused_next;
+use crate::report::{next_word, ExitCode, OWN_NOT_A_FOLDER_NEXT};
 
 /// None for Lock, Git, Oplog and DiskProbe: those are reported as every cli verb reports them (lock_report,
 /// failure_report). Io is Failure (exit 5), its next a repeat of the same command. StepRefused is Failure (exit 5)

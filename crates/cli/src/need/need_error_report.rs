@@ -6,9 +6,8 @@
 use folders::FolderError;
 use oplog::OplogError;
 
-use crate::folder::OWN_NOT_A_FOLDER_NEXT;
 use crate::lock::lock_report;
-use crate::report::{failure_report, ExitCode, Report};
+use crate::report::{failure_report, ExitCode, Report, OWN_NOT_A_FOLDER_NEXT};
 
 /// Plan (a path the plan refuses: `.` itself, the whole tree; empty, absolute, holding NUL or a line break, or with
 /// a ".", ".." or empty component) is exit 3 with the plan's reason, next a path inside the repository. NotAFolder

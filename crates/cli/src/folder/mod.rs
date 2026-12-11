@@ -36,7 +36,6 @@ mod kept_report;
 mod merge_refresh_report;
 mod not_removed_report;
 mod own_folder_owner;
-mod own_not_a_folder_next;
 mod parse_folder_args;
 mod parse_refresh_args;
 mod parse_request_args;
@@ -145,6 +144,8 @@ mod merge_refresh_report_tests;
 #[cfg(test)]
 mod not_removed_report_tests;
 #[cfg(test)]
+mod own_folder_owner_tests;
+#[cfg(test)]
 mod parse_folder_args_tests;
 #[cfg(test)]
 mod parse_refresh_args_tests;
@@ -199,6 +200,8 @@ mod with_set_aside_left_tests;
 #[cfg(test)]
 mod zone_folder_paths_tests;
 #[cfg(test)]
+mod zone_not_a_folder_next_tests;
+#[cfg(test)]
 mod zone_merge_paths_tests;
 
 pub(crate) use add_partners_part::add_partners_part;
@@ -234,7 +237,6 @@ pub(crate) use kept_report::kept_report;
 pub(crate) use merge_refresh_report::merge_refresh_report;
 pub(crate) use not_removed_report::not_removed_report;
 pub(crate) use own_folder_owner::OWN_FOLDER_OWNER;
-pub(crate) use own_not_a_folder_next::OWN_NOT_A_FOLDER_NEXT;
 pub(crate) use parse_folder_args::parse_folder_args;
 pub(crate) use parse_refresh_args::parse_refresh_args;
 pub(crate) use parse_request_args::parse_request_args;
