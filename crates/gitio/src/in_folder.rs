@@ -8,8 +8,8 @@ use crate::GitError;
 use std::path::Path;
 
 /// Refuses `folder` when it is not an existing directory (no args, no code, stderr `no folder at <folder>`) before
-/// `run` asks ccvcslib: without the check git's start there fails as Unavailable, which reads as "git could not be
-/// run". Otherwise `run`'s answer, its error passed through git_error_in_folder.
+/// `run` asks ccvcslib: without the check ccvcslib answers NotAWorkingCopy there, which reads as "not a git
+/// repository". Otherwise `run`'s answer, its error passed through git_error_in_folder.
 pub(crate) fn in_folder<T, E: Into<GitError>>(
     folder: &Path,
     run: impl FnOnce() -> Result<T, E>,

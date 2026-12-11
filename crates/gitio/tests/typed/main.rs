@@ -7,6 +7,10 @@ mod folder_move_receipts;
 mod folder_named_in_error;
 mod commit_with_hooks_refusal;
 mod hooks_path_configured;
+mod signed_commits;
+mod hooks_path_setting;
+#[cfg(unix)]
+mod unavailable_reason;
 mod tree_ish_writes;
 mod worktrees;
 mod realpath_forgiving;

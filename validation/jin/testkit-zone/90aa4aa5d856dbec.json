@@ -1,5 +1,5 @@
 {
-  "build": "28a79434b5cbfe3303ad7f932cd6a928ea5a3a58",
+  "build": "12d6572d30a1070f03a43509e77d7ee1145d8ea1",
   "check": {
     "definition": {
       "also": [],
@@ -14,10 +14,10 @@
       },
       "file": "jin.toml",
       "fresh": null,
-      "id": "testkit-unit",
+      "id": "testkit-zone",
       "ignore": [],
       "kind": "test",
-      "level": "unit",
+      "level": "zone",
       "limit_secs": null,
       "numbers": [],
       "outside": [],
@@ -40,9 +40,23 @@
         "GIT_COMMITTER_DATE",
         "cargo",
         "test",
+        "--no-fail-fast",
         "--manifest-path",
         "crates/testkit/Cargo.toml",
-        "--lib"
+        "--test",
+        "kill_gate",
+        "--test",
+        "path_first_call_kill_shim",
+        "--test",
+        "path_kill_shim",
+        "--test",
+        "path_shim",
+        "--test",
+        "raw_git",
+        "--test",
+        "read_git_path_verb_kill_count",
+        "--test",
+        "support"
       ],
       "runner": "cargo",
       "starts": null,
@@ -50,22 +64,22 @@
         "git"
       ]
     },
-    "definition_hash": "40bcbe6ea4d4ccef9a9fa7b51b6ef3d20db8e3040a62a9b33efb99c7e63fc43e",
-    "id": "testkit-unit",
+    "definition_hash": "fae99453082cd46383c3bf6aa05f1bb55e8df44ea187ea3abd85ffff72fa1a5c",
+    "id": "testkit-zone",
     "kind": "test",
-    "level": "unit"
+    "level": "zone"
   },
   "code": {
-    "after": "1b9dc2419579cb6b69e7e7a240e889cdd4e0c48a1d21288702b214c353be5f9e",
-    "before": "1b9dc2419579cb6b69e7e7a240e889cdd4e0c48a1d21288702b214c353be5f9e",
+    "after": "35641150fff9231250f7d8be8642ffd3d7b5cf0c094e58198e7e3bcff339bee2",
+    "before": "35641150fff9231250f7d8be8642ffd3d7b5cf0c094e58198e7e3bcff339bee2",
     "clean": true,
-    "commit": "9fce48da82f105a6cf668540f8ddbddc33849903",
+    "commit": "428f7b5081001de350005f364944b5d7f8aa3c27",
     "cover": "package",
     "files": {
       ".gitattributes": "bc119c1363e341913f66a5eb3029f8a8196e1ca4455daaf8aec92dc5d3836961",
       ".gitignore": "44fc927c9005ee6fdb01d5810d6703d2398b9af06b06814d204cc9483c6d2e64",
-      "Cargo.lock": "24811d131b290de68278f22c7ded4651fb4ab47d09fe716515bd457d358fb832",
-      "Cargo.toml": "fbc90a775a6225acc01297d054c0f364d51d923724c68889de595de3b94b2a18",
+      "Cargo.lock": "f2b3e93ea359a297dc7b2196743b407d628f36bd84645a15a3a3cd41c528897e",
+      "Cargo.toml": "41a236c7645dcd9c02a7ee7a0d1ebe387b6545c4950f38696b13781da3e697fe",
       "LICENSE": "1d9affa4c6961df2353c4fe036bd66b1cd84640b4b21a252be91520d0fb91b64",
       "Makefile": "cd619e699d96ebfdaa0a6a949e2834f3ddd803bbfcd0ef0ec9e56dfa41d3e9fc",
       "crates/testkit/Cargo.toml": "ab63157406f56be05a6c9ece74e2ce38c1ee2600442e56d07de5413c4afd74a8",
@@ -98,7 +112,7 @@
       "crates/testkit/tests/support.rs": "b408031fe7baa4f705fc21ed03f2c773612eebd9964a5aaab98b9b4f81ed6f7a",
       "install.ps1": "6c63355c52ab82b0454edbcd1d4369796519b9270cc1f1c7bc2b0c0910e755d3",
       "install.sh": "67422a8b255e2e4b08fe647e9969c1c0891a94ae277ec613a3f0c927900f3ceb",
-      "llms.txt": "f1e57f719142a24ca14eff4301a2f4662d36fae6cecaf6c09c7a69e86d356ab4",
+      "llms.txt": "1703d2322440e7f8b456aecc2d3fe3226afa3ad2ac1fc7cc27a1b711cd7e3102",
       "tao.toml": "b0a3a80788b402ad10b0668e2c78ddec06da25fb5c70a3a0a681a5ec0206f1d9"
     },
     "paths": [],
@@ -109,10 +123,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "468e65fc01cc9dff",
+  "id": "90aa4aa5d856dbec",
   "log": {
-    "chars": 504,
-    "hash": "6b5819a5c427a8b11349124243d0c11bf4ce997a03b7e953564dd9cce09838a2"
+    "chars": 3462,
+    "hash": "2ef389ca8dd752e9954bee167570ad5d32940f8851c18dd6bb34d7c821569ead"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -122,22 +136,31 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "9dd6473d678bd818783e03528fafae258519d96471f635c953d823201b8ad3aa",
+  "signature": "97efd4c19d127418381e2d7d1753ae624ba5a9b949be5e280bbb16547d12270d",
   "tests": {
-    "earlier_list": "96c0f848be58375c",
+    "earlier_list": "dc99446863f17af4",
     "failed": 0,
     "failures": [],
-    "list": "96c0f848be58375c",
+    "list": "dc99446863f17af4",
     "missing": [],
-    "passed": 1,
-    "skipped": 0
+    "passed": 14,
+    "skipped": 7,
+    "skipped_names": [
+      "ordinary_worker",
+      "unarmed_worker",
+      "path_git_first_call_worker",
+      "path_git_verb_worker",
+      "path_git_worker",
+      "raw_git_output_shim_worker",
+      "child_worker"
+    ]
   },
   "time": {
-    "build_seconds": 0.93,
-    "cpu_seconds": 0.45,
+    "build_seconds": 0.16,
+    "cpu_seconds": 0.63,
     "load": null,
-    "started_ms": 1796988766430,
-    "wall_seconds": 6.9541065
+    "started_ms": 1796998990706,
+    "wall_seconds": 11.002549833
   },
   "tools": {
     "cargo": "1.100.1",

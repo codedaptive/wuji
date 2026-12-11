@@ -1,4 +1,5 @@
-//! vcs_person: gitio's Person as the Person ccvcslib's question 54 (`commit_tree`) records.
+//! vcs_person: gitio's Person as the Person ccvcslib's questions 90 and 91 (`commit_tree_signed_if_configured`,
+//! `commit_with_hooks_signed_if_configured`) record.
 
 use crate::Person;
 use std::time::{SystemTime, UNIX_EPOCH};

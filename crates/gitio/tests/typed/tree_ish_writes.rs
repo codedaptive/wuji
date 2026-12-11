@@ -22,12 +22,12 @@ fn non_utf8_commit(git: &Git, tree: &Oid) -> Oid {
 #[test]
 fn tree_ish_writes_accept_commits_and_trees() {
     let cases = [
-        ("folder_move tree", "folder_move", "tree"),
-        ("folder_move commit", "folder_move", "commit"),
-        ("folder_move annotated tag new", "folder_move", "tag_new"),
-        ("folder_move non-UTF-8 commit new", "folder_move", "non_utf8_new"),
-        ("folder_move annotated tag old", "folder_move", "tag_old"),
-        ("folder_move non-UTF-8 commit old", "folder_move", "non_utf8_old"),
+        ("folder_move_with_receipts tree", "folder_move_with_receipts", "tree"),
+        ("folder_move_with_receipts commit", "folder_move_with_receipts", "commit"),
+        ("folder_move_with_receipts annotated tag new", "folder_move_with_receipts", "tag_new"),
+        ("folder_move_with_receipts non-UTF-8 commit new", "folder_move_with_receipts", "non_utf8_new"),
+        ("folder_move_with_receipts annotated tag old", "folder_move_with_receipts", "tag_old"),
+        ("folder_move_with_receipts non-UTF-8 commit old", "folder_move_with_receipts", "non_utf8_old"),
         ("set_index tree", "set_index", "tree"),
         ("set_index commit", "set_index", "commit"),
         ("set_index annotated tag", "set_index", "tag_new"),
@@ -58,8 +58,8 @@ fn tree_ish_writes_accept_commits_and_trees() {
                 _ => unreachable!(),
             };
             match operation {
-                "folder_move" => {
-                    let answer = r.git.folder_move(&r.path, &old, &new);
+                "folder_move_with_receipts" => {
+                    let answer = r.git.folder_move_with_receipts(&r.path, &old, &new, &|_| false);
                     assert!(matches!(answer, Ok(FolderMoveOutcome::Moved)), "{name}: {answer:?}");
                     assert_eq!(fs::read(r.path.join("file")).unwrap(), b"new\n", "{name}");
                     let head = raw_git(&r.git.repo, &["rev-parse", "HEAD"], &raw_opts());
