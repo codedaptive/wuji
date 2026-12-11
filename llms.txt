@@ -11,6 +11,7 @@ to a first landed change.
 ## Start here
 
 - The path below, with every line of output: README.md, "Getting started"
+- Measure it on your own repository: give your agent the test recipe, https://code-chi.ai/try. It works in a scratch clone, never pushes, and reports measured bytes and time against the plain tools.
 - What an AI should read first, and the rules for an agent: AI_START_HERE.md
 - Documentation index, by reader and by topic: docs/README.md
 - What the guard protects and what it does not: SECURITY.md
