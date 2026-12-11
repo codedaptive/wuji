@@ -3,6 +3,7 @@
 mod support;
 mod fixture;
 mod folder_move_identical_untracked;
+mod folder_move_receipts;
 mod commit_with_hooks_refusal;
 mod hooks_path_configured;
 mod tree_ish_writes;

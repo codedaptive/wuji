@@ -1,48 +1,44 @@
-//! folder_move_past_identical_untracked: Git::folder_move's answer when ccvcslib's question 62 (`move_working_copy`)
-//! refuses. An untracked, not ignored file (absent from `old`'s tree and from the index) holding `new`'s bytes and mode
-//! is not in the way, and every such file is taken in at once: the candidates are found from the files,
-//! not from q62's answer. It reads the index as a tree (question 58, `index_as_tree`, through Git::index_tree) and
-//! the files of the folder's working copy, from its top (question 8, `working_copy_root`), as a tree (question 57,
-//! `files_as_tree`), finds the candidates with
-//! identical_untracked_candidates (questions 2 and 46), lays them on the index (question 59, `tree_with_paths`,
-//! through Git::tree_with_paths_answered; question 61, `set_index`) and asks question 62 again from `old`. q62 also
-//! names each path the move changes that differs locally, but git's two-tree merge keeps a path whose index entry
-//! already equals `new`'s, and its file as it stands, so every refusal it answers is given less each named path
-//! whose entry in the index that refusal came from is `new`'s (same_tree_entry, question 46). Its answers: no
-//! candidate or a question 59 refusal take nothing in and answer the first refusal less those paths, read against
-//! the index's tree; a second refusal sets the index back and answers that refusal less those paths, read against
-//! the taken-in tree. All of it asks git, so it has no unit tests; the
-//! ZIT tests/typed/folder_move_identical_untracked.rs covers it.
+//! folder_move_past_identical_untracked: Git::folder_move_with_receipts's answer when ccvcslib's question 62
+//! (`move_working_copy`) refuses. It reads the index as a tree, I (question 58, through Git::index_tree), and the
+//! working copy's files from its top (question 8, `working_copy_root`) as a tree, F (question 57, `files_as_tree`);
+//! finds from them the untracked files holding `new`'s entry (identical_untracked_candidates) and the untracked
+//! receipts in the way (receipt_candidates); deletes the receipts (delete_receipts); sets the index to I with the
+//! take-in candidates laid on it from F (question 59 through Git::tree_with_paths_answered; question 61,
+//! `set_index`); and asks question 62 again from `old`. Every refusal it answers leaves out each named path whose
+//! entry in the index the refusal came from is `new`'s (same_tree_entry, question 46), as git's two-tree merge keeps
+//! such a path. All of it asks git, so it has no unit tests; the ZITs tests/typed/folder_move_identical_untracked.rs
+//! and tests/typed/folder_move_receipts.rs cover it.
 
+use crate::delete_receipts::delete_receipts;
 use crate::identical_untracked_candidates::identical_untracked_candidates;
 use crate::oid_from_revision::oid_from_revision;
+use crate::receipt_candidates::receipt_candidates;
 use crate::same_tree_entry::same_tree_entry;
 use crate::{FolderMoveOutcome, Git, GitError, IndexTreeError, Oid, TreeWithPathsAnswerError};
 use ccvcslib::{GitVcs, MoveOutcome, Revision, Vcs};
 use std::path::{Path, PathBuf};
 
-/// `refused` is q62's refusal of moving `folder` from tree `old` to tree `new`. Reads objects only, leaving the index
-/// and files untouched, until it has candidates: then it sets the index to the index's tree with the candidates taken
-/// from the working copy's files (q8, q57, q59, q61) and asks q62 again from `old` to `new`, never from that index.
-/// Every Refused it answers is q62's refusal less each named path whose entry in the index that refusal came from
-/// equals `new`'s, in q62's order.
-/// - No candidate, or a q59 refusal of the candidates: Refused(`refused` less those paths, read against the index's
-///   tree), with nothing changed; a q59 refusal is not expected, as every candidate is a file entry of F. q8's, q57's,
-///   q58's and q59's failures are GitErrors.
-/// - The second q62 answers Moved: Moved.
-/// - The second q62 refuses: the index is set back to the index's tree and that refusal, less those paths read against
-///   the taken-in tree, is the answer, with nothing changed. A failure of the second q62 is answered after the same
-///   restore.
+/// `refused` is q62's refusal of moving `folder` from tree `old` to tree `new`; `receipts` matches receipt paths from
+/// the working copy's top. Every Refused it answers is a q62 refusal less each named path whose entry in the index
+/// that refusal came from equals `new`'s, in q62's order.
+/// - No take-in and no receipt candidate: Refused(`refused` less those paths, read against I), nothing changed. A q59
+///   refusal of the take-in candidates answers the same when there is no receipt candidate, and is otherwise dropped
+///   with I kept as the index. q8's, q57's, q58's and q59's failures are GitErrors.
+/// - Otherwise it deletes the receipt candidates, sets the index to I with the take-in candidates from F, and asks q62
+///   again from `old`, never from that index. Moved: Moved. Refused: the index is set back to I and that refusal,
+///   less those paths read against the taken-in tree, is the answer. A failure of the second q62 is answered after
+///   the same restore. The deleted receipts stay deleted either way.
 pub(crate) fn folder_move_past_identical_untracked(
     git: &Git,
     folder: &Path,
     old: &Revision,
     new: &Revision,
     refused: Vec<String>,
+    receipts: &dyn Fn(&Path) -> bool,
 ) -> Result<FolderMoveOutcome, GitError> {
     let index = git.index_tree(folder).map_err(|error| match error {
-        // Not expected: on an unmerged index q62 fails first (git asks to resolve the index), so Git::folder_move
-        // answers that failure before calling this.
+        // Not expected: on an unmerged index q62 fails first (git asks to resolve the index), so
+        // Git::folder_move_with_receipts answers that failure before calling this.
         IndexTreeError::Unmerged { .. } => GitError::refusal(Vec::new(), error.to_string()),
         IndexTreeError::Git(error) => error,
     })?;
@@ -55,14 +51,14 @@ pub(crate) fn folder_move_past_identical_untracked(
     let top = vcs.working_copy_root(folder)?;
     let files = oid_from_revision(vcs.files_as_tree(&top, old, &[])?)?;
     let candidates = identical_untracked_candidates(git, &old_oid, &index, &files, &new_oid)?;
-    if candidates.is_empty() {
+    let receipt_paths = receipt_candidates(git, &old_oid, &index, &files, &new_oid, receipts)?;
+    if candidates.is_empty() && receipt_paths.is_empty() {
         return first_refusal();
     }
-    let taken_in = match git.tree_with_paths_answered(&index, &files, &candidates) {
-        Ok(taken_in) => taken_in,
-        Err(TreeWithPathsAnswerError::Refused(_)) => return first_refusal(),
-        Err(error) => return Err(GitError::from(error)),
+    let Some(taken_in) = taken_in(git, &index, &files, &candidates, !receipt_paths.is_empty())? else {
+        return first_refusal();
     };
+    delete_receipts(&top, &receipt_paths)?;
     vcs.set_index(folder, &Revision(taken_in.as_str().to_string()))?;
     let restore = || vcs.set_index(folder, &Revision(index.as_str().to_string()));
     let paths = match vcs.move_working_copy(folder, old, new) {
@@ -79,6 +75,27 @@ pub(crate) fn folder_move_past_identical_untracked(
     };
     restore()?;
     Ok(FolderMoveOutcome::Refused(still_in_the_way(git, &taken_in, &new_oid, &paths)?))
+}
+
+/// The index to move from: `index` with the take-in `candidates` laid on it from `files`, or `index` itself when there
+/// is no candidate. None when q59 refuses the candidates and there are no receipts to delete, so nothing is changed;
+/// with receipts to delete, a q59 refusal leaves `index` as it is and the move is still asked.
+fn taken_in(
+    git: &Git,
+    index: &Oid,
+    files: &Oid,
+    candidates: &[PathBuf],
+    receipts: bool,
+) -> Result<Option<Oid>, GitError> {
+    if candidates.is_empty() {
+        return Ok(Some(index.clone()));
+    }
+    match git.tree_with_paths_answered(index, files, candidates) {
+        Ok(taken_in) => Ok(Some(taken_in)),
+        // Not expected, as every candidate is a file entry of F.
+        Err(TreeWithPathsAnswerError::Refused(_)) => Ok(receipts.then(|| index.clone())),
+        Err(error) => Err(GitError::from(error)),
+    }
 }
 
 /// The `paths` q62 named, in its order, less each one whose entry in `index` (the index the refusal came from, as a
