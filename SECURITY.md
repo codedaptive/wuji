@@ -6,7 +6,7 @@ Wuji moves the branches that hold a team's proven code, and it runs inside the r
 
 These are properties of the code, not of a layer added around it.
 
-- **It runs git as a program, with no shell.** Every git call is a program and a list of arguments. Wuji links no git library and has no runtime dependency outside the Rust standard library.
+- **It runs git as a program, with no shell.** Every git call is a program and a list of arguments. Wuji links no git library. Outside its own crates it links only [ccvcslib](https://github.com/codedaptive/ccvcslib), Codedaptive's version-control library, pinned by tag, and `getrandom`, with the platform crates they and Wuji need: `libc` and `cfg-if`, and on Windows `windows-sys` and `windows-link` (`cargo tree -e normal -p cli` lists them for the system you build on, and `Cargo.lock` pins each version).
 - **It opens no network connection of its own.** The only network use is git's fetch, push and ls-remote against the one remote the repository's config names. There is no telemetry.
 - **Every move of a branch, a snapshot ref or a squash ref names the value it expects to replace.** A move whose ref is not where Wuji read it is refused and nothing moves, so two movers cannot overwrite each other.
 - **The origin branch only moves forward.** Wuji refuses any move of it that is not a fast-forward, and its push to the remote is leased at the value it read.
@@ -26,18 +26,20 @@ Limits, as plainly as possible.
 
 **The config names programs that Wuji runs.** `ccwuji init --formatter` stores a command in the repository's git folder, and every later save, join and snapshot runs it over the changed files, as the user who typed the command and with that user's environment. `ccwuji bisect` runs the test command it is handed, in the same way. Treat write access to Wuji's config file in the repository's git folder as the right to run a program as whoever next saves.
 
-**The guard's hooks find `ccwuji` on the path.** The hooks are one line: they run `ccwuji guard-hook`. Whatever program is first on the path under that name is what git runs. Keep the folder that holds `ccwuji` writable only by you.
+**The guard's hooks find `ccwuji` on the path.** The hooks are two lines, `#!/bin/sh` and one command: they run `ccwuji guard-hook`. Whatever program is first on the path under that name is what git runs. Keep the folder that holds `ccwuji` writable only by you.
+
+**Wuji finds `git` on the path too.** It runs the first `git` on an absolute path entry, so the same advice holds: keep the folders on your path writable only by you. To record and check who holds a lock, it runs nothing from the path: on macOS and Linux it asks the system for the host name and whether a process is alive (`gethostname` and `kill(pid, 0)`), and on Windows it runs `hostname.exe` and `tasklist.exe` from `%SystemRoot%\System32` by that full path.
 
 **Wuji holds no opinion about the code it moves.** It does not scan, test or review. A commit that lands through Wuji is exactly as trustworthy as the checks the caller ran before asking for the landing.
 
-**The operation log is a record, not a proof.** It is a plain file. It tells an honest operator what happened and lets Wuji recover from a kill. It is not signed and does not detect tampering.
+**The operation log is a record, not a proof.** It is a plain file. It tells an operator who has not altered it what happened and lets Wuji recover from a kill. It is not signed and does not detect tampering.
 
 ## Verifying what you run
 
 Each release on GitHub carries a `checksums.txt` with every archive's sha256, signed with minisign (key id
 `BC4D1E6ABCB5B788`, in `distribution/minisign.pub`). `install.sh` and `install.ps1` check that signature and the
 archive's sha256 before they unpack anything, and on macOS `install.sh` also checks that Codedaptive signed the
-program (README, Install). To build it yourself instead, build from a commit you have checked out and inspected:
+program (README, "1. Get it"). To build it yourself instead, build from a commit you have checked out and inspected:
 
 ```
 cargo build --release --locked -p cli
