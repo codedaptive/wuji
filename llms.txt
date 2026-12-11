@@ -127,6 +127,8 @@ to a first landed change.
 - `ccwuji help <verb>` and `ccwuji <verb> --help` print one verb's usage;
   `ccwuji help operator` prints the harness's flow, from init to publish and
   recovery.
+- docs/examples/two-agents.sh: a 31-line harness for two agents on one
+  repository: the seven agent verbs, a conflict resolved, a landing and a publish.
 - A command line that cannot be read exits 2, lists the verbs, and gives as its
   next step the verb's usage line when the verb is known, or the list of verbs
   when it is not.

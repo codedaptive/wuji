@@ -190,14 +190,33 @@
   the XDG Base Directory spec says, and `$HOME/.local/state/ccwuji/` and `$HOME/.config/ccwuji/` are used. `$HOME`
   here is the home folder of SPEC-platforms: `USERPROFILE` on Windows (ADR 0030). The files the record kept under
   `mortar/` before the rename are neither read nor moved.
-- Each line carries `session`, the value of `CODETEAM_SESSION`. With `CODETEAM_SESSION` unset or empty, no line is
-  written. codeteam-jj's deck totals only lines whose `session` matches.
+- **Always recorded** (ADR 0090). Every answer that carries savings appends its line, whatever the switch below
+  says, plain or `--json`, with `CODETEAM_SESSION` set or not. Bob: "The tool always records its tokens-saved
+  estimates on the machine, whatever the setting." A line that cannot be written is dropped with no line printed
+  and no change of exit, as before.
+- Each line is `{"time", "repo", "folder", "verb", "output_tokens", "baseline_tokens", "session"}`, in that order:
+  - `time`: UTC, RFC 3339, to the second.
+  - `repo`: the repository's common git dir, as the MOOT-aware record's is, or null outside a repository.
+  - `folder`: the folder the verb ran in.
+  - `session`: `CODETEAM_SESSION` when set and not empty, else null. codeteam-jj's deck totals only lines whose
+    `session` matches.
+  - Lines written before `repo` was recorded have no `repo` key and are read as `repo` null.
 - Gortex's per-file caps (each file once per session, at most 8 per call) do not apply: the count has no files.
-- The line an answer opens with (ADR 0031) gives the number only: `[ccwuji] tokens saved ≈ <N> (<P>%), estimate`.
-  It never asks or tells the agent to say, sum or report anything; what an agent says in its reply is its harness's
-  business. The baseline and the output count stay in `--json`'s `savings` object and in `ccwuji help <verb>`
-  ("tokens saved is counted against: ..."). The switch stays: `{"savings_line": false}` in the user config file
-  above turns the line off; `--json` keeps `savings`.
+- **The line is off by default** (ADR 0090). Bob: "Off by default. It prints only when switched on: a setting in
+  the tool's own config, or a public environment variable named for the tool". The first of these that answers
+  decides whether a plain answer prints its line:
+  1. `CCWUJI_TOKENS_SAVED` for the run: `1` on, `0` off; any other value, or none, does not answer.
+  2. `savings_line` in the user config file above: `true` on, `false` off. The file is read as now: a missing
+     file, no such key, a value that is not a boolean, or text that does not parse does not answer.
+  3. `CODETEAM_SESSION` set and not empty: on. So nothing changes for codeteam's teams.
+  4. Otherwise: off.
+- **The line** (ADR 0031) gives the number only: `[ccwuji] tokens saved ≈ <N> (<P>%), estimate`. Bob: "Remove
+  every instruction to the agent". It never asks or tells the agent to say, sum or report anything; what an
+  agent says in its reply is its harness's business.
+- **What the switch does not change.** It decides only whether the line is printed. `--json` always carries the
+  `savings` object, and `ccwuji help <verb>` always says what it is counted against ("tokens saved is counted
+  against: ...").
+- **The report** is in `ccwuji stats` (SPEC-cli 05, ADR 0090).
 
 ## The MOOT-aware mode (ADR 0087)
 Bob: "all the tools should become moot aware mode that can log agentic trends and states into moot". In this mode

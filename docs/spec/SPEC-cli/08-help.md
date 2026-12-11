@@ -94,7 +94,10 @@ The last line is `next: ccwuji init`. The program help's last group lists `help 
 operator's flow, from init to publish and recovery"; in `--json` its entry's `usage` is empty (`[]`), since it is a
 topic of `help`, whose own usage line covers it. The tables above gain one row `evidence add|list` (landing
 group, after `publish-hotfix`: "record that a piece of evidence holds for a commit; list a commit's evidence and
-what the rule still needs") and `stats` (upkeep group, last in it: "how often requests needed paths outside their own").
+what the rule still needs") and `stats` (upkeep group, last in it: "how often requests needed paths outside their own, and the tokens saved").
+The program help's lines about tokens saved say the line is off unless switched on, and name the three switches in
+the order SPEC-cli 01 reads them (`CCWUJI_TOKENS_SAVED`, `savings_line` in the user config file, `CODETEAM_SESSION`),
+that every answer is recorded whatever they say, and that `ccwuji stats --since <when>` sums the record (ADR 0090).
 
 ## A verb's help
 The verb's usage lines: the forms the shell already holds for it, as today's usage refusal prints after `next:`, one

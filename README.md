@@ -281,7 +281,10 @@ a11382b9 Wuji 0.9.4
 Your commit IDs, change IDs and paths differ, and so do the `tokens saved` figure, the `build dir` line and the
 last line of `git log`, your repository's own latest commit; every other line reads as above. `main` has one new
 commit, on the bare copy too (`git -C ../wuji-trial-origin.git log --oneline -1 main`). Its message names the
-request it carries, and plain git reads all of it. Read it with `git log` or `git show`: Wuji moved the `main`
+request it carries, and plain git reads all of it. That commit is the squash commit, the one `squash` printed:
+`land` put it on `integration` as it is, since nothing else had landed. When another landing has moved
+`integration` first, `land` adds a landing commit on top, a merge named `land <change ID> (<zone>)`, and `main`
+takes both. Read it with `git log` or `git show`: Wuji moved the `main`
 branch, not the files of `wuji-trial`, which has `main` checked out, so `git status` there shows your new file as a
 staged deletion.
 
@@ -289,6 +292,9 @@ That is the whole cycle: the harness makes a folder per request, the agent runs 
 it, and the harness squashes, checks, lands and publishes. In a team, each zone covers the paths one group of
 agents owns (`--zone api=src/api`), and each request folder holds only the paths its work needs
 (`--paths src/api`). `ccwuji help operator` walks the harness's flow from init to publish and recovery.
+[`docs/examples/two-agents.sh`](docs/examples/two-agents.sh), 31 lines, is a harness for two agents on one
+repository. It drives all seven agent verbs, a conflict and its resolution included, then lands and publishes, in
+a temporary folder of its own.
 
 When you are done, delete the `wuji-try` folder. The repository you copied is unchanged.
 
