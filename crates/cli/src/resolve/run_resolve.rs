@@ -79,7 +79,8 @@ pub fn run_resolve(context: &ShellContext) -> Report {
 /// named partners (left_partners), is left_set_report: the request stands without them now. A failed read of the
 /// record is failure_report naming what the finished move's snapshot moved (moved_before's line);
 /// the rewrite is rewrite_record_to, no write when the record already holds that base, and its failure is
-/// failure_report naming the rebase and moved_before's line, the folder not moved. A kill or a
+/// failure_report (a NotAFolder: rewrite_refusal's refusal) naming the rebase and moved_before's line, the folder not
+/// moved. A kill or a
 /// failed write between resolve's final op and the rewrite leaves the record naming the base and partners from before
 /// the resolve, with the folder move pending; resolve's final op records the base before and after
 /// (::join::recorded_base), and the next join's or resolve's finish_pending_move rewrites the record to the base

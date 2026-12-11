@@ -7,9 +7,8 @@
 //! Help is answered next (help::help_asked): after --version and before the current directory, config,
 //! folder context, lock, recover or snapshot are read, from the help's data alone, so it changes nothing and works
 //! in any directory.
-//! After the verb runs, an answer carrying savings is logged, with CODETEAM_SESSION set, to the user's savings.jsonl
-//! with that session (savings_record) and, plain with the user's switch off, printed without its
-//! "[ccwuji] tokens saved" line.
+//! After the verb runs, every answer carrying savings is logged to the user's savings.jsonl (savings_record), and a
+//! plain one prints its "[ccwuji] tokens saved" line only when savings_record's switch says on.
 //! Once that answer is written (or, for guard-hook's silent allows, once it is known to print nothing), the
 //! MOOT-aware mode gets it (moot's hand_to_moot), with the current directory when it could be read; the exit code and
 //! the bytes written are the same either way. Version and help answers carry no events and are not handed on.

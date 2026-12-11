@@ -15,7 +15,8 @@ use crate::config::read_config;
 use crate::report::Report;
 use crate::savings_record::{rfc3339_utc, savings_session};
 
-/// In order, returning at the first step that fails or says no, with nothing printed: the kinds `report` carries
+/// In order, returning at the first step that fails or says no, with no process started, no file written and nothing
+/// printed (the config is read to learn the switch unless CCWUJI_MOOT is 1 or 0): the kinds `report` carries
 /// (moot_kinds over RECOVERED); none, and nothing else runs. The switch: moot_on over CCWUJI_MOOT and the config's
 /// moot, from RUN_FACTS or, only when CCWUJI_MOOT is neither "1" nor "0" and the facts hold none, read from the
 /// common dir's config (RUN_FACTS' repo, else find_common_dir from `cwd`, which starts no process); any error reads

@@ -4,7 +4,7 @@
 
 use folders::FolderError;
 
-use super::step_refused_next;
+use super::{step_refused_next, OWN_NOT_A_FOLDER_NEXT};
 use crate::report::{next_word, ExitCode};
 
 /// None for Lock, Git, Oplog and DiskProbe: those are reported as every cli verb reports them (lock_report,
@@ -49,7 +49,7 @@ pub fn folder_refusal(error: &FolderError, own_folder: bool) -> Option<(ExitCode
         }
         FolderError::BelowFloor(_) => "free disk space until it is over the floor, then repeat",
         FolderError::DifferentFolder { .. } => "choose another path for the folder, then repeat",
-        FolderError::NotAFolder { .. } if own_folder => "ask the zone coordinator for a new request folder",
+        FolderError::NotAFolder { .. } if own_folder => OWN_NOT_A_FOLDER_NEXT,
         FolderError::NotAFolder { .. } => {
             "choose another path, or move what is at that path out of the way, then repeat"
         }

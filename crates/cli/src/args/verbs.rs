@@ -122,8 +122,8 @@ pub const VERBS: &[VerbSpec] = &[
         name: "stats",
         kind: VerbKind::ReadOnly,
         lock: LockNeed::NoLock,
-        needs_config: true,
-        usage: "ccwuji stats [--zone <zone>] [--json]",
+        needs_config: false,
+        usage: "ccwuji stats [--zone <zone>] [--since <when>] [--json]",
     },
     VerbSpec {
         name: "status",

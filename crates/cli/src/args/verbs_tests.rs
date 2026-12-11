@@ -314,12 +314,12 @@ fn status_is_an_agent_verb_without_lock_that_needs_the_config() {
 }
 
 #[test]
-fn stats_is_a_read_only_verb_without_lock_that_needs_the_config() {
+fn stats_is_a_read_only_verb_without_lock_that_loads_its_own_config() {
     let stats = verb("stats");
     assert_eq!(stats.kind, VerbKind::ReadOnly);
     assert_eq!(stats.lock, LockNeed::NoLock);
-    assert!(stats.needs_config);
-    assert_eq!(stats.usage, "ccwuji stats [--zone <zone>] [--json]");
+    assert!(!stats.needs_config);
+    assert_eq!(stats.usage, "ccwuji stats [--zone <zone>] [--since <when>] [--json]");
 }
 
 #[test]

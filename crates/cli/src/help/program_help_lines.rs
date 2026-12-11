@@ -18,8 +18,8 @@ const MOOT_HELP: [&str; 4] = [
 /// to the longest term of all groups, two spaces, the line. Entries that share a term (install and uninstall,
 /// backup and restore-backup) follow each other and print one row. Then exit_code_help_lines: an empty line, the
 /// heading, a row per exit code and which code wins. Then savings_help_lines: an empty line and what the tokens
-/// saved line is, its switch and its log. Then an empty line and what the MOOT-aware mode hands to MOOT and how it
-/// is switched.
+/// saved line is, the switches that turn it on or off, and the record ccwuji stats sums. Then an empty line and
+/// what the MOOT-aware mode hands to MOOT and how it is switched.
 pub fn program_help_lines() -> Vec<String> {
     let width = HELP_GROUPS.iter().flat_map(|group| group.entries).map(|entry| entry.term.len()).max().unwrap_or(0);
     let mut lines = vec![PROGRAM_USAGE.to_string()];

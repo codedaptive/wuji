@@ -20,18 +20,26 @@ use crate::shell::ShellContext;
 /// partner zone's while its record names a merge (read_zone_merge), by zone_merge_paths; a zone the config does not
 /// name is unknown_zone_report, and a failed read of the record or narrow's refusal folder_error_report's.
 pub fn run_folder_narrow(context: &ShellContext, config: &Config, cwd: &Path, path: &Path) -> Report {
-    run_cone_verb(context, cwd, path, "narrow", &|git, folder| {
-        let paths = match folder.record.kind {
-            FolderKind::Zone => {
-                let merge = read_zone_merge(&folder.git_dir).map_err(|error| folder_error_report("narrow", &error))?;
-                let partners = merge.map(|merge| merge.partners).unwrap_or_default();
-                let partners: Vec<String> = partners.into_iter().map(|partner| partner.zone).collect();
-                zone_merge_paths(config, &folder.record.zone, &partners)
-                    .map_err(|unknown| unknown_zone_report(&unknown, config))?
-            }
-            _ => Vec::new(),
-        };
-        narrow_waiting(git, &folder.toplevel, &paths, &KillPidProbe, context.folders_wait)
-            .map_err(|error| folder_error_report("narrow", &error))
-    })
+    run_cone_verb(
+        context,
+        cwd,
+        path,
+        "narrow",
+        &|git, folder| {
+            let paths = match folder.record.kind {
+                FolderKind::Zone => {
+                    let merge =
+                        read_zone_merge(&folder.git_dir).map_err(|error| folder_error_report("narrow", &error))?;
+                    let partners = merge.map(|merge| merge.partners).unwrap_or_default();
+                    let partners: Vec<String> = partners.into_iter().map(|partner| partner.zone).collect();
+                    zone_merge_paths(config, &folder.record.zone, &partners)
+                        .map_err(|unknown| unknown_zone_report(&unknown, config))?
+                }
+                _ => Vec::new(),
+            };
+            narrow_waiting(git, &folder.toplevel, &paths, &KillPidProbe, context.folders_wait)
+                .map_err(|error| folder_error_report("narrow", &error))
+        },
+        None,
+    )
 }

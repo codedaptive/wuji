@@ -6,7 +6,8 @@
 //! args_zone_request), RECOVERED (filled by the lock helpers through note_recovered) and NOTED_PATHS (filled by
 //! run_overlap through note_paths). entry::main_entry calls hand_to_moot once the answer is written; it finds
 //! mootx01 (find_mootx01) and starts it without waiting (start_mootx01), reading the common dir by files alone
-//! (find_common_dir, through common_dir_from) when the run left none.
+//! (find_common_dir, through common_dir_from) when the run left none. find_common_dir is also the savings record's
+//! `repo` (savings_record::record_savings), so both records name a repository the same way.
 
 mod args_zone_request;
 mod closed_ops;
@@ -80,5 +81,5 @@ pub(crate) use recovered::RECOVERED;
 pub(crate) use run_facts::RUN_FACTS;
 pub(crate) use start_mootx01::start_mootx01;
 use common_dir_from::common_dir_from;
-use find_common_dir::find_common_dir;
+pub(crate) use find_common_dir::find_common_dir;
 use report_field::report_field;

@@ -32,6 +32,7 @@ mod pending_move;
 mod read_pending_move;
 mod request_run;
 mod rewrite_record_to;
+mod rewrite_refusal;
 mod request_run_for;
 mod run_join;
 mod save_from_formatted;
@@ -79,6 +80,8 @@ mod pending_base_tests;
 #[cfg(test)]
 mod request_run_for_tests;
 #[cfg(test)]
+mod rewrite_refusal_tests;
+#[cfg(test)]
 mod save_part_tests;
 #[cfg(test)]
 mod snapshot_failure_tests;
@@ -112,6 +115,7 @@ pub(crate) use read_pending_move::read_pending_move;
 pub(crate) use request_run::RequestRun;
 pub(crate) use request_run_for::request_run_for;
 pub(crate) use rewrite_record_to::rewrite_record_to;
+pub(crate) use rewrite_refusal::rewrite_refusal;
 pub(crate) use run_join::run_join;
 pub(crate) use save_from_formatted::save_from_formatted;
 pub(crate) use save_part::save_part;

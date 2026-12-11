@@ -1,10 +1,11 @@
 //! program_help_lines: the usage line, the four groups' headings in order, one row per term padded to the longest
-//! term, the fourteen lines about exit codes, the eight lines about tokens saved, then the four lines of the
+//! term, the fourteen lines about exit codes, the nine lines about tokens saved, then the four lines of the
 //! MOOT-aware mode's paragraph.
 //! Unit test: the help groups are pure data.
 //! The longest term is folder's (74 characters), so every term is padded to 74.
 
 use super::program_help_lines;
+use crate::savings::savings_help_lines;
 
 const STATUS_ROW: &str = "  status                                                                      where you are, what you changed, \
                           whether your zone moved, anything conflicted, and the next step";
@@ -63,36 +64,24 @@ fn backup_and_restore_backup_share_one_row() {
 fn there_are_forty_one_rows_and_no_trailing_spaces() {
     // 7 agent rows, 9 folder, 15 landing (backup shares one), 4 setup (install shares one): 35. With the usage line
     // and an empty line and a heading per group, 44 lines; then the 14 lines about exit codes, 6 of them rows: 58;
-    // then the 8 lines about tokens saved: 66; then the 4 lines of the MOOT-aware mode: 70.
+    // then the 9 lines about tokens saved: 67; then the 4 lines of the MOOT-aware mode: 71.
     let lines = program_help_lines();
     assert_eq!(lines.iter().filter(|line| line.starts_with("  ")).count(), 41);
-    assert_eq!(lines.len(), 70);
+    assert_eq!(lines.len(), 71);
     assert!(lines.iter().all(|line| !line.ends_with(' ')), "{lines:#?}");
 }
 
 #[test]
 fn the_tokens_saved_lines_follow_the_exit_codes() {
-    assert_eq!(
-        program_help_lines()[58..66],
-        [
-            "",
-            "Tokens saved: an answer that replaces reading git output opens with a \"[ccwuji] tokens saved\" line,",
-            "and its --json carries a \"savings\" object. The number is an upper bound: it counts as if the whole",
-            "git output the answer replaces would have been read.",
-            "{\"savings_line\": false} in $XDG_CONFIG_HOME/ccwuji/config.json (else ~/.config/ccwuji/config.json)",
-            "turns the line off; --json keeps \"savings\".",
-            "Only when $CODETEAM_SESSION is set and not empty does each such answer append a line, carrying that session,",
-            "to $XDG_STATE_HOME/ccwuji/savings.jsonl (else ~/.local/state/ccwuji/savings.jsonl).",
-        ]
-    );
+    assert_eq!(program_help_lines()[58..67], savings_help_lines());
 }
 
 #[test]
 fn the_moot_paragraph_follows_the_tokens_saved_lines() {
     let lines = program_help_lines();
-    assert_eq!(lines[66], "");
-    assert!(lines[67].starts_with("MOOT-aware mode: "), "{}", lines[67]);
-    let paragraph = lines[67..].join(" ");
+    assert_eq!(lines[67], "");
+    assert!(lines[68].starts_with("MOOT-aware mode: "), "{}", lines[68]);
+    let paragraph = lines[68..].join(" ");
     let tokens = ["\"moot\": true", "ccwuji init --moot", "CCWUJI_MOOT=1", "mootx01 query write_journal", "CCWUJI_MOOT=0"];
     let at = tokens.map(|token| paragraph.find(token));
     assert!(at.iter().all(Option::is_some) && at.windows(2).all(|pair| pair[0] < pair[1]), "{paragraph}");

@@ -85,7 +85,8 @@ pub(super) fn follow_answer(
 }
 
 /// Rewrites the folder record to `base` when there is one (rewrite_record_to, its failure report after `done`, what
-/// join's op moved), then moves the folder from `from` to `to`; a refused move is move_refusal_report with `done`.
+/// join's op moved; a NotAFolder is a refusal), then moves the folder from `from` to `to`; a refused move is
+/// move_refusal_report with `done`.
 fn rewrite_then_move(
     run: &RequestRun,
     base: Result<Option<RecordedBase>, String>,

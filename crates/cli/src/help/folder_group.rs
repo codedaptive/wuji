@@ -28,6 +28,10 @@ pub const FOLDER_GROUP: HelpGroup = HelpGroup {
         },
         HelpEntry { name: "log", term: "log", line: "the operation log" },
         HelpEntry { name: "restore", term: "restore <op id> <ref>...", line: "restore refs from the operation log" },
-        HelpEntry { name: "stats", term: "stats", line: "how often requests needed paths outside their own" },
+        HelpEntry {
+            name: "stats",
+            term: "stats",
+            line: "how often requests needed paths outside their own, and the tokens saved",
+        },
     ],
 };

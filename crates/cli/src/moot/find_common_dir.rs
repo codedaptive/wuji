@@ -1,5 +1,6 @@
 //! find_common_dir: the repository's common git dir found from a folder by reading files, with no process (SPEC-cli
-//! 01, "The MOOT-aware mode": with the mode off, no process).
+//! 01, "The MOOT-aware mode": with the mode off, no process started, no file written and no line printed); its
+//! caller reads the config there to learn the switch unless CCWUJI_MOOT is 1 or 0.
 //! No unit test: it reads the filesystem; common_dir_from_tests covers how the `.git` entry and `commondir` are read,
 //! and the integration target crates/cli/tests/moot_runs covers it through the ccwuji binary.
 

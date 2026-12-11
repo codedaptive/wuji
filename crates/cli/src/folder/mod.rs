@@ -33,6 +33,7 @@ mod keep_move_refused_report;
 mod kept_report;
 mod merge_refresh_report;
 mod not_removed_report;
+mod own_not_a_folder_next;
 mod parse_folder_args;
 mod parse_refresh_args;
 mod parse_request_args;
@@ -78,6 +79,7 @@ mod snapshot_moved_lines;
 mod step_refused_next;
 mod unknown_zone_report;
 mod widen_narrow_report;
+mod widen_not_a_folder;
 mod with_set_aside_left;
 mod zone_folder_of;
 mod zone_folder_paths;
@@ -186,6 +188,8 @@ mod unknown_zone_report_tests;
 #[cfg(test)]
 mod widen_narrow_report_tests;
 #[cfg(test)]
+mod widen_not_a_folder_tests;
+#[cfg(test)]
 mod with_set_aside_left_tests;
 #[cfg(test)]
 mod zone_folder_paths_tests;
@@ -222,6 +226,7 @@ pub(crate) use keep_move_refused_report::keep_move_refused_report;
 pub(crate) use kept_report::kept_report;
 pub(crate) use merge_refresh_report::merge_refresh_report;
 pub(crate) use not_removed_report::not_removed_report;
+pub(crate) use own_not_a_folder_next::OWN_NOT_A_FOLDER_NEXT;
 pub(crate) use parse_folder_args::parse_folder_args;
 pub(crate) use parse_refresh_args::parse_refresh_args;
 pub(crate) use parse_request_args::parse_request_args;
@@ -267,6 +272,7 @@ pub(crate) use snapshot_moved_lines::snapshot_moved_lines;
 pub(crate) use step_refused_next::step_refused_next;
 pub(crate) use unknown_zone_report::unknown_zone_report;
 pub(crate) use widen_narrow_report::widen_narrow_report;
+pub(crate) use widen_not_a_folder::widen_not_a_folder;
 pub(crate) use with_set_aside_left::with_set_aside_left;
 pub(crate) use zone_folder_of::zone_folder_of;
 pub(crate) use zone_folder_paths::zone_folder_paths;

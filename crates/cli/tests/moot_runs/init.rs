@@ -32,6 +32,19 @@ mode_case!(moot_on_written_and_retained, "--moot", "true");
 mode_case!(moot_off_written_and_retained, "--moot-off", "false");
 
 #[test]
+fn moot_off_writes_when_key_is_absent() {
+    let f = Fixture::new();
+    let setup = init(&f, &["--replace"]);
+    assert_eq!(setup.status.code(), Some(0), "{setup:?}");
+    let path = f.common.join("wuji/config.json");
+    let config = fs::read_to_string(&path).unwrap();
+    assert!(!config.contains("\"moot\""), "{config}");
+    crate::json::check(init(&f, &["--moot-off"]), "init", 0, "written");
+    let config = fs::read_to_string(&path).unwrap();
+    assert!(config.contains("\"moot\":false"), "{config}");
+}
+
+#[test]
 fn mutually_exclusive_moot_flags_name_both() {
     let f = Fixture::new();
     let out = init(&f, &["--moot", "--moot-off"]);

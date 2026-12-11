@@ -11,8 +11,8 @@ use crate::args::{find_verb, VerbKind};
 use crate::report::{ExitCode, OutValue, Report};
 
 /// Each kind that holds, once, in MootKind's order; empty for a routine answer. `recovered` is what the verb's
-/// start-up recover closed. Conflict: a join or resolve at exit 1. Pause: an after-publish whose `paused` member
-/// lists a zone this run paused (one without paused_zone_line among the lines, which after-publish writes only for a
+/// start-up recover closed. Conflict: a join or resolve at exit 1. Pause: an after-publish, or after-publish in
+/// hotfix mode (`--move` alone, after a hotfix; the verb is still after-publish), whose `paused` member lists a zone this run paused (one without paused_zone_line among the lines, which after-publish writes only for a
 /// zone it found already paused). Resolved: a resolve at exit 0 answering "joined", "rebased" or "moved".
 /// Collision: an overlap answering "overlaps". Recovery: a recovered record closed Done or Failed. Undo: an undo
 /// "undone", or a restore "restored" whose `moves` is not empty. Refusal: any exit 3, or an exit 2 of an agent verb.

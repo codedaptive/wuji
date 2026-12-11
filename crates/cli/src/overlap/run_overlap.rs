@@ -1,7 +1,7 @@
 //! run_overlap: `ccwuji overlap <zone>`, which open requests of the zone change the same paths, before anyone joins.
 //! Takes no lock, moves no ref and writes nothing in the repository. Its Done answer carries savings, so the binary's
-//! edge (entry/main_entry, through record_savings), with CODETEAM_SESSION set, appends one line carrying it to the
-//! user's savings.jsonl, outside the repository.
+//! edge (entry/main_entry, through record_savings), appends one line carrying it to the user's
+//! savings.jsonl, outside the repository.
 //! No sibling test: it runs git and reads the folders' records through read_named_zones and join's overlap;
 //! parse_overlap_args_tests, overlap_report_tests, overlap_error_report_tests and overlap_queries_tests cover its
 //! decisions.
@@ -15,7 +15,7 @@
 //! - a request whose zone branch is missing, exit 5 under the verb overlap, naming the ref;
 //! - overlap moves no ref and writes nothing in the repository;
 //! - overlap_savings_counts_each_open_request_range: the --json "savings" baseline equal to git log -p of each open
-//!   request's range from its fork point, and, with CODETEAM_SESSION set, one savings.jsonl line per answer.
+//!   request's range from its fork point, and one savings.jsonl line per answer.
 
 use std::path::Path;
 

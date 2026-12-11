@@ -6,7 +6,9 @@ use crate::config::Config;
 /// No `existing` config: Write. Equal to `wanted`: AlreadyDone, with or without `replace`. Different: Replace
 /// with `replace`, else Refused, each naming the keys that differ in the config's key order, with `hotfix` (the
 /// evidence key's hotfix list) named on its own after evidence; an unset evidence, hotfix, save_refuse or receipts
-/// differs from a set one, even an empty one, and an unset moot from a set one, even false.
+/// differs from a set one, even an empty one. An unset moot reads false (SPEC-cli 01, the `moot` key), so moot
+/// differs only when the values read differ; when no key differs but the moot key is unset in one config and false in the
+/// other, the decision is Write, which writes the wanted config's moot.
 pub fn decide_init(existing: Option<&Config>, wanted: &Config, replace: bool) -> InitDecision {
     let Some(old) = existing else {
         return InitDecision::Write;
@@ -25,13 +27,14 @@ pub fn decide_init(existing: Option<&Config>, wanted: &Config, replace: bool) ->
         ("hotfix", old.hotfix != wanted.hotfix),
         ("save_refuse", old.save_refuse != wanted.save_refuse),
         ("receipts", old.receipts != wanted.receipts),
-        ("moot", old.moot != wanted.moot),
+        ("moot", old.moot.unwrap_or(false) != wanted.moot.unwrap_or(false)),
     ]
     .into_iter()
     .filter(|(_, differs)| *differs)
     .map(|(key, _)| key.to_string())
     .collect::<Vec<_>>();
     match (keys.is_empty(), replace) {
+        (true, _) if old.moot != wanted.moot => InitDecision::Write,
         (true, _) => InitDecision::AlreadyDone,
         (false, true) => InitDecision::Replace { keys },
         (false, false) => InitDecision::Refused { keys },

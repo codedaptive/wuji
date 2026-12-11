@@ -72,8 +72,8 @@ const UNDO: &str = "undo";
 /// folder keep's). Gives the move and whether its snapshot moved the snapshot ref; (None, false) when no move is
 /// pending. An absorb's move, or an undo's of one, is follow_index instead, giving the move and false.
 /// The rewrite is rewrite_record_to with read_pending_move's base, none when the op recorded none or is a folder
-/// keep; a recorded base that cannot be read, or a failed rewrite, is its failure_report for `verb` naming the
-/// folder, with no moved line.
+/// keep; a recorded base that cannot be read, or a failed rewrite, is its failure_report (a NotAFolder:
+/// rewrite_refusal's refusal) for `verb` naming the folder, with no moved line.
 /// A failed read of the op log or the request ref is failure_report and a refused move move_refusal_report, each for
 /// `verb`; a refused move whose snapshot wrote starts with moved_before's line for the snapshot ref, except under undo.
 /// A MoveRefused with a folder_tree then goes through index_back_to_old_tip from the old tip; with none, it is as is.

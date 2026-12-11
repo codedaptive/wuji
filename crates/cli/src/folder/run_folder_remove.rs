@@ -34,7 +34,7 @@ use oplog::LockName;
 
 use super::{
     folder_error_owner, folder_error_report, folder_removed_report, gone_unsaved_report, not_removed_report,
-    remove_saved_state, remove_target, run_folder_remove_drop, set_aside_locked,
+    remove_saved_state, remove_target, run_folder_remove_drop, set_aside_locked, OWN_NOT_A_FOLDER_NEXT,
 };
 use crate::config::{snapshot_settings_for, with_receipts, Config};
 use crate::opkey::op_key;
@@ -108,8 +108,8 @@ pub fn run_folder_remove(context: &ShellContext, config: &Config, cwd: &Path, pa
 }
 
 /// Exit 3 "not-a-folder": nothing at `path` is a folder Wuji made, for `reason`; nothing was removed. The owner is
-/// folder_error_owner's for a NotAFolder of its own folder: this request. The next is folder_refusal's for that
-/// refusal: ask the zone coordinator for a new request folder, never a folder remove, since remove met it.
+/// folder_error_owner's for a NotAFolder of its own folder: this request. The next is OWN_NOT_A_FOLDER_NEXT, as
+/// folder_refusal gives for that refusal: never a folder remove, since remove met it.
 fn not_a_folder(path: &Path, reason: &str) -> Report {
     Report {
         verb: VERB.to_string(),
@@ -120,7 +120,7 @@ fn not_a_folder(path: &Path, reason: &str) -> Report {
             &FolderError::NotAFolder { path: path.to_path_buf(), reason: reason.to_string() },
             true,
         ),
-        next: "ask the zone coordinator for a new request folder".to_string(),
+        next: OWN_NOT_A_FOLDER_NEXT.to_string(),
         fields: Vec::new(),
     }
 }
