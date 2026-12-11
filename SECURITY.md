@@ -28,7 +28,7 @@ Limits, as plainly as possible.
 
 **The guard's hooks find `ccwuji` on the path.** The hooks are two lines, `#!/bin/sh` and one command: they run `ccwuji guard-hook`. Whatever program is first on the path under that name is what git runs. Keep the folder that holds `ccwuji` writable only by you.
 
-**Wuji finds `git` on the path too.** It runs the first `git` on an absolute path entry, so the same advice holds: keep the folders on your path writable only by you. To record and check who holds a lock, it runs nothing from the path: on macOS and Linux it asks the system for the host name and whether a process is alive (`gethostname` and `kill(pid, 0)`), and on Windows it runs `hostname.exe` and `tasklist.exe` from `%SystemRoot%\System32` by that full path.
+**Wuji finds `git`, `hostname` and `kill` on the path too** (`tasklist` on Windows, in place of `kill`). It runs the first `git` on an absolute path entry, and the other two by name, to record and check who holds a lock. The same advice holds: keep the folders on your path writable only by you.
 
 **Wuji holds no opinion about the code it moves.** It does not scan, test or review. A commit that lands through Wuji is exactly as trustworthy as the checks the caller ran before asking for the landing.
 
