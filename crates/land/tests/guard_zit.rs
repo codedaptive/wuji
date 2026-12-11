@@ -15,3 +15,5 @@ mod pack;
 mod plain_git;
 #[path = "guard_zit/rewrite.rs"]
 mod rewrite;
+#[path = "guard_zit/shared_hooks.rs"]
+mod shared_hooks;
