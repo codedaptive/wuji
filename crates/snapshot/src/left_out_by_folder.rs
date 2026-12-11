@@ -1,6 +1,7 @@
 //! left_out_by_folder: which of a folder's paths a folder form's snapshot leaves out by folder name, so status can
-//! say so. For every name gitio accepts, it matches the way gitio's Exclude::Folder leaves a folder out; a name
-//! with an empty, `.` or `..` part is refused by gitio before git runs. Reads BUILT_IN_FOLDERS like folder_excludes.
+//! say so. For every name ccvcslib accepts, it matches the way gitio's Exclude::Folder leaves a folder out; a name
+//! with an empty, `.` or `..` part is passed on by gitio and refused by ccvcslib before git runs.
+//! Reads BUILT_IN_FOLDERS like folder_excludes.
 
 use crate::built_in_folders::BUILT_IN_FOLDERS;
 use std::ffi::OsStr;
