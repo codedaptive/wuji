@@ -79,7 +79,7 @@ folder of empty lock files `ccvcslib-git-slots-<user id>` in the system's tempor
 
 | | |
 |---|---|
-| **Tested on** | macOS: for 0.9.4, all 3,878 unit tests and the acceptance run (`make accept`) pass. Linux and Windows (arm64 and x86-64): each release is built and started there, and `install.sh` is checked on Linux; the test suites are not yet run there |
+| **Tested on** | macOS: for 0.9.4, all 3,878 unit tests and the acceptance run (`make accept`) pass. Linux and Windows (arm64 and x86-64): built from the same code, and each release is built and started there; `install.sh` is checked on Linux. Their tests last ran on 3 December 2026, before 0.9.4 |
 | **Needs** | `git` 2.46 or newer on the path, with `user.name` and `user.email` set. Nothing else: no service, no daemon, no account |
 | **Writes, in a repository** | Its state in the git folder (`.git/wuji/`), its branches (`zone/`, `req/`, `try/`) and hidden refs (`refs/wuji/`), the folders you ask it to make, and ordinary commits. The guard, if you install it, adds two hooks. [The full list, and how to remove each](#using-wuji-on-a-repository-you-care-about) |
 | **Writes, outside** | The program where you install it (`install.sh`: `~/.ccwuji` and a link in `~/.local/bin`), a folder of empty lock files in the system's temporary folder (`ccvcslib-git-slots-<user id>`), and, only when `CODETEAM_SESSION` is set, a tokens-saved record (`~/.local/state/ccwuji/savings.jsonl`) |
@@ -412,7 +412,8 @@ Add `--json` to any command for the same answer as one JSON object: `outcome`, `
   clean, and no lock or unfinished operation was left behind. Its report for 0.9.4 (commit `a11382b9`) is PASS.
   Kills at other points are covered by the operation log's design ([below](#the-operation-log-undo-and-restore)),
   not by that test.
-- **It is tested.** In a fresh clone of 0.9.4 on macOS, `make test` runs 3,878 unit tests, and all pass.
+- **It is tested.** In a fresh clone of 0.9.4 on macOS, `make test` runs 3,878 unit tests, and all pass. The
+  Linux and Windows programs are built from the same code; their tests last ran on 3 December 2026, before 0.9.4.
 
 #### Wuji and MOOT: remembering across runs
 

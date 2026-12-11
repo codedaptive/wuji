@@ -115,17 +115,19 @@ to a first landed change.
    Tested about kills: `make accept` kills ccwuji at five points inside
    join, land and publish; at each, the repeat finished the work once,
    git fsck clean, no lock or open intent left: PASS at 0.9.4. Other kill
-   points rest on the operation log's design, not on that test. `make test`: 3,878 unit tests pass in a fresh clone on
-   macOS.
+   points rest on the operation log's design, not on that test. `make test`:
+   3,878 unit tests pass in a fresh clone on macOS. The Linux and Windows
+   programs are built from the same code; their tests last ran on
+   3 December 2026, before 0.9.4.
    Wuji and MOOT (https://mootx01.ai): MOOT keeps what agents learn from
    one session to the next. The teams that build Wuji run it beside MOOT, and
    Wuji's records (each answer's --json outcome, next and owner; ccwuji log's
    who, when and why) are what an agent files there. In 0.9.4 Wuji itself
    does not call MOOT and needs nothing from it. From 0.9.5, MOOT-aware mode
    (ccwuji init --moot, or CCWUJI_MOOT=1 for one run; off by default) starts
-   mootx01 query write_journal with one record for each conflict, pause,
-   resolve, collision, recovery, undo and refusal, never waiting for it; the
-   answer is unchanged. README.md, "Wuji and MOOT".
+   mootx01 query write_journal with at most one record per answer that
+   carries a conflict, pause, resolve, collision, recovery, undo or refusal,
+   never waiting for it; the answer is unchanged. README.md, "Wuji and MOOT".
 5. Contributing: needs Rust 1.95 or newer with Cargo, git 2.46 or newer,
    make, and network access for the first build (it fetches ccvcslib).
    git clone https://github.com/codedaptive/wuji.git; cd wuji;
