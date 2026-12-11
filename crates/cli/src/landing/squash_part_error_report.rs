@@ -53,8 +53,7 @@ pub(crate) fn squash_part_error_report(verb: &str, error: &SquashPartError) -> R
     }
 }
 
-/// A replay that stopped before it could answer clean or conflicted, arm by arm.
-fn join_error_report(verb: &str, error: &JoinError) -> Report {
+pub(super) fn join_error_report(verb: &str, error: &JoinError) -> Report {
     let refused = |line: String, owner: &str, next: String| {
         landing_refusal(verb, vec![line, NOTHING_MOVED.to_string()], owner, next)
     };
