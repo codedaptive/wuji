@@ -60,7 +60,7 @@ fn snapshot_zone_folder_and_non_wuji_checkout_refuse_without_mutation() {
     assert_eq!(r.text("next"), "run ccwuji snapshot --actor <name> in a request or attempt folder");
     assert_eq!(observe(&w), before);
     let r = app(&w, &["snapshot"], 3, "not-a-folder");
-    assert_eq!(r.strings("lines"), &[format!("this directory is not in a Wuji folder: the worktree {} has no Wuji record", w.s.f.git.repo.display())]);
+    assert_eq!(r.strings("lines"), &[format!("{} is not a Wuji folder: the worktree has no Wuji record", w.s.f.git.repo.display())]);
     assert_eq!(r.text("owner"), "the harness that makes Wuji folders");
-    assert_eq!(r.text("next"), "run ccwuji snapshot inside a folder Wuji made"); assert_eq!(observe(&w), before);
+    assert_eq!(r.text("next"), "ask the zone coordinator for a new request folder"); assert_eq!(observe(&w), before);
 }

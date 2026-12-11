@@ -44,7 +44,7 @@ pub const VERBS: &[VerbSpec] = &[
                 [--require-land <name>[|<name>...]]... [--require-publish <name>[|<name>...]]... \
                 [--require-hotfix <name>[|<name>...]]... \
                 [--require-none] [--save-refuse <pattern>]... [--save-refuse-none] \
-                [--receipts <pattern>]... [--receipts-none] [--replace] [--json]",
+                [--receipts <pattern>]... [--receipts-none] [--moot | --moot-off] [--replace] [--json]",
     },
     INSTALL_SPEC,
     JOIN_SPEC,
@@ -67,7 +67,7 @@ pub const VERBS: &[VerbSpec] = &[
         kind: VerbKind::Agent,
         lock: LockNeed::Join,
         needs_config: true,
-        usage: "ccwuji need <path> [--key <key>] [--json]",
+        usage: "ccwuji need <path>... [--key <key>] [--json]",
     },
     OVERLAP_SPEC,
     VerbSpec {
@@ -116,14 +116,14 @@ pub const VERBS: &[VerbSpec] = &[
         kind: VerbKind::Harness,
         lock: LockNeed::Land,
         needs_config: true,
-        usage: "ccwuji squash <zone> [--fix <request> | --without <request>...] [--message <text>] --actor <name> [--key <operation key>] [--json]",
+        usage: "ccwuji squash <zone> [--fix <request> | --without <request>... | --only <request>] [--message <text>] --actor <name> [--key <operation key>] [--json]",
     },
     VerbSpec {
         name: "stats",
         kind: VerbKind::ReadOnly,
         lock: LockNeed::NoLock,
-        needs_config: true,
-        usage: "ccwuji stats [--zone <zone>] [--json]",
+        needs_config: false,
+        usage: "ccwuji stats [--zone <zone>] [--since <when>] [--json]",
     },
     VerbSpec {
         name: "status",

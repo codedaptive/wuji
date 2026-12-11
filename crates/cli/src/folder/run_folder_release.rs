@@ -16,13 +16,14 @@ use std::path::Path;
 
 use ::join::{paused_join, release_partners_settling, ReleaseAnswer, Settled};
 use folders::plan::request_branch;
-use folders::{attempts_left, move_folder, FolderError};
+use folders::{attempts_left, FolderError};
 use gitio::Git;
 use oplog::{KillPidProbe, LockName};
 use snapshot::{SaveError, SaveRule, SnapshotTarget};
 
 use super::{
-    folder_error_report, folder_kind_refusal, release_paths_refused_next, release_paused_report, release_report,
+    folder_error_report, folder_kind_refusal, move_folder_with_config, release_paths_refused_next,
+    release_paused_report, release_report,
 };
 use crate::config::{snapshot_settings_for, with_receipts, Config};
 use crate::context::{context_report, read_folder_context};
@@ -80,12 +81,13 @@ pub fn run_folder_release(context: &ShellContext, config: &Config, cwd: &Path, p
 
 /// A paused join is release_paused_report; an attempt left (folders' attempts_left: a try branch or an orphan attempt
 /// folder) is AttemptsRemain (folder_error_report). Then a pending folder move is finished as join finishes one, and
-/// the record read: no partners is release_report's not-on-partners, nothing saved. Otherwise the work is saved as
-/// join saves it, and join's release_partners_settling answers with the config's receipts (with_receipts; its error
+/// the record read: no partners is release_report's not-on-partners, nothing saved. Otherwise the work is saved as join
+/// saves it, and join's release_partners_settling answers with the config's receipts (with_receipts; its error
 /// join_refusal_report's). Released: the record rewritten to the new base with no partners (rewrite_record_to), then
-/// the folder moved from the old tip to the new (move_folder, saved true from that save; a refusal
-/// move_refusal_report's). Every report after the save names what it moved first; every success report carries the
-/// settled paths (with_settled, onto "zone"; none for not-on-partners).
+/// the folder moved from the old tip to the new (move_folder_with_config, saved true from that save, with the
+/// receipts: an untracked receipt in the way is overwritten, anything else refuses; a refusal move_refusal_report's).
+/// Every report after the save names what it moved first; every success report carries the settled paths (with_settled,
+/// onto "zone"; none for not-on-partners).
 fn release(run: &RequestRun, rule: &SaveRule) -> Result<Report, Report> {
     let (git, folder, target) = (&run.git, run.folder, &run.target);
     let failed = |why: String| failure_report(VERB, &why);
@@ -108,11 +110,11 @@ fn release(run: &RequestRun, rule: &SaveRule) -> Result<Report, Report> {
     let Settled { answer, settled } = with_receipts(run.config, |receipts| {
         release_partners_settling(git, &target.zone, &run.request_ref, &base, &target.actor, receipts)
     })
-    .map_err(|error| Report { verb: VERB.to_string(), ..join_refusal_report(&error, moved) })?;
+    .map_err(|error| join_refusal_report(VERB, &error, moved))?;
     if let ReleaseAnswer::Released { from, to, base } = &answer {
         let done = format!("released: {} moved from {from} to {to}, replayed onto {}", run.request_ref, base.base);
         rewrite_record_to(run, VERB, Ok(Some(recorded_base_of(base))), Some(&done), moved)?;
-        move_folder(git, &folder.toplevel, from, to, true, &target.actor, None)
+        move_folder_with_config(git, run.config, &folder.toplevel, from, to, None, &target.actor)
             .map_err(|error| Report { verb: VERB.to_string(), ..move_refusal_report(&error, vec![done], moved) })?;
     }
     Ok(with_settled(release_report(&target.request, &answer, moved), &settled, "zone"))

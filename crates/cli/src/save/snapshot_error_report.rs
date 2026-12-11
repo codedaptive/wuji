@@ -1,12 +1,12 @@
 //! snapshot_error_report: the report of a `ccwuji snapshot` that did not happen, one arm per SnapshotError, in the
 //! cli's own words: no arm prints an inner git, op log, trailer, change ID or io error's Display, except that
-//! lock_report prints an op log lock error it has no words for (any other lock error) through its own.
+//! commit_signing_report prints a signing failure's signer output and lock_report prints an op log lock error it has no words for (any other lock error) through its own.
 
 use oplog::{OpResult, OplogError, WUJI_CHANGE_ID_KEY};
 use snapshot::SnapshotError;
 
 use crate::lock::lock_report;
-use crate::report::{failure_report, repeat_head_refusal, ExitCode, Report};
+use crate::report::{commit_signing_report, failure_report, repeat_head_refusal, ExitCode, Report};
 
 const VERB: &str = "snapshot";
 
@@ -17,7 +17,8 @@ const VERB: &str = "snapshot";
 /// own lock not taken (Oplog with a Lock), through lock_report, naming its holder when it is held. Done (exit 0):
 /// the op was already done. Failure (exit 5): every other arm, naming what happened; BadSentence, ChangeIdMissing,
 /// Trailers, ChangeId, BranchMoved and IndexNotSet are save's arms, which snapshot_folder and
-/// snapshot_folder_formatted do not return, worded all the same.
+/// snapshot_folder_formatted do not return, worded all the same. A Git error that is a signing failure is
+/// commit_signing_report's.
 pub fn snapshot_error_report(error: &SnapshotError) -> Report {
     match error {
         SnapshotError::UnbornHead { .. } | SnapshotError::DetachedHead { .. } => {
@@ -65,7 +66,8 @@ pub fn snapshot_error_report(error: &SnapshotError) -> Report {
         SnapshotError::BadTarget { reason } => {
             failure_report(VERB, &format!("the snapshot ref cannot be named: {reason}"))
         }
-        SnapshotError::Git(_) => failure_report(VERB, "git failed while snapshotting the folder"),
+        SnapshotError::Git(git) => commit_signing_report(VERB, git, None)
+            .unwrap_or_else(|| failure_report(VERB, "git failed while snapshotting the folder")),
         SnapshotError::Oplog(OplogError::Lock(lock)) => lock_report(VERB, lock),
         SnapshotError::Oplog(_) => failure_report(VERB, "the op log could not be read or written"),
         SnapshotError::FileSize { path, .. } => {

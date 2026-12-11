@@ -5,7 +5,7 @@
 use folders::FolderError;
 use gitio::Oid;
 
-use super::folder_error_report;
+use super::{folder_error_report, OWN_FOLDER_OWNER};
 use crate::report::{ExitCode, Report};
 
 /// Files in the way (MoveRefused) are exit 3 "refused", owned by this request's folder. Lines: the request branch's
@@ -35,7 +35,7 @@ pub fn keep_move_refused_report(k: u32, old: &Oid, new: &Oid, finished: bool, er
         exit: ExitCode::Refused,
         outcome: "refused".to_string(),
         lines,
-        owner: Some("this request's folder".to_string()),
+        owner: Some(OWN_FOLDER_OWNER.to_string()),
         next: format!("move those files out of the way, then ccwuji folder keep {k}"),
         fields: Vec::new(),
     }

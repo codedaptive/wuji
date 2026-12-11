@@ -33,7 +33,7 @@ fn missing_and_duplicate_change_ids_are_refused_without_movement_and_name_the_am
     let s = Landing::without_remote(true);
     let before = s.observe();
     let r = s.run("would-merge", Some("kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"), 3, "refused");
-    assert!(r.lines().contains("no squash at refs/wuji/squash/* carries change ID"));
+    assert!(r.lines().contains("no squash at refs/wuji/squash/* or refs/wuji/request-squash/*/* carries change ID"));
     assert!(r.text("next").contains("ccwuji squash <zone>")); assert_eq!(s.observe(), before);
     raw(&s.f.git, &["update-ref", "refs/wuji/squash/duplicate", s.squash.commit.as_str()]);
     let before = s.observe();

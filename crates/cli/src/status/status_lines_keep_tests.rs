@@ -12,6 +12,7 @@ fn a_keeps_stalled_move_names_the_keep_and_both_tips() {
         zone: "core".to_string(),
         request: "task".to_string(),
         paths: StatusPaths::default(),
+        left_out: Vec::new(),
         saved: true,
         refused: Vec::new(),
         zone_moved: false,

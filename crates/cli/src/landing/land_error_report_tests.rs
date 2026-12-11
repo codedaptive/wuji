@@ -88,6 +88,16 @@ fn a_state_error_is_the_landing_states_report() {
 fn git_oplog_and_trailers_are_failures_in_the_clis_words() {
     let git = LandError::Git(GitError::refusal(Vec::new(), "gitio text"));
     assert_eq!(report(&git), failed("git failed while reading or moving integration"));
+    let signing = LandError::Git(GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key"));
+    let signing = report(&signing);
+    assert_eq!(
+        (signing.outcome.as_str(), signing.next.as_str()),
+        (
+            "signing-failed",
+            "make the signing key available to git without a prompt (unlock it in gpg-agent or ssh-agent), then \
+             \u{FDD3}"
+        )
+    );
     let oplog = LandError::Oplog(OplogError::Malformed { line: None, reason: "oplog text".to_string() });
     assert_eq!(report(&oplog), failed("the op log could not be read or written"));
     let oplog_git = LandError::Oplog(OplogError::Git(GitError {

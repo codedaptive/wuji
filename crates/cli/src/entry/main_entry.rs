@@ -7,9 +7,11 @@
 //! Help is answered next (help::help_asked): after --version and before the current directory, config,
 //! folder context, lock, recover or snapshot are read, from the help's data alone, so it changes nothing and works
 //! in any directory.
-//! After the verb runs, an answer carrying savings is logged, with CODETEAM_SESSION set, to the user's savings.jsonl
-//! with that session (savings_record) and, plain with the user's switch off, printed without its
-//! "[ccwuji] tokens saved" line.
+//! After the verb runs, every answer carrying savings is logged to the user's savings.jsonl (savings_record), and a
+//! plain one prints its "[ccwuji] tokens saved" line only when savings_record's switch says on.
+//! Once that answer is written (or, for guard-hook's silent allows, once it is known to print nothing), the
+//! MOOT-aware mode gets it (moot's hand_to_moot), with the current directory when it could be read; the exit code and
+//! the bytes written are the same either way. Version and help answers carry no events and are not handed on.
 //! No sibling unit test: it reads the process's arguments and directory and prints; cli's unit tests
 //! cover the reports. Integration tests to write (not written here), with the binary as a child process in a throwaway
 //! repository: `ccwuji init --actor h --origin main --integration integration --remote origin --require-none`
@@ -34,6 +36,7 @@ use std::io::Write;
 use super::folders_wait_from;
 use crate::guard_hook::CHAINED_EXIT;
 use crate::help::{help_asked, help_report};
+use crate::moot::hand_to_moot;
 use crate::report::Report;
 use crate::savings_record::record_savings;
 use crate::version::{version_asked, version_text};
@@ -58,21 +61,25 @@ pub fn main_entry(folders_wait_var: Option<OsString>) -> i32 {
         write_report(&report, request.json);
         return report.exit as i32;
     }
-    let (report, json) = match (argv, std::env::current_dir()) {
+    let cwd = std::env::current_dir();
+    let (report, json) = match (argv, &cwd) {
         (Err(word), _) => {
             let reason = format!("the argument {:?} is not UTF-8", word.to_string_lossy());
             (usage_report(&UsageError { verb: None, reason, json }), json)
         }
         (Ok(_), Err(error)) => (failure_report("", &format!("cannot read the current directory: {error}")), json),
         (Ok(argv), Ok(cwd)) => {
-            let (report, json) = run(&argv, &cwd, folders_wait_from(folders_wait_var.as_deref()));
-            (record_savings(report, json, &cwd), json)
+            let (report, json) = run(&argv, cwd, folders_wait_from(folders_wait_var.as_deref()));
+            (record_savings(report, json, cwd), json)
         }
     };
+    let cwd = cwd.ok();
     if !prints_nothing(&report) {
         write_report(&report, json);
+        hand_to_moot(&report, cwd.as_deref());
         return report.exit as i32;
     }
+    hand_to_moot(&report, cwd.as_deref());
     CHAINED_EXIT.get().copied().unwrap_or(report.exit as i32)
 }
 

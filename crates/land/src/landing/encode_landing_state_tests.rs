@@ -16,6 +16,7 @@ fn member(change_id: &str, zone: &str, squash: &str, integration: &str) -> Landi
     LandingMember {
         change_id: ChangeId::parse(change_id).unwrap(),
         zone: zone.to_string(),
+        request: None,
         squash: oid(squash),
         integration: oid(integration),
         resolution: None,
@@ -27,6 +28,10 @@ fn resolved(given: LandingMember, paths: &[&str]) -> LandingMember {
     let paths = paths.iter().map(PathBuf::from).collect();
     let commit = oid("7777777777777777777777777777777777777777");
     LandingMember { resolution: Some(Resolution { commit, paths }), ..given }
+}
+
+fn requested(given: LandingMember, request: &str) -> LandingMember {
+    LandingMember { request: Some(request.to_string()), ..given }
 }
 
 fn gitio() -> LandingMember {
@@ -92,6 +97,16 @@ fn encode_landing_state_writes_one_landing_alone_and_the_batch_form_from_two() {
             "the earlier member on a resolution of no paths, the newest plain",
             state(vec![resolved(gitio(), &[])], zone("land"), None),
             "{\"origin_at_start\":\"1111111111111111111111111111111111111111\",\"landings\":[{\"change_id\":\"zyxwvutsrqponmlkzyxwvutsrqponmlk\",\"zone\":\"gitio\",\"squash\":\"4444444444444444444444444444444444444444\",\"integration\":\"5555555555555555555555555555555555555555\",\"resolution\":\"7777777777777777777777777777777777777777\",\"resolved\":[]},{\"change_id\":\"klmnopqrstuvwxyzklmnopqrstuvwxyz\",\"zone\":\"land\",\"squash\":\"2222222222222222222222222222222222222222\",\"integration\":\"3333333333333333333333333333333333333333\"}]}\n",
+        ),
+        (
+            "one landing of a request squash",
+            state(vec![], requested(zone("land"), "docs-fix"), None),
+            "{\"change_id\":\"klmnopqrstuvwxyzklmnopqrstuvwxyz\",\"zone\":\"land\",\"request\":\"docs-fix\",\"squash\":\"2222222222222222222222222222222222222222\",\"origin_at_start\":\"1111111111111111111111111111111111111111\",\"integration\":\"3333333333333333333333333333333333333333\"}\n",
+        ),
+        (
+            "the newest member a request squash, in the batch form",
+            state(vec![gitio()], requested(zone("land"), "docs-fix"), None),
+            "{\"origin_at_start\":\"1111111111111111111111111111111111111111\",\"landings\":[{\"change_id\":\"zyxwvutsrqponmlkzyxwvutsrqponmlk\",\"zone\":\"gitio\",\"squash\":\"4444444444444444444444444444444444444444\",\"integration\":\"5555555555555555555555555555555555555555\"},{\"change_id\":\"klmnopqrstuvwxyzklmnopqrstuvwxyz\",\"zone\":\"land\",\"request\":\"docs-fix\",\"squash\":\"2222222222222222222222222222222222222222\",\"integration\":\"3333333333333333333333333333333333333333\"}]}\n",
         ),
     ];
     for (name, given, expected) in rows {

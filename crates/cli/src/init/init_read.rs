@@ -20,6 +20,8 @@ pub(crate) struct InitRead {
     pub(crate) lists: BTreeMap<String, Vec<String>>,
     /// --require-none, --save-refuse-none and --receipts-none, when given.
     pub(crate) nones: BTreeSet<String>,
+    /// --moot and --moot-off, when given (read_moot_flag).
+    pub(crate) moot: BTreeSet<String>,
     /// --replace was given (read_list_flag).
     pub(crate) replace: bool,
 }

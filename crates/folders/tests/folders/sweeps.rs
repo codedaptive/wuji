@@ -189,7 +189,7 @@ fn sweep_gone_folder_tears_down_only_when_joined() {
         fs::remove_dir_all(&m.folder).unwrap();
         let swept = caller(&m.f.git, &m.f.common, || folders::sweep_refs(&m.f.git, ACTOR, &[], &[], &[])).unwrap();
         if joined {
-            assert_eq!(swept.gone, [listed.clone()]);
+            assert_eq!(swept.gone, std::slice::from_ref(&listed));
             assert_eq!(swept.deleted, [BRANCH.to_string(), SNAP.to_string()]);
             assert!(m.f.git.worktree_list().unwrap().iter().all(|w| w.branch.as_deref() != Some(BRANCH)));
             assert_delete_pair(&records(&m.f)[start..], "folder-sweep-refs", &[BRANCH, SNAP], &m.f.head);

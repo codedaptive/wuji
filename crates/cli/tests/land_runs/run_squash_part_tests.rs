@@ -10,7 +10,7 @@ use testkit::{raw_git, raw_git_output, RawGitOpts, TestRepo};
 
 const ZONE: &str = "refs/heads/zone/a";
 const SQUASH: &str = "refs/wuji/squash/a";
-const USAGE: &str = "ccwuji squash <zone> [--fix <request> | --without <request>...] [--message <text>] --actor <name> [--key <operation key>] [--json]";
+const USAGE: &str = "ccwuji squash <zone> [--fix <request> | --without <request>... | --only <request>] [--message <text>] --actor <name> [--key <operation key>] [--json]";
 
 fn git(root: &Path, args: &[&str]) -> String {
     String::from_utf8(raw_git(root, args, &RawGitOpts::default()).stdout).unwrap().trim_end().to_string()

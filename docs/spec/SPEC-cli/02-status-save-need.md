@@ -20,6 +20,24 @@ order). `--json` in a request folder adds `base` (the record's base: the commit 
 `partner_moved` (a partner's side, read as join reads it (SPEC-join WO-join-6), is not the tip recorded; for a zone
 partner that is its zone's tip, as before), after `gaps` and before `savings`. The plain lines are unchanged, and
 so are attempt folders.
+- **What the snapshot leaves out** (ADR 0092). Some changed or untracked paths lie under a folder the snapshot
+  leaves out at any depth: `target`, `node_modules`, `.build`, and the config's `build_dirs`. snapshot's
+  left_out_by_folder (SPEC-snapshot WO-snapshot-1) finds them from the status paths. When there are any, these
+  lines change:
+  - After the last path line (the changed line, else the untracked one), a new line: `left out of the snapshot by
+    rule, never saved: <paths>`. It is one list of the changed and untracked paths left out, sorted by path, each
+    once.
+  - The saved line reads `everything else is saved` in place of `everything is saved`. Its unsaved form, `there
+    is work not yet saved`, is unchanged.
+  - The paths stay in the changed line, since git sees them. JSON adds `left_out` [paths], the same list, empty
+    when none, right after `untracked` and before `gaps`.
+  - `next:` is chosen as before. These paths never count as unsaved work, since a save cannot keep them.
+    That holds for a tracked file under such a folder too, edited or deleted: the snapshot keeps HEAD's entry
+    for every path under a left-out folder (SPEC-gitio `snapshot_tree_excluding`), so the saved check needs no
+    change, and the folder reads saved while the left-out line names the file. ZIT (cli): a request folder whose
+    branch tracks `target/keep.txt`, the file edited: status says `everything else is saved`, names it in the
+    left-out line, and its next is not save.
+  This holds in request and attempt folders. Without such a path, every line is as before.
 `next:` is chosen in this order: join (stalled folder move; undo when the stalled move is an undo's; absorb when it
 is an absorb's, ADR 0049; save when it is a keep's, ADR 0073), resolve
 (paused join), save (unsaved work), "make your change, then ccwuji save" (no work yet: the branch tip is the record's
@@ -79,17 +97,36 @@ kept.
 - `ccwuji join` saves by the same rule. A path it refuses refuses the join, exit 3, nothing moved, with the same
   lines and next steps; join has no `--path`, so its next names `ccwuji save "<sentence>" --path <path>`.
 - Nothing changed: exit 0, says so. Files the cap refused are listed with the cap, exit 0.
-- `next: ccwuji join`.
+- `next: ccwuji join` in a request folder, with the commit line naming `the request's branch`. In an attempt
+  folder, where join and resolve are refused (03), the commit line names `the try branch`, and the next is the one
+  `ccwuji status` gives in that folder after the save, read under the save's lock (as built in cli 0.9.4).
 - The derived op key is the verb and the folder, with no moves.
 
 Hooks: the save commit is made through gitio commit_with_hooks (SPEC-gitio "Commit hooks"), which runs pre-commit and commit-msg first; a refusal is exit 3, no commit, no branch move, no save op, the index as it was; the safety snapshot taken before it stands, the hook's output shown (01 "Output"). Test: one refusing pre-commit, one refusing commit-msg.
 
-## ccwuji need <path>
-- oplog recover under `join-<zone>`, then folders need, which takes the folders lock itself; the cli does not
-  hold it too. Prints the path added; when it is outside the work order, a line saying it is recorded as a gap.
-- A path that is not in the repository at the folder's commit: exit 3. Told by gitio path_kind(tree, path)
-  (WO-gitio-16); need is built with status, as WO-cli-2s.
+## ccwuji need <path>... (ADR 0099)
+- One or more paths; none is usage (exit 2), the reason `need takes one or more paths`, the usage line `ccwuji need
+  <path>... [--key <key>] [--json]`. A path given twice, after cleaning, counts once, where first given: one line
+  and one JSON item.
+- Every path is checked first, before any lock: cleaned as now, then looked up at the folder's commit with gitio
+  path_kind(tree, path) (WO-gitio-16). `.` is refused in this pass too, with folders' words for it, so no refusal
+  waits on `join-<zone>`; folders keeps its own refusal of `.` behind it. Any path refused or not there is exit 3,
+  outcome `refused`: one line for each in the order given, refused and missing alike (the line need gives today for
+  that refusal), then one `nothing changed` line; next: `ccwuji need` with paths the repository holds at this
+  folder's commit. JSON `refused_paths` [{path, why}], as save's, in place of the one-path refusal's `path`; its
+  other fields as they are. So a repeat with those paths fixed or dropped does all the rest.
+- Then oplog recover under `join-<zone>`, then one folders need_waiting of the whole list, which takes the folders
+  lock itself, once; the cli does not hold it too. That is one record write and one sparse-checkout write for the
+  call, whatever the number of paths.
+- Lines, one per path in the order given: `added <path> to this folder`, or `<path> was already needed by this
+  folder`, each followed by `<path> is outside the work order: recorded as a gap` when it is. Exit 0; outcome
+  `needed` when any path was added, else `already-done`.
+- JSON `paths`: one object per path in that order, {`path`, `added`, `gap`}. It replaces the one-path `path` and
+  `gap`.
 - `next:` as status would give.
+- ZIT (cli zone): need of three paths, one already needed and one outside the work order, gives the three lines and
+  the gap line, puts the two new ones in the cone and in the record, and appends two needs.jsonl lines; a list with
+  one path not at the folder's commit is exit 3 naming it, with record, cone and needs.jsonl unchanged.
 
 ## ccwuji absorb   (ADR 0049)
 Folds the folder's unsaved fixes into the request's own commits that last touched those lines (SPEC-join
@@ -135,7 +172,7 @@ with `ccwuji join`).
 - JSON `from`, `to`, `folded` [{path, start, count, commit, into}], `left` [{path, start, count, why}] (start and
   count null for a path left whole).
 - A kill between join's op and the index move leaves a pending move: the detector knows `absorb` (03 item 3), and
-  finishes it with set_index to the op's new tip, never with move_folder, so no file is touched. status reports it
+  finishes it with set_index to the op's new tip, never with move_folder_with_receipts, so no file is touched. status reports it
   with next `ccwuji absorb`, which finishes it first. Its undo is a save's (04).
 
 ## Tests

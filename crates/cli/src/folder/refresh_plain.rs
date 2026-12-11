@@ -8,20 +8,26 @@ use folders::{set_zone_merge, set_zone_paths_waiting};
 use oplog::KillPidProbe;
 
 use super::{folder_error_report, merge_refresh_report, refresh_report, RefreshFacts};
+use crate::config::Config;
 use crate::report::Report;
 use crate::zone_folder_move::{move_zone_folder, zone_values, ZoneFolderOutcome};
 
 /// folders' set_zone_paths_waiting with `paths`, waiting up to `facts.folders_wait` for a held `folders` lock (its
 /// refusal, busy past the bound included, is folder_error_report), the paths counting as changed when the record's
-/// work-order or needed paths differ from `facts.record`'s; then move_zone_folder to the tip over zone_values and,
-/// when the record names a merge, that merge's commit as one value more, so a folder on the merge moves from the
-/// merge's tree to the tip's. Once the folder is at the tip (AtTip or Moved) the record's merge is
+/// work-order or needed paths differ from `facts.record`'s; then move_zone_folder with `config` to the tip over
+/// zone_values and, when the record names a merge, that merge's commit as one value more, so a folder on the merge
+/// moves from the merge's tree to the tip's. Once the folder is at the tip (AtTip or Moved) the record's merge is
 /// removed (set_zone_merge None; its refusal is folder_error_report). The record is written before the files move
 /// onto a merge and removed only after they are back, so a kill at any point is finished by the repeat: an index at a
 /// tree the zone branch held with the merge still recorded is brought to the tip and the merge removed.
 /// The report is refresh_report's at the tip (`with` the partners its repeat names), with merge_refresh_report's
 /// back-from line when a merge was removed.
-pub(crate) fn refresh_plain(facts: &RefreshFacts, paths: &[String], with: &[String]) -> Result<Report, Report> {
+pub(crate) fn refresh_plain(
+    facts: &RefreshFacts,
+    config: &Config,
+    paths: &[String],
+    with: &[String],
+) -> Result<Report, Report> {
     let (git, folder, record) = (facts.git, facts.folder, facts.record);
     let zone = record.zone.as_str();
     let refused = |error| folder_error_report("refresh", &error);
@@ -29,7 +35,7 @@ pub(crate) fn refresh_plain(facts: &RefreshFacts, paths: &[String], with: &[Stri
     let paths_changed = (&set.work_order_paths, &set.needed_paths) != (&record.work_order_paths, &record.needed_paths);
     let mut values = zone_values(&facts.records, &format!("refs/heads/zone/{zone}"), &facts.tip);
     values.extend(facts.merge.iter().map(|merge| merge.base.clone()));
-    let outcome = move_zone_folder(git, folder, &values, &facts.tip);
+    let outcome = move_zone_folder(git, config, folder, &values, &facts.tip);
     let at_tip = matches!(outcome, ZoneFolderOutcome::AtTip { .. } | ZoneFolderOutcome::Moved { .. });
     let back_from = facts.merge.as_ref().filter(|_| at_tip).map(|merge| &merge.base);
     if back_from.is_some() {

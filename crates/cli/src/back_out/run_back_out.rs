@@ -28,6 +28,7 @@ use oplog::{KillPidProbe, LockName};
 
 use super::back_out_report;
 use crate::args::no_arguments_report;
+use crate::config::Config;
 use crate::guard::guard_refs_for;
 use crate::integration_folder::{
     finish_stopped_move, move_integration_folder, note_finished_move, stopped_before_move, RefusedMoveNext,
@@ -67,8 +68,8 @@ pub fn run_back_out(context: &ShellContext, cwd: &Path) -> Report {
     let integration = &config.integration_branch;
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
     locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
-        let finished = finish_stopped_move(&git, &common, VERB, integration, &context.actor, REPEAT)?;
-        back_out(&git, &refs, integration, &context.actor)
+        let finished = finish_stopped_move(&git, config, &common, VERB, integration, &context.actor, REPEAT)?;
+        back_out(&git, config, &refs, integration, &context.actor)
             .map(|report| note_finished_move(report, finished.as_ref()))
             .map_err(|report| note_finished_move(report, finished.as_ref()))
     })
@@ -76,10 +77,10 @@ pub fn run_back_out(context: &ShellContext, cwd: &Path) -> Report {
 }
 
 /// integration's tip read, land's back_out_batch, and on BackedOut integration's tip read again and the folder moved
-/// back with integration. The move's done text, the first line of a refused move's report, is back_out_report's
-/// first line, so it names every member of the batch in landing order; a failed second tip read is led by that line
-/// without the tip (stopped_before_move).
-fn back_out(git: &Git, refs: &LandRefs, integration: &str, actor: &str) -> Result<Report, Report> {
+/// back with integration with `config`'s receipts. The move's done text, the first line of a refused move's report,
+/// is back_out_report's first line, so it names every member of the batch in landing order; a failed second tip read
+/// is led by that line without the tip (stopped_before_move).
+fn back_out(git: &Git, config: &Config, refs: &LandRefs, integration: &str, actor: &str) -> Result<Report, Report> {
     let before = integration_tip(git, integration)?;
     let answer = land::back_out_batch(git, refs, actor).map_err(|error| land_error_report(VERB, &error, integration))?;
     let BatchBackOutAnswer::BackedOut { change_id, change_ids } = &answer else {
@@ -97,6 +98,7 @@ fn back_out(git: &Git, refs: &LandRefs, integration: &str, actor: &str) -> Resul
     let done = back_out_report(&answer, &after, None).lines.remove(0);
     let folder = move_integration_folder(
         git,
+        config,
         VERB,
         integration,
         &before,

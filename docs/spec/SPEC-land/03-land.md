@@ -29,7 +29,10 @@
     with no state, NoLandingState as today. Nothing is written.
 - With one squash per batch, every answer and every ref move is as it was before batches.
 - squash's parent == integration: fast-forward. Otherwise a merge commit with parents [integration, squash], tree
-  from merge_tree(integration, squash), message `land <change id> (<zone>)`. The reviewed commit is never
+  from merge_tree(integration, squash), message `land <change id> (<zone>)`, or `land <change id>
+  (<zone>/<request>)` for a request squash (13, ADR 0101). A request squash lands as any squash; its member in the
+  state adds `"request":"<request>"` after `zone`, written only for a request squash, and read_landing_requests
+  names those members (13). A batch holds at most one squash per zone, of either kind (ZoneInBatch). The reviewed commit is never
   rewritten, so an approval naming its id still names what landed.
 - Conflicted: integration not moved (it stays where it was before this squash), no state written, files listed,
   next step: back to the zone, or a landing on a resolution where the caller's rule allows one (below). The batch
@@ -44,7 +47,7 @@
   newest member. `pending` is optional and written only while commit_files_with_commit_hooks has one in
   flight (below); each reader resolves it against integration's tip first (resolve_landing_state): at the tip, it is
   the newest member's integration; elsewhere it is dropped. The caller puts the integration folder on the new commit
-  (folders move_folder).
+  (folders move_folder_with_receipts).
 - `read_landing_batch(git) -> Result<Option<Vec<BatchMember {change_id, zone}>>, LandingStateError>`: the
   batch's members in landing order, from the resolved state, or None with no state. It reads and writes nothing
   else. cli reads it after land_batch_checked answers Landed (which member this is), and before publish (the zones that

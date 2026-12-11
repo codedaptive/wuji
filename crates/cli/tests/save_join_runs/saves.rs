@@ -39,7 +39,7 @@ fn save_hook_refusals_with_and_without_formatter() {
             assert_eq!(report.text("hook"), hook); assert_eq!(report.number("code"), 7);
             let output = std::panic::catch_unwind(|| report.text("output")).expect("missing or non-text output field");
             assert!(output.contains("hook-out-token") && output.contains("hook-err-token"), "{hook}: {output}");
-            assert!(report.text("next").contains(&format!("fix what the {hook} hook reports, then ccwuji save again")));
+            assert_eq!(report.text("next"), format!("fix what the {hook} hook reports, then ccwuji --json save Save hook work"));
             assert_eq!(f.head(), before); assert!(!f.lock_path().exists());
             assert!(raw(&f.local(), &["diff", "--cached", "--name-only"]).is_empty(), "{hook}: refused index");
         });
@@ -102,6 +102,7 @@ fn attempt_save_uses_trysnap_and_keeps_request_branch_snapshot_and_change_id() {
         Duration::ZERO).unwrap();
     let path = attempts.join("try-1"); write(&path, "src/file", b"attempt saved output\n");
     let report = check(f.command(&path, &["--json", "save", "Save attempt"]).output().unwrap(), "save", 0, "saved");
+    assert_eq!(report.text("next"), "wait for the harness to keep or drop the attempts");
     let attempt = f.git.read_ref("refs/heads/try/core/task/1").unwrap().unwrap();
     let try_snap = f.git.read_ref(&format!("{}core/task/1", folders::plan::TRYSNAP_REF_PREFIX)).unwrap().unwrap();
     assert_eq!(report.text("commit"), attempt.as_str()); assert_eq!(f.head(), request);
@@ -110,6 +111,13 @@ fn attempt_save_uses_trysnap_and_keeps_request_branch_snapshot_and_change_id() {
     assert_eq!(f.blob(&try_snap, "src/file"), b"attempt saved output\n");
     let original = oplog::read_wuji_trailers(&f.git, &f.git.commit_info(&request).unwrap().message).unwrap().change_id.unwrap();
     assert_eq!(report.text("change_id"), original.as_str()); assert!(!f.lock_path().exists());
+    write(&path, "src/file", b"attempt saved again\n");
+    let plain = f.command(&path, &["save", "Save attempt again"]).output().unwrap();
+    assert_eq!(plain.status.code(), Some(0), "{plain:?}");
+    let stdout = String::from_utf8(plain.stdout).unwrap();
+    assert!(stdout.lines().any(|line| line.starts_with("saved commit ")
+        && line.contains(" on the try branch, change ID ") && !line.contains("request's branch")), "{stdout}");
+    assert!(stdout.lines().any(|line| line == "next: wait for the harness to keep or drop the attempts"), "{stdout}");
 }
 
 #[test]

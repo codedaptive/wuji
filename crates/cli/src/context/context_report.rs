@@ -3,13 +3,14 @@
 use folders::FolderError;
 
 use super::ContextError;
-use crate::report::{failure_report, ExitCode, Report};
+use crate::report::{failure_report, ExitCode, Report, OWN_NOT_A_FOLDER_NEXT};
 
 const OWNER: &str = "the harness that makes Wuji folders";
 
 /// NotARepository: usage (exit 2), outcome "not-a-repository", naming the directory and git's error, next
-/// "run ccwuji <verb> inside the git repository". NotAFolder: refused (exit 3), outcome "not-a-folder", next "run ccwuji
-/// <verb> inside a folder Wuji made". A record Wuji did not write: refused, naming the file and why. A record
+/// "run ccwuji <verb> inside the git repository". NotAFolder: refused (exit 3), outcome "not-a-folder", the one line
+/// "<toplevel> is not a Wuji folder: the worktree has no Wuji record", next OWN_NOT_A_FOLDER_NEXT, as for any verb
+/// whose own folder is not a Wuji folder. A record Wuji did not write: refused, naming the file and why. A record
 /// that could not be read, any other folder error, and git failing: failure (exit 5).
 pub fn context_report(verb: &str, error: &ContextError) -> Report {
     match error {
@@ -26,12 +27,9 @@ pub fn context_report(verb: &str, error: &ContextError) -> Report {
             verb: verb.to_string(),
             exit: ExitCode::Refused,
             outcome: "not-a-folder".to_string(),
-            lines: vec![format!(
-                "this directory is not in a Wuji folder: the worktree {} has no Wuji record",
-                toplevel.display()
-            )],
+            lines: vec![format!("{} is not a Wuji folder: the worktree has no Wuji record", toplevel.display())],
             owner: Some(OWNER.to_string()),
-            next: format!("run ccwuji {verb} inside a folder Wuji made"),
+            next: OWN_NOT_A_FOLDER_NEXT.to_string(),
             fields: Vec::new(),
         },
         ContextError::Record(FolderError::Record { path, error }) => Report {

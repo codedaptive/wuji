@@ -1,17 +1,5 @@
 //! verb_notes: the lines a verb's help adds after its row's line, for what its usage cannot say.
 
-/// folder's refresh: what it does to a zone folder's paths (the zone's and the root files) and tip, and why (a
-/// zone's tests between publishes); folder's request --with: the merge it cuts on, its refusal on a conflict, and
-/// what ccwuji join then gives the zone. squash's --message: the text leads the message and carries no trailers, and the
-/// two message shapes land's read_squash reads back wrong (squash_message_requests' known limit); squash's
-/// `--fix <request>`: fold a joined fix into the squash that is out; squash's `--without <request>...`: squash the
-/// rest, the named requests held back. publish's
-/// --no-push: what push off leaves alone and the JSON pushed it gives; publish's --catch-up: pushing the local
-/// origin branch's never-pushed commits with the batch when the remote is behind it. would-merge's --with: each
-/// further squash merged onto the one before, in order, as successive lands would. commit-files: the folders it
-/// commits in, the branch and lock in each, its refusal while a zone folder's index holds staged changes except a
-/// stopped run's own paths (same, next git restore --staged), and the folders that refuse it; its --message, the
-/// message without one, and the folder's other changes left alone. Every other verb has none.
 pub fn verb_notes(name: &str) -> &'static [&'static str] {
     match name {
         "folder" => &[
@@ -31,6 +19,9 @@ pub fn verb_notes(name: &str) -> &'static [&'static str] {
              own source with the same change ID; no approval carries over (ccwuji rereview, then ccwuji evidence add)",
             "--without <request>...: squashes the zone's work less the named requests, held back while they wait on \
              another zone; give --without once per request",
+            "--only <request>: squashes one request's work alone onto origin at \
+             refs/wuji/request-squash/<zone>/<request>, to land without the zone's squash; the zone and its squash \
+             stay as they are; ccwuji withdraw <zone> --only <request> withdraws it",
         ],
         "publish" => &[
             "--no-push: the local origin branch only; nothing is pushed, the remote is not read and nothing is \

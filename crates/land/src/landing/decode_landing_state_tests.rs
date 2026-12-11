@@ -4,7 +4,7 @@
 //! trip), and the batch form refused for an empty landings array, a missing key and a resolution without resolved,
 //! each from text written out by hand.
 
-use super::{decode_landing_state, LandingMember, LandingState, Resolution};
+use super::{decode_landing_state, encode_landing_state, LandingMember, LandingState, Resolution};
 use gitio::Oid;
 use oplog::ChangeId;
 use std::path::PathBuf;
@@ -18,6 +18,7 @@ fn member(change_id: &str, zone: &str, squash: &str, integration: &str) -> Landi
     LandingMember {
         change_id: ChangeId::parse(change_id).unwrap(),
         zone: zone.to_string(),
+        request: None,
         squash: oid(squash),
         integration: oid(integration),
         resolution: None,
@@ -29,6 +30,10 @@ fn resolved(given: LandingMember, paths: &[&str]) -> LandingMember {
     let paths = paths.iter().map(PathBuf::from).collect();
     let commit = oid("7777777777777777777777777777777777777777");
     LandingMember { resolution: Some(Resolution { commit, paths }), ..given }
+}
+
+fn requested(given: LandingMember, request: &str) -> LandingMember {
+    LandingMember { request: Some(request.to_string()), ..given }
 }
 
 fn gitio() -> LandingMember {
@@ -120,8 +125,37 @@ fn decode_landing_state_reads_both_forms_and_refuses_a_batch_without_a_member_or
             "{\"origin_at_start\":\"1111111111111111111111111111111111111111\",\"landings\":[{\"change_id\":\"klmnopqrstuvwxyzklmnopqrstuvwxyz\",\"zone\":\"land\",\"squash\":\"2222222222222222222222222222222222222222\",\"integration\":\"3333333333333333333333333333333333333333\",\"resolution\":\"7777777777777777777777777777777777777777\"}]}\n",
             Err("expected ,\"resolved\": at byte 300".to_string()),
         ),
+        (
+            "the one-landing form of a request squash",
+            "{\"change_id\":\"klmnopqrstuvwxyzklmnopqrstuvwxyz\",\"zone\":\"land\",\"request\":\"docs-fix\",\"squash\":\"2222222222222222222222222222222222222222\",\"origin_at_start\":\"1111111111111111111111111111111111111111\",\"integration\":\"3333333333333333333333333333333333333333\"}\n",
+            state(vec![], requested(zone("land"), "docs-fix"), None),
+        ),
+        (
+            "the batch form, the newest member a request squash",
+            "{\"origin_at_start\":\"1111111111111111111111111111111111111111\",\"landings\":[{\"change_id\":\"zyxwvutsrqponmlkzyxwvutsrqponmlk\",\"zone\":\"gitio\",\"squash\":\"4444444444444444444444444444444444444444\",\"integration\":\"5555555555555555555555555555555555555555\"},{\"change_id\":\"klmnopqrstuvwxyzklmnopqrstuvwxyz\",\"zone\":\"land\",\"request\":\"docs-fix\",\"squash\":\"2222222222222222222222222222222222222222\",\"integration\":\"3333333333333333333333333333333333333333\"}]}\n",
+            state(vec![gitio()], requested(zone("land"), "docs-fix"), None),
+        ),
     ];
     for (name, text, expected) in rows {
         assert_eq!(decode_landing_state(text), expected, "{name}");
+    }
+}
+
+#[test]
+fn decode_landing_state_reads_back_what_encode_landing_state_writes() {
+    let request = |given| requested(given, "a\"b/docs");
+    let resolution = |given| resolved(given, &["src/a.rs"]);
+    let pending = Some("6666666666666666666666666666666666666666");
+    let rows = [
+        ("one landing, plain", vec![], zone("land"), None),
+        ("one landing, a request", vec![], request(zone("land")), None),
+        ("one landing, a request on a resolution, pending", vec![], resolution(request(zone("land"))), pending),
+        ("batch, the earlier a request", vec![request(gitio())], zone("land"), None),
+        ("batch, both requests", vec![request(gitio())], request(zone("land")), pending),
+        ("batch, a request on a resolution", vec![gitio()], resolution(request(zone("land"))), None),
+    ];
+    for (name, earlier, newest, pending) in rows {
+        let given = state(earlier, newest, pending).unwrap();
+        assert_eq!(decode_landing_state(&encode_landing_state(&given)), Ok(given), "{name}");
     }
 }

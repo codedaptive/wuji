@@ -32,7 +32,7 @@ pub fn would_merge_with_settling(
     let mut tip = read_tip(git, &format!("refs/heads/{}", refs.integration_branch)).map_err(LandError::Squash)?;
     let mut settled = Vec::new();
     for (step, sq) in std::iter::once(squash).chain(with).enumerate() {
-        let (target, _zone) = landing_target_for(git, &tip, sq, receipts)?;
+        let (target, _zone, _request) = landing_target_for(git, &tip, sq, receipts)?;
         extend_settled(&mut settled, target.settled);
         match would_merge_step(step + 1, &sq.commit, target.answer) {
             ControlFlow::Continue(next) => tip = next,

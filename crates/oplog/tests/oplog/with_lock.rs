@@ -248,7 +248,7 @@ fn refused_take_names_its_own_guards_then_those_the_refused_oplog_take_removed()
     put(&oplog_lock, &stale);
     put(&oplog_guard_path, &oplog_guard);
     let _clear = ClearImmutable(oplog_lock.clone());
-    assert!(std::process::Command::new("chflags").arg("uchg").arg(&oplog_lock).status().unwrap().success());
+    assert!(std::process::Command::new("/usr/bin/chflags").arg("uchg").arg(&oplog_lock).status().unwrap().success());
     let before = refs(&f);
     let ran = Cell::new(false);
     let error = with_lock(&f.git, &f.common, &LockName::Land, "guard-loser", &probe, || {

@@ -56,16 +56,31 @@
   `--save-refuse-none` empties it (refused with `--save-refuse`, exit 2, naming both, as `--require-none` is).
 - `receipts` (ADR 0057) names files a tool rewrites and proves again after every move, such as check receipts:
   path patterns read as `save_refuse`'s are. A conflict on a path they match settles to the onto side in every
-  merge Wuji makes (SPEC-join WO-join-1 "Receipts"). Unset, or set empty, no path settles. `--receipts <pattern>`
+  merge Wuji makes (SPEC-join WO-join-1 "Receipts"). Every folder move a verb makes passes the same matcher, so an
+  untracked file in the way on a path they match is overwritten by the incoming version (SPEC-gitio "An untracked
+  receipt in the way is overwritten", ADR 0089). That covers save, join, resolve, release, keep, restore, undo,
+  the zone folder's move and the integration folder's move, each through folders move_folder_with_receipts or gitio
+  folder_move_with_receipts; the forms without receipts go once no caller is left.
+  Unset, or set empty, no path settles and no untracked file is overwritten. `--receipts <pattern>`
   (repeatable, in order) sets it; a repeat of init without it leaves the list as it is. `--receipts-none` empties
   it (refused with `--receipts`, exit 2, naming both, as `--save-refuse-none` is). The key is written only when
   set, and an absent key reads as unset.
 - `moot` (ADR 0087) turns the MOOT-aware mode on for this repository ("The MOOT-aware mode", below). `--moot` writes
   `moot: true` and `--moot-off` writes `moot: false`; given together they are refused, exit 2, naming both; a repeat
   of init with neither leaves the key as it is. The key is written only when set, and an absent key reads as false.
+  So `--moot-off` over a config with no `moot` key is not a different value: it writes `moot: false` with no
+  `--replace` and answers exit 0, outcome `written`, init's word for a write. `--moot` over `moot: false`, or `--moot-off` over
+  `moot: true`, is a different value, refused unless `--replace`, as every other key is.
 - `ccwuji init --origin <branch> --integration <branch> --remote <name> ...`: writes it; repeat with the same
   values changes nothing; different values are refused unless `--replace`. Missing config: every other verb
   refuses with next step `ccwuji init`.
+- init reads core.hooksPath's scope as `ccwuji guard install` does (SPEC-land 06, ADR 0094). When install would
+  refuse it as Shared, init still writes the config and exits 0, but adds one line before its next:
+  `core.hooksPath is set in the <scope> git config (<origin>), shared with other repositories: ccwuji guard
+  install will refuse it; ccwuji guard status says how to give this repository its own`. JSON `shared_hooks`
+  {hooks_path, scope, origin}, null otherwise. init's next is unchanged. A relative value adds no line (install
+  refuses it in its own words), and a git failure reading the scope adds no line either: init still exits 0, since
+  the line only warns.
 - init's other flags mirror the config keys: repeatable `--zone <zone>=[<path>[,<path>...]]`, `--root-file`,
   `--build-dir`, `--formatter <word>`, `--cap-bytes`, `--floor-bytes`, `--formatter-timeout`. An unset value
   takes folders' or snapshot's default.
@@ -87,7 +102,11 @@
   there, one that did not start, or one that did not answer in time. The text says git could not be run, and that
   Wuji runs only the first `git` on an absolute PATH entry: none was there, or it did not start or did not answer
   in time. next: put a working git 2.46 or newer first among PATH's absolute entries, then run `ccwuji <verb>` again
-  (ADR 0016, ADR 0017).
+  (ADR 0016, ADR 0017). When gitio gives a reason (`GitError::unavailable_reason()`, SPEC-gitio "Why git could not
+  be run", ADR 0095: a git found that would not start), the line ends "; the cause: <reason>", for example `; the
+  cause: git could not be started: /usr/bin/git in /work/repo: Resource temporarily unavailable (os error 35)
+  (tried 3 times)`. So a refused start (too many processes or open files, a folder git may not enter) is told
+  from a missing git. cli asks gitio for the reason and never reads the text. The next step is unchanged.
 - A git killed by a signal from outside while the check runs (gitio's failed GitError with no exit code, its stderr
   ending `git <args> was stopped by signal <n>`, ADR 0082) is a floor refusal too, exit 3. The check asks gitio's
   `GitError::is_killed_by_signal()` (SPEC-gitio), as it asks `is_unavailable()` above, and never reads the text
@@ -145,11 +164,66 @@
   and the report's other lines name paths as they are.
 - `--json`: one object {verb, ok, outcome, next, ...} with full commit ids and change IDs; nothing else on stdout.
 - A refusal says why, who owns the thing, and what to do (`next:`), in both forms.
+- **The owner a refusal names** (as built in cli 0.9.4, and ADR 0091 for an own folder):
+  - `this request`: a refusal about the request's own work or record, such as absorb's, join resolve's, and a
+    request not joined.
+  - `this request's folder`: a move refused because files in the folder are in the way (join's, resolve's and
+    keep's MoveRefused). The fix is in the folder's files, so the folder is named.
+  - For the folders refusals: `the zone's coordinator` for a missing zone branch or a zone's standing folder;
+    `whoever runs this machine` for disk under the floor; `the agent working in <path>` for a branch checked out
+    in another folder; none for every other variant. NotAFolder is below.
+- **A folder that is not a Wuji folder** (ADR 0091). NotAFolder means the path has no worktree, no Wuji record or
+  no branch, or its HEAD is on another branch. What the refusal says depends on whose folder it is:
+  - **The verb's own folder.** That is the request or attempt folder an agent verb runs in, the folder a folder
+    verb acts on (remove, keep, drop, release), or a folder join, resolve or undo moves. The why is `<path> is not
+    a Wuji folder: <reason>`, the owner is `this request`, and the next is `ask the zone coordinator for a new
+    request folder`. No ccwuji verb can act on a folder with no Wuji record. `ccwuji folder remove --drop` meets
+    the same refusal, so a next that names it would send the reader back to the same refusal.
+  - **A path in the way of a verb that makes a folder.** The why and next stay as they are (`is in the way`,
+    next: choose another path), and the owner is `whoever put <path> there`.
+  - **Settled with cli as it built this:**
+    - `ccwuji restore` moving request folders back: each is its own folder. Its other move errors take the owners
+      join's do: MoveRefused and BranchElsewhere (the request branch at neither end of the move, since another
+      op moved it) `this request's folder`, the rest none. restore only moves folders, so it never meets
+      BranchCheckedOut, which only a verb that makes a folder can.
+    - `ccwuji folder widen` and `ccwuji folder narrow`: a path whose record is a request or attempt folder is its
+      own (a harness verb has no current folder, so the record's kind decides). Any other path is named the same
+      way (`<path> is not a Wuji folder: <reason>`), with owner `whoever gave the path` and next `give ccwuji folder
+      <verb> a folder Wuji made`. Neither makes a folder, so `is in the way` is never their words.
+    - A zone folder's own NotAFolder: why `<path> is not a Wuji folder: <reason>`, owner `the zone's coordinator`,
+      next `ask the zone coordinator to make the zone folder again`. It applies where the record was read as a zone
+      folder's and is gone under the lock: widen, narrow, and a zone resolve's widen of its zone folder. When no
+      record is found at read time, no kind is known, and widen and narrow use the words for any other path above.
+    - An agent verb in a folder with no record keeps the words below, even if it was once a zone folder. `ccwuji
+      need`, which runs only in request folders, names `this request`.
+    - `ccwuji folder refresh` can make a zone folder at its path, so a path in its way keeps `is in the way`.
+    - An agent verb run in a folder with no Wuji record at all (a plain worktree or clone): no request exists
+      there, so the owner is `the harness that makes Wuji folders`; the why and the next are the own folder's.
+    - An own-folder NotAFolder is always a refusal, exit 3, with the own next, wherever it is met. That includes a
+      record rewrite, where it used to be an exit 5 failure whose next was a repeat. A repeat cannot bring back a
+      missing record.
 - A commit hook's refusal (gitio's `HookedCommitRefusal`: save, the save `ccwuji join` makes, squash, commit-files) is
   exit 3. The text names the hook, its exit code and what did not move, then gives one `output: <line>` per line the
   hook wrote. `--json` adds `hook` (`pre-commit` or `commit-msg`), `code` (the hook's exit code, or 128 plus the
   signal that killed it: always a number) and `output` (its stdout then its stderr as one text, as gitio gives them).
-  The owner is whoever maintains that hook; next: fix what it reports, then run the verb again.
+  The owner is whoever maintains that hook; next: `fix what it reports, then <the repeat>`.
+  - **The repeat** in this next and the signing one below is the command line that runs the verb again as
+    written: the verb's own repeat, as it already words it in its other refusals, with its subcommand and the
+    flags it needs (`ccwuji folder keep <k>`, `ccwuji resolve --actor <name>` in a zone folder, `ccwuji after-publish
+    --move ... --actor <name>`, `ccwuji squash <zone> --fix <request>`, `ccwuji save "<sentence>"`), each value
+    through the quoting rule. A bare `ccwuji <verb>` that cannot run is never given.
+- **A commit that could not be signed** (ADR 0093; gitio SigningFailed, SPEC-gitio "Signed commits"): every verb
+  that writes a commit answers it alike: exit 5, outcome `signing-failed`, nothing committed and no ref moved by
+  that step. The first line is `the commit could not be signed: commit.gpgSign is on in this repository's git
+  config`, then one `output: <line>` per line the signer wrote. The owner is `whoever holds the signing key`.
+  The next is `make the signing key available to git without a prompt (unlock it in gpg-agent or ssh-agent), then
+  <the repeat>` (above). A repeat is safe, as every verb's is.
+  JSON adds `output`, the signer's text, as the hook refusal has it.
+  - What a step before the signing moved (save's snapshot, a pending folder move finished, after-publish's zones
+    already moved before this one) keeps its line first, then the signing lines, as a hook refusal after them is
+    answered.
+  - No commit of that step is referenced: no ref moves to it. A replay that signed some commits before one failed
+    leaves those in the store, unreferenced, and git's gc takes them. cli prints no line for them.
 - One exception: `ccwuji guard-hook` allows silently (exit 0, nothing on stdout or stderr, also with `--json`);
   it prints only a refusal or a failure.
 
@@ -164,19 +238,21 @@
 | 5 | failure: git or the disk failed; repeat is safe. Nothing half-done is left, except that git failing inside the op log may leave an op's intent open, which the repeat's recover finishes or rolls back (SPEC-oplog) |
 
 ## Operation key
-- `--key` is passed to oplog as the op key. Without it the cli derives one from the verb, the folder and the
-  values it is about to move (ref, old, new), so a plain repeat of the same command is the same operation.
-  Its form is `<verb>-<16 hex of FNV-1a 64>` over those values.
-- save is the exception: its key (given or derived) names the lock holder and is reported, and is not passed
-  to oplog. oplog finds a repeat by key alone, so a key per folder would make every later save answer already-done
-  with its work unsaved; save is repeat-safe (a folder equal to HEAD writes nothing).
-- The landing verbs (06: squash, land, back-out, publish, publish-hotfix, after-publish, bisect, backup,
-  restore-backup) and
-  `ccwuji guard install` are exceptions too, as save is: land's calls take no key and draw their own op
-  id, so the key names the lock holder and is reported only. Repeat safety is land's own, never the key: squash
-  Same, land Landed, back-out NothingToBackOut, publish by its push intent, after-publish Current for a
-  zone already on origin, guard install by its installed check. The read-only verbs (would-merge, rereview,
-  guard status, guard-hook) write no op.
+As built in 0.9.4 (ADR 0092 records the change from the earlier text):
+- `--key` names the lock's holder in every verb that takes a lock. Without it the cli
+  derives one from the verb, the folder and the values it is about to move (ref, old, new), of the form
+  `<verb>-<16 hex of FNV-1a 64>` over those values.
+- Two verbs also record it as the op's key, where `ccwuji log --key` finds it: `ccwuji restore`, and
+  `ccwuji commit-files` in a zone folder (its zone commit op). For restore, the key is also its repeat safety: a
+  done record with the key gives the moves of a repeat.
+- Every other verb's ops carry keys built by the crate that writes them (folders, join, snapshot, land, evidence),
+  and one verb may write several ops. undo's op key is `undo:<op id>`, its repeat safety. need writes no op.
+- Repeat safety is never `--key`'s, except restore's: save is repeat-safe because a folder equal to HEAD writes
+  nothing; squash answers Same, land Landed, back-out NothingToBackOut, publish by its push intent, after-publish
+  Current for a zone already on origin, guard install by its installed check. The read-only verbs (would-merge,
+  rereview, guard status, guard-hook) write no op.
+- Help says no more than this: a usage line shows `[--key <operation key>]`, and nothing says the key is recorded
+  by any verb but these two.
 
 ## The tokens-saved record (WO-cli-savings-session)
 - A verb that replaces git output an agent would otherwise read appends one line to `savings.jsonl`, counted against
@@ -186,14 +262,33 @@
   the XDG Base Directory spec says, and `$HOME/.local/state/ccwuji/` and `$HOME/.config/ccwuji/` are used. `$HOME`
   here is the home folder of SPEC-platforms: `USERPROFILE` on Windows (ADR 0030). The files the record kept under
   `mortar/` before the rename are neither read nor moved.
-- Each line carries `session`, the value of `CODETEAM_SESSION`. With `CODETEAM_SESSION` unset or empty, no line is
-  written. codeteam-jj's deck totals only lines whose `session` matches.
+- **Always recorded** (ADR 0090). Every answer that carries savings appends its line, whatever the switch below
+  says, plain or `--json`, with `CODETEAM_SESSION` set or not. Bob: "The tool always records its tokens-saved
+  estimates on the machine, whatever the setting." A line that cannot be written is dropped with no line printed
+  and no change of exit, as before.
+- Each line is `{"time", "repo", "folder", "verb", "output_tokens", "baseline_tokens", "session"}`, in that order:
+  - `time`: UTC, RFC 3339, to the second.
+  - `repo`: the repository's common git dir, as the MOOT-aware record's is, or null outside a repository.
+  - `folder`: the folder the verb ran in.
+  - `session`: `CODETEAM_SESSION` when set and not empty, else null. codeteam-jj's deck totals only lines whose
+    `session` matches.
+  - Lines written before `repo` was recorded have no `repo` key and are read as `repo` null.
 - Gortex's per-file caps (each file once per session, at most 8 per call) do not apply: the count has no files.
-- The line an answer opens with (ADR 0031) gives the number only: `[ccwuji] tokens saved ≈ <N> (<P>%), estimate`.
-  It never asks or tells the agent to say, sum or report anything; what an agent says in its reply is its harness's
-  business. The baseline and the output count stay in `--json`'s `savings` object and in `ccwuji help <verb>`
-  ("tokens saved is counted against: ..."). The switch stays: `{"savings_line": false}` in the user config file
-  above turns the line off; `--json` keeps `savings`.
+- **The line is off by default** (ADR 0090). Bob: "Off by default. It prints only when switched on: a setting in
+  the tool's own config, or a public environment variable named for the tool". The first of these that answers
+  decides whether a plain answer prints its line:
+  1. `CCWUJI_TOKENS_SAVED` for the run: `1` on, `0` off; any other value, or none, does not answer.
+  2. `savings_line` in the user config file above: `true` on, `false` off. The file is read as now: a missing
+     file, no such key, a value that is not a boolean, or text that does not parse does not answer.
+  3. `CODETEAM_SESSION` set and not empty: on. So nothing changes for codeteam's teams.
+  4. Otherwise: off.
+- **The line** (ADR 0031) gives the number only: `[ccwuji] tokens saved ≈ <N> (<P>%), estimate`. Bob: "Remove
+  every instruction to the agent". It never asks or tells the agent to say, sum or report anything; what an
+  agent says in its reply is its harness's business.
+- **What the switch does not change.** It decides only whether the line is printed. `--json` always carries the
+  `savings` object, and `ccwuji help <verb>` always says what it is counted against ("tokens saved is counted
+  against: ...").
+- **The report** is in `ccwuji stats` (SPEC-cli 05, ADR 0090).
 
 ## The MOOT-aware mode (ADR 0087)
 Bob: "all the tools should become moot aware mode that can log agentic trends and states into moot". In this mode
@@ -202,12 +297,13 @@ refusals whose trend tells the team where its work keeps running into trouble.
 - **Off unless asked.** On when the config's `moot` is true (`ccwuji init --moot`), or when `CCWUJI_MOOT` is `1` for
   the run. `CCWUJI_MOOT=0` turns it off for the run whatever the config says; any other value, or none, leaves the
   config's answer. With the mode off, or with no `mootx01` found, Wuji runs exactly as it does without this section:
-  no process, no file, no line.
+  no process started, no file written, no line printed. cli still reads the repository's config to learn the
+  switch, as every verb reads it, unless `CCWUJI_MOOT` is `1` or `0`; then the config is not read for it.
 - **What it logs.** After a verb has written its answer, cli builds at most one record from that answer, when the
   answer carries one or more of these events; any other answer (a status, a save, a join that joined, a landing that
   landed) sends nothing:
   - `conflict`: a join or a resolve that answers exit 1;
-  - `pause`: an after-publish or an after-hotfix that paused a zone's replay in its zone folder (ADR 0079);
+  - `pause`: an after-publish, or after-publish in hotfix mode (06), that paused a zone's replay in its zone folder (ADR 0079);
   - `resolved`: a resolve that finished a join's rebase or a zone's replay;
   - `collision`: an overlap answer that names at least one pair of open requests changing the same paths;
   - `recovery`: a verb whose start-up recover (oplog recover, under the verb's lock) closed one or more intents a
@@ -223,7 +319,7 @@ refusals whose trend tells the team where its work keeps running into trouble.
   (for `recovery`, each closed intent as {`op`, `closed`}: its op id and `done` or `rolled-back`; else empty) and
   `session` (`CODETEAM_SESSION` when set and not empty, else null). Commit and change ids are full, as in `--json`.
 - **How it reaches MOOT: MOOT's own command line.** cli finds `mootx01` on an absolute PATH entry, as it finds git
-  (SPEC-gitio), and starts `mootx01 query write_journal -- --content <record> --tags ccwuji,ccwuji-<kind>...` (one
+  (SPEC-gitio): on Windows as `mootx01.exe` only, never through PATHEXT, and starts `mootx01 query write_journal -- --content <record> --tags ccwuji,ccwuji-<kind>...` (one
   tag for each kind), with no shell, its stdin, stdout and stderr null, in a process group of its own (on Windows
   detached, in a new process group), and never waits for it or reads its answer. At most one process per answer. No
   `mootx01` found: nothing is started. A start that fails is dropped with no line and no change of exit.

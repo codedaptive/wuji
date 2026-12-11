@@ -22,6 +22,8 @@ fn state() -> GuardState {
         hooks_dir: PathBuf::from("/r/.git/hooks"),
         reference_transaction: HookState::Wuji,
         pre_push: HookState::Wuji,
+        shared: None,
+        relative: None,
     }
 }
 

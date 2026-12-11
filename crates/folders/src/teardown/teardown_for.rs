@@ -1,6 +1,6 @@
 //! teardown_for: the Teardown for one listed worktree, from its presence.
 //! No unit test: it reads the record and the filesystem. Covered by the removal, sweep and attempts ZITs in
-//! tests/folders/.
+//! tests/folders/, and the remove_every ZITs in tests/folders/remove_every.rs.
 
 use gitio::{Git, Worktree};
 

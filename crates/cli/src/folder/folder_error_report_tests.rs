@@ -1,5 +1,6 @@
-//! folder_error_report: a failure folder_refusal answers keeps folder_refusal's next, not failure_report's; a held op
-//! log lock is busy naming its holder.
+//! folder_error_report: a refusal carries folder_error_owner's owner; NotAFolder's why, next and owner follow
+//! whether the folder is the sub-verb's own; a failure folder_refusal answers keeps
+//! folder_refusal's next, not failure_report's; a held op log lock is busy naming its holder.
 
 use std::path::PathBuf;
 
@@ -8,6 +9,68 @@ use oplog::{LockError, LockRecord, OplogError};
 
 use super::folder_error_report;
 use crate::report::{ExitCode, OutValue, Report};
+
+#[test]
+fn a_refusal_carries_folder_error_owners_owner() {
+    let rows = [
+        ("zone", FolderError::ZoneBranchMissing { branch: "zone/cli".to_string() }, "the zone's coordinator"),
+        (
+            "remove",
+            FolderError::NotAFolder { path: PathBuf::from("/w/x"), reason: "git lists no worktree there".to_string() },
+            "this request",
+        ),
+        (
+            "keep",
+            FolderError::NotAFolder { path: PathBuf::from("/w/x"), reason: "git lists no worktree there".to_string() },
+            "this request",
+        ),
+        (
+            "zone",
+            FolderError::NotAFolder { path: PathBuf::from("/w/x"), reason: "a file is there".to_string() },
+            "whoever put /w/x there",
+        ),
+    ];
+    for (sub, error, owner) in rows {
+        assert_eq!(folder_error_report(sub, &error).owner.as_deref(), Some(owner), "{error:?}");
+    }
+}
+
+/// NotAFolder on the verb's own folder (release) asks for a new request folder; on the path folder zone is making a
+/// folder at, something is in the way, so it keeps the in-the-way words: the path and whoever put it there.
+#[test]
+fn not_a_folder_reports_by_whose_folder_it_is() {
+    let rows = [
+        (
+            "release",
+            "/w/fix-1 is not a Wuji folder: its HEAD names no branch",
+            "this request",
+            "ask the zone coordinator for a new request folder",
+        ),
+        (
+            "zone",
+            "/w/fix-1 is in the way and is not a Wuji folder: its HEAD names no branch",
+            "whoever put /w/fix-1 there",
+            "choose another path, or move what is at that path out of the way, then repeat",
+        ),
+    ];
+    for (sub, why, owner, next) in rows {
+        let error =
+            FolderError::NotAFolder { path: PathBuf::from("/w/fix-1"), reason: "its HEAD names no branch".to_string() };
+        assert_eq!(
+            folder_error_report(sub, &error),
+            Report {
+                verb: "folder".to_string(),
+                exit: ExitCode::Refused,
+                outcome: "refused".to_string(),
+                lines: vec![why.to_string()],
+                owner: Some(owner.to_string()),
+                next: next.to_string(),
+                fields: Vec::new(),
+            },
+            "{sub}"
+        );
+    }
+}
 
 #[test]
 fn a_failure_keeps_folder_refusals_next() {
@@ -67,4 +130,16 @@ fn a_held_op_log_lock_is_busy_naming_its_holder() {
         ]
     );
     assert!(!format!("{report:?}").contains(&shown), "{report:?}");
+}
+
+#[test]
+fn a_commit_that_could_not_be_signed_is_signing_failed() {
+    let signing = gitio::GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key");
+    let report = folder_error_report("zone", &FolderError::Git(signing));
+    assert_eq!(report.outcome, "signing-failed");
+    assert_eq!(
+        report.next,
+        "make the signing key available to git without a prompt (unlock it in gpg-agent or ssh-agent), then \
+         \u{FDD3}"
+    );
 }

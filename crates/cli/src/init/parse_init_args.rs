@@ -5,12 +5,13 @@ use std::collections::BTreeMap;
 use folders::{DEFAULT_BUILD_DIR, DEFAULT_FLOOR_BYTES};
 use snapshot::DEFAULT_SIZE_CAP;
 
-use super::{read_list_flag, read_once_flag, read_rule_flag, InitOptions, InitRead};
+use super::{read_list_flag, read_moot_flag, read_once_flag, read_rule_flag, InitOptions, InitRead};
 use land::{EvidenceRule, HotfixRule};
 
 use crate::config::{Config, FormatterConfig};
 
-/// Reads `rest` word by word; each word is offered to read_rule_flag, then read_once_flag, then read_list_flag, and
+/// Reads `rest` word by word; each word is offered to read_rule_flag, then read_moot_flag, then read_once_flag, then
+/// read_list_flag, and
 /// one that none of them reads is refused with "unknown init argument <word>". read_rule_flag reads the eight rule
 /// flags: --require-land, --require-publish and --require-hotfix repeat, --require-none at most once and never with
 /// them; with none of the four the config has no evidence rule, and --require-none sets all three lists empty.
@@ -18,7 +19,9 @@ use crate::config::{Config, FormatterConfig};
 /// evidence rule (SPEC-land 11), and none of them leaves no hotfix list. --save-refuse repeats,
 /// --save-refuse-none at most once and never with it; with neither, save_refuse is None (no list set), and
 /// --save-refuse-none sets it empty. --receipts and --receipts-none pair the same way, except that with neither,
-/// receipts is None meaning "not given": run_init then keeps the stored list. read_once_flag reads the six
+/// receipts is None meaning "not given": run_init then keeps the stored list. read_moot_flag reads --moot (moot
+/// Some(true)) and --moot-off (Some(false)), each at most once and never together; with neither, moot is None
+/// meaning "not given": run_init then keeps the stored key. read_once_flag reads the six
 /// once-valued flags: --origin, --integration and
 /// --remote are required; --cap-bytes (default DEFAULT_SIZE_CAP), --floor-bytes (default DEFAULT_FLOOR_BYTES) and
 /// --formatter-timeout are whole numbers, and --formatter-timeout comes with --formatter and only with it.
@@ -30,6 +33,7 @@ pub fn parse_init_args(rest: &[String]) -> Result<InitOptions, String> {
     let mut words = rest.iter();
     while let Some(flag) = words.next() {
         if read_rule_flag(flag, &mut words, &mut read.lists, &mut read.nones)?
+            || read_moot_flag(flag, &mut read.moot)?
             || read_once_flag(flag, &mut words, &mut read.once)?
             || read_list_flag(flag, &mut words, &mut read)?
         {
@@ -46,6 +50,7 @@ fn finish(mut read: InitRead) -> Result<InitOptions, String> {
     let cap_bytes = number(&read.once, "--cap-bytes")?.unwrap_or(DEFAULT_SIZE_CAP);
     let floor_bytes = number(&read.once, "--floor-bytes")?.unwrap_or(DEFAULT_FLOOR_BYTES);
     let (evidence, hotfix, save_refuse, receipts) = rules(&mut read)?;
+    let moot = moot(&read)?;
     let formatter = match (read.formatter.is_empty(), number(&read.once, "--formatter-timeout")?) {
         (true, None) => None,
         (true, Some(_)) => return Err("--formatter-timeout needs --formatter".to_string()),
@@ -69,6 +74,7 @@ fn finish(mut read: InitRead) -> Result<InitOptions, String> {
         hotfix,
         save_refuse,
         receipts,
+        moot,
     };
     Ok(InitOptions { config, replace: read.replace })
 }
@@ -92,6 +98,14 @@ fn rules(read: &mut InitRead) -> Result<Rules, String> {
     };
     let hotfix = (none || !names.is_empty()).then_some(HotfixRule { names });
     Ok((evidence, hotfix, patterns(read, "--save-refuse")?, patterns(read, "--receipts")?))
+}
+
+/// The moot key: Some(true) for --moot, Some(false) for --moot-off, None for neither, refused for both.
+fn moot(read: &InitRead) -> Result<Option<bool>, String> {
+    match (read.moot.contains("--moot"), read.moot.contains("--moot-off")) {
+        (true, true) => Err("--moot-off is refused with --moot".to_string()),
+        (on, off) => Ok((on || off).then_some(on)),
+    }
 }
 
 /// The patterns of `flag` in order; None when neither it nor `<flag>-none` was given, empty for `<flag>-none` alone,

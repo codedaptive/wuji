@@ -28,7 +28,8 @@
 //! crates/cli/tests/land_runs/land_flow/evidence_publish.rs covers the evidence answers on both forms: no-evidence-rule
 //! and evidence-missing with nothing pushed and `pushed` false, published once recorded with the evidence refs on the
 //! remote, and origin-unevidenced (push on) with the local origin unmoved; land_flow/no_evidence_required.rs the "no
-//! evidence required" line.
+//! evidence required" line; land_flow/no_integration.rs a missing integration branch refused (exit 3) with nothing
+//! moved.
 //! Integration tests to write (not written here): without a config, exit 2, next ccwuji init (land_flow/landing.rs
 //! covers it for land and would-merge only); the PublishError texts through a real remote (PushRefused by a
 //! remote hook, RemoteMissing, a PushIntent already done).
@@ -85,8 +86,9 @@ fn locked_publish(context: &ShellContext, config: &Config, cwd: &Path) -> Report
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
     let repeat = if words.push { REPEAT } else { REPEAT_NO_PUSH };
     locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
-        let finished = finish_stopped_move(&git, &common, VERB, &config.integration_branch, &context.actor, repeat)?;
-        publish_batch(&git, &refs, &context.actor, words, repeat, config.evidence.as_ref())
+        let integration = &config.integration_branch;
+        let finished = finish_stopped_move(&git, config, &common, VERB, integration, &context.actor, repeat)?;
+        publish_batch(&git, &refs, &context.actor, words, repeat, config)
             .map(|report| note_finished_move(report, finished.as_ref()))
             .map_err(|report| note_finished_move(report, finished.as_ref()))
     })

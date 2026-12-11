@@ -12,16 +12,23 @@ use gitio::Git;
 use oplog::read_op_log;
 
 use super::{bring_or_leave, zone_folder_on_branch, FollowedFolder, ZoneFolderOutcome};
+use crate::config::Config;
 
 /// None when no live folder is on the zone branch, or the folder on it is gone (bring_or_leave's NoFolder).
-/// Some(Err) when git cannot list the worktrees, so no folder can be named. Otherwise bring_or_leave's answer, which
-/// reads the op log only for a folder not on a partner merge (an op log that cannot be read is the folder's Failed).
-pub fn follow_zone_folder(git: &Git, common: &Path, zone: &str) -> Option<Result<FollowedFolder, String>> {
+/// Some(Err) when git cannot list the worktrees, so no folder can be named. Otherwise bring_or_leave's answer with
+/// `config`, which reads the op log only for a folder not on a partner merge (an op log that cannot be read is the
+/// folder's Failed).
+pub fn follow_zone_folder(
+    git: &Git,
+    config: &Config,
+    common: &Path,
+    zone: &str,
+) -> Option<Result<FollowedFolder, String>> {
     let Ok(worktrees) = git.worktree_list() else {
         return Some(Err("git could not list the repository's worktrees".to_string()));
     };
     let folder = zone_folder_on_branch(&worktrees, zone)?;
-    match bring_or_leave(git, || read_op_log(common).ok().map(|log| log.records), zone, &folder) {
+    match bring_or_leave(git, config, || read_op_log(common).ok().map(|log| log.records), zone, &folder) {
         FollowedFolder::Brought(ZoneFolderOutcome::NoFolder) => None,
         followed => Some(Ok(followed)),
     }

@@ -1,5 +1,6 @@
 //! SPEC-oplog, "The rename's move": cli::main_entry/run_join -> join::join_on_base_with_settling,
-//! folders::read_recorded_base/move_folder and snapshot saving; then land::squash_with_commit_hooks_settling,
+//! folders::read_recorded_base/move_folder_with_receipts and snapshot saving; then
+//! land::squash_with_commit_hooks_settling,
 //! land::{land_batch_checked_settling, publish_with_push_judged_recorded, guard_decide_with_packs} through the built
 //! ccwuji and actual Git hooks, with the operator's explicit empty evidence rule set after the legacy migration.
 //! The legacy wire data is written directly, not obtained from today's constructors/encoders: mr 0.3.0,

@@ -12,7 +12,7 @@
      join` (01), where `<request folder>` is the folder join ran in. Every form below refuses alike.
    - Joined (fast-forward of the zone): `next: wait for the zone's tests`. A repeat answers the same. The zone's
      folder follows the zone branch to the new tip (06 "Zone folders follow their branch", ADR 0057).
-   - Rebased (the zone had moved): the cli moves the folder (folders move_folder with join's old and new tips),
+   - Rebased (the zone had moved): the cli moves the folder (folders move_folder_with_receipts with join's old and new tips),
      prints that the unit tests must run again, `next: ccwuji join`.
    - Lock files (SPEC-join WO-join-5, ADR 0080). Any answer that rebased the request may list paths that kept the
      zone's version: a join, a set member's join, a resolve that completes, release_partners, and the cut with
@@ -62,12 +62,12 @@
    move (stalled while the index holds the old tip's tree or the op's folder_tree, never the new tip's). The verb
    that finds it rewrites the record's base as above, then takes no snapshot and moves nothing, so no verb repeats
    a finished move, which git could refuse over a file that appeared since (as built). An unmerged
-   index is not finished: move_folder answers it. A git failure reading the index or the new tip is a failure of
+   index is not finished: move_folder_with_receipts answers it. A git failure reading the index or the new tip is a failure of
    that verb (exit 5).
    A refused move's index, whichever verb ran the move:
    - A move with a folder_tree is the move after resolve's rebase (below), or a pending one whose op recorded a
-     folder_tree. move_folder's second try sets the index to that tree, which the branch never held. So when
-     move_folder refuses it for edits in the way (MoveRefused), the cli sets the index back to the old tip's tree
+     folder_tree. move_folder_with_receipts's second try sets the index to that tree, which the branch never held. So when
+     move_folder_with_receipts refuses it for edits in the way (MoveRefused), the cli sets the index back to the old tip's tree
      with gitio set_index, the files untouched. That holds whichever verb ran it: resolve's own move, or join,
      save, resolve, absorb, release or undo finishing a pending one. When that set_index fails, the answer keeps
      its exit and next and gains one last line, `its index could not be set back to <old>: <why>; it stands at the
@@ -76,13 +76,13 @@
      the old tip, with whatever the agent had staged, so a reset would only unstage that (ADR 0081).
    - Either way the next verb finishes the move, a resolve's from the op's folder_tree.
    An absorb's move (02, ADR 0049) is one more kind the detector knows: the last mover an `absorb` op, or an undo
-   of one. Either is finished by gitio set_index to the tip the op left the branch at, never by move_folder, since
+   of one. Either is finished by gitio set_index to the tip the op left the branch at, never by move_folder_with_receipts, since
    an absorb never touches the files; the record's base is not rewritten. It is finished only while the folder's
    index still holds the op's old tip's tree; any other index is left as it is, and `ccwuji save` sets it to HEAD's
    tree (SPEC-snapshot WO-snapshot-3). A stalled undo of an absorb gives next `ccwuji undo`, as any undo's stall
    does (02), and undo's already-undone answer finishes it.
    A keep's move (05 `folder keep`, ADR 0073) is one more kind: the last mover a `folder-keep` op, which moved the
-   request branch from its old tip to the kept attempt's tip. It is finished as a plain rebase's is, by move_folder
+   request branch from its old tip to the kept attempt's tip. It is finished as a plain rebase's is, by move_folder_with_receipts
    from that old tip to that new one, with no recorded folder tree, so git's two-tree move refuses rather than
    overwrite a file. The record's base is not rewritten: the kept commits sit on the request's old tip, whose base
    stands. status gives next `ccwuji save` for it (02), and save, join, resolve, absorb, release and undo each
@@ -97,8 +97,8 @@
 - Next run: markers remain: exit 1 naming each file with its marker lines, `next: fix the files, then ccwuji resolve`.
   Otherwise the cli takes a snapshot, passes its tree to join
   resolve, and reports as join does (Rebased, or Conflicted again on a later commit).
-- Rebased from a resolve carries `folder_tree`: the cli calls folders move_folder(old, new, saved = true
-  from the snapshot just taken, index_tree = folder_tree). After a kill, item 3's detector reads folder_tree from
+- Rebased from a resolve carries `folder_tree`: the cli calls folders move_folder_with_receipts(old, new, saved = true
+  from the snapshot just taken, index_tree = folder_tree, receipts = the config's, 01). After a kill, item 3's detector reads folder_tree from
   the join op's `values` and passes it the same way.
 - The move refused over an edit outside the resolved files (a path the zone changed): exit 3, the paths and the
   snapshot ref that holds them, `next: put those files back to the folder's version, then ccwuji join`.

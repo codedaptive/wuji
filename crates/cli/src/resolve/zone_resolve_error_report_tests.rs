@@ -57,6 +57,11 @@ fn zone_resolve_error_report_answers_each_arm_as_03_says() {
     let rows: Vec<Row> = vec![
         ("git", ZoneResolveError::Git(GitError::refusal(vec!["x".to_string()], "fatal")), ExitCode::Failure, "failed",
             COORDINATOR, REPEAT.to_string(), vec![]),
+        ("join, a commit that could not be signed",
+            ZoneResolveError::Join(JoinError::Git(GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key"))),
+            ExitCode::Failure, "signing-failed", Some("whoever holds the signing key"),
+            "make the signing key available to git without a prompt (unlock it in gpg-agent or ssh-agent), then \u{FDD3}".to_string(),
+            vec!["output: fake signer: no key"]),
         ("join, a merge commit", ZoneResolveError::Join(JoinError::MergeCommit(id(A))), ExitCode::Refused, "refused",
             COORDINATOR,
             "rewrite the request's commits as one-parent commits with author dates, then ccwuji join".to_string(), vec![]),

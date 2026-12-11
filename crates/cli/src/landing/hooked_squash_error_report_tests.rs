@@ -41,7 +41,7 @@ fn each_hooked_squash_error_has_its_report() {
                     "output: err",
                 ],
                 "whoever maintains the pre-commit hook",
-                "fix what the pre-commit hook reports, then ccwuji squash again",
+                "fix what the pre-commit hook reports, then \u{FDD3}",
                 vec![
                     ("hook".to_string(), OutValue::Text("pre-commit".to_string())),
                     ("code".to_string(), OutValue::Number(7)),

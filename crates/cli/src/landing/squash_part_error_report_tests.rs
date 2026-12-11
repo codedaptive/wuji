@@ -1,9 +1,6 @@
-//! squash_part_error_report: each SquashPartError arm's report, and each JoinError arm's, in the cli's words, each
-//! JoinError arm's with the line that nothing moved; none of land's, join's or gitio's texts.
-
 use std::path::PathBuf;
 
-use gitio::{GitError, HookedCommitRefusal, Oid};
+use gitio::{HookedCommitRefusal, Oid};
 use join::JoinError;
 use land::{HookedCommitSquashError, LandingStateError, SquashPartError};
 use oplog::{OpPhase, OpRecord, OpResult, RefMove};
@@ -55,7 +52,6 @@ fn report(exit: ExitCode, lines: &[&str], owner: Option<&str>, next: &str) -> Re
 
 #[test]
 fn each_squash_part_error_is_its_report() {
-    let oid = || Oid::parse(A).unwrap();
     let refusal = || {
         HookedCommitSquashError::Refused(HookedCommitRefusal {
             hook: "pre-commit",
@@ -63,11 +59,8 @@ fn each_squash_part_error_is_its_report() {
             output: "out\n".to_string(),
         })
     };
-    let join = |error: JoinError| SquashPartError::Join(error);
     let refused = |lines: &[&str], owner: &str, next: &str| report(ExitCode::Refused, lines, Some(owner), next);
     let failed = |lines: &[&str]| report(ExitCode::Failure, lines, None, "repeat the same command");
-    let one_parent = "rewrite the zone's commits as one-parent commits with author dates, then repeat the same command";
-    // Only the first two moves are named; a replay record after them never is.
     let op_failed = refused(
         &["op op-7 moved nothing: refs/wuji/squash/core or refs/heads/zone/core was not at its expected value"],
         "the squash ref and the zone branch",
@@ -90,72 +83,8 @@ fn each_squash_part_error_is_its_report() {
             failed(&["reading /r/.git/wuji/landing.json failed"]),
         ),
         (
-            "Join Git",
-            join(JoinError::Git(GitError::refusal(vec!["replay".to_string()], "fatal: gitio text"))),
-            failed(&["git failed while replaying a zone commit", "nothing moved"]),
-        ),
-        (
-            "Join OntoMissing",
-            join(JoinError::OntoMissing(oid())),
-            refused(
-                &[
-                    "commit 1111111111111111111111111111111111111111 does not exist here, so no zone commit can be \
-                     replayed onto it",
-                    "nothing moved",
-                ],
-                "the repository's objects",
-                "fetch or restore commit 1111111111111111111111111111111111111111, then repeat the same command",
-            ),
-        ),
-        (
-            "Join TipMissing",
-            join(JoinError::TipMissing("refs/heads/zone/core".to_string())),
-            refused(
-                &["refs/heads/zone/core does not exist, so it cannot be replayed", "nothing moved"],
-                "the repository's branches",
-                "create refs/heads/zone/core, then repeat the same command",
-            ),
-        ),
-        (
-            "Join MergeCommit",
-            join(JoinError::MergeCommit(oid())),
-            refused(
-                &[
-                    "zone commit 1111111111111111111111111111111111111111 is a merge, so replay cannot take it",
-                    "nothing moved",
-                ],
-                "the zone's history",
-                one_parent,
-            ),
-        ),
-        (
-            "Join RootCommit",
-            join(JoinError::RootCommit(oid())),
-            refused(
-                &[
-                    "zone commit 1111111111111111111111111111111111111111 has no parent, so replay cannot take it",
-                    "nothing moved",
-                ],
-                "the zone's history",
-                one_parent,
-            ),
-        ),
-        (
-            "Join EmptyAuthorDate",
-            join(JoinError::EmptyAuthorDate(oid())),
-            refused(
-                &[
-                    "zone commit 1111111111111111111111111111111111111111 has an empty author date, so replay cannot \
-                     take it",
-                    "nothing moved",
-                ],
-                "the zone's history",
-                one_parent,
-            ),
-        ),
-        (
             "Join TipNotReplayed",
-            join(JoinError::TipNotReplayed("refs/heads/zone/core".to_string())),
+            SquashPartError::Join(JoinError::TipNotReplayed("refs/heads/zone/core".to_string())),
             failed(&["git's replay gave no update for refs/heads/zone/core", "nothing moved"]),
         ),
         (

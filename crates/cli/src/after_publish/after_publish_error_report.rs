@@ -1,5 +1,6 @@
 //! land's after_publish_settling refusals and failures in the cli's own words: land's, join's and
-//! gitio's Display texts are never printed; only an error's refnames, zones and oids are. Every report carries
+//! gitio's Display texts are never printed; only an error's refnames, zones and oids are, and a signing failure's
+//! signer output (commit_signing_report). Every report carries
 //! SECOND: after_publish stops at a zone with the zones before it already moved.
 
 use join::JoinError;
@@ -9,7 +10,7 @@ use oplog::{OplogError, WUJI_SQUASH_OF_KEY};
 use super::after_publish_failure;
 use crate::landing::{land_error_report, landing_refusal, squash_error_report};
 use crate::lock::busy_lock_report;
-use crate::report::{next_word, Report};
+use crate::report::{commit_signing_report, next_word, Report};
 
 const VERB: &str = "after-publish";
 /// Every refusal's and failure's second line: after_publish stops at the zone it names, so the zones before it
@@ -19,11 +20,11 @@ const SECOND: &str = "any zone named before it was already moved; no zone folder
 const ONE_PARENT_NEXT: &str =
     "rewrite the zone's commits as one-parent commits with author dates, then repeat the same command";
 
-/// Git and Join's Git and TipNotReplayed are failures (exit 5) naming what failed, then SECOND; Squash and Land are
-/// worded as the landing verbs word them, Land with `integration_branch`, with SECOND added after their lines;
-/// every other arm is a refusal (exit 3) naming what stopped the zone, SECOND, its owner and a
-/// next step. A held, taken-over or contended op log lock in Land is busy_lock_report's, its line ending "this
-/// zone's move did not run" in place of "nothing ran", then SECOND: the lock is met only at the zone's one op, before
+/// Join's Git for a replayed commit git could not sign is commit_signing_report with SECOND as its moved line, first.
+/// Git, every other Join Git and TipNotReplayed are failures (exit 5) naming what failed, then SECOND; Squash and
+/// Land are worded as the landing verbs word them, Land with `integration_branch`, with SECOND added after their
+/// lines; every other arm is a refusal (exit 3) naming what stopped the zone, SECOND, its owner and a next step. A held, taken-over or contended op log lock in Land is busy_lock_report's, its line ending
+/// "this zone's move did not run" in place of "nothing ran", then SECOND: the lock is met only at the zone's one op, before
 /// which it moved no ref, while the zones before it already moved. Every other lock error in Land keeps
 /// lock_report's line, then SECOND. SquashOfNotInZone's next puts refs/heads/zone/<zone> into its ccwuji log and
 /// ccwuji restore as a fill-in word (report::next_word): one shell word printed, raw in --json.
@@ -69,7 +70,8 @@ pub fn after_publish_error_report(error: &AfterPublishError, integration_branch:
 fn join_error_report(error: &JoinError) -> Report {
     let history = |line: String| refused(line, "the zone's history", ONE_PARENT_NEXT.to_string());
     match error {
-        JoinError::Git(_) => failed("git failed while replaying a zone onto origin"),
+        JoinError::Git(error) => commit_signing_report(VERB, error, Some(SECOND))
+            .unwrap_or_else(|| failed("git failed while replaying a zone onto origin")),
         JoinError::OntoMissing(commit) => refused(
             format!("origin's commit {commit} does not exist here, so no zone can be replayed onto it"),
             "the repository's objects",

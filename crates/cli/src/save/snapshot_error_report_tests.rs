@@ -155,6 +155,14 @@ fn git_is_a_failure_in_the_clis_words() {
         snapshot_error_report(&SnapshotError::Git(git_error())),
         failed("git failed while snapshotting the folder")
     );
+    let signing = GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key");
+    let unsigned = snapshot_error_report(&SnapshotError::Git(signing));
+    assert_eq!(unsigned.outcome, "signing-failed");
+    assert_eq!(
+        unsigned.next,
+        "make the signing key available to git without a prompt (unlock it in gpg-agent or ssh-agent), then \
+         \u{FDD3}"
+    );
 }
 
 #[test]

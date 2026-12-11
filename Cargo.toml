@@ -6,15 +6,19 @@ resolver = "2"
 
 [workspace.dependencies]
 # Wuji step 2 (SPEC-gitio "Step 2: gitio asks ccvcslib"): only gitio uses it.
-ccvcslib = { git = "https://github.com/codedaptive/ccvcslib", tag = "v0.7.1" }
+ccvcslib = { git = "https://github.com/codedaptive/ccvcslib", tag = "v0.7.3" }
 # Wuji step 3 (ADR 0025): oplog's change IDs draw OS randomness through getrandom on every platform (SPEC-oplog
 # WO-oplog-4); folders reads free disk on Windows through windows-sys's GetDiskFreeSpaceExW (SPEC-folders WO-folders-1).
 getrandom = { version = "0.4", features = ["std"] }
 windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }
-# ADR 0035: folders reads free disk on Linux through libc's statvfs (SPEC-folders WO-folders-1); folders only.
+# ADR 0035: folders reads free disk on Linux through libc's statvfs (SPEC-folders WO-folders-1). ADR 0088: oplog asks
+# gethostname and kill(pid, 0) through libc on Unix (SPEC-oplog WO-oplog-3).
 libc = "0.2"
 
 [workspace.package]
-version = "0.9.4"
+version = "0.9.5"
 edition = "2021"
+# The oldest Rust the workspace was checked with, at 0.9.4 (cargo +1.95.0 check --workspace --all-targets, run by
+# hand; no make target or workflow runs 1.95.0); each crate takes it with rust-version.workspace = true.
+rust-version = "1.95"
 publish = false

@@ -84,16 +84,17 @@ folder of empty lock files `ccvcslib-git-slots-<user id>` in the system's tempor
 | **Platforms** | macOS, Linux and Windows, each on arm64 and x86-64 |
 | **Needs** | `git` 2.46 or newer on the path, with `user.name` and `user.email` set. Nothing else: no service, no daemon, no account |
 | **Writes, in a repository** | Its state in the git folder (`.git/wuji/`), its branches (`zone/`, `req/`, `try/`) and hidden refs (`refs/wuji/`), the folders you ask it to make, and ordinary commits. The guard, if you install it, adds two hooks. [The full list, and how to remove each](#using-wuji-on-a-repository-you-care-about) |
-| **Writes, outside** | The program where you install it (`install.sh`: `~/.ccwuji` and a link in `~/.local/bin`), a folder of empty lock files in the system's temporary folder (`ccvcslib-git-slots-<user id>`), and a tokens-saved record (`~/.local/state/ccwuji/savings.jsonl`), only when `CODETEAM_SESSION` is set |
+| **Writes, outside** | The program where you install it (`install.sh`: `~/.ccwuji` and a link in `~/.local/bin`), a folder of empty lock files in the system's temporary folder (`ccvcslib-git-slots-<user id>`), and a tokens-saved record (`~/.local/state/ccwuji/savings.jsonl`) for every answer that carries one |
 | **Network** | None of its own: it links no network library and sends no telemetry. git fetches from and pushes to the one remote you configure, in `publish`, `publish-hotfix`, `backup` and `restore-backup` only |
 | **Disk** | It makes no folder while the disk has less than 10 GB free, so that a team of agents, each making a folder and a build, cannot fill the disk halfway through a run. It is a setting per repository: `ccwuji init ... --floor-bytes <n> --replace` |
 | **Records it keeps** | An operation log of every branch it moves (`.git/wuji/oplog.jsonl`), readable with `ccwuji log` or any text tool |
-| **Not yet** | Commits Wuji writes are unsigned whatever `commit.gpgsign` says, so a remote that accepts only signed commits refuses its publish. Signing exactly when `git commit` would sign is planned |
+| **Signing** | Commits Wuji writes are signed when `commit.gpgSign` is true, with the key, format and program your git config names. A commit that cannot be signed is exit 5, `signing-failed`, with nothing committed |
 
 > **Before you install the guard:** run `git config --show-origin core.hooksPath`. If it names a folder from your
 > global git config, give the repository its own hooks folder first (see [Many repositories](#using-wuji-across-many-repositories)),
 > or the guard's hooks would run in every repository that shares that folder, and git would then refuse even
-> `git init` there. A check in `ccwuji guard install` that refuses a shared folder is planned.
+> `git init` there. `ccwuji guard install` refuses a folder shared through the global or system config, and
+> `ccwuji guard status` and `ccwuji init` say so.
 
 ## What it adds for agents
 
@@ -110,7 +111,9 @@ Each of these removes something that goes wrong when agents share a repository.
   again. There is never a half-done rebase to recover from.
 - **One reviewed change per zone, checked before anything moves.** `ccwuji squash` makes a zone's joined work one
   commit. `ccwuji would-merge` says whether it would merge, without merging. `ccwuji land` and `ccwuji publish`
-  then move it to the main branch, one landing at a time.
+  then move it to the main branch, one landing at a time. `ccwuji squash <zone> --only <request>` squashes one
+  request alone, so it can land without the rest of its zone, and `ccwuji withdraw <zone> --only <request>` takes
+  it back.
 - **An operation log, with undo and restore.** Every branch Wuji moves is written down first: who asked, why, the
   old value and the new. An agent takes back its own last step with `ccwuji undo`; an operator sets a zone's
   branches and snapshots, or the integration branch, back with `ccwuji restore`. The main branch only moves forward.
@@ -119,7 +122,7 @@ Each of these removes something that goes wrong when agents share a repository.
 - **A guard on the branches that matter.** After `ccwuji guard install`, git itself refuses any move of the main
   and integration branches that did not come from a landing, with a message that says what to do instead.
 - **Answers sized for a reader that pays per token.** Every answer ends with `next:`, the one step to take. An
-  answer that replaces reading git output says how many tokens it saved.
+  answer that replaces reading git output can say how many tokens it saved.
 
 ## From Claude Code or Codex
 
@@ -158,7 +161,7 @@ the skill files out again.
 
 ## Getting started
 
-One path, with Wuji 0.9.4: get the program, land a first change on a copy of a repository
+One path, with Wuji 0.9.5: get the program, land a first change on a copy of a repository
 you already have, know what each refusal asks of you, see what we measured, and build Wuji yourself.
 [`AI_START_HERE.md`](AI_START_HERE.md) and [`llms.txt`](llms.txt) give the same path.
 
@@ -180,7 +183,7 @@ sha256 against the release's `checksums.txt`, and `checksums.txt` against its mi
 [minisign](https://jedisct1.github.io/minisign/) installed, it fetches a pinned copy for the check. On macOS it
 also checks that Codedaptive signed the program and that Gatekeeper accepts it. It puts the program in
 `~/.ccwuji/bin`, links it into `~/.local/bin`, and says so if that folder is not on your path. Run it again to
-upgrade; `| CCWUJI_VERSION=v0.9.4 sh` in place of `| sh` installs that version.
+upgrade; `| CCWUJI_VERSION=v0.9.5 sh` in place of `| sh` installs that version.
 
 **Homebrew (macOS and Linux):**
 
@@ -200,7 +203,7 @@ The first line is for Windows PowerShell 5.1, which otherwise negotiates a proto
 checks the release the same way, installs into `%LOCALAPPDATA%\ccwuji\bin` and adds that folder to your user path.
 
 **By hand, on any system.** Each [release](https://github.com/codedaptive/wuji/releases) holds one archive per
-system: `ccwuji-v0.9.4-macos-arm64.tar.gz`, `-macos-x86_64.tar.gz`, `-linux-arm64.tar.gz`, `-linux-x86_64.tar.gz`,
+system: `ccwuji-v0.9.5-macos-arm64.tar.gz`, `-macos-x86_64.tar.gz`, `-linux-arm64.tar.gz`, `-linux-x86_64.tar.gz`,
 `-windows-arm64.zip` and `-windows-x64.zip`, each holding the program, `LICENSE` and `README.md`. Beside them are
 `checksums.txt` and `checksums.txt.minisig`. Download your archive and those two files into one folder, then check
 them (minisign comes from Homebrew, apt, dnf, pacman, winget or scoop):
@@ -211,7 +214,7 @@ shasum -a 256 -c --ignore-missing checksums.txt    # on Linux: sha256sum -c --ig
 ```
 
 The first prints `Signature and comment signature verified`; the second prints your archive's name and `OK`. On
-Windows, `(Get-FileHash .\ccwuji-v0.9.4-windows-x64.zip -Algorithm SHA256).Hash.ToLower()` must print the hash on
+Windows, `(Get-FileHash .\ccwuji-v0.9.5-windows-x64.zip -Algorithm SHA256).Hash.ToLower()` must print the hash on
 that archive's line of `checksums.txt`. Then unpack it (`tar -xzf <archive>`, or `Expand-Archive` on Windows) and
 put `ccwuji` (`ccwuji.exe` on Windows) in a folder on your path.
 
@@ -219,10 +222,10 @@ put `ccwuji` (`ccwuji.exe` on Windows) in a folder on your path.
 
 ```console
 $ ccwuji --version
-ccwuji 0.9.4 a11382b93e8b
+ccwuji 0.9.5 <commit>
 ```
 
-The line names the version and the commit it was built from.
+The line names the version and the commit it was built from (the release's own commit on `main`).
 
 **Remove it** the way you put it there:
 
@@ -367,7 +370,8 @@ ba61b079 trial: 1 requests
 a11382b9 Wuji 0.9.4
 ```
 
-Your commit IDs, change IDs and paths differ, and so do the `tokens saved` figure, the `build dir` line and the
+Your commit IDs, change IDs and paths differ, and so do the `tokens saved` figure (a line Wuji prints only when
+[switched on](docs/reference.md#tokens-saved)), the `build dir` line and the
 last line of `git log`, your repository's own latest commit; every other line reads as above. `main` has one new
 commit, on the bare copy too (`git -C ../wuji-trial-origin.git log --oneline -1 main`). Its message names the
 request it carries, and plain git reads all of it. That commit is the squash commit, the one `squash` printed:
@@ -401,27 +405,27 @@ When you are done, delete the `wuji-try` folder. The repository you copied is un
 ### 3. When it fails
 
 Every refusal says what happened and, on its last line, `next:`, the one step to take; most also name who owns the
-fix. These are the ones a newcomer meets, as 0.9.4 prints them:
+fix. These are the ones a newcomer meets, as 0.9.5 prints them:
 
 | What you see (its first line) | Exit | What to do |
 |---|---|---|
 | `command not found: ccwuji` or `ccwuji: command not found` (from your shell) | | The program's folder is not on your path. `install.sh` says which folder to add (`~/.local/bin`) |
 | `git 2.45.2 found; ccwuji needs git 2.46 or newer` | 3 | Install git 2.46 or newer, then repeat |
-| `git could not be run: Wuji runs only the first git on an absolute PATH entry, ...` | 3 | Install git 2.46 or newer and put its folder on your path, then repeat |
+| `git could not be run: Wuji runs only the first git on an absolute PATH entry, ...` | 3 | Install git 2.46 or newer and put its folder on your path, then repeat. When a git was found but would not start, the line ends with the cause (`; the cause: <why>`) |
 | `<folder> is in no git repository` | 2 | `cd` into the repository, then repeat |
 | `unknown verb "<word>"` or `unknown folder sub-verb "<word>"` | 2 | A typo. The answer's `next:` prints the usage |
 | `agent verbs take the actor from the folder record` | 2 | Leave `--actor` off the seven agent verbs: the folder says who you are |
 | `there is no Wuji config at <path>` | 2 | Run `ccwuji init` in this repository (step 2) |
 | `zone branch zone/<zone> does not exist` | 3 | From `ccwuji folder request`: the zone has no folder yet, so run `ccwuji folder zone <zone> <path> --actor <name>`, then repeat. From `ccwuji folder zone`: the repository has no local branch of the name `--origin` gives; make it (`git branch main origin/main`), then repeat |
 | `<path> is in the way and is not a Wuji folder` | 3 | Something is already at that path: choose another |
-| `this directory is not in a Wuji folder: the worktree <path> has no Wuji record` | 3 | The agent verbs run inside a request folder: `cd` there |
+| `<path> is not a Wuji folder: the worktree has no Wuji record` | 3 | The agent verbs run inside a request folder: `cd` there, or ask the zone coordinator for a new request folder |
 | `this is a zone folder (zone <zone>): agent verbs run in a request folder` | 3 | The same: run it in a request folder |
 | `refused: <path> (outside the request's paths)` or `refused: <path> (matches <pattern>)` | 3 | A save takes only the request's own paths, and never a file the save rule names, such as `.env`. `ccwuji need <path>` when the request needs the path, or `ccwuji save "<sentence>" --path <path>` to save it as it is |
 | `git commit-tree ...: exit code 128: Author identity unknown` | 5 | git does not know who you are: `git config --global user.name "<name>"` and `git config --global user.email "<address>"`, then repeat |
+| `the commit could not be signed: commit.gpgSign is on in this repository's git config` | 5 | The signer's output follows. Make the signing key available to git without a prompt (unlock it in gpg-agent or ssh-agent), then repeat: `next:` gives the command as you ran it |
 | `conflicted: commit <commit> did not apply` | 1 | Another request changed the same lines. `ccwuji resolve` writes both sides into the files; fix them, then `ccwuji resolve` again ([shown in the reference](docs/reference.md#join-and-conflicts-fixed-in-the-folder)) |
 | `"<word>" is not a full commit id (40 or 64 lowercase hex characters)` | 2 | Pass `ccwuji land` the whole commit ID that `ccwuji squash` printed |
-| `refs/heads/integration does not exist` (from `would-merge`) | 3 | The integration branch is missing: `git branch integration main`, then repeat |
-| `git could not read the integration branch integration` (from `land`) | 5 | The same missing branch, as `land` reports it in 0.9.4: `git branch integration main`, then repeat |
+| `refs/heads/integration does not exist` (from `would-merge`, `land` or `publish`) | 3 | The integration branch is missing: `git branch integration main`, then repeat |
 | `no evidence rule is set` | 3 | `ccwuji init` ran without a rule. Run it again with the same values and `--require-none --replace`, or name the checks with `--require-land` and `--require-publish` |
 | `free disk <n> bytes is under the floor of <n> bytes` | 3 | Wuji makes no folder with less than 10 GB free, so that a team of agents each making folders and builds cannot fill the disk halfway through a run. The floor is per repository: set it with `--floor-bytes <n>` on `ccwuji init ... --replace` (`--floor-bytes 2000000000` for 2 GB), or free space |
 | `the lock <path> is held by pid <n> on <host> ...` | 4 | Another ccwuji is working in this repository. Repeat the same command when it ends |
@@ -473,10 +477,12 @@ and refs, the folders you ask for, and the one remote you configure. This is wha
 Before `ccwuji guard install`, read [Using Wuji across many repositories](#using-wuji-across-many-repositories):
 a hooks folder shared between repositories needs one step first.
 
-Two things a save never does. It never takes a file in a folder named `target`, `node_modules` or `.build`, at any
-depth, or in a folder named with `--build-dir`, even when git tracks it; a repository that keeps tracked files
-there cannot change them through Wuji. And it never signs: Wuji's commits are unsigned, whatever `commit.gpgsign`
-says, so a remote that accepts only signed commits refuses the publish. Signing as `git commit` would is planned.
+A save never takes a file in a folder named `target`, `node_modules` or `.build`, at any depth, or in a folder
+named with `--build-dir`, even when git tracks it; a repository that keeps tracked files there cannot change them
+through Wuji, and `ccwuji status` names the changed ones there as left out of the snapshot. Commits Wuji writes are signed when
+`commit.gpgSign` is true, with the key, format and program your git config names. A commit that cannot be signed
+(a locked key, a signer that fails) is exit 5, `signing-failed`: nothing is committed, and the answer prints the
+signer's output.
 
 **What Wuji writes:**
 
@@ -506,8 +512,8 @@ says, so a remote that accepts only signed commits refuses the publish. Signing 
   evidence refs (`refs/wuji/evidence/...`), and `ccwuji backup` pushes `refs/wuji-backup/<host>/...`.
 - Outside any repository: the files `ccwuji install` placed, which it lists, and its record of them,
   `~/.local/state/ccwuji/install.json`. Wuji also leaves a folder of empty files, `ccvcslib-git-slots-<user id>`,
-  in the system's temporary folder, and writes `~/.local/state/ccwuji/savings.jsonl` when the `CODETEAM_SESSION`
-  variable is set and not empty.
+  in the system's temporary folder, and writes `~/.local/state/ccwuji/savings.jsonl`, one line for every answer
+  that carries a tokens-saved count.
 
 **Removing it**, in this order:
 
@@ -553,7 +559,7 @@ move, and refuses moves of the main and integration branches as before.
 
 ## Before 1.0: what holds and what may change
 
-This page describes Wuji 0.9.4. Each release does what its documents and `ccwuji help` say, and the program is
+This page describes Wuji 0.9.5. Each release does what its documents and `ccwuji help` say, and the program is
 built to the spec in [`docs/spec/`](docs/spec/). None of the interfaces below is frozen before 1.0: any
 release may change them, and [`CHANGELOG.md`](CHANGELOG.md) says what each version changed.
 

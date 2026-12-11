@@ -1,9 +1,11 @@
 //! The report of a join that join_on_base_with_settling refused, also given a release_partners_settling refusal
-//! (run_folder_release) and a resolve refusal through resolve_refusal_report.
+//! (run_folder_release) and a resolve refusal through resolve_refusal_report; a signing failure goes to
+//! join_signing_report.
 
 use ::join::{JoinError, JoinRunError};
 use oplog::OplogError;
 
+use super::join_signing_report;
 use crate::lock::lock_report;
 use crate::report::{failure_report, with_moved_first, ExitCode, Report};
 
@@ -11,13 +13,17 @@ use crate::report::{failure_report, with_moved_first, ExitCode, Report};
 /// missing zone, and a zone moved sideways during the join (the op log's Protected), are the zone coordinator's; a
 /// missing or unrelated request, a conflicted path that is not UTF-8, and a request commit replay cannot take (a
 /// merge, a root, no author date) are this request's. The op log's own lock not taken (its Lock) is lock_report's:
-/// busy, exit 4, naming the holder. Anything else (git, the op log, a state file) is failure_report. `moved`
-/// (moved_before's line), when given, is the first line of any of these reports: it names the refs the save or
-/// snapshot before the join moved, ahead of join's own text, whose "join moved no ref" speaks for the join step
-/// alone.
-pub fn join_refusal_report(error: &JoinRunError, moved: Option<&str>) -> Report {
+/// busy, exit 4, naming the holder. A commit that could not be signed is join_signing_report's under `verb`. Anything
+/// else (git, the op log, a state file) is failure_report. `moved` (moved_before's line), when given, is the first
+/// line of any of these reports: it names the refs the save or snapshot before the join moved, ahead of join's own
+/// text, whose "join moved no ref" speaks for the join step alone. Every report is under `verb` (join, or resolve and
+/// folder, whose steps run a join); the other nexts name ccwuji join.
+pub fn join_refusal_report(verb: &str, error: &JoinRunError, moved: Option<&str>) -> Report {
+    if let Some(report) = join_signing_report(verb, error, moved) {
+        return report;
+    }
     let report = refusal(error);
-    Report { lines: with_moved_first(moved, report.lines), ..report }
+    Report { verb: verb.to_string(), lines: with_moved_first(moved, report.lines), ..report }
 }
 
 /// The report for `error` alone.

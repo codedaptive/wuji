@@ -7,28 +7,15 @@
 //! kills.rs, evidence.rs and receipts.rs, and through land_batch_checked_with_resolution by those in resolution.rs.
 
 use crate::landing::{
-    apply_land_op, decide_landing, landing_target_for, read_landing_state, resolve_landing_state, squash_zone,
-    write_landing_state, zone_in_batch, BatchLandAnswer, LandError, LandingMember, LandingState, LandingStep,
-    LandingTarget, Resolution,
+    apply_land_op, decide_landing, landing_name, landing_target_for, read_landing_state, resolve_landing_state,
+    squash_zone, write_landing_state, zone_in_batch, BatchLandAnswer, LandError, LandingMember, LandingState,
+    LandingStep, LandingTarget, Resolution,
 };
 use crate::squash::{read_tip, LandRefs, Squash};
 use gitio::{Git, Oid};
 use join::{Receipts, Settled};
 use std::ops::ControlFlow;
 
-/// Reads the origin and integration tips and the landing state, resolved against the integration tip
-/// (resolve_landing_state), and acts on decide_landing: Landed (a repeat, answering that member's integration) and
-/// Busy move nothing; NoState is refused as NoLandingState; Resume moves integration from the point before the
-/// newest member to the state's commit, its op carrying the newest member's resolution (apply_land_op). Fresh and
-/// Append (with a state) first ask `gate` about the squash commit: Break(refusal) answers Err(refusal) with nothing
-/// written. Then Fresh lands the squash onto origin as a new batch of one. Append answers ZoneInBatch, with nothing
-/// written, when a member already holds the zone in the squash's Wuji-Zone trailer (NoZone without one); else it
-/// lands the squash onto the batch tip as the batch's newest member. Landing onto a commit builds its target
-/// (landing_target_for, the conflicted paths `receipts` matches settled to that commit's side) and hands it to
-/// `target` with that commit and the zone: Break(answer) answers it and writes no state and no op, so the batch is
-/// untouched; Continue((commit, resolution)) writes the landing state with the new member at `commit`, carrying
-/// `resolution`, then one `land` op moves integration from the commit it was decided on to `commit`: Landed.
-/// `settled` names the paths the landing merge settled for a new landing's answer, and is empty otherwise.
 pub(crate) fn land_batch_with_target<A: From<BatchLandAnswer>, R>(
     git: &Git,
     refs: &LandRefs,
@@ -101,10 +88,6 @@ fn append<A: From<BatchLandAnswer>>(
     join(git, onto, state.origin_at_start, earlier, squash, receipts, target)
 }
 
-/// Builds the target of landing the squash onto `onto` (landing_target_for, settling `receipts` to `onto`'s side),
-/// beside the paths it settled, and asks `target` for the commit it lands at. Break: that answer, with nothing
-/// written. Continue: the landing state to write, `origin_at_start` and `earlier` then the squash as the newest
-/// member at that commit with that resolution.
 fn join<A>(
     git: &Git,
     onto: &Oid,
@@ -114,13 +97,19 @@ fn join<A>(
     receipts: &Receipts,
     target: impl FnOnce(&Oid, &str, LandingTarget) -> Result<ControlFlow<A, (Oid, Option<Resolution>)>, LandError>,
 ) -> Result<Settled<ControlFlow<A, LandingState>>, LandError> {
-    let (Settled { answer: landing, settled }, zone) = landing_target_for(git, onto, squash, receipts)?;
-    let (integration, resolution) = match target(onto, &zone, landing)? {
+    let (Settled { answer: landing, settled }, zone, request) = landing_target_for(git, onto, squash, receipts)?;
+    let (integration, resolution) = match target(onto, &landing_name(&zone, request.as_deref()), landing)? {
         ControlFlow::Continue(landed) => landed,
         ControlFlow::Break(answer) => return Ok(Settled { answer: ControlFlow::Break(answer), settled }),
     };
-    let newest =
-        LandingMember { change_id: squash.change_id.clone(), zone, squash: squash.commit.clone(), integration, resolution };
+    let newest = LandingMember {
+        change_id: squash.change_id.clone(),
+        zone,
+        request,
+        squash: squash.commit.clone(),
+        integration,
+        resolution,
+    };
     let state = LandingState { origin_at_start, earlier, newest, pending: None };
     Ok(Settled { answer: ControlFlow::Continue(state), settled })
 }

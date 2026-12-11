@@ -8,6 +8,17 @@ use testkit::test_child;
 use std::sync::Barrier;
 
 #[test]
+fn pid_probe_and_host_name_answer_from_the_system() {
+    assert!(KillPidProbe.pid_alive(0));
+    #[cfg(unix)]
+    {
+        let output = std::process::Command::new("/bin/hostname").output().unwrap();
+        assert!(output.status.success());
+        assert_eq!(host_name().unwrap(), std::str::from_utf8(&output.stdout).unwrap().trim());
+    }
+}
+
+#[test]
 fn acquire_fresh_directory_refuses_live_holder_then_release_removes_file() {
     // Joins host_name -> acquire_lock -> real exclusive-create/read -> release_lock.
     let f = Fixture::new();

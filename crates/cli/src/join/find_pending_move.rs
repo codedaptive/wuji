@@ -26,8 +26,8 @@ use crate::undo_reason::{done_record, is_resolve_step, reversed_op};
 /// record is one of these kinds:
 /// - a "join-rebase" (the op kind join's rebase and resolve's final join step write): the move from that old tip to
 ///   that new tip, cause Rebase, with folder_tree the tree in that record's first value pair named FOLDER_TREE. No
-///   such pair, or a value that is not an Oid, is folder_tree None: then move_folder makes the plain move, which git
-///   refuses rather than overwrite anything, so nothing is lost;
+///   such pair, or a value that is not an Oid, is folder_tree None: then move_folder_with_receipts makes the plain
+///   move, which git refuses rather than overwrite anything but an untracked receipt, so only a receipt is lost;
 /// - a "join-zone-request" (the op join_on_base_with_settling writes (zone_joined) for a joined partner request,
 ///   which moves the zone ref and the request ref to one commit): the move of `request_ref` from that old tip to that
 ///   new tip, cause Rebase, folder_tree None, a plain two-tree move; its move of the zone ref is not read;
@@ -48,8 +48,8 @@ use crate::undo_reason::{done_record, is_resolve_step, reversed_op};
 /// kinds and the reversed op, are never read. Any other last mover (a save, a folder move, an undo of another kind or
 /// with a reason it cannot read) or a branch elsewhere or absent is None.
 ///
-/// After the folder move has finished this still answers Some, because move_folder logs no op when the branch
-/// already stands at the new tip; finishing it again moves nothing (finish_pending_move sees the folder's index
+/// After the folder move has finished this still answers Some, because move_folder_with_receipts logs no op when the
+/// branch already stands at the new tip; finishing it again moves nothing (finish_pending_move sees the folder's index
 /// already at the new tip's tree). The next save that moves the branch writes a later op, which ends it.
 pub fn find_pending_move(records: &[ValuedRecord], request_ref: &str, branch_at: Option<&Oid>) -> Option<PendingMove> {
     let (valued, last) = records.iter().rev().filter(|valued| valued.record.phase == OpPhase::Done).find_map(|valued| {

@@ -1,7 +1,7 @@
 //! What `ccwuji init` does with the config already there.
 //! A bare type; decide_init_tests and init_report_tests exercise each variant.
 
-/// Write: there is none. AlreadyDone: it holds the same values. Replace: it holds other values and --replace
+/// Write: there is none, or it differs only in the moot key being unset in one and false in the other. AlreadyDone: it holds the same values. Replace: it holds other values and --replace
 /// was given. Refused: it holds other values. `keys` are the differing top-level config keys, in config order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum InitDecision {

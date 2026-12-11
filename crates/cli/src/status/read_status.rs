@@ -12,6 +12,11 @@
 //! - an unsaved edit gives next ccwuji save;
 //! - a real paused join gives its paused commit and files, next ccwuji resolve;
 //! - an over-cap new file is listed with the cap;
+//! - untracked files under `node_modules` and `target` folders are listed as left out of the snapshot while the
+//!   folder still reads saved (status.rs, status_reports_paths_left_out_of_the_snapshot);
+//! - an edited tracked file under `target` is listed as left out and changed while the folder still reads saved,
+//!   "everything else is saved", next ccwuji join (status.rs,
+//!   status_reports_edited_tracked_path_left_out_of_snapshot);
 //! - a needed path outside the work order is listed as a gap;
 //! - work snapshotted after a join but never saved to the request branch is neither saved nor joined, next ccwuji
 //!   save (the integration test crates/cli/tests/status_need_runs/status_joined_tests.rs);
@@ -21,7 +26,7 @@
 use folders::gaps;
 use gitio::Git;
 
-use super::{read_overlaps, read_progress, StatusState};
+use super::{left_out_paths, read_overlaps, read_progress, StatusState};
 use crate::config::SnapshotSettings;
 use crate::context::FolderContext;
 use crate::report::{failure_report, Report};
@@ -29,9 +34,10 @@ use crate::report::{failure_report, Report};
 /// The state of `folder` for `actor`: read_progress's (the folder's branch and zone tips, folder_saved_state with the
 /// config's excludes and cap as save snapshots it (`settings`), saved when the folder's tree equals the branch tip's,
 /// zone_moved, joined when the branch tip is in the zone, the branch has commits of its own and the folder is
-/// saved, no_work_yet, the paused join and the stalled folder move); then the changed, untracked and conflicted paths; the overlaps (read_overlaps, against
-/// each request's fork point: its recorded base when cut with partners, else its merge base with the zone tip
-/// read_progress read); the record's gaps. A save error is
+/// saved, no_work_yet, the paused join and the stalled folder move); then the changed, untracked and conflicted
+/// paths, and of the changed and untracked ones those the snapshot leaves out by folder (left_out_paths, with the
+/// config's build dirs); the overlaps (read_overlaps, against each request's fork point: its recorded base when cut
+/// with partners, else its merge base with the zone tip read_progress read); the record's gaps. A save error is
 /// read_branch_reads' (saved_state_report) for `verb`; every other failure is failure_report. Reads only: no lock, no
 /// recover, no ref move.
 pub fn read_status(
@@ -43,8 +49,10 @@ pub fn read_status(
     let (progress, zone_tip) = read_progress(folder, settings, actor, verb)?;
     let git = Git::new(&folder.toplevel);
     let record = &folder.record;
+    let paths = git.status_paths(&folder.toplevel).map_err(|error| failure_report(verb, &error.to_string()))?;
     Ok(StatusState {
-        paths: git.status_paths(&folder.toplevel).map_err(|error| failure_report(verb, &error.to_string()))?,
+        left_out: left_out_paths(&paths, &settings.excludes),
+        paths,
         overlaps: read_overlaps(&git, &record.zone, &progress.request, &zone_tip, verb)?,
         gaps: gaps(record),
         ..progress

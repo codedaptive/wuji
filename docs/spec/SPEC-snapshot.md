@@ -19,6 +19,14 @@ gitio, oplog.
   is whether the folder's current tree, built as snapshot_folder builds it with no formatter, equals its last
   snapshot's, false when there is no snapshot ref yet; `tree` is that tree; `refused` the files the cap left
   out. It writes tree objects but moves no ref and logs no op.
+- `left_out_by_folder(paths, extra_folders) -> Vec<path>` (ADR 0092): of the paths given, those that lie under a
+  folder snapshot_folder leaves out at any depth: `target`, `node_modules`, `.build` or one of `extra_folders`. A
+  path is under such a folder when a run of its parts before the last equals that name's parts, as gitio's
+  `Exclude::Folder` matches: a name may have several parts (`build/out`), and an empty name matches nothing. The
+  list is in the order given, each path once. It is pure: no git and no file read. It is the one place that list of names lives, so
+  status and the snapshot always agree. ZUT: a path at the top and one nested under each name, a file named
+  `target` that is not under a folder of that name, an extra folder of one part and one of two (`build/out`, matching
+  `x/build/out/y` but not `build/y/out/z`), and an empty extra folder matching nothing.
 
 ## WO-snapshot-2: size cap
 - A file new against HEAD and over the cap (default 5 MB; caller sets) is left out of the snapshot and listed in

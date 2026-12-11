@@ -18,10 +18,10 @@ fn need_widens_real_cone_and_record_repeat_is_inert_and_repeated_make_keeps_need
     assert!(!path.join("needed").exists());
     assert!(gaps(&made).is_empty());
     let log_before = fs::read(oplog_path(&f.common)).unwrap();
-    let covered = need_waiting(&f.git, &path, "kit/zone", "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap();
+    let covered = need_waiting(&f.git, &path, &["kit/zone".into()], "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap().record;
     assert_eq!(covered.needed_paths, ["kit/zone"]);
     assert!(gaps(&covered).is_empty());
-    let record = need_waiting(&f.git, &path, "needed/", "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap();
+    let record = need_waiting(&f.git, &path, &["needed/".into()], "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap().record;
     let mut expected = made;
     expected.needed_paths = vec!["kit/zone".into(), "needed".into()];
     assert_eq!(record, expected);
@@ -33,7 +33,7 @@ fn need_widens_real_cone_and_record_repeat_is_inert_and_repeated_make_keeps_need
     assert_eq!(read_folder_record(&git_dir).unwrap(), Some(record.clone()));
     let record_before = fs::read(record_path(&git_dir)).unwrap();
     let index_before = fs::read(git_dir.join("index")).unwrap();
-    assert_eq!(need_waiting(&f.git, &path, "needed", "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap(), record);
+    assert_eq!(need_waiting(&f.git, &path, &["needed".into()], "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap().record, record);
     assert_eq!(fs::read(record_path(&git_dir)).unwrap(), record_before);
     assert_eq!(fs::read(git_dir.join("index")).unwrap(), index_before);
     assert_eq!(make_request_folder_waiting(&s, "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap(), record);
@@ -68,7 +68,7 @@ exec "$real_git" "$@"
     let bytes = fs::read(record_path(&git_dir)).unwrap();
     let log_before = fs::read(oplog_path(&f.common)).unwrap();
     assert!(!f.common.join("wuji/locks/folders.lock").exists());
-    assert_eq!(need_waiting(&f.git, &path, "needed", "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap(), record);
+    assert_eq!(need_waiting(&f.git, &path, &["needed".into()], "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap().record, record);
     assert_eq!(fs::read(path.join("needed/file")).unwrap(), b"needed\n");
     assert_eq!(fs::read(record_path(&git_dir)).unwrap(), bytes);
     assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), log_before);
@@ -82,7 +82,7 @@ exec "$real_git" "$@"
 fn interrupted_need_child() {
     use std::path::PathBuf;
     let path = |name| PathBuf::from(std::env::var_os(name).unwrap());
-    let result = need_waiting(&Git::new(path("WUJI_TEST_REPO")), &path("WUJI_TEST_FOLDER"), "needed", "test-actor", &KillPidProbe, FOLDERS_WAIT);
+    let result = need_waiting(&Git::new(path("WUJI_TEST_REPO")), &path("WUJI_TEST_FOLDER"), &["needed".into()], "test-actor", &KillPidProbe, FOLDERS_WAIT);
     assert!(matches!(result, Err(FolderError::Git(_))), "{result:?}");
 }
 
@@ -92,7 +92,7 @@ fn need_refuses_plain_worktree_and_invalid_path_without_adopting_or_changing_rec
     let f = Fixture::new();
     let plain = f.repo.path.join("plain");
     f.git.worktree_add(&plain, &f.head, None).unwrap();
-    let error = need_waiting(&f.git, &plain, "needed", "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap_err();
+    let error = need_waiting(&f.git, &plain, &["needed".into()], "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap_err();
     assert!(matches!(error, FolderError::NotAFolder { path, .. } if path == plain));
     assert!(!record_path(&f.git.git_dir(&plain).unwrap()).exists());
     assert!(!oplog_path(&f.common).exists());
@@ -102,7 +102,7 @@ fn need_refuses_plain_worktree_and_invalid_path_without_adopting_or_changing_rec
     let record_file = record_path(&f.git.git_dir(&path).unwrap());
     let before_record = fs::read(&record_file).unwrap();
     let before_log = fs::read(oplog_path(&f.common)).unwrap();
-    assert!(matches!(need_waiting(&f.git, &path, "../outside", "test-actor", &KillPidProbe, FOLDERS_WAIT), Err(FolderError::Plan(_))));
+    assert!(matches!(need_waiting(&f.git, &path, &["../outside".into()], "test-actor", &KillPidProbe, FOLDERS_WAIT), Err(FolderError::Plan(_))));
     assert_eq!(fs::read(&record_file).unwrap(), before_record);
     assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), before_log);
     assert!(!f.common.join("wuji/locks/folders.lock").exists());
@@ -126,7 +126,7 @@ fn need_logs_widenings_and_repeats() {
             make_request_folder_waiting(&s, "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
         }
         let before = oplog::unix_now();
-        need_waiting(&f.git, &path, given, "bilby", &KillPidProbe, FOLDERS_WAIT).unwrap();
+        need_waiting(&f.git, &path, &[given.to_string()], "bilby", &KillPidProbe, FOLDERS_WAIT).unwrap();
         let after = oplog::unix_now();
         let file = f.common.join("wuji").join("needs.jsonl");
         let bytes = fs::read(&file).unwrap();
@@ -141,7 +141,7 @@ fn need_logs_widenings_and_repeats() {
         assert_eq!(record.gap, gap);
         assert_eq!(record.actor, "bilby");
         assert!((before..=after).contains(&record.time));
-        need_waiting(&f.git, &path, clean, "another", &KillPidProbe, FOLDERS_WAIT).unwrap();
+        need_waiting(&f.git, &path, &[clean.to_string()], "another", &KillPidProbe, FOLDERS_WAIT).unwrap();
         assert_eq!(fs::read(&file).unwrap(), bytes, "repeat {given}");
         sweep_build(&f.git, 0).unwrap();
         assert_eq!(fs::read(&file).unwrap(), bytes, "sweep {given}");
@@ -164,7 +164,7 @@ fn need_repairs_record_written_before_log_line() {
             fs::create_dir_all(file.parent().unwrap()).unwrap();
             fs::write(&file, "garbage\n").unwrap();
         }
-        need_waiting(&f.git, &path, "needed", "bilby", &KillPidProbe, FOLDERS_WAIT).unwrap();
+        need_waiting(&f.git, &path, &["needed".into()], "bilby", &KillPidProbe, FOLDERS_WAIT).unwrap();
         let log = need_records(&f.git).unwrap();
         assert_eq!(log.unreadable, usize::from(garbage));
         assert_eq!(log.records.len(), 1);
@@ -173,7 +173,7 @@ fn need_repairs_record_written_before_log_line() {
         assert_eq!(log.records[0].path, "needed");
         let bytes = fs::read(&file).unwrap();
         assert_eq!(bytes.iter().filter(|&&b| b == b'\n').count(), if garbage { 2 } else { 1 });
-        need_waiting(&f.git, &path, "needed", "bilby", &KillPidProbe, FOLDERS_WAIT).unwrap();
+        need_waiting(&f.git, &path, &["needed".into()], "bilby", &KillPidProbe, FOLDERS_WAIT).unwrap();
         assert_eq!(fs::read(file).unwrap(), bytes);
     }
 }
@@ -188,10 +188,10 @@ fn need_records_reads_missing_and_corrupt_log() {
     run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
     let path = f.repo.path.join("folder");
     make_request_folder_waiting(&setup(&f.git, &path), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
-    need_waiting(&f.git, &path, "needed", "bilby", &KillPidProbe, FOLDERS_WAIT).unwrap();
+    need_waiting(&f.git, &path, &["needed".into()], "bilby", &KillPidProbe, FOLDERS_WAIT).unwrap();
     let file = f.common.join("wuji").join("needs.jsonl");
     writeln!(fs::OpenOptions::new().append(true).open(file).unwrap(), "garbage").unwrap();
-    need_waiting(&f.git, &path, "other", "bilby", &KillPidProbe, FOLDERS_WAIT).unwrap();
+    need_waiting(&f.git, &path, &["other".into()], "bilby", &KillPidProbe, FOLDERS_WAIT).unwrap();
     let log = need_records(&f.git).unwrap();
     assert_eq!(log.unreadable, 1);
     assert_eq!(log.records.iter().map(|r| r.path.as_str()).collect::<Vec<_>>(), ["needed", "other"]);
@@ -205,7 +205,7 @@ fn need_on_a_nested_file_adds_its_parent_folder_to_the_cone_and_keeps_the_file_i
     let s = setup(&f.git, &path);
     make_request_folder_waiting(&s, "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
 
-    let record = need_waiting(&f.git, &path, "needed/file", "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap();
+    let record = need_waiting(&f.git, &path, &["needed/file".into()], "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap().record;
     assert_eq!(record.needed_paths, ["needed/file"]);
     assert_eq!(fs::read(path.join("needed/file")).unwrap(), b"needed\n");
     let local = Git::new(&path);
@@ -214,7 +214,7 @@ fn need_on_a_nested_file_adds_its_parent_folder_to_the_cone_and_keeps_the_file_i
     assert_eq!(log.records.len(), 1);
     assert_eq!(log.records[0].path, "needed/file");
 
-    let record = need_waiting(&f.git, &path, "kit/zone/file", "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap();
+    let record = need_waiting(&f.git, &path, &["kit/zone/file".into()], "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap().record;
     assert_eq!(run(&local, &["sparse-checkout", "list"]), b"kit/zone\nneeded\n");
     assert_eq!(make_request_folder_waiting(&s, "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap(), record);
     assert_eq!(run(&local, &["sparse-checkout", "list"]), b"kit/zone\nneeded\n");

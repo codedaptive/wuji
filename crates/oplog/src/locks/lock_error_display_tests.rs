@@ -151,9 +151,12 @@ fn malformed_without_path_names_reason() {
 
 #[test]
 fn host_unknown_names_the_reason() {
-    let text = LockError::HostUnknown("hostname printed nothing".to_string()).to_string();
-    assert!(text.contains("hostname printed nothing"), "{text}");
-    assert!(text.contains("check that `hostname` runs on this machine"), "{text}");
+    let text = LockError::HostUnknown("the host name is empty".to_string()).to_string();
+    assert!(text.contains("the host name is empty"), "{text}");
+    #[cfg(unix)]
+    assert!(text.contains("check that this machine's host name is set (gethostname gave no clean name)"), "{text}");
+    #[cfg(windows)]
+    assert!(text.contains(r"check that %SystemRoot%\System32\hostname.exe runs on this machine"), "{text}");
 }
 
 #[test]

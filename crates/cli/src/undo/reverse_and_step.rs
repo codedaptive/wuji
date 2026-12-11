@@ -13,13 +13,14 @@ use super::{
     with_kept_resolutions, with_restored, UndoStep,
 };
 use crate::join::RequestRun;
-use crate::report::{attempt_head_next, Report};
+use crate::report::{attempt_head_next, commit_signing_report, Report};
 use crate::save::snapshot_error_report;
 use crate::shell::ShellContext;
 
 const VERB: &str = "undo";
 
-/// Snapshots the folder first (a SnapshotError is snapshot_error_report relabelled undo; in an attempt folder, whose
+/// Snapshots the folder first (a signing failure is commit_signing_report's under undo; any other SnapshotError is
+/// snapshot_error_report relabelled undo; in an attempt folder, whose
 /// branch is run.request_ref, an unborn HEAD's next is attempt_head_next's, naming the try branch, since the
 /// request's branch is not the attempt's; its lines, exit, outcome and owner stay), checks that the op at
 /// `index` is still the last on its refs (later_op_refusal), undoes it through oplog on exactly its refs, then makes
@@ -59,9 +60,17 @@ pub(super) fn reverse_and_step(
     Ok(restored.iter().fold(report, |report, (join, kept)| with_kept_resolutions(with_restored(report, join), kept)))
 }
 
-/// snapshot_error_report for `error` relabelled undo, its next attempt_head_next's when that gives one: the folder's
-/// branch is the try branch only in an attempt folder.
+/// commit_signing_report under undo for a Git error that is a signing failure. Otherwise snapshot_error_report for
+/// `error` relabelled undo, its next attempt_head_next's when that gives one: the folder's branch is the try branch
+/// only in an attempt folder.
 fn snapshot_refusal(run: &RequestRun, error: &SnapshotError) -> Report {
+    let signing = match error {
+        SnapshotError::Git(git) => commit_signing_report(VERB, git, None),
+        _ => None,
+    };
+    if let Some(report) = signing {
+        return report;
+    }
     let report = Report { verb: VERB.to_string(), ..snapshot_error_report(error) };
     let attempt_branch = match run.folder.record.kind {
         FolderKind::Attempt(_) => run.request_ref.strip_prefix("refs/heads/"),

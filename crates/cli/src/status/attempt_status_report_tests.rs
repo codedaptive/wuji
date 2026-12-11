@@ -11,6 +11,7 @@ fn state(saved: bool) -> StatusState {
         zone: "core".to_string(),
         request: "task".to_string(),
         paths: StatusPaths::default(),
+        left_out: Vec::new(),
         saved,
         refused: Vec::new(),
         zone_moved: false,

@@ -16,14 +16,6 @@ use std::path::PathBuf;
 /// How the batch form starts; text starting any other way is read in the one-landing form.
 const BATCH: &str = "{\"origin_at_start\":";
 
-/// Reads exactly the layout encode_landing_state writes: one JSON object with no whitespace, origin_at_start, then
-/// `landings` with at least one member (keys change_id, zone, squash, integration), the last member the newest; or
-/// the one-landing form, its keys change_id, zone, squash, origin_at_start, integration, read as a batch of one.
-/// Either form: a member may follow its integration with resolution (an id) and resolved (an array of strings, read
-/// as paths in order), the two together.
-/// Either form: pending last and only when present, and at most one trailing newline. Strings may hold any JSON
-/// escape; change_id must be a change ID and the ids object ids. Anything else is refused with the reason and the
-/// byte it was found at.
 pub(crate) fn decode_landing_state(text: &str) -> Result<LandingState, String> {
     let body = text.strip_suffix('\n').unwrap_or(text);
     let (origin_at_start, earlier, newest, at) =
@@ -61,25 +53,34 @@ fn batch(body: &str) -> Result<Parsed, String> {
     Ok((origin_at_start, earlier, newest, literal(body, at, "]")?))
 }
 
-/// One member of the `landings` array, from its opening brace to after its closing brace.
 fn member(body: &str, at: usize) -> Result<(LandingMember, usize), String> {
     let (change_id, at) = change_id(body, literal(body, at, "{\"change_id\":")?)?;
     let (zone, at) = string(body, key(body, at, "zone")?)?;
+    let (request, at) = request(body, at)?;
     let (squash, at) = id(body, key(body, at, "squash")?)?;
     let (integration, at) = id(body, key(body, at, "integration")?)?;
     let (resolution, at) = resolution(body, at)?;
-    Ok((LandingMember { change_id, zone, squash, integration, resolution }, literal(body, at, "}")?))
+    Ok((LandingMember { change_id, zone, request, squash, integration, resolution }, literal(body, at, "}")?))
 }
 
-/// The one-landing form up to its integration, as a batch of one.
 fn one_landing(body: &str) -> Result<Parsed, String> {
     let (change_id, at) = change_id(body, literal(body, 0, "{\"change_id\":")?)?;
     let (zone, at) = string(body, key(body, at, "zone")?)?;
+    let (request, at) = request(body, at)?;
     let (squash, at) = id(body, key(body, at, "squash")?)?;
     let (origin_at_start, at) = id(body, key(body, at, "origin_at_start")?)?;
     let (integration, at) = id(body, key(body, at, "integration")?)?;
     let (resolution, at) = resolution(body, at)?;
-    Ok((origin_at_start, Vec::new(), LandingMember { change_id, zone, squash, integration, resolution }, at))
+    let newest = LandingMember { change_id, zone, request, squash, integration, resolution };
+    Ok((origin_at_start, Vec::new(), newest, at))
+}
+
+fn request(body: &str, at: usize) -> Result<(Option<String>, usize), String> {
+    if !body.get(at..).is_some_and(|rest| rest.starts_with(",\"request\":")) {
+        return Ok((None, at));
+    }
+    let (request, at) = string(body, key(body, at, "request")?)?;
+    Ok((Some(request), at))
 }
 
 /// After a member's integration: `,"resolution":<id>,"resolved":[<string>,...]` as Some, nothing as None.

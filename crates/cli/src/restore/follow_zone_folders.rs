@@ -10,6 +10,7 @@ use gitio::Git;
 use oplog::OpRecord;
 
 use super::ref_moved_on;
+use crate::config::Config;
 use crate::zone_folder_move::{follow_zone_folder, zone_folder_on_branch, FollowedFolder};
 
 /// follow_zone_folders' answer: each zone with what became of its followed folder, and the zone folders left alone.
@@ -18,10 +19,16 @@ type ZoneFolders = (Vec<(String, Result<FollowedFolder, String>)>, Vec<PathBuf>)
 /// For each move of refs/heads/zone/<z> in the record, in its order: on a repeat whose zone ref no longer holds the
 /// move's new value (ref_moved_on), a later mover has moved it on, so the folder git lists on that branch
 /// (zone_folder_on_branch; none, or a folder that does not exist, nothing) is left alone and not followed; otherwise
-/// the zone with follow_zone_folder's answer, when it gives one. oplog::restore has already moved the refs, so a git
-/// failure never fails the restore: a ref git cannot read, or a worktree list it cannot give on the moved-on path, is
-/// that zone's Err, which restore_report names with its next.
-pub(crate) fn follow_zone_folders(git: &Git, common: &Path, record: &OpRecord, repeated: bool) -> ZoneFolders {
+/// the zone with follow_zone_folder's answer with `config`, when it gives one. oplog::restore has already moved the
+/// refs, so a git failure never fails the restore: a ref git cannot read, or a worktree list it cannot give on the
+/// moved-on path, is that zone's Err, which restore_report names with its next.
+pub(crate) fn follow_zone_folders(
+    git: &Git,
+    config: &Config,
+    common: &Path,
+    record: &OpRecord,
+    repeated: bool,
+) -> ZoneFolders {
     let (mut followed, mut left) = (Vec::new(), Vec::new());
     for m in &record.moves {
         let Some(zone) = m.refname.strip_prefix("refs/heads/zone/") else {
@@ -38,7 +45,7 @@ pub(crate) fn follow_zone_folders(git: &Git, common: &Path, record: &OpRecord, r
                     followed.push((zone.to_string(), Err("git could not list the repository's worktrees".to_string())))
                 }
             }
-        } else if let Some(result) = follow_zone_folder(git, common, zone) {
+        } else if let Some(result) = follow_zone_folder(git, config, common, zone) {
             followed.push((zone.to_string(), result));
         }
     }

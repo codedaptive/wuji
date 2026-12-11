@@ -6,7 +6,8 @@ use std::path::{Path, PathBuf};
 use super::StatusState;
 use crate::report::OutValue;
 
-/// zone and request (Text); changed, untracked and conflicted (Texts); saved (Bool); refused (the paths) and cap
+/// zone and request (Text); changed and untracked (Texts); left_out (Texts: the changed and untracked paths the
+/// snapshot leaves out by folder, empty when none); conflicted (Texts); saved (Bool); refused (the paths) and cap
 /// (the first refused file's cap, Null when none, as save reports it); zone_moved and joined (Bool); paused_commit
 /// (Null when no join is paused) and paused_files; stalled_from and stalled_to, the folder's and the branch's
 /// commits of a stalled move (Null when none); overlaps (the other requests, in order) and overlap_paths (every
@@ -17,6 +18,7 @@ pub fn status_fields(state: &StatusState) -> Vec<(String, OutValue)> {
         ("request", OutValue::Text(state.request.clone())),
         ("changed", texts(&state.paths.changed)),
         ("untracked", texts(&state.paths.untracked)),
+        ("left_out", texts(&state.left_out)),
         ("conflicted", texts(&state.paths.conflicted)),
         ("saved", OutValue::Bool(state.saved)),
         ("refused", OutValue::Texts(state.refused.iter().map(|file| shown(&file.path)).collect())),

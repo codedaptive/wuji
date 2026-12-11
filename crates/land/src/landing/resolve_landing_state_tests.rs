@@ -19,6 +19,7 @@ fn member(zone: &str, integration: &str) -> LandingMember {
     LandingMember {
         change_id: ChangeId::parse("klmnopqrstuvwxyzklmnopqrstuvwxyz").unwrap(),
         zone: zone.to_string(),
+        request: None,
         squash: oid("4444444444444444444444444444444444444444"),
         integration: oid(integration),
         resolution: None,

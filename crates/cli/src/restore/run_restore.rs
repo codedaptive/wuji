@@ -31,7 +31,7 @@ use super::{
     restore_lock, restore_moves, restore_refusal, restore_report,
 };
 use crate::args::{usage_report, UsageError};
-use crate::config::{snapshot_settings_for, SnapshotSettings};
+use crate::config::{snapshot_settings_for, Config, SnapshotSettings};
 use crate::context::{repository_error, repository_report};
 use crate::lock::locked_act;
 use crate::report::{failure_report, Report};
@@ -43,6 +43,7 @@ const VERB: &str = "restore";
 /// What the act under the lock runs with.
 struct Restore<'a> {
     context: &'a ShellContext,
+    config: &'a Config,
     git: Git,
     common: &'a Path,
     key: String,
@@ -73,7 +74,8 @@ pub fn run_restore(context: &ShellContext, cwd: &Path) -> Report {
         Err(error) => return repository_report(VERB, &repository_error(cwd, error)),
     };
     let key = restore_key(args.key.as_deref(), &common, op_id, refs);
-    let run = Restore { context, git, common: &common, key, op_id, refs, settings: snapshot_settings_for(config) };
+    let settings = snapshot_settings_for(config);
+    let run = Restore { context, config, git, common: &common, key, op_id, refs, settings };
     locked_act(&run.git, run.common, &lock, &run.key, &KillPidProbe, VERB, || act(&run)).unwrap_or_else(|report| report)
 }
 
@@ -108,8 +110,8 @@ fn act(run: &Restore) -> Result<Report, Report> {
     let (moved, zone_folders) = match &outcome {
         ApplyOutcome::Done(record) | ApplyOutcome::Repeated(record) => {
             let repeated = matches!(outcome, ApplyOutcome::Repeated(_));
-            let moved = move_restored_folders(git, &needing, run.op_id, record, actor)?;
-            let (followed, zones_left) = follow_zone_folders(git, common, record, repeated);
+            let moved = move_restored_folders(git, run.config, &needing, run.op_id, record, actor)?;
+            let (followed, zones_left) = follow_zone_folders(git, run.config, common, record, repeated);
             left_alone.extend(zones_left);
             (moved, followed)
         }

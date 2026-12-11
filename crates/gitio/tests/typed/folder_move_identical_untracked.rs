@@ -211,7 +211,7 @@ fn folder_move_identical_untracked() {
                 None if matches!(case.outcome, FolderMoveOutcome::Moved) => new_tree.clone(),
                 None => old_tree.clone(),
             };
-            let answer = r.git.folder_move(&r.path.join(case.folder), &old_tree, &new_tree).unwrap();
+            let answer = r.git.folder_move_with_receipts(&r.path.join(case.folder), &old_tree, &new_tree, &|_| false).unwrap();
             assert_eq!(answer, case.outcome, "{name}");
             let index = raw_git(&r.path, &["write-tree"], &raw_opts());
             assert_eq!(std::str::from_utf8(&index.stdout).unwrap().trim(), expected_index.as_str(), "{name}");

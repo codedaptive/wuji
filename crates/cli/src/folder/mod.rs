@@ -11,13 +11,18 @@ mod attempts_saved;
 mod branch_tip_tree;
 mod build_output_json;
 mod build_output_lines;
+mod cone_not_a_folder;
+mod cone_verb_error;
 mod cut_on_partners;
 mod default_zone_start;
 mod dropped_report;
 mod first_unknown_zone;
 mod folder_command;
+mod folder_error_owner;
 mod folder_error_report;
+mod folder_error_text;
 mod folder_error_why;
+mod folder_error_why_for;
 mod folder_kind_refusal;
 mod folder_kind_text;
 mod folder_made_report;
@@ -29,7 +34,9 @@ mod gone_unsaved_report;
 mod keep_move_refused_report;
 mod kept_report;
 mod merge_refresh_report;
+mod move_folder_with_config;
 mod not_removed_report;
+mod own_folder_owner;
 mod parse_folder_args;
 mod parse_refresh_args;
 mod parse_request_args;
@@ -54,6 +61,7 @@ mod remove_target;
 mod request_dropped_report;
 mod request_folder_paths;
 mod request_folder_refusal;
+mod request_unsaved;
 mod run_cone_verb;
 mod run_folder;
 mod run_folder_attempts;
@@ -78,6 +86,7 @@ mod with_set_aside_left;
 mod zone_folder_of;
 mod zone_folder_paths;
 mod zone_merge_paths;
+mod zone_not_a_folder_next;
 
 #[cfg(test)]
 mod add_partners_part_tests;
@@ -92,13 +101,23 @@ mod build_output_json_tests;
 #[cfg(test)]
 mod build_output_lines_tests;
 #[cfg(test)]
+mod cone_not_a_folder_tests;
+#[cfg(test)]
+mod cone_verb_error_tests;
+#[cfg(test)]
 mod default_zone_start_tests;
 #[cfg(test)]
 mod dropped_report_tests;
 #[cfg(test)]
 mod first_unknown_zone_tests;
 #[cfg(test)]
+mod folder_error_owner_tests;
+#[cfg(test)]
 mod folder_error_report_tests;
+#[cfg(test)]
+mod folder_error_text_tests;
+#[cfg(test)]
+mod folder_error_why_for_tests;
 #[cfg(test)]
 mod folder_error_why_tests;
 #[cfg(test)]
@@ -125,6 +144,8 @@ mod kept_report_tests;
 mod merge_refresh_report_tests;
 #[cfg(test)]
 mod not_removed_report_tests;
+#[cfg(test)]
+mod own_folder_owner_tests;
 #[cfg(test)]
 mod parse_folder_args_tests;
 #[cfg(test)]
@@ -162,6 +183,8 @@ mod request_folder_paths_tests;
 #[cfg(test)]
 mod request_folder_refusal_tests;
 #[cfg(test)]
+mod request_unsaved_tests;
+#[cfg(test)]
 mod saved_state_failure_tests;
 #[cfg(test)]
 mod set_aside_answer_tests;
@@ -178,6 +201,8 @@ mod with_set_aside_left_tests;
 #[cfg(test)]
 mod zone_folder_paths_tests;
 #[cfg(test)]
+mod zone_not_a_folder_next_tests;
+#[cfg(test)]
 mod zone_merge_paths_tests;
 
 pub(crate) use add_partners_part::add_partners_part;
@@ -188,13 +213,18 @@ pub(crate) use attempts_saved::attempts_saved;
 pub(crate) use branch_tip_tree::branch_tip_tree;
 pub(crate) use build_output_json::build_output_json;
 pub(crate) use build_output_lines::build_output_lines;
+pub(crate) use cone_not_a_folder::cone_not_a_folder;
+pub(crate) use cone_verb_error::cone_verb_error;
 pub(crate) use cut_on_partners::cut_on_partners;
 pub(crate) use default_zone_start::default_zone_start;
 pub(crate) use dropped_report::dropped_report;
 pub(crate) use first_unknown_zone::first_unknown_zone;
 pub(crate) use folder_command::FolderCommand;
+pub(crate) use folder_error_owner::folder_error_owner;
 pub(crate) use folder_error_report::folder_error_report;
+pub(crate) use folder_error_text::folder_error_text;
 pub(crate) use folder_error_why::folder_error_why;
+pub(crate) use folder_error_why_for::folder_error_why_for;
 pub(crate) use folder_kind_refusal::folder_kind_refusal;
 pub(crate) use folder_kind_text::folder_kind_text;
 pub(crate) use folder_made_report::folder_made_report;
@@ -206,7 +236,9 @@ pub(crate) use gone_unsaved_report::gone_unsaved_report;
 pub(crate) use keep_move_refused_report::keep_move_refused_report;
 pub(crate) use kept_report::kept_report;
 pub(crate) use merge_refresh_report::merge_refresh_report;
+pub(crate) use move_folder_with_config::move_folder_with_config;
 pub(crate) use not_removed_report::not_removed_report;
+pub(crate) use own_folder_owner::OWN_FOLDER_OWNER;
 pub(crate) use parse_folder_args::parse_folder_args;
 pub(crate) use parse_refresh_args::parse_refresh_args;
 pub(crate) use parse_request_args::parse_request_args;
@@ -231,6 +263,7 @@ pub(crate) use remove_target::remove_target;
 pub(crate) use request_dropped_report::request_dropped_report;
 pub(crate) use request_folder_paths::request_folder_paths;
 pub(crate) use request_folder_refusal::request_folder_refusal;
+pub(crate) use request_unsaved::request_unsaved;
 pub(crate) use run_cone_verb::run_cone_verb;
 pub(crate) use run_folder::run_folder;
 pub(crate) use run_folder_attempts::run_folder_attempts;
@@ -255,3 +288,4 @@ pub(crate) use with_set_aside_left::with_set_aside_left;
 pub(crate) use zone_folder_of::zone_folder_of;
 pub(crate) use zone_folder_paths::zone_folder_paths;
 pub(crate) use zone_merge_paths::zone_merge_paths;
+pub(crate) use zone_not_a_folder_next::ZONE_NOT_A_FOLDER_NEXT;

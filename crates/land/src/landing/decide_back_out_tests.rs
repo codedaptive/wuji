@@ -21,6 +21,7 @@ fn state() -> LandingState {
         newest: LandingMember {
             change_id: ChangeId::parse("klmnopqrstuvwxyzklmnopqrstuvwxyz").unwrap(),
             zone: "land".to_string(),
+            request: None,
             squash: oid("4444444444444444444444444444444444444444"),
             integration: oid(LANDED),
             resolution: None,
@@ -42,7 +43,10 @@ fn integration_off_origin_without_a_state_is_no_state() {
 
 #[test]
 fn integration_at_the_states_commit_reverts_that_state() {
-    assert_eq!(decide_back_out(&oid(ORIGIN), &oid(LANDED), Some(&state())), BackOutStep::Revert(state()));
+    assert_eq!(
+        decide_back_out(&oid(ORIGIN), &oid(LANDED), Some(&state())),
+        BackOutStep::Revert(Box::new(state()))
+    );
 }
 
 const FIRST: &str = "5555555555555555555555555555555555555555";
@@ -52,6 +56,7 @@ fn member(change_id: &str, integration: &str) -> LandingMember {
     LandingMember {
         change_id: ChangeId::parse(change_id).unwrap(),
         zone: "land".to_string(),
+        request: None,
         squash: oid("4444444444444444444444444444444444444444"),
         integration: oid(integration),
         resolution: None,
@@ -70,10 +75,15 @@ fn batch(earlier: &[&str]) -> LandingState {
 fn batch_back_out_reverts_from_the_tip_or_the_point_before_the_newest() {
     let tip = || BackOutStep::Elsewhere { expected: oid("2222222222222222222222222222222222222222") };
     let rows = [
-        ("batch of two at its tip", LANDED, batch(&[FIRST]), BackOutStep::Revert(batch(&[FIRST]))),
-        ("batch of two before the newest", FIRST, batch(&[FIRST]), BackOutStep::Revert(batch(&[FIRST]))),
+        ("batch of two at its tip", LANDED, batch(&[FIRST]), BackOutStep::Revert(Box::new(batch(&[FIRST])))),
+        ("batch of two before the newest", FIRST, batch(&[FIRST]), BackOutStep::Revert(Box::new(batch(&[FIRST])))),
         ("batch of two elsewhere", OTHER, batch(&[FIRST]), tip()),
-        ("batch of three before the newest", SECOND, batch(&[FIRST, SECOND]), BackOutStep::Revert(batch(&[FIRST, SECOND]))),
+        (
+            "batch of three before the newest",
+            SECOND,
+            batch(&[FIRST, SECOND]),
+            BackOutStep::Revert(Box::new(batch(&[FIRST, SECOND]))),
+        ),
         ("batch of three at its first member", FIRST, batch(&[FIRST, SECOND]), tip()),
         ("batch of one at another commit", FIRST, batch(&[]), tip()),
     ];

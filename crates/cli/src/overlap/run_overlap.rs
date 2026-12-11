@@ -1,7 +1,7 @@
 //! run_overlap: `ccwuji overlap <zone>`, which open requests of the zone change the same paths, before anyone joins.
 //! Takes no lock, moves no ref and writes nothing in the repository. Its Done answer carries savings, so the binary's
-//! edge (entry/main_entry, through record_savings), with CODETEAM_SESSION set, appends one line carrying it to the
-//! user's savings.jsonl, outside the repository.
+//! edge (entry/main_entry, through record_savings), appends one line carrying it to the user's
+//! savings.jsonl, outside the repository.
 //! No sibling test: it runs git and reads the folders' records through read_named_zones and join's overlap;
 //! parse_overlap_args_tests, overlap_report_tests, overlap_error_report_tests and overlap_queries_tests cover its
 //! decisions.
@@ -15,7 +15,7 @@
 //! - a request whose zone branch is missing, exit 5 under the verb overlap, naming the ref;
 //! - overlap moves no ref and writes nothing in the repository;
 //! - overlap_savings_counts_each_open_request_range: the --json "savings" baseline equal to git log -p of each open
-//!   request's range from its fork point, and, with CODETEAM_SESSION set, one savings.jsonl line per answer.
+//!   request's range from its fork point, and one savings.jsonl line per answer.
 
 use std::path::Path;
 
@@ -24,6 +24,7 @@ use gitio::Git;
 use super::{overlap_error_report, overlap_queries, overlap_report, parse_overlap_args};
 use crate::after_publish::read_named_zones;
 use crate::args::{usage_report, UsageError};
+use crate::moot::note_paths;
 use crate::report::{failure_report, Report};
 use crate::savings::with_counted_savings;
 use crate::shell::ShellContext;
@@ -33,7 +34,8 @@ const VERB: &str = "overlap";
 /// The config, then the zone read by parse_overlap_args (an Err is overlap's usage report, exit 2, before the verb
 /// runs git). Then the zone's open requests from the folder records, each based at its fork point from the zone
 /// (read_named_zones; its failure report is relabelled to the verb overlap), and join's overlap over
-/// them (a failure is overlap_error_report); reported by overlap_report. That report gets its savings by
+/// them (a failure is overlap_error_report); the pairs' paths are kept for the MOOT-aware mode (moot's note_paths)
+/// and reported by overlap_report. That report gets its savings by
 /// with_counted_savings: one counted git log -p per open request (overlap_queries: `<base>..<tip>`), their output
 /// characters summed by Git::output_chars; no open requests counts 0. A count that fails drops the savings, so the
 /// answer goes out without the line; an error report is not Done and runs no count.
@@ -58,7 +60,10 @@ pub fn run_overlap(context: &ShellContext, cwd: &Path) -> Report {
     };
     let requests = named.into_iter().flat_map(|named| named.requests).collect::<Vec<_>>();
     let report = match ::join::overlap(&git, &requests) {
-        Ok(pairs) => overlap_report(&zone, &pairs),
+        Ok(pairs) => {
+            note_paths(&pairs);
+            overlap_report(&zone, &pairs)
+        }
         Err(error) => overlap_error_report(&error),
     };
     with_counted_savings(report, &overlap_queries(&requests), &|query| git.output_chars(cwd, query))

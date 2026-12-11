@@ -40,7 +40,7 @@ fn commit_files_hook_refusals_leave_landing_unmoved() {
             assert_eq!(r.text("hook"), hook); assert_eq!(r.number("code"), 7);
             let output = r.text("output"); assert!(output.contains("hook-out-token") && output.contains("hook-err-token"), "{output}");
             assert_eq!(r.lines(), lines.join("\n"));
-            assert_eq!(r.text("next"), format!("fix what the {hook} hook reports, then ccwuji commit-files again"));
+            assert_eq!(r.text("next"), format!("fix what the {hook} hook reports, then ccwuji --json --actor integrator commit-files src/receipt"));
             assert_eq!(s.f.git.read_ref(INTEGRATION).unwrap(), tip);
             assert_eq!(fs::read(s.f.common.join("wuji/landing.json")).ok(), landing); assert_eq!(s.f.log(), log);
         });

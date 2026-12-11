@@ -42,7 +42,7 @@ fn a_folder_without_a_record_is_refused_naming_the_folder_and_why() {
         need_error_report(&error),
         refused(
             "/work/red-one is not a Wuji folder: a worktree with no Wuji folder record",
-            "make the request folder again, then ccwuji need",
+            "ask the zone coordinator for a new request folder",
         ),
     );
 }

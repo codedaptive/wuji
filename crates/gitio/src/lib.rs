@@ -6,6 +6,9 @@ mod baseline_query;
 mod blob_entry_kind;
 mod commit_info;
 mod commit_info_from_details;
+mod config_scope;
+mod config_scope_word;
+mod delete_receipts;
 mod entry_kind;
 mod exclude;
 mod excludes_for_vcs;
@@ -27,16 +30,19 @@ mod git_error_display;
 mod git_error_from_tree_entry_error;
 mod git_error_from_tree_with_paths_answer_error;
 mod git_error_from_vcs_error;
+mod git_error_in_folder;
 mod git_error_is_killed_by_signal;
 mod git_error_is_unavailable;
 mod git_error_refusal;
+mod git_error_signing_failed;
+mod git_error_unavailable_reason;
 mod git_fetch_ref;
 mod git_first_parent_list;
-mod git_folder_move;
+mod git_folder_move_with_receipts;
 mod git_git_dir;
 mod git_head;
 mod git_hooks_path;
-mod git_hooks_path_configured;
+mod git_hooks_path_setting;
 mod git_index_tree;
 mod git_is_ancestor;
 mod git_list_refs;
@@ -91,8 +97,10 @@ mod git_write_blob_paths;
 mod hooked_commit_outcome;
 mod hooked_commit_outcome_from_vcs;
 mod hooked_commit_refusal;
-mod hooks_path_configured_from_vcs;
+mod hooks_path_setting;
+mod hooks_path_setting_from_vcs;
 mod identical_untracked_candidates;
+mod in_folder;
 mod index_tree_error;
 mod index_tree_error_display;
 mod index_tree_from_outcome;
@@ -125,6 +133,7 @@ mod push_outcome_from_vcs;
 mod push_ref;
 mod push_refusal;
 mod realpath_forgiving;
+mod receipt_candidates;
 mod ref_list_from_values;
 mod ref_moves_from_updates;
 mod ref_pushes_from_push_refs;
@@ -133,6 +142,10 @@ mod replay_available_from_vcs;
 mod replay_outcome;
 mod replay_outcome_from_vcs;
 mod same_tree_entry;
+mod signed_commit_from_vcs;
+mod signing_failed;
+mod signing_failed_stderr;
+mod signing_failure_error;
 mod status_paths;
 mod status_paths_from_changes;
 mod strip_verbatim;
@@ -163,6 +176,7 @@ mod worktrees_from_siblings;
 
 pub use baseline_query::BaselineQuery;
 pub use commit_info::CommitInfo;
+pub use config_scope::ConfigScope;
 pub use entry_kind::EntryKind;
 pub use exclude::Exclude;
 pub use fetch_ref_outcome::FetchRefOutcome;
@@ -172,6 +186,7 @@ pub use git_error::GitError;
 pub use git_path::git_path;
 pub use hooked_commit_outcome::HookedCommitOutcome;
 pub use hooked_commit_refusal::HookedCommitRefusal;
+pub use hooks_path_setting::HooksPathSetting;
 pub use index_tree_error::IndexTreeError;
 pub use merge_tree_outcome::MergeTreeOutcome;
 pub use nested_pin::NestedPin;
@@ -188,6 +203,7 @@ pub use push_refusal::PushRefusal;
 pub use realpath_forgiving::realpath_forgiving;
 pub use ref_update::RefUpdate;
 pub use replay_outcome::ReplayOutcome;
+pub use signing_failed::SigningFailed;
 pub use status_paths::StatusPaths;
 pub use system_version::SystemVersion;
 pub use tree_entry_error::TreeEntryError;
@@ -204,6 +220,8 @@ mod admin_dir_of_tests;
 mod blob_entry_kind_tests;
 #[cfg(test)]
 mod commit_info_from_details_tests;
+#[cfg(test)]
+mod config_scope_word_tests;
 #[cfg(test)]
 mod entry_kind_tests;
 #[cfg(test)]
@@ -223,13 +241,19 @@ mod git_error_from_tree_with_paths_answer_error_tests;
 #[cfg(test)]
 mod git_error_from_vcs_error_tests;
 #[cfg(test)]
+mod git_error_in_folder_tests;
+#[cfg(test)]
 mod git_error_is_killed_by_signal_tests;
 #[cfg(test)]
 mod git_error_is_unavailable_tests;
 #[cfg(test)]
 mod git_error_refusal_tests;
 #[cfg(test)]
+mod git_error_signing_failed_tests;
+#[cfg(test)]
 mod git_error_tests;
+#[cfg(test)]
+mod git_error_unavailable_reason_tests;
 #[cfg(test)]
 mod git_new_tests;
 #[cfg(test)]
@@ -239,7 +263,7 @@ mod git_version_tests;
 #[cfg(test)]
 mod hooked_commit_outcome_from_vcs_tests;
 #[cfg(test)]
-mod hooks_path_configured_from_vcs_tests;
+mod hooks_path_setting_from_vcs_tests;
 #[cfg(test)]
 mod index_tree_error_display_tests;
 #[cfg(test)]
@@ -296,6 +320,10 @@ mod ref_pushes_from_push_refs_tests;
 mod replay_available_from_vcs_tests;
 #[cfg(test)]
 mod replay_outcome_from_vcs_tests;
+#[cfg(test)]
+mod signed_commit_from_vcs_tests;
+#[cfg(test)]
+mod signing_failure_error_tests;
 #[cfg(test)]
 mod status_paths_from_changes_tests;
 #[cfg(test)]

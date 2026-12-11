@@ -40,7 +40,7 @@ use super::{
     split_paused_zones, with_zone_settled, write_zone_pauses,
 };
 use crate::args::{usage_report, UsageError};
-use crate::config::with_receipts;
+use crate::config::{with_receipts, Config};
 use crate::guard::guard_refs_for;
 use crate::lock::locked_zones_act;
 use crate::opkey::op_key;
@@ -110,7 +110,7 @@ pub fn run_after_publish(context: &ShellContext, cwd: &Path) -> Report {
             .map(|Settled { answer: zone_move, .. }| {
                 let name = zone_of(&zone_move);
                 let folder = named.iter().find(|zone| zone.zone == name).and_then(|zone| zone.folder.as_ref());
-                let outcome = zone_folder(&git, &records, name, folder);
+                let outcome = zone_folder(&git, config, &records, name, folder);
                 (zone_move, outcome)
             })
             .collect();
@@ -129,11 +129,17 @@ fn zone_of(zone_move: &ZoneMove) -> &str {
     }
 }
 
-/// A zone's folder after land's answer: none is Brought(NoFolder); any other is bring_or_leave's answer, so a
-/// refused or failed folder still lets the other zones go on.
-fn zone_folder(git: &Git, records: &[OpRecord], zone: &str, folder: Option<&PathBuf>) -> FollowedFolder {
+/// A zone's folder after land's answer: none is Brought(NoFolder); any other is bring_or_leave's answer with
+/// `config`, so a refused or failed folder still lets the other zones go on.
+fn zone_folder(
+    git: &Git,
+    config: &Config,
+    records: &[OpRecord],
+    zone: &str,
+    folder: Option<&PathBuf>,
+) -> FollowedFolder {
     match folder {
         None => FollowedFolder::Brought(ZoneFolderOutcome::NoFolder),
-        Some(folder) => bring_or_leave(git, || Some(records), zone, folder),
+        Some(folder) => bring_or_leave(git, config, || Some(records), zone, folder),
     }
 }

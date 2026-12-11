@@ -11,6 +11,7 @@ mod init_report;
 mod parse_init_args;
 mod parse_zone_flag;
 mod read_list_flag;
+mod read_moot_flag;
 mod read_once_flag;
 mod read_rule_flag;
 mod run_init;
@@ -32,6 +33,8 @@ mod parse_zone_flag_tests;
 #[cfg(test)]
 mod read_list_flag_tests;
 #[cfg(test)]
+mod read_moot_flag_tests;
+#[cfg(test)]
 mod read_once_flag_tests;
 #[cfg(test)]
 mod read_rule_flag_tests;
@@ -49,5 +52,6 @@ pub(crate) use init_flag_value::init_flag_value;
 pub(crate) use init_read::InitRead;
 pub(crate) use parse_zone_flag::parse_zone_flag;
 pub(crate) use read_list_flag::read_list_flag;
+pub(crate) use read_moot_flag::read_moot_flag;
 pub(crate) use read_once_flag::read_once_flag;
 pub(crate) use read_rule_flag::read_rule_flag;

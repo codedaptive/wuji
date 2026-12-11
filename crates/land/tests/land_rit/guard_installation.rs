@@ -1,7 +1,7 @@
 //! Land -> Gitio RITs joining guard_install_chained, guard_status and read_guard_config on disposable TestRepos.
 //! guard_installation.rs holds thirteen real-repository guard cases with literal byte/state oracles; the symlink case
 //! and the hook mode asserts run on unix only.
-//! check_hooks_path.rs covers the relative-path check's refusal in isolation, not its ordering with guard_install_chained.
+//! check_hooks_path.rs covers the hooks-path check's refusal of a relative value in isolation, not its ordering with guard_install_chained.
 //! CLI run_guard_install owns that ordering.
 //! Setup git commands run through testkit::raw_git; TestRepo removes its repository on drop.
 
@@ -47,7 +47,14 @@ fn hook_mode(path: &Path) -> u32 {
 }
 
 fn installed(hooks_dir: PathBuf) -> GuardState {
-    GuardState { refs: Some(refs()), hooks_dir, reference_transaction: HookState::Wuji, pre_push: HookState::Wuji }
+    GuardState {
+        refs: Some(refs()),
+        hooks_dir,
+        reference_transaction: HookState::Wuji,
+        pre_push: HookState::Wuji,
+        shared: None,
+        relative: None,
+    }
 }
 
 #[test]
@@ -122,6 +129,8 @@ fn status_of_an_untouched_repo_and_of_a_foreign_hook() {
         hooks_dir: hooks_dir.clone(),
         reference_transaction: HookState::Missing,
         pre_push: HookState::Missing,
+        shared: None,
+        relative: None,
     };
     assert_eq!(guard_status(&git(&root)).unwrap(), untouched);
     fs::write(hooks_dir.join("pre-push"), FOREIGN).unwrap();
@@ -151,6 +160,8 @@ fn foreign_pre_push_is_reported_and_refused(content: &[u8]) {
         hooks_dir,
         reference_transaction: HookState::Missing,
         pre_push: HookState::Foreign,
+        shared: None,
+        relative: None,
     };
     assert_eq!(guard_status(&git(&root)).unwrap(), expected);
     let result = guard_install_chained(&git(&root), &refs(), None);

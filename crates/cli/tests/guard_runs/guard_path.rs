@@ -32,17 +32,14 @@ const GUARD_USAGE: &str = "ccwuji guard (install [--chain <hooks folder>] | stat
 #[cfg(unix)]
 enum Warning<'a> { Recognized, Missing, Foreign(&'a Path) }
 
-// A symlink: git and hostname are linked into the entry (Windows: Developer Mode or admin only).
+// A symlink: git is linked into the entry (Windows: Developer Mode or admin only).
 #[cfg(unix)]
-// Keep git and the lock's real hostname program reachable without appending ambient PATH (and an ambient ccwuji).
+// Keep git reachable without appending ambient PATH (and an ambient ccwuji).
 fn tools(dir: &Path) {
     symlink(real_git(), dir.join("git")).unwrap();
-    let hostname = std::env::split_paths(&std::env::var_os("PATH").unwrap())
-        .map(|entry| entry.join("hostname")).find(|p| p.is_file()).unwrap().canonicalize().unwrap();
-    symlink(hostname, dir.join("hostname")).unwrap();
 }
 
-// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+// A symlink: each PATH entry reaches git by symlink (Windows: Developer Mode or admin only).
 #[cfg(unix)]
 fn bin(f: &Fixture, name: &str) -> PathBuf {
     let dir = f.root.join(name);
@@ -136,7 +133,7 @@ fn refused_by_the_floor(f: &Fixture, child_path: Option<&OsStr>) {
     assert!(!sentinel.exists(), "foreign PATH candidates must never run");
 }
 
-// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+// A symlink: each PATH entry reaches git by symlink (Windows: Developer Mode or admin only).
 #[cfg(unix)]
 #[test]
 fn a_file_holding_the_marker_has_it() {
@@ -145,7 +142,7 @@ fn a_file_holding_the_marker_has_it() {
     install(&f, Some(a.as_os_str()), Warning::Recognized);
 }
 
-// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+// A symlink: each PATH entry reaches git by symlink (Windows: Developer Mode or admin only).
 #[cfg(unix)]
 #[test]
 fn a_file_without_the_marker_does_not_have_it() {
@@ -153,7 +150,7 @@ fn a_file_without_the_marker_does_not_have_it() {
     install(&f, Some(a.as_os_str()), Warning::Foreign(&first));
 }
 
-// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+// A symlink: each PATH entry reaches git by symlink (Windows: Developer Mode or admin only).
 #[cfg(unix)]
 #[test]
 fn the_marker_straddling_the_64_kib_boundary_is_found() {
@@ -162,7 +159,7 @@ fn the_marker_straddling_the_64_kib_boundary_is_found() {
     install(&f, Some(a.as_os_str()), Warning::Recognized);
 }
 
-// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+// A symlink: each PATH entry reaches git by symlink (Windows: Developer Mode or admin only).
 #[cfg(unix)]
 #[test]
 fn a_file_shorter_than_one_read_with_the_marker_near_the_start_has_it() {
@@ -171,7 +168,7 @@ fn a_file_shorter_than_one_read_with_the_marker_near_the_start_has_it() {
     install(&f, Some(a.as_os_str()), Warning::Recognized);
 }
 
-// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+// A symlink: each PATH entry reaches git by symlink (Windows: Developer Mode or admin only).
 #[cfg(unix)]
 #[test]
 fn a_symlink_to_a_file_holding_the_marker_has_it() {
@@ -182,7 +179,7 @@ fn a_symlink_to_a_file_holding_the_marker_has_it() {
     install(&f, Some(a.as_os_str()), Warning::Recognized);
 }
 
-// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+// A symlink: each PATH entry reaches git by symlink (Windows: Developer Mode or admin only).
 #[cfg(unix)]
 #[test]
 fn the_first_of_two_dirs_holding_an_executable_wins() {
@@ -191,7 +188,7 @@ fn the_first_of_two_dirs_holding_an_executable_wins() {
     install(&f, Some(&path(&[&a, &b])), Warning::Foreign(&first));
 }
 
-// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+// A symlink: each PATH entry reaches git by symlink (Windows: Developer Mode or admin only).
 #[cfg(unix)]
 #[test]
 fn a_non_executable_file_is_skipped() {
@@ -200,7 +197,7 @@ fn a_non_executable_file_is_skipped() {
     install(&f, Some(&path(&[&a, &b])), Warning::Foreign(&first));
 }
 
-// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+// A symlink: each PATH entry reaches git by symlink (Windows: Developer Mode or admin only).
 #[cfg(unix)]
 #[test]
 fn only_non_executables_give_none() {
@@ -208,7 +205,7 @@ fn only_non_executables_give_none() {
     install(&f, Some(a.as_os_str()), Warning::Missing);
 }
 
-// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+// A symlink: each PATH entry reaches git by symlink (Windows: Developer Mode or admin only).
 #[cfg(unix)]
 #[test]
 fn empty_entries_without_the_name_in_cwd_fall_through_to_the_next_entry() {
@@ -216,7 +213,7 @@ fn empty_entries_without_the_name_in_cwd_fall_through_to_the_next_entry() {
     install(&f, Some(&path(&[Path::new(""), Path::new(""), &a, Path::new("")])), Warning::Foreign(&first));
 }
 
-// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+// A symlink: each PATH entry reaches git by symlink (Windows: Developer Mode or admin only).
 #[cfg(unix)]
 #[test]
 fn a_leading_empty_entry_finds_the_cwd_executable_before_a_later_dir() {
@@ -225,7 +222,7 @@ fn a_leading_empty_entry_finds_the_cwd_executable_before_a_later_dir() {
     install(&f, Some(&path(&[Path::new(""), &safe])), Warning::Foreign(&first));
 }
 
-// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+// A symlink: each PATH entry reaches git by symlink (Windows: Developer Mode or admin only).
 #[cfg(unix)]
 #[test]
 fn a_trailing_empty_entry_finds_the_cwd_executable_when_no_dir_has_one() {
@@ -233,11 +230,11 @@ fn a_trailing_empty_entry_finds_the_cwd_executable_when_no_dir_has_one() {
     install(&f, Some(&path(&[&a, Path::new("")])), Warning::Foreign(&first));
 }
 
-// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+// A symlink: each PATH entry reaches git by symlink (Windows: Developer Mode or admin only).
 #[cfg(unix)]
 #[test]
 fn a_relative_entry_is_looked_up_under_cwd() {
-    // Git runs only from absolute entries, so the later tools entry supplies git and hostname, and no ccwuji.
+    // Git runs only from absolute entries, so the later tools entry supplies git, and no ccwuji.
     let f = Fixture::plain(); let tools = bin(&f, "tools"); let sub = f.request.join("sub"); let first = foreign(&sub, true);
     install(&f, Some(&path(&[Path::new("sub"), &tools])), Warning::Foreign(&first));
 }
@@ -249,7 +246,7 @@ fn an_empty_path_is_refused_by_the_floor_with_nothing_written() {
     refused_by_the_floor(&Fixture::plain(), Some(OsStr::new("")));
 }
 
-// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+// A symlink: each PATH entry reaches git by symlink (Windows: Developer Mode or admin only).
 #[cfg(unix)]
 #[test]
 fn a_symlink_to_an_executable_counts_and_is_named_by_its_path_entry() {
@@ -259,7 +256,7 @@ fn a_symlink_to_an_executable_counts_and_is_named_by_its_path_entry() {
     install(&f, Some(a.as_os_str()), Warning::Foreign(&first));
 }
 
-// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+// A symlink: each PATH entry reaches git by symlink (Windows: Developer Mode or admin only).
 #[cfg(unix)]
 #[test]
 fn a_symlink_to_a_non_executable_is_skipped() {
@@ -269,7 +266,7 @@ fn a_symlink_to_a_non_executable_is_skipped() {
     install(&f, Some(&path(&[&a, &b])), Warning::Foreign(&first));
 }
 
-// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+// A symlink: each PATH entry reaches git by symlink (Windows: Developer Mode or admin only).
 #[cfg(unix)]
 #[test]
 fn a_dangling_symlink_is_skipped() {
@@ -278,7 +275,7 @@ fn a_dangling_symlink_is_skipped() {
     install(&f, Some(a.as_os_str()), Warning::Missing);
 }
 
-// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+// A symlink: each PATH entry reaches git by symlink (Windows: Developer Mode or admin only).
 #[cfg(unix)]
 #[test]
 fn a_directory_with_the_name_is_skipped() {
@@ -287,7 +284,7 @@ fn a_directory_with_the_name_is_skipped() {
     install(&f, Some(&path(&[&a, &b])), Warning::Foreign(&first));
 }
 
-// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+// A symlink: each PATH entry reaches git by symlink (Windows: Developer Mode or admin only).
 #[cfg(unix)]
 #[test]
 fn an_executable_with_another_name_does_not_match() {
@@ -296,7 +293,7 @@ fn an_executable_with_another_name_does_not_match() {
     install(&f, Some(a.as_os_str()), Warning::Missing);
 }
 
-// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+// A symlink: each PATH entry reaches git by symlink (Windows: Developer Mode or admin only).
 #[cfg(unix)]
 #[test]
 fn a_dir_that_does_not_exist_is_skipped() {
@@ -338,7 +335,7 @@ fn a_missing_or_unknown_sub_verb_is_usage_before_the_floor_with_no_git_on_path()
     }
 }
 
-// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+// A symlink: each PATH entry reaches git by symlink (Windows: Developer Mode or admin only).
 #[cfg(unix)]
 #[test]
 fn an_unknown_sub_verb_is_answered_before_a_missing_actor_with_git_working() {

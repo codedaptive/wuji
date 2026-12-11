@@ -22,37 +22,37 @@ fn path(text: &str) -> PathBuf {
 }
 
 fn refused(error: FolderError, next: &str) {
-    assert_eq!(folder_refusal(&error), Some((ExitCode::Refused, next.to_string())), "{error:?}");
+    assert_eq!(folder_refusal(&error, false), Some((ExitCode::Refused, next.to_string())), "{error:?}");
 }
 
 #[test]
 fn lock_is_left_to_lock_report() {
-    assert_eq!(folder_refusal(&FolderError::Lock(LockError::BadName("a b".to_string()))), None);
+    assert_eq!(folder_refusal(&FolderError::Lock(LockError::BadName("a b".to_string())), false), None);
 }
 
 #[test]
 fn git_is_left_to_failure_report() {
     let git = GitError { args: vec!["worktree".to_string()], code: Some(128), stderr: "fatal".to_string() };
-    assert_eq!(folder_refusal(&FolderError::Git(git)), None);
+    assert_eq!(folder_refusal(&FolderError::Git(git), false), None);
 }
 
 #[test]
 fn oplog_is_left_to_failure_report() {
     let oplog = OplogError::NotOpen { op_id: "op-1".to_string() };
-    assert_eq!(folder_refusal(&FolderError::Oplog(oplog)), None);
+    assert_eq!(folder_refusal(&FolderError::Oplog(oplog), false), None);
 }
 
 #[test]
 fn disk_probe_is_left_to_failure_report() {
     let error = FolderError::DiskProbe { path: path("/w"), reason: "df failed".to_string() };
-    assert_eq!(folder_refusal(&error), None);
+    assert_eq!(folder_refusal(&error, false), None);
 }
 
 #[test]
 fn io_is_a_failure_whose_repeat_is_safe() {
     let error = FolderError::Io { path: path("/w/a"), source: std::io::Error::other("disk gone") };
     assert_eq!(
-        folder_refusal(&error),
+        folder_refusal(&error, false),
         Some((ExitCode::Failure, "repeat the same command".to_string()))
     );
 }
@@ -97,12 +97,31 @@ fn different_folder() {
     );
 }
 
+/// The verb's own folder that is not a Wuji folder is replaced by a new request folder; a path in the
+/// way of a folder being made is moved or another path chosen.
 #[test]
-fn not_a_folder() {
-    refused(
-        FolderError::NotAFolder { path: path("/w/a"), reason: "no record".to_string() },
-        "choose another path, or move what is at that path out of the way, then repeat",
-    );
+fn not_a_folder_next_by_whose_folder_it_is() {
+    let rows = [
+        (true, "ask the zone coordinator for a new request folder"),
+        (false, "choose another path, or move what is at that path out of the way, then repeat"),
+    ];
+    for (own_folder, next) in rows {
+        let error = FolderError::NotAFolder { path: path("/w/a"), reason: "no record".to_string() };
+        assert_eq!(
+            folder_refusal(&error, own_folder),
+            Some((ExitCode::Refused, next.to_string())),
+            "own_folder {own_folder}"
+        );
+    }
+}
+
+/// Only NotAFolder reads `own_folder`: another variant's next is the same either way.
+#[test]
+fn other_variants_ignore_own_folder() {
+    let error = FolderError::BranchExists { branch: "wuji/fix-1".to_string() };
+    let next = Some((ExitCode::Refused, "choose another request name, then repeat".to_string()));
+    assert_eq!(folder_refusal(&error, true), next);
+    assert_eq!(folder_refusal(&error, false), next);
 }
 
 #[test]
@@ -285,7 +304,7 @@ fn folder_unreachable_names_the_volume_and_the_hand_unlock_of_its_path() {
     let rows = [("/v/fix", "/v/fix"), ("/v/my fix", "'/v/my fix'")];
     for (folder, word) in rows {
         let error = FolderError::FolderUnreachable { path: path(folder), why: "/v is on volume 9".to_string() };
-        let printed = folder_refusal(&error)
+        let printed = folder_refusal(&error, false)
             .map(|(exit, next)| (exit, fill_next_words(&next, |word| shell_word_for(word, false))));
         let next = format!(
             "reach the volume it was on, then repeat; if it was deleted from a volume that came back under another \
@@ -300,7 +319,7 @@ fn folder_unreachable_names_the_volume_and_the_hand_unlock_of_its_path() {
 fn step_refused_is_a_failure() {
     let error = FolderError::StepRefused { why: "git worktree remove: contains untracked files".to_string() };
     assert_eq!(
-        folder_refusal(&error),
+        folder_refusal(&error, false),
         Some((
             ExitCode::Failure,
             "move what the step names out of the way, then repeat the same command".to_string()

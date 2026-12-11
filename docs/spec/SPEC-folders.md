@@ -79,12 +79,32 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   - A call that is `unsafe` sits in one file per platform whose header says why, as dir_fd.rs's calls do. A new
     crate for it is a root dependency (the orchestrator's), used by folders only. A volume the system cannot answer
     for is DiskProbe, naming the path asked and the system's error, as today; never a guess.
+  - **Why 10 GB** (ADR 0097). The floor is checked only when a folder is made. What fills the disk comes after:
+    each agent's build in its folder. Build output measured about 4 GB per agent folder (tessera's 30 trees once
+    held 125 GB). Only macOS shares a parent's build output copy-on-write: on Linux a folder builds from nothing, and
+    on Windows the parent's is copied at its full size (WO-folders-3). So the floor leaves room for about two such
+    builds after the folder that passed it, and a smaller one lets the second agent's build fill the disk halfway
+    through a run. A repository with small builds sets its own floor (cli's `--floor-bytes`, SPEC-cli 01).
 
 ## WO-folders-2: need and the gap
-- `need(git, folder, path, actor, pids)`: sparse_add of the path as WO-folders-1's cone rule gives it (a nested
-  file adds its parent folder), and the path itself added to the record's `needed` list; `actor` is
-  who asked, written to the line below, and `pids` is the lock's process probe. `gaps()` = needed minus work-order
-  paths. Repeat-safe.
+- `need_waiting(git, folder, paths, actor, pids, folders_wait) -> Result<Needed, FolderError>` (ADR 0099): sparse_add
+  of the paths as WO-folders-1's cone rule gives them (a nested file adds its parent folder), and each path itself
+  added to the record's `needed` list; `actor` is who asked, written to the lines below, `pids` is the lock's process
+  probe, and `folders_wait` how long a held `folders` lock is waited for, as built. `gaps()` = needed minus
+  work-order paths. Repeat-safe.
+  - `paths` is one or more; an empty list is a Plan refusal with nothing written. Every path is cleaned first
+    (need_path), and any it refuses, `.` included, is that refusal, naming the path, with nothing written. A path
+    given twice counts once. folders does not check that a path is at the folder's commit: cli does, before any
+    lock.
+  - Then, under one `folders` lock: the record is read once, and written once with every path not already needed
+    added, only when there is one. Each path gets its needs.jsonl line as "Every widening is recorded" below says,
+    the repeat's mending included. Then one sparse_add of the cone every given path gives, the already needed
+    included, so git writes the sparse-checkout file once, and a repeat that adds nothing still finishes a kill
+    between the record write and sparse_add. It is skipped when the folder is whole or that cone is empty. The
+    order stays record, lines, sparse_add.
+  - `Needed { record, added }`: the record as it now is, and `added` the cleaned paths this call put in the
+    `needed` list, in the order given. A path given and not in `added` was already needed.
+  - The one-path form goes: cli is its only caller and passes a list.
 - **Every widening is recorded** (ADR 0031; Bob: "record every 'need' widening and report the
   count"). A `need` that adds a path not already in the record's `needed` list appends one line to
   `<git-common-dir>/wuji/needs.jsonl` under the `folders` lock: `{"time", "zone", "request", "path", "gap":
@@ -117,15 +137,24 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   work after 0.3.0). A zone folder has no parent named, so nothing is cloned for it (on the next review list).
 
 ## WO-folders-4: move a folder
-- `move_folder(git, folder, old, new, saved, actor)`: only when the caller passes `saved = true` (the caller
+- `move_folder_with_receipts(git, folder, old, new, saved, actor, index_tree, receipts)`: only when the caller passes
+  `saved = true` (the caller
   asks snapshot's `folder_saved_state`; folders does not depend on snapshot, a sibling crate); otherwise refused
   with the next step (`ccwuji save`). The caller holds the lock.
-- gitio folder_move, then the branch: still at `old` -> moved to `new` as one oplog op; already at `new` (join's op
+- gitio folder_move_with_receipts, then the branch: still at `old` -> moved to `new` as one oplog op; already at `new` (join's op
   moved it) -> no second op; anywhere else -> refused (BranchElsewhere).
-- An untracked file whose bytes and mode equal `new`'s entry is not in the way: gitio's folder_move takes it in as
+- An untracked file whose bytes and mode equal `new`'s entry is not in the way: gitio's folder_move_with_receipts takes it in as
   it stands (SPEC-gitio "An untracked file the move would write as it is", ADR 0067), so MoveRefused names only the
   paths still in the way. A save, join or resolve that finishes a pending move goes through over such a file, and
   so do a zone folder's move after a publish and a fill.
+- `receipts`, `move_folder_with_receipts`'s argument after `index_tree` (ADR 0089): the caller's receipts matcher
+  (`&dyn Fn(&Path) -> bool`, a path from the top of the working copy), as remove_set_aside's is ("Joined" below),
+  passed unchanged to gitio's `folder_move_with_receipts` on every move it makes, both `index_tree` moves included.
+  There is no form without receipts (ADR 0089): a caller with none passes a matcher that matches nothing. An
+  untracked file in the way whose path the matcher matches is
+  overwritten by `new`'s version (SPEC-gitio "An untracked receipt in the way is overwritten"), so a request
+  folder whose paths leave out the receipts' folder still moves when its tool wrote a receipt there. A fill moves
+  from `base` to `base` and passes one that matches nothing.
 - **The files move inside the op.** With the branch at `old`, the folder-move op is applied by
   oplog's public step form (apply_protected_with_step, no protected refs, no values) with the files-and-index move
   as its step, so `oplog` is held from the intent through the ref move (SPEC-oplog WO-oplog-1, ADR 0055). A held
@@ -135,8 +164,9 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   folder already at `new` moves from `old` as a no-op, then the op moves the branch. The already-at-`new` case
   takes no op and no lock, as before. No new oplog entry point is needed.
 - `index_tree: Option<&Oid>`, a seventh argument, for the move after a resolve, where the resolved files
-  differ from an index still at the old tip and git refuses. Some(t): after the checks above, the plain folder_move(old, new)
-  first; only when git refuses it, gitio set_index(folder, t), then folder_move(t, new) (set_index after a
+  differ from an index still at the old tip and git refuses. Some(t): after the checks above, the plain move (old, new)
+  first; only when git refuses it, gitio set_index(folder, t), then the move (t, new), each by
+  folder_move_with_receipts with the caller's `receipts` (set_index after a
   completed move would put the index back to t under files already at `new`, and git refuses). None: as above. A
   repeat at any point finishes once: an index already at `new` makes the plain move a no-op, and a kill after
   set_index is finished by the plain move or the fallback. A local edit on a path the zone changed is refused both
@@ -246,6 +276,39 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
 - `disk()` reports what a sweep would free as "up to <n>": an upper bound, since gitio's `rev-list --disk-usage`
   overcounts objects shared below the walk's boundary.
 
+- **remove_every_folder(git, actor) -> (Vec<(PathBuf, Removed)>, Vec<SetAside>)** (ADR 0096, for `ccwuji uninit`,
+  SPEC-cli 09). It takes out every folder with a Wuji record: attempts first, then requests, then zones, each by the
+  teardown's order (WO-folders-8). That means unlocked in git, the worktree entry and its Wuji records removed,
+  present files set aside, and gone folders handled as remove handles them. A folder's build output, cloned or
+  copied into it (WO-folders-3), lives inside it and is set aside with it. It answers one `(path, Removed)` per
+  folder, in removal order. It deletes no branch and no ref: cli's next step deletes them all in one transaction.
+  It is one folder-remove op per folder, in the op log the state's deletion then removes, so a kill part way leaves
+  a log a repeat can recover. It is built from the teardown's pieces, not remove_folder, which deletes refs and
+  refuses zone and attempt folders.
+  - It checks nothing itself. The caller has already refused every folder with work left (SPEC-cli 09 check 1):
+    present folders read as remove reads saved, and the folders `uninit_folder_checks` below names. A folder whose
+    worktree git cannot remove is a failure (exit 5), naming it, with the folders already removed staying removed.
+  - It reads every folder's presence (WO-folders-8) before anything moves. One that is Unreachable then is refused,
+    FolderUnreachable naming it and why, with nothing removed, as remove refuses it.
+  - The caller deletes the set-aside files before it deletes Wuji's state, which holds their set-aside files
+    (SPEC-cli 09 step 2). On success it runs finish_set_aside with the answered list, then `sweep_set_aside(common)`,
+    which finds any an earlier run, remove or sweep left. On failure it runs `sweep_set_aside(common)` alone, since
+    the error carries no list: every folder-remove op, the failing one's included, has closed by then, so the sweep
+    finds every folder this run set aside. The failing folder itself is not among them: its refusal renamed it back
+    and removed its file ("Set aside" below).
+- **uninit_folder_checks(git) -> Result<Vec<FolderLeft>, FolderError>** (ADR 0096). This is the read for SPEC-cli 09
+  check 1 that no file can answer. It reads every folder with a Wuji record by its presence (WO-folders-8) and changes
+  nothing. Two findings:
+  - `FolderLeft::GoneSnapshot { path, snapshot_ref, snapshot }`: a gone request or attempt folder whose snapshot
+    ref (`refs/wuji/snap/...` or `refs/wuji/trysnap/...`) holds a tree its branch tip lacks, read as remove reads
+    it (remove_folder's gone check, ADR 0072). Its last snapshot may hold work no branch keeps. cli then applies
+    SPEC-cli 09's "held elsewhere" to `snapshot`. A folder whose branch is gone (git lists its HEAD as all zeros)
+    reads no tip, so any snapshot it has is named here.
+  - `FolderLeft::Unreachable { path, why }`: a folder whose presence is Unreachable. Its files cannot be read, so
+    whether it holds work cannot be told.
+  A present folder is not read here: cli reads it with snapshot's folder_saved_state, since folders does not depend
+  on snapshot. Joins are not read either: SPEC-cli 09's checks 2 to 4 cover them.
+
 ## WO-folders-6: attempt folders
 - Names (git cannot hold an attempt branch under the request branch's own name): attempt branch
   `try/<zone>/<request>/<k>` under refs/heads; attempt snapshots `refs/wuji/trysnap/<zone>/<request>/<k>`.
@@ -256,7 +319,7 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   dropped (snapshot folder_saved_state's sense). Any dropped attempt unsaved: refused before anything is touched,
   naming it. Otherwise: the dropped worktrees and try-k's are set aside (WO-folders-8; no force), then one op moves
   the request branch to try-k's tip and deletes every try branch; the op key makes a repeat finish a killed run.
-  The caller then moves the request folder (move_folder's "already at new" case).
+  The caller then moves the request folder (move_folder_with_receipts's "already at new" case).
 - `drop_attempts_set_aside(request, saved)`, for a set nobody keeps: the same lock, recover and `saved` rule, for
   every attempt. Any unsaved: refused before anything is touched, naming it. Otherwise the attempt worktrees are
   set aside (WO-folders-8; no force), then one op deletes every try branch; the request branch does not move.
@@ -415,7 +478,7 @@ torn down are separate questions. Only the second removes anything, and only on 
 - **A refused step.** A step that fails comes back as its own error (git's refusal as Git, the lock file's
   write-back as Io), with nothing moved. The step gives the op log Git and Io as they are and every other
   FolderError (MoveRefused among them) as OplogError::StepRefused with the error's text (SPEC-oplog WO-oplog-1,
-  ADR 0065), here and in move_folder's step (WO-folders-4), so the failed record's why is the refusal itself. A
+  ADR 0065), here and in move_folder_with_receipts's step (WO-folders-4), so the failed record's why is the refusal itself. A
   failed op whose result is StepRefused, wherever folders reads one (remove_set_aside, sweep_refs, keep_set_aside,
   drop_attempts_set_aside), is FolderError::StepRefused { why }, shown as `refused by its step: <why>`, never
   RefMoved, since no ref moved.

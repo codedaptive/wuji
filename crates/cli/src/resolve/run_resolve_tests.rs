@@ -41,6 +41,7 @@ fn context(kind: FolderKind, rest: Vec<String>) -> ShellContext {
         hotfix: None,
         save_refuse: None,
         receipts: None,
+        moot: None,
     };
     ShellContext {
         args: ParsedArgs {

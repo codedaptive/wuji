@@ -24,7 +24,8 @@
 //! unmoved, landed once `approval` is recorded, and no-evidence-rule; land_flow/no_evidence_required.rs the "no
 //! evidence required" line; land_flow/resolution.rs the landing on a resolution: landed and repeated with no further
 //! op, not-conflicted for a fast-forward and a clean merge, outside-conflicts, evidence-missing, zone-in-batch and
-//! busy as the plain landing's, and `--resolution` with no commit or given twice (exit 2).
+//! busy as the plain landing's, and `--resolution` with no commit or given twice (exit 2); land_flow/no_integration.rs
+//! a missing integration branch refused (exit 3) with nothing moved.
 //! Integration tests to write (not written here): the acceptance checks of land.
 
 use std::path::Path;
@@ -76,7 +77,8 @@ fn locked_land(context: &ShellContext, config: &Config, cwd: &Path) -> Report {
         None => format!("ccwuji land {} --actor <name>", words.commit),
     };
     locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
-        let finished = finish_stopped_move(&git, &common, VERB, &refs.integration_branch, &context.actor, &repeat)?;
+        let integration = &refs.integration_branch;
+        let finished = finish_stopped_move(&git, config, &common, VERB, integration, &context.actor, &repeat)?;
         land_checked(&git, &common, &refs, &words, &context.actor, &repeat, config)
             .map(|report| note_finished_move(report, finished.as_ref()))
             .map_err(|report| note_finished_move(report, finished.as_ref()))

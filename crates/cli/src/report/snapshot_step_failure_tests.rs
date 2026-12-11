@@ -166,6 +166,17 @@ fn earlier_move_precedes_detail_for_step_failure() {
             ],
         }
     );
+    let signing = GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key");
+    let unsigned = snapshot_step_failure("save", &SnapshotError::Git(signing), Some(MOVED));
+    assert_eq!(unsigned.outcome, "signing-failed");
+    assert_eq!(
+        unsigned.lines,
+        vec![
+            "the snapshot ref moved as the work was saved first",
+            "the commit could not be signed: commit.gpgSign is on in this repository's git config",
+            "output: fake signer: no key",
+        ]
+    );
 }
 
 #[test]

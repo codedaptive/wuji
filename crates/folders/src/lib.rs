@@ -29,12 +29,14 @@ pub use make::{
     make_request_folder_on_waiting, make_request_folder_waiting, make_zone_folder_waiting, read_recorded_base,
     read_zone_merge, rewrite_request_base, set_zone_merge, set_zone_paths_waiting, FolderError, FolderSetup,
 };
-pub use moves::move_folder;
-pub use need::{gaps, need_records, need_waiting, requests_made, NeedLog, NeedRecord};
+pub use moves::move_folder_with_receipts;
+pub use need::{
+    check_need_paths, gaps, need_records, need_waiting, requests_made, NeedLog, NeedPathsChecked, NeedRecord, Needed,
+};
 pub use plan::{FreeDisk, SweepEstimate, SystemFreeDisk, DEFAULT_FLOOR_BYTES};
 pub use presence::{folder_presence, GoneEvidence, Presence};
 pub use record::{FolderKind, FolderRecord, RecordedBase, RequestPartner};
-pub use remove::{remove_set_aside, Removed};
+pub use remove::{remove_every_folder, remove_set_aside, uninit_folder_checks, FolderLeft, Removed};
 pub use sweep::{
     sweep_build, sweep_refs, sweep_set_aside, HeldFolder, HeldReason, SetAsideSwept, SweepBuildOutcome, SweptRefs,
     UnreachableFolder, DEFAULT_BUILD_DIR,

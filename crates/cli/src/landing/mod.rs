@@ -5,15 +5,16 @@
 //! it landed on a resolution, which publish reads; the check that a zone word is a zone the config names; and the
 //! evidence rule's words: land's and publish's evidence refusals, and the
 //! line that the rule requires nothing; the op log's failure report, which names git's failure in the op log; a
-//! protected ref's refusal; publish's recorded answer, a push the op log did not record told apart, and the plain
-//! publish both name as their next step; and the refusal
-//! of a remote behind or diverged from the local origin branch, shared by publish and publish-hotfix.
+//! protected ref's refusal; the refusal of a ref that does not exist, before anything was written; publish's
+//! recorded answer, a push the op log did not record told apart, and the plain publish both name as their next step;
+//! and the refusal of a remote behind or diverged from the local origin branch, shared by publish and publish-hotfix.
 
 mod change_conflict_next;
 mod evidence_names_text;
 mod evidence_refusal;
 mod evidence_refusal_report;
 mod hooked_squash_error_report;
+mod join_error_report;
 mod known_zone;
 mod land_error_report;
 mod landing_refusal;
@@ -29,6 +30,7 @@ mod publish_error_report;
 mod publish_recorded_error_report;
 mod read_batch;
 mod read_resolutions;
+mod ref_missing_refusal;
 mod remote_stand_refusal;
 mod resolve_squash;
 mod squash_error_report;
@@ -36,6 +38,7 @@ mod squash_name;
 mod squash_part_error_report;
 mod squash_pick;
 mod squash_pick_report;
+mod squash_request_error_report;
 mod with_no_evidence_required;
 mod withdraw_error_report;
 
@@ -47,6 +50,8 @@ mod evidence_names_text_tests;
 mod evidence_refusal_report_tests;
 #[cfg(test)]
 mod hooked_squash_error_report_tests;
+#[cfg(test)]
+mod join_error_report_tests;
 #[cfg(test)]
 mod known_zone_tests;
 #[cfg(test)]
@@ -68,6 +73,8 @@ mod publish_error_report_tests;
 #[cfg(test)]
 mod publish_recorded_error_report_tests;
 #[cfg(test)]
+mod ref_missing_refusal_tests;
+#[cfg(test)]
 mod remote_stand_refusal_tests;
 #[cfg(test)]
 mod squash_error_report_tests;
@@ -75,6 +82,8 @@ mod squash_error_report_tests;
 mod squash_part_error_report_tests;
 #[cfg(test)]
 mod squash_pick_report_tests;
+#[cfg(test)]
+mod squash_request_error_report_tests;
 #[cfg(test)]
 mod with_no_evidence_required_tests;
 #[cfg(test)]
@@ -85,6 +94,7 @@ pub(crate) use evidence_names_text::evidence_names_text;
 pub(crate) use evidence_refusal::EvidenceRefusal;
 pub(crate) use evidence_refusal_report::evidence_refusal_report;
 pub(crate) use hooked_squash_error_report::hooked_squash_error_report;
+pub(crate) use join_error_report::join_error_report;
 pub(crate) use known_zone::known_zone;
 pub(crate) use land_error_report::land_error_report;
 pub(crate) use landing_state_error_report::landing_state_error_report;
@@ -99,6 +109,7 @@ pub(crate) use publish_error_report::publish_error_report;
 pub(crate) use publish_recorded_error_report::publish_recorded_error_report;
 pub(crate) use read_batch::read_batch;
 pub(crate) use read_resolutions::read_resolutions;
+pub(crate) use ref_missing_refusal::ref_missing_refusal;
 pub(crate) use remote_stand_refusal::remote_stand_refusal;
 pub(crate) use resolve_squash::resolve_squash;
 pub(crate) use squash_error_report::squash_error_report;
@@ -106,6 +117,7 @@ pub(crate) use squash_name::SquashName;
 pub(crate) use squash_part_error_report::squash_part_error_report;
 pub(crate) use squash_pick::SquashPick;
 pub(crate) use squash_pick_report::squash_pick_report;
+pub(crate) use squash_request_error_report::squash_request_error_report;
 pub(crate) use with_no_evidence_required::with_no_evidence_required;
 pub(crate) use withdraw_error_report::withdraw_error_report;
 

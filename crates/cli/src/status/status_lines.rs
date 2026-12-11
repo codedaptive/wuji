@@ -7,13 +7,14 @@ use crate::join::MoveCause;
 use crate::save::cap_refused_line;
 
 /// Where the folder stands, one fact per line: the request and its zone; the changed and untracked paths (one line
-/// per non-empty list, or one line saying there are none), then git's unmerged paths when there are any (the
-/// `paths.conflicted` list, worded "unmerged" so that "conflicted" names only a paused join); whether everything is
-/// saved, then each file the size cap refused in save's wording; whether the zone has commits this request has not
-/// taken in, then whether the request is joined; a paused join with its conflicted files; a stalled folder move,
-/// worded for the rebase, the undo, the absorb, the undo of an absorb or the folder keep that left it (an absorb's
-/// is the index's);
-/// each overlapping request with the shared paths; and the gaps.
+/// per non-empty list, or one line saying there are none), then the paths the snapshot leaves out by folder when
+/// there are any (`left_out`, which stay in the changed and untracked lines too), then git's unmerged paths when
+/// there are any (the `paths.conflicted` list, worded "unmerged" so that "conflicted" names only a paused join);
+/// whether everything is saved ("everything else is saved" when paths are left out, since a save cannot keep them;
+/// the unsaved line is the same either way), then each file the size cap refused in save's wording; whether the
+/// zone has commits this request has not taken in, then whether the request is joined; a paused join with its
+/// conflicted files; a stalled folder move, worded for the rebase, the undo, the absorb, the undo of an absorb or the
+/// folder keep that left it (an absorb's is the index's); each overlapping request with the shared paths; and the gaps.
 /// Ids are written by `as_str`.
 pub fn status_lines(state: &StatusState) -> Vec<String> {
     let mut lines = vec![format!("request {} in zone {}", state.request, state.zone)];
@@ -26,10 +27,20 @@ pub fn status_lines(state: &StatusState) -> Vec<String> {
         lines.push("no changed or untracked paths".to_string());
     }
     lines.extend(path_lines);
+    if !state.left_out.is_empty() {
+        lines.push(format!("left out of the snapshot by rule, never saved: {}", joined(&state.left_out)));
+    }
     if !state.paths.conflicted.is_empty() {
         lines.push(format!("unmerged: {}", joined(&state.paths.conflicted)));
     }
-    lines.push(if state.saved { "everything is saved" } else { "there is work not yet saved" }.to_string());
+    lines.push(
+        match (state.saved, state.left_out.is_empty()) {
+            (false, _) => "there is work not yet saved",
+            (true, true) => "everything is saved",
+            (true, false) => "everything else is saved",
+        }
+        .to_string(),
+    );
     lines.extend(state.refused.iter().map(cap_refused_line));
     lines.push(format!(
         "the zone has {}commits this request has not taken in",

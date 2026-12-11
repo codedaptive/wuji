@@ -1,11 +1,11 @@
-//! move_folder with an index tree t, the five index-tree cases, each on its own throwaway repository. Joins folders::move_folder -> gitio
-//! set_index/folder_move -> real sparse index and files, under the caller's lock with oplog::recover first.
-use super::index_tree_support::{TreeFixture, ADDED, KEEP, RESOLVED, ZONE};
+//! Six index-tree move cases, each on its own throwaway repository. move_folder_with_receipts uses
+//! gitio's real sparse index and files under the caller's lock, with oplog::recover first.
+use super::index_tree_support::{TreeFixture, ADDED, KEEP, RECEIPT, RESOLVED, ZONE};
 use super::move_support::assert_step_refused;
 use crate::support::{run, write};
 use folders::FolderError;
 use oplog::HeldLockError;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 const LOCAL_EDIT: &[u8] = b"local edit outside the zone and the resolve\n";
 
@@ -30,6 +30,18 @@ fn after_a_resolve_index_and_files_reach_new_with_other_edits_kept_and_no_op_log
     assert_eq!(m.log(), log, "the branch was already at N: no op");
     assert_eq!(m.branch(), Some(m.new.clone()));
     // The index reaches N's tree.
+    assert_eq!(m.index_tree(), m.tree_of(&m.new));
+}
+
+/// The plain try is refused and gitio deletes the receipt before the index-tree try, so this shows the move with
+/// index tree t reaches N with a receipt in the way, not that the index-tree try itself passes receipts.
+#[test]
+fn resolved_move_with_receipt_reaches_new_tree() {
+    let m = TreeFixture::new();
+    write(&m.folder, RECEIPT, b"stale receipt\n");
+    m.branch_at_new();
+    m.move_with_tree_receipts(&|path: &Path| path.starts_with("kit/zone/receipts")).unwrap();
+    assert_eq!(m.read(RECEIPT), b"new receipt\n");
     assert_eq!(m.index_tree(), m.tree_of(&m.new));
 }
 
@@ -76,7 +88,7 @@ fn identical_untracked_file_is_taken_in_on_first_move() {
     write(&m.folder, RESOLVED, b"base\n");
     write(&m.folder, ADDED, b"added at new\n");
     super::maintenance_support::caller(&m.f.git, &m.f.common, || {
-        folders::move_folder(&m.f.git, &m.folder, &m.old, &m.new, true, "move-test", None)
+        folders::move_folder_with_receipts(&m.f.git, &m.folder, &m.old, &m.new, true, "move-test", None, &|_| false)
     }).unwrap();
     assert_eq!(m.read(ADDED), b"added at new\n");
     assert_eq!(m.status(ADDED), b"");

@@ -23,6 +23,7 @@ fn config() -> Config {
         hotfix: None,
         save_refuse: None,
         receipts: None,
+        moot: None,
     }
 }
 
@@ -86,6 +87,29 @@ fn a_differing_receipts_list_is_named() {
 }
 
 #[test]
+fn a_differing_moot_key_is_named() {
+    let refused = InitDecision::Refused { keys: keys(&["moot"]) };
+    let replaced = InitDecision::Replace { keys: keys(&["moot"]) };
+    // The stored moot, the wanted moot, the wanted remote, --replace, the decision.
+    let rows = [
+        (None, None, "origin", false, InitDecision::AlreadyDone),
+        (Some(true), Some(true), "origin", false, InitDecision::AlreadyDone),
+        (None, Some(false), "origin", false, InitDecision::Write),
+        (Some(false), Some(false), "origin", false, InitDecision::AlreadyDone),
+        (Some(true), Some(false), "origin", false, refused.clone()),
+        (Some(true), Some(false), "origin", true, replaced),
+        (None, Some(true), "origin", false, refused.clone()),
+        (Some(false), Some(true), "origin", false, refused),
+        (None, Some(false), "upstream", false, InitDecision::Refused { keys: keys(&["remote"]) }),
+    ];
+    for (old, moot, remote, replace, expected) in rows {
+        let existing = Config { moot: old, ..config() };
+        let wanted = Config { moot, remote: remote.to_string(), ..config() };
+        assert_eq!(decide_init(Some(&existing), &wanted, replace), expected, "{old:?} to {moot:?} {remote} {replace}");
+    }
+}
+
+#[test]
 fn other_values_with_replace_are_replaced_naming_the_key() {
     let wanted = Config { cap_bytes: 101, ..config() };
     assert_eq!(decide_init(Some(&config()), &wanted, true), InitDecision::Replace { keys: keys(&["cap_bytes"]) });
@@ -107,6 +131,7 @@ fn every_key_differing_is_named_in_config_order() {
         hotfix: Some(HotfixRule { names: Vec::new() }),
         save_refuse: Some(Vec::new()),
         receipts: None,
+        moot: None,
     };
     assert_eq!(
         decide_init(Some(&config()), &wanted, false),

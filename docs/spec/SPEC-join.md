@@ -81,7 +81,7 @@ stops after a rebase.
 ## WO-join-2: join
 - The caller holds lock `join-<zone>` and has run oplog recover. Request base == zone tip: one op moves `zone/<zone>` to the
   request tip (fast-forward only). Zone moved: replay the request onto the zone tip; clean: one op moves the request
-  branch; join returns the old and new tips and the caller runs folders move_folder (join does not depend on
+  branch; join returns the old and new tips and the caller runs folders move_folder_with_receipts (join does not depend on
   folders); stop, saying the unit tests must run again and the next step is `ccwuji join`.
   Conflicted: no ref moves; the conflict state written; the files listed; next step `ccwuji resolve`.
 - Repeat-safe: a request already contained in the zone answers "joined" and moves nothing.
@@ -93,7 +93,8 @@ stops after a rebase.
   the base (after a fast-forward join, which leaves the base) are not replayed either. The caller passes the
   record's base to every join, a plain one too (join_on_base with no partners). A record's base that is not an
   ancestor of the request tip (a branch made by hand) falls back to merge_base alone, as before. resolve's
-  continued replay keeps the range its join started.
+  continued replay keeps the range its join started. `replay_range_start(git, zone_tip, request_tip, base)`
+  answers that start, public for land's squash of one request (SPEC-land 13, ADR 0101).
   This rule is the plain join's (join_on_base with no partners). A partner join's arms replay M..tip as WO-join-6
   says, M being the record's base: a partner merge Wuji made on the request's line, so already the later of the
   two, and a partner join never fast-forwards (every arm records a new base, WO-join-7). Those arms take no
@@ -456,7 +457,7 @@ ZIT (join zone, WO-join-5): a path resolved once is filled with its remembered b
 meets the same three blobs, and that join answers clean; a path added on both sides, and one whose resolution deleted
 it, stay conflicted on the repeat; absorb's rewrite and replay_mapped fill nothing from the store; a replay that fills
 one path and pauses on another, once resolved, leaves a folder moved from folder_tree to the new tip (gitio
-folder_move) holding the remembered blob, with nothing left to save there. ADR 0077: a resolve's op carries
+folder_move_with_receipts) holding the remembered blob, with nothing left to save there. ADR 0077: a resolve's op carries
 `resolution <key>` values for the keys it wrote, and join's put-back call on them leaves the store as before that
 resolve, so the next replay of the same conflict stays conflicted; a key a later resolve rewrote is left and named;
 a second call changes nothing. ADR 0078: a join paused twice, each round resolved, ends with a final op naming both

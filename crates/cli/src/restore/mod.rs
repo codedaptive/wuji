@@ -11,6 +11,7 @@ mod restore_error_report;
 mod restore_key;
 mod restore_lock;
 mod restore_move_refusal_report;
+mod restore_move_refused;
 mod restore_moves;
 mod restore_refusal;
 mod restore_report;
@@ -27,6 +28,8 @@ mod restore_key_tests;
 mod restore_lock_tests;
 #[cfg(test)]
 mod restore_move_refusal_report_tests;
+#[cfg(test)]
+mod restore_move_refused_tests;
 #[cfg(test)]
 mod restore_refusal_tests;
 #[cfg(test)]
@@ -46,6 +49,7 @@ pub(crate) use restore_error_report::restore_error_report;
 pub(crate) use restore_key::restore_key;
 pub(crate) use restore_lock::restore_lock;
 pub(crate) use restore_move_refusal_report::restore_move_refusal_report;
+pub(crate) use restore_move_refused::restore_move_refused;
 pub(crate) use restore_moves::restore_moves;
 pub(crate) use restore_refusal::restore_refusal;
 pub(crate) use restore_report::restore_report;

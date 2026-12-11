@@ -11,6 +11,10 @@
   among them (a published zone passed as a plain zone would replay its published commits again). Each member's
   squash is found on origin's first-parent line by its own trailers, so the order of the calls does not matter.
   No change to after_publish.
+- **A request squash publishes no zone** (13, ADR 0101). The caller names a request member's zone among the other
+  zones, or in after_hotfix's call (11) when the batch published no zone squash. Its replay drops the request's
+  joined commits as emptied. A commit carrying `Wuji-Squash-Request` is never taken as a zone's published squash:
+  read_squash_of and the newest earlier squash below skip it.
 - The publishing zone: its tip == the published squash's Wuji-Squash-Of -> one op puts `zone/<zone>` on origin.
   It moved since (requests joined after the squash): join's replay_mapped(squash-of, tip, origin) and one op moves
   it there.

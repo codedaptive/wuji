@@ -49,3 +49,7 @@
   not look at the scope.
 - A value in one worktree's config (`worktree`) still passes, as before; SPEC-land 06 leaves such a value to the
   setup to remove.
+- **As pinned, v0.7.3 (2026-12-11).** ccvcslib answers the read as question 92, `config_origin(dir, key)`: the
+  value, the scope of the file that sets it (system, global, local or worktree, with no command-line scope, since
+  ccvcslib passes no caller settings to git), and that file's absolute path, not git's `file:<path>` text. So
+  `HooksPathSetting`'s `origin` is a path, and its scopes are those four (SPEC-gitio).

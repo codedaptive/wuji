@@ -1,5 +1,5 @@
 //! encode_config: one line, keys in config order, zones in name order, formatter null or its object, evidence,
-//! save_refuse and receipts only when set, and evidence's hotfix list last inside it only when set.
+//! save_refuse, receipts and moot only when set, and evidence's hotfix list last inside it only when set.
 
 use std::collections::BTreeMap;
 
@@ -26,6 +26,7 @@ fn bare() -> Config {
         hotfix: None,
         save_refuse: None,
         receipts: None,
+        moot: None,
     }
 }
 
@@ -108,6 +109,24 @@ fn receipts_are_written_last_after_save_refuse_only_when_set() {
         config.save_refuse = Some(strings(&["*.pem"]));
         config.receipts = receipts;
         assert_eq!(encode_config(&config), expected, "{:?}", config.receipts);
+    }
+}
+
+#[test]
+fn moot_is_written_last_after_receipts_only_when_set() {
+    let start = "{\"origin_branch\":\"main\",\"integration_branch\":\"integration\",\"remote\":\"origin\",\"zones\":{},\
+                 \"root_files\":[],\"build_dirs\":[\"target\"],\"cap_bytes\":104857600,\"floor_bytes\":0,\
+                 \"formatter\":null,\"receipts\":[\"*.r\"]";
+    let rows = [
+        (None, format!("{start}}}\n")),
+        (Some(true), format!("{start},\"moot\":true}}\n")),
+        (Some(false), format!("{start},\"moot\":false}}\n")),
+    ];
+    for (moot, expected) in rows {
+        let mut config = bare();
+        config.receipts = Some(strings(&["*.r"]));
+        config.moot = moot;
+        assert_eq!(encode_config(&config), expected, "{moot:?}");
     }
 }
 

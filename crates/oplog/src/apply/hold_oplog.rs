@@ -1,7 +1,7 @@
 //! Runs one writer's work while holding the log's own lock `oplog`: takes it with the lock's short bounded wait
 //! (acquire_waiting), logs the takeover guards it removed and its takeover of a dead holder, runs the work, and
 //! releases it.
-//! No unit test: it takes and releases a real lock file, runs `hostname` and the pid probe, and appends to the op
+//! No unit test: it takes and releases a real lock file, reads the host name, asks the pid probe, and appends to the op
 //! log; decide_lock_wait_tests covers the wait decision. Covered by the crate's integration tests, in a throwaway
 //! repository (tests/oplog/oplog_lock.rs): a recover started while another process's apply holds `oplog` waits for
 //! it and leaves that apply's intent to its own writer; a live holder past the bound refuses the writer as

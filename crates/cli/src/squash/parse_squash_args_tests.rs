@@ -1,5 +1,3 @@
-//! parse_squash_args reads a configured zone, message and optional partial squash, or returns the first refusal.
-
 use std::collections::BTreeMap;
 
 use land::SquashPart;
@@ -25,6 +23,7 @@ fn config() -> Config {
         hotfix: None,
         save_refuse: None,
         receipts: None,
+        moot: None,
     }
 }
 
@@ -58,7 +57,23 @@ fn parse_squash_args_reads_each_line_or_refuses_it() {
         (&["a", "--without", "--fix"], "a", None, Some(Without { requests: vec!["--fix".into()] })),
         (&["a", "--fix", "  r  "], "a", None, Some(Fix { request: "  r  ".into() })),
     ] {
-        let expected = Ok(SquashArgs { zone: zone.to_string(), message: message.map(str::to_string), part });
+        let message = message.map(str::to_string);
+        let expected = Ok(SquashArgs { zone: zone.to_string(), message, part, only: None });
+        assert_eq!(parse_squash_args(&words(line), &config()), expected, "{line:?}");
+    }
+
+    for (line, message) in [
+        (&["a", "--only", "r1"][..], None),
+        (&["--only=r1", "a"], None),
+        (&["a", "--only", "r1", "--message", "subject"], Some("subject")),
+        (&["--message=subject", "--only", "r1", "a"], Some("subject")),
+    ] {
+        let expected = Ok(SquashArgs {
+            zone: "a".to_string(),
+            message: message.map(str::to_string),
+            part: None,
+            only: Some("r1".to_string()),
+        });
         assert_eq!(parse_squash_args(&words(line), &config()), expected, "{line:?}");
     }
 
@@ -88,6 +103,16 @@ fn parse_squash_args_reads_each_line_or_refuses_it() {
         (&["a", "--fix", "r", "--without", "s"], "--fix and --without are given together"),
         (&["a", "b", "--fix"], "unexpected word \"b\" after the zone"),
         (&["a", "--fix=r", "--fix=s", "b"], "--fix is given twice"),
+        (&["a", "--only", "r1", "--fix", "r1"], "--only and --fix are given together"),
+        (&["a", "--fix", "r1", "--only", "r1"], "--only and --fix are given together"),
+        (&["a", "--only", "r1", "--without", "r1"], "--only and --without are given together"),
+        (&["a", "--without=r1", "--only=r1"], "--only and --without are given together"),
+        (&["a", "--only", "r1", "--only", "r1"], "--only is given twice"),
+        (&["a", "--only=r1", "--only=r2"], "--only is given twice"),
+        (&["a", "--only"], "--only needs a request name"),
+        (&["a", "--only="], "--only needs a request name"),
+        (&["a", "--only", ""], "--only needs a request name"),
+        (&["a", "--only", " \t"], "--only needs a request name"),
     ] {
         assert_eq!(parse_squash_args(&words(line), &config()), Err(reason.to_string()), "{line:?}");
     }

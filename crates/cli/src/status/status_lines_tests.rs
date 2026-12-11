@@ -23,6 +23,7 @@ fn bare() -> StatusState {
         zone: "core".to_string(),
         request: "fix-1".to_string(),
         paths: StatusPaths::default(),
+        left_out: Vec::new(),
         saved: true,
         refused: Vec::new(),
         zone_moved: false,
@@ -155,4 +156,58 @@ fn a_move_an_undo_left_stalled_says_the_undo_put_the_branch_back() {
              1111111111111111111111111111111111111111, the folder at 2222222222222222222222222222222222222222"
         ]
     );
+}
+
+/// A case: its name, the changed, untracked and left-out paths, whether saved, and the lines after the first.
+type Row = (
+    &'static str,
+    &'static [&'static str],
+    &'static [&'static str],
+    &'static [&'static str],
+    bool,
+    Vec<&'static str>,
+);
+
+#[test]
+fn left_out_paths_get_their_line_after_the_path_lines_and_the_saved_line_says_everything_else() {
+    let both = ["changed: a.rs, target/x", "untracked: node_modules/y"];
+    let both_left = "left out of the snapshot by rule, never saved: node_modules/y, target/x";
+    let rows: [Row; 3] = [
+        (
+            "saved",
+            &["a.rs", "target/x"],
+            &["node_modules/y"],
+            &["node_modules/y", "target/x"],
+            true,
+            vec![both[0], both[1], both_left, "unmerged: d", "everything else is saved"],
+        ),
+        (
+            "unsaved",
+            &["a.rs", "target/x"],
+            &["node_modules/y"],
+            &["node_modules/y", "target/x"],
+            false,
+            vec![both[0], both[1], both_left, "unmerged: d", "there is work not yet saved"],
+        ),
+        (
+            "only changed",
+            &["target/x"],
+            &[],
+            &["target/x"],
+            true,
+            vec![
+                "changed: target/x",
+                "left out of the snapshot by rule, never saved: target/x",
+                "unmerged: d",
+                "everything else is saved",
+            ],
+        ),
+    ];
+    for (case, changed, untracked, left_out, saved, expected) in rows {
+        let mut state = bare();
+        state.paths = StatusPaths { changed: paths(changed), untracked: paths(untracked), conflicted: paths(&["d"]) };
+        state.left_out = paths(left_out);
+        state.saved = saved;
+        assert_eq!(status_lines(&state)[1..=expected.len()].to_vec(), expected, "{case}");
+    }
 }

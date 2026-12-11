@@ -22,7 +22,7 @@ fn request_widen_and_narrow_restore_recorded_cone_and_keep_edits() {
     run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
     let path = f.repo.path.join("request");
     make_request_folder_waiting(&setup(&f.git, &path), "red", "one", &paths(&["kit/zone/file", "Cargo.toml"]), FOLDERS_WAIT).unwrap();
-    need_waiting(&f.git, &path, "needed/file", "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap();
+    need_waiting(&f.git, &path, &["needed/file".into()], "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap();
     let dir = f.git.git_dir(&path).unwrap();
     let record = read_folder_record(&dir).unwrap().unwrap();
     assert_eq!(record.needed_paths, ["needed/file"]);

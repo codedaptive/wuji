@@ -19,7 +19,14 @@ fn two_round_resolution_returns_every_rounds_paths_over_old_tip_then_real_folder
     let moved = caller(&r.f.git, || {
         r.f.git.set_index(&r.f.repo.path, &folder_tree).map_err(JoinRunError::Git)?;
         assert_eq!(fs::read(r.f.repo.path.join("one")).unwrap(), b"unrelated local edit\n", "set_index changes no files");
-        r.f.git.folder_move(&r.f.repo.path, &folder_tree, &to).map_err(JoinRunError::Git)
+        r.f.git
+            .folder_move_with_receipts(
+                &r.f.repo.path,
+                &folder_tree,
+                &to,
+                &|_: &std::path::Path| false,
+            )
+            .map_err(JoinRunError::Git)
     }).unwrap();
     assert_eq!(moved, gitio::FolderMoveOutcome::Moved);
     assert_eq!(fs::read(r.f.repo.path.join(&r.path)).unwrap(), b"first resolution\n");

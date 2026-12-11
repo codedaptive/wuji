@@ -7,9 +7,9 @@ use folders::FolderKind;
 
 use crate::report::{ExitCode, Report};
 
-/// None for a zone folder. A request folder or attempt folder n is exit 3 "refused", no owner and no fields: a line
-/// naming the folder and its kind, then that nothing was written; next says ccwuji save and ccwuji join carry such a
-/// folder's work to its zone.
+/// None for a zone folder. A request folder or attempt folder n is exit 3 "refused", owned by this request (the
+/// folder is the request's own), no fields: a line naming the folder and its kind, then that nothing was written; next
+/// says ccwuji save and ccwuji join carry such a folder's work to its zone.
 pub fn commit_files_folder_refusal(folder: &Path, kind: &FolderKind) -> Option<Report> {
     let what = match kind {
         FolderKind::Zone => return None,
@@ -27,7 +27,7 @@ pub fn commit_files_folder_refusal(folder: &Path, kind: &FolderKind) -> Option<R
             ),
             "nothing was written and no ref moved".to_string(),
         ],
-        owner: None,
+        owner: Some("this request".to_string()),
         next: "ccwuji save \"<sentence>\" saves a request or attempt folder's work, and ccwuji join takes it to the zone"
             .to_string(),
         fields: Vec::new(),

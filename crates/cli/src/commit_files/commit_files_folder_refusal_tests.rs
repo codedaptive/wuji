@@ -1,5 +1,5 @@
 //! commit_files_folder_refusal: a zone folder is not refused; a request folder and an attempt folder are, naming the
-//! folder and its kind.
+//! folder and its kind, owned by this request.
 
 use std::path::Path;
 
@@ -14,7 +14,7 @@ fn refused(first: &str) -> Option<Report> {
         exit: ExitCode::Refused,
         outcome: "refused".to_string(),
         lines: vec![first.to_string(), "nothing was written and no ref moved".to_string()],
-        owner: None,
+        owner: Some("this request".to_string()),
         next: "ccwuji save \"<sentence>\" saves a request or attempt folder's work, and ccwuji join takes it to the zone"
             .to_string(),
         fields: Vec::new(),

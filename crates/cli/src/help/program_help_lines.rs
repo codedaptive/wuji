@@ -1,16 +1,25 @@
-//! program_help_lines: the program help's text: the usage line, the four groups, the exit codes, then the lines
-//! about tokens saved.
+//! program_help_lines: the program help's text: the usage line, the four groups, the exit codes, the lines about
+//! tokens saved, then the MOOT-aware mode's paragraph.
 
 use super::{exit_code_help_lines, HELP_GROUPS};
 use crate::savings::savings_help_lines;
 
 const PROGRAM_USAGE: &str = "ccwuji <verb> [args] [--json] [--key <operation key>] [--actor <name>]";
 
+/// The MOOT-aware mode's paragraph (SPEC-cli 01, "The MOOT-aware mode"), wrapped as the tokens-saved lines are.
+const MOOT_HELP: [&str; 4] = [
+    "",
+    "MOOT-aware mode: with \"moot\": true in the config (ccwuji init --moot) or CCWUJI_MOOT=1, each conflict,",
+    "pause, resolve, collision, recovery, undo and refusal is handed to MOOT (mootx01 query write_journal)",
+    "when mootx01 is on PATH, without waiting for it; CCWUJI_MOOT=0 turns it off for one run.",
+];
+
 /// The usage line; then per group an empty line, its heading, and one row per term: two spaces, the term padded
 /// to the longest term of all groups, two spaces, the line. Entries that share a term (install and uninstall,
 /// backup and restore-backup) follow each other and print one row. Then exit_code_help_lines: an empty line, the
 /// heading, a row per exit code and which code wins. Then savings_help_lines: an empty line and what the tokens
-/// saved line is, its switch and its log.
+/// saved line is, the switches that turn it on or off, and the record ccwuji stats sums. Then an empty line and
+/// what the MOOT-aware mode hands to MOOT and how it is switched.
 pub fn program_help_lines() -> Vec<String> {
     let width = HELP_GROUPS.iter().flat_map(|group| group.entries).map(|entry| entry.term.len()).max().unwrap_or(0);
     let mut lines = vec![PROGRAM_USAGE.to_string()];
@@ -27,5 +36,6 @@ pub fn program_help_lines() -> Vec<String> {
     }
     lines.extend(exit_code_help_lines());
     lines.extend(savings_help_lines());
+    lines.extend(MOOT_HELP.map(str::to_string));
     lines
 }

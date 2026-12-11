@@ -56,25 +56,39 @@ fn below_floor_next_step_names_floor_without_patch() {
 
 #[test]
 fn git_that_could_not_be_run_is_refused_with_the_working_git_first_step() {
-    // Built as gitio's From<VcsError> builds Unavailable: a refusal with no args and its fixed stderr.
-    let error = GitError::refusal(Vec::new(), "git could not be run");
-    assert_eq!(
-        git_floor_report("guard", "guard install", &error),
-        Report {
-            verb: "guard".to_string(),
-            exit: ExitCode::Refused,
-            outcome: "refused".to_string(),
-            lines: vec![
-                "git could not be run: Wuji runs only the first git on an absolute PATH entry, and none was there, \
-                 or it did not start or did not answer in time"
-                    .to_string()
-            ],
-            owner: Some("this machine's git".to_string()),
-            next: "put a working git 2.46 or newer first among PATH's absolute entries, then run ccwuji guard install again"
-                .to_string(),
-            fields: Vec::new(),
-        }
-    );
+    // Built as gitio's From<VcsError> builds Unavailable: a refusal with no args, bare or with ccvcslib's reason.
+    for (name, stderr, line) in [
+        (
+            "bare",
+            "git could not be run",
+            "git could not be run: Wuji runs only the first git on an absolute PATH entry, and none was there, \
+             or it did not start or did not answer in time",
+        ),
+        (
+            "with a reason",
+            "git could not be run: git could not be started: /usr/bin/git in /work/repo: Resource temporarily \
+             unavailable (os error 35) (tried 3 times)",
+            "git could not be run: Wuji runs only the first git on an absolute PATH entry, and none was there, \
+             or it did not start or did not answer in time; the cause: git could not be started: /usr/bin/git in \
+             /work/repo: Resource temporarily unavailable (os error 35) (tried 3 times)",
+        ),
+    ] {
+        let error = GitError::refusal(Vec::new(), stderr);
+        assert_eq!(
+            git_floor_report("guard", "guard install", &error),
+            Report {
+                verb: "guard".to_string(),
+                exit: ExitCode::Refused,
+                outcome: "refused".to_string(),
+                lines: vec![line.to_string()],
+                owner: Some("this machine's git".to_string()),
+                next: "put a working git 2.46 or newer first among PATH's absolute entries, then run ccwuji guard install again"
+                    .to_string(),
+                fields: Vec::new(),
+            },
+            "{name}"
+        );
+    }
 }
 
 #[test]

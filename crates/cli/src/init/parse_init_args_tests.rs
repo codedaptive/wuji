@@ -1,6 +1,6 @@
 //! parse_init_args: the required names, each default, --zone forms and refusals, the formatter with and
-//! without its timeout, the evidence, hotfix, save-refuse and receipts flags and their refusals, repeats and unknown
-//! words.
+//! without its timeout, the evidence, hotfix, save-refuse, receipts and moot flags and their refusals, repeats and
+//! unknown words.
 
 use std::collections::BTreeMap;
 
@@ -53,6 +53,7 @@ fn the_three_names_alone_take_every_default() {
                 hotfix: None,
                 save_refuse: None,
                 receipts: None,
+                moot: None,
             },
             replace: false,
         }
@@ -210,6 +211,20 @@ fn receipts_from_its_flags() {
     ];
     for (extra, expected) in rows {
         assert_eq!(ok(extra).config.receipts, expected, "{extra:?}");
+    }
+}
+
+#[test]
+fn moot_from_its_flags() {
+    let rows = [
+        (vec![], Ok(None)),
+        (vec!["--moot"], Ok(Some(true))),
+        (vec!["--moot-off"], Ok(Some(false))),
+        (vec!["--moot", "--moot-off"], Err("--moot-off is refused with --moot".to_string())),
+        (vec!["--moot-off", "--moot"], Err("--moot-off is refused with --moot".to_string())),
+    ];
+    for (extra, expected) in rows {
+        assert_eq!(parse_init_args(&words(&extra)).map(|options| options.config.moot), expected, "{extra:?}");
     }
 }
 

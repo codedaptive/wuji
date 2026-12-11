@@ -82,9 +82,17 @@ impl fmt::Display for LockError {
                 "lock record is malformed: {reason}; Wuji did not write this text, so check what did{}",
                 removed_text(removed_guards)
             ),
+            #[cfg(unix)]
             LockError::HostUnknown(reason) => write!(
                 f,
-                "cannot read this host's name: {reason}; check that `hostname` runs on this machine"
+                "cannot read this host's name: {reason}; check that this machine's host name is set \
+                 (gethostname gave no clean name)"
+            ),
+            #[cfg(not(unix))]
+            LockError::HostUnknown(reason) => write!(
+                f,
+                "cannot read this host's name: {reason}; check that %SystemRoot%\\System32\\hostname.exe runs \
+                 on this machine"
             ),
             LockError::Io { path, source, removed_guards } => write!(
                 f,

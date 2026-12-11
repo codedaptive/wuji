@@ -14,8 +14,9 @@ use gitio::{Git, Oid};
 use crate::report::Report;
 
 /// A folder move with a `folder_tree` refused for edits in the way (MoveRefused) leaves the folder's index at the old
-/// tip, whichever verb ran it, since move_folder's second try may have set it to `folder_tree`, a tree the branch
-/// never held. Sets the index of `folder` to `from`'s tree (set_index keeps the files), and gives `report` as it is.
+/// tip, whichever verb ran it, since move_folder_with_receipts' second try may have set it to `folder_tree`, a tree the
+/// branch never held. Sets the index of `folder` to `from`'s tree (set_index keeps the files), and gives `report` as it
+/// is.
 /// A move with no folder_tree is not passed here: git's two-tree move refuses with the index as it was, the agent's
 /// staging kept. Every caller's op moved the branch before the folder move, so HEAD stands at the new tip, status
 /// reads the index as the stalled move and the next verb's finish_pending_move finishes it. When set_index fails,

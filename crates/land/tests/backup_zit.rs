@@ -118,7 +118,6 @@ const REQ: &str = "refs/heads/req/land/r1";
 const SNAP: &str = "refs/wuji/snap/s1";
 const SQUASH: &str = "refs/wuji/squash/land";
 
-/// The work store with one ref under each of the four backed-up prefixes, each at its own commit.
 fn four_refs(git: &Git) -> [(&'static str, Oid); 4] {
     let refs = [(ZONE, commit(git, "zone a\n")), (REQ, commit(git, "req r1\n")), (SNAP, commit(git, "snap s1\n")),
         (SQUASH, commit(git, "squash land\n"))];

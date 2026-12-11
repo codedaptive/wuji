@@ -8,5 +8,5 @@ pub const WITHDRAW_SPEC: VerbSpec = VerbSpec {
     kind: VerbKind::Harness,
     lock: LockNeed::Land,
     needs_config: true,
-    usage: "ccwuji withdraw <zone> --actor <name> [--key <operation key>] [--json]",
+    usage: "ccwuji withdraw <zone> [--only <request>] --actor <name> [--key <operation key>] [--json]",
 };

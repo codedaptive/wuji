@@ -43,9 +43,10 @@ const VERB: &str = "folder";
 /// refuses them (check_partner_names: the folder's own zone, or a zone named twice, is folder's usage, exit 2), then a
 /// partner the config does not name is unknown_zone_report. Under join-<zone> after recover (locked_act), keyed by
 /// --key or op_key("folder-refresh", the folder): the op log, refs/heads/zone/<zone>'s tip and the record's merge
-/// (read_zone_merge) read once, a failure saying nothing changed; then refresh_plain with no partners, else
-/// refresh_onto_merge with the config (its receipts settle the merge; its report carries the settled paths onto "zone",
-/// except a bring-back from another merge that is not Done).
+/// (read_zone_merge) read once, a failure saying nothing changed; then, each with the config (its receipts in the way
+/// of the folder's move are overwritten), refresh_plain with no partners, else refresh_onto_merge (its receipts also
+/// settle the merge; its report carries the settled paths onto "zone", except a bring-back from another merge that is
+/// not Done).
 pub fn run_folder_refresh(
     context: &ShellContext,
     config: &Config,
@@ -94,7 +95,7 @@ pub fn run_folder_refresh(
         let folders_wait = context.folders_wait;
         let facts = RefreshFacts { git: &git, folder: &folder, record: &record, records, tip, merge, folders_wait };
         match partners.is_empty() {
-            true => refresh_plain(&facts, &paths, partners),
+            true => refresh_plain(&facts, config, &paths, partners),
             false => refresh_onto_merge(&facts, config, &paths, &merge_paths, partners),
         }
     })

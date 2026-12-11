@@ -20,7 +20,7 @@ use crate::support::{Config, ZoneConfig, write_fixture_config, write_hook, CHILD
 use crate::json::check;
 use testkit::{raw_git, raw_git_output, RawGitOpts, TestRepo};
 
-const USAGE: &str = "ccwuji squash <zone> [--fix <request> | --without <request>...] [--message <text>] --actor <name> [--key <operation key>] [--json]";
+const USAGE: &str = "ccwuji squash <zone> [--fix <request> | --without <request>... | --only <request>] [--message <text>] --actor <name> [--key <operation key>] [--json]";
 const SQUASH_A: &str = "refs/wuji/squash/a";
 const X: &str = "x1\nx2\nx3\nx4\nx5\nx6\n";
 const X_ZONE: &str = "zone edit of x1\nx2\nx3\nx4\nx5\nx6\n";
@@ -119,7 +119,7 @@ fn squash_hook_refusals_leave_squash_ref_unmoved() {
             assert_eq!(report.text("hook"), hook); assert_eq!(report.number("code"), 7);
             let output = std::panic::catch_unwind(|| report.text("output")).expect("missing or non-text output field");
             assert!(output.contains("hook-out-token") && output.contains("hook-err-token"), "{hook}: {output}");
-            assert!(report.text("next").contains(&format!("fix what the {hook} hook reports, then ccwuji squash again")));
+            assert_eq!(report.text("next"), format!("fix what the {hook} hook reports, then ccwuji --actor accept --json squash a"));
             assert_eq!(tip(&root, SQUASH_A), before); assert!(!common.join("wuji/locks/land.lock").exists());
         });
         if result.is_err() { failed.push(hook); }

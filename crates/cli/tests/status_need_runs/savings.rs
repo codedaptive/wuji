@@ -57,15 +57,20 @@ fn timestamp(time: &str) -> bool {
     })
 }
 
-fn assert_log(path: &Path, folder: &Path, output_tokens: usize, baseline_tokens: usize) {
+// A path as the log writes it. The log is JSON: '\' is the only char a test temp path holds that JSON escapes, so
+// each one is doubled.
+fn shown(path: &Path) -> String {
+    path.display().to_string().replace('\\', "\\\\")
+}
+
+fn assert_log(path: &Path, repo: &Path, folder: &Path, output_tokens: usize, baseline_tokens: usize) {
     assert!(path.is_file(), "missing savings log: {}", path.display());
     let log = fs::read_to_string(path).unwrap();
     assert_eq!(log.lines().count(), 1);
     let (start, rest) = log.strip_prefix("{\"time\":\"").unwrap().split_once('"').unwrap();
     assert!(timestamp(start), "bad UTC timestamp: {start}");
-    // The log is JSON: '\' is the only char a test temp path holds that JSON escapes, so each one is doubled.
-    let shown = folder.display().to_string().replace('\\', "\\\\");
-    assert_eq!(rest, format!(",\"folder\":\"{shown}\",\"verb\":\"status\",\"output_tokens\":{output_tokens},\"baseline_tokens\":{baseline_tokens},\"session\":\"harness\"}}\n"));
+    let (repo, folder) = (shown(repo), shown(folder));
+    assert_eq!(rest, format!(",\"repo\":\"{repo}\",\"folder\":\"{folder}\",\"verb\":\"status\",\"output_tokens\":{output_tokens},\"baseline_tokens\":{baseline_tokens},\"session\":\"harness\"}}\n"));
 }
 
 #[test]
@@ -108,16 +113,65 @@ fn savings_home_switch_off_preserves_json_metadata() {
 }
 
 #[test]
-fn savings_xdg_config_overrides_home_and_invalid_config_defaults_on() {
+fn savings_xdg_config_overrides_home_and_invalid_config_does_not_answer() {
     let f = unsaved();
     write(&f.root, ".config/ccwuji/config.json", br#"{"savings_line": true}"#);
     write(&f.root, "config/ccwuji/config.json", br#"{"savings_line": false}"#);
     let xdg = f.root.join("config");
     let off = f.command(&f.request, &["status"]).env("XDG_CONFIG_HOME", &xdg).output().unwrap();
     assert!(!plain(&off).contains("[ccwuji] tokens saved"));
+    // An unparsable config does not answer: the session then turns the line on, and without one it is off.
     fs::write(xdg.join("ccwuji/config.json"), br#"{"savings_line": fals"#).unwrap();
     let invalid = f.command(&f.request, &["status"]).env("XDG_CONFIG_HOME", &xdg).output().unwrap();
-    assert!(plain(&invalid).starts_with(PREFIX), "invalid config must default on");
+    assert!(plain(&invalid).starts_with(PREFIX), "invalid config with a session must fall through to on");
+    let alone = f.command(&f.request, &["status"]).env("XDG_CONFIG_HOME", &xdg).env_remove("CODETEAM_SESSION").output().unwrap();
+    assert!(!plain(&alone).contains("[ccwuji] tokens saved"), "invalid config without a session must be off");
+}
+
+#[test]
+fn savings_switch_order_decides_the_plain_line_and_every_answer_is_logged() {
+    const ON: Option<&str> = Some(r#"{"savings_line": true}"#);
+    const OFF: Option<&str> = Some(r#"{"savings_line": false}"#);
+    // (CCWUJI_TOKENS_SAVED, config.json, CODETEAM_SESSION set, the plain line shown)
+    let rows = [
+        (None, None, false, false),
+        (Some("1"), None, false, true),
+        (Some("0"), None, true, false),
+        (Some("yes"), None, false, false),
+        (None, ON, false, true),
+        (None, OFF, true, false),
+        (Some("1"), OFF, false, true),
+    ];
+    let f = unsaved();
+    let repo = format!(",\"repo\":\"{}\",\"folder\":", shown(&f.common));
+    let mut failures = Vec::new();
+    for (i, (env, config, session, line)) in rows.into_iter().enumerate() {
+        let row = f.root.join(format!("switch{i}"));
+        if let Some(text) = config {
+            write(&row, "config/ccwuji/config.json", text.as_bytes());
+        }
+        let run = |args: &[&str]| {
+            let mut c = f.command(&f.request, args);
+            c.env("XDG_CONFIG_HOME", row.join("config")).env("XDG_STATE_HOME", row.join("state"));
+            if let Some(value) = env { c.env("CCWUJI_TOKENS_SAVED", value); }
+            if !session { c.env_remove("CODETEAM_SESSION"); }
+            c.output().unwrap()
+        };
+        let out = run(&["status"]);
+        let printed = String::from_utf8_lossy(&out.stdout).starts_with(PREFIX);
+        if out.status.code() != Some(0) || printed != line {
+            failures.push(format!("row {i}: line printed {printed}, want {line}; exit {:?}", out.status.code()));
+        }
+        let log = fs::read_to_string(row.join("state/ccwuji/savings.jsonl")).unwrap_or_default();
+        let tail = if session { "\"session\":\"harness\"}" } else { "\"session\":null}" };
+        if log.lines().count() != 1 || !log.trim_end().ends_with(tail) || !log.contains(&repo) {
+            failures.push(format!("row {i}: log {log:?}, want one line with {repo} and {tail}"));
+        }
+        if !String::from_utf8_lossy(&run(&["--json", "status"]).stdout).contains("\"savings\":") {
+            failures.push(format!("row {i}: --json lost its savings object"));
+        }
+    }
+    assert!(failures.is_empty(), "{failures:#?}");
 }
 
 #[test]
@@ -130,18 +184,17 @@ fn savings_home_log_appends_plain_and_json_answers() {
     assert!(log.is_file(), "missing savings log: {}", log.display());
     let x = (body(text).chars().count() + 2) / 4;
     let baseline_tokens = (baseline(&f) + 2) / 4;
-    assert_log(&log, &f.request, x, baseline_tokens);
+    assert_log(&log, &f.common, &f.request, x, baseline_tokens);
     let json = f.app(&["--json", "status"]);
     assert_eq!(json.status.code(), Some(0));
     let contents = fs::read_to_string(log).unwrap();
     let lines: Vec<_> = contents.lines().collect();
     assert_eq!(lines.len(), 2);
-    // The log is JSON: '\' is the only char a test temp path holds that JSON escapes, so each one is doubled.
-    let shown = f.request.display().to_string().replace('\\', "\\\\");
+    let (repo, folder) = (shown(&f.common), shown(&f.request));
     for line in lines {
         let (time, rest) = line.strip_prefix("{\"time\":\"").unwrap().split_once('"').unwrap();
         assert!(timestamp(time));
-        assert_eq!(rest, format!(",\"folder\":\"{shown}\",\"verb\":\"status\",\"output_tokens\":{x},\"baseline_tokens\":{baseline_tokens},\"session\":\"harness\"}}"));
+        assert_eq!(rest, format!(",\"repo\":\"{repo}\",\"folder\":\"{folder}\",\"verb\":\"status\",\"output_tokens\":{x},\"baseline_tokens\":{baseline_tokens},\"session\":\"harness\"}}"));
     }
 }
 
@@ -153,7 +206,7 @@ fn savings_xdg_state_takes_precedence_over_home() {
     let text = plain(&output);
     let log = state.join("ccwuji/savings.jsonl");
     assert!(log.is_file(), "missing XDG savings log: {}", log.display());
-    assert_log(&log, &f.request, (body(text).chars().count() + 2) / 4, (baseline(&f) + 2) / 4);
+    assert_log(&log, &f.common, &f.request, (body(text).chars().count() + 2) / 4, (baseline(&f) + 2) / 4);
     assert!(!f.root.join(".local/state/ccwuji/savings.jsonl").exists());
 }
 

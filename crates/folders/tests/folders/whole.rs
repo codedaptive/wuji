@@ -143,8 +143,8 @@ fn need_whole() {
     let f = fixture();
     let path = f.repo.path.join("request-folder");
     request(&f, &path);
-    let result = need_waiting(&f.git, &path, "sub", "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap();
-    assert_eq!(result.needed_paths, ["sub"]);
+    let result = need_waiting(&f.git, &path, &["sub".into()], "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap();
+    assert_eq!(result.record.needed_paths, ["sub"]);
     let log = need_records(&f.git).unwrap();
     assert_eq!(log.unreadable, 0);
     assert_eq!(log.records.len(), 1);
@@ -153,7 +153,7 @@ fn need_whole() {
     assert_eq!(fs::read(f.common.join("wuji/needs.jsonl")).unwrap().iter().filter(|&&b| b == b'\n').count(), 1);
     let record = record_path(&f.git.git_dir(&path).unwrap());
     let before = fs::read(&record).unwrap();
-    match need_waiting(&f.git, &path, ".", "test-actor", &KillPidProbe, FOLDERS_WAIT) {
+    match need_waiting(&f.git, &path, &[".".into()], "test-actor", &KillPidProbe, FOLDERS_WAIT) {
         Err(FolderError::Plan(e)) => assert!(e.reason.contains("\".\""), "{}", e.reason),
         other => panic!("expected Plan, got {other:?}"),
     }

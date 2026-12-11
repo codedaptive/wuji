@@ -1,7 +1,8 @@
 # WO-land-8: in-flight work backed up to the remote
 
 ## backup(git, refs, actor) -> Backup {pushed, unchanged}
-- Pushes every `refs/heads/zone/*`, `refs/heads/req/*`, `refs/wuji/snap/*` and `refs/wuji/squash/*` to
+- Pushes every `refs/heads/zone/*`, `refs/heads/req/*`, `refs/wuji/snap/*`, `refs/wuji/squash/*` and
+  `refs/wuji/request-squash/*` (13, ADR 0101) to
   `refs/wuji-backup/<host>/<same path>` on the remote, forced (the backup mirrors; it is nobody's history).
   A ref gone locally is deleted from the backup. Refs already equal are not pushed.
 - First, on every run (one with nothing to push too), a backup closes any open land-backup intent of this host

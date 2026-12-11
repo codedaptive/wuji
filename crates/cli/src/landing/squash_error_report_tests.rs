@@ -11,7 +11,7 @@ use oplog::{
     WUJI_SQUASH_OF_KEY,
 };
 
-use super::squash_error_report;
+use super::{ref_missing_refusal, squash_error_report};
 use crate::report::{ExitCode, OutValue, Report};
 
 const A: &str = "1111111111111111111111111111111111111111";
@@ -66,6 +66,16 @@ fn git_is_a_failure_in_the_clis_words() {
         squash_error_report("squash", &error),
         failed("git failed while reading the branches or writing the squash commit")
     );
+    let signing = SquashError::Git(GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key"));
+    let report = squash_error_report("squash", &signing);
+    assert_eq!(
+        (report.outcome.as_str(), report.next.as_str()),
+        (
+            "signing-failed",
+            "make the signing key available to git without a prompt (unlock it in gpg-agent or ssh-agent), then \
+             \u{FDD3}"
+        )
+    );
 }
 
 #[test]
@@ -109,17 +119,11 @@ fn a_bad_change_id_is_refused_with_the_next_step_in_words() {
     );
 }
 
+/// The words are ref_missing_refusal's (ref_missing_refusal_tests); this proves the arm answers with them.
 #[test]
-fn a_missing_ref_is_refused_naming_it() {
+fn a_missing_ref_is_ref_missing_refusal() {
     let error = SquashError::RefMissing { refname: "refs/heads/zone/b".to_string() };
-    assert_eq!(
-        squash_error_report("squash", &error),
-        refused(
-            "refs/heads/zone/b does not exist; nothing was written and no ref moved",
-            "the repository's branches",
-            "create refs/heads/zone/b, then repeat the same command",
-        )
-    );
+    assert_eq!(squash_error_report("squash", &error), ref_missing_refusal("squash", "refs/heads/zone/b"));
 }
 
 #[test]
@@ -187,8 +191,8 @@ fn a_missing_trailer_is_refused_naming_the_commit_and_trailer() {
                  not a squash Wuji wrote"
             ),
             "the commit 1111111111111111111111111111111111111111",
-            "name the commit at refs/wuji/squash/<zone>, or make the squash again: ccwuji squash <zone> --actor \
-             <name>",
+            "name the commit at refs/wuji/squash/<zone> or refs/wuji/request-squash/<zone>/<request>, or make the \
+             squash again: ccwuji squash <zone> --actor <name>",
         )
     );
 }

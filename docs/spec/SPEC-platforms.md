@@ -17,6 +17,13 @@ owning zone.
 Wuji runs on macOS 10.13 or later: free disk asks the volume's available capacity for important usage, which macOS
 has from 10.13 (SPEC-folders WO-folders-1, ADR 0035). Nothing older is built for or tested.
 
+Wuji builds with Rust 1.95 or newer (ADR 0092). The workspace's `Cargo.toml` sets `rust-version = "1.95"` in
+`[workspace.package]`, and every crate takes it with `rust-version.workspace = true`, so Cargo refuses an older
+toolchain by name. The floor is proven by `cargo +1.95.0 check --workspace --all-targets` on the code it is
+stated for, recorded as a ccjin receipt. No make target or workflow runs 1.95.0: the proof is repeated by hand when
+a change may raise the floor (a new dependency, a dependency's new version, or a language feature newer than
+1.95), and a change that raises it changes this line and the workspace's `rust-version` together.
+
 ## Portable by design
 - Every call that exists only on Unix has its Windows form, chosen in the spec ("On Windows", below) and built with
   it. Code that leans on a Unix-only behaviour without one is a finding in review, as any spec gap is.
@@ -105,7 +112,7 @@ The program is `ccwuji` on every platform; on Windows its file is `ccwuji.exe`, 
 | the binary install places | `~/.local/bin/ccwuji` | `%USERPROFILE%\.local\bin\ccwuji.exe` |
 | state: install's record, the tokens-saved record | `~/.local/state/ccwuji/` | `%USERPROFILE%\.local\state\ccwuji\` |
 | config: the tokens-saved record's | `~/.config/ccwuji/` | `%USERPROFILE%\.config\ccwuji\` |
-| a harness's skill | `~/.claude/skills/ccwuji/SKILL.md`, and the same under `.agents` and `.cursor` | `%USERPROFILE%\.claude\skills\ccwuji\SKILL.md`, and the same under `.agents` and `.cursor` |
+| a harness's skill | `~/.claude/skills/ccwuji/SKILL.md`, and the same under `.agents` and `.grok` | `%USERPROFILE%\.claude\skills\ccwuji\SKILL.md`, and the same under `.agents` and `.grok` |
 
 - **Placement** copies the running binary to `<home>\.local\bin\ccwuji.exe` through a temporary file beside it, as
   on Unix. No file mode is set: Windows starts a program by its extension.

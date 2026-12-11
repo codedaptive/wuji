@@ -18,6 +18,7 @@ fn member(change: &str, squash: &str) -> LandingMember {
     LandingMember {
         change_id: ChangeId::parse(change).unwrap(),
         zone: "land".to_string(),
+        request: None,
         squash: oid(squash),
         integration: oid(squash),
         resolution: None,

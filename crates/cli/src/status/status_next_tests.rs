@@ -20,6 +20,7 @@ fn state(stalled: bool, paused: bool, saved: bool, joined: bool) -> StatusState 
         zone: "core".to_string(),
         request: "fix-1".to_string(),
         paths: StatusPaths::default(),
+        left_out: Vec::new(),
         saved,
         refused: Vec::new(),
         zone_moved: false,

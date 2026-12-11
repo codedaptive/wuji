@@ -1,8 +1,8 @@
 //! folders_error_report: a FolderError from disk or sweep, under the verb it came from. Lock, and an op log Lock, are
 //! lock_report's; Git and every other Oplog are failures in the cli's own words, never gitio's or oplog's Display;
 //! DiskProbe names the path and reason; ExtraRefRefused names the --ref to drop; every other arm is folder_error_why's
-//! lines with folder_refusal's exit and next. The ref to drop is a fill-in word: its rows compare the next as a POSIX
-//! shell prints it (fill_next_words with shell_word_for for POSIX).
+//! lines with folder_refusal's exit and next, and folder_error_owner's owner. The ref to drop is a fill-in word: its
+//! rows compare the next as a POSIX shell prints it (fill_next_words with shell_word_for for POSIX).
 
 use std::path::PathBuf;
 
@@ -121,15 +121,36 @@ fn a_record_wuji_does_not_write_is_refused_with_its_reason() {
 }
 
 #[test]
-fn a_missing_zone_branch_is_refused_with_folder_refusals_next() {
+fn a_missing_zone_branch_is_refused_with_folder_refusals_next_owned_by_the_zones_coordinator() {
     let error = FolderError::ZoneBranchMissing { branch: "zone/core".to_string() };
     assert_eq!(
         folders_error_report("sweep", &error),
-        refused(
-            "sweep",
-            &["zone branch zone/core does not exist"],
-            "ccwuji folder zone <zone> <path> --start <commit> --actor <name>, then repeat",
-        )
+        Report {
+            owner: Some("the zone's coordinator".to_string()),
+            ..refused(
+                "sweep",
+                &["zone branch zone/core does not exist"],
+                "ccwuji folder zone <zone> <path> --start <commit> --actor <name>, then repeat",
+            )
+        }
+    );
+}
+
+/// Disk and sweep have no folder of their own, so a NotAFolder is a path in the way: its why, the
+/// choose-another-path next and whoever put the path there.
+#[test]
+fn not_a_folder_is_a_path_in_the_way() {
+    let error = FolderError::NotAFolder { path: PathBuf::from("/w/x"), reason: "a file is there".to_string() };
+    assert_eq!(
+        folders_error_report("sweep", &error),
+        Report {
+            owner: Some("whoever put /w/x there".to_string()),
+            ..refused(
+                "sweep",
+                &["/w/x is in the way and is not a Wuji folder: a file is there"],
+                "choose another path, or move what is at that path out of the way, then repeat",
+            )
+        }
     );
 }
 

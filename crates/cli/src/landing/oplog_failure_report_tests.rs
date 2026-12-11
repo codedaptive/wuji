@@ -42,6 +42,18 @@ fn oplog_failure_report_names_a_git_failure_and_nothing_else() {
             ]),
         ),
         (
+            "a folder-given git names its folder once",
+            OplogError::Git(GitError {
+                args: vec!["-C", "/f", "update-ref", "--stdin"].into_iter().map(String::from).collect(),
+                code: Some(128),
+                stderr: "fatal: cannot lock ref 'refs/heads/x'\n".to_string(),
+            }),
+            failed(&[
+                "git failed inside the op log",
+                "git -C /f update-ref --stdin exited 128: fatal: cannot lock ref 'refs/heads/x'",
+            ]),
+        ),
+        (
             "git with no exit code",
             git(None, "  killed  \n"),
             failed(&[

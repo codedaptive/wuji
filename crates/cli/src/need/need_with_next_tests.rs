@@ -15,10 +15,14 @@ fn need(lines: &[&str]) -> Report {
         lines: lines.iter().map(|line| line.to_string()).collect(),
         owner: None,
         next: String::new(),
-        fields: vec![
-            ("path".to_string(), OutValue::Text("kit/b".to_string())),
-            ("gap".to_string(), OutValue::Bool(true)),
-        ],
+        fields: vec![(
+            "paths".to_string(),
+            OutValue::List(vec![OutValue::Object(vec![
+                ("path".to_string(), OutValue::Text("kit/b".to_string())),
+                ("added".to_string(), OutValue::Bool(true)),
+                ("gap".to_string(), OutValue::Bool(true)),
+            ])]),
+        )],
     }
 }
 
@@ -27,6 +31,7 @@ fn saved_unjoined() -> StatusState {
         zone: "core".to_string(),
         request: "fix-1".to_string(),
         paths: StatusPaths::default(),
+        left_out: Vec::new(),
         saved: true,
         refused: Vec::new(),
         zone_moved: false,

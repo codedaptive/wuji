@@ -18,19 +18,20 @@ use super::answered_report::answered_report;
 use super::run_land::VERB;
 use super::{resolution_refusal_report, with_repeat_next, with_resolution, LandWords};
 use crate::config::{with_receipts, Config};
-use crate::integration_folder::integration_tip;
+use crate::integration_folder::{integration_tip, TipRead};
 use crate::landing::{land_error_report, landing_state_error_report, resolve_squash, SquashName};
 use crate::report::{with_settled, Report};
 
-/// The squash at `words.commit` read (resolve_squash) and integration's tip read (`before`). Without a resolution,
-/// land's land_batch_checked_settling under the config's evidence rule with its receipts (with_receipts), its
-/// answer reported by answered_report. With one, land's land_batch_checked_with_resolution the same way: its Batch
-/// answer, NoRule and EvidenceMissing are reported as the plain landing's are; NotConflicted and OutsideConflicts
-/// are resolution_refusal_report, nothing moved; a Landed report then carries the resolution the landing state
-/// records for this squash (with_recorded_resolution), and every report of answered_report, Ok or Err, whose next
-/// ends with the plain repeat (Busy, ZoneInBatch, EvidenceMissing) ends with `repeat` instead, which carries the
-/// resolution (with_repeat_next). An error of either land call is land_error_report. Every report returned after
-/// land answers, an error's included, carries the settled paths (with_settled, onto "integration").
+/// The squash at `words.commit` read (resolve_squash) and integration's tip read (`before`; a missing integration
+/// branch is refused, exit 3, nothing written). Without a resolution, land's land_batch_checked_settling under the
+/// config's evidence rule with its receipts (with_receipts), its answer reported by answered_report. With one, land's
+/// land_batch_checked_with_resolution the same way: its Batch answer, NoRule and EvidenceMissing are reported as the
+/// plain landing's are; NotConflicted and OutsideConflicts are resolution_refusal_report, nothing moved; a Landed
+/// report then carries the resolution the landing state records for this squash (with_recorded_resolution), and every
+/// report of answered_report, Ok or Err, whose next ends with the plain repeat (Busy, ZoneInBatch, EvidenceMissing)
+/// ends with `repeat` instead, which carries the resolution (with_repeat_next). An error of either land call is
+/// land_error_report. Every report returned after land answers, an error's included, carries the settled paths
+/// (with_settled, onto "integration").
 pub(crate) fn land_checked(
     git: &Git,
     common: &Path,
@@ -41,7 +42,7 @@ pub(crate) fn land_checked(
     config: &Config,
 ) -> Result<Report, Report> {
     let squash = resolve_squash(git, VERB, &SquashName::Commit(words.commit.clone()))?;
-    let before = integration_tip(git, VERB, &refs.integration_branch)?;
+    let before = integration_tip(git, VERB, &refs.integration_branch, TipRead::BeforeWrite)?;
     let land_error = |error| land_error_report(VERB, &error, &refs.integration_branch);
     let Some(resolution) = &words.resolution else {
         let Settled { answer, settled } = with_receipts(config, |receipts| {
@@ -49,7 +50,9 @@ pub(crate) fn land_checked(
         })
         .map_err(land_error)?;
         let settle = |report| with_settled(report, &settled, "integration");
-        return answered_report(git, common, refs, &squash, answer, before, actor, repeat).map(settle).map_err(settle);
+        return answered_report(git, config, common, refs, &squash, answer, before, actor, repeat)
+            .map(settle)
+            .map_err(settle);
     };
     let Settled { answer, settled } = with_receipts(config, |receipts| {
         let rule = config.evidence.as_ref();
@@ -64,7 +67,7 @@ pub(crate) fn land_checked(
     let landed = matches!(answer, EvidenceChecked::Done(BatchLandAnswer::Landed { .. }));
     let plain = format!("ccwuji land {} --actor <name>", words.commit);
     let resolved = |report| settle(with_repeat_next(report, &plain, repeat));
-    answered_report(git, common, refs, &squash, answer, before, actor, repeat)
+    answered_report(git, config, common, refs, &squash, answer, before, actor, repeat)
         .and_then(|report| if landed { with_recorded_resolution(git, &squash, report) } else { Ok(report) })
         .map(resolved)
         .map_err(resolved)

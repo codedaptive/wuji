@@ -28,7 +28,7 @@ groups. Each verb gets its usage and one line, in the words below. The last line
 | `save "<sentence>"` | keep your work as a commit |
 | `join` | join your request to its zone; rebased if the zone moved |
 | `resolve` | write the conflicted files into your folder with markers; run again when fixed |
-| `need <path>` | add a path to your folder |
+| `need <path>...` | add paths to your folder |
 | `undo` | take back your own last step |
 | `absorb` | fold your unsaved fixes into your saved commits that last touched those lines |
 
@@ -48,7 +48,7 @@ groups. Each verb gets its usage and one line, in the words below. The last line
 | Verb | Line |
 |---|---|
 | `squash <zone> [--message <text>]` | make a zone's squash |
-| `withdraw <zone>` | withdraw a zone's squash before it lands |
+| `withdraw <zone> [--only <request>]` | withdraw a zone's squash, or one request's, before it lands |
 | `would-merge <commit or change ID> [--with ...]...` | say whether it would merge into integration |
 | `rereview <reviewed commit> <new commit>` | the diff since a reviewed squash |
 | `land <commit> [--resolution <commit>]` | land a squash on integration; with --resolution, a conflicting one on a commit that resolves only its conflicted files (ADR 0083) |
@@ -66,10 +66,12 @@ groups. Each verb gets its usage and one line, in the words below. The last line
 | Verb | Line |
 |---|---|
 | `install`, `uninstall` | place ccwuji and offer skill wiring; remove what install placed (07) |
+| `uninit` | take Wuji out of this repository: the guard, its folders, branches, refs and state; refuses while any of them holds work found nowhere else (09) |
 | `help [<verb>]` | this list, or one verb's usage |
 | `--version` | the version and the commit (07) |
 
-The install, uninstall and `--version` rows are listed once WO-cli-install is in the same build.
+The install, uninstall and `--version` rows are listed once WO-cli-install is in the same build, and the uninit row
+once WO-cli-uninit is.
 
 ## The operator's flow: `ccwuji help operator` (ADR 0031)
 One documented operator flow, with a quick start as short as the agent's, so adoption needs no
@@ -94,14 +96,18 @@ The last line is `next: ccwuji init`. The program help's last group lists `help 
 operator's flow, from init to publish and recovery"; in `--json` its entry's `usage` is empty (`[]`), since it is a
 topic of `help`, whose own usage line covers it. The tables above gain one row `evidence add|list` (landing
 group, after `publish-hotfix`: "record that a piece of evidence holds for a commit; list a commit's evidence and
-what the rule still needs") and `stats` (upkeep group, last in it: "how often requests needed paths outside their own").
+what the rule still needs") and `stats` (upkeep group, last in it: "how often requests needed paths outside their own, and the tokens saved").
+The program help's lines about tokens saved say the line is off unless switched on, and name the three switches in
+the order SPEC-cli 01 reads them (`CCWUJI_TOKENS_SAVED`, `savings_line` in the user config file, `CODETEAM_SESSION`),
+that every answer is recorded whatever they say, and that `ccwuji stats --since <when>` sums the record (ADR 0090).
 
 ## A verb's help
 The verb's usage lines: the forms the shell already holds for it, as today's usage refusal prints after `next:`, one
 line per form (folder, guard). Then the verb's line from the tables. Then the verb's notes, when it has any
 (src/help/verb_notes.rs: squash's `--message` and its two misread shapes, squash's `--fix <request>` (fold a joined
 fix into the squash that is out) and `--without <request>...` (squash the rest, the named requests held back;
-ADR 0050), publish's `--no-push` and `--catch-up` (push the local origin's never-pushed commits with the batch when
+ADR 0050) and `--only <request>` (squash one request alone under its own ref, to land without the zone's squash;
+withdraw takes it too; ADR 0101), publish's `--no-push` and `--catch-up` (push the local origin's never-pushed commits with the batch when
 the remote is behind it, leasing at the remote's value; a remote that has moved apart is still refused; ADR 0059),
 folder's refresh, would-merge's `--with` (its full usage form stays in the usage line, the table term is kept
 short so bisect stays the longest)): lines a reader of the usage would otherwise get wrong, kept out of the tables and

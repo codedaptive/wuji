@@ -52,7 +52,7 @@ use join::{Receipts, Settled};
 /// lists only the paths left conflicted, beside the paths settled up to and in its conflicting commit.
 ///
 /// It takes no lock: the caller holds `land` and has run recover. The caller hands in each zone's open
-/// requests and moves the request folders itself (folders move_folder). The caller also brings each
+/// requests and moves the request folders itself (folders move_folder_with_receipts). The caller also brings each
 /// named zone's folder to its branch's tip, whatever its ZoneMove, from the newest value the branch has held whose
 /// tree equals the folder's index.
 pub fn after_publish_settling(

@@ -12,7 +12,11 @@ pub const LANDING_GROUP: HelpGroup = HelpGroup {
     heading: "Landing verbs (for the landing script)",
     entries: &[
         HelpEntry { name: "squash", term: "squash <zone> [--message <text>]", line: "make a zone's squash" },
-        HelpEntry { name: "withdraw", term: "withdraw <zone>", line: "withdraw a zone's squash before it lands" },
+        HelpEntry {
+            name: "withdraw",
+            term: "withdraw <zone> [--only <request>]",
+            line: "withdraw a zone's squash, or one request's, before it lands",
+        },
         HelpEntry {
             name: "would-merge",
             term: "would-merge <commit or change ID> [--with ...]...",

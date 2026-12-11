@@ -19,9 +19,10 @@ use crate::record::{FolderRecord, RecordRead, RequestPartner};
 /// into its git dir (write_folder_lock), then writes `record` with that volume, `partners` and no merge
 /// (write_folder_record),
 /// then fills it. A whole `cone` (holding ".") is filled with every path of the tree (worktree_fill), with no
-/// sparse checkout, then its index refreshed by folder_move from the record's base to itself (a path in the way is
-/// MoveRefused naming it). Otherwise its sparse paths are set to git_cone of `cone` (top-level files left out, nested files
-/// as their parent folder), which fills it; an empty result is set as it is, which leaves the top-level files only.
+/// sparse checkout, then its index refreshed by folder_move_with_receipts from the record's base to itself with a
+/// receipts matcher that matches nothing (a path in the way is MoveRefused naming it). Otherwise its sparse paths
+/// are set to git_cone of `cone` (top-level files left out, nested files as their parent folder), which fills it;
+/// an empty result is set as it is, which leaves the top-level files only.
 /// The record keeps `cone` as given. The lock goes before the record, so a folder this makes with a record is locked; the record goes before the
 /// files, so an interrupted fill leaves a folder a repeat recognizes. A repeat fills an interrupted sparse fill again
 /// through refill_folder; it does not refill an interrupted whole fill, since refill_folder leaves a whole folder as
@@ -43,7 +44,10 @@ pub(crate) fn fill_folder(
         // worktree_fill leaves the index without the files' stat data, so git would take every file as edited and
         // keep clean files outside a later, narrower cone. A move from the base to itself refreshes the index and
         // changes no file.
-        return match git.folder_move(path, &record.base, &record.base).map_err(FolderError::Git)? {
+        return match git
+            .folder_move_with_receipts(path, &record.base, &record.base, &|_| false)
+            .map_err(FolderError::Git)?
+        {
             FolderMoveOutcome::Moved => Ok(()),
             FolderMoveOutcome::Refused(paths) => Err(FolderError::MoveRefused { path: path.to_path_buf(), paths }),
         };

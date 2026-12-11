@@ -12,7 +12,7 @@ The short version:
 - An agent uses seven verbs and never types a git write command.
 - A harness, or a person, uses the other verbs to make folders and to land work.
 - Every verb ends with `next:`, the one step to take (except `--version`, and the guard hook when it allows a move).
-- The command is `ccwuji`. This page describes version 0.9.4.
+- The command is `ccwuji`. This page describes version 0.9.5.
 
 Two words you need. A **zone** is a part of the repository one group of agents owns. A **request** is one piece of work in a zone; it has its own folder and its own branch.
 
@@ -48,23 +48,23 @@ Wuji does not run tests, review code or decide what may land (the caller does); 
 
 ## The path
 
-This is the path the README gives, for Wuji 0.9.4. Ask the user before you install anything, and before anything touches a repository they care about.
+This is the path the README gives, for Wuji 0.9.5. Ask the user before you install anything, and before anything touches a repository they care about.
 
 ### 1. Get it
 
 Wuji needs `git` 2.46 or newer on the path (`git --version`), with the user's name and email set as for any commit (`git config user.name` and `git config user.email` print them). Releases are built for macOS, Linux and Windows, each on arm64 and x86-64. Pick one:
 
-- **macOS and Linux:** `curl -fsSL https://raw.githubusercontent.com/codedaptive/wuji/main/install.sh | sh`. It checks the archive's sha256 against `checksums.txt` and `checksums.txt` against its minisign signature (key `BC4D1E6ABCB5B788`), fetching a pinned minisign if none is installed, and on macOS checks Codedaptive's signature and Gatekeeper. It installs into `~/.ccwuji/bin` and links into `~/.local/bin`. `| CCWUJI_VERSION=v0.9.4 sh` installs that version.
+- **macOS and Linux:** `curl -fsSL https://raw.githubusercontent.com/codedaptive/wuji/main/install.sh | sh`. It checks the archive's sha256 against `checksums.txt` and `checksums.txt` against its minisign signature (key `BC4D1E6ABCB5B788`), fetching a pinned minisign if none is installed, and on macOS checks Codedaptive's signature and Gatekeeper. It installs into `~/.ccwuji/bin` and links into `~/.local/bin`. `| CCWUJI_VERSION=v0.9.5 sh` installs that version.
 - **Homebrew:** `brew install codedaptive/codechi/ccwuji`.
 - **Windows (PowerShell):** download, read, then run: `irm https://raw.githubusercontent.com/codedaptive/wuji/main/install.ps1 -OutFile install.ps1`, then `powershell -ExecutionPolicy Bypass -File .\install.ps1`. In Windows PowerShell 5.1, run `[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12` first. It checks the release the same way, installs into `%LOCALAPPDATA%\ccwuji\bin` and adds that folder to the user's path.
-- **By hand:** from a [release](https://github.com/codedaptive/wuji/releases), download the archive for the system (`ccwuji-v0.9.4-<os>-<arch>.tar.gz`, or `.zip` on Windows), `checksums.txt` and `checksums.txt.minisig` into one folder, then:
+- **By hand:** from a [release](https://github.com/codedaptive/wuji/releases), download the archive for the system (`ccwuji-v0.9.5-<os>-<arch>.tar.gz`, or `.zip` on Windows), `checksums.txt` and `checksums.txt.minisig` into one folder, then:
 
       minisign -Vm checksums.txt -P RWSIt7W8ah5NvMXMLQ3+T2flXrQ+J6xoDxDrL62I+8iEkR04YIAlXa12
       shasum -a 256 -c --ignore-missing checksums.txt    # on Linux: sha256sum -c --ignore-missing checksums.txt
 
   The first prints `Signature and comment signature verified`, the second the archive's name and `OK`. On Windows, `(Get-FileHash .\<archive> -Algorithm SHA256).Hash.ToLower()` must print the hash on the archive's line of `checksums.txt`. Unpack it and put `ccwuji` (`ccwuji.exe`) in a folder on the path.
 
-Check: `ccwuji --version` prints one line, `ccwuji 0.9.4 a11382b93e8b` for the release. `ccwuji help` lists the verbs.
+Check: `ccwuji --version` prints one line, `ccwuji 0.9.5 <commit>` for the release, the commit being the release's own on `main`. `ccwuji help` lists the verbs.
 
 Remove it the way it was installed: `curl -fsSL https://raw.githubusercontent.com/codedaptive/wuji/main/install.sh | sh -s -- --uninstall`; `brew uninstall ccwuji`; `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall`; delete a program placed by hand; `ccwuji uninstall` for one placed by `ccwuji install`.
 
@@ -96,7 +96,7 @@ On a copy, so nothing reaches the user's clone or their team's remote: a bare co
     ccwuji after-publish trial --actor you
     git log --oneline -2 main
 
-Each command exits 0. The last line of each, as 0.9.4 prints it:
+Each command exits 0. The last line of each, as 0.9.5 prints it:
 
 | Command | Its last line |
 |---|---|
@@ -117,27 +117,27 @@ Each command exits 0. The last line of each, as 0.9.4 prints it:
 
 ### 3. When it fails
 
-Every refusal says what happened and `next:`; most also name who owns the fix. Follow `next:`. These are the ones a newcomer meets, as 0.9.4 prints them:
+Every refusal says what happened and `next:`; most also name who owns the fix. Follow `next:`. These are the ones a newcomer meets, as 0.9.5 prints them:
 
 | What you see (its first line) | Exit | What to do |
 |---|---|---|
 | `command not found: ccwuji` or `ccwuji: command not found` (from the shell) | | The program's folder is not on the path. `install.sh` says which folder to add (`~/.local/bin`); ask before editing shell startup files |
 | `git 2.45.2 found; ccwuji needs git 2.46 or newer` | 3 | Install git 2.46 or newer, then repeat |
-| `git could not be run: Wuji runs only the first git on an absolute PATH entry, ...` | 3 | Install git 2.46 or newer and put its folder on the path, then repeat |
+| `git could not be run: Wuji runs only the first git on an absolute PATH entry, ...` | 3 | Install git 2.46 or newer and put its folder on the path, then repeat. When a git was found but would not start, the line ends with the cause (`; the cause: <why>`) |
 | `<folder> is in no git repository` | 2 | `cd` into the repository, then repeat |
 | `unknown verb "<word>"` or `unknown folder sub-verb "<word>"` | 2 | A typo. The answer's `next:` prints the usage |
 | `agent verbs take the actor from the folder record` | 2 | Leave `--actor` off the seven agent verbs: the folder says who you are |
 | `there is no Wuji config at <path>` | 2 | Run `ccwuji init` in this repository |
 | `zone branch zone/<zone> does not exist` | 3 | From `ccwuji folder request`: the zone has no folder yet, so run `ccwuji folder zone <zone> <path> --actor <name>`, then repeat. From `ccwuji folder zone`: the repository has no local branch of the name `--origin` gives; make it (`git branch main origin/main`), then repeat |
 | `<path> is in the way and is not a Wuji folder` | 3 | Something is already at that path: choose another |
-| `this directory is not in a Wuji folder: the worktree <path> has no Wuji record` | 3 | The agent verbs run inside a request folder: `cd` there |
+| `<path> is not a Wuji folder: the worktree has no Wuji record` | 3 | The agent verbs run inside a request folder: `cd` there, or ask the zone coordinator for a new request folder |
 | `this is a zone folder (zone <zone>): agent verbs run in a request folder` | 3 | The same: run it in a request folder |
 | `refused: <path> (outside the request's paths)` or `refused: <path> (matches <pattern>)` | 3 | A save takes only the request's own paths, and never a file the save rule names, such as `.env`. `ccwuji need <path>` when the request needs the path, or `ccwuji save "<sentence>" --path <path>` to save it as it is; never save a secret without asking the user |
 | `git commit-tree ...: exit code 128: Author identity unknown` | 5 | git does not know who the user is. Ask for their name and email, then `git config --global user.name "<name>"` and `git config --global user.email "<address>"`, then repeat |
+| `the commit could not be signed: commit.gpgSign is on in this repository's git config` | 5 | The signer's output follows. Ask the user to make the signing key available to git without a prompt (unlock it in gpg-agent or ssh-agent), then repeat: `next:` gives the command as it was run |
 | `conflicted: commit <commit> did not apply` | 1 | Another request changed the same lines. `ccwuji resolve` writes both sides into the files; fix them, then `ccwuji resolve` again |
 | `"<word>" is not a full commit id (40 or 64 lowercase hex characters)` | 2 | Pass `ccwuji land` the whole commit ID that `ccwuji squash` printed |
-| `refs/heads/integration does not exist` (from `would-merge`) | 3 | The integration branch is missing: `git branch integration main`, then repeat |
-| `git could not read the integration branch integration` (from `land`) | 5 | The same missing branch, as `land` reports it in 0.9.4: `git branch integration main`, then repeat |
+| `refs/heads/integration does not exist` (from `would-merge`, `land` or `publish`) | 3 | The integration branch is missing: `git branch integration main`, then repeat |
 | `no evidence rule is set` | 3 | `ccwuji init` ran without a rule. Run it again with the same values and `--require-none --replace`, or name the checks with `--require-land` and `--require-publish` |
 | `free disk <n> bytes is under the floor of <n> bytes` | 3 | Wuji makes no folder with less than 10 GB free, so that a team of agents each making folders and builds cannot fill the disk halfway through a run. The floor is per repository: set it with `--floor-bytes <n>` on `ccwuji init ... --replace` (`--floor-bytes 2000000000` for 2 GB), or free space |
 | `the lock <path> is held by pid <n> on <host> ...` | 4 | Another ccwuji is working in this repository. Repeat the same command when it ends; do not delete the lock file |
@@ -199,7 +199,7 @@ You work in a request folder: a git worktree Wuji made for one request in one zo
 | `ccwuji save "<sentence>"` | Keeps your work as a commit. The sentence is one line saying what the work does |
 | `ccwuji join` | Joins your request to the zone. Unsaved work is saved first |
 | `ccwuji resolve` | Writes the conflicted files into your folder with markers. Fix them, then run it again |
-| `ccwuji need <path>` | Adds a path to your folder when the work needs a file outside it |
+| `ccwuji need <path>...` | Adds one or more paths to your folder when the work needs files outside it. A path it refuses or cannot find, `.` included, is exit 3 with nothing added |
 | `ccwuji undo` | Takes back your own last save, or the last rebase or resolve step of a join |
 | `ccwuji absorb` | Folds your unsaved fixes into your request's own commits that last touched those lines |
 
@@ -228,7 +228,7 @@ Three folder kinds exist. In a **request folder** all seven verbs work. In a **z
 
 Before you say Wuji is installed:
 
-- `ccwuji --version` ran and printed `ccwuji 0.9.4` and a commit.
+- `ccwuji --version` ran and printed `ccwuji 0.9.5` and a commit.
 - `ccwuji help` listed the verbs.
 - You told the user which files were placed and which harnesses were wired, if any, and how to remove them.
 - You have not run `ccwuji init` or `ccwuji guard install` in a repository they care about without their agreement.

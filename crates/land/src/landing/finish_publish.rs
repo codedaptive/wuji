@@ -9,18 +9,17 @@
 //! rit_publish_logs_each_member_cleanup_in_order_and_the_newest_id_on_push_and_origin.
 
 use crate::landing::{integration_op, landing_applied, remove_landing_state, LandingState, PublishError};
-use crate::squash::squash_ref;
+use crate::squash::{request_squash_ref, squash_ref};
 use gitio::{Git, Oid};
 use oplog::{apply, new_op_id, unix_now};
 use std::path::Path;
 
-/// For each member in landing order, when `refs/wuji/squash/<zone>` of that member holds its squash, one
-/// `publish-squash` op, with the member's change ID, deletes it (its new value is the all-zero id of the squash id's
-/// length); a squash ref already gone or holding another commit (the zone squashed again during the landing) is left
-/// alone, so a repeat after a kill deletes each remaining ref once. Then the landing state is removed.
 pub(crate) fn finish_publish(git: &Git, common: &Path, state: &LandingState, actor: &str) -> Result<(), PublishError> {
     for member in state.members() {
-        let refname = squash_ref(&member.zone);
+        let refname = match &member.request {
+            Some(request) => request_squash_ref(&member.zone, request),
+            None => squash_ref(&member.zone),
+        };
         if git.read_ref(&refname).map_err(PublishError::Git)?.as_ref() != Some(&member.squash) {
             continue;
         }

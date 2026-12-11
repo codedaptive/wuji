@@ -171,7 +171,8 @@ fn a_joined_request_that_never_saved_is_removed() {
     let branch = "refs/heads/req/core/never-saved";
     let snapshot = folders::plan::snap_ref("core", "never-saved").unwrap();
     oplog::recover(&fx.git, &fx.common).unwrap();
-    folders::make_request_folder_waiting(&setup(&fx.git, &request), "core", "never-saved", &paths(), Duration::ZERO).unwrap();
+    folders::make_request_folder_waiting(&setup(&fx.git, &request), "core", "never-saved", &paths(), Duration::ZERO)
+        .unwrap();
     fs::write(request.join("src/a/a.txt"), b"committed without save\n").unwrap();
     raw_git(&request, &["add", "src/a/a.txt"], &RawGitOpts::default());
     raw_git(&request, &["commit", "-qm", "work without save"], &RawGitOpts::default());
@@ -207,7 +208,8 @@ fn a_joined_request_with_a_snapshot_older_than_its_folder_move_is_removed() {
     let tip = fx.git.read_ref(REQUEST).unwrap().unwrap();
     raw_git(&fx.repo.path, &["update-ref", "refs/heads/zone/core", tip.as_str()], &RawGitOpts::default());
     assert_eq!(fx.git.read_ref(&snap()).unwrap(), Some(snapshot.clone()));
-    let snapshot_tree = raw_git(&fx.repo.path, &["rev-parse", &format!("{snapshot}^{{tree}}")], &RawGitOpts::default()).stdout;
+    let snapshot_tree =
+        raw_git(&fx.repo.path, &["rev-parse", &format!("{snapshot}^{{tree}}")], &RawGitOpts::default()).stdout;
     let tip_tree = raw_git(&fx.repo.path, &["rev-parse", &format!("{tip}^{{tree}}")], &RawGitOpts::default()).stdout;
     assert_ne!(snapshot_tree, tip_tree);
     assert_eq!(fs::read(fx.request.join("src/a/upstream.txt")).unwrap(), b"zone work\n");
@@ -232,8 +234,10 @@ fn a_joined_request_with_snapshot_only_changes_is_refused() {
     let snapshot = fx.git.read_ref(&snap()).unwrap().unwrap();
     assert_ne!(snapshot, fx.snap);
     assert_eq!(fx.git.read_ref(REQUEST).unwrap(), Some(fx.request_tip.clone()));
-    let snapshot_file = raw_git(&fx.repo.path, &["show", &format!("{snapshot}:src/a/a.txt")], &RawGitOpts::default()).stdout;
-    let tip_file = raw_git(&fx.repo.path, &["show", &format!("{}:src/a/a.txt", fx.request_tip)], &RawGitOpts::default()).stdout;
+    let snapshot_file =
+        raw_git(&fx.repo.path, &["show", &format!("{snapshot}:src/a/a.txt")], &RawGitOpts::default()).stdout;
+    let tip_file =
+        raw_git(&fx.repo.path, &["show", &format!("{}:src/a/a.txt", fx.request_tip)], &RawGitOpts::default()).stdout;
     assert_eq!(snapshot_file, b"snapshot only\n");
     assert_eq!(tip_file, b"a\n");
 
@@ -319,7 +323,10 @@ fn attempt_unborn_head_remove_refuses_with_try_branch_next() {
     assert_eq!(r.strings("lines"), &[format!("HEAD of the folder {} has no commit", attempt.display())]);
     assert!(attempt.exists());
     assert_eq!(fx.git.read_ref("refs/heads/try/core/task/1").unwrap(), branch);
-    assert_eq!(r.text("next"), "check out the branch try/core/task/1 in the attempt's folder, then repeat the same command");
+    assert_eq!(
+        r.text("next"),
+        "check out the branch try/core/task/1 in the attempt's folder, then repeat the same command"
+    );
 }
 
 #[test]
@@ -339,6 +346,27 @@ fn a_zone_folder_is_refused_and_nothing_is_removed() {
     assert_eq!(fx.git.read_ref("refs/heads/zone/core").unwrap(), zone_tip, "{out}");
     fx.assert_request_untouched(&out);
     assert_eq!(ops(&fx.common).len(), before, "{out}");
+}
+
+#[test]
+fn a_path_with_no_worktree_is_not_a_folder_owned_by_this_request() {
+    let fx = Fixture::new();
+    let nowhere = fx.repo.path.join("no-folder-here");
+    let refused = fx.remove(&nowhere);
+    let out = text(&refused);
+    assert_eq!(refused.status.code(), Some(3), "{out}");
+    assert_eq!(member(&refused, "outcome"), "not-a-folder", "{out}");
+    assert_eq!(member(&refused, "owner"), "this request", "{out}");
+    assert_eq!(member(&refused, "next"), "ask the zone coordinator for a new request folder", "{out}");
+    let plain = command(&fx.repo.path, &fx.tmp.0, &fx.repo.path)
+        .args(["--actor", ACTOR, "folder", "remove", nowhere.to_str().unwrap()]).output().unwrap();
+    assert_eq!(plain.status.code(), Some(3), "{}", text(&plain));
+    assert!(
+        String::from_utf8_lossy(&plain.stdout).lines().any(|line| line == "owner: this request"),
+        "{}",
+        text(&plain)
+    );
+    fx.assert_request_untouched(&out);
 }
 
 #[test]

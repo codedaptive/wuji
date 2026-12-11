@@ -1,11 +1,11 @@
-//! The exit code and next step of a `ccwuji folder` that folders refused, by the error's variant alone. Its why
-//! lines are folder_error_why's; folders' own Display text is never printed, as it names steps that are not cli
-//! commands.
+//! The exit code and next step of a `ccwuji folder` that folders refused, by the error's variant (and, for
+//! NotAFolder, whether the folder is the verb's own). Its why lines are folder_error_why_for's; folders' own
+//! Display text is never printed, as it names steps that are not cli commands.
 
 use folders::FolderError;
 
 use super::step_refused_next;
-use crate::report::{next_word, ExitCode};
+use crate::report::{next_word, ExitCode, OWN_NOT_A_FOLDER_NEXT};
 
 /// None for Lock, Git, Oplog and DiskProbe: those are reported as every cli verb reports them (lock_report,
 /// failure_report). Io is Failure (exit 5), its next a repeat of the same command. StepRefused is Failure (exit 5)
@@ -16,7 +16,11 @@ use crate::report::{next_word, ExitCode};
 /// No next is aimed at an agent; placeholders such as `<k>` and `<name>` are printed as written. FolderUnreachable's
 /// path goes into its git worktree unlock as a fill-in word (report::next_word), so the printed next shows it as one
 /// shell word and --json shows it raw.
-pub fn folder_refusal(error: &FolderError) -> Option<(ExitCode, String)> {
+/// `own_folder` (the verb's own request or attempt folder, as folder_error_owner takes it) changes NotAFolder alone:
+/// its own folder is no longer one Wuji can use, so the next is a new request folder from the zone coordinator, never
+/// a folder remove (remove itself meets this refusal); a path in the way of a folder being made keeps the
+/// choose-another-path next. Every other variant ignores it.
+pub fn folder_refusal(error: &FolderError, own_folder: bool) -> Option<(ExitCode, String)> {
     let next = match error {
         FolderError::Lock(_) | FolderError::Git(_) | FolderError::Oplog(_) | FolderError::DiskProbe { .. } => {
             return None
@@ -45,6 +49,7 @@ pub fn folder_refusal(error: &FolderError) -> Option<(ExitCode, String)> {
         }
         FolderError::BelowFloor(_) => "free disk space until it is over the floor, then repeat",
         FolderError::DifferentFolder { .. } => "choose another path for the folder, then repeat",
+        FolderError::NotAFolder { .. } if own_folder => OWN_NOT_A_FOLDER_NEXT,
         FolderError::NotAFolder { .. } => {
             "choose another path, or move what is at that path out of the way, then repeat"
         }

@@ -13,7 +13,8 @@
 //! presence gone; one under a parent that refuses reading refused exit 3 as unreachable with nothing changed; unsaved
 //! work, files equal to the last snapshot but not to the branch tip (unsaved), remaining attempts (next naming keep
 //! and drop), a zone folder and an attempt folder with an unborn HEAD (next checking out the try branch) each refused
-//! exit 3 with nothing removed; a present request whose branch is gone refused with missing_branch_report.
+//! exit 3 with nothing removed; a present request whose branch is gone refused with missing_branch_report; a path
+//! with no worktree refused exit 3 not-a-folder, owner this request, in JSON and plain.
 //! remove_gone_held_tests.rs: a gone request folder whose last snapshot holds work its branch lacks refused exit 3 with
 //! nothing changed, then removed by the --drop its next names, keeping the snapshot.
 //! set_aside_remove_tests.rs: a clean removal leaves no set-aside folder, set_aside_left null; a failed deletion is
@@ -32,12 +33,12 @@ use gitio::Git;
 use oplog::LockName;
 
 use super::{
-    folder_error_report, folder_removed_report, gone_unsaved_report, not_removed_report, remove_saved_state,
-    remove_target, run_folder_remove_drop, set_aside_locked,
+    folder_error_owner, folder_error_report, folder_removed_report, gone_unsaved_report, not_removed_report,
+    remove_saved_state, remove_target, run_folder_remove_drop, set_aside_locked,
 };
 use crate::config::{snapshot_settings_for, with_receipts, Config};
 use crate::opkey::op_key;
-use crate::report::{failure_report, ExitCode, Report};
+use crate::report::{failure_report, ExitCode, Report, OWN_NOT_A_FOLDER_NEXT};
 use crate::save::snapshot_target_for;
 use crate::shell::ShellContext;
 
@@ -106,15 +107,20 @@ pub fn run_folder_remove(context: &ShellContext, config: &Config, cwd: &Path, pa
     })
 }
 
-/// Exit 3 "not-a-folder": nothing at `path` is a folder Wuji made, for `reason`; nothing was removed.
+/// Exit 3 "not-a-folder": nothing at `path` is a folder Wuji made, for `reason`; nothing was removed. The owner is
+/// folder_error_owner's for a NotAFolder of its own folder: this request. The next is OWN_NOT_A_FOLDER_NEXT, as
+/// folder_refusal gives for that refusal: never a folder remove, since remove met it.
 fn not_a_folder(path: &Path, reason: &str) -> Report {
     Report {
         verb: VERB.to_string(),
         exit: ExitCode::Refused,
         outcome: "not-a-folder".to_string(),
         lines: vec![format!("{} is not a Wuji folder: {reason}", path.display()), "nothing was removed".to_string()],
-        owner: None,
-        next: "repeat with the path of a request folder Wuji made".to_string(),
+        owner: folder_error_owner(
+            &FolderError::NotAFolder { path: path.to_path_buf(), reason: reason.to_string() },
+            true,
+        ),
+        next: OWN_NOT_A_FOLDER_NEXT.to_string(),
         fields: Vec::new(),
     }
 }

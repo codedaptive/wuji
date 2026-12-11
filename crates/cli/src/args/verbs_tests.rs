@@ -187,7 +187,7 @@ fn squash_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
     assert_eq!(squash.kind, VerbKind::Harness);
     assert_eq!(squash.lock, LockNeed::Land);
     assert!(squash.needs_config);
-    assert_eq!(squash.usage, "ccwuji squash <zone> [--fix <request> | --without <request>...] [--message <text>] --actor <name> [--key <operation key>] [--json]");
+    assert_eq!(squash.usage, "ccwuji squash <zone> [--fix <request> | --without <request>... | --only <request>] [--message <text>] --actor <name> [--key <operation key>] [--json]");
 }
 
 #[test]
@@ -196,7 +196,7 @@ fn withdraw_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
     assert_eq!(withdraw.kind, VerbKind::Harness);
     assert_eq!(withdraw.lock, LockNeed::Land);
     assert!(withdraw.needs_config);
-    assert_eq!(withdraw.usage, "ccwuji withdraw <zone> --actor <name> [--key <operation key>] [--json]");
+    assert_eq!(withdraw.usage, "ccwuji withdraw <zone> [--only <request>] --actor <name> [--key <operation key>] [--json]");
 }
 
 #[test]
@@ -292,7 +292,7 @@ fn need_is_an_agent_verb_under_the_join_lock_that_needs_the_config() {
     assert_eq!(need.kind, VerbKind::Agent);
     assert_eq!(need.lock, LockNeed::Join);
     assert!(need.needs_config);
-    assert_eq!(need.usage, "ccwuji need <path> [--key <key>] [--json]");
+    assert_eq!(need.usage, "ccwuji need <path>... [--key <key>] [--json]");
 }
 
 #[test]
@@ -314,12 +314,12 @@ fn status_is_an_agent_verb_without_lock_that_needs_the_config() {
 }
 
 #[test]
-fn stats_is_a_read_only_verb_without_lock_that_needs_the_config() {
+fn stats_is_a_read_only_verb_without_lock_that_loads_its_own_config() {
     let stats = verb("stats");
     assert_eq!(stats.kind, VerbKind::ReadOnly);
     assert_eq!(stats.lock, LockNeed::NoLock);
-    assert!(stats.needs_config);
-    assert_eq!(stats.usage, "ccwuji stats [--zone <zone>] [--json]");
+    assert!(!stats.needs_config);
+    assert_eq!(stats.usage, "ccwuji stats [--zone <zone>] [--since <when>] [--json]");
 }
 
 #[test]

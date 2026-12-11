@@ -1,6 +1,6 @@
 //! The report of land's commit_files_with_commit_hooks refusing or failing (a CommitFilesError), in the
 //! cli's own words: land's, snapshot's, gitio's and oplog's Display texts are never printed, only the oids an error
-//! carries, with one exception: an op log lock error is lock_report's report (busy_lock_report's when the lock is
+//! carries and a signing failure's signer output (commit_signing_report), with one exception: an op log lock error is lock_report's report (busy_lock_report's when the lock is
 //! busy), which prints oplog's own text for a lock error it has no words for (any other lock error).
 //! commit_files_error_report_tests covers it.
 

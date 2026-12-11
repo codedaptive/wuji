@@ -58,8 +58,8 @@ binary; the decision is a pure function in land.
   from a config outside this repository's own, names a folder every repository using that config shares: the
   guard's hooks there would run in all of them, and in each one with no guard.json they fail closed, so git refuses
   every ref update there, `git init` included. So the check also reads where the value is set (gitio
-  `hooks_path_setting`, SPEC-gitio): set in the system or the global config, or in any scope but the repository's
-  own (`local`) and its worktree config (`worktree`), it is refused before anything is written, guard.json
+  `hooks_path_setting`, SPEC-gitio): set in the system or the global config (not the repository's own, `local`, nor
+  its worktree config, `worktree`), it is refused before anything is written, guard.json
   included, naming the value, the scope and the file git names for it. Unset, or set in `local` or `worktree`,
   passes on to the install as before. The form check runs first, so a relative or empty value is refused as
   Relative whatever its scope. The decision is on the value git uses, the last one it reads: a value set in the
@@ -73,6 +73,23 @@ binary; the decision is a pure function in land.
   guard_install_chained and refuses with exit 3: Relative with next `set core.hooksPath to an absolute folder, then
   ccwuji guard install --actor <name> --chain <the old value>` (SPEC-cli 06), Shared with the text and next SPEC-cli
   06 gives, written for an agent to relay to its user.
+- **guard_status runs the same check** (ADR 0094). It reads core.hooksPath's value and scope as the install check
+  does. When the value would be refused as Shared, it answers the hooks it finds there as before and adds
+  `shared: Some(SharedHooksPath { value, scope, origin, folder })` (GuardState's `shared`, the fields
+  HooksPathError::Shared carries), else `shared: None`. That covers the case the install check
+  cannot: a guard installed in a shared folder before ADR 0086, or a core.hooksPath set globally after the
+  install. A Relative value is reported the same way, as `relative: Some(value)`. guard_status refuses nothing
+  and writes nothing.
+- **guard_uninstall(git) -> GuardRemoved** (ADR 0096, for `ccwuji uninit`, SPEC-cli 09). It reads core.hooksPath's
+  value and scope as guard_status does.
+  - Shared: it deletes nothing and answers `shared: Some(...)` with the hooks of Wuji's it found there.
+  - Otherwise it deletes from the store's hooks dir (gitio hooks_path) each file whose text is exactly one of
+    Wuji's scripts (the current `exec ccwuji guard-hook <name> "$@"` one, or the old `exec mortar` one above), for
+    each of git's hook names. Then it deletes `guard.json`. Any other file is left.
+  - It answers the hooks deleted, sorted, and the chain guard.json recorded, if any. It also answers core.hooksPath
+    when this repository's own config (`local` or `worktree`) sets it, for cli's line. It changes no config.
+  - Repeat-safe: no Wuji hook and no guard.json answers an empty list. A hook or guard.json that cannot be deleted
+    is a failure (exit 5), naming the file, with the files already deleted staying deleted, so a repeat finishes.
 
 ## guard_decide(hook, input lines, refs, op_moves) -> Allow | Refuse {why, owner, next}
 - Pure. The caller (the cli's `ccwuji guard-hook`) reads guard.json into `refs`, WUJI_OP and its open intent's
@@ -154,8 +171,8 @@ move runs that file.
 Shared hooks folder (ADR 0086). Each test gives the git it starts a temporary global config with
 `GIT_CONFIG_GLOBAL=<file>` (and a system one with `GIT_CONFIG_SYSTEM=<file>` and `GIT_CONFIG_NOSYSTEM` unset), so the
 user's own config is never read or written. ZUT (land): the decision over value and scope as data: unset passes; an
-absolute, `~` and `%(prefix)/` value passes in `local` and `worktree` and is Shared in `system`, `global` and
-`command`; a relative or empty value is Relative in every scope. ZIT (land guard_zit): check_hooks_path on a
+absolute, `~` and `%(prefix)/` value passes in `local` and `worktree` and is Shared in `system` and `global`
+(gitio's ConfigScope has no other); a relative or empty value is Relative in every scope. ZIT (land guard_zit): check_hooks_path on a
 throwaway repository with an absolute core.hooksPath in a temporary global config is Shared naming `global`, the
 file and the folder, and nothing is written in that folder or the repository's hooks dir; the same value set in the
 repository's own config passes. ZIT (gitio): `hooks_path_setting` answers None unset, and the value, scope and

@@ -11,6 +11,7 @@ mod branchless_request_line;
 mod is_joined;
 mod is_saved;
 mod joined_from_reads;
+mod left_out_paths;
 mod missing_branch_report;
 mod move_stalled;
 mod next_as_status;
@@ -55,6 +56,8 @@ mod is_joined_tests;
 mod is_saved_tests;
 #[cfg(test)]
 mod joined_from_reads_tests;
+#[cfg(test)]
+mod left_out_paths_tests;
 #[cfg(test)]
 mod missing_branch_report_tests;
 #[cfg(test)]
@@ -102,6 +105,7 @@ pub(crate) use branchless_request_line::branchless_request_line;
 pub(crate) use is_joined::is_joined;
 pub(crate) use is_saved::is_saved;
 pub(crate) use joined_from_reads::joined_from_reads;
+pub(crate) use left_out_paths::left_out_paths;
 pub(crate) use missing_branch_report::missing_branch_report;
 pub(crate) use move_stalled::move_stalled;
 pub(crate) use next_as_status::next_as_status;

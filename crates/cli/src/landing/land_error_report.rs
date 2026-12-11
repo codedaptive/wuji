@@ -1,7 +1,8 @@
 //! The report of a landing verb (land, back-out, publish) that land's land_batch_checked_settling, back_out_batch or
 //! one of publish's ops refused, in the cli's own words: land's, gitio's and oplog's Display texts are never
 //! printed; only an error's oids, op ids and keys are, and through oplog_failure_report, for the Oplog arm's git
-//! failure the GitError's args, exit code and first stderr line, and for a protected ref its refname and protector.
+//! failure the GitError's args, exit code and first stderr line, and for a protected ref its refname and protector;
+//! a signing failure's signer output is printed through commit_signing_report.
 //! An op log lock error is lock_report's report (busy_lock_report's on land), which prints oplog's own text only for
 //! a lock error it has no words for (any other lock error).
 
@@ -10,12 +11,13 @@ use oplog::{OplogError, WUJI_ZONE_KEY};
 
 use super::{landing_refusal, landing_state_error_report, oplog_failure_report, squash_error_report};
 use crate::lock::busy_lock_report;
-use crate::report::{failure_report, next_word, Report};
+use crate::report::{commit_signing_report, failure_report, next_word, Report};
 
 const LAND: &str = "land";
 
 /// - Squash: squash_error_report; State: landing_state_error_report.
-/// - Git, Trailers: failure_report (exit 5) naming what failed.
+/// - Git: commit_signing_report for a landing commit git could not sign; else, and Trailers, failure_report (exit 5)
+///   naming what failed.
 /// - Oplog with a Lock on land: busy_lock_report, so a held, taken-over or contended op log lock is busy (exit 4), a
 ///   held one naming its holder, its line ending that the landing's merge commit and landing state may already have
 ///   been written and integration did not move: land writes the landing state (after any merge commit) before its
@@ -41,7 +43,8 @@ pub fn land_error_report(verb: &str, error: &LandError, integration_branch: &str
     match error {
         LandError::Squash(error) => squash_error_report(verb, error),
         LandError::State(error) => landing_state_error_report(verb, error),
-        LandError::Git(_) => failure_report(verb, "git failed while reading or moving integration"),
+        LandError::Git(error) => commit_signing_report(verb, error, None)
+            .unwrap_or_else(|| failure_report(verb, "git failed while reading or moving integration")),
         LandError::Oplog(OplogError::Lock(lock)) if verb == LAND => busy_lock_report(
             verb,
             lock,

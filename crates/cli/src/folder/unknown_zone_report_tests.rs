@@ -24,6 +24,7 @@ fn a_zone_not_in_the_config_is_refused_with_init_replace_next() {
         hotfix: None,
         save_refuse: None,
         receipts: None,
+        moot: None,
     };
     let rows = [("docs", "--zone docs=<path>"), ("my docs", "--zone 'my docs'=<path>")];
     for (zone, zone_option) in rows {

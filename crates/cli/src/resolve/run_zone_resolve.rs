@@ -21,7 +21,7 @@ use crate::after_publish::read_named_zones;
 use crate::args::no_arguments_report;
 use crate::config::{snapshot_settings_for, with_receipts, Config};
 use crate::context::FolderContext;
-use crate::folder::folder_error_report;
+use crate::folder::cone_verb_error;
 use crate::lock::{lock_name_for, locked_act};
 use crate::opkey::op_key;
 use crate::report::{failure_report, snapshot_step_failure, with_settled, Report};
@@ -57,13 +57,14 @@ pub fn run_zone_resolve(context: &ShellContext) -> Report {
 /// Under the lock: the pause in the folder's git dir (read_zone_pause; none is land's NothingToResolve, one the cli
 /// cannot read land's NotOurs, each answered without calling land). Before the first run writes the files
 /// (files_written false), the conflicted paths HEAD's commit holds are widened into the folder's cone
-/// (widen_conflicted); land writes the rest. Then the folder's tree as snapshot builds it (folder_saved_state with the config's excludes and cap, a target of the zone, request
-/// "zone-folder" and the actor; no snapshot ref is written), the zone's open requests (read_named_zones) and land's
-/// resolve_zone_replay with the config's receipts. Moved brings the folder from folder_tree to the new tip
-/// (bring_resolved_folder): a move git refuses or fails after the index was set to folder_tree leaves the index at the
-/// old tip; if that reset fails, the index stays at folder_tree; an earlier failure leaves the index as it was;
-/// bring_resolved_folder's Failed says which (IndexAt) and the report names it. The report is given every conflicted
-/// path of every round, the pause's files then its resolved, for a failed move's next.
+/// (widen_conflicted); land writes the rest. Then the folder's tree as snapshot builds it (folder_saved_state with the
+/// config's excludes and cap, a target of the zone, request "zone-folder" and the actor; no snapshot ref is written),
+/// the zone's open requests (read_named_zones) and land's resolve_zone_replay with the config's receipts. Moved brings
+/// the folder from folder_tree to the new tip (bring_resolved_folder, with the receipts too): a move git refuses or
+/// fails after the index was set to folder_tree leaves the index at the old tip; if that reset fails, the index stays
+/// at folder_tree; an earlier failure leaves the index as it was; bring_resolved_folder's Failed says which (IndexAt)
+/// and the report names it. The report is given every conflicted path of every round, the pause's files then its
+/// resolved, for a failed move's next.
 /// Every answer from land lists its settled paths (with_settled, "zone").
 fn act(context: &ShellContext, git: &Git, folder: &FolderContext, config: &Config) -> Result<Report, Report> {
     let zone = folder.record.zone.as_str();
@@ -79,7 +80,9 @@ fn act(context: &ShellContext, git: &Git, folder: &FolderContext, config: &Confi
     if !paused.files_written {
         widen_conflicted(context, git, folder, &paused.files).map_err(|error| match error {
             Widen::Git(error) => refusal(ZoneResolveError::Git(error)),
-            Widen::Folder(error) => Report { verb: VERB.to_string(), ..folder_error_report("widen", &error) },
+            Widen::Folder(error) => {
+                Report { verb: VERB.to_string(), ..cone_verb_error("widen", &error, &folder.record.kind) }
+            }
         })?;
     }
     let settings = snapshot_settings_for(config);
@@ -103,7 +106,9 @@ fn act(context: &ShellContext, git: &Git, folder: &FolderContext, config: &Confi
     .map_err(refusal)?;
     let moved = match &settled.answer {
         ZoneResolved::Moved { zone_move: ZoneMove::Moved { old, new, .. }, folder_tree } => {
-            Some(bring_resolved_folder(git, &folder.toplevel, folder_tree, old, new))
+            Some(with_receipts(config, |receipts| {
+                bring_resolved_folder(git, &folder.toplevel, folder_tree, old, new, receipts.0)
+            }))
         }
         _ => None,
     };

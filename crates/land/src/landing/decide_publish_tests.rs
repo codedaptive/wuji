@@ -21,6 +21,7 @@ fn state() -> LandingState {
         newest: LandingMember {
             change_id: ChangeId::parse("klmnopqrstuvwxyzklmnopqrstuvwxyz").unwrap(),
             zone: "land".to_string(),
+            request: None,
             squash: oid("4444444444444444444444444444444444444444"),
             integration: oid(NEW),
             resolution: None,
@@ -182,6 +183,7 @@ fn batch_of_two() -> LandingState {
     let earlier = LandingMember {
         change_id: ChangeId::parse("zyxwvutsrqponmlkzyxwvutsrqponmlk").unwrap(),
         zone: "other".to_string(),
+        request: None,
         squash: oid("5555555555555555555555555555555555555555"),
         integration: oid("6666666666666666666666666666666666666666"),
         resolution: None,

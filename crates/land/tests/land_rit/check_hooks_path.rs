@@ -1,4 +1,4 @@
-//! RITs: Land check_hooks_path -> Gitio Git::hooks_path_configured -> real Git config, read as written;
+//! RITs: Land check_hooks_path -> Gitio Git::hooks_path_setting -> real Git config, read as written;
 //! a real config read failure also joins HooksPathError::Display/source to GitError::Display.
 //! Each TestRepo owns its config and removes it on drop; no check installs hooks or writes guard.json.
 

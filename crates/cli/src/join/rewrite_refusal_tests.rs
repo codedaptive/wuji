@@ -1,0 +1,57 @@
+//! rewrite_refusal: a NotAFolder turns the failed rewrite into a refusal owned by this request with the
+//! new-request-folder next; any other error keeps the failure, owned as folder_error_owner says for the own folder.
+
+use std::path::PathBuf;
+
+use folders::FolderError;
+
+use super::rewrite_refusal;
+use crate::report::{ExitCode, Report};
+
+#[test]
+fn rewrite_refusal_refuses_a_not_a_folder_and_keeps_any_other_failure() {
+    let lines = vec![
+        "moved the folder /w/fix-1".to_string(),
+        "the folder record of /w/fix-1 was not rewritten and the folder did not move: why".to_string(),
+    ];
+    let failed = Report {
+        verb: "join".to_string(),
+        exit: ExitCode::Failure,
+        outcome: "failed".to_string(),
+        lines: lines.clone(),
+        owner: None,
+        next: "repeat the same command".to_string(),
+        fields: Vec::new(),
+    };
+    let rows = [
+        (
+            FolderError::NotAFolder { path: PathBuf::from("/w/fix-1"), reason: "it has no worktree".to_string() },
+            ExitCode::Refused,
+            "refused",
+            Some("this request"),
+            "ask the zone coordinator for a new request folder",
+        ),
+        (
+            FolderError::NotSaved { path: PathBuf::from("/w/fix-1") },
+            ExitCode::Failure,
+            "failed",
+            None,
+            "repeat the same command",
+        ),
+    ];
+    for (error, exit, outcome, owner, next) in rows {
+        assert_eq!(
+            rewrite_refusal(failed.clone(), &error),
+            Report {
+                verb: "join".to_string(),
+                exit,
+                outcome: outcome.to_string(),
+                lines: lines.clone(),
+                owner: owner.map(str::to_string),
+                next: next.to_string(),
+                fields: Vec::new(),
+            },
+            "{error:?}"
+        );
+    }
+}

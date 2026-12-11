@@ -31,6 +31,7 @@ fn bare() -> StatusState {
         zone: "core".to_string(),
         request: "fix-1".to_string(),
         paths: StatusPaths::default(),
+        left_out: Vec::new(),
         saved: true,
         refused: Vec::new(),
         zone_moved: false,
@@ -44,11 +45,12 @@ fn bare() -> StatusState {
 }
 
 fn named(fields: Vec<(String, OutValue)>) -> Vec<(&'static str, OutValue)> {
-    const NAMES: [&str; 17] = [
+    const NAMES: [&str; 18] = [
         "zone",
         "request",
         "changed",
         "untracked",
+        "left_out",
         "conflicted",
         "saved",
         "refused",
@@ -76,6 +78,7 @@ fn a_bare_state_has_every_member_with_nulls_and_empty_lists() {
             ("request", text("fix-1")),
             ("changed", texts(&[])),
             ("untracked", texts(&[])),
+            ("left_out", texts(&[])),
             ("conflicted", texts(&[])),
             ("saved", OutValue::Bool(true)),
             ("refused", texts(&[])),
@@ -103,6 +106,7 @@ fn a_full_state_fills_every_member() {
             untracked: paths(&["n.txt", "m.txt"]),
             conflicted: paths(&["c"]),
         },
+        left_out: paths(&["node_modules/p", "target/q"]),
         saved: false,
         refused: vec![
             RefusedFile { path: PathBuf::from("big.bin"), size: 900, cap: 512 },
@@ -133,6 +137,7 @@ fn a_full_state_fills_every_member() {
             ("request", text("fix-1")),
             ("changed", texts(&["a.rs"])),
             ("untracked", texts(&["n.txt", "m.txt"])),
+            ("left_out", texts(&["node_modules/p", "target/q"])),
             ("conflicted", texts(&["c"])),
             ("saved", OutValue::Bool(false)),
             ("refused", texts(&["big.bin", "huge.bin"])),

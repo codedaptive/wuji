@@ -18,6 +18,7 @@ mod decide_config_write;
 mod decide_hook_writes;
 mod decide_hooks_path;
 mod decide_hooks_path_for;
+mod decide_hooks_path_setting;
 mod decide_with_evidence;
 mod draw_temp_path;
 mod git_hook_names;
@@ -50,6 +51,7 @@ mod hook_value;
 mod hooks_path_error;
 mod hooks_path_error_display;
 mod hooks_path_error_source;
+mod hooks_path_verdict;
 mod intended;
 mod is_zero;
 mod list_chain_hooks;
@@ -73,6 +75,7 @@ mod resolve_chain;
 mod rewrite_old_guard_hooks;
 mod rewrite_old_hooks_in;
 mod set_exec_bits;
+mod shared_hooks_path;
 mod write_replacing;
 
 #[cfg(test)]
@@ -93,6 +96,8 @@ mod decide_config_write_tests;
 mod decide_hook_writes_tests;
 #[cfg(test)]
 mod decide_hooks_path_for_tests;
+#[cfg(test)]
+mod decide_hooks_path_setting_tests;
 #[cfg(test)]
 mod decide_hooks_path_tests;
 #[cfg(test)]
@@ -151,6 +156,7 @@ pub use read_guard_evidence::read_guard_evidence;
 pub use read_guard_packs::read_guard_packs;
 pub use ref_facts::RefFacts;
 pub use rewrite_old_guard_hooks::rewrite_old_guard_hooks;
+pub use shared_hooks_path::SharedHooksPath;
 
 pub(crate) use guard_decide::guard_decide;
 pub(crate) use is_zero::is_zero;
