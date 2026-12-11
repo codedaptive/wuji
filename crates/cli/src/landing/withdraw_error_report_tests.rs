@@ -1,7 +1,3 @@
-//! withdraw_error_report: every WithdrawError variant in the cli's own words, none of land's, gitio's or oplog's
-//! Display texts (an op log git failure names git's args, exit code and first stderr line); Published and Landing
-//! refused with nothing moved and their next steps.
-
 use std::path::PathBuf;
 
 use gitio::{GitError, Oid};
@@ -205,8 +201,93 @@ fn each_error_is_its_report() {
         ),
     ];
     for (error, expected) in rows {
-        let mut report = withdraw_error_report("withdraw", &error);
+        let mut report = withdraw_error_report("withdraw", None, &error);
         report.next = fill_next_words(&report.next, |word| shell_word_for(word, false));
         assert_eq!(report, expected, "{error:?}");
+    }
+}
+
+#[test]
+fn each_refusal_for_a_request_is_its_report() {
+    let rows = [
+        (
+            "core",
+            "task",
+            WithdrawError::Published {
+                zone: "core".to_string(),
+                commit: Oid::parse(A).unwrap(),
+                origin: Oid::parse(B).unwrap(),
+            },
+            refused(
+                &[
+                    "squash 1111111111111111111111111111111111111111 of core/task is already in origin (at \
+                     2222222222222222222222222222222222222222): it was published and cannot be withdrawn",
+                    "nothing was moved",
+                ],
+                "the request squash ref",
+                "commit new work in request task, then ccwuji squash core --only task --actor <name> starts a new \
+                 change",
+            ),
+        ),
+        (
+            "core",
+            "task",
+            WithdrawError::Landing {
+                zone: "core".to_string(),
+                commit: Oid::parse(A).unwrap(),
+                change_id: ChangeId::parse(CHANGE).unwrap(),
+            },
+            refused(
+                &[
+                    "squash 1111111111111111111111111111111111111111 of core/task is the landing in flight (change \
+                     kkkkllllmmmmnnnnooooppppqqqqrrrr), so it cannot be withdrawn",
+                    "nothing was moved",
+                ],
+                "the landing in flight",
+                "ccwuji back-out --actor <name>, then ccwuji withdraw core --only task --actor <name>",
+            ),
+        ),
+        (
+            "my zone",
+            "my task",
+            WithdrawError::Published {
+                zone: "my zone".to_string(),
+                commit: Oid::parse(A).unwrap(),
+                origin: Oid::parse(B).unwrap(),
+            },
+            refused(
+                &[
+                    "squash 1111111111111111111111111111111111111111 of my zone/my task is already in origin (at \
+                     2222222222222222222222222222222222222222): it was published and cannot be withdrawn",
+                    "nothing was moved",
+                ],
+                "the request squash ref",
+                "commit new work in request my task, then ccwuji squash 'my zone' --only 'my task' --actor <name> \
+                 starts a new change",
+            ),
+        ),
+        (
+            "my zone",
+            "my task",
+            WithdrawError::Landing {
+                zone: "my zone".to_string(),
+                commit: Oid::parse(A).unwrap(),
+                change_id: ChangeId::parse(CHANGE).unwrap(),
+            },
+            refused(
+                &[
+                    "squash 1111111111111111111111111111111111111111 of my zone/my task is the landing in flight \
+                     (change kkkkllllmmmmnnnnooooppppqqqqrrrr), so it cannot be withdrawn",
+                    "nothing was moved",
+                ],
+                "the landing in flight",
+                "ccwuji back-out --actor <name>, then ccwuji withdraw 'my zone' --only 'my task' --actor <name>",
+            ),
+        ),
+    ];
+    for (zone, request, error, expected) in rows {
+        let mut report = withdraw_error_report("withdraw", Some(request), &error);
+        report.next = fill_next_words(&report.next, |word| shell_word_for(word, false));
+        assert_eq!(report, expected, "{zone}/{request} {error:?}");
     }
 }

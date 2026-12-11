@@ -78,8 +78,8 @@ pub fn squash_error_report(verb: &str, error: &SquashError) -> Report {
         SquashError::TrailerMissing { commit, trailer } => refused(
             format!("commit {commit} carries no {trailer} trailer, so it is not a squash Wuji wrote"),
             &format!("the commit {commit}"),
-            "name the commit at refs/wuji/squash/<zone>, or make the squash again: ccwuji squash <zone> --actor \
-             <name>"
+            "name the commit at refs/wuji/squash/<zone> or refs/wuji/request-squash/<zone>/<request>, or make the \
+             squash again: ccwuji squash <zone> --actor <name>"
                 .to_string(),
         ),
         SquashError::TrailerMalformed { commit, trailer, value } => refused(

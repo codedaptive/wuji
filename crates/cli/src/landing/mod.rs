@@ -14,6 +14,7 @@ mod evidence_names_text;
 mod evidence_refusal;
 mod evidence_refusal_report;
 mod hooked_squash_error_report;
+mod join_error_report;
 mod known_zone;
 mod land_error_report;
 mod landing_refusal;
@@ -37,6 +38,7 @@ mod squash_name;
 mod squash_part_error_report;
 mod squash_pick;
 mod squash_pick_report;
+mod squash_request_error_report;
 mod with_no_evidence_required;
 mod withdraw_error_report;
 
@@ -48,6 +50,8 @@ mod evidence_names_text_tests;
 mod evidence_refusal_report_tests;
 #[cfg(test)]
 mod hooked_squash_error_report_tests;
+#[cfg(test)]
+mod join_error_report_tests;
 #[cfg(test)]
 mod known_zone_tests;
 #[cfg(test)]
@@ -79,6 +83,8 @@ mod squash_part_error_report_tests;
 #[cfg(test)]
 mod squash_pick_report_tests;
 #[cfg(test)]
+mod squash_request_error_report_tests;
+#[cfg(test)]
 mod with_no_evidence_required_tests;
 #[cfg(test)]
 mod withdraw_error_report_tests;
@@ -88,6 +94,7 @@ pub(crate) use evidence_names_text::evidence_names_text;
 pub(crate) use evidence_refusal::EvidenceRefusal;
 pub(crate) use evidence_refusal_report::evidence_refusal_report;
 pub(crate) use hooked_squash_error_report::hooked_squash_error_report;
+pub(crate) use join_error_report::join_error_report;
 pub(crate) use known_zone::known_zone;
 pub(crate) use land_error_report::land_error_report;
 pub(crate) use landing_state_error_report::landing_state_error_report;
@@ -110,6 +117,7 @@ pub(crate) use squash_name::SquashName;
 pub(crate) use squash_part_error_report::squash_part_error_report;
 pub(crate) use squash_pick::SquashPick;
 pub(crate) use squash_pick_report::squash_pick_report;
+pub(crate) use squash_request_error_report::squash_request_error_report;
 pub(crate) use with_no_evidence_required::with_no_evidence_required;
 pub(crate) use withdraw_error_report::withdraw_error_report;
 

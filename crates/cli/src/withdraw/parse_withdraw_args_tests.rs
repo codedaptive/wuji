@@ -1,5 +1,3 @@
-//! parse_withdraw_args: one configured zone is the answer; no word, two words and an unknown zone are refused.
-
 use std::collections::BTreeMap;
 
 use super::parse_withdraw_args;
@@ -30,13 +28,29 @@ fn config() -> Config {
 #[test]
 fn each_line_is_its_zone_or_its_reason() {
     for (line, expected) in [
-        (&["b"][..], Ok("b")),
+        (&["b"][..], Ok(("b", None))),
         (&[][..], Err("withdraw needs a zone")),
         (&["a", "b"], Err("unexpected word \"b\" after the zone")),
         (&["c"], Err("unknown zone \"c\": the config names a, b")),
+        (&["a", "--only", "r1"], Ok(("a", Some("r1")))),
+        (&["--only", "r1", "a"], Ok(("a", Some("r1")))),
+        (&["a", "--only=r1"], Ok(("a", Some("r1")))),
+        (&["--only=r1", "b"], Ok(("b", Some("r1")))),
+        (&["a", "--only", "r1", "--only", "r1"], Err("--only is given twice")),
+        (&["a", "--only=r1", "--only=r2"], Err("--only is given twice")),
+        (&["a", "--only"], Err("--only needs a request name")),
+        (&["a", "--only="], Err("--only needs a request name")),
+        (&["a", "--only", ""], Err("--only needs a request name")),
+        (&["a", "--only", " \t"], Err("--only needs a request name")),
+        (&["a", "--only=  "], Err("--only needs a request name")),
+        (&["a", "--only", "r1", "extra"], Err("unexpected word \"extra\" after the zone")),
+        (&["--only", "r1"], Err("withdraw needs a zone")),
+        (&["c", "--only", "r1"], Err("unknown zone \"c\": the config names a, b")),
     ] {
         let words: Vec<String> = line.iter().map(|word| word.to_string()).collect();
-        let expected = expected.map(str::to_string).map_err(str::to_string);
+        let expected = expected
+            .map(|(zone, request)| (zone.to_string(), request.map(str::to_string)))
+            .map_err(str::to_string);
         assert_eq!(parse_withdraw_args(&words, &config()), expected, "{line:?}");
     }
 }
