@@ -1,5 +1,5 @@
 //! decode_config: the inverse of encode_config over many configs, a config without the optional keys, the receipts
-//! list's forms, and one refusal per rule, by key.
+//! list's and the moot key's forms, and one refusal per rule, by key.
 
 use std::collections::BTreeMap;
 
@@ -55,6 +55,7 @@ fn configs() -> Vec<Config> {
         hotfix: None,
         save_refuse: None,
         receipts: None,
+        moot: None,
     };
     let mut full = base.clone();
     full.origin_branch = "trunk/ü \"q\"".to_string();
@@ -69,6 +70,7 @@ fn configs() -> Vec<Config> {
     full.hotfix = Some(HotfixRule { names: strings(&["review", "proof"]) });
     full.save_refuse = Some(strings(&["**/.env", "a b"]));
     full.receipts = Some(strings(&["validation/jin/**", "*.r"]));
+    full.moot = Some(true);
     let mut other = base.clone();
     other.remote = "up\\stream".to_string();
     other.formatter = Some(FormatterConfig { command: strings(&["a", "-b", "c d"]), timeout_seconds: 600 });
@@ -76,6 +78,7 @@ fn configs() -> Vec<Config> {
     other.hotfix = Some(HotfixRule { names: Vec::new() });
     other.save_refuse = Some(Vec::new());
     other.receipts = Some(Vec::new());
+    other.moot = Some(false);
     let mut rule_only = base.clone();
     rule_only.evidence = Some(EvidenceRule { land: Vec::new(), publish: strings(&["ccjin-proven"]) });
     let mut patterns_only = base.clone();
@@ -116,6 +119,7 @@ fn keys_in_any_order_with_whitespace() {
             hotfix: None,
             save_refuse: None,
             receipts: None,
+            moot: None,
         })
     );
 }
@@ -142,6 +146,21 @@ fn receipts_absent_listed_empty_or_refused() {
     ];
     for (formatter, expected) in rows {
         let decoded = decode_config(&with("formatter", formatter)).map(|c| c.receipts).map_err(|e| e.reason);
+        assert_eq!(decoded, expected, "{formatter}");
+    }
+}
+
+#[test]
+fn moot_absent_true_false_or_refused() {
+    let rows = [
+        ("null", Ok::<_, String>(None)),
+        (r#"null,"moot":true"#, Ok(Some(true))),
+        (r#"null,"moot":false"#, Ok(Some(false))),
+        (r#"null,"moot":"true""#, Err("moot is not a boolean".to_string())),
+        (r#"null,"moot":null"#, Err("moot is not a boolean".to_string())),
+    ];
+    for (formatter, expected) in rows {
+        let decoded = decode_config(&with("formatter", formatter)).map(|c| c.moot).map_err(|e| e.reason);
         assert_eq!(decoded, expected, "{formatter}");
     }
 }

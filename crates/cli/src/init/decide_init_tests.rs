@@ -23,6 +23,7 @@ fn config() -> Config {
         hotfix: None,
         save_refuse: None,
         receipts: None,
+        moot: None,
     }
 }
 
@@ -86,6 +87,22 @@ fn a_differing_receipts_list_is_named() {
 }
 
 #[test]
+fn a_differing_moot_key_is_named() {
+    let refused = InitDecision::Refused { keys: keys(&["moot"]) };
+    let rows = [
+        (None, None, InitDecision::AlreadyDone),
+        (Some(true), Some(true), InitDecision::AlreadyDone),
+        (None, Some(true), refused.clone()),
+        (None, Some(false), refused.clone()),
+        (Some(true), Some(false), refused),
+    ];
+    for (old, wanted, expected) in rows {
+        let (existing, wanted) = (Config { moot: old, ..config() }, Config { moot: wanted, ..config() });
+        assert_eq!(decide_init(Some(&existing), &wanted, false), expected, "{old:?} to {:?}", wanted.moot);
+    }
+}
+
+#[test]
 fn other_values_with_replace_are_replaced_naming_the_key() {
     let wanted = Config { cap_bytes: 101, ..config() };
     assert_eq!(decide_init(Some(&config()), &wanted, true), InitDecision::Replace { keys: keys(&["cap_bytes"]) });
@@ -107,6 +124,7 @@ fn every_key_differing_is_named_in_config_order() {
         hotfix: Some(HotfixRule { names: Vec::new() }),
         save_refuse: Some(Vec::new()),
         receipts: None,
+        moot: None,
     };
     assert_eq!(
         decide_init(Some(&config()), &wanted, false),

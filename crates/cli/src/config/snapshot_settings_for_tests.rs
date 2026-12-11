@@ -24,6 +24,7 @@ fn config(build_dirs: &[&str], formatter: Option<FormatterConfig>) -> Config {
         hotfix: None,
         save_refuse: None,
         receipts: None,
+        moot: None,
     }
 }
 

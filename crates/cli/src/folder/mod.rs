@@ -18,7 +18,9 @@ mod first_unknown_zone;
 mod folder_command;
 mod folder_error_owner;
 mod folder_error_report;
+mod folder_error_text;
 mod folder_error_why;
+mod folder_error_why_for;
 mod folder_kind_refusal;
 mod folder_kind_text;
 mod folder_made_report;
@@ -55,6 +57,7 @@ mod remove_target;
 mod request_dropped_report;
 mod request_folder_paths;
 mod request_folder_refusal;
+mod request_unsaved;
 mod run_cone_verb;
 mod run_folder;
 mod run_folder_attempts;
@@ -102,6 +105,10 @@ mod first_unknown_zone_tests;
 mod folder_error_owner_tests;
 #[cfg(test)]
 mod folder_error_report_tests;
+#[cfg(test)]
+mod folder_error_text_tests;
+#[cfg(test)]
+mod folder_error_why_for_tests;
 #[cfg(test)]
 mod folder_error_why_tests;
 #[cfg(test)]
@@ -165,6 +172,8 @@ mod request_folder_paths_tests;
 #[cfg(test)]
 mod request_folder_refusal_tests;
 #[cfg(test)]
+mod request_unsaved_tests;
+#[cfg(test)]
 mod saved_state_failure_tests;
 #[cfg(test)]
 mod set_aside_answer_tests;
@@ -198,7 +207,9 @@ pub(crate) use first_unknown_zone::first_unknown_zone;
 pub(crate) use folder_command::FolderCommand;
 pub(crate) use folder_error_owner::folder_error_owner;
 pub(crate) use folder_error_report::folder_error_report;
+pub(crate) use folder_error_text::folder_error_text;
 pub(crate) use folder_error_why::folder_error_why;
+pub(crate) use folder_error_why_for::folder_error_why_for;
 pub(crate) use folder_kind_refusal::folder_kind_refusal;
 pub(crate) use folder_kind_text::folder_kind_text;
 pub(crate) use folder_made_report::folder_made_report;
@@ -235,6 +246,7 @@ pub(crate) use remove_target::remove_target;
 pub(crate) use request_dropped_report::request_dropped_report;
 pub(crate) use request_folder_paths::request_folder_paths;
 pub(crate) use request_folder_refusal::request_folder_refusal;
+pub(crate) use request_unsaved::request_unsaved;
 pub(crate) use run_cone_verb::run_cone_verb;
 pub(crate) use run_folder::run_folder;
 pub(crate) use run_folder_attempts::run_folder_attempts;

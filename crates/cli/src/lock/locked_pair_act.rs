@@ -13,10 +13,11 @@ use gitio::Git;
 use oplog::{recover, with_lock, HeldLockError, LockName, PidProbe};
 
 use super::{lock_report, oplog_report};
+use crate::moot::note_recovered;
 use crate::report::Report;
 
 /// Holds `first`, then `second`, under `common`, both recording `key` as the holder's op key, runs oplog recover
-/// once with both held, then `act`. A refusal of either lock is lock_report; recover or the op log failing is
+/// once with both held (keeping the records it closed for the MOOT-aware mode, moot's note_recovered), then `act`. A refusal of either lock is lock_report; recover or the op log failing is
 /// oplog_report, so the op log's own lock held is busy (exit 4) like any lock; `act`'s own report comes back as it
 /// is. Both locks are released however it ends: `second` first, then `first`.
 #[allow(clippy::too_many_arguments)] // locked_act's seven inputs plus the second lock, each a distinct input
@@ -32,7 +33,7 @@ pub fn locked_pair_act<T>(
 ) -> Result<T, Report> {
     with_lock(git, common, first, key, pids, || {
         with_lock(git, common, second, key, pids, || {
-            recover(git, common).map_err(|error| oplog_report(verb, &error))?;
+            note_recovered(&recover(git, common).map_err(|error| oplog_report(verb, &error))?);
             act()
         })
         .map_err(|error| held_report(verb, error))

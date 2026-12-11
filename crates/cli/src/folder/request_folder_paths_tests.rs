@@ -20,6 +20,7 @@ fn config(root_files: &[&str]) -> Config {
         hotfix: None,
         save_refuse: None,
         receipts: None,
+        moot: None,
     }
 }
 

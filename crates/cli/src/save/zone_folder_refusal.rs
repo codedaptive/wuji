@@ -4,7 +4,8 @@ use std::path::Path;
 
 use crate::report::{ExitCode, Report};
 
-/// Exit 3 "refused", naming the zone folder at `folder`; nothing ran. The next names the command in the folders
+/// Exit 3 "refused", naming the zone folder at `folder`, owned by the zone's coordinator (the zone folder is the
+/// zone's, as folder_error_owner says of a ZoneFolder); nothing ran. The next names the command in the folders
 /// that have a snapshot ref.
 pub fn zone_folder_refusal(folder: &Path) -> Report {
     Report {
@@ -15,7 +16,7 @@ pub fn zone_folder_refusal(folder: &Path) -> Report {
             "ccwuji snapshot runs in a request or attempt folder; {} is a zone folder",
             folder.display()
         )],
-        owner: None,
+        owner: Some("the zone's coordinator".to_string()),
         next: "run ccwuji snapshot --actor <name> in a request or attempt folder".to_string(),
         fields: Vec::new(),
     }

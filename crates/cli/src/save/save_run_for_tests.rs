@@ -45,6 +45,7 @@ fn config() -> Config {
         hotfix: None,
         save_refuse: None,
         receipts: None,
+        moot: None,
     }
 }
 

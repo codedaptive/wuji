@@ -5,6 +5,7 @@
 mod checks_git_floor;
 mod common_dir_refusal;
 mod config_refusal;
+mod dispatch;
 mod floor_command;
 mod git_floor;
 mod git_floor_report;
@@ -52,6 +53,7 @@ mod run_in_tests;
 
 pub(crate) use checks_git_floor::checks_git_floor;
 pub(crate) use common_dir_refusal::common_dir_refusal;
+pub(crate) use dispatch::dispatch;
 pub(crate) use floor_command::floor_command;
 pub(crate) use git_floor::git_floor;
 pub(crate) use git_floor_report::git_floor_report;

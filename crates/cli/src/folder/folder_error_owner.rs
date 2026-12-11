@@ -1,7 +1,7 @@
 //! Who owns the thing a folders refusal is about (SPEC-cli 01 "Output": a refusal says who owns the thing). The one
-//! source the builders that print folder_error_why's texts take their owner from (folder_error_report,
-//! move_refusal_report, rewrite_record_to, sweep_build_failure_report, folders_error_report and
-//! move_integration_folder), and run_folder_remove's not-a-folder refusal.
+//! source the builders that print folder_error_why's or folder_error_why_for's texts take their owner from
+//! (folder_error_report, move_refusal_report, rewrite_record_to, sweep_build_failure_report, folders_error_report
+//! and move_integration_folder), and the not-a-folder refusals of run_folder_remove and refresh_not_a_folder.
 
 use folders::FolderError;
 

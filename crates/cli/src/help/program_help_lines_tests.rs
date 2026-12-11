@@ -1,5 +1,6 @@
 //! program_help_lines: the usage line, the four groups' headings in order, one row per term padded to the longest
-//! term, the fourteen lines about exit codes, then the eight lines about tokens saved.
+//! term, the fourteen lines about exit codes, the eight lines about tokens saved, then the four lines of the
+//! MOOT-aware mode's paragraph.
 //! Unit test: the help groups are pure data.
 //! The longest term is folder's (74 characters), so every term is padded to 74.
 
@@ -62,17 +63,17 @@ fn backup_and_restore_backup_share_one_row() {
 fn there_are_forty_one_rows_and_no_trailing_spaces() {
     // 7 agent rows, 9 folder, 15 landing (backup shares one), 4 setup (install shares one): 35. With the usage line
     // and an empty line and a heading per group, 44 lines; then the 14 lines about exit codes, 6 of them rows: 58;
-    // then the 8 lines about tokens saved: 66.
+    // then the 8 lines about tokens saved: 66; then the 4 lines of the MOOT-aware mode: 70.
     let lines = program_help_lines();
     assert_eq!(lines.iter().filter(|line| line.starts_with("  ")).count(), 41);
-    assert_eq!(lines.len(), 66);
+    assert_eq!(lines.len(), 70);
     assert!(lines.iter().all(|line| !line.ends_with(' ')), "{lines:#?}");
 }
 
 #[test]
 fn the_tokens_saved_lines_follow_the_exit_codes() {
     assert_eq!(
-        program_help_lines()[58..],
+        program_help_lines()[58..66],
         [
             "",
             "Tokens saved: an answer that replaces reading git output opens with a \"[ccwuji] tokens saved\" line,",
@@ -84,4 +85,15 @@ fn the_tokens_saved_lines_follow_the_exit_codes() {
             "to $XDG_STATE_HOME/ccwuji/savings.jsonl (else ~/.local/state/ccwuji/savings.jsonl).",
         ]
     );
+}
+
+#[test]
+fn the_moot_paragraph_follows_the_tokens_saved_lines() {
+    let lines = program_help_lines();
+    assert_eq!(lines[66], "");
+    assert!(lines[67].starts_with("MOOT-aware mode: "), "{}", lines[67]);
+    let paragraph = lines[67..].join(" ");
+    let tokens = ["\"moot\": true", "ccwuji init --moot", "CCWUJI_MOOT=1", "mootx01 query write_journal", "CCWUJI_MOOT=0"];
+    let at = tokens.map(|token| paragraph.find(token));
+    assert!(at.iter().all(Option::is_some) && at.windows(2).all(|pair| pair[0] < pair[1]), "{paragraph}");
 }

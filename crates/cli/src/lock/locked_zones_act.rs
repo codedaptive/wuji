@@ -14,6 +14,7 @@ use gitio::Git;
 use oplog::{recover, with_lock, HeldLockError, LockError, LockName, LockRecord, PidProbe};
 
 use super::{lock_report, oplog_report};
+use crate::moot::note_recovered;
 use crate::report::{failure_report, Report};
 
 /// What every lock of one run shares.
@@ -29,7 +30,7 @@ struct Locks<'a> {
 /// (oplog with_lock), all recording `key` as the holder's op key. A join lock refused as Held or
 /// TakeoverInProgress leaves that zone out: it goes into the held list with its holder and the other zones go on.
 /// Any other refusal, and a refused `land`, is lock_report. Then oplog recover runs once, with every lock taken
-/// held, and `act` runs with the held list in zone-name order. Recover or the op log failing is oplog_report, so
+/// held, its closed records kept for the MOOT-aware mode (moot's note_recovered), and `act` runs with the held list in zone-name order. Recover or the op log failing is oplog_report, so
 /// the op log's own lock held is busy (exit 4) like any lock; `act`'s own report comes back as it is. The locks are released in the reverse of the order they were taken.
 pub fn locked_zones_act<T>(
     git: &Git,
@@ -61,7 +62,7 @@ where
     F: FnOnce(&[(String, LockRecord)]) -> Result<T, Report>,
 {
     let Some((zone, rest)) = zones.split_first() else {
-        recover(locks.git, locks.common).map_err(|error| oplog_report(locks.verb, &error))?;
+        note_recovered(&recover(locks.git, locks.common).map_err(|error| oplog_report(locks.verb, &error))?);
         return act.take().map_or_else(|| Err(failure_report(locks.verb, "the act already ran")), |act| act(held));
     };
     let name = LockName::Join(zone.clone());

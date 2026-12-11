@@ -20,7 +20,8 @@ const VERB: &str = "init";
 
 /// Reads the options from `args.rest`, finds the common dir from `cwd`, decides against the config already
 /// there and writes on Write or Replace; the report says whether the config holds an evidence rule. Without
-/// --receipts or --receipts-none the stored receipts list is kept, with or without --replace. A config that
+/// --receipts or --receipts-none the stored receipts list is kept, and without --moot or --moot-off the stored moot
+/// key, with or without --replace. A config that
 /// cannot be read or decoded is a configuration error, exit 2, outcome "bad-config", nothing written.
 pub fn run_init(args: &ParsedArgs, cwd: &Path) -> Report {
     let mut options = match parse_init_args(&args.rest) {
@@ -40,6 +41,9 @@ pub fn run_init(args: &ParsedArgs, cwd: &Path) -> Report {
     };
     if options.config.receipts.is_none() {
         options.config.receipts = existing.as_ref().and_then(|old| old.receipts.clone());
+    }
+    if options.config.moot.is_none() {
+        options.config.moot = existing.as_ref().and_then(|old| old.moot);
     }
     let decision = decide_init(existing.as_ref(), &options.config, options.replace);
     if matches!(decision, InitDecision::Write | InitDecision::Replace { .. }) {

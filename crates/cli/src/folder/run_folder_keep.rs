@@ -2,14 +2,14 @@
 //! moved to it, every attempt folder set aside and its try branch gone, their trysnap refs kept, the set-aside folders
 //! deleted once the lock is released (SPEC-cli 05).
 //! No sibling test: it takes a real lock and runs git, the op log, snapshot and folders; request_folder_refusal_tests,
-//! pending_keep_move_tests, kept_report_tests, keep_move_refused_report_tests, not_removed_report_tests,
-//! with_set_aside_left_tests and set_aside_answer_tests cover its decisions. The integration tests in
-//! crates/cli/tests/folder_runs/ cover it through the binary. run_folder_keep_tests.rs: keep 2 of two saved attempts
-//! by a folder-keep op of the actor; keep over a folderless attempt, with no snapshot or a differing one, goes ahead,
-//! any snapshot kept; an unsaved attempt, and unsaved work in the request folder, refused exit 3 with nothing changed;
-//! an orphan attempt re-made and the keep of another finished in one command; a keep killed between its op and the
-//! request folder's move finished by a plain repeat, outcome already-done. keep_pending_tests.rs: that kill reported
-//! by status and finished first by the next save, join, absorb, undo, resolve or folder release.
+//! request_unsaved_tests, pending_keep_move_tests, kept_report_tests, keep_move_refused_report_tests,
+//! not_removed_report_tests, with_set_aside_left_tests and set_aside_answer_tests cover its decisions. The integration
+//! tests in crates/cli/tests/folder_runs/ cover it through the binary. run_folder_keep_tests.rs: keep 2 of two saved
+//! attempts by a folder-keep op of the actor; keep over a folderless attempt, with no snapshot or a differing one, goes
+//! ahead, any snapshot kept; an unsaved attempt, and unsaved work in the request folder, refused exit 3 with nothing
+//! changed; an orphan attempt re-made and the keep of another finished in one command; a keep killed between its op and
+//! the request folder's move finished by a plain repeat, outcome already-done. keep_pending_tests.rs: that kill
+//! reported by status and finished first by the next save, join, absorb, undo, resolve or folder release.
 //! set_aside_attempts_tests.rs: a clean keep leaves no set-aside folder, set_aside_left an empty list.
 //! set_aside_keep_move_tests.rs: a request folder move refused after keep's op, exit 3 naming the keep done and the
 //! files in the way; refused the same way on repeat; finished by a repeat once the staged change is cleared; a refused
@@ -28,13 +28,13 @@ use snapshot::{folder_saved_state, snapshot_folder, SnapshotTarget};
 
 use super::{
     attempts_saved, folder_error_report, keep_move_refused_report, kept_report, not_removed_report, pending_keep_move,
-    request_folder_refusal, set_aside_locked,
+    request_folder_refusal, request_unsaved, set_aside_locked,
 };
 use crate::config::{snapshot_settings_for, Config};
 use crate::context::{context_report, read_folder_context, FolderContext};
 use crate::join::snapshot_failure;
 use crate::opkey::op_key;
-use crate::report::{failure_report, ExitCode, Report};
+use crate::report::{failure_report, Report};
 use crate::save::snapshot_target_for;
 use crate::shell::ShellContext;
 
@@ -127,21 +127,4 @@ fn keep_under_lock(
         Err(error) => keep_move_refused_report(k, &old, &new, false, &error),
     };
     Ok((report, set_aside))
-}
-
-/// Exit 3 "refused": the request folder at `toplevel` holds work that is not saved (or a file the cap refused); nothing
-/// ran.
-fn request_unsaved(toplevel: &Path) -> Report {
-    Report {
-        verb: VERB.to_string(),
-        exit: ExitCode::Refused,
-        outcome: "refused".to_string(),
-        lines: vec![
-            format!("the request folder {} holds work that is not saved", toplevel.display()),
-            "nothing ran".to_string(),
-        ],
-        owner: None,
-        next: "repeat once the request folder's work is saved".to_string(),
-        fields: Vec::new(),
-    }
 }

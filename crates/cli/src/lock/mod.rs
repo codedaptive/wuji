@@ -1,6 +1,7 @@
 //! The oplog lock a verb takes, what a refused lock or op log reports, and running an act under it (waiting up to
 //! the caller's bound for a held `folders`), under two in order, or under `land` and the join locks of the zones it
-//! moves, after recover.
+//! moves, after recover. Each helper keeps the records recover closed for the MOOT-aware mode (moot's
+//! note_recovered).
 
 mod busy_lock_report;
 mod folders_wait_default;

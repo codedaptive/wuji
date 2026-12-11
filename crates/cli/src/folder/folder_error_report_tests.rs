@@ -1,4 +1,5 @@
-//! folder_error_report: a refusal carries folder_error_owner's owner; a failure folder_refusal answers keeps
+//! folder_error_report: a refusal carries folder_error_owner's owner; NotAFolder's why, next and owner follow
+//! whether the folder is the sub-verb's own; a failure folder_refusal answers keeps
 //! folder_refusal's next, not failure_report's; a held op log lock is busy naming its holder.
 
 use std::path::PathBuf;
@@ -31,6 +32,43 @@ fn a_refusal_carries_folder_error_owners_owner() {
     ];
     for (sub, error, owner) in rows {
         assert_eq!(folder_error_report(sub, &error).owner.as_deref(), Some(owner), "{error:?}");
+    }
+}
+
+/// NotAFolder on the verb's own folder (release) asks for a new request folder; widen's folder is not counted as the
+/// verb's own (it can be a zone folder), so there it keeps the in-the-way words: the path and whoever put it there.
+#[test]
+fn not_a_folder_reports_by_whose_folder_it_is() {
+    let rows = [
+        (
+            "release",
+            "/w/fix-1 is not a Wuji folder: its HEAD names no branch",
+            "this request",
+            "ask the zone coordinator for a new request folder",
+        ),
+        (
+            "widen",
+            "/w/fix-1 is in the way and is not a Wuji folder: its HEAD names no branch",
+            "whoever put /w/fix-1 there",
+            "choose another path, or move what is at that path out of the way, then repeat",
+        ),
+    ];
+    for (sub, why, owner, next) in rows {
+        let error =
+            FolderError::NotAFolder { path: PathBuf::from("/w/fix-1"), reason: "its HEAD names no branch".to_string() };
+        assert_eq!(
+            folder_error_report(sub, &error),
+            Report {
+                verb: "folder".to_string(),
+                exit: ExitCode::Refused,
+                outcome: "refused".to_string(),
+                lines: vec![why.to_string()],
+                owner: Some(owner.to_string()),
+                next: next.to_string(),
+                fields: Vec::new(),
+            },
+            "{sub}"
+        );
     }
 }
 

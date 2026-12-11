@@ -2,8 +2,9 @@
 //! owned by folder_error_owner's owner or else the folder, after the lines of what was already done, and a disk probe
 //! error is a failure, with those lines first, and the moved line (moved_before's) ahead of them all; a held op log
 //! or folders lock is busy naming the holder, after those same lines. folders' own Display text is never printed.
-//! Unit tests: report::failure_report, lock::scoped_lock_report, folder::folder_refusal and folder::folder_error_why
-//! are pure and used directly.
+//! Unit tests: report::failure_report, lock::scoped_lock_report, folder::folder_refusal, folder::folder_error_why and
+//! folder::folder_error_why_for are pure and used directly. A NotAFolder is the own folder's: the folder moved is
+//! always this request's.
 
 use std::path::PathBuf;
 
@@ -162,10 +163,10 @@ fn a_folders_variant_is_refused_with_the_cli_line_not_folders_text() {
             outcome: "refused".to_string(),
             lines: vec![
                 "rebased: refs/heads/req/core/fix-1 moved".to_string(),
-                "/w/fix-1 is in the way and is not a Wuji folder: its HEAD names no branch".to_string(),
+                "/w/fix-1 is not a Wuji folder: its HEAD names no branch".to_string(),
             ],
             owner: Some("this request".to_string()),
-            next: "choose another path, or move what is at that path out of the way, then repeat".to_string(),
+            next: "ask the zone coordinator for a new request folder".to_string(),
             fields: Vec::new(),
         }
     );

@@ -243,6 +243,7 @@ config::decode_config_tests::a_config_without_evidence_or_save_refuse_has_neithe
 config::decode_config_tests::formatter_refusals
 config::decode_config_tests::keys_in_any_order_with_whitespace
 config::decode_config_tests::list_and_number_refusals
+config::decode_config_tests::moot_absent_true_false_or_refused
 config::decode_config_tests::name_refusals
 config::decode_config_tests::receipts_absent_listed_empty_or_refused
 config::decode_config_tests::round_trip_returns_each_config
@@ -259,6 +260,7 @@ config::decode_zones_tests::missing_and_non_object_zones_are_refused
 config::decode_zones_tests::zones_by_name
 config::encode_config_tests::a_config_without_zones_or_formatter
 config::encode_config_tests::evidence_and_save_refuse_follow_the_formatter
+config::encode_config_tests::moot_is_written_last_after_receipts_only_when_set
 config::encode_config_tests::receipts_are_written_last_after_save_refuse_only_when_set
 config::encode_config_tests::strings_are_escaped_and_stay_on_one_line
 config::encode_config_tests::the_hotfix_list_is_written_last_inside_evidence_only_when_set
@@ -367,6 +369,9 @@ folder::folder_error_owner_tests::a_refusal_names_its_owner
 folder::folder_error_report_tests::a_failure_keeps_folder_refusals_next
 folder::folder_error_report_tests::a_held_op_log_lock_is_busy_naming_its_holder
 folder::folder_error_report_tests::a_refusal_carries_folder_error_owners_owner
+folder::folder_error_report_tests::not_a_folder_reports_by_whose_folder_it_is
+folder::folder_error_text_tests::folder_error_text_joins_the_why_lines_or_falls_back_to_display
+folder::folder_error_why_for_tests::why_by_whose_folder_it_is
 folder::folder_error_why_tests::attempt_folder
 folder::folder_error_why_tests::attempt_refs_left_names_the_folders_removed
 folder::folder_error_why_tests::attempts_remain
@@ -420,13 +425,14 @@ folder::folder_refusal_tests::git_is_left_to_failure_report
 folder::folder_refusal_tests::io_is_a_failure_whose_repeat_is_safe
 folder::folder_refusal_tests::lock_is_left_to_lock_report
 folder::folder_refusal_tests::move_refused
-folder::folder_refusal_tests::not_a_folder
+folder::folder_refusal_tests::not_a_folder_next_by_whose_folder_it_is
 folder::folder_refusal_tests::not_joined
 folder::folder_refusal_tests::not_removed_unsaved
 folder::folder_refusal_tests::not_saved
 folder::folder_refusal_tests::oplog_is_left_to_failure_report
 folder::folder_refusal_tests::orphan_attempt
 folder::folder_refusal_tests::orphan_without_snapshot
+folder::folder_refusal_tests::other_variants_ignore_own_folder
 folder::folder_refusal_tests::plan
 folder::folder_refusal_tests::record
 folder::folder_refusal_tests::ref_moved
@@ -497,6 +503,7 @@ folder::request_folder_refusal_tests::a_request_folder_is_not_refused
 folder::request_folder_refusal_tests::a_zone_folder_is_refused_naming_its_zone
 folder::request_folder_refusal_tests::an_attempt_folder_is_refused_naming_k_and_its_request
 folder::request_folder_refusal_tests::an_attempt_record_naming_no_request_is_still_refused
+folder::request_unsaved_tests::request_unsaved_names_the_folder_and_this_request
 folder::saved_state_failure_tests::saved_state_failure_names_the_try_branch_for_an_attempt
 folder::set_aside_answer_tests::the_answer_after_the_lock_by_branch
 folder::snapshot_moved_lines_tests::snapshot_moved_lines_leads_with_the_move_and_closes
@@ -605,6 +612,7 @@ help::program_help_lines_tests::install_and_uninstall_share_one_row
 help::program_help_lines_tests::the_first_line_is_the_usage
 help::program_help_lines_tests::the_headings_follow_an_empty_line_in_order
 help::program_help_lines_tests::the_longest_term_has_two_spaces_before_its_line
+help::program_help_lines_tests::the_moot_paragraph_follows_the_tokens_saved_lines
 help::program_help_lines_tests::the_status_row_is_padded_to_the_longest_term
 help::program_help_lines_tests::the_tokens_saved_lines_follow_the_exit_codes
 help::program_help_lines_tests::there_are_forty_one_rows_and_no_trailing_spaces
@@ -642,6 +650,7 @@ help::verb_notes_tests::squash_notes_name_the_message_its_trailers_and_the_two_m
 home::home_var_tests::home_var_names_the_platforms_variable
 init::check_require_name_tests::check_require_name_cases
 init::check_save_pattern_tests::check_save_pattern_cases
+init::decide_init_tests::a_differing_moot_key_is_named
 init::decide_init_tests::a_differing_receipts_list_is_named
 init::decide_init_tests::a_zone_path_differing_names_zones
 init::decide_init_tests::every_key_differing_is_named_in_config_order
@@ -667,6 +676,7 @@ init::parse_init_args_tests::each_name_is_required
 init::parse_init_args_tests::every_flag_given
 init::parse_init_args_tests::evidence_and_save_refuse_refusals
 init::parse_init_args_tests::flags_may_come_in_any_order
+init::parse_init_args_tests::moot_from_its_flags
 init::parse_init_args_tests::numbers_are_whole_and_unsigned
 init::parse_init_args_tests::receipts_from_its_flags
 init::parse_init_args_tests::save_refuse_from_its_flags
@@ -680,6 +690,7 @@ init::parse_zone_flag_tests::no_equals_sign_is_refused
 init::parse_zone_flag_tests::no_zone_name_is_refused
 init::parse_zone_flag_tests::the_paths_are_kept_in_order
 init::read_list_flag_tests::each_list_flag_is_read_in_order_and_others_are_not
+init::read_moot_flag_tests::moot_flags_are_read_once_and_others_are_not
 init::read_once_flag_tests::each_once_flag_is_read_once_and_others_are_not
 init::read_rule_flag_tests::each_rule_flag_is_read_and_others_are_not
 install::apply_failure_tests::empty_record_says_nothing_was_applied
@@ -1056,6 +1067,21 @@ log::matching_records_tests::several_filters_are_anded
 log::run_log_tests::a_ref_without_a_value_is_logs_usage
 log::run_log_tests::a_second_ref_is_logs_usage
 log::run_log_tests::a_word_that_is_not_a_filter_is_logs_usage
+moot::args_zone_request_tests::zone_and_request_from_each_verbs_arguments
+moot::closed_ops_tests::closed_records_in_order
+moot::common_dir_from_tests::common_dir_from_entry_and_commondir
+moot::facts_from_context_tests::facts_from_the_folder_record_else_the_arguments
+moot::moot_args_tests::record_and_tags_in_order
+moot::moot_kind_word_tests::each_kind_has_the_spec_word
+moot::moot_kinds_tests::each_event_and_routine_answers
+moot::moot_on_tests::env_one_or_zero_decides_else_the_config
+moot::moot_paths_tests::paths_capped_at_fifty
+moot::moot_record_tests::fifty_paths_and_one_left_out
+moot::moot_record_tests::full_record_in_member_order
+moot::moot_record_tests::marked_next_words_are_raw_as_in_json
+moot::moot_record_tests::unknown_members_are_null
+moot::mootx01_candidates_tests::absolute_entries_in_order
+moot::report_field_tests::field_by_name
 need::missing_path_report_tests::a_missing_path_is_refused_naming_the_path_and_the_commit
 need::need_error_report_tests::a_folder_without_a_record_is_refused_naming_the_folder_and_why
 need::need_error_report_tests::a_held_op_log_lock_is_busy_naming_its_holder
@@ -1429,7 +1455,6 @@ save::snapshot_target_for_tests::a_record_with_no_request_gives_no_target
 save::snapshot_target_for_tests::a_request_folder_targets_the_request_with_no_attempt
 save::snapshot_target_for_tests::attempt_folder_three_targets_attempt_three
 save::zone_folder_refusal_tests::a_zone_folder_is_refused_naming_it
-save::zone_folder_refusal_tests::the_line_names_the_folder_it_was_given
 savings::answer_chars_tests::counts_characters_not_bytes
 savings::answer_chars_tests::counts_the_body_only
 savings::answer_chars_tests::the_same_with_or_without_savings
@@ -1777,6 +1802,7 @@ upkeep::folders_error_report_tests::folder_unreachable_is_refused_and_step_refus
 upkeep::folders_error_report_tests::git_is_a_failure_in_the_clis_words
 upkeep::folders_error_report_tests::git_never_prints_gitios_text
 upkeep::folders_error_report_tests::io_is_a_failure_with_its_path_and_folder_refusals_next
+upkeep::folders_error_report_tests::not_a_folder_is_a_path_in_the_way
 upkeep::folders_error_report_tests::oplog_is_a_failure_in_the_clis_words
 upkeep::no_zones_report_tests::disk_with_no_zones_is_refused_under_its_own_verb
 upkeep::no_zones_report_tests::sweep_with_no_zones_is_refused

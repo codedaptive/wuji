@@ -108,7 +108,8 @@ pub fn run_folder_remove(context: &ShellContext, config: &Config, cwd: &Path, pa
 }
 
 /// Exit 3 "not-a-folder": nothing at `path` is a folder Wuji made, for `reason`; nothing was removed. The owner is
-/// folder_error_owner's for a NotAFolder of its own folder: this request.
+/// folder_error_owner's for a NotAFolder of its own folder: this request. The next is folder_refusal's for that
+/// refusal: ask the zone coordinator for a new request folder, never a folder remove, since remove met it.
 fn not_a_folder(path: &Path, reason: &str) -> Report {
     Report {
         verb: VERB.to_string(),
@@ -119,7 +120,7 @@ fn not_a_folder(path: &Path, reason: &str) -> Report {
             &FolderError::NotAFolder { path: path.to_path_buf(), reason: reason.to_string() },
             true,
         ),
-        next: "repeat with the path of a request folder Wuji made".to_string(),
+        next: "ask the zone coordinator for a new request folder".to_string(),
         fields: Vec::new(),
     }
 }

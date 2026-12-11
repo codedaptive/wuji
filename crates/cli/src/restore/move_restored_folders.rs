@@ -15,6 +15,7 @@ use gitio::Git;
 use oplog::OpRecord;
 
 use super::{restore_move_refusal_report, FolderOnRef};
+use crate::folder::folder_error_text;
 use crate::report::Report;
 
 /// Moves each folder in `needing` (restored as of op `op_id`) from its ref's old value to its new one as `record`
@@ -23,7 +24,7 @@ use crate::report::Report;
 /// repeat moves only a folder whose ref still holds the record's new value. The folders were checked saved
 /// before the restore (on a repeat, by the first attempt), so move_folder is told saved. A folder whose ref the record
 /// does not move stays. The first move refused stops the rest: restore_move_refusal_report, naming the folders
-/// already moved. Answers the folders moved.
+/// already moved, with move_folder's error as folder_error_text gives it. Answers the folders moved.
 pub fn move_restored_folders(
     git: &Git,
     needing: &[&FolderOnRef],
@@ -41,7 +42,7 @@ pub fn move_restored_folders(
             return Err(refused("its ref did not exist before the restore, so there is no tip to move it from"));
         };
         move_folder(git, &folder.path, old, &m.new, true, actor, None)
-            .map_err(|error| refused(&error.to_string()))?;
+            .map_err(|error| refused(&folder_error_text(&error)))?;
         moved.push(folder.path.clone());
     }
     Ok(moved)

@@ -102,6 +102,7 @@ fn attempt_save_uses_trysnap_and_keeps_request_branch_snapshot_and_change_id() {
         Duration::ZERO).unwrap();
     let path = attempts.join("try-1"); write(&path, "src/file", b"attempt saved output\n");
     let report = check(f.command(&path, &["--json", "save", "Save attempt"]).output().unwrap(), "save", 0, "saved");
+    assert_eq!(report.text("next"), "wait for the harness to keep or drop the attempts");
     let attempt = f.git.read_ref("refs/heads/try/core/task/1").unwrap().unwrap();
     let try_snap = f.git.read_ref(&format!("{}core/task/1", folders::plan::TRYSNAP_REF_PREFIX)).unwrap().unwrap();
     assert_eq!(report.text("commit"), attempt.as_str()); assert_eq!(f.head(), request);

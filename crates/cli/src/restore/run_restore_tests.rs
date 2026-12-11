@@ -33,6 +33,7 @@ fn context(rest: &[&str]) -> ShellContext {
         hotfix: None,
         save_refuse: None,
         receipts: None,
+        moot: None,
     };
     ShellContext {
         args: ParsedArgs {

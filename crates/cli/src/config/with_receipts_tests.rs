@@ -21,6 +21,7 @@ fn config(receipts: Option<&[&str]>) -> Config {
         hotfix: None,
         save_refuse: None,
         receipts: receipts.map(|list| list.iter().map(|p| p.to_string()).collect()),
+        moot: None,
     }
 }
 
