@@ -1,5 +1,5 @@
-//! move_folder's refusals, moves and repeats, including a crash inside the folder-move op's step.
-//! Joins folders::move_folder -> gitio::folder_move_with_receipts -> real sparse index/files and oplog::apply_protected_with_step.
+//! move_folder_with_receipts's refusals, moves and repeats, including a crash inside the folder-move op's step.
+//! Joins folders::move_folder_with_receipts -> gitio::folder_move_with_receipts -> real sparse index/files and oplog::apply_protected_with_step.
 use super::move_support::{assert_move_op, assert_step_refused, MoveFixture, BRANCH};
 use crate::support::{run, write};
 use folders::FolderError;
@@ -33,7 +33,7 @@ exec "$real_git" "$@"
 
 #[test]
 fn unsaved_folder_is_refused_with_save_next_step_and_no_ref_index_file_or_log_change() {
-    // Public move_folder -> typed saved=false refusal before gitio, under the real caller lock.
+    // Public move_folder_with_receipts -> typed saved=false refusal before gitio, under the real caller lock.
     let m = MoveFixture::new();
     write(&m.folder, "kit/zone/file", b"actual unsaved local work\n");
     let before = m.observe();
@@ -70,7 +70,7 @@ fn branch_already_at_new_gets_its_stale_files_and_index_moved_without_another_op
 
 #[test]
 fn branch_at_old_moves_only_the_request_branch_with_one_exact_folder_move_operation_and_repeat_is_inert() {
-    // Public move_folder -> real read-tree -> oplog Intent/Done/CAS, preserving unrelated refs and folder record.
+    // Public move_folder_with_receipts -> real read-tree -> oplog Intent/Done/CAS, preserving unrelated refs and folder record.
     let m = MoveFixture::new();
     let before_records = read_op_log(&m.f.common).unwrap().records.len();
     let mut expected_refs = m.refs();
@@ -120,7 +120,7 @@ fn local_obstructions_refuse_with_a_failed_step_op_and_leave_folder_and_branch_u
 
 #[test]
 fn ignored_obstruction_is_replaced_by_the_target_blob_while_unrelated_ignored_work_survives() {
-    // move_folder -> gitio protection skips ignored files, then real sparse move installs target.
+    // move_folder_with_receipts -> gitio protection skips ignored files, then real sparse move installs target.
     let m = MoveFixture::new();
     fs::write(m.f.common.join("info/exclude"), b"/kit/zone/new\n/local-ignored\n").unwrap();
     write(&m.folder, "kit/zone/new", b"ignored bytes may be replaced\n");

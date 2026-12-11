@@ -9,11 +9,12 @@ use std::{fs, panic::catch_unwind, path::{Path, PathBuf}};
 #[test]
 fn move_folder_with_receipts_handles_untracked_paths_in_the_way() {
     let cases = [
-        ("receipt", "kit/zone/receipts/result.json", true),
-        ("ordinary file", "kit/zone/ordinary.txt", false),
+        ("receipt", true, false),
+        ("ordinary file", false, true),
+        ("receipt and ordinary file", true, true),
     ];
     let mut failed = Vec::new();
-    for (name, blocked, is_receipt) in cases {
+    for (name, has_receipt, has_ordinary) in cases {
         let result = catch_unwind(|| {
             let m = MoveFixture::new();
             write(&m.f.repo.path, "kit/zone/receipts/result.json", b"new receipt\n");
@@ -21,16 +22,19 @@ fn move_folder_with_receipts_handles_untracked_paths_in_the_way() {
             run(&m.f.git, &["add", "--", "kit/zone"]);
             run(&m.f.git, &["commit", "-m", "add paths at new tip"]);
             let new = m.f.git.rev_parse("HEAD").unwrap().unwrap();
-            write(&m.folder, blocked, b"untracked local bytes\n");
+            let receipt = "kit/zone/receipts/result.json";
+            let ordinary = "kit/zone/ordinary.txt";
+            if has_receipt { write(&m.folder, receipt, b"untracked local bytes\n"); }
+            if has_ordinary { write(&m.folder, ordinary, b"untracked local bytes\n"); }
             let answer = with_lock(&m.f.git, &m.f.common, &LockName::Join("red".into()),
                 "move-folder-caller", &KillPidProbe, || {
                     oplog::recover(&m.f.git, &m.f.common).map_err(FolderError::Oplog)?;
                     move_folder_with_receipts(&m.f.git, &m.folder, &m.f.head, &new, true, ACTOR, None,
                         &|path: &Path| path.starts_with("kit/zone/receipts"))
                 });
-            if is_receipt {
+            if !has_ordinary {
                 answer.unwrap();
-                assert_eq!(fs::read(m.folder.join(blocked)).unwrap(), b"new receipt\n");
+                assert_eq!(fs::read(m.folder.join(receipt)).unwrap(), b"new receipt\n");
                 assert_eq!(run(&m.local, &["write-tree"]),
                     run(&m.f.git, &["rev-parse", &format!("{new}^{{tree}}") ]));
             } else {
@@ -38,8 +42,12 @@ fn move_folder_with_receipts_handles_untracked_paths_in_the_way() {
                     panic!("expected MoveRefused for {name}");
                 };
                 assert_eq!(path, m.folder);
-                assert_eq!(paths, vec![PathBuf::from(blocked)]);
-                assert_eq!(fs::read(m.folder.join(blocked)).unwrap(), b"untracked local bytes\n");
+                assert_eq!(paths, vec![PathBuf::from(ordinary)]);
+                assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), Some(m.f.head.clone()));
+                assert_eq!(run(&m.local, &["write-tree"]),
+                    run(&m.f.git, &["rev-parse", &format!("{}^{{tree}}", m.f.head)]));
+                assert_eq!(fs::read(m.folder.join(ordinary)).unwrap(), b"untracked local bytes\n");
+                assert!(!m.folder.join(receipt).exists());
             }
         });
         if result.is_err() { failed.push(name); } else { eprintln!("PASS row: {name}"); }
