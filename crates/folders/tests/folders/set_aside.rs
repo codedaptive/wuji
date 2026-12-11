@@ -1,25 +1,14 @@
 //! Real teardown, deferred deletion and recovery of set-aside folders.
 use super::attempt_support::{worktrees, Attempts};
 use super::maintenance_support::{caller, Removal, ACTOR};
+use super::set_aside_support::{set_aside_files, siblings};
 use crate::support::write;
 use folders::{FolderError, Removed, SetAside};
-use std::{fs, path::{Path, PathBuf}};
+use std::{fs, path::PathBuf};
 
 fn remove_set_aside(m: &Removal) -> Result<(Removed, Vec<SetAside>), FolderError> {
     caller(&m.f.git, &m.f.common, || folders::remove_set_aside(
         &m.f.git, &m.folder, true, &[], None, &|_| false, ACTOR))
-}
-
-fn set_aside_files(common: &Path) -> Vec<PathBuf> {
-    let dir = common.join("wuji/set-aside");
-    if !dir.exists() { return Vec::new(); }
-    fs::read_dir(dir).unwrap().map(|e| e.unwrap().path()).collect()
-}
-
-fn siblings(folder: &Path) -> Vec<PathBuf> {
-    let prefix = format!(".{}.wuji-set-aside.", folder.file_name().unwrap().to_str().unwrap());
-    fs::read_dir(folder.parent().unwrap()).unwrap().map(|e| e.unwrap().path())
-        .filter(|p| p.file_name().unwrap().to_string_lossy().starts_with(&prefix)).collect()
 }
 
 #[test]

@@ -1,7 +1,7 @@
 //! apply_teardown_set_aside: one op that tears folders down, setting present ones aside, and moves its refs, in the
 //! teardown's fixed, journalled order.
 //! No unit test: it runs git and appends to the op log. Covered by the removal, sweep, attempts and set-aside ZITs in
-//! tests/folders/.
+//! tests/folders/, and the remove_every ZITs in tests/folders/remove_every.rs.
 
 use std::path::Path;
 

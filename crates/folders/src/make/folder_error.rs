@@ -4,9 +4,12 @@
 //! widening one with need_waiting, reading the widenings with need_records, setting a zone folder's paths with
 //! set_zone_paths_waiting, reading or setting its merge with read_zone_merge or set_zone_merge, widening or narrowing
 //! a folder's cone for one run with widen_waiting or narrow_waiting, moving one with move_folder, removing one with
-//! remove_set_aside, or measuring, counting unsaved work or sweeping with disk, folder_unsaved, sweep_build
-//! or sweep_refs can be refused.
+//! remove_set_aside, removing every folder with remove_every_folder, reading the folders uninit cannot read from
+//! files with uninit_folder_checks, or measuring, counting unsaved work or sweeping with disk, folder_unsaved,
+//! sweep_build or sweep_refs can be refused.
 //! A bare type; folder_error_display_tests exercises each variant's text, folder_error_source_tests its source.
+//! Past the 150-line limit: it is one enum, and Rust declares an enum with all its variants and their docs in one
+//! place, so they cannot be split across files.
 
 use std::path::PathBuf;
 
@@ -19,7 +22,8 @@ use crate::record::{FolderRecord, RecordError};
 /// A refusal from make_zone_folder_waiting, make_request_folder_waiting, make_request_folder_on_waiting,
 /// read_recorded_base, rewrite_request_base, make_attempts_waiting, keep_set_aside, drop_attempts_set_aside,
 /// remake_orphans, need_waiting, need_records, set_zone_paths_waiting, read_zone_merge, set_zone_merge,
-/// widen_waiting, narrow_waiting, move_folder, remove_set_aside, disk, folder_unsaved, sweep_build or sweep_refs.
+/// widen_waiting, narrow_waiting, move_folder, remove_set_aside, remove_every_folder, uninit_folder_checks, disk,
+/// folder_unsaved, sweep_build or sweep_refs.
 /// Debug only: io::Error, OplogError and LockError are neither Clone nor Eq.
 #[derive(Debug)]
 pub enum FolderError {
@@ -85,9 +89,9 @@ pub enum FolderError {
     NotSaved { path: PathBuf },
     /// git refused to move the folder at `path` over local changes at `paths`; nothing changed, and nothing logged
     /// except, when its branch was at the old tip, one folder-move op closed failed as step-refused. For a new whole
-    /// folder, fill_folder's index refresh refused over a path in the way. Also remove_set_aside, keep_set_aside and
-    /// drop_attempts_set_aside refusing a folder with changed, untracked or conflicted `paths`: nothing moved, its lock
-    /// file as it was.
+    /// folder, fill_folder's index refresh refused over a path in the way. Also remove_set_aside, remove_every_folder,
+    /// keep_set_aside and drop_attempts_set_aside refusing a folder with changed, untracked or
+    /// conflicted `paths`: nothing moved, its lock file as it was.
     MoveRefused { path: PathBuf, paths: Vec<PathBuf> },
     /// The folder's branch is at neither tip of the move; `at` is None when it has no commit.
     BranchElsewhere {
@@ -142,13 +146,14 @@ pub enum FolderError {
     /// sweep_refs refused the caller's extra ref `refname` for `reason` (a phrase that follows the name): it is
     /// under refs/heads/, refs/wuji/ (but refs/wuji/dropped/) or refs/remotes/, or protected; nothing was swept.
     ExtraRefRefused { refname: String, reason: String },
-    /// remove_set_aside refused the folder at `path`, or keep_set_aside or drop_attempts_set_aside refused an attempt
+    /// remove_set_aside or remove_every_folder refused the folder at `path`, or keep_set_aside or
+    /// drop_attempts_set_aside refused an attempt
     /// folder: it cannot be reached
     /// now (an lstat error other than not found, no answering ancestor, an ancestor on another volume, or a record
     /// with no volume), `why` says which; nothing changed.
     FolderUnreachable { path: PathBuf, why: String },
     /// An op log record closed as refused by its step (oplog's OpResult::StepRefused), with the step's `why`; no
-    /// ref moved.
+    /// ref moved. Also remove_every_folder's folder-remove op answered Repeated, whose step did not run.
     StepRefused { why: String },
     /// A file system call on `path` failed.
     Io {

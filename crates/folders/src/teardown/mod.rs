@@ -9,6 +9,7 @@ mod decode_set_aside_record;
 mod delete_set_aside;
 mod encode_set_aside_record;
 mod finish_set_aside;
+mod folder_git_error;
 mod name_set_aside;
 mod read_set_aside_record;
 mod set_aside;
@@ -30,6 +31,8 @@ mod decode_set_aside_record_tests;
 #[cfg(test)]
 mod encode_set_aside_record_tests;
 #[cfg(test)]
+mod folder_git_error_tests;
+#[cfg(test)]
 mod set_aside_file_tests;
 #[cfg(test)]
 mod set_aside_path_tests;
@@ -45,6 +48,7 @@ pub(crate) use decode_set_aside_record::decode_set_aside_record;
 pub(crate) use delete_set_aside::delete_set_aside;
 pub(crate) use encode_set_aside_record::encode_set_aside_record;
 pub use finish_set_aside::finish_set_aside;
+pub(crate) use folder_git_error::folder_git_error;
 pub(crate) use name_set_aside::name_set_aside;
 pub(crate) use read_set_aside_record::read_set_aside_record;
 pub use set_aside::SetAside;

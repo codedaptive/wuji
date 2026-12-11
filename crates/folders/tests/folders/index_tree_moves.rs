@@ -33,6 +33,8 @@ fn after_a_resolve_index_and_files_reach_new_with_other_edits_kept_and_no_op_log
     assert_eq!(m.index_tree(), m.tree_of(&m.new));
 }
 
+/// The plain try is refused and gitio deletes the receipt before the index-tree try, so this shows the move with
+/// index tree t reaches N with a receipt in the way, not that the index-tree try itself passes receipts.
 #[test]
 fn resolved_move_with_receipt_reaches_new_tree() {
     let m = TreeFixture::new();

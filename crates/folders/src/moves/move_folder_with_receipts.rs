@@ -7,8 +7,9 @@
 //! with no op logged; with the branch at the old tip one folder-move op moves files and branch; a local change in the
 //! way logs one failed step-refused op with the files and branch unmoved; a run killed inside the step leaves the
 //! intent open for recover, and the repeat moves the branch), move_receipts.rs (a receipt in the way is overwritten, a
-//! non-receipt refused), index_tree_moves.rs (the index-tree cases, a receipt among them) and move_held_oplog.rs (a
-//! held `oplog` refuses before any file moves).
+//! non-receipt refused, and a receipt outside the folder's sparse paths is deleted and not written),
+//! index_tree_moves.rs (the index-tree cases, a receipt among them) and move_held_oplog.rs (a held `oplog` refuses
+//! before any file moves).
 
 use std::path::Path;
 
@@ -27,14 +28,16 @@ use crate::teardown::step_why;
 /// before anything changes. The files and index move by the tries of move_attempts: without `index_tree`, the plain
 /// move from `old`; with `index_tree` t, the plain move first and, only if git refuses it, the index set to t and a
 /// move from t. Every try passes `receipts` to gitio's folder_move_with_receipts unchanged: an untracked file in the
-/// way whose path, from the top of the working copy, `receipts` matches is overwritten by `new`'s version; any other
-/// file in the way still refuses the try. git refusing every try is MoveRefused naming the last refusal's paths, the
-/// files and branch not moved and, with t, the index left at t. A branch already at `new` (join moved it with its own
-/// op) has its files moved with no op and no lock. A branch at `old` has its files moved as the step of one
-/// folder-move op, under `oplog` from the repeat check through the closing record: a held `oplog` is Oplog before any
-/// file moves, and a refused move also logs that op failed as step-refused. A kill inside the step leaves the intent
-/// open for oplog::recover to close, and a repeat runs the same move again: Ok if git allows it, else MoveRefused (an
-/// untracked file at a path the old tree held is in the way). The caller holds the folder's lock and runs
+/// way whose path, from the top of the working copy, `receipts` matches is deleted, and `new`'s version is written
+/// where the folder's sparse paths hold the path and left out where they do not; any other file in the way still
+/// refuses the try. git refusing every try is MoveRefused naming the last refusal's paths: the receipts deleted
+/// before the refusal stay deleted, the only change it leaves to the files; the branch is not moved and, with t, the
+/// index is left at t. A branch already at `new` (join moved it with its own op) has its files moved with no op and
+/// no lock. A branch at `old` has its files moved as the step of one folder-move op, under `oplog` from the repeat
+/// check through the closing record: a held `oplog` is Oplog before any file moves, and a refused move also logs that
+/// op failed as step-refused. A kill inside the step leaves the intent open for oplog::recover to close, and a repeat
+/// runs the same move again: Ok if git allows it, else MoveRefused (an untracked file at a path the old tree held is
+/// in the way; a receipt deleted before the kill no longer is). The caller holds the folder's lock and runs
 /// oplog::recover first.
 #[allow(clippy::too_many_arguments)]
 pub fn move_folder_with_receipts(

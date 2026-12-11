@@ -1,6 +1,6 @@
 //! gone_snapshot_differs: whether a gone folder's snapshot has a tree other than its branch tip's, by comparing the
 //! two commits' trees (SPEC-folders WO-folders-5 "Drop", WO-folders-8 "remove"). Used by drop (drop_request_set_aside),
-//! remove (remove_folder) and sweep (hold_differing, for sweep_refs).
+//! remove (remove_folder), sweep (hold_differing, for sweep_refs) and uninit_folder_checks.
 //! No unit test: it runs git; tests/folders/drop.rs covers it: a gone folder whose snapshot's tree differs (joined
 //! and unjoined) and one whose tree equals the tip's, also with a snapshot commit that is not UTF-8
 //! (gone_joined_drop_keeps_non_utf8_differing_snapshot, gone_joined_drop_discards_non_utf8_equal_tree_snapshot);
