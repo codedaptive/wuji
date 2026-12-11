@@ -11,7 +11,9 @@ fn set_aside_status_error_names_the_folder() {
     let error = caller(&m.f.git, &m.f.common, || folders::remove_every_folder(
         &m.f.git, ACTOR)).unwrap_err();
     let FolderError::Git(error) = error else { panic!("expected git error: {error:?}") };
-    assert_eq!(&error.args[..2], &["-C", m.folder.to_str().unwrap()]);
+    let folder = m.folder.to_str().unwrap();
+    assert_eq!(&error.args[..2], &["-C", folder]);
+    assert_eq!(error.args.iter().filter(|arg| arg.as_str() == folder).count(), 1);
     assert!(m.folder.is_dir());
     assert!(siblings(&m.folder).is_empty());
     assert!(set_aside_files(&m.f.common).is_empty());

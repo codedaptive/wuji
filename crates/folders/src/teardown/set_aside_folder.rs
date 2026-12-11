@@ -10,16 +10,17 @@ use std::path::Path;
 
 use gitio::Git;
 
-use super::{folder_git_error, set_aside_unchecked, SetAside, Teardown};
+use super::{set_aside_unchecked, SetAside, Teardown};
 use crate::make::{remove_locked_worktree, FolderError};
 
 /// Removes `teardown`'s folder, setting it aside when it is present and named (`set_aside` Some), for the op
 /// `op_id` with `key`. A gone or unnamed folder is removed in place by remove_locked_worktree, Ok(None). A named,
 /// present one asks git's refusals first, nothing touched: any changed, untracked or conflicted path (gitio
-/// status_paths) is MoveRefused naming the folder and those paths, and status_paths' own error is Git with
-/// `-C <folder>` in its args (folder_git_error; an error with no args stays as it is), since ccvcslib's args alone do
-/// not name it. Otherwise set_aside_unchecked removes it: in place for a nested repository or `modules`, else set
-/// aside with its record file and its entry removed.
+/// status_paths) is MoveRefused naming the folder and those paths, and status_paths' own error is Git as gitio
+/// answers it: its args begin `-C <folder>` when git gave args or an exit code; an error with neither names no
+/// folder (git unavailable or stopped, a refusal before git, or an answer ccvcslib could not read). Otherwise
+/// set_aside_unchecked removes it: in place for a nested repository or `modules`, else set aside with its record
+/// file and its entry removed.
 ///
 /// Answers the folder set aside and its record file.
 pub(crate) fn set_aside_folder(
@@ -32,7 +33,7 @@ pub(crate) fn set_aside_folder(
     let (None, Some(_)) = (&teardown.gone, &teardown.set_aside) else {
         return remove_locked_worktree(git, &teardown.path, &teardown.admin_dir).map(|()| None);
     };
-    let status = git.status_paths(&teardown.path).map_err(|e| FolderError::Git(folder_git_error(&teardown.path, e)))?;
+    let status = git.status_paths(&teardown.path).map_err(FolderError::Git)?;
     let paths = [status.changed, status.untracked, status.conflicted].concat();
     if !paths.is_empty() {
         return Err(FolderError::MoveRefused {
