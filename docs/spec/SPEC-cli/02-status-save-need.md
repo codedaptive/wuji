@@ -32,6 +32,11 @@ so are attempt folders.
   - The paths stay in the changed line, since git sees them. JSON adds `left_out` [paths], the same list, empty
     when none, right after `untracked` and before `gaps`.
   - `next:` is chosen as before. These paths never count as unsaved work, since a save cannot keep them.
+    That holds for a tracked file under such a folder too, edited or deleted: the snapshot keeps HEAD's entry
+    for every path under a left-out folder (SPEC-gitio `snapshot_tree_excluding`), so the saved check needs no
+    change, and the folder reads saved while the left-out line names the file. ZIT (cli): a request folder whose
+    branch tracks `target/keep.txt`, the file edited: status says `everything else is saved`, names it in the
+    left-out line, and its next is not save.
   This holds in request and attempt folders. Without such a path, every line is as before.
 `next:` is chosen in this order: join (stalled folder move; undo when the stalled move is an undo's; absorb when it
 is an absorb's, ADR 0049; save when it is a keep's, ADR 0073), resolve
