@@ -215,19 +215,18 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
     tree, never a message, author or committer, so a commit whose message or person lines are not UTF-8, which
     `commit_info` (q39) refuses, still answers its tree. A gone folder's snapshot compare reads its trees with it
     (SPEC-folders WO-folders-5 and WO-folders-8). A folderless attempt is no longer compared (ADR 0084).
-  - `hooks_path_configured` (q47's `configured`, which land's guard check reads) answers `Some("")` for an empty
-    `core.hooksPath`. q47 fails there, as git does ("The empty string is not a valid path"), and gitio reads that
-    failure as the empty value, so the guard check refuses it as it refuses every value it does not pass (SPEC-land
-    06) (ADR 0013).
   - `hooks_path_setting() -> Result<Option<HooksPathSetting>, GitError>` (ADR 0086): core.hooksPath as git uses it
     in the repository, with where it is set: None when unset; else `HooksPathSetting { value, scope, origin }`,
     `value` as written (empty included), `scope` the scope of the file that sets it (`ConfigScope`: `System`,
     `Global`, `Local`, `Worktree`; an included file takes the scope of the file that includes it), and `origin`
     the absolute path of that file (`PathBuf`). It is the value git uses, the last it reads, so a value in the
     repository's own config over a global one answers `Local`. It asks ccvcslib's question 92, `config_origin(dir,
-    "core.hooksPath")` (v0.7.3), and converts its `ConfigSetting`; None when no file sets it. land's guard check
-    reads it in place of
-    `hooks_path_configured`, which is then removed when nothing else calls it.
+    "core.hooksPath")` (v0.7.3), and converts its `ConfigSetting`; None when no file sets it. An empty
+    `core.hooksPath` answers `value` `""`, which land's guard check refuses as it refuses every value it does not
+    pass (SPEC-land 06, ADR 0013). land's guard check and guard_status read it; `hooks_path_configured` (q47's
+    `configured`), which they read before, is gone.
+  - `ConfigScope::word(&self) -> &'static str`: `system`, `global`, `local` or `worktree`, the word cli prints for
+    a scope (SPEC-cli 06). It lives with the type in gitio, so no caller spells it.
 - **The op label.** An op's ref moves and its pushes carry ccvcslib's operation label (q72) `WUJI_OP=<op id>` on
   q52 and q69, through gitio's `update_refs_labelled` and `push_labelled` (`update_refs` and `push` are the same
   with no label). A folder's branch attach (q53) carries no label: the guard checks only the origin and integration
@@ -284,7 +283,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 - **The version.** `version()` becomes q71 `system_version`, and its `meets_write_floor` is the floor check. cli
   still checks once per run as SPEC-cli 01 says: before any verb that runs git, and exit 3 under 2.46.0.
 - **The two runs outside gitio move in.** folders' `make/attach_head.rs` asks q53 `put_on_branch`, and land's
-  `guard/check_hooks_path.rs` reads q47 `hooks_folder` (its `configured`), each through a gitio operation. After this,
+  guard check reads q92 `config_origin` through `hooks_path_setting`, each through a gitio operation. After this,
   no crate but gitio names ccvcslib, and no production code starts `git`.
 - **ccwuji disk's object quarantine goes.** ccvcslib clears an inherited `GIT_OBJECT_DIRECTORY`, so `ccwuji disk`'s
   joined check (q57) writes the folder's blobs into the repository's store, as `ccwuji status`'s check already does.
@@ -365,7 +364,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 | set_index, folder_move_with_receipts, write_blob_paths | 61 `set_index`, 62 `move_working_copy`, 63 `write_paths_from`, each after 59 `tree_with_paths` with no paths (the peel, above); folder_move_with_receipts, when q62 refuses, also 58 `index_as_tree`, 8 `working_copy_root`, 57 `files_as_tree`, 2 `changed_between` and 46 `tree_entry` (the candidates, and the paths a refusal leaves out); with candidates, 59 and 61, then 62 again, and 61 once more when it refuses (ADR 0067); a receipt candidate's file is deleted by gitio itself, with no question, before that 61 (ADR 0089) |
 | replay, replay_available | 56 `replay_onto`, `can_replay` |
 | trailers, with_trailers | 48 `message_trailers`, 60 `message_with_trailers` |
-| hooks_path, hooks_path_configured | 47 `hooks_folder` (its `folder`, its `configured`) |
+| hooks_path | 47 `hooks_folder` (its `folder`) |
 | hooks_path_setting | 92 `config_origin` (v0.7.3, ADR 0086) |
 | ls_remote, remote_push_urls | 49 `remote_refs`, `remote_push_urls` |
 | fetch_ref, push | 68 `fetch_ref`, 69 `push_refs` |
@@ -416,8 +415,8 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 - **Folder paths in Windows' form.** On Windows each folder path gitio reads from git is answered with a backslash
   for each forward slash, as `common_dir` already is: `toplevel`, `git_dir`, a `worktree_list` entry's path and
   its `admin_dir`, and `hooks_path`. A path inside the repository (`changed_files`, `status_paths`, a tree entry)
-  keeps git's forward slash; a remote URL stays as git gives it; `hooks_path_configured` stays as written in the
-  config. Elsewhere the answers are unchanged.
+  keeps git's forward slash; a remote URL stays as git gives it; `hooks_path_setting`'s `value` stays as written in
+  the config. Elsewhere the answers are unchanged.
   - A path that is not valid UTF-8 is answered unchanged: no slash in it is converted.
   - A `worktree_list` entry's `prunable` (its folder gone from disk) is judged on the path as git printed it,
     before the conversion, not on the converted one.

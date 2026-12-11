@@ -78,7 +78,9 @@
   refuse it as Shared, init still writes the config and exits 0, but adds one line before its next:
   `core.hooksPath is set in the <scope> git config (<origin>), shared with other repositories: ccwuji guard
   install will refuse it; ccwuji guard status says how to give this repository its own`. JSON `shared_hooks`
-  {hooks_path, scope, origin}, null otherwise. init's next is unchanged.
+  {hooks_path, scope, origin}, null otherwise. init's next is unchanged. A relative value adds no line (install
+  refuses it in its own words), and a git failure reading the scope adds no line either: init still exits 0, since
+  the line only warns.
 - init's other flags mirror the config keys: repeatable `--zone <zone>=[<path>[,<path>...]]`, `--root-file`,
   `--build-dir`, `--formatter <word>`, `--cap-bytes`, `--floor-bytes`, `--formatter-timeout`. An unset value
   takes folders' or snapshot's default.
@@ -204,16 +206,22 @@
   exit 3. The text names the hook, its exit code and what did not move, then gives one `output: <line>` per line the
   hook wrote. `--json` adds `hook` (`pre-commit` or `commit-msg`), `code` (the hook's exit code, or 128 plus the
   signal that killed it: always a number) and `output` (its stdout then its stderr as one text, as gitio gives them).
-  The owner is whoever maintains that hook; next: fix what it reports, then run the verb again.
+  The owner is whoever maintains that hook; next: `fix what it reports, then <the repeat>`.
+  - **The repeat** in this next and the signing one below is the command line that runs the verb again as
+    written: the verb's own repeat, as it already words it in its other refusals, with its subcommand and the
+    flags it needs (`ccwuji folder keep <k>`, `ccwuji zone resolve <zone> --actor <name>`, `ccwuji after-publish
+    --move ... --actor <name>`, `ccwuji squash <zone> --fix <request>`, `ccwuji save "<sentence>"`), each value
+    through the quoting rule. A bare `ccwuji <verb>` that cannot run is never given.
 - **A commit that could not be signed** (ADR 0093; gitio SigningFailed, SPEC-gitio "Signed commits"): every verb
   that writes a commit answers it alike: exit 5, outcome `signing-failed`, nothing committed and no ref moved by
   that step. The first line is `the commit could not be signed: commit.gpgSign is on in this repository's git
   config`, then one `output: <line>` per line the signer wrote. The owner is `whoever holds the signing key`.
   The next is `make the signing key available to git without a prompt (unlock it in gpg-agent or ssh-agent), then
-  run ccwuji <verb> again`, naming the verb as the hook refusal's next does. A repeat is safe, as every verb's is.
+  <the repeat>` (above). A repeat is safe, as every verb's is.
   JSON adds `output`, the signer's text, as the hook refusal has it.
-  - What a step before the signing moved (save's snapshot, a pending folder move finished) keeps its line first,
-    then the signing lines, as a hook refusal after them is answered.
+  - What a step before the signing moved (save's snapshot, a pending folder move finished, after-publish's zones
+    already moved before this one) keeps its line first, then the signing lines, as a hook refusal after them is
+    answered.
   - No commit of that step is referenced: no ref moves to it. A replay that signed some commits before one failed
     leaves those in the store, unreferenced, and git's gc takes them. cli prints no line for them.
 - One exception: `ccwuji guard-hook` allows silently (exit 0, nothing on stdout or stderr, also with `--json`);

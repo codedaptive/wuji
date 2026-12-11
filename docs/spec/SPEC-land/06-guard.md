@@ -75,7 +75,8 @@ binary; the decision is a pure function in land.
   06 gives, written for an agent to relay to its user.
 - **guard_status runs the same check** (ADR 0094). It reads core.hooksPath's value and scope as the install check
   does. When the value would be refused as Shared, it answers the hooks it finds there as before and adds
-  `shared: Some({value, scope, origin, folder})`, else `shared: None`. That covers the case the install check
+  `shared: Some(SharedHooksPath { value, scope, origin, folder })` (GuardState's `shared`, the fields
+  HooksPathError::Shared carries), else `shared: None`. That covers the case the install check
   cannot: a guard installed in a shared folder before ADR 0086, or a core.hooksPath set globally after the
   install. A Relative value is reported the same way, as `relative: Some(value)`. guard_status refuses nothing
   and writes nothing.

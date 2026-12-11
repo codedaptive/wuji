@@ -49,7 +49,7 @@
      hooks running here after the guard allows a move`;
   5. `more: "Using Wuji across many repositories" in Wuji's README`.
 
-  `<scope>` is git's own word (`system`, `global`, `command`). Owner `the <scope> git config (<origin>)`. Next
+  `<scope>` is git's own word (`system` or `global`). Owner `the <scope> git config (<origin>)`. Next
   `git config core.hooksPath <common dir>/hooks, then ccwuji guard install --actor <name> --chain <folder>`, the
   common dir and the folder each through the quoting rule (SPEC-cli 01): run in any of the repository's folders,
   `git config` writes the repository's own config, so the guard's hooks go into its own folder and the shared
@@ -58,11 +58,17 @@
 - **`ccwuji guard status` reports a shared hooks folder** (ADR 0094; SPEC-land 06 "guard_status runs the same
   check"). With `shared` set, the answer stays exit 0, since status reports and changes nothing. The outcome is
   `shared-hooks-folder`, and the lines are install's lines 1, 2 and 4, then:
-  - with Wuji's hooks in that folder: `the guard's hooks are in that shared folder now`;
+  - with Wuji's hooks in that folder (either of the two read as Wuji's, as guard_status reads the hooks folder):
+    `the guard's hooks are in that shared folder now`;
   - without them: `ccwuji guard install will refuse it until this repository has a hooks folder of its own`.
-  The next is install's next. When Wuji's hooks are in the shared folder, it ends `, then delete the two hooks
+  The next is install's next. When Wuji's hooks are in the shared folder, it ends `, then delete the hooks
   whose last line is exec ccwuji guard-hook from <folder> once no other guarded repository uses it`. JSON adds
-  `shared` {hooks_path, scope, origin, folder, own_folder}, null when not shared.
+  `shared` {hooks_path, scope, origin, folder, own_folder}, null when not shared; `own_folder` is `<common
+  dir>/hooks`.
+  - Which answer wins: a foreign hook keeps its exit 3, outcome `foreign-hook`. Otherwise the shared answer
+    replaces `installed` and `not-installed` and their lines; their JSON fields stay.
+  - A relative core.hooksPath: status keeps its outcome and adds install's Relative lines; JSON `relative` is the
+    value, null otherwise.
 
 - **Evidence answers** (ADR 0044). Outcome words: `evidence add` recorded, already-recorded, differs, refused;
   `evidence list` listed, refused; land and publish no-evidence-rule, evidence-missing, origin-unevidenced.
