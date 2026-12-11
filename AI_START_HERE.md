@@ -161,8 +161,8 @@ You need a stable Rust toolchain with Cargo, git 2.46 or newer, `make`, and netw
     git clone https://github.com/codedaptive/wuji.git
     cd wuji
     make check      # type-checks every crate and every test
-    make test       # the unit tests of every crate: 3,878 in 0.9.4, all passing
-    make accept     # builds the program and drives it through whole flows, kills included; ends "Result: PASS"
+    make test       # the unit tests of every crate
+    make accept     # builds the program and drives it through whole flows
     cargo build --release --locked -p cli
     ./target/release/ccwuji install    # copies the program to ~/.local/bin; ccwuji uninstall removes it
 
