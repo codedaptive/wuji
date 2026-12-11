@@ -1,7 +1,8 @@
 //! The folders zone's integration tests.
-//! index_tree_moves: move_folder with an index tree.
+//! index_tree_moves: move_folder and move_folder_with_receipts with an index tree.
 //! set_aside and removal_receipts: deferred teardown and joined work after a zone rewrite.
 //! move_held_oplog: a folder move refused by a held oplog lock.
+//! move_receipts: receipt and non-receipt files in the way of a folder move.
 //! folders_wait: request folder creation waits for a live folders lock.
 //! build_output: copy-on-write build output in request folders.
 //! attempts_make, attempts_keep, attempts_drop, attempts_remove, attempts_left, attempts_sweep (fixtures in attempt_support):
@@ -23,6 +24,7 @@ mod guards;
 mod folders_wait;
 mod move_support;
 mod move_held_oplog;
+mod move_receipts;
 mod moves;
 mod index_tree_support;
 mod index_tree_moves;

@@ -29,7 +29,7 @@ pub use make::{
     make_request_folder_on_waiting, make_request_folder_waiting, make_zone_folder_waiting, read_recorded_base,
     read_zone_merge, rewrite_request_base, set_zone_merge, set_zone_paths_waiting, FolderError, FolderSetup,
 };
-pub use moves::move_folder;
+pub use moves::{move_folder, move_folder_with_receipts};
 pub use need::{gaps, need_records, need_waiting, requests_made, NeedLog, NeedRecord};
 pub use plan::{FreeDisk, SweepEstimate, SystemFreeDisk, DEFAULT_FLOOR_BYTES};
 pub use presence::{folder_presence, GoneEvidence, Presence};

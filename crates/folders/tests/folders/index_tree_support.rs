@@ -1,15 +1,13 @@
-//! Fixture for the ZITs of move_folder with an index tree: a request folder at the old tip
-//! O whose resolved path holds the resolution bytes, the index tree t (O's tree with the resolution: the content
-//! gitio's tree_with_paths_answered gives join, here taken from a commit's tree) and the new tip N, which changes the zone
-//! path, keeps the resolution and adds a path. The caller runs move_folder with Some(t) under the caller's lock after
-//! oplog::recover, as caller_move does.
+//! Fixture for the index-tree move ZITs: a request folder at old tip O with resolved bytes, index tree t (O with the
+//! resolution), and new tip N, which changes the zone path, keeps the resolution and adds paths including a receipt.
+//! The caller runs move_folder or move_folder_with_receipts with Some(t) under its lock after oplog::recover.
 use super::move_support::{ACTOR, BRANCH};
 use crate::support::{run, setup, write, Fixture};
-use folders::{make_request_folder_waiting, move_folder, FolderError};
+use folders::{make_request_folder_waiting, move_folder, move_folder_with_receipts, FolderError};
 use crate::FOLDERS_WAIT;
 use gitio::{Git, Oid};
 use oplog::{with_lock, HeldLockError, KillPidProbe, LockName};
-use std::{fs, path::PathBuf};
+use std::{fs, path::{Path, PathBuf}};
 
 /// Changed by the zone between O and N.
 pub const ZONE: &str = "kit/zone/file";
@@ -19,6 +17,8 @@ pub const RESOLVED: &str = "kit/zone/conflict";
 pub const KEEP: &str = "kit/zone/keep";
 /// Only N has it.
 pub const ADDED: &str = "kit/zone/added";
+/// A receipt added at N.
+pub const RECEIPT: &str = "kit/zone/receipts/result.json";
 
 pub struct TreeFixture {
     pub f: Fixture,
@@ -38,6 +38,7 @@ impl TreeFixture {
         let resolved = commit(&f, "old tip with the resolution");
         write(&f.repo.path, ZONE, b"zone change at new\n");
         write(&f.repo.path, ADDED, b"added at new\n");
+        write(&f.repo.path, RECEIPT, b"new receipt\n");
         let new = commit(&f, "new request tip");
         let tree = run(&f.git, &["rev-parse", &format!("{resolved}^{{tree}}")]);
         let tree = Oid::parse(std::str::from_utf8(&tree).unwrap().trim()).unwrap();
@@ -61,6 +62,14 @@ impl TreeFixture {
         with_lock(git, common, &LockName::Join("red".into()), "move-folder-caller", &KillPidProbe, || {
             oplog::recover(git, common).map_err(FolderError::Oplog)?;
             move_folder(git, &self.folder, &self.old, &self.new, true, ACTOR, Some(&self.tree))
+        })
+    }
+
+    pub fn move_with_tree_receipts(&self, receipts: &dyn Fn(&Path) -> bool) -> Result<(), HeldLockError<FolderError>> {
+        let (git, common) = (&self.f.git, &self.f.common);
+        with_lock(git, common, &LockName::Join("red".into()), "move-folder-caller", &KillPidProbe, || {
+            oplog::recover(git, common).map_err(FolderError::Oplog)?;
+            move_folder_with_receipts(git, &self.folder, &self.old, &self.new, true, ACTOR, Some(&self.tree), receipts)
         })
     }
 

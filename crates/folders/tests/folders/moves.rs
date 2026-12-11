@@ -1,5 +1,5 @@
 //! move_folder's refusals, moves and repeats, including a crash inside the folder-move op's step.
-//! Joins folders::move_folder -> gitio::folder_move -> real sparse index/files and oplog::apply_protected_with_step.
+//! Joins folders::move_folder -> gitio::folder_move_with_receipts -> real sparse index/files and oplog::apply_protected_with_step.
 use super::move_support::{assert_move_op, assert_step_refused, MoveFixture, BRANCH};
 use crate::support::{run, write};
 use folders::FolderError;
@@ -187,7 +187,7 @@ fn killed_inside_folder_move_step_recovers_open_intent_and_repeats_to_new() {
     expected_refs.insert(BRANCH.into(), m.new.to_string());
     let shim_dir = m.f.common.join("folder-move-shim");
     // Shared run_with_kill_gate owns the FIFO/wait/reaped-ack protocol; the worker's Git finds the shim first on its
-    // PATH. gitio::folder_move runs a `read-tree` to peel each of the old and new trees, then the dry run
+    // PATH. gitio::folder_move_with_receipts runs a `read-tree` to peel each of the old and new trees, then the dry run
     // `read-tree --no-sparse-checkout -n -m -u`, then the real move `read-tree -m -u`. The shim keys on the real
     // move's flags, not on how many read-trees come before it, and kills the worker after that call succeeds.
     let mut command = shim_child("moves::move_folder_crash_worker", &shim_dir, KILL_AFTER_REAL_MOVE);
