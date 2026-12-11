@@ -174,6 +174,14 @@
     the same refusal, so a next that names it would send the reader back to the same refusal.
   - **A path in the way of a verb that makes a folder.** The why and next stay as they are (`is in the way`,
     next: choose another path), and the owner is `whoever put <path> there`.
+  - **Settled with cli as it built this:**
+    - `ccwuji restore` moving request folders back: each is its own folder.
+    - `ccwuji folder widen`: a path that is a request or attempt folder of this zone is its own. Any other path is
+      named the same way (`<path> is not a Wuji folder: <reason>`), with owner `whoever gave the path` and next
+      `give ccwuji folder widen a folder Wuji made`. widen makes no folder, so `is in the way` is never its words.
+    - An own-folder NotAFolder is always a refusal, exit 3, with the own next, wherever it is met. That includes a
+      record rewrite, where it used to be an exit 5 failure whose next was a repeat. A repeat cannot bring back a
+      missing record.
 - A commit hook's refusal (gitio's `HookedCommitRefusal`: save, the save `ccwuji join` makes, squash, commit-files) is
   exit 3. The text names the hook, its exit code and what did not move, then gives one `output: <line>` per line the
   hook wrote. `--json` adds `hook` (`pre-commit` or `commit-msg`), `code` (the hook's exit code, or 128 plus the
