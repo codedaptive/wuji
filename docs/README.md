@@ -57,7 +57,7 @@ Ask the program: `ccwuji help <verb>` or `ccwuji <verb> --help`. The usage lines
 | [`../CONTRIBUTING.md`](../CONTRIBUTING.md) | Issues, the layout of the code, build and test, the rules for tests and documents |
 | [`../CHANGELOG.md`](../CHANGELOG.md) | What each version does |
 | [`../LICENSE`](../LICENSE) | The license: MIT |
-| [`examples/two-agents.sh`](examples/two-agents.sh) | A harness for two agents on one repository, run on 0.9.4: the seven agent verbs, a conflict resolved, a landing and a publish |
+| [`examples/two-agents.sh`](examples/two-agents.sh) | A harness for two agents on one repository: the seven agent verbs, a conflict resolved, a landing and a publish |
 | [`spec/`](spec/), [`adr/`](adr/) | The contract each crate is built and tested to, and the record of why and when it changed; written for the team that builds Wuji |
 
 ## The code

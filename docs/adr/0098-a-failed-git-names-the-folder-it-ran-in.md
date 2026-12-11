@@ -25,6 +25,11 @@
 - **Settled with gitio after its check (same day).** Three errors carry no args. NotAWorkingCopy is a git that ran
   and found no repository, and ccvcslib gives no args for it, so it gets `-C <folder>` alone and still names the
   folder. A folder that is not there makes git's start fail, and ccvcslib answers that as Unavailable, "git could not
-  be run". cli treats that as its git floor, so a gone folder would read as a broken git. So gitio checks the folder
+  be run", naming no folder, so a gone folder would read as a broken git. (First written as "cli treats that as its
+  git floor": it does not, since the floor check runs once, with no folder, before any folder call.) So gitio checks the folder
   is there before it asks, and refuses `no folder at <folder>`, which names the folder and is no Unavailable.
   Unavailable itself stays bare: no git ran, so nothing can be run again, and is_unavailable reads its exact text.
+- **As built (same day).** Some answers git gave reach gitio as errors with no args and no code, because ccvcslib or
+  gitio could not read them: the same shape as a refusal before git runs. gitio cannot tell those apart without
+  matching text, so they stay bare, as Unavailable and Stopped do. The spec's "args are empty only where no git ran"
+  was wrong and is gone. A step that runs at the working copy's top names the top, since that is where it ran.

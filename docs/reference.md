@@ -84,7 +84,7 @@ see a conflict coming.
 ### Squash, would-merge and land
 
 A zone's joined requests become one commit on the current main branch, with one change ID that stays the same when
-the squash is made again:
+the squash is made again, until the earlier squash reaches origin:
 
 ```console
 $ ccwuji squash api --actor harness --message "Greetings for the team and the world"
@@ -189,7 +189,7 @@ and recovery. When this page and the program disagree, the program is right.
 
 ### The seven verbs an agent uses
 
-Run inside a request folder Wuji made. They take no folder, zone or request argument: the folder you are in says
+Run inside a request folder Wuji made. They take no folder, zone or request argument, except `join --with <zone>`: the folder you are in says
 who you are. Each prints where things stand, with the next step as its last line, and each is safe to repeat.
 
 | Verb | What it does |
@@ -200,7 +200,7 @@ who you are. Each prints where things stand, with the next step as its last line
 | `ccwuji join` | Joins the request to its zone, saving any unsaved work first. If the zone has moved, it rebases the request onto the zone and stops there, so the tests can run again; the next `ccwuji join` joins |
 | `ccwuji resolve` | Puts the conflicted files in the folder with markers; run it again once they are fixed |
 | `ccwuji need <path>` | Adds a path to the folder. A path outside the request's own paths is recorded as a gap |
-| `ccwuji undo` | Takes back the agent's own last save, or the last rebase or resolve step of a join, in its own folder |
+| `ccwuji undo` | Takes back the agent's own last save or absorb, or the last rebase or resolve step of a join, in its own folder |
 
 ### Setting up a repository
 
@@ -210,6 +210,8 @@ For the harness or person that runs the team. Every one takes `--actor <name>`.
 |---|---|
 | `ccwuji init --origin <branch> --integration <branch> --remote <name> [--zone <zone>=[<path>[,<path>...]]]...` | Writes the config and nothing else: it makes no branch and contacts no remote. `--zone <zone>=` with nothing after `=` gives the zone no paths (its folder holds the top-level files only); `.` is the whole tree (`--zone app=.`). `--root-file`, `--build-dir`, `--floor-bytes` and `--replace` set the rest. `--cap-bytes <n>` sets the largest new file a save takes (5,242,880 bytes unless set); a larger one is named and left unsaved. Repeatable `--formatter <word>` gives the formatter's command one word at a time, and needs `--formatter-timeout <seconds>`. Repeatable `--save-refuse <pattern>` replaces the list of files a save refuses, and `--save-refuse-none` empties it. The evidence rule comes from repeatable `--require-land <item>`, `--require-publish <item>` and `--require-hotfix <item>`, or `--require-none`; an item is one name or names joined by `|`, and holds when any one of them is recorded. Repeatable `--receipts <pattern>` names the receipt files a tool rewrites after every run (`--receipts 'validation/jin/**'` for ccjin's); a conflict on one settles to the side the work moves onto. `--receipts-none` empties the list |
 | `ccwuji guard install [--chain <hooks folder>]`, `ccwuji guard status` | Adds the guard's two git hooks; says whether the guard is in place. With `--chain`, the guard runs the repository's own hooks from that folder after it allows a move, so a repository with hooks of its own keeps them |
+| `ccwuji install [--no-place] [--target <harness>[,<harness>...]] [--mode skill] [--location global\|local] [-y]` | Copies the program to `~/.local/bin` without root, then adds Wuji's skill file to the harnesses you pick. `--no-place` does the skill step alone. A `--target` harness whose folder is not in your home is refused (exit 3) and nothing is written |
+| `ccwuji uninstall` | Removes exactly what `ccwuji install` placed, and nothing else |
 | `ccwuji folder zone <zone> <path> [--start <commit>]` | Makes or refills a zone's folder |
 | `ccwuji folder refresh <zone folder path> [--with <zone>]...` | Brings a zone folder to the zone branch's tip, so a zone's tests can run between publishes. With `--with`, puts it on a merge of the zone with each named partner zone for one run; a plain refresh brings it back |
 | `ccwuji folder request <zone> <request> <path> --paths <path>... [--with <zone>\|<zone>/<request>]...` | Makes a request's folder, cut from the zone's branch, and shares the zone folder's build output into it (copy-on-write clones on macOS, a copy on Windows, nothing on Linux). With `--with`, cuts it from a merge of the zone with each partner: another zone, or one open request of a zone |
@@ -259,7 +261,7 @@ reviewed squash commit is never rewritten.
 ### Output and exit codes
 
 Plain output says what happened, then where things stand; the last line of every verb is `next: <one step>`
-(`--version` prints its one line only). A refusal says why and what to do, and most name who owns the thing in the
+(`--version` prints its one line only, and the guard hook prints nothing when it allows a move). A refusal says why and what to do, and most name who owns the thing in the
 way. Add
 `--json` to any verb for one JSON object on one line: `verb`, `ok`, `outcome`, `exit`, `next`, `lines`, `owner`,
 then the verb's own fields.

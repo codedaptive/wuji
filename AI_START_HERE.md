@@ -130,8 +130,8 @@ Every refusal says what happened and `next:`; most also name who owns the fix. F
 | `there is no Wuji config at <path>` | 2 | Run `ccwuji init` in this repository |
 | `zone branch zone/<zone> does not exist` | 3 | From `ccwuji folder request`: the zone has no folder yet, so run `ccwuji folder zone <zone> <path> --actor <name>`, then repeat. From `ccwuji folder zone`: the repository has no local branch of the name `--origin` gives; make it (`git branch main origin/main`), then repeat |
 | `<path> is in the way and is not a Wuji folder` | 3 | Something is already at that path: choose another |
-| `this directory is not in a Wuji folder` | 3 | The agent verbs run inside a request folder: `cd` there |
-| `this is a zone folder (zone <zone>)` | 3 | The same: run it in a request folder |
+| `this directory is not in a Wuji folder: the worktree <path> has no Wuji record` | 3 | The agent verbs run inside a request folder: `cd` there |
+| `this is a zone folder (zone <zone>): agent verbs run in a request folder` | 3 | The same: run it in a request folder |
 | `refused: <path> (outside the request's paths)` or `refused: <path> (matches <pattern>)` | 3 | A save takes only the request's own paths, and never a file the save rule names, such as `.env`. `ccwuji need <path>` when the request needs the path, or `ccwuji save "<sentence>" --path <path>` to save it as it is; never save a secret without asking the user |
 | `git commit-tree ...: exit code 128: Author identity unknown` | 5 | git does not know who the user is. Ask for their name and email, then `git config --global user.name "<name>"` and `git config --global user.email "<address>"`, then repeat |
 | `conflicted: commit <commit> did not apply` | 1 | Another request changed the same lines. `ccwuji resolve` writes both sides into the files; fix them, then `ccwuji resolve` again |
@@ -149,16 +149,16 @@ Every refusal says what happened and `next:`; most also name who owns the fix. F
 
 ### 4. Why try it: what we measured
 
-- **Agents read less, where they would read a diff.** Wuji runs on Codedaptive's agent teams, the teams that build the Code Chi tools. From 8 to 10 December 2026, `ccwuji rereview` showed what changed since a review in 444 tokens (the median of 251 answers), where the `git diff` it stands in for ran to 7,625. Source: ccwuji's own record of each answer, which counts the answer and the git output it replaces at four characters to a token; `--json` carries both counts, in characters, as `savings`.
+- **Agents read less, where they would read a diff.** Wuji runs on Codedaptive's agent teams, the teams that build the Code Chi tools. From 8 to 10 December 2026, `ccwuji rereview` showed what changed since a review in 444 tokens (the median of 251 answers), where the `git diff` it stands in for ran to 7,625. Source: ccwuji's own record of each answer, which counts the answer and the git output it replaces at four characters to a token; `--json` carries both counts, in characters, as `savings`. These are our team's own figures, from ccwuji's record of each answer on our machines; that record is not in this repository.
 - **Where it does not save reading.** `ccwuji would-merge` answered in 59 tokens (median of 480). `git merge-tree --write-tree --name-only <integration> <commit>` answers the same question in fewer: a tree ID, about 10 tokens, on a clean merge; the tree ID, the conflicted paths and git's messages, about 35 tokens for one conflicted file, when it does not. `would-merge` spends its extra tokens naming the change, saying that no ref moved, and giving the next command.
-- **What was tested about kills.** `make accept` kills ccwuji with signal 9 at five points in the middle of a ref move: a join before its move and after it, a land before and after, and a publish between its push and its local move. At each of those five points, running the same command again finished the work exactly once, `git fsck` was clean, and no lock or unfinished operation was left behind. Its report for 0.9.4 (commit `a11382b9`) is PASS. Kills at other points are covered by the operation log's design, not by that test.
+- **What was tested about kills.** `make accept` kills ccwuji with signal 9 at five points in the middle of a ref move: a join before its move and after it, a land before and after, and a publish between its push and its local move. At each of those five points, running the same command again finished the work exactly once, `git fsck` was clean, and no lock or unfinished operation was left behind. The acceptance record in the 0.9.4 tag (`validation/jin/cli-accept/1d6e4c6df1e000c1.json`) is proven on commit `2f91681b`, whose code differs from 0.9.4's only in the version number. Kills at other points are covered by the operation log's design, not by that test.
 - **It is tested.** In a fresh clone of 0.9.4 on macOS, `make test` runs 3,878 unit tests, and all pass. The Linux and Windows programs are built from the same code; no test run is made on Linux or Windows.
 
-[MOOT](https://mootx01.ai) keeps what agents learn across sessions; Wuji's MOOT-aware mode is built, in the next release. This release does not call MOOT and needs nothing from it; do not tell the user it does.
+[MOOT](https://mootx01.ai) keeps what agents learn across sessions; a MOOT-aware mode for Wuji is planned. This release does not call MOOT and needs nothing from it; do not tell the user it does.
 
 ### 5. Contributing
 
-You need a Rust toolchain with Cargo (Rust 1.95 or newer), git 2.46 or newer, `make`, and network access for the first build, which fetches ccvcslib from GitHub:
+You need a stable Rust toolchain with Cargo, git 2.46 or newer, `make`, and network access for the first build, which fetches ccvcslib from GitHub:
 
     git clone https://github.com/codedaptive/wuji.git
     cd wuji
@@ -210,7 +210,7 @@ Rules:
 - **Never type a git write command:** commit, merge, rebase, reset, checkout, switch, push, pull, stash, branch, tag, update-ref. Reading with git (status, diff, log, show) is fine.
 - **Do what `next:` says.** When unsure, run `ccwuji status`.
 - **The seven verbs are yours. The others are not.** `ccwuji folder`, `ccwuji squash`, `ccwuji land`, `ccwuji publish` and the rest belong to the harness that runs you.
-- **Your verbs take no folder or name argument and no `--actor`.** The folder you are in says who you are.
+- **Your verbs take no folder or name argument and no `--actor`,** except `join --with <zone>`. The folder you are in says who you are.
 - **A refusal is information, not an error to work around.** It says why and what to do, and usually who owns the thing in the way.
 
 A request, start to finish:

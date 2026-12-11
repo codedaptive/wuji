@@ -137,15 +137,20 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   - `stderr` is ccvcslib's text, unchanged, so its `git <args> was stopped by signal <n>` tail has no `-C`.
     `is_killed_by_signal` matches that tail against `args`, or against `args` with a leading `-C`, `<folder>` pair
     left out.
-  - An error with no args (Unavailable, a refusal made before git runs) gains none, so `is_unavailable` and
-    Display's `git: ` form are as before. `signing_failed` reads `stderr` only.
+  - An error with no args and no code stays bare, with no args added. That is Unavailable, Stopped, a refusal made before git
+    runs, and an answer git gave that ccvcslib or gitio could not read (sparse_list's `not cone mode`, head's `no
+    branch headers`, gitio's own `not a revision`). All have the one shape, and gitio cannot tell them apart without
+    matching text. So `is_unavailable` and Display's `git: ` form are as before. `signing_failed` reads `stderr` only.
   - NotAWorkingCopy (git ran, exit 128, and found no repository there; ccvcslib gives no args for it) has `args`
-    exactly `-C`, `<folder>`, with its code and stderr as before. So `args` are empty only where no git ran.
+    exactly `-C`, `<folder>`, with its code and stderr as before.
+  - A step that runs at the working copy's top, not in the folder given, names the top. The move's reading of an
+    untracked file that equals `new`'s (files_as_tree, q57, which refuses any folder but the top) gives `-C <top>`.
   - **A folder that is not there.** Before it asks ccvcslib, such a call refuses a folder that is not an existing
     directory: a refusal (no args, no code), stderr `no folder at <folder>`. Without this check, git's start in a
-    missing folder fails as ccvcslib's Unavailable, which reads as "git could not be run", and cli would answer a
-    gone folder as its git floor. A folder that goes in the moment between the check and git's start still answers
-    Unavailable.
+    missing folder fails as ccvcslib's Unavailable, which reads as "git could not be run" and names no folder, so a
+    gone folder would read as a broken git. (cli's floor check runs with no folder, SPEC-cli 01, so the refusal
+    never reaches it: cli shows it as any other GitError.) A folder that goes in the moment between the check and
+    git's start still answers Unavailable.
   - The scope is these calls alone. A call given no folder runs in the `Git`'s repository folder, whose path the
     caller holds, and its errors are as before.
 - **`Git` is the repository folder only.** `program` and `env` are gone. ccvcslib runs the first `git` file on the

@@ -110,20 +110,22 @@ to a first landed change.
    ccwuji rereview answered in 444 tokens against 7,625 for the git diff it
    replaces (median of 251 answers). Source: ccwuji's own record of each
    answer, four characters to a token (`--json` carries both counts as
-   `savings`). Where it does not save: ccwuji would-merge answers in 59
+   `savings`); our team's own figures, from that record on our machines,
+   which is not in this repository. Where it does not save: ccwuji would-merge answers in 59
    tokens (median of 480); git merge-tree --write-tree --name-only answers
    the same yes/no in about 10 (clean) or about 35 (one conflicted file).
    Tested about kills: `make accept` kills ccwuji at five points inside
    join, land and publish; at each, the repeat finished the work once,
-   git fsck clean, no lock or open intent left: PASS at 0.9.4. Other kill
+   git fsck clean, no lock or open intent left: proven on 2f91681b, 0.9.4's
+   code before its version number (validation/jin/cli-accept/ in the tag). Other kill
    points rest on the operation log's design, not on that test. `make test`:
    3,878 unit tests pass in a fresh clone on macOS. The Linux and Windows
    programs are built from the same code; no test run is made on Linux or
    Windows.
    MOOT (https://mootx01.ai) keeps what agents learn across sessions;
-   Wuji's MOOT-aware mode is built, in the next release. This release does
+   a MOOT-aware mode for Wuji is planned. This release does
    not call MOOT and needs nothing from it.
-5. Contributing: needs Rust 1.95 or newer with Cargo, git 2.46 or newer,
+5. Contributing: needs a stable Rust toolchain with Cargo, git 2.46 or newer,
    make, and network access for the first build (it fetches ccvcslib).
    git clone https://github.com/codedaptive/wuji.git; cd wuji;
    make check; make test; make accept. Branch from develop, one behaviour
@@ -271,7 +273,7 @@ ccvcslib. The suite, each with its repository:
 - MOOT (`mootx01`), the memory layer for coding agents: https://github.com/codedaptive/mootx01-ce
 
 Which needs which: Xiu needs Ting, and Dan needs Wuji. Wuji needs none of the others and calls none of them.
-MOOT-aware mode in Wuji: built, in the next release.
+MOOT-aware mode in Wuji: planned.
 
 ## What Wuji is not
 

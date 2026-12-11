@@ -28,10 +28,10 @@ types a git write command.
 
 **It works with your tools right now.** The repository stays ordinary git. Every folder Wuji makes is a git
 worktree, every save is a git commit, and every git tool, forge and CI system keeps working. Wuji runs `git` as a
-program, and its state lives in `.git/wuji`: a person can read everything it writes with plain git.
+program, and its state lives in `.git/wuji` as text files any text tool reads; plain git reads every ref it moves.
 
 **It saves your agents reading.** On the agent teams that build it, `ccwuji rereview` showed what changed since
-a review in 444 tokens, where the `git diff` it stands in for ran to 7,625 (the median of 251 answers). See
+a review in 444 tokens, where the `git diff` it stands in for ran to 7,625 (the median of 251 answers), as measured on our own team. See
 [what we measured](#4-why-try-it-what-we-measured), and what it does not save.
 
 [![release](https://img.shields.io/github/v/tag/codedaptive/wuji?label=release&color=success)](https://github.com/codedaptive/wuji/tags)
@@ -127,6 +127,8 @@ then needs only the seven verbs, which the skill file tells it.
 
 1. **Once per machine,** give the agents the skill: `ccwuji install --no-place --target claude,codex -y`. It adds
    `SKILL.md` under `~/.claude/skills/ccwuji/` and `~/.agents/skills/ccwuji/` and leaves the program where it is.
+   Both `~/.claude` and `~/.codex` must exist: a `--target` harness whose folder is missing is refused (exit 3) and
+   nothing is written, so leave it out of `--target`.
    The skill says: run `ccwuji status`, make the change, `ccwuji save "<what it does>"`, `ccwuji join`, and on a
    conflict `ccwuji resolve`, fix the markers, `ccwuji resolve` again. It also tells the agent never to type a git
    write command.
@@ -143,8 +145,9 @@ then needs only the seven verbs, which the skill file tells it.
    codex exec "Add a retry to the HTTP client in src/api. Save and join your work with ccwuji."
    ```
 
-   Several agents run at once this way, each in its own folder. None can touch another's tree or move a shared
-   branch: `ccwuji join` refuses what does not fit and says why.
+   Several agents run at once this way, each in its own folder. None can touch another's tree, and the only
+   shared branch an agent moves is its zone's, `zone/<zone>`, when `ccwuji join` joins its work there; `ccwuji join`
+   refuses what does not fit and says why.
 3. **When the agents are done,** the harness runs the zone's tests in the zone folder, then
    `ccwuji squash`, `ccwuji would-merge`, `ccwuji land`, your integration tests, and `ccwuji publish`, as in
    [step 2](#2-first-success-in-five-minutes-on-your-own-repository).
@@ -410,8 +413,8 @@ fix. These are the ones a newcomer meets, as 0.9.4 prints them:
 | `there is no Wuji config at <path>` | 2 | Run `ccwuji init` in this repository (step 2) |
 | `zone branch zone/<zone> does not exist` | 3 | From `ccwuji folder request`: the zone has no folder yet, so run `ccwuji folder zone <zone> <path> --actor <name>`, then repeat. From `ccwuji folder zone`: the repository has no local branch of the name `--origin` gives; make it (`git branch main origin/main`), then repeat |
 | `<path> is in the way and is not a Wuji folder` | 3 | Something is already at that path: choose another |
-| `this directory is not in a Wuji folder` | 3 | The agent verbs run inside a request folder: `cd` there |
-| `this is a zone folder (zone <zone>)` | 3 | The same: run it in a request folder |
+| `this directory is not in a Wuji folder: the worktree <path> has no Wuji record` | 3 | The agent verbs run inside a request folder: `cd` there |
+| `this is a zone folder (zone <zone>): agent verbs run in a request folder` | 3 | The same: run it in a request folder |
 | `refused: <path> (outside the request's paths)` or `refused: <path> (matches <pattern>)` | 3 | A save takes only the request's own paths, and never a file the save rule names, such as `.env`. `ccwuji need <path>` when the request needs the path, or `ccwuji save "<sentence>" --path <path>` to save it as it is |
 | `git commit-tree ...: exit code 128: Author identity unknown` | 5 | git does not know who you are: `git config --global user.name "<name>"` and `git config --global user.email "<address>"`, then repeat |
 | `conflicted: commit <commit> did not apply` | 1 | Another request changed the same lines. `ccwuji resolve` writes both sides into the files; fix them, then `ccwuji resolve` again ([shown in the reference](docs/reference.md#join-and-conflicts-fixed-in-the-folder)) |
@@ -433,7 +436,7 @@ Add `--json` to any command for the same answer as one JSON object: `outcome`, `
   build the Code Chi tools. From 8 to 10 December 2026, `ccwuji rereview` showed what changed since a review in
   444 tokens (the median of 251 answers), where the `git diff` it stands in for ran to 7,625. Source: ccwuji's own
   record of each answer, which counts the answer and the git output it replaces at four characters to a token;
-  `--json` carries both counts, in characters, as `savings`.
+  `--json` carries both counts, in characters, as `savings`. These are our team's own figures, from ccwuji's record of each answer on our machines; that record is not in this repository.
 - **Where it does not save reading.** `ccwuji would-merge` answered in 59 tokens (median of 480). The cheapest git
   check, `git merge-tree --write-tree --name-only <integration> <commit>`, answers the same question in fewer: a tree ID, about
   10 tokens, on a clean merge, and the tree ID, the conflicted paths and git's messages, about 35 tokens for one
@@ -443,7 +446,7 @@ Add `--json` to any command for the same answer as one JSON object: `outcome`, `
 - **What we tested about kills.** `make accept` kills ccwuji with signal 9 at five points in the middle of a ref
   move: a join before its move and after it, a land before and after, and a publish between its push and its local
   move. At each of those five points, running the same command again finished the work exactly once, `git fsck` was
-  clean, and no lock or unfinished operation was left behind. Its report for 0.9.4 (commit `a11382b9`) is PASS.
+  clean, and no lock or unfinished operation was left behind. The acceptance record in the 0.9.4 tag (`validation/jin/cli-accept/1d6e4c6df1e000c1.json`) is proven on commit `2f91681b`, whose code differs from 0.9.4's only in the version number.
   Kills at other points are covered by the operation log's design ([reference](docs/reference.md#the-operation-log-undo-and-restore)),
   not by that test.
 - **It is tested.** In a fresh clone of 0.9.4 on macOS, `make test` runs 3,878 unit tests, and all pass. The
@@ -451,7 +454,7 @@ Add `--json` to any command for the same answer as one JSON object: `outcome`, `
 
 ### 5. Contributing
 
-Build and test Wuji from a fresh clone. You need a Rust toolchain with Cargo (Rust 1.95 or newer), git 2.46 or
+Build and test Wuji from a fresh clone. You need a stable Rust toolchain with Cargo, git 2.46 or
 newer, `make`, and network access for the first build, which fetches ccvcslib from GitHub:
 
 ```bash
@@ -568,7 +571,7 @@ plain git repository.
 
 | | What holds in 0.9 | What may change before 1.0 |
 |---|---|---|
-| Commands | The verbs and flags `ccwuji help` lists. The seven agent verbs take no folder, zone or request argument. Every answer ends with `next:`, the one step to take, and a repeat of a finished command says so and exits 0 | Verbs and flags may be added, renamed or removed. The wording of the answer lines and of `next:` changes between releases: act on `next:` and on `--json`, not on the words of the other lines |
+| Commands | The verbs and flags `ccwuji help` lists. The seven agent verbs take no folder, zone or request argument, except `join --with <zone>`. Every answer ends with `next:`, the one step to take (except `--version`, and the guard hook when it allows a move), and a repeat of a finished command says so and exits 0 | Verbs and flags may be added, renamed or removed. The wording of the answer lines and of `next:` changes between releases: act on `next:` and on `--json`, not on the words of the other lines |
 | Exit codes | 0 done, 1 conflict, 2 usage or configuration, 3 refused, 4 busy, 5 failure, the same for every verb | The numbers were changed once, early on, and have held since. 0.9 does not promise they stay |
 | `--json` | One object on one line: `verb`, `ok`, `outcome`, `exit`, `next`, `lines`, `owner`, then the verb's own fields, with full commit IDs and change IDs | Verbs gain fields and outcomes as they gain behaviour (publish gained `found` and `expected` this way), and a field's name or shape may change. Read the fields you need by name |
 | On-disk formats | The config, the operation log, the folder records, the landing file and the refs are where [what Wuji writes](#using-wuji-on-a-repository-you-care-about) says | Any of them may change. An early release renamed Wuji's state folder, its refs and its trailers, and the first command to open an older repository moved the state folder, the guard's hooks and the refs itself. Commits made before keep their old trailers, which Wuji still reads. Keys added later, such as the config's `receipts` and the operation log's `values`, read as absent in files written before them. A config from before the evidence rule has none, so land and publish refuse until `ccwuji init ... --replace` adds one. 0.9 does not promise that a later change is moved for you |
@@ -600,8 +603,8 @@ Wuji is one of the [Code Chi](https://code-chi.ai) tools for teams of coding age
 | [ccvcslib](https://github.com/codedaptive/ccvcslib) | a library | The git library |
 | [MOOT](https://github.com/codedaptive/mootx01-ce) | `mootx01` | The memory layer for coding agents |
 
-[MOOT](https://mootx01.ai) keeps what agents learn from one session to the next; Wuji's MOOT-aware mode is built,
-in the next release.
+[MOOT](https://mootx01.ai) keeps what agents learn from one session to the next; a MOOT-aware mode for Wuji is
+planned.
 
 Which needs which: Xiu needs Ting, and Dan needs Wuji. Wuji needs none of the others and calls none of them; it is
 built on ccvcslib, which is compiled into the program. It holds no opinion about the code it moves, beyond running
