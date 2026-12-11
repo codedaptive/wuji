@@ -117,17 +117,21 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   work after 0.3.0). A zone folder has no parent named, so nothing is cloned for it (on the next review list).
 
 ## WO-folders-4: move a folder
-- `move_folder(git, folder, old, new, saved, actor)`: only when the caller passes `saved = true` (the caller
+- `move_folder_with_receipts(git, folder, old, new, saved, actor, index_tree, receipts)`, and `move_folder` with the
+  same first seven arguments: only when the caller passes `saved = true` (the caller
   asks snapshot's `folder_saved_state`; folders does not depend on snapshot, a sibling crate); otherwise refused
   with the next step (`ccwuji save`). The caller holds the lock.
-- gitio folder_move, then the branch: still at `old` -> moved to `new` as one oplog op; already at `new` (join's op
+- gitio folder_move_with_receipts, then the branch: still at `old` -> moved to `new` as one oplog op; already at `new` (join's op
   moved it) -> no second op; anywhere else -> refused (BranchElsewhere).
 - An untracked file whose bytes and mode equal `new`'s entry is not in the way: gitio's folder_move takes it in as
   it stands (SPEC-gitio "An untracked file the move would write as it is", ADR 0067), so MoveRefused names only the
   paths still in the way. A save, join or resolve that finishes a pending move goes through over such a file, and
   so do a zone folder's move after a publish and a fill.
-- `receipts`, an argument after `index_tree` (ADR 0089): the caller's receipts matcher, as remove_set_aside's is ("Joined"
-  below), passed to gitio's folder_move unchanged. An untracked file in the way whose path it matches is
+- `receipts`, `move_folder_with_receipts`'s argument after `index_tree` (ADR 0089): the caller's receipts matcher
+  (`&dyn Fn(&Path) -> bool`, a path from the top of the working copy), as remove_set_aside's is ("Joined" below),
+  passed unchanged to gitio's `folder_move_with_receipts` on every move it makes, both `index_tree` moves included.
+  `move_folder` is the form without receipts: `move_folder_with_receipts` with a matcher that matches nothing. It is
+  kept only until every caller passes receipts, and is then removed. An untracked file in the way whose path it matches is
   overwritten by `new`'s version (SPEC-gitio "An untracked receipt in the way is overwritten"), so a request
   folder whose paths leave out the receipts' folder still moves when its tool wrote a receipt there. A fill moves
   from `base` to `base` and passes one that matches nothing.
@@ -140,9 +144,9 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   folder already at `new` moves from `old` as a no-op, then the op moves the branch. The already-at-`new` case
   takes no op and no lock, as before. No new oplog entry point is needed.
 - `index_tree: Option<&Oid>`, a seventh argument, for the move after a resolve, where the resolved files
-  differ from an index still at the old tip and git refuses. Some(t): after the checks above, the plain folder_move(old, new)
-  first; only when git refuses it, gitio set_index(folder, t), then folder_move(t, new), each folder_move with the
-  caller's `receipts` (set_index after a
+  differ from an index still at the old tip and git refuses. Some(t): after the checks above, the plain move (old, new)
+  first; only when git refuses it, gitio set_index(folder, t), then the move (t, new), each by
+  folder_move_with_receipts with the caller's `receipts` (set_index after a
   completed move would put the index back to t under files already at `new`, and git refuses). None: as above. A
   repeat at any point finishes once: an index already at `new` makes the plain move a no-op, and a kill after
   set_index is finished by the plain move or the fallback. A local edit on a path the zone changed is refused both
@@ -251,6 +255,17 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   Then gitio maintenance.
 - `disk()` reports what a sweep would free as "up to <n>": an upper bound, since gitio's `rev-list --disk-usage`
   overcounts objects shared below the walk's boundary.
+
+- **remove_every_folder(git, actor) -> (Removed, [SetAside])** (ADR 0096, for `ccwuji uninit`, SPEC-cli 09). It
+  takes out every folder with a Wuji record: attempts first, then requests, then zones, each by the teardown's order
+  (WO-folders-8). That means unlocked in git, the worktree entry and its Wuji records removed, present files set
+  aside, and gone folders handled as remove handles them. It deletes no branch and no ref: cli's next step deletes
+  them all in one transaction. It is one folder-remove op per folder, in the op log the state's deletion then
+  removes, so a kill part way leaves a log a repeat can recover.
+  - It checks nothing itself. The caller has already refused every folder with unsaved work (SPEC-cli 09 check 1,
+    read as remove reads saved). A folder whose worktree git cannot remove is a failure (exit 5), naming it, with
+    the folders already removed staying removed.
+  - The caller deletes the set-aside files with finish_set_aside once it holds no lock, as remove's caller does.
 
 ## WO-folders-6: attempt folders
 - Names (git cannot hold an attempt branch under the request branch's own name): attempt branch

@@ -62,8 +62,8 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   folder_move answers that failure and takes nothing in. A kill after the index step is finished by a repeat of the
   same call: the taken-in entries are then staged and equal to `new`'s, which git keeps, so they do not stop the
   move.
-- **An untracked receipt in the way is overwritten** (ADR 0089). folder_move takes the caller's receipts: a
-  predicate on paths, built from the config's `receipts` (SPEC-cli 01) as join's matcher is (SPEC-join WO-join-1
+- **An untracked receipt in the way is overwritten** (ADR 0089). folder_move_with_receipts takes the caller's
+  receipts (folder_move is it with none): a predicate on paths, built from the config's `receipts` (SPEC-cli 01) as join's matcher is (SPEC-join WO-join-1
   "Receipts"). gitio reads no config and knows no patterns; a caller with none passes one that matches nothing.
   - A receipt candidate is a path that step 1's reading finds and that meets all of these:
     - F differs from `old` there;
@@ -107,6 +107,13 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   `GitError::is_unavailable() -> bool` is true for exactly that error, so a caller (cli's floor check, SPEC-cli 01)
   tells it apart without matching the text. "Stopped before it answered" is ccvcslib's own stop at its stuck or
   total limit (and Stopped, for a deadline Wuji never gives); a git killed from outside is not one (below).
+- **Why git could not be run** (ADR 0095). From the ccvcslib tag whose Unavailable carries its reason (the step that
+  failed, the git path, the OS error number and text), the stderr is "git could not be run: <reason>", the reason as
+  ccvcslib's Display gives it, unchanged. An Unavailable or Stopped with no reason keeps the bare "git could not be
+  run". `is_unavailable()` is then true for a `GitError` with no args and no code whose stderr is the bare text or
+  starts with "git could not be run: "; anything else stays false, the bare text with a trailing newline included.
+  Retries of a spawn the OS refused for a moment are ccvcslib's, inside its spawn; gitio adds none. Until gitio
+  pins that tag, the bare text stands.
 - **A git that failed, or was killed** (ADR 0082, on v0.7.0). ccvcslib's Failed becomes a `GitError` with `args` the
   failure's args (as git ran them, a URL's user part already masked by ccvcslib; empty where no git ran) and `code`
   its exit status. Its `stderr` is the failure's Display text: the message, then `git <args> was stopped by signal

@@ -14,6 +14,7 @@ to a first landed change.
 - What an AI should read first, and the rules for an agent: AI_START_HERE.md
 - Documentation index, by reader and by topic: docs/README.md
 - What the guard protects and what it does not: SECURITY.md
+- Every verb, the features in depth, beside git, pull requests and CI: docs/reference.md
 - Build, test and layout of the code: CONTRIBUTING.md
 - What each version does: CHANGELOG.md
 - License (MIT): LICENSE
@@ -21,7 +22,7 @@ to a first landed change.
 ## The path (tested on macOS with 0.9.4)
 
 1. Get it. Needs git 2.46 or newer, with user.name and user.email set as for
-   any commit. Releases for macOS, Linux and Windows, arm64 and x86-64.
+   any commit. Tested on macOS; built for Linux and Windows, arm64 and x86-64.
    - macOS, Linux: curl -fsSL https://raw.githubusercontent.com/codedaptive/wuji/main/install.sh | sh
      (checks sha256 against checksums.txt and checksums.txt's minisign
      signature, key BC4D1E6ABCB5B788; on macOS Codedaptive's signature and
@@ -84,10 +85,8 @@ to a first landed change.
    - `zone branch zone/<zone> does not exist` (3): from folder request, run
      ccwuji folder zone first; from folder zone, the repository has no local
      branch named as --origin gives: git branch main origin/main
-   - `<path> is not a Wuji folder: the worktree has no Wuji record` (from
-     0.9.5; 0.9.4 says `this directory is not in a Wuji folder`), `this is a
-     zone folder` (3): agent verbs run in a request folder; cd there, or ask
-     the zone coordinator for a new request folder
+   - `this directory is not in a Wuji folder`, `this is a zone folder` (3):
+     agent verbs run in a request folder
    - `refused: <path> (outside the request's paths)` or `(matches <pattern>)`
      (3): ccwuji need <path>, or ccwuji save "<sentence>" --path <path>
    - `conflicted: commit <commit> did not apply` (1): ccwuji resolve, fix
@@ -121,15 +120,9 @@ to a first landed change.
    3,878 unit tests pass in a fresh clone on macOS. The Linux and Windows
    programs are built from the same code; no test run is made on Linux or
    Windows.
-   Wuji and MOOT (https://mootx01.ai): MOOT keeps what agents learn from
-   one session to the next. The teams that build Wuji run it beside MOOT, and
-   Wuji's records (each answer's --json outcome, next and owner; ccwuji log's
-   who, when and why) are what an agent files there. In 0.9.4 Wuji itself
-   does not call MOOT and needs nothing from it. From 0.9.5, MOOT-aware mode
-   (ccwuji init --moot, or CCWUJI_MOOT=1 for one run; off by default) starts
-   mootx01 query write_journal with at most one record per answer that
-   carries a conflict, pause, resolve, collision, recovery, undo or refusal,
-   never waiting for it; the answer is unchanged. README.md, "Wuji and MOOT".
+   MOOT (https://mootx01.ai) keeps what agents learn across sessions;
+   Wuji's MOOT-aware mode is built, in the next release. This release does
+   not call MOOT and needs nothing from it.
 5. Contributing: needs Rust 1.95 or newer with Cargo, git 2.46 or newer,
    make, and network access for the first build (it fetches ccvcslib).
    git clone https://github.com/codedaptive/wuji.git; cd wuji;
@@ -175,7 +168,7 @@ zone replay that after-publish paused there; the other agent verbs are refused.
 
 Set-up and folder verbs, run by a harness or a person, with `--actor <name>`:
 
-- `ccwuji init --origin <branch> --integration <branch> --remote <name> [--zone <zone>=[<path>[,<path>...]]]...` `--zone <zone>=` with nothing after `=` gives the zone no paths; `.` is the whole tree (`--zone app=.`). `--cap-bytes <n>` is the largest new file a save takes (5,242,880 unless set). Repeatable `--formatter <word>` needs `--formatter-timeout <seconds>`. `--save-refuse <pattern>...` replaces the files a save refuses; `--save-refuse-none` empties the list. `--receipts <pattern>...` names receipt files (`'validation/jin/**'`); a conflict on one settles to the side the work moves onto. From 0.9.5, `--moot` writes `moot: true` and `--moot-off` writes `moot: false` (both together: exit 2; neither on a repeat leaves the key).
+- `ccwuji init --origin <branch> --integration <branch> --remote <name> [--zone <zone>=[<path>[,<path>...]]]...` `--zone <zone>=` with nothing after `=` gives the zone no paths; `.` is the whole tree (`--zone app=.`). `--cap-bytes <n>` is the largest new file a save takes (5,242,880 unless set). Repeatable `--formatter <word>` needs `--formatter-timeout <seconds>`. `--save-refuse <pattern>...` replaces the files a save refuses; `--save-refuse-none` empties the list. `--receipts <pattern>...` names receipt files (`'validation/jin/**'`); a conflict on one settles to the side the work moves onto.
 - `ccwuji guard install [--chain <hooks folder>]`, `ccwuji guard status`: with `--chain`, the guard runs the repository's own hooks from that folder after it allows a move
 - `ccwuji folder zone <zone> <path> [--start <commit>]`
 - `ccwuji folder refresh <zone folder path>`: set a zone folder's paths to the config's zone paths and bring it to the zone tip; refused on a request or attempt folder (next `ccwuji join`)
@@ -211,7 +204,7 @@ Landing verbs, with `--actor <name>`:
 Read only, no `--actor` needed:
 
 - `ccwuji log [--ref <full ref name>] [--actor <name>] [--key <operation key>]`: in 0.9.4 `ccwuji restore`, and `ccwuji commit-files` in a zone folder, record a key passed with `--key`; the other verbs record their own
-- `ccwuji stats [--zone <zone>]` (from 0.9.5 also `[--since <n>d|<n>h|YYYY-MM-DD]`, default 7d, then tokens saved per repository and in total, as estimates; it then works outside a repository too): per zone, requests made and the paths they needed from outside their own
+- `ccwuji stats [--zone <zone>]`: per zone, requests made and the paths they needed from outside their own
 
 Run by git's hooks, never by hand:
 
@@ -247,9 +240,9 @@ Program verbs:
 - Branches: `zone/<zone>`, `req/<zone>/<request>`, `try/<zone>/<request>/<k>`
 - Hidden refs: `refs/wuji/snap/` and `refs/wuji/trysnap/` (snapshots of request and attempt folders), `refs/wuji/squash/` (each zone's squash), `refs/wuji/evidence/` (evidence records), `refs/wuji/dropped/` (the kept work of dropped requests), `refs/wuji/replayed/` (replay records), `refs/wuji/fetched/` (evidence fetched from the remote)
 - On the remote: publish and publish-hotfix push the origin branch with its evidence refs; `ccwuji backup` pushes `refs/wuji-backup/<host>/`
-- Commit trailers: `Wuji-Change-Id`, `Wuji-Request`, `Wuji-Zone`, and `Wuji-Squash-Of` on a squash; a landing's merge commit, `land <change ID> (<zone>)`, has none. Wuji's commits are unsigned whatever commit.gpgsign says; signing as git commit would is planned for the release after 0.9.5
+- Commit trailers: `Wuji-Change-Id`, `Wuji-Request`, `Wuji-Zone`, and `Wuji-Squash-Of` on a squash; a landing's merge commit, `land <change ID> (<zone>)`, has none. Wuji's commits are unsigned whatever commit.gpgsign says; signing as git commit would is planned
 - A save never takes a file under a folder named `target`, `node_modules` or `.build`, or one named with `--build-dir`, even when git tracks it
-- Outside any repository: what `ccwuji install` placed, its record `~/.local/state/ccwuji/install.json`, `~/.local/state/ccwuji/savings.jsonl` (in 0.9.4 only with CODETEAM_SESSION set and not empty; from 0.9.5 every answer that carries savings, while the printed line is off unless CCWUJI_TOKENS_SAVED, savings_line or CODETEAM_SESSION turns it on), and a folder of empty files, `ccvcslib-git-slots-<user id>`, in the system's temporary folder
+- Outside any repository: what `ccwuji install` placed, its record `~/.local/state/ccwuji/install.json`, `~/.local/state/ccwuji/savings.jsonl` (only with CODETEAM_SESSION set and not empty), and a folder of empty files, `ccvcslib-git-slots-<user id>`, in the system's temporary folder
 - What it writes, and how to remove all of it: README.md, "Using Wuji on a repository you care about"
 
 ## Code map
@@ -270,14 +263,15 @@ ccvcslib. The suite, each with its repository:
 
 - Code Chi Ting (`ccting`) reads the code and graphs it: https://github.com/codedaptive/ting
 - Code Chi Tao (`cctao`) checks the code for lint against standards: https://github.com/codedaptive/tao
-- Code Chi Jin (`ccjin`) proves the code via tests and receipts: https://github.com/codedaptive/jin
+- Code Chi Jin (`ccjin`) skips tests that already passed on the same inputs, with a receipt for each run: https://github.com/codedaptive/jin
 - Code Chi Wuji (`ccwuji`), this tool, keeps agents apart and lands their work in plain git.
-- Code Chi Xiu (`ccxiu`) changes code by name: https://github.com/codedaptive/xiu
-- Code Chi Dan (`ccdan`) runs a standing team of agents: https://github.com/codedaptive/dan
+- Code Chi Xiu (`ccxiu`) edits code across files, checked before it writes: https://github.com/codedaptive/xiu
+- Code Chi Dan (`codeteam2`; ccdan is coming) runs a standing team of agents: https://github.com/codedaptive/dan
 - ccvcslib, the git library: https://github.com/codedaptive/ccvcslib
 - MOOT (`mootx01`), the memory layer for coding agents: https://github.com/codedaptive/mootx01-ce
 
-Each installs and runs without the others; Code Chi Dan puts them together, and on a Dan team every change goes through four of them. Wuji needs none of them and calls none of them.
+Which needs which: Xiu needs Ting, and Dan needs Wuji. Wuji needs none of the others and calls none of them.
+MOOT-aware mode in Wuji: built, in the next release.
 
 ## What Wuji is not
 

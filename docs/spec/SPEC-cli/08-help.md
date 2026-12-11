@@ -66,10 +66,12 @@ groups. Each verb gets its usage and one line, in the words below. The last line
 | Verb | Line |
 |---|---|
 | `install`, `uninstall` | place ccwuji and offer skill wiring; remove what install placed (07) |
+| `uninit` | take Wuji out of this repository: the guard, its folders, branches, refs and state; refuses while any of them holds work found nowhere else (09) |
 | `help [<verb>]` | this list, or one verb's usage |
 | `--version` | the version and the commit (07) |
 
-The install, uninstall and `--version` rows are listed once WO-cli-install is in the same build.
+The install, uninstall and `--version` rows are listed once WO-cli-install is in the same build, and the uninit row
+once WO-cli-uninit is.
 
 ## The operator's flow: `ccwuji help operator` (ADR 0031)
 One documented operator flow, with a quick start as short as the agent's, so adoption needs no

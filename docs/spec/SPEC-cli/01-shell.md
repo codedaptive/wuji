@@ -58,8 +58,9 @@
   path patterns read as `save_refuse`'s are. A conflict on a path they match settles to the onto side in every
   merge Wuji makes (SPEC-join WO-join-1 "Receipts"). Every folder move a verb makes passes the same matcher, so an
   untracked file in the way on a path they match is overwritten by the incoming version (SPEC-gitio "An untracked
-  receipt in the way is overwritten", ADR 0089). That covers save, join, resolve, release, keep, restore, the
-  zone folder's move and the integration folder's move, each through folders move_folder or gitio folder_move.
+  receipt in the way is overwritten", ADR 0089). That covers save, join, resolve, release, keep, restore, undo,
+  the zone folder's move and the integration folder's move, each through folders move_folder_with_receipts or gitio
+  folder_move_with_receipts; the forms without receipts go once no caller is left.
   Unset, or set empty, no path settles and no untracked file is overwritten. `--receipts <pattern>`
   (repeatable, in order) sets it; a repeat of init without it leaves the list as it is. `--receipts-none` empties
   it (refused with `--receipts`, exit 2, naming both, as `--save-refuse-none` is). The key is written only when
@@ -99,7 +100,9 @@
   there, one that did not start, or one that did not answer in time. The text says git could not be run, and that
   Wuji runs only the first `git` on an absolute PATH entry: none was there, or it did not start or did not answer
   in time. next: put a working git 2.46 or newer first among PATH's absolute entries, then run `ccwuji <verb>` again
-  (ADR 0016, ADR 0017).
+  (ADR 0016, ADR 0017). When gitio's stderr carries ccvcslib's reason ("git could not be run: <reason>", SPEC-gitio,
+  ADR 0095), the line ends "; the cause: <reason>", so a refused spawn (too many processes or open files) is told
+  from a missing git. The next step is unchanged.
 - A git killed by a signal from outside while the check runs (gitio's failed GitError with no exit code, its stderr
   ending `git <args> was stopped by signal <n>`, ADR 0082) is a floor refusal too, exit 3. The check asks gitio's
   `GitError::is_killed_by_signal()` (SPEC-gitio), as it asks `is_unavailable()` above, and never reads the text

@@ -16,16 +16,13 @@ Read the top of [`../README.md`](../README.md): what Wuji is, the problem it sol
 [`../AI_START_HERE.md`](../AI_START_HERE.md), "If you are an agent in a request folder": the seven verbs, the rules, and a request from start to finish. In the folder itself, `ccwuji status` gives the next step.
 
 **You run a team of agents and want to set a repository up.**
-[`../README.md`](../README.md), "Setting up a repository": `ccwuji init` and each of its flags, the guard, and the folder verbs.
+[`reference.md`](reference.md), "Setting up a repository": `ccwuji init` and each of its flags, the guard, and the folder verbs.
 
 **You use Wuji in more than one repository.**
 [`../README.md`](../README.md), "Using Wuji across many repositories": what each repository keeps of its own, what the machine shares, and the hooks folder to set before the guard.
 
-**You keep your memory across sessions in MOOT.**
-[`../README.md`](../README.md), "Wuji and MOOT: remembering across runs": what Wuji's records give an agent to file, and what 0.9.4 does and does not do with MOOT.
-
 **You are writing the script that lands work.**
-[`../README.md`](../README.md), "Landing" for the verbs in order, and "Output and exit codes" for the `--json` object and the exit codes a script reads. [`examples/two-agents.sh`](examples/two-agents.sh) is a working harness of 31 lines: two agents, the seven agent verbs, then a landing and a publish.
+[`reference.md`](reference.md), "Landing" for the verbs in order, and "Output and exit codes" for the `--json` object and the exit codes a script reads. [`examples/two-agents.sh`](examples/two-agents.sh) is a working harness of 31 lines: two agents, the seven agent verbs, then a landing and a publish.
 
 **You want to know what a verb takes.**
 Ask the program: `ccwuji help <verb>` or `ccwuji <verb> --help`. The usage lines live in one place in the code, [`../crates/cli/src/args/verbs.rs`](../crates/cli/src/args/verbs.rs) and the `*_spec.rs` files beside it.
@@ -34,7 +31,7 @@ Ask the program: `ccwuji help <verb>` or `ccwuji <verb> --help`. The usage lines
 [`../README.md`](../README.md), "Using Wuji on a repository you care about": everything Wuji writes and how to remove it. [`../llms.txt`](../llms.txt), "Where Wuji keeps things", lists the same in short.
 
 **You want to know what the guard protects, and what it does not.**
-[`../README.md`](../README.md), "The guard", then [`../SECURITY.md`](../SECURITY.md), which lists the limits plainly.
+[`reference.md`](reference.md), "The guard", then [`../SECURITY.md`](../SECURITY.md), which lists the limits plainly.
 
 **You found a vulnerability.**
 [`../SECURITY.md`](../SECURITY.md), "Reporting a vulnerability". Do not open a public issue.
@@ -46,13 +43,14 @@ Ask the program: `ccwuji help <verb>` or `ccwuji <verb> --help`. The usage lines
 [`../CHANGELOG.md`](../CHANGELOG.md).
 
 **You want to know how Wuji relates to the other Code Chi tools.**
-[`../README.md`](../README.md), "How it fits Code Chi". Each tool works alone.
+[`../README.md`](../README.md), "Part of Code Chi": which tool needs which.
 
 ## The documents
 
 | Document | What it holds |
 |---|---|
-| [`../README.md`](../README.md) | What Wuji is and is not; the path from install to a first landed change, the refusals a newcomer meets, what we measured, Wuji beside MOOT, and how to contribute; what Wuji writes into a repository, using it across many repositories, every verb, output and exit codes, the guard, how it fits Code Chi, license |
+| [`../README.md`](../README.md) | What Wuji is and is not; the first run, what it needs and touches, calling it from Claude Code or Codex, the path from install to a first landed change, the refusals a newcomer meets, what we measured, what Wuji writes into a repository and how to remove it, using it across many repositories, its limits, how it fits Code Chi, license |
+| [`reference.md`](reference.md) | Every verb, the features in depth, output and exit codes, Wuji beside git, pull requests and CI, where the ideas come from, the layout of the repository |
 | [`../AI_START_HERE.md`](../AI_START_HERE.md) | The reading order for an AI, whether Wuji fits, the same path, safety rules, the agent's rules |
 | [`../llms.txt`](../llms.txt) | The index for machine readers: documents, the same path in short, verbs, exit codes, paths, code map |
 | [`../SECURITY.md`](../SECURITY.md) | What Wuji does to stay safe, what it does not defend against, how to report a vulnerability |

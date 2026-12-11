@@ -8,7 +8,7 @@ Wuji writes version-control history for teams of coding agents, with plain git. 
 
 The short version:
 
-- The repository stays plain git. Wuji runs `git` as a program and keeps no store of its own.
+- The repository stays plain git. Wuji runs `git` as a program, and its state lives in `.git/wuji`.
 - An agent uses seven verbs and never types a git write command.
 - A harness, or a person, uses the other verbs to make folders and to land work.
 - Every verb ends with `next:`, the one step to take (except `--version`, and the guard hook when it allows a move).
@@ -22,7 +22,7 @@ Two words you need. A **zone** is a part of the repository one group of agents o
 |---|---|
 | A coding agent working in a folder Wuji made | "If you are an agent in a request folder", below |
 | Asked "would this help us?", "install this" or "try this" | "Does Wuji fit", then "The path", below |
-| Building a harness or script on top of Wuji | [`README.md`](README.md): "Setting up a repository", "Landing", "Output and exit codes"; and `ccwuji help operator` |
+| Building a harness or script on top of Wuji | [`docs/reference.md`](docs/reference.md): "Setting up a repository", "Landing", "Output and exit codes"; and `ccwuji help operator` |
 | Changing Wuji's own code | "5. Contributing", below, then [`CONTRIBUTING.md`](CONTRIBUTING.md) |
 
 ## Reading order
@@ -52,7 +52,7 @@ This is the path the README gives, tested end to end on macOS with Wuji 0.9.4. A
 
 ### 1. Get it
 
-Wuji needs `git` 2.46 or newer on the path (`git --version`), with the user's name and email set as for any commit (`git config user.name` and `git config user.email` print them). Releases are built for macOS, Linux and Windows, each on arm64 and x86-64. Pick one:
+Wuji needs `git` 2.46 or newer on the path (`git --version`), with the user's name and email set as for any commit (`git config user.name` and `git config user.email` print them). Releases are built for macOS, Linux and Windows, each on arm64 and x86-64; it is tested on macOS. Pick one:
 
 - **macOS and Linux:** `curl -fsSL https://raw.githubusercontent.com/codedaptive/wuji/main/install.sh | sh`. It checks the archive's sha256 against `checksums.txt` and `checksums.txt` against its minisign signature (key `BC4D1E6ABCB5B788`), fetching a pinned minisign if none is installed, and on macOS checks Codedaptive's signature and Gatekeeper. It installs into `~/.ccwuji/bin` and links into `~/.local/bin`. `| CCWUJI_VERSION=v0.9.4 sh` installs that version.
 - **Homebrew:** `brew install codedaptive/codechi/ccwuji`.
@@ -130,7 +130,7 @@ Every refusal says what happened and `next:`; most also name who owns the fix. F
 | `there is no Wuji config at <path>` | 2 | Run `ccwuji init` in this repository |
 | `zone branch zone/<zone> does not exist` | 3 | From `ccwuji folder request`: the zone has no folder yet, so run `ccwuji folder zone <zone> <path> --actor <name>`, then repeat. From `ccwuji folder zone`: the repository has no local branch of the name `--origin` gives; make it (`git branch main origin/main`), then repeat |
 | `<path> is in the way and is not a Wuji folder` | 3 | Something is already at that path: choose another |
-| `<path> is not a Wuji folder: the worktree has no Wuji record` (from 0.9.5; 0.9.4 says `this directory is not in a Wuji folder`) | 3 | The agent verbs run inside a request folder: `cd` there, or ask the zone coordinator for a new request folder |
+| `this directory is not in a Wuji folder` | 3 | The agent verbs run inside a request folder: `cd` there |
 | `this is a zone folder (zone <zone>)` | 3 | The same: run it in a request folder |
 | `refused: <path> (outside the request's paths)` or `refused: <path> (matches <pattern>)` | 3 | A save takes only the request's own paths, and never a file the save rule names, such as `.env`. `ccwuji need <path>` when the request needs the path, or `ccwuji save "<sentence>" --path <path>` to save it as it is; never save a secret without asking the user |
 | `git commit-tree ...: exit code 128: Author identity unknown` | 5 | git does not know who the user is. Ask for their name and email, then `git config --global user.name "<name>"` and `git config --global user.email "<address>"`, then repeat |
@@ -154,9 +154,7 @@ Every refusal says what happened and `next:`; most also name who owns the fix. F
 - **What was tested about kills.** `make accept` kills ccwuji with signal 9 at five points in the middle of a ref move: a join before its move and after it, a land before and after, and a publish between its push and its local move. At each of those five points, running the same command again finished the work exactly once, `git fsck` was clean, and no lock or unfinished operation was left behind. Its report for 0.9.4 (commit `a11382b9`) is PASS. Kills at other points are covered by the operation log's design, not by that test.
 - **It is tested.** In a fresh clone of 0.9.4 on macOS, `make test` runs 3,878 unit tests, and all pass. The Linux and Windows programs are built from the same code; no test run is made on Linux or Windows.
 
-#### Wuji and MOOT: remembering across runs
-
-[MOOT](https://mootx01.ai) keeps what agents learn from one session to the next. The teams that build Wuji run it beside MOOT: an agent files what it learned in a session in MOOT, and Wuji's own records give it facts to file. Every answer's `--json` names its `outcome`, `next` and `owner`, and `ccwuji log` names who moved each branch, when and why, so a conflict met or a refusal understood in one session reaches the next. In 0.9.4 Wuji itself does not call MOOT and needs nothing from it; do not tell the user it does.
+[MOOT](https://mootx01.ai) keeps what agents learn across sessions; Wuji's MOOT-aware mode is built, in the next release. This release does not call MOOT and needs nothing from it; do not tell the user it does.
 
 ### 5. Contributing
 

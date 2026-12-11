@@ -79,6 +79,16 @@ binary; the decision is a pure function in land.
   cannot: a guard installed in a shared folder before ADR 0086, or a core.hooksPath set globally after the
   install. A Relative value is reported the same way, as `relative: Some(value)`. guard_status refuses nothing
   and writes nothing.
+- **guard_uninstall(git) -> GuardRemoved** (ADR 0096, for `ccwuji uninit`, SPEC-cli 09). It reads core.hooksPath's
+  value and scope as guard_status does.
+  - Shared: it deletes nothing and answers `shared: Some(...)` with the hooks of Wuji's it found there.
+  - Otherwise it deletes from the store's hooks dir (gitio hooks_path) each file whose text is exactly one of
+    Wuji's scripts (the current `exec ccwuji guard-hook <name> "$@"` one, or the old `exec mortar` one above), for
+    each of git's hook names. Then it deletes `guard.json`. Any other file is left.
+  - It answers the hooks deleted, sorted, and the chain guard.json recorded, if any. It also answers core.hooksPath
+    when this repository's own config (`local` or `worktree`) sets it, for cli's line. It changes no config.
+  - Repeat-safe: no Wuji hook and no guard.json answers an empty list. A hook or guard.json that cannot be deleted
+    is a failure (exit 5), naming the file, with the files already deleted staying deleted, so a repeat finishes.
 
 ## guard_decide(hook, input lines, refs, op_moves) -> Allow | Refuse {why, owner, next}
 - Pure. The caller (the cli's `ccwuji guard-hook`) reads guard.json into `refs`, WUJI_OP and its open intent's
