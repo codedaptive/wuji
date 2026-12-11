@@ -223,6 +223,7 @@ need::add_needed_tests::a_path_already_needed_answers_none
 need::add_needed_tests::a_work_order_path_not_yet_needed_is_still_added
 need::add_needed_tests::every_other_field_is_unchanged
 need::add_needed_tests::the_first_needed_path_is_added_to_an_empty_list
+need::check_need_paths_tests::check_need_paths_cleans_dedupes_and_refuses_each
 need::encode_need_line_tests::encode_need_line_cases
 need::gaps_tests::gaps_keep_needed_paths_order
 need::gaps_tests::needed_paths_the_work_order_covers_are_no_gaps

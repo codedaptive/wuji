@@ -1,4 +1,4 @@
-//! One clean path need_paths takes from need_waiting's list, or the reason it is refused.
+//! One clean path check_need_paths takes from a need list, or the reason it is refused.
 //! Pure; need_path_tests exercises it.
 
 use crate::plan::{sparse_paths, PlanError};
