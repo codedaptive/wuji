@@ -15,6 +15,8 @@ mod parse_guard_args;
 mod run_guard;
 mod run_guard_install;
 mod run_guard_status;
+mod scope_word;
+mod shared_status_report;
 mod with_chain;
 mod with_path_warning;
 
@@ -41,6 +43,10 @@ mod install_outcome_tests;
 #[cfg(test)]
 mod parse_guard_args_tests;
 #[cfg(test)]
+mod scope_word_tests;
+#[cfg(test)]
+mod shared_status_report_tests;
+#[cfg(test)]
 mod with_chain_tests;
 #[cfg(test)]
 mod with_path_warning_tests;
@@ -59,5 +65,7 @@ pub(crate) use parse_guard_args::parse_guard_args;
 pub(crate) use run_guard::run_guard;
 pub(crate) use run_guard_install::run_guard_install;
 pub(crate) use run_guard_status::run_guard_status;
+pub(crate) use scope_word::scope_word;
+pub(crate) use shared_status_report::shared_status_report;
 pub(crate) use with_chain::with_chain;
 pub(crate) use with_path_warning::with_path_warning;

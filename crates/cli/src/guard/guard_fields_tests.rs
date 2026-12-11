@@ -26,6 +26,8 @@ fn with_a_guard_json_its_three_names_follow_the_hooks() {
         hooks_dir: PathBuf::from("/r/myhooks"),
         reference_transaction: HookState::Wuji,
         pre_push: HookState::Foreign,
+        shared: None,
+        relative: None,
     };
     assert_eq!(
         guard_fields(&state),
@@ -47,6 +49,8 @@ fn without_a_guard_json_the_three_names_are_null() {
         hooks_dir: PathBuf::from("/r/.git/hooks"),
         reference_transaction: HookState::Missing,
         pre_push: HookState::Wuji,
+        shared: None,
+        relative: None,
     };
     assert_eq!(
         guard_fields(&state),
