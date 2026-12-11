@@ -30,7 +30,7 @@ pub enum FolderError {
     /// A zone, partner zone or request name, a sparse path, or an attempt count of 0, the plan refused; for
     /// set_zone_merge, also a merge with no partners or with a request partner; for widen_waiting, also a path not
     /// in the repository at the folder's commit; for set_zone_paths_waiting and narrow_waiting, also a sparse folder
-    /// turned whole in place (its paths gaining "."); for widen_waiting and need_waiting, also "." itself.
+    /// turned whole in place (its paths gaining "."); for widen_waiting and need_waiting, also "." itself; for need_waiting, also an empty list.
     Plan(PlanError),
     /// The folder record at `path` is not one Wuji writes.
     Record { path: PathBuf, error: RecordError },

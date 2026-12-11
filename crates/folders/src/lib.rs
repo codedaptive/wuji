@@ -30,7 +30,7 @@ pub use make::{
     read_zone_merge, rewrite_request_base, set_zone_merge, set_zone_paths_waiting, FolderError, FolderSetup,
 };
 pub use moves::move_folder_with_receipts;
-pub use need::{gaps, need_records, need_waiting, requests_made, NeedLog, NeedRecord};
+pub use need::{gaps, need_records, need_waiting, requests_made, NeedLog, NeedRecord, Needed};
 pub use plan::{FreeDisk, SweepEstimate, SystemFreeDisk, DEFAULT_FLOOR_BYTES};
 pub use presence::{folder_presence, GoneEvidence, Presence};
 pub use record::{FolderKind, FolderRecord, RecordedBase, RequestPartner};

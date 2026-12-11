@@ -12,6 +12,7 @@
 //! root_files: top-level files given as folder paths.
 //! zone_paths: set_zone_paths_waiting replacing a zone folder's sparse paths; set_zone_merge and read_zone_merge.
 //! widen_narrow: temporary cone changes in request, zone and attempt folders.
+//! need_many: need_waiting with several paths: duplicates, a refused path, the empty list, a repeat that still runs sparse_add.
 //! shim_verbs: git shim argument word selection.
 //! every_support: shared remove-every and uninit-check fixtures.
 //! remove_every: ordered teardown and recovery.
@@ -25,6 +26,7 @@ mod presence;
 mod build_output;
 mod repeat;
 mod need;
+mod need_many;
 mod guards;
 mod folders_wait;
 mod move_support;

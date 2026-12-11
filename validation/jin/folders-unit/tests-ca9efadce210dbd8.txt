@@ -234,6 +234,7 @@ need::need_path_tests::a_line_break_is_refused
 need::need_path_tests::a_sparse_paths_refusal_passes_through
 need::need_path_tests::a_trailing_slash_is_removed
 need::need_path_tests::the_whole_tree_is_refused
+need::need_paths_tests::need_paths_cleans_dedupes_and_refuses
 need::need_record_for_tests::need_record_for_cases
 need::parse_need_log_tests::parse_need_log_cases
 need::requests_made_tests::requests_made_counts_distinct_request_branches_made_in_the_zone

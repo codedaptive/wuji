@@ -59,7 +59,7 @@ fn set_zone_paths_replaces_the_paths_clears_needed_sets_the_cone_and_a_repeat_ch
     ];
     for row in rows {
         let (f, path) = zone_folder(row.made);
-        assert_eq!(need_waiting(&f.git, &path, "needed", "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap().needed_paths, ["needed"], "{}", row.case);
+        assert_eq!(need_waiting(&f.git, &path, &["needed".into()], "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap().record.needed_paths, ["needed"], "{}", row.case);
         let expected = FolderRecord {
             kind: FolderKind::Zone, zone: "red".into(), request: None, base: f.head.clone(),
             work_order_paths: paths(row.recorded), needed_paths: vec![], parent: None,
@@ -105,7 +105,7 @@ fn zone_merge_survives_path_changes_and_need_and_can_be_removed() {
     set_zone_merge(&f.git, &path, Some(&merge)).unwrap();
     set_zone_paths_waiting(&f.git, &path, &paths(&["kit/dependency"]), &KillPidProbe, FOLDERS_WAIT).unwrap();
     assert_eq!(read_zone_merge(&dir).unwrap(), Some(merge.clone()));
-    need_waiting(&f.git, &path, "needed", "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap();
+    need_waiting(&f.git, &path, &["needed".into()], "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap();
     assert_eq!(read_zone_merge(&dir).unwrap(), Some(merge.clone()));
     set_zone_merge(&f.git, &path, None).unwrap();
     let without_merge = fs::read(&file).unwrap();

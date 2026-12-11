@@ -172,8 +172,8 @@ fn need_preserves_recorded_partners() {
     let (base, _) = merges(&f);
     let path = f.repo.path.join("request");
     make_request_folder_on_waiting(&setup(&f.git, &path), "z", "r", &["kit/zone".into()], &base, FOLDERS_WAIT).unwrap();
-    let result = need_waiting(&f.git, &path, "needed", "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap();
-    assert_eq!(result.needed_paths, ["needed"]);
+    let result = need_waiting(&f.git, &path, &["needed".into()], "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap();
+    assert_eq!(result.record.needed_paths, ["needed"]);
     assert_eq!(fs::read(path.join("needed/file")).unwrap(), b"needed\n");
     assert_eq!(read_recorded_base(&f.git.git_dir(&path).unwrap()).unwrap(), Some(base));
 }
