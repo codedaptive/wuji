@@ -31,7 +31,7 @@ fn squash_op_records_the_key_kind_reason_and_move() {
             "refs/wuji/request-squash/land/docs",
             None,
             "land-squash-request:refs/wuji/request-squash/land/docs:none:1111111111111111111111111111111111111111:op-1",
-            "squash moves refs/wuji/request-squash/land/docs from nothing to 1111111111111111111111111111111111111111",
+            "request squash moves refs/wuji/request-squash/land/docs from nothing to 1111111111111111111111111111111111111111",
         ),
         (
             "land-squash-request",
@@ -39,7 +39,7 @@ fn squash_op_records_the_key_kind_reason_and_move() {
             Some(oid('a')),
             "land-squash-request:refs/wuji/request-squash/land/docs:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:\
              1111111111111111111111111111111111111111:op-1",
-            "squash moves refs/wuji/request-squash/land/docs from aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa to \
+            "request squash moves refs/wuji/request-squash/land/docs from aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa to \
              1111111111111111111111111111111111111111",
         ),
     ];

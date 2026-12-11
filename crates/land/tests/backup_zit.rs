@@ -118,7 +118,7 @@ const REQ: &str = "refs/heads/req/land/r1";
 const SNAP: &str = "refs/wuji/snap/s1";
 const SQUASH: &str = "refs/wuji/squash/land";
 
-fn four_refs(git: &Git) -> [(&'static str, Oid); 4] {
+fn local_refs(git: &Git) -> [(&'static str, Oid); 4] {
     let refs = [(ZONE, commit(git, "zone a\n")), (REQ, commit(git, "req r1\n")), (SNAP, commit(git, "snap s1\n")),
         (SQUASH, commit(git, "squash land\n"))];
     for (name, oid) in &refs {
@@ -130,7 +130,7 @@ fn four_refs(git: &Git) -> [(&'static str, Oid); 4] {
 #[test]
 fn a_backup_restores_every_ref_into_a_fresh_store() {
     let (work, refs) = work_and_remote();
-    let made = four_refs(&work.git);
+    let made = local_refs(&work.git);
     settle(&work.git);
     let done = backup(&work.git, &refs, ACTOR).unwrap();
     assert_eq!(sorted(done.pushed), names(&[ZONE, REQ, SNAP, SQUASH]));
@@ -149,7 +149,7 @@ fn a_backup_restores_every_ref_into_a_fresh_store() {
 #[test]
 fn a_second_backup_pushes_nothing() {
     let (work, refs) = work_and_remote();
-    four_refs(&work.git);
+    local_refs(&work.git);
     settle(&work.git);
     backup(&work.git, &refs, ACTOR).unwrap();
     let again = backup(&work.git, &refs, ACTOR).unwrap();
@@ -160,7 +160,7 @@ fn a_second_backup_pushes_nothing() {
 #[test]
 fn a_ref_deleted_locally_is_deleted_from_the_backup() {
     let (work, refs) = work_and_remote();
-    let made = four_refs(&work.git);
+    let made = local_refs(&work.git);
     settle(&work.git);
     backup(&work.git, &refs, ACTOR).unwrap();
     delete(&work.git, ZONE, &made[0].1);
@@ -179,7 +179,7 @@ fn a_ref_deleted_locally_is_deleted_from_the_backup() {
 #[test]
 fn restore_lists_a_differing_ref_without_moving_it_and_an_equal_one_as_same() {
     let (work, refs) = work_and_remote();
-    let made = four_refs(&work.git);
+    let made = local_refs(&work.git);
     settle(&work.git);
     backup(&work.git, &refs, ACTOR).unwrap();
 
@@ -201,7 +201,7 @@ fn restore_lists_a_differing_ref_without_moving_it_and_an_equal_one_as_same() {
 }
 
 #[test]
-fn refs_outside_the_four_prefixes_are_never_backed_up() {
+fn refs_outside_the_backed_up_prefixes_are_never_backed_up() {
     let (work, refs) = work_and_remote();
     let zone = commit(&work.git, "zone a\n");
     set(&work.git, ZONE, &zone);
@@ -219,7 +219,7 @@ fn refs_outside_the_four_prefixes_are_never_backed_up() {
 #[test]
 fn a_pushing_backup_logs_an_intent_then_done_and_an_idle_one_logs_nothing() {
     let (work, refs) = work_and_remote();
-    four_refs(&work.git);
+    local_refs(&work.git);
     settle(&work.git);
     let common = work.git.common_dir().unwrap();
     backup(&work.git, &refs, ACTOR).unwrap();
@@ -254,7 +254,7 @@ fn open_backup_intent(git: &Git, refs: &LandRefs, moves: Vec<RefMove>) -> Op {
 #[test]
 fn leftover_intent_with_deleted_ref_absent_closes_done_before_next_push() {
     let (work, refs) = work_and_remote();
-    let made = four_refs(&work.git);
+    let made = local_refs(&work.git);
     settle(&work.git);
     backup(&work.git, &refs, ACTOR).unwrap();
     let name = format!("refs/wuji-backup/{}/heads/zone/a", host());
@@ -300,7 +300,7 @@ fn leftover_intent_with_deleted_ref_absent_closes_done_before_next_push() {
 #[test]
 fn leftover_intent_closes_done_when_the_next_backup_has_nothing_to_push() {
     let (work, refs) = work_and_remote();
-    let made = four_refs(&work.git);
+    let made = local_refs(&work.git);
     settle(&work.git);
     backup(&work.git, &refs, ACTOR).unwrap();
     let op = open_backup_intent(&work.git, &refs, vec![
@@ -335,7 +335,7 @@ fn leftover_intent_closes_done_when_the_next_backup_has_nothing_to_push() {
 #[test]
 fn leftover_intent_with_wrong_remote_value_closes_failed_without_repair_push() {
     let (work, refs) = work_and_remote();
-    let made = four_refs(&work.git);
+    let made = local_refs(&work.git);
     settle(&work.git);
     backup(&work.git, &refs, ACTOR).unwrap();
     let name = format!("refs/wuji-backup/{}/heads/zone/a", host());
@@ -369,7 +369,7 @@ fn leftover_intent_with_wrong_remote_value_closes_failed_without_repair_push() {
 #[test]
 fn recover_leaves_backup_intent_open_until_backup_closes_it_done() {
     let (work, refs) = work_and_remote();
-    let made = four_refs(&work.git);
+    let made = local_refs(&work.git);
     settle(&work.git);
     backup(&work.git, &refs, ACTOR).unwrap();
     let op = open_backup_intent(&work.git, &refs, vec![RefMove {
@@ -478,9 +478,8 @@ fn plan_pushed_lists_sets_in_local_order_then_deletes_in_remote_order() {
     backup(&work.git, &refs, ACTOR).unwrap();
     delete(&work.git, zone_b.0, &zone_b.1);
     delete(&work.git, req_2.0, &req_2.1);
-    four_refs(&work.git);
+    local_refs(&work.git);
     let done = backup(&work.git, &refs, ACTOR).unwrap();
-    // Local order is BACKUP_PREFIXES' (zone, req, snap, squash); the remote lists heads/req before heads/zone.
     assert_eq!(done.pushed, vec![ZONE, REQ, SNAP, SQUASH, req_2.0, zone_b.0]);
     assert!(done.unchanged.is_empty(), "{:?}", done.unchanged);
 }
@@ -516,7 +515,7 @@ fn plan_restore_skips_refs_outside_this_hosts_backup() {
 #[test]
 fn plan_restore_entries_come_in_remote_order() {
     let (work, refs) = work_and_remote();
-    let made = four_refs(&work.git);
+    let made = local_refs(&work.git);
     settle(&work.git);
     backup(&work.git, &refs, ACTOR).unwrap();
     let fresh = store();
