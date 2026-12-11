@@ -78,7 +78,14 @@ fn remembered_fill_survives_folder_move_after_another_conflict_is_resolved() {
     };
     let moved = caller(&r.f.git, || {
         r.f.git.set_index(&r.f.repo.path, &folder_tree).map_err(JoinRunError::Git)?;
-        r.f.git.folder_move(&r.f.repo.path, &folder_tree, &to).map_err(JoinRunError::Git)
+        r.f.git
+            .folder_move_with_receipts(
+                &r.f.repo.path,
+                &folder_tree,
+                &to,
+                &|_: &std::path::Path| false,
+            )
+            .map_err(JoinRunError::Git)
     }).unwrap();
     assert_eq!(moved, gitio::FolderMoveOutcome::Moved);
     assert_eq!(fs::read(r.f.repo.path.join(&r.path)).unwrap(), b"remembered resolution\n");
