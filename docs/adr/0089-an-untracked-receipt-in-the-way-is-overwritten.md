@@ -1,0 +1,28 @@
+# 0089: an untracked receipt in the way is overwritten
+
+- Date: 2026-12-10
+- Decided by: Designer-Wuji, on the orchestrator's recommendation, for a fix Bob marked required through creator,
+  who then confirmed the plan. Bob is away; this ADR is on his next review.
+- Spec changed: SPEC-gitio "An untracked receipt in the way is overwritten" and its question table row;
+  SPEC-gitio-3's folder_move row and Tests; SPEC-folders WO-folders-4 (`receipts`); SPEC-cli 01 (`receipts`).
+
+## Why
+- **An agent was stuck.** Xiu's request folder was cut with paths that leave out `validation/jin`. ccjin still wrote
+  its receipts there. When the zone's tracked receipts for that path moved in, `ccwuji save` exited 5: "Untracked
+  working tree file validation/jin/... would be removed by merge". Every repeat failed the same way until the file
+  was deleted by hand. The feature list promises no state an agent can get stuck in.
+- **The spec made that refusal right until now.** folder_move refuses an untracked file in the way unless it holds
+  `new`'s bytes (ADR 0067). A receipt never does: its tool writes a new one after every run.
+- **A receipt is not work.** The config's `receipts` names files a tool rewrites and proves again after every move.
+  Every merge Wuji makes already settles them to the side it moves onto (ADR 0057, ADR 0064). Overwriting an
+  untracked one in a folder move is the same rule in the one place it was missing. Every other untracked file still
+  refuses, so the rule against losing work stands.
+- **Why not make every folder hold the receipts' paths.** That only shapes folders cut after it ships. The folders
+  that fail today are already cut, and this fixes them too.
+- **Delete, then move.** gitio deletes each matching file and lets git's move write `new`'s version, or leave it out
+  where the folder's paths do not hold it. It needs no new ccvcslib question and works in a partial folder. A
+  refusal on another path leaves the receipts deleted: their tool writes them again on its next run.
+- **gitio knows no patterns.** The caller passes a predicate built from the config, as join's and folders' receipts
+  matchers already are. cli passes it to every folder move. A repository with no `receipts` set sees no change.
+- **When.** In 0.9.5, as a hotfix. Until it ships, deleting the one receipt file in the request folder and repeating
+  the save unblocks it.

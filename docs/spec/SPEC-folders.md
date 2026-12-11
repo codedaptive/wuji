@@ -126,6 +126,11 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   it stands (SPEC-gitio "An untracked file the move would write as it is", ADR 0067), so MoveRefused names only the
   paths still in the way. A save, join or resolve that finishes a pending move goes through over such a file, and
   so do a zone folder's move after a publish and a fill.
+- `receipts`, an eighth argument (ADR 0089): the caller's receipts matcher, as remove_set_aside's is ("Joined"
+  below), passed to gitio's folder_move unchanged. An untracked file in the way whose path it matches is
+  overwritten by `new`'s version (SPEC-gitio "An untracked receipt in the way is overwritten"), so a request
+  folder whose paths leave out the receipts' folder still moves when its tool wrote a receipt there. A fill moves
+  from `base` to `base` and passes one that matches nothing.
 - **The files move inside the op.** With the branch at `old`, the folder-move op is applied by
   oplog's public step form (apply_protected_with_step, no protected refs, no values) with the files-and-index move
   as its step, so `oplog` is held from the intent through the ref move (SPEC-oplog WO-oplog-1, ADR 0055). A held

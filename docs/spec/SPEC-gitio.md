@@ -61,6 +61,26 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   folder_move answers that failure and takes nothing in. A kill after the index step is finished by a repeat of the
   same call: the taken-in entries are then staged and equal to `new`'s, which git keeps, so they do not stop the
   move.
+- **An untracked receipt in the way is overwritten** (ADR 0089). folder_move takes the caller's receipts: a
+  predicate on paths, built from the config's `receipts` (SPEC-cli 01) as join's matcher is (SPEC-join WO-join-1
+  "Receipts"). gitio reads no config and knows no patterns; a caller with none passes one that matches nothing.
+  - A receipt candidate is a path that step 1's reading finds and that meets all of these:
+    - F differs from `old` there;
+    - it is absent from `old` and from I;
+    - `new` holds it;
+    - F's entry there differs from `new`'s (an equal one is a take-in candidate above);
+    - the predicate matches it.
+  - When q62 refuses and there is any receipt candidate, gitio deletes each such file from the folder before
+    step 3. Only a file is deleted: a folder at that path is left, and stays in the way. Step 3 then runs even
+    with no take-in candidate, with I itself as the index. Its q62 writes `new`'s version where the folder's
+    paths hold the path, and leaves it out where they do not.
+  - A receipt is its tool's output, rewritten after every move, so it is not work. It is overwritten as an
+    ignored file is, and receipts already settle to the side a merge moves onto.
+  - What stays in the way as before: a file the predicate does not match, and a tracked receipt path with a
+    local edit.
+  - On a refusal, gitio sets the index back as above. The deleted receipts stay deleted, since their tool writes
+    them again on its next run. That deletion is the one change a refused move leaves.
+  - A kill after a deletion is finished by a repeat, which no longer finds that path in the way.
 - **What a refusal names** (ADR 0067). q62's refusal names the path git stopped at and every other path the move
   changes that differs locally, in the index or in the files (its contract). git's two-tree merge keeps a path
   whose index entry already equals `new`'s, and its file as it stands, so that path never stops a move: every
@@ -288,7 +308,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 | worktree_add, worktree_fill, worktree_remove | 64 `make_empty_working_copy`, 65 `fill_working_copy`, 67 `remove_working_copy` |
 | index_tree, tree_with_paths_answered | 58 `index_as_tree`, 59 `tree_with_paths` |
 | snapshot_tree_excluding | 57 `files_as_tree` |
-| set_index, folder_move, write_blob_paths | 61 `set_index`, 62 `move_working_copy`, 63 `write_paths_from`, each after 59 `tree_with_paths` with no paths (the peel, above); folder_move, when q62 refuses, also 58 `index_as_tree`, 8 `working_copy_root`, 57 `files_as_tree`, 2 `changed_between` and 46 `tree_entry` (the candidates, and the paths a refusal leaves out); with candidates, 59 and 61, then 62 again, and 61 once more when it refuses (ADR 0067) |
+| set_index, folder_move, write_blob_paths | 61 `set_index`, 62 `move_working_copy`, 63 `write_paths_from`, each after 59 `tree_with_paths` with no paths (the peel, above); folder_move, when q62 refuses, also 58 `index_as_tree`, 8 `working_copy_root`, 57 `files_as_tree`, 2 `changed_between` and 46 `tree_entry` (the candidates, and the paths a refusal leaves out); with candidates, 59 and 61, then 62 again, and 61 once more when it refuses (ADR 0067); a receipt candidate's file is deleted by gitio itself, with no question, before that 61 (ADR 0089) |
 | replay, replay_available | 56 `replay_onto`, `can_replay` |
 | trailers, with_trailers | 48 `message_trailers`, 60 `message_with_trailers` |
 | hooks_path, hooks_path_configured | 47 `hooks_folder` (its `folder`, its `configured`) |

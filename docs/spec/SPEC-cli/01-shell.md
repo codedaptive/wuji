@@ -56,7 +56,11 @@
   `--save-refuse-none` empties it (refused with `--save-refuse`, exit 2, naming both, as `--require-none` is).
 - `receipts` (ADR 0057) names files a tool rewrites and proves again after every move, such as check receipts:
   path patterns read as `save_refuse`'s are. A conflict on a path they match settles to the onto side in every
-  merge Wuji makes (SPEC-join WO-join-1 "Receipts"). Unset, or set empty, no path settles. `--receipts <pattern>`
+  merge Wuji makes (SPEC-join WO-join-1 "Receipts"). Every folder move a verb makes passes the same matcher, so an
+  untracked file in the way on a path they match is overwritten by the incoming version (SPEC-gitio "An untracked
+  receipt in the way is overwritten", ADR 0089). That covers save, join, resolve, release, keep, restore, the
+  zone folder's move and the integration folder's move, each through folders move_folder or gitio folder_move.
+  Unset, or set empty, no path settles and no untracked file is overwritten. `--receipts <pattern>`
   (repeatable, in order) sets it; a repeat of init without it leaves the list as it is. `--receipts-none` empties
   it (refused with `--receipts`, exit 2, naming both, as `--save-refuse-none` is). The key is written only when
   set, and an absent key reads as unset.
