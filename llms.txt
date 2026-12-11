@@ -121,7 +121,11 @@ to a first landed change.
    one session to the next. The teams that build Wuji run it beside MOOT, and
    Wuji's records (each answer's --json outcome, next and owner; ccwuji log's
    who, when and why) are what an agent files there. In 0.9.4 Wuji itself
-   does not call MOOT and needs nothing from it. README.md, "Wuji and MOOT".
+   does not call MOOT and needs nothing from it. From 0.9.5, MOOT-aware mode
+   (ccwuji init --moot, or CCWUJI_MOOT=1 for one run; off by default) starts
+   mootx01 query write_journal with one record for each conflict, pause,
+   resolve, collision, recovery, undo and refusal, never waiting for it; the
+   answer is unchanged. README.md, "Wuji and MOOT".
 5. Contributing: needs Rust 1.95 or newer with Cargo, git 2.46 or newer,
    make, and network access for the first build (it fetches ccvcslib).
    git clone https://github.com/codedaptive/wuji.git; cd wuji;
@@ -167,7 +171,7 @@ zone replay that after-publish paused there; the other agent verbs are refused.
 
 Set-up and folder verbs, run by a harness or a person, with `--actor <name>`:
 
-- `ccwuji init --origin <branch> --integration <branch> --remote <name> [--zone <zone>=[<path>[,<path>...]]]...` `--zone <zone>=` with nothing after `=` gives the zone no paths; `.` is the whole tree (`--zone app=.`). `--cap-bytes <n>` is the largest new file a save takes (5,242,880 unless set). Repeatable `--formatter <word>` needs `--formatter-timeout <seconds>`. `--save-refuse <pattern>...` replaces the files a save refuses; `--save-refuse-none` empties the list. `--receipts <pattern>...` names receipt files (`'validation/jin/**'`); a conflict on one settles to the side the work moves onto.
+- `ccwuji init --origin <branch> --integration <branch> --remote <name> [--zone <zone>=[<path>[,<path>...]]]...` `--zone <zone>=` with nothing after `=` gives the zone no paths; `.` is the whole tree (`--zone app=.`). `--cap-bytes <n>` is the largest new file a save takes (5,242,880 unless set). Repeatable `--formatter <word>` needs `--formatter-timeout <seconds>`. `--save-refuse <pattern>...` replaces the files a save refuses; `--save-refuse-none` empties the list. `--receipts <pattern>...` names receipt files (`'validation/jin/**'`); a conflict on one settles to the side the work moves onto. From 0.9.5, `--moot` writes `moot: true` and `--moot-off` writes `moot: false` (both together: exit 2; neither on a repeat leaves the key).
 - `ccwuji guard install [--chain <hooks folder>]`, `ccwuji guard status`: with `--chain`, the guard runs the repository's own hooks from that folder after it allows a move
 - `ccwuji folder zone <zone> <path> [--start <commit>]`
 - `ccwuji folder refresh <zone folder path>`: set a zone folder's paths to the config's zone paths and bring it to the zone tip; refused on a request or attempt folder (next `ccwuji join`)

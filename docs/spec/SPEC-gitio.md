@@ -467,11 +467,17 @@ Their git commands and runner rules now say how ccvcslib answers, and gitio no l
   names: `user.signingKey`, `gpg.format` (`openpgp`, `ssh` or `x509`) and the program for that format
   (`gpg.program`, `gpg.ssh.program`, `gpg.x509.program`). With `commit.gpgSign` unset or false, nothing is signed,
   as now. That covers every commit: saves, snapshots, replays, resolved commits, absorb's, partner and landing
-  merges, squashes, commit-files and the hotfix's. gitio reads none of these keys: git applies them itself, as it
-  does for `git commit`.
+  merges, squashes, commit-files and the hotfix's. gitio reads none of these keys: ccvcslib reads the one it
+  needs, and git applies the rest.
 - **How: ccvcslib's signing forms.** Today q54 runs `commit-tree --no-gpg-sign` and q74 runs `git -c
-  commit.gpgsign=false commit`, so nothing is signed whatever the config says. gitio asks a form of each that
-  leaves both out, so git signs as configured. The signer runs with stdin null and no terminal, reaching the user's
+  commit.gpgsign=false commit`, so nothing is signed whatever the config says. The two git commands differ:
+  - `git commit` applies `commit.gpgSign` itself, so q74's signing form leaves out `-c commit.gpgsign=false`.
+  - `git commit-tree` ignores `commit.gpgSign` (git 2.56.0 writes an unsigned commit with it true, and calls no
+    signer). So q54's signing form reads `commit.gpgSign` as git reads it for that repository, as a boolean, and
+    passes `-S` exactly when it is true, else `--no-gpg-sign` as now. A bare `-S` signs with `user.signingKey`,
+    or the committer's identity when it is unset, and with `gpg.format` and its program, as `git commit` does
+    (checked on git 2.56.0 with an ssh key: `git verify-commit` accepts it). A value git cannot read as a boolean
+    is an error, and nothing is committed. The signer runs with stdin null and no terminal, reaching the user's
   agent (gpg-agent, ssh-agent) through the environment it inherits. A key that needs a passphrase no agent holds
   fails rather than waits, and a signer that never returns is stopped at the call's time limit.
 - **A signing that fails** is a typed answer, `SigningFailed { output }`, the signer's stderr as git gives it.

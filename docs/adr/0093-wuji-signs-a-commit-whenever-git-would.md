@@ -25,3 +25,9 @@
   is asked directly by the orchestrator. Then gitio, then cli's answer. The verbs need no change: they already call
   commit_tree and commit_with_hooks. It cannot ship in 0.9.5, which carries only the receipts fix; it is planned
   for the first release after ccvcslib's. Until then the README keeps saying Wuji's commits are unsigned.
+- **Corrected the same day (spec review).** The first text said git applies `commit.gpgSign` to `commit-tree` and
+  `commit` alike. It does not: git 2.56.0's `commit-tree` ignores it and writes an unsigned commit. Only `git
+  commit` signs by the setting. So ccvcslib's commit-tree form reads `commit.gpgSign` itself and passes `-S` when it
+  is true. A bare `-S` takes `user.signingKey` and `gpg.format` as `git commit` does; the designer checked that with an
+  ssh key in a throwaway repository. gitio still reads no key, and the outcome is the same: a commit is signed
+  exactly when `git commit` would sign it.

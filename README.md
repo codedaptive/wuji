@@ -422,6 +422,13 @@ Every answer's `--json` names its `outcome`, `next` and `owner`, and `ccwuji log
 when and why, so a conflict met or a refusal understood in one session reaches the next. In 0.9.4 Wuji itself does
 not call MOOT and needs nothing from it.
 
+From 0.9.5, a MOOT-aware mode hands MOOT the events whose trend shows where a team's work keeps running into
+trouble: conflicts, paused replays, resolves, collisions, recoveries after a kill, undos and refusals. It is off
+unless asked: `ccwuji init --moot` turns it on for a repository (`--moot-off` turns it off), and `CCWUJI_MOOT=1` or
+`0` overrides that for one run. For each such answer Wuji starts `mootx01 query write_journal` with one JSON record,
+when `mootx01` is on the path, and never waits for it: the answer, its exit code and its `--json` are the same
+bytes with the mode on or off, and with no `mootx01` nothing is started.
+
 ### 5. Contributing
 
 Build and test Wuji from a fresh clone. You need a Rust toolchain with Cargo (Rust 1.95 or newer), git 2.46 or
@@ -770,7 +777,7 @@ For the harness or person that runs the team. Every one takes `--actor <name>`.
 
 | Verb | What it does |
 |---|---|
-| `ccwuji init --origin <branch> --integration <branch> --remote <name> [--zone <zone>=[<path>[,<path>...]]]...` | Writes the config and nothing else: it makes no branch and contacts no remote. `--zone <zone>=` with nothing after `=` gives the zone no paths (its folder holds the top-level files only); `.` is the whole tree (`--zone app=.`). `--root-file`, `--build-dir`, `--floor-bytes` and `--replace` set the rest. `--cap-bytes <n>` sets the largest new file a save takes (5,242,880 bytes unless set); a larger one is named and left unsaved. Repeatable `--formatter <word>` gives the formatter's command one word at a time, and needs `--formatter-timeout <seconds>`. Repeatable `--save-refuse <pattern>` replaces the list of files a save refuses, and `--save-refuse-none` empties it. The evidence rule comes from repeatable `--require-land <item>`, `--require-publish <item>` and `--require-hotfix <item>`, or `--require-none`; an item is one name or names joined by `|`, and holds when any one of them is recorded. Repeatable `--receipts <pattern>` names the receipt files a tool rewrites after every run (`--receipts 'validation/jin/**'` for ccjin's); a conflict on one settles to the side the work moves onto. `--receipts-none` empties the list |
+| `ccwuji init --origin <branch> --integration <branch> --remote <name> [--zone <zone>=[<path>[,<path>...]]]...` | Writes the config and nothing else: it makes no branch and contacts no remote. `--zone <zone>=` with nothing after `=` gives the zone no paths (its folder holds the top-level files only); `.` is the whole tree (`--zone app=.`). `--root-file`, `--build-dir`, `--floor-bytes` and `--replace` set the rest. `--cap-bytes <n>` sets the largest new file a save takes (5,242,880 bytes unless set); a larger one is named and left unsaved. Repeatable `--formatter <word>` gives the formatter's command one word at a time, and needs `--formatter-timeout <seconds>`. Repeatable `--save-refuse <pattern>` replaces the list of files a save refuses, and `--save-refuse-none` empties it. The evidence rule comes from repeatable `--require-land <item>`, `--require-publish <item>` and `--require-hotfix <item>`, or `--require-none`; an item is one name or names joined by `|`, and holds when any one of them is recorded. Repeatable `--receipts <pattern>` names the receipt files a tool rewrites after every run (`--receipts 'validation/jin/**'` for ccjin's); a conflict on one settles to the side the work moves onto. `--receipts-none` empties the list. From 0.9.5, `--moot` writes `moot: true` (the [MOOT-aware mode](#wuji-and-moot-remembering-across-runs)) and `--moot-off` writes `moot: false`; given together they are refused, exit 2, and a repeat with neither leaves the key as it was |
 | `ccwuji guard install [--chain <hooks folder>]`, `ccwuji guard status` | Adds the guard's two git hooks; says whether the guard is in place. With `--chain`, the guard runs the repository's own hooks from that folder after it allows a move, so a repository with hooks of its own keeps them |
 | `ccwuji folder zone <zone> <path> [--start <commit>]` | Makes or refills a zone's folder |
 | `ccwuji folder refresh <zone folder path> [--with <zone>]...` | Brings a zone folder to the zone branch's tip, so a zone's tests can run between publishes. With `--with`, puts it on a merge of the zone with each named partner zone for one run; a plain refresh brings it back |
@@ -868,7 +875,7 @@ plain git repository.
 ## Part of Code Chi, works with MOOT
 
 Wuji is one of the [Code Chi](https://code-chi.ai) tools for teams of coding agents. Each installs and runs without
-the others. Code Chi Dan is the one that puts them together: on a Dan team, every change goes through four of them. Wuji works beside [MOOT](https://mootx01.ai), the memory layer for coding agents: MOOT keeps what your agents learn from one session to the next. A MOOT-aware mode, in which Wuji files its collisions, conflicts and recoveries in MOOT so a team can see its trends, is coming.
+the others. Code Chi Dan is the one that puts them together: on a Dan team, every change goes through four of them. Wuji works beside [MOOT](https://mootx01.ai), the memory layer for coding agents: MOOT keeps what your agents learn from one session to the next. From 0.9.5, a MOOT-aware mode (`ccwuji init --moot`) files Wuji's collisions, conflicts and recoveries in MOOT so a team can see its trends.
 
 | Tool | Program | Its job |
 |---|---|---|
