@@ -48,7 +48,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   time limits, the clearing of inherited git variables, and the cap of min(CPUs, 8) git processes per user (its
   section 6).
 - **The four that waited ask v0.4.1** (ADR 0009), which answers them as gitio's own runs did. `set_index` (q61)
-  sets the index whatever the folder's files hold. `folder_move` (q62) refreshes, then checks with a dry run with
+  sets the index whatever the folder's files hold. `folder_move_with_receipts` (q62) refreshes, then checks with a dry run with
   sparse checkout off, then moves, so an untracked file in the way is refused in a partial folder too.
   `tree_with_paths_answered` (q59) and `write_blob_paths` (q63) take a path starting with `-`.
 - **An untracked file the move would write as it is, is not in the way** (ADR 0067). Such a file is untracked
@@ -69,11 +69,11 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
      kept, nothing written over, the index at `new` with staged work on paths the move does not touch kept.
      Refused: gitio sets the index back to I and answers that refusal, less the paths below, nothing changed.
   On an unmerged index q62 fails before any refusal (git's read-tree asks for the index to be resolved first), so
-  folder_move answers that failure and takes nothing in. A kill after the index step is finished by a repeat of the
+  folder_move_with_receipts answers that failure and takes nothing in. A kill after the index step is finished by a repeat of the
   same call: the taken-in entries are then staged and equal to `new`'s, which git keeps, so they do not stop the
   move.
 - **An untracked receipt in the way is overwritten** (ADR 0089). folder_move_with_receipts takes the caller's
-  receipts (folder_move is it with none): a predicate on paths, built from the config's `receipts` (SPEC-cli 01) as join's matcher is (SPEC-join WO-join-1
+  receipts: a predicate on paths, built from the config's `receipts` (SPEC-cli 01) as join's matcher is (SPEC-join WO-join-1
   "Receipts"). gitio reads no config and knows no patterns; a caller with none passes one that matches nothing.
   - A receipt candidate is a path that step 1's reading finds and that meets all of these:
     - F differs from `old` there;
@@ -206,7 +206,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
     the team's config, and one starting with `-` is a Git failure naming it.
   - `update_refs` (q52) refuses, before git runs, a delete that expects the ref absent (a move that changes
     nothing) as a Git failure. Undo and restore leave such a move out.
-  - `set_index` (q61), `folder_move` (q62), `write_blob_paths` (q63) and `commit_with_hooks` (q74) take any id
+  - `set_index` (q61), `folder_move_with_receipts` (q62), `write_blob_paths` (q63) and `commit_with_hooks` (q74) take any id
     git's read-tree takes: a commit, an annotated tag or a tree. Those four questions refuse an id that is not a
     tree's, so gitio first peels the id to its tree with q59 (the id as base and from, no paths), then asks. An id
     that names no object, or a blob's, is a Git failure (ADR 0013).
@@ -342,7 +342,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 | head | 35 `checked_out` |
 | update_refs | 52 `move_refs` |
 | merge_tree | 55 `merge_trees` |
-| commit_tree | 54 `commit_tree` |
+| commit_tree | 90 `commit_tree_signed_if_configured` (v0.7.3; 54 `commit_tree` before it, ADR 0093) |
 | object_bytes | 14 `stored_contents` |
 | write_blob, tree_of_files | 76 `write_blob`, 77 `tree_of_entries` |
 | tree_with_blobs | 46 `tree_entry`, 77 `tree_of_entries`, 59 `tree_with_paths` |
@@ -362,7 +362,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 | worktree_add, worktree_fill, worktree_remove | 64 `make_empty_working_copy`, 65 `fill_working_copy`, 67 `remove_working_copy` |
 | index_tree, tree_with_paths_answered | 58 `index_as_tree`, 59 `tree_with_paths` |
 | snapshot_tree_excluding | 57 `files_as_tree` |
-| set_index, folder_move, write_blob_paths | 61 `set_index`, 62 `move_working_copy`, 63 `write_paths_from`, each after 59 `tree_with_paths` with no paths (the peel, above); folder_move, when q62 refuses, also 58 `index_as_tree`, 8 `working_copy_root`, 57 `files_as_tree`, 2 `changed_between` and 46 `tree_entry` (the candidates, and the paths a refusal leaves out); with candidates, 59 and 61, then 62 again, and 61 once more when it refuses (ADR 0067); a receipt candidate's file is deleted by gitio itself, with no question, before that 61 (ADR 0089) |
+| set_index, folder_move_with_receipts, write_blob_paths | 61 `set_index`, 62 `move_working_copy`, 63 `write_paths_from`, each after 59 `tree_with_paths` with no paths (the peel, above); folder_move_with_receipts, when q62 refuses, also 58 `index_as_tree`, 8 `working_copy_root`, 57 `files_as_tree`, 2 `changed_between` and 46 `tree_entry` (the candidates, and the paths a refusal leaves out); with candidates, 59 and 61, then 62 again, and 61 once more when it refuses (ADR 0067); a receipt candidate's file is deleted by gitio itself, with no question, before that 61 (ADR 0089) |
 | replay, replay_available | 56 `replay_onto`, `can_replay` |
 | trailers, with_trailers | 48 `message_trailers`, 60 `message_with_trailers` |
 | hooks_path, hooks_path_configured | 47 `hooks_folder` (its `folder`, its `configured`) |
@@ -373,7 +373,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 | maintenance | 70 `pack_store` |
 | version | 71 `system_version` |
 | folders' attach_head | 53 `put_on_branch` |
-| commit_with_hooks | 74 `commit_with_hooks`, after 59 `tree_with_paths` with no paths (the peel, above) |
+| commit_with_hooks | 91 `commit_with_hooks_signed_if_configured` (v0.7.3; 74 `commit_with_hooks` before it, ADR 0093), after 59 `tree_with_paths` with no paths (the peel, above) |
 
 - **A whole folder** (ADR 0054; SPEC-folders WO-folders-1, "`.` is the whole tree"). `is_sparse(folder) -> bool`
   asks q79. `sparse_off(folder)` asks a question Wuji asks ccvcslib for. It makes a working copy whole, as
@@ -538,9 +538,9 @@ Their git commands and runner rules now say how ccvcslib answers, and gitio no l
   Nothing is committed, and the caller moves nothing. cli answers it as SPEC-cli 01 "A commit that could not be
   signed" says.
   - Where it sits (ADR 0093, as gitio planned it): commit_tree and commit_with_hooks keep their return types, and
-    `GitError` gains no field, as for a git killed by a signal (ADR 0081). ccvcslib's signing failure becomes a
-    `GitError` with `args` and `code` as its other failures give them, and stderr `could not sign the commit`, then
-    `: <output>` when the output is not empty.
+    `GitError` gains no field, as for a git killed by a signal (ADR 0081). ccvcslib's signing failure is an answer,
+    not a failed git, so it becomes a `GitError` with no args and no code (as built), and stderr `could not sign the
+    commit`, then `: <output>` when the output is not empty.
   - gitio exports `SigningFailed { output: String }`. `GitError::signing_failed(&self) -> Option<SigningFailed>`
     is Some exactly when stderr is that bare text or starts with `could not sign the commit: `, with `output` the
     rest. It reads only stderr and runs no git. cli asks it, as it asks `is_unavailable()`, and never reads the

@@ -48,3 +48,5 @@
   `move_folder`, and the spec names `move_folder_with_receipts` wherever a folder moves (SPEC-folders, SPEC-join,
   SPEC-land 03, SPEC-cli 02 to 06). A caller with no receipts passes a matcher that matches nothing. gitio's plain
   `folder_move` stays until nothing outside gitio calls it (SPEC-gitio-3).
+- **The plain gitio form goes too (2026-12-11).** Nothing outside gitio called `folder_move` any more, so gitio
+  removed it, and the spec names only `folder_move_with_receipts` (SPEC-gitio, SPEC-gitio-3, SPEC-join).

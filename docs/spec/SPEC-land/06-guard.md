@@ -58,8 +58,8 @@ binary; the decision is a pure function in land.
   from a config outside this repository's own, names a folder every repository using that config shares: the
   guard's hooks there would run in all of them, and in each one with no guard.json they fail closed, so git refuses
   every ref update there, `git init` included. So the check also reads where the value is set (gitio
-  `hooks_path_setting`, SPEC-gitio): set in the system or the global config, or in any scope but the repository's
-  own (`local`) and its worktree config (`worktree`), it is refused before anything is written, guard.json
+  `hooks_path_setting`, SPEC-gitio): set in the system or the global config (not the repository's own, `local`, nor
+  its worktree config, `worktree`), it is refused before anything is written, guard.json
   included, naming the value, the scope and the file git names for it. Unset, or set in `local` or `worktree`,
   passes on to the install as before. The form check runs first, so a relative or empty value is refused as
   Relative whatever its scope. The decision is on the value git uses, the last one it reads: a value set in the
@@ -170,8 +170,8 @@ move runs that file.
 Shared hooks folder (ADR 0086). Each test gives the git it starts a temporary global config with
 `GIT_CONFIG_GLOBAL=<file>` (and a system one with `GIT_CONFIG_SYSTEM=<file>` and `GIT_CONFIG_NOSYSTEM` unset), so the
 user's own config is never read or written. ZUT (land): the decision over value and scope as data: unset passes; an
-absolute, `~` and `%(prefix)/` value passes in `local` and `worktree` and is Shared in `system`, `global` and
-`command`; a relative or empty value is Relative in every scope. ZIT (land guard_zit): check_hooks_path on a
+absolute, `~` and `%(prefix)/` value passes in `local` and `worktree` and is Shared in `system` and `global`
+(gitio's ConfigScope has no other); a relative or empty value is Relative in every scope. ZIT (land guard_zit): check_hooks_path on a
 throwaway repository with an absolute core.hooksPath in a temporary global config is Shared naming `global`, the
 file and the folder, and nothing is written in that folder or the repository's hooks dir; the same value set in the
 repository's own config passes. ZIT (gitio): `hooks_path_setting` answers None unset, and the value, scope and

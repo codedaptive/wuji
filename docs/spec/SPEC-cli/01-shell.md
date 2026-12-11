@@ -210,7 +210,12 @@
   that step. The first line is `the commit could not be signed: commit.gpgSign is on in this repository's git
   config`, then one `output: <line>` per line the signer wrote. The owner is `whoever holds the signing key`.
   The next is `make the signing key available to git without a prompt (unlock it in gpg-agent or ssh-agent), then
-  repeat`. A repeat is safe, as every verb's is. JSON adds `output`.
+  run ccwuji <verb> again`, naming the verb as the hook refusal's next does. A repeat is safe, as every verb's is.
+  JSON adds `output`, the signer's text, as the hook refusal has it.
+  - What a step before the signing moved (save's snapshot, a pending folder move finished) keeps its line first,
+    then the signing lines, as a hook refusal after them is answered.
+  - No commit of that step is referenced: no ref moves to it. A replay that signed some commits before one failed
+    leaves those in the store, unreferenced, and git's gc takes them. cli prints no line for them.
 - One exception: `ccwuji guard-hook` allows silently (exit 0, nothing on stdout or stderr, also with `--json`);
   it prints only a refusal or a failure.
 

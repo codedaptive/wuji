@@ -39,3 +39,6 @@
   (`GitError::signing_failed()`), not added as a field or an outcome variant. A new field would change about 100
   files across six crates, and gitio's squash could no longer land alone. Reading it from the error is what ADR 0081
   chose for a killed git.
+- **As built on v0.7.3 (2026-12-11).** gitio asks question 90 `commit_tree_signed_if_configured` and 91
+  `commit_with_hooks_signed_if_configured`. ccvcslib gives a failed signing as an answer, `SigningFailed { output }`,
+  not as a failed git, so its GitError has no args and no code, only the stderr signing_failed reads.

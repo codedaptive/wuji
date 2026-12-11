@@ -456,7 +456,7 @@ ZIT (join zone, WO-join-5): a path resolved once is filled with its remembered b
 meets the same three blobs, and that join answers clean; a path added on both sides, and one whose resolution deleted
 it, stay conflicted on the repeat; absorb's rewrite and replay_mapped fill nothing from the store; a replay that fills
 one path and pauses on another, once resolved, leaves a folder moved from folder_tree to the new tip (gitio
-folder_move) holding the remembered blob, with nothing left to save there. ADR 0077: a resolve's op carries
+folder_move_with_receipts) holding the remembered blob, with nothing left to save there. ADR 0077: a resolve's op carries
 `resolution <key>` values for the keys it wrote, and join's put-back call on them leaves the store as before that
 resolve, so the next replay of the same conflict stays conflicted; a key a later resolve rewrote is left and named;
 a second call changes nothing. ADR 0078: a join paused twice, each round resolved, ends with a final op naming both
