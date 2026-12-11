@@ -12,7 +12,7 @@
 //! join rebase, a partner one included, the base before that rebase. An op that recorded no base, and a folder keep,
 //! leave the record as it is, except a joined partner request's, which joined_zone_base reads from its moves.
 //! Shell API: run_absorb, run_join, run_resolve, run_save, run_undo, undo's folder_step and run_folder_release call it.
-//! It passes the op's recorded folder_tree as move_folder_with_receipts' index_tree, None for a plain join's rebase,
+//! It passes the op's recorded folder_tree as move_folder_with_config's index_tree, None for a plain join's rebase,
 //! for a joined partner request, for an undo's move and for a folder keep's, and the config's receipts: an untracked
 //! receipt in the way is overwritten, anything else refuses. A refused move with a folder_tree goes through
 //! index_back_to_old_tip; one with none leaves the index as git's refusal left it, the agent's staging kept.
@@ -53,7 +53,7 @@
 //! crates/cli/tests/folder_runs/keep_pending_tests.rs covers a ccwuji folder keep killed before its request folder's
 //! move, finished first by the next save, join, absorb, undo, resolve or folder release.
 
-use folders::{move_folder_with_receipts, FolderError};
+use folders::FolderError;
 use gitio::IndexTreeError;
 use snapshot::{snapshot_folder, SnapshotError};
 
@@ -61,7 +61,7 @@ use super::{
     follow_index, index_back_to_old_tip, move_refusal_report, moved_before, read_pending_move, rewrite_record_to,
     MoveCause, PendingMove, RequestRun,
 };
-use crate::config::with_receipts;
+use crate::folder::move_folder_with_config;
 use crate::report::{failure_report, Report};
 
 /// Undo's verb: its reports name no ref the snapshot moved, so its refused move carries no moved line.
@@ -71,9 +71,9 @@ const UNDO: &str = "undo";
 /// new tip's tree (moved_already) give the move and false with no snapshot and no move; otherwise snapshot the folder's
 /// work, then move the folder from the move's old tip to its new one, saved true from that snapshot, with the op's
 /// folder_tree as the index tree (None for a plain join's rebase, a joined partner request, an undo's move and a folder
-/// keep's) and the config's receipts (with_receipts). Gives the move and whether its snapshot moved the snapshot ref;
-/// (None, false) when no move is pending. An absorb's move, or an undo's of one, is follow_index instead, giving the
-/// move and false.
+/// keep's) and the config's receipts (move_folder_with_config). Gives the move and whether its snapshot moved the
+/// snapshot ref; (None, false) when no move is pending. An absorb's move, or an undo's of one, is follow_index instead,
+/// giving the move and false.
 /// The rewrite is rewrite_record_to with read_pending_move's base, none when the op recorded none or is a folder
 /// keep; a recorded base that cannot be read, or a failed rewrite, is its failure_report (a NotAFolder:
 /// rewrite_refusal's refusal) for `verb` naming the folder, with no moved line.
@@ -101,18 +101,15 @@ pub fn finish_pending_move(
     }
     let (excludes, cap) = (&run.settings.excludes, run.settings.cap_bytes);
     let taken = snapshot_folder(&run.folder.toplevel, &run.target, excludes, cap).map_err(on_snapshot_error)?;
-    with_receipts(run.config, |receipts| {
-        move_folder_with_receipts(
-            &run.git,
-            &run.folder.toplevel,
-            &pending.old,
-            &pending.new,
-            true,
-            &run.target.actor,
-            pending.folder_tree.as_ref(),
-            receipts.0,
-        )
-    })
+    move_folder_with_config(
+        &run.git,
+        run.config,
+        &run.folder.toplevel,
+        &pending.old,
+        &pending.new,
+        pending.folder_tree.as_ref(),
+        &run.target.actor,
+    )
     .map_err(|error| {
         let moved = moved_before(false, taken.written && verb != UNDO, &run.request_ref);
         let report = Report { verb: verb.to_string(), ..move_refusal_report(&error, Vec::new(), moved.as_deref()) };

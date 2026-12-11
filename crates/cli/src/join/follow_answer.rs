@@ -17,11 +17,11 @@
 //! partner_join_tests.rs (zone_folder_follows_partner_zone_joined) covers it brought along by a joined partner request,
 //! and partner_join_request_move_refused_* brought along, or named not moved, when the request folder's move is refused.
 
-use folders::{move_folder_with_receipts, RecordedBase};
+use folders::RecordedBase;
 use gitio::Oid;
 
 use super::{move_refusal_report, partners_conflicted_report, read_pending_move, rewrite_record_to, RequestRun};
-use crate::config::with_receipts;
+use crate::folder::move_folder_with_config;
 use crate::report::Report;
 use crate::request_base::recorded_base_of;
 use crate::zone_folder_move::{follow_zone_folder, followed_folder_note, FollowedFolder};
@@ -87,7 +87,7 @@ pub(super) fn follow_answer(
 
 /// Rewrites the folder record to `base` when there is one (rewrite_record_to, its failure report after `done`, what
 /// join's op moved; a NotAFolder is a refusal), then moves the folder from `from` to `to` with the config's receipts
-/// (move_folder_with_receipts: a receipt in the way is overwritten); a refused move is move_refusal_report with `done`.
+/// (move_folder_with_config: a receipt in the way is overwritten); a refused move is move_refusal_report with `done`.
 fn rewrite_then_move(
     run: &RequestRun,
     base: Result<Option<RecordedBase>, String>,
@@ -97,10 +97,8 @@ fn rewrite_then_move(
 ) -> Result<(), Report> {
     rewrite_record_to(run, VERB, base, Some(&done), moved)?;
     let (git, folder, actor) = (&run.git, &run.folder.toplevel, &run.target.actor);
-    with_receipts(run.config, |receipts| {
-        move_folder_with_receipts(git, folder, from, to, true, actor, None, receipts.0)
-    })
-    .map_err(|error| move_refusal_report(&error, vec![done], moved))
+    move_folder_with_config(git, run.config, folder, from, to, None, actor)
+        .map_err(|error| move_refusal_report(&error, vec![done], moved))
 }
 
 /// `report` with followed_folder_note's line for the zone folder `followed` names (SPEC-cli 06). When the note also
