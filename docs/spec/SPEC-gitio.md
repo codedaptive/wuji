@@ -128,6 +128,17 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   empty and `stderr` ends with `git <args joined by one space> was stopped by signal <n>` (`<n>` one or more ASCII
   digits), as the whole of it or after `<message>; `. It reads only those fields and runs no git. On Windows it is
   false, since no signal is set there.
+- **A failed git names the folder it ran in** (ADR 0098). ccvcslib runs git with the folder as its working
+  directory, so its args never name it. For a call gitio runs in a folder the call names (status_paths and every
+  other operation given a folder, reads and writes alike), a `GitError` whose `args` are not empty has `args` that
+  begin `-C`, `<folder>`, the folder as the caller gave it, converted as the other args are. Display then reads
+  `git -C <folder> <args>: ...`, which can be run again as written. A call run in the `Git`'s own repository folder
+  keeps its args as they are. GitError gains no field. What else reads a GitError stays as it is:
+  - `stderr` is ccvcslib's text, unchanged, so its `git <args> was stopped by signal <n>` tail has no `-C`.
+    `is_killed_by_signal` matches that tail against `args`, or against `args` with a leading `-C`, `<folder>` pair
+    left out.
+  - An error with no args (Unavailable, a refusal made before git runs) gains none, so `is_unavailable` and
+    Display's `git: ` form are as before. `signing_failed` reads `stderr` only.
 - **`Git` is the repository folder only.** `program` and `env` are gone. ccvcslib runs the first `git` file on the
   absolute entries of `PATH`, and keeps running that file while it exists, in every thread of the process (its
   `git_program.rs`). It takes no environment from its caller except the one operation label (q72, below). So a git
@@ -490,6 +501,14 @@ Their git commands and runner rules now say how ccvcslib answers, and gitio no l
 - **A signing that fails** is a typed answer, `SigningFailed { output }`, the signer's stderr as git gives it.
   Nothing is committed, and the caller moves nothing. cli answers it as SPEC-cli 01 "A commit that could not be
   signed" says.
+  - Where it sits (ADR 0093, as gitio planned it): commit_tree and commit_with_hooks keep their return types, and
+    `GitError` gains no field, as for a git killed by a signal (ADR 0081). ccvcslib's signing failure becomes a
+    `GitError` with `args` and `code` as its other failures give them, and stderr `could not sign the commit`, then
+    `: <output>` when the output is not empty.
+  - gitio exports `SigningFailed { output: String }`. `GitError::signing_failed(&self) -> Option<SigningFailed>`
+    is Some exactly when stderr is that bare text or starts with `could not sign the commit: `, with `output` the
+    rest. It reads only stderr and runs no git. cli asks it, as it asks `is_unavailable()`, and never reads the
+    text itself.
 - **What git checks, not Wuji.** Wuji never verifies a signature, and never reads `user.signingKey` to decide
   anything. A commit Wuji did not write (an agent's own, a remote's) keeps its signature or lack of one.
 - **Tests.** ccvcslib's prove the forms sign with an ssh key in a throwaway repository and its config. gitio's ZITs:

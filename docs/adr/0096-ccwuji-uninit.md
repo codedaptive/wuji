@@ -27,3 +27,18 @@
 - **What it needs.** The shared-folder check uses ADR 0086's scoped read of core.hooksPath, which waits on
   ccvcslib. So uninit ships with ADR 0086's install check or after it. Until it ships, README keeps the manual
   steps.
+- **Settled with folders as it planned the build (same day).** A gone folder has no files to read, but its last
+  snapshot may hold work its branch lacks, and uninit deletes `refs/wuji/`. So check 1 also names a gone folder whose
+  snapshot holds such a tree, unless that snapshot is held elsewhere, and a folder that cannot be reached, whose work
+  cannot be told. folders gives that read as `uninit_folder_checks`, run with the other checks before the guard goes,
+  so a refusal still changes nothing. remove_every_folder answers one entry per folder, and build output goes with its
+  folder, since it lives inside it.
+- **Set-aside files, settled with folders as it built (same day).** remove_every_folder's error carries no list of
+  the folders it had set aside, and uninit's last step deletes the files that record them, so a failure, or a
+  leftover from an earlier run, would leave their copies on disk with nothing to find them. So uninit deletes them
+  before the state goes: finish_set_aside with the list on success, then sweep_set_aside, which finds every
+  set-aside folder whose op has closed, on success and failure alike. That deletion runs under uninit's locks, the
+  one verb that does so: the locks end with the state, and holding them keeps any verb from starting in a
+  repository half taken out. A copy that cannot be deleted is named, with "delete it yourself". remove_every_folder
+  reads every folder's presence before it moves any, so a folder that became unreachable after the checks is
+  refused with no folder removed. A gone folder whose branch is gone reads no tip, so any snapshot it has is named.

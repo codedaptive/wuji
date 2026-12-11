@@ -24,3 +24,8 @@
 - **Order.** It rides on ADR 0086's ccvcslib read, then gitio, land and cli, so it ships in the same release as
   0086's install check. Like ADR 0093, that is not 0.9.5; it is the first release after ccvcslib's. Until then the
   README keeps its warning.
+- **Moved into 0.9.5 (2026-12-11).** Bob, through creator, from the third round of outside reviews (six of eight
+  reviewers): ship the shared-hooks refusal in 0.9.5, not in the release after. That is ADR 0086's install check
+  with this ADR's status and init lines, all riding on ccvcslib's scoped read of core.hooksPath. The spec does not
+  change; the order stands, and 0.9.5 waits for ccvcslib's tag. README keeps its warning until the release that
+  carries it.

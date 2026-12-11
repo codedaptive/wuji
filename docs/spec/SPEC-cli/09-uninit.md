@@ -28,9 +28,16 @@ outcome `work-left`, no owner (each line names the folder or ref that holds the 
    cap refused). Line: `<path> has work that is not saved`. next, for a request or attempt folder: `cd <path>,
    then ccwuji save`; for a zone folder, whose branch only join and publish move: `git -C <path> stash push
    --include-untracked`, which keeps the changes in git's stash, outside Wuji's names.
+   The folders a file read cannot answer come from folders `uninit_folder_checks` (SPEC-folders WO-folders-5):
+   - a gone folder whose last snapshot holds a tree its branch tip lacks, unless that snapshot is held elsewhere
+     (below). Line: `<path> is gone, and its last snapshot <ref> holds work its branch does not`. next: `git branch
+     <a name of yours> <ref>`.
+   - an unreachable folder. Line: `<path> cannot be reached: <why>`. next: `make <path> reachable again (mount its
+     volume), then ccwuji uninit again`.
 
-Checks 2 to 5 read refs. A ref's work is **held elsewhere** when its tip is an ancestor of the origin branch's tip
-or of any branch or tag outside Wuji's names (`zone/`, `req/`, `try/`, `refs/wuji/`). So the next step that keeps a
+Checks 2 to 5 read refs. A ref's work (or a snapshot's, in check 1) is **held elsewhere** when its tip is an
+ancestor of the origin branch's tip or of any branch or tag outside Wuji's names (`zone/`, `req/`, `try/`,
+`refs/wuji/`). So the next step that keeps a
 finding's work is one command, `git branch <a name of yours> <ref>`, and the repeat then passes it.
 
 2. **A request not joined.** A branch `req/<z>/<r>` that is not joined to `zone/<z>` (SPEC-folders "Joined", with
@@ -68,8 +75,19 @@ repeat still reads the config.
      chain guard.json recorded (`your own hooks are in <chain>: git config core.hooksPath <chain>`).
 2. **The folders.** folders `remove_every_folder` (SPEC-folders WO-folders-5) takes every folder with a Wuji record
    out: attempts first, then requests, then zones, each unlocked in git, its worktree entry and Wuji records removed,
-   and its files set aside, then deleted once the verb holds no lock (finish_set_aside). Build output goes with its
-   folder.
+   and its files set aside. Build output goes with its folder. Then the set-aside files are deleted: finish_set_aside
+   with the list it answers, then folders `sweep_set_aside`, which also deletes any an earlier run, remove or sweep
+   left. This is the one verb that deletes set-aside files under its locks. Its locks end with the state, and step 4
+   deletes the files that record each set-aside folder, so the deletion comes first, and no verb starts in a
+   repository half taken out while it runs.
+   - remove_every_folder failing (a folder git will not remove: exit 5, naming it and why) still runs
+     sweep_set_aside, which finds every folder this run set aside, then stops: steps 3 and 4 do not run, and the
+     repeat finishes.
+   - An Unreachable folder it refuses (one that became unreachable after check 1) is exit 3, outcome `refused`, the
+     line `<path> cannot be reached: <why>`, then `removed the guard's <n> hooks; nothing else changed`; next: `make
+     <path> reachable again (mount its volume), then ccwuji uninit again`.
+   - A set-aside folder whose files could not all be deleted is named in the answer, as sweep names it, followed by
+     `; delete it yourself`, since step 4 deletes the record of it. The removal goes on.
 3. **The refs.** Every branch under `zone/`, `req/` and `try/`, and every ref under `refs/wuji/`, deleted in one ref
    transaction (gitio). The guard is gone by then, so no hook runs on it. Branches Wuji did not make (origin,
    integration, any other) are never touched.
@@ -81,6 +99,7 @@ Exit 0, outcome `removed`. Lines, in order:
 - what was removed, counted: `removed the guard's <n> hooks, <n> folders, <n> branches and <n> hidden refs, and
   Wuji's state`;
 - the guard's line from step 1, when there is one;
+- `left files set aside at <path>: <why>; delete it yourself`, for each set-aside folder step 2 could not delete;
 - `git set extensions.worktreeConfig for Wuji's sparse folders; it stays, since Wuji cannot tell whether it was set
   before: git config --unset extensions.worktreeConfig removes it`, when the repository's config sets it;
 - `the remote <remote> keeps what Wuji pushed: list it with git ls-remote <remote> 'refs/wuji/*' 'refs/wuji-backup/*'
@@ -110,3 +129,5 @@ lines after the first, as strings). A refusal's `--json` gives `findings`, one o
   - a hooks folder set in the global config (a throwaway `HOME`, so no real config is read) keeps its hooks, and the
     line says so.
   - the repeat after a removal stopped part way: the folders removed by hand first. uninit finishes, exit 0.
+  - a folder git will not remove, after another folder was set aside in the same run: exit 5 naming it, the set-aside
+    folder's files and set-aside file gone, every branch still there; the repeat once git allows it finishes, exit 0.
