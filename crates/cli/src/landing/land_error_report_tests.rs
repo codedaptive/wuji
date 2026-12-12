@@ -90,6 +90,7 @@ fn git_oplog_and_trailers_are_failures_in_the_clis_words() {
     assert_eq!(report(&git), failed("git failed while reading or moving integration"));
     let signing = LandError::Git(GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key"));
     let signing = report(&signing);
+    assert_eq!(signing.verb, "back-out");
     assert_eq!(
         (signing.outcome.as_str(), signing.next.as_str()),
         (

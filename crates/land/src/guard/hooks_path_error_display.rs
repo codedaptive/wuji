@@ -3,8 +3,6 @@
 
 use std::fmt;
 
-use gitio::ConfigScope;
-
 use super::HooksPathError;
 
 impl fmt::Display for HooksPathError {
@@ -22,20 +20,10 @@ impl fmt::Display for HooksPathError {
                 "core.hooksPath is \"{}\", set in the {} git config ({}): every repository that uses that config \
                  shares the hooks folder {}",
                 value.display(),
-                scope_word(*scope),
+                scope.word(),
                 origin.display(),
                 folder.display()
             ),
         }
-    }
-}
-
-/// The scope as git's own `--show-scope` names it.
-fn scope_word(scope: ConfigScope) -> &'static str {
-    match scope {
-        ConfigScope::System => "system",
-        ConfigScope::Global => "global",
-        ConfigScope::Local => "local",
-        ConfigScope::Worktree => "worktree",
     }
 }

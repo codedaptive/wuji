@@ -36,7 +36,7 @@ fn each_switch_sets_its_option() {
 
 #[test]
 fn target_takes_a_list_in_either_form_kept_once_in_table_order() {
-    assert_eq!(target_names(&["--target", "cursor,claude"]), vec!["claude", "cursor"]);
+    assert_eq!(target_names(&["--target", "grok,claude"]), vec!["claude", "grok"]);
     assert_eq!(target_names(&["--target=codex,codex,claude"]), vec!["claude", "codex"]);
 }
 
@@ -68,7 +68,8 @@ fn a_missing_or_empty_value_is_a_usage_error() {
 fn a_bad_target_list_is_a_usage_error() {
     assert_eq!(reason(&["--target", "claude,,codex"]), "--target has an empty name");
     assert_eq!(reason(&["--target", "claude,"]), "--target has an empty name");
-    assert_eq!(reason(&["--target", "vim"]), "unknown harness \"vim\": claude, codex or cursor");
+    assert_eq!(reason(&["--target", "vim"]), "unknown harness \"vim\": claude, codex or grok");
+    assert_eq!(reason(&["--target", "cursor"]), "unknown harness \"cursor\": claude, codex or grok");
 }
 
 #[test]

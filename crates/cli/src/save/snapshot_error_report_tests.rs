@@ -157,6 +157,7 @@ fn git_is_a_failure_in_the_clis_words() {
     );
     let signing = GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key");
     let unsigned = snapshot_error_report(&SnapshotError::Git(signing));
+    assert_eq!(unsigned.verb, "snapshot");
     assert_eq!(unsigned.outcome, "signing-failed");
     assert_eq!(
         unsigned.next,

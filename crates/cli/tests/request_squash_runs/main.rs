@@ -42,6 +42,7 @@ fn squash(f: &Fixture) -> Report {
 #[test]
 fn request_squash_and_withdraw_leave_other_refs_untouched() {
     let f = setup();
+    raw(&f.git, &["update-ref", "refs/heads/integration", f.base.as_str()]);
     let before = refs(&f);
     let made = squash(&f);
     assert_eq!(made.text("zone"), "core");
@@ -52,10 +53,17 @@ fn request_squash_and_withdraw_leave_other_refs_untouched() {
     assert!(made.lines().contains("squashed core/task alone at refs/wuji/request-squash/core/task"));
     assert_eq!(f.git.read_ref(REQUEST_REF).unwrap().unwrap().as_str(), made.text("commit"));
     let line = format!("{REQUEST_REF} {}\n", made.text("commit"));
-    assert_eq!(refs(&f).replace(&line, ""), before);
+    let squashed = refs(&f);
+    assert_eq!(squashed.replace(&line, ""), before);
+    let probe = ["would-merge", made.text("change_id")];
+    run(&f, &f.git.repo, &probe, 0, "merges");
+    assert_eq!(refs(&f), squashed);
     let withdrawn = run(&f, &f.git.repo, &["withdraw", "core", "--only", "task"], 0, "withdrawn");
     assert_eq!(withdrawn.text("withdrawn"), made.text("commit"));
     assert_eq!(withdrawn.text("change_id"), made.text("change_id"));
+    assert_eq!(refs(&f), before);
+    let gone = run(&f, &f.git.repo, &probe, 3, "refused");
+    assert!(gone.lines().contains("no squash at refs/wuji/squash/* or refs/wuji/request-squash/*/* carries change ID"));
     assert_eq!(refs(&f), before);
     run(&f, &f.git.repo, &["withdraw", "core", "--only", "task"], 0, "nothing-to-withdraw");
     assert_eq!(refs(&f), before);
@@ -78,7 +86,8 @@ fn request_squash_survives_missing_folder() {
 fn request_squash_refuses_missing_record_without_moving_refs() {
     let f = setup();
     let before = refs(&f);
-    run(&f, &f.git.repo, &["squash", "core", "--only", "missing"], 3, "refused");
+    let refused = run(&f, &f.git.repo, &["squash", "core", "--only", "missing"], 3, "refused");
+    assert!(refused.strings("lines").iter().any(|line| line == "core/missing is not a request of zone core"));
     assert_eq!(refs(&f), before);
 }
 

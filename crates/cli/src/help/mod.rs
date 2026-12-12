@@ -52,6 +52,7 @@ mod verb_notes_tests;
 
 pub(crate) use help_asked::help_asked;
 pub(crate) use help_report::help_report;
+pub(crate) use scan_help_words::scan_help_words;
 
 use agent_group::AGENT_GROUP;
 use exit_code_help_lines::exit_code_help_lines;
@@ -68,7 +69,6 @@ use landing_group::LANDING_GROUP;
 use operator_help_lines::operator_help_lines;
 use operator_row_name::OPERATOR_ROW_NAME;
 use program_help_lines::program_help_lines;
-use scan_help_words::scan_help_words;
 use setup_group::SETUP_GROUP;
 use usage_forms::usage_forms;
 use verb_help_lines::verb_help_lines;

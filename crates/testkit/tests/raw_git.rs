@@ -74,8 +74,6 @@ fn raw_git_output_cases() {
     assert_eq!(output.stderr, b"");
 }
 
-// Unix only: the shim this test puts first on PATH is a #!/bin/sh script run as `git`;
-// Windows runs only git.exe.
 #[cfg(unix)]
 #[test]
 fn raw_git_output_bypasses_child_path_shim() {
@@ -93,8 +91,11 @@ fn raw_git_output_bypasses_child_path_shim() {
 
     let output = testkit::test_child("raw_git_output_shim_worker").unwrap()
         .env("PATH", path_with_first(shim.path())).output().unwrap();
-    assert!(output.status.success(), "worker failed: {}\n{}\n{}", output.status,
-        String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "worker failed: {}\n{stdout}\n{stderr}", output.status);
+    assert!(stdout.contains("test result: ok. 1 passed; 0 failed;"),
+        "worker ran no test:\n{stdout}\n{stderr}");
 }
 
 #[cfg(unix)]

@@ -18,30 +18,8 @@ use oplog::PidProbe;
 
 use super::{add_needed, append_need_line, need_paths, need_record_for, read_need_log, Needed};
 use crate::make::{git_cone, read_record_and_partners, with_folders_lock, write_folder_record, FolderError};
-use crate::plan::is_whole;
 use crate::record::RecordRead;
 
-/// Adds `paths` to the folder at `folder` for `actor`, who asked and is written to the needs.jsonl lines. Cleans
-/// them first through need_paths, before any lock: an empty list, "." or a path gitio's sparse_add would refuse
-/// is refused as Plan with nothing written, and a path given twice counts once. Under the folders lock, keyed
-/// `folders:need:<git dir>`: a live holder is waited for up to `folders_wait`, then refused as Lock (a zero bound
-/// refuses at once); a dead holder's lock is taken over without waiting. Under it: reads the folder's record once,
-/// with its volume, partners and merge, refusing a worktree with none as NotAFolder; writes it once, with every
-/// path not already needed added and the volume, partners and merge it read, only when one was added. Then each
-/// path's line (need_record_for, at one time now) goes to `<common>/wuji/needs.jsonl`: always for an added path;
-/// for an already needed one only when the file holds no line for this zone, request and path (a line that does
-/// not parse is no match), which mends a need killed between its record write and its line. Then one sparse_add
-/// of the cone git_cone gives for every given path, the already needed included, so a repeat finishes a need
-/// killed before sparse_add. A top-level file adds nothing to the cone (cone mode already checks those out and
-/// git's cone-mode add refuses them); a nested file adds its parent folder (SPEC-folders, "What goes to git's
-/// cone"). sparse_add is skipped when the cone is empty, and so is git_cone when the folder is whole (its record's
-/// work-order and needed paths hold "."), since git refuses sparse_add in a folder that is not sparse.
-///
-/// The order is record, lines, sparse_add. A repeat make refills the folder to the recorded cone, needed paths
-/// included (unless its index has unmerged entries). Returns the record as it now is and the paths added.
-///
-/// The caller runs oplog::recover first, as apply requires: with_folders_lock may apply a takeover op or
-/// guard-removal ops.
 pub fn need_waiting(
     git: &Git,
     folder: &Path,
@@ -78,7 +56,7 @@ pub fn need_waiting(
                 append_need_line(&common, &need_record_for(&record, path, actor, now))?;
             }
         }
-        if is_whole(record.work_order_paths.iter().chain(&record.needed_paths)) {
+        if !git.is_sparse(folder).map_err(FolderError::Git)? {
             return Ok(Needed { record, added });
         }
         let cone = git_cone(git, folder, &record.base, &clean)?;

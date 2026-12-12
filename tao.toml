@@ -3,6 +3,7 @@
 # folders are named after their symbol and module path); and one public symbol per product file (small-files rule 1).
 version = 1
 owner = "orc"
+baseline = ["standard@2"]
 
 [[rule]]
 id = "clippy-warnings"

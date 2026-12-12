@@ -52,8 +52,7 @@ pub(crate) fn publish_batch(
     let found = match &outcome.answer {
         PublishAnswer::OriginMoved { found } => found,
         PublishAnswer::Published { .. } | PublishAnswer::NothingToPublish => {
-            let answer = &outcome.answer;
-            return Ok(publish_report(answer, outcome.pushed, push, refs, &zones, &requests, &resolutions, None));
+            return Ok(publish_report(&outcome.answer, outcome.pushed, push, refs, &zones, &requests, &resolutions, None));
         }
     };
     let origin_branch = &refs.origin_branch;
@@ -74,6 +73,5 @@ pub(crate) fn publish_batch(
         repeat,
         RefusedMoveNext::Repeat,
     )?;
-    let folder = folder.as_deref();
-    Ok(publish_report(&outcome.answer, outcome.pushed, push, refs, &zones, &requests, &resolutions, folder))
+    Ok(publish_report(&outcome.answer, outcome.pushed, push, refs, &zones, &requests, &resolutions, folder.as_deref()))
 }

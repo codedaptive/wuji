@@ -57,7 +57,15 @@ fn version_has_a_help() {
 
 #[test]
 fn help_has_a_help() {
-    assert_eq!(asked(&["help", "help"]), yes(false, "verb setup help"));
+    for (words, json) in [
+        (&["help", "help"][..], false),
+        (&["help", "--help"], false),
+        (&["help", "-h"], false),
+        (&["--help", "help"], false),
+        (&["--json", "help", "-h"], true),
+    ] {
+        assert_eq!(asked(words), yes(json, "verb setup help"), "{words:?}");
+    }
 }
 
 #[test]

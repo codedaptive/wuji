@@ -6,7 +6,7 @@ use crate::report::{ExitCode, Report};
 
 type Chosen = Result<(Vec<&'static HarnessSpec>, Option<String>), Report>;
 
-const NO_HARNESS: &str = "no harness folder (.claude, .codex, .cursor) in HOME";
+const NO_HARNESS: &str = "no harness folder (.claude, .codex, .grok) in HOME";
 const NO_TERMINAL: &str =
     "no terminal for the picker: name harnesses with --target <list>, or take every detected one with -y";
 
@@ -48,9 +48,9 @@ fn a_target_not_detected_is_refused_before_the_empty_detection_and_y() {
     assert_eq!(report.verb, "install");
     assert_eq!(report.exit, ExitCode::Refused);
     assert_eq!(report.outcome, "refused");
-    assert_eq!(report.lines, vec!["cursor is not detected: there is no .cursor in HOME", "nothing changed"]);
+    assert_eq!(report.lines, vec!["grok is not detected: there is no .grok in HOME", "nothing changed"]);
     assert_eq!(report.owner.as_deref(), Some("the person installing Wuji"));
-    assert_eq!(report.next, "leave cursor out of --target, or install cursor first");
+    assert_eq!(report.next, "leave grok out of --target, or install grok first");
     assert!(prompts.is_empty());
 }
 
@@ -68,7 +68,7 @@ fn nothing_detected_is_noted_before_y_and_the_terminal() {
 fn y_wires_every_detected_one_without_asking_with_or_without_a_terminal() {
     for terminal in [true, false] {
         let (chosen, prompts) = choose(&[&HARNESSES[0], &HARNESSES[2]], &options(None, true), terminal, Some(""));
-        assert_eq!(names(&chosen), vec!["claude", "cursor"]);
+        assert_eq!(names(&chosen), vec!["claude", "grok"]);
         assert_eq!(note(&chosen), None);
         assert!(prompts.is_empty());
     }

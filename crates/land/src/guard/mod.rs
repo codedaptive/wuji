@@ -19,6 +19,7 @@ mod decide_hook_writes;
 mod decide_hooks_path;
 mod decide_hooks_path_for;
 mod decide_hooks_path_setting;
+mod decide_uninstall;
 mod decide_with_evidence;
 mod draw_temp_path;
 mod git_hook_names;
@@ -39,8 +40,10 @@ mod guard_hook_names;
 mod guard_hook_script;
 mod guard_install_chained;
 mod guard_owner;
+mod guard_removed;
 mod guard_state;
 mod guard_status;
+mod guard_uninstall;
 mod guard_verdict;
 mod guarded_push;
 mod hook_line;
@@ -76,6 +79,7 @@ mod rewrite_old_guard_hooks;
 mod rewrite_old_hooks_in;
 mod set_exec_bits;
 mod shared_hooks_path;
+mod shared_removal;
 mod write_replacing;
 
 #[cfg(test)]
@@ -100,6 +104,8 @@ mod decide_hooks_path_for_tests;
 mod decide_hooks_path_setting_tests;
 #[cfg(test)]
 mod decide_hooks_path_tests;
+#[cfg(test)]
+mod decide_uninstall_tests;
 #[cfg(test)]
 mod draw_temp_path_tests;
 #[cfg(test)]
@@ -144,8 +150,10 @@ pub use guard_decide_with_packs::guard_decide_with_packs;
 pub use guard_error::GuardError;
 pub use guard_hook::GuardHook;
 pub use guard_install_chained::guard_install_chained;
+pub use guard_removed::GuardRemoved;
 pub use guard_state::GuardState;
 pub use guard_status::guard_status;
+pub use guard_uninstall::guard_uninstall;
 pub use guard_verdict::GuardVerdict;
 pub use hook_state::HookState;
 pub use hooks_path_error::HooksPathError;
@@ -157,6 +165,7 @@ pub use read_guard_packs::read_guard_packs;
 pub use ref_facts::RefFacts;
 pub use rewrite_old_guard_hooks::rewrite_old_guard_hooks;
 pub use shared_hooks_path::SharedHooksPath;
+pub use shared_removal::SharedRemoval;
 
 pub(crate) use guard_decide::guard_decide;
 pub(crate) use is_zero::is_zero;

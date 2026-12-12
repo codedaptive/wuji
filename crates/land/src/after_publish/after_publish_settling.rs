@@ -32,29 +32,6 @@ use crate::squash::{read_tip, LandRefs};
 use gitio::Git;
 use join::{Receipts, Settled};
 
-/// Reads the origin tip `refs/heads/<origin_branch>` once, then moves the `published` zone (the one whose squash
-/// was just published) and each of `others` in order onto it, one ZoneMove each, the published zone first. The
-/// published zone with no join since its squash (or since the recorded replay of its squash's source) is put on
-/// origin; one with later joins has those replayed onto origin; either move deletes, in the same op, every replay
-/// record of the zone at or behind its squash's source. Another zone has its own commits replayed onto
-/// origin, or is put on it when it has none. Every clean replay records, in the op that moves its zone, the zone
-/// commit standing for each commit it replayed. A zone already on origin answers Current, so a repeat is safe and
-/// moves nothing. The published zone also answers Current, its branch unmoved, when its squash's source is at or
-/// behind one already published; a records-only op then deletes the record keyed by that source and, only when the
-/// zone holds that source (itself or through a record), the records at or behind it, and with nothing to
-/// delete no op is written. A conflicted zone is left in place and listed with its files, with no pause built
-/// (after_publish_pausing builds them); the others still move; an error stops the call, the zones before it
-/// already moved.
-///
-/// Every replay, the published zone's included, settles each conflicted path `receipts` matches to the running
-/// tip, starting at origin, so a zone whose conflicts all settle moves as a clean one. Each ZoneMove comes with
-/// its own settled list, each path once in the order first settled, empty when none settled; a conflicted zone
-/// lists only the paths left conflicted, beside the paths settled up to and in its conflicting commit.
-///
-/// It takes no lock: the caller holds `land` and has run recover. The caller hands in each zone's open
-/// requests and moves the request folders itself (folders move_folder_with_receipts). The caller also brings each
-/// named zone's folder to its branch's tip, whatever its ZoneMove, from the newest value the branch has held whose
-/// tree equals the folder's index.
 pub fn after_publish_settling(
     git: &Git,
     refs: &LandRefs,

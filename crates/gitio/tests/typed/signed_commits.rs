@@ -6,10 +6,8 @@ use testkit::{raw_git, test_child};
 
 fn signing_cases(form: &str) {
     match Command::new("ssh-keygen").arg("-?").output() {
-        Err(error) if error.kind() == ErrorKind::NotFound => {
-            eprintln!("SKIP: ssh-keygen is not installed");
-            return;
-        }
+        Err(error) if error.kind() == ErrorKind::NotFound =>
+            panic!("ssh-keygen is not installed: signed_commits needs it"),
         Err(error) => panic!("ssh-keygen could not start: {error}"),
         Ok(_) => {}
     }

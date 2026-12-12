@@ -1,13 +1,8 @@
-//! choose_harnesses: Which harnesses install wires: --target, -y, the picker, or none.
-
 use crate::args::{usage_report, UsageError};
 use crate::report::{ExitCode, Report};
 
 use super::{parse_picker_answer, HarnessSpec, InstallOptions};
 
-/// The harnesses to wire and, when none are wired for a reason, the wiring-skipped note; Err a refusal (a target not
-/// detected, exit 3) or a usage report (a bad picker answer, exit 2). Checked in order: --target, no harness
-/// detected, -y, no terminal, then the picker. `ask` is called at most once, only for the picker on a terminal.
 pub fn choose_harnesses(
     detected: &[&'static HarnessSpec],
     options: &InstallOptions,
@@ -21,7 +16,7 @@ pub fn choose_harnesses(
         };
     }
     if detected.is_empty() {
-        return Ok((Vec::new(), Some("no harness folder (.claude, .codex, .cursor) in HOME".to_string())));
+        return Ok((Vec::new(), Some("no harness folder (.claude, .codex, .grok) in HOME".to_string())));
     }
     if options.yes {
         return Ok((detected.to_vec(), None));
@@ -44,7 +39,6 @@ pub fn choose_harnesses(
     }
 }
 
-/// The refusal of a --target harness whose folder is not in HOME.
 fn not_detected(harness: &HarnessSpec) -> Report {
     Report {
         verb: "install".to_string(),

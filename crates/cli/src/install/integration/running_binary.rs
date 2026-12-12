@@ -38,6 +38,7 @@ fn uninstall_from_placed_binary_moves_running_executable_aside() {
         }
     }
     assert!(output.status.success(), "{output:?}");
+    assert!(stdout.contains("test result: ok. 1 passed;"), "{stdout:?}");
     assert!(!paths.ccwuji.exists());
     assert!(!paths.record.exists());
     let (moved, note) = moved.unwrap_or_else(|| panic!("no moved line in {stdout:?}"));

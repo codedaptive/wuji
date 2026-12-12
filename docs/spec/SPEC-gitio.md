@@ -12,7 +12,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   "`snapshot_tree_excluding`" below, ADR 0036); v0.6.1 reapplies no sparse checkout (q61, q74); v0.6.2 stops a git
   call given up on for being stuck or past its total limit with its whole process group. v0.6.5 never stops a
   bounded git write (read-tree, update-index, checkout-index, write-tree) as stuck, only at its total limit; it adds
-  sparse_off (q85), which gitio does not call yet ("A whole folder" below). In v0.6.6 a stopped sparse_off fill
+  sparse_off (q85), which gitio calls for a whole folder ("A whole folder" below). In v0.6.6 a stopped sparse_off fill
   leaves no index, so a repeat writes every file. v0.6.9 runs the ref writes, move_refs (q52, `update-ref`) and
   put_on_branch (q53, `symbolic-ref`), with no time limit, so a slow guard hook no longer gets one killed
   mid-write: only a caller's deadline or cancel handle (`GitVcs::under`, its section 11) stops one, and a stop
@@ -356,7 +356,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 | status_paths | 36 `working_copy_changes` |
 | nested_pins | 20 `nested_repository_pins`: each nested repository the folder's index records, its path from the top and the commit it pins (SPEC-folders WO-folders-8 "Set aside", ADR 0069) |
 | sparse_list; sparse_set, sparse_add | 37 `partial_paths`; 66 `choose_paths`, `add_paths` |
-| is_sparse; sparse_off | 79 `is_sparse`; the question asked of ccvcslib below ("A whole folder", ADR 0054) |
+| is_sparse; sparse_off | 79 `is_sparse`; 85 (below, "A whole folder", ADR 0054) |
 | worktree_list | 38 `sibling_working_copies`, with bare, prunable and detached derived (above) |
 | worktree_add, worktree_fill, worktree_remove | 64 `make_empty_working_copy`, 65 `fill_working_copy`, 67 `remove_working_copy` |
 | index_tree, tree_with_paths_answered | 58 `index_as_tree`, 59 `tree_with_paths` |
@@ -374,13 +374,12 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 | folders' attach_head | 53 `put_on_branch` |
 | commit_with_hooks | 91 `commit_with_hooks_signed_if_configured` (v0.7.3; 74 `commit_with_hooks` before it, ADR 0093), after 59 `tree_with_paths` with no paths (the peel, above) |
 
-- **A whole folder** (ADR 0054; SPEC-folders WO-folders-1, "`.` is the whole tree"). `is_sparse(folder) -> bool`
-  asks q79. `sparse_off(folder)` asks a question Wuji asks ccvcslib for. It makes a working copy whole, as
+- **A whole folder** (ADR 0054; SPEC-folders WO-folders-1, "`.` is the whole tree"). `is_sparse(folder) -> Result<bool,
+  GitError>` asks q79. `sparse_off(folder) -> Result<(), GitError>` asks q85. It makes a working copy whole, as
   `git sparse-checkout disable` does. On git 2.56 that writes the files the cone left out, keeps a local edit, a
   deleted file and an untracked file where they stand, and changes nothing on a copy that is already whole. A copy
-  with no index yet (q64) is filled whole, and a repeat after an interrupted run finishes it. The pin moves to the
-  first ccvcslib tag that carries this question (the orchestrator's, root `Cargo.toml`); that tag carries q79 too.
-  Until then gitio has neither, and folders works as WO-folders-1's last sub-bullet says.
+  with no index yet (q64) is filled whole, and a repeat after an interrupted run finishes it. The pinned ccvcslib
+  carries both questions.
 
 - **Tests for step 2.** ZUTs of gitio's conversions, on ccvcslib answers built in the test. gitio's ZITs that
   prove git's behaviour go when the operation moves: ccvcslib's own tests (`tests/vcs`) now prove it. The callers'

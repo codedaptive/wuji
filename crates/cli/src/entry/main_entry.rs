@@ -35,7 +35,7 @@ use std::io::Write;
 
 use super::folders_wait_from;
 use crate::guard_hook::CHAINED_EXIT;
-use crate::help::{help_asked, help_report};
+use crate::help::{help_asked, help_report, scan_help_words};
 use crate::moot::hand_to_moot;
 use crate::report::Report;
 use crate::savings_record::record_savings;
@@ -46,17 +46,21 @@ pub fn main_entry(folders_wait_var: Option<OsString>) -> i32 {
     // Keeps WUJI_MARKER's bytes in the binary, debug and release, so `ccwuji guard install` can find them.
     std::hint::black_box(&crate::path::WUJI_MARKER);
     let words = std::env::args_os().skip(1).collect::<Vec<OsString>>();
-    // Read before anything else, so that a word that is not UTF-8 is reported in the form asked for.
     let json = words.iter().take_while(|word| *word != "--").any(|word| word == "--json");
     let argv = words.iter().map(|word| word.clone().into_string()).collect::<Result<Vec<String>, OsString>>();
     if let Ok(Some(json)) = argv.as_deref().map(version_asked) {
         let text = version_text(env!("CARGO_PKG_VERSION"), env!("WUJI_COMMIT"), json);
-        // As for a report below: when stdout cannot be written there is no one left to tell.
         let mut stdout = std::io::stdout().lock();
         let _ = stdout.write_all(text.as_bytes()).and_then(|()| stdout.flush());
         return 0;
     }
-    if let Ok(Some(request)) = argv.as_deref().map(help_asked) {
+    let lossy = words.iter().map(|word| word.to_string_lossy().into_owned()).collect::<Vec<String>>();
+    let help = match &argv {
+        Ok(argv) => help_asked(argv),
+        Err(_) if scan_help_words(&lossy).flagged => help_asked(&lossy),
+        Err(_) => None,
+    };
+    if let Some(request) = help {
         let report = help_report(&request);
         write_report(&report, request.json);
         return report.exit as i32;

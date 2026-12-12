@@ -8,11 +8,11 @@ the installers do that.
 ## Where and under what
 - It runs anywhere in the repository: the main working tree, a Wuji folder, or any other worktree. It acts on the
   common git folder. The git floor runs first (01), as for every verb that runs git.
-- It takes every lock but `oplog`: `land`, then each zone's `join-<z>` in zone-name order, then `folders`, as
-  after-publish orders them (06). Then it runs oplog recover, as every verb that writes does. A held lock is exit 4,
-  as everywhere (01).
-- It reads the config for the origin branch, the remote and `receipts`. **No config** (`<common dir>/wuji/config.json`
-  absent):
+- It reads the config first, read-only and under no lock, for the zones (01:28), the origin branch, the remote and
+  `receipts`. Then it takes every lock but `oplog`: `land`, then each config zone's `join-<z>` in zone-name order,
+  then `folders`, as after-publish orders them (06). Then it runs oplog recover, as every verb that writes does. A
+  held lock is exit 4, as everywhere (01). With no config it takes `land` and `folders` only, then answers as below.
+- **No config** (`<common dir>/wuji/config.json` absent):
   - with no Wuji branch, ref, folder record or hook left either, it answers exit 0, outcome `nothing`: "nothing of
     Wuji's is in this repository". So a repeat after a finished uninit changes nothing.
   - otherwise it is exit 3, outcome `no-config`, nothing changed: "Wuji's config is gone, so uninit cannot tell
@@ -37,7 +37,8 @@ outcome `work-left`, no owner (each line names the folder or ref that holds the 
 
 Checks 2 to 5 read refs. A ref's work (or a snapshot's, in check 1) is **held elsewhere** when its tip is an
 ancestor of the origin branch's tip or of any branch or tag outside Wuji's names (`zone/`, `req/`, `try/`,
-`refs/wuji/`). So the next step that keeps a
+`refs/wuji/`). The origin branch is the local `refs/heads/<origin_branch>`, as everywhere in Wuji (01), never the
+remote's: a local branch behind the remote makes uninit refuse more than it needs to, and never lose work. So the next step that keeps a
 finding's work is one command, `git branch <a name of yours> <ref>`, and the repeat then passes it.
 
 2. **A request not joined.** A branch `req/<z>/<r>` that is not joined to `zone/<z>` (SPEC-folders "Joined", with
@@ -55,8 +56,13 @@ finding's work is one command, `git branch <a name of yours> <ref>`, and the rep
    dropped request's work`. next: `git branch <a name of yours> <ref>`, or `ccwuji sweep --ref <ref>` once you no
    longer want it (SPEC-folders "Dropped refs are kept").
 6. **Something Wuji has not finished.** A landing in flight (`landing.json`), a join or zone replay paused on a
-   conflict (`wuji-join.json`, `wuji-zone-replay.json`), or a `ccwuji commit-files` not finished. Line: what it is
-   and where, in the words `ccwuji status` uses for it. next: the step `ccwuji status` gives for it there.
+   conflict (`wuji-join.json`, `wuji-zone-replay.json`), or a `ccwuji commit-files` not finished. Line and next:
+   - a paused join or zone replay: what it is and where, in the words `ccwuji status` uses for it, and the step
+     `ccwuji status` gives for it there;
+   - a landing: `a landing is in flight (<path of landing.json>)`; next: `ccwuji publish` or `ccwuji back-out`, as a
+     refusal for a landing in flight says it elsewhere (06, withdraw's Landing);
+   - a stopped commit-files (the `wuji-commit-files-pending` marker, 06): `a ccwuji commit-files run stopped part way
+     in <folder>`; next: `cd <folder>, then ccwuji commit-files <the marker's paths>`, whose repeat finishes it (06).
 
 So nothing a check names is lost. What uninit removes after them is held elsewhere (by origin, a zone, a request, or
 a branch or tag of yours) or is Wuji's own bookkeeping: snapshots of saved folders, op records, locks, and evidence
@@ -70,7 +76,10 @@ repeat still reads the config.
    not Wuji's is never touched.
    - In a hooks folder that core.hooksPath sets in the global or system config (ADR 0086's scoped read), it deletes
      no hook, since other repositories may run from it. The answer's line names the folder, with ADR 0094's words:
-     delete Wuji's two hooks there only once no other guarded repository uses them.
+     delete Wuji's two hooks there only once no other guarded repository uses them. The line also says that, with
+     guard.json gone (step 4), those hooks fail closed in this repository and refuse every ref update (SPEC-land 06),
+     and gives the step that ends it here: `git config core.hooksPath <common dir>/hooks`, a value in the
+     repository's own config, which git reads over the shared one.
    - core.hooksPath is never changed. When this repository's own config sets it, the line names its value and the
      chain guard.json recorded (`your own hooks are in <chain>: git config core.hooksPath <chain>`).
 2. **The folders.** folders `remove_every_folder` (SPEC-folders WO-folders-5) takes every folder with a Wuji record

@@ -45,11 +45,7 @@ fn set_aside_drop_failed_deletion() {
     fs::set_permissions(&protected, fs::Permissions::from_mode(0o555)).unwrap();
     let _restore = Restore(f.tries.clone());
     let probe = protected.join("permission-probe");
-    if fs::write(&probe, b"probe").is_ok() {
-        fs::remove_file(probe).unwrap();
-        eprintln!("skipped: the read-only directory is writable (running as root?)");
-        return;
-    }
+    assert!(fs::write(&probe, b"probe").is_err(), "cannot run as root: the read-only directory is writable");
     let out = f.run(&f.request, &["folder", "drop"]);
     let text = stdout(&out);
     let report = json::check(out, "folder", 0, "dropped");

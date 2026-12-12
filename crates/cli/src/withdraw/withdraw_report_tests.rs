@@ -34,10 +34,11 @@ fn each_answer_is_its_report() {
     let change_id = Some(ChangeId::parse(CHANGE).unwrap());
     let with_id = WithdrawAnswer::Withdrawn { commit: commit.clone(), change_id };
     let without_id = WithdrawAnswer::Withdrawn { commit, change_id: None };
-    for (name, answer, expected) in [
+    for (name, request, answer, mut expected) in [
         (
             "withdrawn with a change ID",
-            with_id,
+            None,
+            &with_id,
             done(
                 "withdrawn",
                 &[
@@ -52,7 +53,8 @@ fn each_answer_is_its_report() {
         ),
         (
             "withdrawn without a change ID",
-            without_id,
+            None,
+            &without_id,
             done(
                 "withdrawn",
                 &[
@@ -66,7 +68,8 @@ fn each_answer_is_its_report() {
         ),
         (
             "absent",
-            WithdrawAnswer::Absent,
+            None,
+            &WithdrawAnswer::Absent,
             done(
                 "nothing-to-withdraw",
                 &["zone core has no squash at refs/wuji/squash/core; nothing was written"],
@@ -75,27 +78,10 @@ fn each_answer_is_its_report() {
                 OutValue::Null,
             ),
         ),
-    ] {
-        assert_eq!(withdraw_report("core", None, &answer), expected, "{name}");
-    }
-}
-
-fn with_request(report: Report) -> Report {
-    let mut fields = report.fields;
-    fields.push(("request".to_string(), OutValue::Text("task".to_string())));
-    Report { fields, ..report }
-}
-
-#[test]
-fn each_answer_for_a_request_is_its_report() {
-    let commit = Oid::parse(COMMIT).unwrap();
-    let change_id = Some(ChangeId::parse(CHANGE).unwrap());
-    let with_id = WithdrawAnswer::Withdrawn { commit: commit.clone(), change_id };
-    let without_id = WithdrawAnswer::Withdrawn { commit, change_id: None };
-    for (name, answer, expected) in [
         (
             "withdrawn with a change ID",
-            with_id,
+            Some("task"),
+            &with_id,
             done(
                 "withdrawn",
                 &[
@@ -110,7 +96,8 @@ fn each_answer_for_a_request_is_its_report() {
         ),
         (
             "withdrawn without a change ID",
-            without_id,
+            Some("task"),
+            &without_id,
             done(
                 "withdrawn",
                 &[
@@ -124,7 +111,8 @@ fn each_answer_for_a_request_is_its_report() {
         ),
         (
             "absent",
-            WithdrawAnswer::Absent,
+            Some("task"),
+            &WithdrawAnswer::Absent,
             done(
                 "nothing-to-withdraw",
                 &["core/task has no squash at refs/wuji/request-squash/core/task; nothing was written"],
@@ -134,16 +122,25 @@ fn each_answer_for_a_request_is_its_report() {
             ),
         ),
     ] {
-        let mut report = withdraw_report("core", Some("task"), &answer);
-        report.next = fill_next_words(&report.next, |word| shell_word_for(word, false));
-        assert_eq!(report, with_request(expected), "{name}");
+        let mut report = withdraw_report("core", request, answer);
+        if request.is_some() {
+            report.next = fill_next_words(&report.next, |word| shell_word_for(word, false));
+            expected = with_request(expected);
+        }
+        assert_eq!(report, expected, "{name}, request={request:?}");
     }
+}
+
+fn with_request(report: Report) -> Report {
+    let mut fields = report.fields;
+    fields.push(("request".to_string(), OutValue::Text("task".to_string())));
+    Report { fields, ..report }
 }
 
 #[test]
 fn a_withdrawn_zone_with_a_space_is_one_shell_word_in_the_squash_next() {
     let answer = WithdrawAnswer::Withdrawn { commit: Oid::parse(COMMIT).unwrap(), change_id: None };
-    let next = withdraw_report("my zone", None, &answer.clone()).next;
+    let next = withdraw_report("my zone", None, &answer).next;
     assert_eq!(
         fill_next_words(&next, |word| shell_word_for(word, false)),
         "ccwuji squash 'my zone' --actor <name> makes a new squash, with a new change ID, when the zone is ready for \

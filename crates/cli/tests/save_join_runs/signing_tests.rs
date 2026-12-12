@@ -1,4 +1,4 @@
-use crate::{json, support::{raw, signing_config, Fixture, REQUEST}};
+use crate::{json, support::{raw, signing_config, Fixture, REQUEST, SNAP}};
 
 #[test]
 fn save_signing_failure() {
@@ -14,7 +14,9 @@ fn save_signing_failure() {
             signing_config(&f.request, &f.tmp.0);
             let branch = raw(&f.local(), &["rev-parse", REQUEST]);
             let head = raw(&f.local(), &["rev-parse", "HEAD"]);
+            let snap = f.git.read_ref(SNAP).unwrap();
             let output = f.command(&f.request, args).env("GNUPGHOME", &f.tmp.0).output().unwrap();
+            assert_eq!(f.git.read_ref(SNAP).unwrap(), snap, "{name}: snapshot ref moved");
             assert_eq!(raw(&f.local(), &["rev-parse", REQUEST]), branch, "{name}: request branch moved");
             assert_eq!(raw(&f.local(), &["rev-parse", "HEAD"]), head, "{name}: HEAD moved");
             assert_eq!(output.status.code(), Some(5), "{name}: {output:?}");

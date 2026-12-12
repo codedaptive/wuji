@@ -61,14 +61,13 @@ fn apply_value(options: &mut InstallOptions, flag: &str, value: &str) -> Result<
     Ok(())
 }
 
-/// --target's harnesses, each once, in HARNESSES order.
 fn parse_targets(list: &str) -> Result<Vec<&'static HarnessSpec>, String> {
     let mut named = Vec::new();
     for name in list.split(',') {
         if name.is_empty() {
             return Err("--target has an empty name".to_string());
         }
-        named.push(find_harness(name).ok_or_else(|| format!("unknown harness {name:?}: claude, codex or cursor"))?);
+        named.push(find_harness(name).ok_or_else(|| format!("unknown harness {name:?}: claude, codex or grok"))?);
     }
     Ok(HARNESSES.iter().filter(|harness| named.contains(harness)).collect())
 }

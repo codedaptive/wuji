@@ -1,11 +1,6 @@
-//! on_install_map: Whether a record item names a path of install's own map: the binary, the skill files of item
-//! 4's table, and folders of the shapes install creates. Uninstall touches no file off it. Folders are judged by shape, so a tampered record can name such a folder that install did not create; that can
-//! only ever cost an empty folder, since uninstall removes a folder only when empty. A real install never records a
-//! folder that already existed (item 6).
-
 use std::path::{Path, PathBuf};
 
-use super::{install_paths_for, skill_path, RecordItem, SkillLocation, HARNESSES};
+use super::{install_paths_for, skill_path, HarnessSpec, RecordItem, SkillLocation, HARNESSES};
 
 /// True for a File at the placed binary under `home`, a File ending in a harness's `<skills>/ccwuji/SKILL.md`
 /// (global or local, so under any folder), and a Dir of a shape install creates: `.local`, `.local/bin`,
@@ -28,10 +23,10 @@ pub fn on_install_map(item: &RecordItem, home: &Path) -> bool {
     }
 }
 
-/// Each harness's skill file relative to its base: `<skills>/ccwuji/SKILL.md`. skill_path with an empty base gives
-/// the shape, so the shape is spelled only there; the base is HOME or any project, so the tail alone decides.
+const RETIRED: &[HarnessSpec] = &[HarnessSpec { name: "cursor", folder: ".cursor", skills: ".cursor/skills" }];
+
 fn skill_tails() -> impl Iterator<Item = PathBuf> {
-    HARNESSES.iter().map(|harness| skill_path(harness, SkillLocation::Global, Path::new(""), Path::new("")))
+    HARNESSES.iter().chain(RETIRED).map(|harness| skill_path(harness, SkillLocation::Global, Path::new(""), Path::new("")))
 }
 
 /// A folder ends with a non-empty leading part of a skill file's folders (`.claude`, `.claude/skills`,

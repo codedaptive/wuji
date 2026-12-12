@@ -20,13 +20,25 @@ fn the_installed_skill_names_ccwuji() {
 fn yes_wires_detected_harnesses_only() {
     let tree = Tree::new();
     fs::create_dir(tree.env.home.join(".claude")).unwrap();
+    fs::create_dir(tree.env.home.join(".grok")).unwrap();
     fs::create_dir(tree.env.home.join(".cursor")).unwrap();
     let mut opts = options();
     opts.yes = true;
     assert_report(&tree.install(&opts), 0, "installed");
     assert!(tree.env.home.join(".claude/skills/ccwuji/SKILL.md").is_file());
-    assert!(tree.env.home.join(".cursor/skills/ccwuji/SKILL.md").is_file());
+    assert!(tree.env.home.join(".grok/skills/ccwuji/SKILL.md").is_file());
     assert!(!tree.env.home.join(".agents").exists());
+    assert!(!tree.env.home.join(".cursor/skills").exists());
+}
+
+#[test]
+fn cursor_only_is_not_offered() {
+    let mut tree = Tree::new();
+    fs::create_dir(tree.env.home.join(".cursor")).unwrap();
+    tree.env.terminal = true;
+    let report = install_in(&tree.env, &options(), &mut |_| panic!("cursor must not be offered"));
+    assert_report(&report, 0, "installed");
+    assert!(!tree.env.home.join(".cursor/skills").exists());
 }
 
 #[test]
@@ -52,30 +64,39 @@ fn nonterminal_without_selection_explains_wiring() {
 
 #[test]
 fn local_target_writes_skill_under_project() {
-    let tree = Tree::new();
-    fs::create_dir(tree.env.home.join(".claude")).unwrap();
-    let mut opts = options();
-    opts.targets = Some(vec![&HARNESSES[0]]);
-    opts.location = SkillLocation::Local;
-    assert_report(&tree.install(&opts), 0, "installed");
-    assert!(tree.env.project.join(".claude/skills/ccwuji/SKILL.md").is_file());
-    assert!(!tree.env.home.join(".claude/skills/ccwuji/SKILL.md").exists());
+    for (index, folder) in [(0, ".claude"), (2, ".grok")] {
+        let tree = Tree::new();
+        fs::create_dir(tree.env.home.join(folder)).unwrap();
+        let mut opts = options();
+        opts.targets = Some(vec![&HARNESSES[index]]);
+        opts.location = SkillLocation::Local;
+        assert_report(&tree.install(&opts), 0, "installed");
+        let skill = format!("{folder}/skills/ccwuji/SKILL.md");
+        assert!(tree.env.project.join(&skill).is_file(), "{folder}");
+        assert!(!tree.env.home.join(&skill).exists(), "{folder}");
+    }
 }
 
 #[test]
-fn picker_selects_cursor_only() {
+fn picker_selects_grok_only() {
     let mut tree = Tree::new();
     fs::create_dir(tree.env.home.join(".claude")).unwrap();
+    fs::create_dir(tree.env.home.join(".codex")).unwrap();
+    fs::create_dir(tree.env.home.join(".grok")).unwrap();
     fs::create_dir(tree.env.home.join(".cursor")).unwrap();
     tree.env.terminal = true;
     let mut prompts = Vec::new();
     let report = install_in(&tree.env, &options(), &mut |prompt| {
         prompts.push(prompt.to_owned());
-        Some("cursor".to_owned())
+        Some("grok".to_owned())
     });
-    assert_report(&report, 0, "installed");
     assert_eq!(prompts.len(), 1);
-    assert!(prompts[0].contains("claude") && prompts[0].contains("cursor"));
-    assert!(tree.env.home.join(".cursor/skills/ccwuji/SKILL.md").is_file());
+    assert!(prompts[0].contains("claude"));
+    assert!(prompts[0].contains("codex"));
+    assert!(prompts[0].contains("grok"));
+    assert!(!prompts[0].contains("cursor"));
+    assert_report(&report, 0, "installed");
+    assert!(tree.env.home.join(".grok/skills/ccwuji/SKILL.md").is_file());
     assert!(!tree.env.home.join(".claude/skills/ccwuji/SKILL.md").exists());
 }
+

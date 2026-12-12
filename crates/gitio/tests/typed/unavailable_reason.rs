@@ -14,10 +14,8 @@ impl Drop for RestorePermissions {
 fn unavailable_reason() {
     let id = Command::new("id").arg("-u").output().unwrap();
     assert!(id.status.success());
-    if String::from_utf8(id.stdout).unwrap().trim() == "0" {
-        eprintln!("SKIP: root can enter a chmod 000 directory");
-        return;
-    }
+    assert_ne!(String::from_utf8(id.stdout).unwrap().trim(), "0",
+        "unavailable_reason cannot run as root: root can enter a chmod 000 directory");
     let home = repo();
     let output = test_child("unavailable_reason::worker").unwrap()
         .env("HOME", &home.path)

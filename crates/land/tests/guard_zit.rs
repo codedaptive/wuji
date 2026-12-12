@@ -17,3 +17,5 @@ mod plain_git;
 mod rewrite;
 #[path = "guard_zit/shared_hooks.rs"]
 mod shared_hooks;
+#[path = "guard_zit/uninstall.rs"]
+mod uninstall;

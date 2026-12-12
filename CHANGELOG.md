@@ -4,6 +4,29 @@ What each version of Code Chi Wuji does, for the people and agents who use it. V
 
 Versions up to 0.3.0 shipped before the project took the Code Chi Wuji name, with the program under an earlier name. The entries below are written with today's command, `ccwuji`; the verbs, flags, output and exit codes are as each version had them.
 
+## 0.9.6
+
+**A sparse folder can be made whole where it stands, every verb answers `--help`, `ccwuji install` offers Grok in place of Cursor, and git is no longer stopped as stuck on a busy machine.**
+
+### Folders
+
+- **A sparse zone folder given `.` is turned whole in place,** keeping every local edit, deleted file and untracked file, where 0.9.5 refused it until its folder was made again. A repeat changes nothing. Whether a folder is whole is asked of git, never read from its record.
+- **`ccwuji folder narrow` of a whole zone folder to paths without `.` makes it sparse** where 0.9.5 refused it. A narrowed folder made again keeps its narrowed paths.
+
+### Help
+
+- **Every verb and sub-verb answers `--help` and `-h`,** first or after other arguments, before `--`, in any directory, with no actor, and changes nothing. A word that is not UTF-8 elsewhere on the line no longer stops help. `ccwuji help --help` gives the help verb's own help.
+
+### Install
+
+- **`ccwuji install` offers Claude Code, Codex and Grok** (Grok Build: one skill file at `~/.grok/skills/ccwuji/SKILL.md` serves its CLI and its desktop app). `--target cursor` is a usage error; a skill an earlier version put in `.cursor` is still taken out by `ccwuji uninstall`.
+- **`install.sh` on an Intel Mac with no minisign** stops with the install steps, where it fetched a minisign build that runs only on Apple silicon.
+- **Each release carries `ccwuji.intoto.jsonl`,** SLSA build provenance for its archives, beside the minisign signature.
+
+### Under load
+
+- **ccvcslib 1.0.2:** git's output counts as work, so a git that is writing is never stopped as stuck; replay, rebase, ref writes and the snapshot's add stop only at their total limit. On a machine under heavy load, joins and publishes no longer fail with `git could not be run`.
+
 ## 0.9.5
 
 **Commits Wuji writes are signed when git is set to sign, one request can be squashed and landed without its zone, `ccwuji need` takes several paths at once, the guard refuses a hooks folder other repositories share, and a failed git names the folder it ran in.**

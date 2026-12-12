@@ -1,11 +1,3 @@
-//! save_error_report: the report of a save that did not happen, one arm per SnapshotError.
-//! The cli writes its own text per arm, for its own exit, owner and next; the inner git, op log, trailer and
-//! change ID errors are shown through their own Display, except a Lock of the op log, which is lock_report's. ccwuji
-//! save reports its Git, Trailers, ChangeId and Oplog errors (from the pending move's snapshot, the formatter's
-//! snapshot, snapshot::save_from_snapshot and snapshot::save) through save_step_failure, which passes every other
-//! error here; ccwuji status uses this report for the PathNotUtf8 and CapMismatch errors of its folder_saved_state
-//! read.
-
 use oplog::{OpRecord, OpResult, OplogError, WUJI_CHANGE_ID_KEY};
 use snapshot::SnapshotError;
 
@@ -17,20 +9,6 @@ const NEXT_SENTENCE: &str = "ccwuji save \"<one line saying what changed>\"";
 /// The step after a HEAD save cannot use: save's own next for head_refusal, naming ccwuji save rather than a repeat.
 const NEXT_HEAD: &str = "check out the request's branch in this folder, then ccwuji save again";
 
-/// Refused (exit 3): a bad sentence, an unborn or detached HEAD (head_refusal, with snapshot's Display as its line
-/// and NEXT_HEAD as its next), a HEAD of this request without a change ID
-/// (save will not make a second ID for the request), a refused path that is not UTF-8 (this snapshot wrote no
-/// commit). Busy (exit 4): the branch moved while save ran, in two lines: the branch that moved (named when the
-/// failed record's result is Stale; when the op's step refused it, that it did not move and why), then that this save
-/// did not move the branch and the snapshot ref may have moved; or the snapshot ref moved (one line, worded the same
-/// way, ending "this snapshot moved nothing"; what earlier steps moved is
-/// save_step_failure's line before it). Done (exit 0): the op was already done (a repeat of a finished command is 0).
-/// An Oplog with a Lock (the op log's own lock) is lock_report's: busy naming the holder when it is held.
-/// Failure (exit 5): every other error, through failure_report; IndexNotSet gives three lines: the commit whose tree
-/// the index was to be set to (the new commit, or HEAD on an unchanged save) with git's error, that the branch stands
-/// at that commit and the snapshot ref may have moved, and that the index step left the files untouched and a repeat
-/// sets the index, skip-worktree bits included when the sparse-checkout reapply failed. The printed lines are plain
-/// words with no reference numbers, since users read them.
 pub fn save_error_report(error: &SnapshotError) -> Report {
     match error {
         SnapshotError::BadSentence { reason } => {
@@ -92,7 +70,8 @@ pub fn save_error_report(error: &SnapshotError) -> Report {
         SnapshotError::BadTarget { reason } => {
             failure_report("save", &format!("the snapshot ref cannot be named: {reason}"))
         }
-        SnapshotError::Git(error) => failure_report("save", &error.to_string()),
+        SnapshotError::Git(error) => crate::report::commit_signing_report("save", error, None)
+            .unwrap_or_else(|| failure_report("save", &error.to_string())),
         SnapshotError::Oplog(OplogError::Lock(lock)) => lock_report("save", lock),
         SnapshotError::Oplog(error) => failure_report("save", &error.to_string()),
         SnapshotError::Trailers(error) => failure_report("save", &error.to_string()),

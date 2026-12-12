@@ -35,37 +35,57 @@ fn need_expands_real_cone_records_gap_and_repeats_once_with_status_next() {
 
 #[test]
 fn need_bad_or_absent_paths_refuse_before_record_cone_or_refs_change() {
-    // read_need_paths -> real Folders plan and Gitio path_kind; no lock, record or sparse mutation.
-    for path in ["../x", "/absolute", "not-present"] {
+    for (paths, items) in [
+        (&["../x"][..], &["../x"][..]),
+        (&["/absolute"][..], &["/absolute"][..]),
+        (&["not-present"][..], &["not-present"][..]),
+        (&["not-present/"][..], &["not-present/"][..]),
+        (&["not-present/", "not-present"][..], &["not-present/"][..]),
+        (&["/", ""][..], &["/", ""][..]),
+    ] {
+        let row = format!("{paths:?}");
         let n = Need::new(); let old = before(&n.f, &n.folder);
         let cone = n.f.git.sparse_list(&n.folder).unwrap();
-        let report = n.report(&["--json", "need", path], 3, "refused");
-        if path == "not-present" {
-            let why = format!("not-present is not in the repository at the folder's commit {}", n.f.base);
-            assert_eq!(report.strings("lines"), &[why.clone(), "nothing changed".into()]);
-            assert_eq!(report.text("commit"), n.f.base.as_str());
-            let [Value::Object(item)] = report.items("refused_paths") else { panic!("expected one refusal") };
-            assert!(item.contains(&("path".into(), Value::Text(path.into()))));
-            assert!(item.contains(&("why".into(), Value::Text(why))));
+        let args: Vec<&str> = ["--json", "need"].into_iter().chain(paths.iter().copied()).collect();
+        let report = n.report(&args, 3, "refused");
+        let refused: Vec<&[(String, Value)]> = report.items("refused_paths").iter()
+            .map(|item| match item { Value::Object(fields) => fields.as_slice(), _ => panic!("{row}: not an object") })
+            .collect();
+        assert_eq!(refused.len(), items.len(), "{row}");
+        for (fields, path) in refused.iter().zip(items) {
+            assert!(fields.contains(&("path".into(), Value::Text(path.to_string()))), "{row}: {path}");
         }
-        assert_eq!(before(&n.f, &n.folder), old); assert_eq!(n.f.git.sparse_list(&n.folder).unwrap(), cone);
-        assert!(!n.folder.join("sub/keep").exists()); assert!(!n.f.lock_path().exists());
+        assert_eq!(report.strings("lines").len(), items.len() + 1, "{row}");
+        if items[0].starts_with("not-present") {
+            let why = format!("{} is not in the repository at the folder's commit {}", items[0], n.f.base);
+            assert_eq!(report.strings("lines"), &[why.clone(), "nothing changed".into()], "{row}");
+            assert_eq!(report.text("commit"), n.f.base.as_str(), "{row}");
+            assert!(refused[0].contains(&("why".into(), Value::Text(why))), "{row}");
+        }
+        assert_eq!(before(&n.f, &n.folder), old, "{row}"); assert_eq!(n.f.git.sparse_list(&n.folder).unwrap(), cone, "{row}");
+        assert!(!n.folder.join("sub/keep").exists(), "{row}"); assert!(!n.f.lock_path().exists(), "{row}");
     }
 }
 
 #[test]
 fn need_dot_is_refused_by_name_as_the_whole_tree() {
-    for path in [".", "./", ".//"] {
+    for (paths, expected) in [
+        (&["."][..], "need path \".\" is \".\", the whole tree: need adds a path inside the tree\nnothing changed"),
+        (&["./"][..], "need path \"./\" is \".\", the whole tree: need adds a path inside the tree\nnothing changed"),
+        (&[".//"][..], "need path \".//\" is \".\", the whole tree: need adds a path inside the tree\nnothing changed"),
+        (&["./", "."][..], "need path \"./\" is \".\", the whole tree: need adds a path inside the tree\nnothing changed"),
+    ] {
+        let path = paths.join(" ");
         let n = Need::new();
         let old = before(&n.f, &n.folder);
         let cone = n.f.git.sparse_list(&n.folder).unwrap();
-        let report = n.report(&["--json", "need", path], 3, "refused");
+        let args: Vec<&str> = ["--json", "need"].into_iter().chain(paths.iter().copied()).collect();
+        let report = n.report(&args, 3, "refused");
         assert_eq!(before(&n.f, &n.folder), old, "{path}");
         assert_eq!(n.f.git.sparse_list(&n.folder).unwrap(), cone, "{path}");
         assert!(!n.f.lock_path().exists(), "{path}");
-        assert_eq!(
-            report.lines(), "need path \".\" is \".\", the whole tree: need adds a path inside the tree\nnothing changed", "{path}"
-        );
+        assert_eq!(report.lines(), expected, "{path}");
+        assert_eq!(report.items("refused_paths").len(), 1, "{path}");
         assert_eq!(report.text("owner"), "this request", "{path}");
         assert_eq!(report.text("next"), "ccwuji need with paths the repository holds at this folder's commit", "{path}");
     }

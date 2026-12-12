@@ -41,8 +41,16 @@ pub(crate) fn squash_request_report(zone: &str, request: &str, answer: &SquashRe
 
 fn squashed_report(zone: &str, request: &str, answer: &SquashAnswer) -> Report {
     let mut report = squash_report(zone, answer);
-    if !matches!(answer, SquashAnswer::Made(_) | SquashAnswer::Same(_)) {
-        return report;
+    match answer {
+        SquashAnswer::Made(squash) => {
+            if let Some(line) =
+                report.lines.iter_mut().find(|line| **line == format!("it squashes zone tip {}", squash.source))
+            {
+                *line = format!("it squashes {zone}/{request} at commit {}", squash.source);
+            }
+        }
+        SquashAnswer::Same(_) => {}
+        _ => return report,
     }
     let refname = format!("refs/wuji/request-squash/{zone}/{request}");
     report.lines.insert(0, format!("squashed {zone}/{request} alone at {refname}"));
