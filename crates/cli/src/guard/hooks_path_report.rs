@@ -8,7 +8,6 @@ use std::path::Path;
 use gitio::ConfigScope;
 use land::HooksPathError;
 
-use super::scope_word;
 use crate::report::{failure_report, next_word, ExitCode, OutValue, Report};
 
 const VERB: &str = "guard";
@@ -48,15 +47,8 @@ pub fn hooks_path_report(error: &HooksPathError, common: &Path) -> Report {
     }
 }
 
-/// Five lines an agent can pass to its user as they stand: the value, the scope (git's word) and the file that sets
-/// it, with the folder every repository using that config shares; why the guard's hooks there would break the
-/// repositories without Wuji; "nothing was written"; how to guard this repository alone; where to read more. Owner
-/// "the <scope> git config (<origin>)". Next: set core.hooksPath to `own_folder` (the common dir's hooks), which
-/// `git config` writes to the repository's own config, then install with `--chain <folder>` so the shared folder's
-/// hooks still run here; both paths through report::next_word. Fields: hooks_path, scope, origin, folder,
-/// own_folder.
 fn shared_report(value: &Path, scope: ConfigScope, origin: &Path, folder: &Path, own_folder: &Path) -> Report {
-    let scope = scope_word(scope);
+    let scope = scope.word();
     let [value, origin, folder, own_folder] = [value, origin, folder, own_folder].map(|path| path.display().to_string());
     Report {
         verb: VERB.to_string(),

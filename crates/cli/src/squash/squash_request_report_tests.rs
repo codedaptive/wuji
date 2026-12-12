@@ -70,7 +70,7 @@ fn each_squash_request_answer_is_its_report() {
                         alone,
                         "squashed zone core as change kkkkllllmmmmnnnnooooppppqqqqrrrr: commit \
                          1111111111111111111111111111111111111111",
-                        "it squashes zone tip 2222222222222222222222222222222222222222",
+                        "it squashes core/task at commit 2222222222222222222222222222222222222222",
                         "requests: task",
                     ],
                     None,

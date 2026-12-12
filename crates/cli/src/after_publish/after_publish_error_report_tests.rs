@@ -138,6 +138,7 @@ fn a_join_git_error_is_a_failure_in_the_clis_words() {
     );
     let signing = GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key");
     let signing = after_publish_error_report(&AfterPublishError::Join(JoinError::Git(signing)), "stage");
+    assert_eq!(signing.verb, "after-publish");
     assert_eq!(
         (signing.outcome.as_str(), signing.lines.first().map(String::as_str), signing.next.as_str()),
         (

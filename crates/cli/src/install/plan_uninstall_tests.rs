@@ -26,16 +26,26 @@ fn a_file_with_the_same_hash_is_removed() {
     let record = [
         RecordItem::File { path: p(&bin()), hash: "aaaa".to_string() },
         RecordItem::File { path: p("/h/.claude/skills/ccwuji/SKILL.md"), hash: "bbbb".to_string() },
+        RecordItem::File { path: p("/h/.cursor/skills/ccwuji/SKILL.md"), hash: "cccc".to_string() },
+        RecordItem::Dir { path: p("/h/.cursor/skills") },
+        RecordItem::Dir { path: p("/h/.cursor/skills/ccwuji") },
     ];
-    let states = [ItemState::File { hash: "aaaa".to_string() }, ItemState::File { hash: "bbbb".to_string() }];
+    let states = [
+        ItemState::File { hash: "aaaa".to_string() },
+        ItemState::File { hash: "bbbb".to_string() },
+        ItemState::File { hash: "cccc".to_string() },
+        ItemState::Dir,
+        ItemState::Dir,
+    ];
     assert_eq!(
         plan_uninstall(&record, &states, Path::new("/h")),
         UninstallPlan {
-            remove: vec![p(&bin()), p("/h/.claude/skills/ccwuji/SKILL.md")],
-            dirs: vec![],
+            remove: vec![p(&bin()), p("/h/.claude/skills/ccwuji/SKILL.md"), p("/h/.cursor/skills/ccwuji/SKILL.md")],
+            dirs: vec![p("/h/.cursor/skills/ccwuji"), p("/h/.cursor/skills")],
             items: vec![
                 item("removed", &bin(), ""),
                 item("removed", "/h/.claude/skills/ccwuji/SKILL.md", ""),
+                item("removed", "/h/.cursor/skills/ccwuji/SKILL.md", ""),
             ],
         }
     );

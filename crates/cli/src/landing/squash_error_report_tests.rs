@@ -68,6 +68,7 @@ fn git_is_a_failure_in_the_clis_words() {
     );
     let signing = SquashError::Git(GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key"));
     let report = squash_error_report("squash", &signing);
+    assert_eq!(report.verb, "squash");
     assert_eq!(
         (report.outcome.as_str(), report.next.as_str()),
         (

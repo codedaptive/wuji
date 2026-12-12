@@ -22,6 +22,7 @@ fn a_signing_failure_at_either_depth_is_signing_failed() {
         let report = join_signing_report("resolve", &error, Some("the snapshot ref moved"));
         assert_eq!(report.as_ref().map(|report| report.outcome.as_str()), outcome, "{name}");
         if let Some(report) = report {
+            assert_eq!(report.verb, "resolve", "{name}");
             assert_eq!(report.lines[0], "the snapshot ref moved", "{name}");
             assert_eq!(
                 report.next,

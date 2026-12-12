@@ -53,7 +53,6 @@ fn absorb_join_refusal_answers() {
         request_ref: "refs/heads/req/core/fix-1".to_string(),
     };
     let zone_line = "zone ref refs/heads/zone/core does not exist, so absorb rewrites nothing; nothing moved";
-    // None: a failure's line is join's Display text, not this module's.
     let rows: Vec<(&str, JoinRunError, Expected, Option<&str>)> = vec![
         ("zone missing", JoinRunError::ZoneMissing("refs/heads/zone/core".to_string()), COORDINATOR, Some(zone_line)),
         ("protected", JoinRunError::Oplog(protected), COORDINATOR,
@@ -92,6 +91,7 @@ fn absorb_join_refusal_answers() {
     assert_eq!(failed.lines[0], MOVED, "moved first, failed");
     let signing = gitio::GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key");
     let unsigned = absorb_join_refusal(&JoinRunError::Git(signing), Some(MOVED));
+    assert_eq!(unsigned.verb, "absorb", "moved first, signing");
     assert_eq!(unsigned.outcome, "signing-failed", "moved first, signing");
     assert_eq!(unsigned.lines[0], MOVED, "moved first, signing");
 }

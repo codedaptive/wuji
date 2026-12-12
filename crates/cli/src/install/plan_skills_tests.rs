@@ -1,6 +1,3 @@
-//! Tests of plan_skills: each thing that can stand at a skill path, the record's say, the wiring note and the
-//! refusal. The text is "foobar", whose FNV-1a 64 is the published 85944171f73967e8.
-
 use std::path::PathBuf;
 
 use super::{
@@ -9,9 +6,9 @@ use super::{
 use crate::report::ExitCode;
 
 const CLAUDE: &str = "/h/.claude/skills/ccwuji/SKILL.md";
-const CURSOR: &str = "/h/.cursor/skills/ccwuji/SKILL.md";
+const GROK: &str = "/h/.grok/skills/ccwuji/SKILL.md";
 
-fn facts(claude: SkillAt, cursor: SkillAt) -> InstallFacts {
+fn facts(claude: SkillAt, grok: SkillAt) -> InstallFacts {
     InstallFacts {
         this: None,
         this_hash: None,
@@ -20,7 +17,7 @@ fn facts(claude: SkillAt, cursor: SkillAt) -> InstallFacts {
         bin_at: None,
         exe_dir: None,
         detected: vec![&HARNESSES[0], &HARNESSES[2]],
-        skills: vec![(&HARNESSES[0], PathBuf::from(CLAUDE), claude), (&HARNESSES[2], PathBuf::from(CURSOR), cursor)],
+        skills: vec![(&HARNESSES[0], PathBuf::from(CLAUDE), claude), (&HARNESSES[2], PathBuf::from(GROK), grok)],
         record: Vec::new(),
     }
 }
@@ -41,16 +38,16 @@ fn other() -> SkillAt {
 fn absent_files_are_written_for_each_chosen_harness() {
     let chosen = [&HARNESSES[0], &HARNESSES[2]];
     let (steps, items) = plan_skills(&facts(SkillAt::Absent, SkillAt::Absent), &chosen, "foobar", None).unwrap();
-    assert_eq!(steps, [write(CLAUDE), write(CURSOR)]);
-    assert_eq!(items, [item("written", CLAUDE, "claude"), item("written", CURSOR, "cursor")]);
+    assert_eq!(steps, [write(CLAUDE), write(GROK)]);
+    assert_eq!(items, [item("written", CLAUDE, "claude"), item("written", GROK, "grok")]);
 }
 
 #[test]
 fn only_chosen_harnesses_are_planned() {
     let chosen = [&HARNESSES[2]];
     let (steps, items) = plan_skills(&facts(SkillAt::Absent, SkillAt::Absent), &chosen, "foobar", None).unwrap();
-    assert_eq!(steps, [write(CURSOR)]);
-    assert_eq!(items, [item("written", CURSOR, "cursor")]);
+    assert_eq!(steps, [write(GROK)]);
+    assert_eq!(items, [item("written", GROK, "grok")]);
 }
 
 #[test]
@@ -73,13 +70,13 @@ fn a_file_the_record_lists_is_replaced() {
 #[test]
 fn a_file_the_record_does_not_list_is_refused() {
     let mut facts = facts(SkillAt::Absent, other());
-    facts.record = vec![RecordItem::Dir { path: PathBuf::from(CURSOR) }];
+    facts.record = vec![RecordItem::Dir { path: PathBuf::from(GROK) }];
     let report = plan_skills(&facts, &[&HARNESSES[0], &HARNESSES[2]], "foobar", None).unwrap_err();
     assert_eq!(report.exit, ExitCode::Refused);
     assert_eq!(report.outcome, "refused");
-    assert_eq!(report.lines, [format!("{CURSOR} is not Wuji's skill file"), "nothing changed".to_string()]);
-    assert_eq!(report.owner, Some(format!("whoever wrote {CURSOR}")));
-    assert_eq!(report.next, format!("move {CURSOR} aside, or leave cursor out of --target"));
+    assert_eq!(report.lines, [format!("{GROK} is not Wuji's skill file"), "nothing changed".to_string()]);
+    assert_eq!(report.owner, Some(format!("whoever wrote {GROK}")));
+    assert_eq!(report.next, format!("move {GROK} aside, or leave grok out of --target"));
 }
 
 #[test]

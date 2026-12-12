@@ -269,10 +269,29 @@ fn an_index_not_set_is_a_failure_a_repeat_mends() {
 
 #[test]
 fn a_git_error_is_a_failure_with_its_text() {
-    assert_eq!(
-        save_error_report(&SnapshotError::Git(git_error())),
-        failed("git read-tree HEAD: exit code 128: fatal: index.lock exists")
-    );
+    let rows = [
+        (git_error(), failed("git read-tree HEAD: exit code 128: fatal: index.lock exists")),
+        (
+            GitError::refusal(Vec::new(), "could not sign the commit: error: no key"),
+            Report {
+                fields: vec![("output".to_string(), OutValue::Text("error: no key".to_string()))],
+                ..report(
+                    ExitCode::Failure,
+                    "signing-failed",
+                    &[
+                        "the commit could not be signed: commit.gpgSign is on in this repository's git config",
+                        "output: error: no key",
+                    ],
+                    Some("whoever holds the signing key"),
+                    "make the signing key available to git without a prompt (unlock it in gpg-agent or ssh-agent), then \
+                     \u{FDD3}",
+                )
+            },
+        ),
+    ];
+    for (error, expected) in rows {
+        assert_eq!(save_error_report(&SnapshotError::Git(error)), expected, "{}", expected.outcome);
+    }
 }
 
 #[test]

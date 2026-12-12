@@ -82,7 +82,7 @@ fn join_hook_refusals_leave_request_and_zone_unmoved() {
             assert_eq!(report.text("hook"), hook); assert_eq!(report.number("code"), 7);
             let output = std::panic::catch_unwind(|| report.text("output")).expect("missing or non-text output field");
             assert!(output.contains("hook-out-token") && output.contains("hook-err-token"), "{hook}: {output}");
-            assert_eq!(report.text("next"), format!("fix what the {hook} hook reports, then ccwuji --json join"));
+            assert_eq!(report.text("next"), "fix what it reports, then ccwuji --json join");
             assert_eq!(f.head(), request); assert_eq!(f.git.read_ref(ZONE).unwrap(), zone); assert!(!f.lock_path().exists());
             assert!(raw(&f.local(), &["diff", "--cached", "--name-only"]).is_empty(), "{hook}: refused index");
         });

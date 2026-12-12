@@ -85,11 +85,7 @@ fn set_aside_remove_failed_deletion_and_sweep() {
     fs::set_permissions(&protected, fs::Permissions::from_mode(0o555)).unwrap();
     let _restore = Restore { parent: f.repo.path.clone(), name: "request-folder".into() };
     let probe = protected.join("permission-probe");
-    if fs::write(&probe, b"probe").is_ok() {
-        fs::remove_file(probe).unwrap();
-        eprintln!("skipped: the read-only directory is writable (running as root?)");
-        return;
-    }
+    assert!(fs::write(&probe, b"probe").is_err(), "cannot run as root: the read-only directory is writable");
     let out = f.run(&f.repo.path, &["folder", "remove", f.request.to_str().unwrap()]);
     let text = stdout(&out);
     let report = json::check(out, "folder", 0, "removed");

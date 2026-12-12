@@ -119,7 +119,7 @@ fn squash_hook_refusals_leave_squash_ref_unmoved() {
             assert_eq!(report.text("hook"), hook); assert_eq!(report.number("code"), 7);
             let output = std::panic::catch_unwind(|| report.text("output")).expect("missing or non-text output field");
             assert!(output.contains("hook-out-token") && output.contains("hook-err-token"), "{hook}: {output}");
-            assert_eq!(report.text("next"), format!("fix what the {hook} hook reports, then ccwuji --actor accept --json squash a"));
+            assert_eq!(report.text("next"), "fix what it reports, then ccwuji --actor accept --json squash a");
             assert_eq!(tip(&root, SQUASH_A), before); assert!(!common.join("wuji/locks/land.lock").exists());
         });
         if result.is_err() { failed.push(hook); }
