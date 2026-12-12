@@ -14,10 +14,10 @@
       },
       "file": "jin.toml",
       "fresh": null,
-      "id": "land-validation",
+      "id": "land-integration",
       "ignore": [],
       "kind": "test",
-      "level": "validation",
+      "level": "integration",
       "limit_secs": null,
       "numbers": [],
       "outside": [],
@@ -42,9 +42,8 @@
         "test",
         "--manifest-path",
         "crates/land/Cargo.toml",
-        "--release",
         "--test",
-        "validation"
+        "land_rit"
       ],
       "runner": "cargo",
       "starts": null,
@@ -52,22 +51,22 @@
         "git"
       ]
     },
-    "definition_hash": "e486b3a1c38b2b0ec0dc9ced67d4dd02c78a49d71a658b215fa601bc957d4629",
-    "id": "land-validation",
+    "definition_hash": "fdcda95d0bd42fc2bbb2635a7210a362ed27e7c4575325460a5120fbba1c489b",
+    "id": "land-integration",
     "kind": "test",
-    "level": "validation"
+    "level": "integration"
   },
   "code": {
-    "after": "9ed7cdc536264798cc9922f490221bdf0020d3fb21dc5e4240e61de178ef497b",
-    "before": "9ed7cdc536264798cc9922f490221bdf0020d3fb21dc5e4240e61de178ef497b",
+    "after": "9052446276d27661e3c2dd1befa083066e17d799bea799e7a6112fb92c24ecb0",
+    "before": "9052446276d27661e3c2dd1befa083066e17d799bea799e7a6112fb92c24ecb0",
     "clean": true,
-    "commit": "b71582644554cc67351f39dff4264c152c021acb",
+    "commit": "038e4cc645552abef809fc0c55362d5cb493f4aa",
     "cover": "package",
     "files": {
       ".gitattributes": "bc119c1363e341913f66a5eb3029f8a8196e1ca4455daaf8aec92dc5d3836961",
       ".gitignore": "44fc927c9005ee6fdb01d5810d6703d2398b9af06b06814d204cc9483c6d2e64",
-      "Cargo.lock": "b72d4e6161e5e3e79f7757231bf3ae2924402a471f880c634121163032d778da",
-      "Cargo.toml": "3033debbd159169d28a8400f7004e33af8838070ce496909abef4ed73971b873",
+      "Cargo.lock": "2b9ab860e17a298b5020eb908f7ccfffb39e2eeb650218702ce85f7cd6a1a901",
+      "Cargo.toml": "0f7beeb79f55e88e01cb2dbabb983ccc465d4e0eeee1715495db34e87e755569",
       "LICENSE": "1d9affa4c6961df2353c4fe036bd66b1cd84640b4b21a252be91520d0fb91b64",
       "Makefile": "cd619e699d96ebfdaa0a6a949e2834f3ddd803bbfcd0ef0ec9e56dfa41d3e9fc",
       "crates/gitio/Cargo.toml": "caddfb6c3fcf2313e07284873b3639eb4ce4eab1c8b8029063ea6e8a46ef25e0",
@@ -940,7 +939,7 @@
       "crates/land/src/guard/guard_removed.rs": "5549624ca0953af15517f76e77c601ca1bec9dec07a098d3bcb8cb867e787162",
       "crates/land/src/guard/guard_state.rs": "202a5cacb9046660f79863aa8c876313bbed2645fe4c2c61e5ee266793771d5a",
       "crates/land/src/guard/guard_status.rs": "f86413a005d0a884dc910064370eda9daff8957e61aef4580ab549fa3f39e728",
-      "crates/land/src/guard/guard_uninstall.rs": "6956e44fa21aa4f360d0ee5df903064d54e0f3772a70676be0e4e44d3bd36ed0",
+      "crates/land/src/guard/guard_uninstall.rs": "3fc3977ce0a1b7c2163446d36a2e80910123e43e629c9a8e20206cf06de16b95",
       "crates/land/src/guard/guard_verdict.rs": "0a3f07ada48998857cc22d2d728e037c4fcfef5276d13ae2dee76a89fc1f5717",
       "crates/land/src/guard/guarded_push.rs": "b5bec3611bdf5f57b8e3261c8448f19c78bc3ccdad584c605259d06123760026",
       "crates/land/src/guard/hook_line.rs": "79d2c60673c0af415571efaa8bd20b6f5dae8c065c3024401822db2960714dc8",
@@ -1375,7 +1374,7 @@
       "crates/land/tests/guard_zit/pack.rs": "e3897892749e21f2cba4b903c8267aa84d666ae74370488e81d246195c0fdd88",
       "crates/land/tests/guard_zit/rewrite.rs": "5c1c7aefa7ec738ad6f0f4a20e2b9489ffe3fe4678182a6b2bc199e34db20c5e",
       "crates/land/tests/guard_zit/shared_hooks.rs": "19324c79fb113c910c4b42d7909f265f3a2e5b0558dc70313eb41e7fdf9b644e",
-      "crates/land/tests/guard_zit/uninstall.rs": "3aa00a40ecf118ec79ec1a2f750c1da3e017c62fa9d34eefe961d81cd18e672f",
+      "crates/land/tests/guard_zit/uninstall.rs": "0145312d9869ca3fa86144f1e5c0f9a9d68131a88418469afc079a9555e3d269",
       "crates/land/tests/hotfix_zit.rs": "d69851339dafbcf6038e922ea75eba21d10f71612a585560f920872f02d6fa26",
       "crates/land/tests/hotfix_zit/after_hotfix.rs": "63b978e1604c25b8c55b167cb1d978b892549a521feddb70b72a27a649873faa",
       "crates/land/tests/hotfix_zit/batch.rs": "4df22478862e51c50a61b4bfcef45e383bc06077aaf35b97a5f5b40afa1bb94d",
@@ -2104,7 +2103,7 @@
       "crates/testkit/tests/support.rs": "6b5d7523015c71140f100ecb56684d91ef8913fb0de55e1624a102ab2ef3b7b2",
       "install.ps1": "6c63355c52ab82b0454edbcd1d4369796519b9270cc1f1c7bc2b0c0910e755d3",
       "install.sh": "d4d9ef70d54730f84e21ea025d8dac413b0597ca8c40b7562b73f88ab5ab26bb",
-      "llms.txt": "c5bb846cd6e33862b2be5284230766e16a061c3dfeee350bc2f8eb66f43bd424",
+      "llms.txt": "83ab6127ec32257c17d2139183113358ce42e1bd8a9d72c3ea4ca15164842715",
       "tao.toml": "9a33454f64530dc78d54ba47f314acf9f921b4277f1e2e802e3a9235cdf38c7b"
     },
     "paths": [],
@@ -2115,12 +2114,12 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "dba8d3058f6db21b",
+  "id": "01f0f88efaaf06f3",
   "log": {
-    "chars": 890,
-    "hash": "c4fa3c4fc3923e72ab0db7b00357e9dc86ddaeac38047973b5196d66d13dae4e"
+    "chars": 6893,
+    "hash": "1897aba2fa99f156df1f20f443cba9454b08a75077fb25894bf10d0b4d2b3473"
   },
-  "machine": "0d331ebc6d0e",
+  "machine": "33874ca7ef37",
   "outcome": {
     "exit_code": 0,
     "reason": "",
@@ -2128,22 +2127,27 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "493c82fe14f6f624a36acbd43ce3133d4591b31b0b03749ac4e6319d49e39d7a",
+  "signature": "c9409c080a15a0da02ae63159f39df9749b6fbd69a69d9fc004eaffce662b061",
   "tests": {
-    "earlier_list": "32f597f1c2ba0caf",
+    "earlier_list": "bea642c0caf2c9d9",
     "failed": 0,
     "failures": [],
-    "list": "32f597f1c2ba0caf",
+    "list": "bea642c0caf2c9d9",
     "missing": [],
-    "passed": 1,
-    "skipped": 0
+    "passed": 69,
+    "skipped": 3,
+    "skipped_names": [
+      "push_kill::rit_publish_worker",
+      "push_kill::rit_recover_worker",
+      "push_kill::rit_remote_push_worker"
+    ]
   },
   "time": {
-    "build_seconds": 13.7,
-    "cpu_seconds": 1.38,
+    "build_seconds": 15.01,
+    "cpu_seconds": 7.73,
     "load": null,
-    "started_ms": 1797066753665,
-    "wall_seconds": 82.330160458
+    "started_ms": 1797075987745,
+    "wall_seconds": 45.702913792
   },
   "tools": {
     "cargo": "1.100.1",
