@@ -59,10 +59,10 @@
     "level": "unit"
   },
   "code": {
-    "after": "918a6771fd0bf918f4072a6336433680f990e6103b2f3f71674f7ae191c0560d",
-    "before": "918a6771fd0bf918f4072a6336433680f990e6103b2f3f71674f7ae191c0560d",
+    "after": "afd7f78f2a6dc85197c977b268eba850c1586cd1d8d2160e82fa6db8801321a8",
+    "before": "afd7f78f2a6dc85197c977b268eba850c1586cd1d8d2160e82fa6db8801321a8",
     "clean": true,
-    "commit": "6d33b9ec09c6adbcfc8064747bb689c9d5c748c2",
+    "commit": "647383b9ef4c44cda6f6dedb16cb16a4740a7c23",
     "cover": "package",
     "files": {
       ".gitattributes": "bc119c1363e341913f66a5eb3029f8a8196e1ca4455daaf8aec92dc5d3836961",
@@ -2670,7 +2670,7 @@
       "crates/gitio/src/push_ref.rs": "4ba5d76f603e11401b2f81d996b96dbe330772e74ed0272e8ee0f118a3f1f4e4",
       "crates/gitio/src/push_refusal.rs": "8e67db97a2ab7da13fa950aeb817c4200d50a8593e7d81474824f9060c5555bf",
       "crates/gitio/src/realpath_forgiving.rs": "1926f35fece11e70454b8e0b3ecfc9e28c002190c3742ca539ef27f3c8d546c9",
-      "crates/gitio/src/receipt_candidates.rs": "900353f42939c12281a300a3d66ff6f5c3187f91778bc0c00367766e45c9ce45",
+      "crates/gitio/src/receipt_candidates.rs": "c50bdc6df88451a3a07f0ed9a1ebd75344b184396e9119c1a02df3e1d4d2c0a3",
       "crates/gitio/src/ref_list_from_values.rs": "38c3a714b1ec4f57607c7bb087da6db610324f77791209a35cb30f4ca22c41a4",
       "crates/gitio/src/ref_list_from_values_tests.rs": "534a17bec471d6a0afd82e445289799b0bfe4b75bfb86b44f9126af9c9087b69",
       "crates/gitio/src/ref_moves_from_updates.rs": "98eebe57bb4251bdb5b7fc880a29cd447bcb34c47cf41f4d7f40e63d863070dd",
@@ -2754,7 +2754,7 @@
       "crates/gitio/tests/typed/fixture/special_tree.rs": "c98aa7aa28c3015f647ff69eacc7faf62c0b8df699d37abeaed370ab70dcf708",
       "crates/gitio/tests/typed/fixture/tree.rs": "7f420c0d0cd4dc95fa0281a11e98020ef9721077486a19e284b631b62b903057",
       "crates/gitio/tests/typed/folder_move_identical_untracked.rs": "a0e3ce2a49d961e06caea205a4aa0b1c5b2a386a3467d7ddcc70a8a25729a258",
-      "crates/gitio/tests/typed/folder_move_receipts.rs": "7cd33a7708b005a7257949e4a4c18bf5b33ad3f7876dc751333d9565dc5dec03",
+      "crates/gitio/tests/typed/folder_move_receipts.rs": "9f03c1ed675fcbef6b85e169fd8ac1b48666cfd90c344ef0a1585a2535c3a7cb",
       "crates/gitio/tests/typed/folder_named_in_error.rs": "603c52aa08c53cde7ede465681526e3b347fa94b4ff17f3a06b502c66fbfe6c7",
       "crates/gitio/tests/typed/hooks_path_setting.rs": "8aacaf3ff793fa5ef68da9bf1b89ec2f82e164e8649477d840af17891967e5df",
       "crates/gitio/tests/typed/main.rs": "0a83c3bf7310d191f7877d912050cf2751603d2a473cf30378e2821644fe4670",
@@ -4555,10 +4555,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "2d8f7cb8a8bd0705",
+  "id": "c838270e60456a8f",
   "log": {
-    "chars": 167566,
-    "hash": "4b961b2a85c171901946f2ea6d0e33fdee6f78f7de43095b3bc3653fe7d8ecd9"
+    "chars": 167423,
+    "hash": "4451b25f1d731a44c2012488ff175454a44639a49e3855a18e90eac4b1a93fba"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -4568,7 +4568,7 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "aa552c2ea031bdc3c98427cc45bf9e851cec8420345cf05e12899fa76775dcf4",
+  "signature": "541b6a7870ded70fce78a6a34588c13a1b415de2d27569a08ee2817f9c04351a",
   "tests": {
     "earlier_list": "84db95b991f53d56",
     "failed": 0,
@@ -4579,11 +4579,11 @@
     "skipped": 0
   },
   "time": {
-    "build_seconds": 88.0,
-    "cpu_seconds": 18.28,
+    "build_seconds": 38.18,
+    "cpu_seconds": 17.57,
     "load": null,
-    "started_ms": 1797116297091,
-    "wall_seconds": 92.847473833
+    "started_ms": 1797117283781,
+    "wall_seconds": 42.734004792
   },
   "tools": {
     "cargo": "1.100.1",
