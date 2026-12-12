@@ -18,25 +18,6 @@ use crate::make::{read_record_and_partners, with_folders_lock, FolderError};
 use crate::plan::{cone_folders, is_whole, sparse_paths, PlanError};
 use crate::record::FolderKind;
 
-/// Adds `paths` to the cone of the request or zone folder at `folder` for one run, as the cone rule gives them (a
-/// top-level file left out, a nested file as its parent folder). Cleans the paths with sparse_paths first,
-/// refusing a bad one as Plan before anything runs, and refuses "." itself as Plan: widen_waiting adds a path inside the
-/// tree, and "." is the whole tree (SPEC-folders, "`.` is the whole tree"). Under the folders lock, keyed
-/// `folders:widen:<git dir>`: a live holder is waited for up to `folders_wait`, then refused as Lock (a zero bound
-/// refuses at once); a dead holder's lock is taken over without waiting. Under it: reads the folder's record, refusing a worktree with none as NotAFolder and an attempt folder as DifferentFolder; asks
-/// every path's kind of HEAD's commit (of the record's base when HEAD is unborn) and refuses a path absent from it
-/// as Plan naming it, so every path is checked before the cone changes. A whole folder (its record's work-order
-/// or needed paths hold ".") already holds every path: after the paths are checked, it runs no sparse checkout and
-/// answers ["."], changed false, since git refuses sparse_list and sparse_add in a folder that is not sparse.
-/// Otherwise runs sparse_add of the folders not already in the folder's sparse list nor under a folder in it. When
-/// there are none it runs nothing and answers changed false, so a repeat is safe. Answers the sparse list as read
-/// after.
-///
-/// Records nothing: no needed path, no needs.jsonl line, no record write. need_waiting is an agent's counted
-/// widening; widen_waiting is the harness's, for one run, and narrow_waiting takes it back.
-///
-/// The caller runs oplog::recover first, as apply requires: with_folders_lock may apply a takeover op or
-/// guard-removal ops.
 pub fn widen_waiting(
     git: &Git,
     folder: &Path,
@@ -69,7 +50,7 @@ pub fn widen_waiting(
             })),
             kind => kind.map_err(FolderError::Git),
         })?;
-        if is_whole(record.work_order_paths.iter().chain(&record.needed_paths)) {
+        if !git.is_sparse(folder).map_err(FolderError::Git)? {
             return Ok(ConeSet { paths: vec![".".to_string()], changed: false });
         }
         let listed = sparse_listed(git, folder)?;
