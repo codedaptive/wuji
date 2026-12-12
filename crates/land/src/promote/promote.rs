@@ -32,12 +32,12 @@ pub fn promote(
     if plan.move_local {
         let op = promote_op(None, &refname, old.as_ref(), &to, actor);
         let protected = [ProtectedRef { refname, by: "promote".into() }];
-        return match apply_protected(git, &common, &op, &protected).map_err(PromoteError::Oplog)? {
-            ApplyOutcome::Done(_) => Ok(Promoted::Moved { from: old, to, pushed: plan.push }),
-            ApplyOutcome::Failed(r) | ApplyOutcome::Repeated(r) => Err(PromoteError::OpFailed(r)),
-        };
+        match apply_protected(git, &common, &op, &protected).map_err(PromoteError::Oplog)? {
+            ApplyOutcome::Done(_) => {}
+            ApplyOutcome::Failed(r) | ApplyOutcome::Repeated(r) => return Err(PromoteError::OpFailed(r)),
+        }
     }
-    Ok(if plan.push { Promoted::Pushed { from: found, to } } else { Promoted::Held { to } })
+    Ok(plan.answer)
 }
 
 fn ancestry(git: &Git, tip: Option<&Oid>, to: &Oid) -> Result<(bool, bool), PromoteError> {

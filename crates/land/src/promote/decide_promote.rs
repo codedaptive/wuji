@@ -1,4 +1,4 @@
-use super::{PromoteError, PromotePlan};
+use super::{PromoteError, PromotePlan, Promoted};
 use gitio::Oid;
 
 pub(super) fn decide_promote(
@@ -16,5 +16,12 @@ pub(super) fn decide_promote(
     if let Some(tip) = found.filter(|_| !remote_holds && !remote_behind) {
         return Err(PromoteError::RemoteDiverged { found: tip.clone(), to: to.clone() });
     }
-    Ok(PromotePlan { push: !remote_holds, move_local: !local_holds })
+    let push = !remote_holds;
+    let move_local = !local_holds;
+    let answer = match (move_local, push) {
+        (true, _) => Promoted::Moved { from: old.cloned(), to: to.clone(), pushed: push },
+        (false, true) => Promoted::Pushed { from: found.cloned(), to: to.clone() },
+        (false, false) => Promoted::Held { to: to.clone() },
+    };
+    Ok(PromotePlan { push, move_local, answer })
 }
