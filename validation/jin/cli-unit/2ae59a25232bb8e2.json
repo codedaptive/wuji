@@ -59,10 +59,10 @@
     "level": "unit"
   },
   "code": {
-    "after": "72190986e45fb4ef23ebb08350671f98e2ad0bf889518af7eeea5236755262e6",
-    "before": "72190986e45fb4ef23ebb08350671f98e2ad0bf889518af7eeea5236755262e6",
-    "clean": false,
-    "commit": "01b59c8c915fa47f8f6cb2071c4862c0ac2b7508",
+    "after": "18b2cadbb0d9f6bde3ea0a61a389ce9c8b55447e6c19a4fd3366288814ab3440",
+    "before": "18b2cadbb0d9f6bde3ea0a61a389ce9c8b55447e6c19a4fd3366288814ab3440",
+    "clean": true,
+    "commit": "7c4e4fd77f6aa2c9b89f57d58184eecc80e760d5",
     "cover": "package",
     "files": {
       ".gitattributes": "bc119c1363e341913f66a5eb3029f8a8196e1ca4455daaf8aec92dc5d3836961",
@@ -1907,12 +1907,12 @@
       "crates/cli/tests/guard_runs/guard_lock_host.rs": "0402136bacf6f893bf54840289cb3c916d978c0a95cf1087ac109c27a4df0416",
       "crates/cli/tests/guard_runs/guard_packs.rs": "dfba5b4e17f9593bb41b5074c87cb3e1fd3dd6522f0c64ff7930ec1ebcc712e2",
       "crates/cli/tests/guard_runs/guard_path.rs": "bc14d74512eeaf19e7fe33a15e5275e98a1c69d43c630ad4cf94304087671810",
-      "crates/cli/tests/guard_runs/guard_protect.rs": "96188cd44de7435712fd9aa381bf17cf4224736afb0c74f72b32ed158f7e0fa8",
+      "crates/cli/tests/guard_runs/guard_protect.rs": "6991364ae35157ae097ace5218ce0f7acfdcc4143a020edb7a1bf36a71d55650",
       "crates/cli/tests/guard_runs/guard_shared_hooks.rs": "306332cd20fdd8a0127ed1f03de343ff535d4a10c5979cf0f753638af9a9a014",
       "crates/cli/tests/guard_runs/guard_symref.rs": "076ac697e7a6ef1ee04bd0ac40917cb45e9f48da6af81f959cefc11cffe1c942",
       "crates/cli/tests/guard_runs/hook_bin.rs": "06e405faf7cb9453a5342947c4b427f87d73069b44cd13612437af461f6057c7",
       "crates/cli/tests/guard_runs/main.rs": "a3f3a5e8df4eff2d7709985ea6957f769bfaad35d9c212e492548c923a673919",
-      "crates/cli/tests/guard_runs/promote_runs.rs": "2b654bfd824720d15a48ee27da5df600dcffd9144d9f5db489f5e08c1cf48756",
+      "crates/cli/tests/guard_runs/promote_runs.rs": "ba2eddda90950aa47a349a36ffefe259f30ca0e105289e763cc8c735632eba01",
       "crates/cli/tests/guard_runs/refs.rs": "c0e5b600cd5ea424b8695fdbe04a9e62c3132ec71b0a5e523598249c57df4db3",
       "crates/cli/tests/guard_runs/run_guard_hook_tests.rs": "a81999073f23fcc6cf5527f4f60d367050b6d5961367cf1283ded57414f0d9c6",
       "crates/cli/tests/guard_runs/run_guard_install_tests.rs": "088e026567692d85f636d01495ac1d46172090d348c8fa370aaed12b0760850b",
@@ -4555,10 +4555,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "cf715237848f9935",
+  "id": "2ae59a25232bb8e2",
   "log": {
-    "chars": 166783,
-    "hash": "ef00f54c820fc7d7f8c6323904b8d2f1c73bb4e8695a53f74db0912999d1d164"
+    "chars": 166871,
+    "hash": "810d72c77d720ff59c21215be95b6170e6ccde9bfdd2402e56be559f8ddc2dd4"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -4568,7 +4568,7 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "6a4319cd87016357133db6c51403ccb290c2cc8b2b718c98cc4285b97d3aab3d",
+  "signature": "ae8f8277130203dab0016ed0e62bcf46a9fdae273d5fa2a26a331e3dedd1af33",
   "tests": {
     "earlier_list": "84db95b991f53d56",
     "failed": 0,
@@ -4579,11 +4579,11 @@
     "skipped": 0
   },
   "time": {
-    "build_seconds": 0.64,
-    "cpu_seconds": 0.53,
+    "build_seconds": 129.0,
+    "cpu_seconds": 19.53,
     "load": null,
-    "started_ms": 1797114325256,
-    "wall_seconds": 4.742109334
+    "started_ms": 1797114685711,
+    "wall_seconds": 134.254925333
   },
   "tools": {
     "cargo": "1.100.1",
