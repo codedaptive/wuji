@@ -4,13 +4,17 @@ A protected branch (06 "Protected branches", ADR 0103) is a branch beyond the or
 such as a team's `candidate` and `main`. Publish moves the origin branch; promote moves a listed branch, and nothing
 else in Wuji does. It moves the branch only forward, to a commit the caller names, and pushes it to the remote.
 
-## promote(git, refs, protected, branch, commit) -> Result<Promoted, PromoteError>
+## promote(git, refs, protected, branch, commit, actor) -> Result<Promoted, PromoteError>
 `Promoted` is `Moved {from, to, pushed}` when the local branch moves (`from` None when promote created it, so
 `from` is never `to`), `Pushed {from, to}` when only the remote moves, the local branch already holding `commit`
 (`from` the remote's old value, None when promote created the branch there), or `Held {to}`.
 `PromoteError` carries NotProtected, NoCommit, NotForward {found, to}, RemoteDiverged {found, to}, PushNotRecorded
-{op_id, pushed} (as publish's, 04 "A push not recorded"), and the op log's and git's errors. The caller (cli) holds
-lock `land`, has run oplog recover, and reads `protected` from guard.json (06). land checks no evidence here: the
+{op_id, pushed} (as publish's, 04 "A push not recorded"), PushRefused {refname, refusal} (the remote refused the
+push for a reason other than its lease, and did not move), OpFailed(OpRecord) (step 2's apply answered Failed or
+Repeated: nothing moved here), and the op log's and git's errors. `actor` is the ops' actor, as restore_backup takes
+it (08). The caller (cli) holds
+lock `land`, has run oplog recover, and reads `protected` from guard.json (06): guard.json's names alone, never the
+origin or integration branch, which guard install refuses to list. land checks no evidence here: the
 evidence rule is the origin branch's (10); the caller proves the commit before it asks.
 - **Before anything is written.** `branch` not in `protected`: NotProtected. `commit` resolving to no commit: NoCommit.
   Then the local value `old` of `refs/heads/<branch>` (absent when the branch does not exist) and the remote's value
@@ -28,7 +32,9 @@ evidence rule is the origin branch's (10); the caller proves the commit before i
 - Step 1, the push: one atomic gitio push_labelled, inside a remote intent opened through oplog's remote-intent entry
   point (WO-oplog-13), listing the remote ref's move `found -> commit`, so the guard's pre-push allows it (06). It is
   closed from the push's answer, as publish's is. A push refused because the remote moved since it was read is read
-  again and judged as above: holding `commit` now, the push is done; otherwise RemoteDiverged, nothing moved.
+  again and judged as above: holding `commit` now, the push is done; otherwise RemoteDiverged, nothing moved. A push
+  refused for any other reason (not a fast-forward, a hook on the remote, git's own words) is PushRefused, and step 2
+  does not run.
 - Step 2, the local branch: one apply_protected op, `old -> commit` (a fast-forward by construction, a creation when
   `old` is absent), with the branch in the protected list, so the guard's reference-transaction allows it under the
   op's intent (06). The op's kind is `promote`.

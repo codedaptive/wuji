@@ -92,7 +92,10 @@
   remove it by hand.
 - LandRefs and the protected list are built from it for every call. The protected list (SPEC-oplog: never moved
   backward, by undo and restore included) is the origin branch and each branch guard.json's `protected` names
-  (SPEC-land 06, ADR 0103); with no guard.json, or one that cannot be read, it is the origin branch alone.
+  (SPEC-land 06, ADR 0103); with no guard.json, or one that cannot be read, it is the origin branch alone. Each
+  entry's `by` (OplogError::Protected's, shown in the refusal) is `Wuji config origin_branch` for the origin branch
+  and `Wuji guard.json protected` for a listed one. This list is the op log's; `ccwuji promote` passes land's
+  promote guard.json's names alone (SPEC-land 14), so a promote of the origin or integration branch is NotProtected.
 
 ## Folder context
 - The git floor: once per run, before any verb that runs git, the version is checked against

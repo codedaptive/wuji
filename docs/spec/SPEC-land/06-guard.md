@@ -99,7 +99,7 @@ calling the binary; the decision is a pure function in land.
   - Repeat-safe: no Wuji hook and no guard.json answers an empty list. A hook or guard.json that cannot be deleted
     is a failure (exit 5), naming the file, with the files already deleted staying deleted, so a repeat finishes.
 
-## guard_decide(hook, input lines, refs, op_moves) -> Allow | Refuse {why, owner, next}
+## guard_decide(hook, input lines, refs, protected, op_moves) -> Allow | Refuse {why, owner, next}
 - Pure. The caller (the cli's `ccwuji guard-hook`) reads guard.json into `refs`, WUJI_OP and its open intent's
   moves (oplog open_intent) into `op_moves` (None when WUJI_OP is unset or names no open intent; read only when
   guard_decide reads the input, so a committed or aborted run, whose exit git ignores, does not read it), and for
@@ -113,7 +113,7 @@ calling the binary; the decision is a pure function in land.
   exactly this ref, old and new. Every other ref: allowed. States `committed` and `aborted`: allowed. A protected
   branch's line is decided the same way, an all-zero old value included: promote's creation of a listed branch is
   allowed only under its own intent (14).
-- How the list reaches the decision (as built for WO-land-14): each guard_decide form, guard_decide_with_evidence,
+- How the list reaches the decision (ADR 0103): each guard_decide form, guard_decide_with_evidence,
   guard_decide_with_hotfix and guard_decide_with_packs included, takes `protected: &[String]` right after `refs`.
   It is not a field of LandRefs: the cli's guard-hook reads it from guard.json and passes it, and an empty list
   decides exactly as before ADR 0103.
@@ -135,6 +135,12 @@ calling the binary; the decision is a pure function in land.
   fail closed). The cli passes them into the decision, which stays pure. The guard cannot tell a pack's removal from a hand-made delete of a
   ref whose loose and packed copies both hold X; that state lasts only through a pack (or a `--no-prune` one).
   Under the reftable backend git packs without these lines, so nothing changes there.
+- How a pack is let through: `guard_decide_with_packs(hook, input, refs, protected, op_moves, rule, hotfix_rule,
+  evidence, packs: &[RefFacts]) -> GuardVerdict` is guard_decide_with_hotfix with one difference: a create or
+  delete line on a guarded branch (a protected one included) or an evidence ref is allowed when `packs` shows it as
+  a pack's, by the rule above. With `packs` empty it decides exactly as guard_decide_with_hotfix. The caller reads
+  `packs` with read_guard_packs, which takes `protected` after `refs`, so a protected branch's facts are read too.
+  The cli's guard-hook calls this form, passing the config's hotfix list.
 - pre-push: a line whose remote ref is the origin or integration branch on `remote` is allowed only under the same
   WUJI_OP rule (publish's op). The push is to `remote` when the hook's first argument is its name or its second
   (the URL) equals one of its push URLs (`git remote get-url --push --all`), exact text. Other remotes and
@@ -145,14 +151,14 @@ calling the binary; the decision is a pure function in land.
   it is refused too. A line on a ref under `refs/wuji/evidence/` is
   allowed only as a creation (old all-zero) under WUJI_OP, or as a pack's line ("A pack of the refs" above); every
   other move of one is refused. A pack's line on the origin branch is not a move, so it is not judged here.
-- How: `guard_decide_with_evidence(hook, input, refs, op_moves, rule: Option<&EvidenceRule>, evidence:
+- How: `guard_decide_with_evidence(hook, input, refs, protected, op_moves, rule: Option<&EvidenceRule>, evidence:
   &[OriginEvidence]) -> GuardVerdict` runs guard_decide first, and a refusal there stands; then it applies the
   evidence lines above. It stays pure: the caller reads the facts with `read_guard_evidence(git, hook, input,
   refs) -> Result<Vec<OriginEvidence>, GitError>`, one `OriginEvidence {old, new, backward, names}` per origin line,
   `backward` being whether `new` is an ancestor of `old` (a failed ancestor read counts as not backward, so the
   rule applies) and `names` the names of `new`'s readable records. An origin line with no fact of its own is
   refused (fail closed). The cli's guard-hook calls only these two.
-- A hotfix (11-hotfix.md, ADR 0048): `guard_decide_with_hotfix(hook, input, refs, op_moves, rule, hotfix_rule:
+- A hotfix (11-hotfix.md, ADR 0048): `guard_decide_with_hotfix(hook, input, refs, protected, op_moves, rule, hotfix_rule:
   Option<&HotfixRule>, evidence) -> GuardVerdict`, beside guard_decide_with_evidence, is that function with one
   difference. An origin line it would refuse for missing `publish` items passes when hotfix_rule is set and every
   one of its items holds for the commit, by the same rule. With no evidence rule (`rule` None) the line is refused
