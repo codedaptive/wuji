@@ -14,10 +14,10 @@
       },
       "file": "jin.toml",
       "fresh": null,
-      "id": "cli-integration",
+      "id": "cli-validation",
       "ignore": [],
       "kind": "test",
-      "level": "integration",
+      "level": "validation",
       "limit_secs": null,
       "numbers": [],
       "outside": [],
@@ -43,7 +43,7 @@
         "--manifest-path",
         "crates/cli/Cargo.toml",
         "--test",
-        "across_kits"
+        "validation"
       ],
       "runner": "cargo",
       "starts": null,
@@ -51,16 +51,16 @@
         "git"
       ]
     },
-    "definition_hash": "d463c56a0484cb0af75889ef16a56017d353b2e70c602785a21cacea79b9307b",
-    "id": "cli-integration",
+    "definition_hash": "1250f1f854e7a5098c59828e0112e46c8b8608413d3bbdc2da3aebee29a2ee62",
+    "id": "cli-validation",
     "kind": "test",
-    "level": "integration"
+    "level": "validation"
   },
   "code": {
     "after": "ce9bcc6376819f8e02ada3670db0376be889ea5591ccd31c143c137813cc19f4",
     "before": "ce9bcc6376819f8e02ada3670db0376be889ea5591ccd31c143c137813cc19f4",
     "clean": true,
-    "commit": "b713b0deb1b2b7a4fbde08ede10c88f1326d9e6d",
+    "commit": "fc51d906b8ef05d3417911856f347e1129e01e91",
     "cover": "package",
     "files": {
       ".gitattributes": "bc119c1363e341913f66a5eb3029f8a8196e1ca4455daaf8aec92dc5d3836961",
@@ -4509,10 +4509,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "5c71ee0d9658ef79",
+  "id": "c6a49fe6103c3f48",
   "log": {
-    "chars": 14152,
-    "hash": "968bc1c556247b28e6ba2dc1b1f33f38e82db81a2e339b22c109f00a22b8f235"
+    "chars": 1054,
+    "hash": "84f17813f405597aa999d601a91b8d9dcce45d4b0cbb76b89de66441d4d8d7fd"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -4522,22 +4522,25 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "222879ffb489c9f340350d51374ef98002cb37e6bd7d5e10020dc5534e0f0524",
+  "signature": "781380da8a5ad4a61ba715b829f41e19bd46a72b3786b83c5723cae13a4911e4",
   "tests": {
-    "earlier_list": "fdafd21a033bff88",
+    "earlier_list": "de39cbe87944643f",
     "failed": 0,
     "failures": [],
-    "list": "fdafd21a033bff88",
+    "list": "de39cbe87944643f",
     "missing": [],
-    "passed": 115,
-    "skipped": 0
+    "passed": 7,
+    "skipped": 1,
+    "skipped_names": [
+      "keep_fixture::keep_worker"
+    ]
   },
   "time": {
-    "build_seconds": 39.69,
-    "cpu_seconds": 58.42,
+    "build_seconds": 0.9,
+    "cpu_seconds": 2.95,
     "load": null,
-    "started_ms": 1797077284431,
-    "wall_seconds": 200.1778975
+    "started_ms": 1797077850513,
+    "wall_seconds": 13.333946125
   },
   "tools": {
     "cargo": "1.100.1",

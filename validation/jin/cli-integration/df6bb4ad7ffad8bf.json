@@ -14,10 +14,10 @@
       },
       "file": "jin.toml",
       "fresh": null,
-      "id": "cli-validation",
+      "id": "cli-integration",
       "ignore": [],
       "kind": "test",
-      "level": "validation",
+      "level": "integration",
       "limit_secs": null,
       "numbers": [],
       "outside": [],
@@ -43,7 +43,7 @@
         "--manifest-path",
         "crates/cli/Cargo.toml",
         "--test",
-        "validation"
+        "across_kits"
       ],
       "runner": "cargo",
       "starts": null,
@@ -51,22 +51,22 @@
         "git"
       ]
     },
-    "definition_hash": "1250f1f854e7a5098c59828e0112e46c8b8608413d3bbdc2da3aebee29a2ee62",
-    "id": "cli-validation",
+    "definition_hash": "d463c56a0484cb0af75889ef16a56017d353b2e70c602785a21cacea79b9307b",
+    "id": "cli-integration",
     "kind": "test",
-    "level": "validation"
+    "level": "integration"
   },
   "code": {
-    "after": "59d83396dc7001e9b4075b5cf039eecc25a1f09dcdcc501b398142be44c14458",
-    "before": "59d83396dc7001e9b4075b5cf039eecc25a1f09dcdcc501b398142be44c14458",
+    "after": "620a52b75ffd1b319497e2a9abe93c85372f15b1d03f03ef8b6b0291c50101ad",
+    "before": "620a52b75ffd1b319497e2a9abe93c85372f15b1d03f03ef8b6b0291c50101ad",
     "clean": true,
-    "commit": "5ebc662b3e6a45c02cb963e29a253be44b747173",
+    "commit": "cc804900df6915825492c78604d0bbeac336fcf1",
     "cover": "package",
     "files": {
       ".gitattributes": "bc119c1363e341913f66a5eb3029f8a8196e1ca4455daaf8aec92dc5d3836961",
       ".gitignore": "44fc927c9005ee6fdb01d5810d6703d2398b9af06b06814d204cc9483c6d2e64",
-      "Cargo.lock": "2b9ab860e17a298b5020eb908f7ccfffb39e2eeb650218702ce85f7cd6a1a901",
-      "Cargo.toml": "0f7beeb79f55e88e01cb2dbabb983ccc465d4e0eeee1715495db34e87e755569",
+      "Cargo.lock": "943897492c928ba6d88dfa35084cf4f7d7c8d6896b883a3884f601845f34d75e",
+      "Cargo.toml": "26859ec8d2f6159763b0b26346694fc9cab80cbf748990d2e255a2c11daf8c6d",
       "LICENSE": "1d9affa4c6961df2353c4fe036bd66b1cd84640b4b21a252be91520d0fb91b64",
       "Makefile": "cd619e699d96ebfdaa0a6a949e2834f3ddd803bbfcd0ef0ec9e56dfa41d3e9fc",
       "crates/cli/Cargo.toml": "36681a4273d6316d7edfbbaeb6a7d0fef6b8460d86f68418468e7caa2472090c",
@@ -2451,7 +2451,7 @@
       "crates/folders/tests/folders/sweeps.rs": "b1001d01af32c36465c8a82f736bd2aecac82c29558c49043d9ac5aa6e29efc9",
       "crates/folders/tests/folders/sweeps_replayed.rs": "a205c622177643c57f2f215ed0e0a92de8809fb890f7ee84a70ae595be559cb4",
       "crates/folders/tests/folders/uninit_checks.rs": "94ffaedfa6b0e450d20c722eea81bd1278cf7323642c328803fca6023e04bf93",
-      "crates/folders/tests/folders/whole.rs": "cca5dc2b2a1d039332e55f3976cfe08d82b2e452a1038e60b9c2553ec683f8a9",
+      "crates/folders/tests/folders/whole.rs": "9b9ebab13cd141554958a77cd5c52f70e5580c80926865dcf85f001d4bbe61aa",
       "crates/folders/tests/folders/widen_narrow.rs": "f0c66e41d8ce40728cfedfd09f046a40181fbf48f2d076387aec3ded3de93f5c",
       "crates/folders/tests/folders/zone_paths.rs": "75c5e9786846a936c76061c070da728c81443dd44775e5062d4bea4ef9b76013",
       "crates/folders/tests/support/assert_branch_op.rs": "b96149209bf16c11546dc4a35b52de49dcca11393d4a1219dcf70b7ebdacc211",
@@ -2737,15 +2737,13 @@
       "crates/gitio/tests/typed/folder_move_receipts.rs": "7cd33a7708b005a7257949e4a4c18bf5b33ad3f7876dc751333d9565dc5dec03",
       "crates/gitio/tests/typed/folder_named_in_error.rs": "603c52aa08c53cde7ede465681526e3b347fa94b4ff17f3a06b502c66fbfe6c7",
       "crates/gitio/tests/typed/hooks_path_setting.rs": "8aacaf3ff793fa5ef68da9bf1b89ec2f82e164e8649477d840af17891967e5df",
-      "crates/gitio/tests/typed/is_sparse.rs": "cd1690be5b98d7d63715724d24d10971a1fe15497e75c9ae0df8f0ea8709cf2c",
-      "crates/gitio/tests/typed/main.rs": "a21f86b19177df9a86c52f96a7e39ae28352dbc34c02f29c91d9fc1d39481440",
+      "crates/gitio/tests/typed/main.rs": "0a83c3bf7310d191f7877d912050cf2751603d2a473cf30378e2821644fe4670",
       "crates/gitio/tests/typed/nested_pins.rs": "ba3388d80ecfb66354754cfeae235b745f4086209c8239fca66c5b873666d28b",
       "crates/gitio/tests/typed/object_bytes.rs": "2fe480ccd850dd8ed5263901a043d69ce664dd7af7034d25bd61601789adfe20",
       "crates/gitio/tests/typed/op_label.rs": "613ca1f62fa1c806a5ebdec213bb0413404d09da28d919b637aa990cd871f7df",
       "crates/gitio/tests/typed/realpath_forgiving.rs": "04da8e1548c22d47b5faa60697441b625fa5374c81fe00eb106e0be331c7db6d",
       "crates/gitio/tests/typed/replay_available.rs": "57a0671272c464b35672e593fc02085cf73ec2d267d064c07ef70156d16e0923",
       "crates/gitio/tests/typed/signed_commits.rs": "e8ffe5b72182fda6924eaf0132e2913aad05c800c152c01885ac3af6e2a21fd8",
-      "crates/gitio/tests/typed/sparse_off.rs": "c8715eba58784a879267f108407e3a7ba4d678941b6ef83e6d6b5c83b1dfbc5a",
       "crates/gitio/tests/typed/tree_entry_kind.rs": "05f1b0b7937686005f6384c07182c2364fa3ff67e65e2988a1e8622bdb8d8141",
       "crates/gitio/tests/typed/tree_ish_writes.rs": "7f6cec4cac2811a28d345dad7054091c2873ae6081f1efce5691a5a588a2b594",
       "crates/gitio/tests/typed/tree_of.rs": "07d48d41602e31090a968c1e81176079e6eaebc99066062d231d02d20d53050f",
@@ -4500,7 +4498,7 @@
       "crates/testkit/tests/support.rs": "6b5d7523015c71140f100ecb56684d91ef8913fb0de55e1624a102ab2ef3b7b2",
       "install.ps1": "6c63355c52ab82b0454edbcd1d4369796519b9270cc1f1c7bc2b0c0910e755d3",
       "install.sh": "d4d9ef70d54730f84e21ea025d8dac413b0597ca8c40b7562b73f88ab5ab26bb",
-      "llms.txt": "83ab6127ec32257c17d2139183113358ce42e1bd8a9d72c3ea4ca15164842715",
+      "llms.txt": "e276eb1ce8120cb4a71e48eb2f611f6fd51a22f998eae8956c94631f5d7297a6",
       "tao.toml": "9a33454f64530dc78d54ba47f314acf9f921b4277f1e2e802e3a9235cdf38c7b"
     },
     "paths": [],
@@ -4511,10 +4509,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "0fd1ed38106f46eb",
+  "id": "df6bb4ad7ffad8bf",
   "log": {
-    "chars": 1054,
-    "hash": "82c0f52a04087868ca8d6e43d3f6d3c006006b77a6660582cb113b10b5c43fb4"
+    "chars": 15299,
+    "hash": "747ca327a34753e7f741e9b7fedab835265e8905a94f4338e4fb405d0f8701f0"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -4524,25 +4522,22 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "c6692875f9280fb2158475fd5d9135ae0c4730cc311adfdccf55a2b4f40162e9",
+  "signature": "bb5cbd182dc2a864b0e18c050637736bb961bb93872376339dcc4523ee0ee5a4",
   "tests": {
-    "earlier_list": "46f81dfcdd7de507",
+    "earlier_list": "fdafd21a033bff88",
     "failed": 0,
     "failures": [],
-    "list": "de39cbe87944643f",
+    "list": "fdafd21a033bff88",
     "missing": [],
-    "passed": 7,
-    "skipped": 1,
-    "skipped_names": [
-      "keep_fixture::keep_worker"
-    ]
+    "passed": 115,
+    "skipped": 0
   },
   "time": {
-    "build_seconds": 0.92,
-    "cpu_seconds": 3.04,
+    "build_seconds": 40.57,
+    "cpu_seconds": 65.28,
     "load": null,
-    "started_ms": 1797076373445,
-    "wall_seconds": 14.408813542
+    "started_ms": 1797079595321,
+    "wall_seconds": 274.662270459
   },
   "tools": {
     "cargo": "1.100.1",
