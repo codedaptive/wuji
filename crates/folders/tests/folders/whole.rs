@@ -194,6 +194,29 @@ fn narrow_whole_zone_to_sparse_keeps_record() {
 }
 
 #[test]
+fn repeat_whole_zone_make_preserves_narrowed_cone() {
+    let f = fixture();
+    let path = f.repo.path.join("folder");
+    zone(&f, &path, &[".".into()]);
+    let record = record_path(&f.git.git_dir(&path).unwrap());
+    let before = fs::read(&record).unwrap();
+    narrow_waiting(&f.git, &path, &["src".into()], &KillPidProbe, FOLDERS_WAIT).unwrap();
+    let before_files = files(&path);
+
+    let result = make_zone_folder_waiting(
+        &setup(&f.git, &path), "red", &[".".into()], Some(&f.head), FOLDERS_WAIT,
+    ).unwrap();
+    assert_eq!(result.work_order_paths, ["."]);
+    assert_eq!(fs::read(record).unwrap(), before);
+    assert_eq!(files(&path), before_files);
+    let git = Git::new(&path);
+    assert!(git.is_sparse(&path).unwrap());
+    assert_eq!(run(&git, &["sparse-checkout", "list"]), b"src\n");
+    assert!(path.join("src/file").is_file());
+    assert!(!path.join("sub/file").exists());
+}
+
+#[test]
 fn set_zone_paths_whole_to_whole_keeps_files() {
     let f = fixture();
     let path = f.repo.path.join("folder");
