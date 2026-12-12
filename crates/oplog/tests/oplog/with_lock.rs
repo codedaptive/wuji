@@ -273,7 +273,7 @@ fn refused_take_names_its_own_guards_then_those_the_refused_oplog_take_removed()
     }
 }
 
-fn record(pid: u32, key: &str) -> LockRecord { LockRecord { pid, host: host_name().unwrap(), key: key.into(), since: 100 } }
+fn record(pid: u32, key: &str) -> LockRecord { LockRecord { start: None, pid, host: host_name().unwrap(), key: key.into(), since: 100 } }
 fn dead_pid() -> u32 {
     let mut child = exiting_child();
     let pid = child.id();

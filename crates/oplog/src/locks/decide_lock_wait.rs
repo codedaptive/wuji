@@ -12,19 +12,17 @@ const OPLOG_WAIT_BOUND: Duration = Duration::from_secs(10);
 
 /// Retry when the lock is busy (Held, TakeoverInProgress or Contended) and `waited` is under its name's bound;
 /// Refuse once the bound is reached, and for every other refusal, which waiting cannot clear.
-/// The bounds: `oplog` has its own (OPLOG_WAIT_BOUND), whatever `folders_wait` is; `folders` uses `folders_wait`,
-/// the caller's, because the spec leaves the bound to the caller (zero refuses at once); `join-<zone>`, `land` and
-/// `rename` are not waited for, so a busy one is refused at once.
+/// Join and folders use the caller's bound. Oplog has its own bound. Land and rename refuse immediately.
 pub(crate) fn decide_lock_wait(
     name: &LockName,
     error: &LockError,
     waited: Duration,
-    folders_wait: Duration,
+    wait: Duration,
 ) -> LockWait {
     let bound = match name {
         LockName::Oplog => OPLOG_WAIT_BOUND,
-        LockName::Folders => folders_wait,
-        LockName::Join(_) | LockName::Land | LockName::Rename => return LockWait::Refuse,
+        LockName::Folders | LockName::Join(_) => wait,
+        LockName::Land | LockName::Rename => return LockWait::Refuse,
     };
     match error {
         LockError::Held { .. } | LockError::TakeoverInProgress { .. } | LockError::Contended { .. }

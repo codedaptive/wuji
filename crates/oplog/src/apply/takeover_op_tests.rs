@@ -10,6 +10,7 @@ fn lock(took_over: Option<LockRecord>) -> AcquiredLock {
     AcquiredLock {
         path: PathBuf::from("/repo/.git/wuji/locks/landing.lock"),
         record: LockRecord {
+            start: None,
             pid: 4321,
             host: "mac-b".to_string(),
             key: "land:zone-b".to_string(),
@@ -28,6 +29,7 @@ fn no_takeover_gives_no_op() {
 #[test]
 fn a_takeover_gives_the_logged_op() {
     let old = LockRecord {
+        start: None,
         pid: 1234,
         host: "mac-a".to_string(),
         key: "land:zone-a".to_string(),

@@ -8,4 +8,7 @@ pub struct LockRecord {
     pub host: String,
     pub key: String,
     pub since: u64,
+    /// Process start, independent of lock acquisition. Unix microseconds on macOS, ticks since boot on Linux.
+    /// Absent for legacy records and when the platform cannot supply it.
+    pub start: Option<u64>,
 }

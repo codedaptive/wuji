@@ -1,14 +1,10 @@
-//! The OS answer to "is this process alive?", with no program found on PATH. On Unix it calls `kill(pid, 0)` through
-//! libc and kill_probe_alive reads the answer; on Windows it runs `%SystemRoot%\System32\tasklist.exe /FI "PID eq
-//! <pid>" /FO CSV /NH` by that absolute path and tasklist_pid_alive reads the rows.
-//! It holds the crate's one `kill` `unsafe` call: std has no kill, so the call goes through libc's FFI binding.
-//! No unit test: it asks about a real process. The crate's integration tests (tests/oplog/locks.rs) cover the Unix
-//! probe: this process is alive, a waited-for child is not, pid 0 is alive. The Windows probe is proven by the
-//! Windows run; its CSV reading by tasklist_pid_alive's unit test and its path by system32_program's.
+//! On macOS and Linux the kernel supplies state and start together. Elsewhere on Unix, or when that
+//! information is unavailable, only ESRCH from kill(pid, 0) proves a pid dead. Windows uses tasklist.
+//! Real probes are covered by tests/oplog/locks.rs and tests/oplog/zombie_holder.rs.
 
 use super::PidProbe;
 #[cfg(unix)]
-use super::kill_probe_alive;
+use super::{kill_probe_alive, PidState};
 #[cfg(not(unix))]
 use super::{system32_program, tasklist_pid_alive};
 
@@ -16,11 +12,18 @@ use super::{system32_program, tasklist_pid_alive};
 pub struct KillPidProbe;
 
 impl PidProbe for KillPidProbe {
-    /// Calls `kill(pid, 0)` through libc: ESRCH means dead, any other answer alive. Pid 0, or a pid beyond `pid_t`,
-    /// is alive with no call.
     #[cfg(unix)]
     fn pid_alive(&self, pid: u32) -> bool {
-        kill_probe_alive(pid, |p| {
+        matches!(self.pid_state(pid), PidState::Alive(_))
+    }
+
+    #[cfg(unix)]
+    fn pid_state(&self, pid: u32) -> PidState {
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
+        if let Some(state) = super::process_info::process_info(pid) {
+            return state;
+        }
+        let alive = kill_probe_alive(pid, |p| {
             // SAFETY: kill with signal 0 sends nothing and only checks the pid; it takes two integers and touches
             // no memory of ours.
             if unsafe { libc::kill(p, 0) } == 0 {
@@ -28,7 +31,8 @@ impl PidProbe for KillPidProbe {
             } else {
                 Err(std::io::Error::last_os_error().raw_os_error().unwrap_or(0))
             }
-        })
+        });
+        if alive { PidState::Alive(None) } else { PidState::Dead }
     }
 
     /// Runs `%SystemRoot%\System32\tasklist.exe` by that absolute path and reads its rows. A SystemRoot that is not an
