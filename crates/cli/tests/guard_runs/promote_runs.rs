@@ -12,6 +12,7 @@ fn promote_case(case: &str) {
     let remote = Git::new(&remote_path);
     let c1 = f.commit(&f.base, &[("src/file", b"first\n")], "first\n");
     let c2 = f.commit(&c1, &[("src/file", b"second\n")], "second\n");
+    let c3 = f.commit(&f.base, &[("src/file", b"sibling\n")], "sibling\n");
     raw(&f.git, &["update-ref", "refs/heads/work", c2.as_str()]);
     let initial = match case {
         "created" => None,
@@ -35,7 +36,7 @@ fn promote_case(case: &str) {
         "created" => ("candidate", &c1, 0, "promoted"),
         "moved" => ("candidate", &c2, 0, "promoted"),
         "held" => ("candidate", &c2, 0, "held"),
-        "backward" => ("candidate", &c1, 3, "not-forward"),
+        "backward" => ("candidate", &c3, 3, "not-forward"),
         "other" => ("other", &c2, 3, ""),
         "origin" => ("main", &c2, 3, ""),
         _ => unreachable!(),
