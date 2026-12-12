@@ -29,6 +29,7 @@ fn install_next() -> &'static str {
 fn state(reference_transaction: HookState, pre_push: HookState) -> GuardState {
     GuardState {
         refs: None,
+        protected: Vec::new(),
         hooks_dir: PathBuf::from(FOLDER),
         reference_transaction,
         pre_push,

@@ -89,7 +89,7 @@ pub fn run_guard_install(context: &ShellContext, config: &Config, cwd: &Path, ch
     let installed = locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
         let already = guard_status(&git).is_ok_and(|state| guard_in_place(&state, &refs))
             && guard_chain_status(&git).is_ok_and(|found| found.chain.as_deref() == chain && found.unrun.is_empty());
-        guard_install_chained(&git, &refs, chain).map_err(|error| guard_error_report(&error))?;
+        guard_install_chained(&git, &refs, chain, &[]).map_err(|error| guard_error_report(&error))?;
         let state = guard_status(&git).map_err(|error| guard_error_report(&error))?;
         let chain_state = guard_chain_status(&git).map_err(|error| guard_error_report(&error))?;
         Ok(with_chain(guard_installed_report(already, &state), &chain_state))
