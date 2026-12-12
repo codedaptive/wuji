@@ -35,9 +35,9 @@ impl Fixture {
         let git = Git::new(&repo.path);
         set_identity(&repo.path);
         let base = commit(&git, &tree(&git, &[("a", "base")]), &[], "base\n");
-        let c1 = commit(&git, &tree(&git, &[("a", "one")]), &[base.clone()], "one\n");
-        let c2 = commit(&git, &tree(&git, &[("a", "two")]), &[c1.clone()], "two\n");
-        let side = commit(&git, &tree(&git, &[("a", "side")]), &[base.clone()], "side\n");
+        let c1 = commit(&git, &tree(&git, &[("a", "one")]), std::slice::from_ref(&base), "one\n");
+        let c2 = commit(&git, &tree(&git, &[("a", "two")]), std::slice::from_ref(&c1), "two\n");
+        let side = commit(&git, &tree(&git, &[("a", "side")]), std::slice::from_ref(&base), "side\n");
         let elsewhere = TestRepo::new().unwrap();
         let bare = elsewhere.path.join("remote.git");
         plain(&elsewhere.path, &["init", "--bare", "--object-format=sha1", bare.to_str().unwrap()], &[]);
