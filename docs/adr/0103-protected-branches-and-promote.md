@@ -34,3 +34,8 @@
 - **Not built.** A `--no-push` form (Dan always pushes); moving folders (promote moves the ref only, as a
   checkout following a protected branch is best detached); a way back for a listed branch (integration goes back to
   origin on a back-out; a protected branch never goes back).
+- **Kong's review of the squash (#15221), fixed forward the same day.** A promote whose local branch already holds
+  the commit but whose remote is behind pushes and moves nothing here: it answers `Pushed {from, to}`, outcome
+  `pushed`, `from` being the remote's old value, so `Moved` always has `from` unequal to `to`. SPEC-land 10's opening
+  says evidence guards the origin branch alone; SPEC-oplog's protected list and 06's install heading name the
+  protected branches.

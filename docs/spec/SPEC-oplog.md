@@ -98,7 +98,8 @@ Depends on gitio only.
 - `undo(scope)`: the last `done` op touching the scope's refs, reversed as a new op (expected = its `new`). Refused
   when a ref moved since, naming the op and actor that moved it.
 - `restore(op_id, refs)`: every named ref to its value as of that op, as one new op.
-- Protected refs (caller supplies the list: origin's branch, proven commits) are never moved backward; refused.
+- Protected refs (caller supplies the list: the origin branch and each protected branch guard.json lists, SPEC-cli
+  01 and SPEC-land 06; proven commits) are never moved backward; refused.
 - Evidence records (`refs/wuji/evidence/...`, SPEC-land 10) are written once and never moved, so undo and restore
   never move one (ADR 0038). An op whose undo, or a restore whose refs, would create, move or delete such a ref is
   refused before anything moves, naming the ref: `<ref> is an evidence record, which is never moved` (cli exit 3).

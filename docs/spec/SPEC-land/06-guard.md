@@ -3,7 +3,7 @@
 Only Wuji moves integration, origin and the protected branches (14-promote.md, ADR 0103). Two git hooks, both
 calling the binary; the decision is a pure function in land.
 
-## guard_install_chained(git, refs, chain) / guard_status(git)
+## guard_install_chained(git, refs, chain, protected) / guard_status(git)
 - Writes `<common>/wuji/guard.json` {origin_branch, integration_branch, remote} and two hooks in the store's
   hooks dir (gitio hooks_path, honouring core.hooksPath): `reference-transaction` and `pre-push`, each one line
   running `ccwuji guard-hook <name>` after `#!/bin/sh`. On Windows the scripts are the same, and no exec bit is set
@@ -113,6 +113,10 @@ calling the binary; the decision is a pure function in land.
   exactly this ref, old and new. Every other ref: allowed. States `committed` and `aborted`: allowed. A protected
   branch's line is decided the same way, an all-zero old value included: promote's creation of a listed branch is
   allowed only under its own intent (14).
+- How the list reaches the decision (as built for WO-land-14): each guard_decide form, guard_decide_with_evidence,
+  guard_decide_with_hotfix and guard_decide_with_packs included, takes `protected: &[String]` right after `refs`.
+  It is not a field of LandRefs: the cli's guard-hook reads it from guard.json and passes it, and an empty list
+  decides exactly as before ADR 0103.
 - A `ref:<target>` old or new value (a symbolic ref): on the origin or integration branch it is refused
   with only Wuji moves <ref>, whatever WUJI_OP says (an intent lists object IDs); on every other ref it is
   allowed. `ref:` with an empty target cannot be read, so it is refused (fail closed).

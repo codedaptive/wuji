@@ -5,7 +5,9 @@ such as a team's `candidate` and `main`. Publish moves the origin branch; promot
 else in Wuji does. It moves the branch only forward, to a commit the caller names, and pushes it to the remote.
 
 ## promote(git, refs, protected, branch, commit) -> Result<Promoted, PromoteError>
-`Promoted` is `Moved {from, to, pushed}` (`from` None when promote created the branch) or `Held {to}`.
+`Promoted` is `Moved {from, to, pushed}` when the local branch moves (`from` None when promote created it, so
+`from` is never `to`), `Pushed {from, to}` when only the remote moves, the local branch already holding `commit`
+(`from` the remote's old value, None when promote created the branch there), or `Held {to}`.
 `PromoteError` carries NotProtected, NoCommit, NotForward {found, to}, RemoteDiverged {found, to}, PushNotRecorded
 {op_id, pushed} (as publish's, 04 "A push not recorded"), and the op log's and git's errors. The caller (cli) holds
 lock `land`, has run oplog recover, and reads `protected` from guard.json (06). land checks no evidence here: the
@@ -21,6 +23,7 @@ evidence rule is the origin branch's (10); the caller proves the commit before i
   `commit` to `refs/heads/<branch>`, lease = `found`. Anything else: RemoteDiverged {found, to: commit}, nothing pushed
   or moved. Promote never pushes over a remote line that does not hold the branch's own: which line stands is a
   person's call.
+- A push and no local move: `Pushed {from: found, to: commit}`; step 1 runs and step 2 does not.
 - Neither a move nor a push: `Held {to: commit}`. Nothing is written, no op and no intent.
 - Step 1, the push: one atomic gitio push_labelled, inside a remote intent opened through oplog's remote-intent entry
   point (WO-oplog-13), listing the remote ref's move `found -> commit`, so the guard's pre-push allows it (06). It is
@@ -40,12 +43,12 @@ evidence rule is the origin branch's (10); the caller proves the commit before i
 
 ## Tests
 ZUT: the two decisions from (old, found, commit, ancestry) as data: each of held, forward, created, not forward and
-diverged, for the local branch and the remote.
+diverged, for the local branch and the remote, and the answer each pair gives (Moved, Pushed or Held).
 ZIT (land), on a throwaway repository with a throwaway bare repository as the remote and the guard installed with
 `protected` [candidate]: a first promote creates `candidate` here and on the remote; a forward promote moves both; a
 promote of a commit `candidate` already holds is Held with no op written; a commit not ahead of it is NotForward with
-nothing moved; a remote `candidate` moved apart is RemoteDiverged with nothing moved; a remote behind the local one is
-pushed forward to the commit; a kill between the steps, then a repeat, pushes once and moves the local branch; a
+nothing moved; a remote `candidate` moved apart is RemoteDiverged with nothing moved; a remote behind the local one, the
+local branch already at the commit, is pushed forward to it and answers Pushed with the local branch unmoved; a kill between the steps, then a repeat, pushes once and moves the local branch; a
 direct `git update-ref` and a `git push` of `candidate` are refused by the guard with nothing moved; undo of the
 promote op is refused as a protected move backward.
 RIT (Nagatha): with `ccwuji guard install --protect candidate --protect main`, `ccwuji promote candidate <commit>`

@@ -3,7 +3,8 @@
 "Keeps the main branch clean" must be true in Wuji itself.
 Land and publish take a configured evidence rule and refuse without it, bound to the exact integration commit
 being published; the guard enforces the same. Wuji still runs no tests and reviews no code: the caller proves and
-reviews, then records that it did, and Wuji refuses to move the protected branches without that record.
+reviews, then records that it did, and Wuji refuses to move the origin branch without that record. The protected
+branches beyond it (14, ADR 0103) carry no evidence rule: promote checks none.
 
 ## An evidence record
 - One record says that one named piece of evidence holds for one commit: `name` (lowercase letters, digits and
