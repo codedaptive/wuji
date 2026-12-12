@@ -29,6 +29,7 @@ mod need;
 mod need_many;
 mod guards;
 mod folders_wait;
+mod folder_locks;
 mod move_support;
 mod sparse_move_fixture;
 mod move_held_oplog;

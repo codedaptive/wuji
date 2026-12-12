@@ -22,7 +22,7 @@ fn remove_every_orders_folders_preserves_refs_and_finishes_set_aside() {
     fs::remove_dir_all(&paths[1]).unwrap();
     let before_refs = refs(&e.a.f.git);
     let start = records(&e.a.f).len();
-    let (removed, aside) = caller(&e.a.f.git, &e.a.f.common, || folders::remove_every_folder(&e.a.f.git, ACTOR)).unwrap();
+    let (removed, aside) = caller(&e.a.f.git, &e.a.f.common, || folders::remove_every_folder(&e.a.f.git, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT)).unwrap();
     assert_eq!(removed.iter().map(|(path, _)| path).collect::<Vec<_>>(), paths.iter().collect::<Vec<_>>());
     assert!(matches!(removed[0].1, Removed::Present));
     assert!(matches!(removed[1].1, Removed::Gone { .. }));
@@ -65,7 +65,7 @@ fn remove_every_refusal_names_request_and_keeps_later_folders() {
     let paths = e.paths();
     let before_refs = refs(&e.a.f.git);
     fs::create_dir(e.a.f.git.git_dir(&e.a.request).unwrap().join("modules")).unwrap();
-    let error = caller(&e.a.f.git, &e.a.f.common, || folders::remove_every_folder(&e.a.f.git, ACTOR)).unwrap_err();
+    let error = caller(&e.a.f.git, &e.a.f.common, || folders::remove_every_folder(&e.a.f.git, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT)).unwrap_err();
     let FolderError::Git(error) = error else { panic!("expected git refusal: {error:?}") };
     assert!(error.args.iter().any(|arg| arg == &e.a.request.to_string_lossy()), "{error:?}");
     let listed = worktrees(&e.a.f.git);
@@ -99,7 +99,7 @@ fn remove_every_unreachable_is_preflighted_before_any_removal() {
     edit_volume(&e.a.f.git.git_dir(&e.zone).unwrap().join("wuji-folder.json"), volume, Some(volume.checked_add(1).unwrap()));
     fs::remove_dir_all(&e.zone).unwrap();
     let before = e.a.state();
-    let error = caller(&e.a.f.git, &e.a.f.common, || folders::remove_every_folder(&e.a.f.git, ACTOR)).unwrap_err();
+    let error = caller(&e.a.f.git, &e.a.f.common, || folders::remove_every_folder(&e.a.f.git, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT)).unwrap_err();
     assert!(matches!(error, FolderError::FolderUnreachable { path, why } if path == e.zone && !why.is_empty()));
     assert_eq!(e.a.state(), before);
     for path in &e.paths()[..3] { assert!(path.is_dir()); }
@@ -138,7 +138,7 @@ fn remove_every_recovers_after_real_worker_kill() {
     assert_eq!(intent.phase, OpPhase::Intent);
     assert!(intent.moves.is_empty());
     assert!(oplog::open_intent(&e.a.f.common, &intent.op_id).unwrap().is_some());
-    let (_, aside) = caller(&e.a.f.git, &e.a.f.common, || folders::remove_every_folder(&e.a.f.git, ACTOR)).unwrap();
+    let (_, aside) = caller(&e.a.f.git, &e.a.f.common, || folders::remove_every_folder(&e.a.f.git, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT)).unwrap();
     assert!(folders::finish_set_aside(&aside).is_empty());
     assert!(oplog::open_intent(&e.a.f.common, &intent.op_id).unwrap().is_none());
     assert!(paths.iter().all(|path| !path.exists()));
@@ -156,6 +156,6 @@ fn remove_every_recovers_after_real_worker_kill() {
 fn remove_every_crash_worker() {
     let git = gitio::Git::new(std::env::var_os("WUJI_TEST_REPO").unwrap());
     let common = std::path::PathBuf::from(std::env::var_os("WUJI_TEST_COMMON").unwrap());
-    caller(&git, &common, || folders::remove_every_folder(&git, ACTOR)).unwrap();
+    caller(&git, &common, || folders::remove_every_folder(&git, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT)).unwrap();
     panic!("worker must be killed during worktree removal");
 }

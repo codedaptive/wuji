@@ -88,14 +88,13 @@ impl Attempts {
         run(&self.f.git, &["update-ref", &trysnap_ref(k), snap.as_str()]);
         snap
     }
-    /// remake_orphans under the caller's lock after recover, as keep_set_aside and drop_attempts_set_aside are called.
-    pub fn remake(&self) -> Result<Vec<PathBuf>, FolderError> {
-        caller(&self.f.git, &self.f.common, || folders::remake_orphans(&self.f.git, "red", "one", ACTOR))
+    pub fn remake(&self) -> Result<Vec<PathBuf>, folders::RemakeStopped> {
+        folders::remake_orphans(&self.f.git, "red", "one", ACTOR, &oplog::KillPidProbe, FOLDERS_WAIT)
     }
     /// keep_set_aside under the caller's lock after recover, through `git`; on Ok the folders it set aside are
     /// deleted (finish_set_aside, which must leave none).
     pub fn keep_set_aside(&self, git: &Git, k: u32, saved: &[(u32, bool)]) -> Result<(Oid, Oid), FolderError> {
-        caller(git, &self.f.common, || folders::keep_set_aside(git, "red", "one", k, saved, ACTOR)).map(|(before, kept, aside)| {
+        caller(git, &self.f.common, || folders::keep_set_aside(git, "red", "one", k, saved, ACTOR, &oplog::KillPidProbe, FOLDERS_WAIT)).map(|(before, kept, aside)| {
             assert!(folders::finish_set_aside(&aside).is_empty());
             (before, kept)
         })
@@ -104,13 +103,13 @@ impl Attempts {
     /// set aside are deleted.
     pub fn remove_request_set_aside(&self) -> Result<folders::Removed, FolderError> {
         removed_finished(caller(&self.f.git, &self.f.common, || {
-            folders::remove_set_aside(&self.f.git, &self.request, true, &[], None, &|_: &Path| false, ACTOR)
+            folders::remove_set_aside(&self.f.git, &self.request, true, &[], None, &|_: &Path| false, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT)
         }))
     }
     /// drop_attempts_set_aside of every attempt under the caller's lock after recover; on Ok the folders it set aside
     /// are deleted (finish_set_aside, which must leave none).
     pub fn drop_attempts_set_aside(&self, saved: &[(u32, bool)]) -> Result<Vec<u32>, FolderError> {
-        caller(&self.f.git, &self.f.common, || folders::drop_attempts_set_aside(&self.f.git, "red", "one", saved, ACTOR))
+        caller(&self.f.git, &self.f.common, || folders::drop_attempts_set_aside(&self.f.git, "red", "one", saved, ACTOR, &oplog::KillPidProbe, FOLDERS_WAIT))
             .map(|(dropped, aside)| {
                 assert!(folders::finish_set_aside(&aside).is_empty());
                 dropped

@@ -1,6 +1,6 @@
 // codechi:test rit
 //! Whole-tree and empty zone folders, exercised through the folders interface.
-use super::maintenance_support::{caller, ACTOR};
+use super::maintenance_support::ACTOR;
 use crate::support::{run, run_output, setup, write, Fixture};
 use folders::{make_attempts_waiting, make_request_folder_waiting, make_zone_folder_waiting, narrow_waiting, need_waiting, need_records, remake_orphans, set_zone_paths_waiting, widen_waiting, FolderError};
 use crate::FOLDERS_WAIT;
@@ -175,7 +175,7 @@ fn remake_orphans_whole_attempt_keeps_files_and_index() {
     write(&attempt, "sub/file", b"local edit\n");
     let before = files(&attempt);
     run(&f.git, &["update-ref", "-d", "refs/heads/try/red/one/1"]);
-    let remade = caller(&f.git, &f.common, || remake_orphans(&f.git, "red", "one", ACTOR)).unwrap();
+    let remade = remake_orphans(&f.git, "red", "one", ACTOR, &KillPidProbe, FOLDERS_WAIT).unwrap();
     assert_eq!(remade, [gitio::git_path(&fs::canonicalize(&attempt).unwrap())]);
     assert_eq!(run(&git, &["write-tree"]), tree.as_bytes());
     assert_eq!(fs::read(attempt.join("src/file")).unwrap(), b"saved in snapshot\n");
