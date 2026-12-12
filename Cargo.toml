@@ -5,7 +5,7 @@ members = ["crates/*"]
 resolver = "2"
 
 [workspace.dependencies]
-ccvcslib = { git = "https://github.com/codedaptive/ccvcslib", tag = "v1.0.4" }
+ccvcslib = { git = "https://github.com/codedaptive/ccvcslib", tag = "v1.0.6" }
 # Wuji step 3 (ADR 0025): oplog's change IDs draw OS randomness through getrandom on every platform (SPEC-oplog
 # WO-oplog-4); folders reads free disk on Windows through windows-sys's GetDiskFreeSpaceExW (SPEC-folders WO-folders-1).
 getrandom = { version = "0.4", features = ["std"] }
