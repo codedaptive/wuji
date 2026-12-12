@@ -1,6 +1,4 @@
 // codechi:test rit
-//! Installation upgrades old hooks but refuses a foreign hook before writing.
-
 use super::fixture::{refs, Fixture, NEW, OLD, USER};
 use land::{guard_install_chained, GuardError};
 
@@ -11,7 +9,7 @@ fn guard_install_old_and_foreign_hooks() {
         for (index, old) in OLD.iter().enumerate() {
             fixture.write(index, if foreign == Some(index) { USER } else { old });
         }
-        let result = guard_install_chained(&fixture.git, &refs(), None);
+        let result = guard_install_chained(&fixture.git, &refs(), None, &[]);
         match foreign {
             None => {
                 assert!(result.is_ok(), "{result:?}");
