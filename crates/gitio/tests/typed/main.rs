@@ -2,8 +2,6 @@
 #[path = "../support/mod.rs"]
 mod support;
 mod fixture;
-mod is_sparse;
-mod sparse_off;
 mod folder_move_identical_untracked;
 mod folder_move_receipts;
 mod folder_named_in_error;
