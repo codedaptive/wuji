@@ -90,7 +90,9 @@
   form above. ZUT: `app=` gives `[]`, and `app=a,` is refused.
 - A config that cannot be read is refused even with `--replace` (exit 2, bad-config), naming the file; next step: mend or
   remove it by hand.
-- LandRefs and the protected list (the origin branch) are built from it for every call.
+- LandRefs and the protected list are built from it for every call. The protected list (SPEC-oplog: never moved
+  backward, by undo and restore included) is the origin branch and each branch guard.json's `protected` names
+  (SPEC-land 06, ADR 0103); with no guard.json, or one that cannot be read, it is the origin branch alone.
 
 ## Folder context
 - The git floor: once per run, before any verb that runs git, the version is checked against

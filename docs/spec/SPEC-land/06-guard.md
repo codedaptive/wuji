@@ -1,7 +1,7 @@
 # WO-land-6: the guard
 
-Only Wuji moves integration and origin. Two git hooks, both calling the
-binary; the decision is a pure function in land.
+Only Wuji moves integration, origin and the protected branches (14-promote.md, ADR 0103). Two git hooks, both
+calling the binary; the decision is a pure function in land.
 
 ## guard_install_chained(git, refs, chain) / guard_status(git)
 - Writes `<common>/wuji/guard.json` {origin_branch, integration_branch, remote} and two hooks in the store's
@@ -41,6 +41,14 @@ binary; the decision is a pure function in land.
   every other hook is left as it is. cli runs it after oplog's folder step and before its refs step.
 - guard_status names whose each hook is; a hook guard_install_chained wrote is labelled `wuji` (ADR 0028). An old script
   never reaches it, since the rename's hook step runs first.
+- **Protected branches** (ADR 0103). guard.json also holds `protected`, a list of branch names beyond the origin
+  branch, in the order given, each once, as a JSON array of strings. An absent key reads as an empty list, so a guard.json written before it reads as before; the key is written only when the
+  list is not empty. guard_install_chained takes the list beside `refs` and `chain` and writes it. Each name must make
+  a well-formed `refs/heads/<name>` (gitio check_ref_format), and the origin and integration branches are not names
+  of it, since the guard holds them already; the caller (cli, SPEC-cli 06) checks both before the install. A listed
+  branch need not exist yet: promote creates it (14). guard_status answers the list (GuardState's `protected`), and
+  read_guard_file answers it with the refs and the chain, for guard-hook and promote. guard_uninstall deletes
+  guard.json, and the list with it.
 - A core.hooksPath that git resolves per worktree is refused before anything is written, guard.json included. The
   value is judged as written in the config, without expanding it. Unset, an absolute path, a value starting with
   `~` (git expands `~`, `~/` and `~user/` to a home folder) and a value starting with `%(prefix)/` (git expands it
@@ -97,9 +105,14 @@ binary; the decision is a pure function in land.
   guard_decide reads the input, so a committed or aborted run, whose exit git ignores, does not read it), and for
   pre-push the remote's push URLs. An input line that cannot be read is refused (fail closed); so is a
   missing guard.json while the hooks are installed.
+- The guarded branches are the origin branch, the integration branch and each protected branch (ADR 0103). Every
+  rule below for "the origin or integration branch" holds for a protected branch too, save the evidence lines,
+  which are the origin branch's alone.
 - reference-transaction, state `prepared`: a line moving `refs/heads/<origin_branch>` or
   `refs/heads/<integration_branch>` is allowed only when WUJI_OP names an open intent in the oplog that lists
-  exactly this ref, old and new. Every other ref: allowed. States `committed` and `aborted`: allowed.
+  exactly this ref, old and new. Every other ref: allowed. States `committed` and `aborted`: allowed. A protected
+  branch's line is decided the same way, an all-zero old value included: promote's creation of a listed branch is
+  allowed only under its own intent (14).
 - A `ref:<target>` old or new value (a symbolic ref): on the origin or integration branch it is refused
   with only Wuji moves <ref>, whatever WUJI_OP says (an intent lists object IDs); on every other ref it is
   allowed. `ref:` with an empty target cannot be read, so it is refused (fail closed).
@@ -149,12 +162,16 @@ binary; the decision is a pure function in land.
   place of guard_decide_with_evidence, passing the config's hotfix list, so a hotfix's push and its local move pass
   the guard with only the hotfix names recorded.
 - Refusal text: why (only Wuji moves <ref>), who owns it (the landing surface), what to do (`ccwuji join`, or
-  ask for a landing). Exit non-zero, so git aborts the transaction or the push.
+  ask for a landing). On a protected branch the next is `ccwuji promote <branch> <commit>` and the owner whoever
+  publishes this repository. Exit non-zero, so git aborts the transaction or the push.
 - So a direct `git update-ref`, `git commit` on those branches, and `git push` to them are each refused, and
   Wuji's own move goes through.
 
 ## Tests
-ZUT: guard_decide over every case as data; the hooks-path decision (unset, absolute, relative forms, empty); the
+ZUT: guard_decide over every case as data, each case on a protected branch as well (ADR 0103): refused without an
+intent, a creation and a forward move allowed under one listing it, a pack's lines allowed, a push to `remote`
+refused without an intent and allowed under one, and a symbolic value refused; guard.json's parse with `protected`
+absent, empty and holding two names; the hooks-path decision (unset, absolute, relative forms, empty); the
 packed-refs reader over a file with a header, peel lines and none. ZIT (land, ADR 0063): in a throwaway repository
 holding loose origin, integration and evidence refs, the reference-transaction input of a real `git pack-refs
 --all` is recorded and fed, with the facts land's readers give, to the decision the cli's guard-hook calls, and

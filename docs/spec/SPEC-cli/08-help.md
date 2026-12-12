@@ -63,7 +63,8 @@ groups. Each verb gets its usage and one line, in the words below. The last line
 | `publish [--no-push] [--catch-up]` | push integration to origin; with --no-push, move the local origin only |
 | `publish-hotfix <commit> [--no-push] [--catch-up]` | publish one commit on origin's tip, outside the batch |
 | `after-publish [<zone>] [--move <zone>]...` | bring zones onto the new origin |
-| `guard install\|status` | the git hooks that keep integration and origin to Wuji |
+| `promote <branch> <commit>` | move a protected branch forward to a commit and push it (ADR 0103) |
+| `guard install\|status` | the git hooks that keep integration, origin and the protected branches to Wuji; install's `--protect <branch>` lists a protected branch |
 | `guard-hook <name>` | run by git's hooks, not by hand; a refusal is exit 3, and git stops the push or the ref update it was preparing |
 | `bisect <last pass> <failed> --timeout <s> -- <command>...` | find the landing that broke a test |
 | `backup`, `restore-backup <host>` | make a backup; restore from one |
