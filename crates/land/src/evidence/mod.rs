@@ -1,7 +1,5 @@
-//! evidence: named evidence bound to one exact commit, stored in git under `refs/wuji/evidence/<commit>/<name>`;
-//! recording it once, reading a commit's records, and the rule's items a commit does not hold.
-
 mod decode_evidence_record;
+mod decode_evidence_rule;
 mod encode_evidence_record;
 mod evidence_attachment;
 mod evidence_checked;
@@ -26,12 +24,15 @@ mod missing_evidence;
 mod missing_items;
 mod missing_names;
 mod read_evidence_ref;
+mod read_evidence_rule;
 mod record_evidence;
 mod record_evidence_answer;
 mod utc_time_text;
 
 #[cfg(test)]
 mod decode_evidence_record_tests;
+#[cfg(test)]
+mod decode_evidence_rule_tests;
 #[cfg(test)]
 mod encode_evidence_record_tests;
 #[cfg(test)]
@@ -57,6 +58,7 @@ mod missing_names_tests;
 #[cfg(test)]
 mod utc_time_text_tests;
 
+pub use decode_evidence_rule::decode_evidence_rule;
 pub use evidence_attachment::EvidenceAttachment;
 pub use evidence_checked::EvidenceChecked;
 pub use evidence_entry::EvidenceEntry;
@@ -82,5 +84,6 @@ pub use record_evidence_answer::RecordEvidenceAnswer;
 pub(crate) use decode_evidence_record::decode_evidence_record;
 pub(crate) use encode_evidence_record::encode_evidence_record;
 pub(crate) use item_alternatives::item_alternatives;
+pub(crate) use read_evidence_rule::read_evidence_rule;
 pub(crate) use read_evidence_ref::read_evidence_ref;
 pub(crate) use utc_time_text::utc_time_text;

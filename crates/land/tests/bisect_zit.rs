@@ -1,7 +1,6 @@
 // codechi:test rit
 //! bisect on throwaway repositories: five landings after a passing L0, the third breaks check.sh.
 //! Each case checks bisect's answer and that no probe worktree, git bisect ref or BISECT_* file is left behind.
-//! A probe that times out waits out the real time limit, so that case is in the validation target.
 //! The two culprit cases are unix only: their probes run check.sh through /bin/sh, which Windows lacks. The refusal
 //! and cannot-start cases run everywhere.
 
@@ -28,7 +27,7 @@ use {
 #[test]
 fn bisect_names_the_merge_landing_that_broke_the_script() {
     let history = build(Third::Merge("exit 1\n"), None);
-    let report = bisect_in(&history, 0, &check_script()).unwrap();
+    let report = bisect_in(&history, 0, &check_script(), LIMIT).unwrap();
     let expected = Culprit {
         commit: history.landings[3].clone(),
         change_id: Some(ChangeId::parse(IDS[2]).unwrap()),
@@ -42,7 +41,7 @@ fn bisect_names_the_merge_landing_that_broke_the_script() {
 fn a_command_that_cannot_start_stops_the_search() {
     let history = build(Third::Merge("exit 1\n"), None);
     let command = TestCommand { program: "/nonexistent/wuji-no-such-program".into(), args: vec![] };
-    let result = bisect_in(&history, 0, &command);
+    let result = bisect_in(&history, 0, &command, LIMIT);
     let Err(BisectError::ProbeCouldNotRun { commit, .. }) = &result else {
         panic!("not ProbeCouldNotRun: {result:?}")
     };
@@ -79,7 +78,7 @@ fn a_failed_commit_off_origin_is_refused() {
 #[test]
 fn a_landing_without_trailers_is_still_named() {
     let history = build(Third::PlainFastForward("exit 1\n"), None);
-    let report = bisect_in(&history, 0, &check_script()).unwrap();
+    let report = bisect_in(&history, 0, &check_script(), LIMIT).unwrap();
     let expected = Culprit { commit: history.landings[3].clone(), change_id: None, zone: None };
     assert_eq!(report.answer, BisectAnswer::Culprit(expected));
     assert!(report.to_string().contains("carries no squash trailers"), "{report}");
