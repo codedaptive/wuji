@@ -14,10 +14,10 @@
       },
       "file": "jin.toml",
       "fresh": null,
-      "id": "cli-integration",
+      "id": "cli-validation",
       "ignore": [],
       "kind": "test",
-      "level": "integration",
+      "level": "validation",
       "limit_secs": null,
       "numbers": [],
       "outside": [],
@@ -43,7 +43,7 @@
         "--manifest-path",
         "crates/cli/Cargo.toml",
         "--test",
-        "across_kits"
+        "validation"
       ],
       "runner": "cargo",
       "starts": null,
@@ -51,16 +51,16 @@
         "git"
       ]
     },
-    "definition_hash": "d463c56a0484cb0af75889ef16a56017d353b2e70c602785a21cacea79b9307b",
-    "id": "cli-integration",
+    "definition_hash": "1250f1f854e7a5098c59828e0112e46c8b8608413d3bbdc2da3aebee29a2ee62",
+    "id": "cli-validation",
     "kind": "test",
-    "level": "integration"
+    "level": "validation"
   },
   "code": {
     "after": "d9ae14ce02e0a89295b816688bedbc78568201a67a9c80bed56c8920eb08ba04",
     "before": "d9ae14ce02e0a89295b816688bedbc78568201a67a9c80bed56c8920eb08ba04",
     "clean": true,
-    "commit": "b7359ddc329b7317b6dac3546132e8c8e7f19644",
+    "commit": "ad5a8cdc8f3fc1de46d3563441c7287e5d84a556",
     "cover": "package",
     "files": {
       ".gitattributes": "bc119c1363e341913f66a5eb3029f8a8196e1ca4455daaf8aec92dc5d3836961",
@@ -4464,10 +4464,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "9fcb5e3b61c20449",
+  "id": "33bd0a8fc92592b7",
   "log": {
-    "chars": 21536,
-    "hash": "6f0a9187e43d2a66296a15f7ed3cf702efc037ba5df0d6f30096ce3be919ae76"
+    "chars": 700,
+    "hash": "0868307d80b0016215a0e238516c1827174821f583caf12b90702d718a835054"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -4477,22 +4477,22 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "690b516310b3c8753aeee330379e14f3c920a93d0863bda72398d4040bac8550",
+  "signature": "94d331fcc7f0d26cb966106d2650d14f4a4092b2f33568cc3b763ea228298664",
   "tests": {
-    "earlier_list": "fdafd21a033bff88",
+    "earlier_list": "46f81dfcdd7de507",
     "failed": 0,
     "failures": [],
-    "list": "fdafd21a033bff88",
+    "list": "46f81dfcdd7de507",
     "missing": [],
-    "passed": 115,
+    "passed": 3,
     "skipped": 0
   },
   "time": {
-    "build_seconds": 46.25,
-    "cpu_seconds": 88.18,
+    "build_seconds": 1.11,
+    "cpu_seconds": 1.79,
     "load": null,
-    "started_ms": 1797051746566,
-    "wall_seconds": 458.014743958
+    "started_ms": 1797052555449,
+    "wall_seconds": 9.989819792
   },
   "tools": {
     "cargo": "1.100.1",
