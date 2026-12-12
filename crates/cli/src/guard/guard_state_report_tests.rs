@@ -214,6 +214,7 @@ fn shared_and_relative_join_each_case() {
             "foreign-hook",
             shared_object.clone(),
             OutValue::Null,
+            vec![foreign("reference-transaction")],
         ),
         (
             with(state(Some(config_refs()), HookState::Wuji, HookState::Wuji), Some(shared.clone()), None),
@@ -221,6 +222,18 @@ fn shared_and_relative_join_each_case() {
             "shared-hooks-folder",
             shared_object.clone(),
             OutValue::Null,
+            vec![
+                "core.hooksPath is \"/home/u/hooks\", set in the global git config (/home/u/.gitconfig): every \
+                 repository that uses that config shares the hooks folder /home/u/hooks"
+                    .to_string(),
+                "the guard's hooks there would run in each of those repositories, and in each one where Wuji is not \
+                 set up git would refuse every ref update, every commit and even git init"
+                    .to_string(),
+                "to guard this repository alone, give it a hooks folder of its own; --chain <folder> keeps the shared \
+                 folder's hooks running here after the guard allows a move"
+                    .to_string(),
+                "the guard's hooks are in that shared folder now".to_string(),
+            ],
         ),
         (
             with(state(None, HookState::Missing, HookState::Missing), None, Some("myhooks")),
@@ -228,11 +241,22 @@ fn shared_and_relative_join_each_case() {
             "not-installed",
             OutValue::Null,
             text("myhooks"),
+            vec![
+                "the guard is not installed in /r/.git/hooks as the Wuji config asks".to_string(),
+                "the reference-transaction hook is missing from /r/.git/hooks".to_string(),
+                "the pre-push hook is missing from /r/.git/hooks".to_string(),
+                "there is no guard.json, so the guard has no branches to check".to_string(),
+                "core.hooksPath is \"myhooks\", not an absolute path: git resolves a relative hooks path in each \
+                 folder, so one install cannot guard them all"
+                    .to_string(),
+                "nothing was written".to_string(),
+            ],
         ),
     ];
-    for (found, exit, outcome, shared_field, relative_field) in rows {
+    for (found, exit, outcome, shared_field, relative_field, lines) in rows {
         let report = guard_state_report(&found, &config_refs(), common());
         assert_eq!((report.exit, report.outcome.as_str()), (exit, outcome), "{outcome}");
+        assert_eq!(report.lines, lines, "{outcome}");
         assert_eq!(
             report.fields[6..],
             [("shared".to_string(), shared_field), ("relative".to_string(), relative_field)],

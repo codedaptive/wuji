@@ -51,6 +51,7 @@ mod status;
 mod sweep;
 mod undo;
 mod undo_reason;
+mod uninit;
 mod upkeep;
 mod version;
 mod withdraw;

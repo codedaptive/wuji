@@ -65,7 +65,7 @@ fn each_group_lists_its_verbs_in_the_spec_order() {
                 "backup",
                 "restore-backup"
             ],
-            vec!["install", "uninstall", "help", "help operator", "--version"],
+            vec!["install", "uninstall", "uninit", "help", "help operator", "--version"],
         ]
     );
 }
