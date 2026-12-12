@@ -12,7 +12,7 @@ The short version:
 - An agent uses seven verbs and never types a git write command.
 - A harness, or a person, uses the other verbs to make folders and to land work.
 - Every verb ends with `next:`, the one step to take (except `--version`, and the guard hook when it allows a move).
-- The command is `ccwuji`. This page describes version 1.0.0.
+- The command is `ccwuji`. This page describes version 1.0.1.
 
 Two words you need. A **zone** is a part of the repository one group of agents owns. A **request** is one piece of work in a zone; it has its own folder and its own branch.
 
@@ -48,23 +48,23 @@ Wuji does not run tests, review code or decide what may land (the caller does); 
 
 ## The path
 
-This is the path the README gives, for Wuji 1.0.0. Ask the user before you install anything, and before anything touches a repository they care about.
+This is the path the README gives, for Wuji 1.0.1. Ask the user before you install anything, and before anything touches a repository they care about.
 
 ### 1. Get it
 
 Wuji needs `git` 2.46 or newer on the path (`git --version`), with the user's name and email set as for any commit (`git config user.name` and `git config user.email` print them). Releases are built for macOS, Linux and Windows, each on arm64 and x86-64. Pick one:
 
-- **macOS and Linux:** `curl -fsSL https://raw.githubusercontent.com/codedaptive/wuji/main/install.sh | sh`. It checks the archive's sha256 against `checksums.txt` and `checksums.txt` against its minisign signature (key `BC4D1E6ABCB5B788`), fetching a pinned minisign if none is installed, and on macOS checks Codedaptive's signature and Gatekeeper. It installs into `~/.ccwuji/bin` and links into `~/.local/bin`. `| CCWUJI_VERSION=v1.0.0 sh` installs that version.
+- **macOS and Linux:** `curl -fsSL https://raw.githubusercontent.com/codedaptive/wuji/main/install.sh | sh`. It checks the archive's sha256 against `checksums.txt` and `checksums.txt` against its minisign signature (key `BC4D1E6ABCB5B788`), fetching a pinned minisign if none is installed, and on macOS checks Codedaptive's signature and Gatekeeper. It installs into `~/.ccwuji/bin` and links into `~/.local/bin`. `| CCWUJI_VERSION=v1.0.1 sh` installs that version.
 - **Homebrew:** `brew install codedaptive/codechi/ccwuji`.
 - **Windows (PowerShell):** download, read, then run: `irm https://raw.githubusercontent.com/codedaptive/wuji/main/install.ps1 -OutFile install.ps1`, then `powershell -ExecutionPolicy Bypass -File .\install.ps1`. In Windows PowerShell 5.1, run `[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12` first. It checks the release the same way, installs into `%LOCALAPPDATA%\ccwuji\bin` and adds that folder to the user's path.
-- **By hand:** from a [release](https://github.com/codedaptive/wuji/releases), download the archive for the system (`ccwuji-v1.0.0-<os>-<arch>.tar.gz`, or `.zip` on Windows), `checksums.txt` and `checksums.txt.minisig` into one folder, then:
+- **By hand:** from a [release](https://github.com/codedaptive/wuji/releases), download the archive for the system (`ccwuji-v1.0.1-<os>-<arch>.tar.gz`, or `.zip` on Windows), `checksums.txt` and `checksums.txt.minisig` into one folder, then:
 
       minisign -Vm checksums.txt -P RWSIt7W8ah5NvMXMLQ3+T2flXrQ+J6xoDxDrL62I+8iEkR04YIAlXa12
       shasum -a 256 -c --ignore-missing checksums.txt    # on Linux: sha256sum -c --ignore-missing checksums.txt
 
   The first prints `Signature and comment signature verified`, the second the archive's name and `OK`. On Windows, `(Get-FileHash .\<archive> -Algorithm SHA256).Hash.ToLower()` must print the hash on the archive's line of `checksums.txt`. Unpack it and put `ccwuji` (`ccwuji.exe`) in a folder on the path.
 
-Check: `ccwuji --version` prints one line, `ccwuji 1.0.0 <commit>` for the release, the commit being the release's own on `main`. `ccwuji help` lists the verbs.
+Check: `ccwuji --version` prints one line, `ccwuji 1.0.1 <commit>` for the release, the commit being the release's own on `main`. `ccwuji help` lists the verbs.
 
 Remove it the way it was installed: `curl -fsSL https://raw.githubusercontent.com/codedaptive/wuji/main/install.sh | sh -s -- --uninstall`; `brew uninstall ccwuji`; `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall`; delete a program placed by hand; `ccwuji uninstall` for one placed by `ccwuji install`.
 
@@ -96,7 +96,7 @@ On a copy, so nothing reaches the user's clone or their team's remote: a bare co
     ccwuji after-publish trial --actor you
     git log --oneline -2 main
 
-Each command exits 0. The last line of each, as 1.0.0 prints it:
+Each command exits 0. The last line of each, as 1.0.1 prints it:
 
 | Command | Its last line |
 |---|---|
@@ -117,7 +117,7 @@ Each command exits 0. The last line of each, as 1.0.0 prints it:
 
 ### 3. When it fails
 
-Every refusal says what happened and `next:`; most also name who owns the fix. Follow `next:`. These are the ones a newcomer meets, as 1.0.0 prints them:
+Every refusal says what happened and `next:`; most also name who owns the fix. Follow `next:`. These are the ones a newcomer meets, as 1.0.1 prints them:
 
 | What you see (its first line) | Exit | What to do |
 |---|---|---|
@@ -228,7 +228,7 @@ Three folder kinds exist. In a **request folder** all seven verbs work. In a **z
 
 Before you say Wuji is installed:
 
-- `ccwuji --version` ran and printed `ccwuji 1.0.0` and a commit.
+- `ccwuji --version` ran and printed `ccwuji 1.0.1` and a commit.
 - `ccwuji help` listed the verbs.
 - You told the user which files were placed and which harnesses were wired, if any, and how to remove them.
 - You have not run `ccwuji init` or `ccwuji guard install` in a repository they care about without their agreement.

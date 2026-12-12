@@ -4,6 +4,18 @@ What each version of Code Chi Wuji does, for the people and agents who use it. V
 
 Versions up to 0.3.0 shipped before the project took the Code Chi Wuji name, with the program under an earlier name. The entries below are written with today's command, `ccwuji`; the verbs, flags, output and exit codes are as each version had them.
 
+## 1.0.1
+
+**Fixes: `ccwuji commit-files` no longer reads the rest of the folder, and reading refs is never stopped as stuck on a busy machine.**
+
+### Commits
+
+- **`ccwuji commit-files` reads only the paths it is given** and the folders on their way, so an unreadable or large file elsewhere in the folder no longer stops them with a git error. A named folder, a named path that is not plain UTF-8, or a very long list of what is left out still reads the whole folder, as before. Answers and refusals are unchanged.
+
+### Under load
+
+- **ccvcslib 1.0.4:** listing refs is never stopped as stuck, so a repository with many refs on a busy machine no longer fails with `git could not be run` while Wuji reads them.
+
 ## 1.0.0
 
 **The spec is built: `ccwuji uninit` takes Wuji out of a repository in one command, and replay is never stopped by a time limit.** From 1.0.0 on, a release with a new feature moves the second number and a release with only fixes moves the third.

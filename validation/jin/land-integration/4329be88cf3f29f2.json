@@ -57,16 +57,16 @@
     "level": "integration"
   },
   "code": {
-    "after": "b2ec09a61c203995f1204b0c4f6c469b74d0dbb867b74be8dbc4557dcffa40ee",
-    "before": "b2ec09a61c203995f1204b0c4f6c469b74d0dbb867b74be8dbc4557dcffa40ee",
+    "after": "24a18d925fdaf187d93e36dba7a90ba671c01fb730debf884dc4e9f9818b21fc",
+    "before": "24a18d925fdaf187d93e36dba7a90ba671c01fb730debf884dc4e9f9818b21fc",
     "clean": true,
-    "commit": "bbc8f3a7ff5176a3869ce774ab77be8aaeca4d27",
+    "commit": "9c1bd27c2789fd0f3b7f09b6ce7799c417cdae66",
     "cover": "package",
     "files": {
       ".gitattributes": "bc119c1363e341913f66a5eb3029f8a8196e1ca4455daaf8aec92dc5d3836961",
       ".gitignore": "44fc927c9005ee6fdb01d5810d6703d2398b9af06b06814d204cc9483c6d2e64",
-      "Cargo.lock": "943897492c928ba6d88dfa35084cf4f7d7c8d6896b883a3884f601845f34d75e",
-      "Cargo.toml": "26859ec8d2f6159763b0b26346694fc9cab80cbf748990d2e255a2c11daf8c6d",
+      "Cargo.lock": "54957293f7e12d6c4b051e030a5f3edab68cbc8cfb7701da5bd80d7eccbcb99d",
+      "Cargo.toml": "74c933746f30864990ba59c218e55bbc6abb2b384daad8fcdfab4346e9da468d",
       "LICENSE": "1d9affa4c6961df2353c4fe036bd66b1cd84640b4b21a252be91520d0fb91b64",
       "Makefile": "cd619e699d96ebfdaa0a6a949e2834f3ddd803bbfcd0ef0ec9e56dfa41d3e9fc",
       "crates/gitio/Cargo.toml": "caddfb6c3fcf2313e07284873b3639eb4ce4eab1c8b8029063ea6e8a46ef25e0",
@@ -2107,7 +2107,7 @@
       "crates/testkit/tests/support.rs": "6b5d7523015c71140f100ecb56684d91ef8913fb0de55e1624a102ab2ef3b7b2",
       "install.ps1": "6c63355c52ab82b0454edbcd1d4369796519b9270cc1f1c7bc2b0c0910e755d3",
       "install.sh": "d4d9ef70d54730f84e21ea025d8dac413b0597ca8c40b7562b73f88ab5ab26bb",
-      "llms.txt": "e276eb1ce8120cb4a71e48eb2f611f6fd51a22f998eae8956c94631f5d7297a6",
+      "llms.txt": "a07346224880ab0f1401e25e266a1739e0c4a3a3567ff517bfe0356fd1d7bd3c",
       "tao.toml": "9a33454f64530dc78d54ba47f314acf9f921b4277f1e2e802e3a9235cdf38c7b"
     },
     "paths": [],
@@ -2118,10 +2118,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "6f114455c8f3b83b",
+  "id": "4329be88cf3f29f2",
   "log": {
-    "chars": 6997,
-    "hash": "2f6d0d9a61576e5425eec3fc94fa85e9381936c91e093de37a1bc1534ac78427"
+    "chars": 6840,
+    "hash": "14b12d83e413644e6c9f4c60b555164e2880e7a0d23c78625cb90629941dff5a"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -2131,7 +2131,7 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "c81ece746f42134673376d82a8cb275ee519edeb976ac61f4b7f27dca6a1acc1",
+  "signature": "4ce5dff9c639aec2d2f261085261338b5e13b90754d2d76d6c9fe37330f52661",
   "tests": {
     "earlier_list": "bea642c0caf2c9d9",
     "failed": 0,
@@ -2147,11 +2147,11 @@
     ]
   },
   "time": {
-    "build_seconds": 21.17,
-    "cpu_seconds": 8.62,
+    "build_seconds": 8.48,
+    "cpu_seconds": 6.79,
     "load": null,
-    "started_ms": 1797081519156,
-    "wall_seconds": 67.436148541
+    "started_ms": 1797085663745,
+    "wall_seconds": 39.977555458
   },
   "tools": {
     "cargo": "1.100.1",
