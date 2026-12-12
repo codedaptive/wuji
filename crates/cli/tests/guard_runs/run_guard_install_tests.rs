@@ -22,8 +22,8 @@ use crate::support::{Config, ZoneConfig, write_fixture_config, CHILD_ENV};
 use crate::json::check;
 use testkit::{raw_git, RawGitOpts, TestRepo};
 
-const USAGE: &str = "ccwuji guard (install [--chain <hooks folder>] | status) --actor <name> [--key <operation key>] \
-    [--json]";
+const USAGE: &str = "ccwuji guard (install [--chain <hooks folder>] [--protect <branch>]... [--protect-none] \
+    | status) --actor <name> [--key <operation key>] [--json]";
 const CONFIG: &str = "{\"origin_branch\":\"main\",\"integration_branch\":\"integration\",\"remote\":\"origin\"}\n";
 const REFERENCE_TRANSACTION: &str = "#!/bin/sh\nexec ccwuji guard-hook reference-transaction \"$@\"\n";
 const PRE_PUSH: &str = "#!/bin/sh\nexec ccwuji guard-hook pre-push \"$@\"\n";
