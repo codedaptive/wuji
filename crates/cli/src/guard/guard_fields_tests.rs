@@ -24,6 +24,7 @@ fn with_a_guard_json_its_three_names_follow_the_hooks() {
             integration_branch: "develop".to_string(),
             remote: "upstream".to_string(),
         }),
+        protected: Vec::new(),
         hooks_dir: PathBuf::from("/r/myhooks"),
         reference_transaction: HookState::Wuji,
         pre_push: HookState::Foreign,
@@ -47,6 +48,7 @@ fn with_a_guard_json_its_three_names_follow_the_hooks() {
 fn without_a_guard_json_the_three_names_are_null() {
     let state = GuardState {
         refs: None,
+        protected: Vec::new(),
         hooks_dir: PathBuf::from("/r/.git/hooks"),
         reference_transaction: HookState::Missing,
         pre_push: HookState::Wuji,
