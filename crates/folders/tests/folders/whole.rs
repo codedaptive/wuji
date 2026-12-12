@@ -51,6 +51,71 @@ fn assert_whole(path: &Path) {
     assert_eq!(files(path), ["Cargo.toml", "README", "kit/dependency/file", "kit/zone/conflict", "kit/zone/file", "needed/file", "other/file", "src/file", "sub/file"].map(PathBuf::from));
 }
 
+#[cfg(unix)]
+#[test]
+fn repeat_finishes_interrupted_whole_zone_and_request_fill() {
+    use crate::support::{assert_child_passed, shim_child};
+    use folders::make::read_folder_record;
+    use oplog::oplog_path;
+
+    for request in [false, true] {
+        let f = fixture();
+        if request { run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]); }
+        let path = f.repo.path.join("folder");
+        let marker = f.common.join("fill-interrupted");
+        let output = shim_child("whole::interrupted_whole_fill_child", &f.common.join("shim-interrupt-whole-fill"), br#"if [ "$(git_word 1 "$@")" = read-tree ]; then
+  for arg in "$@"; do
+    if [ "$arg" = --reset ]; then
+      directory=$("$real_git" -C "$WUJI_TEST_FOLDER" rev-parse --absolute-git-dir)
+      test -s "$directory/wuji-folder.json"
+      printf 'record-before-fill\n' >"$WUJI_TEST_FILL_MARKER"
+      exit 75
+    fi
+  done
+fi
+exec "$real_git" "$@"
+"#)
+            .env("WUJI_TEST_FILL_MARKER", &marker)
+            .env("WUJI_TEST_REPO", &f.repo.path).env("WUJI_TEST_FOLDER", &path)
+            .env("WUJI_TEST_HEAD", f.head.as_str()).env("WUJI_TEST_REQUEST", if request { "1" } else { "0" })
+            .output().unwrap();
+        assert_child_passed(&output);
+        assert_eq!(fs::read(marker).unwrap(), b"record-before-fill\n");
+        let git_dir = f.git.git_dir(&path).unwrap();
+        let before_record = read_folder_record(&git_dir).unwrap().unwrap();
+        assert_eq!(before_record.work_order_paths, ["."]);
+        let record_bytes = fs::read(record_path(&git_dir)).unwrap();
+        assert!(!Git::new(&path).is_sparse(&path).unwrap());
+        assert!(!path.join("sub/file").exists());
+        assert!(!f.common.join("wuji/locks/folders.lock").exists());
+        let before_log = fs::read(oplog_path(&f.common)).unwrap();
+        let s = setup(&f.git, &path);
+        let paths = [".".into()];
+        let result = if request { make_request_folder_waiting(&s, "red", "one", &paths, FOLDERS_WAIT).unwrap() }
+            else { make_zone_folder_waiting(&s, "red", &paths, Some(&f.head), FOLDERS_WAIT).unwrap() };
+        assert_eq!(result, before_record);
+        assert_eq!(fs::read(record_path(&git_dir)).unwrap(), record_bytes);
+        assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), before_log);
+        assert_eq!(f.git.worktree_list().unwrap().len(), 2);
+        assert_whole(&path);
+    }
+}
+
+#[cfg(unix)]
+#[test]
+#[ignore = "runs only as the shimmed child of repeat_finishes_interrupted_whole_zone_and_request_fill"]
+fn interrupted_whole_fill_child() {
+    use gitio::Oid;
+    let path = |name| PathBuf::from(std::env::var_os(name).unwrap());
+    let git = Git::new(path("WUJI_TEST_REPO"));
+    let head = Oid::parse(&std::env::var("WUJI_TEST_HEAD").unwrap()).unwrap();
+    let s = setup(&git, &path("WUJI_TEST_FOLDER"));
+    let paths = [".".into()];
+    let result = if std::env::var("WUJI_TEST_REQUEST").unwrap() == "1" { make_request_folder_waiting(&s, "red", "one", &paths, FOLDERS_WAIT) }
+        else { make_zone_folder_waiting(&s, "red", &paths, Some(&head), FOLDERS_WAIT) };
+    assert!(matches!(result, Err(FolderError::Git(_))), "{result:?}");
+}
+
 #[test]
 fn make_zone_whole_and_repeat() {
     let f = fixture();
