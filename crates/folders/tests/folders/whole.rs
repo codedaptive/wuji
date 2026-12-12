@@ -45,6 +45,7 @@ fn files(path: &Path) -> Vec<PathBuf> {
 
 fn assert_whole(path: &Path) {
     let git = Git::new(path);
+    assert!(!git.is_sparse(path).unwrap());
     assert!(!run_output(&git, &["sparse-checkout", "list"]).status.success());
     assert_eq!(run(&git, &["status", "--porcelain"]), b"");
     assert_eq!(files(path), ["Cargo.toml", "README", "kit/dependency/file", "kit/zone/conflict", "kit/zone/file", "needed/file", "other/file", "src/file", "sub/file"].map(PathBuf::from));
@@ -175,28 +176,21 @@ fn narrow_whole_request_and_zone() {
 }
 
 #[test]
-fn narrow_whole_zone_to_sparse_is_refused_with_nothing_changed() {
+fn narrow_whole_zone_to_sparse_keeps_record() {
     let f = fixture();
     let path = f.repo.path.join("folder");
     zone(&f, &path, &[".".into()]);
     let record = record_path(&f.git.git_dir(&path).unwrap());
     let before = fs::read(&record).unwrap();
-    let before_files = files(&path);
-    let result = narrow_waiting(&f.git, &path, &["src".into()], &KillPidProbe, FOLDERS_WAIT);
-    assert!(matches!(&result, Err(FolderError::Plan(_))), "expected Plan, got {result:?}");
-    let Err(FolderError::Plan(error)) = result else { unreachable!() };
-    assert!(error.reason.contains(&path.display().to_string()), "{}", error.reason);
+    let result = narrow_waiting(&f.git, &path, &["src".into()], &KillPidProbe, FOLDERS_WAIT).unwrap();
+    assert_eq!(result.paths, ["src"]);
+    assert!(result.changed);
+    let git = Git::new(&path);
+    assert!(git.is_sparse(&path).unwrap());
+    assert_eq!(run(&git, &["sparse-checkout", "list"]), b"src\n");
+    assert!(path.join("src/file").is_file());
+    assert!(!path.join("sub/file").exists());
     assert_eq!(fs::read(&record).unwrap(), before);
-    assert_eq!(files(&path), before_files);
-    assert!(!run_output(&Git::new(&path), &["sparse-checkout", "list"]).status.success());
-    let repeated = narrow_waiting(&f.git, &path, &["src".into()], &KillPidProbe, FOLDERS_WAIT);
-    match repeated {
-        Err(FolderError::Plan(again)) => assert_eq!(again.reason, error.reason),
-        other => panic!("expected repeated Plan, got {other:?}"),
-    }
-    assert_eq!(fs::read(&record).unwrap(), before);
-    assert_eq!(files(&path), before_files);
-    assert_whole(&path);
 }
 
 #[test]
@@ -217,24 +211,29 @@ fn set_zone_paths_whole_to_whole_keeps_files() {
 }
 
 #[test]
-fn set_zone_paths_to_whole_is_refused_with_nothing_changed() {
+fn set_zone_paths_to_whole_preserves_edits_and_repeat() {
     let f = fixture();
     let path = f.repo.path.join("folder");
     zone(&f, &path, &["src".into()]);
     write(&path, "src/file", b"local edit\n");
     let record = record_path(&f.git.git_dir(&path).unwrap());
-    let before = fs::read(&record).unwrap();
     let git = Git::new(&path);
-    let cone = run(&git, &["sparse-checkout", "list"]);
-    let before_files = files(&path);
-    match set_zone_paths_waiting(&f.git, &path, &[".".into()], &KillPidProbe, FOLDERS_WAIT) {
-        Err(FolderError::Plan(e)) => assert!(e.reason.contains(&path.display().to_string()), "{}", e.reason),
-        other => panic!("expected Plan, got {other:?}"),
-    }
-    assert_eq!(fs::read(record).unwrap(), before);
-    assert_eq!(run(&git, &["sparse-checkout", "list"]), cone);
+    let result = set_zone_paths_waiting(&f.git, &path, &[".".into()], &KillPidProbe, FOLDERS_WAIT).unwrap();
+    assert_eq!(result.work_order_paths, ["."]);
+    assert!(!run_output(&git, &["sparse-checkout", "list"]).status.success());
     assert_eq!(fs::read(path.join("src/file")).unwrap(), b"local edit\n");
+    let before_files = files(&path);
+    assert_eq!(before_files, ["Cargo.toml", "README", "kit/dependency/file", "kit/zone/conflict", "kit/zone/file", "needed/file", "other/file", "src/file", "sub/file"].map(PathBuf::from));
+    let before_contents: Vec<_> = before_files.iter().map(|file| fs::read(path.join(file)).unwrap()).collect();
+    let before_record = fs::read(&record).unwrap();
+    assert_eq!(set_zone_paths_waiting(&f.git, &path, &[".".into()], &KillPidProbe, FOLDERS_WAIT).unwrap(), result);
+    assert_eq!(fs::read(&record).unwrap(), before_record);
     assert_eq!(files(&path), before_files);
+    for (file, contents) in before_files.iter().zip(before_contents) {
+        assert_eq!(fs::read(path.join(file)).unwrap(), contents);
+    }
+    assert_eq!(fs::read(path.join("src/file")).unwrap(), b"local edit\n");
+    assert!(!run_output(&git, &["sparse-checkout", "list"]).status.success());
 }
 
 #[test]
