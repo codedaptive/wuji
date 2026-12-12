@@ -1,8 +1,3 @@
-//! guard: installs and reads Wuji's git hooks, with an optional chain folder whose hooks they run, and decides that
-//! only Wuji moves integration and origin and the evidence refs, and that origin moves forward only with its
-//! publish evidence (or, for a hotfix, its hotfix evidence).
-//! It is allowed past 150 lines because it is the module's bridge: one declaration per file of the module.
-
 mod chain_error;
 mod chain_error_display;
 mod chain_error_source;
@@ -144,10 +139,12 @@ pub use check_hooks_path::check_hooks_path;
 pub use decide_chained_hook::decide_chained_hook;
 pub use guard_chain_state::GuardChainState;
 pub use guard_chain_status::guard_chain_status;
+pub(crate) use guard_config_path::guard_config_path;
 pub use guard_decide_with_evidence::guard_decide_with_evidence;
 pub use guard_decide_with_hotfix::guard_decide_with_hotfix;
 pub use guard_decide_with_packs::guard_decide_with_packs;
 pub use guard_error::GuardError;
+pub use guard_file::GuardFile;
 pub use guard_hook::GuardHook;
 pub use guard_install_chained::guard_install_chained;
 pub use guard_removed::GuardRemoved;
@@ -161,6 +158,7 @@ pub use origin_evidence::OriginEvidence;
 pub use read_guard_chain::read_guard_chain;
 pub use read_guard_config::read_guard_config;
 pub use read_guard_evidence::read_guard_evidence;
+pub use read_guard_file::read_guard_file;
 pub use read_guard_packs::read_guard_packs;
 pub use ref_facts::RefFacts;
 pub use rewrite_old_guard_hooks::rewrite_old_guard_hooks;

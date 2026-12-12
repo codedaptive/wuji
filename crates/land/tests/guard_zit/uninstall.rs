@@ -8,7 +8,7 @@ use testkit::{test_child, TestRepo};
 #[test]
 fn uninstall_installed_hooks_and_repeat() {
     let fixture = Fixture::new();
-    guard_install_chained(&fixture.git, &refs(), None).unwrap();
+    guard_install_chained(&fixture.git, &refs(), None, &[]).unwrap();
     fixture.write(1, OLD[1]);
     let foreign = fixture.hooks.join("pre-commit");
     fs::write(&foreign, USER).unwrap();
@@ -44,7 +44,7 @@ fn uninstall_chained_hooks() {
     for name in ["pre-commit", "commit-msg"] {
         fs::write(chain.join(name), USER).unwrap();
     }
-    guard_install_chained(&fixture.git, &refs(), Some("repo-hooks")).unwrap();
+    guard_install_chained(&fixture.git, &refs(), Some("repo-hooks"), &[]).unwrap();
     let removed = guard_uninstall(&fixture.git).unwrap();
     assert_eq!(removed.removed, vec!["commit-msg", "pre-commit", "pre-push", "reference-transaction"]);
     assert_eq!(removed.chain.as_deref(), Some("repo-hooks"));
@@ -114,7 +114,7 @@ fn shared_worker() {
 fn uninstall_undeletable_config_finishes_on_retry() {
     use std::os::unix::fs::PermissionsExt;
     let fixture = Fixture::new();
-    guard_install_chained(&fixture.git, &refs(), None).unwrap();
+    guard_install_chained(&fixture.git, &refs(), None, &[]).unwrap();
     let dir = fixture.repo.path.join(".git/wuji");
     let config = dir.join("guard.json");
     fs::set_permissions(&dir, fs::Permissions::from_mode(0o555)).unwrap();
@@ -134,7 +134,7 @@ fn uninstall_undeletable_config_finishes_on_retry() {
 #[test]
 fn uninstall_corrupt_config() {
     let fixture = Fixture::new();
-    guard_install_chained(&fixture.git, &refs(), None).unwrap();
+    guard_install_chained(&fixture.git, &refs(), None, &[]).unwrap();
     let config = fixture.repo.path.join(".git/wuji/guard.json");
     fs::write(&config, b"not json\n").unwrap();
 
