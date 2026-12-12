@@ -129,3 +129,23 @@ fn uninstall_undeletable_config_finishes_on_retry() {
     assert_eq!(retry.shared, None);
     assert!(!config.exists());
 }
+
+#[test]
+fn uninstall_corrupt_config() {
+    let fixture = Fixture::new();
+    guard_install_chained(&fixture.git, &refs(), None).unwrap();
+    let config = fixture.repo.path.join(".git/wuji/guard.json");
+    fs::write(&config, b"not json\n").unwrap();
+
+    let removed = guard_uninstall(&fixture.git).unwrap();
+    assert_eq!(removed.removed, vec!["pre-push", "reference-transaction"]);
+    assert_eq!(removed.chain, None);
+    assert_eq!(removed.shared, None);
+    assert_eq!(fixture.read(0), None);
+    assert_eq!(fixture.read(1), None);
+    assert!(!config.exists());
+
+    let again = guard_uninstall(&fixture.git).unwrap();
+    assert!(again.removed.is_empty());
+    assert_eq!(again.chain, None);
+}

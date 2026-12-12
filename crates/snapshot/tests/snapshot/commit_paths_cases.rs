@@ -218,3 +218,47 @@ fn commit_paths_refusing_commit_msg_writes_no_commit() {
     assert_eq!(commits(&f), before_commits);
     assert_eq!(fs::read(f.common.join("index")).unwrap(), before_index);
 }
+
+#[cfg(unix)]
+#[test]
+fn commit_paths_unreadable_unnamed_files_are_not_read() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let f = Fixture::new(&[("src/named.txt", b"old\n"), ("other/kept.txt", b"kept\n")]);
+    write(&f.repo.path, "src/named.txt", b"new\n");
+    for path in ["locked.txt", "other/secret.txt"] {
+        write(&f.repo.path, path, b"secret\n");
+        fs::set_permissions(f.repo.path.join(path), fs::Permissions::from_mode(0o000)).unwrap();
+    }
+    let result = commit_paths(&f.repo.path, &f.head, &["src/named.txt".into()], "Named\n");
+    for path in ["locked.txt", "other/secret.txt"] {
+        fs::set_permissions(f.repo.path.join(path), fs::Permissions::from_mode(0o644)).unwrap();
+    }
+    let tree = match result.unwrap() {
+        CommitPathsOutcome::Committed { tree, .. } => tree,
+        CommitPathsOutcome::Same => panic!("named change must produce a commit"),
+    };
+    assert_eq!(tree_names(&f.git, &tree), ["other/kept.txt", "root.txt", "src/named.txt"]);
+    assert_eq!(blob(&f.git, &tree, "src/named.txt"), b"new\n");
+    assert_eq!(blob(&f.git, &tree, "other/kept.txt"), b"kept\n");
+}
+
+#[cfg(unix)]
+#[test]
+fn commit_paths_unreadable_file_in_a_folder_sharing_a_named_part_is_not_read() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let f = Fixture::new(&[("a/x/named.txt", b"old\n"), ("x/kept.txt", b"kept\n")]);
+    write(&f.repo.path, "a/x/named.txt", b"new\n");
+    write(&f.repo.path, "x/secret.txt", b"secret\n");
+    fs::set_permissions(f.repo.path.join("x/secret.txt"), fs::Permissions::from_mode(0o000)).unwrap();
+    let result = commit_paths(&f.repo.path, &f.head, &["a/x/named.txt".into()], "Named\n");
+    fs::set_permissions(f.repo.path.join("x/secret.txt"), fs::Permissions::from_mode(0o644)).unwrap();
+    let tree = match result.unwrap() {
+        CommitPathsOutcome::Committed { tree, .. } => tree,
+        CommitPathsOutcome::Same => panic!("named change must produce a commit"),
+    };
+    assert_eq!(tree_names(&f.git, &tree), ["a/x/named.txt", "root.txt", "x/kept.txt"]);
+    assert_eq!(blob(&f.git, &tree, "a/x/named.txt"), b"new\n");
+    assert_eq!(blob(&f.git, &tree, "x/kept.txt"), b"kept\n");
+}

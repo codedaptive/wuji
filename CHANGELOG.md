@@ -4,6 +4,22 @@ What each version of Code Chi Wuji does, for the people and agents who use it. V
 
 Versions up to 0.3.0 shipped before the project took the Code Chi Wuji name, with the program under an earlier name. The entries below are written with today's command, `ccwuji`; the verbs, flags, output and exit codes are as each version had them.
 
+## 1.0.0
+
+**The spec is built: `ccwuji uninit` takes Wuji out of a repository in one command, and replay is never stopped by a time limit.** From 1.0.0 on, a release with a new feature moves the second number and a release with only fixes moves the third.
+
+### Setup
+
+- **`ccwuji uninit --actor <name>` takes Wuji out of the repository it runs in,** from the main working tree, a Wuji folder or any other worktree: the guard's hooks, every Wuji folder, every `zone/`, `req/` and `try/` branch and every ref under `refs/wuji/`, then Wuji's state. It never touches the remote, other branches or the program; `ccwuji uninstall` and the installers remove the program.
+- **It never deletes work found nowhere else.** Before anything changes it runs six checks and names every finding, one line each with its `next:`, exit 3 and nothing changed: a folder with work not saved (or gone with a snapshot its branch lacks, or out of reach), a request not joined, an attempt not kept, a zone with joined work origin does not hold, kept work of a dropped request, and a join, replay, landing or `commit-files` not finished. Work is held elsewhere, and passes, when origin or a branch or tag of yours holds it, so `git branch <a name of yours> <ref>` keeps it.
+- **A hooks folder other repositories share** (core.hooksPath in the global or system config) keeps its hooks, and the answer says they now refuse ref updates here and gives `git config core.hooksPath <common dir>/hooks`. A hook that is not Wuji's is never touched.
+- **A repeat finishes a removal stopped part way,** and a repeat after a finished uninit answers exit 0, `nothing`. A repository whose config is gone but which still holds Wuji's branches or folders is refused (exit 3, `no-config`) until `ccwuji init` puts the config back.
+- **uninit takes out the guard even when its `guard.json` cannot be read as Wuji's:** Wuji's hooks and the file are deleted as usual. A read or git error still stops it, naming the file.
+
+### Under load
+
+- **ccvcslib 1.0.3:** replay runs with no time limit, so a join or zone replay on a busy machine is never stopped part way.
+
 ## 0.9.6
 
 **A sparse folder can be made whole where it stands, every verb answers `--help`, `ccwuji install` offers Grok in place of Cursor, and git is no longer stopped as stuck on a busy machine.**

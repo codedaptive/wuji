@@ -15,6 +15,11 @@ mod observe;
 #[allow(dead_code)]
 #[path = "../status_need_runs/need_fixture.rs"]
 mod need_fixture;
+#[allow(dead_code)]
+#[path = "../folder_runs/keep_fixture.rs"]
+mod keep_fixture;
+#[cfg(unix)]
+mod keep_pending;
 mod need_folders_wait;
 // An exec bit and a FIFO: its one test runs a #!/bin/sh formatter script blocked on a mkfifo pipe.
 #[cfg(unix)]

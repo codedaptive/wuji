@@ -43,7 +43,10 @@ pub fn guard_uninstall(git: &Git) -> Result<GuardRemoved, GuardError> {
         }
         HooksPathVerdict::Passes | HooksPathVerdict::Relative(_) => {}
     }
-    let chain = read_guard_chain(git)?;
+    let chain = match read_guard_chain(git) {
+        Err(GuardError::BadConfig { .. }) => None,
+        other => other?,
+    };
     for name in &wuji {
         remove_if_present(hooks_dir.join(name))?;
     }

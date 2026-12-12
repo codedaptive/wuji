@@ -21,6 +21,7 @@ mod set_aside_keep_move_tests;
 mod set_aside_refusal_tests;
 mod remove_receipts_joined_tests;
 mod run_folder_attempts_tests;
+mod keep_fixture;
 mod run_folder_keep_tests;
 mod run_folder_drop_tests;
 mod run_folder_refresh_tests;

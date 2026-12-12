@@ -31,6 +31,7 @@
 //! - in a sparse folder, a named new file outside the cone committed, its index entry set and not skip-worktree,
 //!   and the file left on disk as it was: commit_paths_named_new_file_outside_cone_is_committed_and_kept.
 
+use crate::named_path_excludes::named_path_excludes;
 use crate::outside_path::outside_path;
 use crate::set_index_paths::set_index_paths;
 use crate::symlinked_ancestor::symlinked_ancestor;
@@ -38,33 +39,6 @@ use crate::{CommitPathsError, CommitPathsFailure, CommitPathsOutcome};
 use gitio::{path_text, Git, GitError, HookedCommitOutcome, Oid, TreeEntryError, TreeWithPathsAnswerError};
 use std::path::{Path, PathBuf};
 
-/// Writes one commit whose tree is `parent`'s with each of `paths` (relative to `folder`) as the folder has it:
-/// added or changed to the file's contents, a symlink as a symlink, removed when absent from the folder. Its one
-/// parent is `parent`. Git runs rooted at `folder` (Git::new), which must be the folder's top. No size cap and no
-/// excludes apply: the caller named the paths. Objects only: no ref moves and no op is logged; the caller's op moves
-/// its ref to the commit.
-///
-/// Every path is checked before git runs, and refused with nothing written when it is absolute (Absolute), has a
-/// `..` part (ParentPart), or has a symlinked folder on the way to it (ThroughSymlink, or Ancestor when that folder
-/// cannot be looked at); the path's own last part may be a symlink. Each UTF-8 path then goes to git with '/'
-/// separators (path_text), on every platform; a path that is not UTF-8 goes as it is, and gitio refuses it as Git.
-/// The folder is then hashed by gitio's
-/// snapshot_tree_excluding, starting from `parent`, with no excludes: it hashes every non-ignored file of the folder
-/// and writes a blob for each the object store does not yet hold, even when the answer is Same, since gitio has no
-/// step that hashes only the named paths. A path list tree_with_paths_answered refuses is Paths; a path that is not
-/// UTF-8 is Git, refused before the commit. A named path on disk that the hashed tree lacks (git ignores it) is
-/// NotAdded, with no commit written.
-///
-/// A tree equal to `parent`'s answers Same: no commit, no hook run, and the index is left as it was. Otherwise
-/// Git::commit_with_hooks runs the pre-commit and commit-msg hooks as `git commit` would, on the commit's tree and
-/// `message`, and writes the commit with the message commit-msg leaves. The folder's index entries for exactly the
-/// named paths are then set to the commit's (IndexNotSet when that fails); every other index entry keeps its staged
-/// content and no file is touched. With `parent` at HEAD, the named paths show as staged against HEAD until the
-/// caller moves HEAD's branch to the commit.
-///
-/// Errors: HookRefused, carrying gitio's HookedCommitRefusal, when a hook refuses: no commit was written and the
-/// index was not touched. Every other error is Paths with the CommitPathsError named above; an answer from git that
-/// gitio cannot read (Unreadable) is Git.
 pub fn commit_paths(
     folder: &Path,
     parent: &Oid,
@@ -73,12 +47,12 @@ pub fn commit_paths(
 ) -> Result<CommitPathsOutcome, CommitPathsFailure> {
     let git = Git::new(folder);
     check_paths(folder, paths)?;
-    // A path that is not UTF-8 is passed on as it is, so gitio refuses it as Git before the commit.
     let git_paths: Vec<PathBuf> =
         paths.iter().map(|path| path_text(path).ok().map_or_else(|| path.clone(), PathBuf::from)).collect();
     let parent_tree = git.commit_info(parent).map_err(CommitPathsError::Git)?.tree;
-    let from = git.snapshot_tree_excluding(parent, &[]).map_err(CommitPathsError::Git)?;
-    // Runs before refuse_not_added, so a path it refuses (empty, '/'-ended, a '.' part) is Paths, not NotAdded.
+    let from = git
+        .snapshot_tree_excluding(parent, &named_path_excludes(folder, paths))
+        .map_err(CommitPathsError::Git)?;
     let tree = git.tree_with_paths_answered(&parent_tree, &from, &git_paths).map_err(tree_answer_error)?;
     for (path, git_path) in paths.iter().zip(&git_paths) {
         refuse_not_added(&git, folder, &from, path, git_path)?;
@@ -127,9 +101,6 @@ fn check_paths(folder: &Path, paths: &[PathBuf]) -> Result<(), CommitPathsFailur
     Ok(())
 }
 
-/// NotAdded when `path` is on disk (lstat: a symlink counts whatever it points at) and `from` has no entry for it,
-/// looked up in `from` as `git_path` (the same path with '/' separators). A folder or gitlink entry in `from` counts
-/// as present, so tree_with_paths_answered refuses a folder typed (FolderInFrom) and takes a gitlink.
 fn refuse_not_added(
     git: &Git,
     folder: &Path,

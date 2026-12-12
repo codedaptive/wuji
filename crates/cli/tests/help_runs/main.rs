@@ -2,8 +2,7 @@
 #[path = "../common/json.rs"]
 mod json;
 
-use std::ffi::{OsStr, OsString};
-use std::os::unix::ffi::OsStrExt;
+use std::ffi::OsString;
 use std::path::PathBuf;
 use std::process::{Command, Output};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -49,18 +48,40 @@ fn words(args: &[&str]) -> Vec<OsString> {
     args.iter().map(OsString::from).collect()
 }
 
-fn plain_help(output: Output, verb: &str) {
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    assert_eq!(output.status.code(), Some(0), "stdout: {stdout}\nstderr: {}", String::from_utf8_lossy(&output.stderr));
-    assert!(stdout.lines().next().unwrap_or("").starts_with(&format!("ccwuji {verb} ")), "stdout: {stdout}");
+#[cfg(unix)]
+fn invalid() -> OsString {
+    use std::os::unix::ffi::OsStrExt;
+    std::ffi::OsStr::from_bytes(b"\xff\xfe").into()
 }
 
-fn json_help(output: Output, verb: &str) {
+#[cfg(windows)]
+fn invalid() -> OsString {
+    use std::os::windows::ffi::OsStringExt;
+    OsString::from_wide(&[0xD800])
+}
+
+fn usage_prefix(form: &[&str]) -> String {
+    format!("ccwuji {} ", form.join(" "))
+}
+
+fn plain_help(output: Output, form: &[&str]) {
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert_eq!(output.status.code(), Some(0), "stdout: {stdout}\nstderr: {}", String::from_utf8_lossy(&output.stderr));
+    assert!(stdout.lines().next().unwrap_or("").starts_with(&format!("ccwuji {} ", form[0])), "stdout: {stdout}");
+    assert!(stdout.lines().any(|line| line.starts_with(&usage_prefix(form))), "stdout: {stdout}");
+}
+
+fn json_help(output: Output, form: &[&str]) {
     let report = json::check(output, "help", 0, "help");
     let entries = report.items("verbs");
     assert_eq!(entries.len(), 1, "verbs: {entries:?}");
     let json::Value::Object(fields) = &entries[0] else { panic!("entry: {:?}", entries[0]) };
-    assert!(fields.iter().any(|(key, value)| key == "name" && value == &json::Value::Text(verb.to_string())), "entry: {fields:?}");
+    assert!(fields.iter().any(|(key, value)| key == "name" && value == &json::Value::Text(form[0].to_string())), "entry: {fields:?}");
+    let usage = fields.iter().find_map(|(key, value)| match (key.as_str(), value) {
+        ("usage", json::Value::Texts(forms)) => Some(forms),
+        _ => None,
+    });
+    assert!(usage.is_some_and(|forms| forms.iter().any(|line| line.starts_with(&usage_prefix(form)))), "entry: {fields:?}");
 }
 
 #[test]
@@ -87,8 +108,8 @@ fn help_precedes_every_other_check() {
                 count += 1;
                 let result = std::panic::catch_unwind(|| {
                     let output = run(&args);
-                    if extra.contains(&"--json") { json_help(output, form[0]); }
-                    else { plain_help(output, form[0]); }
+                    if extra.contains(&"--json") { json_help(output, &form); }
+                    else { plain_help(output, &form); }
                 });
                 if let Err(error) = result {
                     let reason = error.downcast_ref::<String>().map(String::as_str)
@@ -98,18 +119,18 @@ fn help_precedes_every_other_check() {
             }
         }
     }
-    let invalid = OsStr::from_bytes(b"\xff\xfe");
+    let invalid = invalid();
     for (name, args, help) in [
-        ("disk <non-UTF-8> --help", vec![OsString::from("disk"), invalid.into(), "--help".into()], true),
-        ("save -h <non-UTF-8>", vec![OsString::from("save"), "-h".into(), invalid.into()], true),
-        ("disk <non-UTF-8> without help", vec![OsString::from("--json"), "disk".into(), invalid.into()], false),
-        ("help <non-UTF-8>", vec![OsString::from("--json"), "help".into(), invalid.into()], false),
-        ("--actor <non-UTF-8> help", vec![OsString::from("--json"), "--actor".into(), invalid.into(), "help".into()], false),
+        ("disk <non-UTF-8> --help", vec![OsString::from("disk"), invalid.clone(), "--help".into()], true),
+        ("save -h <non-UTF-8>", vec![OsString::from("save"), "-h".into(), invalid.clone()], true),
+        ("disk <non-UTF-8> without help", vec![OsString::from("--json"), "disk".into(), invalid.clone()], false),
+        ("help <non-UTF-8>", vec![OsString::from("--json"), "help".into(), invalid.clone()], false),
+        ("--actor <non-UTF-8> help", vec![OsString::from("--json"), "--actor".into(), invalid.clone(), "help".into()], false),
     ] {
         count += 1;
         let result = std::panic::catch_unwind(|| {
             let output = run(&args);
-            if help { plain_help(output, if name.starts_with("disk") { "disk" } else { "save" }); }
+            if help { plain_help(output, &[if name.starts_with("disk") { "disk" } else { "save" }]); }
             else {
                 let report = json::check(output, "", 2, "usage");
                 assert!(report.lines().contains("is not UTF-8"));

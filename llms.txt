@@ -4,7 +4,7 @@ Wuji writes version-control history for teams of coding agents, with plain
 git. It makes the folders agents work in, saves their work, joins a request to
 its zone, squashes a zone's work, lands it, and guards the branches that hold
 proven code. It runs `git` as a program and links no git library. The command
-is `ccwuji`; this map describes version 0.9.6. This file routes humans and AI
+is `ccwuji`; this map describes version 1.0.0. This file routes humans and AI
 agents to the maintained sources, and gives the one path from install
 to a first landed change.
 
@@ -20,7 +20,7 @@ to a first landed change.
 - What each version does: CHANGELOG.md
 - License (MIT): LICENSE
 
-## The path (0.9.6)
+## The path (1.0.0)
 
 1. Get it. Needs git 2.46 or newer, with user.name and user.email set as for
    any commit. macOS, Linux and Windows, each on arm64 and x86-64.
@@ -28,7 +28,7 @@ to a first landed change.
      (checks sha256 against checksums.txt and checksums.txt's minisign
      signature, key BC4D1E6ABCB5B788; on macOS Codedaptive's signature and
      Gatekeeper; installs ~/.ccwuji/bin, links ~/.local/bin;
-     `| CCWUJI_VERSION=v0.9.6 sh` pins a version)
+     `| CCWUJI_VERSION=v1.0.0 sh` pins a version)
    - Homebrew: brew install codedaptive/codechi/ccwuji
    - Windows: irm https://raw.githubusercontent.com/codedaptive/wuji/main/install.ps1 -OutFile install.ps1,
      read it, then powershell -ExecutionPolicy Bypass -File .\install.ps1
@@ -38,7 +38,7 @@ to a first landed change.
      minisign -Vm checksums.txt -P RWSIt7W8ah5NvMXMLQ3+T2flXrQ+J6xoDxDrL62I+8iEkR04YIAlXa12
      and shasum -a 256 -c --ignore-missing checksums.txt (Linux: sha256sum;
      Windows: Get-FileHash -Algorithm SHA256)
-   - Check: ccwuji --version prints `ccwuji 0.9.6 <commit>` (the release's commit on main)
+   - Check: ccwuji --version prints `ccwuji 1.0.0 <commit>` (the release's commit on main)
    - Remove: install.sh ... | sh -s -- --uninstall; brew uninstall ccwuji;
      install.ps1 -Uninstall; ccwuji uninstall for what ccwuji install placed,
      skill files included (run it before removing the program)
@@ -199,7 +199,7 @@ Landing verbs, with `--actor <name>`:
 
 Read only, no `--actor` needed:
 
-- `ccwuji log [--ref <full ref name>] [--actor <name>] [--key <operation key>]`: in 0.9.6 `ccwuji restore`, and `ccwuji commit-files` in a zone folder, record a key passed with `--key`; the other verbs record their own
+- `ccwuji log [--ref <full ref name>] [--actor <name>] [--key <operation key>]`: in 1.0.0 `ccwuji restore`, and `ccwuji commit-files` in a zone folder, record a key passed with `--key`; the other verbs record their own
 - `ccwuji stats [--zone <zone>] [--since <n>d|<n>h|YYYY-MM-DD]`: per zone, requests made and the paths they needed from outside their own; then the tokens saved per repository and in total since then (default 7d, as estimates; JSON `tokens_saved`); outside a repository, the tokens saved alone
 
 Run by git's hooks, never by hand:
@@ -275,7 +275,7 @@ or reviewer, not a hosting or pull-request tool, and not a security boundary.
 
 ## Version note
 
-This map describes Wuji 0.9.6, installed from a release (install.sh,
+This map describes Wuji 1.0.0, installed from a release (install.sh,
 install.ps1, Homebrew, or by hand) or built from source. Before 1.0 any
 release may change the commands, the exit codes, the `--json` fields and the
 on-disk formats; CHANGELOG.md says what each version changed, and README.md,

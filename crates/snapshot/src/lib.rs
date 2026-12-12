@@ -62,6 +62,8 @@ mod kept_bytes;
 mod kill_process_group;
 mod leader_state;
 mod left_out_by_folder;
+mod named_parts;
+mod named_path_excludes;
 mod named_roots;
 mod outside_path;
 #[cfg(unix)]
@@ -104,6 +106,8 @@ mod saved_with_snapshot;
 mod saved_with_snapshot_from;
 mod sentence_refusal;
 mod set_index_paths;
+mod sibling_exclude;
+mod sibling_step;
 mod snapshot_decision;
 mod snapshot_error;
 mod snapshot_error_display;
@@ -211,6 +215,8 @@ mod kept_bytes_tests;
 #[cfg(test)]
 mod left_out_by_folder_tests;
 #[cfg(test)]
+mod named_parts_tests;
+#[cfg(test)]
 mod named_roots_tests;
 #[cfg(test)]
 mod outside_path_tests;
@@ -248,6 +254,8 @@ mod saved_list_tests;
 mod saved_with_snapshot_from_tests;
 #[cfg(test)]
 mod sentence_refusal_tests;
+#[cfg(test)]
+mod sibling_exclude_tests;
 #[cfg(test)]
 mod snapshot_error_display_inner_tests;
 #[cfg(test)]

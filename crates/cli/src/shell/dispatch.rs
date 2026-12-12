@@ -36,10 +36,10 @@ use crate::stats::run_stats;
 use crate::status::run_status;
 use crate::sweep::run_sweep;
 use crate::undo::run_undo;
+use crate::uninit::run_uninit;
 use crate::withdraw::run_withdraw;
 use crate::would_merge::run_would_merge;
 
-// The verb table's help entry never reaches dispatch: main_entry answers every help line before run.
 pub(crate) fn dispatch(context: &ShellContext, cwd: &Path) -> Report {
     match context.args.verb.name {
         "absorb" => run_absorb(context),
@@ -73,6 +73,7 @@ pub(crate) fn dispatch(context: &ShellContext, cwd: &Path) -> Report {
         "status" => run_status(context),
         "sweep" => run_sweep(context, cwd),
         "undo" => run_undo(context),
+        "uninit" => run_uninit(context, cwd),
         "uninstall" => run_uninstall(context),
         "withdraw" => run_withdraw(context, cwd),
         "would-merge" => run_would_merge(context, cwd),
