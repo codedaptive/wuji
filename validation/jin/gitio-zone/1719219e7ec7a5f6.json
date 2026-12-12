@@ -14,10 +14,10 @@
       },
       "file": "jin.toml",
       "fresh": null,
-      "id": "gitio-unit",
+      "id": "gitio-zone",
       "ignore": [],
       "kind": "test",
-      "level": "unit",
+      "level": "zone",
       "limit_secs": null,
       "numbers": [],
       "outside": [],
@@ -40,9 +40,17 @@
         "GIT_COMMITTER_DATE",
         "cargo",
         "test",
+        "--no-fail-fast",
         "--manifest-path",
         "crates/gitio/Cargo.toml",
-        "--lib"
+        "--test",
+        "land_ops",
+        "--test",
+        "runner",
+        "--test",
+        "typed",
+        "--test",
+        "typed_refusals"
       ],
       "runner": "cargo",
       "starts": null,
@@ -50,22 +58,22 @@
         "git"
       ]
     },
-    "definition_hash": "27b888b7c6e7722fa3ef01be89054c6df7b6d92b823df05316717cdc81be0bb4",
-    "id": "gitio-unit",
+    "definition_hash": "a519441a45fc80162c749c05b7c3ed0e0c1fa9135e70b7236219cf8ca570119e",
+    "id": "gitio-zone",
     "kind": "test",
-    "level": "unit"
+    "level": "zone"
   },
   "code": {
-    "after": "cadcb3bd767b505ac8a2e8b50afaa9ce139a36851ec846842d925b6d74df53bb",
-    "before": "cadcb3bd767b505ac8a2e8b50afaa9ce139a36851ec846842d925b6d74df53bb",
+    "after": "aca2c3efc708c1bbe81faef318418d2f93eb91ed4a1005925eda94346a5ed578",
+    "before": "aca2c3efc708c1bbe81faef318418d2f93eb91ed4a1005925eda94346a5ed578",
     "clean": true,
-    "commit": "bf6c946ef8e85c89d3b9ad9818101da0dbd51ac1",
+    "commit": "ba75133fccdbe22fc1d1a83a24da3674998f4538",
     "cover": "package",
     "files": {
       ".gitattributes": "bc119c1363e341913f66a5eb3029f8a8196e1ca4455daaf8aec92dc5d3836961",
       ".gitignore": "44fc927c9005ee6fdb01d5810d6703d2398b9af06b06814d204cc9483c6d2e64",
-      "Cargo.lock": "2b9ab860e17a298b5020eb908f7ccfffb39e2eeb650218702ce85f7cd6a1a901",
-      "Cargo.toml": "0f7beeb79f55e88e01cb2dbabb983ccc465d4e0eeee1715495db34e87e755569",
+      "Cargo.lock": "3b271ee7baa18a3523765bf1e3f1d0f43ba2b26c32a0ed4e1cefe83b8604d209",
+      "Cargo.toml": "3ed6a09710579826ee92a75a795b09a2e16b3ae7c961e2c9bb4c04858b8f86ff",
       "LICENSE": "1d9affa4c6961df2353c4fe036bd66b1cd84640b4b21a252be91520d0fb91b64",
       "Makefile": "cd619e699d96ebfdaa0a6a949e2834f3ddd803bbfcd0ef0ec9e56dfa41d3e9fc",
       "crates/gitio/Cargo.toml": "caddfb6c3fcf2313e07284873b3639eb4ce4eab1c8b8029063ea6e8a46ef25e0",
@@ -252,7 +260,7 @@
       "crates/gitio/src/push_ref.rs": "4ba5d76f603e11401b2f81d996b96dbe330772e74ed0272e8ee0f118a3f1f4e4",
       "crates/gitio/src/push_refusal.rs": "8e67db97a2ab7da13fa950aeb817c4200d50a8593e7d81474824f9060c5555bf",
       "crates/gitio/src/realpath_forgiving.rs": "1926f35fece11e70454b8e0b3ecfc9e28c002190c3742ca539ef27f3c8d546c9",
-      "crates/gitio/src/receipt_candidates.rs": "900353f42939c12281a300a3d66ff6f5c3187f91778bc0c00367766e45c9ce45",
+      "crates/gitio/src/receipt_candidates.rs": "c50bdc6df88451a3a07f0ed9a1ebd75344b184396e9119c1a02df3e1d4d2c0a3",
       "crates/gitio/src/ref_list_from_values.rs": "38c3a714b1ec4f57607c7bb087da6db610324f77791209a35cb30f4ca22c41a4",
       "crates/gitio/src/ref_list_from_values_tests.rs": "534a17bec471d6a0afd82e445289799b0bfe4b75bfb86b44f9126af9c9087b69",
       "crates/gitio/src/ref_moves_from_updates.rs": "98eebe57bb4251bdb5b7fc880a29cd447bcb34c47cf41f4d7f40e63d863070dd",
@@ -336,7 +344,7 @@
       "crates/gitio/tests/typed/fixture/special_tree.rs": "c98aa7aa28c3015f647ff69eacc7faf62c0b8df699d37abeaed370ab70dcf708",
       "crates/gitio/tests/typed/fixture/tree.rs": "7f420c0d0cd4dc95fa0281a11e98020ef9721077486a19e284b631b62b903057",
       "crates/gitio/tests/typed/folder_move_identical_untracked.rs": "a0e3ce2a49d961e06caea205a4aa0b1c5b2a386a3467d7ddcc70a8a25729a258",
-      "crates/gitio/tests/typed/folder_move_receipts.rs": "7cd33a7708b005a7257949e4a4c18bf5b33ad3f7876dc751333d9565dc5dec03",
+      "crates/gitio/tests/typed/folder_move_receipts.rs": "9f03c1ed675fcbef6b85e169fd8ac1b48666cfd90c344ef0a1585a2535c3a7cb",
       "crates/gitio/tests/typed/folder_named_in_error.rs": "603c52aa08c53cde7ede465681526e3b347fa94b4ff17f3a06b502c66fbfe6c7",
       "crates/gitio/tests/typed/hooks_path_setting.rs": "8aacaf3ff793fa5ef68da9bf1b89ec2f82e164e8649477d840af17891967e5df",
       "crates/gitio/tests/typed/main.rs": "0a83c3bf7310d191f7877d912050cf2751603d2a473cf30378e2821644fe4670",
@@ -389,7 +397,7 @@
       "crates/testkit/tests/support.rs": "6b5d7523015c71140f100ecb56684d91ef8913fb0de55e1624a102ab2ef3b7b2",
       "install.ps1": "6c63355c52ab82b0454edbcd1d4369796519b9270cc1f1c7bc2b0c0910e755d3",
       "install.sh": "d4d9ef70d54730f84e21ea025d8dac413b0597ca8c40b7562b73f88ab5ab26bb",
-      "llms.txt": "83ab6127ec32257c17d2139183113358ce42e1bd8a9d72c3ea4ca15164842715",
+      "llms.txt": "a07346224880ab0f1401e25e266a1739e0c4a3a3567ff517bfe0356fd1d7bd3c",
       "tao.toml": "9a33454f64530dc78d54ba47f314acf9f921b4277f1e2e802e3a9235cdf38c7b"
     },
     "paths": [],
@@ -400,10 +408,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "ad004a9f4280b9d5",
+  "id": "1719219e7ec7a5f6",
   "log": {
-    "chars": 10443,
-    "hash": "221198256981fe0320076bbb5d2691a41125ecfeff4a88b419f4caf035e426fd"
+    "chars": 4345,
+    "hash": "746e63cc5970de1b76b3bde869964ee9a6365feeb001c90cc0f536ef0f91a092"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -413,22 +421,32 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "cdfc8ee0ffbb94504732873fd8fb89c0dbfddbf7c3fc3a5a1b64de18161fee51",
+  "signature": "5e06246c510939553b0a0e5ad34cb1cdfccb5981dc97d3948e8fa894dd92970b",
   "tests": {
-    "earlier_list": "2ce9c401ce23e121",
+    "earlier_list": "561582eb47548ee0",
     "failed": 0,
     "failures": [],
-    "list": "2ce9c401ce23e121",
+    "list": "bbee1df961c0a5e7",
     "missing": [],
-    "passed": 139,
-    "skipped": 0
+    "passed": 36,
+    "skipped": 8,
+    "skipped_names": [
+      "version::worker",
+      "hooks_path_setting::worker",
+      "replay_available::worker",
+      "signed_commits::worker",
+      "unavailable_reason::worker",
+      "worktree_add::worker",
+      "worktree_remove::worker",
+      "tree_with_paths_answered::worker"
+    ]
   },
   "time": {
-    "build_seconds": 20.89,
-    "cpu_seconds": 1.94,
+    "build_seconds": 8.17,
+    "cpu_seconds": 5.14,
     "load": null,
-    "started_ms": 1797074526772,
-    "wall_seconds": 27.058755792
+    "started_ms": 1797114746953,
+    "wall_seconds": 40.615825083
   },
   "tools": {
     "cargo": "1.100.1",

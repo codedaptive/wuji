@@ -1,10 +1,10 @@
 commit_with_hooks_refusal::commit_with_hooks_refusal
 folder_move_identical_untracked::folder_move_identical_untracked
 folder_move_receipts::folder_move_receipts
+folder_move_receipts::folder_move_removed_receipts
 folder_named_in_error::folder_named_in_error
 hooks_path_setting::hooks_path_setting
 hooks_path_setting::worker
-is_sparse::is_sparse
 nested_pins::nested_pins_lists_index_pins_from_any_folder_without_writing
 object_bytes::object_bytes_returns_stored_bytes
 op_label::put_on_branch_passes_the_label_to_the_reference_transaction_hook
@@ -20,7 +20,6 @@ replay_available::worker
 signed_commits::commit_tree_signing
 signed_commits::commit_with_hooks_signing
 signed_commits::worker
-sparse_off::sparse_off
 tree_entry_kind::tree_entry_kind_reports_each_kind_and_absence
 tree_ish_writes::tree_ish_writes_accept_commits_and_trees
 tree_ish_writes::tree_ish_writes_commit_with_hooks
