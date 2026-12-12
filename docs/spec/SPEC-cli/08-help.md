@@ -11,11 +11,13 @@ and change nothing. Models: `tm help` (each command's usage line); tessera's pro
   after it is an argument (`ccwuji bisect ... -- <command> --help` runs the command with it; `ccwuji disk --
   --help` is not help and is answered as the verb answers that argument).
 - **Help before a bad word:** a word that is not UTF-8 does not stop help. `--help` or `-h` before any `--` is
-  answered as help, wherever the other word stands (01:24); without them, the not-UTF-8 refusal stands.
+  answered as help, wherever among the verb's arguments the other word stands (01:24); without them, the not-UTF-8
+  refusal stands. A word that is not UTF-8 in the verb's own place names no verb: it is an unknown verb, exit 2 with
+  the verbs listed (01:22), `--help` or not, as `ccwuji <unknown> --help` is.
 - **Changes nothing:** the shell answers help before anything else (config, folder context, lock, recover, snapshot).
   It reads no repository and writes nothing, so it works in any directory, inside a repository or not.
   `ccwuji save --help` in a folder with unsaved work saves nothing.
-- Exit 0. `ccwuji help <unknown>` is exit 2 with the verbs listed (01:15). `ccwuji help` with more than one argument
+- Exit 0. `ccwuji help <unknown>` is exit 2 with the verbs listed (01:22). `ccwuji help` with more than one argument
   is exit 2.
 - `--json`: one object {verb: "help", ok, outcome: "help", next, verbs: [{name, group, line, usage}]}, holding one
   verb's entry for a verb's help.

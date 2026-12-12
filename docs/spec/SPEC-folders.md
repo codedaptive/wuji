@@ -28,19 +28,22 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
     local edit. That is set_zone_paths given `.`, or a zone folder set onto a merge with a partner whose paths hold
     `.` (SPEC-cli 05 `folder refresh --with`). A whole folder whose cone loses `.` is made sparse by sparse_set, as
     any cone is set.
-  - Whole or not is asked of git (gitio is_sparse), never read from the record: a zone folder on a merge is whole
-    through a partner's paths while its record names its own.
+  - Whole or not is asked of git (gitio is_sparse), never read from the record: narrow writes no record, so a whole
+    folder narrowed to paths without `.` still has `.` in its record (ADR 0102).
+  - **A zone folder's record holds the paths set_zone_paths was last given** (as built, ADR 0102): on a partner
+    merge that is the zone's paths with each partner's (SPEC-cli 05 `folder refresh --with`), so a partner's `.` is
+    in the record while the folder stands on the merge, and the refresh back writes the zone's own again.
+  - **A refill** (make's repeat; ADR 0102) of a folder whose record's cone holds `.`: is_sparse answers false (a whole folder,
+    or one whose fill was interrupted before git kept a sparse checkout): sparse_off, which finishes the fill or
+    leaves the files as they are. is_sparse answers true: the folder was narrowed since it was made (narrow writes no
+    record), so the refill leaves its cone as narrow set it and runs neither sparse_set nor sparse_off. A record
+    without `.` refills with sparse_set and checkout, as before.
+  - **remake_orphans** reads whole or not from the record (ADR 0102). An attempt folder's record always says what git would:
+    widen and narrow refuse an attempt folder (WO-folders-9), and only a zone folder is turned whole in place.
   - In a whole folder, need, widen and remake_orphans run no sparse_add, which git refuses in a folder that is not
     sparse. Widen answers already in the cone, and need records the path as WO-folders-2 says. Need and widen refuse
     `.` itself, naming it, since each adds a path inside the tree. Narrow of a whole folder to a cone holding `.`
     runs nothing and answers `changed` false. A whole folder's ConeSet `paths` is `["."]`.
-  - Until gitio has sparse_off (SPEC-gitio, "A whole folder"): a new whole folder is filled with worktree_fill, then
-    its index is brought up to date with the files it wrote. worktree_fill leaves the index without their stat data,
-    and a later sparse_set would then keep clean files outside its cone. A repeat on a whole folder leaves it as it
-    is. A folder is then whole when the paths its record names hold `.`, so only a step that writes the record may
-    change it. A change from sparse to whole in place is refused, and so is narrow of a whole folder to a cone without
-    `.`, since narrow writes no record. set_zone_paths writes the record, so it may still make a whole zone folder
-    sparse. Each refusal names the folder and changes nothing.
 - **A zone may have no paths** (ADR 0054). A zone folder's list may be empty: a zone whose config paths are `[]`, in
   a repository with no root files. make_zone_folder, set_zone_paths and narrow then set git's empty cone, which holds
   the top-level files only, as fill_folder already sets an empty git cone. A request or attempt folder still needs at
@@ -61,7 +64,7 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   (WO-folders-7). Every folder is also locked in git as it is made, so git never prunes it on absence alone
   (WO-folders-8).
 - Repeat-safe: an existing folder with the same record gets sparse_set and checkout run again (finishing an
-  interrupted fill) and is returned, with no second folder and no refusal; a different one is a refusal naming it.
+  interrupted fill; a record holding `.` refills as "A refill" above says) and is returned, with no second folder and no refusal; a different one is a refusal naming it.
   One exception: a same-record folder whose index has unmerged entries (seen through gitio status_paths) was
   already filled, so the repeat skips the refill and returns the record, touching nothing.
 - Refuses when free disk is under the floor (default 10 GB, caller may set), naming what a sweep would free.

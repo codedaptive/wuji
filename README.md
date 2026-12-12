@@ -161,7 +161,7 @@ the skill files out again.
 
 ## Getting started
 
-One path, with Wuji 0.9.5: get the program, land a first change on a copy of a repository
+One path, with Wuji 0.9.6: get the program, land a first change on a copy of a repository
 you already have, know what each refusal asks of you, see what we measured, and build Wuji yourself.
 [`AI_START_HERE.md`](AI_START_HERE.md) and [`llms.txt`](llms.txt) give the same path.
 
@@ -183,7 +183,7 @@ sha256 against the release's `checksums.txt`, and `checksums.txt` against its mi
 [minisign](https://jedisct1.github.io/minisign/) installed, it fetches a pinned copy for the check. On macOS it
 also checks that Codedaptive signed the program and that Gatekeeper accepts it. It puts the program in
 `~/.ccwuji/bin`, links it into `~/.local/bin`, and says so if that folder is not on your path. Run it again to
-upgrade; `| CCWUJI_VERSION=v0.9.5 sh` in place of `| sh` installs that version.
+upgrade; `| CCWUJI_VERSION=v0.9.6 sh` in place of `| sh` installs that version.
 
 **Homebrew (macOS and Linux):**
 
@@ -203,7 +203,7 @@ The first line is for Windows PowerShell 5.1, which otherwise negotiates a proto
 checks the release the same way, installs into `%LOCALAPPDATA%\ccwuji\bin` and adds that folder to your user path.
 
 **By hand, on any system.** Each [release](https://github.com/codedaptive/wuji/releases) holds one archive per
-system: `ccwuji-v0.9.5-macos-arm64.tar.gz`, `-macos-x86_64.tar.gz`, `-linux-arm64.tar.gz`, `-linux-x86_64.tar.gz`,
+system: `ccwuji-v0.9.6-macos-arm64.tar.gz`, `-macos-x86_64.tar.gz`, `-linux-arm64.tar.gz`, `-linux-x86_64.tar.gz`,
 `-windows-arm64.zip` and `-windows-x64.zip`, each holding the program, `LICENSE` and `README.md`. Beside them are
 `checksums.txt` and `checksums.txt.minisig`. Download your archive and those two files into one folder, then check
 them (minisign comes from Homebrew, apt, dnf, pacman, winget or scoop):
@@ -214,7 +214,7 @@ shasum -a 256 -c --ignore-missing checksums.txt    # on Linux: sha256sum -c --ig
 ```
 
 The first prints `Signature and comment signature verified`; the second prints your archive's name and `OK`. On
-Windows, `(Get-FileHash .\ccwuji-v0.9.5-windows-x64.zip -Algorithm SHA256).Hash.ToLower()` must print the hash on
+Windows, `(Get-FileHash .\ccwuji-v0.9.6-windows-x64.zip -Algorithm SHA256).Hash.ToLower()` must print the hash on
 that archive's line of `checksums.txt`. Then unpack it (`tar -xzf <archive>`, or `Expand-Archive` on Windows) and
 put `ccwuji` (`ccwuji.exe` on Windows) in a folder on your path.
 
@@ -222,7 +222,7 @@ put `ccwuji` (`ccwuji.exe` on Windows) in a folder on your path.
 
 ```console
 $ ccwuji --version
-ccwuji 0.9.5 <commit>
+ccwuji 0.9.6 <commit>
 ```
 
 The line names the version and the commit it was built from (the release's own commit on `main`).
@@ -405,7 +405,7 @@ When you are done, delete the `wuji-try` folder. The repository you copied is un
 ### 3. When it fails
 
 Every refusal says what happened and, on its last line, `next:`, the one step to take; most also name who owns the
-fix. These are the ones a newcomer meets, as 0.9.5 prints them:
+fix. These are the ones a newcomer meets, as 0.9.6 prints them:
 
 | What you see (its first line) | Exit | What to do |
 |---|---|---|
@@ -559,7 +559,7 @@ move, and refuses moves of the main and integration branches as before.
 
 ## Before 1.0: what holds and what may change
 
-This page describes Wuji 0.9.5. Each release does what its documents and `ccwuji help` say, and the program is
+This page describes Wuji 0.9.6. Each release does what its documents and `ccwuji help` say, and the program is
 built to the spec in [`docs/spec/`](docs/spec/). None of the interfaces below is frozen before 1.0: any
 release may change them, and [`CHANGELOG.md`](CHANGELOG.md) says what each version changed.
 

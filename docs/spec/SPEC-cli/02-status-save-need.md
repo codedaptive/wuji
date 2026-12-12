@@ -107,7 +107,9 @@ Hooks: the save commit is made through gitio commit_with_hooks (SPEC-gitio "Comm
 ## ccwuji need <path>... (ADR 0099)
 - One or more paths; none is usage (exit 2), the reason `need takes one or more paths`, the usage line `ccwuji need
   <path>... [--key <key>] [--json]`. A path given twice, after cleaning, counts once, where first given: one line
-  and one JSON item.
+  and one JSON item. That holds only for paths that clean. A refused path has no cleaned form: each is listed as
+  typed, and two count once only when their text is the same (`/` and an empty path are two lines), as folders
+  lists them.
 - Every path is checked first, before any lock: cleaned as now, then looked up at the folder's commit with gitio
   path_kind(tree, path) (WO-gitio-16). `.` is refused in this pass too, with folders' words for it, so no refusal
   waits on `join-<zone>`; folders keeps its own refusal of `.` behind it. A refusal line quotes the path as given
