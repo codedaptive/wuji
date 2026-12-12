@@ -1,6 +1,4 @@
 // codechi:test rit
-//! guard_fields: the six fields in order, each hook state's word, and nulls without a guard.json.
-
 use std::path::PathBuf;
 
 use land::{GuardState, HookState, LandRefs};
@@ -24,7 +22,7 @@ fn with_a_guard_json_its_three_names_follow_the_hooks() {
             integration_branch: "develop".to_string(),
             remote: "upstream".to_string(),
         }),
-        protected: Vec::new(),
+        protected: vec!["stable".into(), "beta".into()],
         hooks_dir: PathBuf::from("/r/myhooks"),
         reference_transaction: HookState::Wuji,
         pre_push: HookState::Foreign,
@@ -40,6 +38,7 @@ fn with_a_guard_json_its_three_names_follow_the_hooks() {
             field("origin_branch", text("release")),
             field("integration_branch", text("develop")),
             field("remote", text("upstream")),
+            field("protected", OutValue::Texts(vec!["stable".into(), "beta".into()])),
         ]
     );
 }
@@ -64,6 +63,7 @@ fn without_a_guard_json_the_three_names_are_null() {
             field("origin_branch", OutValue::Null),
             field("integration_branch", OutValue::Null),
             field("remote", OutValue::Null),
+            field("protected", OutValue::Texts(vec![])),
         ]
     );
 }

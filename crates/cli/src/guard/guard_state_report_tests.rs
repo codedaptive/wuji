@@ -1,7 +1,4 @@
 // codechi:test rit
-//! guard_state_report: foreign-hook, shared-hooks-folder, installed and not-installed, each with what it names; the
-//! shared and relative fields on each, and a relative core.hooksPath's lines after the case's own.
-
 use std::path::{Path, PathBuf};
 
 use gitio::ConfigScope;
@@ -12,12 +9,10 @@ use crate::report::{ExitCode, OutValue, Report};
 
 const HOOKS_DIR: &str = "/r/.git/hooks";
 
-/// `<HOOKS_DIR>/<name>` as the platform joins a file name onto a folder (`/r/.git/hooks\pre-push` on Windows).
 fn hook(name: &str) -> String {
     Path::new(HOOKS_DIR).join(name).display().to_string()
 }
 
-/// The refusal line for one foreign hook.
 fn foreign(name: &str) -> String {
     format!("{} is a hook Wuji did not write; Wuji never overwrites one", hook(name))
 }
@@ -75,6 +70,7 @@ fn a_foreign_reference_transaction_is_refused_naming_its_path() {
                 ("origin_branch".to_string(), OutValue::Null),
                 ("integration_branch".to_string(), OutValue::Null),
                 ("remote".to_string(), OutValue::Null),
+                ("protected".to_string(), OutValue::Texts(vec![])),
                 ("shared".to_string(), OutValue::Null),
                 ("relative".to_string(), OutValue::Null),
             ],
@@ -146,6 +142,7 @@ fn an_untouched_repository_names_both_hooks_and_guard_json_missing() {
                 ("origin_branch".to_string(), OutValue::Null),
                 ("integration_branch".to_string(), OutValue::Null),
                 ("remote".to_string(), OutValue::Null),
+                ("protected".to_string(), OutValue::Texts(vec![])),
                 ("shared".to_string(), OutValue::Null),
                 ("relative".to_string(), OutValue::Null),
             ],
@@ -209,6 +206,8 @@ fn shared_and_relative_join_each_case() {
         found.relative = relative.map(PathBuf::from);
         found
     };
+    let mut protected = state(Some(config_refs()), HookState::Wuji, HookState::Wuji);
+    protected.protected = vec!["stable".into(), "beta".into()];
     let rows = [
         (
             with(state(None, HookState::Foreign, HookState::Missing), Some(shared.clone()), None),
@@ -219,7 +218,7 @@ fn shared_and_relative_join_each_case() {
             vec![foreign("reference-transaction")],
         ),
         (
-            with(state(Some(config_refs()), HookState::Wuji, HookState::Wuji), Some(shared.clone()), None),
+            with(protected, Some(shared.clone()), None),
             ExitCode::Done,
             "shared-hooks-folder",
             shared_object.clone(),
@@ -235,6 +234,7 @@ fn shared_and_relative_join_each_case() {
                  folder's hooks running here after the guard allows a move"
                     .to_string(),
                 "the guard's hooks are in that shared folder now".to_string(),
+                "protected branches: stable, beta".to_string(),
             ],
         ),
         (
@@ -260,7 +260,7 @@ fn shared_and_relative_join_each_case() {
         assert_eq!((report.exit, report.outcome.as_str()), (exit, outcome), "{outcome}");
         assert_eq!(report.lines, lines, "{outcome}");
         assert_eq!(
-            report.fields[6..],
+            report.fields[7..],
             [("shared".to_string(), shared_field), ("relative".to_string(), relative_field)],
             "{outcome}"
         );
