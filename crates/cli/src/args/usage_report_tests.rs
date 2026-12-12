@@ -1,7 +1,4 @@
 // codechi:test zit
-//! usage_report: exit 2, the reason then the verbs, and the verb's usage (or the verb list) as next.
-//! Unit test: args/find_verb and the verb table are pure and used directly.
-
 use super::{usage_report, UsageError};
 use crate::report::{ExitCode, Report};
 
@@ -20,9 +17,9 @@ fn an_unknown_verb_lists_the_verbs() {
             verb: "jump".to_string(),
             exit: ExitCode::Usage,
             outcome: "usage".to_string(),
-            lines: vec!["unknown verb \"jump\"".to_string(), "verbs: absorb, after-publish, back-out, backup, bisect, commit-files, disk, evidence, folder, guard, guard-hook, help, init, install, join, land, log, need, overlap, publish, publish-hotfix, rereview, resolve, restore, restore-backup, save, snapshot, squash, stats, status, sweep, undo, uninit, uninstall, withdraw, would-merge".to_string()],
+            lines: vec!["unknown verb \"jump\"".to_string(), "verbs: absorb, after-publish, back-out, backup, bisect, commit-files, disk, evidence, folder, guard, guard-hook, help, init, install, join, land, log, need, overlap, promote, publish, publish-hotfix, rereview, resolve, restore, restore-backup, save, snapshot, squash, stats, status, sweep, undo, uninit, uninstall, withdraw, would-merge".to_string()],
             owner: None,
-            next: "ccwuji <verb>, one of: absorb, after-publish, back-out, backup, bisect, commit-files, disk, evidence, folder, guard, guard-hook, help, init, install, join, land, log, need, overlap, publish, publish-hotfix, rereview, resolve, restore, restore-backup, save, snapshot, squash, stats, status, sweep, undo, uninit, uninstall, withdraw, would-merge".to_string(),
+            next: "ccwuji <verb>, one of: absorb, after-publish, back-out, backup, bisect, commit-files, disk, evidence, folder, guard, guard-hook, help, init, install, join, land, log, need, overlap, promote, publish, publish-hotfix, rereview, resolve, restore, restore-backup, save, snapshot, squash, stats, status, sweep, undo, uninit, uninstall, withdraw, would-merge".to_string(),
             fields: Vec::new(),
         }
     );
@@ -32,8 +29,8 @@ fn an_unknown_verb_lists_the_verbs() {
 fn no_verb_has_an_empty_verb() {
     let report = usage_report(&UsageError { verb: None, reason: "no verb given".to_string(), json: false });
     assert_eq!(report.verb, "");
-    assert_eq!(report.lines, vec!["no verb given".to_string(), "verbs: absorb, after-publish, back-out, backup, bisect, commit-files, disk, evidence, folder, guard, guard-hook, help, init, install, join, land, log, need, overlap, publish, publish-hotfix, rereview, resolve, restore, restore-backup, save, snapshot, squash, stats, status, sweep, undo, uninit, uninstall, withdraw, would-merge".to_string()]);
-    assert_eq!(report.next, "ccwuji <verb>, one of: absorb, after-publish, back-out, backup, bisect, commit-files, disk, evidence, folder, guard, guard-hook, help, init, install, join, land, log, need, overlap, publish, publish-hotfix, rereview, resolve, restore, restore-backup, save, snapshot, squash, stats, status, sweep, undo, uninit, uninstall, withdraw, would-merge");
+    assert_eq!(report.lines, vec!["no verb given".to_string(), "verbs: absorb, after-publish, back-out, backup, bisect, commit-files, disk, evidence, folder, guard, guard-hook, help, init, install, join, land, log, need, overlap, promote, publish, publish-hotfix, rereview, resolve, restore, restore-backup, save, snapshot, squash, stats, status, sweep, undo, uninit, uninstall, withdraw, would-merge".to_string()]);
+    assert_eq!(report.next, "ccwuji <verb>, one of: absorb, after-publish, back-out, backup, bisect, commit-files, disk, evidence, folder, guard, guard-hook, help, init, install, join, land, log, need, overlap, promote, publish, publish-hotfix, rereview, resolve, restore, restore-backup, save, snapshot, squash, stats, status, sweep, undo, uninit, uninstall, withdraw, would-merge");
 }
 
 #[test]

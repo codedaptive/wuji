@@ -1,9 +1,4 @@
 // codechi:test zit
-//! help_report: the program help and a verb's help are exit 0, outcome "help", next "ccwuji status", with the "verbs"
-//! member; the operator's flow is exit 0, outcome "help", next "ccwuji init", with the "topic" member; an unknown verb
-//! or more than one is help's usage error, exit 2.
-//! Unit test: the help groups, the verb table, the usage report and the renderers are pure and used directly.
-
 use super::{find_help_entry, help_report, operator_help_lines, HelpRequest, HelpTopic, HELP_GROUPS};
 use crate::report::{render_json, render_plain, ExitCode, OutValue};
 
@@ -30,7 +25,7 @@ fn the_program_help_lists_every_verb_in_its_json() {
         panic!("one Raw field: {:?}", report.fields);
     };
     assert_eq!(key, "verbs");
-    assert_eq!(verbs.len(), 38);
+    assert_eq!(verbs.len(), 39);
     let actual: Vec<_> = verbs
         .iter()
         .map(|verb| {
