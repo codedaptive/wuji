@@ -1,7 +1,3 @@
-//! guard_decide_with_packs: every case as data. Guarded refs are refs/heads/main (origin) and refs/heads/integration
-//! on remote origin; the evidence ref is EV. Expected verdicts and the ref each refusal's why must name come from
-//! guard_decide_with_packs's contract (SPEC-land 06 "A pack of the refs").
-
 use gitio::Oid;
 
 use super::{guard_decide_with_hotfix, guard_decide_with_packs, GuardHook, GuardVerdict, OriginEvidence, RefFacts};
@@ -110,9 +106,9 @@ fn guard_decide_with_packs_cases() {
     for r in rows() {
         let got = match r.via {
             Via::Packs => {
-                guard_decide_with_packs(&r.hook, &r.input, &refs, None, r.rule.as_ref(), None, &r.evidence, &r.packs)
+                guard_decide_with_packs(&r.hook, &r.input, &refs, &[], None, r.rule.as_ref(), None, &r.evidence, &r.packs)
             }
-            Via::Hotfix => guard_decide_with_hotfix(&r.hook, &r.input, &refs, None, r.rule.as_ref(), None, &r.evidence),
+            Via::Hotfix => guard_decide_with_hotfix(&r.hook, &r.input, &refs, &[], None, r.rule.as_ref(), None, &r.evidence),
         };
         let ok = match (&r.want, &got) {
             (Want::Allow, GuardVerdict::Allow) => true,
