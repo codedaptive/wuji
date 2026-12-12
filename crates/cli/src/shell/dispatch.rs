@@ -24,6 +24,7 @@ use crate::land::run_land;
 use crate::log::run_log;
 use crate::need::run_need;
 use crate::overlap::run_overlap;
+use crate::promote::run_promote;
 use crate::publish::run_publish;
 use crate::publish_hotfix::run_publish_hotfix;
 use crate::report::{failure_report, Report};
@@ -60,6 +61,7 @@ pub(crate) fn dispatch(context: &ShellContext, cwd: &Path) -> Report {
         "log" => run_log(context, cwd),
         "need" => run_need(context),
         "overlap" => run_overlap(context, cwd),
+        "promote" => run_promote(context, cwd),
         "publish" => run_publish(context, cwd),
         "publish-hotfix" => run_publish_hotfix(context, cwd),
         "rereview" => run_rereview(context, cwd),
