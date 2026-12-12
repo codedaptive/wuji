@@ -1,26 +1,44 @@
-//! The words of `ccwuji guard` after its globals, read into the sub-verb they ask for and install's chain folder.
-
+use super::GuardArgs;
 use crate::args::{guard_sub_verb, GuardSub};
 
-/// The first word is the sub-verb (guard_sub_verb). After `install`, `--chain <folder>` at most once, its value
-/// non-empty; after `status`, nothing. The chain is None without `--chain`. The Err is the reason: guard_sub_verb's,
-/// "--chain needs a value", "--chain needs a non-empty value", "--chain is given twice", or, naming the word, any
-/// other word after the sub-verb.
-pub fn parse_guard_args(rest: &[String]) -> Result<(GuardSub, Option<String>), String> {
-    let command = guard_sub_verb(rest)?;
-    let mut chain = None;
+const CONFLICT: &str = "--protect-none is refused with --protect";
+
+pub fn parse_guard_args(rest: &[String]) -> Result<GuardArgs, String> {
+    let mut args = GuardArgs { command: guard_sub_verb(rest)?, chain: None, protect: None };
     let mut words = rest.iter().skip(1);
     while let Some(word) = words.next() {
-        if command != GuardSub::Install || word != "--chain" {
-            return Err(format!("unexpected word {word:?} in guard {}", rest[0]));
-        }
-        let value = words.next().ok_or("--chain needs a value")?;
-        if value.is_empty() {
-            return Err("--chain needs a non-empty value".to_string());
-        }
-        if chain.replace(value.clone()).is_some() {
-            return Err("--chain is given twice".to_string());
+        match (args.command, word.as_str()) {
+            (GuardSub::Install, "--chain") => {
+                if args.chain.replace(value(word, words.next())?).is_some() {
+                    return Err("--chain is given twice".into());
+                }
+            }
+            (GuardSub::Install, "--protect") => add_name(&mut args.protect, value(word, words.next())?)?,
+            (GuardSub::Install, "--protect-none") => match args.protect.replace(Vec::new()) {
+                Some(names) if names.is_empty() => return Err("--protect-none is given twice".into()),
+                Some(_) => return Err(CONFLICT.into()),
+                None => {}
+            },
+            _ => return Err(format!("unexpected word {word:?} in guard {}", rest[0])),
         }
     }
-    Ok((command, chain))
+    Ok(args)
+}
+
+fn value(flag: &str, word: Option<&String>) -> Result<String, String> {
+    match word {
+        None => Err(format!("{flag} needs a value")),
+        Some(s) if s.is_empty() => Err(format!("{flag} needs a non-empty value")),
+        Some(s) => Ok(s.clone()),
+    }
+}
+
+fn add_name(protect: &mut Option<Vec<String>>, name: String) -> Result<(), String> {
+    match protect {
+        None => *protect = Some(vec![name]),
+        Some(names) if names.is_empty() => return Err(CONFLICT.into()),
+        Some(names) if !names.contains(&name) => names.push(name),
+        Some(_) => {}
+    }
+    Ok(())
 }
