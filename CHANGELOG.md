@@ -14,7 +14,7 @@ Versions up to 0.3.0 shipped before the project took the Code Chi Wuji name, wit
 - **It never deletes work found nowhere else.** Before anything changes it runs six checks and names every finding, one line each with its `next:`, exit 3 and nothing changed: a folder with work not saved (or gone with a snapshot its branch lacks, or out of reach), a request not joined, an attempt not kept, a zone with joined work origin does not hold, kept work of a dropped request, and a join, replay, landing or `commit-files` not finished. Work is held elsewhere, and passes, when origin or a branch or tag of yours holds it, so `git branch <a name of yours> <ref>` keeps it.
 - **A hooks folder other repositories share** (core.hooksPath in the global or system config) keeps its hooks, and the answer says they now refuse ref updates here and gives `git config core.hooksPath <common dir>/hooks`. A hook that is not Wuji's is never touched.
 - **A repeat finishes a removal stopped part way,** and a repeat after a finished uninit answers exit 0, `nothing`. A repository whose config is gone but which still holds Wuji's branches or folders is refused (exit 3, `no-config`) until `ccwuji init` puts the config back.
-- **`ccwuji uninstall` takes out the guard of a repository whose `guard.json` cannot be read as Wuji's,** where 0.9.6 refused it; a read or git error still stops it, naming the file.
+- **uninit takes out the guard even when its `guard.json` cannot be read as Wuji's:** Wuji's hooks and the file are deleted as usual. A read or git error still stops it, naming the file.
 
 ### Under load
 
