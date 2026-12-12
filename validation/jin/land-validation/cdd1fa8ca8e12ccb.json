@@ -14,10 +14,10 @@
       },
       "file": "jin.toml",
       "fresh": null,
-      "id": "land-integration",
+      "id": "land-validation",
       "ignore": [],
       "kind": "test",
-      "level": "integration",
+      "level": "validation",
       "limit_secs": null,
       "numbers": [],
       "outside": [],
@@ -42,8 +42,9 @@
         "test",
         "--manifest-path",
         "crates/land/Cargo.toml",
+        "--release",
         "--test",
-        "land_rit"
+        "validation"
       ],
       "runner": "cargo",
       "starts": null,
@@ -51,16 +52,16 @@
         "git"
       ]
     },
-    "definition_hash": "fdcda95d0bd42fc2bbb2635a7210a362ed27e7c4575325460a5120fbba1c489b",
-    "id": "land-integration",
+    "definition_hash": "e486b3a1c38b2b0ec0dc9ced67d4dd02c78a49d71a658b215fa601bc957d4629",
+    "id": "land-validation",
     "kind": "test",
-    "level": "integration"
+    "level": "validation"
   },
   "code": {
     "after": "9052446276d27661e3c2dd1befa083066e17d799bea799e7a6112fb92c24ecb0",
     "before": "9052446276d27661e3c2dd1befa083066e17d799bea799e7a6112fb92c24ecb0",
     "clean": true,
-    "commit": "038e4cc645552abef809fc0c55362d5cb493f4aa",
+    "commit": "5ebc662b3e6a45c02cb963e29a253be44b747173",
     "cover": "package",
     "files": {
       ".gitattributes": "bc119c1363e341913f66a5eb3029f8a8196e1ca4455daaf8aec92dc5d3836961",
@@ -2114,10 +2115,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "01f0f88efaaf06f3",
+  "id": "cdd1fa8ca8e12ccb",
   "log": {
-    "chars": 6893,
-    "hash": "1897aba2fa99f156df1f20f443cba9454b08a75077fb25894bf10d0b4d2b3473"
+    "chars": 501,
+    "hash": "72c8009911eb9ad97fcbb15fe705ce2c877a65eba9c5b499f26fa93ea028ba91"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -2127,27 +2128,22 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "c9409c080a15a0da02ae63159f39df9749b6fbd69a69d9fc004eaffce662b061",
+  "signature": "b3a4879e65e588bd9b4e9414b666bd71ddb02301cbf1bfc05ab857f3564db30c",
   "tests": {
-    "earlier_list": "bea642c0caf2c9d9",
+    "earlier_list": "32f597f1c2ba0caf",
     "failed": 0,
     "failures": [],
-    "list": "bea642c0caf2c9d9",
+    "list": "32f597f1c2ba0caf",
     "missing": [],
-    "passed": 69,
-    "skipped": 3,
-    "skipped_names": [
-      "push_kill::rit_publish_worker",
-      "push_kill::rit_recover_worker",
-      "push_kill::rit_remote_push_worker"
-    ]
+    "passed": 1,
+    "skipped": 0
   },
   "time": {
-    "build_seconds": 15.01,
-    "cpu_seconds": 7.73,
+    "build_seconds": 7.38,
+    "cpu_seconds": 0.45,
     "load": null,
-    "started_ms": 1797075987745,
-    "wall_seconds": 45.702913792
+    "started_ms": 1797076298930,
+    "wall_seconds": 70.665853625
   },
   "tools": {
     "cargo": "1.100.1",
