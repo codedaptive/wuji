@@ -1,0 +1,18 @@
+use folders::{FolderError, SetAsideLeft};
+use super::folders_refused_report;
+use crate::report::ExitCode;
+
+#[test]
+fn folders_refused_report_cases() {
+    let rows = [
+        (FolderError::FolderUnreachable { path: "/volume/r".into(), why: "volume missing".into() }, vec![], ExitCode::Refused, "refused", vec!["/volume/r cannot be reached: volume missing", "removed the guard's 2 hooks; nothing else changed"], "make /volume/r reachable again (mount its volume), then ccwuji uninit again"),
+        (FolderError::StepRefused { why: "blocked".into() }, vec![SetAsideLeft { path: "/aside".into(), why: "denied".into() }], ExitCode::Failure, "failed", vec!["a folder was not removed: refused by its step: blocked", "left files set aside at /aside: denied; delete it yourself", "removed the guard's 2 hooks; the branches, refs and state are kept"], "fix what it names, then ccwuji uninit again"),
+    ];
+    for (error, left, exit, outcome, lines, next) in rows {
+        let report = folders_refused_report(&error, 2, &left);
+        assert_eq!(report.exit, exit, "{error:?}");
+        assert_eq!(report.outcome, outcome);
+        assert_eq!(report.lines, lines);
+        assert_eq!(report.next, next);
+    }
+}

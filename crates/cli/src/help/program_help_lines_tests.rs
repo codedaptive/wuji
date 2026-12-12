@@ -21,7 +21,7 @@ fn the_first_line_is_the_usage() {
 #[test]
 fn the_headings_follow_an_empty_line_in_order() {
     let lines = program_help_lines();
-    let headings = lines[..41]
+    let headings = lines[..42]
         .windows(2)
         .filter(|pair| pair[0].is_empty())
         .map(|pair| pair[1].as_str())
@@ -61,27 +61,24 @@ fn backup_and_restore_backup_share_one_row() {
 }
 
 #[test]
-fn there_are_forty_one_rows_and_no_trailing_spaces() {
-    // 7 agent rows, 9 folder, 15 landing (backup shares one), 4 setup (install shares one): 35. With the usage line
-    // and an empty line and a heading per group, 44 lines; then the 14 lines about exit codes, 6 of them rows: 58;
-    // then the 9 lines about tokens saved: 67; then the 4 lines of the MOOT-aware mode: 71.
+fn there_are_forty_two_rows_and_no_trailing_spaces() {
     let lines = program_help_lines();
-    assert_eq!(lines.iter().filter(|line| line.starts_with("  ")).count(), 41);
-    assert_eq!(lines.len(), 71);
+    assert_eq!(lines.iter().filter(|line| line.starts_with("  ")).count(), 42);
+    assert_eq!(lines.len(), 72);
     assert!(lines.iter().all(|line| !line.ends_with(' ')), "{lines:#?}");
 }
 
 #[test]
 fn the_tokens_saved_lines_follow_the_exit_codes() {
-    assert_eq!(program_help_lines()[58..67], savings_help_lines());
+    assert_eq!(program_help_lines()[59..68], savings_help_lines());
 }
 
 #[test]
 fn the_moot_paragraph_follows_the_tokens_saved_lines() {
     let lines = program_help_lines();
-    assert_eq!(lines[67], "");
-    assert!(lines[68].starts_with("MOOT-aware mode: "), "{}", lines[68]);
-    let paragraph = lines[68..].join(" ");
+    assert_eq!(lines[68], "");
+    assert!(lines[69].starts_with("MOOT-aware mode: "), "{}", lines[69]);
+    let paragraph = lines[69..].join(" ");
     let tokens = ["\"moot\": true", "ccwuji init --moot", "CCWUJI_MOOT=1", "mootx01 query write_journal", "CCWUJI_MOOT=0"];
     let at = tokens.map(|token| paragraph.find(token));
     assert!(at.iter().all(Option::is_some) && at.windows(2).all(|pair| pair[0] < pair[1]), "{paragraph}");

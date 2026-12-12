@@ -44,6 +44,7 @@ fn built_verbs_are_listed_alphabetically() {
             "status",
             "sweep",
             "undo",
+            "uninit",
             "uninstall",
             "withdraw",
             "would-merge"
@@ -387,4 +388,13 @@ fn restore_backup_is_a_harness_verb_under_the_land_lock_that_needs_the_config() 
         restore_backup.usage,
         "ccwuji restore-backup <host> --actor <name> [--key <operation key>] [--json]"
     );
+}
+
+#[test]
+fn uninit_is_a_harness_verb_that_reads_its_own_config_and_takes_its_own_locks() {
+    let uninit = verb("uninit");
+    assert_eq!(uninit.kind, VerbKind::Harness);
+    assert_eq!(uninit.lock, LockNeed::NoLock);
+    assert!(!uninit.needs_config);
+    assert_eq!(uninit.usage, "ccwuji uninit --actor <name> [--key <operation key>] [--json]");
 }

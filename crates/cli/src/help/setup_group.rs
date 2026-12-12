@@ -13,6 +13,11 @@ pub const SETUP_GROUP: HelpGroup = HelpGroup {
     entries: &[
         HelpEntry { name: "install", term: INSTALL_TERM, line: INSTALL_LINE },
         HelpEntry { name: "uninstall", term: INSTALL_TERM, line: INSTALL_LINE },
+        HelpEntry {
+            name: "uninit",
+            term: "uninit",
+            line: "take Wuji out of this repository: the guard, its folders, branches, refs and state; refuses while any of them holds work found nowhere else",
+        },
         HelpEntry { name: "help", term: "help [<verb>]", line: "this list, or one verb's usage" },
         HelpEntry {
             name: OPERATOR_ROW_NAME,

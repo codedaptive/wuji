@@ -1,0 +1,18 @@
+use gitio::Git;
+use land::HookState;
+
+use super::{failed, is_wuji_ref};
+use crate::report::Report;
+
+pub fn read_anything_left(git: &Git) -> Result<bool, Report> {
+    if git.list_refs("refs/").map_err(failed)?.iter().any(|(_, name)| is_wuji_ref(name)) {
+        return Ok(true);
+    }
+    for admin in git.worktree_list().map_err(failed)?.iter().filter_map(|w| w.admin_dir.as_deref()) {
+        if folders::make::read_folder_record(admin).map_err(failed)?.is_some() {
+            return Ok(true);
+        }
+    }
+    let guard = land::guard_status(git).map_err(failed)?;
+    Ok(guard.reference_transaction == HookState::Wuji || guard.pre_push == HookState::Wuji)
+}
