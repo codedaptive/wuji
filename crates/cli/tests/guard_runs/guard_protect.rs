@@ -17,9 +17,9 @@ fn wo_cli_promote_guard_protected_branches() {
         JsonValue::String("candidate".into()), JsonValue::String("release".into()),
     ])));
 
-    let status = || run(&["guard", "status", "--json"]);
+    let status = || run(&["guard", "status", "--actor", "a", "--json"]);
     assert_eq!(json::read(status(), "guard", 0).strings("protected"), ["candidate", "release"]);
-    let plain = run(&["guard", "status"]);
+    let plain = run(&["guard", "status", "--actor", "a"]);
     assert_eq!(plain.status.code(), Some(0), "{plain:?}");
     assert!(String::from_utf8(plain.stdout).unwrap().lines().any(|line| line == "protected branches: candidate, release"));
 
