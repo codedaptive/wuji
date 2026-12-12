@@ -2,7 +2,7 @@
 
 Every verb, the features behind them, and how Wuji sits beside git, pull requests and CI. The [README](../README.md)
 has what Wuji is, the first run, what it needs and touches, its limits and how to remove it. This page describes
-Wuji 1.0.0. `ccwuji help` lists every verb; when this page and the program disagree, the program is right.
+Wuji 1.0.1. `ccwuji help` lists every verb; when this page and the program disagree, the program is right.
 
 ## Features in depth
 
@@ -149,7 +149,7 @@ next: nothing to do
 Every move also names the value it expects to replace, so two agents that race for the same branch cannot
 overwrite each other: one moves it, and the other is refused and nothing moves. Every operation is recorded in the
 operation log under an operation key, which `ccwuji log` prints and `ccwuji log --key <operation key>` filters by.
-In 1.0.0 two verbs record a key you pass with `--key`: `ccwuji restore`, and `ccwuji commit-files` in a zone
+In 1.0.1 two verbs record a key you pass with `--key`: `ccwuji restore`, and `ccwuji commit-files` in a zone
 folder. The other verbs record keys of their own, and use yours only to name who holds the lock.
 
 ### The guard
