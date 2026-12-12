@@ -1,6 +1,6 @@
 //! Replaces a stale lock with ours, one taker at a time: the `<lock>.takeover` guard file, made by exclusive create
 //! (create_new temp + link(2), fails if the name exists), serializes takers, and a per-holder reap guard
-//! serializes removal of a dead guard. A guard whose holder is stale by decide_lock_staleness (same host, dead pid)
+//! serializes removal of a dead guard. A guard whose holder is stale by decide_lock_staleness (same host, original process gone)
 //! is removed if it still holds that holder, pushed onto the caller's `removed_guards`, and the guard is taken
 //! again. A live or other-host holder, or an existing reap guard, is refused with TakeoverInProgress.
 //! Errors and the lock built here carry an empty `removed_guards`: acquire_lock owns the list and puts it on its
@@ -37,7 +37,7 @@ pub(crate) fn take_over_stale_lock(
         let Some(holder) = read_lock_file(&guard_path)? else {
             return Ok(None);
         };
-        if decide_lock_staleness(&holder, &me.host, probe.pid_alive(holder.pid)) == LockStaleness::Held {
+        if decide_lock_staleness(&holder, &me.host, probe.pid_state(holder.pid)) == LockStaleness::Held {
             return Err(LockError::TakeoverInProgress { path: guard_path, holder, removed_guards: Vec::new() });
         }
         if !remove_guard_if_held_by(&guard_path, &holder, me)? {

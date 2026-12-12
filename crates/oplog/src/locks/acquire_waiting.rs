@@ -1,46 +1,79 @@
-//! Takes a lock, waiting for a busy one up to its name's bound (decide_lock_wait) before it is refused.
-//! No unit test: it takes real lock files, sleeps between takes and asks about real processes; decide_lock_wait_tests
-//! covers the decision. Covered by the crate's integration tests, in a throwaway repository: tests/oplog/with_lock.rs
-//! (a held `folders` is waited for and won once its holder lets go; one held past a short bound is refused naming
-//! the holder) and tests/oplog/oplog_lock.rs (the `oplog` bound).
+//! One queue entry across all attempts. Never retain a ticket while running the caller's work.
 
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use super::{acquire_lock, decide_lock_wait, AcquiredLock, LockError, LockName, LockRecord, LockWait, PidProbe};
+use super::acquire_lock::try_lock;
+use super::ticket::Ticket;
+use super::{decide_lock_wait, AcquiredLock, LockError, LockName, LockRecord, LockWait, PidProbe};
 
-/// How long to sleep between takes of a busy lock: short beside the work a lock covers, so a taker gets the lock
-/// soon after its holder lets go, and long enough that the wait does not spin on the pid probe.
 const POLL: Duration = Duration::from_millis(20);
 
-/// Takes lock `name` under `common` for `me`, as acquire_lock does, sleeping POLL between takes while
-/// decide_lock_wait says Retry; `folders_wait` is its bound for `folders`. A dead same-host holder is taken over by
-/// acquire_lock on the first take, with no wait. The takeover guards removed across all takes, in order, are on the
-/// result: on the lock when a take wins (the refused takes' first, then the winning take's), on the refusal
-/// otherwise, which is the last take's refusal.
 pub(crate) fn acquire_waiting(
     common: &Path,
     name: &LockName,
     me: &LockRecord,
     probe: &dyn PidProbe,
-    folders_wait: Duration,
+    wait: Duration,
+    notify: impl FnOnce(&LockRecord),
 ) -> Result<AcquiredLock, LockError> {
     let start = Instant::now();
+    let ticket = matches!(name, LockName::Join(_) | LockName::Folders)
+        .then(|| Ticket::enter(common, name, me))
+        .transpose()?;
+    wait_for_lock(
+        name,
+        wait,
+        notify,
+        || {
+            if let Some(ticket) = &ticket {
+                ticket.check(&me.host, probe)?;
+            }
+            try_lock(common, name, me, probe)
+        },
+        || start.elapsed(),
+        std::thread::sleep,
+    )
+}
+
+/// Always try once, including at zero, so stale holders are reclaimed immediately. A late
+/// wakeup must not start another take. Guard removals belong to the entire acquisition.
+pub(super) fn wait_for_lock(
+    name: &LockName,
+    wait: Duration,
+    notify: impl FnOnce(&LockRecord),
+    mut take: impl FnMut() -> Result<AcquiredLock, LockError>,
+    elapsed: impl Fn() -> Duration,
+    mut sleep: impl FnMut(Duration),
+) -> Result<AcquiredLock, LockError> {
+    let mut notify = Some(notify);
     let mut removed = Vec::new();
     loop {
-        match acquire_lock(common, name, me, probe) {
+        let error = match take() {
             Ok(mut lock) => {
                 removed.append(&mut lock.removed_guards);
                 lock.removed_guards = removed;
                 return Ok(lock);
             }
-            Err(e) => {
-                removed.extend(e.removed_guards().iter().cloned());
-                if decide_lock_wait(name, &e, start.elapsed(), folders_wait) == LockWait::Refuse {
-                    return Err(e.with_removed_guards(removed));
-                }
-                std::thread::sleep(POLL);
+            Err(e) => e,
+        };
+        removed.extend(error.removed_guards().iter().cloned());
+        let spent = elapsed();
+        if decide_lock_wait(name, &error, spent, wait) == LockWait::Refuse {
+            return Err(error.with_removed_guards(removed));
+        }
+        if let LockError::Held { holder, .. } | LockError::TakeoverInProgress { holder, .. } = &error {
+            if let Some(notify) = notify.take() {
+                notify(holder);
             }
+        }
+        if matches!(name, LockName::Join(_) | LockName::Folders) {
+            sleep(POLL.min(wait.saturating_sub(elapsed())));
+            if elapsed() >= wait {
+                return Err(error.with_removed_guards(removed));
+            }
+        } else {
+            sleep(POLL);
         }
     }
 }

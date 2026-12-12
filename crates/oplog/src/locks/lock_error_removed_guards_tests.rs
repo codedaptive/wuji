@@ -6,6 +6,7 @@ use super::{LockError, LockRecord};
 
 fn guard(pid: u32, since: u64) -> LockRecord {
     LockRecord {
+        start: None,
         pid,
         host: "build-mac".to_string(),
         key: "land".to_string(),

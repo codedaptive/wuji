@@ -80,7 +80,8 @@ pub use remote_intent_outcome::RemoteIntentOutcome;
 pub use takeover_op::takeover_op;
 pub use valued_outcome::ValuedOutcome;
 pub use with_lock::with_lock;
-pub use with_lock_waiting::with_lock_waiting;
+pub use with_lock_waiting::{with_lock_notifying, with_lock_waiting};
+pub use with_lock::JOIN_WAIT_DEFAULT;
 pub use wuji_op_env::WUJI_OP_ENV;
 
 pub(crate) use check_ref_moves::check_ref_moves;

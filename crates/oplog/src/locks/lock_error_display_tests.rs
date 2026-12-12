@@ -8,6 +8,7 @@ use super::{LockError, LockRecord};
 
 fn holder() -> LockRecord {
     LockRecord {
+        start: None,
         pid: 4242,
         host: "build-mac".to_string(),
         key: "join:zone-a".to_string(),
@@ -23,8 +24,8 @@ fn assert_names_holder(text: &str, path: &str) {
 
 #[test]
 fn lock_error_display_names_removed_guards() {
-    let first = LockRecord { pid: 7, host: "build-mac".into(), key: "dead-one".into(), since: 11 };
-    let second = LockRecord { pid: 8, host: "build-mac".into(), key: "dead-two".into(), since: 12 };
+    let first = LockRecord { start: None, pid: 7, host: "build-mac".into(), key: "dead-one".into(), since: 11 };
+    let second = LockRecord { start: None, pid: 8, host: "build-mac".into(), key: "dead-two".into(), since: 12 };
     let path = PathBuf::from("/repo/.git/wuji/locks/oplog.lock");
     let cases = [
         (LockError::Held { path: path.clone(), holder: holder(), removed_guards: vec![first.clone(), second] },

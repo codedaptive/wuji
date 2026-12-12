@@ -1,5 +1,3 @@
-//! A real pack-refs transaction fed through the guard's fact readers and decision in a disposable repository.
-
 #![cfg(unix)]
 
 use crate::fixture::{refs, Fixture};
@@ -58,9 +56,9 @@ fn pack_refs_transactions_and_non_pack_moves() {
     let rule = EvidenceRule { land: vec![], publish: vec!["ccjin-proven".into()] };
     let mut failures = Vec::new();
     let mut check = |name: &str, input: &str, allow: bool| {
-        let packs = read_guard_packs(git, &hook, input, &refs).unwrap();
+        let packs = read_guard_packs(git, &hook, input, &refs, &[]).unwrap();
         let evidence = read_guard_evidence(git, &hook, input, &refs).unwrap();
-        let got = guard_decide_with_packs(&hook, input, &refs, None, Some(&rule), None, &evidence, &packs);
+        let got = guard_decide_with_packs(&hook, input, &refs, &[], None, Some(&rule), None, &evidence, &packs);
         let correct = matches!((&got, allow), (GuardVerdict::Allow, true) | (GuardVerdict::Refuse { .. }, false));
         if !correct {
             failures.push(format!("{name}: got {got:?}, expected {}", if allow { "Allow" } else { "Refuse" }));

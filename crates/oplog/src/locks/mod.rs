@@ -5,6 +5,7 @@
 mod acquire_lock;
 mod acquire_waiting;
 mod acquired_lock;
+mod current_lock_record;
 mod decide_lock_staleness;
 mod decide_lock_wait;
 mod decode_lock_record;
@@ -25,15 +26,23 @@ mod lock_record;
 mod lock_staleness;
 mod lock_wait;
 mod parse_host_name;
+#[cfg(any(target_os = "linux", test))]
+mod parse_proc_stat;
 mod pid_probe;
+mod pid_state;
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+mod process_info;
 mod read_lock_file;
 mod release_lock;
 mod system32_program;
 mod take_over_stale_lock;
 mod takeover_guard_path;
 mod tasklist_pid_alive;
+mod ticket;
 mod write_new_lock_file;
 
+#[cfg(test)]
+mod acquire_waiting_tests;
 #[cfg(test)]
 mod decide_lock_staleness_tests;
 #[cfg(test)]
@@ -59,6 +68,8 @@ mod lock_path_tests;
 #[cfg(test)]
 mod parse_host_name_tests;
 #[cfg(test)]
+mod parse_proc_stat_tests;
+#[cfg(test)]
 mod system32_program_tests;
 #[cfg(test)]
 mod takeover_guard_path_tests;
@@ -75,9 +86,11 @@ pub use lock_name::LockName;
 pub use lock_path::lock_path;
 pub use lock_record::LockRecord;
 pub use pid_probe::PidProbe;
+pub use pid_state::PidState;
 pub use release_lock::release_lock;
 
 pub(crate) use acquire_waiting::acquire_waiting;
+pub(crate) use current_lock_record::current_lock_record;
 pub(crate) use decide_lock_staleness::decide_lock_staleness;
 pub(crate) use decide_lock_wait::decide_lock_wait;
 pub(crate) use encode_lock_record::encode_lock_record;
@@ -87,6 +100,8 @@ pub(crate) use lock_file_name::lock_file_name;
 pub(crate) use lock_staleness::LockStaleness;
 pub(crate) use lock_wait::LockWait;
 pub(crate) use parse_host_name::parse_host_name;
+#[cfg(any(target_os = "linux", test))]
+use parse_proc_stat::parse_proc_stat;
 #[cfg_attr(unix, allow(unused_imports))]
 pub(crate) use system32_program::system32_program;
 pub(crate) use takeover_guard_path::takeover_guard_path;

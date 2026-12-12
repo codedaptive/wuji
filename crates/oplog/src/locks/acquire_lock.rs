@@ -33,6 +33,18 @@ pub fn acquire_lock(
     me: &LockRecord,
     probe: &dyn PidProbe,
 ) -> Result<AcquiredLock, LockError> {
+    if matches!(name, LockName::Join(_) | LockName::Folders) {
+        return super::acquire_waiting(common, name, me, probe, std::time::Duration::ZERO, |_| {});
+    }
+    try_lock(common, name, me, probe)
+}
+
+pub(super) fn try_lock(
+    common: &Path,
+    name: &LockName,
+    me: &LockRecord,
+    probe: &dyn PidProbe,
+) -> Result<AcquiredLock, LockError> {
     let mut removed = Vec::new();
     match acquire_recording_removals(common, name, me, probe, &mut removed) {
         Ok(mut lock) => {
@@ -72,7 +84,7 @@ fn acquire_recording_removals(
         let Some(holder) = read_lock_file(&path)? else {
             continue;
         };
-        match decide_lock_staleness(&holder, &me.host, probe.pid_alive(holder.pid)) {
+        match decide_lock_staleness(&holder, &me.host, probe.pid_state(holder.pid)) {
             LockStaleness::Held => {
                 return Err(LockError::Held {
                     path,
