@@ -14,7 +14,9 @@ pub(crate) fn refill_folder(git: &Git, path: &Path, existing: FolderRecord) -> R
         return Ok(existing);
     }
     if is_whole(&refill) {
-        git.sparse_off(path).map_err(FolderError::Git)?;
+        if !git.is_sparse(path).map_err(FolderError::Git)? {
+            git.sparse_off(path).map_err(FolderError::Git)?;
+        }
         return Ok(existing);
     }
     let cone = git_cone(git, path, &existing.base, &refill)?;
