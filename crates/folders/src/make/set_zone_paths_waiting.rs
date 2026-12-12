@@ -4,8 +4,9 @@ use std::time::Duration;
 use gitio::Git;
 use oplog::PidProbe;
 
+use super::refill_cone::refill_cone;
 use super::skip_refill::skip_refill;
-use super::{git_cone, read_record_and_partners, with_folders_lock, write_folder_record, zone_paths_record, FolderError};
+use super::{git_cone, read_record_and_partners, with_folder_record, with_folders_lock, write_folder_record, zone_paths_record, FolderError};
 use crate::plan::{is_whole, zone_sparse_paths};
 use crate::record::{FolderRecord, RecordRead};
 
@@ -31,14 +32,27 @@ pub fn set_zone_paths_waiting(
             });
         }
         if record != read.record {
-            write_folder_record(&git_dir, &RecordRead { record: record.clone(), ..read })?;
+            write_folder_record(&git_dir, &RecordRead { record, ..read })?;
         }
-        if is_whole(&cone) {
-            git.sparse_off(folder).map_err(FolderError::Git)?;
-            return Ok(record);
-        }
-        git.sparse_set(folder, &git_cone(git, folder, &record.base, &record.work_order_paths)?)
-            .map_err(FolderError::Git)?;
-        Ok(record)
-    })
+        Ok(())
+    })?;
+    with_folder_record(
+        git,
+        &common,
+        folder,
+        &git_dir,
+        &format!("folder:zone-paths:{}", git_dir.display()),
+        folders_wait,
+        pids,
+        |read| {
+            let cone = refill_cone(&read.record)?;
+            if is_whole(&cone) {
+                git.sparse_off(folder).map_err(FolderError::Git)?;
+            } else {
+                git.sparse_set(folder, &git_cone(git, folder, &read.record.base, &cone)?)
+                    .map_err(FolderError::Git)?;
+            }
+            Ok(read.record)
+        },
+    )
 }

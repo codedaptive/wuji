@@ -24,7 +24,7 @@ const NO_RECEIPTS: fn(&Path) -> bool = |_| false;
 fn remove_in_child() -> Result<folders::Removed, FolderError> {
     let (git, common) = worker_git();
     let folder = PathBuf::from(given("WUJI_TEST_FOLDER"));
-    removed_finished(caller(&git, &common, || folders::remove_set_aside(&git, &folder, true, &[], None, &NO_RECEIPTS, ACTOR)))
+    removed_finished(caller(&git, &common, || folders::remove_set_aside(&git, &folder, true, &[], None, &NO_RECEIPTS, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT)))
 }
 /// In a child: the ref instrument moves and the commit it moves it to.
 // Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
@@ -72,7 +72,7 @@ fn unsaved_refused_files_and_invalid_folder_states_preserve_real_work_refs_index
         }
         let before = observe(&m); let start = records(&m.f).len();
         let refused = if case == "cap" { vec![PathBuf::from("large-file")] } else { vec![] };
-        let error = removed_finished(caller(&m.f.git, &m.f.common, || folders::remove_set_aside(&m.f.git, &m.folder, case != "unsaved", &refused, Some(17), &NO_RECEIPTS, ACTOR))).expect_err(case);
+        let error = removed_finished(caller(&m.f.git, &m.f.common, || folders::remove_set_aside(&m.f.git, &m.folder, case != "unsaved", &refused, Some(17), &NO_RECEIPTS, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT))).expect_err(case);
         match (case, error) {
             ("unsaved" | "cap", FolderError::NotRemovedUnsaved { path, refused: actual, cap }) => {
                 assert_eq!(path, m.folder); assert_eq!(actual, refused); assert_eq!(cap, Some(17));
@@ -154,7 +154,7 @@ fn remove_gone_joined_folder_tears_down_entry_and_refs_in_one_op() {
     let admin = entry.admin_dir.unwrap();
     let start = records(&m.f).len();
     fs::remove_dir_all(&m.folder).unwrap();
-    let result = removed_finished(caller(&m.f.git, &m.f.common, || folders::remove_set_aside(&m.f.git, &m.folder, false, &[], None, &NO_RECEIPTS, ACTOR))).unwrap();
+    let result = removed_finished(caller(&m.f.git, &m.f.common, || folders::remove_set_aside(&m.f.git, &m.folder, false, &[], None, &NO_RECEIPTS, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT))).unwrap();
     match result {
         folders::Removed::Gone { evidence } => {
             assert_eq!(evidence.record_volume, volume);
@@ -182,7 +182,7 @@ fn remove_refuses_unreachable_request_without_changing_its_state() {
     let before_refs = refs(&f.git); let before_log = log(&f);
     let guard = DenyAccess::new(&parent);
     assert_eq!(fs::symlink_metadata(&folder).unwrap_err().kind(), std::io::ErrorKind::PermissionDenied);
-    let error = removed_finished(caller(&f.git, &f.common, || folders::remove_set_aside(&f.git, &folder, true, &[], None, &NO_RECEIPTS, ACTOR))).unwrap_err();
+    let error = removed_finished(caller(&f.git, &f.common, || folders::remove_set_aside(&f.git, &folder, true, &[], None, &NO_RECEIPTS, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT))).unwrap_err();
     assert!(matches!(error, FolderError::FolderUnreachable { path, why } if path == folder && !why.is_empty()));
     drop(guard);
     assert_eq!(refs(&f.git), before_refs);
@@ -217,7 +217,7 @@ fn zone_folder_refuses_without_touching_its_record_files_or_log() {
     make_zone_folder_waiting(&setup(&m.f.git, &zone), "red", &["kit/zone".into()], None, FOLDERS_WAIT).unwrap();
     let record_path = m.f.git.git_dir(&zone).unwrap().join("wuji-folder.json");
     let record = fs::read(&record_path).unwrap(); let before_refs = refs(&m.f.git); let before_log = log(&m.f);
-    let error = removed_finished(caller(&m.f.git, &m.f.common, || folders::remove_set_aside(&m.f.git, &zone, true, &[], None, &NO_RECEIPTS, ACTOR))).unwrap_err();
+    let error = removed_finished(caller(&m.f.git, &m.f.common, || folders::remove_set_aside(&m.f.git, &zone, true, &[], None, &NO_RECEIPTS, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT))).unwrap_err();
     assert!(matches!(error, FolderError::ZoneFolder { path, zone: name } if path == zone && name == "red"));
     assert_eq!(fs::read(&record_path).unwrap(), record);
     assert_eq!(fs::read(zone.join("kit/zone/file")).unwrap(), b"zone\n");

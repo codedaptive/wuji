@@ -28,7 +28,7 @@ fn snapshot(m: &Removal, tip: &Oid) -> Oid {
 
 fn drop_folder(m: &Removal, saved: bool) -> (Dropped, Vec<folders::SetAside>) {
     caller(&m.f.git, &m.f.common, || folders::drop_request_set_aside(
-        &m.f.git, &m.folder, saved, &[], None, &|_| false, ACTOR)).unwrap()
+        &m.f.git, &m.folder, saved, &[], None, &|_| false, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT)).unwrap()
 }
 
 fn assert_kept(m: &Removal, dropped: Dropped, branch: Option<&Oid>, snap: Option<&Oid>) {
@@ -183,7 +183,7 @@ fn gone_joined_drop_keeps_non_utf8_differing_snapshot() {
     run(&m.f.git, &["update-ref", SNAP, snap.as_str()]);
     fs::remove_dir_all(&m.folder).unwrap();
     let result = caller(&m.f.git, &m.f.common, || folders::drop_request_set_aside(
-        &m.f.git, &m.folder, false, &[], None, &|_| false, ACTOR));
+        &m.f.git, &m.folder, false, &[], None, &|_| false, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT));
     assert!(result.is_ok(), "drop must keep the snapshot: {result:?}");
     let (dropped, aside) = result.unwrap();
     assert_kept(&m, dropped, None, Some(&snap));
@@ -199,7 +199,7 @@ fn gone_joined_drop_discards_non_utf8_equal_tree_snapshot() {
     run(&m.f.git, &["update-ref", SNAP, snap.as_str()]);
     fs::remove_dir_all(&m.folder).unwrap();
     let result = caller(&m.f.git, &m.f.common, || folders::drop_request_set_aside(
-        &m.f.git, &m.folder, false, &[], None, &|_| false, ACTOR));
+        &m.f.git, &m.folder, false, &[], None, &|_| false, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT));
     assert!(result.is_ok(), "drop must discard the equal-tree snapshot: {result:?}");
     let (dropped, aside) = result.unwrap();
     assert_eq!(dropped, Dropped::Nothing);

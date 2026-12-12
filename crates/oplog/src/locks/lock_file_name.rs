@@ -1,12 +1,7 @@
-//! The file name of a lock: `land.lock`, `rename.lock`, `folders.lock`, `oplog.lock`, or `join-<zone>.lock` for a
-//! zone name safe in a file name.
-
 use super::{LockError, LockName};
 
-/// Longest zone accepted, in bytes: keeps `join-<zone>.lock` well under common file name limits (255).
-const MAX_ZONE_BYTES: usize = 100;
+const MAX_NAME_BYTES: usize = 100;
 
-/// The lock's file name. A zone that could escape the locks folder or hide the file is refused.
 pub(crate) fn lock_file_name(name: &LockName) -> Result<String, LockError> {
     match name {
         LockName::Land => Ok("land.lock".to_string()),
@@ -15,12 +10,21 @@ pub(crate) fn lock_file_name(name: &LockName) -> Result<String, LockError> {
         LockName::Oplog => Ok("oplog.lock".to_string()),
         LockName::Join(zone) if zone_is_valid(zone) => Ok(format!("join-{zone}.lock")),
         LockName::Join(zone) => Err(LockError::BadName(zone.clone())),
+        LockName::Folder(id) if folder_id_is_valid(id) => Ok(format!("folder-{id}.lock")),
+        LockName::Folder(id) => Err(LockError::BadName(id.clone())),
     }
+}
+
+fn folder_id_is_valid(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= MAX_NAME_BYTES
+        && !matches!(id, "." | "..")
+        && id.chars().all(|c| c.is_ascii() && !c.is_ascii_control() && !matches!(c, '/' | '\\'))
 }
 
 fn zone_is_valid(zone: &str) -> bool {
     !zone.is_empty()
-        && zone.len() <= MAX_ZONE_BYTES
+        && zone.len() <= MAX_NAME_BYTES
         && !zone.starts_with('.')
         && zone
             .chars()

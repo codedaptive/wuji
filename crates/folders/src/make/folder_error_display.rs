@@ -32,6 +32,11 @@ impl fmt::Display for FolderError {
             FolderError::NotAFolder { path, reason } => {
                 write!(f, "{} is not a Wuji folder: {reason}", path.display())
             }
+            FolderError::RemovedMeanwhile { folder } => write!(
+                f,
+                "{}: the folder was removed before this run's checkout; nothing changed",
+                folder.display()
+            ),
             FolderError::BranchCheckedOut { branch, path } => {
                 write!(f, "branch {branch} is already checked out at {}", path.display())
             }

@@ -15,6 +15,7 @@ impl std::error::Error for FolderError {
             FolderError::DiskProbe { .. }
             | FolderError::DifferentFolder { .. }
             | FolderError::NotAFolder { .. }
+            | FolderError::RemovedMeanwhile { .. }
             | FolderError::BranchCheckedOut { .. }
             | FolderError::BranchExists { .. }
             | FolderError::ZoneBranchMissing { .. }

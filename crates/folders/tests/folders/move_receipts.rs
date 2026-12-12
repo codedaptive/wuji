@@ -31,7 +31,7 @@ fn move_folder_with_receipts_handles_untracked_paths_in_the_way() {
                 "move-folder-caller", &KillPidProbe, || {
                     oplog::recover(&m.f.git, &m.f.common).map_err(FolderError::Oplog)?;
                     move_folder_with_receipts(&m.f.git, &m.folder, &m.f.head, &new, true, ACTOR, None,
-                        &|path: &Path| path.starts_with("kit/zone/receipts"))
+                        &|path: &Path| path.starts_with("kit/zone/receipts"), &KillPidProbe, crate::FOLDERS_WAIT)
                 });
             if !has_ordinary {
                 answer.unwrap();
@@ -65,7 +65,7 @@ fn move_folder_with_receipts_leaves_out_receipt_outside_sparse_paths() {
         "move-folder-caller", &KillPidProbe, || {
             oplog::recover(&m.f.git, &m.f.common).map_err(FolderError::Oplog)?;
             move_folder_with_receipts(&m.f.git, &m.folder, &m.f.head, &m.new, true, ACTOR, None,
-                &|path: &Path| path.starts_with("kit/zone/receipts"))
+                &|path: &Path| path.starts_with("kit/zone/receipts"), &KillPidProbe, crate::FOLDERS_WAIT)
         }).unwrap();
     assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), Some(m.new.clone()));
     assert!(!m.folder.join(receipt).exists());

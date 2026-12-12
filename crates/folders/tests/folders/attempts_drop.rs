@@ -142,7 +142,7 @@ fn drop_attempts_shimmed_child() {
     use folders::plan::attempt_path;
     let (git, common) = worker_git();
     let dir = PathBuf::from(given("WUJI_TEST_DIR"));
-    match caller(&git, &common, || folders::drop_attempts_set_aside(&git, "red", "one", ALL_SAVED, ACTOR)) {
+    match caller(&git, &common, || folders::drop_attempts_set_aside(&git, "red", "one", ALL_SAVED, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT)) {
         Err(FolderError::AttemptRefsLeft { moved, at, removed }) => {
             assert_eq!(moved, given("WUJI_TEST_REF"));
             assert_eq!(at, Some(Oid::parse(&given("WUJI_TEST_NEW")).unwrap()));
