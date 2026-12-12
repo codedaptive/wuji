@@ -241,14 +241,14 @@ What Wuji wrote into a repository stays there until you remove it; [Using Wuji o
 about](#using-wuji-on-a-repository-you-care-about) lists all of it and how.
 
 **For agent harnesses (optional).** `ccwuji install --no-place` offers to add a Wuji skill file to the agent
-harnesses it finds (Claude Code, Codex, Cursor), and leaves the program where it is. The program works without it.
+harnesses it finds (Claude Code, Codex, Grok), and leaves the program where it is. The program works without it.
 `ccwuji uninstall` takes the skill files out again; run it before you remove the program, since the ways above
 leave them.
 
 | Flag | What it does |
 |---|---|
 | `-y` | Adds the skill to every harness found, with no prompts |
-| `--target <harness>[,<harness>...]` | Adds it to the named harnesses only: `claude`, `codex`, `cursor` |
+| `--target <harness>[,<harness>...]` | Adds it to the named harnesses only: `claude`, `codex`, `grok` |
 | `--location global\|local` | Puts the skill in your home folder (the default) or in the current project |
 | `--no-place` | Leaves the program where it is and does only the rest |
 

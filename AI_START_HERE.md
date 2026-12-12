@@ -68,7 +68,7 @@ Check: `ccwuji --version` prints one line, `ccwuji 0.9.5 <commit>` for the relea
 
 Remove it the way it was installed: `curl -fsSL https://raw.githubusercontent.com/codedaptive/wuji/main/install.sh | sh -s -- --uninstall`; `brew uninstall ccwuji`; `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall`; delete a program placed by hand; `ccwuji uninstall` for one placed by `ccwuji install`.
 
-Optional, for agent harnesses: `ccwuji install --no-place` offers to add a Wuji skill file to the harnesses it finds (Claude Code, Codex, Cursor). Without a terminal it adds none unless you pass `--target <harness>` or `-y`. Ask the user which harnesses to wire before you pass either. `ccwuji uninstall` takes the skill files out again; run it before the program is removed, since the other ways leave them.
+Optional, for agent harnesses: `ccwuji install --no-place` offers to add a Wuji skill file to the harnesses it finds (Claude Code, Codex, Grok). Without a terminal it adds none unless you pass `--target <harness>` or `-y`. Ask the user which harnesses to wire before you pass either. `ccwuji uninstall` takes the skill files out again; run it before the program is removed, since the other ways leave them.
 
 ### 2. First success in five minutes, on the user's own repository
 
