@@ -14,6 +14,7 @@ fn text(value: &str) -> OutValue {
 fn installed_state(refs: Option<LandRefs>) -> GuardState {
     GuardState {
         refs,
+        protected: Vec::new(),
         hooks_dir: PathBuf::from("/r/.git/hooks"),
         reference_transaction: HookState::Wuji,
         pre_push: HookState::Wuji,

@@ -40,6 +40,7 @@ fn config_refs() -> LandRefs {
 fn state(refs: Option<LandRefs>, reference_transaction: HookState, pre_push: HookState) -> GuardState {
     GuardState {
         refs,
+        protected: Vec::new(),
         hooks_dir: PathBuf::from(HOOKS_DIR),
         reference_transaction,
         pre_push,
