@@ -1,5 +1,3 @@
-//! protected_refs: only the origin branch, by the config's origin_branch.
-
 use std::collections::BTreeMap;
 
 use oplog::ProtectedRef;
@@ -7,7 +5,7 @@ use oplog::ProtectedRef;
 use super::{protected_refs, Config};
 
 #[test]
-fn only_the_origin_branch_is_protected() {
+fn origin_precedes_guard_branches_in_file_order() {
     let config = Config {
         origin_branch: "release/1".to_string(),
         integration_branch: "integration".to_string(),
@@ -24,8 +22,18 @@ fn only_the_origin_branch_is_protected() {
         receipts: None,
         moot: None,
     };
-    assert_eq!(
-        protected_refs(&config),
-        vec![ProtectedRef { refname: "refs/heads/release/1".to_string(), by: "Wuji config origin_branch".to_string() }]
-    );
+    let origin = ProtectedRef { refname: "refs/heads/release/1".into(), by: "Wuji config origin_branch".into() };
+    for (names, expected) in [
+        (vec![], vec![origin.clone()]),
+        (
+            vec!["stable".into(), "release/2".into()],
+            vec![
+                origin,
+                ProtectedRef { refname: "refs/heads/stable".into(), by: "Wuji guard.json protected".into() },
+                ProtectedRef { refname: "refs/heads/release/2".into(), by: "Wuji guard.json protected".into() },
+            ],
+        ),
+    ] {
+        assert_eq!(protected_refs(&config, &names), expected, "guard names: {names:?}");
+    }
 }
