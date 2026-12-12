@@ -110,7 +110,8 @@ Hooks: the save commit is made through gitio commit_with_hooks (SPEC-gitio "Comm
   and one JSON item.
 - Every path is checked first, before any lock: cleaned as now, then looked up at the folder's commit with gitio
   path_kind(tree, path) (WO-gitio-16). `.` is refused in this pass too, with folders' words for it, so no refusal
-  waits on `join-<zone>`; folders keeps its own refusal of `.` behind it. Any path refused or not there is exit 3,
+  waits on `join-<zone>`; folders keeps its own refusal of `.` behind it. A refusal line quotes the path as given
+  (`./` or `.//` stays as typed), as folders quotes it, not the cleaned form. Any path refused or not there is exit 3,
   outcome `refused`: one line for each in the order given, refused and missing alike (the line need gives today for
   that refusal), then one `nothing changed` line; next: `ccwuji need` with paths the repository holds at this
   folder's commit. JSON `refused_paths` [{path, why}], as save's, in place of the one-path refusal's `path`; its

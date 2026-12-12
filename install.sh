@@ -76,11 +76,11 @@ verify_checksum() {
   fi
 }
 
-# fetch_minisign DIR: download jedisct1/minisign 0.12 for this platform, check its pinned sha256, and print the
-# path of the minisign program unpacked in DIR. Prints nothing and returns 1 if the fetch, the hash or the
-# unpack fails. The trust anchor stays the embedded public key, so a bad copy cannot make a bad release pass.
 fetch_minisign() {
   ms_base="https://github.com/jedisct1/minisign/releases/download/0.12"
+  if [ "$os" = "macos" ] && [ "$arch" != "arm64" ]; then
+    return 1
+  fi
   if [ "$os" = "macos" ]; then
     ms_file="minisign-0.12-macos.zip"
     ms_sha="89000b19535765f9cffc65a65d64a820f433ef6db8020667f7570e06bf6aac63"

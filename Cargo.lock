@@ -10,8 +10,8 @@ checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
 
 [[package]]
 name = "ccvcslib"
-version = "0.7.3"
-source = "git+https://github.com/codedaptive/ccvcslib?tag=v0.7.3#45bd757853c6ad2c69a0e9ce1dbc5566193d4e1f"
+version = "1.0.0"
+source = "git+https://github.com/codedaptive/ccvcslib?tag=v1.0.0#eef0c6c252f325b71913399423577c1ad45ba94f"
 dependencies = [
  "libc",
 ]
