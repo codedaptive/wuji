@@ -1,5 +1,5 @@
 {
-  "build": "b4fd2cbbf22961f313de1ee2af472948ffb2f903",
+  "build": "009091143db90d9e999e44d589e2db0d01ddcbb0",
   "check": {
     "definition": {
       "also": [],
@@ -14,10 +14,10 @@
       },
       "file": "jin.toml",
       "fresh": null,
-      "id": "land-validation",
+      "id": "land-integration",
       "ignore": [],
       "kind": "test",
-      "level": "validation",
+      "level": "integration",
       "limit_secs": null,
       "numbers": [],
       "outside": [],
@@ -42,9 +42,8 @@
         "test",
         "--manifest-path",
         "crates/land/Cargo.toml",
-        "--release",
         "--test",
-        "validation"
+        "land_rit"
       ],
       "runner": "cargo",
       "starts": null,
@@ -52,22 +51,22 @@
         "git"
       ]
     },
-    "definition_hash": "e486b3a1c38b2b0ec0dc9ced67d4dd02c78a49d71a658b215fa601bc957d4629",
-    "id": "land-validation",
+    "definition_hash": "fdcda95d0bd42fc2bbb2635a7210a362ed27e7c4575325460a5120fbba1c489b",
+    "id": "land-integration",
     "kind": "test",
-    "level": "validation"
+    "level": "integration"
   },
   "code": {
-    "after": "0bd57a50ca8ee34ac325e14606c096f7c58c535b867f12adb2288b8824fcbb20",
-    "before": "0bd57a50ca8ee34ac325e14606c096f7c58c535b867f12adb2288b8824fcbb20",
+    "after": "f73f710f227ea9217ee2e047ba7d9684397c8f0ecc6324a03d65d516732ba2ac",
+    "before": "f73f710f227ea9217ee2e047ba7d9684397c8f0ecc6324a03d65d516732ba2ac",
     "clean": true,
-    "commit": "3011d1e6a9cef22fc9e7ae71f5438c706ac4c43c",
+    "commit": "0badf8f09d6eaddca920292ca249afe20434d4f1",
     "cover": "package",
     "files": {
       ".gitattributes": "bc119c1363e341913f66a5eb3029f8a8196e1ca4455daaf8aec92dc5d3836961",
       ".gitignore": "44fc927c9005ee6fdb01d5810d6703d2398b9af06b06814d204cc9483c6d2e64",
-      "Cargo.lock": "f2b3e93ea359a297dc7b2196743b407d628f36bd84645a15a3a3cd41c528897e",
-      "Cargo.toml": "41a236c7645dcd9c02a7ee7a0d1ebe387b6545c4950f38696b13781da3e697fe",
+      "Cargo.lock": "0e9386fe313c69033d9f4398b52d5d8373d3916d327d5cd3ec097dab97c319a3",
+      "Cargo.toml": "2236a65a6e063c087364eed02b30a2b99d558de5a67ec5dda417a805d7062168",
       "LICENSE": "1d9affa4c6961df2353c4fe036bd66b1cd84640b4b21a252be91520d0fb91b64",
       "Makefile": "cd619e699d96ebfdaa0a6a949e2834f3ddd803bbfcd0ef0ec9e56dfa41d3e9fc",
       "crates/gitio/Cargo.toml": "caddfb6c3fcf2313e07284873b3639eb4ce4eab1c8b8029063ea6e8a46ef25e0",
@@ -345,13 +344,13 @@
       "crates/gitio/tests/typed/op_label.rs": "613ca1f62fa1c806a5ebdec213bb0413404d09da28d919b637aa990cd871f7df",
       "crates/gitio/tests/typed/realpath_forgiving.rs": "04da8e1548c22d47b5faa60697441b625fa5374c81fe00eb106e0be331c7db6d",
       "crates/gitio/tests/typed/replay_available.rs": "57a0671272c464b35672e593fc02085cf73ec2d267d064c07ef70156d16e0923",
-      "crates/gitio/tests/typed/signed_commits.rs": "69d5a6932f52272a88fc8e9a715cc2b9eff4323f678b706bf1cc300cf6de04e7",
+      "crates/gitio/tests/typed/signed_commits.rs": "e8ffe5b72182fda6924eaf0132e2913aad05c800c152c01885ac3af6e2a21fd8",
       "crates/gitio/tests/typed/tree_entry_kind.rs": "05f1b0b7937686005f6384c07182c2364fa3ff67e65e2988a1e8622bdb8d8141",
       "crates/gitio/tests/typed/tree_ish_writes.rs": "7f6cec4cac2811a28d345dad7054091c2873ae6081f1efce5691a5a588a2b594",
       "crates/gitio/tests/typed/tree_of.rs": "07d48d41602e31090a968c1e81176079e6eaebc99066062d231d02d20d53050f",
       "crates/gitio/tests/typed/tree_of_files.rs": "58f75776203e7c6799db4c866f18ab6828460949c14531579dbd6a34e5d519e1",
       "crates/gitio/tests/typed/tree_with_blobs.rs": "eed3476e93acf9819265789e46be8354536320bca27677658257c1e09f345b08",
-      "crates/gitio/tests/typed/unavailable_reason.rs": "e8ef3dd7f3dd5ef1536f6565382bbf69f64cd4a65aff6cbcf9411c8499d6c689",
+      "crates/gitio/tests/typed/unavailable_reason.rs": "5e629ebdf458a89f3f2efe80941f4f08ab4adc3dc9132ac9eff861ba2b6497b2",
       "crates/gitio/tests/typed/worktree_add.rs": "bd5a5f485a780dd6bf79bbc9425fdcf06b3105aa858b5ec939815b1746b8e8a4",
       "crates/gitio/tests/typed/worktree_remove.rs": "75f9d23bab0266ee1042b99788c7d2e8af31c2f5fad5e8e77a909e8a15dc7ce8",
       "crates/gitio/tests/typed/worktrees.rs": "63bf6c29ac6d9bcdff685d26807877d0aec9599c16599359790952f02a43a5f2",
@@ -690,7 +689,7 @@
       "crates/land/src/after_publish/after_publish_error_source.rs": "40c231a60bf01e49b6c374353f1ed363e4923af33bd8c4904126396a5bebf0ac",
       "crates/land/src/after_publish/after_publish_error_source_tests.rs": "890735cf01ca3bfb13a9d3c1fe7bbdbcc84eb21b9a1c23fd8ec5db694e6ff7cc",
       "crates/land/src/after_publish/after_publish_pausing.rs": "967b344115ac7531e50561be8a8858d75d48d353a900ccf84cb54d9ababe6755",
-      "crates/land/src/after_publish/after_publish_settling.rs": "13e0583d91648029df5ba570aa77177d14f7953b4de40b2b7c8e2d038c6714a0",
+      "crates/land/src/after_publish/after_publish_settling.rs": "f1741e04f6a1e1f09310abb7889c069ca27e23bf230d1935950b47f92af06048",
       "crates/land/src/after_publish/changed_record.rs": "3c7e353aba3449c40898758ad727a538f1f8d7294c8dd60dfef11ba260ec3531",
       "crates/land/src/after_publish/changed_record_tests.rs": "368ec27e034a3fda94a6ee847b95eab80f28f1cd788e5b41e56c4c532d08b68a",
       "crates/land/src/after_publish/choose_held.rs": "ac12224d4d4cdadc208c3839fad74cceeb569d2585138f0389b5ce039ed04a9c",
@@ -941,7 +940,7 @@
       "crates/land/src/guard/hook_state.rs": "e0b3916cfe7280a97d9bfadbc8b117582ea0ef1add84ee0f4f1c4ef7f10cc12e",
       "crates/land/src/guard/hook_value.rs": "07dc3d0b65f258076f19163f744d663ffef9b8646dcc47443958e0c46310ae14",
       "crates/land/src/guard/hooks_path_error.rs": "dacf2c30d2bc0c7fee094799c2bdc76172bcfc2a9ec10168c6d1ede3a1f5e17b",
-      "crates/land/src/guard/hooks_path_error_display.rs": "9604129ad42ab2c401a9ef1a4873b17a00da9194f1df39d6406e053133bda2e2",
+      "crates/land/src/guard/hooks_path_error_display.rs": "192333397be79f323f912cbe3f2156ff8e9654f4aa55a25ade7ceb804330bab6",
       "crates/land/src/guard/hooks_path_error_display_tests.rs": "4bd0e598968944537f8290d15b790b9402cbe8e834599f602f3b083ffbf51a4c",
       "crates/land/src/guard/hooks_path_error_source.rs": "92410928e61ee951773748a27ca97983b913b48907536c7d4e082f5d5cdc2141",
       "crates/land/src/guard/hooks_path_error_source_tests.rs": "643d2ab6ccbbe4f14db5250dc803bb207dbf4ba97c4d38d8c27837421e0715f3",
@@ -1051,7 +1050,7 @@
       "crates/land/src/landing/is_fast_forward_tests.rs": "a714c7b474c4d6b0bcc81645f840a3895622cdf30ab14eb5486c69c3525e06ad",
       "crates/land/src/landing/judge_remote.rs": "5880cf86a0675987863c2d8b3f8166df3b7172d4e0134d8badc0b5155711edf1",
       "crates/land/src/landing/land_batch_checked_settling.rs": "4b7a3dfdc3574c2a6cee84207004503d70856de406ffaae824f948854fcd6328",
-      "crates/land/src/landing/land_batch_checked_with_resolution.rs": "76b01918caddac60e7eb2128a0040284edf365648c7d0aaa5e36fb35d3897e49",
+      "crates/land/src/landing/land_batch_checked_with_resolution.rs": "64037ee0a44ac0937a29144b2a77d307da3523a379fbf2c956bb02b618e89401",
       "crates/land/src/landing/land_batch_with.rs": "c4866f4e16828ebb1d727dffb661e09f0fe1b079cce6b9a543921254ebabcd70",
       "crates/land/src/landing/land_batch_with_target.rs": "e5d2fa61babbf876eab39c78ce352e8fbeb6c6cdeda03282a72dc23e941dfb11",
       "crates/land/src/landing/land_error.rs": "74bf8d22f5707fe176f03f6327820cd55f205591d129b440f0b7fc38e9eca025",
@@ -1253,8 +1252,8 @@
       "crates/land/src/squash/squash_message_requests.rs": "47c507674ef6ea52efb43675465810f848dea2f5a21b90f6c05ea4bbfcde352f",
       "crates/land/src/squash/squash_message_requests_tests.rs": "7300b48c1c79bf52cdeab123af5c73d46ae72932fe600bcaf1fd092dd716ab9c",
       "crates/land/src/squash/squash_message_tests.rs": "ea5a556913a6ba25756455dea27fe1f0921eb6dcd9eb5101297ef8a73a78b2c4",
-      "crates/land/src/squash/squash_op.rs": "63b50352148a94457894adda8cbb21965d007cba4b8926e7c136409cdd471944",
-      "crates/land/src/squash/squash_op_tests.rs": "f0f135c3e5907f3d7210f136a25db4208000164f20f6e8ddc15540606512ad70",
+      "crates/land/src/squash/squash_op.rs": "dc8c0e4edec3af1a2665d284194343c3bb2ee12c10f69ecef374bc6aeeca7ba2",
+      "crates/land/src/squash/squash_op_tests.rs": "9ac6f257a5cf299a08521cfd7849d71659e5875d158498ef57cdeae3f5a5515a",
       "crates/land/src/squash/squash_ref.rs": "01f2fa95f95f2551ab45c73a5318dd4b25e914f298b017348155340f640af99e",
       "crates/land/src/squash/squash_ref_tests.rs": "4117769d3bc12bdc1fbdff52d6b7dd701542fcbdeeaf5a232c8783fd0170c3f0",
       "crates/land/src/squash/squash_request.rs": "e00e70bd343fd0b368775f520a79d1a02f0cd405b3427fdefbc07769bfe9dbe5",
@@ -1339,7 +1338,7 @@
       "crates/land/tests/after_publish_zit/source_not_read.rs": "258250a8edac09de2a5e23952afe8b161d30d4ac558277c4d24e66c271371d85",
       "crates/land/tests/after_publish_zit/squash_ref_replaced.rs": "ae733e2b5cc700caf4fbab70f0cd857f027c1ebb8855ae2bf3f6569ae5d43ab8",
       "crates/land/tests/after_publish_zit/zone_moves.rs": "b45e642a347e6fffa9ed22def4bb787b83fa266363c42738a1d80c3dc8592a48",
-      "crates/land/tests/backup_zit.rs": "24ad6b79e27386d576eee83a83d9cf6b53c2bf86017f1be4917d8e020e0ac122",
+      "crates/land/tests/backup_zit.rs": "f4c3bbf29264ab69d2e1d602cd64b5528a6aac0419090b6a8329b82724930cc2",
       "crates/land/tests/bisect_zit.rs": "df7415bcf184b315bca9bf71e9ee5cf12907223043e696a5374246d9638bb15f",
       "crates/land/tests/bisect_zit/history.rs": "ccbc6025071e6aedd7611cfdb418ace8bf194863426afdab238bf83076c53240",
       "crates/land/tests/bisect_zit/steps.rs": "bdeaecc1f4f44185eccca963bfc27771eda559ce7442ef8b3b6e51da32f7f1d7",
@@ -2089,12 +2088,12 @@
       "crates/testkit/tests/path_first_call_kill_shim.rs": "97f7b1580e8d2c2714eaea3781863961ebc694c794b3ccbc6da3c0f2d08e2e87",
       "crates/testkit/tests/path_kill_shim.rs": "2301d15fdf06bc60734d7d77df425091e3ded5a7a8968ec0adc77bccd00f7210",
       "crates/testkit/tests/path_shim.rs": "c37862d3937f868ab4c680ba3fae4e5ad2c23bcb73dec821831491c20dbc87ed",
-      "crates/testkit/tests/raw_git.rs": "52ad973b795f28e4cbd6e665fcc8b88bf8e0068b936b1feec7ac8d182b4a9297",
+      "crates/testkit/tests/raw_git.rs": "f17f4adc01fcbbf86885f4d1596cdaffa9758322832512225a29e9698a02ddf4",
       "crates/testkit/tests/read_git_path_verb_kill_count.rs": "6541c2766b85348c0b6c2dfeb196cfd4b04a96f45f414744a748c943c09dfa05",
-      "crates/testkit/tests/support.rs": "b408031fe7baa4f705fc21ed03f2c773612eebd9964a5aaab98b9b4f81ed6f7a",
+      "crates/testkit/tests/support.rs": "6b5d7523015c71140f100ecb56684d91ef8913fb0de55e1624a102ab2ef3b7b2",
       "install.ps1": "6c63355c52ab82b0454edbcd1d4369796519b9270cc1f1c7bc2b0c0910e755d3",
       "install.sh": "67422a8b255e2e4b08fe647e9969c1c0891a94ae277ec613a3f0c927900f3ceb",
-      "llms.txt": "b21c814cdfcd652834cec362db152bffa3e536940671acd6b71ed0adae59aecb",
+      "llms.txt": "c5bb846cd6e33862b2be5284230766e16a061c3dfeee350bc2f8eb66f43bd424",
       "tao.toml": "b0a3a80788b402ad10b0668e2c78ddec06da25fb5c70a3a0a681a5ec0206f1d9"
     },
     "paths": [],
@@ -2105,10 +2104,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "91f4a7edcdb49b7d",
+  "id": "af5f60fb6708d438",
   "log": {
-    "chars": 501,
-    "hash": "6e6e3caa5e2a5eb69d56a312c1755b9959cc8c8a9e371938241ee0216a5d6169"
+    "chars": 6841,
+    "hash": "b70862af711fdac3eb010ee12f9f62c95066a8fe67d66ed58e2039cb959fd1f5"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -2118,22 +2117,27 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "232c72d1161e82396fec8168a868c450c2047aad3cecefe69b6c11199b4142b0",
+  "signature": "2ef732f5729acb0f9c71d1abc3f4e441dbb11e677d968917d4e90afd3ad1b43c",
   "tests": {
-    "earlier_list": "32f597f1c2ba0caf",
+    "earlier_list": "bea642c0caf2c9d9",
     "failed": 0,
     "failures": [],
-    "list": "32f597f1c2ba0caf",
+    "list": "bea642c0caf2c9d9",
     "missing": [],
-    "passed": 1,
-    "skipped": 0
+    "passed": 69,
+    "skipped": 3,
+    "skipped_names": [
+      "push_kill::rit_publish_worker",
+      "push_kill::rit_recover_worker",
+      "push_kill::rit_remote_push_worker"
+    ]
   },
   "time": {
-    "build_seconds": 3.88,
-    "cpu_seconds": 0.41,
+    "build_seconds": 14.04,
+    "cpu_seconds": 8.64,
     "load": null,
-    "started_ms": 1797021835486,
-    "wall_seconds": 66.746491542
+    "started_ms": 1797033671382,
+    "wall_seconds": 42.9870515
   },
   "tools": {
     "cargo": "1.100.1",
