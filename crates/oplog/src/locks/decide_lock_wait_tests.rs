@@ -1,7 +1,4 @@
 // codechi:test zit
-//! The wait per lock name: a busy `folders` is retried under the caller's bound and refused from it on; a busy
-//! `oplog` under 10 s whatever the folders bound; `join-<zone>`, `land` and `rename` refused at once; any refusal
-//! waiting cannot clear refused at once.
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -66,7 +63,7 @@ fn ms(n: u64) -> Duration {
 
 #[test]
 fn busy_lock_is_retried_under_its_names_bound_and_everything_else_refused() {
-    use LockName::{Folders, Join, Land, Oplog, Rename};
+    use LockName::{Folder, Folders, Join, Land, Oplog, Rename};
     use LockWait::{Refuse, Retry};
     let rows: Vec<(&str, LockName, LockError, Duration, Duration, LockWait)> = vec![
         ("folders held at 0 s, bound 120 s", Folders, held(), ms(0), ms(120_000), Retry),
@@ -84,6 +81,13 @@ fn busy_lock_is_retried_under_its_names_bound_and_everything_else_refused() {
         ("folders io at 0 s, bound 120 s", Folders, io(), ms(0), ms(120_000), Refuse),
         ("folders bad name at 0 s, bound 120 s", Folders, bad_name(), ms(0), ms(120_000), Refuse),
         ("folders malformed at 0 s, bound 120 s", Folders, malformed(), ms(0), ms(120_000), Refuse),
+        ("folder held at 119.999 s, bound 120 s", Folder("wo-1".to_string()), held(), ms(119_999), ms(120_000), Retry),
+        ("folder held at 120 s, bound 120 s", Folder("wo-1".to_string()), held(), ms(120_000), ms(120_000), Refuse),
+        ("folder takeover at 0 s, bound 120 s", Folder("wo-1".to_string()), takeover(), ms(0), ms(120_000), Retry),
+        ("folder contended at 0 s, bound 120 s", Folder("wo-1".to_string()), contended(), ms(0), ms(120_000), Retry),
+        ("folder held at 0 s, bound 0", Folder("wo-1".to_string()), held(), ms(0), ms(0), Refuse),
+        ("folder io at 0 s, bound 120 s", Folder("wo-1".to_string()), io(), ms(0), ms(120_000), Refuse),
+        ("folder bad name at 0 s, bound 120 s", Folder("wo-1".to_string()), bad_name(), ms(0), ms(120_000), Refuse),
         ("join held at 0 s, bound 120 s", Join("z".to_string()), held(), ms(0), ms(120_000), Refuse),
         ("land held at 0 s, bound 120 s", Land, held(), ms(0), ms(120_000), Refuse),
         ("rename held at 0 s, bound 120 s", Rename, held(), ms(0), ms(120_000), Refuse),
