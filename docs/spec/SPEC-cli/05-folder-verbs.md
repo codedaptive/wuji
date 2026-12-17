@@ -22,6 +22,43 @@
 | `ccwuji stats [--zone <zone>] [--since <when>]` (ADR 0031, ADR 0090) | folders need_records, oplog history | read only: no lock, no op, no actor of its own; `--actor` or `--key` given to it is a usage error, exit 2 (it is not `log`, which filters by them). `--zone` naming a zone the config does not list is unknown_zone_report (exit 3), as an unknown `--with` partner of `folder request` is. Per zone, in zone-name order, then a total line: requests made (each distinct `<zone>/<request>` whose `refs/heads/req/<zone>/<request>` branch the op log records being created, counted once however often the branch was made again, so it counts by the same key as the requests that needed a path; a name reused for a later request counts once, low and never invented, as SPEC-folders WO-folders-2 says of the needs count), needs (each widening `need` recorded, SPEC-folders WO-folders-2), how many of those were gaps, and how many requests needed at least one path; then the paths needed most, up to ten, with their counts; then, only when need_records counted lines it could not read (SPEC-folders WO-folders-2 `unreadable`), the line `unreadable need lines: N`, since those widenings are missing from the counts above. JSON `zones` [{zone, requests, needs, gaps, requests_that_needed}], `total`, `unreadable` (N, always present, 0 when none), `top_paths` [{path, count}]. **Tokens saved** (ADR 0090), after the needs report: the user's `savings.jsonl` (01 "The tokens-saved record") summed over the lines whose `time` is at or after `--since`, for every repository in the record, not only this one. `<when>` is `<n>d` or `<n>h` back from now, or a date `YYYY-MM-DD` read as 00:00 UTC; the default is `7d`; any other value is a usage error, exit 2. `--since` changes only this section. The heading line `tokens saved since <date-time UTC> (estimates)`, then one line per repository, most saved first, then a total line, each `<repo>: <calls> answers, saved ≈ <S> tokens of <B> (<P>%)`, where B is the baseline tokens summed, S is B less the output tokens summed (never below 0 per line), and P is floor(100 × S / B), a whole percent (0 when B is 0). Lines with `repo` null are one row named `(repository not recorded)`. Then the line `estimates: each answer and the git output it replaces, counted at four characters to a token; an upper bound, as if all of that output would have been read`. With no line in the period: the heading, then `no answers recorded since <date-time>`. Lines that do not parse are skipped and counted: `unreadable savings lines: N`, only when N > 0. No record file is no line in the period. The section never fails the verb. JSON `tokens_saved` {since, estimate: true, counted (the estimates line's words), repositories [{repo, calls, output_tokens, baseline_tokens, saved_tokens, percent}], total {the same, repo absent}, unreadable}. Outside a repository, `ccwuji stats` gives this section alone, exit 0, and `--zone` there is a usage error, exit 2 |
 | `ccwuji restore <op id> <ref>...` | oplog restore (protected) | one lock from the refs named: one zone's refs (`req/<z>/*`, `zone/<z>`, `refs/wuji/snap/<z>/*`) take `join-<z>`, the landing refs (integration, origin) take `land`; refs of both, of two zones, or an unknown ref, exit 2 (usage, before any lock); a held lock, exit 4. Under the lock, after recover: a folder whose branch is a restored ref and whose work is not saved, or whose ref the restore would delete, refuses (exit 3, nothing moved, naming the folder; next: have its agent run `ccwuji save`, then repeat). Then moves the folder on that ref, old and new from the op's recorded moves. A repeat moves a folder only while its ref still holds the op's new value, with the saved check made against the snapshot ref's old value in the done record; a ref moved on since: "the folder <path> stays: its ref has moved on since op <op id>", JSON `folders_left`, exit 0, already-done |
 
+- `ccwuji zone set <zone>=[<path>[,<path>...]] [--root-file <file>]... [--root-files-none] [--add] --actor <name>
+  [--key <k>] [--json]` (ADR 0111) sets one zone's paths in the config, and the root files when asked, keeping
+  every other key and every other zone as it reads them. It is for the harness: a zone's paths change while
+  folders are made from them, and init writes the whole file from its flags.
+  - **What it writes.** `zones.<zone>.paths` becomes the list given, whole and in the order given, read as init
+    reads `--zone`'s value (01): `<zone>=` gives `[]`, an empty path among others is refused (exit 2), and `.` is
+    the whole tree. `--root-file` (repeatable, in order) makes `root_files` the list given, and `--root-files-none`
+    empties it. Given together, they are refused (exit 2, naming both), as `--receipts-none` is. With neither,
+    `root_files` stays as it is.
+  - **A zone the config does not list** is refused: exit 3, outcome `refused`, the line `zone <zone> is not in the
+    Wuji config, whose zones are: <zones>`, then `nothing was written`; next, this command again with `--add`.
+    With `--add` the zone is added, its name checked by SPEC-oplog's rule for a zone ("What a name may hold"; a bad
+    one is exit 2, naming it). `--add` on a zone the config lists sets it as the plain form does.
+    unknown_zone_report, the refusal of every other verb that names a zone the config lacks (the folder verbs,
+    `join --with`, stats), names this verb as its next, in place of init's whole command:
+    `ccwuji zone set <zone>=<path>[,<path>...] --add --actor <name>, then repeat`.
+  - **The lock.** It reads the config, decides and writes it under the `folders` lock, through oplog with_lock (01),
+    so two writers never lose each other's change; a held lock is exit 4, as every verb's. It writes the whole
+    file as init does (config.json.tmp renamed over config.json), so a reader holds no lock and reads the old
+    config or the new one.
+  - **No op.** It moves no ref and records no op: the op log holds ref moves, and the config is a file, as init
+    records none. So `ccwuji undo` and `ccwuji restore` do not reach it. The answer names the old values, and a
+    second `zone set` with them puts them back.
+  - **Answers.** Missing config: as every verb's, next `ccwuji init`. A config that cannot be read: exit 2,
+    bad-config, nothing written, as init's. Written: exit 0, outcome `set`. The lines are `zone <zone> paths: <old>
+    -> <new>`, and with a root-file flag `root files: <old> -> <new>`. Each list is comma-joined, `(none)` when
+    empty, and an added zone's old paths read `(not listed)`. Then the line `a folder made from now on takes these;
+    one already made keeps its paths until it is refreshed`, next `ccwuji folder refresh <zone folder path> --actor
+    <name>`. Already those values: exit 0, outcome `already-set`, nothing written, the same lines and next. JSON
+    `zone`, `added`, `paths` {old, new} (old null when added), `root_files` {old, new}, null when no root-file flag
+    was given.
+  - **Tests.** ZUT: the parse (init's `--zone` forms; the root-file flags and their mix); the decision (set,
+    already-set, unknown, added); the lines. RIT (cli_rit, the binary in a throwaway repository): a zone set keeps
+    `floor_bytes`, `receipts`, the evidence rule and every other zone; a repeat is already-set; an unknown zone is
+    exit 3 with nothing written, and `--add` adds it; `ccwuji folder refresh` then sets the zone folder to the new
+    paths.
+
 - `ccwuji folder restart <zone> --start <commit> --actor <name> [--key <k>] [--json]` starts the existing
   zone again without merging its old history. Under `join-<zone>` after recovery, the zone must have a standing
   folder on `refs/heads/zone/<zone>` and no open request or attempt folder. Tracked changes (including staged
