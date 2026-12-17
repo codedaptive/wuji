@@ -73,7 +73,7 @@
 - Changing arguments breaks equality — src/git_error_tests.rs::differs_on_any_field
 - Changing the exit code breaks equality — src/git_error_tests.rs::differs_on_any_field
 - Changing stderr breaks equality — src/git_error_tests.rs::differs_on_any_field
-- Can be boxed as a standard error — src/git_error_tests.rs::is_a_std_error
+- Can be boxed as a standard error — src/git_error_display_tests.rs::is_a_std_error_showing_its_text
 
 ## Display for GitError
 
@@ -147,7 +147,7 @@
 - Unmerged paths differ by count — src/index_tree_error_tests.rs::unmerged_differs_on_paths
 - Unmerged paths differ by order — src/index_tree_error_tests.rs::unmerged_differs_on_paths
 - Unmerged differs from a Git error with identical text — src/index_tree_error_tests.rs::unmerged_is_not_a_git_error_with_its_text
-- Can be boxed as a standard error — src/index_tree_error_tests.rs::is_a_std_error
+- Can be boxed as a standard error — src/index_tree_error_display_tests.rs::a_boxed_std_error_shows_the_unmerged_text
 
 ## Display for IndexTreeError
 
@@ -162,7 +162,7 @@
 - Changing the path changes a non-blob error — src/tree_entry_error_tests.rs::not_a_blob_differs_on_path_and_on_kind
 - Changing the kind changes a non-blob error — src/tree_entry_error_tests.rs::not_a_blob_differs_on_path_and_on_kind
 - A non-blob error differs from a Git error with identical text — src/tree_entry_error_tests.rs::not_a_blob_is_not_a_git_error_with_its_text
-- Can be boxed as a standard error — src/tree_entry_error_tests.rs::is_a_std_error
+- Can be boxed as a standard error — src/tree_entry_error_display_tests.rs::is_a_std_error_showing_the_not_a_blob_text
 
 ## Display for TreeEntryError
 

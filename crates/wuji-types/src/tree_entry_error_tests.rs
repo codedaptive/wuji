@@ -17,8 +17,3 @@ fn not_a_blob_is_not_a_git_error_with_its_text() {
     let git = GitError { args: Vec::new(), code: None, stderr: "not a blob: \"sub\" is a \"commit\"".to_string() };
     assert_ne!(gitlink(), TreeEntryError::Git(git));
 }
-
-#[test]
-fn is_a_std_error() {
-    let _boxed: Box<dyn std::error::Error> = Box::new(gitlink());
-}

@@ -27,8 +27,3 @@ fn differs_on_any_field() {
     assert_ne!(sample(), GitError { code: None, ..sample() });
     assert_ne!(sample(), GitError { stderr: String::new(), ..sample() });
 }
-
-#[test]
-fn is_a_std_error() {
-    let _boxed: Box<dyn std::error::Error> = Box::new(sample());
-}

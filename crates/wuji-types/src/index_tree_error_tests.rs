@@ -18,8 +18,3 @@ fn unmerged_is_not_a_git_error_with_its_text() {
     let git = GitError { args: Vec::new(), code: None, stderr: "index has unmerged paths: \"a\"".to_string() };
     assert_ne!(unmerged(&["a"]), IndexTreeError::Git(git));
 }
-
-#[test]
-fn is_a_std_error() {
-    let _boxed: Box<dyn std::error::Error> = Box::new(unmerged(&["a", "sp ace"]));
-}

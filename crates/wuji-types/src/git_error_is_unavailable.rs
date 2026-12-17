@@ -1,4 +1,5 @@
-use crate::unavailable_stderr::{UNAVAILABLE_REASON_PREFIX, UNAVAILABLE_STDERR};
+use crate::unavailable_reason_prefix::UNAVAILABLE_REASON_PREFIX;
+use crate::unavailable_stderr::UNAVAILABLE_STDERR;
 use crate::GitError;
 
 impl GitError {
