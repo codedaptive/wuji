@@ -1,3 +1,4 @@
+// codechi:test zut
 //! snapshot_moved_lines: untouched with nothing moved; with a move, the moved line first, "nothing changed" made
 //! "nothing else changed", and the closing line added only when asked and missing.
 

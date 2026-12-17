@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decide_init: no config writes; equal is already done, with or without --replace; different replaces or is
 //! refused, naming the differing keys in config order.
 

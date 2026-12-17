@@ -1,3 +1,4 @@
+// codechi:test rit
 //! hooked_commit_refusal_report: the refusal line, the verb's nothing-moved line, the hook's output line by line,
 //! and the hook, code and output fields.
 

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! is_whole: true exactly when some path is ".".
 
 use super::is_whole;

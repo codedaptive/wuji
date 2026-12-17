@@ -1,3 +1,4 @@
+// codechi:test zit
 //! The wait per lock name: a busy `folders` is retried under the caller's bound and refused from it on; a busy
 //! `oplog` under 10 s whatever the folders bound; `join-<zone>`, `land` and `rename` refused at once; any refusal
 //! waiting cannot clear refused at once.

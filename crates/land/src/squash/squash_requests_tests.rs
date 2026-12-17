@@ -1,3 +1,4 @@
+// codechi:test zit
 //! squash_requests: grouping by request, in first-commit order, skipping commits without a request.
 
 use super::{squash_requests, SquashRequest};

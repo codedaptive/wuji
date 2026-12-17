@@ -1,3 +1,4 @@
+// codechi:test zit
 use super::{parse_picker_answer, HarnessSpec, HARNESSES};
 
 fn claude_and_grok() -> Vec<&'static HarnessSpec> {

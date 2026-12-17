@@ -1,3 +1,4 @@
+// codechi:test zit
 //! foreign_hook_report: a line per foreign hook, the repository's hooks as owner, a next that chains them.
 
 use std::path::PathBuf;

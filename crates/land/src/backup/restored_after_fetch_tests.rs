@@ -1,3 +1,4 @@
+// codechi:test rit
 //! restored_after_fetch: Created at the fetched id; Vanished when the remote had no ref or no copy was read.
 
 use super::{restored_after_fetch, Restored};

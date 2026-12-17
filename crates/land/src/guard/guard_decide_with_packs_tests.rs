@@ -1,3 +1,4 @@
+// codechi:test rit
 //! guard_decide_with_packs: every case as data. Guarded refs are refs/heads/main (origin) and refs/heads/integration
 //! on remote origin; the evidence ref is EV. Expected verdicts and the ref each refusal's why must name come from
 //! guard_decide_with_packs's contract (SPEC-land 06 "A pack of the refs").

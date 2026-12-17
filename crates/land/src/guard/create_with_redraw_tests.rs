@@ -1,3 +1,4 @@
+// codechi:test zit
 //! create_with_redraw: a taken name is drawn again up to eight draws, a free one is returned with its value, and any
 //! other failure stops at once. Closures only: the paths are plain names from a counter and no file is opened.
 

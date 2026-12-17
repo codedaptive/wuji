@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Lock record text, and the records refused.
 
 use super::{encode_lock_record, LockError, LockRecord};

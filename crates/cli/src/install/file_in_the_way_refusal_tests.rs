@@ -1,3 +1,4 @@
+// codechi:test zit
 //! file_in_the_way_refusal: the state folder first, then each step's folder; the first with a file at it or at a
 //! parent is refused, naming that file. The test HOME is `/h`; `kind` is a fake disk read from a literal map.
 //! Paths stay literals with `/`: the code only takes parents and prints them, so they print the same on Windows.

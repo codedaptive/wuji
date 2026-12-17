@@ -1,3 +1,4 @@
+// codechi:test rit
 //! source(): the wrapped PublishError for Publish; none for PushNotRecorded.
 
 use crate::landing::{PublishError, PublishRecordedError};

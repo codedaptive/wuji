@@ -1,3 +1,4 @@
+// codechi:test rit
 //! guard_state_report: foreign-hook, shared-hooks-folder, installed and not-installed, each with what it names; the
 //! shared and relative fields on each, and a relative core.hooksPath's lines after the case's own.
 

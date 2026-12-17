@@ -1,3 +1,4 @@
+// codechi:test rit
 //! zone_merge_check: a zone record takes a merge of zones or none; request and attempt records, an empty merge, a
 //! request partner and a bad zone name are refused.
 

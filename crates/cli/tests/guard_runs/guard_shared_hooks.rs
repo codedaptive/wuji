@@ -1,3 +1,4 @@
+// codechi:test rit
 use std::{collections::BTreeMap, fs, path::{Path, PathBuf}, process::{Command, Output, Stdio}};
 
 use crate::{json::{check, Value}, support::{Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV}};

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! usage_report: exit 2, the reason then the verbs, and the verb's usage (or the verb list) as next.
 //! Unit test: args/find_verb and the verb table are pure and used directly.
 

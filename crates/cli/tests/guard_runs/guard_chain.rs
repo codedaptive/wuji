@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Chained guard hooks through the ccwuji binary in disposable repositories.
 //! Not covered here: chain argument parse errors, bad guard config, non-runnable or non-hook names,
 //! start failures and git read failures.

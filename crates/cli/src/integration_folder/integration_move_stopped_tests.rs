@@ -1,3 +1,4 @@
+// codechi:test rit
 //! integration_move_stopped: a stall only when integration moved past old and the folder's index is still at old's
 //! tree; each input flips the answer.
 

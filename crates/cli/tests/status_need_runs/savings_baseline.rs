@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::{json::{self, Value}, support::Fixture};
 
 #[test]

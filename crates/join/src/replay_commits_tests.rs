@@ -1,3 +1,4 @@
+// codechi:test rit
 //! replay_commits: an empty list is clean at start with no entries and no git call.
 
 use crate::remembering::Remembering;

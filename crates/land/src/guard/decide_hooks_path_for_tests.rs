@@ -1,3 +1,4 @@
+// codechi:test zit
 //! decide_hooks_path_for: on both hosts unset, absolute, `~`-led and `%(prefix)/`-led values pass and empty and
 //! relative values are refused naming the value; on Windows `\`-led, `C:\`, `C:/` and UNC values also pass while
 //! drive-relative `C:x` is refused, and on Unix all of those are refused.

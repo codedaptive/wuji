@@ -1,3 +1,4 @@
+// codechi:test rit
 //! own_refs: a request folder's own refs are its branch and its snapshot ref, attempt folder k's its try branch and
 //! its trysnap ref, as full ref names in that order; a zone folder has none.
 

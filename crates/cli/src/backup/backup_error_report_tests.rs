@@ -1,3 +1,4 @@
+// codechi:test rit
 //! backup_error_report: every BackupError arm for both verbs, each PushRefusal arm with its own reason and next
 //! step, in the cli's own words; never gitio's or oplog's Display texts, though an op log git failure names git's
 //! args, exit code and first stderr line. A held op log lock is busy naming its holder; on backup it says the push

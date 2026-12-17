@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Public Join resolve -> Oplog valued log/undo -> Join restore -> resolve.
 //! Five real-repository cases; the sixth is restore_crash's actual killed resolve. No private state codec.
 

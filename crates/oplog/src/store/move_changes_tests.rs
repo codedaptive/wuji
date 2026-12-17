@@ -1,3 +1,4 @@
+// codechi:test rit
 //! move_changes: a create, an update and a delete change the ref; old equal to new and a delete of an absent ref
 //! do not.
 

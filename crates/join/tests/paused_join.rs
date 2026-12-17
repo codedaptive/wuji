@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Tests the public join::paused_join with read_join_state, decode_join_state and join_state_path for real; touches
 //! only its own temp files, no git.
 use gitio::Oid;

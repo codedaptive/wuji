@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decode_evidence_record: the round trip through encode_evidence_record over several records (with and without a
 //! file, empty and escaped strings), a hand-written text with whitespace and its keys reordered, and a refusal for
 //! each way the text is not a record, each row reported on its own.

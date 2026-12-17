@@ -1,3 +1,4 @@
+// codechi:test rit
 use gitio::Oid;
 
 use super::short_id;

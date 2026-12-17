@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::dropped_as_emptied::dropped_as_emptied;
 use crate::fake_call::FakeCall;
 use crate::replay_git_fake::ReplayGitFake;

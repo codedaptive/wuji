@@ -1,3 +1,4 @@
+// codechi:test rit
 //! parse_init_args: the required names, each default, --zone forms and refusals, the formatter with and
 //! without its timeout, the evidence, hotfix, save-refuse, receipts and moot flags and their refusals, repeats and
 //! unknown words.

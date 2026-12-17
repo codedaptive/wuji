@@ -1,3 +1,4 @@
+// codechi:test rit
 //! encode_landing_state: the one-landing form for a batch of one (with and without pending, and with a zone needing
 //! escapes, and on a resolution of two paths before pending) and the batch form for a batch of two (plain, and with
 //! the earlier member on a resolution of no paths), each against text written out by hand.

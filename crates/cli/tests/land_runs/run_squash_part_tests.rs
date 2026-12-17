@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Partial squashes through the binary, with real git in a throwaway repository.
 use std::collections::BTreeMap;
 use std::fs;

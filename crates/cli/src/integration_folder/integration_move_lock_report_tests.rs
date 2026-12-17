@@ -1,3 +1,4 @@
+// codechi:test rit
 //! integration_move_lock_report: a held op log or folders lock is busy naming the holder, `done` first; any other error
 //! is None.
 //! Unit tests: lock::scoped_lock_report is pure and used directly.

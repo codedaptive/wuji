@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decode_join_state: a hand-written text read into the expected state, all_files differing from files and a
 //! folder tree included; JSON escapes encode_join_state never writes read as JSON; an unreadable string refused saying
 //! why; and refusal of keys out of order, a missing key (all_files and folder_tree included), a bad id or flag,

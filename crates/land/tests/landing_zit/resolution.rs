@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Resolved landing, refusals, repeat, recovery, back-out and resolution attribution in throwaway repositories.
 
 use crate::fixture::{refs, Fixture, ACTOR, ID_A, ORIGIN_FILES, SQUASH_FILES};

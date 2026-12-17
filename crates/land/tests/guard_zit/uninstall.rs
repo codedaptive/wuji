@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::fixture::{refs, Fixture, NEW, OLD, USER};
 use gitio::{ConfigScope, Git};
 use land::{guard_install_chained, guard_uninstall, GuardError};

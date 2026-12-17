@@ -1,3 +1,4 @@
+// codechi:test rit
 //! commit-files in zone and request folders, through the binary and real throwaway repositories.
 use std::{fs, path::Path};
 use crate::{json::{check, Report}, support::{raw, write, write_hook, Fixture, ZONE}};

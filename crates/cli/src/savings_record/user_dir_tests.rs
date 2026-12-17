@@ -1,3 +1,4 @@
+// codechi:test zut
 //! user_dir: an absolute XDG folder wins; else the home folder's relative path; else None (SPEC-cli 01, the
 //! tokens-saved record's folders; SPEC-platforms, "The home folder").
 

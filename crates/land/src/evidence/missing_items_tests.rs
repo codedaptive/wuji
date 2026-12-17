@@ -1,3 +1,4 @@
+// codechi:test zut
 //! missing_items: an item with alternatives held by each, by neither, a list needing every item, rule order kept,
 //! plain names, empty alternatives that never hold, and an empty list, each row reported on its own.
 

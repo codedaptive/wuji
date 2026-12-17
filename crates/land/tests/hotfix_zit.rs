@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Hotfix publishing and replay within the land zone, using throwaway repositories; after_hotfix.rs covers
 //! after_hotfix_settling with no receipts and the receipts it settles per zone; pausing covers replay pauses.
 

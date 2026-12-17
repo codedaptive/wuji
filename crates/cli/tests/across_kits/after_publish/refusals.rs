@@ -1,3 +1,4 @@
+// codechi:test rit
 //! CLI bring_zone_folder/report joined to Git's actual staged, unstaged, untracked and unmerged indexes.
 use super::fixture::World;
 use crate::support::{raw, stdin, write};

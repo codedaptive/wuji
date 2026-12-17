@@ -1,3 +1,4 @@
+// codechi:test rit
 //! recorded_base: Recorded for a join-rebase op and a join-zone-request op in any phase, the first of repeated values
 //! taken; NotRecorded for an op with no values, an older resolve op with only folder_tree and join_state, an op with
 //! only one of the two keys, and another kind carrying both; Unreadable, naming the key, for a value that does not

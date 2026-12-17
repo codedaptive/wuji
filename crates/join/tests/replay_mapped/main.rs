@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Public join::replay_mapped and join::replay_mapped_by_id with real git. Each source commit maps to the running tip after it. Its own Fixture,
 //! as join_rit keeps its own.
 //! On Unix every test runs under both runner setups (native replay available, where git has it, and forced unavailable): each call

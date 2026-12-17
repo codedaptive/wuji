@@ -1,3 +1,4 @@
+// codechi:test rit
 //! The remove op's every field, from literals, with and without a snapshot ref.
 
 use gitio::Oid;

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Judged publishing with an absent, behind, or diverged remote and interrupted catch-up pushes.
 
 use crate::fixture::{refs, state_text, Fixture, ACTOR, ID_A, SQUASH_FILES, SQUASH_REF};

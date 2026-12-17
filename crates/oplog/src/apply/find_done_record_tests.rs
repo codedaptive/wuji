@@ -1,3 +1,4 @@
+// codechi:test zit
 //! find_done_record: the first done record with the key; intents, failures and other keys do not count.
 
 use super::find_done_record;

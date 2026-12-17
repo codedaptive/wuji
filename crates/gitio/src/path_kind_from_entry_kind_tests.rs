@@ -1,3 +1,4 @@
+// codechi:test zit
 use ccvcslib::RevisionEntryKind;
 
 use crate::path_kind_from_entry_kind::path_kind_from_entry_kind;

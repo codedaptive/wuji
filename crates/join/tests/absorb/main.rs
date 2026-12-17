@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Absorb through the public interface with real commits, refs and caller-held locks.
 mod support;
 

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! resolution_key_at: the key and the calls made for a full key, a missing side, a folder side and a git failure.
 
 use crate::fake_call::FakeCall;

@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::*;
 use testkit::{raw_git, RawGitOpts};
 #[cfg(unix)] // Windows lacks an exec-bit #!/bin/sh git on PATH: a git that refuses ls-tree

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! last_integration_old: the old value of the last done move that changed the integration ref; intent and failed
 //! records, other refs and moves that change nothing are skipped.
 

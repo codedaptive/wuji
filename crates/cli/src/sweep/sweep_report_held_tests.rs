@@ -1,3 +1,4 @@
+// codechi:test rit
 //! sweep_report with held folders: each gone, joined folder held is named on a `left gone folder` line after the
 //! unreachable lines and in JSON held, never counted as swept; one held for snapshot work gets a drop command as next
 //! (several joined by "; "), one held for an unreadable commit gets the why's suffix and no drop as

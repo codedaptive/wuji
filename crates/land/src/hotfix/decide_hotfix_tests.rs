@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decide_hotfix: the read decisions of SPEC-land 11 as data, with literal ids: the repeat, not on origin (a different
 //! parent, a merge, no parent), evidence missing in rule order, an empty rule, and publish. Each row also says
 //! whether the hotfix's evidence was asked for, since the earlier answers read nothing further. No rule is answered

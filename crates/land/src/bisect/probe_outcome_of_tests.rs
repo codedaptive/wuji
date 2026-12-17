@@ -1,3 +1,4 @@
+// codechi:test rit
 //! probe_outcome_of: exit 0 passes, other codes and signals fail, a timeout keeps its limit, a spawn failure errs.
 
 use std::time::Duration;

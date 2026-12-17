@@ -1,3 +1,4 @@
+// codechi:test zut
 //! operator_help_lines: the spec's seven steps, in order, one line each.
 //! Unit test: the text is pure data.
 

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Squash-Of writes the Wuji key and its value can be read back unchanged.
 
 use super::{squash_of_pair, squash_of_value};

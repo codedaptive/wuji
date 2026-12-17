@@ -1,3 +1,4 @@
+// codechi:test rit
 //! An older squash published after a newer one replaced the squash ref. Zone `land` is squashed at A1 (S1, kept), then
 //! A2 joins on A1 and S2 is made at A2, replacing `refs/wuji/squash/land`. Zone `b` publishes and
 //! after_publish_settling(b, others=[land]) replays A1 and A2 onto b's origin, recording both, not only the squash

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! need under a held folders lock: the child binary waits on a real clock, up to WUJI_FOLDERS_WAIT_SECS.
 use crate::{json::check, need_fixture::Need, observe::before};
 use oplog::{KillPidProbe, LockName};

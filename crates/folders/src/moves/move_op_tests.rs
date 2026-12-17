@@ -1,3 +1,4 @@
+// codechi:test rit
 //! The move op's every field, from literals.
 
 use gitio::Oid;

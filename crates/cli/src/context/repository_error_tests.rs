@@ -1,3 +1,4 @@
+// codechi:test rit
 //! repository_error: git refusing with an exit code is NotARepository naming the directory; no code is Git.
 
 use std::path::{Path, PathBuf};

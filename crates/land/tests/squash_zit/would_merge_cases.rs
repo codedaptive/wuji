@@ -1,3 +1,4 @@
+// codechi:test zit
 //! would_merge_settling with no receipts says Yes when the squash merges into integration and No with the conflicted
 //! files; neither moves the integration branch.
 

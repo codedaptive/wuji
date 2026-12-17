@@ -1,3 +1,4 @@
+// codechi:test rit
 //! parse_record_json: the record's object with string, null, string-array and object values; everything else
 //! refused.
 

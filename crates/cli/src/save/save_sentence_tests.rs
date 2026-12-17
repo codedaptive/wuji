@@ -1,3 +1,4 @@
+// codechi:test zit
 //! save_sentence: one non-blank, one-line argument is the sentence; no word, two words, a blank or a multi-line one
 //! is refused with why. Each --path <p> or --path=<p>, anywhere and repeated, is a named path in order; one with no
 //! value, an empty value or a dashed one is save's usage error, exit 2.

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! config_refusal: usage (exit 2) "bad-config", the reason then that nothing changed, with fixing or removing the
 //! file as next.
 

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Tests of plan_install (SPEC-cli 07 items 1 and 6): the order of steps and items, the refusal order (placement,
 //! skills), no second name, the "not on PATH" item and the next step.
 

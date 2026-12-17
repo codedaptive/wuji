@@ -1,3 +1,4 @@
+// codechi:test rit
 //! find_pending_move on a "folder-keep" op: the last mover of the request ref, with the branch at its new tip and a
 //! move deleting attempt branch k from that tip, is the keep's pending move (cause Keep { attempt: k }, no tree). A
 //! keep that leaves the request ref where it was ends the search, an older op unread; a later save, a branch

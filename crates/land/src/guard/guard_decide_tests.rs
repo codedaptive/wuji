@@ -1,3 +1,4 @@
+// codechi:test rit
 //! guard_decide: every case as data. Guarded refs are refs/heads/main (origin) and refs/heads/integration on remote
 //! origin, whose push URLs are ORIGIN_SSH (the cases of push_url_cases also give ORIGIN_HTTPS); expected verdicts
 //! are literals from guard_decide's contract.

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! A live oplog holder refuses a folder move before its files or branch change.
 use super::move_support::{MoveFixture, ACTOR};
 use folders::{move_folder_with_receipts, FolderError};

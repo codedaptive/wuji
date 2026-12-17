@@ -1,3 +1,4 @@
+// codechi:test zit
 //! folder_part: each ZoneFolderOutcome and FolderRefusal mapped to the FOLDER_PARTS index it needs, or none.
 
 use std::path::PathBuf;

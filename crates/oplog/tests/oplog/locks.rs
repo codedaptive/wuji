@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::support::{exiting_child, Fixture};
 use oplog::{
     acquire_lock, decode_lock_record, host_name, release_lock, AcquiredLock,

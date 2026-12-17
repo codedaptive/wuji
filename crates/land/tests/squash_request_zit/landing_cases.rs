@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::fixture::*;
 use join::Receipts;
 use land::{after_hotfix_settling, after_publish_settling, read_landing_requests, squash_with_commit_hooks_settling,

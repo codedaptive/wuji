@@ -1,3 +1,4 @@
+// codechi:test rit
 //! need_error_report's Plan and NotAFolder arms: each is exit 3 "refused", owned by this request, with its own line
 //! and next step; a held op log lock is busy naming its holder. The Lock and fallback arms are pure and can also be
 //! covered by unit tests (need_error_report.rs names them).

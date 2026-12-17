@@ -1,3 +1,4 @@
+// codechi:test zit
 //! zone_merge_paths: a zone's paths, then each partner zone's in order, then the root files, each path once; the
 //! first of the zone and its partners not in the config named as the refusal.
 

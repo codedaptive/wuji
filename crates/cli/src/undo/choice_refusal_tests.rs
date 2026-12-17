@@ -1,3 +1,4 @@
+// codechi:test zit
 //! choice_refusal: a completed join of a paused zone is the zone-paused refusal (SPEC-cli 06); of an unpaused zone it
 //! stays the ZoneOwns refusal; a choice that moved no zone branch is undo_refusal's answer, paused or not.
 //! Unit tests: choice_refusal is pure.

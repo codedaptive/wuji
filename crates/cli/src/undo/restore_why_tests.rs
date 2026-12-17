@@ -1,3 +1,4 @@
+// codechi:test rit
 //! restore_why: each JoinRunError a restore of a paused join can give has its own why lines, built from its fields;
 //! the errors a restore never gives share one line; git failing gives git's own text. Unit tests: the Git case runs
 //! gitio's GitError Display, which is exported, pure and below cli.

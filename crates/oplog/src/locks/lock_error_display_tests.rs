@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Refusal texts: each test checks its variant names the holder (pid, host, key, since), path, zone or
 //! reason it carries, and the action it tells the reader to take; one test checks that a refusal names the takeover
 //! guards it removed.

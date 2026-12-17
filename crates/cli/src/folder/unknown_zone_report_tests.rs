@@ -1,3 +1,4 @@
+// codechi:test zit
 //! unknown_zone_report: a zone the config does not name is refused exit 3, its next init's --replace command with
 //! the zone added, the zone one word of it (compared as a POSIX shell prints it: fill_next_words with shell_word_for
 //! for POSIX).

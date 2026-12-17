@@ -1,3 +1,4 @@
+// codechi:test rit
 //! finished_move_part: no move is no line and two Null fields; a move is its line and its two tips as text, the
 //! line saying whether a rebase, an undo, an absorb or a folder keep put the branch where the folder now stands.
 

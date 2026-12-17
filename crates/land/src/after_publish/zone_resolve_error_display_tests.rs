@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Display for ZoneResolveError: each refusal the zone resolve makes itself as literal text, and the Git and Write
 //! arms with the nested gitio and guard texts they embed. The Join, Oplog, Files and Tree arms embed another crate's
 //! text and have no row here.

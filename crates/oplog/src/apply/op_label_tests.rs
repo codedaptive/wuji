@@ -1,3 +1,4 @@
+// codechi:test rit
 //! op_label: the label is named WUJI_OP and carries the op id given, unchanged.
 
 use gitio::OperationLabel;

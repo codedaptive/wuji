@@ -1,3 +1,4 @@
+// codechi:test rit
 //! shared_status_report: exit 0 "shared-hooks-folder" with install's lines 1, 2 and 4, then whether Wuji's hooks are
 //! in the shared folder, which also decides whether next goes on to delete them from it. Each next is compared as a
 //! POSIX shell prints it (fill_next_words with shell_word_for for POSIX).

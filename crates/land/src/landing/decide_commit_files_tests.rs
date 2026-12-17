@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decide_commit_files: every branch with literal ids: no state; the state at the tip; a pending commit at the tip
 //! (resolved: the next commit goes on top of it); a stale pending commit with integration at the tip (dropped); the
 //! state naming another commit (integration at origin, and elsewhere); the folder off the tip and unborn.

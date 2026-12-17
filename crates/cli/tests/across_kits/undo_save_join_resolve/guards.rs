@@ -1,3 +1,4 @@
+// codechi:test rit
 //! CLI undo shell setup/locked_act -> actual folder context, config and Oplog join lock.
 use super::fixture::*;
 use oplog::{KillPidProbe, LockName, LockRecord};

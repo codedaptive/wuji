@@ -1,3 +1,4 @@
+// codechi:test zit
 //! parse_guard_args: install with and without --chain, status alone, and each word it refuses.
 
 use super::parse_guard_args;

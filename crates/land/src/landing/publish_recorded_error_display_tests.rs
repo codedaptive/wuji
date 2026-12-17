@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Display for PublishRecordedError: Publish shows the PublishError's own text; PushNotRecorded says pushed or refused
 //! (SPEC-land 04's cli words) and names the open push intent.
 

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! log_report: "listed" with the restore step, or "empty" with the unfiltered log as next; exit 0 either way; one
 //! "records" field holding the encoded lines it is given, unchanged and in order. Unit tests: oplog's record types and
 //! gitio's Oid::parse are plain data; the encoded lines are literals. That run_log passes each listed op's own log

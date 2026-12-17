@@ -1,3 +1,4 @@
+// codechi:test rit
 //! saved_state_failure: an unborn HEAD in an attempt folder's next names its try branch; in a request folder it keeps
 //! snapshot_failure's next. Errors are built as data, as attempt_head_next_tests does.
 

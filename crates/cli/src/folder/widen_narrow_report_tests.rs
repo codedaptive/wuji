@@ -1,3 +1,4 @@
+// codechi:test rit
 //! widen_narrow_report: widen and narrow, each changed and not, with their outcome, lines, next and fields; the
 //! folder is one word of widen's next (compared as a POSIX shell prints it: fill_next_words with shell_word_for for
 //! POSIX).

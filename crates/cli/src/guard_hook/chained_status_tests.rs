@@ -1,3 +1,4 @@
+// codechi:test zit
 //! chained_status: an exit code is passed on; a signal or no code at all is a failure naming the hook's path.
 
 use std::os::unix::process::ExitStatusExt;

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Decoding lock record text: a literal, the round trip over many records, and malformed text refused.
 
 use super::{decode_lock_record, encode_lock_record, LockError, LockRecord};

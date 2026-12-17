@@ -1,3 +1,4 @@
+// codechi:test zit
 use crate::{EntryKind, GitError, TreeEntryError};
 use std::path::PathBuf;
 

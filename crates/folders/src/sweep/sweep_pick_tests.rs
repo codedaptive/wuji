@@ -1,3 +1,4 @@
+// codechi:test rit
 //! sweep_pick: a joined branch comes with its snapshot ref, or alone when it has none; closed snapshot refs, then
 //! joined branches, then accepted extras, in that order; a duplicate refname is dropped; a refused extra is
 //! ExtraRefRefused with nothing picked; a skipped extra is absent. With replay-record refs: one of a

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! exit_code_help_lines: an empty line, the heading, the six codes 0 to 5 with their words (CLI-SPEC §4: codes 3 and
 //! up listed in --help), then the lines on which code wins.
 //! Unit test: the block is pure data.

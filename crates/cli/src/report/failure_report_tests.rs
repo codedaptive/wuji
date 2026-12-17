@@ -1,3 +1,4 @@
+// codechi:test zit
 //! failure_report: exit 5, what failed as its one line, and a repeat as next.
 
 use super::{failure_report, ExitCode, Report};

@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::support::{script, Fixture, FormatterConfig};
 use oplog::{KillPidProbe, PidProbe};
 use std::{fs::{self, OpenOptions}, io::Write, path::{Path, PathBuf}, process::Command, sync::mpsc, thread, time::Duration};

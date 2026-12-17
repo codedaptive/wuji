@@ -1,3 +1,4 @@
+// codechi:test zit
 //! parse_after_publish_args: the published zone and each --move (--moves alone after a hotfix), and each word it
 //! refuses, the first failure in the contract's order winning: `--` first, then the words left to right, then no zone
 //! at all, then each zone in order.

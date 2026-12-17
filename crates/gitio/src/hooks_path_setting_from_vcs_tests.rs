@@ -1,3 +1,4 @@
+// codechi:test zit
 use ccvcslib::{ConfigSetting, VcsError, VcsFailure};
 use std::path::PathBuf;
 

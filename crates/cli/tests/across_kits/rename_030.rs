@@ -1,3 +1,4 @@
+// codechi:test rit
 //! SPEC-oplog, "The rename's move": cli::main_entry/run_join -> join::join_on_base_with_settling,
 //! folders::read_recorded_base/move_folder_with_receipts and snapshot saving; then
 //! land::squash_with_commit_hooks_settling,

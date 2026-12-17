@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decide_resolve: each rule in order, the precedence between them, Finish and Rebase carrying the state's saved
 //! folder tree (None and Some), and that the markers are read only at the marker check: every step before it gets a
 //! marker read that panics if called.

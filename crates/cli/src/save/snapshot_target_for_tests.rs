@@ -1,3 +1,4 @@
+// codechi:test rit
 //! snapshot_target_for: a request folder saves to the request's ref, attempt folder k to attempt k's, and a
 //! record with no request gives no target.
 

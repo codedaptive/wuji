@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Joins close_intent -> read_marked_log -> close_intent_record (open_intents_in, close_record) on a log
 //! seeded with encode_marked_record lines: Done and Failed close the open intent with the op_id, keeping its
 //! values and mark, and append that record; an op_id with no open intent is NotOpen and appends nothing.

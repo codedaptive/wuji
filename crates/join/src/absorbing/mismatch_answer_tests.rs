@@ -1,3 +1,4 @@
+// codechi:test rit
 //! mismatch_answer: each row the expected tree, the rewritten tip's tree, the differing paths and the answer, from
 //! SPEC-join WO-join-10's "The check": equal trees pass, differing trees answer Mismatch {paths}.
 

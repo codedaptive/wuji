@@ -1,3 +1,4 @@
+// codechi:test rit
 //! guard_fields: the six fields in order, each hook state's word, and nulls without a guard.json.
 
 use std::path::PathBuf;

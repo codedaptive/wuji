@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Continued mapped replay against real commits in isolated repositories.
 use gitio::{Git, Oid, Person};
 use join::{replay_mapped_continued_settling, JoinError, MappedCommit, Receipts, ReplayResult};

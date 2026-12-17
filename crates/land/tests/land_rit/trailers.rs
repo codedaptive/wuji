@@ -1,3 +1,4 @@
+// codechi:test rit
 //! The private trailer-pairs helper is reached only through public squash_with_commit_hooks_settling (no receipts); no
 //! production source inclusion/exposure.
 use crate::support::{Fixture, CHANGE_ID};

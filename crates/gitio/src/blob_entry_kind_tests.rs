@@ -1,3 +1,4 @@
+// codechi:test zit
 use ccvcslib::RevisionEntryKind;
 
 use crate::blob_entry_kind::blob_entry_kind;

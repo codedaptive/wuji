@@ -1,3 +1,4 @@
+// codechi:test zit
 //! repeat_command: the same zones, published first (none after a hotfix) and each --move in order, with --actor
 //! <name>. A zone that needs quoting is compared as a POSIX shell prints it (fill_next_words with shell_word_for for
 //! POSIX).

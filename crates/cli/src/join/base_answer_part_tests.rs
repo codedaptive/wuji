@@ -1,3 +1,4 @@
+// codechi:test rit
 //! base_answer_part: each answer of a join on a recorded base as its exact lines, fields, exit, outcome and next;
 //! a rebase with no partners left is the plain rebase's; a conflicting new merge and files-written give none.
 

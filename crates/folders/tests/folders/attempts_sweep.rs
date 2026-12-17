@@ -1,3 +1,4 @@
+// codechi:test rit
 //! sweep_refs against attempts' trysnap refs in a throwaway repository: the cases src/sweep/sweep_refs.rs's header
 //! names for them. A request is closed when its request branch and every attempt branch are gone.
 use super::attempt_support::{trysnap_ref, Attempts, REQ_REF};

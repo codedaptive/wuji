@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Actual CLI undo/resolve/status/log/save/join -> real Join, Oplog, Snapshot, Gitio and Folders.
 //! Each parent owns World's disposable store/worktrees/remote. Expected state is captured BEFORE final resolve;
 //! expected folder_tree is built by raw Git from literal resolved contents, not Join's composition code.

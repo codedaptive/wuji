@@ -1,3 +1,4 @@
+// codechi:test zut
 use super::refusal_ok;
 
 const REFUSED: &str = "only Wuji moves refs/heads/main\n\

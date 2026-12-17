@@ -1,3 +1,4 @@
+// codechi:test zut
 //! attempt_next: absorb is run again in the request's folder (as built); join and resolve going on with a join there
 //! (SPEC-cli 05 folder refresh, the attempt folder's next) are proved by attempt_refusal_tests.
 

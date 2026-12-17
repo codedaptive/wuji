@@ -1,3 +1,4 @@
+// codechi:test rit
 //! The squash source is not read when the zone holds its record. Zone `land` is squashed at A1 and the squash kept;
 //! after_publish_settling(b, others=[land]) replays A1 onto b's origin as A1' and records A1 = A1' (fixture replayed).
 //! The kept squash lands as a merge and publishes; after_publish_settling(land), run in a child whose git logs every

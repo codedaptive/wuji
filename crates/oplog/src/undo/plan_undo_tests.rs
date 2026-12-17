@@ -1,3 +1,4 @@
+// codechi:test rit
 //! plan_undo: an update, a create and a delete reversed; a move that changes nothing left out; a ref moved
 //! since refused as MovedSince, naming the latest later mover or none.
 

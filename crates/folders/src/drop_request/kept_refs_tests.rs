@@ -1,3 +1,4 @@
+// codechi:test rit
 //! kept_refs: which refs a drop keeps, by joined, present, saved and whether a gone folder's snapshot differs from the
 //! tip, from literals (SPEC-folders WO-folders-5 "Drop").
 

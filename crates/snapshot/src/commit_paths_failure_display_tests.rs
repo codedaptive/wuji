@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::{CommitPathsError, CommitPathsFailure};
 use gitio::HookedCommitRefusal;
 use std::path::PathBuf;

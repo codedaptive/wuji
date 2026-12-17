@@ -1,3 +1,4 @@
+// codechi:test zut
 //! find_verb: the exact name finds its entry; any other word is None.
 
 use super::find_verb;

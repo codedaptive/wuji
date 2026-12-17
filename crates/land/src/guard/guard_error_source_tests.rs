@@ -1,3 +1,4 @@
+// codechi:test rit
 //! source(): the inner GitError for Git, the inner io::Error for Io, None for each refusal.
 
 use std::error::Error;

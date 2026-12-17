@@ -1,3 +1,4 @@
+// codechi:test rit
 //! attempt_refs_left_text: the moved ref and where it is, branches kept, the removed folders or none, the next step.
 
 use std::path::PathBuf;

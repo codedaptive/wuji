@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::fixture::{done, observe, ours, World};
 use crate::support::{raw, ZONE};
 use gitio::Oid;

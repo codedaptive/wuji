@@ -1,3 +1,4 @@
+// codechi:test rit
 use gitio::{GitError, Oid};
 use join::JoinError;
 

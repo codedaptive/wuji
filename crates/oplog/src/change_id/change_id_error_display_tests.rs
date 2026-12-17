@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Refusal texts: Malformed names the text and the reason; Random names the system's random source and the cause.
 
 use std::io::ErrorKind;

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! evidence_names_text: no names, plain names, one name with alternatives and a mix, each row reported on its own;
 //! the expected text is written out from land::evidence_items_text's contract (SPEC-land 10 "In text").
 

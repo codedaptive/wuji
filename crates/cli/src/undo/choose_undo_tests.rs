@@ -1,3 +1,4 @@
+// codechi:test rit
 //! choose_undo over histories given as data: the last done op of the folder's actor, kind not "snapshot", that moved
 //! any of the folder's own refs or the zone branch, and what undo does with it. A join-rebase
 //! recording the paused join (a resolve step) restores it, and an undo of one is already undone with that

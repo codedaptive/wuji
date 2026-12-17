@@ -1,3 +1,4 @@
+// codechi:test rit
 //! partners_to_join: the `--with` names when given, else the record's partners with their requests.
 //! Unit tests: pure on data.
 

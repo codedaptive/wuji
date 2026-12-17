@@ -1,3 +1,4 @@
+// codechi:test rit
 //! land_error_report: every LandError variant in the cli's own words, none of land's, gitio's or oplog's Display
 //! texts; an op log git failure names git's args, exit code and first stderr line. A held op log lock is busy naming
 //! its holder; on land it says the landing state may already be written and integration did not move.

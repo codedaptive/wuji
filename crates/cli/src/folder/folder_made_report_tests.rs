@@ -1,3 +1,4 @@
+// codechi:test rit
 //! folder_made_report: a zone and a request folder made, each with its lines, fields and next; the zone is a word of
 //! the next (compared as a POSIX shell prints it: fill_next_words with shell_word_for for POSIX).
 

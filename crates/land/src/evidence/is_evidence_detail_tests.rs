@@ -1,3 +1,4 @@
+// codechi:test zut
 //! is_evidence_detail: details in and out of the rule (no `\n` and no `\r` anywhere), each row reported on its own.
 
 use super::is_evidence_detail;

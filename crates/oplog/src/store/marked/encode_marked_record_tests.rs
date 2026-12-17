@@ -1,3 +1,4 @@
+// codechi:test rit
 //! encode_marked_record: a line with values and a mark has the mark after the values, and every encoded record,
 //! with or without values and mark, escapes, every phase and result (stale included) and an `at` of u64::MAX
 //! included, is one line that reads back equal through decode_marked_log (pure, like the encoder). The '\n'-ended bytes an append writes are proved through the log file by

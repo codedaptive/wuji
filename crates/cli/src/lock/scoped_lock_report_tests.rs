@@ -1,3 +1,4 @@
+// codechi:test rit
 //! scoped_lock_report: a held or contended lock is lock_report's busy report with "; nothing ran" scoped to the
 //! caller's words and the holder fields kept; a line without that ending (an unknown host's failure) is unchanged.
 //! Unit tests: lock::lock_report and report::failure_report are pure and used directly.

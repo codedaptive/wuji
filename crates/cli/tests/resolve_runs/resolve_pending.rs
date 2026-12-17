@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Binary status/join -> real Oplog plain/valued compatibility, Git refs and Folders movement.
 use crate::support::*;
 

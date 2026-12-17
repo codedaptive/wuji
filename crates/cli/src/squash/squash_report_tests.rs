@@ -1,3 +1,4 @@
+// codechi:test rit
 //! squash_report: Made, Same, Nothing and Conflicted, each with its exit, outcome, lines, next and fields.
 
 use std::path::PathBuf;

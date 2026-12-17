@@ -1,3 +1,4 @@
+// codechi:test rit
 use std::{fs, process::{Command, Output}};
 use super::set_aside_support::{git, Fixture};
 use crate::json;

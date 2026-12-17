@@ -1,3 +1,4 @@
+// codechi:test rit
 //! disk_report: per folder, a line with its files and build bytes then a line with what it holds; the object store
 //! counted once, the ref counts by namespace and what a plain ccwuji sweep frees, in the cli's words (never folders'
 //! reason text); the holds field last; a folder whose joined answer is unknown is reported among the answered ones,

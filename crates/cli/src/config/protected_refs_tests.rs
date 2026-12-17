@@ -1,3 +1,4 @@
+// codechi:test rit
 //! protected_refs: only the origin branch, by the config's origin_branch.
 
 use std::collections::BTreeMap;

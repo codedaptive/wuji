@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Actual killed-move and unmerged-index status boundaries (positive cases).
 //! The staged-after-finished case is not covered here.
 use crate::{observe::*, support::*};

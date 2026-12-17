@@ -1,3 +1,4 @@
+// codechi:test rit
 //! The validation group: land's tests that wait on a real clock, here bisect with a probe that runs out its time limit.
 //! Unix only: the probe runs check.sh through /bin/sh, which Windows lacks.
 #![cfg(unix)]

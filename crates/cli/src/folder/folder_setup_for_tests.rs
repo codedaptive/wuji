@@ -1,3 +1,4 @@
+// codechi:test rit
 //! folder_setup_for: the repository, path, floor, sweep figure and actor every make call of ccwuji folder gets.
 
 use std::collections::BTreeMap;

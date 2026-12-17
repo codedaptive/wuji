@@ -1,3 +1,4 @@
+// codechi:test rit
 //! with_chain: the chain's fields always, its lines with a chain, and the next to install the unrun hooks on a Done
 //! report only. Each next is compared as a POSIX shell prints it (fill_next_words with shell_word_for for POSIX): a
 //! chain with a space is one quoted word there, raw on the lines and in the field.

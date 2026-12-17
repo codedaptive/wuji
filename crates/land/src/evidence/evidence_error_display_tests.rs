@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Display for EvidenceError's own refusals (BadName, BadDetail), each as literal text naming what was refused and
 //! saying nothing was recorded. The Git and Oplog arms embed another error's text and have no case here.
 

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! source(): the wrapped error for Git and Write; none for Unencodable, the refusal pause_zone_replay makes itself.
 
 use super::ZonePauseError;

@@ -1,3 +1,4 @@
+// codechi:test rit
 use join::PartnerName;
 
 use super::partner_names;

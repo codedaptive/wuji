@@ -1,3 +1,4 @@
+// codechi:test rit
 //! resolution_refusal_report: NotConflicted and OutsideConflicts (one path and two), each with its exit, outcome,
 //! lines, owner, next and fields.
 

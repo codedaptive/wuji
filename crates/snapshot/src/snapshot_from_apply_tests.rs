@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::snapshot_from_apply::snapshot_from_apply;
 use crate::{FormatterResult, FormatterRun, RefusedFile, SnapshotError, SnapshotOutcome};
 use std::ffi::OsString;

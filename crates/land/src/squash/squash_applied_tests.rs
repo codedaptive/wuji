@@ -1,3 +1,4 @@
+// codechi:test rit
 //! squash_applied: Done as success; Repeated, Failed and an apply error each refused with what they carry.
 
 use super::{squash_applied, SquashError};

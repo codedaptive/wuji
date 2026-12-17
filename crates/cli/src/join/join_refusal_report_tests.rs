@@ -1,3 +1,4 @@
+// codechi:test rit
 //! join_refusal_report: each refusal the caller can act on is exit 3 with its owner and next step; a held op log lock
 //! is busy (exit 4) naming its holder; the rest are failures. The expected lines are join's own refusal texts; the
 //! Protected line wraps oplog's text, pinned by prefix.

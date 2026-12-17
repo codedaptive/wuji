@@ -1,3 +1,4 @@
+// codechi:test rit
 //! sweep_refs joins real branch containment/worktree discovery, oplog and maintenance. Each sweep runs in a test
 //! child (the `*_shimmed_child` tests) with instrument's git shim first on its PATH; the parent checks the state after.
 //! A differing snapshot, readable or non-UTF-8, is held; a snapshot tree git cannot read is held with gitio's error.

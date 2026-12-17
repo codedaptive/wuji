@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::{guard_fixture::Guard, json::check, support::write_fixture_rule};
 
 fn pack_preserves_refs(g: &Guard, refs: &[&str]) {

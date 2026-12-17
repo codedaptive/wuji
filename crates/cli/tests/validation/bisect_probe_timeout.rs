@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::bisect_fixture::{Harness, run};
 use crate::support::script;
 use std::{fs, process::Command};

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! refused_paths_report: every refused path is one line with its why, in order, then "nothing changed"; exit 3,
 //! this request's to fix, with refused_paths [{path, why}] and the commit.
 

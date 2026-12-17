@@ -1,3 +1,4 @@
+// codechi:test rit
 //! CLI undo/finish_pending_move/read_stalled_move/run_save/run_join -> real Join rebase, Oplog reverse and folder moves.
 use super::fixture::*;
 use crate::support::{raw, REQUEST, SNAP, ZONE};

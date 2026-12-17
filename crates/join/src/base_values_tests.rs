@@ -1,3 +1,4 @@
+// codechi:test rit
 //! base_values: the two pairs, base_before then base_after, each holding its base's text written out by hand.
 
 use crate::base_values::base_values;

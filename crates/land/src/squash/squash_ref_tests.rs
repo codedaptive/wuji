@@ -1,3 +1,4 @@
+// codechi:test zut
 //! squash_ref: the zone's name under refs/wuji/squash/.
 
 use super::squash_ref;

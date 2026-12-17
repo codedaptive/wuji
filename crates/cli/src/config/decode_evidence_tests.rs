@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decode_evidence: absent is no rule, else land and publish lists and an optional hotfix list; every refusal names
 //! evidence.
 

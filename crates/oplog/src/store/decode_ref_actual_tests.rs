@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decode_ref_actual: an id or null actual, and each refusal naming what is wrong.
 
 use gitio::Oid;

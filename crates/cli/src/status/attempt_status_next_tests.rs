@@ -1,3 +1,4 @@
+// codechi:test rit
 //! attempt_status_next: unsaved gives ccwuji save, saved with no work yet gives "make your change, then ccwuji save"
 //! and other saved work waits for the harness, whatever else holds; no answer is join or resolve.
 

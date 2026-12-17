@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ChainError texts: each variant's line, with gitio's text for the Git one.
 
 use std::path::PathBuf;

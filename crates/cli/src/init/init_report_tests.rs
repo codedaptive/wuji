@@ -1,3 +1,4 @@
+// codechi:test rit
 //! init_report: written, replaced and already-done are exit 0 with the folder step as next; refused is exit 3
 //! naming the keys and owned by the existing config; every arm carries config_path. Without an evidence rule the
 //! three done arms add the no-rule line and name the --require flags as next; refused is the same either way. A

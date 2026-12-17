@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Publish-repeat RITs: actual public Land publish killed around its real push -> Oplog recovery -> public repeat.
 //! Parent fixtures own all repos; independently read remote refs, exact marked records and the kill shim's push
 //! count decide.

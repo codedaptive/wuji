@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decode_ref_move: the three keys, old null or an id, each refusal naming what is wrong.
 
 use gitio::Oid;

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! version_asked: `--version` alone or with one `--json`, in either order; anything else is not a version request.
 //! Unit tests: version_asked is pure.
 

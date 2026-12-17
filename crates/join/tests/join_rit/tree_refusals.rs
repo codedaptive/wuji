@@ -1,3 +1,4 @@
+// codechi:test zit
 use super::support::Fixture;
 use join::{JoinAnswer, JoinRunError};
 use std::path::PathBuf;

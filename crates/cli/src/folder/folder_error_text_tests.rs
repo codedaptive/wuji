@@ -1,3 +1,4 @@
+// codechi:test rit
 //! folder_error_text: folder_error_why_for's lines joined with "; " (NotSaved without folders' "next step",
 //! ZoneFolder's two lines, NotAFolder worded for the own folder or a path in the way), and folders' Display for
 //! DiskProbe, which folder_error_why gives no line.

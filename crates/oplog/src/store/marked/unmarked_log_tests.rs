@@ -1,3 +1,4 @@
+// codechi:test zit
 //! unmarked_log: marks dropped, records and values kept in order, torn lines kept.
 
 use crate::store::{OpPhase, OpRecord, ValuedLog, ValuedRecord};

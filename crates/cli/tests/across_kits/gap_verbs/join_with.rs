@@ -1,3 +1,4 @@
+// codechi:test rit
 //! SPEC-cli 03: run_join(--with) -> Join partner-side/remerge/replay -> Folders record/move and Snapshot save.
 use super::fixture::GapFixture;
 use crate::support::{write, REQUEST, ZONE};

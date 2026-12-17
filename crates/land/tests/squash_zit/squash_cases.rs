@@ -1,3 +1,4 @@
+// codechi:test rit
 //! A squash keeps origin's newer change and adds only the zone's; a conflict lists the files and
 //! moves nothing; a zone at origin has nothing to squash.
 

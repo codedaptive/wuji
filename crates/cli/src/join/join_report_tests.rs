@@ -1,3 +1,4 @@
+// codechi:test rit
 //! join_report: each join answer as its exact report, after the save's lines and fields.
 //! Unit tests: join/save_part is pure and used directly.
 

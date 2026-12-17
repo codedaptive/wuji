@@ -1,3 +1,4 @@
+// codechi:test zut
 //! tokens_of: characters / 4, rounded half up.
 
 use super::tokens_of;

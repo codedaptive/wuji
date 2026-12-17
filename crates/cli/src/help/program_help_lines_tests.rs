@@ -1,3 +1,4 @@
+// codechi:test rit
 //! program_help_lines: the usage line, the four groups' headings in order, one row per term padded to the longest
 //! term, the fourteen lines about exit codes, the nine lines about tokens saved, then the four lines of the
 //! MOOT-aware mode's paragraph.

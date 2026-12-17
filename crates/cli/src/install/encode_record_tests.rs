@@ -1,3 +1,4 @@
+// codechi:test zit
 //! encode_record: the one-line JSON form of install's record, hand-written; a path that is not UTF-8 is Err.
 
 use std::path::PathBuf;

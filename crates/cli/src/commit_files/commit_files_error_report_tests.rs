@@ -1,3 +1,4 @@
+// codechi:test rit
 //! commit_files_error_report: NotLanding, NotLanded and FolderOffTip refused in the cli's own words, owned by
 //! integration; Paths through commit_paths_error_report; a busy op log lock busy with the commit written and pending;
 //! every other Land through land_error_report, under commit-files. Each next is compared as a POSIX shell prints it

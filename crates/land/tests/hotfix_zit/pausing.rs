@@ -1,3 +1,4 @@
+// codechi:test rit
 //! A hotfix replay pauses only the conflicting zone.
 
 use crate::fixture::{hotfix_rule, record, refs, Fixture, ACTOR};

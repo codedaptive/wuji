@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Resolved land and publish through the CLI in disposable repositories.
 use super::fixture::{Landing, NO_EVIDENCE};
 use crate::{json::{check, Value}, support::raw};

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! An attempt folder's unborn HEAD through the ccwuji binary: status refuses it with the try branch as next, need is
 //! refused as an attempt folder before HEAD is read, disk lists its joined answer as unknown with no next of its own for that folder;
 //! each run as a child in a throwaway repository with a real Git worktree.

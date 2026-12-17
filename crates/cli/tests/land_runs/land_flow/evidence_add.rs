@@ -1,3 +1,4 @@
+// codechi:test rit
 //! `ccwuji evidence add` (SPEC-cli 06, SPEC-land 10 "An evidence record") through the binary: a record written once
 //! at refs/wuji/evidence/<commit>/<name>, the same again already recorded, another detail refused, bad words refused
 //! with nothing written even under a held land lock, a change ID resolved to its squash's commit, and a file attached

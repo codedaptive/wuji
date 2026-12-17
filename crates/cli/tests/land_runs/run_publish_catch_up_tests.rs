@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Publish refuses a behind or diverged remote without moving the landing; catch-up publishes only the behind case.
 use std::{fs, path::PathBuf};
 

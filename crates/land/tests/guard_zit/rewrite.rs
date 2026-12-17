@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Rewrite exactly the old hooks, leaving all other bytes alone.
 
 use super::fixture::{Fixture, NEW, OLD, USER};

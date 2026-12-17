@@ -1,3 +1,4 @@
+// codechi:test rit
 //! partner_moved: the partners whose side is gone or no longer the recorded tip, in record order.
 
 use folders::RequestPartner;

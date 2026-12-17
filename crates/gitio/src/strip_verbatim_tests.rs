@@ -1,3 +1,4 @@
+// codechi:test zut
 use crate::strip_verbatim::strip_verbatim;
 
 #[test]

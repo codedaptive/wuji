@@ -1,3 +1,4 @@
+// codechi:test rit
 //! first_evidence_gap: no gaps, one commit's gaps, and gaps of two commits (the first commit's names only).
 
 use super::first_evidence_gap;

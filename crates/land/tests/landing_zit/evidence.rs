@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Landing through land_batch_checked_settling (no receipts) under an evidence rule: a squash without `approval` is
 //! refused with nothing written (integration unmoved, no landing state, the op log unchanged), and lands once
 //! `approval` is recorded for it; with no rule the answer is NoRule with nothing written, and a rule with both lists

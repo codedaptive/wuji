@@ -1,3 +1,4 @@
+// codechi:test rit
 //! evidence_error_report: the refusals record_evidence makes before git as exit 3, its git failure as exit 5, a held
 //! op log lock as busy naming its holder.
 

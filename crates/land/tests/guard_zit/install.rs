@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Installation upgrades old hooks but refuses a foreign hook before writing.
 
 use super::fixture::{refs, Fixture, NEW, OLD, USER};

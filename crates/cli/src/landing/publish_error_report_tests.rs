@@ -1,3 +1,4 @@
+// codechi:test rit
 //! publish_error_report: every PublishError variant in the cli's own words, as "publish", and each PushRefusal's
 //! reason; a git failure inside the op log names git's args, exit code and first stderr line; a held op log lock is
 //! busy naming its holder, and that an earlier step of this publish may already have run, whether bare or inside a

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! remove_set_aside of a request folder against its attempts in a throwaway repository: the AttemptsRemain cases
 //! src/remove/attempts_refusal.rs's header names, an orphan attempt folder left (remove_set_aside refuses until
 //! remake_orphans and keep_set_aside or drop_attempts_set_aside clear it; attempts_keep.rs and attempts_drop.rs cover

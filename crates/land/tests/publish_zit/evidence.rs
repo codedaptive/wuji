@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Publishing through publish_with_push_judged_recorded (push on, no catch-up) under the rule {land: [approval], publish:
 //! [ccjin-proven]}: refused when the batch tip lacks `ccjin-proven`, and when a member's squash lacks `approval`, with
 //! nothing pushed, nothing moved and no push intent opened; published with both, the bare remote then holding both

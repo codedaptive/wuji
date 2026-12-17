@@ -1,3 +1,4 @@
+// codechi:test zit
 //! parse_json: the values a record holds, booleans included, the forms it refuses, and EndOfInput for text cut short.
 
 use super::{parse_json, JsonError, JsonValue};

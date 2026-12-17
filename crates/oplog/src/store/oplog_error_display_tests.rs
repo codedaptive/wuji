@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Refusal texts: each variant says what to do (a Protected delete, an EvidenceRecord refusal and a StepRefused
 //! do not) and names its line, path, op, refs or lock holder where it has one.
 

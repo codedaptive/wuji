@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Git::version through a PATH shim in a fresh process and through the installed git.
 
 use crate::support::{raw_opts, GitRepo};

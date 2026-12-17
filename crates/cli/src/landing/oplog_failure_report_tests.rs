@@ -1,3 +1,4 @@
+// codechi:test rit
 //! oplog_failure_report: a git failure in the op log names git's args, exit code and first stderr line; a held op
 //! log lock is busy naming its holder; a protected ref is protected_refusal's refusal (one move proves the
 //! routing; protected_refusal_tests has every form); any other op log error is one line.

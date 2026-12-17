@@ -1,3 +1,4 @@
+// codechi:test rit
 //! `ccwuji guard install` joins CLI PATH/marker reads with Land's real guard installation,
 //! Gitio and Oplog locks. Each Fixture owns/removes its repository and candidates. Only child PATH changes.
 //! The lookup cases need symlinks or exec bits, which Windows lacks, so they are Unix-only; the empty-PATH,

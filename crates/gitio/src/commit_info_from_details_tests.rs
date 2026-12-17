@@ -1,3 +1,4 @@
+// codechi:test zit
 use ccvcslib::{CommitDetails, Person as VcsPerson, Revision};
 
 use crate::commit_info_from_details::commit_info_from_details;

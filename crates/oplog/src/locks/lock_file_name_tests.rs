@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Lock file names, and the zone names refused.
 
 use super::{lock_file_name, LockError, LockName};

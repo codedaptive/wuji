@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Resolving paused zone replays in real linked worktrees.
 
 use crate::fixture::{deleted, done_moves, land_and_publish, made, record_ref, refs, replayed_chain, zone, Fixture, ACTOR, A2_FILES, B_FILES, C_FILES, PUBLISHED, PUBLISHED_FILES};

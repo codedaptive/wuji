@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decide_with_intent with land::guard_decide_with_packs itself (pure: no repository). Guarded refs are
 //! refs/heads/main (origin) and refs/heads/integration on remote origin, whose push URL is ORIGIN_URL; expected
 //! verdicts and call counts are literals from the contracts of decide_with_intent and SPEC-land 06, 10 and 11.

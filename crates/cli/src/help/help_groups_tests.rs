@@ -1,3 +1,4 @@
+// codechi:test zit
 //! HELP_GROUPS: four groups in the spec's order and headings, every verb of the table, help operator and --version
 //! once each, and rows in the spec's words.
 //! Unit test: the groups and the verb table are pure data.

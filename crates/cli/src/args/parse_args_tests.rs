@@ -1,3 +1,4 @@
+// codechi:test zit
 //! parse_args: globals anywhere before `--`, the verb as the verb table's entry, the rest in order, and each usage
 //! error.
 //! Unit test: args/find_verb and the verb table are pure and used directly.

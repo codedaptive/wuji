@@ -1,3 +1,4 @@
+// codechi:test zut
 //! default_commit_message: "commit-files: " and the paths joined by ", ".
 
 use std::path::PathBuf;

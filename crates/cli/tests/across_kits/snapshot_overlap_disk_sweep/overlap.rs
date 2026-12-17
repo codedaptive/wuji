@@ -1,3 +1,4 @@
+// codechi:test rit
 //! CLI run_overlap/read_named_zones -> real folder records, Snapshot tips, Join fork points and overlap paths.
 use super::fixture::*;
 use crate::{json::check, support::{oid, raw, stdin, write, CHILD_ENV, REQUEST, SNAP, ZONE}};

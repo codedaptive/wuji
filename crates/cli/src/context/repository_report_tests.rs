@@ -1,3 +1,4 @@
+// codechi:test rit
 //! repository_report: outside a repository a harness verb is a usage error "not-a-repository", naming the
 //! directory; git failing is a failure.
 

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! attempts_remaining: a request's try branches, then its attempt folders whose branch is not among them; refs and
 //! branches whose tail is not a canonical attempt number, other requests, zones, req/ branches and detached
 //! worktrees not counted.

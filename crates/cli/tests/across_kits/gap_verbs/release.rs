@@ -1,3 +1,4 @@
+// codechi:test rit
 //! SPEC-cli 05: folder release joins Snapshot save, Join release_partners, Oplog base values and Folders move.
 use super::fixture::GapFixture;
 use crate::support::{write, REQUEST, ZONE};

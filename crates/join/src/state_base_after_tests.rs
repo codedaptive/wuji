@@ -1,3 +1,4 @@
+// codechi:test rit
 //! state_base_after: a state with a base answers that base, partners kept; one without answers its onto with no
 //! partners.
 

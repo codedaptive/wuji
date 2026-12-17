@@ -1,3 +1,4 @@
+// codechi:test rit
 //! left_partners: the recorded partners' zones only when the resolve's base has no partners.
 
 use ::join::{Partner, RequestBase};

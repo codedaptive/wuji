@@ -1,3 +1,4 @@
+// codechi:test zit
 //! guard_removal_ops: one takeover-guard-removal op per removed guard, from a won lock or a refusal; none otherwise.
 
 use std::path::{Path, PathBuf};

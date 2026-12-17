@@ -1,3 +1,4 @@
+// codechi:test rit
 //! range_diff_answer: a failed patch-ID read is the error, the reviewed commit's before the new one's; with both
 //! reads Ok the text passes through and same_patch is true only for two equal IDs, never for an empty change.
 

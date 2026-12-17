@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Public with_lock and with_lock_waiting join real PID probes, lock files, oplog durability and work; each takeover
 //! guard the acquire removed, on success or refusal, is logged as an op when possible. If logging is refused,
 //! the named lock's refusal names its removed guards followed by any removed during the refused oplog take.

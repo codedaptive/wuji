@@ -1,3 +1,4 @@
+// codechi:test rit
 //! `ccwuji guard install`: a fresh repository gets guard.json and both hooks, executable, each the guard's one-line
 //! script; a repeat says already-installed and changes no byte; a foreign pre-push is refused (exit 3) with nothing
 //! written; no --actor, no sub-verb and an unknown sub-verb are usage errors (exit 2) with guard's usage line as next;

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! A zone ref restored behind its replay record. Zone `land` is squashed at A1 and the squash kept;
 //! after_publish_settling(b, others=[land]) replays A1 onto b's origin as A1' and records A1 = A1' (fixture replayed).
 //! Zone `land` is then set back to A1, the state an oplog restore of that one ref leaves: the record still names A1'.

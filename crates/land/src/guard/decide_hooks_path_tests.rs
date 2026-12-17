@@ -1,3 +1,4 @@
+// codechi:test zit
 //! decide_hooks_path: applies the host's rule. `/abs/hooks` passes and `hooks` is refused on every host; `\abs\hooks`
 //! passes on Windows and is refused naming it elsewhere.
 

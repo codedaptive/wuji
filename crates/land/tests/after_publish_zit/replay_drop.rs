@@ -1,3 +1,4 @@
+// codechi:test rit
 //! A zone whose replay drops a commit that becomes empty still moves, and records the dropped commit as the commit it
 //! collapsed into. Zone `land` holds A1 (d.txt added) then A2 (PUBLISHED_FILES' changes), and its squash, source A2, is
 //! kept; zone `b` adds the same d.txt with b.txt, so on b's origin A1 replays to nothing and is dropped.

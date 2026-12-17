@@ -1,3 +1,4 @@
+// codechi:test rit
 //! request_run_for: a request folder gives its ref, its zone's join lock, the snapshot target and the derived op key;
 //! an attempt folder is the attempt-folder refusal for join and for resolve; an argument is resolve's usage and
 //! passes for join, whose words run_join reads.

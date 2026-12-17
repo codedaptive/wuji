@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Publish without a remote: fresh landing, cleanup after interruption, and a moved local origin; push-on outcomes.
 
 use crate::fixture::{refs, Fixture, ACTOR, OTHER_FILES, SQUASH_REF};

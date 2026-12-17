@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Public land::after_publish_settling (no receipts) -> oplog::{undo, restore}.
 //! A kept squash consumes the replay record an earlier publish wrote; undo restores both of its op's refs,
 //! and restore to the earlier replay op recreates the record and zone tip. Local and remote origin stay published.

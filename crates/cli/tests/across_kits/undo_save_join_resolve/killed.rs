@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Actual CLI SIGKILL after the undo/rebase Done record and before its index/folder step, then plain repeat/save.
 //! The Git boundary and durable records/files decide the result, never elapsed time or a fabricated kit answer.
 use super::fixture::*;

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! rereview_queries: one git diff from the reviewed commit to the new one, over the whole tree.
 
 use gitio::{BaselineQuery, Oid};

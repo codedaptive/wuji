@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Joins the valued op log line's encoder with the log file: append_valued_record -> append_marked_record
 //! -> log_line -> encode_marked_record writes the exact bytes into a throwaway repository's op log after an
 //! empty file, a '\n'-ended file and a torn tail, with and without values.

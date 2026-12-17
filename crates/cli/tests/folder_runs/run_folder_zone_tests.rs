@@ -1,3 +1,4 @@
+// codechi:test rit
 //! `ccwuji folder zone`: a sparse zone folder from the config, its repeat, an unknown zone, a missing --actor, and
 //! --start making a new zone branch (or naming no commit). The no-start cases prove the origin tip, not HEAD,
 //! supplies a missing zone branch, and a missing origin is refused with --start next.

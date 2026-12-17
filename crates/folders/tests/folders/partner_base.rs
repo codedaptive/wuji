@@ -1,3 +1,4 @@
+// codechi:test rit
 use std::fs;
 use crate::support::{run, setup, write, Fixture};
 use folders::{make_request_folder_waiting, make_request_folder_on_waiting, make_zone_folder_waiting, need_waiting, read_recorded_base, rewrite_request_base, FolderError, FolderKind, FolderRecord, RecordedBase, RequestPartner};

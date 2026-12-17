@@ -1,3 +1,4 @@
+// codechi:test zut
 //! The old scripts must match exactly what the pre-rename guard wrote.
 
 use super::old_guard_hook_script::old_guard_hook_script;

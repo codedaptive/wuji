@@ -1,3 +1,4 @@
+// codechi:test zut
 //! set_aside_path: the sibling `.<root's name>.wuji-set-aside.<name>` (SPEC-folders WO-folders-8 "Set aside").
 
 use std::path::{Path, PathBuf};

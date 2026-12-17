@@ -1,3 +1,4 @@
+// codechi:test rit
 //! A real pack-refs transaction fed through the guard's fact readers and decision in a disposable repository.
 
 #![cfg(unix)]

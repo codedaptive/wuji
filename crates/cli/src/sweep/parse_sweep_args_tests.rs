@@ -1,3 +1,4 @@
+// codechi:test zit
 //! parse_sweep_args: --idle-days at most once with a whole number (0 allowed), --ref repeated with a value each, kept
 //! in order and duplicates kept as given; anything else and any `--` refused.
 

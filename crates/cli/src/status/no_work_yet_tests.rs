@@ -1,3 +1,4 @@
+// codechi:test rit
 //! no_work_yet: a folder has no work yet when its branch tip is still its record's base and its tree equals the
 //! tip's tree; commits of its own, or files that differ from the tip, are work.
 

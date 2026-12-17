@@ -1,3 +1,4 @@
+// codechi:test rit
 //! moved_or_refused: Moved is Ok; Refused is MoveRefused carrying the folder and the paths in the way.
 
 use std::path::{Path, PathBuf};

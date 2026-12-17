@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Tests of install_report: outcome by steps, a line and a JSON object per item, the plan's next.
 
 use std::path::PathBuf;

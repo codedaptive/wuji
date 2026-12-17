@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::{json, support::{fixture_partners::Partners, raw, write_fixture_rule, Config, ZoneConfig}};
 use std::{collections::BTreeMap, fs};
 

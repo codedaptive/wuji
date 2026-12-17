@@ -1,3 +1,4 @@
+// codechi:test rit
 //! landing_resolutions: no resolved member names nothing; an earlier resolved member and a plain newest names the
 //! earlier one; two resolved members are named in landing order.
 

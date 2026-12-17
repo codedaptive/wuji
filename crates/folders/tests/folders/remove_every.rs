@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Real ordered teardown, refusal and crash recovery for remove_every_folder.
 use super::attempt_support::worktrees;
 use super::every_support::Every;

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! source(): the inner io::Error for Random, nothing for Malformed.
 
 use std::error::Error;

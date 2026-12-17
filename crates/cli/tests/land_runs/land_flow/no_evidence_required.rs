@@ -1,3 +1,4 @@
+// codechi:test rit
 //! The "no evidence required" line (SPEC-land 10 "The rule"): land, publish and `ccwuji guard status` end every answer
 //! with it under a rule with both lists empty, and never under a rule that asks for evidence.
 use super::fixture::{Landing, NO_EVIDENCE};

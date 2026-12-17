@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Temporary sparse-cone changes in real request, zone and attempt folders.
 use super::attempt_support::Attempts;
 use crate::support::{run, setup, write, Fixture};

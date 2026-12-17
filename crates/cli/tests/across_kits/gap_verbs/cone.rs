@@ -1,3 +1,4 @@
+// codechi:test rit
 //! SPEC-cli 05: folder widen/narrow joins Folders cone/record, Gitio sparse checkout and Snapshot's save boundary.
 use super::fixture::GapFixture;
 use crate::json;

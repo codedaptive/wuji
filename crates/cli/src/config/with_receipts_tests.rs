@@ -1,3 +1,4 @@
+// codechi:test zit
 //! with_receipts: which paths the matcher built from a Config literal's `receipts` list answers true for. Unit
 //! tests: pure.
 

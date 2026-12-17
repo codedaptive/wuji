@@ -1,3 +1,4 @@
+// codechi:test rit
 //! zone_resolve_error_report: one row per ZoneResolveError arm (and each kind of tree refusal), the exit, outcome,
 //! owner and next SPEC-cli 03 ("In a zone folder") gives it, and for the wrapped arms what a request's resolve
 //! answers for the error each wraps (03's resolve refusals, join's refusal report), and the line StateStale and

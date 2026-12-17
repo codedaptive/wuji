@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decode_op_result: each outcome, and the refusals for unknown or ill-formed outcomes.
 
 use gitio::Oid;

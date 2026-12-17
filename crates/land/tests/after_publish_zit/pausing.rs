@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Pauses from real after-publish replays, including the linked worktree's pause file.
 
 use crate::fixture::{deleted, land_and_publish, record_ref, refs, replayed, zone, Fixture, ACTOR, B_FILES, C_FILES, PUBLISHED, PUBLISHED_FILES};

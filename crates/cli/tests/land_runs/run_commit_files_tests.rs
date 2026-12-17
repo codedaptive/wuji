@@ -1,3 +1,4 @@
+// codechi:test rit
 //! commit-files in the integration folder after a landing and without one; publish pushes the added commit.
 use std::path::PathBuf;
 use crate::{json::check, support::{raw, write, Fixture, ZONE}};

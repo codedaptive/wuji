@@ -1,3 +1,4 @@
+// codechi:test zut
 //! parse_restore_backup_args: exactly one word, the host; none or more is refused.
 
 use super::parse_restore_backup_args;

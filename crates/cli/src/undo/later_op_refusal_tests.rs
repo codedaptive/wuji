@@ -1,3 +1,4 @@
+// codechi:test rit
 //! later_op_refusal over histories given as data: the chosen op is still the last done op on its refs, or a later
 //! done op that moved one of them is named with its actor, and nothing is undone.
 

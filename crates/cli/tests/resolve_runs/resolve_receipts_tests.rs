@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::{objects::{set_request, set_zone}, paused::Paused, support::{write_fixture_rule, Fixture}};
 use std::fs;
 

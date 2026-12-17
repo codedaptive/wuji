@@ -1,3 +1,4 @@
+// codechi:test rit
 //! guard_decide_with_hotfix: every case as data. Guarded refs are refs/heads/main (origin) and
 //! refs/heads/integration on remote origin; the evidence ref is EV. Expected verdicts and the tokens each refusal's
 //! why must name come from SPEC-land 06's guard_decide_with_hotfix bullet and guard_decide_with_evidence's contract.

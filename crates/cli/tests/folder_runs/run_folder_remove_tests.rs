@@ -1,3 +1,4 @@
+// codechi:test rit
 //! `ccwuji folder remove`: a joined, saved request folder removed with its branch and snapshot ref, presence present;
 //! one deleted by hand removed as gone; one under a parent that refuses reading refused as unreachable, nothing
 //! changed; unsaved work, remaining attempts, a zone folder and an attempt folder with an unborn HEAD each refused

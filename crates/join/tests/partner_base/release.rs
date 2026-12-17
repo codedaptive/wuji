@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::support::*;
 use join::{RecordedBase, ReleaseAnswer, RequestBase};
 use oplog::{OpPhase, RefMove};

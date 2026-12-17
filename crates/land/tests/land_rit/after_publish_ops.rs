@@ -1,3 +1,4 @@
+// codechi:test rit
 //! after_publish_settling (no receipts) -> actual Gitio movement and Oplog Intent/Done; zone_move_op is reached only
 //! publicly.
 use crate::{owed_ops::{locked, raw, refs}, push_fixture::{Prepared, ACTOR, ZONE}};

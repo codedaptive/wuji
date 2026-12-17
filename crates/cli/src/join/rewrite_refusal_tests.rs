@@ -1,3 +1,4 @@
+// codechi:test rit
 //! rewrite_refusal: a NotAFolder turns the failed rewrite into a refusal owned by this request with the
 //! new-request-folder next; any other error keeps the failure, owned as folder_error_owner says for the own folder.
 

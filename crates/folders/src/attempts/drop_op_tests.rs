@@ -1,3 +1,4 @@
+// codechi:test rit
 //! The drop op's every field, from literals: each attempt branch deleted by zeros of its own length, the request
 //! ref never moved, the key ending in the op id.
 

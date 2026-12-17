@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decode_landing_state: the batch form (a batch of one, a batch of two, with pending, a zone needing escapes), the
 //! one-landing form read as a batch of one (with and without pending), members on a resolution (two paths in the
 //! one-landing form, none in the batch form; the same texts encode_landing_state_tests writes, so the two make a round

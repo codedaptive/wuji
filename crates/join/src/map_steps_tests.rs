@@ -1,3 +1,4 @@
+// codechi:test rit
 //! map_steps: the replay loop's decisions over scripted steps; no git.
 
 use crate::map_steps::map_steps;

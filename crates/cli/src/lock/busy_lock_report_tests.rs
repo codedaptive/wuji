@@ -1,3 +1,4 @@
+// codechi:test rit
 //! busy_lock_report: a held, taken-over or contended op log lock is busy and its line ends with the scope given; a
 //! bad zone name keeps "; nothing ran" and is refused, which proves every other lock error is lock_report's own.
 

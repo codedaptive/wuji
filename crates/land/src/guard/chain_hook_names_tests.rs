@@ -1,3 +1,4 @@
+// codechi:test zut
 //! chain_hook_names: githooks(5) order, Wuji's two dropped, other names ignored.
 
 use super::chain_hook_names::chain_hook_names;

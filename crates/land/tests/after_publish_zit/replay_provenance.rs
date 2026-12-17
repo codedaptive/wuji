@@ -1,3 +1,4 @@
+// codechi:test rit
 //! The publishing zone's squash source told apart by the replay that moved it, never by message, author and date. The
 //! fixture gives every commit the same author and date, so commits with one subject share message, author and date.
 //! Zone `land` is squashed and the squash kept; zone `b` is squashed, landed and published first, and

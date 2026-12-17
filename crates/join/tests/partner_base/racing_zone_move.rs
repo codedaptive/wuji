@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::support::*;
 use gitio::{Git, Oid};
 use join::{JoinRunError, Receipts, RequestBase};

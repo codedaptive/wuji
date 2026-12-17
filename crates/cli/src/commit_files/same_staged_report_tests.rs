@@ -1,3 +1,4 @@
+// codechi:test rit
 //! same_staged_report: "same" with the ref unmoved, a second line and a field staged naming the paths a stopped run
 //! left staged, and next git restore --staged of those paths. Each next is compared as a POSIX shell prints it
 //! (fill_next_words with shell_word_for for POSIX); the line and the field show the paths raw.

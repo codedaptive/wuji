@@ -1,3 +1,4 @@
+// codechi:test zit
 //! The staleness decision: only a dead holder on this host is stale.
 
 use super::{decide_lock_staleness, LockRecord, LockStaleness};

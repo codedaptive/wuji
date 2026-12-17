@@ -1,3 +1,4 @@
+// codechi:test zut
 //! join_state_path: the state file's path written out by hand for an absolute, a relative and a linked worktree's git dir.
 
 use crate::join_state_path::join_state_path;

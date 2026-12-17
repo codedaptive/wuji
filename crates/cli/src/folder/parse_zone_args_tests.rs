@@ -1,3 +1,4 @@
+// codechi:test zit
 //! parse_zone_args: zone's two positional words and its --start flag into a FolderCommand::Zone, and each word it
 //! refuses.
 

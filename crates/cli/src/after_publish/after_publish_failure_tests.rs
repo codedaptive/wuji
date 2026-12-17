@@ -1,3 +1,4 @@
+// codechi:test zit
 //! after_publish_failure: exit 5 with the lines given, a repeat as next, and no line added.
 
 use super::after_publish_failure;

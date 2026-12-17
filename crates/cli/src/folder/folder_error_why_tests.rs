@@ -1,3 +1,4 @@
+// codechi:test rit
 //! folder_error_why: the facts of each FolderError variant, built as data, with no next step; none for the variants
 //! the cli's lock and failure reports answer.
 

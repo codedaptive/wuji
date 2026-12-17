@@ -1,3 +1,4 @@
+// codechi:test rit
 //! A working-copy change between the full and capped tree builds must not move the snapshot.
 use crate::support::{assert_snapshot_written, child_repo, fixture_target, run, shim_child, tree_names, write, write_child_outcome, Fixture};
 use oplog::oplog_path;

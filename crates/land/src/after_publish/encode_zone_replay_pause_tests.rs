@@ -1,3 +1,4 @@
+// codechi:test rit
 //! encode_zone_replay_pause: the contract's layout as literal text, with every array empty and with every array
 //! filled (an old None and an old Some, escapes in zone, a file and a resolved path), and on unix the refusal of a
 //! non-UTF-8 path in files and in resolved.

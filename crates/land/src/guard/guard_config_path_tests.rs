@@ -1,3 +1,4 @@
+// codechi:test zut
 //! guard_config_path: guard.json under the common dir's wuji folder.
 
 use std::path::{Path, PathBuf};

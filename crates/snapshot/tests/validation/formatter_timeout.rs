@@ -1,3 +1,4 @@
+// codechi:test rit
 //! A formatter blocked on a FIFO at a real 20 s limit is listed TimedOut with its limit and stderr, is killed and
 //! reaped, and the snapshot is written.
 use crate::support::{assert_snapshot_written, blob, fifo_hang_guard, formatter_pid, write, Fixture, StopFormatterOnDrop};

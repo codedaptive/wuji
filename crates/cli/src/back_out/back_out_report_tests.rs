@@ -1,3 +1,4 @@
+// codechi:test rit
 //! back_out_report: BackedOut of one (with and without a moved folder), BackedOut of two, and NothingToBackOut,
 //! each with its exit, outcome, lines, next and fields.
 

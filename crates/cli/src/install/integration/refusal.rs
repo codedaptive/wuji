@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Refusals that leave nothing written.
 
 use std::fs;

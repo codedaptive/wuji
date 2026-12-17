@@ -1,3 +1,4 @@
+// codechi:test zit
 use crate::fixture::{commit, repo, set_ref, tree};
 use gitio::Git;
 use std::{fs, panic::catch_unwind};

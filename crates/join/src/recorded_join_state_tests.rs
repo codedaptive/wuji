@@ -1,3 +1,4 @@
+// codechi:test rit
 //! recorded_join_state: a good resolve op gives its state, whatever its move's new value (no ref is read); each cause
 //! of NotAResolveOp (another kind, an intent, two moves, no value, a plain join's op with only folder_tree); the first
 //! of two join_state values taken; each cause of RecordedStateCorrupt. Ops are built as data; the recorded texts are

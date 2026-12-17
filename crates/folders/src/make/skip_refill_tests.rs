@@ -1,3 +1,4 @@
+// codechi:test rit
 //! skip_refill: true when the index has unmerged entries, false for a clean, changed-only or untracked-only folder.
 
 use std::path::PathBuf;

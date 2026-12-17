@@ -1,3 +1,4 @@
+// codechi:test rit
 //! `ccwuji rereview <reviewed> <new>`: two squashes of one change answer rereviewed with both ids and a diff that
 //! names the file the second squash added and not the line both carry, with same_patch false and next telling the
 //! caller to hand the diff to the reviewer; squashes of two changes are refused as

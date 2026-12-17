@@ -1,3 +1,4 @@
+// codechi:test zut
 //! check_save_pattern: non-empty, no line break, spaces allowed; a refusal names the flag and the pattern.
 
 use super::check_save_pattern;

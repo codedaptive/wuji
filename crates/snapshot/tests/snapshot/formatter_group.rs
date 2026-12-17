@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Real shell descendants, held stderr and post-exit write fencing.
 //! FIFO control/EOF and kernel process state prove outcomes; no elapsed-time assertion, sleep or polling.
 use crate::support::{assert_snapshot_written, blob, child_repo, fifo_hang_guard, fixture_target, shim_child, write, write_child_outcome, Fixture};

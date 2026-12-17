@@ -1,3 +1,4 @@
+// codechi:test rit
 //! publish_push_key: the key as data, with literal ids and literal keys, for two remotes and branches and an absent
 //! old value.
 

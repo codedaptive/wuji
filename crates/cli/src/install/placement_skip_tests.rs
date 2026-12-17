@@ -1,3 +1,4 @@
+// codechi:test zut
 //! placement_skip: --no-place, then an unknown path, then a package-manager prefix; None otherwise.
 
 use std::path::{Path, PathBuf};

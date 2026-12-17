@@ -1,3 +1,4 @@
+// codechi:test rit
 //! records_op: its key, kind, reason and moves, and the op id, actor and time it carries as given.
 
 use super::records_op;

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! `ccwuji withdraw <zone>`: a zone's squash withdrawn before it lands, its squash ref deleted and its commit and
 //! change ID answered; a repeat has nothing to withdraw; a squash already in origin and the squash that is the
 //! landing in flight are refused with the ref left; no zone, a second word and an unknown zone are usage errors; a

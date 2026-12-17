@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decode_zones: an object of `{"paths": [...]}` entries by zone name.
 
 use std::collections::BTreeMap;

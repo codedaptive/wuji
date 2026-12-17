@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::{paths, support::*};
 use join::{BaseJoinAnswer, PartnerMerge, Receipts, ReleaseAnswer};
 use std::path::Path;

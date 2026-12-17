@@ -1,3 +1,4 @@
+// codechi:test zut
 //! temp_path: the sibling `.<file name>.<token as 16 lowercase hex>.ccwuji-install`.
 
 use std::path::{Path, PathBuf};

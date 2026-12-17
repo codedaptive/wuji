@@ -1,3 +1,4 @@
+// codechi:test rit
 //! attempts_made_report: the attempt folders made under a directory, each with its base, and the next step.
 
 use std::path::{Path, PathBuf};

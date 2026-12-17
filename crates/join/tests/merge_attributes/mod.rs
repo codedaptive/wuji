@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Joins from a linked folder with merge attributes in the common repository's info/attributes.
 
 use super::{Fixture, ACTOR, REQUEST_REF, ZONE, ZONE_REF};

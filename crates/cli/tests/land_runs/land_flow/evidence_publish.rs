@@ -1,3 +1,4 @@
+// codechi:test rit
 //! `ccwuji publish` under the config's evidence rule (SPEC-land 10 "Where it is checked", 04) through the binary,
 //! with a throwaway bare `origin`: refused on both forms without the batch tip's publish evidence and with no rule,
 //! nothing pushed or moved; published once recorded, the push carrying the evidence refs; a remote someone else moved

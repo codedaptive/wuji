@@ -1,3 +1,4 @@
+// codechi:test rit
 //! status_report: a clean, saved, joined folder and a folder with every part, as the whole Report and rendered with
 //! render_plain and render_json.
 //! Unit tests: status_report calls status_lines, status_fields, status_next and status_outcome, which are

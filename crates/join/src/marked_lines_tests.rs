@@ -1,3 +1,4 @@
+// codechi:test zut
 //! marked_lines: line numbers counted by hand in two-way and diff3 conflicts, CRLF, look-alikes outside a conflict,
 //! markers with no space, longer markers, a clean file and bytes that are not UTF-8.
 

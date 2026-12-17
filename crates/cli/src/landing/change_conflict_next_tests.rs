@@ -1,3 +1,4 @@
+// codechi:test zut
 //! CHANGE_CONFLICT_NEXT: the exact next step of a change whose squash conflicts with integration, naming commands
 //! the binary runs now.
 

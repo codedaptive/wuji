@@ -1,3 +1,4 @@
+// codechi:test zut
 use super::ccwuji_verb;
 
 fn argv(items: &[&str]) -> Vec<String> {

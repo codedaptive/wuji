@@ -1,3 +1,4 @@
+// codechi:test rit
 //! rename_error_report: both folders and mixed refs are refused (exit 3); a held lock, the rename's or the op log's,
 //! is busy (exit 4); the other refusals are failures (exit 5) naming what failed. The errors are built as data.
 

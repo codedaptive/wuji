@@ -1,3 +1,4 @@
+// codechi:test rit
 //! lock_report: a held lock or a takeover is busy naming the holder; contention is busy; each of the three names the
 //! takeover guards it removed after its line; a bad zone is refused; a file system error and an unknown host are
 //! failures.

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! folder_error_report: a refusal carries folder_error_owner's owner; NotAFolder's why, next and owner follow
 //! whether the folder is the sub-verb's own; a failure folder_refusal answers keeps
 //! folder_refusal's next, not failure_report's; a held op log lock is busy naming its holder.

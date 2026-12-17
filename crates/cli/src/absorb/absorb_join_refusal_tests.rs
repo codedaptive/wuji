@@ -1,3 +1,4 @@
+// codechi:test rit
 //! absorb_join_refusal: each arm's exit, outcome, owner, next and line as SPEC-cli 02 ("ccwuji absorb") gives them,
 //! a held op log lock busy naming its holder, and `moved` first in every report. The errors are built as data; a
 //! failure's line comes from join's pure Display impls, so its rows check only that there is one.

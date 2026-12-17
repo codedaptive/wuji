@@ -1,3 +1,4 @@
+// codechi:test zut
 //! savings_log_line: the exact snake_case lines, with the repo and the session as strings or null, JSON-escaped.
 
 use std::path::Path;

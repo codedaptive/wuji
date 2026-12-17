@@ -1,3 +1,4 @@
+// codechi:test rit
 //! A plain resolve records the zone tip; a killed or failed record rewrite is finished by the next save.
 use crate::{paused::Paused, support::{raw, REQUEST}};
 use std::fs;

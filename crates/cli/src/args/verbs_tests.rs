@@ -1,3 +1,4 @@
+// codechi:test zit
 //! VERBS: the built verbs and how each runs.
 
 use super::{LockNeed, VerbKind, VerbSpec, VERBS};

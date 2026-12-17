@@ -1,3 +1,4 @@
+// codechi:test rit
 //! drop_attempts_set_aside in a throwaway repository: saved attempts drop, unsaved attempt folders are refused,
 //! folderless attempts drop without a saved entry, and a drop after remake_orphans goes through. The raced drop runs
 //! in a test child (drop_attempts_shimmed_child) with instrument's git shim first on its PATH.

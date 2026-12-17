@@ -1,3 +1,4 @@
+// codechi:test zit
 //! moves_store: every verb that reads the store moves it first; install, uninstall and guard-hook do not
 //! (SPEC-oplog "The rename's move", When).
 

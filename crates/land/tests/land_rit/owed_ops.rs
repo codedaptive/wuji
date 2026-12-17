@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Owed op seams through public squash_with_commit_hooks_settling/land_batch_checked_settling (no receipts) and
 //! publish_with_push_judged_recorded,
 //! real Git objects and Oplog records, with an explicit empty evidence rule.

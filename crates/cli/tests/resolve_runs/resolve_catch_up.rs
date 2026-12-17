@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Actual ccwuji resolve SIGKILL after durable final op/state removal -> next ccwuji join, through
 //! CLI read_pending_move/finish_pending_move, Oplog, Snapshot, Join and Folders/Gitio, killed by the Testkit kill
 //! gate at the first git call after the resolve's join-rebase Done record. No timing oracle.

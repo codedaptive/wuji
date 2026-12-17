@@ -1,3 +1,4 @@
+// codechi:test rit
 //! rereview_report: land's text as the report's lines, the empty text, and the outcome, next and same_patch field
 //! for a different patch and for the same patch.
 

@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::{objects::*, paused::Paused, support::*};
 use gitio::Git;
 use std::fs;

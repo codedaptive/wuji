@@ -1,3 +1,4 @@
+// codechi:test zit
 use super::{format_report, Block, Line, Verdict};
 
 fn check(ok: bool, did: &str, saw: &str) -> Line {

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Lock acquisition and stale takeover through the binary with only git on PATH.
 
 use std::{fs, os::unix::fs::symlink, process::Command};

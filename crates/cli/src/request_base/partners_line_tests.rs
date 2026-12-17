@@ -1,3 +1,4 @@
+// codechi:test rit
 //! partners_line: the partners line with full tips in order, and "partners: none" with none.
 
 use folders::RequestPartner;

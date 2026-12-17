@@ -1,3 +1,4 @@
+// codechi:test rit
 //! refuse_evidence_moves: a move of a ref under refs/wuji/evidence/ is refused naming the first such ref; a
 //! name that only looks like one is not.
 

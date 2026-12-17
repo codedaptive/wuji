@@ -1,3 +1,4 @@
+// codechi:test zut
 use super::empty_log;
 
 const EMPTY: &str = "{\"verb\":\"log\",\"ok\":true,\"outcome\":\"empty\",\"exit\":0,\

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! push_key_moves_to: matching and non-matching keys as rows, with literal ids and literal keys.
 
 use super::push_key_moves_to;

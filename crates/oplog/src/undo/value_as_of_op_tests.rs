@@ -1,3 +1,4 @@
+// codechi:test rit
 //! value_as_of_op: the last done move at or before the op, else the first done move after it (its old);
 //! absent as Ok(None); UnknownOp and ValueUnknown; failed and intent records ignored.
 

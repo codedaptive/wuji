@@ -1,3 +1,4 @@
+// codechi:test rit
 //! zone_values: the values a zone branch has held, newest first: the tip, then for each done record from the
 //! newest (the op log is oldest first) each move of the zone's ref, its new then its old; intent and failed records
 //! and other refs are skipped, and each value keeps its first place.

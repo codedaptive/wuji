@@ -1,3 +1,4 @@
+// codechi:test zut
 //! The plan refusal's text, and its use as a std error.
 
 use super::PlanError;

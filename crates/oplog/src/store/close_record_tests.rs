@@ -1,3 +1,4 @@
+// codechi:test rit
 //! close_record: the intent's identity and moves, with the given phase, result and time.
 
 use gitio::Oid;

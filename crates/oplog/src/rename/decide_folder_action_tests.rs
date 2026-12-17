@@ -1,3 +1,4 @@
+// codechi:test zit
 //! decide_folder_action: old only moves, both refuses, new only and neither do nothing.
 
 use super::{decide_folder_action, FolderAction};

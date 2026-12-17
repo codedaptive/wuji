@@ -1,3 +1,4 @@
+// codechi:test rit
 //! run_resolve: an attempt folder is the attempt-folder refusal with nothing run, and an argument is resolve's
 //! usage; both return before any lock or git run.
 //! Unit tests: request_run_for, attempt_refusal and usage_report are pure and used directly. The context is

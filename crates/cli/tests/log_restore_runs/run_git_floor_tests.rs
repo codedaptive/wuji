@@ -1,3 +1,4 @@
+// codechi:test rit
 //! The real git version read wired by shell/run.rs into the floor check, through the built ccwuji binary.
 //! They run the built binary as a child process.
 

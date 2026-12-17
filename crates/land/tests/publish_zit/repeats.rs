@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Mixed-setting repeats: an open push intent refuses push-off; a push-off run killed after moving the local
 //! origin finishes with push on without pushing (unix only). Both use throwaway local and remote repositories.
 

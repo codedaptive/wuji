@@ -1,3 +1,4 @@
+// codechi:test zit
 use super::nothing_to_absorb_report;
 use crate::report::ExitCode;
 

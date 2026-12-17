@@ -1,3 +1,4 @@
+// codechi:test rit
 use std::{collections::BTreeMap, fs, path::Path, process::{Command, Output, Stdio}};
 use gitio::{Git, Oid};
 use testkit::{raw_git, RawGitOpts, TestRepo};

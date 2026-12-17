@@ -1,3 +1,4 @@
+// codechi:test rit
 //! restore_error_report: the op log's restore refusals are exit 3 with a next step that runs now; a held op log lock
 //! is busy (exit 4) naming its holder; anything else is a failure (exit 5). The error's text is passed in, so no
 //! oplog code runs here.

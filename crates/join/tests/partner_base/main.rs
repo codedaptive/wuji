@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Partner-base joins through the public interface, with real Git and caller-held locks.
 #[path = "../common/mod.rs"]
 mod common;

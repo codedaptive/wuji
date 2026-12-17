@@ -1,3 +1,4 @@
+// codechi:test rit
 //! resolve_report: the first run's files written is exit 1 with the files, skipped paths and submodules; a rebase
 //! reports as join does plus the snapshot's ref and commit; a conflict on a later commit reports as join does;
 //! a finished folder move comes first; a joined answer, which resolve never gives, is a failure.

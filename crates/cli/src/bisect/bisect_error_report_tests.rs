@@ -1,3 +1,4 @@
+// codechi:test rit
 //! bisect_error_report: every BisectError arm, CulpritError's two included, in the cli's own words; never gitio's,
 //! oplog's or a probe's OS text.
 

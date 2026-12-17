@@ -1,3 +1,4 @@
+// codechi:test zit
 //! zone_folder_paths: None for a zone the config does not name; a zone's paths, then the root files, a root file the
 //! zone already lists kept at its first place only.
 //! Unit test: folder/request_folder_paths is pure and used directly.

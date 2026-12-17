@@ -1,3 +1,4 @@
+// codechi:test rit
 //! narrow_cone: a request narrows to its record's paths, a zone to the caller's (an empty list or "." included), and
 //! an attempt is refused.
 

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! tree_refusal: a folder refusal is ConflictedPathIsFolder naming its path as given; the other refusals are
 //! ConflictedPathRefused naming their path (an overlap the one first in files, or none) with the refusal's Display
 //! as reason; Unreadable is refused naming no path with its message; every Git passes through equal.

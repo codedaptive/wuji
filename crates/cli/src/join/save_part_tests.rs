@@ -1,3 +1,4 @@
+// codechi:test rit
 //! save_part: the finished move, the save, the saved paths and the refused files, as lines and as --json fields in
 //! their order.
 //! Unit tests: join/finished_move_part is pure and used directly.

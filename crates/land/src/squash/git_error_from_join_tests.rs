@@ -1,3 +1,4 @@
+// codechi:test rit
 //! git_error_from_join: Git passes through unchanged; another refusal becomes its text as stderr.
 
 use super::git_error_from_join;

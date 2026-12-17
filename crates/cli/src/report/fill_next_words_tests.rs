@@ -1,3 +1,4 @@
+// codechi:test zit
 //! fill_next_words: each well-formed marked word is filled and every other character is kept as given, stray marks
 //! and an unclosed open with its tail included; and a word next_word marked comes back exactly. Unit tests:
 //! fill_next_words and next_word are pure; every expected text is written out by hand.

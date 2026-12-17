@@ -1,3 +1,4 @@
+// codechi:test rit
 //! zone_pause_part: the next part for each pause outcome, compared as a POSIX shell prints it (fill_next_words with
 //! shell_word_for for POSIX). Unit tests: pure.
 

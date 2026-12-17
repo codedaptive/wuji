@@ -1,3 +1,4 @@
+// codechi:test rit
 //! CLI run_guard_install -> Land check_hooks_path/guard_install_chained -> Gitio, then Git's installed
 //! reference-transaction hook -> CLI run_guard_hook -> Land guard_decide_with_packs from a different linked worktree.
 //! The actual Cargo binary folder is first on install's PATH, and a folder whose `ccwuji` is this build is first on

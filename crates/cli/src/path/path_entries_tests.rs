@@ -1,3 +1,4 @@
+// codechi:test zut
 //! path_entries: a PATH value read as the shell reads it, in lookup order: unset is no entries, an empty or relative
 //! entry is under cwd, an absolute one as given. Pure: none of these paths exist.
 

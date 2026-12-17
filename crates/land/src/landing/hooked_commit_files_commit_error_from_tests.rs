@@ -1,3 +1,4 @@
+// codechi:test rit
 //! From<CommitFilesError>: the refusal comes back unchanged inside CommitFiles.
 
 use crate::landing::{CommitFilesError, HookedCommitFilesCommitError};

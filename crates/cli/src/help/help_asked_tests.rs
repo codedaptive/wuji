@@ -1,3 +1,4 @@
+// codechi:test zit
 //! help_asked: which command lines ask for help, for which topic, and whether as JSON.
 //! Unit test: scan_help_words, the help groups and find_help_entry are pure and used directly; the scan's
 //! own cases are in scan_help_words_tests.

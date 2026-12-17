@@ -1,3 +1,4 @@
+// codechi:test rit
 //! is_fast_forward: one parent at integration is a fast-forward; another parent, none, or two (even one at
 //! integration) are not.
 

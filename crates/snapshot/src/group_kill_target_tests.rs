@@ -1,3 +1,4 @@
+// codechi:test zut
 use crate::group_kill_target::group_kill_target;
 
 #[test]

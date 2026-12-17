@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::support::{run, tree_names, write, Fixture};
 use snapshot::{save, save_from_snapshot, snapshot_folder, DEFAULT_SIZE_CAP};
 // Unix only: these serve the hook tests below; hook_script writes the hook with testkit's write_git_shim,

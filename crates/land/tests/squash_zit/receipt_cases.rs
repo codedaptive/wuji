@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::fixture::{made, oid, refs, Fixture, ACTOR, ZONE};
 use join::Receipts;
 use land::{

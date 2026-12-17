@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Refusal when the home folder's variable (HOME_VAR, pinned by home_var_tests) is not set.
 
 use crate::home::HOME_VAR;

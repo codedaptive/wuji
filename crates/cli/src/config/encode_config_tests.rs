@@ -1,3 +1,4 @@
+// codechi:test rit
 //! encode_config: one line, keys in config order, zones in name order, formatter null or its object, evidence,
 //! save_refuse, receipts and moot only when set, and evidence's hotfix list last inside it only when set.
 

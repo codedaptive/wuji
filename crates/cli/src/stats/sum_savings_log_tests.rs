@@ -1,3 +1,4 @@
+// codechi:test rit
 //! sum_savings_log: the lines at or after the cutoff summed per repository and in total, a null or absent repo as
 //! one row, output above baseline saving 0 for that line, the rows most saved first (ties by name, the unnamed row
 //! last), and every line it cannot use counted unreadable. Unit test: a plain function over text.

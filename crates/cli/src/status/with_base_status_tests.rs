@@ -1,3 +1,4 @@
+// codechi:test rit
 //! with_base_status: base, partners and partner_moved after the report's own fields for every request; the base,
 //! partners and moved lines only for a request with partners.
 

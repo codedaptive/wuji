@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Chained guard hooks in a bare repository through the built binary and real Git.
 use crate::{hook_bin::hook_bin, refs::refs, support::{raw, script, Fixture, CHILD_ENV}};
 use gitio::Git;

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! hunk_home: each row a hunk of T's lines, the origins of those lines, and the home or why, from SPEC-join
 //! WO-join-10's "Each hunk's home". Commits are named "A" and "B" (not in the zone) and "Z" (the zone holds it).
 

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! commit_files_with_commit_hooks killed by SIGKILL before or after its update-ref: testkit's PATH kill shim, first on
 //! the worker's PATH and held by the kill gate rather than timing, then oplog::recover, then the same
 //! commit_files_with_commit_hooks again.

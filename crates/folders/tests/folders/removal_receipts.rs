@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Removal after a rewritten zone, with receipt paths excluded from the joined decision.
 use super::attempt_support::worktrees;
 use super::maintenance_support::{caller, observe, Removal, ACTOR, BRANCH};

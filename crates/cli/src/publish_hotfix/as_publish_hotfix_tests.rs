@@ -1,3 +1,4 @@
+// codechi:test rit
 //! as_publish_hotfix: publish's reports told as publish-hotfix's, the repeat in their next naming the hotfix with the
 //! same push setting (SPEC-cli 06; an open hotfix push intent under --no-push, next `ccwuji publish-hotfix <commit>`).
 

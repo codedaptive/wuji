@@ -1,3 +1,4 @@
+// codechi:test zit
 use super::{parse_log_line, LogCall};
 
 #[test]

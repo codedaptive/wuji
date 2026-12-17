@@ -1,3 +1,4 @@
+// codechi:test rit
 //! oplog_report: the op log's own lock held is busy naming the holder, never the op log's text; any other op log
 //! refusal is a failure with the op log's text.
 //! Unit tests: the errors are built as data; lock::lock_report, report::failure_report and oplog's Display are pure.

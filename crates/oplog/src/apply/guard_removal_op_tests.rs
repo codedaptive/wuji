@@ -1,3 +1,4 @@
+// codechi:test zit
 //! guard_removal_op: one op per removed guard, in order, each naming the new holder, the guard and its old holder;
 //! op IDs come from the caller's counter, call after call, and a repeat of a removal keeps its key.
 

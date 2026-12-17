@@ -1,3 +1,4 @@
+// codechi:test rit
 //! after_publish_report: each zone's move and folder lines in order; exit, outcome and owner from the folders
 //! (a failed folder, then a refused pause, beat Refused, which beats a held zone, which beats Done; a folder on a
 //! partner merge changes neither); next from the parts that apply in their fixed order, then each zone's pause part, then a repeat after a folder part or a held

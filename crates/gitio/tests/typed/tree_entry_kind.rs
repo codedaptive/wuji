@@ -1,3 +1,4 @@
+// codechi:test zit
 use crate::fixture::{commit, repo, special_tree};
 use gitio::TreeEntryKind;
 use std::{panic::catch_unwind, path::Path};

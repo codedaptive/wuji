@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Protected moves with values repeat recorded results, refuse invalid or unsafe moves, or log fast-forwards.
 
 use crate::support::{commit, refs, set_ref, test_op, Fixture};

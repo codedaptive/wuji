@@ -1,3 +1,4 @@
+// codechi:test rit
 //! source(): the wrapped error for Git, Squash, Join and Land; none for the refusals the after_publish module makes
 //! itself (Unrelated, NoSquashOf, SquashOfNotInZone).
 

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! plan_uninstall: on install's map under the test HOME `/h`, unchanged files are removed, gone ones named
 //! gone, changed ones left; folders still folders go to `dirs`, deepest first, with no item; gone folders have no
 //! item; a folder path holding anything else is left and named. Entries off the map are skipped and named, whatever

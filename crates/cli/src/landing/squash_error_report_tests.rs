@@ -1,3 +1,4 @@
+// codechi:test rit
 //! squash_error_report: every SquashError variant in the cli's own words, none of land's, gitio's or oplog's
 //! Display texts; an op log git failure names git's args, exit code and first stderr line. A held op log lock is busy
 //! naming its holder and that the new squash commit was written but no ref moved.

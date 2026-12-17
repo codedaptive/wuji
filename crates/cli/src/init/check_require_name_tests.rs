@@ -1,3 +1,4 @@
+// codechi:test zut
 //! check_require_name: SPEC-land 10's name rule, each refusal naming the flag and the item.
 
 use super::check_require_name;

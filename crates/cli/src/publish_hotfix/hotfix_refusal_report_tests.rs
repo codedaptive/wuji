@@ -1,3 +1,4 @@
+// codechi:test rit
 //! hotfix_refusal_report: NoRule in publish-hotfix's own words (SPEC-cli 06: next `ccwuji init ... --require-hotfix
 //! <name> --replace`), EvidenceMissing (plain names, and an item with alternatives named in next) and
 //! OriginUnevidenced as publish's (SPEC-land 10), repeating publish-hotfix.

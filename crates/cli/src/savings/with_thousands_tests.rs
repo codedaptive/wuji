@@ -1,3 +1,4 @@
+// codechi:test zut
 //! with_thousands: a comma before each group of three digits from the right.
 
 use super::with_thousands;

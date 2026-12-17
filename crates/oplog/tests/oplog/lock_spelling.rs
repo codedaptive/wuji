@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ZIT: joins acquire_lock's real link(2) publication through two spellings of one store.
 
 use crate::support::Fixture;

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! classify_hook: missing, exact old and new guard scripts, and foreign or edited scripts.
 
 use super::classify_hook::classify_hook;

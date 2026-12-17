@@ -1,3 +1,4 @@
+// codechi:test rit
 //! actor_for: a hook verb with no --actor acts as "git" and refuses --actor; a read-only verb acts as nobody with or
 //! without --actor; a setup verb acts as nobody and refuses --actor; agent verbs act as "<zone>/<request>" and
 //! refuse --actor; harness verbs require --actor; in a zone folder status acts as nobody and refuses --actor, and

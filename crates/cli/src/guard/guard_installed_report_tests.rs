@@ -1,3 +1,4 @@
+// codechi:test rit
 //! guard_installed_report: installed and already-installed, naming the hooks folder and the guarded branches.
 
 use std::path::PathBuf;

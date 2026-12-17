@@ -1,3 +1,4 @@
+// codechi:test zit
 //! help_entry_json: one verb's object in the help's "verbs" array: name, group key, line and usage forms.
 //! Unit test: the help groups, find_help_entry, usage_forms and the JSON writers are pure and used directly.
 

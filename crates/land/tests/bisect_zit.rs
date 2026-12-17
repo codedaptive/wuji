@@ -1,3 +1,4 @@
+// codechi:test rit
 //! bisect on throwaway repositories: five landings after a passing L0, the third breaks check.sh.
 //! Each case checks bisect's answer and that no probe worktree, git bisect ref or BISECT_* file is left behind.
 //! A probe that times out waits out the real time limit, so that case is in the validation target.

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! help_report: the program help and a verb's help are exit 0, outcome "help", next "ccwuji status", with the "verbs"
 //! member; the operator's flow is exit 0, outcome "help", next "ccwuji init", with the "topic" member; an unknown verb
 //! or more than one is help's usage error, exit 2.

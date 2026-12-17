@@ -1,3 +1,4 @@
+// codechi:test zit
 //! log_line: a marked record with values, on an empty log or after a torn tail (then on a line of its own), has
 //! its values then its `remote` key last, and ends in '\n'. log_line and encode_marked_record are pure, so this
 //! is a unit test.

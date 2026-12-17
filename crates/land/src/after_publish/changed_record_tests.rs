@@ -1,3 +1,4 @@
+// codechi:test rit
 //! changed_record: the first delete whose expected value is not its record's value now, one row per case.
 
 use super::{changed_record, ZoneRecord};

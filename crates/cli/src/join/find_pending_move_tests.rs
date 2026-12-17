@@ -1,3 +1,4 @@
+// codechi:test rit
 //! find_pending_move: a done join-rebase that is the request ref's last mover, with the branch at its new tip, is a
 //! pending folder move carrying the folder_tree that op recorded, if any (cause Rebase); a done undo of a join-rebase
 //! op, last mover with the branch at its new tip, is one too, from the rebased tip back (cause Undo, no tree).

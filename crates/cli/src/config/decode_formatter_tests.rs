@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decode_formatter: null is None, else exactly a non-empty command and a timeout.
 
 use oplog::JsonValue as V;

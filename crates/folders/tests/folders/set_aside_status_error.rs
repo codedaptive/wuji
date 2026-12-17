@@ -1,3 +1,4 @@
+// codechi:test zit
 //! A status failure during deferred teardown identifies the folder in the git error.
 use super::maintenance_support::{caller, Removal, ACTOR};
 use super::set_aside_support::{set_aside_files, siblings};

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Eleven Land -> Oplog JSON/Gitio ID codec cases, through public checked land/publish and back_out_batch.
 //! Real files and an explicit empty evidence rule keep these cases about the state codec.
 //! The two writer fixtures are narrowed to reachable quote/backslash zones (unicode also retained).

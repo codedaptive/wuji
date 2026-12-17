@@ -1,3 +1,4 @@
+// codechi:test rit
 //! remake_orphans in a throwaway repository: the cases src/attempts/remake_orphans.rs's header names.
 //! Each orphan is made by writing its trysnap commit (attempt_support's trysnap), some after committing in the
 //! attempt folder, then deleting its try branch by hand; two of the refusal test's orphans instead have no trysnap

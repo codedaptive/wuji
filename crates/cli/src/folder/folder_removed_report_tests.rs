@@ -1,3 +1,4 @@
+// codechi:test rit
 //! folder_removed_report: a request folder removed, present or gone, its request and zone named, its presence in the
 //! JSON, and nothing more to do.
 

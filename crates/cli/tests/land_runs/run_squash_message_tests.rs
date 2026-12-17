@@ -1,3 +1,4 @@
+// codechi:test rit
 //! `ccwuji squash <zone> --message <text>`: the squash commit's message begins with the caller's text, then the
 //! request lines, then Wuji's trailers, and the squash reads back by its change ID; a message squash after a plain
 //! one keeps the change ID with a new commit, and the same message again is already-squashed; a --message with no

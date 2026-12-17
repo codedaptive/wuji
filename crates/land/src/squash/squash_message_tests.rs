@@ -1,3 +1,4 @@
+// codechi:test zit
 //! squash_message: the exact text for no request, one request and several, without and with a caller message.
 
 use super::{squash_message, SquashRequest};

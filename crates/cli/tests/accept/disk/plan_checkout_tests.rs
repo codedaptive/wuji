@@ -1,3 +1,4 @@
+// codechi:test zit
 use super::{plan_checkout, BuildCommand, CheckoutPlan, TreeFile, ZonePlan};
 
 fn file(mode: &str, path: &str, size: Option<u64>) -> TreeFile {

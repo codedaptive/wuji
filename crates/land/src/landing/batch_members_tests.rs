@@ -1,3 +1,4 @@
+// codechi:test rit
 //! batch_members: a batch of one (what the one-landing form decodes to) names its one member; a batch of two names
 //! the earlier member then the newest.
 

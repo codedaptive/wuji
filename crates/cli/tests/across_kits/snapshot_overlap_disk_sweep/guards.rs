@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Shell/CLI upkeep and snapshot runners joined to real config, folder records and Oplog lock refusal.
 use super::fixture::*;
 use crate::{json::check, support::{raw, write}};

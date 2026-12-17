@@ -1,3 +1,4 @@
+// codechi:test zit
 //! item_json: one item as {"action","path","note"}, strings escaped, an absent path as "".
 
 use std::path::PathBuf;

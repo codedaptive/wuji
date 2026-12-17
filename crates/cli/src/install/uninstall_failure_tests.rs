@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Reports for uninstall failures before and after record removal, and for a placed binary that could not be
 //! removed or moved aside.
 

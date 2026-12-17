@@ -1,3 +1,4 @@
+// codechi:test zit
 use crate::git_error_in_folder::git_error_in_folder;
 use crate::GitError;
 use ccvcslib::VcsError;

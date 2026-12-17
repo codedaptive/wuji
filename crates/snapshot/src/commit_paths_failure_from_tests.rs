@@ -1,3 +1,4 @@
+// codechi:test zit
 //! From<CommitPathsError>: the error comes back unchanged inside Paths.
 
 use crate::{CommitPathsError, CommitPathsFailure};

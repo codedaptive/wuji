@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Public Join pre-check -> real Gitio state/ref I/O -> Oplog undo -> Join restore.
 //! Each case owns Scenario's disposable repository and uses actual resolve records, never a private state codec.
 use super::commit::commit;

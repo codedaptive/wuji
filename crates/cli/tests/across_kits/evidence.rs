@@ -1,3 +1,4 @@
+// codechi:test rit
 //! SPEC-land 10 RIT: cli::{run_evidence, run_land, run_publish, run_guard_hook} joins
 //! land::{record_evidence, land_batch_checked_settling, publish_with_push_judged_recorded, read_guard_evidence,
 //! guard_decide_with_packs} and real Gitio/Oplog through the binary and installed Git hooks.

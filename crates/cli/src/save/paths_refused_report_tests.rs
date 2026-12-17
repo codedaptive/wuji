@@ -1,3 +1,4 @@
+// codechi:test rit
 //! paths_refused_report: exit 3 refused, owned by this request; the moved line first, a line per refused path with
 //! why, then nothing committed, the same line for join; next names need, save --path and taking it out, for join too;
 //! --json refused_paths [{path, why}]. Unit tests: the report module is pure and used directly.

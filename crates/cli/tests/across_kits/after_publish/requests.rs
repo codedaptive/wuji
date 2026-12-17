@@ -1,3 +1,4 @@
+// codechi:test rit
 //! read_named_zones/run_after_publish joined to actual folder records, snapshots, request ancestry and Land replay.
 use super::fixture::World;
 use crate::support::{oid, raw, stdin, write};

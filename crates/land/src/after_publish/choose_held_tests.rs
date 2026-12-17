@@ -1,3 +1,4 @@
+// codechi:test rit
 //! choose_held: a held record wins, also over a held source; a record not held falls back to a held source, and to
 //! None when the source is missing; without a record a held source is held, and a source not held or missing is
 //! None.

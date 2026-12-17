@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Each RenameError variant's text: what happened and what to do next.
 
 use std::io::ErrorKind;

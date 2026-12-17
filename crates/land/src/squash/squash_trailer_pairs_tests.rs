@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::squash_trailer_pairs;
 use gitio::Oid;
 use oplog::ChangeId;

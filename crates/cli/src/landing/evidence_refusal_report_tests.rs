@@ -1,3 +1,4 @@
+// codechi:test rit
 //! evidence_refusal_report: each refusal for land, publish and publish --no-push, with the exit, outcome, lines,
 //! owner, next and fields written out from SPEC-land 10 and the function's contract.
 

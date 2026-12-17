@@ -1,3 +1,4 @@
+// codechi:test rit
 // Arms whose text comes from gitio's or oplog's Display (Git, Oplog, ChangeIdMissing, Trailers, ChangeId, IndexNotSet,
 // a Stale result holding an Oid) are not tested here: snapshot_error_display_inner_tests.rs tests them.
 use crate::SnapshotError;

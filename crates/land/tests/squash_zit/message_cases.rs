@@ -1,3 +1,4 @@
+// codechi:test rit
 //! squash_with_commit_hooks_settling with a caller message, no receipts and no hooks installed: the caller's text,
 //! trimmed, comes before Wuji's request lines and trailers and reads back with read_squash; the same message again
 //! answers Same and moves no ref and no op; a new message on an unchanged zone is a new commit with the same tree,

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! saved_state_report: the cli's words for folder_saved_state's Git, FileSize and BadTarget errors with none of the
 //! inner error's text, and UnbornHead as the HEAD refusal under the given verb: next a repeat, or for an attempt
 //! folder checking out its try branch.

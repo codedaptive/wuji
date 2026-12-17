@@ -1,3 +1,4 @@
+// codechi:test zit
 use crate::Oid;
 
 const SHA1: &str = "0123456789abcdef0123456789abcdef01234567";

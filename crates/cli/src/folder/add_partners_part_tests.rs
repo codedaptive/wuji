@@ -1,3 +1,4 @@
+// codechi:test rit
 //! add_partners_part: the partners part of a cut with --with, for zone and request partners, kept, read as their
 //! zone's tip, and already in the zone.
 

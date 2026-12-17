@@ -1,3 +1,4 @@
+// codechi:test zit
 use crate::GitError;
 
 fn error(args: &[&str], code: Option<i32>, stderr: &str) -> GitError {

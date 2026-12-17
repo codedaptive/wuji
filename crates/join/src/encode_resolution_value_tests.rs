@@ -1,3 +1,4 @@
+// codechi:test rit
 //! encode_resolution_value: the name and value written by hand for a pair with a before, one without, and a
 //! sha256-length pair.
 

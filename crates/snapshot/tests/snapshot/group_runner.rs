@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Public run_in_group -> real spawn, literal argv/cwd, raw stderr and kernel reap/group outcomes.
 use crate::support::Fixture;
 use oplog::{KillPidProbe, PidProbe};

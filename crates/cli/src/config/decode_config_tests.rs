@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decode_config: the inverse of encode_config over many configs, a config without the optional keys, the receipts
 //! list's and the moot key's forms, and one refusal per rule, by key.
 

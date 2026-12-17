@@ -1,3 +1,4 @@
+// codechi:test zut
 use super::help_or_version_call;
 
 fn argv(items: &[&str]) -> Vec<String> {

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! install_outcome: on installed and already-installed the PATH warning is the last line, printed just before
 //! `next:`, which puts this binary on PATH as `ccwuji`; a refusal or a failure comes back byte for byte, with no
 //! warning; no warning changes nothing.

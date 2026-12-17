@@ -1,3 +1,4 @@
+// codechi:test rit
 //! sweep_figure: the build bytes of the idle folders plus the ref sweep's bytes, an upper bound, and the reason
 //! naming both parts with their counts.
 

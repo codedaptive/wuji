@@ -1,3 +1,4 @@
+// codechi:test zit
 //! parse_guard_config: text that is not an object refused; a config with and without its optional chain read back;
 //! a chain that is not a string and an unknown key refused. It runs oplog's parse_json_string, which is pure code.
 //! tests/land_rit/guard_codec.rs runs the other refusals through read_guard_config.

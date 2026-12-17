@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::support::*;
 use oplog::{KillPidProbe, LockName, LockRecord, Op, OpPhase, RefMove};
 use std::fs;

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! attempt_snapshot_failure: an unborn HEAD in an attempt folder is the HEAD refusal saying the attempt's branch
 //! (without refs/heads/) no longer exists, and a detached one the HEAD refusal alone, each with next "repeat the
 //! same command"; every other snapshot error is snapshot_failure's failure.

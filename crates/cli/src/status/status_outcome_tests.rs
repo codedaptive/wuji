@@ -1,3 +1,4 @@
+// codechi:test rit
 //! status_outcome: one state per StatusPhase phase names its word;
 //! status_phase_from_status_state_tests holds the whole state table.
 

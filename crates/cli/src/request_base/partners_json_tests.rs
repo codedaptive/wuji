@@ -1,3 +1,4 @@
+// codechi:test rit
 //! partners_json: each RequestPartner as one encoded JSON object, in order, with the zone escaped.
 
 use folders::RequestPartner;

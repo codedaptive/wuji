@@ -1,3 +1,4 @@
+// codechi:test rit
 //! common_dir_refusal: git refusing with an exit code (read as no repository) skips the move; git with no exit code (it
 //! did not run, or the common dir could not be resolved) is a failure (exit 5) naming git's error.
 

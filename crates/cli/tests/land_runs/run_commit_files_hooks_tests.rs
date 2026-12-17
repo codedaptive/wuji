@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Integration-folder commit-files runs hooks after a landing, except when the paths are already held.
 use std::fs;
 use crate::{json::check, support::{raw, write, write_hook, ZONE}};

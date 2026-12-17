@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Attempts remaining for a request, read without changing the repository.
 use super::attempt_support::{try_ref, Attempts};
 use crate::support::run;

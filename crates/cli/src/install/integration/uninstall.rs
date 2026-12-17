@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Removal of recorded files and install-created folders on install's map; record entries off it are skipped.
 
 use std::fs;

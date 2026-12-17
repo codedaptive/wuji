@@ -1,3 +1,4 @@
+// codechi:test zit
 //! with_kept_resolutions: an undo's report gains one line per kept remembered resolution, in order, after its own
 //! lines; exit, outcome, next, owner and fields stay as they were.
 

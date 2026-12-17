@@ -1,3 +1,4 @@
+// codechi:test zit
 use super::{block_verdict, Line, Verdict};
 
 fn check(ok: bool) -> Line {

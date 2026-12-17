@@ -1,3 +1,4 @@
+// codechi:test zit
 use super::{guard_sub_verb, GuardSub};
 
 fn sub(words: &[&str]) -> Result<GuardSub, String> {

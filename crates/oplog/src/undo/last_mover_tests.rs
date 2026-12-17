@@ -1,3 +1,4 @@
+// codechi:test rit
 //! last_mover: the latest done record after the given index whose move of the ref changes it.
 
 use gitio::Oid;

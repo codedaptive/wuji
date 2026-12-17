@@ -1,3 +1,4 @@
+// codechi:test zut
 //! is_evidence_name: names in and out of the rule (length 1 to 40; lowercase letters, digits and `-`), each row
 //! reported on its own.
 

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! verb_help_lines: a verb's usage, then its row's line, then its notes (squash's and publish's are checked by token
 //! in verb_notes_tests; folder's, would-merge's and commit-files's are pinned here in full), then its tokens saved
 //! baseline if it has one. would-merge has both a note and a baseline, so its help pins their order: the note, then

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! mootx01_candidates: absolute PATH entries only, in order; "mootx01" off Windows, "mootx01.exe" alone on it.
 
 use std::ffi::OsStr;

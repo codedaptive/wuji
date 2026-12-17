@@ -1,3 +1,4 @@
+// codechi:test rit
 //! merge_refresh_report: the back-from line and outcome, the partners line and the merge's fields with the zone's tip,
 //! and the partners already in the zone, each added after the report's first line in that order.
 

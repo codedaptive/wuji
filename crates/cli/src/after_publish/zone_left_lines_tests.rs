@@ -1,3 +1,4 @@
+// codechi:test rit
 //! zone_left_lines: a conflicted zone's lines with its pause written, its pause refused, or no pause; any other zone
 //! move is zone_move_lines alone. Unit tests: pure.
 

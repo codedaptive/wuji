@@ -1,3 +1,4 @@
+// codechi:test rit
 //! From<&StatusState> for StatusPhase: over the whole state table, the first of stalled,
 //! paused, unsaved, not joined decides the phase.
 

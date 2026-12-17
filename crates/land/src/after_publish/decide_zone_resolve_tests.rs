@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decide_zone_resolve: one row per rule and per precedence between rules, each with the marker read's answer and
 //! whether it may be called. A row whose rule comes before the marker check scripts the read to fail, so a call to it
 //! would turn the expected step into that error.

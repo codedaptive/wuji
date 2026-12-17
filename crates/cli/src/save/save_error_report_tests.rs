@@ -1,3 +1,4 @@
+// codechi:test rit
 //! save_error_report: each SnapshotError's exit, outcome, lines, owner and next, whether the lines are cli's
 //! own text, a reason carried as data, or gitio's or oplog's own text (an index not set, git, op log, trailers and
 //! change ID errors); a held op log lock is busy naming its holder, without oplog's text.

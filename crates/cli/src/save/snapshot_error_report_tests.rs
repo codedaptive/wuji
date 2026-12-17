@@ -1,3 +1,4 @@
+// codechi:test rit
 //! snapshot_error_report: every SnapshotError arm under the verb "snapshot", in the cli's own words. An unborn or
 //! detached HEAD and a path that is not UTF-8 are refusals (exit 3) with a next in words; a moved snapshot ref is busy
 //! (exit 4), as is a held op log lock, naming its holder; a repeated op is already done (exit 0); every other arm is

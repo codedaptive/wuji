@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Real resolve ref transaction -> SIGKILL/reap -> Oplog recovery/undo -> Join restore.
 //! Uses the same after-transaction boundary as resolution/crashes.rs: recovery closes its durable open intent.
 

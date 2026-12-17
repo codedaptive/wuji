@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::{json::{self, Value}, observe::{peer, record_path}, support::{write, Fixture, CHILD_ENV}};
 use std::{fs, path::Path, process::Output};
 // A Unix mode: only the read-only-folder test, which sets a mode Windows lacks, uses it.

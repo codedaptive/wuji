@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Chained guard hooks in disposable repositories with a shared hooks path.
 
 use super::fixture::{refs, Fixture, USER};

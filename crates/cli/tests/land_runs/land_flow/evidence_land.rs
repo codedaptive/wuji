@@ -1,3 +1,4 @@
+// codechi:test rit
 //! `ccwuji land` under the config's evidence rule (SPEC-land 10 "Where it is checked") through the binary: refused
 //! without the rule's land evidence and landed once it is recorded (for an item with '|', one of its names);
 //! refused with no rule. A refusal moves nothing.

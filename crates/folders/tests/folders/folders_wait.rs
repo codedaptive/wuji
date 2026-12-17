@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Request folder creation waits for the live folders lock or refuses without changing its holder.
 use crate::support::{run, setup, Fixture};
 use folders::{make_request_folder_waiting, FolderError, FolderKind, FolderRecord};

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! CLI run_after_publish/locked_act joined to actual Oplog Land locking and shell config loading.
 use super::fixture::World;
 use oplog::{KillPidProbe, LockName, LockRecord};

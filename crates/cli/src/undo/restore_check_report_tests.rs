@@ -1,3 +1,4 @@
+// codechi:test rit
 //! restore_check_report: check_restore_join_state refused before anything moved; each refusal says why, that nothing
 //! was changed, and its one next step; the disk failing and the errors the check never gives are failures to repeat.
 //! Unit tests: restore_check_report builds its why lines by calling undo::restore_why, which is pure on these

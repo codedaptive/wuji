@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::open_intent_in_lines::open_intent_in_lines;
 use crate::store::{encode_marked_record, OpPhase, OpRecord, OpResult, OplogError, RefMove};
 use gitio::Oid;

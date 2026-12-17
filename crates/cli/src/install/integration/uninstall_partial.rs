@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Recovery after uninstall cannot remove a recorded folder.
 
 // Unix only: Windows does not enforce a read-only folder

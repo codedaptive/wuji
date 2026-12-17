@@ -1,3 +1,4 @@
+// codechi:test zut
 //! dir_position: the index of the first PATH entry equal to the folder, or None (SPEC-platforms "Install and
 //! uninstall on Windows": the PATH note ignores a trailing separator, and case on Windows).
 

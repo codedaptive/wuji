@@ -1,3 +1,4 @@
+// codechi:test zit
 use super::{drive_passed, Block, Verdict};
 
 fn block(verdict: Verdict) -> Block {

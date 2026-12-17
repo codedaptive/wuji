@@ -1,3 +1,4 @@
+// codechi:test zit
 //! The below-floor refusal's exact text, with and without the sweep's reason.
 
 use super::{BelowFloor, SweepEstimate};

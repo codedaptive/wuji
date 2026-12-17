@@ -1,3 +1,4 @@
+// codechi:test rit
 //! folder_error_why_for: NotAFolder's why on the verb's own folder and on a path in the way, and another variant
 //! passing through to folder_error_why unchanged.
 

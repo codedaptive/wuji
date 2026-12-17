@@ -1,3 +1,4 @@
+// codechi:test rit
 //! read_guard_evidence in a throwaway repository: a base commit and a child, made with plain git, and an `approval`
 //! record on the child made with record_evidence. Each row is one hook run; the expected answers come from
 //! read_guard_evidence's contract.

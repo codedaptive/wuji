@@ -1,3 +1,4 @@
+// codechi:test rit
 //! failed_undo_report: an undo op that found its ref moved is refused naming the op undone and the ref, moved
 //! outside Wuji; a failed record without a stale ref is a failure naming the undo op.
 

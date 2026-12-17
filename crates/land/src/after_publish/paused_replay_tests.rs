@@ -1,3 +1,4 @@
+// codechi:test rit
 //! paused_replay: a clean replay has no pause; a conflict on the first commit pauses at origin with nothing mapped;
 //! a conflict after mapped commits keeps the mapping, the remaining commits, and the record changes and resolved
 //! paths handed in.

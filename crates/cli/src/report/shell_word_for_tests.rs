@@ -1,3 +1,4 @@
+// codechi:test zut
 //! shell_word_for: a word of only safe characters prints unchanged on both platforms; any other word, the empty word
 //! included, prints in single quotes, an embedded quote as '\'' for a POSIX shell and '' for PowerShell. Unit tests:
 //! shell_word_for is pure; every expected text is written out by hand from SPEC-cli 01 "Output".

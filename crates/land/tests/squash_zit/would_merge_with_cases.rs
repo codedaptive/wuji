@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Ordered squash previews use successive results without changing refs or reachable objects.
 
 use crate::fixture::{made, oid, Fixture, ZONE};

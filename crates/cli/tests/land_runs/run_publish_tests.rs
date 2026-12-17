@@ -1,3 +1,4 @@
+// codechi:test rit
 //! `ccwuji publish`: a landing is put on the remote's main and then local main, `pushed` true, and the squash ref
 //! removed; with no landing there is nothing to publish and the remote is untouched; a remote main someone else moved
 //! exits 3 origin-moved, with local main and integration on the commit found, the integration worktree's files at it

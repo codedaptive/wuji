@@ -1,3 +1,4 @@
+// codechi:test rit
 //! encode_evidence_record: a record with no file and one with a file whose strings need escapes, each against text
 //! written out by hand.
 

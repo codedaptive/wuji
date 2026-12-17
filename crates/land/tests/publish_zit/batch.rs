@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::fixture::{refs, Fixture, ACTOR, ID_A, SQUASH_FILES, SQUASH_REF};
 use crate::plain_git::{commit, tree};
 use crate::require_evidence_done::require_evidence_done;

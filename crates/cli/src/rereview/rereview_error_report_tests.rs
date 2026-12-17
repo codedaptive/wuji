@@ -1,3 +1,4 @@
+// codechi:test rit
 //! rereview_error_report: NotSameChange (with and without change ids) and NoParent in the cli's own words. The Git
 //! and Trailers cases are integration tests to write (see rereview_error_report.rs).
 

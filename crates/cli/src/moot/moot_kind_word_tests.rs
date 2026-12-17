@@ -1,3 +1,4 @@
+// codechi:test zit
 //! moot_kind_word: each kind's word as the spec writes it.
 
 use super::{moot_kind_word, MootKind};

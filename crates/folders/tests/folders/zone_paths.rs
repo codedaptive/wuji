@@ -1,3 +1,4 @@
+// codechi:test rit
 //! set_zone_paths_waiting on real zone folders in a throwaway repository: widening and narrowing replace the record's
 //! work-order paths, clear its needed paths and set the cone, and a repeat with the same paths changes nothing; a
 //! request folder, a plain worktree and a folder with unmerged entries are refused with nothing changed; a modified

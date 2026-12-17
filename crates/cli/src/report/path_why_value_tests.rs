@@ -1,3 +1,4 @@
+// codechi:test zit
 //! path_why_value: the object {path, why}, in that order.
 
 use std::path::Path;

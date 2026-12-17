@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Moving a request folder past untracked files, including a receipt outside its sparse paths.
 use super::move_support::{MoveFixture, ACTOR, BRANCH};
 use super::sparse_move_fixture::SparseMoveFixture;

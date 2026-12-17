@@ -1,3 +1,4 @@
+// codechi:test rit
 //! CLI run_disk -> real Folders disk/Gitio store and worktree measurements, with independent byte oracles.
 use super::fixture::*;
 use crate::support::{raw, write, REQUEST};

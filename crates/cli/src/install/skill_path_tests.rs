@@ -1,3 +1,4 @@
+// codechi:test zit
 use std::path::{Path, PathBuf};
 
 use super::{skill_path, SkillLocation, HARNESSES};

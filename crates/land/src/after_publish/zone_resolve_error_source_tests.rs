@@ -1,3 +1,4 @@
+// codechi:test rit
 //! source(): the wrapped error for Git, Join, Oplog, Write and Tree; none for the refusals the zone resolve makes
 //! itself, and none for Files, whose JoinRunError is not a std error.
 

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! resolution_pairs_of: an op with no values or only other values gives no pairs; two good resolution values give
 //! both pairs in order; a good value then a bad one is RecordedStateCorrupt with the op's id and a reason starting
 //! with the bad value's name. Ops are built as data; the expected pairs are written out by hand.

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! set_aside_file: `<common>/wuji/set-aside/<name>` (SPEC-folders WO-folders-8 "Set aside").
 
 use std::path::{Path, PathBuf};

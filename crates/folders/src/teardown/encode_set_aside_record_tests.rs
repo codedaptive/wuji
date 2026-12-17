@@ -1,3 +1,4 @@
+// codechi:test zit
 //! encode_set_aside_record: the four lines exactly, and None for a value that could not be read back
 //! (SPEC-folders WO-folders-8 "Set aside").
 

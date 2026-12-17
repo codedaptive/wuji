@@ -1,3 +1,4 @@
+// codechi:test zut
 //! content_hash: FNV-1a 64 against its published test vectors, as 16 lowercase hex digits.
 
 use super::content_hash;

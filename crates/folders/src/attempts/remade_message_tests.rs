@@ -1,3 +1,4 @@
+// codechi:test zut
 //! remade_message: "<request>: attempt <k> re-made from its snapshot".
 
 use super::remade_message;

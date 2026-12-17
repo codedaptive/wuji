@@ -1,3 +1,4 @@
+// codechi:test rit
 //! parse_request_args: request's names, path, --paths and --with partners into a FolderCommand::Request, and each
 //! word it refuses.
 

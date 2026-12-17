@@ -1,3 +1,4 @@
+// codechi:test rit
 use gitio::{ConfigScope, HooksPathSetting};
 use land::{GuardRemoved, SharedHooksPath, SharedRemoval};
 use super::guard_line;

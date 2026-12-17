@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Joins recover -> read_marked_log -> recoverable_intents (open_intents_in) -> decide_recovery ->
 //! recovery_close_valued -> append_marked_record on a log seeded with encode_marked_record lines: open unmarked
 //! intents are settled with their values in log order; marked and closed intents get nothing appended.

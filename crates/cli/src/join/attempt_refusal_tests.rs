@@ -1,3 +1,4 @@
+// codechi:test rit
 //! attempt_refusal: attempt folder 3 is the attempt-folder refusal for join and for resolve; request and zone
 //! folders give none.
 

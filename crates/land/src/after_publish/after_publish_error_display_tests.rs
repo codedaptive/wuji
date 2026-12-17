@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Display for AfterPublishError: the NoSquashOf, Unrelated and SquashOfNotInZone refusals as literal text, and the
 //! Git, Squash, Join and Land arms with the nested gitio, oplog and join texts they embed.
 

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Joins open_remote_intent -> read_marked_log -> remote_intent_verdict (find_done_in, open_intents_in) on a
 //! log seeded with encode_marked_record lines: a done key is Repeated, an open marked intent with the key is
 //! AlreadyOpen, both appending nothing; failed records, unmarked intents, closed intents and other keys

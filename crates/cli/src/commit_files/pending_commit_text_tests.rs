@@ -1,3 +1,4 @@
+// codechi:test rit
 //! pending_commit_text: the tip on line 1, then one path per line, every line ended by "\n".
 
 use std::path::PathBuf;

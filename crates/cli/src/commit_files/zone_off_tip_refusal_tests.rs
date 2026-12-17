@@ -1,3 +1,4 @@
+// codechi:test rit
 //! zone_off_tip_refusal: AtTip is not refused; From is refused naming the commit the folder stands on, with a refresh
 //! as the next step; NoMatch is refused as a folder whose commit cannot be told, with a git diff against the zone
 //! branch and then unstaging as the next step. Each next is compared as a POSIX shell prints it (fill_next_words with

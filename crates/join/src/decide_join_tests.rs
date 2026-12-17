@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decide_join: each of the four rules, and equal tips as Joined.
 
 use crate::decide_join::decide_join;

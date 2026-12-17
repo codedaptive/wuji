@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Display for ZonePauseError: the Unencodable refusal as literal text, and the Git and Write arms with the nested
 //! gitio and guard texts they embed.
 

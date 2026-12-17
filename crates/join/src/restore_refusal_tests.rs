@@ -1,3 +1,4 @@
+// codechi:test rit
 //! restore_refusal's own rules, with fakes only for the record decision, the state read and the state step: the
 //! record's error passes through before any read or step; the record decider gets the op passed; the state is read
 //! exactly once whatever the step; the read's StateRead and StateCorrupt pass through before any step; the step gets

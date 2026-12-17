@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::{json::check, paused::Paused, support::*};
 use oplog::{KillPidProbe, LockName, LockRecord};
 use std::fs;

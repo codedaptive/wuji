@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Tests the public join::join, join::resolve and join::paused_join with real git; reads the op log with oplog.
 //! The merge_attributes module covers info/attributes merge=union in a join from a linked folder.
 use gitio::{Git, Oid};

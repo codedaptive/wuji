@@ -1,3 +1,4 @@
+// codechi:test rit
 //! A formatter that exits within its limit is reaped and listed Formatted; stderr past the pipe and the cap is drained
 //! and only the first 4096 bytes reported. No elapsed-time assertions; no background children or process groups.
 use crate::support::{assert_snapshot_written, blob, formatter_pid, formatter_script, write, Fixture, StopFormatterOnDrop};

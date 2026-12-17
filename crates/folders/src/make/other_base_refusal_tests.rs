@@ -1,3 +1,4 @@
+// codechi:test rit
 use std::path::Path;
 use gitio::Oid;
 use super::{FolderError, other_base_refusal::other_base_refusal};

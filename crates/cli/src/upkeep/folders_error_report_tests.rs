@@ -1,3 +1,4 @@
+// codechi:test rit
 //! folders_error_report: a FolderError from disk or sweep, under the verb it came from. Lock, and an op log Lock, are
 //! lock_report's; Git and every other Oplog are failures in the cli's own words, never gitio's or oplog's Display;
 //! DiskProbe names the path and reason; ExtraRefRefused names the --ref to drop; every other arm is folder_error_why's

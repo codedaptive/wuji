@@ -1,3 +1,4 @@
+// codechi:test rit
 //! zone_commit_apply_report: a held op log lock is busy naming its holder and that the commit was written but the zone
 //! branch did not move; a protected ref is refused naming it; a lock file error is a failure saying the zone branch may
 //! or may not have moved; any other op log error is a failure naming the move.

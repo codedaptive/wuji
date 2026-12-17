@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Real process/pipe joins for the crash gate; no timing bounds, sleeps, retries or stress loops.
 // Unix only: run_with_kill_gate reads a Unix signal and write_git_shim writes a #!/bin/sh script.
 #![cfg(unix)]

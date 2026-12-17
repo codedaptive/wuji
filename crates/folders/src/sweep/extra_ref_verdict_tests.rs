@@ -1,3 +1,4 @@
+// codechi:test rit
 //! extra_ref_verdict: refs/heads/, refs/wuji/ (but refs/wuji/dropped/) and refs/remotes/ names are refused even when
 //! absent; a protected ref is refused naming its protector; an absent ref is skipped; a present one is accepted with
 //! its id. A dropped ref is an ordinary extra ref: present accepted, absent skipped, protected refused.

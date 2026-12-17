@@ -1,3 +1,4 @@
+// codechi:test zut
 //! read_rule_flag: each of the eight rule flags is read into the lists or the nones, taking the next word only when
 //! it has a value; any other flag is left unread.
 //! Unit test: read_rule_flag and the checks it calls are pure.

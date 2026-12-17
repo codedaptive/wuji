@@ -1,3 +1,4 @@
+// codechi:test zut
 //! init_flag_value: the next word as the value; none or an empty one is refused naming the flag.
 
 use super::init_flag_value;

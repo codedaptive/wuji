@@ -1,3 +1,4 @@
+// codechi:test rit
 //! kept_report: a keep is "kept"; a keep finished on repeat is "already-done"; re-made orphans are named first.
 
 use std::path::PathBuf;

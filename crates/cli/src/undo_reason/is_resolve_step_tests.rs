@@ -1,3 +1,4 @@
+// codechi:test rit
 //! is_resolve_step: a join-rebase op carrying a "join_state" value is a resolve's final join step; a join-rebase
 //! with folder_tree only, another kind, or no values is not.
 

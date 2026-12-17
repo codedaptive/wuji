@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Error for CommitPathsFailure: it coerces to a `Box<dyn Error>`, which only compiles while it
 //! implements `std::error::Error`. Its Display text is checked per variant in
 //! commit_paths_failure_display_tests.

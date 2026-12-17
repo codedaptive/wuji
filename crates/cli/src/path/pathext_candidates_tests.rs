@@ -1,3 +1,4 @@
+// codechi:test zut
 //! pathext_candidates: the names tried in one PATH entry, by SPEC-platforms On Windows 5. Expected lists are
 //! written out from the spec's rule. Pure: no file is read.
 

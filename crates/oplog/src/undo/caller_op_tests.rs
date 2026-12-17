@@ -1,3 +1,4 @@
+// codechi:test rit
 //! caller_op: every field of the op comes from the caller or the arguments, unchanged.
 
 use gitio::Oid;

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! settled_or_first_error: all Ok gives the records in order; any Err gives the first Err.
 
 use super::settled_or_first_error;

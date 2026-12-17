@@ -1,3 +1,4 @@
+// codechi:test rit
 //! after_publish_error_report: every AfterPublishError arm, and JoinError's arm by arm, in the cli's own words; each
 //! refusal's and failure's second line says the zones before it were already moved and no zone folder was brought to
 //! its tip. A next that fills in a word is compared as a POSIX shell prints it (fill_next_words with shell_word_for for

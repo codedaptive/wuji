@@ -1,3 +1,4 @@
+// codechi:test rit
 //! hotfix_op: the op with integration following and without, every field written out by hand.
 
 use super::hotfix_op;

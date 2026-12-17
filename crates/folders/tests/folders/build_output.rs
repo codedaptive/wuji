@@ -1,3 +1,4 @@
+// codechi:test rit
 #[test]
 // macOS only: clonefile(2), which the other platforms lack.
 #[cfg(target_os = "macos")]

@@ -1,3 +1,4 @@
+// codechi:test zut
 use super::sparse_strays;
 
 fn files(names: &[&str]) -> Vec<String> {

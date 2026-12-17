@@ -1,3 +1,4 @@
+// codechi:test rit
 //! LandingState::member: a state naming another commit, this commit as the newest member and as an
 //! earlier one (that member's change ID), with literal ids.
 

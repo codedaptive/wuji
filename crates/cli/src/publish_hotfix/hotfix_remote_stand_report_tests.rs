@@ -1,3 +1,4 @@
+// codechi:test rit
 //! hotfix_remote_stand_report: a behind and a diverged remote each refused as publish-hotfix with its outcome, the
 //! hotfix's own second line and next step; a Checked answer handed back as it is. The refusal's first line, owner
 //! and fields are remote_stand_refusal's, proven in landing's remote_stand_refusal_tests.

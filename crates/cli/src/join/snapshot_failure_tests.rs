@@ -1,3 +1,4 @@
+// codechi:test rit
 //! snapshot_failure: an unborn or detached HEAD is a refusal owned by the folder's HEAD, a held op log lock is busy
 //! naming the holder with "the snapshot did not run", and every other snapshot error is a failure, for the verb
 //! passed, naming the error in its Display form.

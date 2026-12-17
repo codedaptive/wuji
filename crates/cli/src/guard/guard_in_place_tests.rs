@@ -1,3 +1,4 @@
+// codechi:test rit
 //! guard_in_place: true only for both hooks Wuji's and guard.json naming exactly the config's branches and remote.
 
 use std::path::PathBuf;

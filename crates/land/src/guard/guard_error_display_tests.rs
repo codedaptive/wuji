@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Guard failure texts: each test pins the whole Display text, in land's own words around the values the test passes,
 //! except: the Git arm is land's prefix then gitio's text; the Io arm is the path then std's io::Error text.
 

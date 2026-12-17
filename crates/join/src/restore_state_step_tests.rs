@@ -1,3 +1,4 @@
+// codechi:test rit
 //! restore_state_step: no file is Write, the recorded state is AlreadyRestored, the undone resolve's own finished
 //! state (both or one of rebased_to and folder_tree set, with or without resolutions) is Write, and another join's
 //! paused or finished state, with or without resolutions, is StatePresent.

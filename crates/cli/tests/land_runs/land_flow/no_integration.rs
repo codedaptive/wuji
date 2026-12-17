@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Missing integration is refused without changing repository state.
 use super::fixture::Landing;
 use crate::{json::read, support::raw};

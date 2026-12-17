@@ -1,3 +1,4 @@
+// codechi:test rit
 //! undo_error_report: every OplogError arm in the cli's own words, never oplog's or git's Display. A ref
 //! moved since is refused naming the op, the ref and the op and actor that moved it, or that it moved outside
 //! Wuji; a protected ref is refused; an open op with its refs half moved is refused, its next in words naming the

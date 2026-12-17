@@ -1,3 +1,4 @@
+// codechi:test rit
 //! land_report: Landed in a batch of one (the single-landing lines) and as 2 of 2 (the batch line), Conflicted with
 //! no batch and with a batch in flight, Busy and ZoneInBatch, each with its exit, outcome, lines, owner, next and
 //! fields.

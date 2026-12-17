@@ -1,3 +1,4 @@
+// codechi:test rit
 //! restore_lock: which lock the refs named choose, and which sets of refs are a usage error.
 
 use folders::plan::TRYSNAP_REF_PREFIX;

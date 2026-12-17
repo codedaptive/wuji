@@ -1,3 +1,4 @@
+// codechi:test rit
 //! failed_op_refusal: a Stale result is RefMoved naming its ref and value; StepRefused is StepRefused with its why;
 //! any other result is None.
 

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! plain_log: records keep their order without their values, torn_lines are kept, empty stays empty.
 
 use super::{plain_log, OpLog, OpPhase, OpRecord, OpResult, ValuedLog, ValuedRecord};

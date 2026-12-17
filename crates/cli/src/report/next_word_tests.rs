@@ -1,3 +1,4 @@
+// codechi:test zut
 //! next_word: a word that needs no quoting goes in unchanged; any other word, the empty one included, goes in
 //! between the marks, with escape before each mark inside it. Unit tests: next_word is pure; every expected text
 //! is written out by hand.

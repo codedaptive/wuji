@@ -1,3 +1,4 @@
+// codechi:test zut
 //! need_path: a clean path back as it is or with its trailing '/' removed; a line break and sparse_paths'
 //! refusals refused; "." itself refused.
 

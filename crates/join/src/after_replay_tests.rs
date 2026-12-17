@@ -1,3 +1,4 @@
+// codechi:test rit
 //! after_replay: a clean replay rebases from the request tip, earlier paths or not; a conflicted one pauses with every
 //! field kept, all_files being the earlier rounds' paths then this round's new ones, no files written, no rebased tip
 //! and no folder tree; its base and base before are None when none is given and copies of the given ones otherwise.

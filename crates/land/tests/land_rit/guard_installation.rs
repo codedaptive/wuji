@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Land -> Gitio RITs joining guard_install_chained, guard_status and read_guard_config on disposable TestRepos.
 //! guard_installation.rs holds thirteen real-repository guard cases with literal byte/state oracles; the symlink case
 //! and the hook mode asserts run on unix only.

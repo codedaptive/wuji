@@ -1,3 +1,4 @@
+// codechi:test rit
 //! restore_failed_report: restore_join_state refused after the oplog undo moved the ref; every error is a
 //! refusal naming both ops, then why, with ccwuji undo next to finish the restore, except a recorded value that
 //! cannot be read back, whose next is to ask the zone's coordinator.

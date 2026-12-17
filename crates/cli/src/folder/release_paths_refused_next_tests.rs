@@ -1,3 +1,4 @@
+// codechi:test zit
 //! release_paths_refused_next: the folder one word of the release repeat after refused paths (compared as a POSIX
 //! shell prints it: fill_next_words with shell_word_for for POSIX).
 

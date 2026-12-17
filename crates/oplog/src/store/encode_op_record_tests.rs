@@ -1,3 +1,4 @@
+// codechi:test rit
 //! encode_op_record: literal lines written by hand for each phase and result, escapes, and no newline.
 
 use gitio::Oid;

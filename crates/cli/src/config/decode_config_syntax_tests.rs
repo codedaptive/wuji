@@ -1,3 +1,4 @@
+// codechi:test zut
 //! decode_config's refusal wording for JSON syntax faults, one fault per text: oplog's parse_json tests assert only the error kind.
 
 use super::decode_config_tests::reason;

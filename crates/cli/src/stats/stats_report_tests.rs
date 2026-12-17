@@ -1,3 +1,4 @@
+// codechi:test zit
 //! stats_report: in a repository, the zone lines, the total line, the top paths, the unreadable line only when there
 //! are unreadable lines, then the section's lines; the --json members in order, then tokens_saved; outside one, the
 //! section alone with its own next step. Unit test: NeedStats and the section are plain data.

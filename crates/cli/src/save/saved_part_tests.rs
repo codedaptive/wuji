@@ -1,3 +1,4 @@
+// codechi:test rit
 //! saved_part: each saved path as `<change> <path>` and as a {"path","change"} object, in the order given.
 //! Unit tests: SavedPath is a bare type.
 

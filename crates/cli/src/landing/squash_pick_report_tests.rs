@@ -1,3 +1,4 @@
+// codechi:test rit
 //! squash_pick_report: One is no report; Missing and Several are landing refusals naming the change ID (and the
 //! refs carrying it), owned by the zones' squash refs.
 

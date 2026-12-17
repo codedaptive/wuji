@@ -1,3 +1,4 @@
+// codechi:test zut
 //! usage_forms: a verb's usage one line per form of its "( a | b )" group, unchanged without one; --version's
 //! line; nothing for an unknown name.
 //! Unit test: args/find_verb, the verb table and args/split_usage_forms are pure and used directly.

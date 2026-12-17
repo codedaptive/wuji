@@ -1,3 +1,4 @@
+// codechi:test rit
 //! make_attempts_waiting in a throwaway repository: the cases src/attempts/make_attempts_waiting.rs's header names.
 use super::attempt_support::{make, try_ref, Attempts, REQ_REF};
 use super::maintenance_support::records;

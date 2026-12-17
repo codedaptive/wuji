@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Zone integration tests of publish, run through land_batch_checked_settling (no receipts) and
 //! publish_with_push_judged_recorded under the empty rule (REQUIRE_NONE), evidence's publishes under its own rule: publishing
 //! (the remote then the local origin moved, a remote moved by someone else onto a commit that contains expected,

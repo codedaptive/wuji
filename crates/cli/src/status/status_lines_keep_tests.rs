@@ -1,3 +1,4 @@
+// codechi:test rit
 //! status_lines: a stalled move a folder keep left names the keep of attempt k, says the request ref stands at the
 //! kept tip and the folder at the request's tip before the keep.
 

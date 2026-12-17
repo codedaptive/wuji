@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::SquashRequestError;
 use crate::squash::{HookedCommitSquashError, SquashError};
 use gitio::HookedCommitRefusal;

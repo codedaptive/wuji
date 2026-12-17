@@ -1,3 +1,4 @@
+// codechi:test zut
 //! hash_key: "<prefix>-<16 hex>" of FNV-1a 64 over the NUL-ended fields.
 
 use super::hash_key;

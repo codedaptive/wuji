@@ -1,3 +1,4 @@
+// codechi:test rit
 //! parse_bisect_args: the two commits and --timeout before `--`, the test command after it verbatim, and each word
 //! it refuses, the first failure in the contract's order winning.
 

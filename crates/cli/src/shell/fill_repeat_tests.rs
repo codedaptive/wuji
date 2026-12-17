@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Pure tests of fill_repeat: THE_REPEAT in a next becomes the command line as run, quoted in plain and raw in JSON.
 
 use super::fill_repeat;

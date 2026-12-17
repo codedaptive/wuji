@@ -1,3 +1,4 @@
+// codechi:test zit
 //! refresh_not_a_folder: exit 3 not-a-folder, nothing changed, owned by whoever put the path there, next ccwuji
 //! folder zone with the path one word of it (compared as a POSIX shell prints it: fill_next_words with shell_word_for
 //! for POSIX); the line and the owner show the path raw.

@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::fixture::{hotfix_rule, record, refs, Fixture, ACTOR, SQUASH_REF};
 use crate::plain_git::{commit, plain, set_identity, tree};
 use gitio::Git;

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! The JSON parser through the crate's public path: `oplog::parse_json`, `oplog::JsonValue` and
 //! `oplog::JsonError` as a caller outside the crate names them. No repository is involved.
 

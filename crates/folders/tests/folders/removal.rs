@@ -1,3 +1,4 @@
+// codechi:test rit
 //! folders::remove_set_aside -> real gitio worktree removal -> oplog transactional ref deletion/repeat. A remove that needs
 //! instrument's git shim runs in a test child (the `remove_*_shimmed_child` tests); the parent checks the state after.
 //! A gone joined or unjoined folder with a differing snapshot is refused without changing its state.

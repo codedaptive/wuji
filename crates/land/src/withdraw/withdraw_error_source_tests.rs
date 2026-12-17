@@ -1,3 +1,4 @@
+// codechi:test rit
 //! source(): the wrapped error for a wrapping variant; none for a refusal withdraw makes itself.
 
 use super::WithdrawError;

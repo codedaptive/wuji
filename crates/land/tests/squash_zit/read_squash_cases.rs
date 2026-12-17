@@ -1,3 +1,4 @@
+// codechi:test rit
 //! read_squash: a squash land::squash_with_commit_hooks_settling made reads back as the same Squash (requests in
 //! message order, none for a zone without request commits), and reads a legacy Squash-Of trailer; a commit missing
 //! Squash-Of, one with a malformed old Mortar-Change-Id, and one with a mismatched request count are refused.

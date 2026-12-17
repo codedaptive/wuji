@@ -1,3 +1,4 @@
+// codechi:test zut
 //! commit_subject: the first paragraph folded into one line, like git's %s but with each line trimmed at both ends.
 
 use super::commit_subject;

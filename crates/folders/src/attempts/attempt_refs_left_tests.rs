@@ -1,3 +1,4 @@
+// codechi:test rit
 //! attempt_refs_left: RefMoved becomes AttemptRefsLeft with the removed folders; any other error passes unchanged.
 
 use std::path::PathBuf;

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! with_restored: an undo's report gains the paused join put back (or already put back), its conflicted files and
 //! their --json fields; exit, outcome, next and owner stay as they were.
 

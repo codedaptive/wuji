@@ -1,3 +1,4 @@
+// codechi:test zit
 //! already_undone_report: a repeat of an undo is exit 0 "already-done", naming the undo op and the op it undid,
 //! never a redo; after a save's undo the files are untouched and the work shows as unsaved; after a
 //! resolve's undo the files are untouched and the next is ccwuji resolve. The --json fields are not pinned here.

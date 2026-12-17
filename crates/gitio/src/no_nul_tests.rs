@@ -1,3 +1,4 @@
+// codechi:test zut
 use crate::no_nul::no_nul;
 
 #[test]

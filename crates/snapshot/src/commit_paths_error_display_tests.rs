@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::CommitPathsError;
 use gitio::{GitError, IndexTreeError, Oid, TreeWithPathsRefusal};
 use std::io::{Error, ErrorKind};

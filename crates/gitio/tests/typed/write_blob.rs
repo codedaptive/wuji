@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::fixture::{repo, tree};
 use crate::support::raw_opts;
 use std::{fs, panic::catch_unwind};

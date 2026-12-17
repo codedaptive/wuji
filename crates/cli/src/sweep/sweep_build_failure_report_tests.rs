@@ -1,3 +1,4 @@
+// codechi:test rit
 //! sweep_build_failure_report: sweep_refs deleted its refs, then sweep_build failed. Exit 5 naming each deleted ref
 //! and why the build dirs were not cleared; it never says nothing half-done is left (the refs are gone), and a repeat
 //! sweeps only the build dirs. A lock error is the lock report's after the deleted refs: a held lock is busy (exit 4)

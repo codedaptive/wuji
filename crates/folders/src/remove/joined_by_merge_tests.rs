@@ -1,3 +1,4 @@
+// codechi:test zut
 //! joined_by_merge: the joined decision as data, from the conflicted paths and the paths that differ from the zone
 //! tip's tree, against the receipts matcher (SPEC-folders WO-folders-5 "Tests").
 

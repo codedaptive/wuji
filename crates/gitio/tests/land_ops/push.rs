@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Git::push_labelled to a local bare remote made inside the test repository: the label reaches the local pre-push
 //! and the remote's pre-receive hook through ccvcslib, on a push and an atomic push, and with no label neither hook
 //! sees one; an atomic push moves every ref or none; a remote that does not take atomic pushes is an error and moves

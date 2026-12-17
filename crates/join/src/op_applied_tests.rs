@@ -1,3 +1,4 @@
+// codechi:test rit
 //! op_applied: Done as success; Repeated, Failed and an apply error each refused with what they carry.
 
 use crate::op_applied::op_applied;

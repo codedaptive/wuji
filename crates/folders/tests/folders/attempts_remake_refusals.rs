@@ -1,3 +1,4 @@
+// codechi:test rit
 //! remake_orphans refusals in a throwaway repository beyond attempts_remake.rs's: an orphan whose
 //! folder has lost its Wuji folder record is NotAFolder naming that folder, with nothing changed.
 use super::attempt_support::{trysnap_ref, try_ref, Attempts};

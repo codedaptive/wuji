@@ -1,3 +1,4 @@
+// codechi:test zut
 //! read_once_flag: each of the six once-valued flags is read into the once map with the next word, a second one or a
 //! missing value is refused, and any other flag is left unread.
 //! Unit test: read_once_flag and init_flag_value are pure.

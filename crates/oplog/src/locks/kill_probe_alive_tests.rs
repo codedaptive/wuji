@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Reading `kill(pid, 0)`: only ESRCH means dead; pid 0 and pids past pid_t are alive with no call.
 
 use std::cell::Cell;

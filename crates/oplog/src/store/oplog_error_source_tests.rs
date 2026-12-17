@@ -1,3 +1,4 @@
+// codechi:test rit
 //! source(): the inner io::Error for Io, the GitError for Git, the LockError for Lock, nothing for the rest.
 
 use std::error::Error;

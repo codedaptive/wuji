@@ -1,3 +1,4 @@
+// codechi:test rit
 //! source(): the inner GitError for Git, the inner ChangeIdError for ChangeId.
 
 use std::error::Error;

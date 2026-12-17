@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Probe texts: a pass, a fail with an exit code, a signal kill, and timeouts in whole seconds and in milliseconds.
 
 use std::path::PathBuf;

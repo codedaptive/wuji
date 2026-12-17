@@ -1,3 +1,4 @@
+// codechi:test zut
 //! read_moot_flag: --moot and --moot-off are read with no value, a repeat is refused, any other flag is left unread.
 //! Unit test: read_moot_flag is pure.
 

@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::support::{test_op, Fixture};
 use crate::values::pairs;
 use oplog::{

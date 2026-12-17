@@ -1,3 +1,4 @@
+// codechi:test rit
 //! `ccwuji folder refresh <zone folder path>`: the zone folder's sparse paths set to the config's current zone paths
 //! and root files, then the folder brought to its zone branch's tip by the zone-folder move; a repeat with nothing
 //! new is already-refreshed; a request folder is refused with next `cd <path>, then ccwuji join`, an attempt folder

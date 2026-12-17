@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::support::{assert_snapshot_written, blob, write, Fixture};
 use snapshot::{run_in_group, snapshot_folder_formatted, Formatter, FormatterResult, GroupRunEnd, DEFAULT_SIZE_CAP};
 use std::{ffi::OsString, path::PathBuf, time::Duration};

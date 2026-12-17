@@ -1,3 +1,4 @@
+// codechi:test rit
 //! add_resolution_pair: rows of a list, a key, a written blob and the closure's before, each with the list expected:
 //! a new key with no entry, a new key with a blob, a listed key written again (its before kept, the closure not
 //! called), and the order of the keys kept.

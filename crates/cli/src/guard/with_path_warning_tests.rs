@@ -1,3 +1,4 @@
+// codechi:test zit
 //! with_path_warning: a warning becomes the report's last line, so plain output prints it before `next:`, and next
 //! becomes putting this binary on PATH as `ccwuji`; no warning leaves the report as it was.
 

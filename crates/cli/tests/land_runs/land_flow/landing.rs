@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Joins the `ccwuji land` binary command with Land, Folders, Gitio and Oplog; shell refusals use real locks/config.
 use super::fixture::Landing;
 use crate::support::raw;

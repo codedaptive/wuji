@@ -1,3 +1,4 @@
+// codechi:test zit
 //! scan_help_words: which words of a command line are globals, help flags or other words.
 //! Unit test: scan_help_words is pure.
 

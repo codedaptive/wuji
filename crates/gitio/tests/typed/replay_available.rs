@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::fixture::repo;
 use gitio::Git;
 use std::path::PathBuf;

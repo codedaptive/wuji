@@ -1,3 +1,4 @@
+// codechi:test rit
 //! CLI status -> real Oplog recovery decisions and Gitio, without settling or moving anything.
 //! Owned Fixture repositories; Testkit kills/reaps the actual CLI after its real rebase ref transaction.
 use crate::support::{raw, Fixture, REQUEST};

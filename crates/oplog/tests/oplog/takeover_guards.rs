@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Acquire returns every takeover guard it removed, on success and on refusal: joins real dead/live PID evidence,
 //! on-disk takeover/reap guards, acquire results and caller-side op logging.
 //! The caller logs each removal by applying the takeover-guard-removal op, written out here;

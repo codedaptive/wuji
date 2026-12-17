@@ -1,3 +1,4 @@
+// codechi:test zut
 //! since_cutoff: the default 7 days, `<n>d` and `<n>h` back from now, a real date at 00:00 UTC, a start before 1970
 //! held at 0, and every other word refused. Unit test: a plain function given its `now`.
 

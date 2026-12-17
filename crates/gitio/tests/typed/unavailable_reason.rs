@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::fixture::repo;
 use std::{fs, os::unix::fs::PermissionsExt, path::PathBuf, process::Command};
 use testkit::test_child;

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! bisect_report: a culprit (exit 0) naming its landing, its trailers, the resolution it was landed on (a line and
 //! the "resolution" field, Null when none) and the next step in its zone; no culprit (exit 3) for each reason; every
 //! probe as a line and in the "probes" field, in the order it ran.

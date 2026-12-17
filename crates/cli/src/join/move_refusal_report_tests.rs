@@ -1,3 +1,4 @@
+// codechi:test rit
 //! move_refusal_report: files in the way, a branch elsewhere and every other variant folder_refusal refuses are exit 3
 //! owned by folder_error_owner's owner or else the folder, after the lines of what was already done, and a disk probe
 //! error is a failure, with those lines first, and the moved line (moved_before's) ahead of them all; a held op log

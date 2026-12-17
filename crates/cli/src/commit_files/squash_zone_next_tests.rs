@@ -1,3 +1,4 @@
+// codechi:test zit
 //! squash_zone_next: the zone one word of the squash next (compared as a POSIX shell prints it: fill_next_words with
 //! shell_word_for for POSIX).
 

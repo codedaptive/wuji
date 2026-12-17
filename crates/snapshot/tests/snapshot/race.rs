@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::support::{blob, child_repo, fixture_target, shim_child, write, write_child_outcome, Fixture};
 use gitio::{Git, Oid};
 use oplog::{apply, decode_lock_record, oplog_path, read_op_log, ApplyOutcome, Op, OpPhase, OpResult, RefMove};

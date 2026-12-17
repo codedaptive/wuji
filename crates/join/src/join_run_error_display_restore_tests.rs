@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Display of the restore refusals (NotAResolveOp, RecordedStateCorrupt, RestoreStale, StatePresent): each says why
 //! and that nothing was written, and all but RecordedStateCorrupt what the caller does next. Expected texts are
 //! written out by hand.

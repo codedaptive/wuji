@@ -1,3 +1,4 @@
+// codechi:test rit
 //! CLI run_guard_install/path_warning_for -> real Land guard_install_chained and Gitio,
 //! with actual Cargo binaries, PATH lookup and marker-file reads. Each Fixture owns/removes its whole repository
 //! and scratch executables. The expected full plain reports and hook bytes are independent protocol literals.

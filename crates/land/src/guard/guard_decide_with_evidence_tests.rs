@@ -1,3 +1,4 @@
+// codechi:test rit
 //! guard_decide_with_evidence: every case as data. Guarded refs are refs/heads/main (origin) and
 //! refs/heads/integration on remote origin; the evidence ref is EV. Expected verdicts and the tokens each refusal's
 //! why must name come from guard_decide_with_evidence's contract.

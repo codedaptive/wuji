@@ -1,3 +1,4 @@
+// codechi:test rit
 // The wrong-argument-count usage case is in run_need_tests.rs.
 use crate::{json::{check, Value}, need_fixture::Need, observe::*, support::*};
 

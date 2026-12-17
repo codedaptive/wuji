@@ -1,3 +1,4 @@
+// codechi:test rit
 //! zone_resolve_report: a zone folder's resolve answers (SPEC-cli 03, "In a zone folder"): the first run, conflicted
 //! again, and the zone moved with its folder brought, refused or failed (06's `zone folder <path> not moved` line).
 //! Unit tests: zone_resolve_report is pure.

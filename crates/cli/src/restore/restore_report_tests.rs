@@ -1,3 +1,4 @@
+// codechi:test rit
 //! restore_report: what a done, repeated and failed restore say, with the folders moved, already in place, left
 //! alone because their ref has moved on since the record's op, and the zone folders followed to the restored value.
 

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! moot_record: the whole record against a hand-written line, nulls, a 51-path answer's two members, and a next
 //! with marked words written as --json writes it.
 

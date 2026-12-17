@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decide_put_back: one row per entry the store can hold for a key (none, the before, the after, another blob),
 //! with before none and before a blob, and a pair whose before and after are the same blob.
 

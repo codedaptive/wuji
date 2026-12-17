@@ -1,3 +1,4 @@
+// codechi:test zit
 //! zone_folder_refusal: a snapshot in a zone folder is refused (exit 3) naming the folder it was given, owned by the
 //! zone's coordinator, with a next that names ccwuji snapshot with --actor in a request or attempt folder.
 

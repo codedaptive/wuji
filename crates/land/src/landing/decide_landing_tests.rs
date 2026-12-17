@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decide_landing: one row per decision with literal ids: the repeat of the newest member and of an earlier one,
 //! Resume of a first and of a second member, Append, Fresh with no state, with another squash's stale state, with
 //! a state from an older origin and with a published batch's state at origin, Busy off the tip of a batch of two,

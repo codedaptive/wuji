@@ -1,3 +1,4 @@
+// codechi:test rit
 //! evidence_prefix: the prefix of a commit's records, written out by hand, with its trailing slash.
 
 use super::evidence_prefix;

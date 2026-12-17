@@ -1,3 +1,4 @@
+// codechi:test rit
 //! snapshot_settings_for: the formatter, the build-dir excludes and the cap, from a Config literal.
 
 use std::collections::BTreeMap;

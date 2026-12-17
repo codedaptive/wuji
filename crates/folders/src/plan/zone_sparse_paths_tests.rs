@@ -1,3 +1,4 @@
+// codechi:test zut
 //! zone_sparse_paths: two empty lists are taken as the empty cone; anything else is sparse_paths' answer.
 
 use super::zone_sparse_paths;

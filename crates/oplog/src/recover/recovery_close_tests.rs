@@ -1,3 +1,4 @@
+// codechi:test rit
 //! recovery_close: done and failed close the intent; mixed is the refusal naming the op, key and refs.
 
 use gitio::Oid;

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! find_help_entry: the row named exactly, with its group; None for any other word.
 //! Unit test: the help groups are pure data.
 

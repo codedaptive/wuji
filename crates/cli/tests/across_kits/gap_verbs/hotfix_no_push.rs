@@ -1,3 +1,4 @@
+// codechi:test rit
 //! SPEC-land 11 push-off RIT: CLI publish-hotfix --no-push -> Land open-intent refusal -> real Oplog/Gitio state.
 //! Public Oplog opens the durable remote intent; no fabricated result and no kill/sleep/platform restriction.
 use crate::{evidence::Guarded, support::write_fixture_rule};

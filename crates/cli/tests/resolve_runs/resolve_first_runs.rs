@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::{objects::set_zone, paused::Paused, support::*};
 // An exec bit: only the test whose formatter is a #!/bin/sh script uses these.
 #[cfg(unix)]

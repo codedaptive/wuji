@@ -1,3 +1,4 @@
+// codechi:test zut
 //! HOME_VAR: the home folder's variable for the platform the test runs on (SPEC-platforms, "The home folder").
 
 use super::HOME_VAR;

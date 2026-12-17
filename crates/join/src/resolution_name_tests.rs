@@ -1,3 +1,4 @@
+// codechi:test rit
 //! resolution_name: store names written out by hand, and None for each side missing.
 
 use crate::resolution_name::resolution_name;

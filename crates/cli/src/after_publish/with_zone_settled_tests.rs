@@ -1,3 +1,4 @@
+// codechi:test zit
 //! with_zone_settled: the `settled` object of every zone given, a line for each zone that settled any path, the rest
 //! unchanged. Unit tests: pure.
 

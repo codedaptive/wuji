@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Batch public publish -> Oplog marked remote intent -> real SIGKILL/recovery/repeat across the push boundary,
 //! with the kill shim's push count.
 use crate::{batch_fixture::IDS, push_fixture::{done, Prepared, ACTOR, MAIN}, push_kill::{interrupt, recover_leaves_open}};

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! request_base_of: the base and each partner carried over field for field, partners in order.
 
 use ::join::{Partner, RequestBase};

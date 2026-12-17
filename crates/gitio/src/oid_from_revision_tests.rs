@@ -1,3 +1,4 @@
+// codechi:test zut
 use ccvcslib::Revision;
 
 use crate::oid_from_revision::oid_from_revision;

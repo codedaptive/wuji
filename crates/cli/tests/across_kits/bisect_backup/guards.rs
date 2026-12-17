@@ -1,3 +1,4 @@
+// codechi:test rit
 //! CLI shell/locked_act joined to real Oplog land locks and config loading for bisect, backup and restore-backup.
 use super::fixture::Harness;
 use oplog::{KillPidProbe, LockName, LockRecord};

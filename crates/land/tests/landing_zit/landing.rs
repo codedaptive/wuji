@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Landing through land_batch_checked_settling with the empty rule and no receipts: a fast-forward landing, a merge
 //! landing after origin moved, a conflict that moves nothing, and a repeat of a landed squash that answers Landed
 //! without touching the op log.

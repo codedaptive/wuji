@@ -1,3 +1,4 @@
+// codechi:test zut
 //! renamed_ref_name: each old prefix maps to its new one; every other name maps to nothing.
 
 use super::renamed_ref_name;

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! `ccwuji folder request`: sparse paths and root files, build output sharing and its report, missing --paths,
 //! and a zone with no branch. Drives the ccwuji binary against real git and throwaway repositories.
 

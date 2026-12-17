@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Display for RereviewError's refusals: NotSameChange names both commits and their Wuji-Change-Ids (none for a
 //! commit without one), NoParent names the commit; Git and Trailers carry gitio's and oplog's own text.
 
