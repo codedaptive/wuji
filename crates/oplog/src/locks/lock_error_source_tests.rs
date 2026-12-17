@@ -25,6 +25,7 @@ fn non_io_variants_have_no_source() {
     let held = LockError::Held {
         path: PathBuf::from("/repo/.git/wuji/locks/land.lock"),
         holder: LockRecord {
+            start: None,
             pid: 4242,
             host: "build-mac".to_string(),
             key: "land".to_string(),

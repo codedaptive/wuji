@@ -1,9 +1,14 @@
-//! The question "is this process alive?", as a trait so the answer can come from the OS or a fake.
-//! A bare trait; kill_probe_alive_tests (the Unix reading), tasklist_pid_alive_tests (the Windows reading) and
-//! decide_lock_staleness_tests cover the decisions it feeds.
+//! The process facts a lock taker can ask for. decide_lock_staleness_tests covers their interpretation.
 
-/// Answers whether a process on this host is alive.
+use super::PidState;
+
+/// Answers about processes on this host.
 pub trait PidProbe {
-    /// True when the process exists. When unsure, answer true: a lock is never taken over on doubt.
+    /// True when the process can still run, or when unsure.
     fn pid_alive(&self, pid: u32) -> bool;
+
+    /// Probes without process metadata can still report a dead pid.
+    fn pid_state(&self, pid: u32) -> PidState {
+        if self.pid_alive(pid) { PidState::Alive(None) } else { PidState::Dead }
+    }
 }

@@ -1,4 +1,4 @@
-//! A lock record as lock file text: four `name=value` lines, pid, host, key, since.
+//! A lock record as lock file text: pid, host, key, since and the optional process start.
 
 use super::{LockError, LockRecord};
 
@@ -6,10 +6,14 @@ use super::{LockError, LockRecord};
 pub(crate) fn encode_lock_record(r: &LockRecord) -> Result<String, LockError> {
     check_field("host", &r.host)?;
     check_field("key", &r.key)?;
-    Ok(format!(
+    let mut text = format!(
         "pid={}\nhost={}\nkey={}\nsince={}\n",
         r.pid, r.host, r.key, r.since
-    ))
+    );
+    if let Some(start) = r.start {
+        text.push_str(&format!("start={start}\n"));
+    }
+    Ok(text)
 }
 
 fn check_field(name: &str, value: &str) -> Result<(), LockError> {

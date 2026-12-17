@@ -16,7 +16,7 @@ use std::time::Duration;
 
 use super::log_moveless_op::log_moveless_op;
 use super::{guard_removal_op, new_op_id, takeover_op};
-use crate::locks::{acquire_waiting, host_name, release_lock, KillPidProbe, LockName, LockRecord};
+use crate::locks::{acquire_waiting, current_lock_record, release_lock, KillPidProbe, LockName};
 use crate::store::{unix_now, OplogError};
 
 /// Takes `oplog` under `common` for holder key `key`, then logs each takeover guard removed while taking it (on
@@ -36,13 +36,8 @@ pub(crate) fn hold_oplog<T>(
     key: &str,
     work: impl FnOnce() -> Result<T, OplogError>,
 ) -> Result<T, OplogError> {
-    let me = LockRecord {
-        pid: std::process::id(),
-        host: host_name().map_err(OplogError::Lock)?,
-        key: key.to_string(),
-        since: unix_now(),
-    };
-    let lock = acquire_waiting(common, &LockName::Oplog, &me, &KillPidProbe, Duration::ZERO)
+    let me = current_lock_record(key).map_err(OplogError::Lock)?;
+    let lock = acquire_waiting(common, &LockName::Oplog, &me, &KillPidProbe, Duration::ZERO, |_| {})
         .map_err(OplogError::Lock)?;
     let now = unix_now();
     let mut ops = guard_removal_op(&lock.path, &lock.record, &lock.removed_guards, &mut new_op_id, now);

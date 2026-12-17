@@ -9,6 +9,7 @@ use super::guard_removal_ops::guard_removal_ops;
 
 fn record(pid: u32, host: &str, key: &str, since: u64) -> LockRecord {
     LockRecord {
+        start: None,
         pid,
         host: host.to_string(),
         key: key.to_string(),
