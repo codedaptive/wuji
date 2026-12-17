@@ -26,6 +26,12 @@ mod git_git_dir;
 mod git_head;
 mod git_hooks_path;
 mod git_hooks_path_setting;
+mod git_impl_git_folder;
+mod git_impl_git_history;
+mod git_impl_git_objects;
+mod git_impl_git_refs;
+mod git_impl_git_remote;
+mod git_impl_git_repo;
 mod git_index_tree;
 mod git_is_ancestor;
 mod git_is_sparse;
@@ -40,10 +46,8 @@ mod git_object_bytes;
 mod git_output_chars;
 mod git_patch_id;
 mod git_path_kind;
-mod git_push;
 mod git_push_labelled;
 mod git_put_on_branch;
-mod git_range_diff;
 mod git_range_diff_ranges;
 mod git_read_ref;
 mod git_remote_push_urls;
@@ -119,7 +123,6 @@ mod worktrees_from_siblings;
 
 pub use git::Git;
 pub use realpath_forgiving::realpath_forgiving;
-pub use system_version::SystemVersion;
 pub use wuji_types::{
     BaselineQuery, CommitInfo, ConfigScope, EntryKind, Exclude, FetchRefOutcome, FolderMoveOutcome, GitError,
     HookedCommitOutcome, HookedCommitRefusal, HooksPathSetting, IndexTreeError, MergeTreeOutcome, NestedPin,

@@ -6,8 +6,10 @@ publish.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+wuji-api = { path = "../wuji-api" }
 wuji-types = { path = "../wuji-types" }
 ccvcslib = { workspace = true }
 
 [dev-dependencies]
+wuji-api = { path = "../wuji-api", features = ["contract"] }
 testkit = { path = "../testkit" }
