@@ -15,6 +15,7 @@
 //! integration branch refused with nothing moved.
 
 use std::path::Path;
+use std::time::Duration;
 
 use gitio::{Git, Oid};
 use land::{CheckedPublish, HotfixOutcome};
@@ -38,12 +39,6 @@ use crate::shell::ShellContext;
 
 const VERB: &str = "publish-hotfix";
 
-/// Words parse_publish_hotfix_args refuses are publish-hotfix's usage report, exit 2, before the verb runs git. Then,
-/// under the land lock after recover (locked_act), keyed by --key or op_key("publish-hotfix", the common dir): a
-/// stopped integration folder move finished first (finish_stopped_move), then `hotfix`. A finished stopped move is
-/// the first line of every report after it (note_finished_move). The repeat a refused folder move's next ends with is
-/// publish_hotfix_repeat's: the commit as it was given goes in through report::next_word, quoted in plain, raw in
-/// --json.
 pub fn run_publish_hotfix(context: &ShellContext, cwd: &Path) -> Report {
     let args = &context.args;
     let Some(config) = &context.config else {
@@ -62,9 +57,10 @@ pub fn run_publish_hotfix(context: &ShellContext, cwd: &Path) -> Report {
     let repeat = publish_hotfix_repeat(&words.commit, words.push);
     locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
         let integration = &config.integration_branch;
-        let finished = finish_stopped_move(&git, config, &common, VERB, integration, &context.actor, &repeat)?;
+        let finished =
+            finish_stopped_move(&git, config, &common, VERB, integration, &context.actor, &repeat, context.folders_wait)?;
         let hotfix = resolve(&git, &words.commit)?;
-        publish_hotfix(&git, config, &context.actor, words.push, words.catch_up, &hotfix, &repeat)
+        publish_hotfix(&git, config, &context.actor, words.push, words.catch_up, &hotfix, &repeat, context.folders_wait)
             .map(|report| note_finished_move(report, finished.as_ref()))
             .map_err(|report| note_finished_move(report, finished.as_ref()))
     })
@@ -85,14 +81,7 @@ fn resolve(git: &Git, word: &str) -> Result<Oid, Report> {
     }
 }
 
-/// Integration's tip (a missing integration branch is refused, exit 3, nothing written) and whether a landing is in
-/// flight (read_batch: a landing state with members) read first; then
-/// land's publish_hotfix_recorded under the config's rule, hotfix list and `catch_up`: a remote behind or diverged
-/// from the local origin is hotfix_remote_stand_report's exit 3, its other refusals hotfix_refusal_report, its
-/// errors publish_recorded_error_report told as publish-hotfix's (a push the op log did not record: exit 5). When
-/// integration's tip moved (it followed the origin to the hotfix, or to the remote's commit a catch-up took in),
-/// the integration folder is moved with it first; a refused move is its own report. The rest is
-/// publish_hotfix_report, its next naming the config's zones.
+#[allow(clippy::too_many_arguments, reason = "each input is a distinct fact of the move or landing")]
 fn publish_hotfix(
     git: &Git,
     config: &Config,
@@ -101,6 +90,7 @@ fn publish_hotfix(
     catch_up: bool,
     hotfix: &Oid,
     repeat: &str,
+    folders_wait: Duration,
 ) -> Result<Report, Report> {
     let refs = guard_refs_for(config);
     let integration = &refs.integration_branch;
@@ -137,6 +127,7 @@ fn publish_hotfix(
                 &done,
                 repeat,
                 RefusedMoveNext::Repeat,
+                folders_wait,
             )?
         }
     };

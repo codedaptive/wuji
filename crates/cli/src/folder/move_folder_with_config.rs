@@ -7,6 +7,7 @@ use oplog::KillPidProbe;
 
 use crate::config::{with_receipts, Config};
 
+#[allow(clippy::too_many_arguments, reason = "each input is a distinct fact of the move or landing")]
 pub(crate) fn move_folder_with_config(
     git: &Git,
     config: &Config,

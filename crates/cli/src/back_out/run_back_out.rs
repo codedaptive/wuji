@@ -21,6 +21,7 @@
 //! state to fail for real; a back-out after a failed integration test of a landed squash.
 
 use std::path::Path;
+use std::time::Duration;
 
 use gitio::{Git, Oid};
 use land::{BatchBackOutAnswer, LandRefs};
@@ -43,14 +44,6 @@ const VERB: &str = "back-out";
 /// The same command run again, which a refused integration folder move's next ends with.
 const REPEAT: &str = "ccwuji back-out --actor <name>";
 
-/// Any argument is back-out's usage report, before the verb runs git. Then, under the land lock after recover
-/// (locked_act), keyed by --key or op_key("back-out", the common dir): first a stopped integration folder move is
-/// finished (finish_stopped_move), then integration's tip read, land's back_out_batch as the context's actor (refused:
-/// land_error_report), and on BackedOut the integration folder moved from the old tip to the new one
-/// (move_integration_folder), reported by back_out_report. After BackedOut, a failed tip read is exit 3
-/// "folder-not-moved" led by the backed-out line without the tip, repeat as next. NothingToBackOut moves no folder of
-/// its own; a finished stopped move is the first line of every report after it, refusals included
-/// (note_finished_move).
 pub fn run_back_out(context: &ShellContext, cwd: &Path) -> Report {
     let args = &context.args;
     if let Some(usage) = no_arguments_report(VERB, &args.rest, args.json) {
@@ -68,19 +61,23 @@ pub fn run_back_out(context: &ShellContext, cwd: &Path) -> Report {
     let integration = &config.integration_branch;
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
     locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
-        let finished = finish_stopped_move(&git, config, &common, VERB, integration, &context.actor, REPEAT)?;
-        back_out(&git, config, &refs, integration, &context.actor)
+        let finished =
+            finish_stopped_move(&git, config, &common, VERB, integration, &context.actor, REPEAT, context.folders_wait)?;
+        back_out(&git, config, &refs, integration, &context.actor, context.folders_wait)
             .map(|report| note_finished_move(report, finished.as_ref()))
             .map_err(|report| note_finished_move(report, finished.as_ref()))
     })
     .unwrap_or_else(|report| report)
 }
 
-/// integration's tip read, land's back_out_batch, and on BackedOut integration's tip read again and the folder moved
-/// back with integration with `config`'s receipts. The move's done text, the first line of a refused move's report,
-/// is back_out_report's first line, so it names every member of the batch in landing order; a failed second tip read
-/// is led by that line without the tip (stopped_before_move).
-fn back_out(git: &Git, config: &Config, refs: &LandRefs, integration: &str, actor: &str) -> Result<Report, Report> {
+fn back_out(
+    git: &Git,
+    config: &Config,
+    refs: &LandRefs,
+    integration: &str,
+    actor: &str,
+    folders_wait: Duration,
+) -> Result<Report, Report> {
     let before = integration_tip(git, integration)?;
     let answer = land::back_out_batch(git, refs, actor).map_err(|error| land_error_report(VERB, &error, integration))?;
     let BatchBackOutAnswer::BackedOut { change_id, change_ids } = &answer else {
@@ -107,6 +104,7 @@ fn back_out(git: &Git, config: &Config, refs: &LandRefs, integration: &str, acto
         &done,
         REPEAT,
         RefusedMoveNext::Repeat,
+        folders_wait,
     )?;
     Ok(back_out_report(&answer, &after, folder.as_deref()))
 }

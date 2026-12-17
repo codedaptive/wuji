@@ -24,6 +24,7 @@
 //!   still finishes it when the batch did not grow).
 
 use std::path::Path;
+use std::time::Duration;
 
 use gitio::{Git, IndexTreeError};
 use oplog::read_op_log;
@@ -35,14 +36,7 @@ use super::{
 use crate::config::Config;
 use crate::report::{failure_report, Report};
 
-/// The caller holds the land lock after recover. The last Done op that moved refs/heads/<integration_branch>
-/// (last_integration_old) gives the old value; the branch missing, no such op, or no integration folder is
-/// Ok(None). When the folder's index tree is still old's tree and the branch is past old
-/// (integration_move_stopped), the folder is moved from old to the tip by move_integration_folder as `actor` with
-/// `config`'s receipts, and the move is the answer; any other index is Ok(None) with the folder untouched. A read
-/// that fails is failure_report for `verb` in the cli's words. A refused move is move_integration_folder's report,
-/// whose first line says `verb` stopped before its land call and moved nothing, and whose next ends with `repeat`:
-/// the caller returns it, so the verb stops before its land call, integration is not moved by it and nothing changed.
+#[allow(clippy::too_many_arguments, reason = "each input is a distinct fact of the move or landing")]
 pub fn finish_stopped_move(
     git: &Git,
     config: &Config,
@@ -51,6 +45,7 @@ pub fn finish_stopped_move(
     integration_branch: &str,
     actor: &str,
     repeat: &str,
+    folders_wait: Duration,
 ) -> Result<Option<FinishedMove>, Report> {
     let log = read_op_log(common).map_err(|_| failure_report(verb, "the op log could not be read"))?;
     let integration_ref = format!("refs/heads/{integration_branch}");
@@ -96,6 +91,7 @@ pub fn finish_stopped_move(
         &done,
         repeat,
         RefusedMoveNext::Repeat,
+        folders_wait,
     )?;
     Ok(moved.map(|folder| FinishedMove { folder, old, tip }))
 }
