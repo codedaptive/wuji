@@ -10,6 +10,8 @@ mod plain_git;
 mod require_none;
 #[path = "hotfix_zit/publishing.rs"]
 mod publishing;
+#[path = "hotfix_zit/guarded_origin.rs"]
+mod guarded_origin;
 #[path = "hotfix_zit/batch.rs"]
 mod batch;
 #[path = "hotfix_zit/refusals.rs"]

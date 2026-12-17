@@ -1,0 +1,106 @@
+// codechi:test zit
+use crate::fixture::{hotfix_rule, record, refs, Fixture, ACTOR};
+use crate::plain_git::{plain, set_identity};
+use crate::require_none::REQUIRE_NONE;
+use gitio::{Git, PushRefusal};
+use land::{publish_hotfix_recorded, CheckedPublish, EvidenceRule, HotfixJudged, HotfixOutcome, PublishError, PublishRecordedError};
+use oplog::{open_intents, read_op_log, OpPhase, RefMove};
+
+const GUARDED_RULE: &str = r#"{"evidence":{"land":[],"publish":["publish-proof"],"hotfix":["hotfix-proof"]}}"#;
+
+#[test]
+fn published_into_guarded_origin() {
+    let fx = Fixture::new();
+    plain(&fx.repo.path, &["push", "origin", "refs/heads/integration:refs/heads/integration", "refs/heads/main:refs/heads/other"], &[]);
+    fx.guard_origin(GUARDED_RULE);
+    let h = fx.hotfix();
+    let evidence = record(&fx.git, "hotfix-proof", &h);
+    let evidence_ref = format!("refs/wuji/evidence/{h}/hotfix-proof");
+    assert_eq!(publish_hotfix_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE), Some(&hotfix_rule()), &h).unwrap(),
+        HotfixJudged::Checked(CheckedPublish::Done(HotfixOutcome::Published { origin: h.clone(), integration_followed: true, pushed: true })));
+    assert_eq!(fx.branch("main"), h);
+    assert_eq!(fx.branch("integration"), h);
+    assert_eq!(fx.remote_main(), h);
+    assert_eq!(fx.remote.read_ref("refs/heads/integration").unwrap(), Some(fx.base.clone()));
+    assert_eq!(fx.remote.read_ref("refs/heads/other").unwrap(), Some(fx.base.clone()));
+    assert_eq!(fx.remote.read_ref(&evidence_ref).unwrap(), Some(evidence.clone()));
+    assert!(fx.remote.list_refs("refs/wuji/incoming/").unwrap().is_empty());
+    let records = read_op_log(&fx.remote.repo).unwrap().records;
+    let fetched = records.iter().find(|r| r.kind == "evidence-fetched" && r.phase == OpPhase::Done).unwrap();
+    assert_eq!(fetched.moves, vec![RefMove { refname: evidence_ref, old: None, new: evidence }]);
+    let received = records.iter().find(|r| r.kind == "publish-hotfix-received" && r.phase == OpPhase::Done).unwrap();
+    assert_eq!(received.moves, vec![RefMove { refname: "refs/heads/main".into(), old: Some(fx.base.clone()), new: h }]);
+    assert!(records.iter().any(|r| r.kind == "incoming-cleared" && r.phase == OpPhase::Done));
+    let clone_records = read_op_log(&fx.common).unwrap().records;
+    assert!(clone_records.iter().any(|r| r.kind == "publish-push" && r.phase == OpPhase::Done));
+    assert!(open_intents(&clone_records).iter().all(|r| r.kind != "publish-push"));
+}
+
+fn refused_by_origin_rule(config: &str, expected: &str) {
+    let fx = Fixture::new();
+    fx.guard_origin(config);
+    let h = fx.hotfix();
+    record(&fx.git, "hotfix-proof", &h);
+    let answer = publish_hotfix_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE), Some(&hotfix_rule()), &h);
+    match answer {
+        Err(PublishRecordedError::Publish(PublishError::PushRefused { refname, refusal })) => {
+            assert_eq!(refname, "refs/heads/main");
+            assert_eq!(refusal, PushRefusal::Other(expected.into()));
+        }
+        other => panic!("expected origin rule refusal, got {other:?}"),
+    }
+    assert_eq!(fx.remote_main(), fx.base);
+    assert_eq!(fx.branch("main"), fx.base);
+    assert_eq!(fx.branch("integration"), fx.base);
+    assert!(fx.remote.list_refs("refs/wuji/incoming/").unwrap().is_empty());
+}
+
+macro_rules! refusal_cases {
+    ($($name:ident: $config:expr, $expected:expr);+ $(;)?) => {$ (
+        #[test]
+        fn $name() { refused_by_origin_rule($config, $expected); }
+    )+};
+}
+refusal_cases!(
+    origin_rule_lacks_publish_proof: r#"{"evidence":{"land":[],"publish":["publish-proof"]}}"#, "the origin's rule lacks publish-proof";
+    origin_has_no_rule: r#"{}"#, "the origin has no evidence rule";
+);
+
+#[test]
+fn guarded_origin_moved_with_evidence_is_taken_in() {
+    let fx = Fixture::new();
+    let h = fx.hotfix();
+    record(&fx.git, "hotfix-proof", &h);
+    let found = fx.someone_else_pushes_on(&fx.base, &[("a.txt", "base\n"), ("other.txt", "other\n")], "main");
+    let other_path = fx.elsewhere.path.join("other");
+    set_identity(&other_path);
+    let other = Git::new(&other_path);
+    let evidence = record(&other, "publish-proof", &found);
+    let evidence_ref = format!("refs/wuji/evidence/{found}/publish-proof");
+    plain(&other_path, &["push", "origin", &format!("{evidence_ref}:{evidence_ref}")], &[]);
+    fx.guard_origin(GUARDED_RULE);
+    let rule = EvidenceRule { land: vec![], publish: vec!["publish-proof".into()] };
+    assert_eq!(publish_hotfix_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&rule), Some(&hotfix_rule()), &h).unwrap(),
+        HotfixJudged::Checked(CheckedPublish::Done(HotfixOutcome::OriginMoved { found: found.clone() })));
+    assert_eq!(fx.remote_main(), found);
+    assert_eq!(fx.branch("main"), found);
+    assert_eq!(fx.git.read_ref(&evidence_ref).unwrap(), Some(evidence));
+    assert!(fx.remote.list_refs("refs/wuji/incoming/").unwrap().is_empty());
+}
+
+#[test]
+fn guarded_origin_finishes_after_incoming_push() {
+    let fx = Fixture::new();
+    fx.guard_origin(GUARDED_RULE);
+    let h = fx.hotfix();
+    let evidence = record(&fx.git, "hotfix-proof", &h);
+    plain(&fx.repo.path, &["push", "--atomic", "origin", &format!("{h}:refs/wuji/incoming/{h}/commit"),
+        &format!("{evidence}:refs/wuji/incoming/{h}/evidence/hotfix-proof")], &[]);
+    assert_eq!(publish_hotfix_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE), Some(&hotfix_rule()), &h).unwrap(),
+        HotfixJudged::Checked(CheckedPublish::Done(HotfixOutcome::Published { origin: h.clone(), integration_followed: true, pushed: true })));
+    assert_eq!(fx.remote_main(), h);
+    assert_eq!(fx.remote.read_ref(&format!("refs/wuji/evidence/{h}/hotfix-proof")).unwrap(), Some(evidence));
+    assert_eq!(read_op_log(&fx.remote.repo).unwrap().records.iter()
+        .filter(|r| r.kind == "publish-hotfix-received" && r.phase == OpPhase::Done).count(), 1);
+    assert!(fx.remote.list_refs("refs/wuji/incoming/").unwrap().is_empty());
+}
