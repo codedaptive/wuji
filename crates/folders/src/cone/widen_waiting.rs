@@ -1,12 +1,3 @@
-//! Widens a request or zone folder's cone for one run, recording nothing, waiting the caller's bound for a held
-//! folders lock.
-//! No unit test: it takes the folders lock, runs git and reads the record file; unlisted_cone_tests and
-//! cone_folders_tests cover its decisions. tests/folders/widen_narrow.rs covers it in a throwaway repository:
-//! widening adds the paths' folders (a top-level file left out), a repeat changes nothing and leaves the index as
-//! it was, a path not in the repository is refused before any path is added, and an attempt folder is refused
-//! with its record, index and cone unchanged; the record and needs.jsonl stay as they were. tests/folders/whole.rs
-//! covers a whole folder, which stays whole, and "." refused.
-
 use std::path::Path;
 use std::time::Duration;
 
@@ -14,7 +5,7 @@ use gitio::Git;
 use oplog::PidProbe;
 
 use super::{sparse_listed, unlisted_cone, ConeSet};
-use crate::make::{read_record_and_partners, with_folders_lock, FolderError};
+use crate::make::{folder_id, read_record_and_partners, with_folder_lock, FolderError};
 use crate::plan::{cone_folders, is_whole, sparse_paths, PlanError};
 use crate::record::FolderKind;
 
@@ -33,7 +24,8 @@ pub fn widen_waiting(
     }
     let git_dir = git.git_dir(folder).map_err(FolderError::Git)?;
     let common = git.common_dir().map_err(FolderError::Git)?;
-    with_folders_lock(git, &common, &format!("folders:widen:{}", git_dir.display()), folders_wait, pids, || {
+    let id = folder_id(&git_dir)?;
+    with_folder_lock(git, &common, &id, &format!("folder:widen:{id}"), folders_wait, pids, || {
         let record = read_record_and_partners(&git_dir)?
             .ok_or_else(|| FolderError::NotAFolder {
                 path: folder.to_path_buf(),
