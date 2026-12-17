@@ -1,5 +1,5 @@
-#![cfg(unix)]
 // codechi:test rit
+#![cfg(unix)]
 
 use crate::json;
 use crate::keep_fixture::{app, assert_finished, killed_keep, REQUEST};
