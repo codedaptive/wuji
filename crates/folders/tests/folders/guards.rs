@@ -58,7 +58,7 @@ fn live_folders_holder_refuses_both_makes_without_touching_holder_or_creating_an
     // Joins make -> oplog acquire_lock/KillPidProbe -> retained live holder and no work side effects.
     let f = Fixture::new();
     run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
-    let holder = LockRecord { pid: std::process::id(), host: host_name().unwrap(), key: "other-command".into(), since: 123 };
+    let holder = LockRecord { start: None, pid: std::process::id(), host: host_name().unwrap(), key: "other-command".into(), since: 123 };
     let held = acquire_lock(&f.common, &LockName::Folders, &holder, &KillPidProbe).unwrap();
     let before = fs::read(&held.path).unwrap();
     let zone = f.repo.path.join("not-zone");
@@ -92,7 +92,7 @@ fn branch_already_checked_out_elsewhere_refuses_naming_its_worktree_without_a_ne
     run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
     let held = f.repo.path.join("held-worktree");
     f.git.worktree_add(&held, &f.head, None).unwrap();
-    let local = Git { repo: held.clone() };
+    let local = Git::new(held.clone());
     run(&local, &["checkout", "zone/red"]);
     let path = f.repo.path.join("not-made");
     let error = make_zone_folder_waiting(&setup(&f.git, &path), "red", &["kit/zone".into()], None, FOLDERS_WAIT).unwrap_err();

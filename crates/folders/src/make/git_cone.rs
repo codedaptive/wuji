@@ -7,8 +7,9 @@ use std::path::Path;
 
 use gitio::{Git, Oid};
 
+use super::git_cone_at::git_cone_at;
 use super::FolderError;
-use crate::plan::{cone_folders, is_whole, PlanError};
+use crate::plan::{is_whole, PlanError};
 
 /// cone_folders over `cone`, every path's kind read from the commit `folder`'s HEAD points at, or from
 /// `fallback` (a tree or commit) when HEAD is unborn. Every git error is Git. A whole cone (one holding ".") is
@@ -21,5 +22,5 @@ pub(crate) fn git_cone(git: &Git, folder: &Path, fallback: &Oid, cone: &[String]
         }));
     }
     let tree = git.head(folder).map_err(FolderError::Git)?.1.unwrap_or_else(|| fallback.clone());
-    cone_folders(cone, |path| git.path_kind(&tree, Path::new(path))).map_err(FolderError::Git)
+    git_cone_at(git, &tree, cone)
 }

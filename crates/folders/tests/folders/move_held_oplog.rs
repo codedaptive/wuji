@@ -8,6 +8,7 @@ fn held_oplog_refuses_before_folder_move_and_leaves_state_unchanged() {
     let m = MoveFixture::new();
     let before = m.observe();
     let holder = LockRecord {
+        start: None,
         pid: std::process::id(), host: host_name().unwrap(), key: "held-folder-move-oplog".into(), since: 100,
     };
     let lock = acquire_lock(&m.f.common, &LockName::Oplog, &holder, &KillPidProbe).unwrap();

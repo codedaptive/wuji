@@ -14,15 +14,14 @@
 
 use std::path::Path;
 
-use gitio::{FolderMoveOutcome, Git, Oid};
-use oplog::{apply_protected_with_step, new_op_id, unix_now, ApplyOutcome, Op};
+use gitio::{Git, Oid};
+use oplog::{new_op_id, unix_now, ApplyOutcome};
 
+use super::apply_with_files::apply_with_files;
 use super::branch_move_for::branch_move_for;
-use super::move_attempts::move_attempts;
-use super::moved_or_refused::moved_or_refused;
+use super::move_files::move_files;
 use super::{move_op, BranchMove};
 use crate::make::FolderError;
-use crate::teardown::step_why;
 
 /// Moves `folder` from tip `old` to tip `new`. `saved` is the caller's answer to whether the folder's work is saved;
 /// false is NotSaved before any git run. A detached HEAD is NotAFolder; a branch at neither tip is BranchElsewhere,
@@ -72,29 +71,6 @@ pub fn move_folder_with_receipts(
     }
 }
 
-/// Runs each try of move_attempts until one moves; the last outcome is the answer. move_attempts always gives at
-/// least one try, so the starting Moved is always replaced.
-fn move_files(
-    git: &Git,
-    folder: &Path,
-    old: &Oid,
-    new: &Oid,
-    index_tree: Option<&Oid>,
-    receipts: &dyn Fn(&Path) -> bool,
-) -> Result<(), FolderError> {
-    let mut outcome = FolderMoveOutcome::Moved;
-    for attempt in move_attempts(old, index_tree) {
-        if let Some(tree) = attempt.set_index {
-            git.set_index(folder, tree).map_err(FolderError::Git)?;
-        }
-        outcome = git.folder_move_with_receipts(folder, attempt.from, new, receipts).map_err(FolderError::Git)?;
-        if outcome == FolderMoveOutcome::Moved {
-            break;
-        }
-    }
-    moved_or_refused(folder, outcome)
-}
-
 /// Applies the folder-move op with `files` as its step. Repeated means that exact move was logged before and the
 /// branch is back at `old`, so the op is applied again under a key ending in its own op id, as make_branch does;
 /// anything but Done, either time, is BranchElsewhere naming where the branch is now.
@@ -108,12 +84,12 @@ fn move_branch(
 ) -> Result<(), FolderError> {
     let common = git.common_dir().map_err(FolderError::Git)?;
     let op = move_op(new_op_id(), actor.to_string(), unix_now(), branch, old, new);
-    match apply_with_files(git, &common, &op, &files)? {
+    match apply_with_files(git, &common, &op, &[], &files)? {
         ApplyOutcome::Done(_) => return Ok(()),
         ApplyOutcome::Repeated(_) => {
             let mut again = move_op(new_op_id(), actor.to_string(), unix_now(), branch, old, new);
             again.key = format!("{}:{}", again.key, again.op_id);
-            if let ApplyOutcome::Done(_) = apply_with_files(git, &common, &again, &files)? {
+            if let ApplyOutcome::Done(_) = apply_with_files(git, &common, &again, &[], &files)? {
                 return Ok(());
             }
         }
@@ -125,26 +101,4 @@ fn move_branch(
         old: old.clone(),
         new: new.clone(),
     })
-}
-
-/// Runs `op` through oplog's step form with no protected refs and no values, `files` its step. The step keeps its
-/// FolderError and gives the op log step_why's OplogError for the record's why, since apply_protected_with_step
-/// returns the step's error and its own through one Err; any other op log refusal is Oplog.
-fn apply_with_files(
-    git: &Git,
-    common: &Path,
-    op: &Op,
-    files: &impl Fn() -> Result<(), FolderError>,
-) -> Result<ApplyOutcome, FolderError> {
-    let mut refused: Option<FolderError> = None;
-    match apply_protected_with_step(git, common, op, &[], &[], || {
-        files().map_err(|e| {
-            let why = step_why(&e);
-            refused = Some(e);
-            why
-        })
-    }) {
-        Ok(valued) => Ok(valued.outcome),
-        Err(e) => Err(refused.take().unwrap_or(FolderError::Oplog(e))),
-    }
 }

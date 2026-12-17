@@ -49,6 +49,7 @@ pub(crate) use attempts_refusal::attempts_refusal;
 pub(crate) use branch_moved::branch_moved;
 pub use folder_left::FolderLeft;
 pub(crate) use folder_state::folder_state;
+pub(crate) use listed_wuji_folders::listed_wuji_folders;
 pub(crate) use listed_worktree::listed_worktree;
 pub(crate) use refs_left::refs_left;
 pub use remove_every_folder::remove_every_folder;
