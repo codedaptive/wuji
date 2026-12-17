@@ -1,14 +1,9 @@
-//! On macOS and Linux the kernel supplies state and start together. Elsewhere on Unix, or when that
-//! information is unavailable, only ESRCH from kill(pid, 0) proves a pid dead. Windows uses tasklist.
-//! Real probes are covered by tests/oplog/locks.rs and tests/oplog/zombie_holder.rs.
-
 use super::PidProbe;
 #[cfg(unix)]
-use super::{kill_probe_alive, PidState};
+use super::{decide_pid_state, PidState};
 #[cfg(not(unix))]
 use super::{system32_program, tasklist_pid_alive};
 
-/// The pid probe that asks the OS.
 pub struct KillPidProbe;
 
 impl PidProbe for KillPidProbe {
@@ -20,10 +15,14 @@ impl PidProbe for KillPidProbe {
     #[cfg(unix)]
     fn pid_state(&self, pid: u32) -> PidState {
         #[cfg(any(target_os = "macos", target_os = "linux"))]
-        if let Some(state) = super::process_info::process_info(pid) {
-            return state;
-        }
-        let alive = kill_probe_alive(pid, |p| {
+        let kernel = || super::process_info::process_info(pid);
+        #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+        let kernel = || None;
+        #[cfg(target_os = "macos")]
+        let fallback = || super::sysctl_process_info(pid);
+        #[cfg(not(target_os = "macos"))]
+        let fallback = || None;
+        decide_pid_state(pid, kernel, fallback, |p| {
             // SAFETY: kill with signal 0 sends nothing and only checks the pid; it takes two integers and touches
             // no memory of ours.
             if unsafe { libc::kill(p, 0) } == 0 {
@@ -31,8 +30,7 @@ impl PidProbe for KillPidProbe {
             } else {
                 Err(std::io::Error::last_os_error().raw_os_error().unwrap_or(0))
             }
-        });
-        if alive { PidState::Alive(None) } else { PidState::Dead }
+        })
     }
 
     /// Runs `%SystemRoot%\System32\tasklist.exe` by that absolute path and reads its rows. A SystemRoot that is not an

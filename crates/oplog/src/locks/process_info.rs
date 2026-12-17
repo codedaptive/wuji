@@ -1,9 +1,5 @@
-//! Read state and start time together, so they describe the same process even across pid reuse.
-//! No unit test for the system calls. tests/oplog/zombie_holder.rs exercises a live and an exited process.
-
 use super::PidState;
 
-/// Darwin's PROC_PIDTBSDINFO includes zombies only with the nonzero argument.
 #[cfg(target_os = "macos")]
 pub(super) fn process_info(pid: u32) -> Option<PidState> {
     let id = libc::pid_t::try_from(pid).ok().filter(|&p| p > 0)?;
@@ -26,7 +22,6 @@ pub(super) fn process_info(pid: u32) -> Option<PidState> {
     Some(PidState::Alive(Some(start)))
 }
 
-/// A missing or inaccessible procfs is inconclusive. The caller can still ask kill(pid, 0).
 #[cfg(target_os = "linux")]
 pub(super) fn process_info(pid: u32) -> Option<PidState> {
     let stat = std::fs::read(format!("/proc/{pid}/stat")).ok()?;
