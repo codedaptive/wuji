@@ -73,7 +73,7 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
     sparse_off), a refill (make's repeat, remake_orphans), need's sparse_add, set_zone_paths's cone set, widen,
     narrow, and a folder move (move_folder_with_receipts).
     - `<id>` is the name of the folder's admin folder under `<git-common-dir>/worktrees/`, when that name meets
-      SPEC-oplog's folder-id rule ("What a name may hold").
+      SPEC-oplog's folder-id rule ("What a name may hold"), which folders asks of `oplog::folder_id_is_valid`.
       - git names the admin folder after the folder's last path part and adds a number when that name is taken. So
         a long or non-ASCII request name can give a name outside the rule. Such a folder's id is `x-` and 32
         lowercase hex digits: FNV-1a 128 over the admin name's UTF-8 bytes, offset basis
