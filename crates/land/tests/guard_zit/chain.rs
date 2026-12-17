@@ -1,5 +1,3 @@
-//! Chained guard hooks in disposable repositories with a shared hooks path.
-
 use super::fixture::{refs, Fixture, USER};
 use land::{
     chain_file_runnable, check_chain, decide_chained_hook, guard_chain_status, guard_install_chained,
@@ -27,7 +25,7 @@ fn chain_install_and_repeat() {
     ];
     let config = fixture.repo.path.join(".git/wuji/guard.json");
     for iteration in 0..2 {
-        guard_install_chained(&fixture.git, &refs(), Some("repo-hooks")).unwrap();
+        guard_install_chained(&fixture.git, &refs(), Some("repo-hooks"), &[]).unwrap();
         for (name, expected) in hooks {
             let path = fixture.hooks.join(name);
             assert_eq!(fs::read(&path).unwrap(), expected, "{name}, install {iteration}");
@@ -52,7 +50,7 @@ fn chain_install_and_repeat() {
 #[test]
 fn chain_install_without_chain() {
     let fixture = Fixture::new();
-    guard_install_chained(&fixture.git, &refs(), None).unwrap();
+    guard_install_chained(&fixture.git, &refs(), None, &[]).unwrap();
     assert_eq!(
         fs::read(fixture.repo.path.join(".git/wuji/guard.json")).unwrap(),
         b"{\"origin_branch\":\"main\",\"integration_branch\":\"integration\",\"remote\":\"origin\"}\n"
@@ -68,7 +66,7 @@ fn chain_install_refuses_foreign_hook_without_writes() {
     fs::write(chain.join("pre-commit"), USER).unwrap();
     let foreign = fixture.hooks.join("pre-commit");
     fs::write(&foreign, USER).unwrap();
-    let result = guard_install_chained(&fixture.git, &refs(), Some("repo-hooks"));
+    let result = guard_install_chained(&fixture.git, &refs(), Some("repo-hooks"), &[]);
     assert!(matches!(result, Err(GuardError::ForeignHook { path }) if path == foreign));
     assert_eq!(fs::read(foreign).unwrap(), USER);
     assert!(!fixture.repo.path.join(".git/wuji/guard.json").exists());
@@ -105,7 +103,7 @@ fn chain_status_installed_and_new_hook() {
     let chain = fixture.repo.path.join("repo-hooks");
     fs::create_dir(&chain).unwrap();
     fs::write(chain.join("pre-commit"), USER).unwrap();
-    guard_install_chained(&fixture.git, &refs(), Some("repo-hooks")).unwrap();
+    guard_install_chained(&fixture.git, &refs(), Some("repo-hooks"), &[]).unwrap();
     assert_eq!(
         guard_chain_status(&fixture.git).unwrap(),
         GuardChainState { chain: Some("repo-hooks".into()), unrun: vec![] }
@@ -116,7 +114,7 @@ fn chain_status_installed_and_new_hook() {
         GuardChainState { chain: Some("repo-hooks".into()), unrun: vec!["post-merge".into()] }
     );
     let other = Fixture::new();
-    guard_install_chained(&other.git, &refs(), None).unwrap();
+    guard_install_chained(&other.git, &refs(), None, &[]).unwrap();
     assert_eq!(guard_chain_status(&other.git).unwrap(), GuardChainState { chain: None, unrun: vec![] });
 }
 
