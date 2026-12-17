@@ -1,4 +1,4 @@
-//! Real-git joins for typed operations.
+// codechi:test zit
 #[path = "../support/mod.rs"]
 mod support;
 mod fixture;
@@ -24,3 +24,25 @@ mod tree_of;
 mod tree_entry_kind;
 mod tree_with_blobs;
 mod nested_pins;
+mod at;
+mod first_parent_list;
+mod hooks_path;
+mod is_ancestor;
+mod ls_remote;
+mod range_diff_ranges;
+mod remote_push_urls;
+
+fn rows<T, const N: usize>(cases: [(&str, T); N], check: impl Fn(T) + std::panic::RefUnwindSafe)
+where
+    T: std::panic::UnwindSafe,
+{
+    let mut failed = Vec::new();
+    for (name, case) in cases {
+        if std::panic::catch_unwind(|| check(case)).is_err() {
+            failed.push(name);
+        } else {
+            eprintln!("PASS row: {name}");
+        }
+    }
+    assert!(failed.is_empty(), "failed rows: {}", failed.join(", "));
+}

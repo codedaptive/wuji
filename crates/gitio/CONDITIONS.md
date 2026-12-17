@@ -2,6 +2,8 @@
 
 ## Git::at
 
+- Use the supplied folder for the new handle and its toplevel query — tests/typed/at.rs::at
+
 ## Git::changed_files
 
 - Name the paths that differ between the trees — wuji-api contract::history::changed_files_names_differing_paths
@@ -50,12 +52,15 @@
 
 ## Git::first_parent_list
 
+- List commits after the base oldest first — tests/typed/first_parent_list.rs::first_parent_list
+- Leave out a merge’s other parent — tests/typed/first_parent_list.rs::first_parent_list
+- Return no commits when base equals tip — tests/typed/first_parent_list.rs::first_parent_list
+- Report code 128 for an unknown commit — tests/typed/first_parent_list.rs::first_parent_list
+
 ## Git::folder_move_with_receipts
 
 - Move the index and files without moving HEAD — wuji-api contract::folder::folder_move_moves_index_and_files
 - Refuse to overwrite a local edit and leave index and files unchanged — wuji-api contract::folder::folder_move_refuses_over_a_local_edit
-- Overwrite an untracked receipt matched by the caller — wuji-api contract::folder::folder_move_overwrites_a_receipt
-- Track an identical untracked file without losing its contents — wuji-api contract::folder::folder_move_takes_in_an_identical_untracked_file
 - Take in matching bytes and executable mode — tests/typed/folder_move_identical_untracked.rs::folder_move_identical_untracked
 - Refuse mismatched mode — tests/typed/folder_move_identical_untracked.rs::folder_move_identical_untracked
 - Roll back index changes beside a blocker — tests/typed/folder_move_identical_untracked.rs::folder_move_identical_untracked
@@ -81,6 +86,9 @@
 
 ## Git::hooks_path
 
+- Default to hooks under the common directory — tests/typed/hooks_path.rs::hooks_path
+- Resolve relative core.hooksPath from the worktree top — tests/typed/hooks_path.rs::hooks_path
+
 ## Git::hooks_path_setting
 
 - Return None when no hooks path is configured — wuji-api contract::repo::hooks_path_setting_unset_is_none
@@ -93,6 +101,11 @@
 
 ## Git::is_ancestor
 
+- Recognize an ancestor through a second parent — tests/typed/is_ancestor.rs::is_ancestor
+- Count a commit as its own ancestor — tests/typed/is_ancestor.rs::is_ancestor
+- Return false for an unreachable commit — tests/typed/is_ancestor.rs::is_ancestor
+- Report code 128 for an unknown commit — tests/typed/is_ancestor.rs::is_ancestor
+
 ## Git::is_sparse
 
 - Report sparse mode after setting paths and whole mode after disabling it — wuji-api contract::folder::is_sparse_after_set_and_off
@@ -104,6 +117,11 @@
 - Do not add a folder argument for the handle’s own repository — tests/typed/folder_named_in_error.rs::folder_named_in_error
 
 ## Git::ls_remote
+
+- List the remote ref names and object IDs without a pattern — tests/typed/ls_remote.rs::ls_remote
+- Match a tail of whole path parts — tests/typed/ls_remote.rs::ls_remote
+- Return no refs for an unmatched pattern — tests/typed/ls_remote.rs::ls_remote
+- Report code 128 for an unknown remote — tests/typed/ls_remote.rs::ls_remote
 
 ## Git::maintenance
 
@@ -168,6 +186,8 @@
 
 ## Git::range_diff_ranges
 
+- Mark identical one-commit series equal in the returned text — tests/typed/range_diff_ranges.rs::range_diff_ranges
+
 ## Git::read_ref
 
 - Return the object ID of a full ref name — wuji-api contract::refs::read_ref_gives_the_value
@@ -175,6 +195,10 @@
 - Refuse a short name before running Git — wuji-api contract::refs::read_ref_refuses_a_short_name
 
 ## Git::remote_push_urls
+
+- Use the remote URL by default — tests/typed/remote_push_urls.rs::remote_push_urls
+- Use pushurl instead of the remote URL when set — tests/typed/remote_push_urls.rs::remote_push_urls
+- Report code 2 for an unknown remote — tests/typed/remote_push_urls.rs::remote_push_urls
 
 ## Git::replay
 
@@ -187,6 +211,8 @@
 - Recognize replay support in the installed Git — tests/typed/replay_available.rs::conversion_replay_available_with_installed_git
 
 ## Git::repo
+
+- Answer the folder the handle was made on — wuji-api contract::repo::toplevel_is_the_repository_folder
 
 ## Git::rev_list
 
@@ -322,6 +348,8 @@
 - Protect files in a nonempty directory — tests/typed/worktree_add.rs::conversion_worktree_add
 
 ## Git::worktree_fill
+
+- Populate a linked worktree so its nested folder resolves the shared store — tests/typed/worktrees.rs::common_dir_from_a_linked_worktree_and_the_main_one_is_the_canonical_shared_store
 
 ## Git::worktree_list
 
