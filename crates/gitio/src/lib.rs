@@ -1,4 +1,3 @@
-//! gitio: see the Wuji mission (Layout).
 //! Past the 150-line limit because it is the crate's only bridge: one line per file of a flat crate, and nothing else.
 
 mod admin_dir_of;
@@ -8,6 +7,8 @@ mod commit_info;
 mod commit_info_from_details;
 mod config_scope;
 mod config_scope_word;
+mod config_setting;
+mod config_setting_from_vcs;
 mod delete_receipts;
 mod entry_kind;
 mod exclude;
@@ -24,6 +25,7 @@ mod git_commit_info;
 mod git_commit_tree;
 mod git_commit_with_hooks;
 mod git_common_dir;
+mod git_config_setting;
 mod git_disk_usage_only;
 mod git_error;
 mod git_error_display;
@@ -31,6 +33,7 @@ mod git_error_from_tree_entry_error;
 mod git_error_from_tree_with_paths_answer_error;
 mod git_error_from_vcs_error;
 mod git_error_in_folder;
+mod git_error_is_identity_unknown;
 mod git_error_is_killed_by_signal;
 mod git_error_is_unavailable;
 mod git_error_refusal;
@@ -100,7 +103,6 @@ mod hooked_commit_outcome;
 mod hooked_commit_outcome_from_vcs;
 mod hooked_commit_refusal;
 mod hooks_path_setting;
-mod hooks_path_setting_from_vcs;
 mod identical_untracked_candidates;
 mod in_folder;
 mod index_tree_error;
@@ -179,6 +181,7 @@ mod worktrees_from_siblings;
 pub use baseline_query::BaselineQuery;
 pub use commit_info::CommitInfo;
 pub use config_scope::ConfigScope;
+pub use config_setting::ConfigSetting;
 pub use entry_kind::EntryKind;
 pub use exclude::Exclude;
 pub use fetch_ref_outcome::FetchRefOutcome;
@@ -225,6 +228,8 @@ mod commit_info_from_details_tests;
 #[cfg(test)]
 mod config_scope_word_tests;
 #[cfg(test)]
+mod config_setting_from_vcs_tests;
+#[cfg(test)]
 mod entry_kind_tests;
 #[cfg(test)]
 mod excludes_for_vcs_tests;
@@ -245,6 +250,8 @@ mod git_error_from_vcs_error_tests;
 #[cfg(test)]
 mod git_error_in_folder_tests;
 #[cfg(test)]
+mod git_error_is_identity_unknown_tests;
+#[cfg(test)]
 mod git_error_is_killed_by_signal_tests;
 #[cfg(test)]
 mod git_error_is_unavailable_tests;
@@ -264,8 +271,6 @@ mod git_path_tests;
 mod git_version_tests;
 #[cfg(test)]
 mod hooked_commit_outcome_from_vcs_tests;
-#[cfg(test)]
-mod hooks_path_setting_from_vcs_tests;
 #[cfg(test)]
 mod index_tree_error_display_tests;
 #[cfg(test)]
