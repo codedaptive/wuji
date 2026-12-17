@@ -110,7 +110,8 @@ fn act(run: &Restore) -> Result<Report, Report> {
     let (moved, zone_folders) = match &outcome {
         ApplyOutcome::Done(record) | ApplyOutcome::Repeated(record) => {
             let repeated = matches!(outcome, ApplyOutcome::Repeated(_));
-            let moved = move_restored_folders(git, run.config, &needing, run.op_id, record, actor)?;
+            let moved =
+                move_restored_folders(git, run.config, &needing, run.op_id, record, actor, run.context.folders_wait)?;
             let (followed, zones_left) = follow_zone_folders(git, run.config, common, record, repeated);
             left_alone.extend(zones_left);
             (moved, followed)

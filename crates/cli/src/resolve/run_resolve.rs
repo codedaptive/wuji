@@ -123,7 +123,8 @@ fn act(run: &RequestRun, snapshot_ref: &str) -> Result<Report, Report> {
     if let ::join::JoinAnswer::Rebased { from, to, folder_tree, .. } = &answer {
         let done = format!("rebased: {} moved from {from} to {to}", run.request_ref);
         rewrite_record_to(run, VERB, Ok(base.as_ref().map(recorded_base_of)), Some(&done), moved.as_deref())?;
-        move_folder_with_config(&run.git, run.config, folder, from, to, folder_tree.as_ref(), actor).map_err(|error| {
+        move_folder_with_config(&run.git, run.config, folder, from, to, folder_tree.as_ref(), actor, run.folders_wait)
+        .map_err(|error| {
             let report = resolve_move_refusal_report(&error, snapshot_ref, &taken.commit, vec![done], moved.as_deref());
             match error {
                 FolderError::MoveRefused { .. } => match folder_tree {

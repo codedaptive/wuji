@@ -46,6 +46,7 @@ pub fn request_run_for<'a>(context: &'a ShellContext, verb: &str) -> Result<Requ
     Ok(RequestRun {
         git: Git::new(&folder.toplevel),
         folder,
+        folders_wait: context.folders_wait,
         config,
         settings: snapshot_settings_for(config),
         target: SnapshotTarget { zone, request, attempt: None, actor },

@@ -109,6 +109,7 @@ pub fn finish_pending_move(
         &pending.new,
         pending.folder_tree.as_ref(),
         &run.target.actor,
+        run.folders_wait,
     )
     .map_err(|error| {
         let moved = moved_before(false, taken.written && verb != UNDO, &run.request_ref);
