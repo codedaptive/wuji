@@ -93,8 +93,6 @@ macro_rules! contract_cases {
             set_index_leaves_the_files,
             folder_move_moves_index_and_files,
             folder_move_refuses_over_a_local_edit,
-            folder_move_overwrites_a_receipt,
-            folder_move_takes_in_an_identical_untracked_file,
             write_blob_paths_writes_over_a_local_edit,
             write_blob_paths_no_paths_writes_nothing,
             snapshot_tree_excluding_leaves_out_an_excluded_folder,

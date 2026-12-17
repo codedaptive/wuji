@@ -1,9 +1,19 @@
 // codechi:test zit
 use gitio::Git;
 use std::fs;
+use std::sync::Once;
 use testkit::TestRepo;
 
+fn isolate_git_config() {
+    static ENV: Once = Once::new();
+    ENV.call_once(|| {
+        std::env::set_var("GIT_CONFIG_GLOBAL", "/dev/null");
+        std::env::set_var("GIT_CONFIG_NOSYSTEM", "1");
+    });
+}
+
 fn fresh() -> (Git, TestRepo) {
+    isolate_git_config();
     let repo = TestRepo::new().unwrap();
     (Git::new(&repo.path), repo)
 }

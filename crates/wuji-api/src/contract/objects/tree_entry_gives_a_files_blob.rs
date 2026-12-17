@@ -1,4 +1,4 @@
-use crate::contract::commit;
+use crate::contract::tree;
 use crate::GitObjects;
 use std::path::Path;
 
@@ -7,6 +7,6 @@ where
     G: GitObjects,
 {
     let (g, _keep) = make();
-    let id = commit(&g, &[("a", b"one")], &[], "root");
-    assert_eq!(g.tree_entry(&id, Path::new("a")).unwrap(), Some(g.write_blob(b"one").unwrap()));
+    let t = tree(&g, &[("a", b"one")]);
+    assert_eq!(g.tree_entry(&t, Path::new("a")).unwrap(), Some(g.write_blob(b"one").unwrap()));
 }

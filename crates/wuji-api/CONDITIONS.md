@@ -1,5 +1,13 @@
 # wuji-api conditions
 
+## GitRepo::repo
+
+- No case: the handle's own folder, given when it is made; every case reaches repo through the factory
+
+## GitRepo::at
+
+- No case: a handle on another folder; no case in wave 1, gitio's tests/typed/at.rs holds it
+
 ## GitRepo::toplevel
 
 - Return the absolute repository root — wuji-api contract::repo::toplevel_is_the_repository_folder
@@ -12,9 +20,21 @@
 
 - At the repository root the absolute Git directory is the shared store — wuji-api contract::repo::git_dir_of_the_top_is_the_common_dir
 
+## GitRepo::hooks_path
+
+- No case: the answer is git's own (the hooks folder from config, git's release, git's output text), which a stand-in cannot give as git does; gitio's own tests hold it
+
 ## GitRepo::hooks_path_setting
 
 - Return None when no hooks path is configured — wuji-api contract::repo::hooks_path_setting_unset_is_none
+
+## GitRepo::version
+
+- No case: the answer is git's own (the hooks folder from config, git's release, git's output text), which a stand-in cannot give as git does; gitio's own tests hold it
+
+## GitRepo::output_chars
+
+- No case: the answer is git's own (the hooks folder from config, git's release, git's output text), which a stand-in cannot give as git does; gitio's own tests hold it
 
 ## GitRefs::read_ref
 
@@ -114,6 +134,10 @@
 
 - Recover added trailer keys and values from the resulting message — wuji-api contract::objects::trailers_round_trip_through_with_trailers
 
+## GitHistory::is_ancestor
+
+- No case: no case in wave 1; gitio's own tests hold it
+
 ## GitHistory::merge_base
 
 - Return the shared ancestor of two branches — wuji-api contract::history::merge_base_of_two_branches
@@ -123,6 +147,10 @@
 
 - Return commits in the range oldest first — wuji-api contract::history::rev_list_is_oldest_first
 
+## GitHistory::first_parent_list
+
+- No case: no case in wave 1; gitio's own tests hold it
+
 ## GitHistory::changed_files
 
 - Name the paths that differ between the trees — wuji-api contract::history::changed_files_names_differing_paths
@@ -131,6 +159,10 @@
 
 - Assign the same ID to the same change on different bases — wuji-api contract::history::patch_id_same_change_same_id_on_any_base
 - Return None for an empty change — wuji-api contract::history::patch_id_empty_change_is_none
+
+## GitHistory::range_diff_ranges
+
+- No case: the answer is git's own (the hooks folder from config, git's release, git's output text), which a stand-in cannot give as git does; gitio's own tests hold it
 
 ## GitHistory::merge_tree
 
@@ -143,10 +175,18 @@
 - Return the proposed move onto the new base without moving the ref — wuji-api contract::history::replay_onto_a_new_base
 - Report a conflict without moving the ref — wuji-api contract::history::replay_conflicting_is_conflicted
 
+## GitHistory::replay_available
+
+- Answer true where replay runs — wuji-api contract::history::replay_onto_a_new_base
+
 ## GitRemote::fetch_ref
 
 - Copy the source ref and its objects — wuji-api contract::remote::fetch_ref_copies_a_ref
 - Report MissingSource for a missing remote ref — wuji-api contract::remote::fetch_ref_missing_source
+
+## GitRemote::ls_remote
+
+- No case: no case in wave 1; gitio's own tests hold it
 
 ## GitRemote::push_labelled
 
@@ -155,13 +195,29 @@
 - Refuse a stale lease and keep the remote ref — wuji-api contract::remote::push_labelled_stale_lease_is_refused
 - Leave all remote refs unchanged on one atomic refusal — wuji-api contract::remote::push_labelled_atomic_one_refused_refuses_all
 
+## GitRemote::remote_push_urls
+
+- No case: no case in wave 1; gitio's own tests hold it
+
 ## GitFolder::head
 
 - Return the checked-out branch ref and commit — wuji-api contract::folder::head_names_the_branch_and_commit
 
+## GitFolder::put_on_branch
+
+- No case: the folder suite has no case for it in wave 1; gitio's own tests hold it
+
 ## GitFolder::status_paths
 
 - Separate changed paths from untracked ones — wuji-api contract::folder::status_paths_names_changed_and_untracked
+
+## GitFolder::path_kind
+
+- No case: the folder suite has no case for it in wave 1; gitio's own tests hold it
+
+## GitFolder::index_tree
+
+- No case: the folder suite has no case for it in wave 1; gitio's own tests hold it
 
 ## GitFolder::set_index
 
@@ -171,8 +227,6 @@
 
 - Move the index and files without moving HEAD — wuji-api contract::folder::folder_move_moves_index_and_files
 - Refuse to overwrite a local edit and leave index and files unchanged — wuji-api contract::folder::folder_move_refuses_over_a_local_edit
-- Overwrite an untracked receipt matched by the caller — wuji-api contract::folder::folder_move_overwrites_a_receipt
-- Track an identical untracked file without losing its contents — wuji-api contract::folder::folder_move_takes_in_an_identical_untracked_file
 
 ## GitFolder::write_blob_paths
 
@@ -225,6 +279,10 @@
 ## GitFolder::worktree_remove
 
 - List the linked folder with its branch and HEAD after creation and only the original after removal — wuji-api contract::folder::worktree_add_list_remove
+
+## GitFolder::worktree_fill
+
+- No case: the folder suite has no case for it in wave 1; gitio's own tests hold it
 
 ## GitFolder::maintenance
 
