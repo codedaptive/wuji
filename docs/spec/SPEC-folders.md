@@ -89,8 +89,11 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   - **The order.**
     - `folders` and a folder's lock come after every other lock a run holds (`land`, `join-<zone>`), and before
       `oplog` (SPEC-oplog WO-oplog-3), as uninit takes them. A run that takes both takes `folders` first.
-    - make, need, set_zone_paths and remake_orphans take `folders` for their store steps inside folders, and
-      release it before they take the folder's lock.
+    - make, need and set_zone_paths take `folders` for their store steps inside folders, and release it before
+      they take the folder's lock.
+    - remake_orphans takes them the other way round, one at a time and never both: each folder's lock for its
+      index, released, then `folders` for that folder's branch op (WO-folders-6), so a kill leaves an orphan the
+      repeat finds.
     - A run that sets a folder aside or removes it (remove, `--drop`, keep, drop, sweep, uninit) takes that folder's
       lock while it holds `folders`, before it touches the folder. So no folder is set aside in the middle of its
       checkout.
@@ -416,8 +419,10 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   (below). So only an attempt folder can be unsaved, and AttemptsUnsaved names each by its path. The next step
   is the caller's (SPEC-cli 05 keep and drop).
 - An orphan attempt folder (its try branch gone; HEAD unborn, so git refuses a no-force remove):
-  `remake_orphans(request)`, under the caller's `join-<zone>` and recover, taking `folders` for each branch op and
-  then that folder's lock for its index ("Two locks", ADR 0109): for each orphan of the request, with T its trysnap
+  `remake_orphans(request)`, under the caller's `join-<zone>` and recover, setting each folder's index under that
+  folder's lock, which it then releases, and then taking `folders` for that folder's branch op ("Two locks", ADR
+  0109; Coord-folders #15664). A kill between the two leaves the folder an orphan still, which the repeat re-makes:
+  for each orphan of the request, with T its trysnap
   commit and P T's first parent, R = commit_tree(T's tree, [P]), message `<request>: attempt <k> re-made from its
   snapshot`, carrying P's Wuji-Change-Id, Wuji-Request and Wuji-Zone when P names this request and zone,
   else no trailers; set_index to that tree; one op re-makes the try branch at R; files untouched. Answers
