@@ -6,6 +6,7 @@ publish.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+toml_edit = { workspace = true }
 ccvcslib = { workspace = true }
 
 [dev-dependencies]

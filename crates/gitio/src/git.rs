@@ -7,4 +7,5 @@ use std::path::PathBuf;
 pub struct Git {
     /// The repository directory, the folder each ccvcslib call works in.
     pub repo: PathBuf,
+    pub(crate) merge: crate::MergeRules,
 }

@@ -6,6 +6,6 @@ use std::path::PathBuf;
 impl Git {
     /// Git for `repo`.
     pub fn new(repo: impl Into<PathBuf>) -> Git {
-        Git { repo: repo.into() }
+        Git { repo: repo.into(), merge: Default::default() }
     }
 }

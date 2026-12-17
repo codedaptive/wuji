@@ -1,5 +1,5 @@
 //! Git::merge_tree: merge two commits into a tree without touching any folder. It asks ccvcslib's question 55
-//! (`merge_trees`) in the repository and converts the answer (merge_tree_outcome_from_merge).
+//! (`merge_trees`) in the repository and applies configured table unions to the conflicted paths.
 
 use crate::merge_tree_outcome_from_merge::merge_tree_outcome_from_merge;
 use crate::{Git, GitError, MergeTreeOutcome, Oid};
@@ -17,12 +17,13 @@ impl Git {
         ours: &Oid,
         theirs: &Oid,
     ) -> Result<MergeTreeOutcome, GitError> {
-        merge_tree_outcome_from_merge(GitVcs::default().merge_trees(
+        let outcome = merge_tree_outcome_from_merge(GitVcs::default().merge_trees(
             &self.repo,
             &Revision(ours.as_str().to_string()),
             &Revision(theirs.as_str().to_string()),
             merge_base.map(|base| Revision(base.as_str().to_string())),
             &Revision(attr_source.as_str().to_string()),
-        )?)
+        )?)?;
+        self.merge.apply(self, merge_base, ours, theirs, outcome)
     }
 }
