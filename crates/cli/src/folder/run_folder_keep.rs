@@ -19,11 +19,12 @@
 //! the snapshot cap refuses in an attempt counts as unsaved; a join-<zone> lock held by a live pid, exit 4.
 
 use std::path::Path;
+use std::time::Duration;
 
 use folders::plan::{attempt_branch, request_branch};
 use folders::{keep_set_aside, remake_orphans, FolderError, SetAside};
 use gitio::{Git, GitError};
-use oplog::LockName;
+use oplog::{KillPidProbe, LockName};
 use snapshot::{folder_saved_state, snapshot_folder, SnapshotTarget};
 
 use super::{
@@ -40,30 +41,6 @@ use crate::shell::ShellContext;
 
 const VERB: &str = "folder";
 
-/// `cwd` must be in a request folder (read_folder_context; a zone or attempt folder is request_folder_refusal's exit
-/// 3). Under join-<zone> after recover (set_aside_locked), keyed by --key or op_key("folder-keep", the folder), as the
-/// actor:
-/// 1. with try branch k gone and the op log holding keep k's op with the request branch still at its new tip
-///    (pending_keep_move), the folder's move a killed or refused keep left is finished: the folder snapshotted, then
-///    moved from the op's old tip to its new one; outcome already-done (a refused move is keep_move_refused_report's,
-///    as kept before). A file the snapshot's cap refused does not stop the move: move_folder_with_receipts keeps
-///    untracked files that are not receipts, so such a file stays in the folder untouched (a receipt is overwritten),
-///    as join's finish_pending_move does
-///    (the agent verbs finish the same move through finish_pending_move, whose detector find_pending_move reads keep
-///    k's op, SPEC-cli 03);
-/// 2. the request folder's own work must be saved, with no file the cap refused, else exit 3 and nothing runs;
-/// 3. folders' remake_orphans, before 4; 4. attempts_saved; 5. folders' keep_set_aside, its errors
-///    not_removed_report's (MoveRefused exit 5); 6. the request folder moved from the request branch's old tip to the
-///    kept one, saved as step 2 found it (move_folder_with_config's errors are keep_move_refused_report's: the
-///    branch has moved, and the set-asides of step 5 are carried out of the lock with that refusal).
-///
-/// Both moves pass the config's receipts: an untracked receipt in the way is overwritten, anything else refuses.
-///
-/// set_aside_locked answers for the folders step 5 set aside (none in 1), set_aside_left a list: with the lock
-/// released, finish_set_aside deletes them and with_set_aside_left adds what could not be deleted. When the release
-/// fails, a done keep answers with its lines then the release's, with the release's exit and next; a refused move
-/// (keep_move_refused_report) answers as itself, exit 3; either way each folder is named as left undeleted and
-/// `, then ccwuji sweep` follows the next.
 pub fn run_folder_keep(context: &ShellContext, config: &Config, cwd: &Path, k: u32) -> Report {
     let folder = match read_folder_context(cwd) {
         Ok(folder) => folder,
@@ -79,7 +56,7 @@ pub fn run_folder_keep(context: &ShellContext, config: &Config, cwd: &Path, k: u
     let key = op_key(context.args.key.as_deref(), "folder-keep", &folder.toplevel, &[]);
     let lock = LockName::Join(target.zone.clone());
     set_aside_locked(&git, &folder.common, &lock, &key, VERB, true, || {
-        keep_under_lock(&git, &folder, &target, config, k)
+        keep_under_lock(&git, &folder, &target, config, k, context.folders_wait)
     })
 }
 
@@ -89,6 +66,7 @@ fn keep_under_lock(
     target: &SnapshotTarget,
     config: &Config,
     k: u32,
+    folders_wait: Duration,
 ) -> Result<(Report, Vec<SetAside>), Report> {
     let (zone, request, actor) = (&target.zone, &target.request, &target.actor);
     let refused = |error: FolderError| folder_error_report("keep", &error);
@@ -118,14 +96,10 @@ fn keep_under_lock(
     if !state.saved || !state.refused.is_empty() {
         return Err(request_unsaved(&folder.toplevel));
     }
-    // remake_orphans first: an orphan has no branch for folder_saved_state to read until it is re-made.
-    // It sets each orphan's index, re-applies its cone (which may write that attempt's files) and makes its try
-    // branch; it drops nothing and a repeat finds them made. keep_set_aside then refuses an unsaved attempt before it
-    // sets aside any folder or moves any branch.
-    let remade = remake_orphans(git, zone, request, actor).map_err(refused)?;
+    let remade = remake_orphans(git, zone, request, actor, &KillPidProbe, folders_wait).map_err(refused)?;
     let saved = attempts_saved(git, zone, request, &settings, actor)?;
-    let (old, new, set_aside) =
-        keep_set_aside(git, zone, request, k, &saved, actor).map_err(|error| not_removed_report("keep", &error))?;
+    let (old, new, set_aside) = keep_set_aside(git, zone, request, k, &saved, actor, &KillPidProbe, folders_wait)
+        .map_err(|error| not_removed_report("keep", &error))?;
     let report = match move_folder_with_config(git, config, &folder.toplevel, &old, &new, None, actor) {
         Ok(_) => kept_report(k, &old, &new, &remade, false),
         Err(error) => keep_move_refused_report(k, &old, &new, false, &error),

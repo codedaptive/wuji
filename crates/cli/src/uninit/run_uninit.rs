@@ -49,7 +49,7 @@ fn run(context: &ShellContext, git: &Git) -> Result<Report, Report> {
         if !findings.is_empty() {
             return Err(uninit_refusal_report(&findings));
         }
-        remove_uninit(git, &common, &context.actor, &config.remote)
+        remove_uninit(git, &common, &context.actor, &config.remote, wait)
     })?;
     remove_empty_state(&state)?;
     Ok(uninit_removed_report(&removal))
