@@ -11,13 +11,14 @@
 //! snapshot taken first named.
 
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use folders::{
     attempts_left, drop_request_set_aside, folder_presence, Dropped, FolderError, FolderKind, FolderRecord, Presence,
     Removed, SetAside,
 };
 use gitio::{Git, Worktree};
-use oplog::LockName;
+use oplog::{KillPidProbe, LockName};
 use snapshot::{snapshot_folder, SnapshotTarget};
 
 use super::{
@@ -33,17 +34,6 @@ use crate::shell::ShellContext;
 
 const VERB: &str = "folder";
 
-/// `entry`, `record` and `presence` (Present or Gone) are what run_folder_remove found; `git` runs in `common`. A zone
-/// or attempt record is refused (ZoneFolder, AttemptFolder) before any lock. Under join-<zone> after recover, keyed by
-/// --key or op_key("folder-remove-drop", the folder): attempts left are AttemptsRemain; saved and the cap-refused
-/// files are remove_saved_state's (a refused file is NotRemovedUnsaved with the cap, before any snapshot). A present
-/// folder not saved is snapshotted (its own op). Then folders' drop_request_set_aside with the config's receipts; its
-/// error is not_removed_report's, its lines snapshot_moved_lines', closed but for RemovedRefsLeft and StepRefused.
-/// PartnerOf is partner_of_report (each holder present by folder_presence), Nothing remove's folder_removed_report,
-/// Kept request_dropped_report. set_aside_locked answers for the folder set aside (set_aside_left an object, or null):
-/// with the lock released, finish_set_aside and with_set_aside_left. When the release fails, the drop's lines then the
-/// release's, with the release's exit and next, the folder named as left undeleted and `, then ccwuji sweep` after
-/// the next.
 pub fn run_folder_remove_drop(
     context: &ShellContext,
     config: &Config,
@@ -64,7 +54,7 @@ pub fn run_folder_remove_drop(
             let key = op_key(context.args.key.as_deref(), "folder-remove-drop", &folder, &[]);
             let lock = LockName::Join(record.zone.clone());
             return set_aside_locked(git, common, &lock, &key, VERB, false, || {
-                drop_under_lock(git, config, &folder, record, &target, &presence)
+                drop_under_lock(git, config, &folder, record, &target, &presence, context.folders_wait)
             });
         }
     };
@@ -78,6 +68,7 @@ fn drop_under_lock(
     record: &FolderRecord,
     target: &SnapshotTarget,
     presence: &Presence,
+    folders_wait: Duration,
 ) -> Result<(Report, Vec<SetAside>), Report> {
     let refused_by = |error: FolderError| folder_error_report("remove", &error);
     let attempts = attempts_left(git, &target.zone, &target.request).map_err(refused_by)?;
@@ -100,7 +91,17 @@ fn drop_under_lock(
         _ => None,
     };
     let (dropped, set_aside) = with_receipts(config, |receipts| {
-        drop_request_set_aside(git, folder, saved, &refused, Some(cap), receipts.0, &target.actor)
+        drop_request_set_aside(
+            git,
+            folder,
+            saved,
+            &refused,
+            Some(cap),
+            receipts.0,
+            &target.actor,
+            &KillPidProbe,
+            folders_wait,
+        )
     })
     .map_err(|error| {
         // RemovedRefsLeft: the folder was removed; StepRefused claims no "nothing changed" (SPEC-cli 05).

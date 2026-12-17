@@ -30,7 +30,7 @@ use std::path::Path;
 
 use folders::{folder_presence, remove_set_aside, FolderError, Presence};
 use gitio::Git;
-use oplog::LockName;
+use oplog::{KillPidProbe, LockName};
 
 use super::{
     folder_error_owner, folder_error_report, folder_removed_report, gone_unsaved_report, not_removed_report,
@@ -44,27 +44,6 @@ use crate::shell::ShellContext;
 
 const VERB: &str = "folder";
 
-/// `path` is taken from `cwd` when relative. Git runs from the common dir of the repository at `cwd`, so it has a
-/// repository whether or not the folder's files are there. remove_target finds the folder's worktree entry and its
-/// record before any lock (none, or no Wuji record, is exit 3 "not-a-folder"); then folders' folder_presence answers
-/// first: Unreachable is folder_error_report's FolderUnreachable for the entry's path and why (exit 3, nothing
-/// changed, no lock taken). With `drop`, run_folder_remove_drop answers from there. The rest is the plain remove:
-/// under join-<record's zone> after recover (set_aside_locked), keyed by --key or
-/// op_key("folder-remove", the folder): saved and the cap-refused files are remove_saved_state's (a present request
-/// or attempt folder's branch tip tree first, a missing branch missing_branch_report, exit 3, nothing removed; then
-/// folder_saved_state's tree, built with the config's build_dirs as folder names and its cap, against that tip tree);
-/// a gone folder, or a zone folder for folders to refuse by its kind (ZoneFolder), is passed as saved. Then
-/// folders' remove_set_aside with the cap, the config's receipts (with_receipts) and the actor. Its NotRemovedUnsaved
-/// for a gone request folder (its last snapshot holds work its branch lacks) is gone_unsaved_report's (exit 3, owner
-/// the request, next its --drop); its other errors are not_removed_report's (MoveRefused, a change only git's status
-/// sees, exit 5). folder_removed_report says what was removed, present or gone, and set_aside_locked answers for the
-/// folder set aside, set_aside_left an object, or null: with the lock released, finish_set_aside deletes it and
-/// with_set_aside_left adds it when it could not be deleted. When the release fails, the removal answers with its
-/// lines then the release's, with the release's exit and next, the folder named as left undeleted and
-/// `, then ccwuji sweep` after the next. A folder_saved_state error is snapshot_failure's report, its next
-/// attempt_head_next's when that gives one: in attempt folder k, an unborn HEAD names the try branch (folders'
-/// attempt_branch), since the request's branch is not the attempt's. A try branch attempt_branch cannot name leaves
-/// snapshot_failure's report as it is.
 pub fn run_folder_remove(context: &ShellContext, config: &Config, cwd: &Path, path: &Path, drop: bool) -> Report {
     let common = match Git::new(cwd).common_dir() {
         Ok(common) => common,
@@ -95,7 +74,17 @@ pub fn run_folder_remove(context: &ShellContext, config: &Config, cwd: &Path, pa
         let target = snapshot_target_for(&record, actor);
         let (saved, refused) = remove_saved_state(&git, &folder, target.as_ref(), record.kind, present, &settings)?;
         let (removed, set_aside) = with_receipts(config, |receipts| {
-            remove_set_aside(&git, &folder, saved, &refused, Some(settings.cap_bytes), receipts.0, actor)
+            remove_set_aside(
+                &git,
+                &folder,
+                saved,
+                &refused,
+                Some(settings.cap_bytes),
+                receipts.0,
+                actor,
+                &KillPidProbe,
+                context.folders_wait,
+            )
         })
         .map_err(|error| match (&error, &record.request) {
             (FolderError::NotRemovedUnsaved { .. }, Some(request)) if !present => {

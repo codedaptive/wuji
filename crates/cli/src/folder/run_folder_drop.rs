@@ -17,7 +17,7 @@ use std::path::Path;
 
 use folders::{drop_attempts_set_aside, remake_orphans, FolderError};
 use gitio::Git;
-use oplog::LockName;
+use oplog::{KillPidProbe, LockName};
 
 use super::{
     attempts_saved, dropped_report, folder_error_report, not_removed_report, request_folder_refusal, set_aside_locked,
@@ -30,13 +30,6 @@ use crate::shell::ShellContext;
 
 const VERB: &str = "folder";
 
-/// `cwd` must be in a request folder (read_folder_context; a zone or attempt folder is request_folder_refusal's exit
-/// 3). Under join-<zone> after recover (set_aside_locked), keyed by --key or op_key("folder-drop", the folder), as the
-/// actor: folders' remake_orphans, then attempts_saved, then folders' drop_attempts_set_aside, in that order, its
-/// errors not_removed_report's (MoveRefused exit 5). set_aside_locked answers for the folders it set aside,
-/// set_aside_left a list: with the lock released, finish_set_aside deletes them and with_set_aside_left adds what could
-/// not be deleted. When the release fails, the drop answers with its lines then the release's, with the release's
-/// exit and next, each folder named as left undeleted and `, then ccwuji sweep` after the next.
 pub fn run_folder_drop(context: &ShellContext, config: &Config, cwd: &Path) -> Report {
     let folder = match read_folder_context(cwd) {
         Ok(folder) => folder,
@@ -55,14 +48,11 @@ pub fn run_folder_drop(context: &ShellContext, config: &Config, cwd: &Path) -> R
     let lock = LockName::Join(zone.clone());
     set_aside_locked(&git, &folder.common, &lock, &key, VERB, true, || {
         let refused = |error: FolderError| folder_error_report("drop", &error);
-        // remake_orphans first: an orphan has no branch for folder_saved_state to read until it is re-made.
-        // It sets each orphan's index, re-applies its cone (which may write that attempt's files) and makes its try
-        // branch; it drops nothing and a repeat finds them made. drop_attempts_set_aside then refuses an unsaved
-        // attempt before it sets aside any folder or removes any branch.
-        let remade = remake_orphans(&git, zone, request, actor).map_err(refused)?;
+        let remade = remake_orphans(&git, zone, request, actor, &KillPidProbe, context.folders_wait).map_err(refused)?;
         let saved = attempts_saved(&git, zone, request, &settings, actor)?;
-        let (dropped, set_aside) = drop_attempts_set_aside(&git, zone, request, &saved, actor)
-            .map_err(|error| not_removed_report("drop", &error))?;
+        let (dropped, set_aside) =
+            drop_attempts_set_aside(&git, zone, request, &saved, actor, &KillPidProbe, context.folders_wait)
+                .map_err(|error| not_removed_report("drop", &error))?;
         Ok((dropped_report(&dropped, &remade), set_aside))
     })
 }
