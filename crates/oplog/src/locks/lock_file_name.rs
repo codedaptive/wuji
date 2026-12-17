@@ -1,7 +1,6 @@
 use super::{LockError, LockName};
 
-const MAX_ZONE_BYTES: usize = 100;
-const MAX_FOLDER_ID_BYTES: usize = 243;
+const MAX_NAME_BYTES: usize = 100;
 
 pub(crate) fn lock_file_name(name: &LockName) -> Result<String, LockError> {
     match name {
@@ -18,14 +17,14 @@ pub(crate) fn lock_file_name(name: &LockName) -> Result<String, LockError> {
 
 fn folder_id_is_valid(id: &str) -> bool {
     !id.is_empty()
-        && id.len() <= MAX_FOLDER_ID_BYTES
+        && id.len() <= MAX_NAME_BYTES
         && !matches!(id, "." | "..")
-        && !id.chars().any(|c| matches!(c, '/' | '\\') || c.is_control())
+        && id.chars().all(|c| c.is_ascii() && !c.is_ascii_control() && !matches!(c, '/' | '\\'))
 }
 
 fn zone_is_valid(zone: &str) -> bool {
     !zone.is_empty()
-        && zone.len() <= MAX_ZONE_BYTES
+        && zone.len() <= MAX_NAME_BYTES
         && !zone.starts_with('.')
         && zone
             .chars()

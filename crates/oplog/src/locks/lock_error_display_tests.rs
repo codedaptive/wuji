@@ -115,7 +115,7 @@ fn contended_names_path_and_says_try_again() {
 fn bad_name_names_the_name_and_both_rules() {
     assert_eq!(
         LockError::BadName("a/b".to_string()).to_string(),
-        r#"bad lock name "a/b": a zone is 1 to 100 ASCII letters, digits, '-', '_' or '.', not starting with '.'; a folder id is 1 to 243 bytes, not '.' or '..', with no '/', '\' or control character"#
+        r#"bad lock name "a/b": a zone is 1 to 100 ASCII letters, digits, '-', '_' or '.', not starting with '.'; a folder id is 1 to 100 ASCII bytes, not '.' or '..', with no '/', '\' or control character"#
     );
 }
 

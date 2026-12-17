@@ -64,8 +64,8 @@ impl fmt::Display for LockError {
             LockError::BadName(name) => write!(
                 f,
                 "bad lock name {name:?}: a zone is 1 to 100 ASCII letters, digits, '-', '_' or '.', \
-                 not starting with '.'; a folder id is 1 to 243 bytes, not '.' or '..', with no '/', \
-                 '\\' or control character"
+                 not starting with '.'; a folder id is 1 to 100 ASCII bytes, not '.' or '..', with no \
+                 '/', '\\' or control character"
             ),
             LockError::BadRecord(reason) => write!(f, "lock record refused: {reason}; fix the host or op key given to the lock"),
             LockError::Malformed {
