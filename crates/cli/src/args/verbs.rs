@@ -1,9 +1,8 @@
-//! The verbs the binary knows: only those that are built.
-
 use super::{
     LockNeed, VerbKind, VerbSpec, ABSORB_SPEC, AFTER_PUBLISH_SPEC, BACKUP_SPEC, BACK_OUT_SPEC, BISECT_SPEC,
     COMMIT_FILES_SPEC, DISK_SPEC, EVIDENCE_SPEC, FOLDER_SPEC, HELP_SPEC, INSTALL_SPEC, JOIN_SPEC, OVERLAP_SPEC,
-    PUBLISH_HOTFIX_SPEC, RESTORE_BACKUP_SPEC, SNAPSHOT_SPEC, SWEEP_SPEC, UNDO_SPEC, UNINIT_SPEC, UNINSTALL_SPEC, WITHDRAW_SPEC,
+    PROMOTE_SPEC, PUBLISH_HOTFIX_SPEC, RESTORE_BACKUP_SPEC, SNAPSHOT_SPEC, SWEEP_SPEC, UNDO_SPEC, UNINIT_SPEC,
+    UNINSTALL_SPEC, WITHDRAW_SPEC,
 };
 
 pub const VERBS: &[VerbSpec] = &[
@@ -21,8 +20,8 @@ pub const VERBS: &[VerbSpec] = &[
         kind: VerbKind::Harness,
         lock: LockNeed::Land,
         needs_config: true,
-        usage: "ccwuji guard (install [--chain <hooks folder>] | status) --actor <name> [--key <operation key>] \
-                [--json]",
+        usage: "ccwuji guard (install [--chain <hooks folder>] [--protect <branch>]... [--protect-none] | status) \
+                --actor <name> [--key <operation key>] [--json]",
     },
     VerbSpec {
         name: "guard-hook",
@@ -69,6 +68,7 @@ pub const VERBS: &[VerbSpec] = &[
         usage: "ccwuji need <path>... [--key <key>] [--json]",
     },
     OVERLAP_SPEC,
+    PROMOTE_SPEC,
     VerbSpec {
         name: "publish",
         kind: VerbKind::Harness,

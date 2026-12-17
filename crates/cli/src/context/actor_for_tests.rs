@@ -1,12 +1,4 @@
 // codechi:test rit
-//! actor_for: a hook verb with no --actor acts as "git" and refuses --actor; a read-only verb acts as nobody with or
-//! without --actor; a setup verb acts as nobody and refuses --actor; agent verbs act as "<zone>/<request>" and
-//! refuse --actor; harness verbs require --actor; in a zone folder status acts as nobody and refuses --actor, and
-//! resolve requires --actor, while other agent verbs are refused there. Only agent verbs read the folder record:
-//! the other kinds are given a reader that panics.
-//! Unit tests: besides actor_for it uses the args verb types and the folder record, which are plain data, and
-//! args/usage_report and the verb table, which are pure.
-
 use folders::{FolderKind, FolderRecord};
 use gitio::Oid;
 
@@ -100,8 +92,6 @@ fn an_agent_verb_outside_a_request_folder_is_refused_naming_the_folder() {
     assert_eq!(report.next, "run ccwuji save inside a request folder Wuji made");
 }
 
-/// A verb's name, its folder's record, its --actor, and the actor it acts as or its usage reason and next step (None:
-/// the verb table's usage line).
 type ZoneRow<'a> = (&'a str, &'a FolderRecord, Option<&'a str>, Result<&'a str, (&'a str, Option<&'a str>)>);
 
 #[test]
@@ -147,7 +137,7 @@ fn a_harness_verb_without_actor_is_usage() {
     assert_eq!(report.exit as i32, 2);
     assert_eq!(report.verb, "init");
     let verbs = "verbs: absorb, after-publish, back-out, backup, bisect, commit-files, disk, evidence, folder, guard, \
-                 guard-hook, help, init, install, join, land, log, need, overlap, publish, publish-hotfix, rereview, \
+                 guard-hook, help, init, install, join, land, log, need, overlap, promote, publish, publish-hotfix, rereview, \
                  resolve, restore, restore-backup, save, snapshot, squash, stats, status, sweep, undo, uninit, uninstall, \
                  withdraw, would-merge";
     assert_eq!(report.lines, vec!["--actor <name> is required".to_string(), verbs.to_string()]);
