@@ -1,14 +1,19 @@
 use std::path::{Path, PathBuf};
 
-pub(crate) fn local_origin_path(url: &str, top: &Path) -> Option<PathBuf> {
+pub(crate) fn local_origin_path<E>(
+    url: &str,
+    top: impl FnOnce() -> Result<PathBuf, E>,
+) -> Result<Option<PathBuf>, E> {
     if let Some(path) = url.strip_prefix("file://") {
-        return Some(PathBuf::from(path));
+        return Ok(Some(PathBuf::from(path)));
     }
-    if matches!(url.as_bytes(), [drive, b':', b'/' | b'\\', ..] if drive.is_ascii_alphabetic()) {
-        return Some(PathBuf::from(url));
+    if Path::new(url).is_absolute()
+        || matches!(url.as_bytes(), [drive, b':', b'/' | b'\\', ..] if drive.is_ascii_alphabetic())
+    {
+        return Ok(Some(PathBuf::from(url)));
     }
-    if url.is_empty() || url.split('/').next()?.contains(':') {
-        return None;
+    if url.is_empty() || url.split('/').next().is_some_and(|first| first.contains(':')) {
+        return Ok(None);
     }
-    Some(top.join(url))
+    Ok(Some(top()?.join(url)))
 }
