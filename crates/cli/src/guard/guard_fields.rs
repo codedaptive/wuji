@@ -1,3 +1,4 @@
+
 use land::{GuardState, HookState, LandRefs};
 
 use crate::report::OutValue;
@@ -13,7 +14,6 @@ pub fn guard_fields(state: &GuardState) -> Vec<(String, OutValue)> {
         ("origin_branch".to_string(), from_config(|refs| &refs.origin_branch)),
         ("integration_branch".to_string(), from_config(|refs| &refs.integration_branch)),
         ("remote".to_string(), from_config(|refs| &refs.remote)),
-        ("protected".to_string(), OutValue::Texts(state.protected.clone())),
     ]
 }
 

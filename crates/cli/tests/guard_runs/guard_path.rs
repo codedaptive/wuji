@@ -26,8 +26,8 @@ const MARKER: &[u8] = b"\0wuji-binary-marker/5e3a9d7c1e4b9a\0";
 const FOREIGN: &[u8] = b"#!/bin/sh\nprintf 'candidate ran\\n' >\"$GUARD_PATH_CANDIDATE_RAN\"\nexit 97\n";
 
 /// The verb table's usage line for guard (args/verbs.rs), its usage report's next; folder's is support's FOLDER_USAGE.
-const GUARD_USAGE: &str = "ccwuji guard (install [--chain <hooks folder>] [--protect <branch>]... [--protect-none] \
-    | status) --actor <name> [--key <operation key>] [--json]";
+const GUARD_USAGE: &str = "ccwuji guard (install [--chain <hooks folder>] | status) --actor <name> \
+    [--key <operation key>] [--json]";
 
 // A symlink and an exec bit: only install, used by the lookup cases alone, reads it.
 #[cfg(unix)]
