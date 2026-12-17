@@ -73,7 +73,7 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
     sparse_off), a refill (make's repeat, remake_orphans), need's sparse_add, set_zone_paths's cone set, widen,
     narrow, and a folder move (move_folder_with_receipts).
     - `<id>` is the name of the folder's admin folder under `<git-common-dir>/worktrees/`, when that name meets
-      SPEC-oplog's folder-id rule ("What a name may hold").
+      SPEC-oplog's folder-id rule ("What a name may hold"), which folders asks of `oplog::folder_id_is_valid`.
       - git names the admin folder after the folder's last path part and adds a number when that name is taken. So
         a long or non-ASCII request name can give a name outside the rule. Such a folder's id is `x-` and 32
         lowercase hex digits: FNV-1a 128 over the admin name's UTF-8 bytes, offset basis
@@ -89,8 +89,11 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   - **The order.**
     - `folders` and a folder's lock come after every other lock a run holds (`land`, `join-<zone>`), and before
       `oplog` (SPEC-oplog WO-oplog-3), as uninit takes them. A run that takes both takes `folders` first.
-    - make, need, set_zone_paths and remake_orphans take `folders` for their store steps inside folders, and
-      release it before they take the folder's lock.
+    - make, need and set_zone_paths take `folders` for their store steps inside folders, and release it before
+      they take the folder's lock.
+    - remake_orphans takes them the other way round, one at a time and never both: each folder's lock for its
+      index, released, then `folders` for that folder's branch op (WO-folders-6), so a kill leaves an orphan the
+      repeat finds.
     - A run that sets a folder aside or removes it (remove, `--drop`, keep, drop, sweep, uninit) takes that folder's
       lock while it holds `folders`, before it touches the folder. So no folder is set aside in the middle of its
       checkout.
@@ -98,15 +101,18 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
         as sweep does.
       - folders' set-aside and teardown functions take the folder's lock under it, with the caller's wait.
     - A folder move (move_folder_with_receipts) takes only the folder's lock, inside folders, under the lock its
-      caller holds (`join-<zone>` or `land`). It writes no record, so it needs no `folders`.
+      caller holds (`join-<zone>` or `land`). It writes no record, so it needs no `folders`. When the run already
+      holds that folder's lock (a set-aside run that also moves the folder), the move runs under it and does not
+      take it again.
     - set_zone_paths reads the folder's unsaved state under `folders`, before it writes the record, so a refusal
       writes nothing. The read writes nothing itself.
     - **A run that holds more than one folder's lock at once** (keep, drop's attempts, sweep, uninit) holds
       `folders` from before it takes the first until it releases the last. It takes them in the order it lists the
       folders. So only one such run holds folder locks at a time, and no two of them can wait for each other.
       A run that releases each folder's lock before it takes the next (remake_orphans) needs no order.
-    - A run holding a folder's lock waits for no other lock, so no two runs wait for each other. No run takes a
-      folder's lock it already holds.
+    - A run holding a folder's lock waits for no lock but another folder's. Only a run that holds `folders`
+      throughout, as above, does that. So no two runs wait for each other. No run takes a folder's lock it already
+      holds.
   - **The checkout reads the record under the folder's lock**, and sets the cone the record gives as it stands
     then. So a need that wrote the record in between is in the cone, and narrow's cone is the record's.
     - When the record is gone (the folder was removed between the two steps), the checkout touches nothing and
@@ -170,6 +176,10 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
     (need_path), and any it refuses, `.` included, is that refusal, naming the path, with nothing written. A path
     given twice counts once. folders does not check that a path is at the folder's commit: cli does, before any
     lock.
+  - `check_need_paths(paths) -> NeedPathsChecked { clean, refused }`: the same cleaning, pure, with nothing
+    written, so cli can name every refused path at once before any lock. `clean` holds the cleaned paths, each
+    once, in the order first given. `refused` holds each refused path as given, once, with need_path's reason
+    (PlanError), in the order given. An empty list gives both empty.
   - Then, under `folders`, the record is read once, and written once with every path not already needed added,
     only when there is one. Each path gets its needs.jsonl line, as "Every widening is recorded" below says, the
     repeat's mending included. `folders` is then released.
@@ -409,8 +419,10 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   (below). So only an attempt folder can be unsaved, and AttemptsUnsaved names each by its path. The next step
   is the caller's (SPEC-cli 05 keep and drop).
 - An orphan attempt folder (its try branch gone; HEAD unborn, so git refuses a no-force remove):
-  `remake_orphans(request)`, under the caller's `join-<zone>` and recover, taking `folders` for each branch op and
-  then that folder's lock for its index ("Two locks", ADR 0109): for each orphan of the request, with T its trysnap
+  `remake_orphans(request)`, under the caller's `join-<zone>` and recover, setting each folder's index under that
+  folder's lock, which it then releases, and then taking `folders` for that folder's branch op ("Two locks", ADR
+  0109; Coord-folders #15664). A kill between the two leaves the folder an orphan still, which the repeat re-makes:
+  for each orphan of the request, with T its trysnap
   commit and P T's first parent, R = commit_tree(T's tree, [P]), message `<request>: attempt <k> re-made from its
   snapshot`, carrying P's Wuji-Change-Id, Wuji-Request and Wuji-Zone when P names this request and zone,
   else no trailers; set_index to that tree; one op re-makes the try branch at R; files untouched. Answers

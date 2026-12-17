@@ -70,7 +70,9 @@ wuji-types, wuji-api and std (a crate for temp dirs is allowed in dev-dependenci
      working copy's files as a tree, F (q57 from `old`, which leaves ignored files out, asked at the working copy's
      top, which q8 `working_copy_root` gives: q57 takes only a top, and the folder may be a subfolder of it); and
      the candidates, the paths where F differs from `old` (q2) that are absent from `old` and from I and whose
-     entry in F, its blob id and its kind (q46: a file, an executable file, a link), equals `new`'s.
+     entry in F, its blob id and its kind (q46: a file, an executable file, a link), equals `new`'s. It also reads
+     the paths where `new` differs from `old` (q2 between the two commits), where removal candidates are found
+     (below).
   2. No candidate of any kind (this one, or a receipt or removal candidate below): Refused as q62 answered, less the
      paths below, nothing changed.
   3. Otherwise gitio sets the index to I with the candidates laid on it from F (tree_with_paths_answered(I, F,
@@ -93,7 +95,9 @@ wuji-types, wuji-api and std (a crate for temp dirs is allowed in dev-dependenci
       stays in the way, as before);
     - F's entry there differs from `new`'s (an equal one is a take-in candidate above);
     - the predicate matches it.
-  - A removal candidate (ADR 0104) is a path step 1's reading finds that meets all of these:
+  - A removal candidate (ADR 0104) is a path where `new` differs from `old` (step 1's second reading, not F's)
+    that meets all of these. It is read there because the folder's copy may hold `old`'s own bytes, where F does
+    not differ from `old`:
     - the folder holds an untracked file or link there: it is absent from I;
     - `old` holds it and `new` does not, so the move removes it, and git refuses (`would be removed by merge`)
       rather than delete a file the index does not track;

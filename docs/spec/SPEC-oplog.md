@@ -127,6 +127,7 @@ Depends on gitio only.
 - **What a name may hold** (ADR 0109).
   - A zone is 1 to 100 ASCII letters, digits, `-`, `_` or `.`, not starting with `.`.
   - A folder id is 1 to 100 ASCII bytes, not `.` or `..`, with no `/`, `\` or control character.
+    `oplog::folder_id_is_valid(id: &str) -> bool` answers this rule. folders calls it and holds no copy of the rule.
   - So the longest file a lock makes, its takeover guard, reap guard, wait tickets and temp files included, stays
     under the 255 bytes a file name may hold.
   - A name outside its rule is refused as BadName before any file is made. The refusal states both rules:

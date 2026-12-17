@@ -58,8 +58,10 @@ Every workspace crate has exactly one kind.
 A test of the program, in `crates/cli/tests/layers/`, keeps the table true.
 - **Inputs.**
   - The kinds come from `kinds.txt` beside it, one `<crate> <kind>` per line. Every workspace crate is named once.
-  - The dependencies come from `cargo metadata --format-version 1 --no-deps`, run at the workspace root: each
-    workspace package's normal dependencies on workspace packages.
+  - The dependencies come from `cargo metadata --format-version 1 --no-deps --offline --locked`, run at the
+    workspace root: each workspace package's normal dependencies on workspace packages.
+    - Its JSON is parsed with serde_json, a cli `[dev-dependencies]` entry only, so it never ships in the binary
+      (Coord-cli #15715). The test holds no JSON or TOML reader of its own.
 - **It fails, naming each, on:**
   - a workspace package missing from `kinds.txt`;
   - a `kinds.txt` line that names no package, or an unknown kind;

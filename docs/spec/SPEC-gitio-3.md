@@ -36,6 +36,7 @@ an untracked receipt holding other bytes than `new`'s, in the way of the move, i
 through; an untracked file the predicate does not match, beside it, is still refused, naming that path, with the
 receipt deleted and the index as it was; a predicate that matches nothing refuses both. Its removal candidates
 (ADR 0104), in a ZIT on a throwaway repository: `old` tracks a receipt, `new` drops it, the index lacks it and the
-folder holds an untracked copy; a copy holding other bytes than `old`'s and one holding the same bytes are each
+folder holds an untracked copy; a copy holding other bytes than `old`'s and one holding the same bytes (found where
+`new` differs from `old`, SPEC-gitio step 1, since F does not differ from `old` there) are each
 deleted and the move goes through with the path absent; the same shape on a path the predicate does not match is
 Refused, naming it, with the file left.
