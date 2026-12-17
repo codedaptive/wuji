@@ -1,7 +1,3 @@
-//! Making a folder: a zone's standing folder or a request's, under the folders lock, locked in git, recorded with
-//! its volume and filled; reading and rewriting what a request folder stands on, and the merge a zone folder
-//! stands on.
-
 mod attach_head;
 mod attempt_refs_left_text;
 mod attempts_remain_text;
@@ -15,6 +11,7 @@ mod fill_folder;
 mod folder_error;
 mod folder_error_display;
 mod folder_error_source;
+mod folder_id;
 mod folder_setup;
 mod folder_text;
 mod git_cone;
@@ -39,6 +36,9 @@ mod rewrite_request_base;
 mod set_zone_merge;
 mod set_zone_paths_waiting;
 mod skip_refill;
+mod with_folder_lock;
+mod with_folder_locks;
+mod with_folder_record;
 mod with_folders_lock;
 mod write_folder_lock;
 mod write_folder_record;
@@ -61,6 +61,8 @@ mod branch_step_after_tests;
 mod folder_error_display_tests;
 #[cfg(test)]
 mod folder_error_source_tests;
+#[cfg(test)]
+mod folder_id_tests;
 #[cfg(test)]
 mod folder_text_tests;
 #[cfg(test)]
@@ -86,6 +88,7 @@ pub(crate) use branch_holder::branch_holder;
 pub(crate) use branch_step::BranchStep;
 pub(crate) use existing_folder::existing_folder;
 pub use folder_error::FolderError;
+pub(crate) use folder_id::folder_id;
 pub use folder_setup::FolderSetup;
 pub(crate) use git_cone::git_cone;
 pub(crate) use make_branch::make_branch;
@@ -105,6 +108,9 @@ pub(crate) use repeat_decision::repeat_decision;
 pub use rewrite_request_base::rewrite_request_base;
 pub use set_zone_merge::set_zone_merge;
 pub use set_zone_paths_waiting::set_zone_paths_waiting;
+pub(crate) use with_folder_lock::with_folder_lock;
+pub(crate) use with_folder_locks::with_folder_locks;
+pub(crate) use with_folder_record::with_folder_record;
 pub(crate) use with_folders_lock::with_folders_lock;
 pub(crate) use write_folder_record::write_folder_record;
 pub(crate) use zone_merge_check::zone_merge_check;

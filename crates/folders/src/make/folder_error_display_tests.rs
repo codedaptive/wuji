@@ -138,6 +138,15 @@ fn not_a_folder_names_the_path_and_reason() {
 }
 
 #[test]
+fn removed_meanwhile_names_the_removed_folder() {
+    let message = text(FolderError::RemovedMeanwhile {
+        folder: PathBuf::from("/wt/gone"),
+    });
+    assert!(message.contains("/wt/gone"));
+    assert!(message.contains("removed"));
+}
+
+#[test]
 fn branch_checked_out_names_branch_and_holder() {
     let err = FolderError::BranchCheckedOut {
         branch: "zone/folders".to_string(),

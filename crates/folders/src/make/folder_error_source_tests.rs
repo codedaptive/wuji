@@ -128,6 +128,9 @@ fn variants_wrapping_nothing_have_no_source() {
             path: PathBuf::from("/wt/a"),
             reason: "exists and is not a worktree".to_string(),
         },
+        FolderError::RemovedMeanwhile {
+            folder: PathBuf::from("/wt/gone"),
+        },
         FolderError::BranchCheckedOut {
             branch: "zone/folders".to_string(),
             path: PathBuf::from("/wt/b"),
