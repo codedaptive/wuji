@@ -1,3 +1,4 @@
+
 use std::path::{Path, PathBuf};
 
 use land::{GuardState, HookState, HooksPathError, LandRefs, SharedHooksPath};
@@ -11,9 +12,6 @@ const HOOKS: [&str; 2] = ["reference-transaction", "pre-push"];
 
 pub fn guard_state_report(state: &GuardState, refs: &LandRefs, common: &Path) -> Report {
     let mut report = case_report(state, refs, common);
-    if !state.protected.is_empty() {
-        report.lines.push(format!("protected branches: {}", state.protected.join(", ")));
-    }
     if let Some(value) = &state.relative {
         report.lines.extend(hooks_path_report(&HooksPathError::Relative { value: value.clone() }, common).lines);
     }

@@ -1,3 +1,4 @@
+
 use super::{HelpEntry, HelpGroup};
 
 /// backup and restore-backup share one row of the spec's table.
@@ -58,15 +59,9 @@ pub const LANDING_GROUP: HelpGroup = HelpGroup {
             line: "bring zones onto the new origin",
         },
         HelpEntry {
-            name: "promote",
-            term: "promote <branch> <commit>",
-            line: "move a protected branch forward to a commit and push it",
-        },
-        HelpEntry {
             name: "guard",
             term: "guard install|status",
-            line: "the git hooks that keep integration, origin and the protected branches to Wuji; install's \
-                   --protect <branch> lists a protected branch",
+            line: "the git hooks that keep integration and origin to Wuji",
         },
         HelpEntry {
             name: "guard-hook",
