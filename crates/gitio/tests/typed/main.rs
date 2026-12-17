@@ -8,6 +8,7 @@ mod folder_named_in_error;
 mod commit_with_hooks_refusal;
 mod signed_commits;
 mod hooks_path_setting;
+mod config_setting;
 #[cfg(unix)]
 mod unavailable_reason;
 mod tree_ish_writes;
