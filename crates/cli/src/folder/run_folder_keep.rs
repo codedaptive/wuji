@@ -34,6 +34,7 @@ use super::{
 use crate::config::{snapshot_settings_for, Config};
 use crate::context::{context_report, read_folder_context, FolderContext};
 use crate::join::snapshot_failure;
+use crate::lock::locked_act_waiting;
 use crate::opkey::op_key;
 use crate::report::{failure_report, Report};
 use crate::save::snapshot_target_for;
@@ -56,7 +57,7 @@ pub fn run_folder_keep(context: &ShellContext, config: &Config, cwd: &Path, k: u
     let key = op_key(context.args.key.as_deref(), "folder-keep", &folder.toplevel, &[]);
     let lock = LockName::Join(target.zone.clone());
     set_aside_locked(&git, &folder.common, &lock, &key, VERB, true, || {
-        keep_under_lock(&git, &folder, &target, config, k, context.folders_wait)
+        keep_under_lock(&git, &folder, &target, config, k, &key, context.folders_wait)
     })
 }
 
@@ -66,6 +67,7 @@ fn keep_under_lock(
     target: &SnapshotTarget,
     config: &Config,
     k: u32,
+    key: &str,
     folders_wait: Duration,
 ) -> Result<(Report, Vec<SetAside>), Report> {
     let (zone, request, actor) = (&target.zone, &target.request, &target.actor);
@@ -98,8 +100,11 @@ fn keep_under_lock(
     }
     let remade = remake_orphans(git, zone, request, actor, &KillPidProbe, folders_wait).map_err(refused)?;
     let saved = attempts_saved(git, zone, request, &settings, actor)?;
-    let (old, new, set_aside) = keep_set_aside(git, zone, request, k, &saved, actor, &KillPidProbe, folders_wait)
-        .map_err(|error| not_removed_report("keep", &error))?;
+    let (old, new, set_aside) =
+        locked_act_waiting(git, &folder.common, &LockName::Folders, key, folders_wait, &KillPidProbe, VERB, || {
+            keep_set_aside(git, zone, request, k, &saved, actor, &KillPidProbe, folders_wait)
+                .map_err(|error| not_removed_report("keep", &error))
+        })?;
     let report = match move_folder_with_config(git, config, &folder.toplevel, &old, &new, None, actor) {
         Ok(_) => kept_report(k, &old, &new, &remade, false),
         Err(error) => keep_move_refused_report(k, &old, &new, false, &error),

@@ -24,6 +24,7 @@ use super::{
 };
 use crate::config::{snapshot_settings_for, Config};
 use crate::context::{context_report, read_folder_context};
+use crate::lock::locked_act_waiting;
 use crate::opkey::op_key;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
@@ -50,9 +51,12 @@ pub fn run_folder_drop(context: &ShellContext, config: &Config, cwd: &Path) -> R
         let refused = |error: FolderError| folder_error_report("drop", &error);
         let remade = remake_orphans(&git, zone, request, actor, &KillPidProbe, context.folders_wait).map_err(refused)?;
         let saved = attempts_saved(&git, zone, request, &settings, actor)?;
+        let wait = context.folders_wait;
         let (dropped, set_aside) =
-            drop_attempts_set_aside(&git, zone, request, &saved, actor, &KillPidProbe, context.folders_wait)
-                .map_err(|error| not_removed_report("drop", &error))?;
+            locked_act_waiting(&git, &folder.common, &LockName::Folders, &key, wait, &KillPidProbe, VERB, || {
+                drop_attempts_set_aside(&git, zone, request, &saved, actor, &KillPidProbe, wait)
+                    .map_err(|error| not_removed_report("drop", &error))
+            })?;
         Ok((dropped_report(&dropped, &remade), set_aside))
     })
 }
