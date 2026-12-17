@@ -106,6 +106,7 @@ pub(crate) use pick_squash_ref::pick_squash_ref;
 pub(crate) use protected_refusal::protected_refusal;
 pub(crate) use publish_again::PUBLISH_AGAIN;
 pub(crate) use publish_error_report::publish_error_report;
+pub(crate) use publish_error_report::refusal_words;
 pub(crate) use publish_recorded_error_report::publish_recorded_error_report;
 pub(crate) use read_batch::read_batch;
 pub(crate) use read_resolutions::read_resolutions;

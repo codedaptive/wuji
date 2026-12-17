@@ -60,7 +60,7 @@ pub fn publish_error_report(error: &PublishError, refs: &LandRefs) -> Report {
     }
 }
 
-fn refusal_words(refusal: &PushRefusal) -> String {
+pub(crate) fn refusal_words(refusal: &PushRefusal) -> String {
     match refusal {
         PushRefusal::StaleLease => "its value was not the one leased".to_string(),
         PushRefusal::NonFastForward => "it is not a fast-forward".to_string(),
