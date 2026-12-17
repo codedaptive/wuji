@@ -27,15 +27,15 @@ fn folder_is_folder_id_lock() {
     for (id, expected) in [
         ("wo-1", "folder-wo-1.lock"),
         (".x", "folder-.x.lock"),
-        ("a".repeat(243).as_str(), format!("folder-{}.lock", "a".repeat(243)).as_str()),
-        ("é", "folder-é.lock"),
+        ("a".repeat(100).as_str(), format!("folder-{}.lock", "a".repeat(100)).as_str()),
+        ("a b~", "folder-a b~.lock"),
     ] {
         let result = lock_file_name(&LockName::Folder(id.to_string()));
         if !matches!(&result, Ok(got) if got == expected) {
             failures.push(format!("folder {id:?}: expected {expected:?}, got {result:?}"));
         }
     }
-    for id in ["", "a".repeat(244).as_str(), "a/b", "a\\b", "a\0b", "a\nb", "a\tb", ".", ".."] {
+    for id in ["", "a".repeat(101).as_str(), "a/b", "a\\b", "a\0b", "a\nb", "a\tb", "a\x7fb", "é", "a\u{85}b", ".", ".."] {
         let result = lock_file_name(&LockName::Folder(id.to_string()));
         if !matches!(&result, Err(LockError::BadName(got)) if got == id) {
             failures.push(format!("folder {id:?}: expected BadName, got {result:?}"));
