@@ -4,7 +4,6 @@
 //! supplies a missing zone branch, and a missing origin is refused with --start next.
 //! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
 //! Tests to write (not written here):
-//! - a folders lock held by a live pid: exit 4 naming the holder's pid, host and since (cli with oplog's locks);
 //! - free disk under the floor: exit 3 with the cli's own facts, never folders' BelowFloor Display text;
 //! - the zone branch checked out in another folder, or a different folder at the path: the cli's why and next,
 //!   never folders' FolderError Display text.
