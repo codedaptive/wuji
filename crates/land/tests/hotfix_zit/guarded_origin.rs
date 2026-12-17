@@ -74,6 +74,8 @@ fn guarded_origin_moved_with_evidence_is_taken_in() {
     let found = fx.someone_else_pushes_on(&fx.base, &[("a.txt", "base\n"), ("other.txt", "other\n")], "main");
     let other_path = fx.elsewhere.path.join("other");
     set_identity(&other_path);
+    plain(&other_path, &["config", "user.name", "Other"], &[]);
+    plain(&other_path, &["config", "user.email", "other@example.invalid"], &[]);
     let other = Git::new(&other_path);
     let evidence = record(&other, "publish-proof", &found);
     let evidence_ref = format!("refs/wuji/evidence/{found}/publish-proof");
