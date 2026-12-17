@@ -25,6 +25,7 @@ use gitio::{Git, Oid};
 use super::{folder_move_refusal_report, integration_folder, integration_move_lock_report, MoveBlock, RefusedMoveNext};
 use crate::config::Config;
 use crate::folder::{folder_error_owner, folder_error_why, move_folder_with_config};
+use crate::lock::FOLDERS_WAIT_DEFAULT;
 use crate::report::{ExitCode, Report};
 
 /// `done` is the caller's line saying what already happened (such as "integration is back at <oid>"); `repeat` is
@@ -74,7 +75,7 @@ pub fn move_integration_folder(
     let Some(path) = folder else {
         return Ok(None);
     };
-    match move_folder_with_config(git, config, &path, old, new, None, actor) {
+    match move_folder_with_config(git, config, &path, old, new, None, actor, FOLDERS_WAIT_DEFAULT) {
         Ok(()) => Ok(Some(path)),
         Err(error) => Err(match integration_move_lock_report(verb, done, &error) {
             Some(report) => report,

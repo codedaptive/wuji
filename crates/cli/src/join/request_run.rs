@@ -2,6 +2,8 @@
 //! A bare type; request_run_for makes it (save_run_for and run_folder_release make it too), and request_run_for_tests
 //! exercises it.
 
+use std::time::Duration;
+
 use gitio::Git;
 use oplog::LockName;
 use snapshot::SnapshotTarget;
@@ -15,6 +17,7 @@ use crate::context::FolderContext;
 pub struct RequestRun<'a> {
     pub git: Git,
     pub folder: &'a FolderContext,
+    pub folders_wait: Duration,
     pub config: &'a Config,
     pub settings: SnapshotSettings,
     pub target: SnapshotTarget,

@@ -67,6 +67,7 @@ pub fn run_folder_release(context: &ShellContext, config: &Config, cwd: &Path, p
     let run = RequestRun {
         git: Git::new(&folder.toplevel),
         folder: &folder,
+        folders_wait: context.folders_wait,
         config,
         settings: snapshot_settings_for(config),
         target: SnapshotTarget { zone: zone.clone(), request, attempt: None, actor: context.actor.clone() },
@@ -114,7 +115,7 @@ fn release(run: &RequestRun, rule: &SaveRule) -> Result<Report, Report> {
     if let ReleaseAnswer::Released { from, to, base } = &answer {
         let done = format!("released: {} moved from {from} to {to}, replayed onto {}", run.request_ref, base.base);
         rewrite_record_to(run, VERB, Ok(Some(recorded_base_of(base))), Some(&done), moved)?;
-        move_folder_with_config(git, run.config, &folder.toplevel, from, to, None, &target.actor)
+        move_folder_with_config(git, run.config, &folder.toplevel, from, to, None, &target.actor, run.folders_wait)
             .map_err(|error| Report { verb: VERB.to_string(), ..move_refusal_report(&error, vec![done], moved) })?;
     }
     Ok(with_settled(release_report(&target.request, &answer, moved), &settled, "zone"))
