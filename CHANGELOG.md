@@ -4,6 +4,13 @@ What each version of Code Chi Wuji does, for the people and agents who use it. V
 
 Versions up to 0.3.0 shipped before the project took the Code Chi Wuji name, with the program under an earlier name. The entries below are written with today's command, `ccwuji`; the verbs, flags, output and exit codes are as each version had them.
 
+## Unreleased
+
+- Join and folders locks now serve waiters in order. `ccwuji after-publish` reports the holder once on stderr and waits up to ten minutes per zone. Set `join_wait_seconds` in the repository's `wuji/config.json` to change the join timeout.
+
+- `ccwuji folder request --with <zone>/<request>` uses the open request branch, even after its zone advances. Use `--with <zone>@<commit>` to cut on a commit reachable from that zone or one of its requests.
+- Partner merges keep the requesting zone's version of conflicted receipts. Configure `merge.union_tables` to combine TOML arrays by `id` across all merges. Conflicting edits to the same table name the id.
+
 ## 1.0.1
 
 **Fixes: `ccwuji commit-files` no longer reads the rest of the folder, and reading refs is never stopped as stuck on a busy machine.**

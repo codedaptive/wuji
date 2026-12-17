@@ -484,6 +484,19 @@ through Wuji, and `ccwuji status` names the changed ones there as left out of th
 (a locked key, a signer that fails) is exit 5, `signing-failed`: nothing is committed, and the answer prints the
 signer's output.
 
+**Waiting for a zone**
+
+Commands queue in arrival order for each zone's join lock and for the shared folders lock.
+To change the ten-minute limit for each join lock, add `"join_wait_seconds": 90` (for example)
+to the top level of `wuji/config.json` in the git common directory. Use whole seconds.
+Zero requests one immediate attempt. The folders lock keeps its separate 120-second default,
+settable with `WUJI_FOLDERS_WAIT_SECS`.
+
+`ccwuji after-publish` names the holder once on stderr as it starts waiting for a zone.
+It moves the zone and its folder under that lock, then releases it before starting the next zone.
+If the wait expires it names the holder, leaves that zone alone, continues with the others
+and exits 3. Repeat the command to finish any zones left behind.
+
 **What Wuji writes:**
 
 - In the repository's git folder (`git rev-parse --git-common-dir`):
