@@ -23,6 +23,7 @@ mod push_guarded_origin;
 mod receive_hotfix;
 mod receive_in_origin;
 mod received;
+mod received_answer;
 
 #[cfg(test)]
 mod decide_hotfix_remote_tests;
@@ -42,6 +43,8 @@ mod integration_follows_tests;
 mod local_origin_path_tests;
 #[cfg(test)]
 mod origin_rule_gap_tests;
+#[cfg(test)]
+mod received_answer_tests;
 
 pub use hotfix_judged::HotfixJudged;
 pub use hotfix_outcome::HotfixOutcome;
@@ -69,3 +72,4 @@ pub(crate) use push_guarded_origin::push_guarded_origin;
 pub(crate) use receive_hotfix::receive_hotfix;
 pub(crate) use receive_in_origin::receive_in_origin;
 pub(crate) use received::Received;
+pub(crate) use received_answer::received_answer;
