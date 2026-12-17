@@ -96,7 +96,7 @@ macro_rules! contract_cases {
             folder_move_overwrites_a_receipt,
             folder_move_takes_in_an_identical_untracked_file,
             write_blob_paths_writes_over_a_local_edit,
-            write_blob_paths_refuses_no_paths,
+            write_blob_paths_no_paths_writes_nothing,
             snapshot_tree_excluding_leaves_out_an_excluded_folder,
             commit_with_hooks_with_no_hooks_commits,
             sparse_set_then_sparse_list,

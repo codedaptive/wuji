@@ -345,7 +345,7 @@
 ## Git::write_blob_paths
 
 - Replace a local edit in the files and index with the selected blob — wuji-api contract::folder::write_blob_paths_writes_over_a_local_edit
-- Refuse an empty path list before Git — wuji-api contract::folder::write_blob_paths_refuses_no_paths
+- Succeed with an empty path list and leave the index and working file unchanged — wuji-api contract::folder::write_blob_paths_no_paths_writes_nothing
 - Accept tree, commit and annotated tag inputs — tests/typed/tree_ish_writes.rs::tree_ish_writes_accept_commits_and_trees
 
 ## IntoGitError::into_git_error
