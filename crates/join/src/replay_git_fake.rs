@@ -12,6 +12,7 @@ use std::path::PathBuf;
 
 #[derive(Default)]
 pub(crate) struct ReplayGitFake {
+    pub(crate) ancestors: Vec<(Oid, Oid)>,
     pub(crate) available: Option<bool>,
     pub(crate) replay: Option<ReplayOutcome>,
     /// rev_parse's answer, whatever the rev.

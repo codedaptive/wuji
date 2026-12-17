@@ -24,7 +24,7 @@ macro_rules! partner_merge_cases {
 partner_merge_cases! {
     make_partner_merge_zone_then_p1_p2: (b"zone\n", false, b"zone\n"),
     make_partner_merge_zone_then_p2_p1: (b"zone\n", true, b"zone\n"),
-    make_partner_merge_keeps_clean_first_partner: (b"base\n", false, b"p1\n"),
+    make_partner_merge_restores_zone_after_clean_first_partner: (b"base\n", false, b"base\n"),
 }
 
 #[test]

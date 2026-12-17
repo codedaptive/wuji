@@ -8,7 +8,7 @@ use oplog::WujiTrailers;
 /// (zone, request), one of `side_trailers` (the trailers of the commits the branch holds and the joining zone's tip
 /// does not) carrying that request's Wuji-Request and Wuji-Zone -> `holds this request's own work`; else, one of
 /// those commits unreadable (`unreadable`: its trailers cannot be read) -> `holds a commit whose trailers cannot be
-/// read`. With `joining` None (the cut, whose new request has no commits of its own) only the first rule applies.
+/// read`. With `joining` None (the cut, whose new request has no commits of its own) only a missing branch falls back.
 pub(crate) fn decide_partner_side(
     branch: bool,
     zone_holds_branch: bool,
@@ -16,7 +16,7 @@ pub(crate) fn decide_partner_side(
     unreadable: bool,
     joining: Option<(&str, &str)>,
 ) -> Option<&'static str> {
-    if !branch || zone_holds_branch {
+    if !branch || (joining.is_some() && zone_holds_branch) {
         return Some("joined or gone");
     }
     let (zone, request) = joining?;
