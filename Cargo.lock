@@ -74,6 +74,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "git-memory"
+version = "1.0.1"
+dependencies = [
+ "wuji-api",
+ "wuji-types",
+]
+
+[[package]]
 name = "gitio"
 version = "1.0.1"
 dependencies = [
