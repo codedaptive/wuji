@@ -1,7 +1,7 @@
 // codechi:test zut
 use super::{received_answer, Received};
 use crate::landing::{LandError, PublishError};
-use gitio::Oid;
+use gitio::{GitError, Oid};
 use oplog::{ApplyOutcome, OpPhase, OpRecord, OpResult, OplogError, RefMove};
 
 #[test]
@@ -30,15 +30,51 @@ fn received_answer_rows() {
         Received(Received),
         Repeated(OpRecord),
         BadMove,
+        Git(GitError),
     }
     let cases = [
         ("done", Ok(ApplyOutcome::Done(done.clone())), Expected::Received(Received::Landed)),
         (
             "stale",
-            Ok(ApplyOutcome::Failed(failed)),
+            Ok(ApplyOutcome::Failed(failed.clone())),
+            Expected::Received(Received::Moved { found: None }),
+        ),
+        (
+            "stale with actual",
+            Ok(ApplyOutcome::Failed(OpRecord {
+                result: Some(OpResult::Stale {
+                    refname: "refs/heads/main".into(),
+                    actual: Some(Oid::parse("3333333333333333333333333333333333333333").unwrap()),
+                }),
+                ..failed
+            })),
+            Expected::Received(Received::Moved {
+                found: Some(Oid::parse("3333333333333333333333333333333333333333").unwrap()),
+            }),
+        ),
+        (
+            "hook refusal",
+            Err(OplogError::Git(GitError {
+                args: vec!["update-ref".into(), "--stdin".into()],
+                code: Some(128),
+                stderr: "ccwuji guard-hook: refused\n  refs/heads/main may move only under a Wuji op\nfatal: ref updates aborted by hook\n".into(),
+            })),
             Expected::Received(Received::Refused {
                 refname: "refs/heads/main".into(),
-                refusal: "refs/heads/main was not at its expected value in the origin".into(),
+                refusal: "ccwuji guard-hook: refused\nrefs/heads/main may move only under a Wuji op".into(),
+            }),
+        ),
+        (
+            "plain git error",
+            Err(OplogError::Git(GitError {
+                args: vec!["update-ref".into()],
+                code: Some(128),
+                stderr: "fatal: unrelated git error\n".into(),
+            })),
+            Expected::Git(GitError {
+                args: vec!["update-ref".into()],
+                code: Some(128),
+                stderr: "fatal: unrelated git error\n".into(),
             }),
         ),
         (
@@ -61,17 +97,27 @@ fn received_answer_rows() {
             Expected::BadMove,
         ),
     ];
+    let mut failures = Vec::new();
     for (name, outcome, expected) in cases {
-        let got = received_answer(outcome, "refs/heads/main".into());
-        match (got, expected) {
-            (Ok(got), Expected::Received(expected)) => assert_eq!(got, expected, "{name}"),
-            (Err(PublishError::Land(LandError::OpRepeated(got))), Expected::Repeated(expected)) => {
-                assert_eq!(got, expected, "{name}");
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let got = received_answer(outcome, "refs/heads/main".into());
+            match (got, expected) {
+                (Ok(got), Expected::Received(expected)) => assert_eq!(got, expected, "{name}"),
+                (Err(PublishError::Land(LandError::OpRepeated(got))), Expected::Repeated(expected)) => {
+                    assert_eq!(got, expected, "{name}");
+                }
+                (Err(PublishError::Land(LandError::Oplog(OplogError::BadMove { refname, reason }))), Expected::BadMove) => {
+                    assert_eq!((refname.as_str(), reason.as_str()), ("bad-ref", "invalid"), "{name}");
+                }
+                (Err(PublishError::Land(LandError::Oplog(OplogError::Git(got)))), Expected::Git(expected)) => {
+                    assert_eq!(got, expected, "{name}");
+                }
+                (got, _) => panic!("{name}: unexpected result {got:?}"),
             }
-            (Err(PublishError::Land(LandError::Oplog(OplogError::BadMove { refname, reason }))), Expected::BadMove) => {
-                assert_eq!((refname.as_str(), reason.as_str()), ("bad-ref", "invalid"), "{name}");
-            }
-            (got, _) => panic!("{name}: unexpected result {got:?}"),
+        }));
+        if result.is_err() {
+            failures.push(name);
         }
     }
+    assert!(failures.is_empty(), "failed cases: {failures:?}");
 }

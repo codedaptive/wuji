@@ -66,6 +66,32 @@ refusal_cases!(
     origin_has_no_rule: r#"{}"#, "the origin has no evidence rule";
 );
 
+#[cfg(unix)]
+#[test]
+fn guarded_origin_hook_refusal() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let fx = Fixture::new();
+    fx.guard_origin(GUARDED_RULE);
+    let h = fx.hotfix();
+    record(&fx.git, "hotfix-proof", &h);
+    let hook = fx.remote.repo.join("hooks/reference-transaction");
+    std::fs::write(&hook, "#!/bin/sh\nif [ \"$1\" = prepared ]; then\n  while read -r old new ref; do\n    if [ \"$ref\" = refs/heads/main ]; then\n      echo 'origin guard refused main' >&2\n      exit 1\n    fi\n  done\nfi\nexit 0\n").unwrap();
+    std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let answer = publish_hotfix_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE), Some(&hotfix_rule()), &h);
+    match answer {
+        Err(PublishRecordedError::Publish(PublishError::PushRefused { refname, refusal })) => {
+            assert_eq!(refname, "refs/heads/main");
+            assert_eq!(refusal, PushRefusal::Other("origin guard refused main".into()));
+        }
+        other => panic!("expected origin hook refusal, got {other:?}"),
+    }
+    assert_eq!(fx.remote_main(), fx.base);
+    assert_eq!(fx.branch("main"), fx.base);
+    assert_eq!(fx.branch("integration"), fx.base);
+    assert!(fx.remote.list_refs("refs/wuji/incoming/").unwrap().is_empty());
+}
+
 #[test]
 fn guarded_origin_moved_with_evidence_is_taken_in() {
     let fx = Fixture::new();
