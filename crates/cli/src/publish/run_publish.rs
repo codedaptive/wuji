@@ -87,8 +87,9 @@ fn locked_publish(context: &ShellContext, config: &Config, cwd: &Path) -> Report
     let repeat = if words.push { REPEAT } else { REPEAT_NO_PUSH };
     locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
         let integration = &config.integration_branch;
-        let finished = finish_stopped_move(&git, config, &common, VERB, integration, &context.actor, repeat)?;
-        publish_batch(&git, &refs, &context.actor, words, repeat, config)
+        let finished =
+            finish_stopped_move(&git, config, &common, VERB, integration, &context.actor, repeat, context.folders_wait)?;
+        publish_batch(&git, &refs, &context.actor, words, repeat, config, context.folders_wait)
             .map(|report| note_finished_move(report, finished.as_ref()))
             .map_err(|report| note_finished_move(report, finished.as_ref()))
     })
