@@ -13,11 +13,6 @@ use super::{acquire_lock, decide_lock_wait, AcquiredLock, LockError, LockName, L
 /// soon after its holder lets go, and long enough that the wait does not spin on the pid probe.
 const POLL: Duration = Duration::from_millis(20);
 
-/// Takes lock `name` under `common` for `me`, as acquire_lock does, sleeping POLL between takes while
-/// decide_lock_wait says Retry; `folders_wait` is its bound for `folders`. A dead same-host holder is taken over by
-/// acquire_lock on the first take, with no wait. The takeover guards removed across all takes, in order, are on the
-/// result: on the lock when a take wins (the refused takes' first, then the winning take's), on the refusal
-/// otherwise, which is the last take's refusal.
 pub(crate) fn acquire_waiting(
     common: &Path,
     name: &LockName,
