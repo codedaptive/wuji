@@ -1,7 +1,6 @@
+
 mod chain_report;
-mod check_protect_names;
 mod foreign_hook_report;
-mod guard_args;
 mod guard_error_report;
 mod guard_fields;
 mod guard_in_place;
@@ -20,8 +19,6 @@ mod with_path_warning;
 
 #[cfg(test)]
 mod chain_report_tests;
-#[cfg(test)]
-mod check_protect_names_tests;
 #[cfg(test)]
 mod foreign_hook_report_tests;
 #[cfg(test)]
@@ -50,9 +47,7 @@ mod with_chain_tests;
 mod with_path_warning_tests;
 
 pub(crate) use chain_report::chain_report;
-pub(crate) use check_protect_names::check_protect_names;
 pub(crate) use foreign_hook_report::foreign_hook_report;
-pub(crate) use guard_args::GuardArgs;
 pub(crate) use guard_error_report::guard_error_report;
 pub(crate) use guard_fields::guard_fields;
 pub(crate) use guard_in_place::guard_in_place;

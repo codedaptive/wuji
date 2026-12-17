@@ -1,7 +1,8 @@
+
 use std::path::Path;
 
 use gitio::Git;
-use land::{check_chain, check_hooks_path, guard_chain_status, guard_install_chained, guard_status, read_guard_file};
+use land::{check_chain, check_hooks_path, guard_chain_status, guard_install_chained, guard_status};
 use oplog::{KillPidProbe, LockName};
 
 use super::{
@@ -17,13 +18,7 @@ use crate::shell::ShellContext;
 
 const VERB: &str = "guard";
 
-pub fn run_guard_install(
-    context: &ShellContext,
-    config: &Config,
-    cwd: &Path,
-    chain: Option<&str>,
-    protect: Option<&[String]>,
-) -> Report {
+pub fn run_guard_install(context: &ShellContext, config: &Config, cwd: &Path, chain: Option<&str>) -> Report {
     let git = Git::new(cwd);
     let common = match git.common_dir() {
         Ok(common) => common,
@@ -38,13 +33,9 @@ pub fn run_guard_install(
     let refs = guard_refs_for(config);
     let key = op_key(context.args.key.as_deref(), "guard-install", &common, &[]);
     let installed = locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
-        let list = match protect {
-            Some(names) => names.to_vec(),
-            None => read_guard_file(&git).ok().flatten().map(|file| file.protected).unwrap_or_default(),
-        };
-        let already = guard_status(&git).is_ok_and(|state| guard_in_place(&state, &refs) && state.protected == list)
+        let already = guard_status(&git).is_ok_and(|state| guard_in_place(&state, &refs))
             && guard_chain_status(&git).is_ok_and(|found| found.chain.as_deref() == chain && found.unrun.is_empty());
-        guard_install_chained(&git, &refs, chain, &list).map_err(|error| guard_error_report(&error))?;
+        guard_install_chained(&git, &refs, chain).map_err(|error| guard_error_report(&error))?;
         let state = guard_status(&git).map_err(|error| guard_error_report(&error))?;
         let chain_state = guard_chain_status(&git).map_err(|error| guard_error_report(&error))?;
         Ok(with_chain(guard_installed_report(already, &state), &chain_state))

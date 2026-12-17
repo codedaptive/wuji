@@ -1,9 +1,11 @@
+
+use gitio::PushRefusal;
 use land::{LandError, LandRefs, PublishError};
 use oplog::{OpPhase, OplogError};
 
 use super::{
     land_error_report, landing_refusal, landing_state_error_report, oplog_failure_report, squash_error_report,
-    push_refusal_words, PUBLISH_AGAIN,
+    PUBLISH_AGAIN,
 };
 use crate::lock::busy_lock_report;
 use crate::report::{failure_report, Report};
@@ -26,7 +28,7 @@ pub fn publish_error_report(error: &PublishError, refs: &LandRefs) -> Report {
         PublishError::PushRefused { refname, refusal } => landing_refusal(
             VERB,
             vec![
-                format!("the remote {} refused the push of {refname}: {}", refs.remote, push_refusal_words(refusal)),
+                format!("the remote {} refused the push of {refname}: {}", refs.remote, refusal_words(refusal)),
                 format!("the remote's {refname} is still at the landing's starting origin"),
             ],
             &format!("the remote {}", refs.remote),
@@ -55,5 +57,14 @@ pub fn publish_error_report(error: &PublishError, refs: &LandRefs) -> Report {
             "the op log",
             format!("check {}'s {}, then {PUBLISH_AGAIN}", refs.remote, refs.origin_branch),
         ),
+    }
+}
+
+fn refusal_words(refusal: &PushRefusal) -> String {
+    match refusal {
+        PushRefusal::StaleLease => "its value was not the one leased".to_string(),
+        PushRefusal::NonFastForward => "it is not a fast-forward".to_string(),
+        PushRefusal::Hook => "a hook on the remote declined it".to_string(),
+        PushRefusal::Other(summary) => format!("git's summary was {summary}"),
     }
 }
