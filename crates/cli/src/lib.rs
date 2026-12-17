@@ -34,7 +34,6 @@ mod need;
 mod opkey;
 mod overlap;
 mod path;
-mod promote;
 mod publish;
 mod publish_hotfix;
 mod report;

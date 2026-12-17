@@ -54,35 +54,26 @@ pub fn run_guard_hook(context: &ShellContext, cwd: &Path) -> Report {
 fn decide(context: &ShellContext, cwd: &Path) -> Result<Report, Report> {
     let git = Git::new(cwd);
     let common = git.common_dir().map_err(|error| failure_report(VERB, &error.to_string()))?;
-    let file = read_guard_refs(&git, &common)?;
+    let refs = read_guard_refs(&git, &common)?;
     let rest = &context.args.rest;
     if let Some((name, words)) = rest.split_first().filter(|(name, _)| !GUARDED.contains(&name.as_str())) {
         return Ok(run_chain(&git, &common, name, None, words, None));
     }
-    let hook = hook(context, &git, &file.refs)?;
+    let hook = hook(context, &git, &refs)?;
     let input = read_input()?;
-    let verdict = decide_with_intent(&hook, &input, &file.refs, &file.protected, || {
-        read_facts(&git, &common, &hook, &input, &file)
-    })?;
+    let verdict = decide_with_intent(&hook, &input, &refs, || read_facts(&git, &common, &hook, &input, &refs))?;
     Ok(match verdict {
         GuardVerdict::Allow => run_chain(&git, &common, &rest[0], Some(&verdict), &rest[1..], Some(input.as_bytes())),
         GuardVerdict::Refuse { .. } => guard_hook_report(&verdict),
     })
 }
 
-fn read_facts(
-    git: &Git,
-    common: &Path,
-    hook: &GuardHook,
-    input: &str,
-    file: &land::GuardFile,
-) -> Result<GuardFacts, Report> {
+fn read_facts(git: &Git, common: &Path, hook: &GuardHook, input: &str, refs: &LandRefs) -> Result<GuardFacts, Report> {
     let moves = open_moves(common)?;
     let evidence =
-        read_guard_evidence(git, hook, input, &file.refs).map_err(|error| failure_report(VERB, &error.to_string()))?;
-    let packs = read_guard_packs(git, hook, input, &file.refs, &file.protected)
-        .map_err(|error| failure_report(VERB, &error.to_string()))?;
-    let origin = format!("refs/heads/{}", file.refs.origin_branch);
+        read_guard_evidence(git, hook, input, refs).map_err(|error| failure_report(VERB, &error.to_string()))?;
+    let packs = read_guard_packs(git, hook, input, refs).map_err(|error| failure_report(VERB, &error.to_string()))?;
+    let origin = format!("refs/heads/{}", refs.origin_branch);
     let (rule, hotfix) = if needs_rule(&evidence, &packs, &origin) { read_rule(common)? } else { (None, None) };
     Ok(GuardFacts { moves, rule, hotfix, evidence, packs })
 }

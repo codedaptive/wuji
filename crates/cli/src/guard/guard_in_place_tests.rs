@@ -18,7 +18,6 @@ fn refs(origin: &str, integration: &str, remote: &str) -> LandRefs {
 fn state(refs: Option<LandRefs>, reference_transaction: HookState, pre_push: HookState) -> GuardState {
     GuardState {
         refs,
-        protected: Vec::new(),
         hooks_dir: PathBuf::from("/r/.git/hooks"),
         reference_transaction,
         pre_push,
