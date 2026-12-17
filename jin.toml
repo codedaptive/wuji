@@ -38,3 +38,23 @@ paths = ["crates/snapshot"]
 name = "testkit"
 paths = ["crates/testkit"]
 
+
+[[zone]]
+name = "wuji-types"
+paths = ["crates/wuji-types"]
+
+[[zone]]
+name = "wuji-api"
+paths = ["crates/wuji-api"]
+
+[[zone]]
+name = "git-memory"
+paths = ["crates/git-memory"]
+
+[[zone]]
+name = "oplog-files"
+paths = ["crates/oplog-files"]
+
+[[zone]]
+name = "oplog-memory"
+paths = ["crates/oplog-memory"]
