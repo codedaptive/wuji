@@ -182,6 +182,16 @@
   WO-oplog-3). After-publish handles a join timeout per zone (06).
   A command waiting for a join lock names that lock and its holder once on stderr, including with `--json`. The log's own lock `oplog` (ADR 0055), which every verb that writes the log takes last,
   is the same: held past its short wait, exit 4 in every verb, naming the holder and since when.
+  - **A bad lock name** (ADR 0109).
+    - A BadName from cli's own lock call is a zone's: exit 3, outcome `refused`, the line `the zone "<zone>"
+      cannot name a lock file; nothing ran`, owner `the zones in the Wuji config`, as before.
+    - A BadName that comes back inside a FolderError is the folder lock's. folders makes every folder id within
+      oplog's rule (SPEC-folders "Two locks": the admin name, else `x-` and its digest), so this one is Wuji's own
+      fault, never the user's: exit 5, failure, the line `the folder id "<id>" cannot name a lock file: folders makes
+      every id within the rule, so this is a Wuji fault; nothing ran`, next `report this line; nothing changed`.
+  - **A folder removed meanwhile** (FolderError::RemovedMeanwhile, SPEC-folders "Two locks", ADR 0109): exit 3,
+    outcome `refused`, the line `<folder>: the folder was removed before this run's checkout; nothing changed`,
+    next `nothing to do: the folder is gone; ccwuji disk lists the folders that stand`.
   When a later op of a verb that runs several (join, save, land) meets a held lock, the
   verb first reports what its earlier ops already moved, as its other late refusals do; "nothing moved" is said
   only of the refused op.
