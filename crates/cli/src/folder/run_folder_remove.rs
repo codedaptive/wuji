@@ -37,6 +37,7 @@ use super::{
     remove_saved_state, remove_target, run_folder_remove_drop, set_aside_locked,
 };
 use crate::config::{snapshot_settings_for, with_receipts, Config};
+use crate::lock::locked_act_waiting;
 use crate::opkey::op_key;
 use crate::report::{failure_report, ExitCode, Report, OWN_NOT_A_FOLDER_NEXT};
 use crate::save::snapshot_target_for;
@@ -73,24 +74,27 @@ pub fn run_folder_remove(context: &ShellContext, config: &Config, cwd: &Path, pa
     set_aside_locked(&git, &common, &lock, &key, VERB, false, || {
         let target = snapshot_target_for(&record, actor);
         let (saved, refused) = remove_saved_state(&git, &folder, target.as_ref(), record.kind, present, &settings)?;
+        let wait = context.folders_wait;
         let (removed, set_aside) = with_receipts(config, |receipts| {
-            remove_set_aside(
-                &git,
-                &folder,
-                saved,
-                &refused,
-                Some(settings.cap_bytes),
-                receipts.0,
-                actor,
-                &KillPidProbe,
-                context.folders_wait,
-            )
-        })
-        .map_err(|error| match (&error, &record.request) {
-            (FolderError::NotRemovedUnsaved { .. }, Some(request)) if !present => {
-                gone_unsaved_report(&folder, &record.zone, request)
-            }
-            _ => not_removed_report("remove", &error),
+            locked_act_waiting(&git, &common, &LockName::Folders, &key, wait, &KillPidProbe, VERB, || {
+                remove_set_aside(
+                    &git,
+                    &folder,
+                    saved,
+                    &refused,
+                    Some(settings.cap_bytes),
+                    receipts.0,
+                    actor,
+                    &KillPidProbe,
+                    wait,
+                )
+                .map_err(|error| match (&error, &record.request) {
+                    (FolderError::NotRemovedUnsaved { .. }, Some(request)) if !present => {
+                        gone_unsaved_report(&folder, &record.zone, request)
+                    }
+                    _ => not_removed_report("remove", &error),
+                })
+            })
         })?;
         Ok((folder_removed_report(&folder, &record, &removed), set_aside))
     })

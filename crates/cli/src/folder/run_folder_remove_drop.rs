@@ -1,15 +1,3 @@
-//! run_folder_remove_drop: `ccwuji folder remove <path> --drop`, a request folder dropped whether or not its branch
-//! joined: what remove would lose (the unjoined branch, unsaved work snapshotted first) kept under
-//! refs/wuji/dropped/<zone>/<request>/<op id>/, then the folder, its branch and its snapshot ref gone (SPEC-cli 05).
-//! No sibling test: it takes a real lock and runs git, snapshot and folders; request_dropped_report_tests,
-//! partner_of_report_tests, folder_removed_report_tests, not_removed_report_tests, with_set_aside_left_tests and
-//! set_aside_answer_tests cover its decisions. crates/cli/tests/folder_runs/run_folder_remove_drop_tests.rs covers it
-//! through the binary: an unjoined saved folder dropped with its branch kept; an unjoined unsaved one with its branch
-//! and a fresh snapshot kept; an unjoined gone one dropped as gone; a joined saved one answered as remove answers;
-//! remaining attempts refused exit 3 before any snapshot; a zone folder refused exit 3; --drop twice exit 2.
-//! drop_partner_of_tests.rs: a request held as a partner refused exit 3 naming the holder, nothing else changed, a
-//! snapshot taken first named.
-
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -27,6 +15,7 @@ use super::{
 };
 use crate::config::{snapshot_settings_for, with_receipts, Config};
 use crate::join::{moved_before, snapshot_failure};
+use crate::lock::locked_act_waiting;
 use crate::opkey::op_key;
 use crate::report::{failure_report, Report};
 use crate::save::snapshot_target_for;
@@ -54,7 +43,7 @@ pub fn run_folder_remove_drop(
             let key = op_key(context.args.key.as_deref(), "folder-remove-drop", &folder, &[]);
             let lock = LockName::Join(record.zone.clone());
             return set_aside_locked(git, common, &lock, &key, VERB, false, || {
-                drop_under_lock(git, config, &folder, record, &target, &presence, context.folders_wait)
+                drop_under_lock(git, config, &folder, record, &target, &presence, (common, &key, context.folders_wait))
             });
         }
     };
@@ -68,7 +57,7 @@ fn drop_under_lock(
     record: &FolderRecord,
     target: &SnapshotTarget,
     presence: &Presence,
-    folders_wait: Duration,
+    (common, key, wait): (&Path, &str, Duration),
 ) -> Result<(Report, Vec<SetAside>), Report> {
     let refused_by = |error: FolderError| folder_error_report("remove", &error);
     let attempts = attempts_left(git, &target.zone, &target.request).map_err(refused_by)?;
@@ -90,25 +79,17 @@ fn drop_under_lock(
         }
         _ => None,
     };
+    let mut closes = true;
     let (dropped, set_aside) = with_receipts(config, |receipts| {
-        drop_request_set_aside(
-            git,
-            folder,
-            saved,
-            &refused,
-            Some(cap),
-            receipts.0,
-            &target.actor,
-            &KillPidProbe,
-            folders_wait,
-        )
+        locked_act_waiting(git, common, &LockName::Folders, key, wait, &KillPidProbe, VERB, || {
+            drop_request_set_aside(git, folder, saved, &refused, Some(cap), receipts.0, &target.actor, &KillPidProbe, wait)
+                .map_err(|error| {
+                    closes = !matches!(error, FolderError::RemovedRefsLeft { .. } | FolderError::StepRefused { .. });
+                    not_removed_report("remove", &error)
+                })
+        })
     })
-    .map_err(|error| {
-        // RemovedRefsLeft: the folder was removed; StepRefused claims no "nothing changed" (SPEC-cli 05).
-        let closes = !matches!(error, FolderError::RemovedRefsLeft { .. } | FolderError::StepRefused { .. });
-        let report = not_removed_report("remove", &error);
-        Report { lines: snapshot_moved_lines(moved.as_deref(), report.lines, closes), ..report }
-    })?;
+    .map_err(|report| Report { lines: snapshot_moved_lines(moved.as_deref(), report.lines, closes), ..report })?;
     let report = match dropped {
         Dropped::PartnerOf { folders } => {
             let holders = holders_present(git, folders).map_err(|report| Report {
