@@ -1,7 +1,7 @@
 use gitio::{Oid, PushRefusal};
 use land::LandRefs;
 
-use crate::landing::refusal_words;
+use crate::landing::push_refusal_words;
 use crate::report::{ExitCode, OutValue, Report};
 
 pub(crate) fn hotfix_push_refused_report(
@@ -13,7 +13,7 @@ pub(crate) fn hotfix_push_refused_report(
     let remote = &refs.remote;
     let words = match refusal {
         PushRefusal::Other(text) => text.clone(),
-        _ => refusal_words(refusal),
+        _ => push_refusal_words(refusal),
     };
     Report {
         verb: "publish-hotfix".to_string(),
