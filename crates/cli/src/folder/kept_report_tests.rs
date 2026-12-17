@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use gitio::Oid;
 
-use super::kept_report;
+use super::{kept_report, with_remade_lines};
 use crate::report::{ExitCode, OutValue, Report};
 
 const OLD: &str = "1111111111111111111111111111111111111111";
@@ -76,4 +76,30 @@ fn re_made_orphans_are_named_first() {
             vec!["/w/tries/try-1".to_string()]
         )
     );
+}
+
+#[test]
+fn remade_lines_precede_a_busy_report_without_changing_its_other_fields() {
+    let busy = Report {
+        verb: "folder".to_string(),
+        exit: ExitCode::Busy,
+        outcome: "busy".to_string(),
+        lines: vec!["folders lock held".to_string()],
+        owner: Some("pid 42 on build-7".to_string()),
+        next: "repeat the same command later".to_string(),
+        fields: vec![("holder_pid".to_string(), OutValue::Number(42))],
+    };
+    for (remade, lines) in [
+        (
+            vec![PathBuf::from("/w/try-2"), PathBuf::from("/w/try-1")],
+            vec![
+                "re-made the orphan attempt folder /w/try-2".to_string(),
+                "re-made the orphan attempt folder /w/try-1".to_string(),
+                "folders lock held".to_string(),
+            ],
+        ),
+        (Vec::new(), busy.lines.clone()),
+    ] {
+        assert_eq!(with_remade_lines(busy.clone(), &remade), Report { lines, ..busy.clone() }, "{remade:?}");
+    }
 }

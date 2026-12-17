@@ -30,6 +30,7 @@ use snapshot::{folder_saved_state, snapshot_folder, SnapshotTarget};
 use super::{
     attempts_saved, folder_error_report, keep_move_refused_report, kept_report, move_folder_with_config,
     not_removed_report, pending_keep_move, request_folder_refusal, request_unsaved, set_aside_locked,
+    with_remade_lines,
 };
 use crate::config::{snapshot_settings_for, Config};
 use crate::context::{context_report, read_folder_context, FolderContext};
@@ -83,10 +84,8 @@ fn keep_under_lock(
             oplog::read_op_log(&folder.common).map_err(|error| failure_report(VERB, &error.to_string()))?.records;
         let branch_at = git.read_ref(&request_ref).map_err(git_failed)?;
         if let Some((old, new)) = pending_keep_move(&records, &request_ref, &kept_branch, branch_at.as_ref()) {
-            // The snapshot's refused list is not a refusal here: move_folder_with_receipts keeps untracked files that
-            // are not receipts, so a cap-refused file that is not a receipt stays untouched.
             snapshot_folder(&folder.toplevel, target, excludes, cap).map_err(|error| snapshot_failure(VERB, error))?;
-            let report = match move_folder_with_config(git, config, &folder.toplevel, &old, &new, None, actor) {
+            let report = match move_folder_with_config(git, config, &folder.toplevel, &old, &new, None, actor, folders_wait) {
                 Ok(_) => kept_report(k, &old, &new, &[], true),
                 Err(error) => keep_move_refused_report(k, &old, &new, true, &error),
             };
@@ -99,15 +98,17 @@ fn keep_under_lock(
         return Err(request_unsaved(&folder.toplevel));
     }
     let remade = remake_orphans(git, zone, request, actor, &KillPidProbe, folders_wait).map_err(refused)?;
-    let saved = attempts_saved(git, zone, request, &settings, actor)?;
+    let saved = attempts_saved(git, zone, request, &settings, actor)
+        .map_err(|report| with_remade_lines(report, &remade))?;
     let (old, new, set_aside) =
         locked_act_waiting(git, &folder.common, &LockName::Folders, key, folders_wait, &KillPidProbe, VERB, || {
             keep_set_aside(git, zone, request, k, &saved, actor, &KillPidProbe, folders_wait)
                 .map_err(|error| not_removed_report("keep", &error))
-        })?;
-    let report = match move_folder_with_config(git, config, &folder.toplevel, &old, &new, None, actor) {
+        })
+        .map_err(|report| with_remade_lines(report, &remade))?;
+    let report = match move_folder_with_config(git, config, &folder.toplevel, &old, &new, None, actor, folders_wait) {
         Ok(_) => kept_report(k, &old, &new, &remade, false),
-        Err(error) => keep_move_refused_report(k, &old, &new, false, &error),
+        Err(error) => with_remade_lines(keep_move_refused_report(k, &old, &new, false, &error), &remade),
     };
     Ok((report, set_aside))
 }

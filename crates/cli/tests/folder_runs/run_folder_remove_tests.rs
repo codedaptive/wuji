@@ -166,7 +166,7 @@ fn a_joined_saved_request_folder_is_removed_with_its_branch_and_snapshot_ref() {
 }
 
 #[test]
-fn remove_waits_for_the_folders_lock_before_touching_a_joined_request() {
+fn remove_is_busy_while_the_folders_lock_is_held_and_removes_once_released() {
     let fx = Fixture::new();
     let holder = oplog::LockRecord {
         pid: std::process::id(),

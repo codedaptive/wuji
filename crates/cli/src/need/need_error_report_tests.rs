@@ -49,6 +49,14 @@ fn a_folder_without_a_record_is_refused_naming_the_folder_and_why() {
 }
 
 #[test]
+fn a_folder_removed_before_checkout_is_refused() {
+    let report = need_error_report(&FolderError::RemovedMeanwhile { folder: PathBuf::from("/work/red-one") });
+    assert_eq!((report.verb.as_str(), report.exit, report.outcome.as_str()), ("need", ExitCode::Refused, "refused"));
+    assert_eq!(report.lines, ["/work/red-one: the folder was removed before this run's checkout; nothing changed"]);
+    assert_eq!(report.next, "nothing to do: the folder is gone; ccwuji disk lists the folders that stand");
+}
+
+#[test]
 fn a_held_op_log_lock_is_busy_naming_its_holder() {
     let oplog = OplogError::Lock(LockError::Held {
         path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
