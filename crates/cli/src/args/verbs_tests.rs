@@ -32,7 +32,6 @@ fn built_verbs_are_listed_alphabetically() {
             "log",
             "need",
             "overlap",
-            "promote",
             "publish",
             "publish-hotfix",
             "rereview",
@@ -121,18 +120,6 @@ fn back_out_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
     assert_eq!(back_out.lock, LockNeed::Land);
     assert!(back_out.needs_config);
     assert_eq!(back_out.usage, "ccwuji back-out --actor <name> [--key <operation key>] [--json]");
-}
-
-#[test]
-fn promote_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
-    let promote = verb("promote");
-    assert_eq!(promote.kind, VerbKind::Harness);
-    assert_eq!(promote.lock, LockNeed::Land);
-    assert!(promote.needs_config);
-    assert_eq!(
-        promote.usage,
-        "ccwuji promote <branch> <commit> --actor <name> [--key <operation key>] [--json]"
-    );
 }
 
 #[test]
@@ -235,8 +222,7 @@ fn guard_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
     assert!(guard.needs_config);
     assert_eq!(
         guard.usage,
-        "ccwuji guard (install [--chain <hooks folder>] [--protect <branch>]... [--protect-none] | status) \
-         --actor <name> [--key <operation key>] [--json]"
+        "ccwuji guard (install [--chain <hooks folder>] | status) --actor <name> [--key <operation key>] [--json]"
     );
 }
 

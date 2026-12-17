@@ -1,4 +1,5 @@
 // codechi:test rit
+
 use std::path::{Path, PathBuf};
 
 use gitio::ConfigScope;
@@ -24,7 +25,6 @@ fn install_next() -> &'static str {
 fn state(reference_transaction: HookState, pre_push: HookState) -> GuardState {
     GuardState {
         refs: None,
-        protected: Vec::new(),
         hooks_dir: PathBuf::from(FOLDER),
         reference_transaction,
         pre_push,
@@ -78,7 +78,6 @@ fn shared_status_names_the_shared_folder_and_whether_wujis_hooks_are_there() {
                 ("origin_branch".to_string(), OutValue::Null),
                 ("integration_branch".to_string(), OutValue::Null),
                 ("remote".to_string(), OutValue::Null),
-                ("protected".to_string(), OutValue::Texts(vec![])),
             ],
         };
         assert_eq!(got, expected, "{reference_transaction:?} {pre_push:?}");

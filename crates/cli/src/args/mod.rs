@@ -1,3 +1,4 @@
+
 mod absorb_spec;
 mod after_publish_spec;
 mod back_out_spec;
@@ -24,7 +25,6 @@ mod overlap_spec;
 mod parse_args;
 mod parsed_args;
 mod partner_names;
-mod promote_spec;
 mod publish_hotfix_spec;
 mod restore_backup_spec;
 mod snapshot_spec;
@@ -92,7 +92,6 @@ pub(crate) use overlap_spec::OVERLAP_SPEC;
 pub(crate) use parse_args::parse_args;
 pub(crate) use parsed_args::ParsedArgs;
 pub(crate) use partner_names::partner_names;
-pub(crate) use promote_spec::PROMOTE_SPEC;
 pub(crate) use publish_hotfix_spec::PUBLISH_HOTFIX_SPEC;
 pub(crate) use restore_backup_spec::RESTORE_BACKUP_SPEC;
 pub(crate) use snapshot_spec::SNAPSHOT_SPEC;
