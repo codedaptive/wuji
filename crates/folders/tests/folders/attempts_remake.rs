@@ -8,8 +8,8 @@ use super::maintenance_support::{records, ACTOR};
 use crate::support::{run, write};
 use folders::{FolderError, RemakeStopped};
 use gitio::Oid;
-use oplog::{acquire_lock, host_name, release_lock, KillPidProbe, LockName, LockRecord, OpPhase, OpResult, RefMove};
-use std::{fs, path::Path, time::Duration};
+use oplog::{OpPhase, OpResult, RefMove};
+use std::{fs, path::Path};
 
 const CHANGE_ID: &str = "kkkkllllmmmmnnnnooooppppqqqqrrrr";
 
@@ -168,29 +168,6 @@ fn an_orphan_with_no_trysnap_or_a_parentless_one_is_orphan_without_snapshot_nami
     }
     assert_eq!(a.state(), before);
     assert_eq!((1..=3).map(|k| index(&a, k)).collect::<Vec<_>>(), indexes);
-}
-
-#[test]
-fn a_locked_second_orphan_reports_the_first_remade_and_leaves_the_second_unchanged() {
-    let a = Attempts::with(2);
-    a.trysnap(1, true);
-    a.trysnap(2, true);
-    a.orphan(1);
-    a.orphan(2);
-    let before = index(&a, 2);
-    let admin = a.f.git.git_dir(&a.folder(2)).unwrap();
-    let id = admin.file_name().unwrap().to_str().unwrap();
-    let holder = LockRecord { pid: std::process::id(), host: host_name().unwrap(), key: "remake-lock-test".into(), since: 123 };
-    let held = acquire_lock(&a.f.common, &LockName::Folder(id.into()), &holder, &KillPidProbe).unwrap();
-    let result = folders::remake_orphans(&a.f.git, "red", "one", ACTOR, &KillPidProbe, Duration::ZERO);
-    match result {
-        Err(RemakeStopped { remade, error: FolderError::Lock(_) }) => assert_eq!(remade, vec![a.folder(1)]),
-        other => panic!("expected lock refusal after first remake, got {other:?}"),
-    }
-    assert!(a.f.git.read_ref(&try_ref(1)).unwrap().is_some());
-    assert_eq!(a.f.git.read_ref(&try_ref(2)).unwrap(), None);
-    assert_eq!(index(&a, 2), before);
-    release_lock(&held).unwrap();
 }
 
 #[test]

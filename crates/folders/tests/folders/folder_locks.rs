@@ -1,8 +1,9 @@
 // codechi:test zit
-use super::maintenance_support::caller;
+use super::attempt_support::{try_ref, Attempts};
+use super::maintenance_support::{caller, ACTOR};
 use crate::support::{run, setup, write, Fixture};
 use crate::FOLDERS_WAIT;
-use folders::{make_request_folder_waiting, make_zone_folder_waiting, move_folder_with_receipts, need_waiting, set_zone_paths_waiting, FolderError};
+use folders::{make_request_folder_waiting, make_zone_folder_waiting, move_folder_with_receipts, need_waiting, remake_orphans, set_zone_paths_waiting, FolderError, RemakeStopped};
 use folders::make::read_folder_record;
 use folders::record::record_path;
 use gitio::Git;
@@ -198,4 +199,24 @@ fn set_zone_paths_checkout_includes_need_written_between_steps() {
     assert!(cone.contains(&"needed".into()));
     assert_eq!(fs::read(a.join("kit/dependency/file")).unwrap(), b"dependency\n");
     assert_eq!(fs::read(a.join("needed/file")).unwrap(), b"needed\n");
+}
+
+#[test]
+fn a_locked_second_orphan_reports_the_first_remade_and_leaves_the_second_unchanged() {
+    let a = Attempts::with(2);
+    a.trysnap(1, true);
+    a.trysnap(2, true);
+    a.orphan(1);
+    a.orphan(2);
+    let before = run(&a.local(2), &["ls-files", "--stage", "-z"]);
+    let admin = a.f.git.git_dir(&a.folder(2)).unwrap();
+    let held = hold(&a.f, admin.file_name().unwrap().to_str().unwrap());
+    match remake_orphans(&a.f.git, "red", "one", ACTOR, &KillPidProbe, Duration::ZERO) {
+        Err(RemakeStopped { remade, error: FolderError::Lock(_) }) => assert_eq!(remade, vec![a.folder(1)]),
+        other => panic!("expected lock refusal after first remake, got {other:?}"),
+    }
+    assert!(a.f.git.read_ref(&try_ref(1)).unwrap().is_some());
+    assert_eq!(a.f.git.read_ref(&try_ref(2)).unwrap(), None);
+    assert_eq!(run(&a.local(2), &["ls-files", "--stage", "-z"]), before);
+    release_lock(&held).unwrap();
 }
