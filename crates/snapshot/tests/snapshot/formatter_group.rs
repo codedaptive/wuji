@@ -88,7 +88,7 @@ fn post_exit_write_snapshot_child() {
     let saved = snapshot_folder_formatted(&child_repo(),&fixture_target(), &[], DEFAULT_SIZE_CAP, Some(&formatter)).unwrap();
     let leader: u32 = fs::read_to_string(var("WUJI_GROUP_LEADER")).unwrap().trim().parse().unwrap();
     write_child_outcome(&format!("{} {} {} {} {:?}", saved.written, saved.commit, saved.tree,
-        KillPidProbe.pid_alive(leader), saved.formatted.as_ref().unwrap().result));
+        KillPidProbe.pid_state(leader) != oplog::PidState::Dead, saved.formatted.as_ref().unwrap().result));
 }
 
 #[test]
@@ -225,7 +225,7 @@ fn assert_group_terminated(group: &Group, child: u32, pgid: u32) {
     assert_ne!(leader, std::process::id());
     assert_ne!(child, leader);
     assert_eq!(pgid, leader, "formatter must lead a new group inherited by its real child");
-    assert!(!KillPidProbe.pid_alive(leader), "leader {leader} is still running or unreaped");
+    assert_eq!(KillPidProbe.pid_state(leader), oplog::PidState::Dead, "leader {leader} is still running or unreaped");
     // The child's only write end of the death FIFO is its fd3, which the script never closes, so the EOF each
     // caller reads before calling this helper means the child has ended. With each caller's empty tail, it ended
     // without writing RELEASED or WROTE, that is, without the release.
