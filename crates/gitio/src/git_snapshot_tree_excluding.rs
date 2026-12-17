@@ -2,6 +2,7 @@
 //! question 57 (`files_as_tree`) and converts the revision to an Oid; its exclude conversion is tested in
 //! excludes_for_vcs_tests.rs.
 
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::excludes_for_vcs::excludes_for_vcs;
 use crate::oid_from_revision::oid_from_revision;
 use crate::{Exclude, Git, GitError, Oid};
@@ -20,6 +21,6 @@ impl Git {
             &self.repo,
             &Revision(base.as_str().to_string()),
             &excludes_for_vcs(excludes),
-        )?)
+        ).map_err(git_error_from_vcs_error)?)
     }
 }

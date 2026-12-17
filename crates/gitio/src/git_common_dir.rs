@@ -2,6 +2,7 @@
 //! repository, canonicalizes the answer and puts it in the form git accepts (git_path). tests/typed/worktrees.rs
 //! covers it: the main repository's .git from inside a linked worktree and from the main one.
 
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::{git_path, Git, GitError};
 use ccvcslib::{GitVcs, Vcs};
 use std::path::PathBuf;
@@ -13,7 +14,7 @@ impl Git {
     /// `git_dir`'s answer for the main worktree. The canonical path then goes through `git_path`, which on Windows
     /// strips the verbatim prefix git refuses. A path that cannot be canonicalized is an error with no code naming it.
     pub fn common_dir(&self) -> Result<PathBuf, GitError> {
-        let shared = GitVcs::default().shared_store(&self.repo)?;
+        let shared = GitVcs::default().shared_store(&self.repo).map_err(git_error_from_vcs_error)?;
         shared
             .canonicalize()
             .map(|canonical| git_path(&canonical))

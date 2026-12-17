@@ -3,6 +3,7 @@
 //! (`resolve_revision`) in `folder`, then asks question 51 (`listing_size`) in `folder`. No integration case;
 //! listing_from_query_tests covers the conversion.
 
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::in_folder::in_folder;
 use crate::listing_from_query::listing_from_query;
 use crate::usable_worktree_path::usable_worktree_path;
@@ -23,13 +24,13 @@ impl Git {
         usable_worktree_path(folder)?;
         in_folder(folder, || -> Result<u64, GitError> {
             let vcs = GitVcs::default();
-            Ok(vcs.listing_size(
+            vcs.listing_size(
                 folder,
                 listing_from_query(query, |name| {
-                    vcs.resolve_revision(folder, name)?
+                    vcs.resolve_revision(folder, name).map_err(git_error_from_vcs_error)?
                         .ok_or_else(|| GitError::refusal(Vec::new(), format!("not a revision: {name:?}")))
                 })?,
-            )?)
+            ).map_err(git_error_from_vcs_error)
         })
     }
 }

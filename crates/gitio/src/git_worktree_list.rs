@@ -5,6 +5,7 @@
 //! absolute gitdir and with a relative one, and one whose folder is gone, each with its admin folder.
 //! realpath_forgiving, which resolves the relative gitdir, has its own test: tests/typed/realpath_forgiving.rs.
 
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::admin_dir_of::admin_dir_of;
 use crate::realpath_forgiving::realpath_forgiving;
 use crate::windows_form::windows_form;
@@ -28,7 +29,10 @@ impl Git {
     /// `branch <ref>`, `bare`).
     pub fn worktree_list(&self) -> Result<Vec<Worktree>, GitError> {
         let dirs = admin_dirs(&self.common_dir()?.join("worktrees"));
-        worktrees_from_siblings(GitVcs::default().sibling_working_copies(&self.repo)?, Path::exists, |root| {
+        worktrees_from_siblings(
+            GitVcs::default()
+                .sibling_working_copies(&self.repo)
+                .map_err(git_error_from_vcs_error)?, Path::exists, |root| {
             admin_dir_of(root, &dirs, realpath_forgiving)
         })
         .map(|worktrees| {

@@ -2,6 +2,7 @@
 //! question 52 (`move_refs`) in the repository and converts the answer. tests/typed/op_label.rs covers the label
 //! reaching the reference-transaction hook of its run only.
 
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::label_for_vcs::label_for_vcs;
 use crate::ref_moves_from_updates::ref_moves_from_updates;
 use crate::update_refs_outcome_from_move::update_refs_outcome_from_move;
@@ -24,6 +25,6 @@ impl Git {
             &self.repo,
             &ref_moves_from_updates(updates),
             label_for_vcs(label).as_ref(),
-        )?))
+        ).map_err(git_error_from_vcs_error)?))
     }
 }

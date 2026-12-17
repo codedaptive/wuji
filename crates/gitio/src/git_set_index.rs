@@ -2,6 +2,7 @@
 //! folder's skip-worktree bits. It peels the id to its tree (ccvcslib's question 59, `tree_with_paths`, with no
 //! paths, read by peeled_tree) and asks ccvcslib's question 61 (`set_index`) in the folder.
 
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::in_folder::in_folder;
 use crate::peeled_tree::peeled_tree;
 use crate::{Git, GitError, Oid};
@@ -19,7 +20,8 @@ impl Git {
         in_folder(folder, || -> Result<(), GitError> {
             let vcs = GitVcs::default();
             let id = Revision(tree.as_str().to_string());
-            Ok(vcs.set_index(folder, &peeled_tree(vcs.tree_with_paths(folder, &id, &id, &[]))?)?)
+            vcs.set_index(folder, &peeled_tree(vcs.tree_with_paths(folder, &id, &id, &[]))?)
+                .map_err(git_error_from_vcs_error)
         })
     }
 }

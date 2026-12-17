@@ -2,6 +2,7 @@
 //! answers its id. It only asks git, so it has no unit tests; its integration test (tests/typed/write_blob.rs)
 //! reaches it.
 
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::oid_from_revision::oid_from_revision;
 use crate::{Git, GitError, Oid};
 use ccvcslib::{GitVcs, Vcs};
@@ -10,6 +11,6 @@ impl Git {
     /// The id of a blob holding `bytes` exactly as given, with no filter, attribute or line-ending conversion; empty
     /// bytes are the empty blob. Writes the object only: no ref moves, and the folder's index and files are untouched.
     pub fn write_blob(&self, bytes: &[u8]) -> Result<Oid, GitError> {
-        oid_from_revision(GitVcs::default().write_blob(&self.repo, bytes)?)
+        oid_from_revision(GitVcs::default().write_blob(&self.repo, bytes).map_err(git_error_from_vcs_error)?)
     }
 }

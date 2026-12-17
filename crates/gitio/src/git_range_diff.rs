@@ -2,6 +2,7 @@
 //! (`series_comparison`) in the repository with one base for both series; the text needs no conversion. No gitio
 //! test calls it.
 
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::{Git, GitError, Oid};
 use ccvcslib::{GitVcs, Revision, SeriesRange, Vcs};
 
@@ -10,10 +11,10 @@ impl Git {
     /// are not UTF-8 show as U+FFFD.
     pub fn range_diff(&self, base: &Oid, reviewed: &Oid, new: &Oid) -> Result<String, GitError> {
         let base = Revision(base.as_str().to_string());
-        Ok(GitVcs::default().series_comparison(
+        GitVcs::default().series_comparison(
             &self.repo,
             SeriesRange { base: base.clone(), tip: Revision(reviewed.as_str().to_string()) },
             SeriesRange { base, tip: Revision(new.as_str().to_string()) },
-        )?)
+        ).map_err(git_error_from_vcs_error)
     }
 }

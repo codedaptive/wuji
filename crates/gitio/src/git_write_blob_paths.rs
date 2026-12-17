@@ -5,8 +5,9 @@
 //! unchanged; gitio's tests/typed/tree_ish_writes.rs covers it given a commit, an annotated tag, a commit whose text
 //! is not UTF-8 and a tree.
 
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::in_folder::in_folder;
-use crate::path_text::path_text;
+use crate::path_text;
 use crate::peeled_tree::peeled_tree;
 use crate::{Git, GitError, Oid};
 use ccvcslib::{GitVcs, Revision, Vcs};
@@ -25,7 +26,8 @@ impl Git {
         in_folder(folder, || -> Result<(), GitError> {
             let vcs = GitVcs::default();
             let id = Revision(tree.as_str().to_string());
-            Ok(vcs.write_paths_from(folder, &peeled_tree(vcs.tree_with_paths(folder, &id, &id, &[]))?, &texts)?)
+            vcs.write_paths_from(folder, &peeled_tree(vcs.tree_with_paths(folder, &id, &id, &[]))?, &texts)
+                .map_err(git_error_from_vcs_error)
         })
     }
 }

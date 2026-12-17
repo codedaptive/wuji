@@ -3,6 +3,7 @@
 //! converts the answers. tests/land_ops/push.rs covers the label reaching the local and remote hooks, the atomic
 //! push's all or none, and a remote that does not take atomic pushes.
 
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::label_for_vcs::label_for_vcs;
 use crate::push_outcome_from_vcs::push_outcome_from_vcs;
 use crate::ref_pushes_from_push_refs::ref_pushes_from_push_refs;
@@ -30,9 +31,9 @@ impl Git {
         let pushes = ref_pushes_from_push_refs(refs);
         let label = label_for_vcs(label);
         let outcomes = if atomic {
-            vcs.push_refs_atomic(&self.repo, remote, &pushes, label.as_ref())?
+            vcs.push_refs_atomic(&self.repo, remote, &pushes, label.as_ref()).map_err(git_error_from_vcs_error)?
         } else {
-            vcs.push_refs(&self.repo, remote, &pushes, label.as_ref())?
+            vcs.push_refs(&self.repo, remote, &pushes, label.as_ref()).map_err(git_error_from_vcs_error)?
         };
         Ok(outcomes.into_iter().map(push_outcome_from_vcs).collect())
     }
