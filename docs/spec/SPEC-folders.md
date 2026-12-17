@@ -425,8 +425,15 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   for each orphan of the request, with T its trysnap
   commit and P T's first parent, R = commit_tree(T's tree, [P]), message `<request>: attempt <k> re-made from its
   snapshot`, carrying P's Wuji-Change-Id, Wuji-Request and Wuji-Zone when P names this request and zone,
-  else no trailers; set_index to that tree; one op re-makes the try branch at R; files untouched. Answers
-  the folders re-made; a repeat changes nothing. No trysnap ref or a parentless T: refused, naming the folder;
+  else no trailers; set_index to that tree; one op re-makes the try branch at R; files untouched.
+  `remake_orphans(git, zone, request, actor, pids, folders_wait) -> Result<Vec<PathBuf>, RemakeStopped>`. Ok holds
+  the folders re-made, in the order it re-made them, and is empty when no attempt folder is an orphan; a repeat
+  changes nothing. Any error, a busy lock included, is Err(`RemakeStopped { remade, error }`), a public struct in
+  folders beside remake_orphans (Coord-folders #15743). `remade: Vec<PathBuf>` holds the folders whose branch op
+  succeeded before it stopped, in order; it is empty when the first fails. `error: FolderError` is what stopped it;
+  no FolderError variant is added. Every orphan is read and checked before any folder is touched, so a refusal
+  below always has `remade` empty. A folder whose index was set and whose branch op did not run is not in `remade`:
+  it is an orphan still, which the repeat re-makes. No trysnap ref or a parentless T: refused, naming the folder;
   next step: copy out anything wanted, remove it by hand. The cli runs it first, then reads folder_saved_state for every
   attempt, then calls keep_set_aside or drop_attempts_set_aside. A re-made attempt is ordinary and may be kept. Both
   refuse an orphan they still meet (OrphanAttempt, naming it), before anything is touched.
