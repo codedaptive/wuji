@@ -1,6 +1,4 @@
-use super::{LockError, LockName};
-
-const MAX_NAME_BYTES: usize = 100;
+use super::{folder_id_is_valid, LockError, LockName, MAX_NAME_BYTES};
 
 pub(crate) fn lock_file_name(name: &LockName) -> Result<String, LockError> {
     match name {
@@ -13,13 +11,6 @@ pub(crate) fn lock_file_name(name: &LockName) -> Result<String, LockError> {
         LockName::Folder(id) if folder_id_is_valid(id) => Ok(format!("folder-{id}.lock")),
         LockName::Folder(id) => Err(LockError::BadName(id.clone())),
     }
-}
-
-fn folder_id_is_valid(id: &str) -> bool {
-    !id.is_empty()
-        && id.len() <= MAX_NAME_BYTES
-        && !matches!(id, "." | "..")
-        && id.chars().all(|c| c.is_ascii() && !c.is_ascii_control() && !matches!(c, '/' | '\\'))
 }
 
 fn zone_is_valid(zone: &str) -> bool {
