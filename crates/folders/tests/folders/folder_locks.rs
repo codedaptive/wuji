@@ -1,0 +1,173 @@
+// codechi:test zit
+use super::maintenance_support::caller;
+use crate::support::{run, setup, write, Fixture};
+use crate::FOLDERS_WAIT;
+use folders::{make_request_folder_waiting, make_zone_folder_waiting, move_folder_with_receipts, need_waiting, set_zone_paths_waiting, FolderError};
+use folders::make::read_folder_record;
+use folders::record::record_path;
+use gitio::Git;
+use oplog::{acquire_lock, host_name, release_lock, AcquiredLock, KillPidProbe, LockName, LockRecord};
+use std::{fs, path::Path, sync::mpsc, thread, time::{Duration, Instant}};
+
+fn hold(f: &Fixture, name: &str) -> AcquiredLock {
+    let holder = LockRecord { pid: std::process::id(), host: host_name().unwrap(), key: "folder-lock-test".into(), since: 123 };
+    acquire_lock(&f.common, &LockName::Folder(name.into()), &holder, &KillPidProbe).unwrap()
+}
+
+fn wait_for(mut ready: impl FnMut() -> bool) {
+    let deadline = Instant::now() + Duration::from_secs(20);
+    while !ready() {
+        assert!(Instant::now() < deadline, "timed out waiting for store step");
+        thread::sleep(Duration::from_millis(10));
+    }
+}
+
+fn request(f: &Fixture, name: &str, branch: &str) -> std::path::PathBuf {
+    let path = f.repo.path.join(name);
+    make_request_folder_waiting(&setup(&f.git, &path), "red", branch, &["kit/zone".into()], FOLDERS_WAIT).unwrap();
+    path
+}
+
+fn has_record_path(dir: &Path, path: &str, needed: bool) -> bool {
+    read_folder_record(dir).ok().flatten().is_some_and(|r| {
+        if needed { r.needed_paths.iter().any(|p| p == path) }
+        else { r.work_order_paths.iter().any(|p| p == path) }
+    })
+}
+
+#[test]
+fn make_releases_store_lock_before_folder_fill() {
+    let f = Fixture::new();
+    run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
+    let a = f.repo.path.join("A");
+    let admin = f.common.join("worktrees/A");
+    let held = hold(&f, "A");
+    let (tx, rx) = mpsc::channel();
+    let git = Git::new(&f.repo.path);
+    let folder = a.clone();
+    let worker = thread::spawn(move || {
+        tx.send(make_request_folder_waiting(&setup(&git, &folder), "red", "one", &["kit/zone".into()], FOLDERS_WAIT)).unwrap();
+    });
+    wait_for(|| record_path(&admin).exists());
+    assert_eq!(f.git.read_ref("refs/heads/req/red/one").unwrap(), Some(f.head.clone()));
+    assert_eq!(f.git.git_dir(&a).unwrap().file_name().unwrap(), "A");
+    assert!(rx.try_recv().is_err());
+    let b = f.repo.path.join("B");
+    make_request_folder_waiting(&setup(&f.git, &b), "red", "two", &["kit/zone".into()], Duration::from_secs(3)).unwrap();
+    assert_eq!(fs::read(b.join("kit/zone/file")).unwrap(), b"zone\n");
+    assert!(!a.join("kit/zone/file").exists());
+    release_lock(&held).unwrap();
+    rx.recv_timeout(Duration::from_secs(20)).unwrap().unwrap();
+    worker.join().unwrap();
+    assert_eq!(fs::read(a.join("kit/zone/file")).unwrap(), b"zone\n");
+}
+
+#[test]
+fn need_on_another_folder_completes_while_a_is_locked() {
+    let f = Fixture::new();
+    run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
+    request(&f, "A", "one");
+    let b = request(&f, "B", "two");
+    let held = hold(&f, "A");
+    let result = need_waiting(&f.git, &b, &["needed".into()], "test", &KillPidProbe, Duration::ZERO).unwrap();
+    assert_eq!(result.record.needed_paths, ["needed"]);
+    assert_eq!(fs::read(b.join("needed/file")).unwrap(), b"needed\n");
+    release_lock(&held).unwrap();
+}
+
+#[test]
+fn remove_holds_store_lock_until_folder_lock_is_released() {
+    let f = Fixture::new();
+    run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
+    let a = request(&f, "A", "one");
+    let held = hold(&f, "A");
+    let (tx, rx) = mpsc::channel();
+    let git = Git::new(&f.repo.path);
+    let common = f.common.clone();
+    let folder = a.clone();
+    let worker = thread::spawn(move || {
+        let answer = caller(&git, &common, || folders::remove_set_aside(&git, &folder, true, &[], None, &|_| false, "test", &KillPidProbe, FOLDERS_WAIT));
+        tx.send(answer).unwrap();
+    });
+    wait_for(|| f.common.join("wuji/locks/folders.lock").exists());
+    assert!(rx.recv_timeout(Duration::from_millis(200)).is_err());
+    assert!(a.join("kit/zone/file").exists());
+    release_lock(&held).unwrap();
+    let (removed, aside) = rx.recv_timeout(Duration::from_secs(20)).unwrap().unwrap();
+    worker.join().unwrap();
+    assert_eq!(removed, folders::Removed::Present);
+    assert!(!a.exists());
+    assert!(folders::finish_set_aside(&aside).is_empty());
+}
+
+#[test]
+fn checkout_with_removed_record_touches_nothing() {
+    let f = Fixture::new();
+    run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
+    let a = request(&f, "A", "one");
+    let admin = f.git.git_dir(&a).unwrap();
+    let local = Git::new(&a);
+    let cone = run(&local, &["sparse-checkout", "list"]);
+    let index = fs::read(admin.join("index")).unwrap();
+    let held = hold(&f, "A");
+    let (tx, rx) = mpsc::channel();
+    let git = Git::new(&f.repo.path);
+    let folder = a.clone();
+    let worker = thread::spawn(move || {
+        tx.send(need_waiting(&git, &folder, &["needed".into()], "test", &KillPidProbe, FOLDERS_WAIT)).unwrap();
+    });
+    wait_for(|| has_record_path(&admin, "needed", true));
+    assert!(rx.try_recv().is_err());
+    fs::remove_file(record_path(&admin)).unwrap();
+    release_lock(&held).unwrap();
+    let answer = rx.recv_timeout(Duration::from_secs(20)).unwrap();
+    worker.join().unwrap();
+    assert!(matches!(answer, Err(FolderError::RemovedMeanwhile { folder }) if folder == a));
+    assert_eq!(run(&local, &["sparse-checkout", "list"]), cone);
+    assert_eq!(fs::read(admin.join("index")).unwrap(), index);
+    assert_eq!(fs::read(a.join("kit/zone/file")).unwrap(), b"zone\n");
+    assert!(!a.join("needed/file").exists());
+}
+
+#[test]
+fn set_zone_paths_and_move_wait_without_holding_store_lock() {
+    let f = Fixture::new();
+    let a = f.repo.path.join("A");
+    make_zone_folder_waiting(&setup(&f.git, &a), "red", &["kit/zone".into()], Some(&f.head), FOLDERS_WAIT).unwrap();
+    let admin = f.git.git_dir(&a).unwrap();
+    write(&f.repo.path, "kit/zone/file", b"new\n");
+    run(&f.git, &["add", "kit/zone/file"]);
+    run(&f.git, &["commit", "-m", "new target"]);
+    let new = f.git.rev_parse("HEAD").unwrap().unwrap();
+    let held = hold(&f, "A");
+    let (paths_tx, paths_rx) = mpsc::channel();
+    let git = Git::new(&f.repo.path);
+    let folder = a.clone();
+    let paths_worker = thread::spawn(move || {
+        paths_tx.send(set_zone_paths_waiting(&git, &folder, &["needed".into()], &KillPidProbe, FOLDERS_WAIT)).unwrap();
+    });
+    wait_for(|| has_record_path(&admin, "needed", false));
+    let (move_tx, move_rx) = mpsc::channel();
+    let git = Git::new(&f.repo.path);
+    let folder = a.clone();
+    let old = f.head.clone();
+    let common = f.common.clone();
+    let move_worker = thread::spawn(move || {
+        let result = oplog::with_lock(&git, &common, &LockName::Join("red".into()), "test", &KillPidProbe, || {
+            oplog::recover(&git, &common).map_err(FolderError::Oplog)?;
+            move_folder_with_receipts(&git, &folder, &old, &new, true, "test", None, &|_| false, &KillPidProbe, FOLDERS_WAIT)
+        });
+        move_tx.send(result).unwrap();
+    });
+    assert!(paths_rx.recv_timeout(Duration::from_millis(200)).is_err());
+    assert!(move_rx.recv_timeout(Duration::from_millis(200)).is_err());
+    let record = LockRecord { pid: std::process::id(), host: host_name().unwrap(), key: "store-free".into(), since: 123 };
+    let store = acquire_lock(&f.common, &LockName::Folders, &record, &KillPidProbe).unwrap();
+    release_lock(&store).unwrap();
+    release_lock(&held).unwrap();
+    paths_rx.recv_timeout(Duration::from_secs(20)).unwrap().unwrap();
+    move_rx.recv_timeout(Duration::from_secs(20)).unwrap().unwrap();
+    paths_worker.join().unwrap();
+    move_worker.join().unwrap();
+    assert_eq!(fs::read(a.join("needed/file")).unwrap(), b"needed\n");
+}

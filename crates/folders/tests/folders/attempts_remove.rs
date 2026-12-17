@@ -82,7 +82,7 @@ fn remove_of_an_attempt_folder_is_attempt_folder_with_nothing_changed() {
     let a = Attempts::with(1);
     let before = a.state();
     let removed = caller(&a.f.git, &a.f.common, || {
-        folders::remove_set_aside(&a.f.git, &a.folder(1), true, &[], None, &|_: &std::path::Path| false, ACTOR)
+        folders::remove_set_aside(&a.f.git, &a.folder(1), true, &[], None, &|_: &std::path::Path| false, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT)
     });
     match removed_finished(removed) {
         Err(FolderError::AttemptFolder { path, k }) => assert_eq!((path, k), (a.folder(1), 1)),
