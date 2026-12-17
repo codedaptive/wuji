@@ -33,8 +33,8 @@
     `root_files` stays as it is.
   - **A zone the config does not list** is refused: exit 3, outcome `refused`, the line `zone <zone> is not in the
     Wuji config, whose zones are: <zones>`, then `nothing was written`; next, this command again with `--add`.
-    With `--add` the zone is added, its name checked by SPEC-oplog's rule for a zone ("What a name may hold"; a bad
-    one is exit 2, naming it). `--add` on a zone the config lists sets it as the plain form does.
+    With `--add` the zone is added, its name checked by `oplog::zone_is_valid`, SPEC-oplog's rule for a zone ("What
+    a name may hold"); a bad one is exit 2, naming it. `--add` on a zone the config lists sets it as the plain form does.
     unknown_zone_report, the refusal of every other verb that names a zone the config lacks (the folder verbs,
     `join --with`, stats), names this verb as its next, in place of init's whole command:
     `ccwuji zone set <zone>=<path>[,<path>...] --add --actor <name>, then repeat`.

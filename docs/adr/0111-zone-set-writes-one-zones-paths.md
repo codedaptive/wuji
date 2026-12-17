@@ -5,7 +5,8 @@
   #15761). The verb is Orc's recommendation, with its op and undo left out (below). Creator has ruled that Dan's
   tool-path needs go ahead without approval (#15209); Bob sees this on his return.
 - Spec changed: SPEC-cli 01 "Config" (a second writer), SPEC-cli 05 (`ccwuji zone set`, and unknown_zone_report's
-  next), SPEC-cli 08 (its help row).
+  next), SPEC-cli 08 (its help row), SPEC-oplog "What a name may hold" (`oplog::zone_is_valid`, the zone rule's one
+  home, which `--add` calls; Orc #15772).
 
 ## Why
 - **The case.** Dan sets one zone's paths, such as each test folder's `conftest.py` so Jin can list the tests, and
