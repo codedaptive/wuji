@@ -19,8 +19,8 @@ pub use apply::{
 pub use change_id::{new_change_id, ChangeId, ChangeIdError};
 pub use history::{history, history_matches, HistoryFilter};
 pub use locks::{
-    acquire_lock, decode_lock_record, folder_id_is_valid, host_name, lock_path, release_lock, AcquiredLock,
-    KillPidProbe, LockError, LockName, LockRecord, PidProbe,
+    acquire_lock, decode_lock_record, folder_id_is_valid, host_name, lock_path, release_lock, zone_is_valid,
+    AcquiredLock, KillPidProbe, LockError, LockName, LockRecord, PidProbe,
 };
 pub use recover::{
     close_intent, decide_recovery, open_intent, open_intents, open_marked_intents, recover, recovery_close_valued,

@@ -35,6 +35,7 @@ mod take_over_stale_lock;
 mod takeover_guard_path;
 mod tasklist_pid_alive;
 mod write_new_lock_file;
+mod zone_is_valid;
 
 #[cfg(test)]
 mod decide_lock_staleness_tests;
@@ -79,6 +80,7 @@ pub use lock_path::lock_path;
 pub use lock_record::LockRecord;
 pub use pid_probe::PidProbe;
 pub use release_lock::release_lock;
+pub use zone_is_valid::zone_is_valid;
 
 pub(crate) use acquire_waiting::acquire_waiting;
 pub(crate) use decide_lock_staleness::decide_lock_staleness;
