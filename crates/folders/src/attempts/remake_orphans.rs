@@ -34,9 +34,6 @@ pub fn remake_orphans(
     let mut folders = Vec::with_capacity(prepared.len());
     for Prepared { remake, git_dir, tip } in prepared {
         let branch = attempt_branch(zone, request, remake.k).map_err(FolderError::Plan)?;
-        with_folders_lock(git, &common, &key, folders_wait, pids, || {
-            make_branch(git, actor, &common, &branch, &tip)
-        })?;
         let folder = &remake.folder;
         let folder_key = format!("folder:remake:{}", git_dir.display());
         with_folder_record(git, &common, folder, &git_dir, &folder_key, folders_wait, pids, |read| {
@@ -46,6 +43,9 @@ pub fn remake_orphans(
                 git.sparse_add(folder, &cone).map_err(FolderError::Git)?;
             }
             Ok(())
+        })?;
+        with_folders_lock(git, &common, &key, folders_wait, pids, || {
+            make_branch(git, actor, &common, &branch, &tip)
         })?;
         folders.push(remake.folder);
     }

@@ -1,5 +1,4 @@
-// codechi:test rit
-//! The text of each FolderError variant.
+// codechi:test zut
 
 use std::path::PathBuf;
 
@@ -144,6 +143,7 @@ fn removed_meanwhile_names_the_removed_folder() {
     });
     assert!(message.contains("/wt/gone"));
     assert!(message.contains("removed"));
+    assert!(message.contains("nothing changed"));
 }
 
 #[test]
