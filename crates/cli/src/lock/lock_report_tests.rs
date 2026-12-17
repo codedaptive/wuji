@@ -7,9 +7,10 @@
 
 use std::path::PathBuf;
 
+use folders::FolderError;
 use oplog::{LockError, LockRecord};
 
-use super::lock_report;
+use super::{folder_lock_fault, lock_report};
 use crate::report::{ExitCode, OutValue, Report};
 
 fn holder() -> LockRecord {
@@ -143,4 +144,38 @@ fn a_file_system_error_is_a_failure() {
 #[test]
 fn an_unknown_host_is_a_failure() {
     assert_eq!(lock_report("join", &LockError::HostUnknown("no hostname".to_string())).exit as i32, 5);
+}
+
+#[test]
+fn only_a_bad_folder_lock_name_is_a_wuji_fault() {
+    let rows = [
+        (
+            FolderError::Lock(LockError::BadName("a/b".to_string())),
+            Some(Report {
+                verb: "disk".to_string(),
+                exit: ExitCode::Failure,
+                outcome: "failed".to_string(),
+                lines: vec![
+                    "the folder id \"a/b\" cannot name a lock file: folders makes every id within the rule, so this \
+                     is a Wuji fault; nothing ran"
+                        .to_string(),
+                ],
+                owner: None,
+                next: "report this line; nothing changed".to_string(),
+                fields: Vec::new(),
+            }),
+        ),
+        (
+            FolderError::Lock(LockError::Held {
+                path: PathBuf::from("/r/.git/wuji/locks/folder-a.lock"),
+                holder: holder(),
+                removed_guards: Vec::new(),
+            }),
+            None,
+        ),
+        (FolderError::ZoneBranchMissing { branch: "zone/core".to_string() }, None),
+    ];
+    for (error, expected) in rows {
+        assert_eq!(folder_lock_fault("disk", &error), expected, "{error:?}");
+    }
 }
