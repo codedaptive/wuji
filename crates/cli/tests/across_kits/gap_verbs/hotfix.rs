@@ -1,8 +1,63 @@
 // codechi:test rit
-//! SPEC-land 11 RIT: run_publish_hotfix -> Land checked push/Oplog intent, plus the installed guard-hook binary.
-//! The identical evidenced commit is refused by direct Git first, then published by Wuji; this is not a no-op push.
-use crate::{evidence::Guarded, support::{raw, write_fixture_rule}};
-use gitio::Git;
+use crate::{evidence::Guarded, json::check, support::{raw, set_identity, write, write_fixture_rule}};
+use gitio::{Git, Oid};
+use std::path::Path;
+
+const HOTFIX_RULE: &[&str] = &["--require-publish", "ccjin-proven", "--require-hotfix", "hotfix-reviewed"];
+
+fn publish_from_clone(origin: &Guarded, rule: &[&str], exit: i32, outcome: &str) -> (Git, Oid, crate::json::Report) {
+    let f = &origin.h.f;
+    write_fixture_rule(&f.git.repo, &f.init_args, rule).unwrap();
+    assert!(f.common.join("wuji/guard.json").is_file());
+    let path = f.root.join("publisher");
+    raw(&f.git, &["clone", "--no-local", "-b", "main", f.git.repo.to_str().unwrap(), path.to_str().unwrap()]);
+    set_identity(&path);
+    let clone = Git::new(&path);
+    raw(&clone, &["checkout", "-q", "--detach"]);
+    raw(&clone, &["branch", "integration", "main"]);
+    write_fixture_rule(&path, &f.init_args, HOTFIX_RULE).unwrap();
+    write(&path, "src/file", b"hotfix\n");
+    raw(&clone, &["commit", "-qam", "hotfix"]);
+    let fix = clone.rev_parse("HEAD").unwrap().unwrap();
+    let run = |words: &[&str], code, expected: &str| {
+        let mut cmd = origin.command(Path::new(env!("CARGO_BIN_EXE_ccwuji")), &["--json", "--actor", "hotfix-rit"]);
+        check(cmd.current_dir(&path).args(words).output().unwrap(), words[0], code, expected)
+    };
+    run(&["evidence", "add", "hotfix-reviewed", fix.as_str()], 0, "recorded");
+    let report = run(&["publish-hotfix", fix.as_str()], exit, outcome);
+    assert!(raw(&f.git, &["for-each-ref", "refs/wuji/incoming/"]).is_empty());
+    (clone, fix, report)
+}
+
+#[test]
+fn clone_publishes_hotfix_and_evidence_into_guarded_origin() {
+    let origin = Guarded::new();
+    let (clone, fix, report) = publish_from_clone(&origin, HOTFIX_RULE, 0, "published");
+    assert!(report.flag("pushed"));
+    let evidence = format!("refs/wuji/evidence/{fix}/hotfix-reviewed");
+    let record = clone.read_ref(&evidence).unwrap().unwrap();
+    assert_eq!(origin.h.f.git.read_ref("refs/heads/main").unwrap(), Some(fix));
+    assert_eq!(origin.h.f.git.read_ref(&evidence).unwrap(), Some(record));
+    let records = origin.h.f.records();
+    for kind in ["evidence-fetched", "publish-hotfix-received"] {
+        assert!(records.iter().any(|r| r.kind == kind && r.phase == oplog::OpPhase::Done), "missing Done {kind}");
+    }
+}
+
+#[test]
+fn guarded_origin_refuses_clone_hotfix_missing_publish_evidence_without_moving_branches() {
+    let origin = Guarded::new();
+    let (clone, _, report) = publish_from_clone(&origin, &["--require-publish", "ccjin-proven"], 3, "push-refused");
+    assert_eq!(report.text("refname"), "refs/heads/main");
+    assert_eq!(report.text("refusal"), "the origin's rule lacks ccjin-proven");
+    assert!(!report.flag("pushed"));
+    assert_eq!(report.lines(), "origin refused refs/heads/main: the origin's rule lacks ccjin-proven");
+    let f = &origin.h.f;
+    assert_eq!(f.git.read_ref("refs/heads/main").unwrap(), Some(f.base.clone()));
+    for branch in ["refs/heads/main", "refs/heads/integration"] {
+        assert_eq!(clone.read_ref(branch).unwrap(), Some(f.base.clone()), "{branch}");
+    }
+}
 
 #[test]
 fn hotfix_only_evidence_passes_the_installed_guard_but_the_same_commit_cannot_be_pushed_directly() {
