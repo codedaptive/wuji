@@ -60,7 +60,6 @@ fn each_group_lists_its_verbs_in_the_spec_order() {
                 "publish-hotfix",
                 "evidence",
                 "after-publish",
-                "promote",
                 "guard",
                 "guard-hook",
                 "bisect",

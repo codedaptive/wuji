@@ -12,8 +12,6 @@ mod guard_chain;
 #[cfg(unix)]
 mod guard_chain_bare;
 mod guard_evidence;
-mod guard_protect;
-mod promote_runs;
 #[cfg(unix)]
 mod guard_lock_host;
 mod guard_packs;

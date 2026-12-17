@@ -1,3 +1,4 @@
+
 use std::path::Path;
 
 use gitio::Git;
@@ -60,12 +61,6 @@ fn shell_context(args: ParsedArgs, cwd: &Path, io: &ShellIo) -> Result<ShellCont
             Some(load_config(verb, &common)?)
         }
     };
-    let protected = match &config {
-        Some(config) => match land::read_guard_file(&Git::new(cwd)) {
-            Ok(Some(file)) => protected_refs(config, &file.protected),
-            _ => protected_refs(config, &[]),
-        },
-        None => Vec::new(),
-    };
+    let protected = config.as_ref().map(protected_refs).unwrap_or_default();
     Ok(ShellContext { args, actor, folder, config, protected, folders_wait: io.folders_wait })
 }

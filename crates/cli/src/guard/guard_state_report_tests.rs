@@ -1,4 +1,5 @@
 // codechi:test rit
+
 use std::path::{Path, PathBuf};
 
 use gitio::ConfigScope;
@@ -36,7 +37,6 @@ fn config_refs() -> LandRefs {
 fn state(refs: Option<LandRefs>, reference_transaction: HookState, pre_push: HookState) -> GuardState {
     GuardState {
         refs,
-        protected: Vec::new(),
         hooks_dir: PathBuf::from(HOOKS_DIR),
         reference_transaction,
         pre_push,
@@ -70,7 +70,6 @@ fn a_foreign_reference_transaction_is_refused_naming_its_path() {
                 ("origin_branch".to_string(), OutValue::Null),
                 ("integration_branch".to_string(), OutValue::Null),
                 ("remote".to_string(), OutValue::Null),
-                ("protected".to_string(), OutValue::Texts(vec![])),
                 ("shared".to_string(), OutValue::Null),
                 ("relative".to_string(), OutValue::Null),
             ],
@@ -142,7 +141,6 @@ fn an_untouched_repository_names_both_hooks_and_guard_json_missing() {
                 ("origin_branch".to_string(), OutValue::Null),
                 ("integration_branch".to_string(), OutValue::Null),
                 ("remote".to_string(), OutValue::Null),
-                ("protected".to_string(), OutValue::Texts(vec![])),
                 ("shared".to_string(), OutValue::Null),
                 ("relative".to_string(), OutValue::Null),
             ],
@@ -206,8 +204,6 @@ fn shared_and_relative_join_each_case() {
         found.relative = relative.map(PathBuf::from);
         found
     };
-    let mut protected = state(Some(config_refs()), HookState::Wuji, HookState::Wuji);
-    protected.protected = vec!["stable".into(), "beta".into()];
     let rows = [
         (
             with(state(None, HookState::Foreign, HookState::Missing), Some(shared.clone()), None),
@@ -218,7 +214,7 @@ fn shared_and_relative_join_each_case() {
             vec![foreign("reference-transaction")],
         ),
         (
-            with(protected, Some(shared.clone()), None),
+            with(state(Some(config_refs()), HookState::Wuji, HookState::Wuji), Some(shared.clone()), None),
             ExitCode::Done,
             "shared-hooks-folder",
             shared_object.clone(),
@@ -234,7 +230,6 @@ fn shared_and_relative_join_each_case() {
                  folder's hooks running here after the guard allows a move"
                     .to_string(),
                 "the guard's hooks are in that shared folder now".to_string(),
-                "protected branches: stable, beta".to_string(),
             ],
         ),
         (
@@ -260,7 +255,7 @@ fn shared_and_relative_join_each_case() {
         assert_eq!((report.exit, report.outcome.as_str()), (exit, outcome), "{outcome}");
         assert_eq!(report.lines, lines, "{outcome}");
         assert_eq!(
-            report.fields[7..],
+            report.fields[6..],
             [("shared".to_string(), shared_field), ("relative".to_string(), relative_field)],
             "{outcome}"
         );
