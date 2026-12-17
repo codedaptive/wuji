@@ -126,6 +126,14 @@ fn other_variants_ignore_own_folder() {
 }
 
 #[test]
+fn removed_meanwhile() {
+    refused(
+        FolderError::RemovedMeanwhile { folder: path("/w/fix") },
+        "nothing to do: the folder is gone; ccwuji disk lists the folders that stand",
+    );
+}
+
+#[test]
 fn branch_checked_out() {
     refused(
         FolderError::BranchCheckedOut { branch: "zone/core".to_string(), path: path("/w/z") },

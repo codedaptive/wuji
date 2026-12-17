@@ -6,16 +6,13 @@
 use folders::FolderError;
 use oplog::OplogError;
 
-use crate::lock::lock_report;
+use crate::lock::{folder_lock_fault, lock_report};
 use crate::report::{failure_report, ExitCode, Report, OWN_NOT_A_FOLDER_NEXT};
 
-/// Plan (a path the plan refuses: `.` itself, the whole tree; empty, absolute, holding NUL or a line break, or with
-/// a ".", ".." or empty component) is exit 3 with the plan's reason, next a path inside the repository. NotAFolder
-/// (the folder need runs in, its own, is not a Wuji folder) is exit 3 naming the folder and why, owned by this
-/// request, next OWN_NOT_A_FOLDER_NEXT (SPEC-cli 01, "A folder that is not a Wuji folder"). Lock (the folders lock
-/// folders::need_waiting takes is held past its bound or cannot be taken) and Oplog with a Lock (the op log's own
-/// lock) are lock_report. Every other error is failure_report.
 pub fn need_error_report(error: &FolderError) -> Report {
+    if let Some(report) = folder_lock_fault("need", error) {
+        return report;
+    }
     match error {
         FolderError::Plan(plan) => refused(plan.reason.clone(), "ccwuji need <a path inside the repository>"),
         FolderError::NotAFolder { path, reason } => refused(
