@@ -4,6 +4,7 @@ use std::time::Duration;
 use gitio::Git;
 use oplog::PidProbe;
 
+use super::refill_cone::refill_cone;
 use super::skip_refill::skip_refill;
 use super::{git_cone, read_record_and_partners, with_folder_record, with_folders_lock, write_folder_record, zone_paths_record, FolderError};
 use crate::plan::{is_whole, zone_sparse_paths};
@@ -44,11 +45,11 @@ pub fn set_zone_paths_waiting(
         folders_wait,
         pids,
         |read| {
-            let cone = &read.record.work_order_paths;
-            if is_whole(cone) {
+            let cone = refill_cone(&read.record)?;
+            if is_whole(&cone) {
                 git.sparse_off(folder).map_err(FolderError::Git)?;
             } else {
-                git.sparse_set(folder, &git_cone(git, folder, &read.record.base, cone)?)
+                git.sparse_set(folder, &git_cone(git, folder, &read.record.base, &cone)?)
                     .map_err(FolderError::Git)?;
             }
             Ok(read.record)

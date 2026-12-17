@@ -18,7 +18,7 @@ pub fn make_request_folder_waiting(
     let cone = sparse_paths(paths, &[]).map_err(FolderError::Plan)?;
     let git = setup.git;
     let common = git.common_dir().map_err(FolderError::Git)?;
-    let (_, made) = with_folders_lock(git, &common, &format!("folders:make:{rb}"), folders_wait, setup.pids, || {
+    let made = with_folders_lock(git, &common, &format!("folders:make:{rb}"), folders_wait, setup.pids, || {
         let tip = git
             .read_ref(&format!("refs/heads/{zb}"))
             .map_err(FolderError::Git)?

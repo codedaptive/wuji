@@ -34,7 +34,7 @@ impl fmt::Display for FolderError {
             }
             FolderError::RemovedMeanwhile { folder } => write!(
                 f,
-                "{}: the folder was removed while this run waited for its lock; nothing changed",
+                "{}: the folder was removed before this run's checkout; nothing changed",
                 folder.display()
             ),
             FolderError::BranchCheckedOut { branch, path } => {

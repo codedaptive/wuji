@@ -34,20 +34,20 @@ pub fn make_attempts_waiting(
                 actor: setup.actor.clone(),
             };
             match make_or_refill(&attempt, &common, planned.record, &[], &planned.branch, &tip) {
-                Ok((_, folder)) => made.push((attempt.path, planned.branch, folder)),
+                Ok(folder) => made.push((attempt.path, planned.branch, folder)),
                 Err(error) => return Ok(Some(error)),
             }
         }
         Ok(None)
     })?;
-    let mut records = Vec::with_capacity(made.len());
-    for (path, branch, folder) in made {
-        records.push(checkout_made(
-            git, &common, &path, &folder, &format!("folder:make:{branch}"), folders_wait, setup.pids,
-        )?);
-    }
+    let records = made
+        .into_iter()
+        .map(|(path, branch, folder)| {
+            checkout_made(git, &common, &path, &folder, &format!("folder:make:{branch}"), folders_wait, setup.pids)
+        })
+        .collect::<Result<Vec<_>, _>>();
     match refusal {
         Some(error) => Err(error),
-        None => Ok(records),
+        None => records,
     }
 }

@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
