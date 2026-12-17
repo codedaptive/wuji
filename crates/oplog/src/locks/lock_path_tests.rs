@@ -1,4 +1,4 @@
-// codechi:test zut
+// codechi:test zit
 //! Lock paths under the git common directory.
 
 use std::path::{Path, PathBuf};
