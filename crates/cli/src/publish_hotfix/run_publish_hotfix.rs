@@ -1,12 +1,12 @@
 use std::path::Path;
 
 use gitio::{Git, Oid};
-use land::{CheckedPublish, HotfixOutcome, PublishError, PublishRecordedError};
+use land::{CheckedPublish, HotfixOutcome};
 use oplog::{KillPidProbe, LockName};
 
 use super::{
-    as_publish_hotfix, hotfix_push_refused_report, hotfix_refusal_report, hotfix_remote_stand_report,
-    parse_publish_hotfix_args, publish_hotfix_repeat, publish_hotfix_report,
+    as_publish_hotfix, hotfix_refusal_report, hotfix_remote_stand_report, parse_publish_hotfix_args,
+    publish_hotfix_repeat, publish_hotfix_report,
 };
 use crate::args::{usage_report, UsageError};
 use crate::config::Config;
@@ -86,12 +86,7 @@ fn publish_hotfix(
     let refused = |refusal: EvidenceRefusal| Ok(hotfix_refusal_report(&refusal, push, &refs, hotfix));
     let judged =
         land::publish_hotfix_recorded(git, &refs, actor, push, catch_up, rule, config.hotfix.as_ref(), hotfix)
-            .map_err(|error| match &error {
-                PublishRecordedError::Publish(PublishError::PushRefused { refname, refusal }) => {
-                    hotfix_push_refused_report(&refs, refname, refusal, hotfix)
-                }
-                _ => as_publish_hotfix(publish_recorded_error_report(&error, &refs), hotfix),
-            })?;
+            .map_err(|error| as_publish_hotfix(publish_recorded_error_report(&error, &refs), hotfix))?;
     let outcome = match hotfix_remote_stand_report(judged, &refs, hotfix)? {
         CheckedPublish::Done(outcome) => outcome,
         CheckedPublish::NoRule => return refused(EvidenceRefusal::NoRule),

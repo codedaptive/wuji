@@ -3,10 +3,11 @@
 //! hotfix's own second line and next step; a Checked answer handed back as it is. The refusal's first line, owner
 //! and fields are remote_stand_refusal's, proven in landing's remote_stand_refusal_tests.
 
-use gitio::Oid;
+use gitio::{Oid, PushRefusal};
 use land::{CheckedPublish, HotfixJudged, LandRefs};
 
 use super::hotfix_remote_stand_report;
+use crate::report::ExitCode;
 
 const FOUND: &str = "1111111111111111111111111111111111111111";
 const EXPECTED: &str = "2222222222222222222222222222222222222222";
@@ -44,6 +45,20 @@ fn hotfix_remote_stand_report_refuses_a_behind_or_diverged_remote() {
             ("publish-hotfix", outcome, "nothing was pushed or moved", next),
         );
     }
+    let refused = HotfixJudged::PushRefused {
+        refname: "refs/heads/main".to_string(),
+        refusal: PushRefusal::Other("the origin's rule lacks ccjin-proven".to_string()),
+    };
+    let report = hotfix_remote_stand_report(refused, &refs, &oid(HOTFIX)).unwrap_err();
+    assert_eq!(
+        (report.verb.as_str(), report.outcome.as_str(), report.exit, report.lines.as_slice()),
+        (
+            "publish-hotfix",
+            "push-refused",
+            ExitCode::Refused,
+            ["origin refused refs/heads/main: the origin's rule lacks ccjin-proven".to_string()].as_slice()
+        ),
+    );
     assert_eq!(
         hotfix_remote_stand_report(HotfixJudged::Checked(CheckedPublish::NoRule), &refs, &oid(HOTFIX)),
         Ok(CheckedPublish::NoRule)
