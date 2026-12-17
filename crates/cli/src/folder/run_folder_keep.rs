@@ -78,7 +78,7 @@ pub fn run_folder_keep(context: &ShellContext, config: &Config, cwd: &Path, k: u
     let git = Git::new(&folder.toplevel);
     let key = op_key(context.args.key.as_deref(), "folder-keep", &folder.toplevel, &[]);
     let lock = LockName::Join(target.zone.clone());
-    set_aside_locked(&git, &folder.common, &lock, &key, VERB, true, || {
+    set_aside_locked(&git, &folder.common, &lock, &key, context.join_wait(), VERB, true, || {
         keep_under_lock(&git, &folder, &target, config, k)
     })
 }

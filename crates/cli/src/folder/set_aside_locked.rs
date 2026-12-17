@@ -16,26 +16,28 @@ use gitio::Git;
 use oplog::{KillPidProbe, LockName};
 
 use super::set_aside_answer;
-use crate::lock::locked_act;
+use crate::lock::locked_act_waiting;
 use crate::report::Report;
 
-/// `act` under `lock` after recover (locked_act, with KillPidProbe), keyed by `key`. When `act` succeeds its set-aside
-/// folders and a copy of its report are kept here, since locked_act answers only the release's report when the
+/// `act` under `lock` after recover (locked_act_waiting, with KillPidProbe), keyed by `key`. When `act` succeeds its set-aside
+/// folders and a copy of its report are kept here, since locked_act_waiting answers only the release's report when the
 /// release fails; set_aside_answer then decides, with finish_set_aside to delete the folders once the lock is
 /// released. `as_list` is with_set_aside_left's: set_aside_left a list (keep, drop) or an object or null (remove,
 /// --drop).
+#[allow(clippy::too_many_arguments)]
 pub fn set_aside_locked(
     git: &Git,
     common: &Path,
     lock: &LockName,
     key: &str,
+    wait: std::time::Duration,
     verb: &str,
     as_list: bool,
     act: impl FnOnce() -> Result<(Report, Vec<SetAside>), Report>,
 ) -> Report {
     let mut set_aside = Vec::new();
     let mut acted = None;
-    let done = locked_act(git, common, lock, key, &KillPidProbe, verb, || {
+    let done = locked_act_waiting(git, common, lock, key, wait, &KillPidProbe, verb, || {
         let (report, folders) = act()?;
         set_aside = folders;
         acted = Some(report.clone());

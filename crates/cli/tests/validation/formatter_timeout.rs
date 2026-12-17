@@ -14,7 +14,7 @@ fn fifo_formatter_timeout_is_reported_and_save_still_commits_work_then_reaps_for
     let report = f.report(&["--json", "save", "Save despite formatter timeout"], "save", 0, "saved"); guard.disarm();
     assert!(report.lines().contains("timeout of 2 s and was stopped")); assert!(!fired.exists(), "guard released a stuck process instead of product timeout");
     let pid = fs::read_to_string(pid_file).unwrap().parse().unwrap();
-    assert!(!KillPidProbe.pid_alive(pid), "formatter must be dead AND reaped");
+    assert_eq!(KillPidProbe.pid_state(pid), oplog::PidState::Dead, "formatter must be dead AND reaped");
     assert_eq!(f.blob(&f.head(), "src/file"), b"work saved after timeout\n"); assert!(!f.lock_path().exists());
 }
 

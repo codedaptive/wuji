@@ -31,7 +31,7 @@ use crate::join::{
     finish_pending_move, join_refusal_report, move_refusal_report, moved_before, rewrite_record_to,
     save_from_formatted, RequestRun,
 };
-use crate::lock::locked_act;
+use crate::lock::locked_act_waiting;
 use crate::opkey::op_key;
 use crate::report::{
     failure_report, hooked_commit_refusal_report, snapshot_step_failure, with_moved_first, with_settled, Report,
@@ -48,7 +48,7 @@ const NOTHING_MOVED: &str =
 
 /// `path` is taken from `cwd` when relative and read as the folder whose worktree holds it (read_folder_context; its
 /// error is context_report's); a zone or attempt folder is folder_kind_refusal's. Under join-<zone> after recover
-/// (locked_act), keyed by --key or op_key("folder-release", the folder), the request run as join's: release.
+/// (locked_act_waiting), keyed by --key or op_key("folder-release", the folder), the request run as join's: release.
 pub fn run_folder_release(context: &ShellContext, config: &Config, cwd: &Path, path: &Path) -> Report {
     let folder = match read_folder_context(&cwd.join(path)) {
         Ok(folder) => folder,
@@ -65,7 +65,7 @@ pub fn run_folder_release(context: &ShellContext, config: &Config, cwd: &Path, p
         Err(error) => return failure_report(VERB, &error.to_string()),
     };
     let run = RequestRun {
-        git: Git::new(&folder.toplevel),
+        git: Git::new(&folder.toplevel).with_merge_rules(config.merge_rules()),
         folder: &folder,
         config,
         settings: snapshot_settings_for(config),
@@ -75,7 +75,7 @@ pub fn run_folder_release(context: &ShellContext, config: &Config, cwd: &Path, p
         key: op_key(context.args.key.as_deref(), "folder-release", &folder.toplevel, &[]),
     };
     let rule = save_rule_for(&folder.record, config.save_refuse.as_deref(), &[]);
-    locked_act(&run.git, &folder.common, &run.lock, &run.key, &KillPidProbe, VERB, || release(&run, &rule))
+    locked_act_waiting(&run.git, &folder.common, &run.lock, &run.key, context.join_wait(), &KillPidProbe, VERB, || release(&run, &rule))
         .unwrap_or_else(|report| report)
 }
 

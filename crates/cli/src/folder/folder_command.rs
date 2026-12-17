@@ -3,9 +3,10 @@
 
 use std::path::PathBuf;
 
-use join::PartnerName;
+use crate::args::CutPartner;
 
 /// `Zone`: make or refill `zone`'s folder at `path`, its branch started at `start` when it does not exist yet.
+/// `Restart`: keep the old zone tip and start the standing folder again at `start`.
 /// `Request`: make request `request`'s folder at `path`, on `paths`, cut from `zone`'s branch, or with `partners`
 /// (in the order given, each a zone or a request of one) from a merge of `zone`'s branch with each partner's side.
 /// `Remove`: remove the folder at `path`; with `drop`, drop the request folder there, keeping under
@@ -19,7 +20,8 @@ use join::PartnerName;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FolderCommand {
     Zone { zone: String, path: PathBuf, start: Option<String> },
-    Request { zone: String, request: String, path: PathBuf, paths: Vec<String>, partners: Vec<PartnerName> },
+    Restart { zone: String, start: String },
+    Request { zone: String, request: String, path: PathBuf, paths: Vec<String>, partners: Vec<CutPartner> },
     Remove { path: PathBuf, drop: bool },
     Refresh { path: PathBuf, partners: Vec<String> },
     Release { path: PathBuf },

@@ -46,6 +46,8 @@ pub(super) fn context(kind: FolderKind, rest: Vec<String>) -> ShellContext {
         save_refuse: None,
         receipts: None,
         moot: None,
+        join_wait_seconds: None,
+        merge: Default::default(),
     };
     ShellContext {
         args: ParsedArgs {

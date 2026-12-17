@@ -3,7 +3,7 @@ use std::path::Path;
 use folders::plan::request_branch;
 use gitio::Git;
 use join::Settled;
-use oplog::{KillPidProbe, LockName};
+use oplog::LockName;
 
 use super::squash_request_report;
 use crate::config::with_receipts;
@@ -28,14 +28,14 @@ pub fn run_squash_request(
     let Some(config) = &context.config else {
         return failure_report(VERB, "no config for a verb that needs it; the shell loads it before squash runs");
     };
-    let git = Git::new(cwd);
+    let git = Git::new(cwd).with_merge_rules(config.merge_rules());
     let common = match git.common_dir() {
         Ok(common) => common,
         Err(_) => return failure_report(VERB, "git could not name the repository's common dir"),
     };
     let key = op_key(context.args.key.as_deref(), VERB, &common, &[]);
     let join = LockName::Join(zone.to_string());
-    locked_pair_act(&git, &common, &LockName::Land, &join, &key, &KillPidProbe, VERB, || {
+    locked_pair_act(&git, &common, &LockName::Land, &join, &key, context.join_wait(), VERB, || {
         refuse_if_paused(&git, VERB, zone, "nothing was squashed and no ref moved")?;
         let record = read_request_record(&git, zone, request).map_err(|what| failure_report(VERB, &what))?;
         let Some(record) = record else {

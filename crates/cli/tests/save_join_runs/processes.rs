@@ -36,7 +36,7 @@ fn killed_cli_after_actual_rebase_transaction_recovers_then_moves_folder_before_
     assert_eq!(fs::read_to_string(dir.join("git-path-kill-shim.count")).unwrap().lines().count(), 1);
     // The killed child still holds the join lock: its record names the pid, which the gate saw reaped.
     let holder = oplog::decode_lock_record(&fs::read_to_string(f.lock_path()).unwrap()).unwrap();
-    assert!(!KillPidProbe.pid_alive(holder.pid), "kernel wait/reap BEFORE releasing the git shim");
+    assert_eq!(KillPidProbe.pid_state(holder.pid), oplog::PidState::Dead, "kernel wait/reap BEFORE releasing the git shim");
     let new = f.head(); assert_ne!(new, old); assert_eq!(f.git.read_ref(ZONE).unwrap(), Some(zone.clone()));
     assert_eq!(f.git.commit_info(&new).unwrap().parents, vec![zone]);
     assert_eq!(f.blob(&new, "src/file"), b"topic work\n"); assert_eq!(f.blob(&new, "src/upstream"), b"upstream work\n");

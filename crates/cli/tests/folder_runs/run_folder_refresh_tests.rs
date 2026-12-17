@@ -216,7 +216,8 @@ fn refresh_with_the_join_lock_held_by_a_live_pid_is_busy_and_changes_nothing() {
     let s = Refresh::new();
     s.join(&[("src/joined", b"joined work\n")]);
     s.widen();
-    let holder = LockRecord { pid: std::process::id(), host: oplog::host_name().unwrap(), key: "refresh-live-holder".into(), since: 456 };
+    let holder = LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "refresh-live-holder".into(), since: 456 };
+    crate::support::join_wait(&s.f.common, 0);
     let held = oplog::acquire_lock(&s.f.common, &LockName::Join("core".into()), &holder, &KillPidProbe).unwrap();
     let before = s.state(&s.zone);
     let r = s.refresh(&s.f.git.repo, s.zone.to_str().unwrap(), 4, "busy");

@@ -104,6 +104,7 @@ fn a_lock_error_is_the_lock_reports_after_the_deleted_refs() {
     let held = || LockError::Held {
         path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
         holder: LockRecord {
+            start: None,
             pid: 4242,
             host: "build-7".to_string(),
             key: "join-a1b2".to_string(),

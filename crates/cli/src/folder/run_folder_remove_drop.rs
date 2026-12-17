@@ -63,7 +63,7 @@ pub fn run_folder_remove_drop(
             };
             let key = op_key(context.args.key.as_deref(), "folder-remove-drop", &folder, &[]);
             let lock = LockName::Join(record.zone.clone());
-            return set_aside_locked(git, common, &lock, &key, VERB, false, || {
+            return set_aside_locked(git, common, &lock, &key, context.join_wait(), VERB, false, || {
                 drop_under_lock(git, config, &folder, record, &target, &presence)
             });
         }

@@ -7,7 +7,7 @@ use super::{
 };
 use crate::args::{folder_sub_verb, FolderSub};
 
-/// The first word is the sub-verb (folder_sub_verb, whose Err is returned as it is). zone's words are read by
+/// The first word is the sub-verb (folder_sub_verb, whose Err is returned as it is). zone and restart are read by
 /// parse_zone_args, request's by parse_request_args, refresh's by parse_refresh_args and widen's by
 /// parse_widen_args; remove takes its <path> and `--drop` at most once, before or after it (twice is refused naming
 /// it); remove's other words and release, narrow, attempts, keep and drop each take exactly their positional words
@@ -17,7 +17,7 @@ pub fn parse_folder_args(rest: &[String]) -> Result<FolderCommand, String> {
     let sub = folder_sub_verb(rest)?;
     let words = &rest[1..];
     match sub {
-        FolderSub::Zone => parse_zone_args(words),
+        FolderSub::Zone | FolderSub::Restart => parse_zone_args(words, sub == FolderSub::Restart),
         FolderSub::Request => parse_request_args(words),
         FolderSub::Remove => {
             let (drops, words): (Vec<String>, Vec<String>) = words.iter().cloned().partition(|word| word == "--drop");

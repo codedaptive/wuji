@@ -25,6 +25,8 @@ fn a_zone_not_in_the_config_is_refused_with_init_replace_next() {
         save_refuse: None,
         receipts: None,
         moot: None,
+        join_wait_seconds: None,
+        merge: Default::default(),
     };
     let rows = [("docs", "--zone docs=<path>"), ("my docs", "--zone 'my docs'=<path>")];
     for (zone, zone_option) in rows {

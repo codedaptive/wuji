@@ -95,6 +95,7 @@ fn need_dot_is_refused_by_name_as_the_whole_tree() {
 fn need_live_join_lock_refuses_without_changing_the_record() {
     // Real live parent join lock -> child need: the outer join lock refusal path.
     let n = Need::new(); oplog::recover(&n.f.git, &n.f.common).unwrap();
+    crate::support::join_wait(&n.f.common, 0);
     let old = before(&n.f, &n.folder);
     let output = with_lock(&n.f.git, &n.f.common, &LockName::Join("core".into()), "held-for-need-validation",
         &KillPidProbe, || Ok::<_, std::io::Error>(n.f.command(&n.folder, &["--json", "need", "sub"]).output().unwrap()))

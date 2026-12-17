@@ -10,10 +10,10 @@
 use std::path::Path;
 
 use gitio::Git;
-use oplog::{recover, with_lock, HeldLockError, LockName, PidProbe};
+use oplog::{with_lock, HeldLockError, KillPidProbe, LockName};
 
 use super::{lock_report, oplog_report};
-use crate::moot::note_recovered;
+use super::locked_act_waiting;
 use crate::report::Report;
 
 /// Holds `first`, then `second`, under `common`, both recording `key` as the holder's op key, runs oplog recover
@@ -27,16 +27,12 @@ pub fn locked_pair_act<T>(
     first: &LockName,
     second: &LockName,
     key: &str,
-    pids: &dyn PidProbe,
+    wait: std::time::Duration,
     verb: &str,
     act: impl FnOnce() -> Result<T, Report>,
 ) -> Result<T, Report> {
-    with_lock(git, common, first, key, pids, || {
-        with_lock(git, common, second, key, pids, || {
-            note_recovered(&recover(git, common).map_err(|error| oplog_report(verb, &error))?);
-            act()
-        })
-        .map_err(|error| held_report(verb, error))
+    with_lock(git, common, first, key, &KillPidProbe, || {
+        locked_act_waiting(git, common, second, key, wait, &KillPidProbe, verb, act)
     })
     .map_err(|error| held_report(verb, error))
 }

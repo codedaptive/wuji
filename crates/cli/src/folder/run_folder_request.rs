@@ -1,5 +1,5 @@
 //! run_folder_request: `ccwuji folder request <zone> <request> <path> --paths <path>...
-//! [--with <zone>|<zone>/<request>]...`, a request's folder made from its zone's branch, or with partners from a
+//! [--with <zone>|<zone>/<request>|<zone>@<commit>]...`, a request's folder made from its zone's branch, or with partners from a
 //! merge of the zone's tip with each partner's side (a zone's tip, or a request's branch tip), holding only its paths
 //! and the root files, with the config's build dirs shared into it from the zone folder.
 //! No sibling test: it takes a real lock and runs git, the op log, join and folders; request_folder_paths_tests,
@@ -16,8 +16,7 @@
 //! already holds reported in partners_in_zone and not recorded (partner_cut_reports_partner_already_in_zone); a
 //! conflicting merge refused with its partner and files, nothing made (partner_cut_conflict_makes_nothing); a request
 //! partner recorded with its request, and one read as its zone's tip named (adr47_cut_*).
-//! crates/cli/tests/folder_runs/partner_receipts_tests.rs covers --with settling a receipt path to the side merged
-//! so far, the settled field and line, in JSON and text.
+//! partner_receipts_tests.rs covers --with settling a receipt path to the requesting zone and reporting it.
 //! Integration tests to write (not written here): a request branch already at another commit or
 //! checked out elsewhere, the cli's why and next; a folders lock held by a live pid past the bound, exit 4; free disk
 //! under the floor, exit 3
@@ -25,7 +24,7 @@
 
 use std::path::Path;
 
-use ::join::PartnerName;
+use crate::args::CutPartner;
 use folders::{clone_build_dirs, make_request_folder_waiting, read_recorded_base, BuildDirClone, RequestPartner};
 use gitio::Git;
 use oplog::{KillPidProbe, LockName};
@@ -36,15 +35,15 @@ use super::{
 };
 use crate::config::Config;
 use crate::context::{repository_error, repository_report};
-use crate::lock::locked_act;
+use crate::lock::locked_act_waiting;
 use crate::opkey::op_key;
 use crate::report::{failure_report, with_settled, OutValue, Report};
 use crate::shell::ShellContext;
 
 const VERB: &str = "folder";
 
-/// `path` is taken from `cwd` when relative. Under join-<zone> after recover (locked_act), with --key or
-/// op_key("folder-request", the folder) as the op key locked_act records with the lock (a repeat is answered by
+/// `path` is taken from `cwd` when relative. Under join-<zone> after recover (locked_act_waiting), with --key or
+/// op_key("folder-request", the folder) as the op key locked_act_waiting records with the lock (a repeat is answered by
 /// folders' own refill of the folder, not by the key): with no `partners`, folders' make_request_folder_waiting with
 /// `paths` (the --paths, then the root files) and the setup folder_setup_for gives for the actor; with partners,
 /// cut_on_partners' folder. Either waits up to `context.folders_wait` for a held `folders` lock, then is busy (exit
@@ -68,9 +67,9 @@ pub fn run_folder_request(
     request: &str,
     path: &Path,
     paths: &[String],
-    partners: &[PartnerName],
+    partners: &[CutPartner],
 ) -> Report {
-    let git = Git::new(cwd);
+    let git = Git::new(cwd).with_merge_rules(config.merge_rules());
     let common = match git.common_dir() {
         Ok(common) => common,
         Err(error) => return repository_report(VERB, &repository_error(cwd, error)),
@@ -78,7 +77,7 @@ pub fn run_folder_request(
     let path = cwd.join(path);
     let key = op_key(context.args.key.as_deref(), "folder-request", &path, &[]);
     let lock = LockName::Join(zone.to_string());
-    locked_act(&git, &common, &lock, &key, &KillPidProbe, VERB, || {
+    locked_act_waiting(&git, &common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, || {
         let setup = folder_setup_for(&git, path.clone(), config, &context.actor);
         let (record, as_zone, settled) = if partners.is_empty() {
             let made = make_request_folder_waiting(&setup, zone, request, paths, context.folders_wait);

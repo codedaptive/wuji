@@ -59,7 +59,7 @@ pub fn run_would_merge(context: &ShellContext, cwd: &Path) -> Report {
             return usage_report(&UsageError { verb: Some(VERB.to_string()), reason, json: args.json });
         }
     };
-    let git = Git::new(cwd);
+    let git = Git::new(cwd).with_merge_rules(config.merge_rules());
     let common = match git.common_dir() {
         Ok(common) => common,
         Err(_) => return failure_report(VERB, "git could not name the repository's common dir"),

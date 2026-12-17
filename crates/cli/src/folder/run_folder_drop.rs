@@ -53,7 +53,7 @@ pub fn run_folder_drop(context: &ShellContext, config: &Config, cwd: &Path) -> R
     let settings = snapshot_settings_for(config);
     let key = op_key(context.args.key.as_deref(), "folder-drop", &folder.toplevel, &[]);
     let lock = LockName::Join(zone.clone());
-    set_aside_locked(&git, &folder.common, &lock, &key, VERB, true, || {
+    set_aside_locked(&git, &folder.common, &lock, &key, context.join_wait(), VERB, true, || {
         let refused = |error: FolderError| folder_error_report("drop", &error);
         // remake_orphans first: an orphan has no branch for folder_saved_state to read until it is re-made.
         // It sets each orphan's index, re-applies its cone (which may write that attempt's files) and makes its try

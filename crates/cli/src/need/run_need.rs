@@ -25,7 +25,7 @@ use crate::args::{usage_report, UsageError};
 use crate::config::snapshot_settings_for;
 use crate::context::FolderContext;
 use crate::join::attempt_refusal;
-use crate::lock::{lock_name_for, locked_act};
+use crate::lock::{lock_name_for, locked_act_waiting};
 use crate::opkey::op_key;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
@@ -36,7 +36,7 @@ use crate::status::{read_branch_tips, read_progress};
 /// refusal changes nothing: the paths are checked (read_need_paths, `.` among its refusals), and so is what the next
 /// step reads that need's write cannot change: the record names a request, and the request and zone branches exist
 /// (read_branch_tips, missing_branch_report's refusal). Then, under `join-<zone>` from the verb table with recover
-/// first (locked_act), one folders::need_waiting call adds the whole list (SPEC-cli 02: recover, then one
+/// first (locked_act_waiting), one folders::need_waiting call adds the whole list (SPEC-cli 02: recover, then one
 /// need_waiting, so one record write and one sparse-checkout write); need_waiting takes the folders lock itself,
 /// waiting up to `context.folders_wait` for a holder while join-<zone> stays held, then busy (exit 4,
 /// need_error_report naming the holder), so the cli does not hold it too. The key (--key, else the verb and the
@@ -70,12 +70,12 @@ fn act(context: &ShellContext) -> Result<Report, Report> {
     let Some(lock) = lock_name_for(args.verb.lock, &folder.record.zone) else {
         return Err(failure_report("need", "the verb table gives need no lock; need runs under join-<zone>"));
     };
-    let needed = locked_act(
+    let needed = locked_act_waiting(
         &git,
         &folder.common,
         &lock,
         &op_key(args.key.as_deref(), "need", &folder.toplevel, &[]),
-        &KillPidProbe,
+        context.join_wait(), &KillPidProbe,
         "need",
         || {
             need_waiting(&git, &folder.toplevel, &clean, &context.actor, &KillPidProbe, context.folders_wait)

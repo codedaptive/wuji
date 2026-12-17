@@ -5,6 +5,7 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FolderSub {
     Zone,
+    Restart,
     Request,
     Remove,
     Refresh,

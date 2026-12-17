@@ -24,7 +24,7 @@ use snapshot::{refused_paths, saved_paths, snapshot_folder_formatted, SaveRule};
 use super::{absorb_join_refusal, absorb_paths, absorb_refusal, absorb_report, nothing_to_absorb_report};
 use crate::args::no_arguments_report;
 use crate::join::{attempt_refusal, finish_pending_move, moved_before, RequestRun};
-use crate::lock::locked_act;
+use crate::lock::locked_act_waiting;
 use crate::report::{failure_report, snapshot_step_failure, Report};
 use crate::save::{cap_refused_line, save_rule_for, save_run_for};
 use crate::shell::ShellContext;
@@ -48,7 +48,7 @@ pub fn run_absorb(context: &ShellContext) -> Report {
         Err(report) => return report,
     };
     let rule = save_rule_for(&run.folder.record, run.config.save_refuse.as_deref(), &[]);
-    locked_act(&run.git, &run.folder.common, &run.lock, &run.key, &KillPidProbe, VERB, || act(context, &run, &rule))
+    locked_act_waiting(&run.git, &run.folder.common, &run.lock, &run.key, context.join_wait(), &KillPidProbe, VERB, || act(context, &run, &rule))
         .unwrap_or_else(|report| report)
 }
 

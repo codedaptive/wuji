@@ -15,7 +15,7 @@ use oplog::{KillPidProbe, LockName};
 
 use super::{cone_not_a_folder, folder_kind_refusal, widen_narrow_report};
 use crate::context::{context_report, read_folder_context, ContextError, FolderContext};
-use crate::lock::locked_act;
+use crate::lock::locked_act_waiting;
 use crate::opkey::op_key;
 use crate::report::Report;
 use crate::shell::ShellContext;
@@ -26,7 +26,7 @@ const VERB: &str = "folder";
 /// error is context_report's, except a worktree with no Wuji record, which is cone_not_a_folder's of its top with no
 /// kind, as no record was read).
 /// A kind `sub` does not take is folder_kind_refusal's. Under join-<zone> after recover
-/// (locked_act), keyed by --key or op_key("folder-<sub>", the folder): `act` with a git at the folder's top, its Err
+/// (locked_act_waiting), keyed by --key or op_key("folder-<sub>", the folder): `act` with a git at the folder's top, its Err
 /// returned as it is, then widen_narrow_report of the cone it answers.
 pub(crate) fn run_cone_verb(
     context: &ShellContext,
@@ -48,7 +48,7 @@ pub(crate) fn run_cone_verb(
     let git = Git::new(&folder.toplevel);
     let key = op_key(context.args.key.as_deref(), &format!("folder-{sub}"), &folder.toplevel, &[]);
     let lock = LockName::Join(folder.record.zone.clone());
-    locked_act(&git, &folder.common, &lock, &key, &KillPidProbe, VERB, || {
+    locked_act_waiting(&git, &folder.common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, || {
         Ok(widen_narrow_report(sub, &folder.toplevel, &act(&git, &folder)?))
     })
     .unwrap_or_else(|report| report)

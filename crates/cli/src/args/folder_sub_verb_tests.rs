@@ -4,6 +4,7 @@ use super::{folder_sub_verb, FolderSub};
 fn folder_sub_verb_cases() {
     let rows: Vec<(&[&str], Result<FolderSub, &str>)> = vec![
         (&["zone"], Ok(FolderSub::Zone)),
+        (&["restart"], Ok(FolderSub::Restart)),
         (&["request"], Ok(FolderSub::Request)),
         (&["remove"], Ok(FolderSub::Remove)),
         (&["refresh"], Ok(FolderSub::Refresh)),
@@ -16,7 +17,7 @@ fn folder_sub_verb_cases() {
         (&["drop", "extra"], Ok(FolderSub::Drop)),
         (
             &[],
-            Err("folder needs a sub-verb: zone, request, remove, refresh, attempts, keep, drop, release, widen or narrow"),
+            Err("folder needs a sub-verb: zone, restart, request, remove, refresh, attempts, keep, drop, release, widen or narrow"),
         ),
         (&["move", "/w/a"], Err("unknown folder sub-verb \"move\"")),
     ];

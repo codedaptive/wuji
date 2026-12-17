@@ -26,7 +26,7 @@ fn killed_resolve_after_final_done_op_and_removed_state_is_finished_from_folder_
     assert_eq!(killed.status.signal(), Some(9), "{killed:?}");
     // The killed child still holds the join lock: its record names the pid, which the gate saw reaped.
     let holder = oplog::decode_lock_record(&fs::read_to_string(f.lock_path()).unwrap()).unwrap();
-    assert!(!KillPidProbe.pid_alive(holder.pid), "shared gate acknowledged kernel reaping before wrapper release");
+    assert_eq!(KillPidProbe.pid_state(holder.pid), oplog::PidState::Dead, "shared gate acknowledged kernel reaping before wrapper release");
     let new = f.head(); assert_ne!(new, r.old); assert!(!r.state.exists());
     assert_eq!(f.git.commit_info(&new).unwrap().parents, vec![r.zone.clone()]);
     assert_eq!(f.blob(&new, "src/file"), b"chosen resolution\n");

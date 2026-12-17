@@ -6,7 +6,8 @@ use std::time::Duration;
 #[test]
 fn resolve_live_join_lock_is_exit_three_with_exact_holder_and_no_snapshot_or_state_changes() {
     let r = Paused::new(false); let f = &r.f; f.write("sub/keep", b"must not be snapshotted\n");
-    let holder = LockRecord { pid: std::process::id(), host: oplog::host_name().unwrap(), key: "resolve-live-holder".into(), since: 321 };
+    let holder = LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "resolve-live-holder".into(), since: 321 };
+    crate::support::join_wait(&f.common, 0);
     let held = oplog::acquire_lock(&f.common, &LockName::Join("core".into()), &holder, &KillPidProbe).unwrap();
     let bytes = fs::read(f.lock_path()).unwrap(); let before = f.observe(); let state = r.state_bytes();
     let report = f.report(&["--json", "resolve"], "resolve", 4, "busy");
@@ -59,7 +60,7 @@ fn real_attempt_folders_refuse_join_and_resolve_before_held_lock_recovery_or_sna
     oplog::recover(&f.git, &f.common).unwrap();
     folders::make_attempts_waiting(&setup(&f.git, &attempts), "core", "task", &["src".into(), "sub".into()], 2,
         Duration::ZERO).unwrap();
-    let holder = LockRecord { pid: std::process::id(), host: oplog::host_name().unwrap(), key: "must-not-inspect-lock".into(), since: 456 };
+    let holder = LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "must-not-inspect-lock".into(), since: 456 };
     let held = oplog::acquire_lock(&f.common, &LockName::Join("core".into()), &holder, &KillPidProbe).unwrap();
     let lock = fs::read(f.lock_path()).unwrap();
     for k in [1, 2] {

@@ -9,6 +9,7 @@ fn need_obeys_folders_wait_bound_on_child_binary() {
         let n = Need::new(); oplog::recover(&n.f.git, &n.f.common).unwrap();
         let old = before(&n.f, &n.folder);
         let holder = oplog::LockRecord {
+            start: None,
             pid: std::process::id(), host: oplog::host_name().unwrap(),
             key: "held-for-need-wait".into(), since: 1700000000,
         };

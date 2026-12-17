@@ -34,6 +34,8 @@ fn context(rest: &[&str]) -> ShellContext {
         save_refuse: None,
         receipts: None,
         moot: None,
+        join_wait_seconds: None,
+        merge: Default::default(),
     };
     ShellContext {
         args: ParsedArgs {

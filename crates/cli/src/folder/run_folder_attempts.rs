@@ -23,7 +23,7 @@ use super::{attempts_dir, attempts_made_report, folder_error_report, folder_setu
 use crate::args::{usage_report, UsageError};
 use crate::config::Config;
 use crate::context::{context_report, read_folder_context};
-use crate::lock::locked_act;
+use crate::lock::locked_act_waiting;
 use crate::opkey::op_key;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
@@ -33,7 +33,7 @@ const VERB: &str = "folder";
 /// `cwd` must be in a request folder (read_folder_context; a zone or attempt folder is request_folder_refusal's exit
 /// 3). `dir` is resolved by attempts_dir: taken from that folder's toplevel when relative, normalized, and it must lie
 /// outside that folder (the toplevel or inside it is folder's usage, exit 2).
-/// Under join-<zone> after recover (locked_act), keyed by --key or op_key("folder-attempts", dir): folders'
+/// Under join-<zone> after recover (locked_act_waiting), keyed by --key or op_key("folder-attempts", dir): folders'
 /// make_attempts_waiting at `dir` on the request record's cone (its work order paths, then its needed paths), as the
 /// actor, waiting up to `context.folders_wait` for a held `folders` lock, then busy (exit 4).
 pub fn run_folder_attempts(context: &ShellContext, config: &Config, cwd: &Path, n: u32, dir: &Path) -> Report {
@@ -59,7 +59,7 @@ pub fn run_folder_attempts(context: &ShellContext, config: &Config, cwd: &Path, 
         folder.record.work_order_paths.iter().chain(&folder.record.needed_paths).cloned().collect();
     let key = op_key(context.args.key.as_deref(), "folder-attempts", &dir, &[]);
     let lock = LockName::Join(zone.clone());
-    locked_act(&git, &folder.common, &lock, &key, &KillPidProbe, VERB, || {
+    locked_act_waiting(&git, &folder.common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, || {
         let setup = folder_setup_for(&git, dir.clone(), config, &context.actor);
         let records = make_attempts_waiting(&setup, zone, request, &paths, n, context.folders_wait)
             .map_err(|error| folder_error_report("attempts", &error))?;

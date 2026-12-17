@@ -24,7 +24,7 @@ use super::{snapshot_error_report, snapshot_report, snapshot_target_for, zone_fo
 use crate::args::no_arguments_report;
 use crate::config::snapshot_settings_for;
 use crate::context::{context_report, read_folder_context};
-use crate::lock::{lock_name_for, locked_act};
+use crate::lock::{lock_name_for, locked_act_waiting};
 use crate::opkey::op_key;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
@@ -34,7 +34,7 @@ const VERB: &str = "snapshot";
 /// Any argument is snapshot's usage report, before the verb runs git. Then the config, then the Wuji folder
 /// holding `cwd` (read_folder_context; context_report when it cannot be read). A zone folder has no snapshot ref:
 /// zone_folder_refusal, exit 3.
-/// Under `join-<zone>` (from the verb table through lock_name_for) after recover (locked_act), keyed by
+/// Under `join-<zone>` (from the verb table through lock_name_for) after recover (locked_act_waiting), keyed by
 /// --key or op_key("snapshot", the folder) as the lock's holder only (snapshot_folder_formatted draws its own op
 /// id), snapshot_folder_formatted with the config's build_dirs as folder names, cap and formatter; reported by
 /// snapshot_report, or by
@@ -60,7 +60,7 @@ pub fn run_snapshot(context: &ShellContext, cwd: &Path) -> Report {
     let Some(lock) = lock_name_for(args.verb.lock, &folder.record.zone) else {
         return failure_report(VERB, "the verb table gives snapshot no lock; it moves a ref and needs join-<zone>");
     };
-    locked_act(&git, &folder.common, &lock, &key, &KillPidProbe, VERB, || {
+    locked_act_waiting(&git, &folder.common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, || {
         snapshot_folder_formatted(
             &folder.toplevel,
             &target,

@@ -281,7 +281,7 @@ fn a_cli_killed_after_its_actual_undo_transaction_recovers_and_repeats_the_resto
     let files = s.w.folder_state(&s.w.s.f.request).1;
     let output = run_with_kill_gate(&mut command, &s.w.s.f.common).unwrap(); assert_eq!(output.status.signal(), Some(9), "{output:?}");
     let holder = oplog::decode_lock_record(&fs::read_to_string(s.w.s.f.lock_path()).unwrap()).unwrap();
-    assert!(!KillPidProbe.pid_alive(holder.pid)); assert_eq!(s.w.s.f.head(), s.old); assert!(!state(&s.w).exists());
+    assert_eq!(KillPidProbe.pid_state(holder.pid), oplog::PidState::Dead); assert_eq!(s.w.s.f.head(), s.old); assert!(!state(&s.w).exists());
     let records = s.w.s.f.records(); let undone: Vec<_> = records.iter().filter(|r| r.kind == "undo").collect();
     assert_eq!(undone.len(), 1); assert_eq!(undone[0].phase, OpPhase::Intent);
     assert_eq!(undone[0].moves, vec![oplog::RefMove { refname: REQUEST.into(), old: Some(s.new.clone()), new: s.old.clone() }]);

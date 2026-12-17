@@ -14,6 +14,22 @@ fn zone(start: Option<&str>) -> FolderCommand {
 }
 
 #[test]
+fn restart_requires_one_zone_and_one_start() {
+    let expected = Ok(FolderCommand::Restart { zone: "core".into(), start: "main".into() });
+    assert_eq!(parse(&["restart", "core", "--start", "main"]), expected);
+    assert_eq!(parse(&["restart", "--start=main", "core"]), expected);
+    for words in [
+        &["restart", "core"][..],
+        &["restart", "--start=main"],
+        &["restart", "core", "extra", "--start=main"],
+        &["restart", "core", "--start=main", "--start=main"],
+        &["restart", "core", "--start="],
+    ] {
+        assert!(parse(words).is_err(), "{words:?}");
+    }
+}
+
+#[test]
 fn zone_takes_its_zone_and_path() {
     assert_eq!(parse(&["zone", "core", "/w/core"]), Ok(zone(None)));
 }

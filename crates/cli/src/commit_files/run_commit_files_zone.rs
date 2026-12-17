@@ -37,7 +37,7 @@ use super::{
     squash_zone_next, zone_commit_apply_report, zone_commit_op, PendingCommit,
 };
 use crate::context::FolderContext;
-use crate::lock::locked_act;
+use crate::lock::locked_act_waiting;
 use crate::opkey::op_key;
 use crate::report::{failure_report, hooked_commit_refusal_report, Report};
 use crate::shell::ShellContext;
@@ -49,7 +49,7 @@ const MARKER: &str = "wuji-commit-files-pending";
 
 /// A folder whose record names a partner merge (read_zone_merge) is on_merge_refusal's, before any lock and before
 /// anything else is read or written; its record unreadable is failure_report. Then under join-<zone> after recover
-/// (locked_act), keyed by --key or op_key("commit-files", the folder) for the lock holder: a zone paused in its zone
+/// (locked_act_waiting), keyed by --key or op_key("commit-files", the folder) for the lock holder: a zone paused in its zone
 /// folder refused before anything is read for the commit (refuse_if_paused, exit 3, next `cd <folder>, then ccwuji
 /// resolve --actor <name>`), then the tip checked (tip_for_commit), then the commit written and the branch moved
 /// (commit_and_move).
@@ -69,7 +69,7 @@ pub(super) fn run_commit_files_zone(
     }
     let git = Git::new(&folder.toplevel);
     let key = op_key(context.args.key.as_deref(), VERB, &folder.toplevel, &[]);
-    locked_act(&git, &folder.common, &LockName::Join(zone.to_string()), &key, &KillPidProbe, VERB, || {
+    locked_act_waiting(&git, &folder.common, &LockName::Join(zone.to_string()), &key, context.join_wait(), &KillPidProbe, VERB, || {
         refuse_if_paused(&git, VERB, zone, &format!("nothing was committed and zone/{zone} did not move"))?;
         let (tip, index_at_tip) = tip_for_commit(&git, folder, &folder.git_dir.join(MARKER), paths)?;
         commit_and_move(context, &git, folder, &tip, index_at_tip, paths, message)

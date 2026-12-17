@@ -43,7 +43,7 @@ use crate::folder::move_folder_with_config;
 use crate::join::{
     finish_pending_move, index_back_to_old_tip, moved_before, request_run_for, rewrite_record_to, RequestRun,
 };
-use crate::lock::locked_act;
+use crate::lock::locked_act_waiting;
 use crate::report::{failure_report, snapshot_step_failure, with_moved_first, with_settled, Report};
 use crate::request_base::{read_request_base, recorded_base_of};
 use crate::shell::ShellContext;
@@ -65,7 +65,7 @@ pub fn run_resolve(context: &ShellContext) -> Report {
         Ok(name) => name,
         Err(error) => return failure_report(VERB, &error.to_string()),
     };
-    match locked_act(&run.git, &run.folder.common, &run.lock, &run.key, &KillPidProbe, VERB, || {
+    match locked_act_waiting(&run.git, &run.folder.common, &run.lock, &run.key, context.join_wait(), &KillPidProbe, VERB, || {
         act(&run, &snapshot_ref)
     }) {
         Ok(report) | Err(report) => report,

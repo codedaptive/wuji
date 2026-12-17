@@ -30,7 +30,7 @@ fn status_reads_a_reaped_join_killed_after_done_without_recovering_or_moving_the
     // The killed child still holds the join lock: its record names the pid, which the gate saw reaped.
     let holder = fs::read(f.lock_path()).unwrap();
     let pid = oplog::decode_lock_record(std::str::from_utf8(&holder).unwrap()).unwrap().pid;
-    assert!(!KillPidProbe.pid_alive(pid), "shared gate acknowledged kernel reaping before wrapper release");
+    assert_eq!(KillPidProbe.pid_state(pid), oplog::PidState::Dead, "shared gate acknowledged kernel reaping before wrapper release");
     let new = f.head(); assert_ne!(new, old);
     assert_eq!(f.git.commit_info(&new).unwrap().parents, vec![zone]);
     assert_eq!(raw(&f.local(), &["ls-files", "--stage", "-z"]), old_index);

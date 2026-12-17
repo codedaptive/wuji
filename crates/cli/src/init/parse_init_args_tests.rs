@@ -54,6 +54,8 @@ fn the_three_names_alone_take_every_default() {
                 save_refuse: None,
                 receipts: None,
                 moot: None,
+                join_wait_seconds: None,
+                merge: Default::default(),
             },
             replace: false,
         }

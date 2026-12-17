@@ -44,6 +44,10 @@ pub fn run_init(args: &ParsedArgs, cwd: &Path) -> Report {
         Ok(existing) => existing,
         Err(error) => return config_refusal(VERB, &error, &path),
     };
+    if let Some(old) = &existing {
+        options.config.merge = old.merge.clone();
+        options.config.join_wait_seconds = old.join_wait_seconds;
+    }
     if options.config.receipts.is_none() {
         options.config.receipts = existing.as_ref().and_then(|old| old.receipts.clone());
     }

@@ -89,7 +89,7 @@ fn folder_has_its_subcommands_as_term() {
         entry("folder"),
         &HelpEntry {
             name: "folder",
-            term: "folder zone|request|remove|attempts|keep|drop|refresh|release|widen|narrow",
+            term: "folder zone|restart|request|remove|attempts|keep|drop|refresh|release|widen|narrow",
             line: "make, refresh and remove zone, request and attempt folders; release a request from its partners; widen a folder for one run, then narrow it",
         }
     );

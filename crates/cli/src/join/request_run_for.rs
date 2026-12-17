@@ -44,7 +44,7 @@ pub fn request_run_for<'a>(context: &'a ShellContext, verb: &str) -> Result<Requ
     };
     let (zone, request, actor) = (zone.to_string(), request.to_string(), context.actor.clone());
     Ok(RequestRun {
-        git: Git::new(&folder.toplevel),
+        git: Git::new(&folder.toplevel).with_merge_rules(config.merge_rules()),
         folder,
         config,
         settings: snapshot_settings_for(config),

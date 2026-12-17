@@ -22,6 +22,8 @@ fn config(receipts: Option<&[&str]>) -> Config {
         save_refuse: None,
         receipts: receipts.map(|list| list.iter().map(|p| p.to_string()).collect()),
         moot: None,
+        join_wait_seconds: None,
+        merge: Default::default(),
     }
 }
 
@@ -40,4 +42,17 @@ fn with_receipts_matches_the_configured_patterns() {
         let matched = with_receipts(&config(*patterns), |receipts| (receipts.0)(Path::new(path)));
         assert_eq!(matched, *expected, "path {path} with {patterns:?}");
     }
+}
+
+#[test]
+fn receipt_patterns_take_precedence_over_configured_unions() {
+    let mut config = config(Some(&["validation/**", "!validation/keep.toml"]));
+    for path in ["validation/receipt.toml", "validation/keep.toml", "jin.toml"] {
+        config.merge.union_tables.insert(path.into(), "check".into());
+    }
+    let rules = config.merge_rules();
+    assert!(!rules.union_tables.contains_key("validation/receipt.toml"));
+    assert!(rules.union_tables.contains_key("validation/keep.toml"));
+    assert!(rules.union_tables.contains_key("jin.toml"));
+    assert_eq!(config.merge.union_tables.len(), 3);
 }

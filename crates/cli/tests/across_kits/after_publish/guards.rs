@@ -6,7 +6,7 @@ use std::fs;
 #[test]
 fn a_live_land_lock_refuses_before_after_publish_and_names_the_exact_holder() {
     let w = World::new(); w.core(&[("src/file", b"published\n")]); w.publish();
-    let holder = LockRecord { pid: std::process::id(), host: oplog::host_name().unwrap(), key: "after-publish-held-land".into(), since: 1700000000 };
+    let holder = LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "after-publish-held-land".into(), since: 1700000000 };
     let lock = oplog::acquire_lock(&w.s.f.common, &LockName::Land, &holder, &KillPidProbe).unwrap();
     let before = w.store(); let folders = (w.folder_state(&w.s.f.zone), w.folder_state(&w.b));
     let r = w.s.app(&["after-publish", "core", "--move", "b"], 4, "busy");
@@ -22,7 +22,8 @@ fn a_live_land_lock_refuses_before_after_publish_and_names_the_exact_holder() {
 #[test]
 fn held_join_lock_skips_that_zone_but_finishes_the_other() {
     let w = World::new(); w.core(&[("src/file", b"published\n")]); let (_, origin) = w.publish();
-    let holder = LockRecord { pid: std::process::id(), host: oplog::host_name().unwrap(), key: "held-join".into(), since: 1700000000 };
+    let holder = LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "held-join".into(), since: 1700000000 };
+    crate::support::join_wait(&w.s.f.common, 0);
     let lock = oplog::acquire_lock(&w.s.f.common, &LockName::Join("b".into()), &holder, &KillPidProbe).unwrap();
     let before_tip = w.tip("b"); let before_folder = w.folder_state(&w.b);
     let output = w.s.command(&w.s.f.git.repo, &["after-publish", "core", "--move", "b"]).output().unwrap();
@@ -44,4 +45,50 @@ fn missing_config_stops_without_any_work_and_names_init_as_next() {
     assert_eq!(r.strings("lines"), &[format!("there is no Wuji config at {}", config.display()), "nothing ran".into()]);
     assert_eq!(r.text("next"), "ccwuji init"); assert_eq!(w.store(), before);
     assert_eq!((w.folder_state(&w.s.f.zone), w.folder_state(&w.b)), folders);
+}
+
+#[test]
+fn after_publish_moves_before_short_holders_can_reacquire() {
+    use std::io::{BufRead, BufReader};
+    use std::time::{Duration, Instant};
+
+    let w = World::new();
+    w.core(&[("src/file", b"published\n")]);
+    let (_, origin) = w.publish();
+    let f = &w.s.f;
+    crate::support::join_wait(&f.common, 30);
+    let name = LockName::Join("b".into());
+    let holder = LockRecord {
+        pid: std::process::id(), host: oplog::host_name().unwrap(), key: "short-holder".into(),
+        since: 1700000000, start: None,
+    };
+    let first = oplog::acquire_lock(&f.common, &name, &holder, &KillPidProbe).unwrap();
+    let mut child = w.s.command(&f.git.repo, &["after-publish", "--move", "b"]).spawn().unwrap();
+    let mut notices = BufReader::new(child.stderr.take().unwrap()).lines();
+    // The live notice is the barrier: the child has a ticket before we start competing again.
+    let notice = notices.next().transpose().unwrap();
+    let start = Instant::now();
+    oplog::release_lock(&first).unwrap();
+    let mut observed = Vec::new();
+    for _ in 0..6 {
+        oplog::with_lock_waiting(&f.git, &f.common, &name, "short-holder", Duration::from_secs(30),
+            &KillPidProbe, || {
+                observed.push(w.tip("b"));
+                std::thread::sleep(Duration::from_millis(5));
+                Ok::<_, ()>(())
+            }).unwrap();
+    }
+    let output = child.wait_with_output().unwrap();
+    assert_eq!(notice.unwrap(), format!(
+        "waiting for join-b held by pid {} on {} for op short-holder since 1700000000 (unix seconds)",
+        holder.pid, holder.host
+    ));
+    assert!(notices.next().is_none());
+    let r = crate::json::check(output, "after-publish", 0, "after-published");
+    assert_eq!(r.strings("moved"), &["b"]);
+    assert!(r.strings("held").is_empty());
+    assert_eq!(observed, vec![origin.clone(); 6], "a later holder overtook the waiting child");
+    assert!(start.elapsed() < Duration::from_secs(30));
+    w.folder_at(&w.b, &origin, &[("src/file", b"published\n")]);
+    assert!(!first.path.exists());
 }

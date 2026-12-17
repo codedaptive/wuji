@@ -122,7 +122,7 @@ fn join_with_unknown_zone_is_refused_with_nothing_moved() {
     // The join-core lock is held throughout: the names are refused before join takes it, so the answer is refused,
     // not busy, and the holder's lock file is left as it was.
     let common = f.git.common_dir().unwrap();
-    let holder = LockRecord { pid: std::process::id(), host: oplog::host_name().unwrap(), key: "partner-join-holder".into(), since: 123 };
+    let holder = LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "partner-join-holder".into(), since: 123 };
     let held = oplog::acquire_lock(&common, &LockName::Join("core".into()), &holder, &KillPidProbe).unwrap();
     let lock = common.join("wuji/locks/join-core.lock");
     let lock_bytes = fs::read(&lock).unwrap();

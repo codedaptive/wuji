@@ -46,7 +46,7 @@ use super::{
     moved_before, partners_to_join, request_run_for, save_from_formatted, JoinOutcome, RequestRun,
 };
 use crate::config::with_receipts;
-use crate::lock::locked_act;
+use crate::lock::locked_act_waiting;
 use crate::report::{
     failure_report, hooked_commit_refusal_report, snapshot_step_failure, with_moved_first, with_settled, Report,
 };
@@ -72,7 +72,7 @@ pub fn run_join(context: &ShellContext) -> Report {
     };
     let rule = save_rule_for(&run.folder.record, run.config.save_refuse.as_deref(), &[]);
     let joined = || act(&run, &rule, &with);
-    match locked_act(&run.git, &run.folder.common, &run.lock, &run.key, &KillPidProbe, VERB, joined) {
+    match locked_act_waiting(&run.git, &run.folder.common, &run.lock, &run.key, context.join_wait(), &KillPidProbe, VERB, joined) {
         Ok(report) | Err(report) => report,
     }
 }

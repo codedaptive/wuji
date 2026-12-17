@@ -30,6 +30,8 @@ fn config(moot: Option<bool>) -> Config {
         save_refuse: None,
         receipts: None,
         moot,
+        join_wait_seconds: None,
+        merge: Default::default(),
     }
 }
 

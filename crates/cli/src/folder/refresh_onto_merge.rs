@@ -7,7 +7,7 @@
 //! crates/cli/tests/folder_runs/run_folder_refresh_with_tests.rs covers it through the binary: the folder on the
 //! merge with the partner's file, HEAD on zone/<zone>, the zone branch unmoved, the merge and its partners recorded,
 //! commit-files refused there, and the plain refresh back. crates/cli/tests/folder_runs/partner_receipts_tests.rs
-//! covers its settling: a receipt path both partners change settled to the side merged so far and listed, in JSON
+//! covers its settling: a receipt path both partners change settled to the requesting zone tip and listed, in JSON
 //! and text.
 
 use ::join::{make_partner_merge_settling, JoinError, Partner, PartnerMerge, Settled};

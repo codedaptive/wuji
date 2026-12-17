@@ -21,3 +21,14 @@ pub fn read_config(common: &Path) -> Result<Option<Config>, ConfigError> {
         .map(Some)
         .map_err(|error| ConfigError { reason: format!("{} is not a Wuji config: {}", path.display(), error.reason) })
 }
+
+/// Load the optional TOML rules only for consumers. Init rewrites just the JSON settings it read.
+pub(crate) fn read_merge_toml(common: &Path, config: &mut Config) -> Result<(), ConfigError> {
+    let path = config_path(common).with_extension("toml");
+    let bad = |reason: String| ConfigError { reason: format!("{}: {reason}", path.display()) };
+    match std::fs::read_to_string(&path) {
+        Ok(text) => super::decode_merge::merge_toml(&text, &mut config.merge).map_err(bad),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(bad(error.to_string())),
+    }
+}

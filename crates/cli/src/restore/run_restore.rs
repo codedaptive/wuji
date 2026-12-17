@@ -33,7 +33,7 @@ use super::{
 use crate::args::{usage_report, UsageError};
 use crate::config::{snapshot_settings_for, Config, SnapshotSettings};
 use crate::context::{repository_error, repository_report};
-use crate::lock::locked_act;
+use crate::lock::locked_act_waiting;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
 use crate::zone_pause::refuse_if_paused;
@@ -54,7 +54,7 @@ struct Restore<'a> {
 
 /// Before any lock or git: the op id and at least one ref (else restore's usage, exit 2), and the one lock the refs
 /// choose (restore_lock; a mix or an unknown ref is restore's usage). Then the common dir from `cwd` (no repository:
-/// repository_report) and the key (restore_key). Under that lock after recover (locked_act), act runs.
+/// repository_report) and the key (restore_key). Under that lock after recover (locked_act_waiting), act runs.
 pub fn run_restore(context: &ShellContext, cwd: &Path) -> Report {
     let args = &context.args;
     let usage = |reason: String| usage_report(&UsageError { verb: Some(VERB.to_string()), reason, json: args.json });
@@ -76,7 +76,7 @@ pub fn run_restore(context: &ShellContext, cwd: &Path) -> Report {
     let key = restore_key(args.key.as_deref(), &common, op_id, refs);
     let settings = snapshot_settings_for(config);
     let run = Restore { context, config, git, common: &common, key, op_id, refs, settings };
-    locked_act(&run.git, run.common, &lock, &run.key, &KillPidProbe, VERB, || act(&run)).unwrap_or_else(|report| report)
+    locked_act_waiting(&run.git, run.common, &lock, &run.key, context.join_wait(), &KillPidProbe, VERB, || act(&run)).unwrap_or_else(|report| report)
 }
 
 /// 0. a refs/heads/zone/<z> of a zone paused in its zone folder refused, nothing restored (refuse_if_paused, under

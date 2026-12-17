@@ -64,7 +64,7 @@ pub fn kill_before_step(w: &World, verb: &str, kind: &str) {
     assert_eq!(output.status.signal(), Some(9), "{output:?}");
     let holder = fs::read_to_string(w.s.f.lock_path()).unwrap();
     let pid = oplog::decode_lock_record(&holder).unwrap().pid;
-    assert!(!oplog::PidProbe::pid_alive(&oplog::KillPidProbe, pid), "the killed lock holder must be reaped");
+    assert_eq!(oplog::PidProbe::pid_state(&oplog::KillPidProbe, pid), oplog::PidState::Dead, "the killed lock holder must be reaped");
     assert_eq!(done(w, kind).len(), 1, "the real op must be durably Done before the missing folder step");
 }
 // A git shim script and a signal: only killed.rs, whose cases need the kill shim, reads it.

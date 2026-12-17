@@ -96,7 +96,7 @@ fn squash_of_not_in_publishing_zone_refuses_with_the_real_zone_and_source_before
     let before = w.store(); let folders = (w.folder_state(&w.s.f.zone), w.folder_state(&w.b));
     let r = w.after(3, "refused");
     assert_eq!(r.strings("lines")[0], format!("zone core's published squash was made from {source}, which zone core does not hold, itself or as a recorded replay"));
-    assert_eq!(r.strings("lines")[1], "any zone named before it was already moved; no zone folder was brought to its tip");
+    assert_eq!(r.strings("lines")[1], "earlier zones and their folders may already have moved");
     assert_eq!(r.text("owner"), "zone core"); assert!(r.text("next").contains(&format!("{source}")));
     assert_eq!(w.store(), before); assert_eq!((w.folder_state(&w.s.f.zone), w.folder_state(&w.b)), folders); w.assert_origin(&origin);
 }

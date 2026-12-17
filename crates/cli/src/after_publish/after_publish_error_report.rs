@@ -13,9 +13,8 @@ use crate::lock::busy_lock_report;
 use crate::report::{commit_signing_report, next_word, Report};
 
 const VERB: &str = "after-publish";
-/// Every refusal's and failure's second line: after_publish stops at the zone it names, so the zones before it
-/// moved, and the folder moves come only after land answered.
-const SECOND: &str = "any zone named before it was already moved; no zone folder was brought to its tip";
+/// Each earlier zone's folder was processed before starting the next zone.
+const SECOND: &str = "earlier zones and their folders may already have moved";
 /// The next of a zone commit replay cannot take.
 const ONE_PARENT_NEXT: &str =
     "rewrite the zone's commits as one-parent commits with author dates, then repeat the same command";

@@ -1,11 +1,11 @@
 use super::program_help_lines;
 use crate::savings::savings_help_lines;
 
-const STATUS_ROW: &str = "  status                                                                      where you are, what you changed, \
+const STATUS_ROW: &str = "  status                                                                              where you are, what you changed, \
                           whether your zone moved, anything conflicted, and the next step";
-const INSTALL_ROW: &str = "  install, uninstall                                                          place ccwuji and offer skill \
+const INSTALL_ROW: &str = "  install, uninstall                                                                  place ccwuji and offer skill \
                            wiring; remove what install placed";
-const FOLDER_ROW: &str = "  folder zone|request|remove|attempts|keep|drop|refresh|release|widen|narrow  make, refresh and remove zone, request and attempt folders; release a request from its partners; widen a folder for one run, then narrow it";
+const FOLDER_ROW: &str = "  folder zone|restart|request|remove|attempts|keep|drop|refresh|release|widen|narrow  make, refresh and remove zone, request and attempt folders; release a request from its partners; widen a folder for one run, then narrow it";
 
 #[test]
 fn the_first_line_is_the_usage() {
@@ -15,7 +15,7 @@ fn the_first_line_is_the_usage() {
 #[test]
 fn the_headings_follow_an_empty_line_in_order() {
     let lines = program_help_lines();
-    let headings = lines[..43]
+    let headings = lines[..46]
         .windows(2)
         .filter(|pair| pair[0].is_empty())
         .map(|pair| pair[1].as_str())
@@ -55,7 +55,7 @@ fn backup_and_restore_backup_share_one_row() {
 }
 
 #[test]
-fn there_are_forty_two_rows_and_no_trailing_spaces() {
+fn there_are_forty_three_rows_and_no_trailing_spaces() {
     let lines = program_help_lines();
     assert_eq!(lines.iter().filter(|line| line.starts_with("  ")).count(), 43);
     assert_eq!(lines.len(), 73);

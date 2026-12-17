@@ -22,7 +22,7 @@ use crate::args::no_arguments_report;
 use crate::config::{snapshot_settings_for, with_receipts, Config};
 use crate::context::FolderContext;
 use crate::folder::cone_verb_error;
-use crate::lock::{lock_name_for, locked_act};
+use crate::lock::{lock_name_for, locked_act_waiting};
 use crate::opkey::op_key;
 use crate::report::{failure_report, snapshot_step_failure, with_settled, Report};
 use crate::shell::ShellContext;
@@ -45,9 +45,9 @@ pub fn run_zone_resolve(context: &ShellContext) -> Report {
     let Some(lock) = lock_name_for(args.verb.lock, &folder.record.zone) else {
         return failure_report(VERB, &format!("{VERB}'s verb entry names no lock"));
     };
-    let git = Git::new(&folder.toplevel);
+    let git = Git::new(&folder.toplevel).with_merge_rules(config.merge_rules());
     let key = op_key(args.key.as_deref(), VERB, &folder.toplevel, &[]);
-    match locked_act(&git, &folder.common, &lock, &key, &KillPidProbe, VERB, || {
+    match locked_act_waiting(&git, &folder.common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, || {
         act(context, &git, folder, config)
     }) {
         Ok(report) | Err(report) => report,

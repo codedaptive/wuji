@@ -25,7 +25,7 @@ fn failed(line: &str) -> Report {
 #[test]
 fn each_rename_error_reads_as_the_exit_table_says() {
     let holder =
-        LockRecord { pid: 4242, host: "build-7".to_string(), key: "rename-refs".to_string(), since: 1_763_100_000 };
+        LockRecord { start: None, pid: 4242, host: "build-7".to_string(), key: "rename-refs".to_string(), since: 1_763_100_000 };
     let rows = [
         (
             RenameError::BothFolders { old: PathBuf::from("/r/.git/mortar"), new: PathBuf::from("/r/.git/wuji") },

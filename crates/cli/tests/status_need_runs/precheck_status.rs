@@ -24,7 +24,7 @@ fn status_reads_a_killed_rebases_open_intent_as_stalled_without_writing_then_joi
     assert_eq!(killed.status.signal(), Some(9), "{killed:?}");
     let holder_bytes = fs::read(f.lock_path()).unwrap();
     let holder = oplog::decode_lock_record(std::str::from_utf8(&holder_bytes).unwrap()).unwrap();
-    assert!(!KillPidProbe.pid_alive(holder.pid));
+    assert_eq!(KillPidProbe.pid_state(holder.pid), oplog::PidState::Dead);
     let new = f.head(); assert_ne!(new, old);
     assert_eq!(f.git.read_ref(ZONE).unwrap(), Some(zone.clone()));
     assert_eq!(f.git.commit_info(&new).unwrap().parents, vec![zone]);

@@ -1,5 +1,5 @@
 //! Wuji's settings for one repository.
-//! A bare type; decode_config_tests, encode_config_tests and protected_refs_tests exercise it.
+//! Settings and their merge rules; decode_config_tests, encode_config_tests and protected_refs_tests exercise it.
 
 use std::collections::BTreeMap;
 
@@ -32,4 +32,21 @@ pub struct Config {
     pub save_refuse: Option<Vec<String>>,
     pub receipts: Option<Vec<String>>,
     pub moot: Option<bool>,
+    pub join_wait_seconds: Option<u64>,
+    pub merge: gitio::MergeRules,
+}
+
+impl Config {
+    pub fn join_wait(&self) -> std::time::Duration {
+        self.join_wait_seconds.map(std::time::Duration::from_secs).unwrap_or(oplog::JOIN_WAIT_DEFAULT)
+    }
+
+    /// Receipt settlement owns matching paths, even when a union was also configured for that file.
+    pub fn merge_rules(&self) -> gitio::MergeRules {
+        let mut rules = self.merge.clone();
+        super::with_receipts(self, |receipts| {
+            rules.union_tables.retain(|path, _| !(receipts.0)(std::path::Path::new(path)));
+        });
+        rules
+    }
 }

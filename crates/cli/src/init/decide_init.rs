@@ -27,6 +27,8 @@ pub fn decide_init(existing: Option<&Config>, wanted: &Config, replace: bool) ->
         ("hotfix", old.hotfix != wanted.hotfix),
         ("save_refuse", old.save_refuse != wanted.save_refuse),
         ("receipts", old.receipts != wanted.receipts),
+        ("merge", old.merge != wanted.merge),
+        ("join_wait_seconds", old.join_wait_seconds != wanted.join_wait_seconds),
         ("moot", old.moot.unwrap_or(false) != wanted.moot.unwrap_or(false)),
     ]
     .into_iter()

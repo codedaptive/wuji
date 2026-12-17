@@ -48,8 +48,12 @@ pub fn run_folder(context: &ShellContext, cwd: &Path) -> Report {
             Some(paths) => run_folder_zone(context, config, cwd, &zone, &path, start.as_deref(), &paths),
             None => unknown_zone_report(&zone, config),
         },
+        FolderCommand::Restart { zone, start } => match zone_folder_paths(config, &zone) {
+            Some(paths) => super::run_folder_restart::run_folder_restart(context, config, cwd, &zone, &start, &paths),
+            None => unknown_zone_report(&zone, config),
+        },
         FolderCommand::Request { zone, request, path, paths, partners } => {
-            let zones = once(zone.as_str()).chain(partners.iter().map(|partner| partner.zone.as_str()));
+            let zones = once(zone.as_str()).chain(partners.iter().map(|partner| partner.name.zone.as_str()));
             if let Some(unknown) = first_unknown_zone(config, zones) {
                 return unknown_zone_report(unknown, config);
             }
