@@ -1,8 +1,3 @@
-//! need_error_report: the report of a `ccwuji need` that folders refused or that failed.
-//! need_error_report_tests covers the Plan and NotAFolder arms and a held op log lock. The Lock and fallback arms
-//! are pure too: lock_report, failure_report and FolderError's Display map a FolderError value (plain data a test can
-//! build) to a Report with no I/O, so a unit test can cover them as well.
-
 use folders::FolderError;
 use oplog::OplogError;
 
@@ -14,6 +9,7 @@ pub fn need_error_report(error: &FolderError) -> Report {
         return report;
     }
     match error {
+        FolderError::RemovedMeanwhile { .. } => crate::upkeep::folders_error_report("need", error),
         FolderError::Plan(plan) => refused(plan.reason.clone(), "ccwuji need <a path inside the repository>"),
         FolderError::NotAFolder { path, reason } => refused(
             format!("{} is not a Wuji folder: {reason}", path.display()),

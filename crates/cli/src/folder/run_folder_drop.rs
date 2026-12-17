@@ -21,6 +21,7 @@ use oplog::{KillPidProbe, LockName};
 
 use super::{
     attempts_saved, dropped_report, folder_error_report, not_removed_report, request_folder_refusal, set_aside_locked,
+    with_remade_lines,
 };
 use crate::config::{snapshot_settings_for, Config};
 use crate::context::{context_report, read_folder_context};
@@ -50,13 +51,15 @@ pub fn run_folder_drop(context: &ShellContext, config: &Config, cwd: &Path) -> R
     set_aside_locked(&git, &folder.common, &lock, &key, VERB, true, || {
         let refused = |error: FolderError| folder_error_report("drop", &error);
         let remade = remake_orphans(&git, zone, request, actor, &KillPidProbe, context.folders_wait).map_err(refused)?;
-        let saved = attempts_saved(&git, zone, request, &settings, actor)?;
+        let saved = attempts_saved(&git, zone, request, &settings, actor)
+            .map_err(|report| with_remade_lines(report, &remade))?;
         let wait = context.folders_wait;
         let (dropped, set_aside) =
             locked_act_waiting(&git, &folder.common, &LockName::Folders, &key, wait, &KillPidProbe, VERB, || {
                 drop_attempts_set_aside(&git, zone, request, &saved, actor, &KillPidProbe, wait)
                     .map_err(|error| not_removed_report("drop", &error))
-            })?;
+            })
+            .map_err(|report| with_remade_lines(report, &remade))?;
         Ok((dropped_report(&dropped, &remade), set_aside))
     })
 }
