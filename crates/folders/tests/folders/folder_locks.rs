@@ -187,17 +187,14 @@ fn set_zone_paths_checkout_includes_need_written_between_steps() {
         set_zone_paths_waiting(&git, &folder, &["kit/dependency".into()], &KillPidProbe, Duration::from_secs(120))
     });
     wait_for(|| has_record_path(&admin, "kit/dependency", false));
-    let git = Git::new(&f.repo.path);
-    let folder = a.clone();
-    let need_worker = thread::spawn(move || {
-        need_waiting(&git, &folder, &["needed".into()], "test", &KillPidProbe, Duration::from_secs(120))
-    });
-    wait_for(|| has_record_path(&admin, "needed", true));
+    let need = need_waiting(&f.git, &a, &["needed".into()], "test", &KillPidProbe, Duration::ZERO);
+    assert!(matches!(need, Err(FolderError::Lock(_))));
+    assert!(has_record_path(&admin, "needed", true));
     release_lock(&held).unwrap();
     paths_worker.join().unwrap().unwrap();
-    need_worker.join().unwrap().unwrap();
     let cone = f.git.sparse_list(&a).unwrap();
     assert!(cone.contains(&"kit/dependency".into()));
     assert!(cone.contains(&"needed".into()));
+    assert_eq!(fs::read(a.join("kit/dependency/file")).unwrap(), b"dependency\n");
     assert_eq!(fs::read(a.join("needed/file")).unwrap(), b"needed\n");
 }
