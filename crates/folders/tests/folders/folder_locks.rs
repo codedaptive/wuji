@@ -135,8 +135,8 @@ fn set_zone_paths_and_move_wait_without_holding_store_lock() {
     let a = f.repo.path.join("A");
     make_zone_folder_waiting(&setup(&f.git, &a), "red", &["kit/zone".into()], Some(&f.head), FOLDERS_WAIT).unwrap();
     let admin = f.git.git_dir(&a).unwrap();
-    write(&f.repo.path, "kit/zone/file", b"new\n");
-    run(&f.git, &["add", "kit/zone/file"]);
+    write(&f.repo.path, "needed/file", b"new\n");
+    run(&f.git, &["add", "needed/file"]);
     run(&f.git, &["commit", "-m", "new target"]);
     let new = f.git.rev_parse("HEAD").unwrap().unwrap();
     let held = hold(&f, "A");
@@ -151,11 +151,12 @@ fn set_zone_paths_and_move_wait_without_holding_store_lock() {
     let git = Git::new(&f.repo.path);
     let folder = a.clone();
     let old = f.head.clone();
+    let target = new.clone();
     let common = f.common.clone();
     let move_worker = thread::spawn(move || {
         let result = oplog::with_lock(&git, &common, &LockName::Join("red".into()), "test", &KillPidProbe, || {
             oplog::recover(&git, &common).map_err(FolderError::Oplog)?;
-            move_folder_with_receipts(&git, &folder, &old, &new, true, "test", None, &|_| false, &KillPidProbe, FOLDERS_WAIT)
+            move_folder_with_receipts(&git, &folder, &old, &target, true, "test", None, &|_| false, &KillPidProbe, FOLDERS_WAIT)
         });
         move_tx.send(result).unwrap();
     });
@@ -169,5 +170,34 @@ fn set_zone_paths_and_move_wait_without_holding_store_lock() {
     move_rx.recv_timeout(Duration::from_secs(20)).unwrap().unwrap();
     paths_worker.join().unwrap();
     move_worker.join().unwrap();
+    assert_eq!(f.git.read_ref("refs/heads/zone/red").unwrap(), Some(new));
+    assert_eq!(fs::read(a.join("needed/file")).unwrap(), b"new\n");
+}
+
+#[test]
+fn set_zone_paths_checkout_includes_need_written_between_steps() {
+    let f = Fixture::new();
+    let a = f.repo.path.join("A");
+    make_zone_folder_waiting(&setup(&f.git, &a), "red", &["kit/zone".into()], Some(&f.head), FOLDERS_WAIT).unwrap();
+    let admin = f.git.git_dir(&a).unwrap();
+    let held = hold(&f, "A");
+    let git = Git::new(&f.repo.path);
+    let folder = a.clone();
+    let paths_worker = thread::spawn(move || {
+        set_zone_paths_waiting(&git, &folder, &["kit/dependency".into()], &KillPidProbe, Duration::from_secs(120))
+    });
+    wait_for(|| has_record_path(&admin, "kit/dependency", false));
+    let git = Git::new(&f.repo.path);
+    let folder = a.clone();
+    let need_worker = thread::spawn(move || {
+        need_waiting(&git, &folder, &["needed".into()], "test", &KillPidProbe, Duration::from_secs(120))
+    });
+    wait_for(|| has_record_path(&admin, "needed", true));
+    release_lock(&held).unwrap();
+    paths_worker.join().unwrap().unwrap();
+    need_worker.join().unwrap().unwrap();
+    let cone = f.git.sparse_list(&a).unwrap();
+    assert!(cone.contains(&"kit/dependency".into()));
+    assert!(cone.contains(&"needed".into()));
     assert_eq!(fs::read(a.join("needed/file")).unwrap(), b"needed\n");
 }
