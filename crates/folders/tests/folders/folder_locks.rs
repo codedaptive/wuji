@@ -187,6 +187,7 @@ fn set_zone_paths_checkout_includes_need_written_between_steps() {
         set_zone_paths_waiting(&git, &folder, &["kit/dependency".into()], &KillPidProbe, Duration::from_secs(120))
     });
     wait_for(|| has_record_path(&admin, "kit/dependency", false));
+    wait_for(|| !f.common.join("wuji/locks/folders.lock").exists());
     let need = need_waiting(&f.git, &a, &["needed".into()], "test", &KillPidProbe, Duration::ZERO);
     assert!(matches!(need, Err(FolderError::Lock(_))));
     assert!(has_record_path(&admin, "needed", true));
