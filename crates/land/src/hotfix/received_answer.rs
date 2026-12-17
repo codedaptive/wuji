@@ -23,13 +23,14 @@ pub(crate) fn received_answer(
 }
 
 fn hook_refusal(stderr: &str) -> Option<String> {
-    let lines = stderr.lines().map(str::trim);
-    let fatal = lines.clone().find(|line| {
-        line.starts_with("fatal: ref updates aborted by hook")
-            || line.starts_with("fatal: in 'prepared' phase, update aborted by the reference-transaction hook")
+    let lines = stderr.lines().map(str::trim).enumerate();
+    let (matched, fatal) = lines.clone().find(|(_, line)| {
+        line.starts_with("fatal: ")
+            && (line.contains("aborted by hook") || line.contains("aborted by the reference-transaction hook"))
     })?;
     let reason = lines
-        .filter(|line| !line.is_empty() && !line.starts_with("fatal: "))
+        .take_while(|(_, line)| !line.starts_with("owner: "))
+        .filter_map(|(index, line)| (index != matched && !line.is_empty()).then_some(line))
         .collect::<Vec<_>>()
         .join("\n");
     Some(if reason.is_empty() { fatal.to_owned() } else { reason })

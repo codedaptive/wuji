@@ -3,7 +3,7 @@ use crate::fixture::{hotfix_rule, record, refs, Fixture, ACTOR};
 use crate::plain_git::{plain, set_identity};
 use crate::require_none::REQUIRE_NONE;
 use gitio::{Git, PushRefusal};
-use land::{publish_hotfix_recorded, CheckedPublish, EvidenceRule, HotfixJudged, HotfixOutcome, PublishError, PublishRecordedError};
+use land::{publish_hotfix_recorded, CheckedPublish, EvidenceRule, HotfixJudged, HotfixOutcome};
 use oplog::{open_intents, read_op_log, OpPhase, RefMove};
 
 const GUARDED_RULE: &str = r#"{"evidence":{"land":[],"publish":["publish-proof"],"hotfix":["hotfix-proof"]}}"#;
@@ -43,7 +43,7 @@ fn refused_by_origin_rule(config: &str, expected: &str) {
     record(&fx.git, "hotfix-proof", &h);
     let answer = publish_hotfix_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE), Some(&hotfix_rule()), &h);
     match answer {
-        Err(PublishRecordedError::Publish(PublishError::PushRefused { refname, refusal })) => {
+        Ok(HotfixJudged::PushRefused { refname, refusal }) => {
             assert_eq!(refname, "refs/heads/main");
             assert_eq!(refusal, PushRefusal::Other(expected.into()));
         }
@@ -53,6 +53,12 @@ fn refused_by_origin_rule(config: &str, expected: &str) {
     assert_eq!(fx.branch("main"), fx.base);
     assert_eq!(fx.branch("integration"), fx.base);
     assert!(fx.remote.list_refs("refs/wuji/incoming/").unwrap().is_empty());
+    let records = read_op_log(&fx.common).unwrap().records;
+    let push: Vec<_> = records.iter().filter(|r| r.kind == "publish-push").collect();
+    assert_eq!(push.iter().map(|r| r.phase).collect::<Vec<_>>(), vec![OpPhase::Intent, OpPhase::Failed]);
+    assert_eq!(push[0].op_id, push[1].op_id);
+    assert!(open_intents(&records).iter().all(|r| r.kind != "publish-push"));
+    assert!(records.iter().all(|r| r.kind != "publish-hotfix"));
 }
 
 macro_rules! refusal_cases {
@@ -80,7 +86,7 @@ fn guarded_origin_hook_refusal() {
     std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
     let answer = publish_hotfix_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE), Some(&hotfix_rule()), &h);
     match answer {
-        Err(PublishRecordedError::Publish(PublishError::PushRefused { refname, refusal })) => {
+        Ok(HotfixJudged::PushRefused { refname, refusal }) => {
             assert_eq!(refname, "refs/heads/main");
             assert_eq!(refusal, PushRefusal::Other("origin guard refused main".into()));
         }
@@ -90,6 +96,12 @@ fn guarded_origin_hook_refusal() {
     assert_eq!(fx.branch("main"), fx.base);
     assert_eq!(fx.branch("integration"), fx.base);
     assert!(fx.remote.list_refs("refs/wuji/incoming/").unwrap().is_empty());
+    let records = read_op_log(&fx.common).unwrap().records;
+    let push: Vec<_> = records.iter().filter(|r| r.kind == "publish-push").collect();
+    assert_eq!(push.iter().map(|r| r.phase).collect::<Vec<_>>(), vec![OpPhase::Intent, OpPhase::Failed]);
+    assert_eq!(push[0].op_id, push[1].op_id);
+    assert!(open_intents(&records).iter().all(|r| r.kind != "publish-push"));
+    assert!(records.iter().all(|r| r.kind != "publish-hotfix"));
 }
 
 #[test]

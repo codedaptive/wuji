@@ -6,6 +6,15 @@ use crate::landing::{
     evidence_pushes, judge_remote, push_landed, push_moving, remote_origin, settle_push_intent, PublishError,
     PushResult, PushStepError, RemoteStand,
 };
+use gitio::Oid;
+
+fn push(run: &HotfixRun<'_>, lease: Option<&Oid>) -> Result<PushResult, PushStepError> {
+    let evidence = evidence_pushes(run.git, [run.hotfix]).map_err(PublishError::Git)?;
+    match guarded_origin(run.git, &run.refs.remote)? {
+        Some(path) => push_guarded_origin(run, &path, lease, evidence),
+        None => push_moving(run.git, run.common, run.refs, run.origin, lease, run.hotfix, run.change_id, evidence, run.actor),
+    }
+}
 
 pub(crate) fn judged_remote_step(
     run: &HotfixRun<'_>,
@@ -22,14 +31,12 @@ pub(crate) fn judged_remote_step(
     };
     let result = match decide_hotfix_remote(landed, remote.as_ref(), run.origin, stand.as_ref(), catch_up) {
         HotfixRemote::Landed => PushResult::Pushed,
-        HotfixRemote::Push { lease } => {
-            let evidence = evidence_pushes(run.git, [run.hotfix]).map_err(PublishError::Git)?;
-            let (git, common, refs, origin, lease) = (run.git, run.common, run.refs, run.origin, lease.as_ref());
-            match guarded_origin(git, &refs.remote)? {
-                Some(path) => push_guarded_origin(run, &path, lease, evidence)?,
-                None => push_moving(git, common, refs, origin, lease, run.hotfix, run.change_id, evidence, run.actor)?,
+        HotfixRemote::Push { lease } => match push(run, lease.as_ref()) {
+            Err(PushStepError::Publish(PublishError::PushRefused { refname, refusal })) => {
+                return Ok(Some(HotfixJudged::PushRefused { refname, refusal }));
             }
-        }
+            result => result?,
+        },
         HotfixRemote::TakeIn => PushResult::Moved,
         HotfixRemote::Stood(stand) => PushResult::Stood(stand),
     };

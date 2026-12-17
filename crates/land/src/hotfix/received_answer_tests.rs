@@ -65,6 +65,42 @@ fn received_answer_rows() {
             }),
         ),
         (
+            "update_ref hook refusal",
+            Err(OplogError::Git(GitError {
+                args: vec!["update-ref".into(), "--stdin".into()],
+                code: Some(128),
+                stderr: "ccwuji guard-hook: refused\nfatal: update_ref failed for ref 'refs/heads/main': ref updates aborted by hook\n".into(),
+            })),
+            Expected::Received(Received::Refused {
+                refname: "refs/heads/main".into(),
+                refusal: "ccwuji guard-hook: refused".into(),
+            }),
+        ),
+        (
+            "hook refusal with owner and next",
+            Err(OplogError::Git(GitError {
+                args: vec!["update-ref".into(), "--stdin".into()],
+                code: Some(128),
+                stderr: "why line one\nowner: wuji guard\nnext: run ccwuji ...\nfatal: in 'prepared' phase, update aborted by the reference-transaction hook\n".into(),
+            })),
+            Expected::Received(Received::Refused {
+                refname: "refs/heads/main".into(),
+                refusal: "why line one".into(),
+            }),
+        ),
+        (
+            "hook refusal retains guard fatal line",
+            Err(OplogError::Git(GitError {
+                args: vec!["update-ref".into(), "--stdin".into()],
+                code: Some(128),
+                stderr: "fatal: the guard says no\nfatal: ref updates aborted by hook\n".into(),
+            })),
+            Expected::Received(Received::Refused {
+                refname: "refs/heads/main".into(),
+                refusal: "fatal: the guard says no".into(),
+            }),
+        ),
+        (
             "plain git error",
             Err(OplogError::Git(GitError {
                 args: vec!["update-ref".into()],
