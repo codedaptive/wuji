@@ -88,7 +88,7 @@ impl Attempts {
         run(&self.f.git, &["update-ref", &trysnap_ref(k), snap.as_str()]);
         snap
     }
-    pub fn remake(&self) -> Result<Vec<PathBuf>, FolderError> {
+    pub fn remake(&self) -> Result<Vec<PathBuf>, folders::RemakeStopped> {
         folders::remake_orphans(&self.f.git, "red", "one", ACTOR, &oplog::KillPidProbe, FOLDERS_WAIT)
     }
     /// keep_set_aside under the caller's lock after recover, through `git`; on Ok the folders it set aside are

@@ -142,8 +142,6 @@ fn remake_of_an_orphan_with_a_folder_in_its_cone_whose_folder_is_not_sparse_fail
     assert_not_sparse_orphan_fails_as_git_with_nothing_changed(&["Cargo.toml", "kit/zone"]);
 }
 
-/// Attempt 1 made with `given`, saved unchanged and orphaned, then made not sparse by hand: remake fails as Git with
-/// the try ref still absent and the folder's index and the op log unchanged.
 fn assert_not_sparse_orphan_fails_as_git_with_nothing_changed(given: &[&str]) {
     let a = Attempts::new();
     make_attempts_waiting(&setup(&a.f.git, &a.dir), "red", "one", &paths(given), 1, FOLDERS_WAIT).unwrap();
@@ -156,7 +154,7 @@ fn assert_not_sparse_orphan_fails_as_git_with_nothing_changed(given: &[&str]) {
     let bytes = std::fs::read(&index).unwrap();
     let ops = records(&a.f).len();
     match a.remake() {
-        Err(FolderError::Git(_)) => {}
+        Err(folders::RemakeStopped { remade, error: FolderError::Git(_) }) => assert!(remade.is_empty()),
         other => panic!("expected Git, got {other:?}"),
     }
     assert_eq!(a.f.git.read_ref(&try_ref(1)).unwrap(), None);

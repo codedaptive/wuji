@@ -4,7 +4,7 @@ use std::time::Duration;
 use gitio::{Git, Oid, Person};
 use oplog::{read_wuji_trailers, write_wuji_trailers, PidProbe};
 
-use super::{orphan_attempts, remade_message, remade_trailers, remake_plan, Remake, Snap};
+use super::{orphan_attempts, remade_message, remade_trailers, remake_plan, Remake, RemakeStopped, Snap};
 use crate::make::{
     git_cone, make_branch, read_folder_record, refill_cone, with_folder_record, with_folders_lock, FolderError,
 };
@@ -24,14 +24,30 @@ pub fn remake_orphans(
     actor: &str,
     pids: &dyn PidProbe,
     folders_wait: Duration,
-) -> Result<Vec<PathBuf>, FolderError> {
+) -> Result<Vec<PathBuf>, RemakeStopped> {
+    let mut remade = Vec::new();
+    match remake_each(git, zone, request, actor, pids, folders_wait, &mut remade) {
+        Ok(()) => Ok(remade),
+        Err(error) => Err(RemakeStopped { remade, error }),
+    }
+}
+
+fn remake_each(
+    git: &Git,
+    zone: &str,
+    request: &str,
+    actor: &str,
+    pids: &dyn PidProbe,
+    folders_wait: Duration,
+    remade: &mut Vec<PathBuf>,
+) -> Result<(), FolderError> {
     let branch = request_branch(zone, request).map_err(FolderError::Plan)?;
     let common = git.common_dir().map_err(FolderError::Git)?;
     let key = format!("folders:remake:{branch}");
     let prepared = with_folders_lock(git, &common, &key, folders_wait, pids, || {
         prepare(git, zone, request)
     })?;
-    let mut folders = Vec::with_capacity(prepared.len());
+    remade.reserve(prepared.len());
     for Prepared { remake, git_dir, tip } in prepared {
         let branch = attempt_branch(zone, request, remake.k).map_err(FolderError::Plan)?;
         let folder = &remake.folder;
@@ -47,9 +63,9 @@ pub fn remake_orphans(
         with_folders_lock(git, &common, &key, folders_wait, pids, || {
             make_branch(git, actor, &common, &branch, &tip)
         })?;
-        folders.push(remake.folder);
+        remade.push(remake.folder);
     }
-    Ok(folders)
+    Ok(())
 }
 
 fn prepare(git: &Git, zone: &str, request: &str) -> Result<Vec<Prepared>, FolderError> {

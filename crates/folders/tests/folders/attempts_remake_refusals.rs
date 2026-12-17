@@ -4,7 +4,7 @@
 use super::attempt_support::{trysnap_ref, try_ref, Attempts};
 use crate::support::run;
 use folders::record::record_path;
-use folders::FolderError;
+use folders::{FolderError, RemakeStopped};
 use std::fs;
 
 #[test]
@@ -18,7 +18,10 @@ fn an_orphan_with_a_trysnap_but_no_folder_record_is_not_a_folder_naming_it_with_
     let index = run(&local, &["ls-files", "--stage", "-z"]);
     let status = run(&local, &["status", "--porcelain", "-z"]);
     match a.remake() {
-        Err(FolderError::NotAFolder { path, .. }) => assert_eq!(path, a.folder(1)),
+        Err(RemakeStopped { remade, error: FolderError::NotAFolder { path, .. } }) => {
+            assert!(remade.is_empty());
+            assert_eq!(path, a.folder(1));
+        }
         other => panic!("expected NotAFolder, got {other:?}"),
     }
     assert_eq!(a.f.git.read_ref(&try_ref(1)).unwrap(), None);
