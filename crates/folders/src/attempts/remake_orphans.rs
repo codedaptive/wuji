@@ -31,30 +31,25 @@ pub fn remake_orphans(
     let prepared = with_folders_lock(git, &common, &key, folders_wait, pids, || {
         prepare(git, zone, request)
     })?;
-    if prepared.is_empty() {
-        return Ok(Vec::new());
-    }
-    for Prepared { remake, git_dir, .. } in &prepared {
+    let mut folders = Vec::with_capacity(prepared.len());
+    for Prepared { remake, git_dir, tip } in prepared {
+        let branch = attempt_branch(zone, request, remake.k).map_err(FolderError::Plan)?;
+        with_folders_lock(git, &common, &key, folders_wait, pids, || {
+            make_branch(git, actor, &common, &branch, &tip)
+        })?;
         let folder = &remake.folder;
-        let key = format!("folder:remake:{}", git_dir.display());
-        with_folder_record(git, &common, folder, git_dir, &key, folders_wait, pids, |read| {
-            let cone = folder_cone(git, remake, &read.record)?;
+        let folder_key = format!("folder:remake:{}", git_dir.display());
+        with_folder_record(git, &common, folder, &git_dir, &folder_key, folders_wait, pids, |read| {
+            let cone = folder_cone(git, &remake, &read.record)?;
             git.set_index(folder, &remake.tree).map_err(FolderError::Git)?;
             if !cone.is_empty() {
                 git.sparse_add(folder, &cone).map_err(FolderError::Git)?;
             }
             Ok(())
         })?;
+        folders.push(remake.folder);
     }
-    with_folders_lock(git, &common, &key, folders_wait, pids, || {
-        let mut folders = Vec::new();
-        for Prepared { remake, tip, .. } in prepared {
-            let branch = attempt_branch(zone, request, remake.k).map_err(FolderError::Plan)?;
-            make_branch(git, actor, &common, &branch, &tip)?;
-            folders.push(remake.folder);
-        }
-        Ok(folders)
-    })
+    Ok(folders)
 }
 
 fn prepare(git: &Git, zone: &str, request: &str) -> Result<Vec<Prepared>, FolderError> {
