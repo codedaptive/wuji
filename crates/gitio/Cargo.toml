@@ -6,6 +6,7 @@ publish.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+wuji-types = { path = "../wuji-types" }
 ccvcslib = { workspace = true }
 
 [dev-dependencies]

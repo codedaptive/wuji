@@ -1,0 +1,168 @@
+//! Past the 150-line limit because this is the crate's only bridge.
+
+mod baseline_query;
+mod commit_info;
+mod config_scope;
+mod config_scope_word;
+mod entry_kind;
+mod exclude;
+mod fetch_ref_outcome;
+mod folder_move_outcome;
+mod git_error;
+mod git_error_display;
+mod git_error_from_tree_entry_error;
+mod git_error_from_tree_with_paths_answer_error;
+mod git_error_is_killed_by_signal;
+mod git_error_is_unavailable;
+mod git_error_refusal;
+mod git_error_signing_failed;
+mod git_error_unavailable_reason;
+mod git_path;
+mod hooked_commit_outcome;
+mod hooked_commit_refusal;
+mod hooks_path_setting;
+mod index_tree_error;
+mod index_tree_error_display;
+mod merge_tree_outcome;
+mod nested_pin;
+mod oid;
+mod oid_as_str;
+mod oid_display;
+mod oid_parse;
+mod operation_label;
+mod patch_id;
+mod patch_id_as_str;
+mod patch_id_parse;
+mod path_kind;
+mod path_text;
+mod person;
+mod push_lease;
+mod push_outcome;
+mod push_ref;
+mod push_refusal;
+mod ref_update;
+mod replay_outcome;
+mod signing_failed;
+mod signing_failed_stderr;
+mod status_paths;
+mod strip_verbatim;
+mod tree_entry_error;
+mod tree_entry_error_display;
+mod tree_entry_kind;
+mod tree_with_paths_answer_error;
+mod tree_with_paths_answer_error_display;
+mod tree_with_paths_refusal;
+mod tree_with_paths_refusal_display;
+mod unavailable_stderr;
+mod update_refs_outcome;
+mod version;
+mod version_floor;
+mod version_floor_refusal;
+mod version_parse;
+mod worktree;
+
+pub use baseline_query::BaselineQuery;
+pub use commit_info::CommitInfo;
+pub use config_scope::ConfigScope;
+pub use entry_kind::EntryKind;
+pub use exclude::Exclude;
+pub use fetch_ref_outcome::FetchRefOutcome;
+pub use folder_move_outcome::FolderMoveOutcome;
+pub use git_error::GitError;
+pub use git_path::git_path;
+pub use hooked_commit_outcome::HookedCommitOutcome;
+pub use hooked_commit_refusal::HookedCommitRefusal;
+pub use hooks_path_setting::HooksPathSetting;
+pub use index_tree_error::IndexTreeError;
+pub use merge_tree_outcome::MergeTreeOutcome;
+pub use nested_pin::NestedPin;
+pub use oid::Oid;
+pub use operation_label::OperationLabel;
+pub use patch_id::PatchId;
+pub use path_kind::PathKind;
+pub use path_text::path_text;
+pub use person::Person;
+pub use push_lease::PushLease;
+pub use push_outcome::PushOutcome;
+pub use push_ref::PushRef;
+pub use push_refusal::PushRefusal;
+pub use ref_update::RefUpdate;
+pub use replay_outcome::ReplayOutcome;
+pub use signing_failed::SigningFailed;
+pub use signing_failed_stderr::SIGNING_FAILED_STDERR;
+pub use status_paths::StatusPaths;
+pub use tree_entry_error::TreeEntryError;
+pub use tree_entry_kind::TreeEntryKind;
+pub use tree_with_paths_answer_error::TreeWithPathsAnswerError;
+pub use tree_with_paths_refusal::TreeWithPathsRefusal;
+pub use unavailable_stderr::{UNAVAILABLE_REASON_PREFIX, UNAVAILABLE_STDERR};
+pub use update_refs_outcome::UpdateRefsOutcome;
+pub use version::Version;
+pub use worktree::Worktree;
+
+#[cfg(test)]
+mod config_scope_word_tests;
+#[cfg(test)]
+mod entry_kind_tests;
+#[cfg(test)]
+mod git_error_display_tests;
+#[cfg(test)]
+mod git_error_from_tree_entry_error_tests;
+#[cfg(test)]
+mod git_error_from_tree_with_paths_answer_error_tests;
+#[cfg(test)]
+mod git_error_is_killed_by_signal_tests;
+#[cfg(test)]
+mod git_error_is_unavailable_tests;
+#[cfg(test)]
+mod git_error_refusal_tests;
+#[cfg(test)]
+mod git_error_signing_failed_tests;
+#[cfg(test)]
+mod git_error_tests;
+#[cfg(test)]
+mod git_error_unavailable_reason_tests;
+#[cfg(test)]
+mod git_path_tests;
+#[cfg(test)]
+mod index_tree_error_display_tests;
+#[cfg(test)]
+mod index_tree_error_tests;
+#[cfg(test)]
+mod oid_as_str_tests;
+#[cfg(test)]
+mod oid_display_tests;
+#[cfg(test)]
+mod oid_parse_tests;
+#[cfg(test)]
+mod oid_tests;
+#[cfg(test)]
+mod patch_id_as_str_tests;
+#[cfg(test)]
+mod patch_id_parse_tests;
+#[cfg(test)]
+mod patch_id_tests;
+#[cfg(test)]
+mod path_kind_tests;
+#[cfg(test)]
+mod path_text_tests;
+#[cfg(test)]
+mod strip_verbatim_tests;
+#[cfg(test)]
+mod tree_entry_error_display_tests;
+#[cfg(test)]
+mod tree_entry_error_tests;
+#[cfg(test)]
+mod tree_with_paths_answer_error_display_tests;
+#[cfg(test)]
+mod tree_with_paths_refusal_display_tests;
+#[cfg(test)]
+mod tree_with_paths_refusal_tests;
+#[cfg(test)]
+mod version_floor_refusal_tests;
+#[cfg(test)]
+mod version_floor_tests;
+#[cfg(test)]
+mod version_parse_tests;
+#[cfg(test)]
+mod version_tests;

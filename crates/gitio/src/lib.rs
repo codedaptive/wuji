@@ -2,19 +2,11 @@
 //! Past the 150-line limit because it is the crate's only bridge: one line per file of a flat crate, and nothing else.
 
 mod admin_dir_of;
-mod baseline_query;
 mod blob_entry_kind;
-mod commit_info;
 mod commit_info_from_details;
-mod config_scope;
-mod config_scope_word;
 mod delete_receipts;
-mod entry_kind;
-mod exclude;
 mod excludes_for_vcs;
-mod fetch_ref_outcome;
 mod fetch_ref_outcome_from_fetch;
-mod folder_move_outcome;
 mod folder_move_outcome_from_vcs;
 mod folder_move_past_identical_untracked;
 mod git;
@@ -25,17 +17,8 @@ mod git_commit_tree;
 mod git_commit_with_hooks;
 mod git_common_dir;
 mod git_disk_usage_only;
-mod git_error;
-mod git_error_display;
-mod git_error_from_tree_entry_error;
-mod git_error_from_tree_with_paths_answer_error;
 mod git_error_from_vcs_error;
 mod git_error_in_folder;
-mod git_error_is_killed_by_signal;
-mod git_error_is_unavailable;
-mod git_error_refusal;
-mod git_error_signing_failed;
-mod git_error_unavailable_reason;
 mod git_fetch_ref;
 mod git_first_parent_list;
 mod git_folder_move_with_receipts;
@@ -56,7 +39,6 @@ mod git_new;
 mod git_object_bytes;
 mod git_output_chars;
 mod git_patch_id;
-mod git_path;
 mod git_path_kind;
 mod git_push;
 mod git_push_labelled;
@@ -96,125 +78,55 @@ mod git_worktree_list;
 mod git_worktree_remove;
 mod git_write_blob;
 mod git_write_blob_paths;
-mod hooked_commit_outcome;
 mod hooked_commit_outcome_from_vcs;
-mod hooked_commit_refusal;
-mod hooks_path_setting;
 mod hooks_path_setting_from_vcs;
 mod identical_untracked_candidates;
 mod in_folder;
-mod index_tree_error;
-mod index_tree_error_display;
 mod index_tree_from_outcome;
+mod into_git_error;
 mod label_for_vcs;
 mod listing_from_query;
-mod merge_tree_outcome;
 mod merge_tree_outcome_from_merge;
-mod nested_pin;
 mod nested_pins_from_vcs;
 mod no_nul;
-mod oid;
-mod oid_as_str;
-mod oid_display;
 mod oid_from_revision;
-mod oid_parse;
-mod operation_label;
-mod patch_id;
-mod patch_id_as_str;
-mod patch_id_parse;
 mod path_from_repo;
-mod path_kind;
 mod path_kind_from_entry_kind;
-mod path_text;
 mod paths_from_changes;
 mod peeled_tree;
-mod person;
-mod push_lease;
-mod push_outcome;
 mod push_outcome_from_vcs;
-mod push_ref;
-mod push_refusal;
 mod realpath_forgiving;
 mod receipt_candidates;
 mod ref_list_from_values;
 mod ref_moves_from_updates;
 mod ref_pushes_from_push_refs;
-mod ref_update;
 mod replay_available_from_vcs;
-mod replay_outcome;
 mod replay_outcome_from_vcs;
 mod same_tree_entry;
 mod signed_commit_from_vcs;
-mod signing_failed;
-mod signing_failed_stderr;
 mod signing_failure_error;
-mod status_paths;
 mod status_paths_from_changes;
-mod strip_verbatim;
 mod system_version;
 mod tree_entry_blob;
-mod tree_entry_error;
-mod tree_entry_error_display;
-mod tree_entry_kind;
 mod tree_entry_kind_from_revision_entry_kind;
-mod tree_with_paths_answer_error;
-mod tree_with_paths_answer_error_display;
 mod tree_with_paths_answer_from_vcs;
-mod tree_with_paths_refusal;
-mod tree_with_paths_refusal_display;
-mod unavailable_stderr;
-mod update_refs_outcome;
 mod update_refs_outcome_from_move;
 mod usable_worktree_path;
 mod vcs_person;
-mod version;
-mod version_floor;
-mod version_floor_refusal;
-mod version_parse;
 mod windows_form;
 mod with_backslashes;
-mod worktree;
 mod worktrees_from_siblings;
 
-pub use baseline_query::BaselineQuery;
-pub use commit_info::CommitInfo;
-pub use config_scope::ConfigScope;
-pub use entry_kind::EntryKind;
-pub use exclude::Exclude;
-pub use fetch_ref_outcome::FetchRefOutcome;
-pub use folder_move_outcome::FolderMoveOutcome;
 pub use git::Git;
-pub use git_error::GitError;
-pub use git_path::git_path;
-pub use hooked_commit_outcome::HookedCommitOutcome;
-pub use hooked_commit_refusal::HookedCommitRefusal;
-pub use hooks_path_setting::HooksPathSetting;
-pub use index_tree_error::IndexTreeError;
-pub use merge_tree_outcome::MergeTreeOutcome;
-pub use nested_pin::NestedPin;
-pub use oid::Oid;
-pub use operation_label::OperationLabel;
-pub use patch_id::PatchId;
-pub use path_kind::PathKind;
-pub use path_text::path_text;
-pub use person::Person;
-pub use push_lease::PushLease;
-pub use push_outcome::PushOutcome;
-pub use push_ref::PushRef;
-pub use push_refusal::PushRefusal;
 pub use realpath_forgiving::realpath_forgiving;
-pub use ref_update::RefUpdate;
-pub use replay_outcome::ReplayOutcome;
-pub use signing_failed::SigningFailed;
-pub use status_paths::StatusPaths;
 pub use system_version::SystemVersion;
-pub use tree_entry_error::TreeEntryError;
-pub use tree_entry_kind::TreeEntryKind;
-pub use tree_with_paths_answer_error::TreeWithPathsAnswerError;
-pub use tree_with_paths_refusal::TreeWithPathsRefusal;
-pub use update_refs_outcome::UpdateRefsOutcome;
-pub use version::Version;
-pub use worktree::Worktree;
+pub use wuji_types::{
+    BaselineQuery, CommitInfo, ConfigScope, EntryKind, Exclude, FetchRefOutcome, FolderMoveOutcome, GitError,
+    HookedCommitOutcome, HookedCommitRefusal, HooksPathSetting, IndexTreeError, MergeTreeOutcome, NestedPin,
+    Oid, OperationLabel, PatchId, PathKind, Person, PushLease, PushOutcome, PushRef, PushRefusal, RefUpdate,
+    ReplayOutcome, SigningFailed, StatusPaths, TreeEntryError, TreeEntryKind, TreeWithPathsAnswerError,
+    TreeWithPathsRefusal, UpdateRefsOutcome, Version, Worktree, git_path, path_text,
+};
 
 #[cfg(test)]
 mod admin_dir_of_tests;
@@ -222,10 +134,6 @@ mod admin_dir_of_tests;
 mod blob_entry_kind_tests;
 #[cfg(test)]
 mod commit_info_from_details_tests;
-#[cfg(test)]
-mod config_scope_word_tests;
-#[cfg(test)]
-mod entry_kind_tests;
 #[cfg(test)]
 mod excludes_for_vcs_tests;
 #[cfg(test)]
@@ -235,31 +143,11 @@ mod folder_move_outcome_from_vcs_tests;
 #[cfg(test)]
 mod git_disk_usage_only_tests;
 #[cfg(test)]
-mod git_error_display_tests;
-#[cfg(test)]
-mod git_error_from_tree_entry_error_tests;
-#[cfg(test)]
-mod git_error_from_tree_with_paths_answer_error_tests;
-#[cfg(test)]
 mod git_error_from_vcs_error_tests;
 #[cfg(test)]
 mod git_error_in_folder_tests;
 #[cfg(test)]
-mod git_error_is_killed_by_signal_tests;
-#[cfg(test)]
-mod git_error_is_unavailable_tests;
-#[cfg(test)]
-mod git_error_refusal_tests;
-#[cfg(test)]
-mod git_error_signing_failed_tests;
-#[cfg(test)]
-mod git_error_tests;
-#[cfg(test)]
-mod git_error_unavailable_reason_tests;
-#[cfg(test)]
 mod git_new_tests;
-#[cfg(test)]
-mod git_path_tests;
 #[cfg(test)]
 mod git_version_tests;
 #[cfg(test)]
@@ -267,11 +155,9 @@ mod hooked_commit_outcome_from_vcs_tests;
 #[cfg(test)]
 mod hooks_path_setting_from_vcs_tests;
 #[cfg(test)]
-mod index_tree_error_display_tests;
-#[cfg(test)]
-mod index_tree_error_tests;
-#[cfg(test)]
 mod index_tree_from_outcome_tests;
+#[cfg(test)]
+mod into_git_error_tests;
 #[cfg(test)]
 mod label_for_vcs_tests;
 #[cfg(test)]
@@ -283,29 +169,11 @@ mod nested_pins_from_vcs_tests;
 #[cfg(test)]
 mod no_nul_tests;
 #[cfg(test)]
-mod oid_as_str_tests;
-#[cfg(test)]
-mod oid_display_tests;
-#[cfg(test)]
 mod oid_from_revision_tests;
-#[cfg(test)]
-mod oid_parse_tests;
-#[cfg(test)]
-mod oid_tests;
-#[cfg(test)]
-mod patch_id_as_str_tests;
-#[cfg(test)]
-mod patch_id_parse_tests;
-#[cfg(test)]
-mod patch_id_tests;
 #[cfg(test)]
 mod path_from_repo_tests;
 #[cfg(test)]
 mod path_kind_from_entry_kind_tests;
-#[cfg(test)]
-mod path_kind_tests;
-#[cfg(test)]
-mod path_text_tests;
 #[cfg(test)]
 mod paths_from_changes_tests;
 #[cfg(test)]
@@ -329,37 +197,17 @@ mod signing_failure_error_tests;
 #[cfg(test)]
 mod status_paths_from_changes_tests;
 #[cfg(test)]
-mod strip_verbatim_tests;
-#[cfg(test)]
 mod tree_entry_blob_tests;
-#[cfg(test)]
-mod tree_entry_error_display_tests;
-#[cfg(test)]
-mod tree_entry_error_tests;
 #[cfg(test)]
 mod tree_entry_kind_from_revision_entry_kind_tests;
 #[cfg(test)]
-mod tree_with_paths_answer_error_display_tests;
-#[cfg(test)]
 mod tree_with_paths_answer_from_vcs_tests;
-#[cfg(test)]
-mod tree_with_paths_refusal_display_tests;
-#[cfg(test)]
-mod tree_with_paths_refusal_tests;
 #[cfg(test)]
 mod update_refs_outcome_from_move_tests;
 #[cfg(test)]
 mod usable_worktree_path_tests;
 #[cfg(test)]
 mod vcs_person_tests;
-#[cfg(test)]
-mod version_floor_tests;
-#[cfg(test)]
-mod version_floor_refusal_tests;
-#[cfg(test)]
-mod version_parse_tests;
-#[cfg(test)]
-mod version_tests;
 #[cfg(test)]
 mod windows_form_tests;
 #[cfg(test)]
