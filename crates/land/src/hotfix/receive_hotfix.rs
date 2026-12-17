@@ -1,6 +1,6 @@
-use super::{clear_incoming, hotfix_op, origin_rule_gap, HotfixRun, Received};
+use super::{clear_incoming, hotfix_op, origin_rule_gap, received_answer, HotfixRun, Received};
 use crate::evidence::{evidence_for, is_evidence_name, read_evidence_rule};
-use crate::landing::{evidence_fetched_op, landing_applied, PublishError};
+use crate::landing::{evidence_fetched_op, PublishError};
 use gitio::{Git, GitError, Oid};
 use oplog::{apply, apply_protected, new_op_id, unix_now, Op, ProtectedRef, RefMove};
 use std::path::Path;
@@ -28,9 +28,8 @@ pub(crate) fn receive_hotfix(
         Some(refusal) => Received::Refused { refname, refusal },
         None => {
             let op = received_op(run, lease, &refname);
-            let protected = [ProtectedRef { refname, by: "publish-hotfix".into() }];
-            landing_applied(apply_protected(origin, common, &op, &protected)).map_err(PublishError::Land)?;
-            Received::Landed
+            let protected = [ProtectedRef { refname: refname.clone(), by: "publish-hotfix".into() }];
+            received_answer(apply_protected(origin, common, &op, &protected), refname)?
         }
     };
     clear_incoming(origin, common, run.hotfix, run.change_id, run.actor)?;
