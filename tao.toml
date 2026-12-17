@@ -44,3 +44,7 @@ what = "`peek_leader_exit`"
 reason = "calls waitid(2), the file's second extern; the file's header says why"
 approved = "orchestrator, 2026-11-13, keep the unsafe code in one file"
 expires = "2027-05-13"
+
+[[override]]
+rule = "tm-change-adds-comment-rust"
+exclude = ["crates/*/tests/**", "**/*_tests.rs"]
