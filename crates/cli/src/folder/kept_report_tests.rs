@@ -3,9 +3,11 @@
 
 use std::path::PathBuf;
 
+use folders::FolderError;
 use gitio::Oid;
+use oplog::{LockError, LockRecord};
 
-use super::{kept_report, with_remade_lines};
+use super::{folder_error_report, kept_report, with_remade_lines};
 use crate::report::{ExitCode, OutValue, Report};
 
 const OLD: &str = "1111111111111111111111111111111111111111";
@@ -79,27 +81,24 @@ fn re_made_orphans_are_named_first() {
 }
 
 #[test]
-fn remade_lines_precede_a_busy_report_without_changing_its_other_fields() {
-    let busy = Report {
-        verb: "folder".to_string(),
-        exit: ExitCode::Busy,
-        outcome: "busy".to_string(),
-        lines: vec!["folders lock held".to_string()],
-        owner: Some("pid 42 on build-7".to_string()),
-        next: "repeat the same command later".to_string(),
-        fields: vec![("holder_pid".to_string(), OutValue::Number(42))],
-    };
-    for (remade, lines) in [
-        (
-            vec![PathBuf::from("/w/try-2"), PathBuf::from("/w/try-1")],
-            vec![
-                "re-made the orphan attempt folder /w/try-2".to_string(),
-                "re-made the orphan attempt folder /w/try-1".to_string(),
-                "folders lock held".to_string(),
-            ],
-        ),
-        (Vec::new(), busy.lines.clone()),
+fn a_remake_stopped_partway_names_what_it_remade_before_its_refusal() {
+    let busy = FolderError::Lock(LockError::Held {
+        path: PathBuf::from("/r/.git/wuji/locks/folders.lock"),
+        holder: LockRecord { pid: 42, host: "build-7".to_string(), key: "sweep".to_string(), since: 1_763_100_000 },
+        removed_guards: Vec::new(),
+    });
+    let gone = FolderError::RemovedMeanwhile { folder: PathBuf::from("/w/try-3") };
+    let two = vec![PathBuf::from("/w/try-2"), PathBuf::from("/w/try-1")];
+    let named = ["re-made the orphan attempt folder /w/try-2", "re-made the orphan attempt folder /w/try-1"];
+    for (error, remade, exit, first) in [
+        (&busy, two.clone(), ExitCode::Busy, named.to_vec()),
+        (&gone, two, ExitCode::Refused, named.to_vec()),
+        (&busy, Vec::new(), ExitCode::Busy, Vec::new()),
     ] {
-        assert_eq!(with_remade_lines(busy.clone(), &remade), Report { lines, ..busy.clone() }, "{remade:?}");
+        let refusal = folder_error_report("keep", error);
+        let reported = with_remade_lines(refusal.clone(), &remade);
+        let lines: Vec<String> = first.iter().map(ToString::to_string).chain(refusal.lines.clone()).collect();
+        assert_eq!(reported.exit, exit, "{error:?}");
+        assert_eq!(reported, Report { lines, ..refusal }, "{error:?} {remade:?}");
     }
 }

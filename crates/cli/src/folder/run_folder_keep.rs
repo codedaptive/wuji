@@ -22,7 +22,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use folders::plan::{attempt_branch, request_branch};
-use folders::{keep_set_aside, remake_orphans, FolderError, SetAside};
+use folders::{keep_set_aside, remake_orphans, FolderError, RemakeStopped, SetAside};
 use gitio::{Git, GitError};
 use oplog::{KillPidProbe, LockName};
 use snapshot::{folder_saved_state, snapshot_folder, SnapshotTarget};
@@ -97,7 +97,8 @@ fn keep_under_lock(
     if !state.saved || !state.refused.is_empty() {
         return Err(request_unsaved(&folder.toplevel));
     }
-    let remade = remake_orphans(git, zone, request, actor, &KillPidProbe, folders_wait).map_err(refused)?;
+    let remade = remake_orphans(git, zone, request, actor, &KillPidProbe, folders_wait)
+        .map_err(|stopped: RemakeStopped| with_remade_lines(refused(stopped.error), &stopped.remade))?;
     let saved = attempts_saved(git, zone, request, &settings, actor)
         .map_err(|report| with_remade_lines(report, &remade))?;
     let (old, new, set_aside) =

@@ -15,7 +15,7 @@
 
 use std::path::Path;
 
-use folders::{drop_attempts_set_aside, remake_orphans, FolderError};
+use folders::{drop_attempts_set_aside, remake_orphans, FolderError, RemakeStopped};
 use gitio::Git;
 use oplog::{KillPidProbe, LockName};
 
@@ -50,7 +50,8 @@ pub fn run_folder_drop(context: &ShellContext, config: &Config, cwd: &Path) -> R
     let lock = LockName::Join(zone.clone());
     set_aside_locked(&git, &folder.common, &lock, &key, VERB, true, || {
         let refused = |error: FolderError| folder_error_report("drop", &error);
-        let remade = remake_orphans(&git, zone, request, actor, &KillPidProbe, context.folders_wait).map_err(refused)?;
+        let remade = remake_orphans(&git, zone, request, actor, &KillPidProbe, context.folders_wait)
+            .map_err(|stopped: RemakeStopped| with_remade_lines(refused(stopped.error), &stopped.remade))?;
         let saved = attempts_saved(&git, zone, request, &settings, actor)
             .map_err(|report| with_remade_lines(report, &remade))?;
         let wait = context.folders_wait;
