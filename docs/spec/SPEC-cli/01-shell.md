@@ -176,9 +176,10 @@
   `ccwuji log` and `ccwuji stats` are also excepted: they only read and record no op, so they take no actor of their
   own (log takes `--actor` as a filter; WO-cli-5). The rename's refs op, run before every verb that reads the
   store, records the actor `ccwuji` whatever the verb (SPEC-oplog, "The rename's move", step 3).
-- Every verb that moves a ref: take the lock it needs (`join-<zone>`, `land` or `folders`) through oplog with_lock,
-  run recover, then act. A held lock: exit 4, naming the holder and since when (after the wait for
-  `join-<zone>` and `folders`, SPEC-oplog WO-oplog-3). After-publish handles a join timeout per zone (06).
+- Every verb that moves a ref: take the lock it needs (`join-<zone>`, `land`, `folders` or a folder's
+  `folder-<id>`, SPEC-folders "Two locks") through oplog with_lock, run recover, then act. A held lock: exit 4,
+  naming the holder and since when (after the wait for `join-<zone>`, `folders` and `folder-<id>`, SPEC-oplog
+  WO-oplog-3). After-publish handles a join timeout per zone (06).
   A command waiting for a join lock names that lock and its holder once on stderr, including with `--json`. The log's own lock `oplog` (ADR 0055), which every verb that writes the log takes last,
   is the same: held past its short wait, exit 4 in every verb, naming the holder and since when.
   When a later op of a verb that runs several (join, save, land) meets a held lock, the

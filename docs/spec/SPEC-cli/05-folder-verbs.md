@@ -82,7 +82,8 @@
 
 Read each `--with` in order. A zone names its current tip. A named request uses the tip of
 `refs/heads/req/<zone>/<request>` even if the partner zone advanced past that commit. A missing request
-branch falls back to the zone tip and the report names it in `as_zone` with reason `joined or gone`.
+branch falls back to the zone tip, and the answer names it with the line `partner <zone>/<request> read as zone
+<zone>'s tip: <why>`, JSON `as_zone` [{zone, request, why}], reason `joined or gone` (ADR 0047).
 
 A pin accepts a full or unambiguous abbreviated hexadecimal commit id (at least four digits). Resolve it once.
 The commit must be reachable from `refs/heads/zone/<zone>` or a branch under `refs/heads/req/<zone>/`.

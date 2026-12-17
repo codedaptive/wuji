@@ -98,15 +98,18 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
         as sweep does.
       - folders' set-aside and teardown functions take the folder's lock under it, with the caller's wait.
     - A folder move (move_folder_with_receipts) takes only the folder's lock, inside folders, under the lock its
-      caller holds (`join-<zone>` or `land`). It writes no record, so it needs no `folders`.
+      caller holds (`join-<zone>` or `land`). It writes no record, so it needs no `folders`. When the run already
+      holds that folder's lock (a set-aside run that also moves the folder), the move runs under it and does not
+      take it again.
     - set_zone_paths reads the folder's unsaved state under `folders`, before it writes the record, so a refusal
       writes nothing. The read writes nothing itself.
     - **A run that holds more than one folder's lock at once** (keep, drop's attempts, sweep, uninit) holds
       `folders` from before it takes the first until it releases the last. It takes them in the order it lists the
       folders. So only one such run holds folder locks at a time, and no two of them can wait for each other.
       A run that releases each folder's lock before it takes the next (remake_orphans) needs no order.
-    - A run holding a folder's lock waits for no other lock, so no two runs wait for each other. No run takes a
-      folder's lock it already holds.
+    - A run holding a folder's lock waits for no lock but another folder's. Only a run that holds `folders`
+      throughout, as above, does that. So no two runs wait for each other. No run takes a folder's lock it already
+      holds.
   - **The checkout reads the record under the folder's lock**, and sets the cone the record gives as it stands
     then. So a need that wrote the record in between is in the cone, and narrow's cone is the record's.
     - When the record is gone (the folder was removed between the two steps), the checkout touches nothing and
@@ -170,6 +173,10 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
     (need_path), and any it refuses, `.` included, is that refusal, naming the path, with nothing written. A path
     given twice counts once. folders does not check that a path is at the folder's commit: cli does, before any
     lock.
+  - `check_need_paths(paths) -> NeedPathsChecked { clean, refused }`: the same cleaning, pure, with nothing
+    written, so cli can name every refused path at once before any lock. `clean` holds the cleaned paths, each
+    once, in the order first given. `refused` holds each refused path as given, once, with need_path's reason
+    (PlanError), in the order given. An empty list gives both empty.
   - Then, under `folders`, the record is read once, and written once with every path not already needed added,
     only when there is one. Each path gets its needs.jsonl line, as "Every widening is recorded" below says, the
     repeat's mending included. `folders` is then released.
