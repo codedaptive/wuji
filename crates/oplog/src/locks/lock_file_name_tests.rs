@@ -1,5 +1,4 @@
 // codechi:test zit
-//! Lock file names, and the zone names refused.
 
 use super::{lock_file_name, LockError, LockName};
 
@@ -20,6 +19,29 @@ fn folders_is_folders_lock() {
         lock_file_name(&LockName::Join("folders".to_string())).unwrap(),
         "join-folders.lock"
     );
+}
+
+#[test]
+fn folder_is_folder_id_lock() {
+    let mut failures = Vec::new();
+    for (id, expected) in [
+        ("wo-1", "folder-wo-1.lock"),
+        (".x", "folder-.x.lock"),
+        ("a".repeat(243).as_str(), format!("folder-{}.lock", "a".repeat(243)).as_str()),
+        ("é", "folder-é.lock"),
+    ] {
+        let result = lock_file_name(&LockName::Folder(id.to_string()));
+        if !matches!(&result, Ok(got) if got == expected) {
+            failures.push(format!("folder {id:?}: expected {expected:?}, got {result:?}"));
+        }
+    }
+    for id in ["", "a".repeat(244).as_str(), "a/b", "a\\b", "a\0b", "a\nb", "a\tb", ".", ".."] {
+        let result = lock_file_name(&LockName::Folder(id.to_string()));
+        if !matches!(&result, Err(LockError::BadName(got)) if got == id) {
+            failures.push(format!("folder {id:?}: expected BadName, got {result:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 #[test]
