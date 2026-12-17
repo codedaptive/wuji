@@ -71,8 +71,8 @@ Where Wuji does something different on Windows, the spec of each verb says so to
 6. **A lock's holder** (SPEC-oplog WO-oplog-3): Windows has no `kill`, so whether the holder's pid is alive is asked
    with `tasklist`, reading the PID field of its CSV rows, and the host's name with `hostname`, each run as
    `%SystemRoot%\System32\<name>.exe` by that absolute path, never found on PATH (ADR 0088). A dead holder on this
-   host is taken over, as on Unix, and a probe that cannot run answers alive. On Unix both are asked of the system
-   through libc, with no program run.
+   host is taken over, as on Unix, and a probe that cannot run answers alive. Unix uses libc and, on Linux, procfs.
+   No program runs for either Unix probe.
 7. **The op log's folder** (SPEC-oplog WO-oplog-1): each append syncs the log file only. std's open of a folder is
    refused on Windows (Access denied), and NTFS journals a folder's entries itself.
 8. **Free disk** (SPEC-folders WO-folders-1): asked of the system with GetDiskFreeSpaceExW, the bytes free to the

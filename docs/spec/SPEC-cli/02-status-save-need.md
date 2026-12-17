@@ -104,6 +104,15 @@ kept.
 
 Hooks: the save commit is made through gitio commit_with_hooks (SPEC-gitio "Commit hooks"), which runs pre-commit and commit-msg first; a refusal is exit 3, no commit, no branch move, no save op, the index as it was; the safety snapshot taken before it stands, the hook's output shown (01 "Output"). Test: one refusing pre-commit, one refusing commit-msg.
 
+- **A commit git refuses for want of an identity** (ADR 0108). gitio's `GitError::is_identity_unknown` reads git's
+  words for it. Such a save (and join's save, which saves by save's rule) is exit 3, outcome `refused`, nothing
+  committed, the branch unmoved and the work kept in the safety snapshot.
+  - Its lines are init's lines for each missing item (01, "Who commits"). The missing items are read the way init
+    reads them, after the refusal.
+  - next: `set them, then ccwuji save "<sentence>" again` (join's: `then ccwuji join again`).
+  - Test (ZIT): a request folder whose repository loses its identity after init, so save is refused, naming the
+    fixes, with nothing committed.
+
 ## ccwuji need <path>... (ADR 0099)
 - One or more paths; none is usage (exit 2), the reason `need takes one or more paths`, the usage line `ccwuji need
   <path>... [--key <key>] [--json]`. A path given twice, after cleaning, counts once, where first given: one line

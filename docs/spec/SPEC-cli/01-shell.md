@@ -27,8 +27,10 @@
 - `<git-common-dir>/wuji/config.json`, read with oplog's JSON reader, written by `ccwuji init`:
   {origin_branch, integration_branch, remote, zones: {<zone>: {paths: [...]}}, root_files: [...],
    build_dirs: [...], cap_bytes, floor_bytes, formatter: {command: [...], timeout_seconds} | null,
-   evidence: {land: [...], publish: [...]}, save_refuse: [<pattern>...], receipts: [<pattern>...]} (evidence and
+   evidence: {land: [...], publish: [...]}, save_refuse: [<pattern>...], receipts: [<pattern>...], merge: {union_tables: {<file>: <table>}}, join_wait_seconds} (evidence and
    save_refuse: ADR 0031; receipts: ADR 0057).
+- `join_wait_seconds` is optional. A nonnegative integer sets the wait for each zone's join lock in seconds.
+  The default is 600. Zero gives one attempt. `init` preserves the setting, including with `--replace`.
 - `evidence` is the rule of SPEC-land 10. It has no default: without it land and publish refuse. `ccwuji init`
   writes it from repeatable `--require-land <name>` and `--require-publish <name>`, or every list empty from
   `--require-none`. Its optional `hotfix` list (SPEC-land 10 and 11, ADR 0048) comes from repeatable
@@ -65,6 +67,19 @@
   (repeatable, in order) sets it; a repeat of init without it leaves the list as it is. `--receipts-none` empties
   it (refused with `--receipts`, exit 2, naming both, as `--save-refuse-none` is). The key is written only when
   set, and an absent key reads as unset.
+- `merge.union_tables` maps exact repository-relative paths to top-level TOML array names. For example, add
+  `"merge":{"union_tables":{"jin.toml":"check"}}` to the JSON config. Init preserves the map, including on
+  `--replace`. An optional file beside it, `<git-common-dir>/wuji/config.toml`, accepts the same rules.
+
+  ```toml
+  [merge]
+  union_tables = { "jin.toml" = "check" }
+  ```
+
+  The two maps may name different files. A duplicate path, an empty table name or an invalid relative path
+  is a configuration error. With neither map, Git's file merge stands. Receipt patterns take precedence.
+  The rules apply to conflicts in every tree merge, including partner cuts and refreshes, join and resolve
+  replays, after-publish moves, squashes, would-merge and landing. See SPEC-gitio for order and refusals.
 - `moot` (ADR 0087) turns the MOOT-aware mode on for this repository ("The MOOT-aware mode", below). `--moot` writes
   `moot: true` and `--moot-off` writes `moot: false`; given together they are refused, exit 2, naming both; a repeat
   of init with neither leaves the key as it is. The key is written only when set, and an absent key reads as false.
@@ -74,6 +89,28 @@
 - `ccwuji init --origin <branch> --integration <branch> --remote <name> ...`: writes it; repeat with the same
   values changes nothing; different values are refused unless `--replace`. Missing config: every other verb
   refuses with next step `ccwuji init`.
+- **Who commits** (ADR 0108). Wuji commits as git would, with the identity these four give:
+  - the author: `GIT_AUTHOR_NAME` and `GIT_AUTHOR_EMAIL`, each read first from the environment and then from git
+    config's `user.name` and `user.email`;
+  - the committer: `GIT_COMMITTER_NAME` and `GIT_COMMITTER_EMAIL`, read the same way.
+
+  A value that is unset or empty counts as missing. Only those four variables reach git (SPEC-gitio, "Who
+  commits"). Dates, and every other `GIT_*` variable, do not.
+- **init checks the identity before anything is written**, on every call, a repeat included.
+  - **How.** The environment is read by cli. `user.name` and `user.email` are read through gitio's
+    `config_setting` in the repository, so a repository's own value counts over a global one, as git's does.
+  - **When any of the four is missing,** init refuses: exit 3, outcome `refused`, nothing written.
+    - One line per missing item: `no author name: set GIT_AUTHOR_NAME, or git config --global user.name "<name>"`.
+      The other three are worded the same, with GIT_AUTHOR_EMAIL and user.email, GIT_COMMITTER_NAME and user.name,
+      GIT_COMMITTER_EMAIL and user.email.
+    - next: `set them, then ccwuji init again`.
+    - JSON `identity_missing`: the missing variables' names, in that order.
+  - **A git failure reading the config** is exit 5, as any git failure is.
+  - **Until the pass-through ships**, the four variables do not count. They count once gitio's pin is a ccvcslib
+    that passes them to git (SPEC-gitio, "Who commits"). Until then init checks `user.name` and `user.email` alone,
+    and its lines name only `git config --global`. So init never accepts an identity a save would then lose.
+  - ZUT: the decision over the four values and the config's two, each missing in turn, and an empty value.
+  - ZIT: a throwaway repository whose config sets neither, run with the four unset, refused with nothing written.
 - init reads core.hooksPath's scope as `ccwuji guard install` does (SPEC-land 06, ADR 0094). When install would
   refuse it as Shared, init still writes the config and exits 0, but adds one line before its next:
   `core.hooksPath is set in the <scope> git config (<origin>), shared with other repositories: ccwuji guard
@@ -140,8 +177,9 @@
   own (log takes `--actor` as a filter; WO-cli-5). The rename's refs op, run before every verb that reads the
   store, records the actor `ccwuji` whatever the verb (SPEC-oplog, "The rename's move", step 3).
 - Every verb that moves a ref: take the lock it needs (`join-<zone>`, `land` or `folders`) through oplog with_lock,
-  run recover, then act. A held lock: exit 4, naming the holder and since when (`folders` only after its wait,
-  SPEC-oplog WO-oplog-3). The log's own lock `oplog` (ADR 0055), which every verb that writes the log takes last,
+  run recover, then act. A held lock: exit 4, naming the holder and since when (after the wait for
+  `join-<zone>` and `folders`, SPEC-oplog WO-oplog-3). After-publish handles a join timeout per zone (06).
+  A command waiting for a join lock names that lock and its holder once on stderr, including with `--json`. The log's own lock `oplog` (ADR 0055), which every verb that writes the log takes last,
   is the same: held past its short wait, exit 4 in every verb, naming the holder and since when.
   When a later op of a verb that runs several (join, save, land) meets a held lock, the
   verb first reports what its earlier ops already moved, as its other late refusals do; "nothing moved" is said

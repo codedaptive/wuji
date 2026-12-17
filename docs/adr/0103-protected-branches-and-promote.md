@@ -39,3 +39,10 @@
   `pushed`, `from` being the remote's old value, so `Moved` always has `from` unequal to `to`. SPEC-land 10's opening
   says evidence guards the origin branch alone; SPEC-oplog's protected list and 06's install heading name the
   protected branches.
+- **Settled while land and cli built it** (Orc #15273, Coord-cli #15276, Kong #15288; SPEC-land 14, SPEC-cli 01 and
+  06). promote takes an `actor`, the ops' actor, as restore_backup takes it. A push the remote refuses for a reason
+  other than its lease is PushRefused, exit 3, in publish's words for why, with the branch not moved here: the
+  remote's to clear, as publish's is. Step 2's apply answering Failed or Repeated is OpFailed, exit 5, as join's
+  OpFailed is, and a repeat reads the values again. In the op log's protected list a guard-listed branch's `by` is
+  `Wuji guard.json protected`, beside the origin's `Wuji config origin_branch`; promote is given guard.json's names
+  alone, so the origin and integration branches are NotProtected.

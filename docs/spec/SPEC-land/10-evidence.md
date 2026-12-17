@@ -87,7 +87,9 @@ branches beyond it (14, ADR 0103) carry no evidence rule: promote checks none.
   opened. A repeat that finds its push intent open and the push
   landed finishes step 2 without re-checking: the evidence was checked before that push.
 - The push (04 step 1) carries the evidence refs of the batch tip and of each member squash with the branch, in one
-  atomic push, so the remote holds the same binding.
+  atomic push, so the remote holds the same binding. A hotfix into a guarded origin on this machine is the
+  exception (11, ADR 0106): its records reach the origin as incoming refs, and the origin's own `evidence-fetched`
+  ops create them there, since the origin's guard lets only its own op create a record.
 - The guard (06) refuses a move of the origin branch, local or pushed to `remote`, to a commit that is not an
   ancestor of its old value unless the `publish` rule holds for that commit; and it refuses any move of a ref under
   `refs/wuji/evidence/` except its creation by Wuji's own op (WUJI_OP, as for the branches).

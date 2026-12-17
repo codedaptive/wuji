@@ -54,11 +54,82 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   writes its line; narrow there answers `changed` false; set_zone_paths given `.` turns a sparse zone folder whole
   and keeps a local edit; a zone folder made with an empty list holds the top-level files only.
 - `make_request_folder(zone, request, paths)`: branch `req/<zone>/<request>` at the zone's newest commit, created
-  through oplog apply (old = absent); sparse to `paths`. One folder at a time per store (lock `folders`).
+  through oplog apply (old = absent); sparse to `paths`. The store steps run one at a time per store (lock
+  `folders`). The fill runs after them, under the folder's own lock ("Two locks", below).
 - **The folders wait** (ADR 0057; SPEC-oplog WO-oplog-3). Each entry point that takes `folders` has a bounded
   form beside it, taking the caller's wait and passing it to oplog's waiting form; the plain form calls it with
   the default, 120 seconds. Signatures and FolderSetup are otherwise unchanged, so callers move when they choose.
   Once no caller uses a plain form, it goes as dead code. Tests that meet a held lock pass a wait of 0.
+- **Two locks: the store's and the folder's** (ADR 0109).
+  - **`folders`**, one per store, covers only what every folder of the store shares:
+    - the branch op;
+    - the worktree entry: `worktree add --no-checkout`, git's lock on the entry, and attaching its HEAD to the
+      branch (attach_head);
+    - the folder's record;
+    - needs.jsonl's lines.
+
+    It is released before any checkout. So no run waits behind another folder's fill.
+  - **`folder-<id>`**, one per folder, covers the folder's checkout: make's fill (sparse_set and checkout, or
+    sparse_off), a refill (make's repeat, remake_orphans), need's sparse_add, set_zone_paths's cone set, widen,
+    narrow, and a folder move (move_folder_with_receipts).
+    - `<id>` is the name of the folder's admin folder under `<git-common-dir>/worktrees/`, when that name meets
+      SPEC-oplog's folder-id rule ("What a name may hold").
+      - git names the admin folder after the folder's last path part and adds a number when that name is taken. So
+        a long or non-ASCII request name can give a name outside the rule. Such a folder's id is `x-` and 32
+        lowercase hex digits: FNV-1a 128 over the admin name's UTF-8 bytes, offset basis
+        `0x6c62272e07bb014262b821756295c58d`, prime `0x0000000001000000000000000000013b`.
+      - The digest is pure, needs no crate, and never changes, so every ccwuji build names one folder's lock alike.
+        Every folder can take its lock, whatever its request's name.
+      - An admin name that is not UTF-8 is NotAFolder: Wuji names every folder from text, so such a worktree is
+        not one of Wuji's.
+      - ZUT: an admin name that meets the rule is its own id; a 101-byte one and a non-ASCII one are each `x-` and
+        their digest; the digest of a fixed name matches a fixed answer.
+    - Two runs on one folder never write its sparse list or its files at once.
+    - Runs on different folders never wait for each other's checkout.
+  - **The order.**
+    - `folders` and a folder's lock come after every other lock a run holds (`land`, `join-<zone>`), and before
+      `oplog` (SPEC-oplog WO-oplog-3), as uninit takes them. A run that takes both takes `folders` first.
+    - make, need, set_zone_paths and remake_orphans take `folders` for their store steps inside folders, and
+      release it before they take the folder's lock.
+    - A run that sets a folder aside or removes it (remove, `--drop`, keep, drop, sweep, uninit) takes that folder's
+      lock while it holds `folders`, before it touches the folder. So no folder is set aside in the middle of its
+      checkout.
+      - cli takes `folders` for these verbs, inside `join-<zone>` where the verb holds it, with the folders wait,
+        as sweep does.
+      - folders' set-aside and teardown functions take the folder's lock under it, with the caller's wait.
+    - A folder move (move_folder_with_receipts) takes only the folder's lock, inside folders, under the lock its
+      caller holds (`join-<zone>` or `land`). It writes no record, so it needs no `folders`.
+    - set_zone_paths reads the folder's unsaved state under `folders`, before it writes the record, so a refusal
+      writes nothing. The read writes nothing itself.
+    - **A run that holds more than one folder's lock at once** (keep, drop's attempts, sweep, uninit) holds
+      `folders` from before it takes the first until it releases the last. It takes them in the order it lists the
+      folders. So only one such run holds folder locks at a time, and no two of them can wait for each other.
+      A run that releases each folder's lock before it takes the next (remake_orphans) needs no order.
+    - A run holding a folder's lock waits for no other lock, so no two runs wait for each other. No run takes a
+      folder's lock it already holds.
+  - **The checkout reads the record under the folder's lock**, and sets the cone the record gives as it stands
+    then. So a need that wrote the record in between is in the cone, and narrow's cone is the record's.
+    - When the record is gone (the folder was removed between the two steps), the checkout touches nothing and
+      answers `FolderError::RemovedMeanwhile {folder}`. cli reports it as exit 3, naming the folder, nothing
+      changed.
+  - **The wait.** A folder's lock is waited for as `folders` is: the caller's bound (the folders wait, above) and
+    the fair queue (SPEC-oplog WO-oplog-3). Held past the bound, the answer is exit 4, naming the holder and since
+    when.
+  - **A kill between the two steps** leaves the branch, the worktree entry, the record and the lines standing, and
+    the checkout not run or half run. The repeat finishes it:
+    - make's repeat refills, as "Repeat-safe" below says;
+    - need's repeat adds nothing to the record and runs sparse_add over every needed path;
+    - set_zone_paths's repeat with the same paths writes no record, and its second step still sets the cone from
+      the record, since that step runs even when the record already held those paths;
+    - widen and narrow are repeated as they are.
+  - **Tests** (ZIT, folders zone):
+    - With folder A's lock held by the test, a make of A writes its record and branch, then waits. A make of
+      folder B finishes meanwhile. Releasing A's lock lets A's fill finish.
+    - With A's lock held, `folders` is free: a need on B finishes.
+    - A remove of A waits for A's lock, holding `folders`, and then removes it.
+    - A checkout whose record was removed between the steps answers RemovedMeanwhile and writes nothing.
+    - With A's lock held, a set_zone_paths of A writes its record and then waits; a move of A waits, and
+      `folders` stays free meanwhile.
 - Every folder gets its record: kind, zone, request, base commit, work-order paths, needed paths, parent, the
   volume it was made on (WO-folders-8), and for a request on its partners' merge an optional last key `partners`
   (WO-folders-7). Every folder is also locked in git as it is made, so git never prunes it on absence alone
@@ -99,12 +170,14 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
     (need_path), and any it refuses, `.` included, is that refusal, naming the path, with nothing written. A path
     given twice counts once. folders does not check that a path is at the folder's commit: cli does, before any
     lock.
-  - Then, under one `folders` lock: the record is read once, and written once with every path not already needed
-    added, only when there is one. Each path gets its needs.jsonl line as "Every widening is recorded" below says,
-    the repeat's mending included. Then one sparse_add of the cone every given path gives, the already needed
-    included, so git writes the sparse-checkout file once, and a repeat that adds nothing still finishes a kill
-    between the record write and sparse_add. It is skipped when the folder is whole or that cone is empty. The
-    order stays record, lines, sparse_add.
+  - Then, under `folders`, the record is read once, and written once with every path not already needed added,
+    only when there is one. Each path gets its needs.jsonl line, as "Every widening is recorded" below says, the
+    repeat's mending included. `folders` is then released.
+  - Under the folder's lock (WO-folders-1, "Two locks", ADR 0109), the record is read again, and one sparse_add
+    sets the cone every needed path gives. git writes the sparse-checkout file once, and a repeat that adds nothing
+    still finishes a kill between the record write and sparse_add.
+    - It is skipped when the folder is whole or that cone is empty.
+    - The order stays record, lines, sparse_add.
   - `Needed { record, added }`: the record as it now is, and `added` the cleaned paths this call put in the
     `needed` list, in the order given. A path given and not in `added` was already needed.
   - The one-path form goes: cli is its only caller and passes a list.
@@ -156,7 +229,9 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   There is no form without receipts (ADR 0089): a caller with none passes a matcher that matches nothing. An
   untracked file in the way whose path the matcher matches is
   overwritten by `new`'s version (SPEC-gitio "An untracked receipt in the way is overwritten"), so a request
-  folder whose paths leave out the receipts' folder still moves when its tool wrote a receipt there. A fill moves
+  folder whose paths leave out the receipts' folder still moves when its tool wrote a receipt there. One the
+  matcher matches that `old` tracks, `new` drops and the index lacks is deleted, so the path ends absent as `new`
+  says (a removal candidate, same section, ADR 0104). A fill moves
   from `base` to `base` and passes one that matches nothing.
 - **The files move inside the op.** With the branch at `old`, the folder-move op is applied by
   oplog's public step form (apply_protected_with_step, no protected refs, no values) with the files-and-index move
@@ -165,7 +240,8 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   nothing moved; that failed op is the only change from before, where nothing was logged. A kill during or after
   the step leaves the intent open, recover closes it not-moved, and the verb's repeat runs the step again: a
   folder already at `new` moves from `old` as a no-op, then the op moves the branch. The already-at-`new` case
-  takes no op and no lock, as before. No new oplog entry point is needed.
+  takes no op and no `oplog`, as before. Like every move, it takes the folder's lock (WO-folders-1, "Two locks",
+  ADR 0109), since it writes the folder's files. No new oplog entry point is needed.
 - `index_tree: Option<&Oid>`, a seventh argument, for the move after a resolve, where the resolved files
   differ from an index still at the old tip and git refuses. Some(t): after the checks above, the plain move (old, new)
   first; only when git refuses it, gitio set_index(folder, t), then the move (t, new), each by
@@ -333,7 +409,8 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   (below). So only an attempt folder can be unsaved, and AttemptsUnsaved names each by its path. The next step
   is the caller's (SPEC-cli 05 keep and drop).
 - An orphan attempt folder (its try branch gone; HEAD unborn, so git refuses a no-force remove):
-  `remake_orphans(request)`, under the same lock and recover: for each orphan of the request, with T its trysnap
+  `remake_orphans(request)`, under the caller's `join-<zone>` and recover, taking `folders` for each branch op and
+  then that folder's lock for its index ("Two locks", ADR 0109): for each orphan of the request, with T its trysnap
   commit and P T's first parent, R = commit_tree(T's tree, [P]), message `<request>: attempt <k> re-made from its
   snapshot`, carrying P's Wuji-Change-Id, Wuji-Request and Wuji-Zone when P names this request and zone,
   else no trailers; set_index to that tree; one op re-makes the try branch at R; files untouched. Answers
@@ -517,7 +594,8 @@ torn down are separate questions. Only the second removes anything, and only on 
   - Which files move, and when, is the cli's (SPEC-cli 05 `folder refresh --with`). The key is written before the
     files move onto the merge, and removed after they move back.
 - **`widen(git, folder, paths, pids)`**: sparse_add of each path as WO-folders-1's cone rule gives it, in a request
-  or a zone folder, under the `folders` lock as need takes it; an attempt folder is refused.
+  or a zone folder, under the folder's lock (WO-folders-1, "Two locks", ADR 0109), with no `folders`, since widen
+  writes no record; an attempt folder is refused.
   - Nothing is recorded: no `needed` entry and no needs.jsonl line. So `ccwuji stats` and status's gaps never count
     it, and save still refuses an edit to a widened path outside the request's paths. Need is an agent's widening
     and is counted; widen is the harness's, for one run.
@@ -526,7 +604,7 @@ torn down are separate questions. Only the second removes anything, and only on 
   - Already in the cone: every path's cone-rule form is in the folder's sparse list (gitio sparse_list) or under a
     folder in it. Then nothing is run and the answer's `changed` is false.
 - **`narrow(git, folder, paths, pids)`**: sparse_set, through the cone rule, to what the folder's record asks, under
-  the same lock; an attempt folder is refused.
+  the folder's lock, reading the record under it (ADR 0109); an attempt folder is refused.
   - For a request folder that is its work-order and needed paths. For a zone folder it is the `paths` the caller
     gives: the zone's paths as `ccwuji folder zone` computes them, with each partner zone's paths while the record
     has a `merge`.

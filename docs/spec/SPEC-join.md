@@ -54,9 +54,9 @@ stops after a rebase.
   onto the zone side Z (WO-join-9), and land's merges (SPEC-land 01, 03, 05, 12). A conflicted path a pattern matches takes the onto side's entry, or none where onto has none,
   before remembered resolutions are applied; a rename/rename names the source path and both targets, and each is
   settled so. The onto side is the zone tip in a join, origin in a squash and after-publish, the integration tip
-  in a landing: where the work goes. Where one run chains merges, each settles to its own ours side (ADR 0064): a
-  replayed commit to the running tip it is merged onto, and each partner merge to the merge so far, starting at
-  the zone tip. So a receipt change that merged clean earlier in the same run is kept, as every clean path is.
+  in a landing: where the work goes. In a replay chain each commit settles to the running tip (ADR 0064).
+  Partner merges always take conflicted receipts from the original requesting zone tip, including when
+  a preceding partner changed the same path cleanly.
   A merge whose conflicts all settle is clean; one with others left is Conflicted with those only.
   Each answer lists the settled paths (JSON `settled`, one line `settled <n> receipt paths to <onto>`). Paths that
   merge clean are not touched. No pattern, nothing settles: every merge is as before.
@@ -236,8 +236,8 @@ stops after a rebase.
   each partner tip in turn (merge_tree with `--attr-source`, rules by path as in replay), then commit_tree with
   parents the zone tip and the partners as given. Partners already in the zone are dropped; with none left the base
   is the zone tip. Deterministic: the zone tip's author is M's author and committer, with its date, so a repeat
-  makes the same M. Each merge's conflicted receipt paths settle to the side merged so far, the zone tip with the
-  partners merged before it (WO-join-1 "Receipts"); a merge with other paths left is Conflicted with those only,
+  makes the same M. Each merge's conflicted receipts come from the requesting zone tip (WO-join-1 "Receipts").
+  Gitio applies configured table unions before returning unresolved paths. A merge with paths left is Conflicted,
   naming the partner zone and files, and makes nothing. Used by the cut (`ccwuji folder request --with`) and
   `folder refresh --with`, which pass the config's receipts (SPEC-cli 05), and by join_on_base's moved case. Its
   plain form is gone (as built), as the plain joins below are; this spec still calls the merge
@@ -263,7 +263,7 @@ stops after a rebase.
   make_partner_merge merges the sides it is given, as before, and keeps each partner's `request` in the base it
   answers. A request partner's side is the tip of `refs/heads/req/<zone>/<request>`, never its snapshot ref, read
   once per call. It is read as its zone's tip (`refs/heads/zone/<zone>`) instead, with why, when:
-  - `joined or gone`: the branch does not exist, or the zone already holds its tip;
+  - `joined or gone`: the branch does not exist, or during join the zone already holds its tip;
   - `holds this request's own work`: among the commits the side holds and this zone's tip does not, one carries
     this request's Wuji-Request and Wuji-Zone trailers. Merged in, those commits would sit under the request, and
     the replay of its own commits would drop them as already present, so they would never reach the zone.
@@ -273,8 +273,9 @@ stops after a rebase.
     rule above cannot miss own work. The partner's other unjoined work waits until that commit is mended. Like the
     rule above, it applies only to a join, never to the cut.
 
-  The cut reads sides by this rule; a new request has no commits of its own, so only `joined or gone` can apply
-  there. join_on_base reads every partner's side by it, where it read `refs/heads/zone/<partner>` alone; a zone
+  At a cut, an existing named branch always supplies its tip. Only a missing branch falls back to the zone.
+  A cut with `<zone>@<commit>` takes the resolved commit after the reachability check in SPEC-cli 05.
+  join_on_base reads every partner's side by the join rules above. A zone
   partner's side is its zone's tip, as before. A side that is not the tip recorded for that partner is a moved
   partner. A missing partner zone ref is still JoinRunError::ZoneMissing. Each request partner read as its zone's tip
   is answered beside the answer, as `as_zone` [{zone, request, why}], so the cli can say so. The paused state and the

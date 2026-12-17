@@ -1,12 +1,19 @@
 # SPEC gitio
 
 Wuji runs git as a program and links no git library. gitio is the only
-crate through which Wuji reaches git, and it reaches git only through ccvcslib (below). Depends on ccvcslib and std
-(a crate for temp dirs is allowed in dev-dependencies only).
+crate through which Wuji reaches git, and it reaches git only through ccvcslib (below). Depends on ccvcslib,
+wuji-types, wuji-api and std (a crate for temp dirs is allowed in dev-dependencies only).
+
+- **gitio implements the git traits** (SPEC-api, ADR 0107). `Git` implements every wuji-api git trait, and its
+  contract suites run on it (SPEC-api, "Contract suites").
+  - Its plain types (Oid, GitError, the answers and requests below) live in wuji-types. gitio re-exports them, so a
+    caller's `gitio::` path still works.
+  - Its inherent methods and the `pub repo` field stay until wave 5 (SPEC-api). So wave 1 changes no caller.
+  - `push` and `range_diff` are deleted: nothing calls them. `system_version` stays private.
 
 ## Step 2: gitio asks ccvcslib (ADR 0003)
 - **The pin.** The workspace depends on `ccvcslib = { git = "https://github.com/codedaptive/ccvcslib", tag =
-  "v0.7.3" }`. Only gitio uses it. ccvcslib's `docs/spec/SPEC-wuji-questions.md` at that tag is the contract for
+  "v1.0.6" }`. Only gitio uses it. ccvcslib's `docs/spec/SPEC-wuji-questions.md` at that tag is the contract for
   each question below; this spec does not repeat it. v0.6.0 is the first tag whose atomic push (q69a) carries the
   operation label and whose `files_as_tree` (q57) takes a partial copy's files ("An atomic push" and
   "`snapshot_tree_excluding`" below, ADR 0036); v0.6.1 reapplies no sparse checkout (q61, q74); v0.6.2 stops a git
@@ -37,6 +44,10 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   - `VcsFailure::os_error`, set when git was found but would not start ("Why git could not be run", below).
   Its Unavailable now means only that no git was found, or that ccvcslib's own stuck or total limit stopped git. A
   git that would not start, a folder git may not enter, and output that could not be read are Failed.
+  v1.0.0 is v0.7.3 renumbered under rule 17, with no code change. v1.0.1 to v1.0.3 count git's output as work and
+  never stop a replay as stuck, and run q57's add with no time limit; v1.0.4 never stops for-each-ref as stuck.
+  v1.0.6 answers q62 Refused, not Failed, for git's `Untracked working tree file ... would be removed by merge`,
+  so a removal candidate can be taken out of the way (below, ADR 0104).
 - **What gitio is now.** gitio keeps Wuji's types (`Oid`, `GitError`, the typed answers) and the operations below,
   with their names and with the Returns of the tables further down. Each operation asks the ccvcslib question
   named in the table and converts the answer. gitio builds no git argument list. It reads two texts of git's
@@ -60,7 +71,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
      top, which q8 `working_copy_root` gives: q57 takes only a top, and the folder may be a subfolder of it); and
      the candidates, the paths where F differs from `old` (q2) that are absent from `old` and from I and whose
      entry in F, its blob id and its kind (q46: a file, an executable file, a link), equals `new`'s.
-  2. No candidate of either kind (this one, or a receipt candidate below): Refused as q62 answered, less the
+  2. No candidate of any kind (this one, or a receipt or removal candidate below): Refused as q62 answered, less the
      paths below, nothing changed.
   3. Otherwise gitio sets the index to I with the candidates laid on it from F (tree_with_paths_answered(I, F,
      candidates), q59; set_index, q61), so those files are tracked as they stand and every other index entry,
@@ -82,7 +93,15 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
       stays in the way, as before);
     - F's entry there differs from `new`'s (an equal one is a take-in candidate above);
     - the predicate matches it.
-  - When q62 refuses and there is any receipt candidate, gitio deletes each such file from the folder before
+  - A removal candidate (ADR 0104) is a path step 1's reading finds that meets all of these:
+    - the folder holds an untracked file or link there: it is absent from I;
+    - `old` holds it and `new` does not, so the move removes it, and git refuses (`would be removed by merge`)
+      rather than delete a file the index does not track;
+    - the predicate matches it.
+    It is a receipt left where its tracked copy was taken out, and it is treated as a receipt candidate in every
+    line below: deleted, then the move asked again, so the path ends absent, as `new` says. Any other path in that
+    shape (one the predicate does not match) stays in the way, Refused as before.
+  - When q62 refuses and there is any receipt or removal candidate, gitio deletes each such file from the folder before
     step 3. Only a file or a link is deleted, a link as a link: a folder at that path is left, and stays in the
     way. Step 3 then runs even with no take-in candidate, with I itself as the index, and so it does when q59
     refuses the take-in: the receipts are still deleted and the move goes on with I as the index. Its q62 writes `new`'s version where the folder's
@@ -228,8 +247,8 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   - `ConfigScope::word(&self) -> &'static str`: `system`, `global`, `local` or `worktree`, the word cli prints for
     a scope (SPEC-cli 06). It lives with the type in gitio, so no caller spells it.
 - **The op label.** An op's ref moves and its pushes carry ccvcslib's operation label (q72) `WUJI_OP=<op id>` on
-  q52 and q69, through gitio's `update_refs_labelled` and `push_labelled` (`update_refs` and `push` are the same
-  with no label). A folder's branch attach (q53) carries no label: the guard checks only the origin and integration
+  q52 and q69, through gitio's `update_refs_labelled` and `push_labelled` (`update_refs` is the same with no
+  label). A folder's branch attach (q53) carries no label: the guard checks only the origin and integration
   branches, never HEAD.
 - **An atomic push** (ADR 0031). `push_labelled`'s request takes `atomic`: true pushes
   every ref in `refs` or none, as `git push --atomic` does, through ccvcslib's atomic push (q69a, which takes
@@ -350,7 +369,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 | commit_info, rev_list, first_parent_list | 39 `commit_details`, 40 `commits_between`, 41 `first_parent_line` |
 | merge_base, is_ancestor | 42 `merge_base`, 43 `is_ancestor` |
 | patch_id | 44 `change_identity` |
-| range_diff, range_diff_ranges | 45 `series_comparison` |
+| range_diff_ranges | 45 `series_comparison` |
 | changed_files | 2 `changed_between` |
 | tree_entry, path_kind | 46 `tree_entry` |
 | status_paths | 36 `working_copy_changes` |
@@ -361,13 +380,13 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 | worktree_add, worktree_fill, worktree_remove | 64 `make_empty_working_copy`, 65 `fill_working_copy`, 67 `remove_working_copy` |
 | index_tree, tree_with_paths_answered | 58 `index_as_tree`, 59 `tree_with_paths` |
 | snapshot_tree_excluding | 57 `files_as_tree` |
-| set_index, folder_move_with_receipts, write_blob_paths | 61 `set_index`, 62 `move_working_copy`, 63 `write_paths_from`, each after 59 `tree_with_paths` with no paths (the peel, above); folder_move_with_receipts, when q62 refuses, also 58 `index_as_tree`, 8 `working_copy_root`, 57 `files_as_tree`, 2 `changed_between` and 46 `tree_entry` (the candidates, and the paths a refusal leaves out); with candidates, 59 and 61, then 62 again, and 61 once more when it refuses (ADR 0067); a receipt candidate's file is deleted by gitio itself, with no question, before that 61 (ADR 0089) |
+| set_index, folder_move_with_receipts, write_blob_paths | 61 `set_index`, 62 `move_working_copy`, 63 `write_paths_from`, each after 59 `tree_with_paths` with no paths (the peel, above); folder_move_with_receipts, when q62 refuses, also 58 `index_as_tree`, 8 `working_copy_root`, 57 `files_as_tree`, 2 `changed_between` and 46 `tree_entry` (the candidates, and the paths a refusal leaves out); with candidates, 59 and 61, then 62 again, and 61 once more when it refuses (ADR 0067); a receipt or removal candidate's file is deleted by gitio itself, with no question, before that 61 (ADR 0089, ADR 0104) |
 | replay, replay_available | 56 `replay_onto`, `can_replay` |
 | trailers, with_trailers | 48 `message_trailers`, 60 `message_with_trailers` |
 | hooks_path | 47 `hooks_folder` (its `folder`) |
 | hooks_path_setting | 92 `config_origin` (v0.7.3, ADR 0086) |
 | ls_remote, remote_push_urls | 49 `remote_refs`, `remote_push_urls` |
-| fetch_ref, push | 68 `fetch_ref`, 69 `push_refs` |
+| fetch_ref, push_labelled | 68 `fetch_ref`, 69 `push_refs` |
 | disk_usage_only, output_chars | 50 `bytes_only_reached_by`, 51 `listing_size` |
 | maintenance | 70 `pack_store` |
 | version | 71 `system_version` |
@@ -458,11 +477,20 @@ Their git commands and runner rules now say how ccvcslib answers, and gitio no l
 | worktree_add / list / remove | `worktree add --no-checkout -b`/`--detach`, `worktree list --porcelain -z`, `worktree remove` | paths, heads |
 | sparse_set | `sparse-checkout set --cone <paths>` then `checkout` in that folder | ok |
 | replay | `--attr-source=<commit> replay --ref-action=print --onto <new> <old>..<tip>` (the caller gives the attribute source; WO-gitio-6), plus `replay_available()` probe: false on a git without `--ref-action` (newer than the floor), and join's fallback runs | the update-ref lines, parsed |
-| range_diff | `range-diff --no-color <base>..<a> <base>..<b>` | text |
 | range_diff_ranges(base1, tip1, base2, tip2) | `range-diff --no-color <base1>..<tip1> <base2>..<tip2>` (two ranges with their own bases; WO-gitio-15) | text |
 | trailers | `interpret-trailers --no-divider --parse` / `--trailer k=v` | Vec<(key, value)> / message |
 | changed_files | `diff --name-only -z --no-renames <a> <b> --` | Vec<path> |
 | merge_attr(source, paths) (ADR 0080) | `check-attr --source=<commit> -z merge -- <paths>` | Vec<(path, Option<value>)>: None for unspecified or unset |
+- **Configured TOML unions**. `Git::merge_tree` applies `merge.union_tables` (SPEC-cli 01) to conflicted
+  regular files only. Read both sides and the explicit merge base, or the computed common ancestor when
+  no base was supplied. An absent base file has zero tables. Keep the common header and emit each string
+  `id` once, first in base order for ids still present, then ours-only or shared additions in our order,
+  then remaining additions in their order. Retain a table present on either side. For two versions of one
+  id, take identical text once or take the side that changed from the base. Ignore surrounding whitespace
+  when comparing tables. Preserve the chosen TOML text and validate the result before writing its blob.
+  Divergent edits or additions to one id keep the real path conflicted and identify the id in the report.
+  Incompatible headers, invalid TOML, missing or duplicate ids, unrelated trailing sections and structural
+  conflicts stay unresolved. Only resolved paths leave the conflict list. No working copy or ref changes.
 - **Keeping the current side for lock files** (ADR 0080). merge_tree and replay each gain a form that runs git with
   `-c merge.wuji-regenerate.driver=true -c merge.mortar-regenerate.driver=true` before the subcommand. Every other
   argument and answer is unchanged, and the forms without it stay. Only join's request merges call these forms
@@ -508,6 +536,25 @@ Their git commands and runner rules now say how ccvcslib answers, and gitio no l
   and merge).
 - Tests: ccvcslib's prove how the hooks run. The callers' tests stay: a refusing pre-commit and a refusing
   commit-msg, each with nothing committed; a commit-msg edit kept.
+
+## Who commits (ADR 0108)
+- **The pass-through.** ccvcslib clears inherited git variables (its section 6). From the pin that passes them,
+  `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME` and `GIT_COMMITTER_EMAIL` are the exceptions: each
+  reaches git as Wuji's caller set it. No other variable does, the dates included.
+  - Creator asked Ccvcslib for it (#15528). The pin line names its tag when it ships, and until then the four do
+    not reach git.
+  - ZIT: with the four set and no `user.name` or `user.email`, `commit_tree` writes a commit with that author and
+    committer. With `GIT_AUTHOR_DATE` set, the date is not the one given.
+- **`config_setting(key) -> Result<Option<ConfigSetting>, GitError>`.** It asks q92 `config_origin` in the
+  repository, as hooks_path_setting does, and answers the same shape. `ConfigSetting {value, scope, origin}` is
+  HooksPathSetting's shape.
+  - hooks_path_setting is `config_setting("core.hooksPath")`, through one private function, so nothing is
+    duplicated.
+  - Used by cli's identity check (`user.name`, `user.email`).
+- **`GitError::is_identity_unknown`.** True when git's stderr holds `Author identity unknown`, `Committer identity
+  unknown`, `unable to auto-detect email address` or `empty ident name`: git's words, read in the C locale ccvcslib
+  sets.
+  - ZUT: each of the four, and an unrelated failure.
 
 ## Signed commits (ADR 0093)
 - **Wuji signs a commit whenever git would.** Every commit gitio writes, through commit_tree (q54) and
