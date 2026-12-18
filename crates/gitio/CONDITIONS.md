@@ -97,6 +97,11 @@
 
 ## Git::index_tree
 
+- Return the staged tree even when the working file differs — wuji-api contract::folder::set_index_leaves_the_files
+- Return the unchanged index after an empty path list — wuji-api contract::folder::write_blob_paths_no_paths_writes_nothing
+- Return the replacement tree after writing over a local edit — wuji-api contract::folder::write_blob_paths_writes_over_a_local_edit
+- Return the new tree after a successful folder move — wuji-api contract::folder::folder_move_moves_index_and_files
+- Return the old tree after a folder move is refused — wuji-api contract::folder::folder_move_refuses_over_a_local_edit
 - Distinguish an index tree from ordered unmerged paths — src/index_tree_from_outcome_tests.rs::converts_index_tree_outcomes
 
 ## Git::is_ancestor

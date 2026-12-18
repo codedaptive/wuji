@@ -2,11 +2,11 @@
 
 ## GitRepo::repo
 
-- No case: the handle's own folder, given when it is made; every case reaches repo through the factory
+- Answer the folder the handle was made on — wuji-api contract::repo::toplevel_is_the_repository_folder
 
 ## GitRepo::at
 
-- No case: a handle on another folder; no case in wave 1, gitio's tests/typed/at.rs holds it
+- No case: the wave 1 suite uses the handle supplied by the factory; gitio — tests/typed/at.rs::at
 
 ## GitRepo::toplevel
 
@@ -22,7 +22,7 @@
 
 ## GitRepo::hooks_path
 
-- No case: the hooks folder from config, which a stand-in does not have; gitio's tests/typed/hooks_path.rs holds it
+- No case: a stand-in has no hooks folder from config; gitio — tests/typed/hooks_path.rs::hooks_path
 
 ## GitRepo::hooks_path_setting
 
@@ -30,11 +30,11 @@
 
 ## GitRepo::version
 
-- No case: git's own release, which a stand-in does not have; gitio's tests/runner/version.rs holds it
+- No case: a stand-in has no installed git release; gitio — tests/runner/version.rs::git_version_reports_shimmed_release
 
 ## GitRepo::output_chars
 
-- No case: the length of git's output text, which a stand-in does not hold; gitio's src/listing_from_query_tests.rs::converts_baseline_queries covers query conversion
+- No case: a stand-in does not hold git's output text; gitio checks only query conversion — src/listing_from_query_tests.rs::converts_baseline_queries
 
 ## GitRefs::read_ref
 
@@ -136,7 +136,7 @@
 
 ## GitHistory::is_ancestor
 
-- No case: no case in wave 1; gitio's own tests hold it
+- No case: the history suite has no is_ancestor case in wave 1; gitio — tests/typed/is_ancestor.rs::is_ancestor
 
 ## GitHistory::merge_base
 
@@ -149,7 +149,7 @@
 
 ## GitHistory::first_parent_list
 
-- No case: no case in wave 1; gitio's own tests hold it
+- No case: the history suite has no first_parent_list case in wave 1; gitio — tests/typed/first_parent_list.rs::first_parent_list
 
 ## GitHistory::changed_files
 
@@ -162,7 +162,7 @@
 
 ## GitHistory::range_diff_ranges
 
-- No case: git's range-diff text, which a stand-in does not hold; gitio's tests/typed/range_diff_ranges.rs holds it
+- No case: a stand-in does not hold git’s range-diff text; gitio — tests/typed/range_diff_ranges.rs::range_diff_ranges
 
 ## GitHistory::merge_tree
 
@@ -186,7 +186,7 @@
 
 ## GitRemote::ls_remote
 
-- No case: no case in wave 1; gitio's own tests hold it
+- No case: the remote suite has no ls_remote case in wave 1; gitio — tests/typed/ls_remote.rs::ls_remote
 
 ## GitRemote::push_labelled
 
@@ -197,7 +197,7 @@
 
 ## GitRemote::remote_push_urls
 
-- No case: no case in wave 1; gitio's own tests hold it
+- No case: the remote suite has no remote_push_urls case in wave 1; gitio — tests/typed/remote_push_urls.rs::remote_push_urls
 
 ## GitFolder::head
 
@@ -205,7 +205,7 @@
 
 ## GitFolder::put_on_branch
 
-- No case: the folder suite has no case for it in wave 1; gitio's own tests hold it
+- No case: the folder suite has no put_on_branch case in wave 1; gitio — tests/typed/op_label.rs::put_on_branch_passes_the_label_to_the_reference_transaction_hook
 
 ## GitFolder::status_paths
 
@@ -213,11 +213,15 @@
 
 ## GitFolder::path_kind
 
-- No case: the folder suite has no case for it in wave 1; gitio's own tests hold it
+- No case: the folder suite has no path lookup case in wave 1; gitio checks only entry kind conversion — src/path_kind_from_entry_kind_tests.rs::converts_entry_kind_to_path_kind
 
 ## GitFolder::index_tree
 
-- No case: the folder suite has no case for it in wave 1; gitio's own tests hold it
+- Return the staged tree even when the working file differs — wuji-api contract::folder::set_index_leaves_the_files
+- Return the unchanged index after an empty path list — wuji-api contract::folder::write_blob_paths_no_paths_writes_nothing
+- Return the replacement tree after writing over a local edit — wuji-api contract::folder::write_blob_paths_writes_over_a_local_edit
+- Return the new tree after a successful folder move — wuji-api contract::folder::folder_move_moves_index_and_files
+- Return the old tree after a folder move is refused — wuji-api contract::folder::folder_move_refuses_over_a_local_edit
 
 ## GitFolder::set_index
 
@@ -282,7 +286,7 @@
 
 ## GitFolder::worktree_fill
 
-- No case: the folder suite has no case for it in wave 1; gitio's own tests hold it
+- No case: the folder suite has no worktree_fill case in wave 1; gitio — tests/typed/worktrees.rs::common_dir_from_a_linked_worktree_and_the_main_one_is_the_canonical_shared_store
 
 ## GitFolder::maintenance
 
