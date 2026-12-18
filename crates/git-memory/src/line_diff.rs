@@ -1,13 +1,37 @@
-pub(crate) fn line_diff(before: &[u8], after: &[u8]) -> (Vec<u8>, Vec<u8>) {
+const CONTEXT: usize = 3;
+type Line<'a> = (u8, &'a [u8]);
+
+pub(crate) fn line_diff<'a>(before: &'a [u8], after: &'a [u8]) -> Vec<Vec<Line<'a>>> {
     let old: Vec<_> = before.split_inclusive(|&b| b == b'\n').collect();
     let new: Vec<_> = after.split_inclusive(|&b| b == b'\n').collect();
     let start = old.iter().zip(&new).take_while(|(a, b)| a == b).count();
-    let (old, new) = (&old[start..], &new[start..]);
-    let end = old.iter().rev().zip(new.iter().rev()).take_while(|(a, b)| a == b).count();
-    let (old, new) = (&old[..old.len() - end], &new[..new.len() - end]);
-    if old.is_empty() || new.is_empty() {
-        return (old.concat(), new.concat());
+    let end = old[start..].iter().rev().zip(new[start..].iter().rev()).take_while(|(a, b)| a == b).count();
+    let tail = old.len() - end;
+    let mut lines = Vec::new();
+    lines.extend(old[start.saturating_sub(CONTEXT)..start].iter().map(|&line| (b' ', line)));
+    edits(&old[start..tail], &new[start..new.len() - end], &mut lines);
+    lines.extend(old[tail..].iter().take(CONTEXT).map(|&line| (b' ', line)));
+
+    let mut hunks = Vec::new();
+    let mut window = 0..0;
+    for (i, &(tag, _)) in lines.iter().enumerate() {
+        if tag == b' ' {
+            continue;
+        }
+        let start = i.saturating_sub(CONTEXT);
+        if start > window.end {
+            hunks.push(lines[window].to_vec());
+            window = start..start;
+        }
+        window.end = (i + 1 + CONTEXT).min(lines.len());
     }
+    if !window.is_empty() {
+        hunks.push(lines[window].to_vec());
+    }
+    hunks
+}
+
+fn edits<'a>(old: &[&'a [u8]], new: &[&'a [u8]], lines: &mut Vec<Line<'a>>) {
     let mut lengths = vec![vec![0usize; new.len() + 1]; old.len() + 1];
     for i in (0..old.len()).rev() {
         for j in (0..new.len()).rev() {
@@ -18,25 +42,20 @@ pub(crate) fn line_diff(before: &[u8], after: &[u8]) -> (Vec<u8>, Vec<u8>) {
             };
         }
     }
-    let (mut removed, mut added) = (Vec::new(), Vec::new());
     let (mut i, mut j) = (0, 0);
     while i < old.len() && j < new.len() {
         if old[i] == new[j] {
+            lines.push((b' ', old[i]));
             i += 1;
             j += 1;
         } else if lengths[i + 1][j] >= lengths[i][j + 1] {
-            removed.extend_from_slice(old[i]);
+            lines.push((b'-', old[i]));
             i += 1;
         } else {
-            added.extend_from_slice(new[j]);
+            lines.push((b'+', new[j]));
             j += 1;
         }
     }
-    for line in &old[i..] {
-        removed.extend_from_slice(line);
-    }
-    for line in &new[j..] {
-        added.extend_from_slice(line);
-    }
-    (removed, added)
+    lines.extend(old[i..].iter().map(|&line| (b'-', line)));
+    lines.extend(new[j..].iter().map(|&line| (b'+', line)));
 }

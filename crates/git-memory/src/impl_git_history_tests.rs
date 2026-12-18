@@ -50,7 +50,23 @@ fn patch_id() {
         git.patch_id(&commit(&git, &[parent], tip)).unwrap().unwrap()
     };
     let original = patch("a\nb\nc", "a\nx\nc");
-    for (tip, same) in [("p\nx\nq", true), ("p\ny\nq", false)] {
-        assert_eq!(patch("p\nb\nq", tip) == original, same, "{tip:?}");
+    let long = patch("0\n1\n2\na\nb\nc", "0\n1\n2\na\nx\nc");
+    for (case, reference, base, tip, same) in [
+        ("outside context", &long, "p\nq\n1\n2\na\nb\nc", "p\nq\n1\n2\na\nx\nc", true),
+        ("third context line", &long, "0\np\n2\na\nb\nc", "0\np\n2\na\nx\nc", false),
+        ("nearby context", &original, "p\nb\nq", "p\nx\nq", false),
+        ("different edit", &original, "a\nb\nc", "a\ny\nc", false),
+        ("whitespace", &original, "a\n b\nc", "a\nx\t\nc", true),
+    ] {
+        assert_eq!(&patch(base, tip) == reference, same, "{case}");
     }
+}
+
+#[test]
+fn range_diff_ranges() {
+    let git = GitMemory::new(if cfg!(windows) { r"C:\repo" } else { "/repo" });
+    let root = commit(&git, &[], "root");
+    let left = commit(&git, std::slice::from_ref(&root), "left");
+    let right = commit(&git, std::slice::from_ref(&root), "right");
+    assert!(git.range_diff_ranges(&root, &left, &root, &right).is_err());
 }

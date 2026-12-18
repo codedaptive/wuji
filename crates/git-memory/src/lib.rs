@@ -54,6 +54,8 @@ mod impl_git_refs_tests;
 #[cfg(test)]
 mod impl_git_remote_tests;
 #[cfg(test)]
+mod impl_git_repo_tests;
+#[cfg(test)]
 mod line_diff_tests;
 #[cfg(test)]
 mod sha1_tests;

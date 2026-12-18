@@ -39,12 +39,12 @@ impl GitHistory for GitMemory {
         for (path, before, after) in history_changes(&old, &store.files(&info.tree)?) {
             bytes.extend_from_slice(path.as_bytes());
             bytes.push(0);
-            let (removed, added) = line_diff(blob(before)?, blob(after)?);
-            for (entry, lines) in [(before, removed), (after, added)] {
-                bytes.push(u8::from(entry.is_some()));
-                bytes.extend_from_slice(lines.len().to_string().as_bytes());
-                bytes.push(0);
-                bytes.extend(lines);
+            bytes.push(u8::from(before.is_some()));
+            bytes.push(u8::from(after.is_some()));
+            for (tag, line) in line_diff(blob(before)?, blob(after)?).into_iter().flatten() {
+                bytes.push(tag);
+                bytes.extend(line.iter().filter(|b| !b.is_ascii_whitespace() && **b != 0x0b));
+                bytes.push(b'\n');
             }
         }
         if bytes.is_empty() {

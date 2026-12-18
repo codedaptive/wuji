@@ -173,19 +173,21 @@
 
 ## GitRepo::at
 
+- Return a handle for the requested folder without changing the original folder — src/impl_git_repo_tests.rs::at
+- Share objects and refs across folders — src/impl_git_repo_tests.rs::at
 - Share injected failures across folders — src/git_memory_fail_once_tests.rs::fail_once
 
 ## GitRepo::hooks_path
 
-- No case: hook paths depend on the implementation; no test in this crate checks it
+- Return top/.git/hooks from either folder — src/impl_git_repo_tests.rs::hooks_path
 
 ## GitRepo::version
 
-- No case: the installed version belongs to gitio; no test in this crate checks it
+- Return Version::FLOOR — src/impl_git_repo_tests.rs::version
 
 ## GitRepo::output_chars
 
-- No case: git-memory holds no git output text; no test in this crate checks it
+- Refuse to count git output characters — src/impl_git_repo_tests.rs::output_chars
 
 ## GitHistory::is_ancestor
 
@@ -217,12 +219,16 @@
 
 - Assign the same ID to the same change on different bases — wuji-api contract::history::patch_id_same_change_same_id_on_any_base
 - Return None for an empty change — wuji-api contract::history::patch_id_empty_change_is_none
-- Give the same change the same ID on any base even when other lines in the file differ — src/impl_git_history_tests.rs::patch_id
+- Ignore line numbers and differences beyond three lines of context — src/impl_git_history_tests.rs::patch_id
+- Give different context within three lines a different ID — src/impl_git_history_tests.rs::patch_id
+- Ignore whitespace in changed lines — src/impl_git_history_tests.rs::patch_id
 - Give a different line change a different ID — src/impl_git_history_tests.rs::patch_id
 
 ## line_diff
 
-- Return only the replaced lines — src/line_diff_tests.rs::line_diff
+- Tag removed, added and unchanged lines with up to three lines of context on each side — src/line_diff_tests.rs::line_diff
+- Join changes separated by at most six unchanged lines without repeating context — src/line_diff_tests.rs::line_diff
+- Split changes separated by more than six unchanged lines into separate hunks — src/line_diff_tests.rs::line_diff
 - Add every line of a new file — src/line_diff_tests.rs::line_diff
 - Remove every line of a deleted file — src/line_diff_tests.rs::line_diff
 - Return no changes for equal inputs — src/line_diff_tests.rs::line_diff
@@ -230,7 +236,7 @@
 
 ## GitHistory::range_diff_ranges
 
-- No case: git-memory holds no git output text; no test in this crate checks it
+- Refuse to produce range-diff output — src/impl_git_history_tests.rs::range_diff_ranges
 
 ## GitHistory::merge_tree
 
