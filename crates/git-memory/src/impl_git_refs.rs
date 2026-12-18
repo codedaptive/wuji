@@ -1,4 +1,4 @@
-use crate::GitMemory;
+use crate::{object::Object, GitMemory};
 use wuji_api::GitRefs;
 use wuji_types::{GitError, Oid, OperationLabel, RefUpdate, UpdateRefsOutcome};
 
@@ -17,13 +17,12 @@ impl GitRefs for GitMemory {
 
     fn rev_parse(&self, rev: &str) -> Result<Option<Oid>, GitError> {
         let store = self.begin("rev_parse")?;
-        if rev == "HEAD" {
-            return Ok(store.refs.get(&store.head).cloned());
-        }
-        if rev.starts_with("refs/") {
-            return Ok(store.refs.get(rev).cloned());
-        }
-        Ok(Oid::parse(rev).ok().filter(|id| store.objects.contains_key(id)))
+        let id = match rev {
+            "HEAD" => store.refs.get(&store.head).cloned(),
+            name if name.starts_with("refs/") => store.refs.get(name).cloned(),
+            _ => Oid::parse(rev).ok(),
+        };
+        Ok(id.filter(|id| matches!(store.objects.get(id), Some(Object::Commit(..)))))
     }
 
     fn check_ref_format(&self, refname: &str) -> Result<bool, GitError> {

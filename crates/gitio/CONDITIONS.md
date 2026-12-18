@@ -156,6 +156,7 @@
 - Return an empty list for no IDs — wuji-api contract::objects::object_bytes_none_is_empty
 - Report an absent object as an error — wuji-api contract::objects::object_bytes_absent_is_an_error
 - Return non-UTF-8 bytes unchanged — tests/typed/object_bytes.rs::object_bytes_returns_stored_bytes
+- Carry git's stderr when an object is absent — tests/typed/object_bytes.rs::object_bytes_returns_stored_bytes
 
 ## Git::output_chars
 

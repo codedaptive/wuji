@@ -11,6 +11,7 @@ mod impl_git_objects;
 mod impl_git_refs;
 mod impl_git_remote;
 mod impl_git_repo;
+mod line_diff;
 mod object;
 mod object_bytes;
 mod remote_push_outcome;
@@ -47,4 +48,14 @@ mod git_memory_fail_once_tests;
 #[cfg(test)]
 mod git_memory_labels_tests;
 #[cfg(test)]
+mod impl_git_history_tests;
+#[cfg(test)]
+mod impl_git_refs_tests;
+#[cfg(test)]
+mod impl_git_remote_tests;
+#[cfg(test)]
+mod line_diff_tests;
+#[cfg(test)]
 mod sha1_tests;
+#[cfg(test)]
+mod store_apply_refs_tests;

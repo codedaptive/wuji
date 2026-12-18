@@ -22,7 +22,7 @@
 
 ## GitRepo::hooks_path
 
-- No case: the answer is git's own (the hooks folder from config, git's release, git's output text), which a stand-in cannot give as git does; gitio's own tests hold it
+- No case: the hooks folder from config, which a stand-in does not have; gitio's tests/typed/hooks_path.rs holds it
 
 ## GitRepo::hooks_path_setting
 
@@ -30,11 +30,11 @@
 
 ## GitRepo::version
 
-- No case: the answer is git's own (the hooks folder from config, git's release, git's output text), which a stand-in cannot give as git does; gitio's own tests hold it
+- No case: git's own release, which a stand-in does not have; gitio's tests/runner/version.rs holds it
 
 ## GitRepo::output_chars
 
-- No case: the answer is git's own (the hooks folder from config, git's release, git's output text), which a stand-in cannot give as git does; gitio's own tests hold it
+- No case: the length of git's output text, which a stand-in does not hold; gitio's src/listing_from_query_tests.rs::converts_baseline_queries covers query conversion
 
 ## GitRefs::read_ref
 
@@ -162,7 +162,7 @@
 
 ## GitHistory::range_diff_ranges
 
-- No case: the answer is git's own (the hooks folder from config, git's release, git's output text), which a stand-in cannot give as git does; gitio's own tests hold it
+- No case: git's range-diff text, which a stand-in does not hold; gitio's tests/typed/range_diff_ranges.rs holds it
 
 ## GitHistory::merge_tree
 

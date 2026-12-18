@@ -24,7 +24,10 @@
 
 ## GitRemote::ls_remote
 
-- No case: no case in wave 1; gitio's own tests hold it
+- List HEAD and all remote refs without patterns — src/impl_git_remote_tests.rs::ls_remote
+- Match a pattern only at a whole tail path boundary — src/impl_git_remote_tests.rs::ls_remote
+- Return an empty list for no match — src/impl_git_remote_tests.rs::ls_remote
+- Report code 128 for an unknown remote — src/impl_git_remote_tests.rs::ls_remote
 
 ## GitRemote::push_labelled
 
@@ -35,7 +38,8 @@
 
 ## GitRemote::remote_push_urls
 
-- No case: no case in wave 1; gitio's own tests hold it
+- Return the registered remote folder — src/impl_git_remote_tests.rs::remote_push_urls
+- Report code 2 for an unknown remote — src/impl_git_remote_tests.rs::remote_push_urls
 
 ## sha1
 
@@ -72,6 +76,11 @@
 
 - Resolve a known revision to its commit — wuji-api contract::refs::rev_parse_names_a_commit
 - Return None for an unknown revision — wuji-api contract::refs::rev_parse_unknown_is_none
+- Return None for a blob ID — src/impl_git_refs_tests.rs::rev_parse
+- Return None for a tree ID — src/impl_git_refs_tests.rs::rev_parse
+- Resolve a commit ID to itself — src/impl_git_refs_tests.rs::rev_parse
+- Return None for a full ref pointing to a blob — src/impl_git_refs_tests.rs::rev_parse
+- Resolve HEAD to its commit — src/impl_git_refs_tests.rs::rev_parse
 
 ## GitRefs::check_ref_format
 
@@ -83,6 +92,9 @@
 - Move all refs when the expected values match — wuji-api contract::refs::update_refs_moves_every_ref
 - Report a stale ref and leave every ref unchanged — wuji-api contract::refs::update_refs_stale_moves_nothing
 - Delete a ref with a zero new ID — wuji-api contract::refs::update_refs_deletes_a_ref
+- Refuse a deletion without an expected old ID before moving any ref — src/store_apply_refs_tests.rs::apply_refs
+- Create an absent ref with an all-zero expected old ID — src/store_apply_refs_tests.rs::apply_refs
+- Report code 128 and the missing new object ID without moving any ref — src/store_apply_refs_tests.rs::apply_refs
 
 ## GitRefs::update_refs_labelled
 
@@ -161,23 +173,26 @@
 
 ## GitRepo::at
 
-- No case: the other folder is not part of the shared fixture
+- Share injected failures across folders — src/git_memory_fail_once_tests.rs::fail_once
 
 ## GitRepo::hooks_path
 
-- No case: hook paths depend on the implementation
+- No case: hook paths depend on the implementation; no test in this crate checks it
 
 ## GitRepo::version
 
-- No case: the installed version belongs to gitio
+- No case: the installed version belongs to gitio; no test in this crate checks it
 
 ## GitRepo::output_chars
 
-- No case: git-memory holds no git output text
+- No case: git-memory holds no git output text; no test in this crate checks it
 
 ## GitHistory::is_ancestor
 
-- No case: no case in wave 1; gitio's own tests hold it
+- Accept an ancestor — src/impl_git_history_tests.rs::is_ancestor
+- Accept the same commit — src/impl_git_history_tests.rs::is_ancestor
+- Reject a descendant as an ancestor — src/impl_git_history_tests.rs::is_ancestor
+- Return an error for an unknown ID — src/impl_git_history_tests.rs::is_ancestor
 
 ## GitHistory::merge_base
 
@@ -190,7 +205,9 @@
 
 ## GitHistory::first_parent_list
 
-- No case: no case in wave 1; gitio's own tests hold it
+- List commits oldest first — src/impl_git_history_tests.rs::first_parent_list
+- Exclude the second parent of a merge — src/impl_git_history_tests.rs::first_parent_list
+- Return an empty list for identical base and tip — src/impl_git_history_tests.rs::first_parent_list
 
 ## GitHistory::changed_files
 
@@ -200,10 +217,20 @@
 
 - Assign the same ID to the same change on different bases — wuji-api contract::history::patch_id_same_change_same_id_on_any_base
 - Return None for an empty change — wuji-api contract::history::patch_id_empty_change_is_none
+- Give the same change the same ID on any base even when other lines in the file differ — src/impl_git_history_tests.rs::patch_id
+- Give a different line change a different ID — src/impl_git_history_tests.rs::patch_id
+
+## line_diff
+
+- Return only the replaced lines — src/line_diff_tests.rs::line_diff
+- Add every line of a new file — src/line_diff_tests.rs::line_diff
+- Remove every line of a deleted file — src/line_diff_tests.rs::line_diff
+- Return no changes for equal inputs — src/line_diff_tests.rs::line_diff
+- Preserve binary bytes and newline endings around unchanged lines — src/line_diff_tests.rs::line_diff
 
 ## GitHistory::range_diff_ranges
 
-- No case: git-memory holds no git output text
+- No case: git-memory holds no git output text; no test in this crate checks it
 
 ## GitHistory::merge_tree
 

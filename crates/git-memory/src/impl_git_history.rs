@@ -1,4 +1,4 @@
-use crate::{history_changes::history_changes, object::Object, sha1::sha1, GitMemory};
+use crate::{history_changes::history_changes, line_diff::line_diff, object::Object, sha1::sha1, GitMemory};
 use std::path::PathBuf;
 use wuji_api::GitHistory;
 use wuji_types::{GitError, MergeTreeOutcome, Oid, PatchId, RefUpdate, ReplayOutcome};
@@ -30,15 +30,21 @@ impl GitHistory for GitMemory {
         let store = self.begin("patch_id")?;
         let info = store.commit_info(commit)?;
         let old = info.parents.first().map(|id| store.files(id)).transpose()?.unwrap_or_default();
+        let blob = |id: Option<&Oid>| match id.map(|id| store.object(id)).transpose()? {
+            Some(Object::Blob(bytes)) => Ok(bytes.as_slice()),
+            None => Ok(&[][..]),
+            _ => Err(GitError::refusal(vec![], "expected a blob")),
+        };
         let mut bytes = Vec::new();
         for (path, before, after) in history_changes(&old, &store.files(&info.tree)?) {
             bytes.extend_from_slice(path.as_bytes());
             bytes.push(0);
-            for entry in [before, after] {
-                if let Some(id) = entry {
-                    bytes.extend_from_slice(id.as_str().as_bytes());
-                }
+            let (removed, added) = line_diff(blob(before)?, blob(after)?);
+            for (entry, lines) in [(before, removed), (after, added)] {
+                bytes.push(u8::from(entry.is_some()));
+                bytes.extend_from_slice(lines.len().to_string().as_bytes());
                 bytes.push(0);
+                bytes.extend(lines);
             }
         }
         if bytes.is_empty() {
