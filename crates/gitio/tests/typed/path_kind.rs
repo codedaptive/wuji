@@ -1,4 +1,5 @@
-use crate::fixture::{commit, repo, special_tree};
+// codechi:test zit
+use crate::fixture::{repo, special_tree};
 use gitio::PathKind;
 use std::path::Path;
 
@@ -17,7 +18,6 @@ fn path_kind() {
     ], |(path, expected)| {
         let r = repo();
         let tree = special_tree(&r.git);
-        let tip = commit(&r.git, &tree, &[], "tip");
-        assert_eq!(r.git.path_kind(&tip, Path::new(path)).map_err(|e| e.code), expected);
+        assert_eq!(r.git.path_kind(&tree, Path::new(path)).map_err(|e| e.code), expected);
     });
 }

@@ -1,3 +1,4 @@
+// codechi:test zit
 use crate::fixture::{commit, repo, set_ref, tree};
 
 #[test]
@@ -14,7 +15,8 @@ fn disk_usage_only() {
         let base = commit(&r.git, &tree(&r.git, &[("base", b"base\n")]), &[], "base");
         let topic = commit(&r.git, &tree(&r.git, &[("topic", b"topic\n")]), std::slice::from_ref(&base), "topic");
         let solo = commit(&r.git, &tree(&r.git, &[("solo", b"solo\n")]), std::slice::from_ref(&base), "solo");
-        set_ref(&r.git, "refs/heads/main", &base);
+        let main = commit(&r.git, &tree(&r.git, &[("main", b"main\n")]), std::slice::from_ref(&base), "main");
+        set_ref(&r.git, "refs/heads/main", &main);
         set_ref(&r.git, "refs/heads/topic", &topic);
         set_ref(&r.git, "refs/heads/twin", &topic);
         set_ref(&r.git, "refs/heads/solo", &solo);

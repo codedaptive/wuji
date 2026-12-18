@@ -34,7 +34,7 @@
 
 ## GitRepo::output_chars
 
-- No case: a stand-in does not hold git's output text; gitio checks only query conversion — src/listing_from_query_tests.rs::converts_baseline_queries
+- No case: a stand-in does not hold git's output text; gitio — tests/typed/output_chars.rs::output_chars
 
 ## GitRefs::read_ref
 
@@ -213,7 +213,7 @@
 
 ## GitFolder::path_kind
 
-- No case: the folder suite has no path lookup case in wave 1; gitio checks only entry kind conversion — src/path_kind_from_entry_kind_tests.rs::converts_entry_kind_to_path_kind
+- No case: the folder suite has no path lookup case in wave 1; gitio — tests/typed/path_kind.rs::path_kind
 
 ## GitFolder::index_tree
 

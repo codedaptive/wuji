@@ -166,7 +166,7 @@
 - Return an empty list for no IDs — wuji-api contract::objects::object_bytes_none_is_empty
 - Report an absent object as an error — wuji-api contract::objects::object_bytes_absent_is_an_error
 - Return non-UTF-8 bytes unchanged — tests/typed/object_bytes.rs::object_bytes_returns_stored_bytes
-- Carry git's stderr when an object is absent — tests/typed/object_bytes.rs::object_bytes_returns_stored_bytes
+- Report the absent object ID from git's batch output — tests/typed/object_bytes_absent.rs::object_bytes_absent
 
 ## Git::output_chars
 
@@ -241,6 +241,9 @@
 
 - Resolve a known revision to its commit — wuji-api contract::refs::rev_parse_names_a_commit
 - Return None for an unknown revision — wuji-api contract::refs::rev_parse_unknown_is_none
+- Return None for a blob ID, tree ID or full ref pointing to a blob — tests/typed/rev_parse.rs::rev_parse
+- Resolve HEAD and a commit ID to the commit — tests/typed/rev_parse.rs::rev_parse
+- Peel an annotated tag to its commit — tests/typed/rev_parse.rs::rev_parse
 
 ## Git::set_index
 
@@ -341,6 +344,10 @@
 - Move all refs when the expected values match — wuji-api contract::refs::update_refs_moves_every_ref
 - Report a stale ref and leave every ref unchanged — wuji-api contract::refs::update_refs_stale_moves_nothing
 - Delete a ref with a zero new ID — wuji-api contract::refs::update_refs_deletes_a_ref
+- Refuse deletion of a ref that must not exist, with no ref moved (ccvcslib) — tests/typed/update_refs.rs::update_refs
+- Refuse a repeated ref name, with no ref moved (ccvcslib) — tests/typed/update_refs.rs::update_refs
+- Refuse a name outside refs/, with no ref moved (ccvcslib) — tests/typed/update_refs.rs::update_refs
+- Create an absent ref when the expected old ID is absent or all zero — tests/typed/update_refs.rs::update_refs
 
 ## Git::update_refs_labelled
 
