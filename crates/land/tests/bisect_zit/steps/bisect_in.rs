@@ -1,10 +1,15 @@
-use super::{refs, LIMIT};
+use super::refs;
 use crate::history::History;
 use gitio::Git;
 use land::{bisect, BisectError, BisectReport, TestCommand};
+use std::time::Duration;
 
-/// Runs bisect from `landings[last_pass]` to L5 with `command`.
-pub fn bisect_in(history: &History, last_pass: usize, command: &TestCommand) -> Result<BisectReport, BisectError> {
+pub fn bisect_in(
+    history: &History,
+    last_pass: usize,
+    command: &TestCommand,
+    limit: Duration,
+) -> Result<BisectReport, BisectError> {
     let git = Git::new(&history.repo.path);
-    bisect(&git, &refs(), &history.landings[last_pass], &history.landings[5], command, LIMIT)
+    bisect(&git, &refs(), &history.landings[last_pass], &history.landings[5], command, limit)
 }
