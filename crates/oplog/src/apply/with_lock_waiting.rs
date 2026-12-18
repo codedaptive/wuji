@@ -28,11 +28,6 @@ use crate::store::{unix_now, OplogError};
 /// Takes the lock `name` under `common` for holder key `key`, logs each takeover guard the acquire removed as an op,
 /// then a takeover of a stale holder, runs `work`, and releases the lock whatever work or the logging returned.
 ///
-/// `folders_wait` is used for LockName::Folders only: a held `folders` is retried until `folders_wait` has passed
-/// and then refused as HeldLockError::Lock with the last take's refusal (a Held one names the holder and since
-/// when); zero refuses at once. `join-<zone>`, `land` and `rename` refuse at once whatever is passed. A dead holder is taken over
-/// at once without waiting. The guards removed across all takes are logged.
-///
 /// Those ops move no ref, so `_git` is not run; they are logged together under one hold of `oplog`, taken after
 /// `name` and released before work runs. The guard ops come first because those removals happened before the lock
 /// was won; a failed log skips the rest of the logging and work. When the acquire refuses, its guard ops are still
