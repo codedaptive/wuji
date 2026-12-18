@@ -22,6 +22,13 @@
 
 - Return the parsed hexadecimal text — src/oid_as_str_tests.rs::as_str_is_the_parsed_hex
 
+## Oid::is_zero
+
+- Return true for 40 zeros — src/oid_is_zero_tests.rs::is_zero_only_for_all_zero_ids
+- Return true for 64 zeros — src/oid_is_zero_tests.rs::is_zero_only_for_all_zero_ids
+- Return false when any digit is not zero — src/oid_is_zero_tests.rs::is_zero_only_for_all_zero_ids
+- Return false for an ordinary id — src/oid_is_zero_tests.rs::is_zero_only_for_all_zero_ids
+
 ## Display for Oid
 
 - Print the hex alone or inside a format string — src/oid_display_tests.rs::display_prints_the_hex

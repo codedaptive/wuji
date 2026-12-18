@@ -28,6 +28,7 @@ mod nested_pin;
 mod oid;
 mod oid_as_str;
 mod oid_display;
+mod oid_is_zero;
 mod oid_parse;
 mod operation_label;
 mod patch_id;
@@ -134,6 +135,8 @@ mod index_tree_error_tests;
 mod oid_as_str_tests;
 #[cfg(test)]
 mod oid_display_tests;
+#[cfg(test)]
+mod oid_is_zero_tests;
 #[cfg(test)]
 mod oid_parse_tests;
 #[cfg(test)]

@@ -13,7 +13,7 @@ impl Store {
             if !seen.insert(name) {
                 return Err(GitError::refusal(vec![], format!("repeated ref: {name}")));
             }
-            if zero(&update.new) && expected(update).is_none() {
+            if update.new.is_zero() && expected(update).is_none() {
                 return Err(GitError::refusal(vec![], format!("nothing to delete: {name} must not exist")));
             }
         }
@@ -21,12 +21,12 @@ impl Store {
             if self.refs.get(&update.refname) != expected(update) {
                 return Ok(UpdateRefsOutcome::Stale { refname: update.refname.clone() });
             }
-            if !zero(&update.new) {
+            if !update.new.is_zero() {
                 self.object(&update.new).map_err(|error| GitError { code: Some(128), ..error })?;
             }
         }
         for update in updates {
-            if zero(&update.new) {
+            if update.new.is_zero() {
                 self.refs.remove(&update.refname);
             } else {
                 self.refs.insert(update.refname.clone(), update.new.clone());
@@ -37,10 +37,6 @@ impl Store {
     }
 }
 
-fn zero(id: &Oid) -> bool {
-    id.as_str().bytes().all(|b| b == b'0')
-}
-
 fn expected(update: &RefUpdate) -> Option<&Oid> {
-    update.old.as_ref().filter(|id| !zero(id))
+    update.old.as_ref().filter(|id| !id.is_zero())
 }
