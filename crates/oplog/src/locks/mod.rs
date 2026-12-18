@@ -9,6 +9,7 @@ mod decide_lock_staleness;
 mod decide_lock_wait;
 mod decode_lock_record;
 mod encode_lock_record;
+mod folder_id_is_valid;
 mod host_name;
 mod kill_pid_probe;
 #[cfg(unix)]
@@ -24,6 +25,7 @@ mod lock_path;
 mod lock_record;
 mod lock_staleness;
 mod lock_wait;
+mod max_name_bytes;
 mod parse_host_name;
 mod pid_probe;
 mod read_lock_file;
@@ -33,6 +35,7 @@ mod take_over_stale_lock;
 mod takeover_guard_path;
 mod tasklist_pid_alive;
 mod write_new_lock_file;
+mod zone_is_valid;
 
 #[cfg(test)]
 mod decide_lock_staleness_tests;
@@ -68,6 +71,7 @@ mod tasklist_pid_alive_tests;
 pub use acquire_lock::acquire_lock;
 pub use acquired_lock::AcquiredLock;
 pub use decode_lock_record::decode_lock_record;
+pub use folder_id_is_valid::folder_id_is_valid;
 pub use host_name::host_name;
 pub use kill_pid_probe::KillPidProbe;
 pub use lock_error::LockError;
@@ -76,6 +80,7 @@ pub use lock_path::lock_path;
 pub use lock_record::LockRecord;
 pub use pid_probe::PidProbe;
 pub use release_lock::release_lock;
+pub use zone_is_valid::zone_is_valid;
 
 pub(crate) use acquire_waiting::acquire_waiting;
 pub(crate) use decide_lock_staleness::decide_lock_staleness;
@@ -86,6 +91,7 @@ pub(crate) use kill_probe_alive::kill_probe_alive;
 pub(crate) use lock_file_name::lock_file_name;
 pub(crate) use lock_staleness::LockStaleness;
 pub(crate) use lock_wait::LockWait;
+pub(crate) use max_name_bytes::MAX_NAME_BYTES;
 pub(crate) use parse_host_name::parse_host_name;
 #[cfg_attr(unix, allow(unused_imports))]
 pub(crate) use system32_program::system32_program;
