@@ -44,6 +44,11 @@
 ## Git::disk_usage_only
 
 - Return zero for no refs without running Git — src/git_disk_usage_only_tests.rs::empty_list_is_zero_without_running_git
+- Count objects reachable only from one selected ref — tests/typed/disk_usage_only.rs::disk_usage_only
+- Exclude objects shared with another ref, and count them when both refs are selected — tests/typed/disk_usage_only.rs::disk_usage_only
+- Count zero for a checked-out ref — tests/typed/disk_usage_only.rs::disk_usage_only
+- Report an unknown ref with Git's code and its name — tests/typed/disk_usage_only.rs::disk_usage_only
+- Refuse a ref without the refs/ prefix without a code — tests/typed/disk_usage_only.rs::disk_usage_only
 
 ## Git::fetch_ref
 
@@ -166,6 +171,10 @@
 ## Git::output_chars
 
 - Convert baseline queries and reject invalid ranges and filters — src/listing_from_query_tests.rs::converts_baseline_queries
+- Count characters, not UTF-8 bytes, in a nonempty diff — tests/typed/output_chars.rs::output_chars
+- Return zero for an empty diff — tests/typed/output_chars.rs::output_chars
+- Refuse an unknown revision without an exit code — tests/typed/output_chars.rs::output_chars
+- Preserve Git's nonzero exit code — tests/typed/output_chars.rs::output_chars
 
 ## Git::patch_id
 
@@ -175,6 +184,10 @@
 ## Git::path_kind
 
 - Distinguish files, folders and nested repositories — src/path_kind_from_entry_kind_tests.rs::converts_entry_kind_to_path_kind
+- Treat regular files, executable files and links as files — tests/typed/path_kind.rs::path_kind
+- Return folder and gitlink kinds — tests/typed/path_kind.rs::path_kind
+- Return None for absent paths and spellings Git does not store — tests/typed/path_kind.rs::path_kind
+- Refuse an empty path or a path ending in slash — tests/typed/path_kind.rs::path_kind
 
 ## Git::push_labelled
 
