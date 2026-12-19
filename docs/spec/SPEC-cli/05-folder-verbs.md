@@ -1,5 +1,10 @@
 # WO-cli-5: folder and upkeep verbs (for the harness; `--actor` required, except `ccwuji log` and `ccwuji stats`)
 
+Locks (01 "Every verb that moves a ref", SPEC-folders "Two locks", ADR 0109, ADR 0111): every row below that
+makes, checks out, moves, restarts or sets aside a folder (folder zone, folder request, need, folder remove and
+`--drop`, folder keep, folder drop, folder restart, sweep) takes that folder's `folder-<id>` as well as the
+`folders` or `join-<zone>` its row names; a folder move takes `folder-<id>` and its op's `oplog`, never `folders`.
+
 | Verb | Calls | Notes |
 |---|---|---|
 | `ccwuji folder zone <zone> <path> [--start <commit>]` | folders make_zone_folder | paths from config zones + root_files; a zone whose branch does not exist yet starts at the origin branch's tip when `--start` is not given (`--start` overrides; an existing branch ignores both; no origin branch either: refused, naming `--start`) |
