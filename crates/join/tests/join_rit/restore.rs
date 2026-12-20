@@ -52,7 +52,7 @@ fn restore_preserves_another_real_paused_join_and_returns_state_present() {
     assert!(matches!(r.restore(&op), Err(JoinRunError::StatePresent { state }) if state == r.state()));
     assert_eq!(r.state_bytes(), paused); assert_eq!(r.observe(), before);
     assert_eq!(join::paused_join(&r.common()).unwrap(), Some(PausedJoin {
-        commit: other_tip, files: vec![PathBuf::from("ok.txt")],
+        commit: other_tip.clone(), request_tip: other_tip, files: vec![PathBuf::from("ok.txt")],
     }));
 }
 
