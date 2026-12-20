@@ -55,6 +55,7 @@
 
 use folders::FolderError;
 use gitio::IndexTreeError;
+use ::join::paused_join;
 use snapshot::{snapshot_folder, SnapshotError};
 
 use super::{
@@ -124,10 +125,12 @@ pub fn finish_pending_move(
     Ok((Some(pending), taken.written))
 }
 
-/// Whether the folder's index holds the tree of `pending`'s new tip: the move is finished. An unmerged index is not;
-/// move_folder_with_receipts answers it. A git failure reading the index or the commit is failure_report for `verb`.
 fn moved_already(run: &RequestRun, verb: &str, pending: &PendingMove) -> Result<bool, Report> {
     let fail = |error: &dyn std::fmt::Display| failure_report(verb, &error.to_string());
+    let paused = paused_join(&run.folder.git_dir).map_err(|error| fail(&error))?;
+    if paused.is_some_and(|paused| paused.request_tip == pending.new) {
+        return Ok(true);
+    }
     match run.git.index_tree(&run.folder.toplevel) {
         Ok(index) => Ok(index == run.git.commit_info(&pending.new).map_err(|error| fail(&error))?.tree),
         Err(IndexTreeError::Unmerged { .. }) => Ok(false),
