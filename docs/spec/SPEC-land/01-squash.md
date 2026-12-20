@@ -51,6 +51,9 @@ Test: one refusing pre-commit, one refusing commit-msg.
 - squash_with_commit_hooks takes an optional message. Given: the caller's text is the subject and body; then a blank line and the
   `- <request>: ...` lines as above, so read_squash still reads the requests; then the trailers. Not given:
   the message above. An empty or blank message is refused before any write.
+- When the caller's text ends in a trailer block (its last paragraph, as git's interpret-trailers reads it), that
+  block moves to the squash's final trailer block, ahead of Wuji's trailers; every other line stays where it was.
+  No message, or a message with no trailer block, gives the message above byte for byte (ADR 0113).
 - The change ID rule is unchanged. Same tree, parent and message as the commit at the ref: Same. A new message on an
   unchanged tree: a new commit with the same change ID (codeteam's relabel).
 
