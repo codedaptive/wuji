@@ -2,6 +2,7 @@
 //! repository, each pair as q77's `File` kind, and answers the tree's id. It only asks git, so it has no unit tests;
 //! its integration test (tests/typed/tree_of_files.rs) reaches it.
 
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::oid_from_revision::oid_from_revision;
 use crate::{Git, GitError, Oid};
 use ccvcslib::{GitVcs, Revision, RevisionEntryKind, TreeEntryAt, Vcs};
@@ -18,6 +19,10 @@ impl Git {
             kind: RevisionEntryKind::File,
             id: Revision(blob.as_str().to_string()),
         };
-        oid_from_revision(GitVcs::default().tree_of_entries(&self.repo, &files.iter().map(entry).collect::<Vec<_>>())?)
+        oid_from_revision(
+            GitVcs::default()
+                .tree_of_entries(&self.repo, &files.iter().map(entry).collect::<Vec<_>>())
+                .map_err(git_error_from_vcs_error)?,
+        )
     }
 }

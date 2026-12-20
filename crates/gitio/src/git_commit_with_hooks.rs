@@ -4,6 +4,7 @@
 //! in the repository and converts the answer; hooked_commit_outcome_from_vcs_tests and
 //! vcs_person_tests cover the conversions, and ccvcslib's own tests how the hooks run.
 
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::hooked_commit_outcome_from_vcs::hooked_commit_outcome_from_vcs;
 use crate::peeled_tree::peeled_tree;
 use crate::vcs_person::vcs_person;
@@ -51,6 +52,6 @@ impl Git {
             message,
             author.map(|person| vcs_person(person, now)),
             committer.map(|person| vcs_person(person, now)),
-        )?)
+        ).map_err(git_error_from_vcs_error)?)
     }
 }

@@ -3,6 +3,7 @@
 //! making the folder's missing parents and setting aside an existing empty folder, which git accepts and question 64
 //! refuses. Its tests are ZITs (tests/typed/worktree_add.rs): it makes folders and runs git.
 
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::path_from_repo::path_from_repo;
 use crate::{Git, GitError, Oid};
 use ccvcslib::{GitVcs, Revision, Vcs};
@@ -37,7 +38,7 @@ impl Git {
             // Best effort: the caller finds the empty folder as it was; the add's own error is the answer.
             let _ = fs::create_dir(&into);
         }
-        Ok(added?)
+        added.map_err(git_error_from_vcs_error)
     }
 }
 

@@ -1,7 +1,8 @@
 //! tree_with_paths_answer_from_vcs: ccvcslib's answer to question 59 (`tree_with_paths`) as
 //! Git::tree_with_paths_answered's.
 
-use crate::{GitError, Oid, TreeWithPathsAnswerError, TreeWithPathsRefusal};
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
+use crate::{Oid, TreeWithPathsAnswerError, TreeWithPathsRefusal};
 use ccvcslib::{TreeWithPathsOutcome, VcsError};
 
 /// The starts of the messages ccvcslib v0.7.0 gives, with no exit status and no signal, when question 59 cannot use
@@ -14,9 +15,6 @@ use ccvcslib::{TreeWithPathsOutcome, VcsError};
 const UNREADABLE_STARTS: [&str; 5] =
     ["write-tree answered no tree id", "ls-tree record", "empty answer", "temporary index", "not a revision id"];
 
-/// Tree as its Oid (an id Oid::parse refuses is Unreadable with that refusal's words); Refused as Refused, each path
-/// as a PathBuf, variant for variant. Failed with no exit status, no signal and a message starting with one of
-/// UNREADABLE_STARTS is Unreadable with that message; every other error is Git, as GitError::from reads it.
 pub(crate) fn tree_with_paths_answer_from_vcs(
     answer: Result<TreeWithPathsOutcome, VcsError>,
 ) -> Result<Oid, TreeWithPathsAnswerError> {
@@ -32,7 +30,7 @@ pub(crate) fn tree_with_paths_answer_from_vcs(
         {
             Err(TreeWithPathsAnswerError::Unreadable { message: failure.message })
         }
-        Err(error) => Err(TreeWithPathsAnswerError::Git(GitError::from(error))),
+        Err(error) => Err(TreeWithPathsAnswerError::Git(git_error_from_vcs_error(error))),
     }
 }
 

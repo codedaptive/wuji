@@ -4,6 +4,7 @@
 //! beyond blob_entry_kind (blob_entry_kind_tests.rs) and its repeated-path check, so it has no unit tests; its
 //! integration test (tests/typed/tree_with_blobs.rs) reaches it.
 
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::blob_entry_kind::blob_entry_kind;
 use crate::tree_with_paths_answer_from_vcs::tree_with_paths_answer_from_vcs;
 use crate::{Git, GitError, Oid};
@@ -31,7 +32,7 @@ impl Git {
             })
             .collect::<Result<Vec<_>, GitError>>()?;
         let vcs = GitVcs::default();
-        let from = vcs.tree_of_entries(&self.repo, &entries)?;
+        let from = vcs.tree_of_entries(&self.repo, &entries).map_err(git_error_from_vcs_error)?;
         let paths: Vec<String> = blobs.iter().map(|(path, _)| path.clone()).collect();
         let base = Revision(base.as_str().to_string());
         Ok(tree_with_paths_answer_from_vcs(vcs.tree_with_paths(&self.repo, &base, &from, &paths))?)

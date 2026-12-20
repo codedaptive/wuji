@@ -1,6 +1,7 @@
 //! Git::merge_tree: merge two commits into a tree without touching any folder. It asks ccvcslib's question 55
 //! (`merge_trees`) in the repository and converts the answer (merge_tree_outcome_from_merge).
 
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::merge_tree_outcome_from_merge::merge_tree_outcome_from_merge;
 use crate::{Git, GitError, MergeTreeOutcome, Oid};
 use ccvcslib::{GitVcs, Revision, Vcs};
@@ -23,6 +24,6 @@ impl Git {
             &Revision(theirs.as_str().to_string()),
             merge_base.map(|base| Revision(base.as_str().to_string())),
             &Revision(attr_source.as_str().to_string()),
-        )?)
+        ).map_err(git_error_from_vcs_error)?)
     }
 }

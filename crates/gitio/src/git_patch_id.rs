@@ -2,6 +2,7 @@
 //! the repository, which fixes the diff flags, config and environment, and reads the id with PatchId::parse. No gitio
 //! test calls it.
 
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::{Git, GitError, Oid, PatchId};
 use ccvcslib::{GitVcs, Revision, Vcs};
 
@@ -12,7 +13,7 @@ impl Git {
     /// never None.
     pub fn patch_id(&self, commit: &Oid) -> Result<Option<PatchId>, GitError> {
         GitVcs::default()
-            .change_identity(&self.repo, &Revision(commit.as_str().to_string()))?
+            .change_identity(&self.repo, &Revision(commit.as_str().to_string())).map_err(git_error_from_vcs_error)?
             .as_deref()
             .map(PatchId::parse)
             .transpose()
