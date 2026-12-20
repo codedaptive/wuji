@@ -5,17 +5,12 @@
 use gitio::Oid;
 use land::{CheckedPublish, HotfixJudged, HotfixOutcome, LandRefs};
 
-use crate::landing::remote_stand_refusal;
-use crate::report::Report;
+use crate::landing::{landing_refusal, push_refusal_words, remote_stand_refusal};
+use crate::report::{OutValue, Report};
 
 const VERB: &str = "publish-hotfix";
 const STILL: &str = "nothing was pushed or moved";
 
-/// Checked is handed back as Ok for the caller to report. RemoteBehind and RemoteDiverged are Err of
-/// remote_stand_refusal's exit 3 report as "publish-hotfix", its second line that nothing was pushed or moved:
-/// RemoteBehind ("remote-behind", the remote's origin branch at `found` or absent, behind the local one at `expected`)
-/// next publishes `hotfix` again with --catch-up; RemoteDiverged ("remote-diverged") next decides which line stands,
-/// then publishes `hotfix` again.
 pub(crate) fn hotfix_remote_stand_report(
     judged: HotfixJudged,
     refs: &LandRefs,
@@ -47,5 +42,21 @@ pub(crate) fn hotfix_remote_stand_report(
                  --actor <name>"
             ),
         )),
+        HotfixJudged::PushRefused { refname, refusal } => {
+            let refusal = push_refusal_words(&refusal);
+            let mut report = landing_refusal(
+                VERB,
+                vec![format!("{} refused {refname}: {refusal}", refs.remote)],
+                &format!("the remote {}", refs.remote),
+                format!("clear what the remote refused, then ccwuji publish-hotfix {hotfix} --actor <name>"),
+            );
+            report.outcome = "push-refused".to_string();
+            report.fields = vec![
+                ("refname".to_string(), OutValue::Text(refname)),
+                ("refusal".to_string(), OutValue::Text(refusal)),
+                ("pushed".to_string(), OutValue::Bool(false)),
+            ];
+            Err(report)
+        }
     }
 }

@@ -3,10 +3,11 @@
 //! hotfix's own second line and next step; a Checked answer handed back as it is. The refusal's first line, owner
 //! and fields are remote_stand_refusal's, proven in landing's remote_stand_refusal_tests.
 
-use gitio::Oid;
+use gitio::{Oid, PushRefusal};
 use land::{CheckedPublish, HotfixJudged, LandRefs};
 
 use super::hotfix_remote_stand_report;
+use crate::report::OutValue;
 
 const FOUND: &str = "1111111111111111111111111111111111111111";
 const EXPECTED: &str = "2222222222222222222222222222222222222222";
@@ -44,6 +45,23 @@ fn hotfix_remote_stand_report_refuses_a_behind_or_diverged_remote() {
             ("publish-hotfix", outcome, "nothing was pushed or moved", next),
         );
     }
+    let judged = HotfixJudged::PushRefused { refname: "refs/heads/main".to_string(), refusal: PushRefusal::Hook };
+    let report = hotfix_remote_stand_report(judged, &refs, &oid(HOTFIX)).unwrap_err();
+    assert_eq!(
+        (report.verb.as_str(), report.outcome.as_str(), report.lines.clone(), report.next.as_str(), report.fields),
+        (
+            "publish-hotfix",
+            "push-refused",
+            vec!["origin refused refs/heads/main: a hook on the remote declined it".to_string()],
+            "clear what the remote refused, then ccwuji publish-hotfix 3333333333333333333333333333333333333333 \
+             --actor <name>",
+            vec![
+                ("refname".to_string(), OutValue::Text("refs/heads/main".to_string())),
+                ("refusal".to_string(), OutValue::Text("a hook on the remote declined it".to_string())),
+                ("pushed".to_string(), OutValue::Bool(false)),
+            ],
+        ),
+    );
     assert_eq!(
         hotfix_remote_stand_report(HotfixJudged::Checked(CheckedPublish::NoRule), &refs, &oid(HOTFIX)),
         Ok(CheckedPublish::NoRule)
