@@ -32,5 +32,5 @@ pub fn join_settling(
     actor: &str,
     receipts: &Receipts,
 ) -> Result<Settled<JoinAnswer>, JoinRunError> {
-    join_recording(git, folder, zone, request_ref, actor, None, receipts)
+    join_recording(git, folder, zone, request_ref, actor, None, None, receipts)
 }
