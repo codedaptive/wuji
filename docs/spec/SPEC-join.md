@@ -96,7 +96,9 @@ stops after a rebase.
   continued replay keeps the range its join started. `replay_range_start(git, zone_tip, request_tip, base)`
   answers that start, public for land's squash of one request (SPEC-land 13, ADR 0101).
   The range never takes a commit the zone tip or the origin branch already holds: such a commit is left out of
-  the replay, whatever the start (Orc #16237).
+  the replay, whatever the start (Orc #16237). Two limits: when the start and merge_base(request tip, origin
+  branch) are not on one line (a request that merged both), the start stays as above and origin's commits may be
+  replayed; and a partner join's arms do not read the origin branch (Orc #16303).
   This rule is the plain join's (join_on_base with no partners). A partner join's arms replay M..tip as WO-join-6
   says, M being the record's base: a partner merge Wuji made on the request's line, so already the later of the
   two, and a partner join never fast-forwards (every arm records a new base, WO-join-7). Those arms take no
