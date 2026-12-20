@@ -9,14 +9,15 @@ use crate::op_applied::op_applied;
 use crate::pause::pause;
 use crate::rebase_op::rebase_op;
 use crate::receipts::Receipts;
-use crate::replay_range_start::replay_range_start;
+use crate::replay_range_start_with_origin::replay_range_start_with_origin;
 use crate::replay_settling::replay_settling;
 use crate::settled::Settled;
 use crate::{JoinAnswer, JoinRunError, RequestBase};
-use gitio::Git;
+use gitio::{Git, Oid};
 use oplog::{apply_protected, apply_with_values, new_op_id, unix_now, ProtectedRef};
 use std::path::Path;
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn join_recording(
     git: &Git,
     folder: &Path,
@@ -24,6 +25,7 @@ pub(crate) fn join_recording(
     request_ref: &str,
     actor: &str,
     before: Option<&RequestBase>,
+    origin: Option<&Oid>,
     receipts: &Receipts,
 ) -> Result<Settled<JoinAnswer>, JoinRunError> {
     let zone_ref = format!("refs/heads/zone/{zone}");
@@ -49,7 +51,9 @@ pub(crate) fn join_recording(
             Ok(Settled { answer: JoinAnswer::FastForwarded { zone_ref, from, to }, settled: Vec::new() })
         }
         JoinDecision::Replay { base, onto } => {
-            let start = replay_range_start(git, &read.zone_tip, &read.request_tip, before.map(|b| &b.base))
+            let start = replay_range_start_with_origin(
+                git, &read.zone_tip, origin, &read.request_tip, before.map(|b| &b.base),
+            )
                 .map_err(JoinRunError::Git)?
                 .unwrap_or(base);
             let replayed = replay_settling(git, &start, request_ref, &onto, receipts).map_err(JoinRunError::Replay)?;
