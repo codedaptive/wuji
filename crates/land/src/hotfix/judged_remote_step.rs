@@ -1,6 +1,7 @@
 use crate::evidence::EvidenceRule;
 use crate::hotfix::{
-    catch_up_origin, decide_hotfix_remote, guarded_origin, push_guarded_origin, HotfixJudged, HotfixRemote, HotfixRun,
+    catch_up_origin, decide_hotfix_remote, guarded_origin, judge_push_answer, push_guarded_origin, HotfixJudged,
+    HotfixRefusal, HotfixRemote, HotfixRun,
 };
 use crate::landing::{
     evidence_pushes, judge_remote, push_landed, push_moving, remote_origin, settle_push_intent, PublishError,
@@ -8,11 +9,17 @@ use crate::landing::{
 };
 use gitio::Oid;
 
-fn push(run: &HotfixRun<'_>, lease: Option<&Oid>) -> Result<PushResult, PushStepError> {
+fn push(
+    run: &HotfixRun<'_>,
+    lease: Option<&Oid>,
+) -> Result<Result<PushResult, (String, HotfixRefusal)>, PushStepError> {
     let evidence = evidence_pushes(run.git, [run.hotfix]).map_err(PublishError::Git)?;
     match guarded_origin(run.git, &run.refs.remote)? {
         Some(path) => push_guarded_origin(run, &path, lease, evidence),
-        None => push_moving(run.git, run.common, run.refs, run.origin, lease, run.hotfix, run.change_id, evidence, run.actor),
+        None => push_moving(
+            run.git, run.common, run.refs, run.origin, lease, run.hotfix, run.change_id, evidence, run.actor,
+        )
+        .map(Ok),
     }
 }
 
@@ -31,11 +38,9 @@ pub(crate) fn judged_remote_step(
     };
     let result = match decide_hotfix_remote(landed, remote.as_ref(), run.origin, stand.as_ref(), catch_up) {
         HotfixRemote::Landed => PushResult::Pushed,
-        HotfixRemote::Push { lease } => match push(run, lease.as_ref()) {
-            Err(PushStepError::Publish(PublishError::PushRefused { refname, refusal })) => {
-                return Ok(Some(HotfixJudged::PushRefused { refname, refusal }));
-            }
-            result => result?,
+        HotfixRemote::Push { lease } => match judge_push_answer(push(run, lease.as_ref()))? {
+            Ok(result) => result,
+            Err(judged) => return Ok(Some(judged)),
         },
         HotfixRemote::TakeIn => PushResult::Moved,
         HotfixRemote::Stood(stand) => PushResult::Stood(stand),

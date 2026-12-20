@@ -3,7 +3,7 @@ use crate::fixture::{hotfix_rule, refs, Fixture, ACTOR};
 use crate::plain_git::{commit, tree};
 use crate::require_none::REQUIRE_NONE;
 use gitio::PushRefusal;
-use land::{publish_hotfix_recorded, CheckedPublish, HotfixJudged, HotfixOutcome, HotfixRule};
+use land::{publish_hotfix_recorded, CheckedPublish, HotfixJudged, HotfixOutcome, HotfixRefusal, HotfixRule};
 use oplog::{open_intents, read_op_log, OpPhase};
 
 macro_rules! refusal_case {
@@ -28,7 +28,7 @@ fn remote_hook_refuses_hotfix_push() {
     fx.install_pre_receive("#!/bin/sh\nexit 1\n");
     assert_eq!(
         publish_hotfix_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE), Some(&hotfix_rule()), &h).unwrap(),
-        HotfixJudged::PushRefused { refname: "refs/heads/main".into(), refusal: PushRefusal::Hook },
+        HotfixJudged::PushRefused { refname: "refs/heads/main".into(), refusal: HotfixRefusal::Push(PushRefusal::Hook) },
     );
     assert_eq!(fx.remote_main(), fx.base);
     assert_eq!(fx.branch("main"), fx.base);

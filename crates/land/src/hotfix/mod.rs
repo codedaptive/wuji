@@ -9,12 +9,14 @@ mod hotfix_change_id;
 mod hotfix_judged;
 mod hotfix_op;
 mod hotfix_outcome;
+mod hotfix_refusal;
 mod hotfix_remote;
 mod hotfix_run;
 mod hotfix_step;
 mod incoming_cleared_op;
 mod incoming_pushes;
 mod integration_follows;
+mod judge_push_answer;
 mod judged_remote_step;
 mod local_origin_path;
 mod origin_rule_gap;
@@ -40,6 +42,8 @@ mod incoming_pushes_tests;
 #[cfg(test)]
 mod integration_follows_tests;
 #[cfg(test)]
+mod judge_push_answer_tests;
+#[cfg(test)]
 mod local_origin_path_tests;
 #[cfg(test)]
 mod origin_rule_gap_tests;
@@ -48,6 +52,7 @@ mod received_answer_tests;
 
 pub use hotfix_judged::HotfixJudged;
 pub use hotfix_outcome::HotfixOutcome;
+pub use hotfix_refusal::HotfixRefusal;
 pub use publish_hotfix_recorded::publish_hotfix_recorded;
 
 pub(crate) use apply_hotfix_op::apply_hotfix_op;
@@ -65,6 +70,7 @@ pub(crate) use hotfix_step::HotfixStep;
 pub(crate) use incoming_cleared_op::incoming_cleared_op;
 pub(crate) use incoming_pushes::incoming_pushes;
 pub(crate) use integration_follows::integration_follows;
+pub(crate) use judge_push_answer::judge_push_answer;
 pub(crate) use judged_remote_step::judged_remote_step;
 pub(crate) use local_origin_path::local_origin_path;
 pub(crate) use origin_rule_gap::origin_rule_gap;

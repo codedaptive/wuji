@@ -2,8 +2,8 @@
 use crate::fixture::{hotfix_rule, record, refs, Fixture, ACTOR};
 use crate::plain_git::{plain, set_identity};
 use crate::require_none::REQUIRE_NONE;
-use gitio::{Git, PushRefusal};
-use land::{publish_hotfix_recorded, CheckedPublish, EvidenceRule, HotfixJudged, HotfixOutcome};
+use gitio::Git;
+use land::{publish_hotfix_recorded, CheckedPublish, EvidenceRule, HotfixJudged, HotfixOutcome, HotfixRefusal};
 use oplog::{open_intents, read_op_log, OpPhase, RefMove};
 
 const GUARDED_RULE: &str = r#"{"evidence":{"land":[],"publish":["publish-proof"],"hotfix":["hotfix-proof"]}}"#;
@@ -45,7 +45,7 @@ fn refused_by_origin_rule(config: &str, expected: &str) {
     match answer {
         Ok(HotfixJudged::PushRefused { refname, refusal }) => {
             assert_eq!(refname, "refs/heads/main");
-            assert_eq!(refusal, PushRefusal::Other(expected.into()));
+            assert_eq!(refusal, HotfixRefusal::Guard(expected.into()));
         }
         other => panic!("expected origin rule refusal, got {other:?}"),
     }
@@ -88,7 +88,7 @@ fn guarded_origin_hook_refusal() {
     match answer {
         Ok(HotfixJudged::PushRefused { refname, refusal }) => {
             assert_eq!(refname, "refs/heads/main");
-            assert_eq!(refusal, PushRefusal::Other("origin guard refused main".into()));
+            assert_eq!(refusal, HotfixRefusal::Guard("origin guard refused main".into()));
         }
         other => panic!("expected origin hook refusal, got {other:?}"),
     }

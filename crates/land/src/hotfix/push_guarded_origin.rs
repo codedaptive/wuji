@@ -1,9 +1,9 @@
-use super::{incoming_pushes, receive_in_origin, HotfixRun, Received};
+use super::{incoming_pushes, receive_in_origin, HotfixRefusal, HotfixRun, Received};
 use crate::landing::{
     judge_remote, publish_push_op, push_intent_close, push_refusal, remote_origin, PublishError, PushResult,
     PushStepError,
 };
-use gitio::{Oid, PushRefusal};
+use gitio::Oid;
 use oplog::{close_intent, new_op_id, op_label, open_remote_intent, unix_now, RemoteIntentOutcome};
 use std::path::Path;
 
@@ -12,7 +12,7 @@ pub(crate) fn push_guarded_origin(
     origin_path: &Path,
     lease: Option<&Oid>,
     evidence: Vec<(String, Oid)>,
-) -> Result<PushResult, PushStepError> {
+) -> Result<Result<PushResult, (String, HotfixRefusal)>, PushStepError> {
     let op = publish_push_op(run.refs, lease, run.hotfix, run.change_id, new_op_id(), run.actor, unix_now());
     match open_remote_intent(run.git, run.common, &op, &run.refs.remote).map_err(PublishError::Oplog)? {
         RemoteIntentOutcome::Opened(_) => {}
@@ -35,12 +35,10 @@ pub(crate) fn push_guarded_origin(
         return Err(PushStepError::NotRecorded { op_id: op.op_id, pushed: landed });
     }
     match received? {
-        Received::Landed => Ok(PushResult::Pushed),
+        Received::Landed => Ok(Ok(PushResult::Pushed)),
         Received::Moved { .. } => {
-            Ok(judge_remote(run.git, run.refs, run.origin)?.map_or(PushResult::Moved, PushResult::Stood))
+            Ok(Ok(judge_remote(run.git, run.refs, run.origin)?.map_or(PushResult::Moved, PushResult::Stood)))
         }
-        Received::Refused { refname, refusal } => {
-            Err(PublishError::PushRefused { refname, refusal: PushRefusal::Other(refusal) }.into())
-        }
+        Received::Refused { refname, refusal } => Ok(Err((refname, HotfixRefusal::Guard(refusal)))),
     }
 }
