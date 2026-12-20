@@ -72,7 +72,8 @@
      folder_tree. move_folder_with_receipts's second try sets the index to that tree, which the branch never held. So when
      move_folder_with_receipts refuses it for edits in the way (MoveRefused), the cli sets the index back to the old tip's tree
      with gitio set_index, the files untouched. That holds whichever verb ran it: resolve's own move, or join,
-     save, resolve, absorb, release or undo finishing a pending one. When that set_index fails, the answer keeps
+     save, resolve, absorb, release or undo finishing a pending one, except while a join is paused in the folder:
+     the paused join owns the index, so it is not set back, and the refusal still exits 3 (Coord-cli #16338). When that set_index fails, the answer keeps
      its exit and next and gains one last line, `its index could not be set back to <old>: <why>; it stands at the
      resolved tree <folder_tree>`.
    - A move with no folder_tree is left as git leaves it. git's two-tree move refuses with the index as it was: at
