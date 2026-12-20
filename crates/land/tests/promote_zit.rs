@@ -1,3 +1,4 @@
+// codechi:test zit
 #![cfg(unix)]
 
 #[path = "support/plain_git/mod.rs"]
