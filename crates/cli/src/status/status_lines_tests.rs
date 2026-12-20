@@ -106,6 +106,7 @@ fn paused_stalled_overlaps_and_gaps_follow_in_order() {
     let mut state = bare();
     state.paused = Some(PausedJoin {
         commit: oid("3333333333333333333333333333333333333333"),
+        request_tip: oid("4444444444444444444444444444444444444444"),
         files: paths(&["x.rs", "y.rs"]),
     });
     state.stalled = Some(PendingMove {

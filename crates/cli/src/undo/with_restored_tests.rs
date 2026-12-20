@@ -27,6 +27,7 @@ fn base() -> Report {
 fn paused(files: &[&str]) -> PausedJoin {
     PausedJoin {
         commit: Oid::parse(COMMIT).expect("a valid oid"),
+        request_tip: Oid::parse("eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee").expect("a valid oid"),
         files: files.iter().map(PathBuf::from).collect(),
     }
 }
