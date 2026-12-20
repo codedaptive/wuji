@@ -1,7 +1,7 @@
 # WO-cli-uninit: ccwuji uninit (ADR 0096)
 
 `ccwuji uninit --actor <name>` takes Wuji out of the repository it runs in, in one command. It does README's manual
-removal steps inside the repository: the guard, the folders, the branches and hidden refs, and Wuji's state. It never
+removal steps inside the repository: the guard, the folders, the branches (with their `branch.<b>.ccvcslibParent` keys, SPEC-folders) and hidden refs, and Wuji's state. It never
 deletes work found nowhere else. It never touches the remote, and never removes the program: `ccwuji uninstall` and
 the installers do that.
 

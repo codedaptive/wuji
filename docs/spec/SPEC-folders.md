@@ -407,7 +407,10 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   The folder record gains kind Attempt with its number.
 - Each request or attempt cut writes `branch.<branch>.ccvcslibParent = zone/<zone>` in the store's config, and the
   op that deletes the branch removes it. It is never an upstream: no `branch.<branch>.remote` or `.merge` is
-  written (creator #16247, Orc #16249).
+  written (creator #16247, Orc #16249). The key is written after the branch exists and removed after it is
+  deleted, outside the op log, so recover does not touch it: a kill can leave a key on a gone branch, which nothing
+  reads, or a branch with no key, whose lineage falls back to `ccvcslib.trunk` (Orc #16262). uninit, which deletes
+  Wuji's branches, removes their keys too (SPEC-cli 09).
 - `make_attempts(request, n)`: n folders on those branches from the request's tip, under the folders lock, as
   make_request_folder.
 - `keep_set_aside(k)`: the caller holds the lock, has run recover, and passes `saved` for every attempt to be

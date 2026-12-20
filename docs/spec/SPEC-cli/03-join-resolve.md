@@ -61,8 +61,11 @@
    A move whose folder's index already holds the new tip's tree is finished, the rule status reads for a stalled
    move (stalled while the index holds the old tip's tree or the op's folder_tree, never the new tip's). The verb
    that finds it rewrites the record's base as above, then takes no snapshot and moves nothing, so no verb repeats
-   a finished move, which git could refuse over a file that appeared since (as built). An unmerged
-   index is not finished: move_folder_with_receipts answers it. A git failure reading the index or the new tip is a failure of
+   a finished move, which git could refuse over a file that appeared since (as built). So is a move whose new tip
+   is the request tip of a join paused in the folder: the join finished the move before it replayed, and resolve's
+   first run then wrote the conflicted versions into the index. Any other index, an unmerged one included, is not
+   finished: move_folder_with_receipts answers it. This holds for every finish_pending_move caller and for status's
+   stalled-move read (Coord-cli #16265). A git failure reading the index or the new tip is a failure of
    that verb (exit 5).
    A refused move's index, whichever verb ran the move:
    - A move with a folder_tree is the move after resolve's rebase (below), or a pending one whose op recorded a
