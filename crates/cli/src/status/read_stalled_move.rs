@@ -37,7 +37,7 @@ use oplog::{
 
 use super::{move_stalled, recovered_records};
 use crate::context::FolderContext;
-use crate::join::{find_pending_move, PendingMove};
+use crate::join::{find_pending_move, finished_by_paused_join, PendingMove};
 use crate::report::{failure_report, Report};
 
 pub fn read_stalled_move(
@@ -54,7 +54,7 @@ pub fn read_stalled_move(
         return Ok(None);
     };
     let paused = paused_join(&folder.git_dir).map_err(|error| fail(&error))?;
-    if paused.is_some_and(|paused| paused.request_tip == pending.new) {
+    if finished_by_paused_join(paused.as_ref(), &pending) {
         return Ok(None);
     }
     let old_tree = git.commit_info(&pending.old).map_err(|error| fail(&error))?.tree;

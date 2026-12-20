@@ -59,8 +59,8 @@ use ::join::paused_join;
 use snapshot::{snapshot_folder, SnapshotError};
 
 use super::{
-    follow_index, index_back_to_old_tip, move_refusal_report, moved_before, read_pending_move, rewrite_record_to,
-    MoveCause, PendingMove, RequestRun,
+    finished_by_paused_join, follow_index, index_back_to_old_tip, index_back_tree, move_refusal_report, moved_before,
+    read_pending_move, rewrite_record_to, MoveCause, PendingMove, RequestRun,
 };
 use crate::folder::move_folder_with_config;
 use crate::report::{failure_report, Report};
@@ -68,20 +68,6 @@ use crate::report::{failure_report, Report};
 /// Undo's verb: its reports name no ref the snapshot moved, so its refused move carries no moved line.
 const UNDO: &str = "undo";
 
-/// The pending move, finished: rewrite the folder record to the move's base; when the folder's index already holds the
-/// new tip's tree (moved_already) give the move and false with no snapshot and no move; otherwise snapshot the folder's
-/// work, then move the folder from the move's old tip to its new one, saved true from that snapshot, with the op's
-/// folder_tree as the index tree (None for a plain join's rebase, a joined partner request, an undo's move and a folder
-/// keep's) and the config's receipts (move_folder_with_config). Gives the move and whether its snapshot moved the
-/// snapshot ref; (None, false) when no move is pending. An absorb's move, or an undo's of one, is follow_index instead,
-/// giving the move and false.
-/// The rewrite is rewrite_record_to with read_pending_move's base, none when the op recorded none or is a folder
-/// keep; a recorded base that cannot be read, or a failed rewrite, is its failure_report (a NotAFolder:
-/// rewrite_refusal's refusal) for `verb` naming the folder, with no moved line.
-/// A failed read of the op log or the request ref is failure_report and a refused move move_refusal_report, each for
-/// `verb`; a refused move whose snapshot wrote starts with moved_before's line for the snapshot ref, except under undo.
-/// A MoveRefused with a folder_tree then goes through index_back_to_old_tip from the old tip; with none, it is as is.
-/// A failed snapshot is what `on_snapshot_error` makes of it.
 pub fn finish_pending_move(
     run: &RequestRun,
     verb: &str,
@@ -92,12 +78,16 @@ pub fn finish_pending_move(
     let Some((pending, base)) = found else {
         return Ok((None, false));
     };
+    let paused = paused_join(&run.folder.git_dir).map_err(|error| failure_report(verb, &error.to_string()))?;
+    let finished = finished_by_paused_join(paused.as_ref(), &pending);
     if matches!(pending.cause, MoveCause::Absorb | MoveCause::UndoAbsorb) {
-        follow_index(run, verb, &pending)?;
+        if !finished {
+            follow_index(run, verb, &pending)?;
+        }
         return Ok((Some(pending), false));
     }
     rewrite_record_to(run, verb, base, None, None)?;
-    if moved_already(run, verb, &pending)? {
+    if finished || moved_already(run, verb, &pending)? {
         return Ok((Some(pending), false));
     }
     let (excludes, cap) = (&run.settings.excludes, run.settings.cap_bytes);
@@ -115,7 +105,7 @@ pub fn finish_pending_move(
         let moved = moved_before(false, taken.written && verb != UNDO, &run.request_ref);
         let report = Report { verb: verb.to_string(), ..move_refusal_report(&error, Vec::new(), moved.as_deref()) };
         match error {
-            FolderError::MoveRefused { .. } => match &pending.folder_tree {
+            FolderError::MoveRefused { .. } => match index_back_tree(&pending, paused.as_ref()) {
                 Some(tree) => index_back_to_old_tip(&run.git, &run.folder.toplevel, &pending.old, tree, report),
                 None => report,
             },
@@ -127,10 +117,6 @@ pub fn finish_pending_move(
 
 fn moved_already(run: &RequestRun, verb: &str, pending: &PendingMove) -> Result<bool, Report> {
     let fail = |error: &dyn std::fmt::Display| failure_report(verb, &error.to_string());
-    let paused = paused_join(&run.folder.git_dir).map_err(|error| fail(&error))?;
-    if paused.is_some_and(|paused| paused.request_tip == pending.new) {
-        return Ok(true);
-    }
     match run.git.index_tree(&run.folder.toplevel) {
         Ok(index) => Ok(index == run.git.commit_info(&pending.new).map_err(|error| fail(&error))?.tree),
         Err(IndexTreeError::Unmerged { .. }) => Ok(false),

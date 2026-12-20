@@ -10,10 +10,12 @@ mod attempt_refusal;
 mod base_answer_part;
 mod find_pending_move;
 mod finish_pending_move;
+mod finished_by_paused_join;
 mod finished_move_part;
 mod follow_answer;
 mod follow_index;
 mod index_back_to_old_tip;
+mod index_back_tree;
 mod join_names;
 mod join_outcome;
 mod join_paused_refusal;
@@ -53,7 +55,11 @@ mod find_pending_move_keep_tests;
 #[cfg(test)]
 mod find_pending_move_tests;
 #[cfg(test)]
+mod finished_by_paused_join_tests;
+#[cfg(test)]
 mod finished_move_part_tests;
+#[cfg(test)]
+mod index_back_tree_tests;
 #[cfg(test)]
 mod join_names_tests;
 #[cfg(test)]
@@ -96,9 +102,11 @@ pub(crate) use attempt_refusal::attempt_refusal;
 pub(crate) use base_answer_part::base_answer_part;
 pub(crate) use find_pending_move::find_pending_move;
 pub(crate) use finish_pending_move::finish_pending_move;
+pub(crate) use finished_by_paused_join::finished_by_paused_join;
 pub(crate) use finished_move_part::finished_move_part;
 pub(crate) use follow_index::follow_index;
 pub(crate) use index_back_to_old_tip::index_back_to_old_tip;
+pub(crate) use index_back_tree::index_back_tree;
 pub(crate) use join_names::join_names;
 pub(crate) use join_outcome::JoinOutcome;
 pub(crate) use join_paused_refusal::join_paused_refusal;
