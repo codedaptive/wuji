@@ -13,5 +13,5 @@ pub fn replay_range_start_with_origin(
     let Some(origin) = origin_tip else { return Ok(Some(start)) };
     let Some(origin_fork) = git.merge_base(request_tip, origin)? else { return Ok(Some(start)) };
     let below = git.is_ancestor(&start, &origin_fork)?;
-    Ok(Some(replay_start_past_origin(&start, Some(&origin_fork), below)))
+    Ok(Some(replay_start_past_origin(&start, &origin_fork, below)))
 }
