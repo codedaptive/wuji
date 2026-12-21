@@ -1,0 +1,87 @@
+use crate::after_replay_step::AfterReplayStep;
+use crate::base_join_decision::BaseJoinDecision;
+use crate::base_join_read::BaseJoinRead;
+use crate::decide_base_join::decide_base_join;
+use crate::join_recording::join_recording;
+use crate::pause::pause;
+use crate::read_sides::read_sides;
+use crate::receipts::Receipts;
+use crate::remerged::remerged;
+use crate::replayed_step::replayed_step;
+use crate::settled::Settled;
+use crate::zone_joined::zone_joined;
+use crate::{BaseJoinAnswer, BaseJoinWith, JoinAnswer, JoinRunError, Joining, PartnerName, RequestBase};
+use gitio::{Git, Oid};
+use std::borrow::Cow;
+use std::path::Path;
+
+#[allow(clippy::too_many_arguments)]
+pub fn join_on_base_with_origin_settling(
+    git: &Git,
+    folder: &Path,
+    zone: &str,
+    request_ref: &str,
+    base: &RequestBase,
+    origin_tip: Option<&Oid>,
+    names: &[PartnerName],
+    actor: &str,
+    receipts: &Receipts,
+) -> Result<Settled<BaseJoinWith>, JoinRunError> {
+    let zone_ref = format!("refs/heads/zone/{zone}");
+    let zone_tip = git
+        .read_ref(&zone_ref)
+        .map_err(JoinRunError::Git)?
+        .ok_or_else(|| JoinRunError::ZoneMissing(zone_ref.clone()))?;
+    let joining = request_ref.strip_prefix(&format!("refs/heads/req/{zone}/")).map(|request| Joining {
+        zone: zone.to_string(),
+        request: request.to_string(),
+        zone_tip: zone_tip.clone(),
+    });
+    let names: Cow<[PartnerName]> = if names.is_empty() {
+        Cow::Owned(
+            base.partners
+                .iter()
+                .map(|partner| PartnerName { zone: partner.zone.clone(), request: partner.request.clone() })
+                .collect(),
+        )
+    } else {
+        Cow::Borrowed(names)
+    };
+    let (current, as_zone) = read_sides(git, &names, &zone_tip, joining.as_ref())?;
+    if base.partners.is_empty() && current.is_empty() {
+        let joined = join_recording(git, folder, zone, request_ref, actor, Some(base), origin_tip, receipts)?;
+        let answer = BaseJoinWith { answer: BaseJoinAnswer::Plain(joined.answer), as_zone };
+        return Ok(Settled { answer, settled: joined.settled });
+    }
+    let request_tip = git
+        .read_ref(request_ref)
+        .map_err(JoinRunError::Git)?
+        .ok_or_else(|| JoinRunError::RequestMissing(request_ref.to_string()))?;
+    let read = BaseJoinRead {
+        request_in_zone: git.is_ancestor(&request_tip, &zone_tip).map_err(JoinRunError::Git)?,
+        zone_tip,
+        base: base.base.clone(),
+        base_parents: git.commit_info(&base.base).map_err(JoinRunError::Git)?.parents,
+        recorded: base.partners.clone(),
+        current,
+    };
+    let (answer, settled) = match decide_base_join(&read) {
+        BaseJoinDecision::Joined => (BaseJoinAnswer::Plain(JoinAnswer::Joined { zone_ref, request_tip }), Vec::new()),
+        BaseJoinDecision::ReplayOntoZone { base: from_base, onto } => {
+            let on_zone = RequestBase { base: onto.clone(), partners: vec![] };
+            let replayed = replayed_step(git, &from_base, request_ref, &request_tip, &onto, &on_zone, base, receipts)?;
+            let answer = match replayed.answer {
+                AfterReplayStep::Rebase { from, to } => {
+                    zone_joined(git, zone_ref, onto, request_ref, from, to, base, actor)?
+                }
+                AfterReplayStep::Pause(state) => BaseJoinAnswer::Plain(pause(git, folder, state)?),
+            };
+            (answer, replayed.settled)
+        }
+        BaseJoinDecision::Remerge => {
+            let remerged = remerged(git, folder, request_ref, &request_tip, base, &read, actor, receipts)?;
+            (remerged.answer, remerged.settled)
+        }
+    };
+    Ok(Settled { answer: BaseJoinWith { answer, as_zone }, settled })
+}
