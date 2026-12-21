@@ -18,7 +18,8 @@ Option<&HotfixRule>, hotfix: &Oid) -> Result<HotfixJudged, PublishRecordedError>
 cli calls (the names as built; the earlier form is gone). The caller holds lock `land` and has run recover.
 `HotfixJudged` is `Checked(CheckedPublish<HotfixOutcome>)`, `RemoteBehind {found, expected}`, `RemoteDiverged
 {found, expected}`, `expected` being O: step 1's judging, as publish's PublishJudged (04, ADR 0059), or
-`PushRefused {refname, refusal}` (below, ADR 0106).
+`PushRefused {refname, refusal}` (below, ADR 0106), `refusal` a HotfixRefusal: `Push` carrying the remote's
+refusal (git's reason), or `Guard` carrying a guarded local origin's guard or rule text as is (ADR 0114).
 `HotfixOutcome` is `Published {origin, integration_followed, pushed}`, `OriginMoved {found}` or `NotOnOrigin
 {parents, origin}`. CheckedPublish's NoRule, EvidenceMissing and OriginUnevidenced are as publish's (10).
 PublishRecordedError is publish's (04 "A push not recorded").
@@ -77,7 +78,7 @@ PublishRecordedError is publish's (04 "A push not recorded").
        from O to the hotfix, O being the lease step 1 would have used. Before the op, Wuji reads the origin's own
        evidence rule and judges the hotfix by it (missing_names over its `publish` and `hotfix` lists, as the guard
        does, 06); when neither holds, nothing is moved and the answer is PushRefused with `refname` the origin
-       branch and `refusal` `the origin's rule lacks <items>` (10 "In text"), so the reason never has to be read
+       branch and `refusal` `the origin's rule lacks <items>` (10 "In text"), or `the origin has no evidence rule` when it has none, so the reason never has to be read
        from a hook's output. The origin's guard then decides the op as any move of its origin branch: under this
        op's intent, and only when the origin's rule holds for the hotfix. This is no origin verb and no hook of
        the origin's: it is the clone's own ccwuji acting in a store it can open, as `ccwuji` acts in any repository
@@ -95,11 +96,13 @@ PublishRecordedError is publish's (04 "A push not recorded").
     origin's branch, and when it holds the hotfix closes the intent and skips step 1; otherwise step 1 runs again,
     and each of its ops is repeat-safe (records already there stand, incoming refs already there are left).
 - **PushRefused** (ADR 0106). A push of step 1 that the remote refuses for a reason other than its lease (a hook,
-  its guard, git's own words) answers `PushRefused {refname, refusal}`, as promote's does (14): `refname` the first
+  its guard, git's own words) answers `PushRefused {refname, refusal}`, with promote's name and fields (14; promote's `refusal` stays gitio's
+  PushRefusal, this one is a HotfixRefusal): `refname` the first
   ref git reports refused, `refusal` git's reason for it with the remote's own lines (`remote: ...`), which the
   push's answer carries through gitio from ccvcslib (the hook's stderr; today only git's summary line is kept, and
   until both carry it `refusal` is that line). So is a move
-  in a guarded local origin that its guard refuses (`refusal` the guard's why). Nothing local is moved; step 2 does
+  in a guarded local origin that its guard refuses (`refusal` Guard, the guard's why as is). Only a guarded local
+  origin gives Guard; a guard hook on an ssh, https or git remote is a Push refusal (ADR 0114). Nothing local is moved; step 2 does
   not run; the clone's intent is closed Failed. cli: exit 3, the line `<remote> refused <refname>: <refusal>`.
 - **Step 2, the local branches**: one apply_protected op of kind `publish-hotfix` moves the local origin O to the
   hotfix, a fast-forward by construction. It lists the origin move, and integration's when integration follows,

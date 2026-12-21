@@ -126,6 +126,8 @@ Depends on gitio only.
   WO-oplog-1, ADR 0055). A refusal names the holder and since when. `land` and `rename` refuse at once.
 - **What a name may hold** (ADR 0109).
   - A zone is 1 to 100 ASCII letters, digits, `-`, `_` or `.`, not starting with `.`.
+    `oplog::zone_is_valid(zone: &str) -> bool` answers this rule (WO-oplog-zone-name-pub, Orc #15772). cli's `zone
+    set --add` calls it (SPEC-cli 05, ADR 0111) and holds no copy of the rule.
   - A folder id is 1 to 100 ASCII bytes, not `.` or `..`, with no `/`, `\` or control character.
     `oplog::folder_id_is_valid(id: &str) -> bool` answers this rule. folders calls it and holds no copy of the rule.
   - So the longest file a lock makes, its takeover guard, reap guard, wait tickets and temp files included, stays

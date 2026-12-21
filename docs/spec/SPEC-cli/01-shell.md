@@ -24,7 +24,8 @@
 - Help: `ccwuji help [<verb>]`, `--help` and `-h` are answered before anything else and change nothing (08-help.md).
 
 ## Config
-- `<git-common-dir>/wuji/config.json`, read with oplog's JSON reader, written by `ccwuji init`:
+- `<git-common-dir>/wuji/config.json`, read with oplog's JSON reader, written by `ccwuji init`, and by `ccwuji zone
+  set`, which rewrites one zone's paths and, when asked, the root files, keeping every other key (05, ADR 0111):
   {origin_branch, integration_branch, remote, zones: {<zone>: {paths: [...]}}, root_files: [...],
    build_dirs: [...], cap_bytes, floor_bytes, formatter: {command: [...], timeout_seconds} | null,
    evidence: {land: [...], publish: [...]}, save_refuse: [<pattern>...], receipts: [<pattern>...], merge: {union_tables: {<file>: <table>}}, join_wait_seconds} (evidence and

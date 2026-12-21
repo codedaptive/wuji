@@ -5,6 +5,9 @@
    subject `<request>: work saved at join` when the folder is not saved. Files the cap refused are listed.
 2. join::join under `join-<zone>`, given the folder record's base, so the replay takes only the request's own
    commits (SPEC-join WO-join-2 "The replay range", ADR 0060):
+   - The origin clip: join passes the tip of the local `origin_branch` (01) as the commit the replay never takes.
+     When that local branch is missing, join passes none and the replay goes ahead unclipped, with no refusal; a
+     join is not a cut, so 05's refusal of a missing origin branch does not apply (Coord-cli #16720).
    - A paused zone (06, ADR 0079): when the zone's folder holds a paused zone replay, join refuses under
      `join-<zone>` before join::join. Exit 3, `zone <zone> is paused in <folder>: after-publish left its replay onto
      origin conflicted`, then whether item 1 saved the work and that nothing was joined. Its owner is the zone's
@@ -61,15 +64,19 @@
    A move whose folder's index already holds the new tip's tree is finished, the rule status reads for a stalled
    move (stalled while the index holds the old tip's tree or the op's folder_tree, never the new tip's). The verb
    that finds it rewrites the record's base as above, then takes no snapshot and moves nothing, so no verb repeats
-   a finished move, which git could refuse over a file that appeared since (as built). An unmerged
-   index is not finished: move_folder_with_receipts answers it. A git failure reading the index or the new tip is a failure of
+   a finished move, which git could refuse over a file that appeared since (as built). So is a move whose new tip
+   is the request tip of a join paused in the folder: the join finished the move before it replayed, and resolve's
+   first run then wrote the conflicted versions into the index. Any other index, an unmerged one included, is not
+   finished: move_folder_with_receipts answers it. This holds for every finish_pending_move caller and for status's
+   stalled-move read (Coord-cli #16265). A git failure reading the index or the new tip is a failure of
    that verb (exit 5).
    A refused move's index, whichever verb ran the move:
    - A move with a folder_tree is the move after resolve's rebase (below), or a pending one whose op recorded a
      folder_tree. move_folder_with_receipts's second try sets the index to that tree, which the branch never held. So when
      move_folder_with_receipts refuses it for edits in the way (MoveRefused), the cli sets the index back to the old tip's tree
      with gitio set_index, the files untouched. That holds whichever verb ran it: resolve's own move, or join,
-     save, resolve, absorb, release or undo finishing a pending one. When that set_index fails, the answer keeps
+     save, resolve, absorb, release or undo finishing a pending one, except while a join is paused in the folder:
+     the paused join owns the index, so it is not set back, and the refusal still exits 3 (Coord-cli #16338). When that set_index fails, the answer keeps
      its exit and next and gains one last line, `its index could not be set back to <old>: <why>; it stands at the
      resolved tree <folder_tree>`.
    - A move with no folder_tree is left as git leaves it. git's two-tree move refuses with the index as it was: at

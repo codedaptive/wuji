@@ -62,7 +62,8 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   Once no caller uses a plain form, it goes as dead code. Tests that meet a held lock pass a wait of 0.
 - **Two locks: the store's and the folder's** (ADR 0109).
   - **`folders`**, one per store, covers only what every folder of the store shares:
-    - the branch op;
+    - the branch op of every verb but a folder move (a move's branch op runs under the folder's lock and
+      `oplog`, below);
     - the worktree entry: `worktree add --no-checkout`, git's lock on the entry, and attaching its HEAD to the
       branch (attach_head);
     - the folder's record;
@@ -101,7 +102,8 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
         as sweep does.
       - folders' set-aside and teardown functions take the folder's lock under it, with the caller's wait.
     - A folder move (move_folder_with_receipts) takes only the folder's lock, inside folders, under the lock its
-      caller holds (`join-<zone>` or `land`). It writes no record, so it needs no `folders`. When the run already
+      caller holds (`join-<zone>` or `land`). It writes no record, so it needs no `folders`; its op (when the branch is at `old`) takes `oplog` last,
+      as every op does (ADR 0111). When the run already
       holds that folder's lock (a set-aside run that also moves the folder), the move runs under it and does not
       take it again.
     - set_zone_paths reads the folder's unsaved state under `folders`, before it writes the record, so a refusal
@@ -110,7 +112,8 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
       `folders` from before it takes the first until it releases the last. It takes them in the order it lists the
       folders. So only one such run holds folder locks at a time, and no two of them can wait for each other.
       A run that releases each folder's lock before it takes the next (remake_orphans) needs no order.
-    - A run holding a folder's lock waits for no lock but another folder's. Only a run that holds `folders`
+    - A run holding a folder's lock waits for no lock but another folder's, and `oplog`, which every op takes
+      last and whose holder waits for no other lock. Only a run that holds `folders`
       throughout, as above, does that. So no two runs wait for each other. No run takes a folder's lock it already
       holds.
   - **The checkout reads the record under the folder's lock**, and sets the cone the record gives as it stands
@@ -402,6 +405,12 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
 - Names (git cannot hold an attempt branch under the request branch's own name): attempt branch
   `try/<zone>/<request>/<k>` under refs/heads; attempt snapshots `refs/wuji/trysnap/<zone>/<request>/<k>`.
   The folder record gains kind Attempt with its number.
+- Each request or attempt cut writes `branch.<branch>.ccvcslibParent = zone/<zone>` in the store's config, and the
+  op that deletes the branch removes it. It is never an upstream: no `branch.<branch>.remote` or `.merge` is
+  written (creator #16247, Orc #16249). The key is written after the branch exists and removed after it is
+  deleted, outside the op log, so recover does not touch it: a kill can leave a key on a gone branch, which nothing
+  reads, or a branch with no key, whose lineage falls back to `ccvcslib.trunk` (Orc #16262). uninit, which deletes
+  Wuji's branches, removes their keys too (SPEC-cli 09).
 - `make_attempts(request, n)`: n folders on those branches from the request's tip, under the folders lock, as
   make_request_folder.
 - `keep_set_aside(k)`: the caller holds the lock, has run recover, and passes `saved` for every attempt to be
