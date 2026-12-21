@@ -1,9 +1,9 @@
-//! gitio: see the Wuji mission (Layout).
 //! Past the 150-line limit because it is the crate's only bridge: one line per file of a flat crate, and nothing else.
 
 mod admin_dir_of;
 mod blob_entry_kind;
 mod commit_info_from_details;
+mod config_setting_from_vcs;
 mod delete_receipts;
 mod excludes_for_vcs;
 mod fetch_ref_outcome_from_fetch;
@@ -16,6 +16,7 @@ mod git_commit_info;
 mod git_commit_tree;
 mod git_commit_with_hooks;
 mod git_common_dir;
+mod git_config_setting;
 mod git_disk_usage_only;
 mod git_error_from_vcs_error;
 mod git_error_in_folder;
@@ -83,7 +84,6 @@ mod git_worktree_remove;
 mod git_write_blob;
 mod git_write_blob_paths;
 mod hooked_commit_outcome_from_vcs;
-mod hooks_path_setting_from_vcs;
 mod identical_untracked_candidates;
 mod in_folder;
 mod index_tree_from_outcome;
@@ -124,7 +124,7 @@ mod worktrees_from_siblings;
 pub use git::Git;
 pub use realpath_forgiving::realpath_forgiving;
 pub use wuji_types::{
-    BaselineQuery, CommitInfo, ConfigScope, EntryKind, Exclude, FetchRefOutcome, FolderMoveOutcome, GitError,
+    BaselineQuery, CommitInfo, ConfigScope, ConfigSetting, EntryKind, Exclude, FetchRefOutcome, FolderMoveOutcome, GitError,
     HookedCommitOutcome, HookedCommitRefusal, HooksPathSetting, IndexTreeError, MergeTreeOutcome, NestedPin,
     Oid, OperationLabel, PatchId, PathKind, Person, PushLease, PushOutcome, PushRef, PushRefusal, RefUpdate,
     ReplayOutcome, SigningFailed, StatusPaths, TreeEntryError, TreeEntryKind, TreeWithPathsAnswerError,
@@ -137,6 +137,8 @@ mod admin_dir_of_tests;
 mod blob_entry_kind_tests;
 #[cfg(test)]
 mod commit_info_from_details_tests;
+#[cfg(test)]
+mod config_setting_from_vcs_tests;
 #[cfg(test)]
 mod excludes_for_vcs_tests;
 #[cfg(test)]
@@ -155,8 +157,6 @@ mod git_new_tests;
 mod git_version_tests;
 #[cfg(test)]
 mod hooked_commit_outcome_from_vcs_tests;
-#[cfg(test)]
-mod hooks_path_setting_from_vcs_tests;
 #[cfg(test)]
 mod index_tree_from_outcome_tests;
 #[cfg(test)]

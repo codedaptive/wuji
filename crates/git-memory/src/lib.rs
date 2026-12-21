@@ -5,15 +5,16 @@ mod git_memory_fail_once;
 mod git_memory_labels;
 mod git_memory_lock;
 mod git_memory_new;
+mod git_memory_set_version;
 mod history_changes;
 mod impl_git_history;
 mod impl_git_objects;
 mod impl_git_refs;
 mod impl_git_remote;
 mod impl_git_repo;
-mod line_diff;
 mod object;
 mod object_bytes;
+mod patch_lines;
 mod remote_push_outcome;
 mod sha1;
 mod store;
@@ -48,6 +49,8 @@ mod git_memory_fail_once_tests;
 #[cfg(test)]
 mod git_memory_labels_tests;
 #[cfg(test)]
+mod git_memory_set_version_tests;
+#[cfg(test)]
 mod impl_git_history_tests;
 #[cfg(test)]
 mod impl_git_refs_tests;
@@ -56,7 +59,7 @@ mod impl_git_remote_tests;
 #[cfg(test)]
 mod impl_git_repo_tests;
 #[cfg(test)]
-mod line_diff_tests;
+mod patch_lines_tests;
 #[cfg(test)]
 mod sha1_tests;
 #[cfg(test)]

@@ -19,8 +19,11 @@ impl GitRefs for GitMemory {
         let store = self.begin("rev_parse")?;
         let id = match rev {
             "HEAD" => store.refs.get(&store.head).cloned(),
-            name if name.starts_with("refs/") => store.refs.get(name).cloned(),
-            _ => Oid::parse(rev).ok(),
+            name if name.starts_with("refs/") => {
+                full_ref(name)?;
+                store.refs.get(name).cloned()
+            }
+            _ => Some(Oid::parse(rev)?),
         };
         Ok(id.filter(|id| matches!(store.objects.get(id), Some(Object::Commit(..)))))
     }

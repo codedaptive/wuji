@@ -94,6 +94,11 @@
 - Default to hooks under the common directory — tests/typed/hooks_path.rs::hooks_path
 - Resolve relative core.hooksPath from the worktree top — tests/typed/hooks_path.rs::hooks_path
 
+## Git::config_setting
+
+- Return None for an unset key — wuji-api contract::repo::config_setting_unset_is_none
+- Report the value, Local scope and absolute origin for set and empty user.name and user.email — tests/typed/config_setting.rs::config_setting
+
 ## Git::hooks_path_setting
 
 - Return None when no hooks path is configured — wuji-api contract::repo::hooks_path_setting_unset_is_none
@@ -477,15 +482,15 @@
 - Report signing failure with or without output — src/hooked_commit_outcome_from_vcs_tests.rs::converts_hooked_commits
 - Reject an invalid commit ID — src/hooked_commit_outcome_from_vcs_tests.rs::converts_hooked_commits
 
-## hooks_path_setting_from_vcs
+## config_setting_from_vcs
 
-- Return None for an unset path — src/hooks_path_setting_from_vcs_tests.rs::reads_each_answer
-- Keep system scope — src/hooks_path_setting_from_vcs_tests.rs::reads_each_answer
-- Keep global scope — src/hooks_path_setting_from_vcs_tests.rs::reads_each_answer
-- Keep local scope — src/hooks_path_setting_from_vcs_tests.rs::reads_each_answer
-- Keep worktree scope — src/hooks_path_setting_from_vcs_tests.rs::reads_each_answer
-- Preserve empty values and line breaks — src/hooks_path_setting_from_vcs_tests.rs::reads_each_answer
-- Propagate lookup failure — src/hooks_path_setting_from_vcs_tests.rs::reads_each_answer
+- Return None for an unset key — src/config_setting_from_vcs_tests.rs::reads_each_answer
+- Keep system scope — src/config_setting_from_vcs_tests.rs::reads_each_answer
+- Keep global scope — src/config_setting_from_vcs_tests.rs::reads_each_answer
+- Keep local scope — src/config_setting_from_vcs_tests.rs::reads_each_answer
+- Keep worktree scope — src/config_setting_from_vcs_tests.rs::reads_each_answer
+- Preserve empty values and line breaks — src/config_setting_from_vcs_tests.rs::reads_each_answer
+- Propagate lookup failure — src/config_setting_from_vcs_tests.rs::reads_each_answer
 
 ## index_tree_from_outcome
 

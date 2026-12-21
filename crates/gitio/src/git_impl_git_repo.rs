@@ -1,7 +1,7 @@
 use crate::Git;
 use wuji_api::GitRepo;
 use std::path::{Path, PathBuf};
-use wuji_types::{BaselineQuery, GitError, HooksPathSetting, Version};
+use wuji_types::{BaselineQuery, ConfigSetting, GitError, HooksPathSetting, Version};
 
 impl GitRepo for Git {
     fn repo(&self) -> &Path {
@@ -30,6 +30,10 @@ impl GitRepo for Git {
 
     fn hooks_path_setting(&self) -> Result<Option<HooksPathSetting>, GitError> {
         Git::hooks_path_setting(self)
+    }
+
+    fn config_setting(&self, key: &str) -> Result<Option<ConfigSetting>, GitError> {
+        Git::config_setting(self, key)
     }
 
     fn version(&self) -> Result<Version, GitError> {

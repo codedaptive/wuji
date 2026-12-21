@@ -4,3 +4,5 @@ mod git_dir_of_the_top_is_the_common_dir;
 pub use git_dir_of_the_top_is_the_common_dir::git_dir_of_the_top_is_the_common_dir;
 mod hooks_path_setting_unset_is_none;
 pub use hooks_path_setting_unset_is_none::hooks_path_setting_unset_is_none;
+mod config_setting_unset_is_none;
+pub use config_setting_unset_is_none::config_setting_unset_is_none;

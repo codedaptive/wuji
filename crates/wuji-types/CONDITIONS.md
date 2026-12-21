@@ -62,6 +62,10 @@
 - Local gives local — src/config_scope_word_tests.rs::word_is_the_show_scope_name
 - Worktree gives worktree — src/config_scope_word_tests.rs::word_is_the_show_scope_name
 
+## ConfigSetting
+
+- Preserve the value, scope and origin together — gitio src/config_setting_from_vcs_tests.rs::reads_each_answer
+
 ## EntryKind
 
 - Commit differs from Other named commit — src/entry_kind_tests.rs::commit_is_not_an_other_named_commit
@@ -120,6 +124,14 @@
 - Allow that omission after an earlier message — src/git_error_is_killed_by_signal_tests.rs::is_killed_by_signal_only_for_the_signal_tail_of_its_own_args
 - Reject the folder option and value alone — src/git_error_is_killed_by_signal_tests.rs::is_killed_by_signal_only_for_the_signal_tail_of_its_own_args
 - Allow the folder option and value in the message — src/git_error_is_killed_by_signal_tests.rs::is_killed_by_signal_only_for_the_signal_tail_of_its_own_args
+
+## GitError::is_identity_unknown
+
+- Recognize Author identity unknown in stderr — src/git_error_is_identity_unknown_tests.rs::is_identity_unknown_matches_git_stderr
+- Recognize Committer identity unknown in stderr — src/git_error_is_identity_unknown_tests.rs::is_identity_unknown_matches_git_stderr
+- Recognize unable to auto-detect email address in stderr — src/git_error_is_identity_unknown_tests.rs::is_identity_unknown_matches_git_stderr
+- Recognize empty ident name in stderr — src/git_error_is_identity_unknown_tests.rs::is_identity_unknown_matches_git_stderr
+- Reject unrelated failures — src/git_error_is_identity_unknown_tests.rs::is_identity_unknown_matches_git_stderr
 
 ## GitError::is_unavailable
 
@@ -277,3 +289,29 @@
 - Leave ordinary drive paths alone — src/strip_verbatim_tests.rs::strip_verbatim_strips_only_verbatim_drive_and_unc_prefixes
 - Leave ordinary UNC paths alone — src/strip_verbatim_tests.rs::strip_verbatim_strips_only_verbatim_drive_and_unc_prefixes
 - Leave Unix paths alone — src/strip_verbatim_tests.rs::strip_verbatim_strips_only_verbatim_drive_and_unc_prefixes
+
+## line_diff
+
+- Return no hunks for equal inputs — src/line_diff_tests.rs::line_diff
+- Return no hunks for two empty inputs — src/line_diff_tests.rs::line_diff
+- Add all lines in one hunk when the old input is empty — src/line_diff_tests.rs::line_diff
+- Remove all lines in one hunk when the new input is empty — src/line_diff_tests.rs::line_diff
+- Replace a middle line in one hunk — src/line_diff_tests.rs::line_diff
+- Locate an insertion between two lines — src/line_diff_tests.rs::line_diff
+- Locate a deletion between two lines — src/line_diff_tests.rs::line_diff
+- Return two ordered hunks for changes separated by unchanged lines — src/line_diff_tests.rs::line_diff
+- Count a final line gaining a newline as changed — src/line_diff_tests.rs::line_diff
+- Count a final line losing a newline as changed — src/line_diff_tests.rs::line_diff
+- Group a replacement and an adjacent insertion in one hunk — src/line_diff_tests.rs::line_diff
+- Return a shortest edit script for Myers’s ABCABBA to CBABAC example — src/line_diff_tests.rs::line_diff
+
+## split_lines
+
+- Return no lines for empty input — src/split_lines_tests.rs::split_lines
+- Keep each line’s newline — src/split_lines_tests.rs::split_lines
+- Keep a final line without a newline — src/split_lines_tests.rs::split_lines
+- Count a blank line as a line — src/split_lines_tests.rs::split_lines
+
+## LineHunk
+
+- Compare hunks by their old and new start positions and line counts — src/line_diff_tests.rs::line_diff

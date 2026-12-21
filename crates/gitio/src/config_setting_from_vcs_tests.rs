@@ -1,21 +1,18 @@
-// codechi:test zit
-use ccvcslib::{ConfigSetting, VcsError, VcsFailure};
+// codechi:test zut
+use ccvcslib::{ConfigSetting as VcsConfigSetting, VcsError, VcsFailure};
 use std::path::PathBuf;
 
-use crate::hooks_path_setting_from_vcs::hooks_path_setting_from_vcs;
-use crate::{ConfigScope, HooksPathSetting};
+use crate::config_setting_from_vcs::config_setting_from_vcs;
+use crate::{ConfigScope, ConfigSetting};
 
-/// A row's expected answer: the setting's value, scope and origin, or the error's code and stderr.
 type Want = Result<Option<(&'static str, ConfigScope, &'static str)>, (Option<i32>, &'static str)>;
-
-/// What ccvcslib's question 92 answers.
-type Answer = Result<Option<ConfigSetting>, VcsError>;
+type Answer = Result<Option<VcsConfigSetting>, VcsError>;
 
 #[test]
 fn reads_each_answer() {
     use ccvcslib::ConfigScope as Vcs;
     let setting = |value: &str, scope, origin: &str| -> Answer {
-        Ok(Some(ConfigSetting { value: value.to_string(), scope, origin: PathBuf::from(origin) }))
+        Ok(Some(VcsConfigSetting { value: value.to_string(), scope, origin: PathBuf::from(origin) }))
     };
     let bad = "fatal: bad config line 1 in file /r/.git/config\n";
     let rows: [(&str, Answer, Want); 8] = [
@@ -37,10 +34,10 @@ fn reads_each_answer() {
         ("failure", Err(VcsError::Failed(VcsFailure::new(bad, Some(3)))), Err((Some(3), bad))),
     ];
     for (name, answer, want) in rows {
-        let got = hooks_path_setting_from_vcs(answer).map_err(|e| (e.code, e.stderr));
+        let got = config_setting_from_vcs(answer).map_err(|e| (e.code, e.stderr));
         let want = want
             .map(|v| {
-                v.map(|(value, scope, origin)| HooksPathSetting {
+                v.map(|(value, scope, origin)| ConfigSetting {
                     value: value.to_string(),
                     scope,
                     origin: PathBuf::from(origin),

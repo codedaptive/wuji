@@ -4,6 +4,7 @@ mod baseline_query;
 mod commit_info;
 mod config_scope;
 mod config_scope_word;
+mod config_setting;
 mod entry_kind;
 mod exclude;
 mod fetch_ref_outcome;
@@ -12,6 +13,7 @@ mod git_error;
 mod git_error_display;
 mod git_error_from_tree_entry_error;
 mod git_error_from_tree_with_paths_answer_error;
+mod git_error_is_identity_unknown;
 mod git_error_is_killed_by_signal;
 mod git_error_is_unavailable;
 mod git_error_refusal;
@@ -23,6 +25,8 @@ mod hooked_commit_refusal;
 mod hooks_path_setting;
 mod index_tree_error;
 mod index_tree_error_display;
+mod line_diff;
+mod line_hunk;
 mod merge_tree_outcome;
 mod nested_pin;
 mod oid;
@@ -45,6 +49,7 @@ mod ref_update;
 mod replay_outcome;
 mod signing_failed;
 mod signing_failed_stderr;
+mod split_lines;
 mod status_paths;
 mod strip_verbatim;
 mod tree_entry_error;
@@ -66,6 +71,7 @@ mod worktree;
 pub use baseline_query::BaselineQuery;
 pub use commit_info::CommitInfo;
 pub use config_scope::ConfigScope;
+pub use config_setting::ConfigSetting;
 pub use entry_kind::EntryKind;
 pub use exclude::Exclude;
 pub use fetch_ref_outcome::FetchRefOutcome;
@@ -76,6 +82,8 @@ pub use hooked_commit_outcome::HookedCommitOutcome;
 pub use hooked_commit_refusal::HookedCommitRefusal;
 pub use hooks_path_setting::HooksPathSetting;
 pub use index_tree_error::IndexTreeError;
+pub use line_diff::line_diff;
+pub use line_hunk::LineHunk;
 pub use merge_tree_outcome::MergeTreeOutcome;
 pub use nested_pin::NestedPin;
 pub use oid::Oid;
@@ -92,6 +100,7 @@ pub use ref_update::RefUpdate;
 pub use replay_outcome::ReplayOutcome;
 pub use signing_failed::SigningFailed;
 pub use signing_failed_stderr::SIGNING_FAILED_STDERR;
+pub use split_lines::split_lines;
 pub use status_paths::StatusPaths;
 pub use tree_entry_error::TreeEntryError;
 pub use tree_entry_kind::TreeEntryKind;
@@ -114,6 +123,8 @@ mod git_error_from_tree_entry_error_tests;
 #[cfg(test)]
 mod git_error_from_tree_with_paths_answer_error_tests;
 #[cfg(test)]
+mod git_error_is_identity_unknown_tests;
+#[cfg(test)]
 mod git_error_is_killed_by_signal_tests;
 #[cfg(test)]
 mod git_error_is_unavailable_tests;
@@ -131,6 +142,8 @@ mod git_path_tests;
 mod index_tree_error_display_tests;
 #[cfg(test)]
 mod index_tree_error_tests;
+#[cfg(test)]
+mod line_diff_tests;
 #[cfg(test)]
 mod oid_as_str_tests;
 #[cfg(test)]
@@ -151,6 +164,8 @@ mod patch_id_tests;
 mod path_kind_tests;
 #[cfg(test)]
 mod path_text_tests;
+#[cfg(test)]
+mod split_lines_tests;
 #[cfg(test)]
 mod strip_verbatim_tests;
 #[cfg(test)]

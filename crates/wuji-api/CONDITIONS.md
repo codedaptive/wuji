@@ -28,6 +28,10 @@
 
 - Return None when no hooks path is configured — wuji-api contract::repo::hooks_path_setting_unset_is_none
 
+## GitRepo::config_setting
+
+- Return None when the key is not configured — wuji-api contract::repo::config_setting_unset_is_none
+
 ## GitRepo::version
 
 - No case: a stand-in has no installed git release; gitio — tests/runner/version.rs::git_version_reports_shimmed_release

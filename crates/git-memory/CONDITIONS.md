@@ -8,6 +8,10 @@
 
 - Only the next call to the named fallible method returns the supplied error — git_memory_fail_once_tests.rs::fail_once
 
+## GitMemory::set_version
+
+- Make version answer the set version from every folder handle — git_memory_set_version_tests.rs::set_version
+
 ## GitMemory::labels
 
 - Return successful labelled writes in order, excluding stale and unlabelled writes — git_memory_labels_tests.rs::labels
@@ -61,6 +65,10 @@
 
 - Return None when no hooks path is configured — wuji-api contract::repo::hooks_path_setting_unset_is_none
 
+## GitRepo::config_setting
+
+- Return None for any key — wuji-api contract::repo::config_setting_unset_is_none
+
 ## GitRefs::read_ref
 
 - Return the object ID of a full ref name — wuji-api contract::refs::read_ref_gives_the_value
@@ -81,6 +89,8 @@
 - Resolve a commit ID to itself — src/impl_git_refs_tests.rs::rev_parse
 - Return None for a full ref pointing to a blob — src/impl_git_refs_tests.rs::rev_parse
 - Resolve HEAD to its commit — src/impl_git_refs_tests.rs::rev_parse
+- Return None for an unknown full ref, 40-hex ID or 64-hex ID — src/impl_git_refs_tests.rs::rev_parse
+- Refuse any revision other than HEAD, a valid full ref or a full 40- or 64-hex lowercase ID — src/impl_git_refs_tests.rs::rev_parse
 
 ## GitRefs::check_ref_format
 
@@ -183,7 +193,8 @@
 
 ## GitRepo::version
 
-- Return Version::FLOOR — src/impl_git_repo_tests.rs::version
+- Return Version::FLOOR until a version is set — src/impl_git_repo_tests.rs::version
+- Return the version set by GitMemory::set_version — src/git_memory_set_version_tests.rs::set_version
 
 ## GitRepo::output_chars
 
@@ -223,16 +234,17 @@
 - Give different context within three lines a different ID — src/impl_git_history_tests.rs::patch_id
 - Ignore whitespace in changed lines — src/impl_git_history_tests.rs::patch_id
 - Give a different line change a different ID — src/impl_git_history_tests.rs::patch_id
+- Keep the pinned ids for swapped, repeated and mixed delete-insert changes — src/impl_git_history_tests.rs::patch_id_pinned
 
-## line_diff
+## patch_lines
 
-- Tag removed, added and unchanged lines with up to three lines of context on each side — src/line_diff_tests.rs::line_diff
-- Join changes separated by at most six unchanged lines without repeating context — src/line_diff_tests.rs::line_diff
-- Split changes separated by more than six unchanged lines into separate hunks — src/line_diff_tests.rs::line_diff
-- Add every line of a new file — src/line_diff_tests.rs::line_diff
-- Remove every line of a deleted file — src/line_diff_tests.rs::line_diff
-- Return no changes for equal inputs — src/line_diff_tests.rs::line_diff
-- Preserve binary bytes and newline endings around unchanged lines — src/line_diff_tests.rs::line_diff
+- Tag removed, added and unchanged lines with up to three lines of context on each side — src/patch_lines_tests.rs::patch_lines
+- Join changes separated by at most six unchanged lines without repeating context — src/patch_lines_tests.rs::patch_lines
+- Split changes separated by more than six unchanged lines into separate hunks — src/patch_lines_tests.rs::patch_lines
+- Add every line of a new file — src/patch_lines_tests.rs::patch_lines
+- Remove every line of a deleted file — src/patch_lines_tests.rs::patch_lines
+- Return no changes for equal inputs — src/patch_lines_tests.rs::patch_lines
+- Preserve binary bytes and newline endings around unchanged lines — src/patch_lines_tests.rs::patch_lines
 
 ## GitHistory::range_diff_ranges
 

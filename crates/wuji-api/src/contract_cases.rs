@@ -15,6 +15,7 @@ macro_rules! contract_cases {
             toplevel_is_the_repository_folder,
             git_dir_of_the_top_is_the_common_dir,
             hooks_path_setting_unset_is_none,
+            config_setting_unset_is_none,
         );
     };
     (refs, $factory:ident) => {

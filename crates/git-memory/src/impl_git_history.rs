@@ -1,4 +1,4 @@
-use crate::{history_changes::history_changes, line_diff::line_diff, object::Object, sha1::sha1, GitMemory};
+use crate::{history_changes::history_changes, object::Object, patch_lines::patch_lines, sha1::sha1, GitMemory};
 use std::path::PathBuf;
 use wuji_api::GitHistory;
 use wuji_types::{GitError, MergeTreeOutcome, Oid, PatchId, RefUpdate, ReplayOutcome};
@@ -41,7 +41,7 @@ impl GitHistory for GitMemory {
             bytes.push(0);
             bytes.push(u8::from(before.is_some()));
             bytes.push(u8::from(after.is_some()));
-            for (tag, line) in line_diff(blob(before)?, blob(after)?).into_iter().flatten() {
+            for (tag, line) in patch_lines(blob(before)?, blob(after)?).into_iter().flatten() {
                 bytes.push(tag);
                 bytes.extend(line.iter().filter(|b| !b.is_ascii_whitespace() && **b != 0x0b));
                 bytes.push(b'\n');

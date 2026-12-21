@@ -1,8 +1,8 @@
 // codechi:test zut
-use crate::line_diff;
+use crate::patch_lines::patch_lines as frame_patch_lines;
 
 #[test]
-fn line_diff() {
+fn patch_lines() {
     for (case, old, new, expected) in [
         ("replace", &b"a\nb\nc"[..], &b"a\nx\nc"[..], vec![&b" a\n-b\n+x\n c"[..]]),
         (
@@ -29,7 +29,7 @@ fn line_diff() {
         ("binary", b"\xff\nm\nb", b"\0\nm\nx\n", vec![b"-\xff\n+\0\n m\n-b+x\n"]),
     ] {
         let mut actual = Vec::new();
-        for hunk in line_diff::line_diff(old, new) {
+        for hunk in frame_patch_lines(old, new) {
             let mut text = Vec::new();
             for (tag, line) in hunk {
                 text.push(tag);

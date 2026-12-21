@@ -1,9 +1,10 @@
 use crate::{object::Object, GitMemory};
 use std::collections::BTreeMap;
-use wuji_types::{GitError, Oid, OperationLabel};
+use wuji_types::{GitError, Oid, OperationLabel, Version};
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub(crate) struct Store {
+    pub version: Version,
     pub objects: BTreeMap<Oid, Object>,
     pub refs: BTreeMap<String, Oid>,
     pub head: String,

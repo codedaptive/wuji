@@ -16,7 +16,18 @@ fn rev_parse() {
     for (rev, expected) in [
         (blob.as_str(), None), (tree.as_str(), None), (commit.as_str(), Some(&commit)),
         ("refs/tags/blob", None), ("HEAD", Some(&commit)),
+        ("refs/heads/unknown", None),
+        ("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", None),
+        ("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", None),
     ] {
         assert_eq!(git.rev_parse(rev).unwrap().as_ref(), expected, "{rev}");
+    }
+    for rev in [
+        "main", "heads/main", &commit.as_str()[..7], "HEAD~1", "HEAD^", "@{-1}",
+        "main@{0}", "refs/heads/main~1", &commit.as_str().to_ascii_uppercase(), "",
+    ] {
+        let result = git.rev_parse(rev);
+        assert!(matches!(&result, Err(e) if e.code.is_none() && e.args.is_empty()
+            && e.stderr.contains(rev)), "{rev:?}: {result:?}");
     }
 }
