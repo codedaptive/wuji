@@ -389,6 +389,7 @@ wuji-types, wuji-api and std (a crate for temp dirs is allowed in dev-dependenci
 | trailers, with_trailers | 48 `message_trailers`, 60 `message_with_trailers` |
 | hooks_path | 47 `hooks_folder` (its `folder`) |
 | hooks_path_setting | 92 `config_origin` (v0.7.3, ADR 0086) |
+| config_setting | 92 `config_origin` (ADR 0108); hooks_path_setting is config_setting("core.hooksPath") |
 | ls_remote, remote_push_urls | 49 `remote_refs`, `remote_push_urls` |
 | fetch_ref, push_labelled | 68 `fetch_ref`, 69 `push_refs` |
 | disk_usage_only, output_chars | 50 `bytes_only_reached_by`, 51 `listing_size` |

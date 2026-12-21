@@ -10,15 +10,23 @@ They belong to the gitio zone. Depending on wuji-types, wuji-api and their trait
 ## wuji-types (data)
 
 - **What moves in.** Every type gitio's public surface exports, with the pure methods each has:
-  - `Oid`, with parse, as_str and Display;
+  - `Oid`, with parse, as_str, Display and is_zero (true only for an id of all zeros);
   - `GitError`, with display, is_killed_by_signal, is_unavailable, is_identity_unknown (ADR 0108), refusal and
-    signing_failed;
+    signing_failed. is_identity_unknown is true when git's stderr holds any of `Author identity unknown`,
+    `Committer identity unknown`, `unable to auto-detect email address` or `empty ident name`;
+  - `ConfigSetting {value, scope, origin}` (ADR 0108): a config key's value as git uses it, the ConfigScope it came
+    from and the file that set it. `HooksPathSetting` is a type alias of ConfigSetting; the alias goes with the
+    re-export in the last wave;
   - BaselineQuery, CommitInfo, ConfigScope, EntryKind, Exclude, FetchRefOutcome, FolderMoveOutcome,
-    HookedCommitOutcome, HookedCommitRefusal, HooksPathSetting, ConfigSetting (ADR 0108), IndexTreeError, MergeTreeOutcome, NestedPin,
+    HookedCommitOutcome, HookedCommitRefusal, IndexTreeError, MergeTreeOutcome, NestedPin,
     OperationLabel, PatchId (with parse and as_str), PathKind, Person, PushLease, PushOutcome, PushRef,
     PushRefusal, RefUpdate, ReplayOutcome, SigningFailed, StatusPaths, TreeEntryError, TreeEntryKind,
     TreeWithPathsAnswerError, TreeWithPathsRefusal, UpdateRefsOutcome, Version (with parse and the floor), Worktree;
-  - the pure path functions `path_text` and `git_path`.
+  - the pure path functions `path_text` and `git_path`;
+  - the line diff join used, moved down so git-memory's patch_id shares it: `split_lines(bytes) -> Vec<&[u8]>`
+    (each line keeps its `\n`; a last line without one is a line), `LineHunk {old_start, old_count, new_start,
+    new_count}` (0-based line numbers) and `line_diff(old, new) -> Vec<LineHunk>`, a Myers shortest edit over
+    split_lines' lines, its hunks in order, none for equal inputs.
 - **What stays in gitio.**
   - `realpath_forgiving`, which reads the file system.
   - `SystemVersion`, which only gitio's own `version` reads.
@@ -73,8 +81,11 @@ They belong to the gitio zone. Depending on wuji-types, wuji-api and their trait
 - **State.** All in memory: blobs, trees and commits by id; refs; a symbolic HEAD; the repository folders, given
   when the stand-in is made, which `repo`, `common_dir`, `git_dir` and `toplevel` answer; and its remotes.
   - `at` gives a handle on another folder that shares the objects and refs.
-- **Ids.** An id is 40 lowercase hex characters, a hash of the object's own bytes, so the same object always has
-  the same id. It need not be git's id.
+- **Ids.** An id is 40 or 64 lowercase hex characters, a hash of the object's own bytes, so the same object always
+  has the same id. It need not be git's id.
+- **rev_parse.** It takes only `HEAD`, a valid full ref (`refs/...`) or a full 40- or 64-hex id. Any other form
+  (a short id, a branch name without `refs/`, a revision expression) is refused with a GitError, never answered
+  None. A taken form that names no commit answers None.
 - **Merges.** merge_tree and replay merge path by path:
   - a path only one side changed takes that side;
   - a path both sides changed to the same entry is clean;
@@ -87,7 +98,8 @@ They belong to the gitio zone. Depending on wuji-types, wuji-api and their trait
 - **What a test can set.**
   - It can make a named method fail once with a given GitError, so a logic test reaches its error paths.
   - It can read back every labelled write's OperationLabel.
-  - Neither is part of the contract suite.
+  - It can set the git version `version` answers (`set_version`); a new stand-in answers `Version::FLOOR`.
+  - None of these is part of the contract suite.
 - **Hooks and signing.** git-memory runs no hook and signs nothing. Their cases are gitio's own tests.
 
 ## The contract suites (wuji-api, feature `contract`)
