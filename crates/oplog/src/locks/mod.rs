@@ -45,6 +45,8 @@ mod decide_lock_wait_tests;
 mod decode_lock_record_tests;
 #[cfg(test)]
 mod encode_lock_record_tests;
+#[cfg(test)]
+mod folder_id_is_valid_tests;
 #[cfg(all(test, unix))]
 mod kill_probe_alive_tests;
 #[cfg(test)]
@@ -60,6 +62,8 @@ mod lock_file_name_tests;
 #[cfg(test)]
 mod lock_path_tests;
 #[cfg(test)]
+mod max_name_bytes_tests;
+#[cfg(test)]
 mod parse_host_name_tests;
 #[cfg(test)]
 mod system32_program_tests;
@@ -67,6 +71,8 @@ mod system32_program_tests;
 mod takeover_guard_path_tests;
 #[cfg(test)]
 mod tasklist_pid_alive_tests;
+#[cfg(test)]
+mod zone_is_valid_tests;
 
 pub use acquire_lock::acquire_lock;
 pub use acquired_lock::AcquiredLock;
@@ -78,6 +84,7 @@ pub use lock_error::LockError;
 pub use lock_name::LockName;
 pub use lock_path::lock_path;
 pub use lock_record::LockRecord;
+pub use max_name_bytes::MAX_NAME_BYTES;
 pub use pid_probe::PidProbe;
 pub use release_lock::release_lock;
 pub use zone_is_valid::zone_is_valid;
@@ -91,7 +98,6 @@ pub(crate) use kill_probe_alive::kill_probe_alive;
 pub(crate) use lock_file_name::lock_file_name;
 pub(crate) use lock_staleness::LockStaleness;
 pub(crate) use lock_wait::LockWait;
-pub(crate) use max_name_bytes::MAX_NAME_BYTES;
 pub(crate) use parse_host_name::parse_host_name;
 #[cfg_attr(unix, allow(unused_imports))]
 pub(crate) use system32_program::system32_program;

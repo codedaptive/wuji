@@ -1,1 +1,1 @@
-pub(crate) const MAX_NAME_BYTES: usize = 100;
+pub const MAX_NAME_BYTES: usize = 100;
