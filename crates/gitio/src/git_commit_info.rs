@@ -1,6 +1,7 @@
 //! Git::commit_info: one commit's tree, parents, author and message. It asks ccvcslib's question 39 (`commit_details`)
 //! in the repository and converts the answer with commit_info_from_details (commit_info_from_details_tests.rs).
 
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::commit_info_from_details::commit_info_from_details;
 use crate::{CommitInfo, Git, GitError, Oid};
 use ccvcslib::{GitVcs, Revision, Vcs};
@@ -11,6 +12,10 @@ impl Git {
     /// as a tree or a tag), an unknown id, a commit with no author or committer line or with unterminated headers, and
     /// an author, committer or message that is not UTF-8 are errors with no code.
     pub fn commit_info(&self, commit: &Oid) -> Result<CommitInfo, GitError> {
-        commit_info_from_details(GitVcs::default().commit_details(&self.repo, &Revision(commit.as_str().to_string()))?)
+        commit_info_from_details(
+            GitVcs::default()
+                .commit_details(&self.repo, &Revision(commit.as_str().to_string()))
+                .map_err(git_error_from_vcs_error)?,
+        )
     }
 }

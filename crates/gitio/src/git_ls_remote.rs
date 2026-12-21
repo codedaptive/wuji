@@ -1,6 +1,7 @@
 //! Git::ls_remote: list a remote's refs. It asks ccvcslib's question 49 (`remote_refs`) in the repository and converts
 //! the values with ref_list_from_values (ref_list_from_values_tests.rs).
 
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::ref_list_from_values::ref_list_from_values;
 use crate::{Git, GitError, Oid};
 use ccvcslib::{GitVcs, Vcs};
@@ -13,6 +14,10 @@ impl Git {
     /// with '-' or holds a NUL, and a pattern starting with '-', are errors with no code before git runs; an unknown
     /// remote is git's error (code 128).
     pub fn ls_remote(&self, remote: &str, patterns: &[String]) -> Result<Vec<(Oid, String)>, GitError> {
-        ref_list_from_values(GitVcs::default().remote_refs(&self.repo, remote, patterns)?)
+        ref_list_from_values(
+            GitVcs::default()
+                .remote_refs(&self.repo, remote, patterns)
+                .map_err(git_error_from_vcs_error)?,
+        )
     }
 }

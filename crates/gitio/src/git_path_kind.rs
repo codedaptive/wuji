@@ -1,6 +1,7 @@
 //! Git::path_kind: what a path names in a tree. It asks ccvcslib's question 46 (`tree_entry`) in the repository with
 //! the path as given, and converts the entry's kind with path_kind_from_entry_kind (path_kind_from_entry_kind_tests.rs).
 
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::path_kind_from_entry_kind::path_kind_from_entry_kind;
 use crate::{Git, GitError, Oid, PathKind};
 use ccvcslib::{GitVcs, Revision, Vcs};
@@ -18,7 +19,7 @@ impl Git {
     /// gives None.
     pub fn path_kind(&self, tree: &Oid, path: &Path) -> Result<Option<PathKind>, GitError> {
         Ok(GitVcs::default()
-            .tree_entry(&self.repo, &Revision(tree.as_str().to_string()), path)?
+            .tree_entry(&self.repo, &Revision(tree.as_str().to_string()), path).map_err(git_error_from_vcs_error)?
             .map(|entry| path_kind_from_entry_kind(entry.kind)))
     }
 }

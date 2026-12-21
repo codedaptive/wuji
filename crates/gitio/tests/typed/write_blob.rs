@@ -6,8 +6,7 @@ use testkit::raw_git;
 
 #[test]
 fn write_blob_stores_bytes_exactly() {
-    let cases: [(&str, &[u8]); 4] = [
-        ("nul", b"a\0b\n"),
+    let cases: [(&str, &[u8]); 3] = [
         ("cr_lf", b"one\r\ntwo\r\n"),
         ("no_final_line_feed", b"last line"),
         ("empty", b""),

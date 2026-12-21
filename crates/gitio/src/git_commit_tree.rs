@@ -2,6 +2,7 @@
 //! question 90 (`commit_tree_signed_if_configured`) in the repository and converts the answer;
 //! signed_commit_from_vcs_tests and vcs_person_tests cover the conversions.
 
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::signed_commit_from_vcs::signed_commit_from_vcs;
 use crate::vcs_person::vcs_person;
 use crate::{Git, GitError, Oid, Person};
@@ -34,6 +35,6 @@ impl Git {
             message,
             author.map(|person| vcs_person(person, now)),
             committer.map(|person| vcs_person(person, now)),
-        )?)
+        ).map_err(git_error_from_vcs_error)?)
     }
 }

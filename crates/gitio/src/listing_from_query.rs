@@ -1,7 +1,7 @@
 //! listing_from_query: a BaselineQuery as the Listing ccvcslib's question 51 (`listing_size`) counts
 //! (listing_from_query_tests.rs).
 
-use crate::path_text::path_text;
+use crate::path_text;
 use crate::{BaselineQuery, GitError};
 use ccvcslib::{Listing, Revision};
 use std::path::PathBuf;

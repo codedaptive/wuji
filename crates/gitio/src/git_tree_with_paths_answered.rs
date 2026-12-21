@@ -3,7 +3,7 @@
 //! with tree_with_paths_answer_from_vcs. Its ZIT (tests/typed_refusals/tree_with_paths_answered.rs) covers a killed
 //! git arriving as Git.
 
-use crate::path_text::path_text;
+use crate::path_text;
 use crate::tree_with_paths_answer_from_vcs::tree_with_paths_answer_from_vcs;
 use crate::{Git, Oid, TreeWithPathsAnswerError};
 use ccvcslib::{GitVcs, Revision, Vcs};

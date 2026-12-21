@@ -11,6 +11,7 @@
 //! tests/typed/folder_move_identical_untracked.rs covers untracked files equal to the new tree's, and those that
 //! differ in bytes or mode; tests/typed/folder_move_receipts.rs covers receipts in the way.
 
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::folder_move_outcome_from_vcs::folder_move_outcome_from_vcs;
 use crate::folder_move_past_identical_untracked::folder_move_past_identical_untracked;
 use crate::in_folder::in_folder;
@@ -53,7 +54,7 @@ impl Git {
                 peeled_tree(vcs.tree_with_paths(folder, &id, &id, &[]))
             };
             let (old, new) = (tree(old)?, tree(new)?);
-            let first = vcs.move_working_copy(folder, &old, &new)?;
+            let first = vcs.move_working_copy(folder, &old, &new).map_err(git_error_from_vcs_error)?;
             Ok((old, new, first))
         })?;
         match first {
