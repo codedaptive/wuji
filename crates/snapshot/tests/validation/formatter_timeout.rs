@@ -38,7 +38,7 @@ fn fifo_blocked_formatter_is_timed_out_with_limit_and_stderr_killed_reaped_and_s
     let pid = formatter_pid(&pid_file);
     assert_ne!(pid, std::process::id());
     // kill(pid,0) sees zombies as alive, so absence proves both termination and reaping, not just signal delivery.
-    assert!(!KillPidProbe.pid_alive(pid), "formatter {pid} is still running or unreaped");
+    assert_eq!(KillPidProbe.pid_state(pid), oplog::PidState::Dead, "formatter {pid} is still running or unreaped");
     assert_eq!(blob(&f.git, &saved.tree, "root.txt"), b"save after timeout\n");
     assert_eq!(fs::read(f.repo.path.join("root.txt")).unwrap(), b"save after timeout\n");
     assert_eq!(fs::read(f.common.join("index")).unwrap(), index_before);
