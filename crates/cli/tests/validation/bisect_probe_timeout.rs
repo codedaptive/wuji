@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 use crate::bisect_fixture::{Harness, run};
 use crate::support::script;
 use std::{fs, process::Command};
