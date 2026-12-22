@@ -32,6 +32,16 @@ impl ReplayGit for ReplayGitFake {
         self.rev_parse.clone().expect("unscripted rev_parse")
     }
 
+    fn list_refs(&self, prefix: &str) -> Result<Vec<(Oid, String)>, GitError> {
+        self.calls.borrow_mut().push(FakeCall::ListRefs(prefix.into()));
+        Ok(self.refs.iter().filter(|(r, _)| r.starts_with(prefix)).map(|(r, t)| (t.clone(), r.clone())).collect())
+    }
+
+    fn is_ancestor(&self, ancestor: &Oid, tip: &Oid) -> Result<bool, GitError> {
+        self.calls.borrow_mut().push(FakeCall::IsAncestor(ancestor.clone(), tip.clone()));
+        Ok(ancestor == tip || self.ancestors.contains(&(ancestor.clone(), tip.clone())))
+    }
+
     fn read_ref(&self, refname: &str) -> Result<Option<Oid>, GitError> {
         self.calls.borrow_mut().push(FakeCall::ReadRef(refname.to_string()));
         Ok(self.refs.get(refname).cloned())
