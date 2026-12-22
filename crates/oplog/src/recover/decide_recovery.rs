@@ -3,7 +3,7 @@
 use gitio::Oid;
 
 use super::RecoveryDecision;
-use crate::store::{move_changes, oid_is_zero, RefMove};
+use crate::store::{move_changes, RefMove};
 
 /// Decided over the moves that change something (move_changes) only: Done when every changing move's ref is at new
 /// (so an op with no changing move, or no moves at all, is Done); Failed when there is at least one changing
@@ -29,10 +29,9 @@ pub fn decide_recovery(refs: &[(RefMove, Option<Oid>)]) -> RecoveryDecision {
     RecoveryDecision::Failed(refs.to_vec())
 }
 
-/// An all-zero `new` deletes the ref, so an absent ref is at it; otherwise the ref must hold `new`.
 fn at_new(m: &RefMove, actual: Option<&Oid>) -> bool {
     match actual {
-        None => oid_is_zero(&m.new),
+        None => m.new.is_zero(),
         Some(oid) => *oid == m.new,
     }
 }

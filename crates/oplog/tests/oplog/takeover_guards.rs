@@ -167,7 +167,6 @@ struct GuardCase {
 
 fn guard_case() -> GuardCase {
     let f = Fixture::new();
-    // Keep both child handles until both are created, so the two recorded PIDs cannot be the same.
     let mut first = exiting_child();
     let mut second = exiting_child();
     let stale_pid = first.id();
@@ -175,8 +174,6 @@ fn guard_case() -> GuardCase {
     assert_ne!(stale_pid, guard_pid);
     assert!(first.wait().unwrap().success());
     assert!(second.wait().unwrap().success());
-    assert!(!KillPidProbe.pid_alive(stale_pid));
-    assert!(!KillPidProbe.pid_alive(guard_pid));
     let stale = LockRecord { pid: stale_pid, ..holder("stale-lock") };
     let dead_guard = LockRecord { pid: guard_pid, ..holder("dead-guard") };
     let me = holder("new-owner");

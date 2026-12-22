@@ -27,6 +27,7 @@ mod lock_record;
 mod lock_staleness;
 mod lock_wait;
 mod max_name_bytes;
+mod next_ticket_order;
 mod order;
 mod orders;
 mod parse_host_name;
@@ -87,6 +88,8 @@ mod lock_name_is_queued_tests;
 mod lock_path_tests;
 #[cfg(test)]
 mod max_name_bytes_tests;
+#[cfg(test)]
+mod next_ticket_order_tests;
 #[cfg(test)]
 mod orders_tests;
 #[cfg(test)]

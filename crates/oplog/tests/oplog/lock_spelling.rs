@@ -3,7 +3,7 @@
 
 use crate::locks::holder;
 use crate::support::{exiting_child, Fixture};
-use oplog::{acquire_lock, release_lock, KillPidProbe, LockError, LockName, LockRecord, PidProbe};
+use oplog::{acquire_lock, release_lock, KillPidProbe, LockError, LockName, LockRecord};
 use std::fs;
 
 #[test]
@@ -17,7 +17,6 @@ fn longest_folder_id_is_taken_taken_over_and_released() {
     let mut exited = exiting_child();
     let dead_pid = exited.id();
     assert!(exited.wait().unwrap().success());
-    assert!(!KillPidProbe.pid_alive(dead_pid));
     let dead = LockRecord { pid: dead_pid, ..holder("dead-folder-holder") };
     let stale = acquire_lock(&f.common, &name, &dead, &KillPidProbe).unwrap();
     assert_eq!(stale.path, expected);

@@ -21,6 +21,7 @@ mod public_appenders;
 mod protected_step;
 mod protected_values;
 mod takeover_guards;
+mod tickets;
 mod with_lock;
 mod undo_restore;
 mod recovery;

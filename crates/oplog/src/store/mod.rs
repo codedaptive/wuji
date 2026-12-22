@@ -18,7 +18,6 @@ mod log_line;
 mod marked;
 mod move_changes;
 mod object_fields;
-mod oid_is_zero;
 mod op;
 mod op_log;
 mod op_phase;
@@ -70,8 +69,6 @@ mod lines_from_end_tests;
 mod move_changes_tests;
 #[cfg(test)]
 mod object_fields_tests;
-#[cfg(test)]
-mod oid_is_zero_tests;
 #[cfg(test)]
 mod oplog_error_display_tests;
 #[cfg(test)]
@@ -132,7 +129,6 @@ pub(crate) use marked::append_marked_record;
 pub(crate) use log_line::log_line;
 pub(crate) use move_changes::move_changes;
 pub(crate) use object_fields::object_fields;
-pub(crate) use oid_is_zero::oid_is_zero;
 pub(crate) use plain_log::plain_log;
 pub(crate) use take_oid::take_oid;
 pub(crate) use take_optional_oid::take_optional_oid;

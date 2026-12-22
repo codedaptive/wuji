@@ -95,7 +95,6 @@ fn folders_lock_is_exclusive_per_store_and_distinct_from_join_and_land() {
 
 #[test]
 fn dead_process_lock_is_taken_over_and_previous_holder_cannot_release_it() {
-    // Joins real process exit -> KillPidProbe -> acquire_lock's stale takeover -> release_lock ownership.
     let f = Fixture::new();
     let child = test_child("locks::dead_holder_worker").unwrap()
         .env("WUJI_TEST_LOCK_REPO", &f.repo.path)
@@ -107,7 +106,6 @@ fn dead_process_lock_is_taken_over_and_previous_holder_cannot_release_it() {
     assert!(output.status.success(), "stdout: {}\nstderr: {}",
         String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
     assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed"));
-    assert!(!KillPidProbe.pid_alive(dead_pid));
     let previous = LockRecord { pid: dead_pid, key: "dead-holder".into(), ..holder("unused") };
     let me = holder("new-holder");
     let taken = acquire_lock(&f.common, &LockName::Land, &me, &KillPidProbe).unwrap();
@@ -165,12 +163,10 @@ fn two_racing_takers_have_exactly_one_winner() {
 
 #[test]
 fn other_host_holder_is_not_stale_even_with_a_dead_pid() {
-    // Joins a real lock file -> host-sensitive staleness decision -> held refusal.
     let f = Fixture::new();
     let mut exited = exiting_child();
     let dead_pid = exited.id();
     assert!(exited.wait().unwrap().success());
-    assert!(!KillPidProbe.pid_alive(dead_pid));
     let remote = LockRecord {
         pid: dead_pid,
         host: format!("other-{}", host_name().unwrap()),

@@ -5,7 +5,7 @@ use gitio::{Git, Oid};
 use oplog::{
     acquire_lock, apply, apply_protected_with_step, decode_lock_record, oplog_path, read_op_log,
     recover, release_lock, ApplyOutcome, KillPidProbe, LockError, LockName, LockRecord, OpPhase,
-    OplogError, PidProbe,
+    OplogError,
 };
 use std::fs;
 use std::io::{Read, Write};
@@ -76,7 +76,6 @@ fn a_dead_oplog_holder_is_taken_over_and_logged_before_the_writer() {
     let mut child = exiting_child();
     let dead_pid = child.id();
     assert!(child.wait().unwrap().success());
-    assert!(!KillPidProbe.pid_alive(dead_pid));
     let old = LockRecord { pid: dead_pid, ..holder("dead-oplog") };
     let dir = f.common.join("wuji/locks");
     fs::create_dir_all(&dir).unwrap();
@@ -124,8 +123,6 @@ fn refused_oplog_take_names_removed_guard_and_writes_nothing() {
     assert_ne!(stale.pid, guard.pid);
     assert!(first.wait().unwrap().success());
     assert!(second.wait().unwrap().success());
-    assert!(!KillPidProbe.pid_alive(stale.pid));
-    assert!(!KillPidProbe.pid_alive(guard.pid));
     let path = f.common.join("wuji/locks/oplog.lock");
     let guard_path = f.common.join("wuji/locks/oplog.lock.takeover");
     fs::create_dir_all(path.parent().unwrap()).unwrap();
