@@ -29,7 +29,7 @@ partner_merge_cases! {
 }
 
 #[test]
-fn join_on_base_with_settling_remerges_moved_partner() {
+fn join_on_base_with_origin_settling_remerges_moved_partner() {
     let f = Fixture::new();
     let root = f.commit(&[(RECEIPT, b"base\n")], None, "root\n");
     let zone = f.commit(&[(RECEIPT, b"zone\n")], Some(&root), "zone\n");
