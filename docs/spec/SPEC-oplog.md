@@ -148,10 +148,15 @@ Depends on gitio only.
   file name. Only the first waiter attempts exclusive create or takeover. Even a zero-bound caller respects
   the queue. Acquisition, timeout and errors retire the ticket. Waiters skip cancelled tickets and remove
   stale tickets under the same process rules as stale holders. A dead holder is taken over immediately.
-- `with_lock` waits up to 600 seconds per join lock and 120 seconds for `folders` and for each `folder-<id>`.
-  `with_lock_waiting` accepts the caller's bound, and its `folders_wait` bounds `folders` and every `folder-<id>`
-  alike (ZUT: a held folder lock is retried under the bound and refused at it), and `with_lock_notifying` also calls back once when starting to wait for a known
-  holder. The CLI reads `join_wait_seconds` from the repository config and `WUJI_FOLDERS_WAIT_SECS` from
+- `with_lock` waits up to 600 seconds per join lock (`oplog::JOIN_WAIT_DEFAULT: Duration`, the one home of that
+  600) and 120 seconds for `folders` and for each `folder-<id>`.
+  `with_lock_waiting` takes the caller's bound, `wait`, for the one lock it names, whichever kind: a
+  `join-<zone>`, `folders` or a `folder-<id>` alike (ZUT: a held folder lock is retried under the bound and refused
+  at it). `with_lock_notifying(request: LockRequest, notify, work) -> Result<T, HeldLockError<E>>` is
+  with_lock_waiting that also calls `notify(&LockRecord)` once when it starts to wait for a known holder. Its
+  arguments come as one value (ADR 0119): `oplog::LockRequest<'a> {git: &'a Git, common: &'a Path, name: &'a
+  LockName, key: &'a str, wait: Duration, pids: &'a dyn PidProbe}`, Copy, its fields public; with_lock_waiting keeps
+  its separate arguments and builds one. The CLI reads `join_wait_seconds` from the repository config and `WUJI_FOLDERS_WAIT_SECS` from
   the environment (whole seconds, default 120 if absent or invalid). Zero gives one attempt.
   A verb waiting on `folders` while holding `join-<zone>` keeps its join lock until its work finishes.
 - **One lock, one file, whatever the spelling** (ADR 0046). A lock
@@ -183,6 +188,12 @@ Depends on gitio only.
   field is that pid. The PID field is read, never tasklist's message, which Windows translates. A `SystemRoot` that
   is unset, empty or not absolute, a probe that cannot run, and one that fails each answer alive (SPEC-platforms,
   ADR 0024).
+  - The answer is `oplog::PidState {Dead, Zombie, Alive(Option<u64>)}`, the u64 the process start when the system
+    gave one (None on doubt). `oplog::PidProbe` is the interface: `pid_alive(pid) -> bool` is true when the process
+    can still run, or on doubt, so a zombie is not alive; `pid_state(pid) -> PidState` has a default from
+    pid_alive (`Alive(None)` or `Dead`), and `oplog::KillPidProbe`, the probe that asks the system as above,
+    answers it from state and start read together. A caller that must know a child was reaped waits for it
+    (waitpid); `!pid_alive` only says it can no longer run.
   - ZIT (oplog zone): this process is alive and a child that has exited and been waited for is not; pid 0 is
     alive; the host name equals what `hostname` prints (Unix). On macOS and Linux a waiter wins `folders`
     within a second while the exited holder remains unreaped. Binary (cli): with a PATH that holds only git, a

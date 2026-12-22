@@ -309,11 +309,17 @@ stops after a rebase.
     must not hold; None is the cut, where only `joined or gone` applies. `PartnerSide {tip, as_zone:
     Option<String>}`: here `as_zone` is the why alone, one string, Some when the side is the zone's tip in place of
     the request's. It is not BaseJoinWith's `as_zone` below, a list of AsZone {zone, request, why}, one for each
-    partner so read; both keep their names as built. status's `partner_moved` and the cut call it.
+    partner so read; both keep their names as built. status's `partner_moved` calls it.
+  - `cut_partner_side(git, name: &PartnerName, pin: Option<&str>) -> Result<Option<PartnerSide>, JoinRunError>`
+    reads one `--with` side for the cut (SPEC-cli 05 "Cutting a request with partners"). With no pin it is the
+    rule above for the cut: the request's branch tip, or the zone's tip with `as_zone` `joined or gone` when that
+    branch is missing; a missing zone branch is `ZoneMissing`. With a pin, the pin is resolved once, and `Some`
+    of that commit (`as_zone` None) only when it is reachable from the zone branch or a request branch of that
+    zone; an unknown or unrelated pin is `None`, and a moving tip is never put in its place.
   - join_on_base_with answers `BaseJoinWith {answer: BaseJoinAnswer, as_zone: Vec<AsZone {zone, request, why}>}`,
     inside the settling form's `Settled`.
     join_on_base and make_partner_merge keep their answers; make_partner_merge reads no side, so the cut takes
-    as_zone from partner_side. cli calls join_on_base_with_origin_settling whenever the record has partners or `--with` is
+    as_zone from cut_partner_side. cli calls join_on_base_with_origin_settling whenever the record has partners or `--with` is
     given, with the record's names when there is no `--with`.
 
 ## WO-join-7: ops record the request base
@@ -391,7 +397,8 @@ the folder record's base, `tree` the snapshot's tree, and `paths` the changed pa
   both sides: `a new file`, `a deleted file`, `a changed file kind` (a link or a nested repository on either side
   among them). So is one either side of which holds a NUL byte in its first 8000 bytes, as git tells binary: `not
   a text file`.
-- **The line diff.** join's own, pure: lines end at `\n`, the last may lack one, and the hunks are a shortest edit
+- **The line diff.** `wuji_types::line_diff`, pure; join keeps no copy of its own. Lines end at `\n`
+  (`wuji_types::split_lines`), the last may lack one, and the hunks (`wuji_types::LineHunk`) are a shortest edit
   script's runs of changed lines (Myers, as git's default diff). Blobs are read with gitio object_bytes, as stored.
 - **Line origins.** Each line of T's version of a path has the own commit that last made it, or none. They are
   computed oldest first along the first-parent line from base to T: a path's version at base gives every line none;
@@ -445,7 +452,7 @@ ZIT (join zone, ADR 0047): a request partner's side is its branch tip; it is rea
 gone, when the zone holds its tip, and when it holds the joining request's own commits, whose join then keeps every
 one of them; join_on_base_with with empty names joins as join_on_base over the record's partners, unchanged and with
 one moved; release_partners onto Z, with and without commits of its own, and a conflicted release that moves nothing.
-ZUT (ADR 0049): the line diff and the line origins as data; each hunk's home (one commit, an insertion between two
+ZUT (ADR 0049): the line origins as data (the line diff's own ZUTs are in wuji-types; SPEC-api); each hunk's home (one commit, an insertion between two
 lines of one commit, a line from before the base, a line of a commit the zone holds, lines of two commits); the
 check's Mismatch as data, since only a fault reaches it (no ZIT).
 ZIT (join zone, ADR 0049): a request of three commits takes a fix to the first commit's lines and a fix to the

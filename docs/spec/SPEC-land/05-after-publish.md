@@ -9,7 +9,9 @@
 - After a batch, the caller makes one call per published member zone, each naming that zone as
   the published zone. The other zones go in any one call's `other_zones`, and no member of the batch is ever
   among them (a published zone passed as a plain zone would replay its published commits again). Each member's
-  squash is found on origin's first-parent line by its own trailers, so the order of the calls does not matter.
+  squash is found on origin's first-parent line by its own trailers, so the order of the calls does not matter. On
+  that line a squash is read as the commit itself or as another parent of a merge there: a landing merge brings a
+  squash in as its second parent (03). Only land and publish move origin, so every merge on it is theirs.
   No change to after_publish.
 - **A request squash publishes no zone** (13, ADR 0101). The caller names a request member's zone among the other
   zones, or in after_hotfix's call (11) when the batch published no zone squash. Its replay drops the request's
@@ -48,6 +50,20 @@
   base is no longer the zone tip: they will rebase at their next join. Request folders are not moved here.
 - The caller brings each named zone's folder to the zone branch's tip after this call, from the newest value the
   branch has held whose tree equals the folder's index (SPEC-cli 06). land takes no part in it.
+
+## published_zone_squash(git, refs, zone) -> Result<Option<Oid>, AfterPublishError> (ADR 0116)
+Read only: the zone's own squash already published on origin's line, if any. cli's `after-publish --move` asks it (SPEC-cli 06).
+- It reads the tip of `refs/heads/<origin_branch>`. Missing: `Err(Squash(RefMissing { refname }))`.
+- `refs/heads/zone/<zone>` absent: `Ok(None)`. The zone branch and origin share no merge base: `Ok(None)`, before
+  any squash is read.
+- Otherwise it walks origin's first-parent line from the merge base up to origin's tip, oldest first, reading at
+  each commit the commit itself, then its other parents (a squash landed by a landing merge is found through its
+  second parent, as above).
+- Only zone squashes count: `Wuji-Zone: <zone>` and a `Wuji-Squash-Of`. A request squash (`Wuji-Squash-Request`)
+  never counts.
+- `Some` of the first squash whose `Wuji-Squash-Of` the zone branch holds, itself or as its recorded replay
+  `refs/wuji/replayed/<zone>/<source>`. None held: `Ok(None)`.
+- A failed git run, or a `Wuji-Squash-Of` that is not a commit id: `Err(Git)`.
 
 ## A zone left in place pauses in its zone folder (ADR 0079)
 - **The answer.** after_publish_settling and after_hotfix_settling (SPEC-land 11) each have a twin,

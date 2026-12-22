@@ -77,7 +77,8 @@ docs pipeline lands a docs-only request this way while the zone's code squash is
   replay drops the request's joined commits as emptied (WO-join-8's rule), since origin now holds their work, and
   records each dropped commit as the tip before it (05, "Replay records"), so the zone's own squash still finds its
   source.
-- **read_squash_of** (12, helpers) and every reader that takes a commit on origin's first-parent line as a zone's
+- **read_squash_of** (12, helpers) and every reader that takes a commit on origin's first-parent line (itself or as another parent of a merge
+  there, 05) as a zone's
   published squash skip a commit that carries `Wuji-Squash-Request`. A published request squash is never a
   zone's newest earlier squash (05).
 - **The request after the publish** joins as before: its own commits replay empty onto a zone that holds origin's
