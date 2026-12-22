@@ -304,7 +304,6 @@
 - Count a final line losing a newline as changed — src/line_diff_tests.rs::line_diff
 - Group a replacement and an adjacent insertion in one hunk — src/line_diff_tests.rs::line_diff
 - Return a shortest edit script for Myers’s ABCABBA to CBABAC example — src/line_diff_tests.rs::line_diff
-- Pin the edit script for Myers’s paper example — src/line_diff_tests.rs::line_diff_script_is_pinned
 - Pin the edit script for repeated lines — src/line_diff_tests.rs::line_diff_script_is_pinned
 - Pin the edit script for a long input with many unique replacements — src/line_diff_tests.rs::line_diff_script_is_pinned
 - Pin the edit script for a fully rewritten input — src/line_diff_tests.rs::line_diff_script_is_pinned

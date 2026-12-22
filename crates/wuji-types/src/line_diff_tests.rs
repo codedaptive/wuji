@@ -36,12 +36,6 @@ fn line_diff_script_is_pinned() {
     let lines = |items: Vec<String>| format!("{}\n", items.join("\n"));
     let cases = [
         (
-            "myers_paper",
-            "a\nb\nc\na\nb\nb\na\n".to_string(),
-            "c\nb\na\nb\na\nc\n".to_string(),
-            vec![hunk(0, 2, 0, 0), hunk(3, 0, 1, 1), hunk(5, 1, 4, 0), hunk(7, 0, 5, 1)],
-        ),
-        (
             "repeated_lines",
             "a\na\nb\na\n".to_string(),
             "a\nb\na\na\n".to_string(),
