@@ -98,3 +98,92 @@ fn collect(root: &Path, folder: &Path, omit_git: bool) -> Vec<(PathBuf, Vec<u8>)
     result.sort_by(|a, b| a.0.cmp(&b.0));
     result
 }
+
+fn merged_sparse_folder(conflict: bool) -> (Fixture, PathBuf, gitio::Git, gitio::Oid) {
+    let f = Fixture::new(&[
+        ("keep/base", b"in cone\n"),
+        ("outside/hidden", b"hidden original\n"),
+        ("outside/conflict", b"conflict base\n"),
+    ]);
+    run(&f.git, &["checkout", "-q", "-b", "side"]);
+    write(&f.repo.path, "outside/hidden", b"hidden merged\n");
+    write(&f.repo.path, "outside/new", b"side new\n");
+    if conflict { write(&f.repo.path, "outside/conflict", b"side conflict\n"); }
+    run(&f.git, &["add", "outside"]);
+    run(&f.git, &["commit", "-m", "Side changes"]);
+    run(&f.git, &["checkout", "-q", "main"]);
+
+    let folder = f.repo.path.join("sparse-folder");
+    f.git.worktree_add(&folder, &f.head, Some("request-branch")).unwrap();
+    f.git.sparse_set(&folder, &["keep".into()]).unwrap();
+    let git = gitio::Git::new(&folder);
+    write(&folder, "keep/base", b"request edit\n");
+    run(&git, &["add", "keep/base"]);
+    if conflict {
+        write(&folder, "outside/conflict", b"request conflict\n");
+        run(&git, &["add", "--sparse", "outside/conflict"]);
+    }
+    run(&git, &["commit", "-m", "Request changes"]);
+    let merge = run_with_input(&git, &["merge", "--no-ff", "-m", "Merge side", "side"], b"");
+    assert_eq!(merge.status.success(), !conflict, "conflict={conflict}: {}", String::from_utf8_lossy(&merge.stderr));
+    if conflict {
+        write(&folder, "outside/conflict", b"resolved\n");
+        run(&git, &["add", "--sparse", "outside/conflict"]);
+        run(&git, &["commit", "--no-edit"]);
+    }
+    let merge = git.rev_parse("HEAD").unwrap().unwrap();
+    assert_eq!(git.commit_info(&merge).unwrap().parents.len(), 2, "conflict={conflict}");
+    (f, folder, git, merge)
+}
+
+fn assert_merge_tree_kept(git: &gitio::Git, merge: &gitio::Oid, tree: &gitio::Oid, conflict: bool) {
+    let merge_tree = git.commit_info(merge).unwrap().tree;
+    assert_eq!(
+        run(git, &["ls-tree", "-r", tree.as_str(), "--", "outside"]),
+        run(git, &["ls-tree", "-r", merge_tree.as_str(), "--", "outside"]),
+        "conflict={conflict}"
+    );
+    assert_eq!(tree_names(git, tree), ["keep/base", "outside/conflict", "outside/hidden", "outside/new", "root.txt"], "conflict={conflict}");
+    assert_eq!(blob(git, tree, "outside/hidden"), b"hidden merged\n", "conflict={conflict}");
+    assert_eq!(blob(git, tree, "outside/new"), b"side new\n", "conflict={conflict}");
+    let expected: &[u8] = if conflict { b"resolved\n" } else { b"conflict base\n" };
+    assert_eq!(blob(git, tree, "outside/conflict"), expected, "conflict={conflict}");
+    assert_eq!(blob(git, tree, "keep/base"), b"in cone after merge\n", "conflict={conflict}");
+}
+
+#[test]
+fn save_after_a_merge_keeps_out_of_cone_paths_at_the_merge() {
+    for conflict in [false, true] {
+        let (f, folder, git, merge) = merged_sparse_folder(conflict);
+        write(&folder, "keep/base", b"in cone after merge\n");
+        let saved = snapshot::save(&folder, &f.target, "Save after merge", &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()).unwrap();
+        assert!(saved.written, "conflict={conflict}");
+        assert_eq!(git.commit_info(&saved.commit).unwrap().parents, vec![merge.clone()], "conflict={conflict}");
+        assert_eq!(saved.saved, vec![snapshot::SavedPath { path: "keep/base".into(), change: snapshot::SavedChange::Modified }], "conflict={conflict}");
+        assert_merge_tree_kept(&git, &merge, &saved.tree, conflict);
+    }
+}
+
+#[test]
+fn snapshot_after_a_merge_keeps_out_of_cone_paths_at_the_merge() {
+    for conflict in [false, true] {
+        let (f, folder, git, merge) = merged_sparse_folder(conflict);
+        write(&folder, "keep/base", b"in cone after merge\n");
+        let saved = snapshot_folder(&folder, &f.target, &[], DEFAULT_SIZE_CAP).unwrap();
+        assert!(saved.written, "conflict={conflict}");
+        assert_merge_tree_kept(&git, &merge, &saved.tree, conflict);
+    }
+}
+
+#[test]
+fn commit_paths_after_a_merge_keeps_out_of_cone_paths_at_the_merge() {
+    for conflict in [false, true] {
+        let (_f, folder, git, merge) = merged_sparse_folder(conflict);
+        write(&folder, "keep/base", b"in cone after merge\n");
+        let tree = match snapshot::commit_paths(&folder, &merge, &[PathBuf::from("keep/base")], "Commit after merge").unwrap() {
+            snapshot::CommitPathsOutcome::Committed { tree, .. } => tree,
+            snapshot::CommitPathsOutcome::Same => panic!("changed path must produce a commit: conflict={conflict}"),
+        };
+        assert_merge_tree_kept(&git, &merge, &tree, conflict);
+    }
+}
