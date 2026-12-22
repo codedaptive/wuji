@@ -97,8 +97,8 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
       repeat finds.
     - A run that sets a folder aside or removes it (remove, `--drop`, keep, drop, sweep, uninit) takes that folder's
       lock while it holds `folders`, before it touches the folder. So no folder is set aside in the middle of its
-      checkout. A run that sets several folders aside takes every one of their locks, in folder-id order, before
-      its op's step; a held one (or a BadName) refuses before any folder is set aside, so the run is all or
+      checkout. A run that sets several folders aside takes every one of their locks, in the order it lists the
+      folders (below), before its op's step; a held one (or a BadName) refuses before any folder is set aside, so the run is all or
       nothing (Coord-cli #16929).
       - cli takes `folders` for these verbs, inside `join-<zone>` where the verb holds it, with the folders wait,
         as sweep does.
@@ -125,12 +125,24 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
       holds.
   - **The checkout reads the record under the folder's lock**, and sets the cone the record gives as it stands
     then. So a need that wrote the record in between is in the cone, and narrow's cone is the record's.
+    - A folder with no record before the first step (widen or narrow on a folder already removed) is
+      NotAFolder, as any path with no Wuji record is; RemovedMeanwhile is only for a record gone between the steps.
     - When the record is gone (the folder was removed between the two steps), the checkout touches nothing and
       answers `FolderError::RemovedMeanwhile {folder}`. cli reports it as exit 3, naming the folder, nothing
       changed.
   - **The wait.** A folder's lock is waited for as `folders` is: the caller's bound (the folders wait, above) and
     the fair queue (SPEC-oplog WO-oplog-3). Held past the bound, the answer is exit 4, naming the holder and since
-    when.
+    when. Each folders function that waits for `folders` or a folder's lock takes the caller's notifier and hands
+    it to oplog's with_lock_notifying, so the caller can name the lock and its holder when the wait starts (SPEC-cli
+    01).
+    - **Its shape** (Coord-folders #18124). The bound and the notifier travel as one value, `folders::LockWait<'a>
+      {bound: Duration, notify: &'a dyn Fn(&LockName, &LockRecord)}`, Copy, with public fields. It takes the place of
+      the `folders_wait: Duration` argument on every public waiting function, so no signature grows; ADR 0119 did
+      the same for oplog.
+    - notify is a Fn, not a FnOnce, because one call may wait on several locks (a restart's `folders` and then the
+      folder's lock; with_folder_locks). It is called once for each lock whose wait starts, with that lock's name.
+    - FolderLocks carries the LockWait along the set-aside chain. FolderSetup and RestartZone, which are setup
+      values, do not hold it.
   - **A kill between the two steps** leaves the branch, the worktree entry, the record and the lines standing, and
     the checkout not run or half run. The repeat finishes it:
     - make's repeat refills, as "Repeat-safe" below says;

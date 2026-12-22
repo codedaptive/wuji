@@ -124,7 +124,8 @@ object safe.
   `store(&self) -> OplogStore<'_>`. `common` is used only for the paths its messages name.
 - **State.** The log's bytes; the lock files by name, publish exclusive under one Mutex; a state per pid; its own pid
   (alive) and host name; a clock whose sleep advances both of its times by the time asked, never waiting; and
-  entropy that gives different bytes on each fill.
+  entropy that gives different bytes on each fill. A fresh Memory's clock reads unix_nanos at 2026-01-01T00:00:00Z
+  (1767225600 seconds) and monotonic at zero.
 - **What a test can set.** The log's bytes (a torn tail or an unreadable line included) and a lock file's text; a
   pid's PidState; its own pid; its host name, or HostUnknown; the clock's times; the entropy's next bytes, or a
   failure; one failure of a named method with a given error. A test can read back the log's bytes and the lock
@@ -195,7 +196,8 @@ object safe.
     published and not removed.
   - pid_probe: the store's own pid is alive, and pid_alive agrees with pid_state (Alive or not) for it.
   - this_process: pid answers the same on every call; host_name is one word with no whitespace or control character.
-  - clock: unix_nanos never goes back; monotonic advances by at least what sleep was asked.
+  - clock: unix_nanos is past 2020-01-01 and never goes back; unix_nanos and monotonic each advance by at least what
+    each sleep asked.
   - entropy: two fills of 16 bytes differ.
 - **Who runs the store suites.** oplog-files' `tests/contract.rs`, in a throwaway folder per case, so a zit of the
   oplog zone; oplog-memory's `tests/contract.rs`, in memory, so a zut.

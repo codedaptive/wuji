@@ -181,8 +181,10 @@
   `folder-<id>`, SPEC-folders "Two locks") through oplog with_lock, run recover, then act. A held lock: exit 4,
   naming the holder and since when (after the wait for `join-<zone>`, `folders` and `folder-<id>`, SPEC-oplog
   WO-oplog-3). After-publish handles a join timeout per zone (06).
-  A command waiting for a join lock names that lock and its holder once on stderr, including with `--json`. A join
-  wait of 0 is one attempt and no wait, so it prints no such line; its exit 4 names the holder as above. The log's own lock `oplog` (ADR 0055), which every verb that writes the log takes last,
+  A command waiting for a lock (`join-<zone>`, `folders` or a `folder-<id>`) names that lock and its holder once on
+  stderr, when it starts to wait for a known holder, including with `--json` (Orc #18117: a silent 120 s wait on
+  `folders` read as a hang). A wait of 0 is one attempt and no wait, so it prints no such line; its exit 4 names the
+  holder as above. The log's own lock `oplog` (ADR 0055), which every verb that writes the log takes last,
   is the same: held past its short wait, exit 4 in every verb, naming the holder and since when.
   - **A bad lock name** (ADR 0109).
     - A BadName from cli's own lock call is a zone's: exit 3, outcome `refused`, the line `the zone "<zone>"
