@@ -6,9 +6,9 @@ fn base_order_one_sided_edits_shared_additions_and_multiline_values() {
     let base = b"# checks\n[[job]]\nid='b'\nx=1\n[[job]]\nid='a'\n";
     let ours = b"# checks\n[[job]]\nid='a'\n[[job]]\nid='b'\nx=2\n[[job]]\nid='z'\n[[job]]\nid='y'\n";
     let theirs =
-        b"# checks\n[[job]]\nid='b'\nx=1\n[[job]]\nid='a'\n[[job]]\nid='y'\n[[job]]\nid='c'\nx='''\n[[job]]\n'''";
+        b"# checks\n[[job]]\nid='b'\nx=1\n[[job]]\nid='a'\nx=3\n[[job]]\nid='y'\n[[job]]\nid='c'\nx='''\n[[job]]\n'''";
     assert_eq!(union_tables("job", base, ours, theirs).unwrap(),
-        "# checks\n[[job]]\nid='b'\nx=2\n[[job]]\nid='a'\n[[job]]\nid='z'\n[[job]]\nid='y'\n[[job]]\nid='c'\nx='''\n[[job]]\n'''");
+        "# checks\n[[job]]\nid='b'\nx=2\n[[job]]\nid='a'\nx=3\n[[job]]\nid='z'\n[[job]]\nid='y'\n[[job]]\nid='c'\nx='''\n[[job]]\n'''");
 }
 
 #[test]
