@@ -1,4 +1,4 @@
-# 0111: ccwuji zone set writes one zone's paths and keeps the rest of the config
+# 0115: ccwuji zone set writes one zone's paths and keeps the rest of the config
 
 - Date: 2026-12-17
 - Decided by: Designer-Wuji while Bob is away, for Dan land's need (Dan #35530, through creator #15760 and Orc
