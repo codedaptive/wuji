@@ -193,12 +193,22 @@
       oplog's rule (SPEC-folders "Two locks": the admin name, else `x-` and its digest), so this one is Wuji's own
       fault, never the user's: exit 5, failure, the line `the folder id "<id>" cannot name a lock file: folders makes
       every id within the rule, so this is a Wuji fault; nothing ran`, next `report this line; nothing changed`.
+    - A verb that reports several checkout failures at once (`folder attempts`, AttemptsStopped) exits 5 when any of
+      them is this BadName: a Wuji fault outranks a refusal. Every failure is still listed.
+    - A verb whose earlier steps already changed something before the BadName came back reports those first, and
+      its next is `report this line` alone. That covers 05's set-aside verbs ("nothing set aside") and uninit,
+      whose guard step has already removed the hooks. uninit says so with `removed the guard's <n> hooks; nothing else
+      changed`, the line 09 gives for an unreachable folder.
   - **A folder removed meanwhile** (FolderError::RemovedMeanwhile, SPEC-folders "Two locks", ADR 0109): exit 3,
     outcome `refused`, the line `<folder>: the folder was removed before this run's checkout; nothing changed`,
-    next `nothing to do: the folder is gone; ccwuji disk lists the folders that stand`.
+    next `nothing to do: the folder is gone; ccwuji disk lists the folders that stand`. The line is printed as it is,
+    inside no verb's own wrapper. A verb whose earlier ops already moved refs (restore) reports those first, as
+    below, and the line's "nothing changed" speaks of that folder alone.
   When a later op of a verb that runs several (join, save, land) meets a held lock, the
   verb first reports what its earlier ops already moved, as its other late refusals do; "nothing moved" is said
   only of the refused op.
+  In every verb's held-lock report, the lines about the lock's takeover guard (SPEC-oplog WO-oplog-3 and 5) come
+  before the held line, so the report ends on the held line and the verb's own last words.
 
 ## Output
 - Plain text: what happened, then where things stand; the last line is always `next: <one step>`.

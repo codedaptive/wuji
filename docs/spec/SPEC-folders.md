@@ -98,8 +98,10 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
     - A run that sets a folder aside or removes it (remove, `--drop`, keep, drop, sweep, uninit) takes that folder's
       lock while it holds `folders`, before it touches the folder. So no folder is set aside in the middle of its
       checkout. A run that sets several folders aside takes every one of their locks, in the order it lists the
-      folders (below), before its op's step; a held one (or a BadName) refuses before any folder is set aside, so the run is all or
-      nothing (Coord-cli #16929).
+      folders (below), before its op's step; a held one (or a BadName) refuses before any folder is set aside, so
+      taking the locks is all or nothing (Coord-cli #16929). What runs under them is each run's own, as its section
+      says: uninit's remove_every_folder runs one op per folder, and a folder git will not remove stops it with the
+      folders before it staying removed (WO-folders-5, SPEC-cli 09).
       - cli takes `folders` for these verbs, inside `join-<zone>` where the verb holds it, with the folders wait,
         as sweep does.
       - folders' set-aside and teardown functions take the folder's lock under it, with the caller's wait.
@@ -189,10 +191,11 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
     through a run. A repository with small builds sets its own floor (cli's `--floor-bytes`, SPEC-cli 01).
 
 ## WO-folders-2: need and the gap
-- `need_waiting(git, folder, paths, actor, pids, folders_wait) -> Result<Needed, FolderError>` (ADR 0099): sparse_add
+- `need_waiting(git, folder, paths, actor, pids, wait: LockWait) -> Result<Needed, FolderError>` (ADR 0099): sparse_add
   of the paths as WO-folders-1's cone rule gives them (a nested file adds its parent folder), and each path itself
   added to the record's `needed` list; `actor` is who asked, written to the lines below, `pids` is the lock's process
-  probe, and `folders_wait` how long a held `folders` lock is waited for, as built. `gaps()` = needed minus
+  probe, and `wait` how long a held `folders` or folder lock is waited for and whom to tell when the wait starts
+  ("The wait"). `gaps()` = needed minus
   work-order paths. Repeat-safe.
   - `paths` is one or more; an empty list is a Plan refusal with nothing written. Every path is cleaned first
     (need_path), and any it refuses, `.` included, is that refusal, naming the path, with nothing written. A path

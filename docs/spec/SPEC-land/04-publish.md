@@ -37,6 +37,32 @@ pushed}` ("A push not recorded" below). Push on or off (below); a None rule is N
   fast-forwards the local origin branch to it, back_out, and the answer says to land again. A
   fetched commit lacking a `publish` name of the rule is not taken in: `OriginUnevidenced {found, names}`, with no
   fast-forward and no back_out (10-evidence.md "Where it is checked", ADR 0038).
+- **Step 1 into a guarded origin on this machine** (ADR 0121, as the hotfix's, 11 and ADR 0106). When `remote`'s
+  push URL is local and the origin there has Wuji's guard installed (11 "Which remote"), the atomic push above is
+  refused by the origin's guard on both the branch and the evidence refs, so Wuji writes into the origin itself, as
+  publish-hotfix does. Step 1 is 11's in-origin step with these differences, and every answer is as above:
+  - **The origin's rule first.** Before the remote intent is opened and before anything is pushed, `new` is judged
+    by the origin's own rule as 11 says (its `publish` or `hotfix` list, over the records `new` will hold there).
+    A gap is `PushRefused {refname: refs/heads/<origin_branch>, refusal: Guard(the origin's rule lacks <items>)}`,
+    or `Guard(the origin has no evidence rule)`: nothing pushed, no intent opened, nothing written in either
+    repository, and the landing stays in flight. The member squashes' `land` names are judged by the clone's own
+    rule only (above); the origin's guard does not judge them.
+  - **The objects.** One atomic push carries `new` to `refs/wuji/incoming/<new>/commit` and each evidence ref of
+    `new` and of each member squash (as above) to `refs/wuji/incoming/<new>/evidence/<commit>/<name>`, each with
+    lease absent; a ref already there holding the same object is left.
+  - **In the origin**, under its `land` lock after its recover: one `evidence-fetched` op for each incoming record
+    absent at `refs/wuji/evidence/<commit>/<name>` there; one apply_protected op of kind `publish-received` moving
+    the origin's `refs/heads/<origin_branch>` from `expected` (the lease, or `found` under `catch_up`) to `new`; then
+    one `incoming-cleared` op deleting `refs/wuji/incoming/<new>/`. The clone's remote intent is closed from what
+    the origin's branch then holds, Done when it is `new`, and step 2 runs.
+  - **The origin's branch not at the lease** when read under its lock: nothing moved there, the incoming refs
+    cleared, and the value found judged as a refused lease (OriginMoved, RemoteBehind, RemoteDiverged above).
+  - **The origin's `land` held:** the op log's held-lock error, naming the holder, the clone's intent left open for
+    the repeat. **A kill** anywhere in step 1 is finished by the repeat as 11 says.
+  - **PushRefused.** `PublishError::PushRefused {refname, refusal}` carries the hotfix's refusal type (11, a Push
+    refusal with the remote's lines or a Guard refusal as is, ADR 0114), in place of gitio's PushRefusal alone; a
+    name both share is land's. A refusal of the plain atomic push (a hook on any remote) stays a Push refusal. The
+    remote's branch is still at `expected` and the landing stays in flight.
 - Step 2, the local origin branch: one apply_protected op, expected -> new (a fast-forward by construction;
   anything else is refused). Then the clean-up (finish_publish). For each member of the batch in landing order,
   when `refs/wuji/squash/<zone>` still holds that member's squash, one `publish-squash` op with its
@@ -95,3 +121,9 @@ RIT (Nagatha): publish moves remote and local; a remote moved by someone else gi
 on the fetched origin, nothing lost; a kill between the steps, then a repeat finishing once. ZIT (land, ADR 0059):
 a remote behind the local origin is RemoteBehind with nothing moved, then publish with catch_up pushes and
 publishes; a remote diverged from it is RemoteDiverged with nothing moved; neither ends on a Protected refusal.
+Through the binary, in cli's across-kits tests (ADR 0121, as 11's for the hotfix): a clone of a throwaway origin
+with the guard installed in the origin publishes a batch, moving the origin's branch, creating the tip's and each
+member squash's records there by `evidence-fetched` ops and leaving no `refs/wuji/incoming/` ref; a tip lacking a
+name of the origin's rule is PushRefused naming `refs/heads/<origin_branch>` and the items, nothing pushed and nothing
+written in either repository; the origin's branch moved by someone else is judged as a refused lease; a kill after
+the incoming push, then a repeat, publishes once; an origin without the guard is pushed as before.

@@ -115,7 +115,8 @@ object safe.
     rename's move"): it renames folders and files and nothing else. With it, `old_folder_left(common) ->
     Option<PathBuf>`, the old store folder when it is there and the new one is not, which the refs step refuses on.
 - **Files.** `oplog_files::Files::at(common: &Path) -> Files` owns one of each, and `store(&self) -> OplogStore<'_>`
-  lends them to oplog's logic.
+  lends them to oplog's logic. `Files::of_lock(lock_file: &Path) -> Files` is the same with its locks folder the
+  lock file's own folder. Only oplog-files knows the store's layout.
 - **Dependencies:** wuji-api, wuji-types, getrandom, and libc on Unix.
 
 ## oplog-memory (implementation): the op log store's stand-in (wave 2)

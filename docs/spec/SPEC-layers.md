@@ -68,6 +68,8 @@ A test of the program, in `crates/cli/tests/layers/`, keeps the table true.
 - **It fails, naming each, on:**
   - a workspace package missing from `kinds.txt`;
   - a `kinds.txt` line that names no package, or an unknown kind;
+  - a package named on more than one `kinds.txt` line;
+  - an `allowlist.txt` whose lines are not in sorted order;
   - a dependency `<from> -> <to>` the table forbids that `allowlist.txt` does not hold;
   - an `allowlist.txt` line that is no longer a dependency, or is now allowed. So the list can only shrink.
 - **The allowlist** is `allowlist.txt` beside the test, one `<from> -> <to>` per line, sorted, with no other text.
@@ -98,9 +100,11 @@ A test of the program, in `crates/cli/tests/layers/`, keeps the table true.
 
 - **Depth.** A test is deeper than 3 links when its crate has a chain of more than 3 dependency links among
   workspace crates. That is the measure Ting's refactor candidates use (SPEC-ting-server, "deep"). Under the table,
-  only the program can be that deep.
-- **The program's end-to-end tests are the only deep tests.** They run each verb once through the binary, plus the
-  cases a verb's spec names as end-to-end.
+  only the program can be that deep. The measure goes by crate, not by what a test calls: every cli test is deep by
+  it, the dependency check included. A wave's "no test deeper than 3 links" covers the crates that wave converts,
+  so cli's tests are judged at wave 5.
+- **The program's end-to-end tests and the dependency check are the only deep tests.** The end-to-end tests run
+  each verb once through the binary, plus the cases a verb's spec names as end-to-end.
 - **Levels.** Each test file keeps its `codechi:test <level>` line.
 
 ## CONDITIONS.md
@@ -108,11 +112,18 @@ A test of the program, in `crates/cli/tests/layers/`, keeps the table true.
 - **What it holds.** Each crate has `crates/<crate>/CONDITIONS.md`, in the form Dan's use.
   - Each public function or method has a heading naming it (`## <name>`).
   - Under the heading, one line per condition the function must meet: each class of input, each boundary, each
-    error. Each line has the form `- <condition> — <test file>::<test name>`.
+    error. Each line has the form `- <condition> — <test file>::<test name>`. A table test, one test whose cases
+    are rows, may check several conditions: each line then names the test and its row, `<test file>::<test name>
+    [<row>]`. A scenario test, one test whose steps check several conditions in turn on one setup, may be named
+    by several lines, each naming the bare test. It stays one test, since splitting it would repeat its setup in
+    each part.
   - A trait method's conditions are its contract cases, written as `wuji-api contract::<trait>::<case>`.
+  - The dependency check tests no function. Its conditions sit in `crates/cli/CONDITIONS.md` under the heading
+    `## the dependency check`: one line for each failure it names, and one for a clean pass. The file starts with
+    that heading, in wave 2's set, and cli's own functions get their headings in wave 5.
 - **It is written before any test is rewritten.**
   - A test that no line names is deleted. Jin is told with `ccjin forget <test> --because <reason>`.
   - A condition that no test checks gets one.
-- **The count.** The number of lines is the crate's condition total: the number of tests the crate needs. It goes
-  to creator as the crate converts.
+- **The count.** The number of lines is the crate's condition total: the number of checks the crate needs, a table
+  test's rows and a scenario test's lines counted one each. It goes to creator as the crate converts.
 - **When a wave ends**, `ccjin prove --level zut` and `ccjin prove --level zit` are clean on the crates it touched.

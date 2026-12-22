@@ -55,7 +55,7 @@ PublishRecordedError is publish's (04 "A push not recorded").
       local origin to F, and integration follows in it as in step 2. The fetched records are created by
       `evidence-fetched` ops, as publish's catch-up creates them (10). Nothing is backed out. The answer is
       OriginMoved {found: F}; next: put the fix on F, then publish it again.
-- **Step 1 into a guarded origin on this machine** (ADR 0106). When the config's `remote` is a local repository and
+- **Step 1 into a guarded origin on this machine** (ADR 0106, ADR 0121; publish's step 1 is the same, 04). When the config's `remote` is a local repository and
   that repository has Wuji's guard installed, the atomic push of step 1 cannot work: the origin's own guard lets
   its origin branch move only under an intent in the origin's own op log, and lets an evidence ref be created only
   by an op there (06, 10), so a push from the clone is refused on both. In that case Wuji writes into the origin
@@ -65,6 +65,13 @@ PublishRecordedError is publish's (04 "A push not recorded").
     origin is guarded when `<its common dir>/wuji/guard.json` exists. Any other URL (ssh, https, git) is pushed as
     above, branch and evidence refs in one atomic push: Wuji cannot write into a repository it cannot open, and a
     remote that refuses is answered as PushRefused (below). An unguarded local origin is pushed as above too.
+  - **The origin's rule first** (ADR 0121). Before the clone's remote intent is opened and before anything is
+    pushed, Wuji opens the origin, reads its own evidence rule, and judges the hotfix by it as the guard does
+    (missing_names over its `publish` and `hotfix` lists, 06) over the records the hotfix will hold there: those
+    step 1 carries and those already in the origin. When neither list holds, the answer is PushRefused with `refname`
+    the origin branch and `refusal` Guard `the origin's rule lacks <items>` (10 "In text"), or `the origin has no
+    evidence rule` when it has none. Nothing is pushed, no intent is opened, and nothing is written in either
+    repository, so the reason never has to be read from a hook's output.
   - **The objects.** One atomic gitio push_labelled to `remote` carries the hotfix to
     `refs/wuji/incoming/<hotfix>/commit` and each evidence ref of the hotfix to
     `refs/wuji/incoming/<hotfix>/evidence/<name>`, each with lease absent; a ref already there holding the same
@@ -75,12 +82,10 @@ PublishRecordedError is publish's (04 "A push not recorded").
        creates `refs/wuji/evidence/<hotfix>/<name>` at it (10), as publish's catch-up creates fetched records. A
        record already there stands.
     2. One apply_protected op of kind `publish-hotfix-received` moves the origin's `refs/heads/<origin_branch>`
-       from O to the hotfix, O being the lease step 1 would have used. Before the op, Wuji reads the origin's own
-       evidence rule and judges the hotfix by it (missing_names over its `publish` and `hotfix` lists, as the guard
-       does, 06); when neither holds, nothing is moved and the answer is PushRefused with `refname` the origin
-       branch and `refusal` `the origin's rule lacks <items>` (10 "In text"), or `the origin has no evidence rule` when it has none, so the reason never has to be read
-       from a hook's output. The origin's guard then decides the op as any move of its origin branch: under this
-       op's intent, and only when the origin's rule holds for the hotfix. This is no origin verb and no hook of
+       from O to the hotfix, O being the lease step 1 would have used. The origin's guard decides the op as any
+       move of its origin branch: under this op's intent, and only when the origin's rule holds for the hotfix. A
+       rule changed in the origin since it was read first, so that the guard refuses here, is PushRefused (Guard,
+       the guard's why as is), the records step 1 created left standing. This is no origin verb and no hook of
        the origin's: it is the clone's own ccwuji acting in a store it can open, as `ccwuji` acts in any repository
        it runs in. Its
        integration branch, landing state and folders are the origin's and are not touched.
@@ -146,7 +151,8 @@ origin at its join, as after any publish.
   a clone of a throwaway origin with the guard installed in the origin: a hotfix from
   the clone moves the origin's branch, creates its evidence records there by `evidence-fetched` ops and leaves no
   `refs/wuji/incoming/` ref; the same hotfix lacking a name of the origin's rule is PushRefused naming
-  `refs/heads/<origin_branch>` and the guard's why, nothing moved in either repository; the origin's branch moved
+  `refs/heads/<origin_branch>` and the items it lacks, with nothing pushed and nothing written in either repository
+  (no incoming ref, no record, no op in the origin's log, no intent in the clone's; ADR 0121); the origin's branch moved
   by someone else is judged as a refused lease; a kill after the incoming push, then a repeat, finishes once; an
   origin without the guard is pushed as before. A bare remote whose hook refuses a ref is PushRefused naming it.
 - RIT (Nagatha): through the binary with the guard installed: `ccwuji publish-hotfix` passes the guard with only the

@@ -166,7 +166,7 @@ the skill files out again.
 
 ## Getting started
 
-One path, with Wuji 1.0.1: get the program, land a first change on a copy of a repository
+One path, with Wuji 1.3.0: get the program, land a first change on a copy of a repository
 you already have, know what each refusal asks of you, see what we measured, and build Wuji yourself.
 [`AI_START_HERE.md`](AI_START_HERE.md) and [`llms.txt`](llms.txt) give the same path.
 
@@ -189,7 +189,7 @@ install [minisign](https://jedisct1.github.io/minisign/) first (`brew install mi
 Linux the script fetches a pinned copy if needed. On macOS it
 also checks that Codedaptive signed the program and that Gatekeeper accepts it. It puts the program in
 `~/.ccwuji/bin`, links it into `~/.local/bin`, and says so if that folder is not on your path. Run it again to
-upgrade; `| CCWUJI_VERSION=v1.0.1 sh` in place of `| sh` installs that version.
+upgrade; `| CCWUJI_VERSION=v1.3.0 sh` in place of `| sh` installs that version.
 
 **Homebrew (macOS and Linux):**
 
@@ -207,10 +207,10 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 The first line is for Windows PowerShell 5.1, which otherwise negotiates a protocol GitHub refuses. The installer
 checks the release the same way, installs into `%LOCALAPPDATA%\ccwuji\bin` and adds that folder to your user path.
-Add `-Version v1.0.1` to pin the release. Open a new terminal before running `ccwuji --version`.
+Add `-Version v1.3.0` to pin the release. Open a new terminal before running `ccwuji --version`.
 
 **By hand, on any system.** Each [release](https://github.com/codedaptive/wuji/releases) holds one archive per
-system: `ccwuji-v1.0.1-macos-arm64.tar.gz`, `-macos-x86_64.tar.gz`, `-linux-arm64.tar.gz`, `-linux-x86_64.tar.gz`,
+system: `ccwuji-v1.3.0-macos-arm64.tar.gz`, `-macos-x86_64.tar.gz`, `-linux-arm64.tar.gz`, `-linux-x86_64.tar.gz`,
 `-windows-arm64.zip` and `-windows-x64.zip`, each holding the program, `LICENSE` and `README.md`. Beside them are
 `checksums.txt` and `checksums.txt.minisig`. Download your archive and those two files into one folder, then check
 them (minisign comes from Homebrew, apt, dnf, pacman, winget or scoop):
@@ -221,7 +221,7 @@ shasum -a 256 -c --ignore-missing checksums.txt    # on Linux: sha256sum -c --ig
 ```
 
 The first prints `Signature and comment signature verified`; the second prints your archive's name and `OK`. On
-Windows, `(Get-FileHash .\ccwuji-v1.0.1-windows-x64.zip -Algorithm SHA256).Hash.ToLower()` must print the hash on
+Windows, `(Get-FileHash .\ccwuji-v1.3.0-windows-x64.zip -Algorithm SHA256).Hash.ToLower()` must print the hash on
 that archive's line of `checksums.txt`. Then unpack it (`tar -xzf <archive>`, or `Expand-Archive` on Windows) and
 put `ccwuji` (`ccwuji.exe` on Windows) in a folder on your path.
 
@@ -229,7 +229,7 @@ put `ccwuji` (`ccwuji.exe` on Windows) in a folder on your path.
 
 ```console
 $ ccwuji --version
-ccwuji 1.0.1 <commit>
+ccwuji 1.3.0 <commit>
 ```
 
 The line names the version and the commit it was built from (the release's own commit on `main`).
@@ -561,7 +561,7 @@ move, and refuses moves of the main and integration branches as before.
 
 ## Version and interfaces
 
-This tree reports Wuji 1.0.1. `ccwuji --version` also prints the build commit. Check
+This tree reports Wuji 1.3.0. `ccwuji --version` also prints the build commit. Check
 [`CHANGELOG.md`](CHANGELOG.md) for changes since the release and `ccwuji help <verb>` for the flags your
 copy accepts. The spec is in [`docs/spec/`](docs/spec/).
 

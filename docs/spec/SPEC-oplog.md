@@ -27,7 +27,11 @@ This spec says what each does. Where each part lives, from wave 2 on, is in "Wav
   serve the crates whose waves have not come; oplog's own code calls only the twins. Each goes when its last caller
   outside oplog has moved (SPEC-layers), wave 5 at the latest.
   - `new_op_id()`, `new_change_id()` and `release_lock(lock)` keep their no-argument or lock-only forms the same
-    way: each is one line over oplog-files' real store, release_lock's the store of the lock's own folder.
+    way: each is one line over oplog-files' real store. release_lock's is `Files::of_lock(&lock.path)`, the
+    store whose locks folder is the lock file's own folder, so oplog counts no folder depth and AcquiredLock is
+    unchanged.
+  - The path forms carry no CONDITIONS lines of their own: each is its twin over the real store, and the
+    program's end-to-end tests reach them through the verbs.
   - `lock_path(common, name)` is a path form over `lock_path_in(store, name)`, which is the store's
     `locks.path` of the lock's file name (BadName as before).
 - **Re-exports until their callers move.** oplog re-exports, under the names its callers use today, oplog-files'
@@ -41,6 +45,12 @@ This spec says what each does. Where each part lives, from wave 2 on, is in "Wav
   spellings of one lock, the probes and zombies, the host name, durability, the rename's folder layouts) is
   oplog-files' own test, in the oplog zone. Every other one (recover's decisions, undo and restore, the evidence
   refusals, the queue's order, takeovers, guards) runs on the stand-ins. The RITs stay Nagatha's.
+  - **What the stand-ins cannot hold** (Coord-oplog #18163) goes here:
+    - A refused ref name: oplog's refusal (BadMove) is tested on a name git-memory refuses. Which names real git
+      refuses is gitio's: a refs contract case where git-memory gives the same answer, else gitio's own test.
+    - A writer killed at the update-ref boundary, then recovered: Nagatha's RIT (Tests, below).
+    - Waiting on an `oplog` lock that another process's apply really holds: the program's end-to-end test, or a
+      RIT.
 
 ## WO-oplog-1: the log and the atomic ref move
 - Store: `<git-common-dir>/wuji/oplog.jsonl`, one JSON line per record, appended with O_APPEND and fsync.
