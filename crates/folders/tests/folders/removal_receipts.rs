@@ -59,6 +59,44 @@ fn rewritten_zone_with_replaced_receipt_removes_present_or_gone_request() {
 }
 
 #[test]
+fn origin_content_precedes_zone_receipt_merge() {
+    for (origin_holds, expected) in [(false, folders::ContentOn::Zone), (true, folders::ContentOn::Origin)] {
+        let m = Removal::new();
+        write(&m.folder, "kit/zone/file", b"request line\n");
+        write(&m.folder, "kit/zone/receipts/result", b"request receipt\n");
+        run(&m.local, &["add", "-A"]);
+        run(&m.local, &["commit", "-m", "request work"]);
+        let tip = m.f.git.read_ref(BRANCH).unwrap().unwrap();
+        write(&m.f.repo.path, "kit/zone/file", b"request line\n");
+        write(&m.f.repo.path, "kit/zone/receipts/result", b"later receipt\n");
+        write(&m.f.repo.path, "kit/zone/unrelated", b"zone work\n");
+        run(&m.f.git, &["add", "-A", "--", "kit/zone"]);
+        run(&m.f.git, &["commit", "-m", "rewritten zone"]);
+        let zone = m.f.git.rev_parse("HEAD").unwrap().unwrap();
+        run(&m.f.git, &["update-ref", "refs/heads/zone/red", zone.as_str()]);
+        let before = observe(&m);
+        assert!(matches!(m.remove_set_aside(), Err(FolderError::NotJoined { .. })));
+        assert_eq!(observe(&m), before);
+        if origin_holds {
+            let tree = String::from_utf8(run(&m.local, &["rev-parse", "HEAD^{tree}"])).unwrap();
+            let origin = String::from_utf8(run(&m.f.git, &["commit-tree", tree.trim(), "-p", m.f.head.as_str(), "-m", "squashed request"])).unwrap();
+            run(&m.f.git, &["update-ref", ORIGIN, origin.trim()]);
+        }
+        let (removed, aside) = remove_set_aside(&m).unwrap();
+        let kept_refs: Vec<_> = refs(&m.f.git).into_iter()
+            .filter(|(name, _)| name.starts_with("refs/wuji/dropped/red/one/"))
+            .collect();
+        assert_eq!(kept_refs.len(), 1, "origin_holds={origin_holds}");
+        assert!(kept_refs[0].0.ends_with("/branch"));
+        assert_eq!(kept_refs[0].1, tip.as_str());
+        assert_eq!(removed, Removed::Present { kept: Some(folders::Kept {
+            ref_name: kept_refs[0].0.clone(), on: expected,
+        }) }, "origin_holds={origin_holds}");
+        assert!(folders::finish_set_aside(&aside).is_empty());
+    }
+}
+
+#[test]
 fn rewritten_zone_refuses_when_request_file_is_missing() {
     let m = rewritten(true);
     let before = observe(&m);

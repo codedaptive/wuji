@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use gitio::Git;
 
@@ -7,30 +7,22 @@ use super::delete_folder_refs::delete_folder_refs;
 use super::folder_state::folder_state;
 use super::step_check::step_check;
 use super::unsaved_refusal::unsaved_refusal;
-use super::{recorded_removed, ContentOn, FolderRefs, Joined, Removed};
+use super::{head_refusal, recorded_removed, ContentOn, FolderRefs, JoinReads, Joined, Removed, SavedState};
 use crate::drop_request::{gone_snapshot_differs, locate_folder};
 use crate::make::{not_a_folder, FolderError};
 use crate::plan::snap_ref;
 use crate::record::FolderKind;
 use crate::teardown::{name_set_aside, SetAside, Teardown};
 
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn remove_folder(
     git: &Git,
     folder: &Path,
-    saved: bool,
-    refused: &[PathBuf],
-    cap: Option<u64>,
+    state: SavedState<'_>,
     receipts: &dyn Fn(&Path) -> bool,
     origin: &str,
     actor: &str,
 ) -> Result<(Removed, Vec<SetAside>), FolderError> {
     let (worktree, gone) = locate_folder(git, folder)?;
-    if gone.is_none() {
-        if let Some(err) = unsaved_refusal(folder, saved, refused, cap) {
-            return Err(err);
-        }
-    }
     let Some(admin_dir) = worktree.admin_dir.clone() else {
         return Err(not_a_folder(folder, "git keeps no admin folder for it, so it is not a Wuji folder"));
     };
@@ -50,6 +42,12 @@ pub(crate) fn remove_folder(
         }
         (FolderKind::Request, None) => return Err(not_a_folder(folder, "its record names no request")),
     };
+    head_refusal(folder, &record, &request, &head)?;
+    if gone.is_none() {
+        if let Some(err) = unsaved_refusal(folder, state.saved, state.refused, state.cap) {
+            return Err(err);
+        }
+    }
     if gone_snapshot_differs(git, gone.is_some(), snap_tip.as_ref(), &tip)? {
         return Err(FolderError::NotRemovedUnsaved {
             path: folder.to_path_buf(),
@@ -64,9 +62,11 @@ pub(crate) fn remove_folder(
         &request,
         &head,
         &tip,
-        Some(origin),
-        &|| recorded_removed(git, &head, &tip),
-        receipts,
+        JoinReads {
+            origin: Some(origin),
+            recorded: &|| recorded_removed(git, &head, &tip),
+            receipts,
+        },
     )? {
         Joined::Recorded(on) => on,
         Joined::ByContent(on) => Some(on),

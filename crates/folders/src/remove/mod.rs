@@ -6,6 +6,10 @@ mod done_remove;
 mod folder_left;
 mod folder_refs;
 mod folder_state;
+mod head_refs;
+mod head_refs_for;
+mod head_refusal;
+mod join_reads;
 mod joined;
 mod joined_by_content;
 mod joined_by_merge;
@@ -34,11 +38,14 @@ mod removed;
 mod repeat_step;
 mod repeat_step_for;
 mod same_at_paths;
+mod saved_state;
 mod step_check;
 mod step_refusal;
 mod uninit_folder_checks;
 mod unsaved_refusal;
 
+#[cfg(test)]
+mod head_refs_for_tests;
 #[cfg(test)]
 mod joined_by_merge_tests;
 #[cfg(test)]
@@ -75,6 +82,10 @@ pub(crate) use done_remove::done_remove;
 pub use folder_left::FolderLeft;
 pub(crate) use folder_refs::FolderRefs;
 pub(crate) use folder_state::folder_state;
+pub(crate) use head_refs::HeadRefs;
+pub(crate) use head_refs_for::head_refs_for;
+pub(crate) use head_refusal::head_refusal;
+pub(crate) use join_reads::JoinReads;
 pub(crate) use joined::Joined;
 pub use kept::Kept;
 pub(crate) use kind_head_step::kind_head_step;
@@ -90,6 +101,7 @@ pub(crate) use remove_step::RemoveStep;
 pub use removed::Removed;
 pub(crate) use repeat_step::RepeatStep;
 pub(crate) use repeat_step_for::repeat_step_for;
+pub(crate) use saved_state::SavedState;
 pub(crate) use step_check::step_check;
 pub use uninit_folder_checks::uninit_folder_checks;
 pub(crate) use unsaved_refusal::unsaved_refusal;

@@ -4,7 +4,7 @@ use gitio::Git;
 use oplog::{new_op_id, unix_now, ApplyOutcome};
 
 use super::{force_kept, force_op};
-use crate::drop_request::{apply_drop, gone_snapshot_differs, locate_folder, tear_down_dropped, Dropped};
+use crate::drop_request::{apply_drop, gone_snapshot_differs, locate_folder, tear_down_dropped, DropRefs, Dropped};
 use crate::make::{not_a_folder, read_folder_record, FolderError};
 use crate::plan::{attempt_branch, request_branch, snap_ref, zone_branch, PlanError, TRYSNAP_REF_PREFIX};
 use crate::record::{FolderKind, FolderRecord};
@@ -41,7 +41,9 @@ pub fn force_remove_set_aside(
     let folders = name_set_aside(vec![Teardown { path: worktree.path, admin_dir, gone, set_aside: None }]);
     let snap = snap_name.as_deref().zip(snapshot.as_ref());
     let aside = if let Some(oid) = &tip {
-        apply_drop(git, folder, op_id, &branch, oid, snap, &kept, actor, &folders)?
+        apply_drop(
+            git, folder, op_id, DropRefs { branch: &branch, tip: oid, snap, kept: &kept }, actor, &folders,
+        )?
     } else {
         let common = git.common_dir().map_err(FolderError::Git)?;
         let op = force_op(op_id, actor, unix_now(), &branch, snap, &kept).map_err(FolderError::Git)?;

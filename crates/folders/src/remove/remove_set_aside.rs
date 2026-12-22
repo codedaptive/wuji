@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use gitio::Git;
 
 use super::remove_folder::remove_folder;
-use super::Removed;
+use super::{Removed, SavedState};
 use crate::make::FolderError;
 use crate::teardown::SetAside;
 
@@ -18,5 +18,5 @@ pub fn remove_set_aside(
     origin: &str,
     actor: &str,
 ) -> Result<(Removed, Vec<SetAside>), FolderError> {
-    remove_folder(git, folder, saved, refused, cap, receipts, origin, actor)
+    remove_folder(git, folder, SavedState { saved, refused, cap }, receipts, origin, actor)
 }

@@ -6,12 +6,10 @@ use super::joined_by_content::joined_by_content;
 use super::merged_into_zone::merged_into_zone;
 use super::remove_step_for::remove_step_for;
 use super::step_refusal::step_refusal;
-use super::{kind_head_step, ContentOn, Joined, RemoveStep};
+use super::{head_refs_for, kind_head_step, ContentOn, HeadRefs, JoinReads, Joined, RemoveStep};
 use crate::make::FolderError;
-use crate::plan::{request_branch, zone_branch};
-use crate::record::{FolderKind, FolderRecord};
+use crate::record::FolderRecord;
 
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn step_check(
     git: &Git,
     folder: &Path,
@@ -19,16 +17,10 @@ pub(crate) fn step_check(
     request: &str,
     head: &str,
     tip: &Oid,
-    origin: Option<&str>,
-    recorded: &dyn Fn() -> Result<Option<Option<ContentOn>>, FolderError>,
-    receipts: &dyn Fn(&Path) -> bool,
+    reads: JoinReads<'_>,
 ) -> Result<Joined, FolderError> {
-    let zone_short = zone_branch(&record.zone).map_err(FolderError::Plan)?;
-    let zone_ref = format!("refs/heads/{zone_short}");
-    let expected = match record.kind {
-        FolderKind::Zone | FolderKind::Attempt(_) => String::new(),
-        FolderKind::Request => format!("refs/heads/{}", request_branch(&record.zone, request).map_err(FolderError::Plan)?),
-    };
+    let JoinReads { origin, recorded, receipts } = reads;
+    let HeadRefs { zone_short, zone_ref, expected } = head_refs_for(record, request)?;
     let refusal = |step| step_refusal(step, folder, &record.zone, head, &expected, &zone_ref);
     if let Some(error) = kind_head_step(record.kind, &expected, head).and_then(refusal) {
         return Err(error);

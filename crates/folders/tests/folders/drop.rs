@@ -274,6 +274,26 @@ fn gone_drop_without_snapshot_ref_keeps_only_an_unjoined_branch() {
 }
 
 #[test]
+fn zone_folder_drop_with_refused_file_leaves_everything_unchanged() {
+    let m = Removal::new();
+    let zone = m.f.repo.path.join("standing-zone");
+    folders::make_zone_folder_waiting(&setup(&m.f.git, &zone), "red", &["kit/zone".into()], None, FOLDERS_WAIT).unwrap();
+    let local = gitio::Git { repo: zone.clone() };
+    let git_dir = m.f.git.git_dir(&zone).unwrap();
+    let zone_m = Removal { f: m.f, folder: zone, local, git_dir };
+    let before = observe(&zone_m);
+    let count = records(&zone_m.f).len();
+    let worktrees = zone_m.f.git.worktree_list().unwrap();
+    let error = caller(&zone_m.f.git, &zone_m.f.common, || folders::drop_request_set_aside(
+        &zone_m.f.git, &zone_m.folder, false, &[std::path::PathBuf::from("large-file")], Some(17),
+        &|_| false, ACTOR)).unwrap_err();
+    assert_eq!(observe(&zone_m), before);
+    assert_eq!(records(&zone_m.f).len(), count);
+    assert_eq!(zone_m.f.git.worktree_list().unwrap(), worktrees);
+    assert!(matches!(&error, folders::FolderError::ZoneFolder { path, zone } if path == &zone_m.folder && zone == "red"), "{error:?}");
+}
+
+#[test]
 fn drop_accepts_staged_change_remove_refuses() {
     let m = Removal::new();
     write(&m.folder, "kit/zone/file", b"staged work\n");

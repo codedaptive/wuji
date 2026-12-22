@@ -172,6 +172,25 @@ fn repeat_content_removed_shimmed_child() {
 }
 
 #[test]
+fn completed_remove_again_is_not_a_folder_and_changes_nothing() {
+    let m = Removal::new();
+    m.snapshot();
+    assert_eq!(m.remove_set_aside().unwrap(), folders::Removed::Present { kept: None });
+    assert!(!m.folder.exists());
+    let before_refs = refs(&m.f.git);
+    let before_log = log(&m.f);
+    let count = records(&m.f).len();
+    let worktrees = m.f.git.worktree_list().unwrap();
+    assert!(worktrees.iter().all(|w| w.path != m.folder));
+    assert!(matches!(m.remove_set_aside(), Err(FolderError::NotAFolder { path, .. }) if path == m.folder));
+    assert!(!m.folder.exists());
+    assert_eq!(refs(&m.f.git), before_refs);
+    assert_eq!(log(&m.f), before_log);
+    assert_eq!(records(&m.f).len(), count);
+    assert_eq!(m.f.git.worktree_list().unwrap(), worktrees);
+}
+
+#[test]
 fn contained_again_after_zone_rewrite_refuses_without_changes() {
     let m = Removal::new();
     write(&m.folder, "kit/zone/file", b"request work\n");
@@ -540,16 +559,26 @@ fn remove_refuses_gone_folder_on_another_recorded_volume_without_changes() {
 
 #[test]
 fn zone_folder_refuses_without_touching_its_record_files_or_log() {
-    let m = Removal::new();
-    let zone = m.f.repo.path.join("standing-zone");
-    make_zone_folder_waiting(&setup(&m.f.git, &zone), "red", &["kit/zone".into()], None, FOLDERS_WAIT).unwrap();
-    let record_path = m.f.git.git_dir(&zone).unwrap().join("wuji-folder.json");
-    let record = fs::read(&record_path).unwrap(); let before_refs = refs(&m.f.git); let before_log = log(&m.f);
-    let error = removed_finished(caller(&m.f.git, &m.f.common, || folders::remove_set_aside(&m.f.git, &zone, true, &[], None, &NO_RECEIPTS, ORIGIN, ACTOR))).unwrap_err();
-    assert!(matches!(error, FolderError::ZoneFolder { path, zone: name } if path == zone && name == "red"));
-    assert_eq!(fs::read(&record_path).unwrap(), record);
-    assert_eq!(fs::read(zone.join("kit/zone/file")).unwrap(), b"zone\n");
-    assert_eq!(refs(&m.f.git), before_refs); assert_eq!(log(&m.f), before_log);
+    for (saved, refused, cap) in [
+        (true, vec![], None),
+        (false, vec![PathBuf::from("large-file")], Some(17)),
+    ] {
+        let m = Removal::new();
+        let zone = m.f.repo.path.join("standing-zone");
+        make_zone_folder_waiting(&setup(&m.f.git, &zone), "red", &["kit/zone".into()], None, FOLDERS_WAIT).unwrap();
+        let local = gitio::Git { repo: zone.clone() };
+        let git_dir = m.f.git.git_dir(&zone).unwrap();
+        let zone_m = Removal { f: m.f, folder: zone, local, git_dir };
+        let before = observe(&zone_m);
+        let count = records(&zone_m.f).len();
+        let worktrees = zone_m.f.git.worktree_list().unwrap();
+        let error = caller(&zone_m.f.git, &zone_m.f.common, || folders::remove_set_aside(
+            &zone_m.f.git, &zone_m.folder, saved, &refused, cap, &NO_RECEIPTS, ORIGIN, ACTOR)).unwrap_err();
+        assert!(matches!(&error, FolderError::ZoneFolder { path, zone } if path == &zone_m.folder && zone == "red"), "saved={saved}: {error:?}");
+        assert_eq!(observe(&zone_m), before);
+        assert_eq!(records(&zone_m.f).len(), count);
+        assert_eq!(zone_m.f.git.worktree_list().unwrap(), worktrees);
+    }
 }
 
 // Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
