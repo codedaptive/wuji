@@ -1,24 +1,3 @@
-//! keep_with: the body of keep_set_aside (SPEC-folders WO-folders-8 "The teardown's order", "Set aside").
-//! No unit test: it runs git and appends to the op log. request_branch_tests, attempt_branch_tests,
-//! request_held_tests, keep_op_tests, failed_op_refusal_tests, attempt_refs_left_tests, keep_plan_tests,
-//! attempts_of_tests and orphan_attempts_tests cover its decisions.
-//! A kill inside the op leaves the remaining folders and every branch; a repeat given the same saved list finds them
-//! and finishes. tests/folders/attempts_keep.rs covers, in a throwaway repository: keep_set_aside(2) of 3 with every
-//! dropped attempt saved leaves the request branch at try-2's tip, all three try folders and branches gone, and one
-//! folder-keep op logged; an unsaved dropped attempt folder is AttemptsUnsaved, with nothing changed; a request branch moved
-//! on (a commit on it after the attempts were cut) is RequestMovedOn, with nothing changed; an untracked file in an
-//! attempt folder is MoveRefused naming it, with the op logged as failed (refused by its step) and no ref moved, and a
-//! repeat after cleaning it finishes; a repeat after a completed keep is AttemptMissing; the attempts' trysnap refs
-//! are left in place; an attempt folder whose try branch was deleted is OrphanAttempt naming its folder, with nothing
-//! touched, and keep_set_aside of that k is AttemptMissing; after remake_orphans, keep_set_aside of another attempt
-//! with the re-made one saved finishes; a try branch moved between the read and the op is AttemptRefsLeft, with every
-//! branch kept and the folders already removed, and a repeat given the same saved list finishes; the request branch
-//! moved there is AttemptRefsLeft likewise, and a repeat refuses afresh as RequestMovedOn.
-//! tests/folders/attempts_remove.rs and attempts_keep.rs cover remove_set_aside of the request folder going ahead
-//! after keep_set_aside, and after remake_orphans and keep_set_aside. tests/folders/attempts_remake.rs covers
-//! keep_set_aside of a re-made attempt. tests/folders/set_aside.rs covers keep_set_aside setting the dropped attempts
-//! aside until finish_set_aside.
-
 use gitio::{Git, Oid};
 use oplog::{new_op_id, unix_now, ApplyOutcome, Op};
 
@@ -26,11 +5,8 @@ use super::attempt_refs_left::attempt_refs_left;
 use super::{attempt_teardowns, attempts_of, keep_op, keep_plan, orphan_attempts, request_held, Kept};
 use crate::make::{failed_op_refusal, FolderError};
 use crate::plan::{attempt_branch, request_branch};
-use crate::teardown::{apply_teardown_set_aside, name_set_aside, SetAside, Teardown};
+use crate::teardown::{FolderLocks, apply_teardown_set_aside, name_set_aside, SetAside, Teardown};
 
-/// keep_set_aside's contract: the attempt folders' teardowns are named (name_set_aside), so each present one is set
-/// aside in the op's step rather than deleted under the lock, and the caller deletes their files with
-/// finish_set_aside once it holds no lock. On a refusal, none.
 pub(crate) fn keep_with(
     git: &Git,
     zone: &str,
@@ -38,6 +14,7 @@ pub(crate) fn keep_with(
     k: u32,
     saved: &[(u32, bool)],
     actor: &str,
+    locks: FolderLocks<'_>,
 ) -> Result<(Oid, Oid, Vec<SetAside>), FolderError> {
     let rb = request_branch(zone, request).map_err(FolderError::Plan)?;
     let ab = attempt_branch(zone, request, k).map_err(FolderError::Plan)?;
@@ -62,7 +39,7 @@ pub(crate) fn keep_with(
         return Err(FolderError::RequestMovedOn { branch: rb, attempt: ab });
     }
     let teardowns = name_set_aside(attempt_teardowns(git, &worktrees, &kept.remove)?);
-    let aside = apply_keep(git, &request_ref, &request_tip, &kept, &teardowns, actor)
+    let aside = apply_keep(git, &request_ref, &request_tip, &kept, &teardowns, actor, locks)
         .map_err(|e| attempt_refs_left(e, &kept.remove))?;
     Ok((request_tip, kept.tip, aside))
 }
@@ -74,19 +51,20 @@ fn apply_keep(
     kept: &Kept,
     teardowns: &[Teardown],
     actor: &str,
+    locks: FolderLocks<'_>,
 ) -> Result<Vec<SetAside>, FolderError> {
     let common = git.common_dir().map_err(FolderError::Git)?;
     let op = || -> Result<Op, FolderError> {
         keep_op(new_op_id(), actor.to_string(), unix_now(), request_ref, request_tip, kept).map_err(FolderError::Git)
     };
-    let (valued, aside) = apply_teardown_set_aside(git, &common, &op()?, &[], teardowns, &[])?;
+    let (valued, aside) = apply_teardown_set_aside(git, &common, &op()?, &[], teardowns, &[], locks.pids, locks.folders_wait)?;
     let failed = match valued.outcome {
         ApplyOutcome::Done(_) => return Ok(aside),
         ApplyOutcome::Failed(record) => Some(record),
         ApplyOutcome::Repeated(_) => {
             let mut again = op()?;
             again.key = format!("{}:{}", again.key, again.op_id);
-            let (valued, aside) = apply_teardown_set_aside(git, &common, &again, &[], teardowns, &[])?;
+            let (valued, aside) = apply_teardown_set_aside(git, &common, &again, &[], teardowns, &[], locks.pids, locks.folders_wait)?;
             match valued.outcome {
                 ApplyOutcome::Done(_) => return Ok(aside),
                 ApplyOutcome::Failed(record) => Some(record),

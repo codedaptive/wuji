@@ -29,10 +29,9 @@ fn saver() -> RawGitOpts {
 
 pub fn oid(bytes: Vec<u8>) -> Oid { Oid::parse(std::str::from_utf8(&bytes).unwrap().trim_end()).unwrap() }
 
-/// make_attempts_waiting for zone red, request one, cone kit/zone, attempts under `dir`; it takes the folders lock
-/// itself.
 pub fn make(f: &Fixture, dir: &Path, n: u32) -> Result<Vec<FolderRecord>, FolderError> {
     make_attempts_waiting(&setup(&f.git, dir), "red", "one", &["kit/zone".into()], n, FOLDERS_WAIT)
+        .map_err(|stopped| stopped.refusal)
 }
 
 /// A repository with zone branch red at the fixture head and request folder one cut from it; paths are canonical and in
@@ -88,27 +87,26 @@ impl Attempts {
         run(&self.f.git, &["update-ref", &trysnap_ref(k), snap.as_str()]);
         snap
     }
-    /// remake_orphans under the caller's lock after recover, as keep_set_aside and drop_attempts_set_aside are called.
-    pub fn remake(&self) -> Result<Vec<PathBuf>, FolderError> {
-        caller(&self.f.git, &self.f.common, || folders::remake_orphans(&self.f.git, "red", "one", ACTOR))
+    pub fn remake(&self) -> Result<Vec<PathBuf>, folders::RemakeStopped> {
+        folders::remake_orphans(&self.f.git, "red", "one", ACTOR, &oplog::KillPidProbe, FOLDERS_WAIT)
     }
     /// keep_set_aside under the caller's lock after recover, through `git`; on Ok the folders it set aside are
     /// deleted (finish_set_aside, which must leave none).
     pub fn keep_set_aside(&self, git: &Git, k: u32, saved: &[(u32, bool)]) -> Result<(Oid, Oid), FolderError> {
-        caller(git, &self.f.common, || folders::keep_set_aside(git, "red", "one", k, saved, ACTOR)).map(|(before, kept, aside)| {
+        caller(git, &self.f.common, || folders::keep_set_aside(git, "red", "one", k, saved, ACTOR, &oplog::KillPidProbe, FOLDERS_WAIT)).map(|(before, kept, aside)| {
             assert!(folders::finish_set_aside(&aside).is_empty());
             (before, kept)
         })
     }
     pub fn remove_request_set_aside(&self) -> Result<folders::Removed, FolderError> {
         removed_finished(caller(&self.f.git, &self.f.common, || {
-            folders::remove_set_aside(&self.f.git, &self.request, true, &[], None, &|_: &Path| false, ORIGIN, ACTOR)
+            folders::remove_set_aside(&self.f.git, &self.request, true, &[], None, &|_: &Path| false, ORIGIN, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT)
         }))
     }
     /// drop_attempts_set_aside of every attempt under the caller's lock after recover; on Ok the folders it set aside
     /// are deleted (finish_set_aside, which must leave none).
     pub fn drop_attempts_set_aside(&self, saved: &[(u32, bool)]) -> Result<Vec<u32>, FolderError> {
-        caller(&self.f.git, &self.f.common, || folders::drop_attempts_set_aside(&self.f.git, "red", "one", saved, ACTOR))
+        caller(&self.f.git, &self.f.common, || folders::drop_attempts_set_aside(&self.f.git, "red", "one", saved, ACTOR, &oplog::KillPidProbe, FOLDERS_WAIT))
             .map(|(dropped, aside)| {
                 assert!(folders::finish_set_aside(&aside).is_empty());
                 dropped

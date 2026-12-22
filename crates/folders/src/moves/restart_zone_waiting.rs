@@ -11,8 +11,8 @@ use super::restart_head_moved::restart_head_moved;
 use super::restart_repeat_guard::restart_repeat_guard;
 use super::{move_op, RestartZone, Restarted};
 use crate::make::{
-    failed_op_refusal, read_record_and_partners, set_zone_cone, with_folders_lock, write_folder_record,
-    zone_paths_record, FolderError,
+    failed_op_refusal, folder_id, read_record_and_partners, set_zone_cone, with_folder_lock, with_folders_lock,
+    write_folder_record, zone_paths_record, FolderError,
 };
 use crate::plan::{zone_branch, zone_sparse_paths, DROPPED_REF_PREFIX};
 use crate::remove::listed_wuji_folders;
@@ -58,7 +58,11 @@ pub fn restart_zone_waiting(
             set_zone_cone(git, folder, &read.record, Some(request.start))?;
             write_folder_record(&git_dir, &read)
         };
-        let done = match apply_with_files(git, &common, &op, request.protected, &files)? {
+        let id = folder_id(&git_dir)?;
+        let outcome = with_folder_lock(git, &common, &id, &format!("folder:restart:{id}"), wait, pids, || {
+            apply_with_files(git, &common, &op, request.protected, &files)
+        })?;
+        let done = match outcome {
             ApplyOutcome::Done(done) => done,
             ApplyOutcome::Repeated(done) => {
                 if entry.head.as_ref() != Some(request.start) || existing.base != *request.start {

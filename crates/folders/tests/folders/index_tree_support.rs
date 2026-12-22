@@ -61,7 +61,7 @@ impl TreeFixture {
         let (git, common) = (&self.f.git, &self.f.common);
         with_lock(git, common, &LockName::Join("red".into()), "move-folder-caller", &KillPidProbe, || {
             oplog::recover(git, common).map_err(FolderError::Oplog)?;
-            move_folder_with_receipts(git, &self.folder, &self.old, &self.new, true, ACTOR, Some(&self.tree), &|_| false)
+            move_folder_with_receipts(git, &self.folder, &self.old, &self.new, true, ACTOR, Some(&self.tree), &|_| false, &KillPidProbe, crate::FOLDERS_WAIT)
         })
     }
 
@@ -69,7 +69,7 @@ impl TreeFixture {
         let (git, common) = (&self.f.git, &self.f.common);
         with_lock(git, common, &LockName::Join("red".into()), "move-folder-caller", &KillPidProbe, || {
             oplog::recover(git, common).map_err(FolderError::Oplog)?;
-            move_folder_with_receipts(git, &self.folder, &self.old, &self.new, true, ACTOR, Some(&self.tree), receipts)
+            move_folder_with_receipts(git, &self.folder, &self.old, &self.new, true, ACTOR, Some(&self.tree), receipts, &KillPidProbe, FOLDERS_WAIT)
         })
     }
 

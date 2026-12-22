@@ -1,7 +1,8 @@
 use std::path::Path;
+use std::time::Duration;
 
 use gitio::Git;
-use oplog::{new_op_id, unix_now, ApplyOutcome};
+use oplog::{new_op_id, unix_now, ApplyOutcome, PidProbe};
 
 use super::{force_kept, force_op};
 use crate::drop_request::{apply_drop, gone_snapshot_differs, locate_folder, tear_down_dropped, DropRefs, Dropped};
@@ -9,13 +10,15 @@ use crate::make::{not_a_folder, read_folder_record, FolderError};
 use crate::plan::{attempt_branch, request_branch, snap_ref, zone_branch, PlanError, TRYSNAP_REF_PREFIX};
 use crate::record::{FolderKind, FolderRecord};
 use crate::remove::{branch_moved, refs_left};
-use crate::teardown::{apply_teardown_with, name_set_aside, SetAside, Teardown};
+use crate::teardown::{FolderLocks, apply_teardown_with, name_set_aside, SetAside, Teardown};
 
 pub fn force_remove_set_aside(
     git: &Git,
     folder: &Path,
     saved: bool,
     actor: &str,
+    pids: &dyn PidProbe,
+    folders_wait: Duration,
 ) -> Result<(Dropped, Vec<SetAside>), FolderError> {
     let (worktree, gone) = locate_folder(git, folder)?;
     let admin_dir = worktree.admin_dir.ok_or_else(|| {
@@ -43,11 +46,14 @@ pub fn force_remove_set_aside(
     let aside = if let Some(oid) = &tip {
         apply_drop(
             git, folder, op_id, DropRefs { branch: &branch, tip: oid, snap, kept: &kept }, actor, &folders,
+            FolderLocks { pids, folders_wait },
         )?
     } else {
         let common = git.common_dir().map_err(FolderError::Git)?;
         let op = force_op(op_id, actor, unix_now(), &branch, snap, &kept).map_err(FolderError::Git)?;
-        let (valued, aside) = apply_teardown_with(git, &common, &op, &[], &folders, &[], &tear_down_dropped)?;
+        let (valued, aside) = apply_teardown_with(
+            git, &common, &op, &[], &folders, &[], &tear_down_dropped, pids, folders_wait,
+        )?;
         match valued.outcome {
             ApplyOutcome::Done(_) => aside,
             ApplyOutcome::Failed(record) => return Err(refs_left(git, folder, &branch, &record)?),

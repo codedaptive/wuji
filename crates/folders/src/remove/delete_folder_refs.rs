@@ -1,7 +1,8 @@
 use std::path::Path;
+use std::time::Duration;
 
 use gitio::Git;
-use oplog::{new_op_id, unix_now, ApplyOutcome};
+use oplog::{new_op_id, unix_now, ApplyOutcome, PidProbe};
 
 use super::kept_on_values::kept_on_values;
 use super::repeat_step_for::repeat_step_for;
@@ -16,6 +17,8 @@ pub(crate) fn delete_folder_refs(
     refs: FolderRefs<'_>,
     actor: &str,
     folders: &[Teardown],
+    pids: &dyn PidProbe,
+    folders_wait: Duration,
 ) -> Result<(Vec<SetAside>, Option<Kept>), FolderError> {
     let FolderRefs { branch, tip, snap, keep } = refs;
     let common = git.common_dir().map_err(FolderError::Git)?;
@@ -36,7 +39,7 @@ pub(crate) fn delete_folder_refs(
         Ok((aside, name.zip(on).map(|(ref_name, on)| Kept { ref_name, on })))
     };
     let (op, name) = build_op()?;
-    let (valued, aside) = apply_teardown_set_aside(git, &common, &op, &[], folders, &extra)?;
+    let (valued, aside) = apply_teardown_set_aside(git, &common, &op, &[], folders, &extra, pids, folders_wait)?;
     let record = match valued.outcome {
         ApplyOutcome::Done(_) => return answer(aside, name),
         ApplyOutcome::Failed(record) => record,
@@ -50,7 +53,7 @@ pub(crate) fn delete_folder_refs(
                 RepeatStep::Again => {
                     let (mut again, again_name) = build_op()?;
                     again.key = format!("{}:{}", again.key, again.op_id);
-                    let (valued, aside) = apply_teardown_set_aside(git, &common, &again, &[], folders, &extra)?;
+                    let (valued, aside) = apply_teardown_set_aside(git, &common, &again, &[], folders, &extra, pids, folders_wait)?;
                     match valued.outcome {
                         ApplyOutcome::Done(_) => return answer(aside, again_name),
                         ApplyOutcome::Failed(record) => record,

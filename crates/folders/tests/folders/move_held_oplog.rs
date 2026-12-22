@@ -13,7 +13,7 @@ fn held_oplog_refuses_before_folder_move_and_leaves_state_unchanged() {
         pid: std::process::id(), host: host_name().unwrap(), key: "held-folder-move-oplog".into(), since: 100,
     };
     let lock = acquire_lock(&m.f.common, &LockName::Oplog, &holder, &KillPidProbe).unwrap();
-    let result = move_folder_with_receipts(&m.f.git, &m.folder, &m.f.head, &m.new, true, ACTOR, None, &|_| false);
+    let result = move_folder_with_receipts(&m.f.git, &m.folder, &m.f.head, &m.new, true, ACTOR, None, &|_| false, &KillPidProbe, crate::FOLDERS_WAIT);
     release_lock(&lock).unwrap();
     match result {
         Err(FolderError::Oplog(OplogError::Lock(LockError::Held { holder: actual, .. }))) => {

@@ -5,23 +5,23 @@ use crate::FOLDERS_WAIT;
 use folders::make::read_folder_record;
 use folders::record::record_path;
 use gitio::Git;
-use oplog::oplog_path;
+use oplog::{lock_path, oplog_path, LockName};
 use std::fs;
 
-// Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
 #[cfg(unix)]
 #[test]
 fn repeats_finish_real_interrupted_zone_and_request_fill_without_new_branch_ops() {
-    // Joins make -> real worktree/record + sparse-set interrupted by the git shim (first make runs in a child with the
-    // shim first on PATH) -> repeat refill in this process -> original oplog bytes.
     use crate::support::{assert_child_passed, assert_ordinary, shim_child};
     for request in [false, true] {
         let f = Fixture::new();
         if request { run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]); }
         let path = f.repo.path.join("folder");
         let marker = f.common.join("fill-interrupted");
+        let folder_lock = lock_path(&f.common, &LockName::Folder("folder".into())).unwrap();
+        let folders_lock = lock_path(&f.common, &LockName::Folders).unwrap();
         let output = shim_child("repeat::interrupted_fill_child", &f.common.join("shim-interrupt-fill"), br#"if [ "$(git_word 1 "$@")" = sparse-checkout ] && [ "$(git_word 2 "$@")" = set ]; then
   test -s "$WUJI_TEST_FOLDER_LOCK"
+  test ! -e "$WUJI_TEST_FOLDERS_LOCK"
   directory=$("$real_git" -C "$WUJI_TEST_FOLDER" rev-parse --absolute-git-dir)
   test -s "$directory/wuji-folder.json"
   printf 'record-before-fill\n' >"$WUJI_TEST_FILL_MARKER"
@@ -29,7 +29,8 @@ fn repeats_finish_real_interrupted_zone_and_request_fill_without_new_branch_ops(
 fi
 exec "$real_git" "$@"
 "#)
-            .env("WUJI_TEST_FOLDER_LOCK", f.common.join("wuji/locks/folders.lock"))
+            .env("WUJI_TEST_FOLDER_LOCK", &folder_lock)
+            .env("WUJI_TEST_FOLDERS_LOCK", &folders_lock)
             .env("WUJI_TEST_FILL_MARKER", &marker)
             .env("WUJI_TEST_REPO", &f.repo.path).env("WUJI_TEST_FOLDER", &path)
             .env("WUJI_TEST_HEAD", f.head.as_str()).env("WUJI_TEST_REQUEST", if request { "1" } else { "0" })
@@ -38,10 +39,12 @@ exec "$real_git" "$@"
         let paths = ["kit/zone".into()];
         assert_eq!(fs::read(marker).unwrap(), b"record-before-fill\n");
         let git_dir = f.git.git_dir(&path).unwrap();
+        assert_eq!(git_dir.file_name().unwrap(), "folder");
         let before_record = read_folder_record(&git_dir).unwrap().unwrap();
         let record_bytes = fs::read(record_path(&git_dir)).unwrap();
         assert!(!path.join("kit/zone/file").exists());
-        assert!(!f.common.join("wuji/locks/folders.lock").exists());
+        assert!(!folder_lock.exists());
+        assert!(!folders_lock.exists());
         let before_log = fs::read(oplog_path(&f.common)).unwrap();
         assert_eq!(oplog::read_op_log(&f.common).unwrap().records.len(), 2);
         let s = setup(&f.git, &path);

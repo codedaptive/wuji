@@ -72,7 +72,7 @@ pub fn caller_move(git: &Git, common: &Path, folder: &Path, old: &Oid, new: &Oid
     // The caller, not folders::move_folder_with_receipts, owns this precondition.
     with_lock(git, common, &LockName::Join("red".into()), "move-folder-caller", &KillPidProbe, || {
         oplog::recover(git, common).map_err(FolderError::Oplog)?;
-        move_folder_with_receipts(git, folder, old, new, saved, ACTOR, None, &|_| false)
+        move_folder_with_receipts(git, folder, old, new, saved, ACTOR, None, &|_| false, &KillPidProbe, crate::FOLDERS_WAIT)
     })
 }
 

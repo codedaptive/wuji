@@ -9,7 +9,7 @@ use std::{fs, path::PathBuf};
 
 fn remove_set_aside(m: &Removal) -> Result<(Removed, Vec<SetAside>), FolderError> {
     caller(&m.f.git, &m.f.common, || folders::remove_set_aside(
-        &m.f.git, &m.folder, true, &[], None, &|_| false, ORIGIN, ACTOR))
+        &m.f.git, &m.folder, true, &[], None, &|_| false, ORIGIN, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT))
 }
 
 #[test]
@@ -106,7 +106,7 @@ fn sweep_leaves_an_open_intents_folder_alone() {
 fn keep_sets_aside_dropped_attempts() {
     let a = Attempts::with(2);
     let (_, _, aside) = caller(&a.f.git, &a.f.common, || folders::keep_set_aside(
-        &a.f.git, "red", "one", 1, &[(1, true), (2, true)], ACTOR)).unwrap();
+        &a.f.git, "red", "one", 1, &[(1, true), (2, true)], ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT)).unwrap();
     assert_eq!(aside.len(), 2);
     for k in 1..=2 {
         assert!(!a.folder(k).exists());
@@ -123,7 +123,7 @@ fn keep_sets_aside_dropped_attempts() {
 fn drop_attempts_sets_aside_each_folder() {
     let a = Attempts::with(2);
     let (dropped, aside) = caller(&a.f.git, &a.f.common, || folders::drop_attempts_set_aside(
-        &a.f.git, "red", "one", &[(1, true), (2, true)], ACTOR)).unwrap();
+        &a.f.git, "red", "one", &[(1, true), (2, true)], ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT)).unwrap();
     assert_eq!(dropped, vec![1, 2]);
     assert_eq!(aside.len(), 2);
     for k in 1..=2 {

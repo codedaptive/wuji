@@ -2,8 +2,7 @@ use std::path::Path;
 
 use gitio::{Git, Oid};
 
-use super::git_cone_at::git_cone_at;
-use super::FolderError;
+use super::{git_cone_at, FolderError};
 use crate::plan::{is_whole, PlanError};
 
 pub(crate) fn git_cone(git: &Git, folder: &Path, fallback: &Oid, cone: &[String]) -> Result<Vec<String>, FolderError> {

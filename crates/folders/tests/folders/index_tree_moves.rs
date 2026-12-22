@@ -89,7 +89,7 @@ fn identical_untracked_file_is_taken_in_on_first_move() {
     write(&m.folder, RESOLVED, b"base\n");
     write(&m.folder, ADDED, b"added at new\n");
     super::maintenance_support::caller(&m.f.git, &m.f.common, || {
-        folders::move_folder_with_receipts(&m.f.git, &m.folder, &m.old, &m.new, true, "move-test", None, &|_| false)
+        folders::move_folder_with_receipts(&m.f.git, &m.folder, &m.old, &m.new, true, "move-test", None, &|_| false, &oplog::KillPidProbe, crate::FOLDERS_WAIT)
     }).unwrap();
     assert_eq!(m.read(ADDED), b"added at new\n");
     assert_eq!(m.status(ADDED), b"");

@@ -1,5 +1,4 @@
-// codechi:test rit
-//! FolderError::source: the wrapped error or io::Error; none for the variants that wrap nothing.
+// codechi:test zut
 
 use std::error::Error;
 use std::io::ErrorKind;
@@ -127,6 +126,9 @@ fn variants_wrapping_nothing_have_no_source() {
         FolderError::NotAFolder {
             path: PathBuf::from("/wt/a"),
             reason: "exists and is not a worktree".to_string(),
+        },
+        FolderError::RemovedMeanwhile {
+            folder: PathBuf::from("/wt/gone"),
         },
         FolderError::BranchCheckedOut {
             branch: "zone/folders".to_string(),

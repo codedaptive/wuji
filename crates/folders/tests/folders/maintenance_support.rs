@@ -56,7 +56,7 @@ impl Removal {
     }
     pub fn remove_set_aside(&self) -> Result<folders::Removed, FolderError> {
         removed_finished(caller(&self.f.git, &self.f.common, || {
-            folders::remove_set_aside(&self.f.git, &self.folder, true, &[], None, &|_: &Path| false, ORIGIN, ACTOR)
+            folders::remove_set_aside(&self.f.git, &self.folder, true, &[], None, &|_: &Path| false, ORIGIN, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT)
         }))
     }
     pub fn snapshot(&self) { run(&self.f.git, &["update-ref", SNAP, self.f.head.as_str()]); }
@@ -97,7 +97,7 @@ pub fn caller<T>(git: &Git, common: &Path, work: impl FnOnce() -> Result<T, Fold
     }
 }
 pub fn sweep(f: &Fixture, git: &Git, zones: &[String], extra: &[String], protected: &[ProtectedRef]) -> Result<Vec<String>, FolderError> {
-    caller(git, &f.common, || folders::sweep_refs(git, ACTOR, zones, extra, protected)).map(|swept| swept.deleted)
+    caller(git, &f.common, || folders::sweep_refs(git, ACTOR, zones, extra, protected, &KillPidProbe, FOLDERS_WAIT)).map(|swept| swept.deleted)
 }
 #[cfg(unix)]
 pub fn worktree(git: &Git, branch: &str) -> gitio::Worktree {

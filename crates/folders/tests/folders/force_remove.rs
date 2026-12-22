@@ -13,7 +13,7 @@ fn remove_content_force_unsaved_unjoined_keeps_branch_and_snapshot() {
     write(&m.folder, "kit/zone/unsaved", b"unsaved work\n");
     let snap = snapshot(&m, &tip);
     let result = caller(&m.f.git, &m.f.common, || {
-        folders::force_remove_set_aside(&m.f.git, &m.folder, false, ACTOR)
+        folders::force_remove_set_aside(&m.f.git, &m.folder, false, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT)
     });
     assert!(result.is_ok(), "{result:?}");
     let (dropped, aside) = result.unwrap();
@@ -48,7 +48,7 @@ fn remove_content_force_through_symlinked_parent() {
     let link = m.f.repo.path.join("parent-link");
     std::os::unix::fs::symlink(&m.f.repo.path, &link).unwrap();
     let result = caller(&m.f.git, &m.f.common, || {
-        folders::force_remove_set_aside(&m.f.git, &link.join("removable"), true, ACTOR)
+        folders::force_remove_set_aside(&m.f.git, &link.join("removable"), true, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT)
     });
     assert!(result.is_ok(), "{result:?}");
     let (dropped, aside) = result.unwrap();

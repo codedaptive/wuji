@@ -1,3 +1,4 @@
+// codechi:test zit
 //! The folders zone's integration tests.
 //! index_tree_moves: move_folder_with_receipts with an index tree.
 //! set_aside (fixtures in set_aside_support) and removal_receipts: deferred teardown and joined work after a zone rewrite.
@@ -29,6 +30,7 @@ mod need;
 mod need_many;
 mod guards;
 mod folders_wait;
+mod folder_locks;
 mod move_support;
 mod sparse_move_fixture;
 mod move_held_oplog;

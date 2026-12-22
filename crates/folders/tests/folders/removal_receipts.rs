@@ -32,7 +32,7 @@ fn rewritten(missing: bool) -> Removal {
 
 fn remove_set_aside(m: &Removal) -> Result<(Removed, Vec<folders::SetAside>), FolderError> {
     caller(&m.f.git, &m.f.common, || folders::remove_set_aside(&m.f.git, &m.folder, true, &[], None,
-        &|p: &Path| p.starts_with("kit/zone/receipts"), ORIGIN, ACTOR))
+        &|p: &Path| p.starts_with("kit/zone/receipts"), ORIGIN, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT))
 }
 
 #[test]

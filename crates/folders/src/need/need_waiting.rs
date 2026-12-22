@@ -1,15 +1,3 @@
-//! Adds the paths a folder needs to its cone and to its record's needed list, and records each widening, waiting
-//! the caller's bound for a held folders lock.
-//! No unit test: it takes the folders lock, runs git and reads and writes the record file and needs.jsonl;
-//! need_paths_tests, need_path_tests, add_needed_tests, need_record_for_tests and cone_folders_tests cover its
-//! decisions. In throwaway repositories: tests/folders/need.rs covers the needs.jsonl lines (one per widening, none
-//! for a repeat, the one line a repeat appends after a record written with no line) and a nested file (its parent
-//! folder in the cone, the file in the record); tests/folders/need_many.rs covers several paths, a refused path,
-//! duplicates, the empty list and a repeat that still runs sparse_add; tests/folders/whole.rs a whole folder
-//! (recorded and logged, no sparse_add, "." refused); tests/folders/root_files.rs a top-level file (recorded, no
-//! sparse_add); tests/folders/partner_base.rs a need keeping the record's partners; tests/folders/zone_paths.rs a
-//! need keeping a zone record's merge.
-
 use std::path::Path;
 use std::time::Duration;
 
@@ -17,7 +5,10 @@ use gitio::Git;
 use oplog::PidProbe;
 
 use super::{add_needed, append_need_line, need_paths, need_record_for, read_need_log, Needed};
-use crate::make::{git_cone, not_a_folder, read_record_and_partners, with_folders_lock, write_folder_record, FolderError};
+use crate::make::{
+    git_cone, not_a_folder, read_record_and_partners, with_folder_record, with_folders_lock, write_folder_record,
+    FolderError,
+};
 use crate::record::RecordRead;
 
 pub fn need_waiting(
@@ -31,8 +22,10 @@ pub fn need_waiting(
     let clean = need_paths(paths).map_err(FolderError::Plan)?;
     let git_dir = git.git_dir(folder).map_err(FolderError::Git)?;
     let common = git.common_dir().map_err(FolderError::Git)?;
-    with_folders_lock(git, &common, &format!("folders:need:{}", git_dir.display()), folders_wait, pids, || {
-        let read = read_record_and_partners(&git_dir)?.ok_or_else(|| not_a_folder(folder, "a worktree with no Wuji folder record"))?;
+    let key = format!("folders:need:{}", git_dir.display());
+    let added = with_folders_lock(git, &common, &key, folders_wait, pids, || {
+        let read = read_record_and_partners(&git_dir)?
+            .ok_or_else(|| not_a_folder(folder, "a worktree with no Wuji folder record"))?;
         let mut record = read.record.clone();
         let mut added = Vec::new();
         for path in &clean {
@@ -53,10 +46,15 @@ pub fn need_waiting(
                 append_need_line(&common, &need_record_for(&record, path, actor, now))?;
             }
         }
+        Ok(added)
+    })?;
+    let key = format!("folder:need:{}", git_dir.display());
+    with_folder_record(git, &common, folder, &git_dir, &key, folders_wait, pids, |read| {
+        let record = read.record;
         if !git.is_sparse(folder).map_err(FolderError::Git)? {
             return Ok(Needed { record, added });
         }
-        let cone = git_cone(git, folder, &record.base, &clean)?;
+        let cone = git_cone(git, folder, &record.base, &record.needed_paths)?;
         if !cone.is_empty() {
             git.sparse_add(folder, &cone).map_err(FolderError::Git)?;
         }
