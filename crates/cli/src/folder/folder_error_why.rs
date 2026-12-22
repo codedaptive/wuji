@@ -9,10 +9,6 @@ use gitio::Oid;
 
 use super::folder_kind_text;
 
-/// The lines for every variant folder_refusal answers for; none for Lock, Git, Oplog and DiskProbe, which are
-/// reported as every cli verb reports them. Paths, branches, refs, k, the cap and refused files come from the
-/// fields; Plan gives its reason, Record its path and the record's reason, Io its path and the io error's text,
-/// FolderUnreachable its path and why, StepRefused its step's why. No line holds a next step.
 pub fn folder_error_why(error: &FolderError) -> Vec<String> {
     match error {
         FolderError::Lock(_) | FolderError::Git(_) | FolderError::Oplog(_) | FolderError::DiskProbe { .. } => {
@@ -105,6 +101,10 @@ pub fn folder_error_why(error: &FolderError) -> Vec<String> {
             lines.extend(removed.iter().map(|path| format!("the attempt folder {} was removed", path.display())));
             lines
         }
+        FolderError::RemovedMeanwhile { folder } => vec![format!(
+            "{}: the folder was removed before this run's checkout; nothing changed",
+            folder.display()
+        )],
         FolderError::RemovedRefsLeft { path, branch, moved, at } => vec![
             format!("{} was removed", path.display()),
             format!(

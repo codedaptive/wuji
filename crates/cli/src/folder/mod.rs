@@ -82,6 +82,8 @@ mod snapshot_moved_lines;
 mod step_refused_next;
 mod unknown_zone_report;
 mod widen_narrow_report;
+mod with_checkout_lines;
+mod with_remade_lines;
 mod with_set_aside_left;
 mod zone_folder_of;
 mod zone_folder_paths;
@@ -202,6 +204,8 @@ mod unknown_zone_report_tests;
 #[cfg(test)]
 mod widen_narrow_report_tests;
 #[cfg(test)]
+mod with_checkout_lines_tests;
+#[cfg(test)]
 mod with_set_aside_left_tests;
 #[cfg(test)]
 mod zone_folder_paths_tests;
@@ -294,6 +298,8 @@ pub(crate) use snapshot_moved_lines::snapshot_moved_lines;
 pub(crate) use step_refused_next::step_refused_next;
 pub(crate) use unknown_zone_report::unknown_zone_report;
 pub(crate) use widen_narrow_report::widen_narrow_report;
+pub(crate) use with_checkout_lines::with_checkout_lines;
+pub(crate) use with_remade_lines::with_remade_lines;
 pub(crate) use with_set_aside_left::with_set_aside_left;
 pub(crate) use zone_folder_of::zone_folder_of;
 pub(crate) use zone_folder_paths::zone_folder_paths;

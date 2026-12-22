@@ -12,22 +12,15 @@ use folders::FolderError;
 use oplog::OplogError;
 
 use super::{folder_error_owner, folder_error_why_for, folder_refusal};
-use crate::lock::lock_report;
+use crate::lock::{folder_lock_fault, lock_report};
 use crate::report::{commit_signing_report, failure_report, ExitCode, Report};
 
 const VERB: &str = "folder";
 
-/// Lock, and Oplog with a Lock (the op log's own lock), are lock_report("folder"). A Git that is a signing failure is
-/// commit_signing_report("folder"). Every other Git, and every other Oplog, are
-/// failure_report with the inner error's own text (gitio's and oplog's, not folders'), DiskProbe with its path and
-/// reason, Io and StepRefused with folder_error_why_for's line and folder_refusal's next, each led by "ccwuji folder
-/// <sub>". Every other variant is exit 3, outcome "refused", folder_error_why_for's lines, folder_refusal's next and
-/// folder_error_owner's owner (None for most). The folder is the verb's own when `sub` is remove, keep, drop or
-/// release (remove on the path it is given, keep and drop on the request's attempt folders, release on the request
-/// folder), so a NotAFolder there is the own folder's why, next and owner, and anywhere else a
-/// path in the way. Widen's and narrow's NotAFolder does not come here: cone_verb_error sends it to
-/// cone_not_a_folder, which words it by the kind of record read.
 pub fn folder_error_report(sub: &str, error: &FolderError) -> Report {
+    if let Some(report) = folder_lock_fault(VERB, error) {
+        return report;
+    }
     let failed = |what: String| failure_report(VERB, &format!("ccwuji folder {sub}: {what}"));
     let own = matches!(sub, "remove" | "keep" | "drop" | "release");
     match error {

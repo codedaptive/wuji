@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use gitio::Git;
 use land::{CheckedPublish, LandRefs, PublishAnswer};
 
@@ -19,6 +21,7 @@ pub(crate) fn publish_batch(
     words: PublishWords,
     repeat: &str,
     config: &Config,
+    folders_wait: Duration,
 ) -> Result<Report, Report> {
     let push = words.push;
     let integration = &refs.integration_branch;
@@ -72,6 +75,7 @@ pub(crate) fn publish_batch(
         &done,
         repeat,
         RefusedMoveNext::Repeat,
+        folders_wait,
     )?;
     Ok(publish_report(&outcome.answer, outcome.pushed, push, refs, &zones, &requests, &resolutions, folder.as_deref()))
 }

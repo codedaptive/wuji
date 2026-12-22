@@ -6,18 +6,13 @@ use folders::FolderError;
 use oplog::OplogError;
 
 use crate::folder::{folder_error_owner, folder_error_why, folder_refusal};
-use crate::lock::lock_report;
+use crate::lock::{folder_lock_fault, lock_report};
 use crate::report::{failure_report, next_word, ExitCode, Report};
 
-/// Lock, and Oplog with a Lock (the op log's own lock), are lock_report(verb). Git, every other Oplog and DiskProbe
-/// are failures (exit 5) led by "ccwuji <verb>:", in the cli's words (DiskProbe names its path and reason).
-/// ExtraRefRefused is exit 3 naming the --ref to drop from the same command, the ref going in as a fill-in word
-/// (report::next_word: one shell word in plain, raw in --json). Every other variant, named one by one so a new one
-/// breaks the build, is folder_error_why's lines with folder_refusal's exit and next: exit 3 "refused", or for Io and
-/// StepRefused exit 5 "failed". Those and ExtraRefRefused carry folder_error_owner's owner (None for most). disk and
-/// sweep have no folder of their own, so folder_refusal and folder_error_owner take every folder as not the verb's
-/// own: a NotAFolder is a path in the way.
 pub fn folders_error_report(verb: &str, error: &FolderError) -> Report {
+    if let Some(report) = folder_lock_fault(verb, error) {
+        return report;
+    }
     let failed = |what: String| failure_report(verb, &format!("ccwuji {verb}: {what}"));
     match error {
         FolderError::Lock(lock) | FolderError::Oplog(OplogError::Lock(lock)) => lock_report(verb, lock),
@@ -57,6 +52,7 @@ pub fn folders_error_report(verb: &str, error: &FolderError) -> Report {
         | FolderError::ZoneFolder { .. }
         | FolderError::RefMoved { .. }
         | FolderError::AttemptRefsLeft { .. }
+        | FolderError::RemovedMeanwhile { .. }
         | FolderError::RemovedRefsLeft { .. }
         | FolderError::FolderUnreachable { .. }
         | FolderError::StepRefused { .. } => match folder_refusal(error, false) {

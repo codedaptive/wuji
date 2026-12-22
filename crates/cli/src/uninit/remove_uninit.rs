@@ -1,16 +1,24 @@
 use std::fs;
 use std::io::{self, ErrorKind};
 use std::path::Path;
+use std::time::Duration;
 
 use gitio::{Git, UpdateRefsOutcome};
+use oplog::KillPidProbe;
 
 use super::{failed, folders_refused_report, guard_line, worktree_config_set, wuji_ref_deletes, UninitRemoval};
 use crate::report::{ExitCode, Report};
 
-pub fn remove_uninit(git: &Git, common: &Path, actor: &str, remote: &str) -> Result<UninitRemoval, Report> {
+pub fn remove_uninit(
+    git: &Git,
+    common: &Path,
+    actor: &str,
+    remote: &str,
+    folders_wait: Duration,
+) -> Result<UninitRemoval, Report> {
     let guard = land::guard_uninstall(git).map_err(failed)?;
     let store = Git::new(common);
-    let (removed, aside) = folders::remove_every_folder(&store, actor).map_err(|error| {
+    let (removed, aside) = folders::remove_every_folder(&store, actor, &KillPidProbe, folders_wait).map_err(|error| {
         folders_refused_report(&error, guard.removed.len(), &folders::sweep_set_aside(common).left)
     })?;
     let mut set_aside_left = folders::finish_set_aside(&aside);

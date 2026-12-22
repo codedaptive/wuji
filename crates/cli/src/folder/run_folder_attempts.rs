@@ -6,7 +6,9 @@ use folders::FolderRecord;
 use gitio::Git;
 use oplog::{KillPidProbe, LockName};
 
-use super::{attempts_dir, attempts_made_report, folder_error_report, folder_setup_for, request_folder_refusal};
+use super::{
+    attempts_dir, attempts_made_report, folder_error_report, folder_setup_for, request_folder_refusal, with_checkout_lines,
+};
 use crate::args::{usage_report, UsageError};
 use crate::config::Config;
 use crate::context::{context_report, read_folder_context};
@@ -40,10 +42,12 @@ pub fn run_folder_attempts(context: &ShellContext, config: &Config, cwd: &Path, 
         folder.record.work_order_paths.iter().chain(&folder.record.needed_paths).cloned().collect();
     let key = op_key(context.args.key.as_deref(), "folder-attempts", &dir, &[]);
     let lock = LockName::Join(zone.clone());
-    locked_act_waiting(&git, &folder.common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, || {
+    locked_act_waiting(&git, &folder.common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, None, || {
         let setup = folder_setup_for(&git, dir.clone(), config, &context.actor);
         let records = make_attempts_waiting(&setup, zone, request, &paths, n, context.folders_wait)
-            .map_err(|error| folder_error_report("attempts", &error))?;
+            .map_err(|stopped| {
+                with_checkout_lines(folder_error_report("attempts", &stopped.refusal), &dir, &stopped.checkouts)
+            })?;
         let made: Vec<(PathBuf, FolderRecord)> =
             (1..).zip(records).map(|(k, record)| (attempt_path(&dir, k), record)).collect();
         Ok(attempts_made_report(&dir, &made))

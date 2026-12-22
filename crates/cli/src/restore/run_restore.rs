@@ -50,7 +50,7 @@ pub fn run_restore(context: &ShellContext, cwd: &Path) -> Report {
     let key = restore_key(args.key.as_deref(), &common, op_id, refs);
     let settings = snapshot_settings_for(config);
     let run = Restore { context, config, git, common: &common, key, op_id, refs, settings };
-    locked_act_waiting(&run.git, run.common, &lock, &run.key, context.join_wait(), &KillPidProbe, VERB, || act(&run)).unwrap_or_else(|report| report)
+    locked_act_waiting(&run.git, run.common, &lock, &run.key, context.join_wait(), &KillPidProbe, VERB, None, || act(&run)).unwrap_or_else(|report| report)
 }
 
 /// 0. a refs/heads/zone/<z> of a zone paused in its zone folder refused, nothing restored (refuse_if_paused, under
@@ -84,7 +84,7 @@ fn act(run: &Restore) -> Result<Report, Report> {
     let (moved, zone_folders) = match &outcome {
         ApplyOutcome::Done(record) | ApplyOutcome::Repeated(record) => {
             let repeated = matches!(outcome, ApplyOutcome::Repeated(_));
-            let moved = move_restored_folders(git, run.config, &needing, run.op_id, record, actor)?;
+            let moved = move_restored_folders(git, run.config, &needing, run.op_id, record, actor, run.context.folders_wait)?;
             let (followed, zones_left) = follow_zone_folders(git, run.config, common, record, repeated);
             left_alone.extend(zones_left);
             (moved, followed)

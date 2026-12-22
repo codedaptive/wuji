@@ -39,7 +39,7 @@ pub(super) fn run_commit_files_zone(
     }
     let git = Git::new(&folder.toplevel);
     let key = op_key(context.args.key.as_deref(), VERB, &folder.toplevel, &[]);
-    locked_act_waiting(&git, &folder.common, &LockName::Join(zone.to_string()), &key, context.join_wait(), &KillPidProbe, VERB, || {
+    locked_act_waiting(&git, &folder.common, &LockName::Join(zone.to_string()), &key, context.join_wait(), &KillPidProbe, VERB, None, || {
         refuse_if_paused(&git, VERB, zone, &format!("nothing was committed and zone/{zone} did not move"))?;
         let (tip, index_at_tip) = tip_for_commit(&git, folder, &folder.git_dir.join(MARKER), paths)?;
         commit_and_move(context, &git, folder, &tip, index_at_tip, paths, message)

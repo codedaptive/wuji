@@ -1,12 +1,10 @@
 // codechi:test rit
-//! busy_lock_report: a held, taken-over or contended op log lock is busy and its line ends with the scope given; a
-//! bad zone name keeps "; nothing ran" and is refused, which proves every other lock error is lock_report's own.
 
 use std::path::PathBuf;
 
 use oplog::{LockError, LockRecord};
 
-use super::busy_lock_report;
+use super::{busy_lock_report, NOTHING_SET_ASIDE};
 use crate::report::{ExitCode, OutValue, Report};
 
 const SCOPE: &str = "an earlier step may already have run";
@@ -28,7 +26,30 @@ fn holder_fields() -> Vec<(String, OutValue)> {
 fn a_busy_lock_ends_with_the_scope_and_any_other_lock_error_is_lock_reports() {
     let rows = [
         (
+            "folders held",
+            "folder",
+            NOTHING_SET_ASIDE,
+            LockError::Held {
+                path: PathBuf::from("/r/.git/wuji/locks/folders.lock"),
+                holder: holder(),
+                removed_guards: Vec::new(),
+            },
+            Report {
+                verb: "folder".to_string(),
+                exit: ExitCode::Busy,
+                outcome: "busy".to_string(),
+                lines: vec!["the lock /r/.git/wuji/locks/folders.lock is held by pid 4242 on build-7 for op join-a1b2 \
+                             since 1763100000 (unix seconds); nothing set aside"
+                    .to_string()],
+                owner: Some("pid 4242 on build-7".to_string()),
+                next: "repeat the same command later".to_string(),
+                fields: holder_fields(),
+            },
+        ),
+        (
             "held",
+            "publish",
+            SCOPE,
             LockError::Held {
                 path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
                 holder: holder(),
@@ -48,6 +69,8 @@ fn a_busy_lock_ends_with_the_scope_and_any_other_lock_error_is_lock_reports() {
         ),
         (
             "takeover in progress",
+            "publish",
+            SCOPE,
             LockError::TakeoverInProgress {
                 path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
                 holder: holder(),
@@ -68,6 +91,8 @@ fn a_busy_lock_ends_with_the_scope_and_any_other_lock_error_is_lock_reports() {
         ),
         (
             "contended",
+            "publish",
+            SCOPE,
             LockError::Contended { path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"), removed_guards: Vec::new() },
             Report {
                 verb: "publish".to_string(),
@@ -83,6 +108,8 @@ fn a_busy_lock_ends_with_the_scope_and_any_other_lock_error_is_lock_reports() {
         ),
         (
             "bad name",
+            "publish",
+            SCOPE,
             LockError::BadName("../zone".to_string()),
             Report {
                 verb: "publish".to_string(),
@@ -95,7 +122,7 @@ fn a_busy_lock_ends_with_the_scope_and_any_other_lock_error_is_lock_reports() {
             },
         ),
     ];
-    for (name, error, expected) in rows {
-        assert_eq!(busy_lock_report("publish", &error, SCOPE), expected, "{name}");
+    for (name, verb, scope, error, expected) in rows {
+        assert_eq!(busy_lock_report(verb, &error, scope), expected, "{name}");
     }
 }

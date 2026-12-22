@@ -31,6 +31,7 @@ pub fn locked_uninit_act<T>(
             folders_wait,
             &KillPidProbe,
             verb,
+            None,
             act,
         )
     })

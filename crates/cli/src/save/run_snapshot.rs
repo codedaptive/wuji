@@ -36,7 +36,7 @@ pub fn run_snapshot(context: &ShellContext, cwd: &Path) -> Report {
     let Some(lock) = lock_name_for(args.verb.lock, &folder.record.zone) else {
         return failure_report(VERB, "the verb table gives snapshot no lock; it moves a ref and needs join-<zone>");
     };
-    locked_act_waiting(&git, &folder.common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, || {
+    locked_act_waiting(&git, &folder.common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, None, || {
         snapshot_folder_formatted(
             &folder.toplevel,
             &target,

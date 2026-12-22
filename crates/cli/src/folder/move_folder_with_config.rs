@@ -1,18 +1,13 @@
-//! move_folder_with_config: a folder moved between two tips by folders' move_folder_with_receipts with the config's
-//! receipts, for the verbs that move a folder after its branch moved.
-//! No sibling test: it only forwards to config::with_receipts and folders::move_folder_with_receipts; its callers'
-//! tests cover it.
-
 use std::path::Path;
+use std::time::Duration;
 
 use folders::{move_folder_with_receipts, FolderError};
 use gitio::{Git, Oid};
+use oplog::KillPidProbe;
 
 use crate::config::{with_receipts, Config};
 
-/// The folder moved from `old` to `new` by folders::move_folder_with_receipts with saved true (the caller has saved the
-/// folder, or it is not an agent's folder), `index_tree` passed through, and `config`'s receipts (with_receipts): an
-/// untracked receipt in the way is overwritten, anything else refuses.
+#[allow(clippy::too_many_arguments, reason = "each input is a distinct fact of the move or landing")]
 pub(crate) fn move_folder_with_config(
     git: &Git,
     config: &Config,
@@ -21,8 +16,20 @@ pub(crate) fn move_folder_with_config(
     new: &Oid,
     index_tree: Option<&Oid>,
     actor: &str,
+    folders_wait: Duration,
 ) -> Result<(), FolderError> {
     with_receipts(config, |receipts| {
-        move_folder_with_receipts(git, folder, old, new, true, actor, index_tree, receipts.0)
+        move_folder_with_receipts(
+            git,
+            folder,
+            old,
+            new,
+            true,
+            actor,
+            index_tree,
+            receipts.0,
+            &KillPidProbe,
+            folders_wait,
+        )
     })
 }

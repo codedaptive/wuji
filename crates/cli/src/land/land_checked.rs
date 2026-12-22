@@ -9,6 +9,7 @@
 //! lists them.
 
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use ::land::{BatchLandAnswer, EvidenceChecked, LandRefs, ResolvedLandAnswer, Squash};
 use gitio::Git;
@@ -22,16 +23,7 @@ use crate::integration_folder::{integration_tip, TipRead};
 use crate::landing::{land_error_report, landing_state_error_report, resolve_squash, SquashName};
 use crate::report::{with_settled, Report};
 
-/// The squash at `words.commit` read (resolve_squash) and integration's tip read (`before`; a missing integration
-/// branch is refused, exit 3, nothing written). Without a resolution, land's land_batch_checked_settling under the
-/// config's evidence rule with its receipts (with_receipts), its answer reported by answered_report. With one, land's
-/// land_batch_checked_with_resolution the same way: its Batch answer, NoRule and EvidenceMissing are reported as the
-/// plain landing's are; NotConflicted and OutsideConflicts are resolution_refusal_report, nothing moved; a Landed
-/// report then carries the resolution the landing state records for this squash (with_recorded_resolution), and every
-/// report of answered_report, Ok or Err, whose next ends with the plain repeat (Busy, ZoneInBatch, EvidenceMissing)
-/// ends with `repeat` instead, which carries the resolution (with_repeat_next). An error of either land call is
-/// land_error_report. Every report returned after land answers, an error's included, carries the settled paths
-/// (with_settled, onto "integration").
+#[allow(clippy::too_many_arguments, reason = "each input is a distinct fact of the move or landing")]
 pub(crate) fn land_checked(
     git: &Git,
     common: &Path,
@@ -40,6 +32,7 @@ pub(crate) fn land_checked(
     actor: &str,
     repeat: &str,
     config: &Config,
+    folders_wait: Duration,
 ) -> Result<Report, Report> {
     let squash = resolve_squash(git, VERB, &SquashName::Commit(words.commit.clone()))?;
     let before = integration_tip(git, VERB, &refs.integration_branch, TipRead::BeforeWrite)?;
@@ -50,7 +43,7 @@ pub(crate) fn land_checked(
         })
         .map_err(land_error)?;
         let settle = |report| with_settled(report, &settled, "integration");
-        return answered_report(git, config, common, refs, &squash, answer, before, actor, repeat)
+        return answered_report(git, config, common, refs, &squash, answer, before, actor, repeat, folders_wait)
             .map(settle)
             .map_err(settle);
     };
@@ -67,7 +60,7 @@ pub(crate) fn land_checked(
     let landed = matches!(answer, EvidenceChecked::Done(BatchLandAnswer::Landed { .. }));
     let plain = format!("ccwuji land {} --actor <name>", words.commit);
     let resolved = |report| settle(with_repeat_next(report, &plain, repeat));
-    answered_report(git, config, common, refs, &squash, answer, before, actor, repeat)
+    answered_report(git, config, common, refs, &squash, answer, before, actor, repeat, folders_wait)
         .and_then(|report| if landed { with_recorded_resolution(git, &squash, report) } else { Ok(report) })
         .map(resolved)
         .map_err(resolved)

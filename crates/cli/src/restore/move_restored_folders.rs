@@ -9,6 +9,7 @@
 //!   later restore leaving the folder and its ref.
 
 use std::path::PathBuf;
+use std::time::Duration;
 
 use gitio::Git;
 use oplog::OpRecord;
@@ -18,15 +19,6 @@ use crate::config::Config;
 use crate::folder::move_folder_with_config;
 use crate::report::Report;
 
-/// Moves each folder in `needing` (restored as of op `op_id`) from its ref's old value to its new one as `record`
-/// (the restore's done record, fresh or Repeated) moved the ref, so a repeat moves from the right tip. `needing` never
-/// holds a folder whose ref has moved on since a repeated record (folders_to_move leaves those, ref_moved_on), so a
-/// repeat moves only a folder whose ref still holds the record's new value. The folders were checked saved
-/// before the restore (on a repeat, by the first attempt), so move_folder_with_config is told saved; `config`'s
-/// receipts in the way are overwritten. A folder whose ref the record does not move stays. The first move refused
-/// stops the rest, naming the folders already moved: a folder whose ref did not exist before is
-/// restore_move_refusal_report's with no tip to move from; move_folder_with_config's error is restore_move_refused's.
-/// Answers the folders moved.
 pub fn move_restored_folders(
     git: &Git,
     config: &Config,
@@ -34,6 +26,7 @@ pub fn move_restored_folders(
     op_id: &str,
     record: &OpRecord,
     actor: &str,
+    folders_wait: Duration,
 ) -> Result<Vec<PathBuf>, Report> {
     let mut moved = Vec::new();
     for folder in needing {
@@ -50,7 +43,7 @@ pub fn move_restored_folders(
                 None,
             ));
         };
-        move_folder_with_config(git, config, &folder.path, old, &m.new, None, actor)
+        move_folder_with_config(git, config, &folder.path, old, &m.new, None, actor, folders_wait)
             .map_err(|error| restore_move_refused(op_id, &moved, &folder.path, &folder.refname, &error))?;
         moved.push(folder.path.clone());
     }

@@ -34,7 +34,7 @@ pub fn run_zone_resolve(context: &ShellContext) -> Report {
     };
     let git = Git::new(&folder.toplevel).with_merge_rules(config.merge_rules());
     let key = op_key(args.key.as_deref(), VERB, &folder.toplevel, &[]);
-    match locked_act_waiting(&git, &folder.common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, || {
+    match locked_act_waiting(&git, &folder.common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, None, || {
         act(context, &git, folder, config)
     }) {
         Ok(report) | Err(report) => report,
