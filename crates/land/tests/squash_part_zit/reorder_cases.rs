@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::fixture::{fix, oid, refs, without, Fixture, ACTOR, SQUASH_REF, ZONE, ZONE_REF};
 use crate::require_evidence_done::require_evidence_done;
 use crate::require_none::REQUIRE_NONE;

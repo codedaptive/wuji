@@ -1,3 +1,4 @@
+// codechi:test rit
 //! encode_folder_record: literal lines written by hand for each kind, escapes, and no newline.
 
 use gitio::Oid;

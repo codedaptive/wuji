@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Ordered would-merge trials through the CLI, using real squashes in throwaway repositories.
 use super::fixture::Landing;
 use crate::{json::{check, Value}, support::raw};

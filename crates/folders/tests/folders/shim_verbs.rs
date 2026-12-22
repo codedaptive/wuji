@@ -1,3 +1,4 @@
+// codechi:test zut
 //! GIT_WORDS, the shell shim_child puts before each git shim body, run under /bin/sh on gitio and ccvcslib argv shapes.
 
 use std::process::Command;

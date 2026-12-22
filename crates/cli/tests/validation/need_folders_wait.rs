@@ -1,4 +1,4 @@
-//! need under a held folders lock: the child binary waits on a real clock, up to WUJI_FOLDERS_WAIT_SECS.
+// codechi:test rit
 use crate::{json::check, need_fixture::Need, observe::before};
 use oplog::{KillPidProbe, LockName};
 use std::{fs, thread, time::Duration};
@@ -9,14 +9,13 @@ fn need_obeys_folders_wait_bound_on_child_binary() {
         let n = Need::new(); oplog::recover(&n.f.git, &n.f.common).unwrap();
         let old = before(&n.f, &n.folder);
         let holder = oplog::LockRecord {
+            start: None,
             pid: std::process::id(), host: oplog::host_name().unwrap(),
             key: "held-for-need-wait".into(), since: 1700000000,
         };
         let held = oplog::acquire_lock(&n.f.common, &LockName::Folders, &holder, &KillPidProbe).unwrap();
         let mut command = n.f.command(&n.folder, &["--json", "need", "sub"]);
         command.env("WUJI_FOLDERS_WAIT_SECS", bound);
-        // Bound 0: the lock is held for the child's whole run, so "busy" does not depend on timing.
-        // Bound 30: a thread releases the lock after 2 s, inside the bound, so the child waits and then needs.
         let output = if exit == 4 {
             let output = command.output().unwrap();
             oplog::release_lock(&held).unwrap();

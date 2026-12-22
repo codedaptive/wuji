@@ -1,3 +1,4 @@
+// codechi:test rit
 use std::{fs, path::Path, process::Command};
 use crate::{json::{self, Value}, support::OwnDir};
 use super::run_rereview_tests::{repo, commit_on, squash_in_setup};

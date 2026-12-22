@@ -1,3 +1,4 @@
+// codechi:test rit
 //! push_intent_close: Done whenever the push landed, whatever the remote holds; Failed naming the ref and what the
 //! remote holds otherwise (at the landing's start, elsewhere, or absent). Oids and IntentClose are built as data.
 

@@ -1,18 +1,16 @@
-//! usage_forms: a verb's usage one line per form of its "( a | b )" group, unchanged without one; --version's
-//! line; nothing for an unknown name.
-//! Unit test: args/find_verb, the verb table and args/split_usage_forms are pure and used directly.
-
+// codechi:test zut
 use super::usage_forms;
 
 #[test]
-fn folder_has_ten_forms() {
+fn folder_has_eleven_forms() {
     assert_eq!(
         usage_forms("folder"),
         vec![
             "ccwuji folder zone <zone> <path> [--start <commit>] --actor <name> [--key <operation key>] [--json]",
-            "ccwuji folder request <zone> <request> <path> --paths <path>... [--with <zone>|<zone>/<request>]... \
+            "ccwuji folder restart <zone> --start <commit> --actor <name> [--key <operation key>] [--json]",
+            "ccwuji folder request <zone> <request> <path> --paths <path>... [--with <zone>|<zone>/<request>|<zone>@<commit>]... \
              --actor <name> [--key <operation key>] [--json]",
-            "ccwuji folder remove <path> [--drop] --actor <name> [--key <operation key>] [--json]",
+            "ccwuji folder remove <path> [--drop | --force] --actor <name> [--key <operation key>] [--json]",
             "ccwuji folder attempts <n> <dir> --actor <name> [--key <operation key>] [--json]",
             "ccwuji folder keep <k> --actor <name> [--key <operation key>] [--json]",
             "ccwuji folder drop --actor <name> [--key <operation key>] [--json]",
@@ -29,7 +27,8 @@ fn guard_has_two_forms() {
     assert_eq!(
         usage_forms("guard"),
         vec![
-            "ccwuji guard install [--chain <hooks folder>] --actor <name> [--key <operation key>] [--json]",
+            "ccwuji guard install [--chain <hooks folder>] [--protect <branch>]... [--protect-none] \
+             --actor <name> [--key <operation key>] [--json]",
             "ccwuji guard status --actor <name> [--key <operation key>] [--json]",
         ]
     );

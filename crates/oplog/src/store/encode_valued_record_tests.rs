@@ -1,3 +1,4 @@
+// codechi:test rit
 //! encode_valued_record: literal lines written by hand with values (key last, pairs in order, escapes),
 //! and with no values the line encode_op_record writes for each phase and result kind.
 

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! PUBLISH_AGAIN: SPEC-cli 06's plain publish as the next step, with the --actor publish requires.
 
 use super::PUBLISH_AGAIN;

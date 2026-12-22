@@ -1,3 +1,4 @@
+// codechi:test rit
 //! snapshot_failure: an unborn or detached HEAD is a refusal owned by the folder's HEAD, a held op log lock is busy
 //! naming the holder with "the snapshot did not run", and every other snapshot error is a failure, for the verb
 //! passed, naming the error in its Display form.
@@ -70,6 +71,7 @@ fn a_held_op_log_lock_for_undo_is_busy_and_the_snapshot_did_not_run() {
     let error = SnapshotError::Oplog(OplogError::Lock(LockError::Held {
         path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
         holder: LockRecord {
+            start: None,
             pid: 4242,
             host: "build-7".to_string(),
             key: "join-a1b2".to_string(),

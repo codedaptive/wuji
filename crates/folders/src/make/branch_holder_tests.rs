@@ -1,3 +1,4 @@
+// codechi:test rit
 //! branch_holder: the other worktree that has the branch checked out, by full ref.
 
 use std::path::{Path, PathBuf};

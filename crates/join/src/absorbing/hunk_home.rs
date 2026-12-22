@@ -2,8 +2,8 @@
 //! a replacement, insertions between and beside one commit's lines, a line from before the base, a line of a commit
 //! the zone holds, lines of two commits, an insertion into an empty file, and the order of the whys.
 
-use super::lines::LineHunk;
 use super::HunkPlace;
+use wuji_types::LineHunk;
 
 /// The home of `hunk`, whose old side is T's version of a path; `origins` are the own commits that last made each of
 /// T's lines (None: no own commit), and `rewritable` the own commits the zone does not hold. The lines considered

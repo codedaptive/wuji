@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::support::*;
 use crate::support::fixture_partners::Partners;
 // An exec bit: only the test whose formatter is a #!/bin/sh script uses it.

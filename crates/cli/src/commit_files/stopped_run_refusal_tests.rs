@@ -1,3 +1,4 @@
+// codechi:test rit
 //! stopped_run_refusal: refused naming the commit the paths were staged on and the tip, owned by the zone; next
 //! restores the paths from that commit, refreshes the folder, then runs ccwuji commit-files again. Each next is compared
 //! as a POSIX shell prints it (fill_next_words with shell_word_for for POSIX).

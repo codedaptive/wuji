@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::worktrees_missing;
 
 const LIST: &str = "worktree /tmp/m/work\nHEAD 0a1b\nbranch refs/heads/main\n\n\

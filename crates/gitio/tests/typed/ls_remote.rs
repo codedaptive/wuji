@@ -1,0 +1,24 @@
+// codechi:test zit
+use crate::fixture::{commit, repo, set_ref, tree};
+use crate::support::raw_opts;
+use testkit::raw_git;
+
+#[test]
+fn ls_remote() {
+    let local = repo();
+    let remote = repo();
+    let tip = commit(&remote.git, &tree(&remote.git, &[]), &[], "topic");
+    let topic = (tip.clone(), "refs/heads/team/topic".to_string());
+    let other = (tip.clone(), "refs/heads/team/xtopic".to_string());
+    set_ref(&remote.git, &topic.1, &tip);
+    set_ref(&remote.git, &other.1, &tip);
+    raw_git(&local.path, &["remote", "add", "peer", remote.path.to_str().unwrap()], &raw_opts());
+    crate::rows([
+        ("all refs", ("peer", vec![], Ok(vec![topic.clone(), other]))),
+        ("whole part", ("peer", vec!["topic".into()], Ok(vec![topic]))),
+        ("no match", ("peer", vec!["opic".into()], Ok(vec![]))),
+        ("unknown", ("missing", vec![], Err(Some(128)))),
+    ], |(name, patterns, expected)| {
+        assert_eq!(local.git.ls_remote(name, &patterns).map_err(|e| e.code), expected);
+    });
+}

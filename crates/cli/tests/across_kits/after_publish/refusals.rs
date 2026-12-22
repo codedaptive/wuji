@@ -1,4 +1,4 @@
-//! CLI bring_zone_folder/report joined to Git's actual staged, unstaged, untracked and unmerged indexes.
+// codechi:test rit
 use super::fixture::World;
 use crate::support::{raw, stdin, write};
 use std::fs;
@@ -90,13 +90,70 @@ fn unstaged_untracked_and_unmerged_refusals_preserve_every_byte_leave_other_zone
 fn squash_of_not_in_publishing_zone_refuses_with_the_real_zone_and_source_before_folder_moves() {
     let w = World::new(); let source = w.core(&[("src/file", b"squashed source\n")]);
     let (_, origin) = w.publish();
-    // A real related branch that lacks the squash's source and any recorded replay of it.
     let other = w.s.f.commit(&w.s.f.base, &[("src/other", b"not that source\n")], "other lineage\n");
     raw(&w.s.f.git, &["update-ref", "refs/heads/zone/core", other.as_str()]);
     let before = w.store(); let folders = (w.folder_state(&w.s.f.zone), w.folder_state(&w.b));
     let r = w.after(3, "refused");
     assert_eq!(r.strings("lines")[0], format!("zone core's published squash was made from {source}, which zone core does not hold, itself or as a recorded replay"));
-    assert_eq!(r.strings("lines")[1], "any zone named before it was already moved; no zone folder was brought to its tip");
+    assert_eq!(r.strings("lines")[1], "earlier zones and their folders may already have moved");
     assert_eq!(r.text("owner"), "zone core"); assert!(r.text("next").contains(&format!("{source}")));
     assert_eq!(w.store(), before); assert_eq!((w.folder_state(&w.s.f.zone), w.folder_state(&w.b)), folders); w.assert_origin(&origin);
+}
+
+#[test]
+fn move_refuses_a_zone_whose_own_squash_is_on_origin_and_moves_nothing() {
+    let w = World::new();
+    w.core(&[("src/file", b"published\n")]);
+    let (squash, origin) = w.publish();
+    let before_store = w.store();
+    let before_folders = (w.folder_state(&w.s.f.zone), w.folder_state(&w.b));
+    let before_tips = (w.tip("core"), w.tip("b"));
+    let r = w.s.app(&["after-publish", "--move", "core"], 3, "refused");
+    assert_eq!(r.strings("lines"), &[format!(
+        "zone core's squash {} is on origin: --move replays only after a hotfix",
+        squash.commit
+    )]);
+    assert_eq!(r.text("owner"), "the caller");
+    assert_eq!(r.text("next"), "ccwuji after-publish core");
+    assert_eq!(r.items("squash_published"), &[crate::json::Value::Object(vec![
+        ("zone".into(), crate::json::Value::Text("core".into())),
+        ("commit".into(), crate::json::Value::Text(squash.commit.to_string())),
+    ])]);
+    assert_eq!(w.store(), before_store);
+    assert_eq!((w.folder_state(&w.s.f.zone), w.folder_state(&w.b)), before_folders);
+    assert_eq!((w.tip("core"), w.tip("b")), before_tips);
+    w.assert_origin(&origin);
+    assert!(!oplog::lock_path(&w.s.f.common, &oplog::LockName::Land).unwrap().exists());
+}
+
+#[test]
+fn move_on_a_branchless_zone_is_not_a_published_squash_refusal() {
+    let w = World::new();
+    w.core(&[("src/file", b"published\n")]);
+    let (_, origin) = w.publish();
+    raw(&w.s.f.git, &["update-ref", "-d", "refs/heads/zone/b"]);
+    let before = w.store();
+    let r = w.s.app(&["after-publish", "--move", "b"], 3, "refused");
+    assert!(!format!("{r:?}").contains("squash_published"));
+    assert!(!r.lines().contains("is on origin: --move replays only after a hotfix"));
+    assert_eq!(r.strings("lines")[0], "refs/heads/zone/b does not exist; nothing was written and no ref moved");
+    assert_eq!(w.store(), before);
+    w.assert_origin(&origin);
+}
+
+#[test]
+fn move_still_replays_a_zone_with_only_a_hotfix_on_origin() {
+    let w = World::new();
+    let core = w.core(&[("src/file", b"core's own contribution\n")]);
+    let origin = w.s.f.commit(&w.s.f.base, &[("src/hotfix", b"published hotfix\n")], "hotfix\n");
+    raw(&w.s.f.git, &["push", "-q", "origin", &format!("{origin}:refs/heads/main")]);
+    for reference in ["refs/heads/main", "refs/heads/integration"] {
+        raw(&w.s.f.git, &["update-ref", reference, origin.as_str()]);
+    }
+    let r = w.s.app(&["after-publish", "--move", "core"], 0, "after-published");
+    assert_eq!(r.strings("moved"), &["core"]);
+    let tip = w.tip("core");
+    assert_ne!(tip, core);
+    assert_eq!(w.s.f.git.commit_info(&tip).unwrap().parents, vec![origin.clone()]);
+    w.assert_origin(&origin);
 }

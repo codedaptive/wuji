@@ -1,3 +1,4 @@
+// codechi:test rit
 use std::collections::BTreeMap;
 
 use land::SquashPart;
@@ -24,6 +25,8 @@ fn config() -> Config {
         save_refuse: None,
         receipts: None,
         moot: None,
+        join_wait_seconds: None,
+        merge: Default::default(),
     }
 }
 

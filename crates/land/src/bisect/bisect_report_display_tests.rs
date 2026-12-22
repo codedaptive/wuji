@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Report texts: the NotFound answers with no probes, the culprit lines with and without each trailer, and the
 //! probe lines indented after the answer in the order run.
 

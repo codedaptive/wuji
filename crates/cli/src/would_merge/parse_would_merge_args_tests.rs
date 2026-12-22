@@ -1,3 +1,4 @@
+// codechi:test rit
 //! parse_would_merge_args: the squash word read as a full commit id or else a change ID, each `--with` word read
 //! the same way in order wherever it comes, and each word count or word it refuses.
 

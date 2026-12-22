@@ -1,3 +1,4 @@
+// codechi:test rit
 //! context_report: a worktree without a record is refused "not-a-folder" naming it as no Wuji folder, with the
 //! new-request-folder next; a bad record is refused naming the file; outside a repository is a usage error
 //! "not-a-repository" naming the directory, with git's line; an unreadable record, any other folder error and git

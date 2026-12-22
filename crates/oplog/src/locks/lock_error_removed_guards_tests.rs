@@ -1,3 +1,4 @@
+// codechi:test zit
 //! removed_guards(): the list a refusal carries, in order, and nothing for a variant without one.
 
 use std::path::PathBuf;
@@ -6,6 +7,7 @@ use super::{LockError, LockRecord};
 
 fn guard(pid: u32, since: u64) -> LockRecord {
     LockRecord {
+        start: None,
         pid,
         host: "build-mac".to_string(),
         key: "land".to_string(),

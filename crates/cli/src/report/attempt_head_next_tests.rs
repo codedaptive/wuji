@@ -1,3 +1,4 @@
+// codechi:test rit
 //! attempt_head_next: an unborn HEAD in an attempt folder names the try branch; any other error, or no attempt
 //! branch, gives None. Errors are built as data, as join/snapshot_failure_tests does.
 

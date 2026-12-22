@@ -1,3 +1,4 @@
+// codechi:test zit
 //! resolve_in_next: the next step that cds to a paused zone's folder and resolves there, with the --actor placeholder
 //! resolve requires there (SPEC-cli 01 Output "a step that runs in another folder is reached by cd", 03 "In a zone
 //! folder").

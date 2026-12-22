@@ -1,3 +1,4 @@
+// codechi:test rit
 //! The keep op's every field, from literals: the request branch moved to the kept tip, then each attempt branch
 //! deleted by zeros of its own length.
 

@@ -1,7 +1,8 @@
+// codechi:test zit
 use ccvcslib::{Stop, VcsError, VcsFailure};
 use std::path::PathBuf;
 
-use crate::GitError;
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 
 /// A row: its name, the error, and the GitError's expected args, code and stderr.
 type Case = (&'static str, VcsError, &'static [&'static str], Option<i32>, &'static str);
@@ -90,9 +91,22 @@ fn converts_vcs_errors() {
         ),
     ];
     for (name, input, args, code, stderr) in cases {
-        let actual = GitError::from(input);
+        let actual = git_error_from_vcs_error(input);
         assert_eq!(actual.args, args, "{name}");
         assert_eq!(actual.code, code, "{name}");
         assert_eq!(actual.stderr, stderr, "{name}");
+    }
+}
+
+#[test]
+fn identifies_unavailable_vcs_errors() {
+    for (input, expected) in [
+        (VcsError::Unavailable, true),
+        (VcsError::Stopped { stop: Stop::DeadlinePassed, locks_left: Vec::new() }, true),
+        (VcsError::NotAWorkingCopy, false),
+        (VcsError::Failed(VcsFailure::new("git could not be run", Some(1))), false),
+    ] {
+        let error = git_error_from_vcs_error(input);
+        assert_eq!(error.is_unavailable(), expected, "{error:?}");
     }
 }

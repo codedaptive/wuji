@@ -1,17 +1,14 @@
-//! kept_refs: which refs a drop keeps, by joined, present, saved and whether a gone folder's snapshot differs from the
-//! tip, from literals (SPEC-folders WO-folders-5 "Drop").
+// codechi:test rit
 
 use gitio::Oid;
 
-use super::kept_refs;
+use super::{kept_refs, KeepFacts};
 
 const TIP: &str = "0123456789abcdef0123456789abcdef01234567";
 const SNAP: &str = "fedcba9876543210fedcba9876543210fedcba98";
 const BRANCH_REF: &str = "refs/wuji/dropped/folders/r1/op-7/branch";
 const SNAP_REF: &str = "refs/wuji/dropped/folders/r1/op-7/snapshot";
 
-/// (case, joined, present, saved, snapshot tree differs from the tip's, has a snapshot ref, expected (ref, commit) in
-/// order)
 type Row = (&'static str, bool, bool, bool, bool, bool, &'static [(&'static str, &'static str)]);
 
 fn oid(hex: &str) -> Oid {
@@ -37,8 +34,11 @@ fn keeps_the_branch_when_unjoined_and_the_snapshot_when_present_and_unsaved_or_g
     for (case, joined, present, saved, differs, has_snap, expected) in rows {
         let snap = oid(SNAP);
         let snap_tip = has_snap.then_some(&snap);
-        let kept =
-            kept_refs("folders", "r1", "op-7", *joined, *present, *saved, *differs, &oid(TIP), snap_tip).unwrap();
+        let kept = kept_refs(
+            "folders", "r1", "op-7",
+            KeepFacts { joined: *joined, present: *present, saved: *saved, snap_differs: *differs },
+            &oid(TIP), snap_tip,
+        ).unwrap();
         let expected: Vec<(String, Oid)> = expected.iter().map(|(name, hex)| (name.to_string(), oid(hex))).collect();
         assert_eq!(kept, expected, "{case}");
     }

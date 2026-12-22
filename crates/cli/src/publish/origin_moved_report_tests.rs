@@ -1,3 +1,4 @@
+// codechi:test rit
 //! origin_moved_report: push on and push off, each with and without a moved integration folder; the whole Report, with
 //! fields found, integration and folder and no pushed field.
 

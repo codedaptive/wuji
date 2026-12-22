@@ -1,3 +1,4 @@
+// codechi:test zit
 #[allow(dead_code)]
 #[path = "../common/json.rs"]
 mod json;
@@ -90,7 +91,7 @@ fn help_precedes_every_other_check() {
     let verbs = report.strings("lines").iter().find_map(|line| line.strip_prefix("verbs: ")).unwrap();
     let mut forms: Vec<Vec<&str>> = verbs.split(", ").map(|verb| vec![verb]).collect();
     forms.extend([
-        vec!["folder", "zone"], vec!["folder", "request"], vec!["folder", "remove"],
+        vec!["folder", "zone"], vec!["folder", "restart"], vec!["folder", "request"], vec!["folder", "remove"],
         vec!["folder", "attempts"], vec!["folder", "keep"], vec!["folder", "drop"],
         vec!["folder", "refresh"], vec!["folder", "release"], vec!["folder", "widen"],
         vec!["folder", "narrow"], vec!["guard", "install"], vec!["guard", "status"],

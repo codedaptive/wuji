@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decode_marked_log on literal log bytes: a line's mark read back or absent, a mark twice or not a string
 //! refused, every proper prefix of a line torn, a mixed log read whole, torn and blank lines skipped and
 //! numbered, and each malformed line refused with its number and what is wrong (missing or repeated keys, bad

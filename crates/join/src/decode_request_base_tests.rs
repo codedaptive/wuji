@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decode_request_base: hand-written texts read into their bases (no partners; two partners, one zone name escaped;
 //! a request partner); a round trip through encode_request_base over several bases; and each refusal with its
 //! reason: text that is not JSON or ends early, a member missing, extra or out of order, a base or tip that is not an

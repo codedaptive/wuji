@@ -1,3 +1,4 @@
+// codechi:test zit
 use super::no_config_report;
 use crate::report::{ExitCode, Report};
 

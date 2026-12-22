@@ -1,3 +1,4 @@
+// codechi:test rit
 //! join_paused_refusal: no pause goes on; a pause is exit 3 zone-paused with the save's moved line first, the
 //! paused line, nothing joined, owner the zone's coordinator and next cd to the zone folder, resolve, cd back to the
 //! request folder, then join (SPEC-cli 03 join item 2), each folder one shell word as printed; a pause that cannot be

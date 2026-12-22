@@ -1,3 +1,4 @@
+// codechi:test rit
 //! restore_move_refused: a NotAFolder on a restored folder is the own folder's (its why, owner this request and the
 //! new-request-folder next); files in the way and a branch at neither tip are owned by this request's folder; any
 //! other move error has no owner; every error but NotAFolder has the repeat next.

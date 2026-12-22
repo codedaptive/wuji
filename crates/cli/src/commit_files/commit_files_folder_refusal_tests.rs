@@ -1,3 +1,4 @@
+// codechi:test rit
 //! commit_files_folder_refusal: a zone folder is not refused; a request folder and an attempt folder are, naming the
 //! folder and its kind, owned by this request.
 

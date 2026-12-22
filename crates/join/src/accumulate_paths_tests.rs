@@ -1,3 +1,4 @@
+// codechi:test zut
 //! accumulate_paths: earlier paths first, then the round's new ones in order, never a path twice.
 
 use crate::accumulate_paths::accumulate_paths;

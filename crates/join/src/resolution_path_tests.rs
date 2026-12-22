@@ -1,3 +1,4 @@
+// codechi:test zut
 //! resolution_path: store entry paths written out by hand.
 
 use crate::resolution_path::resolution_path;

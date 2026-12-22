@@ -1,3 +1,4 @@
+// codechi:test rit
 //! commit_files_error_report: NotLanding, NotLanded and FolderOffTip refused in the cli's own words, owned by
 //! integration; Paths through commit_paths_error_report; a busy op log lock busy with the commit written and pending;
 //! every other Land through land_error_report, under commit-files. Each next is compared as a POSIX shell prints it
@@ -127,7 +128,7 @@ fn each_error_is_reported_in_the_clis_words() {
 fn a_held_op_log_lock_is_busy_with_the_commit_written_and_pending() {
     let error = CommitFilesError::Land(LandError::Oplog(OplogError::Lock(LockError::Held {
         path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
-        holder: LockRecord { pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 },
+        holder: LockRecord { start: None, pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 },
         removed_guards: Vec::new(),
     })));
     assert_eq!(

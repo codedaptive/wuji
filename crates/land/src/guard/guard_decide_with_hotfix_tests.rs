@@ -1,7 +1,4 @@
-//! guard_decide_with_hotfix: every case as data. Guarded refs are refs/heads/main (origin) and
-//! refs/heads/integration on remote origin; the evidence ref is EV. Expected verdicts and the tokens each refusal's
-//! why must name come from SPEC-land 06's guard_decide_with_hotfix bullet and guard_decide_with_evidence's contract.
-
+// codechi:test rit
 use gitio::Oid;
 use oplog::RefMove;
 
@@ -112,6 +109,7 @@ fn guard_decide_with_hotfix_cases() {
             &r.hook,
             &r.input,
             &refs,
+            &[],
             r.moves.as_deref(),
             r.rule.as_ref(),
             r.hotfix.as_ref(),

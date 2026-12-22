@@ -1,3 +1,4 @@
+// codechi:test zit
 //! parse_json_string: every JSON escape, surrogate pairs, and EndOfInput versus Invalid.
 //! Each input starts with the opening quote; parsing starts at byte 1.
 

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! join_refusal_report: each refusal the caller can act on is exit 3 with its owner and next step; a held op log lock
 //! is busy (exit 4) naming its holder; the rest are failures. The expected lines are join's own refusal texts; the
 //! Protected line wraps oplog's text, pinned by prefix.
@@ -226,7 +227,7 @@ fn a_state_write_error_is_a_failure_naming_it() {
 fn held_lock() -> OplogError {
     OplogError::Lock(LockError::Held {
         path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
-        holder: LockRecord { pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 },
+        holder: LockRecord { start: None, pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 },
         removed_guards: Vec::new(),
     })
 }

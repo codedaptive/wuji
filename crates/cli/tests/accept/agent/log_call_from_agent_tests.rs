@@ -1,3 +1,4 @@
+// codechi:test zit
 use super::LogCall;
 
 fn call(parent: &str) -> LogCall {

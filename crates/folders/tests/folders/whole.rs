@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Whole-tree and empty zone folders, exercised through the folders interface.
 use super::maintenance_support::{caller, ACTOR};
 use crate::support::{run, run_output, setup, write, Fixture};

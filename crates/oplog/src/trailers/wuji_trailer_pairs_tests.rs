@@ -1,3 +1,4 @@
+// codechi:test zit
 //! wuji_trailer_pairs: present trailers in the order Wuji-Change-Id, Wuji-Request, Wuji-Zone,
 //! absent ones skipped; and pick_wuji_trailers reads back what it gives.
 

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! left_out_paths: the changed and untracked paths under a left-out folder, in path order, each once.
 
 use std::path::PathBuf;

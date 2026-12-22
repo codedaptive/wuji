@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decide_restore: each rule (Stale, Write with no file, AlreadyRestored, Write over the undone resolve's own
 //! finished state, StatePresent), stale winning over every existing case, and other paused joins kept.
 

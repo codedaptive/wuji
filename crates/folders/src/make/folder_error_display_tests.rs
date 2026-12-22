@@ -1,3 +1,4 @@
+// codechi:test rit
 //! The text of each FolderError variant.
 
 use std::path::PathBuf;

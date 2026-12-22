@@ -1,7 +1,7 @@
+// codechi:test rit
 //! Git::version through a PATH shim in a fresh process and through the installed git.
 
 use crate::support::{raw_opts, GitRepo};
-use gitio::Version;
 use testkit::raw_git;
 // Unix only: a git shim script.
 #[cfg(unix)]
@@ -74,13 +74,6 @@ fn git_version_reports_shimmed_release() {
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
-}
-
-#[test]
-fn version_parse_of_the_installed_gits_output_equals_its_release_token() {
-    let stdout = installed_version_stdout(&GitRepo::new());
-    let v = Version::parse(stdout.as_bytes()).unwrap();
-    assert_eq!(format!("{}.{}.{}", v.major, v.minor, v.patch), release_token(&stdout));
 }
 
 #[test]

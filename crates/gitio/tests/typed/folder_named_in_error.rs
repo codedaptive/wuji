@@ -1,3 +1,4 @@
+// codechi:test zit
 use crate::fixture::{commit, repo, set_ref, tree};
 use gitio::Git;
 use std::{fs, panic::catch_unwind};
@@ -48,12 +49,10 @@ fn folder_named_in_error() {
                 _ => unreachable!(),
             }.unwrap_err();
             assert_eq!(error.code, Some(128), "{name}: {error:?}");
-            assert!(!error.args.is_empty(), "{name}: {error:?}");
             if name == "list_refs in own repo" {
-                assert_ne!(error.args[0], "-C", "{name}: {error:?}");
+                assert!(error.args.is_empty(), "{name}: {error:?}");
             } else {
-                assert!(error.args.len() > 2, "{name}: {error:?}");
-                assert_eq!(&error.args[..2], &["-C", folder.to_string_lossy().as_ref()], "{name}");
+                assert_eq!(error.args, vec!["-C", folder.to_string_lossy().as_ref()], "{name}");
             }
         });
         if result.is_err() { failed.push(name); }

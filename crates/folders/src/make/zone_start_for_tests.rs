@@ -1,3 +1,4 @@
+// codechi:test rit
 //! zone_start_for: the tip wins, else the start creates the branch, else the zone branch is missing.
 
 use gitio::Oid;

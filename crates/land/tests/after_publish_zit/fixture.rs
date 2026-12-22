@@ -14,8 +14,10 @@ use gitio::{Git, Oid};
 use join::OpenRequest;
 use join::Receipts;
 use land::{
-    after_publish_settling, land_batch_checked_settling, publish_with_push_judged_recorded, squash_with_commit_hooks_settling,
-    AfterPublishError, BatchLandAnswer, LandRefs, PublishAnswer, Squash, SquashAnswer, ZoneMove, ZoneRequests,
+    after_publish_settling, land_batch_checked_settling, publish_with_push_judged_recorded,
+    squash_request_with_commit_hooks, squash_with_commit_hooks_settling,
+    AfterPublishError, BatchLandAnswer, LandRefs, PublishAnswer, Squash, SquashAnswer, SquashRequestAnswer, ZoneMove,
+    ZoneRequests,
 };
 use crate::plain_git::{commit, plain, set_identity, tree};
 use crate::require_evidence_done::require_evidence_done;
@@ -104,6 +106,86 @@ pub fn land_and_publish(fx: &Fixture, made: &Squash) -> Oid {
         PublishAnswer::Published { origin: integration.clone() }
     );
     integration
+}
+
+pub struct ThreePublishedSquashes {
+    pub a1: Oid,
+    pub a2: Oid,
+    pub origin1: Oid,
+    pub origin2: Oid,
+    pub tip: Oid,
+}
+
+pub fn three_published_squashes(fx: &Fixture) -> ThreePublishedSquashes {
+    let a1 = fx.join_onto(PUBLISHED, &fx.base, &PUBLISHED_FILES, "first work");
+    let s1 = made(fx, PUBLISHED);
+    let origin1 = land_and_publish(fx, &s1);
+    assert_eq!(origin1, s1.commit);
+
+    let a2 = fx.join_onto(PUBLISHED, &origin1, &A2_FILES, "second work");
+    let s2 = made(fx, PUBLISHED);
+    let origin2 = land_and_publish(fx, &s2);
+    assert_eq!(origin2, s2.commit);
+    assert_eq!(fx.git.commit_info(&origin2).unwrap().parents, vec![origin1.clone()]);
+
+    let files = [
+        ("a.txt", "one\nTWO\nthree\n"),
+        ("p.txt", "published\n"),
+        ("q.txt", "second\n"),
+        ("r.txt", "third\n"),
+    ];
+    fx.join_onto(PUBLISHED, &origin2, &files, "third work");
+    let s3 = made(fx, PUBLISHED);
+    let origin3 = land_and_publish(fx, &s3);
+    assert_eq!(origin3, s3.commit);
+    assert_eq!(fx.branch("main"), origin3);
+    assert_eq!(fx.git.commit_info(&origin3).unwrap().parents, vec![origin2.clone()]);
+
+    let tip = fx.join_onto(
+        PUBLISHED,
+        &fx.base,
+        &[("a.txt", "one\ntwo\nthree\n"), ("z.txt", "independent\n")],
+        "independent zone work",
+    );
+    ThreePublishedSquashes { a1, a2, origin1, origin2, tip }
+}
+
+pub fn hotfix_on_main(fx: &Fixture) -> Oid {
+    let hotfix = commit(
+        &fx.git,
+        &tree(&fx.git, &[("a.txt", "one\ntwo\nthree\n"), ("hotfix.txt", "fix\n")]),
+        std::slice::from_ref(&fx.base),
+        "hotfix\n",
+    );
+    fx.set_ref("refs/heads/main", &hotfix);
+    hotfix
+}
+
+pub fn request_squash_and_publish(fx: &Fixture) {
+    let tip = commit(
+        &fx.git,
+        &tree(&fx.git, &PUBLISHED_FILES),
+        std::slice::from_ref(&fx.base),
+        "published work\n\nWuji-Request: docs\n",
+    );
+    fx.set_ref("refs/heads/zone/land", &tip);
+    fx.set_ref("refs/heads/request/docs", &tip);
+    let settled = squash_request_with_commit_hooks(
+        &fx.git,
+        &refs(),
+        PUBLISHED,
+        "docs",
+        "refs/heads/request/docs",
+        Some(&fx.base),
+        ACTOR,
+        None,
+        &Receipts(&|_: &Path| false),
+    )
+    .unwrap();
+    let SquashRequestAnswer::Squashed(SquashAnswer::Made(squash)) = settled.answer else {
+        panic!("the request must squash");
+    };
+    land_and_publish(fx, &squash);
 }
 
 /// main and the remote's main are both `origin`.
@@ -216,8 +298,7 @@ pub fn superseded(fx: &Fixture) -> Superseded {
     Superseded { a1, a2, s2_origin, origin }
 }
 
-/// Plain git in the local repository; its stdout.
-fn run(git: &Git, args: &[&str]) -> Vec<u8> {
+pub fn run(git: &Git, args: &[&str]) -> Vec<u8> {
     plain(&git.repo, args, &[])
 }
 

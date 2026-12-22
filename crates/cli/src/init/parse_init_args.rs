@@ -74,6 +74,8 @@ fn finish(mut read: InitRead) -> Result<InitOptions, String> {
         hotfix,
         save_refuse,
         receipts,
+        join_wait_seconds: None,
+        merge: Default::default(),
         moot,
     };
     Ok(InitOptions { config, replace: read.replace })

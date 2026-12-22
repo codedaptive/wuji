@@ -1,3 +1,4 @@
+// codechi:test rit
 //! folder_setup_for: the repository, path, floor, sweep figure and actor every make call of ccwuji folder gets.
 
 use std::collections::BTreeMap;
@@ -27,6 +28,8 @@ fn the_setup_carries_the_config_floor_the_actor_and_an_unmeasured_sweep() {
         save_refuse: None,
         receipts: None,
         moot: None,
+        join_wait_seconds: None,
+        merge: Default::default(),
     };
     let setup = folder_setup_for(&git, PathBuf::from("/w/fix"), &config, "harness");
     assert!(std::ptr::eq(setup.git, &git));

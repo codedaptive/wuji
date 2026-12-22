@@ -1,3 +1,4 @@
+// codechi:test rit
 //! squash_from_parts: all parts present gives the exact Squash, zero requests an empty list; a missing change ID
 //! or squash-of is TrailerMissing naming it; a malformed change ID or squash-of is TrailerMalformed with its text;
 //! a Random change ID error passes through as ChangeId; request lines that miss the subject's count are

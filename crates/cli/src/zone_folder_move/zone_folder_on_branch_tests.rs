@@ -1,3 +1,4 @@
+// codechi:test rit
 //! zone_folder_on_branch: which worktree of a list is a zone's folder.
 
 use std::path::PathBuf;

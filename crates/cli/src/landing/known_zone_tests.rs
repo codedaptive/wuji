@@ -1,3 +1,4 @@
+// codechi:test zit
 //! known_zone: a zone the config names is Ok; any other word is refused, named, with the config's zones in name order.
 
 use std::collections::BTreeMap;
@@ -24,6 +25,8 @@ fn config() -> Config {
         save_refuse: None,
         receipts: None,
         moot: None,
+        join_wait_seconds: None,
+        merge: Default::default(),
     }
 }
 

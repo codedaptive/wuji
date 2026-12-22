@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Display for JoinAnswer: each variant's text names its ids, refs, files and next step.
 
 use crate::JoinAnswer;

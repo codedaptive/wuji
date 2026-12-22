@@ -1,3 +1,4 @@
+// codechi:test rit
 //! commit_paths_error_report: every CommitPathsError variant, and every TreeWithPathsRefusal inside Paths, in the
 //! cli's own words, none of snapshot's or gitio's texts.
 

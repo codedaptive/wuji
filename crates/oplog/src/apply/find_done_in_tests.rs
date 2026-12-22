@@ -1,3 +1,4 @@
+// codechi:test zit
 //! find_done_in: over items wrapping a record, the first item whose record is done with the key; intents,
 //! failures and other keys do not count.
 

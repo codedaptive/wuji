@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::{json, support::{fixture_partners::Partners, raw, write_fixture_rule, Config, ZoneConfig}};
 use std::{collections::BTreeMap, fs};
 
@@ -48,7 +49,7 @@ fn partner_receipts_case(refresh: bool, json_output: bool) {
         assert_eq!(output.status.code(), Some(0), "{output:?}");
         assert!(String::from_utf8(output.stdout).unwrap().lines().any(|line| line == "settled 1 receipt paths to zone"));
     }
-    assert_eq!(fs::read(folder.join("check.receipt")).unwrap(), b"web\n");
+    assert_eq!(fs::read(folder.join("check.receipt")).unwrap(), b"zone\n");
 }
 
 macro_rules! rows {

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! The sweep-refs op's every field, from literals; an empty list gives no moves.
 
 use gitio::Oid;

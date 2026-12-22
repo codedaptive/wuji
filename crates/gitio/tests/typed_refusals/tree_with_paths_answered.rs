@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::fixture::{files, repo};
 use gitio::{TreeWithPathsAnswerError, TreeWithPathsRefusal};
 use std::path::PathBuf;

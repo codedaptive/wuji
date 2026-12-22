@@ -1,3 +1,4 @@
+// codechi:test zit
 //! run_stats: --actor and --key are stats usage before anything is read, and so is a --since period it cannot read.
 //! The context is built by hand, cwd does not exist, and no row reaches the savings record or git.
 

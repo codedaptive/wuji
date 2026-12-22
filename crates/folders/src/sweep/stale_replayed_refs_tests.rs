@@ -1,3 +1,4 @@
+// codechi:test zit
 //! stale_replayed_refs: a replay-record ref whose zone is in the caller's zone list (exact match) is kept; one whose
 //! zone is not is picked, every one when the list is empty; a zone may hold '/'; non-family names are left alone;
 //! input order is kept.

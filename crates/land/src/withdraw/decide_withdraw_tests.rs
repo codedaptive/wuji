@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decide_withdraw: every branch with literal ids: no state, a state naming another commit, the state naming this
 //! commit (Landing), the commit in origin (Published), Published winning when both hold, and a batch of two whose
 //! newest or earlier member is this commit (Landing with that member's change ID) or neither (Ok).

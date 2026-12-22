@@ -1,3 +1,4 @@
+// codechi:test rit
 //! snapshot_report: a snapshot that ran is exit 0 whether or not it wrote a commit; it names the commit and tree,
 //! each file the size cap left out with its size and cap, and the formatter's run when one ran, its result in words
 //! per FormatterResult arm.

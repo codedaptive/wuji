@@ -1,3 +1,4 @@
+// codechi:test zit
 //! uninstall_report: "not-installed" naming the record when there was none, else "uninstalled" with a line per item;
 //! exit 0 both ways, the items as a --json member.
 

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! repeat_decision: Same when only the base or needed paths differ, Different when any other field does.
 
 use gitio::Oid;

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! gaps: the needed paths the work order does not name, in needed_paths order.
 
 use gitio::Oid;

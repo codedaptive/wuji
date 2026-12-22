@@ -1,3 +1,4 @@
+// codechi:test rit
 //! paused_field: one {zone, folder, commit} object per zone found paused or paused by this run, in order; the other
 //! outcomes left out. Unit tests: pure.
 

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! parse_join_args: each `--with` form read as a partner, and each refused word named.
 
 use join::PartnerName;

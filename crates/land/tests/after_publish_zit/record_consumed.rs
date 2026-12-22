@@ -1,3 +1,4 @@
+// codechi:test rit
 //! The replay record consumed by the publish it serves. Zone `land` is squashed at A1 and the squash kept; zone `b` is
 //! squashed, landed and published first, and after_publish_settling(b, others=[land]) replays A1 onto b's origin as A1'
 //! and records `refs/wuji/replayed/land/<A1>` = A1' (fixture replayed). The kept squash, naming A1 in its

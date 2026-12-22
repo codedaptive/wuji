@@ -1,13 +1,10 @@
-//! The config's JSON text back to the config.
-
 use oplog::{parse_json, JsonError, JsonValue};
 
 use super::{
     decode_evidence, decode_formatter, decode_zones, take_members, take_name, take_number, take_strings, Config, ConfigError,
 };
 
-/// The keys of the config, in the order encode_config writes them; the last four may be absent.
-const KEYS: [&str; 13] = [
+const KEYS: [&str; 15] = [
     "origin_branch",
     "integration_branch",
     "remote",
@@ -21,10 +18,11 @@ const KEYS: [&str; 13] = [
     "save_refuse",
     "receipts",
     "moot",
+    "merge",
+    "join_wait_seconds",
 ];
 
 /// The config in `text`, the strict inverse of encode_config: one JSON object with its nine required keys and
-/// the optional evidence (with its optional hotfix list), save_refuse, receipts and moot (each absent: None), each once,
 /// in any order, whitespace allowed around tokens.
 /// Every refusal names the key (or byte) and what is wrong; text that stops before the config is complete says so.
 pub fn decode_config(text: &str) -> Result<Config, ConfigError> {
@@ -37,7 +35,7 @@ fn config(text: &str) -> Result<Config, String> {
         JsonError::Invalid(reason) => reason,
     })?;
     let [origin, integration, remote, zones, root_files, build_dirs, cap, floor, formatter, evidence, save_refuse,
-        receipts, moot] = take_members(value, KEYS, "the config")?;
+        receipts, moot, merge, wait] = take_members(value, KEYS, "the config")?;
     let (evidence, hotfix) = decode_evidence(evidence)?;
     Ok(Config {
         origin_branch: take_name(origin, "origin_branch")?,
@@ -59,6 +57,8 @@ fn config(text: &str) -> Result<Config, String> {
             None => None,
             slot => Some(take_strings(slot, "receipts")?),
         },
+        join_wait_seconds: wait.map(|n| take_number(Some(n), "join_wait_seconds")).transpose()?,
+        merge: super::decode_merge::decode_merge(merge)?,
         moot: match moot {
             None => None,
             Some(JsonValue::Bool(on)) => Some(on),

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! teardown_values: each folder's path and presence, a present one's set-aside path, a gone one's evidence,
 //! numbered from 1 in the order given (SPEC-folders WO-folders-8 "The teardown's order", step 1).
 

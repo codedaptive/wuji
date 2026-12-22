@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Plain joins keep or advance the request boundary, recover a killed rebase, and retry a failed record rewrite.
 use crate::support::*;
 use std::fs;

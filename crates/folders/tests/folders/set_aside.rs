@@ -1,6 +1,7 @@
+// codechi:test zit
 //! Real teardown, deferred deletion and recovery of set-aside folders.
 use super::attempt_support::{worktrees, Attempts};
-use super::maintenance_support::{caller, Removal, ACTOR};
+use super::maintenance_support::{caller, Removal, ACTOR, ORIGIN};
 use super::set_aside_support::{set_aside_files, siblings};
 use crate::support::write;
 use folders::{FolderError, Removed, SetAside};
@@ -8,7 +9,7 @@ use std::{fs, path::PathBuf};
 
 fn remove_set_aside(m: &Removal) -> Result<(Removed, Vec<SetAside>), FolderError> {
     caller(&m.f.git, &m.f.common, || folders::remove_set_aside(
-        &m.f.git, &m.folder, true, &[], None, &|_| false, ACTOR))
+        &m.f.git, &m.folder, true, &[], None, &|_| false, ORIGIN, ACTOR))
 }
 
 #[test]
@@ -16,7 +17,7 @@ fn remove_present_sets_aside_until_finished() {
     let m = Removal::new();
     let start = oplog::read_valued_log(&m.f.common).unwrap().records.len();
     let (removed, aside) = remove_set_aside(&m).unwrap();
-    assert_eq!(removed, Removed::Present);
+    assert_eq!(removed, Removed::Present { kept: None });
     assert_eq!(aside.len(), 1);
     let a = &aside[0];
     assert!(!m.folder.exists());

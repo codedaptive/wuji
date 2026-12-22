@@ -1,3 +1,4 @@
+// codechi:test zit
 //! build_dir_outcome: each check in its order, the clone runs only when every check passes, and a clone that
 //! works is Copied when it copies and Shared when it does not.
 

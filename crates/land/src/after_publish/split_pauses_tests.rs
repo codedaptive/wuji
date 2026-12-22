@@ -1,3 +1,4 @@
+// codechi:test rit
 //! split_pauses: the moves in their order with their settled lists, and each present pause in the same order.
 
 use super::{split_pauses, ZoneMove, ZoneReplayPause};

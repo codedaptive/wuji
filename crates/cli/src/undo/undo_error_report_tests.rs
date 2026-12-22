@@ -1,3 +1,4 @@
+// codechi:test rit
 //! undo_error_report: every OplogError arm in the cli's own words, never oplog's or git's Display. A ref
 //! moved since is refused naming the op, the ref and the op and actor that moved it, or that it moved outside
 //! Wuji; a protected ref is refused; an open op with its refs half moved is refused, its next in words naming the
@@ -120,7 +121,7 @@ fn step_refused() -> OplogError {
 fn held_lock() -> OplogError {
     OplogError::Lock(LockError::Held {
         path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
-        holder: LockRecord { pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 },
+        holder: LockRecord { start: None, pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 },
         removed_guards: Vec::new(),
     })
 }

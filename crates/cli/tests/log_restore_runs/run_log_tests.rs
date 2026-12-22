@@ -1,3 +1,4 @@
+// codechi:test rit
 //! run_log: with one op in the log, plain `ccwuji log` lists it and prints no records, and `ccwuji --json log` puts the log's
 //! own line in "records", byte for byte: for a line with no values and no remote mark, and for a done push
 //! line carrying values and a remote mark, so --json gives the values and the mark exactly as oplog wrote

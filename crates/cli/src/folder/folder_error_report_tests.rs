@@ -1,3 +1,4 @@
+// codechi:test rit
 //! folder_error_report: a refusal carries folder_error_owner's owner; NotAFolder's why, next and owner follow
 //! whether the folder is the sub-verb's own; a failure folder_refusal answers keeps
 //! folder_refusal's next, not failure_report's; a held op log lock is busy naming its holder.
@@ -108,6 +109,7 @@ fn a_held_op_log_lock_is_busy_naming_its_holder() {
     let oplog = OplogError::Lock(LockError::Held {
         path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
         holder: LockRecord {
+            start: None,
             pid: 4242,
             host: "build-7".to_string(),
             key: "join-a1b2".to_string(),

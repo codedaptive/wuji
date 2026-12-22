@@ -1,3 +1,4 @@
+// codechi:test zit
 //! ref_format_verdict: a well-formed name passes; a malformed one is BadMove naming it, with the fix.
 
 use super::ref_format_verdict;

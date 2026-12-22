@@ -1,3 +1,4 @@
+// codechi:test rit
 //! find_pending_move: a done join-rebase that is the request ref's last mover, with the branch at its new tip, is a
 //! pending folder move carrying the folder_tree that op recorded, if any (cause Rebase); a done undo of a join-rebase
 //! op, last mover with the branch at its new tip, is one too, from the rebased tip back (cause Undo, no tree).
@@ -272,8 +273,6 @@ fn absorb_and_its_undo_are_pending_index_moves() {
 const ZONE: &str = "refs/heads/zone/core";
 const ZONE_FROM: &str = "6666666666666666666666666666666666666666";
 
-/// join_on_base_with_settling's joined partner request (zone_joined): one op moving the zone from ZONE_FROM to NEW,
-/// then the request from OLD to NEW, carrying a folder_tree value that is never read.
 fn joined() -> ValuedRecord {
     let mut valued = with_values(
         record("op-joined", "join-zone-request", OpPhase::Done, REQUEST, Some(OLD), NEW),

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Recording evidence and reading it back, for real: a record written and read back (its fields, its ref, its
 //! parentless commit, its tree and message, checked with plain git), a repeat with the same detail and bytes answered
 //! AlreadyRecorded with nothing written, a repeat with another detail or other bytes answered Differs with nothing

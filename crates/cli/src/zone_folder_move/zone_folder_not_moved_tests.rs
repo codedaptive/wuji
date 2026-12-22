@@ -1,3 +1,4 @@
+// codechi:test zit
 //! zone_folder_not_moved: the not-moved line and next for each zone folder outcome; the next carries the folder as a
 //! fill-in word, the line prints it raw and is compared raw. Each next is compared as a POSIX shell prints it
 //! (fill_next_words with shell_word_for for POSIX), so the rows hold on every platform.

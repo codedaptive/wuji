@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Joins finish_stopped_move through CLI land/back-out/publish with real Land ops, Folder moves and Git indexes.
 //! A blocked finish stops BEFORE the verb's own call; clearing preserves the index, not HEAD.
 //! A repeat of land refuses a folder holding a staged edit to a path the move changes or an unmerged index, as

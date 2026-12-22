@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::fixture::{refs, Fixture, ACTOR, ID_A};
 use crate::plain_git::plain;
 use crate::require_none::REQUIRE_NONE;

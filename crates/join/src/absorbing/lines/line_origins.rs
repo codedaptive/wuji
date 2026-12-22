@@ -1,6 +1,6 @@
 //! line_origins: which version last made each line of a file. Covered by line_origins_tests.
 
-use super::{line_diff, split_lines, LineHunk};
+use wuji_types::{line_diff, split_lines, LineHunk};
 
 /// The origin of each line of the last of `versions` (of `base` when there are none). `base`'s lines have `None`;
 /// each version, diffed against the one before it (`base` for the first), gives the lines it inserts its own `C`

@@ -1,3 +1,4 @@
+// codechi:test zut
 use super::decide_uninstall::decide_uninstall;
 use super::HookState::{Foreign, Missing, Wuji};
 

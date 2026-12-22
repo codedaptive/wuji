@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::JoinError;
 use gitio::GitError;
 

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! order_every_folder: attempts, then requests, then zones, each kind kept in the order it came in.
 
 use gitio::Oid;

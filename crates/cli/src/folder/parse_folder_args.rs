@@ -1,5 +1,3 @@
-//! The words of `ccwuji folder` after its globals, read into the sub-verb they ask for.
-
 use std::path::PathBuf;
 
 use super::{
@@ -7,25 +5,26 @@ use super::{
 };
 use crate::args::{folder_sub_verb, FolderSub};
 
-/// The first word is the sub-verb (folder_sub_verb, whose Err is returned as it is). zone's words are read by
-/// parse_zone_args, request's by parse_request_args, refresh's by parse_refresh_args and widen's by
-/// parse_widen_args; remove takes its <path> and `--drop` at most once, before or after it (twice is refused naming
-/// it); remove's other words and release, narrow, attempts, keep and drop each take exactly their positional words
-/// (folder_positional). n and k are whole numbers from 1 to u32::MAX written without sign or leading zero. The Err is
-/// the reason and names the word refused.
 pub fn parse_folder_args(rest: &[String]) -> Result<FolderCommand, String> {
     let sub = folder_sub_verb(rest)?;
     let words = &rest[1..];
     match sub {
-        FolderSub::Zone => parse_zone_args(words),
+        FolderSub::Zone | FolderSub::Restart => parse_zone_args(words, sub == FolderSub::Restart),
         FolderSub::Request => parse_request_args(words),
         FolderSub::Remove => {
-            let (drops, words): (Vec<String>, Vec<String>) = words.iter().cloned().partition(|word| word == "--drop");
+            let (forces, words): (Vec<String>, Vec<String>) = words.iter().cloned().partition(|word| word == "--force");
+            if forces.len() > 1 {
+                return Err("--force is given twice".to_string());
+            }
+            let (drops, words): (Vec<String>, Vec<String>) = words.into_iter().partition(|word| word == "--drop");
             if drops.len() > 1 {
                 return Err("--drop is given twice".to_string());
             }
+            if !forces.is_empty() && !drops.is_empty() {
+                return Err("--force and --drop cannot be given together".to_string());
+            }
             let [path] = folder_positional("remove", ["<path>"], &words)?;
-            Ok(FolderCommand::Remove { path: PathBuf::from(path), drop: !drops.is_empty() })
+            Ok(FolderCommand::Remove { path: PathBuf::from(path), drop: !drops.is_empty(), force: !forces.is_empty() })
         }
         FolderSub::Refresh => parse_refresh_args(words),
         FolderSub::Release => {

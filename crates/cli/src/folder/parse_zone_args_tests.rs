@@ -1,3 +1,4 @@
+// codechi:test zit
 //! parse_zone_args: zone's two positional words and its --start flag into a FolderCommand::Zone, and each word it
 //! refuses.
 
@@ -11,6 +12,22 @@ fn parse(words: &[&str]) -> Result<FolderCommand, String> {
 
 fn zone(start: Option<&str>) -> FolderCommand {
     FolderCommand::Zone { zone: "core".to_string(), path: PathBuf::from("/w/core"), start: start.map(str::to_string) }
+}
+
+#[test]
+fn restart_requires_one_zone_and_one_start() {
+    let expected = Ok(FolderCommand::Restart { zone: "core".into(), start: "main".into() });
+    assert_eq!(parse(&["restart", "core", "--start", "main"]), expected);
+    assert_eq!(parse(&["restart", "--start=main", "core"]), expected);
+    for words in [
+        &["restart", "core"][..],
+        &["restart", "--start=main"],
+        &["restart", "core", "extra", "--start=main"],
+        &["restart", "core", "--start=main", "--start=main"],
+        &["restart", "core", "--start="],
+    ] {
+        assert!(parse(words).is_err(), "{words:?}");
+    }
 }
 
 #[test]

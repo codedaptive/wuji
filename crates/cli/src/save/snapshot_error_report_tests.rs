@@ -1,3 +1,4 @@
+// codechi:test rit
 //! snapshot_error_report: every SnapshotError arm under the verb "snapshot", in the cli's own words. An unborn or
 //! detached HEAD and a path that is not UTF-8 are refusals (exit 3) with a next in words; a moved snapshot ref is busy
 //! (exit 4), as is a held op log lock, naming its holder; a repeated op is already done (exit 0); every other arm is
@@ -274,6 +275,7 @@ fn a_held_op_log_lock_is_busy_naming_its_holder() {
     let oplog = OplogError::Lock(LockError::Held {
         path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
         holder: LockRecord {
+            start: None,
             pid: 4242,
             host: "build-7".to_string(),
             key: "join-a1b2".to_string(),

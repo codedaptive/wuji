@@ -1,3 +1,4 @@
+// codechi:test zut
 //! item_alternatives: a plain name, three alternatives, a name and an empty one, empty ones around two names, a
 //! lone `|`, `||` and an empty item, each row reported on its own.
 

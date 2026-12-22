@@ -1,7 +1,4 @@
-//! read_guard_evidence in a throwaway repository: a base commit and a child, made with plain git, and an `approval`
-//! record on the child made with record_evidence. Each row is one hook run; the expected answers come from
-//! read_guard_evidence's contract.
-
+// codechi:test rit
 use crate::fixture::refs;
 use crate::plain_git::{commit, set_identity, tree};
 use gitio::{Git, Oid};
@@ -42,7 +39,7 @@ fn guard_accepts_read_alternative_evidence() {
     let mut failures = Vec::new();
     for (item, missing) in rows {
         let rule = EvidenceRule { land: vec![], publish: vec![item.into()] };
-        let got = guard_decide_with_evidence(&hook, &input, &refs(), Some(&moves), Some(&rule), &evidence);
+        let got = guard_decide_with_evidence(&hook, &input, &refs(), &[], Some(&moves), Some(&rule), &evidence);
         let ok = match (&got, missing) {
             (GuardVerdict::Allow, None) => true,
             (GuardVerdict::Refuse { why, .. }, Some(want)) => why.contains(want),

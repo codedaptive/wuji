@@ -1,3 +1,4 @@
+// codechi:test rit
 //! save_report: a written save names its commit and change ID, an unchanged one HEAD; refused files are listed
 //! with the cap; a formatter that did not end Formatted adds how it ended; every report is exit 0, next join in a
 //! request folder; in an attempt folder the commit is on the try branch and next is the one given. A

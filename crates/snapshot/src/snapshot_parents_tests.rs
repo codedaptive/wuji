@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::snapshot_parents::snapshot_parents;
 use gitio::Oid;
 

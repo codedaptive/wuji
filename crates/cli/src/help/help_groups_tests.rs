@@ -1,3 +1,4 @@
+// codechi:test zit
 //! HELP_GROUPS: four groups in the spec's order and headings, every verb of the table, help operator and --version
 //! once each, and rows in the spec's words.
 //! Unit test: the groups and the verb table are pure data.
@@ -59,6 +60,7 @@ fn each_group_lists_its_verbs_in_the_spec_order() {
                 "publish-hotfix",
                 "evidence",
                 "after-publish",
+                "promote",
                 "guard",
                 "guard-hook",
                 "bisect",
@@ -88,7 +90,7 @@ fn folder_has_its_subcommands_as_term() {
         entry("folder"),
         &HelpEntry {
             name: "folder",
-            term: "folder zone|request|remove|attempts|keep|drop|refresh|release|widen|narrow",
+            term: "folder zone|restart|request|remove|attempts|keep|drop|refresh|release|widen|narrow",
             line: "make, refresh and remove zone, request and attempt folders; release a request from its partners; widen a folder for one run, then narrow it",
         }
     );

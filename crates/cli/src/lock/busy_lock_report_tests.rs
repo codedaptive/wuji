@@ -1,3 +1,4 @@
+// codechi:test rit
 //! busy_lock_report: a held, taken-over or contended op log lock is busy and its line ends with the scope given; a
 //! bad zone name keeps "; nothing ran" and is refused, which proves every other lock error is lock_report's own.
 
@@ -11,7 +12,7 @@ use crate::report::{ExitCode, OutValue, Report};
 const SCOPE: &str = "an earlier step may already have run";
 
 fn holder() -> LockRecord {
-    LockRecord { pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 }
+    LockRecord { start: None, pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 }
 }
 
 fn holder_fields() -> Vec<(String, OutValue)> {

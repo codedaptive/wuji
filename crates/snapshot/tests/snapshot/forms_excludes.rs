@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::support::{blob, tree_names, write, Fixture};
 use gitio::Oid;
 use snapshot::{folder_saved_state, snapshot_folder, RefusedFile};

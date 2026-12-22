@@ -1,6 +1,7 @@
 //! Git::maintenance: pack the repository's loose objects. It asks ccvcslib's question 70 (`pack_store`) in the
 //! repository.
 
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::{Git, GitError};
 use ccvcslib::{GitVcs, Vcs};
 
@@ -9,6 +10,6 @@ impl Git {
     /// maintenance holds the repository's maintenance lock: git then skips the run silently, so Ok does not prove
     /// objects were packed. Not a repository is git's error.
     pub fn maintenance(&self) -> Result<(), GitError> {
-        Ok(GitVcs::default().pack_store(&self.repo)?)
+        GitVcs::default().pack_store(&self.repo).map_err(git_error_from_vcs_error)
     }
 }

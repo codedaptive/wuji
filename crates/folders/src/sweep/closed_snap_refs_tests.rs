@@ -1,3 +1,4 @@
+// codechi:test rit
 //! closed_snap_refs: a closed request's snapshot and attempt snapshot refs are picked; a request branch or an
 //! attempt branch keeps them open, by exact name; a non-canonical branch under the try prefix does not; odd-shaped
 //! snapshot refs and other refs are ignored; input order is kept.

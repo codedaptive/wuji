@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Failure texts: Git says git trailers failed and carries git's text; ChangeId is the refusal as it is.
 
 use gitio::GitError;

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! decide_hook_writes: each mix of Missing, Wuji and Foreign, with literal paths and the hook names the contract
 //! gives (reference-transaction first, pre-push second, then a chain hook such as pre-commit).
 

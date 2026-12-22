@@ -1,3 +1,4 @@
+// codechi:test rit
 //! keep_set_aside in a throwaway repository: the cases src/attempts/keep_with.rs's header names, orphan attempt
 //! folders refused and then kept past after remake_orphans, and AttemptRefsLeft from a ref moved between
 //! keep_set_aside's read and its op; those raced keeps run in a test child (keep_shimmed_child) with instrument's git

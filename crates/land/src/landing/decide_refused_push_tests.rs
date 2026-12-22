@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decide_refused_push: every branch with literal ids: a lease at expected (remote at new, at expected, elsewhere and
 //! absent), an absent lease, and a lease at a found tip.
 

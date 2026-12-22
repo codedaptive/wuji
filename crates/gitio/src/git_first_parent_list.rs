@@ -1,6 +1,7 @@
 //! Git::first_parent_list: a tip's first-parent line back to a base, oldest first. It asks ccvcslib's question 41
 //! (`first_parent_line`) in the repository and converts each revision to an Oid. No gitio test calls it.
 
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::oid_from_revision::oid_from_revision;
 use crate::{Git, GitError, Oid};
 use ccvcslib::{GitVcs, Revision, Vcs};
@@ -12,7 +13,8 @@ impl Git {
     /// commit is git's own error (exit 128).
     pub fn first_parent_list(&self, base: &Oid, tip: &Oid) -> Result<Vec<Oid>, GitError> {
         GitVcs::default()
-            .first_parent_line(&self.repo, &Revision(base.as_str().to_string()), &Revision(tip.as_str().to_string()))?
+            .first_parent_line(&self.repo, &Revision(base.as_str().to_string()), &Revision(tip.as_str().to_string()))
+            .map_err(git_error_from_vcs_error)?
             .into_iter()
             .map(oid_from_revision)
             .collect()

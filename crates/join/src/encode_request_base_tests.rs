@@ -1,3 +1,4 @@
+// codechi:test rit
 //! encode_request_base: a base with no partners, a base with two partners, one of whose zone names needs JSON
 //! escapes, and a base with a request partner beside a zone partner, each against its text written out by hand.
 

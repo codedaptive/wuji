@@ -1,26 +1,3 @@
-//! run_restore: `ccwuji restore <op id> <ref>...`, the harness verb that sets refs back to their values as of an op
-//! and moves the folders standing on them.
-//! It takes a real lock, runs git, the op log, snapshot and folders; restore_lock_tests,
-//! restore_key_tests, restore_refusal_tests, restore_error_report_tests, restore_report_tests and
-//! restore_move_refusal_report_tests cover its decisions, run_restore_tests its usage refusals before any lock or
-//! git, and the integration test crates/cli/tests/log_restore_runs/run_restore_tests.rs a ref name git refuses (BadMove, exit 3).
-//! The integration tests are to cover, with the ccwuji binary as a child process in a throwaway repository
-//! (tests running real git set GIT_CONFIG_GLOBAL=/dev/null and GIT_CONFIG_NOSYSTEM=1):
-//! - a request folder on req/<z>/<r> is moved to the restored tip;
-//! - a zone folder on zone/<z> is brought to the restored value, or, with local changes in the way, left as it
-//!   was with the not-moved line, owner and next (zone_folder_follows_restore_clean, _obstructed);
-//! - a repeat after the zone ref moved on since leaves the zone folder and names it among the folders left
-//!   (repeat_restore_after_zone_ref_moves_on_leaves_zone_folder);
-//! - a restore that would delete a folder's ref refuses exit 3;
-//! - mixed refs and an unknown ref are exit 2 before any lock;
-//! - a held lock is exit 4;
-//! - a restore naming refs/heads/zone/<z> while zone <z> is paused in its zone folder is exit 3, nothing restored,
-//!   next `cd <folder>, then ccwuji resolve --actor <name>`.
-//!   The integration test crates/cli/tests/log_restore_runs/run_restore_repeat_tests.rs covers an unsaved request folder refusing exit 3
-//!   with nothing moved, a kill between oplog::restore and the folder move finished by a plain repeat (Repeated, then
-//!   the move), such a repeat with work added after the kill refusing exit 3 with nothing moved, and a
-//!   repeat after a later restore leaving the folder and its ref.
-
 use std::path::Path;
 
 use gitio::Git;
@@ -33,7 +10,7 @@ use super::{
 use crate::args::{usage_report, UsageError};
 use crate::config::{snapshot_settings_for, Config, SnapshotSettings};
 use crate::context::{repository_error, repository_report};
-use crate::lock::locked_act;
+use crate::lock::locked_act_waiting;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
 use crate::zone_pause::refuse_if_paused;
@@ -52,9 +29,6 @@ struct Restore<'a> {
     settings: SnapshotSettings,
 }
 
-/// Before any lock or git: the op id and at least one ref (else restore's usage, exit 2), and the one lock the refs
-/// choose (restore_lock; a mix or an unknown ref is restore's usage). Then the common dir from `cwd` (no repository:
-/// repository_report) and the key (restore_key). Under that lock after recover (locked_act), act runs.
 pub fn run_restore(context: &ShellContext, cwd: &Path) -> Report {
     let args = &context.args;
     let usage = |reason: String| usage_report(&UsageError { verb: Some(VERB.to_string()), reason, json: args.json });
@@ -76,7 +50,7 @@ pub fn run_restore(context: &ShellContext, cwd: &Path) -> Report {
     let key = restore_key(args.key.as_deref(), &common, op_id, refs);
     let settings = snapshot_settings_for(config);
     let run = Restore { context, config, git, common: &common, key, op_id, refs, settings };
-    locked_act(&run.git, run.common, &lock, &run.key, &KillPidProbe, VERB, || act(&run)).unwrap_or_else(|report| report)
+    locked_act_waiting(&run.git, run.common, &lock, &run.key, context.join_wait(), &KillPidProbe, VERB, || act(&run)).unwrap_or_else(|report| report)
 }
 
 /// 0. a refs/heads/zone/<z> of a zone paused in its zone folder refused, nothing restored (refuse_if_paused, under

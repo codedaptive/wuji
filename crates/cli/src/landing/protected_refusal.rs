@@ -5,7 +5,7 @@
 use gitio::Oid;
 
 use super::landing_refusal;
-use crate::report::{is_zero_oid, next_word, Report};
+use crate::report::{next_word, Report};
 
 /// A protected ref's move that is neither a fast-forward nor a creation: an all-zero `new` is a delete, a None
 /// `current` an absent ref. Refused (exit 3), owner "whoever publishes this repository", the line naming the ref, its
@@ -13,7 +13,7 @@ use crate::report::{is_zero_oid, next_word, Report};
 /// moved the ref in the log, then repeats, the ref a fill-in word in its command (report::next_word: one shell word in
 /// plain, raw in --json) and raw in its prose.
 pub(crate) fn protected_refusal(verb: &str, refname: &str, current: Option<&Oid>, new: &Oid, by: &str) -> Report {
-    let line = if is_zero_oid(new) {
+    let line = if new.is_zero() {
         format!("{refname} is protected by {by}: deleting it is refused")
     } else {
         let current = current.map_or_else(|| "nothing".to_string(), Oid::to_string);

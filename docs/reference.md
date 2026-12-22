@@ -2,7 +2,7 @@
 
 Every verb, the features behind them, and how Wuji sits beside git, pull requests and CI. The [README](../README.md)
 has what Wuji is, the first run, what it needs and touches, its limits and how to remove it. This page describes
-Wuji 1.0.1. `ccwuji help` lists every verb; when this page and the program disagree, the program is right.
+This tree reports Wuji 1.0.1. See [Unreleased](../CHANGELOG.md#unreleased) for changes since the tag. `ccwuji help` lists every verb; when this page and the program disagree, the program is right.
 
 ## Features in depth
 
@@ -154,7 +154,7 @@ folder. The other verbs record keys of their own, and use yours only to name who
 
 ### The guard
 
-After `ccwuji guard install`, only Wuji moves the integration and main branches. A direct move is refused by git
+After `ccwuji guard install`, only Wuji moves the integration and configured origin branches (`main` here). A direct move is refused by git
 itself, with the reason and the way forward:
 
 ```console
@@ -165,7 +165,15 @@ next: bring your work in with `ccwuji join`, or ask for a landing
 fatal: in 'prepared' phase, update aborted by the reference-transaction hook
 ```
 
-The guard is two git hooks. It stops accidents, not someone who sets out to work around it, and it never
+To guard extra branches, run `ccwuji guard install --protect candidate --protect stable --actor you`.
+Give the full list each time you change it. Omit both protection flags to keep the list. Use `--protect-none`
+alone to clear it. Mixing the flags or listing origin or integration is usage (exit 2).
+`ccwuji guard status --actor you` shows the list (`protected` in JSON).
+
+Check the commit yourself. `ccwuji promote candidate <commit> --actor you` moves the listed branch forward
+and pushes it, creating it if needed. It does not check the origin branch's evidence rule.
+
+The guard is two git hooks. Git runs `ccwuji guard-hook`, not the operator. It stops accidents, not someone who sets out to work around it, and it never
 overwrites a hook it did not write. [`SECURITY.md`](../SECURITY.md) says what it protects and what it does not.
 
 ### Tokens saved
@@ -194,7 +202,7 @@ and recovery. When this page and the program disagree, the program is right.
 
 ### The seven verbs an agent uses
 
-Run inside a request folder Wuji made. They take no folder, zone or request argument, except `join --with <zone>`: the folder you are in says
+Run inside a request folder Wuji made. They take no folder, zone or request argument, except `join --with` to name a partner zone or request: the folder you are in says
 who you are. Each prints where things stand, with the next step as its last line, and each is safe to repeat.
 
 | Verb | What it does |
@@ -209,12 +217,13 @@ who you are. Each prints where things stand, with the next step as its last line
 
 ### Setting up a repository
 
-For the harness or person that runs the team. Every one takes `--actor <name>`.
+For the harness or person that runs the team. Add `--actor <name>` except on `install` and `uninstall`.
 
 | Verb | What it does |
 |---|---|
-| `ccwuji init --origin <branch> --integration <branch> --remote <name> [--zone <zone>=[<path>[,<path>...]]]...` | Writes the config and nothing else: it makes no branch and contacts no remote. `--zone <zone>=` with nothing after `=` gives the zone no paths (its folder holds the top-level files only); `.` is the whole tree (`--zone app=.`). `--root-file`, `--build-dir`, `--floor-bytes` and `--replace` set the rest. `--cap-bytes <n>` sets the largest new file a save takes (5,242,880 bytes unless set); a larger one is named and left unsaved. Repeatable `--formatter <word>` gives the formatter's command one word at a time, and needs `--formatter-timeout <seconds>`. Repeatable `--save-refuse <pattern>` replaces the list of files a save refuses, and `--save-refuse-none` empties it. The evidence rule comes from repeatable `--require-land <item>`, `--require-publish <item>` and `--require-hotfix <item>`, or `--require-none`; an item is one name or names joined by `|`, and holds when any one of them is recorded. Repeatable `--receipts <pattern>` names the receipt files a tool rewrites after every run (`--receipts 'validation/jin/**'` for ccjin's); a conflict on one settles to the side the work moves onto. `--receipts-none` empties the list |
-| `ccwuji guard install [--chain <hooks folder>]`, `ccwuji guard status` | Adds the guard's two git hooks; says whether the guard is in place. With `--chain`, the guard runs the repository's own hooks from that folder after it allows a move, so a repository with hooks of its own keeps them. A hooks folder shared through the system or global git config is refused (exit 3, `shared-hooks-folder`, nothing written), and `guard status` and `init` say so |
+| `ccwuji init --origin <branch> --integration <branch> --remote <name> [--zone <zone>=[<path>[,<path>...]]]...` | Writes the config and nothing else: it makes no branch and contacts no remote. `--zone <zone>=` with nothing after `=` gives the zone no paths (its folder holds the top-level files only); `.` is the whole tree (`--zone app=.`). `--root-file`, `--build-dir`, `--floor-bytes` and `--replace` set the rest. `--cap-bytes <n>` sets the largest new file a save takes (5,242,880 bytes unless set); a larger one is named and left unsaved. Repeatable `--formatter <word>` gives the formatter's command one word at a time, and needs `--formatter-timeout <seconds>`. Repeatable `--save-refuse <pattern>` replaces the list of files a save refuses, and `--save-refuse-none` empties it. The evidence rule comes from repeatable `--require-land <item>`, `--require-publish <item>` and `--require-hotfix <item>`, or `--require-none`; an item is one name or names joined by `\|`, and holds when any one of them is recorded. Repeatable `--receipts <pattern>` names the receipt files a tool rewrites after every run (`--receipts 'validation/jin/**'` for ccjin's); a conflict on one settles to the side the work moves onto. `--receipts-none` empties the list. `--moot` turns on MOOT reporting; `--moot-off` turns it off |
+| `ccwuji uninit` | Removes the guard, Wuji folders, branches, refs and state. Refuses if work would be lost. Leaves the remote and program alone |
+| `ccwuji guard install [--chain <hooks folder>] [--protect <branch>]... [--protect-none]`, `ccwuji guard status` | Adds the guard's two git hooks; says whether the guard is in place. With `--chain`, the guard runs the repository's own hooks from that folder after it allows a move, so a repository with hooks of its own keeps them. A hooks folder shared through the system or global git config is refused (exit 3, `shared-hooks-folder`, nothing written), and `guard status` and `init` say so |
 | `ccwuji install [--no-place] [--target <harness>[,<harness>...]] [--mode skill] [--location global\|local] [-y]` | Copies the program to `~/.local/bin` without root, then adds Wuji's skill file to the harnesses you pick. `--no-place` does the skill step alone. A `--target` harness whose folder is not in your home is refused (exit 3) and nothing is written |
 | `ccwuji uninstall` | Removes exactly what `ccwuji install` placed, and nothing else |
 | `ccwuji folder zone <zone> <path> [--start <commit>]` | Makes or refills a zone's folder |
@@ -227,6 +236,7 @@ For the harness or person that runs the team. Every one takes `--actor <name>`.
 
 ### Landing
 
+Add `--actor <name>` except on `join --with`, which uses the request folder's actor.
 One landing at a time. The origin branch (the main branch, in the examples above) only ever moves forward, and a
 reviewed squash commit is never rewritten.
 
@@ -234,7 +244,7 @@ reviewed squash commit is never rewritten.
 |---|---|
 | `ccwuji squash <zone> [--message <text>]` | The zone's joined work as one commit on the current origin |
 | `ccwuji squash <zone> --fix <request> [--message <text>]` | Makes the squash that is out again with one request's fix folded in; the request has joined the zone |
-| `ccwuji squash <zone> --without <request>... [--message <text>]` | The zone's joined work less the named requests, which are held back above the squash's source |
+| `ccwuji squash <zone> --without <request> [--without <request>]... [--message <text>]` | The zone's joined work less the named requests, which are held back above the squash's source |
 | `ccwuji squash <zone> --only <request> [--message <text>]` | One request's work alone as one commit on the current origin, under `refs/wuji/request-squash/<zone>/<request>`; the zone and its squash stay as they were. It lands and publishes as any squash. A request that needs zone work origin does not hold yet is a conflict (exit 1), nothing moved |
 | `ccwuji withdraw <zone> [--only <request>]` | Takes back a zone's squash, or with `--only` one request's, before it lands |
 | `ccwuji would-merge <commit or change ID> [--with <commit or change ID>]...` | Whether a squash would merge onto integration, without merging. With `--with`, each further squash merges onto the result of the one before, as successive landings would |
@@ -246,11 +256,15 @@ reviewed squash commit is never rewritten.
 | `ccwuji back-out` | Puts integration back on origin after a failed test |
 | `ccwuji publish [--no-push] [--catch-up]` | Pushes integration to the remote's origin, then moves the local origin. With `--no-push` it moves the local origin only. A remote behind the local origin or diverged from it is refused with nothing moved; `--catch-up` pushes a remote that is behind. It names each change that landed on a resolution |
 | `ccwuji after-publish <zone> [--move <zone>]...` | Brings the published zone, and each zone named with `--move`, onto the new origin |
-| `ccwuji join --with <zone>\|<zone>/<request>...` | Run by the harness in a request folder: joins the request with the partners it names, for a landing set |
-| `ccwuji publish-hotfix <commit> [--no-push] [--catch-up]` | Publishes one fix whose only parent is origin's tip, proven by the rule's `hotfix` list, outside the landing; a landing in flight stays |
-| `ccwuji after-publish --move <zone>...` | After a hotfix: brings each named zone onto the new origin |
+| `ccwuji join [--with <zone>\|<zone>/<request>]...` | Run by the harness in a request folder: joins the request with the partners it names, for a landing set |
+| `ccwuji publish-hotfix <commit> [--no-push] [--catch-up]` | Publishes one fix whose only parent is origin's tip, proven by the rule's `hotfix` list, outside the landing; a landing in flight stays. `--catch-up` includes unpushed local origin commits when the remote is behind. `--no-push` moves only the local origin |
+| `ccwuji promote <branch> <commit>` | Creates or fast-forwards an extra protected branch and pushes it. See [The guard](#the-guard) |
+| `ccwuji after-publish --move <zone> [--move <zone>]...` | After a hotfix: brings each named zone onto the new origin |
 
 ### Upkeep
+
+Add `--actor <name>` except on `stats` and `log`. On `log` it is an optional filter.
+For `bisect`, put it before the `--` that introduces your command.
 
 | Verb | What it does |
 |---|---|
@@ -276,9 +290,9 @@ then the verb's own fields.
 |---|---|
 | 0 | Done, or already done (a repeat of a finished command) |
 | 1 | Conflict: the files are listed |
-| 2 | Usage or configuration: the command line could not be read, the command ran outside a git repository, or the config it needs is missing or cannot be read |
+| 2 | Usage or configuration: the command line could not be read, the command ran outside a git repository, or the config or `guard.json` it needs is missing or cannot be read |
 | 3 | Refused: the text says why and what to do; most name who owns the thing in the way |
-| 4 | Busy: a lock is held, a branch or snapshot ref moved while `ccwuji save` or `ccwuji snapshot` ran, or a landing is in flight; repeat later, or finish the landing first |
+| 4 | Busy: a lock is held or a ref moved mid-run. Repeat later or take the step the report names first |
 | 5 | Failure: git or the disk failed. The report says what happened, and `next:` says what to do |
 
 ## git and ccwuji side by side

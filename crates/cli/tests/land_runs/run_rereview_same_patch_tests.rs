@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Rereview reports same-patch squashes and leaves the review decision to the caller.
 //! Drives the ccwuji binary against throwaway repositories.
 

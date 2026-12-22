@@ -1,3 +1,4 @@
+// codechi:test rit
 //! done_record: the last Done record of an op id in log order; Intent and Failed records and other ids are skipped.
 
 use oplog::{OpPhase, OpRecord, ValuedRecord};

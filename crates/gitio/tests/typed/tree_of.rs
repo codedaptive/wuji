@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::fixture::{commit, repo, tree};
 use crate::support::raw_opts;
 use gitio::{Git, Oid};

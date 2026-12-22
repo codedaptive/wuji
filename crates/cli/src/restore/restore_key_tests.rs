@@ -1,3 +1,4 @@
+// codechi:test zut
 //! restore_key: --key wins; else a stable "restore-<16 hex>" key over the verb, the common dir, the op id and the refs.
 //! The expected keys are FNV-1a 64 over those fields, each ended by a NUL, worked outside the code.
 

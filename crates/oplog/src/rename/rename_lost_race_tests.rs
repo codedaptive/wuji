@@ -1,3 +1,4 @@
+// codechi:test zut
 //! rename_lost_race: only old gone and new there is a lost race; every other layout is a real failure.
 
 use super::rename_lost_race;

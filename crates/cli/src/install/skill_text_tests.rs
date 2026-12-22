@@ -1,3 +1,4 @@
+// codechi:test zut
 //! The whole installed skill text, as 07-install-skill.md gives it: one command name, `ccwuji`.
 
 use super::skill_text;

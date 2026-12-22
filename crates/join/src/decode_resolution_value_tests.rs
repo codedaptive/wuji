@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decode_resolution_value: a round trip through encode_resolution_value over sha1 and sha256 ids with and without a
 //! before, hand-written values read, each refusal starting with the value name, and another value's name answering
 //! None.

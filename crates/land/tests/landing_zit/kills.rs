@@ -1,3 +1,4 @@
+// codechi:test rit
 //! A merge landing killed by SIGKILL before or after its update-ref, or a batch's second member killed before its
 //! update-ref (testkit's PATH kill shim, first on the worker's PATH and held by the kill gate rather than timing), then
 //! oplog::recover, then the same land_batch_checked_settling with the empty rule again, or back_out of the batch.

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! source(): the wrapped error for a wrapping variant; none for a hook's refusal.
 
 use super::SquashPartError;

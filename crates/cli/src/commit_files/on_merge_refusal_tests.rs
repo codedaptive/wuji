@@ -1,3 +1,4 @@
+// codechi:test rit
 //! on_merge_refusal: no merge is let through; a merge is refused exit 3 naming the merge and its partner zones, with
 //! the plain refresh as the next step. Each next is compared as a POSIX shell prints it (fill_next_words with
 //! shell_word_for for POSIX); the line shows the folder raw.

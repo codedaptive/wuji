@@ -1,3 +1,4 @@
+// codechi:test rit
 //! on_first_parent_line: on the line when base is tip or the oldest commit's first parent; off it otherwise.
 
 use gitio::Oid;

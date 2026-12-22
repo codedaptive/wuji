@@ -1,3 +1,4 @@
+// codechi:test rit
 //! oplog_report: the op log's own lock held is busy naming the holder, never the op log's text; any other op log
 //! refusal is a failure with the op log's text.
 //! Unit tests: the errors are built as data; lock::lock_report, report::failure_report and oplog's Display are pure.
@@ -13,7 +14,7 @@ use crate::report::{ExitCode, OutValue, Report};
 fn an_op_log_refusal_is_reported_by_its_kind() {
     let held = OplogError::Lock(LockError::Held {
         path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
-        holder: LockRecord { pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 },
+        holder: LockRecord { start: None, pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 },
         removed_guards: Vec::new(),
     });
     let not_open = OplogError::NotOpen { op_id: "op-7".to_string() };

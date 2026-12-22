@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Joins undo and restore (planning from the real op log and real ref reads) with their refusal of a planned create,
 //! move or delete of an evidence record under refs/wuji/evidence/: an undo of an op that created one (whatever its
 //! kind) or deleted one, and a restore that would delete or recreate one, are refused as EvidenceRecord naming the

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! with_repeat_next: a next ending with the plain repeat ends with the resolution's repeat instead; any other next,
 //! the plain repeat mid-string included, stays as it was.
 

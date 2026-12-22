@@ -1,3 +1,4 @@
+// codechi:test rit
 //! push_refusal: no outcomes, only Pushed and UpToDate, Refused among others (the first one wins), and an atomic
 //! push's stand-in passed over for the ref git refused for its own reason.
 

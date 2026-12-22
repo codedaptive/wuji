@@ -1,3 +1,4 @@
+// codechi:test zut
 //! squash_of_in: zone selection and both spellings of the zone and squash-of trailers (Wuji- wins, else the old
 //! Mortar- one), keys written out as the literals a commit carries.
 

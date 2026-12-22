@@ -1,8 +1,4 @@
-//! after_publish_error_report: every AfterPublishError arm, and JoinError's arm by arm, in the cli's own words; each
-//! refusal's and failure's second line says the zones before it were already moved and no zone folder was brought to
-//! its tip. A next that fills in a word is compared as a POSIX shell prints it (fill_next_words with shell_word_for for
-//! POSIX).
-
+// codechi:test rit
 use std::path::PathBuf;
 
 use gitio::{GitError, Oid};
@@ -16,7 +12,7 @@ use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report}
 const ORIGIN: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 const TIP: &str = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391";
 const COMMIT: &str = "9c1f3e2a7b6d5c4e3f2a1b0c9d8e7f6a5b4c3d2e";
-const SECOND: &str = "any zone named before it was already moved; no zone folder was brought to its tip";
+const SECOND: &str = "earlier zones and their folders may already have moved";
 const ONE_PARENT_NEXT: &str =
     "rewrite the zone's commits as one-parent commits with author dates, then repeat the same command";
 
@@ -99,7 +95,7 @@ fn a_land_error_is_worded_as_the_landing_verbs_word_it_with_the_integration_bran
 #[test]
 fn a_held_op_log_lock_is_busy_saying_this_zones_move_did_not_run_then_second() {
     let holder =
-        LockRecord { pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 };
+        LockRecord { start: None, pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 };
     let error = AfterPublishError::Land(LandError::Oplog(OplogError::Lock(LockError::Held {
         path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
         holder,

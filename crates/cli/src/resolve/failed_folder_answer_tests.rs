@@ -1,3 +1,4 @@
+// codechi:test rit
 //! failed_folder_answer: SPEC-cli 03 "In a zone folder", Failed: the not-moved line names where the index stands
 //! (one row per IndexAt, and each git step that leaves it as the first run left it), and the next restores the index
 //! of every conflicted path, the pause's files then resolved, first seen first with no repeats, from the old tip, each

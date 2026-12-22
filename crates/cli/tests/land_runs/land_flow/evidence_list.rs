@@ -1,3 +1,4 @@
+// codechi:test rit
 //! `ccwuji evidence list` (SPEC-cli 06, SPEC-land 10 "The rule") through the binary: a commit's records and the names
 //! the config's rule still needs, by stage; with no rule the no-rule line and `missing` null; with both lists empty
 //! the no-evidence-required line. It writes nothing.

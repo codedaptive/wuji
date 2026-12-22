@@ -1,3 +1,4 @@
+// codechi:test rit
 //! status joined: `ccwuji status` reports joined only when the folder's saved work is the joined request tip's.
 //! Work snapshotted after a join (`ccwuji snapshot`) but never saved to the request branch is unsaved and not joined,
 //! next ccwuji save (a snapshot is not a save);

@@ -1,6 +1,7 @@
 //! Git::changed_files: the paths that differ between two commits. It asks ccvcslib's question 2 (`changed_between`)
 //! in the repository and converts the answer with paths_from_changes (paths_from_changes_tests.rs).
 
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::paths_from_changes::paths_from_changes;
 use crate::{Git, GitError, Oid};
 use ccvcslib::{GitVcs, Revision, Vcs};
@@ -14,6 +15,6 @@ impl Git {
             &self.repo,
             &Revision(a.as_str().to_string()),
             &Revision(b.as_str().to_string()),
-        )?))
+        ).map_err(git_error_from_vcs_error)?))
     }
 }

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! log_filters: --ref read once from the words, then the --actor and --key flags, in that order; anything else is a
 //! reason for log's usage. Unit tests: oplog's HistoryFilter is used as plain data.
 

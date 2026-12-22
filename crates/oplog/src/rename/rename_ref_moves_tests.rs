@@ -1,3 +1,4 @@
+// codechi:test rit
 //! rename_ref_moves: a create of the new name then a delete of the old, per ref in order, for SHA-1 and SHA-256.
 
 use gitio::Oid;

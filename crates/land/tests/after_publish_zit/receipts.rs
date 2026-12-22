@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::fixture::{land_and_publish, made, refs, zone, Fixture, ACTOR, PUBLISHED};
 use join::Receipts;
 use land::{after_publish_settling, squash_with_commit_hooks_settling, SquashAnswer, ZoneMove};

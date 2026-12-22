@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Display for SquashPartError, as literal text: the op refusals name the op and both refs it moves and say nothing
 //! moved; an inner SquashError reads as SquashError's own text; Unreadable says why, then what to do. The State and
 //! Join arms embed another error's text and have no case here.

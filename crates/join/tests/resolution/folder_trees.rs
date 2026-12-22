@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Folder trees over rounds: resolve -> persisted handoff tree -> real gitio index/file movement, no new dependency.
 use super::*;
 use gitio::Person;

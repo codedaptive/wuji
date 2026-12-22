@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Chained guard hooks in a bare repository through the built binary and real Git.
 use crate::{hook_bin::hook_bin, refs::refs, support::{raw, script, Fixture, CHILD_ENV}};
 use gitio::Git;
@@ -10,7 +11,7 @@ fn bare() -> (Fixture, Git, PathBuf) {
     raw(&f.git, &["init", "--bare", path.to_str().unwrap()]);
     raw(&f.git, &["push", path.to_str().unwrap(), &format!("{}:refs/heads/main", f.base)]);
     let git = Git::new(&path);
-    land::guard_install_chained(&git, &refs(), None).unwrap();
+    land::guard_install_chained(&git, &refs(), None, &[]).unwrap();
     let bin = hook_bin(&f.root);
     (f, git, bin)
 }

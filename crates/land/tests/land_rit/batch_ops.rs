@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Public Land batch/commit_files_with_commit_hooks -> real Gitio/Snapshot/Oplog: moves, actor, phase, keys and change identities.
 use crate::{batch_fixture::{Batch, ACTOR, IDS, INTEGRATION, MAIN}, owed_ops::{locked, raw, refs}, support::{require_publish_done, tree, REQUIRE_NONE}};
 use gitio::Oid;

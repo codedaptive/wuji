@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Display for WithdrawError's own refusals, each as literal text saying nothing moved: Published and Landing name
 //! the squash commit and the next step, OpFailed and OpRepeated the op. The Squash, Git, Oplog and State arms embed
 //! another error's text and have no case here.

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Snapshot ref names, and a bad zone or request refused.
 
 use super::snap_ref;

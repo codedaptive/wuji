@@ -1,3 +1,4 @@
+// codechi:test rit
 //! status_next: one state per StatusPhase phase gives its step; a stalled move an undo left is finished by
 //! `ccwuji undo`, one a rebase left by `ccwuji join`, one a folder keep left by `ccwuji save`; a saved folder with no work yet is told to make its
 //! change, then save, after the stall, the paused join and unsaved work;
@@ -28,6 +29,7 @@ fn state(stalled: bool, paused: bool, saved: bool, joined: bool) -> StatusState 
         no_work_yet: false,
         paused: paused.then(|| PausedJoin {
             commit: oid("3333333333333333333333333333333333333333"),
+            request_tip: oid("4444444444444444444444444444444444444444"),
             files: vec![PathBuf::from("src/c.rs")],
         }),
         stalled: stalled.then(|| PendingMove {

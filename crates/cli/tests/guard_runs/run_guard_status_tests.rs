@@ -1,3 +1,4 @@
+// codechi:test rit
 //! `ccwuji guard status`: an untouched repository is not-installed and nothing is written; after `ccwuji guard
 //! install` it is installed with the three branches in its fields; a foreign reference-transaction exits 3 naming
 //! its path; a guard.json that is not a guard config exits 2 bad-config naming the file; a guard.json for other branches

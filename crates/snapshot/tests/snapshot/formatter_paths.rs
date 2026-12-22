@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::support::{assert_snapshot_written, blob, formatter_script, run, run_with_input, tree_names, write, Fixture};
 use gitio::Git;
 use snapshot::{snapshot_folder_formatted,FormatterResult, RefusedFile, DEFAULT_SIZE_CAP};

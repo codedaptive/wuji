@@ -1,3 +1,4 @@
+// codechi:test rit
 //! facts_from_context: repo and folder from the folder read, zone and request from its record else the verb's
 //! arguments, the actor, and the config's moot.
 
@@ -30,6 +31,8 @@ fn config(moot: Option<bool>) -> Config {
         save_refuse: None,
         receipts: None,
         moot,
+        join_wait_seconds: None,
+        merge: Default::default(),
     }
 }
 

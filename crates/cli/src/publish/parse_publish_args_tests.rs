@@ -1,3 +1,4 @@
+// codechi:test zit
 //! parse_publish_args: no word pushes without catching up, --no-push does not push, --catch-up catches up, both
 //! together are accepted; a doubled --no-push or --catch-up, or any other word, is refused, naming the word.
 

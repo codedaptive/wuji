@@ -1,3 +1,4 @@
+// codechi:test rit
 //! hooks_path_report: a relative core.hooksPath refused naming the value, a core.hooksPath set in the system or
 //! global config refused naming the shared folder and the repository's own, and a git failure in the cli's own words.
 //! Each next is compared as a POSIX shell prints it (fill_next_words with shell_word_for for POSIX): a path with a

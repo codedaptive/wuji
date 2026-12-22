@@ -1,3 +1,4 @@
+// codechi:test rit
 //! check_restore_ref_names: names refused before git runs. The Git points at no repository, so a git call would
 //! return OplogError::Git and fail the test.
 

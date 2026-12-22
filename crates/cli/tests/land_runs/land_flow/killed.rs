@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Kills the actual CLI child at its first Git call AFTER the integration op's Done record, BEFORE its folder move.
 //! No sleeps, elapsed-time oracle or fake land: all Git calls except the selected boundary run the real program.
 //! Joins run_land/run_back_out/run_publish, finish_stopped_move, Land operations and Oplog stale-lock recovery.

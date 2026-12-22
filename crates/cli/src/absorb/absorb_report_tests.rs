@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::absorb_report;
 use ::join::{AbsorbAnswer, Fold, Left};
 use gitio::Oid;

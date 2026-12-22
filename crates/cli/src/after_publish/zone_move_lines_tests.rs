@@ -1,3 +1,4 @@
+// codechi:test rit
 //! zone_move_lines: what land did with one zone, each ZoneMove arm in the cli's words; a moved zone lists the open
 //! requests that rebase at their next join.
 

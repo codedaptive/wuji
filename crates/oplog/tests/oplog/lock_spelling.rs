@@ -1,8 +1,38 @@
+// codechi:test zit
 //! ZIT: joins acquire_lock's real link(2) publication through two spellings of one store.
 
-use crate::support::Fixture;
-use oplog::{acquire_lock, release_lock, KillPidProbe, LockError, LockName};
+use crate::locks::holder;
+use crate::support::{exiting_child, Fixture};
+use oplog::{acquire_lock, release_lock, KillPidProbe, LockError, LockName, LockRecord, PidProbe};
 use std::fs;
+
+#[test]
+fn longest_folder_id_is_taken_taken_over_and_released() {
+    let f = Fixture::new();
+    let id = "a".repeat(100);
+    let name = LockName::Folder(id.clone());
+    let locks = f.common.join("wuji").join("locks");
+    let expected = locks.join(format!("folder-{id}.lock"));
+
+    let mut exited = exiting_child();
+    let dead_pid = exited.id();
+    assert!(exited.wait().unwrap().success());
+    assert!(!KillPidProbe.pid_alive(dead_pid));
+    let dead = LockRecord { pid: dead_pid, ..holder("dead-folder-holder") };
+    let stale = acquire_lock(&f.common, &name, &dead, &KillPidProbe).unwrap();
+    assert_eq!(stale.path, expected);
+
+    let me = holder("folder-holder");
+    let taken = acquire_lock(&f.common, &name, &me, &KillPidProbe).unwrap();
+    assert_eq!(taken.path, expected);
+    assert_eq!(taken.took_over, Some(dead));
+    assert_eq!(taken.record, me);
+    assert_eq!(fs::read_dir(&locks).unwrap().count(), 1);
+
+    release_lock(&taken).unwrap();
+    assert!(!expected.exists());
+    assert_eq!(fs::read_dir(&locks).unwrap().count(), 0);
+}
 
 #[test]
 fn held_lock_refuses_acquire_through_another_spelling_of_the_store() {

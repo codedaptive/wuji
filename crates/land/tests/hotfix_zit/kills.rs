@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::fixture::{hotfix_rule, record, refs, Fixture, ACTOR};
 use crate::require_none::REQUIRE_NONE;
 use gitio::{Git, Oid};

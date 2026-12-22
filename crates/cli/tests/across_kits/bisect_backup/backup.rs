@@ -1,3 +1,4 @@
+// codechi:test rit
 //! CLI run_backup/run_restore_backup and reports joined to land::backup/restore_backup, real Git transport and Oplog.
 //! Independent ref/OID inventories prove a round trip, repeat safety, local divergence preservation and hook refusal.
 use super::fixture::Harness;

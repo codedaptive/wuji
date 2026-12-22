@@ -1,3 +1,4 @@
+// codechi:test rit
 //! refresh_folder_refusal: a zone folder is not refused; a request or attempt folder is, naming what it is; a request
 //! folder's next is cd to it, then ccwuji join, an attempt folder's is to settle the attempts first (SPEC-cli 05).
 

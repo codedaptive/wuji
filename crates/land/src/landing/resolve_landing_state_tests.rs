@@ -1,3 +1,4 @@
+// codechi:test rit
 //! resolve_landing_state: no pending, a pending commit at integration's tip (folded into the newest member) and one
 //! not at it (dropped), with literal ids; the earlier member of a batch of two is left as it is.
 

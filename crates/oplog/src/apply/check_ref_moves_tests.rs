@@ -1,3 +1,4 @@
+// codechi:test rit
 //! check_ref_moves: full refs/ names pass; the first empty, NUL-holding or not-refs/ name is refused by name.
 
 use gitio::Oid;

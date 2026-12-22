@@ -1,3 +1,4 @@
+// codechi:test rit
 //! A landing merge does not run commit hooks.
 
 use crate::fixture::{refs, Fixture, ACTOR, ID_A, ORIGIN_FILES, SQUASH_FILES};

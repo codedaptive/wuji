@@ -1,3 +1,4 @@
+// codechi:test rit
 //! backup and restore_backup on throwaway repositories: a work repository, a bare
 //! remote made inside it at `remote.git`, and a fresh store on the same remote. Every repository is a testkit
 //! TestRepo (or lives inside one) and is removed when it drops. Commits are written with plain git and a fixed

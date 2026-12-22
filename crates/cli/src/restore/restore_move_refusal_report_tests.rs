@@ -1,3 +1,4 @@
+// codechi:test zit
 //! restore_move_refusal_report: the refs are restored, the folders already moved are named, then the folder that
 //! could not move and why; a plain repeat finishes the move, unless a next is given, which replaces it; no owner.
 

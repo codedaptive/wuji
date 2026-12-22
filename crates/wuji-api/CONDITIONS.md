@@ -1,0 +1,297 @@
+# wuji-api conditions
+
+## GitRepo::repo
+
+- Answer the folder the handle was made on — wuji-api contract::repo::toplevel_is_the_repository_folder
+
+## GitRepo::at
+
+- No case: the wave 1 suite uses the handle supplied by the factory; gitio — tests/typed/at.rs::at
+
+## GitRepo::toplevel
+
+- Return the absolute repository root — wuji-api contract::repo::toplevel_is_the_repository_folder
+
+## GitRepo::git_dir
+
+- At the repository root the absolute Git directory is the shared store — wuji-api contract::repo::git_dir_of_the_top_is_the_common_dir
+
+## GitRepo::common_dir
+
+- At the repository root the absolute Git directory is the shared store — wuji-api contract::repo::git_dir_of_the_top_is_the_common_dir
+
+## GitRepo::hooks_path
+
+- No case: a stand-in has no hooks folder from config; gitio — tests/typed/hooks_path.rs::hooks_path
+
+## GitRepo::hooks_path_setting
+
+- Return None when no hooks path is configured — wuji-api contract::repo::hooks_path_setting_unset_is_none
+
+## GitRepo::config_setting
+
+- Return None when the key is not configured — wuji-api contract::repo::config_setting_unset_is_none
+
+## GitRepo::version
+
+- No case: a stand-in has no installed git release; gitio — tests/runner/version.rs::git_version_reports_shimmed_release
+
+## GitRepo::output_chars
+
+- No case: a stand-in does not hold git's output text; gitio — tests/typed/output_chars.rs::output_chars
+
+## GitRefs::read_ref
+
+- Return the object ID of a full ref name — wuji-api contract::refs::read_ref_gives_the_value
+- Return None for an absent ref — wuji-api contract::refs::read_ref_absent_is_none
+- Refuse a short name before running Git — wuji-api contract::refs::read_ref_refuses_a_short_name
+
+## GitRefs::list_refs
+
+- Return names and IDs under the requested prefix only — wuji-api contract::refs::list_refs_under_a_prefix
+- Return an empty list when no ref matches — wuji-api contract::refs::list_refs_none_is_empty
+
+## GitRefs::rev_parse
+
+- Resolve a known revision to its commit — wuji-api contract::refs::rev_parse_names_a_commit
+- Return None for an unknown revision — wuji-api contract::refs::rev_parse_unknown_is_none
+
+## GitRefs::check_ref_format
+
+- Accept a valid full ref name — wuji-api contract::refs::check_ref_format_valid_is_true
+- Return false for an invalid name — wuji-api contract::refs::check_ref_format_invalid_is_false
+
+## GitRefs::update_refs
+
+- Move all refs when the expected values match — wuji-api contract::refs::update_refs_moves_every_ref
+- Report a stale ref and leave every ref unchanged — wuji-api contract::refs::update_refs_stale_moves_nothing
+- Delete a ref with a zero new ID — wuji-api contract::refs::update_refs_deletes_a_ref
+
+## GitRefs::update_refs_labelled
+
+- Move refs with a label just as without one — wuji-api contract::refs::update_refs_labelled_moves_as_update_refs
+
+## GitObjects::write_blob
+
+- Preserve binary data including NUL and the final newline — wuji-api contract::objects::write_blob_reads_back_exactly
+- Store and retrieve an empty blob — wuji-api contract::objects::write_blob_empty_reads_back_empty
+
+## GitObjects::object_bytes
+
+- Preserve binary data including NUL and the final newline — wuji-api contract::objects::write_blob_reads_back_exactly
+- Store and retrieve an empty blob — wuji-api contract::objects::write_blob_empty_reads_back_empty
+- Return objects in request order including repeated IDs — wuji-api contract::objects::object_bytes_keeps_order_and_repeats
+- Return an empty list for no IDs — wuji-api contract::objects::object_bytes_none_is_empty
+- Report an absent object as an error — wuji-api contract::objects::object_bytes_absent_is_an_error
+
+## GitObjects::tree_of_files
+
+- Read back the supplied blob at its path — wuji-api contract::objects::tree_of_files_reads_back_through_tree_entry
+- Build the empty tree from no files — wuji-api contract::objects::tree_of_files_none_is_the_empty_tree
+- Refuse an invalid file path — wuji-api contract::objects::tree_of_files_refuses_a_bad_path
+
+## GitObjects::tree_entry
+
+- Read back the supplied blob at its path — wuji-api contract::objects::tree_of_files_reads_back_through_tree_entry
+- Return the blob ID for a file — wuji-api contract::objects::tree_entry_gives_a_files_blob
+- Return None for an absent path — wuji-api contract::objects::tree_entry_absent_is_none
+- Refuse a folder as a blob — wuji-api contract::objects::tree_entry_refuses_a_folder
+
+## GitObjects::commit_info
+
+- Preserve tree, parents, author with raw date and message on a commit round trip — wuji-api contract::objects::commit_info_reads_back_commit_tree
+
+## GitObjects::commit_tree
+
+- Preserve tree, parents, author with raw date and message on a commit round trip — wuji-api contract::objects::commit_info_reads_back_commit_tree
+
+## GitObjects::tree_of
+
+- Peel a commit to its tree — wuji-api contract::objects::tree_of_a_commit_is_its_tree
+- Return a tree ID unchanged — wuji-api contract::objects::tree_of_a_tree_is_itself
+- Refuse a blob as a tree — wuji-api contract::objects::tree_of_a_blob_is_an_error
+
+## GitObjects::tree_entry_kind
+
+- Distinguish a file, a folder and an absent path — wuji-api contract::objects::tree_entry_kind_answers_file_folder_and_absent
+
+## GitObjects::tree_entry_typed
+
+- Return NotABlob for a folder — wuji-api contract::objects::tree_entry_typed_folder_is_not_a_blob
+
+## GitObjects::tree_with_blobs
+
+- Replace the selected file contents — wuji-api contract::objects::tree_with_blobs_replaces_contents
+- Refuse a path absent from the base — wuji-api contract::objects::tree_with_blobs_refuses_a_path_the_base_lacks
+- Return the base tree for no replacements — wuji-api contract::objects::tree_with_blobs_no_paths_is_the_base_tree
+
+## GitObjects::tree_with_paths_answered
+
+- Replace selected entries, remove selected paths missing at source and keep the rest — wuji-api contract::objects::tree_with_paths_answered_takes_paths_from_from
+- Refuse overlapping paths — wuji-api contract::objects::tree_with_paths_answered_refuses_overlapping_paths
+
+## GitObjects::trailers
+
+- Recover added trailer keys and values from the resulting message — wuji-api contract::objects::trailers_round_trip_through_with_trailers
+
+## GitObjects::with_trailers
+
+- Recover added trailer keys and values from the resulting message — wuji-api contract::objects::trailers_round_trip_through_with_trailers
+
+## GitHistory::is_ancestor
+
+- No case: the history suite has no is_ancestor case in wave 1; gitio — tests/typed/is_ancestor.rs::is_ancestor
+
+## GitHistory::merge_base
+
+- Return the shared ancestor of two branches — wuji-api contract::history::merge_base_of_two_branches
+- Return None for unrelated histories — wuji-api contract::history::merge_base_of_unrelated_is_none
+
+## GitHistory::rev_list
+
+- Return commits in the range oldest first — wuji-api contract::history::rev_list_is_oldest_first
+
+## GitHistory::first_parent_list
+
+- No case: the history suite has no first_parent_list case in wave 1; gitio — tests/typed/first_parent_list.rs::first_parent_list
+
+## GitHistory::changed_files
+
+- Name the paths that differ between the trees — wuji-api contract::history::changed_files_names_differing_paths
+
+## GitHistory::patch_id
+
+- Assign the same ID to the same change on different bases — wuji-api contract::history::patch_id_same_change_same_id_on_any_base
+- Return None for an empty change — wuji-api contract::history::patch_id_empty_change_is_none
+
+## GitHistory::range_diff_ranges
+
+- No case: a stand-in does not hold git’s range-diff text; gitio — tests/typed/range_diff_ranges.rs::range_diff_ranges
+
+## GitHistory::merge_tree
+
+- Combine changes to different paths cleanly — wuji-api contract::history::merge_tree_different_paths_is_clean
+- Accept identical changes on both sides without conflict — wuji-api contract::history::merge_tree_same_change_both_sides_is_clean
+- Report the path changed differently on both sides as conflicted — wuji-api contract::history::merge_tree_different_changes_one_path_is_conflicted
+
+## GitHistory::replay
+
+- Return the proposed move onto the new base without moving the ref — wuji-api contract::history::replay_onto_a_new_base
+- Report a conflict without moving the ref — wuji-api contract::history::replay_conflicting_is_conflicted
+
+## GitHistory::replay_available
+
+- Answer true where replay runs — wuji-api contract::history::replay_onto_a_new_base
+
+## GitRemote::fetch_ref
+
+- Copy the source ref and its objects — wuji-api contract::remote::fetch_ref_copies_a_ref
+- Report MissingSource for a missing remote ref — wuji-api contract::remote::fetch_ref_missing_source
+
+## GitRemote::ls_remote
+
+- No case: the remote suite has no ls_remote case in wave 1; gitio — tests/typed/ls_remote.rs::ls_remote
+
+## GitRemote::push_labelled
+
+- Create the remote ref with its objects — wuji-api contract::remote::push_labelled_sets_a_ref
+- Report UpToDate for an unchanged ref — wuji-api contract::remote::push_labelled_up_to_date
+- Refuse a stale lease and keep the remote ref — wuji-api contract::remote::push_labelled_stale_lease_is_refused
+- Leave all remote refs unchanged on one atomic refusal — wuji-api contract::remote::push_labelled_atomic_one_refused_refuses_all
+
+## GitRemote::remote_push_urls
+
+- No case: the remote suite has no remote_push_urls case in wave 1; gitio — tests/typed/remote_push_urls.rs::remote_push_urls
+
+## GitFolder::head
+
+- Return the checked-out branch ref and commit — wuji-api contract::folder::head_names_the_branch_and_commit
+
+## GitFolder::put_on_branch
+
+- No case: the folder suite has no put_on_branch case in wave 1; gitio — tests/typed/op_label.rs::put_on_branch_passes_the_label_to_the_reference_transaction_hook
+
+## GitFolder::status_paths
+
+- Separate changed paths from untracked ones — wuji-api contract::folder::status_paths_names_changed_and_untracked
+
+## GitFolder::path_kind
+
+- No case: the folder suite has no path lookup case in wave 1; gitio — tests/typed/path_kind.rs::path_kind
+
+## GitFolder::index_tree
+
+- Return the staged tree even when the working file differs — wuji-api contract::folder::set_index_leaves_the_files
+- Return the unchanged index after an empty path list — wuji-api contract::folder::write_blob_paths_no_paths_writes_nothing
+- Return the replacement tree after writing over a local edit — wuji-api contract::folder::write_blob_paths_writes_over_a_local_edit
+- Return the new tree after a successful folder move — wuji-api contract::folder::folder_move_moves_index_and_files
+- Return the old tree after a folder move is refused — wuji-api contract::folder::folder_move_refuses_over_a_local_edit
+
+## GitFolder::set_index
+
+- Replace the index without changing working files — wuji-api contract::folder::set_index_leaves_the_files
+
+## GitFolder::folder_move_with_receipts
+
+- Move the index and files without moving HEAD — wuji-api contract::folder::folder_move_moves_index_and_files
+- Refuse to overwrite a local edit and leave index and files unchanged — wuji-api contract::folder::folder_move_refuses_over_a_local_edit
+
+## GitFolder::write_blob_paths
+
+- Replace a local edit in the files and index with the selected blob — wuji-api contract::folder::write_blob_paths_writes_over_a_local_edit
+- Succeed with an empty path list and leave the index and working file unchanged — wuji-api contract::folder::write_blob_paths_no_paths_writes_nothing
+
+## GitFolder::snapshot_tree_excluding
+
+- Omit files under an excluded folder — wuji-api contract::folder::snapshot_tree_excluding_leaves_out_an_excluded_folder
+
+## GitFolder::commit_with_hooks
+
+- With no hooks return the commit and unchanged message — wuji-api contract::folder::commit_with_hooks_with_no_hooks_commits
+
+## GitFolder::sparse_set
+
+- List the chosen sparse paths after setting them — wuji-api contract::folder::sparse_set_then_sparse_list
+- Report sparse mode after setting paths and whole mode after disabling it — wuji-api contract::folder::is_sparse_after_set_and_off
+- Refuse an empty sparse path before Git — wuji-api contract::folder::sparse_set_refuses_an_empty_path
+
+## GitFolder::sparse_list
+
+- List the chosen sparse paths after setting them — wuji-api contract::folder::sparse_set_then_sparse_list
+- List both the existing and newly added sparse paths — wuji-api contract::folder::sparse_add_adds_a_path
+
+## GitFolder::sparse_add
+
+- List both the existing and newly added sparse paths — wuji-api contract::folder::sparse_add_adds_a_path
+
+## GitFolder::is_sparse
+
+- Report sparse mode after setting paths and whole mode after disabling it — wuji-api contract::folder::is_sparse_after_set_and_off
+
+## GitFolder::sparse_off
+
+- Report sparse mode after setting paths and whole mode after disabling it — wuji-api contract::folder::is_sparse_after_set_and_off
+
+## GitFolder::nested_pins
+
+- Return an empty list when the index has no nested repositories — wuji-api contract::folder::nested_pins_none_is_empty
+
+## GitFolder::worktree_add
+
+- List the linked folder with its branch and HEAD after creation and only the original after removal — wuji-api contract::folder::worktree_add_list_remove
+
+## GitFolder::worktree_list
+
+- List the linked folder with its branch and HEAD after creation and only the original after removal — wuji-api contract::folder::worktree_add_list_remove
+
+## GitFolder::worktree_remove
+
+- List the linked folder with its branch and HEAD after creation and only the original after removal — wuji-api contract::folder::worktree_add_list_remove
+
+## GitFolder::worktree_fill
+
+- No case: the folder suite has no worktree_fill case in wave 1; gitio — tests/typed/worktrees.rs::common_dir_from_a_linked_worktree_and_the_main_one_is_the_canonical_shared_store
+
+## GitFolder::maintenance
+
+- Complete maintenance without changing a ref — wuji-api contract::folder::maintenance_succeeds

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! squash_error_report: every SquashError variant in the cli's own words, none of land's, gitio's or oplog's
 //! Display texts; an op log git failure names git's args, exit code and first stderr line. A held op log lock is busy
 //! naming its holder and that the new squash commit was written but no ref moved.
@@ -270,6 +271,7 @@ fn a_held_op_log_lock_is_busy_naming_the_squash_commit_written_and_no_ref_moved(
     let error = SquashError::Oplog(OplogError::Lock(LockError::Held {
         path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
         holder: LockRecord {
+            start: None,
             pid: 4242,
             host: "build-7".to_string(),
             key: "join-a1b2".to_string(),

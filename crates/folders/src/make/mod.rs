@@ -18,11 +18,13 @@ mod folder_error_source;
 mod folder_setup;
 mod folder_text;
 mod git_cone;
+mod git_cone_at;
 mod make_branch;
 mod make_or_refill;
 mod make_request_folder_on_waiting;
 mod make_request_folder_waiting;
 mod make_zone_folder_waiting;
+mod not_a_folder;
 mod not_removed_unsaved_text;
 mod orphan_error_text;
 mod other_base_refusal;
@@ -36,6 +38,7 @@ mod remove_locked_worktree;
 mod repeat;
 mod repeat_decision;
 mod rewrite_request_base;
+mod set_zone_cone;
 mod set_zone_merge;
 mod set_zone_paths_waiting;
 mod skip_refill;
@@ -66,6 +69,8 @@ mod folder_text_tests;
 #[cfg(test)]
 mod orphan_error_text_tests;
 #[cfg(test)]
+mod not_a_folder_tests;
+#[cfg(test)]
 mod not_removed_unsaved_text_tests;
 #[cfg(test)]
 mod failed_op_refusal_tests;
@@ -93,6 +98,7 @@ pub(crate) use make_or_refill::make_or_refill;
 pub use make_request_folder_on_waiting::make_request_folder_on_waiting;
 pub use make_request_folder_waiting::make_request_folder_waiting;
 pub use make_zone_folder_waiting::make_zone_folder_waiting;
+pub(crate) use not_a_folder::not_a_folder;
 pub use read_folder_record::read_folder_record;
 pub(crate) use read_record_and_partners::read_record_and_partners;
 pub use read_recorded_base::read_recorded_base;
@@ -105,6 +111,7 @@ pub(crate) use repeat_decision::repeat_decision;
 pub use rewrite_request_base::rewrite_request_base;
 pub use set_zone_merge::set_zone_merge;
 pub use set_zone_paths_waiting::set_zone_paths_waiting;
+pub(crate) use set_zone_cone::set_zone_cone;
 pub(crate) use with_folders_lock::with_folders_lock;
 pub(crate) use write_folder_record::write_folder_record;
 pub(crate) use zone_merge_check::zone_merge_check;

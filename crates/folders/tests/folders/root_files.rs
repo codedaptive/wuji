@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Top-level files given as folder paths in a throwaway repository: make and its
 //! repeat for request and zone folders, need_waiting, and remake_orphans hand git's cone-mode sparse_set / sparse_add only
 //! directories, while the folder record keeps the paths exactly as given; a refill with only top-level files checks
@@ -23,7 +24,7 @@ fn zone_red() -> (Fixture, PathBuf) {
 
 fn paths(given: &[&str]) -> Vec<String> { given.iter().map(|path| (*path).into()).collect() }
 
-fn local(folder: &Path) -> Git { Git { repo: folder.to_owned() } }
+fn local(folder: &Path) -> Git { Git::new(folder.to_owned()) }
 
 /// The folder's cone as `git sparse-checkout list` prints it, and its status is clean.
 fn assert_cone(folder: &Path, list: &[u8]) {

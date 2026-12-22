@@ -1,3 +1,4 @@
+// codechi:test rit
 //! An install made before the rename is not owned by the new install.
 
 // Unix only: a symlink needs Developer Mode or admin on Windows

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! pending_base: a rebase's pending move gives the base after that its join op recorded, a joined partner request
 //! with none recorded gives its zone move's old tip with no partners, any other op with none recorded gives none; an
 //! undo's pending move gives the base before that the reversed op recorded, and none when that op recorded none, is

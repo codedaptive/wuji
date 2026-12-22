@@ -16,6 +16,9 @@ use oplog::{read_wuji_trailers, WujiTrailerError, WujiTrailers};
 /// side must not hold, nor a commit whose trailers cannot be read and so might be that work; None at the cut. A
 /// missing zone ref is ZoneMissing naming it; a git failure is Git.
 pub fn partner_side(git: &Git, partner: &PartnerName, joining: Option<&Joining>) -> Result<PartnerSide, JoinRunError> {
+    if joining.is_none() {
+        return crate::cut_partner_side::unpinned(git, partner);
+    }
     let zone_ref = format!("refs/heads/zone/{}", partner.zone);
     let zone_tip = git.read_ref(&zone_ref).map_err(JoinRunError::Git)?.ok_or(JoinRunError::ZoneMissing(zone_ref))?;
     let Some(request) = &partner.request else {

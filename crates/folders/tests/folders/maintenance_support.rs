@@ -10,6 +10,7 @@ use std::{collections::BTreeMap, fs, path::{Path, PathBuf}};
 use std::process::Command;
 pub const ACTOR: &str = "folders-maintenance-integration-caller";
 pub const BRANCH: &str = "refs/heads/req/red/one";
+pub const ORIGIN: &str = "refs/heads/trunk";
 pub const SNAP: &str = "refs/wuji/snap/red/one";
 
 #[cfg(unix)]
@@ -49,15 +50,13 @@ impl Removal {
         run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
         let folder = f.repo.path.join("removable");
         make_request_folder_waiting(&setup(&f.git, &folder), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
-        let local = Git { repo: folder.clone() };
+        let local = Git::new(folder.clone());
         let git_dir = f.git.git_dir(&folder).unwrap();
         Self { f, folder, local, git_dir }
     }
-    /// remove_set_aside of the folder, saved, with a receipts matcher that matches nothing, under the caller's lock; on Ok the folders it set aside
-    /// are deleted (finish_set_aside, which must leave none).
     pub fn remove_set_aside(&self) -> Result<folders::Removed, FolderError> {
         removed_finished(caller(&self.f.git, &self.f.common, || {
-            folders::remove_set_aside(&self.f.git, &self.folder, true, &[], None, &|_: &Path| false, ACTOR)
+            folders::remove_set_aside(&self.f.git, &self.folder, true, &[], None, &|_: &Path| false, ORIGIN, ACTOR)
         }))
     }
     pub fn snapshot(&self) { run(&self.f.git, &["update-ref", SNAP, self.f.head.as_str()]); }
@@ -188,6 +187,10 @@ fi
 if [ "$WUJI_TEST_ACTION" = sweep-race ] && [ "$verb" = update-ref ] && has_arg --stdin "$@" && [ ! -f "$WUJI_TEST_AFTER_REMOVE" ]; then
   "$real_git" -C "$WUJI_TEST_REPO" update-ref "$WUJI_TEST_REF" "$WUJI_TEST_NEW"
   printf 'raced\n' > "$WUJI_TEST_AFTER_REMOVE"
+fi
+if [ "$WUJI_TEST_ACTION" = delete-on-snapshot-read ] && [ "$verb" = show-ref ] && has_arg "$WUJI_TEST_SNAP" "$@"; then
+  "$real_git" -C "$WUJI_TEST_REPO" update-ref -d "$WUJI_TEST_REF" "$WUJI_TEST_NEW"
+  printf 'deleted\n' > "$WUJI_TEST_AFTER_REMOVE"
 fi
 if [ "$verb" = worktree ] && [ "$(git_word 2 "$@")" = remove ]; then
   if [ "$WUJI_TEST_ACTION" = refuse-readonly ]; then

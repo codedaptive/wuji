@@ -1,3 +1,4 @@
+// codechi:test rit
 //! evidence_refname: the ref of a record, written out by hand.
 
 use super::evidence_refname;

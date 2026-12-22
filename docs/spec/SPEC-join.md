@@ -54,9 +54,9 @@ stops after a rebase.
   onto the zone side Z (WO-join-9), and land's merges (SPEC-land 01, 03, 05, 12). A conflicted path a pattern matches takes the onto side's entry, or none where onto has none,
   before remembered resolutions are applied; a rename/rename names the source path and both targets, and each is
   settled so. The onto side is the zone tip in a join, origin in a squash and after-publish, the integration tip
-  in a landing: where the work goes. Where one run chains merges, each settles to its own ours side (ADR 0064): a
-  replayed commit to the running tip it is merged onto, and each partner merge to the merge so far, starting at
-  the zone tip. So a receipt change that merged clean earlier in the same run is kept, as every clean path is.
+  in a landing: where the work goes. In a replay chain each commit settles to the running tip (ADR 0064).
+  Partner merges always take conflicted receipts from the original requesting zone tip, including when
+  a preceding partner changed the same path cleanly.
   A merge whose conflicts all settle is clean; one with others left is Conflicted with those only.
   Each answer lists the settled paths (JSON `settled`, one line `settled <n> receipt paths to <onto>`). Paths that
   merge clean are not touched. No pattern, nothing settles: every merge is as before.
@@ -72,7 +72,7 @@ stops after a rebase.
     onto's entry, or is removed where onto has none, in one tree build; with no matched path it makes no git call.
     A replayed commit settles to the running tip before any remembered resolution is read, with remembering on or
     off. A rename/rename lists the source and both targets, and each one matched settles. The forms cli calls for
-    a request's own merges are join_settling, join_on_base_with_settling, resolve_on_base_settling,
+    a request's own merges are join_settling, join_on_base_with_origin_settling, resolve_on_base_settling,
     release_partners_settling and make_partner_merge_settling (SPEC-cli 03 and 05).
   - When git refuses the settled tree, or answers it unreadably (onto holds a folder at a matched path), nothing in
     that merge settles: its paths stay conflicted, and remembered resolutions apply to them as to any path. A
@@ -93,8 +93,13 @@ stops after a rebase.
   the base (after a fast-forward join, which leaves the base) are not replayed either. The caller passes the
   record's base to every join, a plain one too (join_on_base with no partners). A record's base that is not an
   ancestor of the request tip (a branch made by hand) falls back to merge_base alone, as before. resolve's
-  continued replay keeps the range its join started. `replay_range_start(git, zone_tip, request_tip, base)`
-  answers that start, public for land's squash of one request (SPEC-land 13, ADR 0101).
+  continued replay keeps the range its join started. `replay_range_start_with_origin(git, zone_tip,
+  origin_tip: Option, request_tip, base)` answers that start with the origin clip below, public for land's squash
+  of one request (SPEC-land 13, ADR 0101); it is the one public form.
+  The range never takes a commit the zone tip or the origin branch already holds: such a commit is left out of
+  the replay, whatever the start (Orc #16237). Two limits: when the start and merge_base(request tip, origin
+  branch) are not on one line (a request that merged both), the start stays as above and origin's commits may be
+  replayed; and a partner join's arms do not read the origin branch (Orc #16303).
   This rule is the plain join's (join_on_base with no partners). A partner join's arms replay M..tip as WO-join-6
   says, M being the record's base: a partner merge Wuji made on the request's line, so already the later of the
   two, and a partner join never fast-forwards (every arm records a new base, WO-join-7). Those arms take no
@@ -236,14 +241,14 @@ stops after a rebase.
   each partner tip in turn (merge_tree with `--attr-source`, rules by path as in replay), then commit_tree with
   parents the zone tip and the partners as given. Partners already in the zone are dropped; with none left the base
   is the zone tip. Deterministic: the zone tip's author is M's author and committer, with its date, so a repeat
-  makes the same M. Each merge's conflicted receipt paths settle to the side merged so far, the zone tip with the
-  partners merged before it (WO-join-1 "Receipts"); a merge with other paths left is Conflicted with those only,
+  makes the same M. Each merge's conflicted receipts come from the requesting zone tip (WO-join-1 "Receipts").
+  Gitio applies configured table unions before returning unresolved paths. A merge with paths left is Conflicted,
   naming the partner zone and files, and makes nothing. Used by the cut (`ccwuji folder request --with`) and
   `folder refresh --with`, which pass the config's receipts (SPEC-cli 05), and by join_on_base's moved case. Its
   plain form is gone (as built), as the plain joins below are; this spec still calls the merge
   make_partner_merge where it says what the merge does.
 - join_on_base, the join of a request made on a base, answers `Plain(JoinAnswer) | ZoneJoined{..} | Rebased{..,
-  base} | PartnersConflicted{zone, files}`. Its public form is join_on_base_with_settling with no names (below).
+  base} | PartnersConflicted{zone, files}`. Its public form is join_on_base_with_origin_settling with no names (below).
   Each `_settling` form is the one form of its entry point (ADR 0066, "Twins, then one form"; as built): the
   plain join_on_base, join_on_base_with, release_partners and make_partner_merge are gone, and resolve_on_base is
   join's own, inside resolve_on_base_settling. This spec still calls each join by its plain name where it says what
@@ -263,7 +268,7 @@ stops after a rebase.
   make_partner_merge merges the sides it is given, as before, and keeps each partner's `request` in the base it
   answers. A request partner's side is the tip of `refs/heads/req/<zone>/<request>`, never its snapshot ref, read
   once per call. It is read as its zone's tip (`refs/heads/zone/<zone>`) instead, with why, when:
-  - `joined or gone`: the branch does not exist, or the zone already holds its tip;
+  - `joined or gone`: the branch does not exist, or during join the zone already holds its tip;
   - `holds this request's own work`: among the commits the side holds and this zone's tip does not, one carries
     this request's Wuji-Request and Wuji-Zone trailers. Merged in, those commits would sit under the request, and
     the replay of its own commits would drop them as already present, so they would never reach the zone.
@@ -273,14 +278,17 @@ stops after a rebase.
     rule above cannot miss own work. The partner's other unjoined work waits until that commit is mended. Like the
     rule above, it applies only to a join, never to the cut.
 
-  The cut reads sides by this rule; a new request has no commits of its own, so only `joined or gone` can apply
-  there. join_on_base reads every partner's side by it, where it read `refs/heads/zone/<partner>` alone; a zone
+  At a cut, an existing named branch always supplies its tip. Only a missing branch falls back to the zone.
+  A cut with `<zone>@<commit>` takes the resolved commit after the reachability check in SPEC-cli 05.
+  join_on_base reads every partner's side by the join rules above. A zone
   partner's side is its zone's tip, as before. A side that is not the tip recorded for that partner is a moved
   partner. A missing partner zone ref is still JoinRunError::ZoneMissing. Each request partner read as its zone's tip
   is answered beside the answer, as `as_zone` [{zone, request, why}], so the cli can say so. The paused state and the
   op values (WO-join-7) keep each partner's `request`.
-- **`join_on_base_with_settling(git, folder, zone, request_ref, &RequestBase, names, actor, receipts) ->
-  Settled<BaseJoinWith>`** (ADR 0047, ADR 0066; as built), beside join_on_base. `names` are the partners this join merges with, each `{zone, request: Option}`, in order; the
+- **`join_on_base_with_origin_settling(git, folder, zone, request_ref, &RequestBase, origin, names, actor,
+  receipts) -> Settled<BaseJoinWith>`** (ADR 0047, ADR 0066; as built), beside join_on_base. `origin` is the replay
+  clip, the tip of the local `origin_branch` (SPEC-cli 03 item 2); it is the one form, with no wrapper that passes
+  no origin. `names` are the partners this join merges with, each `{zone, request: Option}`, in order; the
   harness passes them, so a member can read a partner's request that opened after its own cut. Empty `names` mean
   the record's own partners, in the record's order, each read as a named one is, so join_on_base_with with none is
   join_on_base. An empty list never asks for a join without them: each is kept or dropped by the rules below, as a
@@ -301,11 +309,17 @@ stops after a rebase.
     must not hold; None is the cut, where only `joined or gone` applies. `PartnerSide {tip, as_zone:
     Option<String>}`: here `as_zone` is the why alone, one string, Some when the side is the zone's tip in place of
     the request's. It is not BaseJoinWith's `as_zone` below, a list of AsZone {zone, request, why}, one for each
-    partner so read; both keep their names as built. status's `partner_moved` and the cut call it.
+    partner so read; both keep their names as built. status's `partner_moved` calls it.
+  - `cut_partner_side(git, name: &PartnerName, pin: Option<&str>) -> Result<Option<PartnerSide>, JoinRunError>`
+    reads one `--with` side for the cut (SPEC-cli 05 "Cutting a request with partners"). With no pin it is the
+    rule above for the cut: the request's branch tip, or the zone's tip with `as_zone` `joined or gone` when that
+    branch is missing; a missing zone branch is `ZoneMissing`. With a pin, the pin is resolved once, and `Some`
+    of that commit (`as_zone` None) only when it is reachable from the zone branch or a request branch of that
+    zone; an unknown or unrelated pin is `None`, and a moving tip is never put in its place.
   - join_on_base_with answers `BaseJoinWith {answer: BaseJoinAnswer, as_zone: Vec<AsZone {zone, request, why}>}`,
     inside the settling form's `Settled`.
     join_on_base and make_partner_merge keep their answers; make_partner_merge reads no side, so the cut takes
-    as_zone from partner_side. cli calls join_on_base_with_settling whenever the record has partners or `--with` is
+    as_zone from cut_partner_side. cli calls join_on_base_with_origin_settling whenever the record has partners or `--with` is
     given, with the record's names when there is no `--with`.
 
 ## WO-join-7: ops record the request base
@@ -383,7 +397,8 @@ the folder record's base, `tree` the snapshot's tree, and `paths` the changed pa
   both sides: `a new file`, `a deleted file`, `a changed file kind` (a link or a nested repository on either side
   among them). So is one either side of which holds a NUL byte in its first 8000 bytes, as git tells binary: `not
   a text file`.
-- **The line diff.** join's own, pure: lines end at `\n`, the last may lack one, and the hunks are a shortest edit
+- **The line diff.** `wuji_types::line_diff`, pure; join keeps no copy of its own. Lines end at `\n`
+  (`wuji_types::split_lines`), the last may lack one, and the hunks (`wuji_types::LineHunk`) are a shortest edit
   script's runs of changed lines (Myers, as git's default diff). Blobs are read with gitio object_bytes, as stored.
 - **Line origins.** Each line of T's version of a path has the own commit that last made it, or none. They are
   computed oldest first along the first-parent line from base to T: a path's version at base gives every line none;
@@ -437,7 +452,7 @@ ZIT (join zone, ADR 0047): a request partner's side is its branch tip; it is rea
 gone, when the zone holds its tip, and when it holds the joining request's own commits, whose join then keeps every
 one of them; join_on_base_with with empty names joins as join_on_base over the record's partners, unchanged and with
 one moved; release_partners onto Z, with and without commits of its own, and a conflicted release that moves nothing.
-ZUT (ADR 0049): the line diff and the line origins as data; each hunk's home (one commit, an insertion between two
+ZUT (ADR 0049): the line origins as data (the line diff's own ZUTs are in wuji-types; SPEC-api); each hunk's home (one commit, an insertion between two
 lines of one commit, a line from before the base, a line of a commit the zone holds, lines of two commits); the
 check's Mismatch as data, since only a fault reaches it (no ZIT).
 ZIT (join zone, ADR 0049): a request of three commits takes a fix to the first commit's lines and a fix to the

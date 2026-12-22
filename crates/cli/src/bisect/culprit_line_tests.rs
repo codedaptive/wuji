@@ -1,3 +1,4 @@
+// codechi:test rit
 //! culprit_line: what the culprit's squash trailers name, for each of the four ways they can be present or absent.
 
 use gitio::Oid;

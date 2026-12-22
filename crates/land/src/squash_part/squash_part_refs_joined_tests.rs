@@ -1,3 +1,4 @@
+// codechi:test rit
 //! squash_part_refs_joined, as literal text: the first two moves' refnames joined, fewer when the op moved fewer.
 
 use super::squash_part_refs_joined;

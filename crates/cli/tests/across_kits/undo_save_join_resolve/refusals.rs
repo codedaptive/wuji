@@ -1,3 +1,4 @@
+// codechi:test rit
 //! CLI choose_undo/later_op_refusal -> real zone/actor history and actual resolved Join state, without fakes.
 use super::fixture::*;
 use crate::support::{raw, REQUEST, SNAP, ZONE};

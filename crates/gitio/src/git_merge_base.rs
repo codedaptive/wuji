@@ -3,6 +3,7 @@
 //! (a_squash_keeps_origins_newer_change_and_adds_only_the_zones) reaches it through squash, which takes its base
 //! from it.
 
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::oid_from_revision::oid_from_revision;
 use crate::{Git, GitError, Oid};
 use ccvcslib::{GitVcs, Revision, Vcs};
@@ -12,7 +13,8 @@ impl Git {
     /// git's own error (exit 128).
     pub fn merge_base(&self, a: &Oid, b: &Oid) -> Result<Option<Oid>, GitError> {
         GitVcs::default()
-            .merge_base(&self.repo, &Revision(a.as_str().to_string()), &Revision(b.as_str().to_string()))?
+            .merge_base(&self.repo, &Revision(a.as_str().to_string()), &Revision(b.as_str().to_string()))
+            .map_err(git_error_from_vcs_error)?
             .map(oid_from_revision)
             .transpose()
     }

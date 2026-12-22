@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Culprit failure texts for NotALanding and Trailers; the Trailers text prints oplog's error.
 
 use gitio::Oid;

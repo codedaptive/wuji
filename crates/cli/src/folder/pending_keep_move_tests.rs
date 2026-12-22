@@ -1,3 +1,4 @@
+// codechi:test rit
 //! pending_keep_move: only a done keep of attempt k (the request ref moved and try branch k deleted from the new tip
 //! in one record) that is the request ref's last mover, with the branch at its new tip, is a pending folder move.
 

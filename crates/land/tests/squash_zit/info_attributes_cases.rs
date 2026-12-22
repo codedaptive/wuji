@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Repository info/attributes enables union merges for squash and would_merge_settling;
 //! without it, both report the conflicted file.
 

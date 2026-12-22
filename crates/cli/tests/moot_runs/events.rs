@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::{json, moot::{config, Moot}, support::{write, Fixture}};
 
 #[test]

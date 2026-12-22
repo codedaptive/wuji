@@ -1,3 +1,4 @@
+// codechi:test rit
 //! save joined to real snapshot/gitio/oplog: the change ID read back from HEAD, index repair where none is
 //! needed, and the commit hooks.
 use crate::support::{blob, run, run_with_input, tree_names, write, Fixture};

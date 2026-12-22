@@ -1,3 +1,4 @@
+// codechi:test rit
 //! lock_report: a held lock or a takeover is busy naming the holder; contention is busy; each of the three names the
 //! takeover guards it removed after its line; a bad zone is refused; a file system error and an unknown host are
 //! failures.
@@ -12,7 +13,7 @@ use super::lock_report;
 use crate::report::{ExitCode, OutValue, Report};
 
 fn holder() -> LockRecord {
-    LockRecord { pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 }
+    LockRecord { start: None, pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 }
 }
 
 #[test]
@@ -78,8 +79,8 @@ fn contention_is_busy_without_a_holder() {
 #[test]
 fn each_removed_takeover_guard_is_named_after_the_busy_line() {
     let guards = vec![
-        LockRecord { pid: 77, host: "build-7".to_string(), key: "land-c3d4".to_string(), since: 1_763_000_000 },
-        LockRecord { pid: 78, host: "build-7".to_string(), key: "join-e5f6".to_string(), since: 1_763_000_100 },
+        LockRecord { start: None, pid: 77, host: "build-7".to_string(), key: "land-c3d4".to_string(), since: 1_763_000_000 },
+        LockRecord { start: None, pid: 78, host: "build-7".to_string(), key: "join-e5f6".to_string(), since: 1_763_000_100 },
     ];
     let guard_lines = [
         "removed the dead takeover guard of pid 77 on build-7 for op land-c3d4 since 1763000000 (unix seconds)",

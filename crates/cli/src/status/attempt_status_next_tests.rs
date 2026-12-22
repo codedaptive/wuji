@@ -1,3 +1,4 @@
+// codechi:test rit
 //! attempt_status_next: unsaved gives ccwuji save, saved with no work yet gives "make your change, then ccwuji save"
 //! and other saved work waits for the harness, whatever else holds; no answer is join or resolve.
 
@@ -26,6 +27,7 @@ fn state(stalled: bool, paused: bool, saved: bool, joined: bool) -> StatusState 
         no_work_yet: false,
         paused: paused.then(|| PausedJoin {
             commit: oid("3333333333333333333333333333333333333333"),
+            request_tip: oid("4444444444444444444444444444444444444444"),
             files: vec![PathBuf::from("src/c.rs")],
         }),
         stalled: stalled.then(|| PendingMove {

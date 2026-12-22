@@ -1,3 +1,4 @@
+// codechi:test rit
 //! backup_intent_closes on marked logs built by hand: each close from the listed remote, and which open intents are
 //! this host's land-backup intents on this remote.
 

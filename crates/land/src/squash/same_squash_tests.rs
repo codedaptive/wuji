@@ -1,3 +1,4 @@
+// codechi:test rit
 //! same_squash: the repeat decision; same only for the same tree, the one same parent and the exact message.
 
 use super::same_squash;

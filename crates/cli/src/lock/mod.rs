@@ -1,8 +1,3 @@
-//! The oplog lock a verb takes, what a refused lock or op log reports, and running an act under it (waiting up to
-//! the caller's bound for a held `folders`), under two in order, or under `land` and the join locks of the zones it
-//! moves, after recover. Each helper keeps the records recover closed for the MOOT-aware mode (moot's
-//! note_recovered).
-
 mod busy_lock_report;
 mod folders_wait_default;
 mod lock_name_for;
@@ -12,6 +7,8 @@ mod locked_act_waiting;
 mod locked_pair_act;
 mod locked_uninit_act;
 mod locked_zones_act;
+mod waiting;
+use waiting::waiting;
 mod oplog_report;
 mod scoped_lock_report;
 
@@ -36,6 +33,6 @@ pub(crate) use locked_act::locked_act;
 pub(crate) use locked_act_waiting::locked_act_waiting;
 pub(crate) use locked_pair_act::locked_pair_act;
 pub(crate) use locked_uninit_act::locked_uninit_act;
-pub(crate) use locked_zones_act::locked_zones_act;
+pub(crate) use locked_zones_act::locked_zone;
 pub(crate) use oplog_report::oplog_report;
 pub(crate) use scoped_lock_report::scoped_lock_report;

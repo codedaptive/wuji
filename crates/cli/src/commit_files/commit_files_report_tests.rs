@@ -1,3 +1,4 @@
+// codechi:test rit
 //! commit_files_report: a commit is "committed" naming the ref's move, path or paths by count; none is "same" with
 //! nothing written; both carry the fields commit, ref, moved and paths.
 

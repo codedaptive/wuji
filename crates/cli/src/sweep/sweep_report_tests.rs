@@ -1,3 +1,4 @@
+// codechi:test rit
 //! sweep_report: exit 0; "swept" naming each deleted ref, each gone folder torn down, each removed build dir and the
 //! bytes freed, or "nothing-to-sweep"; each unreachable folder named with its why and the next to reach its volume,
 //! never counted as swept; without --idle-days (build None) it says the build dirs were not swept; each set-aside

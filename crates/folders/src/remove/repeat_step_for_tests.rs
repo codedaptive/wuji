@@ -1,3 +1,4 @@
+// codechi:test rit
 //! repeat_step_for: an absent branch is Removed, one at the tip is Again, one anywhere else is Moved.
 
 use gitio::Oid;

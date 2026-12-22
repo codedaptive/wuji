@@ -1,3 +1,4 @@
+// codechi:test zut
 // SPEC-oplog WO-oplog-3: with_lock waits 120 s for folders.
 #[test]
 fn with_lock_tests_default_folders_wait_is_120_seconds() {

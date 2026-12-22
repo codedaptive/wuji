@@ -1,3 +1,4 @@
+// codechi:test rit
 //! The publish deletes every replay record of its zone at or behind its source, in the op that moves the zone, and in a
 //! records-only op when the zone is Current. Replay: zone `land` holds A1 then A2, squashed at A2 and kept;
 //! after_publish_settling(b, others=[land]) replays both onto b's origin and records A1 = A1', A2 = A2' (fixture

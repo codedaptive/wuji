@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::support::{blob, run, tree_names, write, Fixture};
 use gitio::Git;
 use oplog::{oplog_path, read_op_log, OpPhase, OpResult, RefMove};

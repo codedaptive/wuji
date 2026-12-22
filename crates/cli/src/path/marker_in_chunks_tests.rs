@@ -1,3 +1,4 @@
+// codechi:test zut
 //! marker_in_chunks: whether the marker occurs in the chunks read end to end, wherever the chunk boundaries fall.
 //! Pure: each case is a list of chunks and the answer, written out by hand.
 

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! build_output_json: each BuildDirClone as one encoded JSON object, in order, with the why escaped.
 
 use folders::BuildDirClone;

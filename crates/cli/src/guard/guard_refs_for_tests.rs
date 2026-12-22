@@ -1,3 +1,4 @@
+// codechi:test rit
 //! guard_refs_for: each of the config's three names lands in its own LandRefs field.
 
 use std::collections::BTreeMap;
@@ -24,6 +25,8 @@ fn the_configs_branches_and_remote_each_in_their_field() {
         save_refuse: None,
         receipts: None,
         moot: None,
+        join_wait_seconds: None,
+        merge: Default::default(),
     };
     assert_eq!(
         guard_refs_for(&config),

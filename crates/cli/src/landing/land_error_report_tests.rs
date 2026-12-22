@@ -1,3 +1,4 @@
+// codechi:test rit
 //! land_error_report: every LandError variant in the cli's own words, none of land's, gitio's or oplog's Display
 //! texts; an op log git failure names git's args, exit code and first stderr line. A held op log lock is busy naming
 //! its holder; on land it says the landing state may already be written and integration did not move.
@@ -221,6 +222,7 @@ fn a_held_op_log_lock_is_busy_and_on_land_says_the_landing_state_may_be_written(
     let error = LandError::Oplog(OplogError::Lock(LockError::Held {
         path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
         holder: LockRecord {
+            start: None,
             pid: 4242,
             host: "build-7".to_string(),
             key: "join-a1b2".to_string(),

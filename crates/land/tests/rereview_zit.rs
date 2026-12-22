@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Zone integration tests for land::answer_rereview on throwaway repositories: an edit after review shows
 //! only the edit, a remake on a moved origin shows no change of its own, identical squashes say nothing changed,
 //! and two different changes are refused. Setup uses plain git through testkit::raw_git, with the identity

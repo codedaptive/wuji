@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Commit hooks can refuse a squash, even a repeat that would be Same, and a commit-msg edit is kept on the commit;
 //! a repeat of that squash is Same. A commit-msg edit that does not read back is Unreadable; a malformed old
 //! Mortar-Change-Id beside land's Change-Id is not read, so that squash is made. Nothing and Conflicted squashes run

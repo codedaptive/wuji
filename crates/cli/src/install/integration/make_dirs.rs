@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Directory creation preserves the list made before a later filesystem error.
 
 use std::fs;

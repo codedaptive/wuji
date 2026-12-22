@@ -1,3 +1,4 @@
+// codechi:test rit
 //! integration_move_lock_report: a held op log or folders lock is busy naming the holder, `done` first; any other error
 //! is None.
 //! Unit tests: lock::scoped_lock_report is pure and used directly.
@@ -13,7 +14,7 @@ use crate::report::{ExitCode, OutValue, Report};
 fn held(path: &str) -> LockError {
     LockError::Held {
         path: PathBuf::from(path),
-        holder: LockRecord { pid: 4242, host: "build-7".to_string(), key: "land-c3d4".to_string(), since: 1_763_100_000 },
+        holder: LockRecord { start: None, pid: 4242, host: "build-7".to_string(), key: "land-c3d4".to_string(), since: 1_763_100_000 },
         removed_guards: Vec::new(),
     }
 }

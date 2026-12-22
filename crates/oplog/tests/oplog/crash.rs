@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::support::{kill_apply, operation, refs, Fixture};
 use gitio::{Git, Oid};
 use oplog::{apply, oplog_path, read_op_log, recover, ApplyOutcome, OpPhase, OpRecord, OpResult};

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! restore_op: every field as a literal for two created refs, and a key unique to each op id.
 
 use super::restore_op;

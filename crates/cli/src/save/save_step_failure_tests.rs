@@ -1,3 +1,4 @@
+// codechi:test rit
 //! save_step_failure: save's own lines for its Git, Trailers, ChangeId and Oplog errors, and every other error
 //! passed to save_error_report. Unit tests: the errors are built as data.
 

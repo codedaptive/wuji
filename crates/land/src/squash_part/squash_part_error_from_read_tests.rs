@@ -1,3 +1,4 @@
+// codechi:test rit
 //! squash_part_error_from_read: a git failure of the shared reads is the squash's own Git refusal; any other variant
 //! still maps without a panic.
 

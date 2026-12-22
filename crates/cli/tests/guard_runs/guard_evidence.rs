@@ -1,3 +1,4 @@
+// codechi:test rit
 //! The installed guard and evidence (SPEC-land 10 "Where it is checked", SPEC-land 06): `ccwuji evidence add` creates
 //! a record through the hooks, and a plain git move or deletion of it is refused; a forward move of the origin branch
 //! under an open intent is refused when the new commit lacks the rule's publish evidence, and with no rule at all;

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! config_path: wuji/config.json directly in the git common dir.
 
 use std::path::{Path, PathBuf};

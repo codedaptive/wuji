@@ -1,6 +1,4 @@
-//! parse_folder_args: remove, refresh, release, widen, narrow, attempts, keep and drop's exact words into a
-//! FolderCommand, and each word or count it refuses.
-
+// codechi:test zit
 use std::path::PathBuf;
 
 use super::{parse_folder_args, FolderCommand};
@@ -10,13 +8,18 @@ fn parse(words: &[&str]) -> Result<FolderCommand, String> {
 }
 
 #[test]
-fn remove_takes_one_path_and_drop_once() {
-    let remove = |drop| Ok(FolderCommand::Remove { path: PathBuf::from("/w/fix"), drop });
+fn remove_takes_one_path_and_at_most_one_of_drop_or_force() {
+    let remove = |drop, force| Ok(FolderCommand::Remove { path: PathBuf::from("/w/fix"), drop, force });
     let rows: Vec<(&[&str], Result<FolderCommand, String>)> = vec![
-        (&["remove", "/w/fix"], remove(false)),
-        (&["remove", "--drop", "/w/fix"], remove(true)),
-        (&["remove", "/w/fix", "--drop"], remove(true)),
+        (&["remove", "/w/fix"], remove(false, false)),
+        (&["remove", "--drop", "/w/fix"], remove(true, false)),
+        (&["remove", "/w/fix", "--drop"], remove(true, false)),
+        (&["remove", "--force", "/w/fix"], remove(false, true)),
+        (&["remove", "/w/fix", "--force"], remove(false, true)),
         (&["remove", "--drop", "/w/fix", "--drop"], Err("--drop is given twice".to_string())),
+        (&["remove", "--force", "/w/fix", "--force"], Err("--force is given twice".to_string())),
+        (&["remove", "--drop", "/w/fix", "--force"], Err("--force and --drop cannot be given together".to_string())),
+        (&["remove", "--force", "/w/fix", "--drop"], Err("--force and --drop cannot be given together".to_string())),
         (&["remove", "--drop"], Err("folder remove needs <path>".to_string())),
         (&["remove", "/w/fix", "--keep"], Err("unknown folder remove argument \"--keep\"".to_string())),
         (&["remove"], Err("folder remove needs <path>".to_string())),

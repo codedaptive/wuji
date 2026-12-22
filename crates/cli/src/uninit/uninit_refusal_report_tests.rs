@@ -1,3 +1,4 @@
+// codechi:test zit
 use super::{uninit_refusal_report, UninitFinding};
 use crate::report::{ExitCode, OutValue, Report};
 

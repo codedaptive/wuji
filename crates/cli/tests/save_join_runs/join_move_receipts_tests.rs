@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::{json, support::{raw, write_fixture_rule, Fixture, ZONE}};
 use std::fs;
 

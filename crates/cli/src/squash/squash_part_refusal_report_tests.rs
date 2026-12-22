@@ -1,3 +1,4 @@
+// codechi:test rit
 //! squash_part_refusal_report: each answer that moved nothing, for --fix and --without, with its exit, outcome,
 //! lines, owner, next and fields; a squash's answer is a failure.
 

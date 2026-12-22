@@ -1,3 +1,4 @@
+// codechi:test zit
 //! A re-squash keeps the change ID; a repeat answers Same and moves no ref and no op; once the prior squash is in
 //! origin, the next squash draws a new change ID.
 

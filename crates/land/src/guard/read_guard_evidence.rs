@@ -6,7 +6,6 @@ use gitio::{Git, GitError, Oid};
 
 use super::hook_lines::hook_lines;
 use super::hook_value::HookValue;
-use super::is_zero::is_zero;
 use super::origin_evidence::OriginEvidence;
 use super::GuardHook;
 use crate::evidence::{evidence_for, EvidenceEntry};
@@ -29,8 +28,8 @@ pub fn read_guard_evidence(
         .into_iter()
         .filter(|line| line.refname == origin)
         .filter_map(|line| match (line.old, line.new) {
-            (HookValue::Oid(old), HookValue::Oid(new)) if !is_zero(&new) => {
-                Some(((!is_zero(&old)).then_some(old), new))
+            (HookValue::Oid(old), HookValue::Oid(new)) if !new.is_zero() => {
+                Some(((!old.is_zero()).then_some(old), new))
             }
             _ => None,
         })

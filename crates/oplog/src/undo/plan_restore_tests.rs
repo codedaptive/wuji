@@ -1,3 +1,4 @@
+// codechi:test rit
 //! plan_restore: a move to an older value, a delete, a create; no move when already there; a repeated name
 //! moved once; UnknownOp with nothing current; ValueUnknown for one ref.
 

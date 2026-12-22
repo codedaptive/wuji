@@ -1,3 +1,4 @@
+// codechi:test rit
 //! probe_line: one line per probe outcome, naming the commit probed and how the test command ended there.
 
 use std::path::PathBuf;

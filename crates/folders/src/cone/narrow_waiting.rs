@@ -5,7 +5,7 @@ use gitio::Git;
 use oplog::PidProbe;
 
 use super::{narrow_cone, same_cone, sparse_listed, ConeSet};
-use crate::make::{git_cone, read_record_and_partners, with_folders_lock, FolderError};
+use crate::make::{git_cone, not_a_folder, read_record_and_partners, with_folders_lock, FolderError};
 use crate::plan::is_whole;
 
 pub fn narrow_waiting(
@@ -19,10 +19,7 @@ pub fn narrow_waiting(
     let common = git.common_dir().map_err(FolderError::Git)?;
     with_folders_lock(git, &common, &format!("folders:widen:{}", git_dir.display()), folders_wait, pids, || {
         let record = read_record_and_partners(&git_dir)?
-            .ok_or_else(|| FolderError::NotAFolder {
-                path: folder.to_path_buf(),
-                reason: "a worktree with no Wuji folder record".to_string(),
-            })?
+            .ok_or_else(|| not_a_folder(folder, "a worktree with no Wuji folder record"))?
             .record;
         let wanted = narrow_cone(folder, &record, paths)?;
         let sparse = git.is_sparse(folder).map_err(FolderError::Git)?;

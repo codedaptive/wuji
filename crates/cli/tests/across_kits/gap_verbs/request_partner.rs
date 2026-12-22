@@ -1,3 +1,4 @@
+// codechi:test rit
 //! SPEC-cli 05 cut --with a request joins run_folder_request, Join side selection and Folders recorded base.
 use super::fixture::GapFixture;
 use crate::support::REQUEST;

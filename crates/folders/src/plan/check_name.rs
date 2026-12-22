@@ -1,13 +1,9 @@
 //! The rule for a zone or request name, which becomes one part of a branch name.
 
+use oplog::{folder_id_is_valid, MAX_NAME_BYTES};
+
 use super::PlanError;
 
-/// Longest name accepted, in bytes: keeps branch names and the folder names made from them short.
-const MAX_NAME_BYTES: usize = 100;
-
-/// Refuses a name that is empty, over 100 bytes, holds anything but ASCII letters, digits, '-', '_'
-/// or '.', starts with '.' or '-', holds "..", or ends with ".lock" or '.'. These keep the name one
-/// valid git ref component that cannot be read as an option. The refusal names `what` and the name.
 pub(crate) fn check_name(what: &str, name: &str) -> Result<(), PlanError> {
     match name_fault(name) {
         None => Ok(()),
@@ -17,27 +13,27 @@ pub(crate) fn check_name(what: &str, name: &str) -> Result<(), PlanError> {
     }
 }
 
-fn name_fault(name: &str) -> Option<&'static str> {
+fn name_fault(name: &str) -> Option<String> {
     if name.is_empty() {
-        return Some("is empty");
-    }
-    if name.len() > MAX_NAME_BYTES {
-        return Some("is over 100 bytes");
+        return Some("is empty".to_string());
     }
     if !name
         .chars()
         .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
     {
-        return Some("holds a character other than ASCII letters, digits, '-', '_' or '.'");
+        return Some("holds a character other than ASCII letters, digits, '-', '_' or '.'".to_string());
     }
     if name.starts_with('.') || name.starts_with('-') {
-        return Some("starts with '.' or '-'");
+        return Some("starts with '.' or '-'".to_string());
     }
     if name.contains("..") {
-        return Some("holds \"..\"");
+        return Some("holds \"..\"".to_string());
     }
     if name.ends_with(".lock") || name.ends_with('.') {
-        return Some("ends with \".lock\" or '.'");
+        return Some("ends with \".lock\" or '.'".to_string());
+    }
+    if !folder_id_is_valid(name) {
+        return Some(format!("is over {MAX_NAME_BYTES} bytes"));
     }
     None
 }

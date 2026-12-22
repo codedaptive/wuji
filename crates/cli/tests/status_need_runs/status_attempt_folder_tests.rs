@@ -1,3 +1,4 @@
+// codechi:test rit
 //! status in an attempt folder: in attempt folder k, `ccwuji status` exits 0 and reports attempt k's
 //! own progress, its branch try/<zone>/<request>/<k> and its trysnap snapshot, never the request's. Its next is
 //! `ccwuji save "<sentence>"` while the attempt is unsaved, "make your change, then ccwuji save" while a fresh

@@ -1,4 +1,6 @@
-use super::{apply_hunks, LineHunk};
+// codechi:test zit
+use super::apply_hunks;
+use wuji_types::LineHunk;
 
 fn hunk(old_start: usize, old_count: usize, new_start: usize, new_count: usize) -> LineHunk {
     LineHunk { old_start, old_count, new_start, new_count }

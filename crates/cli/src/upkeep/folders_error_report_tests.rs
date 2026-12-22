@@ -1,3 +1,4 @@
+// codechi:test rit
 //! folders_error_report: a FolderError from disk or sweep, under the verb it came from. Lock, and an op log Lock, are
 //! lock_report's; Git and every other Oplog are failures in the cli's own words, never gitio's or oplog's Display;
 //! DiskProbe names the path and reason; ExtraRefRefused names the --ref to drop; every other arm is folder_error_why's
@@ -193,6 +194,7 @@ fn a_held_lock_is_busy_as_lock_report_words_it() {
     let error = FolderError::Lock(LockError::Held {
         path: PathBuf::from("/r/.git/wuji/locks/folders.lock"),
         holder: LockRecord {
+            start: None,
             pid: 4242,
             host: "build-7".to_string(),
             key: "sweep-a1b2".to_string(),
@@ -255,6 +257,7 @@ fn a_held_op_log_lock_is_busy_naming_its_holder() {
     let oplog = OplogError::Lock(LockError::Held {
         path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
         holder: LockRecord {
+            start: None,
             pid: 4242,
             host: "build-7".to_string(),
             key: "join-a1b2".to_string(),

@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::support::{assert_branch_op, assert_ordinary, run, setup, write, Fixture};
 use folders::{make_request_folder_waiting, make_zone_folder_waiting, FolderError, FolderKind, FolderRecord};
 use crate::FOLDERS_WAIT;
@@ -113,7 +114,7 @@ fn existing_zone_uses_current_tip_ignores_start_and_request_is_cut_from_newest_z
     assert_eq!(record.base, tip);
     assert_ordinary(&f.git, &zone_path, "zone/red", &tip, &["kit/zone"]);
     assert!(!oplog_path(&f.common).exists());
-    let zone_git = Git { repo: zone_path.clone() };
+    let zone_git = Git::new(zone_path.clone());
     write(&zone_path, "kit/zone/file", b"newest zone tip\n");
     run(&zone_git, &["add", "kit/zone/file"]);
     run(&zone_git, &["commit", "-m", "zone advances"]);

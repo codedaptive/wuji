@@ -1,3 +1,4 @@
+// codechi:test rit
 //! encode_zone_replay_state: the contract's layout as literal text, files_written false and true, without and with
 //! new_tip and folder_tree.
 

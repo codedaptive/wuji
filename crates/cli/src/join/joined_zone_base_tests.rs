@@ -1,3 +1,4 @@
+// codechi:test rit
 //! joined_zone_base: a done join-zone-request, last mover of the request ref with the branch at its request move's new
 //! tip, gives its zone move's old tip, or that new tip when the op has no zone move; any other last mover, a branch
 //! elsewhere and a request move with no old tip give none.
@@ -39,8 +40,6 @@ fn record(op_id: &str, kind: &str, moves: Vec<RefMove>) -> ValuedRecord {
     }
 }
 
-/// join_on_base_with_settling's joined partner request (zone_joined): the zone from ZONE_FROM to NEW, then the
-/// request from OLD to NEW.
 fn joined() -> ValuedRecord {
     record("op-joined", "join-zone-request", vec![one(ZONE, Some(ZONE_FROM), NEW), one(REQUEST, Some(OLD), NEW)])
 }

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! `ccwuji guard install`: a fresh repository gets guard.json and both hooks, executable, each the guard's one-line
 //! script; a repeat says already-installed and changes no byte; a foreign pre-push is refused (exit 3) with nothing
 //! written; no --actor, no sub-verb and an unknown sub-verb are usage errors (exit 2) with guard's usage line as next;
@@ -22,8 +23,8 @@ use crate::support::{Config, ZoneConfig, write_fixture_config, CHILD_ENV};
 use crate::json::check;
 use testkit::{raw_git, RawGitOpts, TestRepo};
 
-const USAGE: &str = "ccwuji guard (install [--chain <hooks folder>] | status) --actor <name> [--key <operation key>] \
-    [--json]";
+const USAGE: &str = "ccwuji guard (install [--chain <hooks folder>] [--protect <branch>]... [--protect-none] \
+    | status) --actor <name> [--key <operation key>] [--json]";
 const CONFIG: &str = "{\"origin_branch\":\"main\",\"integration_branch\":\"integration\",\"remote\":\"origin\"}\n";
 const REFERENCE_TRANSACTION: &str = "#!/bin/sh\nexec ccwuji guard-hook reference-transaction \"$@\"\n";
 const PRE_PUSH: &str = "#!/bin/sh\nexec ccwuji guard-hook pre-push \"$@\"\n";

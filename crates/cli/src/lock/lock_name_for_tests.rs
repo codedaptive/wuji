@@ -1,3 +1,4 @@
+// codechi:test rit
 //! lock_name_for: each need to its oplog lock, the join lock carrying the zone; none for the needs whose verb
 //! chooses its lock (FromRefs, FromFolder).
 

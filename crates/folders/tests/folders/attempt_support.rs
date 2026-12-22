@@ -1,7 +1,7 @@
 //! Private real-repository fixtures for the attempt zone integration tests: zone branch
 //! red, request folder one on req/red/one, its attempt folders made by make_attempts_waiting, and their trysnap commits, in a
 //! disposable TestRepo.
-use super::maintenance_support::{caller, log, refs, removed_finished, ACTOR};
+use super::maintenance_support::{caller, log, refs, removed_finished, ACTOR, ORIGIN};
 use crate::support::{run, setup, write, Fixture};
 use folders::plan::attempt_path;
 use folders::{make_attempts_waiting, make_request_folder_waiting, FolderError, FolderRecord};
@@ -51,7 +51,7 @@ impl Attempts {
     pub fn with(n: u32) -> Self { let a = Self::new(); a.make(n).unwrap(); a }
     pub fn make(&self, n: u32) -> Result<Vec<FolderRecord>, FolderError> { make(&self.f, &self.dir, n) }
     pub fn folder(&self, k: u32) -> PathBuf { attempt_path(&self.dir, k) }
-    pub fn local(&self, k: u32) -> Git { Git { repo: self.folder(k) } }
+    pub fn local(&self, k: u32) -> Git { Git::new(self.folder(k)) }
     /// Commits one new file in attempt k's folder, so its try branch moves past the request tip; returns the commit.
     pub fn commit_in(&self, k: u32) -> Oid {
         let local = self.local(k);
@@ -100,11 +100,9 @@ impl Attempts {
             (before, kept)
         })
     }
-    /// remove_set_aside of the request folder, saved, with a receipts matcher that matches nothing, under the caller's lock; on Ok the folders it
-    /// set aside are deleted.
     pub fn remove_request_set_aside(&self) -> Result<folders::Removed, FolderError> {
         removed_finished(caller(&self.f.git, &self.f.common, || {
-            folders::remove_set_aside(&self.f.git, &self.request, true, &[], None, &|_: &Path| false, ACTOR)
+            folders::remove_set_aside(&self.f.git, &self.request, true, &[], None, &|_: &Path| false, ORIGIN, ACTOR)
         }))
     }
     /// drop_attempts_set_aside of every attempt under the caller's lock after recover; on Ok the folders it set aside

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Pure tests of the git floor check's exemptions, boundary, and refusals.
 
 use std::cell::Cell;

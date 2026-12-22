@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::hooked_refusal_text::hooked_refusal_text;
 use gitio::HookedCommitRefusal;
 

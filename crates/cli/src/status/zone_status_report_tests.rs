@@ -1,3 +1,4 @@
+// codechi:test rit
 //! zone_status_report: a zone folder's status with and without a paused replay (SPEC-cli 02).
 //! Unit tests: zone_status_report is pure.
 

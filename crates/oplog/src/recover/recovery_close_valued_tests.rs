@@ -1,3 +1,4 @@
+// codechi:test rit
 //! recovery_close_valued: done and failed close the intent with its values kept in order; mixed is the
 //! same refusal recovery_close gives.
 

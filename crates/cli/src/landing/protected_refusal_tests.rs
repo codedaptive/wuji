@@ -1,3 +1,4 @@
+// codechi:test rit
 //! protected_refusal: a protected ref's move is refused (exit 3) naming the ref, its protector and the move: a move
 //! from an oid, a move from nothing, a delete.
 

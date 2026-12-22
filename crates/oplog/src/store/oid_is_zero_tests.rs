@@ -1,3 +1,4 @@
+// codechi:test rit
 //! oid_is_zero: true for the 40- and 64-zero ids, false when any character is not '0'.
 
 use gitio::Oid;

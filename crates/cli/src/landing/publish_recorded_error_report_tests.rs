@@ -1,3 +1,4 @@
+// codechi:test rit
 //! publish_recorded_error_report: a push not recorded, pushed or refused, is a failure naming which, next a plain
 //! publish; a Publish error is publish_error_report's report.
 

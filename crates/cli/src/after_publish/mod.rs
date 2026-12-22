@@ -13,9 +13,11 @@ mod paused_field;
 mod paused_zone_line;
 mod parse_after_publish_args;
 mod read_named_zones;
+mod refuse_published_squashes;
 mod repeat_command;
 mod run_after_publish;
 mod split_paused_zones;
+mod squash_published_report;
 mod with_zone_settled;
 mod write_zone_pauses;
 mod zone_held_line;
@@ -37,6 +39,8 @@ mod paused_field_tests;
 #[cfg(test)]
 mod repeat_command_tests;
 #[cfg(test)]
+mod squash_published_report_tests;
+#[cfg(test)]
 mod with_zone_settled_tests;
 #[cfg(test)]
 mod zone_held_line_tests;
@@ -57,9 +61,11 @@ pub(crate) use paused_field::paused_field;
 pub(crate) use paused_zone_line::paused_zone_line;
 pub(crate) use parse_after_publish_args::parse_after_publish_args;
 pub(crate) use read_named_zones::read_named_zones;
+pub(crate) use refuse_published_squashes::refuse_published_squashes;
 pub(crate) use repeat_command::repeat_command;
 pub(crate) use run_after_publish::run_after_publish;
 pub(crate) use split_paused_zones::split_paused_zones;
+pub(crate) use squash_published_report::squash_published_report;
 pub(crate) use with_zone_settled::with_zone_settled;
 pub(crate) use write_zone_pauses::write_zone_pauses;
 pub(crate) use zone_held_line::zone_held_line;

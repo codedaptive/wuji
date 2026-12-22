@@ -1,3 +1,4 @@
+// codechi:test zit
 //! on_install_map: the binary, harness skill files and the folders on their way are on the map; anything else, a
 //! kind that does not match its path, or a path of an install from before the rename (SPEC-cli 07 item 1), is not. The test HOME is `/h`; a local skill sits under
 //! the project `/p`.

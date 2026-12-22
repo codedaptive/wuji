@@ -1,3 +1,4 @@
+// codechi:test rit
 //! choose_change_id: keep the prior squash's ID only when it is not in origin and has one.
 
 use super::{choose_change_id, PriorSquash};

@@ -8,6 +8,7 @@ rust-version.workspace = true
 [dependencies]
 gitio = { path = "../gitio" }
 oplog = { path = "../oplog" }
+wuji-types = { path = "../wuji-types" }
 
 [dev-dependencies]
 testkit = { path = "../testkit" }

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Batch landing verbs through the CLI in isolated repositories.
 use super::fixture::{Landing, NO_EVIDENCE};
 

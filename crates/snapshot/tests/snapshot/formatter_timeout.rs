@@ -1,3 +1,4 @@
+// codechi:test rit
 //! A formatter that exits within its limit is reaped and listed Formatted; stderr past the pipe and the cap is drained
 //! and only the first 4096 bytes reported. No elapsed-time assertions; no background children or process groups.
 use crate::support::{assert_snapshot_written, blob, formatter_pid, formatter_script, write, Fixture, StopFormatterOnDrop};
@@ -18,7 +19,7 @@ fn normal_formatter_exits_within_its_limit_and_is_reaped_without_timeout_result(
     assert_eq!(saved.formatted.as_ref().unwrap().paths, vec![PathBuf::from("root.txt")]);
     let pid = formatter_pid(&trace.with_extension("pid"));
     assert_ne!(pid, std::process::id());
-    assert!(!KillPidProbe.pid_alive(pid), "normal formatter {pid} was not reaped");
+    assert_eq!(KillPidProbe.pid_state(pid), oplog::PidState::Dead, "normal formatter {pid} was not reaped");
     assert_eq!(blob(&f.git, &saved.tree, "root.txt"), b"normal formatted output\n");
     assert_eq!(fs::read(trace.with_extension("count")).unwrap(), b"run\n");
 }

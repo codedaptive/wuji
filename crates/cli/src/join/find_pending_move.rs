@@ -14,7 +14,6 @@ use gitio::Oid;
 use oplog::{OpPhase, OpRecord, ValuedRecord};
 
 use super::{MoveCause, PendingMove};
-use crate::report::is_zero_oid;
 use crate::undo_reason::{done_record, is_resolve_step, reversed_op};
 
 /// The last Done record in `records` (log order) holding a move of `request_ref` that changes it, or any move of it
@@ -28,9 +27,6 @@ use crate::undo_reason::{done_record, is_resolve_step, reversed_op};
 ///   that new tip, cause Rebase, with folder_tree the tree in that record's first value pair named FOLDER_TREE. No
 ///   such pair, or a value that is not an Oid, is folder_tree None: then move_folder_with_receipts makes the plain
 ///   move, which git refuses rather than overwrite anything but an untracked receipt, so only a receipt is lost;
-/// - a "join-zone-request" (the op join_on_base_with_settling writes (zone_joined) for a joined partner request,
-///   which moves the zone ref and the request ref to one commit): the move of `request_ref` from that old tip to that
-///   new tip, cause Rebase, folder_tree None, a plain two-tree move; its move of the zone ref is not read;
 /// - an "undo" whose reason reversed_op reads as an undo of a "join-rebase" op that was not a resolve step: the move
 ///   from the rebased tip back to the tip before the rebase, cause Undo, folder_tree None. The reversed op is a
 ///   resolve step when its done_record is_resolve_step; then the undo is None, since undo itself put the paused join
@@ -109,7 +105,7 @@ fn kept_attempt(record: &OpRecord, request_ref: &str, kept_tip: &Oid) -> Option<
     record
         .moves
         .iter()
-        .filter(|one| one.old.as_ref() == Some(kept_tip) && is_zero_oid(&one.new))
+        .filter(|one| one.old.as_ref() == Some(kept_tip) && one.new.is_zero())
         .find_map(|one| one.refname.strip_prefix(&prefix))?
         .parse()
         .ok()

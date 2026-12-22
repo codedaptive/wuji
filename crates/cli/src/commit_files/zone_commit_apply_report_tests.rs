@@ -1,3 +1,4 @@
+// codechi:test rit
 //! zone_commit_apply_report: a held op log lock is busy naming its holder and that the commit was written but the zone
 //! branch did not move; a protected ref is refused naming it; a lock file error is a failure saying the zone branch may
 //! or may not have moved; any other op log error is a failure naming the move.
@@ -25,6 +26,7 @@ fn an_apply_error_is_busy_refused_or_failed_in_the_clis_words() {
             OplogError::Lock(LockError::Held {
                 path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
                 holder: LockRecord {
+                    start: None,
                     pid: 4242,
                     host: "build-7".to_string(),
                     key: "join-a1b2".to_string(),

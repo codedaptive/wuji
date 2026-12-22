@@ -1,3 +1,4 @@
+// codechi:test rit
 //! moot_kinds: each event the spec lists, routine answers giving none, and several kinds at once in order.
 
 use oplog::{OpPhase, OpRecord};

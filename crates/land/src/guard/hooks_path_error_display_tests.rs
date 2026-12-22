@@ -1,3 +1,4 @@
+// codechi:test rit
 //! HooksPathError texts for Relative and Shared. The Git arm prints gitio's own text, so its case runs another
 //! crate's Display: it is in tests/land_rit/check_hooks_path.rs, not here.
 

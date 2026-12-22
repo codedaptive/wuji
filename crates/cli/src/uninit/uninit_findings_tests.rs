@@ -1,3 +1,4 @@
+// codechi:test rit
 use folders::{FolderKind, FolderLeft};
 use gitio::Oid;
 use super::{uninit_findings, BranchFact, Unfinished, UninitFacts, UninitFinding, UnsavedFolder};

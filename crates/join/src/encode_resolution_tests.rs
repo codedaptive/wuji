@@ -1,3 +1,4 @@
+// codechi:test rit
 //! encode_resolution: an entry's text written out by hand.
 
 use crate::encode_resolution::encode_resolution;

@@ -98,7 +98,8 @@ Depends on gitio only.
 - `undo(scope)`: the last `done` op touching the scope's refs, reversed as a new op (expected = its `new`). Refused
   when a ref moved since, naming the op and actor that moved it.
 - `restore(op_id, refs)`: every named ref to its value as of that op, as one new op.
-- Protected refs (caller supplies the list: origin's branch, proven commits) are never moved backward; refused.
+- Protected refs (caller supplies the list: the origin branch and each protected branch guard.json lists, SPEC-cli
+  01 and SPEC-land 06; proven commits) are never moved backward; refused.
 - Evidence records (`refs/wuji/evidence/...`, SPEC-land 10) are written once and never moved, so undo and restore
   never move one (ADR 0038). An op whose undo, or a restore whose refs, would create, move or delete such a ref is
   refused before anything moves, naming the ref: `<ref> is an evidence record, which is never moved` (cli exit 3).
@@ -106,7 +107,9 @@ Depends on gitio only.
   created only by those two ops (SPEC-land 10), never by undo or restore (ADR 0043).
 
 ## WO-oplog-3: locks
-- `<git-common-dir>/wuji/locks/<name>.lock`, holding pid, host, op key, time. Exclusive create: the record
+- `<git-common-dir>/wuji/locks/<name>.lock`, holding pid, host, op key and lock time. When available,
+  a fifth line `start=<decimal>` records the process start (Unix microseconds on macOS, clock ticks since boot
+  on Linux). Four-line records remain valid. Exclusive create: the record
   is written to a create_new temp file in the locks dir and published with link(2), which fails if the name exists;
   the lock is never seen empty.
 - The host is this machine's name as the system gives it, with no program found on PATH (ADR 0088). On Unix it is
@@ -115,44 +118,88 @@ Depends on gitio only.
   that absolute path. The name is judged as before: one word with no whitespace or control character, else
   HostUnknown; so is a name the system does not give, a `SystemRoot` that is unset, empty or not absolute, and a
   `hostname.exe` that cannot run or fails.
+  Compare both host names ignoring ASCII case, a final DNS root dot and a single label's `.local` suffix.
+  Keep other DNS domains distinct and preserve the spelling on disk.
 - Names: `join-<zone>` (one per zone), `land` (one), `rename` (one; the rename's move, below), `folders` (one per
-  store: folders are made one at a time, SPEC-folders §WO-folders-1) and `oplog` (one; the log's writers,
-  WO-oplog-1, ADR 0055). Held lock: refusal says who holds it and since
-  when. A held `folders` is waited for, up to 120 seconds, and only past that refused, with the same text (ADR
-  0057): a folder verb that meets another's make (or widen, refresh, need) waits its turn. A dead holder is
-  taken over as below, without waiting out the bound. `join-<zone>`, `land` and `rename` still refuse at once.
-  The bound is the caller's to give: the libraries take it as an argument, and only the binary reads it, from
-  `WUJI_FOLDERS_WAIT_SECS` (whole seconds; unset, 120; 0 refuses at once, as before; a value that is not a whole
-  number is unset). So a test passes its own bound, or sets the variable on the binary it runs; no library reads
-  the environment for it. The change is additive, so no caller has to move with oplog: `with_lock` keeps its
-  form and waits the default 120 seconds for `folders`, and a waiting form beside it takes the caller's bound.
-  A verb holding `join-<zone>` that waits on `folders` (need, a request folder's make)
-  keeps `join-<zone>` through the wait, and other takers of it refuse at once as before.
+  store: the store steps of folders run one at a time, SPEC-folders §WO-folders-1), `folder-<id>` (one per folder:
+  its checkout, SPEC-folders "Two locks", ADR 0109; waited for and queued as `folders` is) and `oplog` (one; the log's writers,
+  WO-oplog-1, ADR 0055). A refusal names the holder and since when. `land` and `rename` refuse at once.
+- **What a name may hold** (ADR 0109).
+  - A zone is 1 to 100 ASCII letters, digits, `-`, `_` or `.`, not starting with `.`.
+    `oplog::zone_is_valid(zone: &str) -> bool` answers this rule (WO-oplog-zone-name-pub, Orc #15772). cli's `zone
+    set --add` calls it (SPEC-cli 05, ADR 0115) and holds no copy of the rule.
+  - A folder id is 1 to 100 ASCII bytes, not `.` or `..`, with no `/`, `\` or control character.
+    `oplog::folder_id_is_valid(id: &str) -> bool` answers this rule. folders calls it and holds no copy of the rule.
+  - `oplog::MAX_NAME_BYTES: usize = 100` is the one home of both names' 100. folders' check_name decides an
+    over-long name by folder_id_is_valid and reads the number for its refusal text, `is over <MAX_NAME_BYTES>
+    bytes`, from this constant (Coord-folders #16753).
+  - So the longest file a lock makes, its takeover guard, reap guard, wait tickets and temp files included, stays
+    under the 255 bytes a file name may hold.
+  - A name outside its rule is refused as BadName before any file is made. The refusal states both rules:
+    `bad lock name "<name>": a zone is 1 to 100 ASCII letters, digits, '-', '_' or '.', not starting with '.'; a
+    folder id is 1 to 100 ASCII bytes, not '.' or '..', with no '/', '\' or control character`.
+  - ZUT: the lock's file name for good ids, a 100-byte one included, and BadName for each refused shape: empty, 101
+    bytes, `.`, `..`, `/`, `\`, a control character, a non-ASCII byte.
+  - ZIT (oplog zone): a lock on a 100-byte folder id is taken over from a dead holder, its takeover guard and temp
+    names at full length, and released, in a throwaway store.
+- Each `join-<zone>`, `folders` and `folder-<id>` lock has its own FIFO queue. A taker publishes one lock record beside
+  the lock as `<name>.lock.wait-<number>-<nonce>`, one number above the largest waiting ticket.
+  A random nonce orders concurrent registrations with equal numbers and prevents reuse of a dead ticket's
+  file name. Only the first waiter attempts exclusive create or takeover. Even a zero-bound caller respects
+  the queue. Acquisition, timeout and errors retire the ticket. Waiters skip cancelled tickets and remove
+  stale tickets under the same process rules as stale holders. A dead holder is taken over immediately.
+- `with_lock` waits up to 600 seconds per join lock (`oplog::JOIN_WAIT_DEFAULT: Duration`, the one home of that
+  600) and 120 seconds for `folders` and for each `folder-<id>`.
+  `with_lock_waiting` takes the caller's bound, `wait`, for the one lock it names, whichever kind: a
+  `join-<zone>`, `folders` or a `folder-<id>` alike (ZUT: a held folder lock is retried under the bound and refused
+  at it). `with_lock_notifying(request: LockRequest, notify, work) -> Result<T, HeldLockError<E>>` is
+  with_lock_waiting that also calls `notify(&LockRecord)` once when it starts to wait for a known holder. Its
+  arguments come as one value (ADR 0119): `oplog::LockRequest<'a> {git: &'a Git, common: &'a Path, name: &'a
+  LockName, key: &'a str, wait: Duration, pids: &'a dyn PidProbe}`, Copy, its fields public; with_lock_waiting keeps
+  its separate arguments and builds one. The CLI reads `join_wait_seconds` from the repository config and `WUJI_FOLDERS_WAIT_SECS` from
+  the environment (whole seconds, default 120 if absent or invalid). Zero gives one attempt.
+  A verb waiting on `folders` while holding `join-<zone>` keeps its join lock until its work finishes.
 - **One lock, one file, whatever the spelling** (ADR 0046). A lock
   is keyed on its file's real identity, never on a path's text. Each lock is one file in the store's own locks
   folder, and the exclusive create (link(2)) is decided by the file system on that folder. So every spelling of
   the store's path (through a symlink, `/tmp` against `/private/tmp`, a `..` part, a case variant on a volume that
   ignores case) names the same lock, and two spellings of one lock cannot both be held. A lock name has no second
-  spelling of its own: names are ASCII (`land`, `rename`, `folders`, and `join-<zone>` with the zone's letters,
-  digits, `-`, `_` and `.`), so no Unicode folding applies; on a volume that ignores case, `join-Cli` and `join-cli`
+  spelling of its own: names are ASCII (`land`, `rename`, `folders`, `join-<zone>` with the zone's letters,
+  digits, `-`, `_` and `.`, and `folder-<id>` with the id's ASCII bytes), so no Unicode folding applies; on a volume that ignores case, `join-Cli` and `join-cli`
   are one file and one lock, as git's `zone/Cli` and `zone/cli` are one ref there. Nothing decides who holds a lock
   by comparing lock paths as text.
   - ZIT (oplog zone): a lock held through one spelling of the store refuses acquire through another, naming the
     holder: a `..` part (every platform), a symlinked folder (Unix), and a case variant where the volume ignores
     case (probed first; skipped where the volume keeps case).
-- Stale (same host, pid not alive): taken over. acquire returns the previous holder; WO-oplog-1 logs it.
-- Whether a pid is alive is asked of the system, leaning to alive, so a lock is never taken over on doubt, and no
-  program is found on PATH to ask it (ADR 0088). On Unix the probe is the call `kill(pid, 0)` through libc, no
-  program run: alive unless it fails with ESRCH (no such process); any other failure, such as EPERM (the process is
-  another user's), is alive. A pid of 0, or one too large for a `pid_t`, is alive with no call, since `kill` would
+- Take over only on the same host when the pid is gone, the holder is a zombie, or the observed process
+  start differs from the recorded start. If either start is unknown, only death establishes staleness.
+  The same rule applies to takeover guards. Acquire returns the previous holder and WO-oplog-1 logs it.
+- Ask the system directly, leaving a lock held on doubt (ADR 0088). Read state and start together:
+  - on macOS through `proc_pidinfo(PROC_PIDTBSDINFO)`, and when that is refused, through `sysctl` `KERN_PROC_PID`
+    (`kp_proc.p_stat`, where `SZOMB` is a zombie, and `p_starttime` is the start; ADR 0110);
+  - on Linux through `/proc/<pid>/stat` (state `Z`, start in field 22).
+
+  A zombie (exited, not yet reaped) is dead. When none of these answers, `kill(pid, 0)` is asked through libc.
+  Only ESRCH is dead. Any other failure, EPERM included, leaves the lock held. Linux with `/proc` unreadable falls
+  back the same way.
+  A pid of 0, or one too large for a `pid_t`, is alive without calling `kill`, since it would
   read it as a process group. Windows has no `kill`, so there it is `tasklist /FI "PID eq <pid>" /FO CSV /NH`, run
   as `%SystemRoot%\System32\tasklist.exe` by that absolute path: dead only when tasklist exits 0 and no row's PID
   field is that pid. The PID field is read, never tasklist's message, which Windows translates. A `SystemRoot` that
   is unset, empty or not absolute, a probe that cannot run, and one that fails each answer alive (SPEC-platforms,
   ADR 0024).
+  - The answer is `oplog::PidState {Dead, Zombie, Alive(Option<u64>)}`, the u64 the process start when the system
+    gave one (None on doubt). `oplog::PidProbe` is the interface: `pid_alive(pid) -> bool` is true when the process
+    can still run, or on doubt, so a zombie is not alive; `pid_state(pid) -> PidState` has a default from
+    pid_alive (`Alive(None)` or `Dead`), and `oplog::KillPidProbe`, the probe that asks the system as above,
+    answers it from state and start read together. A caller that must know a child was reaped waits for it
+    (waitpid); `!pid_alive` only says it can no longer run.
   - ZIT (oplog zone): this process is alive and a child that has exited and been waited for is not; pid 0 is
-    alive; the host name equals what `hostname` prints (Unix). Binary (cli): with a PATH that holds only git, a
+    alive; the host name equals what `hostname` prints (Unix). On macOS and Linux a waiter wins `folders`
+    within a second while the exited holder remains unreaped. Binary (cli): with a PATH that holds only git, a
     verb that takes a lock records this host in it and takes over a dead holder's lock on this host.
+  - ZUT (ADR 0110): the decision over the answers. proc_pidinfo refused and sysctl answering SZOMB is dead. Both
+    refused, with ESRCH, is dead. Both refused, with EPERM, is alive.
 - Takeovers are serialized by a `<lock>.takeover` guard, made the same way (create_new temp + link(2)). A guard
   present refuses with TakeoverInProgress naming its holder only when that holder is live or on another host, or
   when a crash-left reap guard stands (WO-oplog-5); a dead holder's guard on this host is removed there.

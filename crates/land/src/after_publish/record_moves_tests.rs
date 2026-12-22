@@ -1,3 +1,4 @@
+// codechi:test rit
 //! record_moves: none, deletes alone, writes alone, deletes then writes on distinct refs (each in its own order), and
 //! a delete of a ref a write also moves left out (the write wins) while the other deletes stay.
 

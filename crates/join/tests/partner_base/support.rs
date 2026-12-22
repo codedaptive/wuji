@@ -56,7 +56,7 @@ impl Fixture {
     }
     pub fn join_with(&self, base: &RequestBase, names: &[PartnerName]) -> BaseJoinWith {
         self.caller(|| {
-            join::join_on_base_with_settling(&self.git, &self.repo.path, ZONE, REAL_REQUEST_REF, base, names, ACTOR,
+            join::join_on_base_with_origin_settling(&self.git, &self.repo.path, ZONE, REAL_REQUEST_REF, base, None, names, ACTOR,
                 &Receipts(&|_: &Path| false)).map(|settled| settled.answer)
         })
     }
@@ -83,7 +83,7 @@ impl Fixture {
     }
     pub fn join(&self, base: &RequestBase) -> BaseJoinAnswer {
         self.caller(|| {
-            join::join_on_base_with_settling(&self.git, &self.repo.path, ZONE, REQUEST_REF, base, &[], ACTOR,
+            join::join_on_base_with_origin_settling(&self.git, &self.repo.path, ZONE, REQUEST_REF, base, None, &[], ACTOR,
                 &Receipts(&|_: &Path| false)).map(|settled| settled.answer.answer)
         })
     }

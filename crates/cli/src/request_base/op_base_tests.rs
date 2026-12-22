@@ -1,3 +1,4 @@
+// codechi:test rit
 //! op_base: a join-rebase or join-zone-request op's recorded base_before and base_after, as join encodes them, come
 //! back as the folders crate's RecordedBase pair, partners in order; an op lacking either value or of another kind is
 //! None; a value that does not decode is an error naming its key.

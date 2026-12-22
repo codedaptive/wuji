@@ -1,16 +1,9 @@
-//! in_folder: run a ccvcslib call in a folder the caller names, refusing a folder that is not there and naming the
-//! folder in a failed git's error (SPEC-gitio, 'A failed git names the folder it ran in').
-//! It reads the filesystem, so it has no unit tests; the ZIT tests/typed/folder_named_in_error.rs covers it, and
-//! git_error_in_folder_tests.rs covers the naming.
-
 use crate::git_error_in_folder::git_error_in_folder;
+use crate::into_git_error::IntoGitError;
 use crate::GitError;
 use std::path::Path;
 
-/// Refuses `folder` when it is not an existing directory (no args, no code, stderr `no folder at <folder>`) before
-/// `run` asks ccvcslib: without the check ccvcslib answers NotAWorkingCopy there, which reads as "not a git
-/// repository". Otherwise `run`'s answer, its error passed through git_error_in_folder.
-pub(crate) fn in_folder<T, E: Into<GitError>>(
+pub(crate) fn in_folder<T, E: IntoGitError>(
     folder: &Path,
     run: impl FnOnce() -> Result<T, E>,
 ) -> Result<T, GitError> {

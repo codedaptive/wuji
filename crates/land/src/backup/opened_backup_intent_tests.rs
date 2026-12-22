@@ -1,3 +1,4 @@
+// codechi:test rit
 //! opened_backup_intent: each RemoteIntentOutcome as a row, with the refusal it makes and the record it carries.
 
 use super::opened_backup_intent;

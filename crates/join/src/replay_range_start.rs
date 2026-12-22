@@ -1,7 +1,7 @@
 use crate::replay_start::replay_start;
 use gitio::{Git, GitError, Oid};
 
-pub fn replay_range_start(
+pub(crate) fn replay_range_start(
     git: &Git,
     zone_tip: &Oid,
     request_tip: &Oid,

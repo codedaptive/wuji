@@ -1,3 +1,4 @@
+// codechi:test rit
 //! evidence_add_report: each of record_evidence's answers as its exit, outcome, lines, owner, next and fields.
 
 use gitio::Oid;

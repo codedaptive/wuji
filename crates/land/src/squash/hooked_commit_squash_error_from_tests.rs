@@ -1,3 +1,4 @@
+// codechi:test zit
 //! From<SquashError>: the refusal comes back unchanged inside Squash.
 
 use crate::squash::{HookedCommitSquashError, SquashError};

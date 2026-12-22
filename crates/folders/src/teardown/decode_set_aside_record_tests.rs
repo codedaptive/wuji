@@ -1,3 +1,4 @@
+// codechi:test zit
 //! decode_set_aside_record: a record read back as written, and every other text refused with what is wrong
 //! (SPEC-folders WO-folders-8 "Set aside").
 

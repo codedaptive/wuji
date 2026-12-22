@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Joins the op log line's encoder with the log file: append_valued_record and open_remote_intent ->
 //! append_marked_record -> log_line -> encode_marked_record write the exact bytes into a throwaway repository's
 //! op log, after a torn tail too. The decoder's and encoder's own decisions, and decode_valued_log reading a

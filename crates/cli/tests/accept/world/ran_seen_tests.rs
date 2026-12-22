@@ -1,3 +1,4 @@
+// codechi:test zit
 use super::Ran;
 
 fn ran(code: Option<i32>, signal: Option<i32>, stderr: &str) -> Ran {

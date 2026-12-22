@@ -1,3 +1,4 @@
+// codechi:test rit
 //! status_lines: one fact per line in a fixed order; empty parts add no line, except the changed and untracked
 //! paths, which say there are none. A stalled move's line says whether a rebase or an undo left it.
 
@@ -105,6 +106,7 @@ fn paused_stalled_overlaps_and_gaps_follow_in_order() {
     let mut state = bare();
     state.paused = Some(PausedJoin {
         commit: oid("3333333333333333333333333333333333333333"),
+        request_tip: oid("4444444444444444444444444444444444444444"),
         files: paths(&["x.rs", "y.rs"]),
     });
     state.stalled = Some(PendingMove {

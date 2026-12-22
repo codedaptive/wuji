@@ -1,4 +1,6 @@
-use super::{new_side, LineHunk};
+// codechi:test zit
+use super::new_side;
+use wuji_types::LineHunk;
 
 macro_rules! side_cases {
     ($( $name:ident: ($old_start:expr, $old_count:expr, $new_start:expr, $new_count:expr, $expected:expr) ),+ $(,)?) => {

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! set_zone_paths_waiting on real zone folders in a throwaway repository: widening and narrowing replace the record's
 //! work-order paths, clear its needed paths and set the cone, and a repeat with the same paths changes nothing; a
 //! request folder, a plain worktree and a folder with unmerged entries are refused with nothing changed; a modified
@@ -14,7 +15,7 @@ use std::path::{Path, PathBuf};
 
 fn paths(given: &[&str]) -> Vec<String> { given.iter().map(|path| (*path).into()).collect() }
 
-fn local(folder: &Path) -> Git { Git { repo: folder.to_owned() } }
+fn local(folder: &Path) -> Git { Git::new(folder.to_owned()) }
 
 /// A fixture with zone folder red made at its head with `given`, and the folder's path.
 fn zone_folder(given: &[&str]) -> (Fixture, PathBuf) {

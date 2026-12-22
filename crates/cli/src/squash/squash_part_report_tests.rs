@@ -1,3 +1,4 @@
+// codechi:test rit
 //! squash_part_report: Squashed (each squash answer) and Reordered, for --fix and --without, each with its exit,
 //! outcome, lines, next and fields; a refusal goes to squash_part_refusal_report.
 

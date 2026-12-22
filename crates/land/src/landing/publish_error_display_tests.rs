@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Display for PublishError's own refusals (PushRefused, RemoteMissing, PushIntent), each as literal text naming what
 //! it carries and saying nothing was published or pushed; PushIntent chooses its text by OpPhase. The
 //! Land and State arms prefix LandError's and LandingStateError's text with "publish: "; the Squash, Git and Oplog

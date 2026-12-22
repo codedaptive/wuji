@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::{json, support::{fixture_partners::{partners, text, Partners}, raw, REQUEST, ZONE}};
 
 #[test]

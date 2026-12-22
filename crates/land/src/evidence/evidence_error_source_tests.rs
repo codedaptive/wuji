@@ -1,3 +1,4 @@
+// codechi:test rit
 //! source(): the wrapped error for Git and Oplog; none for the refusals record_evidence makes itself (BadName,
 //! BadDetail).
 

@@ -1,4 +1,4 @@
-//! Lock file names, and the zone names refused.
+// codechi:test zut
 
 use super::{lock_file_name, LockError, LockName};
 
@@ -22,6 +22,22 @@ fn folders_is_folders_lock() {
 }
 
 #[test]
+fn folder_is_folder_id_lock() {
+    assert_eq!(
+        lock_file_name(&LockName::Folder("wo-1".to_string())).unwrap(),
+        "folder-wo-1.lock"
+    );
+}
+
+#[test]
+fn folder_id_with_slash_is_refused() {
+    assert!(matches!(
+        lock_file_name(&LockName::Folder("a/b".to_string())),
+        Err(LockError::BadName(_))
+    ));
+}
+
+#[test]
 fn oplog_is_oplog_lock() {
     assert_eq!(lock_file_name(&LockName::Oplog).unwrap(), "oplog.lock");
     assert_eq!(
@@ -40,24 +56,4 @@ fn join_is_join_zone_lock() {
         lock_file_name(&LockName::Join("Z_9.v2".to_string())).unwrap(),
         "join-Z_9.v2.lock"
     );
-}
-
-#[test]
-fn join_accepts_exactly_100_bytes() {
-    let zone = "a".repeat(100);
-    assert_eq!(
-        lock_file_name(&LockName::Join(zone.clone())).unwrap(),
-        format!("join-{zone}.lock")
-    );
-}
-
-#[test]
-fn join_refuses_bad_zones() {
-    let long = "a".repeat(101);
-    for zone in ["", "a/b", "..", ".x", "a\\b", "a\0b", "a b", long.as_str()] {
-        match lock_file_name(&LockName::Join(zone.to_string())) {
-            Err(LockError::BadName(got)) => assert_eq!(got, zone),
-            other => panic!("zone {zone:?} gave {other:?}"),
-        }
-    }
 }

@@ -1,6 +1,7 @@
 //! Git::remote_push_urls: a remote's push URLs as git resolves them. It asks ccvcslib's question 49
 //! (`remote_push_urls`) in the repository and returns its answer unchanged.
 
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::{Git, GitError};
 use ccvcslib::{GitVcs, Vcs};
 
@@ -12,6 +13,6 @@ impl Git {
     /// code Some(2), git's exit, recognisable without reading stderr. A config git cannot read is an Err with git's
     /// code. A name that is empty, starts with '-' or holds a NUL is an error with no code before git runs.
     pub fn remote_push_urls(&self, remote: &str) -> Result<Vec<String>, GitError> {
-        Ok(GitVcs::default().remote_push_urls(&self.repo, remote)?)
+        GitVcs::default().remote_push_urls(&self.repo, remote).map_err(git_error_from_vcs_error)
     }
 }

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! run_restore: no op id, an op id with no ref, refs of two zones, a zone's ref with a landing ref and a ref that is
 //! neither a zone's nor a landing ref are each restore's usage (exit 2, next restore's usage line), returned before any
 //! lock or git run.
@@ -34,6 +35,8 @@ fn context(rest: &[&str]) -> ShellContext {
         save_refuse: None,
         receipts: None,
         moot: None,
+        join_wait_seconds: None,
+        merge: Default::default(),
     };
     ShellContext {
         args: ParsedArgs {

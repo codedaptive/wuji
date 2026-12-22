@@ -1,3 +1,4 @@
+// codechi:test rit
 //! save_from_snapshot: saving an already captured snapshot under the caller's lock.
 use crate::support::{run, write, Fixture};
 use snapshot::{save_from_snapshot, snapshot_folder, SaveError, SnapshotError, DEFAULT_SIZE_CAP};

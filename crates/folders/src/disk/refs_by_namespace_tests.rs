@@ -1,3 +1,4 @@
+// codechi:test rit
 //! refs_by_namespace: four or more segments count under the first three, two or three under the first two, one
 //! under itself; counts aggregate; output is sorted by namespace.
 

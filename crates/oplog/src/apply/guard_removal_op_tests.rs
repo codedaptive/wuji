@@ -1,3 +1,4 @@
+// codechi:test zit
 //! guard_removal_op: one op per removed guard, in order, each naming the new holder, the guard and its old holder;
 //! op IDs come from the caller's counter, call after call, and a repeat of a removal keeps its key.
 
@@ -11,6 +12,7 @@ const LOCK: &str = "/repo/.git/wuji/locks/land.lock";
 
 fn me() -> LockRecord {
     LockRecord {
+        start: None,
         pid: 4321,
         host: "mac-b".to_string(),
         key: "land:zone-b".to_string(),
@@ -20,6 +22,7 @@ fn me() -> LockRecord {
 
 fn old_guard(since: u64) -> LockRecord {
     LockRecord {
+        start: None,
         pid: 1234,
         host: "mac-b".to_string(),
         key: "land:zone-a".to_string(),
@@ -97,6 +100,7 @@ fn removals_carried_by_a_refusal_give_their_ops() {
     let err = LockError::Held {
         path: PathBuf::from(LOCK),
         holder: LockRecord {
+            start: None,
             pid: 1111,
             host: "mac-a".to_string(),
             key: "land:zone-c".to_string(),

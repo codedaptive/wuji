@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::locks::holder;
 use crate::support::{exiting_child, held_apply, operation, refs, Fixture};
 use gitio::{Git, Oid};

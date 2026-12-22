@@ -12,7 +12,7 @@ The short version:
 - An agent uses seven verbs and never types a git write command.
 - A harness, or a person, uses the other verbs to make folders and to land work.
 - Every verb ends with `next:`, the one step to take (except `--version`, and the guard hook when it allows a move).
-- The command is `ccwuji`. This page describes version 1.0.1.
+- The command is `ccwuji`. This tree reports 1.3.0. Check `ccwuji help <verb>` for features added since the release.
 
 Two words you need. A **zone** is a part of the repository one group of agents owns. A **request** is one piece of work in a zone; it has its own folder and its own branch.
 
@@ -48,23 +48,23 @@ Wuji does not run tests, review code or decide what may land (the caller does); 
 
 ## The path
 
-This is the path the README gives, for Wuji 1.0.1. Ask the user before you install anything, and before anything touches a repository they care about.
+This is the path the README gives, for Wuji 1.3.0. Ask the user before you install anything, and before anything touches a repository they care about.
 
 ### 1. Get it
 
 Wuji needs `git` 2.46 or newer on the path (`git --version`), with the user's name and email set as for any commit (`git config user.name` and `git config user.email` print them). Releases are built for macOS, Linux and Windows, each on arm64 and x86-64. Pick one:
 
-- **macOS and Linux:** `curl -fsSL https://raw.githubusercontent.com/codedaptive/wuji/main/install.sh | sh`. It checks the archive's sha256 against `checksums.txt` and `checksums.txt` against its minisign signature (key `BC4D1E6ABCB5B788`), fetching a pinned minisign if none is installed, and on macOS checks Codedaptive's signature and Gatekeeper. It installs into `~/.ccwuji/bin` and links into `~/.local/bin`. `| CCWUJI_VERSION=v1.0.1 sh` installs that version.
+- **macOS and Linux:** `curl -fsSL https://raw.githubusercontent.com/codedaptive/wuji/main/install.sh | sh`. It checks the archive's sha256 against `checksums.txt` and `checksums.txt` against its minisign signature (key `BC4D1E6ABCB5B788`), fetching a pinned minisign if needed on Linux and Apple silicon, and on macOS checks Codedaptive's signature and Gatekeeper. On Intel Macs install minisign first (`brew install minisign`). The script installs Wuji into `~/.ccwuji/bin` and links into `~/.local/bin`. `| CCWUJI_VERSION=v1.3.0 sh` installs that version.
 - **Homebrew:** `brew install codedaptive/codechi/ccwuji`.
-- **Windows (PowerShell):** download, read, then run: `irm https://raw.githubusercontent.com/codedaptive/wuji/main/install.ps1 -OutFile install.ps1`, then `powershell -ExecutionPolicy Bypass -File .\install.ps1`. In Windows PowerShell 5.1, run `[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12` first. It checks the release the same way, installs into `%LOCALAPPDATA%\ccwuji\bin` and adds that folder to the user's path.
-- **By hand:** from a [release](https://github.com/codedaptive/wuji/releases), download the archive for the system (`ccwuji-v1.0.1-<os>-<arch>.tar.gz`, or `.zip` on Windows), `checksums.txt` and `checksums.txt.minisig` into one folder, then:
+- **Windows (PowerShell):** download, read, then run: `irm https://raw.githubusercontent.com/codedaptive/wuji/main/install.ps1 -OutFile install.ps1`, then `powershell -ExecutionPolicy Bypass -File .\install.ps1`. In Windows PowerShell 5.1, run `[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12` first. It checks the release the same way, installs into `%LOCALAPPDATA%\ccwuji\bin` and adds that folder to the user's path. Add `-Version v1.3.0` to pin the release. Open a new terminal for the version check.
+- **By hand:** from a [release](https://github.com/codedaptive/wuji/releases), download the archive for the system (`ccwuji-v1.3.0-<os>-<arch>.tar.gz`, or `.zip` on Windows), `checksums.txt` and `checksums.txt.minisig` into one folder, then:
 
       minisign -Vm checksums.txt -P RWSIt7W8ah5NvMXMLQ3+T2flXrQ+J6xoDxDrL62I+8iEkR04YIAlXa12
       shasum -a 256 -c --ignore-missing checksums.txt    # on Linux: sha256sum -c --ignore-missing checksums.txt
 
   The first prints `Signature and comment signature verified`, the second the archive's name and `OK`. On Windows, `(Get-FileHash .\<archive> -Algorithm SHA256).Hash.ToLower()` must print the hash on the archive's line of `checksums.txt`. Unpack it and put `ccwuji` (`ccwuji.exe`) in a folder on the path.
 
-Check: `ccwuji --version` prints one line, `ccwuji 1.0.1 <commit>` for the release, the commit being the release's own on `main`. `ccwuji help` lists the verbs.
+Check: `ccwuji --version` prints one line, `ccwuji 1.3.0 <commit>` for the release, the commit being the release's own on `main`. `ccwuji help` lists the verbs.
 
 Remove it the way it was installed: `curl -fsSL https://raw.githubusercontent.com/codedaptive/wuji/main/install.sh | sh -s -- --uninstall`; `brew uninstall ccwuji`; `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall`; delete a program placed by hand; `ccwuji uninstall` for one placed by `ccwuji install`.
 
@@ -132,7 +132,7 @@ Every refusal says what happened and `next:`; most also name who owns the fix. F
 | `<path> is in the way and is not a Wuji folder` | 3 | Something is already at that path: choose another |
 | `<path> is not a Wuji folder: the worktree has no Wuji record` | 3 | The agent verbs run inside a request folder: `cd` there, or ask the zone coordinator for a new request folder |
 | `this is a zone folder (zone <zone>): agent verbs run in a request folder` | 3 | The same: run it in a request folder |
-| `refused: <path> (outside the request's paths)` or `refused: <path> (matches <pattern>)` | 3 | A save takes only the request's own paths, and never a file the save rule names, such as `.env`. `ccwuji need <path>` when the request needs the path, or `ccwuji save "<sentence>" --path <path>` to save it as it is; never save a secret without asking the user |
+| `refused: <path> (outside the request's paths)` or `refused: <path> (matches <pattern>)` | 3 | A plain save takes only the request's own paths, and never a file the save rule names, such as `.env`. `ccwuji need <path>` when the request needs the path, or `ccwuji save "<sentence>" --path <path>` to save it as it is; never save a secret without asking the user |
 | `git commit-tree ...: exit code 128: Author identity unknown` | 5 | git does not know who the user is. Ask for their name and email, then `git config --global user.name "<name>"` and `git config --global user.email "<address>"`, then repeat |
 | `the commit could not be signed: commit.gpgSign is on in this repository's git config` | 5 | The signer's output follows. Ask the user to make the signing key available to git without a prompt (unlock it in gpg-agent or ssh-agent), then repeat: `next:` gives the command as it was run |
 | `conflicted: commit <commit> did not apply` | 1 | Another request changed the same lines. `ccwuji resolve` writes both sides into the files; fix them, then `ccwuji resolve` again |
@@ -145,7 +145,7 @@ Every refusal says what happened and `next:`; most also name who owns the fix. F
 | `only Wuji moves refs/heads/main` (from git) | | The guard refused a direct move. Bring work in with `ccwuji join`, or land it |
 | Anything with exit 5 | 5 | git or the disk failed. The answer says what happened, and `next:` what to do: usually the same command again |
 
-`--json` on any command gives the same answer as one JSON object with `outcome`, `exit` and `next`. When a document and the program disagree, the document is stale: trust the program's answer and `ccwuji help`, and say which you used.
+For these reports, `--json` gives the same answer as one JSON object with `outcome`, `exit` and `next`. When a document and the program disagree, the document is stale: trust the program's answer and `ccwuji help`, and say which you used.
 
 ### 4. Why try it: what we measured
 
@@ -172,6 +172,8 @@ To send a change: open an issue first for anything large, branch from `develop`,
 
 - **Try Wuji on a copy first,** as in "2. First success" above. Do not point a first run at the user's working clone or their team's remote.
 - **`ccwuji init` and `ccwuji guard install` change a repository's git folder.** `ccwuji init` writes a config there. `ccwuji guard install` adds two git hooks that refuse direct moves of the origin and integration branches. Get the user's agreement before running either in a repository they care about. The README's "Using Wuji on a repository you care about" lists everything Wuji writes and how to remove all of it.
+- **For another protected branch**, `ccwuji guard install --protect candidate --actor <name>` replaces the extra list. Repeat `--protect` for every branch to keep. Omit both flags to keep the list or use `--protect-none` to clear it. Check the commit yourself before `ccwuji promote candidate <commit> --actor <name>`: it pushes without checking evidence.
+- **To remove Wuji from the repository**, get permission and use `ccwuji uninit --actor <name>`. It refuses if work would be lost. It leaves the remote and program alone.
 - **Before `ccwuji guard install`, run `git config --show-origin core.hooksPath`.** If it names a folder set in the user's global or system git config, the guard's hooks would go there and run in every repository that uses it, and git would refuse even `git init` and commits in those where Wuji is not set up. Do not install the guard there. Tell the user, and with their agreement give this repository its own hooks folder first: `git config core.hooksPath "$(git rev-parse --path-format=absolute --git-common-dir)/hooks"`. The README's "Using Wuji across many repositories" has the rest, `--chain` included.
 - **Do not edit shell startup files without approval.** If `~/.local/bin` is not on the path, tell the user.
 - **Do not delete lock files, the operation log or hooks by hand.** Wuji takes over a lock whose holder on this machine has died, and it never overwrites a hook it did not write.
@@ -184,10 +186,9 @@ Tell the user plainly, when it matters to them, that Wuji:
 - does not review code or approve a landing;
 - does not start, schedule or message agents;
 - does not replace git, or hide the repository from git;
-- is not a defence against a hostile agent or a hostile user on the same machine;
-- keeps no interface frozen before 1.0: any 0.x release may change its commands, exit codes, `--json` fields or on-disk formats.
+- is not a defence against a hostile agent or a hostile user on the same machine.
 
-What holds in 0.9 and what may change is in the README's ["Before 1.0"](README.md#before-10-what-holds-and-what-may-change). Whatever changes, what Wuji has written stays plain git, and removing Wuji leaves a plain git repository.
+See the README's [Version and interfaces](README.md#version-and-interfaces). Whatever changes, what Wuji has written stays plain git, and removing Wuji leaves a plain git repository.
 
 ## If you are an agent in a request folder
 
@@ -196,7 +197,7 @@ You work in a request folder: a git worktree Wuji made for one request in one zo
 | Verb | What it does |
 |---|---|
 | `ccwuji status` | Where you are, what you changed, whether your zone moved, any conflict, and the next step |
-| `ccwuji save "<sentence>"` | Keeps your work as a commit. The sentence is one line saying what the work does |
+| `ccwuji save "<sentence>" [--path <path>]...` | Keeps your work as a commit. With `--path`, saves only the named paths. The sentence is one line saying what the work does |
 | `ccwuji join` | Joins your request to the zone. Unsaved work is saved first |
 | `ccwuji resolve` | Writes the conflicted files into your folder with markers. Fix them, then run it again |
 | `ccwuji need <path>...` | Adds one or more paths to your folder when the work needs files outside it. A path it refuses or cannot find, `.` included, is exit 3 with nothing added |
@@ -208,7 +209,7 @@ Rules:
 - **Never type a git write command:** commit, merge, rebase, reset, checkout, switch, push, pull, stash, branch, tag, update-ref. Reading with git (status, diff, log, show) is fine.
 - **Do what `next:` says.** When unsure, run `ccwuji status`.
 - **The seven verbs are yours. The others are not.** `ccwuji folder`, `ccwuji squash`, `ccwuji land`, `ccwuji publish` and the rest belong to the harness that runs you.
-- **Your verbs take no folder or name argument and no `--actor`,** except `join --with <zone>`. The folder you are in says who you are.
+- **Your verbs take no folder or name argument and no `--actor`,** but `join --with` can name a partner zone or `zone/request`. The folder you are in says who you are.
 - **A refusal is information, not an error to work around.** It says why and what to do, and usually who owns the thing in the way.
 
 A request, start to finish:
@@ -220,7 +221,7 @@ A request, start to finish:
    - **Rebased** (exit 0, `next: ccwuji join`): the zone had moved and your work now sits on top of it. Run your tests again, then `ccwuji join` again.
    - **Conflicted** (exit 1, `next: ccwuji resolve`): the files are listed and your folder is as it was. Run `ccwuji resolve`; it writes each conflicted file into your folder with markers (`<<<<<<<`, `=======`, `>>>>>>>`), and lists any path it cannot write that way, such as a submodule. Fix each file, remove every marker, and run `ccwuji resolve` again. It goes on rebasing your work and says `next: ccwuji join`, or stops again with `next: ccwuji resolve` if a later commit conflicts.
 
-Exit codes: 0 done (or already done), 1 conflict, 2 usage or a missing or unreadable config, 3 refused, 4 busy (a held lock, or a ref that moved while `ccwuji save` or `ccwuji snapshot` ran: repeat later; a landing in flight: finish it first), 5 git or the disk failed (the report says what happened; follow `next:`). Add `--json` to any verb for one JSON object with `outcome`, `exit` and `next` (`--version --json` prints its own object, and `ccwuji --json guard-hook` prints nothing when it allows a move).
+Exit codes: 0 done (or already done), 1 conflict, 2 usage or configuration (including outside a repository or a missing or unreadable config or `guard.json`), 3 refused, 4 busy (a lock is held or a ref moved mid-run; follow `next:` or repeat later), 5 git or the disk failed (the report says what happened; follow `next:`). Add `--json` to any verb for one JSON object with `outcome`, `exit` and `next` (`--version --json` prints its own object, and `ccwuji --json guard-hook` prints nothing when it allows a move).
 
 Three folder kinds exist. In a **request folder** all seven verbs work. In a **zone folder** `status` and `resolve --actor <name>` run, for a zone replay that `ccwuji after-publish` paused there, and the other agent verbs are refused. In an **attempt folder** (one of several tries at the same request) `status`, `save` and `undo` work, and `absorb`, `join`, `resolve` and `need` are refused.
 
@@ -228,7 +229,7 @@ Three folder kinds exist. In a **request folder** all seven verbs work. In a **z
 
 Before you say Wuji is installed:
 
-- `ccwuji --version` ran and printed `ccwuji 1.0.1` and a commit.
+- `ccwuji --version` ran and printed `ccwuji 1.3.0` and a commit.
 - `ccwuji help` listed the verbs.
 - You told the user which files were placed and which harnesses were wired, if any, and how to remove them.
 - You have not run `ccwuji init` or `ccwuji guard install` in a repository they care about without their agreement.

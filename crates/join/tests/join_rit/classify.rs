@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::support::Fixture;
 use gitio::GitError;
 use join::{JoinAnswer, JoinRunError};

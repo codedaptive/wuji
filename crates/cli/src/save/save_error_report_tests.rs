@@ -1,3 +1,4 @@
+// codechi:test rit
 //! save_error_report: each SnapshotError's exit, outcome, lines, owner and next, whether the lines are cli's
 //! own text, a reason carried as data, or gitio's or oplog's own text (an index not set, git, op log, trailers and
 //! change ID errors); a held op log lock is busy naming its holder, without oplog's text.
@@ -323,6 +324,7 @@ fn a_held_op_log_lock_is_busy_naming_its_holder() {
     let oplog = OplogError::Lock(LockError::Held {
         path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
         holder: LockRecord {
+            start: None,
             pid: 4242,
             host: "build-7".to_string(),
             key: "join-a1b2".to_string(),

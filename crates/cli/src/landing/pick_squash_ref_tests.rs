@@ -1,3 +1,4 @@
+// codechi:test rit
 //! pick_squash_ref: the one squash ref carrying the change ID, none, or several in input order; entries whose
 //! change ID could not be read never match.
 

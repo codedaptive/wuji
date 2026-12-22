@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decode_folder_record: the round trip over many records, attempt numbers across their range, free key order
 //! and whitespace, "volume", "partners" and "merge" accepted and dropped from the answer, and each refusal with
 //! the key or value it names.

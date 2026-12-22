@@ -1,3 +1,4 @@
+// codechi:test zut
 //! guard_hook_script: each hook's exact script, as the contract writes it.
 
 use super::guard_hook_script::guard_hook_script;

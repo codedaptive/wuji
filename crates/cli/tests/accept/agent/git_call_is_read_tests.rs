@@ -1,3 +1,4 @@
+// codechi:test zut
 use super::git_call_is_read;
 
 fn argv(text: &str) -> Vec<String> {

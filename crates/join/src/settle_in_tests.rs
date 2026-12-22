@@ -1,3 +1,4 @@
+// codechi:test rit
 //! settle_in: each row a merge outcome, what tree_with_paths_answered answers, and the settled answer and the git
 //! calls made. The matcher matches every path under `receipts/`.
 

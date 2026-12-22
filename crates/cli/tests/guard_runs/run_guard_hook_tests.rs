@@ -1,3 +1,4 @@
+// codechi:test rit
 //! run_guard_hook: hook input that is not UTF-8 is refused (exit 3) by run_guard_hook's read of its input, before
 //! land::guard_decide_with_packs, with no ref moved. With WUJI_OP set and the op log unreadable (its path a
 //! directory), a reference-transaction committed or aborted is let through (exit 0, nothing printed) without reading

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! partners_conflicted_report: a conflicting new merge as its exact refusal, with and without a save's moved line.
 
 use std::path::PathBuf;

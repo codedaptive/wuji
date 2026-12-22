@@ -1,3 +1,4 @@
+// codechi:test rit
 //! recovered_records: every record kept in log order, then the closing of each open intent not marked with a remote,
 //! in log order, appended last; an intent closed later in the log, a remote-marked intent and a None closing add
 //! nothing; close's Err is the answer.

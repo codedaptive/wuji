@@ -1,8 +1,6 @@
 //! absorb_plan: which hunks of a fix have a home among the request's own commits, and what stays in the folder.
-//! No unit test: it runs git; hunk_home_tests, kind_why_tests, text_why_tests, line_diff_tests and
-//! line_origins_tests cover its decisions, and the absorb ZITs in crates/join/tests/absorb/main.rs cover it whole.
-
-use super::lines::{line_diff, line_origins, new_side};
+use super::lines::{line_origins, new_side};
+use wuji_types::line_diff;
 use super::{hunk_home, kind_why, text_why, HomedHunk, HunkPlace, Left, PathText, Plan};
 use crate::JoinRunError;
 use gitio::{Git, Oid, TreeEntryError};

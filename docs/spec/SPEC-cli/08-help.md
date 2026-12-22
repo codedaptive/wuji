@@ -42,7 +42,8 @@ groups. Each verb gets its usage and one line, in the words below. The last line
 | Verb | Line |
 |---|---|
 | `init` | write this repository's Wuji config |
-| `folder zone\|request\|remove\|attempts\|keep\|drop\|refresh\|release\|widen\|narrow` | make, refresh and remove zone, request and attempt folders; release a request from its partners; widen a folder for one run, then narrow it |
+| `zone set <zone>=<path>[,<path>...]` | set one zone's paths, and the root files with `--root-file`, keeping the rest of the config (ADR 0115) |
+| `folder zone\|restart\|request\|remove\|attempts\|keep\|drop\|refresh\|release\|widen\|narrow` | make, refresh and remove zone, request and attempt folders; release a request from its partners; widen a folder for one run, then narrow it |
 | `snapshot` | save the folder's state to its hidden ref |
 | `overlap <zone>` | which open requests in a zone change the same files |
 | `disk` | disk use per folder, the store, and what a sweep frees |
@@ -63,7 +64,8 @@ groups. Each verb gets its usage and one line, in the words below. The last line
 | `publish [--no-push] [--catch-up]` | push integration to origin; with --no-push, move the local origin only |
 | `publish-hotfix <commit> [--no-push] [--catch-up]` | publish one commit on origin's tip, outside the batch |
 | `after-publish [<zone>] [--move <zone>]...` | bring zones onto the new origin |
-| `guard install\|status` | the git hooks that keep integration and origin to Wuji |
+| `promote <branch> <commit>` | move a protected branch forward to a commit and push it (ADR 0103) |
+| `guard install\|status` | the git hooks that keep integration, origin and the protected branches to Wuji; install's `--protect <branch>` lists a protected branch |
 | `guard-hook <name>` | run by git's hooks, not by hand; a refusal is exit 3, and git stops the push or the ref update it was preparing |
 | `bisect <last pass> <failed> --timeout <s> -- <command>...` | find the landing that broke a test |
 | `backup`, `restore-backup <host>` | make a backup; restore from one |
@@ -115,7 +117,7 @@ fix into the squash that is out) and `--without <request>...` (squash the rest, 
 ADR 0050) and `--only <request>` (squash one request alone under its own ref, to land without the zone's squash;
 withdraw takes it too; ADR 0101), publish's `--no-push` and `--catch-up` (push the local origin's never-pushed commits with the batch when
 the remote is behind it, leasing at the remote's value; a remote that has moved apart is still refused; ADR 0059),
-folder's refresh, would-merge's `--with` (its full usage form stays in the usage line, the table term is kept
+folder's restart and refresh, would-merge's `--with` (its full usage form stays in the usage line, the table term is kept
 short so bisect stays the longest)): lines a reader of the usage would otherwise get wrong, kept out of the tables and
 the usage forms so `ccwuji help` and the usage refusals stay as they are. `--json` help carries no notes. The last
 line is `next: ccwuji status`.

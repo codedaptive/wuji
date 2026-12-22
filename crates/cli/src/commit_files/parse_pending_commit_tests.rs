@@ -1,3 +1,4 @@
+// codechi:test rit
 //! parse_pending_commit: a tip line and at least one path line, the final "\n" optional, is read; pending_commit_text
 //! reads back to the value it was made from; an empty text, a bad tip, no path line or an empty path line is None.
 

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! history_matches: Ref by any move's exact refname, Key and Actor by exact field.
 
 use gitio::Oid;

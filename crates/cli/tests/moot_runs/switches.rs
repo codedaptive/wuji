@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::{json, moot::{config, Moot}, support::{Fixture, OwnDir}};
 use std::{fs, os::unix::fs::symlink};
 

@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::fixture::{commit, repo, set_ref, tree};
 use crate::support::raw_opts;
 use gitio::{FolderMoveOutcome, Oid};

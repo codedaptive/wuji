@@ -1,3 +1,4 @@
+// codechi:test zit
 //! with_removed_guards(): a refusal that carries a list gains the given one and keeps its other fields; a variant
 //! without a list comes back unchanged.
 
@@ -7,6 +8,7 @@ use super::{LockError, LockRecord};
 
 fn guard(pid: u32, since: u64) -> LockRecord {
     LockRecord {
+        start: None,
         pid,
         host: "build-mac".to_string(),
         key: "land".to_string(),

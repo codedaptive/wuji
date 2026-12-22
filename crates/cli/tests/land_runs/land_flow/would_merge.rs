@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Joins the `ccwuji would-merge` binary command with Land's squash lookup/merge check and real Git/Oplog locks.
 use super::fixture::Landing;
 use crate::support::raw;

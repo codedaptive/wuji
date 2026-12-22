@@ -1,3 +1,4 @@
+// codechi:test rit
 //! snapshot_folder/folder_saved_state/save -> actual attempt refs, commit trailers and one-branch transactions.
 use crate::support::{blob, run, write, Fixture};
 use oplog::{oplog_path, read_op_log, read_wuji_trailers, OpPhase, OpResult};

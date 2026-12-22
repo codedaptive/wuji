@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Publishing through publish_with_push_judged_recorded (push on, no catch-up) under the empty rule (REQUIRE_NONE). Publish
 //! moves the remote and then the local origin, its push intent and done record marked with the remote `origin`; a
 //! remote moved by someone else onto a commit that contains expected answers

@@ -1,7 +1,4 @@
-//! decide_landing: one row per decision with literal ids: the repeat of the newest member and of an earlier one,
-//! Resume of a first and of a second member, Append, Fresh with no state, with another squash's stale state, with
-//! a state from an older origin and with a published batch's state at origin, Busy off the tip of a batch of two,
-//! and NoState.
+// codechi:test rit
 
 use super::{decide_landing, LandingMember, LandingState, LandingStep};
 use gitio::Oid;
@@ -17,12 +14,10 @@ const SQUASH_C: &str = "7777777777777777777777777777777777777777";
 const ID_A: &str = "klmnopqrstuvwxyzklmnopqrstuvwxyz";
 const ID_B: &str = "zyxwvutsrqponmlkzyxwvutsrqponmlk";
 
-/// The one helper building values only a constructor makes (Oid::parse).
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()
 }
 
-/// A batch started at `origin_at_start` with these (change ID, squash, integration) members in landing order.
 fn batch(origin_at_start: &str, members: &[(&str, &str, &str)]) -> Option<LandingState> {
     let mut members: Vec<LandingMember> = members
         .iter()
@@ -43,20 +38,38 @@ fn batch(origin_at_start: &str, members: &[(&str, &str, &str)]) -> Option<Landin
 fn decide_landing_answers_each_step_in_order() {
     let two = [(ID_A, SQUASH_A, LANDED_A), (ID_B, SQUASH_B, LANDED_B)];
     let rows = [
-        ("repeat of the newest", LANDED_B, batch(ORIGIN, &two), SQUASH_B, LandingStep::Landed(oid(LANDED_B))),
-        ("repeat of an earlier member", LANDED_B, batch(ORIGIN, &two), SQUASH_A, LandingStep::Landed(oid(LANDED_A))),
+        ("repeat of the newest", LANDED_B, batch(ORIGIN, &two), SQUASH_B, false, LandingStep::Landed(oid(LANDED_B))),
+        ("repeat of an earlier member", LANDED_B, batch(ORIGIN, &two), SQUASH_A, false, LandingStep::Landed(oid(LANDED_A))),
         (
             "resume of a first member",
             ORIGIN,
             batch(ORIGIN, &[(ID_A, SQUASH_A, LANDED_A)]),
             SQUASH_A,
+            false,
             LandingStep::Resume { from: oid(ORIGIN), to: oid(LANDED_A) },
+        ),
+        (
+            "resume of a first member behind origin",
+            OTHER,
+            batch(ORIGIN, &[(ID_A, SQUASH_A, LANDED_A)]),
+            SQUASH_A,
+            true,
+            LandingStep::Resume { from: oid(OTHER), to: oid(LANDED_A) },
+        ),
+        (
+            "busy behind origin from an older origin",
+            OTHER,
+            batch(SQUASH_C, &[(ID_A, SQUASH_A, LANDED_A)]),
+            SQUASH_A,
+            true,
+            LandingStep::Busy(ChangeId::parse(ID_A).unwrap()),
         ),
         (
             "resume of a second member",
             LANDED_A,
             batch(ORIGIN, &two),
             SQUASH_B,
+            false,
             LandingStep::Resume { from: oid(LANDED_A), to: oid(LANDED_B) },
         ),
         (
@@ -64,14 +77,17 @@ fn decide_landing_answers_each_step_in_order() {
             LANDED_A,
             batch(ORIGIN, &[(ID_A, SQUASH_A, LANDED_A)]),
             SQUASH_B,
+            false,
             LandingStep::Append { onto: oid(LANDED_A) },
         ),
-        ("fresh without a state", ORIGIN, None, SQUASH_A, LandingStep::Fresh),
+        ("fresh without a state", ORIGIN, None, SQUASH_A, false, LandingStep::Fresh),
+        ("fresh behind origin", OTHER, None, SQUASH_B, true, LandingStep::Fresh),
         (
             "fresh past another squash's stale state",
             ORIGIN,
             batch(ORIGIN, &[(ID_A, SQUASH_A, LANDED_A)]),
             SQUASH_B,
+            false,
             LandingStep::Fresh,
         ),
         (
@@ -79,6 +95,7 @@ fn decide_landing_answers_each_step_in_order() {
             ORIGIN,
             batch(OTHER, &[(ID_B, SQUASH_B, LANDED_B)]),
             SQUASH_B,
+            false,
             LandingStep::Fresh,
         ),
         (
@@ -86,6 +103,7 @@ fn decide_landing_answers_each_step_in_order() {
             ORIGIN,
             batch(OTHER, &[(ID_A, SQUASH_A, ORIGIN)]),
             SQUASH_B,
+            false,
             LandingStep::Fresh,
         ),
         (
@@ -93,11 +111,16 @@ fn decide_landing_answers_each_step_in_order() {
             OTHER,
             batch(ORIGIN, &two),
             SQUASH_C,
+            false,
             LandingStep::Busy(ChangeId::parse("zyxwvutsrqponmlkzyxwvutsrqponmlk").unwrap()),
         ),
-        ("no state off origin", OTHER, None, SQUASH_B, LandingStep::NoState),
+        ("no state off origin", OTHER, None, SQUASH_B, false, LandingStep::NoState),
     ];
-    for (name, integration, state, squash, expected) in rows {
-        assert_eq!(decide_landing(&oid(ORIGIN), &oid(integration), state.as_ref(), &oid(squash)), expected, "{name}");
+    for (name, integration, state, squash, behind, expected) in rows {
+        assert_eq!(
+            decide_landing(&oid(ORIGIN), &oid(integration), state.as_ref(), &oid(squash), behind),
+            expected,
+            "{name}"
+        );
     }
 }

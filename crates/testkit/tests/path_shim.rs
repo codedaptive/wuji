@@ -1,3 +1,4 @@
+// codechi:test zit
 use std::process::Command;
 use testkit::real_git;
 #[cfg(unix)]

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! with_resolution: a recorded resolution adds its line after the landed line and its text field; none adds a Null
 //! field and no line.
 

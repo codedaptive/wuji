@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Public run_in_group -> real spawn, literal argv/cwd, raw stderr and kernel reap/group outcomes.
 use crate::support::Fixture;
 use oplog::{KillPidProbe, PidProbe};
@@ -67,5 +68,5 @@ fn public_runner_normal_exit_kills_child_holding_stderr_and_keeps_the_leaders_wa
 fn assert_reaped(path: &Path) {
     let pid = fs::read_to_string(path).unwrap().parse().unwrap();
     assert_ne!(pid, std::process::id());
-    assert!(!KillPidProbe.pid_alive(pid), "process is running or unreaped");
+    assert_eq!(KillPidProbe.pid_state(pid), oplog::PidState::Dead, "process is running or unreaped");
 }

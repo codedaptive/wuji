@@ -1,3 +1,4 @@
+// codechi:test zut
 //! name_moves: one move per name, in order, each with old None and new 40 zeros.
 
 use super::name_moves;

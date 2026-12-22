@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Joins check_restore_ref_names -> check_ref_names -> real git check-ref-format, and restore's refusal of a bad
 //! ref name before any ref is read or anything is written.
 

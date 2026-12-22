@@ -1,3 +1,4 @@
+// codechi:test rit
 //! SPEC-land 11 RIT: run_publish_hotfix -> Land checked push/Oplog intent, plus the installed guard-hook binary.
 //! The identical evidenced commit is refused by direct Git first, then published by Wuji; this is not a no-op push.
 use crate::{evidence::Guarded, support::{raw, write_fixture_rule}};

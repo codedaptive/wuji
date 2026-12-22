@@ -1,3 +1,4 @@
+// codechi:test zit
 //! publish_hotfix_repeat: the commit as given one word of the repeat, --no-push when the run does not push (compared
 //! as a POSIX shell prints it: fill_next_words with shell_word_for for POSIX).
 

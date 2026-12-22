@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Real-I/O integration joins for the shared testkit; nothing here measures time.
 
 use std::fs;

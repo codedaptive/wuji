@@ -1,3 +1,4 @@
+// codechi:test rit
 //! The guard hooks allow a move of origin or integration only under WUJI_OP naming an open intent
 //! with that move. apply/apply_protected -> real transaction hook; push_labelled with op_label -> real pre-push
 //! hook; open_intent -> durable real log.

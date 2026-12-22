@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::{paths, support::*};
 use join::{BaseJoinAnswer, PartnerMerge, Receipts, ReleaseAnswer};
 use std::path::Path;
@@ -24,11 +25,11 @@ macro_rules! partner_merge_cases {
 partner_merge_cases! {
     make_partner_merge_zone_then_p1_p2: (b"zone\n", false, b"zone\n"),
     make_partner_merge_zone_then_p2_p1: (b"zone\n", true, b"zone\n"),
-    make_partner_merge_keeps_clean_first_partner: (b"base\n", false, b"p1\n"),
+    make_partner_merge_restores_zone_after_clean_first_partner: (b"base\n", false, b"base\n"),
 }
 
 #[test]
-fn join_on_base_with_settling_remerges_moved_partner() {
+fn join_on_base_with_origin_settling_remerges_moved_partner() {
     let f = Fixture::new();
     let root = f.commit(&[(RECEIPT, b"base\n")], None, "root\n");
     let zone = f.commit(&[(RECEIPT, b"zone\n")], Some(&root), "zone\n");
@@ -40,7 +41,7 @@ fn join_on_base_with_settling_remerges_moved_partner() {
     f.update("refs/heads/zone/p1", &moved);
     f.update(REAL_REQUEST_REF, &request);
     f.checkout("req/zit-zone/zit");
-    let result = f.caller(|| join::join_on_base_with_settling(&f.git, &f.repo.path, ZONE, REAL_REQUEST_REF, &base, &[], ACTOR, &Receipts(&receipt)));
+    let result = f.caller(|| join::join_on_base_with_origin_settling(&f.git, &f.repo.path, ZONE, REAL_REQUEST_REF, &base, None, &[], ACTOR, &Receipts(&receipt)));
     assert_eq!(result.settled, paths(&[RECEIPT]));
     let BaseJoinAnswer::Rebased { to, .. } = result.answer.answer else { panic!("expected rebase") };
     assert_eq!(f.git.read_ref(REAL_REQUEST_REF).unwrap(), Some(to.clone()));

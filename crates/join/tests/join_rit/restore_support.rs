@@ -124,7 +124,11 @@ impl Scenario {
     }
 
     pub fn restored(&self, repeated: bool) -> RestoredJoin {
-        let paused = PausedJoin { commit: self.tip.clone(), files: vec![PathBuf::from("ok.txt")] };
+        let paused = PausedJoin {
+            commit: self.tip.clone(),
+            request_tip: self.tip.clone(),
+            files: vec![PathBuf::from("ok.txt")],
+        };
         if repeated { RestoredJoin::AlreadyRestored { state: self.state(), paused } }
         else { RestoredJoin::Restored { state: self.state(), paused } }
     }

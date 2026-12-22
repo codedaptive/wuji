@@ -1,3 +1,4 @@
+// codechi:test rit
 //! cone_not_a_folder: exit 3 not-a-folder with the path and reason; no record read is owned by whoever gave the path
 //! with the next naming the sub-verb, a request or attempt record by this request with the new-request-folder next,
 //! a zone record by the zone's coordinator with the next to have the zone folder made again.

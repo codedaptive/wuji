@@ -1,3 +1,4 @@
+// codechi:test rit
 use gitio::{Oid, RefUpdate};
 use super::wuji_ref_deletes;
 

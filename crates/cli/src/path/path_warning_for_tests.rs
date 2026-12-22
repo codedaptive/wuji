@@ -1,3 +1,4 @@
+// codechi:test zut
 //! path_warning_for: no line when the first `ccwuji` on PATH is this build once both paths are canonical (the same
 //! path, or another one carrying the Wuji marker); the other-ccwuji line, naming that `ccwuji` as PATH gave it, when
 //! it is not or either path will not canonicalize; the no-ccwuji line when there is none; nothing when this binary's

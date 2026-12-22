@@ -1,3 +1,4 @@
+// codechi:test rit
 //! SPEC-cli 06/ADR 0048: run_after_publish without a published zone -> Land after_hotfix_settling -> Join replay/Oplog
 //! zone moves -> Folders/Gitio folder catch-up. The published origin is real Git fixture setup, not another verb's test.
 use crate::{after_publish::fixture::World, json, support::raw};

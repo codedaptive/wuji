@@ -1,3 +1,4 @@
+// codechi:test zut
 //! op_id_from_parts: `<nanos>-<pid>-<counter>` in lowercase hex; distinct parts give distinct ids.
 
 use std::collections::HashSet;

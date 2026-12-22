@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::{json, moot::{config, Moot}, support::{raw, Fixture, ZONE}};
 use oplog::OpPhase;
 use std::{fs, os::unix::process::ExitStatusExt};

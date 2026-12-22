@@ -1,3 +1,4 @@
+// codechi:test rit
 //! The protected step is logged before it runs, and its result controls the ref transaction.
 
 use crate::support::{commit, operation, set_ref, test_op, Fixture};

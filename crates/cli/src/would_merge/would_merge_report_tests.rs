@@ -1,3 +1,4 @@
+// codechi:test rit
 //! would_merge_report: Yes merges (exit 0, next lands the commit) and No conflicts (exit 1, each file on its own
 //! line, owned by the change's zone), each saying no ref moved and no commit was written.
 

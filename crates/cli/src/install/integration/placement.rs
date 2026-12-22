@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Placement and repeat installs on an isolated PATH.
 
 use std::env::consts::EXE_SUFFIX;

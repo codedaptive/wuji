@@ -1,3 +1,4 @@
+// codechi:test rit
 //! step_why: Git kept as Git, Io kept with its path, kind and text, any other refusal as StepRefused with its text.
 
 use std::io::ErrorKind;

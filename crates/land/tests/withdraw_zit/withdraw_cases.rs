@@ -1,3 +1,4 @@
+// codechi:test rit
 //! land::withdraw: deletes the zone's squash ref in one land-withdraw op and answers the commit and change ID it
 //! held; with no squash ref it answers Absent and writes nothing; a squash already in origin or the one the landing
 //! state names is refused with nothing moved and no op; a squash after a withdraw draws a new change ID.

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! zero_oid_like: 40 zeros for a SHA-1 id, 64 for a SHA-256 id.
 
 use gitio::Oid;

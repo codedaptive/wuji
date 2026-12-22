@@ -1,3 +1,4 @@
+// codechi:test zit
 //! parse_args: globals anywhere before `--`, the verb as the verb table's entry, the rest in order, and each usage
 //! error.
 //! Unit test: args/find_verb and the verb table are pure and used directly.
@@ -162,7 +163,7 @@ fn folder_or_guard_naming_none_of_its_sub_verbs_is_a_usage_error_and_a_known_one
         err(&["folder"]),
         usage(
             "folder",
-            "folder needs a sub-verb: zone, request, remove, refresh, attempts, keep, drop, release, widen or narrow",
+            "folder needs a sub-verb: zone, restart, request, remove, refresh, attempts, keep, drop, release, widen or narrow",
             false
         )
     );

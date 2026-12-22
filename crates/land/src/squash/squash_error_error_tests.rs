@@ -1,3 +1,4 @@
+// codechi:test rit
 //! source(): the wrapped error for Git, Oplog, Trailers and ChangeId; none for the refusals squash and
 //! read_squash make themselves.
 

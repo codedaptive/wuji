@@ -1,3 +1,4 @@
+// codechi:test rit
 //! with_counted_savings: a Done report of a verb with a baseline gains the summed count; a refusal or a verb without a
 //! baseline never counts; a failed count or an overflowing sum drops the savings.
 //! Unit test: the counters are fakes, so no git runs.

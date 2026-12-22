@@ -1,3 +1,4 @@
+// codechi:test zit
 //! no_zones_report: a config with no zone is refused before the verb runs git (exit 3), naming the danger of an empty
 //! zone list and the init step that mends the config.
 

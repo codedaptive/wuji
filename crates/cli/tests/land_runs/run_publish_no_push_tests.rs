@@ -1,3 +1,4 @@
+// codechi:test rit
 //! `ccwuji publish --no-push` (SPEC-cli 06:15, SPEC-land 04:33): a landing put on the local origin branch only, the
 //! remote never pushed, read or fetched, `pushed` false (a plain publish's `pushed` true is run_publish_tests'); with
 //! no landing, nothing to publish; a local origin moved after the landing is origin-moved onto it, saying land again

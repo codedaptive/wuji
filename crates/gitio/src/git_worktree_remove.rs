@@ -1,6 +1,7 @@
 //! Git::worktree_remove: remove a worktree and its folder. It asks ccvcslib's question 67 (`remove_working_copy`)
 //! in the repository.
 
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::path_from_repo::path_from_repo;
 use crate::{Git, GitError};
 use ccvcslib::{GitVcs, Vcs};
@@ -14,6 +15,6 @@ impl Git {
     pub fn worktree_remove(&self, path: &Path, force: bool) -> Result<(), GitError> {
         // An empty path goes to question 67 as it is, which refuses it; joined, it would name the repository itself.
         let target = if path.as_os_str().is_empty() { path.to_path_buf() } else { path_from_repo(&self.repo, path) };
-        Ok(GitVcs::default().remove_working_copy(&self.repo, &target, force)?)
+        GitVcs::default().remove_working_copy(&self.repo, &target, force).map_err(git_error_from_vcs_error)
     }
 }

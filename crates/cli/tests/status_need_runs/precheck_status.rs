@@ -1,5 +1,4 @@
-//! CLI status -> real Oplog recovery decisions and Gitio, without settling or moving anything.
-//! Owned Fixture repositories; Testkit kills/reaps the actual CLI after its real rebase ref transaction.
+// codechi:test rit
 use crate::support::{raw, Fixture, REQUEST};
 use oplog::{OpPhase, OpRecord, RefMove};
 use std::fs;
@@ -8,14 +7,11 @@ use std::fs;
 use {crate::support::{pass_testkit_real_git, ZONE}, oplog::{KillPidProbe, PidProbe}, std::os::unix::process::ExitStatusExt,
     testkit::{path_with_first, run_with_kill_gate, write_git_path_kill_shim, KillPoint}};
 
-// A signal: ccwuji is SIGKILLed at testkit's #!/bin/sh git shim and the test reads the signal.
 #[cfg(unix)]
 #[test]
 fn status_reads_a_killed_rebases_open_intent_as_stalled_without_writing_then_join_finishes_once() {
     let f = Fixture::new(); let old = f.save_topic(); let zone = f.advance_zone(false);
     let bin = f.common.join("precheck-status-bin"); fs::create_dir(&bin).unwrap();
-    // The CLI runs git itself, so the shim's parent is the CLI that holds the caller lock; join's first update-ref is
-    // its rebase transaction, and the CLI dies after it.
     write_git_path_kill_shim(&bin, 1, KillPoint::After).unwrap();
     let mut command = f.command(&f.request, &["--json", "join"]);
     command.env("PATH", path_with_first(&bin));
@@ -24,7 +20,7 @@ fn status_reads_a_killed_rebases_open_intent_as_stalled_without_writing_then_joi
     assert_eq!(killed.status.signal(), Some(9), "{killed:?}");
     let holder_bytes = fs::read(f.lock_path()).unwrap();
     let holder = oplog::decode_lock_record(std::str::from_utf8(&holder_bytes).unwrap()).unwrap();
-    assert!(!KillPidProbe.pid_alive(holder.pid));
+    assert_eq!(KillPidProbe.pid_state(holder.pid), oplog::PidState::Dead);
     let new = f.head(); assert_ne!(new, old);
     assert_eq!(f.git.read_ref(ZONE).unwrap(), Some(zone.clone()));
     assert_eq!(f.git.commit_info(&new).unwrap().parents, vec![zone]);

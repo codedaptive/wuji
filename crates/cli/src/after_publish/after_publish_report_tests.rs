@@ -1,3 +1,4 @@
+// codechi:test rit
 //! after_publish_report: each zone's move and folder lines in order; exit, outcome and owner from the folders
 //! (a failed folder, then a refused pause, beat Refused, which beats a held zone, which beats Done; a folder on a
 //! partner merge changes neither); next from the parts that apply in their fixed order, then each zone's pause part, then a repeat after a folder part or a held
@@ -379,7 +380,7 @@ fn a_folder_on_a_partner_merge_is_left_with_its_line_and_changes_no_exit() {
 
 #[test]
 fn a_held_zone_is_refused_with_its_line_its_holders_and_the_repeat() {
-    let holder = LockRecord { pid: 4242, host: "build-7".to_string(), key: "join-op".to_string(), since: 1700000000 };
+    let holder = LockRecord { start: None, pid: 4242, host: "build-7".to_string(), key: "join-op".to_string(), since: 1700000000 };
     let held = [("land".to_string(), holder)];
     let held_line = "zone land not moved: join-land is held by pid 4242 on build-7 since 1700000000 (unix seconds)";
     let at_tip = (moved("cli", &["r1"]), FollowedFolder::Brought(ZoneFolderOutcome::Moved { folder: folder("cli") }));

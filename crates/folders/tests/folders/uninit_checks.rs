@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Uninit's read-only check of gone and unreachable folders.
 #[cfg(unix)]
 use super::every_support::Every;

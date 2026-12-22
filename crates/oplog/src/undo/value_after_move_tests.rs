@@ -1,3 +1,4 @@
+// codechi:test rit
 //! value_after_move: an all-zero new leaves the ref absent; any other new is the ref's value.
 
 use gitio::Oid;

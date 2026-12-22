@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::fixture::{commit, repo, set_ref, tree};
 use crate::support::raw_opts;
 use gitio::Git;
@@ -61,9 +62,7 @@ fn listed(path: &Path) -> PathBuf {
     gitio::git_path(&path.canonicalize().unwrap())
 }
 
-/// Whether the installed git is 2.48 or newer, read from the major and minor numbers of Git::system_version's `found`.
 fn has_relative_paths(git: &Git) -> bool {
-    let found = git.system_version().unwrap().found;
-    let mut numbers = found.split(|c: char| !c.is_ascii_digit()).map(|part| part.parse::<u32>().unwrap());
-    (numbers.next().unwrap(), numbers.next().unwrap()) >= (2, 48)
+    let version = git.version().unwrap();
+    (version.major, version.minor) >= (2, 48)
 }

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! join_names: a join line's `--with` partners, join's usage report naming what was refused, or the refusal of a
 //! partner zone the config does not name.
 //! Unit tests: join_names over a request folder's context; unknown_zone_report builds the expected refusal.

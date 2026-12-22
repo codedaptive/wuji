@@ -1,3 +1,4 @@
+// codechi:test rit
 //! save_rule_for: allowed is the record's work-order paths then its needed paths, or empty (no outside check, root
 //! files included) when a work-order path is `.`; named is as given, and refuse is the config's list as given or,
 //! unset, DEFAULT_SAVE_REFUSE (default_save_refuse_tests checks it against SPEC-cli 02's list). Unit tests:

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Refusal texts: each test checks its variant names the holder (pid, host, key, since), path, zone or
 //! reason it carries, and the action it tells the reader to take; one test checks that a refusal names the takeover
 //! guards it removed.
@@ -8,6 +9,7 @@ use super::{LockError, LockRecord};
 
 fn holder() -> LockRecord {
     LockRecord {
+        start: None,
         pid: 4242,
         host: "build-mac".to_string(),
         key: "join:zone-a".to_string(),
@@ -23,8 +25,8 @@ fn assert_names_holder(text: &str, path: &str) {
 
 #[test]
 fn lock_error_display_names_removed_guards() {
-    let first = LockRecord { pid: 7, host: "build-mac".into(), key: "dead-one".into(), since: 11 };
-    let second = LockRecord { pid: 8, host: "build-mac".into(), key: "dead-two".into(), since: 12 };
+    let first = LockRecord { start: None, pid: 7, host: "build-mac".into(), key: "dead-one".into(), since: 11 };
+    let second = LockRecord { start: None, pid: 8, host: "build-mac".into(), key: "dead-two".into(), since: 12 };
     let path = PathBuf::from("/repo/.git/wuji/locks/oplog.lock");
     let cases = [
         (LockError::Held { path: path.clone(), holder: holder(), removed_guards: vec![first.clone(), second] },
@@ -111,10 +113,11 @@ fn contended_names_path_and_says_try_again() {
 }
 
 #[test]
-fn bad_name_names_the_zone() {
-    let text = LockError::BadName("a/b".to_string()).to_string();
-    assert!(text.contains("\"a/b\""), "{text}");
-    assert!(text.contains("use 1 to 100 ASCII letters"), "{text}");
+fn bad_name_names_the_name_and_both_rules() {
+    assert_eq!(
+        LockError::BadName("a/b".to_string()).to_string(),
+        r#"bad lock name "a/b": a zone is 1 to 100 ASCII letters, digits, '-', '_' or '.', not starting with '.'; a folder id is 1 to 100 ASCII bytes, not '.' or '..', with no '/', '\' or control character"#
+    );
 }
 
 #[test]

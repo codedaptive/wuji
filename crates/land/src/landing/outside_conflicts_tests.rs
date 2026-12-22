@@ -1,3 +1,4 @@
+// codechi:test zut
 //! outside_conflicts: every changed path inside the conflicts names nothing; a path outside is named; several outside
 //! keep the changed paths' order.
 

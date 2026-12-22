@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Shell/CLI upkeep and snapshot runners joined to real config, folder records and Oplog lock refusal.
 use super::fixture::*;
 use crate::{json::check, support::{raw, write}};
@@ -10,7 +11,8 @@ fn snapshot_and_sweep_respect_the_actual_join_and_folders_locks_with_exact_holde
         let w = World::new(); w.s.f.write("src/file", b"unsaved bytes\n");
         raw(&w.s.f.git, &["update-ref", "refs/t3/eligible", w.s.f.base.as_str()]);
         write(&w.s.f.request, "target/out", b"build not removed while locked");
-        let holder = LockRecord { pid: std::process::id(), host: oplog::host_name().unwrap(), key: format!("snapshot-overlap-disk-sweep-held-{verb}"), since: 1700000000 };
+        let holder = LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: format!("snapshot-overlap-disk-sweep-held-{verb}"), since: 1700000000 };
+        crate::support::join_wait(&w.s.f.common, 0);
         let lock = oplog::acquire_lock(&w.s.f.common, &name, &holder, &KillPidProbe).unwrap(); let before = observe(&w);
         let words = if verb == "snapshot" { vec![verb] } else { vec![verb, "--ref", "refs/t3/eligible", "--idle-days", "0"] };
         let output = w.s.f.command(&w.s.f.request, &["--json", "--actor", "snapshot-overlap-disk-sweep"])

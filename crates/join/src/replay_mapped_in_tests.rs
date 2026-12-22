@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::fake_call::FakeCall;
 use crate::receipts::Receipts;
 use crate::replay_git_fake::ReplayGitFake;

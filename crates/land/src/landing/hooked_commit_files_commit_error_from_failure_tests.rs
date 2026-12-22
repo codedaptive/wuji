@@ -1,3 +1,4 @@
+// codechi:test rit
 //! From<CommitPathsFailure>: Paths comes back inside CommitFiles(Paths), HookRefused as Refused, each unchanged.
 
 use crate::landing::{CommitFilesError, HookedCommitFilesCommitError};

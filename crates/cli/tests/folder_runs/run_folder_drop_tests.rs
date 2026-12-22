@@ -1,3 +1,4 @@
+// codechi:test rit
 //! `ccwuji folder drop`: saved and folderless attempts dropped with the request branch unmoved and snapshots kept,
 //! including folderless attempts with no snapshot or a snapshot whose tree differs from the branch tip.
 //! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.

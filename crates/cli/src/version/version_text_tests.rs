@@ -1,3 +1,4 @@
+// codechi:test zut
 //! version_text: plain "ccwuji <version> <commit>" on one line; json one object {verb, ok, version, commit} on one
 //! line; neither has a `next:` line.
 //! Unit tests: version_text is pure, and oplog's write_json_string, which it uses, is pure too.

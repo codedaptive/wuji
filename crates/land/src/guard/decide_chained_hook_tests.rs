@@ -1,3 +1,4 @@
+// codechi:test zit
 //! decide_chained_hook: no chain, a refusal, a name that is not a git hook's or a file git would not run gives
 //! None; otherwise the chain's file, resolved against the worktree top.
 

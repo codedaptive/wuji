@@ -1,3 +1,4 @@
+// codechi:test rit
 //! The publishing zone whose squash source an earlier after_publish_settling replayed. Zone `land` is squashed at A1
 //! and the squash kept; zone `b` is squashed, landed and published first, and after_publish_settling(b, others=[land])
 //! replays A1 onto b's origin as A1' (fixture replayed). The kept squash, still naming A1 in its Wuji-Squash-Of, then

@@ -1,12 +1,15 @@
-//! Moving a folder between two tips: its files and index by gitio, its branch by one op.
-
+mod apply_with_files;
 mod branch_move;
 mod branch_move_for;
 mod move_attempt;
 mod move_attempts;
+mod move_files;
 mod move_folder_with_receipts;
 mod move_op;
 mod moved_or_refused;
+mod restart_zone;
+mod restart_zone_waiting;
+mod restarted;
 
 #[cfg(test)]
 mod branch_move_for_tests;
@@ -23,3 +26,6 @@ pub(crate) use branch_move::BranchMove;
 pub(crate) use move_attempt::MoveAttempt;
 pub use move_folder_with_receipts::move_folder_with_receipts;
 pub(crate) use move_op::move_op;
+pub use restart_zone::RestartZone;
+pub use restart_zone_waiting::restart_zone_waiting;
+pub use restarted::Restarted;

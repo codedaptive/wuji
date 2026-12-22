@@ -1,3 +1,4 @@
+// codechi:test zut
 use super::non_read_git_calls;
 
 #[test]

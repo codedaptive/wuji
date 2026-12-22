@@ -1,3 +1,4 @@
+// codechi:test rit
 //! parse_request_args: request's names, path, --paths and --with partners into a FolderCommand::Request, and each
 //! word it refuses.
 
@@ -37,6 +38,7 @@ fn request(paths: &[&str], partners: &[&str]) -> FolderCommand {
                 Some((zone, request)) => PartnerName { zone: zone.to_string(), request: Some(request.to_string()) },
                 None => PartnerName { zone: given.to_string(), request: None },
             })
+            .map(|name| crate::args::CutPartner { name, pin: None })
             .collect(),
     }
 }
@@ -140,4 +142,18 @@ fn request_refuses_start_a_dashed_path_and_a_missing_name() {
         parse(&["request", "core", "/w/fix", "--paths", "a"]),
         Err("folder request needs <zone> <request> <path>".to_string())
     );
+}
+
+#[test]
+fn pins_are_cut_only_and_count_as_their_zone() {
+    let args = ["request", "core", "r", "/w", "--paths", "src", "--with=web@abc1234"];
+    let FolderCommand::Request { partners, .. } = parse(&args).unwrap() else { panic!() };
+    assert_eq!(partners[0].pin.as_deref(), Some("abc1234"));
+    for partner in ["web", "web/r", "web@abcd"] {
+        assert!(parse(&[&args[..], &["--with", partner]].concat()).is_err());
+    }
+    for partner in ["core@abcd", "web@", "@abcd", "web@HEAD", "web/r@abcd", "web@abcd@1234"] {
+        assert!(parse(&[&args[..6], &["--with", partner]].concat()).is_err());
+    }
+    assert!(parse(&["refresh", "/w", "--with=web@abc1234"]).is_err());
 }

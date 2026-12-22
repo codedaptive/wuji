@@ -1,3 +1,4 @@
+// codechi:test zut
 //! unit_tests: declares the crate's unit-test files. Test-only; kept out of lib.rs so lib.rs stays within 150
 //! lines. Each test file reaches the code through crate:: paths.
 
@@ -97,6 +98,8 @@ mod replay_in_tests;
 mod replay_mapped_continued_in_tests;
 #[path = "replay_mapped_in_tests.rs"]
 mod replay_mapped_in_tests;
+#[path = "replay_start_past_origin_tests.rs"]
+mod replay_start_past_origin_tests;
 #[path = "replay_start_tests.rs"]
 mod replay_start_tests;
 #[path = "resolution_key_at_tests.rs"]

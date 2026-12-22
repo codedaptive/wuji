@@ -1,3 +1,4 @@
+// codechi:test rit
 //! save_run_for: a request folder gives its request branch, attempt folder k its try branch and target attempt k
 //! (no refusal: a save runs in either), both with the zone's join lock and save's op key (--key wins); a missing
 //! folder or config, or a record naming no request, is save's failure. Git::new runs nothing, so no git runs here.
@@ -46,6 +47,8 @@ fn config() -> Config {
         save_refuse: None,
         receipts: None,
         moot: None,
+        join_wait_seconds: None,
+        merge: Default::default(),
     }
 }
 

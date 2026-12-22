@@ -1,3 +1,4 @@
+// codechi:test rit
 //! publish_hotfix_report: each HotfixOutcome's exit, outcome, lines, owner, next and fields, as SPEC-cli 06's
 //! publish-hotfix row gives them (the landing-in-flight line and the after-publish --move next word for word).
 

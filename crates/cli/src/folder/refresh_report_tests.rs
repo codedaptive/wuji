@@ -1,3 +1,4 @@
+// codechi:test rit
 //! refresh_report: each outcome of a refresh (paths set or already held, then the move's answer) with its exit,
 //! outcome word, lines, owner, next and fields; with partners, next repeats the command with each --with. The folder
 //! and each partner zone are fill-in words of the next, so each next is compared as a POSIX shell prints it

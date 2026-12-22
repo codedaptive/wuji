@@ -1,3 +1,4 @@
+// codechi:test rit
 //! chain_report: a chain that is the hooks folder refused naming both, and a git failure in the cli's own words.
 
 use std::path::PathBuf;

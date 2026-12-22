@@ -1,3 +1,4 @@
+// codechi:test zit
 //! parse_zone_flag: one zone with its paths in order, none after a bare `=`; no `=`, no name, an empty path among
 //! others or a repeat refused.
 

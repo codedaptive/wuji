@@ -1,3 +1,4 @@
+// codechi:test rit
 //! folder_move_refusal_report: exit 3 "folder-not-moved" naming the folder, both tips, what blocks the move (the
 //! paths in the way, or another reason) and the owner's step in words: clear it, then repeat the same
 //! command, or after land's landing back out the batch and land again.

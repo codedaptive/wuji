@@ -1,3 +1,4 @@
+// codechi:test rit
 //! zone_in_batch on a batch of gitio, oplog then land: a zone no member holds, an earlier member's zone and the
 //! newest member's zone.
 

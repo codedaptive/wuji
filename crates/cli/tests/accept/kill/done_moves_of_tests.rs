@@ -1,3 +1,4 @@
+// codechi:test zit
 use super::{done_moves_of, OpLine};
 
 fn op(op_id: &str, phase: &str, refname: &str) -> OpLine {

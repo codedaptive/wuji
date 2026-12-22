@@ -1,3 +1,4 @@
+// codechi:test zut
 //! common_dir_from: a `.git` directory or `gitdir:` file names the git dir; its `commondir`, when present, the
 //! common dir.
 

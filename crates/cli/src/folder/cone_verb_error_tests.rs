@@ -1,3 +1,4 @@
+// codechi:test rit
 //! cone_verb_error: NotAFolder routed to cone_not_a_folder (one zone-folder row; cone_not_a_folder_tests covers each
 //! kind of record read), any other error as folder_error_report gives it.
 

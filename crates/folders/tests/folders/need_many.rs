@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::support::{run, setup, Fixture};
 use crate::FOLDERS_WAIT;
 use folders::make::read_folder_record;

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Six index-tree move cases, each on its own throwaway repository. move_folder_with_receipts uses
 //! gitio's real sparse index and files under the caller's lock, with oplog::recover first.
 use super::index_tree_support::{TreeFixture, ADDED, KEEP, RECEIPT, RESOLVED, ZONE};

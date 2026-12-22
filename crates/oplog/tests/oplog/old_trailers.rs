@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::support::{commit, Fixture};
 use oplog::{read_wuji_trailers, ChangeIdError, WujiTrailerError};
 use testkit::{raw_git, RawGitOpts};

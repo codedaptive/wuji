@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Save rules and saved paths through real snapshots, commits and op logs.
 use crate::support::{blob, run, tree_names, write, Fixture};
 use oplog::read_op_log;

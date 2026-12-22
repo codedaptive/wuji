@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Landing status after a publish is killed inside its push (unix only), and with no publish in progress, using
 //! throwaway local and remote repositories.
 

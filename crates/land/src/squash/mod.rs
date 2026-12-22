@@ -3,6 +3,7 @@
 //! its message, trailers, change-ID choice and repeat decision, whether that squash merges into integration
 //! (would_merge_settling), and a squash commit read back as a Squash.
 
+mod caller_squash_message;
 mod check_attr_source;
 mod choose_change_id;
 mod commit_squash;
@@ -52,6 +53,8 @@ mod would_merge_from;
 mod would_merge_settling;
 mod wuji_squash_request_key;
 
+#[cfg(test)]
+mod caller_squash_message_tests;
 #[cfg(test)]
 mod choose_change_id_tests;
 #[cfg(test)]
@@ -108,6 +111,7 @@ pub use squash_with_commit_hooks_settling::squash_with_commit_hooks_settling;
 pub use would_merge_settling::would_merge_settling;
 pub use would_merge_answer::WouldMerge;
 
+pub(crate) use caller_squash_message::caller_squash_message;
 pub(crate) use check_attr_source::check_attr_source;
 pub(crate) use choose_change_id::choose_change_id;
 pub(crate) use commit_squash::commit_squash;

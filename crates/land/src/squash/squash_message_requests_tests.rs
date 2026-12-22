@@ -1,3 +1,4 @@
+// codechi:test zut
 //! squash_message_requests: messages written out as squash_message writes them, with a trailer paragraph appended
 //! as text. Wuji's subject: 0 requests gives an empty list; one and several are read in message order; a count
 //! larger or smaller than the request lines and a "- " line without ": " are None; a request line whose subjects

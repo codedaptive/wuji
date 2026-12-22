@@ -1,3 +1,4 @@
+// codechi:test rit
 //! is_joined: a request is joined when the zone holds its tip, it has commits of its own, and the folder's tree is
 //! the tip's tree.
 

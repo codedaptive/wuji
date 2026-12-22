@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::support::*;
 use gitio::{Git, Oid};
 use join::{JoinRunError, Receipts, RequestBase};
@@ -44,7 +45,7 @@ fn racing_zone_move_is_protected_before_logging() {
 }
 
 #[test]
-#[ignore = "join_on_base_with_settling run by racing_zone_move_is_protected_before_logging in a child whose PATH starts with its racing git shim"]
+#[ignore = "join_on_base_with_origin_settling run by racing_zone_move_is_protected_before_logging in a child whose PATH starts with its racing git shim"]
 fn racing_join_worker() {
     let var = |name: &str| std::env::var(name).unwrap_or_else(|_| panic!("{name} is not set"));
     let repo = PathBuf::from(var("RACE_REPO"));
@@ -54,7 +55,7 @@ fn racing_join_worker() {
         partners: vec![partner("p1", &Oid::parse(&var("RACE_P1")).unwrap())] };
     let answer = oplog::with_lock(&git, &common, &LockName::Join(ZONE.into()), ACTOR, &KillPidProbe, || {
         oplog::recover(&git, &common).map_err(JoinRunError::Oplog)?;
-        join::join_on_base_with_settling(&git, &repo, ZONE, REQUEST_REF, &base, &[], ACTOR, &Receipts(&|_: &Path| false))
+        join::join_on_base_with_origin_settling(&git, &repo, ZONE, REQUEST_REF, &base, None, &[], ACTOR, &Receipts(&|_: &Path| false))
             .map(|settled| settled.answer.answer)
     });
     assert!(matches!(&answer, Err(HeldLockError::Work(JoinRunError::Oplog(OplogError::Protected { .. })))),

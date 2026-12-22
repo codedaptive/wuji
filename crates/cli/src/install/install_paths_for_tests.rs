@@ -1,3 +1,4 @@
+// codechi:test zit
 //! install_paths_for: every path install writes, under the home folder given (SPEC-cli 07 items 1-2,
 //! SPEC-platforms "Install and uninstall on Windows").
 

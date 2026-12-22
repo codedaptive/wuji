@@ -1,3 +1,4 @@
+// codechi:test rit
 //! source(): the inner io::Error for Io, the GitError for Git, the LockError for Lock, nothing for the rest.
 
 use std::error::Error;
@@ -43,6 +44,7 @@ fn git_source_is_the_git_error() {
 #[test]
 fn lock_source_is_the_lock_error() {
     let holder = LockRecord {
+        start: None,
         pid: 4242,
         host: "build-1".to_string(),
         key: "land:zone-a".to_string(),

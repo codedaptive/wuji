@@ -1,3 +1,4 @@
+// codechi:test rit
 //! parse_rereview_args: two full commit ids, and each word count or word it refuses.
 
 use gitio::Oid;

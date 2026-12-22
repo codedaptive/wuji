@@ -1,3 +1,4 @@
+// codechi:test rit
 //! commit_signing_report: the signing line, the signer's output line by line, moved first when given, the output
 //! field, and None for an error that is not a signing failure.
 

@@ -2,6 +2,7 @@
 //! (`bytes_only_reached_by`) in the repository and returns its answer unchanged; git_disk_usage_only_tests.rs covers
 //! the empty list.
 
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::{Git, GitError};
 use ccvcslib::{GitVcs, Vcs};
 
@@ -19,9 +20,9 @@ impl Git {
     /// Errors: a ref not starting with `refs/`, or holding `..`, `@{`, a NUL, whitespace or any of `^ ~ : ? * [ \`, is
     /// an error with no code before git runs; an unknown ref is git's error (code 128, stderr naming it).
     pub fn disk_usage_only<S: AsRef<str>>(&self, refs: &[S]) -> Result<u64, GitError> {
-        Ok(GitVcs::default().bytes_only_reached_by(
+        GitVcs::default().bytes_only_reached_by(
             &self.repo,
             &refs.iter().map(|name| name.as_ref().to_owned()).collect::<Vec<String>>(),
-        )?)
+        ).map_err(git_error_from_vcs_error)
     }
 }

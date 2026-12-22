@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Recover closes an intent as failed when it has at least one changing move and none is at its new value, as
 //! done when every changing move is at its new value (so an intent with no changing move is done), and refuses
 //! only a true mix (a foreign move); a move whose old equals its new changes nothing. Joins real intent

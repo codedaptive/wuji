@@ -1,3 +1,4 @@
+// codechi:test rit
 //! add_needed: a new path joins needed_paths in sorted order; a path already needed answers None.
 
 use gitio::Oid;

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Apply checks ref names with git check-ref-format before it writes an intent: joins apply's pre-intent ref
 //! validation, real git grammar and durable-log absence.
 

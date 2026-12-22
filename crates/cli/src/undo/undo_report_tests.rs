@@ -1,3 +1,4 @@
+// codechi:test rit
 //! undo_report: a done undo is exit 0 "undone", naming the op undone, the undo op and the snapshot commit kept of the
 //! folder as it stood; undoing a save leaves the files untouched and shows the work as unsaved; undoing a resolve
 //! leaves the files untouched, puts the branch back at the tip before the resolve and sends the agent to ccwuji resolve.

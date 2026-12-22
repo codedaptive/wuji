@@ -1,11 +1,8 @@
-//! guard_decide: every case as data. Guarded refs are refs/heads/main (origin) and refs/heads/integration on remote
-//! origin, whose push URLs are ORIGIN_SSH (the cases of push_url_cases also give ORIGIN_HTTPS); expected verdicts
-//! are literals from guard_decide's contract.
-
+// codechi:test rit
 use gitio::Oid;
 use oplog::RefMove;
 
-use super::{guard_decide, GuardHook, GuardVerdict};
+use super::{guard_decide, GuardHook, GuardVerdict, RefFacts};
 use crate::LandRefs;
 
 const A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -245,7 +242,46 @@ fn push_url_cases() -> Vec<Case> {
 #[test]
 fn guard_decide_cases() {
     for c in transaction_cases().into_iter().chain(push_cases()).chain(push_url_cases()) {
-        let got = guard_decide(&c.hook, &c.input, &refs(), c.moves.as_deref(), &[]);
+        let got = guard_decide(&c.hook, &c.input, &refs(), &[], c.moves.as_deref(), &[]);
         assert_eq!(got, c.want, "case {:?}", c.name);
+    }
+}
+
+#[test]
+fn guard_decide_protected_branch() {
+    let branch = "refs/heads/candidate";
+    let protected = ["candidate".into()];
+    let create = format!("{Z} {B} {branch}");
+    let update = format!("{A} {B} {branch}");
+    let push = format!("refs/heads/local {B} {branch} {A}");
+    let forward = [mv(branch, Some(A), B)];
+    let creation = [mv(branch, None, B)];
+    let pack = [RefFacts {
+        refname: branch.into(),
+        resolved: Some(Oid::parse(B).unwrap()),
+        packed: Some(Oid::parse(B).unwrap()),
+    }];
+    let refused = |why: &str| GuardVerdict::Refuse {
+        why: why.into(),
+        owner: "whoever publishes this repository".into(),
+        next: "move it forward with `ccwuji promote candidate <commit>`".into(),
+    };
+    let direct = refused("only Wuji moves refs/heads/candidate");
+    let pushed = refused("only Wuji pushes refs/heads/candidate to origin");
+    let prepared = tx("prepared");
+    let origin = origin();
+    for (name, hook, input, moves, packs, want) in [
+        ("update", &prepared, &update, None, &[][..], direct.clone()),
+        ("create", &prepared, &create, None, &[], direct.clone()),
+        ("listed create", &prepared, &create, Some(&creation[..]), &[], GuardVerdict::Allow),
+        ("listed update", &prepared, &update, Some(&forward[..]), &[], GuardVerdict::Allow),
+        ("same oid", &prepared, &format!("{A} {A} {branch}"), None, &[], GuardVerdict::Allow),
+        ("pack create", &prepared, &create, None, &pack, GuardVerdict::Allow),
+        ("pack delete", &prepared, &format!("{B} {Z} {branch}"), None, &pack, GuardVerdict::Allow),
+        ("push", &origin, &push, None, &[], pushed),
+        ("listed push", &origin, &push, Some(&forward[..]), &[], GuardVerdict::Allow),
+        ("symbolic", &prepared, &format!("{A} ref:refs/heads/x {branch}"), None, &[], direct),
+    ] {
+        assert_eq!(guard_decide(hook, input, &refs(), &protected, moves, packs), want, "{name}");
     }
 }

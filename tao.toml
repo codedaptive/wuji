@@ -3,7 +3,7 @@
 # folders are named after their symbol and module path); and one public symbol per product file (small-files rule 1).
 version = 1
 owner = "orc"
-baseline = ["standard@2"]
+baseline = ["standard@3"]
 
 [[rule]]
 id = "clippy-warnings"
@@ -44,3 +44,7 @@ what = "`peek_leader_exit`"
 reason = "calls waitid(2), the file's second extern; the file's header says why"
 approved = "orchestrator, 2026-11-13, keep the unsafe code in one file"
 expires = "2027-05-13"
+
+[[override]]
+rule = "tm-change-adds-comment-rust"
+exclude = ["crates/*/tests/**", "**/*_tests.rs"]

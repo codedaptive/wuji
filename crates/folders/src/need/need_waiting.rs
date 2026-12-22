@@ -17,7 +17,7 @@ use gitio::Git;
 use oplog::PidProbe;
 
 use super::{add_needed, append_need_line, need_paths, need_record_for, read_need_log, Needed};
-use crate::make::{git_cone, read_record_and_partners, with_folders_lock, write_folder_record, FolderError};
+use crate::make::{git_cone, not_a_folder, read_record_and_partners, with_folders_lock, write_folder_record, FolderError};
 use crate::record::RecordRead;
 
 pub fn need_waiting(
@@ -32,10 +32,7 @@ pub fn need_waiting(
     let git_dir = git.git_dir(folder).map_err(FolderError::Git)?;
     let common = git.common_dir().map_err(FolderError::Git)?;
     with_folders_lock(git, &common, &format!("folders:need:{}", git_dir.display()), folders_wait, pids, || {
-        let read = read_record_and_partners(&git_dir)?.ok_or_else(|| FolderError::NotAFolder {
-            path: folder.to_path_buf(),
-            reason: "a worktree with no Wuji folder record".to_string(),
-        })?;
+        let read = read_record_and_partners(&git_dir)?.ok_or_else(|| not_a_folder(folder, "a worktree with no Wuji folder record"))?;
         let mut record = read.record.clone();
         let mut added = Vec::new();
         for path in &clean {

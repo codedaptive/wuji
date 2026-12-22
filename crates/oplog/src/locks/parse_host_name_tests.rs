@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Host names from the bytes the system gives.
 
 use super::{parse_host_name, LockError};

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! CLI run_snapshot -> actual Snapshot formatted/capped sparse capture -> Git refs/trees and Oplog.
 use super::fixture::*;
 use crate::support::{raw, write, SNAP};

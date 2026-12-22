@@ -1,3 +1,4 @@
+// codechi:test zut
 //! evidence_items_text: plain names, a name and an item with alternatives, three alternatives, one name and an
 //! empty one, one such item beside a plain name, a lone `|`, `||` and no items, each row reported on its own.
 

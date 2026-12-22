@@ -1,3 +1,4 @@
+// codechi:test zut
 //! split_usage_forms: one line per top-level alternative of the first "( a | b )" group, with the text before and
 //! after it and single spaces; a bar inside brackets or a nested group does not split; no group is one line.
 //! Unit test: split_usage_forms is pure; every input is a literal.

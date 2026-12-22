@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decide_recovery: unchanged moves never decide; every changing move at new (or none to check) is done; at
 //! least one changing move and none at new is failed; some at new and some not is mixed. Failed and mixed
 //! carry each move with its actual value.

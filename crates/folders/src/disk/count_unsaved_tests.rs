@@ -1,3 +1,4 @@
+// codechi:test rit
 //! count_unsaved: changed and conflicted paths count as tracked, untracked files as untracked.
 
 use std::path::PathBuf;

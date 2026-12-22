@@ -1,3 +1,4 @@
+// codechi:test rit
 //! sweep_unreleased_report: the refs swept and the build report, the set-aside fields empty lists, then the release
 //! failure's lines and fields, with its exit, outcome, owner and next; ", then ccwuji sweep" follows that next unless
 //! it already repeats sweep ("repeat the same command..." or naming "ccwuji sweep").

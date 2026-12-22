@@ -1,3 +1,4 @@
+// codechi:test rit
 use std::fs;
 use crate::support::{run, setup, write, Fixture};
 use folders::{make_request_folder_waiting, make_request_folder_on_waiting, make_zone_folder_waiting, need_waiting, read_recorded_base, rewrite_request_base, FolderError, FolderKind, FolderRecord, RecordedBase, RequestPartner};
@@ -66,7 +67,7 @@ fn make_request_folder_on_cases() {
         assert_eq!(record, expected(base.base.clone()));
         let branch = "refs/heads/req/z/r";
         assert_eq!(f.git.read_ref(branch).unwrap(), Some(base.base.clone()));
-        let local = Git { repo: path.clone() };
+        let local = Git::new(path.clone());
         assert_eq!(local.rev_parse("HEAD").unwrap(), Some(base.base.clone()));
         let dir = f.git.git_dir(&path).unwrap();
         assert_eq!(read_recorded_base(&dir).unwrap(), Some(base.clone()));

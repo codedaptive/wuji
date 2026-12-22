@@ -1,3 +1,4 @@
+// codechi:test zut
 //! ccwuji_path_warning: no line when the first `ccwuji` on PATH is this build; else the line naming it, or saying
 //! there is none, and naming this binary's path.
 

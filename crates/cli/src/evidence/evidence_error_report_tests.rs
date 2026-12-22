@@ -1,3 +1,4 @@
+// codechi:test rit
 //! evidence_error_report: the refusals record_evidence makes before git as exit 3, its git failure as exit 5, a held
 //! op log lock as busy naming its holder.
 
@@ -63,6 +64,7 @@ fn a_held_op_log_lock_is_busy_naming_its_holder() {
     let oplog = OplogError::Lock(LockError::Held {
         path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
         holder: LockRecord {
+            start: None,
             pid: 4242,
             host: "build-7".to_string(),
             key: "join-a1b2".to_string(),

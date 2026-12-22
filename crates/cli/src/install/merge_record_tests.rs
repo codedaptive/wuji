@@ -1,3 +1,4 @@
+// codechi:test zit
 //! merge_record: an earlier record kept in order, items at the same path replaced in place, new ones appended.
 
 use std::path::PathBuf;

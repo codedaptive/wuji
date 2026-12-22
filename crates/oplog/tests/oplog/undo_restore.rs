@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Joins undo/restore planners -> actual ref reads -> apply_protected/apply -> durable operation history.
 
 use crate::support::{caller, refs, set_ref, test_op, Fixture};

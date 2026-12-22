@@ -1,3 +1,4 @@
+// codechi:test rit
 //! op_key: --key wins; else a fixed key for fixed inputs, the same on a repeat, and different when any one input
 //! changes.
 //! Pinned keys: 64-bit FNV-1a of the NUL-ended fields, computed by a separate implementation, not by op_key or hash_key.

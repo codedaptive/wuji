@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Moving an uninstalling executable into a free temporary filename.
 
 use std::fs;

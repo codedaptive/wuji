@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::{json::check, observe::*, support::*};
 use std::fs;
 use std::time::Duration;
@@ -185,6 +186,70 @@ fn status_rejects_arguments_and_reads_zone_and_attempt_folders_before_mutation()
     let attempt = attempts.join("try-1"); let old = before(&f, &attempt);
     check(f.command(&attempt, &["--json", "status"]).output().unwrap(), "status", 0, "saved");
     assert_eq!(before(&f, &attempt), old);
+}
+
+#[test]
+fn status_join_paused_at_the_moves_new_tip_is_no_stall() {
+    let f = Fixture::new();
+    let old = f.save_topic();
+    let upstream = f.advance_zone(false);
+    f.report(&["--json", "join"], "join", 0, "rebased");
+    let rebased = f.head();
+    let op = f.last_move();
+    assert_eq!(op.record.kind, "join-rebase");
+    let movement = op.record.moves.iter().find(|m| m.refname == REQUEST).unwrap();
+    assert_eq!(movement.old.as_ref(), Some(&old));
+    assert_eq!(movement.new, rebased);
+
+    let zone = f.commit(&upstream, &[("src/file", b"zone work\n")], "zone conflicts\n");
+    raw(&f.git, &["update-ref", ZONE, zone.as_str()]);
+    let conflict = f.report(&["--json", "join"], "join", 1, "conflicted");
+    assert_eq!(conflict.strings("files"), &["src/file"]);
+    assert_eq!(f.head(), rebased);
+    let paused = join::paused_join(&f.git.git_dir(&f.request).unwrap()).unwrap().unwrap();
+    assert_eq!(paused.request_tip, rebased);
+    raw(&f.local(), &["read-tree", old.as_str()]);
+    assert_eq!(f.git.index_tree(&f.request).unwrap(), f.git.commit_info(&old).unwrap().tree);
+
+    let report = status(&f, "paused");
+    assert!(report.is_null("stalled_from"));
+    assert!(report.is_null("stalled_to"));
+    assert_eq!(report.text("paused_commit"), conflict.text("commit"));
+    assert_eq!(report.strings("paused_files"), &["src/file"]);
+    assert_eq!(report.text("next"), "ccwuji resolve");
+}
+
+#[test]
+fn status_join_paused_at_the_moves_old_tip_is_a_stall() {
+    let f = Fixture::new();
+    let old = f.save_topic();
+    let upstream = f.advance_zone(false);
+    f.report(&["--json", "join"], "join", 0, "rebased");
+    let rebased = f.head();
+    let op = f.last_move();
+    assert_eq!(op.record.kind, "join-rebase");
+    let movement = op.record.moves.iter().find(|m| m.refname == REQUEST).unwrap();
+    assert_eq!(movement.old.as_ref(), Some(&old));
+    assert_eq!(movement.new, rebased);
+
+    raw(&f.local(), &["read-tree", "--reset", "-u", old.as_str()]);
+    raw(&f.git, &["update-ref", REQUEST, old.as_str()]);
+    let zone = f.commit(&upstream, &[("src/file", b"zone work\n")], "zone conflicts\n");
+    raw(&f.git, &["update-ref", ZONE, zone.as_str()]);
+    let conflict = f.report(&["--json", "join"], "join", 1, "conflicted");
+    assert_eq!(conflict.strings("files"), &["src/file"]);
+    let paused = join::paused_join(&f.git.git_dir(&f.request).unwrap()).unwrap().unwrap();
+    assert_eq!(paused.request_tip, old);
+    raw(&f.git, &["update-ref", REQUEST, rebased.as_str()]);
+    assert_eq!(f.git.index_tree(&f.request).unwrap(), f.git.commit_info(&old).unwrap().tree);
+    assert_eq!(f.last_move().record.op_id, op.record.op_id);
+
+    let report = status(&f, "stalled");
+    assert_eq!(report.text("stalled_from"), old.as_str());
+    assert_eq!(report.text("stalled_to"), rebased.as_str());
+    assert_eq!(report.text("paused_commit"), conflict.text("commit"));
+    assert_eq!(report.strings("paused_files"), &["src/file"]);
+    assert_eq!(report.text("next"), "ccwuji join");
 }
 
 #[test]

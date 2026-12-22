@@ -1,3 +1,4 @@
+// codechi:test zit
 //! unknown_zone_report: a zone the config does not name is refused exit 3, its next init's --replace command with
 //! the zone added, the zone one word of it (compared as a POSIX shell prints it: fill_next_words with shell_word_for
 //! for POSIX).
@@ -25,6 +26,8 @@ fn a_zone_not_in_the_config_is_refused_with_init_replace_next() {
         save_refuse: None,
         receipts: None,
         moot: None,
+        join_wait_seconds: None,
+        merge: Default::default(),
     };
     let rows = [("docs", "--zone docs=<path>"), ("my docs", "--zone 'my docs'=<path>")];
     for (zone, zone_option) in rows {

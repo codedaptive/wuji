@@ -1,3 +1,4 @@
+// codechi:test rit
 //! close_after_update: Updated closes done/Moved; Stale closes failed/Stale with the actual value.
 
 use gitio::{Oid, UpdateRefsOutcome};

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! would_merge_from: a clean merge is Yes, a conflicted one No with its files in order.
 
 use super::{would_merge_from, WouldMerge};

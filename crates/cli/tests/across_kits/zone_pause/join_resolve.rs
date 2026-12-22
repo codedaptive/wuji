@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::fixture::{conflict, conflict_with_core, pause_path, paused, request_work};
 use crate::{json::{self, check}, support::{raw, write}};
 use std::fs;

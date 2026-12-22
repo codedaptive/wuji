@@ -1,3 +1,4 @@
+// codechi:test rit
 //! CLI run_sweep -> real Folders ref choice/deletion and build sweep -> Oplog/Gitio, including the sweep policy.
 use super::fixture::*;
 use crate::support::{raw, write};

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! source(): the wrapped error for Host, Git and Oplog; none for the refusals backup and restore make themselves.
 
 use super::BackupError;

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Replay ranges through join's public interface in throwaway repositories.
 #[path = "../common/mod.rs"]
 mod common;

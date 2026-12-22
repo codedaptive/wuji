@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::request_taken_commits;
 use crate::squash_part::ZoneCommit;
 use gitio::Oid;

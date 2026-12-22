@@ -1,3 +1,4 @@
+// codechi:test rit
 use std::{fs, path::Path};
 use crate::json;
 use super::uninit::{initialized, run};

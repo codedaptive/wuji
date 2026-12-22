@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Tests of plan_placement: the skip, each thing that can stand at `~/.local/bin/ccwuji`, and the refusal (spec 07
 //! item 1).
 

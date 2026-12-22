@@ -1,3 +1,4 @@
+// codechi:test zit
 //! render_json: one line, keys verb, ok, outcome, exit, next, lines, owner, then the fields in order.
 
 use super::{next_word, render_json, ExitCode, OutValue, Report};

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! missing_config_report: usage (exit 2) "no-config", naming the file, with `ccwuji init` as next.
 
 use std::path::Path;

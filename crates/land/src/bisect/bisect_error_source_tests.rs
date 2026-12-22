@@ -1,3 +1,4 @@
+// codechi:test rit
 //! source(): the inner GitError for Git, the inner CulpritError for Culprit, none for the refusals.
 
 use std::error::Error;

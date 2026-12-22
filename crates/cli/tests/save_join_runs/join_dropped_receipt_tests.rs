@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::support::{oid, raw, write_fixture_rule, Fixture, REQUEST, ZONE};
 
 fn join_dropped_receipt_case(zone_removes: bool, next_verb: &str) {

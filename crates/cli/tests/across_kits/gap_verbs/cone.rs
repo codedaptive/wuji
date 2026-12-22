@@ -1,3 +1,4 @@
+// codechi:test rit
 //! SPEC-cli 05: folder widen/narrow joins Folders cone/record, Gitio sparse checkout and Snapshot's save boundary.
 use super::fixture::GapFixture;
 use crate::json;
@@ -27,10 +28,15 @@ fn harness_widen_then_narrow_restores_request_and_zone_cones_without_recording_a
         assert_eq!(fs::read(&needs_path).ok(), needs, "{kind}: no need line written");
         if kind == "request" {
             let old = s.f.tip(crate::support::REQUEST);
-            let refused = json::read(s.f.command(path, &["--json", "save", "Outside must not save"]), "save", 3);
-            assert!(refused.strings("lines").iter().any(|line| line.contains("web/w.txt")));
+            let kept = s.f.command(path, &["--json", "save", "Outside keeps its base"]);
+            let kept = json::check(kept, "save", 0, "unchanged");
+            assert!(!kept.flag("written"));
             assert_eq!(s.f.tip(crate::support::REQUEST), old);
             assert_eq!(fs::read(path.join("web/w.txt")).unwrap(), b"edit outside work-order paths\n");
+            crate::support::write(path, "web/new.txt", b"new outside the cone\n");
+            let refused = json::read(s.f.command(path, &["--json", "save", "New outside must not save"]), "save", 3);
+            assert!(refused.strings("lines").iter().any(|line| line.contains("web/new.txt")));
+            assert_eq!(s.f.tip(crate::support::REQUEST), old);
         }
     }
 }

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! resolution_pairs: the resolution commit first, then each resolved path in order, a blob's id or `none`.
 
 use super::resolution_pairs;

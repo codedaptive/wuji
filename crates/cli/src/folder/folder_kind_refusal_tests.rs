@@ -1,3 +1,4 @@
+// codechi:test rit
 //! folder_kind_refusal: release takes only a request folder, widen and narrow a request or zone folder; every other
 //! kind is refused naming what it is, with a next for the harness.
 

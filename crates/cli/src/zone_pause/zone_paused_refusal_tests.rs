@@ -1,3 +1,4 @@
+// codechi:test zit
 //! zone_paused_refusal: exit 3, outcome zone-paused, the paused line then the verb's own, owner the zone's
 //! coordinator, the caller's next and the paused_folder member (SPEC-cli 06, 03).
 //! Unit tests: zone_paused_refusal is pure.

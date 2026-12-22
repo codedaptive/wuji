@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Refusal texts: each variant says what to do (a Protected delete, an EvidenceRecord refusal and a StepRefused
 //! do not) and names its line, path, op, refs or lock holder where it has one.
 
@@ -241,6 +242,7 @@ fn lock_names_the_holder_and_since_and_says_wait() {
     let err = OplogError::Lock(LockError::Held {
         path: PathBuf::from("/repo/.git/wuji/locks/oplog.lock"),
         holder: LockRecord {
+            start: None,
             pid: 4242,
             host: "build-1".to_string(),
             key: "land:zone-a".to_string(),

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Request drops against real worktrees, refs and the folders oplog.
 use super::attempt_support::{oid, worktrees};
 use super::maintenance_support::{caller, observe, records, refs, Removal, ACTOR, BRANCH, SNAP};
@@ -16,7 +17,7 @@ fn unjoined(m: &Removal) -> Oid {
     m.f.git.read_ref(BRANCH).unwrap().unwrap()
 }
 
-fn snapshot(m: &Removal, tip: &Oid) -> Oid {
+pub(super) fn snapshot(m: &Removal, tip: &Oid) -> Oid {
     run(&m.local, &["add", "-A"]);
     let tree = oid(run(&m.local, &["write-tree"]));
     run(&m.local, &["reset", "-q"]);
@@ -75,6 +76,36 @@ fn unsaved_drop_keeps_snapshot_and_unjoined_branch() {
     assert_eq!(run(&m.f.git, &["show", &format!("{}:kit/zone/file", snap)]), b"unsaved work\n");
     let (dropped, aside) = drop_folder(&m, false);
     assert_kept(&m, dropped, Some(&tip), Some(&snap));
+    finish(&aside);
+}
+
+#[test]
+fn remove_content_joined_saved_drop_keeps_branch() {
+    let m = Removal::new();
+    let tip = unjoined(&m);
+    run(&m.f.git, &["checkout", "zone/red"]);
+    write(&m.f.repo.path, "kit/zone/file", b"request work\n");
+    run(&m.f.git, &["add", "kit/zone/file"]);
+    run(&m.f.git, &["commit", "-m", "squashed request"]);
+    m.snapshot();
+    let (dropped, aside) = drop_folder(&m, true);
+    assert_kept(&m, dropped, Some(&tip), None);
+    finish(&aside);
+}
+
+#[test]
+fn noncontained_merge_joined_saved_drop_keeps_branch() {
+    let m = Removal::new();
+    let tip = unjoined(&m);
+    run(&m.f.git, &["checkout", "zone/red"]);
+    write(&m.f.repo.path, "kit/zone/file", b"zone receipt\n");
+    run(&m.f.git, &["add", "kit/zone/file"]);
+    run(&m.f.git, &["commit", "-m", "zone receipt"]);
+    m.snapshot();
+    let (dropped, aside) = caller(&m.f.git, &m.f.common, || folders::drop_request_set_aside(
+        &m.f.git, &m.folder, true, &[], None,
+        &|path| path == std::path::Path::new("kit/zone/file"), ACTOR)).unwrap();
+    assert_kept(&m, dropped, Some(&tip), None);
     finish(&aside);
 }
 
@@ -240,6 +271,26 @@ fn gone_drop_without_snapshot_ref_keeps_only_an_unjoined_branch() {
         }
         assert!(aside.is_empty(), "joined={joined}");
     }
+}
+
+#[test]
+fn zone_folder_drop_with_refused_file_leaves_everything_unchanged() {
+    let m = Removal::new();
+    let zone = m.f.repo.path.join("standing-zone");
+    folders::make_zone_folder_waiting(&setup(&m.f.git, &zone), "red", &["kit/zone".into()], None, FOLDERS_WAIT).unwrap();
+    let local = gitio::Git::new(zone.clone());
+    let git_dir = m.f.git.git_dir(&zone).unwrap();
+    let zone_m = Removal { f: m.f, folder: zone, local, git_dir };
+    let before = observe(&zone_m);
+    let count = records(&zone_m.f).len();
+    let worktrees = zone_m.f.git.worktree_list().unwrap();
+    let error = caller(&zone_m.f.git, &zone_m.f.common, || folders::drop_request_set_aside(
+        &zone_m.f.git, &zone_m.folder, false, &[std::path::PathBuf::from("large-file")], Some(17),
+        &|_| false, ACTOR)).unwrap_err();
+    assert_eq!(observe(&zone_m), before);
+    assert_eq!(records(&zone_m.f).len(), count);
+    assert_eq!(zone_m.f.git.worktree_list().unwrap(), worktrees);
+    assert!(matches!(&error, folders::FolderError::ZoneFolder { path, zone } if path == &zone_m.folder && zone == "red"), "{error:?}");
 }
 
 #[test]

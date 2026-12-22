@@ -1,3 +1,4 @@
+// codechi:test zit
 //! read_list_flag: --zone (through parse_zone_flag), --root-file, --build-dir and --formatter each read the next word
 //! in order, --replace is read once and refused the second time, a missing value is refused, and any other flag is
 //! left unread.

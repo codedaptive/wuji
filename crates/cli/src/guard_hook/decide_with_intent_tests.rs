@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decide_with_intent with land::guard_decide_with_packs itself (pure: no repository). Guarded refs are
 //! refs/heads/main (origin) and refs/heads/integration on remote origin, whose push URL is ORIGIN_URL; expected
 //! verdicts and call counts are literals from the contracts of decide_with_intent and SPEC-land 06, 10 and 11.
@@ -73,10 +74,9 @@ fn decide(hook: &GuardHook, input: &str, moves: Option<Vec<RefMove>>) -> (GuardV
     decide_facts(hook, input, moves_only(moves))
 }
 
-/// decide_with_intent's verdict and how many times it called the reader, which gives `facts`.
 fn decide_facts(hook: &GuardHook, input: &str, facts: GuardFacts) -> (GuardVerdict, u32) {
     let calls = Cell::new(0);
-    let verdict = decide_with_intent(hook, input, &refs(), || {
+    let verdict = decide_with_intent(hook, input, &refs(), &[], || {
         calls.set(calls.get() + 1);
         Ok::<_, Infallible>(facts)
     });
@@ -118,7 +118,7 @@ fn prepared_unguarded_reads_once_and_allows() {
 
 #[test]
 fn prepared_gives_back_the_readers_error() {
-    let verdict = decide_with_intent(&tx("prepared"), &guarded(), &refs(), || Err("log unreadable"));
+    let verdict = decide_with_intent(&tx("prepared"), &guarded(), &refs(), &[], || Err("log unreadable"));
     assert_eq!(verdict, Err("log unreadable"));
 }
 
@@ -288,7 +288,6 @@ fn pack_refs_lines_are_decided_on_the_pack_facts_read() {
     }
 }
 
-/// The rule the probe rests on: a hook that lets the unreadable line through lets every input through.
 #[test]
 fn a_hook_that_allows_the_unreadable_line_allows_every_input() {
     let hooks = [
@@ -316,12 +315,12 @@ fn a_hook_that_allows_the_unreadable_line_allows_every_input() {
     ];
     let mut allowing = 0;
     for hook in &hooks {
-        if guard_decide_with_packs(hook, "unreadable", &refs(), None, None, None, &[], &[]) != GuardVerdict::Allow {
+        if guard_decide_with_packs(hook, "unreadable", &refs(), &[], None, None, None, &[], &[]) != GuardVerdict::Allow {
             continue;
         }
         allowing += 1;
         for input in &inputs {
-            let verdict = guard_decide_with_packs(hook, input, &refs(), None, None, None, &[], &[]);
+            let verdict = guard_decide_with_packs(hook, input, &refs(), &[], None, None, None, &[], &[]);
             assert_eq!(verdict, GuardVerdict::Allow, "{hook:?} {input:?}");
         }
     }
@@ -331,7 +330,7 @@ fn a_hook_that_allows_the_unreadable_line_allows_every_input() {
 #[test]
 fn the_unreadable_line_is_refused_where_the_input_is_read() {
     for hook in [tx("prepared"), push("origin", ORIGIN_URL, Some(&[ORIGIN_URL])), push("fork", FORK_URL, None)] {
-        let verdict = guard_decide_with_packs(&hook, "unreadable", &refs(), None, None, None, &[], &[]);
+        let verdict = guard_decide_with_packs(&hook, "unreadable", &refs(), &[], None, None, None, &[], &[]);
         assert!(is_refuse(&verdict), "{hook:?}");
     }
 }

@@ -1,3 +1,4 @@
+// codechi:test rit
 use std::os::unix::process::ExitStatusExt;
 use std::path::PathBuf;
 

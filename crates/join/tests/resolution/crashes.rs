@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::*;
 use oplog::PidProbe;
 use std::os::unix::process::ExitStatusExt;
@@ -65,7 +66,7 @@ pub(super) fn kill_at_boundary(r: &Paused, tree: &Oid, mode: &str) {
         _ => assert_eq!(fs::read(shim.join("git-path-kill-shim.count")).unwrap(), b"x\n"),
     }
     let pid: u32 = fs::read_to_string(pid_file).unwrap().parse().unwrap();
-    assert!(!KillPidProbe.pid_alive(pid), "actual worker must be reaped, not merely signalled");
+    assert_eq!(KillPidProbe.pid_state(pid), oplog::PidState::Dead, "actual worker must be reaped, not merely signalled");
 }
 
 /// The `before` shim body for write_git_path_shim: real git for every call until one names `--git-common-dir`

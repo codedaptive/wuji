@@ -1,3 +1,4 @@
+// codechi:test rit
 //! move_folder_with_receipts: unsaved work is refused with NotSaved before any git run, with or without an index tree.
 
 use std::path::{Path, PathBuf};

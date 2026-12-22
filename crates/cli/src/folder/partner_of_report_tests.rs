@@ -1,3 +1,4 @@
+// codechi:test zit
 //! partner_of_report: each holder named in a line, in the owner and in partner_of, its next by presence, the moved
 //! line first and "nothing else changed" last when a snapshot moved. Each holder's path is a fill-in word of the
 //! next, so nexts are compared as a POSIX shell prints them (fill_next_words with shell_word_for for POSIX).

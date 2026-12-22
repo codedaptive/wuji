@@ -1,3 +1,4 @@
+// codechi:test zit
 //! need_report: one line per path in order (added or already needed), each followed by its gap line when outside
 //! the work order; "needed" when any path was added, else "already-done"; exit 0 with paths [{path, added, gap}] and
 //! the next step it is given.

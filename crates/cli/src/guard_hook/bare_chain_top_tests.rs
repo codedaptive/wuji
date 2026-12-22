@@ -1,3 +1,4 @@
+// codechi:test rit
 //! bare_chain_top: Some(common) only when the main entry (the first) is bare.
 
 use std::path::{Path, PathBuf};

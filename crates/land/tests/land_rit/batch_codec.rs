@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Public Land batch APIs -> real Gitio object IDs and Oplog JSON, with independent literal state layouts.
 use crate::{batch_fixture::{Batch, ACTOR, IDS, INTEGRATION}, owed_ops::{locked, refs}, support::{require_evidence_done, REQUIRE_NONE}};
 use join::Receipts;

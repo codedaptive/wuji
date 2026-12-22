@@ -1,3 +1,4 @@
+// codechi:test rit
 //! join_state_value: the name, a hand-written expected text with rebased_to and folder_tree cleared, the same text
 //! for a state that had them None already and for one holding resolutions, the round trip through
 //! decode_join_state, and a non-UTF-8 path refused.

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! make_attempts_waiting in a throwaway repository: the cases src/attempts/make_attempts_waiting.rs's header names.
 use super::attempt_support::{make, try_ref, Attempts, REQ_REF};
 use super::maintenance_support::records;
@@ -83,7 +84,7 @@ fn a_missing_request_branch_is_request_branch_missing_with_nothing_made() {
 #[test]
 fn a_folders_lock_held_by_a_live_pid_is_lock_with_nothing_made_and_the_holder_untouched() {
     let a = Attempts::new();
-    let holder = LockRecord { pid: std::process::id(), host: host_name().unwrap(), key: "other-command".into(), since: 123 };
+    let holder = LockRecord { start: None, pid: std::process::id(), host: host_name().unwrap(), key: "other-command".into(), since: 123 };
     let held = acquire_lock(&a.f.common, &LockName::Folders, &holder, &KillPidProbe).unwrap();
     let lock = fs::read(&held.path).unwrap();
     let before = a.state();

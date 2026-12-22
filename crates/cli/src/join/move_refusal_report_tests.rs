@@ -1,3 +1,4 @@
+// codechi:test rit
 //! move_refusal_report: files in the way, a branch elsewhere and every other variant folder_refusal refuses are exit 3
 //! owned by folder_error_owner's owner or else the folder, after the lines of what was already done, and a disk probe
 //! error is a failure, with those lines first, and the moved line (moved_before's) ahead of them all; a held op log
@@ -202,7 +203,7 @@ fn a_free_disk_that_cannot_be_read_fails_with_its_path_and_reason() {
 fn a_held_lock_of_the_op_log_or_of_folders_is_busy_naming_the_holder_after_the_lines_before() {
     let held = |path: &str| LockError::Held {
         path: PathBuf::from(path),
-        holder: LockRecord { pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 },
+        holder: LockRecord { start: None, pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 },
         removed_guards: Vec::new(),
     };
     let rows = vec![

@@ -1,3 +1,4 @@
+// codechi:test zut
 //! text_why: each row T's and the folder's bytes and the why from SPEC-join WO-join-10's "Which paths": a NUL byte
 //! in the first 8000 bytes of either side makes the path not a text file.
 

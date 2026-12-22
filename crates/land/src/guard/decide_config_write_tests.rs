@@ -1,3 +1,4 @@
+// codechi:test zut
 //! decide_config_write: absent, same bytes and different bytes, with literal bytes.
 
 use super::decide_config_write::decide_config_write;

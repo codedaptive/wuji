@@ -1,3 +1,4 @@
+// codechi:test rit
 //! protected_move_verdict: fast-forward, creation and an unchanged value pass; a rewind, a sideways move, a move
 //! to an unrelated commit and a delete (of a present or an absent ref) are refused with Protected naming the ref,
 //! its value, the asked value and the protector.

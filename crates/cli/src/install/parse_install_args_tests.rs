@@ -1,3 +1,4 @@
+// codechi:test zit
 //! parse_install_args: the flags of `ccwuji install`, their defaults, and each usage reason.
 
 use super::{parse_install_args, InstallOptions, SkillLocation};

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! intent_record: the op's fields and moves, phase Intent, no result.
 
 use gitio::Oid;

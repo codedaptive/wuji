@@ -1,3 +1,4 @@
+// codechi:test rit
 //! closed_ops: Done is "done", Failed "rolled-back", an Intent left out, in the records' order.
 
 use oplog::{OpPhase, OpRecord};

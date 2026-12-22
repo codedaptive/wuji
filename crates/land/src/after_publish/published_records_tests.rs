@@ -1,3 +1,4 @@
+// codechi:test rit
 //! published_records: the source's own record deleted whatever its value, a behind record deleted, a record not
 //! behind kept, records order kept, and each delete's new value the all-zero id of its value's length.
 

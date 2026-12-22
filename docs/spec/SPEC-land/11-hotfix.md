@@ -16,8 +16,10 @@ no place in a batch and waits for none. Which checks a hotfix needs, and who may
 `publish_hotfix_recorded(git, refs, actor, push, catch_up, rule: Option<&EvidenceRule>, hotfix_rule:
 Option<&HotfixRule>, hotfix: &Oid) -> Result<HotfixJudged, PublishRecordedError>`, the one hotfix entry point, which
 cli calls (the names as built; the earlier form is gone). The caller holds lock `land` and has run recover.
-`HotfixJudged` is `Checked(CheckedPublish<HotfixOutcome>)`, `RemoteBehind {found, expected}` or `RemoteDiverged
-{found, expected}`, `expected` being O: step 1's judging, as publish's PublishJudged (04, ADR 0059).
+`HotfixJudged` is `Checked(CheckedPublish<HotfixOutcome>)`, `RemoteBehind {found, expected}`, `RemoteDiverged
+{found, expected}`, `expected` being O: step 1's judging, as publish's PublishJudged (04, ADR 0059), or
+`PushRefused {refname, refusal}` (below, ADR 0106), `refusal` a HotfixRefusal: `Push` carrying the remote's
+refusal (git's reason), or `Guard` carrying a guarded local origin's guard or rule text as is (ADR 0114).
 `HotfixOutcome` is `Published {origin, integration_followed, pushed}`, `OriginMoved {found}` or `NotOnOrigin
 {parents, origin}`. CheckedPublish's NoRule, EvidenceMissing and OriginUnevidenced are as publish's (10).
 PublishRecordedError is publish's (04 "A push not recorded").
@@ -53,6 +55,55 @@ PublishRecordedError is publish's (04 "A push not recorded").
       local origin to F, and integration follows in it as in step 2. The fetched records are created by
       `evidence-fetched` ops, as publish's catch-up creates them (10). Nothing is backed out. The answer is
       OriginMoved {found: F}; next: put the fix on F, then publish it again.
+- **Step 1 into a guarded origin on this machine** (ADR 0106). When the config's `remote` is a local repository and
+  that repository has Wuji's guard installed, the atomic push of step 1 cannot work: the origin's own guard lets
+  its origin branch move only under an intent in the origin's own op log, and lets an evidence ref be created only
+  by an op there (06, 10), so a push from the clone is refused on both. In that case Wuji writes into the origin
+  itself, and step 1 is this, still inside the clone's remote intent, which names the same move:
+  - **Which remote.** `remote`'s push URL (`git remote get-url --push`, the first) is local when it is a path
+    (absolute, or relative to the clone's top as git reads it) or a `file://` URL: git's local transport. The
+    origin is guarded when `<its common dir>/wuji/guard.json` exists. Any other URL (ssh, https, git) is pushed as
+    above, branch and evidence refs in one atomic push: Wuji cannot write into a repository it cannot open, and a
+    remote that refuses is answered as PushRefused (below). An unguarded local origin is pushed as above too.
+  - **The objects.** One atomic gitio push_labelled to `remote` carries the hotfix to
+    `refs/wuji/incoming/<hotfix>/commit` and each evidence ref of the hotfix to
+    `refs/wuji/incoming/<hotfix>/evidence/<name>`, each with lease absent; a ref already there holding the same
+    object is left (a repeat). The guard lets these through: they are neither a guarded branch nor an evidence ref.
+  - **In the origin.** Wuji opens the origin as its own repository (its store, its op log, its config's evidence
+    rule), takes its lock `land` and runs its recover, as any verb that moves its refs does, then:
+    1. For each incoming evidence ref whose record is absent from the origin, one op of kind `evidence-fetched`
+       creates `refs/wuji/evidence/<hotfix>/<name>` at it (10), as publish's catch-up creates fetched records. A
+       record already there stands.
+    2. One apply_protected op of kind `publish-hotfix-received` moves the origin's `refs/heads/<origin_branch>`
+       from O to the hotfix, O being the lease step 1 would have used. Before the op, Wuji reads the origin's own
+       evidence rule and judges the hotfix by it (missing_names over its `publish` and `hotfix` lists, as the guard
+       does, 06); when neither holds, nothing is moved and the answer is PushRefused with `refname` the origin
+       branch and `refusal` `the origin's rule lacks <items>` (10 "In text"), or `the origin has no evidence rule` when it has none, so the reason never has to be read
+       from a hook's output. The origin's guard then decides the op as any move of its origin branch: under this
+       op's intent, and only when the origin's rule holds for the hotfix. This is no origin verb and no hook of
+       the origin's: it is the clone's own ccwuji acting in a store it can open, as `ccwuji` acts in any repository
+       it runs in. Its
+       integration branch, landing state and folders are the origin's and are not touched.
+    3. One op of kind `incoming-cleared` deletes `refs/wuji/incoming/<hotfix>/`.
+    Then the origin's `land` is released and the clone's remote intent is closed from what the origin's branch
+    holds, as from a push's answer: Done when it is the hotfix.
+  - **The origin's branch is not O** when the origin is read under its lock: nothing is moved there, the incoming
+    refs are cleared, and the value found is judged as a refused lease is (RemoteBehind, RemoteDiverged,
+    OriginMoved, above).
+  - **The origin's `land` held**: exit 4, naming the holder and since when, the clone's intent left open for the
+    repeat.
+  - **A kill** anywhere in step 1 is finished by the repeat as above: it finds the clone's open intent, reads the
+    origin's branch, and when it holds the hotfix closes the intent and skips step 1; otherwise step 1 runs again,
+    and each of its ops is repeat-safe (records already there stand, incoming refs already there are left).
+- **PushRefused** (ADR 0106). A push of step 1 that the remote refuses for a reason other than its lease (a hook,
+  its guard, git's own words) answers `PushRefused {refname, refusal}`, with promote's name and fields (14; promote's `refusal` stays gitio's
+  PushRefusal, this one is a HotfixRefusal): `refname` the first
+  ref git reports refused, `refusal` git's reason for it with the remote's own lines (`remote: ...`), which the
+  push's answer carries through gitio from ccvcslib (the hook's stderr; today only git's summary line is kept, and
+  until both carry it `refusal` is that line). So is a move
+  in a guarded local origin that its guard refuses (`refusal` Guard, the guard's why as is). Only a guarded local
+  origin gives Guard; a guard hook on an ssh, https or git remote is a Push refusal (ADR 0114). Nothing local is moved; step 2 does
+  not run; the clone's intent is closed Failed. cli: exit 3, the line `<remote> refused <refname>: <refusal>`.
 - **Step 2, the local branches**: one apply_protected op of kind `publish-hotfix` moves the local origin O to the
   hotfix, a fast-forward by construction. It lists the origin move, and integration's when integration follows,
   so it is built by hand rather than as a one-move integration op. Integration follows in the same op when no
@@ -91,5 +142,12 @@ origin at its join, as after any publish.
   local origin, and one with no origin branch, are RemoteBehind with nothing moved, then with catch_up the hotfix
   is pushed with the unpushed commits and published; a diverged remote is RemoteDiverged with nothing moved;
   neither ends on a Protected refusal.
+- Through the binary, in cli's across-kits tests (gap_verbs hotfix; ADR 0106, since the guard is the cli's hook),
+  a clone of a throwaway origin with the guard installed in the origin: a hotfix from
+  the clone moves the origin's branch, creates its evidence records there by `evidence-fetched` ops and leaves no
+  `refs/wuji/incoming/` ref; the same hotfix lacking a name of the origin's rule is PushRefused naming
+  `refs/heads/<origin_branch>` and the guard's why, nothing moved in either repository; the origin's branch moved
+  by someone else is judged as a refused lease; a kill after the incoming push, then a repeat, finishes once; an
+  origin without the guard is pushed as before. A bare remote whose hook refuses a ref is PushRefused naming it.
 - RIT (Nagatha): through the binary with the guard installed: `ccwuji publish-hotfix` passes the guard with only the
   hotfix names recorded, and a direct `git push` of the same commit to origin is still refused.

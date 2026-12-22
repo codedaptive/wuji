@@ -1,3 +1,4 @@
+// codechi:test rit
 //! CLI run_bisect/parse_args/report joined to land::bisect and real published Land history, Git probes and locks.
 //! Probe results come from literal repository bytes or explicit process outcomes; no elapsed-time assertions.
 use super::fixture::{run, Harness};

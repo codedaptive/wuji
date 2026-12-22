@@ -1,3 +1,4 @@
+// codechi:test zut
 //! stats_args: no words is every zone and the default period; --zone and --since, each once in either form, are
 //! returned as given; anything else is a usage reason naming what is wrong. Unit test: a plain function.
 

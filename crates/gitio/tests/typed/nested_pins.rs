@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::fixture::{repo, special_tree};
 use crate::support::raw_opts;
 use gitio::{NestedPin, Oid};

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decide_hotfix_remote: SPEC-land 11 "Step 1" as rows, with literal ids: landed, the remote at O (with and without
 //! catch_up), a remote containing O, behind and absent (with and without catch_up), and diverged.
 

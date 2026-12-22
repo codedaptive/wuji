@@ -1,3 +1,4 @@
+// codechi:test rit
 //! sweep_build_failure_report: sweep_refs deleted its refs, then sweep_build failed. Exit 5 naming each deleted ref
 //! and why the build dirs were not cleared; it never says nothing half-done is left (the refs are gone), and a repeat
 //! sweeps only the build dirs. A lock error is the lock report's after the deleted refs: a held lock is busy (exit 4)
@@ -104,6 +105,7 @@ fn a_lock_error_is_the_lock_reports_after_the_deleted_refs() {
     let held = || LockError::Held {
         path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
         holder: LockRecord {
+            start: None,
             pid: 4242,
             host: "build-7".to_string(),
             key: "join-a1b2".to_string(),

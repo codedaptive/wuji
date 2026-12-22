@@ -1,5 +1,4 @@
-//! decide_back_out: every branch with literal ids: Nothing (with and without a state), NoState, Revert and
-//! Elsewhere, for a batch of one and for batches of two and three (the tip, the point before the newest).
+// codechi:test rit
 
 use super::{decide_back_out, BackOutStep, LandingMember, LandingState};
 use gitio::Oid;
@@ -9,7 +8,6 @@ const ORIGIN: &str = "1111111111111111111111111111111111111111";
 const LANDED: &str = "2222222222222222222222222222222222222222";
 const OTHER: &str = "3333333333333333333333333333333333333333";
 
-/// The one helper building values only a constructor makes (Oid::parse).
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()
 }
@@ -32,21 +30,32 @@ fn state() -> LandingState {
 
 #[test]
 fn integration_at_origin_is_nothing() {
-    assert_eq!(decide_back_out(&oid(ORIGIN), &oid(ORIGIN), None), BackOutStep::Nothing);
-    assert_eq!(decide_back_out(&oid(ORIGIN), &oid(ORIGIN), Some(&state())), BackOutStep::Nothing);
+    assert_eq!(decide_back_out(&oid(ORIGIN), &oid(ORIGIN), None, false), BackOutStep::Nothing);
+    assert_eq!(decide_back_out(&oid(ORIGIN), &oid(ORIGIN), Some(&state()), false), BackOutStep::Nothing);
 }
 
 #[test]
 fn integration_off_origin_without_a_state_is_no_state() {
-    assert_eq!(decide_back_out(&oid(ORIGIN), &oid(LANDED), None), BackOutStep::NoState);
+    assert_eq!(decide_back_out(&oid(ORIGIN), &oid(LANDED), None, false), BackOutStep::NoState);
 }
 
 #[test]
 fn integration_at_the_states_commit_reverts_that_state() {
     assert_eq!(
-        decide_back_out(&oid(ORIGIN), &oid(LANDED), Some(&state())),
-        BackOutStep::Revert(Box::new(state()))
+        decide_back_out(&oid(ORIGIN), &oid(LANDED), Some(&state()), false),
+        BackOutStep::Revert { landed: Box::new(state()), onto: oid(ORIGIN) }
     );
+}
+
+#[test]
+fn back_out_follows_a_moved_origin_only_when_it_descends_from_the_start() {
+    for (name, descends, expected) in [("advanced", true, OTHER), ("diverged", false, ORIGIN)] {
+        assert_eq!(
+            decide_back_out(&oid(OTHER), &oid(LANDED), Some(&state()), descends),
+            BackOutStep::Revert { landed: Box::new(state()), onto: oid(expected) },
+            "{name}"
+        );
+    }
 }
 
 const FIRST: &str = "5555555555555555555555555555555555555555";
@@ -63,7 +72,6 @@ fn member(change_id: &str, integration: &str) -> LandingMember {
     }
 }
 
-/// A batch whose earlier members landed at `earlier`, in order, and whose newest member landed at LANDED.
 fn batch(earlier: &[&str]) -> LandingState {
     LandingState {
         earlier: earlier.iter().map(|at| member("zyxwvutsrqponmlkzyxwvutsrqponmlk", at)).collect(),
@@ -74,15 +82,16 @@ fn batch(earlier: &[&str]) -> LandingState {
 #[test]
 fn batch_back_out_reverts_from_the_tip_or_the_point_before_the_newest() {
     let tip = || BackOutStep::Elsewhere { expected: oid("2222222222222222222222222222222222222222") };
+    let revert = |earlier: &[&str]| BackOutStep::Revert { landed: Box::new(batch(earlier)), onto: oid(ORIGIN) };
     let rows = [
-        ("batch of two at its tip", LANDED, batch(&[FIRST]), BackOutStep::Revert(Box::new(batch(&[FIRST])))),
-        ("batch of two before the newest", FIRST, batch(&[FIRST]), BackOutStep::Revert(Box::new(batch(&[FIRST])))),
+        ("batch of two at its tip", LANDED, batch(&[FIRST]), revert(&[FIRST])),
+        ("batch of two before the newest", FIRST, batch(&[FIRST]), revert(&[FIRST])),
         ("batch of two elsewhere", OTHER, batch(&[FIRST]), tip()),
         (
             "batch of three before the newest",
             SECOND,
             batch(&[FIRST, SECOND]),
-            BackOutStep::Revert(Box::new(batch(&[FIRST, SECOND]))),
+            revert(&[FIRST, SECOND]),
         ),
         ("batch of three at its first member", FIRST, batch(&[FIRST, SECOND]), tip()),
         ("batch of one at another commit", FIRST, batch(&[]), tip()),
@@ -90,7 +99,7 @@ fn batch_back_out_reverts_from_the_tip_or_the_point_before_the_newest() {
     let failures: Vec<_> = rows
         .into_iter()
         .filter_map(|(name, integration, state, answer)| {
-            let actual = decide_back_out(&oid(ORIGIN), &oid(integration), Some(&state));
+            let actual = decide_back_out(&oid(ORIGIN), &oid(integration), Some(&state), false);
             (actual != answer).then(|| format!("{name}: expected {answer:?}, got {actual:?}"))
         })
         .collect();

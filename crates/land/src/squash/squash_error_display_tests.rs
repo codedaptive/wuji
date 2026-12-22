@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Display for SquashError: each test pins the whole Display text, in land's own words around the values the test
 //! passes, except: the Git arm is gitio's text alone; the Oplog and ChangeId arms are land's prefix then oplog's text;
 //! the Trailers arm is land's prefix then oplog's text with gitio's inside it.

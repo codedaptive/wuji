@@ -1,3 +1,4 @@
+// codechi:test zut
 //! parse_commit_files_args: paths with at most one --message text before or after them are the answer; a --message
 //! with no text, an empty or blank text, or given twice, an unknown option and no path are refused, the first reason
 //! in line order.

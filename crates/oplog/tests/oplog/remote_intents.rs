@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::support::{operation, refs, test_op, Fixture};
 use gitio::Oid;
 use oplog::{

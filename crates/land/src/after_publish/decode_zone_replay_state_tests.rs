@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decode_zone_replay_state: every state encode_zone_replay_state writes reads back equal (empty and filled arrays,
 //! escapes in zone and paths, a null old, with and without new_tip and folder_tree), and text out of the layout is
 //! refused: a missing key, keys out of order, an extra key, a bad id, new_tip without folder_tree, trailing text.

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! check_hooks_path and guard_status under a global or system config set only on a child test process: rows global,
 //! system, local, relative and relative-global, each answering Shared, Passes or Relative and writing nothing.
 

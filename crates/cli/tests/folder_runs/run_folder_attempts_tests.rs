@@ -1,3 +1,4 @@
+// codechi:test rit
 //! `ccwuji folder attempts <n> <dir>`: attempt folders made from a request folder at <dir>/try-<k>, each on its try
 //! branch at the request's tip; run in a zone folder it is refused, and n = 0 is a usage error. A relative <dir> is
 //! taken from the request folder, not the subfolder it is run in, and one that normalizes inside it is a usage error.

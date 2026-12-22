@@ -153,6 +153,11 @@ a file from outside the folder under the inside path.
   git's own walk never follows a symlinked folder.
 - **Not chosen:** a descriptor walk with a gitio hash-given-bytes step. Wuji would then read the worktree itself
   and re-implement `git add`. Its promise is plain git.
+- **Paths outside a sparse cone.** The read starts from a base tree: HEAD for save and the snapshots, the caller's
+  parent for commit_paths. A path of the base outside the folder's sparse cone, on disk or not, keeps the base's
+  content in the snapshot tree and in the save or named-paths commit, and is never taken as deleted or changed. After
+  a merge HEAD is the merge commit, so such paths keep the merged content. The rule is gitio's (SPEC-gitio
+  snapshot_tree_excluding).
 
 ## Tests
 ZUT: exclude list building, cap decision, parent choice and the no-change decision as data.

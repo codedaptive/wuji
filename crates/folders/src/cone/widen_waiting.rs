@@ -14,7 +14,7 @@ use gitio::Git;
 use oplog::PidProbe;
 
 use super::{sparse_listed, unlisted_cone, ConeSet};
-use crate::make::{read_record_and_partners, with_folders_lock, FolderError};
+use crate::make::{not_a_folder, read_record_and_partners, with_folders_lock, FolderError};
 use crate::plan::{cone_folders, is_whole, sparse_paths, PlanError};
 use crate::record::FolderKind;
 
@@ -35,10 +35,7 @@ pub fn widen_waiting(
     let common = git.common_dir().map_err(FolderError::Git)?;
     with_folders_lock(git, &common, &format!("folders:widen:{}", git_dir.display()), folders_wait, pids, || {
         let record = read_record_and_partners(&git_dir)?
-            .ok_or_else(|| FolderError::NotAFolder {
-                path: folder.to_path_buf(),
-                reason: "a worktree with no Wuji folder record".to_string(),
-            })?
+            .ok_or_else(|| not_a_folder(folder, "a worktree with no Wuji folder record"))?
             .record;
         if let FolderKind::Attempt(_) = record.kind {
             return Err(FolderError::DifferentFolder { path: folder.to_path_buf(), existing: record });

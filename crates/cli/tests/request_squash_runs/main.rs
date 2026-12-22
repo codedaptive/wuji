@@ -1,3 +1,4 @@
+// codechi:test rit
 #[allow(dead_code)]
 #[path = "../common/json.rs"]
 mod json;

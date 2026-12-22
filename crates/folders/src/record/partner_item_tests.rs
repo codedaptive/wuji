@@ -1,3 +1,4 @@
+// codechi:test rit
 use gitio::Oid;
 use super::partner_item::partner_item;
 use super::RequestPartner;

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Harness selection and the command named in installed skills.
 
 use std::fs;

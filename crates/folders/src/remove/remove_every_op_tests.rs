@@ -1,3 +1,4 @@
+// codechi:test rit
 //! The remove-every op's every field, from literals.
 
 use std::path::Path;

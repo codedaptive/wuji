@@ -1,3 +1,4 @@
+// codechi:test rit
 //! zone_commit_op: kind commit-files, one move of the zone branch from its tip to the commit, and the given key,
 //! actor, op id and time.
 

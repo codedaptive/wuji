@@ -1,3 +1,4 @@
+// codechi:test zut
 //! record_path: the record is wuji-folder.json directly in the folder's git dir.
 
 use std::path::{Path, PathBuf};

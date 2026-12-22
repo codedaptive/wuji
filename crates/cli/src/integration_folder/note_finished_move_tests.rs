@@ -1,3 +1,4 @@
+// codechi:test rit
 //! note_finished_move: no finished move leaves the report as it was; a finished move puts its one line first and
 //! keeps everything else.
 

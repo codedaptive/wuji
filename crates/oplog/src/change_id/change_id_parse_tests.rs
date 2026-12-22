@@ -1,3 +1,4 @@
+// codechi:test zit
 //! parse: accepts exactly 32 chars of k..z, keeping the text; refuses any other length or char with a
 //! Malformed naming the text and saying a change ID is 32 letters k..z.
 

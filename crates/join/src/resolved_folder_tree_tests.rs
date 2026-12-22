@@ -1,3 +1,4 @@
+// codechi:test rit
 //! resolved_folder_tree: reads the old request tip, then builds its tree with every round's paths from the caller's
 //! tree; a refusal naming an earlier round's path that became a folder is ConflictedPathIsFolder naming it.
 

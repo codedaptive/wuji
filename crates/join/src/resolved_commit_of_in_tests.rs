@@ -1,3 +1,4 @@
+// codechi:test rit
 //! resolved_commit_of_in: commits the resolved tree on the replayed tip with the conflicted commit's message and
 //! author; an empty author date is refused before any commit is written.
 

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Metadata absence/directory outcomes on NEW candidates, not paths exempted by HEAD.
 use crate::support::{blob, child_repo, fixture_target, shim_child, write, write_child_outcome, Fixture};
 use gitio::Oid;

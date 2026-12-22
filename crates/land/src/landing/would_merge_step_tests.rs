@@ -1,3 +1,4 @@
+// codechi:test rit
 //! would_merge_step: a Commit target continues with that commit; a Conflicted target stops naming the step, the
 //! squash's commit and the files in order.
 

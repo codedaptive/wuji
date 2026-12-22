@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decode_resolution: hand-written entries, the round trip through encode_resolution, and each refusal.
 
 use crate::decode_resolution::decode_resolution;

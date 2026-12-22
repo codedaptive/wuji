@@ -1,3 +1,4 @@
+// codechi:test rit
 //! I/O edge cases of a snapshot's file sizing and tree: a symlink loop's size error, a symlink sized by its own
 //! length, a deleted path and a new gitlink that are not size refusals, an unborn HEAD refused before anything is
 //! written, and an over-cap file replacing a HEAD directory.

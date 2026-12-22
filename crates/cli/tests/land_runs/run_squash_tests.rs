@@ -1,3 +1,4 @@
+// codechi:test rit
 //! `ccwuji squash <zone>`: a zone one commit ahead of main is squashed onto main's tip at refs/wuji/squash/<zone>
 //! with main, integration and the zone branch unmoved; a repeat is already-squashed with the same commit and change
 //! ID; a zone at main has nothing to squash; a zone that conflicts with main exits 1 naming the file; a configured

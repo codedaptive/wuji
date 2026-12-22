@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Reports for a failed install whose record was written: every recovery names `ccwuji uninstall` (SPEC-cli 07).
 
 use std::path::PathBuf;

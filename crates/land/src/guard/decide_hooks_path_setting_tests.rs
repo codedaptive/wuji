@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decide_hooks_path_setting: unset passes; an absolute, `~` or `%(prefix)/` value passes in `local` and `worktree`
 //! and is Shared in `system` and `global`; a relative or empty value is Relative in every scope.
 

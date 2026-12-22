@@ -1,6 +1,7 @@
 //! Git::range_diff_ranges: what changed between two commit ranges. It asks ccvcslib's question 45
 //! (`series_comparison`) in the repository; the text needs no conversion. No gitio test calls it.
 
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::{Git, GitError, Oid};
 use ccvcslib::{GitVcs, Revision, SeriesRange, Vcs};
 
@@ -18,6 +19,7 @@ impl Git {
             base: Revision(base.as_str().to_string()),
             tip: Revision(tip.as_str().to_string()),
         };
-        Ok(GitVcs::default().series_comparison(&self.repo, range(base1, tip1), range(base2, tip2))?)
+        GitVcs::default().series_comparison(&self.repo, range(base1, tip1), range(base2, tip2))
+            .map_err(git_error_from_vcs_error)
     }
 }

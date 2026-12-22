@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Request folder creation waits for the live folders lock or refuses without changing its holder.
 use crate::support::{run, setup, Fixture};
 use folders::{make_request_folder_waiting, FolderError, FolderKind, FolderRecord};
@@ -8,7 +9,7 @@ use std::{fs, thread, time::Duration};
 fn holder_released_within_the_bound_allows_request_creation() {
     let f = Fixture::new();
     run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
-    let holder = LockRecord { pid: std::process::id(), host: host_name().unwrap(), key: "other-command".into(), since: 123 };
+    let holder = LockRecord { start: None, pid: std::process::id(), host: host_name().unwrap(), key: "other-command".into(), since: 123 };
     let held = acquire_lock(&f.common, &LockName::Folders, &holder, &KillPidProbe).unwrap();
     let lock_path = held.path.clone();
     let release = thread::spawn(move || {
@@ -31,7 +32,7 @@ fn holder_released_within_the_bound_allows_request_creation() {
 fn holder_kept_past_the_bound_refuses_without_creating_a_request() {
     let f = Fixture::new();
     run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
-    let holder = LockRecord { pid: std::process::id(), host: host_name().unwrap(), key: "other-command".into(), since: 123 };
+    let holder = LockRecord { start: None, pid: std::process::id(), host: host_name().unwrap(), key: "other-command".into(), since: 123 };
     let held = acquire_lock(&f.common, &LockName::Folders, &holder, &KillPidProbe).unwrap();
     let before = fs::read(&held.path).unwrap();
     let path = f.repo.path.join("not-request");

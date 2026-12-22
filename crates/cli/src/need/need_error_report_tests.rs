@@ -1,3 +1,4 @@
+// codechi:test rit
 //! need_error_report's Plan and NotAFolder arms: each is exit 3 "refused", owned by this request, with its own line
 //! and next step; a held op log lock is busy naming its holder. The Lock and fallback arms are pure and can also be
 //! covered by unit tests (need_error_report.rs names them).
@@ -52,6 +53,7 @@ fn a_held_op_log_lock_is_busy_naming_its_holder() {
     let oplog = OplogError::Lock(LockError::Held {
         path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
         holder: LockRecord {
+            start: None,
             pid: 4242,
             host: "build-7".to_string(),
             key: "join-a1b2".to_string(),

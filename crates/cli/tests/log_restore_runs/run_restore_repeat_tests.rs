@@ -1,3 +1,4 @@
+// codechi:test rit
 //! CLI restore's crash-repeat, unsaved-work and repeat-after-a-later-restore outcomes, and a crash-repeat refusing
 //! work added after the kill.
 //! The ccwuji binary runs as a child in a throwaway repository (testkit's TestRepo) with a zone

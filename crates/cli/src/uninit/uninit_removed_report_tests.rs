@@ -1,3 +1,4 @@
+// codechi:test rit
 use folders::SetAsideLeft;
 use super::{uninit_removed_report, UninitRemoval};
 use crate::report::{ExitCode, OutValue};

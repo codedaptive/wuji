@@ -3,8 +3,6 @@
 use gitio::Oid;
 use oplog::{OpPhase, OpRecord, OpResult, RefMove};
 
-use crate::report::is_zero_oid;
-
 /// Per record: "<op_id> <phase> <kind> by <actor> at <at> key <key>: <reason>"; then one line per move,
 /// "  <ref> <old|absent> -> <new|deleted>" (deleted: an all-zero new, which deletes the ref); then, for a result
 /// other than moved, one line saying what each ref held instead ("  stale: ..." or "  not moved: ...") or why the
@@ -49,7 +47,7 @@ fn phase_name(phase: OpPhase) -> &'static str {
 
 fn move_line(m: &RefMove) -> String {
     let old = m.old.as_ref().map_or("absent", Oid::as_str);
-    let new = if is_zero_oid(&m.new) { "deleted" } else { m.new.as_str() };
+    let new = if m.new.is_zero() { "deleted" } else { m.new.as_str() };
     format!("  {} {old} -> {new}", m.refname)
 }
 

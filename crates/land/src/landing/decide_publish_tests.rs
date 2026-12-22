@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decide_publish: push-on and push-off decisions, including open and done push intents, a batch of two and a
 //! judged remote (behind, absent, diverged, with and without catch_up), using literal ids.
 

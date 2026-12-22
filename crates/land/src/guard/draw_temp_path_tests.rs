@@ -1,3 +1,4 @@
+// codechi:test zut
 //! draw_temp_path: the drawn name sits beside the file, carries 16 lowercase hex digits, and differs from draw to draw.
 
 use std::collections::HashSet;

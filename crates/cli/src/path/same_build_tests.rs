@@ -1,3 +1,4 @@
+// codechi:test zut
 //! same_build: equal canonical paths, or a candidate whose bytes carry the Wuji marker; a path near this
 //! binary counts for nothing. Pure: none of these paths exist.
 

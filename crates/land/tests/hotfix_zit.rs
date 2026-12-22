@@ -1,3 +1,4 @@
+// codechi:test zut
 //! Hotfix publishing and replay within the land zone, using throwaway repositories; after_hotfix.rs covers
 //! after_hotfix_settling with no receipts and the receipts it settles per zone; pausing covers replay pauses.
 
@@ -9,6 +10,8 @@ mod plain_git;
 mod require_none;
 #[path = "hotfix_zit/publishing.rs"]
 mod publishing;
+#[path = "hotfix_zit/guarded_origin.rs"]
+mod guarded_origin;
 #[path = "hotfix_zit/batch.rs"]
 mod batch;
 #[path = "hotfix_zit/refusals.rs"]

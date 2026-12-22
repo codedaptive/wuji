@@ -1,3 +1,4 @@
+// codechi:test zit
 use crate::fixture::repo;
 use std::fs;
 use std::path::Path;

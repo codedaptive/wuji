@@ -1,3 +1,4 @@
+// codechi:test rit
 //! moved_since_read_refusal: refused naming the tip the run read and the paths left staged, owned by the zone; next
 //! restores the paths from that tip, runs ccwuji folder refresh (moving a named file aside if the refresh refuses on
 //! it), then runs ccwuji commit-files again. Each next is compared as a POSIX shell prints it (fill_next_words with

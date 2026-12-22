@@ -33,8 +33,6 @@ pub fn uninit_folder_checks(git: &Git) -> Result<Vec<FolderLeft>, FolderError> {
     Ok(left)
 }
 
-/// GoneSnapshot for a gone folder whose snapshot may hold work no branch keeps; None for a zone folder, a record with
-/// no request, no snapshot ref, or a snapshot whose tree the branch tip has.
 fn gone_snapshot(git: &Git, worktree: Worktree, record: &FolderRecord) -> Result<Option<FolderLeft>, FolderError> {
     let snapshot_ref = match (record.kind, &record.request) {
         (FolderKind::Request, Some(request)) => snap_ref(&record.zone, request).map_err(FolderError::Plan)?,
@@ -44,8 +42,7 @@ fn gone_snapshot(git: &Git, worktree: Worktree, record: &FolderRecord) -> Result
     let Some(snapshot) = git.read_ref(&snapshot_ref).map_err(FolderError::Git)? else {
         return Ok(None);
     };
-    // A gone request or attempt whose branch was deleted lists HEAD as all zeros, naming no commit to compare with.
-    let tip = worktree.head.as_ref().filter(|head| !head.as_str().bytes().all(|b| b == b'0'));
+    let tip = worktree.head.as_ref().filter(|head| !head.is_zero());
     let held = match tip {
         None => true,
         Some(tip) => gone_snapshot_differs(git, true, Some(&snapshot), tip)?,

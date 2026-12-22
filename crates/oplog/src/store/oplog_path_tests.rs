@@ -1,3 +1,4 @@
+// codechi:test zut
 //! oplog_path: the log sits in the `wuji` folder of the common dir.
 
 use std::path::{Path, PathBuf};

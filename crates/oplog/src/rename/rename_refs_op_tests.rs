@@ -1,3 +1,4 @@
+// codechi:test rit
 //! rename_refs_op: kind, actor, reason and the key built from the old refs in move order.
 
 use gitio::Oid;

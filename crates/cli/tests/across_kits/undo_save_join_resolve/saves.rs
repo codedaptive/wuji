@@ -1,3 +1,4 @@
+// codechi:test rit
 //! CLI run_save/run_undo -> real Snapshot save, Oplog reverse, Gitio index and Folders attempt isolation.
 use super::fixture::*;
 use crate::support::{raw, write, REQUEST, SNAP};

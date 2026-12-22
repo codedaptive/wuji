@@ -1,3 +1,4 @@
+// codechi:test rit
 //! restore_refusal: an unsaved folder or a folder whose ref the restore deletes refuses with nothing moved; zone
 //! folders are never checked.
 

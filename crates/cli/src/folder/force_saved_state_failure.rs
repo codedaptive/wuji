@@ -1,0 +1,14 @@
+use snapshot::{SnapshotError, SnapshotTarget};
+
+use super::saved_state_failure;
+use crate::report::{failure_report, Report};
+
+pub(crate) fn force_saved_state_failure(target: &SnapshotTarget, error: SnapshotError) -> Report {
+    match error {
+        SnapshotError::UnbornHead { .. } => Report {
+            next: "commit its work in the folder with git (ccwuji save also needs a first commit), then repeat".to_string(),
+            ..failure_report("folder", "Wuji cannot snapshot a folder with no commit yet, so nothing was removed")
+        },
+        other => saved_state_failure(target, other),
+    }
+}

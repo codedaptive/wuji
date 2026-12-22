@@ -1,3 +1,4 @@
+// codechi:test rit
 //! not_removed_report: a set-aside teardown's MoveRefused is exit 5 naming the folder and the paths in the way, with
 //! StepRefused's next; any other error is folder_error_report's.
 

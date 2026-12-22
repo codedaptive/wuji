@@ -1,3 +1,4 @@
+// codechi:test rit
 //! missing_names: items missing in rule order, an unreadable entry (such as a record whose tree does not match) still
 //! missing, every item held, an item with alternatives held by one record and not by an unreadable one, a name and an
 //! item needing both, and an empty rule, each row reported on its own.

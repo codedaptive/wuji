@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::{json::{check, Report, Value}, need_fixture::Need, observe::before, support::raw};
 use oplog::{parse_json, JsonValue};
 use std::{fs, path::PathBuf, process::Output};

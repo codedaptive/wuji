@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::support::*;
 use oplog::{KillPidProbe, LockName, LockRecord, Op, OpPhase, RefMove};
 use std::fs;
@@ -6,7 +7,8 @@ use std::fs;
 fn live_join_lock_refuses_join_and_save_with_exact_holder_and_no_act() {
     for verb in ["join", "save"] {
         let f = Fixture::new(); f.write("src/file", b"would be saved if act ran\n");
-        let holder = LockRecord { pid: std::process::id(), host: oplog::host_name().unwrap(), key: "validation-live-holder".into(), since: 123 };
+        let holder = LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "validation-live-holder".into(), since: 123 };
+        crate::support::join_wait(&f.common, 0);
         let held = oplog::acquire_lock(&f.common, &LockName::Join("core".into()), &holder, &KillPidProbe).unwrap();
         let lock_bytes = fs::read(f.lock_path()).unwrap(); let before = f.observe();
         let args = if verb == "save" { vec!["--json", "save", "Must not run"] } else { vec!["--json", "join"] };

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! keep_plan: a missing attempt (an orphan k included) refused, then any orphan folder, then unsaved dropped attempt
 //! folders; the kept tip, the folders to remove (dropped attempts', the kept one last) and every branch to delete,
 //! in k order. Attempts without folders need no saved entry.

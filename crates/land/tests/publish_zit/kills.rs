@@ -1,3 +1,4 @@
+// codechi:test rit
 //! A publish killed by SIGKILL between its two steps (testkit's PATH kill shim in front of the worker's PATH, held by
 //! the kill gate rather than timing), then oplog::recover, then publish again finishing once. The push runs no
 //! `git update-ref`, so the shim's first counted update-ref is step 2's, killed before it moves the local origin: by then the push intent is closed done, both its

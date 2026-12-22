@@ -19,7 +19,6 @@ mod failure_report;
 mod fill_next_words;
 mod head_refusal;
 mod hooked_commit_refusal_report;
-mod is_zero_oid;
 mod next_word;
 mod next_word_marks;
 mod out_value;
@@ -50,8 +49,6 @@ mod fill_next_words_tests;
 mod head_refusal_tests;
 #[cfg(test)]
 mod hooked_commit_refusal_report_tests;
-#[cfg(test)]
-mod is_zero_oid_tests;
 #[cfg(test)]
 mod next_word_tests;
 #[cfg(test)]
@@ -86,7 +83,6 @@ pub(crate) use failure_report::failure_report;
 pub(crate) use fill_next_words::fill_next_words;
 pub(crate) use head_refusal::head_refusal;
 pub(crate) use hooked_commit_refusal_report::hooked_commit_refusal_report;
-pub(crate) use is_zero_oid::is_zero_oid;
 pub(crate) use next_word::next_word;
 use next_word_marks::NEXT_WORD_MARKS;
 pub(crate) use out_value::OutValue;

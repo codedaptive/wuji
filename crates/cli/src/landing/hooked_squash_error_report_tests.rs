@@ -1,3 +1,4 @@
+// codechi:test rit
 //! hooked_squash_error_report: each HookedCommitSquashError arm's report.
 
 use gitio::{HookedCommitRefusal, Oid};

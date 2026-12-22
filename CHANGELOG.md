@@ -4,6 +4,42 @@ What each version of Code Chi Wuji does, for the people and agents who use it. V
 
 Versions up to 0.3.0 shipped before the project took the Code Chi Wuji name, with the program under an earlier name. The entries below are written with today's command, `ccwuji`; the verbs, flags, output and exit codes are as each version had them.
 
+## 1.3.0
+
+**Locks that recover from dead holders and queue fairly, protected branches, `folder restart` and `folder remove --force`, and a land that follows an origin moved outside Wuji.**
+
+### Locks
+
+- **A dead holder no longer keeps a lock.** The lock record carries the holder's start time: an unreaped zombie counts as dead, and a process that reused the holder's pid counts as dead. When either start is unknown only death counts, so a lock is never taken over on doubt. Host names written in two forms (case, a final dot, `.local`) read as one host.
+- **Waiters take turns.** `join-<zone>` and `folders` locks keep a first-in, first-out queue of tickets. A join waits up to `join_wait_seconds` (600 by default) before it refuses, and `after-publish` waits its turn for each zone and holds one join lock at a time.
+
+### Folders
+
+- **`ccwuji folder restart`** moves a zone whose unpublished commits were abandoned back onto a commit of the origin branch. The old tip is kept under `refs/wuji/dropped/zone/<zone>/<op id>`, and it refuses while any request is open or any work is unsaved.
+- **`ccwuji folder remove` counts a branch as joined by content** when its changes are already on the zone or the origin branch, and keeps its tip under `refs/wuji/dropped/`.
+- **`ccwuji folder remove --force`** never refuses for the folder's state: it keeps the branch tip and a snapshot of unsaved work under `refs/wuji/dropped/`. Only a held lock, an unreachable folder or a failed git stop it, and each changes nothing.
+
+### Protected branches
+
+- `ccwuji guard install --protect <branch>` guards branches beyond origin and integration. `ccwuji promote <branch> <commit>` moves a protected branch forward and pushes it.
+
+### Joining and landing
+
+- `ccwuji join` uses the origin tip to skip origin's commits when replaying a request.
+- `ccwuji back-out` returns integration to the local origin tip. `ccwuji publish-hotfix` reports a push refused by the guard.
+- A receipt that git would remove during a merge no longer blocks a folder move.
+- **Partner merges settle receipts to the requesting zone.** The requesting zone's tip supplies every conflicted receipt, `<zone>@<commit>` pins a partner at a commit, and a named request's branch is read as it stands.
+- **`merge.union_tables`** unions TOML arrays of tables such as `jin.toml` by their `id`, so two sides that each add entries no longer conflict. Two different edits to one id still conflict.
+- **A request's squash takes only the commits origin lacks.** A request moved onto a newer origin no longer shows origin's own commits as its own.
+- **`ccwuji after-publish --move <zone>` refuses a zone whose own squash is already on origin** (exit 3, nothing moved), naming the squash and `ccwuji after-publish <zone>` as the next step.
+- **A land follows an origin that moved outside Wuji,** such as a hand-pushed hotfix, when integration is behind it and no landing is in flight. A diverged integration is still refused.
+- **`ccwuji init` checks the git identity first,** and Wuji commits as git would: `GIT_AUTHOR_*` and `GIT_COMMITTER_*` are passed through, then the git config.
+
+### Known faults in 1.3.0
+
+- Publishing into a guarded origin on this machine can fail with "git failed while reading or pushing to the remote" after the origin's working tree and index were already updated, leaving it dirty. Clean the origin by hand before the next publish. The fix is in the next release.
+- `ccwuji folder remove` can wait over 100 seconds on a busy machine and print nothing while it waits. Killing it then can leave a dead lock record, which the next run takes over.
+
 ## 1.0.1
 
 **Fixes: `ccwuji commit-files` no longer reads the rest of the folder, and reading refs is never stopped as stuck on a busy machine.**

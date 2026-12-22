@@ -1,3 +1,4 @@
+// codechi:test rit
 //! encode_join_state: literal expected text written by hand, empty arrays, both flag values, a rebased tip and
 //! folder tree, all_files differing from files, escapes, a non-UTF-8 path in files and in all_files, and a base with
 //! two partners, with a request partner and with none written after folder_tree; a base before, a zone partner and a

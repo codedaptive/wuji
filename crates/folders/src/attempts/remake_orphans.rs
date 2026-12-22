@@ -28,7 +28,7 @@ use gitio::{Git, Oid, Person};
 use oplog::{read_wuji_trailers, write_wuji_trailers};
 
 use super::{orphan_attempts, remade_message, remade_trailers, remake_plan, Remake, Snap};
-use crate::make::{git_cone, make_branch, read_folder_record, refill_cone, FolderError};
+use crate::make::{git_cone, make_branch, not_a_folder, read_folder_record, refill_cone, FolderError};
 use crate::plan::{attempt_branch, is_whole, request_branch, TRYSNAP_REF_PREFIX};
 
 /// Re-makes every orphan attempt folder of `request` in `zone` (orphan_attempts) and returns their folders in k order.
@@ -103,7 +103,7 @@ pub fn remake_orphans(git: &Git, zone: &str, request: &str, actor: &str) -> Resu
 fn folder_cone(git: &Git, remake: &Remake) -> Result<Vec<String>, FolderError> {
     let folder = &remake.folder;
     let record = read_folder_record(&git.git_dir(folder).map_err(FolderError::Git)?)?.ok_or_else(|| {
-        FolderError::NotAFolder { path: folder.to_path_buf(), reason: "a worktree with no Wuji folder record".into() }
+        not_a_folder(folder, "a worktree with no Wuji folder record")
     })?;
     let cone = refill_cone(&record)?;
     if is_whole(&cone) {

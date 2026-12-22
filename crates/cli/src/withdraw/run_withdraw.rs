@@ -46,7 +46,7 @@ pub fn run_withdraw(context: &ShellContext, cwd: &Path) -> Report {
         None => locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, withdrawn),
         Some(_) => {
             let join = LockName::Join(zone.clone());
-            locked_pair_act(&git, &common, &LockName::Land, &join, &key, &KillPidProbe, VERB, withdrawn)
+            locked_pair_act(&git, &common, &LockName::Land, &join, &key, context.join_wait(), VERB, withdrawn)
         }
     }
     .unwrap_or_else(|report| report)

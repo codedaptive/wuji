@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::support::{blob, run, tree_names, write, Fixture};
 use oplog::oplog_path;
 use snapshot::{commit_paths, CommitPathsError, CommitPathsFailure, CommitPathsOutcome};

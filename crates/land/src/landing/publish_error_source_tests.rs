@@ -1,3 +1,4 @@
+// codechi:test rit
 //! source(): the wrapped error for Squash, Land, Git, Oplog and State; none for the refusals publish_with_gate makes itself
 //! (PushRefused, RemoteMissing, PushIntent).
 

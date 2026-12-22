@@ -1,3 +1,4 @@
+// codechi:test rit
 //! hook_step_report: a hook step stopped by git or the disk is a failure (exit 5) under the verb that ran the move,
 //! in the guard's own words. The errors are built as data.
 

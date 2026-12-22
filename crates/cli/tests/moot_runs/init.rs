@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::support::Fixture;
 use std::{fs, process::Output};
 

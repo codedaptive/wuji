@@ -1,3 +1,4 @@
+// codechi:test rit
 //! resolve_refusal_report: no paused join is exit 0; markers left are exit 1 with each file's marker lines; a stale
 //! state, a conflicted path that is a folder or refused, and a corrupt state are exit 3 owned by this request; the
 //! rest are join_refusal_report's reports under the verb resolve. The expected lines are join's own refusal texts.

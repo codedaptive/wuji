@@ -1,3 +1,4 @@
+// codechi:test rit
 //! join_signing_report: a signing failure inside a Git or a Replay's Git is the signing-failed report with the
 //! moved line first; any other error is None.
 

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! refresh_conflict_report: exit 3 naming the partner and each conflicting file, the folder unchanged, the
 //! coordinators of both zones as owner, and the fields partner and files. The partner after --with is a fill-in
 //! word: each next is compared as a POSIX shell prints it (fill_next_words with shell_word_for for POSIX); the prose

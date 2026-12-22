@@ -1,3 +1,4 @@
+// codechi:test rit
 //! zone_folder_lines: what became of one zone's folder, each ZoneFolderOutcome and FolderRefusal in the cli's words.
 
 use std::path::PathBuf;

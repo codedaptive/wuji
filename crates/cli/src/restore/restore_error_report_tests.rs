@@ -1,3 +1,4 @@
+// codechi:test rit
 //! restore_error_report: the op log's restore refusals are exit 3 with a next step that runs now; a held op log lock
 //! is busy (exit 4) naming its holder; anything else is a failure (exit 5). The error's text is passed in, so no
 //! oplog code runs here.
@@ -92,7 +93,7 @@ fn any_other_error_is_a_failure() {
 fn held_lock() -> OplogError {
     OplogError::Lock(LockError::Held {
         path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
-        holder: LockRecord { pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 },
+        holder: LockRecord { start: None, pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 },
         removed_guards: Vec::new(),
     })
 }

@@ -15,7 +15,10 @@
     `integration` and moves nothing.
   - **Resume:** the newest member is this squash, and integration is where it stood before that member: origin
     (with `origin_at_start` == origin) for a first member, else the member before it's `integration`. This is a
-    land killed between writing the state and its op, and it lands the state's commit.
+    land killed between writing the state and its op, and it lands the state's commit. A batch of one whose
+    `origin_at_start` is origin also Resumes when integration is a strict ancestor of origin: a Fresh after origin
+    moved (below) killed before its op. Its op moves integration from where it stands to the member's
+    `integration`. The state's form is unchanged, and so is back-out.
   - **Append:** integration is at the batch tip, the tip is not origin, and the squash is not a member. A
     published batch whose state is not yet removed has its tip at origin, so it takes no append: that is Fresh. A
     member already holds this
@@ -25,6 +28,12 @@
   - **Fresh:** integration is at origin and none of the above holds. A new batch of one. A state left
     by a landing that never moved integration, or by a publish killed before its clean-up, does not block, because
     the caller holds lock `land`.
+  - **Fresh after origin moved** (ADR 0118): no landing state, and integration is a strict ancestor of origin, so
+    origin moved outside Wuji (a hotfix pushed by hand, another tool's publish). It is Fresh with integration taken
+    as standing at origin: the batch starts with `origin_at_start` == origin, the target is built onto origin, and
+    the land's one op moves integration from where it stood to the target, as publish-hotfix's integration_followed
+    moves it (11). A back-out then goes to origin. Integration neither at nor behind origin, with no state, is
+    NoLandingState as below.
   - **Otherwise** integration is off origin and not at the batch tip: Busy, naming the newest member's change ID;
     with no state, NoLandingState as today. Nothing is written.
 - With one squash per batch, every answer and every ref move is as it was before batches.

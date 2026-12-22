@@ -1,3 +1,4 @@
+// codechi:test rit
 //! take_strings: an array of strings in order, or a refusal naming the key and the item.
 
 use oplog::JsonValue as V;

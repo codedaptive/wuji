@@ -82,7 +82,8 @@ published (05).
     none (05, the publishing zone).
   - read_zone_records: the zone's replay records under `refs/wuji/replayed/<zone>/`, each with whether it is at or
     behind a given commit (05, "Replay records").
-  - read_squash_of: the newest squash of the zone on origin's first-parent line and the source it names, skipping
+  - read_squash_of: the newest squash of the zone on origin's first-parent line (itself or as another parent of a
+    merge there, 05) and the source it names, skipping
     a request squash (a commit carrying `Wuji-Squash-Request`, 13). It reads a published squash (05), so Fix never
     uses it.
   - squash_applied: squash's reading of its op's outcome, oplog apply's ApplyOutcome (SPEC-oplog WO-oplog-1). Done

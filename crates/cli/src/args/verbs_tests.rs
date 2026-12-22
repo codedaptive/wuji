@@ -1,5 +1,4 @@
-//! VERBS: the built verbs and how each runs.
-
+// codechi:test zit
 use super::{LockNeed, VerbKind, VerbSpec, VERBS};
 
 fn verb(name: &str) -> &'static VerbSpec {
@@ -31,6 +30,7 @@ fn built_verbs_are_listed_alphabetically() {
             "log",
             "need",
             "overlap",
+            "promote",
             "publish",
             "publish-hotfix",
             "rereview",
@@ -119,6 +119,18 @@ fn back_out_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
     assert_eq!(back_out.lock, LockNeed::Land);
     assert!(back_out.needs_config);
     assert_eq!(back_out.usage, "ccwuji back-out --actor <name> [--key <operation key>] [--json]");
+}
+
+#[test]
+fn promote_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
+    let promote = verb("promote");
+    assert_eq!(promote.kind, VerbKind::Harness);
+    assert_eq!(promote.lock, LockNeed::Land);
+    assert!(promote.needs_config);
+    assert_eq!(
+        promote.usage,
+        "ccwuji promote <branch> <commit> --actor <name> [--key <operation key>] [--json]"
+    );
 }
 
 #[test]
@@ -221,7 +233,8 @@ fn guard_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
     assert!(guard.needs_config);
     assert_eq!(
         guard.usage,
-        "ccwuji guard (install [--chain <hooks folder>] | status) --actor <name> [--key <operation key>] [--json]"
+        "ccwuji guard (install [--chain <hooks folder>] [--protect <branch>]... [--protect-none] | status) \
+         --actor <name> [--key <operation key>] [--json]"
     );
 }
 
@@ -233,10 +246,11 @@ fn folder_is_a_harness_verb_under_the_join_lock_that_needs_the_config() {
     assert!(folder.needs_config);
     assert_eq!(
         folder.usage,
-        "ccwuji folder (zone <zone> <path> [--start <commit>] | request <zone> <request> <path> --paths <path>... \
-         [--with <zone>|<zone>/<request>]... | remove <path> [--drop] | attempts <n> <dir> | keep <k> | drop | refresh \
-         <zone folder path> [--with <zone>]... | release <request folder path> | widen <folder path> <path>... | narrow \
-         <folder path>) --actor <name> [--key <operation key>] [--json]"
+        "ccwuji folder (zone <zone> <path> [--start <commit>] | restart <zone> --start <commit> | request <zone> \
+         <request> <path> --paths <path>... [--with <zone>|<zone>/<request>|<zone>@<commit>]... | remove <path> \
+         [--drop | --force] | attempts <n> <dir> | keep <k> | drop | refresh <zone folder path> [--with <zone>]... | \
+         release <request folder path> | widen <folder path> <path>... | narrow <folder path>) --actor <name> [--key \
+         <operation key>] [--json]"
     );
 }
 

@@ -10,7 +10,7 @@ pub const FOLDER_GROUP: HelpGroup = HelpGroup {
         HelpEntry { name: "init", term: "init", line: "write this repository's Wuji config" },
         HelpEntry {
             name: "folder",
-            term: "folder zone|request|remove|attempts|keep|drop|refresh|release|widen|narrow",
+            term: "folder zone|restart|request|remove|attempts|keep|drop|refresh|release|widen|narrow",
             line: "make, refresh and remove zone, request and attempt folders; release a request from its partners; \
                    widen a folder for one run, then narrow it",
         },

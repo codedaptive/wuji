@@ -1,3 +1,4 @@
+// codechi:test zut
 //! old_squash_of_key: the key is its literal Mortar- text.
 
 use super::OLD_SQUASH_OF_KEY;

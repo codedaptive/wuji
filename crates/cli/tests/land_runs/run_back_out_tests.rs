@@ -1,3 +1,4 @@
+// codechi:test rit
 //! `ccwuji back-out`: after a fast-forward landing, integration goes back to main's tip, the integration worktree's
 //! files follow it and the squash ref stays; a repeat, and a repository where nothing landed, have nothing to back
 //! out; an extra word is a usage error (exit 2) with back-out's usage line as next and integration unmoved.

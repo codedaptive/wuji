@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Display for LandError's own refusals, each as literal text saying nothing moved: OpFailed and OpRepeated name the
 //! op, NoZone, NoLandingState and IntegrationElsewhere their commits. The State arm prefixes LandingStateError's text
 //! with "landing: "; the Squash, Git, Oplog and Trailers arms embed another error's text and have no case here.

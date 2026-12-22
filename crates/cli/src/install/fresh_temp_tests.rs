@@ -1,3 +1,4 @@
+// codechi:test zut
 //! fresh_temp: up to 8 names, a taken one moves on, any other error stops at once, 8 taken is AlreadyExists.
 
 use std::io::{self, ErrorKind};

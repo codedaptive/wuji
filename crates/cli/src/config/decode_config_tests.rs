@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decode_config: the inverse of encode_config over many configs, a config without the optional keys, the receipts
 //! list's and the moot key's forms, and one refusal per rule, by key.
 
@@ -56,6 +57,8 @@ fn configs() -> Vec<Config> {
         save_refuse: None,
         receipts: None,
         moot: None,
+        join_wait_seconds: None,
+        merge: Default::default(),
     };
     let mut full = base.clone();
     full.origin_branch = "trunk/ü \"q\"".to_string();
@@ -71,6 +74,7 @@ fn configs() -> Vec<Config> {
     full.save_refuse = Some(strings(&["**/.env", "a b"]));
     full.receipts = Some(strings(&["validation/jin/**", "*.r"]));
     full.moot = Some(true);
+    full.join_wait_seconds = Some(17);
     let mut other = base.clone();
     other.remote = "up\\stream".to_string();
     other.formatter = Some(FormatterConfig { command: strings(&["a", "-b", "c d"]), timeout_seconds: 600 });
@@ -120,6 +124,8 @@ fn keys_in_any_order_with_whitespace() {
             save_refuse: None,
             receipts: None,
             moot: None,
+            join_wait_seconds: None,
+            merge: Default::default(),
         })
     );
 }
@@ -214,4 +220,46 @@ fn formatter_refusals() {
     assert_eq!(reason(&with("formatter", r#"{"command":["f"]}"#)), "missing key \"formatter.timeout_seconds\"");
     assert_eq!(reason(&with("formatter", r#"{"command":["f"],"timeout_seconds":1,"env":[]}"#)), "unknown key \"env\" in formatter");
     assert_eq!(reason(&with("formatter", r#"{"command":"f","timeout_seconds":1}"#)), "formatter.command is not an array of strings");
+}
+
+#[test]
+fn union_tables_round_trip_and_reject_bad_rules() {
+    let bare = with("remote", r#""origin""#);
+    let add = |value: &str| format!("{},\"merge\":{value}}}", &bare[..bare.len()-1]);
+    let config = decode_config(&add(r#"{"union_tables":{"jin.toml":"check","ci/jobs.toml":"job"}}"#)).unwrap();
+    assert_eq!(config.merge.union_tables["jin.toml"], "check");
+    assert_eq!(decode_config(&encode_config(&config)), Ok(config));
+    for invalid in [
+        r#"{"union_tables":[]}"#, r#"{"union_tables":{"../jin.toml":"check"}}"#,
+        r#"{"union_tables":{"x":"job","x":"other"}}"#, r#"{"union_tables":{"x":false}}"#,
+        r#"{"union_tables":{"x":""}}"#, r#"{"unknown":{}}"#,
+    ] {
+        assert!(decode_config(&add(invalid)).is_err(), "{invalid}");
+    }
+}
+
+#[test]
+fn toml_rules_extend_the_json_map_without_replacing_existing_files() {
+    use super::decode_merge::merge_toml;
+    let mut rules = gitio::MergeRules::default();
+    rules.union_tables.insert("test.toml".into(), "job".into());
+    let text = "[merge]\nunion_tables = { \"jin.toml\" = \"check\" }";
+    merge_toml(text, &mut rules).unwrap();
+    assert_eq!(rules.union_tables["test.toml"], "job");
+    assert_eq!(rules.union_tables["jin.toml"], "check");
+    assert!(merge_toml(text, &mut rules).unwrap_err().contains("duplicate"));
+    for bad in ["[merge]\nunion_tables = 1", "[merge]\nother = {}", "[merge]\nunion_tables = { file = false }"] {
+        assert!(merge_toml(bad, &mut rules).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn join_wait_defaults_to_ten_minutes_and_accepts_zero_or_whole_seconds() {
+    use std::time::Duration;
+    assert_eq!(decode_config(&with("", "")).unwrap().join_wait(), Duration::from_secs(600));
+    for seconds in [0, 23, u64::MAX] {
+        let text = with("formatter", &format!(r#"null,"join_wait_seconds":{seconds}"#));
+        assert_eq!(decode_config(&text).unwrap().join_wait(), Duration::from_secs(seconds));
+    }
+    assert_eq!(reason(&with("formatter", r#"null,"join_wait_seconds":"3""#)), "join_wait_seconds is not a number");
 }

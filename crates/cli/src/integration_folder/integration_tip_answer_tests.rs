@@ -1,3 +1,4 @@
+// codechi:test rit
 //! integration_tip_answer: an existing branch is its tip; a missing one is refused before a write and a failure after
 //! it; a read git failed is a failure either way.
 

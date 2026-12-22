@@ -1,3 +1,4 @@
+// codechi:test rit
 //! `ccwuji join` answers refused (3), conflict (1), busy (4) and usage (2), plain and JSON, the plain text ending in a
 //! "next: " line; the program help, by `--help` and `help`, lists the exit codes before the tokens saved lines.
 use crate::{json, support::{raw, Fixture, ZONE}};
@@ -20,7 +21,8 @@ fn run_case(case: Case, json: bool) -> Output {
         Case::Conflict => { f.save_topic(); f.advance_zone(true); }
         Case::Usage => {}
         Case::Busy => {
-            let holder = LockRecord { pid: std::process::id(), host: oplog::host_name().unwrap(), key: "exit-codes-holder".into(), since: 123 };
+            let holder = LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "exit-codes-holder".into(), since: 123 };
+            crate::support::join_wait(&f.common, 0);
             let held = oplog::acquire_lock(&f.common, &LockName::Join("core".into()), &holder, &KillPidProbe).unwrap();
             let output = f.app(args);
             oplog::release_lock(&held).unwrap();

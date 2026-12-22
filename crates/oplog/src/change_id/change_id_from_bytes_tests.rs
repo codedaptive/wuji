@@ -1,3 +1,4 @@
+// codechi:test zit
 //! from_bytes: two chars per byte, high nibble first, nibble n as b'z' - n (0 is 'z', 15 is 'k').
 
 use super::ChangeId;

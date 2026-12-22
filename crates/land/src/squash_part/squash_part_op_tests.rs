@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::squash_part_op;
 use gitio::Oid;
 use oplog::RefMove;

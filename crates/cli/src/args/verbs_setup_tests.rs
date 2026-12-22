@@ -1,3 +1,4 @@
+// codechi:test zit
 //! VERBS: install, uninstall and help are setup verbs: no lock, no config, and their usage lines.
 //! Unit test: the verb table is pure data.
 

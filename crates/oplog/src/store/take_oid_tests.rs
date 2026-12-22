@@ -1,3 +1,4 @@
+// codechi:test zit
 //! take_oid: an object id member, checked; a bad id is refused naming the key and the text.
 
 use super::{take_oid, JsonValue};

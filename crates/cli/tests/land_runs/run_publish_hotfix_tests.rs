@@ -1,3 +1,4 @@
+// codechi:test rit
 use std::{fs, path::Path};
 
 use crate::{json, require_none_rule::require_none_rule, support::{raw, Fixture, ZONE}};

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! verb_notes: squash's notes name --message, misread shapes, --fix and --without;
 //! publish's notes name --no-push and pushed, then --catch-up; commit-files's two notes name its branch and lock in
 //! each folder, the same answer and its next git restore --staged for a stopped run's staged paths, and the folders

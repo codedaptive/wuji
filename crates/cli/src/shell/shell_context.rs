@@ -23,3 +23,9 @@ pub struct ShellContext {
     pub protected: Vec<ProtectedRef>,
     pub folders_wait: Duration,
 }
+
+impl ShellContext {
+    pub(crate) fn join_wait(&self) -> Duration {
+        self.config.as_ref().map(Config::join_wait).unwrap_or(oplog::JOIN_WAIT_DEFAULT)
+    }
+}

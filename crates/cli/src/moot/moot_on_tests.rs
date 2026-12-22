@@ -1,3 +1,4 @@
+// codechi:test zut
 //! moot_on: CCWUJI_MOOT 1 or 0 decides; any other value or none leaves the config's moot.
 
 use std::ffi::OsStr;

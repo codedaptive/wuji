@@ -1,3 +1,4 @@
+// codechi:test zit
 //! idle_folders: idle when nothing was found, or when the newest time is at least idle_days * 86400 seconds before
 //! now; a time after now is never idle; input order is kept.
 

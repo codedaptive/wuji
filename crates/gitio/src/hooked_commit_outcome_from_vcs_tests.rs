@@ -1,3 +1,4 @@
+// codechi:test zit
 use ccvcslib::{CommitHook, Revision, SignedHookedCommit};
 
 use crate::hooked_commit_outcome_from_vcs::hooked_commit_outcome_from_vcs;

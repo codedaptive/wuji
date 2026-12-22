@@ -1,3 +1,4 @@
+// codechi:test rit
 //! with_no_evidence_required: the line appended only for a rule with both lists empty; the line's text is SPEC-land
 //! 10's, written out.
 

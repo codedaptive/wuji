@@ -1,3 +1,4 @@
+// codechi:test zut
 //! tokens_saved_env: `1` on, `0` off, every other value and none do not answer.
 
 use std::ffi::OsStr;

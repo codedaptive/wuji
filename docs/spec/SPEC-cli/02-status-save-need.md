@@ -8,7 +8,8 @@ snapshot builds it (snapshot folder_saved_state's `tree`) equals the branch tip'
 with folder_saved_state's `refused`, the files the size cap refused (WO-snapshot-7); whether the zone
 has commits the request has not taken in (the zone tip is not an ancestor of the request tip, so a join would rebase;
 the folder record's base is not used); a paused join and its conflicted files (join paused_join(git_dir) ->
-Option<{commit, files}>, WO-join-6); a stalled folder move (the request branch ahead of the folder;
+Option<PausedJoin {commit, request_tip, files}>, WO-join-6; `request_tip` is the request tip the paused join
+replays from, which finishes a pending move, 03 item 3); a stalled folder move (the request branch ahead of the folder;
 status takes no lock, so a live join between its ref move and its Done record reads as stalled for that moment, and
 the next `ccwuji join` waits on the lock and answers already done); overlaps with other open requests (join
 overlap), each request's base being its fork point from the zone, merge_base(request tip, zone tip), with its
@@ -103,6 +104,15 @@ kept.
 - The derived op key is the verb and the folder, with no moves.
 
 Hooks: the save commit is made through gitio commit_with_hooks (SPEC-gitio "Commit hooks"), which runs pre-commit and commit-msg first; a refusal is exit 3, no commit, no branch move, no save op, the index as it was; the safety snapshot taken before it stands, the hook's output shown (01 "Output"). Test: one refusing pre-commit, one refusing commit-msg.
+
+- **A commit git refuses for want of an identity** (ADR 0108). gitio's `GitError::is_identity_unknown` reads git's
+  words for it. Such a save (and join's save, which saves by save's rule) is exit 3, outcome `refused`, nothing
+  committed, the branch unmoved and the work kept in the safety snapshot.
+  - Its lines are init's lines for each missing item (01, "Who commits"). The missing items are read the way init
+    reads them, after the refusal.
+  - next: `set them, then ccwuji save "<sentence>" again` (join's: `then ccwuji join again`).
+  - Test (ZIT): a request folder whose repository loses its identity after init, so save is refused, naming the
+    fixes, with nothing committed.
 
 ## ccwuji need <path>... (ADR 0099)
 - One or more paths; none is usage (exit 2), the reason `need takes one or more paths`, the usage line `ccwuji need

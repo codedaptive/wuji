@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Production creators reject planted temporary links.
 
 use std::fs;

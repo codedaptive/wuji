@@ -1,3 +1,4 @@
+// codechi:test zut
 //! RecordError's text: "folder record: " and the reason; as a std error it has no source.
 
 use std::error::Error;

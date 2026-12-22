@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Public join::replay with real git, and join::join. The native replay path runs on every platform whose git has it; on Unix a git
 //! shim on PATH also forces the fallback path and traces which path ran.
 use gitio::{Git, Oid, Person, ReplayOutcome};

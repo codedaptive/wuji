@@ -1,3 +1,4 @@
+// codechi:test rit
 //! guard_hook_from_args: the hook's words as a GuardHook, or the reason they cannot be read.
 
 use std::cell::Cell;

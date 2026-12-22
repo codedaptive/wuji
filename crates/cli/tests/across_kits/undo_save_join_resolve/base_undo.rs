@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Undo restores the prior request boundary for a rebase and a completed resolve.
 use super::fixture::{ours, rebase, World};
 

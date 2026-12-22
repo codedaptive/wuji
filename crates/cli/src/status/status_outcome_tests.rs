@@ -1,3 +1,4 @@
+// codechi:test rit
 //! status_outcome: one state per StatusPhase phase names its word;
 //! status_phase_from_status_state_tests holds the whole state table.
 
@@ -26,6 +27,7 @@ fn state(stalled: bool, paused: bool, saved: bool, joined: bool) -> StatusState 
         no_work_yet: false,
         paused: paused.then(|| PausedJoin {
             commit: oid("3333333333333333333333333333333333333333"),
+            request_tip: oid("4444444444444444444444444444444444444444"),
             files: vec![PathBuf::from("src/c.rs")],
         }),
         stalled: stalled.then(|| PendingMove {

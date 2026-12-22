@@ -1,3 +1,4 @@
+// codechi:test zit
 //! decode_record: hand-written records read back, the round trip with encode_record over many items, and each
 //! refusal naming the item index.
 

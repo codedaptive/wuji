@@ -1,3 +1,4 @@
+// codechi:test zit
 //! choose_harnesses: --target, then no harness detected, then -y, then no terminal, then the picker; `ask` only on
 //! the picker.
 

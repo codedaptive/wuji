@@ -1,3 +1,4 @@
+// codechi:test rit
 //! guard_in_place: true only for both hooks Wuji's and guard.json naming exactly the config's branches and remote.
 
 use std::path::PathBuf;
@@ -17,6 +18,7 @@ fn refs(origin: &str, integration: &str, remote: &str) -> LandRefs {
 fn state(refs: Option<LandRefs>, reference_transaction: HookState, pre_push: HookState) -> GuardState {
     GuardState {
         refs,
+        protected: Vec::new(),
         hooks_dir: PathBuf::from("/r/.git/hooks"),
         reference_transaction,
         pre_push,

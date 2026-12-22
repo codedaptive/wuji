@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::*;
 
 fn blob_id(f: &Fixture, commit: &Oid, path: &str) -> Oid {

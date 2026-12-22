@@ -1,3 +1,4 @@
+// codechi:test zit
 //! dropped_report: dropped attempts are "dropped"; none left is "already-done"; re-made orphans are named first.
 
 use std::path::PathBuf;

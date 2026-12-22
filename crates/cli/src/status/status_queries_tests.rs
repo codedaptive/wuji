@@ -1,3 +1,4 @@
+// codechi:test rit
 //! status_queries: git status and git diff HEAD over the whole folder, in that order.
 
 use gitio::BaselineQuery;

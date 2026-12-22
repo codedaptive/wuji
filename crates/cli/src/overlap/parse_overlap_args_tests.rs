@@ -1,3 +1,4 @@
+// codechi:test zit
 //! parse_overlap_args: exactly one word, a zone the config names; no word, a second word, a dashed word, an unknown
 //! zone and any `--` are refused.
 
@@ -26,6 +27,8 @@ fn config() -> Config {
         save_refuse: None,
         receipts: None,
         moot: None,
+        join_wait_seconds: None,
+        merge: Default::default(),
     }
 }
 

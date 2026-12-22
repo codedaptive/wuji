@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Receipt conflicts through the squash and would-merge commands.
 use crate::{json::{check, Value}, support::{raw, write_fixture_rule, Fixture, ZoneConfig, ZONE}};
 

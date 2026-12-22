@@ -1,3 +1,4 @@
+// codechi:test rit
 use super::set_aside_support::{stdout, Fixture};
 use crate::json;
 

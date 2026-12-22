@@ -1,3 +1,4 @@
+// codechi:test rit
 use crate::support::Fixture;
 use oplog::{oplog_path, read_op_log, recover};
 #[cfg(unix)] // SIGKILL

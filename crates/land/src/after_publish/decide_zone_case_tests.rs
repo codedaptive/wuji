@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decide_zone_case: each rule with literal ids, in the contract's order: Current, then the zone that did not
 //! publish (Advance, Replay from the base), then the publishing zone (NoSquashOf, SquashOfNotInZone, Advance,
 //! Replay from the squash-of), then the publishing zone holding a recorded replay of the squash-of (at the tip

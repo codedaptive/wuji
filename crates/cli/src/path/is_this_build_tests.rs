@@ -1,3 +1,4 @@
+// codechi:test zut
 //! is_this_build: true for equal canonical paths, or different ones whose canonical candidate carries the marker;
 //! false without the marker or when either path will not canonicalize; the marker is never asked when the canonical
 //! paths are equal. `canonical` is a fake over a map; `has_marker` a fake over a list of canonical paths.

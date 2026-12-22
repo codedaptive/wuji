@@ -1,3 +1,4 @@
+// codechi:test rit
 //! search_first_failing over pass/fail tables: the break found for every size and break index, each commit
 //! probed once within 2 + ceil(log2(n)) probes, the two NotFound ends, a probe error ending the search, and a
 //! non-monotonic table still answering a fail-after-pass boundary.

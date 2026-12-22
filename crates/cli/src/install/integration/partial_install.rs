@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Recovery after a write fails after binary placement: every recovery names `ccwuji uninstall` (SPEC-cli 07).
 
 // Unix only: Windows does not enforce a read-only folder

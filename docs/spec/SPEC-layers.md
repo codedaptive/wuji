@@ -1,0 +1,111 @@
+# SPEC layers: the house design rule in Wuji (ADR 0107)
+
+Wuji follows the fleet's house design rule (Bob, 2026-12-13):
+- every function lives in the lowest crate that covers its callers, and nothing is duplicated;
+- a crate is reached only through its interface;
+- logic depends on interfaces, never on implementations;
+- a unit test proves one level.
+
+This spec says how Wuji's crates are laid out to keep that rule, and how the layout is checked. The conversion runs
+in waves, bottom up (ADR 0107):
+1. gitio, with `wuji-types`, `wuji-api` and `git-memory` (SPEC-api);
+2. oplog;
+3. folders, snapshot and join;
+4. land;
+5. cli.
+
+Until its wave, a crate keeps its old dependencies, and the allowlist below names them.
+
+## Kinds
+
+Every workspace crate has exactly one kind.
+
+| Kind | Holds | May depend on (workspace crates, `[dependencies]`) |
+|---|---|---|
+| data | plain types and their pure methods: parsing, display, comparison | nothing |
+| pure | functions with nothing behind them: no git, file, process, clock or environment | data, pure |
+| interface | traits, and their contract suites (below) | data |
+| logic | decisions and orchestration over interfaces | data, pure, interface |
+| implementation | the real adapters behind the traits, and the stand-ins | data, pure, interface |
+| program | the binary: arguments, joining implementations to logic, printing | any |
+
+- **What the table judges.** Only dependencies on workspace crates, and only in `[dependencies]`.
+  - External crates are not judged by kind. That covers std, ccvcslib, tempfile and the JSON and TOML readers.
+    Only gitio depends on ccvcslib (SPEC-gitio).
+  - `[dev-dependencies]` are not judged: tests name the stand-ins and testkit.
+  - `[build-dependencies]` belong to the program alone: cli's build.rs reads HEAD through gitio.
+- **The crates and their kinds:**
+
+  | Crate | Kind |
+  |---|---|
+  | wuji-types | data |
+  | wuji-api | interface |
+  | gitio | implementation |
+  | git-memory | implementation |
+  | testkit | implementation |
+  | oplog, folders, snapshot, join, land | logic |
+  | cli | program |
+
+  - Wave 2 splits oplog's files and locks into `oplog-files`, an implementation.
+  - Wave 5 moves cli's verb logic into `verbs`, which is logic.
+  - Each new crate is named here in its wave.
+- **Calls between logic crates go through a trait.** land calls join and snapshot, and folders, snapshot and join
+  call the op log, each through a trait in `wuji-api` that the lower crate implements. Only the program joins
+  them.
+
+## The dependency check
+
+A test of the program, in `crates/cli/tests/layers/`, keeps the table true.
+- **Inputs.**
+  - The kinds come from `kinds.txt` beside it, one `<crate> <kind>` per line. Every workspace crate is named once.
+  - The dependencies come from `cargo metadata --format-version 1 --no-deps --offline --locked`, run at the
+    workspace root: each workspace package's normal dependencies on workspace packages.
+    - Its JSON is parsed with serde_json, a cli `[dev-dependencies]` entry only, so it never ships in the binary
+      (Coord-cli #15715). The test holds no JSON or TOML reader of its own.
+- **It fails, naming each, on:**
+  - a workspace package missing from `kinds.txt`;
+  - a `kinds.txt` line that names no package, or an unknown kind;
+  - a dependency `<from> -> <to>` the table forbids that `allowlist.txt` does not hold;
+  - an `allowlist.txt` line that is no longer a dependency, or is now allowed. So the list can only shrink.
+- **The allowlist** is `allowlist.txt` beside the test, one `<from> -> <to>` per line, sorted, with no other text.
+  - Wave 1 writes it with every breach standing then. Each wave removes its crates' lines.
+  - It is empty when wave 5 ends.
+- **Level.** The test runs cargo, so it is a zit of the cli zone.
+
+## Stand-ins and contract suites
+
+- **One stand-in per trait.** Each trait in `wuji-api` has one stand-in: an implementation crate whose name ends in
+  `-memory`. A stand-in holds its state in memory, and runs no process and touches no file or clock.
+- **One contract suite per trait.** It lives in `wuji-api`, behind the cargo feature `contract`.
+  - Each case is a public function. It takes a factory that makes a fresh, empty instance, sets up its state only
+    through the traits' own methods, asks, and checks the answer.
+  - The cases are listed once, in a macro of `wuji-api`. Every implementation and every stand-in runs that list
+    from one test file, one `#[test]` per case.
+  - On the real side, the factory makes its own throwaway repository (testkit), as every Wuji test does.
+  - A case the stand-in cannot honour is not a case of the suite. It is a test of the real implementation alone.
+- **Logic tests use stand-ins.** A logic crate's tests, zut and zit, reach what lies below the crate only through
+  stand-ins. A test that needs the real implementation belongs to one of two places: the implementation's contract
+  case or own test, or the program's end-to-end tests.
+
+## Depth and levels
+
+- **Depth.** A test is deeper than 3 links when its crate has a chain of more than 3 dependency links among
+  workspace crates. That is the measure Ting's refactor candidates use (SPEC-ting-server, "deep"). Under the table,
+  only the program can be that deep.
+- **The program's end-to-end tests are the only deep tests.** They run each verb once through the binary, plus the
+  cases a verb's spec names as end-to-end.
+- **Levels.** Each test file keeps its `codechi:test <level>` line.
+
+## CONDITIONS.md
+
+- **What it holds.** Each crate has `crates/<crate>/CONDITIONS.md`, in the form Dan's use.
+  - Each public function or method has a heading naming it (`## <name>`).
+  - Under the heading, one line per condition the function must meet: each class of input, each boundary, each
+    error. Each line has the form `- <condition> — <test file>::<test name>`.
+  - A trait method's conditions are its contract cases, written as `wuji-api contract::<trait>::<case>`.
+- **It is written before any test is rewritten.**
+  - A test that no line names is deleted. Jin is told with `ccjin forget <test> --because <reason>`.
+  - A condition that no test checks gets one.
+- **The count.** The number of lines is the crate's condition total: the number of tests the crate needs. It goes
+  to creator as the crate converts.
+- **When a wave ends**, `ccjin prove --level zut` and `ccjin prove --level zit` are clean on the crates it touched.

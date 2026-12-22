@@ -1,3 +1,4 @@
+// codechi:test rit
 //! The publishing zone landed as a merge. Zone `land` is squashed on the base; zone `b` is then squashed,
 //! landed and published first, so `land`'s squash lands as a merge commit [origin, squash] and origin is that merge,
 //! whose message carries no trailers. after_publish_settling must find the squash's Wuji-Squash-Of through the merge's

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! save's branch CAS joins a real competing oplog writer under the caller's existing lock.
 use crate::support::{blob, child_repo, fixture_target, run, shim_child, write, write_child_outcome, Fixture};
 use gitio::{Git, Oid};

@@ -1,3 +1,4 @@
+// codechi:test zit
 //! run_log: a filter word log does not know, a second --ref and a --ref without a value are each log's usage (exit
 //! 2, next log's usage line), returned before the op log or git is read.
 //! Unit tests: log_filters and usage_report are plain functions, used directly; the context is built by hand. cwd does not

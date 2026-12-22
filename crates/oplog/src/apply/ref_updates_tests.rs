@@ -1,3 +1,4 @@
+// codechi:test rit
 //! ref_updates: each move becomes one update, in order, as given.
 
 use gitio::{Oid, RefUpdate};

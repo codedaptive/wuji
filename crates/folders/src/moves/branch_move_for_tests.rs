@@ -1,3 +1,4 @@
+// codechi:test rit
 //! branch_move_for: at the new tip is AlreadyMoved, at the old tip is Move, anywhere else or no commit is
 //! Elsewhere; equal tips are AlreadyMoved.
 

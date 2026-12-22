@@ -1,3 +1,4 @@
+// codechi:test rit
 //! decide_remote_stand: the four judgements as rows, with literal ids.
 
 use super::{decide_remote_stand, RemoteStand};

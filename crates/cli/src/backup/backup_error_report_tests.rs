@@ -1,3 +1,4 @@
+// codechi:test rit
 //! backup_error_report: every BackupError arm for both verbs, each PushRefusal arm with its own reason and next
 //! step, in the cli's own words; never gitio's or oplog's Display texts, though an op log git failure names git's
 //! args, exit code and first stderr line. A held op log lock is busy naming its holder; on backup it says the push
@@ -258,6 +259,7 @@ fn a_held_op_log_lock_is_busy_and_says_what_each_verb_already_did() {
         BackupError::Oplog(OplogError::Lock(LockError::Held {
             path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
             holder: LockRecord {
+                start: None,
                 pid: 4242,
                 host: "build-7".to_string(),
                 key: "join-a1b2".to_string(),

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! After land's own squash_with_commit_hooks_settling, land_batch_checked_settling (no receipts) and
 //! publish_with_push_judged_recorded (under the empty rule) of zone `land`, another zone is replayed onto the new origin with
 //! its open requests listed to rebase; the publishing zone with no join since its squash is put on origin, and one with

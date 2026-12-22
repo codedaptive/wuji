@@ -1,3 +1,4 @@
+// codechi:test zit
 //! pick_wuji_trailers: Wuji's three keys picked case-insensitively, other keys ignored, the last of a
 //! repeated key winning, the old Mortar- spelling read when the Wuji- one is absent and losing to it when
 //! both are there, and every malformed Change-Id of the spelling read refused naming its text.

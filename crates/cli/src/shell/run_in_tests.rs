@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Pure tests of run_in's git floor, rename's move and folder-read ordering, with all three reads faked.
 
 use std::cell::{Cell, RefCell};

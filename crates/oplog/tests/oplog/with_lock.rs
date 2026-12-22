@@ -1,3 +1,4 @@
+// codechi:test zit
 //! Public with_lock and with_lock_waiting join real PID probes, lock files, oplog durability and work; each takeover
 //! guard the acquire removed, on success or refusal, is logged as an op when possible. If logging is refused,
 //! the named lock's refusal names its removed guards followed by any removed during the refused oplog take.
@@ -89,8 +90,8 @@ fn folders_waits_or_land_refuses_with_live_holder() {
         if waits {
             assert!(start.elapsed() >= bound);
             let calls = probe.calls.load(Ordering::SeqCst);
-            assert!((2..=50).contains(&calls), "expected 2 to 50 holder checks, got {calls}");
-        } else { assert_eq!(probe.calls.load(Ordering::SeqCst), 1); }
+            assert!((3..=51).contains(&calls), "expected 3 to 51 probe calls, got {calls}");
+        } else { assert_eq!(probe.calls.load(Ordering::SeqCst), 2); }
         match result {
             Err(HeldLockError::Lock(LockError::Held { path, holder, .. })) => { assert_eq!(path, held.path); assert_eq!(holder, held.record); }
             other => panic!("expected held-lock error, got {other:?}"),
@@ -273,7 +274,7 @@ fn refused_take_names_its_own_guards_then_those_the_refused_oplog_take_removed()
     }
 }
 
-fn record(pid: u32, key: &str) -> LockRecord { LockRecord { pid, host: host_name().unwrap(), key: key.into(), since: 100 } }
+fn record(pid: u32, key: &str) -> LockRecord { LockRecord { start: None, pid, host: host_name().unwrap(), key: key.into(), since: 100 } }
 fn dead_pid() -> u32 {
     let mut child = exiting_child();
     let pid = child.id();

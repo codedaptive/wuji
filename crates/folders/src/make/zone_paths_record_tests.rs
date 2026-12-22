@@ -1,3 +1,4 @@
+// codechi:test rit
 //! zone_paths_record: a zone record gets the new paths and no needed paths; any other record is refused.
 
 use std::path::{Path, PathBuf};

@@ -1,3 +1,4 @@
+// codechi:test rit
 //! move_folder_with_receipts's refusals, moves and repeats, including a crash inside the folder-move op's step.
 //! Joins folders::move_folder_with_receipts -> gitio::folder_move_with_receipts -> real sparse index/files and oplog::apply_protected_with_step.
 use super::move_support::{assert_move_op, assert_step_refused, MoveFixture, BRANCH};
@@ -209,7 +210,7 @@ fn killed_inside_folder_move_step_recovers_open_intent_and_repeats_to_new() {
     assert_eq!(open[0].result, None);
     let held = decode_lock_record(&fs::read_to_string(m.f.common.join("wuji/locks/join-red.lock")).unwrap()).unwrap();
     assert_eq!(held.key, "move-folder-caller");
-    assert!(!KillPidProbe.pid_alive(held.pid), "worker was actually reaped");
+    assert_eq!(KillPidProbe.pid_state(held.pid), oplog::PidState::Dead, "worker was actually reaped");
     m.move_saved(true).unwrap();
     m.assert_moved();
     assert_eq!(m.refs(), expected_refs);

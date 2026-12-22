@@ -1,3 +1,4 @@
+// codechi:test rit
 //! Top-level files dropped, nested files replaced by their parent folder, every other path kept, each folder once
 //! in the order first met, and the first error returned at once.
 

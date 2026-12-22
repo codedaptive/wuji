@@ -1,3 +1,4 @@
+// codechi:test rit
 //! source(): the inner GitError for Git, None for Relative and Shared.
 
 use std::error::Error;

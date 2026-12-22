@@ -1,3 +1,4 @@
+// codechi:test rit
 //! run_restore: a full ref name git refuses (refs/heads/req/core/a..b) is oplog's BadMove, exit 3, before any ref is
 //! read: no ref is written and the op log gains no record.
 //! `ccwuji --json --actor harness-1 restore` runs as a child of the ccwuji binary in a throwaway
