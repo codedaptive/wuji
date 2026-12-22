@@ -1,5 +1,4 @@
 // codechi:test rit
-//! The remove op's every field, from literals, with and without a snapshot ref.
 
 use gitio::Oid;
 use oplog::{Op, RefMove};
@@ -23,6 +22,7 @@ fn deletes_the_branch_alone_with_no_snapshot_ref() {
         "refs/heads/req/folders/rf5",
         &oid(TIP),
         None,
+        &[],
     )
     .unwrap();
     assert_eq!(
@@ -53,6 +53,7 @@ fn deletes_the_branch_then_the_snapshot_ref() {
         "refs/heads/req/folders/r1",
         &oid(TIP),
         Some(("refs/wuji/snap/folders/r1", &oid(SNAP))),
+        &[],
     )
     .unwrap();
     assert_eq!(
@@ -81,8 +82,22 @@ fn deletes_the_branch_then_the_snapshot_ref() {
 }
 
 #[test]
+fn keeps_the_tip_before_deleting_the_branch() {
+    let kept = "refs/wuji/dropped/a/b/op-4/branch";
+    let op = remove_op(
+        "op-4".to_string(), "agent-a".to_string(), 1, "refs/heads/req/a/b", &oid(TIP), None,
+        &[(kept.to_string(), oid(TIP))],
+    ).unwrap();
+    assert_eq!(op.key, "folders:remove:refs/heads/req/a/b@0123456789abcdef0123456789abcdef01234567");
+    assert_eq!(op.moves, vec![
+        RefMove { refname: kept.to_string(), old: None, new: oid(TIP) },
+        RefMove { refname: "refs/heads/req/a/b".to_string(), old: Some(oid(TIP)), new: oid(ZERO) },
+    ]);
+}
+
+#[test]
 fn a_sha256_tip_is_deleted_by_64_zeros() {
     let tip = oid("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
-    let op = remove_op("op-3".to_string(), "agent-a".to_string(), 1, "refs/heads/req/a/b", &tip, None).unwrap();
+    let op = remove_op("op-3".to_string(), "agent-a".to_string(), 1, "refs/heads/req/a/b", &tip, None, &[]).unwrap();
     assert_eq!(op.moves[0].new, oid("0000000000000000000000000000000000000000000000000000000000000000"));
 }

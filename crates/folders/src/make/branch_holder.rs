@@ -1,14 +1,11 @@
-//! Which worktree, if any, has a branch checked out.
-
 use std::path::{Path, PathBuf};
 
-use gitio::Worktree;
+use gitio::{realpath_forgiving, Worktree};
 
-/// The path of the first worktree other than `path` whose branch is the full ref `branch_ref`
-/// (`refs/heads/<name>`), or None. Paths are compared as given.
 pub fn branch_holder(worktrees: &[Worktree], branch_ref: &str, path: &Path) -> Option<PathBuf> {
+    let wanted = realpath_forgiving(path);
     worktrees
         .iter()
-        .find(|w| w.branch.as_deref() == Some(branch_ref) && w.path != path)
+        .find(|w| w.branch.as_deref() == Some(branch_ref) && realpath_forgiving(&w.path) != wanted)
         .map(|w| w.path.clone())
 }

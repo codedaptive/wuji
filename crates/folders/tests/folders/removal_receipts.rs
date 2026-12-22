@@ -6,7 +6,7 @@ use crate::support::{run, write};
 use folders::{FolderError, Removed};
 use std::{fs, path::Path};
 
-fn rewritten(missing: bool, rewrite_line: bool) -> Removal {
+fn rewritten(missing: bool) -> Removal {
     let m = Removal::new();
     write(&m.folder, "kit/zone/file", b"request line\n");
     write(&m.folder, "kit/zone/receipts/result", b"request receipt\n");
@@ -20,7 +20,6 @@ fn rewritten(missing: bool, rewrite_line: bool) -> Removal {
     run(&m.f.git, &["add", "-A", "--", "kit/zone"]);
     run(&m.f.git, &["commit", "-m", "rewritten zone"]);
     write(&m.f.repo.path, "kit/zone/receipts/result", b"later receipt\n");
-    if rewrite_line { write(&m.f.repo.path, "kit/zone/file", b"rewritten line\n"); }
     run(&m.f.git, &["add", "-A", "--", "kit/zone"]);
     run(&m.f.git, &["commit", "-m", "later zone work"]);
     let zone = m.f.git.rev_parse("HEAD").unwrap().unwrap();
@@ -39,7 +38,7 @@ fn remove_set_aside(m: &Removal) -> Result<(Removed, Vec<folders::SetAside>), Fo
 #[test]
 fn rewritten_zone_with_replaced_receipt_removes_present_or_gone_request() {
     for gone in [false, true] {
-        let m = rewritten(false, false);
+        let m = rewritten(false);
         if gone { fs::remove_dir_all(&m.folder).unwrap(); }
         let (removed, aside) = remove_set_aside(&m).unwrap();
         if gone { assert!(matches!(removed, Removed::Gone { .. }), "gone={gone}"); }
@@ -52,18 +51,8 @@ fn rewritten_zone_with_replaced_receipt_removes_present_or_gone_request() {
 }
 
 #[test]
-fn rewritten_zone_refuses_when_request_line_was_replaced() {
-    let m = rewritten(false, true);
-    let before = observe(&m);
-    let before_worktrees = worktrees(&m.f.git);
-    assert!(matches!(remove_set_aside(&m), Err(FolderError::NotJoined { .. })));
-    assert_eq!(observe(&m), before);
-    assert_eq!(worktrees(&m.f.git), before_worktrees);
-}
-
-#[test]
 fn rewritten_zone_refuses_when_request_file_is_missing() {
-    let m = rewritten(true, false);
+    let m = rewritten(true);
     let before = observe(&m);
     let before_worktrees = worktrees(&m.f.git);
     assert!(matches!(remove_set_aside(&m), Err(FolderError::NotJoined { .. })));

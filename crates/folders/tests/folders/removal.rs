@@ -31,6 +31,77 @@ fn remove_in_child() -> Result<folders::Removed, FolderError> {
 #[cfg(unix)]
 fn raced() -> (String, Oid) { (given("WUJI_TEST_REF"), Oid::parse(&given("WUJI_TEST_NEW")).unwrap()) }
 
+fn assert_content_removed(m: &Removal, tip: &gitio::Oid) {
+    let result = m.remove_set_aside();
+    assert!(matches!(result, Ok(folders::Removed::Present)), "{result:?}");
+    assert!(!m.folder.exists());
+    assert!(m.f.git.worktree_list().unwrap().iter().all(|w| w.branch.as_deref() != Some(BRANCH)));
+    assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), None);
+    let kept: Vec<_> = refs(&m.f.git).into_iter()
+        .filter(|(name, _)| name.starts_with("refs/wuji/dropped/red/one/"))
+        .collect();
+    assert_eq!(kept.len(), 1);
+    assert!(kept[0].0.ends_with("/branch"));
+    assert_eq!(kept[0].1, tip.as_str());
+}
+
+#[test]
+fn remove_content_patch_id_joined_keeps_tip_after_zone_rewrites_lines() {
+    let m = Removal::new();
+    write(&m.folder, "kit/zone/file", b"request first\n");
+    run(&m.local, &["add", "kit/zone/file"]);
+    run(&m.local, &["commit", "-m", "request first"]);
+    let first = m.f.git.read_ref(BRANCH).unwrap().unwrap();
+    write(&m.folder, "kit/zone/file", b"request first\nrequest second\n");
+    run(&m.local, &["add", "kit/zone/file"]);
+    run(&m.local, &["commit", "-m", "request second"]);
+    let tip = m.f.git.read_ref(BRANCH).unwrap().unwrap();
+    run(&m.f.git, &["checkout", "zone/red"]);
+    write(&m.f.repo.path, "kit/zone/unrelated", b"zone work\n");
+    run(&m.f.git, &["add", "kit/zone/unrelated"]);
+    run(&m.f.git, &["commit", "-m", "zone work"]);
+    run(&m.f.git, &["cherry-pick", first.as_str(), tip.as_str()]);
+    write(&m.f.repo.path, "kit/zone/file", b"zone rewrote first\nrequest second\n");
+    run(&m.f.git, &["add", "kit/zone/file"]);
+    run(&m.f.git, &["commit", "-m", "rewrite request line"]);
+    m.snapshot();
+    assert_content_removed(&m, &tip);
+}
+
+#[test]
+fn remove_content_tree_joined_squashed_request_keeps_tip() {
+    let m = Removal::new();
+    write(&m.folder, "kit/zone/file", b"request first\n");
+    run(&m.local, &["add", "kit/zone/file"]);
+    run(&m.local, &["commit", "-m", "request first"]);
+    write(&m.folder, "kit/zone/file", b"request first\nrequest second\n");
+    run(&m.local, &["add", "kit/zone/file"]);
+    run(&m.local, &["commit", "-m", "request second"]);
+    let tip = m.f.git.read_ref(BRANCH).unwrap().unwrap();
+    run(&m.f.git, &["checkout", "zone/red"]);
+    write(&m.f.repo.path, "kit/zone/file", b"request first\nrequest second\n");
+    run(&m.f.git, &["add", "kit/zone/file"]);
+    run(&m.f.git, &["commit", "-m", "squashed request"]);
+    m.snapshot();
+    assert_content_removed(&m, &tip);
+}
+
+#[cfg(unix)]
+#[test]
+fn remove_content_through_symlinked_parent() {
+    let m = Removal::new();
+    let link = m.f.repo.path.join("parent-link");
+    std::os::unix::fs::symlink(&m.f.repo.path, &link).unwrap();
+    let linked_folder = link.join("removable");
+    m.snapshot();
+    let result = removed_finished(caller(&m.f.git, &m.f.common, || folders::remove_set_aside(
+        &m.f.git, &linked_folder, true, &[], None, &NO_RECEIPTS, ACTOR)));
+    assert!(matches!(result, Ok(folders::Removed::Present)), "{result:?}");
+    assert!(!m.folder.exists());
+    assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), None);
+    assert!(m.f.git.worktree_list().unwrap().iter().all(|w| w.branch.as_deref() != Some(BRANCH)));
+}
+
 #[test]
 fn joined_saved_remove_deletes_folder_branch_and_snapshot_in_one_exact_op_and_recreated_branch_repeats() {
     let m = Removal::new(); m.snapshot();

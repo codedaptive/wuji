@@ -8,6 +8,7 @@ mod drop_request_set_aside;
 mod dropped;
 mod gone_snapshot_differs;
 mod kept_refs;
+mod locate_folder;
 mod partner_holders;
 mod tear_down_dropped;
 
@@ -22,5 +23,6 @@ pub use drop_request_set_aside::drop_request_set_aside;
 pub use dropped::Dropped;
 pub(crate) use gone_snapshot_differs::gone_snapshot_differs;
 pub(crate) use kept_refs::kept_refs;
+pub(crate) use locate_folder::locate_folder;
 pub(crate) use partner_holders::partner_holders;
 pub(crate) use tear_down_dropped::tear_down_dropped;

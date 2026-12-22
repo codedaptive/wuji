@@ -17,7 +17,7 @@ fn unjoined(m: &Removal) -> Oid {
     m.f.git.read_ref(BRANCH).unwrap().unwrap()
 }
 
-fn snapshot(m: &Removal, tip: &Oid) -> Oid {
+pub(super) fn snapshot(m: &Removal, tip: &Oid) -> Oid {
     run(&m.local, &["add", "-A"]);
     let tree = oid(run(&m.local, &["write-tree"]));
     run(&m.local, &["reset", "-q"]);
@@ -76,6 +76,20 @@ fn unsaved_drop_keeps_snapshot_and_unjoined_branch() {
     assert_eq!(run(&m.f.git, &["show", &format!("{}:kit/zone/file", snap)]), b"unsaved work\n");
     let (dropped, aside) = drop_folder(&m, false);
     assert_kept(&m, dropped, Some(&tip), Some(&snap));
+    finish(&aside);
+}
+
+#[test]
+fn remove_content_joined_saved_drop_keeps_branch() {
+    let m = Removal::new();
+    let tip = unjoined(&m);
+    run(&m.f.git, &["checkout", "zone/red"]);
+    write(&m.f.repo.path, "kit/zone/file", b"request work\n");
+    run(&m.f.git, &["add", "kit/zone/file"]);
+    run(&m.f.git, &["commit", "-m", "squashed request"]);
+    m.snapshot();
+    let (dropped, aside) = drop_folder(&m, true);
+    assert_kept(&m, dropped, Some(&tip), None);
     finish(&aside);
 }
 

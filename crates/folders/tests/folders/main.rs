@@ -39,6 +39,7 @@ mod index_tree_moves;
 mod maintenance_support;
 mod removal;
 mod drop;
+mod force_remove;
 mod set_aside;
 mod set_aside_status_error;
 mod set_aside_support;
