@@ -273,6 +273,9 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   built): only when its branch is joined (below); worktree_remove, branch deleted, snapshot refs swept, as one op;
   a present folder is set aside (WO-folders-8) and answered, and the caller deletes its files with
   `finish_set_aside(set_aside) -> [SetAsideLeft]` once it holds no lock (step 6).
+  - Removed, present or gone, carries `kept: Option<String>`: the full name of the ref that keeps the branch tip,
+    `refs/wuji/dropped/<zone>/<request>/<op id>/branch`, when the request was joined by content only (ADR 0112;
+    Joined below); None when the branch is contained in its zone. cli names it (SPEC-cli 05).
   - The forms as built (ADR 0069, ADR 0070): `remove_set_aside`, `keep_set_aside` and `drop_attempts_set_aside`
     are folders' only remove, keep and drop forms, which cli calls (SPEC-cli 05); the plain forms are gone. Only
     remove_set_aside takes `receipts` and reads Joined below.
