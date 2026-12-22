@@ -7,13 +7,14 @@ use super::delete_folder_refs::delete_folder_refs;
 use super::folder_state::folder_state;
 use super::step_check::step_check;
 use super::unsaved_refusal::unsaved_refusal;
-use super::{FolderRefs, Joined, Removed};
+use super::{recorded_removed, ContentOn, FolderRefs, Joined, Removed};
 use crate::drop_request::{gone_snapshot_differs, locate_folder};
 use crate::make::{not_a_folder, FolderError};
 use crate::plan::snap_ref;
 use crate::record::FolderKind;
 use crate::teardown::{name_set_aside, SetAside, Teardown};
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn remove_folder(
     git: &Git,
     folder: &Path,
@@ -21,6 +22,7 @@ pub(crate) fn remove_folder(
     refused: &[PathBuf],
     cap: Option<u64>,
     receipts: &dyn Fn(&Path) -> bool,
+    origin: &str,
     actor: &str,
 ) -> Result<(Removed, Vec<SetAside>), FolderError> {
     let (worktree, gone) = locate_folder(git, folder)?;
@@ -55,8 +57,23 @@ pub(crate) fn remove_folder(
             cap: None,
         });
     }
-    let joined = step_check(git, folder, &record, &request, &head, &tip, receipts)?;
-    let keep = (joined == Joined::ByContent).then_some((record.zone.as_str(), request.as_str()));
+    let keep = match step_check(
+        git,
+        folder,
+        &record,
+        &request,
+        &head,
+        &tip,
+        Some(origin),
+        &|| recorded_removed(git, &head, &tip),
+        receipts,
+    )? {
+        Joined::Recorded(on) => on,
+        Joined::ByContent(on) => Some(on),
+        Joined::Merged => Some(ContentOn::Zone),
+        Joined::Contained => None,
+    }
+    .map(|on| (record.zone.as_str(), request.as_str(), on));
     attempts_refusal(git, folder, &record.zone, &request)?;
     let teardowns = name_set_aside(vec![Teardown {
         path: worktree.path,
@@ -65,12 +82,15 @@ pub(crate) fn remove_folder(
         set_aside: None,
     }]);
     let snap = snap_tip.as_ref().map(|oid| (snap_name.as_str(), oid));
-    let aside = delete_folder_refs(
+    let (aside, kept) = delete_folder_refs(
         git,
         folder,
         FolderRefs { branch: &head, tip: &tip, snap, keep },
         actor,
         &teardowns,
     )?;
-    Ok((gone.map_or(Removed::Present, |evidence| Removed::Gone { evidence }), aside))
+    match gone {
+        Some(evidence) => Ok((Removed::Gone { evidence, kept }, aside)),
+        None => Ok((Removed::Present { kept }, aside)),
+    }
 }

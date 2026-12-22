@@ -4,7 +4,7 @@
 //! remake_orphans and keep_set_aside or drop_attempts_set_aside clear it; attempts_keep.rs and attempts_drop.rs cover
 //! that), and remove_set_aside of an attempt folder itself.
 use super::attempt_support::{try_ref, Attempts, REQ_REF};
-use super::maintenance_support::{caller, removed_finished, ACTOR};
+use super::maintenance_support::{caller, removed_finished, ACTOR, ORIGIN};
 use crate::support::run;
 use folders::FolderError;
 
@@ -82,7 +82,7 @@ fn remove_of_an_attempt_folder_is_attempt_folder_with_nothing_changed() {
     let a = Attempts::with(1);
     let before = a.state();
     let removed = caller(&a.f.git, &a.f.common, || {
-        folders::remove_set_aside(&a.f.git, &a.folder(1), true, &[], None, &|_: &std::path::Path| false, ACTOR)
+        folders::remove_set_aside(&a.f.git, &a.folder(1), true, &[], None, &|_: &std::path::Path| false, ORIGIN, ACTOR)
     });
     match removed_finished(removed) {
         Err(FolderError::AttemptFolder { path, k }) => assert_eq!((path, k), (a.folder(1), 1)),

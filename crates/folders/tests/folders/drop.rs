@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 //! Request drops against real worktrees, refs and the folders oplog.
 use super::attempt_support::{oid, worktrees};
 use super::maintenance_support::{caller, observe, records, refs, Removal, ACTOR, BRANCH, SNAP};
@@ -89,6 +89,22 @@ fn remove_content_joined_saved_drop_keeps_branch() {
     run(&m.f.git, &["commit", "-m", "squashed request"]);
     m.snapshot();
     let (dropped, aside) = drop_folder(&m, true);
+    assert_kept(&m, dropped, Some(&tip), None);
+    finish(&aside);
+}
+
+#[test]
+fn noncontained_merge_joined_saved_drop_keeps_branch() {
+    let m = Removal::new();
+    let tip = unjoined(&m);
+    run(&m.f.git, &["checkout", "zone/red"]);
+    write(&m.f.repo.path, "kit/zone/file", b"zone receipt\n");
+    run(&m.f.git, &["add", "kit/zone/file"]);
+    run(&m.f.git, &["commit", "-m", "zone receipt"]);
+    m.snapshot();
+    let (dropped, aside) = caller(&m.f.git, &m.f.common, || folders::drop_request_set_aside(
+        &m.f.git, &m.folder, true, &[], None,
+        &|path| path == std::path::Path::new("kit/zone/file"), ACTOR)).unwrap();
     assert_kept(&m, dropped, Some(&tip), None);
     finish(&aside);
 }

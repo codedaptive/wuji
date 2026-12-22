@@ -45,10 +45,11 @@ pub fn force_remove_set_aside(
     } else {
         let common = git.common_dir().map_err(FolderError::Git)?;
         let op = force_op(op_id, actor, unix_now(), &branch, snap, &kept).map_err(FolderError::Git)?;
-        match apply_teardown_with(git, &common, &op, &[], &folders, &tear_down_dropped)? {
-            (ApplyOutcome::Done(_), aside) => aside,
-            (ApplyOutcome::Failed(record), _) => return Err(refs_left(git, folder, &branch, &record)?),
-            (ApplyOutcome::Repeated(_), _) => {
+        let (valued, aside) = apply_teardown_with(git, &common, &op, &[], &folders, &[], &tear_down_dropped)?;
+        match valued.outcome {
+            ApplyOutcome::Done(_) => aside,
+            ApplyOutcome::Failed(record) => return Err(refs_left(git, folder, &branch, &record)?),
+            ApplyOutcome::Repeated(_) => {
                 return Err(branch_moved(&branch, git.read_ref(&branch).map_err(FolderError::Git)?));
             }
         }

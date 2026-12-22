@@ -1,6 +1,8 @@
 use gitio::{GitError, Oid};
 use oplog::{Op, RefMove};
 
+use super::remove_key::remove_key;
+
 pub(crate) fn remove_op(
     op_id: String,
     actor: String,
@@ -29,7 +31,7 @@ pub(crate) fn remove_op(
     }
     Ok(Op {
         op_id,
-        key: format!("folders:remove:{branch_ref}@{}", tip.as_str()),
+        key: remove_key(branch_ref, tip),
         kind: "folder-remove".to_string(),
         actor,
         reason: format!("remove folder branch {branch_ref}"),

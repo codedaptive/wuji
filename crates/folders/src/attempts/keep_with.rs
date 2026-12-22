@@ -67,13 +67,6 @@ pub(crate) fn keep_with(
     Ok((request_tip, kept.tip, aside))
 }
 
-/// Applies keep_op through apply_teardown_set_aside on the common dir, its step removing `teardowns` in order. Done is
-/// kept, answering the folders set aside; the step's refusal comes back as its own error (MoveRefused or Git naming
-/// the folder). Repeated means that exact keep was logged before, yet keep_plan found the attempt branches again, so it applies once more with an op whose key ends in its
-/// own op id, as make_branch and delete_folder_refs do, which runs the step. A Failed op answers the refusal its
-/// record states (failed_op_refusal): RefMoved for a stale ref, StepRefused ("refused by its step: <why>") for a step
-/// refusal; any other Failed record, or a second op answered Repeated, is RefMoved naming the request ref and where it
-/// is now.
 fn apply_keep(
     git: &Git,
     request_ref: &str,
@@ -86,16 +79,18 @@ fn apply_keep(
     let op = || -> Result<Op, FolderError> {
         keep_op(new_op_id(), actor.to_string(), unix_now(), request_ref, request_tip, kept).map_err(FolderError::Git)
     };
-    let failed = match apply_teardown_set_aside(git, &common, &op()?, &[], teardowns)? {
-        (ApplyOutcome::Done(_), aside) => return Ok(aside),
-        (ApplyOutcome::Failed(record), _) => Some(record),
-        (ApplyOutcome::Repeated(_), _) => {
+    let (valued, aside) = apply_teardown_set_aside(git, &common, &op()?, &[], teardowns, &[])?;
+    let failed = match valued.outcome {
+        ApplyOutcome::Done(_) => return Ok(aside),
+        ApplyOutcome::Failed(record) => Some(record),
+        ApplyOutcome::Repeated(_) => {
             let mut again = op()?;
             again.key = format!("{}:{}", again.key, again.op_id);
-            match apply_teardown_set_aside(git, &common, &again, &[], teardowns)? {
-                (ApplyOutcome::Done(_), aside) => return Ok(aside),
-                (ApplyOutcome::Failed(record), _) => Some(record),
-                (ApplyOutcome::Repeated(_), _) => None,
+            let (valued, aside) = apply_teardown_set_aside(git, &common, &again, &[], teardowns, &[])?;
+            match valued.outcome {
+                ApplyOutcome::Done(_) => return Ok(aside),
+                ApplyOutcome::Failed(record) => Some(record),
+                ApplyOutcome::Repeated(_) => None,
             }
         }
     };
