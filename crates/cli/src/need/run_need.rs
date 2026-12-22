@@ -58,6 +58,7 @@ fn act(context: &ShellContext) -> Result<Report, Report> {
         &op_key(args.key.as_deref(), "need", &folder.toplevel, &[]),
         context.join_wait(), &KillPidProbe,
         "need",
+        None,
         || {
             need_waiting(&git, &folder.toplevel, &clean, &context.actor, &KillPidProbe, context.folders_wait)
                 .map_err(|error| need_error_report(&error))

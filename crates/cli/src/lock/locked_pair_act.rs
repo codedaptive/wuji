@@ -19,7 +19,7 @@ pub fn locked_pair_act<T>(
     act: impl FnOnce() -> Result<T, Report>,
 ) -> Result<T, Report> {
     with_lock(git, common, first, key, &KillPidProbe, || {
-        locked_act_waiting(git, common, second, key, wait, &KillPidProbe, verb, act)
+        locked_act_waiting(git, common, second, key, wait, &KillPidProbe, verb, None, act)
     })
     .map_err(|error| held_report(verb, error))
 }

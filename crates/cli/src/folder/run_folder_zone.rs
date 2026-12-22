@@ -40,7 +40,7 @@ pub fn run_folder_zone(
     let path = cwd.join(path);
     let key = op_key(context.args.key.as_deref(), "folder-zone", &path, &[]);
     let lock = LockName::Join(zone.to_string());
-    locked_act_waiting(&git, &common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, || {
+    locked_act_waiting(&git, &common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, None, || {
         let setup = folder_setup_for(&git, path.clone(), config, &context.actor);
         let record = make_zone_folder_waiting(&setup, zone, paths, start.as_ref(), context.folders_wait)
             .map_err(|error| folder_error_report("zone", &error))?;

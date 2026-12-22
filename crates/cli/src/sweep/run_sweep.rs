@@ -41,17 +41,6 @@ use crate::upkeep::{config_zones, folders_error_report, no_zones_report};
 
 const VERB: &str = "sweep";
 
-/// The words read by parse_sweep_args (an Err is sweep's usage report, exit 2, before the verb runs git); the config's
-/// zones (config_zones; none is no_zones_report, exit 3). Then, under the folders lock after recover
-/// (locked_act_waiting, waiting up to `context.folders_wait` for a holder, then busy, exit 4), keyed by --key or
-/// op_key("sweep", the common dir): folders' sweep_refs as the context's actor over every zone, the extra refs and the
-/// protected refs (a refusal or failure is folders_error_report, nothing deleted), which also tears down each gone,
-/// joined folder and names each unreachable one; then, only with --idle-days, sweep_build (a failure is
-/// sweep_build_failure_report naming the refs already deleted). A lock refusal, recover failure or failure of the
-/// locked part is its report, and nothing more runs. When the locked part finished but the lock's release failed, the
-/// report is sweep_unreleased_report of the refs and build-dir results with the release's report, and sweep_set_aside
-/// does not run. Otherwise, with the lock released, sweep_set_aside over the common dir; the refs, build-dir and
-/// set-aside results are all reported by sweep_report.
 pub fn run_sweep(context: &ShellContext, cwd: &Path) -> Report {
     let args = &context.args;
     let words = match parse_sweep_args(&args.rest, args.dash_dash) {
@@ -72,8 +61,6 @@ pub fn run_sweep(context: &ShellContext, cwd: &Path) -> Report {
         Err(_) => return failure_report(VERB, "git could not name the repository's common dir"),
     };
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
-    // The act's results, set only when the act returns Ok: an Err with them set is the lock's release failing, for
-    // which locked_act_waiting returns the release's report alone.
     let mut done = None;
     let locked = locked_act_waiting(
         &git,
@@ -83,9 +70,18 @@ pub fn run_sweep(context: &ShellContext, cwd: &Path) -> Report {
         context.folders_wait,
         &KillPidProbe,
         VERB,
+        None,
         || {
-            let swept = folders::sweep_refs(&git, &context.actor, &zones, &words.refs, &context.protected)
-                .map_err(|error| folders_error_report(VERB, &error))?;
+            let swept = folders::sweep_refs(
+                &git,
+                &context.actor,
+                &zones,
+                &words.refs,
+                &context.protected,
+                &KillPidProbe,
+                context.folders_wait,
+            )
+            .map_err(|error| folders_error_report(VERB, &error))?;
             let build = match words.idle_days {
                 Some(days) => Some(
                     folders::sweep_build(&git, days)

@@ -37,7 +37,7 @@ pub fn run_folder_request(
     let path = cwd.join(path);
     let key = op_key(context.args.key.as_deref(), "folder-request", &path, &[]);
     let lock = LockName::Join(zone.to_string());
-    locked_act_waiting(&git, &common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, || {
+    locked_act_waiting(&git, &common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, None, || {
         let setup = folder_setup_for(&git, path.clone(), config, &context.actor);
         let (record, as_zone, settled) = if partners.is_empty() {
             let made = make_request_folder_waiting(&setup, zone, request, paths, context.folders_wait);

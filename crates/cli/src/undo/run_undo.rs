@@ -31,7 +31,7 @@ pub fn run_undo(context: &ShellContext) -> Report {
     let Some(own) = own_refs(&run.folder.record) else {
         return failure_report(VERB, "this folder's record names no branch of its own; actor_for refuses a zone folder");
     };
-    locked_act_waiting(&run.git, &run.folder.common, &run.lock, &run.key, context.join_wait(), &KillPidProbe, VERB, || {
+    locked_act_waiting(&run.git, &run.folder.common, &run.lock, &run.key, context.join_wait(), &KillPidProbe, VERB, None, || {
         let records = read_valued_log(&run.folder.common).map_err(|error| undo_error_report(&error))?.records;
         let choice = choose_undo(&records, &context.actor, &own, &format!("refs/heads/zone/{}", run.target.zone));
         match choice {

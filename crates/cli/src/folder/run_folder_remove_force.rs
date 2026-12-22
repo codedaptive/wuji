@@ -2,7 +2,7 @@ use std::path::Path;
 
 use folders::{force_remove_set_aside, Dropped, FolderError, FolderKind, FolderRecord, Presence, Removed};
 use gitio::{Git, Worktree};
-use oplog::LockName;
+use oplog::{KillPidProbe, LockName};
 use snapshot::{folder_saved_state, snapshot_folder, SnapshotTarget};
 
 use super::{
@@ -11,6 +11,7 @@ use super::{
 };
 use crate::config::{snapshot_settings_for, Config};
 use crate::join::snapshot_failure;
+use crate::lock::{locked_act_waiting, set_aside_lock_fault, NOTHING_SET_ASIDE};
 use crate::opkey::op_key;
 use crate::report::{failure_report, ExitCode, Report};
 use crate::save::snapshot_target_for;
@@ -44,8 +45,21 @@ pub fn run_folder_remove_force(
             (true, _, Some(target)) => snapshot_if_unsaved(git, config, &folder, record, &target)?,
             _ => true,
         };
-        let (dropped, set_aside) = force_remove_set_aside(git, &folder, saved, &context.actor)
-            .map_err(|error| not_removed_report("remove", &error))?;
+        let wait = context.folders_wait;
+        let (dropped, set_aside) = locked_act_waiting(
+            git,
+            common,
+            &LockName::Folders,
+            &key,
+            wait,
+            &KillPidProbe,
+            VERB,
+            Some(NOTHING_SET_ASIDE),
+            || {
+                force_remove_set_aside(git, &folder, saved, &context.actor, &KillPidProbe, wait)
+                    .map_err(|error| set_aside_lock_fault(&error).unwrap_or_else(|| not_removed_report("remove", &error)))
+            },
+        )?;
         let report = match dropped {
             Dropped::Kept { branch, snapshot } => {
                 force_removed_report(&folder, record, present, branch.as_deref(), snapshot.as_deref())

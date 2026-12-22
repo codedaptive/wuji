@@ -1,5 +1,7 @@
 // codechi:test rit
 use std::fs;
+use std::process::{Command, Stdio};
+use crate::support::CHILD_ENV;
 use super::set_aside_support::{git, stdout, Fixture};
 use crate::json::{self, Value};
 
@@ -53,6 +55,123 @@ fn drop_unjoined_saved_path_first() { drop_case(false, false, false); }
 fn drop_unjoined_unsaved_flag_first() { drop_case(true, false, true); }
 #[test]
 fn drop_unjoined_gone() { drop_case(false, true, false); }
+
+#[test]
+fn remove_drop_set_aside_lock_held_ends_nothing_set_aside() {
+    let f = Fixture::new(false);
+    fs::write(f.request.join("src/file"), b"unsaved work\n").unwrap();
+    let request_tip = f.git.read_ref(BRANCH).unwrap();
+    let snapshot_before = f.git.read_ref(&snap()).unwrap();
+    let holder = oplog::LockRecord {
+        pid: std::process::id(),
+        host: oplog::host_name().unwrap(),
+        key: "remove-drop-set-aside-holder".into(),
+        start: None,
+        since: 456,
+    };
+    let held = oplog::acquire_lock(&f.common, &oplog::LockName::Folders, &holder, &oplog::KillPidProbe).unwrap();
+    let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
+    command
+        .current_dir(&f.repo.path)
+        .env_clear()
+        .envs(CHILD_ENV)
+        .env("PATH", std::env::var_os("PATH").unwrap())
+        .env("HOME", &f.repo.path)
+        .env("USERPROFILE", &f.repo.path)
+        .env("TMPDIR", &f.tmp.0)
+        .env("TMP", &f.tmp.0)
+        .env("TEMP", &f.tmp.0)
+        .env("CODETEAM_SESSION", "set-aside-test")
+        .env("WUJI_FOLDERS_WAIT_SECS", "0")
+        .stdin(Stdio::null())
+        .args(["--json", "--actor", "harness", "folder", "remove", f.request.to_str().unwrap(), "--drop"]);
+    let report = json::check(command.output().unwrap(), "folder", 4, "busy");
+    let lines = report.strings("lines");
+    assert_eq!(lines[0], "the snapshot ref moved as the work was saved first");
+    assert!(lines.last().unwrap().ends_with("; nothing set aside"), "{lines:?}");
+    assert!(lines.iter().all(|line| !line.ends_with("; nothing ran") && !line.ends_with("; nothing changed")), "{lines:?}");
+    assert!(!lines.iter().any(|line| line == "nothing else changed"), "{lines:?}");
+    assert_eq!(report.text("owner"), format!("pid {} on {}", holder.pid, holder.host));
+    assert_eq!(report.text("next"), "repeat the same command later");
+    assert_eq!(report.number("holder_pid"), u64::from(holder.pid));
+    assert_eq!(report.text("holder_host"), holder.host);
+    assert_eq!(report.text("holder_key"), holder.key);
+    assert_eq!(report.number("since"), holder.since);
+    assert!(f.request.exists());
+    assert_eq!(fs::read(f.request.join("src/file")).unwrap(), b"unsaved work\n");
+    assert_eq!(f.git.read_ref(BRANCH).unwrap(), request_tip);
+    assert_ne!(f.git.read_ref(&snap()).unwrap(), snapshot_before);
+    assert!(f.git.list_refs("refs/wuji/dropped/").unwrap().is_empty());
+    oplog::release_lock(&held).unwrap();
+}
+
+#[test]
+fn remove_drop_folder_id_lock_held_ends_nothing_set_aside() {
+    let f = Fixture::new(false);
+    fs::write(f.request.join("src/file"), b"unsaved work\n").unwrap();
+    let request_tip = f.git.read_ref(BRANCH).unwrap();
+    let snapshot_before = f.git.read_ref(&snap()).unwrap();
+    let admin_dir = f
+        .git
+        .worktree_list()
+        .unwrap()
+        .into_iter()
+        .find(|entry| entry.branch.as_deref() == Some(BRANCH))
+        .and_then(|entry| entry.admin_dir)
+        .unwrap();
+    let id = admin_dir.file_name().and_then(|name| name.to_str()).unwrap();
+    assert!(!id.is_empty());
+    assert!(id.len() <= 100);
+    assert!(!matches!(id, "." | ".."));
+    assert!(id.chars().all(|c| c.is_ascii() && !c.is_ascii_control() && !matches!(c, '/' | '\\')));
+    let holder = oplog::LockRecord {
+        pid: std::process::id(),
+        host: oplog::host_name().unwrap(),
+        key: "remove-drop-folder-id-holder".into(),
+        start: None,
+        since: 456,
+    };
+    let held = oplog::acquire_lock(
+        &f.common,
+        &oplog::LockName::Folder(id.to_owned()),
+        &holder,
+        &oplog::KillPidProbe,
+    )
+    .unwrap();
+    let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
+    command
+        .current_dir(&f.repo.path)
+        .env_clear()
+        .envs(CHILD_ENV)
+        .env("PATH", std::env::var_os("PATH").unwrap())
+        .env("HOME", &f.repo.path)
+        .env("USERPROFILE", &f.repo.path)
+        .env("TMPDIR", &f.tmp.0)
+        .env("TMP", &f.tmp.0)
+        .env("TEMP", &f.tmp.0)
+        .env("CODETEAM_SESSION", "set-aside-test")
+        .env("WUJI_FOLDERS_WAIT_SECS", "0")
+        .stdin(Stdio::null())
+        .args(["--json", "--actor", "harness", "folder", "remove", f.request.to_str().unwrap(), "--drop"]);
+    let report = json::check(command.output().unwrap(), "folder", 4, "busy");
+    let lines = report.strings("lines");
+    assert_eq!(lines[0], "the snapshot ref moved as the work was saved first");
+    assert!(lines.last().unwrap().ends_with("; nothing set aside"), "{lines:?}");
+    assert!(lines.iter().all(|line| !line.ends_with("; nothing ran") && !line.ends_with("; nothing changed")), "{lines:?}");
+    assert!(!lines.iter().any(|line| line == "nothing else changed"), "{lines:?}");
+    assert_eq!(report.text("owner"), format!("pid {} on {}", holder.pid, holder.host));
+    assert_eq!(report.text("next"), "repeat the same command later");
+    assert_eq!(report.number("holder_pid"), u64::from(holder.pid));
+    assert_eq!(report.text("holder_host"), holder.host);
+    assert_eq!(report.text("holder_key"), holder.key);
+    assert_eq!(report.number("since"), holder.since);
+    assert!(f.request.exists());
+    assert_eq!(fs::read(f.request.join("src/file")).unwrap(), b"unsaved work\n");
+    assert_eq!(f.git.read_ref(BRANCH).unwrap(), request_tip);
+    assert_ne!(f.git.read_ref(&snap()).unwrap(), snapshot_before);
+    assert!(f.git.list_refs("refs/wuji/dropped/").unwrap().is_empty());
+    oplog::release_lock(&held).unwrap();
+}
 
 #[test]
 fn drop_gone_differing_snapshot_keeps_it() {

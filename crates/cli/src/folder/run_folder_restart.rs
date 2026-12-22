@@ -31,7 +31,7 @@ pub(super) fn run_folder_restart(
     };
     let key = context.args.key.as_deref();
     let lock_key = op_key(key, "folder-restart", &common.join(zone), &[]);
-    locked_act_waiting(&git, &common, &LockName::Join(zone.into()), &lock_key, context.join_wait(), &KillPidProbe, VERB, || {
+    locked_act_waiting(&git, &common, &LockName::Join(zone.into()), &lock_key, context.join_wait(), &KillPidProbe, VERB, None, || {
         refuse_if_paused(&git, VERB, zone, "nothing changed")?;
         let start = resolve_start(&git, start)?;
         let restarted = with_receipts(config, |receipts| {

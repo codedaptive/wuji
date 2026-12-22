@@ -97,7 +97,7 @@ fn rewrite_then_move(
 ) -> Result<(), Report> {
     rewrite_record_to(run, VERB, base, Some(&done), moved)?;
     let (git, folder, actor) = (&run.git, &run.folder.toplevel, &run.target.actor);
-    move_folder_with_config(git, run.config, folder, from, to, None, actor)
+    move_folder_with_config(git, run.config, folder, from, to, None, actor, run.folders_wait)
         .map_err(|error| move_refusal_report(&error, vec![done], moved))
 }
 

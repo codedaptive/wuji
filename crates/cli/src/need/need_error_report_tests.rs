@@ -34,6 +34,14 @@ fn a_plan_refusal_is_refused_with_the_plan_reason() {
 }
 
 #[test]
+fn a_folder_removed_before_checkout_is_refused() {
+    let report = need_error_report(&FolderError::RemovedMeanwhile { folder: PathBuf::from("/work/red-one") });
+    assert_eq!((report.verb.as_str(), report.exit, report.outcome.as_str()), ("need", ExitCode::Refused, "refused"));
+    assert_eq!(report.lines, ["/work/red-one: the folder was removed before this run's checkout; nothing changed"]);
+    assert_eq!(report.next, "nothing to do: the folder is gone; ccwuji disk lists the folders that stand");
+}
+
+#[test]
 fn a_folder_without_a_record_is_refused_naming_the_folder_and_why() {
     let error = FolderError::NotAFolder {
         path: PathBuf::from("/work/red-one"),

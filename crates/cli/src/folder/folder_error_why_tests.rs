@@ -107,6 +107,14 @@ fn not_a_folder() {
 }
 
 #[test]
+fn removed_meanwhile() {
+    why(
+        FolderError::RemovedMeanwhile { folder: path("/w/fix") },
+        &["/w/fix: the folder was removed before this run's checkout; nothing changed"],
+    );
+}
+
+#[test]
 fn branch_checked_out() {
     why(
         FolderError::BranchCheckedOut { branch: "zone/core".to_string(), path: path("/w/z") },

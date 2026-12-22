@@ -25,9 +25,6 @@ use oplog::{LockName, PidProbe};
 use super::{locked_act_waiting, FOLDERS_WAIT_DEFAULT};
 use crate::report::Report;
 
-/// locked_act_waiting holding `name` under `common` with `key` as the holder's op key, waiting FOLDERS_WAIT_DEFAULT
-/// for a held `folders`: a lock refusal is lock_report, recover or the op log failing oplog_report, and `act`'s own
-/// report comes back as it is.
 pub fn locked_act<T>(
     git: &Git,
     common: &Path,
@@ -37,5 +34,5 @@ pub fn locked_act<T>(
     verb: &str,
     act: impl FnOnce() -> Result<T, Report>,
 ) -> Result<T, Report> {
-    locked_act_waiting(git, common, name, key, FOLDERS_WAIT_DEFAULT, pids, verb, act)
+    locked_act_waiting(git, common, name, key, FOLDERS_WAIT_DEFAULT, pids, verb, None, act)
 }

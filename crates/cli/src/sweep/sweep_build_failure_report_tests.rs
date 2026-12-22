@@ -1,9 +1,4 @@
 // codechi:test rit
-//! sweep_build_failure_report: sweep_refs deleted its refs, then sweep_build failed. Exit 5 naming each deleted ref
-//! and why the build dirs were not cleared; it never says nothing half-done is left (the refs are gone), and a repeat
-//! sweeps only the build dirs. A lock error is the lock report's after the deleted refs: a held lock is busy (exit 4)
-//! naming its holder, a lock error it has no words for stays exit 5, and the deleted field follows its fields. A
-//! folders refusal carries folder_error_owner's owner.
 
 use std::path::PathBuf;
 
@@ -101,7 +96,7 @@ fn a_step_refused_lists_the_deleted_refs_then_folder_error_whys_line() {
 }
 
 #[test]
-fn a_lock_error_is_the_lock_reports_after_the_deleted_refs() {
+fn lock_and_removal_reports_follow_the_deleted_refs() {
     let held = || LockError::Held {
         path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
         holder: LockRecord {
@@ -157,11 +152,29 @@ fn a_lock_error_is_the_lock_reports_after_the_deleted_refs() {
         fields: vec![deleted_field()],
     };
     let rows = [
-        ("folder lock held", FolderError::Lock(held()), busy.clone()),
-        ("op log lock held", FolderError::Oplog(OplogError::Lock(held())), busy),
-        ("host unknown", FolderError::Lock(host_unknown), failed),
+        ("folder lock held", deleted(), FolderError::Lock(held()), busy.clone()),
+        ("op log lock held", deleted(), FolderError::Oplog(OplogError::Lock(held())), busy),
+        ("host unknown", deleted(), FolderError::Lock(host_unknown), failed),
+        (
+            "removed meanwhile",
+            vec!["refs/t3/old".to_string()],
+            FolderError::RemovedMeanwhile { folder: PathBuf::from("/w/fix-1") },
+            Report {
+                verb: "sweep".to_string(),
+                exit: ExitCode::Refused,
+                outcome: "refused".to_string(),
+                lines: vec![
+                    FIRST.to_string(),
+                    "deleted refs/t3/old".to_string(),
+                    "/w/fix-1: the folder was removed before this run's checkout; nothing changed".to_string(),
+                ],
+                owner: None,
+                next: "nothing to do: the folder is gone; ccwuji disk lists the folders that stand".to_string(),
+                fields: vec![("deleted".to_string(), OutValue::Texts(vec!["refs/t3/old".to_string()]))],
+            },
+        ),
     ];
-    for (name, error, expected) in rows {
-        assert_eq!(sweep_build_failure_report(&deleted(), &error), expected, "{name}");
+    for (name, refs, error, expected) in rows {
+        assert_eq!(sweep_build_failure_report(&refs, &error), expected, "{name}");
     }
 }

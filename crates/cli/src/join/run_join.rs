@@ -31,7 +31,7 @@ pub fn run_join(context: &ShellContext) -> Report {
     };
     let rule = save_rule_for(&run.folder.record, run.config.save_refuse.as_deref(), &[]);
     let joined = || act(&run, &rule, &with);
-    match locked_act_waiting(&run.git, &run.folder.common, &run.lock, &run.key, context.join_wait(), &KillPidProbe, VERB, joined) {
+    match locked_act_waiting(&run.git, &run.folder.common, &run.lock, &run.key, context.join_wait(), &KillPidProbe, VERB, None, joined) {
         Ok(report) | Err(report) => report,
     }
 }

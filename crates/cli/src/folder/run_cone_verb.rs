@@ -33,7 +33,7 @@ pub(crate) fn run_cone_verb(
     let git = Git::new(&folder.toplevel);
     let key = op_key(context.args.key.as_deref(), &format!("folder-{sub}"), &folder.toplevel, &[]);
     let lock = LockName::Join(folder.record.zone.clone());
-    locked_act_waiting(&git, &folder.common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, || {
+    locked_act_waiting(&git, &folder.common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, None, || {
         Ok(widen_narrow_report(sub, &folder.toplevel, &act(&git, &folder)?))
     })
     .unwrap_or_else(|report| report)

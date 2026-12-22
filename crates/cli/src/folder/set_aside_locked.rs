@@ -21,7 +21,7 @@ pub fn set_aside_locked(
 ) -> Report {
     let mut set_aside = Vec::new();
     let mut acted = None;
-    let done = locked_act_waiting(git, common, lock, key, wait, &KillPidProbe, verb, || {
+    let done = locked_act_waiting(git, common, lock, key, wait, &KillPidProbe, verb, None, || {
         let (report, folders) = act()?;
         set_aside = folders;
         acted = Some(report.clone());

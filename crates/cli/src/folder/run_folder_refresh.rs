@@ -52,7 +52,7 @@ pub fn run_folder_refresh(
         Err(unknown) => return unknown_zone_report(&unknown, config),
     };
     let key = op_key(context.args.key.as_deref(), "folder-refresh", &folder, &[]);
-    locked_act_waiting(&git, &common, &LockName::Join(zone.to_string()), &key, context.join_wait(), &KillPidProbe, VERB, || {
+    locked_act_waiting(&git, &common, &LockName::Join(zone.to_string()), &key, context.join_wait(), &KillPidProbe, VERB, None, || {
         let unchanged = format!("the zone folder {} is unchanged", folder.display());
         let unread = |what: String| failure_report(VERB, &format!("{what}; {unchanged}"));
         let records = read_op_log(&common).map_err(|_| unread("the op log could not be read".to_string()))?.records;

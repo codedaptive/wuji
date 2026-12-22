@@ -7,19 +7,6 @@ use folders::FolderError;
 use super::step_refused_next;
 use crate::report::{next_word, ExitCode, OWN_NOT_A_FOLDER_NEXT};
 
-/// None for Lock, Git, Oplog and DiskProbe: those are reported as every cli verb reports them (lock_report,
-/// failure_report). Io is Failure (exit 5), its next a repeat of the same command. StepRefused is Failure (exit 5)
-/// too, its next step_refused_next's: its step is git refusing the teardown, the same event as that step's own Git
-/// error. Every other variant is Refused (exit 3) with one next step for the harness: a command the harness runs with
-/// its placeholders filled in (each verb it names that needs `--actor` carries `--actor <name>`), or the step in words
-/// when none does.
-/// No next is aimed at an agent; placeholders such as `<k>` and `<name>` are printed as written. FolderUnreachable's
-/// path goes into its git worktree unlock as a fill-in word (report::next_word), so the printed next shows it as one
-/// shell word and --json shows it raw.
-/// `own_folder` (the verb's own request or attempt folder, as folder_error_owner takes it) changes NotAFolder alone:
-/// its own folder is no longer one Wuji can use, so the next is a new request folder from the zone coordinator, never
-/// a folder remove (remove itself meets this refusal); a path in the way of a folder being made keeps the
-/// choose-another-path next. Every other variant ignores it.
 pub fn folder_refusal(error: &FolderError, own_folder: bool) -> Option<(ExitCode, String)> {
     let next = match error {
         FolderError::Lock(_) | FolderError::Git(_) | FolderError::Oplog(_) | FolderError::DiskProbe { .. } => {
@@ -93,6 +80,9 @@ pub fn folder_refusal(error: &FolderError, own_folder: bool) -> Option<(ExitCode
             "leave the zone folder in place; ccwuji folder remove <path> --actor <name> takes request folders only"
         }
         FolderError::RefMoved { .. } | FolderError::AttemptRefsLeft { .. } => "repeat the same command",
+        FolderError::RemovedMeanwhile { .. } => {
+            "nothing to do: the folder is gone; ccwuji disk lists the folders that stand"
+        }
         FolderError::RemovedRefsLeft { .. } => {
             "nothing to do now: the branch and its snapshot ref are left with their work"
         }

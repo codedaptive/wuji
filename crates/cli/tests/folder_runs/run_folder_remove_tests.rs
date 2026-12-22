@@ -142,6 +142,43 @@ fn listed_path(git: &Git, branch: &str) -> PathBuf {
 }
 
 #[test]
+fn remove_is_busy_while_the_folders_lock_is_held_and_removes_once_released() {
+    let fx = Fixture::new();
+    let holder = oplog::LockRecord {
+        start: None,
+        pid: std::process::id(),
+        host: oplog::host_name().unwrap(),
+        key: "folder-remove-held".into(),
+        since: 1700000000,
+    };
+    let lock = oplog::acquire_lock(&fx.common, &oplog::LockName::Folders, &holder, &KillPidProbe).unwrap();
+    let remove = || command(&fx.repo.path, &fx.tmp.0, &fx.repo.path)
+        .args(["folder", "remove", fx.request.to_str().unwrap(), "--json", "--actor", ACTOR])
+        .env("WUJI_FOLDERS_WAIT_SECS", "0").output().unwrap();
+
+    let refused = remove();
+    let out = text(&refused);
+    assert_eq!(refused.status.code(), Some(4), "{out}");
+    let report = crate::json::check(refused, "folder", 4, "busy");
+    assert_eq!(report.text("owner"), format!("pid {} on {}", holder.pid, holder.host));
+    assert_eq!(report.number("holder_pid"), u64::from(holder.pid));
+    assert_eq!(report.text("holder_key"), holder.key);
+    assert!(fx.request.is_dir(), "{out}");
+    fx.assert_request_untouched(&out);
+
+    oplog::release_lock(&lock).unwrap();
+    let removed = remove();
+    let out = text(&removed);
+    assert_eq!(removed.status.code(), Some(0), "{out}");
+    assert_eq!(member(&removed, "outcome"), "removed", "{out}");
+    assert_eq!(member(&removed, "presence"), "present", "{out}");
+    assert!(!fx.request.exists(), "{out}");
+    assert_eq!(fx.git.worktree_list().unwrap().len(), 1, "{out}");
+    assert_eq!(fx.git.read_ref(REQUEST).unwrap(), None, "{out}");
+    assert_eq!(fx.git.read_ref(&snap()).unwrap(), None, "{out}");
+}
+
+#[test]
 fn a_joined_saved_request_folder_is_removed_with_its_branch_and_snapshot_ref() {
     let fx = Fixture::new();
     let before = ops(&fx.common).len();
