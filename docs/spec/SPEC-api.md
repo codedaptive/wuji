@@ -1,11 +1,13 @@
-# SPEC api: wuji-types, wuji-api and git-memory (ADR 0107, wave 1)
+# SPEC api: wuji-types, wuji-api and their implementations (ADR 0107 wave 1, ADR 0120 wave 2)
 
-These three crates are the bottom of the layers in SPEC-layers.
+These crates are the bottom of the layers in SPEC-layers.
 - `wuji-types` holds the data every crate passes around.
-- `wuji-api` holds the traits the logic crates reach git through.
+- `wuji-api` holds the traits the logic crates reach git (wave 1) and the op log's store (wave 2) through.
 - `git-memory` is the git traits' stand-in.
+- `oplog-files` is the op log store's real implementation, and `oplog-memory` its stand-in (wave 2).
 
-They belong to the gitio zone. Depending on wuji-types, wuji-api and their traits never pulls in git.
+wuji-types, wuji-api and git-memory belong to the gitio zone; oplog-files and oplog-memory to the oplog zone.
+Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a process or the clock.
 
 ## wuji-types (data)
 
@@ -27,6 +29,11 @@ They belong to the gitio zone. Depending on wuji-types, wuji-api and their trait
     (each line keeps its `\n`; a last line without one is a line), `LineHunk {old_start, old_count, new_start,
     new_count}` (0-based line numbers) and `line_diff(old, new) -> Vec<LineHunk>`, a Myers shortest edit over
     split_lines' lines, its hunks in order, none for equal inputs.
+- **What moves in from oplog (wave 2).** The data the op log's store traits answer with: `OplogError`,
+  `LockError`, `LockRecord`, `RefMove`, `PidState`, and `RenameError`, which the rename's folder step (oplog-files)
+  and refs step (oplog) both answer, each as SPEC-oplog defines it, with its Display and pure
+  methods (LockError's removed_guards and with_removed_guards among them). oplog re-exports them, as gitio does its
+  own, until the last wave.
 - **What stays in gitio.**
   - `realpath_forgiving`, which reads the file system.
   - `SystemVersion`, which only gitio's own `version` reads.
@@ -63,9 +70,66 @@ They belong to the gitio zone. Depending on wuji-types, wuji-api and their trait
   - `system_version` has no caller outside gitio. It is in no trait and stays private to gitio, which `version`
     asks.
 - **Later waves.** join's `ReplayGit` and `ReplayGitFake` are replaced by these traits and git-memory in wave 3,
-  and deleted there. The traits for the op log (wave 2), and for what folders, snapshot and join give the crates
-  above them (wave 3), join wuji-api in their waves.
+  and deleted there. The op log's store traits join wuji-api in wave 2 (below). The traits for what oplog, folders,
+  snapshot and join give the crates above them join it in wave 3, with their first users.
 - **Dependencies:** wuji-types and std.
+
+## wuji-api (interface): the op log's store (wave 2)
+
+oplog's logic reaches the disk, the processes, the clock and the random source only through these traits. Each is
+object safe.
+
+| Trait | Methods |
+|---|---|
+| OpLogFile | `path() -> &Path` (for messages); `read() -> Result<Option<Vec<u8>>, OplogError>`, the whole log, None when there is no log; `read_back(visit: &mut dyn FnMut(&[u8]) -> bool) -> Result<(), OplogError>`, each line without its `\n`, newest first, until visit answers false (a last line with no `\n` is visited as it is; no log visits none); `append(record: &[u8]) -> Result<(), OplogError>`, one record line in one write, its `\n` added, starting on a line of its own after a torn tail, making the folder and the file when absent |
+| LockFiles | `path(name) -> PathBuf` (for messages); `publish(name, text) -> Result<bool, LockError>`, an exclusive create whole or not at all, false when the name is there, making the locks folder when absent; `read(name) -> Result<Option<String>, LockError>`; `remove(name) -> Result<bool, LockError>`, false when absent; `list() -> Result<Vec<String>, LockError>`, every name there, sorted |
+| PidProbe | moved from oplog as SPEC-oplog WO-oplog-3 gives it: `pid_alive(pid) -> bool`, `pid_state(pid) -> PidState` with its default |
+| ThisProcess | `pid() -> u32`; `host_name() -> Result<String, LockError>`, judged as SPEC-oplog WO-oplog-3 says (HostUnknown otherwise) |
+| Clock | `unix_nanos() -> u128`, time since the Unix epoch (0 before it); `monotonic() -> Duration`, since a fixed start of the clock's own; `sleep(Duration)` |
+| Entropy | `fill(bytes: &mut [u8]) -> Result<(), std::io::Error>`, random bytes, or the source's failure |
+
+- **A name in LockFiles** is a file name in the store's locks folder, made by oplog: a lock, a takeover guard, a
+  reap guard or a wait ticket (SPEC-oplog WO-oplog-3, WO-oplog-5). The trait judges no name. A temp file used to
+  publish is the implementation's own and never listed.
+- **OplogStore.** `wuji_api::OplogStore<'a> {log, locks, pids, process, clock, entropy}`, each field a public `&'a
+  dyn` of its trait, Copy. It is everything oplog's logic asks of the store, passed as one value. A caller that
+  must give its own probe builds one with `OplogStore { pids, ..store }`.
+- **What is not here.** The callers' trait over oplog's own functions (apply, recover, the locks, as SPEC-layers'
+  "Calls between logic crates" asks) joins wuji-api in wave 3 with its first users, as GitFolder's stand-in does.
+
+## oplog-files (implementation): the op log's store on disk (wave 2)
+
+- **What it holds.** Everything of oplog that touches the disk, a process, the clock or the random source, moved
+  out of oplog with its behaviour unchanged (SPEC-oplog):
+  - `LogFile`: OpLogFile over `oplog_path(common)`, `<git-common-dir>/wuji/oplog.jsonl`: O_APPEND, one write per record, the file then
+    its folder synced (the file only on Windows); read_back reads from the end, as open_intent does (ADR 0068).
+  - `LockFolder`: LockFiles over `<git-common-dir>/wuji/locks/`: publish is the create_new temp file and link(2);
+    every spelling of the store names the same lock (ADR 0046).
+  - `KillPidProbe`, with the system reads behind it (proc_pidinfo, sysctl, /proc, kill, tasklist, the System32
+    program path) and their pure parsers.
+  - `SystemProcess`: ThisProcess, the host name read as SPEC-oplog WO-oplog-3 says.
+  - `SystemClock`: Clock over the system's clock and std's monotonic time; `unix_now() -> u64`, the whole seconds
+    of unix_nanos.
+  - `SystemEntropy`: Entropy through `getrandom`.
+  - The rename's folder step, `move_store_folder` with move_old_files and their pure decisions (SPEC-oplog "The
+    rename's move"): it renames folders and files and nothing else. With it, `old_folder_left(common) ->
+    Option<PathBuf>`, the old store folder when it is there and the new one is not, which the refs step refuses on.
+- **Files.** `oplog_files::Files::at(common: &Path) -> Files` owns one of each, and `store(&self) -> OplogStore<'_>`
+  lends them to oplog's logic.
+- **Dependencies:** wuji-api, wuji-types, getrandom, and libc on Unix.
+
+## oplog-memory (implementation): the op log store's stand-in (wave 2)
+
+- **What it is.** `oplog_memory::Memory::new(common: &Path)` implements all six store traits in memory, and
+  `store(&self) -> OplogStore<'_>`. `common` is used only for the paths its messages name.
+- **State.** The log's bytes; the lock files by name, publish exclusive under one Mutex; a state per pid; its own pid
+  (alive) and host name; a clock whose sleep advances both of its times by the time asked, never waiting; and
+  entropy that gives different bytes on each fill.
+- **What a test can set.** The log's bytes (a torn tail or an unreadable line included) and a lock file's text; a
+  pid's PidState; its own pid; its host name, or HostUnknown; the clock's times; the entropy's next bytes, or a
+  failure; one failure of a named method with a given error. A test can read back the log's bytes and the lock
+  files' names and text. None of these is part of a contract suite.
+- **Dependencies:** wuji-api and wuji-types.
 
 ## gitio (implementation) in wave 1
 
@@ -93,6 +157,9 @@ They belong to the gitio zone. Depending on wuji-types, wuji-api and their trait
 
   Git merges some such paths line by line. The contract suite holds no case where the two would answer
   differently. A logic test that needs a line-by-line merge is not a logic test.
+
+  Merge rules (the configured TOML unions, SPEC-gitio) belong to `gitio::Git`, not to the GitHistory trait. The
+  stand-in answers as a Git with empty rules does: a conflicted path stays conflicted.
 - **Remotes.** A remote is another git-memory, registered by name, so fetch_ref, ls_remote and push_labelled move
   refs and objects between two stand-ins. The lease is judged as git's is.
 - **What a test can set.**
@@ -113,6 +180,28 @@ They belong to the gitio zone. Depending on wuji-types, wuji-api and their trait
   - git-memory's run in memory, so they are a zut.
 - **The folder suite.** It runs against gitio from wave 1, and against git-memory from wave 3. Its factory also
   takes a way to write the folder's files, since its cases set up files the folder holds.
+- **The store suites (wave 2):** `contract::op_log_file`, `lock_files`, `pid_probe`, `this_process`, `clock` and
+  `entropy`. Their factory, `impl Fn() -> O` where `O: StoreOwner`, gives a fresh, empty owner; `pub trait
+  StoreOwner { fn store(&self) -> OplogStore<'_>; }` sits in `wuji_api::contract` beside the cases, so a case may
+  ask two traits of one store. oplog-memory's Memory and oplog-files' Files implement it; oplog-files' contract
+  test uses an owner that holds its throwaway folder and a Files. The cases:
+  - op_log_file: no log reads None and read_back visits none; appends read back in order, and newest first through
+    read_back, which stops when visit answers false; an append after a torn tail starts on a line of its own, the
+    torn line kept as it was. Since append writes only whole lines, op_log_file's factory also takes a way to write
+    the log's raw bytes, `write_log: Fn(&O, &[u8])`, as the folder suite takes a file writer:
+    `contract_cases!(op_log_file, factory, write_log)`.
+  - lock_files: publish makes a name readable with its text; a second publish of it answers false and leaves the
+    text; remove answers true then false; read of an absent name is None; list is sorted and holds exactly the names
+    published and not removed.
+  - pid_probe: the store's own pid is alive, and pid_alive agrees with pid_state (Alive or not) for it.
+  - this_process: pid answers the same on every call; host_name is one word with no whitespace or control character.
+  - clock: unix_nanos never goes back; monotonic advances by at least what sleep was asked.
+  - entropy: two fills of 16 bytes differ.
+- **Who runs the store suites.** oplog-files' `tests/contract.rs`, in a throwaway folder per case, so a zit of the
+  oplog zone; oplog-memory's `tests/contract.rs`, in memory, so a zut.
+- **Real only, never a case.** Racing publishers in two processes; the spellings of one lock (ADR 0046); a log path
+  that is no regular file (Io); the syncs; zombie, reaped and other-host probes; the host name equal to what
+  `hostname` prints; the rename's folder layouts. Each is oplog-files' own test.
 
 ## Tests
 
@@ -125,8 +214,20 @@ They belong to the gitio zone. Depending on wuji-types, wuji-api and their trait
   - the version floor;
   - a git that is missing or fails.
 - **git-memory:** the contract cases, plus what a test can set on it (above).
+- **oplog-files:** the store cases, plus its real-only tests (above) and the probes' parsers as zut.
+- **oplog-memory:** the store cases, plus what a test can set on it.
 - **Wave 1 is done when:**
   - the five suites pass on gitio and git-memory, and the folder suite passes on gitio;
   - every listed crate has its CONDITIONS.md (SPEC-layers): gitio, wuji-types, wuji-api, git-memory and testkit;
-  - the dependency check passes with its first allowlist;
+  - the dependency check passes with its first allowlist (written in wave 2's set instead, SPEC-layers);
   - `ccjin prove --level zut` and `ccjin prove --level zit` are clean on those crates.
+- **Wave 2 is done when:**
+  - the six store suites pass on oplog-files and oplog-memory;
+  - oplog's own tests reach the store only through oplog-memory and git only through git-memory (SPEC-oplog "Wave
+    2");
+  - oplog, oplog-files and oplog-memory have their CONDITIONS.md, and wuji-api's and wuji-types' gain the wave's
+    items;
+  - none of those crates' tests is deeper than 3 links, and the dependency check passes with oplog's lines as
+    SPEC-layers gives them;
+  - the zone's tests are clean on those crates: `ccjin prove --level zut` and `--level zit`, or, while Jin is off
+    for Wuji, `make zone-test-one` green on each.

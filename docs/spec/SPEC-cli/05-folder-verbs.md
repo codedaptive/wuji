@@ -3,7 +3,8 @@
 Locks (01 "Every verb that moves a ref", SPEC-folders "Two locks", ADR 0109, ADR 0111): every row below that
 makes, checks out, moves, restarts or sets aside a folder (folder zone, folder request, need, folder remove and
 `--drop`, folder keep, folder drop, folder restart, sweep) takes that folder's `folder-<id>` as well as the
-`folders` or `join-<zone>` its row names; a folder move takes `folder-<id>` and its op's `oplog`, never `folders`.
+`folders` or `join-<zone>` its row names; a folder move takes `folder-<id>` and its op's `oplog`, never `folders`,
+and so does a restart's op, after its record step under `folders`.
 keep and drop re-make orphaned attempts (remake_orphans), and `remove --drop` takes its snapshot, before the lock
 for the set-aside. When that lock, or any folder's `folder-<id>` that folders takes before its step (SPEC-folders
 "Two locks"), is then held (exit 4), or a folder id comes back as a BadName (exit 5, 01 "A bad lock name"), the answer lists what was already done (the re-made attempts, the snapshot), and its last words are
@@ -76,7 +77,8 @@ exit, owner and next stay the lock's or the BadName's, the BadName's next being 
   changes and conflicts) or untracked files in the zone folder refuse the restart. The start must resolve to the
   tip of the configured local `refs/heads/<origin_branch>` or an ancestor of that tip. A failed check exits 3
   with the branch, kept refs, folder record, index and files unchanged.
-  Under the folders lock, one `folder-restart` operation creates `refs/wuji/dropped/zone/<zone>/<op id>` at the
+  Under the zone folder's `folder-<id>` (its record step under `folders`, released first; SPEC-folders "Two
+  locks"), one `folder-restart` operation creates `refs/wuji/dropped/zone/<zone>/<op id>` at the
   former tip and moves the zone branch from that tip to the start in one ref transaction. Its folder step moves
   the files and index, applies the current zone paths and root files as in plain refresh, clears any partner
   merge and records the new base. A request cut from the zone now starts there. The normal zone ref history is

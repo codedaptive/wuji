@@ -1,7 +1,46 @@
 # SPEC oplog
 
 The operation log, undo and restore, locks, change IDs and repeat-safe operation keys: nothing lost, nothing twice.
-Depends on gitio only.
+This spec says what each does. Where each part lives, from wave 2 on, is in "Wave 2" below and in SPEC-api.
+
+## Wave 2: the logic over the store's traits (ADR 0120)
+- **What oplog is.** The logic: apply and its protected and with-step forms, recover, close_intent, history,
+  undo and restore, the locks' queue, takeovers and staleness, change IDs and trailers, and the rename's refs step,
+  with every pure decision and the record and lock-file text. It depends on wuji-types and wuji-api, and on
+  oplog-files for the path forms alone (below). Everything that touches the disk, a process, the clock or the
+  random source is oplog-files' (SPEC-api).
+- **Git through the traits.** Each function that takes `git` takes `&G`, `G: ?Sized` bound by the traits it calls:
+  GitRefs (read_ref, list_refs, check_ref_format, update_refs_labelled), GitHistory (merge_base, for a protected
+  ref's fast-forward) and GitObjects (trailers, with_trailers). A caller that passes a `gitio::Git` changes nothing.
+- **The store forms.** Each public function that takes `common: &Path` has a twin named `<name>_in` that takes
+  `store: OplogStore` in its place, its other arguments and its answers the same. A function that also takes a
+  `pids: &dyn PidProbe` takes it from the store in its twin. So do those that read the system with no `common`:
+  `new_op_id_in(store)` (clock and pid), `new_change_id_in(store)` (entropy), `release_lock_in(store, lock)`.
+  - with_lock_notifying's twin is `with_lock_notifying_in(store, name, key, wait, notify, work)`; LockRequest
+    stays the path form's argument.
+  - The log's own lock is taken with the store's probe, never one of its own.
+  - A wait sleeps and measures through the store's clock, so a test on the stand-in waits no real time.
+  - The refs step's twin, `move_old_refs_in(git, store, actor, old_folder_left: Option<PathBuf>)`, is refused as
+    FolderNotMoved when given a folder; oplog-files' old_folder_left gives it.
+- **The path forms.** Each function that takes `common` keeps its name, arguments and answers, and is one line: its
+  twin over `oplog_files::Files::at(common).store()`, with the caller's probe in the store when it takes one. They
+  serve the crates whose waves have not come; oplog's own code calls only the twins. Each goes when its last caller
+  outside oplog has moved (SPEC-layers), wave 5 at the latest.
+  - `new_op_id()`, `new_change_id()` and `release_lock(lock)` keep their no-argument or lock-only forms the same
+    way: each is one line over oplog-files' real store, release_lock's the store of the lock's own folder.
+  - `lock_path(common, name)` is a path form over `lock_path_in(store, name)`, which is the store's
+    `locks.path` of the lock's file name (BadName as before).
+- **Re-exports until their callers move.** oplog re-exports, under the names its callers use today, oplog-files'
+  `KillPidProbe`, `host_name`, `unix_now`, `oplog_path`, `move_store_folder` and `FolderMoved`, wuji-api's
+  `PidProbe`, and the data moved to wuji-types (SPEC-api). `oplog_path(common)` is the log's place on disk, so it
+  lives with LogFile in oplog-files. oplog takes `OperationLabel` from wuji-types, where it has been since wave 1;
+  `op_label` stays in oplog. So `oplog::PidState`, `oplog::PidProbe` and `oplog::KillPidProbe` below
+  still name them. Each goes with the path forms.
+- **Tests.** oplog's own tests, zut and zit, reach the store only through oplog-memory and git only through
+  git-memory. A test this spec names that needs real files, processes, the clock or the random source (the
+  spellings of one lock, the probes and zombies, the host name, durability, the rename's folder layouts) is
+  oplog-files' own test, in the oplog zone. Every other one (recover's decisions, undo and restore, the evidence
+  refusals, the queue's order, takeovers, guards) runs on the stand-ins. The RITs stay Nagatha's.
 
 ## WO-oplog-1: the log and the atomic ref move
 - Store: `<git-common-dir>/wuji/oplog.jsonl`, one JSON line per record, appended with O_APPEND and fsync.
@@ -154,8 +193,9 @@ Depends on gitio only.
   `join-<zone>`, `folders` or a `folder-<id>` alike (ZUT: a held folder lock is retried under the bound and refused
   at it). `with_lock_notifying(request: LockRequest, notify, work) -> Result<T, HeldLockError<E>>` is
   with_lock_waiting that also calls `notify(&LockRecord)` once when it starts to wait for a known holder. Its
-  arguments come as one value (ADR 0119): `oplog::LockRequest<'a> {git: &'a Git, common: &'a Path, name: &'a
-  LockName, key: &'a str, wait: Duration, pids: &'a dyn PidProbe}`, Copy, its fields public; with_lock_waiting keeps
+  arguments come as one value (ADR 0119): `oplog::LockRequest<'a> {common: &'a Path, name: &'a LockName, key:
+  &'a str, wait: Duration, pids: &'a dyn PidProbe}`, Copy, its fields public, with no `git`, since the take reads
+  none; with_lock_waiting keeps
   its separate arguments and builds one. The CLI reads `join_wait_seconds` from the repository config and `WUJI_FOLDERS_WAIT_SECS` from
   the environment (whole seconds, default 120 if absent or invalid). Zero gives one attempt.
   A verb waiting on `folders` while holding `join-<zone>` keeps its join lock until its work finishes.

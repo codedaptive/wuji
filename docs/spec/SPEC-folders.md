@@ -62,8 +62,8 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   Once no caller uses a plain form, it goes as dead code. Tests that meet a held lock pass a wait of 0.
 - **Two locks: the store's and the folder's** (ADR 0109).
   - **`folders`**, one per store, covers only what every folder of the store shares:
-    - the branch op of every verb but a folder move (a move's branch op runs under the folder's lock and
-      `oplog`, below);
+    - the branch op of every verb but a folder move and a zone restart (their branch ops run under the folder's
+      lock and `oplog`, below);
     - the worktree entry: `worktree add --no-checkout`, git's lock on the entry, and attaching its HEAD to the
       branch (attach_head);
     - the folder's record;
@@ -72,7 +72,7 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
     It is released before any checkout. So no run waits behind another folder's fill.
   - **`folder-<id>`**, one per folder, covers the folder's checkout: make's fill (sparse_set and checkout, or
     sparse_off), a refill (make's repeat, remake_orphans), need's sparse_add, set_zone_paths's cone set, widen,
-    narrow, and a folder move (move_folder_with_receipts).
+    narrow, a folder move (move_folder_with_receipts), and a zone restart's checkout (restart_zone_waiting).
     - `<id>` is the name of the folder's admin folder under `<git-common-dir>/worktrees/`, when that name meets
       SPEC-oplog's folder-id rule ("What a name may hold"), which folders asks of `oplog::folder_id_is_valid`.
       - git names the admin folder after the folder's last path part and adds a number when that name is taken. So
@@ -108,6 +108,11 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
       as every op does (ADR 0111). When the run already
       holds that folder's lock (a set-aside run that also moves the folder), the move runs under it and does not
       take it again.
+    - A zone restart (restart_zone_waiting, SPEC-cli 05) runs inside `join-<zone>`. Its record step runs under
+      `folders`, which it releases before the checkout. It then takes the zone folder's lock, and its
+      `folder-restart` op takes `oplog` last, as a folder move's does; the op's step (the files, the index and the
+      cone) runs under both. The folder's lock is never taken inside the op's step, since `oplog`'s holder waits
+      for no other lock.
     - set_zone_paths reads the folder's unsaved state under `folders`, before it writes the record, so a refusal
       writes nothing. The read writes nothing itself.
     - **A run that holds more than one folder's lock at once** (keep, drop's attempts, sweep, uninit) holds
@@ -441,7 +446,9 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   reads, or a branch with no key, whose lineage falls back to `ccvcslib.trunk` (Orc #16262). uninit, which deletes
   Wuji's branches, removes their keys too (SPEC-cli 09).
 - `make_attempts(request, n)`: n folders on those branches from the request's tip, under the folders lock, as
-  make_request_folder.
+  make_request_folder. When a later attempt's store step refuses after earlier attempts were made, that refusal is
+  the answer, and it carries every checkout failure (a sparse_set's, a refill's) of the attempts already made, in k
+  order, each with its attempt. None is dropped, and each is reported with the refusal (Coord-folders #17977).
 - `keep_set_aside(k)`: the caller holds the lock, has run recover, and passes `saved` for every attempt to be
   dropped (snapshot folder_saved_state's sense). Any dropped attempt unsaved: refused before anything is touched,
   naming it. Otherwise: the dropped worktrees and try-k's are set aside (WO-folders-8; no force), then one op moves

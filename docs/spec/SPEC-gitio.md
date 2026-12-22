@@ -486,9 +486,17 @@ Their git commands and runner rules now say how ccvcslib answers, and gitio no l
 | trailers | `interpret-trailers --no-divider --parse` / `--trailer k=v` | Vec<(key, value)> / message |
 | changed_files | `diff --name-only -z --no-renames <a> <b> --` | Vec<path> |
 | merge_attr(source, paths) (ADR 0080) | `check-attr --source=<commit> -z merge -- <paths>` | Vec<(path, Option<value>)>: None for unspecified or unset |
+- **Merge rules** (as built, WO-gitio-wz2). The rules a Git merges with are its own: `gitio::MergeRules
+  {union_tables: BTreeMap<String, String>}`, a path mapped to the name of the TOML array of tables to unite there
+  (SPEC-cli 01's `merge.union_tables`). `Git::new` starts with empty rules; `Git::with_merge_rules(rules)` replaces
+  them, and cli passes the config's. `MergeRules::diagnostics()` answers one `<path>: <why>` line for each union
+  refused, gathered across the Git's clones. Two rules are equal when their union_tables are; the diagnostics are
+  not compared. With empty rules merge_tree answers as git does.
 - **Configured TOML unions**. `Git::merge_tree` applies `merge.union_tables` (SPEC-cli 01) to conflicted
-  regular files only. Read both sides and the explicit merge base, or the computed common ancestor when
-  no base was supplied. An absent base file has zero tables. Keep the common header and emit each string
+  regular files only: a listed path is united only when it is a file, or an executable file, of the same kind on
+  ours, theirs and the merged tree, and absent or a file on the base. Read both sides and the explicit merge base,
+  or the computed common ancestor when no base was supplied; with neither, the path stays conflicted. A refused
+  union keeps the path conflicted and adds its diagnostic. With no conflicted path left the answer is Clean. An absent base file has zero tables. Keep the common header and emit each string
   `id` once, first in base order for ids still present, then ours-only or shared additions in our order,
   then remaining additions in their order. Retain a table present on either side. For two versions of one
   id, take identical text once or take the side that changed from the base. Ignore surrounding whitespace

@@ -42,11 +42,14 @@ Every workspace crate has exactly one kind.
   | wuji-api | interface |
   | gitio | implementation |
   | git-memory | implementation |
+  | oplog-files | implementation |
+  | oplog-memory | implementation |
   | testkit | implementation |
   | oplog, folders, snapshot, join, land | logic |
   | cli | program |
 
-  - Wave 2 splits oplog's files and locks into `oplog-files`, an implementation.
+  - Wave 2 splits oplog's files, locks, processes, clock and random source into `oplog-files`, with `oplog-memory`
+    its stand-in (SPEC-api).
   - Wave 5 moves cli's verb logic into `verbs`, which is logic.
   - Each new crate is named here in its wave.
 - **Calls between logic crates go through a trait.** land calls join and snapshot, and folders, snapshot and join
@@ -68,7 +71,11 @@ A test of the program, in `crates/cli/tests/layers/`, keeps the table true.
   - a dependency `<from> -> <to>` the table forbids that `allowlist.txt` does not hold;
   - an `allowlist.txt` line that is no longer a dependency, or is now allowed. So the list can only shrink.
 - **The allowlist** is `allowlist.txt` beside the test, one `<from> -> <to>` per line, sorted, with no other text.
-  - Wave 1 writes it with every breach standing then. Each wave removes its crates' lines.
+  - The check and its first allowlist are written in wave 2's set (WO-cli-layers; wave 1's was never built), with
+    every breach standing when that set lands. Each later wave removes its crates' lines.
+  - So the first allowlist holds `oplog -> oplog-files` and no `oplog -> gitio` (ADR 0120). That line carries oplog's path
+    forms, which build the store from `<git-common-dir>` for the callers that have not moved yet (SPEC-oplog "Wave
+    2"). It goes with the path forms, when the last of those callers moves (wave 5 at the latest).
   - It is empty when wave 5 ends.
 - **Level.** The test runs cargo, so it is a zit of the cli zone.
 
