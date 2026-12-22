@@ -10,6 +10,7 @@ mod decode_formatter;
 mod decode_zones;
 mod encode_config;
 mod formatter_config;
+mod origin_tip;
 mod protected_refs;
 mod read_config;
 mod snapshot_settings;
@@ -39,6 +40,8 @@ mod decode_zones_tests;
 #[cfg(test)]
 mod encode_config_tests;
 #[cfg(test)]
+mod origin_tip_tests;
+#[cfg(test)]
 mod protected_refs_tests;
 #[cfg(test)]
 mod snapshot_settings_for_tests;
@@ -59,6 +62,7 @@ pub(crate) use config_path::config_path;
 pub(crate) use decode_config::decode_config;
 pub(crate) use encode_config::encode_config;
 pub(crate) use formatter_config::FormatterConfig;
+pub(crate) use origin_tip::origin_tip;
 pub(crate) use protected_refs::protected_refs;
 pub(crate) use read_config::read_config;
 pub(crate) use snapshot_settings::SnapshotSettings;

@@ -28,6 +28,7 @@ mod protected_refusal;
 mod publish_again;
 mod publish_error_report;
 mod publish_recorded_error_report;
+mod push_refusal_words;
 mod read_batch;
 mod read_resolutions;
 mod ref_missing_refusal;
@@ -73,6 +74,8 @@ mod publish_error_report_tests;
 #[cfg(test)]
 mod publish_recorded_error_report_tests;
 #[cfg(test)]
+mod push_refusal_words_tests;
+#[cfg(test)]
 mod ref_missing_refusal_tests;
 #[cfg(test)]
 mod remote_stand_refusal_tests;
@@ -107,6 +110,7 @@ pub(crate) use protected_refusal::protected_refusal;
 pub(crate) use publish_again::PUBLISH_AGAIN;
 pub(crate) use publish_error_report::publish_error_report;
 pub(crate) use publish_recorded_error_report::publish_recorded_error_report;
+pub(crate) use push_refusal_words::push_refusal_words;
 pub(crate) use read_batch::read_batch;
 pub(crate) use read_resolutions::read_resolutions;
 pub(crate) use ref_missing_refusal::ref_missing_refusal;

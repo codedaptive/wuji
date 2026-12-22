@@ -1,8 +1,4 @@
 // codechi:test rit
-//! shared_status_report: exit 0 "shared-hooks-folder" with install's lines 1, 2 and 4, then whether Wuji's hooks are
-//! in the shared folder, which also decides whether next goes on to delete them from it. Each next is compared as a
-//! POSIX shell prints it (fill_next_words with shell_word_for for POSIX).
-
 use std::path::{Path, PathBuf};
 
 use gitio::ConfigScope;
@@ -17,7 +13,6 @@ fn text(value: &str) -> OutValue {
     OutValue::Text(value.to_string())
 }
 
-/// install's next for FOLDER and the common dir /r/.git, with `hooks` joined as the platform joins it.
 fn install_next() -> &'static str {
     if cfg!(windows) {
         "git config core.hooksPath '/r/.git\\hooks', then ccwuji guard install --actor <name> --chain /home/u/hooks"
@@ -29,6 +24,7 @@ fn install_next() -> &'static str {
 fn state(reference_transaction: HookState, pre_push: HookState) -> GuardState {
     GuardState {
         refs: None,
+        protected: Vec::new(),
         hooks_dir: PathBuf::from(FOLDER),
         reference_transaction,
         pre_push,
@@ -82,6 +78,7 @@ fn shared_status_names_the_shared_folder_and_whether_wujis_hooks_are_there() {
                 ("origin_branch".to_string(), OutValue::Null),
                 ("integration_branch".to_string(), OutValue::Null),
                 ("remote".to_string(), OutValue::Null),
+                ("protected".to_string(), OutValue::Texts(vec![])),
             ],
         };
         assert_eq!(got, expected, "{reference_transaction:?} {pre_push:?}");
