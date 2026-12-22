@@ -24,7 +24,7 @@ fn zone_red() -> (Fixture, PathBuf) {
 
 fn paths(given: &[&str]) -> Vec<String> { given.iter().map(|path| (*path).into()).collect() }
 
-fn local(folder: &Path) -> Git { Git { repo: folder.to_owned() } }
+fn local(folder: &Path) -> Git { Git::new(folder.to_owned()) }
 
 /// The folder's cone as `git sparse-checkout list` prints it, and its status is clean.
 fn assert_cone(folder: &Path, list: &[u8]) {

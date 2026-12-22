@@ -278,7 +278,7 @@ fn zone_folder_drop_with_refused_file_leaves_everything_unchanged() {
     let m = Removal::new();
     let zone = m.f.repo.path.join("standing-zone");
     folders::make_zone_folder_waiting(&setup(&m.f.git, &zone), "red", &["kit/zone".into()], None, FOLDERS_WAIT).unwrap();
-    let local = gitio::Git { repo: zone.clone() };
+    let local = gitio::Git::new(zone.clone());
     let git_dir = m.f.git.git_dir(&zone).unwrap();
     let zone_m = Removal { f: m.f, folder: zone, local, git_dir };
     let before = observe(&zone_m);
