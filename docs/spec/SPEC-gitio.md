@@ -322,8 +322,8 @@ wuji-types, wuji-api and std (a crate for temp dirs is allowed in dev-dependenci
   excludes out while adding, so nothing under an excluded path is read or hashed, and every entry the base holds
   under one stays as the base has it. gitio's `snapshot_tree_excluding(base, excludes: &[Exclude])`, run with the
   `Git` of the folder's top, answers the tree's id with the folder's own index untouched. It replaced `snapshot_tree`.
-  In a partial (cone) folder (v0.6.0, ADR 0036): an entry of the base outside the cone that is absent from disk keeps
-  the base's value, never taken as deleted; a file on disk outside the cone is taken as any other file is; and the
+  In a partial (cone) folder (v0.6.0, ADR 0036): every entry of the base outside the cone keeps the base's value, on
+  disk or not, never taken as deleted or changed; a new file outside the cone is taken and reaches save's check; and the
   answer is never a failure for a path outside the cone. So a new file outside a request folder's cone reaches save's
   check, which refuses it as outside the request's paths (SPEC-cli 02, exit 3).
   It takes gitio's own `Exclude`, converted to q57's:

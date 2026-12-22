@@ -4,6 +4,18 @@ What each version of Code Chi Wuji does, for the people and agents who use it. V
 
 Versions up to 0.3.0 shipped before the project took the Code Chi Wuji name, with the program under an earlier name. The entries below are written with today's command, `ccwuji`; the verbs, flags, output and exit codes are as each version had them.
 
+## Unreleased
+
+### Protected branches
+
+- `ccwuji guard install --protect <branch>` guards branches beyond origin and integration. `ccwuji promote <branch> <commit>` moves a protected branch forward and pushes it.
+
+### Joining and landing
+
+- `ccwuji join` uses the origin tip to skip origin's commits when replaying a request.
+- `ccwuji back-out` returns integration to the local origin tip. `ccwuji publish-hotfix` reports a push refused by the guard.
+- A receipt that git would remove during a merge no longer blocks a folder move.
+
 ## 1.0.1
 
 **Fixes: `ccwuji commit-files` no longer reads the rest of the folder, and reading refs is never stopped as stuck on a busy machine.**

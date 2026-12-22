@@ -97,7 +97,9 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
       repeat finds.
     - A run that sets a folder aside or removes it (remove, `--drop`, keep, drop, sweep, uninit) takes that folder's
       lock while it holds `folders`, before it touches the folder. So no folder is set aside in the middle of its
-      checkout.
+      checkout. A run that sets several folders aside takes every one of their locks, in folder-id order, before
+      its op's step; a held one (or a BadName) refuses before any folder is set aside, so the run is all or
+      nothing (Coord-cli #16929).
       - cli takes `folders` for these verbs, inside `join-<zone>` where the verb holds it, with the folders wait,
         as sweep does.
       - folders' set-aside and teardown functions take the folder's lock under it, with the caller's wait.

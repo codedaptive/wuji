@@ -16,7 +16,7 @@ Read the top of [`../README.md`](../README.md): what Wuji is, the problem it sol
 [`../AI_START_HERE.md`](../AI_START_HERE.md), "If you are an agent in a request folder": the seven verbs, the rules, and a request from start to finish. In the folder itself, `ccwuji status` gives the next step.
 
 **You run a team of agents and want to set a repository up.**
-[`reference.md`](reference.md), "Setting up a repository": `ccwuji init` and each of its flags, the guard, and the folder verbs.
+[`reference.md`](reference.md), "Setting up a repository": `ccwuji init`, the guard, the folder verbs and `ccwuji uninit`. For the full sequence, run `ccwuji help operator`.
 
 **You use Wuji in more than one repository.**
 [`../README.md`](../README.md), "Using Wuji across many repositories": what each repository keeps of its own, what the machine shares, and the hooks folder to set before the guard.
@@ -31,7 +31,7 @@ Ask the program: `ccwuji help <verb>` or `ccwuji <verb> --help`. The usage lines
 [`../README.md`](../README.md), "Using Wuji on a repository you care about": everything Wuji writes and how to remove it. [`../llms.txt`](../llms.txt), "Where Wuji keeps things", lists the same in short.
 
 **You want to know what the guard protects, and what it does not.**
-[`reference.md`](reference.md), "The guard", then [`../SECURITY.md`](../SECURITY.md), which lists the limits plainly.
+[`reference.md`](reference.md), "The guard" for `guard install --protect`, `--protect-none` and `promote`, then [`../SECURITY.md`](../SECURITY.md), which lists the limits plainly.
 
 **You found a vulnerability.**
 [`../SECURITY.md`](../SECURITY.md), "Reporting a vulnerability". Do not open a public issue.
@@ -71,7 +71,7 @@ One Cargo workspace, one program. Each crate is a folder under `crates/` with it
 | Zone, request and attempt folders; sparse paths; `need`; the disk report; sweeps | [`folders`](../crates/folders) |
 | Saves, snapshots, the size cap, the formatter | [`snapshot`](../crates/snapshot) |
 | Join, rebase, conflicts, resolve, overlap | [`join`](../crates/join) |
-| Squash, would-merge, re-review, land, back-out, publish, after-publish, the guard, backup, bisect | [`land`](../crates/land) |
+| Squash, would-merge, re-review, land, back-out, publish, publish-hotfix, after-publish, promote, the guard, backup, bisect | [`land`](../crates/land) |
 | The verbs, their arguments, their reports and exit codes | [`cli`](../crates/cli) |
 | Throwaway repositories for tests | [`testkit`](../crates/testkit) |
 

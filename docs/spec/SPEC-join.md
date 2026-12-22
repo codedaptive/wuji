@@ -72,7 +72,7 @@ stops after a rebase.
     onto's entry, or is removed where onto has none, in one tree build; with no matched path it makes no git call.
     A replayed commit settles to the running tip before any remembered resolution is read, with remembering on or
     off. A rename/rename lists the source and both targets, and each one matched settles. The forms cli calls for
-    a request's own merges are join_settling, join_on_base_with_settling, resolve_on_base_settling,
+    a request's own merges are join_settling, join_on_base_with_origin_settling, resolve_on_base_settling,
     release_partners_settling and make_partner_merge_settling (SPEC-cli 03 and 05).
   - When git refuses the settled tree, or answers it unreadably (onto holds a folder at a matched path), nothing in
     that merge settles: its paths stay conflicted, and remembered resolutions apply to them as to any path. A
@@ -247,7 +247,7 @@ stops after a rebase.
   plain form is gone (as built), as the plain joins below are; this spec still calls the merge
   make_partner_merge where it says what the merge does.
 - join_on_base, the join of a request made on a base, answers `Plain(JoinAnswer) | ZoneJoined{..} | Rebased{..,
-  base} | PartnersConflicted{zone, files}`. Its public form is join_on_base_with_settling with no names (below).
+  base} | PartnersConflicted{zone, files}`. Its public form is join_on_base_with_origin_settling with no names (below).
   Each `_settling` form is the one form of its entry point (ADR 0066, "Twins, then one form"; as built): the
   plain join_on_base, join_on_base_with, release_partners and make_partner_merge are gone, and resolve_on_base is
   join's own, inside resolve_on_base_settling. This spec still calls each join by its plain name where it says what
@@ -284,8 +284,10 @@ stops after a rebase.
   partner. A missing partner zone ref is still JoinRunError::ZoneMissing. Each request partner read as its zone's tip
   is answered beside the answer, as `as_zone` [{zone, request, why}], so the cli can say so. The paused state and the
   op values (WO-join-7) keep each partner's `request`.
-- **`join_on_base_with_settling(git, folder, zone, request_ref, &RequestBase, names, actor, receipts) ->
-  Settled<BaseJoinWith>`** (ADR 0047, ADR 0066; as built), beside join_on_base. `names` are the partners this join merges with, each `{zone, request: Option}`, in order; the
+- **`join_on_base_with_origin_settling(git, folder, zone, request_ref, &RequestBase, origin, names, actor,
+  receipts) -> Settled<BaseJoinWith>`** (ADR 0047, ADR 0066; as built), beside join_on_base. `origin` is the replay
+  clip, the tip of the local `origin_branch` (SPEC-cli 03 item 2); it is the one form, with no wrapper that passes
+  no origin. `names` are the partners this join merges with, each `{zone, request: Option}`, in order; the
   harness passes them, so a member can read a partner's request that opened after its own cut. Empty `names` mean
   the record's own partners, in the record's order, each read as a named one is, so join_on_base_with with none is
   join_on_base. An empty list never asks for a join without them: each is kept or dropped by the rules below, as a
@@ -310,7 +312,7 @@ stops after a rebase.
   - join_on_base_with answers `BaseJoinWith {answer: BaseJoinAnswer, as_zone: Vec<AsZone {zone, request, why}>}`,
     inside the settling form's `Settled`.
     join_on_base and make_partner_merge keep their answers; make_partner_merge reads no side, so the cut takes
-    as_zone from partner_side. cli calls join_on_base_with_settling whenever the record has partners or `--with` is
+    as_zone from partner_side. cli calls join_on_base_with_origin_settling whenever the record has partners or `--with` is
     given, with the record's names when there is no `--with`.
 
 ## WO-join-7: ops record the request base

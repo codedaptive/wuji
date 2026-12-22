@@ -25,25 +25,23 @@ steps 3 to 5; `ccwuji --version` names the old build again.
 
 ## 2. Reset your own zone
 
-Only the zone's own branch moves; an open request or attempt folder of the zone is dropped or joined first.
+Check `ccwuji help folder` first. The current build does not list `folder restart`. Do not use
+`folder zone --start` as a reset. Stop here if you need to restart an existing zone.
 
-1. Note the zone's tip: `git rev-parse refs/heads/zone/<zone>`.
-2. Leave the zone folder clean: `ccwuji status` in it shows nothing changed or untracked.
-3. Restart it: `ccwuji folder restart <zone> --start <commit> --actor <name>` (the start is the origin branch's tip or
-   an ancestor of it). Note `kept_ref` and `op_id` from the answer.
-4. Check: `git rev-parse refs/heads/zone/<zone>` is the start; `kept_ref` holds the old tip.
-
-**Way back:** `ccwuji log --ref refs/heads/zone/<zone>` gives the last move before the restart; `ccwuji restore <that
-op id> refs/heads/zone/<zone>` puts the branch back, and `ccwuji folder refresh <zone folder>` brings the files.
+To bring a zone folder to its existing branch tip without resetting the branch, run
+`ccwuji folder refresh <zone folder> --actor <name>`.
 
 ## 3. Publish by hand into a guarded origin
+
+Normally run `ccwuji publish-hotfix <commit> --actor <name>`. Add `--catch-up` only if the remote is behind
+and you intend to push the local origin's unpushed commits too.
 
 For one hotfix commit whose only parent is the origin branch's tip. Origin hooks are moved aside only when the Creator
 is not active; otherwise ask Dan-Creator to do steps 3 to 6.
 
 1. Check the tip: `git rev-list --parents -n 1 <commit>` names exactly one parent, and it equals
    `git -C <origin> rev-parse refs/heads/<branch>`.
-2. Check the evidence: `ccwuji evidence list <commit>` names no item of the rule's `hotfix` list as still needed.
+2. Check the evidence: `ccwuji evidence list <commit> --actor <name>` names no item of the rule's `hotfix` list as still needed.
 3. Move the hooks aside, in the origin and in this clone: in each, in the folder `git rev-parse --git-path hooks`
    names, `mv reference-transaction reference-transaction.by-hand` and `mv pre-push pre-push.by-hand`.
 4. Push only the intended refs, in one atomic push with a lease on the old tip:
@@ -52,9 +50,9 @@ is not active; otherwise ask Dan-Creator to do steps 3 to 6.
    Then move this clone's branch: `git update-ref refs/heads/<branch> <commit> <old tip>`.
 5. Put the hooks back, in both, even when step 4 failed: `mv reference-transaction.by-hand reference-transaction`
    and `mv pre-push.by-hand pre-push`.
-6. Check: `git -C <origin> rev-parse refs/heads/<branch>` is the commit; `ccwuji evidence list <commit>` in the
-   origin shows the evidence; `ccwuji guard status` in the origin and in this clone says the guard is in place.
-7. Bring the zones onto it: `ccwuji after-publish --move <zone>...` in this clone.
+6. Check: `git -C <origin> rev-parse refs/heads/<branch>` is the commit; `ccwuji evidence list <commit> --actor <name>` in the
+   origin shows the evidence; `ccwuji guard status --actor <name>` in the origin and in this clone says the guard is in place.
+7. Bring the zones onto it: `ccwuji after-publish --move <zone> --actor <name>` in this clone. Repeat `--move` for each additional zone.
 
 **Way back:** before step 4 succeeds, nothing has moved: the push is atomic, so a refused push leaves the origin as it
 was; do step 5 and stop. After it succeeds, the origin's history is never rewritten: a bad commit is fixed forward by

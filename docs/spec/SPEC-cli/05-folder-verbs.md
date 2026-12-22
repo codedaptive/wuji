@@ -4,6 +4,11 @@ Locks (01 "Every verb that moves a ref", SPEC-folders "Two locks", ADR 0109, ADR
 makes, checks out, moves, restarts or sets aside a folder (folder zone, folder request, need, folder remove and
 `--drop`, folder keep, folder drop, folder restart, sweep) takes that folder's `folder-<id>` as well as the
 `folders` or `join-<zone>` its row names; a folder move takes `folder-<id>` and its op's `oplog`, never `folders`.
+keep and drop re-make orphaned attempts (remake_orphans), and `remove --drop` takes its snapshot, before the lock
+for the set-aside. When that lock, or any folder's `folder-<id>` that folders takes before its step (SPEC-folders
+"Two locks"), is then held (exit 4), or a folder id comes back as a BadName (exit 5, 01 "A bad lock name"), the answer lists what was already done (the re-made attempts, the snapshot), and its last words are
+`nothing set aside`, never `nothing ran`, `nothing changed` or `nothing else changed`, as 01 says of a later op that meets a held lock. The
+exit, owner and next stay the lock's or the BadName's, the BadName's next being `report this line` (Coord-cli #16860).
 
 | Verb | Calls | Notes |
 |---|---|---|
