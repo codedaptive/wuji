@@ -9,6 +9,7 @@ mod finished_move;
 mod folder_move_refusal_report;
 mod integration_folder;
 mod integration_folder_line;
+mod integration_move_error_report;
 mod integration_move_lock_report;
 mod integration_move_stopped;
 mod integration_tip;
@@ -25,6 +26,8 @@ mod tip_read;
 mod folder_move_refusal_report_tests;
 #[cfg(test)]
 mod integration_folder_line_tests;
+#[cfg(test)]
+mod integration_move_error_report_tests;
 #[cfg(test)]
 mod integration_move_lock_report_tests;
 #[cfg(test)]
@@ -43,6 +46,7 @@ pub(crate) use finished_move::FinishedMove;
 pub(crate) use folder_move_refusal_report::folder_move_refusal_report;
 pub(crate) use integration_folder::integration_folder;
 pub(crate) use integration_folder_line::integration_folder_line;
+pub(crate) use integration_move_error_report::integration_move_error_report;
 pub(crate) use integration_move_lock_report::integration_move_lock_report;
 pub(crate) use integration_move_stopped::integration_move_stopped;
 pub(crate) use integration_tip::integration_tip;

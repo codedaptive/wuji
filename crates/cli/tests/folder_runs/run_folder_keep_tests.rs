@@ -137,6 +137,25 @@ fn a_request_folder_with_unsaved_work_is_refused_and_nothing_runs() {
 }
 
 #[test]
+fn keep_remake_busy_reports_remade_before_nothing_set_aside() {
+    let fx = Fixture::new();
+    for k in 1..=2 {
+        raw_git(&fx.git.repo, &["update-ref", "-d", &format!("{TRY_PREFIX}{k}")], &RawGitOpts::default());
+    }
+    let admin = fx.git.git_dir(&fx.try_folder(2)).unwrap();
+    let id = admin.file_name().unwrap().to_str().unwrap();
+    let holder = oplog::LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "test-held".into(), since: 1 };
+    let lock = oplog::acquire_lock(&fx.common, &oplog::LockName::Folder(id.into()), &holder, &oplog::KillPidProbe).unwrap();
+    let out = crate::keep_fixture::command(&fx.repo.path, &fx.tmp.0, &fx.request)
+        .env("WUJI_FOLDERS_WAIT_SECS", "0").args(["--actor", ACTOR, "--json", "folder", "keep", "2"]).output().unwrap();
+    oplog::release_lock(&lock).unwrap();
+    let report = crate::json::check(out, "folder", 4, "busy");
+    let lines = report.strings("lines");
+    assert_eq!(lines.first().unwrap(), &format!("re-made the orphan attempt folder {}", fx.try_folder(1).display()));
+    assert!(lines.last().unwrap().ends_with("; nothing set aside"), "{lines:?}");
+}
+
+#[test]
 fn an_orphan_attempt_is_remade_and_the_keep_of_another_finishes_in_one_command() {
     let fx = Fixture::new();
     // Attempt 1 loses its try branch; its folder and trysnap ref stay, so it is an orphan remake_orphans can re-make.

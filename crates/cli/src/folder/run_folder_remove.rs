@@ -9,7 +9,7 @@ use super::{
     remove_saved_state, remove_target, run_folder_remove_drop, run_folder_remove_force, set_aside_locked,
 };
 use crate::config::{snapshot_settings_for, with_receipts, Config};
-use crate::lock::locked_act_waiting;
+use crate::lock::{locked_act_waiting, set_aside_lock_fault, NOTHING_SET_ASIDE};
 use crate::opkey::op_key;
 use crate::report::{failure_report, ExitCode, Report, OWN_NOT_A_FOLDER_NEXT};
 use crate::save::snapshot_target_for;
@@ -58,26 +58,36 @@ pub fn run_folder_remove(
         let (saved, refused) = remove_saved_state(&git, &folder, target.as_ref(), record.kind, present, &settings)?;
         let wait = context.folders_wait;
         let (removed, set_aside) = with_receipts(config, |receipts| {
-            locked_act_waiting(&git, &common, &LockName::Folders, &key, wait, &KillPidProbe, VERB, None, || {
-                remove_set_aside(
-                    &git,
-                    &folder,
-                    saved,
-                    &refused,
-                    Some(settings.cap_bytes),
-                    receipts.0,
-                    &format!("refs/heads/{}", config.origin_branch),
-                    actor,
-                    &KillPidProbe,
-                    wait,
-                )
-                .map_err(|error| match (&error, &record.request) {
-                    (FolderError::NotRemovedUnsaved { .. }, Some(request)) if !present => {
-                        gone_unsaved_report(&folder, &record.zone, request)
-                    }
-                    _ => not_removed_report("remove", &error),
-                })
-            })
+            locked_act_waiting(
+                &git,
+                &common,
+                &LockName::Folders,
+                &key,
+                wait,
+                &KillPidProbe,
+                VERB,
+                Some(NOTHING_SET_ASIDE),
+                || {
+                    remove_set_aside(
+                        &git,
+                        &folder,
+                        saved,
+                        &refused,
+                        Some(settings.cap_bytes),
+                        receipts.0,
+                        &format!("refs/heads/{}", config.origin_branch),
+                        actor,
+                        &KillPidProbe,
+                        wait,
+                    )
+                    .map_err(|error| match (&error, &record.request) {
+                        (FolderError::NotRemovedUnsaved { .. }, Some(request)) if !present => {
+                            gone_unsaved_report(&folder, &record.zone, request)
+                        }
+                        _ => set_aside_lock_fault(&error).unwrap_or_else(|| not_removed_report("remove", &error)),
+                    })
+                },
+            )
         })?;
         Ok((folder_removed_report(&folder, &record, &removed), set_aside))
     })

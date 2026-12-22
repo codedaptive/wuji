@@ -37,7 +37,12 @@ pub fn run_folder_drop(context: &ShellContext, config: &Config, cwd: &Path) -> R
         let refused = |error: FolderError| folder_error_report("drop", &error);
         let wait = context.folders_wait;
         let remade = remake_orphans(&git, zone, request, actor, &KillPidProbe, wait)
-            .map_err(|stopped: RemakeStopped| with_remade_lines(refused(stopped.error), &stopped.remade))?;
+            .map_err(|stopped: RemakeStopped| {
+                with_remade_lines(
+                    set_aside_lock_fault(&stopped.error).unwrap_or_else(|| refused(stopped.error)),
+                    &stopped.remade,
+                )
+            })?;
         let saved = attempts_saved(&git, zone, request, &settings, actor)
             .map_err(|report| with_remade_lines(report, &remade))?;
         let (dropped, set_aside) = locked_act_waiting(

@@ -206,6 +206,12 @@ fn a_held_lock_of_the_op_log_or_of_folders_is_busy_naming_the_holder_after_the_l
         holder: LockRecord { start: None, pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 },
         removed_guards: Vec::new(),
     };
+    let bad_name = FolderError::Lock(LockError::BadName("x/y".into()));
+    let bad = move_refusal_report(&bad_name, before(), Some("the snapshot ref moved as the work was saved first"));
+    assert_eq!(bad.exit, ExitCode::Failure);
+    assert_eq!(bad.outcome, "failed");
+    assert_eq!(bad.lines, vec!["the snapshot ref moved as the work was saved first", "rebased: refs/heads/req/core/fix-1 moved", "the folder id \"x/y\" cannot name a lock file: folders makes every id within the rule, so this is a Wuji fault; nothing ran"]);
+    assert_eq!(bad.next, "report this line; nothing changed");
     let rows = vec![
         (
             "op log lock",

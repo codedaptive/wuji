@@ -16,6 +16,7 @@ land = { path = "../land" }
 
 [dev-dependencies]
 testkit = { path = "../testkit" }
+serde_json = "1"
 
 # build.rs reads HEAD through gitio to embed WUJI_COMMIT for `--version`.
 [build-dependencies]

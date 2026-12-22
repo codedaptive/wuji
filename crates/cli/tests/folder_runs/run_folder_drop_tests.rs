@@ -176,6 +176,26 @@ fn assert_folderless_drop_recorded(fx: &Fixture) {
 }
 
 #[test]
+fn drop_remake_busy_reports_remade_before_nothing_set_aside() {
+    let fx = Fixture::new();
+    fx.saved_attempts();
+    for k in 1..=2 {
+        raw_git(&fx.git.repo, &["update-ref", "-d", &format!("{TRY_PREFIX}{k}")], &RawGitOpts::default());
+    }
+    let admin = fx.git.git_dir(&fx.dir.join("try-2")).unwrap();
+    let id = admin.file_name().unwrap().to_str().unwrap();
+    let holder = oplog::LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "test-held".into(), since: 1 };
+    let lock = oplog::acquire_lock(&fx.common, &oplog::LockName::Folder(id.into()), &holder, &KillPidProbe).unwrap();
+    let out = command(&fx.repo.path, &fx.tmp.0, &fx.request)
+        .env("WUJI_FOLDERS_WAIT_SECS", "0").args(["--actor", ACTOR, "--json", "folder", "drop"]).output().unwrap();
+    oplog::release_lock(&lock).unwrap();
+    let report = crate::json::check(out, "folder", 4, "busy");
+    let lines = report.strings("lines");
+    assert_eq!(lines.first().unwrap(), &format!("re-made the orphan attempt folder {}", fx.dir.join("try-1").display()));
+    assert!(lines.last().unwrap().ends_with("; nothing set aside"), "{lines:?}");
+}
+
+#[test]
 fn saved_attempts_are_dropped_with_the_request_unmoved_and_their_snapshots_kept() {
     let fx = Fixture::new();
     let trysnaps = fx.saved_attempts();

@@ -64,13 +64,10 @@ pub fn move_refusal_report(error: &FolderError, before: Vec<String>, moved: Opti
     }
 }
 
-/// Lock (folders' own lock, `folders`) and Oplog with a Lock (the op log's own lock, `oplog`) are scoped_lock_report's
-/// report: a held, taken-over or contended lock is busy (exit 4) naming the holder, its line ending "; the folder move
-/// did not run" (a lock is refused before the step it guards, so nothing of the folder moved); any other lock error
-/// is a failure with lock_report's text. Git and every other Oplog are failure_report with
-/// the inner error's own text (gitio's and oplog's), DiskProbe with its path and reason. Every other variant (Io and
-/// StepRefused, which folder_refusal makes failures) is failure_report with folder_error_why's lines joined by "; ".
 fn fallback_report(error: &FolderError) -> Report {
+    if let Some(report) = crate::lock::folder_lock_fault(VERB, error) {
+        return report;
+    }
     match error {
         FolderError::Lock(lock) | FolderError::Oplog(OplogError::Lock(lock)) => {
             scoped_lock_report(VERB, lock, "the folder move did not run")
