@@ -220,7 +220,6 @@ pub use replay_mapped_by_id::replay_mapped_by_id;
 pub use replay_mapped_by_id_settling::replay_mapped_by_id_settling;
 pub use replay_mapped_continued_settling::replay_mapped_continued_settling;
 pub use replay_mapped_settling::replay_mapped_settling;
-pub use replay_range_start::replay_range_start;
 pub use replay_range_start_with_origin::replay_range_start_with_origin;
 pub use replay_result::ReplayResult;
 pub use replay_settling::replay_settling;
