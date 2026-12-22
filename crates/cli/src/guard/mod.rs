@@ -11,6 +11,7 @@ mod guard_state_report;
 mod hooks_path_report;
 mod install_outcome;
 mod parse_guard_args;
+mod protect_names_report;
 mod run_guard;
 mod run_guard_install;
 mod run_guard_status;
@@ -43,6 +44,8 @@ mod install_outcome_tests;
 #[cfg(test)]
 mod parse_guard_args_tests;
 #[cfg(test)]
+mod protect_names_report_tests;
+#[cfg(test)]
 mod shared_status_report_tests;
 #[cfg(test)]
 mod with_chain_tests;
@@ -62,6 +65,7 @@ pub(crate) use guard_state_report::guard_state_report;
 pub(crate) use hooks_path_report::hooks_path_report;
 pub(crate) use install_outcome::install_outcome;
 pub(crate) use parse_guard_args::parse_guard_args;
+pub(crate) use protect_names_report::protect_names_report;
 pub(crate) use run_guard::run_guard;
 pub(crate) use run_guard_install::run_guard_install;
 pub(crate) use run_guard_status::run_guard_status;

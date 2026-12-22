@@ -32,6 +32,20 @@ fn promote_error_report_cases() {
             vec![],
         ),
         (
+            NotProtected { branch: "dev".into() }, Refused, "refused",
+            vec!["dev is not a protected branch of this repository", "nothing moved"],
+            Some("whoever sets up Wuji in this repository"),
+            "nothing to do: dev is the origin branch, which ccwuji land publishes to; promote moves only protected branches",
+            vec![],
+        ),
+        (
+            NotProtected { branch: "next".into() }, Refused, "refused",
+            vec!["next is not a protected branch of this repository", "nothing moved"],
+            Some("whoever sets up Wuji in this repository"),
+            "nothing to do: next is the integration branch, which ccwuji land moves; promote moves only protected branches",
+            vec![],
+        ),
+        (
             NoCommit { commit: "HEAD~2".into() }, Refused, "refused",
             vec!["\"HEAD~2\" names no commit in this repository; nothing moved"], None,
             "name a commit git can resolve (its object ID, or a branch), then repeat", vec![],

@@ -4,8 +4,6 @@
 use gitio::Oid;
 use oplog::{OpPhase, OpRecord};
 
-use crate::report::is_zero_oid;
-
 /// The last Done record in `records` (log order) holding any move of `request_ref` decides; Intent and Failed
 /// records moved nothing and are skipped. A keep whose kept tip equals the request tip moves the request ref from a
 /// tip to the same tip, and that move still counts. Some((old, new)) of that move only when the same record also
@@ -25,7 +23,7 @@ pub fn pending_keep_move(
     let deletes_kept = record
         .moves
         .iter()
-        .any(|one| one.refname == kept_branch && one.old.as_ref() == Some(new) && is_zero_oid(&one.new));
+        .any(|one| one.refname == kept_branch && one.old.as_ref() == Some(new) && one.new.is_zero());
     if !deletes_kept || branch_at != Some(new) {
         return None;
     }

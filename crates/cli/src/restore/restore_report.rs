@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use gitio::Oid;
 use oplog::{ApplyOutcome, OpResult, RefMove};
 
-use crate::report::{is_zero_oid, next_word, ExitCode, OutValue, Report};
+use crate::report::{next_word, ExitCode, OutValue, Report};
 use crate::zone_folder_move::{followed_folder_note, FollowedFolder, ZoneFolderOutcome};
 
 /// Done is exit 0 "restored"; Repeated (the same key ran before) exit 0 "already-done"; both name next
@@ -117,7 +117,7 @@ fn followed_path(followed: &Result<FollowedFolder, String>) -> Option<&PathBuf> 
 
 fn move_line(m: &RefMove) -> String {
     let old = m.old.as_ref().map_or("absent", Oid::as_str);
-    let new = if is_zero_oid(&m.new) { "deleted" } else { m.new.as_str() };
+    let new = if m.new.is_zero() { "deleted" } else { m.new.as_str() };
     format!("{} {old} -> {new}", m.refname)
 }
 

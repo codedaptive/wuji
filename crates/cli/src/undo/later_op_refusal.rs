@@ -4,7 +4,7 @@
 use oplog::{find_undo_target, OpRecord, OplogError};
 
 use super::undo_error_report;
-use crate::report::{is_zero_oid, Report};
+use crate::report::Report;
 
 /// None when find_undo_target over `records` and `scope` (the refs `records[index]` moved) answers `index`. Else the
 /// later done op that moved a ref in `scope` is named: undo_error_report's MovedSince refusal (exit 3) for the
@@ -18,8 +18,8 @@ pub fn later_op_refusal(records: &[OpRecord], index: usize, scope: &[String]) ->
     Some(undo_error_report(&OplogError::MovedSince {
         op_id: target.op_id.clone(),
         refname: moved.refname.clone(),
-        left: left.filter(|oid| !is_zero_oid(oid)).cloned(),
-        actual: Some(moved.new.clone()).filter(|oid| !is_zero_oid(oid)),
+        left: left.filter(|oid| !oid.is_zero()).cloned(),
+        actual: Some(moved.new.clone()).filter(|oid| !oid.is_zero()),
         moved_by: Some((later.op_id.clone(), later.actor.clone())),
     }))
 }

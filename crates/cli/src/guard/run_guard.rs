@@ -2,7 +2,10 @@ use std::path::Path;
 
 use gitio::Git;
 
-use super::{check_protect_names, guard_refs_for, parse_guard_args, run_guard_install, run_guard_status, GuardArgs};
+use super::{
+    check_protect_names, guard_refs_for, parse_guard_args, protect_names_report, run_guard_install,
+    run_guard_status, GuardArgs,
+};
 use crate::args::{usage_report, GuardSub, UsageError};
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
@@ -20,10 +23,12 @@ pub fn run_guard(context: &ShellContext, cwd: &Path) -> Report {
         return failure_report(VERB, "no config for a verb that needs it; the shell loads it before guard runs");
     };
     if let Some(names) = &protect {
-        if let Err(reason) = check_protect_names(names, &guard_refs_for(config), |r| {
-            Git::new(cwd).check_ref_format(r).unwrap_or(false)
-        }) {
-            return usage(reason);
+        if let Some(report) = protect_names_report(
+            check_protect_names(names, &guard_refs_for(config), |r| Git::new(cwd).check_ref_format(r)),
+            VERB,
+            args.json,
+        ) {
+            return report;
         }
     }
     match command {

@@ -17,12 +17,21 @@ pub(super) fn promote_error_report(
 ) -> Report {
     let repeat = || format!("ccwuji promote {} {}", next_word(branch), next_word(commit));
     match error {
-        PromoteError::NotProtected { branch } => landing_refusal(
-            VERB,
-            vec![format!("{branch} is not a protected branch of this repository"), "nothing moved".into()],
-            "whoever sets up Wuji in this repository",
-            install(file, branch),
-        ),
+        PromoteError::NotProtected { branch } => {
+            let next = if branch == &file.refs.origin_branch {
+                format!("nothing to do: {branch} is the origin branch, which ccwuji land publishes to; promote moves only protected branches")
+            } else if branch == &file.refs.integration_branch {
+                format!("nothing to do: {branch} is the integration branch, which ccwuji land moves; promote moves only protected branches")
+            } else {
+                install(file, branch)
+            };
+            landing_refusal(
+                VERB,
+                vec![format!("{branch} is not a protected branch of this repository"), "nothing moved".into()],
+                "whoever sets up Wuji in this repository",
+                next,
+            )
+        },
         PromoteError::NoCommit { commit } => Report {
             verb: VERB.into(),
             exit: ExitCode::Refused,
