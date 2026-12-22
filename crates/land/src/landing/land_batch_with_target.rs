@@ -1,11 +1,3 @@
-//! land_batch_with_target: landing's steps, with a gate that may refuse a new landing before anything is written and
-//! a step that turns a new landing's target into the commit integration moves to. It takes no lock: the caller holds
-//! `land` and has run recover. The reviewed squash commit is never rewritten.
-//! No unit test: it runs git, reads and writes the landing state and writes the op log; decide_landing_tests,
-//! zone_in_batch_tests, is_fast_forward_tests and landing_applied_tests cover its decisions.
-//! Covered through land_batch_with by the landing_zit tests in landing.rs, batch.rs, backing_out.rs, hooks.rs,
-//! kills.rs, evidence.rs and receipts.rs, and through land_batch_checked_with_resolution by those in resolution.rs.
-
 use crate::landing::{
     apply_land_op, decide_landing, landing_name, landing_target_for, read_landing_state, resolve_landing_state,
     squash_zone, write_landing_state, zone_in_batch, BatchLandAnswer, LandError, LandingMember, LandingState,
@@ -32,7 +24,12 @@ pub(crate) fn land_batch_with_target<A: From<BatchLandAnswer>, R>(
     let state = read_landing_state(&common)
         .map_err(LandError::State)?
         .map(|state| resolve_landing_state(state, &integration));
-    let step = decide_landing(&origin, &integration, state.as_ref(), &squash.commit);
+    let integration_behind_origin = integration != origin
+        && state.as_ref().is_none_or(|state| {
+            state.earlier.is_empty() && state.origin_at_start == origin && state.newest.squash == squash.commit
+        })
+        && git.is_ancestor(&integration, &origin).map_err(LandError::Git)?;
+    let step = decide_landing(&origin, &integration, state.as_ref(), &squash.commit, integration_behind_origin);
     if matches!((&step, &state), (LandingStep::Fresh, _) | (LandingStep::Append { .. }, Some(_))) {
         if let ControlFlow::Break(refusal) = gate(&squash.commit)? {
             return Ok(Err(refusal));
@@ -48,13 +45,12 @@ pub(crate) fn land_batch_with_target<A: From<BatchLandAnswer>, R>(
             return unsettled(BatchLandAnswer::Landed { integration: to });
         }
         (LandingStep::Fresh, _) => {
-            (origin.clone(), join(git, &origin, origin.clone(), Vec::new(), squash, receipts, target)?)
+            (integration.clone(), join(git, &origin, origin.clone(), Vec::new(), squash, receipts, target)?)
         }
         (LandingStep::Append { onto }, Some(state)) => {
             let joined = append(git, &onto, state, squash, receipts, target)?;
             (onto, joined)
         }
-        // decide_landing answers Append only with a state.
         (LandingStep::NoState | LandingStep::Append { .. }, _) => {
             return Err(LandError::NoLandingState { origin, integration })
         }

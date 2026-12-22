@@ -7,6 +7,8 @@
 //! rule), each case in its own throwaway repository; plain_git is the fixture's plain git. receipts checks receipt
 //! settlement on a merge landing; resolution covers resolved landings (land_batch_checked_with_resolution) and recovery; kills runs on unix only.
 
+#[path = "landing_zit/after_origin.rs"]
+mod after_origin;
 #[path = "landing_zit/batch.rs"]
 mod batch;
 #[path = "landing_zit/backing_out.rs"]
