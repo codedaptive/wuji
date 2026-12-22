@@ -1,7 +1,7 @@
 //! new_side: a hunk named by the new version's lines, as a unified diff's new side names them. Covered by
 //! new_side_tests.
 
-use super::LineHunk;
+use wuji_types::LineHunk;
 
 /// `(start, count)` of `hunk` on the new side: a 1-based `start` when `count` is above 0; when `count` is 0, `start`
 /// is the number of new lines before the hunk (the lines were deleted after line `start`).

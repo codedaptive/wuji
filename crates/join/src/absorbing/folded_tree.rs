@@ -2,7 +2,8 @@
 //! apply_hunks_tests covers the bytes, and the absorb ZITs in crates/join/tests/absorb/main.rs cover it through
 //! absorb's rewrite and check.
 
-use super::lines::{apply_hunks, LineHunk};
+use super::lines::apply_hunks;
+use wuji_types::LineHunk;
 use super::{HomedHunk, PathText};
 use crate::JoinRunError;
 use gitio::{Git, Oid};
