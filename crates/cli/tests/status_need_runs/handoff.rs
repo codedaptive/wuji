@@ -1,6 +1,4 @@
 // codechi:test rit
-//! Actual killed-move and unmerged-index status boundaries (positive cases).
-//! The staged-after-finished case is not covered here.
 use crate::{observe::*, support::*};
 use gitio::IndexTreeError;
 use testkit::raw_git;
@@ -8,30 +6,22 @@ use testkit::raw_git;
 #[cfg(unix)]
 use {oplog::{KillPidProbe, OpPhase, PidProbe}, std::{fs, os::unix::process::ExitStatusExt}, testkit::KillPoint};
 
-// A signal: ccwuji is SIGKILLed at testkit's #!/bin/sh git shim and the test reads the signal.
 #[cfg(unix)]
 #[test]
 fn status_reads_a_reaped_join_killed_after_done_without_recovering_or_moving_the_folder() {
-    // actual ccwuji join -> Join/Oplog Done -> Testkit kill/reap gate -> ccwuji status -> Gitio copied index.
     let f = Fixture::new(); let old = f.save_topic(); let zone = f.advance_zone(false);
-    // Join may refresh stat-cache bytes; the killed movement must retain the old semantic index/tree.
-    // Status's stricter RAW-index invariance is captured separately by status(), AFTER the kill.
     let old_index = raw(&f.local(), &["ls-files", "--stage", "-z"]);
     let old_tree = f.git.commit_info(&old).unwrap().tree;
     let dir = f.common.join("status-kill-git"); fs::create_dir(&dir).unwrap();
-    // Killed at the first git call, of any verb, once the join-rebase Done line is in the op log (the fixture's save
-    // logs none): after the request ref moved, before the folder record's rewrite and the folder move. The gate reaps
-    // the actual ccwuji child before releasing the shim.
     testkit::write_git_path_first_call_kill_shim(&dir, &oplog::oplog_path(&f.common),
         r#""kind":"join-rebase".*"phase":"done""#, KillPoint::Before).unwrap();
     let mut command = f.command(&f.request, &["--json", "join"]);
     command.env("PATH", testkit::path_with_first(&dir));
     let killed = testkit::run_with_kill_gate(&mut command, &f.common).unwrap();
     assert_eq!(killed.status.signal(), Some(9), "{killed:?}");
-    // The killed child still holds the join lock: its record names the pid, which the gate saw reaped.
     let holder = fs::read(f.lock_path()).unwrap();
     let pid = oplog::decode_lock_record(std::str::from_utf8(&holder).unwrap()).unwrap().pid;
-    assert!(!KillPidProbe.pid_alive(pid), "shared gate acknowledged kernel reaping before wrapper release");
+    assert_eq!(KillPidProbe.pid_state(pid), oplog::PidState::Dead, "shared gate acknowledged kernel reaping before wrapper release");
     let new = f.head(); assert_ne!(new, old);
     assert_eq!(f.git.commit_info(&new).unwrap().parents, vec![zone]);
     assert_eq!(raw(&f.local(), &["ls-files", "--stage", "-z"]), old_index);

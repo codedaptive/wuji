@@ -219,7 +219,8 @@ fn lock_case(name: oplog::LockName) {
     let (_repo, root) = repo();
     commit(&root, "r1", "src/a/x", "first\nsecond\nthird\n");
     commit(&root, "r2", "src/a/y", "held\n");
-    let holder = oplog::LockRecord { pid: std::process::id(), host: oplog::host_name().unwrap(), key: "squash-part-holder".into(), since: 123 };
+    let holder = oplog::LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "squash-part-holder".into(), since: 123 };
+    crate::support::join_wait(&root.join(".git"), 0);
     let held = oplog::acquire_lock(&root.join(".git"), &name, &holder, &oplog::KillPidProbe).unwrap();
     let before = refs(&root);
     let report = check(squash(&root, &["--without", "r2"]), "squash", 4, "busy");

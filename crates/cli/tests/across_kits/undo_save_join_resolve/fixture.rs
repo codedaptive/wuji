@@ -1,5 +1,3 @@
-//! Reuses after_publish's and snapshot_overlap_disk_sweep's owned repositories and full folder/ref/log observation,
-//! not a second whole-kit fake.
 pub use crate::snapshot_overlap_disk_sweep::fixture::{ref_at, World};
 use crate::{json::{check, Report}, support::REQUEST};
 use gitio::Oid;
@@ -47,11 +45,6 @@ pub fn assert_one_undo(w: &World, target: &OpRecord, old: &Oid, new: &Oid) -> Op
     assert_eq!(r.moves.len(), 1); assert_eq!(r.moves[0].refname, REQUEST);
     assert_eq!(r.moves[0].old, Some(old.clone())); assert_eq!(r.moves[0].new, *new); r
 }
-/// Kills the actual CLI `verb` run at its first git call, of any verb, once the op log holds a Done record of `kind`
-/// (testkit's first-call kill shim gated on that line), so the kill lands after the op is durably Done and before
-/// the folder step that follows it. The caller's op log must hold no Done record of `kind` before the run. Then
-/// checks the worker died of SIGKILL holding join-core.lock and was reaped, and `kind` has its one Done record.
-// A git shim script and a signal: the first-call kill shim is a #!/bin/sh script run as `git` that ends the CLI by SIGKILL.
 #[cfg(unix)]
 pub fn kill_before_step(w: &World, verb: &str, kind: &str) {
     use std::os::unix::process::ExitStatusExt;
@@ -64,7 +57,7 @@ pub fn kill_before_step(w: &World, verb: &str, kind: &str) {
     assert_eq!(output.status.signal(), Some(9), "{output:?}");
     let holder = fs::read_to_string(w.s.f.lock_path()).unwrap();
     let pid = oplog::decode_lock_record(&holder).unwrap().pid;
-    assert!(!oplog::PidProbe::pid_alive(&oplog::KillPidProbe, pid), "the killed lock holder must be reaped");
+    assert_eq!(oplog::PidProbe::pid_state(&oplog::KillPidProbe, pid), oplog::PidState::Dead, "the killed lock holder must be reaped");
     assert_eq!(done(w, kind).len(), 1, "the real op must be durably Done before the missing folder step");
 }
 // A git shim script and a signal: only killed.rs, whose cases need the kill shim, reads it.

@@ -3,7 +3,6 @@ use crate::bisect_fixture::{Harness, run};
 use crate::support::script;
 use std::{fs, process::Command};
 
-// An exec bit and a FIFO: the probe is a script run directly as a program, blocked on a mkfifo pipe.
 #[cfg(unix)]
 #[test]
 fn a_fifo_blocked_probe_is_reported_timed_out_and_counted_as_a_failure_without_a_speed_oracle() {
@@ -17,6 +16,5 @@ fn a_fifo_blocked_probe_is_reported_timed_out_and_counted_as_a_failure_without_a
     assert!(r.strings("lines").contains(&format!("probe {failed}: timed out after 1 s, counted as a fail")));
     let pids: Vec<u32> = fs::read_to_string(pid_file).unwrap().lines().map(|l| l.parse().unwrap()).collect();
     assert!(matches!(pids.len(), 1 | 2), "one pid per probe that started, failed probe first: {pids:?}");
-    // The timed-out probe wrote its pid, then blocked reading the FIFO; the timeout must have stopped and reaped it.
-    if let [pid, _] = pids[..] { assert!(!oplog::PidProbe::pid_alive(&oplog::KillPidProbe, pid), "timed-out probe must be stopped and reaped"); }
+    if let [pid, _] = pids[..] { assert_eq!(oplog::PidProbe::pid_state(&oplog::KillPidProbe, pid), oplog::PidState::Dead, "timed-out probe must be stopped and reaped"); }
 }

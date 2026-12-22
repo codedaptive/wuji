@@ -1,10 +1,4 @@
 // codechi:test rit
-//! request_run_for: a request folder gives its ref, its zone's join lock, the snapshot target and the derived op key;
-//! an attempt folder is the attempt-folder refusal for join and for resolve; an argument is resolve's usage and
-//! passes for join, whose words run_join reads.
-//! Unit tests: join/attempt_refusal, args/usage_report and opkey's op_key are used directly; the request
-//! folder case runs folders::plan::request_branch, exported and pure on data. Git::new runs nothing.
-
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -21,7 +15,6 @@ use crate::context::FolderContext;
 use crate::report::{ExitCode, Report};
 use crate::shell::ShellContext;
 
-/// A join line in a request or attempt folder of zone core, request fix-1; join_names_tests uses it too.
 pub(super) fn context(kind: FolderKind, rest: Vec<String>) -> ShellContext {
     let record = FolderRecord {
         kind,
@@ -47,6 +40,8 @@ pub(super) fn context(kind: FolderKind, rest: Vec<String>) -> ShellContext {
         save_refuse: None,
         receipts: None,
         moot: None,
+        join_wait_seconds: None,
+        merge: Default::default(),
     };
     ShellContext {
         args: ParsedArgs {

@@ -1,8 +1,3 @@
-//! land's after_publish_settling refusals and failures in the cli's own words: land's, join's and
-//! gitio's Display texts are never printed; only an error's refnames, zones and oids are, and a signing failure's
-//! signer output (commit_signing_report). Every report carries
-//! SECOND: after_publish stops at a zone with the zones before it already moved.
-
 use join::JoinError;
 use land::{AfterPublishError, LandError};
 use oplog::{OplogError, WUJI_SQUASH_OF_KEY};
@@ -13,9 +8,7 @@ use crate::lock::busy_lock_report;
 use crate::report::{commit_signing_report, next_word, Report};
 
 const VERB: &str = "after-publish";
-/// Every refusal's and failure's second line: after_publish stops at the zone it names, so the zones before it
-/// moved, and the folder moves come only after land answered.
-const SECOND: &str = "any zone named before it was already moved; no zone folder was brought to its tip";
+const SECOND: &str = "earlier zones and their folders may already have moved";
 /// The next of a zone commit replay cannot take.
 const ONE_PARENT_NEXT: &str =
     "rewrite the zone's commits as one-parent commits with author dates, then repeat the same command";

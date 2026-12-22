@@ -1,20 +1,3 @@
-//! run_folder_refresh: `ccwuji folder refresh <zone folder path> [--with <zone>]...`, a zone folder's sparse paths set
-//! to its zone's paths and the root files in the config, then the folder brought to its zone branch's tip
-//! (refresh_plain), or with partners put on a merge of its zone's tip with theirs (refresh_onto_merge).
-//! No sibling test: it takes a real lock and runs git, the op log and folders; refresh_report_tests,
-//! refresh_folder_refusal_tests, refresh_not_a_folder_tests, unknown_zone_report_tests, zone_folder_paths_tests and
-//! zone_merge_paths_tests cover its decisions. The integration test
-//! crates/cli/tests/folder_runs/run_folder_refresh_tests.rs covers it through the binary: a zone folder given relative
-//! to the cwd widened to the config's new paths and brought to the tip, then a repeat already-refreshed with nothing
-//! changed; a request folder and an attempt folder refused, a next naming ccwuji join, nothing changed; an unstaged
-//! edit in the way and a staged change matching no zone commit each refuse the move, the work kept, the unstaged edit's
-//! next ending with the repeat; a plain directory and a plain git worktree each exit 3 not-a-folder; a zone folder
-//! whose zone the config no longer names exit 3 refused, next ccwuji init --replace with the zone; the join-<zone> lock
-//! held by a live pid exit 4 busy; each with the folder unchanged. run_folder_refresh_with_tests.rs covers --with: the
-//! folder on the merge and the plain refresh back, a merge recorded with the folder never moved onto it finished by the
-//! plain refresh, and a request partner exit 2. partner_receipts_tests.rs covers --with settling a receipt path to the
-//! side merged so far, the settled field and line, in JSON and text.
-
 use std::path::Path;
 
 use folders::read_zone_merge;
@@ -29,24 +12,13 @@ use super::{
 use crate::args::{check_partner_names, usage_report, UsageError};
 use crate::config::Config;
 use crate::context::{repository_error, repository_report};
-use crate::lock::locked_act;
+use crate::lock::locked_act_waiting;
 use crate::opkey::op_key;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
 
 const VERB: &str = "folder";
 
-/// `path` is taken from `cwd` when relative and read as the top of its worktree, the path the report and its repeat
-/// name. Before any lock: its folder record by read_folder_at (none, or git finding no worktree there, is exit 3
-/// "not-a-folder", refresh_not_a_folder); a request or attempt folder is refresh_folder_refusal's; a zone the config
-/// does not name is unknown_zone_report; `partners` (zones, in the order given) are refused as `folder request --with`
-/// refuses them (check_partner_names: the folder's own zone, or a zone named twice, is folder's usage, exit 2), then a
-/// partner the config does not name is unknown_zone_report. Under join-<zone> after recover (locked_act), keyed by
-/// --key or op_key("folder-refresh", the folder): the op log, refs/heads/zone/<zone>'s tip and the record's merge
-/// (read_zone_merge) read once, a failure saying nothing changed; then, each with the config (its receipts in the way
-/// of the folder's move are overwritten), refresh_plain with no partners, else refresh_onto_merge (its receipts also
-/// settle the merge; its report carries the settled paths onto "zone", except a bring-back from another merge that is
-/// not Done).
 pub fn run_folder_refresh(
     context: &ShellContext,
     config: &Config,
@@ -54,7 +26,7 @@ pub fn run_folder_refresh(
     path: &Path,
     partners: &[String],
 ) -> Report {
-    let git = Git::new(cwd);
+    let git = Git::new(cwd).with_merge_rules(config.merge_rules());
     let common = match git.common_dir() {
         Ok(common) => common,
         Err(error) => return repository_report(VERB, &repository_error(cwd, error)),
@@ -80,7 +52,7 @@ pub fn run_folder_refresh(
         Err(unknown) => return unknown_zone_report(&unknown, config),
     };
     let key = op_key(context.args.key.as_deref(), "folder-refresh", &folder, &[]);
-    locked_act(&git, &common, &LockName::Join(zone.to_string()), &key, &KillPidProbe, VERB, || {
+    locked_act_waiting(&git, &common, &LockName::Join(zone.to_string()), &key, context.join_wait(), &KillPidProbe, VERB, || {
         let unchanged = format!("the zone folder {} is unchanged", folder.display());
         let unread = |what: String| failure_report(VERB, &format!("{what}; {unchanged}"));
         let records = read_op_log(&common).map_err(|_| unread("the op log could not be read".to_string()))?.records;

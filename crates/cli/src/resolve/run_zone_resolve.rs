@@ -1,13 +1,3 @@
-//! run_zone_resolve: `ccwuji resolve --actor <name>` in a zone folder, which settles the zone replay after-publish
-//! paused there and moves the zone onto origin (SPEC-cli 03, "In a zone folder"), under the zone's join lock after
-//! recover.
-//! No unit test: it runs git, the op log and land, and takes a real lock; zone_resolve_report_tests and
-//! zone_resolve_error_report_tests cover its answers. The integration tests
-//! crates/cli/tests/across_kits/zone_pause/join_resolve.rs (join_waits_for_zone_resolve_then_goes_on) and
-//! after_publish_pause.rs cover, with the ccwuji binary in a throwaway repository: the first run writes the markers,
-//! exit 1; the run after the files are fixed moves the zone onto origin, exit 0, next ccwuji status, the pause file
-//! gone and the folder at the new tip with a clean status; a join into the zone then goes on.
-
 use std::path::PathBuf;
 
 use folders::{widen_waiting, FolderError};
@@ -22,7 +12,7 @@ use crate::args::no_arguments_report;
 use crate::config::{snapshot_settings_for, with_receipts, Config};
 use crate::context::FolderContext;
 use crate::folder::cone_verb_error;
-use crate::lock::{lock_name_for, locked_act};
+use crate::lock::{lock_name_for, locked_act_waiting};
 use crate::opkey::op_key;
 use crate::report::{failure_report, snapshot_step_failure, with_settled, Report};
 use crate::shell::ShellContext;
@@ -30,9 +20,6 @@ use crate::zone_pause::{read_zone_pause, ZONE_PAUSE_FILE};
 
 const VERB: &str = "resolve";
 
-/// Takes no arguments. A missing folder or config, or a verb entry naming no lock, is failure_report. The lock is
-/// the verb's for the folder's zone (join-<zone>), the op key the verb and the folder with no moves, unless --key
-/// gives one; the actor is context.actor, which actor_for requires as --actor here.
 pub fn run_zone_resolve(context: &ShellContext) -> Report {
     let args = &context.args;
     if let Some(usage) = no_arguments_report(VERB, &args.rest, args.json) {
@@ -45,9 +32,9 @@ pub fn run_zone_resolve(context: &ShellContext) -> Report {
     let Some(lock) = lock_name_for(args.verb.lock, &folder.record.zone) else {
         return failure_report(VERB, &format!("{VERB}'s verb entry names no lock"));
     };
-    let git = Git::new(&folder.toplevel);
+    let git = Git::new(&folder.toplevel).with_merge_rules(config.merge_rules());
     let key = op_key(args.key.as_deref(), VERB, &folder.toplevel, &[]);
-    match locked_act(&git, &folder.common, &lock, &key, &KillPidProbe, VERB, || {
+    match locked_act_waiting(&git, &folder.common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, || {
         act(context, &git, folder, config)
     }) {
         Ok(report) | Err(report) => report,

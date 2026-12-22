@@ -1,33 +1,3 @@
-//! read_stalled_move: the folder move a kill or a refused move left undone, if any, read without finishing it,
-//! from the op log settled in memory as recover would leave it (recovered_records), so a join
-//! rebase killed before its Done record is seen; status changes nothing in the repository and takes no lock.
-//! No unit test: it reads the op log and runs git; recovered_records_tests, find_pending_move_tests,
-//! find_pending_move_keep_tests and move_stalled_tests cover its decisions. The integration tests
-//! crates/cli/tests/status_need_runs/{precheck_status,handoff,status}.rs, save_join_runs/absorb.rs and
-//! across_kits/undo_save_join_resolve/{rebases,resolve_undo}.rs cover, with the ccwuji binary as a child process in a
-//! request folder made by the landing verbs in a throwaway repository (tests running real git set
-//! GIT_CONFIG_GLOBAL=/dev/null and GIT_CONFIG_NOSYSTEM=1):
-//! - a kill after join's rebase op and before the folder move: status reports the stall (the request ref, the new
-//!   tip and the folder's old tip) and gives next ccwuji join; after the move status reports no stall;
-//! - a join rebase killed after its update-ref and before its Done record (testkit PATH kill shim,
-//!   KillPoint::After): status exits 0 with the stall and next ccwuji join, stalled_from/stalled_to the op's
-//!   old/new; refs, index and op log unchanged by status; ccwuji join then finishes the move;
-//! - an undo of a plain join rebase whose folder move was refused: status reports the undo's stall (the request ref
-//!   back at the tip before the rebase, the folder at the rebased tip) and gives next ccwuji undo;
-//! - a kill after absorb's op and before the folder's index is set to the new tip (save_join_runs/absorb.rs): status
-//!   exits 0 with outcome "stalled", stalled_from the folder's old tip and stalled_to the new tip the request ref
-//!   is at, and next ccwuji absorb; the next ccwuji absorb then finishes the move;
-//! - a ccwuji folder keep killed after its op and before the request folder's move (folder_runs/keep_pending_tests.rs):
-//!   status exits 0 with outcome "stalled", the folder keep's line, and next ccwuji save "<sentence>";
-//! - after ccwuji undo of a resolve's final join step: status reports no stall, shows the paused join
-//!   and gives next ccwuji resolve; the next save, join or resolve moves no folder files;
-//! - a kill after join's rebase op and after the folder move's set_index(folder_tree), before the move itself: status
-//!   reports the stall (integration test to write, not written here: no test in the files above kills there);
-//! - a finished move followed by a staged edit is not reported as a stall (next ccwuji save);
-//! - an index with unmerged entries (left by git run by hand in the folder) is not reported as a stall;
-//! - status moves no ref and leaves the repository's files alone: refs, the folder's index and the op log are
-//!   unchanged after it.
-
 use gitio::{Git, IndexTreeError};
 use ::join::paused_join;
 use oplog::{

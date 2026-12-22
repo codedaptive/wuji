@@ -1,34 +1,9 @@
-//! run_after_publish: `ccwuji after-publish [<zone>] [--move <zone>]...`. Under `land` and the join lock of each
-//! named zone (locked_zones_act), every named zone whose join lock is free and which is not paused in its zone folder
-//! is moved onto the origin a publish left by land's after_publish_pausing (with the published zone held, paused or
-//! none named, after a hotfix, by land's after_hotfix_pausing), each replay settling the conflicted paths the
-//! config's `receipts` list matches, then each such zone's folder brought to its zone branch's tip, except a folder
-//! on a partner merge, which is left where it is, then each zone left in place paused in its zone folder when that
-//! folder stands at the tip (write_zone_pauses). A zone whose join lock is held, or which is paused, is left out, its
-//! branch and folder untouched. --key names the lock holder only, never passed to the op log.
-//! No sibling test: it takes real locks and runs git, the op log and land; parse_after_publish_args_tests,
-//! zone_folder_move's find_zone_old_tests, zone_values_tests and zone_folder_lines_tests, zone_move_lines_tests,
-//! zone_held_line_tests, zone_left_lines_tests, zone_pause_part_tests, paused_field_tests,
-//! after_publish_report_tests, after_publish_error_report_tests, with_receipts_tests and with_zone_settled_tests
-//! cover its decisions.
-//! The integration tests crates/cli/tests/across_kits/after_publish/{moves,refusals,requests,guards}.rs cover, with
-//! the ccwuji binary: folders several joins behind, Current and Conflicted zones' folders, and a folder left on a
-//! pre-replay tip by a refused repeat, each brought to the tip; no folder; already at the tip; a gone zone or request
-//! folder skipped and still registered; an unstaged edit in the way, an unmerged index and a staged edit each refuse
-//! that folder, the others still moved, exit 3, and clearing it then repeating finishes; open requests listed to
-//! rebase; SquashOfNotInZone refused; no branch op for a folder move; the land lock held by a live pid, exit 4; a held
-//! join lock leaving that zone out while the other moves, exit 3; without a config, exit 2.
-//! crates/cli/tests/across_kits/zone_pause/after_publish_pause.rs covers a conflicted zone paused in its folder at
-//! the tip and left out, untouched, by a repeat, and a conflicted zone with no folder listed without a pause.
-//! The --moves-alone form after a hotfix and a folder on a partner merge have no integration test here;
-//! after_publish_report_tests covers the on-merge line and field.
-
 use std::path::{Path, PathBuf};
 
 use gitio::Git;
 use join::Settled;
-use land::{ZoneMove, ZoneRequests};
-use oplog::{read_op_log, KillPidProbe, OpRecord};
+use land::ZoneRequests;
+use oplog::{read_op_log, KillPidProbe, LockName, OpRecord};
 
 use super::{
     after_publish_error_report, after_publish_failure, after_publish_report, parse_after_publish_args, read_named_zones,
@@ -37,7 +12,7 @@ use super::{
 use crate::args::{usage_report, UsageError};
 use crate::config::{with_receipts, Config};
 use crate::guard::guard_refs_for;
-use crate::lock::locked_zones_act;
+use crate::lock::{locked_act, locked_zone};
 use crate::opkey::op_key;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
@@ -48,72 +23,91 @@ const VERB: &str = "after-publish";
 pub fn run_after_publish(context: &ShellContext, cwd: &Path) -> Report {
     let args = &context.args;
     let Some(config) = &context.config else {
-        return failure_report(VERB, "no config for a verb that needs it; the shell loads it before after-publish runs");
+        return failure_report(
+            VERB,
+            "no config for a verb that needs it; the shell loads it before after-publish runs",
+        );
     };
     let words = match parse_after_publish_args(&args.rest, args.dash_dash, config) {
         Ok(words) => words,
         Err(reason) => {
-            return usage_report(&UsageError { verb: Some(VERB.to_string()), reason, json: args.json });
+            return usage_report(&UsageError {
+                verb: Some(VERB.to_string()),
+                reason,
+                json: args.json,
+            });
         }
     };
-    let git = Git::new(cwd);
+    let git = Git::new(cwd).with_merge_rules(config.merge_rules());
     let common = match git.common_dir() {
         Ok(common) => common,
         Err(_) => return failure_report(VERB, "git could not name the repository's common dir"),
     };
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
     let zones: Vec<String> = words.published.iter().chain(&words.moves).cloned().collect();
-    locked_zones_act(&git, &common, &zones, &key, &KillPidProbe, VERB, |held| {
-        let is_free = |zone: &String| !held.iter().any(|(held, _)| held == zone);
-        let free: Vec<String> = zones.iter().filter(|zone| is_free(zone)).cloned().collect();
-        let (named, found) = split_paused_zones(&git, read_named_zones(&git, &free)?)?;
-        let requests: Vec<ZoneRequests> = named
-            .iter()
-            .map(|zone| ZoneRequests { zone: zone.zone.clone(), requests: zone.requests.clone() })
-            .collect();
+    locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
+        if zones.len() > 1 {
+            let free: Vec<_> = zones
+                .iter()
+                .filter(|zone| {
+                    oplog::lock_path(&common, &LockName::Join((*zone).clone())).is_ok_and(|path| !path.exists())
+                })
+                .cloned()
+                .collect();
+            split_paused_zones(&git, read_named_zones(&git, &free)?)?;
+        }
         let refs = guard_refs_for(config);
         if words.published.is_none() {
             refuse_published_squashes(&git, &refs, &words.moves, &config.integration_branch)?;
         }
-        let (moved, replays) = with_receipts(config, |receipts| match requests.split_first() {
-            None => Ok((Vec::new(), Vec::new())),
-            Some((published, others)) if words.published.as_ref() == Some(&published.zone) => {
-                land::after_publish_pausing(&git, &refs, published, others, &context.actor, receipts)
+        let mut held = Vec::new();
+        let mut outcomes = Vec::new();
+        let mut pauses = Vec::new();
+        let mut settled = Vec::new();
+        for zone in &zones {
+            let holder = locked_zone(&git, &common, zone, &key, config.join_wait(), || {
+                let named = read_named_zones(&git, std::slice::from_ref(zone))?;
+                let (mut free, found) = split_paused_zones(&git, named)?;
+                pauses.extend(found);
+                let Some(named) = free.pop() else { return Ok(()) };
+                let request = ZoneRequests {
+                    zone: named.zone,
+                    requests: named.requests,
+                };
+                let (moved, replays) = with_receipts(config, |receipts| {
+                    if words.published.as_ref() == Some(zone) {
+                        land::after_publish_pausing(&git, &refs, &request, &[], &context.actor, receipts)
+                    } else {
+                        land::after_hotfix_pausing(&git, &refs, &[request], &context.actor, receipts)
+                    }
+                })
+                .map_err(|error| after_publish_error_report(&error, &config.integration_branch))?;
+                let records = read_op_log(&common)
+                    .map_err(|_| {
+                        after_publish_failure(vec![format!(
+                            "the op log could not be read after processing zone {zone}"
+                        )])
+                    })?
+                    .records;
+                for Settled { answer, settled: paths } in moved {
+                    let folder = zone_folder(&git, config, &records, zone, named.folder.as_ref());
+                    outcomes.push((answer, folder));
+                    settled.push((zone.clone(), paths));
+                }
+                pauses.extend(write_zone_pauses(&git, &outcomes, replays));
+                Ok(())
+            })?;
+            if let Some(holder) = holder {
+                held.push((zone.clone(), holder));
             }
-            Some(_) => land::after_hotfix_pausing(&git, &refs, &requests, &context.actor, receipts),
-        })
-        .map_err(|error| after_publish_error_report(&error, &config.integration_branch))?;
-        let settled: Vec<(String, Vec<PathBuf>)> =
-            moved.iter().map(|Settled { answer, settled }| (zone_of(answer).to_string(), settled.clone())).collect();
-        let records = read_op_log(&common)
-            .map_err(|_| {
-                after_publish_failure(vec![
-                    "the op log could not be read; the zones are moved and their folders are not".to_string()
-                ])
-            })?
-            .records;
-        let zones: Vec<_> = moved
-            .into_iter()
-            .map(|Settled { answer: zone_move, .. }| {
-                let name = zone_of(&zone_move);
-                let folder = named.iter().find(|zone| zone.zone == name).and_then(|zone| zone.folder.as_ref());
-                let outcome = zone_folder(&git, config, &records, name, folder);
-                (zone_move, outcome)
-            })
-            .collect();
-        let pauses: Vec<_> = found.into_iter().chain(write_zone_pauses(&git, &zones, replays)).collect();
-        Ok(with_zone_settled(after_publish_report(&words, &zones, held, &pauses), &settled))
+        }
+        held.sort_by(|a, b| a.0.cmp(&b.0));
+        Ok(with_zone_settled(
+            after_publish_report(&words, &outcomes, &held, &pauses),
+            &settled,
+        ))
     })
     .unwrap_or_else(|report| report)
-}
-
-/// The zone a ZoneMove names, arm by arm: its folder is looked up by this name, never by order.
-fn zone_of(zone_move: &ZoneMove) -> &str {
-    match zone_move {
-        ZoneMove::Moved { zone, .. } => zone,
-        ZoneMove::Current { zone, .. } => zone,
-        ZoneMove::Conflicted { zone, .. } => zone,
-    }
 }
 
 /// A zone's folder after land's answer: none is Brought(NoFolder); any other is bring_or_leave's answer with

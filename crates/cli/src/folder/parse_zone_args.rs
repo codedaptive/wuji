@@ -1,13 +1,19 @@
-//! The words of `ccwuji folder zone`, read into a FolderCommand::Zone.
-
 use std::path::PathBuf;
 
 use super::{folder_positional, FolderCommand};
 
-/// `folder zone <zone> <path> [--start <commit>]`. `--start <commit>` or `--start=<commit>` is zone's only flag, at
-/// most once; a missing or empty value, or one starting with "-", is refused. The other words go to
-/// folder_positional, which refuses an empty word, any other dashed word, a word too many or a missing one.
-pub(crate) fn parse_zone_args(words: &[String]) -> Result<FolderCommand, String> {
+pub(crate) fn parse_zone_args(words: &[String], restart: bool) -> Result<FolderCommand, String> {
+    let (rest, start) = start_args(words)?;
+    if restart {
+        let [zone] = folder_positional("restart", ["<zone>"], &rest)?;
+        let start = start.ok_or_else(|| "folder restart needs --start <commit>".to_string())?;
+        return Ok(FolderCommand::Restart { zone: zone.to_string(), start });
+    }
+    let [zone, path] = folder_positional("zone", ["<zone>", "<path>"], &rest)?;
+    Ok(FolderCommand::Zone { zone: zone.to_string(), path: PathBuf::from(path), start })
+}
+
+fn start_args(words: &[String]) -> Result<(Vec<String>, Option<String>), String> {
     let (mut start, mut rest) = (None, Vec::new());
     let mut words = words.iter();
     while let Some(word) = words.next() {
@@ -26,6 +32,5 @@ pub(crate) fn parse_zone_args(words: &[String]) -> Result<FolderCommand, String>
             Some(value) => start = Some(value.to_string()),
         }
     }
-    let [zone, path] = folder_positional("zone", ["<zone>", "<path>"], &rest)?;
-    Ok(FolderCommand::Zone { zone: zone.to_string(), path: PathBuf::from(path), start })
+    Ok((rest, start))
 }

@@ -1,15 +1,3 @@
-//! refresh_onto_merge: `ccwuji folder refresh <zone folder> --with <zone>...` under the join-<zone> lock: the zone
-//! folder put on a merge of its zone's tip with each partner zone's tip, for one run of the zone's tests (SPEC-cli 05,
-//! ADR 0047). HEAD stays on zone/<zone>: only the index and files move, so the zone branch never takes partner
-//! content.
-//! No sibling test: it reads refs and merges with git through join and folders; refresh_conflict_report_tests,
-//! refresh_report_tests and merge_refresh_report_tests cover its decisions.
-//! crates/cli/tests/folder_runs/run_folder_refresh_with_tests.rs covers it through the binary: the folder on the
-//! merge with the partner's file, HEAD on zone/<zone>, the zone branch unmoved, the merge and its partners recorded,
-//! commit-files refused there, and the plain refresh back. crates/cli/tests/folder_runs/partner_receipts_tests.rs
-//! covers its settling: a receipt path both partners change settled to the side merged so far and listed, in JSON
-//! and text.
-
 use ::join::{make_partner_merge_settling, JoinError, Partner, PartnerMerge, Settled};
 use folders::plan::zone_branch;
 use folders::{set_zone_merge, set_zone_paths_waiting, FolderError};

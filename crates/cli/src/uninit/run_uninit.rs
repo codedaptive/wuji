@@ -2,7 +2,6 @@ use std::fs;
 use std::path::Path;
 
 use gitio::Git;
-use oplog::KillPidProbe;
 
 use super::{
     failed, no_config_report, parse_uninit_args, read_anything_left, read_uninit_facts, remove_uninit,
@@ -33,9 +32,9 @@ fn run(context: &ShellContext, git: &Git) -> Result<Report, Report> {
     let config = read_config(&common).map_err(|error| failed(error.reason))?;
     let state = common.join("wuji");
     let wait = context.folders_wait;
-    let Some(config) = config else {
+    let Some(mut config) = config else {
         let exists = state.try_exists().map_err(failed)?;
-        let left = locked_uninit_act(git, &common, &[], &key, wait, &KillPidProbe, VERB, || {
+        let left = locked_uninit_act(git, &common, &[], &key, wait, context.join_wait(), VERB, || {
             read_anything_left(git)
         })?;
         if !left || !exists {
@@ -43,8 +42,10 @@ fn run(context: &ShellContext, git: &Git) -> Result<Report, Report> {
         }
         return Ok(no_config_report(left));
     };
+    crate::config::read_merge_toml(&common, &mut config).map_err(|error| failed(error.reason))?;
+    let git = &git.clone().with_merge_rules(config.merge_rules());
     let zones: Vec<_> = config.zones.keys().cloned().collect();
-    let removal = locked_uninit_act(git, &common, &zones, &key, wait, &KillPidProbe, VERB, || {
+    let removal = locked_uninit_act(git, &common, &zones, &key, wait, config.join_wait(), VERB, || {
         let findings = uninit_findings(&read_uninit_facts(git, &config, &context.actor)?);
         if !findings.is_empty() {
             return Err(uninit_refusal_report(&findings));

@@ -31,7 +31,11 @@ pub(crate) fn run_in(argv: &[String], cwd: &Path, io: &ShellIo) -> (Report, bool
                             |refusal| refusal,
                             |context| {
                                 let _ = RUN_FACTS.set(facts_from_context(&context));
-                                dispatch(&context, cwd)
+                                let mut report = dispatch(&context, cwd);
+                                if let Some(config) = &context.config {
+                                    report.lines.extend(config.merge.diagnostics());
+                                }
+                                report
                             },
                         );
                         report.lines.extend(left_old_lines(&left_old));

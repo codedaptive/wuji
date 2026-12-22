@@ -1,6 +1,4 @@
 // codechi:test zit
-//! first_unknown_zone: the first zone, in the order given, that the config does not name, or None.
-
 use std::collections::BTreeMap;
 
 use super::first_unknown_zone;
@@ -8,7 +6,6 @@ use crate::config::{Config, ZoneConfig};
 
 #[test]
 fn first_unknown_zone_cases() {
-    // The config names core and web.
     let config = Config {
         origin_branch: "main".to_string(),
         integration_branch: "integration".to_string(),
@@ -27,6 +24,8 @@ fn first_unknown_zone_cases() {
         save_refuse: None,
         receipts: None,
         moot: None,
+        join_wait_seconds: None,
+        merge: Default::default(),
     };
     let rows: [(&[&str], Option<&str>); 4] = [
         (&[], None),

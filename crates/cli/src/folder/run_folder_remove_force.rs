@@ -31,7 +31,7 @@ pub fn run_folder_remove_force(
     let folder = entry.path;
     let key = op_key(context.args.key.as_deref(), "folder-remove-force", &folder, &[]);
     let lock = LockName::Join(record.zone.clone());
-    set_aside_locked(git, common, &lock, &key, VERB, false, || {
+    set_aside_locked(git, common, &lock, &key, context.join_wait(), VERB, false, || {
         let present = presence == Presence::Present;
         let saved = match (present, record.kind, snapshot_target_for(record, &context.actor)) {
             (true, FolderKind::Zone, _) => {

@@ -194,6 +194,7 @@ fn a_held_lock_is_busy_as_lock_report_words_it() {
     let error = FolderError::Lock(LockError::Held {
         path: PathBuf::from("/r/.git/wuji/locks/folders.lock"),
         holder: LockRecord {
+            start: None,
             pid: 4242,
             host: "build-7".to_string(),
             key: "sweep-a1b2".to_string(),
@@ -256,6 +257,7 @@ fn a_held_op_log_lock_is_busy_naming_its_holder() {
     let oplog = OplogError::Lock(LockError::Held {
         path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
         holder: LockRecord {
+            start: None,
             pid: 4242,
             host: "build-7".to_string(),
             key: "join-a1b2".to_string(),
