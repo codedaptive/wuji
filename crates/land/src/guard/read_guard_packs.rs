@@ -2,7 +2,6 @@ use gitio::{Git, GitError};
 
 use super::hook_lines::hook_lines;
 use super::hook_value::HookValue;
-use super::is_zero::is_zero;
 use super::packed_ref::packed_ref;
 use super::{GuardHook, RefFacts};
 use crate::LandRefs;
@@ -24,7 +23,7 @@ pub fn read_guard_packs(
                 branch == refs.origin_branch || branch == refs.integration_branch || protected.iter().any(|b| b == branch)
             });
         let create_or_delete = match (&line.old, &line.new) {
-            (HookValue::Oid(old), HookValue::Oid(new)) => is_zero(old) != is_zero(new),
+            (HookValue::Oid(old), HookValue::Oid(new)) => old.is_zero() != new.is_zero(),
             _ => false,
         };
         if guarded && create_or_delete && !names.contains(&line.refname) {

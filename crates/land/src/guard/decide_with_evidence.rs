@@ -6,7 +6,6 @@ use super::hook_line::HookLine;
 use super::hook_lines::hook_lines;
 use super::hook_value::HookValue;
 use super::intended::intended;
-use super::is_zero::is_zero;
 use super::pack_line::pack_line;
 use super::{guard_decide, GuardHook, GuardVerdict, OriginEvidence, RefFacts};
 use crate::evidence::{evidence_items_text, missing_items, EvidenceRule, HotfixRule};
@@ -65,8 +64,8 @@ impl Check<'_> {
                 .then(|| format!("only Wuji creates {refname}; an evidence record is never moved or deleted"));
         }
         match (&line.old, &line.new) {
-            (HookValue::Oid(old), HookValue::Oid(new)) if refname == self.origin && !is_zero(new) => {
-                self.origin_refusal(refname, (!is_zero(old)).then_some(old), new)
+            (HookValue::Oid(old), HookValue::Oid(new)) if refname == self.origin && !new.is_zero() => {
+                self.origin_refusal(refname, (!old.is_zero()).then_some(old), new)
             }
             _ => None,
         }
@@ -74,7 +73,7 @@ impl Check<'_> {
 
     fn evidence_creation(&self, line: &HookLine) -> bool {
         match (&line.old, &line.new, self.moves) {
-            (HookValue::Oid(old), HookValue::Oid(new), Some(moves)) if is_zero(old) && !is_zero(new) => {
+            (HookValue::Oid(old), HookValue::Oid(new), Some(moves)) if old.is_zero() && !new.is_zero() => {
                 intended(moves, line.refname, old.clone(), new.clone())
             }
             _ => false,

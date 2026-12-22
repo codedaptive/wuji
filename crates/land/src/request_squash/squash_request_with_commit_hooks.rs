@@ -27,7 +27,7 @@ pub fn squash_request_with_commit_hooks(
         Err(answer) => return refusal(answer),
     };
     let zone_commits = read_zone_commits(git, &zone_base, &tip)?;
-    let own = read_request_own_commits(git, &tip, request_ref, base)?;
+    let own = read_request_own_commits(git, &tip, &origin, request_ref, base)?;
     let taken = match request_taken_commits(&zone_commits, request, &own) {
         Ok(taken) => taken,
         Err(commit) => return refusal(SquashRequestAnswer::MergeInRequest { commit }),

@@ -4,7 +4,6 @@
 
 use gitio::Oid;
 
-use super::is_zero::is_zero;
 use super::RefFacts;
 
 /// A pack gives a create `0… X` (the copy into packed-refs) when `refname` already resolves to X, and a delete
@@ -15,7 +14,7 @@ pub(crate) fn pack_line(packs: &[RefFacts], refname: &str, old: &Oid, new: &Oid)
     let Some(facts) = packs.iter().find(|f| f.refname == refname) else {
         return false;
     };
-    match (is_zero(old), is_zero(new)) {
+    match (old.is_zero(), new.is_zero()) {
         (true, false) => facts.resolved.as_ref() == Some(new),
         (false, true) => facts.packed.as_ref() == Some(old),
         _ => false,

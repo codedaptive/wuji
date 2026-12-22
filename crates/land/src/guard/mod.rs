@@ -51,7 +51,6 @@ mod hooks_path_error_display;
 mod hooks_path_error_source;
 mod hooks_path_verdict;
 mod intended;
-mod is_zero;
 mod list_chain_hooks;
 mod old_guard_hook_script;
 mod origin_evidence;
@@ -166,5 +165,4 @@ pub use shared_hooks_path::SharedHooksPath;
 pub use shared_removal::SharedRemoval;
 
 pub(crate) use guard_decide::guard_decide;
-pub(crate) use is_zero::is_zero;
 pub(crate) use write_replacing::write_replacing;

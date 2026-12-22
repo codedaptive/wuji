@@ -5,7 +5,6 @@ use super::guard_owner::GUARD_OWNER;
 use super::guarded_push::guarded_push;
 use super::hook_value::HookValue;
 use super::intended::intended;
-use super::is_zero::is_zero;
 use super::pack_line::pack_line;
 use super::read_line::read_line;
 use super::read_value::read_value;
@@ -57,7 +56,7 @@ fn transaction_refusal(
         return Some(unreadable("reference-transaction", line));
     };
     if let (HookValue::Oid(old), HookValue::Oid(new)) = (old, new) {
-        if (old == new && !is_zero(&old)) || pack_line(packs, refname, &old, &new) || intended(moves, refname, old, new) {
+        if (old == new && !old.is_zero()) || pack_line(packs, refname, &old, &new) || intended(moves, refname, old, new) {
             return None;
         }
     }
