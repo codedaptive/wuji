@@ -65,10 +65,12 @@
   (none when guard.json is missing or bad), so a repeat install for a chain never drops a branch's protection.
   `--protect-none` empties it; given with `--protect`, both are refused, exit 2, naming both, as init's
   `--receipts-none` is. Each name is checked before anything is written: one that does not make a well-formed
-  `refs/heads/<name>` (gitio check_ref_format) is usage, exit 2, naming the flag and the value; the origin or
-  integration branch is refused the same way, `<name> is the origin branch (the integration branch), which the guard
-  holds already`. The names are checked in the order given and the first bad one is the refusal, one line naming
-  why (malformed, origin or integration), as built. A listed branch need not exist: the first promote creates it. `ccwuji guard status` adds the line
+  `refs/heads/<name>` (gitio check_ref_format) is usage, exit 2, `--protect "<name>" does not make a well-formed
+  refs/heads/<name> ref name`; the origin branch is refused the same way, `<name> is the origin branch, which the
+  guard holds already`, and the integration branch with its own line, `<name> is the integration branch, which the
+  guard holds already`. The names are checked in the order given and the first bad one is the refusal, one line, as
+  built. When git cannot run that check, exit 5, failed, `git could not check a --protect name: <git error>`, with
+  nothing written. A listed branch need not exist: the first promote creates it. `ccwuji guard status` adds the line
   `protected branches: <a>, <b>` when the list is not empty, JSON `protected` [names], empty when none.
 - **`ccwuji guard status` reports a shared hooks folder** (ADR 0094; SPEC-land 06 "guard_status runs the same
   check"). With `shared` set, the answer stays exit 0, since status reports and changes nothing. The outcome is

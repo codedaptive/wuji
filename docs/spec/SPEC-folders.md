@@ -329,7 +329,7 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   [SetAside])` removes a request folder whether or not its branch joined, and keeps under
   `refs/wuji/dropped/<zone>/<request>/<op id>/` what remove would otherwise lose:
   - `branch`, at the request branch's tip, when the branch is not contained in its zone: not joined, or joined by
-    content only (on the zone or on origin, Joined above), as remove keeps it;
+    content (on the zone or on origin) or by the merge reading (Joined above), as remove keeps it;
   - `snapshot`, at the snapshot ref's commit, when the folder is present and `saved` is false. The caller takes the
     folder's snapshot (snapshot_folder, its own op, under the same lock) just before, so that commit holds the
     folder's files. A snapshot's first parent is the HEAD it was taken on, which a later move of the branch leaves

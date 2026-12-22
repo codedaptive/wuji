@@ -15,7 +15,10 @@
     `integration` and moves nothing.
   - **Resume:** the newest member is this squash, and integration is where it stood before that member: origin
     (with `origin_at_start` == origin) for a first member, else the member before it's `integration`. This is a
-    land killed between writing the state and its op, and it lands the state's commit.
+    land killed between writing the state and its op, and it lands the state's commit. A batch of one whose
+    `origin_at_start` is origin also Resumes when integration is a strict ancestor of origin: a Fresh after origin
+    moved (below) killed before its op. Its op moves integration from where it stands to the member's
+    `integration`. The state's form is unchanged, and so is back-out.
   - **Append:** integration is at the batch tip, the tip is not origin, and the squash is not a member. A
     published batch whose state is not yet removed has its tip at origin, so it takes no append: that is Fresh. A
     member already holds this

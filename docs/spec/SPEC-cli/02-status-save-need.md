@@ -8,7 +8,8 @@ snapshot builds it (snapshot folder_saved_state's `tree`) equals the branch tip'
 with folder_saved_state's `refused`, the files the size cap refused (WO-snapshot-7); whether the zone
 has commits the request has not taken in (the zone tip is not an ancestor of the request tip, so a join would rebase;
 the folder record's base is not used); a paused join and its conflicted files (join paused_join(git_dir) ->
-Option<{commit, files}>, WO-join-6); a stalled folder move (the request branch ahead of the folder;
+Option<PausedJoin {commit, request_tip, files}>, WO-join-6; `request_tip` is the request tip the paused join
+replays from, which finishes a pending move, 03 item 3); a stalled folder move (the request branch ahead of the folder;
 status takes no lock, so a live join between its ref move and its Done record reads as stalled for that moment, and
 the next `ccwuji join` waits on the lock and answers already done); overlaps with other open requests (join
 overlap), each request's base being its fork point from the zone, merge_base(request tip, zone tip), with its

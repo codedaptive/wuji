@@ -84,7 +84,9 @@
    - Either way the next verb finishes the move, a resolve's from the op's folder_tree.
    An absorb's move (02, ADR 0049) is one more kind the detector knows: the last mover an `absorb` op, or an undo
    of one. Either is finished by gitio set_index to the tip the op left the branch at, never by move_folder_with_receipts, since
-   an absorb never touches the files; the record's base is not rewritten. It is finished only while the folder's
+   an absorb never touches the files; the record's base is not rewritten. A move whose new tip is the request tip of
+   a join paused in the folder is finished by that join, as above: the paused join owns the index, so no set_index
+   runs, and the index follows the absorb when the join finishes. Otherwise it is finished only while the folder's
    index still holds the op's old tip's tree; any other index is left as it is, and `ccwuji save` sets it to HEAD's
    tree (SPEC-snapshot WO-snapshot-3). A stalled undo of an absorb gives next `ccwuji undo`, as any undo's stall
    does (02), and undo's already-undone answer finishes it.
