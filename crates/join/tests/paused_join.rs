@@ -44,7 +44,6 @@ fn no_state_file_answers_none() {
 
 #[test]
 fn a_valid_state_answers_its_commit_and_this_rounds_files() {
-    // Joins paused_join -> read_join_state -> decode_join_state on a hand-written state, then the PausedJoin copy.
     let dir = TempDir::new("a_valid_state_answers_its_commit_and_this_rounds_files");
     let text = concat!(
         "{\"request_ref\":\"refs/heads/request/r1\",",
@@ -59,6 +58,7 @@ fn a_valid_state_answers_its_commit_and_this_rounds_files() {
     fs::write(dir.state(), text).unwrap();
     let expected = PausedJoin {
         commit: Oid::parse("4444444444444444444444444444444444444444").unwrap(),
+        request_tip: Oid::parse("1111111111111111111111111111111111111111").unwrap(),
         files: vec![PathBuf::from("src/a.rs")],
     };
     assert_eq!(paused_join(dir.path()).unwrap(), Some(expected));

@@ -87,10 +87,9 @@ fn paused() -> (Fixture, Oid) {
 
 #[test]
 fn a_join_paused_on_a_conflict_is_answered_by_paused_join() {
-    // Joins join -> replay's conflict -> pause's wuji-join.json -> paused_join reading it back.
     let (f, request) = paused();
     assert!(matches!(f.join(), JoinAnswer::Conflicted { .. }));
-    let expected = PausedJoin { commit: request, files: vec![PathBuf::from(P)] };
+    let expected = PausedJoin { commit: request.clone(), request_tip: request, files: vec![PathBuf::from(P)] };
     assert_eq!(join::paused_join(&f.repo.path.join(".git")).unwrap(), Some(expected));
 }
 
