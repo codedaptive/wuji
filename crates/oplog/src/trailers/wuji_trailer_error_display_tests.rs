@@ -1,7 +1,6 @@
-// codechi:test rit
-//! Failure texts: Git says git trailers failed and carries git's text; ChangeId is the refusal as it is.
+// codechi:test zut
 
-use gitio::GitError;
+use wuji_types::GitError;
 
 use super::WujiTrailerError;
 use crate::change_id::ChangeIdError;

@@ -1,41 +1,29 @@
-//! Runs one writer's work while holding the log's own lock `oplog`: takes it with the lock's short bounded wait
-//! (acquire_waiting), logs the takeover guards it removed and its takeover of a dead holder, runs the work, and
-//! releases it.
-//! No unit test: it takes and releases a real lock file, reads the host name, asks the pid probe, and appends to the op
-//! log; decide_lock_wait_tests covers the wait decision. Covered by the crate's integration tests, in a throwaway
-//! repository (tests/oplog/oplog_lock.rs): a recover started while another process's apply holds `oplog` waits for
-//! it and leaves that apply's intent to its own writer; a live holder past the bound refuses the writer as
-//! OplogError::Lock naming it, nothing written; (macOS only) a refused take names in its text the dead takeover
-//! guard it removed, nothing written (refused_oplog_take_names_removed_guard_and_writes_nothing); a dead holder is
-//! taken over and the takeover logged as an intent then a done record before the writer's op, and the lock file is
-//! gone after. tests/oplog/protected_step.rs: a step that panics leaves the intent open and the lock released, so recover in the same process closes it.
-
+use wuji_api::OplogStore;
 use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
-use std::path::Path;
 use std::time::Duration;
 
 use super::log_moveless_op::log_moveless_op;
-use super::{guard_removal_op, new_op_id, takeover_op};
-use crate::locks::{acquire_waiting, current_lock_record, release_lock, KillPidProbe, LockName};
-use crate::store::{unix_now, OplogError};
+use super::{guard_removal_op, new_op_id_in, takeover_op};
+use crate::locks::{acquire_waiting, current_lock_record, release_lock_in, LockName};
+use crate::store::{unix_seconds, OplogError};
 
 pub(crate) fn hold_oplog<T>(
-    common: &Path,
+    store: OplogStore<'_>,
     key: &str,
     work: impl FnOnce() -> Result<T, OplogError>,
 ) -> Result<T, OplogError> {
-    let me = current_lock_record(key, &KillPidProbe).map_err(OplogError::Lock)?;
-    let lock = acquire_waiting(common, &LockName::Oplog, &me, &KillPidProbe, Duration::ZERO, |_| {})
+    let me = current_lock_record(store, key).map_err(OplogError::Lock)?;
+    let lock = acquire_waiting(store, &LockName::Oplog, &me, Duration::ZERO, |_| {})
         .map_err(OplogError::Lock)?;
-    let now = unix_now();
-    let mut ops = guard_removal_op(&lock.path, &lock.record, &lock.removed_guards, &mut new_op_id, now);
-    ops.extend(takeover_op(&lock, new_op_id(), now));
+    let now = unix_seconds(store);
+    let mut ops = guard_removal_op(&lock.path, &lock.record, &lock.removed_guards, &mut || new_op_id_in(store), now);
+    ops.extend(takeover_op(&lock, new_op_id_in(store), now));
     let result = catch_unwind(AssertUnwindSafe(|| {
         ops.iter()
-            .try_for_each(|op| log_moveless_op(common, op))
+            .try_for_each(|op| log_moveless_op(store, op))
             .and_then(|()| work())
     }));
-    let released = release_lock(&lock).map_err(OplogError::Lock);
+    let released = release_lock_in(store, &lock).map_err(OplogError::Lock);
     let value = result.unwrap_or_else(|panic| resume_unwind(panic))?;
     released.map(|()| value)
 }

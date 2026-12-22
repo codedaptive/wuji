@@ -1,10 +1,7 @@
-//! Where a lock lives: `<common>/wuji/locks/<lock file name>`. A path join only; touches no file.
-
 use std::path::{Path, PathBuf};
 
-use super::{lock_file_name, LockError, LockName};
+use super::{lock_path_in, LockError, LockName};
 
-/// The lock file's path under the git common directory `common`.
 pub fn lock_path(common: &Path, name: &LockName) -> Result<PathBuf, LockError> {
-    Ok(common.join("wuji").join("locks").join(lock_file_name(name)?))
+    lock_path_in(oplog_files::Files::at(common).store(), name)
 }

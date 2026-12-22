@@ -1,7 +1,6 @@
-// codechi:test rit
-//! intent_record: the op's fields and moves, phase Intent, no result.
+// codechi:test zut
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::{intent_record, Op, OpPhase, OpRecord, RefMove};
 

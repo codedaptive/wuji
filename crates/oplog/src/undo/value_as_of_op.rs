@@ -1,14 +1,8 @@
-//! What a ref held as of an op, read from the done records around it.
-
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::value_after_move;
 use crate::store::{OpPhase, OplogError, OpRecord, RefMove};
 
-/// The pivot is the last record with id `op_id`. The value is what the last done move of `refname` at or
-/// before the pivot left; failing that, what the first done move of it after the pivot found (its `old`).
-/// Ok(None) means the ref was absent then. UnknownOp when no record has `op_id`; ValueUnknown when no done
-/// record moves `refname`.
 pub(crate) fn value_as_of_op(
     records: &[OpRecord],
     op_id: &str,
@@ -31,7 +25,6 @@ pub(crate) fn value_as_of_op(
     }
 }
 
-/// The moves of `refname` in the done records of `records`, in log order.
 fn done_moves<'a>(records: &'a [OpRecord], refname: &'a str) -> impl Iterator<Item = &'a RefMove> {
     records
         .iter()

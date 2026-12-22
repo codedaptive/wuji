@@ -1,5 +1,4 @@
-// codechi:test zit
-//! source(): the inner io::Error for Random, nothing for Malformed.
+// codechi:test zut
 
 use std::error::Error;
 use std::io::ErrorKind;

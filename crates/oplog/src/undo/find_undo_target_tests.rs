@@ -1,8 +1,6 @@
-// codechi:test rit
-//! find_undo_target: the last done record moving a ref in scope, by whole name; intent and failed records
-//! ignored; an undo's record counts.
+// codechi:test zut
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::find_undo_target;
 use crate::store::{OpPhase, OpRecord, RefMove};
@@ -34,52 +32,17 @@ fn scope(refs: &[&str]) -> Vec<String> {
 
 #[test]
 fn picks_the_last_of_several() {
-    let records = vec![
-        rec("op-1", "land", OpPhase::Done, &["refs/heads/main"]),
-        rec("op-2", "land", OpPhase::Done, &["refs/heads/other"]),
-        rec("op-3", "land", OpPhase::Done, &["refs/heads/landing", "refs/heads/main"]),
-        rec("op-4", "land", OpPhase::Done, &["refs/heads/other"]),
+    let records = [
+        rec("first", "land", OpPhase::Done, &["refs/a", "refs/b"]),
+        rec("redo", "undo", OpPhase::Done, &["refs/b"]),
+        rec("next", "land", OpPhase::Intent, &["refs/a"]),
+        rec("next", "land", OpPhase::Failed, &["refs/a"]),
+        rec("last", "land", OpPhase::Done, &["refs/abc"]),
     ];
-    assert_eq!(find_undo_target(&records, &scope(&["refs/heads/main"])), Some(2));
-}
-
-#[test]
-fn any_ref_in_scope_matches() {
-    let records = vec![
-        rec("op-1", "land", OpPhase::Done, &["refs/heads/main"]),
-        rec("op-2", "land", OpPhase::Done, &["refs/heads/landing"]),
-    ];
-    let found = find_undo_target(&records, &scope(&["refs/heads/main", "refs/heads/landing"]));
-    assert_eq!(found, Some(1));
-}
-
-#[test]
-fn ignores_intent_and_failed_records() {
-    let records = vec![
-        rec("op-1", "land", OpPhase::Done, &["refs/heads/main"]),
-        rec("op-2", "land", OpPhase::Intent, &["refs/heads/main"]),
-        rec("op-3", "land", OpPhase::Failed, &["refs/heads/main"]),
-    ];
-    assert_eq!(find_undo_target(&records, &scope(&["refs/heads/main"])), Some(0));
-}
-
-#[test]
-fn matches_by_whole_name() {
-    let records = vec![rec("op-1", "land", OpPhase::Done, &["refs/heads/mainline"])];
-    assert_eq!(find_undo_target(&records, &scope(&["refs/heads/main"])), None);
-}
-
-#[test]
-fn nothing_in_scope_is_none() {
-    let records = vec![rec("op-1", "land", OpPhase::Done, &["refs/heads/other"])];
-    assert_eq!(find_undo_target(&records, &scope(&["refs/heads/main"])), None);
-}
-
-#[test]
-fn a_later_undo_is_the_target() {
-    let records = vec![
-        rec("op-1", "land", OpPhase::Done, &["refs/heads/main"]),
-        rec("op-2", "undo", OpPhase::Done, &["refs/heads/main"]),
-    ];
-    assert_eq!(find_undo_target(&records, &scope(&["refs/heads/main"])), Some(1));
+    for (names, expected) in [
+        (scope(&[]), None), (scope(&["refs/ab"]), None),
+        (scope(&["refs/a"]), Some(0)), (scope(&["refs/a", "refs/b"]), Some(1)),
+    ] {
+        assert_eq!(find_undo_target(&records, &names), expected, "{names:?}");
+    }
 }

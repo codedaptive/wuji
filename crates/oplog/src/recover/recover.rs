@@ -1,48 +1,6 @@
-//! Settles every open intent in the op log not marked with a remote: reads its refs, decides, appends the
-//! closing record, which carries the intent's values. An intent marked with a remote (open_remote_intent) is
-//! neither read nor closed: not failed, not unknown, nothing appended; its caller closes it with
-//! close_intent. The whole pass runs under the log's own lock `oplog`.
-//! No unit test: it takes a real lock file, reads the log, runs git and appends to the log; the decisions are
-//! covered by open_intents_in_tests, decide_recovery_tests, recovery_close_valued_tests and
-//! settled_or_first_error_tests, and which intents it settles by crates/oplog/tests/oplog/recoverable.rs.
-//! Covered by the crate's integration tests, each in a throwaway repository: a missing log returns no
-//! records (tests/oplog/recovery.rs); an intent whose changing moves are all at new (unchanged moves never
-//! decide) gets a done/moved record, one with at least one changing ref and none at new a failed/not-moved
-//! record naming each ref and its actual value, each read back by read_op_log, and a second recover after the
-//! first appends nothing (tests/oplog/refined_recovery.rs); an intent already closed gets nothing
-//! (tests/oplog/recoverable.rs); a true mix (a changing ref at new beside a changing ref not at new) is
-//! OplogError::Mixed naming its op_id, key and refs and appends nothing for it (tests/oplog/recovery.rs,
-//! tests/oplog/refined_recovery.rs); a kill between apply's transaction and its done append is settled as
-//! done (tests/oplog/crash.rs); an intent with a ref moved by a foreign actor to a third value and at least
-//! one changing ref, none at new, is failed (tests/oplog/refined_recovery.rs); an intent written with values
-//! is closed done by a record that read_valued_log returns with the same values in the same order
-//! (tests/oplog/values_recover.rs, tests/oplog/recoverable.rs). Integration tests should cover: an empty log
-//! returns no records; beside a true mix, the other open intents are still settled; a kill after a Stale
-//! answer, then recover, is failed recording the actual values for an op that changes a ref, and done for
-//! one that changes none; an intent written with values is closed failed by a record that read_valued_log
-//! returns with the same values in the same order.
-//! crates/oplog/tests/oplog/remote_intents.rs covers a marked intent left open beside a settled unmarked one.
-//! crates/oplog/tests/oplog/oplog_lock.rs covers a recover started while another process's apply holds `oplog`
-//! between its intent and its transaction: it waits, and the apply's own writer closes that intent done.
-
 use std::path::Path;
+use crate::{OpRecord, OplogError};
 
-use gitio::Git;
-
-use super::{recoverable_intents, settle_intent, settled_or_first_error};
-use crate::apply::hold_oplog;
-use crate::store::{read_marked_log, OpRecord, OplogError};
-
-/// The closing records appended, in log order; after settling every other intent, the first error met.
-/// Intents marked with a remote are skipped. The whole pass, from reading the log to the last closing record,
-/// holds the log's own lock `oplog`, so an intent another writer holds open is never settled under it; a held
-/// `oplog` is waited for up to the bound, then refused as OplogError::Lock with nothing written.
-pub fn recover(git: &Git, common: &Path) -> Result<Vec<OpRecord>, OplogError> {
-    hold_oplog(common, "recover", || {
-        let results = recoverable_intents(&read_marked_log(common)?.records)
-            .iter()
-            .map(|intent| settle_intent(git, common, intent))
-            .collect();
-        settled_or_first_error(results)
-    })
+pub fn recover<G: ?Sized + wuji_api::GitRefs>(git: &G, common: &Path) -> Result<Vec<OpRecord>, OplogError> {
+    super::recover_in(git, oplog_files::Files::at(common).store())
 }

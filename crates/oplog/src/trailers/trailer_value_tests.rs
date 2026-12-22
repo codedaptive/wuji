@@ -1,6 +1,4 @@
 // codechi:test zut
-//! trailer_value: the last pair of the new key wins, else the last of the old key, keys matched
-//! case-insensitively and whole.
 
 use super::trailer_value;
 
@@ -8,7 +6,6 @@ fn pairs(list: &[(&str, &str)]) -> Vec<(String, String)> {
     list.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
 }
 
-/// One case: its name, the trailer pairs, the value expected.
 type Row<'a> = (&'a str, &'a [(&'a str, &'a str)], Option<&'a str>);
 
 #[test]

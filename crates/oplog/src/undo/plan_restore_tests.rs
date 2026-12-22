@@ -1,8 +1,6 @@
-// codechi:test rit
-//! plan_restore: a move to an older value, a delete, a create; no move when already there; a repeated name
-//! moved once; UnknownOp with nothing current; ValueUnknown for one ref.
+// codechi:test zut
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::plan_restore;
 use crate::store::{OpPhase, OplogError, OpRecord, RefMove};
@@ -45,41 +43,6 @@ fn now(refname: &str, value: Option<&str>) -> (String, Option<Oid>) {
 }
 
 #[test]
-fn moves_to_an_older_value() {
-    let records = vec![rec("op-1", vec![mv(MAIN, Some(A), B)]), rec("op-2", vec![mv(MAIN, Some(B), C)])];
-    let moves = plan_restore(&records, "op-1", &[now(MAIN, Some(C))]).unwrap();
-    assert_eq!(moves, vec![mv(MAIN, Some(C), B)]);
-}
-
-#[test]
-fn a_ref_absent_then_is_deleted() {
-    let records = vec![rec("op-1", vec![mv(OTHER, Some(A), B)]), rec("op-2", vec![mv(MAIN, None, C)])];
-    let moves = plan_restore(&records, "op-1", &[now(MAIN, Some(C))]).unwrap();
-    assert_eq!(moves, vec![mv(MAIN, Some(C), ZERO)]);
-}
-
-#[test]
-fn a_ref_absent_now_is_created() {
-    let records = vec![rec("op-1", vec![mv(MAIN, Some(A), B)]), rec("op-2", vec![mv(MAIN, Some(B), ZERO)])];
-    let moves = plan_restore(&records, "op-1", &[now(MAIN, None)]).unwrap();
-    assert_eq!(moves, vec![mv(MAIN, None, B)]);
-}
-
-#[test]
-fn a_ref_already_at_its_value_gets_no_move() {
-    let records = vec![rec("op-1", vec![mv(MAIN, Some(A), B), mv(OTHER, Some(A), C)])];
-    let moves = plan_restore(&records, "op-1", &[now(MAIN, Some(B)), now(OTHER, Some(A))]).unwrap();
-    assert_eq!(moves, vec![mv(OTHER, Some(A), C)]);
-}
-
-#[test]
-fn a_repeated_name_is_moved_once() {
-    let records = vec![rec("op-1", vec![mv(MAIN, Some(A), B)])];
-    let moves = plan_restore(&records, "op-1", &[now(MAIN, Some(C)), now(MAIN, Some(A))]).unwrap();
-    assert_eq!(moves, vec![mv(MAIN, Some(C), B)]);
-}
-
-#[test]
 fn unknown_op_even_with_nothing_current() {
     let records = vec![rec("op-1", vec![mv(MAIN, Some(A), B)])];
     match plan_restore(&records, "op-9", &[]) {
@@ -102,13 +65,19 @@ fn value_unknown_for_one_ref() {
 
 #[test]
 fn restores_to_what_the_ops_closing_record_left() {
-    let intent = |op_id: &str, m: RefMove| OpRecord { phase: OpPhase::Intent, ..rec(op_id, vec![m]) };
-    let records = vec![
-        intent("op-1", mv(MAIN, Some(A), B)),
-        rec("op-1", vec![mv(MAIN, Some(A), B)]),
-        intent("op-2", mv(MAIN, Some(B), C)),
-        rec("op-2", vec![mv(MAIN, Some(B), C)]),
+    let records = [
+        OpRecord { phase: OpPhase::Intent, ..rec("pivot", vec![mv(MAIN, Some(A), B)]) },
+        rec("pivot", vec![mv(MAIN, Some(A), B)]),
+        OpRecord { phase: OpPhase::Failed, ..rec("failed", vec![mv(MAIN, Some(B), C)]) },
+        rec("later", vec![mv(OTHER, None, C)]),
+        rec("last", vec![mv(OTHER, Some(C), B)]),
     ];
-    let moves = plan_restore(&records, "op-1", &[now(MAIN, Some(C))]).unwrap();
-    assert_eq!(moves, vec![mv(MAIN, Some(C), B)]);
+    for (id, current, expected) in [
+        ("pivot", vec![now(MAIN, Some(C)), now(MAIN, Some(A))], vec![mv(MAIN, Some(C), B)]),
+        ("failed", vec![now(MAIN, None)], vec![mv(MAIN, None, B)]),
+        ("pivot", vec![now(OTHER, Some(B))], vec![mv(OTHER, Some(B), ZERO)]),
+        ("pivot", vec![now(OTHER, None), now(MAIN, Some(B))], vec![]),
+    ] {
+        assert_eq!(plan_restore(&records, id, &current).unwrap(), expected, "{id} {current:?}");
+    }
 }

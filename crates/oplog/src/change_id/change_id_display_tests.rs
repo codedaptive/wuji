@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Display: the ID prints as its 32 chars and nothing else.
+// codechi:test zut
 
 use super::ChangeId;
 

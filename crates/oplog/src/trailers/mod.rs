@@ -22,14 +22,6 @@ mod wuji_trailers;
 mod write_wuji_trailers;
 
 #[cfg(test)]
-mod old_change_id_key_tests;
-#[cfg(test)]
-mod old_request_key_tests;
-#[cfg(test)]
-mod old_squash_of_key_tests;
-#[cfg(test)]
-mod old_zone_key_tests;
-#[cfg(test)]
 mod pick_wuji_trailers_tests;
 #[cfg(test)]
 mod squash_of_pair_tests;
@@ -41,8 +33,6 @@ mod trailer_value_tests;
 mod wuji_trailer_error_display_tests;
 #[cfg(test)]
 mod wuji_trailer_error_source_tests;
-#[cfg(test)]
-mod wuji_trailer_keys_tests;
 #[cfg(test)]
 mod wuji_trailer_pairs_tests;
 

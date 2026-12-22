@@ -1,22 +1,15 @@
-//! Settles one open intent: reads each move's ref, decides by decide_recovery, closes the intent with its
-//! values and appends the record. The caller holds `oplog`; this takes no lock.
-//! No unit test (it runs git and appends the log). Its parts: decide_recovery_tests,
-//! recovery_close_valued_tests. Whole, through recover: tests/oplog/refined_recovery.rs, crash.rs,
-//! values_recover.rs.
+use wuji_api::OplogStore;
 
-use std::path::Path;
 
-use gitio::Git;
 
 use super::{decide_recovery, recovery_close_valued};
 use crate::store::{
-    append_marked_record, read_ref_value, unix_now, OpRecord, OplogError, ValuedRecord,
+    append_marked_record, read_ref_value, unix_seconds, OpRecord, OplogError, ValuedRecord,
 };
 
-/// Reads each move's ref, closes the intent by the decision with its values and appends the record.
-pub(crate) fn settle_intent(
-    git: &Git,
-    common: &Path,
+pub(crate) fn settle_intent<G: ?Sized + wuji_api::GitRefs>(
+    git: &G,
+    store: OplogStore<'_>,
     intent: &ValuedRecord,
 ) -> Result<OpRecord, OplogError> {
     let refs = intent
@@ -25,7 +18,7 @@ pub(crate) fn settle_intent(
         .iter()
         .map(|m| Ok((m.clone(), read_ref_value(git, &m.refname)?)))
         .collect::<Result<Vec<_>, OplogError>>()?;
-    let closing = recovery_close_valued(intent, decide_recovery(&refs), unix_now())?;
-    append_marked_record(common, &closing.record, &closing.values, None)?;
+    let closing = recovery_close_valued(intent, decide_recovery(&refs), unix_seconds(store))?;
+    append_marked_record(store, &closing.record, &closing.values, None)?;
     Ok(closing.record)
 }

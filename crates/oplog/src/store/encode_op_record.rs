@@ -1,11 +1,7 @@
-//! A record as one op log line.
-
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::{write_json_string, OpPhase, OpRecord, OpResult, RefMove};
 
-/// One line of JSON, no trailing newline, keys in the order op_id, key, kind, actor, reason, at, phase,
-/// moves, result; `result` is left out when None. Every string is escaped, so any record encodes.
 pub(crate) fn encode_op_record(r: &OpRecord) -> String {
     let mut out = String::from("{");
     string_member(&mut out, "op_id", &r.op_id);
@@ -83,14 +79,12 @@ fn op_result(out: &mut String, result: &OpResult) {
     }
 }
 
-/// `"ref":"...","actual":"<hex>"|null`.
 fn ref_and_actual(out: &mut String, refname: &str, actual: Option<&Oid>) {
     string_member(out, "ref", refname);
     out.push_str(",\"actual\":");
     optional_oid(out, actual);
 }
 
-/// `"name":"value"`, the value escaped.
 fn string_member(out: &mut String, name: &str, value: &str) {
     write_json_string(out, name);
     out.push(':');

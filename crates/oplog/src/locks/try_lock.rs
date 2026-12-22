@@ -1,23 +1,21 @@
-use std::path::Path;
+use wuji_api::OplogStore;
 
 use super::read_lock_file::read_lock_file;
 use super::take_over_stale_lock::take_over_stale_lock;
 use super::write_new_lock_file::write_new_lock_file;
 use super::{
-    decide_lock_staleness, lock_path, AcquiredLock, LockError, LockName, LockRecord, LockStaleness,
-    PidProbe,
+    decide_lock_staleness, lock_path_in, AcquiredLock, LockError, LockName, LockRecord, LockStaleness,
 };
 
 const ATTEMPTS: usize = 3;
 
 pub(super) fn try_lock(
-    common: &Path,
+    store: OplogStore<'_>,
     name: &LockName,
     me: &LockRecord,
-    probe: &dyn PidProbe,
 ) -> Result<AcquiredLock, LockError> {
     let mut removed = Vec::new();
-    match acquire_recording_removals(common, name, me, probe, &mut removed) {
+    match acquire_recording_removals(store, name, me, &mut removed) {
         Ok(mut lock) => {
             lock.removed_guards = removed;
             Ok(lock)
@@ -27,22 +25,14 @@ pub(super) fn try_lock(
 }
 
 fn acquire_recording_removals(
-    common: &Path,
+    store: OplogStore<'_>,
     name: &LockName,
     me: &LockRecord,
-    probe: &dyn PidProbe,
     removed_guards: &mut Vec<LockRecord>,
 ) -> Result<AcquiredLock, LockError> {
-    let path = lock_path(common, name)?;
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(|source| LockError::Io {
-            path: dir.to_path_buf(),
-            source,
-            removed_guards: Vec::new(),
-        })?;
-    }
+    let path = lock_path_in(store, name)?;
     for _ in 0..ATTEMPTS {
-        if write_new_lock_file(&path, me)? {
+        if write_new_lock_file(store.locks, &path, me)? {
             return Ok(AcquiredLock {
                 path,
                 record: me.clone(),
@@ -50,10 +40,10 @@ fn acquire_recording_removals(
                 removed_guards: Vec::new(),
             });
         }
-        let Some(holder) = read_lock_file(&path)? else {
+        let Some(holder) = read_lock_file(store.locks, &path)? else {
             continue;
         };
-        match decide_lock_staleness(&holder, &me.host, probe.pid_state(holder.pid)) {
+        match decide_lock_staleness(&holder, &me.host, store.pids.pid_state(holder.pid)) {
             LockStaleness::Held => {
                 return Err(LockError::Held {
                     path,
@@ -62,7 +52,7 @@ fn acquire_recording_removals(
                 })
             }
             LockStaleness::Stale => {
-                if let Some(lock) = take_over_stale_lock(&path, &holder, me, probe, removed_guards)? {
+                if let Some(lock) = take_over_stale_lock(store, &path, &holder, me, removed_guards)? {
                     return Ok(lock);
                 }
             }

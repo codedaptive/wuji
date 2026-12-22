@@ -1,12 +1,7 @@
-//! One parsed result object back to an OpResult.
-
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::{decode_ref_actual, object_fields, take_optional_oid, take_string, JsonValue, OpResult};
 
-/// `outcome` "moved" alone, "stale" with `ref` and `actual` (object id or null), "not-moved" with
-/// `refs`, an array of `{"ref", "actual"}` entries (possibly empty), or "step-refused" with `why`, a
-/// string. Any other outcome name, and a key beside an outcome that has none, is refused.
 pub(crate) fn decode_op_result(value: JsonValue) -> Result<OpResult, String> {
     let [outcome, refname, actual, refs, why] =
         object_fields(value, ["outcome", "ref", "actual", "refs", "why"], "the result")?;
@@ -33,7 +28,6 @@ pub(crate) fn decode_op_result(value: JsonValue) -> Result<OpResult, String> {
     }
 }
 
-/// Each entry decoded; a refusal names the entry by its 1-based place in the list.
 fn ref_actuals(slot: Option<JsonValue>) -> Result<Vec<(String, Option<Oid>)>, String> {
     let items = match slot {
         Some(JsonValue::Array(items)) => items,

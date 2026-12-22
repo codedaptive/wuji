@@ -1,17 +1,8 @@
-//! The moves that reverse one done op, refused when a ref it moved has moved since.
-
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::{last_mover, value_after_move};
 use crate::store::{move_changes, zero_oid_like, OplogError, OpRecord, RefMove};
 
-/// For each move of `records[target]` that changes its ref, in order: a move from what the op left back to
-/// what the ref held before it (a create reverses to a delete, a delete to a create).
-///
-/// `current` pairs each ref name with what it holds now; a ref not listed counts as absent. The first ref
-/// whose value is not what the op left returns MovedSince, naming the latest later done op that moved it, or
-/// none when no logged op did. `target` is an index into `records`, as find_undo_target gives; an index out of
-/// range panics.
 pub(crate) fn plan_undo(
     records: &[OpRecord],
     target: usize,

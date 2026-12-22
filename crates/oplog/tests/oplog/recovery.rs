@@ -1,57 +1,89 @@
-// codechi:test rit
-use crate::support::Fixture;
-use oplog::{oplog_path, read_op_log, recover};
-#[cfg(unix)] // SIGKILL
-use crate::support::{kill_apply, operation, refs, set_ref};
-#[cfg(unix)] // SIGKILL
-use oplog::{OpPhase, OpResult, OplogError};
-#[cfg(unix)] // SIGKILL
-use std::fs;
-#[cfg(unix)] // SIGKILL
-use testkit::KillPoint;
+// codechi:test zut
+use crate::seeded::{line, movement, record};
+use crate::support::StandIns;
+use oplog::{encode_marked_record, open_marked_intents, read_marked_log_in, IntentClose, OpPhase::*, OpResult, OplogError};
 
-#[cfg(unix)] // SIGKILL: apply is killed after its transaction
+const A: &str = "refs/wuji/a";
+const B: &str = "refs/wuji/b";
+
 #[test]
-fn true_mixed_recovery_refuses_keeping_the_intent_open_and_logs_only_the_oplog_takeover() {
-    // Joins killed apply -> foreign ref write -> recover's mixed refusal, preserving the intent.
-    let f = Fixture::new();
-    kill_apply(&f, KillPoint::After);
-    set_ref(&f.git, "refs/wuji/b", &f.objects[2]);
-    let bytes = fs::read(oplog_path(&f.common)).unwrap();
-    let before = read_op_log(&f.common).unwrap().records;
-    assert_eq!(before.len(), 1);
-    match recover(&f.git, &f.common).unwrap_err() {
-        OplogError::Mixed { op_id, key, refs } => {
-            assert_eq!(op_id, "integration-op-1");
-            assert_eq!(key, "integration-repeat-key");
-            assert_eq!(refs, vec![
-                (operation(&f.objects).moves[0].clone(), Some(f.objects[1].clone())),
-                (operation(&f.objects).moves[1].clone(), Some(f.objects[2].clone())),
-            ]);
-        }
-        other => panic!("expected Mixed: {other:?}"),
-    }
-    assert!(fs::read(oplog_path(&f.common)).unwrap().starts_with(&bytes));
-    let records = read_op_log(&f.common).unwrap().records;
-    assert_eq!(records.len(), 3);
-    assert_eq!(records[0], before[0]);
-    for (record, phase) in records[1..].iter().zip([OpPhase::Intent, OpPhase::Done]) {
-        assert_eq!(record.phase, phase);
-        assert_eq!(record.kind, "lock-takeover");
-        assert!(record.moves.is_empty());
-        assert!(record.reason.contains("integration-repeat-key"));
-    }
-    assert_eq!(records[1].op_id, records[2].op_id);
-    assert_eq!(records[2].result, Some(OpResult::Moved));
-    assert_eq!(refs(&f), format!("refs/wuji/a {}\nrefs/wuji/b {}\n", f.objects[1], f.objects[2]));
+fn recover_in() {
+    let f = StandIns::new();
+    let store = f.memory.store();
+    assert!(oplog::recover_in(&f.git, store).unwrap().is_empty());
+    assert_eq!(f.memory.log_bytes(), None);
+    let new = f.commit(&[], "new");
+    f.set_ref(A, &new);
+    let moved = [movement(A, None, &new)];
+    let missing = [movement(B, None, &new), movement(A, Some(&new), &new)];
+    let remote = record("push", "publish", Intent, &moved);
+    let log = line("z", Intent, &moved) + "{\n" + &encode_marked_record(&remote, &[], Some("origin"))
+        + "\n" + &line("a", Intent, &missing);
+    let malformed = format!("{log}{{}}\n");
+    f.memory.set_log_bytes(malformed.as_bytes());
+    assert!(matches!(oplog::recover_in(&f.git, store), Err(OplogError::Malformed { line: Some(5), .. })));
+    assert_eq!(f.memory.log_bytes(), Some(malformed.into_bytes()));
+    f.memory.set_log_bytes(log.as_bytes());
+    let closed = oplog::recover_in(&f.git, store).unwrap();
+    assert_eq!(closed.len(), 2);
+    assert_eq!((closed[0].op_id.as_str(), closed[0].phase), ("z", Done));
+    assert_eq!(closed[0].result, Some(OpResult::Moved));
+    assert_eq!((closed[1].op_id.as_str(), closed[1].phase), ("a", Failed));
+    assert_eq!(closed[1].result, Some(OpResult::NotMoved { refs: vec![(B.into(), None), (A.into(), Some(new))] }));
+    assert!(oplog::recover_in(&f.git, store).unwrap().is_empty());
+    let log = read_marked_log_in(store).unwrap();
+    assert_eq!(log.records.len(), 5);
+    assert_eq!(log.torn_lines, [2]);
+    assert_eq!(open_marked_intents(&log.records), [&log.records[1]]);
+    assert_eq!(log.records[1].record, remote);
 }
 
 #[test]
-fn recovery_of_missing_log_is_empty_writes_no_log_and_makes_the_locks_folder() {
-    // Joins recover -> read_op_log on a real git common directory without a log.
-    let f = Fixture::new();
-    assert!(recover(&f.git, &f.common).unwrap().is_empty());
-    assert!(f.common.join("wuji").join("locks").is_dir());
-    assert!(!oplog_path(&f.common).exists());
-    assert!(read_op_log(&f.common).unwrap().records.is_empty());
+fn a_true_mix_of_changing_moves_is_refused_with_every_actual_value() {
+    let f = StandIns::new();
+    let new = f.commit(&[], "new");
+    f.set_ref(A, &new);
+    let moves = [movement(A, None, &new), movement(B, None, &new)];
+    let log = line("first", Intent, &moves) + &line("second", Intent, &moves) + &line("last", Intent, &moves[..1]);
+    f.memory.set_log_bytes(log.as_bytes());
+    let store = f.memory.store();
+    let Err(OplogError::Mixed { op_id, refs, .. }) = oplog::recover_in(&f.git, store) else { panic!("expected mixed") };
+    assert_eq!(op_id, "first");
+    assert_eq!(refs, [(moves[0].clone(), Some(new)), (moves[1].clone(), None)]);
+    let records = read_marked_log_in(store).unwrap().records;
+    assert_eq!(records.len(), 4);
+    assert_eq!((records[3].record.op_id.as_str(), records[3].record.phase), ("last", Done));
+    assert_eq!(open_marked_intents(&records), [&records[0], &records[1]]);
+}
+
+#[test]
+fn close_intent_in() {
+    let f = StandIns::new();
+    let store = f.memory.store();
+    let new = f.commit(&[], "push");
+    let refs = vec![(A.into(), Some(new.clone())), (B.into(), None)];
+    let moves = [movement(A, None, &new), movement(B, None, &new), movement("refs/backup", None, &new)];
+    let intent = record("push", "publish", Intent, &moves);
+    let values = vec![("token".into(), "abc".into())];
+    let log = encode_marked_record(&intent, &values, Some("origin")) + "\n";
+    for (close, phase, result) in [
+        (IntentClose::Done, Done, OpResult::Moved),
+        (IntentClose::Failed { refs: refs.clone() }, Failed, OpResult::NotMoved { refs }),
+    ] {
+        f.memory.set_log_bytes(log.as_bytes());
+        let closed = oplog::close_intent_in(store, "push", close).unwrap();
+        assert_eq!(closed.record.phase, phase);
+        assert_eq!(closed.record.result, Some(result));
+        assert_eq!(closed.record.moves, moves);
+        assert_eq!(closed.values, values);
+        assert_eq!(closed.remote.as_deref(), Some("origin"));
+        let records = read_marked_log_in(store).unwrap().records;
+        assert_eq!(records.len(), 2);
+        assert_eq!(records[1], closed);
+        let before = f.memory.log_bytes();
+        for id in ["push", "missing"] {
+            assert!(matches!(oplog::close_intent_in(store, id, IntentClose::Done), Err(OplogError::NotOpen { op_id }) if op_id == id));
+            assert_eq!(f.memory.log_bytes(), before);
+        }
+    }
 }

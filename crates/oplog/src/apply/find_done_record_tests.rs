@@ -1,5 +1,4 @@
-// codechi:test zit
-//! find_done_record: the first done record with the key; intents, failures and other keys do not count.
+// codechi:test zut
 
 use super::find_done_record;
 use crate::store::{OpPhase, OpRecord, OpResult};
@@ -25,45 +24,14 @@ fn rec(op_id: &str, key: &str, phase: OpPhase) -> OpRecord {
 
 #[test]
 fn finds_the_done_record_with_the_key() {
-    let records = vec![
-        rec("op-1", "k", OpPhase::Intent),
-        rec("op-1", "k", OpPhase::Done),
+    let rows = [
+        rec("1", "k", OpPhase::Intent),
+        rec("1", "k", OpPhase::Failed),
+        rec("2", "k-longer", OpPhase::Done),
+        rec("3", "k", OpPhase::Done),
+        rec("4", "k", OpPhase::Done),
     ];
-    assert_eq!(
-        find_done_record(&records, "k"),
-        Some(&rec("op-1", "k", OpPhase::Done))
-    );
-}
-
-#[test]
-fn intent_and_failed_records_with_the_key_are_ignored() {
-    let records = vec![
-        rec("op-1", "k", OpPhase::Intent),
-        rec("op-1", "k", OpPhase::Failed),
-        rec("op-2", "k", OpPhase::Intent),
-    ];
-    assert_eq!(find_done_record(&records, "k"), None);
-}
-
-#[test]
-fn done_records_with_other_keys_are_ignored() {
-    let records = vec![
-        rec("op-1", "other", OpPhase::Done),
-        rec("op-2", "k-longer", OpPhase::Done),
-    ];
-    assert_eq!(find_done_record(&records, "k"), None);
-}
-
-#[test]
-fn the_first_of_two_done_records_is_returned() {
-    let records = vec![
-        rec("op-1", "k", OpPhase::Done),
-        rec("op-2", "k", OpPhase::Done),
-    ];
-    assert_eq!(find_done_record(&records, "k").map(|r| r.op_id.as_str()), Some("op-1"));
-}
-
-#[test]
-fn an_empty_log_has_no_done_record() {
-    assert_eq!(find_done_record(&[], "k"), None);
+    for (len, expected) in [(0, None), (3, None), (4, Some("3")), (5, Some("3"))] {
+        assert_eq!(find_done_record(&rows[..len], "k").map(|r| r.op_id.as_str()), expected, "{len}");
+    }
 }

@@ -1,5 +1,4 @@
-// codechi:test zit
-//! parse_json: the values a record holds, booleans included, the forms it refuses, and EndOfInput for text cut short.
+// codechi:test zut
 
 use super::{parse_json, JsonError, JsonValue};
 
@@ -21,18 +20,10 @@ fn scalars() {
         Ok(JsonValue::Number(18446744073709551615))
     );
     assert_eq!(parse_json(r#""a\nb""#), Ok(s("a\nb")));
-}
-
-#[test]
-fn empty_containers() {
     assert_eq!(parse_json("{}"), Ok(JsonValue::Object(Vec::new())));
     assert_eq!(parse_json("[]"), Ok(JsonValue::Array(Vec::new())));
     assert_eq!(parse_json("[ ]"), Ok(JsonValue::Array(Vec::new())));
     assert_eq!(parse_json("{ }"), Ok(JsonValue::Object(Vec::new())));
-}
-
-#[test]
-fn nested_with_whitespace_everywhere() {
     assert_eq!(
         parse_json(" \t\r\n{ \"a\" : [ 1 , null , { } ] ,\n\"b\":\"x\" } \n"),
         Ok(JsonValue::Object(vec![
@@ -47,10 +38,6 @@ fn nested_with_whitespace_everywhere() {
             ("b".to_string(), s("x")),
         ]))
     );
-}
-
-#[test]
-fn object_keeps_text_order_and_repeated_keys() {
     assert_eq!(
         parse_json(r#"{"z":1,"a":2,"z":3}"#),
         Ok(JsonValue::Object(vec![
@@ -59,17 +46,9 @@ fn object_keeps_text_order_and_repeated_keys() {
             ("z".to_string(), JsonValue::Number(3)),
         ]))
     );
-}
-
-#[test]
-fn numbers_outside_the_subset_are_invalid() {
     for text in ["-1", "1.5", "1e3", "1E3", "01", "00", "18446744073709551616", "+1", "[01]"] {
         assert!(invalid(text), "{text:?}");
     }
-}
-
-#[test]
-fn other_json_and_junk_are_invalid() {
     for text in [
         "nux",
         "nulL",
@@ -87,10 +66,6 @@ fn other_json_and_junk_are_invalid() {
     ] {
         assert!(invalid(text), "{text:?}");
     }
-}
-
-#[test]
-fn text_cut_short_is_end_of_input() {
     for text in [
         "",
         "   ",
@@ -120,18 +95,10 @@ fn text_cut_short_is_end_of_input() {
     ] {
         assert_eq!(parse_json(text), Err(JsonError::EndOfInput), "{text:?}");
     }
-}
-
-#[test]
-fn booleans_at_top_level() {
     assert_eq!(parse_json("true"), Ok(JsonValue::Bool(true)));
     assert_eq!(parse_json("false"), Ok(JsonValue::Bool(false)));
     assert_eq!(parse_json(" \t\ntrue \r\n"), Ok(JsonValue::Bool(true)));
     assert_eq!(parse_json("\n false\t"), Ok(JsonValue::Bool(false)));
-}
-
-#[test]
-fn booleans_inside_arrays_and_objects() {
     assert_eq!(
         parse_json("[true,false,null]"),
         Ok(JsonValue::Array(vec![JsonValue::Bool(true), JsonValue::Bool(false), JsonValue::Null]))
@@ -143,10 +110,6 @@ fn booleans_inside_arrays_and_objects() {
             ("b".to_string(), JsonValue::Bool(false)),
         ]))
     );
-}
-
-#[test]
-fn near_miss_booleans_are_invalid() {
     for text in [
         "trux",
         "True",

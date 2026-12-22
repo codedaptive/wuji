@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use super::try_lock::try_lock;
+use wuji_api::OplogStore;
 use super::{AcquiredLock, LockError, LockName, LockRecord, PidProbe};
 
 pub fn acquire_lock(
@@ -9,8 +9,5 @@ pub fn acquire_lock(
     me: &LockRecord,
     probe: &dyn PidProbe,
 ) -> Result<AcquiredLock, LockError> {
-    if name.is_queued() {
-        return super::acquire_waiting(common, name, me, probe, std::time::Duration::ZERO, |_| {});
-    }
-    try_lock(common, name, me, probe)
+    super::acquire_lock_in(OplogStore { pids: probe, ..oplog_files::Files::at(common).store() }, name, me)
 }

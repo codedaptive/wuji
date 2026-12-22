@@ -1,96 +1,23 @@
-// codechi:test rit
-use crate::support::{test_op, Fixture};
-use crate::values::pairs;
-use oplog::{
-    apply, apply_with_values, history, open_intent, oplog_path, read_op_log, read_valued_log,
-    recover, HistoryFilter, OpPhase, RefMove,
-};
-use std::fs;
-#[cfg(unix)] // SIGKILL
-use crate::support::{kill_worker, operation};
-#[cfg(unix)] // SIGKILL
-use oplog::{ApplyOutcome, OpResult, ValuedOutcome};
-#[cfg(unix)] // SIGKILL
-use testkit::KillPoint;
+// codechi:test zut
+use crate::{apply::{movement, NAME}, support::StandIns, values::pairs};
+use oplog::{append_valued_record_in, apply_with_values_in, intent_record, read_valued_log_in, recover_in, ApplyOutcome, OpPhase};
 
-#[cfg(unix)] // SIGKILL: apply_with_values is killed after its transaction
 #[test]
-fn kill_after_transaction_then_recover_closes_done_keeping_the_values() {
-    // Joins a SIGKILLed apply_with_values -> recover -> recovery_close_valued -> read_valued_log -> repeat.
-    let f = Fixture::new();
-    kill_worker(&f, KillPoint::After, "values::apply_values_worker");
-    let open = read_valued_log(&f.common).unwrap().records;
-    assert_eq!(open.len(), 1);
-    assert_eq!(open[0].values, pairs());
-    let closed = recover(&f.git, &f.common).unwrap();
+fn recovered_repeat() {
+    let f = StandIns::new();
+    let store = f.memory.store();
+    let root = f.commit(&[], "root");
+    let op = movement(NAME, None, &root);
+    append_valued_record_in(store, &intent_record(&op), &pairs()).unwrap();
+    f.set_ref(NAME, &root);
+    let closed = recover_in(&f.git, store).unwrap();
     assert_eq!(closed.len(), 1);
     assert_eq!(closed[0].phase, OpPhase::Done);
-    assert_eq!(closed[0].result, Some(OpResult::Moved));
-    let records = read_valued_log(&f.common).unwrap().records;
-    assert_eq!(records.len(), 4);
-    assert_eq!(records[0], open[0]);
-    for (valued, phase) in records[1..3].iter().zip([OpPhase::Intent, OpPhase::Done]) {
-        assert_eq!(valued.record.phase, phase);
-        assert_eq!(valued.record.kind, "lock-takeover");
-        assert!(valued.record.moves.is_empty());
-        assert!(valued.record.reason.contains(&open[0].record.key));
-    }
-    assert_eq!(records[1].record.op_id, records[2].record.op_id);
-    assert_eq!(records[2].record.result, Some(OpResult::Moved));
-    assert_eq!(records[3].record, closed[0]);
-    assert_eq!(records[3].values, pairs());
-    let bytes = fs::read(oplog_path(&f.common)).unwrap();
-    let retry = vec![("folder_tree".to_string(), "retry".to_string())];
-    let again = apply_with_values(&f.git, &f.common, &operation(&f.objects), &retry).unwrap();
-    assert_eq!(again, ValuedOutcome {
-        outcome: ApplyOutcome::Repeated(closed[0].clone()),
-        values: pairs(),
-    });
-    assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), bytes);
-}
-
-#[test]
-fn log_mixing_lines_with_and_without_values_reads_whole() {
-    // Joins apply and apply_with_values lines in one file -> every reader of the log.
-    let f = Fixture::new();
-    let step = |name: &str, old: usize, new: usize| RefMove {
-        refname: name.into(),
-        old: Some(f.objects[old].clone()),
-        new: f.objects[new].clone(),
-    };
-    apply(&f.git, &f.common, &test_op("op-1", "old-caller", vec![step("refs/wuji/a", 0, 1)])).unwrap();
-    let valued = test_op("op-2", "valued-caller", vec![step("refs/wuji/b", 0, 1)]);
-    apply_with_values(&f.git, &f.common, &valued, &pairs()).unwrap();
-    apply(&f.git, &f.common, &test_op("op-3", "old-caller", vec![step("refs/wuji/a", 1, 2)])).unwrap();
-    let bytes = fs::read(oplog_path(&f.common)).unwrap();
-    let log = read_valued_log(&f.common).unwrap();
-    assert!(log.torn_lines.is_empty());
-    let shape: Vec<(&str, OpPhase, usize)> = log
-        .records
-        .iter()
-        .map(|v| (v.record.op_id.as_str(), v.record.phase, v.values.len()))
-        .collect();
-    assert_eq!(shape, [
-        ("op-1", OpPhase::Intent, 0),
-        ("op-1", OpPhase::Done, 0),
-        ("op-2", OpPhase::Intent, 3),
-        ("op-2", OpPhase::Done, 3),
-        ("op-3", OpPhase::Intent, 0),
-        ("op-3", OpPhase::Done, 0),
-    ]);
-    assert_eq!(log.records[3].values, pairs());
-    let plain = read_op_log(&f.common).unwrap();
-    assert!(plain.torn_lines.is_empty());
-    let records: Vec<_> = log.records.iter().map(|v| v.record.clone()).collect();
-    assert_eq!(plain.records, records);
-    let copy = Fixture::new();
-    fs::create_dir_all(oplog_path(&copy.common).parent().unwrap()).unwrap();
-    fs::write(oplog_path(&copy.common), &bytes).unwrap();
-    assert_eq!(read_op_log(&copy.common).unwrap(), plain);
-    let filtered = history(&f.common, &HistoryFilter::Actor("valued-caller".into())).unwrap();
-    let ids: Vec<String> = filtered.into_iter().map(|r| r.op_id).collect();
-    assert_eq!(ids, ["op-2", "op-2"]);
-    assert_eq!(open_intent(&f.common, "op-2").unwrap(), None);
-    assert!(recover(&f.git, &f.common).unwrap().is_empty());
-    assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), bytes);
+    assert_eq!(read_valued_log_in(store).unwrap().records[1].values, pairs());
+    let before = f.memory.log_bytes();
+    let repeat = apply_with_values_in(&f.git, store, &op, &[]).unwrap();
+    assert_eq!(repeat.outcome, ApplyOutcome::Repeated(closed[0].clone()));
+    assert_eq!(repeat.values, pairs());
+    assert!(f.git.labels().is_empty());
+    assert_eq!(f.memory.log_bytes(), before);
 }

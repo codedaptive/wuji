@@ -1,55 +1,39 @@
-// codechi:test rit
-use crate::support::{commit, Fixture};
-use oplog::{read_wuji_trailers, ChangeIdError, WujiTrailerError};
-use testkit::{raw_git, RawGitOpts};
+// codechi:test zut
+use git_memory::GitMemory;
+use oplog::{ChangeId, ChangeIdError, WujiTrailerError, WujiTrailers};
+use wuji_types::GitError;
+
+fn failure() -> GitError {
+    GitError { args: vec!["interpret-trailers".into()], code: Some(1), stderr: "failed".into() }
+}
 
 #[test]
-fn read_old_trailers_from_real_commits() {
-    let rows = [
-        (
-            "old spellings",
-            "Mortar-Change-Id: kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\nMortar-Zone: z\nMortar-Request: r",
-            Some(("kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk", Some("z"), Some("r"))),
-        ),
-        (
-            "wuji spellings win",
-            "Wuji-Change-Id: kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\nMortar-Change-Id: zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\nWuji-Zone: new-zone\nMortar-Zone: old-zone\nWuji-Request: new-request\nMortar-Request: old-request",
-            Some(("kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk", Some("new-zone"), Some("new-request"))),
-        ),
-        (
-            "malformed old id loses to wuji",
-            "Wuji-Change-Id: kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\nMortar-Change-Id: abc",
-            Some(("kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk", None, None)),
-        ),
-        ("malformed old id alone", "Mortar-Change-Id: abc", None),
-    ];
-    let mut failed = Vec::new();
-    for (name, trailers, expected) in rows {
-        let result = std::panic::catch_unwind(|| {
-            let f = Fixture::new();
-            let oid = commit(&f.git, &format!("test commit\n\n{trailers}"), &[]);
-            let output = raw_git(&f.repo.path, &["show", "-s", "--format=%B", oid.as_str()], &RawGitOpts::default());
-            let message = String::from_utf8(output.stdout).unwrap();
-            match (read_wuji_trailers(&f.git, &message), expected) {
-                (Ok(actual), Some((id, zone, request))) => {
-                    assert_eq!(actual.change_id.as_ref().map(|value| value.as_str()), Some(id), "{name}");
-                    assert_eq!(actual.zone.as_deref(), zone, "{name}");
-                    assert_eq!(actual.request.as_deref(), request, "{name}");
-                }
-                (actual, expected) => assert!(
-                    expected.is_none()
-                        && matches!(&actual, Err(WujiTrailerError::ChangeId(ChangeIdError::Malformed { text, .. })) if text == "abc"),
-                    "{name}: got {actual:?}, expected {expected:?}"
-                ),
-            }
-        });
-        match result {
-            Ok(()) => eprintln!("{name}: passed"),
-            Err(_) => {
-                eprintln!("{name}: failed");
-                failed.push(name);
-            }
-        }
+fn read_wuji_trailers() {
+    let git = GitMemory::new("repo");
+    for fields in [
+        "Mortar-Change-Id: kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\nMortar-Zone: z\nMortar-Request: r",
+        "Wuji-Change-Id: kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\nMortar-Change-Id: abc\nWuji-Zone: z\nMortar-Zone: old\nWuji-Request: r\nMortar-Request: old",
+    ] {
+        let actual = oplog::read_wuji_trailers(&git, &format!("subject\n\n{fields}\n")).unwrap();
+        assert_eq!(actual.change_id.unwrap().as_str(), "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk");
+        assert_eq!(actual.zone.as_deref(), Some("z"));
+        assert_eq!(actual.request.as_deref(), Some("r"));
     }
-    assert!(failed.is_empty(), "failed rows: {failed:?}");
+    assert!(matches!(oplog::read_wuji_trailers(&git, "subject\n\nMortar-Change-Id: abc\n"),
+        Err(WujiTrailerError::ChangeId(ChangeIdError::Malformed { text, .. })) if text == "abc"));
+    git.fail_once("trailers", failure());
+    assert!(matches!(oplog::read_wuji_trailers(&git, "subject"), Err(WujiTrailerError::Git(e)) if e == failure()));
+}
+
+#[test]
+fn write_wuji_trailers() {
+    let git = GitMemory::new("repo");
+    let fields = WujiTrailers {
+        change_id: Some(ChangeId::parse("kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk").unwrap()),
+        zone: Some("z".into()), request: Some("r".into()),
+    };
+    assert_eq!(oplog::write_wuji_trailers(&git, "subject", &fields).unwrap(),
+        "subject\n\nWuji-Change-Id: kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\nWuji-Request: r\nWuji-Zone: z\n");
+    git.fail_once("with_trailers", failure());
+    assert_eq!(oplog::write_wuji_trailers(&git, "subject", &fields), Err(failure()));
 }
