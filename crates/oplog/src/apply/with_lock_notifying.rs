@@ -9,7 +9,7 @@ pub fn with_lock_notifying<T, E>(
     notify: impl FnOnce(&crate::LockRecord),
     work: impl FnOnce() -> Result<T, E>,
 ) -> Result<T, HeldLockError<E>> {
-    let LockRequest { git: _, common, name, key, wait, pids } = request;
+    let LockRequest { common, name, key, wait, pids } = request;
     let me = current_lock_record(key, pids).map_err(HeldLockError::Lock)?;
     let path = lock_path(common, name).map_err(HeldLockError::Lock)?;
     let acquired = acquire_waiting(common, name, &me, pids, wait, notify);
