@@ -30,3 +30,43 @@ fn line_diff() {
         assert_eq!(crate::line_diff(old.as_bytes(), new.as_bytes()), expected, "{name}");
     }
 }
+
+#[test]
+fn line_diff_script_is_pinned() {
+    let lines = |items: Vec<String>| format!("{}\n", items.join("\n"));
+    let cases = [
+        (
+            "myers_paper",
+            "a\nb\nc\na\nb\nb\na\n".to_string(),
+            "c\nb\na\nb\na\nc\n".to_string(),
+            vec![hunk(0, 2, 0, 0), hunk(3, 0, 1, 1), hunk(5, 1, 4, 0), hunk(7, 0, 5, 1)],
+        ),
+        (
+            "repeated_lines",
+            "a\na\nb\na\n".to_string(),
+            "a\nb\na\na\n".to_string(),
+            vec![hunk(1, 1, 1, 0), hunk(4, 0, 3, 1)],
+        ),
+        (
+            "long_unique_every_fourth_replaced",
+            lines((0..200).map(|i| format!("l{i}")).collect()),
+            lines((0..200).map(|i| if i % 4 == 0 { format!("x{i}") } else { format!("l{i}") }).collect()),
+            (0..200).step_by(4).map(|i| hunk(i, 1, i, 1)).collect(),
+        ),
+        (
+            "long_fully_rewritten",
+            lines((0..60).map(|i| format!("o{i}")).collect()),
+            lines((0..60).map(|i| format!("n{i}")).collect()),
+            vec![hunk(0, 60, 0, 60)],
+        ),
+        (
+            "long_repetitive",
+            lines((0..200).map(|i| if i < 100 { "a" } else { "b" }.to_string()).collect()),
+            lines((0..200).map(|i| if i < 100 { "b" } else { "a" }.to_string()).collect()),
+            vec![hunk(0, 100, 0, 0), hunk(200, 0, 100, 100)],
+        ),
+    ];
+    for (name, old, new, expected) in cases {
+        assert_eq!(crate::line_diff(old.as_bytes(), new.as_bytes()), expected, "{name}");
+    }
+}
