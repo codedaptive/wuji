@@ -18,7 +18,7 @@ pub(crate) fn locked_zone(
 ) -> Result<Option<LockRecord>, Report> {
     const VERB: &str = "after-publish";
     let name = LockName::Join(zone.to_owned());
-    let request = LockRequest { git, common, name: &name, key, wait, pids: &KillPidProbe };
+    let request = LockRequest { common, name: &name, key, wait, pids: &KillPidProbe };
     let result = with_lock_notifying(request, waiting(&name), || {
         note_recovered(&recover(git, common).map_err(|error| oplog_report(VERB, &error))?);
         act()
