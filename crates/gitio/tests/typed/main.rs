@@ -7,6 +7,7 @@ mod folder_move_receipts;
 mod folder_named_in_error;
 mod commit_with_hooks_refusal;
 mod signed_commits;
+mod snapshot_tree_excluding_cone;
 mod hooks_path_setting;
 mod config_setting;
 #[cfg(unix)]

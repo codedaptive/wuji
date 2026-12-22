@@ -260,6 +260,9 @@
 ## Git::snapshot_tree_excluding
 
 - Omit files under an excluded folder — wuji-api contract::folder::snapshot_tree_excluding_leaves_out_an_excluded_folder
+- Keep the base value of a tracked file outside the cone even when different on disk, while taking an in-cone change — tests/typed/snapshot_tree_excluding_cone.rs::snapshot_tree_excluding_cone
+- Keep the base value of a tracked file outside the cone when absent from disk — tests/typed/snapshot_tree_excluding_cone.rs::snapshot_tree_excluding_cone
+- Take a new file outside the cone and an in-cone change while keeping the base value of a tracked outside file — tests/typed/snapshot_tree_excluding_cone.rs::snapshot_tree_excluding_cone
 
 ## Git::sparse_add
 
