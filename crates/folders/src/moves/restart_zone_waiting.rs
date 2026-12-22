@@ -7,7 +7,8 @@ use super::apply_with_files::apply_with_files;
 use super::move_files::move_files;
 use super::refused::refused;
 use super::restart_done_check::restart_done_check;
-use super::restart_repeat_key::restart_repeat_key;
+use super::restart_head_moved::restart_head_moved;
+use super::restart_repeat_guard::restart_repeat_guard;
 use super::{move_op, RestartZone, Restarted};
 use crate::make::{
     failed_op_refusal, read_record_and_partners, set_zone_cone, with_folders_lock, write_folder_record,
@@ -40,21 +41,17 @@ pub fn restart_zone_waiting(
         let mut read = read_record_and_partners(&git_dir)?
             .filter(|r| r.record == *existing)
             .ok_or_else(|| refused(format!("the record of {} changed", folder.display())))?;
-        if request.key.is_none()
-            && entry.head.as_ref() == Some(request.start)
-            && record == *existing
-            && read.merge.is_none()
-        {
-            let log = read_op_log(&common).map_err(FolderError::Oplog)?;
-            if let Some(key) = restart_repeat_key(&log.records, &zone_move.refname, request.start) {
-                op.key = key;
-            }
+        if let Some(key) = restart_repeat_guard(
+            request, entry.head.as_ref(), &record, existing, read.merge.is_none(), &zone_move.refname,
+            || read_op_log(&common).map(|log| log.records),
+        ).map_err(FolderError::Oplog)? {
+            op.key = key;
         }
         read.record = record;
         read.merge = None;
         let files = || {
             let (branch, tip) = git.head(folder).map_err(FolderError::Git)?;
-            if branch != entry.branch || tip != entry.head {
+            if restart_head_moved((&entry.branch, &entry.head), (&branch, &tip)) {
                 return Err(refused(format!("HEAD of {} changed before restart", folder.display())));
             }
             move_files(git, folder, &backup.new, request.start, None, request.receipts)?;

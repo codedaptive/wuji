@@ -9,6 +9,8 @@ mod move_op;
 mod moved_or_refused;
 mod refused;
 mod restart_done_check;
+mod restart_head_moved;
+mod restart_repeat_guard;
 mod restart_repeat_key;
 mod restart_zone;
 mod restart_zone_waiting;
@@ -28,6 +30,10 @@ mod moved_or_refused_tests;
 mod restart_zone_waiting_tests;
 #[cfg(test)]
 mod restart_done_check_tests;
+#[cfg(test)]
+mod restart_head_moved_tests;
+#[cfg(test)]
+mod restart_repeat_guard_tests;
 #[cfg(test)]
 mod restart_repeat_key_tests;
 
