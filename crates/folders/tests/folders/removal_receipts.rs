@@ -1,7 +1,7 @@
-// codechi:test rit
+// codechi:test zit
 //! Removal after a rewritten zone, with receipt paths excluded from the joined decision.
 use super::attempt_support::worktrees;
-use super::maintenance_support::{caller, observe, Removal, ACTOR, BRANCH};
+use super::maintenance_support::{caller, observe, refs, Removal, ACTOR, BRANCH, ORIGIN};
 use crate::support::{run, write};
 use folders::{FolderError, Removed};
 use std::{fs, path::Path};
@@ -32,17 +32,25 @@ fn rewritten(missing: bool) -> Removal {
 
 fn remove_set_aside(m: &Removal) -> Result<(Removed, Vec<folders::SetAside>), FolderError> {
     caller(&m.f.git, &m.f.common, || folders::remove_set_aside(&m.f.git, &m.folder, true, &[], None,
-        &|p: &Path| p.starts_with("kit/zone/receipts"), ACTOR))
+        &|p: &Path| p.starts_with("kit/zone/receipts"), ORIGIN, ACTOR))
 }
 
 #[test]
 fn rewritten_zone_with_replaced_receipt_removes_present_or_gone_request() {
     for gone in [false, true] {
         let m = rewritten(false);
+        let tip = m.f.git.read_ref(BRANCH).unwrap().unwrap();
         if gone { fs::remove_dir_all(&m.folder).unwrap(); }
         let (removed, aside) = remove_set_aside(&m).unwrap();
-        if gone { assert!(matches!(removed, Removed::Gone { .. }), "gone={gone}"); }
-        else { assert_eq!(removed, Removed::Present, "gone={gone}"); }
+        let kept_refs: Vec<_> = refs(&m.f.git).into_iter()
+            .filter(|(name, _)| name.starts_with("refs/wuji/dropped/red/one/"))
+            .collect();
+        assert_eq!(kept_refs.len(), 1, "gone={gone}");
+        assert!(kept_refs[0].0.ends_with("/branch"), "gone={gone}");
+        assert_eq!(kept_refs[0].1, tip.as_str(), "gone={gone}");
+        let kept = Some(folders::Kept { ref_name: kept_refs[0].0.clone(), on: folders::ContentOn::Zone });
+        if gone { assert!(matches!(removed, Removed::Gone { kept: actual, .. } if actual == kept), "gone={gone}"); }
+        else { assert_eq!(removed, Removed::Present { kept }, "gone={gone}"); }
         assert!(!m.folder.exists(), "gone={gone}");
         assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), None, "gone={gone}");
         assert!(!m.f.git.worktree_list().unwrap().iter().any(|w| w.path == m.folder));

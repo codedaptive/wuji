@@ -38,7 +38,7 @@ pub use need::{
 pub use plan::{FreeDisk, SweepEstimate, SystemFreeDisk, DEFAULT_FLOOR_BYTES};
 pub use presence::{folder_presence, GoneEvidence, Presence};
 pub use record::{FolderKind, FolderRecord, RecordedBase, RequestPartner};
-pub use remove::{remove_every_folder, remove_set_aside, uninit_folder_checks, FolderLeft, Removed};
+pub use remove::{remove_every_folder, remove_set_aside, uninit_folder_checks, ContentOn, FolderLeft, Kept, Removed};
 pub use sweep::{
     sweep_build, sweep_refs, sweep_set_aside, HeldFolder, HeldReason, SetAsideSwept, SweepBuildOutcome, SweptRefs,
     UnreachableFolder, DEFAULT_BUILD_DIR,

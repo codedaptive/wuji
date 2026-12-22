@@ -58,11 +58,6 @@ pub(crate) fn drop_with(
     Ok((ks, aside))
 }
 
-/// Applies drop_op through apply_teardown_set_aside on the common dir, its step removing `teardowns` in order. Done is
-/// kept, answering the folders set aside; the step's refusal comes back as its own error (MoveRefused or Git naming
-/// the folder). A Failed op answers the refusal its record states (failed_op_refusal): RefMoved for a stale ref, StepRefused ("refused by its step: <why>") for a step
-/// refusal; any other Failed record, or Repeated (which the op's unique key rules out), is RefMoved naming `first`,
-/// the first branch to delete, and where it is now.
 fn apply_drop(
     git: &Git,
     request_ref: &str,
@@ -73,10 +68,11 @@ fn apply_drop(
 ) -> Result<Vec<SetAside>, FolderError> {
     let common = git.common_dir().map_err(FolderError::Git)?;
     let op = drop_op(new_op_id(), actor.to_string(), unix_now(), request_ref, dropped).map_err(FolderError::Git)?;
-    let failed = match apply_teardown_set_aside(git, &common, &op, &[], teardowns)? {
-        (ApplyOutcome::Done(_), aside) => return Ok(aside),
-        (ApplyOutcome::Failed(record), _) => Some(record),
-        (ApplyOutcome::Repeated(_), _) => None,
+    let (valued, aside) = apply_teardown_set_aside(git, &common, &op, &[], teardowns, &[])?;
+    let failed = match valued.outcome {
+        ApplyOutcome::Done(_) => return Ok(aside),
+        ApplyOutcome::Failed(record) => Some(record),
+        ApplyOutcome::Repeated(_) => None,
     };
     if let Some(err) = failed.as_ref().and_then(failed_op_refusal) {
         return Err(err);

@@ -24,16 +24,16 @@ fn remove_every_orders_folders_preserves_refs_and_finishes_set_aside() {
     let start = records(&e.a.f).len();
     let (removed, aside) = caller(&e.a.f.git, &e.a.f.common, || folders::remove_every_folder(&e.a.f.git, ACTOR)).unwrap();
     assert_eq!(removed.iter().map(|(path, _)| path).collect::<Vec<_>>(), paths.iter().collect::<Vec<_>>());
-    assert!(matches!(removed[0].1, Removed::Present));
-    assert!(matches!(removed[1].1, Removed::Gone { .. }));
+    assert!(matches!(removed[0].1, Removed::Present { kept: None }));
+    assert!(matches!(removed[1].1, Removed::Gone { kept: None, .. }));
     #[cfg(unix)]
-    if let Removed::Gone { evidence } = &removed[1].1 {
+    if let Removed::Gone { evidence, .. } = &removed[1].1 {
         assert_eq!(evidence.record_volume, volume);
         assert_eq!(evidence.ancestor_volume, volume);
         assert_eq!(fs::canonicalize(&evidence.ancestor).unwrap(), fs::canonicalize(paths[1].parent().unwrap()).unwrap());
     }
-    assert!(matches!(removed[2].1, Removed::Present));
-    assert!(matches!(removed[3].1, Removed::Present));
+    assert!(matches!(removed[2].1, Removed::Present { kept: None }));
+    assert!(matches!(removed[3].1, Removed::Present { kept: None }));
     assert_eq!(aside.len(), 3);
     assert!(paths.iter().all(|path| !path.exists()));
     assert!(worktrees(&e.a.f.git).iter().all(|(path, _)| !paths.contains(path)));
