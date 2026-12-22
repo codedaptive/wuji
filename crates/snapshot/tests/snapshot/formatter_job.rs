@@ -45,6 +45,6 @@ fn formatter_timeout_ends_its_child_in_the_job() {
     let pid: u32 = fs::read_to_string(&child_pid).unwrap().trim().parse().unwrap();
     assert_ne!(pid, std::process::id());
     assert!(matches!(result, GroupRunEnd::TimedOut { limit: got, .. } if got == limit), "{result:?}");
-    assert!(!KillPidProbe.pid_alive(pid), "formatter child {pid} is still alive");
+    assert_eq!(KillPidProbe.pid_state(pid), oplog::PidState::Dead, "formatter child {pid} is still alive");
     cleanup.armed = false;
 }

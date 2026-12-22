@@ -20,7 +20,7 @@ impl Fixture {
         let common = git.common_dir().unwrap();
         let target = fixture_target();
         let refname = "refs/wuji/snap/snapshot-zone/request-17".into();
-        let holder = LockRecord { pid: std::process::id(), host: host_name().unwrap(), key: "snapshot-integration".into(), since: 100 };
+        let holder = LockRecord { start: None, pid: std::process::id(), host: host_name().unwrap(), key: "snapshot-integration".into(), since: 100 };
         let lock = acquire_lock(&common, &LockName::Join(target.zone.clone()), &holder, &KillPidProbe).unwrap();
         assert!(recover(&git, &common).unwrap().is_empty());
         Self { repo, git, head, common, target, refname, lock }
