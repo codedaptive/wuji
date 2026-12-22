@@ -93,8 +93,9 @@ stops after a rebase.
   the base (after a fast-forward join, which leaves the base) are not replayed either. The caller passes the
   record's base to every join, a plain one too (join_on_base with no partners). A record's base that is not an
   ancestor of the request tip (a branch made by hand) falls back to merge_base alone, as before. resolve's
-  continued replay keeps the range its join started. `replay_range_start(git, zone_tip, request_tip, base)`
-  answers that start, public for land's squash of one request (SPEC-land 13, ADR 0101).
+  continued replay keeps the range its join started. `replay_range_start_with_origin(git, zone_tip,
+  origin_tip: Option, request_tip, base)` answers that start with the origin clip below, public for land's squash
+  of one request (SPEC-land 13, ADR 0101); it is the one public form.
   The range never takes a commit the zone tip or the origin branch already holds: such a commit is left out of
   the replay, whatever the start (Orc #16237). Two limits: when the start and merge_base(request tip, origin
   branch) are not on one line (a request that merged both), the start stays as above and origin's commits may be

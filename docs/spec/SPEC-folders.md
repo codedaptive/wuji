@@ -273,9 +273,13 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   built): only when its branch is joined (below); worktree_remove, branch deleted, snapshot refs swept, as one op;
   a present folder is set aside (WO-folders-8) and answered, and the caller deletes its files with
   `finish_set_aside(set_aside) -> [SetAsideLeft]` once it holds no lock (step 6).
-  - Removed, present or gone, carries `kept: Option<String>`: the full name of the ref that keeps the branch tip,
-    `refs/wuji/dropped/<zone>/<request>/<op id>/branch`, when the request was joined by content only (ADR 0112;
-    Joined below); None when the branch is contained in its zone. cli names it (SPEC-cli 05).
+  - Removed, present or gone, carries `kept: Option<Kept>`, `Kept {ref_name: String, on: ContentOn}`,
+    `ContentOn = Zone | Origin`: `ref_name` is the full name of the ref that keeps the branch tip,
+    `refs/wuji/dropped/<zone>/<request>/<op id>/branch`, and `on` the branch whose content joined it, when the
+    request was joined by content only (ADR 0112; Joined below); None when the branch is contained in its zone.
+    cli names both (SPEC-cli 05). A repeat of a remove whose op already ran (RepeatStep::Removed) answers the same
+    `kept`, read from that op's recorded moves. remove_every_folder (uninit) reads no joined state: its `kept` is
+    None.
   - The forms as built (ADR 0069, ADR 0070): `remove_set_aside`, `keep_set_aside` and `drop_attempts_set_aside`
     are folders' only remove, keep and drop forms, which cli calls (SPEC-cli 05); the plain forms are gone. Only
     remove_set_aside takes `receipts` and reads Joined below.
@@ -302,6 +306,14 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
   - A request whose lines later work rewrote, or whose added files later work removed, reads as not joined. It is
     refused, and nothing is lost.
   - sweep_refs keeps ancestry alone: it runs unasked over every branch, and reads no merge.
+  - **Joined by content** (ADR 0112). Each of the zone branch and the origin branch is read on its own. The request
+    is joined by content on one when every commit of the request branch since its base has a patch-id equal to one
+    on that branch since the request's base, or when the request branch tip's tree, restricted to the paths the
+    request branch changed, equals that branch's tip tree at those paths. A changed path that is a gitlink or a
+    folder on either side never counts as equal, so such a request is not joined by content. An origin branch that does not exist is
+    not read: the zone alone decides.
+  - **Order.** Contained in the zone first (Kept None); then by content on the zone (`on` Zone); then by content on
+    origin (`on` Origin); then the merge reading above, on the zone only. The first that holds answers.
 - **Drop** (ADR 0071). `drop_request_set_aside(git, folder, saved, refused, cap, receipts, actor) -> (Dropped,
   [SetAside])` removes a request folder whether or not its branch joined, and keeps under
   `refs/wuji/dropped/<zone>/<request>/<op id>/` what remove would otherwise lose:

@@ -14,9 +14,12 @@ docs pipeline lands a docs-only request this way while the zone's code squash is
 - **The commits taken**, in this order:
   1. The zone's commits C1..Cn (rev_list(merge_base(origin, zone tip), zone tip), oldest first, as squash's
      request lines read them, 01) that carry `Wuji-Request: <request>`: what the request has joined.
-  2. The request's own commits the zone does not hold: join's replay range (SPEC-join WO-join-2, ADR 0060),
-     from `join::replay_range_start(git, zone tip, request tip, base)` to the tip of `request_ref`, oldest first.
-     Empty when the request has joined all it saved.
+  2. The request's own commits the zone does not hold: join's replay range (SPEC-join WO-join-2, ADR 0060, ADR 0117),
+     from `join::replay_range_start_with_origin(git, zone tip, Some(origin), request tip, base)` to the tip of
+     `request_ref`, oldest first, with origin the tip squash_bounds reads. The start is replay_range_start's, moved
+     past the merge base of the request tip and origin when it lies at or below it, so a request moved onto a newer
+     origin takes only its own commits. No start (request and zone unrelated): `Unrelated {origin: zone tip,
+     source: request tip}`. Empty when the request has joined all it saved.
   - A merge commit among them is `MergeInRequest {commit}`, nothing moved: a merge cannot be replayed as one change.
   - None taken: `Nothing {source: origin}`, as squash answers a zone with nothing to squash (01), nothing moved.
 - **The replay.** Each taken commit is replayed alone onto the one before, starting at origin, as squash_part's
