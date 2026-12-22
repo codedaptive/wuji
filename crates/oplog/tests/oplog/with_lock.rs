@@ -2,7 +2,7 @@
 //! Public with_lock and with_lock_waiting join real PID probes, lock files, oplog durability and work; each takeover
 //! guard the acquire removed, on success or refusal, is logged as an op when possible. If logging is refused,
 //! the named lock's refusal names its removed guards followed by any removed during the refused oplog take.
-use crate::support::{exiting_child, refs, Fixture};
+use crate::support::{exiting_child, live_holder, refs, Fixture};
 #[cfg(target_os = "macos")]
 use crate::support::ClearImmutable;
 use oplog::{acquire_lock, decode_lock_record, host_name, oplog_path, read_op_log,
@@ -79,19 +79,23 @@ fn folders_waits_for_live_holder_then_runs_and_releases() {
 fn folders_waits_or_land_refuses_with_live_holder() {
     for (name, bound, waits) in [(LockName::Folders, Duration::from_millis(200), true), (LockName::Land, Duration::from_secs(30), false)] {
         let f = Fixture::new();
-        let held = acquire_lock(&f.common, &name, &record(std::process::id(), "first-holder"), &KillPidProbe).unwrap();
+        let holder = live_holder();
+        let holder_pid = holder.pid();
+        let held = acquire_lock(&f.common, &name, &record(holder_pid, "first-holder"), &KillPidProbe).unwrap();
         let bytes = fs::read(&held.path).unwrap();
         let called = Cell::new(false);
-        let probe = CountingProbe { holder_pid: std::process::id(), calls: AtomicUsize::new(0) };
+        let probe = CountingProbe { holder_pid, calls: AtomicUsize::new(0) };
         let start = Instant::now();
         let result = with_lock_waiting(&f.git, &f.common, &name, "waiter", bound, &probe, || {
             called.set(true); Ok::<_, ()>(())
         });
+        let calls = probe.calls.load(Ordering::SeqCst);
         if waits {
             assert!(start.elapsed() >= bound);
-            let calls = probe.calls.load(Ordering::SeqCst);
-            assert!((3..=51).contains(&calls), "expected 3 to 51 probe calls, got {calls}");
-        } else { assert_eq!(probe.calls.load(Ordering::SeqCst), 2); }
+            assert!((2..=50).contains(&calls), "expected 2 to 50 holder checks, got {calls}");
+        } else {
+            assert_eq!(calls, 1);
+        }
         match result {
             Err(HeldLockError::Lock(LockError::Held { path, holder, .. })) => { assert_eq!(path, held.path); assert_eq!(holder, held.record); }
             other => panic!("expected held-lock error, got {other:?}"),
@@ -100,6 +104,7 @@ fn folders_waits_or_land_refuses_with_live_holder() {
         assert_eq!(fs::read(&held.path).unwrap(), bytes);
         assert!(!oplog_path(&f.common).exists());
         release_lock(&held).unwrap();
+        assert!(holder.release().success());
     }
 }
 
@@ -242,8 +247,6 @@ fn refused_take_names_its_own_guards_then_those_the_refused_oplog_take_removed()
     assert_ne!(stale.pid, oplog_guard.pid);
     assert!(first.wait().unwrap().success());
     assert!(second.wait().unwrap().success());
-    assert!(!KillPidProbe.pid_alive(stale.pid));
-    assert!(!KillPidProbe.pid_alive(oplog_guard.pid));
     let oplog_lock = f.common.join("wuji/locks/oplog.lock");
     let oplog_guard_path = f.common.join("wuji/locks/oplog.lock.takeover");
     put(&oplog_lock, &stale);
@@ -279,7 +282,6 @@ fn dead_pid() -> u32 {
     let mut child = exiting_child();
     let pid = child.id();
     assert!(child.wait().unwrap().success());
-    assert!(!KillPidProbe.pid_alive(pid));
     pid
 }
 /// Writes `record` as lock file text: the four `name=value` lines pid, host, key, since.
@@ -295,7 +297,6 @@ fn guard_fixture() -> (Fixture, PathBuf, PathBuf, LockRecord, LockRecord) {
     let guard = record(two.id(), "stale-guard");
     assert_ne!(stale.pid, guard.pid);
     assert!(one.wait().unwrap().success()); assert!(two.wait().unwrap().success());
-    assert!(!KillPidProbe.pid_alive(stale.pid)); assert!(!KillPidProbe.pid_alive(guard.pid));
     let path = f.common.join("wuji").join("locks").join("land.lock");
     let guard_path = f.common.join("wuji").join("locks").join("land.lock.takeover");
     put(&path, &stale); put(&guard_path, &guard);

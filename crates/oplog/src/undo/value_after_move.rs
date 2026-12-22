@@ -1,12 +1,7 @@
-//! What a ref holds after a move sets it to `new` (an all-zero new deletes the ref).
-
 use gitio::Oid;
 
-use crate::store::oid_is_zero;
-
-/// None when `new` is all-zero (the ref is gone), else `new`.
 pub(crate) fn value_after_move(new: &Oid) -> Option<Oid> {
-    if oid_is_zero(new) {
+    if new.is_zero() {
         None
     } else {
         Some(new.clone())
