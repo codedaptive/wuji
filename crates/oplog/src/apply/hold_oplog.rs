@@ -16,33 +16,16 @@ use std::time::Duration;
 
 use super::log_moveless_op::log_moveless_op;
 use super::{guard_removal_op, new_op_id, takeover_op};
-use crate::locks::{acquire_waiting, host_name, release_lock, KillPidProbe, LockName, LockRecord};
+use crate::locks::{acquire_waiting, current_lock_record, release_lock, KillPidProbe, LockName};
 use crate::store::{unix_now, OplogError};
 
-/// Takes `oplog` under `common` for holder key `key`, then logs each takeover guard removed while taking it (on
-/// every take) and the takeover of a dead holder, each as an op with no moves written under the lock just won,
-/// never through apply; then runs `work`, and releases the lock whatever the logging or work returned. A panic in
-/// work releases the lock too and then carries on unwinding, so the panicking process does not keep `oplog` from
-/// its own recover; the intent work left open stays open for that recover.
-///
-/// A held `oplog` is waited for up to its own bound (decide_lock_wait; the folders bound passed is zero and
-/// unused for `oplog`); past it, or on a refusal waiting cannot clear, it returns OplogError::Lock with nothing
-/// written, the refusal's text naming every guard removed on the way, since a refused take cannot log them
-/// (SPEC-oplog WO-oplog-5).
-/// The logging's or work's error wins over a release error; a release error is returned only when everything
-/// before it succeeded. `work` must not take a lock or call a writer that takes `oplog`.
 pub(crate) fn hold_oplog<T>(
     common: &Path,
     key: &str,
     work: impl FnOnce() -> Result<T, OplogError>,
 ) -> Result<T, OplogError> {
-    let me = LockRecord {
-        pid: std::process::id(),
-        host: host_name().map_err(OplogError::Lock)?,
-        key: key.to_string(),
-        since: unix_now(),
-    };
-    let lock = acquire_waiting(common, &LockName::Oplog, &me, &KillPidProbe, Duration::ZERO)
+    let me = current_lock_record(key, &KillPidProbe).map_err(OplogError::Lock)?;
+    let lock = acquire_waiting(common, &LockName::Oplog, &me, &KillPidProbe, Duration::ZERO, |_| {})
         .map_err(OplogError::Lock)?;
     let now = unix_now();
     let mut ops = guard_removal_op(&lock.path, &lock.record, &lock.removed_guards, &mut new_op_id, now);

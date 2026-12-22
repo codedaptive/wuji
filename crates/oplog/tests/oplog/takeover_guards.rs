@@ -271,3 +271,24 @@ impl PidProbe for ReplacingProbe {
         KillPidProbe.pid_alive(pid)
     }
 }
+
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+#[test]
+fn live_pid_with_a_different_start_cannot_pin_a_lock_or_its_guard() {
+    let f = Fixture::new();
+    let me = holder("new-owner");
+    let oplog::PidState::Alive(Some(start)) = KillPidProbe.pid_state(me.pid) else {
+        panic!("expected this process's start time");
+    };
+    let me = LockRecord { start: Some(start), ..me };
+    let old = LockRecord { start: Some(start.wrapping_sub(1)), ..me.clone() };
+    let stale = acquire_lock(&f.common, &LockName::Land, &old, &KillPidProbe).unwrap();
+    let guard = stale.path.with_file_name("land.lock.takeover");
+    fs::copy(&stale.path, &guard).unwrap();
+    let won = acquire_lock(&f.common, &LockName::Land, &me, &KillPidProbe).unwrap();
+    assert_eq!(won.removed_guards, std::slice::from_ref(&old));
+    assert_eq!(won.took_over, Some(old));
+    assert!(!guard.exists());
+    assert!(matches!(release_lock(&stale), Err(LockError::NotOurs { .. })));
+    release_lock(&won).unwrap();
+}

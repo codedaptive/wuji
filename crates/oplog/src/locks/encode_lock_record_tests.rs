@@ -5,6 +5,7 @@ use super::{encode_lock_record, LockError, LockRecord};
 
 fn record(host: &str, key: &str) -> LockRecord {
     LockRecord {
+        start: None,
         pid: 4242,
         host: host.to_string(),
         key: key.to_string(),
@@ -44,4 +45,12 @@ fn refuses_empty_or_line_breaking_host_and_key() {
             "{r:?} was not refused"
         );
     }
+}
+
+#[test]
+fn start_follows_the_lock_time_when_known() {
+    let mut r = record("omega", "folders");
+    r.start = Some(1234567890123456);
+    assert_eq!(encode_lock_record(&r).unwrap(),
+        "pid=4242\nhost=omega\nkey=folders\nsince=1763030400\nstart=1234567890123456\n");
 }
