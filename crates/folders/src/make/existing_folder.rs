@@ -2,7 +2,7 @@ use std::path::Path;
 
 use gitio::{git_path, realpath_forgiving, Git};
 
-use super::{read_folder_record, FolderError};
+use super::{not_a_folder, read_folder_record, FolderError};
 use crate::record::FolderRecord;
 
 pub fn existing_folder(git: &Git, path: &Path) -> Result<Option<FolderRecord>, FolderError> {
@@ -32,11 +32,4 @@ pub fn existing_folder(git: &Git, path: &Path) -> Result<Option<FolderRecord>, F
         }
     }
     Err(not_a_folder(path, "exists and is not a worktree"))
-}
-
-fn not_a_folder(path: &Path, reason: &str) -> FolderError {
-    FolderError::NotAFolder {
-        path: path.to_path_buf(),
-        reason: reason.to_string(),
-    }
 }

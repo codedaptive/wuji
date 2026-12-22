@@ -4,7 +4,7 @@ use gitio::{Git, Oid};
 use oplog::new_op_id;
 
 use super::{apply_drop, gone_snapshot_differs, kept_refs, locate_folder, partner_holders, Dropped};
-use crate::make::FolderError;
+use crate::make::{not_a_folder, FolderError};
 use crate::plan::snap_ref;
 use crate::record::{FolderKind, FolderRecord};
 use crate::remove::{attempts_refusal, folder_state, step_check, unsaved_refusal, Joined};
@@ -63,13 +63,6 @@ pub fn drop_request_set_aside(
     }
     let named = |leaf: &str| kept.iter().map(|(name, _)| name).find(|name| name.ends_with(leaf)).cloned();
     Ok((Dropped::Kept { branch: named("/branch"), snapshot: named("/snapshot") }, aside))
-}
-
-fn not_a_folder(folder: &Path, reason: &str) -> FolderError {
-    FolderError::NotAFolder {
-        path: folder.to_path_buf(),
-        reason: reason.to_string(),
-    }
 }
 
 /// The request `record` names. An attempt record is AttemptFolder; a request record naming none is NotAFolder; a zone

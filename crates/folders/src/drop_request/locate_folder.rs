@@ -2,7 +2,7 @@ use std::path::Path;
 
 use gitio::{Git, Worktree};
 
-use crate::make::FolderError;
+use crate::make::{not_a_folder, FolderError};
 use crate::presence::{folder_presence, GoneEvidence, Presence};
 use crate::remove::listed_worktree;
 
@@ -20,12 +20,5 @@ pub(crate) fn locate_folder(git: &Git, folder: &Path) -> Result<(Worktree, Optio
             path: folder.to_path_buf(),
             why,
         }),
-    }
-}
-
-fn not_a_folder(folder: &Path, reason: &str) -> FolderError {
-    FolderError::NotAFolder {
-        path: folder.to_path_buf(),
-        reason: reason.to_string(),
     }
 }

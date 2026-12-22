@@ -86,6 +86,17 @@ fn remove_content_tree_joined_squashed_request_keeps_tip() {
     assert_content_removed(&m, &tip);
 }
 
+#[test]
+fn remove_request_gitlink_change_refuses_as_not_joined() {
+    let m = Removal::new();
+    m.snapshot();
+    run(&m.local, &["update-index", "--add", "--cacheinfo", "160000", m.f.head.as_str(), "kit/zone/gitlink"]);
+    run(&m.local, &["commit", "-m", "request gitlink"]);
+    let error = m.remove_set_aside().expect_err("gitlink change must not be joined");
+    assert!(matches!(&error, FolderError::NotJoined { path, branch, zone_branch }
+        if path == &m.folder && branch == BRANCH && zone_branch == "refs/heads/zone/red"), "{error:?}");
+}
+
 #[cfg(unix)]
 #[test]
 fn remove_content_through_symlinked_parent() {

@@ -1,10 +1,10 @@
 use std::path::Path;
 
-use gitio::{Git, Oid};
+use gitio::Git;
 use oplog::{new_op_id, unix_now, ApplyOutcome};
 
 use super::repeat_step_for::repeat_step_for;
-use super::{branch_moved, refs_left, remove_op, RepeatStep};
+use super::{branch_moved, refs_left, remove_op, FolderRefs, RepeatStep};
 use crate::make::FolderError;
 use crate::plan::dropped_ref;
 use crate::teardown::{apply_teardown_set_aside, SetAside, Teardown};
@@ -12,13 +12,11 @@ use crate::teardown::{apply_teardown_set_aside, SetAside, Teardown};
 pub(crate) fn delete_folder_refs(
     git: &Git,
     folder: &Path,
-    branch: &str,
-    tip: &Oid,
-    snap: Option<(&str, &Oid)>,
-    keep: Option<(&str, &str)>,
+    refs: FolderRefs<'_>,
     actor: &str,
     folders: &[Teardown],
 ) -> Result<Vec<SetAside>, FolderError> {
+    let FolderRefs { branch, tip, snap, keep } = refs;
     let common = git.common_dir().map_err(FolderError::Git)?;
     let build_op = || {
         let id = new_op_id();

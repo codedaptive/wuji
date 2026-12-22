@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 
 use gitio::Oid;
 use oplog::{Op, RefMove};

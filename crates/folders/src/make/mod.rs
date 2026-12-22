@@ -23,6 +23,7 @@ mod make_or_refill;
 mod make_request_folder_on_waiting;
 mod make_request_folder_waiting;
 mod make_zone_folder_waiting;
+mod not_a_folder;
 mod not_removed_unsaved_text;
 mod orphan_error_text;
 mod other_base_refusal;
@@ -66,6 +67,8 @@ mod folder_text_tests;
 #[cfg(test)]
 mod orphan_error_text_tests;
 #[cfg(test)]
+mod not_a_folder_tests;
+#[cfg(test)]
 mod not_removed_unsaved_text_tests;
 #[cfg(test)]
 mod failed_op_refusal_tests;
@@ -93,6 +96,7 @@ pub(crate) use make_or_refill::make_or_refill;
 pub use make_request_folder_on_waiting::make_request_folder_on_waiting;
 pub use make_request_folder_waiting::make_request_folder_waiting;
 pub use make_zone_folder_waiting::make_zone_folder_waiting;
+pub(crate) use not_a_folder::not_a_folder;
 pub use read_folder_record::read_folder_record;
 pub(crate) use read_record_and_partners::read_record_and_partners;
 pub use read_recorded_base::read_recorded_base;

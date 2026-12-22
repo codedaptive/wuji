@@ -5,7 +5,7 @@ use oplog::{new_op_id, unix_now, ApplyOutcome};
 
 use super::{force_kept, force_op};
 use crate::drop_request::{apply_drop, gone_snapshot_differs, locate_folder, tear_down_dropped, Dropped};
-use crate::make::{read_folder_record, FolderError};
+use crate::make::{not_a_folder, read_folder_record, FolderError};
 use crate::plan::{attempt_branch, request_branch, snap_ref, zone_branch, PlanError, TRYSNAP_REF_PREFIX};
 use crate::record::{FolderKind, FolderRecord};
 use crate::remove::{branch_moved, refs_left};
@@ -18,14 +18,10 @@ pub fn force_remove_set_aside(
     actor: &str,
 ) -> Result<(Dropped, Vec<SetAside>), FolderError> {
     let (worktree, gone) = locate_folder(git, folder)?;
-    let not_a_folder = |reason: &str| FolderError::NotAFolder {
-        path: folder.to_path_buf(),
-        reason: reason.to_string(),
-    };
     let admin_dir = worktree.admin_dir.ok_or_else(|| {
-        not_a_folder("git keeps no admin folder for it, so it is not a Wuji folder")
+        not_a_folder(folder, "git keeps no admin folder for it, so it is not a Wuji folder")
     })?;
-    let record = read_folder_record(&admin_dir)?.ok_or_else(|| not_a_folder("a worktree with no Wuji folder record"))?;
+    let record = read_folder_record(&admin_dir)?.ok_or_else(|| not_a_folder(folder, "a worktree with no Wuji folder record"))?;
     let (short, snap_name) = ref_names(&record).map_err(FolderError::Plan)?;
     let branch = format!("refs/heads/{short}");
     let tip = git.read_ref(&branch).map_err(FolderError::Git)?;
