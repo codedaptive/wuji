@@ -5,7 +5,7 @@
 use gitio::{Git, Worktree};
 
 use super::Teardown;
-use crate::make::FolderError;
+use crate::make::{not_a_folder, FolderError};
 use crate::presence::{folder_presence, Presence};
 
 /// The Teardown for `worktree`, from folder_presence: Present has no evidence; Gone carries its evidence; Unreachable
@@ -22,12 +22,11 @@ pub(crate) fn teardown_for(git: &Git, worktree: &Worktree) -> Result<Teardown, F
             })
         }
     };
-    // folder_presence answers Ok only for an entry with an admin folder; the fallback keeps that rule without a panic.
     let Some(admin_dir) = worktree.admin_dir.clone() else {
-        return Err(FolderError::NotAFolder {
-            path: worktree.path.clone(),
-            reason: "git keeps no admin folder for it, so it is not a Wuji folder".to_string(),
-        });
+        return Err(not_a_folder(
+            &worktree.path,
+            "git keeps no admin folder for it, so it is not a Wuji folder",
+        ));
     };
     Ok(Teardown {
         path: worktree.path.clone(),

@@ -8,7 +8,7 @@ use std::path::Path;
 
 use gitio::Git;
 
-use super::{read_record_and_partners, write_folder_record, zone_merge_check, FolderError};
+use super::{not_a_folder, read_record_and_partners, write_folder_record, zone_merge_check, FolderError};
 use crate::record::{RecordRead, RecordedBase};
 
 /// Sets the `merge` of the zone folder at `folder`'s record to `merge`, or removes the key with None, keeping
@@ -20,10 +20,7 @@ use crate::record::{RecordRead, RecordedBase};
 /// Takes no lock: the caller holds the join lock of the folder's zone (join-<zone>) while it writes.
 pub fn set_zone_merge(git: &Git, folder: &Path, merge: Option<&RecordedBase>) -> Result<(), FolderError> {
     let git_dir = git.git_dir(folder).map_err(FolderError::Git)?;
-    let read = read_record_and_partners(&git_dir)?.ok_or_else(|| FolderError::NotAFolder {
-        path: folder.to_path_buf(),
-        reason: "a worktree with no Wuji folder record".to_string(),
-    })?;
+    let read = read_record_and_partners(&git_dir)?.ok_or_else(|| not_a_folder(folder, "a worktree with no Wuji folder record"))?;
     zone_merge_check(folder, &read.record, merge)?;
     if read.merge.as_ref() == merge {
         return Ok(());

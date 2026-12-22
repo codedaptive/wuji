@@ -21,7 +21,7 @@ use super::branch_move_for::branch_move_for;
 use super::move_attempts::move_attempts;
 use super::moved_or_refused::moved_or_refused;
 use super::{move_op, BranchMove};
-use crate::make::FolderError;
+use crate::make::{not_a_folder, FolderError};
 use crate::teardown::step_why;
 
 /// Moves `folder` from tip `old` to tip `new`. `saved` is the caller's answer to whether the folder's work is saved;
@@ -56,10 +56,7 @@ pub fn move_folder_with_receipts(
     }
     let (branch, commit) = git.head(folder).map_err(FolderError::Git)?;
     let Some(branch) = branch else {
-        return Err(FolderError::NotAFolder {
-            path: folder.to_path_buf(),
-            reason: "its HEAD names no branch".to_string(),
-        });
+        return Err(not_a_folder(folder, "its HEAD names no branch"));
     };
     let step = branch_move_for(commit.as_ref(), old, new);
     if step == BranchMove::Elsewhere {

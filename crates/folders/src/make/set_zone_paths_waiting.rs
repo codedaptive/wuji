@@ -5,7 +5,7 @@ use gitio::Git;
 use oplog::PidProbe;
 
 use super::skip_refill::skip_refill;
-use super::{git_cone, read_record_and_partners, with_folders_lock, write_folder_record, zone_paths_record, FolderError};
+use super::{git_cone, not_a_folder, read_record_and_partners, with_folders_lock, write_folder_record, zone_paths_record, FolderError};
 use crate::plan::{is_whole, zone_sparse_paths};
 use crate::record::{FolderRecord, RecordRead};
 
@@ -20,10 +20,7 @@ pub fn set_zone_paths_waiting(
     let git_dir = git.git_dir(folder).map_err(FolderError::Git)?;
     let common = git.common_dir().map_err(FolderError::Git)?;
     with_folders_lock(git, &common, &format!("folders:zone-paths:{}", git_dir.display()), folders_wait, pids, || {
-        let read = read_record_and_partners(&git_dir)?.ok_or_else(|| FolderError::NotAFolder {
-            path: folder.to_path_buf(),
-            reason: "a worktree with no Wuji folder record".to_string(),
-        })?;
+        let read = read_record_and_partners(&git_dir)?.ok_or_else(|| not_a_folder(folder, "a worktree with no Wuji folder record"))?;
         let record = zone_paths_record(folder, &read.record, &cone)?;
         if skip_refill(&git.status_paths(folder).map_err(FolderError::Git)?) {
             return Err(FolderError::NotSaved {

@@ -9,7 +9,7 @@ use std::path::Path;
 use gitio::Git;
 
 use super::read_record_and_partners::read_record_and_partners;
-use super::{write_folder_record, FolderError};
+use super::{not_a_folder, write_folder_record, FolderError};
 use crate::plan::check_partner;
 use crate::record::{FolderKind, FolderRecord, RecordRead, RecordedBase};
 
@@ -27,10 +27,7 @@ pub fn rewrite_request_base(git: &Git, folder: &Path, base: &RecordedBase) -> Re
     }
     let git_dir = git.git_dir(folder).map_err(FolderError::Git)?;
     let Some(RecordRead { record: existing, volume, .. }) = read_record_and_partners(&git_dir)? else {
-        return Err(FolderError::NotAFolder {
-            path: folder.to_path_buf(),
-            reason: "a worktree with no Wuji folder record".to_string(),
-        });
+        return Err(not_a_folder(folder, "a worktree with no Wuji folder record"));
     };
     match existing.kind {
         FolderKind::Zone => {
