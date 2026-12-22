@@ -20,6 +20,7 @@ fn state() -> GuardState {
             integration_branch: "develop".to_string(),
             remote: "upstream".to_string(),
         }),
+        protected: Vec::new(),
         hooks_dir: PathBuf::from("/r/.git/hooks"),
         reference_transaction: HookState::Wuji,
         pre_push: HookState::Wuji,

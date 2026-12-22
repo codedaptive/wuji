@@ -30,7 +30,8 @@ fn guard_has_two_forms() {
     assert_eq!(
         usage_forms("guard"),
         vec![
-            "ccwuji guard install [--chain <hooks folder>] --actor <name> [--key <operation key>] [--json]",
+            "ccwuji guard install [--chain <hooks folder>] [--protect <branch>]... [--protect-none] \
+             --actor <name> [--key <operation key>] [--json]",
             "ccwuji guard status --actor <name> [--key <operation key>] [--json]",
         ]
     );

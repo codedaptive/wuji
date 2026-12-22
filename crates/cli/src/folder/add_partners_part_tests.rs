@@ -1,6 +1,4 @@
-// codechi:test rit
-//! add_partners_part: the partners part of a cut with --with, for zone and request partners, kept, read as their
-//! zone's tip, and already in the zone.
+// codechi:test zut
 
 use folders::RequestPartner;
 use gitio::Oid;
@@ -72,12 +70,27 @@ fn add_partners_part_cases() {
             vec![
                 "partners: none".to_string(),
                 "partner web/gone read as zone web's tip: joined or gone".to_string(),
-                "already in zone core, not recorded as partners: web/gone, ui".to_string(),
+                "already in zone core, not recorded as partners: ui".to_string(),
             ],
             vec![
                 ("partners".to_string(), OutValue::Raw(vec![])),
                 ("as_zone".to_string(), as_zone_field.clone()),
-                ("partners_in_zone".to_string(), OutValue::Texts(vec!["web/gone".to_string(), "ui".to_string()])),
+                ("partners_in_zone".to_string(), OutValue::Texts(vec!["ui".to_string()])),
+            ],
+        ),
+        (
+            vec![name("web", Some("gone")), name("web", Some("other"))],
+            vec![],
+            vec![gone()],
+            vec![
+                "partners: none".to_string(),
+                "partner web/gone read as zone web's tip: joined or gone".to_string(),
+                "already in zone core, not recorded as partners: web/other".to_string(),
+            ],
+            vec![
+                ("partners".to_string(), OutValue::Raw(vec![])),
+                ("as_zone".to_string(), as_zone_field),
+                ("partners_in_zone".to_string(), OutValue::Texts(vec!["web/other".to_string()])),
             ],
         ),
     ];

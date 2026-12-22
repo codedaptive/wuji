@@ -47,20 +47,6 @@ const INSTALLER: &str = "the harness that installs the guard";
 /// The hooks the guard decides; every other hook name only runs the chain.
 const GUARDED: [&str; 2] = ["reference-transaction", "pre-push"];
 
-/// Reads guard.json under the common dir of the repository at `cwd` (read_guard_refs), for every hook name. A name
-/// other than reference-transaction and pre-push runs the chain's file of that name at once (run_chain), with the
-/// words after the name and the binary's stdin, which this verb does not read. For the guard's two: the hook's words
-/// (after guard.json, because a pre-push needs guard.json's remote for its push URLs); then the hook's input from
-/// stdin; then, only when the guard reads this hook's input (decide_with_intent), the facts (read_facts); then
-/// land::guard_decide_with_packs's verdict. A refusal is reported; an allow runs the chain's file of the hook's name
-/// with the words after the name and the same input (run_chain), and with nothing to run its report is exit Done and
-/// empty (the binary prints none of it). A guard.json that is missing or is not a guard config is usage or
-/// configuration (exit 2), and input that cannot be read is refused (exit 3): either way the guard cannot check the
-/// move, so it fails closed. Words it cannot read are usage (exit 2). config.json is read only for a line creating or
-/// moving the origin branch to a commit that is not git pack-refs copying origin (an origin deletion, a symbolic line
-/// or a pack's line is decided without the rule); unreadable or undecodable, it is config_refusal (exit 2
-/// "bad-config", naming the file). Git failing, or the op log failing when read, is failure_report (exit 5). No lock;
-/// moves nothing.
 pub fn run_guard_hook(context: &ShellContext, cwd: &Path) -> Report {
     decide(context, cwd).unwrap_or_else(|report| report)
 }
@@ -68,30 +54,35 @@ pub fn run_guard_hook(context: &ShellContext, cwd: &Path) -> Report {
 fn decide(context: &ShellContext, cwd: &Path) -> Result<Report, Report> {
     let git = Git::new(cwd);
     let common = git.common_dir().map_err(|error| failure_report(VERB, &error.to_string()))?;
-    let refs = read_guard_refs(&git, &common)?;
+    let file = read_guard_refs(&git, &common)?;
     let rest = &context.args.rest;
     if let Some((name, words)) = rest.split_first().filter(|(name, _)| !GUARDED.contains(&name.as_str())) {
         return Ok(run_chain(&git, &common, name, None, words, None));
     }
-    let hook = hook(context, &git, &refs)?;
+    let hook = hook(context, &git, &file.refs)?;
     let input = read_input()?;
-    let verdict = decide_with_intent(&hook, &input, &refs, || read_facts(&git, &common, &hook, &input, &refs))?;
+    let verdict = decide_with_intent(&hook, &input, &file.refs, &file.protected, || {
+        read_facts(&git, &common, &hook, &input, &file)
+    })?;
     Ok(match verdict {
         GuardVerdict::Allow => run_chain(&git, &common, &rest[0], Some(&verdict), &rest[1..], Some(input.as_bytes())),
         GuardVerdict::Refuse { .. } => guard_hook_report(&verdict),
     })
 }
 
-/// In order: the open intent's moves, land::read_guard_evidence's facts, land::read_guard_packs's facts (either's
-/// error: failure_report), then the config's rule and hotfix list, read only when needs_rule says some origin line
-/// creates or moves the origin branch to a commit and is not a pack-refs copy of origin, which needs no publish
-/// evidence.
-fn read_facts(git: &Git, common: &Path, hook: &GuardHook, input: &str, refs: &LandRefs) -> Result<GuardFacts, Report> {
+fn read_facts(
+    git: &Git,
+    common: &Path,
+    hook: &GuardHook,
+    input: &str,
+    file: &land::GuardFile,
+) -> Result<GuardFacts, Report> {
     let moves = open_moves(common)?;
     let evidence =
-        read_guard_evidence(git, hook, input, refs).map_err(|error| failure_report(VERB, &error.to_string()))?;
-    let packs = read_guard_packs(git, hook, input, refs).map_err(|error| failure_report(VERB, &error.to_string()))?;
-    let origin = format!("refs/heads/{}", refs.origin_branch);
+        read_guard_evidence(git, hook, input, &file.refs).map_err(|error| failure_report(VERB, &error.to_string()))?;
+    let packs = read_guard_packs(git, hook, input, &file.refs, &file.protected)
+        .map_err(|error| failure_report(VERB, &error.to_string()))?;
+    let origin = format!("refs/heads/{}", file.refs.origin_branch);
     let (rule, hotfix) = if needs_rule(&evidence, &packs, &origin) { read_rule(common)? } else { (None, None) };
     Ok(GuardFacts { moves, rule, hotfix, evidence, packs })
 }

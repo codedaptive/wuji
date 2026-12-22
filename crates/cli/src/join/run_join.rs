@@ -45,7 +45,7 @@ use super::{
     finish_pending_move, join_names, join_paused_refusal, join_refusal_report, join_report, join_save_subject,
     moved_before, partners_to_join, request_run_for, save_from_formatted, JoinOutcome, RequestRun,
 };
-use crate::config::with_receipts;
+use crate::config::{origin_tip, with_receipts};
 use crate::lock::locked_act;
 use crate::report::{
     failure_report, hooked_commit_refusal_report, snapshot_step_failure, with_moved_first, with_settled, Report,
@@ -77,16 +77,6 @@ pub fn run_join(context: &ShellContext) -> Report {
     }
 }
 
-/// Finish a pending folder move, then read the record's base and partners (read_request_base), which finishing that
-/// move may have rewritten to the base its join op recorded, save, refuse when the zone is paused in its zone folder
-/// (join_paused_refusal, with find_paused_zone's answer and this folder), join on that base with partners_to_join's
-/// names (join_on_base_with_settling: none means the record's partners, and with none recorded a plain join),
-/// settling the conflicted paths the config's `receipts` match to the zone's side, and follow the answer. The
-/// snapshot ref moved if the finished move's snapshot or the formatter's snapshot before the save moved it; the save
-/// saves from the formatter's snapshot and takes none of its own, and runs the folder's commit hooks. A refused join,
-/// a hook's refusal of the save and every report after the save name what the save and those snapshots moved
-/// (moved_before's line). A failed snapshot of the pending move names nothing moved,
-/// as nothing ran before it; a failed read of the record names what the finished move's snapshot moved.
 fn act(run: &RequestRun, rule: &SaveRule, with: &[PartnerName]) -> Result<Report, Report> {
     let (finished_move, finish_written) =
         finish_pending_move(run, VERB, &|error| snapshot_step_failure(VERB, &error, None))?;
@@ -100,8 +90,14 @@ fn act(run: &RequestRun, rule: &SaveRule, with: &[PartnerName]) -> Result<Report
     let (git, zone, request_ref) = (&run.git, &run.target.zone, &run.request_ref);
     join_paused_refusal(find_paused_zone(git, zone), zone, folder, moved.as_deref())?;
     let names = partners_to_join(with, &recorded);
+    let origin = origin_tip(&run.config.origin_branch, |rev| git.rev_parse(rev)).map_err(|error| {
+        let report = failure_report(VERB, &error.to_string());
+        Report { lines: with_moved_first(moved.as_deref(), report.lines), ..report }
+    })?;
     let joined = with_receipts(run.config, |receipts| {
-        ::join::join_on_base_with_settling(git, folder, zone, request_ref, &base, &names, actor, receipts)
+        ::join::join_on_base_with_origin_settling(
+            git, folder, zone, request_ref, &base, origin.as_ref(), &names, actor, receipts,
+        )
     });
     let Settled { answer: BaseJoinWith { answer, as_zone }, settled } =
         joined.map_err(|error| join_refusal_report(VERB, &error, moved.as_deref()))?;

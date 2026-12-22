@@ -14,7 +14,6 @@ mod build_output_lines;
 mod cone_not_a_folder;
 mod cone_verb_error;
 mod cut_on_partners;
-mod default_zone_start;
 mod dropped_report;
 mod first_unknown_zone;
 mod folder_command;
@@ -104,8 +103,6 @@ mod build_output_lines_tests;
 mod cone_not_a_folder_tests;
 #[cfg(test)]
 mod cone_verb_error_tests;
-#[cfg(test)]
-mod default_zone_start_tests;
 #[cfg(test)]
 mod dropped_report_tests;
 #[cfg(test)]
@@ -216,7 +213,6 @@ pub(crate) use build_output_lines::build_output_lines;
 pub(crate) use cone_not_a_folder::cone_not_a_folder;
 pub(crate) use cone_verb_error::cone_verb_error;
 pub(crate) use cut_on_partners::cut_on_partners;
-pub(crate) use default_zone_start::default_zone_start;
 pub(crate) use dropped_report::dropped_report;
 pub(crate) use first_unknown_zone::first_unknown_zone;
 pub(crate) use folder_command::FolderCommand;

@@ -1,17 +1,9 @@
-//! add_partners_part: what `ccwuji folder request ... --with` adds to folder_made_report's report: the partners the
-//! record holds, the request partners read as their zone's tip, and the partners the zone already held.
-
 use ::join::{AsZone, PartnerName};
 use folders::RequestPartner;
 
 use crate::report::{OutValue, Report};
 use crate::request_base::{as_zone_lines, partners_line, partners_json};
 
-/// Adds to `report`, after its lines and fields: partners_line's line for `recorded` and a field partners
-/// (partners_json's objects); then, when any request partner was read as its zone's tip, as_zone_lines' lines and a
-/// field as_zone ({zone, request, why} each); then, when any `asked` partner's zone is not among `recorded` (join's
-/// merge drops a partner `zone` already holds), the line "already in zone <zone>, not recorded as partners: <p, q>"
-/// and a field partners_in_zone, each named as given (`<zone>` or `<zone>/<request>`), in the order asked.
 pub(crate) fn add_partners_part(
     report: &mut Report,
     zone: &str,
@@ -35,6 +27,11 @@ pub(crate) fn add_partners_part(
     let in_zone: Vec<String> = asked
         .iter()
         .filter(|name| !recorded.iter().any(|kept| kept.zone == name.zone))
+        .filter(|name| {
+            !as_zone.iter().any(|entry| {
+                name.zone == entry.zone && name.request.as_deref() == Some(entry.request.as_str())
+            })
+        })
         .map(|name| match &name.request {
             Some(request) => format!("{}/{request}", name.zone),
             None => name.zone.clone(),

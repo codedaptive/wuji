@@ -1,6 +1,4 @@
 // codechi:test rit
-//! guard_installed_report: installed and already-installed, naming the hooks folder and the guarded branches.
-
 use std::path::PathBuf;
 
 use land::{GuardState, HookState, LandRefs};
@@ -15,6 +13,7 @@ fn text(value: &str) -> OutValue {
 fn installed_state(refs: Option<LandRefs>) -> GuardState {
     GuardState {
         refs,
+        protected: Vec::new(),
         hooks_dir: PathBuf::from("/r/.git/hooks"),
         reference_transaction: HookState::Wuji,
         pre_push: HookState::Wuji,
@@ -52,6 +51,7 @@ fn a_fresh_install() {
                 ("origin_branch".to_string(), text("release")),
                 ("integration_branch".to_string(), text("develop")),
                 ("remote".to_string(), text("upstream")),
+                ("protected".to_string(), OutValue::Texts(vec![])),
             ],
         }
     );
