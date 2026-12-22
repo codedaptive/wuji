@@ -1,0 +1,123 @@
+// codechi:test zut
+use std::error::Error;
+use std::io::ErrorKind;
+use std::path::PathBuf;
+
+use crate::{GitError, LockError, LockRecord, OplogError};
+
+#[test]
+fn io_source_is_the_inner_io_error() {
+    let err = OplogError::Io {
+        path: PathBuf::from("/repo/.git/wuji/oplog.jsonl"),
+        source: std::io::Error::new(ErrorKind::PermissionDenied, "denied here"),
+    };
+    let kind = err
+        .source()
+        .and_then(|s| s.downcast_ref::<std::io::Error>())
+        .map(std::io::Error::kind);
+    assert_eq!(kind, Some(ErrorKind::PermissionDenied));
+}
+
+#[test]
+fn git_source_is_the_git_error() {
+    let err = OplogError::Git(GitError {
+        args: vec!["update-ref".to_string()],
+        code: Some(1),
+        stderr: "boom".to_string(),
+    });
+    let inner = err.source().and_then(|s| s.downcast_ref::<GitError>());
+    assert_eq!(
+        inner,
+        Some(&GitError {
+            args: vec!["update-ref".to_string()],
+            code: Some(1),
+            stderr: "boom".to_string(),
+        })
+    );
+}
+
+#[test]
+fn lock_source_is_the_lock_error() {
+    let holder = LockRecord {
+        start: None,
+        pid: 4242,
+        host: "build-1".to_string(),
+        key: "land:zone-a".to_string(),
+        since: 1_700_000_000,
+    };
+    let err = OplogError::Lock(LockError::Held {
+        path: PathBuf::from("/repo/.git/wuji/locks/oplog.lock"),
+        holder: holder.clone(),
+        removed_guards: Vec::new(),
+    });
+    match err.source().and_then(|s| s.downcast_ref::<LockError>()) {
+        Some(LockError::Held { path, holder: got, .. }) => {
+            assert_eq!(path, &PathBuf::from("/repo/.git/wuji/locks/oplog.lock"));
+            assert_eq!(got, &holder);
+        }
+        other => panic!("expected the held LockError: {other:?}"),
+    }
+}
+
+#[test]
+fn malformed_and_mixed_have_no_source() {
+    let malformed = OplogError::Malformed {
+        line: Some(1),
+        reason: "x".to_string(),
+    };
+    let mixed = OplogError::Mixed {
+        op_id: "o".to_string(),
+        key: "k".to_string(),
+        refs: Vec::new(),
+    };
+    assert!(malformed.source().is_none());
+    assert!(mixed.source().is_none());
+}
+
+#[test]
+fn bad_move_has_no_source() {
+    let err = OplogError::BadMove {
+        refname: "refs/heads/a".to_string(),
+        reason: "is listed twice".to_string(),
+    };
+    assert!(err.source().is_none());
+}
+
+#[test]
+fn protect_undo_restore_and_step_refusals_have_no_source() {
+    let zero = crate::Oid::parse("0000000000000000000000000000000000000000").unwrap();
+    let errs = [
+        OplogError::Protected {
+            refname: "refs/heads/main".to_string(),
+            current: None,
+            new: zero,
+            by: "land".to_string(),
+        },
+        OplogError::NothingToUndo {
+            refs: vec!["refs/heads/a".to_string()],
+        },
+        OplogError::MovedSince {
+            op_id: "o".to_string(),
+            refname: "refs/heads/a".to_string(),
+            left: None,
+            actual: None,
+            moved_by: None,
+        },
+        OplogError::UnknownOp {
+            op_id: "o".to_string(),
+        },
+        OplogError::ValueUnknown {
+            op_id: "o".to_string(),
+            refname: "refs/heads/a".to_string(),
+        },
+        OplogError::EvidenceRecord {
+            refname: "refs/wuji/evidence/c1/approval".to_string(),
+        },
+        OplogError::StepRefused {
+            why: "paths in the way".to_string(),
+        },
+    ];
+    for err in &errs {
+        assert!(err.source().is_none(), "{err:?}");
+    }
+}

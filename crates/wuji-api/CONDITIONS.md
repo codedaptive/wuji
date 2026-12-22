@@ -295,3 +295,82 @@
 ## GitFolder::maintenance
 
 - Complete maintenance without changing a ref — wuji-api contract::folder::maintenance_succeeds
+
+## StoreOwner::store
+
+- Answer the OplogStore of a fresh, empty owner, so a case may ask two traits of one store — wuji-api contract::op_log_file, lock_files, pid_probe, this_process, clock and entropy (every store suite)
+
+## OpLogFile::path
+
+- No case: the path is for messages only; oplog-files — its own tests
+
+## OpLogFile::read
+
+- Read None when there is no log — wuji-api contract::op_log_file::no_log_reads_none_and_visits_none
+- Read the appended records in order, each ending in a newline — wuji-api contract::op_log_file::appends_read_back_in_order
+- Keep a torn line as it was and start the next append on a line of its own — wuji-api contract::op_log_file::append_after_a_torn_tail_starts_its_own_line
+
+## OpLogFile::read_back
+
+- Visit no line when there is no log — wuji-api contract::op_log_file::no_log_reads_none_and_visits_none
+- Visit each line without its newline, newest first, until visit answers false — wuji-api contract::op_log_file::read_back_is_newest_first_and_stops_on_false
+
+## OpLogFile::append
+
+- Add one record line with its newline, making the log when absent — wuji-api contract::op_log_file::appends_read_back_in_order
+- Start on a line of its own after a torn tail — wuji-api contract::op_log_file::append_after_a_torn_tail_starts_its_own_line
+
+## LockFiles::path
+
+- No case: the path is for messages only; oplog-files — its own tests
+
+## LockFiles::publish
+
+- Make a name readable with its text — wuji-api contract::lock_files::publish_makes_the_name_readable
+- Answer false for a name already there and leave its text — wuji-api contract::lock_files::second_publish_is_false_and_keeps_the_text
+
+## LockFiles::read
+
+- Read a published name's text — wuji-api contract::lock_files::publish_makes_the_name_readable
+- Read None for an absent name — wuji-api contract::lock_files::read_of_an_absent_name_is_none
+
+## LockFiles::remove
+
+- Answer true for a name there, then false — wuji-api contract::lock_files::remove_is_true_then_false
+
+## LockFiles::list
+
+- List exactly the names published and not removed, sorted — wuji-api contract::lock_files::list_is_sorted_published_names_not_removed
+
+## PidProbe::pid_alive
+
+- Answer alive for the store's own pid — wuji-api contract::pid_probe::own_pid_is_alive_and_agrees_with_pid_state
+
+## PidProbe::pid_state
+
+- Answer Alive for the store's own pid, agreeing with pid_alive — wuji-api contract::pid_probe::own_pid_is_alive_and_agrees_with_pid_state
+
+## ThisProcess::pid
+
+- Answer the same pid on every call — wuji-api contract::this_process::pid_is_the_same_on_every_call
+
+## ThisProcess::host_name
+
+- Answer one word with no whitespace or control character — wuji-api contract::this_process::host_name_is_one_clean_word
+
+## Clock::unix_nanos
+
+- Read nanoseconds since the epoch: past 2020-01-01, never back, and forward by at least a sleep — wuji-api contract::clock::unix_nanos_never_goes_back
+
+## Clock::monotonic
+
+- Advance by at least what sleep was asked — wuji-api contract::clock::monotonic_advances_by_at_least_the_sleep
+
+## Clock::sleep
+
+- Let at least the time asked pass on the monotonic clock — wuji-api contract::clock::monotonic_advances_by_at_least_the_sleep
+- Let at least the time asked pass on the wall clock — wuji-api contract::clock::unix_nanos_never_goes_back
+
+## Entropy::fill
+
+- Give different bytes on two fills of 16 bytes — wuji-api contract::entropy::two_fills_differ

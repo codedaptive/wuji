@@ -27,6 +27,12 @@ mod index_tree_error;
 mod index_tree_error_display;
 mod line_diff;
 mod line_hunk;
+mod lock_error;
+mod lock_error_display;
+mod lock_error_removed_guards;
+mod lock_error_source;
+mod lock_error_with_removed_guards;
+mod lock_record;
 mod merge_tree_outcome;
 mod nested_pin;
 mod oid;
@@ -35,17 +41,25 @@ mod oid_display;
 mod oid_is_zero;
 mod oid_parse;
 mod operation_label;
+mod oplog_error;
+mod oplog_error_display;
+mod oplog_error_source;
 mod patch_id;
 mod patch_id_as_str;
 mod patch_id_parse;
 mod path_kind;
 mod path_text;
 mod person;
+mod pid_state;
 mod push_lease;
 mod push_outcome;
 mod push_ref;
 mod push_refusal;
+mod ref_move;
 mod ref_update;
+mod rename_error;
+mod rename_error_display;
+mod rename_error_source;
 mod replay_outcome;
 mod signing_failed;
 mod signing_failed_stderr;
@@ -84,19 +98,25 @@ pub use hooks_path_setting::HooksPathSetting;
 pub use index_tree_error::IndexTreeError;
 pub use line_diff::line_diff;
 pub use line_hunk::LineHunk;
+pub use lock_error::LockError;
+pub use lock_record::LockRecord;
 pub use merge_tree_outcome::MergeTreeOutcome;
 pub use nested_pin::NestedPin;
 pub use oid::Oid;
 pub use operation_label::OperationLabel;
+pub use oplog_error::OplogError;
 pub use patch_id::PatchId;
 pub use path_kind::PathKind;
 pub use path_text::path_text;
 pub use person::Person;
+pub use pid_state::PidState;
 pub use push_lease::PushLease;
 pub use push_outcome::PushOutcome;
 pub use push_ref::PushRef;
 pub use push_refusal::PushRefusal;
+pub use ref_move::RefMove;
 pub use ref_update::RefUpdate;
+pub use rename_error::RenameError;
 pub use replay_outcome::ReplayOutcome;
 pub use signing_failed::SigningFailed;
 pub use signing_failed_stderr::SIGNING_FAILED_STDERR;
@@ -145,6 +165,14 @@ mod index_tree_error_tests;
 #[cfg(test)]
 mod line_diff_tests;
 #[cfg(test)]
+mod lock_error_display_tests;
+#[cfg(test)]
+mod lock_error_removed_guards_tests;
+#[cfg(test)]
+mod lock_error_source_tests;
+#[cfg(test)]
+mod lock_error_with_removed_guards_tests;
+#[cfg(test)]
 mod oid_as_str_tests;
 #[cfg(test)]
 mod oid_display_tests;
@@ -155,6 +183,10 @@ mod oid_parse_tests;
 #[cfg(test)]
 mod oid_tests;
 #[cfg(test)]
+mod oplog_error_display_tests;
+#[cfg(test)]
+mod oplog_error_source_tests;
+#[cfg(test)]
 mod patch_id_as_str_tests;
 #[cfg(test)]
 mod patch_id_parse_tests;
@@ -164,6 +196,10 @@ mod patch_id_tests;
 mod path_kind_tests;
 #[cfg(test)]
 mod path_text_tests;
+#[cfg(test)]
+mod rename_error_display_tests;
+#[cfg(test)]
+mod rename_error_source_tests;
 #[cfg(test)]
 mod split_lines_tests;
 #[cfg(test)]
