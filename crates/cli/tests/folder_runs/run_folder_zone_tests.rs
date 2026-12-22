@@ -8,7 +8,7 @@ use crate::support::{oid, stdin, Config, OwnDir, ZoneConfig, write_fixture_confi
 use folders::make::read_folder_record;
 use folders::{FolderKind, FolderRecord};
 use gitio::{Git, Oid};
-use oplog::OpRecord;
+use oplog::{KillPidProbe, LockName, LockRecord, OpRecord};
 use testkit::{raw_git, RawGitOpts, TestRepo};
 
 const ACTOR: &str = "harness";
@@ -381,4 +381,42 @@ fn restart_keeps_two_unpublished_commits_and_the_next_request_starts_on_main() {
     assert_eq!(fx.git.head(&fx.path).unwrap().1, Some(main));
     assert_eq!(fx.git.read_ref(&kept).unwrap(), Some(old));
     assert_eq!(folders::folder_unsaved(&fx.git, &fx.path).unwrap(), folders::UnsavedCounts::default());
+}
+
+#[test]
+fn restart_with_the_join_lock_held_by_a_live_pid_is_busy_and_changes_nothing() {
+    let fx = Fixture::new(true);
+    let made = fx.folder(true, &["zone", "core", fx.path_arg()]);
+    assert!(made.status.success(), "{}", text(&made));
+    fs::write(fx.path.join("src/a/a.txt"), "zone work\n").unwrap();
+    let committed = command(&fx.repo.path, &fx.tmp.0, &fx.path)
+        .args(["commit-files", "src/a/a.txt", "--message", "zone work", "--actor", ACTOR]).output().unwrap();
+    assert!(committed.status.success(), "{}", text(&committed));
+    fs::write(fx.repo.path.join("Cargo.toml"), "# rebuilt\n").unwrap();
+    raw_git(&fx.repo.path, &["commit", "-qam", "rebuilt main"], &RawGitOpts::default());
+    let branch = "refs/heads/zone/core";
+    let old = fx.git.read_ref(branch).unwrap();
+    assert_ne!(old, fx.git.read_ref("refs/heads/main").unwrap());
+    let holder = LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "restart-live-holder".into(), since: 456 };
+    crate::support::join_wait(&fx.common, 0);
+    let held = oplog::acquire_lock(&fx.common, &LockName::Join("core".into()), &holder, &KillPidProbe).unwrap();
+    let record = fx.record();
+    let before_files = files(&fx.path);
+    let head = fx.git.head(&fx.path).unwrap();
+    let before_ops = ops(&fx.common);
+    assert!(fx.git.list_refs("refs/wuji/dropped/").unwrap().is_empty());
+    let out = fx.folder(true, &["restart", "core", "--start", "main"]);
+    assert_eq!(out.status.code(), Some(4), "{}", text(&out));
+    assert_eq!(member(&out, "outcome"), "busy");
+    assert_eq!(member(&out, "holder_key"), "restart-live-holder");
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains(&format!("\"holder_pid\":{},", holder.pid)), "{stdout}");
+    assert!(stdout.contains("\"since\":456"), "{stdout}");
+    assert_eq!(fx.git.read_ref(branch).unwrap(), old);
+    assert!(fx.git.list_refs("refs/wuji/dropped/").unwrap().is_empty());
+    assert_eq!(fx.record(), record);
+    assert_eq!(files(&fx.path), before_files);
+    assert_eq!(fx.git.head(&fx.path).unwrap(), head);
+    assert_eq!(ops(&fx.common), before_ops);
+    oplog::release_lock(&held).unwrap();
 }
