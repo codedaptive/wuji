@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 
 fn paths(given: &[&str]) -> Vec<String> { given.iter().map(|path| (*path).into()).collect() }
 
-fn local(folder: &Path) -> Git { Git { repo: folder.to_owned() } }
+fn local(folder: &Path) -> Git { Git::new(folder.to_owned()) }
 
 /// A fixture with zone folder red made at its head with `given`, and the folder's path.
 fn zone_folder(given: &[&str]) -> (Fixture, PathBuf) {

@@ -90,6 +90,7 @@ pub(crate) use joined::Joined;
 pub use kept::Kept;
 pub(crate) use kind_head_step::kind_head_step;
 pub(crate) use listed_worktree::listed_worktree;
+pub(crate) use listed_wuji_folders::listed_wuji_folders;
 pub(crate) use recorded_kept::recorded_kept;
 pub(crate) use recorded_removed::recorded_removed;
 pub(crate) use refs_left::refs_left;

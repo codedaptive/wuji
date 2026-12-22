@@ -267,7 +267,7 @@ fn zone_folder_with_a_done_remove_is_refused_without_changes() {
     let zone = m.f.repo.path.join("standing-zone-repeat");
     make_zone_folder_waiting(&setup(&m.f.git, &zone), "red", &["kit/zone".into()], None, FOLDERS_WAIT).unwrap();
     run(&m.f.git, &["update-ref", BRANCH, tip.as_str()]);
-    let local = gitio::Git { repo: zone.clone() };
+    let local = gitio::Git::new(zone.clone());
     run(&local, &["checkout", "req/red/one"]);
     let git_dir = m.f.git.git_dir(&zone).unwrap();
     let zone_m = Removal { f: m.f, folder: zone, local, git_dir };
@@ -289,7 +289,7 @@ fn corrupt_done_remove_refuses_zone_again_and_off_branch_after_ref_disappears() 
             m.f.git.worktree_remove(&m.folder, true).unwrap();
             let zone = m.f.repo.path.join("standing-zone-corrupt");
             make_zone_folder_waiting(&setup(&m.f.git, &zone), "red", &["kit/zone".into()], None, FOLDERS_WAIT).unwrap();
-            let local = gitio::Git { repo: zone.clone() };
+            let local = gitio::Git::new(zone.clone());
             run(&local, &["checkout", "req/red/one"]);
             let git_dir = m.f.git.git_dir(&zone).unwrap();
             m = Removal { f: m.f, folder: zone, local, git_dir };
@@ -566,7 +566,7 @@ fn zone_folder_refuses_without_touching_its_record_files_or_log() {
         let m = Removal::new();
         let zone = m.f.repo.path.join("standing-zone");
         make_zone_folder_waiting(&setup(&m.f.git, &zone), "red", &["kit/zone".into()], None, FOLDERS_WAIT).unwrap();
-        let local = gitio::Git { repo: zone.clone() };
+        let local = gitio::Git::new(zone.clone());
         let git_dir = m.f.git.git_dir(&zone).unwrap();
         let zone_m = Removal { f: m.f, folder: zone, local, git_dir };
         let before = observe(&zone_m);

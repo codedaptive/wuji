@@ -31,7 +31,7 @@ pub use make::{
     make_request_folder_on_waiting, make_request_folder_waiting, make_zone_folder_waiting, read_recorded_base,
     read_zone_merge, rewrite_request_base, set_zone_merge, set_zone_paths_waiting, FolderError, FolderSetup,
 };
-pub use moves::move_folder_with_receipts;
+pub use moves::{move_folder_with_receipts, restart_zone_waiting, RestartZone, Restarted};
 pub use need::{
     check_need_paths, gaps, need_records, need_waiting, requests_made, NeedLog, NeedPathsChecked, NeedRecord, Needed,
 };

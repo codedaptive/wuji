@@ -5,8 +5,8 @@ use gitio::Git;
 use oplog::PidProbe;
 
 use super::skip_refill::skip_refill;
-use super::{git_cone, not_a_folder, read_record_and_partners, with_folders_lock, write_folder_record, zone_paths_record, FolderError};
-use crate::plan::{is_whole, zone_sparse_paths};
+use super::{not_a_folder, read_record_and_partners, set_zone_cone, with_folders_lock, write_folder_record, zone_paths_record, FolderError};
+use crate::plan::zone_sparse_paths;
 use crate::record::{FolderRecord, RecordRead};
 
 pub fn set_zone_paths_waiting(
@@ -30,12 +30,7 @@ pub fn set_zone_paths_waiting(
         if record != read.record {
             write_folder_record(&git_dir, &RecordRead { record: record.clone(), ..read })?;
         }
-        if is_whole(&cone) {
-            git.sparse_off(folder).map_err(FolderError::Git)?;
-            return Ok(record);
-        }
-        git.sparse_set(folder, &git_cone(git, folder, &record.base, &record.work_order_paths)?)
-            .map_err(FolderError::Git)?;
+        set_zone_cone(git, folder, &record, None)?;
         Ok(record)
     })
 }
