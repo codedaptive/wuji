@@ -1,16 +1,3 @@
-//! run_folder: `ccwuji folder <sub-verb> ...`, the harness verb that makes, removes, refreshes, releases, widens,
-//! narrows, multiplies and settles Wuji folders: its words read, a zone the config does not name refused, then the sub-verb's runner.
-//! No sibling test: it reaches git, the op log, folders and snapshot through its runners;
-//! parse_folder_args_tests, zone_folder_paths_tests, request_folder_paths_tests and unknown_zone_report_tests cover
-//! its decisions. The integration tests
-//! crates/cli/tests/folder_runs/run_folder_{zone,request,remove,refresh,attempts,keep,drop}_tests.rs, and
-//! run_folder_refresh_with_tests.rs, run_folder_release_tests.rs and run_folder_widen_narrow_tests.rs, cover it through
-//! the binary: usage errors (no --paths, n = 0, refresh with no path) exit 2 with folder's usage line; a zone not in
-//! the config exit 3, nothing made, next naming `ccwuji init --replace` with `--zone <zone>=`. partner_cut_tests.rs
-//! covers a --with partner not in the config: exit 3, nothing made.
-//! Integration tests to write (not written here): run outside any git repository it is exit 2
-//! outcome "not-a-repository" (the shell's repository_report); without a config, exit 2, next ccwuji init.
-
 use std::iter::once;
 use std::path::Path;
 
@@ -25,13 +12,6 @@ use crate::shell::ShellContext;
 
 const VERB: &str = "folder";
 
-/// The words after the verb read by parse_folder_args (an Err is folder's usage report, exit 2, before the verb runs
-/// git; a missing or unknown sub-verb never gets here, since parse_args answers it before the git floor). zone and
-/// request name a zone that must be in the config (else exit 3 "refused", nothing made), and so must the zone of
-/// each of request's and refresh's --with partners: first_unknown_zone over request's zone then its partners' zones,
-/// and over refresh's partner zones, in the order given, its answer refused by unknown_zone_report; zone's paths are
-/// zone_folder_paths', request's its --paths then the root files (request_folder_paths); refresh, release, widen and
-/// narrow read their zone from the folder's record. Then the sub-verb's runner.
 pub fn run_folder(context: &ShellContext, cwd: &Path) -> Report {
     let args = &context.args;
     let command = match parse_folder_args(&args.rest) {
@@ -56,7 +36,7 @@ pub fn run_folder(context: &ShellContext, cwd: &Path) -> Report {
             let paths = request_folder_paths(&paths, config);
             run_folder_request(context, config, cwd, &zone, &request, &path, &paths, &partners)
         }
-        FolderCommand::Remove { path, drop } => run_folder_remove(context, config, cwd, &path, drop),
+        FolderCommand::Remove { path, drop, force } => run_folder_remove(context, config, cwd, &path, drop, force),
         FolderCommand::Refresh { path, partners } => {
             if let Some(unknown) = first_unknown_zone(config, partners.iter().map(String::as_str)) {
                 return unknown_zone_report(unknown, config);

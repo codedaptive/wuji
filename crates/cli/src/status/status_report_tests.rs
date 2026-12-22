@@ -71,7 +71,11 @@ fn full() -> StatusState {
         zone_moved: true,
         joined: false,
         no_work_yet: false,
-        paused: Some(PausedJoin { commit: oid(PAUSED), files: paths(&["src/c.rs", "src/d.rs"]) }),
+        paused: Some(PausedJoin {
+            commit: oid(PAUSED),
+            request_tip: oid("4444444444444444444444444444444444444444"),
+            files: paths(&["src/c.rs", "src/d.rs"]),
+        }),
         stalled: Some(PendingMove {
             request_ref: "refs/heads/req/core/fix-1".to_string(),
             old: oid(OLD),

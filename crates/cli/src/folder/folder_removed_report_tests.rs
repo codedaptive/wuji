@@ -1,10 +1,8 @@
 // codechi:test rit
-//! folder_removed_report: a request folder removed, present or gone, its request and zone named, its presence in the
-//! JSON, and nothing more to do.
 
 use std::path::{Path, PathBuf};
 
-use folders::{FolderKind, FolderRecord, GoneEvidence, Removed};
+use folders::{ContentOn, FolderKind, FolderRecord, GoneEvidence, Kept, Removed};
 use gitio::Oid;
 
 use super::folder_removed_report;
@@ -21,24 +19,56 @@ fn a_request_folder_removed_present_or_gone() {
         needed_paths: Vec::new(),
         parent: Some("zone/core".to_string()),
     };
-    let gone = Removed::Gone {
-        evidence: GoneEvidence { record_volume: 7, ancestor: PathBuf::from("/w"), ancestor_volume: 7 },
-    };
-    let rows: [(&str, Removed, &str, &str); 2] = [
+    let gone = || GoneEvidence { record_volume: 7, ancestor: PathBuf::from("/w"), ancestor_volume: 7 };
+    let kept = |on| Some(Kept { ref_name: "refs/wuji/dropped/core/fix-1/op-1/branch".to_string(), on });
+    let rows = [
         (
             "present",
-            Removed::Present,
+            Removed::Present { kept: None },
             "removed the request folder of request fix-1 in zone core at /w/fix, with its branch and its snapshot ref",
             "present",
+            None,
         ),
         (
             "gone",
-            gone,
+            Removed::Gone { evidence: gone(), kept: None },
             "removed /w/fix: its folder was already gone; its worktree entry, branch and snapshot ref are removed",
             "gone",
+            None,
+        ),
+        (
+            "present kept zone",
+            Removed::Present { kept: kept(ContentOn::Zone) },
+            "removed /w/fix: its changes are on zone; its branch tip is kept at refs/wuji/dropped/core/fix-1/op-1/branch",
+            "present",
+            Some("zone"),
+        ),
+        (
+            "present kept origin",
+            Removed::Present { kept: kept(ContentOn::Origin) },
+            "removed /w/fix: its changes are on origin; its branch tip is kept at refs/wuji/dropped/core/fix-1/op-1/branch",
+            "present",
+            Some("origin"),
+        ),
+        (
+            "gone kept zone",
+            Removed::Gone { evidence: gone(), kept: kept(ContentOn::Zone) },
+            "removed /w/fix: its folder was already gone; its changes are on zone; its branch tip is kept at refs/wuji/dropped/core/fix-1/op-1/branch",
+            "gone",
+            Some("zone"),
         ),
     ];
-    for (case, removed, line, presence) in rows {
+    for (case, removed, line, presence, on) in rows {
+        let (next, kept_field) = match on {
+            Some(on) => (
+                "nothing more for this request; its kept refs go only by ccwuji sweep --ref <full ref name>",
+                OutValue::Object(vec![
+                    ("ref".to_string(), OutValue::Text("refs/wuji/dropped/core/fix-1/op-1/branch".to_string())),
+                    ("on".to_string(), OutValue::Text(on.to_string())),
+                ]),
+            ),
+            None => ("nothing more for this request", OutValue::Null),
+        };
         assert_eq!(
             folder_removed_report(Path::new("/w/fix"), &record, &removed),
             Report {
@@ -47,12 +77,13 @@ fn a_request_folder_removed_present_or_gone() {
                 outcome: "removed".to_string(),
                 lines: vec![line.to_string()],
                 owner: None,
-                next: "nothing more for this request".to_string(),
+                next: next.to_string(),
                 fields: vec![
                     ("path".to_string(), OutValue::Text("/w/fix".to_string())),
                     ("zone".to_string(), OutValue::Text("core".to_string())),
                     ("request".to_string(), OutValue::Text("fix-1".to_string())),
                     ("presence".to_string(), OutValue::Text(presence.to_string())),
+                    ("kept".to_string(), kept_field),
                 ],
             },
             "{case}"

@@ -29,6 +29,7 @@
 //!   unchanged after it.
 
 use gitio::{Git, IndexTreeError};
+use ::join::paused_join;
 use oplog::{
     decide_recovery, read_marked_log, read_ref_value, recovery_close_valued, unix_now, MarkedRecord, OplogError,
     ValuedRecord,
@@ -36,16 +37,9 @@ use oplog::{
 
 use super::{move_stalled, recovered_records};
 use crate::context::FolderContext;
-use crate::join::{find_pending_move, PendingMove};
+use crate::join::{find_pending_move, finished_by_paused_join, PendingMove};
 use crate::report::{failure_report, Report};
 
-/// The pending move of `request_ref` (find_pending_move over the op log settled in memory by recovered_records, and
-/// the ref's value), kept only when it is stalled: the folder's index tree is still where the move started, the old
-/// tip's tree or the op's folder_tree, and not the new tip's tree (move_stalled). find_pending_move keeps answering
-/// after a finished move, so the index decides. An open intent recover would refuse as Mixed stays open
-/// here. An index with unmerged entries has no tree and is not a stall; any other failure is failure_report for
-/// `verb`. index_tree reads a copy of the index, so the folder's index and its lock are untouched;
-/// nothing here finishes the move or writes the log.
 pub fn read_stalled_move(
     git: &Git,
     folder: &FolderContext,
@@ -59,6 +53,10 @@ pub fn read_stalled_move(
     let Some(pending) = find_pending_move(&view, request_ref, branch_at.as_ref()) else {
         return Ok(None);
     };
+    let paused = paused_join(&folder.git_dir).map_err(|error| fail(&error))?;
+    if finished_by_paused_join(paused.as_ref(), &pending) {
+        return Ok(None);
+    }
     let old_tree = git.commit_info(&pending.old).map_err(|error| fail(&error))?.tree;
     let new_tree = git.commit_info(&pending.new).map_err(|error| fail(&error))?.tree;
     let index_tree = match git.index_tree(&folder.toplevel) {

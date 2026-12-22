@@ -153,6 +153,8 @@ fn a_joined_saved_request_folder_is_removed_with_its_branch_and_snapshot_ref() {
     let next = member(&removed, "next");
     assert_eq!(next, "nothing more for this request", "{out}");
     assert_harness_next(&next);
+    let report = crate::json::check(removed, "folder", 0, "removed");
+    assert!(report.is_null("kept"));
     assert!(!fx.request.exists(), "{out}");
     assert_eq!(fx.git.worktree_list().unwrap().len(), 1, "only the main checkout is left: {out}");
     assert_eq!(fx.git.read_ref(REQUEST).unwrap(), None, "{out}");
@@ -162,6 +164,60 @@ fn a_joined_saved_request_folder_is_removed_with_its_branch_and_snapshot_ref() {
     assert!(logged.iter().any(|r| r.kind == "folder-remove"), "no folder-remove op: {logged:?}\n{out}");
     for record in logged {
         assert_eq!(record.actor, ACTOR, "op {} ({}) logged by another actor: {out}", record.op_id, record.kind);
+    }
+}
+
+#[test]
+fn content_joined_request_reports_the_kept_branch() {
+    for (on, target, json) in [
+        ("zone", "refs/heads/zone/core", false),
+        ("zone", "refs/heads/zone/core", true),
+        ("origin", "refs/heads/main", false),
+        ("origin", "refs/heads/main", true),
+    ] {
+        let fx = Fixture::new();
+        fs::write(fx.request.join("src/a/a.txt"), b"request work\n").unwrap();
+        let saved = command(&fx.repo.path, &fx.tmp.0, &fx.request)
+            .args(["--json", "save", "Save request work"]).output().unwrap();
+        assert_eq!(saved.status.code(), Some(0), "{}", text(&saved));
+        let tip = fx.git.read_ref(REQUEST).unwrap().unwrap();
+        let tree = raw_git(&fx.request, &["rev-parse", "HEAD^{tree}"], &RawGitOpts::default()).stdout;
+        let tree = std::str::from_utf8(&tree).unwrap().trim();
+        let squashed = raw_git(
+            &fx.repo.path,
+            &["commit-tree", tree, "-p", fx.request_tip.as_str(), "-m", "squashed request"],
+            &RawGitOpts::default(),
+        ).stdout;
+        let squashed = std::str::from_utf8(&squashed).unwrap().trim();
+        assert_ne!(squashed, tip.as_str(), "{on}, json={json}");
+        raw_git(&fx.repo.path, &["checkout", "--detach", "HEAD"], &RawGitOpts::default());
+        raw_git(&fx.repo.path, &["update-ref", target, squashed], &RawGitOpts::default());
+
+        let output = if json {
+            fx.remove(&fx.request)
+        } else {
+            command(&fx.repo.path, &fx.tmp.0, &fx.repo.path)
+                .args(["--actor", ACTOR, "folder", "remove", fx.request.to_str().unwrap()]).output().unwrap()
+        };
+        assert_eq!(output.status.code(), Some(0), "{on}, json={json}: {}", text(&output));
+        let prefix = format!("removed {}: its changes are on {on}; its branch tip is kept at ", fx.request.display());
+        let kept_ref = if json {
+            let ref_name = member(&output, "ref");
+            let report = crate::json::check(output, "folder", 0, "removed");
+            assert_eq!(report.strings("lines"), &[format!("{prefix}{ref_name}")]);
+            assert_eq!(report.object("kept"), &[
+                ("ref".to_string(), crate::json::Value::Text(ref_name.clone())),
+                ("on".to_string(), crate::json::Value::Text(on.to_string())),
+            ]);
+            ref_name
+        } else {
+            let stdout = std::str::from_utf8(&output.stdout).unwrap();
+            stdout.lines().find_map(|line| line.strip_prefix(&prefix))
+                .unwrap_or_else(|| panic!("missing removal line: {stdout}")).to_string()
+        };
+        assert!(kept_ref.starts_with("refs/wuji/dropped/core/task/"), "{kept_ref}");
+        assert!(kept_ref.ends_with("/branch"), "{kept_ref}");
+        assert_eq!(fx.git.read_ref(&kept_ref).unwrap(), Some(tip));
     }
 }
 
@@ -432,4 +488,247 @@ fn a_request_folder_whose_parent_refuses_reading_is_unreachable_and_nothing_chan
     assert_eq!(fx.git.worktree_list().unwrap().len(), 3, "main checkout, task and other are all still listed");
     assert_eq!(ops(&fx.common).len(), before);
     fx.assert_request_untouched("");
+}
+
+macro_rules! force_drop_case {
+    ($name:ident, $first:literal, $second:literal) => {
+        #[test]
+        fn $name() {
+            let fx = Fixture::new();
+            let before = ops(&fx.common).len();
+            let out = command(&fx.repo.path, &fx.tmp.0, &fx.repo.path)
+                .args(["--actor", ACTOR, "--json", "folder", "remove", fx.request.to_str().unwrap(), $first, $second])
+                .output().unwrap();
+            assert_eq!(out.status.code(), Some(2), "{}", text(&out));
+            fx.assert_request_untouched(&text(&out));
+            assert_eq!(ops(&fx.common).len(), before);
+        }
+    };
+}
+
+force_drop_case!(force_remove_force_then_drop_is_usage_error, "--force", "--drop");
+force_drop_case!(force_remove_drop_then_force_is_usage_error, "--drop", "--force");
+
+#[cfg(unix)]
+#[test]
+fn force_remove_unreachable_folder_changes_nothing() {
+    use std::os::unix::fs::PermissionsExt;
+    let fx = Fixture::new();
+    let shut = fx.repo.path.join("shut");
+    fs::create_dir_all(&shut).unwrap();
+    let other = shut.join("other");
+    folders::make_request_folder_waiting(&setup(&fx.git, &other), "core", "other", &paths(), Duration::ZERO).unwrap();
+    let tip = fx.git.read_ref("refs/heads/req/core/other").unwrap();
+    let before = ops(&fx.common).len();
+    fs::set_permissions(&shut, fs::Permissions::from_mode(0o000)).unwrap();
+    let out = command(&fx.repo.path, &fx.tmp.0, &fx.repo.path)
+        .args(["--actor", ACTOR, "--json", "folder", "remove", other.to_str().unwrap(), "--force"])
+        .output().unwrap();
+    fs::set_permissions(&shut, fs::Permissions::from_mode(0o755)).unwrap();
+    assert_eq!(out.status.code(), Some(3), "{}", text(&out));
+    assert!(other.join("src/a/a.txt").exists());
+    assert_eq!(fx.git.read_ref("refs/heads/req/core/other").unwrap(), tip);
+    assert_eq!(fx.git.worktree_list().unwrap().len(), 3);
+    assert_eq!(ops(&fx.common).len(), before);
+    fx.assert_request_untouched(&text(&out));
+}
+
+#[test]
+fn force_remove_with_join_lock_held_changes_nothing() {
+    let fx = Fixture::new();
+    let record = oplog::LockRecord {
+        pid: std::process::id(), host: oplog::host_name().unwrap(), key: "held-by-test".into(), since: 1,
+    };
+    let lock = oplog::acquire_lock(&fx.common, &oplog::LockName::Join("core".into()), &record, &KillPidProbe).unwrap();
+    let before = ops(&fx.common).len();
+    let out = command(&fx.repo.path, &fx.tmp.0, &fx.repo.path)
+        .args(["--actor", ACTOR, "--json", "folder", "remove", fx.request.to_str().unwrap(), "--force"])
+        .output().unwrap();
+    assert_eq!(out.status.code(), Some(4), "{}", text(&out));
+    fx.assert_request_untouched(&text(&out));
+    assert!(lock.path.exists());
+    assert_eq!(ops(&fx.common).len(), before);
+}
+
+#[cfg(unix)]
+#[test]
+fn force_remove_when_git_fails_changes_nothing() {
+    let fx = Fixture::new();
+    let bin = fx.tmp.0.join("force-git-shim");
+    fs::create_dir_all(&bin).unwrap();
+    testkit::write_git_path_shim(&bin, b"if has_arg show-ref \"$@\" && has_arg refs/wuji/snap/core/task \"$@\" && [ \"$(pwd -P)\" = \"$FORCE_COMMON_DIR\" ]; then exit 1; fi\nexec \"$real_git\" \"$@\"\n").unwrap();
+    let before = ops(&fx.common).len();
+    let mut cmd = command(&fx.repo.path, &fx.tmp.0, &fx.repo.path);
+    cmd.env("PATH", testkit::path_with_first(&bin))
+        .env("FORCE_COMMON_DIR", fs::canonicalize(&fx.common).unwrap())
+        .args(["--actor", ACTOR, "--json", "folder", "remove", fx.request.to_str().unwrap(), "--force"]);
+    crate::support::pass_testkit_real_git(&mut cmd);
+    let out = cmd.output().unwrap();
+    assert_eq!(out.status.code(), Some(5), "{}", text(&out));
+    fx.assert_request_untouched(&text(&out));
+    assert_eq!(ops(&fx.common).len(), before);
+}
+
+#[cfg(unix)]
+#[test]
+fn force_remove_through_symlinked_parent() {
+    use std::os::unix::fs::symlink;
+    let fx = Fixture::new();
+    let real = fx.repo.path.join("real-parent");
+    let link = fx.repo.path.join("linked-parent");
+    fs::create_dir(&real).unwrap();
+    symlink(&real, &link).unwrap();
+    let request = real.join("other");
+    folders::make_request_folder_waiting(&setup(&fx.git, &request), "core", "other", &paths(), Duration::ZERO).unwrap();
+    fs::write(request.join("src/a/a.txt"), b"unsaved work\n").unwrap();
+    let out = command(&fx.repo.path, &fx.tmp.0, &fx.repo.path)
+        .args(["--actor", ACTOR, "--json", "folder", "remove", link.join("other").to_str().unwrap(), "--force"])
+        .output().unwrap();
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out));
+    assert_eq!(member(&out, "outcome"), "removed");
+    assert!(!request.exists());
+    assert_eq!(fx.git.read_ref("refs/heads/req/core/other").unwrap(), None);
+}
+
+#[test]
+fn force_remove_plain_names_kept_root() {
+    let fx = Fixture::new();
+    fs::write(fx.request.join("src/a/a.txt"), b"unsaved work\n").unwrap();
+    let out = command(&fx.repo.path, &fx.tmp.0, &fx.repo.path)
+        .args(["--actor", ACTOR, "folder", "remove", fx.request.to_str().unwrap(), "--force"])
+        .output().unwrap();
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out));
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let prefix = format!("removed {} by --force: its work is kept at ", fx.request.display());
+    let line = stdout.lines().find(|line| line.starts_with(&prefix)).unwrap();
+    let root = line.strip_prefix(&prefix).unwrap();
+    assert!(root.starts_with("refs/wuji/dropped/core/task/"));
+    assert!(!root.ends_with('/'));
+    assert_eq!(line, format!("removed {} by --force: its work is kept at {root}", fx.request.display()));
+    assert!(fx.git.read_ref(&format!("{root}/branch")).unwrap().is_some());
+    assert!(!fx.request.exists());
+}
+
+#[test]
+fn force_remove_over_cap_file_refuses_without_removing_work() {
+    let fx = crate::set_aside_support::Fixture::with_cap(false, 4);
+    let file = fx.request.join("src/big.bin");
+    fs::write(&file, b"larger than cap").unwrap();
+    let tip = fx.git.read_ref(REQUEST).unwrap();
+    let out = fx.run(&fx.repo.path, &["folder", "remove", fx.request.to_str().unwrap(), "--force"]);
+    let report = crate::json::check(out, "folder", 3, "refused");
+    assert_eq!(report.strings("lines"), &[format!(
+        "{} holds files the snapshot size cap of 4 bytes refused: src/big.bin; they are in no snapshot",
+        fx.request.display()
+    )]);
+    assert_eq!(report.text("next"), "move them out of the folder, then repeat");
+    assert!(fx.request.exists());
+    assert_eq!(fs::read(file).unwrap(), b"larger than cap");
+    assert_eq!(fx.git.read_ref(REQUEST).unwrap(), tip);
+    assert!(fx.git.list_refs("refs/wuji/dropped/").unwrap().is_empty());
+}
+
+#[test]
+fn force_remove_unborn_head_fails_without_removing_work() {
+    let fx = Fixture::new();
+    raw_git(&fx.request, &["checkout", "--orphan", "unborn-test"], &RawGitOpts::default());
+    let out = command(&fx.repo.path, &fx.tmp.0, &fx.repo.path)
+        .args(["--actor", ACTOR, "--json", "folder", "remove", fx.request.to_str().unwrap(), "--force"])
+        .output().unwrap();
+    let report = crate::json::check(out, "folder", 5, "failed");
+    assert_eq!(report.strings("lines"), &["Wuji cannot snapshot a folder with no commit yet, so nothing was removed"]);
+    assert_eq!(report.text("next"), "commit its work in the folder with git (ccwuji save also needs a first commit), then repeat");
+    fx.assert_request_untouched("");
+    assert!(fx.git.list_refs("refs/wuji/dropped/").unwrap().is_empty());
+}
+
+#[test]
+fn force_remove_saved_zone_folder_removes_it_and_keeps_the_zone_tip() {
+    let fx = Fixture::new();
+    let zone = fx.repo.path.join("zone-folder");
+    oplog::recover(&fx.git, &fx.common).unwrap();
+    folders::make_zone_folder_waiting(&setup(&fx.git, &zone), "core", &paths(), None, Duration::ZERO).unwrap();
+    let zone_tip = fx.git.read_ref("refs/heads/zone/core").unwrap().unwrap();
+    let out = command(&fx.repo.path, &fx.tmp.0, &fx.repo.path)
+        .args(["--actor", ACTOR, "--json", "folder", "remove", zone.to_str().unwrap(), "--force"])
+        .output().unwrap();
+    crate::json::check(out, "folder", 0, "removed");
+    assert!(!zone.exists());
+    assert_eq!(fx.git.read_ref("refs/heads/zone/core").unwrap(), None);
+    assert!(fx.git.list_refs("refs/wuji/dropped/zone/core/").unwrap().iter().any(|(oid, _)| *oid == zone_tip));
+}
+
+#[test]
+fn force_remove_unsaved_zone_folder_fails_and_removes_nothing() {
+    let fx = Fixture::new();
+    let zone = fx.repo.path.join("zone-folder");
+    oplog::recover(&fx.git, &fx.common).unwrap();
+    folders::make_zone_folder_waiting(&setup(&fx.git, &zone), "core", &paths(), None, Duration::ZERO).unwrap();
+    let zone_tip = fx.git.read_ref("refs/heads/zone/core").unwrap();
+    let file = zone.join("src/a/new.txt");
+    fs::write(&file, b"unsaved work\n").unwrap();
+    assert_eq!(fx.git.status_paths(&zone).unwrap().untracked, [PathBuf::from("src/a/new.txt")]);
+    let out = command(&fx.repo.path, &fx.tmp.0, &fx.repo.path)
+        .args(["--actor", ACTOR, "--json", "folder", "remove", zone.to_str().unwrap(), "--force"])
+        .output().unwrap();
+    let report = crate::json::check(out, "folder", 5, "failed");
+    assert_eq!(report.strings("lines"), &[
+        "Wuji cannot snapshot a zone folder's unsaved work, so nothing was removed", "src/a/new.txt",
+    ]);
+    assert_eq!(report.text("next"), "move its unsaved work out of the folder, then repeat");
+    assert_eq!(fs::read(&file).unwrap(), b"unsaved work\n");
+    assert_eq!(fx.git.read_ref("refs/heads/zone/core").unwrap(), zone_tip);
+    assert!(fx.git.list_refs("refs/wuji/dropped/").unwrap().is_empty());
+    fx.assert_request_untouched("");
+}
+
+#[test]
+fn force_remove_staged_zone_folder_fails_and_removes_nothing() {
+    let fx = Fixture::new();
+    let zone = fx.repo.path.join("zone-folder");
+    oplog::recover(&fx.git, &fx.common).unwrap();
+    folders::make_zone_folder_waiting(&setup(&fx.git, &zone), "core", &paths(), None, Duration::ZERO).unwrap();
+    let zone_tip = fx.git.read_ref("refs/heads/zone/core").unwrap();
+    let file = zone.join("src/a/a.txt");
+    fs::write(&file, b"staged work\n").unwrap();
+    raw_git(&zone, &["add", "src/a/a.txt"], &RawGitOpts::default());
+    let out = command(&fx.repo.path, &fx.tmp.0, &fx.repo.path)
+        .args(["--actor", ACTOR, "--json", "folder", "remove", zone.to_str().unwrap(), "--force"])
+        .output().unwrap();
+    let report = crate::json::check(out, "folder", 5, "failed");
+    assert_eq!(report.strings("lines"), &[
+        "Wuji cannot snapshot a zone folder's unsaved work, so nothing was removed", "src/a/a.txt",
+    ]);
+    assert_eq!(fs::read(&file).unwrap(), b"staged work\n");
+    assert_eq!(fx.git.read_ref("refs/heads/zone/core").unwrap(), zone_tip);
+    assert!(fx.git.list_refs("refs/wuji/dropped/").unwrap().is_empty());
+}
+
+#[cfg(unix)]
+#[test]
+fn remove_worktree_list_failure_fails_without_removing_work() {
+    let mut failures = Vec::new();
+    for (form, flag) in [("plain", None), ("drop", Some("--drop")), ("force", Some("--force"))] {
+        let result = std::panic::catch_unwind(|| {
+            let fx = Fixture::new();
+            let bin = fx.tmp.0.join("worktree-list-git-shim");
+            fs::create_dir_all(&bin).unwrap();
+            testkit::write_git_path_shim(&bin, b"if has_arg worktree \"$@\" && has_arg list \"$@\"; then echo fired > \"$WUJI_SHIM_MARKER\"; echo worktree-list-shim-fired >&2; exit 1; fi\nexec \"$real_git\" \"$@\"\n").unwrap();
+            let marker = fx.tmp.0.join("worktree-list-fired");
+            let mut cmd = command(&fx.repo.path, &fx.tmp.0, &fx.repo.path);
+            cmd.env("PATH", testkit::path_with_first(&bin)).env("WUJI_SHIM_MARKER", &marker)
+                .args(["--actor", ACTOR, "--json", "folder", "remove", fx.request.to_str().unwrap()]);
+            if let Some(flag) = flag { cmd.arg(flag); }
+            crate::support::pass_testkit_real_git(&mut cmd);
+            let out = cmd.output().unwrap();
+            let output = text(&out);
+            assert!(marker.exists(), "{form}: shim did not fire: {output}");
+            assert_eq!(out.status.code(), Some(5), "{form}: {output}");
+            crate::json::check(out, "folder", 5, "failed");
+            fx.assert_request_untouched(&output);
+            assert!(fx.git.list_refs("refs/wuji/dropped/").unwrap().is_empty(), "{form}");
+        });
+        if result.is_err() { failures.push(form); }
+    }
+    assert!(failures.is_empty(), "failed forms: {failures:?}");
 }
