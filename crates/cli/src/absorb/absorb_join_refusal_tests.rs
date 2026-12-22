@@ -101,7 +101,7 @@ fn absorb_join_refusal_answers() {
 fn a_held_op_log_lock_is_busy_naming_its_holder_after_the_preceding_move() {
     let lock = OplogError::Lock(LockError::Held {
         path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
-        holder: LockRecord { pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 },
+        holder: LockRecord { start: None, pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 },
         removed_guards: Vec::new(),
     });
     let display = lock.to_string();

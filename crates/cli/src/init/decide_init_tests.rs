@@ -25,6 +25,8 @@ fn config() -> Config {
         save_refuse: None,
         receipts: None,
         moot: None,
+        join_wait_seconds: None,
+        merge: Default::default(),
     }
 }
 
@@ -133,6 +135,8 @@ fn every_key_differing_is_named_in_config_order() {
         save_refuse: Some(Vec::new()),
         receipts: None,
         moot: None,
+        join_wait_seconds: None,
+        merge: Default::default(),
     };
     assert_eq!(
         decide_init(Some(&config()), &wanted, false),

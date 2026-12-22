@@ -1,5 +1,3 @@
-//! Past 150 lines: this is the module's bridge, one `mod` or `pub use` line per file, and every file needs its line.
-
 mod add_partners_part;
 mod attempt_snapshot_failure;
 mod attempts_dir;
@@ -61,6 +59,7 @@ mod request_folder_paths;
 mod request_folder_refusal;
 mod request_unsaved;
 mod run_cone_verb;
+mod resolve_start;
 mod run_folder;
 mod run_folder_attempts;
 mod run_folder_drop;
@@ -72,6 +71,7 @@ mod run_folder_remove;
 mod run_folder_remove_drop;
 mod run_folder_remove_force;
 mod run_folder_request;
+mod run_folder_restart;
 mod run_folder_widen;
 mod run_folder_zone;
 mod force_saved_state_failure;

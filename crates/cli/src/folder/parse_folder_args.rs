@@ -9,7 +9,7 @@ pub fn parse_folder_args(rest: &[String]) -> Result<FolderCommand, String> {
     let sub = folder_sub_verb(rest)?;
     let words = &rest[1..];
     match sub {
-        FolderSub::Zone => parse_zone_args(words),
+        FolderSub::Zone | FolderSub::Restart => parse_zone_args(words, sub == FolderSub::Restart),
         FolderSub::Request => parse_request_args(words),
         FolderSub::Remove => {
             let (forces, words): (Vec<String>, Vec<String>) = words.iter().cloned().partition(|word| word == "--force");

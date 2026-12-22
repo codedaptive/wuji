@@ -1,20 +1,3 @@
-//! run_absorb: `ccwuji absorb [--key <key>] [--json]`, the agent verb that folds its request folder's unsaved fixes
-//! into the request's own commits that last touched those lines (SPEC-cli 02, "ccwuji absorb"); join's absorb does
-//! the rewrite.
-//! No unit test: it takes the lock, snapshots, runs git, join's absorb and the op log; absorb_join_refusal,
-//! absorb_paths, absorb_refusal, absorb_report and nothing_to_absorb_report are its decisions and have their tests.
-//! The integration tests crates/cli/tests/save_join_runs/absorb.rs cover, with the ccwuji binary as a child process
-//! in a request folder made by the folder verbs in a throwaway repository: a fix to each of two saved commits is
-//! folded into each, a new line no commit touched is left and stays unsaved, every file is kept and the index stands
-//! at the new tip, and undo puts the request back with the files unchanged; a kill after absorb's op and before the
-//! index move leaves status giving next ccwuji absorb, and the next absorb finishes it
-//! (absorb_killed_before_the_index_move_is_finished_by_the_next_absorb), as does the next save
-//! (absorb_killed_before_the_index_move_is_finished_by_save); an index that is elsewhere then (read-tree of the base)
-//! is left alone, the next absorb is nothing-to-absorb and status shows no stalled move
-//! (absorb_killed_before_the_index_move_leaves_an_index_elsewhere_alone); an attempt folder whose try
-//! branch is gone refuses absorb, naming its path, exit 3 with next `wait for the harness to keep or drop the
-//! attempts` (absorb_refuses_an_orphan_attempt_folder).
-
 use ::join::AbsorbAnswer;
 use folders::attempts_left;
 use gitio::Oid;
@@ -24,7 +7,7 @@ use snapshot::{refused_paths, saved_paths, snapshot_folder_formatted, SaveRule};
 use super::{absorb_join_refusal, absorb_paths, absorb_refusal, absorb_report, nothing_to_absorb_report};
 use crate::args::no_arguments_report;
 use crate::join::{attempt_refusal, finish_pending_move, moved_before, RequestRun};
-use crate::lock::locked_act;
+use crate::lock::locked_act_waiting;
 use crate::report::{failure_report, snapshot_step_failure, Report};
 use crate::save::{cap_refused_line, save_rule_for, save_run_for};
 use crate::shell::ShellContext;
@@ -32,9 +15,6 @@ use crate::status::next_as_status;
 
 const VERB: &str = "absorb";
 
-/// Any argument is no_arguments_report's usage report, and an attempt folder attempt_refusal's, before any lock. The
-/// run is save_run_for's for absorb (the request's branch, its snapshot target, join-<zone> and the key, which names
-/// the lock's holder only) and the rule save_rule_for's with no named paths. Under the lock, recover run first: act.
 pub fn run_absorb(context: &ShellContext) -> Report {
     let args = &context.args;
     if let Some(usage) = no_arguments_report(VERB, &args.rest, args.json) {
@@ -48,7 +28,7 @@ pub fn run_absorb(context: &ShellContext) -> Report {
         Err(report) => return report,
     };
     let rule = save_rule_for(&run.folder.record, run.config.save_refuse.as_deref(), &[]);
-    locked_act(&run.git, &run.folder.common, &run.lock, &run.key, &KillPidProbe, VERB, || act(context, &run, &rule))
+    locked_act_waiting(&run.git, &run.folder.common, &run.lock, &run.key, context.join_wait(), &KillPidProbe, VERB, || act(context, &run, &rule))
         .unwrap_or_else(|report| report)
 }
 

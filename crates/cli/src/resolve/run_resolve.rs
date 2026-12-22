@@ -1,33 +1,3 @@
-//! `ccwuji resolve`: finishes a folder move a kill or a refused move left (a rebase's, a joined partner request's or an
-//! undo's), snapshots the folder, resolves the join paused in it, rewrites the folder record to the base the paused
-//! join kept and moves the folder after the rebase that completes it, all under the zone's join lock after recover; in
-//! an attempt folder it runs nothing; in a zone folder it is run_zone_resolve. Its continued replay settles each
-//! conflicted path the config's `receipts` list matches to the running tip's side, and the report lists those paths as
-//! `settled`.
-//! No unit test: it runs git and the op log, and takes a real lock; the unit tests in src
-//! (request_run_for_tests, left_partners_tests, resolve_report_tests, resolve_refusal_report_tests,
-//! resolve_move_refusal_report_tests and run_resolve_tests, which covers an attempt folder and an argument, both
-//! returning before any lock or git run) cover its decisions and reports, and finish_pending_move's header lists the
-//! cases of a move left pending. The integration
-//! tests crates/cli/tests/resolve_runs/{resolve_first_runs,resolve_finishes,resolve_unusual,resolve_refusals,
-//! resolve_catch_up,resolve_base_tests,resolve_receipts_tests}.rs cover, with the ccwuji binary as a child process in a
-//! throwaway repository and a request folder: no paused join is exit 0 nothing-to-resolve; the first run writes the
-//! files and lists skipped and gitlinks, exit 1; a next run with markers is exit 1 naming files and lines; a next run
-//! resolved and clean is Rebased, exit 0, the folder's files and HEAD at the new tip with the resolved content and
-//! edits outside the resolved paths kept; conflicted again on a later commit is exit 1 listing the files; an edit on a
-//! path the zone changed is exit 3 naming the paths and the snapshot ref, its files kept and, the move having a
-//! folder_tree, its index set back to the old tip by index_back_to_old_tip (resolve_move_refusal_tests, which then
-//! follows next: the files put back and ccwuji
-//! join finishing the move); a kill after join's final op and before the folder move is finished by the next resolve or
-//! join (from the op's folder_tree); a plain resolve records the zone tip as the record's base, and a kill after
-//! resolve's final op and before the record rewrite is finished by the next save, the record naming the zone tip; a
-//! held lock is exit 4; an attempt folder is exit 3 with nothing run; any argument is exit 2.
-//! crates/cli/tests/save_join_runs/partner_join_tests.rs covers a request cut on a merge with a partner whose join
-//! paused on the unchanged zone: the resolve that completes it is Rebased, says the request left its set's merge with
-//! left_partners naming the partner and next "ccwuji join", and the record names the zone tip with no partners.
-//! resolve_receipts_tests covers a receipt path conflicted in the continued replay: settled to the zone's side, listed
-//! in `settled` and in the line "settled 1 receipt paths to zone".
-
 use folders::plan::snap_ref;
 use folders::{FolderError, FolderKind};
 use ::join::JoinRunError;
@@ -43,16 +13,13 @@ use crate::folder::move_folder_with_config;
 use crate::join::{
     finish_pending_move, index_back_to_old_tip, moved_before, request_run_for, rewrite_record_to, RequestRun,
 };
-use crate::lock::locked_act;
+use crate::lock::locked_act_waiting;
 use crate::report::{failure_report, snapshot_step_failure, with_moved_first, with_settled, Report};
 use crate::request_base::{read_request_base, recorded_base_of};
 use crate::shell::ShellContext;
 
 const VERB: &str = "resolve";
 
-/// A zone folder is run_zone_resolve's. Otherwise: takes no arguments. The op key is the verb and the folder with no
-/// moves, unless --key gives one; request_run_for refuses a missing config. A snapshot ref that cannot be named is
-/// failure_report, before the lock.
 pub fn run_resolve(context: &ShellContext) -> Report {
     if context.folder.as_ref().is_some_and(|folder| folder.record.kind == FolderKind::Zone) {
         return run_zone_resolve(context);
@@ -65,7 +32,7 @@ pub fn run_resolve(context: &ShellContext) -> Report {
         Ok(name) => name,
         Err(error) => return failure_report(VERB, &error.to_string()),
     };
-    match locked_act(&run.git, &run.folder.common, &run.lock, &run.key, &KillPidProbe, VERB, || {
+    match locked_act_waiting(&run.git, &run.folder.common, &run.lock, &run.key, context.join_wait(), &KillPidProbe, VERB, || {
         act(&run, &snapshot_ref)
     }) {
         Ok(report) | Err(report) => report,

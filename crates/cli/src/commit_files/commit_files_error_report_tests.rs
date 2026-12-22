@@ -128,7 +128,7 @@ fn each_error_is_reported_in_the_clis_words() {
 fn a_held_op_log_lock_is_busy_with_the_commit_written_and_pending() {
     let error = CommitFilesError::Land(LandError::Oplog(OplogError::Lock(LockError::Held {
         path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
-        holder: LockRecord { pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 },
+        holder: LockRecord { start: None, pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 },
         removed_guards: Vec::new(),
     })));
     assert_eq!(

@@ -14,7 +14,7 @@ use crate::report::{ExitCode, OutValue, Report};
 fn an_op_log_refusal_is_reported_by_its_kind() {
     let held = OplogError::Lock(LockError::Held {
         path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
-        holder: LockRecord { pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 },
+        holder: LockRecord { start: None, pid: 4242, host: "build-7".to_string(), key: "join-a1b2".to_string(), since: 1_763_100_000 },
         removed_guards: Vec::new(),
     });
     let not_open = OplogError::NotOpen { op_id: "op-7".to_string() };

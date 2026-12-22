@@ -1,31 +1,6 @@
-//! run_folder_request: `ccwuji folder request <zone> <request> <path> --paths <path>...
-//! [--with <zone>|<zone>/<request>]...`, a request's folder made from its zone's branch, or with partners from a
-//! merge of the zone's tip with each partner's side (a zone's tip, or a request's branch tip), holding only its paths
-//! and the root files, with the config's build dirs shared into it from the zone folder.
-//! No sibling test: it takes a real lock and runs git, the op log, join and folders; request_folder_paths_tests,
-//! folder_setup_for_tests, folder_made_report_tests, partner_conflict_report_tests, add_partners_part_tests,
-//! build_output_lines_tests and build_output_json_tests cover its decisions. The integration
-//! test crates/cli/tests/folder_runs/run_folder_request_tests.rs covers it through the binary: the folder holding only
-//! its --paths and the root file, recorded as a request folder, its branch made by an op of the actor, and, the zone
-//! having no zone folder, each build dir reported refused (request_folder_holds_only_its_paths_and_the_root_files);
-//! a zone with no branch refused, nothing made; and the build dirs shared, absent, kept on a repeat, and refused
-//! without failing the verb (request_folder_build_output_shared, request_folder_build_output_absent,
-//! request_folder_build_output_kept_on_repeat, request_folder_build_output_refused_without_failing).
-//! crates/cli/tests/folder_runs/partner_cut_tests.rs covers --with: the folder cut on the merge of zone and partner,
-//! its partners reported and recorded, a repeat answering the same base (partner_cut_and_repeat); a partner the zone
-//! already holds reported in partners_in_zone and not recorded (partner_cut_reports_partner_already_in_zone); a
-//! conflicting merge refused with its partner and files, nothing made (partner_cut_conflict_makes_nothing); a request
-//! partner recorded with its request, and one read as its zone's tip named (adr47_cut_*).
-//! crates/cli/tests/folder_runs/partner_receipts_tests.rs covers --with settling a receipt path to the side merged
-//! so far, the settled field and line, in JSON and text.
-//! Integration tests to write (not written here): a request branch already at another commit or
-//! checked out elsewhere, the cli's why and next; a folders lock held by a live pid past the bound, exit 4; free disk
-//! under the floor, exit 3
-//! with the cli's facts; a partner zone with no branch refused, nothing made.
-
 use std::path::Path;
 
-use ::join::PartnerName;
+use crate::args::CutPartner;
 use folders::{clone_build_dirs, make_request_folder_waiting, read_recorded_base, BuildDirClone, RequestPartner};
 use gitio::Git;
 use oplog::{KillPidProbe, LockName};
@@ -36,29 +11,13 @@ use super::{
 };
 use crate::config::Config;
 use crate::context::{repository_error, repository_report};
-use crate::lock::locked_act;
+use crate::lock::locked_act_waiting;
 use crate::opkey::op_key;
 use crate::report::{failure_report, with_settled, OutValue, Report};
 use crate::shell::ShellContext;
 
 const VERB: &str = "folder";
 
-/// `path` is taken from `cwd` when relative. Under join-<zone> after recover (locked_act), with --key or
-/// op_key("folder-request", the folder) as the op key locked_act records with the lock (a repeat is answered by
-/// folders' own refill of the folder, not by the key): with no `partners`, folders' make_request_folder_waiting with
-/// `paths` (the --paths, then the root files) and the setup folder_setup_for gives for the actor; with partners,
-/// cut_on_partners' folder. Either waits up to `context.folders_wait` for a held `folders` lock, then is busy (exit
-/// 4), holding join-<zone> through the wait. Then, under the same lock and key, the config's build_dirs
-/// cloned into the folder from zone_folder_of's zone folder (none tried when build_dirs is empty). When
-/// zone_folder_of finds no zone folder, each configured dir is Refused with its why and nothing is copied. The report
-/// is folder_made_report's with build_output_lines' lines after its own and a last field build_output
-/// (build_output_json's objects, one per configured dir, `[]` when none is configured); its exit and outcome stay
-/// "made" whatever the clone gave, since a build dir not shared never fails the verb. With partners, the partners
-/// read back from the new folder's record (read_recorded_base) and cut_on_partners' request partners read as their
-/// zone's tip go through add_partners_part, right after folder_made_report's lines and fields; an unreadable or
-/// missing record is failure_report. With partners the report then carries the receipt paths cut_on_partners' merge
-/// settled (with_settled, onto "zone": the field `settled` after build_output, its line after the others); with none
-/// it has no settled field.
 #[allow(clippy::too_many_arguments)] // the folder's facts and the shell's, each one the verb's distinct input
 pub fn run_folder_request(
     context: &ShellContext,
@@ -68,9 +27,9 @@ pub fn run_folder_request(
     request: &str,
     path: &Path,
     paths: &[String],
-    partners: &[PartnerName],
+    partners: &[CutPartner],
 ) -> Report {
-    let git = Git::new(cwd);
+    let git = Git::new(cwd).with_merge_rules(config.merge_rules());
     let common = match git.common_dir() {
         Ok(common) => common,
         Err(error) => return repository_report(VERB, &repository_error(cwd, error)),
@@ -78,7 +37,7 @@ pub fn run_folder_request(
     let path = cwd.join(path);
     let key = op_key(context.args.key.as_deref(), "folder-request", &path, &[]);
     let lock = LockName::Join(zone.to_string());
-    locked_act(&git, &common, &lock, &key, &KillPidProbe, VERB, || {
+    locked_act_waiting(&git, &common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, || {
         let setup = folder_setup_for(&git, path.clone(), config, &context.actor);
         let (record, as_zone, settled) = if partners.is_empty() {
             let made = make_request_folder_waiting(&setup, zone, request, paths, context.folders_wait);

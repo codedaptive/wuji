@@ -26,6 +26,8 @@ fn config(build_dirs: &[&str], formatter: Option<FormatterConfig>) -> Config {
         save_refuse: None,
         receipts: None,
         moot: None,
+        join_wait_seconds: None,
+        merge: Default::default(),
     }
 }
 

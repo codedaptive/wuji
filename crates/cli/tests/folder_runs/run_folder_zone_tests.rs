@@ -1,14 +1,4 @@
 // codechi:test rit
-//! `ccwuji folder zone`: a sparse zone folder from the config, its repeat, an unknown zone, a missing --actor, and
-//! --start making a new zone branch (or naming no commit). The no-start cases prove the origin tip, not HEAD,
-//! supplies a missing zone branch, and a missing origin is refused with --start next.
-//! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
-//! Tests to write (not written here):
-//! - a folders lock held by a live pid: exit 4 naming the holder's pid, host and since (cli with oplog's locks);
-//! - free disk under the floor: exit 3 with the cli's own facts, never folders' BelowFloor Display text;
-//! - the zone branch checked out in another folder, or a different folder at the path: the cli's why and next,
-//!   never folders' FolderError Display text.
-
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -289,4 +279,106 @@ fn a_start_that_names_no_commit_is_refused_and_makes_nothing() {
     assert_eq!(fx.git.read_ref("refs/heads/zone/core").unwrap(), None, "{out}");
     assert_eq!(fx.worktrees(), worktrees, "{out}");
     assert_eq!(ops(&fx.common).len(), before, "{out}");
+}
+
+#[test]
+fn restart_keeps_two_unpublished_commits_and_the_next_request_starts_on_main() {
+    let fx = Fixture::new(true);
+    let made = fx.folder(true, &["zone", "core", fx.path_arg()]);
+    assert!(made.status.success(), "{}", text(&made));
+    for change in ["one", "two"] {
+        fs::write(fx.path.join("src/a/a.txt"), change).unwrap();
+        let committed = command(&fx.repo.path, &fx.tmp.0, &fx.path)
+            .args(["commit-files", "src/a/a.txt", "--message", change, "--actor", ACTOR]).output().unwrap();
+        assert!(committed.status.success(), "{}", text(&committed));
+    }
+    let old_op = ops(&fx.common).last().unwrap().op_id.clone();
+    let branch = "refs/heads/zone/core";
+    let old = fx.git.read_ref(branch).unwrap().unwrap();
+    fs::write(fx.repo.path.join("Cargo.toml"), "# rebuilt\n").unwrap();
+    raw_git(&fx.repo.path, &["commit", "-qam", "rebuilt main"], &RawGitOpts::default());
+    let main = fx.git.read_ref("refs/heads/main").unwrap().unwrap();
+    assert!(!fx.git.is_ancestor(&old, &main).unwrap());
+
+    let config = command(&fx.repo.path, &fx.tmp.0, &fx.repo.path)
+        .args(["init", "--replace", "--actor", ACTOR, "--origin", "main", "--integration", "integration",
+               "--remote", "origin", "--zone", "core=src/a,src/b", "--root-file", "Cargo.toml",
+               "--floor-bytes", "0", "--require-none"]).output().unwrap();
+    assert!(config.status.success(), "{}", text(&config));
+    let before = ops(&fx.common);
+    let record = fx.record();
+    let restart = || fx.folder(true, &["restart", "core", "--start", "main", "--key", "restart-core"]);
+    let refused = fx.folder(true, &["restart", "core", "--start", old.as_str()]);
+    assert_eq!(refused.status.code(), Some(3), "{}", text(&refused));
+    let local = fx.path.join("local");
+    fs::write(&local, b"unsaved").unwrap();
+    let refused = restart();
+    assert_eq!(refused.status.code(), Some(3), "{}", text(&refused));
+    assert_eq!(fs::read(&local).unwrap(), b"unsaved");
+    fs::remove_file(local).unwrap();
+    assert_eq!(fx.record(), record);
+    assert_eq!(ops(&fx.common), before);
+    assert_eq!(fx.git.read_ref(branch).unwrap(), Some(old.clone()));
+    assert!(fx.git.list_refs("refs/wuji/dropped/").unwrap().is_empty());
+
+    let done = restart();
+    assert!(done.status.success(), "{}", text(&done));
+    assert_eq!(member(&done, "outcome"), "restarted");
+    assert_eq!(member(&done, "next"), "ccwuji status");
+    assert_eq!(member(&done, "old_tip"), old.as_str());
+    assert_eq!(member(&done, "new_base"), main.as_str());
+    let kept = format!("refs/wuji/dropped/zone/core/{}", member(&done, "op_id"));
+    assert_eq!(member(&done, "kept_ref"), kept);
+    assert_eq!(fx.git.read_ref(&kept).unwrap(), Some(old.clone()));
+    assert_eq!(fx.git.head(&fx.path).unwrap(), (Some(branch.into()), Some(main.clone())));
+    assert_eq!(fx.record().base, main);
+    assert_eq!(files(&fx.path), ["Cargo.toml", "src/a/a.txt", "src/b/b.txt"]);
+    assert_eq!(fx.record().work_order_paths, ["Cargo.toml", "src/a", "src/b"]);
+    assert_eq!(fs::read(fx.path.join("Cargo.toml")).unwrap(), b"# rebuilt\n");
+    assert_eq!(fs::read(fx.path.join("src/a/a.txt")).unwrap(), b"a\n");
+    assert_eq!(folders::folder_unsaved(&fx.git, &fx.path).unwrap(), folders::UnsavedCounts::default());
+    let logged = ops(&fx.common);
+    let added = &logged[before.len()..];
+    assert_eq!(added.len(), 2);
+    assert_eq!(added[0].phase, oplog::OpPhase::Intent);
+    assert_eq!(added[1].phase, oplog::OpPhase::Done);
+    assert_eq!(added[1].op_id, member(&done, "op_id"));
+    assert_eq!(added[1].moves.len(), 2);
+    assert_eq!(added[1].key, "restart-core");
+    assert_ops_by_actor(added, &text(&done));
+    assert_eq!(member(&restart(), "kept_ref"), kept);
+    let plain = command(&fx.repo.path, &fx.tmp.0, &fx.repo.path)
+        .args(["folder", "restart", "core", "--start", "main", "--actor", ACTOR]).output().unwrap();
+    assert!(plain.status.success(), "{}", text(&plain));
+    let answer = String::from_utf8(plain.stdout).unwrap();
+    assert!(answer.contains(&kept) && answer.contains(old.as_str()) && answer.contains(main.as_str()), "{answer}");
+    assert_eq!(answer.lines().last(), Some("next: ccwuji status"));
+    assert_eq!(ops(&fx.common), logged);
+
+    let path = fx.repo.path.join("new-request");
+    let cut = fx.folder(true, &["request", "core", "fresh", path.to_str().unwrap(), "--paths", "src/a"]);
+    assert!(cut.status.success(), "{}", text(&cut));
+    let request = read_folder_record(&fx.git.git_dir(&path).unwrap()).unwrap().unwrap();
+    assert_eq!(request.base, main);
+    assert_eq!(fx.git.head(&path).unwrap().1, Some(main.clone()));
+    let before = ops(&fx.common);
+    let refused = fx.folder(true, &["restart", "core", "--start", fx.base.as_str()]);
+    assert_eq!(refused.status.code(), Some(3), "{}", text(&refused));
+    assert!(text(&refused).contains("open request"), "{}", text(&refused));
+    assert_eq!(ops(&fx.common), before);
+    assert_eq!(fx.git.read_ref(branch).unwrap(), Some(main.clone()));
+
+    let removed = fx.folder(true, &["remove", path.to_str().unwrap()]);
+    assert!(removed.status.success(), "{}", text(&removed));
+    let restore = |op: &str| command(&fx.repo.path, &fx.tmp.0, &fx.repo.path)
+        .args(["restore", op, branch, "--actor", ACTOR]).output().unwrap();
+    let back = restore(&old_op);
+    assert!(back.status.success(), "{}", text(&back));
+    assert_eq!(fx.git.head(&fx.path).unwrap().1, Some(old.clone()));
+    assert_eq!(fs::read(fx.path.join("src/a/a.txt")).unwrap(), b"two");
+    let forward = restore(&member(&done, "op_id"));
+    assert!(forward.status.success(), "{}", text(&forward));
+    assert_eq!(fx.git.head(&fx.path).unwrap().1, Some(main));
+    assert_eq!(fx.git.read_ref(&kept).unwrap(), Some(old));
+    assert_eq!(folders::folder_unsaved(&fx.git, &fx.path).unwrap(), folders::UnsavedCounts::default());
 }

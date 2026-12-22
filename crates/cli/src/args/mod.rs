@@ -91,7 +91,7 @@ pub(crate) use no_arguments_report::no_arguments_report;
 pub(crate) use overlap_spec::OVERLAP_SPEC;
 pub(crate) use parse_args::parse_args;
 pub(crate) use parsed_args::ParsedArgs;
-pub(crate) use partner_names::partner_names;
+pub(crate) use partner_names::{cut_partners, partner_names, CutPartner};
 pub(crate) use promote_spec::PROMOTE_SPEC;
 pub(crate) use publish_hotfix_spec::PUBLISH_HOTFIX_SPEC;
 pub(crate) use restore_backup_spec::RESTORE_BACKUP_SPEC;

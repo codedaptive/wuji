@@ -1,11 +1,3 @@
-//! `ccwuji init`: writes the repository's Wuji config.
-//! No unit test: it runs git and reads and writes a real file; parse_init_args_tests, decide_init_tests,
-//! init_report_tests and repository_report_tests cover its parts. The integration tests in tests/init_runs run the
-//! ccwuji binary as a child process in a throwaway repository: the hotfix list, and the receipts list written,
-//! kept by a repeat without --receipts, emptied by --receipts-none, refused when different and replaced with
-//! --replace. tests/init_runs/init_shared_hooks.rs covers the shared core.hooksPath line and the shared_hooks object
-//! through the binary, and shared_hooks null without one.
-
 use std::path::Path;
 
 use gitio::Git;
@@ -20,13 +12,6 @@ use crate::shell::config_refusal;
 
 const VERB: &str = "init";
 
-/// Reads the options from `args.rest`, finds the common dir from `cwd`, decides against the config already
-/// there and writes on Write or Replace; the report says whether the config holds an evidence rule. Without
-/// --receipts or --receipts-none the stored receipts list is kept, and without --moot or --moot-off the stored moot
-/// key, with or without --replace. After that, land's check_hooks_path: a core.hooksPath it refuses as Shared goes to
-/// the report, which warns of it; a relative value or a git failure reading it adds nothing, since the line only
-/// warns and init still answers as it decided. A config that
-/// cannot be read or decoded is a configuration error, exit 2, outcome "bad-config", nothing written.
 pub fn run_init(args: &ParsedArgs, cwd: &Path) -> Report {
     let mut options = match parse_init_args(&args.rest) {
         Ok(options) => options,
@@ -44,6 +29,10 @@ pub fn run_init(args: &ParsedArgs, cwd: &Path) -> Report {
         Ok(existing) => existing,
         Err(error) => return config_refusal(VERB, &error, &path),
     };
+    if let Some(old) = &existing {
+        options.config.merge = old.merge.clone();
+        options.config.join_wait_seconds = old.join_wait_seconds;
+    }
     if options.config.receipts.is_none() {
         options.config.receipts = existing.as_ref().and_then(|old| old.receipts.clone());
     }

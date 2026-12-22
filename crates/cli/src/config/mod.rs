@@ -1,12 +1,10 @@
-//! Wuji's per-repository settings: `<common>/wuji/config.json`, its type, its one-line JSON form,
-//! and the protected list, snapshot settings and receipts matcher built from it.
-
 mod config;
 mod config_error;
 mod config_path;
 mod decode_config;
 mod decode_evidence;
 mod decode_formatter;
+mod decode_merge;
 mod decode_zones;
 mod encode_config;
 mod formatter_config;
@@ -64,7 +62,7 @@ pub(crate) use encode_config::encode_config;
 pub(crate) use formatter_config::FormatterConfig;
 pub(crate) use origin_tip::origin_tip;
 pub(crate) use protected_refs::protected_refs;
-pub(crate) use read_config::read_config;
+pub(crate) use read_config::{read_config, read_merge_toml};
 pub(crate) use snapshot_settings::SnapshotSettings;
 pub(crate) use snapshot_settings_for::snapshot_settings_for;
 pub(crate) use write_config::write_config;

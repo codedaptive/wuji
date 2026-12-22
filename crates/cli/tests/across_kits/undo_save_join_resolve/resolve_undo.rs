@@ -1,8 +1,4 @@
 // codechi:test rit
-//! Actual CLI undo/resolve/status/log/save/join -> real Join, Oplog, Snapshot, Gitio and Folders.
-//! Each parent owns World's disposable store/worktrees/remote. Expected state is captured BEFORE final resolve;
-//! expected folder_tree is built by raw Git from literal resolved contents, not Join's composition code.
-//! Real post-undo faults and SIGKILL occur after the selected ref transaction, without clocks or fake kit answers.
 use super::fixture::{assert_one_undo, done, index_at, observe, ours, World};
 use crate::{json::Report, support::{raw, REQUEST, ZONE}};
 use gitio::Oid;
@@ -264,7 +260,6 @@ exec "$real_git" "$@"
     assert_eq!(s.w.s.f.log(), log); assert_eq!(s.w.folder_state(&s.w.s.f.request).1, files);
 }
 
-// A git shim script and a signal: testkit's #!/bin/sh kill shim, run as `git`, ends the CLI by SIGKILL.
 #[cfg(unix)]
 #[test]
 fn a_cli_killed_after_its_actual_undo_transaction_recovers_and_repeats_the_restore_once() {
@@ -273,8 +268,6 @@ fn a_cli_killed_after_its_actual_undo_transaction_recovers_and_repeats_the_resto
     use std::os::unix::process::ExitStatusExt;
     use testkit::{path_with_first, run_with_kill_gate, write_git_path_kill_shim, KillPoint};
     let s = Resolved::new(); let dir = s.w.s.f.common.join("restore-undo-kill-bin"); fs::create_dir(&dir).unwrap();
-    // The folder's tree equals resolve's last snapshot, so undo's snapshot writes nothing and its first update-ref
-    // is the undo transaction; the CLI, git's parent, dies after it.
     write_git_path_kill_shim(&dir, 1, KillPoint::After).unwrap();
     let mut command = s.w.s.f.command(&s.w.s.f.request, &["--json", "undo"]);
     command.env("PATH", path_with_first(&dir));
@@ -282,7 +275,7 @@ fn a_cli_killed_after_its_actual_undo_transaction_recovers_and_repeats_the_resto
     let files = s.w.folder_state(&s.w.s.f.request).1;
     let output = run_with_kill_gate(&mut command, &s.w.s.f.common).unwrap(); assert_eq!(output.status.signal(), Some(9), "{output:?}");
     let holder = oplog::decode_lock_record(&fs::read_to_string(s.w.s.f.lock_path()).unwrap()).unwrap();
-    assert!(!KillPidProbe.pid_alive(holder.pid)); assert_eq!(s.w.s.f.head(), s.old); assert!(!state(&s.w).exists());
+    assert_eq!(KillPidProbe.pid_state(holder.pid), oplog::PidState::Dead); assert_eq!(s.w.s.f.head(), s.old); assert!(!state(&s.w).exists());
     let records = s.w.s.f.records(); let undone: Vec<_> = records.iter().filter(|r| r.kind == "undo").collect();
     assert_eq!(undone.len(), 1); assert_eq!(undone[0].phase, OpPhase::Intent);
     assert_eq!(undone[0].moves, vec![oplog::RefMove { refname: REQUEST.into(), old: Some(s.new.clone()), new: s.old.clone() }]);

@@ -57,6 +57,13 @@ pub const REQUEST: &str = "refs/heads/req/core/task";
 pub const ZONE: &str = "refs/heads/zone/core";
 pub const SNAP: &str = "refs/wuji/snap/core/task";
 
+pub fn join_wait(common: &Path, seconds: u64) {
+    let path = common.join("wuji/config.json");
+    let text = fs::read_to_string(&path).unwrap();
+    assert!(!text.contains("\"join_wait_seconds\""));
+    fs::write(path, text.replacen('{', &format!("{{\"join_wait_seconds\":{seconds},"), 1)).unwrap();
+}
+
 pub struct Fixture {
     pub root: PathBuf, pub git: Git, pub common: PathBuf, pub request: PathBuf, pub zone: PathBuf,
     pub base: Oid, pub init_args: Config, _owned: OwnDir,

@@ -96,10 +96,19 @@ fn add_partners_part_cases() {
     ];
     for (asked, recorded, as_zone, lines, fields) in rows {
         let mut report = made();
+        let asked: Vec<_> = asked.into_iter().map(|name| crate::args::CutPartner { name, pin: None }).collect();
         add_partners_part(&mut report, "core", &asked, &recorded, &as_zone);
         let mut expected = made();
         expected.lines.extend(lines);
         expected.fields.extend(fields);
         assert_eq!(report, expected, "{asked:?}");
     }
+}
+
+#[test]
+fn already_held_pin_reports_the_requested_commit() {
+    let mut report = made();
+    let pin = crate::args::CutPartner { name: name("web", None), pin: Some("abc1234".into()) };
+    add_partners_part(&mut report, "core", &[pin], &[], &[]);
+    assert_eq!(report.fields.last().unwrap().1, OutValue::Texts(vec!["web@abc1234".into()]));
 }

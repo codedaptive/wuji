@@ -26,6 +26,7 @@ fn an_apply_error_is_busy_refused_or_failed_in_the_clis_words() {
             OplogError::Lock(LockError::Held {
                 path: PathBuf::from("/r/.git/wuji/locks/oplog.lock"),
                 holder: LockRecord {
+                    start: None,
                     pid: 4242,
                     host: "build-7".to_string(),
                     key: "join-a1b2".to_string(),

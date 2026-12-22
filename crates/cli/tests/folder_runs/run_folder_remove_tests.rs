@@ -537,8 +537,9 @@ fn force_remove_unreachable_folder_changes_nothing() {
 fn force_remove_with_join_lock_held_changes_nothing() {
     let fx = Fixture::new();
     let record = oplog::LockRecord {
-        pid: std::process::id(), host: oplog::host_name().unwrap(), key: "held-by-test".into(), since: 1,
+        start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "held-by-test".into(), since: 1,
     };
+    crate::support::join_wait(&fx.common, 0);
     let lock = oplog::acquire_lock(&fx.common, &oplog::LockName::Join("core".into()), &record, &KillPidProbe).unwrap();
     let before = ops(&fx.common).len();
     let out = command(&fx.repo.path, &fx.tmp.0, &fx.repo.path)

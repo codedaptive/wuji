@@ -18,7 +18,7 @@ pub fn during_push<T>(repo: &Path, common: &Path, refuse: bool, work: impl FnOnc
         let worker = scope.spawn(move || {
             if fs::read_to_string(ready_file).unwrap() != "ready\n" { return; }
             started.send(()).unwrap();
-            let holder = LockRecord { pid: std::process::id(), host: host_name().unwrap(), key: "push-close-test".into(), since: 100 };
+            let holder = LockRecord { start: None, pid: std::process::id(), host: host_name().unwrap(), key: "push-close-test".into(), since: 100 };
             let lock = acquire_lock(common, &LockName::Oplog, &holder, &KillPidProbe).unwrap();
             fs::write(held_file, "held\n").unwrap();
             released.recv().unwrap();

@@ -1,40 +1,3 @@
-//! run_undo: `ccwuji undo [--key <key>] [--json]`, the agent verb that undoes its folder's own last step: a save, a
-//! join's rebase or a resolve's final rebase, whose remembered resolutions and paused join it puts back.
-//! No unit test: it takes the lock, snapshots, runs git and the op log; own_refs, choose_undo, choice_refusal,
-//! undo_refusal, later_op_refusal, undo_caller, undo_report, already_undone_report, nothing_to_undo_report,
-//! failed_undo_report, undo_error_report, restore_check_report, restore_failed_report, with_restored and
-//! with_kept_resolutions are its decisions and have their tests.
-//! The integration tests crates/cli/tests/across_kits/undo_save_join_resolve/*.rs cover, with the ccwuji binary as a
-//! child process in a request folder made by the landing verbs in a throwaway repository:
-//! - save then undo keeps the files and shows them unsaved (the index at the branch's restored tree);
-//! - undo after a join's rebase moves the folder back to the tip before the rebase; with an edit in the way the move
-//!   is refused and left pending, status gives next ccwuji undo, and the next undo, save or join finishes it;
-//! - undo of a joined request (the zone branch moved) is refused, exit 3;
-//! - a ref moved since by another actor is refused, exit 3, naming the op and the actor;
-//! - nothing to undo is exit 0, its next as status would give;
-//! - undo of a resolve step restores the paused join: status shows the join paused, next ccwuji resolve, and ccwuji resolve
-//!   then answers with the same folder_tree; a repeat answers already-done naming the undo op;
-//! - undo of a resolve step puts the remembered-resolutions store back, and a key changed since is kept and named,
-//!   by the undo and by its repeat (crates/cli/tests/across_kits/undo_save_join_resolve/resolve_undo_store.rs);
-//! - each pre-check refusal is exit 3 with nothing moved: another paused join's wuji-join.json present
-//!   (StatePresent), and a wuji-join.json that does not decode (StateCorrupt), the file kept;
-//! - undo of a resolve recorded without its paused join (no join_state value) is refused, exit 3, nothing changed;
-//! - a recorded join_state or resolution that does not decode is refused by the pre-check, nothing moved; a repeat
-//!   after an undo op an older binary wrote before the pre-check refuses a recorded resolution that does not decode
-//!   and puts neither the paused join nor the store back (the folder record may be set back to its base first); each
-//!   is exit 3 with next asking the zone's coordinator. The tests cover the join_state pre-check, and the repeat's
-//!   refusal, lines and next (an undo with this binary, then the resolve's recorded resolution made undecodable);
-//!   join's own tests cover the resolution pre-check;
-//! - `ccwuji log --json` shows the join_state value on the resolve op's line;
-//! - a resolve undo whose own folder move is pending with a file in the way is the move refusal, exit 3, the
-//!   snapshot kept and no undo op (crates/cli/tests/across_kits/undo_save_join_resolve/refusals.rs covers it);
-//! - the snapshot taken first is restorable with ccwuji restore;
-//! - a repeat after a kill answers already-done, finishing the folder step the kill left;
-//! - a held join-<zone> lock is exit 4 naming the holder;
-//! - undo in an attempt folder whose HEAD is unborn is refused, exit 3, owner the folder's HEAD, its next checking out
-//!   the try branch, with no undo op and no ref moved;
-//! - in attempt folder k, only attempt k's own save is undone, never the request's, and the reverse.
-
 use oplog::{read_valued_log, KillPidProbe, ValuedRecord};
 
 use super::folder_step::folder_step;
@@ -46,7 +9,7 @@ use super::{
 };
 use crate::args::no_arguments_report;
 use crate::join::{finish_pending_move, snapshot_failure, RequestRun};
-use crate::lock::locked_act;
+use crate::lock::locked_act_waiting;
 use crate::report::{failure_report, Report};
 use crate::save::save_run_for;
 use crate::shell::ShellContext;
@@ -56,16 +19,6 @@ use crate::zone_pause::find_paused_zone;
 
 const VERB: &str = "undo";
 
-/// Any argument is no_arguments_report's usage report. The run is save_run_for's for undo (the folder's own branch,
-/// its snapshot target, the lock join-<zone> and the key, which names the lock's holder only; oplog gets
-/// "undo:<op id>"). Under the lock, with recover run first: choose_undo over the op log (a read
-/// only); a refusal or nothing to undo changes nothing, a pending move left as it is. An op that moved the zone branch
-/// is choice_refusal's answer with the zone's pause as find_paused_zone reads it, checked under join-<zone>; a pause
-/// that cannot be read is failure_report. For a RestoreJoin step, join's check_restore_join_state then runs (a read only), and its refusal is restore_check_report with nothing
-/// moved. Otherwise the pending move is finished first, then the step is undone (reverse_and_step);
-/// a refusal after the move is finished and the snapshot taken (a later op, a ref moved during the call) keeps the
-/// snapshot. Already undone, the folder step is made again (already_undone), a resolve step's put-back of the
-/// remembered resolutions and restore of the paused join included.
 pub fn run_undo(context: &ShellContext) -> Report {
     let args = &context.args;
     if let Some(usage) = no_arguments_report(VERB, &args.rest, args.json) {
@@ -78,7 +31,7 @@ pub fn run_undo(context: &ShellContext) -> Report {
     let Some(own) = own_refs(&run.folder.record) else {
         return failure_report(VERB, "this folder's record names no branch of its own; actor_for refuses a zone folder");
     };
-    locked_act(&run.git, &run.folder.common, &run.lock, &run.key, &KillPidProbe, VERB, || {
+    locked_act_waiting(&run.git, &run.folder.common, &run.lock, &run.key, context.join_wait(), &KillPidProbe, VERB, || {
         let records = read_valued_log(&run.folder.common).map_err(|error| undo_error_report(&error))?.records;
         let choice = choose_undo(&records, &context.actor, &own, &format!("refs/heads/zone/{}", run.target.zone));
         match choice {

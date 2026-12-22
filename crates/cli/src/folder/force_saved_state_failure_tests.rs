@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use std::path::PathBuf;
 
 use snapshot::{SnapshotError, SnapshotTarget};

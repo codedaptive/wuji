@@ -1,13 +1,4 @@
 // codechi:test rit
-//! `ccwuji guard install` joins CLI PATH/marker reads with Land's real guard installation,
-//! Gitio and Oplog locks. Each Fixture owns/removes its repository and candidates. Only child PATH changes.
-//! The lookup cases need symlinks or exec bits, which Windows lacks, so they are Unix-only; the empty-PATH,
-//! unset-PATH and no-git sub-verb rows run everywhere.
-//! The 22-case inventory's directory/missing-path marker-reader cases cannot reach that reader through the binary:
-//! PATH lookup rejects them first. The marked-symlink case proves recognition after canonicalization, not that
-//! file_has_marker follows a symlink itself. An empty or unset PATH holds no absolute entry, so no git runs and the
-//! git floor refuses before guard install (SPEC-cli 01, Folder context): those rows assert the refusal and that nothing
-//! was written. With PATH unset, guard or folder with no sub-verb or an unknown one is a usage error before the floor.
 use crate::support::{Fixture, FOLDER_USAGE};
 use std::{ffi::OsStr, path::Path};
 // A symlink and an exec bit: only the lookup cases, gated below, use these.
@@ -313,8 +304,6 @@ fn an_unset_path_is_refused_by_the_floor_with_nothing_written() {
 
 #[test]
 fn a_missing_or_unknown_sub_verb_is_usage_before_the_floor_with_no_git_on_path() {
-    // With PATH unset no git runs, yet guard or folder naming none of its sub-verbs is a usage error (exit 2, the
-    // verb's usage forms as next), answered before the floor (SPEC-cli 01, Folder context).
     let f = Fixture::plain();
     for (words, verb, reason, usage) in [
         (&["guard"][..], "guard", "guard needs a sub-verb: install or status", GUARD_USAGE),
@@ -322,7 +311,7 @@ fn a_missing_or_unknown_sub_verb_is_usage_before_the_floor_with_no_git_on_path()
         (
             &["folder"][..],
             "folder",
-            "folder needs a sub-verb: zone, request, remove, refresh, attempts, keep, drop, release, widen or narrow",
+            "folder needs a sub-verb: zone, restart, request, remove, refresh, attempts, keep, drop, release, widen or narrow",
             FOLDER_USAGE,
         ),
     ] {

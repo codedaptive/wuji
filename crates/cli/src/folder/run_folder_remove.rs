@@ -28,7 +28,7 @@ pub fn run_folder_remove(
         Ok(common) => common,
         Err(error) => return failure_report(VERB, &error.to_string()),
     };
-    let git = Git::new(&common);
+    let git = Git::new(&common).with_merge_rules(config.merge_rules());
     let (entry, record) = match remove_target(&git, &cwd.join(path), not_a_folder) {
         Ok(found) => found,
         Err(report) => return report,
@@ -52,7 +52,7 @@ pub fn run_folder_remove(
     let actor = &context.actor;
     let key = op_key(context.args.key.as_deref(), "folder-remove", &folder, &[]);
     let lock = LockName::Join(record.zone.clone());
-    set_aside_locked(&git, &common, &lock, &key, VERB, false, || {
+    set_aside_locked(&git, &common, &lock, &key, context.join_wait(), VERB, false, || {
         let target = snapshot_target_for(&record, actor);
         let (saved, refused) = remove_saved_state(&git, &folder, target.as_ref(), record.kind, present, &settings)?;
         let (removed, set_aside) = with_receipts(config, |receipts| {
