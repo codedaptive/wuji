@@ -17,16 +17,16 @@ pub fn folders_refused_report(error: &FolderError, hooks: usize, left: &[SetAsid
             fields: Vec::new(),
         };
     }
-    let mut lines = vec![format!("a folder was not removed: {error}")];
-    lines.extend(left.iter().map(set_aside_line));
-    lines.push(format!("{guard}; the branches, refs and state are kept"));
-    Report {
+    let mut report = crate::lock::folder_lock_fault("uninit", error).unwrap_or_else(|| Report {
         verb: "uninit".into(),
         exit: ExitCode::Failure,
         outcome: "failed".into(),
-        lines,
+        lines: vec![format!("a folder was not removed: {error}")],
         owner: None,
         next: "fix what it names, then ccwuji uninit again".into(),
         fields: Vec::new(),
-    }
+    });
+    report.lines.extend(left.iter().map(set_aside_line));
+    report.lines.push(format!("{guard}; the branches, refs and state are kept"));
+    report
 }

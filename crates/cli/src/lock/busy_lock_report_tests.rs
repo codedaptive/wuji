@@ -125,4 +125,27 @@ fn a_busy_lock_ends_with_the_scope_and_any_other_lock_error_is_lock_reports() {
     for (name, verb, scope, error, expected) in rows {
         assert_eq!(busy_lock_report(verb, &error, scope), expected, "{name}");
     }
+    for count in [1, 2] {
+        let guards: Vec<_> = (0..count).map(|i| LockRecord {
+            start: None, pid: 77 + i, host: "build-7".into(), key: "guard".into(), since: 1_763_000_000,
+        }).collect();
+        let path = PathBuf::from("/r/.git/wuji/locks/folders.lock");
+        let errors = [
+            LockError::Held { path: path.clone(), holder: holder(), removed_guards: guards.clone() },
+            LockError::TakeoverInProgress { path: path.clone(), holder: holder(), removed_guards: guards.clone() },
+            LockError::Contended { path, removed_guards: guards },
+        ];
+        let held_lines = [
+            "the lock /r/.git/wuji/locks/folders.lock is held by pid 4242 on build-7 for op join-a1b2 since 1763100000 (unix seconds); nothing set aside",
+            "a takeover of the lock is in progress: /r/.git/wuji/locks/folders.lock is held by pid 4242 on build-7 for op join-a1b2 since 1763100000 (unix seconds); nothing set aside",
+            "the lock /r/.git/wuji/locks/folders.lock kept changing hands; nothing set aside",
+        ];
+        for (error, held_line) in errors.iter().zip(held_lines) {
+            let mut expected: Vec<_> = (0..count).map(|i| format!("removed the dead takeover guard of pid {} on build-7 for op guard since 1763000000 (unix seconds)", 77 + i)).collect();
+            expected.push(held_line.to_string());
+            let report = busy_lock_report("folder", error, NOTHING_SET_ASIDE);
+            assert_eq!(report.exit, ExitCode::Busy, "{error:?}");
+            assert_eq!(report.lines, expected, "{error:?}");
+        }
+    }
 }

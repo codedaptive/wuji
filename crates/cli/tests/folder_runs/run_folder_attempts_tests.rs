@@ -3,11 +3,6 @@
 //! branch at the request's tip; run in a zone folder it is refused, and n = 0 is a usage error. A relative <dir> is
 //! taken from the request folder, not the subfolder it is run in, and one that normalizes inside it is a usage error.
 //! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
-//! Tests to write (not written here):
-//! - a folders lock held by a live pid: exit 4 naming the holder's pid, host and since (cli with oplog's locks);
-//! - free disk under the floor at attempt j: exit 3 with the cli's own facts, never folders' BelowFloor Display text,
-//!   and a repeat making the rest;
-//! - a request branch gone (RequestBranchMissing): the cli's why and next, never folders' FolderError Display text.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -145,6 +140,24 @@ fn files(dir: &Path) -> Vec<String> {
 
 fn ops(common: &Path) -> Vec<OpRecord> {
     oplog::read_op_log(common).unwrap().records
+}
+
+#[test]
+fn attempts_report_checkout_failure_before_later_make_refusal() {
+    let fx = Fixture::new();
+    fs::create_dir(&fx.dir).unwrap();
+    fs::write(fx.dir.join("try-3"), b"in the way").unwrap();
+    let holder = oplog::LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "test-held".into(), since: 1 };
+    let lock = oplog::acquire_lock(&fx.common, &oplog::LockName::Folder("try-1".into()), &holder, &KillPidProbe).unwrap();
+    let out = command(&fx.repo.path, &fx.tmp.0, &fx.request)
+        .env("WUJI_FOLDERS_WAIT_SECS", "0")
+        .args(["--actor", ACTOR, "--json", "folder", "attempts", "3", fx.dir_arg()]).output().unwrap();
+    oplog::release_lock(&lock).unwrap();
+    let report = crate::json::check(out, "folder", 3, "refused");
+    let lines = report.strings("lines");
+    assert!(lines[0].starts_with(&format!("the attempt folder {} was made, but its checkout failed: ", fx.dir.join("try-1").display())), "{lines:?}");
+    assert!(lines[0].contains(&format!("{}", holder.pid)), "{lines:?}");
+    assert_eq!(lines[1], format!("{} is in the way and is not a Wuji folder: exists and is not a worktree", fx.dir.join("try-3").display()));
 }
 
 #[test]

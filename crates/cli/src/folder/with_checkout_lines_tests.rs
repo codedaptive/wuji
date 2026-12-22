@@ -2,6 +2,7 @@
 use std::path::{Path, PathBuf};
 
 use folders::FolderError;
+use oplog::LockError;
 
 use crate::folder::with_checkout_lines;
 use crate::report::{ExitCode, OutValue, Report};
@@ -19,6 +20,11 @@ fn with_checkout_lines_preserves_the_report_and_names_each_failed_checkout_first
     };
     let rows = [
         ("no failed checkouts", vec![], vec!["the attempts were refused"]),
+        (
+            "bad folder lock name",
+            vec![(1, FolderError::Lock(LockError::BadName("x/y".into())))],
+            vec!["the attempt folder /work/tries/try-1 was made, but its checkout failed: the folder id \"x/y\" cannot name a lock file: folders makes every id within the rule, so this is a Wuji fault; nothing ran", "the attempts were refused"],
+        ),
         (
             "two failed checkouts",
             vec![

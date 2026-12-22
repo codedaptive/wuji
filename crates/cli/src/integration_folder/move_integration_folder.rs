@@ -20,12 +20,11 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use folders::FolderError;
 use gitio::{Git, Oid};
 
-use super::{folder_move_refusal_report, integration_folder, integration_move_lock_report, MoveBlock, RefusedMoveNext};
+use super::{integration_folder, integration_move_error_report, RefusedMoveNext};
 use crate::config::Config;
-use crate::folder::{folder_error_owner, folder_error_why, move_folder_with_config};
+use crate::folder::move_folder_with_config;
 use crate::report::{ExitCode, Report};
 
 #[allow(clippy::too_many_arguments, reason = "each input is a distinct fact of the move or landing")]
@@ -63,29 +62,6 @@ pub fn move_integration_folder(
     };
     match move_folder_with_config(git, config, &path, old, new, None, actor, folders_wait) {
         Ok(()) => Ok(Some(path)),
-        Err(error) => Err(match integration_move_lock_report(verb, done, &error) {
-            Some(report) => report,
-            None => {
-                let owner = folder_error_owner(&error, false);
-                let report = folder_move_refusal_report(verb, done, &path, old, new, &block(error), repeat, then);
-                Report { owner: owner.or(report.owner), ..report }
-            }
-        }),
+        Err(error) => Err(integration_move_error_report(verb, done, &path, old, new, error, repeat, then)),
     }
-}
-
-/// MoveRefused gives its paths; every other error is named in the cli's words: folder_error_why's lines joined by
-/// "; ", or the cli's own words for the variants it gives no lines for. No lock error reaches it, folders' own or the
-/// op log's: move_integration_folder reports each through integration_move_lock_report first.
-fn block(error: FolderError) -> MoveBlock {
-    let why = match error {
-        FolderError::MoveRefused { paths, .. } => return MoveBlock::Paths(paths),
-        FolderError::Git(_) => "git could not move its files and index".to_string(),
-        FolderError::Oplog(_) => "the op log could not record the move".to_string(),
-        FolderError::DiskProbe { path, reason } => {
-            format!("the free disk at {} could not be read: {reason}", path.display())
-        }
-        other => folder_error_why(&other).join("; "),
-    };
-    MoveBlock::Other(why)
 }

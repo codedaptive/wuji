@@ -1,13 +1,3 @@
-//! The report of a `ccwuji folder` sub-verb that folders refused or failed. folders' own Display text is never printed
-//! for a folders variant: it names steps that are not cli commands; the why is folder_error_why_for's facts and the
-//! exit and next are folder_refusal's, the owner folder_error_owner's.
-//! folder_error_report_tests covers a refusal's owner reaching the report, NotAFolder's whole report on the verb's own
-//! folder and on a path in the way, and a failure that keeps folder_refusal's next (StepRefused); folder_refusal_tests,
-//! folder_error_why_for_tests, folder_error_why_tests and folder_error_owner_tests cover the decisions
-//! it joins, and the integration tests crates/cli/tests/folder_runs/run_folder_{zone,request,remove,keep,drop}_tests.rs
-//! its refusals (ZoneBranchMissing, NotRemovedUnsaved, AttemptsRemain, ZoneFolder, AttemptsUnsaved,
-//! FolderUnreachable) through the binary.
-
 use folders::FolderError;
 use oplog::OplogError;
 

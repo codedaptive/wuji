@@ -6,6 +6,7 @@
 use std::path::PathBuf;
 
 use folders::FolderError;
+use oplog::LockError;
 
 use super::folder_error_text;
 
@@ -25,6 +26,7 @@ fn folder_error_text_joins_the_why_lines_or_falls_back_to_display() {
             false,
             "cannot read free disk at /wt: the system gave no figure",
         ),
+        (FolderError::Lock(LockError::BadName("x/y".into())), false, "the folder id \"x/y\" cannot name a lock file: folders makes every id within the rule, so this is a Wuji fault; nothing ran"),
         (not_a_folder(), true, "/w/fix-1 is not a Wuji folder: it has no worktree"),
         (not_a_folder(), false, "/w/fix-1 is in the way and is not a Wuji folder: it has no worktree"),
     ];

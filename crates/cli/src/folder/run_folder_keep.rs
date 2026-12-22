@@ -78,7 +78,12 @@ fn keep_under_lock(
         return Err(request_unsaved(&folder.toplevel));
     }
     let remade = remake_orphans(git, zone, request, actor, &KillPidProbe, folders_wait)
-        .map_err(|stopped: RemakeStopped| with_remade_lines(refused(stopped.error), &stopped.remade))?;
+        .map_err(|stopped: RemakeStopped| {
+            with_remade_lines(
+                set_aside_lock_fault(&stopped.error).unwrap_or_else(|| refused(stopped.error)),
+                &stopped.remade,
+            )
+        })?;
     let saved = attempts_saved(git, zone, request, &settings, actor)
         .map_err(|report| with_remade_lines(report, &remade))?;
     let (old, new, set_aside) = locked_act_waiting(

@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use folders::FolderError;
-use oplog::{LockError, LockRecord};
+use oplog::{LockError, LockRecord, OplogError};
 
 use super::set_aside_lock_fault;
 use crate::report::{ExitCode, OutValue, Report};
@@ -61,6 +61,19 @@ fn busy_folder_locks_and_bad_names_report_nothing_set_aside() {
                 owner: None,
                 next: "report this line".into(),
                 fields: Vec::new(),
+            }),
+        ),
+        (
+            FolderError::Oplog(OplogError::Lock(LockError::Held {
+                path: PathBuf::from("/r/.git/wuji/locks/folder-a.lock"),
+                holder: LockRecord { start: None, pid: 4242, host: "build-7".into(), key: "join-a1b2".into(), since: 1_763_100_000 },
+                removed_guards: Vec::new(),
+            })),
+            Some(Report {
+                verb: "folder".into(), exit: ExitCode::Busy, outcome: "busy".into(),
+                lines: vec!["the lock /r/.git/wuji/locks/folder-a.lock is held by pid 4242 on build-7 for op join-a1b2 since 1763100000 (unix seconds); nothing set aside".into()],
+                owner: Some("pid 4242 on build-7".into()), next: "repeat the same command later".into(),
+                fields: vec![("holder_pid".into(), OutValue::Number(4242)), ("holder_host".into(), OutValue::Text("build-7".into())), ("holder_key".into(), OutValue::Text("join-a1b2".into())), ("since".into(), OutValue::Number(1_763_100_000))],
             }),
         ),
         (FolderError::Lock(LockError::HostUnknown("no hostname".into())), None),

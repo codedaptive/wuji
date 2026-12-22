@@ -50,8 +50,12 @@ fn restore_move_refused_words_each_move_error_with_its_owner() {
             "clear what stops the folder's move, then repeat the same ccwuji restore command; the repeat finishes the \
              move",
         ),
-        // Restore only calls move_folder_with_config, which never raises BranchCheckedOut: this row stands for the
-        // `_` arm, which gives every other error no owner.
+        (
+            FolderError::RemovedMeanwhile { folder: PathBuf::from("/w/b") },
+            "the folder /w/b on refs/heads/req/core/b could not move: /w/b: the folder was removed before this run's checkout; nothing changed",
+            None,
+            "nothing to do: the folder is gone; ccwuji disk lists the folders that stand",
+        ),
         (
             FolderError::BranchCheckedOut { branch: "req/core/b".to_string(), path: PathBuf::from("/w/c") },
             "the folder /w/b on refs/heads/req/core/b could not move: branch req/core/b is checked out in the folder at \

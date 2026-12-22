@@ -55,6 +55,16 @@ fn only_a_lock_refusal_is_reported() {
                  1763100000 (unix seconds); the integration folder move did not run",
             ),
         ),
+        (
+            "bad folder lock name",
+            FolderError::Lock(LockError::BadName("x/y".into())),
+            Some(Report {
+                verb: "publish".into(), exit: ExitCode::Failure, outcome: "failed".into(),
+                lines: vec!["integration is back at 1111111".into(),
+                    "the folder id \"x/y\" cannot name a lock file: folders makes every id within the rule, so this is a Wuji fault; nothing ran".into()],
+                owner: None, next: "report this line; nothing changed".into(), fields: Vec::new(),
+            }),
+        ),
         ("not a lock", FolderError::NotSaved { path: PathBuf::from("/w/integration") }, None),
     ];
     for (name, error, expected) in rows {

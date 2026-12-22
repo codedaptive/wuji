@@ -160,6 +160,7 @@ fn remove_is_busy_while_the_folders_lock_is_held_and_removes_once_released() {
     let out = text(&refused);
     assert_eq!(refused.status.code(), Some(4), "{out}");
     let report = crate::json::check(refused, "folder", 4, "busy");
+    assert!(report.strings("lines").last().unwrap().ends_with("; nothing set aside"), "{:?}", report.strings("lines"));
     assert_eq!(report.text("owner"), format!("pid {} on {}", holder.pid, holder.host));
     assert_eq!(report.number("holder_pid"), u64::from(holder.pid));
     assert_eq!(report.text("holder_key"), holder.key);
