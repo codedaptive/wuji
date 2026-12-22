@@ -28,7 +28,7 @@ pub(super) fn snapshot(m: &Removal, tip: &Oid) -> Oid {
 
 fn drop_folder(m: &Removal, saved: bool) -> (Dropped, Vec<folders::SetAside>) {
     caller(&m.f.git, &m.f.common, || folders::drop_request_set_aside(
-        &m.f.git, &m.folder, saved, &[], None, &|_| false, ACTOR)).unwrap()
+        &m.f.git, &m.folder, saved, &[], None, &|_| false, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT)).unwrap()
 }
 
 fn assert_kept(m: &Removal, dropped: Dropped, branch: Option<&Oid>, snap: Option<&Oid>) {
@@ -104,7 +104,7 @@ fn noncontained_merge_joined_saved_drop_keeps_branch() {
     m.snapshot();
     let (dropped, aside) = caller(&m.f.git, &m.f.common, || folders::drop_request_set_aside(
         &m.f.git, &m.folder, true, &[], None,
-        &|path| path == std::path::Path::new("kit/zone/file"), ACTOR)).unwrap();
+        &|path| path == std::path::Path::new("kit/zone/file"), ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT)).unwrap();
     assert_kept(&m, dropped, Some(&tip), None);
     finish(&aside);
 }
@@ -213,7 +213,7 @@ fn gone_joined_drop_keeps_non_utf8_differing_snapshot() {
     run(&m.f.git, &["update-ref", SNAP, snap.as_str()]);
     fs::remove_dir_all(&m.folder).unwrap();
     let result = caller(&m.f.git, &m.f.common, || folders::drop_request_set_aside(
-        &m.f.git, &m.folder, false, &[], None, &|_| false, ACTOR));
+        &m.f.git, &m.folder, false, &[], None, &|_| false, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT));
     assert!(result.is_ok(), "drop must keep the snapshot: {result:?}");
     let (dropped, aside) = result.unwrap();
     assert_kept(&m, dropped, None, Some(&snap));
@@ -229,7 +229,7 @@ fn gone_joined_drop_discards_non_utf8_equal_tree_snapshot() {
     run(&m.f.git, &["update-ref", SNAP, snap.as_str()]);
     fs::remove_dir_all(&m.folder).unwrap();
     let result = caller(&m.f.git, &m.f.common, || folders::drop_request_set_aside(
-        &m.f.git, &m.folder, false, &[], None, &|_| false, ACTOR));
+        &m.f.git, &m.folder, false, &[], None, &|_| false, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT));
     assert!(result.is_ok(), "drop must discard the equal-tree snapshot: {result:?}");
     let (dropped, aside) = result.unwrap();
     assert_eq!(dropped, Dropped::Nothing);
@@ -286,7 +286,7 @@ fn zone_folder_drop_with_refused_file_leaves_everything_unchanged() {
     let worktrees = zone_m.f.git.worktree_list().unwrap();
     let error = caller(&zone_m.f.git, &zone_m.f.common, || folders::drop_request_set_aside(
         &zone_m.f.git, &zone_m.folder, false, &[std::path::PathBuf::from("large-file")], Some(17),
-        &|_| false, ACTOR)).unwrap_err();
+        &|_| false, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT)).unwrap_err();
     assert_eq!(observe(&zone_m), before);
     assert_eq!(records(&zone_m.f).len(), count);
     assert_eq!(zone_m.f.git.worktree_list().unwrap(), worktrees);

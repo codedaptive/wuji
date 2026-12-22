@@ -1,5 +1,4 @@
-// codechi:test rit
-//! The text of each FolderError variant.
+// codechi:test zut
 
 use std::path::PathBuf;
 
@@ -135,6 +134,16 @@ fn not_a_folder_names_the_path_and_reason() {
         reason: "exists and is not a worktree".to_string(),
     };
     assert_eq!(text(err), "/wt/a is not a Wuji folder: exists and is not a worktree");
+}
+
+#[test]
+fn removed_meanwhile_names_the_removed_folder() {
+    let message = text(FolderError::RemovedMeanwhile {
+        folder: PathBuf::from("/wt/gone"),
+    });
+    assert!(message.contains("/wt/gone"));
+    assert!(message.contains("removed"));
+    assert!(message.contains("nothing changed"));
 }
 
 #[test]

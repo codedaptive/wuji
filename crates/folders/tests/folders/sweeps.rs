@@ -16,7 +16,7 @@ use std::path::Path;
 fn sweep_in_child(protected: &[ProtectedRef]) -> Result<Vec<String>, FolderError> {
     let (git, common) = worker_git();
     let extra = words("WUJI_TEST_EXTRA");
-    caller(&git, &common, || folders::sweep_refs(&git, ACTOR, &[], &extra, protected)).map(|swept| swept.deleted)
+    caller(&git, &common, || folders::sweep_refs(&git, ACTOR, &[], &extra, protected, &oplog::KillPidProbe, FOLDERS_WAIT)).map(|swept| swept.deleted)
 }
 fn words(name: &str) -> Vec<String> { given(name).split_whitespace().map(str::to_string).collect() }
 /// How many git calls in instrument's verbs log had `verb` as their verb.
@@ -64,10 +64,10 @@ fn sweep_keeps_dropped_ref_until_named_as_extra() {
     let f = crate::support::Fixture::new();
     let name = "refs/wuji/dropped/red/one/example/branch";
     run(&f.git, &["update-ref", name, f.head.as_str()]);
-    let swept = caller(&f.git, &f.common, || folders::sweep_refs(&f.git, ACTOR, &[], &[], &[])).unwrap();
+    let swept = caller(&f.git, &f.common, || folders::sweep_refs(&f.git, ACTOR, &[], &[], &[], &oplog::KillPidProbe, FOLDERS_WAIT)).unwrap();
     assert!(!swept.deleted.iter().any(|deleted| deleted == name));
     assert_eq!(f.git.read_ref(name).unwrap(), Some(f.head.clone()));
-    let swept = caller(&f.git, &f.common, || folders::sweep_refs(&f.git, ACTOR, &[], &[name.into()], &[]));
+    let swept = caller(&f.git, &f.common, || folders::sweep_refs(&f.git, ACTOR, &[], &[name.into()], &[], &oplog::KillPidProbe, FOLDERS_WAIT));
     assert!(swept.is_ok(), "named dropped ref must be accepted: {swept:?}");
     assert_eq!(swept.unwrap().deleted, [name.to_string()]);
     assert_eq!(f.git.read_ref(name).unwrap(), None);
@@ -82,7 +82,7 @@ fn sweep_names_unreachable_request_and_keeps_its_refs_and_record() {
     let record = fs::read(&record_file).unwrap();
     let guard = DenyAccess::new(&parent);
     assert_eq!(fs::symlink_metadata(&folder).unwrap_err().kind(), std::io::ErrorKind::PermissionDenied);
-    let swept = caller(&f.git, &f.common, || folders::sweep_refs(&f.git, ACTOR, &[], &[], &[])).unwrap();
+    let swept = caller(&f.git, &f.common, || folders::sweep_refs(&f.git, ACTOR, &[], &[], &[], &oplog::KillPidProbe, FOLDERS_WAIT)).unwrap();
     drop(guard);
     let matches = swept.unreachable.iter().filter(|entry| fs::canonicalize(&entry.path).unwrap() == listed_path).collect::<Vec<_>>();
     assert_eq!(matches.len(), 1);
@@ -106,7 +106,7 @@ fn sweep_holds_gone_joined_folder_with_differing_snapshot() {
     let record = m.git_dir.join("wuji-folder.json");
     let before_record = fs::read(&record).unwrap();
     fs::remove_dir_all(&m.folder).unwrap();
-    let swept = caller(&m.f.git, &m.f.common, || folders::sweep_refs(&m.f.git, ACTOR, &[], &[], &[])).unwrap();
+    let swept = caller(&m.f.git, &m.f.common, || folders::sweep_refs(&m.f.git, ACTOR, &[], &[], &[], &oplog::KillPidProbe, FOLDERS_WAIT)).unwrap();
     assert_eq!(swept.held, vec![folders::HeldFolder {
         path: listed.clone(), why: "its last snapshot holds work its branch lacks".to_string(),
     }]);
@@ -135,7 +135,7 @@ fn sweep_holds_gone_joined_folder_with_non_utf8_snapshot() {
     let record = m.git_dir.join("wuji-folder.json");
     let before_record = fs::read(&record).unwrap();
     fs::remove_dir_all(&m.folder).unwrap();
-    let swept = caller(&m.f.git, &m.f.common, || folders::sweep_refs(&m.f.git, ACTOR, &[], &[], &[])).unwrap();
+    let swept = caller(&m.f.git, &m.f.common, || folders::sweep_refs(&m.f.git, ACTOR, &[], &[], &[], &oplog::KillPidProbe, FOLDERS_WAIT)).unwrap();
     assert_eq!(swept.held, vec![folders::HeldFolder {
         path: listed.clone(), why: "its last snapshot holds work its branch lacks".to_string(),
     }]);
@@ -166,7 +166,7 @@ fn sweep_holds_gone_joined_folder_with_unreadable_snapshot_tree() {
     let record = m.git_dir.join("wuji-folder.json");
     let before_record = fs::read(&record).unwrap();
     fs::remove_dir_all(&m.folder).unwrap();
-    let swept = caller(&m.f.git, &m.f.common, || folders::sweep_refs(&m.f.git, ACTOR, &[], &[], &[])).unwrap();
+    let swept = caller(&m.f.git, &m.f.common, || folders::sweep_refs(&m.f.git, ACTOR, &[], &[], &[], &oplog::KillPidProbe, FOLDERS_WAIT)).unwrap();
     assert_eq!(swept.held.len(), 1);
     assert_eq!(swept.held[0].path, listed);
     assert_eq!(swept.held[0].why, error);
@@ -188,7 +188,7 @@ fn sweep_gone_folder_tears_down_only_when_joined() {
         let volume = std::os::unix::fs::MetadataExt::dev(&fs::symlink_metadata(&m.folder).unwrap());
         let start = records(&m.f).len();
         fs::remove_dir_all(&m.folder).unwrap();
-        let swept = caller(&m.f.git, &m.f.common, || folders::sweep_refs(&m.f.git, ACTOR, &[], &[], &[])).unwrap();
+        let swept = caller(&m.f.git, &m.f.common, || folders::sweep_refs(&m.f.git, ACTOR, &[], &[], &[], &oplog::KillPidProbe, FOLDERS_WAIT)).unwrap();
         if joined {
             assert_eq!(swept.gone, std::slice::from_ref(&listed));
             assert_eq!(swept.deleted, [BRANCH.to_string(), SNAP.to_string()]);
@@ -231,7 +231,7 @@ fn sweep_stops_at_the_first_refusing_folder_and_the_next_sweep_finishes() {
     let locked = admin.join("locked");
     let read_only = |mode| fs::set_permissions(&admin, std::os::unix::fs::PermissionsExt::from_mode(mode)).unwrap();
     read_only(0o555);
-    let error = caller(&m.f.git, &m.f.common, || folders::sweep_refs(&m.f.git, ACTOR, &[], &[], &[]));
+    let error = caller(&m.f.git, &m.f.common, || folders::sweep_refs(&m.f.git, ACTOR, &[], &[], &[], &oplog::KillPidProbe, FOLDERS_WAIT));
     read_only(0o755);
     let error = error.unwrap_err();
     assert!(matches!(&error, FolderError::Io { path, .. } if *path == locked), "{error:?}");
@@ -248,7 +248,7 @@ fn sweep_stops_at_the_first_refusing_folder_and_the_next_sweep_finishes() {
     assert!(matches!(&ops[start + 1].result, Some(oplog::OpResult::StepRefused { why }) if why.contains("locked")));
 
     assert_eq!(fs::read(&locked).unwrap(), b"ccwuji folder\n", "the refused folder keeps its lock file");
-    let swept = caller(&m.f.git, &m.f.common, || folders::sweep_refs(&m.f.git, ACTOR, &[], &[], &[])).unwrap();
+    let swept = caller(&m.f.git, &m.f.common, || folders::sweep_refs(&m.f.git, ACTOR, &[], &[], &[], &oplog::KillPidProbe, FOLDERS_WAIT)).unwrap();
     assert_eq!(swept.gone, [entries[1].path.clone(), entries[2].path.clone()]);
     let mut deleted = swept.deleted;
     deleted.sort();
@@ -272,7 +272,7 @@ fn sweep_names_gone_folder_on_another_recorded_volume_without_touching_it() {
     let before_refs = refs(&m.f.git);
     let listed = worktree(&m.f.git, BRANCH).path;
     fs::remove_dir_all(&m.folder).unwrap();
-    let swept = caller(&m.f.git, &m.f.common, || folders::sweep_refs(&m.f.git, ACTOR, &[], &[], &[])).unwrap();
+    let swept = caller(&m.f.git, &m.f.common, || folders::sweep_refs(&m.f.git, ACTOR, &[], &[], &[], &oplog::KillPidProbe, FOLDERS_WAIT)).unwrap();
     assert!(swept.unreachable.iter().any(|entry| entry.path == listed && !entry.why.is_empty()));
     assert!(!swept.gone.contains(&listed));
     assert_eq!(worktree(&m.f.git, BRANCH).path, listed);

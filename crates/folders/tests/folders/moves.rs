@@ -187,10 +187,6 @@ fn killed_inside_folder_move_step_recovers_open_intent_and_repeats_to_new() {
     let mut expected_refs = m.refs();
     expected_refs.insert(BRANCH.into(), m.new.to_string());
     let shim_dir = m.f.common.join("folder-move-shim");
-    // Shared run_with_kill_gate owns the FIFO/wait/reaped-ack protocol; the worker's Git finds the shim first on its
-    // PATH. gitio::folder_move_with_receipts runs a `read-tree` to peel each of the old and new trees, then the dry run
-    // `read-tree --no-sparse-checkout -n -m -u`, then the real move `read-tree -m -u`. The shim keys on the real
-    // move's flags, not on how many read-trees come before it, and kills the worker after that call succeeds.
     let mut command = shim_child("moves::move_folder_crash_worker", &shim_dir, KILL_AFTER_REAL_MOVE);
     command.env("WUJI_TEST_MOVE_REPO", &m.f.repo.path)
         .env("WUJI_TEST_MOVE_FOLDER", &m.folder).env("WUJI_TEST_MOVE_COMMON", &m.f.common)
@@ -216,9 +212,9 @@ fn killed_inside_folder_move_step_recovers_open_intent_and_repeats_to_new() {
     assert_eq!(m.refs(), expected_refs);
     let records = read_op_log(&m.f.common).unwrap().records;
     let added = &records[before_records..];
-    assert_eq!(added.len(), 8, "open intent, two lock takeovers, recovery and repeat");
+    assert_eq!(added.len(), 10, "open intent, three lock takeovers (oplog, join-red, folder-<id>), recovery and repeat");
     assert_eq!(added[0], open[0]);
-    for pair in [&added[1..3], &added[3..5]] {
+    for pair in [&added[1..3], &added[3..5], &added[6..8]] {
         assert_eq!(pair[0].kind, "lock-takeover");
         assert_eq!(pair[0].phase, OpPhase::Intent);
         assert_eq!(pair[1].kind, "lock-takeover");
@@ -232,7 +228,8 @@ fn killed_inside_folder_move_step_recovers_open_intent_and_repeats_to_new() {
     assert_eq!(added[5].op_id, open[0].op_id);
     assert_eq!(added[5].phase, OpPhase::Failed);
     assert_eq!(added[5].result, Some(OpResult::NotMoved { refs: vec![(BRANCH.into(), Some(m.f.head.clone()))] }));
-    assert_move_op(&added[6..], &m.f.head, &m.new);
+    assert!(added[6].reason.contains("folder:move:"));
+    assert_move_op(&added[8..], &m.f.head, &m.new);
     let after = m.observe();
     m.move_saved(true).unwrap();
     m.assert_moved();

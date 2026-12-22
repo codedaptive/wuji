@@ -1,15 +1,17 @@
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use gitio::{Git, Oid};
-use oplog::new_op_id;
+use oplog::{new_op_id, PidProbe};
 
 use super::{apply_drop, gone_snapshot_differs, kept_refs, locate_folder, partner_holders, DropRefs, Dropped, KeepFacts};
 use crate::make::{not_a_folder, FolderError};
 use crate::plan::snap_ref;
 use crate::record::{FolderKind, FolderRecord};
 use crate::remove::{attempts_refusal, folder_state, head_refusal, step_check, unsaved_refusal, JoinReads, Joined};
-use crate::teardown::{name_set_aside, SetAside, Teardown};
+use crate::teardown::{FolderLocks, name_set_aside, SetAside, Teardown};
 
+#[allow(clippy::too_many_arguments)]
 pub fn drop_request_set_aside(
     git: &Git,
     folder: &Path,
@@ -18,6 +20,8 @@ pub fn drop_request_set_aside(
     cap: Option<u64>,
     receipts: &dyn Fn(&Path) -> bool,
     actor: &str,
+    pids: &dyn PidProbe,
+    folders_wait: Duration,
 ) -> Result<(Dropped, Vec<SetAside>), FolderError> {
     let (worktree, gone) = locate_folder(git, folder)?;
     let present = gone.is_none();
@@ -63,6 +67,7 @@ pub fn drop_request_set_aside(
     let snap = snap_tip.as_ref().map(|oid| (snap_name.as_str(), oid));
     let aside = apply_drop(
         git, folder, op_id, DropRefs { branch: &head, tip: &tip, snap, kept: &kept }, actor, &teardowns,
+        FolderLocks { pids, folders_wait },
     )?;
     if kept.is_empty() {
         return Ok((Dropped::Nothing, aside));

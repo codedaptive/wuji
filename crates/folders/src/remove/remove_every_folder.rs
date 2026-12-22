@@ -1,7 +1,8 @@
 use std::path::PathBuf;
+use std::time::Duration;
 
 use gitio::Git;
-use oplog::{new_op_id, unix_now, ApplyOutcome};
+use oplog::{new_op_id, unix_now, ApplyOutcome, PidProbe};
 
 use super::listed_wuji_folders::listed_wuji_folders;
 use super::order_every_folder::order_every_folder;
@@ -12,7 +13,12 @@ use crate::teardown::{apply_teardown_set_aside, name_set_aside, teardown_for, Se
 
 type EveryRemoved = (Vec<(PathBuf, Removed)>, Vec<SetAside>);
 
-pub fn remove_every_folder(git: &Git, actor: &str) -> Result<EveryRemoved, FolderError> {
+pub fn remove_every_folder(
+    git: &Git,
+    actor: &str,
+    pids: &dyn PidProbe,
+    folders_wait: Duration,
+) -> Result<EveryRemoved, FolderError> {
     let common = git.common_dir().map_err(FolderError::Git)?;
     let teardowns = order_every_folder(listed_wuji_folders(git)?)
         .iter()
@@ -28,7 +34,7 @@ pub fn remove_every_folder(git: &Git, actor: &str) -> Result<EveryRemoved, Folde
         };
         let named = name_set_aside(vec![teardown]);
         let op = remove_every_op(new_op_id(), actor.to_string(), unix_now(), &path);
-        let (valued, set) = apply_teardown_set_aside(git, &common, &op, &[], &named, &[])?;
+        let (valued, set) = apply_teardown_set_aside(git, &common, &op, &[], &named, &[], pids, folders_wait)?;
         match valued.outcome {
             ApplyOutcome::Done(_) => aside.extend(set),
             ApplyOutcome::Failed(record) => {

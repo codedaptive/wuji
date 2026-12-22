@@ -12,7 +12,7 @@ use crate::drop_request::{gone_snapshot_differs, locate_folder};
 use crate::make::{not_a_folder, FolderError};
 use crate::plan::snap_ref;
 use crate::record::FolderKind;
-use crate::teardown::{name_set_aside, SetAside, Teardown};
+use crate::teardown::{FolderLocks, name_set_aside, SetAside, Teardown};
 
 pub(crate) fn remove_folder(
     git: &Git,
@@ -21,6 +21,7 @@ pub(crate) fn remove_folder(
     receipts: &dyn Fn(&Path) -> bool,
     origin: &str,
     actor: &str,
+    locks: FolderLocks<'_>,
 ) -> Result<(Removed, Vec<SetAside>), FolderError> {
     let (worktree, gone) = locate_folder(git, folder)?;
     let Some(admin_dir) = worktree.admin_dir.clone() else {
@@ -88,6 +89,8 @@ pub(crate) fn remove_folder(
         FolderRefs { branch: &head, tip: &tip, snap, keep },
         actor,
         &teardowns,
+        locks.pids,
+        locks.folders_wait,
     )?;
     match gone {
         Some(evidence) => Ok((Removed::Gone { evidence, kept }, aside)),

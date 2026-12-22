@@ -228,7 +228,7 @@ fn keep_shimmed_child() {
     use super::maintenance_support::{caller, given, worker_git};
     let (git, common) = worker_git();
     let dir = std::path::PathBuf::from(given("WUJI_TEST_DIR"));
-    match caller(&git, &common, || folders::keep_set_aside(&git, "red", "one", 2, ALL_SAVED, ACTOR)) {
+    match caller(&git, &common, || folders::keep_set_aside(&git, "red", "one", 2, ALL_SAVED, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT)) {
         Err(FolderError::AttemptRefsLeft { moved, at, removed }) => {
             assert_eq!(moved, given("WUJI_TEST_REF"));
             assert_eq!(at, Some(Oid::parse(&given("WUJI_TEST_NEW")).unwrap()));

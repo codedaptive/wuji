@@ -89,7 +89,11 @@ fn a_folders_lock_held_by_a_live_pid_is_lock_with_nothing_made_and_the_holder_un
     let lock = fs::read(&held.path).unwrap();
     let before = a.state();
     match folders::make_attempts_waiting(&setup(&a.f.git, &a.dir), "red", "one", &["kit/zone".into()], 2, Duration::ZERO) {
-        Err(FolderError::Lock(LockError::Held { path, holder: actual, .. })) => {
+        Err(folders::AttemptsStopped {
+            refusal: FolderError::Lock(LockError::Held { path, holder: actual, .. }),
+            checkouts,
+        }) => {
+            assert!(checkouts.is_empty());
             assert_eq!(path, held.path);
             assert_eq!(actual, holder);
         }

@@ -24,7 +24,7 @@ const NO_RECEIPTS: fn(&Path) -> bool = |_| false;
 fn remove_in_child() -> Result<folders::Removed, FolderError> {
     let (git, common) = worker_git();
     let folder = PathBuf::from(given("WUJI_TEST_FOLDER"));
-    removed_finished(caller(&git, &common, || folders::remove_set_aside(&git, &folder, true, &[], None, &NO_RECEIPTS, ORIGIN, ACTOR)))
+    removed_finished(caller(&git, &common, || folders::remove_set_aside(&git, &folder, true, &[], None, &NO_RECEIPTS, ORIGIN, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT)))
 }
 /// In a child: the ref instrument moves and the commit it moves it to.
 // Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
@@ -246,7 +246,7 @@ fn off_branch_with_a_done_remove_is_refused_without_changes() {
     let branch = "refs/heads/req/red/two";
     let tip = m.f.git.read_ref(branch).unwrap().unwrap();
     let first = removed_finished(caller(&m.f.git, &m.f.common, || folders::remove_set_aside(
-        &m.f.git, &other, true, &[], None, &NO_RECEIPTS, ORIGIN, ACTOR))).unwrap();
+        &m.f.git, &other, true, &[], None, &NO_RECEIPTS, ORIGIN, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT))).unwrap();
     assert_eq!(first, folders::Removed::Present { kept: None });
     assert!(records(&m.f).iter().any(|r| r.key == format!("folders:remove:{branch}@{tip}") && r.phase == oplog::OpPhase::Done));
     run(&m.f.git, &["update-ref", branch, tip.as_str()]);
@@ -371,7 +371,7 @@ fn remove_content_through_symlinked_parent() {
     let linked_folder = link.join("removable");
     m.snapshot();
     let result = removed_finished(caller(&m.f.git, &m.f.common, || folders::remove_set_aside(
-        &m.f.git, &linked_folder, true, &[], None, &NO_RECEIPTS, ORIGIN, ACTOR)));
+        &m.f.git, &linked_folder, true, &[], None, &NO_RECEIPTS, ORIGIN, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT)));
     assert!(matches!(result, Ok(folders::Removed::Present { kept: None })), "{result:?}");
     assert!(!m.folder.exists());
     assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), None);
@@ -419,7 +419,7 @@ fn unsaved_refused_files_and_invalid_folder_states_preserve_real_work_refs_index
         }
         let before = observe(&m); let start = records(&m.f).len();
         let refused = if case == "cap" { vec![PathBuf::from("large-file")] } else { vec![] };
-        let error = removed_finished(caller(&m.f.git, &m.f.common, || folders::remove_set_aside(&m.f.git, &m.folder, case != "unsaved", &refused, Some(17), &NO_RECEIPTS, ORIGIN, ACTOR))).expect_err(case);
+        let error = removed_finished(caller(&m.f.git, &m.f.common, || folders::remove_set_aside(&m.f.git, &m.folder, case != "unsaved", &refused, Some(17), &NO_RECEIPTS, ORIGIN, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT))).expect_err(case);
         match (case, error) {
             ("unsaved" | "cap", FolderError::NotRemovedUnsaved { path, refused: actual, cap }) => {
                 assert_eq!(path, m.folder); assert_eq!(actual, refused); assert_eq!(cap, Some(17));
@@ -501,7 +501,7 @@ fn remove_gone_joined_folder_tears_down_entry_and_refs_in_one_op() {
     let admin = entry.admin_dir.unwrap();
     let start = records(&m.f).len();
     fs::remove_dir_all(&m.folder).unwrap();
-    let result = removed_finished(caller(&m.f.git, &m.f.common, || folders::remove_set_aside(&m.f.git, &m.folder, false, &[], None, &NO_RECEIPTS, ORIGIN, ACTOR))).unwrap();
+    let result = removed_finished(caller(&m.f.git, &m.f.common, || folders::remove_set_aside(&m.f.git, &m.folder, false, &[], None, &NO_RECEIPTS, ORIGIN, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT))).unwrap();
     match result {
         folders::Removed::Gone { evidence, kept: None } => {
             assert_eq!(evidence.record_volume, volume);
@@ -529,7 +529,7 @@ fn remove_refuses_unreachable_request_without_changing_its_state() {
     let before_refs = refs(&f.git); let before_log = log(&f);
     let guard = DenyAccess::new(&parent);
     assert_eq!(fs::symlink_metadata(&folder).unwrap_err().kind(), std::io::ErrorKind::PermissionDenied);
-    let error = removed_finished(caller(&f.git, &f.common, || folders::remove_set_aside(&f.git, &folder, true, &[], None, &NO_RECEIPTS, ORIGIN, ACTOR))).unwrap_err();
+    let error = removed_finished(caller(&f.git, &f.common, || folders::remove_set_aside(&f.git, &folder, true, &[], None, &NO_RECEIPTS, ORIGIN, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT))).unwrap_err();
     assert!(matches!(error, FolderError::FolderUnreachable { path, why } if path == folder && !why.is_empty()));
     drop(guard);
     assert_eq!(refs(&f.git), before_refs);
@@ -573,7 +573,7 @@ fn zone_folder_refuses_without_touching_its_record_files_or_log() {
         let count = records(&zone_m.f).len();
         let worktrees = zone_m.f.git.worktree_list().unwrap();
         let error = caller(&zone_m.f.git, &zone_m.f.common, || folders::remove_set_aside(
-            &zone_m.f.git, &zone_m.folder, saved, &refused, cap, &NO_RECEIPTS, ORIGIN, ACTOR)).unwrap_err();
+            &zone_m.f.git, &zone_m.folder, saved, &refused, cap, &NO_RECEIPTS, ORIGIN, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT)).unwrap_err();
         assert!(matches!(&error, FolderError::ZoneFolder { path, zone } if path == &zone_m.folder && zone == "red"), "saved={saved}: {error:?}");
         assert_eq!(observe(&zone_m), before);
         assert_eq!(records(&zone_m.f).len(), count);

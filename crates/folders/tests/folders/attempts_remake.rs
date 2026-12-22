@@ -6,7 +6,7 @@
 use super::attempt_support::{oid, trysnap_ref, try_ref, Attempts, REQ_REF};
 use super::maintenance_support::{records, ACTOR};
 use crate::support::{run, write};
-use folders::FolderError;
+use folders::{FolderError, RemakeStopped};
 use gitio::Oid;
 use oplog::{OpPhase, OpResult, RefMove};
 use std::{fs, path::Path};
@@ -160,7 +160,10 @@ fn an_orphan_with_no_trysnap_or_a_parentless_one_is_orphan_without_snapshot_nami
     let before = a.state();
     let indexes: Vec<Vec<u8>> = (1..=3).map(|k| index(&a, k)).collect();
     match a.remake() {
-        Err(FolderError::OrphanWithoutSnapshot { paths }) => assert_eq!(paths, vec![a.folder(1), a.folder(2)]),
+        Err(RemakeStopped { remade, error: FolderError::OrphanWithoutSnapshot { paths } }) => {
+            assert!(remade.is_empty());
+            assert_eq!(paths, vec![a.folder(1), a.folder(2)]);
+        }
         other => panic!("expected OrphanWithoutSnapshot, got {other:?}"),
     }
     assert_eq!(a.state(), before);

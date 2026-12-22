@@ -2,8 +2,7 @@ use std::path::Path;
 
 use gitio::{Git, Oid};
 
-use super::git_cone_at::git_cone_at;
-use super::{git_cone, FolderError};
+use super::{git_cone, git_cone_at, refill_cone, FolderError};
 use crate::plan::is_whole;
 use crate::record::FolderRecord;
 
@@ -13,7 +12,10 @@ pub(crate) fn set_zone_cone(
     record: &FolderRecord,
     target: Option<&Oid>,
 ) -> Result<(), FolderError> {
-    let paths = &record.work_order_paths;
+    let paths = match target {
+        Some(_) => &record.work_order_paths,
+        None => &refill_cone(record)?,
+    };
     if is_whole(paths) {
         return git.sparse_off(folder).map_err(FolderError::Git);
     }
