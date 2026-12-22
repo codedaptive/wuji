@@ -4,7 +4,7 @@ use super::folder_id_is_valid;
 
 #[test]
 fn folder_id_is_valid_accepts_and_refuses() {
-    for id in [".x", "a".repeat(100).as_str(), "a b~"] {
+    for id in ["a", ".x", "a".repeat(100).as_str(), "a b~"] {
         assert!(folder_id_is_valid(id), "folder {id:?}");
     }
     for id in [

@@ -6,11 +6,10 @@ publish.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-gitio = { path = "../gitio" }
-getrandom = { workspace = true }
-
-[target.'cfg(unix)'.dependencies]
-libc = { workspace = true }
+wuji-types = { path = "../wuji-types" }
+wuji-api = { path = "../wuji-api" }
+oplog-files = { path = "../oplog-files" }
 
 [dev-dependencies]
-testkit = { path = "../testkit" }
+oplog-memory = { path = "../oplog-memory" }
+git-memory = { path = "../git-memory" }

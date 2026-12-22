@@ -1,9 +1,8 @@
-// codechi:test rit
-//! source(): the inner GitError for Git, the inner ChangeIdError for ChangeId.
+// codechi:test zut
 
 use std::error::Error;
 
-use gitio::GitError;
+use wuji_types::GitError;
 
 use super::WujiTrailerError;
 use crate::change_id::ChangeIdError;

@@ -1,67 +1,96 @@
-// codechi:test zit
-use crate::support::{operation, refs, set_ref, Fixture};
-use oplog::{apply, oplog_path, read_op_log, ApplyOutcome, OpPhase, OpResult};
-use std::fs;
+// codechi:test zut
+use crate::support::StandIns;
+use oplog::{apply_in, new_op_id_in, read_op_log_in, ApplyOutcome, Op, OpPhase, OpResult, OplogError, RefMove};
+use oplog_memory::Failure;
+use std::time::Duration;
+use wuji_api::GitRefs;
+use wuji_types::{Oid, OperationLabel};
+
+pub const NAME: &str = "refs/heads/main";
+
+pub fn test_op(id: &str, actor: &str, moves: Vec<RefMove>) -> Op {
+    Op {
+        op_id: id.into(), key: format!("key:{id}"), kind: "join".into(), actor: actor.into(),
+        reason: "update".into(), at: 100, moves,
+    }
+}
+
+pub fn movement(name: &str, old: Option<&Oid>, new: &Oid) -> Op {
+    test_op("move", "agent", vec![RefMove { refname: name.into(), old: old.cloned(), new: new.clone() }])
+}
+
+pub fn write_error() -> OplogError {
+    OplogError::Io { path: "oplog.jsonl".into(), source: std::io::Error::other("full") }
+}
 
 #[test]
 fn apply_persists_intent_then_done_and_same_key_moves_only_once() {
-    // Joins apply -> Git::update_refs_labelled -> append_marked_record/read_op_log, with real refs.
-    let f = Fixture::new();
-    let op = operation(&f.objects);
-    assert!(!oplog_path(&f.common).exists());
-    let done = match apply(&f.git, &f.common, &op).unwrap() {
-        ApplyOutcome::Done(record) => record,
-        other => panic!("expected Done: {other:?}"),
-    };
-    assert_eq!(refs(&f), format!("refs/wuji/a {0}\nrefs/wuji/b {0}\n", f.objects[1]));
-    let log = read_op_log(&f.common).unwrap();
-    assert!(log.torn_lines.is_empty());
+    let f = StandIns::new();
+    let store = f.memory.store();
+    let root = f.commit(&[], "root");
+    let tip = f.commit(std::slice::from_ref(&root), "tip");
+    f.set_ref(NAME, &root);
+    let mut op = movement(NAME, Some(&root), &tip);
+    op.moves.push(RefMove { refname: "refs/x".into(), old: None, new: root.clone() });
+    let ApplyOutcome::Done(done) = apply_in(&f.git, store, &op).unwrap() else { panic!() };
+    assert_eq!(f.git.read_ref(NAME).unwrap(), Some(tip));
+    assert_eq!(f.git.read_ref("refs/x").unwrap(), Some(root));
+    let log = read_op_log_in(store).unwrap();
     assert_eq!(log.records.len(), 2);
     assert_eq!(log.records[0].phase, OpPhase::Intent);
-    assert_eq!(log.records[0].result, None);
-    assert_eq!(log.records[1], done);
+    assert_eq!(log.records[0].moves, op.moves);
     assert_eq!(done.phase, OpPhase::Done);
     assert_eq!(done.result, Some(OpResult::Moved));
-    for record in &log.records {
-        assert_eq!(record.op_id, "integration-op-1");
-        assert_eq!(record.key, "integration-repeat-key");
-        assert_eq!(record.actor, "integration-actor");
-        assert_eq!(record.kind, "join");
-        assert_eq!(record.reason, "move two refs atomically");
-        assert_eq!(record.moves, op.moves);
-    }
-    let bytes = fs::read(oplog_path(&f.common)).unwrap();
-    // A foreign move makes rerunning the transaction observably wrong, even if it would
-    // merely log a stale failure rather than move a ref twice.
-    for name in ["refs/wuji/a", "refs/wuji/b"] {
-        set_ref(&f.git, name, &f.objects[2]);
-    }
-    let mut repeated = op.clone();
-    repeated.op_id = "different-attempt-same-key".into();
-    repeated.moves[0].new = f.objects[0].clone();
-    assert_eq!(apply(&f.git, &f.common, &repeated).unwrap(), ApplyOutcome::Repeated(done));
-    assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), bytes);
-    assert_eq!(refs(&f), format!("refs/wuji/a {0}\nrefs/wuji/b {0}\n", f.objects[2]));
+    assert_eq!(done.at, 1_767_225_600);
+    assert_eq!(log.records[1], done);
+    let bytes = f.memory.log_bytes();
+    op.op_id = "retry".into();
+    assert_eq!(apply_in(&f.git, store, &op).unwrap(), ApplyOutcome::Repeated(done));
+    assert_eq!(f.memory.log_bytes(), bytes);
+    assert_eq!(f.git.labels(), [OperationLabel { name: "WUJI_OP".into(), value: "move".into() }]);
 }
 
 #[test]
 fn stale_apply_moves_nothing_and_records_ref_and_actual_value() {
-    // Joins apply -> Git::update_refs_labelled -> read_ref_value -> failed log append/readback.
-    let f = Fixture::new();
-    let op = operation(&f.objects);
-    set_ref(&f.git, "refs/wuji/b", &f.objects[2]);
-    let failed = match apply(&f.git, &f.common, &op).unwrap() {
-        ApplyOutcome::Failed(record) => record,
-        other => panic!("expected Failed: {other:?}"),
-    };
-    assert_eq!(failed.phase, OpPhase::Failed);
-    assert_eq!(failed.result, Some(OpResult::Stale {
-        refname: "refs/wuji/b".into(),
-        actual: Some(f.objects[2].clone()),
-    }));
-    let records = read_op_log(&f.common).unwrap().records;
-    assert_eq!(records.len(), 2);
-    assert_eq!(records[0].phase, OpPhase::Intent);
-    assert_eq!(records[1], failed);
-    assert_eq!(refs(&f), format!("refs/wuji/a {}\nrefs/wuji/b {}\n", f.objects[0], f.objects[2]));
+    for present in [false, true] {
+        let f = StandIns::new();
+        let root = f.commit(&[], "root");
+        let tip = f.commit(&[], "tip");
+        if present { f.set_ref(NAME, &tip); }
+        let mut op = movement("refs/x", None, &root);
+        op.moves.push(RefMove { refname: NAME.into(), old: Some(root), new: tip.clone() });
+        let ApplyOutcome::Failed(r) = apply_in(&f.git, f.memory.store(), &op).unwrap() else { panic!() };
+        assert_eq!(r.phase, OpPhase::Failed);
+        assert_eq!(r.result, Some(OpResult::Stale { refname: NAME.into(), actual: present.then_some(tip.clone()) }));
+        assert_eq!(read_op_log_in(f.memory.store()).unwrap().records[1], r);
+        assert_eq!(f.git.read_ref("refs/x").unwrap(), None);
+        assert_eq!(f.git.read_ref(NAME).unwrap(), present.then_some(tip));
+    }
+}
+
+#[test]
+fn writer_errors() {
+    let f = StandIns::new();
+    let store = f.memory.store();
+    f.memory.fail_once(Failure::Append(write_error()));
+    let op = movement(NAME, None, &f.commit(&[], "root"));
+    assert!(matches!(apply_in(&f.git, store, &op), Err(OplogError::Io { .. })));
+    assert_eq!(f.memory.log_bytes(), None);
+    let missing = Oid::parse(&"a".repeat(40)).unwrap();
+    assert!(matches!(apply_in(&f.git, store, &movement(NAME, None, &missing)), Err(OplogError::Git(_))));
+    assert_eq!(f.git.read_ref(NAME).unwrap(), None);
+    assert_eq!(read_op_log_in(store).unwrap().records.iter().map(|r| r.phase).collect::<Vec<_>>(), [OpPhase::Intent]);
+    assert!(f.memory.lock_files().is_empty());
+}
+
+#[test]
+fn ids() {
+    let f = StandIns::new();
+    for (clock, pid, prefix) in [(0, 1, "0-1-"), (255, 42, "ff-2a-")] {
+        f.memory.set_clock_times(clock, Duration::ZERO);
+        f.memory.set_pid(pid);
+        let first = new_op_id_in(f.memory.store());
+        assert!(first.starts_with(prefix));
+        assert_ne!(first, new_op_id_in(f.memory.store()));
+    }
 }

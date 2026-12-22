@@ -1,10 +1,8 @@
-use gitio::Git;
-
 use super::{protected_move_verdict, ProtectedRef};
 use crate::store::{read_ref_value, OplogError, RefMove};
 
-pub(crate) fn check_protected_moves(
-    git: &Git,
+pub(crate) fn check_protected_moves<G: ?Sized + wuji_api::GitRefs + wuji_api::GitHistory>(
+    git: &G,
     moves: &[RefMove],
     protected: &[ProtectedRef],
 ) -> Result<(), OplogError> {

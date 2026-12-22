@@ -1,5 +1,4 @@
-// codechi:test zit
-//! takeover_op: no op without a takeover; with one, the op names the new holder, the lock and the old holder.
+// codechi:test zut
 
 use std::path::PathBuf;
 
@@ -20,15 +19,13 @@ fn lock(took_over: Option<LockRecord>) -> AcquiredLock {
         took_over,
         removed_guards: Vec::new(),
     }
-}
 
-#[test]
-fn no_takeover_gives_no_op() {
-    assert_eq!(takeover_op(&lock(None), "op-9".to_string(), 1763030501), None);
 }
 
 #[test]
 fn a_takeover_gives_the_logged_op() {
+    assert_eq!(takeover_op(&lock(None), "op-9".to_string(), 1763030501), None);
+
     let old = LockRecord {
         start: None,
         pid: 1234,

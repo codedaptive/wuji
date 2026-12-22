@@ -1,14 +1,8 @@
-//! The moves that set refs back to their values as of an op.
-
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::value_as_of_op;
 use crate::store::{zero_oid_like, OplogError, OpRecord, RefMove};
 
-/// For each ref in `current` (its name and what it holds now), in order, a move from its current value to its
-/// value as of `op_id`; a ref already there gets no move, a name listed again is skipped, and a ref absent then
-/// is deleted. UnknownOp when no record has `op_id`, even for an empty `current`; otherwise the first refusal
-/// of value_as_of_op, in order.
 pub fn plan_restore(
     records: &[OpRecord],
     op_id: &str,

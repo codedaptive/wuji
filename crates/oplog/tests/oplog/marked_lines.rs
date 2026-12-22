@@ -1,114 +1,77 @@
-// codechi:test zit
-//! Joins the op log line's encoder with the log file: append_valued_record and open_remote_intent ->
-//! append_marked_record -> log_line -> encode_marked_record write the exact bytes into a throwaway repository's
-//! op log, after a torn tail too. The decoder's and encoder's own decisions, and decode_valued_log reading a
-//! marked line back with its mark dropped, are unit tests beside them in src/store/.
+// codechi:test zut
+use crate::{apply::write_error, support::StandIns};
+use oplog::{read_marked_log_in, read_op_log_in, read_valued_log_in, MarkedLog, OplogError};
+use oplog_memory::Failure;
 
-use crate::support::Fixture;
-use oplog::{
-    append_valued_record, open_remote_intent, oplog_path, Op, OpPhase, OpRecord, OpResult,
-};
-use std::fs;
+const OLD: &str = r#"{"op_id":"a","key":"k","kind":"join","actor":"me","reason":"r","at":1,"phase":"intent","moves":[]}"#;
+const MARKED: &str = r#"{"op_id":"b","key":"k","kind":"push","actor":"you","reason":"r","at":2,"phase":"intent","moves":[],"values":[{"name":"z","value":"1"},{"name":"a","value":"2"}],"remote":"origin"}"#;
 
-fn record(
-    op_id: &str,
-    key: &str,
-    kind: &str,
-    actor: &str,
-    at: u64,
-    phase: OpPhase,
-    result: Option<OpResult>,
-) -> OpRecord {
-    OpRecord {
-        op_id: op_id.to_string(),
-        key: key.to_string(),
-        kind: kind.to_string(),
-        actor: actor.to_string(),
-        reason: "r".to_string(),
-        at,
-        phase,
-        moves: Vec::new(),
-        result,
+fn mixed() -> StandIns {
+    let f = StandIns::new();
+    f.memory.set_log_bytes(&[OLD.as_bytes(), b"\n\n{\n\xe2\x82\n", MARKED.as_bytes()].concat());
+    f
+}
+
+#[test]
+fn read_marks() {
+    let f = StandIns::new();
+    assert_eq!(read_marked_log_in(f.memory.store()).unwrap(), MarkedLog::default());
+    f.memory.set_log_bytes(b"");
+    assert_eq!(read_marked_log_in(f.memory.store()).unwrap(), MarkedLog::default());
+    let log = read_marked_log_in(mixed().memory.store()).unwrap();
+    assert_eq!(log.torn_lines, [3, 4]);
+    assert_eq!(log.records.len(), 2);
+    assert_eq!(log.records[0].remote, None);
+    assert_eq!(log.records[1].remote.as_deref(), Some("origin"));
+    assert_eq!(log.records[1].values, [("z".into(), "1".into()), ("a".into(), "2".into())]);
+    for end in 1..MARKED.len() {
+        f.memory.set_log_bytes(&MARKED.as_bytes()[..end]);
+        assert_eq!(read_marked_log_in(f.memory.store()).unwrap().torn_lines, [1], "{end}");
     }
 }
 
-fn pairs(items: &[(&str, &str)]) -> Vec<(String, String)> {
-    items.iter().map(|(n, v)| (n.to_string(), v.to_string())).collect()
-}
-
-/// The whole op log after one append_valued_record (no mark) into a fresh repository.
-fn written(r: &OpRecord, values: &[(String, String)]) -> String {
-    let f = Fixture::new();
-    append_valued_record(&f.common, r, values).unwrap();
-    fs::read_to_string(oplog_path(&f.common)).unwrap()
-}
-
-/// The whole op log after open_remote_intent, in a fresh repository, opens an intent with push_at_7's fields,
-/// marked `remote` and with no values: the line append_marked_record writes for push_at_7, no values, `remote`.
-fn opened_remote(remote: &str) -> String {
-    let f = Fixture::new();
-    let op = Op {
-        op_id: "o".to_string(),
-        key: "k".to_string(),
-        kind: "push".to_string(),
-        actor: "a".to_string(),
-        reason: "r".to_string(),
-        at: 7,
-        moves: Vec::new(),
-    };
-    open_remote_intent(&f.git, &f.common, &op, remote).unwrap();
-    fs::read_to_string(oplog_path(&f.common)).unwrap()
-}
-
-/// The record the lines below carry.
-fn push_at_7() -> OpRecord {
-    record("o", "k", "push", "a", 7, OpPhase::Intent, None)
+#[test]
+fn plain() {
+    let f = mixed();
+    f.memory.set_lock_text("oplog.lock", "not a lock record");
+    let log = read_op_log_in(f.memory.store()).unwrap();
+    assert_eq!(log.torn_lines, [3, 4]);
+    assert_eq!(log.records.iter().map(|r| r.op_id.as_str()).collect::<Vec<_>>(), ["a", "b"]);
 }
 
 #[test]
-fn no_mark_writes_no_remote_key() {
-    assert_eq!(
-        written(&push_at_7(), &[]),
-        "{\"op_id\":\"o\",\"key\":\"k\",\"kind\":\"push\",\"actor\":\"a\",\"reason\":\"r\",\"at\":7,\
-         \"phase\":\"intent\",\"moves\":[]}\n"
-    );
-    assert_eq!(
-        written(&push_at_7(), &pairs(&[("n", "v")])),
-        "{\"op_id\":\"o\",\"key\":\"k\",\"kind\":\"push\",\"actor\":\"a\",\"reason\":\"r\",\"at\":7,\
-         \"phase\":\"intent\",\"moves\":[],\"values\":[{\"name\":\"n\",\"value\":\"v\"}]}\n"
-    );
+fn valued() {
+    let log = read_valued_log_in(mixed().memory.store()).unwrap();
+    assert_eq!(log.torn_lines, [3, 4]);
+    assert_eq!(log.records.len(), 2);
+    assert!(log.records[0].values.is_empty());
+    assert_eq!(log.records[1].values, [("z".into(), "1".into()), ("a".into(), "2".into())]);
 }
 
 #[test]
-fn a_mark_without_values_is_the_last_key() {
-    assert_eq!(
-        opened_remote("origin"),
-        "{\"op_id\":\"o\",\"key\":\"k\",\"kind\":\"push\",\"actor\":\"a\",\"reason\":\"r\",\"at\":7,\
-         \"phase\":\"intent\",\"moves\":[],\"remote\":\"origin\"}\n"
-    );
+fn bad_lines() {
+    let f = StandIns::new();
+    let store = f.memory.store();
+    let base = OLD.strip_suffix('}').unwrap();
+    for bad in [
+        b"{}".to_vec(), b"{!]".to_vec(), b"\xffx".to_vec(), format!("{OLD} x").into_bytes(),
+        format!(r#"{base},"remote":4}}"#).into_bytes(),
+        format!(r#"{base},"remote":"a","remote":"b"}}"#).into_bytes(),
+        format!(r#"{base},"values":[{{"name":"x","value":true}}]}}"#).into_bytes(),
+        format!(r#"{base},"result":{{"outcome":"unknown"}}}}"#).into_bytes(),
+        format!(r#"{base},"other":true}}"#).into_bytes(),
+    ] {
+        f.memory.set_log_bytes(&[OLD.as_bytes(), b"\n", &bad].concat());
+        for err in [read_marked_log_in(store).unwrap_err(), read_op_log_in(store).unwrap_err(),
+                    read_valued_log_in(store).unwrap_err()] {
+            assert!(matches!(err, OplogError::Malformed { line: Some(2), .. }), "{bad:?}");
+        }
+    }
 }
 
 #[test]
-fn a_name_needing_escapes_is_escaped() {
-    assert_eq!(
-        opened_remote("up\"st\\re\nam"),
-        "{\"op_id\":\"o\",\"key\":\"k\",\"kind\":\"push\",\"actor\":\"a\",\"reason\":\"r\",\"at\":7,\
-         \"phase\":\"intent\",\"moves\":[],\"remote\":\"up\\\"st\\\\re\\nam\"}\n"
-    );
-}
-
-#[test]
-fn values_go_on_a_new_line_after_a_torn_tail() {
-    let f = Fixture::new();
-    let path = oplog_path(&f.common);
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(&path, "{\"op_id\":\"t\",\"key\":x").unwrap();
-    let r = record("o", "k", "land", "agent-a", 5, OpPhase::Intent, None);
-    append_valued_record(&f.common, &r, &pairs(&[("folder_tree", "t1")])).unwrap();
-    assert_eq!(
-        fs::read_to_string(&path).unwrap(),
-        "{\"op_id\":\"t\",\"key\":x\
-         \n{\"op_id\":\"o\",\"key\":\"k\",\"kind\":\"land\",\"actor\":\"agent-a\",\"reason\":\"r\",\"at\":5,\
-         \"phase\":\"intent\",\"moves\":[],\"values\":[{\"name\":\"folder_tree\",\"value\":\"t1\"}]}\n"
-    );
+fn read_error() {
+    let f = StandIns::new();
+    f.memory.fail_once(Failure::LogRead(write_error()));
+    assert!(matches!(read_marked_log_in(f.memory.store()), Err(OplogError::Io { path, .. }) if path.ends_with("oplog.jsonl")));
 }

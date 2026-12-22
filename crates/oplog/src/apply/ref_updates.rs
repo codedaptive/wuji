@@ -1,11 +1,7 @@
-//! An op's planned moves as gitio ref updates.
-
-use gitio::RefUpdate;
+use wuji_types::RefUpdate;
 
 use crate::store::RefMove;
 
-/// One update per move, in order, each as given: an all-zero `new` stays a delete, `old` None stays
-/// "must not exist".
 pub(crate) fn ref_updates(moves: &[RefMove]) -> Vec<RefUpdate> {
     moves
         .iter()

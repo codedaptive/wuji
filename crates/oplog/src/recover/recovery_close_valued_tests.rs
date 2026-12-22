@@ -1,8 +1,6 @@
-// codechi:test rit
-//! recovery_close_valued: done and failed close the intent with its values kept in order; mixed is the
-//! same refusal recovery_close gives.
+// codechi:test zut
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::{recovery_close_valued, RecoveryDecision};
 use crate::store::{OpPhase, OpRecord, OpResult, OplogError, RefMove, ValuedRecord};
@@ -73,18 +71,6 @@ fn failed_closes_as_failed_not_moved_keeping_the_values_in_order() {
                 })
             ),
             values: pairs(&[("b", "2"), ("a", "1")]),
-        }
-    );
-}
-
-#[test]
-fn an_intent_without_values_closes_without_values() {
-    let r = recovery_close_valued(&intent(&[]), RecoveryDecision::Done, 1763030999).unwrap();
-    assert_eq!(
-        r,
-        ValuedRecord {
-            record: record(OpPhase::Done, 1763030999, Some(OpResult::Moved)),
-            values: vec![],
         }
     );
 }

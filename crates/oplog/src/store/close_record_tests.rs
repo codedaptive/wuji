@@ -1,7 +1,6 @@
-// codechi:test rit
-//! close_record: the intent's identity and moves, with the given phase, result and time.
+// codechi:test zut
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::{close_record, OpPhase, OpRecord, OpResult, RefMove};
 
@@ -29,42 +28,12 @@ fn intent() -> OpRecord {
 
 #[test]
 fn done_keeps_identity_and_moves() {
-    assert_eq!(
-        close_record(&intent(), OpPhase::Done, OpResult::Moved, 1763030405),
-        OpRecord {
-            op_id: "op-1".to_string(),
-            key: "land:zone-a".to_string(),
-            kind: "land".to_string(),
-            actor: "agent-a".to_string(),
-            reason: "squash lands".to_string(),
-            at: 1763030405,
-            phase: OpPhase::Done,
-            moves: vec![RefMove {
-                refname: "refs/heads/landing".to_string(),
-                old: Some(oid("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")),
-                new: oid("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"),
-            }],
-            result: Some(OpResult::Moved),
-        }
-    );
-}
-
-#[test]
-fn failed_carries_the_stale_result() {
     let stale = OpResult::Stale {
-        refname: "refs/heads/landing".to_string(),
+        refname: "refs/heads/landing".into(),
         actual: Some(oid("cccccccccccccccccccccccccccccccccccccccc")),
     };
-    let closed = close_record(&intent(), OpPhase::Failed, stale, 7);
-    assert_eq!(closed.phase, OpPhase::Failed);
-    assert_eq!(closed.at, 7);
-    assert_eq!(
-        closed.result,
-        Some(OpResult::Stale {
-            refname: "refs/heads/landing".to_string(),
-            actual: Some(oid("cccccccccccccccccccccccccccccccccccccccc")),
-        })
-    );
-    assert_eq!(closed.op_id, "op-1");
-    assert_eq!(closed.moves.len(), 1);
+    for (phase, result) in [(OpPhase::Done, OpResult::Moved), (OpPhase::Failed, stale)] {
+        let expected = OpRecord { phase, result: Some(result.clone()), at: 7, ..intent() };
+        assert_eq!(close_record(&intent(), phase, result, 7), expected);
+    }
 }

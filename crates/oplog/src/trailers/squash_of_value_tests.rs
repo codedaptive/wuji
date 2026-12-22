@@ -1,9 +1,7 @@
 // codechi:test zut
-//! Squash-Of reads the Wuji spelling first, falling back to the old spelling without parsing values.
 
 use super::squash_of_value;
 
-/// One case: its name, the trailer pairs, and the expected value.
 type Row<'a> = (&'a str, &'a [(&'a str, &'a str)], Option<&'a str>);
 
 #[test]

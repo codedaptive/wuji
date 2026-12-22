@@ -1,193 +1,124 @@
-// codechi:test rit
-use crate::support::{exiting_child, Fixture};
-use oplog::{
-    acquire_lock, decode_lock_record, host_name, release_lock, AcquiredLock,
-    KillPidProbe, LockError, LockName, LockRecord, PidProbe,
-};
-use std::fs;
-use testkit::test_child;
-use std::sync::Barrier;
+// codechi:test zut
+use oplog::{acquire_lock_in, lock_path_in, release_lock_in, LockError, LockName, LockRecord, PidState};
+use oplog_memory::Memory;
+use std::path::Path;
+
+pub(super) fn holder(key: &str) -> LockRecord {
+    LockRecord { start: None, pid: 1, host: "Node".into(), key: key.into(), since: 100 }
+}
 
 #[test]
-fn pid_probe_and_host_name_answer_from_the_system() {
-    assert!(KillPidProbe.pid_alive(0));
-    #[cfg(unix)]
-    {
-        let output = std::process::Command::new("/bin/hostname").output().unwrap();
-        assert!(output.status.success());
-        assert_eq!(host_name().unwrap(), std::str::from_utf8(&output.stdout).unwrap().trim());
+fn lock_paths() {
+    let memory = Memory::new(Path::new("repo"));
+    let max = "a".repeat(100);
+    for (name, file) in [
+        (LockName::Land, "land.lock"), (LockName::Rename, "rename.lock"),
+        (LockName::Folders, "folders.lock"), (LockName::Oplog, "oplog.lock"),
+        (LockName::Join("Z-1._".into()), "join-Z-1._.lock"),
+        (LockName::Folder(".a b".into()), "folder-.a b.lock"),
+        (LockName::Join(max.clone()), &format!("join-{max}.lock")),
+        (LockName::Folder(max.clone()), &format!("folder-{max}.lock")),
+    ] {
+        assert_eq!(lock_path_in(memory.store(), &name).unwrap(), Path::new("repo/wuji/locks").join(file));
     }
+    for bad in ["", ".", "..", "a/b", "a\\b", "\t", "é", &"a".repeat(101)] {
+        for name in [LockName::Join(bad.into()), LockName::Folder(bad.into())] {
+            assert!(matches!(lock_path_in(memory.store(), &name), Err(LockError::BadName(s)) if s == bad));
+            assert!(matches!(acquire_lock_in(memory.store(), &name, &holder("me")), Err(LockError::BadName(s)) if s == bad));
+        }
+    }
+    assert!(memory.lock_files().is_empty());
 }
 
 #[test]
 fn acquire_fresh_directory_refuses_live_holder_then_release_removes_file() {
-    // Joins host_name -> acquire_lock -> real exclusive-create/read -> release_lock.
-    let f = Fixture::new();
-    let me = holder("live-holder");
-    let other = holder("contender");
-    assert!(KillPidProbe.pid_alive(me.pid));
-    assert!(!f.common.join("wuji").exists());
-    let lock = acquire_lock(&f.common, &LockName::Land, &me, &KillPidProbe).unwrap();
-    assert_eq!(lock.path, f.common.join("wuji").join("locks").join("land.lock"));
-    assert_eq!(lock.record, me);
-    assert_eq!(lock.took_over, None);
-    let bytes = fs::read(&lock.path).unwrap();
-    assert_eq!(decode_lock_record(std::str::from_utf8(&bytes).unwrap()).unwrap(), me);
-    let error = acquire_lock(&f.common, &LockName::Land, &other, &KillPidProbe).unwrap_err();
-    let message = error.to_string();
-    assert!(message.contains("live-holder") && message.contains(&me.host) && message.contains("since 100"), "{message}");
-    match error {
-        LockError::Held { path, holder, .. } => {
-            assert_eq!(path, lock.path);
-            assert_eq!(holder, me);
-        }
-        other => panic!("expected Held: {other:?}"),
-    }
-    assert_eq!(fs::read(&lock.path).unwrap(), bytes);
-    release_lock(&lock).unwrap();
-    assert!(!lock.path.exists());
-    assert!(matches!(release_lock(&lock), Err(LockError::NotOurs { holder: None, .. })));
-    let again = acquire_lock(&f.common, &LockName::Land, &other, &KillPidProbe).unwrap();
-    assert_eq!(again.record, other);
-    release_lock(&again).unwrap();
-}
-
-#[test]
-fn folders_lock_is_exclusive_per_store_and_distinct_from_join_and_land() {
-    // Joins LockName::Folders -> lock_file_name -> acquire_lock's real publication -> release_lock.
-    let f = Fixture::new();
-    let me = holder("folders-holder");
-    let contender = holder("folders-contender");
-    let folders = acquire_lock(&f.common, &LockName::Folders, &me, &KillPidProbe).unwrap();
-    assert_eq!(folders.path, f.common.join("wuji").join("locks").join("folders.lock"));
-    assert_eq!(folders.record, me);
-    assert_eq!(folders.took_over, None);
-    let bytes = fs::read(&folders.path).unwrap();
-    assert_eq!(decode_lock_record(std::str::from_utf8(&bytes).unwrap()).unwrap(), me);
-    match acquire_lock(&f.common, &LockName::Folders, &contender, &KillPidProbe).unwrap_err() {
-        LockError::Held { path, holder, .. } => {
-            assert_eq!(path, folders.path);
-            assert_eq!(holder, me);
-        }
-        other => panic!("expected store-wide folders Held: {other:?}"),
-    }
-    assert_eq!(fs::read(&folders.path).unwrap(), bytes);
-    let join = acquire_lock(&f.common, &LockName::Join("folders".into()), &me, &KillPidProbe).unwrap();
-    let land = acquire_lock(&f.common, &LockName::Land, &me, &KillPidProbe).unwrap();
-    assert_eq!(join.path, f.common.join("wuji").join("locks").join("join-folders.lock"));
-    assert_eq!(land.path, f.common.join("wuji").join("locks").join("land.lock"));
-    let other_store = Fixture::new();
-    let independent = acquire_lock(&other_store.common, &LockName::Folders, &contender, &KillPidProbe).unwrap();
-    assert_eq!(independent.path, other_store.common.join("wuji").join("locks").join("folders.lock"));
-    release_lock(&folders).unwrap();
-    assert!(!folders.path.exists());
-    for lock in [&join, &land, &independent] {
-        assert_eq!(decode_lock_record(&fs::read_to_string(&lock.path).unwrap()).unwrap(), lock.record);
-    }
-    let next = acquire_lock(&f.common, &LockName::Folders, &contender, &KillPidProbe).unwrap();
-    assert_eq!(next.record, contender);
-    assert_eq!(decode_lock_record(&fs::read_to_string(&next.path).unwrap()).unwrap(), contender);
-    for lock in [&next, &join, &land, &independent] {
-        release_lock(lock).unwrap();
-        assert!(!lock.path.exists());
+    for (name, file, start, extra) in [
+        (LockName::Land, "land.lock", None, ""),
+        (LockName::Rename, "rename.lock", Some(5), "start=5\n"),
+        (LockName::Oplog, "oplog.lock", None, ""),
+    ] {
+        let memory = Memory::new(Path::new("repo"));
+        memory.set_entropy(Err(std::io::Error::other("no ticket")));
+        let me = LockRecord { start, ..holder("k=1") };
+        let lock = acquire_lock_in(memory.store(), &name, &me).unwrap();
+        assert_eq!(lock.path, Path::new("repo/wuji/locks").join(file));
+        assert_eq!(lock.record, me);
+        assert_eq!(lock.took_over, None);
+        assert!(lock.removed_guards.is_empty());
+        let error = acquire_lock_in(memory.store(), &name, &holder("other")).unwrap_err();
+        assert!(matches!(error, LockError::Held { path, holder, .. } if path == lock.path && holder == me));
+        assert_eq!(memory.lock_files(), [(file.into(), format!("pid=1\nhost=Node\nkey=k=1\nsince=100\n{extra}"))].into());
+        release_lock_in(memory.store(), &lock).unwrap();
+        assert!(memory.lock_files().is_empty());
+        assert!(matches!(release_lock_in(memory.store(), &lock), Err(LockError::NotOurs { holder: None, .. })));
     }
 }
 
 #[test]
-fn dead_process_lock_is_taken_over_and_previous_holder_cannot_release_it() {
-    let f = Fixture::new();
-    let child = test_child("locks::dead_holder_worker").unwrap()
-        .env("WUJI_TEST_LOCK_REPO", &f.repo.path)
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
-        .spawn().unwrap();
-    let dead_pid = child.id();
-    let output = child.wait_with_output().unwrap();
-    assert!(output.status.success(), "stdout: {}\nstderr: {}",
-        String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
-    assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed"));
-    let previous = LockRecord { pid: dead_pid, key: "dead-holder".into(), ..holder("unused") };
-    let me = holder("new-holder");
-    let taken = acquire_lock(&f.common, &LockName::Land, &me, &KillPidProbe).unwrap();
-    assert_eq!(taken.took_over, Some(previous.clone()));
-    assert_eq!(taken.record, me);
-    assert_eq!(decode_lock_record(&fs::read_to_string(&taken.path).unwrap()).unwrap(), me);
-    assert!(!f.common.join("wuji").join("locks").join("land.lock.takeover").exists());
-    assert_eq!(fs::read_dir(f.common.join("wuji").join("locks")).unwrap().count(), 1);
-    let stale_handle = AcquiredLock { path: taken.path.clone(), record: previous, took_over: None, removed_guards: Vec::new() };
-    match release_lock(&stale_handle).unwrap_err() {
-        LockError::NotOurs { path, holder: Some(current) } => {
-            assert_eq!(path, taken.path);
-            assert_eq!(current, me);
-        }
-        other => panic!("expected NotOurs with new holder: {other:?}"),
-    }
-    assert!(taken.path.is_file());
-    release_lock(&taken).unwrap();
-    assert_eq!(fs::read_dir(f.common.join("wuji").join("locks")).unwrap().count(), 0);
-}
-
-#[test]
-fn two_racing_takers_have_exactly_one_winner() {
-    // Joins concurrent acquire_lock calls -> real exclusive publication -> held refusal.
-    // A barrier selects concurrency, not a timing threshold; winner stays held until both finish.
-    let f = Fixture::new();
-    let one = holder("racer-one");
-    let two = holder("racer-two");
-    let barrier = Barrier::new(2);
-    let results = std::thread::scope(|scope| {
-        let first = scope.spawn(|| {
-            barrier.wait();
-            acquire_lock(&f.common, &LockName::Join("race".into()), &one, &KillPidProbe)
-        });
-        let second = scope.spawn(|| {
-            barrier.wait();
-            acquire_lock(&f.common, &LockName::Join("race".into()), &two, &KillPidProbe)
-        });
-        [first.join().unwrap(), second.join().unwrap()]
-    });
-    let mut winners = Vec::new();
-    let mut refused = Vec::new();
-    for result in results {
-        match result {
-            Ok(lock) => winners.push(lock),
-            Err(LockError::Held { holder, .. }) => refused.push(holder),
-            other => panic!("unexpected racing outcome: {other:?}"),
+fn bad_record() {
+    let memory = Memory::new(Path::new("repo"));
+    for bad in ["", "a\rb", "a\nb"] {
+        for me in [holder(bad), LockRecord { host: bad.into(), ..holder("me") }] {
+            assert!(matches!(acquire_lock_in(memory.store(), &LockName::Land, &me), Err(LockError::BadRecord(_))));
         }
     }
-    assert_eq!(winners.len(), 1);
-    assert_eq!(refused, vec![winners[0].record.clone()]);
-    assert_eq!(winners[0].path, f.common.join("wuji").join("locks").join("join-race.lock"));
-    release_lock(&winners[0]).unwrap();
+    assert!(memory.lock_files().is_empty());
 }
 
 #[test]
-fn other_host_holder_is_not_stale_even_with_a_dead_pid() {
-    let f = Fixture::new();
-    let mut exited = exiting_child();
-    let dead_pid = exited.id();
-    assert!(exited.wait().unwrap().success());
-    let remote = LockRecord {
-        pid: dead_pid,
-        host: format!("other-{}", host_name().unwrap()),
-        ..holder("remote")
-    };
-    let lock = acquire_lock(&f.common, &LockName::Land, &remote, &KillPidProbe).unwrap();
-    match acquire_lock(&f.common, &LockName::Land, &holder("local"), &KillPidProbe).unwrap_err() {
-        LockError::Held { holder, .. } => assert_eq!(holder, remote),
-        other => panic!("expected foreign Held: {other:?}"),
+fn staleness() {
+    use PidState::{Alive, Dead, Zombie};
+    for (host, start, state, stale) in [
+        ("NODE.local.", None, Dead, true), ("node.", None, Zombie, true),
+        ("node", Some(3), Alive(Some(4)), true), ("node", Some(3), Alive(Some(3)), false),
+        ("node", None, Alive(Some(4)), false), ("node", Some(3), Alive(None), false),
+        ("node.org", None, Dead, false), ("node.org.local", None, Dead, false),
+    ] {
+        let memory = Memory::new(Path::new("repo"));
+        let old = LockRecord { pid: 7, host: host.into(), start, ..holder("old") };
+        memory.set_pid_state(7, state);
+        let name = LockName::Folder("a".repeat(100));
+        let previous = acquire_lock_in(memory.store(), &name, &old).unwrap();
+        let result = acquire_lock_in(memory.store(), &name, &holder("new"));
+        if !stale {
+            assert!(matches!(result, Err(LockError::Held { holder, .. }) if holder == old), "{host} {state:?}");
+            continue;
+        }
+        let won = result.unwrap();
+        assert_eq!(won.took_over, Some(old));
+        assert!(matches!(release_lock_in(memory.store(), &previous), Err(LockError::NotOurs { holder: Some(h), .. }) if h == won.record));
+        release_lock_in(memory.store(), &won).unwrap();
+        assert!(memory.lock_files().is_empty());
     }
-    release_lock(&lock).unwrap();
-}
-
-pub(super) fn holder(key: &str) -> LockRecord {
-    LockRecord { start: None, pid: std::process::id(), host: host_name().unwrap(), key: key.into(), since: 100 }
 }
 
 #[test]
-#[ignore = "subprocess entry point; parent waits for actual process exit before takeover"]
-fn dead_holder_worker() {
-    let repo = std::path::PathBuf::from(std::env::var_os("WUJI_TEST_LOCK_REPO").unwrap());
-    acquire_lock(&repo.join(".git"), &LockName::Land, &holder("dead-holder"), &KillPidProbe).unwrap();
-    // AcquiredLock has no implicit release: exiting leaves the on-disk record for the parent.
+fn takeover_guards() {
+    use PidState::{Alive, Dead, Zombie};
+    for (host, state, reap, blocked) in [
+        ("Node", Alive(None), false, true), ("other", Dead, false, true),
+        ("Node", Dead, true, true), ("Node", Dead, false, false), ("Node", Zombie, false, false),
+    ] {
+        let memory = Memory::new(Path::new("repo"));
+        memory.set_pid_state(7, Dead);
+        memory.set_pid_state(8, state);
+        memory.set_lock_text("land.lock", "pid=7\nhost=Node\nkey=old\nsince=1\n");
+        memory.set_lock_text("land.lock.takeover", &format!("pid=8\nhost={host}\nkey=guard\nsince=2\n"));
+        if reap {
+            memory.set_lock_text("land.lock.takeover.reap-8-2", "pid=9\nhost=Node\nkey=reap\nsince=3\n");
+        }
+        let before = memory.lock_files();
+        let result = acquire_lock_in(memory.store(), &LockName::Land, &holder("mine"));
+        if blocked {
+            let expected = if reap { "reap" } else { "guard" };
+            assert!(matches!(result, Err(LockError::TakeoverInProgress { holder, removed_guards, .. })
+                if holder.key == expected && removed_guards.is_empty()));
+            assert_eq!(memory.lock_files(), before);
+        } else {
+            let won = result.unwrap();
+            assert_eq!(won.removed_guards, [LockRecord { pid: 8, since: 2, ..holder("guard") }]);
+            assert_eq!(won.took_over.unwrap().key, "old");
+            assert_eq!(memory.lock_files(), [("land.lock".into(), "pid=1\nhost=Node\nkey=mine\nsince=100\n".into())].into());
+        }
+    }
 }

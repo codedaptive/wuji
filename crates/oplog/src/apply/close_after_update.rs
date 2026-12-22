@@ -1,11 +1,7 @@
-//! The record that closes an intent once its ref transaction has answered.
-
-use gitio::{Oid, UpdateRefsOutcome};
+use wuji_types::{Oid, UpdateRefsOutcome};
 
 use crate::store::{close_record, OpPhase, OpRecord, OpResult};
 
-/// Updated: done, Moved. Stale: failed, naming the refused ref and `actual`, the value it held (None:
-/// absent). `actual` is read only for Stale.
 pub(crate) fn close_after_update(
     intent: &OpRecord,
     outcome: &UpdateRefsOutcome,

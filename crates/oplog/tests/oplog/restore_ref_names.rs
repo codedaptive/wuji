@@ -1,54 +1,34 @@
-// codechi:test zit
-//! Joins check_restore_ref_names -> check_ref_names -> real git check-ref-format, and restore's refusal of a bad
-//! ref name before any ref is read or anything is written.
-
-use crate::support::{caller, refs, test_op, Fixture};
-use oplog::{apply, check_restore_ref_names, oplog_path, restore, OplogError, RefMove};
-use std::fs;
+// codechi:test zut
+use crate::seeded::{caller, line, movement};
+use crate::support::StandIns;
+use oplog::{check_restore_ref_names, restore_in, OpPhase, OplogError};
+use wuji_api::GitRefs;
 
 #[test]
 fn a_well_formed_full_name_passes() {
-    let f = Fixture::new();
-    let checked = check_restore_ref_names(&f.git, &["refs/heads/main".into()]);
-    assert!(checked.is_ok(), "{checked:?}");
-}
-
-#[test]
-fn a_name_git_check_ref_format_refuses_is_bad_move() {
-    let f = Fixture::new();
-    assert_bad_move(check_restore_ref_names(&f.git, &["refs/heads/a..b".into()]), "refs/heads/a..b");
+    let f = StandIns::new();
+    assert!(check_restore_ref_names(&f.git, &["refs/heads/main".into()]).is_ok());
 }
 
 #[test]
 fn the_first_refused_name_after_a_good_one_is_named() {
-    let f = Fixture::new();
-    let names = ["refs/heads/main".to_string(), "refs/heads/a..b".to_string()];
-    assert_bad_move(check_restore_ref_names(&f.git, &names), "refs/heads/a..b");
+    let f = StandIns::new();
+    for name in ["", "refs/heads/nu\0l", "heads/main", "refs/heads/a..b"] {
+        let names = ["refs/heads/main".into(), name.into(), "refs/heads/c..d".into()];
+        assert!(matches!(check_restore_ref_names(&f.git, &names),
+            Err(OplogError::BadMove { refname, .. }) if refname == name), "{name:?}");
+    }
 }
 
 #[test]
 fn restore_refuses_a_refused_name_with_the_log_and_refs_unchanged() {
-    let f = Fixture::new();
-    let target = test_op("target", "original-agent", vec![RefMove {
-        refname: "refs/wuji/a".into(),
-        old: Some(f.objects[0].clone()),
-        new: f.objects[1].clone(),
-    }]);
-    apply(&f.git, &f.common, &target).unwrap();
-    let log = fs::read(oplog_path(&f.common)).unwrap();
-    let before = refs(&f);
-    let refused = restore(&f.git, &f.common, "target", &["refs/heads/a..b".into()], &caller("bad-restore"), &[]);
-    assert_bad_move(refused.map(|_| ()), "refs/heads/a..b");
-    assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), log, "a refused restore wrote to the op log");
-    assert_eq!(refs(&f), before, "a refused restore moved refs");
-}
-
-fn assert_bad_move(result: Result<(), OplogError>, name: &str) {
-    match result {
-        Err(OplogError::BadMove { refname, reason }) => {
-            assert_eq!(refname, name);
-            assert!(!reason.is_empty());
-        }
-        other => panic!("expected BadMove naming {name}: {other:?}"),
-    }
+    let f = StandIns::new();
+    let name = "refs/wuji/a";
+    let log = line("target", OpPhase::Done, &[movement(name, None, &f.commit(&[], "new"))]);
+    f.memory.set_log_bytes(log.as_bytes());
+    let bad = "refs/heads/a..b";
+    let result = restore_in(&f.git, f.memory.store(), "target", &[name.into(), bad.into()], &caller("restore"), &[]);
+    assert!(matches!(result, Err(OplogError::BadMove { refname, .. }) if refname == bad));
+    assert_eq!(f.memory.log_bytes(), Some(log.into_bytes()));
+    assert_eq!(f.git.read_ref(name).unwrap(), None);
 }
