@@ -85,6 +85,25 @@ fn paused() -> (Fixture, Oid) {
     (f, request)
 }
 
+fn paused_below_tip() -> (Fixture, Oid, Oid) {
+    let f = Fixture::new();
+    let base = f.commit(&[(P, b"base\n"), ("keep", b"keep\n")], None, "base\n");
+    let c1 = f.commit(&[(P, b"request\n"), ("keep", b"keep\n")], Some(&base), "request change\n");
+    let c2 = f.commit(&[(P, b"request\n"), ("keep", b"later\n")], Some(&c1), "later change\n");
+    let zone = f.commit(&[(P, b"zone\n"), ("keep", b"keep\n")], Some(&base), "zone change\n");
+    f.refs(&zone, &c2);
+    (f, c1, c2)
+}
+
+#[test]
+fn paused_join_answers_the_paused_commit_and_the_later_request_tip() {
+    let (f, c1, c2) = paused_below_tip();
+    assert!(matches!(f.join(), JoinAnswer::Conflicted { commit, .. } if commit == c1));
+    assert_eq!(join::paused_join(&f.repo.path.join(".git")).unwrap(), Some(PausedJoin {
+        commit: c1, request_tip: c2, files: vec![PathBuf::from(P)],
+    }));
+}
+
 #[test]
 fn a_join_paused_on_a_conflict_is_answered_by_paused_join() {
     let (f, request) = paused();

@@ -15,6 +15,7 @@ mod restore;
 #[cfg(unix)]
 mod restore_crash;
 mod restore_support;
+mod restore_below_tip;
 mod precheck;
 // Windows lacks SIGKILL from sh's kill, read through ExitStatusExt: a killed resolve
 #[cfg(unix)]
