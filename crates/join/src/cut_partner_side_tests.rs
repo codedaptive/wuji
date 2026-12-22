@@ -1,5 +1,7 @@
-use super::*;
+use crate::cut_partner_side::cut_in;
 use crate::replay_git_fake::ReplayGitFake;
+use crate::{PartnerName, PartnerSide};
+use gitio::Oid;
 
 #[test]
 fn named_side_never_follows_the_zone_past_the_request() {
@@ -19,6 +21,37 @@ fn named_side_never_follows_the_zone_past_the_request() {
             tip: req,
             as_zone: None
         })
+    );
+}
+
+#[test]
+fn abbreviated_pins_accept_either_hex_case() {
+    let mut git = ReplayGitFake::default();
+    let commit = Oid::parse("abcdef0123456789abcdef0123456789abcdef01").unwrap();
+    let tip = Oid::parse("1111111111111111111111111111111111111111").unwrap();
+    git.rev_parse = Some(Ok(Some(commit.clone())));
+    git.refs.insert("refs/heads/zone/a".into(), tip.clone());
+    git.ancestors.push((commit, tip));
+    let name = PartnerName {
+        zone: "a".into(),
+        request: None,
+    };
+    let results: Vec<_> = ["ABCDEF0", "AbCdEf0"]
+        .into_iter()
+        .map(|pin| (pin, cut_in(&git, &name, Some(pin)).unwrap()))
+        .collect();
+    assert_eq!(
+        results,
+        vec![
+            ("ABCDEF0", Some(PartnerSide {
+                tip: Oid::parse("abcdef0123456789abcdef0123456789abcdef01").unwrap(),
+                as_zone: None,
+            })),
+            ("AbCdEf0", Some(PartnerSide {
+                tip: Oid::parse("abcdef0123456789abcdef0123456789abcdef01").unwrap(),
+                as_zone: None,
+            })),
+        ]
     );
 }
 

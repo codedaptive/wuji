@@ -46,7 +46,7 @@ pub fn make_partner_merge_settling(
     Ok(Settled { answer: PartnerMerge::Merged(RequestBase { base: running, partners: kept }), settled })
 }
 
-fn merge_partner_in(
+pub(crate) fn merge_partner_in(
     git: &impl crate::replay_git::ReplayGit,
     zone_tip: &Oid,
     running: &Oid,
@@ -61,7 +61,3 @@ fn merge_message(zone_tip: &Oid, kept: &[Partner]) -> String {
     let lines: String = kept.iter().map(|partner| format!("partner {} {}\n", partner.zone, partner.tip)).collect();
     format!("wuji partner merge onto {zone_tip}\n\n{lines}")
 }
-
-#[cfg(test)]
-#[path = "make_partner_merge_settling_tests.rs"]
-mod tests;

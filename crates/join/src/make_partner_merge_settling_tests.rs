@@ -1,4 +1,6 @@
-use super::*;
+use crate::make_partner_merge_settling::merge_partner_in;
+use crate::Receipts;
+use gitio::{MergeTreeOutcome, Oid};
 
 #[test]
 fn later_conflict_takes_receipts_from_the_zone_and_leaves_other_conflicts() {

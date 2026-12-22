@@ -16,6 +16,8 @@ mod check_onto_tests;
 mod classify_conflicted_tests;
 #[path = "count_empty_tests.rs"]
 mod count_empty_tests;
+#[path = "cut_partner_side_tests.rs"]
+mod cut_partner_side_tests;
 #[path = "decide_base_join_tests.rs"]
 mod decide_base_join_tests;
 #[path = "decide_join_tests.rs"]
@@ -66,6 +68,8 @@ mod join_run_error_display_tests;
 mod join_state_path_tests;
 #[path = "join_state_value_tests.rs"]
 mod join_state_value_tests;
+#[path = "make_partner_merge_settling_tests.rs"]
+mod make_partner_merge_settling_tests;
 #[path = "map_steps_tests.rs"]
 mod map_steps_tests;
 #[path = "marked_lines_tests.rs"]

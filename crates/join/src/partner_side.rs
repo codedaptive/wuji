@@ -16,9 +16,9 @@ use oplog::{read_wuji_trailers, WujiTrailerError, WujiTrailers};
 /// side must not hold, nor a commit whose trailers cannot be read and so might be that work; None at the cut. A
 /// missing zone ref is ZoneMissing naming it; a git failure is Git.
 pub fn partner_side(git: &Git, partner: &PartnerName, joining: Option<&Joining>) -> Result<PartnerSide, JoinRunError> {
-    if joining.is_none() {
-        return crate::cut_partner_side::unpinned(git, partner);
-    }
+    let Some(joining) = joining else {
+        return crate::unpinned::unpinned(git, partner);
+    };
     let zone_ref = format!("refs/heads/zone/{}", partner.zone);
     let zone_tip = git.read_ref(&zone_ref).map_err(JoinRunError::Git)?.ok_or(JoinRunError::ZoneMissing(zone_ref))?;
     let Some(request) = &partner.request else {
@@ -30,8 +30,8 @@ pub fn partner_side(git: &Git, partner: &PartnerName, joining: Option<&Joining>)
         Some(tip) => git.is_ancestor(tip, &zone_tip).map_err(JoinRunError::Git)?,
         None => false,
     };
-    let (side_trailers, unreadable) = match (joining, &branch) {
-        (Some(joining), Some(tip)) if !holds => trailers_not_in(git, &joining.zone_tip, tip)?,
+    let (side_trailers, unreadable) = match &branch {
+        Some(tip) if !holds => trailers_not_in(git, &joining.zone_tip, tip)?,
         _ => (Vec::new(), false),
     };
     let why = decide_partner_side(
@@ -39,7 +39,7 @@ pub fn partner_side(git: &Git, partner: &PartnerName, joining: Option<&Joining>)
         holds,
         &side_trailers,
         unreadable,
-        joining.map(|joining| (joining.zone.as_str(), joining.request.as_str())),
+        (joining.zone.as_str(), joining.request.as_str()),
     );
     match (why, branch) {
         (None, Some(tip)) => Ok(PartnerSide { tip, as_zone: None }),

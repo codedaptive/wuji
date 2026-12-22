@@ -169,6 +169,7 @@ mod settled;
 mod state_base_after;
 mod step;
 mod tree_refusal;
+mod unpinned;
 mod write_conflicted_files;
 mod write_join_state;
 mod write_partners;
