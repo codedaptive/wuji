@@ -1,6 +1,3 @@
-//! `ccwuji folder`: its words, the paths a folder is cut on, the decisions its sub-verbs make from
-//! data, its refusals and its reports, and the runners of its sub-verbs (zone, request, remove and remove --drop,
-//! refresh, release, widen, narrow, attempts, keep, drop).
 //! Past 150 lines: this is the module's bridge, one `mod` or `pub use` line per file, and every file needs its line.
 
 mod add_partners_part;
@@ -14,6 +11,7 @@ mod build_output_lines;
 mod cone_not_a_folder;
 mod cone_verb_error;
 mod cut_on_partners;
+mod dropped_object;
 mod dropped_report;
 mod first_unknown_zone;
 mod folder_command;
@@ -29,6 +27,7 @@ mod folder_positional;
 mod folder_refusal;
 mod folder_removed_report;
 mod folder_setup_for;
+mod force_removed_report;
 mod gone_unsaved_report;
 mod keep_move_refused_report;
 mod kept_report;
@@ -71,9 +70,11 @@ mod run_folder_refresh;
 mod run_folder_release;
 mod run_folder_remove;
 mod run_folder_remove_drop;
+mod run_folder_remove_force;
 mod run_folder_request;
 mod run_folder_widen;
 mod run_folder_zone;
+mod force_saved_state_failure;
 mod saved_state_failure;
 mod set_aside_answer;
 mod set_aside_locked;
@@ -86,6 +87,7 @@ mod zone_folder_of;
 mod zone_folder_paths;
 mod zone_merge_paths;
 mod zone_not_a_folder_next;
+mod zone_unsaved_failure;
 
 #[cfg(test)]
 mod add_partners_part_tests;
@@ -103,6 +105,8 @@ mod build_output_lines_tests;
 mod cone_not_a_folder_tests;
 #[cfg(test)]
 mod cone_verb_error_tests;
+#[cfg(test)]
+mod dropped_object_tests;
 #[cfg(test)]
 mod dropped_report_tests;
 #[cfg(test)]
@@ -131,6 +135,8 @@ mod folder_refusal_tests;
 mod folder_removed_report_tests;
 #[cfg(test)]
 mod folder_setup_for_tests;
+#[cfg(test)]
+mod force_removed_report_tests;
 #[cfg(test)]
 mod gone_unsaved_report_tests;
 #[cfg(test)]
@@ -182,6 +188,8 @@ mod request_folder_refusal_tests;
 #[cfg(test)]
 mod request_unsaved_tests;
 #[cfg(test)]
+mod force_saved_state_failure_tests;
+#[cfg(test)]
 mod saved_state_failure_tests;
 #[cfg(test)]
 mod set_aside_answer_tests;
@@ -198,9 +206,11 @@ mod with_set_aside_left_tests;
 #[cfg(test)]
 mod zone_folder_paths_tests;
 #[cfg(test)]
+mod zone_merge_paths_tests;
+#[cfg(test)]
 mod zone_not_a_folder_next_tests;
 #[cfg(test)]
-mod zone_merge_paths_tests;
+mod zone_unsaved_failure_tests;
 
 pub(crate) use add_partners_part::add_partners_part;
 pub(crate) use attempt_snapshot_failure::attempt_snapshot_failure;
@@ -213,6 +223,7 @@ pub(crate) use build_output_lines::build_output_lines;
 pub(crate) use cone_not_a_folder::cone_not_a_folder;
 pub(crate) use cone_verb_error::cone_verb_error;
 pub(crate) use cut_on_partners::cut_on_partners;
+pub(crate) use dropped_object::dropped_object;
 pub(crate) use dropped_report::dropped_report;
 pub(crate) use first_unknown_zone::first_unknown_zone;
 pub(crate) use folder_command::FolderCommand;
@@ -228,6 +239,7 @@ pub(crate) use folder_positional::folder_positional;
 pub(crate) use folder_refusal::folder_refusal;
 pub(crate) use folder_removed_report::folder_removed_report;
 pub(crate) use folder_setup_for::folder_setup_for;
+pub(crate) use force_removed_report::force_removed_report;
 pub(crate) use gone_unsaved_report::gone_unsaved_report;
 pub(crate) use keep_move_refused_report::keep_move_refused_report;
 pub(crate) use kept_report::kept_report;
@@ -270,9 +282,11 @@ pub(crate) use run_folder_refresh::run_folder_refresh;
 pub(crate) use run_folder_release::run_folder_release;
 pub(crate) use run_folder_remove::run_folder_remove;
 pub(crate) use run_folder_remove_drop::run_folder_remove_drop;
+pub(crate) use run_folder_remove_force::run_folder_remove_force;
 pub(crate) use run_folder_request::run_folder_request;
 pub(crate) use run_folder_widen::run_folder_widen;
 pub(crate) use run_folder_zone::run_folder_zone;
+pub(crate) use force_saved_state_failure::force_saved_state_failure;
 pub(crate) use saved_state_failure::saved_state_failure;
 pub(crate) use set_aside_answer::set_aside_answer;
 pub(crate) use set_aside_locked::set_aside_locked;
@@ -285,3 +299,4 @@ pub(crate) use zone_folder_of::zone_folder_of;
 pub(crate) use zone_folder_paths::zone_folder_paths;
 pub(crate) use zone_merge_paths::zone_merge_paths;
 pub(crate) use zone_not_a_folder_next::ZONE_NOT_A_FOLDER_NEXT;
+pub(crate) use zone_unsaved_failure::zone_unsaved_failure;

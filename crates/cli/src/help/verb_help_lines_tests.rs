@@ -1,10 +1,4 @@
 // codechi:test zit
-//! verb_help_lines: a verb's usage, then its row's line, then its notes (squash's and publish's are checked by token
-//! in verb_notes_tests; folder's, would-merge's and commit-files's are pinned here in full), then its tokens saved
-//! baseline if it has one. would-merge has both a note and a baseline, so its help pins their order: the note, then
-//! the baseline.
-//! Unit test: the help groups, find_help_entry, usage_forms, verb_notes and the verb table are pure and used directly.
-
 use super::{find_help_entry, verb_help_lines, verb_notes};
 
 fn help_of(name: &str) -> Vec<String> {
@@ -51,7 +45,7 @@ fn folder_is_its_forms_its_line_then_its_note() {
             "ccwuji folder zone <zone> <path> [--start <commit>] --actor <name> [--key <operation key>] [--json]",
             "ccwuji folder request <zone> <request> <path> --paths <path>... [--with <zone>|<zone>/<request>]... \
              --actor <name> [--key <operation key>] [--json]",
-            "ccwuji folder remove <path> [--drop] --actor <name> [--key <operation key>] [--json]",
+            "ccwuji folder remove <path> [--drop | --force] --actor <name> [--key <operation key>] [--json]",
             "ccwuji folder attempts <n> <dir> --actor <name> [--key <operation key>] [--json]",
             "ccwuji folder keep <k> --actor <name> [--key <operation key>] [--json]",
             "ccwuji folder drop --actor <name> [--key <operation key>] [--json]",

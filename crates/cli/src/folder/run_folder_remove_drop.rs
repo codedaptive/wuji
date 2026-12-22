@@ -118,8 +118,8 @@ fn drop_under_lock(
         }
         Dropped::Nothing => {
             let removed = match presence {
-                Presence::Gone { evidence } => Removed::Gone { evidence: evidence.clone() },
-                _ => Removed::Present,
+                Presence::Gone { evidence } => Removed::Gone { evidence: evidence.clone(), kept: None },
+                _ => Removed::Present { kept: None },
             };
             folder_removed_report(folder, record, &removed)
         }

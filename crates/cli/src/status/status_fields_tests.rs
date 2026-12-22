@@ -116,7 +116,11 @@ fn a_full_state_fills_every_member() {
         zone_moved: true,
         joined: false,
         no_work_yet: false,
-        paused: Some(PausedJoin { commit: oid("3333333333333333333333333333333333333333"), files: paths(&["c"]) }),
+        paused: Some(PausedJoin {
+            commit: oid("3333333333333333333333333333333333333333"),
+            request_tip: oid("4444444444444444444444444444444444444444"),
+            files: paths(&["c"]),
+        }),
         stalled: Some(PendingMove {
             request_ref: "refs/heads/req/core/fix-1".to_string(),
             old: oid("1111111111111111111111111111111111111111"),
