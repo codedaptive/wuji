@@ -5,6 +5,21 @@ mod git_objects;
 mod git_refs;
 mod git_remote;
 mod git_repo;
+mod clock;
+mod entropy;
+mod lock_files;
+mod op_log_file;
+mod oplog_store;
+mod pid_probe;
+mod this_process;
+
+pub use clock::Clock;
+pub use entropy::Entropy;
+pub use lock_files::LockFiles;
+pub use op_log_file::OpLogFile;
+pub use oplog_store::OplogStore;
+pub use pid_probe::PidProbe;
+pub use this_process::ThisProcess;
 
 pub use git_all::GitAll;
 pub use git_folder::GitFolder;

@@ -10,6 +10,45 @@ macro_rules! contract_cases {
             )+
         }
     };
+    (op_log_file, $factory:ident, $write_log:ident) => {
+        mod op_log_file {
+            #[test]
+            fn no_log_reads_none_and_visits_none() {
+                $crate::contract::op_log_file::no_log_reads_none_and_visits_none(super::$factory);
+            }
+            #[test]
+            fn appends_read_back_in_order() {
+                $crate::contract::op_log_file::appends_read_back_in_order(super::$factory);
+            }
+            #[test]
+            fn read_back_is_newest_first_and_stops_on_false() {
+                $crate::contract::op_log_file::read_back_is_newest_first_and_stops_on_false(super::$factory);
+            }
+            #[test]
+            fn append_after_a_torn_tail_starts_its_own_line() {
+                $crate::contract::op_log_file::append_after_a_torn_tail_starts_its_own_line(super::$factory, super::$write_log);
+            }
+        }
+    };
+    (lock_files, $factory:ident) => {
+        $crate::contract_cases!(@tests lock_files, $factory,
+            publish_makes_the_name_readable, second_publish_is_false_and_keeps_the_text,
+            remove_is_true_then_false, read_of_an_absent_name_is_none,
+            list_is_sorted_published_names_not_removed,
+        );
+    };
+    (pid_probe, $factory:ident) => {
+        $crate::contract_cases!(@tests pid_probe, $factory, own_pid_is_alive_and_agrees_with_pid_state);
+    };
+    (this_process, $factory:ident) => {
+        $crate::contract_cases!(@tests this_process, $factory, pid_is_the_same_on_every_call, host_name_is_one_clean_word);
+    };
+    (clock, $factory:ident) => {
+        $crate::contract_cases!(@tests clock, $factory, unix_nanos_never_goes_back, monotonic_advances_by_at_least_the_sleep);
+    };
+    (entropy, $factory:ident) => {
+        $crate::contract_cases!(@tests entropy, $factory, two_fills_differ);
+    };
     (repo, $factory:ident) => {
         $crate::contract_cases!(@tests repo, $factory,
             toplevel_is_the_repository_folder,

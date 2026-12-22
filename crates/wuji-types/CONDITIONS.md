@@ -319,3 +319,77 @@
 ## LineHunk
 
 - Compare hunks by their old and new start positions and line counts — src/line_diff_tests.rs::line_diff
+
+## Display for OplogError
+
+- Name a malformed log line and say repair that line — src/oplog_error_display_tests.rs::malformed_line_names_the_line_and_says_repair
+- Name the reason of malformed data with no line and say check what wrote it — src/oplog_error_display_tests.rs::malformed_without_line_names_the_reason_and_says_check
+- Name the path and the cause of a file system failure — src/oplog_error_display_tests.rs::io_names_the_path_and_the_cause
+- Show the Git error and say fix it — src/oplog_error_display_tests.rs::git_shows_git_error_and_says_fix
+- Name the op, its key and each ref's planned and actual values when mixed — src/oplog_error_display_tests.rs::mixed_names_op_key_and_each_ref_with_its_values
+- Name a bad move's ref quoted, and the reason — src/oplog_error_display_tests.rs::bad_move_names_the_quoted_ref_and_the_reason
+- Show an empty bad-move ref name as empty quotes — src/oplog_error_display_tests.rs::bad_move_shows_an_empty_ref_name_as_empty_quotes
+- Name a protected delete's ref, its value and its protector — src/oplog_error_display_tests.rs::protected_delete_names_the_ref_its_value_and_the_protector
+- Name both values of a protected move and say fast-forward only — src/oplog_error_display_tests.rs::protected_move_names_both_values_and_says_fast_forward_only
+- Join the refs that have nothing to undo — src/oplog_error_display_tests.rs::nothing_to_undo_joins_the_refs
+- Name the logged op and actor that moved a ref since — src/oplog_error_display_tests.rs::moved_since_by_a_logged_op_names_that_op_and_its_actor
+- Say no logged op explains a move made outside Wuji — src/oplog_error_display_tests.rs::moved_since_outside_wuji_says_no_logged_op_explains_it
+- Name an unknown op and say find it with ccwuji log — src/oplog_error_display_tests.rs::unknown_op_names_the_op_and_says_find_it_with_ccwuji_log
+- Name the ref and the op whose value is unknown — src/oplog_error_display_tests.rs::value_unknown_names_the_ref_and_the_op
+- Name an op with no open intent and say find it in the log file — src/oplog_error_display_tests.rs::not_open_names_the_op_and_says_find_it_in_the_log_file
+- Name the lock's holder and since, and say wait — src/oplog_error_display_tests.rs::lock_names_the_holder_and_since_and_says_wait
+- Show a step's refusal as given — src/oplog_error_display_tests.rs::step_refused_displays_why_as_given
+- Name an evidence record's ref — src/oplog_error_display_tests.rs::evidence_record_names_the_ref
+
+## Error::source for OplogError
+
+- Give the inner io error for Io — src/oplog_error_source_tests.rs::io_source_is_the_inner_io_error
+- Give the Git error for Git — src/oplog_error_source_tests.rs::git_source_is_the_git_error
+- Give the lock error for Lock — src/oplog_error_source_tests.rs::lock_source_is_the_lock_error
+- Give none for Malformed and Mixed — src/oplog_error_source_tests.rs::malformed_and_mixed_have_no_source
+- Give none for BadMove — src/oplog_error_source_tests.rs::bad_move_has_no_source
+- Give none for the protect, undo, restore and step refusals — src/oplog_error_source_tests.rs::protect_undo_restore_and_step_refusals_have_no_source
+
+## LockError::removed_guards
+
+- Give a Held refusal's guards in order — src/lock_error_removed_guards_tests.rs::held_gives_both_guards_in_order
+- Give an Io refusal's one guard — src/lock_error_removed_guards_tests.rs::io_gives_its_one_guard
+- Give none for a variant that carries no list — src/lock_error_removed_guards_tests.rs::bad_name_gives_none
+
+## LockError::with_removed_guards
+
+- Give Contended the list — src/lock_error_with_removed_guards_tests.rs::contended_gains_the_list
+- Keep TakeoverInProgress's path and holder and give it the list — src/lock_error_with_removed_guards_tests.rs::takeover_in_progress_keeps_path_and_holder_and_gains_the_list
+- Keep Held's path and holder and give it the list — src/lock_error_with_removed_guards_tests.rs::held_keeps_path_and_holder_and_gains_the_list
+- Keep Malformed's path and reason and give it the list — src/lock_error_with_removed_guards_tests.rs::malformed_keeps_path_and_reason_and_gains_the_list
+- Keep Io's path and source and give it the list — src/lock_error_with_removed_guards_tests.rs::io_keeps_path_and_source_and_gains_the_list
+- Return a variant that carries no list unchanged — src/lock_error_with_removed_guards_tests.rs::bad_name_is_unchanged
+
+## Display for LockError
+
+- Name each removed guard after the refusal, and nothing when none was removed — src/lock_error_display_tests.rs::lock_error_display_names_removed_guards
+- Name a held lock's path and holder and say wait — src/lock_error_display_tests.rs::held_names_holder_path_and_says_wait
+- Name a takeover guard, its holder and how to remove it — src/lock_error_display_tests.rs::takeover_in_progress_names_guard_holder_and_removal
+- Name the holder of a lock that is not ours — src/lock_error_display_tests.rs::not_ours_with_holder_names_holder
+- Say there is no lock file when a lock that is not ours has none — src/lock_error_display_tests.rs::not_ours_without_file_says_no_lock_file
+- Name a contended lock's path and say try again — src/lock_error_display_tests.rs::contended_names_path_and_says_try_again
+- Name a bad zone name and both naming rules — src/lock_error_display_tests.rs::bad_name_names_the_name_and_both_rules
+- Name the reason a record was refused — src/lock_error_display_tests.rs::bad_record_names_the_reason
+- Name a malformed lock file's path and reason — src/lock_error_display_tests.rs::malformed_names_path_and_reason
+- Name the reason of a malformed record with no file — src/lock_error_display_tests.rs::malformed_without_path_names_reason
+- Name why the host name is unknown — src/lock_error_display_tests.rs::host_unknown_names_the_reason
+- Name the path and the cause of a file system failure — src/lock_error_display_tests.rs::io_names_path_and_cause
+
+## Error::source for LockError
+
+- Give the inner io error for Io — src/lock_error_source_tests.rs::io_source_is_the_inner_io_error
+- Give none for every other variant — src/lock_error_source_tests.rs::non_io_variants_have_no_source
+
+## Display for RenameError
+
+- Read each variant as written — src/rename_error_display_tests.rs::each_variant_reads_as_written
+
+## Error::source for RenameError
+
+- Give the inner error for Io, Lock and Oplog — src/rename_error_source_tests.rs::io_lock_and_oplog_expose_their_inner_error
+- Give none for the folder refusals — src/rename_error_source_tests.rs::the_folder_refusals_have_no_source

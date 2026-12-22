@@ -4,6 +4,15 @@ pub mod objects;
 pub mod refs;
 pub mod remote;
 pub mod repo;
+pub mod op_log_file;
+pub mod lock_files;
+pub mod pid_probe;
+pub mod this_process;
+pub mod clock;
+pub mod entropy;
+
+mod store_owner;
+pub use store_owner::StoreOwner;
 
 mod branch_pair;
 pub(crate) use branch_pair::branch_pair;
