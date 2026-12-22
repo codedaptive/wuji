@@ -8,4 +8,5 @@ pub struct LockRecord {
     pub host: String,
     pub key: String,
     pub since: u64,
+    pub start: Option<u64>,
 }

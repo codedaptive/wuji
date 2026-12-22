@@ -8,6 +8,7 @@ fn decodes_literal() {
     assert_eq!(
         decode_lock_record("pid=4242\nhost=build-mac\nkey=a=b\nsince=1763030400\n").unwrap(),
         LockRecord {
+            start: None,
             pid: 4242,
             host: "build-mac".to_string(),
             key: "a=b".to_string(),
@@ -28,6 +29,7 @@ fn round_trips_many_records() {
             for host in hosts {
                 for key in keys {
                     let r = LockRecord {
+                        start: None,
                         pid,
                         host: host.to_string(),
                         key: key.to_string(),
@@ -71,5 +73,19 @@ fn refuses_malformed_text() {
             matches!(decode_lock_record(text), Err(LockError::Malformed { path: None, .. })),
             "{what}: {text:?} was not refused"
         );
+    }
+}
+
+#[test]
+fn optional_start_is_one_canonical_number() {
+    let old = "pid=1\nhost=h\nkey=k\nsince=2\n";
+    for start in [0, 1234567890123456, u64::MAX] {
+        let text = format!("{old}start={start}\n");
+        let decoded = decode_lock_record(&text).unwrap();
+        assert_eq!(decoded.start, Some(start));
+        assert_eq!(encode_lock_record(&decoded).unwrap(), text);
+    }
+    for invalid in ["", "-1", "01", "18446744073709551616", "1\nstart=2", "2\nother=3"] {
+        assert!(matches!(decode_lock_record(&format!("{old}start={invalid}\n")), Err(LockError::Malformed { .. })));
     }
 }

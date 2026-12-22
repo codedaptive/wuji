@@ -39,3 +39,5 @@ mod remote_verdict;
 mod valued_lines;
 mod values;
 mod values_recover;
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+mod zombie_holder;

@@ -4,16 +4,18 @@ use std::str::FromStr;
 
 use super::{LockError, LockRecord};
 
-/// The record in `text`, which must be exactly the four lines encode_lock_record writes.
 pub fn decode_lock_record(text: &str) -> Result<LockRecord, LockError> {
     let body = text
         .strip_suffix('\n')
         .ok_or_else(|| malformed("does not end in a newline".to_string()))?;
     let lines: Vec<&str> = body.split('\n').collect();
-    let [pid, host, key, since] = lines.as_slice() else {
-        return Err(malformed(format!("has {} lines, not 4", lines.len())));
+    let (pid, host, key, since, start) = match lines.as_slice() {
+        [pid, host, key, since] => (pid, host, key, since, None),
+        [pid, host, key, since, start] => (pid, host, key, since, Some(number(field("start", start)?, "start")?)),
+        _ => return Err(malformed(format!("has {} lines, expected 4 or 5", lines.len()))),
     };
     Ok(LockRecord {
+        start,
         pid: number(field("pid", pid)?, "pid")?,
         host: text_value(field("host", host)?, "host")?,
         key: text_value(field("key", key)?, "key")?,

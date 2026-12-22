@@ -8,12 +8,12 @@ pub(crate) fn decide_lock_wait(
     name: &LockName,
     error: &LockError,
     waited: Duration,
-    folders_wait: Duration,
+    wait: Duration,
 ) -> LockWait {
     let bound = match name {
         LockName::Oplog => OPLOG_WAIT_BOUND,
-        LockName::Folders | LockName::Folder(_) => folders_wait,
-        LockName::Join(_) | LockName::Land | LockName::Rename => return LockWait::Refuse,
+        n if n.is_queued() => wait,
+        _ => return LockWait::Refuse,
     };
     match error {
         LockError::Held { .. } | LockError::TakeoverInProgress { .. } | LockError::Contended { .. }

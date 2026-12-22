@@ -13,14 +13,14 @@ pub mod undo;
 
 pub use apply::{
     append_op_record, append_valued_record, apply, apply_with_values, find_done_record, new_op_id, op_label,
-    open_remote_intent, takeover_op, with_lock, with_lock_waiting, ApplyOutcome, HeldLockError, RemoteIntentOutcome,
-    ValuedOutcome, WUJI_OP_ENV,
+    open_remote_intent, takeover_op, with_lock, with_lock_notifying, with_lock_waiting, ApplyOutcome, HeldLockError,
+    LockRequest, RemoteIntentOutcome, ValuedOutcome, JOIN_WAIT_DEFAULT, WUJI_OP_ENV,
 };
 pub use change_id::{new_change_id, ChangeId, ChangeIdError};
 pub use history::{history, history_matches, HistoryFilter};
 pub use locks::{
     acquire_lock, decode_lock_record, folder_id_is_valid, host_name, lock_path, release_lock, zone_is_valid,
-    AcquiredLock, KillPidProbe, LockError, LockName, LockRecord, PidProbe, MAX_NAME_BYTES,
+    AcquiredLock, KillPidProbe, LockError, LockName, LockRecord, PidProbe, PidState, MAX_NAME_BYTES,
 };
 pub use recover::{
     close_intent, decide_recovery, open_intent, open_intents, open_marked_intents, recover, recovery_close_valued,

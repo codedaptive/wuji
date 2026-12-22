@@ -7,6 +7,7 @@ use super::{decide_lock_wait, LockError, LockName, LockRecord, LockWait};
 
 fn holder() -> LockRecord {
     LockRecord {
+        start: None,
         pid: 42,
         host: "h".to_string(),
         key: "k".to_string(),
@@ -88,7 +89,9 @@ fn busy_lock_is_retried_under_its_names_bound_and_everything_else_refused() {
         ("folder held at 0 s, bound 0", Folder("wo-1".to_string()), held(), ms(0), ms(0), Refuse),
         ("folder io at 0 s, bound 120 s", Folder("wo-1".to_string()), io(), ms(0), ms(120_000), Refuse),
         ("folder bad name at 0 s, bound 120 s", Folder("wo-1".to_string()), bad_name(), ms(0), ms(120_000), Refuse),
-        ("join held at 0 s, bound 120 s", Join("z".to_string()), held(), ms(0), ms(120_000), Refuse),
+        ("join held at 0 s, bound 120 s", Join("z".to_string()), held(), ms(0), ms(120_000), Retry),
+        ("join held at bound", Join("z".into()), held(), ms(600_000), ms(600_000), Refuse),
+        ("join immediate", Join("z".into()), held(), ms(0), ms(0), Refuse),
         ("land held at 0 s, bound 120 s", Land, held(), ms(0), ms(120_000), Refuse),
         ("rename held at 0 s, bound 120 s", Rename, held(), ms(0), ms(120_000), Refuse),
         ("oplog held at 9.999 s, bound 0", Oplog, held(), ms(9_999), ms(0), Retry),
@@ -107,7 +110,7 @@ fn busy_lock_is_retried_under_its_names_bound_and_everything_else_refused() {
         ("oplog bad name at 0 s", Oplog, bad_name(), ms(0), ms(0), Refuse),
         ("oplog malformed at 0 s", Oplog, malformed(), ms(0), ms(0), Refuse),
     ];
-    for (case, name, error, waited, folders_wait, want) in rows {
-        assert_eq!(decide_lock_wait(&name, &error, waited, folders_wait), want, "{case}");
+    for (case, name, error, waited, wait, want) in rows {
+        assert_eq!(decide_lock_wait(&name, &error, waited, wait), want, "{case}");
     }
 }
