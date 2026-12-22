@@ -12,14 +12,20 @@ pub const NO_RECEIPTS: join::Receipts<'static> = join::Receipts(&|_: &Path| fals
 pub struct Harness { pub f: Fixture, pub bare: PathBuf }
 impl Harness {
     pub fn new() -> Self {
-        let f = Fixture::new();
+        Self::open(crate::support::fixture_template("harness", Self::fresh))
+    }
+    pub(crate) fn open(f: Fixture) -> Self {
+        Self { bare: f.root.join("origin.git"), f }
+    }
+    pub(crate) fn fresh() -> Fixture {
+        let f = Fixture::fresh();
         raw(&f.git, &["checkout", "-q", "--detach"]);
         raw(&f.git, &["branch", "integration", f.base.as_str()]);
         let bare = f.root.join("origin.git");
         raw(&f.git, &["init", "-q", "--bare", "--initial-branch=main", bare.to_str().unwrap()]);
         raw(&f.git, &["remote", "add", "origin", bare.to_str().unwrap()]);
         raw(&f.git, &["push", "-q", "origin", "refs/heads/main:refs/heads/main"]);
-        Self { f, bare }
+        f
     }
     pub fn command(&self, cwd: &Path, words: &[&str]) -> Command {
         let mut command = self.f.command(cwd, &["--json", "--actor", "bisect-backup"]);

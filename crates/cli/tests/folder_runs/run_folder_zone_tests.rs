@@ -406,12 +406,10 @@ fn restart_with_the_join_lock_held_by_a_live_pid_is_busy_and_changes_nothing() {
     let before_ops = ops(&fx.common);
     assert!(fx.git.list_refs("refs/wuji/dropped/").unwrap().is_empty());
     let out = fx.folder(true, &["restart", "core", "--start", "main"]);
-    assert_eq!(out.status.code(), Some(4), "{}", text(&out));
-    assert_eq!(member(&out, "outcome"), "busy");
-    assert_eq!(member(&out, "holder_key"), "restart-live-holder");
-    let stdout = String::from_utf8_lossy(&out.stdout);
-    assert!(stdout.contains(&format!("\"holder_pid\":{},", holder.pid)), "{stdout}");
-    assert!(stdout.contains("\"since\":456"), "{stdout}");
+    let report = crate::json::check(out, "folder", 4, "busy");
+    assert_eq!(report.number("holder_pid"), u64::from(holder.pid));
+    assert_eq!(report.number("since"), 456);
+    assert_eq!(report.text("holder_key"), "restart-live-holder");
     assert_eq!(fx.git.read_ref(branch).unwrap(), old);
     assert!(fx.git.list_refs("refs/wuji/dropped/").unwrap().is_empty());
     assert_eq!(fx.record(), record);

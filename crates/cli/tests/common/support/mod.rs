@@ -13,6 +13,8 @@ mod fixture_config;
 pub mod fixture_partners;
 mod fixture_formatter;
 mod fixture_plain;
+mod fixture_template;
+pub use fixture_template::fixture_template;
 mod fixture_zone;
 mod child_env;
 pub use child_env::CHILD_ENV;
@@ -72,6 +74,9 @@ pub struct Fixture {
 }
 impl Fixture {
     pub fn new() -> Self {
+        fixture_template("fixture", Self::fresh)
+    }
+    pub(crate) fn fresh() -> Self {
         let (owned, git, base) = main_repo(); let root = owned.0.clone(); let common = git.common_dir().unwrap();
         let request = root.join("request"); let zone = root.join("zone"); let paths = zone_paths();
         oplog::recover(&git, &common).unwrap();
@@ -142,7 +147,6 @@ impl Fixture {
          raw(&self.local(), &["ls-files", "--stage", "-z"]), self.log(), fs::read(self.request.join("src/file")).unwrap())
     }
 }
-/// The main repository, with an identity in its own config, and its base commit, shared by every constructor.
 fn main_repo() -> (OwnDir, Git, Oid) {
     let owned = OwnDir::new(); let main = owned.0.join("main");
     raw_git(&owned.0, &["init", "-q", "--initial-branch=main", main.to_str().unwrap()], &RawGitOpts::default());
@@ -154,11 +158,13 @@ fn main_repo() -> (OwnDir, Git, Oid) {
     (owned, git, base)
 }
 fn zone_paths() -> Vec<String> { vec!["src".into(), "sub".into()] }
-/// Write the fixture's config (zone "core" over src and sub) into the main repository and return it.
-fn configure_main(git: &Git) -> Config {
-    let config = Config { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
+fn main_config() -> Config {
+    Config { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
         zones: BTreeMap::from([("core".into(), ZoneConfig { paths: zone_paths() })]), root_files: vec!["root.txt".into()],
-        build_dirs: vec!["d/".into()], cap_bytes: snapshot::DEFAULT_SIZE_CAP, floor_bytes: 0, formatter: None };
+        build_dirs: vec!["d/".into()], cap_bytes: snapshot::DEFAULT_SIZE_CAP, floor_bytes: 0, formatter: None }
+}
+fn configure_main(git: &Git) -> Config {
+    let config = main_config();
     write_fixture_config(&git.repo, &config).unwrap();
     config
 }

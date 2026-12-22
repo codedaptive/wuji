@@ -7,13 +7,17 @@ use std::{fs, path::{Path, PathBuf}};
 pub struct World { pub s: Harness, pub b: PathBuf }
 impl World {
     pub fn new() -> Self {
-        let s = Harness::new();
+        let f = crate::support::fixture_template("world", Self::fresh);
+        Self { b: f.root.join("zone-b"), s: Harness::open(f) }
+    }
+    fn fresh() -> crate::support::Fixture {
+        let s = Harness::open(Harness::fresh());
         let mut config = s.f.init_args.clone();
         config.zones.insert("b".into(), crate::support::ZoneConfig { paths: vec!["src".into(), "sub".into()] });
         s.f.configure(&config);
         let b = s.f.root.join("zone-b");
         s.app(&["folder", "zone", "b", b.to_str().unwrap(), "--start", s.f.base.as_str()], 0, "made");
-        Self { s, b }
+        s.f
     }
     pub fn git(&self, folder: &Path) -> Git { self.s.git_at(folder) }
     pub fn tip(&self, zone: &str) -> Oid { self.s.f.git.read_ref(&format!("refs/heads/zone/{zone}")).unwrap().unwrap() }
