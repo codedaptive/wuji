@@ -15,7 +15,7 @@ pub fn during_push<T>(repo: &Path, common: &Path, refuse: bool, work: impl FnOnc
         let (release, released) = mpsc::channel::<()>();
         let worker = scope.spawn(move || {
             assert_eq!(fs::read_to_string(&ready).unwrap(), "ready\n");
-            let holder = LockRecord { pid: std::process::id(), host: host_name().unwrap(), key: "push-close-test".into(), since: 100 };
+            let holder = LockRecord { start: None, pid: std::process::id(), host: host_name().unwrap(), key: "push-close-test".into(), since: 100 };
             let lock = acquire_lock(common, &LockName::Oplog, &holder, &KillPidProbe).unwrap();
             fs::write(&held, "held\n").unwrap();
             released.recv().unwrap();
