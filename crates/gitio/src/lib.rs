@@ -33,6 +33,7 @@ mod git_impl_git_objects;
 mod git_impl_git_refs;
 mod git_impl_git_remote;
 mod git_impl_git_repo;
+mod git_impl_merge_store;
 mod git_index_tree;
 mod git_is_ancestor;
 mod git_is_sparse;
@@ -76,6 +77,7 @@ mod git_tree_with_paths_answered;
 mod git_update_refs;
 mod git_update_refs_labelled;
 mod git_version;
+mod git_with_merge_rules;
 mod git_with_trailers;
 mod git_worktree_add;
 mod git_worktree_fill;
@@ -90,6 +92,10 @@ mod index_tree_from_outcome;
 mod into_git_error;
 mod label_for_vcs;
 mod listing_from_query;
+mod merge_rules;
+mod merge_rules_apply;
+mod merge_rules_diagnostics;
+mod merge_store;
 mod merge_tree_outcome_from_merge;
 mod nested_pins_from_vcs;
 mod no_nul;
@@ -114,6 +120,7 @@ mod system_version;
 mod tree_entry_blob;
 mod tree_entry_kind_from_revision_entry_kind;
 mod tree_with_paths_answer_from_vcs;
+mod union_tables;
 mod update_refs_outcome_from_move;
 mod usable_worktree_path;
 mod vcs_person;
@@ -122,6 +129,7 @@ mod with_backslashes;
 mod worktrees_from_siblings;
 
 pub use git::Git;
+pub use merge_rules::MergeRules;
 pub use realpath_forgiving::realpath_forgiving;
 pub use wuji_types::{
     BaselineQuery, CommitInfo, ConfigScope, ConfigSetting, EntryKind, Exclude, FetchRefOutcome, FolderMoveOutcome, GitError,
@@ -166,6 +174,8 @@ mod label_for_vcs_tests;
 #[cfg(test)]
 mod listing_from_query_tests;
 #[cfg(test)]
+mod merge_rules_apply_tests;
+#[cfg(test)]
 mod merge_tree_outcome_from_merge_tests;
 #[cfg(test)]
 mod nested_pins_from_vcs_tests;
@@ -205,6 +215,8 @@ mod tree_entry_blob_tests;
 mod tree_entry_kind_from_revision_entry_kind_tests;
 #[cfg(test)]
 mod tree_with_paths_answer_from_vcs_tests;
+#[cfg(test)]
+mod union_tables_tests;
 #[cfg(test)]
 mod update_refs_outcome_from_move_tests;
 #[cfg(test)]
