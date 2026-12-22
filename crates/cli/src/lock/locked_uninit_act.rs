@@ -47,7 +47,7 @@ fn hold<T>(
 ) -> Result<T, Report> {
     let Some(name) = names.next() else { return act() };
     with_lock_notifying(
-        LockRequest { git, common, name: &name, key, wait: join_wait, pids: &KillPidProbe },
+        LockRequest { common, name: &name, key, wait: join_wait, pids: &KillPidProbe },
         super::waiting(&name),
         || hold(git, common, names, key, join_wait, verb, act),
     )

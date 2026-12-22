@@ -19,7 +19,7 @@ pub fn locked_act_waiting<T>(
     verb: &str,
     act: impl FnOnce() -> Result<T, Report>,
 ) -> Result<T, Report> {
-    with_lock_notifying(LockRequest { git, common, name, key, wait, pids }, super::waiting(name), || {
+    with_lock_notifying(LockRequest { common, name, key, wait, pids }, super::waiting(name), || {
         note_recovered(&recover(git, common).map_err(|error| oplog_report(verb, &error))?);
         act()
     })
