@@ -1,18 +1,3 @@
-//! landing: land a squash on integration under the repository's evidence rule (land_batch_checked_settling, which
-//! also settles receipt paths: further squashes append as the batch's next members; its twin
-//! land_batch_checked_with_resolution lands a conflicting squash on a commit resolving the conflict), commit named paths of the
-//! integration folder onto it (commit_files_with_commit_hooks, with the pre-commit and commit-msg hooks run), back it
-//! out (back_out, or back_out_batch for the batch answer: the whole batch goes) and publish it under that rule
-//! (publish_with_push_judged_recorded, through publish_judging: one push for the
-//! batch, carrying the batch's evidence refs, with a remote found away from expected judged first), with the landing
-//! state `<common>/wuji/landing.json` that land_batch_with_target and commit_files_with_commit_hooks write before their ops
-//! and back_out and publish_with_gate read, and would_merge_with_settling (a squash and further squashes merged in
-//! order onto integration, as successive landings would, receipt paths settled), read_landing_status (the landing in
-//! flight and whether its publish push intent is open, for status), read_landing_batch (the batch's members in
-//! landing order) and read_landing_resolutions (the batch's members that landed on a resolution, with their
-//! resolution commits).
-//! Past 150 lines: this is the folder's bridge, one line per file it declares or exports.
-
 mod advance_origin;
 mod apply_land_op;
 mod back_out;
@@ -39,6 +24,7 @@ mod decide_refused_push;
 mod decide_remote_stand;
 mod decode_landing_state;
 mod encode_landing_state;
+mod evidence_fetched_op;
 mod evidence_gate;
 mod evidence_pushes;
 mod fetch_evidence;
@@ -160,6 +146,8 @@ mod decode_landing_state_tests;
 #[cfg(test)]
 mod encode_landing_state_tests;
 #[cfg(test)]
+mod evidence_fetched_op_tests;
+#[cfg(test)]
 mod first_evidence_gap_tests;
 #[cfg(test)]
 mod hooked_commit_files_commit_error_from_failure_tests;
@@ -268,6 +256,7 @@ pub(crate) use decide_refused_push::decide_refused_push;
 pub(crate) use decide_remote_stand::decide_remote_stand;
 pub(crate) use decode_landing_state::decode_landing_state;
 pub(crate) use encode_landing_state::encode_landing_state;
+pub(crate) use evidence_fetched_op::evidence_fetched_op;
 pub(crate) use evidence_gate::evidence_gate;
 pub(crate) use evidence_pushes::evidence_pushes;
 pub(crate) use fetch_evidence::fetch_evidence;

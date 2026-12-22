@@ -1,8 +1,4 @@
 // codechi:test zit
-//! parse_guard_config: text that is not an object refused; a config with and without its optional chain read back;
-//! a chain that is not a string and an unknown key refused. It runs oplog's parse_json_string, which is pure code.
-//! tests/land_rit/guard_codec.rs runs the other refusals through read_guard_config.
-
 use super::parse_guard_config::parse_guard_config;
 use crate::LandRefs;
 
@@ -39,9 +35,9 @@ fn a_config_is_read_with_or_without_its_chain() {
             Some("/abs/hooks"),
         ),
     ] {
-        let (actual_refs, actual_chain) = parse_guard_config(text).unwrap();
-        assert_eq!(actual_refs, refs(), "{text}");
-        assert_eq!(actual_chain.as_deref(), chain, "{text}");
+        let file = parse_guard_config(text).unwrap();
+        assert_eq!(file.refs, refs(), "{text}");
+        assert_eq!(file.chain.as_deref(), chain, "{text}");
     }
 }
 
@@ -60,5 +56,29 @@ fn a_chain_that_is_not_a_string_or_an_unknown_key_is_refused() {
     ] {
         let refusal = refused(text);
         assert!(refusal.starts_with(why), "{text}: {refusal}");
+    }
+}
+
+#[test]
+fn protected_names() {
+    let prefix = r#"{"origin_branch":"main","integration_branch":"integration","remote":"origin""#;
+    for (member, expected) in [
+        ("", vec![]),
+        (r#", "protected": []"#, vec![]),
+        (r#", "protected": [ "candidate", "main" ]"#, vec!["candidate", "main"]),
+    ] {
+        let text = format!("{prefix}{member}}}");
+        assert_eq!(parse_guard_config(&text).unwrap().protected, expected, "{text}");
+    }
+    for member in [
+        r#""protected":"main""#,
+        r#""protected":["main",1]"#,
+        r#""protected":["main","main"]"#,
+        r#""protected":["main",]"#,
+        r#""protected":["main""#,
+        r#""protected":[],"protected":[]"#,
+    ] {
+        let text = format!("{prefix},{member}}}");
+        assert!(!refused(&text).is_empty(), "{text}");
     }
 }

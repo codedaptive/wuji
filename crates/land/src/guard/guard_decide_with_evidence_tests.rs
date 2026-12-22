@@ -1,8 +1,4 @@
 // codechi:test rit
-//! guard_decide_with_evidence: every case as data. Guarded refs are refs/heads/main (origin) and
-//! refs/heads/integration on remote origin; the evidence ref is EV. Expected verdicts and the tokens each refusal's
-//! why must name come from guard_decide_with_evidence's contract.
-
 use gitio::Oid;
 use oplog::RefMove;
 
@@ -142,7 +138,7 @@ fn guard_decide_with_evidence_cases() {
     let mut failures = Vec::new();
     for r in rows() {
         let got =
-            guard_decide_with_evidence(&r.hook, &r.input, &refs, r.moves.as_deref(), r.rule.as_ref(), &r.evidence);
+            guard_decide_with_evidence(&r.hook, &r.input, &refs, &[], r.moves.as_deref(), r.rule.as_ref(), &r.evidence);
         let ok = match (&r.want, &got) {
             (Want::Allow, GuardVerdict::Allow) => true,
             (Want::Refuse(tokens), GuardVerdict::Refuse { why, .. }) => tokens.iter().all(|t| why.contains(t.as_str())),
@@ -153,4 +149,13 @@ fn guard_decide_with_evidence_cases() {
         }
     }
     assert!(failures.is_empty(), "{failures:#?}");
+}
+
+#[test]
+fn protected_forward_needs_no_publish_evidence() {
+    let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
+    let moves = [mv("refs/heads/candidate", Some(A), B)];
+    let input = format!("{A} {B} refs/heads/candidate");
+    let got = guard_decide_with_evidence(&tx("prepared"), &input, &refs, &["candidate".into()], Some(&moves), None, &[]);
+    assert_eq!(got, GuardVerdict::Allow);
 }

@@ -34,6 +34,45 @@ fn a_caller_message_comes_before_the_request_lines_and_reads_back() {
 }
 
 #[test]
+fn a_caller_trailer_block_joins_the_squash_trailers() {
+    let fx = Fixture::new();
+    let z = fx.commit_on(&fx.base, &[("z", "zone\n")], "add z", Some("r1"));
+    fx.set_branch("zone/land", &z);
+    let made_squash = made(fx.squash(ZONE, Some("Fix the guard\n\nWhy it was wrong.\n\nFeature: x\n")).unwrap());
+
+    let message = fx.message(&made_squash.commit.to_string());
+    let expected = format!(
+        "Fix the guard\n\nWhy it was wrong.\n\n- r1: add z\n\nFeature: x\n\
+         {WUJI_CHANGE_ID_KEY}: {}\n{WUJI_ZONE_KEY}: land\nWuji-Squash-Of: {z}\n",
+        made_squash.change_id.as_str()
+    );
+    assert_eq!(message, expected);
+
+    let parsed = testkit::raw_git(
+        &fx.repo.path,
+        &["interpret-trailers", "--parse"],
+        &testkit::RawGitOpts {
+            stdin: Some(message.into_bytes()),
+            env: vec![("GIT_CONFIG_NOSYSTEM".into(), "1".into()), ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into())],
+            ..Default::default()
+        },
+    );
+    let parsed = String::from_utf8(parsed.stdout).unwrap();
+    assert_eq!(
+        parsed.lines().collect::<Vec<_>>(),
+        vec![
+            "Feature: x".to_string(),
+            format!("{WUJI_CHANGE_ID_KEY}: {}", made_squash.change_id.as_str()),
+            format!("{WUJI_ZONE_KEY}: land"),
+            format!("Wuji-Squash-Of: {z}"),
+        ]
+    );
+    let read = read_squash(&fx.land_git(), &made_squash.commit).unwrap();
+    assert_eq!(read.requests, vec!["r1".to_string()]);
+    assert_eq!(read, made_squash);
+}
+
+#[test]
 fn the_same_message_again_answers_same_and_moves_no_ref() {
     let fx = Fixture::new();
     let z = fx.commit_on(&fx.base, &[("z", "zone\n")], "add z", Some("r1"));

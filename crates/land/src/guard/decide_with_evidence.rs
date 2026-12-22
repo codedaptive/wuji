@@ -1,7 +1,3 @@
-//! decide_with_evidence: the one body of guard_decide_with_evidence, guard_decide_with_hotfix and
-//! guard_decide_with_packs, which differ only in the hotfix rule and the pack facts they pass.
-//! guard_decide_with_evidence_tests, guard_decide_with_hotfix_tests and guard_decide_with_packs_tests cover it.
-
 use gitio::Oid;
 use oplog::RefMove;
 
@@ -19,26 +15,22 @@ use crate::LandRefs;
 const NEXT: &str =
     "record the evidence with `ccwuji evidence add <name> <commit>` once it is proven, or ask for a landing";
 
-/// Pure. guard_decide with `packs` first, then the evidence checks as guard_decide_with_evidence documents them,
-/// except that an origin line missing `rule.publish` items passes when `hotfix` is set and its entry holds every
-/// hotfix item, and that in a reference-transaction a line on the origin branch or an evidence ref that `packs`
-/// shows to be git's pack-refs (pack_line) is not judged: it moves nothing. A pre-push's lines never consult `packs`.
-#[allow(clippy::too_many_arguments)] // why: each is one fact the caller read, kept apart so the decision stays pure
+#[allow(clippy::too_many_arguments)]
 pub(super) fn decide_with_evidence(
     hook: &GuardHook,
     input: &str,
     refs: &LandRefs,
+    protected: &[String],
     op_moves: Option<&[RefMove]>,
     rule: Option<&EvidenceRule>,
     hotfix: Option<&HotfixRule>,
     evidence: &[OriginEvidence],
     packs: &[RefFacts],
 ) -> GuardVerdict {
-    if let refused @ GuardVerdict::Refuse { .. } = guard_decide(hook, input, refs, op_moves, packs) {
+    if let refused @ GuardVerdict::Refuse { .. } = guard_decide(hook, input, refs, protected, op_moves, packs) {
         return refused;
     }
     let origin = format!("refs/heads/{}", refs.origin_branch);
-    // A pushed ref's local facts say nothing about the remote, so a pre-push is judged with none.
     let packs = match hook {
         GuardHook::ReferenceTransaction { .. } => packs,
         _ => &[],
@@ -50,7 +42,6 @@ pub(super) fn decide_with_evidence(
     }
 }
 
-/// What one hook run's lines are checked against.
 struct Check<'a> {
     origin: &'a str,
     moves: Option<&'a [RefMove]>,
@@ -61,7 +52,6 @@ struct Check<'a> {
 }
 
 impl Check<'_> {
-    /// The refusal's why for one line, or None when it may pass.
     fn refusal(&self, line: &HookLine) -> Option<String> {
         let refname = line.refname;
         let evidence_ref = refname.starts_with("refs/wuji/evidence/");
@@ -82,7 +72,6 @@ impl Check<'_> {
         }
     }
 
-    /// Whether the line creates its evidence ref (old all-zero, new non-zero) as the open intent lists it.
     fn evidence_creation(&self, line: &HookLine) -> bool {
         match (&line.old, &line.new, self.moves) {
             (HookValue::Oid(old), HookValue::Oid(new), Some(moves)) if is_zero(old) && !is_zero(new) => {
@@ -92,8 +81,6 @@ impl Check<'_> {
         }
     }
 
-    /// No rule refuses whatever the hotfix rule is: a hotfix list only stands in for missing publish items. Items are
-    /// judged by missing_items; the why names the missing ones by evidence_items_text.
     fn origin_refusal(&self, refname: &str, old: Option<&Oid>, new: &Oid) -> Option<String> {
         let Some(read) = self.evidence.iter().find(|e| e.old.as_ref() == old && e.new == *new) else {
             return Some(format!("the evidence for {refname} moving to {new} was not read, so it cannot move"));
