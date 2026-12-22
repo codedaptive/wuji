@@ -9,14 +9,6 @@ use crate::recorded_base_type::RecordedBase;
 use crate::request_base::RequestBase;
 use oplog::ValuedRecord;
 
-/// The base `op` recorded under BASE_BEFORE and BASE_AFTER, for a join-rebase op (join_on_base_with_settling's rebase, and
-/// resolve's final op) or a join-zone-request op, in any phase: an intent, done and failed record of one op carry the
-/// same values, so the caller picks the record. The first value of each key is taken. Another kind, or an op lacking
-/// either value (ops written before join recorded the base), is NotRecorded, never an error. A value that does not
-/// decode is Unreadable, its reason naming the key.
-///
-/// For the cli, whose pending-move finisher and undo are to put the folder record's base and partners back from
-/// `before`, and finish a rewrite of the folder record to `after`.
 pub fn recorded_base(op: &ValuedRecord) -> RecordedBase {
     if !matches!(op.record.kind.as_str(), "join-rebase" | "join-zone-request") {
         return RecordedBase::NotRecorded;

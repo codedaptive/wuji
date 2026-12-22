@@ -1,8 +1,3 @@
-//! read_sides: reads the sides a join on a partner base merges with. No unit test: it only composes partner_side and
-//! is_ancestor; decide_partner_side_tests covers the side decision. tests/partner_base's partner_side.rs covers it
-//! through join_on_base_with_settling: a request partner holding the joining request's own work is merged as its zone's tip
-//! and answered in as_zone.
-
 use crate::{partner_side, AsZone, JoinRunError, Joining, Partner, PartnerName};
 use gitio::{Git, Oid};
 

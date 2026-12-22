@@ -41,7 +41,7 @@ fn join_on_base_with_settling_remerges_moved_partner() {
     f.update("refs/heads/zone/p1", &moved);
     f.update(REAL_REQUEST_REF, &request);
     f.checkout("req/zit-zone/zit");
-    let result = f.caller(|| join::join_on_base_with_settling(&f.git, &f.repo.path, ZONE, REAL_REQUEST_REF, &base, &[], ACTOR, &Receipts(&receipt)));
+    let result = f.caller(|| join::join_on_base_with_origin_settling(&f.git, &f.repo.path, ZONE, REAL_REQUEST_REF, &base, None, &[], ACTOR, &Receipts(&receipt)));
     assert_eq!(result.settled, paths(&[RECEIPT]));
     let BaseJoinAnswer::Rebased { to, .. } = result.answer.answer else { panic!("expected rebase") };
     assert_eq!(f.git.read_ref(REAL_REQUEST_REF).unwrap(), Some(to.clone()));

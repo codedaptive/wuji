@@ -1,8 +1,3 @@
-//! remerged: join_on_base_with_settling's remerge, a new partner merge with the request's commits replayed onto it.
-//! No unit test: it only composes make_partner_merge_settling, replayed_step, rebased and pause over gitio::Git.
-//! tests/partner_base covers it in a throwaway repository, and tests/receipts/partners.rs
-//! (join_on_base_with_settling_remerges_moved_partner) covers its settling.
-
 use crate::accumulate_paths::accumulate_paths;
 use crate::after_replay_step::AfterReplayStep;
 use crate::base_join_read::BaseJoinRead;

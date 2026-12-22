@@ -1,6 +1,3 @@
-//! BaseJoinAnswer: what a join on a request's base did. A declaration only; tests/partner_base exercises each
-//! variant through join_on_base_with_settling.
-
 use crate::request_base::RequestBase;
 use crate::JoinAnswer;
 use gitio::Oid;

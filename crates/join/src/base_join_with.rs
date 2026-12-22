@@ -1,5 +1,3 @@
-//! BaseJoinWith: what join_on_base_with_settling did. A declaration only; tests/partner_base's partner_side.rs exercises it.
-
 use crate::as_zone::AsZone;
 use crate::base_join_answer::BaseJoinAnswer;
 
