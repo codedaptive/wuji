@@ -269,16 +269,26 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
 - Used by join's rebase, by resolve and after a publish.
 
 ## WO-folders-5: remove, disk, sweeps
-- `remove_set_aside(git, folder, saved, refused, cap, receipts, actor) -> (Removed, [SetAside])` (the name as
-  built): only when its branch is joined (below); worktree_remove, branch deleted, snapshot refs swept, as one op;
+- `remove_set_aside(git, folder, saved, refused, cap, receipts, origin, actor) -> (Removed, [SetAside])` (the name
+  as built). `origin` is the full ref name of the config's origin branch, `refs/heads/<origin_branch>` (SPEC-cli
+  01), which "Joined by content" reads (below). Only when its branch is joined (below): worktree_remove, branch deleted, snapshot refs swept, as one op;
   a present folder is set aside (WO-folders-8) and answered, and the caller deletes its files with
   `finish_set_aside(set_aside) -> [SetAsideLeft]` once it holds no lock (step 6).
   - Removed, present or gone, carries `kept: Option<Kept>`, `Kept {ref_name: String, on: ContentOn}`,
     `ContentOn = Zone | Origin`: `ref_name` is the full name of the ref that keeps the branch tip,
     `refs/wuji/dropped/<zone>/<request>/<op id>/branch`, and `on` the branch whose content joined it, when the
-    request was joined by content only (ADR 0112; Joined below); None when the branch is contained in its zone.
+    branch is joined but not contained in its zone: by content (ADR 0112) or by the merge reading (ADR 0070, `on`
+    Zone; Joined below), as drop keeps it; None when the branch is contained in its zone.
     cli names both (SPEC-cli 05). A repeat of a remove whose op already ran (RepeatStep::Removed) answers the same
-    `kept`, read from that op's recorded moves. remove_every_folder (uninit) reads no joined state: its `kept` is
+    `kept`: `ref_name` read from that op's recorded moves, and `on` as the first run found it, which the op records
+    beside its moves. The folder's kind and HEAD refusals (a zone folder, a folder off its branch) come
+    first; then the repeat is found, from the done record for `folders:remove:<branch>@<tip>`, and answered from
+    it, before the joined reading (Joined below), which never runs on a repeat: a repeat whose zone or origin no
+    longer holds the work is never refused NotJoined. The branch read that tells Removed, Moved and Again apart
+    stays; only RepeatStep::Removed is answered from the record, and Again runs the joined reading. A recorded
+    `kept` with no recorded `on` (written before `on` was recorded) reads as Zone. The record covers only a worktree
+    made again at that path: after a completed remove git lists no worktree there, so the path gives no branch or
+    tip and remove answers NotAFolder. The first answer is the one that carries `kept`. remove_every_folder (uninit) reads no joined state: its `kept` is
     None.
   - The forms as built (ADR 0069, ADR 0070): `remove_set_aside`, `keep_set_aside` and `drop_attempts_set_aside`
     are folders' only remove, keep and drop forms, which cli calls (SPEC-cli 05); the plain forms are gone. Only
@@ -313,11 +323,13 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
     folder on either side never counts as equal, so such a request is not joined by content. An origin branch that does not exist is
     not read: the zone alone decides.
   - **Order.** Contained in the zone first (Kept None); then by content on the zone (`on` Zone); then by content on
-    origin (`on` Origin); then the merge reading above, on the zone only. The first that holds answers.
+    origin (`on` Origin); then the merge reading above, on the zone only (`on` Zone). The first that holds answers. Only a
+    contained branch goes with nothing kept, in remove as in drop.
 - **Drop** (ADR 0071). `drop_request_set_aside(git, folder, saved, refused, cap, receipts, actor) -> (Dropped,
   [SetAside])` removes a request folder whether or not its branch joined, and keeps under
   `refs/wuji/dropped/<zone>/<request>/<op id>/` what remove would otherwise lose:
-  - `branch`, at the request branch's tip, when the branch is not joined (Joined above);
+  - `branch`, at the request branch's tip, when the branch is not contained in its zone: not joined, or joined by
+    content only (on the zone or on origin, Joined above), as remove keeps it;
   - `snapshot`, at the snapshot ref's commit, when the folder is present and `saved` is false. The caller takes the
     folder's snapshot (snapshot_folder, its own op, under the same lock) just before, so that commit holds the
     folder's files. A snapshot's first parent is the HEAD it was taken on, which a later move of the branch leaves
@@ -327,8 +339,8 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
     A gone folder has no files and no saved state to read, but its last snapshot can hold work that never reached
     the branch, since a snapshot saves to a hidden ref. A gone folder with no snapshot ref keeps none, and nor does
     one whose snapshot's tree equals the branch tip's, since the branch then holds all the snapshot does.
-  - A joined branch whose folder is saved, or gone with no snapshot to keep, keeps nothing: it is remove's, answered
-    as Dropped with no refs.
+  - A branch contained in its zone whose folder is saved, or gone with no snapshot to keep, keeps nothing: it is
+    remove's, answered as Dropped with no refs.
   - Kept or not, one folder-drop op creates the kept refs (old absent), deletes the request branch and the
     snapshot ref, and tears the folder down in the teardown's order (WO-folders-8), set aside when present.
   - The set-aside step's changes refusal (WO-folders-8 "Set aside": status_paths' changed, untracked or conflicted
@@ -341,7 +353,7 @@ Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), o
     would keep its files.
   - Not dropped, with nothing changed, while an open request folder's record names this request as a partner
     (WO-folders-7). That is an answer, not a FolderError, so cli's matches on FolderError stand: Dropped is
-    `Kept {branch, snapshot}`, `Nothing` (joined, and saved or gone with no snapshot to keep: remove's) or
+    `Kept {branch, snapshot}`, `Nothing` (contained in its zone, and saved or gone with no snapshot to keep: remove's) or
     `PartnerOf {folders}`, naming each. Every request folder git lists counts, whatever its presence: a gone
     one's record and branch stand. Dropped, this request's branch would be gone, and that request's next join would read the partner as its zone's tip
     (SPEC-join WO-join-6, `joined or gone`), so this request's work would leave its base unannounced. The next step
@@ -646,8 +658,11 @@ torn down are separate questions. Only the second removes anything, and only on 
   - For a request folder that is its work-order and needed paths. For a zone folder it is the `paths` the caller
     gives: the zone's paths as `ccwuji folder zone` computes them, with each partner zone's paths while the record
     has a `merge`.
-  - A file holding an edit outside the narrowed cone stays where it is, as git leaves it, and save then treats it as
-    outside the request's paths. Repeat-safe.
+  - A file holding an edit outside the narrowed cone stays where it is, as git leaves it. A save never takes the
+    edit: a base entry outside the cone keeps the base's value, on disk or not (SPEC-gitio snapshot_tree_excluding,
+    SPEC-snapshot "Paths outside a sparse cone"), so the save answers unchanged for it, its tip unmoved, the edit
+    still on disk. A new file outside the cone is taken and refused as outside the request's paths (SPEC-cli 02,
+    exit 3). Repeat-safe.
   - Already that cone: the sparse list equals the cone it would set. Then nothing is run and `changed` is false.
 - **Both answer `Result<ConeSet, FolderError>`**, `ConeSet {paths: Vec<String>, changed: bool}`: `paths` is the
   folder's sparse list after the call, as gitio sparse_list reads it (`["."]` for a whole folder, WO-folders-1), and
