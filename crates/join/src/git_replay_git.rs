@@ -22,6 +22,14 @@ impl ReplayGit for Git {
         Git::rev_parse(self, rev)
     }
 
+    fn list_refs(&self, prefix: &str) -> Result<Vec<(Oid, String)>, GitError> {
+        Git::list_refs(self, prefix)
+    }
+
+    fn is_ancestor(&self, ancestor: &Oid, tip: &Oid) -> Result<bool, GitError> {
+        Git::is_ancestor(self, ancestor, tip)
+    }
+
     fn read_ref(&self, refname: &str) -> Result<Option<Oid>, GitError> {
         Git::read_ref(self, refname)
     }

@@ -24,7 +24,7 @@ fn restore_after_killed_resolve_and_real_undo_overwrites_only_that_resolves_fini
     let output = run_with_kill_gate(&mut command, &r.common()).unwrap();
     assert_eq!(output.status.signal(), Some(9), "{output:?}");
     let pid: u32 = fs::read_to_string(pid_file).unwrap().parse().unwrap();
-    assert!(!KillPidProbe.pid_alive(pid), "actual worker reaped before releasing its git wrapper");
+    assert_eq!(KillPidProbe.pid_state(pid), oplog::PidState::Dead, "actual worker reaped before releasing its git wrapper");
     let leftover = r.state_bytes();
     assert_ne!(leftover, paused, "kill must leave the resolve's saved final fields, not the original pause");
     let to = r.f.git.read_ref(REQUEST).unwrap().unwrap(); assert_ne!(to, r.tip);

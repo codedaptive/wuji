@@ -18,10 +18,11 @@ fn decides_each_rule_in_order() {
     let own = || trailers(Some("zit"), Some("zit-zone"));
     let joining = Some(("zit-zone", "zit"));
     let unreadable_why = Some("holds a commit whose trailers cannot be read");
-    let rows: [Row; 16] = [
+    let rows: [Row; 17] = [
         ("branch gone", false, false, vec![], false, joining, Some("joined or gone")),
         ("branch gone, at the cut", false, false, vec![], false, None, Some("joined or gone")),
         ("branch gone, unreadable", false, false, vec![], true, joining, Some("joined or gone")),
+        ("zone holds the branch tip at the cut", true, true, vec![], false, None, None),
         ("zone holds the branch tip", true, true, vec![], false, joining, Some("joined or gone")),
         ("zone holds the branch tip, own work", true, true, vec![own()], false, joining, Some("joined or gone")),
         ("zone holds the branch tip, unreadable", true, true, vec![], true, joining, Some("joined or gone")),

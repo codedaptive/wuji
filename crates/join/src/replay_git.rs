@@ -13,6 +13,8 @@ pub(crate) trait ReplayGit {
     /// gitio's replay without its attr_source: join always reads merge attributes from onto.
     fn replay(&self, onto: &Oid, base: &Oid, tip_ref: &str) -> Result<ReplayOutcome, GitError>;
     fn rev_parse(&self, rev: &str) -> Result<Option<Oid>, GitError>;
+    fn list_refs(&self, prefix: &str) -> Result<Vec<(Oid, String)>, GitError>;
+    fn is_ancestor(&self, ancestor: &Oid, tip: &Oid) -> Result<bool, GitError>;
     fn read_ref(&self, refname: &str) -> Result<Option<Oid>, GitError>;
     fn rev_list(&self, base: &Oid, tip: &Oid) -> Result<Vec<Oid>, GitError>;
     fn commit_info(&self, commit: &Oid) -> Result<CommitInfo, GitError>;

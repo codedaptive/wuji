@@ -20,7 +20,7 @@ fn precheck_of_a_killed_resolves_own_finished_state_is_ok_then_undo_and_restore_
     let output = run_with_kill_gate(&mut command, &r.common()).unwrap();
     assert_eq!(output.status.signal(), Some(9), "{output:?}");
     let pid: u32 = fs::read_to_string(pid_file).unwrap().parse().unwrap();
-    assert!(!KillPidProbe.pid_alive(pid));
+    assert_eq!(KillPidProbe.pid_state(pid), oplog::PidState::Dead);
     let leftover = r.state_bytes(); let to = r.f.git.read_ref(REQUEST).unwrap().unwrap();
     assert_ne!(leftover, paused); assert_ne!(to, r.tip);
     let text = std::str::from_utf8(&leftover).unwrap();

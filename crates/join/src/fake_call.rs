@@ -10,6 +10,8 @@ pub(crate) enum FakeCall {
     Replay { onto: Oid, base: Oid, tip_ref: String },
     RevParse(String),
     ReadRef(String),
+    ListRefs(String),
+    IsAncestor(Oid, Oid),
     RevList { base: Oid, tip: Oid },
     CommitInfo(Oid),
     MergeTree { attr_source: Oid, merge_base: Option<Oid>, ours: Oid, theirs: Oid },
