@@ -95,6 +95,7 @@ mod listing_from_query;
 mod merge_rules;
 mod merge_rules_apply;
 mod merge_rules_diagnostics;
+mod merge_rules_note;
 mod merge_store;
 mod merge_tree_outcome_from_merge;
 mod nested_pins_from_vcs;
@@ -174,7 +175,9 @@ mod label_for_vcs_tests;
 #[cfg(test)]
 mod listing_from_query_tests;
 #[cfg(test)]
-mod merge_rules_apply_tests;
+mod merge_rules_diagnostics_tests;
+#[cfg(test)]
+mod merge_rules_note_tests;
 #[cfg(test)]
 mod merge_tree_outcome_from_merge_tests;
 #[cfg(test)]

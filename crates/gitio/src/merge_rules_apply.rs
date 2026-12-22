@@ -40,7 +40,7 @@ impl MergeRules {
             match union_tables(name, &original, &a, &b) {
                 Ok(text) => blobs.push((file, git.write_blob(text.as_bytes())?)),
                 Err(why) => {
-                    self.diagnostics.lock().unwrap().insert(format!("{file}: {why}"));
+                    self.note(format!("{file}: {why}"));
                     remaining.push(path);
                 }
             }

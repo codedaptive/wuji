@@ -28,6 +28,7 @@ mod tree_of_files;
 mod tree_of;
 mod tree_entry_kind;
 mod tree_with_blobs;
+mod merge_tree_union;
 mod nested_pins;
 mod at;
 mod first_parent_list;
