@@ -7,6 +7,9 @@ mod move_files;
 mod move_folder_with_receipts;
 mod move_op;
 mod moved_or_refused;
+mod refused;
+mod restart_done_check;
+mod restart_repeat_key;
 mod restart_zone;
 mod restart_zone_waiting;
 mod restarted;
@@ -21,6 +24,12 @@ mod move_folder_with_receipts_tests;
 mod move_op_tests;
 #[cfg(test)]
 mod moved_or_refused_tests;
+#[cfg(test)]
+mod restart_zone_waiting_tests;
+#[cfg(test)]
+mod restart_done_check_tests;
+#[cfg(test)]
+mod restart_repeat_key_tests;
 
 pub(crate) use branch_move::BranchMove;
 pub(crate) use move_attempt::MoveAttempt;

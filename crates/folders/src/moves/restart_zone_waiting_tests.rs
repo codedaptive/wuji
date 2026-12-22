@@ -1,9 +1,10 @@
-// codechi:test rit
+// codechi:test zut
 
 use gitio::{Oid, Worktree};
 use oplog::RefMove;
 
-use super::{restart_plan, standing_folder, RestartZone};
+use super::restart_zone_waiting::{restart_plan, standing_folder};
+use super::RestartZone;
 use crate::test_ref_pairs::oid;
 use crate::{FolderError, FolderKind, FolderRecord, UnsavedCounts};
 
@@ -45,10 +46,13 @@ fn request(start: &Oid) -> RestartZone<'_> {
 
 #[test]
 fn an_open_request_or_attempt_blocks_the_zone_even_after_its_standing_folder() {
-    for kind in [FolderKind::Request, FolderKind::Attempt(2)] {
+    for (kind, expected) in [
+        (FolderKind::Request, "has an open request folder"),
+        (FolderKind::Attempt(2), "has an attempt folder"),
+    ] {
         let folders = [folder("core", FolderKind::Zone), folder("core", kind)];
         let error = standing_folder("core", &folders).unwrap_err();
-        assert!(matches!(error, FolderError::Plan(e) if e.reason.contains("folder")));
+        assert!(matches!(&error, FolderError::Plan(e) if e.reason.contains(expected)), "{expected}: {error:?}");
     }
 }
 

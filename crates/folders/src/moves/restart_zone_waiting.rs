@@ -1,22 +1,21 @@
 use std::time::Duration;
 
 use gitio::{Git, Worktree};
-use oplog::{new_op_id, read_op_log, unix_now, ApplyOutcome, Op, OpPhase, PidProbe, RefMove};
+use oplog::{new_op_id, read_op_log, unix_now, ApplyOutcome, Op, PidProbe, RefMove};
 
 use super::apply_with_files::apply_with_files;
 use super::move_files::move_files;
+use super::refused::refused;
+use super::restart_done_check::restart_done_check;
+use super::restart_repeat_key::restart_repeat_key;
 use super::{move_op, RestartZone, Restarted};
 use crate::make::{
     failed_op_refusal, read_record_and_partners, set_zone_cone, with_folders_lock, write_folder_record,
     zone_paths_record, FolderError,
 };
-use crate::plan::{zone_branch, zone_sparse_paths, PlanError, DROPPED_REF_PREFIX};
+use crate::plan::{zone_branch, zone_sparse_paths, DROPPED_REF_PREFIX};
 use crate::remove::listed_wuji_folders;
 use crate::{folder_unsaved, FolderKind, FolderRecord, UnsavedCounts};
-
-fn refused(reason: String) -> FolderError {
-    FolderError::Plan(PlanError { reason })
-}
 
 pub fn restart_zone_waiting(
     git: &Git, request: &RestartZone<'_>, pids: &dyn PidProbe, wait: Duration,
@@ -41,14 +40,14 @@ pub fn restart_zone_waiting(
         let mut read = read_record_and_partners(&git_dir)?
             .filter(|r| r.record == *existing)
             .ok_or_else(|| refused(format!("the record of {} changed", folder.display())))?;
-        if request.key.is_none() && entry.head.as_ref() == Some(request.start) && record == *existing && read.merge.is_none() {
+        if request.key.is_none()
+            && entry.head.as_ref() == Some(request.start)
+            && record == *existing
+            && read.merge.is_none()
+        {
             let log = read_op_log(&common).map_err(FolderError::Oplog)?;
-            let last = log.records.iter().rev()
-                .find(|r| r.phase == OpPhase::Done && r.moves.iter().any(|m| m.refname == zone_move.refname));
-            if let Some(last) =
-                last.filter(|r| r.kind == "folder-restart" && r.moves.last().is_some_and(|m| m.new == *request.start))
-            {
-                op.key.clone_from(&last.key);
+            if let Some(key) = restart_repeat_key(&log.records, &zone_move.refname, request.start) {
+                op.key = key;
             }
         }
         read.record = record;
@@ -77,21 +76,9 @@ pub fn restart_zone_waiting(
             }
         };
         let kept_ref = kept_name(&short, &done.op_id);
-        match done.moves.as_slice() {
-            [kept, moved]
-                if done.kind == "folder-restart"
-                    && kept.refname == kept_ref
-                    && moved.refname == zone_move.refname
-                    && moved.new == *request.start
-                    && moved.old.as_ref() == Some(&kept.new) =>
-            {
-                if done.op_id != op.op_id && git.read_ref(&kept_ref).map_err(FolderError::Git)?.as_ref() != Some(&kept.new) {
-                    return Err(refused(format!("{kept_ref} no longer holds the old tip of this restart")));
-                }
-                Ok(Restarted { old_tip: kept.new.clone(), kept_ref, new_base: moved.new.clone(), op_id: done.op_id })
-            }
-            _ => Err(refused(format!("operation key {} already names another operation", done.key))),
-        }
+        restart_done_check(done, &op.op_id, kept_ref, &zone_move.refname, request.start, |name| {
+            git.read_ref(name).map_err(FolderError::Git)
+        })
     })
 }
 
@@ -99,7 +86,7 @@ fn kept_name(short: &str, op_id: &str) -> String {
     format!("{DROPPED_REF_PREFIX}{short}/{op_id}")
 }
 
-fn standing_folder<'a>(
+pub(super) fn standing_folder<'a>(
     zone: &str, folders: &'a [(Worktree, FolderRecord)],
 ) -> Result<&'a (Worktree, FolderRecord), FolderError> {
     let mut standing = None;
@@ -117,7 +104,7 @@ fn standing_folder<'a>(
     standing.ok_or_else(|| refused(format!("zone {zone} has no zone folder")))
 }
 
-fn restart_plan(
+pub(super) fn restart_plan(
     request: &RestartZone<'_>, entry: &Worktree, existing: &FolderRecord,
     unsaved: UnsavedCounts, on_origin: bool,
 ) -> Result<(Op, FolderRecord), FolderError> {
@@ -143,7 +130,3 @@ fn restart_plan(
     op.moves.insert(0, RefMove { refname: kept_name(&short, &op.op_id), old: None, new: old.clone() });
     Ok((op, record))
 }
-
-#[cfg(test)]
-#[path = "restart_zone_tests.rs"]
-mod tests;

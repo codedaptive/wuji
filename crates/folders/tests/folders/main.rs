@@ -34,6 +34,7 @@ mod sparse_move_fixture;
 mod move_held_oplog;
 mod move_receipts;
 mod moves;
+mod restart;
 mod index_tree_support;
 mod index_tree_moves;
 mod maintenance_support;
