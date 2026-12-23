@@ -1,5 +1,5 @@
 // codechi:test zit
-use crate::child_exit::ChildExit;
+use wuji_types::ChildExit;
 use crate::decide_group_run_end::decide_group_run_end;
 use crate::group_run_end::GroupRunEnd;
 use std::io;

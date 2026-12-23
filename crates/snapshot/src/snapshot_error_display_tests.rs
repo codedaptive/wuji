@@ -1,8 +1,6 @@
 // codechi:test rit
-// Arms whose text comes from gitio's or oplog's Display (Git, Oplog, ChangeIdMissing, Trailers, ChangeId, IndexNotSet,
-// a Stale result holding an Oid) are not tested here: snapshot_error_display_inner_tests.rs tests them.
 use crate::SnapshotError;
-use oplog::{OpPhase, OpRecord, OpResult};
+use wuji_types::{OpPhase, OpRecord, OpResult};
 use std::path::PathBuf;
 
 fn record(phase: OpPhase, result: Option<OpResult>) -> OpRecord {
@@ -121,7 +119,6 @@ fn path_not_utf8_quotes_the_path() {
     );
 }
 
-/// "bad", a unit that is not Unicode, "name"; and how Debug quotes it.
 #[cfg(unix)]
 fn not_unicode_name() -> (PathBuf, &'static str) {
     use std::os::unix::ffi::OsStrExt;

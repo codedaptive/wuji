@@ -2,7 +2,7 @@
 use crate::decide_snapshot::decide_snapshot;
 use crate::previous_snapshot::PreviousSnapshot;
 use crate::snapshot_decision::SnapshotDecision;
-use gitio::Oid;
+use wuji_types::Oid;
 
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()

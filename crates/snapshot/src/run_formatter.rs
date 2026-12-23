@@ -1,53 +1,38 @@
-//! run_formatter: run a snapshot's formatter over the folder's changed files, and say how it ended.
-//! No unit test: it runs git and the formatter, and holds no decision of its own; formatter_paths,
-//! formatter_argv, decide_formatter_wait, decide_group_run_end and decide_formatter_result are its decisions and have
-//! their tests; run_in_group is its process runner.
-//! The integration tests in tests/snapshot cover it through snapshot_folder_formatted, in a throwaway repository:
-//! - a formatter that rewrites a changed file (the snapshot tree holds the formatted contents, formatted lists
-//!   Formatted with the paths), and folder_saved_state, which runs no formatter, reading saved then unsaved after an
-//!   edit; one exiting 1 (Failed with code 1 and its stderr, snapshot written); a missing program (SpawnFailed,
-//!   snapshot written); a clean folder (runs nothing, formatted None); no formatter (no git status, formatted None):
-//!   tests/snapshot/formatter.rs;
-//! - a deleted file, a refused 6 MiB new file, a file under target/, a file under an excluded folder name, a
-//!   conflicted path, a symlink and a submodule directory among the changes are not passed:
-//!   tests/snapshot/formatter_paths.rs and forms_excludes.rs;
-//! - the timeout and process-group cases run_in_group's header lists: tests/snapshot/formatter_timeout.rs and
-//!   formatter_group.rs, and the FIFO timeout case in tests/validation/formatter_timeout.rs; on Windows only, the timeout ending the child the formatter started, in its job:
-//!   tests/snapshot/formatter_job.rs.
-
+use wuji_api::{FileSystem, GitFolder, GitHistory, GitObjects, GitRepo, Runner};
 use crate::decide_formatter_result::decide_formatter_result;
 use crate::folder_tree::folder_tree;
 use crate::formatter_argv::formatter_argv;
 use crate::formatter_paths::formatter_paths;
 use crate::run_in_group::run_in_group;
 use crate::{Formatter, FormatterRun, SnapshotError};
-use gitio::Git;
 use std::collections::HashSet;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
+use wuji_types::FsEntryKind;
 
-/// Runs `formatter` in `folder` over the paths formatter_paths keeps: the changed then the untracked files the
-/// snapshot would save differently from HEAD (so not left out by the built-in folders or `extra_folders`, not
-/// refused by `size_cap`), that are regular files now and not conflicted. `git` must run in the folder, as for
-/// folder_tree. None when there is no formatter (no git runs) or no path to format. A formatter that fails, cannot start or times out is a listed result, never an Err;
-/// only git and folder_tree errors are.
-pub(crate) fn run_formatter(
-    git: &Git,
-    folder: &Path,
+pub(crate) fn run_formatter<G, R>(
+    git: &G,
+    fs: &dyn FileSystem,
+    runner: &R,
     formatter: Option<&Formatter>,
     extra_folders: &[String],
     size_cap: u64,
-) -> Result<Option<FormatterRun>, SnapshotError> {
+) -> Result<Option<FormatterRun>, SnapshotError>
+where
+    G: GitRepo + GitObjects + GitHistory + GitFolder + ?Sized,
+    R: Runner + ?Sized,
+{
     let Some(formatter) = formatter else {
         return Ok(None);
     };
+    let folder = git.repo();
     let status = git.status_paths(folder).map_err(SnapshotError::Git)?;
-    let (head, tree, _) = folder_tree(git, folder, extra_folders, size_cap)?;
+    let (head, tree, _) = folder_tree(git, fs, extra_folders, size_cap)?;
     let saved: HashSet<PathBuf> = git.changed_files(&head, &tree).map_err(SnapshotError::Git)?.into_iter().collect();
     let files: HashSet<PathBuf> = status
         .changed
         .iter()
         .chain(&status.untracked)
-        .filter(|p| std::fs::symlink_metadata(folder.join(p)).is_ok_and(|m| m.is_file()))
+        .filter(|p| fs.entry(&folder.join(p)).is_ok_and(|m| m.is_some_and(|e| e.kind == FsEntryKind::File)))
         .cloned()
         .collect();
     let paths = formatter_paths(&status, &saved, &files);
@@ -58,7 +43,6 @@ pub(crate) fn run_formatter(
         program: formatter.program.clone(),
         args: formatter.args.clone(),
         paths,
-        result: decide_formatter_result(run_in_group(&formatter.program, &argv, folder, formatter.timeout)),
+        result: decide_formatter_result(run_in_group(runner, &formatter.program, &argv, folder, formatter.timeout)),
     }))
 }
-

@@ -1,16 +1,16 @@
-use gitio::{Git, Oid};
-use oplog::AcquiredLock;
+use git_memory::GitMemory;
+use oplog_memory::LogMemory;
 use snapshot::SnapshotTarget;
-use std::path::PathBuf;
-use testkit::TestRepo;
+use std::{path::PathBuf, sync::Arc};
+use system_memory::Memory;
+use wuji_types::Oid;
 
-/// Holds the caller's zone lock for the entire test, including recovery and snapshots.
 pub struct Fixture {
-    pub repo: TestRepo,
-    pub git: Git,
+    pub top: PathBuf,
+    pub files: Arc<Memory>,
+    pub git: &'static GitMemory,
+    pub log: LogMemory<'static, GitMemory>,
     pub head: Oid,
-    pub common: PathBuf,
     pub target: SnapshotTarget,
     pub refname: String,
-    pub lock: AcquiredLock,
 }

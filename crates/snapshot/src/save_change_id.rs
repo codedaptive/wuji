@@ -1,12 +1,7 @@
-//! save_change_id: whether a save reuses HEAD's change ID.
-
 use crate::{SnapshotError, SnapshotTarget};
-use gitio::Oid;
-use oplog::{ChangeId, WujiTrailers};
+use wuji_types::Oid;
+use wuji_types::{ChangeId, WujiTrailers};
 
-/// When `head`'s Wuji-Request and Wuji-Zone are both `target`'s, HEAD is this request's own commit: its
-/// Wuji-Change-Id is reused (Some), and a missing one gives ChangeIdMissing rather than a second ID for the
-/// request. Otherwise (the zone's tip, another request's commit, or no trailers) None: the caller draws a new ID.
 pub(crate) fn save_change_id(
     head: &Oid,
     head_trailers: &WujiTrailers,

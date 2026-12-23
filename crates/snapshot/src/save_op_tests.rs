@@ -1,7 +1,7 @@
 // codechi:test rit
 use crate::save_op::save_op;
-use gitio::Oid;
-use oplog::{Op, RefMove};
+use wuji_types::Oid;
+use wuji_types::{Op, RefMove};
 
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()

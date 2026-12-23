@@ -1,7 +1,5 @@
-//! Display for SnapshotError: one plain sentence per variant; wrapped errors show through their own Display.
-
 use crate::SnapshotError;
-use oplog::{OpRecord, OpResult};
+use wuji_types::{OpRecord, OpResult};
 use std::fmt;
 
 impl fmt::Display for SnapshotError {
@@ -46,8 +44,6 @@ impl fmt::Display for SnapshotError {
                 "the size of {} could not be read: {error}; no commit was written",
                 path.display()
             ),
-            // Debug on purpose: a name that is not Unicode shows escaped rather than replaced (its bytes on Unix, its
-            // UTF-16 units on Windows).
             SnapshotError::PathNotUtf8 { path } => write!(
                 f,
                 "the refused file {path:?} has a name that is not UTF-8, so it cannot be passed to git as an \
@@ -63,8 +59,6 @@ impl fmt::Display for SnapshotError {
     }
 }
 
-/// The failed record's account of the ref: a Stale result names the ref and what it held; a StepRefused result gives
-/// its step's words; any other result shows only the op id.
 fn stale_text(record: &OpRecord) -> String {
     match &record.result {
         Some(OpResult::Stale { refname, actual }) => {

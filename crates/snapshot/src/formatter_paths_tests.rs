@@ -1,6 +1,6 @@
 // codechi:test rit
 use crate::formatter_paths::formatter_paths;
-use gitio::StatusPaths;
+use wuji_types::StatusPaths;
 use std::collections::HashSet;
 use std::path::PathBuf;
 

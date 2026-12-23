@@ -1,5 +1,5 @@
 use crate::sibling_step::SiblingStep;
-use gitio::Exclude;
+use wuji_types::Exclude;
 
 pub(crate) fn sibling_exclude(named: &[Vec<String>], parts: &[String], is_folder: bool) -> SiblingStep {
     let rules = [".git", ".gitignore", ".gitattributes", ".gitmodules"];

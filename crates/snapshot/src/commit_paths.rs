@@ -1,72 +1,42 @@
-//! commit_paths: one commit of a parent's tree with some named paths set as the folder has them, made by
-//! Git::commit_with_hooks so the folder's commit hooks run as `git commit` would, and the folder's index set for
-//! those paths.
-//! No unit test: it runs git and the hooks and reads the file system; outside_path is its pure decision and has its
-//! tests. Integration tests cover it, each in a throwaway repository. In tests/snapshot/forms_commit_paths.rs:
-//! - an added and a changed path in one commit with the given parent and message, the index set for them:
-//!   commit_paths_added_and_changed_paths_set_index;
-//! - a commit-msg rewrite is the commit's message: commit_paths_uses_commit_msg_rewrite;
-//! - a refusing pre-commit stops it with its exit code and output, no commit written, no ref moved and the index as
-//!   it was, and a pre-commit killed by a signal gives 128 plus the signal:
-//!   commit_paths_refusing_pre_commit, commit_paths_pre_commit_killed_by_signal;
-//! - Same runs no hook: commit_paths_same_runs_no_hook;
-//! - a path that is not UTF-8 is refused as Git with no commit, ref or index change:
-//!   commit_paths_refuses_non_utf8_path_as_git.
-//!
-//! In tests/snapshot/commit_paths_cases.rs:
-//! - an added, a changed and a deleted path, a path under target/ and a file over the default size cap in one commit
-//!   with the given parent and message, the index set for them:
-//!   commit_paths_added_changed_deleted_and_explicit_excluded_files;
-//! - unnamed worktree and staged edits kept out of the commit and left in the worktree and the index:
-//!   commit_paths_preserves_unnamed_worktree_and_index_edits;
-//! - Same writes no commit, ref, index or op log entry, and in that test no object, as every file of the folder is
-//!   already stored: commit_paths_same_leaves_refs_head_index_and_objects_unchanged;
-//! - an absolute path, a `..` part and a symlinked ancestor refused with nothing written:
-//!   commit_paths_refuses_absolute, commit_paths_refuses_parent_part, commit_paths_refuses_symlink_ancestor;
-//! - Committed moves no ref and writes no op log entry:
-//!   commit_paths_committed_moves_no_refs_and_writes_no_oplog_entry;
-//! - an ignored named file is NotAdded with no commit: commit_paths_refuses_ignored_named_file_without_a_commit;
-//! - a refusing commit-msg stops it with no commit and the index as it was:
-//!   commit_paths_refusing_commit_msg_writes_no_commit;
-//! - in a sparse folder, a named new file outside the cone committed, its index entry set and not skip-worktree,
-//!   and the file left on disk as it was: commit_paths_named_new_file_outside_cone_is_committed_and_kept.
-
+use wuji_api::{FileSystem, GitFolder, GitObjects, GitRepo};
 use crate::named_path_excludes::named_path_excludes;
 use crate::outside_path::outside_path;
 use crate::set_index_paths::set_index_paths;
 use crate::symlinked_ancestor::symlinked_ancestor;
 use crate::{CommitPathsError, CommitPathsFailure, CommitPathsOutcome};
-use gitio::{path_text, Git, GitError, HookedCommitOutcome, Oid, TreeEntryError, TreeWithPathsAnswerError};
+use wuji_types::{path_text, GitError, HookedCommitOutcome, Oid, TreeEntryError, TreeWithPathsAnswerError};
 use std::path::{Path, PathBuf};
 
-pub fn commit_paths(
-    folder: &Path,
+pub fn commit_paths<G>(
+    git: &G,
+    fs: &dyn FileSystem,
     parent: &Oid,
     paths: &[PathBuf],
     message: &str,
-) -> Result<CommitPathsOutcome, CommitPathsFailure> {
-    let git = Git::new(folder);
-    check_paths(folder, paths)?;
+) -> Result<CommitPathsOutcome, CommitPathsFailure>
+where
+    G: GitRepo + GitFolder + GitObjects + ?Sized,
+{
+    check_paths(fs, git.repo(), paths)?;
     let git_paths: Vec<PathBuf> =
         paths.iter().map(|path| path_text(path).ok().map_or_else(|| path.clone(), PathBuf::from)).collect();
     let parent_tree = git.commit_info(parent).map_err(CommitPathsError::Git)?.tree;
     let from = git
-        .snapshot_tree_excluding(parent, &named_path_excludes(folder, paths))
+        .snapshot_tree_excluding(parent, &named_path_excludes(fs, git.repo(), paths))
         .map_err(CommitPathsError::Git)?;
     let tree = git.tree_with_paths_answered(&parent_tree, &from, &git_paths).map_err(tree_answer_error)?;
     for (path, git_path) in paths.iter().zip(&git_paths) {
-        refuse_not_added(&git, folder, &from, path, git_path)?;
+        refuse_not_added(git, fs, &from, path, git_path)?;
     }
     if tree == parent_tree {
         return Ok(CommitPathsOutcome::Same);
     }
-    let commit = commit_hooked(&git, &tree, parent, message)?;
-    set_index_paths(&git, folder, &tree, &git_paths)
+    let commit = commit_hooked(git, &tree, parent, message)?;
+    set_index_paths(git, &tree, &git_paths)
         .map_err(|error| CommitPathsError::IndexNotSet { commit: commit.clone(), error })?;
     Ok(CommitPathsOutcome::Committed { commit, tree })
 }
 
-/// Maps tree_with_paths_answered's error: a refused path list is Paths, an unreadable answer or a git failure is Git.
 fn tree_answer_error(error: TreeWithPathsAnswerError) -> CommitPathsError {
     match error {
         TreeWithPathsAnswerError::Refused(refusal) => CommitPathsError::Paths(refusal),
@@ -77,9 +47,7 @@ fn tree_answer_error(error: TreeWithPathsAnswerError) -> CommitPathsError {
     }
 }
 
-/// Writes the commit of `tree` with the one parent `parent` and `message` through Git::commit_with_hooks; a hook's
-/// refusal is HookRefused, a git failure is Git.
-fn commit_hooked(git: &Git, tree: &Oid, parent: &Oid, message: &str) -> Result<Oid, CommitPathsFailure> {
+fn commit_hooked<G: GitFolder + ?Sized>(git: &G, tree: &Oid, parent: &Oid, message: &str) -> Result<Oid, CommitPathsFailure> {
     match git
         .commit_with_hooks(tree, std::slice::from_ref(parent), message, None, None)
         .map_err(CommitPathsError::Git)?
@@ -89,26 +57,24 @@ fn commit_hooked(git: &Git, tree: &Oid, parent: &Oid, message: &str) -> Result<O
     }
 }
 
-/// Refuses the first of `paths` that is absolute, has a `..` part (outside_path) or has a symlinked folder on the way
-/// to it under `folder` (symlinked_ancestor).
-fn check_paths(folder: &Path, paths: &[PathBuf]) -> Result<(), CommitPathsFailure> {
+fn check_paths(fs: &dyn FileSystem, folder: &Path, paths: &[PathBuf]) -> Result<(), CommitPathsFailure> {
     for path in paths {
         if let Some(refusal) = outside_path(path) {
             return Err(refusal.into());
         }
-        symlinked_ancestor(folder, path)?;
+        symlinked_ancestor(fs, folder, path)?;
     }
     Ok(())
 }
 
-fn refuse_not_added(
-    git: &Git,
-    folder: &Path,
+fn refuse_not_added<G: GitRepo + GitObjects + ?Sized>(
+    git: &G,
+    fs: &dyn FileSystem,
     from: &Oid,
     path: &Path,
     git_path: &Path,
 ) -> Result<(), CommitPathsError> {
-    if std::fs::symlink_metadata(folder.join(path)).is_err() {
+    if !matches!(fs.entry(&git.repo().join(path)), Ok(Some(_))) {
         return Ok(());
     }
     match git.tree_entry_typed(from, git_path) {

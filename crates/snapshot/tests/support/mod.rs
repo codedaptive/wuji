@@ -1,69 +1,38 @@
+mod argv;
+mod assert_snapshot_written;
+mod blob;
+mod commit;
+mod first_entry_hook;
+mod first_entry_hook_file_system;
+mod first_entry_hook_new;
 mod fixture;
 mod fixture_new;
-mod fixture_drop;
-mod run;
-mod write;
-mod blob;
-mod tree_names;
-// Unix only: uses testkit's write_git_shim, which is cfg(unix) (it sets an exec bit).
-#[cfg(unix)]
-mod formatter_script;
-// Unix only: uses testkit's write_git_shim, which is cfg(unix) (it sets an exec bit).
-#[cfg(unix)]
-mod hook_script;
-mod assert_snapshot_written;
-// Unix only: releases FIFOs, which Windows does not have.
-#[cfg(unix)]
-mod fifo_hang_guard;
 mod fixture_target;
-// Unix only: runs a child behind a git shim script (testkit's write_git_path_shim).
-#[cfg(unix)]
-mod shim_child;
-// Unix only: the child's half of shim_child, which needs a git shim script.
-#[cfg(unix)]
-mod write_child_outcome;
-// Unix only: the child's half of shim_child, which needs a git shim script.
-#[cfg(unix)]
-mod child_repo;
-mod run_with_input;
-// Unix only: reads the pid of a /bin/sh formatter script, which its callers run on Unix only.
-#[cfg(unix)]
-mod formatter_pid;
-// Unix only: stops a formatter with `kill` and KillPidProbe.
-#[cfg(unix)]
-mod stop_formatter_on_drop;
+mod formatter;
+mod move_branch;
+mod op_records;
+mod read_file;
+mod read_ref;
+mod remove;
+mod set_ref;
+mod tree_names;
+mod tree_of;
+mod write;
 
-// Unix only: FIFOs, which Windows does not have.
-#[cfg(unix)]
-pub use fifo_hang_guard::fifo_hang_guard;
-pub use fixture_target::fixture_target;
-// Unix only: a git shim script (testkit's write_git_path_shim).
-#[cfg(unix)]
-pub use shim_child::shim_child;
-// Unix only: the child's half of shim_child, which needs a git shim script.
-#[cfg(unix)]
-pub use write_child_outcome::write_child_outcome;
-// Unix only: the child's half of shim_child, which needs a git shim script.
-#[cfg(unix)]
-pub use child_repo::child_repo;
-pub use run_with_input::run_with_input;
-// Unix only: reads the pid of a /bin/sh formatter script, which its callers run on Unix only.
-#[cfg(unix)]
-pub use formatter_pid::formatter_pid;
-// Unix only: stops a formatter with `kill` and KillPidProbe.
-#[cfg(unix)]
-pub use stop_formatter_on_drop::StopFormatterOnDrop;
-
-// Unix only: uses testkit's write_git_shim, which is cfg(unix) (it sets an exec bit).
-#[cfg(unix)]
-pub use formatter_script::formatter_script;
-// Unix only: uses testkit's write_git_shim, which is cfg(unix) (it sets an exec bit).
-#[cfg(unix)]
-pub use hook_script::hook_script;
+pub use argv::argv;
 pub use assert_snapshot_written::assert_snapshot_written;
-
-pub use fixture::Fixture;
-pub use run::run;
-pub use write::write;
 pub use blob::blob;
+pub use commit::commit;
+pub use first_entry_hook::FirstEntryHook;
+pub use fixture::Fixture;
+pub use fixture_target::fixture_target;
+pub use formatter::formatter;
+pub use move_branch::move_branch;
+pub use op_records::op_records;
+pub use read_file::read_file;
+pub use read_ref::read_ref;
+pub use remove::remove;
+pub use set_ref::set_ref;
 pub use tree_names::tree_names;
+pub use tree_of::tree_of;
+pub use write::write;

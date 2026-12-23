@@ -1,6 +1,6 @@
 // codechi:test rit
 use crate::snapshot_parents::snapshot_parents;
-use gitio::Oid;
+use wuji_types::Oid;
 
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()

@@ -1,6 +1,6 @@
 // codechi:test rit
 use crate::hooked_refusal_text::hooked_refusal_text;
-use gitio::HookedCommitRefusal;
+use wuji_types::HookedCommitRefusal;
 
 #[test]
 fn hooked_refusal_text_names_the_hook_and_its_exit_code_and_leaves_out_its_output() {

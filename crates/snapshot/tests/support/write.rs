@@ -1,7 +1,6 @@
-use std::{fs, path::Path};
+use super::Fixture;
+use wuji_api::FileSystem;
 
-pub fn write(folder: &Path, name: &str, bytes: &[u8]) {
-    let path = folder.join(name);
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(path, bytes).unwrap();
+pub fn write(f: &Fixture, name: &str, bytes: &[u8]) {
+    f.files.write_whole(&f.top.join(name), bytes).unwrap();
 }

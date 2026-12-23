@@ -1,155 +1,308 @@
 // codechi:test rit
-use crate::support::{assert_snapshot_written, blob, write, Fixture};
-use snapshot::{run_in_group, snapshot_folder_formatted, Formatter, FormatterResult, GroupRunEnd, DEFAULT_SIZE_CAP};
-use std::{ffi::OsString, path::PathBuf, time::Duration};
-// Unix only, both imports below: they serve the tests whose formatter_script writes through testkit's write_git_shim
-// or whose shim_child writes through testkit's write_git_path_shim, both cfg(unix) (they set an exec bit); Windows
-// starts no #!/bin/sh script as a program.
-#[cfg(unix)]
-use crate::support::{child_repo, fixture_target, formatter_script, shim_child, write_child_outcome};
-#[cfg(unix)]
-use {gitio::Oid, snapshot::{folder_saved_state, SnapshotOutcome}, std::fs};
+use crate::support::{argv, assert_snapshot_written, blob, formatter, op_records, read_ref, tree_names, write, Fixture};
+use snapshot::{
+    folder_saved_state, run_in_group, snapshot_folder_formatted, Formatter, FormatterResult, GroupRunEnd, RefusedFile,
+    SnapshotError, DEFAULT_SIZE_CAP,
+};
+use std::{ffi::OsString, io, path::{Path, PathBuf}, time::Duration};
+use system_memory::{Memory, Method, RunCall};
+use wuji_api::{GitFolder, Runner};
+use wuji_types::{ChildExit, GitError, OplogError};
 
-/// The OS's text for spawning a program that does not exist (ENOENT on Unix, ERROR_FILE_NOT_FOUND on Windows). On
-/// Windows only the code is matched: the message before it is in the system's language.
-#[cfg(unix)]
-const MISSING_PROGRAM: &str = "No such file or directory";
-#[cfg(windows)]
-const MISSING_PROGRAM: &str = "(os error 2)";
+struct AfterFormat<'a, F: Fn()> {
+    memory: &'a Memory,
+    act: F,
+}
 
-// Unix only: formatter_script writes it with testkit's write_git_shim, which is cfg(unix) (it sets an exec bit);
-// Windows starts no #!/bin/sh script as a program.
-#[cfg(unix)]
+impl<F: Fn()> Runner for AfterFormat<'_, F> {
+    fn run(&self, program: &Path, argv: &[OsString], folder: &Path, limit: Duration) -> io::Result<ChildExit> {
+        let exit = self.memory.run(program, argv, folder, limit);
+        (self.act)();
+        exit
+    }
+}
+
+fn call(f: &Fixture, parts: &[&str]) -> RunCall {
+    RunCall {
+        program: PathBuf::from("/wuji-fixture/bin/format"),
+        argv: argv(parts),
+        folder: f.top.clone(),
+        limit: Duration::from_secs(60),
+    }
+}
+
 #[test]
-fn rewriting_formatter_runs_once_with_literal_argv_in_folder_and_snapshot_saves_its_output() {
-    // Joins snapshot_folder_formatted -> real child argv/cwd/file writes -> gitio tree/commit -> oplog apply.
+fn a_rewriting_formatter_runs_once_with_literal_argv_in_the_folder_and_the_snapshot_follows() {
     let f = Fixture::new(&[]);
-    write(&f.repo.path, "root.txt", b"unformatted tracked\n");
-    write(&f.repo.path, "-dash.txt", b"unformatted dash\n");
-    write(&f.repo.path, "space file.txt", b"unformatted space\n");
-    let before_index = fs::read(f.common.join("index")).unwrap();
-    let (formatter, trace) = formatter_script(&f, b"for path in \"$@\"; do printf 'formatted\\n' >\"$path\"; done\n");
-    let saved = snapshot_folder_formatted(&f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP, Some(&formatter)).unwrap();
+    write(&f, "root.txt", b"unformatted tracked\n");
+    write(&f, "-dash.txt", b"unformatted dash\n");
+    write(&f, "space file.txt", b"unformatted space\n");
+    let index_before = f.git.index_tree(&f.top).unwrap();
+    let run = formatter(&f, ChildExit::Exited { code: Some(0), stderr: vec![] });
+    let files = &*f.files;
+    let saved = snapshot_folder_formatted(f.git, &f.log, files, files, &f.target, &[], DEFAULT_SIZE_CAP, Some(&run)).unwrap();
     assert_snapshot_written(&f, &saved, &f.head);
     let formatted = saved.formatted.as_ref().unwrap();
-    assert_eq!(formatted.program, formatter.program);
-    assert_eq!(formatted.args, formatter.args);
-    assert_eq!(formatted.paths, vec![PathBuf::from("root.txt"), PathBuf::from("-dash.txt"), PathBuf::from("space file.txt")]);
+    assert_eq!(formatted.program, run.program);
+    assert_eq!(formatted.args, run.args);
+    assert_eq!(
+        formatted.paths,
+        vec![PathBuf::from("root.txt"), PathBuf::from("-dash.txt"), PathBuf::from("space file.txt")]
+    );
     assert_eq!(formatted.result, FormatterResult::Formatted);
-    assert_eq!(fs::read(&trace).unwrap(), b"literal $(touch unexpected)\0--\0root.txt\0-dash.txt\0space file.txt\0");
-    assert_eq!(fs::read(trace.with_extension("count")).unwrap(), b"run\n");
-    let cwd = fs::read_to_string(trace.with_extension("cwd")).unwrap();
-    assert_eq!(fs::canonicalize(cwd.trim_end()).unwrap(), fs::canonicalize(&f.repo.path).unwrap());
-    for name in ["root.txt", "-dash.txt", "space file.txt"] {
-        assert_eq!(blob(&f.git, &saved.tree, name), b"formatted\n");
-        assert_eq!(fs::read(f.repo.path.join(name)).unwrap(), b"formatted\n");
-    }
-    assert!(!f.repo.path.join("unexpected").exists(), "configured argv must not be shell-evaluated");
-    assert_eq!(fs::read(f.common.join("index")).unwrap(), before_index);
-    let log_before = fs::read(oplog::oplog_path(&f.common)).unwrap();
-    let trace_before = fs::read(&trace).unwrap();
-    assert!(folder_saved_state(&f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP).unwrap().saved);
-    write(&f.repo.path, "root.txt", b"dirty again\n");
-    assert!(!folder_saved_state(&f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP).unwrap().saved);
-    assert_eq!(fs::read(&trace).unwrap(), trace_before);
-    assert_eq!(fs::read(trace.with_extension("count")).unwrap(), b"run\n");
-    assert_eq!(fs::read(f.repo.path.join("root.txt")).unwrap(), b"dirty again\n");
-    assert_eq!(fs::read(oplog::oplog_path(&f.common)).unwrap(), log_before);
+    let expected = call(&f, &["literal $(touch unexpected)", "--", "root.txt", "-dash.txt", "space file.txt"]);
+    assert_eq!(files.calls(), vec![expected]);
+    assert_eq!(tree_names(&f, &saved.tree), ["-dash.txt", "root.txt", "space file.txt"]);
+    assert_eq!(f.git.index_tree(&f.top).unwrap(), index_before);
+    let records = op_records(&f);
+    assert!(folder_saved_state(f.git, files, &f.target, &[], DEFAULT_SIZE_CAP).unwrap().saved);
+    write(&f, "root.txt", b"dirty again\n");
+    assert!(!folder_saved_state(f.git, files, &f.target, &[], DEFAULT_SIZE_CAP).unwrap().saved);
+    assert_eq!(files.calls().len(), 1);
+    assert_eq!(op_records(&f), records);
 }
 
-// Unix only: formatter_script writes it with testkit's write_git_shim, which is cfg(unix) (it sets an exec bit);
-// Windows starts no #!/bin/sh script as a program.
-#[cfg(unix)]
 #[test]
-fn exit_one_is_reported_with_code_and_stderr_but_snapshot_still_records_unformatted_files() {
-    // Joins real formatter exit/stderr -> FormatterResult::Failed -> snapshot tree and durable Done operation.
+fn how_the_formatter_ended_is_reported_and_the_snapshot_still_records_the_files() {
+    for (row, exit, expected) in [
+        (
+            "exit zero drops its stderr",
+            ChildExit::Exited { code: Some(0), stderr: b"warning\n".to_vec() },
+            FormatterResult::Formatted,
+        ),
+        (
+            "exit one carries code and stderr",
+            ChildExit::Exited { code: Some(1), stderr: b"formatter said no\n".to_vec() },
+            FormatterResult::Failed { code: Some(1), stderr: "formatter said no\n".into() },
+        ),
+        (
+            "killed by a signal has no code",
+            ChildExit::Exited { code: None, stderr: b"killed\n".to_vec() },
+            FormatterResult::Failed { code: None, stderr: "killed\n".into() },
+        ),
+        (
+            "timed out carries its limit and stderr",
+            ChildExit::TimedOut { limit: Duration::from_secs(7), stderr: b"slow\n".to_vec() },
+            FormatterResult::TimedOut { limit: Duration::from_secs(7), stderr: "slow\n".into() },
+        ),
+    ] {
+        let f = Fixture::new(&[]);
+        write(&f, "root.txt", b"save despite the formatter\n");
+        let run = formatter(&f, exit);
+        let files = &*f.files;
+        let saved = snapshot_folder_formatted(f.git, &f.log, files, files, &f.target, &[], DEFAULT_SIZE_CAP, Some(&run)).unwrap();
+        assert_snapshot_written(&f, &saved, &f.head);
+        let formatted = saved.formatted.as_ref().unwrap();
+        assert_eq!(formatted.paths, vec![PathBuf::from("root.txt")], "{row}");
+        assert_eq!(formatted.result, expected, "{row}");
+        assert_eq!(blob(&f, &saved.tree, "root.txt"), b"save despite the formatter\n", "{row}");
+        assert_eq!(files.calls(), vec![call(&f, &["literal $(touch unexpected)", "--", "root.txt"])], "{row}");
+    }
+}
+
+#[test]
+fn a_formatter_the_runner_cannot_start_is_spawn_failed_and_does_not_prevent_the_snapshot_or_log() {
     let f = Fixture::new(&[]);
-    write(&f.repo.path, "root.txt", b"save despite formatter failure\n");
-    let (formatter, trace) = formatter_script(&f, b"printf 'formatter said no\\n' >&2\nexit 1\n");
-    let saved = snapshot_folder_formatted(&f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP, Some(&formatter)).unwrap();
+    write(&f, "root.txt", b"save despite a missing program\n");
+    let run = Formatter {
+        program: PathBuf::from("/wuji-fixture/bin/not-installed"),
+        args: argv(&["--"]),
+        timeout: Duration::from_secs(60),
+    };
+    let files = &*f.files;
+    let saved = snapshot_folder_formatted(f.git, &f.log, files, files, &f.target, &[], DEFAULT_SIZE_CAP, Some(&run)).unwrap();
     assert_snapshot_written(&f, &saved, &f.head);
     let formatted = saved.formatted.as_ref().unwrap();
-    assert_eq!(formatted.program, formatter.program);
-    assert_eq!(formatted.args, formatter.args);
+    assert_eq!(formatted.program, run.program);
+    assert_eq!(formatted.args, run.args);
     assert_eq!(formatted.paths, vec![PathBuf::from("root.txt")]);
-    assert_eq!(formatted.result, FormatterResult::Failed { code: Some(1), stderr: "formatter said no\n".into() });
-    assert_eq!(blob(&f.git, &saved.tree, "root.txt"), b"save despite formatter failure\n");
-    assert_eq!(fs::read(&trace).unwrap(), b"literal $(touch unexpected)\0--\0root.txt\0");
-    assert_eq!(fs::read(trace.with_extension("count")).unwrap(), b"run\n");
+    assert_eq!(formatted.result, FormatterResult::SpawnFailed { error: "entity not found".into() });
+    assert_eq!(blob(&f, &saved.tree, "root.txt"), b"save despite a missing program\n");
+    assert_eq!(files.calls().len(), 1);
 }
 
 #[test]
-fn missing_formatter_is_spawn_failed_and_does_not_prevent_snapshot_or_log() {
-    // Joins the OS's actual missing-program spawn error -> listed SpawnFailed cause -> successful gitio/oplog snapshot.
-    let f = Fixture::new(&[]);
-    write(&f.repo.path, "root.txt", b"save despite missing program\n");
-    let formatter = Formatter { program: f.common.join("not-installed-formatter"), args: vec!["--".into()], timeout: Duration::from_secs(60) };
-    assert!(!formatter.program.exists());
-    let saved = snapshot_folder_formatted(&f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP, Some(&formatter)).unwrap();
-    assert_snapshot_written(&f, &saved, &f.head);
-    let formatted = saved.formatted.as_ref().unwrap();
-    assert_eq!(formatted.program, formatter.program);
-    assert_eq!(formatted.args, formatter.args);
-    assert_eq!(formatted.paths, vec![PathBuf::from("root.txt")]);
-    match &formatted.result {
-        FormatterResult::SpawnFailed { error } => assert!(error.contains(MISSING_PROGRAM), "{error}"),
-        other => panic!("expected missing-program SpawnFailed, got {other:?}"),
+fn run_in_group_passes_its_arguments_to_the_runner_and_reports_how_the_command_ended() {
+    let program = Path::new("/wuji-fixture/bin/tool");
+    let folder = Path::new("/wuji-fixture/snapshot-folder");
+    let limit = Duration::from_secs(9);
+    for (row, answer, expected) in [
+        (
+            "exit zero keeps its stderr",
+            Some(ChildExit::Exited { code: Some(0), stderr: b"warn\n".to_vec() }),
+            GroupRunEnd::Exited { code: Some(0), stderr: "warn\n".into() },
+        ),
+        (
+            "a signal leaves no code",
+            Some(ChildExit::Exited { code: None, stderr: b"x".to_vec() }),
+            GroupRunEnd::Exited { code: None, stderr: "x".into() },
+        ),
+        (
+            "stderr is cut at 4096 bytes",
+            Some(ChildExit::Exited { code: Some(1), stderr: vec![b'e'; 5000] }),
+            GroupRunEnd::Exited { code: Some(1), stderr: "e".repeat(4096) },
+        ),
+        (
+            "a timeout carries its limit and stderr",
+            Some(ChildExit::TimedOut { limit, stderr: b"partial\n".to_vec() }),
+            GroupRunEnd::TimedOut { limit, stderr: "partial\n".into() },
+        ),
+        ("a missing program", None, GroupRunEnd::SpawnFailed { error: "entity not found".into() }),
+    ] {
+        let memory = Memory::new();
+        if let Some(exit) = answer {
+            memory.set_answer(program, exit);
+        }
+        let args = argv(&["--flag", "a b"]);
+        assert_eq!(run_in_group(&memory, program, &args, folder, limit), expected, "{row}");
+        let sent = RunCall { program: program.to_owned(), argv: args, folder: folder.to_owned(), limit };
+        assert_eq!(memory.calls(), vec![sent], "{row}");
     }
-    assert_eq!(blob(&f.git, &saved.tree, "root.txt"), b"save despite missing program\n");
 }
 
 #[test]
-fn public_runner_reports_a_missing_program_as_spawn_failed() {
-    // Joins run_in_group -> the OS's own missing-program spawn error -> GroupRunEnd::SpawnFailed.
+fn clean_folder_has_no_formatter_invocation_but_the_first_snapshot_is_written() {
     let f = Fixture::new(&[]);
-    let GroupRunEnd::SpawnFailed { error } = run_in_group(&f.common.join("no-such-program"), &Vec::<OsString>::new(), &f.repo.path, Duration::from_secs(60)) else { panic!("expected spawn failure") };
-    assert!(error.contains(MISSING_PROGRAM), "{error}");
-}
-
-// Unix only: formatter_script writes it with testkit's write_git_shim, which is cfg(unix) (it sets an exec bit);
-// Windows starts no #!/bin/sh script as a program.
-#[cfg(unix)]
-#[test]
-fn clean_folder_has_no_formatter_invocation_but_first_snapshot_is_written() {
-    // Joins real clean git status -> no eligible argv/no child -> first snapshot still creates the snap ref.
-    let f = Fixture::new(&[]);
-    let (formatter, trace) = formatter_script(&f, b"exit 77\n");
-    let saved = snapshot_folder_formatted(&f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP, Some(&formatter)).unwrap();
+    let run = formatter(&f, ChildExit::Exited { code: Some(77), stderr: vec![] });
+    let files = &*f.files;
+    let saved = snapshot_folder_formatted(f.git, &f.log, files, files, &f.target, &[], DEFAULT_SIZE_CAP, Some(&run)).unwrap();
     assert_snapshot_written(&f, &saved, &f.head);
     assert_eq!(saved.formatted, None);
-    assert!(!trace.exists());
-    assert!(!trace.with_extension("count").exists());
-    assert_eq!(blob(&f.git, &saved.tree, "root.txt"), b"base\n");
+    assert!(files.calls().is_empty());
+    assert_eq!(blob(&f, &saved.tree, "root.txt"), b"base\n");
 }
 
-// Unix only: shim_child writes its git shim with testkit's write_git_path_shim, which is cfg(unix) (it sets an exec
-// bit); Windows starts no #!/bin/sh script as a program.
-#[cfg(unix)]
 #[test]
-fn no_formatter_skips_git_status_and_returns_none_while_saving_changed_files() {
-    // Joins snapshot_folder_formatted(None) -> no formatter status dependency -> real tree/oplog save.
+fn no_formatter_never_reads_git_status_and_returns_none_while_saving_changed_files() {
     let f = Fixture::new(&[]);
-    write(&f.repo.path, "root.txt", b"no formatter configured\n");
-    let marker = f.common.join("unexpected-status-call");
-    let outcome = shim_child(&f, b"if [ \"$#\" -eq 7 ] && [ \"$1\" = -C ] && [ \"$2\" = \"$WUJI_CHILD_REPO\" ] && [ \"$3\" = status ] && [ \"$4\" = --porcelain=v2 ] && [ \"$5\" = -z ] && [ \"$6\" = --untracked-files=all ] && [ \"$7\" = --no-renames ]; then printf 'called\\n' >\"$WUJI_STATUS_MARKER\"; exit 71; fi\nexec \"$real_git\" \"$@\"\n",
-        "formatter::no_formatter_snapshot_child", &[("WUJI_STATUS_MARKER", marker.clone().into_os_string())]);
-    let [written, commit, tree, formatted] = outcome.splitn(4, ' ').collect::<Vec<_>>()[..] else { panic!("outcome {outcome:?}") };
-    assert_eq!(formatted, "None");
-    let saved = SnapshotOutcome {
-        commit: Oid::parse(commit).unwrap(), tree: Oid::parse(tree).unwrap(), written: written == "true", refused: vec![], formatted: None,
-    };
+    write(&f, "root.txt", b"no formatter configured\n");
+    f.git.fail_once("status_paths", GitError::refusal(vec![], "status must not be read"));
+    let files = &*f.files;
+    let saved = snapshot_folder_formatted(f.git, &f.log, files, files, &f.target, &[], DEFAULT_SIZE_CAP, None).unwrap();
     assert_snapshot_written(&f, &saved, &f.head);
-    assert!(!marker.exists());
-    assert_eq!(blob(&f.git, &saved.tree, "root.txt"), b"no formatter configured\n");
+    assert_eq!(saved.formatted, None);
+    assert!(files.calls().is_empty());
+    assert_eq!(blob(&f, &saved.tree, "root.txt"), b"no formatter configured\n");
+    assert!(f.git.status_paths(&f.top).is_err(), "the queued failure was consumed by an earlier status read");
 }
 
-/// Child half of the test above: snapshot_folder_formatted with no formatter through the shim, answered as
-/// "<written> <commit> <tree> <formatted>".
-// Unix only: the child half of a test whose git shim testkit's write_git_path_shim writes, which is cfg(unix).
-#[cfg(unix)]
 #[test]
-#[ignore = "run only as a shim_child child"]
-fn no_formatter_snapshot_child() {
-    let saved = snapshot_folder_formatted(&child_repo(),&fixture_target(), &[], DEFAULT_SIZE_CAP, None).unwrap();
-    write_child_outcome(&format!("{} {} {} {:?}", saved.written, saved.commit, saved.tree, saved.formatted));
+fn a_failed_status_read_is_the_git_error_and_the_formatter_never_runs() {
+    let f = Fixture::new(&[]);
+    write(&f, "root.txt", b"unformatted\n");
+    let run = formatter(&f, ChildExit::Exited { code: Some(0), stderr: vec![] });
+    let failure = GitError::refusal(vec![], "status failed");
+    f.git.fail_once("status_paths", failure.clone());
+    let files = &*f.files;
+    match snapshot_folder_formatted(f.git, &f.log, files, files, &f.target, &[], DEFAULT_SIZE_CAP, Some(&run)) {
+        Err(SnapshotError::Git(error)) => assert_eq!(error, failure),
+        other => panic!("expected Git, got {other:?}"),
+    }
+    assert!(files.calls().is_empty());
+    assert_eq!(read_ref(&f, &f.refname), None);
+    assert!(op_records(&f).is_empty());
+}
+
+#[test]
+fn a_failed_tree_build_before_or_after_the_formatter_is_the_git_error_and_writes_no_snapshot() {
+    for (row, before) in [("before the formatter", true), ("after the formatter", false)] {
+        let f = Fixture::new(&[]);
+        write(&f, "root.txt", b"unformatted\n");
+        let run = formatter(&f, ChildExit::Exited { code: Some(0), stderr: vec![] });
+        let failure = GitError::refusal(vec![], "tree failed");
+        if before {
+            f.git.fail_once("snapshot_tree_excluding", failure.clone());
+        }
+        let runner = AfterFormat {
+            memory: &*f.files,
+            act: || {
+                if !before {
+                    f.git.fail_once("snapshot_tree_excluding", failure.clone());
+                }
+            },
+        };
+        let result = snapshot_folder_formatted(f.git, &f.log, &*f.files, &runner, &f.target, &[], DEFAULT_SIZE_CAP, Some(&run));
+        match result {
+            Err(SnapshotError::Git(error)) => assert_eq!(error, failure, "{row}"),
+            other => panic!("{row}: expected Git, got {other:?}"),
+        }
+        assert_eq!(f.files.calls().len(), usize::from(!before), "{row}");
+        assert_eq!(read_ref(&f, &f.refname), None, "{row}");
+        assert!(op_records(&f).is_empty(), "{row}");
+    }
+}
+
+#[test]
+fn a_ref_commit_or_op_failure_after_the_formatter_is_propagated_and_the_formatter_still_ran() {
+    for method in ["read_ref", "commit_tree", "apply"] {
+        let f = Fixture::new(&[]);
+        write(&f, "root.txt", b"unformatted\n");
+        let run = formatter(&f, ChildExit::Exited { code: Some(0), stderr: vec![] });
+        let failure = GitError::refusal(vec![], "failed");
+        match method {
+            "apply" => f.log.fail_once("apply", OplogError::UnknownOp { op_id: "missing".into() }),
+            _ => f.git.fail_once(method, failure.clone()),
+        }
+        let files = &*f.files;
+        let result = snapshot_folder_formatted(f.git, &f.log, files, files, &f.target, &[], DEFAULT_SIZE_CAP, Some(&run));
+        match result {
+            Err(SnapshotError::Git(error)) if method != "apply" => assert_eq!(error, failure, "{method}"),
+            Err(SnapshotError::Oplog(OplogError::UnknownOp { op_id })) if method == "apply" => {
+                assert_eq!(op_id, "missing");
+            }
+            other => panic!("{method}: unexpected {other:?}"),
+        }
+        assert_eq!(files.calls().len(), 1, "{method}");
+        assert_eq!(read_ref(&f, &f.refname), None, "{method}");
+    }
+}
+
+#[test]
+fn the_cap_is_applied_again_to_a_file_the_formatter_resized() {
+    let f = Fixture::new(&[]);
+    write(&f, "new.txt", b"abc");
+    let run = formatter(&f, ChildExit::Exited { code: Some(0), stderr: vec![] });
+    let runner = AfterFormat { memory: &*f.files, act: || write(&f, "new.txt", b"123456789") };
+    let saved = snapshot_folder_formatted(f.git, &f.log, &*f.files, &runner, &f.target, &[], 8, Some(&run)).unwrap();
+    assert_eq!(saved.formatted.as_ref().unwrap().paths, vec![PathBuf::from("new.txt")]);
+    assert_eq!(saved.refused, vec![RefusedFile { path: PathBuf::from("new.txt"), size: 9, cap: 8 }]);
+    assert_eq!(tree_names(&f, &saved.tree), ["root.txt"]);
+}
+
+#[test]
+fn an_argument_list_too_long_is_one_spawn_failure_and_the_snapshot_still_goes_ahead() {
+    let f = Fixture::new(&[]);
+    for name in ["a.txt", "b.txt", "c.txt"] {
+        write(&f, name, b"x\n");
+    }
+    let run = formatter(&f, ChildExit::Exited { code: Some(0), stderr: vec![] });
+    f.files.fail_once(Method::Run, io::ErrorKind::ArgumentListTooLong.into());
+    let files = &*f.files;
+    let saved = snapshot_folder_formatted(f.git, &f.log, files, files, &f.target, &[], DEFAULT_SIZE_CAP, Some(&run)).unwrap();
+    assert_snapshot_written(&f, &saved, &f.head);
+    let formatted = saved.formatted.as_ref().unwrap();
+    assert_eq!(formatted.result, FormatterResult::SpawnFailed { error: "argument list too long".into() });
+    assert_eq!(formatted.paths, vec![PathBuf::from("a.txt"), PathBuf::from("b.txt"), PathBuf::from("c.txt")]);
+    assert_eq!(files.calls(), vec![call(&f, &["literal $(touch unexpected)", "--", "a.txt", "b.txt", "c.txt"])]);
+    assert_eq!(tree_names(&f, &saved.tree), ["a.txt", "b.txt", "c.txt", "root.txt"]);
+}
+
+#[test]
+fn a_reused_previous_snapshot_still_returns_the_formatter_run_and_the_refusals() {
+    let f = Fixture::new(&[]);
+    write(&f, "a.txt", b"x\n");
+    write(&f, "big.bin", b"123456789");
+    let run = formatter(&f, ChildExit::Exited { code: Some(0), stderr: vec![] });
+    let files = &*f.files;
+    let first = snapshot_folder_formatted(f.git, &f.log, files, files, &f.target, &[], 8, Some(&run)).unwrap();
+    assert!(first.written);
+    let again = snapshot_folder_formatted(f.git, &f.log, files, files, &f.target, &[], 8, Some(&run)).unwrap();
+    assert!(!again.written);
+    assert_eq!(again.commit, first.commit);
+    assert_eq!(again.refused, vec![RefusedFile { path: PathBuf::from("big.bin"), size: 9, cap: 8 }]);
+    let formatted = again.formatted.unwrap();
+    assert_eq!(formatted.paths, vec![PathBuf::from("a.txt")]);
+    assert_eq!(formatted.result, FormatterResult::Formatted);
+    assert_eq!(files.calls().len(), 2);
+    assert_eq!(op_records(&f).len(), 2);
 }

@@ -1,12 +1,6 @@
-//! snapshot_op: the op log entry that moves a snapshot ref.
+use wuji_types::Oid;
+use wuji_types::{Op, RefMove};
 
-use gitio::Oid;
-use oplog::{Op, RefMove};
-
-/// Kind and reason "snapshot"; one move of `refname` from `previous` (None: the ref must not exist yet) to `commit`.
-/// The key is `snapshot <refname> <op_id>`, so with a fresh op id oplog apply finds no done record for it and runs
-/// the ref transaction: a ref swept or moved back is moved again, even to a commit built before. A snapshot's repeat-safety comes from
-/// decide_snapshot (an unchanged tree writes nothing), not from this key; the key only has to be unique per move.
 pub(crate) fn snapshot_op(
     refname: &str,
     previous: Option<&Oid>,

@@ -1,13 +1,7 @@
-//! formatter_paths: the paths a snapshot hands its formatter.
-
-use gitio::StatusPaths;
+use wuji_types::StatusPaths;
 use std::collections::HashSet;
 use std::path::PathBuf;
 
-/// The changed paths, then the untracked ones, in status order, each at most once (the first place kept), keeping
-/// only those in `saved` (paths the snapshot would save differently from HEAD, so excluded and refused paths are
-/// gone), in `files` (paths that are regular files now, so a deleted path or a rename's old side is gone) and not
-/// conflicted: a conflicted path is not formatted even when it is also listed as changed.
 pub(crate) fn formatter_paths(
     status: &StatusPaths,
     saved: &HashSet<PathBuf>,
