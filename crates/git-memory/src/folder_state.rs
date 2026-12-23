@@ -7,4 +7,6 @@ pub(crate) struct FolderState {
     pub head: FolderHead,
     pub index: Option<Oid>,
     pub sparse: Option<Vec<String>>,
+    pub ignored: Vec<String>,
+    pub unmerged: Vec<String>,
 }

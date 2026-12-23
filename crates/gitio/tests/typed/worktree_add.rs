@@ -26,6 +26,9 @@ fn worktree_add_index_status_remove_and_fill() {
     assert_eq!(error.stderr, format!(
         "fatal: '{}' contains modified or untracked files, use --force to delete it", removable.display()
     ));
+    let error = r.git.worktree_remove(&r.path, true).unwrap_err();
+    assert_eq!(error.code, Some(128));
+    assert_eq!(error.stderr, format!("fatal: '{}' is a main working tree", r.path.display()));
     r.git.worktree_fill(&linked).unwrap();
     assert_eq!(tree.as_str(), "bdfee6885fd0dcf896a05999b15923f637af4cad");
     assert_eq!(r.git.index_tree(&linked).unwrap(), tree);

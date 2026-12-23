@@ -1,9 +1,11 @@
 mod apply_outcome;
+mod check_full_ref_name;
 mod check_protected_moves;
 mod check_ref_moves;
 mod check_ref_names;
 mod decide_recovery;
 mod move_changes;
+mod not_full_ref_name;
 mod op;
 mod op_log;
 mod op_phase;
@@ -19,11 +21,13 @@ mod valued_outcome;
 mod valued_record;
 
 pub use apply_outcome::ApplyOutcome;
+pub use check_full_ref_name::check_full_ref_name;
 pub use check_protected_moves::check_protected_moves;
 pub use check_ref_moves::check_ref_moves;
 pub use check_ref_names::check_ref_names;
 pub use decide_recovery::decide_recovery;
 pub use move_changes::move_changes;
+pub use not_full_ref_name::NotFullRefName;
 pub use op::Op;
 pub use op_log::OpLog;
 pub use op_phase::OpPhase;
@@ -39,6 +43,8 @@ pub use valued_outcome::ValuedOutcome;
 pub use valued_record::ValuedRecord;
 
 #[cfg(test)]
+mod check_full_ref_name_tests;
+#[cfg(test)]
 mod check_protected_moves_tests;
 #[cfg(test)]
 mod check_ref_moves_tests;
@@ -48,6 +54,8 @@ mod check_ref_names_tests;
 mod decide_recovery_tests;
 #[cfg(test)]
 mod move_changes_tests;
+#[cfg(test)]
+mod not_full_ref_name_tests;
 #[cfg(test)]
 mod protected_move_verdict_tests;
 #[cfg(test)]

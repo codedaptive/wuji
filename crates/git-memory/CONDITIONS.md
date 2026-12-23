@@ -14,6 +14,28 @@
 
 - Only the next call to the named fallible method returns the supplied error — git_memory_fail_once_tests.rs::fail_once
 
+## GitMemory::fail_once_after
+
+- Let the method's next `skip` calls run normally, then fail the one after with the supplied error, once — src/git_memory_fail_once_after_tests.rs::fail_once_after
+- Leave every other method unaffected throughout — src/git_memory_fail_once_after_tests.rs::fail_once_after
+
+## GitMemory::fail_once_at
+
+- Fail once on the next call of the method whose path argument equals the given path — src/git_memory_fail_once_at_tests.rs::fail_once_at
+- Let calls on other paths run normally without consuming the failure — src/git_memory_fail_once_at_tests.rs::fail_once_at
+- Answer IndexTreeError::Git with the supplied error for index_tree at the path — src/git_memory_fail_once_at_tests.rs::fail_once_at
+- Leave a plain fail_once on the same method firing on any path — src/git_memory_fail_once_at_tests.rs::fail_once_at
+- Leave other methods on the same path unaffected — src/git_memory_fail_once_at_tests.rs::fail_once_at
+
+## GitMemory::move_ref_before
+
+- Move the named ref to the given commit before the method's next call runs, so that call sees the moved ref — src/git_memory_move_ref_before_tests.rs::move_ref_before
+- Let the method's next `skip` calls see the old ref, then move it, once — src/git_memory_move_ref_before_tests.rs::move_ref_before
+- Delete the ref when the target is None — src/git_memory_move_ref_before_tests.rs::move_ref_before
+- Make a compare-and-swap update_refs against the earlier id answer Stale for that ref — src/git_memory_move_ref_before_tests.rs::move_ref_before
+- Leave read_ref answers unchanged until the named method is called — src/git_memory_move_ref_before_tests.rs::move_ref_before
+- Fire on a handle other than the one it was set on, since the store is shared — src/git_memory_move_ref_before_tests.rs::move_ref_before
+
 ## GitMemory::set_version
 
 - Make version answer the set version from every folder handle — git_memory_set_version_tests.rs::set_version
@@ -31,14 +53,31 @@
 
 - Register a stand-in as a remote by name — wuji-api contract::remote::fetch_ref_copies_a_ref
 
+## GitMemory::mark_ignored
+
+- Mark an untracked file or a directory and its descendants as ignored — src/git_memory_mark_ignored_tests.rs::mark_ignored
+- Reject a folder that is not a worktree — src/git_memory_mark_ignored_tests.rs::mark_ignored
+
+## GitMemory::zero_head
+
+- Detach only the named worktree at an all-zero HEAD, whether top or linked — src/git_memory_zero_head_tests.rs::zero_head
+- Reject a folder that is not a worktree — src/git_memory_zero_head_tests.rs::zero_head
+
+## GitMemory::mark_unmerged
+
+- Accumulate unmerged paths in sorted order without duplicates across calls — src/git_memory_mark_unmerged_tests.rs::mark_unmerged
+- Reject a folder that is not a worktree — src/git_memory_mark_unmerged_tests.rs::mark_unmerged
+
 ## GitFolder::head
+
+- Refuse an all-zero detached HEAD with gitio’s `-c diff.autoRefreshIndex=false status --porcelain=v2 --branch -z --untracked-files=no --no-renames --ignore-submodules=all`, status 128 and “fatal: bad object HEAD” without a trailing newline — src/git_memory_zero_head_tests.rs::zero_head
 
 - Return the full branch ref and no commit before the first ref update — src/store_head_tests.rs::head
 - Return the same branch and its commit after the ref update — src/store_head_tests.rs::head
 
 ## GitFolder::put_on_branch
 
-- Reject a short ref name as not a full ref — src/store_put_on_branch_tests.rs::put_on_branch
+- Reject a short ref name as not a full ref name — src/store_put_on_branch_tests.rs::put_on_branch
 - Report a missing full ref by name — src/store_put_on_branch_tests.rs::put_on_branch
 - Attach HEAD to the existing branch at its commit — src/store_put_on_branch_tests.rs::put_on_branch
 - Record the supplied label once for the successful switch — src/store_put_on_branch_tests.rs::put_on_branch
@@ -48,9 +87,13 @@
 
 ## GitFolder::status_paths
 
+- Omit ignored untracked paths but keep edits to marked tracked files — src/git_memory_mark_ignored_tests.rs::mark_ignored
+- Report each unmerged path only in conflicted, sorted — src/git_memory_mark_unmerged_tests.rs::mark_unmerged
 - Refuse with “git-memory holds no files: status_paths needs a FileSystem” when no file system is attached — src/git_memory_with_files_tests.rs::git_memory_with_files
 - Keep the parent clean when only a nested worktree has new files — src/store_status_paths_tests.rs::status_paths
+- Refuse an all-zero HEAD with `-c diff.autoRefreshIndex=false status --porcelain=v2 -z --untracked-files=all --no-renames`, status 128 and “fatal: bad object HEAD” — src/store_status_paths_tests.rs::status_paths
 - Report both unstaged and staged edits as changed — src/store_status_paths_tests.rs::status_paths
+- Report a present, edited tracked file outside the cone as changed — src/store_status_paths_tests.rs::status_paths
 - Report a missing tracked file as changed unless sparse checkout excludes it — src/store_status_paths_tests.rs::status_paths
 - List untracked paths separately in sorted order — src/store_status_paths_tests.rs::status_paths
 - Treat a local file absent from the index as untracked even when it matches HEAD — src/store_status_paths_tests.rs::status_paths
@@ -65,25 +108,29 @@
 
 ## GitFolder::index_tree
 
+- Return IndexTreeError::Unmerged naming each unmerged path once in sorted order — src/git_memory_mark_unmerged_tests.rs::mark_unmerged
 - Return Git's empty tree ID for a new index — src/store_index_tree_tests.rs::index_tree
 - Make the empty tree readable as zero bytes — src/store_index_tree_tests.rs::index_tree
 - Return the error injected by fail_once as IndexTreeError::Git — src/impl_git_folder_tests.rs::impl_git_folder
 
 ## GitFolder::set_index
 
+- Clear unmerged paths when replacing the index — src/git_memory_mark_unmerged_tests.rs::mark_unmerged
 - Set the index to the supplied tree or the tree of the supplied commit — src/store_set_index_tests.rs::set_index
 - Reject an unknown object ID — src/store_set_index_tests.rs::set_index
 - Leave local file contents unchanged — src/store_set_index_tests.rs::set_index
 
 ## GitFolder::folder_move_with_receipts
 
+- Replace an ignored untracked obstruction with the target and leave unrelated ignored files untouched — src/git_memory_mark_ignored_tests.rs::mark_ignored
+- Refuse an unmerged index before removing receipts or changing files or the index with `read-tree --no-sparse-checkout -n -m -u --end-of-options <old> <new>`, status 128 and only “fatal: You need to resolve your current index first” — src/git_memory_mark_unmerged_tests.rs::mark_unmerged
 - Update clean tracked files, add new files and delete files absent from the target — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
 - Set the index to the target on success and keep the original index on refusal — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
 - Leave the branch and HEAD commit unchanged on success or refusal — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
 - Report all blocking edits in sorted order without applying unrelated additions or deletions — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
 - On a successful retry, write the incoming receipt and clear the removed receipt — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
 - On a blocked retry, clear both receipts without writing the incoming replacement — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
-- Outside sparse coverage, leave ordinary files alone but clear both retry receipts — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
+- Outside the cone, leave ordinary files alone but clear both retry receipts — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
 - Preserve a local edit when the target content is already staged — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
 - Keep a locally recreated receipt after a staged deletion when no retry is needed — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
 - Refuse a conflicting staged edit or staged deletion without changing the index or file — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
@@ -101,8 +148,8 @@
 
 ## GitFolder::snapshot_tree_excluding
 
-- Capture edits, additions and deletions inside sparse coverage — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
-- Keep base contents outside sparse coverage despite local edits — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
+- Capture edits, additions and deletions inside the cone, including top-level files and files directly inside parents of listed paths — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
+- For non-excluded files, keep base contents despite local edits only outside the cone — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
 - Keep the base subtree and omit new files under an excluded folder — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
 - Exclude an exact path without excluding siblings or descendants — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
 - Leave the index unchanged and HEAD without a commit — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
@@ -123,7 +170,9 @@
 
 - Write newly covered files from the index and keep the worktree clean — src/store_sparse_add_tests.rs::sparse_add_files
 - Merge new paths with existing paths in sorted order without duplicates — src/store_sparse_add_tests.rs::sparse_add
-- Refuse an empty path, parent step or doubled slash without an exit code or partial additions — src/store_sparse_add_tests.rs::sparse_add
+- Refuse an empty path, parent step or doubled slash without an exit code or partial additions, whether or not the folder is sparse — src/store_sparse_add_tests.rs::sparse_add
+- Refuse a folder that is not sparse with `sparse-checkout add -- <paths...>` in supplied order, code 128 and `fatal: no sparse-checkout to add to` without a trailing newline, changing nothing — src/store_sparse_add_tests.rs::sparse_add
+- On an all-zero HEAD, merge and store the sorted, distinct paths successfully; write newly covered files with an index and write nothing without one — src/store_sparse_add_tests.rs::sparse_add_zero_head
 
 ## GitFolder::sparse_list
 
@@ -132,10 +181,16 @@
 ## GitFolder::sparse_off
 
 - Turn off sparse checkout after paths have been set — src/store_sparse_off_tests.rs::sparse_off
+- Write every file the cone left out from the index, keeping local edits and files deleted inside the cone, and leave the index unchanged — src/store_sparse_off_tests.rs::sparse_off
+- Leave a folder that is already whole as it is — src/store_sparse_off_tests.rs::sparse_off
+- Fill a folder with no index whole from HEAD before turning sparse checkout off — src/store_sparse_off_tests.rs::sparse_off
+- Refuse when the handle holds no file system, naming sparse_off — src/store_sparse_off_tests.rs::sparse_off
 
 ## GitFolder::sparse_set
 
-- With no HEAD commit, change only the sparse list — src/store_sparse_set_tests.rs::sparse_set
+- On an unborn branch, change only the sparse list — src/store_sparse_set_tests.rs::sparse_set
+- On an all-zero HEAD with an index, replace the sorted, distinct list successfully, write missing cone files from the index, keep top-level files and remove clean files outside the cone — src/store_sparse_set_tests.rs::sparse_set
+- On an all-zero HEAD without an index, store the sorted, distinct list before refusing with `read-tree -m -u HEAD`, status 128 and `fatal: failed to unpack tree object HEAD` without a trailing newline — src/store_sparse_set_tests.rs::sparse_set
 - Initialize an absent index from HEAD and write missing cone files from the index — src/store_sparse_set_tests.rs::sparse_set_files
 - Keep edited files outside the cone and report them as changed — src/store_sparse_set_tests.rs::sparse_set_files
 - Remove clean files leaving the cone and prune their empty directories without changing the index — src/store_sparse_add_tests.rs::sparse_add_files
@@ -160,17 +215,18 @@
 
 ## GitFolder::worktree_list
 
+- List a worktree with an all-zero HEAD as detached with no branch or commit — src/git_memory_zero_head_tests.rs::zero_head
 - List the top worktree first on refs/heads/main with no commit or separate admin directory — src/store_worktree_list_tests.rs::worktree_list
 - List linked worktrees in path order with their commit and either a full branch ref or detached status — src/store_worktree_list_tests.rs::worktree_list
-- Locate each linked admin directory under the top worktree's .git/worktrees using the final path component — src/store_worktree_list_tests.rs::worktree_list
+- Locate each linked admin directory under the top worktree's .git/worktrees by its admin name: the base name, or the base name plus a number when that name is taken, recorded at worktree_add — src/store_worktree_list_tests.rs::worktree_list
 - Two linked folders with one base name get Git's numbered admin names — src/store_admin_dir_tests.rs::admin_dir
 - Mark neither the top nor linked worktrees as bare or prunable — src/store_worktree_list_tests.rs::worktree_list
 
 ## GitFolder::worktree_remove
 
 - Refuse removal without force before filling a worktree with HEAD files — src/store_worktree_remove_tests.rs::worktree_remove
-- Refuse to remove the main worktree with code 128 even with force — src/store_worktree_remove_tests.rs::worktree_remove
-- Without force, report code 128 and suggest --force for modified or untracked files while preserving their contents and HEAD — src/store_worktree_remove_tests.rs::worktree_remove
+- Refuse to remove the main worktree with code 128 even with force, as "fatal: '<path>' is a main working tree" — src/store_worktree_remove_tests.rs::worktree_remove
+- Without force, report code 128 and "fatal: '<path>' contains modified or untracked files, use --force to delete it" for modified or untracked files while preserving their contents and HEAD — src/store_worktree_remove_tests.rs::worktree_remove
 - Remove the folder and registration for a filled, clean worktree or a forced dirty worktree — src/store_worktree_remove_tests.rs::worktree_remove
 - Keep the removed worktree's branch at its commit — src/store_worktree_remove_tests.rs::worktree_remove
 - Report the removed path as not a worktree on a second removal — src/store_worktree_remove_tests.rs::worktree_remove
@@ -179,6 +235,7 @@
 ## GitFolder::worktree_fill
 
 - Leave the folder absent when HEAD has no commit — src/store_worktree_fill_tests.rs::worktree_fill
+- Refuse an all-zero HEAD with `read-tree --reset --no-sparse-checkout HEAD`, status 128 and “fatal: failed to unpack tree object HEAD” — src/store_worktree_fill_tests.rs::worktree_fill
 - Write every file of HEAD whatever the sparse list says, over local edits, and keep the list — src/store_worktree_fill_tests.rs::worktree_fill
 - Set the index to the full tree and leave status clean — src/store_worktree_fill_tests.rs::worktree_fill
 
@@ -188,7 +245,14 @@
 
 ## in_cone
 
+- Include every path when sparse checkout is off — src/in_cone_tests.rs::in_cone
+- Include files directly inside any parent folder of a listed path — src/in_cone_tests.rs::in_cone
 - Include top-level files and selected subtrees but not similarly named siblings — src/in_cone_tests.rs::in_cone
+
+## check_paths
+
+- Accept no paths and valid paths — src/check_paths_tests.rs::check_paths_names_the_first_invalid_path
+- Refuse with no exit code, naming the first empty, parent-step, doubled-slash or dot path as "invalid path: <path>" — src/check_paths_tests.rs::check_paths_names_the_first_invalid_path
 
 ## covered
 
@@ -238,6 +302,7 @@
 ## GitRemote::ls_remote
 
 - List HEAD and all remote refs without patterns — src/impl_git_remote_tests.rs::ls_remote
+- List no HEAD entry when the remote's HEAD is all-zero — src/impl_git_remote_tests.rs::ls_remote
 - Match a pattern only at a whole tail path boundary — src/impl_git_remote_tests.rs::ls_remote
 - Return an empty list for no match — src/impl_git_remote_tests.rs::ls_remote
 - Report code 128 for an unknown remote — src/impl_git_remote_tests.rs::ls_remote
@@ -267,7 +332,7 @@
 - At the repository root the absolute Git directory is the shared store — wuji-api contract::repo::git_dir_of_the_top_is_the_common_dir
 - A linked worktree answers its admin directory — src/store_git_dir_tests.rs::git_dir, wuji-api contract::folder::git_dir_of_a_linked_worktree_is_its_admin_dir
 - A subfolder answers with its nearest worktree's Git directory — src/store_git_dir_tests.rs::git_dir
-- Refuse a folder outside every worktree — src/store_git_dir_tests.rs::git_dir
+- Refuse a folder outside every worktree: code 128 "fatal: not a git repository" for an existing folder, "no folder at" for a missing one — src/store_git_dir_tests.rs::git_dir
 
 ## GitRepo::common_dir
 
@@ -301,6 +366,7 @@
 - Resolve a commit ID to itself — src/impl_git_refs_tests.rs::rev_parse
 - Return None for a full ref pointing to a blob — src/impl_git_refs_tests.rs::rev_parse
 - Resolve HEAD to its commit — src/impl_git_refs_tests.rs::rev_parse
+- Return None for HEAD when HEAD is all-zero — src/impl_git_refs_tests.rs::rev_parse
 - Return None for an unknown full ref, 40-hex ID or 64-hex ID — src/impl_git_refs_tests.rs::rev_parse
 - Refuse any revision other than HEAD, a valid full ref or a full 40- or 64-hex lowercase ID — src/impl_git_refs_tests.rs::rev_parse
 
@@ -489,3 +555,10 @@
 - Refuse non-full names without an exit code — src/store_disk_usage_only_tests.rs::disk_usage_only
 - Refuse non-plain names without an exit code — src/store_disk_usage_only_tests.rs::disk_usage_only
 - Validate all names before looking up any ref — src/store_disk_usage_only_tests.rs::disk_usage_only
+
+## TestFiles (the file_system contract's test owner)
+
+- Clone every build dir, so the clone case expects Shared or Copied — wuji-api contract::file_system::clone_tree_target_holds_the_source_files
+- Set a file's time, through a link to its target, and never let a later write stamp older — src/test_files/set_mtime_tests.rs::set_mtime
+- Stamp a link when it is made — src/test_files/make_link_tests.rs::make_link
+- Count a link's own time toward newest — src/test_files/tree_size_tests.rs::tree_size

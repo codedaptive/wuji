@@ -1,6 +1,6 @@
 // codechi:test zut
 use crate::GitMemory;
-use wuji_api::{GitObjects, GitRefs};
+use wuji_api::{GitObjects, GitRefs, GitRepo};
 use wuji_types::RefUpdate;
 
 #[test]
@@ -15,12 +15,18 @@ fn rev_parse() {
     ]).unwrap();
     for (rev, expected) in [
         (blob.as_str(), None), (tree.as_str(), None), (commit.as_str(), Some(&commit)),
-        ("refs/tags/blob", None), ("HEAD", Some(&commit)),
+        ("refs/tags/blob", None),
         ("refs/heads/unknown", None),
         ("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", None),
         ("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", None),
     ] {
         assert_eq!(git.rev_parse(rev).unwrap().as_ref(), expected, "{rev}");
+    }
+    for (zero, expected) in [(false, Some(commit.clone())), (true, None)] {
+        if zero {
+            git.zero_head(git.repo()).unwrap();
+        }
+        assert_eq!(git.rev_parse("HEAD"), Ok(expected), "zero HEAD: {zero}");
     }
     for rev in [
         "main", "heads/main", &commit.as_str()[..7], "HEAD~1", "HEAD^", "@{-1}",

@@ -526,6 +526,15 @@
 - Append quoted text preserving Unicode — src/json/write_json_string_tests.rs::plain_text_is_quoted
 - Escape quotes, backslash and controls — src/json/write_json_string_tests.rs::plain_text_is_quoted
 
+## check_full_ref_name
+
+- Accept a name starting refs/ — src/op/check_full_ref_name_tests.rs::check_full_ref_name
+- Refuse any other name with NotFullRefName — src/op/check_full_ref_name_tests.rs::check_full_ref_name
+
+## NotFullRefName
+
+- Display reads "not a full ref name" — src/op/not_full_ref_name_tests.rs::not_full_ref_name
+
 ## check_ref_moves
 
 - Report BadMove for an empty name — src/op/check_ref_moves_tests.rs::check_ref_moves

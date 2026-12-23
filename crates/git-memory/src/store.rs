@@ -1,7 +1,7 @@
-use crate::{folder_state::FolderState, object::Object, GitMemory};
+use crate::{failure::Failure, folder_state::FolderState, object::Object, ref_move::RefMove, GitMemory};
 use std::path::PathBuf;
 use std::collections::BTreeMap;
-use wuji_types::{GitError, Oid, OperationLabel, Version};
+use wuji_types::{Oid, OperationLabel, Version};
 
 #[derive(Debug)]
 pub(crate) struct Store {
@@ -11,6 +11,7 @@ pub(crate) struct Store {
     pub refs: BTreeMap<String, Oid>,
     pub folders: BTreeMap<PathBuf, FolderState>,
     pub remotes: BTreeMap<String, GitMemory>,
-    pub failures: Vec<(String, GitError)>,
+    pub failures: Vec<Failure>,
+    pub ref_moves: Vec<RefMove>,
     pub labels: Vec<OperationLabel>,
 }

@@ -2,7 +2,7 @@
 use crate::test_files::TestFiles;
 use std::path::PathBuf;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRepo};
-use wuji_types::{RefUpdate, StatusPaths};
+use wuji_types::{GitError, RefUpdate, StatusPaths};
 
 #[test]
 fn worktree_fill() {
@@ -27,4 +27,9 @@ fn worktree_fill() {
         assert_eq!(git.index_tree(root).unwrap(), tree);
         assert_eq!(git.status_paths(root).unwrap(), StatusPaths::default());
     }
+    git.zero_head(root).unwrap();
+    assert_eq!(git.worktree_fill(root), Err(GitError {
+        args: ["read-tree", "--reset", "--no-sparse-checkout", "HEAD"].map(String::from).into(),
+        code: Some(128), stderr: "fatal: failed to unpack tree object HEAD".into(),
+    }), "zero HEAD");
 }

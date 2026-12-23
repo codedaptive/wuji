@@ -1,7 +1,7 @@
 // codechi:test zut
 use crate::test_files::TestFiles;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRepo};
-use wuji_types::{RefUpdate, StatusPaths};
+use wuji_types::{GitError, RefUpdate, StatusPaths};
 
 #[test]
 fn status_paths() {
@@ -24,6 +24,7 @@ fn status_paths() {
         (&tree, vec![], false, vec!["src/a"], vec![]),
         (&empty, vec![("src/a", "base")], false, vec!["src/a"], vec!["src/a"]),
         (&tree, vec![], true, vec![], vec![]),
+        (&tree, vec![("src/a", "edit")], true, vec!["src/a"], vec![]),
     ] {
         git.set_index(root, index).unwrap();
         if sparse {
@@ -42,4 +43,10 @@ fn status_paths() {
             files.remove_file(&root.join(path)).unwrap();
         }
     }
+    git.zero_head(root).unwrap();
+    assert_eq!(git.status_paths(root), Err(GitError {
+        args: ["-c", "diff.autoRefreshIndex=false", "status", "--porcelain=v2", "-z",
+            "--untracked-files=all", "--no-renames"].map(String::from).into(),
+        code: Some(128), stderr: "fatal: bad object HEAD".into(),
+    }), "zero HEAD");
 }

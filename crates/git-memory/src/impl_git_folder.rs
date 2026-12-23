@@ -6,25 +6,30 @@ use wuji_types::{Exclude, FolderMoveOutcome, GitError, HookedCommitOutcome, Inde
 
 impl GitFolder for GitMemory {
     fn head(&self, folder: &Path) -> Result<(Option<String>, Option<Oid>), GitError> {
-        self.begin("head")?.head(folder)
+        self.begin_at("head", folder)?.head(
+            folder,
+            &["-c", "diff.autoRefreshIndex=false", "status", "--porcelain=v2", "--branch", "-z",
+                "--untracked-files=no", "--no-renames", "--ignore-submodules=all"],
+            "fatal: bad object HEAD",
+        )
     }
 
     fn put_on_branch(
         &self, folder: &Path, full_ref: &str, label: Option<&OperationLabel>,
     ) -> Result<(), GitError> {
-        self.begin("put_on_branch")?.put_on_branch(folder, full_ref, label)
+        self.begin_at("put_on_branch", folder)?.put_on_branch(folder, full_ref, label)
     }
 
     fn path_kind(&self, tree: &Oid, path: &Path) -> Result<Option<PathKind>, GitError> {
-        self.begin("path_kind")?.path_kind(tree, path)
+        self.begin_at("path_kind", path)?.path_kind(tree, path)
     }
 
     fn index_tree(&self, folder: &Path) -> Result<Oid, IndexTreeError> {
-        self.begin("index_tree").map_err(IndexTreeError::Git)?.index_tree(folder)
+        self.begin_at("index_tree", folder).map_err(IndexTreeError::Git)?.index_tree(folder)
     }
 
     fn set_index(&self, folder: &Path, tree: &Oid) -> Result<(), GitError> {
-        self.begin("set_index")?.set_index(folder, tree)
+        self.begin_at("set_index", folder)?.set_index(folder, tree)
     }
 
     fn commit_with_hooks(
@@ -34,23 +39,23 @@ impl GitFolder for GitMemory {
     }
 
     fn sparse_set(&self, folder: &Path, paths: &[String]) -> Result<(), GitError> {
-        self.begin("sparse_set")?.sparse_set(self.files("sparse_set")?, folder, paths)
+        self.begin_at("sparse_set", folder)?.sparse_set(self.files("sparse_set")?, folder, paths)
     }
 
     fn sparse_add(&self, folder: &Path, paths: &[String]) -> Result<(), GitError> {
-        self.begin("sparse_add")?.sparse_add(self.files("sparse_add")?, folder, paths)
+        self.begin_at("sparse_add", folder)?.sparse_add(self.files("sparse_add")?, folder, paths)
     }
 
     fn sparse_list(&self, folder: &Path) -> Result<Vec<PathBuf>, GitError> {
-        self.begin("sparse_list")?.sparse_list(folder)
+        self.begin_at("sparse_list", folder)?.sparse_list(folder)
     }
 
     fn sparse_off(&self, folder: &Path) -> Result<(), GitError> {
-        self.begin("sparse_off")?.sparse_off(folder)
+        self.begin_at("sparse_off", folder)?.sparse_off(self.files("sparse_off")?, folder)
     }
 
     fn is_sparse(&self, folder: &Path) -> Result<bool, GitError> {
-        self.begin("is_sparse")?.is_sparse(folder)
+        self.begin_at("is_sparse", folder)?.is_sparse(folder)
     }
 
     fn maintenance(&self) -> Result<(), GitError> {
@@ -58,15 +63,17 @@ impl GitFolder for GitMemory {
     }
 
     fn nested_pins(&self, folder: &Path) -> Result<Vec<NestedPin>, GitError> {
-        self.begin("nested_pins")?.nested_pins(folder)
+        self.begin_at("nested_pins", folder)?.nested_pins(folder)
     }
 
     fn status_paths(&self, folder: &Path) -> Result<StatusPaths, GitError> {
-        self.begin("status_paths")?.status_paths(self.files("status_paths")?, folder)
+        self.begin_at("status_paths", folder)?.status_paths(self.files("status_paths")?, folder)
     }
 
     fn write_blob_paths(&self, folder: &Path, tree: &Oid, paths: &[PathBuf]) -> Result<(), GitError> {
-        self.begin("write_blob_paths")?.write_blob_paths(self.files("write_blob_paths")?, folder, tree, paths)
+        self.begin_at("write_blob_paths", folder)?.write_blob_paths(
+            self.files("write_blob_paths")?, folder, tree, paths,
+        )
     }
 
     fn snapshot_tree_excluding(&self, base: &Oid, excludes: &[Exclude]) -> Result<Oid, GitError> {
@@ -78,13 +85,15 @@ impl GitFolder for GitMemory {
     fn folder_move_with_receipts(
         &self, folder: &Path, old: &Oid, new: &Oid, receipts: &dyn Fn(&Path) -> bool,
     ) -> Result<FolderMoveOutcome, GitError> {
-        self.begin("folder_move_with_receipts")?.folder_move_with_receipts(
+        self.begin_at("folder_move_with_receipts", folder)?.folder_move_with_receipts(
             self.files("folder_move_with_receipts")?, folder, old, new, receipts,
         )
     }
 
     fn worktree_add(&self, path: &Path, commit: &Oid, branch: Option<&str>) -> Result<(), GitError> {
-        self.begin("worktree_add")?.worktree_add(self.files("worktree_add")?, &self.folder.join(path), commit, branch)
+        self.begin_at("worktree_add", path)?.worktree_add(
+            self.files("worktree_add")?, &self.folder.join(path), commit, branch,
+        )
     }
 
     fn worktree_list(&self) -> Result<Vec<Worktree>, GitError> {
@@ -92,12 +101,12 @@ impl GitFolder for GitMemory {
     }
 
     fn worktree_remove(&self, path: &Path, force: bool) -> Result<(), GitError> {
-        self.begin("worktree_remove")?.worktree_remove(
+        self.begin_at("worktree_remove", path)?.worktree_remove(
             self.files("worktree_remove")?, &self.top, &self.folder.join(path), force,
         )
     }
 
     fn worktree_fill(&self, folder: &Path) -> Result<(), GitError> {
-        self.begin("worktree_fill")?.worktree_fill(self.files("worktree_fill")?, folder)
+        self.begin_at("worktree_fill", folder)?.worktree_fill(self.files("worktree_fill")?, folder)
     }
 }

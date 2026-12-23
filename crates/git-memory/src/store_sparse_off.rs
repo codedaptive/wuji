@@ -1,9 +1,26 @@
-use crate::store::Store;
+use crate::{in_cone::in_cone, io_refusal::io_refusal, store::Store, write_file::write_file};
 use std::path::Path;
+use wuji_api::FileSystem;
 use wuji_types::GitError;
 
 impl Store {
-    pub(crate) fn sparse_off(&mut self, folder: &Path) -> Result<(), GitError> {
+    pub(crate) fn sparse_off(&mut self, files: &dyn FileSystem, folder: &Path) -> Result<(), GitError> {
+        let state = self.folder(folder)?;
+        let (sparse, index) = (state.sparse.clone(), state.index.clone());
+        match index {
+            None => self.worktree_fill(files, folder)?,
+            Some(tree) => {
+                for (name, id) in self.files(&tree)? {
+                    if in_cone(sparse.as_deref(), &name) {
+                        continue;
+                    }
+                    let path = folder.join(&name);
+                    if files.read(&path).map_err(io_refusal(&path))?.is_none() {
+                        write_file(files, &path, self.blob_bytes(&id)?)?;
+                    }
+                }
+            }
+        }
         self.folder_mut(folder)?.sparse = None;
         Ok(())
     }

@@ -10,8 +10,9 @@ impl Guards<'_> {
             size.bytes += u64::try_from(data.len()).unwrap();
             size.newest = size.newest.max(self.stamps.get(key).copied());
         }
-        for (_, target) in self.links.iter().filter(|(key, _)| included(key)) {
+        for (key, target) in self.links.iter().filter(|(key, _)| included(key)) {
             size.bytes += u64::try_from(target.as_os_str().len()).unwrap();
+            size.newest = size.newest.max(self.stamps.get(key).copied());
         }
         size
     }

@@ -46,7 +46,7 @@ fn folder_move_with_receipts() {
         ("blocked", edit, None, false, refused.clone(), edit, None, old, None),
         ("retry", old, edit, false, Moved, new, new, None, None),
         ("retry refused", edit, edit, false, refused, edit, None, old, None),
-        ("outside sparse", edit, edit, true, Moved, edit, None, old, None),
+        ("outside cone", edit, edit, true, Moved, edit, None, old, None),
     ] {
         let (git, files) = TestFiles::repo();
         let root = git.repo();
@@ -54,17 +54,22 @@ fn folder_move_with_receipts() {
             let blob = git.write_blob(bytes).unwrap();
             git.tree_of_files(&paths.iter().map(|p| (p.to_string(), blob.clone())).collect::<Vec<_>>()).unwrap()
         };
-        let base = tree(&["a", "z", "delete", "removed"], b"old");
+        let [a, z, delete, removed_path] = if sparse {
+            ["far/a", "far/z", "far/delete", "far/removed"]
+        } else {
+            ["a", "z", "delete", "removed"]
+        };
+        let base = tree(&[a, z, delete, removed_path], b"old");
         let commit = git.commit_tree(&base, &[], "base", None, None).unwrap();
         let branch = "refs/heads/main".to_string();
         git.update_refs(&[RefUpdate { refname: branch.clone(), old: None, new: commit.clone() }]).unwrap();
-        let index = tree(&["a", "z", "delete"], b"old");
-        let target = tree(&["a", "z", "dir/receipt"], b"new");
+        let index = tree(&[a, z, delete], b"old");
+        let target = tree(&[a, z, "dir/receipt"], b"new");
         git.set_index(root, &index).unwrap();
         if sparse {
             git.sparse_set(root, &["other".into()]).unwrap();
         }
-        for (path, text) in [("a", local), ("z", local), ("delete", old), ("removed", edit), ("dir/receipt", receipt)] {
+        for (path, text) in [(a, local), (z, local), (delete, old), (removed_path, edit), ("dir/receipt", receipt)] {
             if let Some(text) = text {
                 files.write_whole(&root.join(path), text.as_bytes()).unwrap();
             }
@@ -76,7 +81,7 @@ fn folder_move_with_receipts() {
         assert_eq!(git.head(root).unwrap(), (Some(branch), Some(commit)), "{case}");
         assert_eq!(git.index_tree(root).unwrap(), if outcome == Moved { target } else { index }, "{case}");
         for (path, expected) in [
-            ("a", tracked), ("z", tracked), ("delete", deleted), ("removed", removed), ("dir/receipt", added),
+            (a, tracked), (z, tracked), (delete, deleted), (removed_path, removed), ("dir/receipt", added),
         ] {
             assert_eq!(files.read(&root.join(path)).unwrap().as_deref(), expected.map(str::as_bytes), "{case}: {path}");
         }

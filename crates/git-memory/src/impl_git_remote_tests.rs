@@ -1,6 +1,6 @@
 // codechi:test zut
 use crate::GitMemory;
-use wuji_api::{GitObjects, GitRefs, GitRemote};
+use wuji_api::{GitObjects, GitRefs, GitRemote, GitRepo};
 use wuji_types::RefUpdate;
 
 fn pair() -> (GitMemory, GitMemory, &'static str) {
@@ -21,14 +21,18 @@ fn ls_remote() {
     remote.update_refs(&[main, other].map(|name| RefUpdate {
         refname: name.into(), old: None, new: id.clone(),
     })).unwrap();
-    for (name, patterns, expected) in [
-        ("origin", vec![], Ok(vec!["HEAD", other, main])),
-        ("origin", vec!["main".into()], Ok(vec![main])),
-        ("origin", vec!["missing".into()], Ok(vec![])),
-        ("unknown", vec![], Err(Some(128))),
+    for (name, patterns, zero, expected) in [
+        ("origin", vec![], false, Ok(vec!["HEAD", other, main])),
+        ("origin", vec!["main".into()], false, Ok(vec![main])),
+        ("origin", vec!["missing".into()], false, Ok(vec![])),
+        ("unknown", vec![], false, Err(Some(128))),
+        ("origin", vec![], true, Ok(vec![other, main])),
     ] {
+        if zero {
+            remote.zero_head(remote.repo()).unwrap();
+        }
         let refs = expected.map(|names| names.into_iter().map(|n| (id.clone(), n.to_string())).collect());
-        assert_eq!(git.ls_remote(name, &patterns).map_err(|e| e.code), refs, "{name} {patterns:?}");
+        assert_eq!(git.ls_remote(name, &patterns).map_err(|e| e.code), refs, "{name} {patterns:?} zero HEAD: {zero}");
     }
 }
 

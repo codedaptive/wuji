@@ -1,4 +1,4 @@
-use crate::{object::Object, GitMemory};
+use crate::{folder_head_pair::folder_head_pair, object::Object, GitMemory};
 use wuji_api::GitRefs;
 use wuji_types::{GitError, Oid, OperationLabel, RefUpdate, UpdateRefsOutcome};
 
@@ -18,7 +18,7 @@ impl GitRefs for GitMemory {
     fn rev_parse(&self, rev: &str) -> Result<Option<Oid>, GitError> {
         let store = self.begin("rev_parse")?;
         let id = match rev {
-            "HEAD" => store.head(&self.top)?.1,
+            "HEAD" => folder_head_pair(&store.folder(&self.top)?.head, &store.refs).1,
             name if name.starts_with("refs/") => {
                 full_ref(name)?;
                 store.refs.get(name).cloned()
@@ -55,8 +55,10 @@ fn valid_part(part: &str) -> bool {
 }
 
 pub(crate) fn full_ref(name: &str) -> Result<(), GitError> {
-    if !name.starts_with("refs/") || !valid_ref(name) {
-        return Err(GitError::refusal(vec![], format!("not a full ref: {name}")));
+    wuji_types::check_full_ref_name(name)
+        .map_err(|e| GitError::refusal(vec![], format!("{e}: {name}")))?;
+    if !valid_ref(name) {
+        return Err(GitError::refusal(vec![], format!("not a plain ref name: {name}")));
     }
     Ok(())
 }

@@ -33,6 +33,7 @@ impl Store {
         }
         self.folders.insert(path.to_owned(), FolderState {
             admin: Some(self.admin_name(path)), head, index: None, sparse: None,
+            ignored: Vec::new(), unmerged: Vec::new(),
         });
         Ok(())
     }

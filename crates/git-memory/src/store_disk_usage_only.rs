@@ -40,9 +40,8 @@ impl Store {
 }
 
 fn validate(name: &str) -> Result<(), GitError> {
-    if !name.starts_with("refs/") {
-        return Err(GitError::refusal(vec![], format!("not a full ref name: '{name}'")));
-    }
+    wuji_types::check_full_ref_name(name)
+        .map_err(|e| GitError::refusal(vec![], format!("{e}: '{name}'")))?;
     if name.contains("..") || name.contains("@{") || name.contains(char::is_whitespace)
         || name.contains(['\0', '^', '~', ':', '?', '*', '[', '\\'])
     {

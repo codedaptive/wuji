@@ -1,4 +1,4 @@
-use crate::{covered::covered, object::Object, store::Store, valid_path::valid_path, walk_folder::walk_folder};
+use crate::{covered::covered, in_cone::in_cone, object::Object, store::Store, valid_path::valid_path, walk_folder::walk_folder};
 use std::{collections::BTreeSet, path::Path};
 use wuji_api::FileSystem;
 use wuji_types::{Exclude, GitError, Oid};
@@ -22,7 +22,7 @@ impl Store {
         }
         let mut result = self.files(base)?;
         result.retain(|path, _| {
-            !covered(state.sparse.as_deref(), path) || covered(Some(&skip), path) || exact.contains(path)
+            !in_cone(state.sparse.as_deref(), path) || covered(Some(&skip), path) || exact.contains(path)
         });
         skip.extend(self.nested_folders(folder));
         for (path, bytes) in walk_folder(files, folder, &skip)? {

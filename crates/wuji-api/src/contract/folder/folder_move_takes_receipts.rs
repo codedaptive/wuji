@@ -20,6 +20,9 @@ where
         assert_eq!(g.folder_move_with_receipts(g.repo(), &old, &new, &receipt).unwrap(), expected);
         let index = if matched { new } else { g.tree_of(&old).unwrap() };
         assert_eq!(g.index_tree(g.repo()).unwrap(), index);
+        if matched {
+            assert_eq!(g.snapshot_tree_excluding(&old, &[]).unwrap(), index);
+        }
         assert_eq!(g.head(g.repo()).unwrap(), (Some("refs/heads/main".into()), Some(old)));
     }
 }

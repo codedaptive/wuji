@@ -242,7 +242,7 @@
 
 ## GitFolder::folder_move_with_receipts
 
-- Take a stale untracked receipt only when the predicate matches, keeping HEAD unchanged — wuji-api contract::folder::folder_move_takes_receipts
+- Take a stale untracked receipt only when the predicate matches, writing the new tree's bytes over it, keeping HEAD unchanged — wuji-api contract::folder::folder_move_takes_receipts
 - Take an identical untracked file but refuse a differing one without moving the index — wuji-api contract::folder::folder_move_takes_identical_untracked
 - Move the index and files without moving HEAD — wuji-api contract::folder::folder_move_moves_index_and_files
 - Refuse to overwrite a local edit and leave index and files unchanged — wuji-api contract::folder::folder_move_refuses_over_a_local_edit
@@ -267,6 +267,7 @@
 - List the chosen sparse paths after setting them — wuji-api contract::folder::sparse_set_then_sparse_list
 - Report sparse mode after setting paths and whole mode after disabling it — wuji-api contract::folder::is_sparse_after_set_and_off
 - Refuse an empty sparse path before Git — wuji-api contract::folder::sparse_set_refuses_an_empty_path
+- Keep the files directly inside a parent folder of a listed path — wuji-api contract::folder::sparse_set_keeps_files_inside_a_parent
 
 ## GitFolder::sparse_list
 
@@ -277,6 +278,7 @@
 
 - Leave the linked worktree clean after widening its selection — wuji-api contract::folder::sparse_set_writes_the_covered_files
 - List both the existing and newly added sparse paths — wuji-api contract::folder::sparse_add_adds_a_path
+- Refuse a folder that is not sparse with git's code 128 and change nothing — wuji-api contract::folder::sparse_add_refuses_a_folder_that_is_not_sparse
 
 ## GitFolder::is_sparse
 
@@ -285,6 +287,7 @@
 ## GitFolder::sparse_off
 
 - Report sparse mode after setting paths and whole mode after disabling it — wuji-api contract::folder::is_sparse_after_set_and_off
+- Write the whole tree, keeping local edits and files deleted inside the cone — wuji-api contract::folder::sparse_off_writes_the_whole_tree
 
 ## GitFolder::nested_pins
 
@@ -478,6 +481,15 @@
 - Make a link to the given target — wuji-api contract::file_system::entry_tells_a_file_a_folder_and_a_link_apart
 - Make a link to a folder that path resolution follows — wuji-api contract::file_system::realpath_forgiving_follows_a_link_and_keeps_a_missing_tail
 
+## FileSystemOwner::clones
+
+- Say whether the owner's file system clones a build dir on this platform — wuji-api contract::file_system::clone_tree_target_holds_the_source_files
+
+## FileSystemOwner::set_mtime
+
+- Set a file's modified time to the given unix seconds — wuji-api contract::file_system::measure_tree_newest_is_the_newest_entry
+- Given a link, follow it and set its target's time — wuji-api contract::file_system::set_mtime_through_a_link_stamps_the_target
+
 ## FileSystem::read
 
 - Follow a link to a file and read its bytes — wuji-api contract::file_system::read_follows_a_link_to_a_file
@@ -491,6 +503,7 @@
 
 ## FileSystem::append_line
 
+- Append through a link to the link's target and keep the link — git-memory src/test_files/impl_file_system_tests.rs::test_files_filesystem_contract_rows
 - Append a newline-terminated line of its own after a torn tail or in a new file — wuji-api contract::file_system::append_line_after_a_torn_tail_starts_its_own_line
 
 ## FileSystem::remove_file
@@ -500,6 +513,7 @@
 
 ## FileSystem::rename
 
+- Move a folder with its contents to the new path — git-memory src/test_files/impl_file_system_tests.rs::test_files_filesystem_contract_rows
 - Move the link itself without changing its target — wuji-api contract::file_system::a_removed_or_overwritten_link_no_longer_shows
 - Move the file and its bytes to the new path — wuji-api contract::file_system::rename_moves_a_file
 
@@ -526,7 +540,9 @@
 
 ## FileSystem::clone_tree
 
-- Answer Shared or Copied naming the build dir and preserve the bytes of its direct and nested files, or answer Refused naming the build dir and leave none of those files in the target — wuji-api contract::file_system::clone_tree_target_holds_the_source_files
+- Answer Refused naming the build dir and create neither the build dir nor its file when the target's parent is a file — git-memory src/test_files/copy_tree_tests.rs::copy_tree
+- From an owner that clones, answer Shared or Copied naming the build dir and preserve the bytes of its direct and nested files — wuji-api contract::file_system::clone_tree_target_holds_the_source_files
+- From an owner that cannot clone, answer Refused naming the build dir and leave none of those files in the target — wuji-api contract::file_system::clone_tree_target_holds_the_source_files
 - After a successful clone, answer Kept naming the build dir on a second clone into the same folder — wuji-api contract::file_system::clone_tree_target_holds_the_source_files
 - Answer Absent naming a build dir missing from the parent — wuji-api contract::file_system::clone_tree_target_holds_the_source_files
 
@@ -536,11 +552,11 @@
 - Count a link's target text without following it, alone or in a folder — wuji-api contract::file_system::measure_tree_counts_a_link_as_its_target_text
 - An absent path has zero bytes and no newest time — wuji-api contract::file_system::measure_tree_newest_is_the_newest_entry
 - An empty folder has no newest time — wuji-api contract::file_system::measure_tree_newest_is_the_newest_entry
-- A folder of files reports the latest of their modification times — wuji-api contract::file_system::measure_tree_newest_is_the_newest_entry
+- A folder of files reports the later of two modification times set after the present, whatever order the files were written in — wuji-api contract::file_system::measure_tree_newest_is_the_newest_entry
 
 ## FileSystem::free_bytes
 
-- No case: comparison with the system is real-only (SPEC-api)
+- Answer InvalidInput for a path holding a NUL — git-memory src/test_files/impl_file_system_tests.rs::test_files_filesystem_contract_rows
 
 ## FileSystem::volume_of
 

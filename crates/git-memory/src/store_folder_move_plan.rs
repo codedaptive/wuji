@@ -1,4 +1,4 @@
-use crate::{covered::covered, folder_move_plan::FolderMovePlan, object::Object, store::Store, walk_folder::walk_folder};
+use crate::{covered::covered, folder_move_plan::FolderMovePlan, in_cone::in_cone, object::Object, store::Store, walk_folder::walk_folder};
 use std::{collections::BTreeSet, path::Path};
 use wuji_api::FileSystem;
 use wuji_types::{GitError, Oid};
@@ -21,10 +21,10 @@ impl Store {
             if before == after {
                 continue;
             }
-            let local = work.get(path);
             let index = plan.index.get(path);
+            let local = work.get(path).filter(|_| index.is_some() || !covered(Some(&state.ignored), path));
             let receipt = || receipts(Path::new(path));
-            match action(self, before, after, index, local, covered(state.sparse.as_deref(), path))? {
+            match action(self, before, after, index, local, in_cone(state.sparse.as_deref(), path))? {
                 Action::Keep => continue,
                 Action::Removed => {
                     if receipt() {

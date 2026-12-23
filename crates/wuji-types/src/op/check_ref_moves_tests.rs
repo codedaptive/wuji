@@ -7,7 +7,7 @@ fn check_ref_moves() {
     for (names, expected) in [
         (vec![""], Some(("", "is empty"))),
         (vec!["refs/a\0b"], Some(("refs/a\0b", "holds a NUL"))),
-        (vec!["heads/main"], Some(("heads/main", "is not a full ref name (it must start with refs/)"))),
+        (vec!["heads/main"], Some(("heads/main", "not a full ref name"))),
         (vec!["refs/heads/main", "refs/tags/v1"], None),
         (vec!["refs/a", "refs/b\0", "short"], Some(("refs/b\0", "holds a NUL"))),
     ] {

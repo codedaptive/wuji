@@ -2,7 +2,7 @@
 use std::path::PathBuf;
 use crate::test_files::TestFiles;
 use wuji_api::{FileSystem, GitFolder, GitRepo};
-use wuji_types::StatusPaths;
+use wuji_types::{GitError, StatusPaths};
 
 #[test]
 fn sparse_set_files() {
@@ -42,4 +42,24 @@ fn sparse_set() {
     }
     git.sparse_set(dir, &["z".into(), "a".into(), "z".into()]).unwrap();
     assert_eq!(git.sparse_list(dir).unwrap(), [PathBuf::from("a"), PathBuf::from("z")]);
+
+    for (indexed, expected, top, src) in [
+        (true, Ok(()), Some("top\n"), Some("a\n")),
+        (false, Err(GitError {
+            args: ["read-tree", "-m", "-u", "HEAD"].map(String::from).into(),
+            code: Some(128), stderr: "fatal: failed to unpack tree object HEAD".into(),
+        }), None, None),
+    ] {
+        let (git, files, dir, _) = TestFiles::sparse_worktree();
+        if indexed {
+            git.sparse_set(&dir, &["other".into()]).unwrap();
+        }
+        git.zero_head(&dir).unwrap();
+        let result = git.sparse_set(&dir, &["z".into(), "src".into(), "z".into()]);
+        assert_eq!(result, expected, "indexed: {indexed}");
+        assert_eq!(git.sparse_list(&dir).unwrap(), [PathBuf::from("src"), PathBuf::from("z")]);
+        for (name, text) in [("top", top), ("src/a", src), ("other/d", None)] {
+            assert_eq!(files.read(&dir.join(name)).unwrap().as_deref(), text.map(str::as_bytes), "{name}");
+        }
+    }
 }

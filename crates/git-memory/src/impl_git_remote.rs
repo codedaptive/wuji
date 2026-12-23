@@ -1,4 +1,4 @@
-use crate::{impl_git_refs::full_ref, GitMemory};
+use crate::{folder_head_pair::folder_head_pair, impl_git_refs::full_ref, GitMemory};
 use wuji_api::GitRemote;
 use wuji_types::{FetchRefOutcome, GitError, Oid, OperationLabel, PushOutcome, PushRef};
 
@@ -29,7 +29,7 @@ impl GitRemote for GitMemory {
         let peer = local.remote(remote, 128)?;
         drop(local);
         let source = peer.lock();
-        let (_, tip) = source.head(&peer.top)?;
+        let (_, tip) = folder_head_pair(&source.folder(&peer.top)?.head, &source.refs);
         let head = tip.as_ref().map(|id| ("HEAD", id));
         let refs = source.refs.iter().map(|(name, id)| (name.as_str(), id));
         Ok(head.into_iter().chain(refs)

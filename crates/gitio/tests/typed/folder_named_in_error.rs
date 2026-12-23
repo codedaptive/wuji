@@ -8,6 +8,7 @@ fn folder_named_in_error() {
     let cases = [
         "status_paths", "set_index", "list_refs in own repo",
         "status_paths outside repo", "status_paths missing folder", "set_index missing folder",
+        "git_dir outside repo", "git_dir missing folder",
     ];
     let mut failed = Vec::new();
     for name in cases {
@@ -16,17 +17,19 @@ fn folder_named_in_error() {
             let contents = tree(&r.git, &[("file", b"contents\n")]);
             let first = commit(&r.git, &contents, &[], "first\n");
             set_ref(&r.git, "refs/heads/main", &first);
-            if name == "status_paths outside repo" || name.ends_with("missing folder") {
+            let not_a_repo = name.ends_with("outside repo");
+            if not_a_repo || name.ends_with("missing folder") {
                 let outside = repo();
                 fs::rename(outside.path.join(".git"), outside.path.join("saved-git-dir")).unwrap();
-                let folder = outside.path.join(if name == "status_paths outside repo" { "plain" } else { "missing" });
-                if name == "status_paths outside repo" { fs::create_dir(&folder).unwrap(); }
+                let folder = outside.path.join(if not_a_repo { "plain" } else { "missing" });
+                if not_a_repo { fs::create_dir(&folder).unwrap(); }
                 let error = match name {
                     "status_paths outside repo" | "status_paths missing folder" => r.git.status_paths(&folder).map(|_| ()),
+                    "git_dir outside repo" | "git_dir missing folder" => r.git.git_dir(&folder).map(|_| ()),
                     "set_index missing folder" => r.git.set_index(&folder, &contents),
                     _ => unreachable!(),
                 }.unwrap_err();
-                if name == "status_paths outside repo" {
+                if not_a_repo {
                     assert_eq!(error.code, Some(128), "{name}: {error:?}");
                     assert_eq!(error.args, vec!["-C", folder.to_string_lossy().as_ref()], "{name}");
                     assert_eq!(error.stderr, "fatal: not a git repository", "{name}");

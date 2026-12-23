@@ -33,12 +33,12 @@ fn worktree_add() {
     let entries = files.list(root).unwrap();
     for (name, id, branch, stderr) in [
         ("fresh", &commit, "topic", "branch already exists: topic"),
-        ("fresh", &commit, "", "not a full ref: refs/heads/"),
+        ("fresh", &commit, "", "not a plain ref name: refs/heads/"),
         ("fresh", &commit, "-bad", "invalid branch: -bad"),
-        ("fresh", &commit, "a\0b", "not a full ref: refs/heads/a\0b"),
-        ("fresh", &commit, "a\nb", "not a full ref: refs/heads/a\nb"),
-        ("fresh", &commit, "a\rb", "not a full ref: refs/heads/a\rb"),
-        ("fresh", &commit, "bad..ref", "not a full ref: refs/heads/bad..ref"),
+        ("fresh", &commit, "a\0b", "not a plain ref name: refs/heads/a\0b"),
+        ("fresh", &commit, "a\nb", "not a plain ref name: refs/heads/a\nb"),
+        ("fresh", &commit, "a\rb", "not a plain ref name: refs/heads/a\rb"),
+        ("fresh", &commit, "bad..ref", "not a plain ref name: refs/heads/bad..ref"),
         ("busy", &commit, "new", &format!("{} already exists", root.join("busy").display())),
         ("file", &commit, "new", &format!("{} already exists", root.join("file").display())),
         ("linked", &commit, "new", &format!("already a worktree: {}", root.join("linked").display())),

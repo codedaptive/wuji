@@ -16,9 +16,12 @@ impl GitMemory {
                 head: FolderHead::Branch("refs/heads/main".into()),
                 index: None,
                 sparse: None,
+                ignored: Vec::new(),
+                unmerged: Vec::new(),
             })].into(),
             remotes: Default::default(),
             failures: Vec::new(),
+            ref_moves: Vec::new(),
             labels: Vec::new(),
         };
         GitMemory { files: None, folder: top.clone(), top, store: Arc::new(Mutex::new(store)) }

@@ -60,6 +60,7 @@ macro_rules! contract_cases {
             clone_tree_target_holds_the_source_files, measure_tree_counts_what_was_written,
             measure_tree_counts_a_link_as_its_target_text, measure_tree_newest_is_the_newest_entry,
             realpath_forgiving_follows_a_link_and_keeps_a_missing_tail,
+            set_mtime_through_a_link_stamps_the_target,
         );
     };
     (runner, $factory:ident) => {
@@ -143,6 +144,8 @@ macro_rules! contract_cases {
             commit_with_hooks_with_no_hooks_commits,
             sparse_set_then_sparse_list, sparse_add_adds_a_path,
             sparse_set_writes_the_covered_files,
+            sparse_add_refuses_a_folder_that_is_not_sparse,
+            sparse_off_writes_the_whole_tree, sparse_set_keeps_files_inside_a_parent,
             is_sparse_after_set_and_off, sparse_set_refuses_an_empty_path,
             nested_pins_none_is_empty, worktree_add_list_remove,
             worktree_add_leaves_the_folder_empty,

@@ -10,6 +10,7 @@ mod move_entry;
 mod parents;
 mod repo;
 mod resolve;
+mod set_mtime;
 mod sparse_worktree;
 mod stamp;
 mod test_files;
@@ -27,7 +28,13 @@ mod copy_tree_tests;
 mod has_children_tests;
 
 #[cfg(test)]
+mod impl_file_system_tests;
+
+#[cfg(test)]
 mod is_folder_tests;
+
+#[cfg(test)]
+mod make_link_tests;
 
 #[cfg(test)]
 mod move_entry_tests;
@@ -37,6 +44,9 @@ mod parents_tests;
 
 #[cfg(test)]
 mod resolve_tests;
+
+#[cfg(test)]
+mod set_mtime_tests;
 
 #[cfg(test)]
 mod stamp_tests;

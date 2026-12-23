@@ -8,7 +8,7 @@ impl Store {
         &mut self, files: &dyn FileSystem, top: &Path, path: &Path, force: bool,
     ) -> Result<(), GitError> {
         let refused = |why: &str| GitError {
-            args: vec![], code: Some(128), stderr: format!("{} {why}", path.display()),
+            args: vec![], code: Some(128), stderr: format!("fatal: '{}' {why}", path.display()),
         };
         if path == top {
             return Err(refused("is a main working tree"));

@@ -87,6 +87,7 @@
 
 - At the repository root the absolute Git directory is the shared store — wuji-api contract::repo::git_dir_of_the_top_is_the_common_dir
 - A linked worktree's absolute Git directory is its own admin dir under the shared store's worktrees, the same one worktree_list gives — wuji-api contract::folder::git_dir_of_a_linked_worktree_is_its_admin_dir
+- Refuse an existing folder outside every repository with code 128 and a missing folder with no code, each naming the folder — tests/typed/folder_named_in_error.rs::folder_named_in_error
 
 ## Git::head
 
@@ -404,6 +405,7 @@
 - Remove with force a worktree whose admin HEAD is forty zeros — tests/typed/worktree_remove_zero_head.rs::worktree_remove_takes_a_worktree_with_a_zero_admin_head
 - Refuse removal without force of a worktree whose admin folder holds modules — tests/typed/worktree_remove_modules.rs::worktree_remove_refuses_a_worktree_with_a_modules_folder
 - Without force, drop the entry of a linked worktree whose folder is gone — wuji-api contract::folder::worktree_remove_of_a_gone_folder_drops_its_entry
+- Refuse the main working tree with code 128 even with force — tests/typed/worktree_add.rs::worktree_add_index_status_remove_and_fill
 
 ## Git::write_blob
 

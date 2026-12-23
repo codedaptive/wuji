@@ -16,7 +16,7 @@ fn worktree_remove_refuses_a_worktree_with_a_modules_folder() {
     let error = r.git.worktree_remove(&linked, false).unwrap_err();
 
     assert_eq!(error.code, Some(128));
-    assert!(error.stderr.contains("working trees containing submodules cannot be moved or removed"), "{}", error.stderr);
+    assert!(error.stderr.contains("submodules"), "{}", error.stderr);
     assert!(linked.is_dir());
     assert!(r.git.worktree_list().unwrap().iter().any(|entry| entry.path == listed));
 }

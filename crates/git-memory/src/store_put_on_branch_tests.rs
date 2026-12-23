@@ -12,7 +12,7 @@ fn put_on_branch() {
     let name = "refs/heads/topic";
     git.update_refs(&[RefUpdate { refname: name.into(), old: None, new: id.clone() }]).unwrap();
     let label = OperationLabel { name: "WUJI_OP".into(), value: "test".into() };
-    for (bad, why) in [("short", "not a full ref: short"), ("refs/heads/no", "no such ref: refs/heads/no")] {
+    for (bad, why) in [("short", "not a full ref name: short"), ("refs/heads/no", "no such ref: refs/heads/no")] {
         assert_eq!(git.put_on_branch(dir, bad, Some(&label)).unwrap_err().stderr, why);
     }
     git.put_on_branch(dir, name, Some(&label)).unwrap();

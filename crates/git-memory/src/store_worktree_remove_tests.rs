@@ -8,7 +8,7 @@ fn worktree_remove() {
     let (git, files) = TestFiles::repo();
     let top = git.repo();
     assert_eq!(git.worktree_remove(top, true), Err(GitError {
-        args: vec![], code: Some(128), stderr: format!("{} is a main working tree", top.display()),
+        args: vec![], code: Some(128), stderr: format!("fatal: '{}' is a main working tree", top.display()),
     }));
     let tree = git.tree_of_files(&[("a".into(), git.write_blob(b"base").unwrap())]).unwrap();
     let commit = git.commit_tree(&tree, &[], "base", None, None).unwrap();
@@ -17,7 +17,7 @@ fn worktree_remove() {
         git.worktree_add(&path, &commit, Some(branch)).unwrap();
         let refusal = Err(GitError {
             args: vec![], code: Some(128),
-            stderr: format!("{} contains modified or untracked files, use --force to delete it", path.display()),
+            stderr: format!("fatal: '{}' contains modified or untracked files, use --force to delete it", path.display()),
         });
         if edit.is_none() {
             assert_eq!(git.worktree_remove(&path, false), refusal);
