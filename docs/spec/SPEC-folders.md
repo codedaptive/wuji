@@ -1,6 +1,31 @@
 # SPEC folders
 
-Every folder is an ordinary git worktree. Depends on gitio (incl. WO-gitio-3), oplog.
+Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types and wuji-api only (below).
+
+## Wave 3: folders over the traits (ADR 0122)
+- **What folders is.** The logic: every decision and record text in this spec. It reaches git through the git
+  traits, the op log through LogOps, and the disk through FileSystem (SPEC-api). It holds no `std::fs`, clock,
+  `libc` or `windows-sys` call, and depends on no gitio or oplog.
+- **Git.** Each function that takes `git` takes `&G`, `G: ?Sized` bound by the traits it calls: GitRepo, GitRefs,
+  GitObjects, GitHistory and GitFolder (no GitRemote).
+- **The op log.** Each function that applied ops, took a lock or recovered through oplog takes `log: &L`, `L:
+  LogOps` (`+ ?Sized` where it takes no lock). The `pids` argument goes: the log's store gives the probe (ADR 0109's
+  pids and folders_wait become the log and the LockWait).
+- **The disk.** Each function that read or wrote a file takes `fs: &dyn FileSystem`. Into wuji-system go, as
+  FileSystem methods: the build-output clone (clone_build_dirs, copy_tree, dir_fd, dir_path, is_link), measure_tree,
+  the free-space reads (statvfs_free_bytes, free_bytes_available_to_caller) and volume_of. folders keeps the
+  decisions and the record text, and calls FileSystem for each read, write, rename, list and removal: the folder
+  record and its lock file, the set-aside records and the set-aside moves, the need log, the sweeps' removals, the
+  presence walk (walk_up, read_root_answer) and existing_folder.
+- **Argument order.** `git`, then `log`, then `fs`, then the arguments as before. A function that took `common`
+  only to reach the op log or a file drops it, and reads the common dir from `git` where it needs a path.
+- **No path forms.** cli and land change their calls in the wave's set (SPEC-layers "A crate not yet converted").
+- **Tests.** folders' own tests, zut and zit, reach git only through git-memory, the op log only through
+  LogMemory and the disk only through system-memory. What the stand-ins cannot hold goes to its owner:
+  - what real git does with a worktree, a sparse cone, a locked worktree's admin files, or the receipts and
+    identical-untracked takes: gitio's contract or own tests;
+  - a real clone, measure, free-space or volume read: wuji-system's own tests;
+  - a folder verb end to end: the program's end-to-end tests.
 
 ## WO-folders-1: make a folder
 - `make_zone_folder(zone, paths, start: Option<&Oid>)`: a missing `zone/<zone>` is created at `start` through oplog

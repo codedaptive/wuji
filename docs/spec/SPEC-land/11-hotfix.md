@@ -65,27 +65,32 @@ PublishRecordedError is publish's (04 "A push not recorded").
     origin is guarded when `<its common dir>/wuji/guard.json` exists. Any other URL (ssh, https, git) is pushed as
     above, branch and evidence refs in one atomic push: Wuji cannot write into a repository it cannot open, and a
     remote that refuses is answered as PushRefused (below). An unguarded local origin is pushed as above too.
-  - **The origin's rule first** (ADR 0121). Before the clone's remote intent is opened and before anything is
-    pushed, Wuji opens the origin, reads its own evidence rule, and judges the hotfix by it as the guard does
-    (missing_names over its `publish` and `hotfix` lists, 06) over the records the hotfix will hold there: those
-    step 1 carries and those already in the origin. When neither list holds, the answer is PushRefused with `refname`
-    the origin branch and `refusal` Guard `the origin's rule lacks <items>` (10 "In text"), or `the origin has no
-    evidence rule` when it has none. Nothing is pushed, no intent is opened, and nothing is written in either
-    repository, so the reason never has to be read from a hook's output.
-  - **The objects.** One atomic gitio push_labelled to `remote` carries the hotfix to
+  - **The origin's lock, then its rule** (ADR 0121, Kong #18419). Before the clone's remote intent is opened and
+    before anything is pushed, Wuji opens the origin as its own repository (its store, its op log, its config's
+    evidence rule), takes its lock `land` and runs its recover, as any verb that moves its refs does. It holds that
+    lock through the rest of step 1. Under it, Wuji reads the origin's evidence rule and judges the hotfix by it as
+    the guard does (missing_names over its `publish` and `hotfix` lists, 06), over the records the hotfix will hold
+    there: those step 1 carries and those already in the origin. When neither list holds, the answer is PushRefused
+    with `refname` the origin branch and `refusal` Guard `the origin's rule lacks <items>` (10 "In text"), or `the
+    origin has no evidence rule` when it has none. The lock is released; nothing is pushed, no intent is opened, and
+    nothing is written in either repository, so the reason never has to be read from a hook's output.
+  - **The objects**, under the origin's lock. One atomic gitio push_labelled to `remote` carries the hotfix to
     `refs/wuji/incoming/<hotfix>/commit` and each evidence ref of the hotfix to
     `refs/wuji/incoming/<hotfix>/evidence/<name>`, each with lease absent; a ref already there holding the same
     object is left (a repeat). The guard lets these through: they are neither a guarded branch nor an evidence ref.
-  - **In the origin.** Wuji opens the origin as its own repository (its store, its op log, its config's evidence
-    rule), takes its lock `land` and runs its recover, as any verb that moves its refs does, then:
+  - **In the origin**, still under its lock `land`:
     1. For each incoming evidence ref whose record is absent from the origin, one op of kind `evidence-fetched`
        creates `refs/wuji/evidence/<hotfix>/<name>` at it (10), as publish's catch-up creates fetched records. A
        record already there stands.
     2. One apply_protected op of kind `publish-hotfix-received` moves the origin's `refs/heads/<origin_branch>`
        from O to the hotfix, O being the lease step 1 would have used. The origin's guard decides the op as any
-       move of its origin branch: under this op's intent, and only when the origin's rule holds for the hotfix. A
-       rule changed in the origin since it was read first, so that the guard refuses here, is PushRefused (Guard,
-       the guard's why as is), the records step 1 created left standing. This is no origin verb and no hook of
+       move of its origin branch: under this op's intent, and only when the origin's rule holds for the hotfix. The
+       rule was judged under this same lock, so the guard refuses here only when the origin's config.json is
+       rewritten while step 1 holds the lock (no config write takes `land`: init takes no lock, and zone set takes
+       `folders`, SPEC-cli 05). That is PushRefused
+       (Guard, the guard's why as is). The incoming refs are cleared (3). The records made in 1 stand: the guard
+       lets no one delete an evidence ref (06), and each is a true record of the hotfix's evidence. This is the one
+       refusal that leaves anything in the origin. This is no origin verb and no hook of
        the origin's: it is the clone's own ccwuji acting in a store it can open, as `ccwuji` acts in any repository
        it runs in. Its
        integration branch, landing state and folders are the origin's and are not touched.
@@ -95,10 +100,10 @@ PublishRecordedError is publish's (04 "A push not recorded").
   - **The origin's branch is not O** when the origin is read under its lock: nothing is moved there, the incoming
     refs are cleared, and the value found is judged as a refused lease is (RemoteBehind, RemoteDiverged,
     OriginMoved, above).
-  - **The origin's `land` held**: exit 4, naming the holder and since when, the clone's intent left open for the
-    repeat.
-  - **A kill** anywhere in step 1 is finished by the repeat as above: it finds the clone's open intent, reads the
-    origin's branch, and when it holds the hotfix closes the intent and skips step 1; otherwise step 1 runs again,
+  - **The origin's `land` held**: exit 4, naming the holder and since when. On a first run nothing is opened or
+    pushed yet. On a repeat the clone's open intent is left open for the next repeat.
+  - **A kill** anywhere in step 1 is finished by the repeat as above: it finds the clone's open intent, takes the
+    origin's `land`, reads the origin's branch, and when it holds the hotfix closes the intent and skips step 1; otherwise step 1 runs again,
     and each of its ops is repeat-safe (records already there stand, incoming refs already there are left).
 - **PushRefused** (ADR 0106). A push of step 1 that the remote refuses for a reason other than its lease (a hook,
   its guard, git's own words) answers `PushRefused {refname, refusal}`, with promote's name and fields (14; promote's `refusal` stays gitio's

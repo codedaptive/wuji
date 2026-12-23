@@ -44,17 +44,26 @@ Every workspace crate has exactly one kind.
   | git-memory | implementation |
   | oplog-files | implementation |
   | oplog-memory | implementation |
+  | wuji-system | implementation |
+  | system-memory | implementation |
   | testkit | implementation |
   | oplog, folders, snapshot, join, land | logic |
   | cli | program |
 
   - Wave 2 splits oplog's files, locks, processes, clock and random source into `oplog-files`, with `oplog-memory`
     its stand-in (SPEC-api).
+  - Wave 3 moves folders' and snapshot's disk, space, volume and process work into `wuji-system`, with
+    `system-memory` its stand-in (SPEC-api, ADR 0122).
   - Wave 5 moves cli's verb logic into `verbs`, which is logic.
   - Each new crate is named here in its wave.
 - **Calls between logic crates go through a trait.** land calls join and snapshot, and folders, snapshot and join
   call the op log, each through a trait in `wuji-api` that the lower crate implements. Only the program joins
-  them.
+  them. Each such trait comes with its first users (ADR 0122): LogOps in wave 3; join's and snapshot's in wave 4,
+  when land moves; folders' in wave 5, when `verbs` does.
+- **A crate not yet converted** that calls a converted one passes what the converted one asks for, with no new
+  allowlist line: land, until wave 4, builds oplog's Log from what oplog gives it (SPEC-api), and takes a FileSystem
+  or Runner it needs from its own caller as an argument (`&dyn`, from wuji-api, which land may depend on). There
+  are no path forms in wave 3: every caller of folders, snapshot and join changes in the wave's set.
 
 ## The dependency check
 
@@ -78,6 +87,8 @@ A test of the program, in `crates/cli/tests/layers/`, keeps the table true.
   - So the first allowlist holds `oplog -> oplog-files` and no `oplog -> gitio` (ADR 0120). That line carries oplog's path
     forms, which build the store from `<git-common-dir>` for the callers that have not moved yet (SPEC-oplog "Wave
     2"). It goes with the path forms, when the last of those callers moves (wave 5 at the latest).
+  - Wave 3 removes `folders -> gitio`, `folders -> oplog`, `join -> gitio`, `join -> oplog`, `snapshot -> gitio`
+    and `snapshot -> oplog`, and adds none. land's lines stay until wave 4.
   - It is empty when wave 5 ends.
 - **Level.** The test runs cargo, so it is a zit of the cli zone.
 
@@ -99,12 +110,17 @@ A test of the program, in `crates/cli/tests/layers/`, keeps the table true.
 ## Depth and levels
 
 - **Depth.** A test is deeper than 3 links when its crate has a chain of more than 3 dependency links among
-  workspace crates. That is the measure Ting's refactor candidates use (SPEC-ting-server, "deep"). Under the table,
+  workspace crates. That is the measure Ting's refactor candidates use (SPEC-ting-server, "deep"). A test builds
+  its own crate's `[dev-dependencies]`, so a chain may start with one; below that first link only `[dependencies]`
+  count, since cargo builds no dependency's dev-dependencies. So a stand-in a test names adds its own chain, and a
+  stand-in keeps its normal dependencies to wuji-api and wuji-types. Under the table,
   only the program can be that deep. The measure goes by crate, not by what a test calls: every cli test is deep by
   it, the dependency check included. A wave's "no test deeper than 3 links" covers the crates that wave converts,
   so cli's tests are judged at wave 5.
-- **The program's end-to-end tests and the dependency check are the only deep tests.** The end-to-end tests run
-  each verb once through the binary, plus the cases a verb's spec names as end-to-end.
+- **When wave 5 ends, the program's end-to-end tests and the dependency check are the only deep tests.** By then
+  cli holds no other tests: its verb logic and their tests have moved to `verbs`. Until then cli's other tests are
+  deep too, and are judged at wave 5. The end-to-end tests run each verb once through the binary, plus the cases a
+  verb's spec names as end-to-end.
 - **Levels.** Each test file keeps its `codechi:test <level>` line.
 
 ## CONDITIONS.md
@@ -117,6 +133,12 @@ A test of the program, in `crates/cli/tests/layers/`, keeps the table true.
     [<row>]`. A scenario test, one test whose steps check several conditions in turn on one setup, may be named
     by several lines, each naming the bare test. It stays one test, since splitting it would repeat its setup in
     each part.
+  - A path form, a public function that is one call of its twin, has its heading with no lines (as SPEC-oplog's
+    path forms carry none). A test that calls it proves the twin's conditions, so its lines sit under the twin's
+    heading.
+  - A worker, an `#[ignore]` test that a parent test starts as a child process, is named on its parent's line, after
+    the parent: `<test file>::<parent> (worker <test file>::<worker>)`. It is kept while its parent is, and goes with
+    it.
   - A trait method's conditions are its contract cases, written as `wuji-api contract::<trait>::<case>`.
   - The dependency check tests no function. Its conditions sit in `crates/cli/CONDITIONS.md` under the heading
     `## the dependency check`: one line for each failure it names, and one for a clean pass. The file starts with

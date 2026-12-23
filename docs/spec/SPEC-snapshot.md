@@ -1,7 +1,27 @@
 # SPEC snapshot
 
-Snapshots are taken at the end of every agent turn and before every gate; build output is never saved. Depends on
-gitio, oplog.
+Snapshots are taken at the end of every agent turn and before every gate; build output is never saved. From wave 3
+it depends on wuji-types and wuji-api only (below).
+
+## Wave 3: snapshot over the traits (ADR 0122)
+- **What snapshot is.** The logic: when to snapshot, the size cap, save, the formatter's verdict, commit named paths.
+  It reaches git through the git traits, the op log through LogOps, the disk through FileSystem and the formatter
+  through Runner (SPEC-api). It holds no `std::fs`, `std::process`, clock or `windows-sys` call, and depends on no
+  gitio or oplog.
+- **Git.** Each function that takes `git` takes `&G`, `G: ?Sized` bound by the traits it calls: GitRepo, GitRefs,
+  GitObjects, GitHistory and GitFolder.
+- **The op log**, as SPEC-folders "Wave 3" says: `log: &L`, `L: LogOps`.
+- **The formatter.** run_formatter_child, the job object (job, job_start, job_drop, job_terminate, resume_threads),
+  kill_process_group and peek_exit_call move into wuji-system as Runner. run_formatter keeps what it decides
+  (which program, its arguments, the limit, what its answer means for the snapshot) and calls `runner.run`.
+- **The disk.** file_size, symlinked_ancestor, named_path_excludes and commit_paths' reads go through FileSystem's
+  entry and list.
+- **Argument order.** `git`, then `log`, then `fs`, then `runner` where it runs the formatter, then the arguments
+  as before.
+- **No path forms**, as SPEC-folders "Wave 3" says.
+- **Tests.** snapshot's own tests reach git only through git-memory, the op log only through LogMemory, and the
+  disk and the formatter only through system-memory. Hooks and signing (commit_with_hooks) are gitio's own tests;
+  a formatter that times out with children of its own is wuji-system's; save end to end is the program's.
 
 ## WO-snapshot-1: take a snapshot
 - No snapshot form takes a `Git`: each is given the folder, which must be the folder's top, and runs git there.

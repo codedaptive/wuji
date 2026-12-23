@@ -36,6 +36,20 @@
 - **Only the origin's publish rule is judged.** The member squashes' `land` names are judged by the clone's rule, as
   before. The origin's guard judges only the move of its branch.
 
+## Settled after Kong's review of the wave-2 set (#18419, Orc #18420)
+- **Kong (8):** SPEC-land 11 still let a guard refusal inside the origin leave step 1's records behind, against
+  Bob's "a refusal leaves the origin untouched". The rule was read with no lock held, so the origin could change
+  before the op.
+- **Now the origin's `land` is taken first** (after its recover) and held through all of step 1. The rule is judged
+  under it, then the incoming push and the ops run under the same lock. A gap Wuji judges releases the lock, with
+  nothing pushed, no intent opened and nothing written. A held lock on a first run likewise leaves nothing open.
+- **The one case left.** No config write takes `land`: init takes no lock, and zone set takes `folders`. So a
+  config.json rewritten while step 1 holds the lock can still make the guard refuse the branch's op. The incoming
+  refs are then cleared, and the records already made stand. The guard lets no one delete an evidence ref, and each
+  record is true. This is the only refusal that leaves anything in the origin.
+- **SPEC-land 04 and 11** say this; the cli answers in SPEC-cli 06 are unchanged.
+- Kong's (9), on the same set, is unrelated: SPEC-layers' deep-test lines now read the same at both places.
+
 ## Not chosen
 - **Leaving publish unsupported** (option b). Teams would have to publish from the origin itself, and a clone's
   publish would keep failing with the bare git text and leave a dirty origin behind.

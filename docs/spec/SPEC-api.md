@@ -1,12 +1,17 @@
-# SPEC api: wuji-types, wuji-api and their implementations (ADR 0107 wave 1, ADR 0120 wave 2)
+# SPEC api: wuji-types, wuji-api and their implementations (ADR 0107 wave 1, ADR 0120 wave 2, ADR 0122 wave 3)
 
 These crates are the bottom of the layers in SPEC-layers.
 - `wuji-types` holds the data every crate passes around.
-- `wuji-api` holds the traits the logic crates reach git (wave 1) and the op log's store (wave 2) through.
+- `wuji-api` holds the traits the logic crates reach git (wave 1), the op log's store (wave 2), the op log itself,
+  the file system and processes (wave 3) through.
 - `git-memory` is the git traits' stand-in.
-- `oplog-files` is the op log store's real implementation, and `oplog-memory` its stand-in (wave 2).
+- `oplog-files` is the op log store's real implementation, and `oplog-memory` its stand-in (wave 2). From wave 3
+  oplog-memory also holds the op log's stand-in, `LogMemory`, and oplog's `Log` is the op log's real one.
+- `wuji-system` is the file system's and the process runner's real implementation, and `system-memory` their
+  stand-in (wave 3).
 
-wuji-types, wuji-api and git-memory belong to the gitio zone; oplog-files and oplog-memory to the oplog zone.
+wuji-types, wuji-api and git-memory belong to the gitio zone; oplog-files and oplog-memory to the oplog zone;
+wuji-system and system-memory to the folders zone (ADR 0122).
 Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a process or the clock.
 
 ## wuji-types (data)
@@ -34,6 +39,30 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
   and refs step (oplog) both answer, each as SPEC-oplog defines it, with its Display and pure
   methods (LockError's removed_guards and with_removed_guards among them). oplog re-exports them, as gitio does its
   own, until the last wave.
+- **What moves in from oplog (wave 3).** The data in the op log callers' trait (LogOps, below) and what its callers
+  read of a record: `Op`, `OpRecord`, `OpPhase`, `OpResult`, `ApplyOutcome`, `ValuedOutcome`, `ValuedRecord`,
+  `OpLog` (the log as read), `ValuedLog`, `ProtectedRef`, `ChangeId` and `ChangeIdError`, `LockName` with
+  `MAX_NAME_BYTES`, `HeldLockError`, and `WujiTrailers` with `WujiTrailerError` and the eight trailer key constants
+  that pick_wuji_trailers and squash_of_value read (the four `WUJI_*`, `WUJI_REQUEST` made public, and the four
+  `OLD_*`). Each type's impls (Display, Error, parse, as_str, the byte forms) move with it. The
+  pure functions their callers use move with them: `folder_id_is_valid` and `zone_is_valid`; the JSON reader and
+  writer (`JsonValue`, `JsonError`, `parse_json`, `parse_json_string`, `write_json_string`); and the trailers' text
+  work (`pick_wuji_trailers`, `wuji_trailer_pairs`, `trailer_value`, `squash_of_pair`, `squash_of_value`). A
+  trailer function that reads or writes a commit through git (`read_wuji_trailers`, `write_wuji_trailers`) keeps
+  only its pure part here, over the pairs GitObjects' `trailers` answers and `with_trailers` takes; its caller
+  makes that git call itself. oplog re-exports all of it under today's names until the last wave, as it does wave
+  2's.
+  - **What stays in oplog.** read_wuji_trailers and write_wuji_trailers, for land and cli until their waves. In
+    wave 3 folders' remake_orphans, join's partner_side and snapshot's save_snapshot_onto call `trailers` or
+    `with_trailers` and the pure part themselves. OpRecord's JSON encode and decode, the op log's own format. And
+    `lock_name_is_queued(&LockName)`, oplog's only, as a free function, since a type in wuji-types takes no
+    inherent impl from oplog.
+  - oplog's own code imports what moved from wuji-types; its re-exports serve callers outside it.
+  - The sibling tests of what moves leave oplog with it and are written as wuji-types zuts by their conditions, in
+    the same set.
+- **What moves in from folders, snapshot and join (wave 3).** The answer types of the functions that move into
+  wuji-system (below): `ChildExit` (snapshot's formatter run) and the answers of the folder functions FileSystem
+  replaces. A type the crate's own callers read stays in that crate and is re-exported from there.
 - **What stays in gitio.**
   - `realpath_forgiving`, which reads the file system.
   - `SystemVersion`, which only gitio's own `version` reads.
@@ -70,8 +99,10 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
   - `system_version` has no caller outside gitio. It is in no trait and stays private to gitio, which `version`
     asks.
 - **Later waves.** join's `ReplayGit` and `ReplayGitFake` are replaced by these traits and git-memory in wave 3,
-  and deleted there. The op log's store traits join wuji-api in wave 2 (below). The traits for what oplog, folders,
-  snapshot and join give the crates above them join it in wave 3, with their first users.
+  and deleted there. The op log's store traits join wuji-api in wave 2 (below). The trait each logic crate gives
+  the crates above it joins wuji-api with its first users (ADR 0122): the op log's (LogOps) in wave 3, whose crates
+  call it; join's and snapshot's in wave 4, when land moves; folders' in wave 5, when `verbs` does. No trait comes
+  before a caller of it.
 - **Dependencies:** wuji-types and std.
 
 ## wuji-api (interface): the op log's store (wave 2)
@@ -94,8 +125,132 @@ object safe.
 - **OplogStore.** `wuji_api::OplogStore<'a> {log, locks, pids, process, clock, entropy}`, each field a public `&'a
   dyn` of its trait, Copy. It is everything oplog's logic asks of the store, passed as one value. A caller that
   must give its own probe builds one with `OplogStore { pids, ..store }`.
-- **What is not here.** The callers' trait over oplog's own functions (apply, recover, the locks, as SPEC-layers'
-  "Calls between logic crates" asks) joins wuji-api in wave 3 with its first users, as GitFolder's stand-in does.
+- **What is not here.** The callers' trait over oplog's own functions is LogOps, below (wave 3).
+
+## wuji-api (interface): the op log for its callers (wave 3)
+
+folders, snapshot and join reach the op log only through `LogOps`. One value of it is bound to one store and one
+repository: the implementation holds the git handle and the store, so no method takes either.
+
+| Method | Answers as oplog's |
+|---|---|
+| `apply(op)` | apply_in |
+| `apply_with_values(op, values)` | apply_with_values_in |
+| `apply_protected(op, protected)` | apply_protected_in |
+| `apply_protected_with_values(op, protected, values)` | apply_protected_with_values_in |
+| `apply_protected_with_step(op, protected, values, step)`, `where Self: Sized` | apply_protected_with_step_in |
+| `recover()` | recover_in |
+| `with_lock_waiting(name, key, wait, work)`, `where Self: Sized` | with_lock_waiting_in |
+| `with_lock_notifying(name, key, wait, notify, work)`, `where Self: Sized` | with_lock_notifying_in |
+| `open_intent(op_id)` | open_intent_in |
+| `read_op_log()`, `read_valued_log()` | read_op_log_in, read_valued_log_in |
+| `new_op_id()`, `new_change_id()` | new_op_id_in, new_change_id_in |
+| `unix_now() -> u64` | the store clock's whole seconds, as oplog's unix_seconds(store) answers. oplog-files' own `unix_now()`, which reads the system clock for its other callers, is unchanged |
+| `pids() -> &dyn PidProbe` | the store's PidProbe, for a caller that judges a holder itself |
+
+- **The methods are the twins'.** Each has the arguments and answer of the oplog function named, without `git` and
+  `store`. A method whose work or step is a closure is `where Self: Sized`; the rest are object safe. So a logic
+  function takes `log: &L` with `L: LogOps + ?Sized` where it calls only the object-safe methods, and `L: LogOps`
+  where it takes a lock or a step.
+- **A function that took `pids`** takes them from the log (its store's probe) and drops the argument. A function
+  that took `common` only to reach the op log drops it too.
+- **A held lock** answers through LogOps as through the twin: `HeldLockError::Lock(LockError::Held { holder })`,
+  HeldLockError keeping its error parameter in wuji-types.
+- **The real one: `oplog::Log<'a, G: ?Sized>`**, made by `Log::new(git: &'a G, store: OplogStore<'a>)`, with `G`
+  bound by the git traits oplog's twins need (GitRefs, GitHistory, GitObjects). Each method is one call of its twin.
+  It lives in oplog, the logic it calls.
+- **Where the store comes from.** The program builds it as oplog-files gives it (`Files::at(common).store()`). oplog
+  re-exports oplog-files' `Files` with its path forms, so land, not converted until wave 4, builds a Log with no new
+  allowlist line.
+- **The stand-in: `oplog_memory::LogMemory`** (below).
+
+## wuji-api (interface): files and processes (wave 3)
+
+folders, snapshot and join reach the disk and other programs only through these two traits. Both are object safe.
+
+- **`FileSystem`.** Paths are absolute; the trait judges no path and knows no layout. A path is a `Path`, never
+  text, as wuji-types' answers carry paths (`StatusPaths::conflicted` is `Vec<PathBuf>`): on Unix any bytes. So
+  git-memory and system-memory hold a path as given, and a Unix test can make one that is not UTF-8.
+  - **Links.** read and list follow a link as std does: a link to a file reads the file, and a link to a folder
+    read answers the error reading a folder gives. entry, remove_file, remove_tree and rename act on the link
+    itself.
+  - **Errors.** Each answer that can fail is `std::io::Result`, the error kept as the system gave it (kind and raw
+    OS code), so a caller words it as it does today: the path in the words is the caller's to add.
+
+  | Method | What it does |
+  |---|---|
+  | `read(path) -> io::Result<Option<Vec<u8>>>` | the whole file; None when nothing is there |
+  | `write_whole(path, bytes)` | the file whole or not at all: a temp file beside it, then a rename over it, making its parent folders |
+  | `append_line(path, bytes)` | one line in one write, its `\n` added, on a line of its own after a torn tail, making the file and its folders |
+  | `remove_file(path) -> io::Result<bool>` | false when nothing is there |
+  | `rename(from, to)` | one rename, as the system gives it (a non-empty folder in the way is its error) |
+  | `create_dir_all(path)` | |
+  | `list(dir) -> io::Result<Option<Vec<OsString>>>` | the names in a folder, sorted; None when the folder is not there |
+  | `entry(path) -> io::Result<Option<EntryFacts>>` | what is at the path, not following a link: its kind, `FsEntryKind { File, Folder, Link, Other }` (EntryKind already names a git tree entry), its length, and for a link its target. EntryFacts and FsEntryKind are in wuji-types |
+  | `remove_tree(path) -> io::Result<bool>` | a folder and all it holds, a link as a link; false when nothing is there |
+  | `clone_tree(parent, folder, dir) -> BuildDirClone` | one build dir of clone_build_dirs: everything clone_build_dir does today for `dir` (relative to both folders), answering its BuildDirClone, moved to wuji-types. The walk is made on descriptors so that nothing put in place by name afterwards is cloned, so the walk and the refusals it meets (a symlinked ancestor on either side, a symlink at the dir, an unopenable holder) belong to the implementation, never to the caller. folders keeps the loop over the build dirs and its default list. A pure decision both implementations make (the outcome from what each side holds, a refusal's words) goes to wuji-types, so the stand-in answers Absent, Kept and Refused as the real one does |
+  | `measure_tree(path, skip) -> io::Result<TreeSize>` | folders' measure_tree, with `skip` as it takes it and TreeSize moved to wuji-types; folders words the io error as its FolderError today |
+  | `free_bytes(path) -> io::Result<u64>` | the bytes the caller may still write on that path's volume: statvfs_free_bytes on Unix, free_bytes_available_to_caller on Windows. A path holding a NUL answers InvalidInput, as std does |
+  | `volume_of(path) -> io::Result<u64>` | folders' volume_of, per platform as today |
+
+- **`Runner`.** `run(program: &Path, argv: &[OsString], folder: &Path, limit: Duration) -> io::Result<ChildExit>`:
+  run_formatter_child's call and answer. The program runs in `folder` with its output captured, in its own process
+  group (a job object on Windows), and is ended with all it started when `limit` passes.
+- **What moves and what stays.** A function that is all side effect (a read, a write, a clone, a measure, a run)
+  becomes one of these methods, its answer moved to wuji-types. A function that mixes a decision with an effect keeps
+  the decision in its crate and calls the method for the effect: the folder record's text, the need log's lines,
+  the join state's JSON, a resolution's name, the presence walk's verdicts, the formatter's verdict on its answer.
+  So folders, snapshot and join hold no `std::fs`, `std::process`, clock, `libc` or `windows-sys` call after wave 3.
+
+## oplog-memory: the op log's stand-in (wave 3)
+
+- **`LogMemory<'a, G: ?Sized + GitRefs + GitHistory>`**, made over the git it moves refs in (`&'a G`, in practice a
+  git-memory), bound as `oplog::Log` is by the traits it calls, so it needs no GitFolder. It implements LogOps in
+  memory, and makes oplog's decisions by calling the same pure functions the real one calls (check_ref_moves,
+  check_ref_names, protected_move_verdict, decide_recovery), which move to wuji-types for it (house rule 1):
+  - **apply.** It refuses a bad move and a bad ref name with the real one's checks, in the real one's order, before
+    anything is recorded. It checks each move's old value with read_ref and moves the refs with update_refs, all or
+    none, and records the op. A key already done answers Repeated with its record. A move whose old value does not hold
+    moves nothing and answers ApplyOutcome::Failed with OpResult::Stale, as oplog's apply does. It takes
+    LockName::Oplog as the real one does, so an Oplog lock a test holds answers OplogError::Lock(LockError::Held).
+  - **Protected.** A protected ref moved anywhere but forward (merge_base) is refused as oplog refuses it, judged
+    after Repeated, as oplog judges it.
+  - **Values** are kept with their record and read back by read_valued_log.
+  - **Locks.** A lock is a name in a set. Taking a free one runs the work and frees it after. Taking a held one
+    answers HeldLockError naming the holder at once, whatever the wait: a stand-in never waits. The notifier is
+    called once with the holder, as the real one calls it when a wait starts.
+  - **recover** decides each open intent as the real one does (decide_recovery): none open answers none; a
+    half-moved intent answers Mixed and stays open, as oplog leaves it.
+  - **Ids and time.** Op ids and change ids from a counter, each one new and well formed; unix_now from a clock the
+    test sets, starting at 2026-01-01T00:00:00Z as Memory's does.
+- **What a test can set.** A lock held by a named holder; an open intent; the clock; one failure of a named method
+  with a given OplogError. None of these is part of the contract suite.
+- **Dependencies:** wuji-api and wuji-types.
+
+## wuji-system (implementation): the file system and processes (wave 3)
+
+- **`System`** implements FileSystem and Runner over the real system. It holds the code moved out of folders and
+  snapshot with its behaviour unchanged: the build-output clone (clone_build_dirs, copy_tree and their
+  file-descriptor walk), the tree measure, the free-space and volume reads per platform, and the formatter's child
+  with its process group and, on Windows, its job object (run_formatter_child and the job and kill helpers).
+- **Dependencies:** wuji-api, wuji-types, and libc on Unix, windows-sys on Windows. folders and snapshot drop both.
+
+## system-memory (implementation): the file system's and the runner's stand-in (wave 3)
+
+- **`Memory`** implements FileSystem and Runner in memory.
+  - **Files.** A tree of folders, files with their bytes, and links with their targets. write_whole and append_line
+    behave as the real ones do, torn tail included. clone_tree copies the tree. measure_tree adds the bytes of the
+    files it holds.
+  - **Volumes and space.** Every path is on one volume and has unlimited free bytes, unless the test sets a volume
+    for a folder or the free bytes of a volume.
+  - **The runner** runs nothing. It answers each call with the ChildExit the test set for that program, and records
+    every call.
+- **What a test can set.** Any file, folder or link; a volume per folder; free bytes per volume; the runner's
+  answers; one failure of a named method with a given io error kind and raw OS code; a path another process removes
+  just before the next remove_file of it, so that call finds it gone and answers false (a file that vanishes
+  between list and remove). A test can read the tree back
+  and the runner's calls. None of these is part of a contract suite.
+- **Dependencies:** wuji-api and wuji-types.
 
 ## oplog-files (implementation): the op log's store on disk (wave 2)
 
@@ -162,6 +317,11 @@ object safe.
 
   Merge rules (the configured TOML unions, SPEC-gitio) belong to `gitio::Git`, not to the GitHistory trait. The
   stand-in answers as a Git with empty rules does: a conflicted path stays conflicted.
+
+  replay keeps SPEC-join's empty-commit rule (WO-join-1): a commit the replay empties is dropped, one empty at its
+  source is kept, a range wholly dropped answers onto. A test can set it to keep the commits it empties, as git
+  2.46.0's replay does, so join's count and fall-back (ADR 0015) is tested on it. Neither is a contract case, since
+  real git's answer depends on its version.
 - **Remotes.** A remote is another git-memory, registered by name, so fetch_ref, ls_remote and push_labelled move
   refs and objects between two stand-ins. The lease is judged as git's is.
 - **What a test can set.**
@@ -170,6 +330,25 @@ object safe.
   - It can set the git version `version` answers (`set_version`); a new stand-in answers `Version::FLOOR`.
   - None of these is part of the contract suite.
 - **Hooks and signing.** git-memory runs no hook and signs nothing. Their cases are gitio's own tests.
+- **GitFolder (wave 3).** A folder's files live in a FileSystem the stand-in is given (`with_files(Arc<dyn
+  FileSystem + Send + Sync>)`, in practice a system-memory), so a logic crate's file reads and the stand-in's folder
+  writes see the same files. It is held by Arc, not borrowed, since the stand-in is Clone and kept in a map.
+  `git_memory::new()` holds none; only a test that needs files gives one. git-memory does not depend on
+  system-memory.
+  - Only the folders' contents are in the FileSystem. The worktree records, each index, the sparse lists and each
+    folder's HEAD are the stand-in's own state. status_paths walks the folder with list and entry.
+  - **Worktrees.** worktree_add records a worktree and writes its commit's tree into its folder; worktree_list
+    answers the records; worktree_remove drops the record and the folder; worktree_fill writes the tree.
+  - **The index and status.** Each worktree has an index, a tree. index_tree and set_index read and set it;
+    status_paths compares HEAD's tree, the index and the folder's files path by path; head and put_on_branch read
+    and set its HEAD.
+  - **Sparse paths** are a list per worktree: sparse_set, sparse_add, sparse_list, sparse_off and is_sparse keep it,
+    and worktree_fill writes only the paths it covers. A path is covered when it is a listed path or below one.
+  - **Folder moves.** folder_move_with_receipts writes the new tree's files over the folder where the old tree's
+    stand, and refuses a file in the way as gitio does, except the receipt and identical-untracked takes, which are
+    gitio's own tests (Tests, below). write_blob_paths and snapshot_tree_excluding read and write the folder's files.
+  - **commit_with_hooks** commits as commit_tree does: no hook runs (above).
+  - **maintenance** and **nested_pins** answer as for a repository with nothing to maintain and no nested pins.
 
 ## The contract suites (wuji-api, feature `contract`)
 
@@ -202,9 +381,38 @@ object safe.
   - entropy: two fills of 16 bytes differ.
 - **Who runs the store suites.** oplog-files' `tests/contract.rs`, in a throwaway folder per case, so a zit of the
   oplog zone; oplog-memory's `tests/contract.rs`, in memory, so a zut.
+- **The wave 3 suites:** `contract::log_ops`, `file_system` and `runner`.
+  - log_ops: an apply moves its refs and reads back Done; the same key again answers Repeated; an old value that no
+    longer holds moves nothing; values read back with their record; a protected ref moved backward is refused; a
+    free lock runs the work and is free again after; a held lock answers HeldLockError naming its holder; an unknown
+    op id has no open intent; two op ids, and two change ids, differ. Its factory gives a fresh owner over a fresh
+    git-memory. Since Log and LogMemory borrow their git, and the lock and step methods are `where Self: Sized`, the
+    owner names a concrete type: `pub trait LogOwner { type Log<'a>: LogOps where Self: 'a; fn log(&self) ->
+    Self::Log<'_>; }` in `wuji_api::contract` beside StoreOwner. The cases take two hooks, as op_log_file takes
+    write_log: `git: Fn(&O) -> &G`, with `G: GitRefs + GitObjects + GitHistory`, the git the owner's log moves refs
+    in, for the cases that make commits; and `hold`, which holds a lock as another holder.
+    `contract_cases!(log_ops, factory, git, hold)`. LogOwner gives only the log, as StoreOwner gives only the store.
+  - file_system: write_whole then read gives the bytes back, and a second write replaces them; read, list and entry
+    of nothing answer None; append_line after a torn tail starts a line of its own; remove_file and remove_tree
+    answer true then false; rename moves a file; list is sorted; entry tells a file, a folder and a link apart, and
+    gives a link's target without following it; clone_tree's target holds the source's files; measure_tree counts
+    what was written. Its factory gives a `FileSystemOwner` (in `wuji_api::contract`): the FileSystem, a fresh root
+    folder the cases work under, and `make_link`, since the trait makes no link.
+  - runner: a program's exit code and output come back; a program past its limit is ended and answers as
+    run_formatter_child answers a timeout. Its factory gives a `RunnerOwner` (in `wuji_api::contract`): the Runner,
+    and the two programs the cases run, `exits_with` (one that exits with a given code and output) and `runs_past`
+    (one that runs past the limit). The real side names programs every platform has; the stand-in sets the answers
+    for the names it gives.
+- **Who runs them.** oplog's tests run log_ops against `Log` over oplog-memory's store and git-memory, and
+  oplog-memory's against LogMemory: both in memory, so zuts of the oplog zone. wuji-system's `tests/contract.rs` runs
+  file_system and runner in a throwaway folder (a zit of the folders zone); system-memory's runs them in memory (a
+  zut). The folder suite now also runs against git-memory over system-memory (a zut of the gitio zone).
 - **Real only, never a case.** Racing publishers in two processes; the spellings of one lock (ADR 0046); a log path
   that is no regular file (Io); the syncs; zombie, reaped and other-host probes; the host name equal to what
-  `hostname` prints; the rename's folder layouts. Each is oplog-files' own test.
+  `hostname` prints; the rename's folder layouts. Each is oplog-files' own test. For wave 3: a clone that is truly
+  copy-on-write; free bytes equal to the system's; two volumes; a folder rename refused by a non-empty target (os
+  error 66 on macOS); a timed-out program's grandchildren ended with it, by process group and by job object. Each
+  is wuji-system's own test, and an OS-specific one runs on that OS (rule 18).
 
 ## Tests
 
@@ -218,7 +426,9 @@ object safe.
   - a git that is missing or fails.
 - **git-memory:** the contract cases, plus what a test can set on it (above).
 - **oplog-files:** the store cases, plus its real-only tests (above) and the probes' parsers as zut.
-- **oplog-memory:** the store cases, plus what a test can set on it.
+- **oplog-memory:** the store cases and the log_ops cases, plus what a test can set on it.
+- **wuji-system:** the file_system and runner cases, plus its real-only tests (above).
+- **system-memory:** the file_system and runner cases, plus what a test can set on it.
 - **Wave 1 is done when:**
   - the five suites pass on gitio and git-memory, and the folder suite passes on gitio;
   - every listed crate has its CONDITIONS.md (SPEC-layers): gitio, wuji-types, wuji-api, git-memory and testkit;
@@ -234,3 +444,14 @@ object safe.
     SPEC-layers gives them;
   - the zone's tests are clean on those crates: `ccjin prove --level zut` and `--level zit`, or, while Jin is off
     for Wuji, `make zone-test-one` green on each.
+- **Wave 3 is done when:**
+  - log_ops passes on oplog's Log and on LogMemory; file_system and runner pass on wuji-system and system-memory;
+    the folder suite passes on git-memory;
+  - folders', snapshot's and join's own tests reach git only through git-memory, the op log only through LogMemory,
+    and the disk and programs only through system-memory (SPEC-folders, SPEC-snapshot and SPEC-join "Wave 3");
+  - join's ReplayGit and ReplayGitFake are gone;
+  - folders, snapshot, join, wuji-system and system-memory have their CONDITIONS.md, and wuji-api's, wuji-types',
+    oplog's, oplog-memory's and git-memory's gain the wave's items;
+  - none of those crates' tests is deeper than 3 links, and the dependency check passes with the allowlist SPEC-layers
+    gives for wave 3;
+  - the zones' tests are clean on those crates, as for wave 2.

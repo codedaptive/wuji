@@ -1,7 +1,37 @@
 # SPEC join
 
-Depends on gitio, oplog (and folders' move, snapshot's folder_saved_state via the caller). Join
-stops after a rebase.
+From wave 3 it depends on wuji-types and wuji-api only (below); folders' move and snapshot's folder_saved_state
+still come through the caller. Join stops after a rebase.
+
+## Wave 3: join over the traits (ADR 0122)
+- **What join is.** The logic: replay, join, resolve, overlap, remembered resolutions, partner merges, absorb. It
+  reaches git through the git traits, the op log through LogOps and the disk through FileSystem (SPEC-api). It holds
+  no `std::fs` call, and depends on no gitio or oplog.
+- **ReplayGit and ReplayGitFake go.** Each function over ReplayGit takes `&G` bound by the git traits it calls
+  instead: GitRepo, GitRefs, GitObjects, GitHistory, and GitFolder for write_blob_paths. The fake's tests move onto
+  git-memory, and ReplayGit, ReplayGitFake, GitReplayGit and the fake's call records are deleted.
+- **The op log**, as SPEC-folders "Wave 3" says: `log: &L`, `L: LogOps`.
+- **The disk.** The paused state (wuji-join.json), the remembered resolutions and read_marked_files go through
+  FileSystem: join keeps the JSON, the names and the marker rule, and calls read, write_whole, list and remove_file.
+  The paths are those this spec gives.
+- **Argument order.** `git`, then `log`, then `fs`, then the arguments as before.
+- **No path forms**, as SPEC-folders "Wave 3" says.
+- **Tests.** join's own tests reach git only through git-memory, the op log only through LogMemory and the disk only
+  through system-memory. What git-memory cannot hold goes to its owner:
+  - a line-by-line merge (git-memory merges path by path, SPEC-api), the merge rules by path (gitio::Git's own,
+    WO-join-5's union tables), and git's native replay: gitio's tests, or the program's end-to-end tests where the
+    case is join's own;
+  - a join, resolve or absorb end to end, and a scenario that kills a child process mid-run with its worker: the
+    program's end-to-end tests, or Nagatha's RIT;
+  - `tests/join_rit` (a real repository, the real op log's undo and restore, a real resolve) tests join with the
+    op log, the interface between two zones: Nagatha's RIT, moved as it is;
+  - a test that asserts which git calls join made (the fake's call records, the shim traces of replay_mapped and
+    answer_in_shim): the call order goes, and the test asserts the outcome on git-memory, each path forced as
+    join forces it. A condition only a trace showed is restated as its outcome; one about the arguments gitio gives
+    git is gitio's own test;
+  - join's path forms over their `_settling` twins (join, replay, replay_mapped, replay_mapped_by_id, resolve) go
+    in this wave, their callers calling the twins, as SPEC-layers "A crate not yet converted" says of every path
+    form.
 
 ## WO-join-1: replay in the store
 - `replay(base, tip, onto)`: gitio replay with `--attr-source=<onto>` when replay_available, else per commit of gitio rev_list(base, tip): merge_tree with
