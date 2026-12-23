@@ -1,70 +1,33 @@
-// codechi:test rit
-//! resolution_key_at: the key and the calls made for a full key, a missing side, a folder side and a git failure.
-
-use crate::fake_call::FakeCall;
-use crate::replay_git_fake::ReplayGitFake;
+// codechi:test zut
+use super::replay_commit_tests::tree;
 use crate::resolution_key_at::resolution_key_at;
-use gitio::{EntryKind, GitError, Oid, TreeEntryError};
-use std::path::{Path, PathBuf};
-
-const BASE: &str = "1111111111111111111111111111111111111111";
-const OURS: &str = "2222222222222222222222222222222222222222";
-const THEIRS: &str = "3333333333333333333333333333333333333333";
-const BASE_BLOB: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-const OURS_BLOB: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
-const THEIRS_BLOB: &str = "cccccccccccccccccccccccccccccccccccccccc";
-const PATH: &str = "src/a.rs";
-
-fn oid(hex: &str) -> Oid {
-    Oid::parse(hex).unwrap()
-}
-
-fn asked(tree: &str) -> FakeCall {
-    FakeCall::TreeEntryTyped { tree: oid(tree), path: PathBuf::from(PATH) }
-}
-
-fn answer(git: &mut ReplayGitFake, tree: &str, entry: Result<Option<Oid>, TreeEntryError>) {
-    git.tree_entries.insert((oid(tree), PathBuf::from(PATH)), entry);
-}
-
-/// Each tree's tree_entry_typed answer at PATH; a tree not listed has no entry.
-type Answers = Vec<(&'static str, Result<Option<Oid>, TreeEntryError>)>;
-/// A case: its name, the answers, the key expected and the calls expected.
-type Row = (&'static str, Answers, Result<Option<String>, GitError>, Vec<FakeCall>);
+use git_memory::GitMemory;
+use std::path::Path;
+use wuji_api::GitObjects;
+use wuji_types::{GitError, Oid};
 
 #[test]
 fn keys_the_three_blobs_or_stops_at_the_first_side_without_one() {
-    let failure = GitError::refusal(Vec::new(), "fatal: bad object");
-    let folder = TreeEntryError::NotABlob { path: PathBuf::from(PATH), kind: EntryKind::Tree };
-    let full = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-cccccccccccccccccccccccccccccccccccccccc";
-    let rows: Vec<Row> = vec![
-        (
-            "full key",
-            vec![(BASE, Ok(Some(oid(BASE_BLOB)))), (OURS, Ok(Some(oid(OURS_BLOB)))), (THEIRS, Ok(Some(oid(THEIRS_BLOB))))],
-            Ok(Some(full.to_string())),
-            vec![asked(BASE), asked(OURS), asked(THEIRS)],
-        ),
-        ("base missing", vec![(OURS, Ok(Some(oid(OURS_BLOB)))), (THEIRS, Ok(Some(oid(THEIRS_BLOB))))], Ok(None), vec![asked(BASE)]),
-        (
-            "ours a folder",
-            vec![(BASE, Ok(Some(oid(BASE_BLOB)))), (OURS, Err(folder)), (THEIRS, Ok(Some(oid(THEIRS_BLOB))))],
-            Ok(None),
-            vec![asked(BASE), asked(OURS)],
-        ),
-        (
-            "theirs fails",
-            vec![(BASE, Ok(Some(oid(BASE_BLOB)))), (OURS, Ok(Some(oid(OURS_BLOB)))), (THEIRS, Err(TreeEntryError::Git(failure.clone())))],
-            Err(failure),
-            vec![asked(BASE), asked(OURS), asked(THEIRS)],
-        ),
-    ];
-    for (case, answers, expected, calls) in rows {
-        let mut git = ReplayGitFake::default();
-        for (tree, entry) in answers {
-            answer(&mut git, tree, entry);
-        }
-        let key = resolution_key_at(&git, &oid(BASE), &oid(OURS), &oid(THEIRS), Path::new(PATH));
-        assert_eq!(key, expected, "{case}");
-        assert_eq!(git.calls.into_inner(), calls, "{case}");
+    let git = GitMemory::new("repo");
+    let path = "src/a.rs";
+    let base = tree(&git, &[(path, "base")]);
+    let ours = tree(&git, &[(path, "ours")]);
+    let theirs = tree(&git, &[(path, "theirs")]);
+    let empty = tree(&git, &[]);
+    let folder = tree(&git, &[("src/a.rs/child", "nested")]);
+    let invalid = Oid::parse(&"1".repeat(40)).unwrap();
+    let key = format!("{}-{}-{}", git.write_blob(b"base").unwrap(),
+        git.write_blob(b"ours").unwrap(), git.write_blob(b"theirs").unwrap());
+    for (case, a, b, c, expected) in [
+        ("full key", &base, &ours, &theirs, Some(key)),
+        ("base missing", &empty, &invalid, &invalid, None),
+        ("ours a folder", &base, &folder, &invalid, None),
+    ] {
+        assert_eq!(resolution_key_at(&git, a, b, c, Path::new(path)), Ok(expected), "{case}");
     }
+    let failure = git.tree_entry(&invalid, Path::new(path)).unwrap_err();
+    assert_eq!(resolution_key_at(&git, &base, &ours, &invalid, Path::new(path)), Err(failure), "theirs fails");
+    let error = GitError::refusal(vec![], "bad object");
+    git.fail_once("tree_entry_typed", error.clone());
+    assert_eq!(resolution_key_at(&git, &base, &ours, &theirs, Path::new(path)), Err(error), "lookup fails");
 }

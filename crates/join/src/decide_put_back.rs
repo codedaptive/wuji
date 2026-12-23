@@ -1,9 +1,6 @@
-//! decide_put_back: the step put_back_resolutions takes for one recorded store key. decide_put_back_tests covers
-//! each step and the precedence of Back over SetTo when before and after are the same blob.
-
 use crate::put_back_step::PutBackStep;
 use crate::resolution_pair::ResolutionPair;
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// `now` is the blob the store entry for `pair.key` holds (None: no readable entry). Back when it holds the pair's
 /// before (no entry when before is none), checked first so a pair whose before and after are the same is back

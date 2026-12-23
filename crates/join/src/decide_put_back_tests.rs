@@ -1,17 +1,14 @@
 // codechi:test rit
-//! decide_put_back: one row per entry the store can hold for a key (none, the before, the after, another blob),
-//! with before none and before a blob, and a pair whose before and after are the same blob.
 
 use crate::decide_put_back::decide_put_back;
 use crate::put_back_step::PutBackStep;
 use crate::resolution_pair::ResolutionPair;
-use gitio::Oid;
+use wuji_types::Oid;
 
 const BEFORE: &str = "1111111111111111111111111111111111111111";
 const AFTER: &str = "2222222222222222222222222222222222222222";
 const OTHER: &str = "3333333333333333333333333333333333333333";
 
-/// One row: its name, the pair's before and after, the entry the store holds now, and the expected step.
 type Row = (&'static str, Option<&'static str>, &'static str, Option<&'static str>, PutBackStep);
 
 fn oid(hex: &str) -> Oid {

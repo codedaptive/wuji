@@ -1,6 +1,4 @@
-//! JoinAnswer: what a join or a resolve did. A declaration only; join_answer_display_tests exercises it.
-
-use gitio::Oid;
+use wuji_types::Oid;
 use std::path::PathBuf;
 
 /// The outcome of a join or a resolve that was not refused.

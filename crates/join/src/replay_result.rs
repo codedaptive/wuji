@@ -1,6 +1,4 @@
-//! ReplayResult: what a replay gave. A declaration only; replay_fallback_tests and replay_in_tests exercise it.
-
-use gitio::Oid;
+use wuji_types::Oid;
 use std::path::PathBuf;
 
 /// The replayed tip, or the state a conflicted replay stopped in (what a resolve needs to continue it).

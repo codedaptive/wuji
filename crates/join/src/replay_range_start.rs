@@ -1,8 +1,9 @@
+use wuji_api::GitHistory;
 use crate::replay_start::replay_start;
-use gitio::{Git, GitError, Oid};
+use wuji_types::{GitError, Oid};
 
-pub(crate) fn replay_range_start(
-    git: &Git,
+pub(crate) fn replay_range_start<G: ?Sized + GitHistory>(
+    git: &G,
     zone_tip: &Oid,
     request_tip: &Oid,
     base: Option<&Oid>,

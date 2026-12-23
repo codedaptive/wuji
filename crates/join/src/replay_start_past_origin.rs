@@ -1,4 +1,4 @@
-use gitio::Oid;
+use wuji_types::Oid;
 
 pub(crate) fn replay_start_past_origin(
     start: &Oid,

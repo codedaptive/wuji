@@ -1,7 +1,4 @@
 // codechi:test rit
-//! join_state_value: the name, a hand-written expected text with rebased_to and folder_tree cleared, the same text
-//! for a state that had them None already and for one holding resolutions, the round trip through
-//! decode_join_state, and a non-UTF-8 path refused.
 
 use crate::decode_join_state::decode_join_state;
 use crate::join_state::JoinState;
@@ -9,14 +6,13 @@ use crate::join_state_name::JOIN_STATE;
 use crate::join_state_value::join_state_value;
 use crate::not_unicode_path::not_unicode_path;
 use crate::resolution_pair::ResolutionPair;
-use gitio::Oid;
 use std::path::PathBuf;
+use wuji_types::Oid;
 
 fn oid(digit: char) -> Oid {
     Oid::parse(&digit.to_string().repeat(40)).unwrap()
 }
 
-/// A state with every field filled: rebased_to and folder_tree Some, remaining, files and all_files non-empty.
 fn rebased() -> JoinState {
     JoinState {
         request_ref: "refs/heads/request/r1".to_string(),

@@ -1,18 +1,7 @@
-//! remove_join_state: removes wuji-join.json once a resolve has finished.
-//! No unit test: it removes a real file. Integration tests are to cover, in a throwaway repository: a clean resolve
-//! removes wuji-join.json; a next run repeated after a clean finish finds no state.
-
+use wuji_api::FileSystem;
 use crate::JoinRunError;
-use std::io::ErrorKind;
 use std::path::Path;
 
-/// Removes the state file at `path`. A file already gone is done, so a repeat after a kill succeeds; any other
-/// failure is StateRemove.
-pub(crate) fn remove_join_state(path: &Path) -> Result<(), JoinRunError> {
-    match std::fs::remove_file(path) {
-        Err(source) if source.kind() != ErrorKind::NotFound => {
-            Err(JoinRunError::StateRemove { path: path.to_path_buf(), source })
-        }
-        _ => Ok(()),
-    }
+pub(crate) fn remove_join_state(fs: &dyn FileSystem, path: &Path) -> Result<(), JoinRunError> {
+    fs.remove_file(path).map(|_| ()).map_err(|source| JoinRunError::StateRemove { path: path.to_path_buf(), source })
 }

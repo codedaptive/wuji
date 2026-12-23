@@ -1,68 +1,38 @@
-// codechi:test rit
-use crate::fake_call::FakeCall;
-use crate::receipts::Receipts;
-use crate::replay_git_fake::ReplayGitFake;
+// codechi:test zut
+use super::cut_partner_side_tests::set_ref;
+use super::replay_commit_tests::commit;
 use crate::replay_mapped_in::replay_mapped_in;
-use crate::{JoinError, MappedReplay, ReplayResult};
-use gitio::Oid;
-use std::path::Path;
+use crate::{JoinError, MappedReplay, Receipts, ReplayResult};
+use git_memory::GitMemory;
+use wuji_types::{GitError, Oid};
 
-const BASE: &str = "1111111111111111111111111111111111111111";
-const ONTO: &str = "3333333333333333333333333333333333333333";
-const TIP_OID: &str = "2222222222222222222222222222222222222222";
 const TIP: &str = "refs/heads/topic";
 
-fn oid(hex: &str) -> Oid {
-    Oid::parse(hex).unwrap()
-}
-
-/// onto present, the tip ref at TIP_OID, an empty range, and git's replay scripted as available, so a call to it
-/// would show in the log.
-fn fake() -> ReplayGitFake {
-    let mut git = ReplayGitFake {
-        available: Some(true),
-        rev_parse: Some(Ok(Some(oid(ONTO)))),
-        rev_list: [((oid(BASE), oid(TIP_OID)), Vec::new())].into(),
-        ..ReplayGitFake::default()
-    };
-    git.refs.insert(TIP.to_string(), oid(TIP_OID));
-    git
-}
-
 #[test]
-fn missing_onto_is_refused_after_only_the_rev_parse() {
-    let git = ReplayGitFake { rev_parse: Some(Ok(None)), ..fake() };
-    assert_eq!(replay_mapped_in(&git, &oid(BASE), TIP, &oid(ONTO), &Receipts(&|_: &Path| false)).map(|settled| settled.answer), Err(JoinError::OntoMissing(oid(ONTO))));
-    assert_eq!(*git.calls.borrow(), vec![FakeCall::RevParse(ONTO.to_string())]);
+fn missing_onto_is_refused_before_missing_tip() {
+    let git = GitMemory::new("repo");
+    let base = commit(&git, &[], "base", &[]);
+    let missing = Oid::parse(&"3".repeat(40)).unwrap();
+    let result = replay_mapped_in(&git, &base, TIP, &missing, &Receipts(&|_| false));
+    assert_eq!(result, Err(JoinError::OntoMissing(missing)));
 }
 
 #[test]
 fn missing_tip_is_refused_with_its_ref_name_before_the_rev_list() {
-    let mut git = fake();
-    git.refs.clear();
-    assert_eq!(
-        replay_mapped_in(&git, &oid(BASE), TIP, &oid(ONTO), &Receipts(&|_: &Path| false)).map(|settled| settled.answer),
-        Err(JoinError::TipMissing("refs/heads/topic".to_string()))
-    );
-    assert_eq!(
-        *git.calls.borrow(),
-        vec![FakeCall::RevParse(ONTO.to_string()), FakeCall::ReadRef("refs/heads/topic".to_string())]
-    );
+    let git = GitMemory::new("repo");
+    let base = commit(&git, &[], "base", &[]);
+    let onto = commit(&git, &[&base], "onto", &[]);
+    let result = replay_mapped_in(&git, &base, TIP, &onto, &Receipts(&|_| false));
+    assert_eq!(result, Err(JoinError::TipMissing(TIP.into())));
 }
 
 #[test]
 fn an_empty_range_is_clean_at_onto_with_no_entries_and_never_asks_for_git_replay() {
-    let git = fake();
-    assert_eq!(
-        replay_mapped_in(&git, &oid(BASE), TIP, &oid(ONTO), &Receipts(&|_: &Path| false)).map(|settled| settled.answer),
-        Ok(MappedReplay { result: ReplayResult::Clean(oid(ONTO)), mapped: Vec::new() })
-    );
-    assert_eq!(
-        *git.calls.borrow(),
-        vec![
-            FakeCall::RevParse(ONTO.to_string()),
-            FakeCall::ReadRef("refs/heads/topic".to_string()),
-            FakeCall::RevList { base: oid(BASE), tip: oid(TIP_OID) },
-        ]
-    );
+    let git = GitMemory::new("repo");
+    let base = commit(&git, &[], "base", &[]);
+    let onto = commit(&git, &[&base], "onto", &[]);
+    set_ref(&git, TIP, &base);
+    git.fail_once("replay", GitError::refusal(vec![], "unexpected replay"));
+    let result = replay_mapped_in(&git, &base, TIP, &onto, &Receipts(&|_| false)).unwrap();
+    assert_eq!(result.answer, MappedReplay { result: ReplayResult::Clean(onto), mapped: vec![] });
 }

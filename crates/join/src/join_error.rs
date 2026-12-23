@@ -1,8 +1,4 @@
-//! JoinError: why a join step did not happen. A declaration only; join_error_display_tests and
-//! join_error_from_git_tests exercise it, and check_onto_tests, read_git_replay_tests, replay_commit_tests and
-//! replay_in_tests return each refusal.
-
-use gitio::{GitError, Oid};
+use wuji_types::{GitError, Oid};
 
 /// A git run that failed, or a refusal made before or after running git.
 #[derive(Clone, Debug, PartialEq, Eq)]

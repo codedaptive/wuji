@@ -1,15 +1,10 @@
 // codechi:test rit
-//! recorded_join_state: a good resolve op gives its state, whatever its move's new value (no ref is read); each cause
-//! of NotAResolveOp (another kind, an intent, two moves, no value, a plain join's op with only folder_tree); the first
-//! of two join_state values taken; each cause of RecordedStateCorrupt. Ops are built as data; the recorded texts are
-//! written out by hand.
 
 use crate::join_state::JoinState;
 use crate::recorded_join_state::recorded_join_state;
 use crate::JoinRunError;
-use gitio::Oid;
-use oplog::{OpPhase, OpRecord, OpResult, RefMove, ValuedRecord};
 use std::path::PathBuf;
+use wuji_types::{Oid, OpPhase, OpRecord, OpResult, RefMove, ValuedRecord};
 
 fn oid(digit: char) -> Oid {
     Oid::parse(&digit.to_string().repeat(40)).unwrap()
@@ -17,7 +12,6 @@ fn oid(digit: char) -> Oid {
 
 const REQUEST: &str = "refs/heads/request/r1";
 
-/// The text join_state_value records for `expected()`.
 const RECORDED: &str = concat!(
     "{\"request_ref\":\"refs/heads/request/r1\",",
     "\"request_tip\":\"1111111111111111111111111111111111111111\",",
@@ -54,7 +48,6 @@ fn request_move(old: Option<Oid>) -> RefMove {
     RefMove { refname: REQUEST.to_string(), old, new: oid('8') }
 }
 
-/// A resolve's final op: done join-rebase, one move of the request ref from tip 1, folder_tree then join_state.
 fn resolve_op() -> ValuedRecord {
     ValuedRecord {
         record: OpRecord {

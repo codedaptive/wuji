@@ -1,6 +1,4 @@
-//! JoinDecision: what join does with what it read. A declaration only; decide_join_tests exercises it.
-
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// The one move (or none) a join makes, chosen by decide_join.
 #[derive(Clone, Debug, PartialEq, Eq)]

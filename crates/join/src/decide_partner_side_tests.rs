@@ -1,5 +1,5 @@
 use crate::decide_partner_side::decide_partner_side;
-use oplog::WujiTrailers;
+use wuji_types::WujiTrailers;
 
 fn trailers(request: Option<&str>, zone: Option<&str>) -> WujiTrailers {
     WujiTrailers { change_id: None, request: request.map(String::from), zone: zone.map(String::from) }

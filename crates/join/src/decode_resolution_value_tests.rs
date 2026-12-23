@@ -1,12 +1,9 @@
 // codechi:test rit
-//! decode_resolution_value: a round trip through encode_resolution_value over sha1 and sha256 ids with and without a
-//! before, hand-written values read, each refusal starting with the value name, and another value's name answering
-//! None.
 
 use crate::decode_resolution_value::decode_resolution_value;
 use crate::encode_resolution_value::encode_resolution_value;
 use crate::resolution_pair::ResolutionPair;
-use gitio::Oid;
+use wuji_types::Oid;
 
 const ONE: &str = "1111111111111111111111111111111111111111";
 const TWO: &str = "2222222222222222222222222222222222222222";

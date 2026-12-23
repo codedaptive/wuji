@@ -1,18 +1,12 @@
 // codechi:test rit
-//! restore_refusal's own rules, with fakes only for the record decision, the state read and the state step: the
-//! record's error passes through before any read or step; the record decider gets the op passed; the state is read
-//! exactly once whatever the step; the read's StateRead and StateCorrupt pass through before any step; the step gets
-//! the state read and the recorded state; StatePresent carries the path read; Write and AlreadyRestored are Ok. No
-//! other file's decision runs here: ops and states are built as data.
 
 use crate::join_state::JoinState;
 use crate::restore_refusal::restore_refusal;
 use crate::restore_step::RestoreStep;
 use crate::JoinRunError;
-use gitio::Oid;
-use oplog::{OpPhase, OpRecord, OpResult, ValuedRecord};
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
+use wuji_types::{Oid, OpPhase, OpRecord, OpResult, ValuedRecord};
 
 type Read = Result<(PathBuf, Option<JoinState>), JoinRunError>;
 
@@ -39,7 +33,6 @@ fn op(op_id: &str) -> ValuedRecord {
     }
 }
 
-/// A paused state whose fields are all `digit`'s oid, so two digits give two different states.
 fn state(digit: char) -> JoinState {
     JoinState {
         request_ref: "refs/heads/request/r1".to_string(),

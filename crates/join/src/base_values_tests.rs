@@ -1,10 +1,9 @@
 // codechi:test rit
-//! base_values: the two pairs, base_before then base_after, each holding its base's text written out by hand.
 
 use crate::base_values::base_values;
 use crate::partner::Partner;
 use crate::request_base::RequestBase;
-use gitio::Oid;
+use wuji_types::Oid;
 
 #[test]
 fn base_values_is_base_before_then_base_after() {

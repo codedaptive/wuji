@@ -5,7 +5,7 @@
 use crate::decode_resolution_value::decode_resolution_value;
 use crate::resolution_pair::ResolutionPair;
 use crate::JoinRunError;
-use oplog::ValuedRecord;
+use wuji_types::ValuedRecord;
 
 /// The pairs `op`'s resolution values decode to, in their order; values of other names are skipped. The first
 /// resolution value that does not decode is RecordedStateCorrupt with `op`'s id and decode_resolution_value's reason.

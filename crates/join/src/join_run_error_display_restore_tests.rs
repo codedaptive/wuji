@@ -1,11 +1,8 @@
 // codechi:test rit
-//! Display of the restore refusals (NotAResolveOp, RecordedStateCorrupt, RestoreStale, StatePresent): each says why
-//! and that nothing was written, and all but RecordedStateCorrupt what the caller does next. Expected texts are
-//! written out by hand.
 
 use crate::JoinRunError;
-use gitio::Oid;
 use std::path::PathBuf;
+use wuji_types::Oid;
 
 const OLD: &str = "1111111111111111111111111111111111111111";
 const NEW: &str = "2222222222222222222222222222222222222222";

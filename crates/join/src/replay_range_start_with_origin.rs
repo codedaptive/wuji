@@ -1,9 +1,10 @@
+use wuji_api::GitHistory;
 use crate::replay_range_start::replay_range_start;
 use crate::replay_start_past_origin::replay_start_past_origin;
-use gitio::{Git, GitError, Oid};
+use wuji_types::{GitError, Oid};
 
-pub fn replay_range_start_with_origin(
-    git: &Git,
+pub fn replay_range_start_with_origin<G: ?Sized + GitHistory>(
+    git: &G,
     zone_tip: &Oid,
     origin_tip: Option<&Oid>,
     request_tip: &Oid,

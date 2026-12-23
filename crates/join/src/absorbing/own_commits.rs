@@ -1,15 +1,8 @@
-//! own_commits: a request's own commits, and which of them absorb may rewrite. No unit test: it runs git; the absorb
-//! ZITs in crates/join/tests/absorb/main.rs cover it: absorb_does_not_fold_into_commits_already_in_zone (commits the
-//! zone holds are kept apart from the rewritable ones) and absorb_refuses_an_own_merge_without_moving_refs_or_logging
-//! (Merge).
-
+use wuji_api::{GitObjects, GitHistory};
 use super::OwnSelection;
-use gitio::{Git, GitError, Oid};
+use wuji_types::{GitError, Oid};
 
-/// The own commits are first_parent_list(`base`, `t`): T's first-parent line back to `base`, oldest first. Those
-/// `zone_tip` holds (is_ancestor) are kept as they are; the rest are rewritable. The first rewritable commit with
-/// more than one parent answers Merge, and no commit after it is read.
-pub(crate) fn own_commits(git: &Git, base: &Oid, t: &Oid, zone_tip: &Oid) -> Result<OwnSelection, GitError> {
+pub(crate) fn own_commits<G: ?Sized + GitObjects + GitHistory>(git: &G, base: &Oid, t: &Oid, zone_tip: &Oid) -> Result<OwnSelection, GitError> {
     let all = git.first_parent_list(base, t)?;
     let mut rewritable = Vec::new();
     for commit in &all {

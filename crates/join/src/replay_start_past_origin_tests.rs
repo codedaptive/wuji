@@ -1,6 +1,6 @@
 // codechi:test zut
 use crate::replay_start_past_origin::replay_start_past_origin;
-use gitio::Oid;
+use wuji_types::Oid;
 
 #[test]
 fn replay_start_past_origin_advances_only_to_a_later_fork() {

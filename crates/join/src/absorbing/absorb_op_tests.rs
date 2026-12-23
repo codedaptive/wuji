@@ -1,9 +1,7 @@
 // codechi:test rit
-//! absorb_op: every field as a literal, from SPEC-join WO-join-10's "The op".
 
 use super::absorb_op;
-use gitio::Oid;
-use oplog::{Op, RefMove};
+use wuji_types::{Oid, Op, RefMove};
 
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()

@@ -1,8 +1,5 @@
-//! release_op: every field as a literal.
-
 use crate::release_op::release_op;
-use gitio::Oid;
-use oplog::{Op, RefMove};
+use wuji_types::{Oid, Op, RefMove};
 
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()

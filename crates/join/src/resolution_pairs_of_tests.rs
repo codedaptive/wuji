@@ -1,13 +1,9 @@
 // codechi:test rit
-//! resolution_pairs_of: an op with no values or only other values gives no pairs; two good resolution values give
-//! both pairs in order; a good value then a bad one is RecordedStateCorrupt with the op's id and a reason starting
-//! with the bad value's name. Ops are built as data; the expected pairs are written out by hand.
 
 use crate::resolution_pair::ResolutionPair;
 use crate::resolution_pairs_of::resolution_pairs_of;
 use crate::JoinRunError;
-use gitio::Oid;
-use oplog::{OpPhase, OpRecord, OpResult, ValuedRecord};
+use wuji_types::{Oid, OpPhase, OpRecord, OpResult, ValuedRecord};
 
 fn oid(digit: char) -> Oid {
     Oid::parse(&digit.to_string().repeat(40)).unwrap()

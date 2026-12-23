@@ -1,13 +1,13 @@
-use crate::replay_git::ReplayGit;
+use wuji_api::{GitRefs, GitHistory};
 use crate::unpinned::unpinned;
 use crate::{JoinRunError, PartnerName, PartnerSide};
-use gitio::{Git, GitError, Oid};
+use wuji_types::{GitError, Oid};
 
-pub fn cut_partner_side(git: &Git, name: &PartnerName, pin: Option<&str>) -> Result<Option<PartnerSide>, JoinRunError> {
+pub fn cut_partner_side<G: ?Sized + GitRefs + GitHistory>(git: &G, name: &PartnerName, pin: Option<&str>) -> Result<Option<PartnerSide>, JoinRunError> {
     cut_in(git, name, pin)
 }
 
-pub(crate) fn cut_in(git: &impl ReplayGit, name: &PartnerName, pin: Option<&str>) -> Result<Option<PartnerSide>, JoinRunError> {
+pub(crate) fn cut_in<G: ?Sized + GitRefs + GitHistory>(git: &G, name: &PartnerName, pin: Option<&str>) -> Result<Option<PartnerSide>, JoinRunError> {
     if let Some(pin) = pin {
         let zone_ref = format!("refs/heads/zone/{}", name.zone);
         let zone = git.read_ref(&zone_ref).map_err(JoinRunError::Git)?;
@@ -27,7 +27,7 @@ pub(crate) fn cut_in(git: &impl ReplayGit, name: &PartnerName, pin: Option<&str>
     unpinned(git, name).map(Some)
 }
 
-fn reachable(git: &impl ReplayGit, zone: &str, tip: Option<Oid>, commit: &Oid) -> Result<bool, GitError> {
+fn reachable<G: ?Sized + GitRefs + GitHistory>(git: &G, zone: &str, tip: Option<Oid>, commit: &Oid) -> Result<bool, GitError> {
     if let Some(tip) = tip {
         if git.is_ancestor(commit, &tip)? {
             return Ok(true);

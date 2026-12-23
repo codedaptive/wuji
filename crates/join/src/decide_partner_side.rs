@@ -1,4 +1,4 @@
-use oplog::WujiTrailers;
+use wuji_types::WujiTrailers;
 
 pub(crate) fn decide_partner_side(
     branch: bool,

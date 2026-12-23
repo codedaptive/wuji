@@ -1,7 +1,4 @@
-//! absorb_op: the op that moves a request ref to its rewritten tip. absorb_op_tests covers every field.
-
-use gitio::Oid;
-use oplog::{Op, RefMove};
+use wuji_types::{Oid, Op, RefMove};
 
 /// Kind `absorb`, one move of `request_ref` from `from` (T) to `to` (the new tip). The key is
 /// `absorb:<request_ref>:<from>:<to>`, as the spec names it. The reason names the ref and both ids.

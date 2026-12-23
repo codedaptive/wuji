@@ -1,11 +1,9 @@
 // codechi:test rit
-//! encode_request_base: a base with no partners, a base with two partners, one of whose zone names needs JSON
-//! escapes, and a base with a request partner beside a zone partner, each against its text written out by hand.
 
 use crate::encode_request_base::encode_request_base;
 use crate::partner::Partner;
 use crate::request_base::RequestBase;
-use gitio::Oid;
+use wuji_types::Oid;
 
 const ONE: &str = "1111111111111111111111111111111111111111";
 const TWO: &str = "2222222222222222222222222222222222222222";

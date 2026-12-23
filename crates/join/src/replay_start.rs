@@ -1,7 +1,4 @@
-//! replay_start: where a join's replay range starts, from the fork and the folder record's base.
-//! replay_start_tests covers each rule.
-
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// The replay range is the request's own commits: it starts at the later of `base` (the folder record's base) and
 /// `fork` (merge_base of the zone tip and the request tip). The base is chosen when there is one, it is an ancestor

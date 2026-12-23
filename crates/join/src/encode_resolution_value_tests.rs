@@ -1,10 +1,8 @@
 // codechi:test rit
-//! encode_resolution_value: the name and value written by hand for a pair with a before, one without, and a
-//! sha256-length pair.
 
 use crate::encode_resolution_value::encode_resolution_value;
 use crate::resolution_pair::ResolutionPair;
-use gitio::Oid;
+use wuji_types::Oid;
 
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()

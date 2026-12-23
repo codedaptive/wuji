@@ -1,6 +1,6 @@
 // codechi:test rit
 use crate::folder_tree_values::folder_tree_values;
-use gitio::Oid;
+use wuji_types::Oid;
 
 #[test]
 fn a_folder_tree_is_one_pair_named_folder_tree() {

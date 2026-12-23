@@ -1,7 +1,5 @@
-//! AbsorbAnswer: what an absorb did. A declaration only; the absorb ZITs in crates/join/tests/absorb/ exercise it.
-
 use super::{Fold, Left};
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// The outcome of an absorb that was not refused by an error.
 #[derive(Clone, Debug, PartialEq, Eq)]

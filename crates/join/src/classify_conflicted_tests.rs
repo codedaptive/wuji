@@ -1,13 +1,9 @@
 // codechi:test rit
-//! classify_conflicted: a blob is written, no entry is absent, and a commit refusal naming the file is a gitlink,
-//! including for a quoted or spaced path. Every other refusal goes through gitio's From: a real tree at the path is
-//! in tests/join_rit/classify.rs, a failed read in tests/resolution/unusual_paths.rs; another type, and a commit
-//! naming another path, are not reached by a real git and have no test.
 
 use crate::classify_conflicted::classify_conflicted;
 use crate::conflicted_entry::ConflictedEntry;
-use gitio::{EntryKind, Oid, TreeEntryError};
 use std::path::{Path, PathBuf};
+use wuji_types::{EntryKind, Oid, TreeEntryError};
 
 fn not_a_blob(path: &str, kind: EntryKind) -> TreeEntryError {
     TreeEntryError::NotABlob { path: PathBuf::from(path), kind }

@@ -1,8 +1,7 @@
 // codechi:test zut
-//! replay_start: the base only when it is in the request and descends from the fork; the fork otherwise.
 
 use crate::replay_start::replay_start;
-use gitio::Oid;
+use wuji_types::Oid;
 
 const FORK: &str = "3333333333333333333333333333333333333333";
 const BASE: &str = "4444444444444444444444444444444444444444";

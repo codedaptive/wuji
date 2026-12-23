@@ -1,72 +1,32 @@
-// codechi:test rit
-//! resolved_commit_of_in: commits the resolved tree on the replayed tip with the conflicted commit's message and
-//! author; an empty author date is refused before any commit is written.
-
-use crate::fake_call::FakeCall;
-use crate::replay_git_fake::ReplayGitFake;
+// codechi:test zut
+use super::replay_commit_tests::{author, commit, tree, MESSAGE};
 use crate::resolved_commit_of_in::resolved_commit_of_in;
 use crate::JoinError;
-use gitio::{CommitInfo, Oid, Person};
-use std::cell::RefCell;
-use std::collections::VecDeque;
+use git_memory::GitMemory;
+use wuji_api::GitObjects;
+use wuji_types::{CommitInfo, GitError, Oid};
 
-const COMMIT: &str = "4444444444444444444444444444444444444444";
-const REPLAYED_TIP: &str = "3333333333333333333333333333333333333333";
-const NEW: &str = "7777777777777777777777777777777777777777";
-const MESSAGE: &str = "Fix the parser\n\nWuji-Change-Id: k3x9q2\nWuji-Zone: join\n";
-
-fn oid(hex: &str) -> Oid {
-    Oid::parse(hex).unwrap()
-}
-
-fn author(date: &str) -> Person {
-    Person { name: "Ana Núñez".to_string(), email: "ana@example.com".to_string(), date: Some(date.to_string()) }
-}
-
-/// The conflicted commit's info: its own old tree and parent, which the resolved commit must not reuse.
-fn fake(date: &str) -> ReplayGitFake {
-    let info = CommitInfo {
-        tree: oid("8888888888888888888888888888888888888888"),
-        parents: vec![oid("9999999999999999999999999999999999999999")],
-        author: author(date),
-        message: MESSAGE.to_string(),
-    };
-    let mut git = ReplayGitFake { new_commits: RefCell::new(VecDeque::from([oid(NEW)])), ..ReplayGitFake::default() };
-    git.commits.insert(oid(COMMIT), info);
-    git
+fn setup(git: &GitMemory, date: &str) -> (Oid, Oid, Oid) {
+    let base = commit(git, &[], "base", &[]);
+    let tip = commit(git, &[&base], "tip", &[("x", "ours")]);
+    let source = git.commit_tree(&tree(git, &[("x", "theirs")]), &[base], MESSAGE, Some(&author(date)), None).unwrap();
+    (source, tip, tree(git, &[("x", "fixed")]))
 }
 
 #[test]
 fn commits_the_resolved_tree_on_the_replayed_tip_with_message_and_author() {
-    let git = fake("1700000000 +0530");
-    let tree = oid("6666666666666666666666666666666666666666");
-    assert_eq!(resolved_commit_of_in(&git, &oid(COMMIT), &oid(REPLAYED_TIP), &tree), Ok(oid(NEW)));
-    assert_eq!(
-        *git.calls.borrow(),
-        vec![
-            FakeCall::CommitInfo(oid("4444444444444444444444444444444444444444")),
-            FakeCall::CommitTree {
-                tree: oid("6666666666666666666666666666666666666666"),
-                parents: vec![oid("3333333333333333333333333333333333333333")],
-                message: "Fix the parser\n\nWuji-Change-Id: k3x9q2\nWuji-Zone: join\n".to_string(),
-                author: Some(Person {
-                    name: "Ana Núñez".to_string(),
-                    email: "ana@example.com".to_string(),
-                    date: Some("1700000000 +0530".to_string()),
-                }),
-                committer: None,
-            },
-        ]
-    );
+    let git = GitMemory::new("repo");
+    let (source, tip, resolved) = setup(&git, "1700000000 +0530");
+    let id = resolved_commit_of_in(&git, &source, &tip, &resolved).unwrap();
+    assert_eq!(git.commit_info(&id).unwrap(), CommitInfo {
+        tree: resolved, parents: vec![tip], message: MESSAGE.into(), author: author("1700000000 +0530"),
+    });
 }
 
 #[test]
 fn empty_author_date_is_refused_with_no_commit_written() {
-    let git = fake("");
-    let tree = oid("6666666666666666666666666666666666666666");
-    assert_eq!(
-        resolved_commit_of_in(&git, &oid(COMMIT), &oid(REPLAYED_TIP), &tree),
-        Err(JoinError::EmptyAuthorDate(oid("4444444444444444444444444444444444444444")))
-    );
-    assert_eq!(*git.calls.borrow(), vec![FakeCall::CommitInfo(oid(COMMIT))]);
+    let git = GitMemory::new("repo");
+    let (source, tip, resolved) = setup(&git, "");
+    git.fail_once("commit_tree", GitError::refusal(vec![], "unexpected write"));
+    assert_eq!(resolved_commit_of_in(&git, &source, &tip, &resolved), Err(JoinError::EmptyAuthorDate(source)));
 }

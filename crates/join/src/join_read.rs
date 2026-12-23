@@ -1,6 +1,4 @@
-//! JoinRead: what join reads before deciding. A declaration only; decide_join_tests exercises it.
-
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// The zone ref's tip, the request ref's tip, and their merge base (None when the histories are unrelated).
 #[derive(Clone, Debug, PartialEq, Eq)]

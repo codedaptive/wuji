@@ -1,18 +1,15 @@
 // codechi:test rit
-//! decide_restore: each rule (Stale, Write with no file, AlreadyRestored, Write over the undone resolve's own
-//! finished state, StatePresent), stale winning over every existing case, and other paused joins kept.
 
 use crate::decide_restore::decide_restore;
 use crate::join_state::JoinState;
 use crate::restore_step::RestoreStep;
-use gitio::Oid;
 use std::path::PathBuf;
+use wuji_types::Oid;
 
 fn oid(digit: char) -> Oid {
     Oid::parse(&digit.to_string().repeat(40)).unwrap()
 }
 
-/// The state a resolve's final op recorded: request tip 1, rebased_to and folder_tree null.
 fn recorded() -> JoinState {
     JoinState {
         request_ref: "refs/heads/request/r1".to_string(),
@@ -33,7 +30,6 @@ fn recorded() -> JoinState {
     }
 }
 
-/// The undone resolve's own state as its kill left it: rebased_to and folder_tree saved.
 fn finished() -> JoinState {
     JoinState { rebased_to: Some(oid('8')), folder_tree: Some(oid('9')), ..recorded() }
 }

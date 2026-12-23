@@ -1,7 +1,5 @@
-//! read_git_replay: the new tip git's replay gave, if it gave one.
-
 use crate::JoinError;
-use gitio::{Oid, ReplayOutcome};
+use wuji_types::{Oid, ReplayOutcome};
 
 /// Replayed: the new value of the update for `tip_ref`; updates none of which is for `tip_ref` are refused as
 /// TipNotReplayed. No updates at all: None, so the commit-by-commit replay runs, because git can replay commits and

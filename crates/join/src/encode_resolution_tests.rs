@@ -1,8 +1,7 @@
 // codechi:test rit
-//! encode_resolution: an entry's text written out by hand.
 
 use crate::encode_resolution::encode_resolution;
-use gitio::Oid;
+use wuji_types::Oid;
 
 #[test]
 fn writes_the_hex_and_one_newline() {

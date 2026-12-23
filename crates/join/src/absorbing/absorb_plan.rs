@@ -1,20 +1,13 @@
-//! absorb_plan: which hunks of a fix have a home among the request's own commits, and what stays in the folder.
+use wuji_api::GitObjects;
 use super::lines::{line_origins, new_side};
 use wuji_types::line_diff;
 use super::{hunk_home, kind_why, text_why, HomedHunk, HunkPlace, Left, PathText, Plan};
 use crate::JoinRunError;
-use gitio::{Git, Oid, TreeEntryError};
+use wuji_types::{Oid, TreeEntryError};
 use std::path::Path;
 
-/// For each of `paths` in order, T's (the request tip `t`'s) entry against `tree`'s (the folder's snapshot), each
-/// entry's kind read with tree_entry_kind. A path whose two entries are the same (both absent, or the same kind and
-/// the same blob) has nothing to fold and is skipped. A path whose kinds kind_why refuses, or whose bytes text_why
-/// refuses, is left whole. Otherwise each hunk of line_diff(T's bytes, the folder's) goes to its hunk_home over the
-/// line origins of T's version, computed from the path's version at `base` and at each of `all` (the own commits
-/// along T's first-parent line, oldest first), with `rewritable` the commits a fold may go into. A hunk with no home
-/// is left with its new_side lines. A path with at least one homed hunk gets a PathText.
-pub(crate) fn absorb_plan(
-    git: &Git,
+pub(crate) fn absorb_plan<G: ?Sized + GitObjects>(
+    git: &G,
     base: &Oid,
     t: &Oid,
     tree: &Oid,
@@ -29,7 +22,6 @@ pub(crate) fn absorb_plan(
         let folder_kind = git.tree_entry_kind(tree, Path::new(path)).map_err(JoinRunError::Git)?;
         let t_blob = entry_blob(git, &t_tree, path)?;
         let folder_blob = entry_blob(git, tree, path)?;
-        // A folder or nested repository has no blob to compare, so it is never taken as unchanged: kind_why leaves it.
         if t_kind == folder_kind && (t_kind.is_none() || (t_blob.is_some() && t_blob == folder_blob)) {
             continue;
         }
@@ -65,13 +57,11 @@ pub(crate) fn absorb_plan(
     Ok(plan)
 }
 
-/// A path left whole, with no lines.
 fn whole(path: &str, why: &str) -> Left {
     Left { path: path.to_string(), start: None, count: None, why: why.to_string() }
 }
 
-/// The blob at `path` in `tree`: None when the tree has no entry there or the entry is a folder or a submodule.
-fn entry_blob(git: &Git, tree: &Oid, path: &str) -> Result<Option<Oid>, JoinRunError> {
+fn entry_blob<G: ?Sized + GitObjects>(git: &G, tree: &Oid, path: &str) -> Result<Option<Oid>, JoinRunError> {
     match git.tree_entry_typed(tree, Path::new(path)) {
         Ok(blob) => Ok(blob),
         Err(TreeEntryError::NotABlob { .. }) => Ok(None),
@@ -79,20 +69,17 @@ fn entry_blob(git: &Git, tree: &Oid, path: &str) -> Result<Option<Oid>, JoinRunE
     }
 }
 
-/// `path`'s bytes at `commit`: empty when the commit has no blob there, as line_origins takes a missing version.
-fn version(git: &Git, commit: &Oid, path: &str) -> Result<Vec<u8>, JoinRunError> {
+fn version<G: ?Sized + GitObjects>(git: &G, commit: &Oid, path: &str) -> Result<Vec<u8>, JoinRunError> {
     blob_bytes(git, entry_blob(git, commit, path)?)
 }
 
-/// A blob's bytes as stored; empty for no blob.
-fn blob_bytes(git: &Git, blob: Option<Oid>) -> Result<Vec<u8>, JoinRunError> {
+fn blob_bytes<G: ?Sized + GitObjects>(git: &G, blob: Option<Oid>) -> Result<Vec<u8>, JoinRunError> {
     let Some(blob) = blob else {
         return Ok(Vec::new());
     };
     Ok(git.object_bytes(&[blob]).map_err(JoinRunError::Git)?.pop().unwrap_or_default())
 }
 
-/// Each of `commits` with its version of `path`, in order.
-fn versions(git: &Git, commits: &[Oid], path: &str) -> Result<Vec<(Oid, Vec<u8>)>, JoinRunError> {
+fn versions<G: ?Sized + GitObjects>(git: &G, commits: &[Oid], path: &str) -> Result<Vec<(Oid, Vec<u8>)>, JoinRunError> {
     commits.iter().map(|commit| Ok((commit.clone(), version(git, commit, path)?))).collect()
 }

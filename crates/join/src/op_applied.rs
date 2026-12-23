@@ -1,7 +1,7 @@
 //! op_applied: what join makes of an apply's answer. op_applied_tests covers each outcome.
 
 use crate::JoinRunError;
-use oplog::{ApplyOutcome, OplogError};
+use wuji_types::{ApplyOutcome, OplogError};
 
 /// Done is success. Repeated is refused as OpRepeated with the earlier done record: each join op's key carries its
 /// op id, so a done record with that key means apply moved nothing for this attempt, and answering a move would be

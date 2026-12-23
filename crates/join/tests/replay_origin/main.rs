@@ -1,6 +1,4 @@
 // codechi:test zit
-#[path = "../common/mod.rs"]
-mod common;
 #[allow(dead_code)]
 #[path = "../partner_base/support.rs"]
 mod support;
@@ -13,10 +11,11 @@ mod author_email;
 #[path = "../partner_base/author_date.rs"]
 mod author_date;
 
-use gitio::Oid;
-use join::{BaseJoinAnswer, JoinAnswer, Receipts, RequestBase};
-use std::path::Path;
-use support::{Fixture, ACTOR, REQUEST_REF, ZONE, ZONE_REF};
+use join::{BaseJoinAnswer, JoinAnswer, RequestBase};
+use oplog_memory::LogMemory;
+use support::{Fixture, ZONE_REF};
+use wuji_api::{GitHistory, GitObjects, GitRefs};
+use wuji_types::Oid;
 
 fn scenario() -> (Fixture, Oid, Oid, Oid, Oid, Oid) {
     let f = Fixture::new();
@@ -27,7 +26,7 @@ fn scenario() -> (Fixture, Oid, Oid, Oid, Oid, Oid) {
     let c1 = f.commit(&[("shared", b"root\n"), ("dev1", b"d1\n"), ("dev2", b"d2\n"), ("own1", b"c1\n")], Some(&d2), "c1\n");
     let c2 = f.commit(&[("shared", b"root\n"), ("dev1", b"d1\n"), ("dev2", b"d2\n"), ("own1", b"c1\n"), ("own2", b"c2\n")], Some(&c1), "c2\n");
     let z1 = f.commit(&[("shared", b"root\n"), ("zone0", b"z0\n"), ("zone1", b"z1\n")], Some(&z0), "z1\n");
-    f.checkout(&z1, &c2);
+    f.place(&z1, &c2);
     (f, root, z0, d2, c2, z1)
 }
 
@@ -46,20 +45,17 @@ fn replay_range_start_with_origin_excludes_develop() {
 #[test]
 fn join_on_base_with_origin_settling_replays_only_request_commits() {
     let (f, _root, z0, develop, _request, zone) = scenario();
+    let log = LogMemory::new(&f.git);
     let base = RequestBase { base: z0, partners: vec![] };
-    let answer = f.caller(|| {
-        join::join_on_base_with_origin_settling(
-            &f.git, &f.repo.path, ZONE, REQUEST_REF, &base, Some(&develop), &[], ACTOR,
-            &Receipts(&|_: &Path| false),
-        ).map(|s| s.answer.answer)
-    });
+    let answer = f.join_origin(&log, &base, Some(&develop));
     let BaseJoinAnswer::Plain(JoinAnswer::Rebased { to, .. }) = answer else {
         panic!("expected Plain(Rebased), got {answer:?}");
     };
     assert_eq!(f.git.read_ref(ZONE_REF).unwrap(), Some(zone.clone()));
-    let range = format!("{}..{}", zone.as_str(), to.as_str());
-    assert_eq!(f.run(&["rev-list", "--count", &range], None, false).trim(), "2");
-    assert_eq!(f.run(&["log", "--reverse", "--format=%s", &range], None, false), "c1\nc2\n");
+    let replayed: String = f.git.rev_list(&zone, &to).unwrap().iter()
+        .map(|id| f.git.commit_info(id).unwrap().message).collect();
+    assert_eq!(f.git.rev_list(&zone, &to).unwrap().len(), 2);
+    assert_eq!(replayed, "c1\nc2\n");
     let expected = f.tree(&[
         ("shared", b"root\n"), ("zone0", b"z0\n"), ("zone1", b"z1\n"),
         ("own1", b"c1\n"), ("own2", b"c2\n"),

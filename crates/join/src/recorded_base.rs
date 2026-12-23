@@ -7,7 +7,7 @@ use crate::base_before_name::BASE_BEFORE;
 use crate::decode_request_base::decode_request_base;
 use crate::recorded_base_type::RecordedBase;
 use crate::request_base::RequestBase;
-use oplog::ValuedRecord;
+use wuji_types::ValuedRecord;
 
 pub fn recorded_base(op: &ValuedRecord) -> RecordedBase {
     if !matches!(op.record.kind.as_str(), "join-rebase" | "join-zone-request") {

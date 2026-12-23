@@ -1,9 +1,6 @@
-//! JoinState: what a conflicted join leaves for resolve in wuji-join.json. A declaration only;
-//! after_replay_tests, encode_join_state_tests, decode_join_state_tests and state_base_after_tests exercise it.
-
 use crate::request_base::RequestBase;
 use crate::resolution_pair::ResolutionPair;
-use gitio::Oid;
+use wuji_types::Oid;
 use std::path::PathBuf;
 
 #[derive(Clone, Debug, PartialEq, Eq)]

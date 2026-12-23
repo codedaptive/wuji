@@ -1,12 +1,8 @@
-//! decide_base_join: each rule as a row, the in-zone rule ahead of the others, and the near misses of the
-//! unchanged rule (zone moved, a partner moved, partners reordered, a single-parent base, a request partner's
-//! request differing, a recorded partner dropped, a partner added to a record with none) as Remerge.
-
 use crate::base_join_decision::BaseJoinDecision;
 use crate::base_join_read::BaseJoinRead;
 use crate::decide_base_join::decide_base_join;
 use crate::partner::Partner;
-use gitio::Oid;
+use wuji_types::Oid;
 
 const ZONE: &str = "1111111111111111111111111111111111111111";
 const OLD_ZONE: &str = "2222222222222222222222222222222222222222";

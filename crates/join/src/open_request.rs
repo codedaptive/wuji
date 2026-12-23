@@ -1,7 +1,4 @@
-//! OpenRequest: one open request of a zone, as overlap's caller hands it in. A declaration only; overlap's
-//! integration cases (listed in overlap.rs) are to exercise it.
-
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// An open request: its name, the commit it was cut from, and its tip, or its snapshot commit when its folder has
 /// unsaved work. The caller picks which; join reads no folder records or snapshot refs.

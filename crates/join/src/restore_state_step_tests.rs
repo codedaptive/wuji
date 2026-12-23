@@ -1,20 +1,16 @@
 // codechi:test rit
-//! restore_state_step: no file is Write, the recorded state is AlreadyRestored, the undone resolve's own finished
-//! state (both or one of rebased_to and folder_tree set, with or without resolutions) is Write, and another join's
-//! paused or finished state, with or without resolutions, is StatePresent.
 
 use crate::join_state::JoinState;
 use crate::restore_state_step::restore_state_step;
 use crate::resolution_pair::ResolutionPair;
 use crate::restore_step::RestoreStep;
-use gitio::Oid;
 use std::path::PathBuf;
+use wuji_types::Oid;
 
 fn oid(digit: char) -> Oid {
     Oid::parse(&digit.to_string().repeat(40)).unwrap()
 }
 
-/// The state a resolve's final op recorded: request tip 1, rebased_to and folder_tree null.
 fn recorded() -> JoinState {
     JoinState {
         request_ref: "refs/heads/request/r1".to_string(),
@@ -35,7 +31,6 @@ fn recorded() -> JoinState {
     }
 }
 
-/// The undone resolve's own state as its kill left it: rebased_to and folder_tree saved.
 fn finished() -> JoinState {
     JoinState { rebased_to: Some(oid('8')), folder_tree: Some(oid('9')), ..recorded() }
 }

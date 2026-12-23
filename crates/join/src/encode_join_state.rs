@@ -1,16 +1,9 @@
-//! encode_join_state: a JoinState as the text of wuji-join.json. encode_join_state_tests covers the
-//! layout, empty arrays, both flag values, a rebased tip and folder tree, a base with and without partners, a request
-//! partner, a base before with and without a base, resolutions after the base keys and none written for an empty
-//! list, string escapes and the refusal of a non-UTF-8 path; decode_join_state_tests covers reading a hand-written
-//! text and a round trip through this encoder.
-
 use crate::encode_resolution_value::encode_resolution_value;
 use crate::join_state::JoinState;
 use crate::request_base::RequestBase;
 use crate::resolution_pair::ResolutionPair;
 use crate::write_partners::write_partners;
-use gitio::Oid;
-use oplog::write_json_string;
+use wuji_types::{write_json_string, Oid};
 use std::fmt::Write;
 use std::path::PathBuf;
 

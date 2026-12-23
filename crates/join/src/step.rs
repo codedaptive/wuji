@@ -1,6 +1,4 @@
-//! Step: what replaying one commit gave. A declaration only; replay_commit_tests exercises it.
-
-use gitio::Oid;
+use wuji_types::Oid;
 use std::path::PathBuf;
 
 /// What replaying one commit onto the running tip gave.

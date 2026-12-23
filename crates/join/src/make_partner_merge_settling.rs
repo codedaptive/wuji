@@ -1,3 +1,4 @@
+use wuji_api::{GitRefs, GitObjects, GitHistory};
 use crate::accumulate_paths::accumulate_paths;
 use crate::check_onto::check_onto;
 use crate::partner::Partner;
@@ -7,11 +8,11 @@ use crate::request_base::RequestBase;
 use crate::settle_in::settle_in;
 use crate::settled::Settled;
 use crate::JoinError;
-use gitio::{Git, MergeTreeOutcome, Oid};
+use wuji_types::{MergeTreeOutcome, Oid};
 use std::iter::once;
 
-pub fn make_partner_merge_settling(
-    git: &Git,
+pub fn make_partner_merge_settling<G: ?Sized + GitRefs + GitObjects + GitHistory>(
+    git: &G,
     zone_tip: &Oid,
     partners: &[Partner],
     receipts: &Receipts,
@@ -46,8 +47,8 @@ pub fn make_partner_merge_settling(
     Ok(Settled { answer: PartnerMerge::Merged(RequestBase { base: running, partners: kept }), settled })
 }
 
-pub(crate) fn merge_partner_in(
-    git: &impl crate::replay_git::ReplayGit,
+pub(crate) fn merge_partner_in<G: ?Sized + GitObjects + GitHistory>(
+    git: &G,
     zone_tip: &Oid,
     running: &Oid,
     partner: &Oid,
@@ -56,7 +57,6 @@ pub(crate) fn merge_partner_in(
     settle_in(git, zone_tip, git.merge_tree(zone_tip, None, running, partner)?, receipts)
 }
 
-/// `wuji partner merge onto <zone_tip>`, a blank line, then `partner <zone> <tip>` for each kept partner in order.
 fn merge_message(zone_tip: &Oid, kept: &[Partner]) -> String {
     let lines: String = kept.iter().map(|partner| format!("partner {} {}\n", partner.zone, partner.tip)).collect();
     format!("wuji partner merge onto {zone_tip}\n\n{lines}")

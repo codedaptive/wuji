@@ -1,3 +1,4 @@
+use wuji_api::{FileSystem, GitRepo, GitRefs, GitObjects, GitHistory, LogOps};
 use crate::after_replay_step::AfterReplayStep;
 use crate::base_join_decision::BaseJoinDecision;
 use crate::base_join_read::BaseJoinRead;
@@ -11,13 +12,15 @@ use crate::replayed_step::replayed_step;
 use crate::settled::Settled;
 use crate::zone_joined::zone_joined;
 use crate::{BaseJoinAnswer, BaseJoinWith, JoinAnswer, JoinRunError, Joining, PartnerName, RequestBase};
-use gitio::{Git, Oid};
+use wuji_types::Oid;
 use std::borrow::Cow;
 use std::path::Path;
 
 #[allow(clippy::too_many_arguments)]
-pub fn join_on_base_with_origin_settling(
-    git: &Git,
+pub fn join_on_base_with_origin_settling<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory, L: ?Sized + LogOps>(
+    git: &G,
+    log: &L,
+    fs: &dyn FileSystem,
     folder: &Path,
     zone: &str,
     request_ref: &str,
@@ -49,7 +52,7 @@ pub fn join_on_base_with_origin_settling(
     };
     let (current, as_zone) = read_sides(git, &names, &zone_tip, joining.as_ref())?;
     if base.partners.is_empty() && current.is_empty() {
-        let joined = join_recording(git, folder, zone, request_ref, actor, Some(base), origin_tip, receipts)?;
+        let joined = join_recording(git, log, fs, folder, zone, request_ref, actor, Some(base), origin_tip, receipts)?;
         let answer = BaseJoinWith { answer: BaseJoinAnswer::Plain(joined.answer), as_zone };
         return Ok(Settled { answer, settled: joined.settled });
     }
@@ -69,17 +72,17 @@ pub fn join_on_base_with_origin_settling(
         BaseJoinDecision::Joined => (BaseJoinAnswer::Plain(JoinAnswer::Joined { zone_ref, request_tip }), Vec::new()),
         BaseJoinDecision::ReplayOntoZone { base: from_base, onto } => {
             let on_zone = RequestBase { base: onto.clone(), partners: vec![] };
-            let replayed = replayed_step(git, &from_base, request_ref, &request_tip, &onto, &on_zone, base, receipts)?;
+            let replayed = replayed_step(git, fs, &from_base, request_ref, &request_tip, &onto, &on_zone, base, receipts)?;
             let answer = match replayed.answer {
                 AfterReplayStep::Rebase { from, to } => {
-                    zone_joined(git, zone_ref, onto, request_ref, from, to, base, actor)?
+                    zone_joined(log, zone_ref, onto, request_ref, from, to, base, actor)?
                 }
-                AfterReplayStep::Pause(state) => BaseJoinAnswer::Plain(pause(git, folder, state)?),
+                AfterReplayStep::Pause(state) => BaseJoinAnswer::Plain(pause(git, fs, folder, state)?),
             };
             (answer, replayed.settled)
         }
         BaseJoinDecision::Remerge => {
-            let remerged = remerged(git, folder, request_ref, &request_tip, base, &read, actor, receipts)?;
+            let remerged = remerged(git, log, fs, folder, request_ref, &request_tip, base, &read, actor, receipts)?;
             (remerged.answer, remerged.settled)
         }
     };
