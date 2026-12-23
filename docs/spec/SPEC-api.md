@@ -275,8 +275,11 @@ folders, snapshot and join reach the disk and other programs only through these 
 - **`Memory`** implements FileSystem and Runner in memory.
   - **Files.** A tree of folders, files with their bytes, and links with their targets. write_whole and append_line
     behave as the real ones do, torn tail included. clone_tree copies the tree.
-  - **Times and measure.** Every node (file, folder or link) carries a modified time in unix seconds, 0 when new,
-    which a test sets with `Memory::set_mtime(path, secs)`. measure_tree answers as the real one does: the bytes of
+  - **Times and measure.** Every node (file, folder or link) carries a modified time in unix seconds, 0 when new.
+    A test sets one with `Memory::set_mtime(path, secs)`, which follows a link to its target and sets the target's
+    time, as the real owner's set_mtime does (contract cases, below). A link's own time is set with
+    `Memory::set_link_mtime(path, secs)`, which follows no link at its last part. Given a dangling link or a loop of
+    links, set_mtime answers as it does for a missing path. measure_tree answers as the real one does: the bytes of
     every entry that is not a folder, a link counting as the length of its target's text and its target never
     read; and as newest, the newest modified time over every entry below the path (files, folders and links). A
     folder's own time is not counted when it is the path measured, so an empty folder's newest is None. A path that

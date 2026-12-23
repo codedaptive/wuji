@@ -123,12 +123,16 @@ repeat still reads the config.
      worktree entry was already removed, which git no longer lists. recover closes that folder-remove op's intent,
      but the lock stays. A dead holder's lock is removed, as a takeover would remove it. A live holder's is exit 4,
      as any held lock is (01), naming the lock and its holder, with steps 1 to 3 standing and the state kept; the
-     repeat finishes.
+     repeat finishes. Its lines are the held-lock answer as 01 words it, without `; nothing ran`, then the counted
+     line of "The answer" ending `; the state is kept` in place of `, and Wuji's state`, then the guard's line and
+     the set-aside lines, as in "The answer".
    - The no-config answer `nothing` ("No config" above), which deletes what is left of the state, judges the lock
      files the same way first.
    - **Never `removed` while state remains.** A state folder that cannot be deleted in full is exit 5, outcome
-     `failed`, after steps 1 to 3's lines, with one line `<path> is left in Wuji's state` for each path left in it;
-     next `repeat the same command`.
+     `failed`. Its lines are the counted line of "The answer" without `, and Wuji's state`, then the guard's line
+     and the set-aside lines, as in "The answer", then one line `<path> is left in Wuji's state` for each path left
+     in it; next `repeat the same command`. On the no-config path, where steps 1 to 3 did not run, the answer has
+     only the `<path> is left in Wuji's state` lines.
 
 ## The answer
 Exit 0, outcome `removed`, only once `<common dir>/wuji/` is gone. Lines, in order:
