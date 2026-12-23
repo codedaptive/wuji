@@ -22,7 +22,7 @@ fn status_paths() {
         (&tree, vec![("a", "edit"), ("new", "new")], false, vec!["a"], vec!["new"]),
         (&staged, vec![("a", "edit")], false, vec!["a"], vec![]),
         (&tree, vec![], false, vec!["a"], vec![]),
-        (&empty, vec![("a", "base")], false, vec![], vec!["a"]),
+        (&empty, vec![("a", "base")], false, vec!["a"], vec!["a"]),
         (&tree, vec![], true, vec![], vec![]),
     ] {
         git.set_index(root, index).unwrap();

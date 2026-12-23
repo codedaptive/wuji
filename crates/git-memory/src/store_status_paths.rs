@@ -21,7 +21,7 @@ impl Store {
                 changed.push(path);
             }
         }
-        changed.extend(head.into_keys().filter(|path| !work.contains_key(path)));
+        changed.extend(head.into_keys());
         changed.sort();
         Ok(StatusPaths {
             changed: changed.into_iter().map(Into::into).collect(),

@@ -1,4 +1,4 @@
-use crate::{object::Object, store::Store, valid_path::valid_path};
+use crate::{store::Store, valid_path::valid_path, write_file::write_file};
 use std::path::{Path, PathBuf};
 use wuji_api::FileSystem;
 use wuji_types::{path_text, GitError, Oid};
@@ -23,15 +23,7 @@ impl Store {
         }
         let next = self.tree_of_files(&index.into_iter().collect::<Vec<_>>())?;
         for (path, id) in writes {
-            let Object::Blob(bytes) = self.object(id)? else {
-                return Err(GitError::refusal(vec![], format!("not a blob: {id}")));
-            };
-            if let Some(parent) = path.parent() {
-                files.create_dir_all(parent)
-                    .map_err(|error| GitError::refusal(vec![], format!("{}: {error}", parent.display())))?;
-            }
-            files.write_whole(&path, bytes)
-                .map_err(|error| GitError::refusal(vec![], format!("{}: {error}", path.display())))?;
+            write_file(files, &path, self.blob_bytes(id)?)?;
         }
         self.folder_mut(folder)?.index = Some(next);
         Ok(())

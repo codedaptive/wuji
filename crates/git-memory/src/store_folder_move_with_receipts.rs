@@ -1,4 +1,4 @@
-use crate::{covered::covered, object::Object, store::Store};
+use crate::{covered::covered, io_refusal::io_refusal, store::Store, write_file::write_file};
 use std::{io, path::Path};
 use wuji_api::FileSystem;
 use wuji_types::{FolderMoveOutcome, GitError, Oid};
@@ -32,22 +32,12 @@ impl Store {
 
 fn write_entry(store: &Store, files: &dyn FileSystem, path: &Path, entry: Option<&Oid>) -> Result<(), GitError> {
     let Some(id) = entry else { return remove(files, path) };
-    let Object::Blob(bytes) = store.object(id)? else {
-        return Err(GitError::refusal(vec![], format!("not a blob: {id}")));
-    };
-    if let Some(parent) = path.parent() {
-        files.create_dir_all(parent).map_err(failure(parent))?;
-    }
-    files.write_whole(path, bytes).map_err(failure(path))
+    write_file(files, path, store.blob_bytes(id)?)
 }
 
 fn remove(files: &dyn FileSystem, path: &Path) -> Result<(), GitError> {
     match files.remove_file(path) {
-        Err(error) if error.kind() != io::ErrorKind::NotFound => Err(failure(path)(error)),
+        Err(error) if error.kind() != io::ErrorKind::NotFound => Err(io_refusal(path)(error)),
         _ => Ok(()),
     }
-}
-
-fn failure(path: &Path) -> impl FnOnce(io::Error) -> GitError + '_ {
-    |error| GitError::refusal(vec![], format!("{}: {error}", path.display()))
 }

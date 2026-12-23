@@ -302,7 +302,7 @@
 
 ## OpLogFile::path
 
-- No case: the path is for messages only; oplog-files — its own tests
+- No case: the path is per implementation — oplog-files tests/log_file.rs::path
 
 ## OpLogFile::read
 
@@ -322,7 +322,7 @@
 
 ## LockFiles::path
 
-- No case: the path is for messages only; oplog-files — its own tests
+- No case: the path is per implementation — oplog-files tests/lock_files.rs::path
 
 ## LockFiles::publish
 

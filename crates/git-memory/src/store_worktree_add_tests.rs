@@ -29,21 +29,22 @@ fn worktree_add() {
     let records = git.worktree_list().unwrap();
     let refs = git.list_refs("refs/").unwrap();
     let entries = files.list(root).unwrap();
-    for (name, id, branch) in [
-        ("fresh", &commit, "topic"), ("fresh", &commit, ""), ("fresh", &commit, "-bad"),
-        ("fresh", &commit, "a\0b"), ("fresh", &commit, "a\nb"), ("fresh", &commit, "a\rb"),
-        ("fresh", &commit, "bad..ref"), ("busy", &commit, "new"), ("file", &commit, "new"),
-        ("linked", &commit, "new"), ("fresh", &tree, "new"),
+    for (name, id, branch, stderr) in [
+        ("fresh", &commit, "topic", "branch already exists: topic"),
+        ("fresh", &commit, "", "not a full ref: refs/heads/"),
+        ("fresh", &commit, "-bad", "invalid branch: -bad"),
+        ("fresh", &commit, "a\0b", "not a full ref: refs/heads/a\0b"),
+        ("fresh", &commit, "a\nb", "not a full ref: refs/heads/a\nb"),
+        ("fresh", &commit, "a\rb", "not a full ref: refs/heads/a\rb"),
+        ("fresh", &commit, "bad..ref", "not a full ref: refs/heads/bad..ref"),
+        ("busy", &commit, "new", &format!("{} already exists", root.join("busy").display())),
+        ("file", &commit, "new", &format!("{} already exists", root.join("file").display())),
+        ("linked", &commit, "new", &format!("already a worktree: {}", root.join("linked").display())),
+        ("fresh", &tree, "new", &format!("not a commit: {tree}")),
     ] {
-        let path = root.join(name);
-        let error = git.worktree_add(&path, id, Some(branch)).unwrap_err();
+        let error = git.worktree_add(&root.join(name), id, Some(branch)).unwrap_err();
         assert_eq!(error.code, None, "{name} {branch:?}");
-        match name {
-            "linked" => assert_eq!(error.stderr, format!("already a worktree: {}", path.display())),
-            "busy" | "file" => assert_eq!(error.stderr, format!("{} already exists", path.display())),
-            _ if id == &tree => assert_eq!(error.stderr, format!("not a commit: {tree}")),
-            _ => {}
-        }
+        assert_eq!(error.stderr, stderr, "{name} {branch:?}");
         assert_eq!(git.worktree_list().unwrap(), records);
         assert_eq!(git.list_refs("refs/").unwrap(), refs);
         assert_eq!(files.list(root).unwrap(), entries);

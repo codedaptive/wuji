@@ -1,4 +1,4 @@
-use crate::store::Store;
+use crate::{io_refusal::io_refusal, store::Store};
 use std::path::Path;
 use wuji_api::FileSystem;
 use wuji_types::GitError;
@@ -20,8 +20,7 @@ impl Store {
                 return Err(refused("contains modified or untracked files, use --force to delete it"));
             }
         }
-        files.remove_tree(path)
-            .map_err(|error| GitError::refusal(vec![], format!("{}: {error}", path.display())))?;
+        files.remove_tree(path).map_err(io_refusal(path))?;
         self.folders.remove(path);
         Ok(())
     }

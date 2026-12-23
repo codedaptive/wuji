@@ -50,6 +50,7 @@
 - Report a missing tracked file as changed unless sparse checkout excludes it — src/store_status_paths_tests.rs::status_paths
 - List untracked paths separately in sorted order — src/store_status_paths_tests.rs::status_paths
 - Treat a local file absent from the index as untracked even when it matches HEAD — src/store_status_paths_tests.rs::status_paths
+- Report a path HEAD has and the index lacks as changed, and as untracked too while its file is in the folder — src/store_status_paths_tests.rs::status_paths
 - Report no conflicts for these edits, deletions and untracked files — src/store_status_paths_tests.rs::status_paths
 
 ## GitFolder::path_kind
@@ -79,13 +80,13 @@
 - On a successful retry, write the incoming receipt and clear the removed receipt — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
 - On a blocked retry, clear both receipts without writing the incoming replacement — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
 - Outside sparse coverage, leave ordinary files alone but clear both retry receipts — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
-- Preserve a local edit when the target content is already staged — src/store_folder_move_plan_tests.rs::folder_move_plan
-- Keep a locally recreated receipt after a staged deletion when no retry is needed — src/store_folder_move_plan_tests.rs::folder_move_plan
-- Refuse a conflicting staged edit or staged deletion without changing the index or file — src/store_folder_move_plan_tests.rs::folder_move_plan
-- Refuse to overwrite an edited tracked receipt — src/store_folder_move_plan_tests.rs::folder_move_plan
-- Refuse to update a missing tracked file but accept its deletion — src/store_folder_move_plan_tests.rs::folder_move_plan
-- Stage an identical untracked file but refuse a differing one unless it is a receipt — src/store_folder_move_plan_tests.rs::folder_move_plan
-- Replace a differing untracked receipt with the target bytes in the index and worktree — src/store_folder_move_plan_tests.rs::folder_move_plan
+- Preserve a local edit when the target content is already staged — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
+- Keep a locally recreated receipt after a staged deletion when no retry is needed — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
+- Refuse a conflicting staged edit or staged deletion without changing the index or file — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
+- Refuse to overwrite an edited tracked receipt — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
+- Refuse to update a missing tracked file but accept its deletion — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
+- Stage an identical untracked file but refuse a differing one unless it is a receipt — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
+- Replace a differing untracked receipt with the target bytes in the index and worktree — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
 
 ## GitFolder::write_blob_paths
 
@@ -139,7 +140,7 @@
 
 ## GitFolder::worktree_add
 
-- Resolve relative worktree paths under the repository and accept an existing empty folder — src/store_worktree_add_tests.rs::worktree_add
+- Resolve a relative worktree path against the handle's folder and accept an existing empty folder — src/store_worktree_add_tests.rs::worktree_add
 - Create the named branch at the commit and attach HEAD to its full ref — src/store_worktree_add_tests.rs::worktree_add
 - Detach HEAD at the commit when no branch is supplied — src/store_worktree_add_tests.rs::worktree_add
 - Start with sparse checkout off, the commit tree in the index and its files written at every level — src/store_worktree_add_tests.rs::worktree_add
@@ -184,6 +185,22 @@
 - Return no entries for an absent folder — src/walk_folder_tests.rs::walk_folder
 - Return relative paths and file bytes, skipping the top .git directory but keeping a nested .git file — src/walk_folder_tests.rs::walk_folder
 - Skip named files and whole subtrees without skipping siblings with a shared prefix — src/walk_folder_tests.rs::walk_folder
+
+## io_refusal
+
+- Refuse with the path and the io error text and no exit code — src/io_refusal_tests.rs::io_refusal
+
+## Store::blob_bytes
+
+- Give a blob's bytes and refuse any other object as not a blob, naming its ID — src/store_blob_bytes_tests.rs::blob_bytes
+
+## write_file
+
+- Write the bytes, creating missing parent folders — src/write_file_tests.rs::write_file
+
+## write_tree
+
+- Write only the paths the sparse list covers — src/write_tree_tests.rs::write_tree
 
 ## Store::folder
 

@@ -8,6 +8,38 @@ fn folder_move_with_receipts() {
     let old = Some("old");
     let new = Some("new");
     let edit = Some("edit");
+    let blocked = Refused(vec!["p".into()]);
+    for (case, base, target, (index, local), receipt, expected, staged, disk) in [
+        ("already staged", old, new, (new, edit), false, Moved, new, edit),
+        ("removed without retry", old, None, (None, edit), true, Moved, None, edit),
+        ("staged edit", old, new, (edit, old), false, blocked.clone(), edit, old),
+        ("staged deletion", old, new, (None, None), false, blocked.clone(), None, None),
+        ("tracked receipt edit", old, new, (old, edit), true, blocked.clone(), old, edit),
+        ("missing", old, new, (old, None), false, blocked.clone(), old, None),
+        ("already deleted", old, None, (old, None), false, Moved, None, None),
+        ("identical untracked", None, new, (None, new), false, Moved, new, new),
+        ("untracked", None, new, (None, edit), false, blocked, None, edit),
+        ("receipt", None, new, (None, edit), true, Moved, new, new),
+    ] {
+        let (git, files) = TestFiles::repo();
+        let root = git.repo();
+        let path = root.join("p");
+        let tree = |text: Option<&str>| {
+            let entry = text.map(|s| ("p".into(), git.write_blob(s.as_bytes()).unwrap()));
+            git.tree_of_files(entry.as_slice()).unwrap()
+        };
+        git.set_index(root, &tree(index)).unwrap();
+        if let Some(text) = local {
+            files.write_whole(&path, text.as_bytes()).unwrap();
+        }
+        let outcome = git.folder_move_with_receipts(root, &tree(base), &tree(target), &|p| {
+            receipt && p == std::path::Path::new("p")
+        }).unwrap();
+        assert_eq!(outcome, expected, "{case}");
+        assert_eq!(git.index_tree(root).unwrap(), tree(staged), "{case}");
+        assert_eq!(files.read(&path).unwrap().as_deref(), disk.map(str::as_bytes), "{case}");
+    }
+
     let refused = Refused(vec!["a".into(), "z".into()]);
     for (case, local, receipt, sparse, outcome, tracked, added, deleted, removed) in [
         ("clean", old, None, false, Moved, new, new, None, edit),

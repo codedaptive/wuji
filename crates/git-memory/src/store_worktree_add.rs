@@ -1,5 +1,5 @@
 use crate::{folder_head::FolderHead, folder_state::FolderState, impl_git_refs::full_ref,
-    store::Store, store_worktree_fill::write_tree};
+    io_refusal::io_refusal, store::Store, write_tree::write_tree};
 use std::path::Path;
 use wuji_api::FileSystem;
 use wuji_types::{FsEntryKind, GitError, Oid};
@@ -37,9 +37,10 @@ impl Store {
 }
 
 fn check_destination(files: &dyn FileSystem, path: &Path) -> Result<(), GitError> {
-    let failure = |error: std::io::Error| GitError::refusal(vec![], format!("{}: {error}", path.display()));
-    let Some(entry) = files.entry(path).map_err(failure)? else { return Ok(()) };
-    if entry.kind != FsEntryKind::Folder || files.list(path).map_err(failure)?.is_some_and(|v| !v.is_empty()) {
+    let Some(entry) = files.entry(path).map_err(io_refusal(path))? else { return Ok(()) };
+    if entry.kind != FsEntryKind::Folder
+        || files.list(path).map_err(io_refusal(path))?.is_some_and(|v| !v.is_empty())
+    {
         return Err(GitError::refusal(vec![], format!("{} already exists", path.display())));
     }
     Ok(())
