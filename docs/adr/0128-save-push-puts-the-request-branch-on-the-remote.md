@@ -2,53 +2,98 @@
 
 - Date: 2026-12-23
 - Decided by: Bob, relayed by creator: approved for building now, with the name `ccwuji save-push`. Bare `ccwuji save`
-  stays local. The spec lines below are Designer-Wuji's, written while Bob was away (RD-away), on Orc-Wuji's request.
-  On Bob's review list.
+  stays local. creator's follow-up, the same day, asked for:
+  - a separate `checkpoint_remote`, because the origin can be local;
+  - a missing remote that is never a success;
+  - request branches only;
+  - remote refs kept until a clean-up is decided;
+  - both histories kept after a rebase, never overwriting remote changes;
+  - the first push from a clean cut covered.
+
+  The spec lines are Designer-Wuji's, written while Bob was away (RD-away), on Orc-Wuji's requests. Orc proposed
+  the kept-ref push for a rewritten branch and asked for gitio's readings of an unreachable remote and a local
+  pre-push refusal. On Bob's review list.
 - Spec changed:
-  - SPEC-cli 02 "ccwuji save-push": a new agent verb, for request folders only, taking save's arguments. It runs
-    save unchanged, then calls land push_checkpoint with the request branch and the tip the save left.
-    - Exit 0 only when the remote holds that commit, read back after the push: `pushed` or `already-done`.
-    - Exit 5 when the remote could not be reached or git's push failed, and when the read-back finds another id.
-    - Exit 3 when the remote branch holds work this branch does not have (diverged), and when the remote refused
-      the push.
-    - The local commit always stands. A repeat with nothing changed pushes the same commit and makes none.
-    - Refused in an attempt folder.
-    - JSON `push` {remote, ref, id, remote_id, state}.
-  - SPEC-land 08 "push_checkpoint": the decision and the push.
-    - It settles any open save-push intent for the ref, then reads the remote's id R.
-    - When R equals the tip, it is already there and nothing is pushed.
-    - It pushes with a lease when R is absent, when R is an ancestor of the tip, or when R is an id this
-      repository's op log once moved the request branch to.
-    - Otherwise R is Diverged, and nothing is pushed.
-    - The push runs inside a `save-push` remote intent, closed from a second ls_remote.
+  - SPEC-cli 01 "Config": an optional `checkpoint_remote`, written by `ccwuji init --checkpoint-remote <name>`. It is
+    separate from `remote`.
+  - SPEC-cli 02 "ccwuji save-push ["<sentence>" [--path <path>...]]", a new agent verb, for request folders only.
+    Its words and JSON are the ones Dan's ADR 0196 section 32 binds to:
+    - Refused before anything runs in an attempt folder (exit 3), and with no `checkpoint_remote` (exit 2,
+      `no-remote`).
+    - With a sentence it runs save unchanged first. With none it commits nothing: it pushes the branch tip as it
+      is and lists the unsaved paths.
+    - Then it calls land push_checkpoint with the request branch and the tip.
+    - Exit 0 only when the remote holds the tip, read back after the push: `pushed` or `already-pushed`.
+    - Exit 5 for `remote-unreachable`, `push-failed` and `check-mismatch`.
+    - Exit 3 for `remote-diverged`, and `push-refused` (the remote's refusal or a local pre-push hook's).
+    - A commit the save step made always stands. A repeat is `ccwuji save-push` with no sentence.
+    - JSON fields after verb, ok, outcome and next: save's own when a sentence was given, then saved, commit,
+      remote, ref, remote_commit, unsaved, kept and reason, with examples.
+  - SPEC-land 08 "push_checkpoint":
+    - It settles any open save-push intent, then reads the remote's id R for the branch.
+    - When R equals the tip, it is already there.
+    - When R is absent, or an ancestor of the tip, it pushes the branch with a lease.
+    - When R is this request's last verified checkpoint, which a replay rewrote, one atomic push moves the branch
+      with lease At(R) and creates `refs/wuji/checkpoints/<zone>/<request>/<R>` at R with lease Absent. The last
+      verified checkpoint is the newest done `save-push` record in the op log for this ref on this remote.
+    - Anything else is Diverged, and nothing is pushed.
+    - The push runs inside a `save-push` remote intent, closed from a second read.
+  - SPEC-gitio "Reading a remote's failure", and SPEC-api's GitError list: `GitError::is_unreachable` and
+    `GitError::is_pre_push_refusal`, read from git's exit code and words. The answer types of push_labelled and
+    ls_remote do not change.
   - SPEC-cli 01 lists save-push among the agent verbs. 08 help and the skill's table (07) carry its line.
 
 ## Why
 - **The verb says it pushes.** Bob's words, relayed: the command itself must make the remote push obvious,
-  whatever version control sits under it. A `save` that sometimes pushed would hide that. So the push has its own
-  verb, and Dan's lifecycle checkpoints and an agent's own checkpoints both call it. There is one push path.
-- **The config's `remote`, no new key.** Bob asked for the request branch on "the configured remote". The config
-  already names one remote, and publish uses it. The guard's pre-push already allows any ref there that is not the
-  origin or integration branch. A second key would add a setting nobody asked for. Save-push is its own verb, and
-  bare save never pushes, so no key is needed to switch pushing on.
-- **The lease, and the request's own old checkpoint.** Bob: no overwriting divergent remote work. git's lease does
-  that, with no bare force. A join that rebased replays the request's commits, so its tip no longer contains the
-  last checkpoint. A push that refused anything that is not a fast-forward would then refuse every checkpoint after
-  a rebase, and the request could never be backed up again. That checkpoint is an id Wuji itself put on the request
-  branch, which the op log records, and its work is in the replayed commits. Replacing it loses no one's work. An
-  id Wuji never put on the branch is someone else's, and it is never overwritten.
+  whatever version control sits under it. So the push has its own verb, and Dan's lifecycle checkpoints and an
+  agent's own checkpoints both call it. There is one push path.
+- **A key of its own.** `remote` is where publish puts the origin branch, and it may be a local origin with no copy
+  off the machine. A checkpoint is for a remote that survives the machine, so it gets its own key. Unset, save-push
+  refuses before saving, since a missing remote can never be a success. `ccwuji save` still keeps the work locally.
+- **Both histories kept, nothing overwritten.** A join or resolve that replays the request's commits leaves a tip
+  that no longer contains the last checkpoint. A push that refused anything but a fast-forward would refuse every
+  checkpoint after a rebase. A plain lease would replace the old checkpoint on the remote. Instead, when the remote's
+  id is this request's last verified checkpoint, one atomic push moves the branch and keeps the old id at a ref
+  named by it. creator asked that the lease use only that checkpoint: an older checkpoint, or a tip the branch held
+  but never verified on this remote, is Diverged too, so nothing else on the remote is ever replaced. The lease
+  At(R) means a remote someone else changed meanwhile refuses the whole push. The op log's done `save-push` records
+  already say which id was last verified, so no new store is needed. Naming the kept ref by its id makes a repeat
+  find it, with no counter to keep.
+- **Dan's contract.** Dan's ADR 0196 section 32 calls save-push with an optional sentence and reads fixed outcome
+  names and flat fields. Wuji takes those names and fields as they are, so the two tools need no adapter between
+  them. With no sentence, save-push pushes what is already saved and never commits the rest. That is also the
+  repeat after a failed push, and the first push of a freshly cut folder.
+- **One outcome for both refusals.** Dan reads `push-refused` for the remote's refusal and a local pre-push hook's
+  alike. The plain lines and owners still differ, since the two have different fixes.
+- **Readings, not new answer types.** git writes no per-ref line when it cannot reach a remote or a local pre-push
+  hook stops it, so gitio has only the error. Reading it, as is_identity_unknown already does, adds no change to
+  push_labelled's and ls_remote's answers, which backup, publish and promote depend on. A local pre-push refusal
+  is kept apart from Refused(Hook), which is the remote's hook: the two have different owners and fixes. The words
+  were checked against git 2.54.0 in throwaway repositories.
 - **land holds the decision.** cli holds no version-control logic (SPEC-cli index). backup, publish and promote
   push from land through the same remote intents, so push_checkpoint sits beside backup (house rule 1).
-- **No local-only success.** Bob: success means the remote is verified. So exit 0 needs the read-back, and a push
-  git reports as made but not found on the remote is exit 5.
+- **No local-only success.** Bob: success means the remote is verified. So exit 0 needs the read-back.
 - **The retry.** save already writes nothing when the folder equals HEAD, so a repeat reaches the push with the
-  same tip. No new key or state is needed to avoid a second commit.
+  same tip, and a freshly cut folder's first save-push pushes the branch as cut.
 
 ## Not chosen
-- **Pushing from bare `ccwuji save`, switched on by a config key.** Bob ruled the name: save stays local.
+- **Pushing from bare `ccwuji save`.** Bob ruled the name: save stays local.
+- **The config's `remote`.** It may be a local origin.
 - **A plain push with no lease.** It refuses every checkpoint after a rebase.
+- **A lease alone after a rebase.** It replaces the old checkpoint, and that history is lost from the remote.
 - **A forced push.** It overwrites whatever is on the remote, someone else's work included.
-- **Pushing try branches from attempt folders.** Bob asked for the request branch. An attempt's kept work reaches
-  the request branch through keep, and the request's next save-push carries it.
-- **Deleting the remote branch when the request ends.** Bob: ordinary remote branches. Clearing them is not part
-  of this change.
+- **A numbered kept ref (`.../<n>`).** A repeat would need a counter read from the remote. A ref named by the id it
+  keeps is found as it is.
+- **A new record of the last verified checkpoint.** The op log's done `save-push` records already hold it, and
+  the lease covers a remote that moved since the read.
+- **Any id the branch once held as the lease.** It could replace an older checkpoint someone restored on the
+  remote. Only the last verified one is replaced.
+- **Typed kinds from ccvcslib first.** ccvcslib 1.0.7 returns one generic failure, with git's exit code and error
+  text, for every remote it cannot reach. gitio reads that text, as is_identity_unknown already does, so the work
+  need not wait for a ccvcslib release. A typed kind from ccvcslib can later replace the reading without changing
+  any outcome.
+- **New PushOutcome or ls_remote answer types.** They would change every caller's answers for two cases that only
+  save-push words differently.
+- **Pushing try branches from attempt folders.** Request branches only. An attempt's kept work reaches the request
+  branch through keep.
+- **Deleting remote branches or kept refs when the request ends.** They are kept until a clean-up is decided.

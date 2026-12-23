@@ -27,7 +27,7 @@ Every ccwuji command prints where things stand, and its last line is `next:`, th
 |---|---|
 | `ccwuji status` | Where you are, what you changed, whether your zone moved, anything conflicted, and the next step |
 | `ccwuji save "<sentence>"` | Keeps your work as a commit. The sentence is one line saying what the work does. No staging, no branch names |
-| `ccwuji save-push "<sentence>"` | Saves as `ccwuji save` does, then pushes your request's branch to the remote and checks the remote holds it. Any answer but exit 0 means the remote does not have it yet; the commit stays saved here, and its `next:` says what to do |
+| `ccwuji save-push ["<sentence>"]` | Pushes your request's branch to the checkpoint remote and checks the remote holds it. With a sentence it saves first, as `ccwuji save` does; with none it pushes what is already saved and lists what is not. Any answer but exit 0 means the remote does not have it yet; your commits stay here, and its `next:` says what to do |
 | `ccwuji join` | Joins your request to the zone. If the zone moved, your work is rebased onto it: run your unit tests again, then `ccwuji join` again |
 | `ccwuji resolve` | Writes the conflicted files into your folder with markers. Fix them, then run it again |
 | `ccwuji need <path>...` | Adds paths to your folder when the work needs files outside it, all in one call. A path outside your work order is recorded as a gap |

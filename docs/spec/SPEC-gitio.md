@@ -600,7 +600,8 @@ contract suites take one case from each row (Coord-gitio #15726, Orc #15727).
 |---|---|---|
 | fetch_ref(remote, src, dst) | q68 `fetch_ref` | `Result<FetchRefOutcome, GitError>`. Fetched: the local full ref `dst` now holds the id the remote has for its full ref `src`, forced, with no other ref written. MissingSource: the remote has no `src`; `dst` is untouched. Err(GitError) before git runs: a remote name that is empty, starts with `-` or holds a NUL (`not a usable remote name`); a `src` or `dst` not starting with `refs/` (`not a full ref name`), or holding a NUL, a line break, `:`, `*` or `^`. A remote git does not know, and a fetch into the branch checked out in a working copy, are git's own refusal, an Err with its exit code. |
 | ls_remote(remote, patterns) | q49 `remote_refs` | `Result<Vec<(Oid, String)>, GitError>`: the remote's refs that match `patterns`, each as (id, name as git prints it), in git's order. With no patterns: every ref, `HEAD` included when git lists it. An annotated tag is listed with its own id; git's peeled `^{}` lines are not listed. Err(GitError) before git runs: a remote name that is empty, starts with `-` or holds a NUL; a pattern starting with `-`. A remote git does not know is an Err with code 128. An id `Oid::parse` refuses is parse's refusal. |
-| push_labelled(remote, refs, label, atomic) | q69 `push_refs`; with `atomic` true, q69a `push_refs_atomic`; each with q72's label | `Result<Vec<PushOutcome>, GitError>`, as "The op label" and "An atomic push" say. One outcome per ref, in the order of `refs`: Pushed; UpToDate (the remote's ref already held the id); or Refused(`PushRefusal`): StaleLease, NonFastForward, Hook (a hook on the remote declined) or Other(git's summary, verbatim). A ref git refused is an outcome, not an error. Each `PushRef { refname, new, lease }`: `new` None deletes; `lease` is Unleased (git's fast-forward rule alone), Absent (the ref must not exist) or At(id). No refs: an empty Vec, with nothing run or checked, the label included. With `atomic` true and one ref refused, the remote keeps every ref: each ref git did not refuse for its own reason is Refused(Other(`atomic push failed`)), and one already holding the pushed id is UpToDate. Err(GitError) before git runs: a label ccvcslib does not allow (`label not allowed`); a remote name that is empty, starts with `-` or holds a NUL; a ref name not starting with `refs/`, or holding a NUL, a line break, `:`, `*` or `^`, or given twice; a delete whose lease is not At (`a delete needs At: <ref>`). A push git refused before sending anything (a local pre-push hook) is an Err with git's message. So is an atomic push to a remote that does not take one; no ref is then pushed one by one. |
+| push_labelled(remote, refs, label, atomic) | q69 `push_refs`; with `atomic` true, q69a `push_refs_atomic`; each with q72's label | `Result<Vec<PushOutcome>, GitError>`, as "The op label" and "An atomic push" say. One outcome per ref, in the order of `refs`: Pushed; UpToDate (the remote's ref already held the id); or Refused(`PushRefusal`): StaleLease, NonFastForward, Hook (a hook on the remote declined) or Other(git's summary, verbatim). A ref git refused is an outcome, not an error. Each `PushRef { refname, new, lease }`: `new` None deletes; `lease` is Unleased (git's fast-forward rule alone), Absent (the ref must not exist) or At(id). No refs: an empty Vec, with nothing run or checked, the label included. With `atomic` true and one ref refused, the remote keeps every ref: each ref git did not refuse for its own reason is Refused(Other(`atomic push failed`)), and one already holding the pushed id is UpToDate. Err(GitError) before git runs: a label ccvcslib does not allow (`label not allowed`); a remote name that is empty, starts with `-` or holds a NUL; a ref name not starting with `refs/`, or holding a NUL, a line break, `:`, `*` or `^`, or given twice; a delete whose lease is not At (`a delete needs At: <ref>`). A push git refused before sending anything (a local pre-push hook) is an Err with git's message; GitError's
+is_pre_push_refusal reads it, and is_unreachable reads a remote git could not reach ("Reading a remote's failure"). So is an atomic push to a remote that does not take one; no ref is then pushed one by one. |
 | remote_push_urls(remote) | q49 `remote_push_urls` | `Result<Vec<String>, GitError>`: the URLs git would push the configured remote `remote` to, as git resolves them. gitio returns ccvcslib's list unchanged. A remote with no url answers its own name, so a configured remote never answers an empty list. A remote that is not configured is an Err(GitError) with code Some(2). Err before git runs: a name that is empty, starts with `-` or holds a NUL. |
 
 ### GitObjects: disk_usage_only (wave 3, Orc #19307)
@@ -659,6 +660,27 @@ disk calls it through `&G`. git-memory's answer is in SPEC-api.
   unknown`, `unable to auto-detect email address` or `empty ident name`: git's words, read in the C locale ccvcslib
   sets.
   - ZUT: each of the four, and an unrelated failure.
+
+## Reading a remote's failure (ADR 0128, WO-gitio-push-unreachable)
+When git cannot reach a remote, or a local hook stops a push, git writes no per-ref lines, so push_labelled and
+ls_remote answer Err(GitError) as before. Two pure readings of that error, on GitError beside is_identity_unknown,
+tell the cases apart. They read git's words in the C locale ccvcslib sets. No answer type changes, so backup,
+publish and promote answer as they do now.
+- **`GitError::is_unreachable`.** True when the exit code is 128 and stderr holds `Could not read from remote
+  repository` or `unable to access '`. That covers a remote name git does not know, a path that is not a
+  repository, a host that does not resolve and a connection refused, over a path, ssh or https. An ssh key that is
+  refused also ends in `Could not read from remote repository`, so it reads as unreachable too.
+- **`GitError::is_pre_push_refusal`.** True when the exit code is 1 and stderr's last line starts with `error: failed
+  to push some refs to `. git writes that line when a local pre-push hook exits non-zero. A remote's refusal of a ref
+  never reaches here: git reports it per ref, and gitio answers it as Refused(Hook) or another outcome.
+- Checked against git 2.54.0 on 2026-12-23 in throwaway repositories: an unknown remote name, a missing path and an
+  ssh host that does not resolve each exit 128 with `fatal: Could not read from remote repository.`. An https
+  host that does not resolve, and an https connection refused, each exit 128 with `fatal: unable to access '<url>':
+  ...`. A refusing pre-push hook exits 1 with its own output, then `error: failed to push some refs to '<url>'`, and
+  no porcelain line.
+- ZUT: each wording above; an exit code that does not match; an unrelated failure.
+- ZIT (gitio): push_labelled to a missing path is_unreachable; push_labelled with a refusing pre-push hook
+  is_pre_push_refusal; ls_remote of an unknown remote name is_unreachable.
 
 ## Signed commits (ADR 0093)
 - **Wuji signs a commit whenever git would.** Every commit gitio writes, through commit_tree (q54) and

@@ -114,48 +114,101 @@ Hooks: the save commit is made through gitio commit_with_hooks (SPEC-gitio "Comm
   - Test (ZIT): a request folder whose repository loses its identity after init, so save is refused, naming the
     fixes, with nothing committed.
 
-## ccwuji save-push "<sentence>" [--path <path>...]   (ADR 0128)
-Saves, then puts the request's branch on the remote and checks that the remote holds it. Bob, relayed by creator: "the command itself
-must make the remote push obvious"; bare `ccwuji save` stays local and is unchanged. Dan's checkpoints and an agent's
-own checkpoints both use this verb.
-- An agent verb, in a request folder only. In an attempt folder it is refused before anything runs: exit 3,
-  outcome `refused`, the line `save-push puts a request's branch on the remote; this is an attempt folder; nothing
-  ran`, owner `this request`, next `keep or drop the attempts, then ccwuji save-push in the request's folder`. A zone
-  folder refuses it as it refuses every agent verb but status and resolve (01).
-- **The save step** is `ccwuji save` with the same arguments, unchanged: its lock, rules, lines, JSON and exit codes.
-  Any save answer other than exit 0 is save-push's answer, and nothing is pushed. A save that commits, and one that
-  finds nothing to save, both go on to the push. So a repeat after a failed push makes no new commit and pushes
-  the commit already made. Files the cap refused are listed as save lists them and do not stop the push.
-- **The push step** runs after the save's lock is released. It calls land push_checkpoint (SPEC-land 08) with the
-  request branch and the tip the save left, read under the save's lock. The remote is the config's `remote`
-  (01 "Config"), the same remote publish uses. There is no other key. After save's lines, one more line:
-  - Pushed: exit 0, outcome `pushed`, `pushed <ref> to <remote>; <remote> holds <id>`. The next is save's next.
-  - AlreadyThere: exit 0, outcome `already-done`, `<ref> on <remote> is already at <id>`. The next is save's next.
-  - Failed (the remote could not be read or reached, or git's push failed): exit 5, outcome `failed`, `the commit
-    is saved here; pushing <ref> to <remote> failed: <reason>`, next `ccwuji save-push "<sentence>"`.
-  - NotVerified: exit 5, outcome `failed`, `pushed <ref> to <remote>, but <remote> holds <remote id, or nothing>;
-    the commit is saved here`, next `ccwuji save-push "<sentence>"`.
-  - Diverged: exit 3, outcome `refused`, `the commit is saved here; <remote> holds <ref> at <remote id>, which this
-    request's branch does not contain and never held; nothing was pushed`, owner `whoever else pushed <ref> to
-    <remote>`, next `ask whoever pushed <ref> to <remote>, then ccwuji save-push "<sentence>"`.
-  - RemoteRefused: exit 3, outcome `refused`, `the commit is saved here; <remote> refused <ref>: <why>`, owner
-    `whoever runs <remote>`, next `fix what <remote> refused, then ccwuji save-push "<sentence>"`.
-  The repeat in each next carries the same `--path` flags, through the quoting rule (01 "Output"). `<id>` and
-  `<remote id>` are full ids in both forms.
-- **No local-only success.** Exit 0 means the remote holds the saved commit, read back after the push. Every other
-  answer is non-zero, and the local commit always stands.
-- JSON: save's fields, then `push` {remote, ref, id, remote_id, state}. `state` is `pushed`, `already-there`,
-  `failed`, `not-verified`, `diverged` or `remote-refused`. `remote_id` is what the remote holds at the end, null
-  when it holds nothing. `push` is null when the save step answered on its own.
+## ccwuji save-push ["<sentence>" [--path <path>...]]   (ADR 0128)
+Puts the request's branch on the checkpoint remote and checks that the remote holds it. With a sentence it saves
+first. Bob, relayed by creator: "the command itself must make the remote push obvious"; bare `ccwuji save` stays
+local and is unchanged. Dan's checkpoints and an agent's own checkpoints both use this verb, and its words and JSON
+are the ones Dan's ADR 0196 section 32 binds to.
+- An agent verb, in a request folder only; the actor is the record's, as save's is (01). `--path` with no sentence
+  is a usage error, exit 2, before anything runs. Refused before anything runs, with nothing saved or pushed:
+  - In an attempt folder: exit 3, outcome `refused`, the line `save-push puts a request's branch on the remote; this
+    is an attempt folder; nothing ran`, owner `this request`, next `keep or drop the attempts, then ccwuji save-push
+    in the request's folder`.
+  - With no `checkpoint_remote` in the config (01 "Config"): exit 2, outcome `no-remote`, the line `the Wuji config
+    names no checkpoint_remote, so save-push has nowhere to push; nothing ran`, owner `whoever set up Wuji in this
+    repository`, next `set it with ccwuji init and --checkpoint-remote <name>, then ccwuji save-push`. A missing
+    remote is never a success, and the agent can still keep its work with `ccwuji save`.
+  - A zone folder refuses it as it refuses every agent verb but status and resolve (01).
+- **With a sentence, the save step** is `ccwuji save` with the same arguments, unchanged: its lock, rules, lines,
+  JSON fields and exit codes. Any save answer other than exit 0 is save-push's answer, and nothing is pushed. A save
+  that commits, and one that finds nothing to save, both go on to the push. Files the cap refused are listed as
+  save lists them and do not stop the push.
+- **With no sentence, nothing is saved.** Under `join-<zone>`, after recover, as save takes it: a pending folder
+  move is finished as save finishes one (a refused move refuses save-push, exit 3, as it refuses save), then the
+  branch tip is read. No snapshot is taken and nothing is committed. The push sends the tip as it is: the last
+  saved commit, or the branch as cut in a folder with no save yet. So a repeat after a failed push is `ccwuji
+  save-push` with no sentence, and it makes no commit.
+- **Unsaved paths.** After the save step, or in its place, the paths `ccwuji status` would list as changed or
+  untracked are read (gitio status_paths), in path order, each once. These are in no commit and are not pushed.
+  When there are any, one line follows save's lines: `not saved, so not pushed: <paths>`.
+- **The push step** runs after the lock is released. It calls land push_checkpoint (SPEC-land 08) with
+  `checkpoint_remote`, the request branch and the tip read under the lock. Its lines come next:
+  - Pushed: exit 0, outcome `pushed`, `pushed <ref> to <remote>; <remote> holds <id>`. When the old checkpoint was
+    kept, a line before it: `kept <remote>'s earlier <ref> at <kept ref>`.
+  - AlreadyThere: exit 0, outcome `already-pushed`, `<ref> on <remote> is already at <id>`.
+  - Unreachable: exit 5, outcome `remote-unreachable`, `the commit is saved here; <remote> could not be reached:
+    <git's first stderr line>`, next `ccwuji save-push`.
+  - Failed: exit 5, outcome `push-failed`, `the commit is saved here; pushing <ref> to <remote> failed: <reason>`,
+    next `ccwuji save-push`.
+  - NotVerified: exit 5, outcome `check-mismatch`, `pushed <ref> to <remote>, but <remote> holds <remote id, or
+    nothing>; the commit is saved here`, next `ccwuji save-push`.
+  - Diverged: exit 3, outcome `remote-diverged`, `the commit is saved here; <remote> holds <ref> at <remote id>,
+    which is not this request's last checkpoint and is not in this branch; nothing was pushed`, owner `whoever
+    else pushed <ref> to <remote>`, next `ask whoever pushed <ref> to <remote>, then ccwuji save-push`.
+  - RemoteRefused: exit 3, outcome `push-refused`, `the commit is saved here; <remote> refused <ref>: <why>`, owner
+    `whoever runs <remote>`, next `fix what <remote> refused, then ccwuji save-push`.
+  - LocalHookRefused: exit 3, outcome `push-refused`, `the commit is saved here; this repository's pre-push hook
+    refused the push to <remote>; nothing was pushed`, then one `output: <line>` per line the hook wrote, as 01
+    gives a commit hook's. Owner `whoever maintains the pre-push hook`, next `fix what it reports, then ccwuji
+    save-push`.
+  On exit 0 the next is the one `ccwuji status` gives in the folder after the push: save when unsaved paths remain,
+  else join, and so on (02 status). A failure's repeat takes no sentence, since the commit is already made.
+  `<id>` and `<remote id>` are full ids in both forms.
+- **No local-only success.** Exit 0 means the remote holds the branch's tip, read back after the push. Every other
+  answer is non-zero, and a commit the save step made always stands.
+- **JSON.** One object: {verb: `save-push`, ok, outcome, next}, then save's own fields when a sentence was given
+  (finished_move_from, finished_move_to, written, change_id, refused, cap), then the fields Dan binds to:
+  - `saved`: save's [{path, change}] for the commit this run made; empty with no sentence or nothing to save.
+  - `commit`: the commit pushed, the branch tip (save's `commit` when a sentence was given).
+  - `remote`: the checkpoint remote's name; null for `no-remote`.
+  - `ref`: the full ref name pushed.
+  - `remote_commit`: what the remote holds for `ref` at the end, null when nothing or not read.
+  - `unsaved`: the unsaved paths above, [] when none.
+  - `kept`: the kept ref's name when one was pushed this run, else null.
+  - `reason`: git's text for remote-unreachable and push-failed; why, or the hook's output, for push-refused; else
+    null.
+  When save-push stops before the push (the save step's own answer, or a refusal above), `remote_commit` and
+  `kept` are null, and `remote` and `ref` are given when known.
+  Examples (ids shortened here only; the verb prints them in full):
+  - Success: `{"verb":"save-push","ok":true,"outcome":"pushed","next":"ccwuji join","finished_move_from":null,
+    "finished_move_to":null,"written":true,"change_id":"nsrr…","refused":[],"cap":null,
+    "saved":[{"path":"src/a.rs","change":"modified"}],"commit":"9f2c…","remote":"cloud",
+    "ref":"refs/heads/req/cli/save-push","remote_commit":"9f2c…","unsaved":[],"kept":null,"reason":null}`
+  - Failure, a repeat with no sentence: `{"verb":"save-push","ok":false,"outcome":"remote-unreachable",
+    "next":"ccwuji save-push","saved":[],"commit":"9f2c…","remote":"cloud","ref":"refs/heads/req/cli/save-push",
+    "remote_commit":null,"unsaved":["notes.txt"],"kept":null,
+    "reason":"fatal: unable to access 'https://git.example/x.git/': Could not resolve host: git.example"}`
+  The exit code and `ok` decide; `outcome` names the answer.
 - undo after a save-push takes back the save, as a save's undo (04). The remote branch is not moved back. The next
-  save-push replaces it, since that id is one the op log moved the branch to.
+  save-push moves it and keeps the undone commit at the kept ref, since that commit is the last verified
+  checkpoint.
 - Tests:
-  - ZUT: the line, exit code and next for each push_checkpoint answer, and for a save answer that stops the push.
-  - ZIT (cli zone, throwaway repository and a bare remote): a save-push that commits and pushes; a repeat with
-    nothing changed answers `already-done`; an unreachable remote is exit 5 with the commit kept, and the repeat
-    after fixing it pushes the same id with no new commit; a remote branch moved by another clone is exit 3 and
-    stays as it was; a save-push after a join that rebased replaces the request's earlier checkpoint; a remote
-    pre-receive hook that refuses is exit 3; an attempt folder is refused with nothing saved.
+  - ZUT: the lines, exit code, next and JSON for each push_checkpoint answer, for a save answer that stops the
+    push, for the two refusals before it, and for `--path` with no sentence.
+  - ZIT (cli zone, throwaway repository and a bare remote):
+    - the first `ccwuji save-push` in a freshly cut folder, with no sentence, creates the remote branch at the cut,
+      exit 0;
+    - with a sentence it commits and pushes; then a repeat with no sentence answers `already-pushed`;
+    - with no sentence and an edited file, nothing is committed, the saved tip is pushed, and `unsaved` names the
+      file;
+    - a missing path as the remote is exit 5 `remote-unreachable` with the commit kept, and `ccwuji save-push`
+      after fixing it pushes the same id with no new commit;
+    - a remote branch moved by another clone is exit 3 `remote-diverged`, and it stays as it was;
+    - a second save-push after a join that rebased moves the remote branch and keeps the earlier checkpoint at
+      `refs/wuji/checkpoints/<zone>/<request>/<id>`;
+    - a refusing remote pre-receive hook, and a refusing local pre-push hook, are each exit 3 `push-refused`;
+    - no `checkpoint_remote` is exit 2 `no-remote` with nothing saved; an attempt folder is refused with nothing
+      saved.
 
 ## ccwuji need <path>... (ADR 0099)
 - One or more paths; none is usage (exit 2), the reason `need takes one or more paths`, the usage line `ccwuji need

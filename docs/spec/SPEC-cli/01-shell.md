@@ -28,8 +28,8 @@
   set`, which rewrites one zone's paths and, when asked, the root files, keeping every other key (05, ADR 0115):
   {origin_branch, integration_branch, remote, zones: {<zone>: {paths: [...]}}, root_files: [...],
    build_dirs: [...], cap_bytes, floor_bytes, formatter: {command: [...], timeout_seconds} | null,
-   evidence: {land: [...], publish: [...]}, save_refuse: [<pattern>...], receipts: [<pattern>...], merge: {union_tables: {<file>: <table>}}, join_wait_seconds} (evidence and
-   save_refuse: ADR 0031; receipts: ADR 0057).
+   evidence: {land: [...], publish: [...]}, save_refuse: [<pattern>...], receipts: [<pattern>...], merge: {union_tables: {<file>: <table>}}, join_wait_seconds,
+   checkpoint_remote} (evidence and save_refuse: ADR 0031; receipts: ADR 0057; checkpoint_remote: ADR 0128).
 - `join_wait_seconds` is optional. A nonnegative integer sets the wait for each zone's join lock in seconds.
   The default is 600. Zero gives one attempt. `init` preserves the setting, including with `--replace`.
 - `evidence` is the rule of SPEC-land 10. It has no default: without it land and publish refuse. `ccwuji init`
@@ -87,6 +87,15 @@
   So `--moot-off` over a config with no `moot` key is not a different value: it writes `moot: false` with no
   `--replace` and answers exit 0, outcome `written`, init's word for a write. `--moot` over `moot: false`, or `--moot-off` over
   `moot: true`, is a different value, refused unless `--replace`, as every other key is.
+- `checkpoint_remote` (ADR 0128) names the git remote `ccwuji save-push` puts request branches on (02). It is
+  separate from `remote`, which publish uses and which may be a local origin. It is optional and written only when
+  set. Unset, save-push is refused before anything runs (02), and no other verb reads it.
+  - `ccwuji init ... --checkpoint-remote <name>` writes it. A missing or empty value, or one starting with `-`, is a usage error, exit 2, with nothing
+    written.
+  - Over a config with no `checkpoint_remote` it is written with no `--replace`, as `--moot-off` over no `moot` key
+    is, and answers exit 0, outcome `written`. A different name over a set one is refused unless `--replace`, as
+    every other key is. A repeat of init without the flag leaves the key as it is.
+  - Wuji does not check that git knows the name. A name git does not know is save-push's Unreachable answer (02).
 - `ccwuji init --origin <branch> --integration <branch> --remote <name> ...`: writes it; repeat with the same
   values changes nothing; different values are refused unless `--replace`. Missing config: every other verb
   refuses with next step `ccwuji init`.

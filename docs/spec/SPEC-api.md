@@ -18,8 +18,8 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
 
 - **What moves in.** Every type gitio's public surface exports, with the pure methods each has:
   - `Oid`, with parse, as_str, Display and is_zero (true only for an id of all zeros);
-  - `GitError`, with display, is_killed_by_signal, is_unavailable, is_identity_unknown (ADR 0108), refusal and
-    signing_failed. is_identity_unknown is true when git's stderr holds any of `Author identity unknown`,
+  - `GitError`, with display, is_killed_by_signal, is_unavailable, is_identity_unknown (ADR 0108), is_unreachable
+    and is_pre_push_refusal (ADR 0128, SPEC-gitio "Reading a remote's failure"), refusal and signing_failed. is_identity_unknown is true when git's stderr holds any of `Author identity unknown`,
     `Committer identity unknown`, `unable to auto-detect email address` or `empty ident name`;
   - `ConfigSetting {value, scope, origin}` (ADR 0108): a config key's value as git uses it, the ConfigScope it came
     from and the file that set it. `HooksPathSetting` is a type alias of ConfigSetting; the alias goes with the
