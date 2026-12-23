@@ -149,6 +149,8 @@ dependencies = [
  "oplog",
  "snapshot",
  "testkit",
+ "wuji-api",
+ "wuji-system",
 ]
 
 [[package]]

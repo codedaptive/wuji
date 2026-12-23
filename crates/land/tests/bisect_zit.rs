@@ -11,6 +11,7 @@ mod steps;
 
 use gitio::Git;
 use history::{build, off_main, Third};
+use wuji_system::System;
 use land::{bisect, BisectError, TestCommand};
 use steps::{assert_clean, bisect_in, check_script, refs, LIMIT};
 // Windows lacks /bin/sh, so the culprit cases that use these do not build there.
@@ -54,7 +55,7 @@ fn a_last_pass_off_the_first_parent_line_is_refused() {
     let history = build(Third::Merge("exit 1\n"), None);
     let squash = history.squash.clone().unwrap();
     let git = Git::new(&history.repo.path);
-    let result = bisect(&git, &refs(), &squash, &history.landings[5], &check_script(), LIMIT);
+    let result = bisect(&git, &System, &refs(), &squash, &history.landings[5], &check_script(), LIMIT);
     let Err(BisectError::OffTheLine { last_pass, failed }) = &result else { panic!("not OffTheLine: {result:?}") };
     assert_eq!((last_pass, failed), (&squash, &history.landings[5]));
     assert_clean(&history);
@@ -65,7 +66,7 @@ fn a_failed_commit_off_origin_is_refused() {
     let history = build(Third::Merge("exit 1\n"), None);
     let side = off_main(&history);
     let git = Git::new(&history.repo.path);
-    let result = bisect(&git, &refs(), &history.landings[0], &side, &check_script(), LIMIT);
+    let result = bisect(&git, &System, &refs(), &history.landings[0], &side, &check_script(), LIMIT);
     let Err(BisectError::NotOnOrigin { failed, origin_branch }) = &result else {
         panic!("not NotOnOrigin: {result:?}")
     };
