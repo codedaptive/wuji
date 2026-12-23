@@ -278,8 +278,9 @@ folders, snapshot and join reach the disk and other programs only through these 
   - **Times and measure.** Every node (file, folder or link) carries a modified time in unix seconds, 0 when new,
     which a test sets with `Memory::set_mtime(path, secs)`. measure_tree answers as the real one does: the bytes of
     every entry that is not a folder, a link counting as the length of its target's text and its target never
-    read; and as newest, the newest modified time over every entry below the path (files, folders and links, not
-    the path itself).
+    read; and as newest, the newest modified time over every entry below the path (files, folders and links). A
+    folder's own time is not counted when it is the path measured, so an empty folder's newest is None. A path that
+    is a file or a link is measured as that one entry, its bytes and its own time, as the real one measures it.
   - **Volumes and space.** Every path is on one volume and has unlimited free bytes, unless the test sets a volume
     for a folder or the free bytes of a volume.
   - **The runner** runs nothing. It answers each call with the ChildExit the test set for that program, and records
@@ -468,8 +469,10 @@ folders, snapshot and join reach the disk and other programs only through these 
     makes no link; `clones() -> bool`, whether its file system can clone a build dir on this platform (wuji-system's
     owner: true on macOS and Windows, false elsewhere; the stand-ins' owners: true); and `set_mtime(path, secs)`,
     which sets a file's modified time, since the trait sets none (the real owner through std's File::set_modified,
-    the stand-in's through Memory::set_mtime). Both are the test owner's, not FileSystem's: no caller of the trait
-    needs them.
+    the stand-in's through Memory::set_mtime). Given a link, it follows it and sets its target's time, on both
+    sides. It is for files only. The real owner given a folder answers the error opening it gives (EISDIR on Unix),
+    and no case calls it on one. Both hooks are the test owner's, not FileSystem's: no caller of the trait needs
+    them.
   - runner: a program's exit code and output come back; a program past its limit is ended and answers as
     run_formatter_child answers a timeout. Its factory gives a `RunnerOwner` (in `wuji_api::contract`): the Runner,
     and the two programs the cases run, `exits_with` (one that exits with a given code and output) and `runs_past`
