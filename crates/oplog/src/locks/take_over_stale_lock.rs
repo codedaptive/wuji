@@ -1,9 +1,11 @@
-use std::ffi::OsString;
+use std::path::Path;
 use wuji_api::{LockFiles, OplogStore};
-use super::file_name::file_name;
-use std::path::{Path, PathBuf};
 
+use super::file_name::file_name;
 use super::read_lock_file::read_lock_file;
+use super::reap_guard_path::reap_guard_path;
+use super::remove_stale_lock::remove_stale_lock;
+use super::takeover_guard::TakeoverGuard;
 use super::takeover_guard_path;
 use super::write_new_lock_file::write_new_lock_file;
 use super::{decide_lock_staleness, AcquiredLock, LockError, LockRecord, LockStaleness};
@@ -43,9 +45,7 @@ pub(crate) fn take_over_stale_lock(
 }
 
 fn remove_guard_if_held_by(files: &dyn LockFiles, guard_path: &Path, holder: &LockRecord, me: &LockRecord) -> Result<bool, LockError> {
-    let mut reap = OsString::from(guard_path.as_os_str());
-    reap.push(format!(".reap-{}-{}", holder.pid, holder.since));
-    let reap = PathBuf::from(reap);
+    let reap = reap_guard_path(guard_path, holder);
     if !write_new_lock_file(files, &reap, me)? {
         return match read_lock_file(files, &reap)? {
             Some(h) => Err(LockError::TakeoverInProgress { path: reap, holder: h, removed_guards: Vec::new() }),
@@ -59,21 +59,10 @@ fn remove_guard_if_held_by(files: &dyn LockFiles, guard_path: &Path, holder: &Lo
     files.remove(file_name(guard_path)?)
 }
 
-struct TakeoverGuard<'a>(&'a dyn LockFiles, &'a str);
-
-impl Drop for TakeoverGuard<'_> {
-    fn drop(&mut self) {
-        let _ = self.0.remove(self.1);
-    }
-}
-
 fn replace_stale_lock(files: &dyn LockFiles, path: &Path, stale: &LockRecord, me: &LockRecord) -> Result<Option<AcquiredLock>, LockError> {
-    match read_lock_file(files, path)? {
-        None => return Ok(None),
-        Some(current) if current != *stale => return Err(held(path, current)),
-        Some(_) => {}
+    if !remove_stale_lock(files, path, stale)? {
+        return Ok(None);
     }
-    files.remove(file_name(path)?)?;
     if write_new_lock_file(files, path, me)? {
         return Ok(Some(AcquiredLock {
             path: path.to_path_buf(),

@@ -93,6 +93,8 @@ Setter and reader names: set_log_bytes, set_lock_text, set_pid_state, set_pid, s
 - Notify Oplog once with the holder and refuse the work, naming oplog.lock — src/impl_log_ops_tests.rs::with_lock_notifying
 - Do not notify a queued lock asked with zero wait — src/impl_log_ops_tests.rs::folders_zero_wait_does_not_notify
 - Notify a queued lock asked with a positive wait — src/impl_log_ops_tests.rs::folders_positive_wait_notifies
+- Notify join-<zone> asked with a positive wait, naming join-z.lock — src/impl_log_ops_tests.rs::join_positive_wait_notifies
+- Notify folder-<id> asked with a positive wait, naming folder-f.lock — src/impl_log_ops_tests.rs::folder_positive_wait_notifies
 - Do not notify Land, and name its file land.lock — src/impl_log_ops_tests.rs::land_does_not_notify_and_names_its_file
 - Answer Lock(BadName) for a bad folder id without running the work — src/impl_log_ops_tests.rs::bad_folder_id_is_bad_name
 

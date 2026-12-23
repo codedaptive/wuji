@@ -7,6 +7,7 @@ mod evidence_refs;
 mod change_id;
 mod history;
 mod locks;
+mod clear_dead_locks;
 mod takeover_race;
 mod marked_lines;
 mod old_trailers;

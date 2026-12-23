@@ -40,6 +40,16 @@ fn folders_positive_wait_notifies() {
 }
 
 #[test]
+fn join_positive_wait_notifies() {
+    check_held(LockName::Join("z".into()), Duration::from_secs(60), "join-z.lock", &["first"]);
+}
+
+#[test]
+fn folder_positive_wait_notifies() {
+    check_held(LockName::Folder("f".into()), Duration::from_secs(60), "folder-f.lock", &["first"]);
+}
+
+#[test]
 fn land_does_not_notify_and_names_its_file() {
     check_held(LockName::Land, Duration::from_secs(60), "land.lock", &[]);
 }

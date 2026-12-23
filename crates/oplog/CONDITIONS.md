@@ -163,6 +163,23 @@
 - Report the holder once when waiting — tests/oplog/with_lock.rs::notify[Duration::from_millis(61)]
 - Run and release when the holder departs during the wait — tests/oplog/with_lock.rs::folders_waits_for_live_holder_then_runs_and_releases
 
+## clear_dead_locks_in
+
+- With no lock files, only held locks' files, or stray files, answer Ok and empty and touch nothing — src/locks/clear_dead_locks_tests.rs::empty_held_and_stray_files_are_untouched
+- Remove every dead lock with its takeover guard, reap guards and tickets, answer their file names sorted, and leave no claim behind — src/locks/clear_dead_locks_tests.rs::dead_files_are_sorted_and_claims_do_not_remain
+- A live or other-host holder, a live ticket or a live reap guard answers Held naming the lock, and a live takeover guard answers TakeoverInProgress, with nothing removed — src/locks/clear_dead_locks_tests.rs::live_or_remote_records_refuse_without_removing_anything
+- An unreadable lock, ticket, takeover guard or reap guard answers Malformed naming that file, with nothing removed — src/locks/clear_dead_locks_tests.rs::malformed_records_refuse_before_deletion
+- A taker that appears between judging and removal stops every removal and releases this call's claims — src/locks/clear_dead_locks_tests.rs::racing_taker_stops_all_removals_and_releases_claims
+- On a disk that keeps case, a live case variant of a held or dead lock is its own lock and answers Held — src/locks/clear_dead_locks_tests.rs::case_variants_are_two_locks_on_a_case_keeping_disk
+- On a disk that keeps case, each dead case variant is judged and removed as its own file — src/locks/clear_dead_locks_tests.rs::dead_case_variants_are_judged_as_their_own_files_on_a_case_keeping_disk
+- A held lock's files are skipped under any spelling the disk treats as the same file — src/locks/clear_dead_locks_tests.rs::a_held_lock_is_skipped_under_any_spelling_the_disk_ignores
+- A dead ticket is removed and answered under its exact listed name — src/locks/clear_dead_locks_tests.rs::a_dead_ticket_is_listed_and_removed_under_its_exact_name
+
+## clear_dead_locks
+
+- With no locks folder, answer Ok and empty without creating it — tests/oplog/clear_dead_locks.rs::clear_dead_locks_with_no_locks_folder_returns_empty_without_creating_it
+- A live holder answers Held with the dead lock left in place; once it is released, a second call removes the dead lock and answers its file name — tests/oplog/clear_dead_locks.rs::clear_dead_locks_refuses_a_live_holder_before_removing_any_dead_lock
+
 ## apply_with_values_in
 
 - Preserve caller values in intent, done and outcome — tests/oplog/values.rs::apply_with_values_writes_intent_and_done_carrying_the_values[false]

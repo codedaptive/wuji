@@ -20,7 +20,8 @@ pub use apply::{
 pub use change_id::{new_change_id, new_change_id_in};
 pub use history::{history, history_in, history_matches, HistoryFilter};
 pub use locks::{
-    acquire_lock, acquire_lock_in, decode_lock_record, host_name, lock_path, lock_path_in, release_lock,
+    acquire_lock, acquire_lock_in, clear_dead_locks, clear_dead_locks_in, decode_lock_record, host_name,
+    lock_path, lock_path_in, release_lock,
     release_lock_in, AcquiredLock, KillPidProbe, LockError, LockRecord, PidProbe, PidState,
 };
 pub use log::Log;
