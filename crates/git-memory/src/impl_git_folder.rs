@@ -34,11 +34,11 @@ impl GitFolder for GitMemory {
     }
 
     fn sparse_set(&self, folder: &Path, paths: &[String]) -> Result<(), GitError> {
-        self.begin("sparse_set")?.sparse_set(folder, paths)
+        self.begin("sparse_set")?.sparse_set(self.files("sparse_set")?, folder, paths)
     }
 
     fn sparse_add(&self, folder: &Path, paths: &[String]) -> Result<(), GitError> {
-        self.begin("sparse_add")?.sparse_add(folder, paths)
+        self.begin("sparse_add")?.sparse_add(self.files("sparse_add")?, folder, paths)
     }
 
     fn sparse_list(&self, folder: &Path) -> Result<Vec<PathBuf>, GitError> {

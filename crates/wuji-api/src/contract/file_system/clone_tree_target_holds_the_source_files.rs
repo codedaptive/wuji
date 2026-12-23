@@ -1,5 +1,5 @@
 use crate::contract::FileSystemOwner;
-use wuji_types::BuildDirClone::{Absent, Copied, Kept, Shared};
+use wuji_types::BuildDirClone::{Absent, Copied, Kept, Refused, Shared};
 
 pub fn clone_tree_target_holds_the_source_files<O: FileSystemOwner>(make: impl Fn() -> O) {
     let owner = make();
@@ -12,10 +12,21 @@ pub fn clone_tree_target_holds_the_source_files<O: FileSystemOwner>(make: impl F
     for (name, bytes) in files {
         fs.write_whole(&parent.join(name), bytes).unwrap();
     }
-    assert!(matches!(fs.clone_tree(&parent, &folder, "target"), Shared { dir } | Copied { dir } if dir == "target"));
-    for (name, bytes) in files {
-        assert_eq!(fs.read(&folder.join(name)).unwrap(), Some(bytes.to_vec()));
+    match fs.clone_tree(&parent, &folder, "target") {
+        Shared { dir } | Copied { dir } => {
+            assert_eq!(dir, "target");
+            for (name, bytes) in files {
+                assert_eq!(fs.read(&folder.join(name)).unwrap(), Some(bytes.to_vec()));
+            }
+            assert_eq!(fs.clone_tree(&parent, &folder, "target"), Kept { dir: "target".into() });
+        }
+        Refused { dir, .. } => {
+            assert_eq!(dir, "target");
+            for (name, _) in files {
+                assert_eq!(fs.read(&folder.join(name)).unwrap(), None);
+            }
+        }
+        other => panic!("unexpected first clone outcome: {other:?}"),
     }
-    assert_eq!(fs.clone_tree(&parent, &folder, "target"), Kept { dir: "target".into() });
     assert_eq!(fs.clone_tree(&parent, &folder, "absent"), Absent { dir: "absent".into() });
 }

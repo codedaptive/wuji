@@ -2,7 +2,9 @@
 use crate::fixture::{commit, repo, set_ref, tree};
 use crate::support::raw_opts;
 use gitio::{FolderMoveOutcome, Oid};
-use std::{fs, os::unix::fs::PermissionsExt, panic::catch_unwind, path::PathBuf};
+#[cfg(unix)]
+use std::os::unix::fs::PermissionsExt;
+use std::{fs, panic::catch_unwind, path::PathBuf};
 use testkit::{raw_git, RawGitOpts};
 
 #[test]
@@ -24,7 +26,7 @@ fn folder_move_identical_untracked() {
         outcome: FolderMoveOutcome,
         expected_index: Option<&'static [(&'static str, &'static [u8])]>,
     }
-    let cases = [
+    let mut cases = vec![
         Case {
             folder: "", name: "all identical", old: &[],
             new: &[("a", b"alpha\n"), ("b", b"beta\n")],
@@ -38,6 +40,9 @@ fn folder_move_identical_untracked() {
             executable: false, setup: Setup::Untracked,
             outcome: FolderMoveOutcome::Refused(vec![PathBuf::from("b")]), expected_index: None,
         },
+    ];
+    #[cfg(unix)]
+    cases.extend([
         Case {
             folder: "", name: "same bytes other mode", old: &[], new: &[("run", b"run\n")],
             files: &[("run", b"run\n", 0o644)], executable: true, setup: Setup::Untracked,
@@ -48,6 +53,8 @@ fn folder_move_identical_untracked() {
             files: &[("run", b"run\n", 0o755)], executable: true, setup: Setup::Untracked,
             outcome: FolderMoveOutcome::Moved, expected_index: None,
         },
+    ]);
+    cases.extend([
         Case {
             folder: "", name: "staged as added", old: &[], new: &[("a", b"alpha\n")],
             files: &[("a", b"alpha\n", 0o644)], executable: false, setup: Setup::StagedOther,
@@ -144,7 +151,7 @@ fn folder_move_identical_untracked() {
             executable: false, setup: Setup::Stage(&["s"]), outcome: FolderMoveOutcome::Moved,
             expected_index: Some(&[("a", b"alpha\n"), ("s", b"s2\n")]),
         },
-    ];
+    ]);
     let mut failed = Vec::new();
     for case in cases {
         let name = case.name;
@@ -171,11 +178,12 @@ fn folder_move_identical_untracked() {
             let old_commit = commit(&r.git, &old_tree, &[], "old\n");
             set_ref(&r.git, "refs/heads/main", &old_commit);
             raw_git(&r.path, &["checkout", "--force", "main"], &raw_opts());
-            for (path, bytes, mode) in case.files {
+            for (path, bytes, _mode) in case.files {
                 let path = r.path.join(path);
                 fs::create_dir_all(path.parent().unwrap()).unwrap();
                 fs::write(&path, bytes).unwrap();
-                fs::set_permissions(&path, fs::Permissions::from_mode(*mode)).unwrap();
+                #[cfg(unix)]
+                fs::set_permissions(&path, fs::Permissions::from_mode(*_mode)).unwrap();
             }
             match case.setup {
                 Setup::Untracked => {}
@@ -217,10 +225,12 @@ fn folder_move_identical_untracked() {
             let index = raw_git(&r.path, &["write-tree"], &raw_opts());
             assert_eq!(std::str::from_utf8(&index.stdout).unwrap().trim(), expected_index.as_str(), "{name}");
             assert_eq!(fs::read(r.path.join("keep")).unwrap(), b"base\n", "{name}");
+            #[cfg(unix)]
             assert_eq!(fs::metadata(r.path.join("keep")).unwrap().permissions().mode() & 0o777, 0o644, "{name}: keep");
-            for (path, bytes, mode) in case.files {
+            for (path, bytes, _mode) in case.files {
                 assert_eq!(fs::read(r.path.join(path)).unwrap(), *bytes, "{name}: {path}");
-                assert_eq!(fs::metadata(r.path.join(path)).unwrap().permissions().mode() & 0o777, *mode, "{name}: {path}");
+                #[cfg(unix)]
+                assert_eq!(fs::metadata(r.path.join(path)).unwrap().permissions().mode() & 0o777, *_mode, "{name}: {path}");
             }
             let head = raw_git(&r.path, &["rev-parse", "HEAD"], &raw_opts());
             assert_eq!(std::str::from_utf8(&head.stdout).unwrap().trim(), old_commit.as_str(), "{name}");

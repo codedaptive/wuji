@@ -276,6 +276,14 @@
 - On Windows convert verbatim UNC to ordinary UNC — src/git_path_tests.rs::git_path_strips_verbatim_prefixes_on_windows_only
 - On Windows keep ordinary drive paths — src/git_path_tests.rs::git_path_strips_verbatim_prefixes_on_windows_only
 
+## realpath_forgiving
+
+- Resolve the longest accepted prefix and keep the missing tail — src/realpath_forgiving_tests.rs::realpath_forgiving_keeps_the_missing_tail_past_the_resolved_prefix
+- Resolve `..` in an accepted prefix — src/realpath_forgiving_tests.rs::realpath_forgiving_keeps_the_missing_tail_past_the_resolved_prefix
+- Return the canonical answer when the whole path resolves — src/realpath_forgiving_tests.rs::realpath_forgiving_keeps_the_missing_tail_past_the_resolved_prefix
+- Keep the path as given when no prefix resolves — src/realpath_forgiving_tests.rs::realpath_forgiving_keeps_the_missing_tail_past_the_resolved_prefix
+- On Windows replace backslashes with forward slashes in UTF-8 paths — src/realpath_forgiving_tests.rs::realpath_forgiving_keeps_the_missing_tail_past_the_resolved_prefix
+
 ## strip_verbatim
 
 - Strip a verbatim uppercase drive prefix — src/strip_verbatim_tests.rs::strip_verbatim_strips_only_verbatim_drive_and_unc_prefixes
@@ -403,6 +411,21 @@
 - Accept 1 through 100 printable ASCII bytes including spaces and leading dots — src/locks/folder_id_is_valid_tests.rs::folder_id_is_valid_accepts_and_refuses["a".repeat(100).as_str()]
 - Reject empty and overlong ids — src/locks/folder_id_is_valid_tests.rs::folder_id_is_valid_accepts_and_refuses[""]
 - Reject dot, dot-dot, separators, controls and non-ASCII — src/locks/folder_id_is_valid_tests.rs::folder_id_is_valid_accepts_and_refuses[".."]
+
+## lock_file_name
+
+- Name the land, rename, folders and oplog locks and a valid 100-byte Join or Folder id — src/locks/lock_file_name_tests.rs::lock_file_name_names_each_lock_and_refuses_bad_ids[LockName::Join("a".repeat(100))]
+- Refuse an invalid Join zone or Folder id with BadName naming it — src/locks/lock_file_name_tests.rs::lock_file_name_names_each_lock_and_refuses_bad_ids["a/b"]
+
+## lock_name_is_queued
+
+- Queue Join, Folders and Folder; not Oplog, Land or Rename — src/locks/lock_name_is_queued_tests.rs::lock_name_is_queued_classifies_each_variant[LockName::Folders]
+
+## lock_wait_bound
+
+- Bound Oplog at 10 seconds whatever the wait — src/locks/lock_wait_bound_tests.rs::lock_wait_bound_applies_each_locks_wait_policy[LockName::Oplog]
+- Bound a queued name by the wait asked — src/locks/lock_wait_bound_tests.rs::lock_wait_bound_applies_each_locks_wait_policy[LockName::Folders]
+- Give no bound for Land and Rename — src/locks/lock_wait_bound_tests.rs::lock_wait_bound_applies_each_locks_wait_policy[LockName::Land]
 
 ## zone_is_valid
 
@@ -539,12 +562,30 @@
 - Refuse other moves whether the merge base differs or is absent — src/op/protected_move_verdict_tests.rs::protected_move_verdict
 - Report Protected with the ref name, current value, new value and protector on refusal — src/op/protected_move_verdict_tests.rs::protected_move_verdict
 
+## check_protected_moves
+
+- Skip unguarded moves without reading the ref — src/op/check_protected_moves_tests.rs::check_protected_moves
+- Use the first matching guard for a protected ref — src/op/check_protected_moves_tests.rs::check_protected_moves
+- Allow a fast-forward when the merge base of current and new equals current — src/op/check_protected_moves_tests.rs::check_protected_moves
+- Refuse a non-fast-forward with Protected and stop before later reads — src/op/check_protected_moves_tests.rs::check_protected_moves
+- Allow creation without looking up a merge base — src/op/check_protected_moves_tests.rs::check_protected_moves
+- Allow an unchanged value without looking up a merge base — src/op/check_protected_moves_tests.rs::check_protected_moves
+- Refuse deletion without looking up a merge base even when the ref is absent — src/op/check_protected_moves_tests.rs::check_protected_moves
+- Return a ref read error as OplogError::Git — src/op/check_protected_moves_tests.rs::check_protected_moves
+- Return a merge base error as OplogError::Git — src/op/check_protected_moves_tests.rs::check_protected_moves
+
 ## decide_recovery
 
 - Return Done for an empty list or only unchanged moves — src/op/decide_recovery_tests.rs::decide_recovery
 - Return Done when every changing ref reached its target, counting absence as a completed deletion — src/op/decide_recovery_tests.rs::decide_recovery
 - Return Failed when there are changing refs but none reached their targets — src/op/decide_recovery_tests.rs::decide_recovery
 - Return Mixed when only some changing refs reached their targets — src/op/decide_recovery_tests.rs::decide_recovery
+
+## recovery_outcome
+
+- Return Done and Moved for a Done decision — src/op/recovery_outcome_tests.rs::recovery_outcome
+- Return Failed and NotMoved with ref names and observed values in input order for Failed — src/op/recovery_outcome_tests.rs::recovery_outcome
+- Return OplogError::Mixed with the operation ID, key and all move and value pairs for Mixed — src/op/recovery_outcome_tests.rs::recovery_outcome
 
 ## RecoveryDecision
 
@@ -572,6 +613,17 @@
 - Refuse the build directory and name the parent's symlink — src/system/ancestor_refusal_tests.rs::ancestor_refusal_names_the_symlinked_ancestor [the parent's ancestor is a symlink]
 - Refuse the build directory and name the folder's symlink — src/system/ancestor_refusal_tests.rs::ancestor_refusal_names_the_symlinked_ancestor [the folder's ancestor is a symlink]
 - Name the parent's symlink in the refusal when both sides have one — src/system/ancestor_refusal_tests.rs::ancestor_refusal_names_the_symlinked_ancestor [both sides: the parent's is named]
+
+## measure_entry
+
+- Count a folder's mtime but not its length — src/system/measure_entry_tests.rs::measure_entry [folder]
+- Add a file's length — src/system/measure_entry_tests.rs::measure_entry [file]
+- Add the length of a link's target text — src/system/measure_entry_tests.rs::measure_entry [link]
+- Add the length of any other non-folder entry — src/system/measure_entry_tests.rs::measure_entry [other]
+- Cap the byte total at u64::MAX on overflow — src/system/measure_entry_tests.rs::measure_entry [saturation]
+- Keep the newest time when the entry's mtime is unknown — src/system/measure_entry_tests.rs::measure_entry [unknown mtime]
+- Keep the newest time when the entry is older — src/system/measure_entry_tests.rs::measure_entry [older mtime]
+- Record the first known mtime even when it is zero — src/system/measure_entry_tests.rs::measure_entry [first mtime]
 
 ## ancestor_link_why
 

@@ -13,6 +13,10 @@ impl GitObjects for GitMemory {
         ids.iter().map(|id| store.object(id).map(Object::bytes)).collect()
     }
 
+    fn disk_usage_only(&self, refs: &[String]) -> Result<u64, GitError> {
+        self.begin("disk_usage_only")?.disk_usage_only(refs)
+    }
+
     fn trailers(&self, message: &str) -> Result<Vec<(String, String)>, GitError> {
         drop(self.begin("trailers")?);
         Ok(trailers(message))

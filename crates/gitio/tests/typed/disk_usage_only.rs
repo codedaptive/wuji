@@ -1,5 +1,6 @@
 // codechi:test zit
 use crate::fixture::{commit, repo, set_ref, tree};
+use wuji_api::GitObjects;
 
 #[test]
 fn disk_usage_only() {
@@ -20,6 +21,7 @@ fn disk_usage_only() {
         set_ref(&r.git, "refs/heads/topic", &topic);
         set_ref(&r.git, "refs/heads/twin", &topic);
         set_ref(&r.git, "refs/heads/solo", &solo);
+        let refs: Vec<String> = refs.into_iter().map(String::from).collect();
         let answer = r.git.disk_usage_only(&refs);
         match expected {
             "positive" => assert!(answer.unwrap() > 0),

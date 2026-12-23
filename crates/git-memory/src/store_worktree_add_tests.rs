@@ -1,6 +1,7 @@
 // codechi:test zut
 use crate::test_files::TestFiles;
 use std::path::Path;
+use wuji_types::StatusPaths;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRepo};
 
 #[test]
@@ -16,11 +17,12 @@ fn worktree_add() {
         let path = git.repo().join(name);
         git.worktree_add(Path::new(name), &commit, branch).unwrap();
         assert_eq!(git.head(&path).unwrap(), (reference.map(String::from), Some(commit.clone())));
-        assert_eq!(git.index_tree(&path).unwrap(), tree);
+        assert_eq!(files.list(&path).unwrap(), Some(vec![]));
+        assert_eq!(git.index_tree(&path).unwrap(), git.tree_of_files(&[]).unwrap());
         assert!(!git.is_sparse(&path).unwrap());
-        for file in ["a", "sub/b"] {
-            assert_eq!(files.read(&path.join(file)).unwrap(), Some(b"body".to_vec()));
-        }
+        assert_eq!(git.status_paths(&path).unwrap(), StatusPaths {
+            changed: vec!["a".into(), "sub/b".into()], untracked: vec![], conflicted: vec![],
+        });
     }
     assert_eq!(git.read_ref("refs/heads/topic").unwrap(), Some(commit.clone()));
     let root = git.repo();

@@ -14,13 +14,16 @@ impl Store {
             return Err(refused("is a main working tree"));
         }
         self.folder(path)?;
-        if !force {
+        let absent = files.entry(path).map_err(io_refusal(path))?.is_none();
+        if !absent && !force {
             let status = self.status_paths(files, path)?;
             if !status.changed.is_empty() || !status.untracked.is_empty() {
                 return Err(refused("contains modified or untracked files, use --force to delete it"));
             }
         }
-        files.remove_tree(path).map_err(io_refusal(path))?;
+        if !absent {
+            files.remove_tree(path).map_err(io_refusal(path))?;
+        }
         self.folders.remove(path);
         Ok(())
     }

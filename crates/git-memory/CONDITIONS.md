@@ -117,6 +117,7 @@
 
 ## GitFolder::sparse_add
 
+- Write newly covered files from the index and keep the worktree clean — src/store_sparse_add_tests.rs::sparse_add_files
 - Merge new paths with existing paths in sorted order without duplicates — src/store_sparse_add_tests.rs::sparse_add
 - Refuse an empty path, parent step or doubled slash without an exit code or partial additions — src/store_sparse_add_tests.rs::sparse_add
 
@@ -130,6 +131,10 @@
 
 ## GitFolder::sparse_set
 
+- With no HEAD commit, change only the sparse list — src/store_sparse_set_tests.rs::sparse_set
+- Initialize an absent index from HEAD and write missing cone files from the index — src/store_sparse_set_tests.rs::sparse_set_files
+- Keep edited files outside the cone and report them as changed — src/store_sparse_set_tests.rs::sparse_set_files
+- Remove clean files leaving the cone and prune their empty directories without changing the index — src/store_sparse_add_tests.rs::sparse_add_files
 - Replace the existing paths with the sorted, distinct supplied paths — src/store_sparse_set_tests.rs::sparse_set
 - Refuse an empty path, parent step or doubled slash without an exit code or a change to the existing paths — src/store_sparse_set_tests.rs::sparse_set
 
@@ -143,7 +148,7 @@
 - Resolve a relative worktree path against the handle's folder and accept an existing empty folder — src/store_worktree_add_tests.rs::worktree_add
 - Create the named branch at the commit and attach HEAD to its full ref — src/store_worktree_add_tests.rs::worktree_add
 - Detach HEAD at the commit when no branch is supplied — src/store_worktree_add_tests.rs::worktree_add
-- Start with sparse checkout off, the commit tree in the index and its files written at every level — src/store_worktree_add_tests.rs::worktree_add
+- Create an empty folder with sparse checkout off, an empty index and every HEAD path reported changed — src/store_worktree_add_tests.rs::worktree_add
 - Refuse an existing branch, an empty name, a leading dash or a name containing NUL, newline, carriage return or two consecutive dots — src/store_worktree_add_tests.rs::worktree_add
 - Distinguish an existing worktree from a file or nonempty folder and name the blocked path — src/store_worktree_add_tests.rs::worktree_add
 - Identify a supplied tree ID as not a commit — src/store_worktree_add_tests.rs::worktree_add
@@ -154,31 +159,37 @@
 - List the top worktree first on refs/heads/main with no commit or separate admin directory — src/store_worktree_list_tests.rs::worktree_list
 - List linked worktrees in path order with their commit and either a full branch ref or detached status — src/store_worktree_list_tests.rs::worktree_list
 - Locate each linked admin directory under the top worktree's .git/worktrees using the final path component — src/store_worktree_list_tests.rs::worktree_list
+- Two linked folders with one base name get Git's numbered admin names — src/store_admin_dir_tests.rs::admin_dir
 - Mark neither the top nor linked worktrees as bare or prunable — src/store_worktree_list_tests.rs::worktree_list
 
 ## GitFolder::worktree_remove
 
+- Refuse removal without force before filling a worktree with HEAD files — src/store_worktree_remove_tests.rs::worktree_remove
 - Refuse to remove the main worktree with code 128 even with force — src/store_worktree_remove_tests.rs::worktree_remove
 - Without force, report code 128 and suggest --force for modified or untracked files while preserving their contents and HEAD — src/store_worktree_remove_tests.rs::worktree_remove
-- Remove the folder and registration for a clean worktree or a forced dirty worktree — src/store_worktree_remove_tests.rs::worktree_remove
+- Remove the folder and registration for a filled, clean worktree or a forced dirty worktree — src/store_worktree_remove_tests.rs::worktree_remove
 - Keep the removed worktree's branch at its commit — src/store_worktree_remove_tests.rs::worktree_remove
 - Report the removed path as not a worktree on a second removal — src/store_worktree_remove_tests.rs::worktree_remove
+- Without force, drop the registration and free the admin name when the folder is absent, keeping the branch at its commit — src/store_worktree_remove_tests.rs::worktree_remove_of_an_absent_folder
 
 ## GitFolder::worktree_fill
 
 - Leave the folder absent when HEAD has no commit — src/store_worktree_fill_tests.rs::worktree_fill
-- Restore selected files from HEAD even over local edits — src/store_worktree_fill_tests.rs::worktree_fill
-- Skip a sibling whose name only starts with the sparse folder name — src/store_worktree_fill_tests.rs::worktree_fill
+- Write every file of HEAD whatever the sparse list says, over local edits, and keep the list — src/store_worktree_fill_tests.rs::worktree_fill
 - Set the index to the full tree and leave status clean — src/store_worktree_fill_tests.rs::worktree_fill
 
 ## GitFolder::maintenance
 
 - Return success on a fresh repository — src/store_maintenance_tests.rs::maintenance
 
+## in_cone
+
+- Include top-level files and selected subtrees but not similarly named siblings — src/in_cone_tests.rs::in_cone
+
 ## covered
 
 - Cover every path without sparse filtering and none with an empty selection — src/covered_tests.rs::covered
-- Match selected paths and descendants but not ancestors or partial component matches — src/covered_tests.rs::covered
+- Match selected paths and descendants but not ancestors or siblings sharing only a name prefix — src/covered_tests.rs::covered
 
 ## walk_folder
 
@@ -200,7 +211,7 @@
 
 ## write_tree
 
-- Write only the paths the sparse list covers — src/write_tree_tests.rs::write_tree
+- Write every file in the tree — src/write_tree_tests.rs::write_tree
 
 ## Store::folder
 
@@ -250,6 +261,9 @@
 ## GitRepo::git_dir
 
 - At the repository root the absolute Git directory is the shared store — wuji-api contract::repo::git_dir_of_the_top_is_the_common_dir
+- A linked worktree answers its admin directory — src/store_git_dir_tests.rs::git_dir, wuji-api contract::folder::git_dir_of_a_linked_worktree_is_its_admin_dir
+- A subfolder answers with its nearest worktree's Git directory — src/store_git_dir_tests.rs::git_dir
+- Refuse a folder outside every worktree — src/store_git_dir_tests.rs::git_dir
 
 ## GitRepo::common_dir
 
@@ -458,3 +472,15 @@
 ## GitHistory::replay_available
 
 - Answer true where replay runs — wuji-api contract::history::replay_onto_a_new_base
+
+## GitObjects::disk_usage_only
+
+- Return zero for no refs — src/store_disk_usage_only_tests.rs::disk_usage_only
+- Sum the stored byte lengths of exclusive commits, trees and blobs once each — src/store_disk_usage_only_tests.rs::disk_usage_only
+- Exclude objects reachable from any unselected ref — src/store_disk_usage_only_tests.rs::disk_usage_only
+- Exclude objects reachable from the top folder's HEAD — src/store_disk_usage_only_tests.rs::disk_usage_only
+- Exclude ancestors of a linked folder's detached HEAD — src/store_disk_usage_only_tests.rs::disk_usage_only
+- Name a missing ref with exit code 128 — src/store_disk_usage_only_tests.rs::disk_usage_only
+- Refuse non-full names without an exit code — src/store_disk_usage_only_tests.rs::disk_usage_only
+- Refuse non-plain names without an exit code — src/store_disk_usage_only_tests.rs::disk_usage_only
+- Validate all names before looking up any ref — src/store_disk_usage_only_tests.rs::disk_usage_only

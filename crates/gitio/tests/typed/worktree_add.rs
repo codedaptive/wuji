@@ -1,8 +1,38 @@
 // codechi:test rit
-use crate::fixture::{commit, repo, tree};
-use gitio::{Git, Oid};
+use crate::fixture::{commit, repo, set_ref, tree};
+use crate::support::raw_opts;
+use gitio::{Git, Oid, StatusPaths};
 use std::{fs, path::PathBuf};
 use testkit::{raw_git, test_child, RawGitOpts};
+
+#[test]
+fn worktree_add_index_status_remove_and_fill() {
+    let r = repo();
+    let tree = tree(&r.git, &[("a", b"one\n"), ("sub/b", b"two\n")]);
+    let base = commit(&r.git, &tree, &[], "base\n");
+    set_ref(&r.git, "refs/heads/main", &base);
+    let linked = r.path.join("linked");
+    let removable = r.path.join("removable");
+    r.git.worktree_add(&linked, &base, Some("topic")).unwrap();
+    r.git.worktree_add(&removable, &base, Some("other-topic")).unwrap();
+    assert_eq!(r.git.head(&linked).unwrap(), (Some("refs/heads/topic".into()), Some(base)));
+    assert_eq!(r.git.index_tree(&linked).unwrap().as_str(), "4b825dc642cb6eb9a060e54bf8d69288fbee4904");
+    assert_eq!(raw_git(&linked, &["ls-files"], &raw_opts()).stdout, b"");
+    assert_eq!(r.git.status_paths(&linked).unwrap(), StatusPaths {
+        changed: vec!["a".into(), "sub/b".into()], untracked: vec![], conflicted: vec![],
+    });
+    let error = r.git.worktree_remove(&removable, false).unwrap_err();
+    assert_eq!(error.code, Some(128));
+    assert_eq!(error.stderr, format!(
+        "fatal: '{}' contains modified or untracked files, use --force to delete it", removable.display()
+    ));
+    r.git.worktree_fill(&linked).unwrap();
+    assert_eq!(tree.as_str(), "bdfee6885fd0dcf896a05999b15923f637af4cad");
+    assert_eq!(r.git.index_tree(&linked).unwrap(), tree);
+    assert_eq!(r.git.status_paths(&linked).unwrap(), StatusPaths::default());
+    r.git.worktree_remove(&linked, false).unwrap();
+    assert!(!linked.exists());
+}
 
 #[test]
 fn conversion_worktree_add() {

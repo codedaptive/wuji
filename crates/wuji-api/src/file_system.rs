@@ -1,6 +1,6 @@
 use std::ffi::OsString;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use wuji_types::{BuildDirClone, EntryFacts, TreeSize};
 
 pub trait FileSystem {
@@ -17,4 +17,5 @@ pub trait FileSystem {
     fn measure_tree(&self, path: &Path, skip: &[&str]) -> io::Result<TreeSize>;
     fn free_bytes(&self, path: &Path) -> io::Result<u64>;
     fn volume_of(&self, path: &Path) -> io::Result<u64>;
+    fn realpath_forgiving(&self, path: &Path) -> PathBuf;
 }

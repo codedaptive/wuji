@@ -17,7 +17,6 @@ mod git_commit_tree;
 mod git_commit_with_hooks;
 mod git_common_dir;
 mod git_config_setting;
-mod git_disk_usage_only;
 mod git_error_from_vcs_error;
 mod git_error_in_folder;
 mod git_fetch_ref;
@@ -106,7 +105,6 @@ mod path_kind_from_entry_kind;
 mod paths_from_changes;
 mod peeled_tree;
 mod push_outcome_from_vcs;
-mod realpath_forgiving;
 mod receipt_candidates;
 mod ref_list_from_values;
 mod ref_moves_from_updates;
@@ -131,7 +129,6 @@ mod worktrees_from_siblings;
 
 pub use git::Git;
 pub use merge_rules::MergeRules;
-pub use realpath_forgiving::realpath_forgiving;
 pub use wuji_types::{
     BaselineQuery, CommitInfo, ConfigScope, ConfigSetting, EntryKind, Exclude, FetchRefOutcome, FolderMoveOutcome, GitError,
     HookedCommitOutcome, HookedCommitRefusal, HooksPathSetting, IndexTreeError, MergeTreeOutcome, NestedPin,
@@ -155,11 +152,11 @@ mod fetch_ref_outcome_from_fetch_tests;
 #[cfg(test)]
 mod folder_move_outcome_from_vcs_tests;
 #[cfg(test)]
-mod git_disk_usage_only_tests;
-#[cfg(test)]
 mod git_error_from_vcs_error_tests;
 #[cfg(test)]
 mod git_error_in_folder_tests;
+#[cfg(test)]
+mod git_impl_git_objects_tests;
 #[cfg(test)]
 mod git_new_tests;
 #[cfg(test)]

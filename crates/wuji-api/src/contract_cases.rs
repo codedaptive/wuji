@@ -54,8 +54,12 @@ macro_rules! contract_cases {
             write_whole_then_read_gives_the_bytes_back, read_list_and_entry_of_nothing_answer_none,
             append_line_after_a_torn_tail_starts_its_own_line,
             remove_file_and_remove_tree_answer_true_then_false, rename_moves_a_file,
+            a_removed_or_overwritten_link_no_longer_shows, read_follows_a_link_to_a_file,
+            list_follows_a_link_to_a_folder, list_of_a_folder_after_its_last_file_goes_is_empty,
             list_is_sorted, entry_tells_a_file_a_folder_and_a_link_apart,
             clone_tree_target_holds_the_source_files, measure_tree_counts_what_was_written,
+            measure_tree_counts_a_link_as_its_target_text, measure_tree_newest_is_the_newest_entry,
+            realpath_forgiving_follows_a_link_and_keeps_a_missing_tail,
         );
     };
     (runner, $factory:ident) => {
@@ -99,6 +103,9 @@ macro_rules! contract_cases {
             tree_with_paths_answered_takes_paths_from_from,
             tree_with_paths_answered_refuses_overlapping_paths,
             trailers_round_trip_through_with_trailers,
+            disk_usage_only_no_refs_is_zero, disk_usage_only_refuses_a_short_name,
+            disk_usage_only_refuses_a_bad_character, disk_usage_only_unknown_ref_is_an_error,
+            disk_usage_only_lone_ref_is_more_than_zero,
         );
     };
     (history, $factory:ident) => {
@@ -121,20 +128,27 @@ macro_rules! contract_cases {
             push_labelled_atomic_one_refused_refuses_all,
         );
     };
-    (folder, $factory:ident) => {
+    (folder, $factory:ident, $gone:ident) => {
         $crate::contract_cases!(@tests folder, $factory,
             head_names_the_branch_and_commit,
             status_paths_names_changed_and_untracked,
             set_index_leaves_the_files,
             folder_move_moves_index_and_files,
             folder_move_refuses_over_a_local_edit,
+            folder_move_takes_receipts,
+            folder_move_takes_identical_untracked,
             write_blob_paths_writes_over_a_local_edit,
             write_blob_paths_no_paths_writes_nothing,
             snapshot_tree_excluding_leaves_out_an_excluded_folder,
             commit_with_hooks_with_no_hooks_commits,
             sparse_set_then_sparse_list, sparse_add_adds_a_path,
+            sparse_set_writes_the_covered_files,
             is_sparse_after_set_and_off, sparse_set_refuses_an_empty_path,
             nested_pins_none_is_empty, worktree_add_list_remove,
+            worktree_add_leaves_the_folder_empty,
+            worktree_fill_writes_the_whole_tree,
+            worktree_remove_of_a_gone_folder_drops_its_entry($gone),
+            git_dir_of_a_linked_worktree_is_its_admin_dir,
             maintenance_succeeds,
         );
     };

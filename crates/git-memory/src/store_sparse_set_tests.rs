@@ -1,7 +1,35 @@
 // codechi:test zut
 use std::path::PathBuf;
 use crate::test_files::TestFiles;
-use wuji_api::{GitFolder, GitRepo};
+use wuji_api::{FileSystem, GitFolder, GitRepo};
+use wuji_types::StatusPaths;
+
+#[test]
+fn sparse_set_files() {
+    for (case, b, changed) in [
+        ("empty", None, vec![]), ("clean", None, vec![]),
+        ("edited", Some("edited\n"), vec![PathBuf::from("src2/b")]),
+    ] {
+        let (git, files, dir, tree) = TestFiles::sparse_worktree();
+        if case != "empty" {
+            git.worktree_fill(&dir).unwrap();
+        }
+        if case == "edited" {
+            files.write_whole(&dir.join("src2/b"), b"edited\n").unwrap();
+        }
+        git.sparse_set(&dir, &["src".into()]).unwrap();
+        for (name, text) in [
+            ("top", Some("top\n")), ("src/a", Some("a\n")), ("src/deep/c", Some("c\n")),
+            ("src2/b", b), ("other/d", None),
+        ] {
+            assert_eq!(files.read(&dir.join(name)).unwrap().as_deref(), text.map(str::as_bytes), "{case}: {name}");
+        }
+        assert_eq!(files.list(&dir.join("other")).unwrap(), None, "{case}");
+        assert_eq!(git.index_tree(&dir).unwrap(), tree, "{case}");
+        assert_eq!(git.sparse_list(&dir).unwrap(), [PathBuf::from("src")], "{case}");
+        assert_eq!(git.status_paths(&dir).unwrap(), StatusPaths { changed, ..StatusPaths::default() }, "{case}");
+    }
+}
 
 #[test]
 fn sparse_set() {

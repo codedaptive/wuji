@@ -3,6 +3,7 @@ use wuji_types::Oid;
 
 #[derive(Clone, Debug)]
 pub(crate) struct FolderState {
+    pub admin: Option<String>,
     pub head: FolderHead,
     pub index: Option<Oid>,
     pub sparse: Option<Vec<String>>,

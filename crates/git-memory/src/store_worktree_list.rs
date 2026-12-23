@@ -14,7 +14,7 @@ impl Store {
                 branch,
                 bare: false,
                 prunable: false,
-                admin_dir: (path != top).then(|| top.join(".git/worktrees").join(path.file_name().unwrap_or_default())),
+                admin_dir: self.admin_dir(top, path),
             })
         }).collect()
     }

@@ -41,9 +41,9 @@
 - At the repository root the absolute Git directory is the shared store — wuji-api contract::repo::git_dir_of_the_top_is_the_common_dir
 - Return the same canonical shared store from main and linked worktrees — tests/typed/worktrees.rs::common_dir_from_a_linked_worktree_and_the_main_one_is_the_canonical_shared_store
 
-## Git::disk_usage_only
+## GitObjects::disk_usage_only
 
-- Return zero for no refs without running Git — src/git_disk_usage_only_tests.rs::empty_list_is_zero_without_running_git
+- Return zero for no refs without running Git — src/git_impl_git_objects_tests.rs::disk_usage_only_of_no_refs_is_zero_without_running_git
 - Count objects reachable only from one selected ref — tests/typed/disk_usage_only.rs::disk_usage_only
 - Exclude objects shared with another ref, and count them when both refs are selected — tests/typed/disk_usage_only.rs::disk_usage_only
 - Count zero for a checked-out ref — tests/typed/disk_usage_only.rs::disk_usage_only
@@ -66,14 +66,16 @@
 
 - Move the index and files without moving HEAD — wuji-api contract::folder::folder_move_moves_index_and_files
 - Refuse to overwrite a local edit and leave index and files unchanged — wuji-api contract::folder::folder_move_refuses_over_a_local_edit
-- Take in matching bytes and executable mode — tests/typed/folder_move_identical_untracked.rs::folder_move_identical_untracked
+- Take an identical untracked file — wuji-api contract::folder::folder_move_takes_identical_untracked
+- Take an identical untracked file in executable mode — tests/typed/folder_move_identical_untracked.rs::folder_move_identical_untracked
 - Refuse mismatched mode — tests/typed/folder_move_identical_untracked.rs::folder_move_identical_untracked
 - Roll back index changes beside a blocker — tests/typed/folder_move_identical_untracked.rs::folder_move_identical_untracked
 - Keep unrelated staged changes — tests/typed/folder_move_identical_untracked.rs::folder_move_identical_untracked
 - Exclude paths already staged as the target from refusals — tests/typed/folder_move_identical_untracked.rs::folder_move_identical_untracked
 - Resume after the index step — tests/typed/folder_move_identical_untracked.rs::folder_move_identical_untracked
+- Overwrite an ignored file in the way at a target path and keep other ignored files — tests/typed/folder_move_ignored.rs::folder_move_replaces_an_ignored_obstruction
 - Resolve candidates from a subfolder — tests/typed/folder_move_identical_untracked.rs::folder_move_identical_untracked
-- Overwrite matched receipts only — tests/typed/folder_move_receipts.rs::folder_move_receipts
+- Overwrite matched receipts only — wuji-api contract::folder::folder_move_takes_receipts
 - Keep unmatched blockers and restore the index on refusal — tests/typed/folder_move_receipts.rs::folder_move_receipts
 - Protect both files with an empty predicate — tests/typed/folder_move_receipts.rs::folder_move_receipts
 - Leave a deleted receipt outside the sparse selection absent — tests/typed/folder_move_receipts.rs::folder_move_receipts
@@ -84,6 +86,7 @@
 ## Git::git_dir
 
 - At the repository root the absolute Git directory is the shared store — wuji-api contract::repo::git_dir_of_the_top_is_the_common_dir
+- A linked worktree's absolute Git directory is its own admin dir under the shared store's worktrees, the same one worktree_list gives — wuji-api contract::folder::git_dir_of_a_linked_worktree_is_its_admin_dir
 
 ## Git::head
 
@@ -282,6 +285,8 @@
 - List the chosen sparse paths after setting them — wuji-api contract::folder::sparse_set_then_sparse_list
 - Report sparse mode after setting paths and whole mode after disabling it — wuji-api contract::folder::is_sparse_after_set_and_off
 - Refuse an empty sparse path before Git — wuji-api contract::folder::sparse_set_refuses_an_empty_path
+- With no paths keep the top-level files, list no paths and leave status clean — tests/typed/sparse_no_paths.rs::sparse_set_with_no_paths_keeps_the_top_level_files
+- Keep an untracked file under a path the new set drops — tests/typed/sparse_dropped_untracked.rs::sparse_set_keeps_an_untracked_file_under_a_dropped_path
 
 ## Git::status_paths
 
@@ -390,11 +395,15 @@
 - List the linked folder with its branch and HEAD after creation and only the original after removal — wuji-api contract::folder::worktree_add_list_remove
 - Identify missing roots and detached copies — tests/typed/worktrees.rs::worktree_list_reads_moved_away_folders_relative_gitdirs_and_admin_dirs
 - Resolve relative gitdirs and report admin directories — tests/typed/worktrees.rs::worktree_list_reads_moved_away_folders_relative_gitdirs_and_admin_dirs
+- Keep a locked entry whose folder was renamed, as prunable, after git worktree prune — tests/typed/worktree_prune_locked.rs::worktree_list_keeps_a_locked_entry_through_prune
 
 ## Git::worktree_remove
 
 - List the linked folder with its branch and HEAD after creation and only the original after removal — wuji-api contract::folder::worktree_add_list_remove
 - Resolve relative targets against the repository rather than the process directory — tests/typed/worktree_remove.rs::conversion_worktree_remove_relative
+- Remove with force a worktree whose admin HEAD is forty zeros — tests/typed/worktree_remove_zero_head.rs::worktree_remove_takes_a_worktree_with_a_zero_admin_head
+- Refuse removal without force of a worktree whose admin folder holds modules — tests/typed/worktree_remove_modules.rs::worktree_remove_refuses_a_worktree_with_a_modules_folder
+- Without force, drop the entry of a linked worktree whose folder is gone — wuji-api contract::folder::worktree_remove_of_a_gone_folder_drops_its_entry
 
 ## Git::write_blob
 
@@ -577,11 +586,6 @@
 - Identify non-fast-forward refusals — src/push_outcome_from_vcs_tests.rs::converts_push_outcomes
 - Identify hook refusals — src/push_outcome_from_vcs_tests.rs::converts_push_outcomes
 - Retain other refusal details — src/push_outcome_from_vcs_tests.rs::converts_push_outcomes
-
-## realpath_forgiving
-
-- Resolve the longest existing prefix and keep the missing suffix — tests/typed/realpath_forgiving.rs::realpath_forgiving_resolves_the_existing_prefix_and_keeps_the_rest
-- Follow symlinks in the existing prefix — tests/typed/realpath_forgiving.rs::realpath_forgiving_resolves_a_symlink_in_the_existing_prefix
 
 ## ref_list_from_values
 

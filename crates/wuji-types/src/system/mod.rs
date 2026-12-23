@@ -5,6 +5,7 @@ mod build_dir_outcome;
 mod child_exit;
 mod entry_facts;
 mod fs_entry_kind;
+mod measure_entry;
 mod tree_size;
 
 #[cfg(test)]
@@ -13,6 +14,8 @@ mod ancestor_link_why_tests;
 mod ancestor_refusal_tests;
 #[cfg(test)]
 mod build_dir_outcome_tests;
+#[cfg(test)]
+mod measure_entry_tests;
 
 pub use ancestor_link_why::ancestor_link_why;
 pub use ancestor_refusal::ancestor_refusal;
@@ -21,4 +24,5 @@ pub use build_dir_outcome::build_dir_outcome;
 pub use child_exit::ChildExit;
 pub use entry_facts::EntryFacts;
 pub use fs_entry_kind::FsEntryKind;
+pub use measure_entry::measure_entry;
 pub use tree_size::TreeSize;

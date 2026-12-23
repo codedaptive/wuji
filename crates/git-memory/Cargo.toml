@@ -10,4 +10,5 @@ wuji-types = { path = "../wuji-types" }
 wuji-api = { path = "../wuji-api" }
 
 [dev-dependencies]
+system-memory = { path = "../system-memory" }
 wuji-api = { path = "../wuji-api", features = ["contract"] }

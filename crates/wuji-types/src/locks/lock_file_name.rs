@@ -1,0 +1,15 @@
+use super::{folder_id_is_valid, zone_is_valid, LockName};
+use crate::LockError;
+
+pub fn lock_file_name(name: &LockName) -> Result<String, LockError> {
+    match name {
+        LockName::Land => Ok("land.lock".to_owned()),
+        LockName::Rename => Ok("rename.lock".to_owned()),
+        LockName::Folders => Ok("folders.lock".to_owned()),
+        LockName::Oplog => Ok("oplog.lock".to_owned()),
+        LockName::Join(zone) if zone_is_valid(zone) => Ok(format!("join-{zone}.lock")),
+        LockName::Join(zone) => Err(LockError::BadName(zone.clone())),
+        LockName::Folder(id) if folder_id_is_valid(id) => Ok(format!("folder-{id}.lock")),
+        LockName::Folder(id) => Err(LockError::BadName(id.clone())),
+    }
+}

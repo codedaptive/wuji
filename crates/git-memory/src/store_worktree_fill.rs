@@ -7,7 +7,7 @@ impl Store {
     pub(crate) fn worktree_fill(&mut self, files: &dyn FileSystem, folder: &Path) -> Result<(), GitError> {
         let Some(commit) = self.head(folder)?.1 else { return Ok(()) };
         let tree = self.commit_info(&commit)?.tree.clone();
-        write_tree(self, files, folder, &tree, self.folder(folder)?.sparse.as_deref())?;
+        write_tree(self, files, folder, &tree)?;
         self.folder_mut(folder)?.index = Some(tree);
         Ok(())
     }

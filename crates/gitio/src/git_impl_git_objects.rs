@@ -1,4 +1,6 @@
+use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::Git;
+use ccvcslib::{GitVcs, Vcs};
 use wuji_api::GitObjects;
 use std::path::{Path, PathBuf};
 use wuji_types::{CommitInfo, GitError, Oid, Person, TreeEntryError, TreeEntryKind, TreeWithPathsAnswerError};
@@ -58,5 +60,9 @@ impl GitObjects for Git {
         &self, tree: &Oid, parents: &[Oid], message: &str, author: Option<&Person>, committer: Option<&Person>,
     ) -> Result<Oid, GitError> {
         Git::commit_tree(self, tree, parents, message, author, committer)
+    }
+
+    fn disk_usage_only(&self, refs: &[String]) -> Result<u64, GitError> {
+        GitVcs::default().bytes_only_reached_by(&self.repo, refs).map_err(git_error_from_vcs_error)
     }
 }

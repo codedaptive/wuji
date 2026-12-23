@@ -7,29 +7,29 @@ use wuji_types::{RefUpdate, StatusPaths};
 fn status_paths() {
     let (git, files) = TestFiles::repo();
     let root = git.repo();
-    let tree = git.tree_of_files(&[("a".into(), git.write_blob(b"base").unwrap())]).unwrap();
+    let tree = git.tree_of_files(&[("src/a".into(), git.write_blob(b"base").unwrap())]).unwrap();
     let commit = git.commit_tree(&tree, &[], "base", None, None).unwrap();
     git.update_refs(&[RefUpdate { refname: "refs/heads/main".into(), old: None, new: commit }]).unwrap();
-    git.write_blob_paths(root, &tree, &["a".into()]).unwrap();
+    git.write_blob_paths(root, &tree, &["src/a".into()]).unwrap();
     let nested = git.lock().folder(root).unwrap().clone();
     git.lock().folders.insert(root.join("child"), nested);
     files.write_whole(&root.join("child/new"), b"nested").unwrap();
     assert_eq!(git.status_paths(root).unwrap(), StatusPaths::default());
     let empty = git.tree_of_files(&[]).unwrap();
-    let staged = git.tree_of_files(&[("a".into(), git.write_blob(b"edit").unwrap())]).unwrap();
+    let staged = git.tree_of_files(&[("src/a".into(), git.write_blob(b"edit").unwrap())]).unwrap();
     for (index, local, sparse, changed, untracked) in [
-        (&tree, vec![("a", "edit"), ("z", "extra"), ("b", "new")], false, vec!["a"], vec!["b", "z"]),
-        (&tree, vec![("a", "edit"), ("new", "new")], false, vec!["a"], vec!["new"]),
-        (&staged, vec![("a", "edit")], false, vec!["a"], vec![]),
-        (&tree, vec![], false, vec!["a"], vec![]),
-        (&empty, vec![("a", "base")], false, vec!["a"], vec!["a"]),
+        (&tree, vec![("src/a", "edit"), ("z", "extra"), ("b", "new")], false, vec!["src/a"], vec!["b", "z"]),
+        (&tree, vec![("src/a", "edit"), ("new", "new")], false, vec!["src/a"], vec!["new"]),
+        (&staged, vec![("src/a", "edit")], false, vec!["src/a"], vec![]),
+        (&tree, vec![], false, vec!["src/a"], vec![]),
+        (&empty, vec![("src/a", "base")], false, vec!["src/a"], vec!["src/a"]),
         (&tree, vec![], true, vec![], vec![]),
     ] {
         git.set_index(root, index).unwrap();
         if sparse {
             git.sparse_set(root, &["other".into()]).unwrap();
         }
-        files.remove_file(&root.join("a")).unwrap();
+        files.remove_file(&root.join("src/a")).unwrap();
         for (path, text) in &local {
             files.write_whole(&root.join(path), text.as_bytes()).unwrap();
         }

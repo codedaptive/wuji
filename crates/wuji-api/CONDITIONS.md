@@ -15,6 +15,7 @@
 ## GitRepo::git_dir
 
 - At the repository root the absolute Git directory is the shared store — wuji-api contract::repo::git_dir_of_the_top_is_the_common_dir
+- A linked worktree's absolute Git directory is its own admin dir under the shared store's worktrees, the same one worktree_list gives — wuji-api contract::folder::git_dir_of_a_linked_worktree_is_its_admin_dir
 
 ## GitRepo::common_dir
 
@@ -138,6 +139,14 @@
 
 - Recover added trailer keys and values from the resulting message — wuji-api contract::objects::trailers_round_trip_through_with_trailers
 
+## GitObjects::disk_usage_only
+
+- Return zero for no refs — wuji-api contract::objects::disk_usage_only_no_refs_is_zero
+- Refuse a short ref name without an exit code — wuji-api contract::objects::disk_usage_only_refuses_a_short_name
+- Refuse a ref containing `..` or whitespace without an exit code — wuji-api contract::objects::disk_usage_only_refuses_a_bad_character
+- Return an error for an unknown ref — wuji-api contract::objects::disk_usage_only_unknown_ref_is_an_error
+- Return a positive byte count for a lone ref pointing to a commit with a file — wuji-api contract::objects::disk_usage_only_lone_ref_is_more_than_zero
+
 ## GitHistory::is_ancestor
 
 - No case: the history suite has no is_ancestor case in wave 1; gitio — tests/typed/is_ancestor.rs::is_ancestor
@@ -233,6 +242,8 @@
 
 ## GitFolder::folder_move_with_receipts
 
+- Take a stale untracked receipt only when the predicate matches, keeping HEAD unchanged — wuji-api contract::folder::folder_move_takes_receipts
+- Take an identical untracked file but refuse a differing one without moving the index — wuji-api contract::folder::folder_move_takes_identical_untracked
 - Move the index and files without moving HEAD — wuji-api contract::folder::folder_move_moves_index_and_files
 - Refuse to overwrite a local edit and leave index and files unchanged — wuji-api contract::folder::folder_move_refuses_over_a_local_edit
 
@@ -251,6 +262,8 @@
 
 ## GitFolder::sparse_set
 
+- Populate a new linked worktree with the full index and a clean sparse checkout — wuji-api contract::folder::sparse_set_writes_the_covered_files
+- Keep the linked worktree selection active through a fill — wuji-api contract::folder::worktree_fill_writes_the_whole_tree
 - List the chosen sparse paths after setting them — wuji-api contract::folder::sparse_set_then_sparse_list
 - Report sparse mode after setting paths and whole mode after disabling it — wuji-api contract::folder::is_sparse_after_set_and_off
 - Refuse an empty sparse path before Git — wuji-api contract::folder::sparse_set_refuses_an_empty_path
@@ -262,6 +275,7 @@
 
 ## GitFolder::sparse_add
 
+- Leave the linked worktree clean after widening its selection — wuji-api contract::folder::sparse_set_writes_the_covered_files
 - List both the existing and newly added sparse paths — wuji-api contract::folder::sparse_add_adds_a_path
 
 ## GitFolder::is_sparse
@@ -278,6 +292,7 @@
 
 ## GitFolder::worktree_add
 
+- Register the branch and HEAD with an empty index and every HEAD path changed — wuji-api contract::folder::worktree_add_leaves_the_folder_empty
 - List the linked folder with its branch and HEAD after creation and only the original after removal — wuji-api contract::folder::worktree_add_list_remove
 
 ## GitFolder::worktree_list
@@ -286,11 +301,14 @@
 
 ## GitFolder::worktree_remove
 
+- Refuse removal without force with code 128 before filling a worktree with HEAD files — wuji-api contract::folder::worktree_add_leaves_the_folder_empty
+- Allow removal without force after filling and disabling sparse checkout — wuji-api contract::folder::worktree_fill_writes_the_whole_tree
 - List the linked folder with its branch and HEAD after creation and only the original after removal — wuji-api contract::folder::worktree_add_list_remove
+- Without force, drop the entry of a linked worktree whose folder is gone — wuji-api contract::folder::worktree_remove_of_a_gone_folder_drops_its_entry
 
 ## GitFolder::worktree_fill
 
-- No case: the folder suite has no worktree_fill case in wave 1; gitio — tests/typed/worktrees.rs::common_dir_from_a_linked_worktree_and_the_main_one_is_the_canonical_shared_store
+- Write all of HEAD and set the full index while keeping the sparse list — wuji-api contract::folder::worktree_fill_writes_the_whole_tree
 
 ## GitFolder::maintenance
 
@@ -458,14 +476,17 @@
 ## FileSystemOwner::make_link
 
 - Make a link to the given target — wuji-api contract::file_system::entry_tells_a_file_a_folder_and_a_link_apart
+- Make a link to a folder that path resolution follows — wuji-api contract::file_system::realpath_forgiving_follows_a_link_and_keeps_a_missing_tail
 
 ## FileSystem::read
 
+- Follow a link to a file and read its bytes — wuji-api contract::file_system::read_follows_a_link_to_a_file
 - Read the whole file's bytes — wuji-api contract::file_system::write_whole_then_read_gives_the_bytes_back
 - Answer None for a missing file — wuji-api contract::file_system::read_list_and_entry_of_nothing_answer_none
 
 ## FileSystem::write_whole
 
+- Replace a link with a file without changing the target — wuji-api contract::file_system::a_removed_or_overwritten_link_no_longer_shows
 - Make missing parents and replace the whole file on a second write — wuji-api contract::file_system::write_whole_then_read_gives_the_bytes_back
 
 ## FileSystem::append_line
@@ -474,10 +495,12 @@
 
 ## FileSystem::remove_file
 
+- Remove the link and leave its target intact — wuji-api contract::file_system::a_removed_or_overwritten_link_no_longer_shows
 - Answer true for a file there, then false — wuji-api contract::file_system::remove_file_and_remove_tree_answer_true_then_false
 
 ## FileSystem::rename
 
+- Move the link itself without changing its target — wuji-api contract::file_system::a_removed_or_overwritten_link_no_longer_shows
 - Move the file and its bytes to the new path — wuji-api contract::file_system::rename_moves_a_file
 
 ## FileSystem::create_dir_all
@@ -486,6 +509,8 @@
 
 ## FileSystem::list
 
+- Follow a link to a folder and list its sorted names — wuji-api contract::file_system::list_follows_a_link_to_a_folder
+- List an empty folder after its last file goes — wuji-api contract::file_system::list_of_a_folder_after_its_last_file_goes_is_empty
 - List the folder's names in sorted order — wuji-api contract::file_system::list_is_sorted
 - Answer None for a missing folder — wuji-api contract::file_system::read_list_and_entry_of_nothing_answer_none
 
@@ -496,17 +521,22 @@
 
 ## FileSystem::remove_tree
 
+- Remove only the link when the path is a link — wuji-api contract::file_system::a_removed_or_overwritten_link_no_longer_shows
 - Remove the folder and its contents, answering true then false — wuji-api contract::file_system::remove_file_and_remove_tree_answer_true_then_false
 
 ## FileSystem::clone_tree
 
-- Answer Shared or Copied naming the build dir and preserve the bytes of its direct and nested files — wuji-api contract::file_system::clone_tree_target_holds_the_source_files
-- Answer Kept naming the build dir on a second clone into the same folder — wuji-api contract::file_system::clone_tree_target_holds_the_source_files
+- Answer Shared or Copied naming the build dir and preserve the bytes of its direct and nested files, or answer Refused naming the build dir and leave none of those files in the target — wuji-api contract::file_system::clone_tree_target_holds_the_source_files
+- After a successful clone, answer Kept naming the build dir on a second clone into the same folder — wuji-api contract::file_system::clone_tree_target_holds_the_source_files
 - Answer Absent naming a build dir missing from the parent — wuji-api contract::file_system::clone_tree_target_holds_the_source_files
 
 ## FileSystem::measure_tree
 
 - Count the bytes written outside skipped folders — wuji-api contract::file_system::measure_tree_counts_what_was_written
+- Count a link's target text without following it, alone or in a folder — wuji-api contract::file_system::measure_tree_counts_a_link_as_its_target_text
+- An absent path has zero bytes and no newest time — wuji-api contract::file_system::measure_tree_newest_is_the_newest_entry
+- An empty folder has no newest time — wuji-api contract::file_system::measure_tree_newest_is_the_newest_entry
+- A folder of files reports the latest of their modification times — wuji-api contract::file_system::measure_tree_newest_is_the_newest_entry
 
 ## FileSystem::free_bytes
 
@@ -515,6 +545,12 @@
 ## FileSystem::volume_of
 
 - No case: comparing two volumes is real-only (SPEC-api)
+
+## FileSystem::realpath_forgiving
+
+- Follow a link in the existing prefix — wuji-api contract::file_system::realpath_forgiving_follows_a_link_and_keeps_a_missing_tail
+- Keep a missing tail — wuji-api contract::file_system::realpath_forgiving_follows_a_link_and_keeps_a_missing_tail
+- Resolve `..` in the existing prefix through the file system — wuji-api contract::file_system::realpath_forgiving_follows_a_link_and_keeps_a_missing_tail
 
 ## RunnerOwner::runner
 

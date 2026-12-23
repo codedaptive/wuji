@@ -17,9 +17,8 @@ impl GitRepo for GitMemory {
         Ok(self.top.join(".git"))
     }
 
-    fn git_dir(&self, _: &Path) -> Result<PathBuf, GitError> {
-        drop(self.begin("git_dir")?);
-        Ok(self.top.join(".git"))
+    fn git_dir(&self, folder: &Path) -> Result<PathBuf, GitError> {
+        self.begin("git_dir")?.git_dir(&self.top, &self.folder.join(folder))
     }
 
     fn toplevel(&self) -> Result<PathBuf, GitError> {

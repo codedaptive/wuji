@@ -1,4 +1,4 @@
-use crate::{covered::covered, object::Object, store::Store, walk_folder::walk_folder};
+use crate::{in_cone::in_cone, object::Object, store::Store, walk_folder::walk_folder};
 use std::path::Path;
 use wuji_api::FileSystem;
 use wuji_types::{GitError, StatusPaths};
@@ -15,7 +15,7 @@ impl Store {
         for (path, id) in index {
             let local = work.remove(&path);
             if head.remove(&path).as_ref() != Some(&id)
-                || covered(state.sparse.as_deref(), &path)
+                || (local.is_some() || state.sparse.as_deref().is_none_or(|paths| in_cone(paths, &path)))
                     && !matches!(self.object(&id)?, Object::Blob(bytes) if local.as_ref() == Some(bytes))
             {
                 changed.push(path);

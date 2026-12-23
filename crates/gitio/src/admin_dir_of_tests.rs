@@ -7,7 +7,6 @@ fn names_the_admin_folder_whose_gitdir_is_the_root() {
     let dirs = |entries: &[(&str, &str)]| -> Vec<(PathBuf, String)> {
         entries.iter().map(|(dir, gitdir)| (PathBuf::from(dir), gitdir.to_string())).collect()
     };
-    // Stands in for realpath_forgiving: the one relative gitdir the rows use resolves through a symlinked /r.
     let resolve = |path: &Path| match path.to_str() {
         Some("/r/.git/worktrees/rel/../../../rel/.git") => PathBuf::from("/private/r/rel/.git"),
         _ => PathBuf::from("/unresolved"),

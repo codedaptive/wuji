@@ -1,5 +1,6 @@
 // codechi:test zut
 use crate::test_files::TestFiles;
+use std::path::PathBuf;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRepo};
 use wuji_types::{RefUpdate, StatusPaths};
 
@@ -20,7 +21,9 @@ fn worktree_fill() {
         }
         git.worktree_fill(root).unwrap();
         assert_eq!(files.read(&root.join("src/a")).unwrap(), Some(b"base".to_vec()));
-        assert_eq!(files.read(&root.join("src2/b")).unwrap(), None);
+        assert_eq!(files.read(&root.join("src2/b")).unwrap(), Some(b"base".to_vec()));
+        assert!(git.is_sparse(root).unwrap());
+        assert_eq!(git.sparse_list(root).unwrap(), [PathBuf::from("src")]);
         assert_eq!(git.index_tree(root).unwrap(), tree);
         assert_eq!(git.status_paths(root).unwrap(), StatusPaths::default());
     }

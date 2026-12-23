@@ -19,4 +19,5 @@ pub trait GitObjects {
     fn commit_tree(
         &self, tree: &Oid, parents: &[Oid], message: &str, author: Option<&Person>, committer: Option<&Person>,
     ) -> Result<Oid, GitError>;
+    fn disk_usage_only(&self, refs: &[String]) -> Result<u64, GitError>;
 }

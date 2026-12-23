@@ -11,6 +11,7 @@ impl GitMemory {
             objects: Default::default(),
             refs: Default::default(),
             folders: [(top.clone(), FolderState {
+                admin: None,
                 head: FolderHead::Branch("refs/heads/main".into()),
                 index: None,
                 sparse: None,

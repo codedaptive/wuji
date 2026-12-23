@@ -1,5 +1,5 @@
 use crate::{folder_head::FolderHead, folder_state::FolderState, impl_git_refs::full_ref,
-    io_refusal::io_refusal, store::Store, write_tree::write_tree};
+    io_refusal::io_refusal, store::Store};
 use std::path::Path;
 use wuji_api::FileSystem;
 use wuji_types::{FsEntryKind, GitError, Oid};
@@ -12,7 +12,7 @@ impl Store {
             return Err(GitError::refusal(vec![], format!("already a worktree: {}", path.display())));
         }
         check_destination(files, path)?;
-        let tree = self.commit_info(commit)?.tree.clone();
+        self.commit_info(commit)?;
         let head = match branch {
             Some(name) => {
                 if name.starts_with('-') {
@@ -27,12 +27,25 @@ impl Store {
             }
             None => FolderHead::Detached(commit.clone()),
         };
-        write_tree(self, files, path, &tree, None)?;
+        files.create_dir_all(path).map_err(io_refusal(path))?;
         if let FolderHead::Branch(reference) = &head {
             self.refs.insert(reference.clone(), commit.clone());
         }
-        self.folders.insert(path.to_owned(), FolderState { head, index: Some(tree), sparse: None });
+        self.folders.insert(path.to_owned(), FolderState {
+            admin: Some(self.admin_name(path)), head, index: None, sparse: None,
+        });
         Ok(())
+    }
+
+    fn admin_name(&self, path: &Path) -> String {
+        let base = path.file_name().unwrap_or_default().to_string_lossy();
+        let mut name = base.to_string();
+        let mut suffix = 1usize;
+        while self.folders.values().any(|state| state.admin.as_ref() == Some(&name)) {
+            name = format!("{base}{suffix}");
+            suffix += 1;
+        }
+        name
     }
 }
 
