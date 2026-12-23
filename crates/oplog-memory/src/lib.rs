@@ -43,6 +43,16 @@ mod log_memory_set_unix_now_tests;
 #[cfg(test)]
 mod recover_tests;
 #[cfg(test)]
+mod intent_tests;
+#[cfg(test)]
+mod live_pids_tests;
+#[cfg(test)]
+mod log_memory_check_failure_tests;
+#[cfg(test)]
+mod log_memory_close_tests;
+#[cfg(test)]
+mod log_memory_lock_tests;
+#[cfg(test)]
 mod test_git;
 #[cfg(test)]
 mod test_op;

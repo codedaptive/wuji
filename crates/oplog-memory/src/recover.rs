@@ -2,8 +2,7 @@ use crate::LogMemory;
 use std::{collections::HashSet, time::Duration};
 use wuji_api::{GitHistory, GitRefs, LogOps};
 use wuji_types::{
-    decide_recovery, HeldLockError, LockName, OpPhase, OpRecord, OpResult, OplogError,
-    RecoveryDecision, ValuedRecord,
+    decide_recovery, HeldLockError, LockName, OpPhase, OpRecord, OplogError, ValuedRecord,
 };
 
 pub(crate) fn recover<G: ?Sized + GitRefs + GitHistory>(
@@ -33,13 +32,8 @@ fn settle<G: ?Sized + GitRefs + GitHistory>(
     for m in &entry.record.moves {
         refs.push((m.clone(), log.git.read_ref(&m.refname).map_err(OplogError::Git)?));
     }
-    match decide_recovery(&refs) {
-        RecoveryDecision::Done => Ok(log.close(entry, OpResult::Moved)),
-        RecoveryDecision::Failed(refs) => Ok(log.close(entry, OpResult::NotMoved {
-            refs: refs.into_iter().map(|(m, actual)| (m.refname, actual)).collect(),
-        })),
-        RecoveryDecision::Mixed(refs) => Err(OplogError::Mixed {
-            op_id: entry.record.op_id, key: entry.record.key, refs,
-        }),
-    }
+    let (_, result) = wuji_types::recovery_outcome(
+        decide_recovery(&refs), &entry.record.op_id, &entry.record.key,
+    )?;
+    Ok(log.close(entry, result))
 }

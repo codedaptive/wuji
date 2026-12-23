@@ -38,15 +38,6 @@
 - A missing lock answers NotOurs with no holder — tests/oplog/locks.rs::acquire_fresh_directory_refuses_live_holder_then_release_removes_file[LockName::Land]
 - A previous owner cannot release the replacement — tests/oplog/locks.rs::staleness["NODE.local."]
 
-## lock_name_is_queued
-
-- Join queues — src/locks/lock_name_is_queued_tests.rs::is_queued_for_each_name[LockName::Join("z".into())]
-- Folder queues — src/locks/lock_name_is_queued_tests.rs::is_queued_for_each_name[LockName::Folder("f".into())]
-- Folders queues — src/locks/lock_name_is_queued_tests.rs::is_queued_for_each_name[LockName::Folders]
-- Land does not queue — src/locks/lock_name_is_queued_tests.rs::is_queued_for_each_name[LockName::Land]
-- Rename does not queue — src/locks/lock_name_is_queued_tests.rs::is_queued_for_each_name[LockName::Rename]
-- Oplog does not queue — src/locks/lock_name_is_queued_tests.rs::is_queued_for_each_name[LockName::Oplog]
-
 ## lock_path_in
 
 - Resolve all six names under the store's wuji/locks, including 100-byte names — tests/oplog/locks.rs::lock_paths[LockName::Join(max.clone())]
