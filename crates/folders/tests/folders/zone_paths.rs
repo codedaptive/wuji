@@ -5,8 +5,9 @@ use folders::make::read_folder_record;
 use folders::record::record_path;
 use folders::{make_request_folder_waiting, make_zone_folder_waiting, need_waiting, read_zone_merge, set_zone_merge, set_zone_paths_waiting, FolderError, FolderKind, FolderRecord, RecordedBase, RequestPartner};
 use std::path::{Path, PathBuf};
-use wuji_api::{FileSystem, GitFolder, GitObjects, GitRepo};
-use wuji_types::FolderMoveOutcome;
+use std::time::Duration;
+use wuji_api::{FileSystem, GitFolder, GitObjects, GitRepo, LogOps};
+use wuji_types::{FolderMoveOutcome, IndexTreeError, LockName};
 
 fn paths(given: &[&str]) -> Vec<String> { given.iter().map(|path| (*path).into()).collect() }
 
@@ -171,4 +172,27 @@ fn a_plain_worktree_with_no_record_is_refused_as_not_a_folder_without_a_record_w
     assert!(matches!(result, Err(FolderError::NotAFolder { .. })), "{result:?}");
     assert!(f.files.entry(&record_path(&f.git.git_dir(&plain).unwrap())).unwrap().is_none());
     assert!(f.files.entry(&plain.join("kit/zone/file")).unwrap().is_none());
+}
+
+#[test]
+fn a_zone_folder_with_unmerged_entries_is_refused_as_not_saved_with_record_cone_and_files_unchanged() {
+    let (f, path) = zone_folder(&["kit/zone"]);
+    write(&f, &path, "kit/zone/conflict", b"zone side\n");
+    f.git.mark_unmerged(&path, &["kit/zone/conflict"]).unwrap();
+    let git_dir = f.git.git_dir(&path).unwrap();
+    let unmerged = Err(IndexTreeError::Unmerged { paths: vec!["kit/zone/conflict".into()] });
+    assert_eq!(f.git.index_tree(&path), unmerged);
+    let record = f.files.read(&record_path(&git_dir)).unwrap();
+    let conflict = f.files.read(&path.join("kit/zone/conflict")).unwrap();
+    assert_eq!(conflict.as_deref(), Some(&b"zone side\n"[..]));
+    match set_zone_paths_waiting(f.git, folder_log!(f), &*f.files, &path, &paths(&["kit/dependency", "kit/zone"]), FOLDERS_WAIT) {
+        Err(FolderError::NotSaved { path: actual }) => assert_eq!(actual, path),
+        other => panic!("expected NotSaved: {other:?}"),
+    }
+    assert_eq!(f.files.read(&record_path(&git_dir)).unwrap(), record);
+    assert_eq!(f.git.index_tree(&path), unmerged);
+    assert_eq!(f.files.read(&path.join("kit/zone/conflict")).unwrap(), conflict);
+    assert_eq!(cone(&f, &path), ["kit/zone"]);
+    assert!(f.files.entry(&path.join("kit/dependency/file")).unwrap().is_none());
+    f.log.with_lock_waiting(&LockName::Folders, "check-release", Duration::ZERO, || Ok::<_, ()>(())).unwrap();
 }

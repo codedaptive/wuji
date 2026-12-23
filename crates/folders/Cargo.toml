@@ -10,10 +10,6 @@ wuji-api = { path = "../wuji-api" }
 wuji-types = { path = "../wuji-types" }
 
 [dev-dependencies]
-gitio = { path = "../gitio" }
-oplog = { path = "../oplog" }
 git-memory = { path = "../git-memory" }
 oplog-memory = { path = "../oplog-memory" }
-testkit = { path = "../testkit" }
 system-memory = { path = "../system-memory" }
-wuji-system = { path = "../wuji-system" }

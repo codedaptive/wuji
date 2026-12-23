@@ -98,6 +98,30 @@ fn local_obstructions_refuse_with_a_failed_step_op_and_leave_folder_and_branch_u
 }
 
 #[test]
+fn ignored_obstruction_is_replaced_by_the_target_blob_while_unrelated_ignored_work_survives() {
+    let m = MoveFixture::new();
+    m.f.git.mark_ignored(&m.folder, "kit/zone/new").unwrap();
+    m.f.git.mark_ignored(&m.folder, "local-ignored").unwrap();
+    write(&m.f, &m.folder, "kit/zone/new", b"ignored bytes may be replaced\n");
+    write(&m.f, &m.folder, "local-ignored", b"unrelated ignored bytes stay\n");
+    let status = m.local.status_paths(&m.folder).unwrap();
+    assert!(status.changed.is_empty(), "{:?}", status.changed);
+    assert!(status.untracked.is_empty(), "{:?}", status.untracked);
+    let start = m.log().len();
+    m.move_saved(true).unwrap();
+    m.assert_moved();
+    let status = m.local.status_paths(&m.folder).unwrap();
+    assert!(status.changed.is_empty(), "{:?}", status.changed);
+    assert!(status.untracked.is_empty(), "{:?}", status.untracked);
+    assert_eq!(m.f.files.read(&m.folder.join("kit/zone/new")).unwrap().unwrap(), b"new path bytes\n");
+    assert_eq!(m.f.files.read(&m.folder.join("local-ignored")).unwrap().unwrap(), b"unrelated ignored bytes stay\n");
+    assert_move_op(&m.log()[start..], &m.f.head, &m.new);
+    let after = m.observe();
+    m.move_saved(true).unwrap();
+    assert_eq!(m.observe(), after);
+}
+
+#[test]
 fn killed_inside_folder_move_step_recovers_open_intent_and_repeats_to_new() {
     let m = MoveFixture::new();
     let start = m.log().len();

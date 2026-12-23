@@ -137,6 +137,7 @@ fn assert_not_sparse_orphan_fails_as_git_with_nothing_changed(given: &[&str]) {
     a.trysnap(1, false);
     a.orphan(1);
     a.f.git.sparse_off(&a.folder(1)).unwrap();
+    assert_eq!(a.f.files.read(&a.folder(1).join("kit/dependency/file")).unwrap().unwrap(), b"dependency\n");
     let before = a.state();
     let index = a.f.git.index_tree(&a.folder(1)).unwrap();
     match a.remake() {

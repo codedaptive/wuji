@@ -5,8 +5,10 @@ use crate::FOLDERS_WAIT;
 use folders::make::read_folder_record;
 use folders::record::record_path;
 use folders::{make_request_folder_waiting, make_zone_folder_waiting, FolderError};
-use wuji_api::{FileSystem, GitFolder, GitRefs, GitRepo};
-use wuji_types::GitError;
+use std::path::PathBuf;
+use std::time::Duration;
+use wuji_api::{FileSystem, GitFolder, GitRefs, GitRepo, LogOps};
+use wuji_types::{GitError, IndexTreeError, LockName};
 
 #[test]
 fn repeats_finish_real_interrupted_zone_and_request_fill_without_new_branch_ops() {
@@ -74,4 +76,31 @@ fn different_record_refuses_naming_existing_folder_without_replacing_record_or_w
         assert_eq!(f.git.read_ref("refs/heads/req/red/two").unwrap(), None);
         assert_eq!(f.git.worktree_list().unwrap().len(), 2);
     }
+}
+
+#[test]
+fn same_record_repeat_during_conflicted_rebase_preserves_unmerged_index_and_work() {
+    let f = Fixture::new();
+    set_ref(f.git, "refs/heads/zone/red", None, &f.head);
+    let path = f.top.join("folder");
+    let s = setup(&f, &path);
+    let record = make_request_folder_waiting(&s, folder_log!(f), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
+    write(&f, &path, "kit/zone/conflict", b"request side\n");
+    f.git.mark_unmerged(&path, &["kit/zone/conflict"]).unwrap();
+    let git_dir = f.git.git_dir(&path).unwrap();
+    let unmerged = Err(IndexTreeError::Unmerged { paths: vec!["kit/zone/conflict".into()] });
+    let status = f.git.status_paths(&path).unwrap();
+    assert_eq!(status.conflicted, [PathBuf::from("kit/zone/conflict")]);
+    assert_eq!(f.git.index_tree(&path), unmerged);
+    let conflict_before = f.files.read(&path.join("kit/zone/conflict")).unwrap().unwrap();
+    assert_eq!(conflict_before, b"request side\n");
+    let log_before = records(&f);
+    let result = make_request_folder_waiting(&s, folder_log!(f), "red", "one", &["kit/zone".into()], FOLDERS_WAIT);
+    assert_eq!(f.git.status_paths(&path).unwrap(), status);
+    assert_eq!(f.git.index_tree(&path), unmerged);
+    assert_eq!(f.files.read(&path.join("kit/zone/conflict")).unwrap().unwrap(), conflict_before);
+    assert_eq!(read_folder_record(&*f.files, &git_dir).unwrap(), Some(record.clone()));
+    assert_eq!(records(&f), log_before);
+    f.log.with_lock_waiting(&LockName::Folders, "check-release", Duration::ZERO, || Ok::<_, ()>(())).unwrap();
+    assert_eq!(result.unwrap(), record, "same record is returned without refusal");
 }

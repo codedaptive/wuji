@@ -66,8 +66,29 @@ pub(crate) fn volume_available_capacity(path: &Path) -> Result<u64, String> {
     if url.0.is_null() {
         return Err("the system made no URL of the path".to_string());
     }
-    let mut value: *const c_void = ptr::null();
-    let mut error: *const c_void = ptr::null();
+    capacity_result(capacity_reply(&url))
+}
+
+enum CapacityReply {
+    Failed(String),
+    Missing,
+    NotNumber,
+    OutOfRange,
+    Figure(i64),
+}
+
+fn capacity_result(reply: CapacityReply) -> Result<u64, String> {
+    match reply {
+        CapacityReply::Failed(text) => Err(text),
+        CapacityReply::Missing => Err("the system gave no figure".to_string()),
+        CapacityReply::NotNumber => Err("the system's figure is not a number".to_string()),
+        CapacityReply::OutOfRange => Err("the system's figure does not fit a 64-bit integer".to_string()),
+        CapacityReply::Figure(n) => u64::try_from(n).map_err(|_| format!("the system's figure is negative ({n})")),
+    }
+}
+
+fn capacity_reply(url: &Owned) -> CapacityReply {
+    let (mut value, mut error) = (ptr::null(), ptr::null());
     // SAFETY: `url` is a live CFURL; the key is CoreFoundation's own constant; `value` and `error` are valid
     // out-pointers, each written with an object this file then owns or left null.
     let ok = unsafe {
@@ -80,24 +101,23 @@ pub(crate) fn volume_available_capacity(path: &Path) -> Result<u64, String> {
     };
     let (value, error) = (Owned(value), Owned(error));
     if ok == 0 {
-        return Err(description(&error));
+        return CapacityReply::Failed(description(&error));
     }
     if value.0.is_null() {
-        return Err("the system gave no figure".to_string());
+        return CapacityReply::Missing;
     }
     // SAFETY: `value` is a live CoreFoundation object; asking its type ID and CFNumber's only reads.
     if unsafe { sys::CFGetTypeID(value.0) != sys::CFNumberGetTypeID() } {
-        return Err("the system's figure is not a number".to_string());
+        return CapacityReply::NotNumber;
     }
     let mut figure: i64 = 0;
     // SAFETY: `value` is a live CFNumber; `figure` is a valid i64 for the SInt64 type asked.
-    let exact = unsafe {
+    match unsafe {
         sys::CFNumberGetValue(value.0, sys::K_CF_NUMBER_SINT64_TYPE, ptr::addr_of_mut!(figure).cast::<c_void>())
-    };
-    if exact == 0 {
-        return Err("the system's figure does not fit a 64-bit integer".to_string());
+    } {
+        0 => CapacityReply::OutOfRange,
+        _ => CapacityReply::Figure(figure),
     }
-    u64::try_from(figure).map_err(|_| format!("the system's figure is negative ({figure})"))
 }
 
 fn description(error: &Owned) -> String {

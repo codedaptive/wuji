@@ -70,6 +70,7 @@ fn repeat_finishes_interrupted_whole_zone_and_request_fill() {
         f.git.fail_once("sparse_off", GitError::refusal(vec![], "interrupted refill"));
         assert!(matches!(make(), Err(FolderError::Git(_))));
         assert_eq!(make().unwrap(), before_record);
+        assert_eq!(f.files.read(&path.join("sub/file")).unwrap().unwrap(), b"sub\n");
         assert_eq!(f.files.read(&record_path(&git_dir)).unwrap().unwrap(), record_bytes);
         assert_eq!(records(&f), before_log);
         assert_eq!(f.git.worktree_list().unwrap().len(), 2);
