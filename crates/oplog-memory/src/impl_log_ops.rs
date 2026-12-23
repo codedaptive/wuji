@@ -69,8 +69,15 @@ impl<G: ?Sized + GitRefs + GitHistory> LogOps for LogMemory<'_, G> {
         state.locks.push((name.clone(), holder));
         drop(state);
         let result = work().map_err(HeldLockError::Work);
-        self.lock().locks.retain(|(held, _)| held != name);
-        result
+        let mut state = self.lock();
+        let fault = state.release_fault.take();
+        if matches!(fault, None | Some(LockError::NotOurs { holder: None, .. })) {
+            state.locks.retain(|(held, _)| held != name);
+        }
+        drop(state);
+        let released = fault.map_or(Ok(()), |error| Err(HeldLockError::Lock(error)));
+        let value = result?;
+        released.map(|()| value)
     }
 
     fn open_intent(&self, op_id: &str) -> Result<Option<Vec<RefMove>>, OplogError> {

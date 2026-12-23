@@ -1,6 +1,6 @@
 # oplog-memory conditions
 
-Setter and reader names: set_log_bytes, set_lock_text, set_pid_state, set_pid, set_host_name, set_clock_times, set_entropy, fail_once, log_bytes, lock_files, hold_lock, set_open_intent, set_unix_now.
+Setter and reader names: set_log_bytes, set_lock_text, set_pid_state, set_pid, set_host_name, set_clock_times, set_entropy, fail_once, fail_release_once, log_bytes, lock_files, hold_lock, set_open_intent, set_unix_now.
 
 ## LogMemory::new
 
@@ -21,6 +21,10 @@ Setter and reader names: set_log_bytes, set_lock_text, set_pid_state, set_pid, s
 ## LogMemory::fail_once
 
 - Fail only the next call of the named method returning OplogError — src/log_memory_fail_once_tests.rs::fail_once
+
+## LogMemory::fail_release_once
+
+- Fail only the next lock release with the set LockError, keeping the lock held unless the error is NotOurs with no holder — src/log_memory_fail_release_once_tests.rs::fail_release_once
 
 ## intent
 
@@ -97,6 +101,10 @@ Setter and reader names: set_log_bytes, set_lock_text, set_pid_state, set_pid, s
 - Notify folder-<id> asked with a positive wait, naming folder-f.lock — src/impl_log_ops_tests.rs::folder_positive_wait_notifies
 - Do not notify Land, and name its file land.lock — src/impl_log_ops_tests.rs::land_does_not_notify_and_names_its_file
 - Answer Lock(BadName) for a bad folder id without running the work — src/impl_log_ops_tests.rs::bad_folder_id_is_bad_name
+- Run the work, then answer Lock(<the set error>) when a release fault is set and the work succeeded — src/log_memory_fail_release_once_tests.rs::fail_release_once[work_ok]
+- Answer the work's error over a set release fault, and use the fault up — src/log_memory_fail_release_once_tests.rs::fail_release_once[work_err]
+- Keep the lock held after a failed release whose lock file is still there, so the next taker is answered Held — src/log_memory_fail_release_once_tests.rs::fail_release_once[work_ok]
+- Free the lock after a failed release answering NotOurs with no holder (the lock file was already gone) — src/log_memory_fail_release_once_tests.rs::fail_release_once[file_gone]
 
 ## LogOps::open_intent (LogMemory)
 
