@@ -53,11 +53,12 @@ fn publishes_into_guarded_origin() {
 #[test]
 fn held_origin_land_lock_leaves_nothing_open() {
     use crate::hold_origin_land::hold_origin_land;
-    use oplog::{read_op_log, release_lock, LockError, OplogError};
+    use oplog::{open_intents, read_op_log, release_lock, LockError, OplogError};
 
     let (fx, _) = Fixture::landed();
     let (_origin_repo, origin) = non_bare_origin(&fx.git, &fx.base, r#"{"evidence":{"land":[],"publish":[]}}"#);
     let (lock, holder) = hold_origin_land(&origin);
+    let clone_before = snapshot(&fx.git);
     let origin_before = snapshot(&origin);
     let answer = publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE));
     release_lock(&lock).unwrap();
@@ -66,9 +67,36 @@ fn held_origin_land_lock_leaves_nothing_open() {
     ))) if found == &holder), "{answer:?}");
     let records = read_op_log(&fx.git.common_dir().unwrap()).unwrap().records;
     assert!(records.iter().all(|record| record.kind != "publish-push"), "{records:?}");
+    assert!(open_intents(&records).is_empty(), "{records:?}");
     assert!(origin.list_refs("refs/wuji/incoming/").unwrap().is_empty());
+    assert_eq!(snapshot(&fx.git), clone_before);
     assert_eq!(snapshot(&origin), origin_before);
     assert_eq!(origin.read_ref("refs/heads/main").unwrap(), Some(fx.base.clone()));
+}
+
+#[cfg(unix)]
+#[test]
+fn held_origin_land_lock_on_a_repeat_leaves_the_intent_open() {
+    use crate::fixture::OPEN_PUSH_OP_ID;
+    use crate::hold_origin_land::hold_origin_land;
+    use oplog::{open_intents, read_op_log, release_lock, LockError, OplogError};
+
+    let (fx, squash) = Fixture::landed();
+    let (_origin_repo, origin) = non_bare_origin(&fx.git, &fx.base, r#"{"evidence":{"land":[],"publish":[]}}"#);
+    fx.open_push_intent(&squash.commit);
+    let (lock, holder) = hold_origin_land(&origin);
+    let clone_before = snapshot(&fx.git);
+    let origin_before = snapshot(&origin);
+    let answer = publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE));
+    release_lock(&lock).unwrap();
+    assert!(matches!(answer, Err(PublishRecordedError::Publish(PublishError::Oplog(
+        OplogError::Lock(LockError::Held { holder: ref found, .. })
+    ))) if found == &holder), "{answer:?}");
+    let records = read_op_log(&fx.git.common_dir().unwrap()).unwrap().records;
+    let open = open_intents(&records);
+    assert!(open.iter().any(|record| record.op_id == OPEN_PUSH_OP_ID), "{open:?}");
+    assert_eq!(snapshot(&fx.git), clone_before);
+    assert_eq!(snapshot(&origin), origin_before);
 }
 
 fn refused_by_origin_rule(config: &str, expected: &str) {

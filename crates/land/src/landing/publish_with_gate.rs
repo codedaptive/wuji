@@ -20,14 +20,6 @@ use std::path::Path;
 /// origin_at_start and new = its newest member's integration (the state comes resolved from
 /// read_resolved_landing_state), the local origin tip decides (decide_publish).
 ///
-/// Push on: the remote is read only when the local origin is at expected (read_judged_remote, which first closes a
-/// push intent to new left open by an earlier run, and counts a remote at or past new as at new). Cleanup and BackOut
-/// read no remote. Then: push new leased at expected with the batch's evidence refs (push_landing), move the local
-/// origin to new, delete each member's squash ref in landing order (finish_publish) and remove the state: Published
-/// { origin: new }. One push and one origin move serve the whole batch. A remote already at or past new skips the
-/// push; a local origin already at new does only the clean-up. A local origin at neither expected nor new finishes the
-/// back-out onto it.
-///
 /// A remote elsewhere (seen before the push, or after it was refused) is judged against expected (judge_remote). One
 /// that contains expected is fetched with its evidence refs, the local origin fast-forwarded to it and the landing
 /// backed out onto it: OriginMoved { found }. One behind or diverged (absent included) asks the gate Stood; Continue

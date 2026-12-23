@@ -1,4 +1,4 @@
-use crate::after_publish::{find_zone_squash, held_squash, read_held, AfterPublishError};
+use crate::after_publish::{find_zone_squash, read_held, AfterPublishError, SquashOfRead};
 use crate::squash::{read_tip, LandRefs};
 use gitio::{Git, Oid};
 
@@ -12,7 +12,7 @@ pub fn published_zone_squash(git: &Git, refs: &LandRefs, zone: &str) -> Result<O
     }
     let commits = git.first_parent_list(&tip, &origin).map_err(AfterPublishError::Git)?;
     let found = find_zone_squash(git, commits.iter(), zone, |_, source| {
-        Ok(held_squash(source, &read_held(git, zone, source, &tip)?).is_some())
+        Ok(matches!(read_held(git, zone, source, &tip)?, SquashOfRead::Found { held: Some(_), .. }))
     })?;
     Ok(found.map(|(squash, _)| squash))
 }

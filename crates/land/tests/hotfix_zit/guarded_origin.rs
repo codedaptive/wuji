@@ -51,6 +51,7 @@ fn held_origin_land_lock_leaves_nothing_open() {
     let h = fx.hotfix();
     record(&fx.git, "hotfix-proof", &h);
     let (lock, holder) = hold_origin_land(&origin);
+    let clone_before = snapshot(&fx.git);
     let origin_before = snapshot(&origin);
     let answer = publish_hotfix_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE), Some(&hotfix_rule()), &h);
     release_lock(&lock).unwrap();
@@ -59,9 +60,47 @@ fn held_origin_land_lock_leaves_nothing_open() {
     ))) if found == &holder), "{answer:?}");
     let records = read_op_log(&fx.common).unwrap().records;
     assert!(records.iter().all(|record| record.kind != "publish-push"), "{records:?}");
+    assert!(open_intents(&records).is_empty(), "{records:?}");
     assert!(origin.list_refs("refs/wuji/incoming/").unwrap().is_empty());
+    assert_eq!(snapshot(&fx.git), clone_before);
     assert_eq!(snapshot(&origin), origin_before);
     assert_eq!(origin.read_ref("refs/heads/main").unwrap(), Some(fx.base.clone()));
+}
+
+#[cfg(unix)]
+#[test]
+fn held_origin_land_lock_on_a_repeat_leaves_the_intent_open() {
+    use crate::hold_origin_land::hold_origin_land;
+    use land::{PublishError, PublishRecordedError};
+    use oplog::{open_remote_intent, release_lock, LockError, Op, OplogError, RemoteIntentOutcome};
+
+    let fx = Fixture::new();
+    let (_origin_repo, origin) = non_bare_origin(&fx.git, &fx.base, GUARDED_RULE);
+    let h = fx.hotfix();
+    record(&fx.git, "hotfix-proof", &h);
+    let op = Op {
+        op_id: "opened-hotfix-intent".into(),
+        key: format!("publish-push:origin:refs/heads/main:{}:{h}", fx.base),
+        kind: "publish-push".into(),
+        actor: ACTOR.into(),
+        reason: "interrupted hotfix push".into(),
+        at: 1,
+        moves: vec![RefMove { refname: "refs/heads/main".into(), old: Some(fx.base.clone()), new: h.clone() }],
+    };
+    assert!(matches!(open_remote_intent(&fx.git, &fx.common, &op, "origin").unwrap(), RemoteIntentOutcome::Opened(_)));
+    let (lock, holder) = hold_origin_land(&origin);
+    let clone_before = snapshot(&fx.git);
+    let origin_before = snapshot(&origin);
+    let answer = publish_hotfix_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE), Some(&hotfix_rule()), &h);
+    release_lock(&lock).unwrap();
+    assert!(matches!(answer, Err(PublishRecordedError::Publish(PublishError::Oplog(
+        OplogError::Lock(LockError::Held { holder: ref found, .. })
+    ))) if found == &holder), "{answer:?}");
+    let records = read_op_log(&fx.common).unwrap().records;
+    let open = open_intents(&records);
+    assert!(open.iter().any(|record| record.op_id == op.op_id), "{open:?}");
+    assert_eq!(snapshot(&fx.git), clone_before);
+    assert_eq!(snapshot(&origin), origin_before);
 }
 
 fn refused_by_origin_rule(config: &str, expected: &str) {

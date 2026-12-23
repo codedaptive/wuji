@@ -1,10 +1,7 @@
 use crate::evidence::EvidenceRule;
 use crate::hotfix::{catch_up_origin, decide_hotfix_remote, judge_push_answer, HotfixJudged, HotfixRemote, HotfixRun};
-use crate::landing::{
-    evidence_pushes, judge_remote, push_landed, remote_origin, settle_push_intent, PublishError, PushResult,
-    PushStepError, RemoteStand,
-};
-use crate::origin::{push_origin, IncomingLayout, OriginPush};
+use crate::landing::{evidence_pushes, PublishError, PushResult, PushStepError, RemoteStand};
+use crate::origin::{push_origin, read_origin_judged, IncomingLayout, OriginPush};
 use gitio::Oid;
 
 fn push(run: &HotfixRun<'_>, lease: Option<&Oid>) -> Result<PushResult, PushStepError> {
@@ -29,13 +26,8 @@ pub(crate) fn judged_remote_step(
     hotfix_names: &[String],
     catch_up: bool,
 ) -> Result<Option<HotfixJudged>, PushStepError> {
-    let remote = remote_origin(run.git, run.refs)?;
-    let landed = push_landed(run.git, run.refs, remote.as_ref(), run.origin, run.hotfix)?;
-    settle_push_intent(run.common, run.refs, run.hotfix, remote.as_ref(), landed)?;
-    let stand = match !landed && remote.as_ref() != Some(run.origin) {
-        true => judge_remote(run.git, run.refs, run.origin)?,
-        false => None,
-    };
+    let (remote, landed, stand) =
+        read_origin_judged(run.git, run.common, run.refs, run.origin, run.hotfix, "publish-hotfix")?;
     let result = match decide_hotfix_remote(landed, remote.as_ref(), run.origin, stand.as_ref(), catch_up) {
         HotfixRemote::Landed => PushResult::Pushed,
         HotfixRemote::Push { lease } => match judge_push_answer(push(run, lease.as_ref()))? {

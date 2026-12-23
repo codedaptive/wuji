@@ -16,7 +16,6 @@ mod decode_zone_replay_state;
 mod encode_zone_replay_pause;
 mod encode_zone_replay_state;
 mod find_zone_squash;
-mod held_squash;
 mod move_resolved_zone;
 mod move_zone;
 mod pause_file;
@@ -77,8 +76,6 @@ mod encode_zone_replay_pause_tests;
 #[cfg(test)]
 mod encode_zone_replay_state_tests;
 #[cfg(test)]
-mod held_squash_tests;
-#[cfg(test)]
 mod paused_replay_tests;
 #[cfg(test)]
 mod published_records_tests;
@@ -127,10 +124,10 @@ pub(crate) use choose_held::choose_held;
 pub(crate) use conflicted_pause::conflicted_pause;
 pub(crate) use continue_zone_replay::continue_zone_replay;
 pub(crate) use current_zone_records::current_zone_records;
-pub(crate) use {decide_zone_case::decide_zone_case, decide_zone_resolve::decide_zone_resolve};
+pub(crate) use decide_zone_case::decide_zone_case;
+pub(crate) use decide_zone_resolve::decide_zone_resolve;
 pub(crate) use {encode_zone_replay_pause::encode_zone_replay_pause, encode_zone_replay_state::encode_zone_replay_state};
 pub(crate) use find_zone_squash::find_zone_squash;
-pub(crate) use held_squash::held_squash;
 pub(crate) use {move_resolved_zone::move_resolved_zone, move_zone::move_zone};
 pub(crate) use {pause_file::PAUSE_FILE, paused_replay::paused_replay};
 pub(crate) use published_records::published_records;
@@ -144,6 +141,7 @@ pub(crate) use requests_to_rebase::requests_to_rebase;
 pub(crate) use source_behind::source_behind;
 pub(crate) use split_pauses::split_pauses;
 pub(crate) use {squash_of_in::squash_of_in, squash_of_read::SquashOfRead};
-pub(crate) use {zone_case::ZoneCase, zone_move_op::zone_move_op};
+pub(crate) use zone_case::ZoneCase;
+pub(crate) use zone_move_op::zone_move_op;
 pub(crate) use write_zone_replay_state::write_zone_replay_state;
 pub(crate) use {zone_record::ZoneRecord, zone_resolve_step::ZoneResolveStep};
