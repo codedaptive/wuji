@@ -4,6 +4,19 @@ What each version of Code Chi Wuji does, for the people and agents who use it. V
 
 Versions up to 0.3.0 shipped before the project took the Code Chi Wuji name, with the program under an earlier name. The entries below are written with today's command, `ccwuji`; the verbs, flags, output and exit codes are as each version had them.
 
+## 1.3.1
+
+**Fix: `ccwuji folder refresh` no longer fails on a nested file that is new since the base.**
+
+### Folders
+
+- **A zone path that names a file inside a folder new since the base no longer stops refresh.** Refresh failed with git exit 128 ("is not a directory") because the file was handed to git's sparse cone as a folder. The folder's index and its HEAD tree now decide which paths are files, and a file goes into the cone as its parent folder.
+
+### Known faults in 1.3.1
+
+- Publishing into a guarded origin on this machine can fail with "git failed while reading or pushing to the remote" after the origin's working tree and index were already updated, leaving it dirty. Clean the origin by hand before the next publish. 1.3.1 does not fix this.
+- `ccwuji folder remove` can wait over 100 seconds on a busy machine and print nothing while it waits. Killing it then can leave a dead lock record, which the next run takes over.
+
 ## 1.3.0
 
 **Locks that recover from dead holders and queue fairly, protected branches, `folder restart` and `folder remove --force`, and a land that follows an origin moved outside Wuji.**
