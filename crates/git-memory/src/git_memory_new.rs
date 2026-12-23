@@ -8,6 +8,7 @@ impl GitMemory {
         let top = top.into();
         let store = Store {
             version: Version::FLOOR,
+            keep_emptied: false,
             objects: Default::default(),
             refs: Default::default(),
             folders: [(top.clone(), FolderState {

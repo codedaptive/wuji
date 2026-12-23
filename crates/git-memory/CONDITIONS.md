@@ -18,6 +18,10 @@
 
 - Make version answer the set version from every folder handle — git_memory_set_version_tests.rs::set_version
 
+## GitMemory::keep_emptied
+
+- Make replay keep the commits it empties — src/git_memory_keep_emptied_tests.rs::keep_emptied
+
 ## GitMemory::labels
 
 - Return successful labelled writes in order, excluding stale and unlabelled writes — git_memory_labels_tests.rs::labels
@@ -468,6 +472,7 @@
 
 - Return the proposed move onto the new base without moving the ref — wuji-api contract::history::replay_onto_a_new_base
 - Report a conflict without moving the ref — wuji-api contract::history::replay_conflicting_is_conflicted
+- Drop a single-parent commit the replay empties, keep one empty at its source, and answer onto when every commit is dropped — src/impl_git_history_replay_tests.rs::replay
 
 ## GitHistory::replay_available
 

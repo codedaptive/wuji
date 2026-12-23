@@ -82,6 +82,12 @@ impl GitHistory for GitMemory {
             let MergeTreeOutcome::Clean(tree) = merged else {
                 return Ok(ReplayOutcome::Conflicted);
             };
+            if matches!(info.parents.as_slice(), [parent] if !store.keep_emptied
+                && store.commit_info(&current)?.tree == tree
+                && store.commit_info(parent)?.tree != info.tree)
+            {
+                continue;
+            }
             current = store.commit_tree(&tree, &[current], &info.message, Some(&info.author), Some(&committer))?;
         }
         Ok(ReplayOutcome::Replayed(vec![RefUpdate {
