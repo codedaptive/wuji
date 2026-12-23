@@ -20,5 +20,5 @@ fn free_disk_at_probes_the_nearest_existing_entry() {
     let error = free_disk_at(&fs, Path::new("repo/work/new/deep")).unwrap_err();
     let FolderError::DiskProbe { path, reason } = error else { panic!("{error:?}") };
     assert_eq!(path, Path::new("repo/work"));
-    assert_eq!(reason, format!("statvfs on repo/work: {}", io::Error::from_raw_os_error(13)));
+    assert_eq!(reason, io::Error::from_raw_os_error(13).to_string());
 }

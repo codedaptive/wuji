@@ -1,4 +1,4 @@
-use crate::{build_output::is_link, optional::optional};
+use crate::{link_len::link_len, optional::optional};
 use std::fs;
 use std::io;
 use std::path::Path;
@@ -9,10 +9,11 @@ pub(crate) fn entry(path: &Path) -> io::Result<Option<EntryFacts>> {
         return Ok(None);
     };
     let (kind, target) = match meta.file_type() {
-        _ if is_link(&meta) => (FsEntryKind::Link, Some(fs::read_link(path)?)),
+        ty if ty.is_symlink() => (FsEntryKind::Link, Some(fs::read_link(path)?)),
         ty if ty.is_dir() => (FsEntryKind::Folder, None),
         ty if ty.is_file() => (FsEntryKind::File, None),
         _ => (FsEntryKind::Other, None),
     };
-    Ok(Some(EntryFacts { kind, len: meta.len(), target }))
+    let len = target.as_deref().map_or(meta.len(), link_len);
+    Ok(Some(EntryFacts { kind, len, target }))
 }

@@ -2,7 +2,7 @@
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::time::{Duration, UNIX_EPOCH};
 use wuji_api::contract::{FileSystemOwner, RunnerOwner};
 use wuji_system::System;
 
@@ -40,7 +40,24 @@ impl FileSystemOwner for Owner {
         #[cfg(unix)]
         std::os::unix::fs::symlink(target, link).unwrap();
         #[cfg(windows)]
-        std::os::windows::fs::symlink_file(target, link).unwrap();
+        if link.parent().unwrap().join(target).is_dir() {
+            std::os::windows::fs::symlink_dir(target, link).unwrap();
+        } else {
+            std::os::windows::fs::symlink_file(target, link).unwrap();
+        }
+    }
+
+    fn clones(&self) -> bool {
+        cfg!(any(target_os = "macos", windows))
+    }
+
+    fn set_mtime(&self, path: &Path, secs: u64) {
+        fs::File::options()
+            .write(true)
+            .open(path)
+            .unwrap()
+            .set_modified(UNIX_EPOCH + Duration::from_secs(secs))
+            .unwrap();
     }
 }
 

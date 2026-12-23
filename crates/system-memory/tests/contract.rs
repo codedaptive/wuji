@@ -31,6 +31,14 @@ impl FileSystemOwner for Owner {
     fn make_link(&self, target: &Path, link: &Path) {
         self.memory.make_link(target, link);
     }
+
+    fn clones(&self) -> bool {
+        true
+    }
+
+    fn set_mtime(&self, path: &Path, secs: u64) {
+        self.memory.set_mtime(path, secs);
+    }
 }
 
 impl RunnerOwner for Owner {

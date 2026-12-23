@@ -4,7 +4,7 @@ use wuji_api::{FileSystem, GitFolder, GitHistory, GitObjects, GitRefs, GitRepo, 
 use wuji_types::ApplyOutcome;
 
 use super::{force_kept, force_op};
-use crate::drop_request::{apply_drop, gone_snapshot_differs, locate_folder, tear_down_dropped, DropRefs, Dropped};
+use crate::drop_request::{apply_drop, locate_folder, tear_down_dropped, DropRefs, Dropped};
 use crate::make::{not_a_folder, read_folder_record, FolderError, LockWait};
 use crate::plan::{attempt_branch, request_branch, snap_ref, zone_branch, PlanError, TRYSNAP_REF_PREFIX};
 use crate::record::{FolderKind, FolderRecord};
@@ -17,7 +17,7 @@ pub fn force_remove_set_aside<G: GitRepo + GitRefs + GitHistory + GitFolder + Gi
     log: &L,
     fs: &dyn FileSystem,
     folder: &Path,
-    saved: bool,
+    _saved: bool,
     actor: &str,
     wait: LockWait<'_>,
 ) -> Result<(Dropped, Vec<SetAside>), FolderError> {
@@ -33,15 +33,9 @@ pub fn force_remove_set_aside<G: GitRepo + GitRefs + GitHistory + GitFolder + Gi
         Some(name) => git.read_ref(name).map_err(FolderError::Git)?,
         None => None,
     };
-    let differs = match &tip {
-        Some(oid) => gone_snapshot_differs(git, gone.is_some(), snapshot.as_ref(), oid)?,
-        None => false,
-    };
     let op_id = log.new_op_id();
-    let kept = force_kept(
-        &record.zone, record.request.as_deref(), &op_id, gone.is_none(), saved, differs,
-        (tip.as_ref(), snapshot.as_ref()),
-    ).map_err(FolderError::Plan)?;
+    let kept = force_kept(&record.zone, record.request.as_deref(), &op_id, (tip.as_ref(), snapshot.as_ref()))
+        .map_err(FolderError::Plan)?;
     let folders = name_set_aside(log, vec![Teardown { path: worktree.path, admin_dir, gone, set_aside: None }]);
     let snap = snap_name.as_deref().zip(snapshot.as_ref());
     let aside = if let Some(oid) = &tip {

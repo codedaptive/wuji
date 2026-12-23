@@ -13,10 +13,11 @@ fn measure_tree_top_level_only() {
     m.create_dir_all(Path::new("/empty")).unwrap();
     for (path, secs) in [
         ("/dir", 90), ("/dir/skip", 80), ("/dir/skip/b", 70), ("/dir/sub", 60),
-        ("/dir/link", 50), ("/dir/sub/skip/a", 40), ("/dir/sub/skip", 30), ("/empty", 20),
+        ("/dir/sub/skip/a", 40), ("/dir/sub/skip", 30), ("/empty", 20),
     ] {
         m.set_mtime(Path::new(path), secs);
     }
+    m.set_link_mtime(Path::new("/dir/link"), 50);
     for (label, path, bytes, newest) in [
         ("nested skip counts, top skip and root excluded", "/dir", 6, Some(60)),
         ("link itself", "/dir/link", 3, Some(50)),

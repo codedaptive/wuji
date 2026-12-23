@@ -96,6 +96,61 @@ fn remove_with_modules_runs_gits_remove_in_place_which_refuses() {
     assert!(set_aside_files(&m.f).is_empty());
 }
 
+fn remove_with_module_links(hops: usize, target_exists: bool, set_aside: bool) {
+    let m = Removal::new();
+    for index in 0..hops {
+        let link = if index == 0 { "modules".to_string() } else { format!("m{index}") };
+        let target = format!("m{}", index + 1);
+        m.f.files.make_link(Path::new(&target), &m.git_dir.join(link));
+    }
+    if target_exists { m.f.files.create_dir_all(&m.git_dir.join(format!("m{hops}"))).unwrap(); }
+    let (_, aside) = remove_set_aside(&m).unwrap();
+    assert_eq!(aside.len(), usize::from(set_aside));
+    if set_aside {
+        assert_eq!(siblings(&m.f, &m.folder), vec![aside[0].path.clone()]);
+        assert!(is_folder(&m.f, &aside[0].path));
+    } else {
+        assert!(siblings(&m.f, &m.folder).is_empty());
+    }
+    assert!(folders::finish_set_aside(&*m.f.files, &aside).is_empty());
+}
+
+macro_rules! module_rows {
+    ($($name:ident: $hops:expr, $exists:expr, $aside:expr;)*) => {$ (
+        #[test]
+        fn $name() { remove_with_module_links($hops, $exists, $aside); }
+    )*};
+}
+module_rows! {
+    ff_fs_modules_link_to_folder: 1, true, false;
+    ff_fs_modules_dangling: 1, false, true;
+    ff_fs_modules_40_hops: 40, true, false;
+    ff_fs_modules_41_hops: 41, true, true;
+}
+
+fn sweep_unreadable_record(vanish: bool, why: &str) {
+    let m = Removal::new();
+    let file = m.f.common.join("wuji/set-aside/unreadable");
+    m.f.files.write_whole(&file, &[0xff]).unwrap();
+    if vanish { m.f.files.vanish_before_read(&file, 1); }
+    let swept = folders::sweep_set_aside(m.f.git, folder_log!(m.f), &*m.f.files).unwrap();
+    assert!(swept.deleted.is_empty());
+    assert_eq!(swept.left.len(), 1);
+    assert_eq!(swept.left[0].path, file);
+    assert_eq!(swept.left[0].why, why);
+}
+
+macro_rules! unreadable_rows {
+    ($($name:ident: $vanish:expr, $why:expr;)*) => {$ (
+        #[test]
+        fn $name() { sweep_unreadable_record($vanish, $why); }
+    )*};
+}
+unreadable_rows! {
+    ff_fs_sweep_invalid_utf8: false, "stream did not contain valid UTF-8";
+    ff_fs_sweep_vanished_record: true, "entity not found";
+}
+
 #[test]
 fn sweep_finishes_an_interrupted_deletion() {
     let m = Removal::new();

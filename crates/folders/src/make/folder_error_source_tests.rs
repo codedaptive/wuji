@@ -116,7 +116,7 @@ fn variants_wrapping_nothing_have_no_source() {
     let none = [
         FolderError::DiskProbe {
             path: PathBuf::from("/wt"),
-            reason: "volume available capacity for /wt: the system gave no figure".to_string(),
+            reason: "the system gave no figure".to_string(),
         },
         FolderError::DifferentFolder {
             path: PathBuf::from("/wt/a"),

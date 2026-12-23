@@ -14,6 +14,7 @@ mod node;
 mod run_call;
 mod set_answer;
 mod set_free_bytes;
+mod set_link_mtime;
 mod set_mtime;
 mod set_volume;
 mod state;
@@ -53,6 +54,8 @@ mod new_tests;
 mod set_answer_tests;
 #[cfg(test)]
 mod set_free_bytes_tests;
+#[cfg(test)]
+mod set_link_mtime_tests;
 #[cfg(test)]
 mod set_mtime_tests;
 #[cfg(test)]

@@ -1,4 +1,4 @@
-use crate::optional::optional;
+use crate::{link_len::link_len, optional::optional};
 use std::fs::{self, Metadata};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -54,7 +54,7 @@ fn count(size: TreeSize, path: &Path, meta: &Metadata) -> io::Result<TreeSize> {
     let len = match kind {
         FsEntryKind::Folder => 0,
         FsEntryKind::Link => match optional(fs::read_link(path))? {
-            Some(target) => u64::try_from(target.as_os_str().len()).unwrap_or(u64::MAX),
+            Some(target) => link_len(&target),
             None => return Ok(size),
         },
         FsEntryKind::File | FsEntryKind::Other => meta.len(),
