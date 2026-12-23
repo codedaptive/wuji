@@ -1,6 +1,6 @@
 // codechi:test rit
 use crate::CommitPathsError;
-use gitio::{GitError, IndexTreeError, Oid, TreeWithPathsRefusal};
+use wuji_types::{GitError, IndexTreeError, Oid, TreeWithPathsRefusal};
 use std::io::{Error, ErrorKind};
 use std::path::PathBuf;
 

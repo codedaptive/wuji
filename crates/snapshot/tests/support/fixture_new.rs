@@ -1,29 +1,25 @@
-use super::{fixture_target, run, write, Fixture};
-use gitio::{Git, Oid};
-use oplog::{acquire_lock, host_name, recover, KillPidProbe, LockName, LockRecord};
-use testkit::TestRepo;
+use super::{fixture_target, set_ref, Fixture};
+use git_memory::GitMemory;
+use oplog_memory::LogMemory;
+use std::{path::PathBuf, sync::Arc};
+use system_memory::Memory;
+use wuji_api::{FileSystem, GitFolder, GitObjects};
 
 impl Fixture {
-    pub fn new(files: &[(&str, &[u8])]) -> Self {
-        let repo = TestRepo::new().unwrap();
-        let git = Git::new(&repo.path);
-        // TestRepo writes the identity "Wuji Test <test@example.invalid>"; this repo config replaces it and turns
-        // signing off, so the commits gitio makes in the fixture use this identity and are never signed.
-        for (key, value) in [("user.name", "Fixture Author"), ("user.email", "author@example.invalid"), ("commit.gpgsign", "false")] {
-            run(&git, &["config", key, value]);
+    pub fn new(extra: &[(&str, &[u8])]) -> Self {
+        let top = PathBuf::from("/wuji-fixture/snapshot-folder");
+        let files = Arc::new(Memory::new());
+        let git: &'static GitMemory = Box::leak(Box::new(GitMemory::new(&top).with_files(files.clone())));
+        let mut blobs = Vec::new();
+        for (path, bytes) in std::iter::once(("root.txt", b"base\n".as_slice())).chain(extra.iter().copied()) {
+            files.write_whole(&top.join(path), bytes).unwrap();
+            blobs.push((path.to_owned(), git.write_blob(bytes).unwrap()));
         }
-        write(&repo.path, "root.txt", b"base\n");
-        for (path, bytes) in files { write(&repo.path, path, bytes); }
-        run(&git, &["add", "-A"]);
-        run(&git, &["commit", "-m", "fixture"]);
-        let head = Oid::parse(std::str::from_utf8(&run(&git, &["rev-parse", "HEAD"])).unwrap().trim()).unwrap();
-        let common = git.common_dir().unwrap();
-        let target = fixture_target();
-        let refname = "refs/wuji/snap/snapshot-zone/request-17".into();
-        let holder = LockRecord { start: None, pid: std::process::id(), host: host_name().unwrap(), key: "snapshot-integration".into(), since: 100 };
-        let lock = acquire_lock(&common, &LockName::Join(target.zone.clone()), &holder, &KillPidProbe).unwrap();
-        assert!(recover(&git, &common).unwrap().is_empty());
-        Self { repo, git, head, common, target, refname, lock }
+        let tree = git.tree_of_files(&blobs).unwrap();
+        let head = git.commit_tree(&tree, &[], "fixture", None, None).unwrap();
+        set_ref(git, "refs/heads/main", None, &head);
+        git.worktree_fill(&top).unwrap();
+        let log = LogMemory::new(git);
+        Self { top, files, git, log, head, target: fixture_target(), refname: "refs/wuji/snap/snapshot-zone/request-17".into() }
     }
 }
-

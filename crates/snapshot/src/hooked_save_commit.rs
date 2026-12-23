@@ -1,28 +1,18 @@
-//! hooked_save_commit: save_snapshot_onto's commit step, for save and save_from_snapshot: commit the tree through
-//! Git::commit_with_hooks, and commit it again with the Wuji trailers when commit-msg dropped or changed them.
-//! No unit test: it runs git and the hooks; keeps_save_trailers is its decision and has its tests. The integration
-//! cases are listed in save.rs (tests/snapshot/forms_save.rs).
-
+use wuji_api::{GitFolder, GitObjects};
 use crate::keeps_save_trailers::keeps_save_trailers;
 use crate::{SaveError, SnapshotError};
-use gitio::{Git, HookedCommitOutcome, Oid};
+use wuji_types::{HookedCommitOutcome, Oid};
 
-/// Writes the commit of `tree` with the one parent `parent` once the pre-commit and commit-msg hooks pass on it
-/// (Git::commit_with_hooks, with `message`), and answers it. A refusing hook is HookRefused, with no commit written;
-/// a failing git run is Snapshot(Git).
-///
-/// A commit-msg hook may drop or change the Wuji trailers `pairs`. When the hooked commit's message no longer
-/// carries exactly them (keeps_save_trailers), the tree is committed again on `parent` with the message as the hook
-/// left it and the trailers added with Git::with_trailers, and that commit is answered; the hooked one is left
-/// unreachable. They are not added unconditionally because git's default trailer rule compares a new trailer only
-/// with the last one, so a message that still carries them would get all three again.
-pub(crate) fn hooked_save_commit(
-    git: &Git,
+pub(crate) fn hooked_save_commit<G>(
+    git: &G,
     tree: &Oid,
     parent: &Oid,
     message: String,
     pairs: &[(String, String)],
-) -> Result<Oid, SaveError> {
+) -> Result<Oid, SaveError>
+where
+    G: GitFolder + GitObjects + ?Sized,
+{
     let parents = std::slice::from_ref(parent);
     let (commit, text) = match git.commit_with_hooks(tree, parents, &message, None, None).map_err(SnapshotError::Git)? {
         HookedCommitOutcome::Committed { commit, message } => (commit, message),

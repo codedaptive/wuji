@@ -16,7 +16,8 @@ fn rule(allowed: &[&str], named: &[&str], refuse: &[&str]) -> SaveRule {
 #[test]
 fn refused_paths_gives_each_failing_path_with_its_why() {
     let env = ["**/.env", "**/.env.*", "!**/.env.example", "!**/.env.sample"];
-    let rows: [(SaveRule, &str, SavedChange, Option<&str>); 21] = [
+    let rows: [(SaveRule, &str, SavedChange, Option<&str>); 22] = [
+        (rule(&[], &["./src/k.pem"], &["**/*.pem"]), "src/k.pem", SavedChange::Added, None),
         (rule(&["src"], &[], &[]), "src/a", SavedChange::Added, None),
         (rule(&["src"], &[], &[]), "root-new", SavedChange::Added, Some(OUTSIDE)),
         (rule(&["src"], &[], &[]), "srcx/f", SavedChange::Modified, Some(OUTSIDE)),
@@ -45,6 +46,11 @@ fn refused_paths_gives_each_failing_path_with_its_why() {
             why.map(|why| RefusedPath { path: PathBuf::from(path), why: why.to_string() }).into_iter().collect();
         assert_eq!(refused_paths(&rule, &saved), expected, "rule {rule:?}, path {path:?}, change {change:?}");
     }
+}
+
+#[test]
+fn refused_paths_gives_nothing_for_no_changes() {
+    assert_eq!(refused_paths(&rule(&["src"], &["src"], &["**/.env"]), &[]), vec![]);
 }
 
 #[test]

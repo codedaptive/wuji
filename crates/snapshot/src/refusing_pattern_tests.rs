@@ -7,7 +7,8 @@ const DEFAULT_HEAD: [&str; 5] = ["**/.env", "**/.env.*", "!**/.env.example", "!*
 
 #[test]
 fn refusing_pattern_gives_the_last_matching_pattern_unless_it_is_negated() {
-    let rows: [(&[&str], &str, Option<&str>); 10] = [
+    let rows: [(&[&str], &str, Option<&str>); 11] = [
+        (&[], "a/.env", None),
         (&DEFAULT_HEAD, ".env", Some("**/.env")),
         (&DEFAULT_HEAD, "src/.env.local", Some("**/.env.*")),
         (&DEFAULT_HEAD, "src/.env.example", None),

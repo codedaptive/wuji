@@ -1,8 +1,8 @@
 // codechi:test rit
 use crate::saved_with_snapshot_from::saved_with_snapshot_from;
 use crate::{RefusedFile, SaveOutcome, SavedChange, SavedPath, SavedWithSnapshot, SnapshotOutcome};
-use gitio::Oid;
-use oplog::ChangeId;
+use wuji_types::Oid;
+use wuji_types::ChangeId;
 use std::path::PathBuf;
 
 const HEAD: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";

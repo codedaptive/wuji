@@ -1,7 +1,7 @@
 // codechi:test rit
 use crate::save_head::save_head;
 use crate::SnapshotError;
-use gitio::Oid;
+use wuji_types::Oid;
 use std::path::{Path, PathBuf};
 
 fn oid(hex: &str) -> Oid {

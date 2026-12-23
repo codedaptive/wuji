@@ -1,8 +1,8 @@
 // codechi:test rit
 use crate::save_from_apply::save_from_apply;
 use crate::SnapshotError;
-use gitio::Oid;
-use oplog::{ApplyOutcome, OpPhase, OpRecord, OpResult, RefMove};
+use wuji_types::Oid;
+use wuji_types::{ApplyOutcome, OpPhase, OpRecord, OpResult, RefMove};
 
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()

@@ -1,8 +1,8 @@
 // codechi:test rit
 use crate::save_change_id::save_change_id;
 use crate::{SnapshotError, SnapshotTarget};
-use gitio::Oid;
-use oplog::{ChangeId, WujiTrailers};
+use wuji_types::Oid;
+use wuji_types::{ChangeId, WujiTrailers};
 
 const OURS: &str = "kkkkllllmmmmnnnnooooppppqqqqrrrr";
 const THEIRS: &str = "zzzzyyyyxxxxwwwwvvvvuuuuttttssss";

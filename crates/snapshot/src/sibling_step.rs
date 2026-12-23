@@ -1,4 +1,4 @@
-use gitio::Exclude;
+use wuji_types::Exclude;
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum SiblingStep {

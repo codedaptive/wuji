@@ -1,6 +1,6 @@
 // codechi:test rit
 use crate::{RefusedPath, SaveError, SnapshotError};
-use gitio::HookedCommitRefusal;
+use wuji_types::HookedCommitRefusal;
 use std::path::PathBuf;
 
 #[test]

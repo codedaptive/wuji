@@ -21,6 +21,9 @@ fn left_out_by_folder_keeps_paths_under_left_out_folders_in_order_once() {
         ("a multi-part extra folder", vec!["x/build/out/y"], vec!["build/out"], vec!["x/build/out/y"]),
         ("a multi-part name's parts must be contiguous", vec!["build/y/out/z"], vec!["build/out"], vec![]),
         ("an empty name matches nothing", vec!["a/b"], vec![""], vec![]),
+        ("empty parts inside a name are dropped", vec!["x/build/out/y"], vec!["build//out"], vec!["x/build/out/y"]),
+        ("a name is not a prefix of a part", vec!["targets/a", "gen2/b"], vec!["gen"], vec![]),
+        ("no paths", vec![], vec!["gen"], vec![]),
         ("each path once", vec!["target/a", "target/a"], vec![], vec!["target/a"]),
         (
             "order kept",

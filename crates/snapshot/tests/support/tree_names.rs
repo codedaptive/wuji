@@ -1,8 +1,9 @@
-use super::run;
-use gitio::{Git, Oid};
+use super::Fixture;
+use wuji_api::{GitHistory, GitObjects};
+use wuji_types::Oid;
 
-pub fn tree_names(git: &Git, tree: &Oid) -> Vec<String> {
-    run(git, &["ls-tree", "-r", "--name-only", "-z", tree.as_str()])
-        .split(|b| *b == 0).filter(|s| !s.is_empty())
-        .map(|s| std::str::from_utf8(s).unwrap().to_owned()).collect()
+pub fn tree_names(f: &Fixture, tree: &Oid) -> Vec<String> {
+    let empty = f.git.tree_of_files(&[]).unwrap();
+    let names = f.git.changed_files(&empty, tree).unwrap();
+    names.into_iter().map(|name| name.to_str().unwrap().to_owned()).collect()
 }
