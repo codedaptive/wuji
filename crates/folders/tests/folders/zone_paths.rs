@@ -91,6 +91,30 @@ fn assert_folder(path: &Path, row: &Row) {
 }
 
 #[test]
+fn set_zone_paths_naming_a_nested_file_added_after_the_base_sets_its_parent() {
+    for (case, index_ahead) in [("zone moved since base", false), ("index ahead of HEAD", true)] {
+        let (f, path) = zone_folder(&["kit/zone"]);
+        let file = "tests/runtime/integration/test_x.py";
+        write(&f.repo.path, file, b"test content\n");
+        run(&f.git, &["add", file]);
+        run(&f.git, &["commit", "-m", "add nested file"]);
+        let m = f.git.rev_parse("HEAD").unwrap().unwrap();
+        let b_tree = f.git.commit_info(&f.head).unwrap().tree;
+        let m_tree = f.git.commit_info(&m).unwrap().tree;
+        if index_ahead {
+            let moved = f.git.folder_move_with_receipts(&path, &b_tree, &m_tree, &|_| false).unwrap();
+            assert_eq!(moved, gitio::FolderMoveOutcome::Moved, "{case}");
+        } else {
+            run(&f.git, &["update-ref", "refs/heads/zone/red", m.as_str()]);
+        }
+        let result = set_zone_paths_waiting(&f.git, &path, &paths(&["kit/zone", file]), &KillPidProbe, FOLDERS_WAIT);
+        assert!(result.is_ok(), "{case}: {result:?}");
+        assert_eq!(result.unwrap().work_order_paths, paths(&["kit/zone", file]), "{case}");
+        assert_eq!(cone(&path), "kit/zone\ntests/runtime/integration\n", "{case}");
+    }
+}
+
+#[test]
 fn zone_merge_survives_path_changes_and_need_and_can_be_removed() {
     let (f, path) = zone_folder(&["kit/zone"]);
     let dir = f.git.git_dir(&path).unwrap();

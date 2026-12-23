@@ -9,6 +9,7 @@ mod branch_holder;
 mod branch_step;
 mod branch_step_after;
 mod check_before_make;
+mod cone_kind;
 mod existing_folder;
 mod failed_op_refusal;
 mod fill_folder;
@@ -61,6 +62,8 @@ mod branch_holder_tests;
 #[cfg(test)]
 mod branch_step_after_tests;
 #[cfg(test)]
+mod cone_kind_tests;
+#[cfg(test)]
 mod folder_error_display_tests;
 #[cfg(test)]
 mod folder_error_source_tests;
@@ -89,10 +92,12 @@ mod zone_start_for_tests;
 
 pub(crate) use branch_holder::branch_holder;
 pub(crate) use branch_step::BranchStep;
+pub(crate) use cone_kind::cone_kind;
 pub(crate) use existing_folder::existing_folder;
 pub use folder_error::FolderError;
 pub use folder_setup::FolderSetup;
 pub(crate) use git_cone::git_cone;
+pub(crate) use git_cone_at::git_cone_at;
 pub(crate) use make_branch::make_branch;
 pub(crate) use make_or_refill::make_or_refill;
 pub use make_request_folder_on_waiting::make_request_folder_on_waiting;
