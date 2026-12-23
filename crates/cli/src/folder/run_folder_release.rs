@@ -7,12 +7,12 @@ use gitio::Git;
 use oplog::{KillPidProbe, LockName};
 use snapshot::{SaveError, SaveRule, SnapshotTarget};
 use wuji_api::LogOps;
+use wuji_system::System;
 
 use super::{
     folder_error_report, folder_kind_refusal, move_folder_with_config, release_paths_refused_next,
     release_paused_report, release_report,
 };
-use crate::with_op_log;
 use crate::config::{snapshot_settings_for, with_receipts, Config};
 use crate::context::{context_report, read_folder_context};
 use crate::join::{
@@ -27,6 +27,7 @@ use crate::report::{
 use crate::request_base::{read_request_base, recorded_base_of, request_base_of};
 use crate::save::{paths_refused_report, save_rule_for};
 use crate::shell::ShellContext;
+use crate::with_op_log;
 
 const VERB: &str = "folder";
 
@@ -70,7 +71,7 @@ pub fn run_folder_release(context: &ShellContext, config: &Config, cwd: &Path, p
 fn release<L: LogOps>(run: &RequestRun, log: &L, rule: &SaveRule) -> Result<Report, Report> {
     let (git, folder, target) = (&run.git, run.folder, &run.target);
     let failed = |why: String| failure_report(VERB, &why);
-    if paused_join(&folder.git_dir).map_err(|error| failed(error.to_string()))?.is_some() {
+    if paused_join(&System, &folder.git_dir).map_err(|error| failed(error.to_string()))?.is_some() {
         return Err(release_paused_report(&folder.toplevel));
     }
     let attempts = attempts_left(git, &target.zone, &target.request).map_err(|error| failed(error.to_string()))?;
@@ -83,11 +84,11 @@ fn release<L: LogOps>(run: &RequestRun, log: &L, rule: &SaveRule) -> Result<Repo
     if recorded.partners.is_empty() {
         return Ok(with_settled(release_report(&target.request, &ReleaseAnswer::NotOnPartners, None), &[], "zone"));
     }
-    let moved = save_work(run, rule, finish_written)?;
+    let moved = save_work(run, log, rule, finish_written)?;
     let moved = moved.as_deref();
     let base = request_base_of(&recorded);
     let Settled { answer, settled } = with_receipts(run.config, |receipts| {
-        release_partners_settling(git, &target.zone, &run.request_ref, &base, &target.actor, receipts)
+        release_partners_settling(git, log, &System, &target.zone, &run.request_ref, &base, &target.actor, receipts)
     })
     .map_err(|error| join_refusal_report(VERB, &error, moved))?;
     if let ReleaseAnswer::Released { from, to, base } = &answer {
@@ -99,16 +100,14 @@ fn release<L: LogOps>(run: &RequestRun, log: &L, rule: &SaveRule) -> Result<Repo
     Ok(with_settled(release_report(&target.request, &answer, moved), &settled, "zone"))
 }
 
-/// Saves the folder as join saves it (save_from_formatted, the subject "<request>: work saved at release"), checking
-/// its changed paths against `rule`, and answers moved_before's line for what the save and the snapshots before it
-/// moved. A failure names what the steps before it moved: a snapshot or save error through snapshot_step_failure, a
-/// hook's refusal through hooked_commit_refusal_report, a path the rule refuses through paths_refused_report with the
-/// harness's next (release_paths_refused_next: the folder goes in as a fill-in word through report::next_word, quoted
-/// in plain, raw in --json); nothing saved or released in either.
-fn save_work(run: &RequestRun, rule: &SaveRule, finish_written: bool) -> Result<Option<String>, Report> {
+fn save_work<L: LogOps>(
+    run: &RequestRun,
+    log: &L,
+    rule: &SaveRule,
+    finish_written: bool,
+) -> Result<Option<String>, Report> {
     let subject = format!("{}: work saved at release", run.target.request);
-    let folder = &run.folder.toplevel;
-    let (saved, _, written) = save_from_formatted(&run.git, folder, &run.target, &subject, &run.settings, rule)
+    let (saved, _, written) = save_from_formatted(&run.git, log, &run.target, &subject, &run.settings, rule)
         .map_err(|(error, written)| {
             let moved = moved_before(false, finish_written || written, &run.request_ref);
             match error {
@@ -118,7 +117,7 @@ fn save_work(run: &RequestRun, rule: &SaveRule, finish_written: bool) -> Result<
                     Report { lines: with_moved_first(moved.as_deref(), report.lines), ..report }
                 }
                 SaveError::PathsRefused { paths } => Report {
-                    next: release_paths_refused_next(folder),
+                    next: release_paths_refused_next(&run.folder.toplevel),
                     ..paths_refused_report(VERB, &paths, moved.as_deref())
                 },
             }

@@ -4,15 +4,16 @@ use std::path::Path;
 use std::time::Duration;
 
 use gitio::{Git, UpdateRefsOutcome};
+use oplog::{KillPidProbe, LockName};
 use wuji_system::System;
 
 use super::{
-    failed, folders_refused_report, guard_line, uninit_set_aside_failure_report, worktree_config_set, wuji_ref_deletes,
-    UninitRemoval,
+    failed, folders_refused_report, guard_line, uninit_locks_held_report, uninit_set_aside_failure_report,
+    worktree_config_set, wuji_ref_deletes, UninitRemoval,
 };
-use crate::with_op_log;
 use crate::lock::folder_wait;
 use crate::report::{ExitCode, Report};
+use crate::with_op_log;
 
 pub fn remove_uninit(
     git: &Git,
@@ -20,6 +21,7 @@ pub fn remove_uninit(
     actor: &str,
     remote: &str,
     folders_wait: Duration,
+    held: &[LockName],
 ) -> Result<UninitRemoval, Report> {
     let guard = land::guard_uninstall(git).map_err(failed)?;
     let store = Git::new(common);
@@ -71,8 +73,7 @@ pub fn remove_uninit(
             Err(error) if error.kind() == ErrorKind::NotFound => false,
             Err(error) => return Err(failed(error)),
         };
-        clear_state(&common.join("wuji")).map_err(failed)?;
-        Ok(UninitRemoval {
+        let removal = UninitRemoval {
             guard_line: guard_line(&guard, common),
             hooks: guard.removed,
             folders: removed.into_iter().map(|(path, _)| path).collect(),
@@ -81,7 +82,11 @@ pub fn remove_uninit(
             set_aside_left,
             worktree_config,
             remote: remote.into(),
-        })
+        };
+        oplog::clear_dead_locks(common, held, &KillPidProbe)
+            .map_err(|error| uninit_locks_held_report(&removal, &error))?;
+        clear_state(&common.join("wuji")).map_err(failed)?;
+        Ok(removal)
     })
 }
 

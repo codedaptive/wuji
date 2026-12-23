@@ -1,8 +1,8 @@
 use folders::FolderError;
 use oplog::{LockError, OplogError};
 
-use super::{busy_lock_report, folder_lock_fault_after, scoped_lines, NOTHING_SET_ASIDE};
-use crate::report::Report;
+use super::{busy_lock_report, folder_lock_fault_after, NOTHING_SET_ASIDE};
+use crate::report::{rescoped_lines, Report};
 
 pub(crate) fn set_aside_lock_fault(error: &FolderError) -> Option<Report> {
     match error {
@@ -13,7 +13,7 @@ pub(crate) fn set_aside_lock_fault(error: &FolderError) -> Option<Report> {
         }
         _ => {
             let mut report = folder_lock_fault_after("folder", error)?;
-            report.lines = scoped_lines(report.lines, NOTHING_SET_ASIDE);
+            report.lines = rescoped_lines(report.lines, Some(NOTHING_SET_ASIDE));
             Some(report)
         }
     }

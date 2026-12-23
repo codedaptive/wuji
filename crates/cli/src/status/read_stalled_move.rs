@@ -4,6 +4,7 @@ use oplog::{
     decide_recovery, read_marked_log, read_ref_value, recovery_close_valued, unix_now, MarkedRecord, OplogError,
     ValuedRecord,
 };
+use wuji_system::System;
 
 use super::{move_stalled, recovered_records};
 use crate::context::FolderContext;
@@ -23,7 +24,7 @@ pub fn read_stalled_move(
     let Some(pending) = find_pending_move(&view, request_ref, branch_at.as_ref()) else {
         return Ok(None);
     };
-    let paused = paused_join(&folder.git_dir).map_err(|error| fail(&error))?;
+    let paused = paused_join(&System, &folder.git_dir).map_err(|error| fail(&error))?;
     if finished_by_paused_join(paused.as_ref(), &pending) {
         return Ok(None);
     }

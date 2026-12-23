@@ -10,7 +10,6 @@ use super::{
     read_folder_at, refresh_folder_refusal, refresh_not_a_folder, refresh_onto_merge, refresh_plain,
     unknown_zone_report, zone_folder_paths, zone_merge_paths, RefreshFacts,
 };
-use crate::with_op_log;
 use crate::args::{check_partner_names, usage_report, UsageError};
 use crate::config::Config;
 use crate::context::{repository_error, repository_report};
@@ -18,6 +17,7 @@ use crate::lock::locked_act_waiting;
 use crate::opkey::op_key;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
+use crate::with_op_log;
 
 const VERB: &str = "folder";
 

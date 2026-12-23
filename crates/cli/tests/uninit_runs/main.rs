@@ -8,3 +8,6 @@ mod uninit;
 mod refusals;
 mod hooks;
 mod recovery;
+mod leftover;
+#[cfg(unix)]
+mod uninit_kill;

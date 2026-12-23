@@ -1,6 +1,7 @@
 // codechi:test rit
 use crate::{objects::*, paused::Paused, support::*};
 use std::fs;
+use wuji_system::System;
 
 #[test]
 fn clean_resolve_consumes_folder_tree_moves_real_index_files_and_head_preserves_local_work_and_repeats_once() {
@@ -53,7 +54,7 @@ fn later_commit_repauses_then_both_rounds_resolutions_reach_the_final_folder() {
     assert_eq!(report.text("commit"), old.as_str()); assert_eq!(report.strings("files"), &["sub/keep"]);
     assert_eq!(report.text("next"), "ccwuji resolve"); assert_eq!(report.text("state"), r.state.to_str().unwrap());
     r.assert_unmoved(); assert!(rebase_records(f).is_empty());
-    let paused = join::paused_join(&f.local().git_dir(&f.request).unwrap()).unwrap().unwrap();
+    let paused = join::paused_join(&System, &f.local().git_dir(&f.request).unwrap()).unwrap().unwrap();
     assert_eq!(paused.commit, old); assert_eq!(paused.files, vec![std::path::PathBuf::from("sub/keep")]);
     let written = r.first(); assert_eq!(written.strings("files"), &["sub/keep"]);
     assert!(String::from_utf8(fs::read(f.request.join("sub/keep")).unwrap()).unwrap().contains("<<<<<<<"));

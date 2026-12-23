@@ -1,14 +1,15 @@
 use folders::FolderKind;
 use oplog::KillPidProbe;
 use snapshot::{save, SaveError};
+use wuji_system::System;
 
 use super::{paths_refused_report, save_report, save_rule_for, save_run_for, save_sentence, save_step_failure};
-use crate::with_op_log;
 use crate::join::{finish_pending_move, moved_before, save_from_formatted};
 use crate::lock::locked_act_waiting;
 use crate::report::{hooked_commit_refusal_report, with_moved_first, Report};
 use crate::shell::ShellContext;
 use crate::status::next_as_status;
+use crate::with_op_log;
 
 pub fn run_save(context: &ShellContext) -> Report {
     let (sentence, named) = match save_sentence(&context.args.rest, context.args.json) {
@@ -20,22 +21,23 @@ pub fn run_save(context: &ShellContext) -> Report {
         Err(report) => return report,
     };
     let rule = save_rule_for(&run.folder.record, run.config.save_refuse.as_deref(), &named);
-    let (git, toplevel, target, settings) = (&run.git, &run.folder.toplevel, &run.target, &run.settings);
+    let (git, target, settings) = (&run.git, &run.target, &run.settings);
     let moved_line = |snapshot_written: bool| moved_before(false, snapshot_written, &run.request_ref);
     with_op_log(&run.git, &run.folder.common, |log| {
         locked_act_waiting(git, &run.folder.common, &run.lock, &run.key, context.join_wait(), &KillPidProbe, "save", None, || {
             let (finished, finish_wrote) = finish_pending_move(&run, log, "save", &|error| save_step_failure(&error, None))?;
             let (saved, formatted, snapshot_written) = match &settings.formatter {
                 Some(_) => {
-                    let (saved, formatted, written) = save_from_formatted(git, toplevel, target, sentence, settings, &rule)
+                    let (saved, formatted, written) = save_from_formatted(git, log, target, sentence, settings, &rule)
                         .map_err(|(error, written)| {
                             save_hooks_failure(error, moved_line(finish_wrote || written).as_deref())
                         })?;
                     (saved.outcome, formatted, finish_wrote || written)
                 }
                 None => {
-                    let saved = save(toplevel, target, sentence, &settings.excludes, settings.cap_bytes, &rule)
-                        .map_err(|error| save_hooks_failure(error, moved_line(finish_wrote).as_deref()))?;
+                    let saved =
+                        save(git, log, &System, target, sentence, &settings.excludes, settings.cap_bytes, &rule)
+                            .map_err(|error| save_hooks_failure(error, moved_line(finish_wrote).as_deref()))?;
                     (saved, None, finish_wrote)
                 }
             };

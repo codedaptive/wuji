@@ -6,7 +6,6 @@ use land::{BatchBackOutAnswer, LandRefs};
 use oplog::{KillPidProbe, LockName};
 
 use super::back_out_report;
-use crate::with_op_log;
 use crate::args::no_arguments_report;
 use crate::config::Config;
 use crate::guard::guard_refs_for;
@@ -18,6 +17,7 @@ use crate::lock::locked_act;
 use crate::opkey::op_key;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
+use crate::with_op_log;
 
 const VERB: &str = "back-out";
 /// The same command run again, which a refused integration folder move's next ends with.

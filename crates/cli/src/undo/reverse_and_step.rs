@@ -2,6 +2,7 @@ use folders::FolderKind;
 use oplog::{undo, ApplyOutcome, OpRecord, ValuedRecord};
 use snapshot::{snapshot_folder, SnapshotError};
 use wuji_api::LogOps;
+use wuji_system::System;
 
 use super::folder_step::folder_step;
 use super::{
@@ -24,7 +25,7 @@ pub(super) fn reverse_and_step<L: LogOps>(
     step: UndoStep,
 ) -> Result<Report, Report> {
     let (excludes, cap) = (&run.settings.excludes, run.settings.cap_bytes);
-    let kept = snapshot_folder(&run.folder.toplevel, &run.target, excludes, cap)
+    let kept = snapshot_folder(&run.git, log, &System, &run.target, excludes, cap)
         .map_err(|error| snapshot_refusal(run, &error))?;
     let plain: Vec<OpRecord> = records.iter().map(|valued| valued.record.clone()).collect();
     let target = &plain[index];

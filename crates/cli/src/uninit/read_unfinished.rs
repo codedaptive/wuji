@@ -1,6 +1,8 @@
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
+use wuji_system::System;
+
 use super::{failed, Unfinished};
 use crate::commit_files::parse_pending_commit;
 use crate::report::Report;
@@ -9,7 +11,7 @@ use crate::zone_pause::read_zone_pause;
 pub fn read_unfinished(dir: &Path, folder: &Path, zone: &str) -> Result<Vec<Unfinished>, Report> {
     let mut found = Vec::new();
     let path = folder.display();
-    if let Some(join) = join::paused_join(dir).map_err(failed)? {
+    if let Some(join) = join::paused_join(&System, dir).map_err(failed)? {
         found.push(Unfinished {
             line: format!(
                 "a join is paused at commit {} with conflicted files: {} in {path}",

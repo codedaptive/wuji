@@ -14,7 +14,6 @@ use super::{
     not_removed_report, pending_keep_move, remake_stopped_report, request_folder_refusal, request_unsaved,
     set_aside_locked, with_remade_lines,
 };
-use crate::with_op_log;
 use crate::config::{snapshot_settings_for, Config};
 use crate::context::{context_report, read_folder_context, FolderContext};
 use crate::join::snapshot_failure;
@@ -23,6 +22,7 @@ use crate::opkey::op_key;
 use crate::report::{failure_report, Report};
 use crate::save::snapshot_target_for;
 use crate::shell::ShellContext;
+use crate::with_op_log;
 
 const VERB: &str = "folder";
 
@@ -71,7 +71,7 @@ fn keep_under_lock<L: LogOps>(
             oplog::read_op_log(&folder.common).map_err(|error| failure_report(VERB, &error.to_string()))?.records;
         let branch_at = git.read_ref(&request_ref).map_err(git_failed)?;
         if let Some((old, new)) = pending_keep_move(&records, &request_ref, &kept_branch, branch_at.as_ref()) {
-            snapshot_folder(&folder.toplevel, target, excludes, cap).map_err(|error| snapshot_failure(VERB, error))?;
+            snapshot_folder(git, log, &System, target, excludes, cap).map_err(|error| snapshot_failure(VERB, error))?;
             let report = match move_folder_with_config(git, log, config, &folder.toplevel, &old, &new, None, actor, folders_wait) {
                 Ok(_) => kept_report(k, &old, &new, &[], true),
                 Err(error) => keep_move_refused_report(k, &old, &new, true, &error),
@@ -80,7 +80,7 @@ fn keep_under_lock<L: LogOps>(
         }
     }
     let state =
-        folder_saved_state(&folder.toplevel, target, excludes, cap).map_err(|error| snapshot_failure(VERB, error))?;
+        folder_saved_state(git, &System, target, excludes, cap).map_err(|error| snapshot_failure(VERB, error))?;
     if !state.saved || !state.refused.is_empty() {
         return Err(request_unsaved(&folder.toplevel));
     }

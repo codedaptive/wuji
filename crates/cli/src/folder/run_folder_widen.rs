@@ -4,10 +4,10 @@ use std::path::Path;
 use folders::widen_waiting;
 
 use super::{cone_verb_error, run_cone_verb};
-use crate::with_op_log;
 use crate::lock::folder_wait;
 use crate::report::Report;
 use crate::shell::ShellContext;
+use crate::with_op_log;
 
 pub fn run_folder_widen(context: &ShellContext, cwd: &Path, path: &Path, paths: &[String]) -> Report {
     run_cone_verb(context, cwd, path, "widen", &|git, folder| {

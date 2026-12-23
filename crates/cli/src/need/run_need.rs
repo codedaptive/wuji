@@ -4,7 +4,6 @@ use gitio::Git;
 use oplog::KillPidProbe;
 
 use super::{need_error_report, need_report, need_with_next, read_need_paths};
-use crate::with_op_log;
 use crate::args::{usage_report, UsageError};
 use crate::config::snapshot_settings_for;
 use crate::context::FolderContext;
@@ -14,6 +13,7 @@ use crate::opkey::op_key;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
 use crate::status::{read_branch_tips, read_progress};
+use crate::with_op_log;
 
 pub fn run_need(context: &ShellContext) -> Report {
     act(context).unwrap_or_else(|report| report)

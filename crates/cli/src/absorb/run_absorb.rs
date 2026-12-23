@@ -4,9 +4,9 @@ use gitio::Oid;
 use oplog::KillPidProbe;
 use snapshot::{refused_paths, saved_paths, snapshot_folder_formatted, SaveRule};
 use wuji_api::LogOps;
+use wuji_system::System;
 
 use super::{absorb_join_refusal, absorb_paths, absorb_refusal, absorb_report, nothing_to_absorb_report};
-use crate::with_op_log;
 use crate::args::no_arguments_report;
 use crate::join::{attempt_refusal, finish_pending_move, moved_before, RequestRun};
 use crate::lock::locked_act_waiting;
@@ -14,6 +14,7 @@ use crate::report::{failure_report, snapshot_step_failure, Report};
 use crate::save::{cap_refused_line, save_rule_for, save_run_for};
 use crate::shell::ShellContext;
 use crate::status::next_as_status;
+use crate::with_op_log;
 
 const VERB: &str = "absorb";
 
@@ -44,8 +45,9 @@ fn act<L: LogOps>(context: &ShellContext, run: &RequestRun, log: &L, rule: &Save
     let (git, folder, settings) = (&run.git, &run.folder.toplevel, &run.settings);
     let fail = |error: &dyn std::fmt::Display| failure_report(VERB, &error.to_string());
     let (excludes, formatter) = (&settings.excludes, settings.formatter.as_ref());
-    let taken = snapshot_folder_formatted(folder, &run.target, excludes, settings.cap_bytes, formatter)
-        .map_err(|error| snapshot_step_failure(VERB, &error, None))?;
+    let taken =
+        snapshot_folder_formatted(git, log, &System, &System, &run.target, excludes, settings.cap_bytes, formatter)
+            .map_err(|error| snapshot_step_failure(VERB, &error, None))?;
     let moved = moved_before(false, taken.written, &run.request_ref);
     let cap_lines: Vec<String> = taken.refused.iter().map(cap_refused_line).collect();
     let Some(tip) = git.read_ref(&run.request_ref).map_err(|error| fail(&error))? else {
@@ -59,7 +61,7 @@ fn act<L: LogOps>(context: &ShellContext, run: &RequestRun, log: &L, rule: &Save
     }
     let (fold, rule_left) = absorb_paths(&saved, &refused_paths(rule, &saved));
     let (zone, actor, base) = (&run.target.zone, &run.target.actor, &run.folder.record.base);
-    let answer = ::join::absorb(git, zone, &run.request_ref, base, &taken.tree, &fold, actor)
+    let answer = ::join::absorb(git, log, zone, &run.request_ref, base, &taken.tree, &fold, actor)
         .map_err(|error| absorb_join_refusal(&error, moved.as_deref()))?;
     let done_next = match &answer {
         AbsorbAnswer::Absorbed { to, .. } => {
@@ -76,9 +78,8 @@ fn act<L: LogOps>(context: &ShellContext, run: &RequestRun, log: &L, rule: &Save
     Ok(Report { lines: report.lines.into_iter().chain(cap_lines).collect(), ..report })
 }
 
-/// Whether a join is paused in the run's folder (join's paused_join); a state it cannot read is failure_report.
 fn paused(run: &RequestRun) -> Result<bool, Report> {
-    ::join::paused_join(&run.folder.git_dir)
+    ::join::paused_join(&System, &run.folder.git_dir)
         .map(|paused| paused.is_some())
         .map_err(|error| failure_report(VERB, &error.to_string()))
 }

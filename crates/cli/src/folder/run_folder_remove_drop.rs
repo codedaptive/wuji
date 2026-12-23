@@ -78,8 +78,8 @@ fn drop_under_lock<L: wuji_api::LogOps>(
     }
     let moved = match (present, saved) {
         (true, false) => {
-            let outcome =
-                snapshot_folder(folder, target, excludes, cap).map_err(|error| snapshot_failure(VERB, error))?;
+            let outcome = snapshot_folder(&Git::new(folder), log, &System, target, excludes, cap)
+                .map_err(|error| snapshot_failure(VERB, error))?;
             moved_before(false, outcome.written, "")
         }
         _ => None,

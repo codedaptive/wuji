@@ -136,7 +136,19 @@ impl Fixture {
         let old = self.save_topic(); let zone = self.advance_zone(false);
         let answer = with_lock(&self.git, &self.common, &LockName::Join("core".into()), "validation-setup-rebase", &KillPidProbe, || {
             oplog::recover(&self.git, &self.common).map_err(join::JoinRunError::Oplog)?;
-            join::join(&self.git, &self.request, "core", REQUEST, "core/task")
+            let files = oplog::Files::at(&self.common);
+            let log = oplog::Log::new(&self.git, files.store());
+            join::join_settling(
+                &self.git,
+                &log,
+                &System,
+                &self.request,
+                "core",
+                REQUEST,
+                "core/task",
+                &join::Receipts(&|_: &Path| false),
+            )
+            .map(|s| s.answer)
         });
         let answer = match answer { Ok(a) => a, Err(HeldLockError::Work(e)) => panic!("setup rebase: {e:?}"), Err(e) => panic!("setup lock: {e:?}") };
         let join::JoinAnswer::Rebased { from, to, folder_tree: None, .. } = answer else { panic!("expected plain rebase") };

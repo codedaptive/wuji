@@ -1,13 +1,8 @@
-use super::{set_aside_line, UninitRemoval};
+use super::{uninit_steps_lines, UninitRemoval};
 use crate::report::{ExitCode, OutValue, Report};
 
 pub fn uninit_removed_report(removal: &UninitRemoval) -> Report {
-    let mut lines = vec![format!(
-        "removed the guard's {} hooks, {} folders, {} branches and {} hidden refs, and Wuji's state",
-        removal.hooks.len(), removal.folders.len(), removal.branches.len(), removal.refs.len()
-    )];
-    lines.extend(removal.guard_line.iter().cloned());
-    lines.extend(removal.set_aside_left.iter().map(set_aside_line));
+    let mut lines = uninit_steps_lines(removal, ", and Wuji's state");
     if removal.worktree_config {
         lines.push(
             "git set extensions.worktreeConfig for Wuji's sparse folders; it stays, since Wuji cannot tell \

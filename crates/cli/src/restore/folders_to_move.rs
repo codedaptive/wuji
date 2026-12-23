@@ -16,6 +16,7 @@ use folders::FolderKind;
 use gitio::Git;
 use oplog::RefMove;
 use snapshot::{folder_saved_state, snapshot_ref_name};
+use wuji_system::System;
 
 use super::{ref_moved_on, snapshot_value_to_check, FolderOnRef};
 use crate::config::SnapshotSettings;
@@ -75,12 +76,6 @@ pub fn folders_to_move<'a>(
     Ok((needing, in_place, unsaved, left_alone))
 }
 
-/// The saved check for one folder: unsaved when its work is not saved or the cap refused a file. Saved means
-/// the folder's tree from folder_saved_state, with the config's build_dirs as folder names and its cap, equals the
-/// tree of the snapshot to check: on a repeat whose moves include the folder's snapshot ref, that ref's old value
-/// from the done record (none there means no snapshot before the restore, so unsaved; snapshot_value_to_check); else
-/// folder_saved_state's own answer against the ref's present value. The tree equality is the rule snapshot's decide_snapshot applies. A folder
-/// record naming no request, or a git or snapshot failure, is failure_report.
 fn is_unsaved(
     git: &Git,
     folder: &FolderOnRef,
@@ -93,7 +88,7 @@ fn is_unsaved(
     let Some(target) = snapshot_target_for(&folder.record, actor) else {
         return Err(fail(format!("the folder record of {} names no request", folder.path.display())));
     };
-    let state = folder_saved_state(&folder.path, &target, &settings.excludes, settings.cap_bytes)
+    let state = folder_saved_state(&Git::new(&folder.path), &System, &target, &settings.excludes, settings.cap_bytes)
         .map_err(|error| fail(error.to_string()))?;
     let saved = match snapshot_value_to_check(
         repeated,

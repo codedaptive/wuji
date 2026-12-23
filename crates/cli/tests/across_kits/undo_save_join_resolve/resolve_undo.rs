@@ -3,7 +3,8 @@ use super::fixture::{assert_one_undo, done, index_at, observe, ours, World};
 use crate::{json::Report, support::{raw, REQUEST, ZONE}};
 use gitio::Oid;
 use oplog::{JsonValue, KillPidProbe, LockName, OpPhase, ValuedRecord};
-use std::{fs, path::PathBuf};
+use std::{fs, path::{Path, PathBuf}};
+use wuji_system::System;
 
 const CHOSEN: &[u8] = b"chosen resolution\n";
 const OUTSIDE: &[u8] = b"owner's unrelated edit\n";
@@ -95,7 +96,19 @@ fn binary_undo_precheck_keeps_another_real_paused_join_before_snapshot_ref_or_in
     raw(&s.w.s.f.git, &["update-ref", other_ref, other.as_str()]);
     let answer = oplog::with_lock(&s.w.s.f.git, &s.w.s.f.common, &LockName::Join("core".into()), "other-pause", &KillPidProbe, || {
         oplog::recover(&s.w.s.f.git, &s.w.s.f.common).unwrap();
-        join::join(&s.w.s.f.git, &s.w.s.f.request, "core", other_ref, "core/other")
+        let files = oplog::Files::at(&s.w.s.f.common);
+        let log = oplog::Log::new(&s.w.s.f.git, files.store());
+        join::join_settling(
+            &s.w.s.f.git,
+            &log,
+            &System,
+            &s.w.s.f.request,
+            "core",
+            other_ref,
+            "core/other",
+            &join::Receipts(&|_: &Path| false),
+        )
+        .map(|s| s.answer)
     }).unwrap();
     assert!(matches!(answer, join::JoinAnswer::Conflicted { commit, files, .. }
         if commit == other && files == vec![PathBuf::from("src/file")]));

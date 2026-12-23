@@ -1,5 +1,4 @@
 // codechi:test rit
-//! read_named_zones/run_after_publish joined to actual folder records, snapshots, request ancestry and Land replay.
 use super::fixture::World;
 use crate::support::{oid, raw, stdin, write};
 use oplog::{KillPidProbe, LockName};
@@ -13,14 +12,27 @@ fn absent_zone_folder_still_lists_open_requests_using_their_actual_snapshot_tips
     write(&unsaved, "src/local", b"not saved on the request branch\n");
     let snapshot = oplog::with_lock(&w.s.f.git, &w.s.f.common, &LockName::Join("b".into()), "after-publish-snapshot", &KillPidProbe, || {
         oplog::recover(&w.s.f.git, &w.s.f.common).unwrap();
-        snapshot::snapshot_folder(&unsaved, &snapshot::SnapshotTarget { zone: "b".into(), request: "unsaved".into(), attempt: None, actor: "after-publish".into() }, &[], snapshot::DEFAULT_SIZE_CAP)
+        let git = gitio::Git::new(&unsaved);
+        let files = oplog::Files::at(&w.s.f.common);
+        let log = oplog::Log::new(&git, files.store());
+        snapshot::snapshot_folder(
+            &git,
+            &log,
+            &wuji_system::System,
+            &snapshot::SnapshotTarget {
+                zone: "b".into(),
+                request: "unsaved".into(),
+                attempt: None,
+                actor: "after-publish".into(),
+            },
+            &[],
+            snapshot::DEFAULT_SIZE_CAP,
+        )
     }).unwrap();
     assert!(snapshot.written); assert_ne!(snapshot.commit, old);
     assert_eq!(w.s.f.git.read_ref("refs/heads/req/b/unsaved").unwrap(), Some(old.clone()));
     assert_eq!(w.s.f.blob(&snapshot.commit, "src/local"), b"not saved on the request branch\n");
-    // The join brought the untouched zone folder to its branch, so Git can remove it cleanly.
     w.folder_at(&w.b, &old, &[("src/r3", b"joined three\n")]);
-    // Wuji locks every folder it makes ('ccwuji folder'); a plain git worktree remove needs it unlocked first.
     raw(&w.s.f.git, &["worktree", "unlock", w.b.to_str().unwrap()]);
     raw(&w.s.f.git, &["worktree", "remove", w.b.to_str().unwrap()]); assert!(!w.b.exists());
     let before_read = w.store();

@@ -1,15 +1,17 @@
 use std::fs;
-use std::path::Path;
+use std::io::ErrorKind;
+use std::path::{Path, PathBuf};
 
 use gitio::Git;
+use oplog::{KillPidProbe, LockName};
 
 use super::{
     failed, no_config_report, parse_uninit_args, read_anything_left, read_uninit_facts, remove_uninit,
-    uninit_findings, uninit_refusal_report, uninit_removed_report,
+    uninit_findings, uninit_left_report, uninit_refusal_report, uninit_removed_report, uninit_steps_lines,
 };
 use crate::args::{usage_report, UsageError};
 use crate::config::read_config;
-use crate::lock::locked_uninit_act;
+use crate::lock::{lock_report, locked_uninit_act};
 use crate::opkey::op_key;
 use crate::report::Report;
 use crate::shell::ShellContext;
@@ -35,10 +37,18 @@ fn run(context: &ShellContext, git: &Git) -> Result<Report, Report> {
     let Some(mut config) = config else {
         let exists = state.try_exists().map_err(failed)?;
         let left = locked_uninit_act(git, &common, &[], &key, wait, context.join_wait(), VERB, || {
-            read_anything_left(git)
+            let left = read_anything_left(git)?;
+            if !left || !exists {
+                oplog::clear_dead_locks(&common, &[LockName::Land, LockName::Folders], &KillPidProbe)
+                    .map_err(|error| lock_report(VERB, &error))?;
+            }
+            Ok(left)
         })?;
         if !left || !exists {
-            remove_empty_state(&state)?;
+            let paths = finish_state(&state);
+            if !paths.is_empty() {
+                return Err(uninit_left_report(vec![], &paths));
+            }
         }
         return Ok(no_config_report(left));
     };
@@ -50,21 +60,45 @@ fn run(context: &ShellContext, git: &Git) -> Result<Report, Report> {
         if !findings.is_empty() {
             return Err(uninit_refusal_report(&findings));
         }
-        remove_uninit(git, &common, &context.actor, &config.remote, wait)
+        let mut held = vec![LockName::Land];
+        held.extend(zones.iter().cloned().map(LockName::Join));
+        held.push(LockName::Folders);
+        remove_uninit(git, &common, &context.actor, &config.remote, wait, &held)
     })?;
-    remove_empty_state(&state)?;
+    let left = finish_state(&state);
+    if !left.is_empty() {
+        return Err(uninit_left_report(uninit_steps_lines(&removal, ""), &left));
+    }
     Ok(uninit_removed_report(&removal))
 }
 
-fn remove_empty_state(state: &Path) -> Result<(), Report> {
-    use std::io::ErrorKind;
+fn finish_state(state: &Path) -> Vec<PathBuf> {
+    let locks = state.join("locks");
+    let _ = fs::remove_dir(&locks);
+    let _ = fs::remove_dir(state);
+    let mut left = entries_or_folder(state);
+    left.retain(|path| path != &locks);
+    left.extend(entries_or_folder(&locks));
+    left.sort();
+    left
+}
 
-    for path in [state.join("locks").as_path(), state] {
-        match fs::remove_dir(path) {
-            Ok(()) => {}
-            Err(error) if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::DirectoryNotEmpty) => {}
-            Err(error) => return Err(failed(format!("could not remove {}: {error}", path.display()))),
+fn entries_or_folder(folder: &Path) -> Vec<PathBuf> {
+    let entries = match fs::read_dir(folder) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == ErrorKind::NotFound => return Vec::new(),
+        Err(_) => return vec![folder.to_owned()],
+    };
+    let mut paths = Vec::new();
+    let mut unreadable = false;
+    for entry in entries {
+        match entry {
+            Ok(entry) => paths.push(entry.path()),
+            Err(_) => unreadable = true,
         }
     }
-    Ok(())
+    if paths.is_empty() || unreadable {
+        paths.push(folder.to_owned());
+    }
+    paths
 }

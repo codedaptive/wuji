@@ -3,6 +3,7 @@ use gitio::IndexTreeError;
 use ::join::paused_join;
 use snapshot::{snapshot_folder, SnapshotError};
 use wuji_api::LogOps;
+use wuji_system::System;
 
 use super::{
     finished_by_paused_join, follow_index, index_back_to_old_tip, index_back_tree, move_refusal_report, moved_before,
@@ -25,7 +26,7 @@ pub fn finish_pending_move<L: LogOps>(
     let Some((pending, base)) = found else {
         return Ok((None, false));
     };
-    let paused = paused_join(&run.folder.git_dir).map_err(|error| failure_report(verb, &error.to_string()))?;
+    let paused = paused_join(&System, &run.folder.git_dir).map_err(|error| failure_report(verb, &error.to_string()))?;
     let finished = finished_by_paused_join(paused.as_ref(), &pending);
     if matches!(pending.cause, MoveCause::Absorb | MoveCause::UndoAbsorb) {
         if !finished {
@@ -38,7 +39,7 @@ pub fn finish_pending_move<L: LogOps>(
         return Ok((Some(pending), false));
     }
     let (excludes, cap) = (&run.settings.excludes, run.settings.cap_bytes);
-    let taken = snapshot_folder(&run.folder.toplevel, &run.target, excludes, cap).map_err(on_snapshot_error)?;
+    let taken = snapshot_folder(&run.git, log, &System, &run.target, excludes, cap).map_err(on_snapshot_error)?;
     move_folder_with_config(
         &run.git,
         log,

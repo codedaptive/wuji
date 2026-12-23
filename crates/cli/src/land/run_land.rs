@@ -4,7 +4,6 @@ use gitio::Git;
 use oplog::{KillPidProbe, LockName};
 
 use super::{land_checked, parse_land_args};
-use crate::with_op_log;
 use crate::args::{usage_report, UsageError};
 use crate::config::Config;
 use crate::guard::guard_refs_for;
@@ -14,6 +13,7 @@ use crate::lock::locked_act;
 use crate::opkey::op_key;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
+use crate::with_op_log;
 
 pub(super) const VERB: &str = "land";
 

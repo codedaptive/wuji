@@ -4,7 +4,6 @@ use gitio::Git;
 use oplog::{KillPidProbe, LockName};
 
 use super::{parse_publish_args, publish_batch};
-use crate::with_op_log;
 use crate::args::{usage_report, UsageError};
 use crate::config::Config;
 use crate::guard::guard_refs_for;
@@ -14,6 +13,7 @@ use crate::lock::locked_act;
 use crate::opkey::op_key;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
+use crate::with_op_log;
 
 const VERB: &str = "publish";
 /// The same command run again, which a refused integration folder move's next ends with: push on (a plain publish,

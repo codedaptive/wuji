@@ -1,9 +1,5 @@
-join -> gitio
-join -> oplog
 land -> gitio
 land -> join
 land -> oplog
 land -> snapshot
 oplog -> oplog-files
-snapshot -> gitio
-snapshot -> oplog

@@ -3,7 +3,7 @@ use std::path::Path;
 use folders::AttemptsStopped;
 
 use super::{folder_error_report, with_checkout_lines};
-use crate::report::{failure_report, ExitCode, OutValue, Report};
+use crate::report::{failure_report, rescoped_lines, ExitCode, OutValue, Report};
 
 pub(crate) fn attempts_stopped_report(dir: &Path, n: u32, stopped: &AttemptsStopped) -> Report {
     let refusal = stopped.refusal.as_ref();
@@ -27,7 +27,7 @@ pub(crate) fn attempts_stopped_report(dir: &Path, n: u32, stopped: &AttemptsStop
         }
     };
     if made > 0 {
-        strip_no_change_claims(&mut base.lines);
+        base.lines = rescoped_lines(base.lines, None);
     }
     let mut report = with_checkout_lines(base, dir, refusal, &stopped.checkouts, made);
     if made > 0 {
@@ -38,16 +38,4 @@ pub(crate) fn attempts_stopped_report(dir: &Path, n: u32, stopped: &AttemptsStop
         report.fields.push(("made".into(), OutValue::Number(u64::from(made))));
     }
     report
-}
-
-fn strip_no_change_claims(lines: &mut Vec<String>) {
-    lines.retain_mut(|line| {
-        if matches!(line.as_str(), "nothing ran" | "nothing changed") {
-            return false;
-        }
-        if let Some(prefix) = line.strip_suffix("; nothing ran").or_else(|| line.strip_suffix("; nothing changed")) {
-            line.truncate(prefix.len());
-        }
-        true
-    });
 }

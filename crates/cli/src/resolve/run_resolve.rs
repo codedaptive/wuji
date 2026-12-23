@@ -4,12 +4,12 @@ use ::join::JoinRunError;
 use oplog::KillPidProbe;
 use snapshot::snapshot_folder;
 use wuji_api::LogOps;
+use wuji_system::System;
 
 use super::{
     left_partners, left_set_report, resolve_move_refusal_report, resolve_refusal_report, resolve_report,
     run_zone_resolve, ResolveOutcome,
 };
-use crate::with_op_log;
 use crate::config::with_receipts;
 use crate::folder::move_folder_with_config;
 use crate::join::{
@@ -19,6 +19,7 @@ use crate::lock::locked_act_waiting;
 use crate::report::{failure_report, snapshot_step_failure, with_moved_first, with_settled, Report};
 use crate::request_base::{read_request_base, recorded_base_of};
 use crate::shell::ShellContext;
+use crate::with_op_log;
 
 const VERB: &str = "resolve";
 
@@ -51,14 +52,14 @@ fn act<L: LogOps>(run: &RequestRun, log: &L, snapshot_ref: &str) -> Result<Repor
         Report { lines: with_moved_first(moved.as_deref(), report.lines), ..report }
     })?;
     let (folder, actor) = (&run.folder.toplevel, &run.target.actor);
-    let taken = snapshot_folder(folder, &run.target, &run.settings.excludes, run.settings.cap_bytes)
+    let taken = snapshot_folder(&run.git, log, &System, &run.target, &run.settings.excludes, run.settings.cap_bytes)
         .map_err(|error| {
             snapshot_step_failure(VERB, &error, moved_before(false, finish_written, &run.request_ref).as_deref())
         })?;
     let snapshot_written = finish_written || taken.written;
     let moved = moved_before(false, snapshot_written, &run.request_ref);
     let resolved = with_receipts(run.config, |receipts| {
-        ::join::resolve_on_base_settling(&run.git, folder, &taken.tree, actor, receipts)
+        ::join::resolve_on_base_settling(&run.git, log, &System, folder, &taken.tree, actor, receipts)
     });
     let ::join::Settled { answer: (answer, base), settled } = resolved.map_err(|error| {
         let report = resolve_refusal_report(&error, moved.as_deref(), "ccwuji resolve");

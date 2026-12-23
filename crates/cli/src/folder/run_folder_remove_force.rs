@@ -45,7 +45,7 @@ pub fn run_folder_remove_force<L: wuji_api::LogOps>(
                 }
                 true
             }
-            (true, _, Some(target)) => snapshot_if_unsaved(git, config, &folder, record, &target)?,
+            (true, _, Some(target)) => snapshot_if_unsaved(git, log, config, &folder, record, &target)?,
             _ => true,
         };
         let wait = context.folders_wait;
@@ -83,15 +83,17 @@ pub fn run_folder_remove_force<L: wuji_api::LogOps>(
     })
 }
 
-fn snapshot_if_unsaved(
+fn snapshot_if_unsaved<L: wuji_api::LogOps>(
     git: &Git,
+    log: &L,
     config: &Config,
     folder: &Path,
     record: &FolderRecord,
     target: &SnapshotTarget,
 ) -> Result<bool, Report> {
     let settings = snapshot_settings_for(config);
-    let state = folder_saved_state(folder, target, &settings.excludes, settings.cap_bytes)
+    let in_folder = Git::new(folder);
+    let state = folder_saved_state(&in_folder, &System, target, &settings.excludes, settings.cap_bytes)
         .map_err(|error| force_saved_state_failure(target, error))?;
     if !state.refused.is_empty() {
         return Err(Report {
@@ -112,7 +114,7 @@ fn snapshot_if_unsaved(
         Err(report) => return Err(report),
     };
     if !saved {
-        snapshot_folder(folder, target, &settings.excludes, settings.cap_bytes)
+        snapshot_folder(&in_folder, log, &System, target, &settings.excludes, settings.cap_bytes)
             .map_err(|error| snapshot_failure(VERB, error))?;
     }
     Ok(saved)
