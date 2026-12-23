@@ -4,6 +4,7 @@ use crate::require_evidence_done::require_evidence_done;
 use crate::require_none::REQUIRE_NONE;
 use crate::require_publish_done::require_publish_done;
 use join::Receipts;
+use wuji_system::System;
 use land::{
     back_out, commit_files_with_commit_hooks, land_batch_checked_settling, publish_with_push_judged_recorded, BackOutAnswer, BatchLandAnswer, CommitFilesAnswer,
     PublishAnswer, Squash,
@@ -17,7 +18,7 @@ fn named_commit_is_published_without_the_unnamed_edit() {
     fx.receipt();
     std::fs::write(fx.folder.join("a.txt"), "uncommitted\n").unwrap();
     let before = oplog::read_op_log(&fx.common).unwrap().records;
-    let CommitFilesAnswer::Committed { commit } = commit_files_with_commit_hooks(&git, &refs(), &[PathBuf::from(RECEIPT)], "receipt\n", ACTOR).unwrap() else {
+    let CommitFilesAnswer::Committed { commit } = commit_files_with_commit_hooks(&git, &System, &refs(), &[PathBuf::from(RECEIPT)], "receipt\n", ACTOR).unwrap() else {
         panic!("named receipt must be committed");
     };
     assert_eq!(fx.branch("integration"), commit);
@@ -36,7 +37,7 @@ fn named_commit_is_published_without_the_unnamed_edit() {
 fn back_out_drops_the_landing_and_named_commit() {
     let (fx, squash, git) = Fixture::landed();
     fx.receipt();
-    let CommitFilesAnswer::Committed { commit } = commit_files_with_commit_hooks(&git, &refs(), &[PathBuf::from(RECEIPT)], "receipt\n", ACTOR).unwrap() else {
+    let CommitFilesAnswer::Committed { commit } = commit_files_with_commit_hooks(&git, &System, &refs(), &[PathBuf::from(RECEIPT)], "receipt\n", ACTOR).unwrap() else {
         panic!("named receipt must be committed");
     };
     fx.assert_commit(&commit, &squash.commit);
@@ -49,7 +50,7 @@ fn back_out_drops_the_landing_and_named_commit() {
 fn append_after_commit_files_uses_the_named_commit_as_parent() {
     let (fx, first, git) = Fixture::landed();
     fx.receipt();
-    let CommitFilesAnswer::Committed { commit } = commit_files_with_commit_hooks(&git, &refs(), &[PathBuf::from(RECEIPT)], "receipt\n", ACTOR).unwrap() else {
+    let CommitFilesAnswer::Committed { commit } = commit_files_with_commit_hooks(&git, &System, &refs(), &[PathBuf::from(RECEIPT)], "receipt\n", ACTOR).unwrap() else {
         panic!("named receipt must be committed");
     };
     let id = "zyxwvutsrqponmlkzyxwvutsrqponmlk";

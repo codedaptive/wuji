@@ -1,17 +1,8 @@
-//! bisect: name the first failing landing between a passing commit and a failed one on origin.
-//! No unit test: it runs git and probes. Its refusals before any probe are decided by decide_bisect_range
-//! (decide_bisect_range_tests) and the first-parent check by on_first_parent_line (on_first_parent_line_tests).
-//! tests/bisect_zit.rs covers the run: a merge landing named through its squash's trailers
-//! (bisect_names_the_merge_landing_that_broke_the_script), a timed-out probe as a fail
-//! (a_timed_out_probe_counts_as_a_fail), a probe that cannot start (a_command_that_cannot_start_stops_the_search),
-//! last_pass off the line (a_last_pass_off_the_first_parent_line_is_refused), a failed commit off origin
-//! (a_failed_commit_off_origin_is_refused) and a landing without trailers
-//! (a_landing_without_trailers_is_still_named).
-
 use std::time::Duration;
 
 use gitio::{Git, Oid};
 use oplog::{read_wuji_trailers, WujiTrailerError};
+use wuji_api::Runner;
 
 use crate::LandRefs;
 
@@ -21,16 +12,9 @@ use super::{
     BisectReport, BisectVerdict, Culprit, ProbeOutcome, TestCommand,
 };
 
-/// The first commit after `last_pass` up to `failed` on origin's first-parent line that fails `test_command`, with
-/// every probe in the order run.
-///
-/// Refused before any probe: OriginMissing when the origin branch is absent, NotOnOrigin when `failed` is not on
-/// its first-parent line, OffTheLine when `last_pass` is not on `failed`'s. Each probe runs the command in
-/// its own throwaway detached worktree with `timeout` as its limit: exit 0 passes, any other end fails, and a
-/// command that could not be run stops the search with ProbeCouldNotRun. No git bisect state is written and no ref
-/// moves.
 pub fn bisect(
     git: &Git,
+    runner: &dyn Runner,
     refs: &LandRefs,
     last_pass: &Oid,
     failed: &Oid,
@@ -45,7 +29,7 @@ pub fn bisect(
     let candidates = decide_bisect_range(refs, &tip, last_pass, failed, |base, tip| first_parent_line(git, base, tip))?;
     let mut probes = Vec::new();
     let verdict = search_first_failing(last_pass, &candidates, |commit| {
-        let probe = probe_commit(git, commit, test_command, timeout)?;
+        let probe = probe_commit(git, runner, commit, test_command, timeout)?;
         let passed = probe.outcome == ProbeOutcome::Passed;
         probes.push(probe);
         Ok(passed)

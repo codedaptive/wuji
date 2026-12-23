@@ -5,6 +5,7 @@ use crate::fixture::{deleted, done_moves, land_and_publish, made, record_ref, re
 use crate::plain_git::{commit, plain, tree};
 use gitio::Oid;
 use join::Receipts;
+use wuji_system::System;
 use land::{after_publish_pausing, pause_zone_replay, resolve_zone_replay, ZoneMove, ZoneReplayPause, ZoneResolveError, ZoneResolved};
 use oplog::RefMove;
 use std::path::{Path, PathBuf};
@@ -23,7 +24,7 @@ fn folder_tree(folder: &Path) -> Oid {
 }
 
 fn write_markers(fx: &Fixture, folder: &Path, tree: &Oid, path: &str) {
-    let answer = resolve_zone_replay(&fx.git, folder, tree, ACTOR, &Receipts(&|_: &Path| false), &[]).unwrap();
+    let answer = resolve_zone_replay(&fx.git, &System, folder, tree, ACTOR, &Receipts(&|_: &Path| false), &[]).unwrap();
     assert!(answer.settled.is_empty());
     assert_eq!(answer.answer, ZoneResolved::FilesWritten {
         written: vec![PathBuf::from(path)], skipped: vec![], gitlinks: vec![],
@@ -56,7 +57,7 @@ fn resolve_writes_markers_refuses_them_then_moves_and_records_every_commit() {
     write_markers(&fx, &folder, &original_tree, "a.txt");
     assert_eq!(fx.branch("zone/c"), tip);
     assert_eq!(done_moves(&fx), before);
-    let error = resolve_zone_replay(&fx.git, &folder, &original_tree, ACTOR, &Receipts(&|_: &Path| false), &[]).unwrap_err();
+    let error = resolve_zone_replay(&fx.git, &System, &folder, &original_tree, ACTOR, &Receipts(&|_: &Path| false), &[]).unwrap_err();
     let ZoneResolveError::StillMarked { files } = error else { panic!("expected StillMarked: {error:?}") };
     assert_eq!(files.len(), 1);
     assert_eq!(files[0].path, PathBuf::from("a.txt"));
@@ -66,7 +67,7 @@ fn resolve_writes_markers_refuses_them_then_moves_and_records_every_commit() {
 
     std::fs::write(folder.join("a.txt"), "one\nresolved\nthree\n").unwrap();
     let tree = folder_tree(&folder);
-    let answer = resolve_zone_replay(&fx.git, &folder, &tree, ACTOR, &Receipts(&|_: &Path| false), &[]).unwrap();
+    let answer = resolve_zone_replay(&fx.git, &System, &folder, &tree, ACTOR, &Receipts(&|_: &Path| false), &[]).unwrap();
     assert!(answer.settled.is_empty());
     let (new, result_tree) = moved(answer.answer, "c", &tip);
     assert_eq!(result_tree, tree);
@@ -112,7 +113,7 @@ fn resolve_two_conflicts_preserves_earlier_resolutions_in_folder_tree() {
     write_markers(&fx, &folder, &fx.git.commit_info(&tip).unwrap().tree, "a.txt");
     std::fs::write(folder.join("a.txt"), "resolved-a\n").unwrap();
     let tree = folder_tree(&folder);
-    let answer = resolve_zone_replay(&fx.git, &folder, &tree, ACTOR, &Receipts(&|_: &Path| false), &[]).unwrap();
+    let answer = resolve_zone_replay(&fx.git, &System, &folder, &tree, ACTOR, &Receipts(&|_: &Path| false), &[]).unwrap();
     let ZoneResolved::Paused(second) = answer.answer else { panic!("expected second pause: {:?}", answer.answer) };
     assert_eq!(second.commit, tip);
     assert_eq!(second.files, vec![PathBuf::from("b.txt")]);
@@ -123,7 +124,7 @@ fn resolve_two_conflicts_preserves_earlier_resolutions_in_folder_tree() {
     write_markers(&fx, &folder, &tree, "b.txt");
     std::fs::write(folder.join("b.txt"), "resolved-b\n").unwrap();
     let tree = folder_tree(&folder);
-    let answer = resolve_zone_replay(&fx.git, &folder, &tree, ACTOR, &Receipts(&|_: &Path| false), &[]).unwrap();
+    let answer = resolve_zone_replay(&fx.git, &System, &folder, &tree, ACTOR, &Receipts(&|_: &Path| false), &[]).unwrap();
     let (new, result_tree) = moved(answer.answer, "c", &tip);
     assert_eq!(result_tree, tree);
     assert_eq!(fx.file(&result_tree, "a.txt"), "resolved-a\n");
@@ -149,7 +150,7 @@ fn resolve_repeat_after_op_only_removes_saved_state() {
     write_markers(&fx, &folder, &fx.git.commit_info(&tip).unwrap().tree, "a.txt");
     std::fs::write(folder.join("a.txt"), "one\nresolved\nthree\n").unwrap();
     let tree = folder_tree(&folder);
-    let answer = resolve_zone_replay(&fx.git, &folder, &tree, ACTOR, &Receipts(&|_: &Path| false), &[]).unwrap();
+    let answer = resolve_zone_replay(&fx.git, &System, &folder, &tree, ACTOR, &Receipts(&|_: &Path| false), &[]).unwrap();
     let (new, result_tree) = moved(answer.answer, "c", &tip);
     assert_eq!(result_tree, tree);
     assert_eq!(fx.git.commit_info(&new).unwrap().parents, vec![origin.clone()]);
@@ -162,7 +163,7 @@ fn resolve_repeat_after_op_only_removes_saved_state() {
         "\"files_written\":true,\"new_tip\":\"{}\",\"folder_tree\":\"{}\"}}\n"),
         tip, origin, tip, origin, pause.tree, tip, new, new, tree);
     std::fs::write(&state, text).unwrap();
-    let answer = resolve_zone_replay(&fx.git, &folder, &tree, ACTOR, &Receipts(&|_: &Path| false), &[]).unwrap();
+    let answer = resolve_zone_replay(&fx.git, &System, &folder, &tree, ACTOR, &Receipts(&|_: &Path| false), &[]).unwrap();
     assert!(answer.settled.is_empty());
     assert_eq!(moved(answer.answer, "c", &tip), (new.clone(), tree));
     assert_eq!(fx.branch("zone/c"), new);
@@ -182,7 +183,7 @@ fn resolve_refuses_stale_zone_and_keeps_state() {
     let text = std::fs::read(&state).unwrap();
     let before = done_moves(&fx);
     fx.set_ref("refs/heads/zone/c", &origin);
-    let error = resolve_zone_replay(&fx.git, &folder, &fx.git.commit_info(&tip).unwrap().tree, ACTOR, &Receipts(&|_: &Path| false), &[]).unwrap_err();
+    let error = resolve_zone_replay(&fx.git, &System, &folder, &fx.git.commit_info(&tip).unwrap().tree, ACTOR, &Receipts(&|_: &Path| false), &[]).unwrap_err();
     let ZoneResolveError::StateStale { state: actual_state, refname, expected, actual } = error else { panic!("expected stale: {error:?}") };
     assert_eq!((actual_state, refname, expected, actual), (state.clone(), "refs/heads/zone/c".into(), Some(tip), Some(origin.clone())));
     assert_eq!(fx.branch("zone/c"), origin);
@@ -211,7 +212,7 @@ fn resolve_publishing_zone_deletes_consumed_record_in_its_move_op() {
     write_markers(&fx, &folder, &fx.git.commit_info(&tip).unwrap().tree, "a.txt");
     std::fs::write(folder.join("a.txt"), "one\nRESOLVED\nthree\n").unwrap();
     let tree = folder_tree(&folder);
-    let answer = resolve_zone_replay(&fx.git, &folder, &tree, ACTOR, &Receipts(&|_: &Path| false), &[]).unwrap();
+    let answer = resolve_zone_replay(&fx.git, &System, &folder, &tree, ACTOR, &Receipts(&|_: &Path| false), &[]).unwrap();
     let (new, result_tree) = moved(answer.answer, PUBLISHED, &tip);
     assert_eq!(result_tree, tree);
     assert_eq!(fx.git.commit_info(&new).unwrap().parents, vec![origin]);

@@ -10,6 +10,8 @@ gitio = { path = "../gitio" }
 join = { path = "../join" }
 oplog = { path = "../oplog" }
 snapshot = { path = "../snapshot" }
+wuji-api = { path = "../wuji-api" }
 
 [dev-dependencies]
 testkit = { path = "../testkit" }
+wuji-system = { path = "../wuji-system" }

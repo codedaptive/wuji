@@ -1,5 +1,6 @@
 // codechi:test rit
 use crate::fixture::{install_hook, refs, run, Fixture, ACTOR, RECEIPT};
+use wuji_system::System;
 use land::{commit_files_with_commit_hooks, CommitFilesAnswer, CommitFilesError, HookedCommitFilesCommitError};
 use std::path::PathBuf;
 
@@ -16,7 +17,7 @@ fn assert_hook_refuses(hook: &str, script: &str, code: i32, output_ok: fn(&str) 
     let index = run(&git, &["ls-files", "--stage"]);
     let staged = run(&git, &["diff", "--cached", "--name-only"]);
 
-    let answer = commit_files_with_commit_hooks(&git, &refs(), &[PathBuf::from(RECEIPT)], "receipt\n", ACTOR);
+    let answer = commit_files_with_commit_hooks(&git, &System, &refs(), &[PathBuf::from(RECEIPT)], "receipt\n", ACTOR);
     let Err(HookedCommitFilesCommitError::Refused(refusal)) = answer else {
         panic!("{hook} must refuse: {answer:?}");
     };
@@ -56,7 +57,7 @@ fn commit_msg_rewrite_becomes_the_committed_message() {
     fx.receipt();
     install_hook(&fx, "commit-msg", "#!/bin/sh\nprintf 'rewritten by hook\n' > \"$1\"\n");
 
-    let answer = commit_files_with_commit_hooks(&git, &refs(), &[PathBuf::from(RECEIPT)], "receipt\n", ACTOR).unwrap();
+    let answer = commit_files_with_commit_hooks(&git, &System, &refs(), &[PathBuf::from(RECEIPT)], "receipt\n", ACTOR).unwrap();
     let CommitFilesAnswer::Committed { commit } = answer else { panic!("changed path must be committed") };
     assert_eq!(fx.branch("integration"), commit);
     assert_eq!(fx.state(), Some(fx.state_text(&squash.commit, &commit, None)));
@@ -70,7 +71,7 @@ fn same_content_skips_refusing_pre_commit() {
     let state = fx.state();
     let log = fx.log();
 
-    assert_eq!(commit_files_with_commit_hooks(&git, &refs(), &[PathBuf::from("a.txt")], "same\n", ACTOR).unwrap(), CommitFilesAnswer::Same);
+    assert_eq!(commit_files_with_commit_hooks(&git, &System, &refs(), &[PathBuf::from("a.txt")], "same\n", ACTOR).unwrap(), CommitFilesAnswer::Same);
     assert_eq!(fx.state(), state);
     assert_eq!(fx.log(), log);
     assert_eq!(fx.branch("integration"), squash.commit);
@@ -84,7 +85,7 @@ fn absolute_path_is_refused_without_writes() {
     let index = run(&git, &["ls-files", "--stage"]);
     let staged = run(&git, &["diff", "--cached", "--name-only"]);
 
-    let answer = commit_files_with_commit_hooks(&git, &refs(), &[PathBuf::from("/outside")], "receipt\n", ACTOR);
+    let answer = commit_files_with_commit_hooks(&git, &System, &refs(), &[PathBuf::from("/outside")], "receipt\n", ACTOR);
     assert!(matches!(answer,
         Err(HookedCommitFilesCommitError::CommitFiles(CommitFilesError::Paths(snapshot::CommitPathsError::Absolute { path })))
             if path == std::path::Path::new("/outside")));

@@ -2,6 +2,7 @@
 //! Public Land batch/commit_files_with_commit_hooks -> real Gitio/Snapshot/Oplog: moves, actor, phase, keys and change identities.
 use crate::{batch_fixture::{Batch, ACTOR, IDS, INTEGRATION, MAIN}, owed_ops::{locked, raw, refs}, support::{require_publish_done, tree, REQUIRE_NONE}};
 use gitio::Oid;
+use wuji_system::System;
 use land::{BatchBackOutAnswer, CommitFilesAnswer, PublishAnswer};
 use oplog::{ChangeId, OpPhase, OpRecord, OpResult, RefMove};
 use std::{fs, path::PathBuf, time::{SystemTime, UNIX_EPOCH}};
@@ -79,7 +80,7 @@ fn rit_commit_files_logs_the_named_git_commit_and_newest_batch_identity() {
     raw(&b.f, &["checkout", "--quiet", "integration"]);
     fs::write(b.f.git.repo.join("file"), b"named content\n").unwrap();
     let tree = tree(&b.f.git.repo, b"named content\n");
-    let answer = locked(&b.f, || land::commit_files_with_commit_hooks(&b.f.git, &refs(), &[PathBuf::from("file")], "batch named files\n", ACTOR));
+    let answer = locked(&b.f, || land::commit_files_with_commit_hooks(&b.f.git, &System, &refs(), &[PathBuf::from("file")], "batch named files\n", ACTOR));
     // The commit carries the time it ran, so it is checked by its tree, parents and message.
     let CommitFilesAnswer::Committed { commit } = answer else { panic!("expected Committed: {answer:?}") };
     let made = b.f.git.commit_info(&commit).unwrap();

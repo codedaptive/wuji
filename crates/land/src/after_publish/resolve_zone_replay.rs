@@ -1,11 +1,3 @@
-//! resolve_zone_replay: resolve a zone replay paused in its zone folder, then move the zone. It takes no lock: the
-//! caller holds join-<zone> and has run recover.
-//! No unit test: it runs git and writes files; decide_zone_resolve_tests covers which step it takes and
-//! changed_record_tests the stale-record rule. tests/after_publish_zit (resolving.rs) covers it: the first run's
-//! markers, a next run with markers left refused, a resolved run moving the zone by one op, a zone pausing twice, a
-//! repeat after the op only removing the state, a zone moved since the pause refused as StateStale with the state
-//! kept, and the publishing zone's record deletes in its move op.
-
 use crate::after_publish::{
     continue_zone_replay, decide_zone_resolve, move_resolved_zone, read_zone_replay_state, remove_zone_replay_state,
     requests_to_rebase, write_zone_replay_state, ZoneMove, ZonePauseError, ZoneReplayPause, ZoneReplayState,
@@ -14,20 +6,11 @@ use crate::after_publish::{
 use gitio::{Git, Oid};
 use join::{read_marked_files, write_conflicted_files, OpenRequest, Receipts, Settled};
 use std::path::Path;
+use wuji_api::FileSystem;
 
-/// Resolves the zone replay paused in `folder` (its state is wuji-zone-replay.json in the folder's own git dir),
-/// taking `tree`, the folder's tree, from the caller. By decide_zone_resolve over the state and where
-/// `refs/heads/zone/<zone>` is now: no state is NothingToResolve; the zone ref elsewhere is StateStale naming it, the
-/// state kept; markers left are StillMarked. The first run writes the conflicted files into the folder (join's
-/// write_conflicted_files), saves the state with files written and answers FilesWritten. A next run continues the
-/// replay (continue_zone_replay): conflicted again, it writes the new pause as the state and answers Paused, moving
-/// nothing; clean, it saves the state with the new tip and folder tree before the op, then moves the zone
-/// (move_resolved_zone), removes the state and answers Moved. A saved new tip the zone is not at yet is moved the
-/// same way; one the zone is already at only removes the state. Every Moved is ZoneMove::Moved from the pause's tip
-/// to the new tip, with the `open_requests` whose base is not the new tip, beside the folder tree. Only a continued
-/// replay settles paths; every other answer has none. No remembered resolution is read or written.
 pub fn resolve_zone_replay(
     git: &Git,
+    fs: &dyn FileSystem,
     folder: &Path,
     tree: &Oid,
     actor: &str,
@@ -41,7 +24,7 @@ pub fn resolve_zone_replay(
         None => None,
     };
     let files = state.as_ref().map_or(&[][..], |state| state.pause.files.as_slice());
-    let read_marked = || read_marked_files(folder, files).map_err(ZoneResolveError::Files);
+    let read_marked = || read_marked_files(fs, folder, files).map_err(ZoneResolveError::Files);
     let step = decide_zone_resolve(state.as_ref(), zone_now.as_ref(), read_marked, tree)?;
     let unsettled = |answer| Settled { answer, settled: Vec::new() };
     match (step, state) {
