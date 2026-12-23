@@ -2,8 +2,8 @@
 
 - Date: 2026-12-23 (the spec line was written on 2026-12-22, zone/orc 28154f6a, and built in wave 3 set B,
   zone/folders 2b9ab8de9)
-- Decided by: Designer-Wuji, on Coord-folders' proposed shape (#18124), for SPEC-cli 01's wait line (the lock-hold
-  set). Recorded on Coord-folders' ask (#19543, via Orc #19547). On Bob's review list.
+- Decided by: Designer-Wuji, on Coord-folders' proposed shape, for SPEC-cli 01's wait line (the lock-hold set).
+  Recorded on Coord-folders' ask, passed on by Orc-Wuji. On Bob's review list.
 - Spec changed:
   - SPEC-folders "Two locks", "The wait" and "Its shape": every public folders function that waits for `folders`
     or a folder's lock takes `wait: folders::LockWait<'a> {bound: Duration, notify: &'a dyn Fn(&LockName,

@@ -1,8 +1,8 @@
 # 0123: wave 3 set B's interface moves
 
 - Date: 2026-12-23
-- Decided by: Designer-Wuji, while Bob was away (RD-away), on Orc-Wuji's picks (#18968, #19307, #19376) within the
-  wave 3 plan (ADR 0122). Recorded on Kong's ask (via Coord-gitio #19387). On Bob's review list.
+- Decided by: Designer-Wuji, while Bob was away (RD-away), on Orc-Wuji's picks within the wave 3 plan
+  (ADR 0122). Recorded on Kong's ask, passed on by Coord-gitio. On Bob's review list.
 - Spec changed:
   - SPEC-api and SPEC-gitio: disk_usage_only moves from an inherent method on Git to GitObjects, taking
     `refs: &[String]`, with git-memory's answer and the contract cases where both sides answer alike (zone/orc
@@ -33,7 +33,7 @@
   lock_name_is_queued in oplog. That pick was about an inherent impl on a foreign type, and free functions meet it.
   oplog keeps only its retry decision. The real store retries only while the time waited is below the bound
   (oplog's decide_lock_wait). A queued lock asked with a wait of zero is therefore refused at once without a
-  notice, like Land and Rename. So the stand-in notifies only for a bound above zero (Coord-oplog #19384).
+  notice, like Land and Rename. So the stand-in notifies only for a bound above zero, as Coord-oplog pointed out.
 
 ## Not chosen
 - **disk_usage_only kept inherent, with folders taking a `&Git`.** That would tie folders' disk to the real git

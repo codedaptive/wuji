@@ -38,6 +38,10 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
     identical-untracked takes: gitio's contract or own tests;
   - a real clone, measure, free-space or volume read: wuji-system's own tests;
   - a folder verb end to end: the program's end-to-end tests.
+  - One exception stands for now: `tests/held` keeps a few cases on real git, the real op log and the real disk,
+    reaching gitio, oplog, testkit and wuji-system, which folders names as dev-dependencies only. They wait for
+    git-memory's test hooks and cli's uninit leftover checks, which let each case move to the stand-ins or to its
+    owner, or go. The exception ends when WO-folders-standin-held joins.
 
 ## WO-folders-1: make a folder
 - `make_zone_folder(zone, paths, start: Option<&Oid>)`: a missing `zone/<zone>` is created at `start` through oplog
@@ -666,7 +670,9 @@ torn down are separate questions. Only the second removes anything, and only on 
     the paths, as git's remove without force refuses it: the step's own error, FolderError::MoveRefused {path,
     paths}, as built. A folder whose index records a nested repository (gitio
     nested_pins) or whose git dir holds `modules` is not set aside: git's remove runs on it in place, as before,
-    and refuses one holding a submodule.
+    and refuses one holding a submodule. `modules` counts when it is found through links too: the check follows a
+    link to its target up to 40 times on every platform, a loop guard that copies no OS's limit. A link whose target
+    is missing, or a chain still a link after 40 follows, counts as no `modules`.
   - The set-aside path is a sibling of the folder's root, `.<root's name>.wuji-set-aside.<name>`, where `<name>` is
     unique to this teardown and chosen before the intent, so it is on the root's volume. A file
     `<common>/wuji/set-aside/<name>` is written first, holding the op's id and its key, the folder's path and the
@@ -687,7 +693,9 @@ torn down are separate questions. Only the second removes anything, and only on 
     whose op has no open intent (oplog open_intent with the file's op id: open_intent takes an op id, and a key
     names no one op, since a repeated remove's key carries its own op id), step 6's deletion; a listed path that does not
     exist only drops its file. `deleted` holds the set-aside paths deleted, and `left` each path that could not be
-    deleted, with why. It takes no lock. A file it cannot read is left, named, with why. cli's sweep runs it last,
+    deleted, with why. It takes no lock. A file it cannot read is left, named, with why. A record whose file or
+    parent folder is missing is judged by io's NotFound kind, never by the OS's error number (2 on Unix, 3 on
+    Windows when the parent is gone), so its why reads the same on every OS. cli's sweep runs it last,
     once it holds no lock.
   - In wave 3 it is `sweep_set_aside(git, log, fs) -> Result<SetAsideSwept, FolderError>`: it reads `<common>` from
     `git.common_dir()` and the open intents from `log`. A common_dir failure is its Err, FolderError::Git with the
