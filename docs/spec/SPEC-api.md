@@ -76,6 +76,23 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
       phase and result recover closes an intent with. Done is (Done, Moved). Failed is (Failed, NotMoved) naming
       each ref with the value it holds. Mixed is OplogError::Mixed with the op id, key and refs, so the intent
       stays open.
+  - **The full ref name rule (ADR 0129).** `check_full_ref_name(refname: &str) -> Result<(), NotFullRefName>` is Ok
+    exactly when `refname` starts with `refs/`, as written: no trimming, and no case folding, so `Refs/x` and
+    ` refs/x` are refused. `NotFullRefName` is a unit struct (Debug, Clone, Copy, PartialEq, Eq, std Error) whose
+    text is `not a full ref name`. check_ref_moves calls it after its empty and NUL checks, and its text is
+    BadMove's reason. gitio calls it for its own full-name checks (WO-gitio-ff-mmvl-refs), so the rule has one home
+    (house rule 1).
+  - **The emptied-commit rule (ADR 0129).** Every commit-by-commit replay drops a commit that a replay empties,
+    and keeps one that was already empty at its source. join's private dropped_as_emptied and git-memory's replay
+    each hold a copy of that rule today. It moves to wuji-types as `dropped_as_emptied<E>(merged_tree: &Oid,
+    running_tip_tree: &Oid, source_tree: &Oid, parent_tree: impl FnOnce() -> Result<Oid, E>) -> Result<bool, E>`.
+    It is true when `merged_tree` equals `running_tip_tree` and the source commit's parent's tree differs from
+    `source_tree`. `parent_tree` is called only when the first holds, so a caller reads the parent only then, as
+    join does today. Its error is the caller's own. join's replay and git-memory's replay both call it, and
+    neither keeps a copy.
+    - Which commits a replay gives to it (git-memory's single-parent commits, join's refusal of root and merge
+      commits) is unchanged here.
+    - Its zut moves with it: the four tree cases, and `parent_tree` not called when the merged tree differs.
   - oplog's own code imports what moved from wuji-types; its re-exports serve callers outside it.
   - The sibling tests of what moves leave oplog with it and are written as wuji-types zuts by their conditions, in
     the same set.

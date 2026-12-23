@@ -209,6 +209,37 @@ are the ones Dan's ADR 0196 section 32 binds to.
     - a refusing remote pre-receive hook, and a refusing local pre-push hook, are each exit 3 `push-refused`;
     - no `checkpoint_remote` is exit 2 `no-remote` with nothing saved; an attempt folder is refused with nothing
       saved.
+  - **Hosted proof** (validation, cli's; Bob approved it, relayed by creator). The ZIT cases above run once more
+    against a real hosted repository before rollout. They cover the atomic kept ref, a third party's push answered
+    `remote-diverged` and left on the remote, and the retry. This is test routing only: the verb's contract is as
+    above.
+    - **The target is derived from the fork under test, never assumed.** The owner is the first path segment of
+      the Wuji checkout's `origin` URL. That URL may be in SSH form (`git@<host>:<owner>/<repo>[.git]`, the host an
+      ssh alias included), `ssh://[user@]<host>/<owner>/<repo>[.git]`, or HTTPS (`https://[user@]<host>/<owner>/<repo>[.git]`).
+      The target is `<owner>/wuji-checkpoint-test` on the same host, in the same form. So `johnb/wuji` gives
+      `johnb/wuji-checkpoint-test`, and an org fork gives the org's.
+    - **A clone with no hosted origin** (no `origin`, or a local path) needs `WUJI_CHECKPOINT_TEST_OWNER`, with the
+      target `https://github.com/<owner>/wuji-checkpoint-test.git`. When the variable is set and an owner can also
+      be derived, the two must agree.
+    - **Never a fallback.** No default owner exists: not the upstream, not a CI base organisation, not codedaptive.
+    - **Checked before any write.** The target's repository name is exactly `wuji-checkpoint-test`, and it is not
+      the fork itself. GitHub answers (`gh api repos/<owner>/wuji-checkpoint-test`) that it exists and is private.
+      `git ls-remote` on it succeeds.
+    - **Otherwise the proof is not run.** That covers an owner that is missing, ambiguous (more or fewer path
+      segments than owner and repository, or the variable and the URL disagreeing), a target that is absent or not
+      private, and no access. The proof then answers `not run: <why>`, pushes nothing and claims no pass.
+    - **Credentials.** The proof uses the running machine's own git and gh credential setup, as is, and never reads,
+      prints, stores or passes a token. It runs only when asked by hand (`WUJI_HOSTED_PROOF=1`), never in the default
+      suite. A CI job for a fork it does not trust gets no credentials, so it answers not run.
+    - **Kept apart from production.** Each case makes its own throwaway local repository whose Wuji config names the
+      test target as `checkpoint_remote`. It never reads or writes any other repository's config. Its refs are named
+      by a run id (zone `proof-<run id>`), so runs never meet. They stay on the test repository while remote deletion
+      is held.
+    - **Its own tests** (ZUT, the derivation as data): a user fork; an org fork in SSH-alias form; HTTPS with and
+      without `.git`; a local clone with the variable set; a local clone without it, answering not run; the variable
+      and the URL disagreeing, answering not run; and no case ever giving codedaptive or the upstream unless the
+      fork's own URL names it.
+    - The proof's report names the order it ran for, each case's result, and the refs it wrote.
 
 ## ccwuji need <path>... (ADR 0099)
 - One or more paths; none is usage (exit 2), the reason `need takes one or more paths`, the usage line `ccwuji need

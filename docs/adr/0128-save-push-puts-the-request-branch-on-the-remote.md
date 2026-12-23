@@ -97,3 +97,17 @@
 - **Pushing try branches from attempt folders.** Request branches only. An attempt's kept work reaches the request
   branch through keep.
 - **Deleting remote branches or kept refs when the request ends.** They are kept until a clean-up is decided.
+
+## Amendment, 2026-12-23: the contract pin and the hosted proof
+- **The pin.** creator pinned the contract above, as written at zone/orc 7b222596d, as the final one: Dan's
+  owners acknowledged that exact text. Two restores of an earlier form were made the same day from crossed messages,
+  and both are withdrawn. The text at the zone's tip equals 7b222596d's, and the verb's contract does not change
+  again without Bob.
+- **The hosted proof** (Bob approved it, relayed by creator; SPEC-cli 02 "Hosted proof"). Before rollout, the ZIT
+  cases run against a private `<owner>/wuji-checkpoint-test` repository. The owner comes from the fork under
+  test's own origin URL, or from `WUJI_CHECKPOINT_TEST_OWNER` for a clone with no hosted origin, and there is never
+  a fallback owner. The target is checked to be that separate private repository, reachable, before any write.
+  Otherwise the proof answers not run and claims no pass. It uses the machine's own credentials, only when asked by
+  hand, and is kept apart from any production `checkpoint_remote`. Why: a local bare remote cannot show how the
+  real host takes an atomic push that creates a ref outside `refs/heads`, or how it refuses a lease. And a proof
+  that could pick another owner's repository could write where nobody asked it to.
