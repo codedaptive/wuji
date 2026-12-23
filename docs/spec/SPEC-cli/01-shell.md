@@ -306,6 +306,11 @@
 | 4 | busy: a lock is held or a landing is in flight; repeat later |
 | 5 | failure: git or the disk failed; repeat is safe. Nothing half-done is left, except that git failing inside the op log may leave an op's intent open, which the repeat's recover finishes or rolls back (SPEC-oplog) |
 
+- **The common dir.** A verb that needs the repository's common dir (for its locks, its op log or Wuji's state)
+  asks git for it before it takes a lock or writes anything. When git cannot name it, the verb answers exit 5,
+  outcome `failed`, the one line `git could not name the repository's common dir`, next `repeat the same command`,
+  with nothing written.
+
 ## Operation key
 As built in 0.9.4 (ADR 0092 records the change from the earlier text):
 - `--key` names the lock's holder in every verb that takes a lock. Without it the cli

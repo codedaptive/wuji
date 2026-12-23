@@ -8,20 +8,22 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
   `libc` or `windows-sys` call, and depends on no gitio or oplog.
 - **Git.** Each function that takes `git` takes `&G`, `G: ?Sized` bound by the traits it calls: GitRepo, GitRefs,
   GitObjects, GitHistory and GitFolder (no GitRemote).
-  - FolderSetup is `FolderSetup<'a, G: ?Sized>` with `git: &'a G`, its other fields as before. The make forms
+  - FolderSetup is `FolderSetup<'a, G: ?Sized>` with `git: &'a G` and `fs: &'a dyn FileSystem`, its other fields
+    (path, floor_bytes, sweep, actor) as before. The make forms
     (make_zone_folder_waiting, make_request_folder_waiting, make_request_folder_on_waiting) take
     `&FolderSetup<'_, G>` with `G: GitRepo + GitRefs + GitFolder`. set_zone_merge and rewrite_request_base take
     `git: &G` with `G: GitRepo`. folder_presence keeps its `git: &G` with no bound (`G: ?Sized`), as WO-folders-8
-    gives it. This is as built at zone/folders d251a75a5 (Orc #19338).
+    gives it. This is as built at zone/folders d251a75a5.
 - **The op log.** Each function that applied ops, took a lock or recovered through oplog takes `log: &L`, `L:
   LogOps` (`+ ?Sized` where it takes no lock). The `pids` argument goes: the log's store gives the probe (ADR 0109's
-  pids and folders_wait become the log and the LockWait). A signature later in this spec that still names `pids` or
-  `folders_wait` (need_waiting, remake_orphans, widen, narrow and the like) is its form before wave 3. In wave 3 it
-  takes `git`, `log`, `fs` first, with no `pids`, and a `LockWait` where it waited. The `log` is an argument, never
-  a FolderSetup field: the make forms take `setup` (which holds `git`), then `log`, then `fs` (Orc #19353).
+  pids and folders_wait become the log and the LockWait). Each such function's signature in this spec takes
+  `git`, `log`, `fs` first, with no `pids`, and a `wait` where it waits ("The wait", "Its shape"). The `log` is an argument, never
+  a FolderSetup field: the make forms take `setup` (which holds `git` and `fs`), then `log`, with no `fs` argument
+  of their own, as built at zone/folders d8a82c2ee.
 - **The clock.** folders reads no clock. `disk` and `sweep_build` take `now: u64`, in unix seconds, from their
-  caller in place of oplog's unix_now. cli reads the clock and passes it (Orc #19353).
-- **The disk.** Each function that read or wrote a file takes `fs: &dyn FileSystem`. Into wuji-system go, as
+  caller in place of oplog's unix_now. cli reads the clock and passes it.
+- **The disk.** Each function that read or wrote a file takes `fs: &dyn FileSystem`, except the make forms, which
+  read it from `setup`. Into wuji-system go, as
   FileSystem methods: the build-output clone (clone_build_dirs, copy_tree, dir_fd, dir_path, is_link), measure_tree,
   the free-space reads (statvfs_free_bytes, free_bytes_available_to_caller) and volume_of. folders keeps the
   decisions and the record text, and calls FileSystem for each read, write, rename, list and removal: the folder
@@ -93,9 +95,10 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
 - `make_request_folder(zone, request, paths)`: branch `req/<zone>/<request>` at the zone's newest commit, created
   through oplog apply (old = absent); sparse to `paths`. The store steps run one at a time per store (lock
   `folders`). The fill runs after them, under the folder's own lock ("Two locks", below).
-- **The folders wait** (ADR 0057; SPEC-oplog WO-oplog-3). Each entry point that takes `folders` has a bounded
-  form beside it, taking the caller's wait and passing it to oplog's waiting form; the plain form calls it with
-  the default, 120 seconds. Signatures and FolderSetup are otherwise unchanged, so callers move when they choose.
+- **The folders wait** (ADR 0057; SPEC-oplog WO-oplog-3). Each entry point that takes `folders` or a folder's lock
+  is a `_waiting` form that takes the caller's wait and takes the lock through the log's waiting lock (LogOps,
+  "Wave 3" above). There is no plain form: the default, 120 seconds, is the cli's (`WUJI_FOLDERS_WAIT_SECS`,
+  SPEC-oplog WO-oplog-3).
   Once no caller uses a plain form, it goes as dead code. Tests that meet a held lock pass a wait of 0.
 - **Two locks: the store's and the folder's** (ADR 0109).
   - **`folders`**, one per store, covers only what every folder of the store shares:
@@ -174,10 +177,9 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
     when. Each folders function that waits for `folders` or a folder's lock takes the caller's notifier and hands
     it to oplog's with_lock_notifying, so the caller can name the lock and its holder when the wait starts (SPEC-cli
     01).
-    - **Its shape** (Coord-folders #18124). The bound and the notifier travel as one value, `folders::LockWait<'a>
-      {bound: Duration, notify: &'a dyn Fn(&LockName, &LockRecord)}`, Copy, with public fields. It takes the place of
-      the `folders_wait: Duration` argument on every public waiting function, so no signature grows; ADR 0119 did
-      the same for oplog.
+    - **Its shape.** The bound and the notifier travel as one value, `folders::LockWait<'a> {bound: Duration,
+      notify: &'a dyn Fn(&LockName, &LockRecord)}`, Copy, with public fields. Every public waiting function takes it
+      as its `wait` argument, so no signature grows for the notifier, as ADR 0119 did for oplog.
     - notify is a Fn, not a FnOnce, because one call may wait on several locks (a restart's `folders` and then the
       folder's lock; with_folder_locks). It is called once for each lock whose wait starts, with that lock's name.
     - FolderLocks carries the LockWait along the set-aside chain. FolderSetup and RestartZone, which are setup
@@ -233,12 +235,11 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
     through a run. A repository with small builds sets its own floor (cli's `--floor-bytes`, SPEC-cli 01).
 
 ## WO-folders-2: need and the gap
-- `need_waiting(git, folder, paths, actor, pids, wait: LockWait) -> Result<Needed, FolderError>` (ADR 0099; in wave 3
-  `need_waiting(git, log, fs, folder, paths, actor, wait)`, the log giving the probe, as "Wave 3" above says): sparse_add
-  of the paths as WO-folders-1's cone rule gives them (a nested file adds its parent folder), and each path itself
-  added to the record's `needed` list; `actor` is who asked, written to the lines below, `pids` is the lock's process
-  probe, and `wait` how long a held `folders` or folder lock is waited for and whom to tell when the wait starts
-  ("The wait"). `gaps()` = needed minus
+- `need_waiting(git, log, fs, folder, paths, actor, wait) -> Result<Needed, FolderError>` (ADR 0099; the log gives
+  the lock's process probe, as "Wave 3" above says): sparse_add of the paths as WO-folders-1's cone rule gives them
+  (a nested file adds its parent folder), and each path itself added to the record's `needed` list; `actor` is who
+  asked, written to the lines below, and `wait` how long a held `folders` or folder lock is waited for and whom to
+  tell when the wait starts ("The wait"). `gaps()` = needed minus
   work-order paths. Repeat-safe.
   - `paths` is one or more; an empty list is a Plan refusal with nothing written. Every path is cleaned first
     (need_path), and any it refuses, `.` included, is that refusal, naming the path, with nothing written. A path
@@ -447,8 +448,11 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
 - `disk()`: per folder (files, build dir), the store (objects counted once), refs by namespace; what a sweep frees.
   disk lists every worktree with a Wuji record, prunable ones included, reading a prunable one's record from its
   `admin_dir` (WO-folders-8). It runs folder_presence on each and answers each Gone or Unreachable one as skipped,
-  with why, for cli to name (SPEC-cli 05). Every other verb still skips a prunable folder silently, as WO-folders-8
-  "Using a folder is unchanged" says (Coord-cli #19363).
+  with why and with its record, so cli can name the step for its kind (SPEC-cli 05). A folder folder_presence calls
+  Present whose contents disk then cannot read (a folder with mode 000, say) is skipped the same way, as a third kind, Unreadable, with the system's error text as why and its record, so
+  the report never stops for one folder. A git failure is still disk's error, and so is a record that cannot be read
+  (WO-folders-8 "Three answers"). Every other verb still skips a prunable folder silently, as WO-folders-8 "Using a
+  folder is unchanged" says.
 - `sweep_build(idle_days)`: build dirs of folders untouched that long (measure_tree's newest: the newest mtime of
   any entry in the folder, file, folder or link, build dir included).
 - `sweep_set_aside(common)`: the files of folders a teardown set aside and did not finish deleting (WO-folders-8
@@ -538,7 +542,7 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
   commit and P T's first parent, R = commit_tree(T's tree, [P]), message `<request>: attempt <k> re-made from its
   snapshot`, carrying P's Wuji-Change-Id, Wuji-Request and Wuji-Zone when P names this request and zone,
   else no trailers; set_index to that tree; one op re-makes the try branch at R; files untouched.
-  `remake_orphans(git, zone, request, actor, pids, folders_wait) -> Result<Vec<PathBuf>, RemakeStopped>`. Ok holds
+  `remake_orphans(git, log, fs, zone, request, actor, wait) -> Result<Vec<PathBuf>, RemakeStopped>`. Ok holds
   the folders re-made, in the order it re-made them, and is empty when no attempt folder is an orphan; a repeat
   changes nothing. Any error, a busy lock included, is Err(`RemakeStopped { remade, error }`), a public struct in
   folders beside remake_orphans (Coord-folders #15743). `remade: Vec<PathBuf>` holds the folders whose branch op
@@ -730,7 +734,7 @@ torn down are separate questions. Only the second removes anything, and only on 
     record or no key; a malformed key is an error, never None.
   - Which files move, and when, is the cli's (SPEC-cli 05 `folder refresh --with`). The key is written before the
     files move onto the merge, and removed after they move back.
-- **`widen(git, folder, paths, pids)`**: sparse_add of each path as WO-folders-1's cone rule gives it, in a request
+- **`widen_waiting(git, log, fs, folder, paths, wait)`**: sparse_add of each path as WO-folders-1's cone rule gives it, in a request
   or a zone folder, under the folder's lock (WO-folders-1, "Two locks", ADR 0109), with no `folders`, since widen
   writes no record; an attempt folder is refused.
   - Nothing is recorded: no `needed` entry and no needs.jsonl line. So `ccwuji stats` and status's gaps never count
@@ -740,7 +744,7 @@ torn down are separate questions. Only the second removes anything, and only on 
     changes. Repeat-safe.
   - Already in the cone: every path's cone-rule form is in the folder's sparse list (gitio sparse_list) or under a
     folder in it. Then nothing is run and the answer's `changed` is false.
-- **`narrow(git, folder, paths, pids)`**: sparse_set, through the cone rule, to what the folder's record asks, under
+- **`narrow_waiting(git, log, fs, folder, paths, wait)`**: sparse_set, through the cone rule, to what the folder's record asks, under
   the folder's lock, reading the record under it (ADR 0109); an attempt folder is refused.
   - For a request folder that is its work-order and needed paths. For a zone folder it is the `paths` the caller
     gives: the zone's paths as `ccwuji folder zone` computes them, with each partner zone's paths while the record

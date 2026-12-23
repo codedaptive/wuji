@@ -173,15 +173,24 @@ This spec says what each does. Where each part lives, from wave 2 on, is in "Wav
   store: the store steps of folders run one at a time, SPEC-folders §WO-folders-1), `folder-<id>` (one per folder:
   its checkout, SPEC-folders "Two locks", ADR 0109; waited for and queued as `folders` is) and `oplog` (one; the log's writers,
   WO-oplog-1, ADR 0055). A refusal names the holder and since when. `land` and `rename` refuse at once.
+- **How long a take waits** is wuji-types' `lock_wait_bound(&LockName, wait: Duration) -> Option<Duration>`
+  (SPEC-api; ADR 0123), the one home of these bounds:
+  - `oplog`: 10 seconds, whatever `wait` the caller gave;
+  - a queued name (`join-<zone>`, `folders`, `folder-<id>`): the caller's `wait`;
+  - `land` and `rename`: None, refused at once.
+
+  oplog's decide_lock_wait takes the bound from it and keeps only the retry decision: a held lock, a takeover in
+  progress or a contended create is retried while the time waited is below the bound, and refused once it is not.
+  So a bound of zero refuses at the first attempt, and the notifier is never called.
 - **What a name may hold** (ADR 0109).
   - A zone is 1 to 100 ASCII letters, digits, `-`, `_` or `.`, not starting with `.`.
-    `oplog::zone_is_valid(zone: &str) -> bool` answers this rule (WO-oplog-zone-name-pub, Orc #15772). cli's `zone
+    `oplog::zone_is_valid(zone: &str) -> bool` answers this rule (WO-oplog-zone-name-pub). cli's `zone
     set --add` calls it (SPEC-cli 05, ADR 0115) and holds no copy of the rule.
   - A folder id is 1 to 100 ASCII bytes, not `.` or `..`, with no `/`, `\` or control character.
     `oplog::folder_id_is_valid(id: &str) -> bool` answers this rule. folders calls it and holds no copy of the rule.
   - `oplog::MAX_NAME_BYTES: usize = 100` is the one home of both names' 100. folders' check_name decides an
     over-long name by folder_id_is_valid and reads the number for its refusal text, `is over <MAX_NAME_BYTES>
-    bytes`, from this constant (Coord-folders #16753).
+    bytes`, from this constant.
   - So the longest file a lock makes, its takeover guard, reap guard, wait tickets and temp files included, stays
     under the 255 bytes a file name may hold.
   - A name outside its rule is refused as BadName before any file is made. The refusal states both rules:
@@ -197,6 +206,21 @@ This spec says what each does. Where each part lives, from wave 2 on, is in "Wav
   file name. Only the first waiter attempts exclusive create or takeover. Even a zero-bound caller respects
   the queue. Acquisition, timeout and errors retire the ticket. Waiters skip cancelled tickets and remove
   stale tickets under the same process rules as stale holders. A dead holder is taken over immediately.
+- **clear_dead_locks** (for uninit, SPEC-cli 09 step 4): `oplog::clear_dead_locks(common: &Path, held: &[LockName],
+  pids: &dyn PidProbe) -> Result<Vec<String>, LockError>`. It judges every lock file in `<common>/wuji/locks/`
+  whose name is not one of `held`'s file names (lock_file_name), as a taker judges a holder: by its record and the
+  same process rules. A dead holder's lock is removed with its takeover and reap guards and its wait tickets, as a
+  takeover would remove them, and a stale ticket is removed as a waiter removes it. A live holder, or a ticket
+  whose process is live, is LockError::Held naming the lock and that record, with nothing removed by this call.
+  A record it cannot read is judged as a taker judges one. Two things differ from a take, since uninit deletes the
+  state next and no later taker comes:
+  - A reap guard (WO-oplog-5) is judged by its own record, as a holder is: a dead maker's is removed with its lock,
+    a live one is LockError::Held. A take still refuses on a crash-left reap guard, as WO-oplog-5 says.
+  - It writes no op record for what it removes, and takes no `oplog` lock: the log is deleted after it. What it
+    removed is its Ok.
+
+  Ok holds the file names it removed, sorted; no locks folder is Ok and empty. It is the one place that judges a lock by its file alone, so no caller re-implements
+  oplog's names or guards.
 - `with_lock` waits up to 600 seconds per join lock (`oplog::JOIN_WAIT_DEFAULT: Duration`, the one home of that
   600) and 120 seconds for `folders` and for each `folder-<id>`.
   `with_lock_waiting` takes the caller's bound, `wait`, for the one lock it names, whichever kind: a

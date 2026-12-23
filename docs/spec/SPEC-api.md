@@ -203,7 +203,7 @@ folders, snapshot and join reach the disk and other programs only through these 
   | `entry(path) -> io::Result<Option<EntryFacts>>` | what is at the path, not following a link: its kind, `FsEntryKind { File, Folder, Link, Other }` (EntryKind already names a git tree entry), its length, and for a link its target. EntryFacts and FsEntryKind are in wuji-types |
   | `remove_tree(path) -> io::Result<bool>` | a folder and all it holds, a link as a link; false when nothing is there |
   | `clone_tree(parent, folder, dir) -> BuildDirClone` | one build dir of clone_build_dirs: everything clone_build_dir does today for `dir` (relative to both folders), answering its BuildDirClone, moved to wuji-types. The walk is made on descriptors so that nothing put in place by name afterwards is cloned, so the walk and the refusals it meets (a symlinked ancestor on either side, a symlink at the dir, an unopenable holder) belong to the implementation, never to the caller. folders keeps the loop over the build dirs and its default list. A pure decision both implementations make (the outcome from what each side holds, a refusal's words) goes to wuji-types, so the stand-in answers Absent, Kept and Refused as the real one does |
-  | `measure_tree(path, skip) -> io::Result<TreeSize>` | folders' measure_tree, with `skip` as it takes it and TreeSize moved to wuji-types; folders words the io error as its FolderError today. An entry the walk listed that answers not found when the walk reads it (its facts, or the listing of a folder it listed) is gone mid-walk, as on a live build: it counts zero bytes and no time, nothing below it is walked, and the walk goes on. Any other error stays the error. A `path` not found at all is zero bytes and no time, as today (Orc #19226). The real file system cannot be made to lose an entry at that instant, so no contract case holds this. system-memory's own test covers it with its vanish hook (below) |
+  | `measure_tree(path, skip) -> io::Result<TreeSize>` | folders' measure_tree, with `skip` as it takes it and TreeSize moved to wuji-types; folders words the io error as its FolderError today. A link, a Windows junction included (std's is_symlink), counts as the length of the text read_link gives; its target is neither counted nor walked, and its own modified time counts toward newest. An entry the walk listed that answers not found when the walk reads it (its facts, or the listing of a folder it listed) is gone mid-walk, as on a live build: it counts zero bytes and no time, nothing below it is walked, and the walk goes on. Any other error stays the error. A `path` not found at all is zero bytes and no time, as today. So is a `path` whose facts were read but whose own listing then answers not found: it vanished between the two, as an entry gone mid-walk does. The real file system cannot be made to lose an entry at that instant, so no contract case holds this. system-memory's own test covers it with its vanish hook (below) |
   | `free_bytes(path) -> io::Result<u64>` | the bytes the caller may still write on that path's volume: statvfs_free_bytes on Unix, free_bytes_available_to_caller on Windows. A path holding a NUL answers InvalidInput, as std does |
   | `volume_of(path) -> io::Result<u64>` | folders' volume_of, per platform as today |
   | `realpath_forgiving(path) -> PathBuf` | wuji-types' realpath_forgiving with this file system's canonicalize: std's in wuji-system; in system-memory, its tree's, which resolves each link and `..` in the prefix that exists and answers NotFound past it. It never fails |
@@ -222,23 +222,28 @@ folders, snapshot and join reach the disk and other programs only through these 
 - **`LogMemory<'a, G: ?Sized + GitRefs + GitHistory>`**, made over the git it moves refs in (`&'a G`, in practice a
   git-memory), bound as `oplog::Log` is by the traits it calls, so it needs no GitFolder. It implements LogOps in
   memory, and makes oplog's decisions by calling the same pure functions the real one calls (check_ref_moves,
-  check_ref_names, protected_move_verdict, decide_recovery), which move to wuji-types for it (house rule 1):
+  check_ref_names, check_protected_moves, decide_recovery, recovery_outcome), which move to wuji-types for it (house
+  rule 1):
   - **apply.** It refuses a bad move and a bad ref name with the real one's checks, in the real one's order, before
     anything is recorded. It checks each move's old value with read_ref and moves the refs with update_refs, all or
     none, and records the op. A key already done answers Repeated with its record. A move whose old value does not hold
     moves nothing and answers ApplyOutcome::Failed with OpResult::Stale, as oplog's apply does. It takes
     LockName::Oplog as the real one does, so an Oplog lock a test holds answers OplogError::Lock(LockError::Held).
   - **Protected.** A protected ref moved anywhere but forward (merge_base) is refused as oplog refuses it, judged
-    after Repeated, as oplog judges it.
+    after Repeated, as oplog judges it: both call check_protected_moves, which reads each protected ref and its merge
+    base through the closures it is given and judges each move by protected_move_verdict.
   - **Values** are kept with their record and read back by read_valued_log.
   - **Locks.** A lock is held under its own file name, from wuji-types' lock_file_name, so a bad zone or folder id is
     the real one's BadName. Taking a free one runs the work and frees it after. Taking a held one answers
-    HeldLockError naming the holder at once, whatever the wait: a stand-in never waits. The notifier is called once
-    with the holder only where the real one would start a wait, that is where lock_wait_bound gives a bound above
-    zero: always for Oplog, for a queued name only when `wait` is above zero. For a queued name with a wait of zero,
-    and for Land and Rename, the real one refuses at once without notifying, so it is not called (Orc #19376,
-    Coord-oplog #19384).
-  - **recover** decides each open intent as the real one does (decide_recovery): none open answers none; a
+    HeldLockError naming the holder at once, whatever the wait: a stand-in never waits. Its LockError::Held `path` is
+    lock_file_name's answer as a relative path (`land.lock`, `join-<zone>.lock`), since the stand-in has no common
+    folder; the real one gives `<common>/wuji/locks/<file>`, so the contract suite never compares `path` across the
+    two. The notifier is called once with the holder only where the real one would start a wait, that is where
+    lock_wait_bound gives a bound above zero (SPEC-oplog WO-oplog-3: Oplog's 10 seconds): always for Oplog, for a
+    queued name only when `wait` is above zero. For a queued name with a wait of zero, and for Land and Rename, the
+    real one refuses at once without notifying, so it is not called.
+  - **recover** decides each open intent as the real one does (decide_recovery, then recovery_outcome for the phase
+    and result it closes with): none open answers none; a
     half-moved intent answers Mixed and stays open, as oplog leaves it.
   - **Ids and time.** Op ids and change ids from a counter, each one new and well formed; unix_now from a clock the
     test sets, starting at 2026-01-01T00:00:00Z as Memory's does.
@@ -357,6 +362,14 @@ folders, snapshot and join reach the disk and other programs only through these 
   - It can make a named method fail once with a given GitError, so a logic test reaches its error paths.
   - It can read back every labelled write's OperationLabel.
   - It can set the git version `version` answers (`set_version`); a new stand-in answers `Version::FLOOR`.
+  - It can mark a path in a folder ignored. git-memory reads no ignore file; the mark stands in for git's ignore
+    rules. status_paths then leaves that path out, as git's status does, and folder_move_with_receipts overwrites
+    it when it is in the way, as git does (Folder moves, below). StatusPaths carries no ignored list.
+  - It can set a folder's HEAD to the all-zero id, so head answers None for it, as gitio answers an all-zero
+    revision (SPEC-gitio).
+  - It can mark paths in a folder's index unmerged. status_paths then answers them in `conflicted`, index_tree
+    answers `IndexTreeError::Unmerged` naming them, and folder_move_with_receipts fails with a GitError before it moves
+    or takes in anything, as gitio answers git's failure on an unmerged index (SPEC-gitio).
   - None of these is part of the contract suite.
 - **Hooks and signing.** git-memory runs no hook and signs nothing. Their cases are gitio's own tests.
 - **GitFolder (wave 3).** A folder's files live in a FileSystem the stand-in is given (`with_files(Arc<dyn
@@ -378,7 +391,8 @@ folders, snapshot and join reach the disk and other programs only through these 
     listed path or below one.
   - **Folder moves.** folder_move_with_receipts writes the new tree's files over the folder where the old tree's
     stand, and answers a file in the way as gitio does: a receipt file is taken (ADR 0089, ADR 0104), an untracked
-    file equal to the incoming one is taken (ADR 0067), and any other file in the way is refused. write_blob_paths
+    file equal to the incoming one is taken (ADR 0067), an ignored file in the way is overwritten, as git overwrites
+    it (SPEC-gitio), and any other file in the way is refused. write_blob_paths
     and snapshot_tree_excluding read and write the folder's files.
   - The two takes, the empty folder worktree_add leaves and worktree_fill's whole tree under a sparse list are
     folder-suite cases, since both sides honour them.

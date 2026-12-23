@@ -117,9 +117,21 @@ repeat still reads the config.
    integration, any other) are never touched.
 4. **The state.** `<common dir>/wuji/` is deleted: everything in it but `locks/`, then the locks are released, then
    the folder itself.
+   - **Locks it does not hold.** First, before anything in the state is deleted, every other lock file in `locks/`
+     (with its guards and wait tickets) is judged as a taker judges it, by oplog's clear_dead_locks (SPEC-oplog
+     WO-oplog-3). A kill can leave one that no later verb takes over: a `folder-<id>` lock of a folder whose
+     worktree entry was already removed, which git no longer lists. recover closes that folder-remove op's intent,
+     but the lock stays. A dead holder's lock is removed, as a takeover would remove it. A live holder's is exit 4,
+     as any held lock is (01), naming the lock and its holder, with steps 1 to 3 standing and the state kept; the
+     repeat finishes.
+   - The no-config answer `nothing` ("No config" above), which deletes what is left of the state, judges the lock
+     files the same way first.
+   - **Never `removed` while state remains.** A state folder that cannot be deleted in full is exit 5, outcome
+     `failed`, after steps 1 to 3's lines, with one line `<path> is left in Wuji's state` for each path left in it;
+     next `repeat the same command`.
 
 ## The answer
-Exit 0, outcome `removed`. Lines, in order:
+Exit 0, outcome `removed`, only once `<common dir>/wuji/` is gone. Lines, in order:
 - what was removed, counted: `removed the guard's <n> hooks, <n> folders, <n> branches and <n> hidden refs, and
   Wuji's state`;
 - the guard's line from step 1, when there is one;
