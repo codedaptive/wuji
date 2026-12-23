@@ -43,17 +43,9 @@ fn validate_moves<G: ?Sized + GitRefs + GitHistory>(
     git: &G, moves: &[RefMove], protected: &[ProtectedRef],
 ) -> Result<(), OplogError> {
     wuji_types::check_ref_moves(moves)?;
-    for m in moves {
-        let Some(guard) = protected.iter().find(|p| p.refname == m.refname) else { continue };
-        let current = git.read_ref(&m.refname).map_err(OplogError::Git)?;
-        let merge_base = match &current {
-            Some(cur) if !m.new.is_zero() && m.new != *cur => {
-                git.merge_base(cur, &m.new).map_err(OplogError::Git)?
-            }
-            _ => None,
-        };
-        wuji_types::protected_move_verdict(m, guard, current.as_ref(), merge_base.as_ref())?;
-    }
+    wuji_types::check_protected_moves(
+        moves, protected, |n| git.read_ref(n), |a, b| git.merge_base(a, b),
+    )?;
     wuji_types::check_ref_names(moves, |name| git.check_ref_format(name))
 }
 

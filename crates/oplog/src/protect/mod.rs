@@ -4,7 +4,6 @@ mod apply_protected_with_step;
 mod apply_protected_with_step_in;
 mod apply_protected_with_values;
 mod apply_protected_with_values_in;
-mod check_protected_moves;
 
 pub use apply_protected::apply_protected;
 pub use apply_protected_in::apply_protected_in;
@@ -12,5 +11,3 @@ pub use apply_protected_with_step::apply_protected_with_step;
 pub use apply_protected_with_step_in::apply_protected_with_step_in;
 pub use apply_protected_with_values::apply_protected_with_values;
 pub use apply_protected_with_values_in::apply_protected_with_values_in;
-
-pub(crate) use check_protected_moves::check_protected_moves;

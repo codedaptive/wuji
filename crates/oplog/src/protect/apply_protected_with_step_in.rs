@@ -2,7 +2,6 @@ use wuji_api::OplogStore;
 use wuji_types::{
     check_ref_moves, check_ref_names, ApplyOutcome, Op, OpPhase, OpResult, ProtectedRef, ValuedOutcome,
 };
-use super::check_protected_moves;
 use crate::apply::{find_done_in, hold_oplog, transact_and_close};
 use crate::store::{
     append_marked_record, close_record, intent_record, read_valued_log_in, unix_seconds, OplogError,
@@ -24,7 +23,9 @@ pub fn apply_protected_with_step_in<G: ?Sized + wuji_api::GitRefs + wuji_api::Gi
             });
         }
         check_ref_moves(&op.moves)?;
-        check_protected_moves(git, &op.moves, protected)?;
+        wuji_types::check_protected_moves(
+            &op.moves, protected, |n| git.read_ref(n), |a, b| git.merge_base(a, b),
+        )?;
         check_ref_names(&op.moves, |r| git.check_ref_format(r))?;
         let intent = intent_record(op);
         append_marked_record(store, &intent, values, None)?;

@@ -8,8 +8,6 @@ mod decide_lock_wait;
 mod decode_lock_record;
 mod encode_lock_record;
 mod io_error;
-mod lock_file_name;
-mod lock_name_is_queued;
 mod file_name;
 mod lock_path;
 mod lock_path_in;
@@ -35,8 +33,6 @@ mod write_new_lock_file;
 
 #[cfg(test)]
 mod decode_lock_record_tests;
-#[cfg(test)]
-mod lock_name_is_queued_tests;
 
 pub use acquire_lock::acquire_lock;
 pub use acquire_lock_in::acquire_lock_in;
@@ -52,8 +48,6 @@ pub(crate) use current_lock_record::current_lock_record;
 pub(crate) use decide_lock_staleness::decide_lock_staleness;
 pub(crate) use decide_lock_wait::decide_lock_wait;
 pub(crate) use encode_lock_record::encode_lock_record;
-pub(crate) use lock_file_name::lock_file_name;
-pub(crate) use lock_name_is_queued::lock_name_is_queued;
 pub(crate) use lock_staleness::LockStaleness;
 pub(crate) use lock_wait::LockWait;
 pub(crate) use takeover_guard_path::takeover_guard_path;

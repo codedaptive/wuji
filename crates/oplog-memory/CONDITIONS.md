@@ -22,6 +22,33 @@ Setter and reader names: set_log_bytes, set_lock_text, set_pid_state, set_pid, s
 
 - Fail only the next call of the named method returning OplogError — src/log_memory_fail_once_tests.rs::fail_once
 
+## intent
+
+- Copy the operation fields and moves, set Intent with no result, and retain the input values — src/intent_tests.rs::intent
+
+## LivePids::pid_alive
+
+- Report zero alive — src/live_pids_tests.rs::pid_alive[zero]
+- Report one alive — src/live_pids_tests.rs::pid_alive[one]
+- Report the maximum pid alive — src/live_pids_tests.rs::pid_alive[max]
+
+## LogMemory::check_failure
+
+- Succeed twice when no failures are queued — src/log_memory_check_failure_tests.rs::check_failure[none_queued]
+- Leave another method's failure queued — src/log_memory_check_failure_tests.rs::check_failure[other_method]
+- Return a method's queued failures in order, then succeed — src/log_memory_check_failure_tests.rs::check_failure[queued_in_order]
+
+## LogMemory::close
+
+- Record Moved as Done with the closing time and values — src/log_memory_close_tests.rs::close[moved]
+- Record NotMoved as Failed with the closing time and values — src/log_memory_close_tests.rs::close[not_moved]
+- Record Stale as Failed with the closing time and values — src/log_memory_close_tests.rs::close[stale]
+- Record StepRefused as Failed with the closing time and values — src/log_memory_close_tests.rs::close[step_refused]
+
+## LogMemory::lock
+
+- Recover access to state after the mutex is poisoned — src/log_memory_lock_tests.rs::lock
+
 ## LogOps::apply (LogMemory)
 
 - Move refs and record Done — wuji-api contract::log_ops::apply_moves_its_refs_and_reads_back_done
@@ -59,11 +86,15 @@ Setter and reader names: set_log_bytes, set_lock_text, set_pid_state, set_pid, s
 
 - Run work and release the lock — wuji-api contract::log_ops::free_lock_runs_the_work_and_is_free_after
 - Report the holder without running work — wuji-api contract::log_ops::held_lock_answers_its_holder
-- Release the lock on work error — src/impl_log_ops_tests.rs::with_lock_notifying
+- Release the lock on work error and free it for the next taker — src/impl_log_ops_tests.rs::with_lock_notifying
 
 ## LogOps::with_lock_notifying (LogMemory)
 
-- Notify once with the holder and refuse the work — src/impl_log_ops_tests.rs::with_lock_notifying
+- Notify Oplog once with the holder and refuse the work, naming oplog.lock — src/impl_log_ops_tests.rs::with_lock_notifying
+- Do not notify a queued lock asked with zero wait — src/impl_log_ops_tests.rs::folders_zero_wait_does_not_notify
+- Notify a queued lock asked with a positive wait — src/impl_log_ops_tests.rs::folders_positive_wait_notifies
+- Do not notify Land, and name its file land.lock — src/impl_log_ops_tests.rs::land_does_not_notify_and_names_its_file
+- Answer Lock(BadName) for a bad folder id without running the work — src/impl_log_ops_tests.rs::bad_folder_id_is_bad_name
 
 ## LogOps::open_intent (LogMemory)
 

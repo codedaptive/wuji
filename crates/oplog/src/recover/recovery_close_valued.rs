@@ -1,16 +1,14 @@
-use super::recovery_close;
-use wuji_types::{RecoveryDecision, ValuedRecord};
-use crate::store::OplogError;
+use crate::store::{close_record, OplogError};
+use wuji_types::{recovery_outcome, RecoveryDecision, ValuedRecord};
 
-/// recovery_close on the intent's record, carrying the intent's values into the closing record in their
-/// order; Mixed is recovery_close's OplogError::Mixed.
 pub fn recovery_close_valued(
     intent: &ValuedRecord,
     decision: RecoveryDecision,
     at: u64,
 ) -> Result<ValuedRecord, OplogError> {
+    let (phase, result) = recovery_outcome(decision, &intent.record.op_id, &intent.record.key)?;
     Ok(ValuedRecord {
-        record: recovery_close(&intent.record, decision, at)?,
+        record: close_record(&intent.record, phase, result, at),
         values: intent.values.clone(),
     })
 }

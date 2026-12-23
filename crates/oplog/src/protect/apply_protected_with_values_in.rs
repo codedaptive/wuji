@@ -1,6 +1,5 @@
 use wuji_api::OplogStore;
 use wuji_types::{check_ref_moves, ApplyOutcome, Op, ProtectedRef, ValuedOutcome};
-use super::check_protected_moves;
 use crate::apply::find_done_in;
 use crate::store::{read_valued_log_in, OplogError};
 
@@ -18,6 +17,8 @@ pub fn apply_protected_with_values_in<G: ?Sized + wuji_api::GitRefs + wuji_api::
         });
     }
     check_ref_moves(&op.moves)?;
-    check_protected_moves(git, &op.moves, protected)?;
+    wuji_types::check_protected_moves(
+        &op.moves, protected, |n| git.read_ref(n), |a, b| git.merge_base(a, b),
+    )?;
     crate::apply::apply_with_values_in(git, store, op, values)
 }

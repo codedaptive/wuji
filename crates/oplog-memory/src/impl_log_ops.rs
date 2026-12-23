@@ -48,16 +48,19 @@ impl<G: ?Sized + GitRefs + GitHistory> LogOps for LogMemory<'_, G> {
     }
 
     fn with_lock_notifying<T, E, N, W>(
-        &self, name: &LockName, key: &str, _: Duration, notify: N, work: W,
+        &self, name: &LockName, key: &str, wait: Duration, notify: N, work: W,
     ) -> Result<T, HeldLockError<E>>
     where N: FnOnce(&LockRecord), W: FnOnce() -> Result<T, E> {
+        let path = wuji_types::lock_file_name(name).map_err(HeldLockError::Lock)?;
         let mut state = self.lock();
         if let Some((_, holder)) = state.locks.iter().find(|(held, _)| held == name) {
             let holder = holder.clone();
             drop(state);
-            notify(&holder);
+            if wuji_types::lock_wait_bound(name, wait).is_some_and(|bound| bound > Duration::ZERO) {
+                notify(&holder);
+            }
             return Err(HeldLockError::Lock(LockError::Held {
-                path: "locks/oplog".into(), holder, removed_guards: vec![],
+                path: path.into(), holder, removed_guards: vec![],
             }));
         }
         let holder = LockRecord {

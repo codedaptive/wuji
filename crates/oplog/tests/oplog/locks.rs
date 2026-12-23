@@ -148,8 +148,10 @@ fn a_removed_guard_is_returned_and_can_be_logged_even_when_acquire_then_refuses(
             assert_eq!(rows.iter().map(|r| (r.kind.as_str(), r.phase)).collect::<Vec<_>>(), [
                 ("takeover-guard-removal", OpPhase::Intent), ("takeover-guard-removal", OpPhase::Done),
             ]);
-            assert!(rows[0].reason.contains("pid 8"));
-            assert!(rows[1].reason.contains("pid 8"));
+            let guard = memory.store().locks.path("land.lock.takeover");
+            let reason = format!("removed the stale takeover guard {} left by pid 8 on host Node, held for key guard", guard.display());
+            assert_eq!(rows[0].reason, reason);
+            assert_eq!(rows[1].reason, reason);
         }
     }
 }
