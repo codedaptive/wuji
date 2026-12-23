@@ -1,10 +1,8 @@
-// codechi:test zut
-
 use std::path::PathBuf;
 
 use super::takeover_op;
 use crate::locks::{AcquiredLock, LockRecord};
-use crate::store::Op;
+use wuji_types::Op;
 
 fn lock(took_over: Option<LockRecord>) -> AcquiredLock {
     AcquiredLock {

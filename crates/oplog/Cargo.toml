@@ -11,5 +11,6 @@ wuji-api = { path = "../wuji-api" }
 oplog-files = { path = "../oplog-files" }
 
 [dev-dependencies]
+wuji-api = { path = "../wuji-api", features = ["contract"] }
 oplog-memory = { path = "../oplog-memory" }
 git-memory = { path = "../git-memory" }

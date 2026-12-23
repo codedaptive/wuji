@@ -1,7 +1,8 @@
 use std::path::Path;
 
 use wuji_api::OplogStore;
-use super::{AcquiredLock, LockError, LockName, LockRecord, PidProbe};
+use wuji_types::LockName;
+use super::{AcquiredLock, LockError, LockRecord, PidProbe};
 
 pub fn acquire_lock(
     common: &Path,

@@ -1,5 +1,6 @@
 use std::path::Path;
-use super::{OpLog, read_op_log_in};
+use wuji_types::OpLog;
+use super::read_op_log_in;
 use crate::OplogError;
 
 pub fn read_op_log(common: &Path) -> Result<OpLog, OplogError> {

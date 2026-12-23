@@ -1,6 +1,4 @@
-//! A marked log as a valued log: each record with its values, its remote mark dropped.
-
-use crate::store::{ValuedLog, ValuedRecord};
+use wuji_types::{ValuedLog, ValuedRecord};
 
 use super::MarkedLog;
 

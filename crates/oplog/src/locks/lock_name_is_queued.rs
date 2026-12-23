@@ -1,10 +1,8 @@
-use super::LockName;
+use wuji_types::LockName;
 
-impl LockName {
-    pub(crate) fn is_queued(&self) -> bool {
-        match self {
-            Self::Join(_) | Self::Folders | Self::Folder(_) => true,
-            Self::Oplog | Self::Land | Self::Rename => false,
-        }
+pub(crate) fn lock_name_is_queued(name: &LockName) -> bool {
+    match name {
+        LockName::Join(_) | LockName::Folders | LockName::Folder(_) => true,
+        LockName::Oplog | LockName::Land | LockName::Rename => false,
     }
 }

@@ -36,26 +36,19 @@
 - A missing lock answers NotOurs with no holder — tests/oplog/locks.rs::acquire_fresh_directory_refuses_live_holder_then_release_removes_file[LockName::Land]
 - A previous owner cannot release the replacement — tests/oplog/locks.rs::staleness["NODE.local."]
 
+## lock_name_is_queued
+
+- Join queues — src/locks/lock_name_is_queued_tests.rs::is_queued_for_each_name[LockName::Join("z".into())]
+- Folder queues — src/locks/lock_name_is_queued_tests.rs::is_queued_for_each_name[LockName::Folder("f".into())]
+- Folders queues — src/locks/lock_name_is_queued_tests.rs::is_queued_for_each_name[LockName::Folders]
+- Land does not queue — src/locks/lock_name_is_queued_tests.rs::is_queued_for_each_name[LockName::Land]
+- Rename does not queue — src/locks/lock_name_is_queued_tests.rs::is_queued_for_each_name[LockName::Rename]
+- Oplog does not queue — src/locks/lock_name_is_queued_tests.rs::is_queued_for_each_name[LockName::Oplog]
+
 ## lock_path_in
 
 - Resolve all six names under the store's wuji/locks, including 100-byte names — tests/oplog/locks.rs::lock_paths[LockName::Join(max.clone())]
 - Refuse invalid zones and folder ids as BadName before creating files — tests/oplog/locks.rs::lock_paths["a/b"]
-
-## MAX_NAME_BYTES
-
-- Both names have a 100-byte limit — src/locks/max_name_bytes_tests.rs::max_name_bytes_is_100_at_the_crate_root
-
-## folder_id_is_valid
-
-- Accept 1 through 100 printable ASCII bytes including spaces and leading dots — src/locks/folder_id_is_valid_tests.rs::folder_id_is_valid_accepts_and_refuses["a".repeat(100).as_str()]
-- Reject empty and overlong ids — src/locks/folder_id_is_valid_tests.rs::folder_id_is_valid_accepts_and_refuses[""]
-- Reject dot, dot-dot, separators, controls and non-ASCII — src/locks/folder_id_is_valid_tests.rs::folder_id_is_valid_accepts_and_refuses[".."]
-
-## zone_is_valid
-
-- Accept 1 through 100 ASCII letters, digits, hyphens, underscores and noninitial dots — src/locks/zone_is_valid_tests.rs::zone_is_valid_accepts_exactly_100_bytes["A-1._"]
-- Reject empty and longer names — src/locks/zone_is_valid_tests.rs::zone_is_valid_accepts_exactly_100_bytes[&"a".repeat(101)]
-- Reject leading dots, separators, controls, spaces and non-ASCII — src/locks/zone_is_valid_tests.rs::zone_is_valid_accepts_exactly_100_bytes[".x"]
 
 ## decode_lock_record
 
@@ -68,40 +61,6 @@
 
 - Encode the store's 128 random bits in order — tests/oplog/change_id.rs::new_change_id_in
 - Return Random naming the entropy failure — tests/oplog/change_id.rs::new_change_id_in
-
-## ChangeId::parse
-
-- Preserve exactly 32 letters k through z — src/change_id/change_id_parse_tests.rs::accepts_32_letters_k_to_z_keeping_text
-- Refuse empty, short and long input naming the text — src/change_id/change_id_parse_tests.rs::accepts_32_letters_k_to_z_keeping_text["kzlymxnwovpuqtrssrtqupvowxnymlz"]
-- Refuse letters outside k through z, uppercase, hex digits and non-ASCII — src/change_id/change_id_parse_tests.rs::accepts_32_letters_k_to_z_keeping_text["jzlymxnwovpuqtrssrtqupvowxnymlzk"]
-
-## ChangeId::as_str
-
-- Borrow the encoded text unchanged — src/change_id/change_id_as_str_tests.rs::gives_the_text
-
-## ChangeId::from_bytes
-
-- Map every nibble from zero to fifteen to z through k, high first — src/change_id/change_id_from_bytes_tests.rs::every_nibble_value_has_its_letter[[0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef, 0xff, 0, 0, 0, 0, 0, 0, 0x5a]]
-- Encode zero and maximal 128-bit values as 32 letters — src/change_id/change_id_from_bytes_tests.rs::every_nibble_value_has_its_letter[[0xff; 16]]
-
-## ChangeId::to_bytes
-
-- Decode all 16 bytes in order — src/change_id/change_id_to_bytes_tests.rs::hand_written_id_gives_its_bytes
-- Round trip every byte value at every position — src/change_id/change_id_to_bytes_tests.rs::from_bytes_then_to_bytes_returns_the_input
-
-## ChangeId::fmt
-
-- Display only the 32 letters — src/change_id/change_id_display_tests.rs::prints_the_32_chars
-
-## ChangeIdError::fmt
-
-- Malformed names text and reason — src/change_id/change_id_error_display_tests.rs::malformed_names_text_and_reason
-- Random names the source and cause — src/change_id/change_id_error_display_tests.rs::random_names_the_random_source_and_the_cause
-
-## ChangeIdError::source
-
-- Random exposes the IO error — src/change_id/change_id_error_source_tests.rs::random_source_is_the_inner_io_error
-- Malformed has no source — src/change_id/change_id_error_source_tests.rs::malformed_has_no_source
 
 ## history_matches
 
@@ -118,36 +77,6 @@
 - Return empty for no log — tests/oplog/history.rs::history_in
 - Refuse unreadable complete records even outside the filter — tests/oplog/history.rs::history_in
 
-## pick_wuji_trailers
-
-- Missing and foreign fields are absent — src/trailers/pick_wuji_trailers_tests.rs::all_three_present_fill_each_field[vec![("Change-Id", "bad"), ("Signed-off-by", "A")]]
-- Read Wuji and Mortar fields case-insensitively, last of selected spelling wins — src/trailers/pick_wuji_trailers_tests.rs::all_three_present_fill_each_field[vec![("Wuji-Request", "a"), ("WUJI-REQUEST", "b"), ("Mortar-Request", "c"), ("Mortar-Zone", "z")]]
-- Prefer Wuji per field even over a malformed Mortar ID — src/trailers/pick_wuji_trailers_tests.rs::all_three_present_fill_each_field[vec![("wuji-change-id", A), ("WUJI-CHANGE-ID", B), ("Mortar-Change-Id", "bad")]]
-- Refuse a malformed Wuji-Change-Id on its own — src/trailers/pick_wuji_trailers_tests.rs::malformed_then_valid_change_id_is_refused_naming_the_bad_one[("Wuji-Change-Id", &pairs[..1])]
-- Refuse a malformed Wuji-Change-Id even before a valid one — src/trailers/pick_wuji_trailers_tests.rs::malformed_then_valid_change_id_is_refused_naming_the_bad_one[("Wuji-Change-Id", &pairs[..])]
-- Refuse a malformed Mortar-Change-Id on its own — src/trailers/pick_wuji_trailers_tests.rs::malformed_then_valid_change_id_is_refused_naming_the_bad_one[("Mortar-Change-Id", &pairs[..1])]
-- Refuse a malformed Mortar-Change-Id even before a valid one — src/trailers/pick_wuji_trailers_tests.rs::malformed_then_valid_change_id_is_refused_naming_the_bad_one[("Mortar-Change-Id", &pairs[..])]
-
-## trailer_value
-
-- Last whole case-insensitive Wuji key wins — src/trailers/trailer_value_tests.rs::new_spelling_wins_else_old["repeated new, last wins"]
-- Fall back to last Mortar key or None — src/trailers/trailer_value_tests.rs::new_spelling_wins_else_old["repeated old, last wins"]
-
-## squash_of_pair
-
-- Write Wuji-Squash-Of and preserve the 40-character value — src/trailers/squash_of_pair_tests.rs::writes_wuji_spelling_and_round_trips["0123456789abcdef0123456789abcdef01234567"]
-- Write Wuji-Squash-Of and preserve the 64-character value — src/trailers/squash_of_pair_tests.rs::writes_wuji_spelling_and_round_trips["0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"]
-
-## squash_of_value
-
-- Prefer Wuji-Squash-Of without parsing the value — src/trailers/squash_of_value_tests.rs::new_spelling_wins_else_old["malformed new"]
-- Fall back to Mortar-Squash-Of or None — src/trailers/squash_of_value_tests.rs::new_spelling_wins_else_old["old only"]
-
-## wuji_trailer_pairs
-
-- Write only Wuji keys in change ID, request, zone order — src/trailers/wuji_trailer_pairs_tests.rs::all_three_in_order[full.clone()]
-- Omit each absent field and write nothing for empty input — src/trailers/wuji_trailer_pairs_tests.rs::all_three_in_order[WujiTrailers::default()]
-
 ## read_wuji_trailers
 
 - Read legacy change ID, zone and request fields — tests/oplog/old_trailers.rs::read_wuji_trailers["Mortar-Change-Id: kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\nMortar-Zone: z\nMortar-Request: r"]
@@ -159,16 +88,6 @@
 
 - Preserve the message and append the supplied Wuji fields — tests/oplog/old_trailers.rs::write_wuji_trailers
 - Propagate a git write failure — tests/oplog/old_trailers.rs::write_wuji_trailers
-
-## WujiTrailerError::fmt
-
-- Identify git trailer failures with git's text — src/trailers/wuji_trailer_error_display_tests.rs::git_says_trailers_failed_with_gits_text
-- Show the change ID refusal — src/trailers/wuji_trailer_error_display_tests.rs::change_id_is_the_refusal_text
-
-## WujiTrailerError::source
-
-- Expose the git error — src/trailers/wuji_trailer_error_source_tests.rs::git_source_is_the_inner_git_error
-- Expose the change ID error — src/trailers/wuji_trailer_error_source_tests.rs::change_id_source_is_the_inner_change_id_error
 
 ## apply_in
 
@@ -279,25 +198,6 @@
 - Encode a single line preserving a NotMoved result, duplicate pairs and an empty remote — src/store/marked/encode_marked_record_tests.rs::encoded_records_read_back[push(OpPhase::Failed, Some(OpResult::NotMoved { refs: Vec::new() }))]
 - Omit absent remote and empty values — src/store/marked/encode_marked_record_tests.rs::a_mark_goes_after_the_values
 - Place a supplied remote last — src/store/marked/encode_marked_record_tests.rs::a_mark_goes_after_the_values
-
-## parse_json
-
-- Decode null, booleans, strings and unsigned integers through u64 max — src/store/parse_json_tests.rs::scalars
-- Preserve nesting, key order and repeated keys — src/store/parse_json_tests.rs::scalars
-- Reject invalid numbers, malformed JSON and trailing text — src/store/parse_json_tests.rs::scalars["{} x"]
-- Distinguish incomplete input — src/store/parse_json_tests.rs::scalars["nul"]
-
-## parse_json_string
-
-- Read through closing quote and return next byte offset — src/store/parse_json_string_tests.rs::plain_string_and_end_position
-- Decode escapes and surrogate pairs — src/store/parse_json_string_tests.rs::plain_string_and_end_position
-- Refuse bad escapes, lone surrogates and raw controls — src/store/parse_json_string_tests.rs::plain_string_and_end_position
-- Report incomplete strings separately — src/store/parse_json_string_tests.rs::plain_string_and_end_position["\"abc"]
-
-## write_json_string
-
-- Append quoted text preserving Unicode — src/store/write_json_string_tests.rs::plain_text_is_quoted
-- Escape quotes, backslash and controls — src/store/write_json_string_tests.rs::plain_text_is_quoted
 
 ## read_marked_log_in
 
@@ -453,3 +353,70 @@
 - Move old refs to their new prefixes atomically as one rename-refs op — tests/oplog/rename_refs.rs::move_old_refs_in[NEW]
 - Settle only open rename-refs intents before the new transaction — tests/oplog/rename_refs.rs::rename_kill_repeat_settles_only_rename_intents
 - A mixed rename intent stops the repeat without writing — tests/oplog/rename_refs.rs::rename_kill_repeat_settles_only_rename_intents
+
+## Log::new
+
+- Bind operations to the supplied git and store — tests/log_ops.rs::log_ops::apply_moves_its_refs_and_reads_back_done
+
+## LogOps::apply (Log)
+
+- Move refs and record Done — tests/log_ops.rs::log_ops::apply_moves_its_refs_and_reads_back_done
+- Return Repeated for a completed key — tests/log_ops.rs::log_ops::same_key_again_answers_repeated
+- Move no refs when an old value is stale — tests/log_ops.rs::log_ops::stale_old_value_moves_nothing
+
+## LogOps::apply_with_values (Log)
+
+- Record the caller's values with the operation — tests/log_ops.rs::log_ops::values_read_back_with_their_record
+
+## LogOps::apply_protected (Log)
+
+- Refuse a protected rewind without moving the ref — tests/log_ops.rs::log_ops::protected_ref_moved_backward_is_refused
+
+## LogOps::apply_protected_with_values (Log)
+
+- Preserve caller values on a protected fast-forward — tests/oplog/protected_values.rs::protected_values_fast_forward_moves_ref_and_records_values
+
+## LogOps::apply_protected_with_step (Log)
+
+- Run the step after intent and before the transaction — tests/oplog/protected_step.rs::protected_step_runs_between_intent_and_transaction
+
+## LogOps::recover (Log)
+
+- Close local intents according to the actual refs — tests/oplog/recovery.rs::recover_in
+
+## LogOps::with_lock_waiting (Log)
+
+- Run work under a free lock and release it afterward — tests/log_ops.rs::log_ops::free_lock_runs_the_work_and_is_free_after
+- Return the live holder without running work at zero wait — tests/log_ops.rs::log_ops::held_lock_answers_its_holder
+
+## LogOps::with_lock_notifying (Log)
+
+- Report the holder once when waiting — tests/oplog/with_lock.rs::notify[Duration::from_millis(61)]
+
+## LogOps::open_intent (Log)
+
+- Return None for an unknown op id — tests/log_ops.rs::log_ops::unknown_op_id_has_no_open_intent
+
+## LogOps::read_op_log (Log)
+
+- Read back the completed record — tests/log_ops.rs::log_ops::apply_moves_its_refs_and_reads_back_done
+
+## LogOps::read_valued_log (Log)
+
+- Read back the values with their record — tests/log_ops.rs::log_ops::values_read_back_with_their_record
+
+## LogOps::new_op_id (Log)
+
+- Return distinct op ids on successive calls — tests/log_ops.rs::log_ops::two_op_ids_and_two_change_ids_differ
+
+## LogOps::new_change_id (Log)
+
+- Return distinct change ids on successive calls — tests/log_ops.rs::log_ops::two_op_ids_and_two_change_ids_differ
+
+## LogOps::unix_now (Log)
+
+- Return whole Unix seconds from the bound clock — tests/log_ops.rs::unix_now_reads_whole_store_seconds
+
+## LogOps::pids (Log)
+
+- Return the bound store's live pid probe — tests/log_ops.rs::pids_tracks_the_bound_store

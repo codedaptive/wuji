@@ -1,6 +1,7 @@
 use wuji_types::Oid;
 
-use super::{decode_ref_actual, object_fields, take_optional_oid, take_string, JsonValue, OpResult};
+use wuji_types::{JsonValue, OpResult};
+use super::{decode_ref_actual, object_fields, take_optional_oid, take_string};
 
 pub(crate) fn decode_op_result(value: JsonValue) -> Result<OpResult, String> {
     let [outcome, refname, actual, refs, why] =

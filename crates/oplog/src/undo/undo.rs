@@ -1,5 +1,6 @@
 use std::path::Path;
-use crate::{OplogError, ApplyOutcome, ProtectedRef, OpCaller};
+use wuji_types::{ApplyOutcome, ProtectedRef};
+use crate::{OplogError, OpCaller};
 
 pub fn undo<G: ?Sized + wuji_api::GitRefs + wuji_api::GitHistory>(
     git: &G,

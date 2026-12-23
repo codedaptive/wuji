@@ -1,6 +1,7 @@
 use wuji_types::Oid;
 
-use super::{take_string, JsonValue};
+use wuji_types::JsonValue;
+use super::take_string;
 
 pub(crate) fn take_oid(slot: Option<JsonValue>, name: &str) -> Result<Oid, String> {
     let text = take_string(slot, name)?;

@@ -1,6 +1,4 @@
-//! The record that announces an op before its ref transaction.
-
-use super::{Op, OpPhase, OpRecord};
+use wuji_types::{Op, OpPhase, OpRecord};
 
 /// The op's fields and every planned move, in phase Intent with no result.
 pub fn intent_record(op: &Op) -> OpRecord {

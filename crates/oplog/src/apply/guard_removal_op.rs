@@ -1,9 +1,7 @@
-//! The ops that log removing stale takeover guards, one per removed guard.
-
 use std::path::Path;
 
 use crate::locks::{takeover_guard_path, LockRecord};
-use crate::store::Op;
+use wuji_types::Op;
 
 /// One op per guard in `removed_guards`, in order, each with its op ID from one call of `next_op_id`; an empty
 /// list gives no ops. The caller passes `(&lock.path, &lock.record, &lock.removed_guards)` after a successful

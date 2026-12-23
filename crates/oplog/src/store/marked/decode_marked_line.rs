@@ -1,9 +1,6 @@
-//! One op log line back to a record, its values and its remote mark, telling a torn write from a bad line.
-//! Its decisions are proved through decode_marked_log by decode_marked_log_tests.
-
+use wuji_types::{parse_json, JsonError, JsonValue, OpPhase, OpRecord};
 use crate::store::{
-    decode_op_result, decode_op_values, decode_ref_move, object_fields, parse_json, take_string,
-    JsonError, JsonValue, LineError, OpPhase, OpRecord, RefMove,
+    decode_op_result, decode_op_values, decode_ref_move, object_fields, take_string, LineError, RefMove,
 };
 
 use super::MarkedRecord;

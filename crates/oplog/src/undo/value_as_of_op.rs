@@ -1,7 +1,8 @@
 use wuji_types::Oid;
 
 use super::value_after_move;
-use crate::store::{OpPhase, OplogError, OpRecord, RefMove};
+use wuji_types::{OpPhase, OpRecord};
+use crate::store::{OplogError, RefMove};
 
 pub(crate) fn value_as_of_op(
     records: &[OpRecord],

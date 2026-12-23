@@ -1,7 +1,5 @@
-//! The record that shows an op with this key already ran.
-
 use super::find_done_in;
-use crate::store::OpRecord;
+use wuji_types::OpRecord;
 
 /// The first record in `records` with phase Done and this key. Intent and failed records do not count:
 /// an op that failed or never closed may run again.

@@ -1,5 +1,5 @@
-// codechi:test zut
-use crate::{open_marked_intents, MarkedRecord, OpPhase, OpRecord};
+use wuji_types::{OpPhase, OpRecord};
+use crate::{open_marked_intents, MarkedRecord};
 
 #[test]
 fn open_intents_come_back_in_log_order_remote_ones_included() {

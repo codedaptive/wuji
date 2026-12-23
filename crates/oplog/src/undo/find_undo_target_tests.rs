@@ -1,9 +1,8 @@
-// codechi:test zut
-
 use wuji_types::Oid;
 
 use super::find_undo_target;
-use crate::store::{OpPhase, OpRecord, RefMove};
+use wuji_types::{OpPhase, OpRecord};
+use crate::store::RefMove;
 
 fn rec(op_id: &str, kind: &str, phase: OpPhase, refs: &[&str]) -> OpRecord {
     OpRecord {

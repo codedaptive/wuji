@@ -1,5 +1,5 @@
 use wuji_api::OplogStore;
-use super::{ChangeId, ChangeIdError};
+use wuji_types::{ChangeId, ChangeIdError};
 
 pub fn new_change_id_in(store: OplogStore<'_>) -> Result<ChangeId, ChangeIdError> {
     let mut bytes = [0u8; 16];

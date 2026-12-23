@@ -1,6 +1,7 @@
 use wuji_types::{Oid, UpdateRefsOutcome};
 
-use crate::store::{close_record, OpPhase, OpRecord, OpResult};
+use wuji_types::{OpPhase, OpRecord, OpResult};
+use crate::store::close_record;
 
 pub(crate) fn close_after_update(
     intent: &OpRecord,

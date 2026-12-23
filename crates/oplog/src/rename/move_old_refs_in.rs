@@ -6,8 +6,8 @@ use super::{
     rename_ref_moves, rename_refs_op, RenameError, OLD_BACKUP_REFS, OLD_REFS,
     RENAME_REFS_KIND,
 };
-use crate::apply::{apply_in, new_op_id_in, with_lock_in, ApplyOutcome, HeldLockError};
-use crate::locks::{LockName};
+use wuji_types::{ApplyOutcome, HeldLockError, LockName};
+use crate::apply::{apply_in, new_op_id_in, with_lock_in};
 use crate::recover::recover_kind;
 use crate::store::{unix_seconds, OplogError};
 

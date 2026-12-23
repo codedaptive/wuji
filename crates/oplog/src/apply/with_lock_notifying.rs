@@ -1,4 +1,5 @@
-use crate::{HeldLockError, LockRequest};
+use wuji_types::HeldLockError;
+use crate::LockRequest;
 
 pub fn with_lock_notifying<T, E>(
     request: LockRequest<'_>,

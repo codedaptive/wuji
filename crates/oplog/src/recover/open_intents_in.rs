@@ -1,8 +1,6 @@
-//! The items of a log whose intent no record closes, for any item that holds an op record.
-
 use std::collections::HashSet;
 
-use crate::store::{OpPhase, OpRecord};
+use wuji_types::{OpPhase, OpRecord};
 
 /// Each item whose record is an Intent with no later Done or Failed record of the same op_id, in log
 /// order; `record` reads an item's op record.

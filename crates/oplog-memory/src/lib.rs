@@ -11,6 +11,42 @@ mod impl_op_log_file;
 mod impl_op_log_file_tests;
 mod impl_pid_probe;
 mod impl_this_process;
+mod apply_core;
+mod impl_log_ops;
+mod intent;
+mod live_pids;
+mod log_memory;
+mod log_memory_check_failure;
+mod log_memory_close;
+mod log_memory_fail_once;
+mod log_memory_hold_lock;
+mod log_memory_lock;
+mod log_memory_new;
+mod log_memory_set_open_intent;
+mod log_memory_set_unix_now;
+mod log_state;
+mod recover;
+#[cfg(test)]
+mod apply_core_tests;
+#[cfg(test)]
+mod impl_log_ops_tests;
+#[cfg(test)]
+mod log_memory_fail_once_tests;
+#[cfg(test)]
+mod log_memory_hold_lock_tests;
+#[cfg(test)]
+mod log_memory_new_tests;
+#[cfg(test)]
+mod log_memory_set_open_intent_tests;
+#[cfg(test)]
+mod log_memory_set_unix_now_tests;
+#[cfg(test)]
+mod recover_tests;
+#[cfg(test)]
+mod test_git;
+#[cfg(test)]
+mod test_op;
+pub use log_memory::LogMemory;
 mod memory;
 mod memory_fail_once;
 #[cfg(test)]

@@ -4,7 +4,8 @@ use std::time::Duration;
 use super::ticket::Ticket;
 use super::try_lock::try_lock;
 use super::wait_for_lock::wait_for_lock;
-use super::{AcquiredLock, LockError, LockName, LockRecord};
+use wuji_types::LockName;
+use super::{AcquiredLock, LockError, LockRecord};
 
 pub(crate) fn acquire_waiting(
     store: OplogStore<'_>,
@@ -14,8 +15,7 @@ pub(crate) fn acquire_waiting(
     notify: impl FnOnce(&LockRecord),
 ) -> Result<AcquiredLock, LockError> {
     let start = store.clock.monotonic();
-    let ticket = name
-        .is_queued()
+    let ticket = super::lock_name_is_queued(name)
         .then(|| Ticket::enter(store, name, me))
         .transpose()?;
     wait_for_lock(

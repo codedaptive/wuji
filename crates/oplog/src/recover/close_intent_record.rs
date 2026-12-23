@@ -1,9 +1,6 @@
-//! The closing record close_intent appends for one open intent.
-//! No unit test: its decisions run through open_intents_in and close_record.
-//! crates/oplog/tests/oplog/remote_close_record.rs proves them through close_intent on a seeded log.
-
 use super::{open_intents_in, IntentClose};
-use crate::store::{close_record, MarkedRecord, OpPhase, OpResult, OplogError};
+use wuji_types::{OpPhase, OpResult};
+use crate::store::{close_record, MarkedRecord, OplogError};
 
 /// close_record on the last open intent with `op_id` (marked or not), keeping its values and remote mark:
 /// Done gives a done record with result Moved, Failed { refs } a failed record with result

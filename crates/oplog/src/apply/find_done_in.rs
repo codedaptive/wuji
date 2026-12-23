@@ -1,6 +1,4 @@
-//! The item whose record shows an op with this key already ran, in a list of items that each hold a record.
-
-use crate::store::{OpPhase, OpRecord};
+use wuji_types::{OpPhase, OpRecord};
 
 /// The first item in `records` whose record (reached through `record`) has phase Done and this key. Intent
 /// and failed records do not count: an op that failed or never closed may run again.

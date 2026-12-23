@@ -1,5 +1,5 @@
-// codechi:test zut
-use crate::{open_intents, OpPhase, OpRecord};
+use wuji_types::{OpPhase, OpRecord};
+use crate::open_intents;
 
 #[test]
 fn open_intents_are_kept_in_log_order() {

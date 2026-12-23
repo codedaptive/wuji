@@ -1,4 +1,5 @@
-use super::{folder_id_is_valid, zone_is_valid, LockError, LockName};
+use wuji_types::{folder_id_is_valid, zone_is_valid, LockName};
+use super::LockError;
 
 pub(crate) fn lock_file_name(name: &LockName) -> Result<String, LockError> {
     match name {

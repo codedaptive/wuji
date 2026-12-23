@@ -1,6 +1,7 @@
 use std::time::Duration;
 
-use super::{decide_lock_wait, AcquiredLock, LockError, LockName, LockRecord, LockWait};
+use wuji_types::LockName;
+use super::{decide_lock_wait, AcquiredLock, LockError, LockRecord, LockWait};
 
 const POLL: Duration = Duration::from_millis(20);
 
@@ -33,7 +34,7 @@ pub(super) fn wait_for_lock(
                 notify(holder);
             }
         }
-        if name.is_queued() {
+        if super::lock_name_is_queued(name) {
             sleep(POLL.min(wait.saturating_sub(elapsed())));
             if elapsed() >= wait {
                 return Err(error.with_removed_guards(removed));

@@ -1,5 +1,6 @@
 use std::path::Path;
-use crate::{ApplyOutcome, PidProbe, RenameError};
+use wuji_types::ApplyOutcome;
+use crate::{PidProbe, RenameError};
 
 pub fn move_old_refs<G: ?Sized + wuji_api::GitRefs>(
     git: &G,
