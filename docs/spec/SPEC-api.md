@@ -389,7 +389,9 @@ folders, snapshot and join reach the disk and other programs only through these 
   2.46.0's replay does, so join's count and fall-back (ADR 0015) is tested on it. Neither is a contract case, since
   real git's answer depends on its version.
 - **Remotes.** A remote is another git-memory, registered by name, so fetch_ref, ls_remote and push_labelled move
-  refs and objects between two stand-ins. The lease is judged as git's is.
+  refs and objects between two stand-ins. The lease is judged as git's is. A remote name it does not know answers
+  a GitError with code 128 whose stderr holds git's `Could not read from remote repository`, so
+  GitError::is_unreachable reads it as it reads gitio's (SPEC-gitio "Reading a remote's failure").
 - **What a test can set.**
   - It can make a named method fail once with a given GitError, so a logic test reaches its error paths.
   - It can read back every labelled write's OperationLabel.
@@ -476,7 +478,8 @@ folders, snapshot and join reach the disk and other programs only through these 
     `contract_cases!(log_ops, factory, git, hold)`. LogOwner gives only the log, as StoreOwner gives only the store.
   - file_system: write_whole then read gives the bytes back, and a second write replaces them; read, list and entry
     of nothing answer None; append_line after a torn tail starts a line of its own; remove_file and remove_tree
-    answer true then false; rename moves a file; list is sorted; entry tells a file, a folder and a link apart, and
+    answer true then false; rename moves a file, and moves a folder with everything in it, as both real systems
+    do; list is sorted; entry tells a file, a folder and a link apart, and
     gives a link's target without following it; clone_tree's answer and the target agree. An owner whose file
     system clones here answers Shared or Copied, holding the source's files, and Kept on a repeat. One that cannot
     clone here answers Refused, holding none of them. The real clone refuses every dir on Linux and every other Unix

@@ -111,3 +111,16 @@
   hand, and is kept apart from any production `checkpoint_remote`. Why: a local bare remote cannot show how the
   real host takes an atomic push that creates a ref outside `refs/heads`, or how it refuses a lease. And a proof
   that could pick another owner's repository could write where nobody asked it to.
+
+## Amendment, 2026-12-23: edges the builders met (no contract change)
+On the land lead's and Kong's questions, while WO-land-8c was built. No outcome name or JSON field changes.
+- **`reason` for remote-unreachable** is git's whole stderr, trimmed of its last line break. The plain line shows
+  its first line. For a one-line stderr, as the pinned failure example shows, the two are equal.
+- **remote-diverged** gets two more wordings, under the same outcome, exit code and JSON:
+  - The remote's ref was deleted between the read and the push: no remote id. The repeat pushes with lease Absent.
+  - The remote holds the last verified checkpoint, but this repository no longer has that commit, so it cannot be
+    kept. land answers Diverged with `missing_here`, and nothing is pushed. Fetching the commit back to keep it was
+    not chosen: it adds a local ref namespace for a case only a pruned repository meets.
+- **A failed intent close after a verified push** still answers Pushed: the remote holds the tip. The next run's
+  settle closes the intent before it reads the last verified checkpoint.
+- **A refname that is not a request branch** is Failed, with nothing read or pushed. Only a fault reaches it.

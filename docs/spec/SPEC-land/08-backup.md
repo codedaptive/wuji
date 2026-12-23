@@ -25,6 +25,9 @@
 `checkpoint_remote` (SPEC-cli 01 "Config"). `refname` is the branch, `refs/heads/req/<zone>/<request>`, and it keeps
 the same name on the remote. `tip` is the commit the save left on it. The function takes no lock: the leases below
 guard the remote, and oplog takes its own lock for the intent records.
+- **A ref that is not a request branch.** A `refname` that is not `refs/heads/req/<zone>/<request>`, with both
+  parts non-empty, answers Failed{reason: `<refname> is not a request branch`}. Nothing is read or pushed. cli
+  always passes the folder's own branch, so only a fault reaches this.
 - **Settle first.** On every run, any save-push intent left open on `remote` that names `refname` is closed from
   what ls_remote reads, the way backup settles its own: Done when the remote holds every ref the intent named at its
   new id, otherwise Failed naming each ref that is not, with what the remote holds. Nothing is pushed to repair it.
@@ -37,15 +40,17 @@ guard the remote, and oplog takes its own lock for the intent records.
   - No `R`: push `refname` with lease Absent. This is a request's first checkpoint, the first push after a clean
     cut included.
   - `R` is an ancestor of `tip` (gitio is_ancestor): push `refname` with lease At(R). This is a fast-forward and
-    loses nothing.
+    loses nothing. An `R` this repository does not hold is not an ancestor, and the tests below go on.
   - `R` is this request's last verified checkpoint. That is the newest done record in the op log (read_marked_log)
     of kind `save-push`, marked with `remote`, that has a move of `refname`; its new for `refname` must equal `R`.
     No other record counts: not an older checkpoint, not a save or join that moved the branch, and not a record of
     another remote. This is the request's own checkpoint, which a join's or a resolve's replay rewrote (SPEC-join).
     Both histories are kept: one atomic push moves `refname` to `tip` with lease At(R), and sets `<kept>` to `R`
     with lease Absent. When the remote already holds `<kept>` at `R` (a repeat), only `refname` is pushed.
-  - Anything else, including an `R` that is not in this repository: Diverged{remote_id: R}. Nothing is pushed and
-    the remote is never overwritten.
+    - When `R` is the last verified checkpoint but this repository no longer holds that commit (pruned after the
+      replay), it cannot be kept: Diverged{remote_id: Some(R), missing_here: true}. Nothing is pushed.
+  - Anything else, including an `R` that is not in this repository: Diverged{remote_id: Some(R), missing_here:
+    false}. Nothing is pushed and the remote is never overwritten.
 - **Push.** A remote intent of kind `save-push`, opened through open_remote_intent with a new op id, names one
   RefMove per ref pushed: {refname, old: R or none, new: tip}, and {<kept>, old: none, new: R} when it is pushed.
   Then `push_labelled(remote, refs, op_label, atomic)` runs with WUJI_OP set. `atomic` is true when two refs are
@@ -57,15 +62,19 @@ guard the remote, and oplog takes its own lock for the intent records.
   - Every ref Pushed or UpToDate, and the remote holds each at its new id: Pushed{id: tip, kept: <kept> or none}.
   - Every ref Pushed or UpToDate, and the remote holds something else: NotVerified{remote_id}, the id the remote
     holds for `refname`, or none.
-  - Refused(StaleLease) or Refused(NonFastForward) on any ref: the remote moved after the read. Diverged{remote_id},
-    with the second read's id for `refname`. An atomic push moved neither ref.
+  - Refused(StaleLease) or Refused(NonFastForward) on any ref: the remote moved after the read.
+    Diverged{remote_id, missing_here: false}, with the second read's id for `refname`: None when the ref was
+    deleted meanwhile. An atomic push moved neither ref.
   - Refused(Hook) or Refused(Other(text)) on any ref, the atomic push's own `atomic push failed` aside:
     RemoteRefused{why}, with `a hook on the remote refused it` or the text.
   - The push or a read fails with a GitError: the intent, when one is open, is closed Failed with no refs. The
     answer comes from gitio's readings of that error (SPEC-gitio "Reading a remote's failure"):
-    - is_unreachable: Unreachable{reason}, git's stderr as given;
+    - is_unreachable: Unreachable{reason}, git's stderr as given, trimmed of its last line break;
     - is_pre_push_refusal: LocalHookRefused{output}, the hook's stderr lines before git's own last line;
     - anything else: Failed{reason}, the error's text.
+  - **When closing the intent fails.** The answer is still the one above, from what the remote holds, so a
+    verified push answers Pushed. The intent stays open, and the next run's settle closes it from the remote before
+    it decides. So the last verified checkpoint is read only after that settle.
 - **Repeat.** A repeat after any answer but Pushed reads the remote again and decides afresh. The commit is already
   `tip`, so the push sends the same commit and makes nothing new. A kept ref that is already there is not pushed
   again.

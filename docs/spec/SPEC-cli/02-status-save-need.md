@@ -155,6 +155,13 @@ are the ones Dan's ADR 0196 section 32 binds to.
   - Diverged: exit 3, outcome `remote-diverged`, `the commit is saved here; <remote> holds <ref> at <remote id>,
     which is not this request's last checkpoint and is not in this branch; nothing was pushed`, owner `whoever
     else pushed <ref> to <remote>`, next `ask whoever pushed <ref> to <remote>, then ccwuji save-push`.
+    - With no remote id, when the remote's ref was deleted between the read and the push: `the commit is saved
+      here; <ref> was deleted from <remote> while this ran; nothing was pushed`. Same outcome, exit and owner; next
+      `ccwuji save-push`, which then pushes with lease Absent. JSON `remote_commit` is null.
+    - When the remote holds this request's last checkpoint but this repository no longer has that commit (SPEC-land
+      08): `the commit is saved here; <remote> holds <ref> at <remote id>, this request's last checkpoint, but that
+      commit is no longer in this repository, so it cannot be kept; nothing was pushed`. Same outcome and exit.
+      Owner `this request`; next `ask the zone coordinator; nothing on <remote> was changed`.
   - RemoteRefused: exit 3, outcome `push-refused`, `the commit is saved here; <remote> refused <ref>: <why>`, owner
     `whoever runs <remote>`, next `fix what <remote> refused, then ccwuji save-push`.
   - LocalHookRefused: exit 3, outcome `push-refused`, `the commit is saved here; this repository's pre-push hook
@@ -175,8 +182,10 @@ are the ones Dan's ADR 0196 section 32 binds to.
   - `remote_commit`: what the remote holds for `ref` at the end, null when nothing or not read.
   - `unsaved`: the unsaved paths above, [] when none.
   - `kept`: the kept ref's name when one was pushed this run, else null.
-  - `reason`: git's text for remote-unreachable and push-failed; why, or the hook's output, for push-refused; else
-    null.
+  - `reason`: for remote-unreachable, git's whole stderr as gitio gives it (push_checkpoint's Unreachable reason),
+    trimmed of its last line break. The plain line shows only its first line, and for a one-line stderr, as in the
+    failure example below, the two are the same. For push-failed, the error's text as push_checkpoint's Failed
+    carries it. For push-refused, the remote's why, or the hook's output. Otherwise null.
   When save-push stops before the push (the save step's own answer, or a refusal above), `remote_commit` and
   `kept` are null, and `remote` and `ref` are given when known.
   Examples (ids shortened here only; the verb prints them in full):
