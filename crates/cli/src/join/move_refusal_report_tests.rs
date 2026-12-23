@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! move_refusal_report: files in the way, a branch elsewhere and every other variant folder_refusal refuses are exit 3
 //! owned by folder_error_owner's owner or else the folder, after the lines of what was already done, and a disk probe
 //! error is a failure, with those lines first, and the moved line (moved_before's) ahead of them all; a held op log
@@ -211,7 +211,8 @@ fn a_held_lock_of_the_op_log_or_of_folders_is_busy_naming_the_holder_after_the_l
     assert_eq!(bad.exit, ExitCode::Failure);
     assert_eq!(bad.outcome, "failed");
     assert_eq!(bad.lines, vec!["the snapshot ref moved as the work was saved first", "rebased: refs/heads/req/core/fix-1 moved", "the folder id \"x/y\" cannot name a lock file: folders makes every id within the rule, so this is a Wuji fault; nothing ran"]);
-    assert_eq!(bad.next, "report this line; nothing changed");
+    assert_eq!(bad.next, "report this line");
+    assert_eq!(move_refusal_report(&bad_name, vec![], None).next, "report this line; nothing changed");
     let rows = vec![
         (
             "op log lock",

@@ -3,6 +3,7 @@ use super::{
     COMMIT_FILES_SPEC, DISK_SPEC, EVIDENCE_SPEC, FOLDER_SPEC, HELP_SPEC, INSTALL_SPEC, JOIN_SPEC, OVERLAP_SPEC,
     PROMOTE_SPEC, PUBLISH_HOTFIX_SPEC, RESTORE_BACKUP_SPEC, SNAPSHOT_SPEC, SWEEP_SPEC, UNDO_SPEC, UNINIT_SPEC,
     UNINSTALL_SPEC, WITHDRAW_SPEC,
+    ZONE_SPEC,
 };
 
 pub const VERBS: &[VerbSpec] = &[
@@ -144,4 +145,5 @@ pub const VERBS: &[VerbSpec] = &[
         usage: "ccwuji would-merge <commit or change ID> [--with <commit or change ID>]... --actor <name> \
                 [--key <operation key>] [--json]",
     },
+    ZONE_SPEC,
 ];

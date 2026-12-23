@@ -3,6 +3,7 @@ mod attempt_snapshot_failure;
 mod attempts_dir;
 mod attempts_made_report;
 mod attempts_saved;
+mod attempts_stopped_report;
 mod branch_tip_tree;
 mod build_output_json;
 mod build_output_lines;
@@ -52,6 +53,7 @@ mod refresh_report;
 mod release_paths_refused_next;
 mod release_paused_report;
 mod release_report;
+mod remake_stopped_report;
 mod remove_saved_state;
 mod remove_target;
 mod request_dropped_report;
@@ -99,6 +101,8 @@ mod attempt_snapshot_failure_tests;
 mod attempts_dir_tests;
 #[cfg(test)]
 mod attempts_made_report_tests;
+#[cfg(test)]
+mod attempts_stopped_report_tests;
 #[cfg(test)]
 mod build_output_json_tests;
 #[cfg(test)]
@@ -182,6 +186,8 @@ mod release_paused_report_tests;
 #[cfg(test)]
 mod release_report_tests;
 #[cfg(test)]
+mod remake_stopped_report_tests;
+#[cfg(test)]
 mod request_dropped_report_tests;
 #[cfg(test)]
 mod request_folder_paths_tests;
@@ -221,6 +227,7 @@ pub(crate) use attempt_snapshot_failure::attempt_snapshot_failure;
 pub(crate) use attempts_dir::attempts_dir;
 pub(crate) use attempts_made_report::attempts_made_report;
 pub(crate) use attempts_saved::attempts_saved;
+pub(crate) use attempts_stopped_report::attempts_stopped_report;
 pub(crate) use branch_tip_tree::branch_tip_tree;
 pub(crate) use build_output_json::build_output_json;
 pub(crate) use build_output_lines::build_output_lines;
@@ -270,6 +277,7 @@ pub(crate) use refresh_report::refresh_report;
 pub(crate) use release_paths_refused_next::release_paths_refused_next;
 pub(crate) use release_paused_report::release_paused_report;
 pub(crate) use release_report::release_report;
+pub(crate) use remake_stopped_report::remake_stopped_report;
 pub(crate) use remove_saved_state::remove_saved_state;
 pub(crate) use remove_target::remove_target;
 pub(crate) use request_dropped_report::request_dropped_report;

@@ -57,6 +57,7 @@ mod upkeep;
 mod version;
 mod withdraw;
 mod would_merge;
+mod zone;
 mod zone_folder_move;
 mod zone_pause;
 

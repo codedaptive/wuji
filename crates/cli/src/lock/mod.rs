@@ -1,5 +1,6 @@
 mod busy_lock_report;
 mod folder_lock_fault;
+mod folder_lock_fault_after;
 mod folder_lock_fault_line;
 mod folders_wait_default;
 mod lock_name_for;
@@ -20,6 +21,8 @@ use waiting::waiting;
 #[cfg(test)]
 mod busy_lock_report_tests;
 #[cfg(test)]
+mod folder_lock_fault_after_tests;
+#[cfg(test)]
 mod folder_lock_fault_line_tests;
 #[cfg(test)]
 mod folders_wait_default_tests;
@@ -38,6 +41,7 @@ mod set_aside_lock_fault_tests;
 
 pub(crate) use busy_lock_report::busy_lock_report;
 pub(crate) use folder_lock_fault::folder_lock_fault;
+pub(crate) use folder_lock_fault_after::folder_lock_fault_after;
 pub(crate) use folder_lock_fault_line::folder_lock_fault_line;
 pub(crate) use folders_wait_default::FOLDERS_WAIT_DEFAULT;
 pub(crate) use lock_name_for::lock_name_for;

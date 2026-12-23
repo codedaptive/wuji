@@ -1,8 +1,10 @@
 use folders::FolderError;
-use oplog::LockError;
+use oplog::{LockError, OplogError};
 
 pub(crate) fn folder_lock_fault_line(error: &FolderError) -> Option<String> {
-    let FolderError::Lock(LockError::BadName(id)) = error else {
+    let (FolderError::Lock(LockError::BadName(id)) | FolderError::Oplog(OplogError::Lock(LockError::BadName(id)))) =
+        error
+    else {
         return None;
     };
     Some(format!(

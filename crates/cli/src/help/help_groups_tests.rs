@@ -47,7 +47,7 @@ fn each_group_lists_its_verbs_in_the_spec_order() {
         names,
         vec![
             vec!["status", "save", "join", "resolve", "need", "undo", "absorb"],
-            vec!["init", "folder", "snapshot", "overlap", "disk", "sweep", "log", "restore", "stats"],
+            vec!["init", "zone", "folder", "snapshot", "overlap", "disk", "sweep", "log", "restore", "stats"],
             vec![
                 "squash",
                 "withdraw",
@@ -69,6 +69,18 @@ fn each_group_lists_its_verbs_in_the_spec_order() {
             ],
             vec!["install", "uninstall", "uninit", "help", "help operator", "--version"],
         ]
+    );
+}
+
+#[test]
+fn zone_has_the_spec_line() {
+    assert_eq!(
+        entry("zone"),
+        &HelpEntry {
+            name: "zone",
+            term: "zone set <zone>=<path>[,<path>...]",
+            line: "set one zone's paths, and the root files with --root-file, keeping the rest of the config",
+        }
     );
 }
 

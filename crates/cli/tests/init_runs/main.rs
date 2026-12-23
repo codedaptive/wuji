@@ -8,3 +8,4 @@ mod support;
 mod init_hotfix_tests;
 mod init_receipts_tests;
 mod init_shared_hooks;
+mod zone_set_tests;

@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 
 use std::path::PathBuf;
 
@@ -151,7 +151,26 @@ fn lock_and_removal_reports_follow_the_deleted_refs() {
         next: "repeat the same command".to_string(),
         fields: vec![deleted_field()],
     };
+    let fault = Report {
+        verb: "sweep".to_string(),
+        exit: ExitCode::Failure,
+        outcome: "failed".to_string(),
+        lines: lines("the folder id \"x/y\" cannot name a lock file: folders makes every id within the rule, so this is a Wuji fault; nothing ran"),
+        owner: None,
+        next: "report this line".to_string(),
+        fields: vec![deleted_field()],
+    };
+    let untouched = Report {
+        lines: vec![FIRST.to_string(), fault.lines[3].clone()],
+        next: "report this line; nothing changed".to_string(),
+        fields: vec![("deleted".to_string(), OutValue::Texts(vec![]))],
+        ..fault.clone()
+    };
     let rows = [
+        ("folder lock bad name", deleted(), FolderError::Lock(LockError::BadName("x/y".into())), fault.clone()),
+        ("op log lock bad name", deleted(), FolderError::Oplog(OplogError::Lock(LockError::BadName("x/y".into()))), fault.clone()),
+        ("bad name, nothing deleted", vec![], FolderError::Lock(LockError::BadName("x/y".into())), untouched.clone()),
+        ("op log bad name, nothing deleted", vec![], FolderError::Oplog(OplogError::Lock(LockError::BadName("x/y".into()))), untouched),
         ("folder lock held", deleted(), FolderError::Lock(held()), busy.clone()),
         ("op log lock held", deleted(), FolderError::Oplog(OplogError::Lock(held())), busy),
         ("host unknown", deleted(), FolderError::Lock(host_unknown), failed),

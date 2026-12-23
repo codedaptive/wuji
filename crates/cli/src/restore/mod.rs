@@ -1,6 +1,3 @@
-//! `ccwuji restore`: its lock and key, the folders on the refs it names and the moves
-//! it makes, its refusals and reports, and its runner.
-
 mod folder_on_ref;
 mod folders_on_refs;
 mod folders_to_move;
@@ -15,6 +12,7 @@ mod restore_move_refused;
 mod restore_moves;
 mod restore_refusal;
 mod restore_report;
+mod restored_lines;
 mod run_restore;
 mod snapshot_value_to_check;
 
@@ -35,6 +33,8 @@ mod restore_refusal_tests;
 #[cfg(test)]
 mod restore_report_tests;
 #[cfg(test)]
+mod restored_lines_tests;
+#[cfg(test)]
 mod run_restore_tests;
 #[cfg(test)]
 mod snapshot_value_to_check_tests;
@@ -53,5 +53,6 @@ pub(crate) use restore_move_refused::restore_move_refused;
 pub(crate) use restore_moves::restore_moves;
 pub(crate) use restore_refusal::restore_refusal;
 pub(crate) use restore_report::restore_report;
+pub(crate) use restored_lines::restored_lines;
 pub(crate) use run_restore::run_restore;
 pub(crate) use snapshot_value_to_check::snapshot_value_to_check;

@@ -151,7 +151,7 @@ fn globals_before_the_verb() {
 }
 
 #[test]
-fn folder_or_guard_naming_none_of_its_sub_verbs_is_a_usage_error_and_a_known_one_is_read() {
+fn folder_guard_or_zone_naming_none_of_its_sub_verbs_is_a_usage_error_and_a_known_one_is_read() {
     let usage = |verb: &str, reason: &str, json: bool| UsageError {
         verb: Some(verb.to_string()),
         reason: reason.to_string(),
@@ -168,6 +168,9 @@ fn folder_or_guard_naming_none_of_its_sub_verbs_is_a_usage_error_and_a_known_one
         )
     );
     assert_eq!(err(&["folder", "move", "/w/a"]), usage("folder", "unknown folder sub-verb \"move\"", false));
+    assert_eq!(err(&["zone"]), usage("zone", "zone needs a sub-verb: set", false));
+    assert_eq!(err(&["zone", "get"]), usage("zone", "unknown zone sub-verb \"get\"", false));
+    assert_eq!(ok(&["zone", "set", "core=src", "--add"]).rest, ["set", "core=src", "--add"]);
     assert_eq!(ok(&["guard", "install", "extra"]).rest, strings(&["install", "extra"]));
     assert_eq!(ok(&["folder", "drop"]).rest, strings(&["drop"]));
 }

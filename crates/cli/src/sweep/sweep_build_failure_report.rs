@@ -2,13 +2,17 @@ use folders::FolderError;
 use oplog::OplogError;
 
 use crate::folder::{folder_error_owner, folder_error_why};
-use crate::lock::scoped_lock_report;
+use crate::lock::{folder_lock_fault, folder_lock_fault_after, scoped_lock_report};
 use crate::report::{ExitCode, OutValue, Report};
 use crate::upkeep::folders_error_report;
 
 pub fn sweep_build_failure_report(deleted: &[String], error: &FolderError) -> Report {
     let mut lines = vec!["the refs listed were deleted; clearing the idle build dirs failed".to_string()];
     lines.extend(deleted.iter().map(|refname| format!("deleted {refname}")));
+    let fault = if deleted.is_empty() { folder_lock_fault("sweep", error) } else { folder_lock_fault_after("sweep", error) };
+    if let Some(fault) = fault {
+        return with_deleted(lines, deleted, fault);
+    }
     match error {
         FolderError::Lock(lock) | FolderError::Oplog(OplogError::Lock(lock)) => {
             return with_deleted(lines, deleted, scoped_lock_report("sweep", lock, "the build dirs were not cleared"));

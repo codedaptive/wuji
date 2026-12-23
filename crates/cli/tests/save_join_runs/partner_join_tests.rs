@@ -126,7 +126,7 @@ fn join_with_unknown_zone_is_refused_with_nothing_moved() {
     let lock = common.join("wuji/locks/join-core.lock");
     let lock_bytes = fs::read(&lock).unwrap();
     let report = json::check(f.command(&f.request, &["--json", "join", "--with", "nowhere"]), "join", 3, "refused");
-    assert!(report.text("next").contains("--zone nowhere="), "{}", report.text("next"));
+    assert!(report.text("next").contains("ccwuji zone set nowhere=<path>[,<path>...] --add"), "{}", report.text("next"));
     assert_eq!(f.tip(REQUEST), request); assert_eq!(f.zone(), zone);
     assert_eq!(fs::read(&lock).unwrap(), lock_bytes);
     oplog::release_lock(&held).unwrap();

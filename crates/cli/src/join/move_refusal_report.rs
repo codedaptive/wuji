@@ -1,7 +1,3 @@
-//! The report of a folder move that folders::move_folder_with_receipts refused during `ccwuji join`. folders' own
-//! Display text is never printed: it carries next steps that are not cli commands; the facts are
-//! folder_error_why_for's.
-
 use folders::FolderError;
 use oplog::OplogError;
 
@@ -11,18 +7,6 @@ use crate::report::{failure_report, with_moved_first, ExitCode, Report};
 
 const VERB: &str = "join";
 
-/// `moved` (moved_before's line for the refs the save and the snapshots before the move moved: run_join passes the
-/// save's branch movement with them, finish_pending_move the snapshot's alone) is the first line of each report, then
-/// `before` (what the join already did). Files in the way (MoveRefused) are exit 3 "refused": they
-/// are listed, and once they are out of the way the next join, resolve, save or undo finishes the move first, since
-/// the request branch already stands at the new tip. A branch at neither tip (BranchElsewhere) is exit 3
-/// "refused" with folder_error_why's line. Any other variant folder_refusal refuses is exit 3 "refused" with
-/// folder_error_why_for's lines and folder_refusal's next, both for the own folder (the folder moved is always
-/// this request's, so a NotAFolder asks for a new request folder). The rest (Lock, Git, Oplog, DiskProbe, and Io
-/// and StepRefused, which folder_refusal makes failures) are fallback_report's report with `moved` and `before`
-/// ahead of its lines.
-/// A refusal's owner is folder_error_owner's (own folder: the folder moved is always this request's), else this
-/// request's folder, as for MoveRefused and BranchElsewhere.
 pub fn move_refusal_report(error: &FolderError, before: Vec<String>, moved: Option<&str>) -> Report {
     let mut lines = with_moved_first(moved, before);
     let next = match error {
@@ -46,7 +30,11 @@ pub fn move_refusal_report(error: &FolderError, before: Vec<String>, moved: Opti
                 next
             }
             _ => {
-                let mut report = fallback_report(other);
+                if lines.is_empty() {
+                    return fallback_report(other);
+                }
+                let mut report = crate::lock::folder_lock_fault_after(VERB, other)
+                    .unwrap_or_else(|| fallback_report(other));
                 lines.append(&mut report.lines);
                 report.lines = lines;
                 return report;

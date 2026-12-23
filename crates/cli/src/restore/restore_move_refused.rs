@@ -2,9 +2,10 @@ use std::path::{Path, PathBuf};
 
 use folders::FolderError;
 
-use super::restore_move_refusal_report;
+use super::{restore_move_refusal_report, restored_lines};
 use crate::folder::{folder_error_owner, folder_error_text, folder_refusal, OWN_FOLDER_OWNER};
-use crate::report::{Report, OWN_NOT_A_FOLDER_NEXT};
+use crate::lock::folder_lock_fault_after;
+use crate::report::{ExitCode, Report, OWN_NOT_A_FOLDER_NEXT};
 
 pub(crate) fn restore_move_refused(
     op_id: &str,
@@ -13,6 +14,11 @@ pub(crate) fn restore_move_refused(
     refname: &str,
     error: &FolderError,
 ) -> Report {
+    if let Some(fault) = folder_lock_fault_after("restore", error) {
+        let mut lines = restored_lines(op_id, moved);
+        lines.extend(fault.lines);
+        return Report { lines, ..fault };
+    }
     let why = folder_error_text(error, true);
     match error {
         FolderError::NotAFolder { .. } => Report {
@@ -24,8 +30,17 @@ pub(crate) fn restore_move_refused(
             ..restore_move_refusal_report(op_id, moved, folder, refname, &why, None)
         },
         FolderError::RemovedMeanwhile { .. } => {
-            let next = folder_refusal(error, true).map(|(_, next)| next);
-            restore_move_refusal_report(op_id, moved, folder, refname, &why, next.as_deref())
+            let mut lines = restored_lines(op_id, moved);
+            lines.push(why);
+            Report {
+                verb: "restore".into(),
+                exit: ExitCode::Refused,
+                outcome: "refused".into(),
+                lines,
+                owner: None,
+                next: folder_refusal(error, true).map(|(_, next)| next).unwrap_or_default(),
+                fields: vec![],
+            }
         }
         _ => restore_move_refusal_report(op_id, moved, folder, refname, &why, None),
     }

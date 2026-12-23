@@ -7,7 +7,7 @@ use gitio::Git;
 use oplog::{KillPidProbe, LockName};
 
 use super::{
-    attempts_dir, attempts_made_report, folder_error_report, folder_setup_for, request_folder_refusal, with_checkout_lines,
+    attempts_dir, attempts_made_report, attempts_stopped_report, folder_setup_for, request_folder_refusal,
 };
 use crate::args::{usage_report, UsageError};
 use crate::config::Config;
@@ -45,9 +45,7 @@ pub fn run_folder_attempts(context: &ShellContext, config: &Config, cwd: &Path, 
     locked_act_waiting(&git, &folder.common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, None, || {
         let setup = folder_setup_for(&git, dir.clone(), config, &context.actor);
         let records = make_attempts_waiting(&setup, zone, request, &paths, n, context.folders_wait)
-            .map_err(|stopped| {
-                with_checkout_lines(folder_error_report("attempts", &stopped.refusal), &dir, &stopped.checkouts)
-            })?;
+            .map_err(|stopped| attempts_stopped_report(&dir, &stopped))?;
         let made: Vec<(PathBuf, FolderRecord)> =
             (1..).zip(records).map(|(k, record)| (attempt_path(&dir, k), record)).collect();
         Ok(attempts_made_report(&dir, &made))

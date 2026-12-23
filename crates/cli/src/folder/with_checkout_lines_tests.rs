@@ -18,15 +18,30 @@ fn with_checkout_lines_preserves_the_report_and_names_each_failed_checkout_first
         next: "try again".to_string(),
         fields: vec![("request".to_string(), OutValue::Text("fix-1".to_string()))],
     };
+    let probe = FolderError::DiskProbe { path: PathBuf::from("/work"), reason: "probe failed".into() };
+    let bad_name = FolderError::Lock(LockError::BadName("x/y".into()));
     let rows = [
-        ("no failed checkouts", vec![], vec!["the attempts were refused"]),
+        (
+            "bad refusal after checkout",
+            &bad_name,
+            vec![(1, FolderError::RemovedMeanwhile { folder: PathBuf::from("/work/tries/try-1") })],
+            vec![
+                "the attempt folder /work/tries/try-1 was made, but its checkout failed: /work/tries/try-1: the folder was removed before this run's checkout; nothing changed",
+                "the attempts were refused",
+            ],
+            ExitCode::Failure, "failed", None, "report this line",
+        ),
+        ("no failed checkouts", &probe, vec![], vec!["the attempts were refused"], ExitCode::Refused, "refused", Some("cli"), "try again"),
         (
             "bad folder lock name",
+            &probe,
             vec![(1, FolderError::Lock(LockError::BadName("x/y".into())))],
             vec!["the attempt folder /work/tries/try-1 was made, but its checkout failed: the folder id \"x/y\" cannot name a lock file: folders makes every id within the rule, so this is a Wuji fault; nothing ran", "the attempts were refused"],
+            ExitCode::Failure, "failed", None, "report this line",
         ),
         (
             "two failed checkouts",
+            &probe,
             vec![
                 (1, FolderError::RemovedMeanwhile { folder: PathBuf::from("/work/tries/try-1") }),
                 (2, FolderError::DiskProbe { path: PathBuf::from("/work"), reason: "probe failed".to_string() }),
@@ -36,12 +51,20 @@ fn with_checkout_lines_preserves_the_report_and_names_each_failed_checkout_first
                 "the attempt folder /work/tries/try-2 was made, but its checkout failed: cannot read free disk at /work: probe failed",
                 "the attempts were refused",
             ],
+            ExitCode::Refused, "refused", Some("cli"), "try again",
         ),
     ];
-    for (name, checkouts, lines) in rows {
+    for (name, refusal, checkouts, lines, exit, outcome, owner, next) in rows {
         assert_eq!(
-            with_checkout_lines(report.clone(), Path::new("/work/tries"), &checkouts),
-            Report { lines: lines.into_iter().map(str::to_string).collect(), ..report.clone() },
+            with_checkout_lines(report.clone(), Path::new("/work/tries"), refusal, &checkouts),
+            Report {
+                lines: lines.into_iter().map(str::to_string).collect(),
+                exit,
+                outcome: outcome.to_string(),
+                owner: owner.map(str::to_string),
+                next: next.to_string(),
+                ..report.clone()
+            },
             "row {name}"
         );
     }

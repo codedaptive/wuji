@@ -1,14 +1,4 @@
 // codechi:test rit
-//! `ccwuji folder refresh <zone folder path>`: the zone folder's sparse paths set to the config's current zone paths
-//! and root files, then the folder brought to its zone branch's tip by the zone-folder move; a repeat with nothing
-//! new is already-refreshed; a request folder is refused with next `cd <path>, then ccwuji join`, an attempt folder
-//! with join's attempt next (keep or drop the attempts, then ccwuji join in the request's folder); an unstaged edit
-//! in the way and a staged change matching no zone commit refuse the move with the work kept; no path is a usage error
-//! whose usage line names refresh; a plain directory and a plain git worktree are not-a-folder; a zone folder whose
-//! zone the config no longer names is refused with ccwuji init --replace next; a live join-core lock is busy. Each
-//! refusal leaves the folder as it was.
-//! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it. The zone folder, the
-//! request folder and the join are made through the binary, so the op log records every value zone/core held.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -198,7 +188,7 @@ fn refresh_of_a_path_that_is_not_a_wuji_folder_is_not_a_folder() {
 }
 
 #[test]
-fn refresh_of_a_zone_folder_whose_zone_the_config_no_longer_names_is_refused_with_ccwuji_init_replace_next() {
+fn refresh_of_a_zone_folder_whose_zone_the_config_no_longer_names_is_refused_with_zone_set_add_next() {
     let s = Refresh::new();
     let mut other = s.f.init_args.clone();
     other.zones.remove("core");
@@ -207,8 +197,8 @@ fn refresh_of_a_zone_folder_whose_zone_the_config_no_longer_names_is_refused_wit
     let before = s.state(&s.zone);
     let r = s.refresh(&s.f.git.repo, s.zone.to_str().unwrap(), 3, "refused");
     let next = r.text("next");
-    assert!(next.starts_with("ccwuji init --replace"), "{next}");
-    assert!(next.contains("--zone core="), "{next}");
+    assert!(next.starts_with("ccwuji zone set core="), "{next}");
+    assert!(next.contains(" --add "), "{next}");
     assert_eq!(s.state(&s.zone), before);
 }
 

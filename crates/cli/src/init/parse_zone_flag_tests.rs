@@ -1,6 +1,4 @@
-// codechi:test zit
-//! parse_zone_flag: one zone with its paths in order, none after a bare `=`; no `=`, no name, an empty path among
-//! others or a repeat refused.
+// codechi:test zut
 
 use std::collections::BTreeMap;
 
@@ -22,7 +20,7 @@ fn the_paths_are_kept_in_order() {
     ];
     for (value, expected) in rows {
         let mut zones = BTreeMap::new();
-        assert_eq!(parse_zone_flag(&mut zones, value), Ok(()), "{value}");
+        assert_eq!(parse_zone_flag(&mut zones, value, "--zone"), Ok(()), "{value}");
         assert_eq!(zones, BTreeMap::from([("cli".to_string(), paths(expected))]), "{value}");
     }
 }
@@ -30,20 +28,25 @@ fn the_paths_are_kept_in_order() {
 #[test]
 fn no_equals_sign_is_refused() {
     let mut zones = BTreeMap::new();
-    assert_eq!(parse_zone_flag(&mut zones, "cli"), Err("--zone needs <zone>=[<path>[,<path>...]], not \"cli\"".to_string()));
+    assert_eq!(parse_zone_flag(&mut zones, "cli", "--zone"), Err("--zone needs <zone>=[<path>[,<path>...]], not \"cli\"".to_string()));
     assert!(zones.is_empty());
 }
 
 #[test]
 fn no_zone_name_is_refused() {
-    assert_eq!(parse_zone_flag(&mut BTreeMap::new(), "=src"), Err("--zone \"=src\" has no zone name".to_string()));
+    for (label, reason) in [
+        ("--zone", "--zone \"=src\" has no zone name"),
+        ("zone set", "zone set \"=src\" has no zone name"),
+    ] {
+        assert_eq!(parse_zone_flag(&mut BTreeMap::new(), "=src", label), Err(reason.to_string()), "{label}");
+    }
 }
 
 #[test]
 fn an_empty_path_among_others_is_refused() {
     for value in ["cli=src,", "cli=a,,b", "cli=,a"] {
         let mut zones = BTreeMap::new();
-        assert_eq!(parse_zone_flag(&mut zones, value), Err("--zone \"cli\" has an empty path".to_string()), "{value}");
+        assert_eq!(parse_zone_flag(&mut zones, value, "--zone"), Err("--zone \"cli\" has an empty path".to_string()), "{value}");
         assert!(zones.is_empty(), "{value}");
     }
 }
@@ -51,7 +54,7 @@ fn an_empty_path_among_others_is_refused() {
 #[test]
 fn a_zone_given_twice_is_refused() {
     let mut zones = BTreeMap::new();
-    assert_eq!(parse_zone_flag(&mut zones, "cli=src"), Ok(()));
-    assert_eq!(parse_zone_flag(&mut zones, "cli=lib"), Err("--zone \"cli\" is given twice".to_string()));
+    assert_eq!(parse_zone_flag(&mut zones, "cli=src", "--zone"), Ok(()));
+    assert_eq!(parse_zone_flag(&mut zones, "cli=lib", "--zone"), Err("--zone \"cli\" is given twice".to_string()));
     assert_eq!(zones["cli"], paths(&["src"]));
 }

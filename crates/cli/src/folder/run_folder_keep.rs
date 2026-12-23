@@ -2,15 +2,15 @@ use std::path::Path;
 use std::time::Duration;
 
 use folders::plan::{attempt_branch, request_branch};
-use folders::{keep_set_aside, remake_orphans, FolderError, RemakeStopped, SetAside};
+use folders::{keep_set_aside, remake_orphans, FolderError, SetAside};
 use gitio::{Git, GitError};
 use oplog::{KillPidProbe, LockName};
 use snapshot::{folder_saved_state, snapshot_folder, SnapshotTarget};
 
 use super::{
     attempts_saved, folder_error_report, keep_move_refused_report, kept_report, move_folder_with_config,
-    not_removed_report, pending_keep_move, request_folder_refusal, request_unsaved, set_aside_locked,
-    with_remade_lines,
+    not_removed_report, pending_keep_move, remake_stopped_report, request_folder_refusal, request_unsaved,
+    set_aside_locked, with_remade_lines,
 };
 use crate::config::{snapshot_settings_for, Config};
 use crate::context::{context_report, read_folder_context, FolderContext};
@@ -78,12 +78,7 @@ fn keep_under_lock(
         return Err(request_unsaved(&folder.toplevel));
     }
     let remade = remake_orphans(git, zone, request, actor, &KillPidProbe, folders_wait)
-        .map_err(|stopped: RemakeStopped| {
-            with_remade_lines(
-                set_aside_lock_fault(&stopped.error).unwrap_or_else(|| refused(stopped.error)),
-                &stopped.remade,
-            )
-        })?;
+        .map_err(|stopped| remake_stopped_report("keep", stopped))?;
     let saved = attempts_saved(git, zone, request, &settings, actor)
         .map_err(|report| with_remade_lines(report, &remade))?;
     let (old, new, set_aside) = locked_act_waiting(

@@ -47,7 +47,8 @@ fn built_verbs_are_listed_alphabetically() {
             "uninit",
             "uninstall",
             "withdraw",
-            "would-merge"
+            "would-merge",
+            "zone"
         ]
     );
 }
@@ -167,6 +168,19 @@ fn would_merge_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
         would_merge.usage,
         "ccwuji would-merge <commit or change ID> [--with <commit or change ID>]... --actor <name> [--key <operation \
          key>] [--json]"
+    );
+}
+
+#[test]
+fn zone_is_a_harness_verb_under_the_folders_lock_that_needs_the_config() {
+    let zone = verb("zone");
+    assert_eq!(zone.kind, VerbKind::Harness);
+    assert_eq!(zone.lock, LockNeed::Folders);
+    assert!(zone.needs_config);
+    assert_eq!(
+        zone.usage,
+        "ccwuji zone set <zone>=[<path>[,<path>...]] [--root-file <file>]... [--root-files-none] [--add] \
+         --actor <name> [--key <operation key>] [--json]"
     );
 }
 

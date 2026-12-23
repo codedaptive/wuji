@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! integration_move_lock_report: a held op log or folders lock is busy naming the holder, `done` first; any other error
 //! is None.
 //! Unit tests: lock::scoped_lock_report is pure and used directly.
@@ -62,7 +62,7 @@ fn only_a_lock_refusal_is_reported() {
                 verb: "publish".into(), exit: ExitCode::Failure, outcome: "failed".into(),
                 lines: vec!["integration is back at 1111111".into(),
                     "the folder id \"x/y\" cannot name a lock file: folders makes every id within the rule, so this is a Wuji fault; nothing ran".into()],
-                owner: None, next: "report this line; nothing changed".into(), fields: Vec::new(),
+                owner: None, next: "report this line".into(), fields: Vec::new(),
             }),
         ),
         ("not a lock", FolderError::NotSaved { path: PathBuf::from("/w/integration") }, None),

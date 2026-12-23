@@ -177,8 +177,8 @@ fn a_zone_not_in_the_config_is_refused_and_makes_nothing() {
     assert_eq!(refused.status.code(), Some(3), "{out}");
     assert_eq!(member(&refused, "outcome"), "refused", "{out}");
     let next = member(&refused, "next");
-    assert!(next.contains("ccwuji init --replace"), "{out}");
-    assert!(next.contains("--zone web="), "{out}");
+    assert!(next.starts_with("ccwuji zone set web="), "{out}");
+    assert!(next.contains(" --add --actor <name>"), "{out}");
     assert_harness_next(&next);
     assert!(!fx.path.exists(), "{out}");
     assert_eq!(fx.git.read_ref("refs/heads/zone/web").unwrap(), None, "{out}");

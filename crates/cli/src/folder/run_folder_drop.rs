@@ -1,12 +1,12 @@
 use std::path::Path;
 
-use folders::{drop_attempts_set_aside, remake_orphans, FolderError, RemakeStopped};
+use folders::{drop_attempts_set_aside, remake_orphans};
 use gitio::Git;
 use oplog::{KillPidProbe, LockName};
 
 use super::{
-    attempts_saved, dropped_report, folder_error_report, not_removed_report, request_folder_refusal, set_aside_locked,
-    with_remade_lines,
+    attempts_saved, dropped_report, not_removed_report, remake_stopped_report, request_folder_refusal,
+    set_aside_locked, with_remade_lines,
 };
 use crate::config::{snapshot_settings_for, Config};
 use crate::context::{context_report, read_folder_context};
@@ -34,15 +34,9 @@ pub fn run_folder_drop(context: &ShellContext, config: &Config, cwd: &Path) -> R
     let key = op_key(context.args.key.as_deref(), "folder-drop", &folder.toplevel, &[]);
     let lock = LockName::Join(zone.clone());
     set_aside_locked(&git, &folder.common, &lock, &key, context.join_wait(), VERB, true, || {
-        let refused = |error: FolderError| folder_error_report("drop", &error);
         let wait = context.folders_wait;
         let remade = remake_orphans(&git, zone, request, actor, &KillPidProbe, wait)
-            .map_err(|stopped: RemakeStopped| {
-                with_remade_lines(
-                    set_aside_lock_fault(&stopped.error).unwrap_or_else(|| refused(stopped.error)),
-                    &stopped.remade,
-                )
-            })?;
+            .map_err(|stopped| remake_stopped_report("drop", stopped))?;
         let saved = attempts_saved(&git, zone, request, &settings, actor)
             .map_err(|report| with_remade_lines(report, &remade))?;
         let (dropped, set_aside) = locked_act_waiting(

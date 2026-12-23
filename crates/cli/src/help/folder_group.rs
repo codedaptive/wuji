@@ -1,6 +1,3 @@
-//! folder_group: the program help's folder and upkeep verbs, in the spec's words.
-//! A bare const; help_groups_tests covers it.
-
 use super::{HelpEntry, HelpGroup};
 
 pub const FOLDER_GROUP: HelpGroup = HelpGroup {
@@ -8,6 +5,11 @@ pub const FOLDER_GROUP: HelpGroup = HelpGroup {
     heading: "Folder and upkeep verbs (for the harness)",
     entries: &[
         HelpEntry { name: "init", term: "init", line: "write this repository's Wuji config" },
+        HelpEntry {
+            name: "zone",
+            term: "zone set <zone>=<path>[,<path>...]",
+            line: "set one zone's paths, and the root files with --root-file, keeping the rest of the config",
+        },
         HelpEntry {
             name: "folder",
             term: "folder zone|restart|request|remove|attempts|keep|drop|refresh|release|widen|narrow",

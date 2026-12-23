@@ -40,6 +40,8 @@ mod verb_kind;
 mod verb_spec;
 mod verbs;
 mod withdraw_spec;
+mod zone_spec;
+mod zone_sub_verb;
 
 #[cfg(test)]
 mod check_partner_names_tests;
@@ -65,6 +67,8 @@ mod usage_report_tests;
 mod verbs_setup_tests;
 #[cfg(test)]
 mod verbs_tests;
+#[cfg(test)]
+mod zone_sub_verb_tests;
 
 pub(crate) use absorb_spec::ABSORB_SPEC;
 pub(crate) use after_publish_spec::AFTER_PUBLISH_SPEC;
@@ -108,3 +112,5 @@ pub(crate) use verb_kind::VerbKind;
 pub(crate) use verb_spec::VerbSpec;
 pub(crate) use verbs::VERBS;
 pub(crate) use withdraw_spec::WITHDRAW_SPEC;
+pub(crate) use zone_spec::ZONE_SPEC;
+pub(crate) use zone_sub_verb::zone_sub_verb;

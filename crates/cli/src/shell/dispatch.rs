@@ -1,8 +1,3 @@
-//! dispatch: one verb's runner, by the verb's name, given the shell's context.
-//! No unit test: it only routes. The integration targets under crates/cli/tests cover the verbs through the ccwuji
-//! binary: folder_runs, guard_runs, init_runs, land_runs, log_restore_runs, resolve_runs, save_join_runs,
-//! status_need_runs and moot_runs.
-
 use std::path::Path;
 
 use super::ShellContext;
@@ -40,6 +35,7 @@ use crate::undo::run_undo;
 use crate::uninit::run_uninit;
 use crate::withdraw::run_withdraw;
 use crate::would_merge::run_would_merge;
+use crate::zone::run_zone_set;
 
 pub(crate) fn dispatch(context: &ShellContext, cwd: &Path) -> Report {
     match context.args.verb.name {
@@ -79,6 +75,7 @@ pub(crate) fn dispatch(context: &ShellContext, cwd: &Path) -> Report {
         "uninstall" => run_uninstall(context),
         "withdraw" => run_withdraw(context, cwd),
         "would-merge" => run_would_merge(context, cwd),
+        "zone" => run_zone_set(context, cwd),
         other => failure_report(other, &format!("the verb {other} is in the verb table but has no runner")),
     }
 }
