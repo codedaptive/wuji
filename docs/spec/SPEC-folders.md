@@ -228,9 +228,13 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
     caller times its fragment size (`f_bavail * f_frsize`), asked through `libc`.
   - On Windows it is GetDiskFreeSpaceExW's bytes free to the caller, asked through the `windows-sys` crate (Windows
     only) (SPEC-platforms, ADR 0025).
-  - A call that is `unsafe` sits in one file per platform whose header says why, as dir_fd.rs's calls do. A new
-    crate for it is a root dependency (the orchestrator's), used by folders only. A volume the system cannot answer
-    for is DiskProbe, naming the path asked and the system's error, as today; never a guess.
+  - A call that is `unsafe` sits in one file per platform whose header says why, as dir_fd.rs's calls do. These
+    reads live in wuji-system, behind FileSystem's free_bytes (SPEC-api System), and the crates they need are
+    wuji-system's alone. A volume the system cannot answer for is DiskProbe, naming the path asked and the system's
+    error; never a guess.
+  - DiskProbe's words are one set on every platform. `path` is the path asked, and `reason` is free_bytes' error
+    text as the system gave it, with no call named and the path not repeated: the call differs by platform, and
+    the path is already in `path`.
   - **Why 10 GB** (ADR 0097). The floor is checked only when a folder is made. What fills the disk comes after:
     each agent's build in its folder. Build output measured about 4 GB per agent folder (tessera's 30 trees once
     held 125 GB). Only macOS shares a parent's build output copy-on-write: on Linux a folder builds from nothing, and
@@ -457,8 +461,35 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
   the report never stops for one folder. A git failure is still disk's error, and so is a record that cannot be read
   (WO-folders-8 "Three answers"). Every other verb still skips a prunable folder silently, as WO-folders-8 "Using a
   folder is unchanged" says.
+  - The wave 3 form is `disk(git, fs, now, idle_days, zones, extra_refs, protected) -> Result<DiskReport,
+    FolderError>`. Its answer, as built:
+    - `DiskReport { folders: Vec<FolderDisk>, skipped: Vec<SkippedFolder>, store_bytes: u64, refs: Vec<(String,
+      usize)>, sweep: SweepEstimate }`, where `refs` is each ref namespace with its count;
+    - `FolderDisk { path, record, volume: Option<u64>, files_bytes, build_bytes, newest: Option<u64> }` for each
+      measured folder. `volume` is the volume its record names (None when the record names none), so a caller can
+      read its presence as disk did;
+    - `SkippedFolder { path, record, kind: SkipKind }` for each skipped one, with `SkipKind` one of `Gone {
+      evidence }`, `Unreachable { why }` and `Unreadable { why }`.
+  - What a sweep frees is figured from disk's own visit to each folder. A caller's later read that finds a measured
+    folder gone or unreachable (folder_unsaved below) moves that folder to the skipped list in its own report but
+    does not change the figure, which stays an upper bound. cli's disk asks for a plain sweep's figure, the refs
+    part, so no folder's bytes are in it (SPEC-cli 05).
+  - `folder_unsaved(git, fs, folder, volume) -> Result<UnsavedOrSkipped, FolderError>`: one folder's unsaved work,
+    for a caller's report (cli's disk reads it for each folder disk measured). It reads the folder's presence first,
+    as folder_presence does, with the volume its record names. A folder not present is `Skipped`. A present one is
+    counted from gitio status_paths: `UnsavedCounts { tracked, untracked }`, `tracked` being the changed paths plus
+    the conflicted ones, and `untracked` the untracked files. A rename counts as two paths, since status runs with
+    no renames, and an ignored file counts in neither. A status that fails is followed by a second presence read: a
+    folder gone or unreachable by then is `Skipped`, and a present one is FolderError::Git with git's error.
+  - `UnsavedOrSkipped` is `Counts(UnsavedCounts)` or `Skipped(SkipKind)`, and its Skipped kind is only ever Gone or
+    Unreachable. It carries a SkipKind, not a Presence, so no caller meets a present folder among the skipped.
 - `sweep_build(idle_days)`: build dirs of folders untouched that long (measure_tree's newest: the newest mtime of
   any entry in the folder, file, folder or link, build dir included).
+  - A folder sweep_build cannot measure (its files' or its build dir's measure_tree answers an error) is left as it is, with
+    the system's error text, and the sweep goes on to the rest, as disk skips it as Unreadable. Its build dir is
+    not removed, since its age is unknown. SweepBuildOutcome gains `unreadable: Vec<(PathBuf, String)>`, each such
+    folder with why, in the order the folders are listed. Reading or removing a build dir still fails the sweep with
+    FolderError::Io, as before.
 - `sweep_set_aside(common)`: the files of folders a teardown set aside and did not finish deleting (WO-folders-8
   "Set aside", ADR 0069).
 - `sweep_refs(git, actor, extra_refs, protected)`: snapshot refs of closed requests; a joined `req/` branch with no worktree,
@@ -591,7 +622,9 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
 ## WO-folders-8: gone is not unreachable (ADR 0046)
 A folder that cannot be reached now is not a folder that is gone. Whether a folder can be used and whether it may be
 torn down are separate questions. Only the second removes anything, and only on evidence.
-- **Three answers.** `folder_presence(git, worktree) -> Result<Presence, FolderError>`, for a worktree git lists.
+- **Three answers.** `folder_presence(fs, worktree) -> Result<Presence, FolderError>`, for a worktree git lists.
+  It reads the record and the folder through `fs` and asks git nothing, since the caller already read the entry
+  from git's list, so it takes no `git`: the unused `_git` argument it was built with goes.
   An entry with no `admin_dir` or no Wuji record (the main working copy among them) is NotAFolder, a record that
   cannot be read is Io, and one that does not decode is Record: those are faults of the store's own files, not of
   the folder's reach, so they are errors and never Unreachable. For an entry with a record, the Presence is:
