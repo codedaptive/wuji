@@ -9,7 +9,6 @@ use oplog::{KillPidProbe, LockName};
 use super::{
     attempts_dir, attempts_made_report, attempts_stopped_report, folder_setup_for, request_folder_refusal,
 };
-use crate::with_op_log;
 use crate::args::{usage_report, UsageError};
 use crate::config::Config;
 use crate::context::{context_report, read_folder_context};
@@ -17,6 +16,7 @@ use crate::lock::{folder_wait, locked_act_waiting};
 use crate::opkey::op_key;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
+use crate::with_op_log;
 
 const VERB: &str = "folder";
 

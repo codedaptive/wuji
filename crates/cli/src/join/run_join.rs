@@ -2,13 +2,13 @@ use ::join::{BaseJoinWith, PartnerName, Settled};
 use oplog::KillPidProbe;
 use snapshot::{SaveError, SaveOutcome, SaveRule};
 use wuji_api::LogOps;
+use wuji_system::System;
 
 use super::follow_answer::follow_answer;
 use super::{
     finish_pending_move, join_names, join_paused_refusal, join_refusal_report, join_report, join_save_subject,
     moved_before, partners_to_join, request_run_for, save_from_formatted, JoinOutcome, RequestRun,
 };
-use crate::with_op_log;
 use crate::config::{origin_tip, with_receipts};
 use crate::lock::locked_act_waiting;
 use crate::report::{
@@ -17,6 +17,7 @@ use crate::report::{
 use crate::request_base::{read_request_base, request_base_of};
 use crate::save::{paths_refused_report, save_rule_for};
 use crate::shell::ShellContext;
+use crate::with_op_log;
 use crate::zone_pause::find_paused_zone;
 
 const VERB: &str = "join";
@@ -47,7 +48,7 @@ fn act<L: LogOps>(run: &RequestRun, log: &L, rule: &SaveRule, with: &[PartnerNam
         let (report, moved) = (failure_report(VERB, &why), moved_before(false, finish_written, &run.request_ref));
         Report { lines: with_moved_first(moved.as_deref(), report.lines), ..report }
     })?;
-    let (save, snapshot_written) = save_work(run, rule, finish_written)?;
+    let (save, snapshot_written) = save_work(run, log, rule, finish_written)?;
     let moved = moved_before(save.written, snapshot_written, &run.request_ref);
     let (folder, actor, base) = (&run.folder.toplevel, &run.target.actor, request_base_of(&recorded));
     let (git, zone, request_ref) = (&run.git, &run.target.zone, &run.request_ref);
@@ -59,7 +60,7 @@ fn act<L: LogOps>(run: &RequestRun, log: &L, rule: &SaveRule, with: &[PartnerNam
     })?;
     let joined = with_receipts(run.config, |receipts| {
         ::join::join_on_base_with_origin_settling(
-            git, folder, zone, request_ref, &base, origin.as_ref(), &names, actor, receipts,
+            git, log, &System, folder, zone, request_ref, &base, origin.as_ref(), &names, actor, receipts,
         )
     });
     let Settled { answer: BaseJoinWith { answer, as_zone }, settled } =
@@ -71,17 +72,15 @@ fn act<L: LogOps>(run: &RequestRun, log: &L, rule: &SaveRule, with: &[PartnerNam
     Ok(with_settled(join_report(&outcome), &settled, "zone"))
 }
 
-/// Saves the folder through save_from_formatted (the formatter's one snapshot, then the save from it), returning the
-/// save and whether the snapshot ref moved by its end (`finish_written`: the finished move's snapshot moved it; or
-/// the formatter's snapshot), checking its changed paths against `rule`. A failure of any step names what the steps
-/// before it moved: a snapshot or save error through snapshot_step_failure, a hook's refusal through
-/// hooked_commit_refusal_report with that line first, a path the rule refuses through paths_refused_report with that
-/// line first (nothing saved or joined). Always
-/// run: save writes no commit when the folder's tree equals HEAD's.
-fn save_work(run: &RequestRun, rule: &SaveRule, finish_written: bool) -> Result<(SaveOutcome, bool), Report> {
+fn save_work<L: LogOps>(
+    run: &RequestRun,
+    log: &L,
+    rule: &SaveRule,
+    finish_written: bool,
+) -> Result<(SaveOutcome, bool), Report> {
     let subject = join_save_subject(&run.target.request);
     let (saved, _, written) =
-        save_from_formatted(&run.git, &run.folder.toplevel, &run.target, &subject, &run.settings, rule)
+        save_from_formatted(&run.git, log, &run.target, &subject, &run.settings, rule)
             .map_err(|(error, written)| {
                 let moved = moved_before(false, finish_written || written, &run.request_ref);
                 match error {

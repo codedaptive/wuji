@@ -9,13 +9,13 @@ use super::{
     attempts_saved, dropped_report, not_removed_report, remake_stopped_report, request_folder_refusal,
     set_aside_locked, with_remade_lines,
 };
-use crate::with_op_log;
 use crate::config::{snapshot_settings_for, Config};
 use crate::context::{context_report, read_folder_context};
 use crate::lock::{folder_wait, locked_act_waiting, set_aside_lock_fault, NOTHING_SET_ASIDE};
 use crate::opkey::op_key;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
+use crate::with_op_log;
 
 const VERB: &str = "folder";
 

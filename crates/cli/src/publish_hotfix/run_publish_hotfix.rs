@@ -9,7 +9,6 @@ use super::{
     as_publish_hotfix, hotfix_refusal_report, hotfix_remote_stand_report, parse_publish_hotfix_args,
     publish_hotfix_repeat, publish_hotfix_report,
 };
-use crate::with_op_log;
 use crate::args::{usage_report, UsageError};
 use crate::config::Config;
 use crate::guard::guard_refs_for;
@@ -21,6 +20,7 @@ use crate::lock::locked_act;
 use crate::opkey::op_key;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
+use crate::with_op_log;
 
 const VERB: &str = "publish-hotfix";
 

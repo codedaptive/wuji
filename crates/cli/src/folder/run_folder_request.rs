@@ -1,7 +1,7 @@
 use std::path::Path;
 
-use crate::with_op_log;
 use crate::args::CutPartner;
+use crate::with_op_log;
 use folders::{clone_build_dirs, make_request_folder_waiting, read_recorded_base, RequestPartner};
 use gitio::Git;
 use oplog::{KillPidProbe, LockName};

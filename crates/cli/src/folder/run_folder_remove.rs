@@ -9,13 +9,13 @@ use super::{
     folder_error_owner, folder_error_report, folder_removed_report, gone_unsaved_report, not_removed_report,
     remove_saved_state, remove_target, run_folder_remove_drop, run_folder_remove_force, set_aside_locked,
 };
-use crate::with_op_log;
 use crate::config::{snapshot_settings_for, with_receipts, Config};
 use crate::lock::{folder_wait, locked_act_waiting, set_aside_lock_fault, NOTHING_SET_ASIDE};
 use crate::opkey::op_key;
 use crate::report::{failure_report, ExitCode, Report, OWN_NOT_A_FOLDER_NEXT};
 use crate::save::snapshot_target_for;
 use crate::shell::ShellContext;
+use crate::with_op_log;
 
 const VERB: &str = "folder";
 

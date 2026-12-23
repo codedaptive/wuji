@@ -6,12 +6,12 @@ use wuji_api::LogOps;
 use wuji_system::System;
 
 use super::{disk_error_report, disk_report, read_folder_holds, split_skipped};
-use crate::with_op_log;
 use crate::args::no_arguments_report;
 use crate::config::snapshot_settings_for;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
 use crate::upkeep::{config_zones, no_zones_report};
+use crate::with_op_log;
 
 const VERB: &str = "disk";
 

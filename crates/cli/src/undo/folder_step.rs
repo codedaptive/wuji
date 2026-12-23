@@ -1,6 +1,7 @@
 use ::join::{put_back_resolutions, restore_join_state, RestoredJoin};
 use oplog::ValuedRecord;
 use wuji_api::LogOps;
+use wuji_system::System;
 
 use super::set_index_to_branch::set_index_to_branch;
 use super::{restore_failed_report, with_kept_resolutions, UndoStep};
@@ -31,10 +32,10 @@ pub(super) fn folder_step<L: LogOps>(
                     return Err(failure_report(VERB, &what));
                 }
             }
-            let kept = put_back_resolutions(&run.git, target)
+            let kept = put_back_resolutions(&run.git, &System, target)
                 .map_err(|error| restore_failed_report(&error, op_id, undo_op))?
                 .kept;
-            let restored = restore_join_state(&run.git, &run.folder.toplevel, target)
+            let restored = restore_join_state(&run.git, &System, &run.folder.toplevel, target)
                 .map_err(|error| with_kept_resolutions(restore_failed_report(&error, op_id, undo_op), &kept))?;
             set_index_to_branch(run)?;
             Ok(Some((restored, kept)))

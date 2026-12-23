@@ -4,6 +4,7 @@ use crate::{objects::set_zone, paused::Paused, support::*};
 #[cfg(unix)]
 use crate::{json::check, support::FormatterConfig};
 use std::fs;
+use wuji_system::System;
 
 #[test]
 fn no_pause_is_exit_zero_with_real_pre_act_snapshot_and_inert_repeat() {
@@ -19,7 +20,7 @@ fn no_pause_is_exit_zero_with_real_pre_act_snapshot_and_inert_repeat() {
     let added = f.records()[start..].to_vec(); assert_eq!(added.len(), 2);
     assert!(added.iter().all(|r| r.kind == "snapshot" && r.actor == "core/task"));
     assert!(!f.lock_path().exists());
-    assert!(join::paused_join(&f.local().git_dir(&f.request).unwrap()).unwrap().is_none());
+    assert!(join::paused_join(&System, &f.local().git_dir(&f.request).unwrap()).unwrap().is_none());
     let before = f.observe(); f.report(&["--json", "resolve"], "resolve", 0, "nothing-to-resolve");
     assert_eq!(f.observe(), before); assert!(!f.lock_path().exists());
 }

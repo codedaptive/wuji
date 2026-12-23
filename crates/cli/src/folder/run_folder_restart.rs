@@ -7,13 +7,13 @@ use oplog::{KillPidProbe, LockName};
 
 use super::folder_error_report;
 use super::resolve_start::resolve_start;
-use crate::with_op_log;
 use crate::config::{with_receipts, Config};
 use crate::context::{repository_error, repository_report};
 use crate::lock::{folder_wait, locked_act_waiting};
 use crate::opkey::op_key;
 use crate::report::{ExitCode, OutValue, Report};
 use crate::shell::ShellContext;
+use crate::with_op_log;
 use crate::zone_pause::refuse_if_paused;
 
 const VERB: &str = "folder";

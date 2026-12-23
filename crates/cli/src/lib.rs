@@ -55,10 +55,10 @@ mod undo_reason;
 mod uninit;
 mod upkeep;
 mod version;
-mod withdraw;
 mod with_op_log;
 #[cfg(test)]
 mod with_op_log_tests;
+mod withdraw;
 mod would_merge;
 mod zone;
 mod zone_folder_move;

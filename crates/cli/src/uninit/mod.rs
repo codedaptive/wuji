@@ -19,6 +19,9 @@ mod unfinished;
 mod uninit_facts;
 mod uninit_finding;
 mod uninit_findings;
+mod uninit_left_report;
+mod uninit_locks_held_report;
+mod uninit_steps_lines;
 mod uninit_refusal_report;
 mod uninit_removal;
 mod uninit_removed_report;
@@ -40,6 +43,12 @@ mod parse_uninit_args_tests;
 #[cfg(test)]
 mod uninit_findings_tests;
 #[cfg(test)]
+mod uninit_left_report_tests;
+#[cfg(test)]
+mod uninit_locks_held_report_tests;
+#[cfg(test)]
+mod uninit_steps_lines_tests;
+#[cfg(test)]
 mod uninit_refusal_report_tests;
 #[cfg(test)]
 mod uninit_removed_report_tests;
@@ -51,6 +60,9 @@ mod worktree_config_set_tests;
 mod wuji_ref_deletes_tests;
 
 use set_aside_line::set_aside_line;
+use uninit_left_report::uninit_left_report;
+use uninit_locks_held_report::uninit_locks_held_report;
+use uninit_steps_lines::uninit_steps_lines;
 use uninit_set_aside_failure_report::uninit_set_aside_failure_report;
 use unreachable_folder::unreachable_folder;
 use failed::failed;

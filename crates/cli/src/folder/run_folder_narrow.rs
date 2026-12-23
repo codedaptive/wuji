@@ -5,11 +5,11 @@ use folders::make::read_zone_merge;
 use folders::{narrow_waiting, FolderKind};
 
 use super::{cone_verb_error, folder_error_report, run_cone_verb, unknown_zone_report, zone_merge_paths};
-use crate::with_op_log;
 use crate::config::Config;
 use crate::lock::folder_wait;
 use crate::report::Report;
 use crate::shell::ShellContext;
+use crate::with_op_log;
 
 pub fn run_folder_narrow(context: &ShellContext, config: &Config, cwd: &Path, path: &Path) -> Report {
     run_cone_verb(

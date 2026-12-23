@@ -8,7 +8,6 @@ use oplog::KillPidProbe;
 use snapshot::{folder_saved_state, SnapshotTarget};
 
 use super::{bring_resolved_folder, zone_resolve_error_report, zone_resolve_report};
-use crate::with_op_log;
 use crate::after_publish::read_named_zones;
 use crate::args::no_arguments_report;
 use crate::config::{snapshot_settings_for, with_receipts, Config};
@@ -18,6 +17,7 @@ use crate::lock::{folder_wait, lock_name_for, locked_act_waiting};
 use crate::opkey::op_key;
 use crate::report::{failure_report, snapshot_step_failure, with_settled, Report};
 use crate::shell::ShellContext;
+use crate::with_op_log;
 use crate::zone_pause::{read_zone_pause, ZONE_PAUSE_FILE};
 
 const VERB: &str = "resolve";
@@ -71,7 +71,7 @@ fn act<L: wuji_api::LogOps>(context: &ShellContext, git: &Git, log: &L, folder: 
         attempt: None,
         actor: context.actor.clone(),
     };
-    let tree = folder_saved_state(&folder.toplevel, &target, &settings.excludes, settings.cap_bytes)
+    let tree = folder_saved_state(git, &System, &target, &settings.excludes, settings.cap_bytes)
         .map_err(|error| snapshot_step_failure(VERB, &error, None))?
         .tree;
     let requests = read_named_zones(git, &[zone.to_string()])
@@ -80,7 +80,7 @@ fn act<L: wuji_api::LogOps>(context: &ShellContext, git: &Git, log: &L, folder: 
         .flat_map(|named| named.requests)
         .collect::<Vec<_>>();
     let settled = with_receipts(config, |receipts| {
-        resolve_zone_replay(git, &folder.toplevel, &tree, &context.actor, receipts, &requests)
+        resolve_zone_replay(git, &System, &folder.toplevel, &tree, &context.actor, receipts, &requests)
     })
     .map_err(refusal)?;
     let moved = match &settled.answer {

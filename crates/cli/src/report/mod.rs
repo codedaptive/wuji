@@ -29,6 +29,7 @@ mod render_json;
 mod render_plain;
 mod repeat_head_refusal;
 mod report;
+mod rescoped_lines;
 mod shell_word;
 mod shell_word_for;
 mod snapshot_error_detail;
@@ -64,6 +65,8 @@ mod render_plain_tests;
 #[cfg(test)]
 mod repeat_head_refusal_tests;
 #[cfg(test)]
+mod rescoped_lines_tests;
+#[cfg(test)]
 mod shell_word_tests;
 #[cfg(test)]
 mod shell_word_for_tests;
@@ -93,6 +96,7 @@ pub(crate) use render_json::render_json;
 pub(crate) use render_plain::render_plain;
 pub(crate) use repeat_head_refusal::repeat_head_refusal;
 pub(crate) use report::Report;
+pub(crate) use rescoped_lines::rescoped_lines;
 pub(crate) use shell_word::shell_word;
 pub(crate) use shell_word_for::shell_word_for;
 use snapshot_error_detail::snapshot_error_detail;

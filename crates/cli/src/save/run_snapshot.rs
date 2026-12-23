@@ -3,6 +3,7 @@ use std::path::Path;
 use gitio::Git;
 use oplog::KillPidProbe;
 use snapshot::snapshot_folder_formatted;
+use wuji_system::System;
 
 use super::{snapshot_error_report, snapshot_report, snapshot_target_for, zone_folder_refusal};
 use crate::args::no_arguments_report;
@@ -12,6 +13,7 @@ use crate::lock::{lock_name_for, locked_act_waiting};
 use crate::opkey::op_key;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
+use crate::with_op_log;
 
 const VERB: &str = "snapshot";
 
@@ -36,16 +38,21 @@ pub fn run_snapshot(context: &ShellContext, cwd: &Path) -> Report {
     let Some(lock) = lock_name_for(args.verb.lock, &folder.record.zone) else {
         return failure_report(VERB, "the verb table gives snapshot no lock; it moves a ref and needs join-<zone>");
     };
-    locked_act_waiting(&git, &folder.common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, None, || {
-        snapshot_folder_formatted(
-            &folder.toplevel,
-            &target,
-            &settings.excludes,
-            settings.cap_bytes,
-            settings.formatter.as_ref(),
-        )
-        .map(|outcome| snapshot_report(&outcome))
-        .map_err(|error| snapshot_error_report(&error))
+    with_op_log(&git, &folder.common, |log| {
+        locked_act_waiting(&git, &folder.common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, None, || {
+            snapshot_folder_formatted(
+                &git,
+                log,
+                &System,
+                &System,
+                &target,
+                &settings.excludes,
+                settings.cap_bytes,
+                settings.formatter.as_ref(),
+            )
+            .map(|outcome| snapshot_report(&outcome))
+            .map_err(|error| snapshot_error_report(&error))
+        })
     })
     .unwrap_or_else(|report| report)
 }

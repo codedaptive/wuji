@@ -2,6 +2,7 @@
 use crate::{json::check, observe::*, support::*};
 use std::fs;
 use std::time::Duration;
+use wuji_system::System;
 
 #[test]
 fn status_reads_clean_saved_unjoined_and_joined_tips_without_changing_the_repository() {
@@ -205,7 +206,7 @@ fn status_join_paused_at_the_moves_new_tip_is_no_stall() {
     let conflict = f.report(&["--json", "join"], "join", 1, "conflicted");
     assert_eq!(conflict.strings("files"), &["src/file"]);
     assert_eq!(f.head(), rebased);
-    let paused = join::paused_join(&f.git.git_dir(&f.request).unwrap()).unwrap().unwrap();
+    let paused = join::paused_join(&System, &f.git.git_dir(&f.request).unwrap()).unwrap().unwrap();
     assert_eq!(paused.request_tip, rebased);
     raw(&f.local(), &["read-tree", old.as_str()]);
     assert_eq!(f.git.index_tree(&f.request).unwrap(), f.git.commit_info(&old).unwrap().tree);
@@ -237,7 +238,7 @@ fn status_join_paused_at_the_moves_old_tip_is_a_stall() {
     raw(&f.git, &["update-ref", ZONE, zone.as_str()]);
     let conflict = f.report(&["--json", "join"], "join", 1, "conflicted");
     assert_eq!(conflict.strings("files"), &["src/file"]);
-    let paused = join::paused_join(&f.git.git_dir(&f.request).unwrap()).unwrap().unwrap();
+    let paused = join::paused_join(&System, &f.git.git_dir(&f.request).unwrap()).unwrap().unwrap();
     assert_eq!(paused.request_tip, old);
     raw(&f.git, &["update-ref", REQUEST, rebased.as_str()]);
     assert_eq!(f.git.index_tree(&f.request).unwrap(), f.git.commit_info(&old).unwrap().tree);

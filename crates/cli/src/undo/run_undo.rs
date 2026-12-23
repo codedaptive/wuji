@@ -1,5 +1,6 @@
 use oplog::{read_valued_log, KillPidProbe, ValuedRecord};
 use wuji_api::LogOps;
+use wuji_system::System;
 
 use super::folder_step::folder_step;
 use super::reverse_and_step::reverse_and_step;
@@ -8,7 +9,6 @@ use super::{
     already_undone_report, choice_refusal, choose_undo, nothing_to_undo_report, own_refs, restore_check_report,
     undo_error_report, with_kept_resolutions, with_restored, UndoChoice, UndoStep,
 };
-use crate::with_op_log;
 use crate::args::no_arguments_report;
 use crate::join::{finish_pending_move, snapshot_failure, RequestRun};
 use crate::lock::locked_act_waiting;
@@ -17,6 +17,7 @@ use crate::save::save_run_for;
 use crate::shell::ShellContext;
 use crate::status::next_as_status;
 use crate::undo_reason::done_record;
+use crate::with_op_log;
 use crate::zone_pause::find_paused_zone;
 
 const VERB: &str = "undo";
@@ -51,7 +52,7 @@ pub fn run_undo(context: &ShellContext) -> Report {
                 }
                 UndoChoice::Step { index, step } => {
                     if step == UndoStep::RestoreJoin {
-                        ::join::check_restore_join_state(&run.git, &run.folder.toplevel, &records[index])
+                        ::join::check_restore_join_state(&run.git, &System, &run.folder.toplevel, &records[index])
                             .map_err(|error| restore_check_report(&error))?;
                     }
                     finish_pending_move(&run, log, VERB, &|error| snapshot_failure(VERB, error))?;

@@ -18,7 +18,7 @@ exec "$real_git" "$@"
 "#;
 
 #[test]
-fn a_keep_stopped_after_its_folder_read_tree_is_finished_by_a_plain_repeat() {
+fn a_keep_killed_after_its_folder_read_tree_is_already_done_on_a_plain_repeat() {
     use oplog::{OpPhase::{Done, Intent}, OpResult::Moved};
 
     let fx = Fixture::new();
@@ -44,12 +44,14 @@ fn a_keep_stopped_after_its_folder_read_tree_is_finished_by_a_plain_repeat() {
     assert_eq!(logged.iter().map(|r| (r.kind.as_str(), r.phase, r.result.clone())).collect::<Vec<_>>(),
         [("folder-keep", Intent, None), ("folder-keep", Done, Some(Moved))]);
     assert_eq!(logged[0].op_id, logged[1].op_id);
-    assert!(!logged.iter().any(|r| r.kind == "folder-move"));
 
     let repeated = fx.keep(2);
     let out = text(&repeated);
     crate::json::check(repeated, "folder", 0, "already-done");
     fx.assert_kept_two(&out);
+    let index = raw_git(&fx.request, &["write-tree"], &RawGitOpts::default()).stdout;
+    let tree = raw_git(&fx.request, &["rev-parse", &format!("{}^{{tree}}", fx.tips[1])], &RawGitOpts::default()).stdout;
+    assert_eq!(index, tree);
     let repeated_ops = ops(&fx.common);
     let logged = &repeated_ops[killed_ops.len()..];
     assert_eq!(logged.iter().map(|r| (r.kind.as_str(), r.phase)).collect::<Vec<_>>(), [

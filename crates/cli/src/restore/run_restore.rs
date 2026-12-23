@@ -7,13 +7,13 @@ use super::{
     folders_on_refs, folders_to_move, follow_zone_folders, move_restored_folders, restore_error_report, restore_key,
     restore_lock, restore_moves, restore_refusal, restore_report,
 };
-use crate::with_op_log;
 use crate::args::{usage_report, UsageError};
 use crate::config::{snapshot_settings_for, Config, SnapshotSettings};
 use crate::context::{repository_error, repository_report};
 use crate::lock::locked_act_waiting;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
+use crate::with_op_log;
 use crate::zone_pause::refuse_if_paused;
 
 const VERB: &str = "restore";

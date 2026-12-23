@@ -5,6 +5,7 @@ use crate::support::fixture_partners::Partners;
 #[cfg(unix)]
 use crate::support::FormatterConfig;
 use std::fs;
+use wuji_system::System;
 
 fn zone_folder_fixture() -> (Partners, std::path::PathBuf) {
     let f = Partners::new();
@@ -142,7 +143,9 @@ fn conflicting_join_lists_files_and_real_state_with_no_branch_or_folder_movement
     assert_eq!(f.git.read_ref(ZONE).unwrap(), Some(zone)); assert_eq!(f.log(), log);
     let dir = f.local().git_dir(&f.request).unwrap();
     assert_eq!(report.text("state"), dir.join("wuji-join.json").to_str().unwrap());
-    let state = join::paused_join(&dir).unwrap().unwrap(); assert_eq!(state.commit, old); assert_eq!(state.files, vec![std::path::PathBuf::from("src/file")]);
+    let state = join::paused_join(&System, &dir).unwrap().unwrap();
+    assert_eq!(state.commit, old);
+    assert_eq!(state.files, vec![std::path::PathBuf::from("src/file")]);
     assert_eq!(fs::read(f.request.join("src/file")).unwrap(), b"topic work\n"); assert!(!f.lock_path().exists());
 }
 
