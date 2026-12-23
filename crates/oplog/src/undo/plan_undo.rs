@@ -1,8 +1,6 @@
-use wuji_types::Oid;
-
 use super::{last_mover, value_after_move};
-use wuji_types::OpRecord;
-use crate::store::{move_changes, zero_oid_like, OplogError, RefMove};
+use wuji_types::{move_changes, Oid, OpRecord};
+use crate::store::{zero_oid_like, OplogError, RefMove};
 
 pub(crate) fn plan_undo(
     records: &[OpRecord],

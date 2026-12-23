@@ -1,7 +1,4 @@
-use wuji_types::Oid;
-
-use super::RecoveryDecision;
-use wuji_types::{OpPhase, OpRecord, OpResult};
+use wuji_types::{Oid, OpPhase, OpRecord, OpResult, RecoveryDecision};
 use crate::store::{close_record, OplogError, RefMove};
 
 pub(crate) fn recovery_close(

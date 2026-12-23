@@ -40,6 +40,8 @@ fn of_lock() {
     assert_eq!(locks.read("land.lock").unwrap().as_deref(), Some("holder"));
     assert!(locks.remove("land.lock").unwrap());
     assert!(!path.exists());
+    assert_eq!(files.store().log.path(), owner.files.store().log.path());
+    assert_eq!(files.store().locks.path("land.lock"), owner.files.store().locks.path("land.lock"));
 
     let bare = std::path::Path::new("land.lock");
     assert_eq!(oplog_files::Files::of_lock(bare).store().locks.path("land.lock"), bare);

@@ -25,8 +25,8 @@ pub use locks::{
 };
 pub use log::Log;
 pub use recover::{
-    close_intent, close_intent_in, decide_recovery, open_intent, open_intent_in, open_intents, open_marked_intents, recover, recover_in, recovery_close_valued,
-    IntentClose, RecoveryDecision,
+    close_intent, close_intent_in, open_intent, open_intent_in, open_intents, open_marked_intents,
+    recover, recover_in, recovery_close_valued, IntentClose,
 };
 pub use rename::{move_old_refs, move_old_refs_in, move_store_folder, FolderMoved, RenameError};
 pub use store::{
@@ -44,6 +44,7 @@ pub use undo::{
 };
 pub use oplog_files::Files;
 pub use wuji_types::{
+    decide_recovery, RecoveryDecision,
     ApplyOutcome, HeldLockError, ValuedOutcome, ChangeId, ChangeIdError, folder_id_is_valid,
     zone_is_valid, LockName, MAX_NAME_BYTES, parse_json, parse_json_string, write_json_string,
     JsonError, JsonValue, Op, OpLog, OpPhase, OpRecord, OpResult, ValuedLog, ValuedRecord,

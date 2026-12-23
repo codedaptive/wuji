@@ -10,7 +10,7 @@
 
 ## Files::of_lock
 
-- Root the locks folder at the lock file's own folder, so a lock published at its path through at reads and removes through of_lock — tests/store.rs::of_lock
+- Root the locks folder at the lock file's own folder, the same store as at with the same log and lock paths, so a lock published at its path through at reads and removes through of_lock — tests/store.rs::of_lock
 
 ## OpLogFile::path
 

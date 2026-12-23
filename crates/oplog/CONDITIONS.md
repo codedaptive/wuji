@@ -26,6 +26,8 @@
 - Refuse a live or foreign takeover guard naming its holder — tests/oplog/locks.rs::takeover_guards["other"]
 - A crash-left reap guard blocks removal of a stale guard — tests/oplog/locks.rs::takeover_guards[("Node", Dead, true, true)]
 - Remove stale guards, return their records and retire guard and reap files — tests/oplog/locks.rs::takeover_guards[("Node", Dead, false, false)]
+- Return and log a removed guard when the acquire then refuses a live replacement — tests/oplog/locks.rs::a_removed_guard_is_returned_and_can_be_logged_even_when_acquire_then_refuses
+- Racing reapers return exactly one removed guard and one winner — tests/oplog/takeover_race.rs::racing_reapers_of_the_same_dead_guard_return_exactly_one_removal_and_one_winner
 - Register one number above the largest ticket with a fresh padded nonce — tests/oplog/tickets.rs::bounded_wait[true]
 - A bounded folder wait retries contention without naming a waiter — tests/oplog/tickets.rs::bounded_wait[false]
 - A bounded folder wait notifies only once for a known holder — tests/oplog/tickets.rs::bounded_wait[true]
@@ -285,13 +287,6 @@
 - Empty log has no open marks — src/recover/open_marked_intents_tests.rs::open_intents_come_back_in_log_order_remote_ones_included
 - Return local and remote intents with values in order, excluding later closures — src/recover/open_marked_intents_tests.rs::open_intents_come_back_in_log_order_remote_ones_included
 
-## decide_recovery
-
-- All changing moves at new, or no changing moves, answer Done — src/recover/decide_recovery_tests.rs::decide_recovery[vec![update, unchanged, deleted, movement("refs/g", None, &a, Some(&a))]]
-- No changing move at new answers Failed with actual values — src/recover/decide_recovery_tests.rs::decide_recovery[failed.clone()]
-- Some changing moves at new and some not answer Mixed with actual values — src/recover/decide_recovery_tests.rs::decide_recovery[mixed.clone()]
-- Ignore unchanged moves and deletion of absent refs in the decision — src/recover/decide_recovery_tests.rs::decide_recovery[vec![unchanged.clone()]]
-
 ## open_intent_in
 
 - Skip torn lines and other ids to return the newest matching intent's moves — tests/oplog/open_intent_tail.rs::open_intent_tail_matches_whole_log["open"]
@@ -350,7 +345,7 @@
 
 - With no old refs take no lock and write nothing — tests/oplog/rename_refs.rs::move_old_refs_in
 - Refuse an old folder left without a new folder before taking a lock — tests/oplog/rename_refs.rs::move_old_refs_in
-- Move old refs to their new prefixes atomically as one rename-refs op — tests/oplog/rename_refs.rs::move_old_refs_in[NEW]
+- Move old refs to their new prefixes atomically as one rename-refs op — tests/oplog/rename_refs.rs::move_old_refs_in
 - Settle only open rename-refs intents before the new transaction — tests/oplog/rename_refs.rs::rename_kill_repeat_settles_only_rename_intents
 - A mixed rename intent stops the repeat without writing — tests/oplog/rename_refs.rs::rename_kill_repeat_settles_only_rename_intents
 

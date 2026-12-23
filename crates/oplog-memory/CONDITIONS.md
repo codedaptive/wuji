@@ -36,6 +36,9 @@ Setter and reader names: set_log_bytes, set_lock_text, set_pid_state, set_pid, s
 ## LogOps::apply_protected (LogMemory)
 
 - Refuse a backward move — wuji-api contract::log_ops::protected_ref_moved_backward_is_refused
+- Reject a non-full ref with BadMove before recording or moving refs — src/apply_core_tests.rs::apply_protected[bad_move]
+- Reject a full ref with invalid format before recording or moving refs — src/apply_core_tests.rs::apply_protected[bad_name]
+- Check all moves before protection so BadMove wins over Protected — src/apply_core_tests.rs::apply_protected[before_protection]
 
 ## LogOps::apply_protected_with_values (LogMemory)
 
@@ -49,6 +52,8 @@ Setter and reader names: set_log_bytes, set_lock_text, set_pid_state, set_pid, s
 
 - Close an intent at its new tip once as Done — src/recover_tests.rs::recover[true]
 - Close an unmoved intent once as Failed with NotMoved — src/recover_tests.rs::recover[false]
+- Leave a half-moved intent open and report Mixed with every move and actual on each recovery — src/recover_tests.rs::recover_mixed[alone]
+- Close a later unmoved intent as Failed even when the first answers Mixed — src/recover_tests.rs::recover_mixed[beside_failed]
 
 ## LogOps::with_lock_waiting (LogMemory)
 

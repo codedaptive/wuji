@@ -20,7 +20,7 @@ pub(crate) fn apply_core<G: ?Sized + GitRefs + GitHistory>(
                 outcome: ApplyOutcome::Repeated(entry.record), values: entry.values,
             });
         }
-        check_protected(log.git, &op.moves, protected)?;
+        validate_moves(log.git, &op.moves, protected)?;
         let entry = intent(op, values);
         log.lock().records.push(entry.clone());
         if let Err(error) = step() {
@@ -39,24 +39,22 @@ pub(crate) fn apply_core<G: ?Sized + GitRefs + GitHistory>(
     })
 }
 
-fn check_protected<G: ?Sized + GitRefs + GitHistory>(
+fn validate_moves<G: ?Sized + GitRefs + GitHistory>(
     git: &G, moves: &[RefMove], protected: &[ProtectedRef],
 ) -> Result<(), OplogError> {
+    wuji_types::check_ref_moves(moves)?;
     for m in moves {
         let Some(guard) = protected.iter().find(|p| p.refname == m.refname) else { continue };
         let current = git.read_ref(&m.refname).map_err(OplogError::Git)?;
-        let refused = match &current {
-            _ if m.new.is_zero() => true,
-            Some(tip) if tip != &m.new => git.merge_base(tip, &m.new).map_err(OplogError::Git)? != current,
-            _ => false,
+        let merge_base = match &current {
+            Some(cur) if !m.new.is_zero() && m.new != *cur => {
+                git.merge_base(cur, &m.new).map_err(OplogError::Git)?
+            }
+            _ => None,
         };
-        if refused {
-            return Err(OplogError::Protected {
-                refname: m.refname.clone(), current, new: m.new.clone(), by: guard.by.clone(),
-            });
-        }
+        wuji_types::protected_move_verdict(m, guard, current.as_ref(), merge_base.as_ref())?;
     }
-    Ok(())
+    wuji_types::check_ref_names(moves, |name| git.check_ref_format(name))
 }
 
 fn move_refs(git: &(impl GitRefs + ?Sized), moves: &[RefMove]) -> Result<OpResult, OplogError> {

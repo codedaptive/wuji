@@ -1,7 +1,5 @@
-use wuji_types::Oid;
-
-use super::{recovery_close_valued, RecoveryDecision};
-use wuji_types::{OpPhase, OpRecord, OpResult, ValuedRecord};
+use super::recovery_close_valued;
+use wuji_types::{Oid, OpPhase, OpRecord, OpResult, RecoveryDecision, ValuedRecord};
 use crate::store::{OplogError, RefMove};
 
 fn oid(hex: &str) -> Oid {

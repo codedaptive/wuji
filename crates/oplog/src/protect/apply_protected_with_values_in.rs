@@ -1,10 +1,7 @@
 use wuji_api::OplogStore;
-
-
-
-use wuji_types::{ApplyOutcome, Op, ProtectedRef, ValuedOutcome};
+use wuji_types::{check_ref_moves, ApplyOutcome, Op, ProtectedRef, ValuedOutcome};
 use super::check_protected_moves;
-use crate::apply::{check_ref_moves, find_done_in};
+use crate::apply::find_done_in;
 use crate::store::{read_valued_log_in, OplogError};
 
 pub fn apply_protected_with_values_in<G: ?Sized + wuji_api::GitRefs + wuji_api::GitHistory>(

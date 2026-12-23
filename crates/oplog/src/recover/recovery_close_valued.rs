@@ -1,5 +1,5 @@
-use super::{recovery_close, RecoveryDecision};
-use wuji_types::ValuedRecord;
+use super::recovery_close;
+use wuji_types::{RecoveryDecision, ValuedRecord};
 use crate::store::OplogError;
 
 /// recovery_close on the intent's record, carrying the intent's values into the closing record in their

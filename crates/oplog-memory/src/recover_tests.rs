@@ -2,7 +2,47 @@ use crate::{test_git::test_git, LogMemory};
 use wuji_api::LogOps;
 use crate::test_op::test_op;
 use wuji_api::GitRefs;
-use wuji_types::{OpPhase, OpResult, RefUpdate};
+use wuji_types::{OpPhase, OpResult, OplogError, RefMove, RefUpdate};
+
+#[test]
+fn recover_mixed() {
+    for (row, beside_failed) in [("alone", false), ("beside_failed", true)] {
+        let git = test_git();
+        let log = LogMemory::new(&git);
+        let mut op = test_op(&git);
+        let topic = op.moves[0].clone();
+        let other = RefMove { refname: "refs/heads/other".into(), ..topic.clone() };
+        op.moves.push(other.clone());
+        log.set_open_intent(&op, &[]);
+        git.update_refs(&[RefUpdate {
+            refname: "refs/heads/topic".into(), old: None, new: topic.new.clone(),
+        }]).unwrap();
+        if beside_failed {
+            let mut failed = test_op(&git);
+            failed.op_id = "op-2".into();
+            failed.key = "third".into();
+            failed.moves[0].refname = "refs/heads/third".into();
+            log.set_open_intent(&failed, &[]);
+        }
+        for _ in 0..2 {
+            let Err(OplogError::Mixed { op_id, key, refs }) = log.recover() else { panic!("{row}") };
+            assert_eq!(op_id, "op-1", "{row}");
+            assert_eq!(key, "topic", "{row}");
+            assert_eq!(refs, [(topic.clone(), Some(topic.new.clone())), (other.clone(), None)], "{row}");
+            assert_eq!(log.open_intent("op-1").unwrap(), Some(op.moves.clone()), "{row}");
+            if beside_failed {
+                assert_eq!(log.open_intent("op-2").unwrap(), None);
+                let records = log.read_op_log().unwrap().records;
+                assert_eq!(records.len(), 3);
+                assert_eq!(records[2].op_id, "op-2");
+                assert_eq!(records[2].phase, OpPhase::Failed);
+                assert_eq!(records[2].result, Some(OpResult::NotMoved {
+                    refs: vec![("refs/heads/third".into(), None)],
+                }));
+            }
+        }
+    }
+}
 
 #[test]
 fn recover() {

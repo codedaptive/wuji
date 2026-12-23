@@ -1,4 +1,5 @@
-#[path = "log.rs"]
-mod bound;
+mod impl_log_ops;
+mod log;
+mod log_new;
 
-pub use bound::Log;
+pub use log::Log;

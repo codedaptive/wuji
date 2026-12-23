@@ -2,7 +2,31 @@ use crate::{test_git::test_git, LogMemory};
 use wuji_api::LogOps;
 use crate::test_op::test_op;
 use wuji_api::{GitObjects, GitRefs};
-use wuji_types::{ApplyOutcome, OpPhase, OpResult, OplogError, ProtectedRef};
+use wuji_types::{ApplyOutcome, Oid, OpPhase, OpResult, OplogError, ProtectedRef, RefMove};
+
+#[test]
+fn apply_protected() {
+    for (row, name, guarded) in [
+        ("bad_move", "heads/topic", false),
+        ("bad_name", "refs/heads/a..b", false),
+        ("before_protection", "heads/topic", true),
+    ] {
+        let git = test_git();
+        let log = LogMemory::new(&git);
+        let mut op = test_op(&git);
+        let mut guards = Vec::new();
+        if guarded {
+            op.moves[0].new = Oid::parse("0000000000000000000000000000000000000000").unwrap();
+            guards.push(ProtectedRef { refname: "refs/heads/topic".into(), by: "tester".into() });
+            guards.push(ProtectedRef { refname: name.into(), by: "tester".into() });
+        }
+        op.moves.push(RefMove { refname: name.into(), ..op.moves[0].clone() });
+        let result = log.apply_protected(&op, &guards);
+        assert!(matches!(result, Err(OplogError::BadMove { refname, .. }) if refname == name), "{row}");
+        assert!(log.read_op_log().unwrap().records.is_empty(), "{row}");
+        assert!(git.list_refs("").unwrap().is_empty(), "{row}");
+    }
+}
 
 #[test]
 fn apply_protected_with_values() {

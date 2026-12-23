@@ -2,6 +2,8 @@
 use oplog::{acquire_lock_in, lock_path_in, release_lock_in, LockError, LockName, LockRecord, PidState};
 use oplog_memory::Memory;
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+use wuji_api::{OplogStore, PidProbe};
 
 pub(super) fn holder(key: &str) -> LockRecord {
     LockRecord { start: None, pid: 1, host: "Node".into(), key: key.into(), since: 100 }
@@ -89,6 +91,66 @@ fn staleness() {
         assert!(matches!(release_lock_in(memory.store(), &previous), Err(LockError::NotOurs { holder: Some(h), .. }) if h == won.record));
         release_lock_in(memory.store(), &won).unwrap();
         assert!(memory.lock_files().is_empty());
+    }
+}
+
+struct ReplacingProbe<'a> {
+    memory: &'a Memory,
+    replaced: AtomicBool,
+}
+
+impl PidProbe for ReplacingProbe<'_> {
+    fn pid_alive(&self, pid: u32) -> bool {
+        self.memory.pid_alive(pid)
+    }
+
+    fn pid_state(&self, pid: u32) -> PidState {
+        if pid == 8 && !self.replaced.swap(true, Ordering::SeqCst) {
+            self.memory.set_lock_text("land.lock", "pid=1\nhost=Node\nkey=competing\nsince=100\n");
+        }
+        self.memory.pid_state(pid)
+    }
+}
+
+#[test]
+fn a_removed_guard_is_returned_and_can_be_logged_even_when_acquire_then_refuses() {
+    use crate::support::StandIns;
+    use oplog::{decode_lock_record, read_op_log_in, with_lock_in, HeldLockError, OpPhase};
+
+    for logging in [false, true] {
+        let f = StandIns::new();
+        let memory = &f.memory;
+        memory.set_host_name(Ok("Node".into()));
+        memory.set_pid_state(1, PidState::Alive(None));
+        memory.set_pid_state(7, PidState::Dead);
+        memory.set_pid_state(8, PidState::Dead);
+        memory.set_lock_text("land.lock", "pid=7\nhost=Node\nkey=old\nsince=1\n");
+        memory.set_lock_text("land.lock.takeover", "pid=8\nhost=Node\nkey=guard\nsince=2\n");
+        let probe = ReplacingProbe { memory, replaced: AtomicBool::new(false) };
+        let store = OplogStore { pids: &probe, ..memory.store() };
+        let error = if logging {
+            match with_lock_in(&f.git, store, &LockName::Land, "mine", || -> Result<(), ()> { panic!("work ran") }) {
+                Err(HeldLockError::Lock(error)) => error,
+                other => panic!("expected lock refusal: {other:?}"),
+            }
+        } else {
+            acquire_lock_in(store, &LockName::Land, &holder("mine")).unwrap_err()
+        };
+        assert!(probe.replaced.load(Ordering::SeqCst));
+        assert_eq!(error.removed_guards(), &[LockRecord { pid: 8, since: 2, ..holder("guard") }]);
+        assert!(matches!(&error, LockError::Held { path, holder: held, .. }
+            if *path == memory.store().locks.path("land.lock") && *held == holder("competing")));
+        let files = memory.lock_files();
+        assert_eq!(files.len(), 1);
+        assert_eq!(decode_lock_record(&files["land.lock"]).unwrap(), holder("competing"));
+        if logging {
+            let rows = read_op_log_in(store).unwrap().records;
+            assert_eq!(rows.iter().map(|r| (r.kind.as_str(), r.phase)).collect::<Vec<_>>(), [
+                ("takeover-guard-removal", OpPhase::Intent), ("takeover-guard-removal", OpPhase::Done),
+            ]);
+            assert!(rows[0].reason.contains("pid 8"));
+            assert!(rows[1].reason.contains("pid 8"));
+        }
     }
 }
 
