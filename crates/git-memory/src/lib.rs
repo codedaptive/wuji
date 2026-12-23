@@ -1,12 +1,20 @@
+mod covered;
+mod file_handle;
+mod folder_head;
+mod folder_move_plan;
+mod folder_state;
 mod git_memory;
 mod git_memory_add_remote;
 mod git_memory_begin;
 mod git_memory_fail_once;
+mod git_memory_files;
 mod git_memory_labels;
 mod git_memory_lock;
 mod git_memory_new;
 mod git_memory_set_version;
+mod git_memory_with_files;
 mod history_changes;
+mod impl_git_folder;
 mod impl_git_history;
 mod impl_git_objects;
 mod impl_git_refs;
@@ -22,45 +30,91 @@ mod store_apply_refs;
 mod store_blob_at;
 mod store_commit_info;
 mod store_commit_tree;
+mod store_commit_with_hooks;
 mod store_common_ancestor;
 mod store_entry;
 mod store_files;
+mod store_folder;
+mod store_folder_move_plan;
+mod store_folder_move_with_receipts;
+mod store_folder_mut;
+mod store_head;
 mod store_history;
 mod store_history_range;
+mod store_index_tree;
 mod store_insert;
+mod store_is_sparse;
+mod store_maintenance;
 mod store_merge_files;
+mod store_nested_folders;
+mod store_nested_pins;
 mod store_object;
+mod store_path_kind;
+mod store_put_on_branch;
 mod store_reachable;
 mod store_receive_push;
 mod store_record_label;
 mod store_remote;
+mod store_set_index;
+mod store_snapshot_tree_excluding;
+mod store_sparse_add;
+mod store_sparse_list;
+mod store_sparse_off;
+mod store_sparse_set;
+mod store_status_paths;
 mod store_tree_of;
 mod store_tree_of_files;
 mod store_tree_with_blobs;
 mod store_tree_with_paths_answered;
+mod store_worktree_add;
+mod store_worktree_fill;
+mod store_worktree_list;
+mod store_worktree_remove;
+mod store_write_blob_paths;
 mod trailers;
 mod valid_path;
+mod walk_folder;
 mod with_trailers;
 
 pub use git_memory::GitMemory;
 
-#[cfg(test)]
-mod git_memory_fail_once_tests;
-#[cfg(test)]
-mod git_memory_labels_tests;
-#[cfg(test)]
-mod git_memory_set_version_tests;
-#[cfg(test)]
-mod impl_git_history_tests;
-#[cfg(test)]
-mod impl_git_refs_tests;
-#[cfg(test)]
-mod impl_git_remote_tests;
-#[cfg(test)]
-mod impl_git_repo_tests;
-#[cfg(test)]
-mod patch_lines_tests;
-#[cfg(test)]
-mod sha1_tests;
-#[cfg(test)]
-mod store_apply_refs_tests;
+#[cfg(test)] mod covered_tests;
+#[cfg(test)] mod git_memory_fail_once_tests;
+#[cfg(test)] mod git_memory_labels_tests;
+#[cfg(test)] mod git_memory_set_version_tests;
+#[cfg(test)] mod git_memory_with_files_tests;
+#[cfg(test)] mod impl_git_folder_tests;
+#[cfg(test)] mod impl_git_history_tests;
+#[cfg(test)] mod impl_git_refs_tests;
+#[cfg(test)] mod impl_git_remote_tests;
+#[cfg(test)] mod impl_git_repo_tests;
+#[cfg(test)] mod patch_lines_tests;
+#[cfg(test)] mod sha1_tests;
+#[cfg(test)] mod store_apply_refs_tests;
+#[cfg(test)] mod store_commit_with_hooks_tests;
+#[cfg(test)] mod store_folder_move_plan_tests;
+#[cfg(test)] mod store_folder_move_with_receipts_tests;
+#[cfg(test)] mod store_folder_mut_tests;
+#[cfg(test)] mod store_folder_tests;
+#[cfg(test)] mod store_head_tests;
+#[cfg(test)] mod store_index_tree_tests;
+#[cfg(test)] mod store_is_sparse_tests;
+#[cfg(test)] mod store_maintenance_tests;
+#[cfg(test)] mod store_nested_folders_tests;
+#[cfg(test)] mod store_nested_pins_tests;
+#[cfg(test)] mod store_path_kind_tests;
+#[cfg(test)] mod store_put_on_branch_tests;
+#[cfg(test)] mod store_set_index_tests;
+#[cfg(test)] mod store_snapshot_tree_excluding_tests;
+#[cfg(test)] mod store_sparse_add_tests;
+#[cfg(test)] mod store_sparse_list_tests;
+#[cfg(test)] mod store_sparse_off_tests;
+#[cfg(test)] mod store_sparse_set_tests;
+#[cfg(test)] mod store_status_paths_tests;
+#[cfg(test)] mod store_worktree_add_tests;
+#[cfg(test)] mod store_worktree_fill_tests;
+#[cfg(test)] mod store_worktree_list_tests;
+#[cfg(test)] mod store_worktree_remove_tests;
+#[cfg(test)] mod store_write_blob_paths_tests;
+#[cfg(test)] mod test_files;
+#[cfg(test)] mod walk_folder_tests;

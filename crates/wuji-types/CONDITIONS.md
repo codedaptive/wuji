@@ -393,3 +393,187 @@
 
 - Give the inner error for Io, Lock and Oplog — src/rename_error_source_tests.rs::io_lock_and_oplog_expose_their_inner_error
 - Give none for the folder refusals — src/rename_error_source_tests.rs::the_folder_refusals_have_no_source
+
+## MAX_NAME_BYTES
+
+- Both names have a 100-byte limit — src/locks/max_name_bytes_tests.rs::max_name_bytes_is_100_at_the_crate_root
+
+## folder_id_is_valid
+
+- Accept 1 through 100 printable ASCII bytes including spaces and leading dots — src/locks/folder_id_is_valid_tests.rs::folder_id_is_valid_accepts_and_refuses["a".repeat(100).as_str()]
+- Reject empty and overlong ids — src/locks/folder_id_is_valid_tests.rs::folder_id_is_valid_accepts_and_refuses[""]
+- Reject dot, dot-dot, separators, controls and non-ASCII — src/locks/folder_id_is_valid_tests.rs::folder_id_is_valid_accepts_and_refuses[".."]
+
+## zone_is_valid
+
+- Accept 1 through 100 ASCII letters, digits, hyphens, underscores and noninitial dots — src/locks/zone_is_valid_tests.rs::zone_is_valid_accepts_exactly_100_bytes["A-1._"]
+- Reject empty and longer names — src/locks/zone_is_valid_tests.rs::zone_is_valid_accepts_exactly_100_bytes[&"a".repeat(101)]
+- Reject leading dots, separators, controls, spaces and non-ASCII — src/locks/zone_is_valid_tests.rs::zone_is_valid_accepts_exactly_100_bytes[".x"]
+
+## ChangeId::parse
+
+- Preserve exactly 32 letters k through z — src/change_id/change_id_parse_tests.rs::accepts_32_letters_k_to_z_keeping_text
+- Refuse empty, short and long input naming the text — src/change_id/change_id_parse_tests.rs::accepts_32_letters_k_to_z_keeping_text["kzlymxnwovpuqtrssrtqupvowxnymlz"]
+- Refuse letters outside k through z, uppercase, hex digits and non-ASCII — src/change_id/change_id_parse_tests.rs::accepts_32_letters_k_to_z_keeping_text["jzlymxnwovpuqtrssrtqupvowxnymlzk"]
+
+## ChangeId::as_str
+
+- Borrow the encoded text unchanged — src/change_id/change_id_as_str_tests.rs::gives_the_text
+
+## ChangeId::from_bytes
+
+- Map every nibble from zero to fifteen to z through k, high first — src/change_id/change_id_from_bytes_tests.rs::every_nibble_value_has_its_letter[[0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef, 0xff, 0, 0, 0, 0, 0, 0, 0x5a]]
+- Encode zero and maximal 128-bit values as 32 letters — src/change_id/change_id_from_bytes_tests.rs::every_nibble_value_has_its_letter[[0xff; 16]]
+
+## ChangeId::to_bytes
+
+- Decode all 16 bytes in order — src/change_id/change_id_to_bytes_tests.rs::hand_written_id_gives_its_bytes
+- Round trip every byte value at every position — src/change_id/change_id_to_bytes_tests.rs::from_bytes_then_to_bytes_returns_the_input
+
+## Display for ChangeId
+
+- Display only the 32 letters — src/change_id/change_id_display_tests.rs::prints_the_32_chars
+
+## Display for ChangeIdError
+
+- Malformed names text and reason — src/change_id/change_id_error_display_tests.rs::malformed_names_text_and_reason
+- Random names the source and cause — src/change_id/change_id_error_display_tests.rs::random_names_the_random_source_and_the_cause
+
+## Error::source for ChangeIdError
+
+- Random exposes the IO error — src/change_id/change_id_error_source_tests.rs::random_source_is_the_inner_io_error
+- Malformed has no source — src/change_id/change_id_error_source_tests.rs::malformed_has_no_source
+
+## pick_wuji_trailers
+
+- Missing and foreign fields are absent — src/trailers/pick_wuji_trailers_tests.rs::all_three_present_fill_each_field[vec![("Change-Id", "bad"), ("Signed-off-by", "A")]]
+- Read Wuji and Mortar fields case-insensitively, last of selected spelling wins — src/trailers/pick_wuji_trailers_tests.rs::all_three_present_fill_each_field[vec![("Wuji-Request", "a"), ("WUJI-REQUEST", "b"), ("Mortar-Request", "c"), ("Mortar-Zone", "z")]]
+- Prefer Wuji per field even over a malformed Mortar ID — src/trailers/pick_wuji_trailers_tests.rs::all_three_present_fill_each_field[vec![("wuji-change-id", A), ("WUJI-CHANGE-ID", B), ("Mortar-Change-Id", "bad")]]
+- Refuse a malformed Wuji-Change-Id on its own — src/trailers/pick_wuji_trailers_tests.rs::malformed_then_valid_change_id_is_refused_naming_the_bad_one[("Wuji-Change-Id", &pairs[..1])]
+- Refuse a malformed Wuji-Change-Id even before a valid one — src/trailers/pick_wuji_trailers_tests.rs::malformed_then_valid_change_id_is_refused_naming_the_bad_one[("Wuji-Change-Id", &pairs[..])]
+- Refuse a malformed Mortar-Change-Id on its own — src/trailers/pick_wuji_trailers_tests.rs::malformed_then_valid_change_id_is_refused_naming_the_bad_one[("Mortar-Change-Id", &pairs[..1])]
+- Refuse a malformed Mortar-Change-Id even before a valid one — src/trailers/pick_wuji_trailers_tests.rs::malformed_then_valid_change_id_is_refused_naming_the_bad_one[("Mortar-Change-Id", &pairs[..])]
+
+## trailer_value
+
+- Last whole case-insensitive Wuji key wins — src/trailers/trailer_value_tests.rs::new_spelling_wins_else_old["repeated new, last wins"]
+- Fall back to last Mortar key or None — src/trailers/trailer_value_tests.rs::new_spelling_wins_else_old["repeated old, last wins"]
+
+## squash_of_pair
+
+- Write Wuji-Squash-Of and preserve the 40-character value — src/trailers/squash_of_pair_tests.rs::writes_wuji_spelling_and_round_trips["0123456789abcdef0123456789abcdef01234567"]
+- Write Wuji-Squash-Of and preserve the 64-character value — src/trailers/squash_of_pair_tests.rs::writes_wuji_spelling_and_round_trips["0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"]
+
+## squash_of_value
+
+- Prefer Wuji-Squash-Of without parsing the value — src/trailers/squash_of_value_tests.rs::new_spelling_wins_else_old["malformed new"]
+- Fall back to Mortar-Squash-Of or None — src/trailers/squash_of_value_tests.rs::new_spelling_wins_else_old["old only"]
+
+## wuji_trailer_pairs
+
+- Write only Wuji keys in change ID, request, zone order — src/trailers/wuji_trailer_pairs_tests.rs::all_three_in_order[full.clone()]
+- Omit each absent field and write nothing for empty input — src/trailers/wuji_trailer_pairs_tests.rs::all_three_in_order[WujiTrailers::default()]
+
+## Display for WujiTrailerError
+
+- Identify git trailer failures with git's text — src/trailers/wuji_trailer_error_display_tests.rs::git_says_trailers_failed_with_gits_text
+- Show the change ID refusal — src/trailers/wuji_trailer_error_display_tests.rs::change_id_is_the_refusal_text
+
+## Error::source for WujiTrailerError
+
+- Expose the git error — src/trailers/wuji_trailer_error_source_tests.rs::git_source_is_the_inner_git_error
+- Expose the change ID error — src/trailers/wuji_trailer_error_source_tests.rs::change_id_source_is_the_inner_change_id_error
+
+## parse_json
+
+- Decode null, booleans, strings and unsigned integers through u64 max — src/json/parse_json_tests.rs::scalars
+- Preserve nesting, key order and repeated keys — src/json/parse_json_tests.rs::scalars
+- Reject invalid numbers, malformed JSON and trailing text — src/json/parse_json_tests.rs::scalars["{} x"]
+- Distinguish incomplete input — src/json/parse_json_tests.rs::scalars["nul"]
+
+## parse_json_string
+
+- Read through closing quote and return next byte offset — src/json/parse_json_string_tests.rs::plain_string_and_end_position
+- Decode escapes and surrogate pairs — src/json/parse_json_string_tests.rs::plain_string_and_end_position
+- Refuse bad escapes, lone surrogates and raw controls — src/json/parse_json_string_tests.rs::plain_string_and_end_position
+- Report incomplete strings separately — src/json/parse_json_string_tests.rs::plain_string_and_end_position["\"abc"]
+
+## write_json_string
+
+- Append quoted text preserving Unicode — src/json/write_json_string_tests.rs::plain_text_is_quoted
+- Escape quotes, backslash and controls — src/json/write_json_string_tests.rs::plain_text_is_quoted
+
+## check_ref_moves
+
+- Report BadMove for an empty name — src/op/check_ref_moves_tests.rs::check_ref_moves
+- Report BadMove for a name containing NUL — src/op/check_ref_moves_tests.rs::check_ref_moves
+- Report BadMove for a name outside refs/ — src/op/check_ref_moves_tests.rs::check_ref_moves
+- Accept all full names — src/op/check_ref_moves_tests.rs::check_ref_moves
+- Name the first bad move and give its reason — src/op/check_ref_moves_tests.rs::check_ref_moves
+
+## ref_format_verdict
+
+- Accept a well-formed name — src/op/ref_format_verdict_tests.rs::ref_format_verdict
+- Report BadMove with the name and reason when Git refuses it — src/op/ref_format_verdict_tests.rs::ref_format_verdict
+
+## check_ref_names
+
+- Reject a short name before checking any formats — src/op/check_ref_names_tests.rs::check_ref_names
+- Report BadMove when the format check returns false — src/op/check_ref_names_tests.rs::check_ref_names
+- Preserve a format check error in OplogError::Git — src/op/check_ref_names_tests.rs::check_ref_names
+- Accept well-formed names with one format check per move in order — src/op/check_ref_names_tests.rs::check_ref_names
+
+## move_changes
+
+- Return false for deleting an absent ref — src/op/move_changes_tests.rs::move_changes
+- Return true for creating a ref with a nonzero target — src/op/move_changes_tests.rs::move_changes
+- Return false for equal old and new values — src/op/move_changes_tests.rs::move_changes
+- Return true for different old and new values — src/op/move_changes_tests.rs::move_changes
+
+## protected_move_verdict
+
+- Refuse a zero target even when the ref is absent — src/op/protected_move_verdict_tests.rs::protected_move_verdict
+- Allow a nonzero target when the ref is absent — src/op/protected_move_verdict_tests.rs::protected_move_verdict
+- Allow the current nonzero target — src/op/protected_move_verdict_tests.rs::protected_move_verdict
+- Allow a fast-forward when the merge base is the current value — src/op/protected_move_verdict_tests.rs::protected_move_verdict
+- Refuse other moves whether the merge base differs or is absent — src/op/protected_move_verdict_tests.rs::protected_move_verdict
+- Report Protected with the ref name, current value, new value and protector on refusal — src/op/protected_move_verdict_tests.rs::protected_move_verdict
+
+## decide_recovery
+
+- Return Done for an empty list or only unchanged moves — src/op/decide_recovery_tests.rs::decide_recovery
+- Return Done when every changing ref reached its target, counting absence as a completed deletion — src/op/decide_recovery_tests.rs::decide_recovery
+- Return Failed when there are changing refs but none reached their targets — src/op/decide_recovery_tests.rs::decide_recovery
+- Return Mixed when only some changing refs reached their targets — src/op/decide_recovery_tests.rs::decide_recovery
+
+## RecoveryDecision
+
+- Done carries no ref list — src/op/decide_recovery_tests.rs::decide_recovery
+- Failed preserves every move and observed value in input order — src/op/decide_recovery_tests.rs::decide_recovery
+- Mixed preserves every move and observed value in input order — src/op/decide_recovery_tests.rs::decide_recovery
+
+## build_dir_outcome
+
+- Refuse `../x` without cloning — src/system/build_dir_outcome_tests.rs::build_dir_outcome_follows_its_checks_in_order [a dir climbing out of the folder is refused]
+- Refuse an absolute path without cloning — src/system/build_dir_outcome_tests.rs::build_dir_outcome_follows_its_checks_in_order [an absolute dir is refused]
+- Refuse `.` without cloning — src/system/build_dir_outcome_tests.rs::build_dir_outcome_follows_its_checks_in_order [the folder itself is refused]
+- Refuse an empty path without cloning — src/system/build_dir_outcome_tests.rs::build_dir_outcome_follows_its_checks_in_order [an empty dir is refused]
+- Return Absent without cloning when the parent lacks the directory — src/system/build_dir_outcome_tests.rs::build_dir_outcome_follows_its_checks_in_order [a dir the parent lacks is absent]
+- Return Absent rather than Kept when only the folder has the directory — src/system/build_dir_outcome_tests.rs::build_dir_outcome_follows_its_checks_in_order [a dir the parent lacks is absent even when the folder has it]
+- Refuse a symlink at the parent directory rather than report it absent — src/system/build_dir_outcome_tests.rs::build_dir_outcome_follows_its_checks_in_order [a parent dir that is a symlink is refused]
+- Return Kept without cloning when both sides have the directory — src/system/build_dir_outcome_tests.rs::build_dir_outcome_follows_its_checks_in_order [a dir the folder already has is kept]
+- Run the clone and return Shared on success — src/system/build_dir_outcome_tests.rs::build_dir_outcome_follows_its_checks_in_order [a clone that works is shared]
+- Run the copy and return Copied on success — src/system/build_dir_outcome_tests.rs::build_dir_outcome_follows_its_checks_in_order [a copy that works is copied]
+- Return Refused with the clone's error unchanged — src/system/build_dir_outcome_tests.rs::build_dir_outcome_follows_its_checks_in_order [a clone that fails is refused with its reason]
+
+## ancestor_refusal
+
+- Return None when neither side has a symlinked ancestor — src/system/ancestor_refusal_tests.rs::ancestor_refusal_names_the_symlinked_ancestor [no symlinked ancestor on either side]
+- Refuse the build directory and name the parent's symlink — src/system/ancestor_refusal_tests.rs::ancestor_refusal_names_the_symlinked_ancestor [the parent's ancestor is a symlink]
+- Refuse the build directory and name the folder's symlink — src/system/ancestor_refusal_tests.rs::ancestor_refusal_names_the_symlinked_ancestor [the folder's ancestor is a symlink]
+- Name the parent's symlink in the refusal when both sides have one — src/system/ancestor_refusal_tests.rs::ancestor_refusal_names_the_symlinked_ancestor [both sides: the parent's is named]
+
+## ancestor_link_why
+
+- Name the parent's symlink `build` and directory `build/out` and say nothing was copied — src/system/ancestor_link_why_tests.rs::ancestor_link_why_names_the_side_the_link_and_the_dir [parent's]
+- Name the folder's symlink `a/b` and directory `a/b/out` and say nothing was copied — src/system/ancestor_link_why_tests.rs::ancestor_link_why_names_the_side_the_link_and_the_dir [folder's]

@@ -374,3 +374,165 @@
 ## Entropy::fill
 
 - Give different bytes on two fills of 16 bytes — wuji-api contract::entropy::two_fills_differ
+
+## LogOwner::log
+
+- Give one log bound to a fresh store and repository — wuji-api contract::log_ops (every case)
+
+## contract_cases!(log_ops, factory, git, hold)
+
+- `git` gives the repository whose refs the log moves — wuji-api contract::log_ops::{apply_moves_its_refs_and_reads_back_done, same_key_again_answers_repeated, stale_old_value_moves_nothing, values_read_back_with_their_record, protected_ref_moved_backward_is_refused}
+- `hold` holds the named lock as another holder with the given key — wuji-api contract::log_ops::held_lock_answers_its_holder
+
+## LogOps::apply
+
+- Move the refs and answer Done with the operation's key and moves — wuji-api contract::log_ops::apply_moves_its_refs_and_reads_back_done
+- Answer Repeated with the first Done record for the same key — wuji-api contract::log_ops::same_key_again_answers_repeated
+- Answer Failed with the stale ref and actual value, moving nothing — wuji-api contract::log_ops::stale_old_value_moves_nothing
+
+## LogOps::apply_with_values
+
+- Store the pairs in order with the operation's record — wuji-api contract::log_ops::values_read_back_with_their_record
+
+## LogOps::apply_protected
+
+- Refuse a backward move of a protected ref and leave it unchanged — wuji-api contract::log_ops::protected_ref_moved_backward_is_refused
+
+## LogOps::apply_protected_with_values
+
+- No case: the suite lists none (SPEC-api)
+
+## LogOps::apply_protected_with_step
+
+- No case: the suite lists none (SPEC-api)
+
+## LogOps::recover
+
+- No case: the suite lists none (SPEC-api)
+
+## LogOps::with_lock_waiting
+
+- Run the work under a free lock, return its value and release the lock — wuji-api contract::log_ops::free_lock_runs_the_work_and_is_free_after
+- Name the holder without running the work when the lock is held and the wait is zero — wuji-api contract::log_ops::held_lock_answers_its_holder
+
+## LogOps::with_lock_notifying
+
+- No case: the suite lists none (SPEC-api)
+
+## LogOps::open_intent
+
+- Answer None for an unknown operation id — wuji-api contract::log_ops::unknown_op_id_has_no_open_intent
+
+## LogOps::read_op_log
+
+- Read the Done record last after a successful apply — wuji-api contract::log_ops::apply_moves_its_refs_and_reads_back_done
+
+## LogOps::read_valued_log
+
+- Read back the record with its pairs in order — wuji-api contract::log_ops::values_read_back_with_their_record
+
+## LogOps::new_op_id
+
+- Give different operation ids on two calls — wuji-api contract::log_ops::two_op_ids_and_two_change_ids_differ
+
+## LogOps::new_change_id
+
+- Give different change ids on two calls — wuji-api contract::log_ops::two_op_ids_and_two_change_ids_differ
+
+## LogOps::unix_now
+
+- No case: the suite lists none (SPEC-api)
+
+## LogOps::pids
+
+- No case: the suite lists none (SPEC-api)
+
+## FileSystemOwner::file_system
+
+- Give a fresh file system for the case — wuji-api contract::file_system (every case)
+
+## FileSystemOwner::root
+
+- Give the case's empty root folder — wuji-api contract::file_system (every case)
+
+## FileSystemOwner::make_link
+
+- Make a link to the given target — wuji-api contract::file_system::entry_tells_a_file_a_folder_and_a_link_apart
+
+## FileSystem::read
+
+- Read the whole file's bytes — wuji-api contract::file_system::write_whole_then_read_gives_the_bytes_back
+- Answer None for a missing file — wuji-api contract::file_system::read_list_and_entry_of_nothing_answer_none
+
+## FileSystem::write_whole
+
+- Make missing parents and replace the whole file on a second write — wuji-api contract::file_system::write_whole_then_read_gives_the_bytes_back
+
+## FileSystem::append_line
+
+- Append a newline-terminated line of its own after a torn tail or in a new file — wuji-api contract::file_system::append_line_after_a_torn_tail_starts_its_own_line
+
+## FileSystem::remove_file
+
+- Answer true for a file there, then false — wuji-api contract::file_system::remove_file_and_remove_tree_answer_true_then_false
+
+## FileSystem::rename
+
+- Move the file and its bytes to the new path — wuji-api contract::file_system::rename_moves_a_file
+
+## FileSystem::create_dir_all
+
+- Make a folder at the given path — wuji-api contract::file_system::entry_tells_a_file_a_folder_and_a_link_apart
+
+## FileSystem::list
+
+- List the folder's names in sorted order — wuji-api contract::file_system::list_is_sorted
+- Answer None for a missing folder — wuji-api contract::file_system::read_list_and_entry_of_nothing_answer_none
+
+## FileSystem::entry
+
+- Distinguish file, folder and link and give the link target without following it — wuji-api contract::file_system::entry_tells_a_file_a_folder_and_a_link_apart
+- Answer None for an absent path — wuji-api contract::file_system::read_list_and_entry_of_nothing_answer_none
+
+## FileSystem::remove_tree
+
+- Remove the folder and its contents, answering true then false — wuji-api contract::file_system::remove_file_and_remove_tree_answer_true_then_false
+
+## FileSystem::clone_tree
+
+- Answer Shared or Copied naming the build dir and preserve the bytes of its direct and nested files — wuji-api contract::file_system::clone_tree_target_holds_the_source_files
+- Answer Kept naming the build dir on a second clone into the same folder — wuji-api contract::file_system::clone_tree_target_holds_the_source_files
+- Answer Absent naming a build dir missing from the parent — wuji-api contract::file_system::clone_tree_target_holds_the_source_files
+
+## FileSystem::measure_tree
+
+- Count the bytes written outside skipped folders — wuji-api contract::file_system::measure_tree_counts_what_was_written
+
+## FileSystem::free_bytes
+
+- No case: comparison with the system is real-only (SPEC-api)
+
+## FileSystem::volume_of
+
+- No case: comparing two volumes is real-only (SPEC-api)
+
+## RunnerOwner::runner
+
+- Give the case's program runner — wuji-api contract::runner (every case)
+
+## RunnerOwner::folder
+
+- Give the working folder for the program — wuji-api contract::runner (every case)
+
+## RunnerOwner::exits_with
+
+- Give a program and arguments for the requested exit code and stderr — wuji-api contract::runner::exit_code_and_output_come_back
+
+## RunnerOwner::runs_past
+
+- Give a program and arguments that outlast the limit — wuji-api contract::runner::past_its_limit_is_ended_as_a_timeout
+
+## Runner::run
+
+- Return the program's exit code and stderr — wuji-api contract::runner::exit_code_and_output_come_back
+- End an over-limit program and answer TimedOut with the limit — wuji-api contract::runner::past_its_limit_is_ended_as_a_timeout

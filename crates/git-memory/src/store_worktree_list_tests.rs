@@ -1,0 +1,30 @@
+// codechi:test zut
+use crate::test_files::TestFiles;
+use wuji_api::{GitFolder, GitObjects, GitRepo};
+use wuji_types::Worktree;
+
+#[test]
+fn worktree_list() {
+    let (git, _) = TestFiles::repo();
+    let top = git.repo();
+    let first = top.with_file_name("alpha");
+    let last = top.join("nested/zeta");
+    let tree = git.tree_of_files(&[]).unwrap();
+    let commit = git.commit_tree(&tree, &[], "base", None, None).unwrap();
+    git.worktree_add(&last, &commit, Some("topic")).unwrap();
+    git.worktree_add(&first, &commit, None).unwrap();
+    assert_eq!(git.worktree_list().unwrap(), vec![
+        Worktree {
+            path: top.to_owned(), head: None, branch: Some("refs/heads/main".into()),
+            bare: false, detached: false, prunable: false, admin_dir: None,
+        },
+        Worktree {
+            path: first, head: Some(commit.clone()), branch: None,
+            bare: false, detached: true, prunable: false, admin_dir: Some(top.join(".git/worktrees/alpha")),
+        },
+        Worktree {
+            path: last, head: Some(commit), branch: Some("refs/heads/topic".into()),
+            bare: false, detached: false, prunable: false, admin_dir: Some(top.join(".git/worktrees/zeta")),
+        },
+    ]);
+}

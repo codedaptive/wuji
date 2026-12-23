@@ -1,4 +1,4 @@
-use crate::{store::Store, GitMemory};
+use crate::{folder_head::FolderHead, folder_state::FolderState, store::Store, GitMemory};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use wuji_types::Version;
@@ -10,11 +10,15 @@ impl GitMemory {
             version: Version::FLOOR,
             objects: Default::default(),
             refs: Default::default(),
-            head: "refs/heads/main".into(),
+            folders: [(top.clone(), FolderState {
+                head: FolderHead::Branch("refs/heads/main".into()),
+                index: None,
+                sparse: None,
+            })].into(),
             remotes: Default::default(),
             failures: Vec::new(),
             labels: Vec::new(),
         };
-        GitMemory { folder: top.clone(), top, store: Arc::new(Mutex::new(store)) }
+        GitMemory { files: None, folder: top.clone(), top, store: Arc::new(Mutex::new(store)) }
     }
 }

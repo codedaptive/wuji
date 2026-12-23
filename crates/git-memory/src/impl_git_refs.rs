@@ -18,7 +18,7 @@ impl GitRefs for GitMemory {
     fn rev_parse(&self, rev: &str) -> Result<Option<Oid>, GitError> {
         let store = self.begin("rev_parse")?;
         let id = match rev {
-            "HEAD" => store.refs.get(&store.head).cloned(),
+            "HEAD" => store.head(&self.top)?.1,
             name if name.starts_with("refs/") => {
                 full_ref(name)?;
                 store.refs.get(name).cloned()

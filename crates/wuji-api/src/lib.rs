@@ -12,6 +12,13 @@ mod op_log_file;
 mod oplog_store;
 mod pid_probe;
 mod this_process;
+mod log_ops;
+mod file_system;
+mod runner;
+
+pub use log_ops::LogOps;
+pub use file_system::FileSystem;
+pub use runner::Runner;
 
 pub use clock::Clock;
 pub use entropy::Entropy;

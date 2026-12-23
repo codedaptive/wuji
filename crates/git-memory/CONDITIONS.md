@@ -2,7 +2,13 @@
 
 ## GitMemory::new
 
-- Start with no refs or recorded writes — git_memory_labels_tests.rs::labels
+- Start with no recorded labels — src/git_memory_labels_tests.rs::labels
+- Start the top worktree on refs/heads/main with no commit yet — src/store_head_tests.rs::head
+- Hold no file system by default — src/git_memory_with_files_tests.rs::git_memory_with_files
+
+## GitMemory::with_files
+
+- Let a handle opened by at read files written through the original handle on the supplied file system — src/git_memory_with_files_tests.rs::git_memory_with_files
 
 ## GitMemory::fail_once
 
@@ -20,6 +26,177 @@
 ## GitMemory::add_remote
 
 - Register a stand-in as a remote by name — wuji-api contract::remote::fetch_ref_copies_a_ref
+
+## GitFolder::head
+
+- Return the full branch ref and no commit before the first ref update — src/store_head_tests.rs::head
+- Return the same branch and its commit after the ref update — src/store_head_tests.rs::head
+
+## GitFolder::put_on_branch
+
+- Reject a short ref name as not a full ref — src/store_put_on_branch_tests.rs::put_on_branch
+- Report a missing full ref by name — src/store_put_on_branch_tests.rs::put_on_branch
+- Attach HEAD to the existing branch at its commit — src/store_put_on_branch_tests.rs::put_on_branch
+- Record the supplied label once for the successful switch — src/store_put_on_branch_tests.rs::put_on_branch
+- Leave the ref list and empty index unchanged — src/store_put_on_branch_tests.rs::put_on_branch
+- Resolve the top worktree's HEAD from another folder handle — src/store_put_on_branch_tests.rs::put_on_branch
+- Advertise that commit as HEAD when the other handle is a remote — src/store_put_on_branch_tests.rs::put_on_branch
+
+## GitFolder::status_paths
+
+- Refuse with “git-memory holds no files: status_paths needs a FileSystem” when no file system is attached — src/git_memory_with_files_tests.rs::git_memory_with_files
+- Keep the parent clean when only a nested worktree has new files — src/store_status_paths_tests.rs::status_paths
+- Report both unstaged and staged edits as changed — src/store_status_paths_tests.rs::status_paths
+- Report a missing tracked file as changed unless sparse checkout excludes it — src/store_status_paths_tests.rs::status_paths
+- List untracked paths separately in sorted order — src/store_status_paths_tests.rs::status_paths
+- Treat a local file absent from the index as untracked even when it matches HEAD — src/store_status_paths_tests.rs::status_paths
+- Report no conflicts for these edits, deletions and untracked files — src/store_status_paths_tests.rs::status_paths
+
+## GitFolder::path_kind
+
+- Distinguish a folder from a file in the tree — src/store_path_kind_tests.rs::path_kind
+- Return no match for a missing path, a parent step or a doubled slash — src/store_path_kind_tests.rs::path_kind
+- Reject an empty path, a trailing slash or an embedded NUL — src/store_path_kind_tests.rs::path_kind
+
+## GitFolder::index_tree
+
+- Return Git's empty tree ID for a new index — src/store_index_tree_tests.rs::index_tree
+- Make the empty tree readable as zero bytes — src/store_index_tree_tests.rs::index_tree
+- Return the error injected by fail_once as IndexTreeError::Git — src/impl_git_folder_tests.rs::impl_git_folder
+
+## GitFolder::set_index
+
+- Set the index to the supplied tree or the tree of the supplied commit — src/store_set_index_tests.rs::set_index
+- Reject an unknown object ID — src/store_set_index_tests.rs::set_index
+- Leave local file contents unchanged — src/store_set_index_tests.rs::set_index
+
+## GitFolder::folder_move_with_receipts
+
+- Update clean tracked files, add new files and delete files absent from the target — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
+- Set the index to the target on success and keep the original index on refusal — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
+- Leave the branch and HEAD commit unchanged on success or refusal — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
+- Report all blocking edits in sorted order without applying unrelated additions or deletions — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
+- On a successful retry, write the incoming receipt and clear the removed receipt — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
+- On a blocked retry, clear both receipts without writing the incoming replacement — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
+- Outside sparse coverage, leave ordinary files alone but clear both retry receipts — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
+- Preserve a local edit when the target content is already staged — src/store_folder_move_plan_tests.rs::folder_move_plan
+- Keep a locally recreated receipt after a staged deletion when no retry is needed — src/store_folder_move_plan_tests.rs::folder_move_plan
+- Refuse a conflicting staged edit or staged deletion without changing the index or file — src/store_folder_move_plan_tests.rs::folder_move_plan
+- Refuse to overwrite an edited tracked receipt — src/store_folder_move_plan_tests.rs::folder_move_plan
+- Refuse to update a missing tracked file but accept its deletion — src/store_folder_move_plan_tests.rs::folder_move_plan
+- Stage an identical untracked file but refuse a differing one unless it is a receipt — src/store_folder_move_plan_tests.rs::folder_move_plan
+- Replace a differing untracked receipt with the target bytes in the index and worktree — src/store_folder_move_plan_tests.rs::folder_move_plan
+
+## GitFolder::write_blob_paths
+
+- Write selected blobs from a tree or commit to the index and worktree even outside sparse coverage — src/store_write_blob_paths_tests.rs::write_blob_paths
+- Preserve unrelated index entries — src/store_write_blob_paths_tests.rs::write_blob_paths
+- Leave the index and local bytes unchanged for an empty path list — src/store_write_blob_paths_tests.rs::write_blob_paths
+- Report a missing path, folder or parent traversal as not in the tree without applying earlier paths — src/store_write_blob_paths_tests.rs::write_blob_paths
+
+## GitFolder::snapshot_tree_excluding
+
+- Capture edits, additions and deletions inside sparse coverage — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
+- Keep base contents outside sparse coverage despite local edits — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
+- Keep the base subtree and omit new files under an excluded folder — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
+- Exclude an exact path without excluding siblings or descendants — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
+- Leave the index unchanged and HEAD without a commit — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
+- Report the invalid folder exclude for empty or absolute paths, dot or parent steps, trailing or doubled slashes and NUL bytes — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
+- Refuse with “git-memory holds no files: snapshot_tree_excluding needs a FileSystem” when no file system is attached — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
+
+## GitFolder::commit_with_hooks
+
+- Return Committed with the same commit ID as commit_tree — src/store_commit_with_hooks_tests.rs::commit_with_hooks
+- Preserve the supplied message including blank lines and a final newline — src/store_commit_with_hooks_tests.rs::commit_with_hooks
+
+## GitFolder::is_sparse
+
+- Report a new worktree as not sparse — src/store_is_sparse_tests.rs::is_sparse
+- Report sparse checkout after setting even an empty path list — src/store_is_sparse_tests.rs::is_sparse
+
+## GitFolder::sparse_add
+
+- Merge new paths with existing paths in sorted order without duplicates — src/store_sparse_add_tests.rs::sparse_add
+- Refuse an empty path, parent step or doubled slash without an exit code or partial additions — src/store_sparse_add_tests.rs::sparse_add
+
+## GitFolder::sparse_list
+
+- Return code 128 and name the folder when it is not sparse — src/store_sparse_list_tests.rs::sparse_list
+
+## GitFolder::sparse_off
+
+- Turn off sparse checkout after paths have been set — src/store_sparse_off_tests.rs::sparse_off
+
+## GitFolder::sparse_set
+
+- Replace the existing paths with the sorted, distinct supplied paths — src/store_sparse_set_tests.rs::sparse_set
+- Refuse an empty path, parent step or doubled slash without an exit code or a change to the existing paths — src/store_sparse_set_tests.rs::sparse_set
+
+## GitFolder::nested_pins
+
+- Return no pins for the initial worktree — src/store_nested_pins_tests.rs::nested_pins
+- Reject an unknown folder — src/store_nested_pins_tests.rs::nested_pins
+
+## GitFolder::worktree_add
+
+- Resolve relative worktree paths under the repository and accept an existing empty folder — src/store_worktree_add_tests.rs::worktree_add
+- Create the named branch at the commit and attach HEAD to its full ref — src/store_worktree_add_tests.rs::worktree_add
+- Detach HEAD at the commit when no branch is supplied — src/store_worktree_add_tests.rs::worktree_add
+- Start with sparse checkout off, the commit tree in the index and its files written at every level — src/store_worktree_add_tests.rs::worktree_add
+- Refuse an existing branch, an empty name, a leading dash or a name containing NUL, newline, carriage return or two consecutive dots — src/store_worktree_add_tests.rs::worktree_add
+- Distinguish an existing worktree from a file or nonempty folder and name the blocked path — src/store_worktree_add_tests.rs::worktree_add
+- Identify a supplied tree ID as not a commit — src/store_worktree_add_tests.rs::worktree_add
+- On refusal return no exit code and preserve worktree records, refs, folder entries and existing file contents — src/store_worktree_add_tests.rs::worktree_add
+
+## GitFolder::worktree_list
+
+- List the top worktree first on refs/heads/main with no commit or separate admin directory — src/store_worktree_list_tests.rs::worktree_list
+- List linked worktrees in path order with their commit and either a full branch ref or detached status — src/store_worktree_list_tests.rs::worktree_list
+- Locate each linked admin directory under the top worktree's .git/worktrees using the final path component — src/store_worktree_list_tests.rs::worktree_list
+- Mark neither the top nor linked worktrees as bare or prunable — src/store_worktree_list_tests.rs::worktree_list
+
+## GitFolder::worktree_remove
+
+- Refuse to remove the main worktree with code 128 even with force — src/store_worktree_remove_tests.rs::worktree_remove
+- Without force, report code 128 and suggest --force for modified or untracked files while preserving their contents and HEAD — src/store_worktree_remove_tests.rs::worktree_remove
+- Remove the folder and registration for a clean worktree or a forced dirty worktree — src/store_worktree_remove_tests.rs::worktree_remove
+- Keep the removed worktree's branch at its commit — src/store_worktree_remove_tests.rs::worktree_remove
+- Report the removed path as not a worktree on a second removal — src/store_worktree_remove_tests.rs::worktree_remove
+
+## GitFolder::worktree_fill
+
+- Leave the folder absent when HEAD has no commit — src/store_worktree_fill_tests.rs::worktree_fill
+- Restore selected files from HEAD even over local edits — src/store_worktree_fill_tests.rs::worktree_fill
+- Skip a sibling whose name only starts with the sparse folder name — src/store_worktree_fill_tests.rs::worktree_fill
+- Set the index to the full tree and leave status clean — src/store_worktree_fill_tests.rs::worktree_fill
+
+## GitFolder::maintenance
+
+- Return success on a fresh repository — src/store_maintenance_tests.rs::maintenance
+
+## covered
+
+- Cover every path without sparse filtering and none with an empty selection — src/covered_tests.rs::covered
+- Match selected paths and descendants but not ancestors or partial component matches — src/covered_tests.rs::covered
+
+## walk_folder
+
+- Return no entries for an absent folder — src/walk_folder_tests.rs::walk_folder
+- Return relative paths and file bytes, skipping the top .git directory but keeping a nested .git file — src/walk_folder_tests.rs::walk_folder
+- Skip named files and whole subtrees without skipping siblings with a shared prefix — src/walk_folder_tests.rs::walk_folder
+
+## Store::folder
+
+- Refuse a HEAD lookup for an unregistered folder and name the path as not a worktree — src/store_folder_tests.rs::folder
+
+## Store::folder_mut
+
+- Refuse to turn off sparse checkout for an unregistered folder and name the path as not a worktree — src/store_folder_mut_tests.rs::folder_mut
+
+## Store::nested_folders
+
+- List descendant worktrees at every depth relative to the requested folder — src/store_nested_folders_tests.rs::nested_folders
+- Omit the folder itself and siblings that share its name prefix — src/store_nested_folders_tests.rs::nested_folders
 
 ## GitRemote::fetch_ref
 

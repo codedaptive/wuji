@@ -10,6 +10,18 @@ pub mod pid_probe;
 pub mod this_process;
 pub mod clock;
 pub mod entropy;
+pub mod file_system;
+pub mod runner;
+pub mod log_ops;
+
+mod log_owner;
+pub use log_owner::LogOwner;
+mod file_system_owner;
+pub use file_system_owner::FileSystemOwner;
+mod runner_owner;
+pub use runner_owner::RunnerOwner;
+mod ref_op;
+pub(crate) use ref_op::ref_op;
 
 mod store_owner;
 pub use store_owner::StoreOwner;

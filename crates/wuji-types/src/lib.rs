@@ -1,4 +1,18 @@
-//! Past the 150-line limit because this is the crate's only bridge.
+//! Past the 150-line limit because this is the crate's bridge for its root files; each folder's mod.rs bridges its own.
+
+mod change_id;
+mod json;
+mod locks;
+mod op;
+mod system;
+mod trailers;
+
+pub use change_id::*;
+pub use json::*;
+pub use locks::*;
+pub use op::*;
+pub use system::*;
+pub use trailers::*;
 
 mod baseline_query;
 mod commit_info;

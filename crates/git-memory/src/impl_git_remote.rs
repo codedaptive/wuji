@@ -29,7 +29,8 @@ impl GitRemote for GitMemory {
         let peer = local.remote(remote, 128)?;
         drop(local);
         let source = peer.lock();
-        let head = source.refs.get(&source.head).map(|id| ("HEAD", id));
+        let (_, tip) = source.head(&peer.top)?;
+        let head = tip.as_ref().map(|id| ("HEAD", id));
         let refs = source.refs.iter().map(|(name, id)| (name.as_str(), id));
         Ok(head.into_iter().chain(refs)
             .filter(|(name, _)| patterns.is_empty() || patterns.iter().any(|pattern| {

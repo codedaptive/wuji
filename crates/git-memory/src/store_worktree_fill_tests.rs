@@ -1,0 +1,27 @@
+// codechi:test zut
+use crate::test_files::TestFiles;
+use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRepo};
+use wuji_types::{RefUpdate, StatusPaths};
+
+#[test]
+fn worktree_fill() {
+    let (git, files) = TestFiles::repo();
+    let root = git.repo();
+    git.worktree_fill(root).unwrap();
+    assert_eq!(files.list(root).unwrap(), None);
+    let blob = git.write_blob(b"base").unwrap();
+    let tree = git.tree_of_files(&[("src/a".into(), blob.clone()), ("src2/b".into(), blob)]).unwrap();
+    let commit = git.commit_tree(&tree, &[], "base", None, None).unwrap();
+    git.update_refs(&[RefUpdate { refname: "refs/heads/main".into(), old: None, new: commit }]).unwrap();
+    git.sparse_set(root, &["src".into()]).unwrap();
+    for edit in [None, Some(b"edited")] {
+        if let Some(bytes) = edit {
+            files.write_whole(&root.join("src/a"), bytes).unwrap();
+        }
+        git.worktree_fill(root).unwrap();
+        assert_eq!(files.read(&root.join("src/a")).unwrap(), Some(b"base".to_vec()));
+        assert_eq!(files.read(&root.join("src2/b")).unwrap(), None);
+        assert_eq!(git.index_tree(root).unwrap(), tree);
+        assert_eq!(git.status_paths(root).unwrap(), StatusPaths::default());
+    }
+}

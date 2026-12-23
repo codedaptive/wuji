@@ -1,0 +1,46 @@
+use crate::PidProbe;
+use std::time::Duration;
+use wuji_types::{
+    ApplyOutcome, ChangeId, ChangeIdError, HeldLockError, LockName, LockRecord, Op, OpLog,
+    OpRecord, OplogError, ProtectedRef, RefMove, ValuedLog, ValuedOutcome,
+};
+
+pub trait LogOps {
+    fn apply(&self, op: &Op) -> Result<ApplyOutcome, OplogError>;
+    fn apply_with_values(
+        &self, op: &Op, values: &[(String, String)],
+    ) -> Result<ValuedOutcome, OplogError>;
+    fn apply_protected(
+        &self, op: &Op, protected: &[ProtectedRef],
+    ) -> Result<ApplyOutcome, OplogError>;
+    fn apply_protected_with_values(
+        &self, op: &Op, protected: &[ProtectedRef], values: &[(String, String)],
+    ) -> Result<ValuedOutcome, OplogError>;
+    fn apply_protected_with_step<S>(
+        &self, op: &Op, protected: &[ProtectedRef], values: &[(String, String)], step: S,
+    ) -> Result<ValuedOutcome, OplogError>
+    where
+        Self: Sized,
+        S: FnOnce() -> Result<(), OplogError>;
+    fn recover(&self) -> Result<Vec<OpRecord>, OplogError>;
+    fn with_lock_waiting<T, E, W>(
+        &self, name: &LockName, key: &str, wait: Duration, work: W,
+    ) -> Result<T, HeldLockError<E>>
+    where
+        Self: Sized,
+        W: FnOnce() -> Result<T, E>;
+    fn with_lock_notifying<T, E, N, W>(
+        &self, name: &LockName, key: &str, wait: Duration, notify: N, work: W,
+    ) -> Result<T, HeldLockError<E>>
+    where
+        Self: Sized,
+        N: FnOnce(&LockRecord),
+        W: FnOnce() -> Result<T, E>;
+    fn open_intent(&self, op_id: &str) -> Result<Option<Vec<RefMove>>, OplogError>;
+    fn read_op_log(&self) -> Result<OpLog, OplogError>;
+    fn read_valued_log(&self) -> Result<ValuedLog, OplogError>;
+    fn new_op_id(&self) -> String;
+    fn new_change_id(&self) -> Result<ChangeId, ChangeIdError>;
+    fn unix_now(&self) -> u64;
+    fn pids(&self) -> &dyn PidProbe;
+}

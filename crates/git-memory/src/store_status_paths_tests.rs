@@ -1,0 +1,45 @@
+// codechi:test zut
+use crate::test_files::TestFiles;
+use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRepo};
+use wuji_types::{RefUpdate, StatusPaths};
+
+#[test]
+fn status_paths() {
+    let (git, files) = TestFiles::repo();
+    let root = git.repo();
+    let tree = git.tree_of_files(&[("a".into(), git.write_blob(b"base").unwrap())]).unwrap();
+    let commit = git.commit_tree(&tree, &[], "base", None, None).unwrap();
+    git.update_refs(&[RefUpdate { refname: "refs/heads/main".into(), old: None, new: commit }]).unwrap();
+    git.write_blob_paths(root, &tree, &["a".into()]).unwrap();
+    let nested = git.lock().folder(root).unwrap().clone();
+    git.lock().folders.insert(root.join("child"), nested);
+    files.write_whole(&root.join("child/new"), b"nested").unwrap();
+    assert_eq!(git.status_paths(root).unwrap(), StatusPaths::default());
+    let empty = git.tree_of_files(&[]).unwrap();
+    let staged = git.tree_of_files(&[("a".into(), git.write_blob(b"edit").unwrap())]).unwrap();
+    for (index, local, sparse, changed, untracked) in [
+        (&tree, vec![("a", "edit"), ("z", "extra"), ("b", "new")], false, vec!["a"], vec!["b", "z"]),
+        (&tree, vec![("a", "edit"), ("new", "new")], false, vec!["a"], vec!["new"]),
+        (&staged, vec![("a", "edit")], false, vec!["a"], vec![]),
+        (&tree, vec![], false, vec!["a"], vec![]),
+        (&empty, vec![("a", "base")], false, vec![], vec!["a"]),
+        (&tree, vec![], true, vec![], vec![]),
+    ] {
+        git.set_index(root, index).unwrap();
+        if sparse {
+            git.sparse_set(root, &["other".into()]).unwrap();
+        }
+        files.remove_file(&root.join("a")).unwrap();
+        for (path, text) in &local {
+            files.write_whole(&root.join(path), text.as_bytes()).unwrap();
+        }
+        assert_eq!(git.status_paths(root).unwrap(), StatusPaths {
+            changed: changed.into_iter().map(Into::into).collect(),
+            untracked: untracked.into_iter().map(Into::into).collect(),
+            conflicted: vec![],
+        }, "{index} {local:?} {sparse}");
+        for (path, _) in local {
+            files.remove_file(&root.join(path)).unwrap();
+        }
+    }
+}

@@ -1,0 +1,83 @@
+use crate::{covered::covered, folder_move_plan::FolderMovePlan, object::Object, store::Store, walk_folder::walk_folder};
+use std::{collections::BTreeSet, path::Path};
+use wuji_api::FileSystem;
+use wuji_types::{GitError, Oid};
+
+impl Store {
+    pub(crate) fn folder_move_plan(
+        &self, files: &dyn FileSystem, folder: &Path, old: &Oid, new: &Oid, receipts: &dyn Fn(&Path) -> bool,
+    ) -> Result<FolderMovePlan, GitError> {
+        let state = self.folder(folder)?;
+        let old = self.files(old)?;
+        let new = self.files(new)?;
+        let mut plan = FolderMovePlan {
+            index: state.index.as_ref().map(|id| self.files(id)).transpose()?.unwrap_or_default(),
+            ..Default::default()
+        };
+        let work = walk_folder(files, folder, &self.nested_folders(folder))?;
+        let mut removed = Vec::new();
+        for path in old.keys().chain(new.keys()).collect::<BTreeSet<_>>() {
+            let (before, after) = (old.get(path), new.get(path));
+            if before == after {
+                continue;
+            }
+            let local = work.get(path);
+            let index = plan.index.get(path);
+            let receipt = || receipts(Path::new(path));
+            match action(self, before, after, index, local, covered(state.sparse.as_deref(), path))? {
+                Action::Keep => continue,
+                Action::Removed => {
+                    if receipt() {
+                        removed.push(path.into());
+                    }
+                    continue;
+                }
+                Action::Untracked if receipt() => plan.receipts.push(path.into()),
+                Action::Untracked | Action::Refuse => {
+                    plan.refused.push(path.into());
+                    continue;
+                }
+                Action::Write => {}
+            }
+            plan.writes.push((path.clone(), after.cloned()));
+        }
+        if !plan.refused.is_empty() || !plan.receipts.is_empty() {
+            plan.receipts.extend(removed);
+        }
+        Ok(plan)
+    }
+}
+
+enum Action {
+    Keep,
+    Removed,
+    Refuse,
+    Untracked,
+    Write,
+}
+
+fn action(
+    store: &Store, before: Option<&Oid>, after: Option<&Oid>, index: Option<&Oid>,
+    local: Option<&Vec<u8>>, covered: bool,
+) -> Result<Action, GitError> {
+    if index == after {
+        return Ok(match (after, local) {
+            (None, Some(_)) => Action::Removed,
+            _ => Action::Keep,
+        });
+    }
+    if index != before {
+        return Ok(Action::Refuse);
+    }
+    let (id, bytes, obstruction) = match (index, after, local) {
+        (Some(_), _, _) if !covered => return Ok(Action::Write),
+        (Some(_), Some(_), None) => return Ok(Action::Refuse),
+        (Some(id), _, Some(bytes)) => (id, bytes, Action::Refuse),
+        (None, Some(id), Some(bytes)) => (id, bytes, Action::Untracked),
+        _ => return Ok(Action::Write),
+    };
+    match store.object(id)? {
+        Object::Blob(blob) if bytes == blob => Ok(Action::Write),
+        _ => Ok(obstruction),
+    }
+}
