@@ -1,3 +1,4 @@
+use wuji_system::System;
 use std::path::Path;
 
 use folders::{finish_set_aside, SetAside};
@@ -27,5 +28,5 @@ pub fn set_aside_locked(
         acted = Some(report.clone());
         Ok(report)
     });
-    set_aside_answer(done, acted, &set_aside, as_list, finish_set_aside)
+    set_aside_answer(done, acted, &set_aside, as_list, |set_aside| finish_set_aside(&System, set_aside))
 }

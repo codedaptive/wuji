@@ -20,6 +20,9 @@ pub fn check(output: Output, verb: &str, exit: i32, outcome: &str) -> Report {
     assert_eq!(report.text("outcome"), outcome);
     report
 }
+pub fn read_allowing_stderr(output: Output, verb: &str, exit: i32) -> Report {
+    read(Output { stderr: Vec::new(), ..output }, verb, exit)
+}
 /// The same strict envelope parser when a case asserts status fields rather than a fixed status outcome.
 pub fn read(output: Output, verb: &str, exit: i32) -> Report {
     assert_eq!(output.status.code(), Some(exit), "{output:?}");

@@ -1,9 +1,26 @@
-//! snapshot_overlap_disk_sweep's child invocation and independent observations over the disposable real-crate
-//! World. No second process/Git fixture: reuse after_publish's records, repository ownership and exact index/file
-//! observation.
 pub use crate::after_publish::fixture::World;
 use crate::{json::{check, Report}, support::raw};
 use std::{fs, path::{Path, PathBuf}};
+
+#[cfg(unix)]
+pub struct DeniedAccess { path: PathBuf, mode: u32 }
+#[cfg(unix)]
+impl DeniedAccess {
+    pub fn new(path: &Path) -> Self {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = fs::metadata(path).unwrap().permissions().mode();
+        let guard = Self { path: path.to_path_buf(), mode };
+        fs::set_permissions(path, fs::Permissions::from_mode(0o000)).unwrap();
+        guard
+    }
+}
+#[cfg(unix)]
+impl Drop for DeniedAccess {
+    fn drop(&mut self) {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&self.path, fs::Permissions::from_mode(self.mode)).unwrap();
+    }
+}
 
 pub fn run(w: &World, cwd: &Path, words: &[&str], exit: i32, outcome: &str) -> Report {
     let mut command = w.s.f.command(cwd, &["--json", "--actor", "snapshot-overlap-disk-sweep"]);

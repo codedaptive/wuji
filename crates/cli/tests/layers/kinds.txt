@@ -8,6 +8,8 @@ git-memory implementation
 gitio implementation
 oplog-files implementation
 oplog-memory implementation
+system-memory implementation
 testkit implementation
+wuji-system implementation
 wuji-api interface
 wuji-types data

@@ -1,7 +1,6 @@
 // codechi:test rit
-//! `ccwuji folder request`: sparse paths and root files, build output sharing and its report, missing --paths,
-//! and a zone with no branch. Drives the ccwuji binary against real git and throwaway repositories.
 
+use wuji_system::System;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -209,9 +208,8 @@ fn request_folder_holds_only_its_paths_and_the_root_files() {
     assert!(next.starts_with("start the request's agent in "), "{out}");
     assert!(next.contains("request-folder"), "{out}");
     assert_harness_next(&next);
-    // The zone owns all of src; the request folder holds only its own path and the root file.
     assert_eq!(files(&fx.path), ["Cargo.toml", "src/a/a.txt"], "{out}");
-    let record = read_folder_record(&fx.git.git_dir(&fx.path).unwrap()).unwrap().unwrap();
+    let record = read_folder_record(&System, &fx.git.git_dir(&fx.path).unwrap()).unwrap().unwrap();
     assert_eq!(record.kind, FolderKind::Request, "{out}");
     assert_eq!(record.zone, "core");
     assert_eq!(record.request.as_deref(), Some("task"));

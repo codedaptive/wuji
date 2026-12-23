@@ -3,6 +3,7 @@ use std::path::PathBuf;
 
 use folders::{FolderKind, FolderLeft, FolderRecord, Presence};
 use gitio::{Git, Oid, Worktree};
+use wuji_system::System;
 
 use super::{
     failed, held_elsewhere, keeper_tips, read_unfinished, request_joined, BranchFact, Unfinished, UninitFacts,
@@ -20,7 +21,7 @@ pub fn read_uninit_facts(git: &Git, config: &Config, actor: &str) -> Result<Unin
     let refs = git.list_refs("refs/").map_err(failed)?;
     let keepers = keeper_tips(git, &refs, &config.origin_branch).map_err(failed)?;
     let requests = read_folders(git, config, actor, &mut facts)?;
-    for left in folders::uninit_folder_checks(git).map_err(failed)? {
+    for left in folders::uninit_folder_checks(git, &System).map_err(failed)? {
         if let FolderLeft::GoneSnapshot { snapshot, .. } = &left {
             if held_elsewhere(git, snapshot, &keepers).map_err(failed)? {
                 continue;
@@ -70,7 +71,7 @@ fn read_folders(git: &Git, config: &Config, actor: &str, facts: &mut UninitFacts
     let settings = snapshot_settings_for(config);
     for entry in git.worktree_list().map_err(failed)?.iter().filter(|entry| !entry.bare) {
         let record = match entry.admin_dir.as_deref() {
-            Some(dir) => folders::make::read_folder_record(dir).map_err(failed)?,
+            Some(dir) => folders::make::read_folder_record(&System, dir).map_err(failed)?,
             None => None,
         };
         let branch = entry.branch.as_deref().unwrap_or_default();
@@ -98,7 +99,7 @@ fn unsaved(
     settings: &SnapshotSettings,
     actor: &str,
 ) -> Result<bool, Report> {
-    if folders::folder_presence(git, entry).map_err(failed)? != Presence::Present {
+    if folders::folder_presence(git, &System, entry).map_err(failed)? != Presence::Present {
         return Ok(false);
     }
     if record.kind == FolderKind::Zone {

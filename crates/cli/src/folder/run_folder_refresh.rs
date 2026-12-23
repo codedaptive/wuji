@@ -1,3 +1,4 @@
+use wuji_system::System;
 use std::path::Path;
 
 use folders::read_zone_merge;
@@ -9,6 +10,7 @@ use super::{
     read_folder_at, refresh_folder_refusal, refresh_not_a_folder, refresh_onto_merge, refresh_plain,
     unknown_zone_report, zone_folder_paths, zone_merge_paths, RefreshFacts,
 };
+use crate::with_op_log;
 use crate::args::{check_partner_names, usage_report, UsageError};
 use crate::config::Config;
 use crate::context::{repository_error, repository_report};
@@ -63,13 +65,13 @@ pub fn run_folder_refresh(
             Err(_) => return Err(unread(format!("git could not read {zone_ref}"))),
         };
         let git_dir = git.git_dir(&folder).map_err(|error| unread(format!("git could not name its git dir: {error}")))?;
-        let merge = read_zone_merge(&git_dir).map_err(|error| unread(format!("its record: {error}")))?;
+        let merge = read_zone_merge(&System, &git_dir).map_err(|error| unread(format!("its record: {error}")))?;
         let folders_wait = context.folders_wait;
         let facts = RefreshFacts { git: &git, folder: &folder, record: &record, records, tip, merge, folders_wait };
-        match partners.is_empty() {
-            true => refresh_plain(&facts, config, &paths, partners),
-            false => refresh_onto_merge(&facts, config, &paths, &merge_paths, partners),
-        }
+        with_op_log(&git, &common, |log| match partners.is_empty() {
+            true => refresh_plain(&facts, log, config, &paths, partners),
+            false => refresh_onto_merge(&facts, log, config, &paths, &merge_paths, partners),
+        })
     })
     .unwrap_or_else(|report| report)
 }

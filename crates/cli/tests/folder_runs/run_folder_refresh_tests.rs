@@ -114,6 +114,30 @@ fn refresh_widens_the_cone_and_brings_the_zone_folder_to_the_tip_then_a_repeat_c
 }
 
 #[test]
+fn refresh_with_zone_paths_naming_a_nested_file_added_after_the_base_brings_the_zone_folder_to_the_tip() {
+    let s = Refresh::new();
+    let tip = s.join(&[("src/deep/nested/file.txt", b"nested work\n")]);
+    let mut cfg = s.f.init_args.clone();
+    cfg.zones.insert("core".into(), ZoneConfig { paths: vec!["sub".into(), "src/deep/nested/file.txt".into()] });
+    s.f.configure(&cfg);
+    let r = s.refresh(&s.f.git.repo, "../zone-core", 0, "refreshed");
+    assert_eq!(r.text("tip"), tip.as_str());
+    let mut paths = r.strings("paths").to_vec();
+    paths.sort();
+    assert_eq!(paths, ["root.txt", "src/deep/nested/file.txt", "sub"]);
+    assert!(r.flag("paths_changed"));
+    assert!(r.flag("moved"));
+    assert_eq!(fs::read(s.zone.join("src/deep/nested/file.txt")).unwrap(), b"nested work\n");
+    assert_eq!(fs::read(s.zone.join("sub/keep")).unwrap(), b"keep\n");
+    assert_eq!(s.f.git.index_tree(&s.zone).unwrap(), s.f.git.commit_info(&tip).unwrap().tree);
+    assert_eq!(raw(&s.git(&s.zone), &["status", "--porcelain"]), b"");
+    let cone = raw(&s.git(&s.zone), &["sparse-checkout", "list"]);
+    let cone = std::str::from_utf8(&cone).unwrap();
+    assert!(cone.lines().any(|path| path == "src/deep/nested"));
+    assert!(!cone.lines().any(|path| path == "src/deep/nested/file.txt"));
+}
+
+#[test]
 fn refresh_of_a_request_folder_is_refused_with_ccwuji_join_next() {
     let s = Refresh::new();
     let before = s.state(&s.request);

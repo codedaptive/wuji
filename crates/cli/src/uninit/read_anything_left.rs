@@ -1,3 +1,4 @@
+use wuji_system::System;
 use gitio::Git;
 use land::HookState;
 
@@ -9,7 +10,7 @@ pub fn read_anything_left(git: &Git) -> Result<bool, Report> {
         return Ok(true);
     }
     for admin in git.worktree_list().map_err(failed)?.iter().filter_map(|w| w.admin_dir.as_deref()) {
-        if folders::make::read_folder_record(admin).map_err(failed)?.is_some() {
+        if folders::make::read_folder_record(&System, admin).map_err(failed)?.is_some() {
             return Ok(true);
         }
     }

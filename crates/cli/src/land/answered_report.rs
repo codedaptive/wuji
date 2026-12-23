@@ -1,9 +1,3 @@
-//! answered_report: the report of land's batch answer for one squash, before the settled paths, with the
-//! integration folder moved on Landed. land_checked calls it for a plain landing and for a landing on a resolution.
-//! No sibling test: it runs git, the op log and the integration folder's move; land_report_tests and landing's
-//! evidence_refusal_report_tests cover its decisions, and the integration tests in
-//! crates/cli/tests/land_runs/land_flow/ cover it through the binary, as run_land's header lists them.
-
 use std::path::Path;
 use std::time::Duration;
 
@@ -22,8 +16,9 @@ use crate::landing::{evidence_refusal_report, read_batch, EvidenceRefusal};
 use crate::report::{failure_report, Report};
 
 #[allow(clippy::too_many_arguments, reason = "each input is a distinct fact of the move or landing")]
-pub(super) fn answered_report(
+pub(super) fn answered_report<L: wuji_api::LogOps>(
     git: &Git,
+    log: &L,
     config: &Config,
     common: &Path,
     refs: &LandRefs,
@@ -53,15 +48,16 @@ pub(super) fn answered_report(
         stopped_before_move(&format!("landed change {} (commit {})", squash.change_id, squash.commit), error, repeat)
     })?;
     let done = format!("landed change {}: integration is at {after}", squash.change_id);
-    let log = read_op_log(common).map_err(|_| {
+    let history = read_op_log(common).map_err(|_| {
         stopped_before_move(&done, failure_report(VERB, "the op log could not be read"), repeat)
     })?;
-    let old = last_integration_old(&log.records, &format!("refs/heads/{integration}"))
+    let old = last_integration_old(&history.records, &format!("refs/heads/{integration}"))
         .filter(|old| *old != after)
         .unwrap_or(before);
     let batch = read_batch(git, VERB).map_err(|error| stopped_before_move(&done, error, repeat))?;
     let folder = move_integration_folder(
         git,
+        log,
         config,
         VERB,
         integration,

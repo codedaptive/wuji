@@ -1,5 +1,5 @@
 // codechi:test rit
-// The wrong-argument-count usage case is in run_need_tests.rs.
+use wuji_system::System;
 use crate::{json::{check, Value}, need_fixture::Need, observe::*, support::*};
 
 fn path_item(report: &crate::json::Report, path: &str, added: bool, gap: bool) {
@@ -13,17 +13,15 @@ use std::{fs, path::PathBuf, time::Duration};
 
 #[test]
 fn need_expands_real_cone_records_gap_and_repeats_once_with_status_next() {
-    // ccwuji need -> join lock/recover -> folders::need_waiting -> actual sparse cone/record -> read_status next.
     let n = Need::new(); let refs = raw(&n.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]);
     let first = n.report(&["--json", "need", "sub/"], 0, "needed");
     path_item(&first, "sub", true, true);
     assert_eq!(n.paths(), vec!["sub"]); assert_eq!(fs::read(n.folder.join("sub/keep")).unwrap(), b"keep\n");
-    let records = folders::need_records(&n.f.git).unwrap().records;
+    let records = folders::need_records(&n.f.git, &System).unwrap().records;
     assert_eq!(records.len(), 1);
     assert_eq!(records[0].actor, "core/need");
     assert_eq!(records[0].path, "sub");
     assert_eq!(n.f.git.sparse_list(&n.folder).unwrap(), vec![PathBuf::from("src"), PathBuf::from("sub")]);
-    // A fresh folder: its branch at its base and its tree the tip's, so it reads saved with no work yet.
     let current = status_at(&n.f, &n.folder, "saved");
     assert_eq!(current.strings("gaps"), &["sub"]); assert_eq!(first.text("next"), current.text("next"));
     assert_eq!(raw(&n.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]), refs);
@@ -158,7 +156,9 @@ fn need_unborn_head_is_refused_without_record_or_cone_changes() {
 fn need_attempt_folder_is_refused_without_mutation() {
     let f = Fixture::new(); let attempts = f.root.join("attempts");
     oplog::recover(&f.git, &f.common).unwrap();
-    folders::make_attempts_waiting(&setup(&f.git, &attempts), "core", "task", &["src".into()], 1, Duration::ZERO)
+    let files = oplog::Files::at(&f.common);
+    let log = oplog::Log::new(&f.git, files.store());
+    folders::make_attempts_waiting(&setup(&f.git, &attempts), &log, "core", "task", &["src".into()], 1, folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} })
         .unwrap();
     let folder = attempts.join("try-1"); let old = before(&f, &folder);
     check(f.command(&folder, &["--json", "need", "sub"]).output().unwrap(), "need", 3, "refused");

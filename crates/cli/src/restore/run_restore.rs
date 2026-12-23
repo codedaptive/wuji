@@ -7,6 +7,7 @@ use super::{
     folders_on_refs, folders_to_move, follow_zone_folders, move_restored_folders, restore_error_report, restore_key,
     restore_lock, restore_moves, restore_refusal, restore_report,
 };
+use crate::with_op_log;
 use crate::args::{usage_report, UsageError};
 use crate::config::{snapshot_settings_for, Config, SnapshotSettings};
 use crate::context::{repository_error, repository_report};
@@ -50,21 +51,15 @@ pub fn run_restore(context: &ShellContext, cwd: &Path) -> Report {
     let key = restore_key(args.key.as_deref(), &common, op_id, refs);
     let settings = snapshot_settings_for(config);
     let run = Restore { context, config, git, common: &common, key, op_id, refs, settings };
-    locked_act_waiting(&run.git, run.common, &lock, &run.key, context.join_wait(), &KillPidProbe, VERB, None, || act(&run)).unwrap_or_else(|report| report)
+    with_op_log(&run.git, &common, |log| {
+        locked_act_waiting(&run.git, run.common, &lock, &run.key, context.join_wait(), &KillPidProbe, VERB, None, || {
+            act(&run, log)
+        })
+    })
+    .unwrap_or_else(|report| report)
 }
 
-/// 0. a refs/heads/zone/<z> of a zone paused in its zone folder refused, nothing restored (refuse_if_paused, under
-///    the join-<z> lock restore_lock chose); 1. the folders on the refs (folders_on_refs); 2. the moves, and whether
-///    a done record with the key gave them (restore_moves); 3. which request and attempt folders need a move, which a repeat leaves alone because their ref
-///    has moved on since its done record, and which are unsaved, checked on a repeat that moved the folder's snapshot
-///    ref against that ref's old value from the done record (folders_to_move);
-/// 4. restore_refusal, with nothing moved; 5. oplog::restore with the protected refs (a Failed outcome moves no
-///    folder); 6. the folders moved from the outcome record's moves (move_restored_folders); 7. restore_report, naming
-///    the folders left alone and the zone folders followed: after Done or Repeated, the folder on each
-///    refs/heads/zone/<z> the record moved is brought to its restored value or left on its partner merge
-///    (follow_zone_folders), under the join-<z> lock restore_lock chose; on a repeat whose zone ref has moved on
-///    since, that folder joins the folders left alone instead.
-fn act(run: &Restore) -> Result<Report, Report> {
+fn act<L: wuji_api::LogOps>(run: &Restore, log: &L) -> Result<Report, Report> {
     let (git, common, actor) = (&run.git, run.common, &run.context.actor);
     for zone in run.refs.iter().filter_map(|refname| refname.strip_prefix("refs/heads/zone/")) {
         refuse_if_paused(git, VERB, zone, "nothing was restored")?;
@@ -84,7 +79,8 @@ fn act(run: &Restore) -> Result<Report, Report> {
     let (moved, zone_folders) = match &outcome {
         ApplyOutcome::Done(record) | ApplyOutcome::Repeated(record) => {
             let repeated = matches!(outcome, ApplyOutcome::Repeated(_));
-            let moved = move_restored_folders(git, run.config, &needing, run.op_id, record, actor, run.context.folders_wait)?;
+            let moved =
+                move_restored_folders(git, log, run.config, &needing, run.op_id, record, actor, run.context.folders_wait)?;
             let (followed, zones_left) = follow_zone_folders(git, run.config, common, record, repeated);
             left_alone.extend(zones_left);
             (moved, followed)

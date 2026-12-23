@@ -1,9 +1,11 @@
 // codechi:test rit
-//! CLI run_disk -> real Folders disk/Gitio store and worktree measurements, with independent byte oracles.
 use super::fixture::*;
+use crate::json::Value;
 use crate::support::{raw, write, REQUEST};
 use oplog::{parse_json, JsonValue};
-use std::path::Path;
+use std::{fs, path::{Path, PathBuf}, process::Command};
+use wuji_api::LogOps;
+use wuji_system::System;
 
 #[test]
 fn disk_lists_real_zone_and_request_bytes_counts_the_shared_store_once_and_never_sweeps_builds() {
@@ -166,11 +168,162 @@ fn disk_unknown_reason_for_unbranchable_request_record_is_cli_text() {
     let changed = original.replace("\"request\":\"task\"", "\"request\":\"has space\"");
     assert_eq!(folders::record::decode_folder_record(&changed).unwrap().request.as_deref(), Some("has space"));
     std::fs::write(path, changed).unwrap();
-    let listed = folders::disk(&w.s.f.git, 0, &[], &[], &[]).unwrap();
+    let files = oplog::Files::at(&w.s.f.common);
+    let log = oplog::Log::new(&w.s.f.git, files.store());
+    let listed = folders::disk(&w.s.f.git, &System, log.unix_now(), 0, &[], &[], &[]).unwrap();
     assert!(listed.folders.iter().any(|f| f.path == w.s.f.request && f.record.request.as_deref() == Some("has space")));
     let before = observe(&w);
     let report = disk_holds_report(&w);
     assert_eq!(observe(&w), before);
     assert_unknown_reason(&report, &w.s.f.request, "the request folder of request has space in zone core", (0, 0),
         "request has space in zone core is not a name a branch can carry");
+}
+
+fn plain_disk(w: &World, exit: i32) -> String {
+    let output = w.s.f.command(&w.s.f.git.repo, &["--actor", "snapshot-overlap-disk-sweep", "disk"]).output().unwrap();
+    assert_eq!(output.status.code(), Some(exit), "{output:?}");
+    assert!(output.stderr.is_empty(), "{output:?}");
+    String::from_utf8(output.stdout).unwrap()
+}
+
+fn bare_path(path: &Path) -> PathBuf {
+    let listed = fs::canonicalize(path).unwrap();
+    let bare = |text: &str| text.chars().all(|c| c.is_ascii_alphanumeric() || "-_./,:@=+%".contains(c));
+    assert!(listed.to_str().is_some_and(bare), "this test needs a path a shell prints bare: {}", listed.display());
+    listed
+}
+
+fn made_request(w: &World, name: &str, parent: &Path) -> PathBuf {
+    let path = parent.join(name);
+    app(w, &["folder", "request", "core", name, path.to_str().unwrap(), "--paths", "src", "sub"], 0, "made");
+    bare_path(&path)
+}
+
+fn measured_line(path: &Path, kind: &str) -> String {
+    format!("{}: {kind}; files 15 bytes, build 0 bytes", path.display())
+}
+
+fn assert_skipped(w: &World, folder: &Path, presence: &str, why: Option<&str>, line: &str, step: &str, measured: &[String]) {
+    let plain = plain_disk(w, 0);
+    let report = app(w, &["disk"], 0, "measured");
+    let next = "the step on each skipped folder's line";
+    for text in measured.iter().map(String::as_str).chain([line]) {
+        assert!(plain.lines().any(|s| s == text), "missing {text}: {plain}");
+        assert!(report.strings("lines").iter().any(|s| s == text), "missing {text}: {report:?}");
+    }
+    assert_eq!(report.text("next"), next);
+    assert!(plain.ends_with(&format!("\nnext: {next}\n")), "{plain}");
+    let path = folder.display().to_string();
+    let entry = Value::Object(vec![
+        ("path".into(), Value::Text(path.clone())),
+        ("presence".into(), Value::Text(presence.into())),
+        ("why".into(), why.map_or(Value::Null, |text| Value::Text(text.into()))),
+        ("next".into(), Value::Text(step.into())),
+    ]);
+    assert_eq!(report.items("skipped"), &[entry]);
+    assert!(!report.strings("folders").contains(&path), "{report:?}");
+    for hold in report.items("holds") {
+        let Value::Object(fields) = hold else { panic!("not a hold: {hold:?}") };
+        assert_ne!(fields[0], ("path".to_string(), Value::Text(path.clone())), "{report:?}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn disk_skips_an_unreachable_folder_and_measures_the_rest() {
+    let w = World::new();
+    let parent = w.s.f.root.join("disk-unreachable-parent");
+    fs::create_dir(&parent).unwrap();
+    let child = made_request(&w, "disk-unreachable", &parent);
+    let denied = DeniedAccess::new(&parent);
+    let io = match fs::symlink_metadata(&child) {
+        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => e.to_string(),
+        _ => panic!("this test needs a non-root user: symlink_metadata on the child did not answer PermissionDenied"),
+    };
+    let why = format!("{} cannot be read: {io}", child.display());
+    let step = "reach the volume it was on, then repeat";
+    let line = format!("{} was not measured: it cannot be reached: {why}; next: {step}", child.display());
+    let measured = [
+        measured_line(&w.s.f.zone, "the zone folder of zone core"),
+        measured_line(&w.b, "the zone folder of zone b"),
+        measured_line(&w.s.f.request, "the request folder of request task in zone core"),
+    ];
+    assert_skipped(&w, &child, "unreachable", Some(&why), &line, step, &measured);
+    drop(denied);
+}
+
+#[test]
+fn disk_names_a_gone_request_folder_with_its_remove_step() {
+    let w = World::new();
+    let folder = made_request(&w, "disk-gone", &w.s.f.root);
+    fs::remove_dir_all(&folder).unwrap();
+    let path = folder.display();
+    let step = format!("ccwuji folder remove {path} --actor <name>");
+    let line = format!("{path} was not measured: its folder is gone; next: {step}");
+    let measured = [
+        measured_line(&w.s.f.zone, "the zone folder of zone core"),
+        measured_line(&w.b, "the zone folder of zone b"),
+        measured_line(&w.s.f.request, "the request folder of request task in zone core"),
+    ];
+    assert_skipped(&w, &folder, "gone", None, &line, &step, &measured);
+}
+
+#[test]
+fn disk_names_a_gone_zone_or_attempt_folder_with_its_force_remove_step() {
+    let w = World::new();
+    let folder = bare_path(&w.b);
+    fs::remove_dir_all(&folder).unwrap();
+    let path = folder.display();
+    let step = format!("ccwuji folder remove {path} --force --actor <name>");
+    let line = format!("{path} was not measured: its folder is gone; next: {step}");
+    let measured = [
+        measured_line(&w.s.f.zone, "the zone folder of zone core"),
+        measured_line(&w.s.f.request, "the request folder of request task in zone core"),
+    ];
+    assert_skipped(&w, &folder, "gone", None, &line, &step, &measured);
+}
+
+#[cfg(unix)]
+#[test]
+fn disk_names_an_unreadable_folder_with_its_readable_step() {
+    let w = World::new();
+    let folder = made_request(&w, "disk-unreadable", &w.s.f.root);
+    let denied = DeniedAccess::new(&folder);
+    let why = match fs::read_dir(&folder) {
+        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => e.to_string(),
+        _ => panic!("this test needs a non-root user: read_dir on the folder did not answer PermissionDenied"),
+    };
+    let path = folder.display();
+    let step = format!("make {path} readable by this user, then repeat ccwuji disk --actor <name>");
+    let line = format!("{path} was not measured: it cannot be read: {why}; next: {step}");
+    let measured = [
+        measured_line(&w.s.f.zone, "the zone folder of zone core"),
+        measured_line(&w.b, "the zone folder of zone b"),
+        measured_line(&w.s.f.request, "the request folder of request task in zone core"),
+    ];
+    assert_skipped(&w, &folder, "unreadable", Some(&why), &line, &step, &measured);
+    drop(denied);
+}
+
+#[test]
+fn disk_names_the_git_run_that_failed() {
+    let w = World::new();
+    let request = bare_path(&w.s.f.request);
+    let index = w.s.f.git.git_dir(&request).unwrap().join("index");
+    let before = observe(&w);
+    let original = fs::read(&index).unwrap();
+    fs::write(&index, b"not an index").unwrap();
+    const ARGS: &str = "-c diff.autoRefreshIndex=false status --porcelain=v2 -z --untracked-files=all --no-renames";
+    let status = Command::new("git").arg("-C").arg(&request).args(ARGS.split_ascii_whitespace()).output().unwrap();
+    assert!(!status.status.success());
+    let stderr = String::from_utf8(status.stderr).unwrap();
+    let oracle = stderr.lines().map(str::trim).find(|s| !s.is_empty()).expect("git status gave no diagnostic");
+    let report = app(&w, &["disk"], 5, "failed");
+    let plain = plain_disk(&w, 5);
+    assert_eq!(fs::read(&index).unwrap(), b"not an index");
+    fs::write(&index, original).unwrap();
+    assert_eq!(observe(&w), before);
+    let [line] = report.strings("lines") else { panic!("expected one failure: {report:?}") };
+    assert_eq!(line, &format!("ccwuji disk: a git run failed: git {ARGS} in {}: {oracle}", request.display()));
+    assert_eq!(plain, format!("{line}\nnext: {}\n", report.text("next")));
 }

@@ -1,4 +1,5 @@
 // codechi:test rit
+use wuji_system::System;
 use crate::{json::check, paused::Paused, support::*};
 use oplog::{KillPidProbe, LockName, LockRecord};
 use std::fs;
@@ -59,8 +60,10 @@ fn resolve_argument_is_exit_four_with_full_usage_and_no_lock_or_work() {
 fn real_attempt_folders_refuse_join_and_resolve_before_held_lock_recovery_or_snapshot() {
     let f = Fixture::new(); f.save_topic(); let attempts = f.root.join("attempts");
     oplog::recover(&f.git, &f.common).unwrap();
-    folders::make_attempts_waiting(&setup(&f.git, &attempts), "core", "task", &["src".into(), "sub".into()], 2,
-        Duration::ZERO).unwrap();
+    let files = oplog::Files::at(&f.common);
+    let log = oplog::Log::new(&f.git, files.store());
+    folders::make_attempts_waiting(&setup(&f.git, &attempts), &log, "core", "task", &["src".into(), "sub".into()], 2,
+        folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
     let holder = LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "must-not-inspect-lock".into(), since: 456 };
     let held = oplog::acquire_lock(&f.common, &LockName::Join("core".into()), &holder, &KillPidProbe).unwrap();
     let lock = fs::read(f.lock_path()).unwrap();
@@ -70,7 +73,7 @@ fn real_attempt_folders_refuse_join_and_resolve_before_held_lock_recovery_or_sna
         let record = fs::read(dir.join("wuji-folder.json")).unwrap();
         let state = dir.join("wuji-join.json"); fs::write(&state, b"not a paused join\n").unwrap();
         let index = raw(&local, &["ls-files", "--stage", "-z"]); let before = f.observe();
-        assert_eq!(folders::make::read_folder_record(&dir).unwrap().unwrap().kind, folders::FolderKind::Attempt(k));
+        assert_eq!(folders::make::read_folder_record(&System, &dir).unwrap().unwrap().kind, folders::FolderKind::Attempt(k));
         for verb in ["join", "resolve"] {
             let report = check(f.command(&path.join("src"), &["--json", verb]).output().unwrap(), verb, 3, "refused");
             assert_eq!(report.text("owner"), "this request");

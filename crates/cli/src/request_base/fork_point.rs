@@ -1,11 +1,4 @@
-//! fork_point: where a request forks, for the open requests status (status's read_overlaps) and the overlap and
-//! after-publish verbs (after_publish's read_named_zones) read: the recorded base of a request cut with partners
-//! while it is an ancestor of the tip, else the merge base of the tip and the zone tip.
-//! No unit test: it runs git and reads the folder's recorded base. The integration tests
-//! crates/cli/tests/status_need_runs/status_partners_tests.rs cover, with the ccwuji binary in request folders made
-//! by `ccwuji folder request`, plain and with --with, in a throwaway repository: a request cut with a partner, whose
-//! partner's changes are counted as its own neither by status's overlaps nor by the overlap verb.
-
+use wuji_system::System;
 use std::path::Path;
 
 use folders::{read_recorded_base, FolderKind, FolderRecord};
@@ -36,10 +29,6 @@ pub(crate) fn fork_point(
     }
 }
 
-/// The recorded base (read_recorded_base on `git_dir`) of a Request record of `zone` whose recorded base has partners
-/// and is an ancestor of `tip`: such a set member forks at the merge of its zone and the partners it was cut on, so
-/// the partners' changes are not counted as its own. None for any other record, a base without partners, or a base
-/// `tip` no longer holds.
 fn set_fork_point(
     git: &Git,
     git_dir: &Path,
@@ -50,7 +39,7 @@ fn set_fork_point(
     if record.kind != FolderKind::Request || record.zone != zone {
         return Ok(None);
     }
-    let Some(recorded) = read_recorded_base(git_dir)
+    let Some(recorded) = read_recorded_base(&System, git_dir)
         .map_err(|error| error.to_string())?
         .filter(|recorded| !recorded.partners.is_empty())
     else {

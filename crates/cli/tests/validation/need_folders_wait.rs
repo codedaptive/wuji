@@ -1,5 +1,5 @@
 // codechi:test zit
-use crate::{json::check, need_fixture::Need, observe::before};
+use crate::{json::{check, read_allowing_stderr}, need_fixture::Need, observe::before};
 use oplog::{KillPidProbe, LockName};
 use std::{fs, thread, time::Duration};
 
@@ -29,7 +29,18 @@ fn need_obeys_folders_wait_bound_on_child_binary() {
             release.join().unwrap();
             output
         };
-        let report = check(output, "need", exit, outcome);
+        let report = if bound == "0" {
+            check(output, "need", exit, outcome)
+        } else {
+            let stderr = output.stderr.clone();
+            assert_eq!(
+                stderr,
+                format!("waiting for folders held by pid {} on {} for op held-for-need-wait since 1700000000 (unix seconds)\n", holder.pid, holder.host).as_bytes(),
+            );
+            let report = read_allowing_stderr(output, "need", exit);
+            assert_eq!(report.text("outcome"), outcome);
+            report
+        };
         if exit == 4 {
             assert!(report.lines().contains(&holder.key));
             assert!(report.lines().contains(&holder.pid.to_string()));

@@ -9,7 +9,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{AmpleFreeDisk, Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV, FOLDER_USAGE};
+use wuji_system::System;
+use crate::support::{Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV, FOLDER_USAGE};
 use folders::make::read_folder_record;
 use folders::{FolderKind, FolderSetup, SweepEstimate};
 use gitio::{Git, Oid};
@@ -32,8 +33,6 @@ struct Fixture {
 }
 
 impl Fixture {
-    /// zone/core at a commit holding Cargo.toml, src/a/a.txt and src/b/b.txt; request folder core/task on src/a and
-    /// Cargo.toml. The attempts' directory `dir` is outside the request folder and not made yet.
     fn new() -> Self {
         let repo = TestRepo::new().unwrap();
         let git = Git::new(&repo.path);
@@ -55,8 +54,10 @@ impl Fixture {
         }).unwrap();
         let request = repo.path.join("request-folder");
         oplog::recover(&git, &common).unwrap();
-        folders::make_request_folder_waiting(&setup(&git, &request), "core", "task",
-            &["src/a".into(), "Cargo.toml".into()], Duration::ZERO).unwrap();
+        let files = oplog::Files::at(&common);
+        let log = oplog::Log::new(&git, files.store());
+        folders::make_request_folder_waiting(&setup(&git, &request), &log, "core", "task",
+            &["src/a".into(), "Cargo.toml".into()], folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
         let request_tip = git.read_ref("refs/heads/req/core/task").unwrap().unwrap();
         let dir = repo.path.join("tries");
         Self { repo, tmp: OwnDir::new(), git, common, request, request_tip, dir }
@@ -80,10 +81,10 @@ impl Fixture {
     }
 }
 
-fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a> {
+fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a, Git> {
     FolderSetup {
         git, path: path.into(), floor_bytes: 0, sweep: SweepEstimate { bytes: 0, reason: None },
-        disk: &AmpleFreeDisk, pids: &KillPidProbe, actor: "fixture".into(),
+        fs: &System, actor: "fixture".into(),
     }
 }
 
@@ -155,9 +156,12 @@ fn attempts_report_checkout_failure_before_later_make_refusal() {
     oplog::release_lock(&lock).unwrap();
     let report = crate::json::check(out, "folder", 3, "refused");
     let lines = report.strings("lines");
-    assert!(lines[0].starts_with(&format!("the attempt folder {} was made, but its checkout failed: ", fx.dir.join("try-1").display())), "{lines:?}");
-    assert!(lines[0].contains(&format!("{}", holder.pid)), "{lines:?}");
-    assert_eq!(lines[1], format!("{} is in the way and is not a Wuji folder: exists and is not a worktree", fx.dir.join("try-3").display()));
+    assert_eq!(lines[0], format!("made 2 of 3 attempt folders under {} before the stop; they stand", fx.dir.display()));
+    assert!(lines[1].starts_with(&format!("the attempt folder {} was made, but its checkout failed: ", fx.dir.join("try-1").display())), "{lines:?}");
+    assert!(lines[1].contains(&format!("{}", holder.pid)), "{lines:?}");
+    assert_eq!(lines[2], format!("{} is in the way and is not a Wuji folder: exists and is not a worktree", fx.dir.join("try-3").display()));
+    assert_eq!(lines.len(), 3);
+    assert_eq!(report.number("made"), 2);
 }
 
 #[test]
@@ -180,7 +184,7 @@ fn attempts_are_made_at_dir_try_k_on_try_branches_at_the_request_tip() {
         let folder = fx.dir.join(format!("try-{k}"));
         assert!(folder.exists(), "try-{k}: {out}");
         assert_eq!(files(&folder), ["Cargo.toml", "src/a/a.txt"], "try-{k}: {out}");
-        let record = read_folder_record(&fx.git.git_dir(&folder).unwrap()).unwrap().unwrap();
+        let record = read_folder_record(&System, &fx.git.git_dir(&folder).unwrap()).unwrap().unwrap();
         assert_eq!(record.kind, FolderKind::Attempt(k), "{out}");
         assert_eq!(record.zone, "core");
         assert_eq!(record.request.as_deref(), Some("task"));
@@ -191,7 +195,6 @@ fn attempts_are_made_at_dir_try_k_on_try_branches_at_the_request_tip() {
     assert!(!fx.dir.join("try-3").exists(), "{out}");
     let all = ops(&fx.common);
     let logged = &all[before..];
-    // The log holds an Intent and a Done record per op: two ops are two Done records.
     let done = logged.iter().filter(|r| r.kind == "folder-branch" && r.phase == OpPhase::Done).count();
     assert_eq!(done, 2, "{logged:?}\n{out}");
     for record in logged {
@@ -204,8 +207,10 @@ fn attempts_run_in_a_zone_folder_are_refused_and_make_nothing() {
     let fx = Fixture::new();
     let zone = fx.repo.path.join("zone-folder");
     oplog::recover(&fx.git, &fx.common).unwrap();
-    folders::make_zone_folder_waiting(&setup(&fx.git, &zone), "core", &["src".into(), "Cargo.toml".into()], None,
-        Duration::ZERO).unwrap();
+    let files = oplog::Files::at(&fx.common);
+    let log = oplog::Log::new(&fx.git, files.store());
+    folders::make_zone_folder_waiting(&setup(&fx.git, &zone), &log, "core", &["src".into(), "Cargo.toml".into()], None,
+        folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
     let before = ops(&fx.common).len();
     let refused = fx.folder(&zone, &["attempts", "2", fx.dir_arg()]);
     let out = text(&refused);

@@ -22,6 +22,7 @@ mod uninit_findings;
 mod uninit_refusal_report;
 mod uninit_removal;
 mod uninit_removed_report;
+mod uninit_set_aside_failure_report;
 mod unsaved_folder;
 mod worktree_config_set;
 mod wuji_ref_deletes;
@@ -43,11 +44,14 @@ mod uninit_refusal_report_tests;
 #[cfg(test)]
 mod uninit_removed_report_tests;
 #[cfg(test)]
+mod uninit_set_aside_failure_report_tests;
+#[cfg(test)]
 mod worktree_config_set_tests;
 #[cfg(test)]
 mod wuji_ref_deletes_tests;
 
 use set_aside_line::set_aside_line;
+use uninit_set_aside_failure_report::uninit_set_aside_failure_report;
 use unreachable_folder::unreachable_folder;
 use failed::failed;
 pub(crate) use branch_fact::BranchFact;

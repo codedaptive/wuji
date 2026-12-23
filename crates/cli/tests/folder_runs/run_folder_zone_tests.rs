@@ -1,4 +1,5 @@
 // codechi:test rit
+use wuji_system::System;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -65,7 +66,7 @@ impl Fixture {
     }
 
     fn record(&self) -> FolderRecord {
-        read_folder_record(&self.git.git_dir(&self.path).unwrap()).unwrap().unwrap()
+        read_folder_record(&System, &self.git.git_dir(&self.path).unwrap()).unwrap().unwrap()
     }
 
     fn worktrees(&self) -> usize {
@@ -336,7 +337,10 @@ fn restart_keeps_two_unpublished_commits_and_the_next_request_starts_on_main() {
     assert_eq!(fx.record().work_order_paths, ["Cargo.toml", "src/a", "src/b"]);
     assert_eq!(fs::read(fx.path.join("Cargo.toml")).unwrap(), b"# rebuilt\n");
     assert_eq!(fs::read(fx.path.join("src/a/a.txt")).unwrap(), b"a\n");
-    assert_eq!(folders::folder_unsaved(&fx.git, &fx.path).unwrap(), folders::UnsavedCounts::default());
+    assert_eq!(
+        folders::folder_unsaved(&fx.git, &wuji_system::System, &fx.path, None).unwrap(),
+        folders::UnsavedOrSkipped::Counts(folders::UnsavedCounts::default()),
+    );
     let logged = ops(&fx.common);
     let added = &logged[before.len()..];
     assert_eq!(added.len(), 2);
@@ -358,7 +362,7 @@ fn restart_keeps_two_unpublished_commits_and_the_next_request_starts_on_main() {
     let path = fx.repo.path.join("new-request");
     let cut = fx.folder(true, &["request", "core", "fresh", path.to_str().unwrap(), "--paths", "src/a"]);
     assert!(cut.status.success(), "{}", text(&cut));
-    let request = read_folder_record(&fx.git.git_dir(&path).unwrap()).unwrap().unwrap();
+    let request = read_folder_record(&System, &fx.git.git_dir(&path).unwrap()).unwrap().unwrap();
     assert_eq!(request.base, main);
     assert_eq!(fx.git.head(&path).unwrap().1, Some(main.clone()));
     let before = ops(&fx.common);
@@ -380,7 +384,10 @@ fn restart_keeps_two_unpublished_commits_and_the_next_request_starts_on_main() {
     assert!(forward.status.success(), "{}", text(&forward));
     assert_eq!(fx.git.head(&fx.path).unwrap().1, Some(main));
     assert_eq!(fx.git.read_ref(&kept).unwrap(), Some(old));
-    assert_eq!(folders::folder_unsaved(&fx.git, &fx.path).unwrap(), folders::UnsavedCounts::default());
+    assert_eq!(
+        folders::folder_unsaved(&fx.git, &wuji_system::System, &fx.path, None).unwrap(),
+        folders::UnsavedOrSkipped::Counts(folders::UnsavedCounts::default()),
+    );
 }
 
 #[test]

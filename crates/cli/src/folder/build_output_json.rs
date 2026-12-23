@@ -1,6 +1,4 @@
-//! build_output_json: each build dir's outcome as one JSON object, for the `build_output` member of a report.
-
-use folders::BuildDirClone;
+use wuji_types::BuildDirClone;
 use oplog::write_json_string;
 
 /// One encoded object per clone, in the order given, for `OutValue::Raw`: `{"dir":..,"outcome":..}` with outcome

@@ -6,16 +6,19 @@ use folders::{keep_set_aside, remake_orphans, FolderError, SetAside};
 use gitio::{Git, GitError};
 use oplog::{KillPidProbe, LockName};
 use snapshot::{folder_saved_state, snapshot_folder, SnapshotTarget};
+use wuji_system::System;
+use wuji_api::LogOps;
 
 use super::{
     attempts_saved, folder_error_report, keep_move_refused_report, kept_report, move_folder_with_config,
     not_removed_report, pending_keep_move, remake_stopped_report, request_folder_refusal, request_unsaved,
     set_aside_locked, with_remade_lines,
 };
+use crate::with_op_log;
 use crate::config::{snapshot_settings_for, Config};
 use crate::context::{context_report, read_folder_context, FolderContext};
 use crate::join::snapshot_failure;
-use crate::lock::{locked_act_waiting, set_aside_lock_fault, NOTHING_SET_ASIDE};
+use crate::lock::{folder_wait, locked_act_waiting, set_aside_lock_fault, NOTHING_SET_ASIDE};
 use crate::opkey::op_key;
 use crate::report::{failure_report, Report};
 use crate::save::snapshot_target_for;
@@ -37,13 +40,17 @@ pub fn run_folder_keep(context: &ShellContext, config: &Config, cwd: &Path, k: u
     let git = Git::new(&folder.toplevel);
     let key = op_key(context.args.key.as_deref(), "folder-keep", &folder.toplevel, &[]);
     let lock = LockName::Join(target.zone.clone());
-    set_aside_locked(&git, &folder.common, &lock, &key, context.join_wait(), VERB, true, || {
-        keep_under_lock(&git, &folder, &target, config, k, &key, context.folders_wait)
+    with_op_log(&git, &folder.common, |log| {
+        set_aside_locked(&git, &folder.common, &lock, &key, context.join_wait(), VERB, true, || {
+            keep_under_lock(&git, log, &folder, &target, config, k, &key, context.folders_wait)
+        })
     })
 }
 
-fn keep_under_lock(
+#[allow(clippy::too_many_arguments)]
+fn keep_under_lock<L: LogOps>(
     git: &Git,
+    log: &L,
     folder: &FolderContext,
     target: &SnapshotTarget,
     config: &Config,
@@ -65,7 +72,7 @@ fn keep_under_lock(
         let branch_at = git.read_ref(&request_ref).map_err(git_failed)?;
         if let Some((old, new)) = pending_keep_move(&records, &request_ref, &kept_branch, branch_at.as_ref()) {
             snapshot_folder(&folder.toplevel, target, excludes, cap).map_err(|error| snapshot_failure(VERB, error))?;
-            let report = match move_folder_with_config(git, config, &folder.toplevel, &old, &new, None, actor, folders_wait) {
+            let report = match move_folder_with_config(git, log, config, &folder.toplevel, &old, &new, None, actor, folders_wait) {
                 Ok(_) => kept_report(k, &old, &new, &[], true),
                 Err(error) => keep_move_refused_report(k, &old, &new, true, &error),
             };
@@ -77,7 +84,7 @@ fn keep_under_lock(
     if !state.saved || !state.refused.is_empty() {
         return Err(request_unsaved(&folder.toplevel));
     }
-    let remade = remake_orphans(git, zone, request, actor, &KillPidProbe, folders_wait)
+    let remade = remake_orphans(git, log, &System, zone, request, actor, folder_wait(folders_wait))
         .map_err(|stopped| remake_stopped_report("keep", stopped))?;
     let saved = attempts_saved(git, zone, request, &settings, actor)
         .map_err(|report| with_remade_lines(report, &remade))?;
@@ -91,12 +98,12 @@ fn keep_under_lock(
         VERB,
         Some(NOTHING_SET_ASIDE),
         || {
-            keep_set_aside(git, zone, request, k, &saved, actor, &KillPidProbe, folders_wait)
+            keep_set_aside(git, log, &System, zone, request, k, &saved, actor, folder_wait(folders_wait))
                 .map_err(|error| set_aside_lock_fault(&error).unwrap_or_else(|| not_removed_report("keep", &error)))
         },
     )
     .map_err(|report| with_remade_lines(report, &remade))?;
-    let report = match move_folder_with_config(git, config, &folder.toplevel, &old, &new, None, actor, folders_wait) {
+    let report = match move_folder_with_config(git, log, config, &folder.toplevel, &old, &new, None, actor, folders_wait) {
         Ok(_) => kept_report(k, &old, &new, &remade, false),
         Err(error) => with_remade_lines(keep_move_refused_report(k, &old, &new, false, &error), &remade),
     };

@@ -1,39 +1,16 @@
-//! run_sweep: `ccwuji sweep [--idle-days <n>] [--ref <full ref name>]...`, the refs folders' sweep picks (closed
-//! requests' snapshot refs, joined leftover branches, replay records of zones the config no longer lists, the
-//! caller's extra refs) deleted in one op, then, only with --idle-days, the build dirs of
-//! folders idle that long cleared. Under the folders lock after recover, waiting up to the binary's bound
-//! (ShellContext's folders_wait) for a holder: sweep_refs deletes refs of every zone, so no one join lock covers
-//! it. --key names the lock holder only, never passed to the op log: sweep_refs draws its own op id, and a repeat
-//! finds nothing left to sweep. Last, once the verb holds no lock, the folders teardowns set aside and did not
-//! finish deleting are deleted (sweep_set_aside, which takes no lock). When the locked part finished but the lock's
-//! release failed, sweep_set_aside does not run (the verb may still hold the lock): sweep_unreleased_report names
-//! what was swept with the release failure's exit and next.
-//! No sibling test: it takes a real lock and runs git, the op log and folders; parse_sweep_args_tests,
-//! config_zones_tests, no_zones_report_tests, folders_error_report_tests, sweep_report_tests,
-//! sweep_report_held_tests, sweep_build_failure_report_tests and sweep_unreleased_report_tests cover its decisions.
-//! The integration tests crates/cli/tests/across_kits/snapshot_overlap_disk_sweep/{sweep,guards}.rs cover: sweep with
-//! an extra ref deletes it in one folder-sweep-refs op with the actor; sweep keeps a configured zone's
-//! refs/wuji/replayed/ record and deletes a removed zone's; sweep --idle-days 0 clears build dirs, without it none; a
-//! refused extra ref (refs/heads/...) deletes nothing, exit 3; sweep with a config of no zones refused, exit 3, nothing
-//! deleted; the folders lock held by a live pid, exit 4; without a config, exit 2; a joined request folder deleted by
-//! hand is torn down, named on a "tore down gone folder" line and in JSON gone; a folder under a parent that refuses
-//! reading is left, named with its why on a "left unreachable folder" line and in JSON unreachable, with the next to
-//! reach its volume. crates/cli/tests/folder_runs/set_aside_remove_tests.rs
-//! (set_aside_remove_failed_deletion_and_sweep) covers the set-aside lines: a set-aside folder sweep cannot delete is
-//! named with its why on a "left files set aside at" line and in JSON set_aside_left; once it can, it is deleted, named
-//! on a "deleted files set aside at" line and in JSON set_aside.
-//! crates/cli/tests/across_kits/snapshot_overlap_disk_sweep/sweep_held.rs covers a gone, joined folder whose last
-//! snapshot holds work its branch lacks: it is held, named with its why on a "left gone folder" line and in JSON
-//! held, with the next to remove it with --drop.
-
 use std::path::Path;
 
 use gitio::Git;
 use oplog::{KillPidProbe, LockName};
+use wuji_api::LogOps;
+use wuji_system::System;
 
-use super::{parse_sweep_args, sweep_build_failure_report, sweep_report, sweep_unreleased_report};
+use super::{
+    parse_sweep_args, sweep_build_failure_report, sweep_report, sweep_set_aside_failure_report, sweep_unreleased_report,
+};
+use crate::with_op_log;
 use crate::args::{usage_report, UsageError};
-use crate::lock::locked_act_waiting;
+use crate::lock::{folder_wait, locked_act_waiting};
 use crate::opkey::op_key;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
@@ -61,41 +38,47 @@ pub fn run_sweep(context: &ShellContext, cwd: &Path) -> Report {
         Err(_) => return failure_report(VERB, "git could not name the repository's common dir"),
     };
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
-    let mut done = None;
-    let locked = locked_act_waiting(
-        &git,
-        &common,
-        &LockName::Folders,
-        &key,
-        context.folders_wait,
-        &KillPidProbe,
-        VERB,
-        None,
-        || {
-            let swept = folders::sweep_refs(
-                &git,
-                &context.actor,
-                &zones,
-                &words.refs,
-                &context.protected,
-                &KillPidProbe,
-                context.folders_wait,
-            )
-            .map_err(|error| folders_error_report(VERB, &error))?;
-            let build = match words.idle_days {
-                Some(days) => Some(
-                    folders::sweep_build(&git, days)
-                        .map_err(|error| sweep_build_failure_report(&swept.deleted, &error))?,
-                ),
-                None => None,
-            };
-            done = Some((swept.clone(), build.clone()));
-            Ok((swept, build))
-        },
-    );
-    match (locked, done) {
-        (Ok((swept, build)), _) => sweep_report(&swept, build.as_ref(), &folders::sweep_set_aside(&common)),
-        (Err(release), Some((swept, build))) => sweep_unreleased_report(&swept, build.as_ref(), release),
-        (Err(report), None) => report,
-    }
+    with_op_log(&git, &common, |log| {
+        let mut done = None;
+        let locked = locked_act_waiting(
+            &git,
+            &common,
+            &LockName::Folders,
+            &key,
+            context.folders_wait,
+            &KillPidProbe,
+            VERB,
+            None,
+            || {
+                let swept = folders::sweep_refs(
+                    &git,
+                    log,
+                    &System,
+                    &context.actor,
+                    &zones,
+                    &words.refs,
+                    &context.protected,
+                    folder_wait(context.folders_wait),
+                )
+                .map_err(|error| folders_error_report(VERB, &error))?;
+                let build = match words.idle_days {
+                    Some(days) => Some(
+                        folders::sweep_build(&git, &System, log.unix_now(), days)
+                            .map_err(|error| sweep_build_failure_report(&swept.deleted, &error))?,
+                    ),
+                    None => None,
+                };
+                done = Some((swept.clone(), build.clone()));
+                Ok((swept, build))
+            },
+        );
+        match (locked, done) {
+            (Ok((swept, build)), _) => match folders::sweep_set_aside(&git, log, &System) {
+                Ok(aside) => sweep_report(&swept, build.as_ref(), &aside),
+                Err(error) => sweep_set_aside_failure_report(&swept, build.as_ref(), &error),
+            },
+            (Err(release), Some((swept, build))) => sweep_unreleased_report(&swept, build.as_ref(), release),
+            (Err(report), None) => report,
+        }
+    })
 }

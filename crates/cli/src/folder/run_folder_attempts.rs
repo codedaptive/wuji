@@ -9,10 +9,11 @@ use oplog::{KillPidProbe, LockName};
 use super::{
     attempts_dir, attempts_made_report, attempts_stopped_report, folder_setup_for, request_folder_refusal,
 };
+use crate::with_op_log;
 use crate::args::{usage_report, UsageError};
 use crate::config::Config;
 use crate::context::{context_report, read_folder_context};
-use crate::lock::locked_act_waiting;
+use crate::lock::{folder_wait, locked_act_waiting};
 use crate::opkey::op_key;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
@@ -44,8 +45,10 @@ pub fn run_folder_attempts(context: &ShellContext, config: &Config, cwd: &Path, 
     let lock = LockName::Join(zone.clone());
     locked_act_waiting(&git, &folder.common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, None, || {
         let setup = folder_setup_for(&git, dir.clone(), config, &context.actor);
-        let records = make_attempts_waiting(&setup, zone, request, &paths, n, context.folders_wait)
-            .map_err(|stopped| attempts_stopped_report(&dir, &stopped))?;
+        let records = with_op_log(&git, &folder.common, |log| {
+            make_attempts_waiting(&setup, log, zone, request, &paths, n, folder_wait(context.folders_wait))
+        })
+        .map_err(|stopped| attempts_stopped_report(&dir, n, &stopped))?;
         let made: Vec<(PathBuf, FolderRecord)> =
             (1..).zip(records).map(|(k, record)| (attempt_path(&dir, k), record)).collect();
         Ok(attempts_made_report(&dir, &made))

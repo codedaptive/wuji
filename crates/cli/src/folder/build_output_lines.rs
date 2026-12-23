@@ -1,6 +1,4 @@
-//! build_output_lines: the lines `ccwuji folder request` adds for each build dir it did not share.
-
-use folders::BuildDirClone;
+use wuji_types::BuildDirClone;
 
 /// One line per build dir that was not shared, in the order given; a shared dir adds no line.
 pub fn build_output_lines(clones: &[BuildDirClone]) -> Vec<String> {

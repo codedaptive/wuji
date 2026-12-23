@@ -1,5 +1,5 @@
 // codechi:test rit
-//! SPEC-cli 03: run_join(--with) -> Join partner-side/remerge/replay -> Folders record/move and Snapshot save.
+use wuji_system::System;
 use super::fixture::GapFixture;
 use crate::support::{write, REQUEST, ZONE};
 use std::fs;
@@ -20,7 +20,7 @@ fn join_with_an_open_request_keeps_own_work_and_joins_without_partner_content() 
     assert_eq!(s.f.tip(ZONE), s.f.base, "a remerge must stop before moving the zone");
     s.index_at(&s.f.request, &tip);
     assert_eq!(fs::read(s.f.request.join("src/core/c.txt")).unwrap(), b"own work before remerge\n");
-    let record = folders::make::read_recorded_base(&s.f.git.git_dir(&s.f.request).unwrap()).unwrap().unwrap();
+    let record = folders::make::read_recorded_base(&System, &s.f.git.git_dir(&s.f.request).unwrap()).unwrap().unwrap();
     assert_eq!(record.partners.len(), 1);
     assert_eq!(record.partners[0].tip, partner);
     let joined = s.agent(&s.f.request, &["join", "--with", "web/peer"]);

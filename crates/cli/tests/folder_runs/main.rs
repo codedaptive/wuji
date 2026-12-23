@@ -11,6 +11,7 @@ mod partner_merge_tests;
 mod run_folder_remove_tests;
 mod remove_gone_held_tests;
 mod run_folder_remove_drop_tests;
+mod wait_line_tests;
 mod drop_partner_of_tests;
 mod set_aside_support;
 mod set_aside_remove_tests;
@@ -20,6 +21,8 @@ mod set_aside_refusal_tests;
 mod remove_receipts_joined_tests;
 mod run_folder_attempts_tests;
 mod keep_fixture;
+#[cfg(unix)]
+mod folder_move_kill_tests;
 mod run_folder_keep_tests;
 mod run_folder_drop_tests;
 mod run_folder_refresh_tests;

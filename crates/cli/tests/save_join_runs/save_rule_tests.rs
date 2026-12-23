@@ -50,7 +50,9 @@ fn save_allows_a_needed_path() {
     let f = Fixture::new();
     let folder = f.root.join("needed-request");
     oplog::recover(&f.git, &f.common).unwrap();
-    folders::make_request_folder_waiting(&setup(&f.git, &folder), "core", "needed", &["src".into()], Duration::ZERO)
+    let files = oplog::Files::at(&f.common);
+    let log = oplog::Log::new(&f.git, files.store());
+    folders::make_request_folder_waiting(&setup(&f.git, &folder), &log, "core", "needed", &["src".into()], folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} })
         .unwrap();
     crate::json::check(f.command(&folder, &["--json", "need", "sub"]).output().unwrap(), "need", 0, "needed");
     write(&folder, "sub/keep", b"needed work\n");
@@ -64,7 +66,9 @@ fn save_in_a_whole_folder_commits_a_root_file_and_a_new_top_level_folder() {
     let f = Fixture::new();
     let folder = f.root.join("whole-request");
     oplog::recover(&f.git, &f.common).unwrap();
-    folders::make_request_folder_waiting(&setup(&f.git, &folder), "core", "whole", &[".".into()], Duration::ZERO)
+    let files = oplog::Files::at(&f.common);
+    let log = oplog::Log::new(&f.git, files.store());
+    folders::make_request_folder_waiting(&setup(&f.git, &folder), &log, "core", "whole", &[".".into()], folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} })
         .unwrap();
     write(&folder, "new-root", b"root work\n");
     write(&folder, "fresh/file", b"fresh work\n");

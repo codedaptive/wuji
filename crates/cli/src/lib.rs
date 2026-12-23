@@ -56,6 +56,9 @@ mod uninit;
 mod upkeep;
 mod version;
 mod withdraw;
+mod with_op_log;
+#[cfg(test)]
+mod with_op_log_tests;
 mod would_merge;
 mod zone;
 mod zone_folder_move;
@@ -66,3 +69,4 @@ pub use entry::main_entry;
 pub(crate) use args::{usage_report, UsageError};
 pub(crate) use report::{failure_report, prints_nothing, render_json, render_plain};
 pub(crate) use shell::run;
+pub(crate) use with_op_log::with_op_log;

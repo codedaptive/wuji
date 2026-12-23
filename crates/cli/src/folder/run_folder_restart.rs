@@ -1,3 +1,4 @@
+use wuji_system::System;
 use std::path::Path;
 
 use folders::{restart_zone_waiting, FolderError, RestartZone, Restarted};
@@ -6,9 +7,10 @@ use oplog::{KillPidProbe, LockName};
 
 use super::folder_error_report;
 use super::resolve_start::resolve_start;
+use crate::with_op_log;
 use crate::config::{with_receipts, Config};
 use crate::context::{repository_error, repository_report};
-use crate::lock::locked_act_waiting;
+use crate::lock::{folder_wait, locked_act_waiting};
 use crate::opkey::op_key;
 use crate::report::{ExitCode, OutValue, Report};
 use crate::shell::ShellContext;
@@ -45,7 +47,9 @@ pub(super) fn run_folder_restart(
                 protected: &context.protected,
                 receipts: receipts.0,
             };
-            restart_zone_waiting(&git, &request, &KillPidProbe, context.folders_wait)
+            with_op_log(&git, &common, |log| {
+                restart_zone_waiting(&git, log, &System, &request, folder_wait(context.folders_wait))
+            })
         })
         .map_err(|error| {
             let mut report = folder_error_report("restart", &error);

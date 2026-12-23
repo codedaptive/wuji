@@ -1,3 +1,4 @@
+use wuji_system::System;
 use crate::json::{check, Report};
 mod hook_script;
 #[cfg(unix)]
@@ -22,6 +23,9 @@ mod folder_usage;
 // Only folder_runs and guard_runs (guard_path.rs) assert it; the other targets that share this module do not.
 #[allow(unused_imports)]
 pub use folder_usage::FOLDER_USAGE;
+mod git_words;
+#[allow(unused_imports)]
+pub use git_words::GIT_WORDS;
 mod pass_testkit_real_git;
 // The kill-shim tests' targets call it (folder_runs, log_restore_runs, status_need_runs, across_kits); the other
 // targets that share this module (guard_runs, land_runs, rename_runs, resolve_runs, save_join_runs, validation) do
@@ -34,11 +38,6 @@ mod stdin;
 pub use stdin::stdin;
 mod write_fixture_config;
 mod write_fixture_rule;
-mod ample_free_disk;
-// Named directly by the targets that build their own FolderSetup (folder_runs, log_restore_runs); setup uses it for
-// the rest.
-#[allow(unused_imports)]
-pub use ample_free_disk::AmpleFreeDisk;
 pub use fixture_config::FixtureConfig as Config;
 pub use fixture_formatter::FixtureFormatter as FormatterConfig;
 pub use fixture_zone::FixtureZone as ZoneConfig;
@@ -80,9 +79,11 @@ impl Fixture {
         let (owned, git, base) = main_repo(); let root = owned.0.clone(); let common = git.common_dir().unwrap();
         let request = root.join("request"); let zone = root.join("zone"); let paths = zone_paths();
         oplog::recover(&git, &common).unwrap();
-        folders::make_zone_folder_waiting(&setup(&git, &zone), "core", &paths, Some(&base), Duration::ZERO).unwrap();
+        let files = oplog::Files::at(&common);
+        let log = oplog::Log::new(&git, files.store());
+        folders::make_zone_folder_waiting(&setup(&git, &zone), &log, "core", &paths, Some(&base), folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
         oplog::recover(&git, &common).unwrap();
-        folders::make_request_folder_waiting(&setup(&git, &request), "core", "task", &paths, Duration::ZERO).unwrap();
+        folders::make_request_folder_waiting(&setup(&git, &request), &log, "core", "task", &paths, folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
         let init_args = configure_main(&git);
         Self { root, git, common, request, zone, base, init_args, _owned: owned, tmp: OwnDir::new() }
     }
@@ -168,8 +169,8 @@ fn configure_main(git: &Git) -> Config {
     write_fixture_config(&git.repo, &config).unwrap();
     config
 }
-pub fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a> {
-    FolderSetup { git, path: path.into(), floor_bytes: 0, sweep: SweepEstimate { bytes: 0, reason: None }, disk: &AmpleFreeDisk, pids: &KillPidProbe, actor: "validation-fixture".into() }
+pub fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a, Git> {
+    FolderSetup { git, path: path.into(), floor_bytes: 0, sweep: SweepEstimate { bytes: 0, reason: None }, fs: &System, actor: "validation-fixture".into() }
 }
 /// `git <args>` in `git`'s repository (testkit's raw_git), its stdout; it panics with git's stderr when git fails.
 pub fn raw(git: &Git, args: &[&str]) -> Vec<u8> { raw_git(&git.repo, args, &RawGitOpts::default()).stdout }
