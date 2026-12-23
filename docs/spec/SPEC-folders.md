@@ -8,9 +8,19 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
   `libc` or `windows-sys` call, and depends on no gitio or oplog.
 - **Git.** Each function that takes `git` takes `&G`, `G: ?Sized` bound by the traits it calls: GitRepo, GitRefs,
   GitObjects, GitHistory and GitFolder (no GitRemote).
+  - FolderSetup is `FolderSetup<'a, G: ?Sized>` with `git: &'a G`, its other fields as before. The make forms
+    (make_zone_folder_waiting, make_request_folder_waiting, make_request_folder_on_waiting) take
+    `&FolderSetup<'_, G>` with `G: GitRepo + GitRefs + GitFolder`. set_zone_merge and rewrite_request_base take
+    `git: &G` with `G: GitRepo`. folder_presence keeps its `git: &G` with no bound (`G: ?Sized`), as WO-folders-8
+    gives it. This is as built at zone/folders d251a75a5 (Orc #19338).
 - **The op log.** Each function that applied ops, took a lock or recovered through oplog takes `log: &L`, `L:
   LogOps` (`+ ?Sized` where it takes no lock). The `pids` argument goes: the log's store gives the probe (ADR 0109's
-  pids and folders_wait become the log and the LockWait).
+  pids and folders_wait become the log and the LockWait). A signature later in this spec that still names `pids` or
+  `folders_wait` (need_waiting, remake_orphans, widen, narrow and the like) is its form before wave 3. In wave 3 it
+  takes `git`, `log`, `fs` first, with no `pids`, and a `LockWait` where it waited. The `log` is an argument, never
+  a FolderSetup field: the make forms take `setup` (which holds `git`), then `log`, then `fs` (Orc #19353).
+- **The clock.** folders reads no clock. `disk` and `sweep_build` take `now: u64`, in unix seconds, from their
+  caller in place of oplog's unix_now. cli reads the clock and passes it (Orc #19353).
 - **The disk.** Each function that read or wrote a file takes `fs: &dyn FileSystem`. Into wuji-system go, as
   FileSystem methods: the build-output clone (clone_build_dirs, copy_tree, dir_fd, dir_path, is_link), measure_tree,
   the free-space reads (statvfs_free_bytes, free_bytes_available_to_caller) and volume_of. folders keeps the
@@ -195,6 +205,11 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
   interrupted fill; a record holding `.` refills as "A refill" above says) and is returned, with no second folder and no refusal; a different one is a refusal naming it.
   One exception: a same-record folder whose index has unmerged entries (seen through gitio status_paths) was
   already filled, so the repeat skips the refill and returns the record, touching nothing.
+- A link at the folder's path is NotAFolder `{path, reason: "a link is at this path"}`, for a zone folder's make
+  and a request folder's alike. That holds for every link: to a folder, empty or not, to a file, or dangling.
+  The link is never followed, and nothing at its target is read. It is checked with the other make checks under
+  the lock, before the zone branch, the worktree, the record or any op is made, so a refused make leaves nothing
+  (Orc #19145).
 - Refuses when free disk is under the floor (default 10 GB, caller may set), naming what a sweep would free.
   Free disk is the space on the folder's volume that the caller may use, space the system frees on demand
   included. It is always asked of the system itself: no program is run (never `df` or `du`) and no output is read
@@ -218,7 +233,8 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
     through a run. A repository with small builds sets its own floor (cli's `--floor-bytes`, SPEC-cli 01).
 
 ## WO-folders-2: need and the gap
-- `need_waiting(git, folder, paths, actor, pids, wait: LockWait) -> Result<Needed, FolderError>` (ADR 0099): sparse_add
+- `need_waiting(git, folder, paths, actor, pids, wait: LockWait) -> Result<Needed, FolderError>` (ADR 0099; in wave 3
+  `need_waiting(git, log, fs, folder, paths, actor, wait)`, the log giving the probe, as "Wave 3" above says): sparse_add
   of the paths as WO-folders-1's cone rule gives them (a nested file adds its parent folder), and each path itself
   added to the record's `needed` list; `actor` is who asked, written to the lines below, `pids` is the lock's process
   probe, and `wait` how long a held `folders` or folder lock is waited for and whom to tell when the wait starts
@@ -429,6 +445,10 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
     - the same request after a later commit rewrote one of its own lines is NotJoined, with nothing changed;
     - a request holding a file the zone lacks is NotJoined, with nothing changed.
 - `disk()`: per folder (files, build dir), the store (objects counted once), refs by namespace; what a sweep frees.
+  disk lists every worktree with a Wuji record, prunable ones included, reading a prunable one's record from its
+  `admin_dir` (WO-folders-8). It runs folder_presence on each and answers each Gone or Unreachable one as skipped,
+  with why, for cli to name (SPEC-cli 05). Every other verb still skips a prunable folder silently, as WO-folders-8
+  "Using a folder is unchanged" says (Coord-cli #19363).
 - `sweep_build(idle_days)`: build dirs of folders untouched that long (measure_tree's newest: the newest mtime of
   any entry in the folder, file, folder or link, build dir included).
 - `sweep_set_aside(common)`: the files of folders a teardown set aside and did not finish deleting (WO-folders-8
@@ -493,6 +513,9 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
   order, each with its attempt. None is dropped, and each is reported with the refusal (Coord-folders #17977).
   That answer, AttemptsStopped, also carries `made: u32`, the number of attempt folders made before the refusal,
   those whose checkout failed included, so the caller knows whether anything changed.
+  - AttemptsStopped is `{ refusal: Option<FolderError>, checkouts: Vec<(u32, FolderError)>, made: u32 }`. When
+    every store step finished and only checkouts failed, `refusal` is None and `made` is n: every attempt folder
+    stands, each listed failure with its attempt k.
 - `keep_set_aside(k)`: the caller holds the lock, has run recover, and passes `saved` for every attempt to be
   dropped (snapshot folder_saved_state's sense). Any dropped attempt unsaved: refused before anything is touched,
   naming it. Otherwise: the dropped worktrees and try-k's are set aside (WO-folders-8; no force), then one op moves
@@ -514,8 +537,15 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
   for each orphan of the request, with T its trysnap
   commit and P T's first parent, R = commit_tree(T's tree, [P]), message `<request>: attempt <k> re-made from its
   snapshot`, carrying P's Wuji-Change-Id, Wuji-Request and Wuji-Zone when P names this request and zone,
-  else no trailers; set_index to that tree; one op re-makes the try branch at R; files untouched. Answers
-  the folders re-made; a repeat changes nothing. No trysnap ref or a parentless T: refused, naming the folder;
+  else no trailers; set_index to that tree; one op re-makes the try branch at R; files untouched.
+  `remake_orphans(git, zone, request, actor, pids, folders_wait) -> Result<Vec<PathBuf>, RemakeStopped>`. Ok holds
+  the folders re-made, in the order it re-made them, and is empty when no attempt folder is an orphan; a repeat
+  changes nothing. Any error, a busy lock included, is Err(`RemakeStopped { remade, error }`), a public struct in
+  folders beside remake_orphans (Coord-folders #15743). `remade: Vec<PathBuf>` holds the folders whose branch op
+  succeeded before it stopped, in order; it is empty when the first fails. `error: FolderError` is what stopped it;
+  no FolderError variant is added. Every orphan is read and checked before any folder is touched, so a refusal
+  below always has `remade` empty. A folder whose index was set and whose branch op did not run is not in `remade`:
+  it is an orphan still, which the repeat re-makes. No trysnap ref or a parentless T: refused, naming the folder;
   next step: copy out anything wanted, remove it by hand. The cli runs it first, then reads folder_saved_state for every
   attempt, then calls keep_set_aside or drop_attempts_set_aside. A re-made attempt is ordinary and may be kept. Both
   refuse an orphan they still meet (OrphanAttempt, naming it), before anything is touched.
@@ -655,6 +685,12 @@ torn down are separate questions. Only the second removes anything, and only on 
     exist only drops its file. `deleted` holds the set-aside paths deleted, and `left` each path that could not be
     deleted, with why. It takes no lock. A file it cannot read is left, named, with why. cli's sweep runs it last,
     once it holds no lock.
+  - In wave 3 it is `sweep_set_aside(git, log, fs) -> Result<SetAsideSwept, FolderError>`: it reads `<common>` from
+    `git.common_dir()` and the open intents from `log`. A common_dir failure is its Err, FolderError::Git with the
+    error as git gave it, with nothing read or deleted. It is never put in `left`, which names a path, so a git
+    failure is never hidden. Each of its callers (cli's sweep and uninit, and folders' own) reports it as it
+    reports its verb's other FolderError, after anything earlier steps did. Every other failure stays in `left`, as
+    above.
   - sweep_refs tears down gone folders only, so it sets nothing aside.
 - **A refused step.** A step that fails comes back as its own error (git's refusal as Git, the lock file's
   write-back as Io), with nothing moved. The step gives the op log Git and Io as they are and every other

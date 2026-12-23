@@ -54,17 +54,31 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
   2's.
   - **What stays in oplog.** read_wuji_trailers and write_wuji_trailers, for land and cli until their waves. In
     wave 3 folders' remake_orphans, join's partner_side and snapshot's save_snapshot_onto call `trailers` or
-    `with_trailers` and the pure part themselves. OpRecord's JSON encode and decode, the op log's own format. And
-    `lock_name_is_queued(&LockName)`, oplog's only, as a free function, since a type in wuji-types takes no
-    inherent impl from oplog.
+    `with_trailers` and the pure part themselves. OpRecord's JSON encode and decode, the op log's own format.
+  - **The lock rules move (wave 3, Orc #19376).** LogMemory needs them too (house rule 1), so these move from
+    oplog's locks module to wuji-types as pure free functions, since a type in wuji-types takes no inherent impl from
+    oplog:
+    - `lock_file_name(&LockName) -> Result<String, LockError>`, with BadName for an invalid zone or folder id;
+    - `lock_name_is_queued(&LockName) -> bool`: Join, Folders and Folder queue;
+    - `lock_wait_bound(&LockName, wait: Duration) -> Option<Duration>`, decide_lock_wait's bound pick: Oplog its
+      10 s bound, a queued name the `wait` asked, and Land and Rename None, refused at once.
+
+    oplog's decide_lock_wait keeps its retry decision and calls lock_wait_bound for the bound. The sibling tests
+    move with them as wuji-types zuts.
   - oplog's own code imports what moved from wuji-types; its re-exports serve callers outside it.
   - The sibling tests of what moves leave oplog with it and are written as wuji-types zuts by their conditions, in
     the same set.
 - **What moves in from folders, snapshot and join (wave 3).** The answer types of the functions that move into
   wuji-system (below): `ChildExit` (snapshot's formatter run) and the answers of the folder functions FileSystem
   replaces. A type the crate's own callers read stays in that crate and is re-exported from there.
+- **`realpath_forgiving` moves in from gitio (wave 3)** as its pure walk:
+  `realpath_forgiving(path: &Path, canonicalize: impl Fn(&Path) -> io::Result<PathBuf>) -> PathBuf`. It answers as
+  gitio's answers today (SPEC-gitio): the longest prefix `canonicalize` accepts, in git's form (`git_path`), with the
+  components past it appended as written; the path as given when no prefix is accepted; on Windows a UTF-8 answer
+  with forward slashes. It never fails. gitio calls it with std's canonicalize for its own uses, and its public
+  realpath_forgiving goes: folders and cli reach it through FileSystem (below). Its tests are wuji-types zuts with
+  a canonicalize the test gives.
 - **What stays in gitio.**
-  - `realpath_forgiving`, which reads the file system.
   - `SystemVersion`, which only gitio's own `version` reads.
   - Every conversion from a ccvcslib answer (`*_from_vcs`, the GitError a VcsFailure gives, and the like). They
     become plain functions in gitio, since wuji-types does not depend on ccvcslib.
@@ -85,7 +99,7 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
   |---|---|
   | GitRepo | repo (the folder each call works in, `&Path`), at (the same kind of handle on another folder, as `Git::new` gives), common_dir, git_dir, toplevel, hooks_path, hooks_path_setting, config_setting (ADR 0108), version, output_chars |
   | GitRefs | read_ref, list_refs, rev_parse, check_ref_format, update_refs, update_refs_labelled |
-  | GitObjects | commit_info, object_bytes, trailers, with_trailers, tree_of, tree_entry, tree_entry_kind, tree_entry_typed, write_blob, tree_of_files, tree_with_blobs, tree_with_paths_answered, commit_tree |
+  | GitObjects | commit_info, object_bytes, trailers, with_trailers, tree_of, tree_entry, tree_entry_kind, tree_entry_typed, write_blob, tree_of_files, tree_with_blobs, tree_with_paths_answered, commit_tree, disk_usage_only (wave 3, `refs: &[String]`, SPEC-gitio; Orc #19307) |
   | GitHistory | is_ancestor, merge_base, rev_list, first_parent_list, changed_files, patch_id, range_diff_ranges, merge_tree, replay, replay_available |
   | GitFolder | head, put_on_branch, status_paths, path_kind, index_tree, set_index, folder_move_with_receipts, write_blob_paths, snapshot_tree_excluding, commit_with_hooks, is_sparse, sparse_add, sparse_list, sparse_off, sparse_set, nested_pins, worktree_add, worktree_list, worktree_remove, worktree_fill, maintenance |
   | GitRemote | fetch_ref, ls_remote, push_labelled, remote_push_urls |
@@ -189,9 +203,10 @@ folders, snapshot and join reach the disk and other programs only through these 
   | `entry(path) -> io::Result<Option<EntryFacts>>` | what is at the path, not following a link: its kind, `FsEntryKind { File, Folder, Link, Other }` (EntryKind already names a git tree entry), its length, and for a link its target. EntryFacts and FsEntryKind are in wuji-types |
   | `remove_tree(path) -> io::Result<bool>` | a folder and all it holds, a link as a link; false when nothing is there |
   | `clone_tree(parent, folder, dir) -> BuildDirClone` | one build dir of clone_build_dirs: everything clone_build_dir does today for `dir` (relative to both folders), answering its BuildDirClone, moved to wuji-types. The walk is made on descriptors so that nothing put in place by name afterwards is cloned, so the walk and the refusals it meets (a symlinked ancestor on either side, a symlink at the dir, an unopenable holder) belong to the implementation, never to the caller. folders keeps the loop over the build dirs and its default list. A pure decision both implementations make (the outcome from what each side holds, a refusal's words) goes to wuji-types, so the stand-in answers Absent, Kept and Refused as the real one does |
-  | `measure_tree(path, skip) -> io::Result<TreeSize>` | folders' measure_tree, with `skip` as it takes it and TreeSize moved to wuji-types; folders words the io error as its FolderError today |
+  | `measure_tree(path, skip) -> io::Result<TreeSize>` | folders' measure_tree, with `skip` as it takes it and TreeSize moved to wuji-types; folders words the io error as its FolderError today. An entry the walk listed that answers not found when the walk reads it (its facts, or the listing of a folder it listed) is gone mid-walk, as on a live build: it counts zero bytes and no time, nothing below it is walked, and the walk goes on. Any other error stays the error. A `path` not found at all is zero bytes and no time, as today (Orc #19226). The real file system cannot be made to lose an entry at that instant, so no contract case holds this. system-memory's own test covers it with its vanish hook (below) |
   | `free_bytes(path) -> io::Result<u64>` | the bytes the caller may still write on that path's volume: statvfs_free_bytes on Unix, free_bytes_available_to_caller on Windows. A path holding a NUL answers InvalidInput, as std does |
   | `volume_of(path) -> io::Result<u64>` | folders' volume_of, per platform as today |
+  | `realpath_forgiving(path) -> PathBuf` | wuji-types' realpath_forgiving with this file system's canonicalize: std's in wuji-system; in system-memory, its tree's, which resolves each link and `..` in the prefix that exists and answers NotFound past it. It never fails |
 
 - **`Runner`.** `run(program: &Path, argv: &[OsString], folder: &Path, limit: Duration) -> io::Result<ChildExit>`:
   run_formatter_child's call and answer. The program runs in `folder` with its output captured, in its own process
@@ -216,9 +231,13 @@ folders, snapshot and join reach the disk and other programs only through these 
   - **Protected.** A protected ref moved anywhere but forward (merge_base) is refused as oplog refuses it, judged
     after Repeated, as oplog judges it.
   - **Values** are kept with their record and read back by read_valued_log.
-  - **Locks.** A lock is a name in a set. Taking a free one runs the work and frees it after. Taking a held one
-    answers HeldLockError naming the holder at once, whatever the wait: a stand-in never waits. The notifier is
-    called once with the holder, as the real one calls it when a wait starts.
+  - **Locks.** A lock is held under its own file name, from wuji-types' lock_file_name, so a bad zone or folder id is
+    the real one's BadName. Taking a free one runs the work and frees it after. Taking a held one answers
+    HeldLockError naming the holder at once, whatever the wait: a stand-in never waits. The notifier is called once
+    with the holder only where the real one would start a wait, that is where lock_wait_bound gives a bound above
+    zero: always for Oplog, for a queued name only when `wait` is above zero. For a queued name with a wait of zero,
+    and for Land and Rename, the real one refuses at once without notifying, so it is not called (Orc #19376,
+    Coord-oplog #19384).
   - **recover** decides each open intent as the real one does (decide_recovery): none open answers none; a
     half-moved intent answers Mixed and stays open, as oplog leaves it.
   - **Ids and time.** Op ids and change ids from a counter, each one new and well formed; unix_now from a clock the
@@ -252,7 +271,8 @@ folders, snapshot and join reach the disk and other programs only through these 
 - **What a test can set.** Any file, folder or link; a volume per folder; free bytes per volume; the runner's
   answers; one failure of a named method with a given io error kind and raw OS code; a path another process removes
   just before the next remove_file of it, so that call finds it gone and answers false (a file that vanishes
-  between list and remove). A test can read the tree back
+  between list and remove); and a path another process removes just after measure_tree's walk lists it, so the walk
+  finds it gone when it reads it and skips it (Orc #19226). A test can read the tree back
   and the runner's calls. None of these is part of a contract suite.
 - **Dependencies:** wuji-api and wuji-types.
 
@@ -308,6 +328,11 @@ folders, snapshot and join reach the disk and other programs only through these 
   - `at` gives a handle on another folder that shares the objects and refs.
 - **Ids.** An id is 40 or 64 lowercase hex characters, a hash of the object's own bytes, so the same object always
   has the same id. It need not be git's id.
+- **disk_usage_only.** The summed byte length of the stored objects reachable from `refs` and from no other ref.
+  It refuses a ref name with gitio's two refusals, before reading anything, and answers Ok(0) for no refs. A ref it
+  does not hold is a GitError naming it. The contract suite compares the two sides only where both answer alike
+  (no refs, the refusals, an unknown ref, more than zero for a ref nothing else reaches), since git's answer is the
+  on-disk, compressed upper bound.
 - **rev_parse.** It takes only `HEAD`, a valid full ref (`refs/...`) or a full 40- or 64-hex id. Any other form
   (a short id, a branch name without `refs/`, a revision expression) is refused with a GitError, never answered
   None. A taken form that names no commit answers None.
@@ -408,7 +433,8 @@ folders, snapshot and join reach the disk and other programs only through these 
     gives a link's target without following it; clone_tree's answer and the target agree, Shared or Copied holding
     the source's files and Refused holding none of them (the real clone refuses every dir on Linux, so the suite
     cannot require a clone); measure_tree counts
-    what was written. Its factory gives a `FileSystemOwner` (in `wuji_api::contract`): the FileSystem, a fresh root
+    what was written; realpath_forgiving of a path through a link with a missing tail answers the link's target
+    with the tail appended, and of a path that exists answers it resolved. Its factory gives a `FileSystemOwner` (in `wuji_api::contract`): the FileSystem, a fresh root
     folder the cases work under, and `make_link`, since the trait makes no link.
   - runner: a program's exit code and output come back; a program past its limit is ended and answers as
     run_formatter_child answers a timeout. Its factory gives a `RunnerOwner` (in `wuji_api::contract`): the Runner,

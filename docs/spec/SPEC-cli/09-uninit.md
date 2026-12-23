@@ -92,6 +92,21 @@ repeat still reads the config.
    - remove_every_folder failing (a folder git will not remove: exit 5, naming it and why) still runs
      sweep_set_aside, which finds every folder this run set aside, then stops: steps 3 and 4 do not run, and the
      repeat finishes.
+   - sweep_set_aside answering Err (FolderError::Git: git could not give the common dir, SPEC-folders) at either
+     call. Steps 3 and 4 do not run, since step 4 would delete the records of folders not yet swept. The repeat
+     finishes. Coord-cli #19209:
+     - After remove_every_folder failed: that failure's answer stands, with its exit, outcome, next and lines. One
+       line, `the set-aside folders were not swept: a git run failed`, stands where its set-aside lines would. In a
+       folder failure's answer that is after the failure's own lines and before the guard line. In a lock fault's
+       answer, whose guard line comes first, it is after the fault's lines (as built at zone/cli 3c11c536a).
+     - After every folder was removed: exit 5, outcome `failed`. The lines are:
+       - `ccwuji uninit: a git run failed`, as folders_error_report words FolderError::Git;
+       - `the set-aside folders were not swept`;
+       - a `left files set aside at <path>: <why>` line for each folder finish_set_aside could not delete;
+       - `removed the guard's <n> hooks and <n> folders; the branches, refs and state are kept`;
+       - the guard's line from step 1, when there is one.
+       No `nothing changed` line. next: `fix what it names, then ccwuji uninit again`, as for a folder git would not
+       remove.
    - An Unreachable folder it refuses (one that became unreachable after check 1) is exit 3, outcome `refused`, the
      line `<path> cannot be reached: <why>`, then `removed the guard's <n> hooks; nothing else changed`; next: `make
      <path> reachable again (mount its volume), then ccwuji uninit again`.
