@@ -34,6 +34,14 @@
 - **Written down as built.** folder_unsaved, its counts and disk's answer types were built in an earlier milestone
   and changed in set B, with no spec line. These lines give them one.
 
+## Amendment: AttemptsStopped when the lock release fails (2026-12-23)
+- Decided by: Orc-Wuji, as folders built it in WO-folders-ff-attempts-release; spec lines by Designer-Wuji
+  (RD-away). On Bob's review list.
+- Spec changed (SPEC-folders make_attempts): `refusal` holds the store step's refusal when there is one, and the
+  folders lock release's error only when no store step refused. The checkouts of attempts already made always run.
+- Why: the store step's refusal came first and is the one the user acts on. Before, a failed release returned
+  early, so attempt folders already made were left with no checkout and no record of that.
+
 ## Not chosen
 - **Per-platform DiskProbe words** in wuji-system. That is three texts to keep and test for one fault, and the
   platform's call name tells the user nothing they can act on.

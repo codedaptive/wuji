@@ -555,6 +555,10 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
   - AttemptsStopped is `{ refusal: Option<FolderError>, checkouts: Vec<(u32, FolderError)>, made: u32 }`. When
     every store step finished and only checkouts failed, `refusal` is None and `made` is n: every attempt folder
     stands, each listed failure with its attempt k.
+  - `refusal` holds one error. When a store step refused and releasing the folders lock then failed too, it holds
+    the store step's refusal. It holds the release's error only when no store step refused. It holds the lock's
+    error when the lock could not be taken, and then nothing was made. The checkouts of the attempts already made
+    run whatever `refusal` holds, so a failed release never leaves a made attempt folder unchecked-out.
 - `keep_set_aside(k)`: the caller holds the lock, has run recover, and passes `saved` for every attempt to be
   dropped (snapshot folder_saved_state's sense). Any dropped attempt unsaved: refused before anything is touched,
   naming it. Otherwise: the dropped worktrees and try-k's are set aside (WO-folders-8; no force), then one op moves

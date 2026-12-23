@@ -18,6 +18,17 @@
   `unknown remote: <name>` would read as some other failure, so a test on the stand-in would take a different path
   from the real run.
 
+## Amendment: worktree_list's prunable (2026-12-23)
+- Decided by: Orc-Wuji, as gitio built it in the stand-in hooks order; spec lines by Designer-Wuji (RD-away). On
+  Bob's review list.
+- Spec changed (SPEC-api, git-memory's Worktrees): worktree_list keeps every record; a folder the FileSystem no
+  longer holds is prunable; a folder added through a symlinked parent is recorded under its real path, so it is not
+  prunable while it is there; with no FileSystem every record answers prunable false and nothing is refused.
+- Why: gitio judges `prunable` on whether the root is on disk, so the stand-in judges it on whether its FileSystem
+  holds the folder, and the contract case runs the same on both. A stand-in with no FileSystem cannot see any
+  folder. Calling every folder gone would offer prunes of folders that are there; refusing would fail every logic
+  test that lists worktrees but reads no files. So it answers false, which never offers a prune.
+
 ## Not chosen
 - **One home for git-memory's two plain ref rules** (named for ccvcslib's questions 33 and 50). Orc dropped that
   finding: each copies one ccvcslib question's own check, and that check belongs to the stand-in.

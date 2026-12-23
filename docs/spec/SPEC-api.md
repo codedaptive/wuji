@@ -418,6 +418,13 @@ folders, snapshot and join reach the disk and other programs only through these 
     `.git` (q64 make_empty_working_copy): sparse_set or worktree_fill fills it. worktree_list answers the records;
     worktree_remove drops the record and the folder; worktree_fill writes every file of HEAD's tree, whatever the
     sparse list, which stays as it is (q65 fill_working_copy).
+  - **prunable.** worktree_list keeps every record and answers each one's `prunable` as gitio judges it, on whether
+    the folder is there (SPEC-gitio worktree_list):
+    - a recorded folder the FileSystem no longer holds (entry answers nothing) is prunable;
+    - a folder added through a symlinked parent is recorded under its real path, so it is found there and is not
+      prunable while it is there;
+    - with no FileSystem (`git_memory::new()`) every record answers prunable false and nothing is refused: the
+      stand-in cannot see the folders, so it never offers one as prunable.
   - **The index and status.** Each worktree has an index, a tree. index_tree and set_index read and set it;
     status_paths compares HEAD's tree, the index and the folder's files path by path; head and put_on_branch read
     and set its HEAD.
