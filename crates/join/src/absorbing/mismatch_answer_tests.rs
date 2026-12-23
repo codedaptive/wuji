@@ -1,10 +1,8 @@
 // codechi:test rit
-//! mismatch_answer: each row the expected tree, the rewritten tip's tree, the differing paths and the answer, from
-//! SPEC-join WO-join-10's "The check": equal trees pass, differing trees answer Mismatch {paths}.
 
 use super::{mismatch_answer, AbsorbAnswer};
-use gitio::Oid;
 use std::path::PathBuf;
+use wuji_types::Oid;
 
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()

@@ -1,12 +1,9 @@
-//! after_replay: the step after a replay, from its result. after_replay_tests covers both arms, a pause carrying
-//! earlier rounds' paths and a pause keeping a base and a base before included.
-
 use crate::accumulate_paths::accumulate_paths;
 use crate::after_replay_step::AfterReplayStep;
 use crate::join_state::JoinState;
 use crate::request_base::RequestBase;
 use crate::ReplayResult;
-use gitio::Oid;
+use wuji_types::Oid;
 use std::path::PathBuf;
 
 /// A clean replay rebases the request ref from `request_tip` to the new tip. A conflicted one pauses with

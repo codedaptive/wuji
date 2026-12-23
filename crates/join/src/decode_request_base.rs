@@ -1,13 +1,6 @@
-//! decode_request_base: reads the text encode_request_base writes back into a RequestBase.
-//! decode_request_base_tests covers hand-written texts, a round trip through encode_request_base and each refusal.
-//! Why strict: only encode_request_base writes these values, so a text with other members, members in another
-//! order, or a partner's request anywhere but between its zone and tip, is not a base join recorded, and the cli must
-//! not put a folder record's base back from it.
-
 use crate::partner::Partner;
 use crate::request_base::RequestBase;
-use gitio::Oid;
-use oplog::{parse_json, JsonError, JsonValue};
+use wuji_types::{parse_json, JsonError, JsonValue, Oid};
 
 /// One JSON object with exactly the members base then partners: base an object id as a string, partners an array of
 /// objects with exactly the members zone then tip, or zone then request then tip (zone and request strings, tip an

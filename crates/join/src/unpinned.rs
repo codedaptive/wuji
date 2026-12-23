@@ -1,7 +1,7 @@
-use crate::replay_git::ReplayGit;
+use wuji_api::GitRefs;
 use crate::{JoinRunError, PartnerName, PartnerSide};
 
-pub(crate) fn unpinned(git: &impl ReplayGit, name: &PartnerName) -> Result<PartnerSide, JoinRunError> {
+pub(crate) fn unpinned<G: ?Sized + GitRefs>(git: &G, name: &PartnerName) -> Result<PartnerSide, JoinRunError> {
     let zone_ref = format!("refs/heads/zone/{}", name.zone);
     let zone = git
         .read_ref(&zone_ref)

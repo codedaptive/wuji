@@ -1,4 +1,4 @@
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// The one path a join on a partner base takes, chosen by decide_base_join.
 #[derive(Clone, Debug, PartialEq, Eq)]

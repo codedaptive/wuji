@@ -1,15 +1,10 @@
 // codechi:test rit
-//! decode_request_base: hand-written texts read into their bases (no partners; two partners, one zone name escaped;
-//! a request partner); a round trip through encode_request_base over several bases; and each refusal with its
-//! reason: text that is not JSON or ends early, a member missing, extra or out of order, a base or tip that is not an
-//! id, partners that are not an array, a partner missing its tip or out of order, a request after the tip, a zone or
-//! request that is not a string.
 
 use crate::decode_request_base::decode_request_base;
 use crate::encode_request_base::encode_request_base;
 use crate::partner::Partner;
 use crate::request_base::RequestBase;
-use gitio::Oid;
+use wuji_types::Oid;
 
 const ONE: &str = "1111111111111111111111111111111111111111";
 const TWO: &str = "2222222222222222222222222222222222222222";

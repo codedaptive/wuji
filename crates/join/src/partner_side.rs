@@ -1,21 +1,9 @@
-//! partner_side: reads the side a partner is merged as. decide_partner_side_tests covers its decision.
-//! No unit test: it only composes git calls (read_ref, is_ancestor, rev_list, commit_info, the trailers read).
-//! tests/partner_base's partner_side.rs covers it in a throwaway repository: a request partner's branch tip; its
-//! zone's tip when the branch is gone, when the zone holds its tip, when it holds the joining request's own work and
-//! when it holds a commit whose trailers cannot be read; the branch tip at the cut even holding either; a zone
-//! partner's zone tip.
-
+use wuji_api::{GitRefs, GitObjects, GitHistory};
 use crate::decide_partner_side::decide_partner_side;
 use crate::{JoinRunError, Joining, PartnerName, PartnerSide};
-use gitio::{Git, Oid};
-use oplog::{read_wuji_trailers, WujiTrailerError, WujiTrailers};
+use wuji_types::{pick_wuji_trailers, Oid, WujiTrailers};
 
-/// The side of `partner`. A zone partner's side is the tip of `refs/heads/zone/<zone>`. A request partner's side is
-/// the tip of `refs/heads/req/<zone>/<request>` (never its snapshot ref), read once, unless decide_partner_side reads
-/// it as its zone's tip instead, with why in `as_zone`. `joining` is the request being joined, whose own work the
-/// side must not hold, nor a commit whose trailers cannot be read and so might be that work; None at the cut. A
-/// missing zone ref is ZoneMissing naming it; a git failure is Git.
-pub fn partner_side(git: &Git, partner: &PartnerName, joining: Option<&Joining>) -> Result<PartnerSide, JoinRunError> {
+pub fn partner_side<G: ?Sized + GitRefs + GitObjects + GitHistory>(git: &G, partner: &PartnerName, joining: Option<&Joining>) -> Result<PartnerSide, JoinRunError> {
     let Some(joining) = joining else {
         return crate::unpinned::unpinned(git, partner);
     };
@@ -47,18 +35,15 @@ pub fn partner_side(git: &Git, partner: &PartnerName, joining: Option<&Joining>)
     }
 }
 
-/// The Wuji trailers of each commit `tip` holds and `zone_tip` does not, and whether one of those commits could not
-/// be read: a malformed Change-Id trailer makes read_wuji_trailers refuse the whole message, so that commit gives no
-/// trailers and sets the flag.
-fn trailers_not_in(git: &Git, zone_tip: &Oid, tip: &Oid) -> Result<(Vec<WujiTrailers>, bool), JoinRunError> {
+fn trailers_not_in<G: ?Sized + GitObjects + GitHistory>(git: &G, zone_tip: &Oid, tip: &Oid) -> Result<(Vec<WujiTrailers>, bool), JoinRunError> {
     let mut all = Vec::new();
     let mut unreadable = false;
     for commit in git.rev_list(zone_tip, tip).map_err(JoinRunError::Git)? {
         let message = git.commit_info(&commit).map_err(JoinRunError::Git)?.message;
-        match read_wuji_trailers(git, &message) {
+        let pairs = git.trailers(&message).map_err(JoinRunError::Git)?;
+        match pick_wuji_trailers(&pairs) {
             Ok(trailers) => all.push(trailers),
-            Err(WujiTrailerError::ChangeId(_)) => unreadable = true,
-            Err(WujiTrailerError::Git(error)) => return Err(JoinRunError::Git(error)),
+            Err(_) => unreadable = true,
         }
     }
     Ok((all, unreadable))

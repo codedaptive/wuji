@@ -1,17 +1,16 @@
+use wuji_api::{FileSystem, GitRepo, GitRefs, GitObjects, GitHistory};
 use crate::after_replay::after_replay;
 use crate::after_replay_step::AfterReplayStep;
 use crate::receipts::Receipts;
 use crate::replay_settling::replay_settling;
 use crate::settled::Settled;
 use crate::{JoinRunError, RequestBase};
-use gitio::{Git, Oid};
+use wuji_types::Oid;
 
-/// Replays the request's commits after `from_base` onto `onto`, settling the conflicted paths `receipts` matches to
-/// the running tip's side (replay_settling), and takes the step after it, a pause keeping `keep` as its base and
-/// `before` as its base before. The answer lists the paths settled.
-#[allow(clippy::too_many_arguments)] // eight inputs, each a distinct fact of the replay and the pause it may keep
-pub(crate) fn replayed_step(
-    git: &Git,
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn replayed_step<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory>(
+    git: &G,
+    fs: &dyn FileSystem,
     from_base: &Oid,
     request_ref: &str,
     request_tip: &Oid,
@@ -20,7 +19,7 @@ pub(crate) fn replayed_step(
     before: &RequestBase,
     receipts: &Receipts,
 ) -> Result<Settled<AfterReplayStep>, JoinRunError> {
-    let replayed = replay_settling(git, from_base, request_ref, onto, receipts).map_err(JoinRunError::Replay)?;
+    let replayed = replay_settling(git, fs, from_base, request_ref, onto, receipts).map_err(JoinRunError::Replay)?;
     let step = after_replay(request_ref, request_tip, onto, &[], Some(keep), Some(before), replayed.answer);
     Ok(Settled { answer: step, settled: replayed.settled })
 }

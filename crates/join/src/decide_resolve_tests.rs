@@ -1,14 +1,11 @@
 // codechi:test rit
-//! decide_resolve: each rule in order, the precedence between them, Finish and Rebase carrying the state's saved
-//! folder tree (None and Some), and that the markers are read only at the marker check: every step before it gets a
-//! marker read that panics if called.
 
 use crate::decide_resolve::decide_resolve;
 use crate::join_state::JoinState;
 use crate::resolve_step::ResolveStep;
 use crate::MarkedFile;
-use gitio::Oid;
 use std::path::PathBuf;
+use wuji_types::Oid;
 
 const REQUEST_TIP: &str = "1111111111111111111111111111111111111111";
 const STATE_TREE: &str = "2222222222222222222222222222222222222222";
@@ -45,7 +42,6 @@ fn marked(path: &str, lines: &[usize]) -> MarkedFile {
     MarkedFile { path: PathBuf::from(path), lines: lines.to_vec() }
 }
 
-/// The marker read for a step that must not read the files.
 fn never() -> Result<Vec<MarkedFile>, String> {
     panic!("the conflicted files must not be read for this step")
 }

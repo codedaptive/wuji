@@ -1,15 +1,10 @@
-// codechi:test rit
-//! recorded_base: Recorded for a join-rebase op and a join-zone-request op in any phase, the first of repeated values
-//! taken; NotRecorded for an op with no values, an older resolve op with only folder_tree and join_state, an op with
-//! only one of the two keys, and another kind carrying both; Unreadable, naming the key, for a value that does not
-//! decode. Ops are built as data; the recorded texts are written out by hand.
+// codechi:test zut
 
 use crate::partner::Partner;
 use crate::recorded_base::recorded_base;
 use crate::recorded_base_type::RecordedBase;
 use crate::request_base::RequestBase;
-use gitio::Oid;
-use oplog::{OpPhase, OpRecord, ValuedRecord};
+use wuji_types::{Oid, OpPhase, OpRecord, ValuedRecord};
 
 const BEFORE: &str = "{\"base\":\"1111111111111111111111111111111111111111\",\"partners\":[]}";
 const AFTER: &str = concat!(
@@ -84,6 +79,11 @@ fn recorded_base_reads_the_two_values_of_a_join_op() {
         (
             "a garbled base_before",
             op("join-rebase", OpPhase::Done, &[("base_before", "{\"base\""), both[1]]),
+            RecordedBase::Unreadable { reason: "base_before: the text ends before the base is complete".to_string() },
+        ),
+        (
+            "both bases garbled",
+            op("join-rebase", OpPhase::Done, &[("base_before", "{\"base\""), ("base_after", "[]")]),
             RecordedBase::Unreadable { reason: "base_before: the text ends before the base is complete".to_string() },
         ),
         (

@@ -1,7 +1,4 @@
-//! decode_resolution: reads the text of one remembered-resolutions store entry. decode_resolution_tests covers
-//! well-formed entries, the round trip through encode_resolution, and each refusal.
-
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// The resolved blob's id when `text` is exactly one object id followed by one newline; anything else (no newline,
 /// text after it, a second line, text that is not an id, nothing) is None, an entry that reads as unknown.

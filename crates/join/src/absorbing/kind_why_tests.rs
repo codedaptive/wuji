@@ -1,9 +1,7 @@
 // codechi:test rit
-//! kind_why: each row a pair of entry kinds (T's, the folder's; None for no entry) and the why from SPEC-join
-//! WO-join-10's "Which paths".
 
 use super::kind_why;
-use gitio::TreeEntryKind;
+use wuji_types::TreeEntryKind;
 
 #[test]
 fn only_two_files_or_two_executable_files_are_not_left_whole() {

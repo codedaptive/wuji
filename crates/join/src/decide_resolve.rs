@@ -1,10 +1,7 @@
-//! decide_resolve: the resolve step from the paused state, where its request ref is now, the marker read and the
-//! caller's tree. decide_resolve_tests covers each rule, the precedence between them and when the markers are read.
-
 use crate::join_state::JoinState;
 use crate::resolve_step::ResolveStep;
 use crate::MarkedFile;
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// The rules, in this order: no state -> NothingToResolve; a saved `rebased_to` the request ref is already at ->
 /// Finish (the op moved it; only the state is left); the request ref anywhere but the state's request tip -> Stale;

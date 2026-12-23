@@ -47,6 +47,9 @@ pub(crate) use rewrite_round::RewriteRound;
 pub(crate) use text_why::text_why;
 
 #[cfg(test)]
+#[path = "absorb_tests.rs"]
+mod absorb_tests;
+#[cfg(test)]
 #[path = "absorb_op_tests.rs"]
 mod absorb_op_tests;
 #[cfg(test)]

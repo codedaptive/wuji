@@ -1,6 +1,4 @@
 // codechi:test zut
-//! unit_tests: declares the crate's unit-test files. Test-only; kept out of lib.rs so lib.rs stays within 150
-//! lines. Each test file reaches the code through crate:: paths.
 
 #[path = "accumulate_paths_tests.rs"]
 mod accumulate_paths_tests;
@@ -12,6 +10,8 @@ mod after_replay_tests;
 mod base_values_tests;
 #[path = "check_onto_tests.rs"]
 mod check_onto_tests;
+#[path = "check_restore_join_state_tests.rs"]
+mod check_restore_join_state_tests;
 #[path = "classify_conflicted_tests.rs"]
 mod classify_conflicted_tests;
 #[path = "count_empty_tests.rs"]
@@ -52,6 +52,8 @@ mod encode_resolution_value_tests;
 mod fast_forward_op_tests;
 #[path = "file_markers_tests.rs"]
 mod file_markers_tests;
+#[path = "fill_remembered_tests.rs"]
+mod fill_remembered_tests;
 #[path = "folder_tree_values_tests.rs"]
 mod folder_tree_values_tests;
 #[path = "join_answer_display_tests.rs"]
@@ -60,10 +62,14 @@ mod join_answer_display_tests;
 mod join_error_display_tests;
 #[path = "join_error_from_git_tests.rs"]
 mod join_error_from_git_tests;
+#[path = "join_on_base_with_origin_settling_tests.rs"]
+mod join_on_base_with_origin_settling_tests;
 #[path = "join_run_error_display_restore_tests.rs"]
 mod join_run_error_display_restore_tests;
 #[path = "join_run_error_display_tests.rs"]
 mod join_run_error_display_tests;
+#[path = "join_settling_tests.rs"]
+mod join_settling_tests;
 #[path = "join_state_path_tests.rs"]
 mod join_state_path_tests;
 #[path = "join_state_value_tests.rs"]
@@ -76,12 +82,20 @@ mod map_steps_tests;
 mod marked_lines_tests;
 #[path = "op_applied_tests.rs"]
 mod op_applied_tests;
+#[path = "overlap_for_tests.rs"]
+mod overlap_for_tests;
 #[path = "pair_overlaps_tests.rs"]
 mod pair_overlaps_tests;
 #[path = "pair_overlaps_for_tests.rs"]
 mod pair_overlaps_for_tests;
+#[path = "partner_side_tests.rs"]
+mod partner_side_tests;
+#[path = "put_back_resolutions_tests.rs"]
+mod put_back_resolutions_tests;
 #[path = "read_git_replay_tests.rs"]
 mod read_git_replay_tests;
+#[path = "read_marked_files_tests.rs"]
+mod read_marked_files_tests;
 #[path = "rebase_op_tests.rs"]
 mod rebase_op_tests;
 #[path = "recorded_base_tests.rs"]
@@ -90,6 +104,8 @@ mod recorded_base_tests;
 mod release_op_tests;
 #[path = "recorded_join_state_tests.rs"]
 mod recorded_join_state_tests;
+#[path = "release_partners_settling_tests.rs"]
+mod release_partners_settling_tests;
 #[path = "replay_commit_tests.rs"]
 mod replay_commit_tests;
 #[path = "replay_commits_tests.rs"]
@@ -100,8 +116,16 @@ mod replay_fallback_tests;
 mod replay_in_tests;
 #[path = "replay_mapped_continued_in_tests.rs"]
 mod replay_mapped_continued_in_tests;
+#[path = "replay_mapped_continued_settling_tests.rs"]
+mod replay_mapped_continued_settling_tests;
 #[path = "replay_mapped_in_tests.rs"]
 mod replay_mapped_in_tests;
+#[path = "replay_mapped_settling_tests.rs"]
+mod replay_mapped_settling_tests;
+#[path = "replay_range_start_with_origin_tests.rs"]
+mod replay_range_start_with_origin_tests;
+#[path = "replay_settling_tests.rs"]
+mod replay_settling_tests;
 #[path = "replay_start_past_origin_tests.rs"]
 mod replay_start_past_origin_tests;
 #[path = "replay_start_tests.rs"]
@@ -114,19 +138,29 @@ mod resolution_name_tests;
 mod resolution_pairs_of_tests;
 #[path = "resolution_path_tests.rs"]
 mod resolution_path_tests;
+#[path = "resolve_on_base_settling_tests.rs"]
+mod resolve_on_base_settling_tests;
 #[path = "resolved_commit_of_in_tests.rs"]
 mod resolved_commit_of_in_tests;
+#[path = "resolved_commit_of_tests.rs"]
+mod resolved_commit_of_tests;
 #[path = "resolved_folder_tree_tests.rs"]
 mod resolved_folder_tree_tests;
+#[path = "restore_join_state_tests.rs"]
+mod restore_join_state_tests;
 #[path = "restore_refusal_tests.rs"]
 mod restore_refusal_tests;
 #[path = "restore_state_step_tests.rs"]
 mod restore_state_step_tests;
 #[path = "settle_in_tests.rs"]
 mod settle_in_tests;
+#[path = "settle_receipts_tests.rs"]
+mod settle_receipts_tests;
 #[path = "state_base_after_tests.rs"]
 mod state_base_after_tests;
 #[path = "tree_refusal_tests.rs"]
 mod tree_refusal_tests;
+#[path = "write_conflicted_files_tests.rs"]
+mod write_conflicted_files_tests;
 #[path = "zone_request_op_tests.rs"]
 mod zone_request_op_tests;

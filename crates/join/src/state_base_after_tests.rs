@@ -1,12 +1,10 @@
 // codechi:test rit
-//! state_base_after: a state with a base answers that base, partners kept; one without answers its onto with no
-//! partners.
 
 use crate::join_state::JoinState;
 use crate::partner::Partner;
 use crate::request_base::RequestBase;
 use crate::state_base_after::state_base_after;
-use gitio::Oid;
+use wuji_types::Oid;
 
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()

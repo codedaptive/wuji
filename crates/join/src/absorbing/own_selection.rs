@@ -1,7 +1,4 @@
-//! OwnSelection: which of a request's own commits absorb may fold into. A declaration only; the absorb ZITs in
-//! crates/join/tests/absorb/ exercise it through own_commits.
-
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// The own commits of a request (T's first-parent line back to base), as own_commits reads them.
 #[derive(Clone, Debug, PartialEq, Eq)]

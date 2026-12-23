@@ -1,10 +1,3 @@
-//! join: replays a request's commits onto its zone, joins the request, makes a partner merge and joins a request on
-//! that base, takes a request off its partners (release_partners_settling), pauses a conflicted join for `resolve`, restores a
-//! paused join after an undo, lists the paths open requests both change (overlap), and folds a request folder's
-//! unsaved fixes into the request's own commits that last touched those lines (absorb).
-//! Past 150 lines: this is the crate's bridge, one `mod` or `pub use` line per file, and a `mod` line cannot move
-//! out of the crate root without nesting its module.
-
 mod absorbing;
 mod accumulate_paths;
 mod add_resolution_pair;
@@ -57,8 +50,6 @@ mod fill_remembered;
 mod finish_resolve;
 mod folder_tree_name;
 mod folder_tree_values;
-mod git_replay_git;
-mod join;
 mod join_answer;
 mod join_answer_display;
 mod join_decision;
@@ -121,16 +112,12 @@ mod recorded_join_state;
 mod remembering;
 mod remerged;
 mod remove_join_state;
-mod replay;
 mod replay_commit;
 mod replay_commits;
 mod replay_fallback;
-mod replay_git;
 mod replay_in;
-mod replay_mapped;
 mod replay_mapped_in;
 mod replay_mapped_settling;
-mod replay_mapped_by_id;
 mod replay_mapped_by_id_settling;
 mod replay_mapped_continued_in;
 mod replay_mapped_continued_settling;
@@ -149,8 +136,6 @@ mod resolution_pairs_of;
 mod resolution_path;
 mod resolution_value_name;
 mod resolutions_put_back;
-mod resolve;
-mod resolve_on_base;
 mod resolve_on_base_settling;
 mod resolve_step;
 mod restore_join_state;
@@ -185,7 +170,6 @@ pub use base_join_answer::BaseJoinAnswer;
 pub use base_join_with::BaseJoinWith;
 pub use check_restore_join_state::check_restore_join_state;
 pub use folder_tree_name::FOLDER_TREE;
-pub use join::join;
 pub use join_answer::JoinAnswer;
 pub use join_error::JoinError;
 pub use join_on_base_with_origin_settling::join_on_base_with_origin_settling;
@@ -217,9 +201,6 @@ pub use receipts::Receipts;
 pub use recorded_base_type::RecordedBase;
 pub use release_answer::ReleaseAnswer;
 pub use release_partners_settling::release_partners_settling;
-pub use replay::replay;
-pub use replay_mapped::replay_mapped;
-pub use replay_mapped_by_id::replay_mapped_by_id;
 pub use replay_mapped_by_id_settling::replay_mapped_by_id_settling;
 pub use replay_mapped_continued_settling::replay_mapped_continued_settling;
 pub use replay_mapped_settling::replay_mapped_settling;
@@ -228,7 +209,6 @@ pub use replay_result::ReplayResult;
 pub use replay_settling::replay_settling;
 pub use request_base::RequestBase;
 pub use resolutions_put_back::ResolutionsPutBack;
-pub use resolve::resolve;
 pub use resolve_on_base_settling::resolve_on_base_settling;
 pub use resolved_commit_of::resolved_commit_of;
 pub use restore_join_state::restore_join_state;
@@ -239,12 +219,6 @@ pub use tree_refusal::tree_refusal;
 pub use write_conflicted_files::write_conflicted_files;
 
 #[cfg(test)]
-mod fake_call;
-#[cfg(test)]
 mod not_unicode_path;
-#[cfg(test)]
-mod replay_git_fake;
-#[cfg(test)]
-mod replay_git_fake_impl;
 #[cfg(test)]
 mod unit_tests;

@@ -1,10 +1,6 @@
-//! decode_resolution_value: one value pair of a resolve op read back into a ResolutionPair.
-//! decode_resolution_value_tests covers the round trip through encode_resolution_value, each refusal and a name of
-//! another value.
-
 use crate::resolution_pair::ResolutionPair;
 use crate::resolution_value_name::RESOLUTION_VALUE;
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// None when `name` does not start with RESOLUTION_VALUE: the pair is another value. Else the pair, or a refusal
 /// starting with `name` when the key is empty or holds a space, the value is not `<before> <after>` with exactly one

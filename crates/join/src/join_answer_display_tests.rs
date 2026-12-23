@@ -1,9 +1,8 @@
 // codechi:test rit
-//! Display for JoinAnswer: each variant's text names its ids, refs, files and next step.
 
 use crate::JoinAnswer;
-use gitio::Oid;
 use std::path::PathBuf;
+use wuji_types::Oid;
 
 const FROM: &str = "1111111111111111111111111111111111111111";
 const TO: &str = "2222222222222222222222222222222222222222";

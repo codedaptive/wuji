@@ -1,8 +1,4 @@
-//! kind_why: why a path is left whole for the kinds of its two entries. kind_why_tests covers each answer: two
-//! files or two executable files, a new or deleted file or executable file, and a changed kind (a file against an
-//! executable file, and a link, folder or nested repository against a file, its own kind, or an absent side).
-
-use gitio::TreeEntryKind;
+use wuji_types::TreeEntryKind;
 
 /// None when T's entry `t` and the folder's entry `folder` are both files or both executable files. Otherwise the
 /// why the path is left whole: `a new file` when T has none and the folder holds a file or an executable file, `a

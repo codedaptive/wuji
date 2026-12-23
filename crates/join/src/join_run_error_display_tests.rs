@@ -1,8 +1,7 @@
 // codechi:test rit
 use crate::{JoinError, JoinRunError, MarkedFile};
-use gitio::{GitError, Oid};
-use oplog::{OpPhase, OpRecord, OpResult, OplogError, RefMove};
 use std::path::PathBuf;
+use wuji_types::{GitError, Oid, OpPhase, OpRecord, OpResult, OplogError, RefMove};
 
 const OLD: &str = "1111111111111111111111111111111111111111";
 const NEW: &str = "2222222222222222222222222222222222222222";

@@ -1,12 +1,9 @@
 // codechi:test rit
-//! add_resolution_pair: rows of a list, a key, a written blob and the closure's before, each with the list expected:
-//! a new key with no entry, a new key with a blob, a listed key written again (its before kept, the closure not
-//! called), and the order of the keys kept.
 
 use crate::add_resolution_pair::add_resolution_pair;
 use crate::resolution_pair::ResolutionPair;
-use gitio::Oid;
 use std::cell::Cell;
+use wuji_types::Oid;
 
 fn oid(digit: char) -> Oid {
     Oid::parse(&digit.to_string().repeat(40)).unwrap()
@@ -18,7 +15,6 @@ fn pair(key: &str, before: Option<char>, after: char) -> ResolutionPair {
 
 #[test]
 fn a_key_is_added_or_takes_the_new_after() {
-    // (name, list before, key, after, the closure's before, list expected, whether the closure is called)
     let rows = [
         ("new key with none", vec![], "a", '2', None, vec![pair("a", None, '2')], true),
         ("new key with a blob", vec![], "a", '2', Some('1'), vec![pair("a", Some('1'), '2')], true),

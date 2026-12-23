@@ -3,7 +3,7 @@
 //! its two callers.
 
 use crate::partner::Partner;
-use oplog::write_json_string;
+use wuji_types::write_json_string;
 use std::fmt::Write;
 
 /// Appends `[{"zone":<string>,"tip":"<hex>"},...]` to `out` with no whitespace, the partners in order. A request

@@ -1,10 +1,8 @@
 // codechi:test rit
-//! op_applied: Done as success; Repeated, Failed and an apply error each refused with what they carry.
 
 use crate::op_applied::op_applied;
 use crate::JoinRunError;
-use gitio::Oid;
-use oplog::{ApplyOutcome, OpPhase, OpRecord, OpResult, OplogError, RefMove};
+use wuji_types::{ApplyOutcome, Oid, OpPhase, OpRecord, OpResult, OplogError, RefMove};
 
 fn record(phase: OpPhase, result: OpResult) -> OpRecord {
     OpRecord {

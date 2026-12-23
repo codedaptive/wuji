@@ -1,8 +1,5 @@
-//! release_op: the op that moves a request ref off its partners. release_op_tests covers every field.
-
 use crate::rebase_op::rebase_op;
-use gitio::Oid;
-use oplog::Op;
+use wuji_types::{Oid, Op};
 
 /// rebase_op's op (kind `join-rebase`, its key, one move of `request_ref` from `from` to `to`), since a release is a
 /// rebase of the request and is finished and undone as one; only the reason differs, naming the release.

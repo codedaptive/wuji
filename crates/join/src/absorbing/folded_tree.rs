@@ -1,18 +1,12 @@
-//! folded_tree: T's tree with some homed hunks applied. No unit test: it writes blobs and a tree with git;
-//! apply_hunks_tests covers the bytes, and the absorb ZITs in crates/join/tests/absorb/main.rs cover it through
-//! absorb's rewrite and check.
-
+use wuji_api::GitObjects;
 use super::lines::apply_hunks;
 use wuji_types::LineHunk;
 use super::{HomedHunk, PathText};
 use crate::JoinRunError;
-use gitio::{Git, Oid};
+use wuji_types::Oid;
 
-/// The tree of `t` (the request tip) with each path of `texts` that has hunks among `hunks` set to a blob of T's
-/// bytes with those hunks applied, in the order given, through gitio's tree_with_blobs, which keeps each path's
-/// kind. With no such path it is T's tree itself, and nothing is written.
-pub(crate) fn folded_tree(
-    git: &Git,
+pub(crate) fn folded_tree<G: ?Sized + GitObjects>(
+    git: &G,
     t: &Oid,
     texts: &[PathText],
     hunks: &[&HomedHunk],

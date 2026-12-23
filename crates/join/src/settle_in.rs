@@ -1,23 +1,12 @@
-//! settle_in: one merge's conflicted receipt paths taken from the onto side, over any ReplayGit, so it can be
-//! unit-tested with a fake (settle_in_tests).
-
+use wuji_api::GitObjects;
 use crate::receipts::Receipts;
-use crate::replay_git::ReplayGit;
 use crate::settled::Settled;
 use crate::JoinError;
-use gitio::{MergeTreeOutcome, Oid, TreeWithPathsAnswerError};
+use wuji_types::{MergeTreeOutcome, Oid, TreeWithPathsAnswerError};
 use std::path::PathBuf;
 
-/// `outcome` (a merge whose ours is `onto`) with each conflicted path `receipts` matches taken from `onto`'s tree:
-/// onto's entry, or none where onto has none (tree_with_paths_answered). A clean outcome, or a conflicted one with no
-/// matched path, comes back unchanged with nothing settled and no git call. Otherwise all matched paths, in git's
-/// order, are settled in one tree_with_paths_answered call: none left is Clean with the settled tree, else
-/// Conflicted with the settled tree and only the paths left. A rename/rename needs nothing apart: each path git lists
-/// for it is settled when matched. A refused or unreadable answer (for example onto holding a folder at a matched
-/// path) settles nothing: the outcome comes back unchanged, its paths still conflicted, so remembered resolutions may
-/// then answer them as any conflicted path. A git failure is Git.
-pub(crate) fn settle_in(
-    git: &impl ReplayGit,
+pub(crate) fn settle_in<G: ?Sized + GitObjects>(
+    git: &G,
     onto: &Oid,
     outcome: MergeTreeOutcome,
     receipts: &Receipts,

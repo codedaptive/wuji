@@ -1,10 +1,9 @@
 // codechi:test rit
-//! decide_join: each of the four rules, and equal tips as Joined.
 
 use crate::decide_join::decide_join;
 use crate::join_decision::JoinDecision;
 use crate::join_read::JoinRead;
-use gitio::Oid;
+use wuji_types::Oid;
 
 const ZONE: &str = "1111111111111111111111111111111111111111";
 const REQUEST: &str = "2222222222222222222222222222222222222222";

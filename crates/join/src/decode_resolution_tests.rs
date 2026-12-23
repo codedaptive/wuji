@@ -1,9 +1,8 @@
 // codechi:test rit
-//! decode_resolution: hand-written entries, the round trip through encode_resolution, and each refusal.
 
 use crate::decode_resolution::decode_resolution;
 use crate::encode_resolution::encode_resolution;
-use gitio::Oid;
+use wuji_types::Oid;
 
 const SHA1: &str = "abcdef0123456789abcdef0123456789abcdef01";
 const SHA256: &str = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";

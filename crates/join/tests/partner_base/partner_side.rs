@@ -1,6 +1,8 @@
-// codechi:test rit
+// codechi:test zit
 use super::support::*;
 use join::{AsZone, BaseJoinAnswer, Joining, Partner, PartnerName, RequestBase};
+use oplog_memory::LogMemory;
+use wuji_api::{GitObjects, GitRefs};
 
 #[derive(Clone, Copy)]
 enum SideCase { Branch, Gone, Joined, Own, Cut, Unreadable, UnreadableCut, Zone }
@@ -52,6 +54,7 @@ side_rows! {
 #[test]
 fn join_with_own_work_in_partner_keeps_every_commit() {
     let f = Fixture::new();
+    let log = LogMemory::new(&f.git);
     let root = f.commit(&[("root", b"root\n")], None, "root\n");
     let zone = f.commit(&[("root", b"root\n"), ("zone", b"zone\n")], Some(&root), "zone\n");
     let own1 = f.commit(&[("root", b"root\n"), ("zone", b"zone\n"), ("own1", b"first\n")], Some(&zone), OWN_MESSAGE);
@@ -60,14 +63,14 @@ fn join_with_own_work_in_partner_keeps_every_commit() {
     let branch = f.commit(&[("root", b"root\n"), ("zone", b"zone\n"), ("own1", b"first\n"), ("own2", b"second\n"), ("partner", b"p\n")], Some(&own2), "partner\n");
     f.update(P1_REF, &partner_zone);
     f.update(&request_partner_ref("p1", "feature"), &branch);
-    f.checkout_real(&zone, &own2);
+    f.place_real(&zone, &own2);
     let names = [PartnerName { zone: "p1".into(), request: Some("feature".into()) }];
     let before = RequestBase { base: zone.clone(), partners: vec![] };
-    let result = f.join_with(&before, &names);
+    let result = f.join_with(&log, &before, &names);
     assert_eq!(result.as_zone, vec![AsZone { zone: "p1".into(), request: "feature".into(), why: "holds this request's own work".into() }]);
     let BaseJoinAnswer::Rebased { base, .. } = result.answer else { panic!("expected rebase") };
     assert_eq!(base.partners, vec![Partner { zone: "p1".into(), request: Some("feature".into()), tip: partner_zone }]);
-    let result = f.join_with(&base, &names);
+    let result = f.join_with(&log, &base, &names);
     assert!(matches!(result.answer, BaseJoinAnswer::ZoneJoined { .. }));
     let tip = f.git.read_ref(ZONE_REF).unwrap().unwrap();
     assert_eq!(f.git.commit_info(&tip).unwrap().tree,
@@ -77,12 +80,13 @@ fn join_with_own_work_in_partner_keeps_every_commit() {
 #[test]
 fn join_with_adds_partner_to_plain_record() {
     let f = Fixture::new();
+    let log = LogMemory::new(&f.git);
     let root = f.commit(&[("root", b"root\n")], None, "root\n");
     let zone = f.commit(&[("root", b"root\n"), ("zone", b"zone\n")], Some(&root), "zone\n");
     let p1 = f.commit(&[("root", b"root\n"), ("partner", b"p\n")], Some(&root), "partner\n");
     let own = f.commit(&[("root", b"root\n"), ("zone", b"zone\n"), ("own", b"own\n")], Some(&zone), OWN_MESSAGE);
-    f.update(P1_REF, &p1); f.checkout_real(&zone, &own);
-    let result = f.join_with(&RequestBase { base: zone, partners: vec![] }, &[PartnerName { zone: "p1".into(), request: None }]);
+    f.update(P1_REF, &p1); f.place_real(&zone, &own);
+    let result = f.join_with(&log, &RequestBase { base: zone, partners: vec![] }, &[PartnerName { zone: "p1".into(), request: None }]);
     assert!(result.as_zone.is_empty());
     let BaseJoinAnswer::Rebased { base, .. } = result.answer else { panic!("expected rebase") };
     assert_eq!(base.partners, vec![Partner { zone: "p1".into(), request: None, tip: p1 }]);

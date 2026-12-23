@@ -1,6 +1,6 @@
 // codechi:test rit
 use crate::JoinError;
-use gitio::{GitError, Oid};
+use wuji_types::{GitError, Oid};
 
 const ID: &str = "1111111111111111111111111111111111111111";
 

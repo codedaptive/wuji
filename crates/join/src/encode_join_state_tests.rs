@@ -1,19 +1,13 @@
 // codechi:test rit
-//! encode_join_state: literal expected text written by hand, empty arrays, both flag values, a rebased tip and
-//! folder tree, all_files differing from files, escapes, a non-UTF-8 path in files and in all_files, and a base with
-//! two partners, with a request partner and with none written after folder_tree; a base before, a zone partner and a
-//! request partner in it, written after the base keys, or after folder_tree when there is no base; resolutions written
-//! last as `<key> <before> <after>` strings, after the base before keys or after folder_tree (an empty list writes
-//! no key, as the tests above show).
 
 use crate::encode_join_state::encode_join_state;
 use crate::join_state::JoinState;
 use crate::partner::Partner;
 use crate::request_base::RequestBase;
 use crate::resolution_pair::ResolutionPair;
-use gitio::Oid;
 use crate::not_unicode_path::not_unicode_path;
 use std::path::PathBuf;
+use wuji_types::Oid;
 
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()

@@ -1,23 +1,15 @@
-//! replay_mapped_continued_in: replay_mapped_continued_settling's decisions, over any ReplayGit, so they can be
-//! unit-tested with a fake.
-
+use wuji_api::{GitRepo, GitRefs, GitObjects, GitHistory};
 use crate::check_onto::check_onto;
 use crate::dropped_as_emptied::dropped_as_emptied;
 use crate::receipts::Receipts;
 use crate::remembering::Remembering;
 use crate::replay_commits::replay_commits;
-use crate::replay_git::ReplayGit;
 use crate::settled::Settled;
 use crate::{JoinError, MappedCommit, MappedReplay};
-use gitio::Oid;
+use wuji_types::Oid;
 
-/// Checks `onto` exists before any other call, then reads `commit` (a root or merge commit is refused, as
-/// replay_commit refuses it) and `resolved`'s tree. The replay goes on from `resolved`, or from `replayed_tip` when
-/// dropped_as_emptied drops `resolved`, and replays `remaining` onto it with replay_commits, reading no remembered
-/// resolution (Remembering::Off). The answer is that replay's result and settled paths, with `commit` mapped to the
-/// tip the replay went on from ahead of the replay's mapping. Writes objects; moves no ref.
-pub(crate) fn replay_mapped_continued_in(
-    git: &impl ReplayGit,
+pub(crate) fn replay_mapped_continued_in<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory>(
+    git: &G,
     onto: &Oid,
     commit: &Oid,
     resolved: &Oid,

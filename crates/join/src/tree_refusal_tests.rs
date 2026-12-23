@@ -1,18 +1,14 @@
 // codechi:test rit
-//! tree_refusal: a folder refusal is ConflictedPathIsFolder naming its path as given; the other refusals are
-//! ConflictedPathRefused naming their path (an overlap the one first in files, or none) with the refusal's Display
-//! as reason; Unreadable is refused naming no path with its message; every Git passes through equal.
 
 use crate::tree_refusal::tree_refusal;
 use crate::JoinRunError;
-use gitio::{GitError, TreeWithPathsAnswerError, TreeWithPathsRefusal};
 use std::path::PathBuf;
+use wuji_types::{GitError, TreeWithPathsAnswerError, TreeWithPathsRefusal};
 
 fn p(path: &str) -> PathBuf {
     PathBuf::from(path)
 }
 
-/// `lib/x` comes before `lib`, so an overlap of the two must name `lib/x`.
 fn files() -> Vec<PathBuf> {
     vec![p("src/a.rs"), p("my \"odd\" file.txt"), p("lib/x"), p("lib")]
 }

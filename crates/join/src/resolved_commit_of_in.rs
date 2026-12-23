@@ -1,16 +1,9 @@
-//! resolved_commit_of_in: the resolved commit's rule, over any ReplayGit. resolved_commit_of_in_tests covers the
-//! commit written and the refusal of an empty author date.
-
-use crate::replay_git::ReplayGit;
+use wuji_api::GitObjects;
 use crate::JoinError;
-use gitio::Oid;
+use wuji_types::Oid;
 
-/// Writes a commit of `resolved_tree` on `replayed_tip`, with `commit`'s message (trailers and change ID kept) and
-/// author (its raw date unchanged); the committer is left to git's own identity, as replay_commit does. A `commit`
-/// whose author date is empty is refused before any commit is written, since commit_tree cannot hand an empty date
-/// back unchanged.
-pub(crate) fn resolved_commit_of_in(
-    git: &impl ReplayGit,
+pub(crate) fn resolved_commit_of_in<G: ?Sized + GitObjects>(
+    git: &G,
     commit: &Oid,
     replayed_tip: &Oid,
     resolved_tree: &Oid,

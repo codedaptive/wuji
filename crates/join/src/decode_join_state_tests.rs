@@ -1,14 +1,4 @@
 // codechi:test rit
-//! decode_join_state: a hand-written text read into the expected state, all_files differing from files and a
-//! folder tree included; JSON escapes encode_join_state never writes read as JSON; an unreadable string refused saying
-//! why; and refusal of keys out of order, a missing key (all_files and folder_tree included), a bad id or flag,
-//! trailing junk, spaces, bad arrays, empty text. The base keys: a text without them (as a plain join writes it)
-//! reads with no base; a base with two partners, with a request partner and with none read back; a truncated or
-//! misordered base key refused naming its byte; the base before keys, a request partner in them, read after the base
-//! keys or alone, and refused before them; and encode_join_state's output read back to the state it encoded, with
-//! and without a base before, request partners in either. The resolutions key: hand-written entries read after the
-//! base before keys or alone, its absence read as an empty list, encode_join_state's output with resolutions read
-//! back, and an empty array, a bad entry or the key before the base keys refused.
 
 use crate::decode_join_state::decode_join_state;
 use crate::encode_join_state::encode_join_state;
@@ -16,15 +6,13 @@ use crate::join_state::JoinState;
 use crate::partner::Partner;
 use crate::request_base::RequestBase;
 use crate::resolution_pair::ResolutionPair;
-use gitio::Oid;
 use std::path::PathBuf;
+use wuji_types::Oid;
 
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()
 }
 
-/// A valid text with the given remaining, files, all_files, files_written, rebased_to and folder_tree values, as raw
-/// JSON.
 fn full_text(
     remaining: &str,
     files: &str,
@@ -45,7 +33,6 @@ fn full_text(
     )
 }
 
-/// A valid text with an empty all_files and a null folder_tree.
 fn text(remaining: &str, files: &str, files_written: &str, rebased_to: &str) -> String {
     full_text(remaining, files, "[]", files_written, rebased_to, "null")
 }
@@ -221,7 +208,6 @@ fn a_string_that_cannot_be_read_is_refused_saying_why() {
     );
 }
 
-/// A valid 12-key text with `tail` written between folder_tree's value and the closing brace.
 fn with_tail(tail: &str) -> String {
     let old = text("[]", "[]", "false", "null");
     format!("{}{tail}}}\n", old.strip_suffix("}\n").unwrap())
@@ -287,7 +273,6 @@ fn the_base_keys_read_into_the_base_and_their_absence_into_none() {
 
 #[test]
 fn a_truncated_or_misordered_base_key_is_refused_naming_its_byte() {
-    // The byte where folder_tree's value ends and the base keys would start.
     let start = text("[]", "[]", "false", "null").len() - 2;
     let base_hex = "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"";
     let rows = [

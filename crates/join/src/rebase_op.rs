@@ -1,8 +1,4 @@
-//! rebase_op: the op that moves a request ref to its commits replayed onto the zone. rebase_op_tests covers
-//! every field and a key unique to each op id.
-
-use gitio::Oid;
-use oplog::{Op, RefMove};
+use wuji_types::{Oid, Op, RefMove};
 
 /// Kind `join-rebase`, one move of `request_ref` from `from` to `to`. The key is
 /// `join-rebase:<request_ref>:<from>:<onto>:<op_id>`: it carries the op id so each join attempt is its own

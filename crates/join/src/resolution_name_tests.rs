@@ -1,8 +1,7 @@
 // codechi:test rit
-//! resolution_name: store names written out by hand, and None for each side missing.
 
 use crate::resolution_name::resolution_name;
-use gitio::Oid;
+use wuji_types::Oid;
 
 const A: &str = "1111111111111111111111111111111111111111";
 const B: &str = "2222222222222222222222222222222222222222";
@@ -13,7 +12,6 @@ fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()
 }
 
-/// A case: its name, the base, ours and theirs blobs, and the name expected.
 type Row<'a> = (&'a str, Option<&'a Oid>, Option<&'a Oid>, Option<&'a Oid>, Option<&'a str>);
 
 #[test]

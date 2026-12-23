@@ -1,7 +1,9 @@
-// codechi:test rit
+// codechi:test zit
 use super::{paths, support::*};
 use join::{BaseJoinAnswer, PartnerMerge, Receipts, ReleaseAnswer};
+use oplog_memory::LogMemory;
 use std::path::Path;
+use wuji_api::GitRefs;
 
 macro_rules! partner_merge_cases {
     ($( $name:ident: ($zone:expr, $reverse:expr, $expected:expr) ),+ $(,)?) => {$ (
@@ -31,6 +33,7 @@ partner_merge_cases! {
 #[test]
 fn join_on_base_with_origin_settling_remerges_moved_partner() {
     let f = Fixture::new();
+    let log = LogMemory::new(&f.git);
     let root = f.commit(&[(RECEIPT, b"base\n")], None, "root\n");
     let zone = f.commit(&[(RECEIPT, b"zone\n")], Some(&root), "zone\n");
     let p1 = f.commit(&[(RECEIPT, b"base\n"), ("partner", b"one\n")], Some(&root), "p1\n");
@@ -40,8 +43,7 @@ fn join_on_base_with_origin_settling_remerges_moved_partner() {
     f.update(ZONE_REF, &zone);
     f.update("refs/heads/zone/p1", &moved);
     f.update(REAL_REQUEST_REF, &request);
-    f.checkout("req/zit-zone/zit");
-    let result = f.caller(|| join::join_on_base_with_origin_settling(&f.git, &f.repo.path, ZONE, REAL_REQUEST_REF, &base, None, &[], ACTOR, &Receipts(&receipt)));
+    let result = join::join_on_base_with_origin_settling(&f.git, &log, &*f.files, top(), ZONE, REAL_REQUEST_REF, &base, None, &[], ACTOR, &Receipts(&receipt)).unwrap();
     assert_eq!(result.settled, paths(&[RECEIPT]));
     let BaseJoinAnswer::Rebased { to, .. } = result.answer.answer else { panic!("expected rebase") };
     assert_eq!(f.git.read_ref(REAL_REQUEST_REF).unwrap(), Some(to.clone()));
@@ -51,13 +53,14 @@ fn join_on_base_with_origin_settling_remerges_moved_partner() {
 #[test]
 fn release_partners_settling_takes_zone_receipt() {
     let f = Fixture::new();
+    let log = LogMemory::new(&f.git);
     let root = f.commit(&[(RECEIPT, b"base\n")], None, "root\n");
     let zone = f.commit(&[(RECEIPT, b"base\n"), ("zone", b"zone\n")], Some(&root), "zone\n");
     let p1 = f.commit(&[(RECEIPT, b"partner\n")], Some(&root), "p1\n");
     let PartnerMerge::Merged(base) = join::make_partner_merge_settling(&f.git, &zone, &[partner("p1", &p1)], &Receipts(&|_: &Path| false)).unwrap().answer else { panic!("expected base") };
     let request = f.commit(&[(RECEIPT, b"request\n"), ("zone", b"zone\n"), ("own", b"own\n")], Some(&base.base), "own\n");
     f.update(REAL_REQUEST_REF, &request);
-    let result = f.caller(|| join::release_partners_settling(&f.git, ZONE, REAL_REQUEST_REF, &base, ACTOR, &Receipts(&receipt)));
+    let result = join::release_partners_settling(&f.git, &log, &*f.files, ZONE, REAL_REQUEST_REF, &base, ACTOR, &Receipts(&receipt)).unwrap();
     assert_eq!(result.settled, paths(&[RECEIPT]));
     let ReleaseAnswer::Released { to, .. } = result.answer else { panic!("expected release") };
     assert_eq!(f.git.read_ref(REAL_REQUEST_REF).unwrap(), Some(to.clone()));

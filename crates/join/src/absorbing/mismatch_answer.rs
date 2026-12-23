@@ -1,8 +1,5 @@
-//! mismatch_answer: absorb's check of the rewritten tip as data. mismatch_answer_tests covers equal trees and trees
-//! that differ at two paths.
-
 use super::AbsorbAnswer;
-use gitio::Oid;
+use wuji_types::Oid;
 use std::path::PathBuf;
 
 /// None when `expected` (T's tree with every folded hunk applied) is `actual` (the rewritten tip's tree). Otherwise

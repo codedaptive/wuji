@@ -1,7 +1,4 @@
-//! RewriteRound: what one round of absorb's rewrite gave. A declaration only; the absorb ZITs in
-//! crates/join/tests/absorb/ exercise it through absorb_rewrite.
-
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// One rewrite round of the request's own commits with a set of hunks.
 #[derive(Clone, Debug, PartialEq, Eq)]

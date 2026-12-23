@@ -1,11 +1,5 @@
-//! JoinRunError: why a join, a resolve or a restore of a paused join was refused. A declaration only;
-//! join_run_error_display_tests and join_run_error_display_restore_tests exercise each variant's text.
-//! There is no Lock variant: join, resolve and restore_join_state take no lock; their caller holds join-<zone>.
-//! oplog's errors are carried as they are, so no Clone or Eq is asked of them.
-
 use crate::{JoinError, MarkedFile};
-use gitio::{GitError, Oid};
-use oplog::{OplogError, OpRecord};
+use wuji_types::{GitError, Oid, OpRecord, OplogError};
 use std::path::PathBuf;
 
 /// A join, resolve or restore refusal. Debug only: OplogError and io::Error are neither Clone nor Eq.
@@ -29,8 +23,6 @@ pub enum JoinRunError {
     OpRepeated(OpRecord),
     /// A conflicted path that is not UTF-8, which wuji-join.json cannot hold without loss.
     StatePath(PathBuf),
-    /// Writing wuji-join.json or a remembered-resolutions store entry failed; `path` is what failed: a temp file, the
-    /// store folder, an entry or wuji-join.json itself.
     StateWrite { path: PathBuf, source: std::io::Error },
     /// resolve found no wuji-join.json at `state`: no join is paused in this folder.
     NothingToResolve { state: PathBuf },

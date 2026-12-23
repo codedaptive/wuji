@@ -1,8 +1,5 @@
-//! tree_refusal: join's public rule for a failed build of the resolved tree, chosen by gitio's
-//! TreeWithPathsAnswerError. tree_refusal_tests covers every rule.
-
 use crate::JoinRunError;
-use gitio::{TreeWithPathsAnswerError, TreeWithPathsRefusal};
+use wuji_types::{TreeWithPathsAnswerError, TreeWithPathsRefusal};
 use std::path::PathBuf;
 
 /// Maps a failure of tree_with_paths_answered over `files`, the paths passed to it (gitio names each path as

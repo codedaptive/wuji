@@ -1,8 +1,4 @@
-//! zone_request_op: the op that moves a zone ref and a request ref to one commit together.
-//! zone_request_op_tests covers every field, both moves in order, and a key unique to each op id.
-
-use gitio::Oid;
-use oplog::{Op, RefMove};
+use wuji_types::{Oid, Op, RefMove};
 
 /// Kind `join-zone-request`: the move of `zone_ref` from `zone_from` to `to`, then the move of
 /// `request_ref` from `request_from` to `to`, in one op so neither ref moves without the other. The zone

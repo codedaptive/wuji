@@ -1,8 +1,5 @@
-//! ReleaseAnswer: what release_partners_settling did. A declaration only; tests/partner_base/release.rs exercises each
-//! variant.
-
 use crate::RequestBase;
-use gitio::Oid;
+use wuji_types::Oid;
 use std::path::PathBuf;
 
 /// The outcome of a release that was not refused.

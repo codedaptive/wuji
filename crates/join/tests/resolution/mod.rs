@@ -1,19 +1,14 @@
-//! Public join/resolve/replay with real Git and caller-held locks.
-#[cfg(unix)] // Windows lacks an exec-bit #!/bin/sh git on PATH: the refused tree read's child
-use super::assert_child_ok;
-use super::{author, join_refs, oid, Fixture, JOIN_ZONE, REQUEST_REF, ZONE_REF};
-use gitio::{Git, Oid};
-use join::{JoinAnswer, JoinError, JoinRunError};
-use oplog::{with_lock, HeldLockError, KillPidProbe, LockName};
-use std::{fs, path::PathBuf};
+use super::{author, join_refs, no_receipts, Fixture, REQUEST_REF, ZONE_REF};
+use join::{resolve_on_base_settling, JoinAnswer, JoinError, JoinRunError};
+use std::path::PathBuf;
+use wuji_api::{GitHistory, GitObjects};
+use wuji_types::{MergeTreeOutcome, OpPhase, OpRecord, Oid, RefMove};
 
 mod remembered;
 mod put_back;
 mod outcomes;
 mod unusual_paths;
-// Windows lacks SIGKILL from sh's kill, read through ExitStatusExt: a resolve killed at a boundary
-#[cfg(unix)]
-mod crashes;
+mod interrupted;
 mod folder_trees;
 
 const ACTOR: &str = "resolve-integration-caller";
@@ -40,62 +35,50 @@ impl Paused {
         let zone = f.commit(&zone_tree, std::slice::from_ref(&base), "zone message\n", &author("Zone", "1700000400 +0000"));
         join_refs(&f, &zone, &tip);
         let r = Self { f, path: path.into(), base, bad, tip, zone, extras };
-        let answer = caller(&r.f.git, || join::join(&r.f.git, &r.f.repo.path, JOIN_ZONE, REQUEST_REF, ACTOR)).unwrap();
+        let answer = r.f.join(REQUEST_REF, ACTOR).unwrap();
         assert!(matches!(answer, JoinAnswer::Conflicted { commit, ref files, .. } if commit == r.bad && files == &vec![PathBuf::from(path)]));
         r
     }
-    fn state_path(&self) -> PathBuf { self.f.repo.path.join(".git/wuji-join.json") }
-    fn state_text(&self) -> String { fs::read_to_string(self.state_path()).unwrap() }
-    fn log(&self) -> Vec<u8> { fs::read(oplog::oplog_path(&self.f.repo.path.join(".git"))).unwrap_or_default() }
+    fn state_path(&self) -> PathBuf { self.f.top.join(".git/wuji-join.json") }
+    fn state_text(&self) -> String { String::from_utf8(self.f.files_read(&self.state_path()).unwrap()).unwrap() }
+    fn log(&self) -> Vec<OpRecord> { self.f.records() }
     fn resolve(&self, tree: &Oid) -> Result<JoinAnswer, JoinRunError> {
-        caller(&self.f.git, || join::resolve(&self.f.git, &self.f.repo.path, tree, ACTOR))
+        resolve_on_base_settling(self.f.git, &self.f.log, &*self.f.files, &self.f.top, tree, ACTOR, &no_receipts())
+            .map(|settled| settled.answer.0)
     }
     fn caller_tree(&self) -> Oid {
         self.f.tree(&[(&self.path, b"resolved\n"), ("outside", b"unrelated caller edit\n"), ("second", b"caller second\n")])
     }
     fn first(&self) {
-        let outside = fs::read(self.f.repo.path.join("outside")).unwrap();
-        let outside_entry = self.f.run(&["ls-files", "--stage", "--", "outside"]);
-        let gitio::MergeTreeOutcome::Conflicted { tree, .. } = self.f.git.merge_tree(&self.zone, Some(&self.base), &self.zone, &self.bad).unwrap() else { panic!("fixture must conflict") };
+        let outside = self.f.read("outside");
+        let outside_entry = self.f.index_blob("outside");
+        let MergeTreeOutcome::Conflicted { tree, .. } = self.f.git.merge_tree(&self.zone, Some(&self.base), &self.zone, &self.bad).unwrap() else { panic!("fixture must conflict") };
         let expected_bytes = self.f.blob(&tree, &self.path);
         let answer = self.resolve(&self.caller_tree()).unwrap();
         assert!(matches!(answer, JoinAnswer::FilesWritten { commit, files, skipped, gitlinks }
             if commit == self.bad && files == vec![PathBuf::from(&self.path)] && skipped.is_empty() && gitlinks.is_empty()));
-        let bytes = fs::read(self.f.repo.path.join(&self.path)).unwrap();
-        assert_eq!(bytes, expected_bytes, "write the actual conflicted tree version, not arbitrary markers");
-        assert!(bytes.windows(7).any(|w| w == b"<<<<<<<"));
-        assert_eq!(fs::read(self.f.repo.path.join("outside")).unwrap(), outside);
-        assert_eq!(self.f.run(&["ls-files", "--stage", "--", "outside"]), outside_entry);
+        assert_eq!(self.f.read(&self.path).unwrap(), expected_bytes, "write the conflicted tree's version of the path");
+        assert_eq!(self.f.read("outside"), outside);
+        assert_eq!(self.f.index_blob("outside"), outside_entry);
         assert!(self.state_text().contains("\"files_written\":true"));
     }
-    fn commits(&self) -> Vec<u8> { self.f.run(&["cat-file", "--batch-all-objects", "--batch-check=%(objecttype) %(objectname)"]) }
     fn replace_state(&self, old: &str, new: &str) {
         let text = self.state_text(); assert_eq!(text.matches(old).count(), 1);
-        fs::write(self.state_path(), text.replacen(old, new, 1)).unwrap(); // Exact field text, not a regex edit.
-    }
-}
-/// Runs `work` as join's caller does: under the zone's join lock, after recovering any unfinished op.
-fn caller<T>(git: &Git, work: impl FnOnce() -> Result<T, JoinRunError>) -> Result<T, JoinRunError> {
-    let common = git.repo.join(".git");
-    match with_lock(git, &common, &LockName::Join(JOIN_ZONE.into()), ACTOR, &KillPidProbe, || {
-        oplog::recover(git, &common).map_err(JoinRunError::Oplog)?; work()
-    }) {
-        Ok(value) => Ok(value), Err(HeldLockError::Work(error)) => Err(error), Err(other) => panic!("caller lock: {other:?}"),
+        self.f.files_write(&self.state_path(), text.replacen(old, new, 1).as_bytes());
     }
 }
 fn rebased(answer: JoinAnswer, from: &Oid) -> Oid {
     match answer { JoinAnswer::Rebased { request_ref, from: actual, to, folder_tree: Some(_) } => { assert_eq!(request_ref, REQUEST_REF); assert_eq!(&actual, from); to }, other => panic!("expected resolved rebase with folder_tree: {other:?}") }
 }
 fn assert_one_rebase(r: &Paused, to: &Oid) {
-    let records = oplog::read_op_log(&r.f.repo.path.join(".git")).unwrap().records;
-    let records: Vec<_> = records.iter().filter(|r| r.kind == "join-rebase").collect();
+    let records: Vec<_> = r.log().into_iter().filter(|record| record.kind == "join-rebase").collect();
     assert_eq!(records.len(), 2);
-    assert_eq!(records[0].phase, oplog::OpPhase::Intent); assert_eq!(records[1].phase, oplog::OpPhase::Done);
+    assert_eq!(records[0].phase, OpPhase::Intent); assert_eq!(records[1].phase, OpPhase::Done);
     for record in records {
         assert_eq!(record.actor, ACTOR);
-        assert_eq!(record.moves, vec![oplog::RefMove { refname: REQUEST_REF.into(), old: Some(r.tip.clone()), new: to.clone() }]);
+        assert_eq!(record.moves, vec![RefMove { refname: REQUEST_REF.into(), old: Some(r.tip.clone()), new: to.clone() }]);
     }
-    assert_eq!(r.f.git.read_ref(REQUEST_REF).unwrap(), Some(to.clone()));
-    assert_eq!(r.f.git.read_ref(ZONE_REF).unwrap(), Some(r.zone.clone()));
-    assert!(!r.state_path().exists());
+    assert_eq!(r.f.git_ref(REQUEST_REF), Some(to.clone()));
+    assert_eq!(r.f.git_ref(ZONE_REF), Some(r.zone.clone()));
+    assert!(r.f.files_read(&r.state_path()).is_none());
 }

@@ -1,7 +1,4 @@
 // codechi:test rit
-//! after_replay: a clean replay rebases from the request tip, earlier paths or not; a conflicted one pauses with every
-//! field kept, all_files being the earlier rounds' paths then this round's new ones, no files written, no rebased tip
-//! and no folder tree; its base and base before are None when none is given and copies of the given ones otherwise.
 
 use crate::after_replay::after_replay;
 use crate::after_replay_step::AfterReplayStep;
@@ -9,8 +6,8 @@ use crate::join_state::JoinState;
 use crate::partner::Partner;
 use crate::request_base::RequestBase;
 use crate::ReplayResult;
-use gitio::Oid;
 use std::path::PathBuf;
+use wuji_types::Oid;
 
 const REQUEST_REF: &str = "refs/heads/request/r1";
 const REQUEST_TIP: &str = "2222222222222222222222222222222222222222";

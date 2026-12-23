@@ -1,7 +1,5 @@
-//! folder_tree_values: the folder_tree value, one of the values a resolve's final join-rebase op records.
-
 use crate::folder_tree_name::FOLDER_TREE;
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// Answers the op's values for `folder_tree`: one pair, FOLDER_TREE and the tree's hex. With no folder_tree it
 /// refuses with the reason: an op without the value would carry none, Rebased would answer None and the caller

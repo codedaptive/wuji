@@ -1,8 +1,5 @@
-//! fast_forward_op: every field as a literal, and a key that differs with the op id.
-
 use crate::fast_forward_op::fast_forward_op;
-use gitio::Oid;
-use oplog::{Op, RefMove};
+use wuji_types::{Oid, Op, RefMove};
 
 const FROM: &str = "1111111111111111111111111111111111111111";
 const TO: &str = "2222222222222222222222222222222222222222";

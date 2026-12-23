@@ -1,14 +1,17 @@
-// codechi:test rit
+// codechi:test zit
 use super::support::*;
 use join::{RecordedBase, ReleaseAnswer, RequestBase};
-use oplog::{OpPhase, RefMove};
-use std::{fs, path::PathBuf};
+use oplog_memory::LogMemory;
+use std::path::PathBuf;
+use wuji_api::{GitObjects, GitRefs, LogOps};
+use wuji_types::{OpPhase, RefMove};
 
 #[derive(Clone, Copy)]
 enum ReleaseCase { Own, Empty, Conflict, NoPartners }
 
 fn release_case(case: ReleaseCase) {
     let f = Fixture::new();
+    let log = LogMemory::new(&f.git);
     let root = f.commit(&[("shared", b"base\n")], None, "root\n");
     let z = f.commit(&[("shared", b"base\n"), ("zone", b"z\n")], Some(&root), "zone\n");
     let p1 = f.commit(&[("shared", b"base\n"), ("partner", b"partner\n")], Some(&root), "partner\n");
@@ -25,23 +28,21 @@ fn release_case(case: ReleaseCase) {
         ReleaseCase::Empty | ReleaseCase::NoPartners => base.base.clone(),
     };
     let advanced_zone = f.commit(&[("shared", b"base\n"), ("zone", b"z\n"), ("later", b"later\n")], Some(&z), "later\n");
-    f.checkout_real(&advanced_zone, &request);
+    f.place_real(&advanced_zone, &request);
     let refs = f.refs();
-    let log_path = f.repo.path.join(".git/wuji/oplog.jsonl");
-    let log_before = fs::read(&log_path).ok();
-    let records_before = oplog::read_valued_log(&f.repo.path.join(".git")).unwrap().records.len();
-    let answer = f.release(&base);
+    let log_before = log.read_valued_log().unwrap().records;
+    let answer = f.release(&log, &base);
     match case {
         ReleaseCase::Conflict => {
             assert!(matches!(answer, ReleaseAnswer::Conflicted { files } if files == vec![PathBuf::from("partner")]));
             assert_eq!(f.refs(), refs);
             assert!(!f.state_exists());
-            assert_eq!(fs::read(log_path).ok(), log_before);
+            assert_eq!(log.read_valued_log().unwrap().records, log_before);
         }
         ReleaseCase::NoPartners => {
             assert!(matches!(answer, ReleaseAnswer::NotOnPartners));
             assert_eq!(f.refs(), refs);
-            assert_eq!(fs::read(log_path).ok(), log_before);
+            assert_eq!(log.read_valued_log().unwrap().records, log_before);
         }
         ReleaseCase::Own | ReleaseCase::Empty => {
             let ReleaseAnswer::Released { from, to, base: after } = answer else { panic!("expected release") };
@@ -59,8 +60,8 @@ fn release_case(case: ReleaseCase) {
                 assert_eq!(first.parents, vec![z]);
                 assert_eq!(first.tree, f.tree(&[("shared", b"base\n"), ("zone", b"z\n"), ("own1", b"one\n")]));
             }
-            let records = oplog::read_valued_log(&f.repo.path.join(".git")).unwrap().records;
-            let done: Vec<_> = records[records_before..].iter().filter(|op| op.record.phase == OpPhase::Done).collect();
+            let records = log.read_valued_log().unwrap().records;
+            let done: Vec<_> = records[log_before.len()..].iter().filter(|op| op.record.phase == OpPhase::Done).collect();
             assert_eq!(done.len(), 1);
             assert_eq!(done[0].record.kind, "join-rebase");
             assert_eq!(done[0].record.moves, vec![RefMove { refname: REAL_REQUEST_REF.into(), old: Some(from), new: to }]);

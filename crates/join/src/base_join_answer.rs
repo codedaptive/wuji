@@ -1,6 +1,6 @@
 use crate::request_base::RequestBase;
 use crate::JoinAnswer;
-use gitio::Oid;
+use wuji_types::Oid;
 use std::path::PathBuf;
 
 /// The join's answer inside BaseJoinWith (BaseJoinWith.answer).

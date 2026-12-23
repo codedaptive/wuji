@@ -1,12 +1,11 @@
 // codechi:test rit
-//! map_steps: the replay loop's decisions over scripted steps; no git.
 
 use crate::map_steps::map_steps;
 use crate::step::Step;
 use crate::{JoinError, MappedCommit, MappedReplay, ReplayResult};
-use gitio::Oid;
 use std::collections::VecDeque;
 use std::path::PathBuf;
+use wuji_types::Oid;
 
 const START: &str = "1111111111111111111111111111111111111111";
 const A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -25,8 +24,6 @@ fn entry(source: &str, replayed: &str) -> MappedCommit {
     MappedCommit { source: oid(source), replayed: oid(replayed) }
 }
 
-/// Runs map_steps over A, B and C from START, answering each call with the next of `steps`; gives the answer and
-/// each call's (running tip, commit).
 fn run(steps: Vec<Result<Step, JoinError>>) -> (Result<MappedReplay, JoinError>, Vec<(Oid, Oid)>) {
     let mut steps = VecDeque::from(steps);
     let mut seen = Vec::new();

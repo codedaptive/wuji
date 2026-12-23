@@ -1,10 +1,7 @@
 // codechi:test rit
-//! zone_request_op: every field as a literal with both moves in order, the request move alone when the zone
-//! is already at `to`, and a key that differs with the op id.
 
 use crate::zone_request_op::zone_request_op;
-use gitio::Oid;
-use oplog::{Op, RefMove};
+use wuji_types::{Oid, Op, RefMove};
 
 const ZONE_FROM: &str = "1111111111111111111111111111111111111111";
 const REQUEST_FROM: &str = "2222222222222222222222222222222222222222";

@@ -1,12 +1,9 @@
+use wuji_api::{GitRefs, GitObjects, GitHistory};
 use crate::{partner_side, AsZone, JoinRunError, Joining, Partner, PartnerName};
-use gitio::{Git, Oid};
+use wuji_types::Oid;
 
-/// Each of `names`' side by partner_side for `joining` (None when the joining request is unknown), in order, as the
-/// current partners; a side `zone_tip` (the joining zone's tip) already holds, an ancestor of it or equal, is
-/// dropped, as make_partner_merge_settling drops one. Each request partner read as its zone's tip is answered as an
-/// AsZone, dropped or not, in the order named.
-pub(crate) fn read_sides(
-    git: &Git,
+pub(crate) fn read_sides<G: ?Sized + GitRefs + GitObjects + GitHistory>(
+    git: &G,
     names: &[PartnerName],
     zone_tip: &Oid,
     joining: Option<&Joining>,

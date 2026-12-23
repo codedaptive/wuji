@@ -8,7 +8,7 @@
 use crate::join_state::JoinState;
 use crate::restore_step::RestoreStep;
 use crate::JoinRunError;
-use oplog::ValuedRecord;
+use wuji_types::ValuedRecord;
 use std::path::PathBuf;
 
 /// Ok unless a restore of `op` would be refused for the record or the state file. `record` checks `op`'s record and

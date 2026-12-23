@@ -1,7 +1,4 @@
-//! PutBackStep: what put_back_resolutions does with one recorded store key. A declaration only; decide_put_back_tests
-//! exercises it.
-
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// The one step for a key, chosen by decide_put_back from the key's pair and what its store entry holds now.
 #[derive(Clone, Debug, PartialEq, Eq)]

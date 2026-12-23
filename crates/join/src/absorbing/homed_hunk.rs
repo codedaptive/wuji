@@ -1,8 +1,5 @@
-//! HomedHunk: a hunk of a fix with the own commit it folds into. A declaration only; the absorb ZITs in
-//! crates/join/tests/absorb/ exercise it.
-
 use wuji_types::LineHunk;
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// A hunk of the line diff of T's version of `path` against the folder's, and `home`, the own commit the zone does
 /// not hold that last made every line the hunk touches.

@@ -1,8 +1,4 @@
-//! fast_forward_op: the op that moves a zone ref forward to a request tip. fast_forward_op_tests covers
-//! every field and a key unique to each op id.
-
-use gitio::Oid;
-use oplog::{Op, RefMove};
+use wuji_types::{Oid, Op, RefMove};
 
 /// Kind `join-fast-forward`, one move of `zone_ref` from `from` to `to`. The key is
 /// `join-fast-forward:<zone_ref>:<from>:<to>:<op_id>`: it carries the op id so each join attempt is its own

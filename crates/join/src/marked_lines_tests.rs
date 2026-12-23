@@ -1,6 +1,4 @@
 // codechi:test zut
-//! marked_lines: line numbers counted by hand in two-way and diff3 conflicts, CRLF, look-alikes outside a conflict,
-//! markers with no space, longer markers, a clean file and bytes that are not UTF-8.
 
 use crate::marked_lines::marked_lines;
 
@@ -30,7 +28,12 @@ fn crlf_lines_are_marked_as_their_lf_forms() {
 #[test]
 fn separator_and_base_lines_outside_a_conflict_are_not_marked() {
     let text = b"Title\n=======\n\n||||||| not a base\ntext\n<<<<<<< ours\nx\n=======\ny\n>>>>>>> theirs\n=======\n";
-    assert_eq!(marked_lines(text), vec![6, 8, 10]);
+    for (case, input, expected) in [
+        ("outside conflict", text.as_slice(), vec![6, 8, 10]),
+        ("closing without opening", b"title\n>>>>>>> theirs\n=======\n".as_slice(), vec![2]),
+    ] {
+        assert_eq!(marked_lines(input), expected, "{case}");
+    }
 }
 
 #[test]

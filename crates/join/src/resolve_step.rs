@@ -1,7 +1,5 @@
-//! ResolveStep: what resolve does with what it read. A declaration only; decide_resolve_tests exercises it.
-
 use crate::MarkedFile;
-use gitio::Oid;
+use wuji_types::Oid;
 use std::path::PathBuf;
 
 /// The one step a resolve takes, chosen by decide_resolve.
