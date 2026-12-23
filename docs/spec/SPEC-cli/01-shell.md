@@ -196,7 +196,8 @@
     - A verb that reports several checkout failures at once (`folder attempts`, AttemptsStopped) exits 5 when any of
       them is this BadName: a Wuji fault outranks a refusal. Every failure is still listed.
     - A verb whose earlier steps already changed something before the BadName came back reports those first, and
-      its next is `report this line` alone. That covers 05's set-aside verbs ("nothing set aside") and uninit,
+      its next is `report this line` alone. That covers `folder attempts` when AttemptsStopped's `made` is above 0
+      (SPEC-folders make_attempts), 05's set-aside verbs ("nothing set aside") and uninit,
       whose guard step has already removed the hooks. uninit says so with `removed the guard's <n> hooks; nothing else
       changed`, the line 09 gives for an unreachable folder.
   - **A folder removed meanwhile** (FolderError::RemovedMeanwhile, SPEC-folders "Two locks", ADR 0109): exit 3,

@@ -429,8 +429,8 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
     - the same request after a later commit rewrote one of its own lines is NotJoined, with nothing changed;
     - a request holding a file the zone lacks is NotJoined, with nothing changed.
 - `disk()`: per folder (files, build dir), the store (objects counted once), refs by namespace; what a sweep frees.
-- `sweep_build(idle_days)`: build dirs of folders untouched that long (newest mtime of any file in the folder, build
-  dir included).
+- `sweep_build(idle_days)`: build dirs of folders untouched that long (measure_tree's newest: the newest mtime of
+  any entry in the folder, file, folder or link, build dir included).
 - `sweep_set_aside(common)`: the files of folders a teardown set aside and did not finish deleting (WO-folders-8
   "Set aside", ADR 0069).
 - `sweep_refs(git, actor, extra_refs, protected)`: snapshot refs of closed requests; a joined `req/` branch with no worktree,
@@ -491,6 +491,8 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
   make_request_folder. When a later attempt's store step refuses after earlier attempts were made, that refusal is
   the answer, and it carries every checkout failure (a sparse_set's, a refill's) of the attempts already made, in k
   order, each with its attempt. None is dropped, and each is reported with the refusal (Coord-folders #17977).
+  That answer, AttemptsStopped, also carries `made: u32`, the number of attempt folders made before the refusal,
+  those whose checkout failed included, so the caller knows whether anything changed.
 - `keep_set_aside(k)`: the caller holds the lock, has run recover, and passes `saved` for every attempt to be
   dropped (snapshot folder_saved_state's sense). Any dropped attempt unsaved: refused before anything is touched,
   naming it. Otherwise: the dropped worktrees and try-k's are set aside (WO-folders-8; no force), then one op moves

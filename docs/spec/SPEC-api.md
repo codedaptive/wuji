@@ -239,9 +239,12 @@ folders, snapshot and join reach the disk and other programs only through these 
 
 - **`Memory`** implements FileSystem and Runner in memory.
   - **Files.** A tree of folders, files with their bytes, and links with their targets. write_whole and append_line
-    behave as the real ones do, torn tail included. clone_tree copies the tree. measure_tree adds the bytes of the
-    files it holds, and its newest time is the newest of their modified times, which a test sets per file or
-    folder.
+    behave as the real ones do, torn tail included. clone_tree copies the tree.
+  - **Times and measure.** Every node (file, folder or link) carries a modified time in unix seconds, 0 when new,
+    which a test sets with `Memory::set_mtime(path, secs)`. measure_tree answers as the real one does: the bytes of
+    every entry that is not a folder, a link counting as the length of its target's text and its target never
+    read; and as newest, the newest modified time over every entry below the path (files, folders and links, not
+    the path itself).
   - **Volumes and space.** Every path is on one volume and has unlimited free bytes, unless the test sets a volume
     for a folder or the free bytes of a volume.
   - **The runner** runs nothing. It answers each call with the ChildExit the test set for that program, and records
