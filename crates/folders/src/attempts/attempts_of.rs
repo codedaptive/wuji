@@ -1,6 +1,6 @@
 //! A request's attempts, read from the repository's refs and worktrees.
 
-use gitio::{Oid, Worktree};
+use wuji_types::{Oid, Worktree};
 
 use super::Attempt;
 use crate::plan::attempt_number;

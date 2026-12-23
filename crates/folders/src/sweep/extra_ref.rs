@@ -1,7 +1,7 @@
 //! What sweep_refs does with one ref its caller named.
 //! A bare type; extra_ref_verdict_tests exercises it.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// Accept: the ref is deleted from this id. Skip: the ref is absent, so there is nothing to delete. Refuse: the
 /// ref is never deleted by a sweep, for the reason given (a phrase that follows the ref's name).

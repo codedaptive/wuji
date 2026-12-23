@@ -1,9 +1,9 @@
-// codechi:test rit
-//! branch_holder: the other worktree that has the branch checked out, by full ref.
+// codechi:test zut
 
 use std::path::{Path, PathBuf};
 
-use gitio::Worktree;
+use wuji_api::FileSystem;
+use wuji_types::Worktree;
 
 use super::branch_holder;
 
@@ -26,29 +26,37 @@ fn list() -> Vec<Worktree> {
 
 #[test]
 fn names_the_worktree_holding_the_branch() {
-    let held = branch_holder(&list(), "refs/heads/zone/folders", Path::new("/wt/new"));
+    let held = branch_holder(&system_memory::Memory::new(), &list(), "refs/heads/zone/folders", Path::new("/wt/new"));
     assert_eq!(held, Some(PathBuf::from("/wt/folders")));
 }
 
 #[test]
 fn none_when_no_worktree_has_the_branch() {
-    assert_eq!(branch_holder(&list(), "refs/heads/zone/join", Path::new("/wt/new")), None);
+    assert_eq!(branch_holder(&system_memory::Memory::new(), &list(), "refs/heads/zone/join", Path::new("/wt/new")), None);
 }
 
 #[test]
 fn the_folder_itself_does_not_hold_it() {
     assert_eq!(
-        branch_holder(&list(), "refs/heads/zone/folders", Path::new("/wt/folders")),
+        branch_holder(&system_memory::Memory::new(), &list(), "refs/heads/zone/folders", Path::new("/wt/folders")),
         None
     );
 }
 
 #[test]
 fn a_short_name_matches_no_full_ref() {
-    assert_eq!(branch_holder(&list(), "zone/folders", Path::new("/wt/new")), None);
+    assert_eq!(branch_holder(&system_memory::Memory::new(), &list(), "zone/folders", Path::new("/wt/new")), None);
 }
 
 #[test]
 fn an_empty_list_holds_nothing() {
-    assert_eq!(branch_holder(&[], "refs/heads/main", Path::new("/wt/new")), None);
+    assert_eq!(branch_holder(&system_memory::Memory::new(), &[], "refs/heads/main", Path::new("/wt/new")), None);
+}
+
+#[test]
+fn a_link_to_the_holding_worktree_is_the_folder_itself() {
+    let fs = system_memory::Memory::new();
+    fs.create_dir_all(Path::new("/wt/folders")).unwrap();
+    fs.make_link(Path::new("/wt/folders"), Path::new("/alias"));
+    assert_eq!(branch_holder(&fs, &list(), "refs/heads/zone/folders", Path::new("/alias")), None);
 }

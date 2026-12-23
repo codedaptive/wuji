@@ -1,24 +1,24 @@
-use std::time::Duration;
+use wuji_api::{GitFolder, GitRefs, GitRepo, LogOps};
 
 use super::{plan_attempts, AttemptsStopped};
-use crate::make::{checkout_made, make_or_refill, with_folders_lock, FolderError, FolderSetup};
+use crate::make::{checkout_made, make_or_refill, with_folders_lock, FolderError, FolderSetup, LockWait};
 use crate::plan::{attempt_path, request_branch, sparse_paths};
 use crate::record::FolderRecord;
 
-pub fn make_attempts_waiting(
-    setup: &FolderSetup,
+pub fn make_attempts_waiting<G: GitRepo + GitRefs + GitFolder + ?Sized, L: LogOps>(
+    setup: &FolderSetup<'_, G>,
+    log: &L,
     zone: &str,
     request: &str,
     paths: &[String],
     n: u32,
-    folders_wait: Duration,
+    wait: LockWait<'_>,
 ) -> Result<Vec<FolderRecord>, AttemptsStopped> {
-    let rb = request_branch(zone, request).map_err(|e| stopped(FolderError::Plan(e)))?;
-    let cone = sparse_paths(paths, &[]).map_err(|e| stopped(FolderError::Plan(e)))?;
+    let rb = request_branch(zone, request).map_err(|e| stopped(FolderError::Plan(e), 0))?;
+    let cone = sparse_paths(paths, &[]).map_err(|e| stopped(FolderError::Plan(e), 0))?;
     let git = setup.git;
-    let common = git.common_dir().map_err(|e| stopped(FolderError::Git(e)))?;
     let mut made = Vec::new();
-    let refusal = with_folders_lock(git, &common, &format!("folders:attempts:{rb}"), folders_wait, setup.pids, || {
+    let refusal = with_folders_lock(log, &format!("folders:attempts:{rb}"), wait, || {
         let tip = git
             .read_ref(&format!("refs/heads/{rb}"))
             .map_err(FolderError::Git)?
@@ -29,30 +29,35 @@ pub fn make_attempts_waiting(
                 path: attempt_path(&setup.path, planned.k),
                 floor_bytes: setup.floor_bytes,
                 sweep: setup.sweep.clone(),
-                disk: setup.disk,
-                pids: setup.pids,
+                fs: setup.fs,
                 actor: setup.actor.clone(),
             };
-            match make_or_refill(&attempt, &common, planned.record, &[], &planned.branch, &tip) {
+            match make_or_refill(&attempt, log, planned.record, &[], &planned.branch, &tip) {
                 Ok(folder) => made.push((planned.k, attempt.path, planned.branch, folder)),
                 Err(error) => return Ok(Some(error)),
             }
         }
         Ok(None)
-    }).map_err(stopped)?;
-    let results = made.into_iter().map(|(k, path, branch, folder)| {
-        checkout_made(git, &common, &path, &folder, &format!("folder:make:{branch}"), folders_wait, setup.pids)
-            .map_err(|error| (k, error))
-    });
-    match refusal {
-        Some(refusal) => Err(AttemptsStopped {
-            refusal,
-            checkouts: results.filter_map(Result::err).collect(),
-        }),
-        None => results.map(|result| result.map_err(|(_, error)| stopped(error))).collect(),
+    }).map_err(|e| stopped(e, made_count(&made)))?;
+    let count = made_count(&made);
+    let mut records = Vec::new();
+    let mut checkouts = Vec::new();
+    for (k, path, branch, folder) in made {
+        match checkout_made(git, log, setup.fs, &path, &folder, &format!("folder:make:{branch}"), wait) {
+            Ok(record) => records.push(record),
+            Err(error) => checkouts.push((k, error)),
+        }
     }
+    if refusal.is_none() && checkouts.is_empty() {
+        return Ok(records);
+    }
+    Err(AttemptsStopped { refusal, checkouts, made: count })
 }
 
-fn stopped(refusal: FolderError) -> AttemptsStopped {
-    AttemptsStopped { refusal, checkouts: vec![] }
+fn stopped(refusal: FolderError, made: u32) -> AttemptsStopped {
+    AttemptsStopped { refusal: Some(refusal), checkouts: vec![], made }
+}
+
+fn made_count<P, B, F>(made: &[(u32, P, B, F)]) -> u32 {
+    made.last().map_or(0, |(k, ..)| *k)
 }

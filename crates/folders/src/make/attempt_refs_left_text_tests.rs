@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::attempt_refs_left_text::attempt_refs_left_text;
 

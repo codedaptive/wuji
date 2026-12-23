@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use oplog::Op;
+use wuji_types::Op;
 
 use super::remove_every_op::remove_every_op;
 

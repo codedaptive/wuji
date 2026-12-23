@@ -1,13 +1,14 @@
 use std::path::Path;
 
-use gitio::{Git, MergeTreeOutcome, Oid};
+use wuji_api::GitHistory;
+use wuji_types::{MergeTreeOutcome, Oid};
 
 use super::joined_by_merge::joined_by_merge;
 use super::own_commits_base::own_commits_base;
 use crate::make::FolderError;
 
-pub(crate) fn merged_into_zone(
-    git: &Git,
+pub(crate) fn merged_into_zone<G: GitHistory + ?Sized>(
+    git: &G,
     record_base: &Oid,
     zone_tip: &Oid,
     tip: &Oid,

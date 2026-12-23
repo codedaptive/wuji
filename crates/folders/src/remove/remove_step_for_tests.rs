@@ -2,7 +2,7 @@
 //! remove_step_for: a zone folder is ZoneFolder whatever else; HEAD on another branch is OffBranch; a merge base
 //! at the tip is Go; another merge base, or none, is NotJoined.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::remove_step_for::remove_step_for;
 use super::RemoveStep;

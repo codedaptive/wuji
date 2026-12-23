@@ -1,7 +1,5 @@
-use std::time::Duration;
-
-use gitio::{Git, Worktree};
-use oplog::{new_op_id, read_op_log, unix_now, ApplyOutcome, Op, PidProbe, RefMove};
+use wuji_api::{FileSystem, GitFolder, GitHistory, GitRefs, GitRepo, LogOps};
+use wuji_types::{ApplyOutcome, Op, RefMove, Worktree};
 
 use super::apply_with_files::apply_with_files;
 use super::move_files::move_files;
@@ -12,20 +10,19 @@ use super::restart_repeat_guard::restart_repeat_guard;
 use super::{move_op, RestartZone, Restarted};
 use crate::make::{
     failed_op_refusal, folder_id, read_record_and_partners, set_zone_cone, with_folder_lock, with_folders_lock,
-    write_folder_record, zone_paths_record, FolderError,
+    write_folder_record, zone_paths_record, FolderError, LockWait,
 };
 use crate::plan::{zone_branch, zone_sparse_paths, DROPPED_REF_PREFIX};
 use crate::remove::listed_wuji_folders;
-use crate::{folder_unsaved, FolderKind, FolderRecord, UnsavedCounts};
+use crate::{folder_unsaved, FolderKind, FolderRecord, Presence, UnsavedCounts, UnsavedOrSkipped};
 
-pub fn restart_zone_waiting(
-    git: &Git, request: &RestartZone<'_>, pids: &dyn PidProbe, wait: Duration,
+pub fn restart_zone_waiting<G: GitRepo + GitRefs + GitHistory + GitFolder + ?Sized, L: LogOps>(
+    git: &G, log: &L, fs: &dyn FileSystem, request: &RestartZone<'_>, wait: LockWait<'_>,
 ) -> Result<Restarted, FolderError> {
-    let common = git.common_dir().map_err(FolderError::Git)?;
     let short = zone_branch(request.zone).map_err(FolderError::Plan)?;
     let key = format!("folders:restart:{short}");
-    with_folders_lock(git, &common, request.key.unwrap_or(&key), wait, pids, || {
-        let folders = listed_wuji_folders(git)?;
+    with_folders_lock(log, request.key.unwrap_or(&key), wait, || {
+        let folders = listed_wuji_folders(git, fs)?;
         let (entry, existing) = standing_folder(request.zone, &folders)?;
         let folder = &entry.path;
         let origin = format!("refs/heads/{}", request.origin_branch);
@@ -33,17 +30,28 @@ pub fn restart_zone_waiting(
             Some(tip) => git.is_ancestor(request.start, &tip).map_err(FolderError::Git)?,
             None => false,
         };
-        let (mut op, record) = restart_plan(request, entry, existing, folder_unsaved(git, folder)?, on_origin)?;
+        let admin_dir = entry.admin_dir.as_deref()
+            .ok_or_else(|| refused(format!("{} has no worktree admin directory", folder.display())))?;
+        let mut read = read_record_and_partners(fs, admin_dir)?
+            .filter(|r| r.record == *existing)
+            .ok_or_else(|| refused(format!("the record of {} changed", folder.display())))?;
+        let unsaved = match folder_unsaved(git, fs, folder, read.volume)? {
+            UnsavedOrSkipped::Counts(counts) => counts,
+            UnsavedOrSkipped::Skipped(Presence::Unreachable { why }) => return Err(refused(why)),
+            UnsavedOrSkipped::Skipped(Presence::Gone { .. }) => return Err(refused(format!("{} is gone", folder.display()))),
+            UnsavedOrSkipped::Skipped(Presence::Present) => {
+                return Err(refused(format!("{} has no status", folder.display())));
+            }
+        };
+        let (mut op, record) = restart_plan(
+            || (log.new_op_id(), log.unix_now()), request, entry, existing, unsaved, on_origin,
+        )?;
         let [backup, zone_move] = op.moves.as_slice() else {
             unreachable!("restart_plan creates the backup and moves the zone");
         };
-        let git_dir = git.git_dir(folder).map_err(FolderError::Git)?;
-        let mut read = read_record_and_partners(&git_dir)?
-            .filter(|r| r.record == *existing)
-            .ok_or_else(|| refused(format!("the record of {} changed", folder.display())))?;
         if let Some(key) = restart_repeat_guard(
             request, entry.head.as_ref(), &record, existing, read.merge.is_none(), &zone_move.refname,
-            || read_op_log(&common).map(|log| log.records),
+            || log.read_op_log().map(|history| history.records),
         ).map_err(FolderError::Oplog)? {
             op.key = key;
         }
@@ -56,11 +64,11 @@ pub fn restart_zone_waiting(
             }
             move_files(git, folder, &backup.new, request.start, None, request.receipts)?;
             set_zone_cone(git, folder, &read.record, Some(request.start))?;
-            write_folder_record(&git_dir, &read)
+            write_folder_record(fs, admin_dir, &read)
         };
-        let id = folder_id(&git_dir)?;
-        let outcome = with_folder_lock(git, &common, &id, &format!("folder:restart:{id}"), wait, pids, || {
-            apply_with_files(git, &common, &op, request.protected, &files)
+        let id = folder_id(admin_dir)?;
+        let outcome = with_folder_lock(log, &id, &format!("folder:restart:{id}"), wait, || {
+            apply_with_files(log, &op, request.protected, &files)
         })?;
         let done = match outcome {
             ApplyOutcome::Done(done) => done,
@@ -106,6 +114,7 @@ pub(super) fn standing_folder<'a>(
 }
 
 pub(super) fn restart_plan(
+    metadata: impl FnOnce() -> (String, u64),
     request: &RestartZone<'_>, entry: &Worktree, existing: &FolderRecord,
     unsaved: UnsavedCounts, on_origin: bool,
 ) -> Result<(Op, FolderRecord), FolderError> {
@@ -124,7 +133,8 @@ pub(super) fn restart_plan(
     let cone = zone_sparse_paths(request.paths, &[]).map_err(FolderError::Plan)?;
     let mut record = zone_paths_record(&entry.path, existing, &cone)?;
     record.base = request.start.clone();
-    let mut op = move_op(new_op_id(), request.actor.into(), unix_now(), &branch, old, request.start);
+    let (id, now) = metadata();
+    let mut op = move_op(id, request.actor.into(), now, &branch, old, request.start);
     op.kind = "folder-restart".into();
     op.key = request.key.map(str::to_owned).unwrap_or_else(|| format!("folders:restart:{short}:{}", op.op_id));
     op.reason = format!("restart {short} at {}", request.start);

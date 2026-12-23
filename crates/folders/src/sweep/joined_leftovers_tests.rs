@@ -1,7 +1,7 @@
 // codechi:test rit
 //! joined_leftovers: a leftover branch is kept only when its merge base with its zone tip is its own tip.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::joined_leftovers::joined_leftovers;
 use super::Leftover;

@@ -2,8 +2,7 @@
 //! requests_made: each distinct refs/heads/req/<zone>/ branch a done folder-branch op creates counts once.
 //! Unit test: oplog's OpRecord and RefMove and gitio's Oid are plain data.
 
-use gitio::Oid;
-use oplog::{OpPhase, OpRecord, RefMove};
+use wuji_types::{Oid, OpPhase, OpRecord, RefMove};
 
 use super::requests_made;
 

@@ -4,8 +4,7 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
-use oplog::{Op, RefMove};
+use wuji_types::{Oid, Op, RefMove};
 
 use super::{keep_op, Kept};
 

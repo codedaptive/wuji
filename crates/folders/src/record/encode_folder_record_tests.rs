@@ -1,7 +1,7 @@
 // codechi:test rit
 //! encode_folder_record: literal lines written by hand for each kind, escapes, and no newline.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::{encode_folder_record, FolderKind, FolderRecord};
 

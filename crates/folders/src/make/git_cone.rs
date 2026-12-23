@@ -1,11 +1,14 @@
 use std::path::Path;
 
-use gitio::{Git, IndexTreeError, Oid};
+use wuji_api::GitFolder;
+use wuji_types::{IndexTreeError, Oid};
 
 use super::{cone_kind, FolderError};
 use crate::plan::{cone_folders, is_whole, PlanError};
 
-pub(crate) fn git_cone(git: &Git, folder: &Path, fallback: &Oid, cone: &[String]) -> Result<Vec<String>, FolderError> {
+pub(crate) fn git_cone<G: GitFolder + ?Sized>(
+    git: &G, folder: &Path, fallback: &Oid, cone: &[String],
+) -> Result<Vec<String>, FolderError> {
     if is_whole(cone) {
         return Err(FolderError::Plan(PlanError {
             reason: "\".\" is the whole tree and never goes to git's cone".to_string(),

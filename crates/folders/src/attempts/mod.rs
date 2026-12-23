@@ -12,7 +12,6 @@ mod attempts_left;
 mod attempts_of;
 mod attempts_remaining;
 mod attempts_stopped;
-mod attempts_stopped_deref;
 mod drop_attempts_set_aside;
 mod drop_op;
 mod drop_plan;

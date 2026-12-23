@@ -1,7 +1,6 @@
 // codechi:test zut
 
-use gitio::Oid;
-use oplog::{Op, RefMove};
+use wuji_types::{Oid, Op, RefMove};
 
 use super::remove_op;
 

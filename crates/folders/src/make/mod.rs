@@ -16,8 +16,10 @@ mod folder_error_source;
 mod folder_id;
 mod folder_setup;
 mod folder_text;
+mod free_disk_at;
 mod git_cone;
 mod git_cone_at;
+mod lock_wait;
 mod made_folder;
 mod make_branch;
 mod make_or_refill;
@@ -76,6 +78,8 @@ mod folder_id_tests;
 #[cfg(test)]
 mod folder_text_tests;
 #[cfg(test)]
+mod free_disk_at_tests;
+#[cfg(test)]
 mod orphan_error_text_tests;
 #[cfg(test)]
 mod not_a_folder_tests;
@@ -104,6 +108,8 @@ pub(crate) use existing_folder::existing_folder;
 pub use folder_error::FolderError;
 pub(crate) use folder_id::folder_id;
 pub use folder_setup::FolderSetup;
+pub use lock_wait::LockWait;
+pub(crate) use free_disk_at::free_disk_at;
 pub(crate) use git_cone::git_cone;
 pub(crate) use git_cone_at::git_cone_at;
 pub(crate) use made_folder::MadeFolder;

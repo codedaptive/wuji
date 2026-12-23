@@ -1,94 +1,59 @@
-//! Private real-repository fixtures shared by the zone integration tests; caller holds lock and recovers.
-use crate::support::{run, setup, Fixture};
-use folders::{make_request_folder_waiting, FolderError};
+use crate::support::{commit_paths, folder_log, set_ref, setup, Fixture};
 use crate::FOLDERS_WAIT;
-use gitio::{Git, Oid};
-use oplog::{with_lock, HeldLockError, KillPidProbe, LockName, OpPhase, OpRecord, OpResult, ProtectedRef, RefMove};
-use std::{collections::BTreeMap, fs, path::{Path, PathBuf}};
-// Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
-#[cfg(unix)]
-use std::process::Command;
+use folders::{make_request_folder_waiting, FolderError};
+use git_memory::GitMemory;
+use std::{collections::BTreeMap, path::{Path, PathBuf}, time::Duration};
+use system_memory::Node;
+use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRepo, LogOps};
+use wuji_types::{HeldLockError, LockName, Oid, OpPhase, OpRecord, OpResult, ProtectedRef, RefMove, Worktree};
+
 pub const ACTOR: &str = "folders-maintenance-integration-caller";
 pub const BRANCH: &str = "refs/heads/req/red/one";
 pub const ORIGIN: &str = "refs/heads/trunk";
 pub const SNAP: &str = "refs/wuji/snap/red/one";
 
-#[cfg(unix)]
-pub struct DenyAccess { path: PathBuf, mode: u32 }
-#[cfg(unix)]
-impl DenyAccess {
-    pub fn new(path: &Path) -> Self {
-        use std::os::unix::fs::PermissionsExt;
-        let mode = fs::metadata(path).unwrap().permissions().mode();
-        fs::set_permissions(path, fs::Permissions::from_mode(0o0)).unwrap();
-        Self { path: path.to_owned(), mode }
-    }
-}
-#[cfg(unix)]
-impl Drop for DenyAccess {
-    fn drop(&mut self) {
-        use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(&self.path, fs::Permissions::from_mode(self.mode)).unwrap();
-    }
-}
-
-#[cfg(unix)]
 pub fn nested_request(f: &Fixture) -> (PathBuf, PathBuf) {
-    run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
-    let parent = f.repo.path.join("restricted-parent");
-    fs::create_dir(&parent).unwrap();
+    set_ref(f.git, "refs/heads/zone/red", None, &f.head);
+    let parent = f.top.join("restricted-parent");
+    f.files.create_dir_all(&parent).unwrap();
     let folder = parent.join("request");
-    make_request_folder_waiting(&setup(&f.git, &folder), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
-    run(&f.git, &["update-ref", SNAP, f.head.as_str()]);
+    make_request_folder_waiting(&setup(f, &folder), folder_log!(f), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
+    set_ref(f.git, SNAP, None, &f.head);
     (parent, folder)
 }
 
-pub struct Removal { pub f: Fixture, pub folder: PathBuf, pub local: Git, pub git_dir: PathBuf }
+pub struct Removal { pub f: Fixture, pub folder: PathBuf, pub local: GitMemory, pub git_dir: PathBuf }
 impl Removal {
     pub fn new() -> Self {
         let f = Fixture::new();
-        run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
-        let folder = f.repo.path.join("removable");
-        make_request_folder_waiting(&setup(&f.git, &folder), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
-        let local = Git::new(folder.clone());
+        set_ref(f.git, "refs/heads/zone/red", None, &f.head);
+        let folder = f.top.join("removable");
+        make_request_folder_waiting(&setup(&f, &folder), folder_log!(f), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
+        let local = f.git.at(&folder);
         let git_dir = f.git.git_dir(&folder).unwrap();
         Self { f, folder, local, git_dir }
     }
     pub fn remove_set_aside(&self) -> Result<folders::Removed, FolderError> {
-        removed_finished(caller(&self.f.git, &self.f.common, || {
-            folders::remove_set_aside(&self.f.git, &self.folder, true, &[], None, &|_: &Path| false, ORIGIN, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT)
+        removed_finished(&self.f, caller(&self.f, || {
+            folders::remove_set_aside(self.f.git, folder_log!(self.f), &*self.f.files, &self.folder, true, &[], None, &|_: &Path| false, ORIGIN, ACTOR, crate::FOLDERS_WAIT)
         }))
     }
-    pub fn snapshot(&self) { run(&self.f.git, &["update-ref", SNAP, self.f.head.as_str()]); }
+    pub fn snapshot(&self) { set_ref(self.f.git, SNAP, self.f.git.read_ref(SNAP).unwrap().as_ref(), &self.f.head); }
 }
-/// Points SNAP at a commit whose tree is the head's `kit` subtree, so the snapshot differs from the branch tip's tree.
-#[cfg(unix)]
+
 pub fn differing_snapshot(m: &Removal) {
-    let tree = String::from_utf8(run(&m.f.git, &["rev-parse", "HEAD:kit"])).unwrap();
-    let commit = String::from_utf8(run(&m.f.git, &["commit-tree", tree.trim(), "-p", m.f.head.as_str(), "-m", "snapshot work"])).unwrap();
-    run(&m.f.git, &["update-ref", SNAP, commit.trim()]);
+    let f = &m.f;
+    let snap = commit_paths(f.git, &f.head, &[("kit/zone/file", Some(b"snapshot work\n"))], "snapshot work");
+    set_ref(f.git, SNAP, f.git.read_ref(SNAP).unwrap().as_ref(), &snap);
 }
 
-/// Writes a commit with non-UTF-8 author and message bytes, using the supplied tree and fixture head as parent.
-#[cfg(unix)]
-pub fn non_utf8_commit(m: &Removal, tree: &str) -> Oid {
-    let mut object = format!("tree {}\nparent {}\nauthor ", tree.trim(), m.f.head).into_bytes();
-    object.extend_from_slice(b"Author\xff <author@example.com> 1234567890 +0000\ncommitter Committer <committer@example.com> 1234567890 +0000\n\nmessage\xff\n");
-    let output = testkit::raw_git(&m.f.git.repo, &["hash-object", "-t", "commit", "-w", "--stdin"], &testkit::RawGitOpts {
-        stdin: Some(object), ..Default::default()
-    });
-    Oid::parse(String::from_utf8(output.stdout).unwrap().trim()).unwrap()
+pub fn removed_finished(f: &Fixture, answer: Result<(folders::Removed, Vec<folders::SetAside>), FolderError>) -> Result<folders::Removed, FolderError> {
+    answer.map(|(removed, aside)| { assert!(folders::finish_set_aside(&*f.files, &aside).is_empty()); removed })
 }
 
-/// A remove_set_aside answer with the folders it set aside deleted on Ok (finish_set_aside must leave none), so the
-/// files are gone; an error leaves its set-aside folders for sweep_set_aside.
-pub fn removed_finished(answer: Result<(folders::Removed, Vec<folders::SetAside>), FolderError>) -> Result<folders::Removed, FolderError> {
-    answer.map(|(removed, aside)| { assert!(folders::finish_set_aside(&aside).is_empty()); removed })
-}
-
-pub fn caller<T>(git: &Git, common: &Path, work: impl FnOnce() -> Result<T, FolderError>) -> Result<T, FolderError> {
-    match with_lock(git, common, &LockName::Folders, "maintenance-integration", &KillPidProbe, || {
-        oplog::recover(git, common).map_err(FolderError::Oplog)?;
+pub fn caller<T>(f: &Fixture, work: impl FnOnce() -> Result<T, FolderError>) -> Result<T, FolderError> {
+    match f.log.with_lock_waiting(&LockName::Folders, "maintenance-integration", Duration::ZERO, || {
+        f.log.recover().map_err(FolderError::Oplog)?;
         work()
     }) {
         Ok(value) => Ok(value),
@@ -96,38 +61,36 @@ pub fn caller<T>(git: &Git, common: &Path, work: impl FnOnce() -> Result<T, Fold
         Err(other) => panic!("unexpected caller-lock failure: {other:?}"),
     }
 }
-pub fn sweep(f: &Fixture, git: &Git, zones: &[String], extra: &[String], protected: &[ProtectedRef]) -> Result<Vec<String>, FolderError> {
-    caller(git, &f.common, || folders::sweep_refs(git, ACTOR, zones, extra, protected, &KillPidProbe, FOLDERS_WAIT)).map(|swept| swept.deleted)
+
+pub fn sweep(f: &Fixture, git: &GitMemory, zones: &[String], extra: &[String], protected: &[ProtectedRef]) -> Result<Vec<String>, FolderError> {
+    caller(f, || folders::sweep_refs(git, folder_log!(f), &*f.files, ACTOR, zones, extra, protected, FOLDERS_WAIT)).map(|swept| swept.deleted)
 }
-#[cfg(unix)]
-pub fn worktree(git: &Git, branch: &str) -> gitio::Worktree {
+
+pub fn worktree(git: &GitMemory, branch: &str) -> Worktree {
     git.worktree_list().unwrap().into_iter().find(|w| w.branch.as_deref() == Some(branch)).unwrap()
 }
-#[cfg(unix)]
-pub fn edit_volume(record: &Path, volume: u64, replacement: Option<u64>) {
-    let text = fs::read_to_string(record).unwrap();
+
+pub fn edit_volume(f: &Fixture, record: &Path, volume: u64, replacement: Option<u64>) {
+    let text = String::from_utf8(f.files.read(record).unwrap().unwrap()).unwrap();
     let old = format!(",\"volume\":\"{volume}\"");
     assert!(text.contains(&old));
     let new = replacement.map(|v| format!(",\"volume\":\"{v}\"")).unwrap_or_default();
-    fs::write(record, text.replace(&old, &new)).unwrap();
+    f.files.write_whole(record, text.replace(&old, &new).as_bytes()).unwrap();
 }
+
 pub fn child(f: &Fixture, message: &str) -> Oid {
-    let tree = String::from_utf8(run(&f.git, &["rev-parse", "HEAD^{tree}"])).unwrap();
-    let bytes = run(&f.git, &["commit-tree", tree.trim_end(), "-p", f.head.as_str(), "-m", message]);
-    Oid::parse(std::str::from_utf8(&bytes).unwrap().trim_end()).unwrap()
+    let tree = f.git.tree_of(&f.head).unwrap();
+    f.git.commit_tree(&tree, std::slice::from_ref(&f.head), message, None, None).unwrap()
 }
-pub fn refs(git: &Git) -> BTreeMap<String, String> {
-    String::from_utf8(run(git, &["for-each-ref", "--format=%(refname) %(objectname)"])).unwrap().lines()
-        .map(|line| { let (name, id) = line.split_once(' ').unwrap(); (name.into(), id.into()) }).collect()
+
+pub fn refs(git: &GitMemory) -> BTreeMap<String, Oid> {
+    git.list_refs("refs/").unwrap().into_iter().map(|(id, name)| (name, id)).collect()
 }
-/// The values of each op record from `start` on, in log order.
-#[cfg(unix)]
+
 pub fn values_from(f: &Fixture, start: usize) -> Vec<Vec<(String, String)>> {
-    oplog::read_valued_log(&f.common).unwrap().records[start..].iter().map(|r| r.values.clone()).collect()
+    f.log.read_valued_log().unwrap().records[start..].iter().map(|r| r.values.clone()).collect()
 }
-/// The teardown values (SPEC-folders WO-folders-8 "The teardown's order", step 1) of one gone folder listed at
-/// `listed`, made on `volume`, whose parent is the nearest ancestor that answers.
-#[cfg(unix)]
+
 pub fn gone_values(listed: &Path, volume: u64) -> Vec<(String, String)> {
     let ancestor = listed.parent().unwrap().display().to_string();
     [("folder.1", listed.display().to_string()), ("folder.1.presence", "gone".to_string()),
@@ -135,8 +98,8 @@ pub fn gone_values(listed: &Path, volume: u64) -> Vec<(String, String)> {
      ("folder.1.ancestor_volume", volume.to_string())]
         .into_iter().map(|(name, value)| (name.to_string(), value)).collect()
 }
-pub fn log(f: &Fixture) -> Vec<u8> { fs::read(oplog::oplog_path(&f.common)).unwrap() }
-pub fn records(f: &Fixture) -> Vec<OpRecord> { oplog::read_op_log(&f.common).unwrap().records }
+
+pub fn records(f: &Fixture) -> Vec<OpRecord> { f.log.read_op_log().unwrap().records }
 
 pub fn assert_delete_pair(records: &[OpRecord], kind: &str, names: &[&str], old: &Oid) {
     assert_eq!(records.len(), 2);
@@ -155,71 +118,22 @@ pub fn assert_delete_pair(records: &[OpRecord], kind: &str, names: &[&str], old:
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub struct Observed { refs: BTreeMap<String, String>, index: Vec<u8>, files: Vec<(PathBuf, Option<Vec<u8>>)>, record: Option<Vec<u8>>, pub log: Vec<u8> }
-pub fn observe(m: &Removal) -> Observed {
-    let mut files = Vec::new(); walk(&m.folder, &m.folder, &mut files); files.sort();
-    Observed { refs: refs(&m.f.git), index: run(&m.local, &["ls-files", "--stage", "-z"]), files,
-        record: fs::read(m.git_dir.join("wuji-folder.json")).ok(), log: log(&m.f) }
+pub struct Observed {
+    refs: BTreeMap<String, Oid>,
+    index: Oid,
+    files: BTreeMap<PathBuf, Node>,
+    record: Option<Vec<u8>>,
+    pub log: Vec<OpRecord>,
 }
-fn walk(root: &Path, dir: &Path, out: &mut Vec<(PathBuf, Option<Vec<u8>>)>) {
-    for item in fs::read_dir(dir).unwrap() {
-        let item = item.unwrap(); let path = item.path(); let relative = path.strip_prefix(root).unwrap().into();
-        if item.file_type().unwrap().is_dir() { out.push((relative, None)); walk(root, &path, out); }
-        else { out.push((relative, Some(fs::read(path).unwrap()))); }
+
+pub fn observe(m: &Removal) -> Observed {
+    observe_folder(&m.f, &m.folder, &m.git_dir)
+}
+
+pub fn observe_folder(f: &Fixture, folder: &Path, git_dir: &Path) -> Observed {
+    Observed {
+        refs: refs(f.git), index: f.git.index_tree(folder).unwrap(),
+        files: f.files.tree().into_iter().filter(|(path, _)| path.starts_with(folder)).collect(),
+        record: f.files.read(&git_dir.join("wuji-folder.json")).unwrap(), log: records(f),
     }
 }
-
-/// Observe real maintenance from a test child: `entry` runs with a `git` shim first on its PATH; the optional boundary
-/// action happens at worktree removal or at the CAS. Returns the child, the after-remove marker and the
-/// verbs log (one line per git call: its verb, empty when it has none); the child's env carries the repository and
-/// common dir (read back by `worker_git`).
-// Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
-#[cfg(unix)]
-pub fn instrument(f: &Fixture, action: &str, name: &str, new: &Oid, entry: &str) -> (Command, PathBuf, PathBuf) {
-    use crate::support::shim_child;
-    let marker = f.common.join(format!("maintenance-{action}.after-remove"));
-    let verbs = f.common.join(format!("maintenance-{action}.verbs"));
-    let mut child = shim_child(entry, &f.common.join(format!("maintenance-{action}")), br#"verb=$(git_word 1 "$@")
-printf '%s\n' "$verb" >> "$WUJI_TEST_VERBS"
-if [ "$WUJI_TEST_ACTION" = git-error ] && [ -f "$WUJI_TEST_AFTER_REMOVE" ] && [ "$verb" = update-ref ] && has_arg --stdin "$@"; then
-  printf 'fixture common-dir error\n' >&2; exit 67
-fi
-if [ "$WUJI_TEST_ACTION" = sweep-race ] && [ "$verb" = update-ref ] && has_arg --stdin "$@" && [ ! -f "$WUJI_TEST_AFTER_REMOVE" ]; then
-  "$real_git" -C "$WUJI_TEST_REPO" update-ref "$WUJI_TEST_REF" "$WUJI_TEST_NEW"
-  printf 'raced\n' > "$WUJI_TEST_AFTER_REMOVE"
-fi
-if [ "$WUJI_TEST_ACTION" = delete-on-snapshot-read ] && [ "$verb" = show-ref ] && has_arg "$WUJI_TEST_SNAP" "$@"; then
-  "$real_git" -C "$WUJI_TEST_REPO" update-ref -d "$WUJI_TEST_REF" "$WUJI_TEST_NEW"
-  printf 'deleted\n' > "$WUJI_TEST_AFTER_REMOVE"
-fi
-if [ "$verb" = worktree ] && [ "$(git_word 2 "$@")" = remove ]; then
-  if [ "$WUJI_TEST_ACTION" = refuse-readonly ]; then
-    chmod 555 "$WUJI_TEST_ADMIN" || exit 1
-    printf 'fixture worktree removal refused\n' >&2; exit 128
-  fi
-  "$real_git" "$@"
-  printf 'removed\n' > "$WUJI_TEST_AFTER_REMOVE"
-  case "$WUJI_TEST_ACTION" in
-    move-ref) "$real_git" -C "$WUJI_TEST_REPO" update-ref "$WUJI_TEST_REF" "$WUJI_TEST_NEW";;
-    oplog-error) printf 'not-json\n' >> "$WUJI_TEST_OPLOG";;
-  esac
-  exit 0
-fi
-exec "$real_git" "$@"
-"#);
-    child.env("WUJI_TEST_ACTION", action).env("WUJI_TEST_REF", name).env("WUJI_TEST_NEW", new.as_str())
-        .env("WUJI_TEST_OPLOG", oplog::oplog_path(&f.common)).env("WUJI_TEST_AFTER_REMOVE", &marker)
-        .env("WUJI_TEST_VERBS", &verbs).env("WUJI_TEST_REPO", &f.repo.path).env("WUJI_TEST_COMMON", &f.common);
-    (child, marker, verbs)
-}
-
-/// In an `instrument` child: the value its parent set for `name`.
-// Unix only: a git shim script (an exec bit); its only callers are gated with it.
-#[cfg(unix)]
-pub fn given(name: &str) -> String {
-    std::env::var(name).unwrap_or_else(|_| panic!("{name} unset: this runs only as instrument's child"))
-}
-/// In an `instrument` child: the fixture's repository, through the shim on PATH, and its common dir.
-// Unix only: a git shim script (an exec bit); its only callers are gated with it.
-#[cfg(unix)]
-pub fn worker_git() -> (Git, PathBuf) { (Git::new(given("WUJI_TEST_REPO")), given("WUJI_TEST_COMMON").into()) }

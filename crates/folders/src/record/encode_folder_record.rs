@@ -1,6 +1,6 @@
 //! A folder record as one line of JSON.
 
-use oplog::write_json_string;
+use wuji_types::write_json_string;
 
 use super::{FolderKind, FolderRecord};
 

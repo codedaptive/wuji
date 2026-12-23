@@ -1,6 +1,6 @@
 //! (refname, hex) pairs to the (refname, Oid) list a sweep picks.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::oid;
 

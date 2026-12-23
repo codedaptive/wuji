@@ -1,135 +1,124 @@
-// codechi:test rit
-//! Top-level files given as folder paths in a throwaway repository: make and its
-//! repeat for request and zone folders, need_waiting, and remake_orphans hand git's cone-mode sparse_set / sparse_add only
-//! directories, while the folder record keeps the paths exactly as given; a refill with only top-level files checks
-//! out the top-level files alone; an orphan attempt whose record holds only top-level files is remade with its try ref
-//! back, an empty cone, the top-level files alone and nothing deleted; an orphan whose folder is not sparse fails as
-//! Git with its index and the op log unchanged, whether its cone is empty or holds a folder.
+// codechi:test zit
 use super::attempt_support::{try_ref, Attempts};
-use super::maintenance_support::records;
-use crate::support::{run, setup, Fixture};
-use folders::{make_attempts_waiting, make_request_folder_waiting, make_zone_folder_waiting, need_waiting, FolderError};
+use crate::support::{folder_log, set_ref, setup, Fixture};
 use crate::FOLDERS_WAIT;
-use gitio::Git;
-use oplog::KillPidProbe;
+use folders::make::read_folder_record;
+use folders::{make_attempts_waiting, make_request_folder_waiting, make_zone_folder_waiting, need_waiting, FolderError, FolderKind, RemakeStopped};
 use std::path::{Path, PathBuf};
+use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRepo};
 
-/// A fixture with zone branch red at its head, and where its request or zone folder goes.
 fn zone_red() -> (Fixture, PathBuf) {
     let f = Fixture::new();
-    run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
-    let path = f.repo.path.join("folder");
+    set_ref(f.git, "refs/heads/zone/red", None, &f.head);
+    let path = f.top.join("folder");
     (f, path)
 }
 
 fn paths(given: &[&str]) -> Vec<String> { given.iter().map(|path| (*path).into()).collect() }
 
-fn local(folder: &Path) -> Git { Git::new(folder.to_owned()) }
+fn assert_cone(f: &Fixture, folder: &Path, list: &[&str]) {
+    assert_eq!(f.git.sparse_list(folder).unwrap(), list.iter().map(|path| PathBuf::from(*path)).collect::<Vec<_>>());
+    let status = f.git.status_paths(folder).unwrap();
+    assert!(status.changed.is_empty() && status.untracked.is_empty(), "{status:?}");
+}
 
-/// The folder's cone as `git sparse-checkout list` prints it, and its status is clean.
-fn assert_cone(folder: &Path, list: &[u8]) {
-    let local = local(folder);
-    assert_eq!(String::from_utf8(run(&local, &["sparse-checkout", "list"])).unwrap(), std::str::from_utf8(list).unwrap());
-    assert_eq!(String::from_utf8(run(&local, &["status", "--porcelain"])).unwrap(), "");
+fn present(f: &Fixture, folder: &Path, name: &str) -> bool {
+    f.files.entry(&folder.join(name)).unwrap().is_some()
 }
 
 #[test]
 fn a_request_folder_with_a_top_level_file_and_a_folder_refills_on_repeat_with_only_the_folder_in_its_cone() {
     let (f, path) = zone_red();
-    let s = setup(&f.git, &path);
+    let s = setup(&f, &path);
     let given = paths(&["Cargo.toml", "kit/zone"]);
-    let made = make_request_folder_waiting(&s, "red", "one", &given, FOLDERS_WAIT).unwrap();
-    let again = make_request_folder_waiting(&s, "red", "one", &given, FOLDERS_WAIT).unwrap();
+    let made = make_request_folder_waiting(&s, folder_log!(f), "red", "one", &given, FOLDERS_WAIT).unwrap();
+    let again = make_request_folder_waiting(&s, folder_log!(f), "red", "one", &given, FOLDERS_WAIT).unwrap();
     assert_eq!(again, made);
     assert_eq!(again.work_order_paths, ["Cargo.toml", "kit/zone"]);
-    assert_cone(&path, b"kit/zone\n");
-    assert!(path.join("Cargo.toml").is_file());
-    assert!(path.join("kit/zone/file").is_file());
-    assert!(!path.join("other").exists());
+    assert_cone(&f, &path, &["kit/zone"]);
+    assert!(present(&f, &path, "Cargo.toml"));
+    assert!(present(&f, &path, "kit/zone/file"));
+    assert!(!present(&f, &path, "other"));
 }
 
 #[test]
 fn a_zone_folder_with_two_top_level_files_and_a_folder_refills_on_repeat_with_only_the_folder_in_its_cone() {
     let f = Fixture::new();
-    let path = f.repo.path.join("folder");
-    let s = setup(&f.git, &path);
+    let path = f.top.join("folder");
+    let s = setup(&f, &path);
     let given = paths(&["Cargo.toml", "README", "kit/zone"]);
-    let made = make_zone_folder_waiting(&s, "red", &given, Some(&f.head), FOLDERS_WAIT).unwrap();
-    let again = make_zone_folder_waiting(&s, "red", &given, Some(&f.head), FOLDERS_WAIT).unwrap();
+    let made = make_zone_folder_waiting(&s, folder_log!(f), "red", &given, Some(&f.head), FOLDERS_WAIT).unwrap();
+    let again = make_zone_folder_waiting(&s, folder_log!(f), "red", &given, Some(&f.head), FOLDERS_WAIT).unwrap();
     assert_eq!(again, made);
     assert_eq!(again.work_order_paths, ["Cargo.toml", "README", "kit/zone"]);
-    assert_cone(&path, b"kit/zone\n");
-    assert!(path.join("Cargo.toml").is_file());
-    assert!(path.join("README").is_file());
-    assert!(path.join("kit/zone/file").is_file());
-    assert!(!path.join("other").exists());
+    assert_cone(&f, &path, &["kit/zone"]);
+    assert!(present(&f, &path, "Cargo.toml"));
+    assert!(present(&f, &path, "README"));
+    assert!(present(&f, &path, "kit/zone/file"));
+    assert!(!present(&f, &path, "other"));
 }
 
 #[test]
-fn a_request_folder_with_only_a_top_level_file_has_an_empty_cone_and_the_top_level_files_alone() {
+fn a_request_with_only_top_level_files_made_through_the_make_path_has_its_record_an_empty_cone_and_the_top_level_files_alone() {
     let (f, path) = zone_red();
-    let s = setup(&f.git, &path);
-    let given = paths(&["Cargo.toml"]);
-    let made = make_request_folder_waiting(&s, "red", "one", &given, FOLDERS_WAIT).unwrap();
-    let again = make_request_folder_waiting(&s, "red", "one", &given, FOLDERS_WAIT).unwrap();
-    assert_eq!(again, made);
-    assert_eq!(again.work_order_paths, ["Cargo.toml"]);
-    assert_cone(&path, b"");
-    assert!(path.join("Cargo.toml").is_file());
-    assert!(path.join("README").is_file());
-    assert!(!path.join("kit").exists());
-    assert!(!path.join("other").exists());
+    let given = paths(&["Cargo.toml", "README"]);
+    let made = make_request_folder_waiting(&setup(&f, &path), folder_log!(f), "red", "one", &given, FOLDERS_WAIT).unwrap();
+    let git_dir = f.git.git_dir(&path).unwrap();
+    assert_eq!(read_folder_record(&*f.files, &git_dir).unwrap(), Some(made.clone()));
+    assert_eq!(made.kind, FolderKind::Request);
+    assert_eq!(made.work_order_paths, ["Cargo.toml", "README"]);
+    assert!(made.needed_paths.is_empty());
+    assert_cone(&f, &path, &[]);
+    assert!(present(&f, &path, "Cargo.toml"));
+    assert!(present(&f, &path, "README"));
+    for name in ["kit", "needed", "other"] {
+        assert!(!present(&f, &path, name), "{name}");
+    }
 }
 
 #[test]
 fn need_of_a_top_level_file_is_recorded_but_leaves_the_cone_and_a_later_need_and_repeat_make_still_work() {
     let (f, path) = zone_red();
-    let s = setup(&f.git, &path);
+    let s = setup(&f, &path);
     let given = paths(&["Cargo.toml", "kit/zone"]);
-    make_request_folder_waiting(&s, "red", "one", &given, FOLDERS_WAIT).unwrap();
-    let root = need_waiting(&f.git, &path, &["Cargo.toml".into()], "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap().record;
+    make_request_folder_waiting(&s, folder_log!(f), "red", "one", &given, FOLDERS_WAIT).unwrap();
+    let root = need_waiting(f.git, folder_log!(f), &*f.files, &path, &["Cargo.toml".into()], "test-actor", FOLDERS_WAIT).unwrap().record;
     assert_eq!(root.needed_paths, ["Cargo.toml"]);
-    assert_cone(&path, b"kit/zone\n");
-    let record = need_waiting(&f.git, &path, &["needed".into()], "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap().record;
+    assert_cone(&f, &path, &["kit/zone"]);
+    let record = need_waiting(f.git, folder_log!(f), &*f.files, &path, &["needed".into()], "test-actor", FOLDERS_WAIT).unwrap().record;
     assert_eq!(record.needed_paths, ["Cargo.toml", "needed"]);
-    assert_cone(&path, b"kit/zone\nneeded\n");
-    assert!(path.join("needed/file").is_file());
-    assert_eq!(make_request_folder_waiting(&s, "red", "one", &given, FOLDERS_WAIT).unwrap(), record);
-    assert_cone(&path, b"kit/zone\nneeded\n");
+    assert_cone(&f, &path, &["kit/zone", "needed"]);
+    assert!(present(&f, &path, "needed/file"));
+    assert_eq!(make_request_folder_waiting(&s, folder_log!(f), "red", "one", &given, FOLDERS_WAIT).unwrap(), record);
+    assert_cone(&f, &path, &["kit/zone", "needed"]);
 }
 
 #[test]
 fn remake_of_an_orphan_whose_record_has_a_top_level_file_and_a_folder_remakes_it_with_nothing_outside_its_cone_deleted() {
     let a = Attempts::new();
-    make_attempts_waiting(&setup(&a.f.git, &a.dir), "red", "one", &paths(&["Cargo.toml", "kit/zone"]), 1, FOLDERS_WAIT).unwrap();
-    a.trysnap(1, true);
+    make_attempts_waiting(&setup(&a.f, &a.dir), folder_log!(a.f), "red", "one", &paths(&["Cargo.toml", "kit/zone"]), 1, FOLDERS_WAIT).unwrap();
+    let snap = a.trysnap(1, true);
     a.orphan(1);
     assert_eq!(a.remake().unwrap(), vec![a.folder(1)]);
     assert!(a.f.git.read_ref(&try_ref(1)).unwrap().is_some());
-    let status = String::from_utf8(run(&a.local(1), &["status", "--porcelain"])).unwrap();
-    let deleted_outside = status.lines()
-        .filter(|line| line.starts_with('D') || line.get(1..2) == Some("D"))
-        .filter(|line| line.contains("other/") || line.contains("kit/dependency/"))
-        .count();
-    assert_eq!(deleted_outside, 0, "{status}");
+    assert_eq!(a.f.git.index_tree(&a.folder(1)).unwrap(), a.f.git.tree_of(&snap).unwrap());
+    assert_cone(&a.f, &a.folder(1), &["kit/zone"]);
+    assert!(present(&a.f, &a.folder(1), "kit/zone/saved-1"));
 }
 
 #[test]
 fn remake_of_an_orphan_whose_record_has_only_top_level_files_remakes_it_with_only_the_top_level_files_checked_out() {
     let a = Attempts::new();
-    make_attempts_waiting(&setup(&a.f.git, &a.dir), "red", "one", &paths(&["Cargo.toml"]), 1, FOLDERS_WAIT).unwrap();
-    a.trysnap(1, false);
+    make_attempts_waiting(&setup(&a.f, &a.dir), folder_log!(a.f), "red", "one", &paths(&["Cargo.toml"]), 1, FOLDERS_WAIT).unwrap();
+    let snap = a.trysnap(1, false);
     a.orphan(1);
     assert_eq!(a.remake().unwrap(), vec![a.folder(1)]);
     assert!(a.f.git.read_ref(&try_ref(1)).unwrap().is_some());
-    let local = a.local(1);
-    let status = String::from_utf8(run(&local, &["status", "--porcelain"])).unwrap();
-    let deleted = status.lines().filter(|line| line.starts_with('D') || line.get(1..2) == Some("D")).count();
-    assert_eq!(deleted, 0, "{status}");
-    assert_eq!(String::from_utf8(run(&local, &["sparse-checkout", "list"])).unwrap(), "");
-    assert!(a.folder(1).join("Cargo.toml").is_file());
-    assert!(a.folder(1).join("README").is_file());
-    assert!(!a.folder(1).join("kit").exists());
+    assert_eq!(a.f.git.index_tree(&a.folder(1)).unwrap(), a.f.git.tree_of(&snap).unwrap());
+    assert_cone(&a.f, &a.folder(1), &[]);
+    assert!(present(&a.f, &a.folder(1), "Cargo.toml"));
+    assert!(present(&a.f, &a.folder(1), "README"));
+    assert!(!present(&a.f, &a.folder(1), "kit"));
 }
 
 #[test]
@@ -144,26 +133,17 @@ fn remake_of_an_orphan_with_a_folder_in_its_cone_whose_folder_is_not_sparse_fail
 
 fn assert_not_sparse_orphan_fails_as_git_with_nothing_changed(given: &[&str]) {
     let a = Attempts::new();
-    make_attempts_waiting(&setup(&a.f.git, &a.dir), "red", "one", &paths(given), 1, FOLDERS_WAIT).unwrap();
+    make_attempts_waiting(&setup(&a.f, &a.dir), folder_log!(a.f), "red", "one", &paths(given), 1, FOLDERS_WAIT).unwrap();
     a.trysnap(1, false);
     a.orphan(1);
-    let local = a.local(1);
-    run(&local, &["config", "--worktree", "--unset", "core.sparseCheckout"]);
-    std::fs::remove_file(git_path(&local, "info/sparse-checkout")).unwrap();
-    let index = git_path(&local, "index");
-    let bytes = std::fs::read(&index).unwrap();
-    let ops = records(&a.f).len();
+    a.f.git.sparse_off(&a.folder(1)).unwrap();
+    let before = a.state();
+    let index = a.f.git.index_tree(&a.folder(1)).unwrap();
     match a.remake() {
-        Err(folders::RemakeStopped { remade, error: FolderError::Git(_) }) => assert!(remade.is_empty()),
+        Err(RemakeStopped { remade, error: FolderError::Git(_) }) => assert!(remade.is_empty()),
         other => panic!("expected Git, got {other:?}"),
     }
     assert_eq!(a.f.git.read_ref(&try_ref(1)).unwrap(), None);
-    assert_eq!(std::fs::read(&index).unwrap(), bytes);
-    assert_eq!(records(&a.f).len(), ops);
-}
-
-/// `git rev-parse --git-path <name>` in the folder, resolved against the folder when git prints it relative.
-fn git_path(local: &Git, name: &str) -> PathBuf {
-    let printed = String::from_utf8(run(local, &["rev-parse", "--git-path", name])).unwrap();
-    local.repo.join(printed.trim_end())
+    assert_eq!(a.f.git.index_tree(&a.folder(1)).unwrap(), index);
+    assert_eq!(a.state(), before);
 }

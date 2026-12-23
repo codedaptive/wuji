@@ -1,12 +1,9 @@
-// codechi:test rit
-//! remove_set_aside of a request folder against its attempts in a throwaway repository: the AttemptsRemain cases
-//! src/remove/attempts_refusal.rs's header names, an orphan attempt folder left (remove_set_aside refuses until
-//! remake_orphans and keep_set_aside or drop_attempts_set_aside clear it; attempts_keep.rs and attempts_drop.rs cover
-//! that), and remove_set_aside of an attempt folder itself.
+// codechi:test zit
 use super::attempt_support::{try_ref, Attempts, REQ_REF};
 use super::maintenance_support::{caller, removed_finished, ACTOR, ORIGIN};
-use crate::support::run;
+use crate::support::{folder_log, set_ref};
 use folders::FolderError;
+use wuji_api::{FileSystem, GitRefs};
 
 const HAND_MADE: &str = "refs/heads/try/red/one/01";
 
@@ -20,19 +17,18 @@ fn assert_attempts_remain(a: &Attempts, attempts: Vec<String>) {
         other => panic!("expected AttemptsRemain, got {other:?}"),
     }
     assert_eq!(a.state(), before);
-    assert!(a.request.exists());
+    assert!(a.f.files.entry(&a.request).unwrap().is_some());
 }
 
 fn assert_removed(a: &Attempts) {
-    assert!(!a.request.exists());
+    assert!(a.f.files.entry(&a.request).unwrap().is_none());
     assert_eq!(a.f.git.read_ref(REQ_REF).unwrap(), None);
 }
 
 #[test]
 fn an_attempt_branch_left_with_no_folder_is_attempts_remain_naming_it_with_nothing_changed() {
-    let a = Attempts::with(1);
-    run(&a.f.git, &["worktree", "unlock", a.folder(1).to_str().unwrap()]);
-    run(&a.f.git, &["worktree", "remove", a.folder(1).to_str().unwrap()]);
+    let a = Attempts::new();
+    set_ref(a.f.git, &try_ref(1), None, &a.f.head);
     assert_attempts_remain(&a, vec![try_ref(1)]);
 }
 
@@ -40,13 +36,13 @@ fn an_attempt_branch_left_with_no_folder_is_attempts_remain_naming_it_with_nothi
 fn an_attempt_folder_left_on_its_branch_is_attempts_remain_naming_the_branch_with_nothing_changed() {
     let a = Attempts::with(1);
     assert_attempts_remain(&a, vec![try_ref(1)]);
-    assert!(a.folder(1).exists());
+    assert!(a.f.files.entry(&a.folder(1)).unwrap().is_some());
 }
 
 #[test]
 fn only_a_hand_made_try_ref_that_is_not_an_attempt_lets_remove_go_ahead_and_leaves_that_ref() {
     let a = Attempts::new();
-    run(&a.f.git, &["update-ref", HAND_MADE, a.f.head.as_str()]);
+    set_ref(a.f.git, HAND_MADE, None, &a.f.head);
     a.remove_request_set_aside().unwrap();
     assert_removed(&a);
     assert_eq!(a.f.git.read_ref(HAND_MADE).unwrap(), Some(a.f.head.clone()));
@@ -56,7 +52,7 @@ fn only_a_hand_made_try_ref_that_is_not_an_attempt_lets_remove_go_ahead_and_leav
 fn after_keep_remove_goes_ahead() {
     let a = Attempts::with(3);
     let head = a.f.head.clone();
-    assert_eq!(a.keep_set_aside(&a.f.git, 2, &[(1, true), (3, true)]).unwrap(), (head.clone(), head));
+    assert_eq!(a.keep_set_aside(a.f.git, 2, &[(1, true), (3, true)]).unwrap(), (head.clone(), head));
     a.remove_request_set_aside().unwrap();
     assert_removed(&a);
 }
@@ -74,20 +70,20 @@ fn an_orphan_attempt_folder_left_is_attempts_remain_naming_its_path() {
     let a = Attempts::with(1);
     a.orphan(1);
     assert_attempts_remain(&a, vec![a.folder(1).display().to_string()]);
-    assert!(a.folder(1).exists());
+    assert!(a.f.files.entry(&a.folder(1)).unwrap().is_some());
 }
 
 #[test]
 fn remove_of_an_attempt_folder_is_attempt_folder_with_nothing_changed() {
     let a = Attempts::with(1);
     let before = a.state();
-    let removed = caller(&a.f.git, &a.f.common, || {
-        folders::remove_set_aside(&a.f.git, &a.folder(1), true, &[], None, &|_: &std::path::Path| false, ORIGIN, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT)
+    let removed = caller(&a.f, || {
+        folders::remove_set_aside(a.f.git, folder_log!(a.f), &*a.f.files, &a.folder(1), true, &[], None, &|_: &std::path::Path| false, ORIGIN, ACTOR, crate::FOLDERS_WAIT)
     });
-    match removed_finished(removed) {
+    match removed_finished(&a.f, removed) {
         Err(FolderError::AttemptFolder { path, k }) => assert_eq!((path, k), (a.folder(1), 1)),
         other => panic!("expected AttemptFolder, got {other:?}"),
     }
     assert_eq!(a.state(), before);
-    assert!(a.folder(1).exists());
+    assert!(a.f.files.entry(&a.folder(1)).unwrap().is_some());
 }

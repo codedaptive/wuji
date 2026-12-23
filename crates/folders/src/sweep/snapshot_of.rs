@@ -2,7 +2,7 @@
 //! snapshot_of_tests covers a non-request branch; sweep_pick_tests covers it through sweep_pick (a joined branch with
 //! and without its snapshot ref), and tests/folders/sweeps.rs through hold_differing.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use crate::plan::SNAP_REF_PREFIX;
 

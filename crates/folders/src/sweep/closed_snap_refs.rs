@@ -7,7 +7,7 @@
 //! A request branch left behind is leftover_branches' case; t3code's checkpoint refs come in as
 //! the caller's extra refs.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use crate::plan::{attempt_number, SNAP_REF_PREFIX, TRYSNAP_REF_PREFIX};
 

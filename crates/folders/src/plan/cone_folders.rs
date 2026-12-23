@@ -1,6 +1,6 @@
 //! The folders handed to git's cone-mode commands for a cone (SPEC-folders, "What goes to git's cone").
 
-use gitio::PathKind;
+use wuji_types::PathKind;
 
 /// The folders git's cone mode is given for `cone`. Git's cone-mode sparse-checkout set and add take folders only
 /// (a file once the index is filled is refused: "'<path>' is not a directory").

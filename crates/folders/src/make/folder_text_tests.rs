@@ -1,7 +1,7 @@
 // codechi:test rit
 //! The phrase folder_text gives for each kind of folder record, with and without a request.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::folder_text::folder_text;
 use crate::record::{FolderKind, FolderRecord};

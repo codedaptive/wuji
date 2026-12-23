@@ -1,6 +1,6 @@
 //! A folder record's JSON text back to the record, its volume, its partners and its merge.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use crate::plan::attempt_number;
 

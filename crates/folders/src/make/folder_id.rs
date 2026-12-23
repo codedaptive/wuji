@@ -7,7 +7,7 @@ pub(crate) fn folder_id(admin_dir: &Path) -> Result<String, FolderError> {
         .file_name()
         .and_then(|name| name.to_str())
         .ok_or_else(|| not_a_folder(admin_dir, "the worktree admin directory has no UTF-8 name"))?;
-    if oplog::folder_id_is_valid(name) {
+    if wuji_types::folder_id_is_valid(name) {
         return Ok(name.to_owned());
     }
     Ok(format!("x-{:032x}", fnv1a_128(name)))

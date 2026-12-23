@@ -1,6 +1,6 @@
 //! The rule for a zone or request name, which becomes one part of a branch name.
 
-use oplog::{folder_id_is_valid, MAX_NAME_BYTES};
+use wuji_types::{folder_id_is_valid, MAX_NAME_BYTES};
 
 use super::PlanError;
 

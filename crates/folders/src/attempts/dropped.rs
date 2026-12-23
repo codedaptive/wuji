@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// `remove`: the attempt folders to remove, in k order. `delete`: every attempt branch (full name) with the tip it
 /// was read at, to delete, in k order.

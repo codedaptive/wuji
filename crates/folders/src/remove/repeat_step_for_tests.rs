@@ -1,7 +1,7 @@
 // codechi:test rit
 //! repeat_step_for: an absent branch is Removed, one at the tip is Again, one anywhere else is Moved.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::repeat_step_for::repeat_step_for;
 use super::RepeatStep;

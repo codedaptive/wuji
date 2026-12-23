@@ -1,8 +1,7 @@
 // codechi:test rit
 //! The sweep-refs op's every field, from literals; an empty list gives no moves.
 
-use gitio::Oid;
-use oplog::{Op, RefMove};
+use wuji_types::{Oid, Op, RefMove};
 
 use super::sweep_refs_op;
 

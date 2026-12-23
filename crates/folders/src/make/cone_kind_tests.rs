@@ -1,4 +1,4 @@
-use gitio::PathKind::{File, Folder, Gitlink};
+use wuji_types::PathKind::{File, Folder, Gitlink};
 
 use super::cone_kind;
 

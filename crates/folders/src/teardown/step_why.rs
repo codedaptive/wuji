@@ -1,6 +1,6 @@
 //! step_why: the OplogError a refused folders step gives the op log, whose Display is the step-refused record's why.
 
-use oplog::OplogError;
+use wuji_types::OplogError;
 
 use crate::make::FolderError;
 

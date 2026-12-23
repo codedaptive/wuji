@@ -1,6 +1,6 @@
 //! A folder record and what its file keeps beside it, its volume, partners and merge, as one line of JSON.
 
-use oplog::write_json_string;
+use wuji_types::write_json_string;
 
 use super::partner_text::partner_text;
 use super::{encode_folder_record, RecordRead, RequestPartner};

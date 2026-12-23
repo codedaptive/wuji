@@ -13,19 +13,14 @@
 //! one refused with ExtraRefRefused; nothing to sweep gives (0, 0); the count matches the refs sweep_refs then
 //! deletes on the same repository.
 
-use gitio::{Git, Oid};
-use oplog::ProtectedRef;
+use wuji_api::{GitFolder, GitHistory, GitObjects};
+use wuji_types::{Oid, ProtectedRef};
 
 use crate::make::FolderError;
 use crate::sweep::{joined_leftovers, leftover_branches, sweep_pick};
 
-/// Picks the refs sweep_refs would delete from `refs` (list_refs' shape), `zones`, `extra_refs` and `protected`,
-/// the way sweep_refs does: the leftover_branches not checked out in any worktree whose tip is its merge base with
-/// its zone tip (joined; joined_leftovers), then sweep_pick, replay-record refs of zones not in `zones`
-/// included. Returns how many it picked and Git::disk_usage_only
-/// over them, an upper bound. A refused extra ref is ExtraRefRefused, as sweep_refs would refuse it.
-pub(crate) fn ref_sweep_bytes(
-    git: &Git,
+pub(crate) fn ref_sweep_bytes<G: ?Sized + GitFolder + GitHistory + GitObjects>(
+    git: &G,
     refs: &[(Oid, String)],
     zones: &[String],
     extra_refs: &[String],

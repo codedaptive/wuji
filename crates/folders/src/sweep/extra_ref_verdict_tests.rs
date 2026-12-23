@@ -3,7 +3,7 @@
 //! absent; a protected ref is refused naming its protector; an absent ref is skipped; a present one is accepted with
 //! its id. A dropped ref is an ordinary extra ref: present accepted, absent skipped, protected refused.
 
-use oplog::ProtectedRef;
+use wuji_types::ProtectedRef;
 
 use super::extra_ref_verdict::extra_ref_verdict;
 use super::ExtraRef;

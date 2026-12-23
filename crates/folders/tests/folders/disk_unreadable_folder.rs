@@ -1,0 +1,93 @@
+// codechi:test zit
+use super::maintenance_support::Removal;
+use crate::support::{folder_log, setup};
+use crate::FOLDERS_WAIT;
+use folders::record::record_path;
+use folders::{disk, folder_unsaved, make_zone_folder_waiting, FolderError, FolderKind, Presence, SkipKind, UnsavedCounts, UnsavedOrSkipped};
+use std::io::ErrorKind;
+use system_memory::Method;
+use wuji_api::{FileSystem, GitFolder};
+use wuji_types::GitError;
+
+const NOW: u64 = 1_500_000_000;
+
+#[test]
+fn disk_skips_a_listed_folder_that_answers_gone() {
+    let m = Removal::new();
+    let zone = m.f.top.join("standing");
+    make_zone_folder_waiting(&setup(&m.f, &zone), folder_log!(m.f), "red", &["kit/zone".into()], None, FOLDERS_WAIT).unwrap();
+    m.f.files.remove_tree(&m.folder).unwrap();
+    assert!(m.f.git.worktree_list().unwrap().iter().any(|entry| entry.path == m.folder));
+    let report = disk(m.f.git, &*m.f.files, NOW, 1, &[], &[], &[]).unwrap();
+    assert!(report.folders.iter().any(|folder| folder.path == zone));
+    assert!(!report.folders.iter().any(|folder| folder.path == m.folder));
+    assert_eq!(report.skipped.len(), 1);
+    assert_eq!(report.skipped[0].path, m.folder);
+    assert_eq!(report.skipped[0].record.kind, FolderKind::Request);
+    assert_eq!(report.skipped[0].record.zone, "red");
+    assert_eq!(report.skipped[0].record.request.as_deref(), Some("one"));
+    assert!(matches!(&report.skipped[0].kind, SkipKind::Gone { evidence }
+        if Some(evidence.ancestor.as_path()) == m.folder.parent()));
+}
+
+#[test]
+fn disk_skips_a_listed_folder_that_answers_unreachable() {
+    let m = Removal::new();
+    let zone = m.f.top.join("standing");
+    make_zone_folder_waiting(&setup(&m.f, &zone), folder_log!(m.f), "red", &["kit/zone".into()], None, FOLDERS_WAIT).unwrap();
+    assert!(m.f.git.worktree_list().unwrap().iter().any(|entry| entry.path == m.folder));
+    m.f.files.fail_once(Method::Entry, ErrorKind::PermissionDenied.into());
+    let report = disk(m.f.git, &*m.f.files, NOW, 1, &[], &[], &[]).unwrap();
+    assert!(report.folders.iter().any(|folder| folder.path == zone));
+    assert!(!report.folders.iter().any(|folder| folder.path == m.folder));
+    assert_eq!(report.skipped.len(), 1);
+    assert_eq!(report.skipped[0].path, m.folder);
+    assert_eq!(report.skipped[0].record.kind, FolderKind::Request);
+    assert_eq!(report.skipped[0].record.zone, "red");
+    assert_eq!(report.skipped[0].record.request.as_deref(), Some("one"));
+    assert!(matches!(&report.skipped[0].kind, SkipKind::Unreachable { why }
+        if why.to_lowercase().contains("permission denied")));
+}
+
+#[test]
+fn disk_skips_a_present_folder_it_cannot_read_as_unreadable() {
+    let m = Removal::new();
+    let zone = m.f.top.join("standing");
+    make_zone_folder_waiting(&setup(&m.f, &zone), folder_log!(m.f), "red", &["kit/zone".into()], None, FOLDERS_WAIT).unwrap();
+    m.f.files.fail_once(Method::MeasureTree, ErrorKind::PermissionDenied.into());
+    let report = disk(m.f.git, &*m.f.files, NOW, 1, &[], &[], &[]).unwrap();
+    assert!(report.folders.iter().any(|folder| folder.path == zone));
+    assert!(!report.folders.iter().any(|folder| folder.path == m.folder));
+    assert_eq!(report.skipped.len(), 1);
+    assert_eq!(report.skipped[0].path, m.folder);
+    assert_eq!(report.skipped[0].record.kind, FolderKind::Request);
+    assert_eq!(report.skipped[0].record.zone, "red");
+    assert_eq!(report.skipped[0].record.request.as_deref(), Some("one"));
+    assert!(matches!(&report.skipped[0].kind, SkipKind::Unreadable { why }
+        if why.to_lowercase().contains("permission denied")), "{:?}", report.skipped[0].kind);
+    m.f.git.fail_once("status_paths", GitError::refusal(vec![], "permission denied"));
+    assert!(matches!(folder_unsaved(m.f.git, &*m.f.files, &m.folder, None), Err(FolderError::Git(_))));
+}
+
+#[test]
+fn disk_returns_the_record_error_of_a_listed_folder_present_or_gone() {
+    let m = Removal::new();
+    m.f.files.write_whole(&record_path(&m.git_dir), b"not a record").unwrap();
+    let present = disk(m.f.git, &*m.f.files, NOW, 1, &[], &[], &[]);
+    assert!(matches!(&present, Err(FolderError::Record { path, .. }) if *path == record_path(&m.git_dir)), "{present:?}");
+    m.f.files.remove_tree(&m.folder).unwrap();
+    assert!(m.f.git.worktree_list().unwrap().iter().any(|entry| entry.path == m.folder));
+    let gone = disk(m.f.git, &*m.f.files, NOW, 1, &[], &[], &[]);
+    assert!(matches!(&gone, Err(FolderError::Record { path, .. }) if *path == record_path(&m.git_dir)), "{gone:?}");
+}
+
+#[test]
+fn disk_folder_unsaved_counts_present_and_skips_gone() {
+    let m = Removal::new();
+    let report = disk(m.f.git, &*m.f.files, NOW, 1, &[], &[], &[]).unwrap();
+    let folder = report.folders.iter().find(|folder| folder.path == m.folder).unwrap();
+    assert!(folder.volume.is_some());
+    assert!(matches!(folder_unsaved(m.f.git, &*m.f.files, &folder.path, folder.volume), Ok(UnsavedOrSkipped::Counts(UnsavedCounts { tracked: 0, untracked: 0 }))));
+    m.f.files.remove_tree(&m.folder).unwrap();
+    assert!(matches!(folder_unsaved(m.f.git, &*m.f.files, &folder.path, folder.volume), Ok(UnsavedOrSkipped::Skipped(Presence::Gone { .. }))));
+}

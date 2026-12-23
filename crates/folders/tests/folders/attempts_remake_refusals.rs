@@ -1,32 +1,29 @@
-// codechi:test rit
-//! remake_orphans refusals in a throwaway repository beyond attempts_remake.rs's: an orphan whose
-//! folder has lost its Wuji folder record is NotAFolder naming that folder, with nothing changed.
+// codechi:test zit
 use super::attempt_support::{trysnap_ref, try_ref, Attempts};
-use crate::support::run;
 use folders::record::record_path;
 use folders::{FolderError, RemakeStopped};
-use std::fs;
+use wuji_api::{FileSystem, GitFolder, GitRefs, GitRepo};
 
 #[test]
 fn an_orphan_with_a_trysnap_but_no_folder_record_is_not_a_folder_naming_it_with_nothing_changed() {
     let a = Attempts::with(1);
     let snap = a.trysnap(1, true);
     a.orphan(1);
-    fs::remove_file(record_path(&a.f.git.git_dir(&a.folder(1)).unwrap())).unwrap();
+    let folder = a.folder(1);
+    assert!(a.f.files.remove_file(&record_path(&a.f.git.git_dir(&folder).unwrap())).unwrap());
     let before = a.state();
-    let local = a.local(1);
-    let index = run(&local, &["ls-files", "--stage", "-z"]);
-    let status = run(&local, &["status", "--porcelain", "-z"]);
+    let index = a.f.git.index_tree(&folder).unwrap();
+    let status = a.f.git.status_paths(&folder).unwrap();
     match a.remake() {
         Err(RemakeStopped { remade, error: FolderError::NotAFolder { path, .. } }) => {
             assert!(remade.is_empty());
-            assert_eq!(path, a.folder(1));
+            assert_eq!(path, folder);
         }
         other => panic!("expected NotAFolder, got {other:?}"),
     }
     assert_eq!(a.f.git.read_ref(&try_ref(1)).unwrap(), None);
     assert_eq!(a.f.git.read_ref(&trysnap_ref(1)).unwrap(), Some(snap));
     assert_eq!(a.state(), before);
-    assert_eq!(run(&local, &["ls-files", "--stage", "-z"]), index);
-    assert_eq!(run(&local, &["status", "--porcelain", "-z"]), status);
+    assert_eq!(a.f.git.index_tree(&folder).unwrap(), index);
+    assert_eq!(a.f.git.status_paths(&folder).unwrap(), status);
 }

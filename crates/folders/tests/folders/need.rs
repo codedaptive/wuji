@@ -1,112 +1,85 @@
-// codechi:test rit
-use crate::support::{run, setup, Fixture};
+// codechi:test zit
+use crate::maintenance_support::records;
+use crate::support::{folder_log, set_ref, setup, Fixture};
 use folders::{gaps, make_request_folder_waiting, make_zone_folder_waiting, need_waiting, need_records, sweep_build, FolderError};
 use crate::FOLDERS_WAIT;
 use folders::make::read_folder_record;
 use folders::record::record_path;
-use gitio::Git;
-use oplog::{oplog_path, KillPidProbe};
-use std::fs;
+use std::path::PathBuf;
+use wuji_api::{FileSystem, GitFolder, GitRepo};
+use wuji_types::GitError;
 
 #[test]
-fn need_widens_real_cone_and_record_repeat_is_inert_and_repeated_make_keeps_needed_paths() {
-    // Joins need_waiting -> gitio sparse_add -> folder record -> gaps -> make/refill union of work-order and needed paths.
+fn need_widens_cone_and_record_repeat_is_inert_and_repeated_make_keeps_needed_paths() {
     let f = Fixture::new();
-    run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
-    let path = f.repo.path.join("folder");
-    let s = setup(&f.git, &path);
-    let made = make_request_folder_waiting(&s, "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
-    assert!(!path.join("needed").exists());
+    set_ref(f.git, "refs/heads/zone/red", None, &f.head);
+    let path = f.top.join("folder");
+    let s = setup(&f, &path);
+    let made = make_request_folder_waiting(&s, folder_log!(f), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
+    assert_eq!(f.git.sparse_list(&path).unwrap(), [PathBuf::from("kit/zone")]);
     assert!(gaps(&made).is_empty());
-    let log_before = fs::read(oplog_path(&f.common)).unwrap();
-    let covered = need_waiting(&f.git, &path, &["kit/zone".into()], "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap().record;
+    let log_before = records(&f);
+    let covered = need_waiting(f.git, folder_log!(f), &*f.files, &path, &["kit/zone".into()], "test-actor", FOLDERS_WAIT).unwrap().record;
     assert_eq!(covered.needed_paths, ["kit/zone"]);
     assert!(gaps(&covered).is_empty());
-    let record = need_waiting(&f.git, &path, &["needed/".into()], "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap().record;
+    let record = need_waiting(f.git, folder_log!(f), &*f.files, &path, &["needed/".into()], "test-actor", FOLDERS_WAIT).unwrap().record;
     let mut expected = made;
     expected.needed_paths = vec!["kit/zone".into(), "needed".into()];
     assert_eq!(record, expected);
     assert_eq!(gaps(&record), ["needed"]);
-    assert_eq!(fs::read(path.join("needed/file")).unwrap(), b"needed\n");
-    let local = Git::new(&path);
-    assert_eq!(run(&local, &["sparse-checkout", "list"]), b"kit/zone\nneeded\n");
+    assert_eq!(f.git.sparse_list(&path).unwrap(), ["kit/zone", "needed"].map(PathBuf::from));
     let git_dir = f.git.git_dir(&path).unwrap();
-    assert_eq!(read_folder_record(&git_dir).unwrap(), Some(record.clone()));
-    let record_before = fs::read(record_path(&git_dir)).unwrap();
-    let index_before = fs::read(git_dir.join("index")).unwrap();
-    assert_eq!(need_waiting(&f.git, &path, &["needed".into()], "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap().record, record);
-    assert_eq!(fs::read(record_path(&git_dir)).unwrap(), record_before);
-    assert_eq!(fs::read(git_dir.join("index")).unwrap(), index_before);
-    assert_eq!(make_request_folder_waiting(&s, "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap(), record);
-    assert_eq!(run(&local, &["sparse-checkout", "list"]), b"kit/zone\nneeded\n");
-    assert_eq!(fs::read(path.join("needed/file")).unwrap(), b"needed\n");
-    assert_eq!(fs::read(record_path(&git_dir)).unwrap(), record_before);
-    assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), log_before);
-    assert_eq!(run(&local, &["status", "--porcelain"]), b"");
+    assert_eq!(read_folder_record(&*f.files, &git_dir).unwrap(), Some(record.clone()));
+    let record_before = f.files.read(&record_path(&git_dir)).unwrap().unwrap();
+    assert_eq!(need_waiting(f.git, folder_log!(f), &*f.files, &path, &["needed".into()], "test-actor", FOLDERS_WAIT).unwrap().record, record);
+    assert_eq!(f.files.read(&record_path(&git_dir)).unwrap().unwrap(), record_before);
+    assert_eq!(f.git.sparse_list(&path).unwrap(), ["kit/zone", "needed"].map(PathBuf::from));
+    assert_eq!(make_request_folder_waiting(&s, folder_log!(f), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap(), record);
+    assert_eq!(f.git.sparse_list(&path).unwrap(), ["kit/zone", "needed"].map(PathBuf::from));
+    assert_eq!(f.files.read(&record_path(&git_dir)).unwrap().unwrap(), record_before);
+    assert_eq!(records(&f), log_before);
 }
 
-// Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
-#[cfg(unix)]
 #[test]
 fn repeated_need_finishes_interruption_after_record_write_before_sparse_add() {
-    // Joins need_waiting's durable-first record write -> sparse-add refused by the git shim (the interrupted need runs in a
-    // child with the shim first on PATH) -> repeat completion in this process, without extra ops.
-    use crate::support::{assert_child_passed, shim_child};
     let f = Fixture::new();
-    run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
-    let path = f.repo.path.join("folder");
-    make_request_folder_waiting(&setup(&f.git, &path), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
-    let output = shim_child("need::interrupted_need_child", &f.common.join("shim-interrupt-need"), br#"if [ "$(git_word 1 "$@")" = sparse-checkout ] && [ "$(git_word 2 "$@")" = add ]; then exit 75; fi
-exec "$real_git" "$@"
-"#)
-        .env("WUJI_TEST_REPO", &f.repo.path).env("WUJI_TEST_FOLDER", &path)
-        .output().unwrap();
-    assert_child_passed(&output);
-    assert!(!path.join("needed").exists());
-    let git_dir = f.git.git_dir(&path).unwrap();
-    let record = read_folder_record(&git_dir).unwrap().unwrap();
-    assert_eq!(record.needed_paths, ["needed"]);
-    let bytes = fs::read(record_path(&git_dir)).unwrap();
-    let log_before = fs::read(oplog_path(&f.common)).unwrap();
-    assert!(!f.common.join("wuji/locks/folders.lock").exists());
-    assert_eq!(need_waiting(&f.git, &path, &["needed".into()], "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap().record, record);
-    assert_eq!(fs::read(path.join("needed/file")).unwrap(), b"needed\n");
-    assert_eq!(fs::read(record_path(&git_dir)).unwrap(), bytes);
-    assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), log_before);
-    assert!(!git_dir.join("wuji-folder.json.tmp").exists());
-}
-
-// Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
-#[cfg(unix)]
-#[test]
-#[ignore = "runs only as the shimmed child of repeated_need_finishes_interruption_after_record_write_before_sparse_add"]
-fn interrupted_need_child() {
-    use std::path::PathBuf;
-    let path = |name| PathBuf::from(std::env::var_os(name).unwrap());
-    let result = need_waiting(&Git::new(path("WUJI_TEST_REPO")), &path("WUJI_TEST_FOLDER"), &["needed".into()], "test-actor", &KillPidProbe, FOLDERS_WAIT);
+    set_ref(f.git, "refs/heads/zone/red", None, &f.head);
+    let path = f.top.join("folder");
+    make_request_folder_waiting(&setup(&f, &path), folder_log!(f), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
+    f.git.fail_once("sparse_add", GitError::refusal(vec!["sparse_add".into()], "interrupted"));
+    let result = need_waiting(f.git, folder_log!(f), &*f.files, &path, &["needed".into()], "test-actor", FOLDERS_WAIT);
     assert!(matches!(result, Err(FolderError::Git(_))), "{result:?}");
+    assert_eq!(f.git.sparse_list(&path).unwrap(), [PathBuf::from("kit/zone")]);
+    let git_dir = f.git.git_dir(&path).unwrap();
+    let record = read_folder_record(&*f.files, &git_dir).unwrap().unwrap();
+    assert_eq!(record.needed_paths, ["needed"]);
+    let bytes = f.files.read(&record_path(&git_dir)).unwrap().unwrap();
+    let log_before = records(&f);
+    assert_eq!(need_waiting(f.git, folder_log!(f), &*f.files, &path, &["needed".into()], "test-actor", FOLDERS_WAIT).unwrap().record, record);
+    assert_eq!(f.git.sparse_list(&path).unwrap(), ["kit/zone", "needed"].map(PathBuf::from));
+    assert_eq!(f.files.read(&record_path(&git_dir)).unwrap().unwrap(), bytes);
+    assert_eq!(records(&f), log_before);
+    assert!(f.files.entry(&git_dir.join("wuji-folder.json.tmp")).unwrap().is_none());
 }
 
 #[test]
 fn need_refuses_plain_worktree_and_invalid_path_without_adopting_or_changing_record() {
-    // Joins need_waiting's record/path validation -> untouched real worktree and record, with released lock.
     let f = Fixture::new();
-    let plain = f.repo.path.join("plain");
+    let plain = f.top.join("plain");
     f.git.worktree_add(&plain, &f.head, None).unwrap();
-    let error = need_waiting(&f.git, &plain, &["needed".into()], "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap_err();
+    let error = need_waiting(f.git, folder_log!(f), &*f.files, &plain, &["needed".into()], "test-actor", FOLDERS_WAIT).unwrap_err();
     assert!(matches!(error, FolderError::NotAFolder { path, .. } if path == plain));
-    assert!(!record_path(&f.git.git_dir(&plain).unwrap()).exists());
-    assert!(!oplog_path(&f.common).exists());
-    run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
-    let path = f.repo.path.join("folder");
-    make_request_folder_waiting(&setup(&f.git, &path), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
+    assert!(f.files.entry(&record_path(&f.git.git_dir(&plain).unwrap())).unwrap().is_none());
+    assert!(records(&f).is_empty());
+    set_ref(f.git, "refs/heads/zone/red", None, &f.head);
+    let path = f.top.join("folder");
+    make_request_folder_waiting(&setup(&f, &path), folder_log!(f), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
     let record_file = record_path(&f.git.git_dir(&path).unwrap());
-    let before_record = fs::read(&record_file).unwrap();
-    let before_log = fs::read(oplog_path(&f.common)).unwrap();
-    assert!(matches!(need_waiting(&f.git, &path, &["../outside".into()], "test-actor", &KillPidProbe, FOLDERS_WAIT), Err(FolderError::Plan(_))));
-    assert_eq!(fs::read(&record_file).unwrap(), before_record);
-    assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), before_log);
-    assert!(!f.common.join("wuji/locks/folders.lock").exists());
+    let before_record = f.files.read(&record_file).unwrap().unwrap();
+    let before_log = records(&f);
+    assert!(matches!(need_waiting(f.git, folder_log!(f), &*f.files, &path, &["../outside".into()], "test-actor", FOLDERS_WAIT), Err(FolderError::Plan(_))));
+    assert_eq!(f.files.read(&record_file).unwrap().unwrap(), before_record);
+    assert_eq!(records(&f), before_log);
 }
 
 #[test]
@@ -118,21 +91,20 @@ fn need_logs_widenings_and_repeats() {
         (true, "needed", "needed", true),
     ] {
         let f = Fixture::new();
-        let path = f.repo.path.join("folder");
-        let s = setup(&f.git, &path);
+        let path = f.top.join("folder");
+        let s = setup(&f, &path);
         if zone_folder {
-            make_zone_folder_waiting(&s, "red", &["kit/zone".into()], Some(&f.head), FOLDERS_WAIT).unwrap();
+            make_zone_folder_waiting(&s, folder_log!(f), "red", &["kit/zone".into()], Some(&f.head), FOLDERS_WAIT).unwrap();
         } else {
-            run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
-            make_request_folder_waiting(&s, "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
+            set_ref(f.git, "refs/heads/zone/red", None, &f.head);
+            make_request_folder_waiting(&s, folder_log!(f), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
         }
-        let before = oplog::unix_now();
-        need_waiting(&f.git, &path, &[given.to_string()], "bilby", &KillPidProbe, FOLDERS_WAIT).unwrap();
-        let after = oplog::unix_now();
+        f.log.set_unix_now(1234);
+        need_waiting(f.git, folder_log!(f), &*f.files, &path, &[given.to_string()], "bilby", FOLDERS_WAIT).unwrap();
         let file = f.common.join("wuji").join("needs.jsonl");
-        let bytes = fs::read(&file).unwrap();
+        let bytes = f.files.read(&file).unwrap().unwrap();
         assert_eq!(bytes.iter().filter(|&&b| b == b'\n').count(), 1, "{given}");
-        let log = need_records(&f.git).unwrap();
+        let log = need_records(f.git, &*f.files).unwrap();
         assert_eq!(log.unreadable, 0, "{given}");
         assert_eq!(log.records.len(), 1, "{given}");
         let record = &log.records[0];
@@ -141,11 +113,11 @@ fn need_logs_widenings_and_repeats() {
         assert_eq!(record.path, clean);
         assert_eq!(record.gap, gap);
         assert_eq!(record.actor, "bilby");
-        assert!((before..=after).contains(&record.time));
-        need_waiting(&f.git, &path, &[clean.to_string()], "another", &KillPidProbe, FOLDERS_WAIT).unwrap();
-        assert_eq!(fs::read(&file).unwrap(), bytes, "repeat {given}");
-        sweep_build(&f.git, 0).unwrap();
-        assert_eq!(fs::read(&file).unwrap(), bytes, "sweep {given}");
+        assert_eq!(record.time, 1234);
+        need_waiting(f.git, folder_log!(f), &*f.files, &path, &[clean.to_string()], "another", FOLDERS_WAIT).unwrap();
+        assert_eq!(f.files.read(&file).unwrap().unwrap(), bytes, "repeat {given}");
+        sweep_build(f.git, &*f.files, 1234, 0).unwrap();
+        assert_eq!(f.files.read(&file).unwrap().unwrap(), bytes, "sweep {given}");
     }
 }
 
@@ -153,47 +125,45 @@ fn need_logs_widenings_and_repeats() {
 fn need_repairs_record_written_before_log_line() {
     for garbage in [false, true] {
         let f = Fixture::new();
-        run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
-        let path = f.repo.path.join("folder");
-        make_request_folder_waiting(&setup(&f.git, &path), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
+        set_ref(f.git, "refs/heads/zone/red", None, &f.head);
+        let path = f.top.join("folder");
+        make_request_folder_waiting(&setup(&f, &path), folder_log!(f), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
         let record = record_path(&f.git.git_dir(&path).unwrap());
-        let text = fs::read_to_string(&record).unwrap();
+        let text = String::from_utf8(f.files.read(&record).unwrap().unwrap()).unwrap();
         assert!(text.contains("\"needed_paths\":[]"));
-        fs::write(&record, text.replace("\"needed_paths\":[]", "\"needed_paths\":[\"needed\"]")).unwrap();
+        f.files.write_whole(&record, text.replace("\"needed_paths\":[]", "\"needed_paths\":[\"needed\"]").as_bytes()).unwrap();
         let file = f.common.join("wuji").join("needs.jsonl");
         if garbage {
-            fs::create_dir_all(file.parent().unwrap()).unwrap();
-            fs::write(&file, "garbage\n").unwrap();
+            f.files.write_whole(&file, b"garbage\n").unwrap();
         }
-        need_waiting(&f.git, &path, &["needed".into()], "bilby", &KillPidProbe, FOLDERS_WAIT).unwrap();
-        let log = need_records(&f.git).unwrap();
+        need_waiting(f.git, folder_log!(f), &*f.files, &path, &["needed".into()], "bilby", FOLDERS_WAIT).unwrap();
+        let log = need_records(f.git, &*f.files).unwrap();
         assert_eq!(log.unreadable, usize::from(garbage));
         assert_eq!(log.records.len(), 1);
         assert_eq!(log.records[0].zone, "red");
         assert_eq!(log.records[0].request.as_deref(), Some("one"));
         assert_eq!(log.records[0].path, "needed");
-        let bytes = fs::read(&file).unwrap();
+        let bytes = f.files.read(&file).unwrap().unwrap();
         assert_eq!(bytes.iter().filter(|&&b| b == b'\n').count(), if garbage { 2 } else { 1 });
-        need_waiting(&f.git, &path, &["needed".into()], "bilby", &KillPidProbe, FOLDERS_WAIT).unwrap();
-        assert_eq!(fs::read(file).unwrap(), bytes);
+        need_waiting(f.git, folder_log!(f), &*f.files, &path, &["needed".into()], "bilby", FOLDERS_WAIT).unwrap();
+        assert_eq!(f.files.read(&file).unwrap().unwrap(), bytes);
     }
 }
 
 #[test]
 fn need_records_reads_missing_and_corrupt_log() {
-    use std::io::Write;
     let f = Fixture::new();
-    let empty = need_records(&f.git).unwrap();
+    let empty = need_records(f.git, &*f.files).unwrap();
     assert!(empty.records.is_empty());
     assert_eq!(empty.unreadable, 0);
-    run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
-    let path = f.repo.path.join("folder");
-    make_request_folder_waiting(&setup(&f.git, &path), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
-    need_waiting(&f.git, &path, &["needed".into()], "bilby", &KillPidProbe, FOLDERS_WAIT).unwrap();
+    set_ref(f.git, "refs/heads/zone/red", None, &f.head);
+    let path = f.top.join("folder");
+    make_request_folder_waiting(&setup(&f, &path), folder_log!(f), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
+    need_waiting(f.git, folder_log!(f), &*f.files, &path, &["needed".into()], "bilby", FOLDERS_WAIT).unwrap();
     let file = f.common.join("wuji").join("needs.jsonl");
-    writeln!(fs::OpenOptions::new().append(true).open(file).unwrap(), "garbage").unwrap();
-    need_waiting(&f.git, &path, &["other".into()], "bilby", &KillPidProbe, FOLDERS_WAIT).unwrap();
-    let log = need_records(&f.git).unwrap();
+    f.files.append_line(&file, b"garbage").unwrap();
+    need_waiting(f.git, folder_log!(f), &*f.files, &path, &["other".into()], "bilby", FOLDERS_WAIT).unwrap();
+    let log = need_records(f.git, &*f.files).unwrap();
     assert_eq!(log.unreadable, 1);
     assert_eq!(log.records.iter().map(|r| r.path.as_str()).collect::<Vec<_>>(), ["needed", "other"]);
 }
@@ -201,23 +171,22 @@ fn need_records_reads_missing_and_corrupt_log() {
 #[test]
 fn need_on_a_nested_file_adds_its_parent_folder_to_the_cone_and_keeps_the_file_in_the_record() {
     let f = Fixture::new();
-    run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
-    let path = f.repo.path.join("folder");
-    let s = setup(&f.git, &path);
-    make_request_folder_waiting(&s, "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
+    set_ref(f.git, "refs/heads/zone/red", None, &f.head);
+    let path = f.top.join("folder");
+    let s = setup(&f, &path);
+    make_request_folder_waiting(&s, folder_log!(f), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
 
-    let record = need_waiting(&f.git, &path, &["needed/file".into()], "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap().record;
+    let record = need_waiting(f.git, folder_log!(f), &*f.files, &path, &["needed/file".into()], "test-actor", FOLDERS_WAIT).unwrap().record;
     assert_eq!(record.needed_paths, ["needed/file"]);
-    assert_eq!(fs::read(path.join("needed/file")).unwrap(), b"needed\n");
-    let local = Git::new(&path);
-    assert_eq!(run(&local, &["sparse-checkout", "list"]), b"kit/zone\nneeded\n");
-    let log = need_records(&f.git).unwrap();
+    assert_eq!(f.files.read(&path.join("needed/file")).unwrap().unwrap(), b"needed\n");
+    assert_eq!(f.git.sparse_list(&path).unwrap(), ["kit/zone", "needed"].map(PathBuf::from));
+    let log = need_records(f.git, &*f.files).unwrap();
     assert_eq!(log.records.len(), 1);
     assert_eq!(log.records[0].path, "needed/file");
 
-    let record = need_waiting(&f.git, &path, &["kit/zone/file".into()], "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap().record;
-    assert_eq!(run(&local, &["sparse-checkout", "list"]), b"kit/zone\nneeded\n");
-    assert_eq!(make_request_folder_waiting(&s, "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap(), record);
-    assert_eq!(run(&local, &["sparse-checkout", "list"]), b"kit/zone\nneeded\n");
-    assert_eq!(fs::read(path.join("needed/file")).unwrap(), b"needed\n");
+    let record = need_waiting(f.git, folder_log!(f), &*f.files, &path, &["kit/zone/file".into()], "test-actor", FOLDERS_WAIT).unwrap().record;
+    assert_eq!(f.git.sparse_list(&path).unwrap(), ["kit/zone", "needed"].map(PathBuf::from));
+    assert_eq!(make_request_folder_waiting(&s, folder_log!(f), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap(), record);
+    assert_eq!(f.git.sparse_list(&path).unwrap(), ["kit/zone", "needed"].map(PathBuf::from));
+    assert_eq!(f.files.read(&path.join("needed/file")).unwrap().unwrap(), b"needed\n");
 }

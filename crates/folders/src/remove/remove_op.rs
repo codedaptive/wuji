@@ -1,5 +1,4 @@
-use gitio::{GitError, Oid};
-use oplog::{Op, RefMove};
+use wuji_types::{GitError, Oid, Op, RefMove};
 
 use super::remove_key::remove_key;
 

@@ -4,7 +4,7 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::sweep_figure::sweep_figure;
 use super::FolderDisk;
@@ -14,6 +14,7 @@ use crate::record::{FolderKind, FolderRecord};
 fn folder(path: &str, files_bytes: u64, build_bytes: u64) -> FolderDisk {
     FolderDisk {
         path: PathBuf::from(path),
+        volume: None,
         record: FolderRecord {
             kind: FolderKind::Request,
             zone: "folders".to_string(),

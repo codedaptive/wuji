@@ -1,7 +1,7 @@
 //! What a folder stands on, as its record says: a request folder's base, or a zone folder's merge.
 //! A bare type; the partner_base integration tests exercise it.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::RequestPartner;
 

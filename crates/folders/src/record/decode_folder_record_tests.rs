@@ -3,7 +3,7 @@
 //! and whitespace, "volume", "partners" and "merge" accepted and dropped from the answer, and each refusal with
 //! the key or value it names.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::{decode_folder_record, encode_folder_record, FolderKind, FolderRecord, RecordError};
 

@@ -1,7 +1,6 @@
 //! Whether sweep_refs may delete a ref its caller named.
 
-use gitio::Oid;
-use oplog::ProtectedRef;
+use wuji_types::{Oid, ProtectedRef};
 
 use super::ExtraRef;
 use crate::plan::DROPPED_REF_PREFIX;

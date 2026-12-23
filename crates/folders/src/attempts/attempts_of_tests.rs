@@ -4,7 +4,7 @@
 
 use std::path::PathBuf;
 
-use gitio::Worktree;
+use wuji_types::Worktree;
 
 use super::{attempts_of, Attempt};
 use crate::test_ref_pairs::{oid, refs};

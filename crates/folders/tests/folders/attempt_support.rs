@@ -1,126 +1,102 @@
-//! Private real-repository fixtures for the attempt zone integration tests: zone branch
-//! red, request folder one on req/red/one, its attempt folders made by make_attempts_waiting, and their trysnap commits, in a
-//! disposable TestRepo.
-use super::maintenance_support::{caller, log, refs, removed_finished, ACTOR, ORIGIN};
-use crate::support::{run, setup, write, Fixture};
+use super::maintenance_support::{caller, records, refs, removed_finished, ACTOR, ORIGIN};
+use crate::support::{commit, folder_log, set_ref, setup, write, Fixture};
+use crate::FOLDERS_WAIT;
 use folders::plan::attempt_path;
 use folders::{make_attempts_waiting, make_request_folder_waiting, FolderError, FolderRecord};
-use crate::FOLDERS_WAIT;
-use gitio::{Git, Oid};
-use std::{collections::BTreeMap, fs, path::{Path, PathBuf}};
-use testkit::RawGitOpts;
+use git_memory::GitMemory;
+use std::{collections::BTreeMap, path::{Path, PathBuf}};
+use wuji_api::{GitFolder, GitObjects, GitRefs, GitRepo};
+use wuji_types::{Oid, OpRecord, Person};
 
 pub const REQ_REF: &str = "refs/heads/req/red/one";
 
 pub fn try_ref(k: u32) -> String { format!("refs/heads/try/red/one/{k}") }
 pub fn trysnap_ref(k: u32) -> String { format!("refs/wuji/trysnap/red/one/{k}") }
 
-/// The author and committer of every trysnap commit trysnap writes; its own name and date, so a commit that takes it
-/// over as author and committer is told apart from one the fixture's identity made.
-fn saver() -> RawGitOpts {
-    let mut env = Vec::new();
-    for role in ["AUTHOR", "COMMITTER"] {
-        env.push((format!("GIT_{role}_NAME").into(), "Snapshot Saver".into()));
-        env.push((format!("GIT_{role}_EMAIL").into(), "saver@example.invalid".into()));
-        env.push((format!("GIT_{role}_DATE").into(), "1700000000 +0000".into()));
-    }
-    RawGitOpts { env, ..Default::default() }
-}
-
-pub fn oid(bytes: Vec<u8>) -> Oid { Oid::parse(std::str::from_utf8(&bytes).unwrap().trim_end()).unwrap() }
-
 pub fn make(f: &Fixture, dir: &Path, n: u32) -> Result<Vec<FolderRecord>, FolderError> {
-    make_attempts_waiting(&setup(&f.git, dir), "red", "one", &["kit/zone".into()], n, FOLDERS_WAIT)
-        .map_err(|stopped| stopped.refusal)
+    make_attempts_waiting(&setup(f, dir), folder_log!(f), "red", "one", &["kit/zone".into()], n, FOLDERS_WAIT)
+        .map_err(|stopped| {
+            stopped.refusal.or_else(|| stopped.checkouts.into_iter().next().map(|(_, error)| error))
+                .expect("a stop carries a refusal or a checkout failure")
+        })
 }
 
-/// A repository with zone branch red at the fixture head and request folder one cut from it; paths are canonical and in
-/// the form git takes (gitio::git_path), as git's worktree list prints them.
 pub struct Attempts { pub f: Fixture, pub request: PathBuf, pub dir: PathBuf }
 impl Attempts {
     pub fn new() -> Self {
         let f = Fixture::new();
-        run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
-        let root = gitio::git_path(&fs::canonicalize(&f.repo.path).unwrap());
-        let request = root.join("request");
-        make_request_folder_waiting(&setup(&f.git, &request), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
-        Self { f, request, dir: root.join("attempts") }
+        set_ref(f.git, "refs/heads/zone/red", None, &f.head);
+        let request = f.top.join("request");
+        let dir = f.top.join("attempts");
+        make_request_folder_waiting(&setup(&f, &request), folder_log!(f), "red", "one", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
+        Self { f, request, dir }
     }
-    /// new() with attempts 1..=n made.
     pub fn with(n: u32) -> Self { let a = Self::new(); a.make(n).unwrap(); a }
     pub fn make(&self, n: u32) -> Result<Vec<FolderRecord>, FolderError> { make(&self.f, &self.dir, n) }
     pub fn folder(&self, k: u32) -> PathBuf { attempt_path(&self.dir, k) }
-    pub fn local(&self, k: u32) -> Git { Git::new(self.folder(k)) }
-    /// Commits one new file in attempt k's folder, so its try branch moves past the request tip; returns the commit.
+    pub fn local(&self, k: u32) -> GitMemory { self.f.git.at(&self.folder(k)) }
     pub fn commit_in(&self, k: u32) -> Oid {
-        let local = self.local(k);
-        write(&self.folder(k), &format!("kit/zone/attempt-{k}"), b"attempt work\n");
-        run(&local, &["add", "kit/zone"]);
-        run(&local, &["commit", "-m", "attempt work"]);
-        local.rev_parse("HEAD").unwrap().unwrap()
+        let folder = self.folder(k);
+        write(&self.f, &folder, &format!("kit/zone/attempt-{k}"), b"attempt work\n");
+        commit(&self.f, &folder, "attempt work")
     }
-    /// Deletes attempt k's try branch by hand, leaving its folder: an orphan attempt folder.
-    pub fn orphan(&self, k: u32) { run(&self.f.git, &["update-ref", "-d", &try_ref(k)]); }
-    /// Points every attempt's trysnap ref at the fixture head, as a save in each would.
+    pub fn orphan(&self, k: u32) {
+        let name = try_ref(k);
+        let old = self.f.git.read_ref(&name).unwrap().unwrap();
+        set_ref(self.f.git, &name, Some(&old), &Oid::parse(&"0".repeat(40)).unwrap());
+    }
     pub fn trysnaps(&self, n: u32) {
-        for k in 1..=n { run(&self.f.git, &["update-ref", &trysnap_ref(k), self.f.head.as_str()]); }
+        for k in 1..=n { set_ref(self.f.git, &trysnap_ref(k), None, &self.f.head); }
     }
-    /// Writes attempt k's trysnap commit as a save would and points its trysnap ref at it: parents [try tip, the
-    /// previous trysnap commit when the ref is set], author and committer saver(). With `change` a new file
-    /// kit/zone/saved-<k> is written in the folder first, so the commit's tree is the folder's files and differs from
-    /// the try tip's tree; without it, the tree is the try tip's. The folder's index is left at the try tip's tree.
-    /// Run it while the try branch exists; returns the commit.
     pub fn trysnap(&self, k: u32, change: bool) -> Oid {
         let local = self.local(k);
-        if change {
-            write(&self.folder(k), &format!("kit/zone/saved-{k}"), b"saved after a change\n");
-            run(&local, &["add", "kit/zone"]);
-        }
-        let tree = oid(run(&local, &["write-tree"]));
-        run(&local, &["reset", "-q"]);
-        let mut parents = vec![self.f.git.read_ref(&try_ref(k)).unwrap().unwrap()];
-        parents.extend(self.f.git.read_ref(&trysnap_ref(k)).unwrap());
-        let mut args = vec!["commit-tree", tree.as_str()];
-        for parent in &parents { args.extend(["-p", parent.as_str()]); }
-        args.extend(["-m", "snapshot"]);
-        let snap = oid(testkit::raw_git(&self.f.git.repo, &args, &saver()).stdout);
-        run(&self.f.git, &["update-ref", &trysnap_ref(k), snap.as_str()]);
+        let tip = local.read_ref(&try_ref(k)).unwrap().unwrap();
+        let tree = if change {
+            write(&self.f, &self.folder(k), &format!("kit/zone/saved-{k}"), b"saved after a change\n");
+            local.snapshot_tree_excluding(&tip, &[]).unwrap()
+        } else {
+            local.tree_of(&tip).unwrap()
+        };
+        let name = trysnap_ref(k);
+        let previous = local.read_ref(&name).unwrap();
+        let mut parents = vec![tip];
+        parents.extend(previous.iter().cloned());
+        let saver = Person {
+            name: "Snapshot Saver".into(), email: "saver@example.invalid".into(), date: Some("1700000000 +0000".into()),
+        };
+        let snap = local.commit_tree(&tree, &parents, "snapshot", Some(&saver), Some(&saver)).unwrap();
+        set_ref(&local, &name, previous.as_ref(), &snap);
         snap
     }
     pub fn remake(&self) -> Result<Vec<PathBuf>, folders::RemakeStopped> {
-        folders::remake_orphans(&self.f.git, "red", "one", ACTOR, &oplog::KillPidProbe, FOLDERS_WAIT)
+        folders::remake_orphans(self.f.git, folder_log!(self.f), &*self.f.files, "red", "one", ACTOR, FOLDERS_WAIT)
     }
-    /// keep_set_aside under the caller's lock after recover, through `git`; on Ok the folders it set aside are
-    /// deleted (finish_set_aside, which must leave none).
-    pub fn keep_set_aside(&self, git: &Git, k: u32, saved: &[(u32, bool)]) -> Result<(Oid, Oid), FolderError> {
-        caller(git, &self.f.common, || folders::keep_set_aside(git, "red", "one", k, saved, ACTOR, &oplog::KillPidProbe, FOLDERS_WAIT)).map(|(before, kept, aside)| {
-            assert!(folders::finish_set_aside(&aside).is_empty());
+    pub fn keep_set_aside(&self, git: &GitMemory, k: u32, saved: &[(u32, bool)]) -> Result<(Oid, Oid), FolderError> {
+        caller(&self.f, || folders::keep_set_aside(git, folder_log!(self.f), &*self.f.files, "red", "one", k, saved, ACTOR, FOLDERS_WAIT)).map(|(before, kept, aside)| {
+            assert!(folders::finish_set_aside(&*self.f.files, &aside).is_empty());
             (before, kept)
         })
     }
     pub fn remove_request_set_aside(&self) -> Result<folders::Removed, FolderError> {
-        removed_finished(caller(&self.f.git, &self.f.common, || {
-            folders::remove_set_aside(&self.f.git, &self.request, true, &[], None, &|_: &Path| false, ORIGIN, ACTOR, &oplog::KillPidProbe, crate::FOLDERS_WAIT)
+        removed_finished(&self.f, caller(&self.f, || {
+            folders::remove_set_aside(self.f.git, folder_log!(self.f), &*self.f.files, &self.request, true, &[], None, &|_: &Path| false, ORIGIN, ACTOR, crate::FOLDERS_WAIT)
         }))
     }
-    /// drop_attempts_set_aside of every attempt under the caller's lock after recover; on Ok the folders it set aside
-    /// are deleted (finish_set_aside, which must leave none).
     pub fn drop_attempts_set_aside(&self, saved: &[(u32, bool)]) -> Result<Vec<u32>, FolderError> {
-        caller(&self.f.git, &self.f.common, || folders::drop_attempts_set_aside(&self.f.git, "red", "one", saved, ACTOR, &oplog::KillPidProbe, FOLDERS_WAIT))
+        caller(&self.f, || folders::drop_attempts_set_aside(self.f.git, folder_log!(self.f), &*self.f.files, "red", "one", saved, ACTOR, FOLDERS_WAIT))
             .map(|(dropped, aside)| {
-                assert!(folders::finish_set_aside(&aside).is_empty());
+                assert!(folders::finish_set_aside(&*self.f.files, &aside).is_empty());
                 dropped
             })
     }
     pub fn state(&self) -> State {
-        State { refs: refs(&self.f.git), worktrees: worktrees(&self.f.git), log: log(&self.f) }
+        State { refs: refs(self.f.git), worktrees: worktrees(self.f.git), log: records(&self.f) }
     }
 }
 
-/// What a refusal must leave untouched: every ref, every worktree (path and branch), and the op log's bytes.
 #[derive(Debug, PartialEq, Eq)]
-pub struct State { pub refs: BTreeMap<String, String>, pub worktrees: Vec<(PathBuf, Option<String>)>, pub log: Vec<u8> }
+pub struct State { pub refs: BTreeMap<String, Oid>, pub worktrees: Vec<(PathBuf, Option<String>)>, pub log: Vec<OpRecord> }
 
-pub fn worktrees(git: &Git) -> Vec<(PathBuf, Option<String>)> {
+pub fn worktrees(git: &GitMemory) -> Vec<(PathBuf, Option<String>)> {
     git.worktree_list().unwrap().into_iter().map(|w| (w.path, w.branch)).collect()
 }

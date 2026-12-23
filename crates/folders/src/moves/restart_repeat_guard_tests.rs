@@ -1,6 +1,6 @@
 // codechi:test zut
 
-use oplog::{OpPhase, OpRecord, RefMove};
+use wuji_types::{OpPhase, OpRecord, RefMove};
 
 use super::restart_repeat_guard::restart_repeat_guard;
 use super::RestartZone;

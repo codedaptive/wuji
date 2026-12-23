@@ -3,7 +3,7 @@
 //! attempt branch keeps them open, by exact name; a non-canonical branch under the try prefix does not; odd-shaped
 //! snapshot refs and other refs are ignored; input order is kept.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::closed_snap_refs;
 use crate::test_ref_pairs::{oid, refs};

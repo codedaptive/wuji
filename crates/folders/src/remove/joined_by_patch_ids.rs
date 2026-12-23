@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use gitio::PatchId;
+use wuji_types::PatchId;
 
 pub(crate) fn joined_by_patch_ids(request: &[Option<PatchId>], zone: &[Option<PatchId>]) -> bool {
     let zone: HashSet<_> = zone.iter().flatten().collect();

@@ -1,4 +1,4 @@
-use gitio::PatchId;
+use wuji_types::PatchId;
 
 use super::joined_by_patch_ids::joined_by_patch_ids;
 

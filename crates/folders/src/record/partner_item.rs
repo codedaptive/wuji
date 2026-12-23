@@ -1,6 +1,6 @@
 //! A record's partner item text back to the partner.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use crate::plan::check_name;
 

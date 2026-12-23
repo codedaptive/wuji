@@ -1,5 +1,5 @@
 // codechi:test rit
-use gitio::Oid;
+use wuji_types::Oid;
 use super::record_merge::record_merge;
 use super::{parse_record_json, FolderKind, RecordJsonValue, RecordedBase, RequestPartner};
 

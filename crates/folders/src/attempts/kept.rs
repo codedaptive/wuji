@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// `tip`: the kept attempt's tip, where the request branch moves. `remove`: the attempt folders to remove, the
 /// kept attempt's last. `delete`: every attempt branch (full name) with the tip it was read at, to delete.

@@ -1,53 +1,36 @@
-// codechi:test rit
-//! Request folder creation waits for the live folders lock or refuses without changing its holder.
-use crate::support::{run, setup, Fixture};
-use folders::{make_request_folder_waiting, FolderError, FolderKind, FolderRecord};
-use oplog::{acquire_lock, host_name, release_lock, KillPidProbe, LockError, LockName, LockRecord};
-use std::{fs, thread, time::Duration};
+// codechi:test zit
+use std::{cell::RefCell, time::Duration};
 
-#[test]
-fn holder_released_within_the_bound_allows_request_creation() {
-    let f = Fixture::new();
-    run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
-    let holder = LockRecord { start: None, pid: std::process::id(), host: host_name().unwrap(), key: "other-command".into(), since: 123 };
-    let held = acquire_lock(&f.common, &LockName::Folders, &holder, &KillPidProbe).unwrap();
-    let lock_path = held.path.clone();
-    let release = thread::spawn(move || {
-        thread::sleep(Duration::from_millis(300));
-        release_lock(&held).unwrap();
-    });
-    let path = f.repo.path.join("request");
-    let result = make_request_folder_waiting(
-        &setup(&f.git, &path), "red", "one", &["kit/zone".into()], Duration::from_secs(20),
-    );
-    release.join().unwrap();
-    assert_eq!(result.unwrap(), FolderRecord {
-        kind: FolderKind::Request, zone: "red".into(), request: Some("one".into()), base: f.head.clone(),
-        work_order_paths: vec!["kit/zone".into()], needed_paths: vec![], parent: Some("zone/red".into()),
-    });
-    assert!(!lock_path.exists());
-}
+use folders::{make_request_folder_waiting, FolderError, LockWait};
+use wuji_api::{FileSystem, GitFolder};
+use wuji_types::{LockError, LockName, LockRecord};
+
+use super::maintenance_support::{records, refs};
+use crate::support::{folder_log, set_ref, setup, Fixture};
 
 #[test]
 fn holder_kept_past_the_bound_refuses_without_creating_a_request() {
     let f = Fixture::new();
-    run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
-    let holder = LockRecord { start: None, pid: std::process::id(), host: host_name().unwrap(), key: "other-command".into(), since: 123 };
-    let held = acquire_lock(&f.common, &LockName::Folders, &holder, &KillPidProbe).unwrap();
-    let before = fs::read(&held.path).unwrap();
-    let path = f.repo.path.join("not-request");
+    set_ref(f.git, "refs/heads/zone/red", None, &f.head);
+    let holder = LockRecord { start: None, pid: 42, host: "other-host".into(), key: "other-command".into(), since: 123 };
+    f.log.hold_lock(&LockName::Folders, holder.clone());
+    let path = f.top.join("not-request");
+    let before = refs(f.git);
+    let notices = RefCell::new(Vec::new());
+    let wait = LockWait {
+        bound: Duration::from_millis(200),
+        notify: &|name, held| notices.borrow_mut().push((name.clone(), held.clone())),
+    };
     let error = make_request_folder_waiting(
-        &setup(&f.git, &path), "red", "one", &["kit/zone".into()], Duration::from_millis(200),
+        &setup(&f, &path), folder_log!(f), "red", "one", &["kit/zone".into()], wait,
     ).unwrap_err();
     match error {
-        FolderError::Lock(LockError::Held { path, holder: actual, .. }) => {
-            assert_eq!(path, held.path);
-            assert_eq!(actual, holder);
-        }
+        FolderError::Lock(LockError::Held { holder: actual, .. }) => assert_eq!(actual, holder),
         other => panic!("expected held folders lock: {other:?}"),
     }
-    assert_eq!(fs::read(&held.path).unwrap(), before);
-    assert!(!path.exists());
-    assert_eq!(f.git.read_ref("refs/heads/req/red/one").unwrap(), None);
-    release_lock(&held).unwrap();
+    assert_eq!(notices.into_inner(), vec![(LockName::Folders, holder)]);
+    assert!(f.files.entry(&path).unwrap().is_none());
+    assert_eq!(f.git.worktree_list().unwrap().len(), 1);
+    assert_eq!(refs(f.git), before);
+    assert!(records(&f).is_empty());
 }

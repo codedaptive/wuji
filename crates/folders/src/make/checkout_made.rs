@@ -1,24 +1,23 @@
 use std::path::Path;
-use std::time::Duration;
 
-use gitio::Git;
-use oplog::PidProbe;
+use wuji_api::{FileSystem, GitFolder, LogOps};
 
 use super::fill_folder::fill_folder;
 use super::refill_folder::refill_folder;
-use super::{with_folder_record, FolderError, MadeFolder};
+use super::{with_folder_record, FolderError, LockWait, MadeFolder};
 use crate::record::FolderRecord;
 
-pub(crate) fn checkout_made(
-    git: &Git,
-    common: &Path,
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn checkout_made<G: GitFolder + ?Sized, L: LogOps>(
+    git: &G,
+    log: &L,
+    fs: &dyn FileSystem,
     path: &Path,
     made: &MadeFolder,
     key: &str,
-    folders_wait: Duration,
-    pids: &dyn PidProbe,
+    wait: LockWait<'_>,
 ) -> Result<FolderRecord, FolderError> {
-    with_folder_record(git, common, path, &made.git_dir, key, folders_wait, pids, |read| {
+    with_folder_record(log, fs, path, &made.git_dir, key, wait, |read| {
         if made.refill {
             return refill_folder(git, path, read.record);
         }

@@ -1,6 +1,6 @@
 //! A folder's status paths, counted as unsaved work.
 
-use gitio::StatusPaths;
+use wuji_types::StatusPaths;
 
 use super::UnsavedCounts;
 

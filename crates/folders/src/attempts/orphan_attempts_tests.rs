@@ -4,7 +4,7 @@
 
 use std::path::PathBuf;
 
-use gitio::{Oid, Worktree};
+use wuji_types::{Oid, Worktree};
 
 use super::orphan_attempts;
 

@@ -1,9 +1,10 @@
-use gitio::{Git, Oid};
+use wuji_api::GitHistory;
+use wuji_types::Oid;
 
 use crate::make::FolderError;
 
-pub(crate) fn own_commits_base(
-    git: &Git,
+pub(crate) fn own_commits_base<G: GitHistory + ?Sized>(
+    git: &G,
     record_base: &Oid,
     zone_tip: &Oid,
     tip: &Oid,

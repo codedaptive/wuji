@@ -1,0 +1,173 @@
+# system-memory conditions
+
+## read
+
+- Return every byte of the file — tests/contract.rs::file_system::write_whole_then_read_gives_the_bytes_back
+- Return None for a missing path — tests/contract.rs::file_system::read_list_and_entry_of_nothing_answer_none
+- Follow a link to a file — tests/contract.rs::file_system::read_follows_a_link_to_a_file
+- Follow relative link chains and return IsADirectory for a linked folder — src/impl_file_system_tests.rs::read_follows_chain
+- Stop a link cycle with an error — src/state_tests.rs::resolve_bounds_link_chains
+
+## write_whole
+
+- Create parent folders and replace the bytes on a second write — tests/contract.rs::file_system::write_whole_then_read_gives_the_bytes_back
+- Return NotADirectory for a file blocking a parent — src/impl_file_system_tests.rs::write_whole_blocked_parent
+
+## append_line
+
+- Start a new line after a torn tail and create a missing file and parent folders — tests/contract.rs::file_system::append_line_after_a_torn_tail_starts_its_own_line
+- Append after an intact tail without inserting a blank line — src/impl_file_system_tests.rs::append_line_intact_tail
+
+## remove_file
+
+- Return true for the first removal and false for a repeat — tests/contract.rs::file_system::remove_file_and_remove_tree_answer_true_then_false
+- Remove a link without its target and refuse a folder with IsADirectory — src/impl_file_system_tests.rs::remove_file_link_not_folder
+
+## rename
+
+- Move a file — tests/contract.rs::file_system::rename_moves_a_file
+- Return NotFound for a missing source — src/impl_file_system_tests.rs::rename_errors[/missing]
+- Refuse a nonempty destination with DirectoryNotEmpty — src/impl_file_system_tests.rs::rename_errors[/src]
+- Move a folder with its subtree and links — src/move_tree_tests.rs::rename_moves_subtree_including_links
+
+## create_dir_all
+
+- Create a directory that entry reports as Folder — tests/contract.rs::file_system::entry_tells_a_file_a_folder_and_a_link_apart
+- Return NotADirectory when a file blocks the path — src/impl_file_system_tests.rs::create_dir_all_blocked
+
+## list
+
+- Return names in sorted order — tests/contract.rs::file_system::list_is_sorted
+- Return None for a missing path — tests/contract.rs::file_system::read_list_and_entry_of_nothing_answer_none
+- List the contents of a linked folder — tests/contract.rs::file_system::list_follows_a_link_to_a_folder
+- Return an empty list after removing the last file — tests/contract.rs::file_system::list_of_a_folder_after_its_last_file_goes_is_empty
+- Follow a folder link and return NotADirectory for a file — src/impl_file_system_tests.rs::list_link_and_file
+
+## entry
+
+- Distinguish files, folders and links without following the final link — tests/contract.rs::file_system::entry_tells_a_file_a_folder_and_a_link_apart
+- Return None for a missing path — tests/contract.rs::file_system::read_list_and_entry_of_nothing_answer_none
+- Do not report a link after removal or replacement — tests/contract.rs::file_system::a_removed_or_overwritten_link_no_longer_shows
+- Report zero length for a folder — src/impl_file_system_tests.rs::entry_lengths[/d]
+- Report the length of a link's target text — src/impl_file_system_tests.rs::entry_lengths[/d/link]
+
+## remove_tree
+
+- Remove the subtree once, returning true and then false with nothing left — tests/contract.rs::file_system::remove_file_and_remove_tree_answer_true_then_false
+- Remove the link without changing the target tree — src/impl_file_system_tests.rs::remove_tree_leaves_target
+
+## clone_tree
+
+- A successful clone holds the source files and a repeat returns Kept; a refusal leaves no files; a missing source returns Absent — tests/contract.rs::file_system::clone_tree_target_holds_the_source_files
+- Refuse a path outside the folder — src/impl_file_system_tests.rs::clone_tree_refusals[../out]
+- Refuse a linked destination ancestor — src/impl_file_system_tests.rs::clone_tree_refusals[folder's build/out]
+- Check the source ancestor before the destination ancestor — src/impl_file_system_tests.rs::clone_tree_refusals[parent's build/out]
+- Refuse a linked source directory — src/impl_file_system_tests.rs::clone_tree_refusals[build]
+- Copy files and leave out links — src/copy_build_dir_tests.rs::clone_tree_copies_files_not_links
+
+## measure_tree
+
+- Count written bytes except for skipped top-level names — tests/contract.rs::file_system::measure_tree_counts_what_was_written
+- Count a link by the length of its target text — tests/contract.rs::file_system::measure_tree_counts_a_link_as_its_target_text
+- Return the newest entry time, or none for a missing or empty folder — tests/contract.rs::file_system::measure_tree_newest_is_the_newest_entry
+- Skip only top-level names and the root itself; count six bytes and include the newest folder time of 60 — src/measure_nodes_tests.rs::measure_tree_top_level_only["nested skip counts, top skip and root excluded"]
+- Count the link text and the link's own time — src/measure_nodes_tests.rs::measure_tree_top_level_only["link itself"]
+- Count a file at the root with its own time — src/measure_nodes_tests.rs::measure_tree_top_level_only["file itself"]
+- Follow a link in the parent path — src/measure_nodes_tests.rs::measure_tree_top_level_only["parent link followed"]
+- Return zero bytes and no time when all entries are skipped — src/measure_nodes_tests.rs::measure_tree_top_level_only["only skipped entries"]
+- Return zero bytes and no time for an empty folder — src/measure_nodes_tests.rs::measure_tree_top_level_only["empty folder"]
+- Return zero bytes and no time for an absent path — src/measure_nodes_tests.rs::measure_tree_top_level_only["missing"]
+
+## free_bytes
+
+- Return NotFound on a missing path — src/impl_file_system_tests.rs::free_bytes_errors[/missing]
+- Return InvalidInput for a NUL in the path — src/impl_file_system_tests.rs::free_bytes_errors[InvalidInput]
+
+## volume_of
+
+- Return NotFound on a missing path — src/impl_file_system_tests.rs::volume_of_missing
+
+## run
+
+- Return the exit code and stderr — tests/contract.rs::runner::exit_code_and_output_come_back
+- Return TimedOut with the supplied limit when a run exceeds it — tests/contract.rs::runner::past_its_limit_is_ended_as_a_timeout
+- Return NotFound for an unset program — src/impl_runner_tests.rs::run_unset_program
+
+## realpath_forgiving
+
+- Resolve the existing prefix through a link and retain the missing tail — tests/contract.rs::file_system::realpath_forgiving_follows_a_link_and_keeps_a_missing_tail
+- Follow an absolute link — src/canonical_tests.rs::canonical_walks_the_existing_tree[/link/b]
+- Resolve a relative link from its containing folder — src/canonical_tests.rs::canonical_walks_the_existing_tree[/a/relative/b]
+- Apply .. after resolving the link — src/canonical_tests.rs::canonical_walks_the_existing_tree[/link/..]
+- Return NotFound beyond the existing prefix — src/canonical_tests.rs::canonical_walks_the_existing_tree[/link/missing]
+- Return NotADirectory when a file blocks the walk — src/canonical_tests.rs::canonical_walks_the_existing_tree[/a/sub/b/child]
+- Bound link traversal and return an error on a cycle — src/canonical_tests.rs::canonical_walks_the_existing_tree[/loop]
+
+## new
+
+- Start with no nodes or calls — src/new_tests.rs::new_is_empty
+
+## Memory::default
+
+- Share a default instance as a Send + Sync file system with no entry at a missing path — src/memory_tests.rs::default_is_shareable
+
+## make_link
+
+- Keep a missing target's text and read the dangling link as absent — src/make_link_tests.rs::make_link_preserves_target
+
+## set_volume
+
+- Use volume zero where none is set — src/set_volume_tests.rs::set_volume_nearest_folder_wins[/]
+- Use the volume set on the folder — src/set_volume_tests.rs::set_volume_nearest_folder_wins[/a]
+- Use the nearest ancestor's volume — src/set_volume_tests.rs::set_volume_nearest_folder_wins[/a/b/c/file]
+
+## set_free_bytes
+
+- Return u64::MAX for an unset volume — src/set_free_bytes_tests.rs::set_free_bytes_is_per_volume[/]
+- Use the configured free space for the path's volume — src/set_free_bytes_tests.rs::set_free_bytes_is_per_volume[/a/b]
+
+## set_answer
+
+- Keep reusable answers per program, including stderr bytes and an absent exit code — src/set_answer_tests.rs::set_answer_is_per_program_and_reusable
+
+## fail_once
+
+- Return Refused for the next clone only — src/fail_once_tests.rs::fail_once_preserves_os_error_and_consumes_only_matching_method[CloneTree]
+- Preserve the OS error for the next Read only; other methods do not consume it — src/fail_once_tests.rs::fail_once_preserves_os_error_and_consumes_only_matching_method[Read]
+- Preserve the OS error for the next Entry only; other methods do not consume it — src/fail_once_tests.rs::fail_once_preserves_os_error_and_consumes_only_matching_method[Entry]
+- Preserve the OS error for the next WriteWhole only; other methods do not consume it — src/fail_once_tests.rs::fail_once_preserves_os_error_and_consumes_only_matching_method[WriteWhole]
+
+## set_mtime
+
+- Keep the file time across an overwrite — src/set_mtime_tests.rs::set_mtime_changes_only_the_named_node[file]
+- Change the folder's own time — src/set_mtime_tests.rs::set_mtime_changes_only_the_named_node[folder]
+- Change the link time without touching its target — src/set_mtime_tests.rs::set_mtime_changes_only_the_named_node[link]
+- Leave the tree unchanged for a missing path — src/set_mtime_tests.rs::set_mtime_changes_only_the_named_node
+
+## vanish_before_remove
+
+- Leave other paths alone and make the first removal of the marked file return false; remove a replacement normally — src/vanish_before_remove_tests.rs::vanish_before_remove_is_path_specific_and_once
+
+## tree
+
+- Return a snapshot independent of later changes — src/tree_tests.rs::tree_is_a_snapshot
+
+## calls
+
+- List calls in order, including failures — src/calls_tests.rs::calls_include_failures_in_order
+
+## vanish_before_read
+
+- Remove only the marked file just before read 1, returning None without affecting a replacement — src/vanish_before_read_tests.rs::vanish_before_read[nth=1]
+- Remove only the marked file just before read 2, returning None without affecting a replacement — src/vanish_before_read_tests.rs::vanish_before_read[nth=2]
+- Remove only the marked file just before read 4, returning None without affecting a replacement — src/vanish_before_read_tests.rs::vanish_before_read[nth=4]
+
+## vanish_after_list
+
+- Exclude the vanished file's bytes and time — src/vanish_after_list_tests.rs::vanish_after_list["file"]
+- Drop the marked subtree and continue with its sibling — src/vanish_after_list_tests.rs::vanish_after_list["folder before sibling"]
+- Return zero and no time for a vanished root folder — src/vanish_after_list_tests.rs::vanish_after_list["root"]
+- Match the resolved path through a parent link — src/vanish_after_list_tests.rs::vanish_after_list["resolved prefix"]
+- Keep the mark on a skipped entry — src/vanish_after_list_tests.rs::vanish_after_list["skipped top"]
+- Keep the mark when measuring a file directly — src/vanish_after_list_tests.rs::vanish_after_list["file root retains mark"]
+- Consume the mark once and leave a replacement intact — src/vanish_after_list_tests.rs::vanish_after_list["once only"]

@@ -1,7 +1,7 @@
 // codechi:test rit
 //! plan_attempts: attempts 1..=n in order with their branches and records; n == 0 and bad names refused.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::{plan_attempts, PlannedAttempt};
 use crate::record::{FolderKind, FolderRecord};

@@ -1,4 +1,4 @@
-use gitio::Oid;
+use wuji_types::Oid;
 
 pub(super) fn restart_head_moved(
     listed: (&Option<String>, &Option<Oid>),

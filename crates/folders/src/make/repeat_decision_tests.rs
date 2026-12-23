@@ -1,7 +1,7 @@
 // codechi:test rit
 //! repeat_decision: Same when only the base or needed paths differ, Different when any other field does.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::{repeat_decision, Repeat};
 use crate::record::{FolderKind, FolderRecord};

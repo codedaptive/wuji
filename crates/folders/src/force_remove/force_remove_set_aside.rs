@@ -1,30 +1,31 @@
 use std::path::Path;
-use std::time::Duration;
 
-use gitio::Git;
-use oplog::{new_op_id, unix_now, ApplyOutcome, PidProbe};
+use wuji_api::{FileSystem, GitFolder, GitHistory, GitObjects, GitRefs, GitRepo, LogOps};
+use wuji_types::ApplyOutcome;
 
 use super::{force_kept, force_op};
 use crate::drop_request::{apply_drop, gone_snapshot_differs, locate_folder, tear_down_dropped, DropRefs, Dropped};
-use crate::make::{not_a_folder, read_folder_record, FolderError};
+use crate::make::{not_a_folder, read_folder_record, FolderError, LockWait};
 use crate::plan::{attempt_branch, request_branch, snap_ref, zone_branch, PlanError, TRYSNAP_REF_PREFIX};
 use crate::record::{FolderKind, FolderRecord};
 use crate::remove::{branch_moved, refs_left};
 use crate::teardown::{FolderLocks, apply_teardown_with, name_set_aside, SetAside, Teardown};
 
-pub fn force_remove_set_aside(
-    git: &Git,
+#[allow(clippy::too_many_arguments)]
+pub fn force_remove_set_aside<G: GitRepo + GitRefs + GitHistory + GitFolder + GitObjects + ?Sized, L: LogOps>(
+    git: &G,
+    log: &L,
+    fs: &dyn FileSystem,
     folder: &Path,
     saved: bool,
     actor: &str,
-    pids: &dyn PidProbe,
-    folders_wait: Duration,
+    wait: LockWait<'_>,
 ) -> Result<(Dropped, Vec<SetAside>), FolderError> {
-    let (worktree, gone) = locate_folder(git, folder)?;
+    let (worktree, gone) = locate_folder(git, fs, folder)?;
     let admin_dir = worktree.admin_dir.ok_or_else(|| {
         not_a_folder(folder, "git keeps no admin folder for it, so it is not a Wuji folder")
     })?;
-    let record = read_folder_record(&admin_dir)?.ok_or_else(|| not_a_folder(folder, "a worktree with no Wuji folder record"))?;
+    let record = read_folder_record(fs, &admin_dir)?.ok_or_else(|| not_a_folder(folder, "a worktree with no Wuji folder record"))?;
     let (short, snap_name) = ref_names(&record).map_err(FolderError::Plan)?;
     let branch = format!("refs/heads/{short}");
     let tip = git.read_ref(&branch).map_err(FolderError::Git)?;
@@ -36,23 +37,23 @@ pub fn force_remove_set_aside(
         Some(oid) => gone_snapshot_differs(git, gone.is_some(), snapshot.as_ref(), oid)?,
         None => false,
     };
-    let op_id = new_op_id();
+    let op_id = log.new_op_id();
     let kept = force_kept(
         &record.zone, record.request.as_deref(), &op_id, gone.is_none(), saved, differs,
         (tip.as_ref(), snapshot.as_ref()),
     ).map_err(FolderError::Plan)?;
-    let folders = name_set_aside(vec![Teardown { path: worktree.path, admin_dir, gone, set_aside: None }]);
+    let folders = name_set_aside(log, vec![Teardown { path: worktree.path, admin_dir, gone, set_aside: None }]);
     let snap = snap_name.as_deref().zip(snapshot.as_ref());
     let aside = if let Some(oid) = &tip {
         apply_drop(
-            git, folder, op_id, DropRefs { branch: &branch, tip: oid, snap, kept: &kept }, actor, &folders,
-            FolderLocks { pids, folders_wait },
+            git, log, fs, folder, op_id, DropRefs { branch: &branch, tip: oid, snap, kept: &kept }, actor, &folders,
+            FolderLocks { wait },
         )?
     } else {
         let common = git.common_dir().map_err(FolderError::Git)?;
-        let op = force_op(op_id, actor, unix_now(), &branch, snap, &kept).map_err(FolderError::Git)?;
+        let op = force_op(op_id, actor, log.unix_now(), &branch, snap, &kept).map_err(FolderError::Git)?;
         let (valued, aside) = apply_teardown_with(
-            git, &common, &op, &[], &folders, &[], &tear_down_dropped, pids, folders_wait,
+            git, log, fs, &common, &op, &[], &folders, &[], &tear_down_dropped, wait,
         )?;
         match valued.outcome {
             ApplyOutcome::Done(_) => aside,

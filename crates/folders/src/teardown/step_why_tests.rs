@@ -4,8 +4,7 @@
 use std::io::ErrorKind;
 use std::path::PathBuf;
 
-use gitio::GitError;
-use oplog::OplogError;
+use wuji_types::{GitError, OplogError};
 
 use super::step_why;
 use crate::make::FolderError;

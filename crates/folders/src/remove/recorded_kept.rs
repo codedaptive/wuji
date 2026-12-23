@@ -1,4 +1,4 @@
-use oplog::RefMove;
+use wuji_types::RefMove;
 
 use super::kept_on::KEPT_ON;
 use super::{ContentOn, Kept};
@@ -16,7 +16,7 @@ pub(crate) fn recorded_kept(
         Some("zone") | None => ContentOn::Zone,
         Some("origin") => ContentOn::Origin,
         Some(value) => {
-            return Err(FolderError::Oplog(oplog::OplogError::Malformed {
+            return Err(FolderError::Oplog(wuji_types::OplogError::Malformed {
                 line: None,
                 reason: format!("op {op_id} recorded kept.on {value:?}, which is neither zone nor origin"),
             }))

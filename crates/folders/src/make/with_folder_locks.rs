@@ -1,24 +1,18 @@
-use std::path::Path;
-use std::time::Duration;
+use wuji_api::LogOps;
 
-use gitio::Git;
-use oplog::PidProbe;
+use super::{with_folder_lock, FolderError, LockWait};
 
-use super::{with_folder_lock, FolderError};
-
-pub(crate) fn with_folder_locks<T>(
-    git: &Git,
-    common: &Path,
+pub(crate) fn with_folder_locks<T, L: LogOps>(
+    log: &L,
     ids: &[String],
     key: &str,
-    folders_wait: Duration,
-    pids: &dyn PidProbe,
+    wait: LockWait<'_>,
     work: impl FnOnce() -> Result<T, FolderError>,
 ) -> Result<T, FolderError> {
     let Some((id, remaining)) = ids.split_first() else {
         return work();
     };
-    with_folder_lock(git, common, id, key, folders_wait, pids, || {
-        with_folder_locks(git, common, remaining, key, folders_wait, pids, work)
+    with_folder_lock(log, id, key, wait, || {
+        with_folder_locks(log, remaining, key, wait, work)
     })
 }

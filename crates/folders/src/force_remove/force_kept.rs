@@ -1,4 +1,4 @@
-use gitio::Oid;
+use wuji_types::Oid;
 
 use crate::drop_request::{kept_refs, KeepFacts};
 use crate::plan::{dropped_ref, dropped_zone_ref, PlanError};

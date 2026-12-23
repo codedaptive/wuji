@@ -1,8 +1,7 @@
 // codechi:test rit
 //! The move op's every field, from literals.
 
-use gitio::Oid;
-use oplog::{Op, RefMove};
+use wuji_types::{Oid, Op, RefMove};
 
 use super::move_op;
 

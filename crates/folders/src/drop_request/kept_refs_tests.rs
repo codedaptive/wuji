@@ -1,6 +1,6 @@
 // codechi:test rit
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::{kept_refs, KeepFacts};
 

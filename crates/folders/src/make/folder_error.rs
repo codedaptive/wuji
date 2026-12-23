@@ -1,7 +1,6 @@
 use std::path::PathBuf;
 
-use gitio::{GitError, Oid};
-use oplog::{LockError, OplogError};
+use wuji_types::{GitError, LockError, Oid, OplogError};
 
 use crate::plan::{BelowFloor, PlanError};
 use crate::record::{FolderRecord, RecordError};

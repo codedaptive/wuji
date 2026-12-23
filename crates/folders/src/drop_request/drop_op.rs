@@ -1,7 +1,6 @@
 //! drop_op: the oplog op that creates a drop's kept refs and deletes the request branch and its snapshot ref.
 
-use gitio::{GitError, Oid};
-use oplog::{Op, RefMove};
+use wuji_types::{GitError, Oid, Op, RefMove};
 
 /// Kind "folder-drop", key "folders:drop:<branch_ref>@<tip hex>:<op_id>", reason "drop folder branch <branch_ref>".
 /// Its moves, in order: each of `kept` created at its commit (old None: the ref must not exist), then `branch_ref`
