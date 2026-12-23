@@ -24,6 +24,18 @@
   A plain four-tree function would make every replayed commit read its parent. Through gitio, that is one more git
   call per commit.
 
+## Amendment: which commits git-memory's replay takes (2026-12-23)
+- Decided by: Orc-Wuji, on gitio's pick. Spec lines by Designer-Wuji (RD-away), after checking git 2.54.0 in a
+  throwaway repository. On Bob's review list.
+- Spec changed (SPEC-api, git-memory "Merges"): replay passes a root commit through the emptied-commit rule and
+  drops it when emptied. It refuses a merge commit before writing anything, exit 128, with git's `fatal: replaying
+  merge commits is not supported yet!`. The merge refusal is a contract case on gitio and git-memory. The root drop
+  is not, as the emptied-commit rule is not, since git's answer depends on its version.
+- Why: a stand-in that replays what git refuses proves nothing (house rule 6). git-memory replayed merge commits and
+  kept emptied roots, where git 2.54.0 refuses the first (exit 128) and drops the second (exit 0, nothing written).
+  That settles the separate finding named under "Not chosen" below, for git-memory. join keeps its own refusal of
+  root and merge commits.
+
 ## Not chosen
 - **A plain four-tree function.** It costs a git read per replayed commit for a value that is usually not needed.
 - **Settling here which commits a replay passes to the rule** (git-memory replays root and merge commits; join

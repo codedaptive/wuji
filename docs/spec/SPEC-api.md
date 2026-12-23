@@ -90,8 +90,9 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
     `source_tree`. `parent_tree` is called only when the first holds, so a caller reads the parent only then, as
     join does today. Its error is the caller's own. join's replay and git-memory's replay both call it, and
     neither keeps a copy.
-    - Which commits a replay gives to it (git-memory's single-parent commits, join's refusal of root and merge
-      commits) is unchanged here.
+    - Which commits git-memory's replay gives to it: single-parent and root commits, after refusing any merge
+      commit, as git 2.54.0 does (git-memory, "Merges", below). join's refusal of root and merge commits is
+      unchanged here.
     - Its zut moves with it: the four tree cases, and `parent_tree` not called when the merged tree differs.
   - oplog's own code imports what moved from wuji-types; its re-exports serve callers outside it.
   - The sibling tests of what moves leave oplog with it and are written as wuji-types zuts by their conditions, in
@@ -388,6 +389,14 @@ folders, snapshot and join reach the disk and other programs only through these 
   source is kept, a range wholly dropped answers onto. A test can set it to keep the commits it empties, as git
   2.46.0's replay does, so join's count and fall-back (ADR 0015) is tested on it. Neither is a contract case, since
   real git's answer depends on its version.
+
+  Which commits replay takes follows git 2.54.0:
+  - **A root commit** (no parent) is replayed against an empty tree and passes through the same rule: one the
+    replay empties is dropped, as git 2.54.0 drops it (exit 0, nothing written for it). Like the rule itself, that
+    is not a contract case.
+  - **A merge commit** (two or more parents) in the range is refused before anything is written. The answer is a
+    GitError with exit code 128 and git's stderr `fatal: replaying merge commits is not supported yet!`. This is a
+    contract case, run on gitio and git-memory alike.
 - **Remotes.** A remote is another git-memory, registered by name, so fetch_ref, ls_remote and push_labelled move
   refs and objects between two stand-ins. The lease is judged as git's is. A remote name it does not know answers
   a GitError with code 128 whose stderr holds git's `Could not read from remote repository`, so
