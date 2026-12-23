@@ -1,6 +1,6 @@
 use wuji_types::Oid;
 
-use super::ProtectedRef;
+use wuji_types::ProtectedRef;
 use crate::store::{OplogError, RefMove};
 
 pub(crate) fn protected_move_verdict(

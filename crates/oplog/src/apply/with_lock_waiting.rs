@@ -1,6 +1,7 @@
 use std::path::Path;
 use std::time::Duration;
-use crate::{LockName, PidProbe, HeldLockError};
+use wuji_types::{HeldLockError, LockName};
+use crate::PidProbe;
 
 pub fn with_lock_waiting<T, E, G: ?Sized>(
     _git: &G,

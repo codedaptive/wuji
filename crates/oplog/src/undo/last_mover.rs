@@ -1,6 +1,5 @@
-//! The logged op that last moved a ref after a given op, which undo names when it refuses.
-
-use crate::store::{move_changes, OpPhase, OpRecord};
+use wuji_types::{OpPhase, OpRecord};
+use crate::store::move_changes;
 
 /// The latest done record at an index above `after` with a move of `refname` that changes the ref; None when
 /// no logged op moved it there.

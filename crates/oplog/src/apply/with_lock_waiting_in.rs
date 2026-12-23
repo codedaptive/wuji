@@ -3,8 +3,8 @@ use std::time::Duration;
 
 
 
-use super::{with_lock_notifying_in, HeldLockError};
-use crate::locks::{LockName};
+use wuji_types::{HeldLockError, LockName};
+use super::with_lock_notifying_in;
 
 pub fn with_lock_waiting_in<T, E, G: ?Sized>(
     _git: &G,

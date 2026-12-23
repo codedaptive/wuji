@@ -2,9 +2,10 @@ use wuji_api::OplogStore;
 
 
 
-use super::{check_protected_moves, ProtectedRef};
-use crate::apply::{check_ref_moves, find_done_record, ApplyOutcome};
-use crate::store::{read_op_log_in, Op, OplogError};
+use wuji_types::{ApplyOutcome, Op, ProtectedRef};
+use super::check_protected_moves;
+use crate::apply::{check_ref_moves, find_done_record};
+use crate::store::{read_op_log_in, OplogError};
 
 pub fn apply_protected_in<G: ?Sized + wuji_api::GitRefs + wuji_api::GitHistory>(
     git: &G,

@@ -1,5 +1,6 @@
 use std::path::Path;
-use crate::{OpRecord, OplogError};
+use wuji_types::OpRecord;
+use crate::OplogError;
 
 pub fn append_valued_record(
     common: &Path,

@@ -1,6 +1,5 @@
-//! A record and its values as one op log line.
-
-use super::{encode_op_record, write_json_string, OpRecord};
+use wuji_types::{write_json_string, OpRecord};
+use super::encode_op_record;
 
 /// encode_op_record(r) unchanged when `values` is empty, so no `values` key is written.
 /// Otherwise that line with one more member last, before its closing '}':

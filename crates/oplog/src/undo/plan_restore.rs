@@ -1,7 +1,8 @@
 use wuji_types::Oid;
 
 use super::value_as_of_op;
-use crate::store::{zero_oid_like, OplogError, OpRecord, RefMove};
+use wuji_types::OpRecord;
+use crate::store::{zero_oid_like, OplogError, RefMove};
 
 pub fn plan_restore(
     records: &[OpRecord],

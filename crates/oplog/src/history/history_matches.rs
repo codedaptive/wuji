@@ -1,7 +1,5 @@
-//! Whether one op log record meets a history filter.
-
 use super::HistoryFilter;
-use crate::store::OpRecord;
+use wuji_types::OpRecord;
 
 /// Ref matches a record with any move of that refname; Key and Actor match the record's field exactly.
 pub fn history_matches(record: &OpRecord, filter: &HistoryFilter) -> bool {

@@ -2,8 +2,9 @@ use wuji_api::OplogStore;
 
 
 
-use super::{check_ref_names, find_done_in, transact_and_close, ApplyOutcome, ValuedOutcome};
-use crate::store::{append_marked_record, intent_record, read_valued_log_in, Op, OplogError};
+use wuji_types::{ApplyOutcome, Op, ValuedOutcome};
+use super::{check_ref_names, find_done_in, transact_and_close};
+use crate::store::{append_marked_record, intent_record, read_valued_log_in, OplogError};
 
 pub(crate) fn apply_held<G: ?Sized + wuji_api::GitRefs>(
     git: &G,

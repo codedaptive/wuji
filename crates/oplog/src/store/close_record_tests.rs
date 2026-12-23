@@ -1,8 +1,7 @@
-// codechi:test zut
-
 use wuji_types::Oid;
 
-use super::{close_record, OpPhase, OpRecord, OpResult, RefMove};
+use wuji_types::{OpPhase, OpRecord, OpResult};
+use super::{close_record, RefMove};
 
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()

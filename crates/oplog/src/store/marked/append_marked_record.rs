@@ -1,5 +1,6 @@
 use wuji_api::OplogStore;
-use crate::store::{encode_marked_record, OpRecord, OplogError};
+use wuji_types::OpRecord;
+use crate::store::{encode_marked_record, OplogError};
 
 pub(crate) fn append_marked_record(
     store: OplogStore<'_>,

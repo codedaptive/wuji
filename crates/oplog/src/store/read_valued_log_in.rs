@@ -1,5 +1,6 @@
 use wuji_api::OplogStore;
-use super::{ValuedLog, decode_valued_log};
+use wuji_types::ValuedLog;
+use super::decode_valued_log;
 use crate::OplogError;
 
 pub fn read_valued_log_in(store: OplogStore<'_>) -> Result<ValuedLog, OplogError> {

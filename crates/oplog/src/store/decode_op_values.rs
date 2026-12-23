@@ -1,6 +1,5 @@
-//! A record's `values` member back to its name/value pairs.
-
-use super::{object_fields, take_string, JsonValue};
+use wuji_types::JsonValue;
+use super::{object_fields, take_string};
 
 /// The pairs in array order. Refuses a value that is not an array, and an item that is not an object
 /// with exactly the string members `name` and `value`, each once; a refusal names the item by its

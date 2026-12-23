@@ -3,8 +3,9 @@ use wuji_api::OplogStore;
 
 
 use super::{caller_op, check_restore_ref_names, plan_restore, refuse_evidence_moves, OpCaller};
-use crate::apply::{find_done_record, new_op_id_in, ApplyOutcome};
-use crate::protect::{apply_protected_in, ProtectedRef};
+use wuji_types::{ApplyOutcome, ProtectedRef};
+use crate::apply::{find_done_record, new_op_id_in};
+use crate::protect::apply_protected_in;
 use crate::store::{read_op_log_in, read_ref_value, unix_seconds, OplogError};
 
 pub fn restore_in<G: ?Sized + wuji_api::GitRefs + wuji_api::GitHistory>(

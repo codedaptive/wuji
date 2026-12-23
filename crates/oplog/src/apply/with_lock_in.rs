@@ -2,8 +2,8 @@ use wuji_api::OplogStore;
 
 use super::folders_wait_default::FOLDERS_WAIT_DEFAULT;
 use super::join_wait_default::JOIN_WAIT_DEFAULT;
-use super::{with_lock_waiting_in, HeldLockError};
-use crate::locks::LockName;
+use wuji_types::{HeldLockError, LockName};
+use super::with_lock_waiting_in;
 
 pub fn with_lock_in<T, E, G: ?Sized>(
     git: &G,

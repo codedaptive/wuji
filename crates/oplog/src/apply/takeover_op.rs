@@ -1,7 +1,5 @@
-//! The op that logs taking over a stale lock.
-
 use crate::locks::AcquiredLock;
-use crate::store::Op;
+use wuji_types::Op;
 
 /// None when the lock was not taken over. Otherwise an op with no moves, kind `lock-takeover`, actor the
 /// new holder as `<pid>@<host>`, and key `lock-takeover:<lock path>:<old pid>@<old host>:<old since>`, so

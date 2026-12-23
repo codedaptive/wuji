@@ -1,13 +1,14 @@
 use wuji_api::OplogStore;
 use super::guard_removal_ops::guard_removal_ops;
 use super::log_moveless_op::log_moveless_op;
-use super::{hold_oplog, new_op_id_in, takeover_op, HeldLockError};
+use wuji_types::HeldLockError;
+use super::{hold_oplog, new_op_id_in, takeover_op};
 use crate::locks::{acquire_waiting, current_lock_record, lock_path_in, release_lock_in, LockError};
 use crate::store::{unix_seconds, OplogError};
 
 pub fn with_lock_notifying_in<T, E>(
     store: OplogStore<'_>,
-    name: &crate::LockName,
+    name: &wuji_types::LockName,
     key: &str,
     wait: std::time::Duration,
     notify: impl FnOnce(&crate::LockRecord),

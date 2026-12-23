@@ -1,6 +1,93 @@
 # oplog-memory conditions
 
-Setter and reader names: set_log_bytes, set_lock_text, set_pid_state, set_pid, set_host_name, set_clock_times, set_entropy, fail_once, log_bytes, lock_files.
+Setter and reader names: set_log_bytes, set_lock_text, set_pid_state, set_pid, set_host_name, set_clock_times, set_entropy, fail_once, log_bytes, lock_files, hold_lock, set_open_intent, set_unix_now.
+
+## LogMemory::new
+
+- Start with an empty log and the clock at 1767225600 seconds — src/log_memory_new_tests.rs::new
+
+## LogMemory::hold_lock
+
+- Set the holder whose Oplog lock prevents apply — src/log_memory_hold_lock_tests.rs::hold_lock
+
+## LogMemory::set_open_intent
+
+- Append an open intent with its moves and values — src/log_memory_set_open_intent_tests.rs::set_open_intent
+
+## LogMemory::set_unix_now
+
+- Set the closing time without changing the intent time — src/log_memory_set_unix_now_tests.rs::set_unix_now
+
+## LogMemory::fail_once
+
+- Fail only the next call of the named method returning OplogError — src/log_memory_fail_once_tests.rs::fail_once
+
+## LogOps::apply (LogMemory)
+
+- Move refs and record Done — wuji-api contract::log_ops::apply_moves_its_refs_and_reads_back_done
+- Return Repeated for a done key — wuji-api contract::log_ops::same_key_again_answers_repeated
+- Report Stale without moving any ref — wuji-api contract::log_ops::stale_old_value_moves_nothing
+- Refuse under a held Oplog lock without logging — src/log_memory_hold_lock_tests.rs::hold_lock
+
+## LogOps::apply_with_values (LogMemory)
+
+- Keep values with the record — wuji-api contract::log_ops::values_read_back_with_their_record
+
+## LogOps::apply_protected (LogMemory)
+
+- Refuse a backward move — wuji-api contract::log_ops::protected_ref_moved_backward_is_refused
+
+## LogOps::apply_protected_with_values (LogMemory)
+
+- Return Repeated and the original values before checking protection — src/apply_core_tests.rs::apply_protected_with_values
+
+## LogOps::apply_protected_with_step (LogMemory)
+
+- Run the step after intent and record refusal without moving refs — src/apply_core_tests.rs::apply_protected_with_step
+
+## LogOps::recover (LogMemory)
+
+- Close an intent at its new tip once as Done — src/recover_tests.rs::recover[true]
+- Close an unmoved intent once as Failed with NotMoved — src/recover_tests.rs::recover[false]
+
+## LogOps::with_lock_waiting (LogMemory)
+
+- Run work and release the lock — wuji-api contract::log_ops::free_lock_runs_the_work_and_is_free_after
+- Report the holder without running work — wuji-api contract::log_ops::held_lock_answers_its_holder
+- Release the lock on work error — src/impl_log_ops_tests.rs::with_lock_notifying
+
+## LogOps::with_lock_notifying (LogMemory)
+
+- Notify once with the holder and refuse the work — src/impl_log_ops_tests.rs::with_lock_notifying
+
+## LogOps::open_intent (LogMemory)
+
+- Answer None for an unknown id — wuji-api contract::log_ops::unknown_op_id_has_no_open_intent
+- Return moves only until closure — src/recover_tests.rs::recover
+
+## LogOps::read_op_log (LogMemory)
+
+- Return intent then closing record — src/log_memory_set_unix_now_tests.rs::set_unix_now
+
+## LogOps::read_valued_log (LogMemory)
+
+- Return the values with their record — wuji-api contract::log_ops::values_read_back_with_their_record
+
+## LogOps::new_op_id (LogMemory)
+
+- Give distinct op ids — wuji-api contract::log_ops::two_op_ids_and_two_change_ids_differ
+
+## LogOps::new_change_id (LogMemory)
+
+- Give distinct change ids — wuji-api contract::log_ops::two_op_ids_and_two_change_ids_differ
+
+## LogOps::unix_now (LogMemory)
+
+- Read the set clock in whole seconds — src/log_memory_set_unix_now_tests.rs::set_unix_now
+
+## LogOps::pids (LogMemory)
+
+- Report any pid alive without a start time — src/log_memory_new_tests.rs::new
 
 ## Memory::new
 

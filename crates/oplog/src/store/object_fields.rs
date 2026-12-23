@@ -1,6 +1,4 @@
-//! The members of a JSON object, sorted into the slots of a fixed key list.
-
-use super::JsonValue;
+use wuji_types::JsonValue;
 
 /// One slot per name in `keys`, holding that key's value, or None when the key is absent; the caller
 /// decides which keys are required. Refuses a value that is not an object, a key not in `keys`, and a

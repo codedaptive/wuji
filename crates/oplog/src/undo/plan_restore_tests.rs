@@ -1,9 +1,8 @@
-// codechi:test zut
-
 use wuji_types::Oid;
 
 use super::plan_restore;
-use crate::store::{OpPhase, OplogError, OpRecord, RefMove};
+use wuji_types::{OpPhase, OpRecord};
+use crate::store::{OplogError, RefMove};
 
 const A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";

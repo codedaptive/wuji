@@ -1,6 +1,7 @@
 use wuji_types::Oid;
 
-use super::{take_oid, JsonValue};
+use wuji_types::JsonValue;
+use super::take_oid;
 
 pub(crate) fn take_optional_oid(slot: Option<JsonValue>, name: &str) -> Result<Option<Oid>, String> {
     match slot {

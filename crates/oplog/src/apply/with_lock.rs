@@ -1,6 +1,7 @@
 use std::path::Path;
 
-use crate::{LockName, PidProbe, HeldLockError};
+use wuji_types::{HeldLockError, LockName};
+use crate::PidProbe;
 
 pub fn with_lock<T, E, G: ?Sized>(
     git: &G,

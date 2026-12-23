@@ -1,9 +1,6 @@
-//! The open intents recover settles: every open intent not marked with a remote.
-//! No unit test: its decisions run through open_intents_in.
-//! crates/oplog/tests/oplog/recoverable.rs proves them through recover on a seeded log.
-
 use super::open_intents_in;
-use crate::store::{MarkedRecord, ValuedRecord};
+use wuji_types::ValuedRecord;
+use crate::store::MarkedRecord;
 
 /// Each open intent (no later Done or Failed record of its op_id) whose remote mark is None, with its
 /// values, in log order. An intent marked with a remote (open_remote_intent) is left out: its caller

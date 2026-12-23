@@ -1,10 +1,8 @@
-//! The ops that log the takeover guards an acquire of a lock removed, whether it won the lock or not.
-
 use std::path::Path;
 
 use super::guard_removal_op;
 use crate::locks::{AcquiredLock, LockError, LockRecord};
-use crate::store::Op;
+use wuji_types::Op;
 
 /// One op per takeover guard `acquired` removed, in order. A won lock names its own path and holder; a
 /// refusal names `lock_path` and `me`, the lock and the record this process tried to take it with. A refusal that

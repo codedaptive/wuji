@@ -3,8 +3,9 @@ use wuji_api::OplogStore;
 
 
 use super::apply_held::apply_held;
-use super::{hold_oplog, ValuedOutcome};
-use crate::store::{Op, OplogError};
+use wuji_types::{Op, ValuedOutcome};
+use super::hold_oplog;
+use crate::store::OplogError;
 
 pub fn apply_with_values_in<G: ?Sized + wuji_api::GitRefs>(
     git: &G,

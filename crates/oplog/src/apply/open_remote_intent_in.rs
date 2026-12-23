@@ -3,7 +3,8 @@ use wuji_api::OplogStore;
 
 
 use super::{check_ref_names, hold_oplog, remote_intent_verdict, RemoteIntentOutcome};
-use crate::store::{append_marked_record, intent_record, read_marked_log_in, MarkedRecord, Op, OplogError};
+use wuji_types::Op;
+use crate::store::{append_marked_record, intent_record, read_marked_log_in, MarkedRecord, OplogError};
 
 pub fn open_remote_intent_in<G: ?Sized + wuji_api::GitRefs>(
     git: &G,

@@ -1,7 +1,5 @@
-// codechi:test zut
-
 use super::find_done_record;
-use crate::store::{OpPhase, OpRecord, OpResult};
+use wuji_types::{OpPhase, OpRecord, OpResult};
 
 fn rec(op_id: &str, key: &str, phase: OpPhase) -> OpRecord {
     let result = match phase {
