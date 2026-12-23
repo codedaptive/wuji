@@ -2,11 +2,11 @@ use land::{LandError, LandRefs, PublishError};
 use oplog::{OpPhase, OplogError};
 
 use super::{
-    land_error_report, landing_refusal, landing_state_error_report, oplog_failure_report, squash_error_report,
-    push_refusal_words, PUBLISH_AGAIN,
+    git_failure_line, hotfix_refusal_words, land_error_report, landing_refusal, landing_state_error_report,
+    oplog_failure_report, squash_error_report, PUBLISH_AGAIN,
 };
 use crate::lock::busy_lock_report;
-use crate::report::{failure_report, Report};
+use crate::report::{failure_report, OutValue, Report};
 
 const VERB: &str = "publish";
 const EARLIER_STEP: &str = "an earlier step of this publish may already have run";
@@ -17,21 +17,36 @@ pub fn publish_error_report(error: &PublishError, refs: &LandRefs) -> Report {
         PublishError::Land(LandError::Oplog(OplogError::Lock(lock))) => busy_lock_report(VERB, lock, EARLIER_STEP),
         PublishError::Land(error) => land_error_report(VERB, error, &refs.integration_branch),
         PublishError::State(error) => landing_state_error_report(VERB, error),
-        PublishError::Git(_) => {
-            failure_report(VERB, "git failed while reading or pushing to the remote, or reading a ref")
+        PublishError::Git(git) => {
+            let mut report = failure_report(VERB, "git failed while reading or pushing to the remote, or reading a ref");
+            report.lines.push(git_failure_line(git));
+            report
         }
         PublishError::Oplog(OplogError::Lock(lock)) => busy_lock_report(VERB, lock, EARLIER_STEP),
         PublishError::Oplog(error @ OplogError::Git(_)) => oplog_failure_report(VERB, error),
         PublishError::Oplog(_) => failure_report(VERB, "the op log could not be written"),
-        PublishError::PushRefused { refname, refusal } => landing_refusal(
-            VERB,
-            vec![
-                format!("the remote {} refused the push of {refname}: {}", refs.remote, push_refusal_words(refusal)),
-                format!("the remote's {refname} is still at the landing's starting origin"),
-            ],
-            &format!("the remote {}", refs.remote),
-            format!("clear what the remote refused, then {PUBLISH_AGAIN}"),
-        ),
+        PublishError::PushRefused { refname, refusal } => {
+            let words = hotfix_refusal_words(refusal);
+            let mut report = landing_refusal(
+                VERB,
+                vec![
+                    format!("the remote {} refused the push of {refname}: {words}", refs.remote),
+                    format!(
+                        "the remote's {refname} is still at the landing's starting origin, and the landing is still \
+                         in flight"
+                    ),
+                ],
+                &format!("the remote {}", refs.remote),
+                format!("clear what the remote refused, then {PUBLISH_AGAIN}"),
+            );
+            report.outcome = "push-refused".to_string();
+            report.fields = vec![
+                ("refname".to_string(), OutValue::Text(refname.clone())),
+                ("refusal".to_string(), OutValue::Text(words)),
+                ("pushed".to_string(), OutValue::Bool(false)),
+            ];
+            report
+        }
         PublishError::RemoteMissing { remote, refname } => landing_refusal(
             VERB,
             vec![format!("{remote} has no {refname} to publish onto; nothing was pushed")],

@@ -1,13 +1,9 @@
 // codechi:test rit
-//! publish_error_report: every PublishError variant in the cli's own words, as "publish", and each PushRefusal's
-//! reason; a git failure inside the op log names git's args, exit code and first stderr line; a held op log lock is
-//! busy naming its holder, and that an earlier step of this publish may already have run, whether bare or inside a
-//! land error.
 
 use std::path::PathBuf;
 
 use gitio::{GitError, Oid, PushRefusal};
-use land::{LandError, LandRefs, LandingStateError, PublishError, SquashError};
+use land::{HotfixRefusal, LandError, LandRefs, LandingStateError, PublishError, SquashError};
 use oplog::{LockError, LockRecord, OpPhase, OplogError};
 
 use super::publish_error_report;
@@ -45,19 +41,27 @@ fn failed(line: &str) -> Report {
     }
 }
 
-fn push_refused(refusal: PushRefusal) -> Report {
+fn push_refused(refusal: HotfixRefusal) -> Report {
     publish_error_report(&PublishError::PushRefused { refname: "refs/heads/main".to_string(), refusal }, &refs())
 }
 
 fn push_refused_report(why: &str) -> Report {
-    refused(
-        &[
-            &format!("the remote upstream refused the push of refs/heads/main: {why}"),
-            "the remote's refs/heads/main is still at the landing's starting origin",
+    Report {
+        verb: "publish".to_string(),
+        exit: ExitCode::Refused,
+        outcome: "push-refused".to_string(),
+        lines: vec![
+            format!("the remote upstream refused the push of refs/heads/main: {why}"),
+            "the remote's refs/heads/main is still at the landing's starting origin, and the landing is still in flight".to_string(),
         ],
-        "the remote upstream",
-        "clear what the remote refused, then ccwuji publish --actor <name>",
-    )
+        owner: Some("the remote upstream".to_string()),
+        next: "clear what the remote refused, then ccwuji publish --actor <name>".to_string(),
+        fields: vec![
+            ("refname".to_string(), OutValue::Text("refs/heads/main".to_string())),
+            ("refusal".to_string(), OutValue::Text(why.to_string())),
+            ("pushed".to_string(), OutValue::Bool(false)),
+        ],
+    }
 }
 
 #[test]
@@ -98,11 +102,26 @@ fn a_state_error_is_the_landing_states_report_as_publish() {
 }
 
 #[test]
-fn git_and_oplog_are_failures_in_the_clis_words() {
-    let git = PublishError::Git(GitError::refusal(Vec::new(), "gitio text"));
+fn git_and_oplog_failures_name_git_command_details() {
+    let git = PublishError::Git(GitError {
+        args: vec!["ls-remote".to_string(), "upstream".to_string(), "refs/heads/main".to_string()],
+        code: Some(128),
+        stderr: "fatal: 'upstream' does not appear to be a git repository\nfatal: Could not read\n".to_string(),
+    });
     assert_eq!(
         publish_error_report(&git, &refs()),
-        failed("git failed while reading or pushing to the remote, or reading a ref")
+        Report {
+            verb: "publish".to_string(),
+            exit: ExitCode::Failure,
+            outcome: "failed".to_string(),
+            lines: vec![
+                "git failed while reading or pushing to the remote, or reading a ref".to_string(),
+                "git ls-remote upstream refs/heads/main exited 128: fatal: 'upstream' does not appear to be a git repository".to_string(),
+            ],
+            owner: None,
+            next: "repeat the same command".to_string(),
+            fields: Vec::new(),
+        }
     );
     let oplog = PublishError::Oplog(OplogError::Malformed { line: None, reason: "oplog text".to_string() });
     assert_eq!(publish_error_report(&oplog, &refs()), failed("the op log could not be written"));
@@ -129,26 +148,23 @@ fn git_and_oplog_are_failures_in_the_clis_words() {
 }
 
 #[test]
-fn a_stale_lease_refusal_says_the_value_was_not_the_one_leased() {
-    assert_eq!(push_refused(PushRefusal::StaleLease), push_refused_report("its value was not the one leased"));
-}
-
-#[test]
-fn a_non_fast_forward_refusal_says_so() {
-    assert_eq!(push_refused(PushRefusal::NonFastForward), push_refused_report("it is not a fast-forward"));
-}
-
-#[test]
-fn a_hook_refusal_says_a_remote_hook_declined_it() {
-    assert_eq!(push_refused(PushRefusal::Hook), push_refused_report("a hook on the remote declined it"));
-}
-
-#[test]
-fn another_refusal_quotes_gits_summary() {
-    assert_eq!(
-        push_refused(PushRefusal::Other("[rejected] (fetch first)".to_string())),
-        push_refused_report("git's summary was [rejected] (fetch first)")
-    );
+fn push_refusals_report_why_and_the_landing_state() {
+    for (refusal, words) in [
+        (HotfixRefusal::Push(PushRefusal::StaleLease), "its value was not the one leased"),
+        (HotfixRefusal::Push(PushRefusal::NonFastForward), "it is not a fast-forward"),
+        (HotfixRefusal::Push(PushRefusal::Hook), "a hook on the remote declined it"),
+        (
+            HotfixRefusal::Push(PushRefusal::Other("[rejected] (fetch first)".to_string())),
+            "git's summary was [rejected] (fetch first)",
+        ),
+        (
+            HotfixRefusal::Guard("the origin's rule lacks publish-proof".to_string()),
+            "the origin's rule lacks publish-proof",
+        ),
+        (HotfixRefusal::Guard("the origin has no evidence rule".to_string()), "the origin has no evidence rule"),
+    ] {
+        assert_eq!(push_refused(refusal), push_refused_report(words), "{words}");
+    }
 }
 
 #[test]
