@@ -1,7 +1,6 @@
 // codechi:test rit
-//! build_output_lines: each BuildDirClone in the cli's words, shared dirs adding no line.
 
-use folders::BuildDirClone;
+use wuji_types::BuildDirClone;
 
 use super::build_output_lines;
 

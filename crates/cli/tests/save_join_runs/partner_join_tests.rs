@@ -1,4 +1,5 @@
 // codechi:test rit
+use wuji_system::System;
 use crate::{json, support::{fixture_partners::{partners, text, Partners}, raw, REQUEST, ZONE}};
 use oplog::{KillPidProbe, LockName, LockRecord};
 use std::fs;
@@ -192,7 +193,6 @@ fn partner_join_killed_before_folder_move_finishes_on_repeat() {
     assert!(status.flag("saved")); assert!(status.flag("joined"));
 }
 
-// A signal: ccwuji is SIGKILLed at testkit's #!/bin/sh git shim and the test reads the signal.
 #[cfg(unix)]
 #[test]
 fn partner_join_killed_before_record_rewrite_finishes_on_repeat() {
@@ -201,7 +201,6 @@ fn partner_join_killed_before_record_rewrite_finishes_on_repeat() {
     let old = f.tip(REQUEST);
     let common = f.git.common_dir().unwrap();
     let dir = common.join("partner-rewrite-git-shim"); fs::create_dir(&dir).unwrap();
-    // The first git call after join's op that moves both refs is done is the record rewrite's first read.
     testkit::write_git_path_first_call_kill_shim(&dir, &oplog::oplog_path(&common),
         r#""kind":"join-zone-request".*"phase":"done""#, KillPoint::Before).unwrap();
     let mut ccwuji = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
@@ -212,7 +211,7 @@ fn partner_join_killed_before_record_rewrite_finishes_on_repeat() {
     let out = testkit::run_with_kill_gate(&mut ccwuji, &common).unwrap();
     assert_eq!(out.status.signal(), Some(9), "{out:?}");
     assert_ne!(f.zone(), old); assert_eq!(f.tip(REQUEST), f.zone());
-    let record = folders::make::read_recorded_base(&f.git.git_dir(&f.request).unwrap()).unwrap().unwrap();
+    let record = folders::make::read_recorded_base(&System, &f.git.git_dir(&f.request).unwrap()).unwrap().unwrap();
     assert_eq!(record.partners.len(), 1);
     json::check(f.app("join"), "join", 0, "joined");
     let out = f.app("status"); let body = text(&out);
@@ -222,7 +221,6 @@ fn partner_join_killed_before_record_rewrite_finishes_on_repeat() {
     assert!(!status.flag("partner_moved"));
 }
 
-// A signal: ccwuji is SIGKILLed at testkit's #!/bin/sh git shim and the test reads the signal.
 #[cfg(unix)]
 #[test]
 fn partner_base_recovers_killed_rebase() {
@@ -231,7 +229,6 @@ fn partner_base_recovers_killed_rebase() {
     f.commit_request("src/core/c.txt", b"request work\n");
     let common = f.git.common_dir().unwrap();
     let dir = common.join("partner-rebase-shim"); fs::create_dir(&dir).unwrap();
-    // The first git call after the rebase's op is done is the record rewrite's first read.
     testkit::write_git_path_first_call_kill_shim(&dir, &oplog::oplog_path(&common),
         r#""kind":"join-rebase".*"phase":"done""#, KillPoint::Before).unwrap();
     let mut ccwuji = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
@@ -244,16 +241,13 @@ fn partner_base_recovers_killed_rebase() {
     let tip = f.tip(REQUEST); let parents = f.git.commit_info(&tip).unwrap().parents;
     assert_eq!(parents.len(), 1); let merge = &parents[0];
     assert_eq!(f.git.commit_info(merge).unwrap().parents, vec![f.base.clone(), web.clone()]);
-    // The kill came before the record rewrite: the record still holds the cut's merge and its web partner.
-    let record = folders::make::read_recorded_base(&f.git.git_dir(&f.request).unwrap()).unwrap().unwrap();
+    let record = folders::make::read_recorded_base(&System, &f.git.git_dir(&f.request).unwrap()).unwrap().unwrap();
     assert_eq!((record.base, record.partners.len()), (cut_merge, 1));
-    // ccwuji save runs the pending-move finisher and joins nothing, so the record it leaves is the finisher's alone.
     json::read(f.command(&f.request, &["--json", "save", "Finish the killed join."]), "save", 0);
     let out = f.app("status"); let body = text(&out); let status = json::read(out, "status", 0);
     assert_eq!(status.text("base"), merge.as_str()); assert!(body.contains(&partners(&web)), "{body}");
-    // Zone and partner are where the new merge has them, so the join is ZoneJoined: base the zone's tip before it.
     json::check(f.app("join"), "join", 0, "joined");
-    let record = folders::make::read_recorded_base(&f.git.git_dir(&f.request).unwrap()).unwrap().unwrap();
+    let record = folders::make::read_recorded_base(&System, &f.git.git_dir(&f.request).unwrap()).unwrap().unwrap();
     assert_eq!((record.base, record.partners.len()), (f.base.clone(), 0));
 }
 

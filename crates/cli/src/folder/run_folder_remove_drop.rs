@@ -8,6 +8,7 @@ use folders::{
 use gitio::{Git, Worktree};
 use oplog::{KillPidProbe, LockName};
 use snapshot::{snapshot_folder, SnapshotTarget};
+use wuji_system::System;
 
 use super::{
     folder_error_report, folder_removed_report, not_removed_report, partner_of_report, remove_saved_state,
@@ -15,7 +16,7 @@ use super::{
 };
 use crate::config::{snapshot_settings_for, with_receipts, Config};
 use crate::join::{moved_before, snapshot_failure};
-use crate::lock::{locked_act_waiting, set_aside_lock_fault, NOTHING_SET_ASIDE};
+use crate::lock::{folder_wait, locked_act_waiting, set_aside_lock_fault, NOTHING_SET_ASIDE};
 use crate::opkey::op_key;
 use crate::report::{failure_report, Report};
 use crate::save::snapshot_target_for;
@@ -23,10 +24,12 @@ use crate::shell::ShellContext;
 
 const VERB: &str = "folder";
 
-pub fn run_folder_remove_drop(
+#[allow(clippy::too_many_arguments)]
+pub fn run_folder_remove_drop<L: wuji_api::LogOps>(
     context: &ShellContext,
     config: &Config,
     git: &Git,
+    log: &L,
     common: &Path,
     entry: Worktree,
     record: &FolderRecord,
@@ -43,15 +46,17 @@ pub fn run_folder_remove_drop(
             let key = op_key(context.args.key.as_deref(), "folder-remove-drop", &folder, &[]);
             let lock = LockName::Join(record.zone.clone());
             return set_aside_locked(git, common, &lock, &key, context.join_wait(), VERB, false, || {
-                drop_under_lock(git, config, &folder, record, &target, &presence, (common, &key, context.folders_wait))
+                drop_under_lock(git, log, config, &folder, record, &target, &presence, (common, &key, context.folders_wait))
             });
         }
     };
     folder_error_report("remove", &refused)
 }
 
-fn drop_under_lock(
+#[allow(clippy::too_many_arguments)]
+fn drop_under_lock<L: wuji_api::LogOps>(
     git: &Git,
+    log: &L,
     config: &Config,
     folder: &Path,
     record: &FolderRecord,
@@ -91,7 +96,8 @@ fn drop_under_lock(
             VERB,
             Some(NOTHING_SET_ASIDE),
             || {
-                drop_request_set_aside(git, folder, saved, &refused, Some(cap), receipts.0, &target.actor, &KillPidProbe, wait)
+                drop_request_set_aside(git, log, &System, folder, saved, &refused, Some(cap), receipts.0,
+                    &target.actor, folder_wait(wait))
                     .map_err(|error| {
                         closes = !matches!(error, FolderError::RemovedRefsLeft { .. } | FolderError::StepRefused { .. });
                         set_aside_lock_fault(&error).unwrap_or_else(|| not_removed_report("remove", &error))
@@ -130,14 +136,13 @@ fn drop_under_lock(
     Ok((report, set_aside))
 }
 
-/// Each holder with whether folder_presence finds it present; a holder git no longer lists is not present.
 fn holders_present(git: &Git, folders: Vec<PathBuf>) -> Result<Vec<(PathBuf, bool)>, Report> {
     let worktrees = git.worktree_list().map_err(|error| failure_report(VERB, &error.to_string()))?;
     Ok(folders
         .into_iter()
         .map(|path| {
             let entry = worktrees.iter().find(|entry| entry.path == path);
-            let present = entry.is_some_and(|entry| matches!(folder_presence(git, entry), Ok(Presence::Present)));
+            let present = entry.is_some_and(|entry| matches!(folder_presence(git, &System, entry), Ok(Presence::Present)));
             (path, present)
         })
         .collect())

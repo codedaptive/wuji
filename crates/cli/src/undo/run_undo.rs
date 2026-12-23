@@ -1,4 +1,5 @@
 use oplog::{read_valued_log, KillPidProbe, ValuedRecord};
+use wuji_api::LogOps;
 
 use super::folder_step::folder_step;
 use super::reverse_and_step::reverse_and_step;
@@ -7,6 +8,7 @@ use super::{
     already_undone_report, choice_refusal, choose_undo, nothing_to_undo_report, own_refs, restore_check_report,
     undo_error_report, with_kept_resolutions, with_restored, UndoChoice, UndoStep,
 };
+use crate::with_op_log;
 use crate::args::no_arguments_report;
 use crate::join::{finish_pending_move, snapshot_failure, RequestRun};
 use crate::lock::locked_act_waiting;
@@ -31,50 +33,48 @@ pub fn run_undo(context: &ShellContext) -> Report {
     let Some(own) = own_refs(&run.folder.record) else {
         return failure_report(VERB, "this folder's record names no branch of its own; actor_for refuses a zone folder");
     };
-    locked_act_waiting(&run.git, &run.folder.common, &run.lock, &run.key, context.join_wait(), &KillPidProbe, VERB, None, || {
-        let records = read_valued_log(&run.folder.common).map_err(|error| undo_error_report(&error))?.records;
-        let choice = choose_undo(&records, &context.actor, &own, &format!("refs/heads/zone/{}", run.target.zone));
-        match choice {
-            UndoChoice::Nothing => Ok(nothing_to_undo_report(&next_as_status(context, &run, VERB))),
-            UndoChoice::ZoneOwns { .. } | UndoChoice::Resolved { .. } | UndoChoice::NotAStep { .. } => {
-                let paused = match choice {
-                    UndoChoice::ZoneOwns { .. } => {
-                        find_paused_zone(&run.git, &run.target.zone).map_err(|why| failure_report(VERB, &why))?
-                    }
-                    _ => None,
-                };
-                choice_refusal(&choice, &run.target.zone, paused.as_ref().map(|paused| paused.folder.as_path()))
-                    .ok_or_else(|| failure_report(VERB, "a refused choice gave no refusal"))
-            }
-            UndoChoice::Step { index, step } => {
-                if step == UndoStep::RestoreJoin {
-                    ::join::check_restore_join_state(&run.git, &run.folder.toplevel, &records[index])
-                        .map_err(|error| restore_check_report(&error))?;
+    with_op_log(&run.git, &run.folder.common, |log| {
+        locked_act_waiting(&run.git, &run.folder.common, &run.lock, &run.key, context.join_wait(), &KillPidProbe, VERB, None, || {
+            let records = read_valued_log(&run.folder.common).map_err(|error| undo_error_report(&error))?.records;
+            let choice = choose_undo(&records, &context.actor, &own, &format!("refs/heads/zone/{}", run.target.zone));
+            match choice {
+                UndoChoice::Nothing => Ok(nothing_to_undo_report(&next_as_status(context, &run, VERB))),
+                UndoChoice::ZoneOwns { .. } | UndoChoice::Resolved { .. } | UndoChoice::NotAStep { .. } => {
+                    let paused = match choice {
+                        UndoChoice::ZoneOwns { .. } => {
+                            find_paused_zone(&run.git, &run.target.zone).map_err(|why| failure_report(VERB, &why))?
+                        }
+                        _ => None,
+                    };
+                    choice_refusal(&choice, &run.target.zone, paused.as_ref().map(|paused| paused.folder.as_path()))
+                        .ok_or_else(|| failure_report(VERB, "a refused choice gave no refusal"))
                 }
-                finish_pending_move(&run, VERB, &|error| snapshot_failure(VERB, error))?;
-                reverse_and_step(context, &run, &records, index, step)
+                UndoChoice::Step { index, step } => {
+                    if step == UndoStep::RestoreJoin {
+                        ::join::check_restore_join_state(&run.git, &run.folder.toplevel, &records[index])
+                            .map_err(|error| restore_check_report(&error))?;
+                    }
+                    finish_pending_move(&run, log, VERB, &|error| snapshot_failure(VERB, error))?;
+                    reverse_and_step(context, &run, log, &records, index, step)
+                }
+                UndoChoice::AlreadyUndone { undo_op, reversed_op, step } => {
+                    already_undone(&run, log, &records, &undo_op, &reversed_op, step)
+                }
             }
-            UndoChoice::AlreadyUndone { undo_op, reversed_op, step } => {
-                already_undone(&run, &records, &undo_op, &reversed_op, step)
-            }
-        }
+        })
     })
     .unwrap_or_else(|report| report)
 }
 
-/// The pending move finished, then the folder step made again: SetIndex re-sets the index to the branch's tree;
-/// MoveFolder needs nothing more; RestoreJoin reads the reversed op's Done record and runs folder_step, which puts
-/// the folder record, the remembered resolutions and the paused join back and then sets the index (a record missing
-/// from the log is failure_report). The report is already_undone_report; when a restore ran, with_restored, then
-/// with_kept_resolutions naming each key changed since and kept.
-fn already_undone(
+fn already_undone<L: LogOps>(
     run: &RequestRun,
+    log: &L,
     records: &[ValuedRecord],
     undo_op: &str,
     reversed_op: &str,
     step: UndoStep,
 ) -> Result<Report, Report> {
-    finish_pending_move(run, VERB, &|error| snapshot_failure(VERB, error))?;
+    finish_pending_move(run, log, VERB, &|error| snapshot_failure(VERB, error))?;
     let restored = match step {
         UndoStep::SetIndex => set_index_to_branch(run).map(|()| None)?,
         UndoStep::MoveFolder => None,
@@ -86,7 +86,7 @@ fn already_undone(
                 );
                 return Err(failure_report(VERB, &why));
             };
-            folder_step(run, step, target, undo_op)?
+            folder_step(run, log, step, target, undo_op)?
         }
     };
     let report = already_undone_report(undo_op, reversed_op, step);

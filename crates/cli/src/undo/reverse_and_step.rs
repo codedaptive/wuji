@@ -1,11 +1,7 @@
-//! reverse_and_step: run_undo's undo of one chosen step: the snapshot (whose refusal in an attempt folder with an
-//! unborn HEAD names the try branch, attempt_head_next), the check against a later op, the oplog undo and the folder
-//! step, with the remembered resolutions and the paused join put back for a resolve step.
-//! No unit test: it runs git, snapshot or the op log; its decisions have their tests.
-
 use folders::FolderKind;
 use oplog::{undo, ApplyOutcome, OpRecord, ValuedRecord};
 use snapshot::{snapshot_folder, SnapshotError};
+use wuji_api::LogOps;
 
 use super::folder_step::folder_step;
 use super::{
@@ -19,22 +15,10 @@ use crate::shell::ShellContext;
 
 const VERB: &str = "undo";
 
-/// Snapshots the folder first (a signing failure is commit_signing_report's under undo; any other SnapshotError is
-/// snapshot_error_report relabelled undo; in an attempt folder, whose
-/// branch is run.request_ref, an unborn HEAD's next is attempt_head_next's, naming the try branch, since the
-/// request's branch is not the attempt's; its lines, exit, outcome and owner stay), checks that the op at
-/// `index` is still the last on its refs (later_op_refusal), undoes it through oplog on exactly its refs, then makes
-/// the folder step (folder_step): SetIndex sets the index to the tree of the commit the branch now holds; MoveFolder
-/// finishes the undo's own folder move (a refused move is that report and stays pending); RestoreJoin puts the
-/// remembered resolutions back, then the paused join, then sets the index (a refused put-back or restore is
-/// restore_failed_report; a repeated undo finishes it unless the cause is a recorded value that cannot be read back).
-/// Done is undo_report, Repeated already_undone_report, the
-/// folder step made again; when a restore ran, either is with_restored, then with_kept_resolutions naming each key
-/// changed since and kept. Failed, a ref moved during the call outside Wuji, is refused naming it. A refusal after
-/// the snapshot (a later op, Failed) keeps the snapshot.
-pub(super) fn reverse_and_step(
+pub(super) fn reverse_and_step<L: LogOps>(
     context: &ShellContext,
     run: &RequestRun,
+    log: &L,
     records: &[ValuedRecord],
     index: usize,
     step: UndoStep,
@@ -56,7 +40,7 @@ pub(super) fn reverse_and_step(
         ApplyOutcome::Repeated(done) => (already_undone_report(&done.op_id, &target.op_id, step), done.op_id),
         ApplyOutcome::Failed(failed) => return Err(failed_undo_report(&target.op_id, &failed)),
     };
-    let restored = folder_step(run, step, &records[index], &undo_op)?;
+    let restored = folder_step(run, log, step, &records[index], &undo_op)?;
     Ok(restored.iter().fold(report, |report, (join, kept)| with_kept_resolutions(with_restored(report, join), kept)))
 }
 

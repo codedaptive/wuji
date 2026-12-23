@@ -1,3 +1,4 @@
+use wuji_system::System;
 use crate::{json::{check, Report}, observe::peer, support::Fixture};
 use std::path::PathBuf;
 
@@ -13,6 +14,6 @@ impl Need {
         check(self.f.command(&self.folder, args).output().unwrap(), "need", exit, outcome)
     }
     pub fn paths(&self) -> Vec<String> {
-        folders::make::read_folder_record(&self.f.git.git_dir(&self.folder).unwrap()).unwrap().unwrap().needed_paths
+        folders::make::read_folder_record(&System, &self.f.git.git_dir(&self.folder).unwrap()).unwrap().unwrap().needed_paths
     }
 }

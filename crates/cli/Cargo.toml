@@ -13,6 +13,9 @@ folders = { path = "../folders" }
 snapshot = { path = "../snapshot" }
 join = { path = "../join" }
 land = { path = "../land" }
+wuji-types = { path = "../wuji-types" }
+wuji-api = { path = "../wuji-api" }
+wuji-system = { path = "../wuji-system" }
 
 [dev-dependencies]
 testkit = { path = "../testkit" }

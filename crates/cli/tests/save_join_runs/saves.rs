@@ -96,8 +96,10 @@ fn attempt_save_uses_trysnap_and_keeps_request_branch_snapshot_and_change_id() {
     let snap = f.git.read_ref(SNAP).unwrap();
     let attempts = f.root.join("attempts");
     oplog::recover(&f.git, &f.common).unwrap();
-    folders::make_attempts_waiting(&setup(&f.git, &attempts), "core", "task", &["src".into(), "sub".into()], 1,
-        Duration::ZERO).unwrap();
+    let files = oplog::Files::at(&f.common);
+    let log = oplog::Log::new(&f.git, files.store());
+    folders::make_attempts_waiting(&setup(&f.git, &attempts), &log, "core", "task", &["src".into(), "sub".into()], 1,
+        folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
     let path = attempts.join("try-1"); write(&path, "src/file", b"attempt saved output\n");
     let report = check(f.command(&path, &["--json", "save", "Save attempt"]).output().unwrap(), "save", 0, "saved");
     assert_eq!(report.text("next"), "wait for the harness to keep or drop the attempts");

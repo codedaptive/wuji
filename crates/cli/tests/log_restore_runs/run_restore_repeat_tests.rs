@@ -16,7 +16,6 @@ use std::time::Duration;
 
 use folders::{FolderSetup, SweepEstimate};
 use gitio::{Git, Oid};
-use oplog::KillPidProbe;
 // A signal: only the crash tests, which read the killed restore's op-log phases, use it.
 #[cfg(unix)]
 use oplog::OpPhase;
@@ -24,7 +23,8 @@ use testkit::{raw_git, RawGitOpts, TestRepo};
 // A signal: only the crash tests, which SIGKILL the worker at testkit's #!/bin/sh git shim, use these.
 #[cfg(unix)]
 use testkit::{path_with_first, run_with_kill_gate, test_child, write_git_path_kill_shim, KillPoint};
-use crate::support::{AmpleFreeDisk, OwnDir, CHILD_ENV};
+use wuji_system::System;
+use crate::support::{OwnDir, CHILD_ENV};
 // Exec: only the worker, which execs ccwuji, uses it.
 #[cfg(unix)]
 use crate::support::pass_testkit_real_git;
@@ -69,13 +69,15 @@ impl Fixture {
         let paths = vec!["src".to_string()];
         let setup = |path: &Path| FolderSetup {
             git: &git, path: path.into(), floor_bytes: 0,
-            sweep: SweepEstimate { bytes: 0, reason: None }, disk: &AmpleFreeDisk,
-            pids: &KillPidProbe, actor: "fixture".into(),
+            sweep: SweepEstimate { bytes: 0, reason: None }, fs: &System,
+            actor: "fixture".into(),
         };
         oplog::recover(&git, &common).unwrap();
-        folders::make_zone_folder_waiting(&setup(&zone), "core", &paths, Some(&base), Duration::ZERO).unwrap();
+        let files = oplog::Files::at(&common);
+        let log = oplog::Log::new(&git, files.store());
+        folders::make_zone_folder_waiting(&setup(&zone), &log, "core", &paths, Some(&base), folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
         oplog::recover(&git, &common).unwrap();
-        folders::make_request_folder_waiting(&setup(&request), "core", "task", &paths, Duration::ZERO).unwrap();
+        folders::make_request_folder_waiting(&setup(&request), &log, "core", "task", &paths, folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
         let output = command(&repo.path, &tmp.0, &repo.path).args([
             "--actor", "harness", "init", "--origin", "main", "--integration", "integration", "--remote", "origin",
             "--zone", "core=src", "--floor-bytes", "0",

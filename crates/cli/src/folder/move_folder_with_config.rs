@@ -3,13 +3,15 @@ use std::time::Duration;
 
 use folders::{move_folder_with_receipts, FolderError};
 use gitio::{Git, Oid};
-use oplog::KillPidProbe;
+use wuji_api::LogOps;
 
 use crate::config::{with_receipts, Config};
+use crate::lock::folder_wait;
 
 #[allow(clippy::too_many_arguments, reason = "each input is a distinct fact of the move or landing")]
-pub(crate) fn move_folder_with_config(
+pub(crate) fn move_folder_with_config<L: LogOps>(
     git: &Git,
+    log: &L,
     config: &Config,
     folder: &Path,
     old: &Oid,
@@ -21,6 +23,7 @@ pub(crate) fn move_folder_with_config(
     with_receipts(config, |receipts| {
         move_folder_with_receipts(
             git,
+            log,
             folder,
             old,
             new,
@@ -28,8 +31,7 @@ pub(crate) fn move_folder_with_config(
             actor,
             index_tree,
             receipts.0,
-            &KillPidProbe,
-            folders_wait,
+            folder_wait(folders_wait),
         )
     })
 }

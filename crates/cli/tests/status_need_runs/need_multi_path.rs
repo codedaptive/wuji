@@ -1,4 +1,5 @@
 // codechi:test rit
+use wuji_system::System;
 use crate::{json::{check, Report, Value}, need_fixture::Need, observe::before, support::raw};
 use oplog::{parse_json, JsonValue};
 use std::{fs, path::PathBuf, process::Output};
@@ -30,7 +31,7 @@ fn need_multiple_paths_record_each_new_path_and_gap_in_order() {
     n.report(&["--json", "need", "src"], 0, "needed");
     let log_path = n.f.common.join("wuji/needs.jsonl");
     let old_log = fs::read_to_string(&log_path).unwrap();
-    let old_records = folders::need_records(&n.f.git).unwrap().records.len();
+    let old_records = folders::need_records(&n.f.git, &System).unwrap().records.len();
     let refs = raw(&n.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]);
     let next = crate::observe::status_at(&n.f, &n.folder, "saved").text("next").to_string();
     let output = n.f.command(&n.folder, &["--json", "need", "src", "src/file", "sub"]).output().unwrap();
@@ -46,7 +47,7 @@ fn need_multiple_paths_record_each_new_path_and_gap_in_order() {
     assert_eq!(n.paths(), vec!["src", "src/file", "sub"]);
     assert_eq!(n.f.git.sparse_list(&n.folder).unwrap(), vec![PathBuf::from("src"), PathBuf::from("sub")]);
     assert_eq!(fs::read(n.folder.join("sub/keep")).unwrap(), b"keep\n");
-    let records = folders::need_records(&n.f.git).unwrap().records;
+    let records = folders::need_records(&n.f.git, &System).unwrap().records;
     assert_eq!(records.len(), old_records + 2);
     assert_eq!(records[old_records].path, "src/file"); assert_eq!(records[old_records + 1].path, "sub");
     let log = fs::read_to_string(log_path).unwrap();
@@ -84,5 +85,5 @@ fn need_multiple_paths_deduplicates_after_cleaning() {
     assert_eq!(report.strings("lines"), &["added sub to this folder", "sub is outside the work order: recorded as a gap"]);
     let items = report.items("paths"); assert_eq!(items.len(), 1); path(&items[0], "sub", true, true);
     assert_eq!(n.paths(), vec!["sub"]);
-    assert_eq!(folders::need_records(&n.f.git).unwrap().records.len(), 1);
+    assert_eq!(folders::need_records(&n.f.git, &System).unwrap().records.len(), 1);
 }

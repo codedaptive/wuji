@@ -1,4 +1,5 @@
 // codechi:test rit
+use wuji_system::System;
 use super::fixture::*;
 use crate::{json::check, support::{oid, raw, stdin, write, CHILD_ENV, REQUEST, SNAP, ZONE}};
 use std::fs;
@@ -86,7 +87,7 @@ fn a_real_rebase_excludes_zone_only_paths_instead_of_using_the_original_folder_c
     assert_eq!(w.s.f.git.commit_info(&w.s.f.head()).unwrap().parents, vec![zone.clone()]);
     assert_eq!(w.s.f.blob(&task_tip, "src/upstream"), b"upstream work\n");
     let dir = w.s.f.git.git_dir(&w.s.f.request).unwrap();
-    assert_eq!(folders::make::read_folder_record(&dir).unwrap().unwrap().base, zone, "a rebase moves the record's base to the zone tip it replayed onto");
+    assert_eq!(folders::make::read_folder_record(&System, &dir).unwrap().unwrap().base, zone, "a rebase moves the record's base to the zone tip it replayed onto");
     let before = observe(&w); let r = app(&w, &["overlap", "core"], 0, "no-overlap");
     assert!(r.strings("pairs").is_empty()); assert_eq!(observe(&w), before);
 }

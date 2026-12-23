@@ -1,25 +1,3 @@
-//! run_back_out: `ccwuji back-out`, integration moved back to where the landing batch found it (every member of the
-//! batch goes) and the integration folder moved back with it, under the land lock (land's back_out_batch, then the
-//! integration folder moved back).
-//! --key names the lock holder only, never passed to the op log; repeat safety comes from
-//! land's answers (NothingToBackOut) and from the stopped-move finish: before land's call, finish_stopped_move moves
-//! an integration folder a stopped run left on the old commit onto integration's tip, so a plain repeat after
-//! a kill finishes the move even when land answers NothingToBackOut. A refused folder move is finished by a repeat
-//! when the folder was cleared as the refusal says (paths moved out or put back to the index copy, the index left as
-//! it is); a clear that resets the index to HEAD (the folder's HEAD is already the branch's new commit) leaves no
-//! stall for the repeat to see, and the folder's files are then their owner's to bring to HEAD, unreported.
-//! No sibling test: it takes a real lock and runs git, the op log and land; back_out_report_tests,
-//! note_finished_move_tests and landing's land_error_report_tests cover its decisions. The integration test
-//! crates/cli/tests/land_runs/run_back_out_tests.rs covers it through the binary;
-//! crates/cli/tests/land_runs/land_flow/landing.rs covers the land lock held by a live pid (exit 4),
-//! land_flow/killed.rs the stopped-move finish (a kill after land's op and before the folder move, then a plain
-//! repeat moves the folder and the report's first line says so) and land_flow/stopped.rs an owner's edit to a path
-//! the move changes refusing back-out's own folder move (folder-not-moved, the index left as it is), and a staged
-//! edit left alone while land and publish go on.
-//! Integration tests to write (not written here): without a config, exit 2, next ccwuji init (land_flow/landing.rs
-//! covers it for land and would-merge only); the LandError texts that need git, the op log or the landing
-//! state to fail for real; a back-out after a failed integration test of a landed squash.
-
 use std::path::Path;
 use std::time::Duration;
 
@@ -28,6 +6,7 @@ use land::{BatchBackOutAnswer, LandRefs};
 use oplog::{KillPidProbe, LockName};
 
 use super::back_out_report;
+use crate::with_op_log;
 use crate::args::no_arguments_report;
 use crate::config::Config;
 use crate::guard::guard_refs_for;
@@ -60,18 +39,21 @@ pub fn run_back_out(context: &ShellContext, cwd: &Path) -> Report {
     let refs = guard_refs_for(config);
     let integration = &config.integration_branch;
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
-    locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
-        let finished =
-            finish_stopped_move(&git, config, &common, VERB, integration, &context.actor, REPEAT, context.folders_wait)?;
-        back_out(&git, config, &refs, integration, &context.actor, context.folders_wait)
-            .map(|report| note_finished_move(report, finished.as_ref()))
-            .map_err(|report| note_finished_move(report, finished.as_ref()))
+    with_op_log(&git, &common, |log| {
+        locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
+            let finished =
+                finish_stopped_move(&git, log, config, &common, VERB, integration, &context.actor, REPEAT, context.folders_wait)?;
+            back_out(&git, log, config, &refs, integration, &context.actor, context.folders_wait)
+                .map(|report| note_finished_move(report, finished.as_ref()))
+                .map_err(|report| note_finished_move(report, finished.as_ref()))
+        })
     })
     .unwrap_or_else(|report| report)
 }
 
-fn back_out(
+fn back_out<L: wuji_api::LogOps>(
     git: &Git,
+    log: &L,
     config: &Config,
     refs: &LandRefs,
     integration: &str,
@@ -95,6 +77,7 @@ fn back_out(
     let done = back_out_report(&answer, &after, None).lines.remove(0);
     let folder = move_integration_folder(
         git,
+        log,
         config,
         VERB,
         integration,

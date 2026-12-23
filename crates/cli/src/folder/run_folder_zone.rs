@@ -6,9 +6,10 @@ use gitio::{Git, Oid};
 use oplog::{KillPidProbe, LockName};
 
 use super::{folder_error_report, folder_made_report, folder_setup_for};
+use crate::with_op_log;
 use crate::config::{origin_tip, Config};
 use crate::context::{repository_error, repository_report};
-use crate::lock::locked_act_waiting;
+use crate::lock::{folder_wait, locked_act_waiting};
 use crate::opkey::op_key;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
@@ -42,8 +43,10 @@ pub fn run_folder_zone(
     let lock = LockName::Join(zone.to_string());
     locked_act_waiting(&git, &common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, None, || {
         let setup = folder_setup_for(&git, path.clone(), config, &context.actor);
-        let record = make_zone_folder_waiting(&setup, zone, paths, start.as_ref(), context.folders_wait)
-            .map_err(|error| folder_error_report("zone", &error))?;
+        let record = with_op_log(&git, &common, |log| {
+            make_zone_folder_waiting(&setup, log, zone, paths, start.as_ref(), folder_wait(context.folders_wait))
+        })
+        .map_err(|error| folder_error_report("zone", &error))?;
         Ok(folder_made_report("zone", &path, &record))
     })
     .unwrap_or_else(|report| report)

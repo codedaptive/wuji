@@ -1,4 +1,5 @@
 // codechi:test rit
+use wuji_system::System;
 use crate::{json, support::{fixture_partners::{partners, text, Partners}, raw, write}};
 use gitio::Git;
 
@@ -24,7 +25,7 @@ fn partner_status_reports_record_and_movement() {
 fn partner_status_plain_has_empty_partners() {
     let f = Partners::new();
     json::check(f.cut(&[]), "folder", 0, "made");
-    let record = folders::make::read_recorded_base(&f.git.git_dir(&f.request).unwrap()).unwrap().unwrap();
+    let record = folders::make::read_recorded_base(&System, &f.git.git_dir(&f.request).unwrap()).unwrap().unwrap();
     let out = f.app("status"); let body = text(&out);
     assert!(body.contains("\"base\":"), "{body}");
     let status = json::read(out, "status", 0);

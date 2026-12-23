@@ -1,3 +1,4 @@
+use wuji_system::System;
 use std::fs;
 use std::path::PathBuf;
 
@@ -30,7 +31,7 @@ pub(super) fn run_commit_files_zone(
     message: &str,
 ) -> Report {
     let zone = folder.record.zone.as_str();
-    let merge = match read_zone_merge(&folder.git_dir) {
+    let merge = match read_zone_merge(&System, &folder.git_dir) {
         Ok(merge) => merge,
         Err(error) => return failure_report(VERB, &format!("the record of {}: {error}", folder.toplevel.display())),
     };

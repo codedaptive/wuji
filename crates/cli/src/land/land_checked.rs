@@ -1,13 +1,3 @@
-//! land_checked: one squash landed on integration as a member of the landing batch, under the config's evidence
-//! rule, each conflicted path the config's `receipts` list matches settled to integration's side, and the
-//! integration folder moved with integration: by land's land_batch_checked_settling, or, with a resolution, by
-//! land_batch_checked_with_resolution. run_land calls it under the land lock.
-//! No sibling test: it runs git, the op log and land; land_report_tests, resolution_refusal_report_tests,
-//! with_repeat_next_tests, with_resolution_tests, with_receipts_tests, with_settled_tests and landing's
-//! land_error_report_tests, landing_state_error_report_tests and evidence_refusal_report_tests cover its decisions.
-//! The integration tests in crates/cli/tests/land_runs/land_flow/ cover it through the binary, as run_land's header
-//! lists them.
-
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -24,8 +14,9 @@ use crate::landing::{land_error_report, landing_state_error_report, resolve_squa
 use crate::report::{with_settled, Report};
 
 #[allow(clippy::too_many_arguments, reason = "each input is a distinct fact of the move or landing")]
-pub(crate) fn land_checked(
+pub(crate) fn land_checked<L: wuji_api::LogOps>(
     git: &Git,
+    log: &L,
     common: &Path,
     refs: &LandRefs,
     words: &LandWords,
@@ -43,7 +34,7 @@ pub(crate) fn land_checked(
         })
         .map_err(land_error)?;
         let settle = |report| with_settled(report, &settled, "integration");
-        return answered_report(git, config, common, refs, &squash, answer, before, actor, repeat, folders_wait)
+        return answered_report(git, log, config, common, refs, &squash, answer, before, actor, repeat, folders_wait)
             .map(settle)
             .map_err(settle);
     };
@@ -60,7 +51,7 @@ pub(crate) fn land_checked(
     let landed = matches!(answer, EvidenceChecked::Done(BatchLandAnswer::Landed { .. }));
     let plain = format!("ccwuji land {} --actor <name>", words.commit);
     let resolved = |report| settle(with_repeat_next(report, &plain, repeat));
-    answered_report(git, config, common, refs, &squash, answer, before, actor, repeat, folders_wait)
+    answered_report(git, log, config, common, refs, &squash, answer, before, actor, repeat, folders_wait)
         .and_then(|report| if landed { with_recorded_resolution(git, &squash, report) } else { Ok(report) })
         .map(resolved)
         .map_err(resolved)

@@ -1,12 +1,7 @@
 // codechi:test rit
-//! disk_report: per folder, a line with its files and build bytes then a line with what it holds; the object store
-//! counted once, the ref counts by namespace and what a plain ccwuji sweep frees, in the cli's words (never folders'
-//! reason text); the holds field last; a folder whose joined answer is unknown is reported among the answered ones,
-//! exit 0; the next is a sweep of idle build dirs when any build bytes exist, else nothing to do.
-
 use std::path::PathBuf;
 
-use folders::{DiskReport, FolderDisk, FolderKind, FolderRecord, SweepEstimate, UnsavedCounts};
+use folders::{DiskReport, FolderDisk, FolderKind, FolderRecord, GoneEvidence, SkipKind, SkippedFolder, SweepEstimate, UnsavedCounts};
 use gitio::Oid;
 
 use super::{disk_report, FolderHolds, JoinedAnswer};
@@ -27,25 +22,64 @@ fn folder(path: &str, kind: FolderKind, request: Option<&str>, files_bytes: u64,
             needed_paths: Vec::new(),
             parent: None,
         },
+        volume: None,
         files_bytes,
         build_bytes,
         newest: Some(1_763_100_000),
     }
 }
 
-fn disk(request_build_bytes: u64) -> DiskReport {
+pub(super) fn disk(request_build_bytes: u64) -> DiskReport {
     DiskReport {
         folders: vec![
             folder("/w/core", FolderKind::Zone, None, 1000, 0),
             folder("/w/fix-1", FolderKind::Request, Some("fix-1"), 300, request_build_bytes),
         ],
+        skipped: vec![],
         store_bytes: 50_000,
         refs: vec![("refs/heads".to_string(), 12), ("refs/wuji".to_string(), 7)],
         sweep: SweepEstimate { bytes: 4096, reason: Some(REASON.to_string()) },
     }
 }
 
-/// The holds of disk()'s two folders: the zone folder with 3 tracked and 4 untracked, the request joined.
+pub(super) fn gone() -> SkippedFolder {
+    SkippedFolder {
+        path: "/w/gone".into(),
+        record: folder("/w/gone", FolderKind::Request, Some("gone"), 0, 0).record,
+        kind: SkipKind::Gone {
+            evidence: GoneEvidence { record_volume: 1, ancestor: "/w".into(), ancestor_volume: 1 },
+        },
+    }
+}
+
+#[test]
+fn skipped_folders_precede_the_store_in_listing_order() {
+    for (bytes, next) in [
+        (2000, "the step on each skipped folder's line, then ccwuji sweep --idle-days <n> --actor <name>"),
+        (0, "the step on each skipped folder's line"),
+    ] {
+        let mut report = disk(bytes);
+        report.skipped = vec![gone(), SkippedFolder {
+            path: "/w/locked".into(),
+            record: folder("/w/locked", FolderKind::Request, Some("locked"), 0, 0).record,
+            kind: SkipKind::Unreadable { why: "Permission denied (os error 13)".into() },
+        }];
+        let result = disk_report(&report, &HOLDS);
+        assert_eq!(result.exit, ExitCode::Done);
+        assert_eq!(result.outcome, "measured");
+        assert_eq!(result.next, next);
+        assert_eq!(result.lines[4..7], [
+            "/w/gone was not measured: its folder is gone; next: ccwuji folder remove /w/gone --actor <name>",
+            "/w/locked was not measured: it cannot be read: Permission denied (os error 13); next: make /w/locked readable by this user, then repeat ccwuji disk --actor <name>",
+            "object store: 50000 bytes, counted once",
+        ]);
+        assert_eq!(result.fields[4], ("skipped".into(), OutValue::Raw(vec![
+            r#"{"path":"/w/gone","presence":"gone","why":null,"next":"ccwuji folder remove /w/gone --actor <name>"}"#.into(),
+            r#"{"path":"/w/locked","presence":"unreadable","why":"Permission denied (os error 13)","next":"make /w/locked readable by this user, then repeat ccwuji disk --actor <name>"}"#.into(),
+        ])));
+    }
+}
+
 const HOLDS: [FolderHolds; 2] = [
     FolderHolds { unsaved: UnsavedCounts { tracked: 3, untracked: 4 }, joined: JoinedAnswer::ZoneFolder },
     FolderHolds { unsaved: UnsavedCounts { tracked: 0, untracked: 0 }, joined: JoinedAnswer::Joined },
@@ -76,6 +110,7 @@ fn a_zone_and_a_request_folder_are_measured_with_the_store_counted_once() {
                 ("store_bytes".to_string(), OutValue::Number(50_000)),
                 ("refs".to_string(), OutValue::Texts(vec!["refs/heads 12".to_string(), "refs/wuji 7".to_string()])),
                 ("sweep_bytes".to_string(), OutValue::Number(4096)),
+                ("skipped".to_string(), OutValue::Raw(vec![])),
                 (
                     "holds".to_string(),
                     OutValue::Raw(vec![

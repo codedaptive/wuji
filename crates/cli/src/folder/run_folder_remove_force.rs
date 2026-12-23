@@ -4,6 +4,7 @@ use folders::{force_remove_set_aside, Dropped, FolderError, FolderKind, FolderRe
 use gitio::{Git, Worktree};
 use oplog::{KillPidProbe, LockName};
 use snapshot::{folder_saved_state, snapshot_folder, SnapshotTarget};
+use wuji_system::System;
 
 use super::{
     branch_tip_tree, folder_removed_report, force_removed_report, force_saved_state_failure, not_removed_report,
@@ -11,7 +12,7 @@ use super::{
 };
 use crate::config::{snapshot_settings_for, Config};
 use crate::join::snapshot_failure;
-use crate::lock::{locked_act_waiting, set_aside_lock_fault, NOTHING_SET_ASIDE};
+use crate::lock::{folder_wait, locked_act_waiting, set_aside_lock_fault, NOTHING_SET_ASIDE};
 use crate::opkey::op_key;
 use crate::report::{failure_report, ExitCode, Report};
 use crate::save::snapshot_target_for;
@@ -20,10 +21,12 @@ use crate::status::is_saved;
 
 const VERB: &str = "folder";
 
-pub fn run_folder_remove_force(
+#[allow(clippy::too_many_arguments)]
+pub fn run_folder_remove_force<L: wuji_api::LogOps>(
     context: &ShellContext,
     config: &Config,
     git: &Git,
+    log: &L,
     common: &Path,
     entry: Worktree,
     record: &FolderRecord,
@@ -56,7 +59,7 @@ pub fn run_folder_remove_force(
             VERB,
             Some(NOTHING_SET_ASIDE),
             || {
-                force_remove_set_aside(git, &folder, saved, &context.actor, &KillPidProbe, wait)
+                force_remove_set_aside(git, log, &System, &folder, saved, &context.actor, folder_wait(wait))
                     .map_err(|error| set_aside_lock_fault(&error).unwrap_or_else(|| not_removed_report("remove", &error)))
             },
         )?;

@@ -3,13 +3,15 @@ use std::path::Path;
 use folders::{folder_presence, remove_set_aside, FolderError, Presence};
 use gitio::Git;
 use oplog::{KillPidProbe, LockName};
+use wuji_system::System;
 
 use super::{
     folder_error_owner, folder_error_report, folder_removed_report, gone_unsaved_report, not_removed_report,
     remove_saved_state, remove_target, run_folder_remove_drop, run_folder_remove_force, set_aside_locked,
 };
+use crate::with_op_log;
 use crate::config::{snapshot_settings_for, with_receipts, Config};
-use crate::lock::{locked_act_waiting, set_aside_lock_fault, NOTHING_SET_ASIDE};
+use crate::lock::{folder_wait, locked_act_waiting, set_aside_lock_fault, NOTHING_SET_ASIDE};
 use crate::opkey::op_key;
 use crate::report::{failure_report, ExitCode, Report, OWN_NOT_A_FOLDER_NEXT};
 use crate::save::snapshot_target_for;
@@ -30,66 +32,69 @@ pub fn run_folder_remove(
         Err(error) => return failure_report(VERB, &error.to_string()),
     };
     let git = Git::new(&common).with_merge_rules(config.merge_rules());
-    let (entry, record) = match remove_target(&git, &cwd.join(path), not_a_folder) {
-        Ok(found) => found,
-        Err(report) => return report,
-    };
-    let presence = match folder_presence(&git, &entry) {
-        Ok(Presence::Unreachable { why }) => {
-            return folder_error_report("remove", &FolderError::FolderUnreachable { path: entry.path, why })
+    with_op_log(&git, &common, |log| {
+        let (entry, record) = match remove_target(&git, &cwd.join(path), not_a_folder) {
+            Ok(found) => found,
+            Err(report) => return report,
+        };
+        let presence = match folder_presence(&git, &System, &entry) {
+            Ok(Presence::Unreachable { why }) => {
+                return folder_error_report("remove", &FolderError::FolderUnreachable { path: entry.path, why })
+            }
+            Ok(presence) => presence,
+            Err(error) => return folder_error_report("remove", &error),
+        };
+        if force {
+            return run_folder_remove_force(context, config, &git, log, &common, entry, &record, presence);
         }
-        Ok(presence) => presence,
-        Err(error) => return folder_error_report("remove", &error),
-    };
-    if force {
-        return run_folder_remove_force(context, config, &git, &common, entry, &record, presence);
-    }
-    if drop {
-        return run_folder_remove_drop(context, config, &git, &common, entry, &record, presence);
-    }
-    let present = presence == Presence::Present;
-    let folder = entry.path;
-    let settings = snapshot_settings_for(config);
-    let actor = &context.actor;
-    let key = op_key(context.args.key.as_deref(), "folder-remove", &folder, &[]);
-    let lock = LockName::Join(record.zone.clone());
-    set_aside_locked(&git, &common, &lock, &key, context.join_wait(), VERB, false, || {
-        let target = snapshot_target_for(&record, actor);
-        let (saved, refused) = remove_saved_state(&git, &folder, target.as_ref(), record.kind, present, &settings)?;
-        let wait = context.folders_wait;
-        let (removed, set_aside) = with_receipts(config, |receipts| {
-            locked_act_waiting(
-                &git,
-                &common,
-                &LockName::Folders,
-                &key,
-                wait,
-                &KillPidProbe,
-                VERB,
-                Some(NOTHING_SET_ASIDE),
-                || {
-                    remove_set_aside(
-                        &git,
-                        &folder,
-                        saved,
-                        &refused,
-                        Some(settings.cap_bytes),
-                        receipts.0,
-                        &format!("refs/heads/{}", config.origin_branch),
-                        actor,
-                        &KillPidProbe,
-                        wait,
-                    )
-                    .map_err(|error| match (&error, &record.request) {
-                        (FolderError::NotRemovedUnsaved { .. }, Some(request)) if !present => {
-                            gone_unsaved_report(&folder, &record.zone, request)
-                        }
-                        _ => set_aside_lock_fault(&error).unwrap_or_else(|| not_removed_report("remove", &error)),
-                    })
-                },
-            )
-        })?;
-        Ok((folder_removed_report(&folder, &record, &removed), set_aside))
+        if drop {
+            return run_folder_remove_drop(context, config, &git, log, &common, entry, &record, presence);
+        }
+        let present = presence == Presence::Present;
+        let folder = entry.path;
+        let settings = snapshot_settings_for(config);
+        let actor = &context.actor;
+        let key = op_key(context.args.key.as_deref(), "folder-remove", &folder, &[]);
+        let lock = LockName::Join(record.zone.clone());
+        set_aside_locked(&git, &common, &lock, &key, context.join_wait(), VERB, false, || {
+            let target = snapshot_target_for(&record, actor);
+            let (saved, refused) = remove_saved_state(&git, &folder, target.as_ref(), record.kind, present, &settings)?;
+            let wait = context.folders_wait;
+            let (removed, set_aside) = with_receipts(config, |receipts| {
+                locked_act_waiting(
+                    &git,
+                    &common,
+                    &LockName::Folders,
+                    &key,
+                    wait,
+                    &KillPidProbe,
+                    VERB,
+                    Some(NOTHING_SET_ASIDE),
+                    || {
+                        remove_set_aside(
+                            &git,
+                            log,
+                            &System,
+                            &folder,
+                            saved,
+                            &refused,
+                            Some(settings.cap_bytes),
+                            receipts.0,
+                            &format!("refs/heads/{}", config.origin_branch),
+                            actor,
+                            folder_wait(wait),
+                        )
+                        .map_err(|error| match (&error, &record.request) {
+                            (FolderError::NotRemovedUnsaved { .. }, Some(request)) if !present => {
+                                gone_unsaved_report(&folder, &record.zone, request)
+                            }
+                            _ => set_aside_lock_fault(&error).unwrap_or_else(|| not_removed_report("remove", &error)),
+                        })
+                    },
+                )
+            })?;
+            Ok((folder_removed_report(&folder, &record, &removed), set_aside))
+        })
     })
 }
 

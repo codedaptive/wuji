@@ -13,7 +13,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{AmpleFreeDisk, Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
+use wuji_system::System;
+use crate::support::{Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
 use folders::plan::TRYSNAP_REF_PREFIX;
 use folders::{FolderSetup, SweepEstimate};
 use gitio::{Git, Oid};
@@ -37,8 +38,6 @@ struct Fixture {
 }
 
 impl Fixture {
-    /// zone/core at a commit holding Cargo.toml, src/a/a.txt ("a") and src/b/b.txt; request folder core/task on src/a
-    /// and Cargo.toml, saved with nothing changed. No attempts yet.
     fn new() -> Self {
         let repo = TestRepo::new().unwrap();
         let tmp = OwnDir::new();
@@ -61,18 +60,20 @@ impl Fixture {
         }).unwrap();
         let request = repo.path.join("request-folder");
         oplog::recover(&git, &common).unwrap();
-        folders::make_request_folder_waiting(&setup(&git, &request), "core", "task", &paths(), Duration::ZERO).unwrap();
+        let files = oplog::Files::at(&common);
+        let log = oplog::Log::new(&git, files.store());
+        folders::make_request_folder_waiting(&setup(&git, &request), &log, "core", "task", &paths(), folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
         save(&repo.path, &tmp.0, &request, "Start the task");
         let request_tip = git.read_ref(REQUEST).unwrap().unwrap();
         let dir = repo.path.join("tries");
         Self { repo, tmp, git, common, request, dir, request_tip }
     }
 
-    /// Attempts 1 and 2 at <repo>/tries, attempt k with src/a/a.txt changed and saved by `ccwuji save` in its folder;
-    /// answers their trysnap refs' values.
     fn saved_attempts(&self) -> Vec<Oid> {
         oplog::recover(&self.git, &self.common).unwrap();
-        folders::make_attempts_waiting(&setup(&self.git, &self.dir), "core", "task", &paths(), 2, Duration::ZERO)
+        let files = oplog::Files::at(&self.common);
+        let log = oplog::Log::new(&self.git, files.store());
+        folders::make_attempts_waiting(&setup(&self.git, &self.dir), &log, "core", "task", &paths(), 2, folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} })
             .unwrap();
         (1..=2)
             .map(|k| {
@@ -112,10 +113,10 @@ fn save(root: &Path, tmp: &Path, folder: &Path, sentence: &str) {
     assert!(saved.status.success(), "fixture save in {}: {}", folder.display(), text(&saved));
 }
 
-fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a> {
+fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a, Git> {
     FolderSetup {
         git, path: path.into(), floor_bytes: 0, sweep: SweepEstimate { bytes: 0, reason: None },
-        disk: &AmpleFreeDisk, pids: &KillPidProbe, actor: "fixture".into(),
+        fs: &System, actor: "fixture".into(),
     }
 }
 

@@ -1,11 +1,4 @@
-//! run_stats: `ccwuji stats [--zone <zone>] [--since <when>]`, the read-only verb that counts how often requests
-//! needed paths outside their own and sums the tokens the user's answers saved. run_stats_tests covers the --actor
-//! and --key refusal and a bad --since, made before any read; stats_args_tests, since_cutoff_tests,
-//! count_need_stats_tests, sum_savings_log_tests, tokens_saved_section_tests and stats_report_tests cover its other
-//! decisions, and the integration test crates/cli/tests/status_need_runs/stats_tests.rs covers it whole: real
-//! widenings counted with and without --zone, plain and --json, an unknown zone refused, an unreadable needs line
-//! reported, the tokens-saved section over several periods, inside and outside a repository, and nothing written.
-
+use wuji_system::System;
 use std::path::Path;
 
 use gitio::Git;
@@ -62,7 +55,6 @@ pub fn run_stats(context: &ShellContext, cwd: &Path) -> Report {
     }
 }
 
-/// The needs counts in the repository at `common`: for `zone`, or every config zone; a refusal is the report.
 fn need_stats(git: &Git, common: &Path, zone: Option<String>) -> Result<NeedStats, Report> {
     let config = load_config("stats", common)?;
     let zones: Vec<String> = match zone {
@@ -76,6 +68,6 @@ fn need_stats(git: &Git, common: &Path, zone: Option<String>) -> Result<NeedStat
         Ok(log) => log.records.into_iter().map(|marked| marked.record).collect(),
         Err(error) => return Err(failure_report("stats", &error.to_string())),
     };
-    let needs = folders::need_records(git).map_err(|error| failure_report("stats", &error.to_string()))?;
+    let needs = folders::need_records(git, &System).map_err(|error| failure_report("stats", &error.to_string()))?;
     Ok(count_need_stats(&ops, &needs, &zones))
 }

@@ -1,12 +1,4 @@
-//! rewrite_record_to: puts a request folder's record on a given base and partners before its folder moves, or reports
-//! why it could not, for follow_answer (join's rebases and joined partner request), run_resolve (the rebase that
-//! completes a paused join), finish_pending_move (a rewrite a kill left, or an undo's) and undo's folder_step (a
-//! resolve step undone).
-//! No unit test: it reads and writes the record file in the folder's git dir with git. The integration tests
-//! crates/cli/tests/save_join_runs/{plain_base_tests,partner_join_tests}.rs, resolve_runs/resolve_base_tests.rs and
-//! across_kits/undo_save_join_resolve/base_undo.rs cover it through ccwuji join, ccwuji resolve and ccwuji undo in a
-//! throwaway repository.
-
+use wuji_system::System;
 use folders::{rewrite_request_base, RecordedBase};
 use gitio::Oid;
 
@@ -15,14 +7,6 @@ use crate::folder::folder_error_why_for;
 use crate::report::{failure_report, with_moved_first, Report};
 use crate::request_base::read_request_base;
 
-/// Rewrites the folder record to the base `base` gives unless the record already holds exactly that base, so a
-/// finished rewrite repeats as no write; Ok(None) writes nothing. A base that could not be read (its why), a failed
-/// read of the record or a failed rewrite is failure_report for `verb`, with `moved` as its first line, saying the
-/// record was not rewritten and the folder did not move: after `done` when given (what the caller's op moved), else
-/// naming the folder and, when there is one, the base. A failed rewrite carries folder_error_why_for's why for the own
-/// folder (the record is the request folder's) and is rewrite_refusal's: its owner folder_error_owner's when that
-/// gives one, and a NotAFolder refused (exit 3) with the new-request-folder next. The unreadable base and the failed
-/// record read carry no owner.
 pub(crate) fn rewrite_record_to(
     run: &RequestRun,
     verb: &str,
@@ -54,7 +38,7 @@ pub(crate) fn rewrite_record_to(
     if read_request_base(run.folder).map_err(|why| not_rewritten(Some(&base.base), why))? == base {
         return Ok(());
     }
-    rewrite_request_base(&run.git, folder, &base).map_err(|error| {
+    rewrite_request_base(&run.git, &System, folder, &base).map_err(|error| {
         rewrite_refusal(not_rewritten(Some(&base.base), folder_error_why_for(&error, true).join("; ")), &error)
     })?;
     Ok(())

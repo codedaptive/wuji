@@ -3,8 +3,10 @@ use folders::attempts_left;
 use gitio::Oid;
 use oplog::KillPidProbe;
 use snapshot::{refused_paths, saved_paths, snapshot_folder_formatted, SaveRule};
+use wuji_api::LogOps;
 
 use super::{absorb_join_refusal, absorb_paths, absorb_refusal, absorb_report, nothing_to_absorb_report};
+use crate::with_op_log;
 use crate::args::no_arguments_report;
 use crate::join::{attempt_refusal, finish_pending_move, moved_before, RequestRun};
 use crate::lock::locked_act_waiting;
@@ -28,23 +30,14 @@ pub fn run_absorb(context: &ShellContext) -> Report {
         Err(report) => return report,
     };
     let rule = save_rule_for(&run.folder.record, run.config.save_refuse.as_deref(), &[]);
-    locked_act_waiting(&run.git, &run.folder.common, &run.lock, &run.key, context.join_wait(), &KillPidProbe, VERB, None, || act(context, &run, &rule))
-        .unwrap_or_else(|report| report)
+    with_op_log(&run.git, &run.folder.common, |log| {
+        locked_act_waiting(&run.git, &run.folder.common, &run.lock, &run.key, context.join_wait(), &KillPidProbe, VERB, None, || act(context, &run, log, &rule))
+    })
+    .unwrap_or_else(|report| report)
 }
 
-/// The pending move finished first (finish_pending_move; its refusal is the report). Then absorb_refusal over the
-/// paused join (join's paused_join) and the request's attempts (folders' attempts_left: its try branches and its
-/// orphan attempt folders), with nothing taken. Then the snapshot as save takes it (snapshot_folder_formatted, with
-/// the configured formatter if any, the excludes and the cap); the cap's files are listed in save's words
-/// (cap_refused_line) after the report's own lines and stay unsaved. The changed paths are saved_paths from the
-/// request tip's tree to the snapshot's; none is nothing_to_absorb_report with next as status gives. Else
-/// absorb_paths splits them by refused_paths under `rule`, and join's absorb runs with the record's base, the
-/// snapshot's tree and the paths to fold; its error is absorb_join_refusal's, naming the snapshot ref when the
-/// snapshot moved it. Absorbed sets the folder's index to the new tip's tree, its files untouched. The report
-/// is absorb_report's, each rewritten commit named by its subject (its message's first line), done_next as status
-/// gives.
-fn act(context: &ShellContext, run: &RequestRun, rule: &SaveRule) -> Result<Report, Report> {
-    finish_pending_move(run, VERB, &|error| snapshot_step_failure(VERB, &error, None))?;
+fn act<L: LogOps>(context: &ShellContext, run: &RequestRun, log: &L, rule: &SaveRule) -> Result<Report, Report> {
+    finish_pending_move(run, log, VERB, &|error| snapshot_step_failure(VERB, &error, None))?;
     if let Some(refusal) = absorb_refusal(paused(run)?, &attempts(run)?) {
         return Ok(refusal);
     }

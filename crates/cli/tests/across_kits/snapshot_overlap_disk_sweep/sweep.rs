@@ -106,12 +106,11 @@ fn sweep_tears_down_gone_joined_requests_and_preserves_unreachable_requests() {
         }
         #[cfg(unix)]
         let denied = blocked.as_ref().map(|folder| {
-            let guard = DeniedSweepParent::new(&parent);
+            let guard = DeniedAccess::new(&parent);
             assert_eq!(fs::symlink_metadata(&folder.path).unwrap_err().kind(), std::io::ErrorKind::PermissionDenied);
             guard
         });
         let report = app(&w, &["sweep"], 0, if has_gone { "swept" } else { "nothing-to-sweep" });
-        // Restore access before any independent record, file or worktree assertions (also restored on panic).
         #[cfg(unix)]
         drop(denied);
         let expected_gone: Vec<String> = gone.iter().map(|folder| folder.listed.display().to_string()).collect();
@@ -190,24 +189,4 @@ fn sweep_request(w: &World, name: &str, parent: &Path) -> SweepRequest {
     let listed = fs::canonicalize(&path).unwrap();
     let admin = w.s.f.git.git_dir(&path).unwrap();
     SweepRequest { path, listed, admin, branch, snapshot }
-}
-
-#[cfg(unix)]
-struct DeniedSweepParent { path: PathBuf, mode: u32 }
-#[cfg(unix)]
-impl DeniedSweepParent {
-    fn new(path: &Path) -> Self {
-        use std::os::unix::fs::PermissionsExt;
-        let mode = fs::metadata(path).unwrap().permissions().mode();
-        let guard = Self { path: path.to_path_buf(), mode };
-        fs::set_permissions(path, fs::Permissions::from_mode(0o000)).unwrap();
-        guard
-    }
-}
-#[cfg(unix)]
-impl Drop for DeniedSweepParent {
-    fn drop(&mut self) {
-        use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(&self.path, fs::Permissions::from_mode(self.mode)).unwrap();
-    }
 }

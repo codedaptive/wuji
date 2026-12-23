@@ -1,19 +1,3 @@
-//! run_publish_hotfix: `ccwuji publish-hotfix <commit> [--no-push] [--catch-up]`, one commit published on origin's
-//! tip outside the batch under the land lock (land publish_hotfix_recorded with the config's rule, its hotfix list
-//! and catch_up under --catch-up; SPEC-cli 06, SPEC-land 11). When integration moves with origin, the integration
-//! folder moves with it, as publish moves it.
-//! --key names the lock holder only, never passed to the op log; repeat safety is land's (a repeat finds the local
-//! origin at the hotfix, or its push intent open) and the stopped-move finish's, as publish's is.
-//! No sibling test: it takes a real lock and runs git, the op log and land; parse_publish_hotfix_args_tests,
-//! publish_hotfix_report_tests, hotfix_refusal_report_tests, hotfix_remote_stand_report_tests,
-//! publish_hotfix_repeat_tests and as_publish_hotfix_tests cover its decisions. The integration tests in
-//! crates/cli/tests/land_runs/ cover it through the binary: run_publish_hotfix_tests.rs, published with and without a
-//! push, the integration folder moved; a landing in flight left as it is; not on origin, no hotfix list, evidence
-//! missing and a remote moved by someone else (with and without the names), nothing moved;
-//! run_publish_hotfix_catch_up_tests.rs, a remote behind and a diverged one, with and without --catch-up;
-//! run_publish_not_recorded_tests.rs, a push the op log did not record; land_flow/no_integration.rs, a missing
-//! integration branch refused with nothing moved.
-
 use std::path::Path;
 use std::time::Duration;
 
@@ -25,6 +9,7 @@ use super::{
     as_publish_hotfix, hotfix_refusal_report, hotfix_remote_stand_report, parse_publish_hotfix_args,
     publish_hotfix_repeat, publish_hotfix_report,
 };
+use crate::with_op_log;
 use crate::args::{usage_report, UsageError};
 use crate::config::Config;
 use crate::guard::guard_refs_for;
@@ -55,14 +40,16 @@ pub fn run_publish_hotfix(context: &ShellContext, cwd: &Path) -> Report {
     };
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
     let repeat = publish_hotfix_repeat(&words.commit, words.push);
-    locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
-        let integration = &config.integration_branch;
-        let finished =
-            finish_stopped_move(&git, config, &common, VERB, integration, &context.actor, &repeat, context.folders_wait)?;
-        let hotfix = resolve(&git, &words.commit)?;
-        publish_hotfix(&git, config, &context.actor, words.push, words.catch_up, &hotfix, &repeat, context.folders_wait)
-            .map(|report| note_finished_move(report, finished.as_ref()))
-            .map_err(|report| note_finished_move(report, finished.as_ref()))
+    with_op_log(&git, &common, |log| {
+        locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
+            let integration = &config.integration_branch;
+            let finished =
+                finish_stopped_move(&git, log, config, &common, VERB, integration, &context.actor, &repeat, context.folders_wait)?;
+            let hotfix = resolve(&git, &words.commit)?;
+            publish_hotfix(&git, log, config, &context.actor, words.push, words.catch_up, &hotfix, &repeat, context.folders_wait)
+                .map(|report| note_finished_move(report, finished.as_ref()))
+                .map_err(|report| note_finished_move(report, finished.as_ref()))
+        })
     })
     .unwrap_or_else(|report| report)
 }
@@ -82,8 +69,9 @@ fn resolve(git: &Git, word: &str) -> Result<Oid, Report> {
 }
 
 #[allow(clippy::too_many_arguments, reason = "each input is a distinct fact of the move or landing")]
-fn publish_hotfix(
+fn publish_hotfix<L: wuji_api::LogOps>(
     git: &Git,
+    log: &L,
     config: &Config,
     actor: &str,
     push: bool,
@@ -118,6 +106,7 @@ fn publish_hotfix(
             let done = format!("integration followed {} to {after}", refs.origin_branch);
             move_integration_folder(
                 git,
+                log,
                 config,
                 VERB,
                 integration,

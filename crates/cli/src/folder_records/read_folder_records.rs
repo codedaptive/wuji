@@ -1,23 +1,10 @@
-//! read_folder_records: the Wuji folders' paths, git dirs and folder records, read from git's worktree list in
-//! one walk that ends at the first record its stop rule accepts.
-//! Two callers: after_publish's read_named_zones, which never stops and gets every folder for the zones' folders and
-//! open requests, and zone_pause's find_paused_zone, which stops at the zone's folder, so a worktree after it is
-//! never read.
-//! No sibling test: the walk runs git and reads the folders' records; crates/cli/tests/across_kits/after_publish/
-//! requests.rs and refusals.rs cover it through after-publish (an unreadable record stops it, naming the folder; a
-//! gone folder is skipped).
-
+use wuji_system::System;
 use std::path::PathBuf;
 
 use folders::make::read_folder_record;
 use folders::FolderRecord;
 use gitio::Git;
 
-/// Each worktree's path, git dir and folder record, in git's order, up to and including the first record `stop`
-/// accepts (every one when it accepts none), skipping bare and prunable worktrees, those with no record (not a
-/// Wuji folder), and gone ones: a git dir or record read that fails while the path does not exist (SPEC-cli 06).
-/// Nothing here touches git's registration of a gone folder. The error is what failed, in the cli's words, naming
-/// the folder; a worktree after the one `stop` accepts is not read, so it cannot fail the walk.
 pub(crate) fn read_folder_records(
     git: &Git,
     stop: impl Fn(&FolderRecord) -> bool,
@@ -29,7 +16,7 @@ pub(crate) fn read_folder_records(
         let read = git
             .git_dir(&worktree.path)
             .map_err(|_| format!("git could not find the git dir of {folder}"))
-            .and_then(|git_dir| match read_folder_record(&git_dir) {
+            .and_then(|git_dir| match read_folder_record(&System, &git_dir) {
                 Ok(record) => Ok(record.map(|record| (git_dir, record))),
                 Err(_) => Err(format!("the folder record of {folder} cannot be read")),
             });

@@ -1,12 +1,14 @@
 use ::join::{BaseJoinWith, PartnerName, Settled};
 use oplog::KillPidProbe;
 use snapshot::{SaveError, SaveOutcome, SaveRule};
+use wuji_api::LogOps;
 
 use super::follow_answer::follow_answer;
 use super::{
     finish_pending_move, join_names, join_paused_refusal, join_refusal_report, join_report, join_save_subject,
     moved_before, partners_to_join, request_run_for, save_from_formatted, JoinOutcome, RequestRun,
 };
+use crate::with_op_log;
 use crate::config::{origin_tip, with_receipts};
 use crate::lock::locked_act_waiting;
 use crate::report::{
@@ -30,15 +32,17 @@ pub fn run_join(context: &ShellContext) -> Report {
         Err(report) => return report,
     };
     let rule = save_rule_for(&run.folder.record, run.config.save_refuse.as_deref(), &[]);
-    let joined = || act(&run, &rule, &with);
-    match locked_act_waiting(&run.git, &run.folder.common, &run.lock, &run.key, context.join_wait(), &KillPidProbe, VERB, None, joined) {
-        Ok(report) | Err(report) => report,
-    }
+    with_op_log(&run.git, &run.folder.common, |log| {
+        let joined = || act(&run, log, &rule, &with);
+        match locked_act_waiting(&run.git, &run.folder.common, &run.lock, &run.key, context.join_wait(), &KillPidProbe, VERB, None, joined) {
+            Ok(report) | Err(report) => report,
+        }
+    })
 }
 
-fn act(run: &RequestRun, rule: &SaveRule, with: &[PartnerName]) -> Result<Report, Report> {
+fn act<L: LogOps>(run: &RequestRun, log: &L, rule: &SaveRule, with: &[PartnerName]) -> Result<Report, Report> {
     let (finished_move, finish_written) =
-        finish_pending_move(run, VERB, &|error| snapshot_step_failure(VERB, &error, None))?;
+        finish_pending_move(run, log, VERB, &|error| snapshot_step_failure(VERB, &error, None))?;
     let recorded = read_request_base(run.folder).map_err(|why| {
         let (report, moved) = (failure_report(VERB, &why), moved_before(false, finish_written, &run.request_ref));
         Report { lines: with_moved_first(moved.as_deref(), report.lines), ..report }
@@ -60,7 +64,7 @@ fn act(run: &RequestRun, rule: &SaveRule, with: &[PartnerName]) -> Result<Report
     });
     let Settled { answer: BaseJoinWith { answer, as_zone }, settled } =
         joined.map_err(|error| join_refusal_report(VERB, &error, moved.as_deref()))?;
-    let zone_folder = follow_answer(run, &answer, moved.as_deref())?;
+    let zone_folder = follow_answer(run, log, &answer, moved.as_deref())?;
     let (request_ref, zone) = (request_ref.clone(), zone.clone());
     let outcome =
         JoinOutcome { request_ref, snapshot_written, finished_move, save, answer, as_zone, zone, zone_folder };

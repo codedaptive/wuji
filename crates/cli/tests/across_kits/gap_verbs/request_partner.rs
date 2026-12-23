@@ -1,5 +1,5 @@
 // codechi:test rit
-//! SPEC-cli 05 cut --with a request joins run_folder_request, Join side selection and Folders recorded base.
+use wuji_system::System;
 use super::fixture::GapFixture;
 use crate::support::REQUEST;
 
@@ -13,7 +13,7 @@ fn request_cut_reads_the_saved_partner_branch_not_its_zone_or_snapshot() {
     let tip = s.f.tip(REQUEST);
     assert_eq!(s.bytes(&tip, "web/w.txt"), b"open partner work\n");
     assert_eq!(s.bytes(&tip, "src/core/c.txt"), b"core base\n");
-    let record = folders::make::read_recorded_base(&s.f.git.git_dir(&s.f.request).unwrap()).unwrap().unwrap();
+    let record = folders::make::read_recorded_base(&System, &s.f.git.git_dir(&s.f.request).unwrap()).unwrap().unwrap();
     assert_eq!(record.partners.len(), 1);
     assert_eq!(record.partners[0].zone, "web");
     assert_eq!(record.partners[0].tip, partner);

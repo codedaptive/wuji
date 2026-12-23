@@ -1,4 +1,5 @@
 // codechi:test rit
+use wuji_system::System;
 use crate::{json, support::{fixture_partners::{partners, text, Partners}, raw, REQUEST, ZONE}};
 
 #[test]
@@ -14,7 +15,7 @@ fn partner_cut_and_repeat() {
     assert!(body.contains(&partners(&f.web)), "{body}");
     assert!(body.find("\"paths\":").unwrap() < body.find("\"partners\":").unwrap());
     assert!(body.find("\"partners\":").unwrap() < body.find("\"build_output\":").unwrap());
-    let record = folders::make::read_recorded_base(&f.git.git_dir(&f.request).unwrap()).unwrap().unwrap();
+    let record = folders::make::read_recorded_base(&System, &f.git.git_dir(&f.request).unwrap()).unwrap().unwrap();
     assert_eq!(record.base, base);
     assert_eq!(record.partners.len(), 1);
     assert_eq!(record.partners[0].zone, "web");

@@ -1,5 +1,5 @@
 // codechi:test rit
-//! A plain resolve records the zone tip; a killed or failed record rewrite is finished by the next save.
+use wuji_system::System;
 use crate::{paused::Paused, support::{raw, REQUEST}};
 use std::fs;
 // A signal: only the test that SIGKILLs ccwuji at testkit's #!/bin/sh git shim uses these.
@@ -14,15 +14,12 @@ fn resolve_base_plain_rebase() {
     assert_eq!(r.f.status().text("base"), r.zone.as_str());
 }
 
-// A signal: ccwuji is SIGKILLed at testkit's #!/bin/sh git shim and the test reads the signal.
 #[cfg(unix)]
 #[test]
 fn resolve_base_recovers_kill_before_record_rewrite() {
     let r = Paused::new(false); r.first(); let f = &r.f;
     f.write("src/file", b"chosen resolution\n");
     let dir = f.common.join("resolve-base-shim"); fs::create_dir(&dir).unwrap();
-    // Killed at the first git call, of any verb, once the resolve's join-rebase Done line is in the op log: the
-    // request ref has moved and the folder record is not yet rewritten.
     testkit::write_git_path_first_call_kill_shim(&dir, &oplog::oplog_path(&f.common),
         r#""kind":"join-rebase".*"phase":"done""#, KillPoint::Before).unwrap();
     let mut cmd = f.command(&f.request, &["--json", "resolve"]);
@@ -31,11 +28,11 @@ fn resolve_base_recovers_kill_before_record_rewrite() {
     assert_eq!(out.status.signal(), Some(9), "{out:?}");
     assert_eq!(f.last_move().record.kind, "join-rebase");
     assert_eq!(f.git.commit_info(&f.head()).unwrap().parents, vec![r.zone.clone()]);
-    let record = folders::make::read_recorded_base(&f.git.git_dir(&f.request).unwrap()).unwrap().unwrap();
+    let record = folders::make::read_recorded_base(&System, &f.git.git_dir(&f.request).unwrap()).unwrap().unwrap();
     assert_eq!(record.base, f.base); assert!(record.partners.is_empty());
 
     crate::json::read(f.app(&["--json", "save", "Finish the killed resolve."]), "save", 0);
-    let record = folders::make::read_recorded_base(&f.git.git_dir(&f.request).unwrap()).unwrap().unwrap();
+    let record = folders::make::read_recorded_base(&System, &f.git.git_dir(&f.request).unwrap()).unwrap().unwrap();
     assert_eq!(record.base, r.zone); assert!(record.partners.is_empty());
 }
 
@@ -51,12 +48,11 @@ fn resolve_base_rewrite_failure_finishes_on_save() {
     let report = crate::json::check(out, "resolve", 5, "failed");
     let prefix = format!("rebased: {REQUEST} moved from {} to {new}; the folder record was not rewritten and the folder did not move:", r.old);
     assert!(report.strings("lines").iter().any(|line| line.starts_with(&prefix)), "{:?}", report.lines());
-    // HEAD follows the moved request ref; the index and files show whether the folder moved.
     assert_eq!(raw(&f.local(), &["ls-files", "--stage", "-z"]), index);
     assert_eq!(fs::read(f.request.join("src/file")).unwrap(), b"chosen resolution\n");
     assert!(!f.request.join("src/upstream").exists());
     crate::json::read(f.app(&["--json", "save", "Finish the failed resolve."]), "save", 0);
-    let record = folders::make::read_recorded_base(&f.git.git_dir(&f.request).unwrap()).unwrap().unwrap();
+    let record = folders::make::read_recorded_base(&System, &f.git.git_dir(&f.request).unwrap()).unwrap().unwrap();
     assert_eq!(record.base, r.zone); assert!(record.partners.is_empty());
     assert_eq!(fs::read(f.request.join("src/upstream")).unwrap(), b"advanced zone work\n");
 }

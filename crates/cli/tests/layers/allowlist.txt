@@ -1,5 +1,3 @@
-folders -> gitio
-folders -> oplog
 join -> gitio
 join -> oplog
 land -> gitio

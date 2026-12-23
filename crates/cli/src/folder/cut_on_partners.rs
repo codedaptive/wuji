@@ -7,16 +7,20 @@ use ::join::{
 };
 use folders::plan::zone_branch;
 use folders::{make_request_folder_on_waiting, FolderError, FolderRecord, FolderSetup};
+use gitio::Git;
 
 use super::{folder_error_report, partner_conflict_report};
 use crate::config::{with_receipts, Config};
+use crate::lock::folder_wait;
 use crate::report::{commit_signing_report, failure_report, Report};
 use crate::request_base::recorded_base_of;
 
 const VERB: &str = "folder";
 
-pub(crate) fn cut_on_partners(
-    setup: &FolderSetup,
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn cut_on_partners<L: wuji_api::LogOps>(
+    setup: &FolderSetup<'_, Git>,
+    log: &L,
     config: &Config,
     zone: &str,
     request: &str,
@@ -71,7 +75,7 @@ pub(crate) fn cut_on_partners(
         }
         Ok(Settled { answer: PartnerMerge::Merged(base), settled }) => {
             let base = recorded_base_of(&base);
-            let made = make_request_folder_on_waiting(setup, zone, request, paths, &base, folders_wait);
+            let made = make_request_folder_on_waiting(setup, log, zone, request, paths, &base, folder_wait(folders_wait));
             Ok((made.map_err(refused)?, as_zone, settled))
         }
     }

@@ -1,5 +1,5 @@
 // codechi:test rit
-//! SPEC-cli 05: folder release joins Snapshot save, Join release_partners, Oplog base values and Folders move.
+use wuji_system::System;
 use super::fixture::GapFixture;
 use crate::support::{write, REQUEST, ZONE};
 use std::fs;
@@ -24,7 +24,7 @@ fn release_saves_own_edit_and_removes_partner_content_before_the_plain_join() {
     }
     assert_eq!(s.bytes(&tip, "web/w.txt"), b"web base\n");
     s.index_at(&s.f.request, &tip);
-    let record = folders::make::read_recorded_base(&s.f.git.git_dir(&s.f.request).unwrap()).unwrap().unwrap();
+    let record = folders::make::read_recorded_base(&System, &s.f.git.git_dir(&s.f.request).unwrap()).unwrap().unwrap();
     assert_eq!(record.base, s.f.base);
     assert!(record.partners.is_empty(), "a plain record remains; only its partners key is removed");
     let status = s.agent(&s.f.request, &["status"]);

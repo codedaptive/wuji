@@ -17,11 +17,12 @@ use std::time::Duration;
 const WAIT: &str = "wait for the harness to keep or drop the attempts";
 const TRY_2: &str = "refs/heads/try/core/task/2";
 
-/// Makes two attempts of core/task under the fixture's root; returns attempt 1's and attempt 2's folders.
 fn attempts(f: &Fixture) -> (PathBuf, PathBuf) {
     let dir = f.root.join("attempts");
     oplog::recover(&f.git, &f.common).unwrap();
-    folders::make_attempts_waiting(&setup(&f.git, &dir), "core", "task", &["src".into()], 2, Duration::ZERO).unwrap();
+    let files = oplog::Files::at(&f.common);
+    let log = oplog::Log::new(&f.git, files.store());
+    folders::make_attempts_waiting(&setup(&f.git, &dir), &log, "core", "task", &["src".into()], 2, folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
     (dir.join("try-1"), dir.join("try-2"))
 }
 

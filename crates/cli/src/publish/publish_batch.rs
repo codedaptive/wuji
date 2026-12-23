@@ -14,8 +14,10 @@ use crate::report::Report;
 
 const VERB: &str = "publish";
 
-pub(crate) fn publish_batch(
+#[allow(clippy::too_many_arguments, reason = "each input is a distinct fact of the move or landing")]
+pub(crate) fn publish_batch<L: wuji_api::LogOps>(
     git: &Git,
+    log: &L,
     refs: &LandRefs,
     actor: &str,
     words: PublishWords,
@@ -66,6 +68,7 @@ pub(crate) fn publish_batch(
     };
     let folder = move_integration_folder(
         git,
+        log,
         config,
         VERB,
         integration,

@@ -1,23 +1,9 @@
-//! folders_on_refs: the Wuji folders a `ccwuji restore` would move, found by walking the repository's worktrees.
-//! No unit test: it runs git and reads folder records; restore_refusal_tests and restore_report_tests
-//! cover what is decided from what it finds, and run_restore_tests restore's usage refusals, before any lock.
-//! The integration tests are to cover, with the ccwuji binary as a child process in a throwaway repository (tests
-//! running real git set GIT_CONFIG_GLOBAL=/dev/null and GIT_CONFIG_NOSYSTEM=1):
-//! - a request folder on req/<z>/<r> is moved to the restored tip;
-//! - a zone folder on zone/<z> is found here, skipped by folders_to_move, and followed by run_restore through
-//!   follow_zone_folder, which brings it to the restored value or leaves it on its partner merge; on a repeat whose
-//!   zone ref has moved on since, run_restore's follow_zone_folders leaves the zone folder instead.
-
+use wuji_system::System;
 use folders::make::read_folder_record;
 use gitio::Git;
 
 use super::FolderOnRef;
 
-/// Every worktree but bare and prunable ones whose branch (a full name; a detached worktree has none) is one of
-/// `refs` is read for its folder record; a worktree with no record is not a Wuji folder and is skipped. Worktrees
-/// on other refs are not read. In git's order. A worktree whose git dir or record cannot be read while its path does
-/// not exist (a folder gone while read) is skipped; otherwise a git run or a record that cannot be read is Err with
-/// the reason.
 pub fn folders_on_refs(git: &Git, refs: &[String]) -> Result<Vec<FolderOnRef>, String> {
     let mut found = Vec::new();
     for worktree in git.worktree_list().map_err(|error| error.to_string())? {
@@ -28,7 +14,7 @@ pub fn folders_on_refs(git: &Git, refs: &[String]) -> Result<Vec<FolderOnRef>, S
             continue;
         };
         let record = git.git_dir(&worktree.path).map_err(|error| error.to_string()).and_then(|git_dir| {
-            read_folder_record(&git_dir).map_err(|error| {
+            read_folder_record(&System, &git_dir).map_err(|error| {
                 format!("the folder record of {} cannot be read: {error}", worktree.path.display())
             })
         });

@@ -1,3 +1,4 @@
+use wuji_system::System;
 use std::path::PathBuf;
 
 use folders::{widen_waiting, FolderError};
@@ -7,12 +8,13 @@ use oplog::KillPidProbe;
 use snapshot::{folder_saved_state, SnapshotTarget};
 
 use super::{bring_resolved_folder, zone_resolve_error_report, zone_resolve_report};
+use crate::with_op_log;
 use crate::after_publish::read_named_zones;
 use crate::args::no_arguments_report;
 use crate::config::{snapshot_settings_for, with_receipts, Config};
 use crate::context::FolderContext;
 use crate::folder::cone_verb_error;
-use crate::lock::{lock_name_for, locked_act_waiting};
+use crate::lock::{folder_wait, lock_name_for, locked_act_waiting};
 use crate::opkey::op_key;
 use crate::report::{failure_report, snapshot_step_failure, with_settled, Report};
 use crate::shell::ShellContext;
@@ -34,26 +36,16 @@ pub fn run_zone_resolve(context: &ShellContext) -> Report {
     };
     let git = Git::new(&folder.toplevel).with_merge_rules(config.merge_rules());
     let key = op_key(args.key.as_deref(), VERB, &folder.toplevel, &[]);
-    match locked_act_waiting(&git, &folder.common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, None, || {
-        act(context, &git, folder, config)
-    }) {
-        Ok(report) | Err(report) => report,
-    }
+    with_op_log(&git, &folder.common, |log| {
+        match locked_act_waiting(&git, &folder.common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, None, || {
+            act(context, &git, log, folder, config)
+        }) {
+            Ok(report) | Err(report) => report,
+        }
+    })
 }
 
-/// Under the lock: the pause in the folder's git dir (read_zone_pause; none is land's NothingToResolve, one the cli
-/// cannot read land's NotOurs, each answered without calling land). Before the first run writes the files
-/// (files_written false), the conflicted paths HEAD's commit holds are widened into the folder's cone
-/// (widen_conflicted); land writes the rest. Then the folder's tree as snapshot builds it (folder_saved_state with the
-/// config's excludes and cap, a target of the zone, request "zone-folder" and the actor; no snapshot ref is written),
-/// the zone's open requests (read_named_zones) and land's resolve_zone_replay with the config's receipts. Moved brings
-/// the folder from folder_tree to the new tip (bring_resolved_folder, with the receipts too): a move git refuses or
-/// fails after the index was set to folder_tree leaves the index at the old tip; if that reset fails, the index stays
-/// at folder_tree; an earlier failure leaves the index as it was; bring_resolved_folder's Failed says which (IndexAt)
-/// and the report names it. The report is given every conflicted path of every round, the pause's files then its
-/// resolved, for a failed move's next.
-/// Every answer from land lists its settled paths (with_settled, "zone").
-fn act(context: &ShellContext, git: &Git, folder: &FolderContext, config: &Config) -> Result<Report, Report> {
+fn act<L: wuji_api::LogOps>(context: &ShellContext, git: &Git, log: &L, folder: &FolderContext, config: &Config) -> Result<Report, Report> {
     let zone = folder.record.zone.as_str();
     let state = folder.git_dir.join(ZONE_PAUSE_FILE);
     let unread = |error: ZoneResolveError| Err(with_settled(zone_resolve_error_report(error, zone, &[]), &[], "zone"));
@@ -65,7 +57,7 @@ fn act(context: &ShellContext, git: &Git, folder: &FolderContext, config: &Confi
     let refusal =
         |error: ZoneResolveError| with_settled(zone_resolve_error_report(error, zone, &paused.files), &[], "zone");
     if !paused.files_written {
-        widen_conflicted(context, git, folder, &paused.files).map_err(|error| match error {
+        widen_conflicted(context, git, log, folder, &paused.files).map_err(|error| match error {
             Widen::Git(error) => refusal(ZoneResolveError::Git(error)),
             Widen::Folder(error) => {
                 Report { verb: VERB.to_string(), ..cone_verb_error("widen", &error, &folder.record.kind) }
@@ -104,17 +96,12 @@ fn act(context: &ShellContext, git: &Git, folder: &FolderContext, config: &Confi
     Ok(with_settled(report, &settled.settled, "zone"))
 }
 
-/// Why widen_conflicted stopped: git failing as it read HEAD's commit, or widen_waiting's refusal.
 enum Widen {
     Git(GitError),
     Folder(FolderError),
 }
 
-/// Widens the folder's cone by the conflicted `files` HEAD's commit holds (folders' widen_waiting, as `ccwuji folder
-/// widen` widens; a path already in the cone adds nothing). A path HEAD's commit lacks (the zone side deleted it in a
-/// delete/modify conflict) is not widened, since widen_waiting refuses a path its commit lacks: land's
-/// resolve_zone_replay writes it (join's write_conflicted_files). With no such path, or an unborn HEAD, nothing runs.
-fn widen_conflicted(context: &ShellContext, git: &Git, folder: &FolderContext, files: &[PathBuf]) -> Result<(), Widen> {
+fn widen_conflicted<L: wuji_api::LogOps>(context: &ShellContext, git: &Git, log: &L, folder: &FolderContext, files: &[PathBuf]) -> Result<(), Widen> {
     let Some(head) = git.head(&folder.toplevel).map_err(Widen::Git)?.1 else {
         return Ok(());
     };
@@ -127,6 +114,7 @@ fn widen_conflicted(context: &ShellContext, git: &Git, folder: &FolderContext, f
     if paths.is_empty() {
         return Ok(());
     }
-    widen_waiting(git, &folder.toplevel, &paths, &KillPidProbe, context.folders_wait).map_err(Widen::Folder)?;
+    widen_waiting(git, log, &System, &folder.toplevel, &paths, folder_wait(context.folders_wait))
+        .map_err(Widen::Folder)?;
     Ok(())
 }

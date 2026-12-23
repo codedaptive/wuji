@@ -1,34 +1,23 @@
+use wuji_system::System;
 use ::join::{make_partner_merge_settling, JoinError, Partner, PartnerMerge, Settled};
 use folders::plan::zone_branch;
 use folders::{set_zone_merge, set_zone_paths_waiting, FolderError};
 use gitio::Oid;
-use oplog::KillPidProbe;
 
 use super::{
     folder_error_report, merge_refresh_report, refresh_conflict_report, refresh_plain, refresh_report, RefreshFacts,
 };
 use crate::config::{with_receipts, Config};
+use crate::lock::folder_wait;
 use crate::report::{commit_signing_report, failure_report, with_settled, ExitCode, Report};
 use crate::request_base::recorded_base_of;
 use crate::zone_folder_move::{move_zone_folder, zone_values};
 
 const VERB: &str = "folder";
 
-/// Each partner's zone branch read once, in the order given (a missing one is ZoneBranchMissing, folder_error_report),
-/// and join's make_partner_merge_settling(`facts.tip`, those tips) with the config's receipts (with_receipts); its
-/// error is commit_signing_report's for a merge commit that could not be signed, else failure_report, and a conflict
-/// refresh_conflict_report, all before anything changes. Partners the merge
-/// dropped as already in the zone are named (merge_refresh_report's in_zone); with none left this is refresh_plain
-/// with the zone's own `paths`.
-/// Else: a folder whose record names another merge is first brought back by refresh_plain (a report that is not Done is
-/// the answer); the paths set to `merge_paths`, the zone's and each partner's (set_zone_paths_waiting, waiting up to
-/// `facts.folders_wait` for a held `folders` lock); the merge recorded (set_zone_merge) before any file moves; then
-/// move_zone_folder with the config from the zone value the index stands on to the merge, an index at the merge's tree
-/// being AtTip. The report is refresh_report's at the merge with merge_refresh_report's partners and fields; on that
-/// merge with those paths already it is "already-refreshed". Both that report and the one with none left carry the
-/// receipt paths the merge settled (with_settled, onto "zone": the field `settled` and its line last).
-pub(crate) fn refresh_onto_merge(
+pub(crate) fn refresh_onto_merge<L: wuji_api::LogOps>(
     facts: &RefreshFacts,
+    log: &L,
     config: &Config,
     paths: &[String],
     merge_paths: &[String],
@@ -61,20 +50,21 @@ pub(crate) fn refresh_onto_merge(
     let in_zone: Vec<String> =
         partners.iter().filter(|name| !merge.partners.iter().any(|kept| &kept.zone == *name)).cloned().collect();
     if merge.partners.is_empty() {
-        let report = refresh_plain(facts, config, paths, partners)?;
+        let report = refresh_plain(facts, log, config, paths, partners)?;
         let report = merge_refresh_report(report, zone, &facts.tip, None, &in_zone, None);
         return Ok(with_settled(report, &settled, "zone"));
     }
     if facts.merge.as_ref().is_some_and(|recorded| recorded != &merge) {
-        let back = refresh_plain(facts, config, paths, partners)?;
+        let back = refresh_plain(facts, log, config, paths, partners)?;
         if back.exit != ExitCode::Done {
             return Ok(back);
         }
     }
-    let set = set_zone_paths_waiting(git, folder, merge_paths, &KillPidProbe, facts.folders_wait).map_err(refused)?;
+    let set = set_zone_paths_waiting(git, log, &System, folder, merge_paths, folder_wait(facts.folders_wait))
+        .map_err(refused)?;
     let record = facts.record;
     let paths_changed = (&set.work_order_paths, &set.needed_paths) != (&record.work_order_paths, &record.needed_paths);
-    set_zone_merge(git, folder, Some(&merge)).map_err(refused)?;
+    set_zone_merge(git, &System, folder, Some(&merge)).map_err(refused)?;
     let values = zone_values(&facts.records, &format!("refs/heads/zone/{zone}"), &facts.tip);
     let outcome = move_zone_folder(git, config, folder, &values, &merge.base);
     let report = refresh_report(zone, folder, &merge.base, merge_paths, paths_changed, &outcome, partners);

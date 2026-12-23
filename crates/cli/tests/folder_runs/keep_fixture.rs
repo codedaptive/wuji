@@ -4,11 +4,12 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::time::Duration;
 
-use crate::support::{AmpleFreeDisk, Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
+use wuji_system::System;
+use crate::support::{Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
 use folders::plan::TRYSNAP_REF_PREFIX;
 use folders::{FolderSetup, SweepEstimate};
 use gitio::{Git, Oid};
-use oplog::{KillPidProbe, OpRecord};
+use oplog::OpRecord;
 use testkit::{raw_git, RawGitOpts, TestRepo};
 #[cfg(unix)]
 use {
@@ -58,11 +59,13 @@ impl Fixture {
         let dir = repo.path.join("tries");
         let paths: Vec<String> = vec!["src/a".into(), "Cargo.toml".into()];
         oplog::recover(&git, &common).unwrap();
-        folders::make_request_folder_waiting(&setup(&git, &request), "core", "task", &paths, Duration::ZERO).unwrap();
+        let files = oplog::Files::at(&common);
+        let log = oplog::Log::new(&git, files.store());
+        folders::make_request_folder_waiting(&setup(&git, &request), &log, "core", "task", &paths, folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
         save(&repo.path, &tmp.0, &request, "Start the task");
         let request_tip = git.read_ref(REQUEST).unwrap().unwrap();
         oplog::recover(&git, &common).unwrap();
-        folders::make_attempts_waiting(&setup(&git, &dir), "core", "task", &paths, 2, Duration::ZERO).unwrap();
+        folders::make_attempts_waiting(&setup(&git, &dir), &log, "core", "task", &paths, 2, folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
         let mut tips = Vec::new();
         let mut trysnaps = Vec::new();
         for (k, content) in [(1, "one\n"), (2, "two\n")] {
@@ -119,10 +122,10 @@ fn save(root: &Path, tmp: &Path, folder: &Path, sentence: &str) {
     assert!(saved.status.success(), "fixture save in {}: {}", folder.display(), text(&saved));
 }
 
-fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a> {
+fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a, Git> {
     FolderSetup {
         git, path: path.into(), floor_bytes: 0, sweep: SweepEstimate { bytes: 0, reason: None },
-        disk: &AmpleFreeDisk, pids: &KillPidProbe, actor: "fixture".into(),
+        fs: &System, actor: "fixture".into(),
     }
 }
 
