@@ -1,4 +1,5 @@
 // codechi:test zut
+use super::folding::Folding;
 use super::{clear_dead_locks_in, LockError, LockRecord, PidState};
 use oplog_memory::Memory;
 use std::path::{Path, PathBuf};
@@ -126,25 +127,6 @@ fn racing_taker_stops_all_removals_and_releases_claims() {
     }
 }
 
-struct Folding<'a>(&'a Memory);
-
-impl Folding<'_> {
-    fn spelled(&self, name: &str) -> String {
-        self.0.lock_files().into_keys().find(|key| key.eq_ignore_ascii_case(name))
-            .unwrap_or_else(|| name.to_owned())
-    }
-}
-
-impl LockFiles for Folding<'_> {
-    fn path(&self, name: &str) -> PathBuf { self.0.path(&self.spelled(name)) }
-    fn list(&self) -> Result<Vec<String>, LockError> { self.0.list() }
-    fn remove(&self, name: &str) -> Result<bool, LockError> { self.0.remove(&self.spelled(name)) }
-    fn read(&self, name: &str) -> Result<Option<String>, LockError> { self.0.read(&self.spelled(name)) }
-    fn publish(&self, name: &str, text: &str) -> Result<bool, LockError> {
-        self.0.publish(&self.spelled(name), text)
-    }
-}
-
 #[test]
 fn case_variants_are_two_locks_on_a_case_keeping_disk() {
     for (held, dead_variant) in [
@@ -171,38 +153,12 @@ fn case_variants_are_two_locks_on_a_case_keeping_disk() {
 }
 
 #[test]
-fn dead_case_variants_are_judged_as_their_own_files_on_a_case_keeping_disk() {
-    const LOWER_TICKET: &str = "join-cli.lock.wait-1-0123456789abcdef0123456789abcdef";
-    for (files, expected) in [
-        (
-            vec![("join-Cli.lock", DEAD), ("join-cli.lock.takeover", DEAD), (LOWER_TICKET, LIVE)],
-            Err("common/wuji/locks/join-cli.lock"),
-        ),
-        (
-            vec![("join-Cli.lock", DEAD), ("join-cli.lock", DEAD)],
-            Ok(vec!["join-Cli.lock", "join-cli.lock"]),
-        ),
-        (vec![("join-cli.lock", DEAD)], Ok(vec!["join-cli.lock"])),
-    ] {
-        let m = memory();
-        for (name, text) in &files {
-            m.set_lock_text(name, text);
-        }
-        let before = m.lock_files();
-        match (clear_dead_locks_in(m.store(), &[]), expected) {
-            (Ok(removed), Ok(names)) => {
-                assert_eq!(removed, names, "{files:?}");
-                assert!(m.lock_files().is_empty(), "{files:?}");
-            }
-            (Err(LockError::Held { path, holder, removed_guards }), Err(blocked)) => {
-                assert_eq!(path, Path::new(blocked), "{files:?}");
-                assert_eq!(holder, LockRecord { pid: 8, host: "here".into(), key: "work".into(), since: 1, start: None });
-                assert!(removed_guards.is_empty(), "{files:?}");
-                assert_eq!(m.lock_files(), before, "{files:?}");
-            }
-            (other, expected) => panic!("{files:?}: {other:?} against {expected:?}"),
-        }
-    }
+fn dead_case_variants_are_both_removed_on_a_case_keeping_disk() {
+    let m = memory();
+    m.set_lock_text("join-Cli.lock", DEAD);
+    m.set_lock_text("join-cli.lock", DEAD);
+    assert_eq!(clear_dead_locks_in(m.store(), &[]).unwrap(), ["join-Cli.lock", "join-cli.lock"]);
+    assert!(m.lock_files().is_empty());
 }
 
 #[test]

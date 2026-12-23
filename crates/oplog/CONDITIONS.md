@@ -165,20 +165,51 @@
 
 ## clear_dead_locks_in
 
-- With no lock files, only held locks' files, or stray files, answer Ok and empty and touch nothing — src/locks/clear_dead_locks_tests.rs::empty_held_and_stray_files_are_untouched
-- Remove every dead lock with its takeover guard, reap guards and tickets, answer their file names sorted, and leave no claim behind — src/locks/clear_dead_locks_tests.rs::dead_files_are_sorted_and_claims_do_not_remain
-- A live or other-host holder, a live ticket or a live reap guard answers Held naming the lock, and a live takeover guard answers TakeoverInProgress, with nothing removed — src/locks/clear_dead_locks_tests.rs::live_or_remote_records_refuse_without_removing_anything
-- An unreadable lock, ticket, takeover guard or reap guard answers Malformed naming that file, with nothing removed — src/locks/clear_dead_locks_tests.rs::malformed_records_refuse_before_deletion
-- A taker that appears between judging and removal stops every removal and releases this call's claims — src/locks/clear_dead_locks_tests.rs::racing_taker_stops_all_removals_and_releases_claims
-- On a disk that keeps case, a live case variant of a held or dead lock is its own lock and answers Held — src/locks/clear_dead_locks_tests.rs::case_variants_are_two_locks_on_a_case_keeping_disk
-- On a disk that keeps case, each dead case variant is judged and removed as its own file — src/locks/clear_dead_locks_tests.rs::dead_case_variants_are_judged_as_their_own_files_on_a_case_keeping_disk
-- A held lock's files are skipped under any spelling the disk treats as the same file — src/locks/clear_dead_locks_tests.rs::a_held_lock_is_skipped_under_any_spelling_the_disk_ignores
-- A dead ticket is removed and answered under its exact listed name — src/locks/clear_dead_locks_tests.rs::a_dead_ticket_is_listed_and_removed_under_its_exact_name
+- With no lock files, only held locks' files, or stray files, answer Ok and empty and touch nothing — src/locks/clear_dead_locks_in_tests.rs::empty_held_and_stray_files_are_untouched
+- Remove every dead lock with its takeover guard, reap guards and tickets, answer their file names sorted, and leave no claim behind — src/locks/clear_dead_locks_in_tests.rs::dead_files_are_sorted_and_claims_do_not_remain
+- A live or other-host holder, a live ticket or a live reap guard answers Held naming the lock, and a live takeover guard answers TakeoverInProgress, with nothing removed — src/locks/clear_dead_locks_in_tests.rs::live_or_remote_records_refuse_without_removing_anything
+- An unreadable lock, ticket, takeover guard or reap guard answers Malformed naming that file, with nothing removed — src/locks/clear_dead_locks_in_tests.rs::malformed_records_refuse_before_deletion
+- A taker that appears between judging and removal stops every removal and releases this call's claims — src/locks/clear_dead_locks_in_tests.rs::racing_taker_stops_all_removals_and_releases_claims
+- On a disk that keeps case, a live case variant of a held or dead lock is its own lock and answers Held — src/locks/clear_dead_locks_in_tests.rs::case_variants_are_two_locks_on_a_case_keeping_disk
+- On a disk that keeps case, two dead case variants are both removed, each as its own lock — src/locks/clear_dead_locks_in_tests.rs::dead_case_variants_are_both_removed_on_a_case_keeping_disk
+- A held lock's files are skipped under any spelling the disk treats as the same file — src/locks/clear_dead_locks_in_tests.rs::a_held_lock_is_skipped_under_any_spelling_the_disk_ignores
+- A dead ticket is removed and answered under its exact listed name — src/locks/clear_dead_locks_in_tests.rs::a_dead_ticket_is_listed_and_removed_under_its_exact_name
 
 ## clear_dead_locks
 
 - With no locks folder, answer Ok and empty without creating it — tests/oplog/clear_dead_locks.rs::clear_dead_locks_with_no_locks_folder_returns_empty_without_creating_it
 - A live holder answers Held with the dead lock left in place; once it is released, a second call removes the dead lock and answers its file name — tests/oplog/clear_dead_locks.rs::clear_dead_locks_refuses_a_live_holder_before_removing_any_dead_lock
+
+## judge_lock
+
+- Each of the lock's own files is sorted by its kind: a dead lock, reap guard or ticket goes into the dead list, a dead takeover guard is also answered as the guard, and another lock's or a stray file is left out — src/locks/judge_lock_tests.rs::judge_lock_sorts_each_member_kind
+- A file named as ignored is left out of the dead list — src/locks/judge_lock_tests.rs::judge_lock_sorts_each_member_kind
+- A dead ticket is listed under its exact name, uppercase nonce included, on a disk that keeps case and on one that ignores it — src/locks/judge_lock_tests.rs::judge_lock_sorts_each_member_kind
+- On a disk that keeps case, a case variant's files are judged as their own lock: they never enter another spelling's dead list, and the variant's own live ticket answers Held naming the variant — src/locks/judge_lock_tests.rs::judge_lock_sorts_each_member_kind
+
+## claim_clear_guard
+
+- When the guard is one of the judged dead files, under its own spelling or one the disk treats as the same, answer None and write nothing — src/locks/claim_clear_guard_tests.rs::claim_clear_guard_claims_or_stands_aside
+- A free guard is written with the caller's record and answered as a claim — src/locks/claim_clear_guard_tests.rs::claim_clear_guard_claims_or_stands_aside
+- A guard already held answers TakeoverInProgress with its holder; a refused write with nothing readable answers Contended naming the lock; both clear the earlier claims — src/locks/claim_clear_guard_tests.rs::claim_clear_guard_claims_or_stands_aside
+
+## same_lock_file
+
+- Identical names are the same file; names that differ other than by case are not; a case variant is the same file only when its exact spelling is not listed and the disk reads that spelling — src/locks/same_lock_file_tests.rs::same_lock_file_lets_the_disk_decide
+
+## lock_member_kind
+
+- Answer the lock's own lock file, takeover guard, reap guard and ticket (uppercase nonce included) by kind, and None for another lock's file, a stray name or a ticket with a signed number — src/locks/lock_member_kind_tests.rs::lock_member_kind_names_this_locks_files
+- A case variant is a member only when the disk treats its exact spelling as the same file — src/locks/lock_member_kind_tests.rs::lock_member_kind_names_this_locks_files
+
+## ticket_order
+
+- Read the number and the 32-hex-digit nonce, in either case, after the last `.wait-`; any other shape answers None — src/locks/ticket_order_tests.rs::ticket_order_parses_the_number_and_nonce
+
+## orders
+
+- List the order of each of this lock's tickets, uppercase nonce included, and nothing for another lock's files, the lock's other files, or a ticket with a signed number or nonce — src/locks/orders_tests.rs::orders_lists_this_locks_tickets
+- A case-variant ticket counts only on a disk that treats it as the lock's own file; with tickets under both spellings on a disk that keeps case, only the exact one counts — src/locks/orders_tests.rs::orders_lists_this_locks_tickets
 
 ## apply_with_values_in
 

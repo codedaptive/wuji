@@ -46,11 +46,27 @@ mod wait_for_lock;
 mod write_new_lock_file;
 
 #[cfg(test)]
+mod claim_clear_guard_tests;
+#[cfg(test)]
 mod classify_lock_file_tests;
 #[cfg(test)]
-mod clear_dead_locks_tests;
+mod clear_dead_locks_in_tests;
 #[cfg(test)]
 mod decode_lock_record_tests;
+#[cfg(test)]
+mod folding;
+#[cfg(test)]
+mod folding_tests;
+#[cfg(test)]
+mod judge_lock_tests;
+#[cfg(test)]
+mod lock_member_kind_tests;
+#[cfg(test)]
+mod orders_tests;
+#[cfg(test)]
+mod same_lock_file_tests;
+#[cfg(test)]
+mod ticket_order_tests;
 
 pub use acquire_lock::acquire_lock;
 pub use acquire_lock_in::acquire_lock_in;
