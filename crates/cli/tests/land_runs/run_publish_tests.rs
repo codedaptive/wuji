@@ -8,12 +8,6 @@
 //! A bare repository in a second throwaway directory is the remote; the squash and the landing are made in
 //! setup through land::squash_with_commit_hooks_settling and land::land_batch_checked_settling (under the
 //! fixtures' require-nothing rule, with a receipts matcher that matches nothing) under the land lock.
-//! Tests to write (not written here; the land lock held by a live pid is land_flow/landing.rs', an open push intent
-//! run_publish_no_push_tests', and acceptance step 1's checks 7, 9, 11 and 12 are tests/accept's):
-//! - without a config: exit 2, next ccwuji init (the shell's load_config);
-//! - each land error variant's text that needs git or the op log to fail: PublishError PushRefused, RemoteMissing
-//!   and a PushIntent already done, and LandError's;
-//! - publish with --key: the key names the lock holder only.
 
 use std::collections::BTreeMap;
 use std::fs;

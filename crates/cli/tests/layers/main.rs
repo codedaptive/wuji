@@ -3,10 +3,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::process::Command;
 
-fn check(kinds: &str, allowlist: &str, packages: &[(String, Vec<String>)]) -> Vec<String> {
-    let names: BTreeSet<&str> = packages.iter().map(|(name, _)| name.as_str()).collect();
+fn assign_kinds<'k>(kinds: &'k str, names: &BTreeSet<&str>, errors: &mut Vec<String>) -> BTreeMap<&'k str, &'k str> {
     let mut assigned = BTreeMap::new();
-    let mut errors = Vec::new();
     for line in kinds.lines() {
         let line = line.trim();
         if line.is_empty() {
@@ -20,18 +18,33 @@ fn check(kinds: &str, allowlist: &str, packages: &[(String, Vec<String>)]) -> Ve
         if !matches!(kind, "data" | "pure" | "interface" | "logic" | "implementation" | "program") {
             errors.push(format!("unknown kind: {line}"));
         }
+        if assigned.contains_key(name) {
+            errors.push(format!("package on more than one kinds line: {name}"));
+        }
         assigned.entry(name).or_insert(kind);
     }
-    for name in &names {
+    for name in names {
         if !assigned.contains_key(name) {
             errors.push(format!("missing kind: {name}"));
         }
     }
+    assigned
+}
+
+fn check(kinds: &str, allowlist: &str, packages: &[(String, Vec<String>)]) -> Vec<String> {
+    let names: BTreeSet<&str> = packages.iter().map(|(name, _)| name.as_str()).collect();
+    let mut errors = Vec::new();
+    let assigned = assign_kinds(kinds, &names, &mut errors);
     let mut allowed = BTreeSet::new();
+    let mut previous: Option<&str> = None;
     for line in allowlist.lines() {
         if line.trim().is_empty() {
             continue;
         }
+        if previous.is_some_and(|previous| previous >= line) {
+            errors.push(format!("allowlist is not sorted: {line}"));
+        }
+        previous = Some(line);
         let (from, to) = line.split_once(" -> ").unwrap_or((line, ""));
         allowed.insert((from, to));
     }
@@ -65,9 +78,11 @@ fn check(kinds: &str, allowlist: &str, packages: &[(String, Vec<String>)]) -> Ve
     errors
 }
 
+type BreachCase<'a> = (&'a str, &'a str, &'a str, &'a [(&'a str, &'a [&'a str])], &'a [&'a str]);
+
 #[test]
 fn check_names_each_breach() {
-    let cases: &[(&str, &str, &str, &[(&str, &[&str])], &[&str])] = &[
+    let cases: &[BreachCase] = &[
         ("clean", "a logic\nb data\n", "", &[("a", &["b"]), ("b", &[])], &[]),
         ("missing_kind", "a logic\n", "", &[("a", &[]), ("b", &[])], &["missing kind: b"]),
         ("kind_names_no_package", "a logic\nextra data\n", "", &[("a", &[])], &["kind names no package: extra"]),
@@ -75,6 +90,8 @@ fn check_names_each_breach() {
         ("forbidden_not_allowed", "a logic\nb implementation\n", "", &[("a", &["b"]), ("b", &[])], &["forbidden dependency: a -> b"]),
         ("allowlist_not_a_dependency", "a logic\nb implementation\n", "a -> b\n", &[("a", &[]), ("b", &[])], &["allowlist is not a dependency: a -> b"]),
         ("allowlist_now_allowed", "a logic\nb data\n", "a -> b\n", &[("a", &["b"]), ("b", &[])], &["allowlist is now allowed: a -> b"]),
+        ("kind_named_twice", "a logic\na data\n", "", &[("a", &[])], &["package on more than one kinds line: a"]),
+        ("allowlist_unsorted", "a logic\nb implementation\nc implementation\n", "a -> b\na -> c\na -> b\n", &[("a", &["b", "c"]), ("b", &[]), ("c", &[])], &["allowlist is not sorted: a -> b"]),
     ];
     let mut failures = Vec::new();
     for (row, kinds, allowlist, packages, expected) in cases {

@@ -3,9 +3,9 @@
 //! publish-hotfix row: RemoteBehind and RemoteDiverged as publish's).
 
 use gitio::Oid;
-use land::{CheckedPublish, HotfixJudged, HotfixOutcome, HotfixRefusal, LandRefs};
+use land::{CheckedPublish, HotfixJudged, HotfixOutcome, LandRefs};
 
-use crate::landing::{landing_refusal, push_refusal_words, remote_stand_refusal};
+use crate::landing::{hotfix_refusal_words, landing_refusal, remote_stand_refusal};
 use crate::report::{OutValue, Report};
 
 const VERB: &str = "publish-hotfix";
@@ -43,10 +43,7 @@ pub(crate) fn hotfix_remote_stand_report(
             ),
         )),
         HotfixJudged::PushRefused { refname, refusal } => {
-            let refusal = match refusal {
-                HotfixRefusal::Push(refusal) => push_refusal_words(&refusal),
-                HotfixRefusal::Guard(text) => text,
-            };
+            let refusal = hotfix_refusal_words(&refusal);
             let mut report = landing_refusal(
                 VERB,
                 vec![format!("{} refused {refname}: {refusal}", refs.remote)],

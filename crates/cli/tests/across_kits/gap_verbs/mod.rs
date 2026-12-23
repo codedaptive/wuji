@@ -8,5 +8,6 @@ mod release;
 mod cone;
 mod hotfix;
 mod hotfix_no_push;
+mod publish_in_origin;
 mod after_hotfix;
 mod after_on_merge;
