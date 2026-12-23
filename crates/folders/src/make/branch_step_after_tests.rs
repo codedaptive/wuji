@@ -2,8 +2,7 @@
 //! branch_step_after: Done is Ready; a repeat is Ready at the tip, Remake when the branch is gone, Exists
 //! elsewhere; Failed is Exists.
 
-use gitio::Oid;
-use oplog::{ApplyOutcome, OpPhase, OpRecord, OpResult};
+use wuji_types::{ApplyOutcome, Oid, OpPhase, OpRecord, OpResult};
 
 use super::branch_step_after::branch_step_after;
 use super::BranchStep;

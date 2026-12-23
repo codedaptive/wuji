@@ -1,7 +1,6 @@
 // codechi:test zut
 
-use gitio::{Oid, Worktree};
-use oplog::RefMove;
+use wuji_types::{Oid, RefMove, Worktree};
 
 use super::restart_zone_waiting::{restart_plan, standing_folder};
 use super::RestartZone;
@@ -60,7 +59,7 @@ fn an_open_request_or_attempt_blocks_the_zone_even_after_its_standing_folder() {
 fn tracked_or_untracked_work_refuses_the_restart() {
     let (entry, record) = folder("core", FolderKind::Zone);
     for unsaved in [UnsavedCounts { tracked: 1, untracked: 0 }, UnsavedCounts { tracked: 0, untracked: 1 }] {
-        let result = restart_plan(&request(&record.base), &entry, &record, unsaved, true);
+        let result = restart_plan(|| ("restart-id".into(), 123), &request(&record.base), &entry, &record, unsaved, true);
         assert!(matches!(result, Err(FolderError::NotSaved { path }) if path == entry.path));
     }
 }
@@ -68,7 +67,7 @@ fn tracked_or_untracked_work_refuses_the_restart() {
 #[test]
 fn a_commit_outside_the_configured_origin_refuses_the_restart() {
     let (entry, record) = folder("core", FolderKind::Zone);
-    let error = restart_plan(&request(&record.base), &entry, &record, UnsavedCounts::default(), false).unwrap_err();
+    let error = restart_plan(|| ("restart-id".into(), 123), &request(&record.base), &entry, &record, UnsavedCounts::default(), false).unwrap_err();
     assert!(matches!(error, FolderError::Plan(e) if e.reason.contains("not contained in refs/heads/trunk")));
 }
 
@@ -79,7 +78,7 @@ fn one_restart_keeps_the_actual_tip_and_moves_the_checked_out_branch_and_record_
     let new = oid(&"c".repeat(40));
     let paths = ["src/core".into(), "Cargo.toml".into()];
     let restart = RestartZone { paths: &paths, ..request(&new) };
-    let (op, record) = restart_plan(&restart, entry, existing, UnsavedCounts::default(), true).unwrap();
+    let (op, record) = restart_plan(|| ("restart-id".into(), 123), &restart, entry, existing, UnsavedCounts::default(), true).unwrap();
     assert_eq!(op.kind, "folder-restart");
     assert_eq!(op.actor, "operator");
     assert_eq!(op.key, "again");

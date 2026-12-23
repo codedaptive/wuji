@@ -1,5 +1,5 @@
 // codechi:test rit
-use gitio::Oid;
+use wuji_types::Oid;
 use super::{encode_folder_record, FolderKind, FolderRecord, RecordRead, RecordedBase, RequestPartner};
 use super::encode_record_and_partners::encode_record_and_partners;
 

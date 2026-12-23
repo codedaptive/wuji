@@ -1,4 +1,4 @@
-use gitio::Oid;
+use wuji_types::Oid;
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Restarted {

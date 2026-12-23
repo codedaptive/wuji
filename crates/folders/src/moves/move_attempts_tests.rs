@@ -1,7 +1,7 @@
 // codechi:test rit
 //! move_attempts: the plain move alone without an index tree; the plain move then set-index-and-move with one.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::move_attempts::move_attempts;
 use super::MoveAttempt;

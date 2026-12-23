@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::zone_paths_record::zone_paths_record;
 use super::FolderError;

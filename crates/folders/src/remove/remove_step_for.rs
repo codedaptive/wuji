@@ -1,4 +1,4 @@
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::{kind_head_step, RemoveStep};
 use crate::record::FolderKind;

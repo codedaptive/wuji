@@ -2,7 +2,7 @@
 //! refs_by_namespace: four or more segments count under the first three, two or three under the first two, one
 //! under itself; counts aggregate; output is sorted by namespace.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::refs_by_namespace::refs_by_namespace;
 

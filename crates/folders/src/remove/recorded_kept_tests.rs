@@ -1,7 +1,6 @@
 // codechi:test zut
 
-use gitio::Oid;
-use oplog::RefMove;
+use wuji_types::{Oid, RefMove};
 
 use super::{recorded_kept, ContentOn, Kept};
 use crate::make::FolderError;
@@ -34,6 +33,6 @@ fn recorded_kept_finds_only_the_created_ref() {
     let unknown = [("kept.on".to_string(), "other".to_string())];
     assert!(matches!(
         recorded_kept("op-91", &[create], &unknown),
-        Err(FolderError::Oplog(oplog::OplogError::Malformed { line: None, reason })) if reason.contains("op-91")
+        Err(FolderError::Oplog(wuji_types::OplogError::Malformed { line: None, reason })) if reason.contains("op-91")
     ));
 }

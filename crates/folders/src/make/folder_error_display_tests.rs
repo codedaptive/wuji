@@ -2,8 +2,7 @@
 
 use std::path::PathBuf;
 
-use gitio::{GitError, Oid};
-use oplog::{LockError, OplogError};
+use wuji_types::{GitError, LockError, Oid, OplogError};
 
 use super::FolderError;
 use crate::plan::{BelowFloor, PlanError, SweepEstimate};

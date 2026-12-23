@@ -1,20 +1,19 @@
 use std::path::Path;
-use std::time::Duration;
 
-use gitio::Git;
-use oplog::PidProbe;
+use wuji_api::{FileSystem, GitFolder, GitRepo, LogOps};
 
 use super::{sparse_listed, unlisted_cone, ConeSet};
-use crate::make::{folder_id, not_a_folder, read_record_and_partners, with_folder_lock, FolderError};
+use crate::make::{folder_id, not_a_folder, read_record_and_partners, with_folder_lock, FolderError, LockWait};
 use crate::plan::{cone_folders, is_whole, sparse_paths, PlanError};
 use crate::record::FolderKind;
 
-pub fn widen_waiting(
-    git: &Git,
+pub fn widen_waiting<G: GitRepo + GitFolder + ?Sized, L: LogOps>(
+    git: &G,
+    log: &L,
+    fs: &dyn FileSystem,
     folder: &Path,
     paths: &[String],
-    pids: &dyn PidProbe,
-    folders_wait: Duration,
+    wait: LockWait<'_>,
 ) -> Result<ConeSet, FolderError> {
     let asked = sparse_paths(paths, &[]).map_err(FolderError::Plan)?;
     if is_whole(&asked) {
@@ -23,10 +22,9 @@ pub fn widen_waiting(
         }));
     }
     let git_dir = git.git_dir(folder).map_err(FolderError::Git)?;
-    let common = git.common_dir().map_err(FolderError::Git)?;
     let id = folder_id(&git_dir)?;
-    with_folder_lock(git, &common, &id, &format!("folder:widen:{id}"), folders_wait, pids, || {
-        let record = read_record_and_partners(&git_dir)?
+    with_folder_lock(log, &id, &format!("folder:widen:{id}"), wait, || {
+        let record = read_record_and_partners(fs, &git_dir)?
             .ok_or_else(|| not_a_folder(folder, "a worktree with no Wuji folder record"))?
             .record;
         if let FolderKind::Attempt(_) = record.kind {

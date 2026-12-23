@@ -1,5 +1,4 @@
-use gitio::Oid;
-use oplog::OpRecord;
+use wuji_types::{Oid, OpRecord};
 
 use super::restart_repeat_key::restart_repeat_key;
 use super::RestartZone;

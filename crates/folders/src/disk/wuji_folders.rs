@@ -1,26 +1,23 @@
-//! The repository's worktrees that are Wuji folders.
-//! No unit test: it runs git and reads files. The integration group is to cover, in a throwaway
-//! repository: a zone folder and a request folder are listed with their records; the main checkout, which has no
-//! record, is not; a worktree whose folder was deleted (prunable) is not.
-
 use std::path::PathBuf;
 
-use gitio::Git;
+use wuji_api::{FileSystem, GitFolder};
 
-use crate::make::{read_folder_record, FolderError};
-use crate::record::FolderRecord;
+use crate::make::{read_record_and_partners, FolderError};
+use crate::record::RecordRead;
 
-/// Each worktree of `git`'s repository, in worktree_list's order, that has a Wuji folder record, with that
-/// record. Bare and prunable worktrees are skipped. The main checkout has no record, so it is never listed.
-pub(crate) fn wuji_folders(git: &Git) -> Result<Vec<(PathBuf, FolderRecord)>, FolderError> {
+pub(crate) fn wuji_folders<G: GitFolder + ?Sized>(
+    git: &G, fs: &dyn FileSystem, with_prunable: bool,
+) -> Result<Vec<(PathBuf, RecordRead, bool)>, FolderError> {
     let mut folders = Vec::new();
     for worktree in git.worktree_list().map_err(FolderError::Git)? {
-        if worktree.bare || worktree.prunable {
+        if worktree.bare || (worktree.prunable && !with_prunable) {
             continue;
         }
-        let git_dir = git.git_dir(&worktree.path).map_err(FolderError::Git)?;
-        if let Some(record) = read_folder_record(&git_dir)? {
-            folders.push((worktree.path, record));
+        let Some(admin_dir) = &worktree.admin_dir else {
+            continue;
+        };
+        if let Some(read) = read_record_and_partners(fs, admin_dir)? {
+            folders.push((worktree.path, read, worktree.prunable));
         }
     }
     Ok(folders)

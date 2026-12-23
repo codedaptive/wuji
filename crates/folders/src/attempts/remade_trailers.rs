@@ -1,6 +1,6 @@
 //! The trailers of the commit an orphan attempt is re-made at.
 
-use oplog::WujiTrailers;
+use wuji_types::WujiTrailers;
 
 /// The trailers of `parent` (its snapshot's first parent; None when they could not be read, as for a malformed
 /// change ID) when it carries a change ID, Wuji-Request `request` and Wuji-Zone `zone`, so save finds the

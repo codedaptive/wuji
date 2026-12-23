@@ -1,22 +1,22 @@
 use std::path::Path;
-use std::time::Duration;
 
-use gitio::Git;
-use oplog::{Op, PidProbe, ProtectedRef, ValuedOutcome};
+use wuji_api::{FileSystem, GitFolder, LogOps};
+use wuji_types::{Op, ProtectedRef, ValuedOutcome};
 
 use super::{apply_teardown_with, tear_down_folders, SetAside, Teardown};
-use crate::make::FolderError;
+use crate::make::{FolderError, LockWait};
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn apply_teardown_set_aside(
-    git: &Git,
+pub(crate) fn apply_teardown_set_aside<G: GitFolder + ?Sized, L: LogOps>(
+    git: &G,
+    log: &L,
+    fs: &dyn FileSystem,
     common: &Path,
     op: &Op,
     protected: &[ProtectedRef],
     folders: &[Teardown],
     extra: &[(String, String)],
-    pids: &dyn PidProbe,
-    folders_wait: Duration,
+    wait: LockWait<'_>,
 ) -> Result<(ValuedOutcome, Vec<SetAside>), FolderError> {
-    apply_teardown_with(git, common, op, protected, folders, extra, &tear_down_folders, pids, folders_wait)
+    apply_teardown_with(git, log, fs, common, op, protected, folders, extra, &tear_down_folders, wait)
 }

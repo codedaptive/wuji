@@ -1,7 +1,6 @@
 //! The oplog op that deletes the refs a sweep picks.
 
-use gitio::{GitError, Oid};
-use oplog::{Op, RefMove};
+use wuji_types::{GitError, Oid, Op, RefMove};
 
 /// Kind "folder-sweep-refs", key "folders:sweep-refs:<op_id>", reason "sweep <n> refs": each sweep is decided
 /// afresh from the refs, so its key is unique and apply_teardown never answers it Repeated. One move per

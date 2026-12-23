@@ -1,6 +1,6 @@
 //! (hex, refname) pairs to the (Oid, refname) list git's ref listing gives.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::oid;
 

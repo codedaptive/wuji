@@ -1,5 +1,4 @@
-use gitio::Oid;
-use oplog::OpRecord;
+use wuji_types::{Oid, OpRecord};
 
 use super::refused::refused;
 use super::Restarted;

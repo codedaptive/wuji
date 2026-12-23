@@ -1,6 +1,6 @@
 //! The attempt folders make_attempts_waiting makes for a request.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use crate::plan::{attempt_branch, request_branch, PlanError};
 use crate::record::{FolderKind, FolderRecord};

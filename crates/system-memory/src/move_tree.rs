@@ -1,0 +1,37 @@
+use crate::{state::State, Node};
+use std::io::{self, ErrorKind};
+use std::path::Path;
+
+pub(crate) fn move_tree(state: &mut State, from: &Path, to: &Path) -> io::Result<()> {
+    let from = state.resolve(from, false)?;
+    let source = state.tree.get(&from).ok_or(ErrorKind::NotFound)?;
+    let to = state.resolve(to, false)?;
+    if from == to {
+        return Ok(());
+    }
+    if to.starts_with(&from) {
+        return Err(ErrorKind::InvalidInput.into());
+    }
+    match state.tree.get(&to) {
+        Some(Node::Folder(_)) if state.tree.keys().any(|p| p.parent() == Some(&to)) => {
+            return Err(ErrorKind::DirectoryNotEmpty.into());
+        }
+        Some(Node::Folder(_)) if !matches!(source, Node::Folder(_)) => return Err(ErrorKind::IsADirectory.into()),
+        Some(Node::File(_, _) | Node::Link(_, _)) if matches!(source, Node::Folder(_)) => {
+            return Err(ErrorKind::NotADirectory.into());
+        }
+        None if to.parent().is_some_and(|p| !p.as_os_str().is_empty() && !state.tree.contains_key(p)) => {
+            return Err(ErrorKind::NotFound.into());
+        }
+        _ => {}
+    }
+    let paths: Vec<_> = state.tree.keys().filter(|p| p.starts_with(&from)).cloned().collect();
+    for path in paths {
+        let mut dest = to.clone();
+        dest.extend(path.iter().skip(from.iter().count()));
+        if let Some(node) = state.tree.remove(&path) {
+            state.tree.insert(dest, node);
+        }
+    }
+    Ok(())
+}

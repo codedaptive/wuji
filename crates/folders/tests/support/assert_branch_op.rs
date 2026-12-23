@@ -1,5 +1,4 @@
-use gitio::Oid;
-use oplog::{OpPhase, OpRecord, OpResult, RefMove};
+use wuji_types::{Oid, OpPhase, OpRecord, OpResult, RefMove};
 
 pub fn assert_branch_op(pair: &[OpRecord], branch: &str, tip: &Oid) {
     assert_eq!(pair.len(), 2);

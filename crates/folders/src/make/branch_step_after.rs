@@ -1,7 +1,6 @@
 //! The step after applying a branch op, from its outcome and, for a repeat, where the branch is now.
 
-use gitio::Oid;
-use oplog::ApplyOutcome;
+use wuji_types::{ApplyOutcome, Oid};
 
 use super::BranchStep;
 

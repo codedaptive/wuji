@@ -1,20 +1,18 @@
-use std::path::Path;
+use wuji_api::LogOps;
 
-use gitio::Git;
-use oplog::{apply_protected_with_step, ApplyOutcome, Op, ProtectedRef};
+use wuji_types::{ApplyOutcome, Op, ProtectedRef};
 
 use crate::make::FolderError;
 use crate::teardown::step_why;
 
-pub(super) fn apply_with_files(
-    git: &Git,
-    common: &Path,
+pub(super) fn apply_with_files<L: LogOps>(
+    log: &L,
     op: &Op,
     protected: &[ProtectedRef],
     files: &impl Fn() -> Result<(), FolderError>,
 ) -> Result<ApplyOutcome, FolderError> {
     let mut refused: Option<FolderError> = None;
-    match apply_protected_with_step(git, common, op, protected, &[], || {
+    match log.apply_protected_with_step(op, protected, &[], || {
         files().map_err(|e| {
             let why = step_why(&e);
             refused = Some(e);

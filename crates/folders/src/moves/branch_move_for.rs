@@ -1,6 +1,6 @@
 //! Where a folder's branch stands against a move's old and new tips.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::BranchMove;
 

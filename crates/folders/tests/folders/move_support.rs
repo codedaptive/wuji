@@ -1,10 +1,11 @@
-//! Private fixtures for the move_folder_with_receipts ZITs; real sparse request folders and caller-held lock/recovery.
-use crate::support::{run, setup, write, Fixture};
-use folders::{make_request_folder_waiting, move_folder_with_receipts, FolderError};
+use super::maintenance_support::{observe_folder, records, refs, Observed};
+use crate::support::{commit_paths, folder_log, set_ref, setup, Fixture};
 use crate::FOLDERS_WAIT;
-use gitio::{Git, Oid};
-use oplog::{with_lock, HeldLockError, KillPidProbe, LockName, OpPhase, OpRecord, OpResult, RefMove};
-use std::{collections::BTreeMap, fs, path::{Path, PathBuf}};
+use folders::{make_request_folder_waiting, move_folder_with_receipts, FolderError};
+use git_memory::GitMemory;
+use std::{collections::BTreeMap, path::{Path, PathBuf}, time::Duration};
+use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRepo, LogOps};
+use wuji_types::{HeldLockError, LockName, Oid, OpPhase, OpRecord, OpResult, RefMove};
 
 pub const BRANCH: &str = "refs/heads/req/red/move";
 pub const ACTOR: &str = "folder-move-integration-caller";
@@ -12,7 +13,7 @@ pub const ACTOR: &str = "folder-move-integration-caller";
 pub struct MoveFixture {
     pub f: Fixture,
     pub folder: PathBuf,
-    pub local: Git,
+    pub local: GitMemory,
     pub git_dir: PathBuf,
     pub new: Oid,
 }
@@ -20,59 +21,47 @@ pub struct MoveFixture {
 impl MoveFixture {
     pub fn new() -> Self {
         let f = Fixture::new();
-        write(&f.repo.path, "kit/zone/file", b"moved new bytes\n");
-        write(&f.repo.path, "kit/zone/new", b"new path bytes\n");
-        fs::remove_file(f.repo.path.join("kit/zone/conflict")).unwrap();
-        run(&f.git, &["add", "-A", "--", "kit/zone"]);
-        run(&f.git, &["commit", "-m", "target folder tree"]);
-        let new = f.git.rev_parse("HEAD").unwrap().unwrap();
-        run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
-        let folder = f.repo.path.join("moving-folder");
-        make_request_folder_waiting(&setup(&f.git, &folder), "red", "move", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
-        let local = Git::new(folder.clone());
+        let new = commit_paths(f.git, &f.head, &[
+            ("kit/zone/file", Some(b"moved new bytes\n")),
+            ("kit/zone/new", Some(b"new path bytes\n")),
+            ("kit/zone/conflict", None),
+        ], "target folder tree");
+        set_ref(f.git, "refs/heads/zone/red", None, &f.head);
+        let folder = f.top.join("moving-folder");
+        make_request_folder_waiting(&setup(&f, &folder), folder_log!(f), "red", "move", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
+        let local = f.git.at(&folder);
         let git_dir = f.git.git_dir(&folder).unwrap();
-        assert_eq!(fs::read(folder.join("kit/zone/file")).unwrap(), b"zone\n");
-        assert_eq!(fs::read(folder.join("kit/zone/conflict")).unwrap(), b"base\n");
-        assert!(!folder.join("kit/zone/new").exists());
+        assert_eq!(f.files.read(&folder.join("kit/zone/file")).unwrap().unwrap(), b"zone\n");
+        assert_eq!(f.files.read(&folder.join("kit/zone/conflict")).unwrap().unwrap(), b"base\n");
+        assert!(f.files.entry(&folder.join("kit/zone/new")).unwrap().is_none());
         Self { f, folder, local, git_dir, new }
     }
 
     pub fn move_saved(&self, saved: bool) -> Result<(), HeldLockError<FolderError>> {
-        caller_move(&self.f.git, &self.f.common, &self.folder, &self.f.head, &self.new, saved)
+        caller_move(&self.f, &self.folder, &self.f.head, &self.new, saved, None)
     }
 
-    pub fn log(&self) -> Vec<u8> { fs::read(oplog::oplog_path(&self.f.common)).unwrap() }
-
-    pub fn refs(&self) -> BTreeMap<String, String> {
-        String::from_utf8(run(&self.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"])).unwrap()
-            .lines().map(|line| { let (name, id) = line.split_once(' ').unwrap(); (name.into(), id.into()) }).collect()
-    }
+    pub fn log(&self) -> Vec<OpRecord> { records(&self.f) }
+    pub fn refs(&self) -> BTreeMap<String, Oid> { refs(self.f.git) }
 
     pub fn assert_moved(&self) {
         assert_eq!(self.f.git.read_ref(BRANCH).unwrap(), Some(self.new.clone()));
-        assert_eq!(run(&self.local, &["write-tree"]), run(&self.f.git, &["rev-parse", &format!("{}^{{tree}}", self.new)]));
-        assert_eq!(fs::read(self.folder.join("kit/zone/file")).unwrap(), b"moved new bytes\n");
-        assert_eq!(fs::read(self.folder.join("kit/zone/new")).unwrap(), b"new path bytes\n");
-        assert!(!self.folder.join("kit/zone/conflict").exists());
-        assert!(run(&self.local, &["diff", "--name-only", "HEAD"]).is_empty());
-        assert_eq!(fs::read(self.f.repo.path.join("kit/zone/file")).unwrap(), b"moved new bytes\n");
+        assert_eq!(self.local.index_tree(&self.folder).unwrap(), self.f.git.tree_of(&self.new).unwrap());
+        assert_eq!(self.f.files.read(&self.folder.join("kit/zone/file")).unwrap().unwrap(), b"moved new bytes\n");
+        assert_eq!(self.f.files.read(&self.folder.join("kit/zone/new")).unwrap().unwrap(), b"new path bytes\n");
+        assert!(self.f.files.entry(&self.folder.join("kit/zone/conflict")).unwrap().is_none());
+        assert!(self.local.status_paths(&self.folder).unwrap().changed.is_empty());
+        assert_eq!(self.f.files.read(&self.f.top.join("kit/zone/file")).unwrap().unwrap(), b"zone\n");
     }
 
-    pub fn observe(&self) -> Observed {
-        let mut files = Vec::new();
-        read_files(&self.folder, &self.folder, &mut files);
-        files.sort();
-        Observed { refs: self.refs(), entries: run(&self.local, &["ls-files", "--stage", "-z"]), files,
-            record: fs::read(self.git_dir.join("wuji-folder.json")).unwrap(), log: self.log() }
-    }
+    pub fn observe(&self) -> Observed { observe_folder(&self.f, &self.folder, &self.git_dir) }
 }
 
-pub fn caller_move(git: &Git, common: &Path, folder: &Path, old: &Oid, new: &Oid, saved: bool)
+pub fn caller_move(f: &Fixture, folder: &Path, old: &Oid, new: &Oid, saved: bool, tree: Option<&Oid>)
     -> Result<(), HeldLockError<FolderError>> {
-    // The caller, not folders::move_folder_with_receipts, owns this precondition.
-    with_lock(git, common, &LockName::Join("red".into()), "move-folder-caller", &KillPidProbe, || {
-        oplog::recover(git, common).map_err(FolderError::Oplog)?;
-        move_folder_with_receipts(git, folder, old, new, saved, ACTOR, None, &|_| false, &KillPidProbe, crate::FOLDERS_WAIT)
+    f.log.with_lock_waiting(&LockName::Join("red".into()), "move-folder-caller", Duration::ZERO, || {
+        f.log.recover().map_err(FolderError::Oplog)?;
+        move_folder_with_receipts(f.git, folder_log!(f), folder, old, new, saved, ACTOR, tree, &|_| false, FOLDERS_WAIT)
     })
 }
 
@@ -113,23 +102,5 @@ pub fn assert_step_refused(records: &[OpRecord], old: &Oid, new: &Oid, expected:
         assert_eq!(record.key, format!("folders:move:{BRANCH}@{old}..{new}"));
         assert_eq!(record.reason, format!("move folder branch {BRANCH} to {new}"));
         assert_eq!(record.moves, vec![RefMove { refname: BRANCH.into(), old: Some(old.clone()), new: new.clone() }]);
-    }
-}
-
-#[derive(Debug, PartialEq, Eq)]
-pub struct Observed {
-    refs: BTreeMap<String, String>,
-    entries: Vec<u8>,
-    files: Vec<(PathBuf, Vec<u8>)>,
-    record: Vec<u8>,
-    pub log: Vec<u8>,
-}
-
-fn read_files(root: &Path, dir: &Path, files: &mut Vec<(PathBuf, Vec<u8>)>) {
-    for entry in fs::read_dir(dir).unwrap() {
-        let entry = entry.unwrap();
-        let path = entry.path();
-        if entry.file_type().unwrap().is_dir() { read_files(root, &path, files); }
-        else { files.push((path.strip_prefix(root).unwrap().into(), fs::read(&path).unwrap())); }
     }
 }

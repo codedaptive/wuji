@@ -1,7 +1,7 @@
 //! What Wuji records about a folder it made, kept in that folder's git dir.
 //! A bare type; encode_folder_record_tests and decode_folder_record_tests exercise it.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::FolderKind;
 

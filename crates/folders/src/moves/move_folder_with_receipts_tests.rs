@@ -3,28 +3,94 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use gitio::{Git, Oid};
-use oplog::PidProbe;
+use git_memory::GitMemory;
+use wuji_api::{LogOps, PidProbe};
+use wuji_types::{
+    ApplyOutcome, ChangeId, ChangeIdError, HeldLockError, LockName, LockRecord, Oid, Op, OpLog,
+    OpRecord, OplogError, ProtectedRef, RefMove, ValuedLog, ValuedOutcome,
+};
 
 use super::move_folder_with_receipts;
-use crate::make::FolderError;
+use crate::make::{FolderError, LockWait};
 
-struct NoProbe;
+const NO_WAIT: LockWait<'static> = LockWait { bound: Duration::ZERO, notify: &|_, _| {} };
 
-impl PidProbe for NoProbe {
-    fn pid_alive(&self, _: u32) -> bool {
+struct NoLock;
+
+impl LogOps for NoLock {
+    fn apply(&self, _: &Op) -> Result<ApplyOutcome, OplogError> {
+        panic!("unsaved work must be refused before applying")
+    }
+    fn apply_with_values(&self, _: &Op, _: &[(String, String)]) -> Result<ValuedOutcome, OplogError> {
+        unimplemented!()
+    }
+    fn apply_protected(&self, _: &Op, _: &[ProtectedRef]) -> Result<ApplyOutcome, OplogError> {
+        unimplemented!()
+    }
+    fn apply_protected_with_values(
+        &self, _: &Op, _: &[ProtectedRef], _: &[(String, String)],
+    ) -> Result<ValuedOutcome, OplogError> {
+        unimplemented!()
+    }
+    fn apply_protected_with_step<S>(
+        &self, _: &Op, _: &[ProtectedRef], _: &[(String, String)], _: S,
+    ) -> Result<ValuedOutcome, OplogError>
+    where
+        S: FnOnce() -> Result<(), OplogError>,
+    {
+        unimplemented!()
+    }
+    fn recover(&self) -> Result<Vec<OpRecord>, OplogError> {
+        unimplemented!()
+    }
+    fn with_lock_waiting<T, E, W>(
+        &self, _: &LockName, _: &str, _: Duration, _: W,
+    ) -> Result<T, HeldLockError<E>>
+    where
+        W: FnOnce() -> Result<T, E>,
+    {
         panic!("unsaved work must be refused before locking")
+    }
+    fn with_lock_notifying<T, E, N, W>(
+        &self, _: &LockName, _: &str, _: Duration, _: N, _: W,
+    ) -> Result<T, HeldLockError<E>>
+    where
+        N: FnOnce(&LockRecord),
+        W: FnOnce() -> Result<T, E>,
+    {
+        unimplemented!()
+    }
+    fn open_intent(&self, _: &str) -> Result<Option<Vec<RefMove>>, OplogError> {
+        unimplemented!()
+    }
+    fn read_op_log(&self) -> Result<OpLog, OplogError> {
+        unimplemented!()
+    }
+    fn read_valued_log(&self) -> Result<ValuedLog, OplogError> {
+        unimplemented!()
+    }
+    fn new_op_id(&self) -> String {
+        unimplemented!()
+    }
+    fn new_change_id(&self) -> Result<ChangeId, ChangeIdError> {
+        unimplemented!()
+    }
+    fn unix_now(&self) -> u64 {
+        unimplemented!()
+    }
+    fn pids(&self) -> &dyn PidProbe {
+        unimplemented!()
     }
 }
 
 #[test]
 fn unsaved_work_is_not_saved_before_any_git_run() {
-    let git = Git::new("/nonexistent/wuji-rf4");
+    let git = GitMemory::new("/nonexistent/wuji-rf4");
     let folder = Path::new("/nonexistent/wuji-rf4/folder");
     let old = Oid::parse("0123456789abcdef0123456789abcdef01234567").unwrap();
     let new = Oid::parse("fedcba9876543210fedcba9876543210fedcba98").unwrap();
     match move_folder_with_receipts(
-        &git, folder, &old, &new, false, "agent-a", None, &|_| false, &NoProbe, Duration::ZERO,
+        &git, &NoLock, folder, &old, &new, false, "agent-a", None, &|_| false, NO_WAIT,
     ) {
         Err(FolderError::NotSaved { path }) => {
             assert_eq!(path, PathBuf::from("/nonexistent/wuji-rf4/folder"));
@@ -35,13 +101,13 @@ fn unsaved_work_is_not_saved_before_any_git_run() {
 
 #[test]
 fn unsaved_work_with_an_index_tree_is_not_saved_before_any_git_run() {
-    let git = Git::new("/nonexistent/wuji-rf4b");
+    let git = GitMemory::new("/nonexistent/wuji-rf4b");
     let folder = Path::new("/nonexistent/wuji-rf4b/folder");
     let old = Oid::parse("0123456789abcdef0123456789abcdef01234567").unwrap();
     let new = Oid::parse("fedcba9876543210fedcba9876543210fedcba98").unwrap();
     let tree = Oid::parse("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa").unwrap();
     match move_folder_with_receipts(
-        &git, folder, &old, &new, false, "agent-a", Some(&tree), &|_| false, &NoProbe, Duration::ZERO,
+        &git, &NoLock, folder, &old, &new, false, "agent-a", Some(&tree), &|_| false, NO_WAIT,
     ) {
         Err(FolderError::NotSaved { path }) => {
             assert_eq!(path, PathBuf::from("/nonexistent/wuji-rf4b/folder"));

@@ -1,4 +1,4 @@
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::same_at_paths::same_at_paths;
 

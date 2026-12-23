@@ -1,6 +1,6 @@
 //! The tries move_folder_with_receipts makes at a folder's two-tree move, in order.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::MoveAttempt;
 

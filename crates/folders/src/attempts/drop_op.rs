@@ -1,7 +1,6 @@
 //! The oplog op that deletes every attempt branch of a request.
 
-use gitio::{GitError, Oid};
-use oplog::{Op, RefMove};
+use wuji_types::{GitError, Oid, Op, RefMove};
 
 use super::Dropped;
 

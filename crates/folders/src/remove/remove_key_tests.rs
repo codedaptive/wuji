@@ -1,6 +1,6 @@
 // codechi:test zut
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::remove_key::remove_key;
 

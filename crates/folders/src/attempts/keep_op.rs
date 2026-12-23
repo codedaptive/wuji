@@ -1,7 +1,6 @@
 //! The oplog op that moves the request branch to the kept attempt's tip and deletes every attempt branch.
 
-use gitio::{GitError, Oid};
-use oplog::{Op, RefMove};
+use wuji_types::{GitError, Oid, Op, RefMove};
 
 use super::Kept;
 

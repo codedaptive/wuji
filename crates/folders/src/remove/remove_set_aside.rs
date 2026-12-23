@@ -1,17 +1,17 @@
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
-use gitio::Git;
-use oplog::PidProbe;
+use wuji_api::{FileSystem, GitFolder, GitHistory, GitObjects, GitRefs, GitRepo, LogOps};
 
 use super::remove_folder::remove_folder;
 use super::{Removed, SavedState};
-use crate::make::FolderError;
+use crate::make::{FolderError, LockWait};
 use crate::teardown::{FolderLocks, SetAside};
 
 #[allow(clippy::too_many_arguments)]
-pub fn remove_set_aside(
-    git: &Git,
+pub fn remove_set_aside<G: GitRepo + GitRefs + GitHistory + GitFolder + GitObjects + ?Sized, L: LogOps>(
+    git: &G,
+    log: &L,
+    fs: &dyn FileSystem,
     folder: &Path,
     saved: bool,
     refused: &[PathBuf],
@@ -19,11 +19,10 @@ pub fn remove_set_aside(
     receipts: &dyn Fn(&Path) -> bool,
     origin: &str,
     actor: &str,
-    pids: &dyn PidProbe,
-    folders_wait: Duration,
+    wait: LockWait<'_>,
 ) -> Result<(Removed, Vec<SetAside>), FolderError> {
     remove_folder(
-        git, folder, SavedState { saved, refused, cap }, receipts, origin, actor,
-        FolderLocks { pids, folders_wait },
+        git, log, fs, folder, SavedState { saved, refused, cap }, receipts, origin, actor,
+        FolderLocks { wait },
     )
 }

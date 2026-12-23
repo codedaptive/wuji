@@ -55,6 +55,6 @@ pub use record_path::record_path;
 pub use recorded_base::RecordedBase;
 pub use request_partner::RequestPartner;
 
-pub(crate) use oplog::JsonError;
+pub(crate) use wuji_types::JsonError;
 pub(crate) use parse_record_json::parse_record_json;
 pub(crate) use record_json_value::RecordJsonValue;

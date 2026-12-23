@@ -1,4 +1,4 @@
-use gitio::Oid;
+use wuji_types::Oid;
 
 pub(crate) struct DropRefs<'a> {
     pub(crate) branch: &'a str,

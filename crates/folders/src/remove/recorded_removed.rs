@@ -1,15 +1,16 @@
-use gitio::{Git, Oid};
+use wuji_api::{GitRefs, LogOps};
+use wuji_types::Oid;
 
 use super::{done_remove, recorded_kept, remove_key, repeat_step_for, ContentOn, RepeatStep};
 use crate::make::FolderError;
 
-pub(crate) fn recorded_removed(
-    git: &Git,
+pub(crate) fn recorded_removed<G: GitRefs + ?Sized, L: LogOps + ?Sized>(
+    git: &G,
+    log: &L,
     head: &str,
     tip: &Oid,
 ) -> Result<Option<Option<ContentOn>>, FolderError> {
-    let common = git.common_dir().map_err(FolderError::Git)?;
-    let Some(done) = done_remove(&common, &remove_key(head, tip))? else {
+    let Some(done) = done_remove(log, &remove_key(head, tip))? else {
         return Ok(None);
     };
     let now = git.read_ref(head).map_err(FolderError::Git)?;

@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// Counts `refs` (gitio's list_refs shape: id, then full refname) by namespace, sorted by namespace. A name with
 /// four or more '/'-segments counts under its first three (`refs/heads/zone/folders` under `refs/heads/zone`), one

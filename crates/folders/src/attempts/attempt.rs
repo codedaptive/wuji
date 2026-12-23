@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// Attempt `k`, on `branch` (the full name, `refs/heads/try/<zone>/<request>/<k>`) at `tip`; `folder` is the
 /// worktree that has it checked out, None when none has.

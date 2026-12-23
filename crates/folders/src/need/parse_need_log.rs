@@ -1,7 +1,7 @@
 //! The text of needs.jsonl as its records and a count of the lines that are not one.
 //! Pure; parse_need_log_tests exercises it.
 
-use oplog::{parse_json, JsonValue};
+use wuji_types::{parse_json, JsonValue};
 
 use super::{NeedLog, NeedRecord};
 

@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use gitio::Git;
+use wuji_api::{FileSystem, GitFolder, GitHistory, GitObjects, GitRefs, GitRepo, LogOps};
 
 use super::attempts_refusal::attempts_refusal;
 use super::delete_folder_refs::delete_folder_refs;
@@ -14,8 +14,11 @@ use crate::plan::snap_ref;
 use crate::record::FolderKind;
 use crate::teardown::{FolderLocks, name_set_aside, SetAside, Teardown};
 
-pub(crate) fn remove_folder(
-    git: &Git,
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn remove_folder<G: GitRepo + GitRefs + GitHistory + GitFolder + GitObjects + ?Sized, L: LogOps>(
+    git: &G,
+    log: &L,
+    fs: &dyn FileSystem,
     folder: &Path,
     state: SavedState<'_>,
     receipts: &dyn Fn(&Path) -> bool,
@@ -23,11 +26,11 @@ pub(crate) fn remove_folder(
     actor: &str,
     locks: FolderLocks<'_>,
 ) -> Result<(Removed, Vec<SetAside>), FolderError> {
-    let (worktree, gone) = locate_folder(git, folder)?;
+    let (worktree, gone) = locate_folder(git, fs, folder)?;
     let Some(admin_dir) = worktree.admin_dir.clone() else {
         return Err(not_a_folder(folder, "git keeps no admin folder for it, so it is not a Wuji folder"));
     };
-    let (head, tip, record) = folder_state(git, folder, &worktree, &admin_dir, gone.is_some())?;
+    let (head, tip, record) = folder_state(git, fs, folder, &worktree, &admin_dir, gone.is_some())?;
     let (request, snap_name, snap_tip) = match (record.kind, &record.request) {
         (FolderKind::Attempt(k), _) => {
             return Err(FolderError::AttemptFolder {
@@ -65,7 +68,7 @@ pub(crate) fn remove_folder(
         &tip,
         JoinReads {
             origin: Some(origin),
-            recorded: &|| recorded_removed(git, &head, &tip),
+            recorded: &|| recorded_removed(git, log, &head, &tip),
             receipts,
         },
     )? {
@@ -76,7 +79,7 @@ pub(crate) fn remove_folder(
     }
     .map(|on| (record.zone.as_str(), request.as_str(), on));
     attempts_refusal(git, folder, &record.zone, &request)?;
-    let teardowns = name_set_aside(vec![Teardown {
+    let teardowns = name_set_aside(log, vec![Teardown {
         path: worktree.path,
         admin_dir,
         gone: gone.clone(),
@@ -85,12 +88,13 @@ pub(crate) fn remove_folder(
     let snap = snap_tip.as_ref().map(|oid| (snap_name.as_str(), oid));
     let (aside, kept) = delete_folder_refs(
         git,
+        log,
+        fs,
         folder,
         FolderRefs { branch: &head, tip: &tip, snap, keep },
         actor,
         &teardowns,
-        locks.pids,
-        locks.folders_wait,
+        locks.wait,
     )?;
     match gone {
         Some(evidence) => Ok((Removed::Gone { evidence, kept }, aside)),

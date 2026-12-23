@@ -1,5 +1,4 @@
-use gitio::Oid;
-use oplog::RefMove;
+use wuji_types::{Oid, RefMove};
 
 use super::force_op;
 

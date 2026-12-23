@@ -1,6 +1,6 @@
 //! What of a request's attempts is left: its attempt branches and attempt folders, as remove_set_aside reads them.
 
-use gitio::{Oid, Worktree};
+use wuji_types::{Oid, Worktree};
 
 use super::orphan_attempts;
 use crate::plan::attempt_number;

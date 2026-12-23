@@ -1,6 +1,6 @@
 //! Which commit a zone folder starts on, from the zone branch's tip and the caller's start commit.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::{FolderError, ZoneStart};
 

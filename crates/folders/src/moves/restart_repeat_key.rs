@@ -1,5 +1,4 @@
-use gitio::Oid;
-use oplog::{OpPhase, OpRecord};
+use wuji_types::{Oid, OpPhase, OpRecord};
 
 pub(super) fn restart_repeat_key(records: &[OpRecord], zone: &str, start: &Oid) -> Option<String> {
     let last = records.iter().rev().find(|record| {

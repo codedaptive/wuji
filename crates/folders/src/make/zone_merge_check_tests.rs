@@ -4,7 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::zone_merge_check::zone_merge_check;
 use super::FolderError;

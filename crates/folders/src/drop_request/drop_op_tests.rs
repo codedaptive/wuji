@@ -1,8 +1,7 @@
 // codechi:test rit
 //! drop_op: the folder-drop op's every field, from literals, with and without kept refs and a snapshot ref.
 
-use gitio::Oid;
-use oplog::{Op, RefMove};
+use wuji_types::{Oid, Op, RefMove};
 
 use super::drop_op;
 

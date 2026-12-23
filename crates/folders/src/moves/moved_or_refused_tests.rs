@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use gitio::FolderMoveOutcome;
+use wuji_types::FolderMoveOutcome;
 
 use super::moved_or_refused::moved_or_refused;
 use crate::make::FolderError;

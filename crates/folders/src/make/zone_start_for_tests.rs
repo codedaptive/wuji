@@ -1,7 +1,7 @@
 // codechi:test rit
 //! zone_start_for: the tip wins, else the start creates the branch, else the zone branch is missing.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::zone_start_for::zone_start_for;
 use super::{FolderError, ZoneStart};

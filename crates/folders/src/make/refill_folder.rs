@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use gitio::Git;
+use wuji_api::GitFolder;
 
 use super::refill_cone::refill_cone;
 use super::skip_refill::skip_refill;
@@ -8,7 +8,9 @@ use super::{git_cone, FolderError};
 use crate::plan::is_whole;
 use crate::record::FolderRecord;
 
-pub(crate) fn refill_folder(git: &Git, path: &Path, existing: FolderRecord) -> Result<FolderRecord, FolderError> {
+pub(crate) fn refill_folder<G: GitFolder + ?Sized>(
+    git: &G, path: &Path, existing: FolderRecord,
+) -> Result<FolderRecord, FolderError> {
     let refill = refill_cone(&existing)?;
     if skip_refill(&git.status_paths(path).map_err(FolderError::Git)?) {
         return Ok(existing);

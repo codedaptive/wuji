@@ -8,15 +8,12 @@
 //! (sweep_holds_gone_joined_folder_with_non_utf8_snapshot); sweeps.rs also covers its Git error from a snapshot tree
 //! git cannot read (sweep_holds_gone_joined_folder_with_unreadable_snapshot_tree).
 
-use gitio::{Git, Oid};
+use wuji_api::GitObjects;
+use wuji_types::Oid;
 
 use crate::make::FolderError;
 
-/// True when the folder is `gone`, has a snapshot ref at `snap`, and that commit's tree differs from the tree of
-/// `tip`: the snapshot may hold work the branch does not. False, with no git run, for a present folder or one with no
-/// snapshot ref. Both trees are read with Git::tree_of, which reads no message, author or committer, so a commit that
-/// is not UTF-8 compares by its tree like any other; a tree git cannot read is that Git error, as FolderError::Git.
-pub(crate) fn gone_snapshot_differs(git: &Git, gone: bool, snap: Option<&Oid>, tip: &Oid) -> Result<bool, FolderError> {
+pub(crate) fn gone_snapshot_differs<G: GitObjects + ?Sized>(git: &G, gone: bool, snap: Option<&Oid>, tip: &Oid) -> Result<bool, FolderError> {
     let Some(snap) = snap.filter(|_| gone) else {
         return Ok(false);
     };

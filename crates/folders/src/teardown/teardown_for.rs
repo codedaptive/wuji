@@ -1,18 +1,12 @@
-//! teardown_for: the Teardown for one listed worktree, from its presence.
-//! No unit test: it reads the record and the filesystem. Covered by the removal, sweep and attempts ZITs in
-//! tests/folders/, and the remove_every ZITs in tests/folders/remove_every.rs.
-
-use gitio::{Git, Worktree};
+use wuji_api::FileSystem;
+use wuji_types::Worktree;
 
 use super::Teardown;
 use crate::make::{not_a_folder, FolderError};
 use crate::presence::{folder_presence, Presence};
 
-/// The Teardown for `worktree`, from folder_presence: Present has no evidence; Gone carries its evidence; Unreachable
-/// is FolderUnreachable naming the folder and why, so nothing of it is torn down. folder_presence's errors pass
-/// through (NotAFolder for an entry with no admin folder or no Wuji record, Io, Record).
-pub(crate) fn teardown_for(git: &Git, worktree: &Worktree) -> Result<Teardown, FolderError> {
-    let gone = match folder_presence(git, worktree)? {
+pub(crate) fn teardown_for<G: ?Sized>(git: &G, fs: &dyn FileSystem, worktree: &Worktree) -> Result<Teardown, FolderError> {
+    let gone = match folder_presence(git, fs, worktree)? {
         Presence::Present => None,
         Presence::Gone { evidence } => Some(evidence),
         Presence::Unreachable { why } => {

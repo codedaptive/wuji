@@ -4,8 +4,7 @@
 
 use std::collections::HashSet;
 
-use gitio::Oid;
-use oplog::ProtectedRef;
+use wuji_types::{Oid, ProtectedRef};
 
 use super::{closed_snap_refs, extra_ref_verdict, snapshot_of, stale_replayed_refs, ExtraRef, Leftover};
 use crate::make::FolderError;

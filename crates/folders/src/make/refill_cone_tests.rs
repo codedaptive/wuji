@@ -2,7 +2,7 @@
 //! refill_cone: the record's paths as one sorted, deduplicated cone; no paths is the empty cone for a zone folder
 //! and refused for a request folder; "." is kept.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::refill_cone::refill_cone;
 use super::FolderError;

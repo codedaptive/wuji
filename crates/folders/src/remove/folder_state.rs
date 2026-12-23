@@ -1,12 +1,14 @@
 use std::path::{Path, PathBuf};
 
-use gitio::{Git, Oid, Worktree};
+use wuji_api::{FileSystem, GitFolder, GitRepo};
+use wuji_types::{Oid, Worktree};
 
 use crate::make::{not_a_folder, read_folder_record, FolderError};
 use crate::record::FolderRecord;
 
-pub(crate) fn folder_state(
-    git: &Git,
+pub(crate) fn folder_state<G: GitRepo + GitFolder + ?Sized>(
+    git: &G,
+    fs: &dyn FileSystem,
     folder: &Path,
     worktree: &Worktree,
     admin_dir: &Path,
@@ -20,6 +22,6 @@ pub(crate) fn folder_state(
     };
     let head = head.ok_or_else(|| not_a_folder(folder, "its HEAD names no branch"))?;
     let tip = tip.ok_or_else(|| not_a_folder(folder, "its branch has no commit"))?;
-    let record = read_folder_record(&record_dir)?.ok_or_else(|| not_a_folder(folder, "a worktree with no Wuji folder record"))?;
+    let record = read_folder_record(fs, &record_dir)?.ok_or_else(|| not_a_folder(folder, "a worktree with no Wuji folder record"))?;
     Ok((head, tip, record))
 }

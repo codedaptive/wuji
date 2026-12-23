@@ -1,6 +1,6 @@
 //! Whether keep_set_aside may move the request branch to the kept attempt's tip without dropping a commit.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// True when `merge_base`, the merge base of `request_tip` and the kept tip, is `request_tip` itself: the kept tip
 /// descends from the request tip, so moving the request branch there drops no commit. False otherwise, also when

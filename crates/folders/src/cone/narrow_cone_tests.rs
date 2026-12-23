@@ -4,7 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::narrow_cone;
 use crate::make::FolderError;

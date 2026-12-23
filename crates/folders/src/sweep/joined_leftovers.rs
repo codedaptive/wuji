@@ -1,6 +1,6 @@
 //! Which leftover request branches have joined their zone, chosen from git's merge bases as data.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::Leftover;
 

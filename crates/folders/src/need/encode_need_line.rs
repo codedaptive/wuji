@@ -1,7 +1,7 @@
 //! One widening as a line of needs.jsonl.
 //! Pure; encode_need_line_tests exercises it.
 
-use oplog::write_json_string;
+use wuji_types::write_json_string;
 
 use super::NeedRecord;
 

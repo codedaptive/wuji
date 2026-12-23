@@ -1,6 +1,6 @@
 //! What a Failed op's record says the refusal was: a ref that had moved, or the op's step refusing.
 
-use oplog::{OpRecord, OpResult};
+use wuji_types::{OpRecord, OpResult};
 
 use super::FolderError;
 

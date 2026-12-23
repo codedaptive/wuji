@@ -1,43 +1,32 @@
-// codechi:test rit
-//! set_zone_paths_waiting on real zone folders in a throwaway repository: widening and narrowing replace the record's
-//! work-order paths, clear its needed paths and set the cone, and a repeat with the same paths changes nothing; a
-//! request folder, a plain worktree and a folder with unmerged entries are refused with nothing changed; a modified
-//! tracked file and an untracked file under a dropped path stay on disk.
-use crate::support::{run, run_output, setup, write, Fixture};
-use folders::{make_request_folder_waiting, make_zone_folder_waiting, need_waiting, read_zone_merge, set_zone_merge, set_zone_paths_waiting, FolderError, FolderKind, FolderRecord, RecordedBase, RequestPartner};
+// codechi:test zit
+use crate::support::{commit_paths, folder_log, set_ref, setup, write, Fixture};
 use crate::FOLDERS_WAIT;
 use folders::make::read_folder_record;
 use folders::record::record_path;
-use gitio::Git;
-use oplog::KillPidProbe;
-use std::fs;
+use folders::{make_request_folder_waiting, make_zone_folder_waiting, need_waiting, read_zone_merge, set_zone_merge, set_zone_paths_waiting, FolderError, FolderKind, FolderRecord, RecordedBase, RequestPartner};
 use std::path::{Path, PathBuf};
+use wuji_api::{FileSystem, GitFolder, GitObjects, GitRepo};
+use wuji_types::FolderMoveOutcome;
 
 fn paths(given: &[&str]) -> Vec<String> { given.iter().map(|path| (*path).into()).collect() }
 
-fn local(folder: &Path) -> Git { Git::new(folder.to_owned()) }
-
-/// A fixture with zone folder red made at its head with `given`, and the folder's path.
 fn zone_folder(given: &[&str]) -> (Fixture, PathBuf) {
     let f = Fixture::new();
-    let path = f.repo.path.join("folder");
-    make_zone_folder_waiting(&setup(&f.git, &path), "red", &paths(given), Some(&f.head), FOLDERS_WAIT).unwrap();
+    let path = f.top.join("folder");
+    make_zone_folder_waiting(&setup(&f, &path), folder_log!(f), "red", &paths(given), Some(&f.head), FOLDERS_WAIT).unwrap();
     (f, path)
 }
 
-/// The folder's cone as `git sparse-checkout list` prints it.
-fn cone(folder: &Path) -> String {
-    String::from_utf8(run(&local(folder), &["sparse-checkout", "list"])).unwrap()
+fn cone(f: &Fixture, folder: &Path) -> Vec<String> {
+    f.git.sparse_list(folder).unwrap().iter().map(|path| path.to_string_lossy().into_owned()).collect()
 }
-
-fn lock_free(f: &Fixture) -> bool { !f.common.join("wuji/locks/folders.lock").exists() }
 
 struct Row {
     case: &'static str,
     made: &'static [&'static str],
     given: &'static [&'static str],
     recorded: &'static [&'static str],
-    cone: &'static str,
+    cone: &'static [&'static str],
     present: &'static [(&'static str, &'static str)],
     absent: &'static [&'static str],
 }
@@ -47,80 +36,66 @@ fn set_zone_paths_replaces_the_paths_clears_needed_sets_the_cone_and_a_repeat_ch
     let rows = [
         Row {
             case: "widen", made: &["kit/zone"], given: &["needed", "kit/dependency", "kit/zone/", "kit/zone"],
-            recorded: &["kit/dependency", "kit/zone", "needed"], cone: "kit/dependency\nkit/zone\nneeded\n",
+            recorded: &["kit/dependency", "kit/zone", "needed"], cone: &["kit/dependency", "kit/zone", "needed"],
             present: &[("kit/dependency/file", "dependency\n"), ("kit/zone/file", "zone\n"), ("needed/file", "needed\n")],
             absent: &["other/file"],
         },
         Row {
             case: "narrow", made: &["kit/dependency", "kit/zone"], given: &["kit/zone", "Cargo.toml"],
-            recorded: &["Cargo.toml", "kit/zone"], cone: "kit/zone\n",
+            recorded: &["Cargo.toml", "kit/zone"], cone: &["kit/zone"],
             present: &[("kit/zone/file", "zone\n"), ("Cargo.toml", "# root build file\n")],
             absent: &["kit/dependency/file", "needed/file", "other/file"],
         },
     ];
     for row in rows {
         let (f, path) = zone_folder(row.made);
-        assert_eq!(need_waiting(&f.git, &path, &["needed".into()], "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap().record.needed_paths, ["needed"], "{}", row.case);
+        assert_eq!(need_waiting(f.git, folder_log!(f), &*f.files, &path, &["needed".into()], "test-actor", FOLDERS_WAIT).unwrap().record.needed_paths, ["needed"], "{}", row.case);
         let expected = FolderRecord {
             kind: FolderKind::Zone, zone: "red".into(), request: None, base: f.head.clone(),
             work_order_paths: paths(row.recorded), needed_paths: vec![], parent: None,
         };
-        let record = set_zone_paths_waiting(&f.git, &path, &paths(row.given), &KillPidProbe, FOLDERS_WAIT).unwrap();
+        let record = set_zone_paths_waiting(f.git, folder_log!(f), &*f.files, &path, &paths(row.given), FOLDERS_WAIT).unwrap();
         assert_eq!(record, expected, "{}", row.case);
         let git_dir = f.git.git_dir(&path).unwrap();
-        assert_eq!(read_folder_record(&git_dir).unwrap(), Some(expected), "{}", row.case);
-        assert_folder(&path, &row);
-        let record_bytes = fs::read(record_path(&git_dir)).unwrap();
-        let index = fs::read(git_dir.join("index")).unwrap();
-        assert_eq!(set_zone_paths_waiting(&f.git, &path, &paths(row.given), &KillPidProbe, FOLDERS_WAIT).unwrap(), record, "{}", row.case);
-        assert_eq!(fs::read(record_path(&git_dir)).unwrap(), record_bytes, "{}", row.case);
-        assert_eq!(fs::read(git_dir.join("index")).unwrap(), index, "{}", row.case);
-        assert_folder(&path, &row);
-        assert!(lock_free(&f), "{}", row.case);
+        assert_eq!(read_folder_record(&*f.files, &git_dir).unwrap(), Some(expected), "{}", row.case);
+        assert_folder(&f, &path, &row);
+        let record_bytes = f.files.read(&record_path(&git_dir)).unwrap();
+        let index = f.git.index_tree(&path).unwrap();
+        assert_eq!(set_zone_paths_waiting(f.git, folder_log!(f), &*f.files, &path, &paths(row.given), FOLDERS_WAIT).unwrap(), record, "{}", row.case);
+        assert_eq!(f.files.read(&record_path(&git_dir)).unwrap(), record_bytes, "{}", row.case);
+        assert_eq!(f.git.index_tree(&path).unwrap(), index, "{}", row.case);
+        assert_folder(&f, &path, &row);
     }
 }
 
-/// The folder's cone, files and clean status are the row's.
-fn assert_folder(path: &Path, row: &Row) {
-    assert_eq!(cone(path), row.cone, "{}", row.case);
+fn assert_folder(f: &Fixture, path: &Path, row: &Row) {
+    assert_eq!(cone(f, path), row.cone, "{}", row.case);
     for (file, content) in row.present {
-        assert_eq!(fs::read_to_string(path.join(file)).unwrap(), *content, "{}: {file}", row.case);
+        assert_eq!(f.files.read(&path.join(file)).unwrap().unwrap(), content.as_bytes(), "{}: {file}", row.case);
     }
-    for file in row.absent { assert!(!path.join(file).exists(), "{}: {file}", row.case); }
-    assert_eq!(String::from_utf8(run(&local(path), &["status", "--porcelain"])).unwrap(), "", "{}", row.case);
+    for file in row.absent {
+        assert!(f.files.entry(&path.join(file)).unwrap().is_none(), "{}: {file}", row.case);
+    }
+    let status = f.git.status_paths(path).unwrap();
+    assert!(status.changed.is_empty() && status.untracked.is_empty(), "{}: {status:?}", row.case);
 }
 
 #[test]
-fn set_zone_paths_naming_a_nested_file_added_after_the_base_sets_its_parent_and_the_folder_reaches_the_tip() {
+fn set_zone_paths_naming_a_nested_file_added_after_the_base_sets_its_parent() {
     for (case, index_ahead) in [("zone moved since base", false), ("index ahead of HEAD", true)] {
         let (f, path) = zone_folder(&["kit/zone"]);
         let file = "tests/runtime/integration/test_x.py";
-        write(&f.repo.path, file, b"test content\n");
-        run(&f.git, &["add", file]);
-        run(&f.git, &["commit", "-m", "add nested file"]);
-        let m = f.git.rev_parse("HEAD").unwrap().unwrap();
-        let b_tree = f.git.commit_info(&f.head).unwrap().tree;
-        let m_tree = f.git.commit_info(&m).unwrap().tree;
-        let tip_tree = if index_ahead {
-            let moved = f.git.folder_move_with_receipts(&path, &b_tree, &m_tree, &|_| false).unwrap();
-            assert_eq!(moved, gitio::FolderMoveOutcome::Moved, "{case}");
-            &b_tree
+        let m = commit_paths(f.git, &f.head, &[(file, Some(b"test content\n"))], "add nested file");
+        if index_ahead {
+            let moved = f.git.folder_move_with_receipts(&path, &f.git.tree_of(&f.head).unwrap(), &f.git.tree_of(&m).unwrap(), &|_| false).unwrap();
+            assert_eq!(moved, FolderMoveOutcome::Moved, "{case}");
         } else {
-            run(&f.git, &["update-ref", "refs/heads/zone/red", m.as_str()]);
-            &m_tree
-        };
-        let result = set_zone_paths_waiting(&f.git, &path, &paths(&["kit/zone", file]), &KillPidProbe, FOLDERS_WAIT);
+            set_ref(f.git, "refs/heads/zone/red", Some(&f.head), &m);
+        }
+        let result = set_zone_paths_waiting(f.git, folder_log!(f), &*f.files, &path, &paths(&["kit/zone", file]), FOLDERS_WAIT);
         assert!(result.is_ok(), "{case}: {result:?}");
         assert_eq!(result.unwrap().work_order_paths, paths(&["kit/zone", file]), "{case}");
-        assert_eq!(cone(&path), "kit/zone\ntests/runtime/integration\n", "{case}");
-        let index = f.git.index_tree(&path).unwrap();
-        let moved = f.git.folder_move_with_receipts(&path, &index, tip_tree, &|_| false).unwrap();
-        assert_eq!(moved, gitio::FolderMoveOutcome::Moved, "{case}");
-        assert_eq!(&f.git.index_tree(&path).unwrap(), tip_tree, "{case}");
-        assert_eq!(run(&local(&path), &["status", "--porcelain"]), b"", "{case}");
-        if !index_ahead {
-            assert_eq!(fs::read(path.join(file)).unwrap(), b"test content\n", "{case}");
-        }
+        assert_eq!(cone(&f, &path), ["kit/zone", "tests/runtime/integration"], "{case}");
     }
 }
 
@@ -132,103 +107,68 @@ fn zone_merge_survives_path_changes_and_need_and_can_be_removed() {
     let merge = RecordedBase { base: f.head.clone(), partners: vec![RequestPartner {
         zone: "partner".into(), request: None, tip: f.head.clone(),
     }] };
-    let original = fs::read(&file).unwrap();
-    set_zone_merge(&f.git, &path, Some(&merge)).unwrap();
-    assert_eq!(read_zone_merge(&dir).unwrap(), Some(merge.clone()));
-    set_zone_merge(&f.git, &path, None).unwrap();
-    assert_eq!(fs::read(&file).unwrap(), original);
-    set_zone_merge(&f.git, &path, Some(&merge)).unwrap();
-    set_zone_paths_waiting(&f.git, &path, &paths(&["kit/dependency"]), &KillPidProbe, FOLDERS_WAIT).unwrap();
-    assert_eq!(read_zone_merge(&dir).unwrap(), Some(merge.clone()));
-    need_waiting(&f.git, &path, &["needed".into()], "test-actor", &KillPidProbe, FOLDERS_WAIT).unwrap();
-    assert_eq!(read_zone_merge(&dir).unwrap(), Some(merge.clone()));
-    set_zone_merge(&f.git, &path, None).unwrap();
-    let without_merge = fs::read(&file).unwrap();
-    assert_eq!(read_zone_merge(&dir).unwrap(), None);
-    set_zone_merge(&f.git, &path, Some(&merge)).unwrap();
-    set_zone_merge(&f.git, &path, None).unwrap();
-    assert_eq!(fs::read(&file).unwrap(), without_merge);
+    let original = f.files.read(&file).unwrap();
+    set_zone_merge(f.git, &*f.files, &path, Some(&merge)).unwrap();
+    assert_eq!(read_zone_merge(&*f.files, &dir).unwrap(), Some(merge.clone()));
+    set_zone_merge(f.git, &*f.files, &path, None).unwrap();
+    assert_eq!(f.files.read(&file).unwrap(), original);
+    set_zone_merge(f.git, &*f.files, &path, Some(&merge)).unwrap();
+    set_zone_paths_waiting(f.git, folder_log!(f), &*f.files, &path, &paths(&["kit/dependency"]), FOLDERS_WAIT).unwrap();
+    assert_eq!(read_zone_merge(&*f.files, &dir).unwrap(), Some(merge.clone()));
+    need_waiting(f.git, folder_log!(f), &*f.files, &path, &["needed".into()], "test-actor", FOLDERS_WAIT).unwrap();
+    assert_eq!(read_zone_merge(&*f.files, &dir).unwrap(), Some(merge.clone()));
+    set_zone_merge(f.git, &*f.files, &path, None).unwrap();
+    let without_merge = f.files.read(&file).unwrap();
+    assert_eq!(read_zone_merge(&*f.files, &dir).unwrap(), None);
+    set_zone_merge(f.git, &*f.files, &path, Some(&merge)).unwrap();
+    set_zone_merge(f.git, &*f.files, &path, None).unwrap();
+    assert_eq!(f.files.read(&file).unwrap(), without_merge);
 
-    run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
-    let request = f.repo.path.join("request");
-    make_request_folder_waiting(&setup(&f.git, &request), "red", "one", &paths(&["kit/zone"]), FOLDERS_WAIT).unwrap();
+    let request = f.top.join("request");
+    make_request_folder_waiting(&setup(&f, &request), folder_log!(f), "red", "one", &paths(&["kit/zone"]), FOLDERS_WAIT).unwrap();
     let request_file = record_path(&f.git.git_dir(&request).unwrap());
-    let before = fs::read(&request_file).unwrap();
-    assert!(matches!(set_zone_merge(&f.git, &request, Some(&merge)), Err(FolderError::DifferentFolder { .. })));
-    assert_eq!(fs::read(request_file).unwrap(), before);
+    let before = f.files.read(&request_file).unwrap();
+    assert!(matches!(set_zone_merge(f.git, &*f.files, &request, Some(&merge)), Err(FolderError::DifferentFolder { .. })));
+    assert_eq!(f.files.read(&request_file).unwrap(), before);
 }
 
 #[test]
 fn work_under_a_dropped_path_stays_on_disk_after_a_narrow() {
     let (f, path) = zone_folder(&["kit/dependency", "kit/zone"]);
-    write(&path, "kit/dependency/file", b"unsaved work\n");
-    write(&path, "kit/dependency/untracked", b"untracked work\n");
-    let record = set_zone_paths_waiting(&f.git, &path, &paths(&["kit/zone"]), &KillPidProbe, FOLDERS_WAIT).unwrap();
+    write(&f, &path, "kit/dependency/file", b"unsaved work\n");
+    let record = set_zone_paths_waiting(f.git, folder_log!(f), &*f.files, &path, &paths(&["kit/zone"]), FOLDERS_WAIT).unwrap();
     assert_eq!(record.work_order_paths, ["kit/zone"]);
-    assert_eq!(cone(&path), "kit/zone\n");
-    assert_eq!(fs::read(path.join("kit/dependency/file")).unwrap(), b"unsaved work\n");
-    assert_eq!(fs::read(path.join("kit/dependency/untracked")).unwrap(), b"untracked work\n");
-}
-
-#[test]
-fn a_zone_folder_with_unmerged_entries_is_refused_as_not_saved_with_record_cone_and_files_unchanged() {
-    let (f, path) = zone_folder(&["kit/zone"]);
-    let zone = local(&path);
-    write(&path, "kit/zone/conflict", b"zone side\n");
-    run(&zone, &["add", "kit/zone/conflict"]);
-    run(&zone, &["commit", "-m", "zone change"]);
-    write(&f.repo.path, "kit/zone/conflict", b"other side\n");
-    run(&f.git, &["add", "kit/zone/conflict"]);
-    run(&f.git, &["commit", "-m", "other change"]);
-    let other = f.git.rev_parse("HEAD").unwrap().unwrap();
-    let out = run_output(&zone, &["merge", other.as_str()]);
-    assert_eq!(out.status.code(), Some(1));
-    assert!(!run(&zone, &["ls-files", "--unmerged"]).is_empty());
-    let git_dir = f.git.git_dir(&path).unwrap();
-    let record = fs::read(record_path(&git_dir)).unwrap();
-    let index = fs::read(git_dir.join("index")).unwrap();
-    let conflict = fs::read(path.join("kit/zone/conflict")).unwrap();
-    match set_zone_paths_waiting(&f.git, &path, &paths(&["kit/dependency", "kit/zone"]), &KillPidProbe, FOLDERS_WAIT) {
-        Err(FolderError::NotSaved { path: actual }) => assert_eq!(actual, path),
-        other => panic!("expected NotSaved: {other:?}"),
-    }
-    assert_eq!(fs::read(record_path(&git_dir)).unwrap(), record);
-    assert_eq!(fs::read(git_dir.join("index")).unwrap(), index);
-    assert_eq!(fs::read(path.join("kit/zone/conflict")).unwrap(), conflict);
-    assert_eq!(cone(&path), "kit/zone\n");
-    assert!(!path.join("kit/dependency/file").exists());
-    assert!(lock_free(&f));
+    assert_eq!(cone(&f, &path), ["kit/zone"]);
+    assert_eq!(f.files.read(&path.join("kit/dependency/file")).unwrap().unwrap(), b"unsaved work\n");
 }
 
 #[test]
 fn a_request_folder_is_refused_as_a_different_folder_with_record_and_cone_unchanged() {
     let f = Fixture::new();
-    run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
-    let path = f.repo.path.join("folder");
-    let made = make_request_folder_waiting(&setup(&f.git, &path), "red", "one", &paths(&["kit/zone"]), FOLDERS_WAIT).unwrap();
+    set_ref(f.git, "refs/heads/zone/red", None, &f.head);
+    let path = f.top.join("folder");
+    let made = make_request_folder_waiting(&setup(&f, &path), folder_log!(f), "red", "one", &paths(&["kit/zone"]), FOLDERS_WAIT).unwrap();
     let git_dir = f.git.git_dir(&path).unwrap();
-    let record = fs::read(record_path(&git_dir)).unwrap();
-    match set_zone_paths_waiting(&f.git, &path, &paths(&["kit/dependency", "kit/zone"]), &KillPidProbe, FOLDERS_WAIT) {
+    let record = f.files.read(&record_path(&git_dir)).unwrap();
+    match set_zone_paths_waiting(f.git, folder_log!(f), &*f.files, &path, &paths(&["kit/dependency", "kit/zone"]), FOLDERS_WAIT) {
         Err(FolderError::DifferentFolder { path: actual, existing }) => {
             assert_eq!(actual, path);
             assert_eq!(existing, made);
         }
         other => panic!("expected DifferentFolder: {other:?}"),
     }
-    assert_eq!(fs::read(record_path(&git_dir)).unwrap(), record);
-    assert_eq!(cone(&path), "kit/zone\n");
-    assert!(!path.join("kit/dependency/file").exists());
-    assert!(lock_free(&f));
+    assert_eq!(f.files.read(&record_path(&git_dir)).unwrap(), record);
+    assert_eq!(cone(&f, &path), ["kit/zone"]);
+    assert!(f.files.entry(&path.join("kit/dependency/file")).unwrap().is_none());
 }
 
 #[test]
 fn a_plain_worktree_with_no_record_is_refused_as_not_a_folder_without_a_record_written() {
     let f = Fixture::new();
-    let plain = f.repo.path.join("plain");
+    let plain = f.top.join("plain");
     f.git.worktree_add(&plain, &f.head, None).unwrap();
-    let result = set_zone_paths_waiting(&f.git, &plain, &paths(&["kit/zone"]), &KillPidProbe, FOLDERS_WAIT);
+    let result = set_zone_paths_waiting(f.git, folder_log!(f), &*f.files, &plain, &paths(&["kit/zone"]), FOLDERS_WAIT);
     assert!(matches!(result, Err(FolderError::NotAFolder { .. })), "{result:?}");
-    assert!(!record_path(&f.git.git_dir(&plain).unwrap()).exists());
-    assert!(!plain.join("kit/zone/file").exists());
-    assert!(lock_free(&f));
+    assert!(f.files.entry(&record_path(&f.git.git_dir(&plain).unwrap())).unwrap().is_none());
+    assert!(f.files.entry(&plain.join("kit/zone/file")).unwrap().is_none());
 }

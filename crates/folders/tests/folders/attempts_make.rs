@@ -1,12 +1,11 @@
-// codechi:test rit
-//! make_attempts_waiting in a throwaway repository: the cases src/attempts/make_attempts_waiting.rs's header names.
+// codechi:test zit
 use super::attempt_support::{make, try_ref, Attempts, REQ_REF};
 use super::maintenance_support::records;
-use crate::support::{assert_branch_op, assert_ordinary, setup, Fixture};
+use crate::support::{assert_branch_op, assert_ordinary, folder_log, setup, Fixture};
 use folders::make::read_folder_record;
 use folders::{FolderError, FolderKind, FolderRecord};
-use oplog::{acquire_lock, host_name, oplog_path, release_lock, KillPidProbe, LockError, LockName, LockRecord};
-use std::{fs, time::Duration};
+use wuji_api::{FileSystem, GitFolder, GitRefs, GitRepo};
+use wuji_types::{LockError, LockName, LockRecord};
 
 fn expected(a: &Attempts, k: u32) -> FolderRecord {
     FolderRecord {
@@ -25,23 +24,19 @@ fn three_attempts_sit_beside_the_request_branch_each_on_its_try_branch_at_the_re
     for k in 1..=3 {
         let folder = a.dir.join(format!("try-{k}"));
         assert_eq!(a.f.git.read_ref(&try_ref(k)).unwrap(), Some(a.f.head.clone()));
-        assert_ordinary(&a.f.git, &folder, &format!("try/red/one/{k}"), &a.f.head, &["kit/zone"]);
+        assert_ordinary(&a.f, &folder, &format!("try/red/one/{k}"), &a.f.head, &["kit/zone"]);
         let git_dir = a.f.git.git_dir(&folder).unwrap();
-        assert_eq!(read_folder_record(&git_dir).unwrap(), Some(expected(&a, k)));
-        assert_eq!(fs::read(git_dir.join("locked")).unwrap(), b"ccwuji folder\n");
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::MetadataExt;
-            let volume = fs::symlink_metadata(&folder).unwrap().dev();
-            let record = fs::read_to_string(folders::record::record_path(&git_dir)).unwrap();
-            assert!(record.contains(&format!("\"parent\":\"req/red/one\",\"volume\":\"{volume}\"")), "{record}");
-        }
+        assert_eq!(read_folder_record(&*a.f.files, &git_dir).unwrap(), Some(expected(&a, k)));
+        assert_eq!(a.f.files.read(&git_dir.join("locked")).unwrap().unwrap(), b"ccwuji folder\n");
+        let volume = a.f.files.volume_of(&folder).unwrap();
+        let bytes = a.f.files.read(&folders::record::record_path(&git_dir)).unwrap().unwrap();
+        let record = String::from_utf8(bytes).unwrap();
+        assert!(record.contains(&format!("\"parent\":\"req/red/one\",\"volume\":\"{volume}\"")), "{record}");
     }
     let ops = records(&a.f);
     assert_eq!(ops.len(), start + 6);
-    for k in 1..=3u32 {
-        let at = start + 2 * (k as usize - 1);
-        assert_branch_op(&ops[at..at + 2], &format!("try/red/one/{k}"), &a.f.head);
+    for (k, pair) in (1..=3).zip(ops[start..].chunks_exact(2)) {
+        assert_branch_op(pair, &format!("try/red/one/{k}"), &a.f.head);
     }
 }
 
@@ -49,8 +44,7 @@ fn three_attempts_sit_beside_the_request_branch_each_on_its_try_branch_at_the_re
 fn a_repeat_makes_nothing_new_and_returns_the_same_records() {
     let a = Attempts::with(2);
     let before = a.state();
-    let again = a.make(2).unwrap();
-    assert_eq!(again, vec![expected(&a, 1), expected(&a, 2)]);
+    assert_eq!(a.make(2).unwrap(), vec![expected(&a, 1), expected(&a, 2)]);
     assert_eq!(a.state(), before);
 }
 
@@ -58,49 +52,45 @@ fn a_repeat_makes_nothing_new_and_returns_the_same_records() {
 fn zero_attempts_is_plan_with_nothing_made() {
     let a = Attempts::new();
     let before = a.state();
-    match a.make(0) {
-        Err(FolderError::Plan(_)) => {}
-        other => panic!("expected Plan, got {other:?}"),
-    }
+    assert!(matches!(a.make(0), Err(FolderError::Plan(_))));
     assert_eq!(a.state(), before);
-    assert!(!a.dir.exists());
+    assert!(a.f.files.entry(&a.dir).unwrap().is_none());
 }
 
 #[test]
 fn a_missing_request_branch_is_request_branch_missing_with_nothing_made() {
     let f = Fixture::new();
-    let dir = f.repo.path.join("attempts");
+    let dir = f.top.join("attempts");
     match make(&f, &dir, 2) {
         Err(FolderError::RequestBranchMissing { branch }) => assert_eq!(branch, "req/red/one"),
         other => panic!("expected RequestBranchMissing, got {other:?}"),
     }
-    assert!(!dir.exists());
+    assert!(f.files.entry(&dir).unwrap().is_none());
     assert_eq!(f.git.read_ref(&try_ref(1)).unwrap(), None);
     assert_eq!(f.git.worktree_list().unwrap().len(), 1);
-    assert!(!oplog_path(&f.common).exists());
-    assert!(!f.common.join("wuji/locks/folders.lock").exists());
+    assert!(records(&f).is_empty());
+    super::maintenance_support::caller(&f, || Ok(())).unwrap();
 }
 
 #[test]
 fn a_folders_lock_held_by_a_live_pid_is_lock_with_nothing_made_and_the_holder_untouched() {
     let a = Attempts::new();
-    let holder = LockRecord { start: None, pid: std::process::id(), host: host_name().unwrap(), key: "other-command".into(), since: 123 };
-    let held = acquire_lock(&a.f.common, &LockName::Folders, &holder, &KillPidProbe).unwrap();
-    let lock = fs::read(&held.path).unwrap();
+    let holder = LockRecord { start: None, pid: 1, host: "memory".into(), key: "other-command".into(), since: 123 };
+    a.f.log.hold_lock(&LockName::Folders, holder.clone());
     let before = a.state();
-    match folders::make_attempts_waiting(&setup(&a.f.git, &a.dir), "red", "one", &["kit/zone".into()], 2, Duration::ZERO) {
-        Err(folders::AttemptsStopped {
-            refusal: FolderError::Lock(LockError::Held { path, holder: actual, .. }),
-            checkouts,
-        }) => {
-            assert!(checkouts.is_empty());
-            assert_eq!(path, held.path);
-            assert_eq!(actual, holder);
+    for _ in 0..2 {
+        match folders::make_attempts_waiting(&setup(&a.f, &a.dir), folder_log!(a.f), "red", "one", &["kit/zone".into()], 2, crate::NO_WAIT) {
+            Err(folders::AttemptsStopped {
+                refusal: Some(FolderError::Lock(LockError::Held { holder: actual, .. })),
+                checkouts,
+                made: 0,
+            }) => {
+                assert!(checkouts.is_empty());
+                assert_eq!(actual, holder);
+            }
+            other => panic!("expected Lock, got {other:?}"),
         }
-        other => panic!("expected Lock, got {other:?}"),
+        assert_eq!(a.state(), before);
+        assert!(a.f.files.entry(&a.dir).unwrap().is_none());
     }
-    assert_eq!(fs::read(&held.path).unwrap(), lock);
-    assert_eq!(a.state(), before);
-    assert!(!a.dir.exists());
-    release_lock(&held).unwrap();
 }

@@ -1,0 +1,64 @@
+use crate::{build_output, optional::optional, space, System};
+use std::ffi::OsString;
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
+use wuji_types::{BuildDirClone, EntryFacts, TreeSize};
+
+impl wuji_api::FileSystem for System {
+    fn read(&self, path: &Path) -> io::Result<Option<Vec<u8>>> {
+        optional(fs::read(path))
+    }
+
+    fn write_whole(&self, path: &Path, bytes: &[u8]) -> io::Result<()> {
+        crate::write_whole::write_whole(path, bytes)
+    }
+
+    fn append_line(&self, path: &Path, bytes: &[u8]) -> io::Result<()> {
+        crate::append_line::append_line(path, bytes)
+    }
+
+    fn remove_file(&self, path: &Path) -> io::Result<bool> {
+        crate::remove_file::remove_file(path)
+    }
+
+    fn rename(&self, from: &Path, to: &Path) -> io::Result<()> {
+        fs::rename(from, to)
+    }
+
+    fn create_dir_all(&self, path: &Path) -> io::Result<()> {
+        fs::create_dir_all(path)
+    }
+
+    fn list(&self, dir: &Path) -> io::Result<Option<Vec<OsString>>> {
+        crate::list::list(dir)
+    }
+
+    fn entry(&self, path: &Path) -> io::Result<Option<EntryFacts>> {
+        crate::entry::entry(path)
+    }
+
+    fn remove_tree(&self, path: &Path) -> io::Result<bool> {
+        crate::remove_tree::remove_tree(path)
+    }
+
+    fn clone_tree(&self, parent: &Path, folder: &Path, dir: &str) -> BuildDirClone {
+        build_output::clone_tree(parent, folder, dir)
+    }
+
+    fn measure_tree(&self, path: &Path, skip: &[&str]) -> io::Result<TreeSize> {
+        crate::measure_tree::measure_tree(path, skip)
+    }
+
+    fn free_bytes(&self, path: &Path) -> io::Result<u64> {
+        space::free_bytes(path)
+    }
+
+    fn volume_of(&self, path: &Path) -> io::Result<u64> {
+        space::volume_of(path)
+    }
+
+    fn realpath_forgiving(&self, path: &Path) -> PathBuf {
+        wuji_types::realpath_forgiving(path, |p| fs::canonicalize(p))
+    }
+}

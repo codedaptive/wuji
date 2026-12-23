@@ -1,6 +1,6 @@
 //! JSON text to the members of a folder record's object, for the subset the record uses.
 
-use oplog::{parse_json_string, JsonError};
+use wuji_types::{parse_json_string, JsonError};
 
 use super::RecordJsonValue;
 

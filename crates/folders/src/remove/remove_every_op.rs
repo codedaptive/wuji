@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use oplog::Op;
+use wuji_types::Op;
 
 /// Kind "folder-remove", key "folders:remove-every:<path>@<op_id>", reason "remove folder <path>", no moves: the op
 /// journals one folder's teardown, and cli deletes the refs later in one transaction. The op id in the key makes each

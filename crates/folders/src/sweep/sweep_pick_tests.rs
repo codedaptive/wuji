@@ -6,7 +6,7 @@
 //! listed zone's is absent; one listed twice is picked once; a refused extra is ExtraRefRefused with nothing
 //! picked, even with a stale one present.
 
-use oplog::ProtectedRef;
+use wuji_types::ProtectedRef;
 
 use super::{sweep_pick, Leftover};
 use crate::test_ref_pairs::{oid, picked, refs, strings as names, strings as zones};

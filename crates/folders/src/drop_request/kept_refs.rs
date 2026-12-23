@@ -1,4 +1,4 @@
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::KeepFacts;
 use crate::plan::{dropped_ref, PlanError};

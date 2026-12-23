@@ -1,18 +1,23 @@
-//! A folder's unsaved work, counted from git's status.
-//! No unit test: it runs git; tests/folders/disk_cases.rs (the `unsaved_` cases) covers it, and count_unsaved_tests
-//! the counting.
-
 use std::path::Path;
 
-use gitio::Git;
+use wuji_api::{FileSystem, GitFolder};
 
-use super::{count_unsaved, UnsavedCounts};
+use super::{count_unsaved, UnsavedOrSkipped};
 use crate::make::FolderError;
+use crate::presence::{presence_at, Presence};
 
-/// The counts of `folder`'s unsaved work: its changed and conflicted paths, and its untracked files. It takes no
-/// lock and writes nothing, as the status run is read-only. A folder whose status cannot be read is
-/// Err(FolderError::Git), and a disk listing that measures that folder fails on the error. It counts one folder:
-/// the disk report does not carry the counts, so a caller reads them per folder and shows them beside it.
-pub fn folder_unsaved(git: &Git, folder: &Path) -> Result<UnsavedCounts, FolderError> {
-    git.status_paths(folder).map(|paths| count_unsaved(&paths)).map_err(FolderError::Git)
+pub fn folder_unsaved<G: ?Sized + GitFolder>(
+    git: &G, fs: &dyn FileSystem, folder: &Path, volume: Option<u64>,
+) -> Result<UnsavedOrSkipped, FolderError> {
+    let presence = presence_at(fs, folder, volume);
+    if presence != Presence::Present {
+        return Ok(UnsavedOrSkipped::Skipped(presence));
+    }
+    match git.status_paths(folder) {
+        Ok(paths) => Ok(UnsavedOrSkipped::Counts(count_unsaved(&paths))),
+        Err(error) => match presence_at(fs, folder, volume) {
+            Presence::Present => Err(FolderError::Git(error)),
+            other => Ok(UnsavedOrSkipped::Skipped(other)),
+        },
+    }
 }

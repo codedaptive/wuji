@@ -66,11 +66,15 @@ checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 name = "folders"
 version = "1.3.1"
 dependencies = [
+ "git-memory",
  "gitio",
- "libc",
  "oplog",
+ "oplog-memory",
+ "system-memory",
  "testkit",
- "windows-sys",
+ "wuji-api",
+ "wuji-system",
+ "wuji-types",
 ]
 
 [[package]]

@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// Attempt `k`, whose folder is `folder`, is re-made at a new commit holding `tree` (its snapshot's tree) with
 /// `parent` (its snapshot's first parent) as its one parent; the folder's index is set to `tree`.

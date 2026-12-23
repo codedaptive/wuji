@@ -1,6 +1,6 @@
 // codechi:test zut
 
-use oplog::{OpPhase, OpRecord, RefMove};
+use wuji_types::{OpPhase, OpRecord, RefMove};
 
 use super::restart_done_check::restart_done_check;
 use super::Restarted;

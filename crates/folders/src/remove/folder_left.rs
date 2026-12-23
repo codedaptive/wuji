@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// One finding of uninit_folder_checks (SPEC-folders WO-folders-5 "uninit_folder_checks").
 #[derive(Debug, Clone, PartialEq, Eq)]

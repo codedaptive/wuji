@@ -1,6 +1,6 @@
 //! Where a branch stands, after its delete op was answered as a repeat, against the tip it is deleted from.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::RepeatStep;
 

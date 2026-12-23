@@ -1,13 +1,12 @@
 use std::path::PathBuf;
-use std::time::Duration;
 
-use gitio::{Git, Oid, Person};
-use oplog::{read_wuji_trailers, write_wuji_trailers, PidProbe};
+use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRepo, LogOps};
+use wuji_types::{pick_wuji_trailers, wuji_trailer_pairs, Oid, Person};
 
 use super::{orphan_attempts, remade_message, remade_trailers, remake_plan, Remake, RemakeStopped, Snap};
 use crate::make::{
     git_cone_at, make_branch, not_a_folder, read_folder_record, refill_cone, with_folder_record, with_folders_lock,
-    FolderError,
+    FolderError, LockWait,
 };
 use crate::plan::{attempt_branch, is_whole, request_branch, TRYSNAP_REF_PREFIX};
 use crate::record::FolderRecord;
@@ -18,42 +17,44 @@ struct Prepared {
     tip: Oid,
 }
 
-pub fn remake_orphans(
-    git: &Git,
+pub fn remake_orphans<G: GitRepo + GitRefs + GitFolder + GitObjects + ?Sized, L: LogOps>(
+    git: &G,
+    log: &L,
+    fs: &dyn FileSystem,
     zone: &str,
     request: &str,
     actor: &str,
-    pids: &dyn PidProbe,
-    folders_wait: Duration,
+    wait: LockWait<'_>,
 ) -> Result<Vec<PathBuf>, RemakeStopped> {
     let mut remade = Vec::new();
-    match remake_each(git, zone, request, actor, pids, folders_wait, &mut remade) {
+    match remake_each(git, log, fs, zone, request, actor, wait, &mut remade) {
         Ok(()) => Ok(remade),
         Err(error) => Err(RemakeStopped { remade, error }),
     }
 }
 
-fn remake_each(
-    git: &Git,
+#[allow(clippy::too_many_arguments)]
+fn remake_each<G: GitRepo + GitRefs + GitFolder + GitObjects + ?Sized, L: LogOps>(
+    git: &G,
+    log: &L,
+    fs: &dyn FileSystem,
     zone: &str,
     request: &str,
     actor: &str,
-    pids: &dyn PidProbe,
-    folders_wait: Duration,
+    wait: LockWait<'_>,
     remade: &mut Vec<PathBuf>,
 ) -> Result<(), FolderError> {
     let branch = request_branch(zone, request).map_err(FolderError::Plan)?;
-    let common = git.common_dir().map_err(FolderError::Git)?;
     let key = format!("folders:remake:{branch}");
-    let prepared = with_folders_lock(git, &common, &key, folders_wait, pids, || {
-        prepare(git, zone, request)
+    let prepared = with_folders_lock(log, &key, wait, || {
+        prepare(git, fs, zone, request)
     })?;
     remade.reserve(prepared.len());
     for Prepared { remake, git_dir, tip } in prepared {
         let branch = attempt_branch(zone, request, remake.k).map_err(FolderError::Plan)?;
         let folder = &remake.folder;
         let folder_key = format!("folder:remake:{}", git_dir.display());
-        with_folder_record(git, &common, folder, &git_dir, &folder_key, folders_wait, pids, |read| {
+        with_folder_record(log, fs, folder, &git_dir, &folder_key, wait, |read| {
             let cone = folder_cone(git, &remake, &read.record)?;
             git.set_index(folder, &remake.tree).map_err(FolderError::Git)?;
             if !cone.is_empty() {
@@ -61,15 +62,15 @@ fn remake_each(
             }
             Ok(())
         })?;
-        with_folders_lock(git, &common, &key, folders_wait, pids, || {
-            make_branch(git, actor, &common, &branch, &tip)
+        with_folders_lock(log, &key, wait, || {
+            make_branch(git, log, actor, &branch, &tip)
         })?;
         remade.push(remake.folder);
     }
     Ok(())
 }
 
-fn prepare(git: &Git, zone: &str, request: &str) -> Result<Vec<Prepared>, FolderError> {
+fn prepare<G: GitRepo + GitRefs + GitFolder + GitObjects + ?Sized>(git: &G, fs: &dyn FileSystem, zone: &str, request: &str) -> Result<Vec<Prepared>, FolderError> {
     let refs = git
         .list_refs(&format!("refs/heads/try/{zone}/{request}/"))
         .map_err(FolderError::Git)?;
@@ -99,7 +100,7 @@ fn prepare(git: &Git, zone: &str, request: &str) -> Result<Vec<Prepared>, Folder
     let mut checked = Vec::new();
     for remake in remakes {
         let git_dir = git.git_dir(&remake.folder).map_err(FolderError::Git)?;
-        let record = read_folder_record(&git_dir)?
+        let record = read_folder_record(fs, &git_dir)?
             .ok_or_else(|| not_a_folder(&remake.folder, "a worktree with no Wuji folder record"))?;
         folder_cone(git, &remake, &record)?;
         checked.push((remake, git_dir));
@@ -111,7 +112,7 @@ fn prepare(git: &Git, zone: &str, request: &str) -> Result<Vec<Prepared>, Folder
     }).collect()
 }
 
-fn folder_cone(git: &Git, remake: &Remake, record: &FolderRecord) -> Result<Vec<String>, FolderError> {
+fn folder_cone<G: GitFolder + ?Sized>(git: &G, remake: &Remake, record: &FolderRecord) -> Result<Vec<String>, FolderError> {
     let folder = &remake.folder;
     let cone = refill_cone(record)?;
     if is_whole(&cone) {
@@ -121,17 +122,22 @@ fn folder_cone(git: &Git, remake: &Remake, record: &FolderRecord) -> Result<Vec<
     git_cone_at(git, &remake.tree, &cone)
 }
 
-fn remade_commit(
-    git: &Git,
+fn remade_commit<G: GitObjects + ?Sized>(
+    git: &G,
     zone: &str,
     request: &str,
     remake: &Remake,
     author: Option<&Person>,
 ) -> Result<Oid, FolderError> {
     let parent = git.commit_info(&remake.parent).map_err(FolderError::Git)?;
-    let trailers = remade_trailers(zone, request, read_wuji_trailers(git, &parent.message).ok().as_ref());
-    let message =
-        write_wuji_trailers(git, &remade_message(request, remake.k), &trailers).map_err(FolderError::Git)?;
+    let parent_trailers = git
+        .trailers(&parent.message)
+        .ok()
+        .and_then(|pairs| pick_wuji_trailers(&pairs).ok());
+    let trailers = remade_trailers(zone, request, parent_trailers.as_ref());
+    let message = git
+        .with_trailers(&remade_message(request, remake.k), &wuji_trailer_pairs(&trailers))
+        .map_err(FolderError::Git)?;
     git.commit_tree(
         &remake.tree,
         std::slice::from_ref(&remake.parent),

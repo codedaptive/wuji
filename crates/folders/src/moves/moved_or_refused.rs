@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use gitio::FolderMoveOutcome;
+use wuji_types::FolderMoveOutcome;
 
 use crate::make::FolderError;
 

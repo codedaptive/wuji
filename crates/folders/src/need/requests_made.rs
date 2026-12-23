@@ -3,7 +3,7 @@
 
 use std::collections::BTreeSet;
 
-use oplog::{OpPhase, OpRecord};
+use wuji_types::{OpPhase, OpRecord};
 
 /// The "requests made" of a zone (SPEC-cli 05 stats row): the distinct refnames under `refs/heads/req/<zone>/` that
 /// a done "folder-branch" op creates (old None). Folders holds it because folders makes those branches:

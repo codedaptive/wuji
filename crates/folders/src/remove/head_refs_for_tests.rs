@@ -1,6 +1,6 @@
 // codechi:test zut
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::{head_refs_for, HeadRefs};
 use crate::make::FolderError;

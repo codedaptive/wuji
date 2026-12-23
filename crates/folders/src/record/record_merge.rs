@@ -1,6 +1,6 @@
 //! A zone record's "merge" value back to the merge its folder stands on.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::partner_item::partner_item;
 use super::{FolderKind, RecordJsonValue, RecordedBase, RequestPartner};

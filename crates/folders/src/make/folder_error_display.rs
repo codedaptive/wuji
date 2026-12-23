@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::attempt_refs_left_text::attempt_refs_left_text;
 use super::attempts_remain_text::attempts_remain_text;

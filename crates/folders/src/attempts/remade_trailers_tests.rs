@@ -2,7 +2,7 @@
 //! remade_trailers: the parent's change ID, request and zone when all three are there and name this request and
 //! zone; otherwise none, including for trailers that could not be read.
 
-use oplog::{ChangeId, WujiTrailers};
+use wuji_types::{ChangeId, WujiTrailers};
 
 use super::remade_trailers;
 

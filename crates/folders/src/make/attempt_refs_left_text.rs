@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// The text of AttemptRefsLeft: `moved` and `at` (None reads "no commit"), then the folders at `removed`, joined
 /// with ", ", or "no attempt folder was removed" when `removed` is empty.

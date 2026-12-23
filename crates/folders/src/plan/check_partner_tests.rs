@@ -1,7 +1,7 @@
 // codechi:test rit
 //! The zone is checked, the request only when present, and the owner's refusal passes through unchanged.
 
-use gitio::Oid;
+use wuji_types::Oid;
 use super::check_partner::check_partner;
 use super::{request_branch, zone_branch};
 use crate::record::RequestPartner;

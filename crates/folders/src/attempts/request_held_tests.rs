@@ -1,7 +1,7 @@
 // codechi:test rit
 //! request_held: true only when the merge base is the request tip itself.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::request_held;
 

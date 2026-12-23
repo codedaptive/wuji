@@ -1,7 +1,6 @@
 use std::path::Path;
 
-use gitio::Oid;
-use oplog::ProtectedRef;
+use wuji_types::{Oid, ProtectedRef};
 
 pub struct RestartZone<'a> {
     pub zone: &'a str,

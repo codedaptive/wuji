@@ -9,18 +9,12 @@
 
 use std::path::Path;
 
-use gitio::Git;
+use wuji_api::{GitFolder, GitRefs};
 
 use crate::attempts::attempts_left;
 use crate::make::FolderError;
 
-/// Ok when nothing of `request`'s attempts in `zone` is left: no attempt branch and no attempt folder, as
-/// attempts_left reads them from the refs under `refs/heads/try/<zone>/<request>/` and the worktree list.
-/// Otherwise AttemptsRemain for `folder`, naming the branches by full name and the folders by path as display text;
-/// the next step is keep_set_aside or drop_attempts_set_aside; an attempt folder whose branch is gone is refused by both (OrphanAttempt)
-/// until remake_orphans, which the caller runs first, makes it ordinary, and with no snapshot to re-make it from it is
-/// copied out and removed by hand. A git error listing refs or worktrees passes through as Git.
-pub(crate) fn attempts_refusal(git: &Git, folder: &Path, zone: &str, request: &str) -> Result<(), FolderError> {
+pub(crate) fn attempts_refusal<G: GitRefs + GitFolder + ?Sized>(git: &G, folder: &Path, zone: &str, request: &str) -> Result<(), FolderError> {
     let attempts = attempts_left(git, zone, request)?;
     if attempts.is_empty() {
         return Ok(());

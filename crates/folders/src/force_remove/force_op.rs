@@ -1,5 +1,4 @@
-use gitio::{GitError, Oid};
-use oplog::{Op, RefMove};
+use wuji_types::{GitError, Oid, Op, RefMove};
 
 pub(super) fn force_op(
     op_id: String,

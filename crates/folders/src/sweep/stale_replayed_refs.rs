@@ -3,7 +3,7 @@
 //! family only for removed zones, a zone no longer in Wuji's config zones. The caller passes that zone list.
 //! Its tests are zone unit tests in stale_replayed_refs_tests: the function is pure and runs no git.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 const REPLAYED_REF_PREFIX: &str = "refs/wuji/replayed/";
 
