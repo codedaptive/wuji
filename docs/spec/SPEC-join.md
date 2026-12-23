@@ -191,6 +191,10 @@ still come through the caller. Join stops after a rebase.
   - A key needs all three blob ids. A path missing on a side (added on both, or deleted on one) has no key, so it is
     neither recorded nor filled and stays conflicted. A resolution that deletes the path records nothing. A key whose
     remembered blob the repository no longer holds is read as unknown, never as an error.
+  - A conflicted path that is not unicode is never filled and stays conflicted. The tree paths Wuji writes are text
+    (GitObjects' tree_with_blobs takes `String` paths, and gitio fails such a path, SPEC-gitio). This is decided from
+    the path itself, before git is asked anything about it, so a zut proves it on git-memory with a path that is not
+    unicode (a Unix test makes one), and tree_with_blobs is not called for it.
   - The store is read only by a request's own replay in join: replay (WO-join-1) as join, join_on_base,
     join_on_base_with and release_partners run it, and resolve's continued replay (WO-join-3). absorb's rewrite reads
     none, since its new tip must be T's tree with only the folded hunks (WO-join-10, "The check"), so its conflicts

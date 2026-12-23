@@ -14,6 +14,10 @@ it depends on wuji-types and wuji-api only (below).
 - **The formatter.** run_formatter_child, the job object (job, job_start, job_drop, job_terminate, resume_threads),
   kill_process_group and peek_exit_call move into wuji-system as Runner. run_formatter keeps what it decides
   (which program, its arguments, the limit, what its answer means for the snapshot) and calls `runner.run`.
+  run_in_group, which land's bisect also calls to run each probe, takes the Runner as its first argument:
+  `run_in_group(runner, program, args, folder, limit) -> GroupRunEnd`. land passes in the Runner its own caller
+  gives it, so snapshot depends on the Runner interface and never on a real
+  process runner (house rule 3).
 - **The disk.** file_size, symlinked_ancestor, named_path_excludes and commit_paths' reads go through FileSystem's
   entry and list.
 - **Argument order.** `git`, then `log`, then `fs`, then `runner` where it runs the formatter, then the arguments

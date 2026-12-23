@@ -65,6 +65,17 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
 
     oplog's decide_lock_wait keeps its retry decision and calls lock_wait_bound for the bound. The sibling tests
     move with them as wuji-types zuts.
+  - **The decisions the op log and its stand-in share (wave 3).** oplog's Log and LogMemory (below) both call these
+    pure functions, so both decide alike (house rule 1):
+    - `check_protected_moves(moves: &[RefMove], protected: &[ProtectedRef], read_ref, merge_base) -> Result<(),
+      OplogError>`. For each move of a protected ref, it reads the ref's current value through `read_ref` and, when
+      the move goes somewhere new and not to zero, their merge base through `merge_base`. Then it judges the move by
+      protected_move_verdict. A move of a ref not in `protected` is not judged. A git failure in either read is
+      OplogError::Git, and the first refused move is its error.
+    - `recovery_outcome(decision: RecoveryDecision, op_id, key) -> Result<(OpPhase, OpResult), OplogError>`: the
+      phase and result recover closes an intent with. Done is (Done, Moved). Failed is (Failed, NotMoved) naming
+      each ref with the value it holds. Mixed is OplogError::Mixed with the op id, key and refs, so the intent
+      stays open.
   - oplog's own code imports what moved from wuji-types; its re-exports serve callers outside it.
   - The sibling tests of what moves leave oplog with it and are written as wuji-types zuts by their conditions, in
     the same set.
@@ -203,7 +214,7 @@ folders, snapshot and join reach the disk and other programs only through these 
   | `entry(path) -> io::Result<Option<EntryFacts>>` | what is at the path, not following a link: its kind, `FsEntryKind { File, Folder, Link, Other }` (EntryKind already names a git tree entry), its length, and for a link its target. EntryFacts and FsEntryKind are in wuji-types |
   | `remove_tree(path) -> io::Result<bool>` | a folder and all it holds, a link as a link; false when nothing is there |
   | `clone_tree(parent, folder, dir) -> BuildDirClone` | one build dir of clone_build_dirs: everything clone_build_dir does today for `dir` (relative to both folders), answering its BuildDirClone, moved to wuji-types. The walk is made on descriptors so that nothing put in place by name afterwards is cloned, so the walk and the refusals it meets (a symlinked ancestor on either side, a symlink at the dir, an unopenable holder) belong to the implementation, never to the caller. folders keeps the loop over the build dirs and its default list. A pure decision both implementations make (the outcome from what each side holds, a refusal's words) goes to wuji-types, so the stand-in answers Absent, Kept and Refused as the real one does |
-  | `measure_tree(path, skip) -> io::Result<TreeSize>` | folders' measure_tree, with `skip` as it takes it and TreeSize moved to wuji-types; folders words the io error as its FolderError today. A link, a Windows junction included (std's is_symlink), counts as the length of the text read_link gives; its target is neither counted nor walked, and its own modified time counts toward newest. An entry the walk listed that answers not found when the walk reads it (its facts, or the listing of a folder it listed) is gone mid-walk, as on a live build: it counts zero bytes and no time, nothing below it is walked, and the walk goes on. Any other error stays the error. A `path` not found at all is zero bytes and no time, as today. So is a `path` whose facts were read but whose own listing then answers not found: it vanished between the two, as an entry gone mid-walk does. The real file system cannot be made to lose an entry at that instant, so no contract case holds this. system-memory's own test covers it with its vanish hook (below) |
+  | `measure_tree(path, skip) -> io::Result<TreeSize>` | folders' measure_tree, with `skip` as it takes it and TreeSize moved to wuji-types; folders words the io error as its FolderError today. A link, a Windows junction included (std's is_symlink), counts as the length of the text read_link gives; its target is neither counted nor walked, and its own modified time counts toward newest. An entry the walk listed that answers not found when the walk reads it (its facts, or the listing of a folder it listed) is gone mid-walk, as on a live build: it counts zero bytes and no time, nothing below it is walked, and the walk goes on. Any other error stays the error. A `path` not found at all is zero bytes and no time, as today. So is a `path` whose facts were read but whose own listing then answers not found: it vanished between the two, as an entry gone mid-walk does. The real file system cannot be made to lose an entry at that instant, so no contract case holds this. system-memory's own test covers it with its vanish hook (below). Both file systems add each entry by wuji-types' pure `measure_entry(size: TreeSize, kind: FsEntryKind, len, mtime: Option<u64>) -> TreeSize`: a folder adds no bytes, a file, a link or any other entry adds `len` (saturating), and the entry's time, when it has one, counts toward newest |
   | `free_bytes(path) -> io::Result<u64>` | the bytes the caller may still write on that path's volume: statvfs_free_bytes on Unix, free_bytes_available_to_caller on Windows. A path holding a NUL answers InvalidInput, as std does |
   | `volume_of(path) -> io::Result<u64>` | folders' volume_of, per platform as today |
   | `realpath_forgiving(path) -> PathBuf` | wuji-types' realpath_forgiving with this file system's canonicalize: std's in wuji-system; in system-memory, its tree's, which resolves each link and `..` in the prefix that exists and answers NotFound past it. It never fails |
@@ -365,8 +376,9 @@ folders, snapshot and join reach the disk and other programs only through these 
   - It can mark a path in a folder ignored. git-memory reads no ignore file; the mark stands in for git's ignore
     rules. status_paths then leaves that path out, as git's status does, and folder_move_with_receipts overwrites
     it when it is in the way, as git does (Folder moves, below). StatusPaths carries no ignored list.
-  - It can set a folder's HEAD to the all-zero id, so head answers None for it, as gitio answers an all-zero
-    revision (SPEC-gitio).
+  - It can set a folder's HEAD to the all-zero id. It then answers as gitio does: worktree_list gives that folder's
+    `head` as None, as gitio reads git's null id (SPEC-gitio worktree_list), and `head(folder)` fails as git does,
+    a GitError with exit code 128 and git's `fatal: bad object HEAD`.
   - It can mark paths in a folder's index unmerged. status_paths then answers them in `conflicted`, index_tree
     answers `IndexTreeError::Unmerged` naming them, and folder_move_with_receipts fails with a GitError before it moves
     or takes in anything, as gitio answers git's failure on an unmerged index (SPEC-gitio).
@@ -444,12 +456,20 @@ folders, snapshot and join reach the disk and other programs only through these 
   - file_system: write_whole then read gives the bytes back, and a second write replaces them; read, list and entry
     of nothing answer None; append_line after a torn tail starts a line of its own; remove_file and remove_tree
     answer true then false; rename moves a file; list is sorted; entry tells a file, a folder and a link apart, and
-    gives a link's target without following it; clone_tree's answer and the target agree, Shared or Copied holding
-    the source's files and Refused holding none of them (the real clone refuses every dir on Linux, so the suite
-    cannot require a clone); measure_tree counts
-    what was written; realpath_forgiving of a path through a link with a missing tail answers the link's target
-    with the tail appended, and of a path that exists answers it resolved. Its factory gives a `FileSystemOwner` (in `wuji_api::contract`): the FileSystem, a fresh root
-    folder the cases work under, and `make_link`, since the trait makes no link.
+    gives a link's target without following it; clone_tree's answer and the target agree. An owner whose file
+    system clones here answers Shared or Copied, holding the source's files, and Kept on a repeat. One that cannot
+    clone here answers Refused, holding none of them. The real clone refuses every dir on Linux and every other Unix
+    but macOS, and the stand-ins always copy, so each answers as its owner says and none can pass by refusing.
+    measure_tree counts what was written, a link counting the length of its target's text, and answers as newest
+    the later of two times the owner set on two files (times after the present, so no folder's own time is newer);
+    realpath_forgiving of a path through a link with a missing tail answers the link's target with the tail
+    appended, and of a path that exists answers it resolved. Its factory gives a `FileSystemOwner` (in
+    `wuji_api::contract`): the FileSystem; a fresh root folder the cases work under; `make_link`, since the trait
+    makes no link; `clones() -> bool`, whether its file system can clone a build dir on this platform (wuji-system's
+    owner: true on macOS and Windows, false elsewhere; the stand-ins' owners: true); and `set_mtime(path, secs)`,
+    which sets a file's modified time, since the trait sets none (the real owner through std's File::set_modified,
+    the stand-in's through Memory::set_mtime). Both are the test owner's, not FileSystem's: no caller of the trait
+    needs them.
   - runner: a program's exit code and output come back; a program past its limit is ended and answers as
     run_formatter_child answers a timeout. Its factory gives a `RunnerOwner` (in `wuji_api::contract`): the Runner,
     and the two programs the cases run, `exits_with` (one that exits with a given code and output) and `runs_past`

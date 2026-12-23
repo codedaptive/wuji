@@ -193,6 +193,9 @@ wuji-types, wuji-api and std (a crate for temp dirs is allowed in dev-dependenci
     in the moment after this check answers as ccvcslib finds it: before ccvcslib's own folder check, NotAWorkingCopy
     with `-C <folder>`; between that check and git's start, a start that fails (Failed with `os_error`, its section
     29), which gitio makes the could-not-be-run error with its reason ("Why git could not be run", above).
+  - `worktree_remove` (q67) is not such a call for the worktree it removes. It runs in the repository folder, and
+    git and gitio remove a linked worktree whose folder is gone, without force, by dropping its entry (the folder
+    contract case worktree_remove_of_a_gone_folder_drops_its_entry; SPEC-folders' teardown relies on it).
   - The scope is these calls alone. A call given no folder runs in the `Git`'s repository folder, whose path the
     caller holds, and its errors are as before.
 - **`Git` is the repository folder only.** `program` and `env` are gone. ccvcslib runs the first `git` file on the
