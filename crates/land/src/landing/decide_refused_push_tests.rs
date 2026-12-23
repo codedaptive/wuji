@@ -3,6 +3,7 @@
 //! absent), an absent lease, and a lease at a found tip.
 
 use super::{decide_refused_push, PublishError, PushResult};
+use crate::origin::HotfixRefusal;
 use gitio::{Oid, PushRefusal};
 
 const EXPECTED: &str = "1111111111111111111111111111111111111111";
@@ -16,7 +17,7 @@ fn oid(hex: &str) -> Oid {
 }
 
 fn stale_lease() -> PublishError {
-    PublishError::PushRefused { refname: "refs/heads/main".to_string(), refusal: PushRefusal::StaleLease }
+    PublishError::PushRefused { refname: "refs/heads/main".to_string(), refusal: HotfixRefusal::Push(PushRefusal::StaleLease) }
 }
 
 #[test]
@@ -30,7 +31,7 @@ fn remote_at_expected_returns_the_failure_unchanged() {
     let decided = decide_refused_push(Some(&oid(EXPECTED)), Some(&oid(EXPECTED)), &oid(NEW), stale_lease());
     assert!(matches!(
         decided,
-        Err(PublishError::PushRefused { ref refname, refusal: PushRefusal::StaleLease }) if refname == "refs/heads/main"
+        Err(PublishError::PushRefused { ref refname, refusal: HotfixRefusal::Push(PushRefusal::StaleLease) }) if refname == "refs/heads/main"
     ));
 }
 
@@ -62,7 +63,7 @@ fn absent_lease_with_the_remote_absent_returns_the_failure() {
     let decided = decide_refused_push(None, None, &oid(NEW), stale_lease());
     assert!(matches!(
         decided,
-        Err(PublishError::PushRefused { ref refname, refusal: PushRefusal::StaleLease }) if refname == "refs/heads/main"
+        Err(PublishError::PushRefused { ref refname, refusal: HotfixRefusal::Push(PushRefusal::StaleLease) }) if refname == "refs/heads/main"
     ));
 }
 
@@ -70,7 +71,7 @@ fn absent_lease_with_the_remote_absent_returns_the_failure() {
 fn lease_at_a_found_tip_decides_from_the_found_tip() {
     let at_found = decide_refused_push(Some(&oid(FOUND)), Some(&oid(FOUND)), &oid(NEW), stale_lease());
     assert!(
-        matches!(at_found, Err(PublishError::PushRefused { refusal: PushRefusal::StaleLease, .. })),
+        matches!(at_found, Err(PublishError::PushRefused { refusal: HotfixRefusal::Push(PushRefusal::StaleLease), .. })),
         "remote at the found lease: {at_found:?}"
     );
     let at_expected = decide_refused_push(Some(&oid(EXPECTED)), Some(&oid(FOUND)), &oid(NEW), stale_lease());

@@ -1,15 +1,19 @@
 // codechi:test zut
-use super::{judge_push_answer, HotfixJudged, HotfixRefusal};
+use super::{judge_push_answer, HotfixJudged};
+use crate::origin::HotfixRefusal;
 use crate::landing::{PublishError, PushResult, PushStepError};
 use gitio::PushRefusal;
 
 #[test]
 fn judge_push_answer_rows() {
     let cases = [
-        ("pushed", Ok(Ok(PushResult::Pushed)), Ok(Ok(PushResult::Pushed))),
+        ("pushed", Ok(PushResult::Pushed), Ok(Ok(PushResult::Pushed))),
         (
             "guard refusal",
-            Ok(Err(("refs/heads/main".into(), HotfixRefusal::Guard("origin guard refused main".into())))),
+            Err(PushStepError::Publish(PublishError::PushRefused {
+                refname: "refs/heads/main".into(),
+                refusal: HotfixRefusal::Guard("origin guard refused main".into()),
+            })),
             Ok(Err(HotfixJudged::PushRefused {
                 refname: "refs/heads/main".into(),
                 refusal: HotfixRefusal::Guard("origin guard refused main".into()),
@@ -19,7 +23,7 @@ fn judge_push_answer_rows() {
             "remote refusal",
             Err(PushStepError::Publish(PublishError::PushRefused {
                 refname: "refs/heads/main".into(),
-                refusal: PushRefusal::Hook,
+                refusal: HotfixRefusal::Push(PushRefusal::Hook),
             })),
             Ok(Err(HotfixJudged::PushRefused {
                 refname: "refs/heads/main".into(),

@@ -57,13 +57,6 @@ impl Fixture {
         fx
     }
 
-    pub fn guard_origin(&self, config: &str) {
-        let wuji = self.remote.repo.join("wuji");
-        std::fs::create_dir_all(&wuji).unwrap();
-        std::fs::write(wuji.join("guard.json"), r#"{"origin_branch":"main","integration_branch":"integration","remote":"origin"}"#).unwrap();
-        std::fs::write(wuji.join("config.json"), config).unwrap();
-    }
-
     pub fn set_ref(&self, name: &str, oid: &Oid) {
         plain(&self.repo.path, &["update-ref", name, oid.as_str()], &[]);
     }

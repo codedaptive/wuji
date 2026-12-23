@@ -12,6 +12,17 @@ mod require_none;
 mod publishing;
 #[path = "hotfix_zit/guarded_origin.rs"]
 mod guarded_origin;
+#[path = "support/guarded_origin.rs"]
+mod guarded_origin_support;
+#[cfg(unix)]
+#[path = "support/hold_origin_land.rs"]
+mod hold_origin_land;
+#[path = "support/non_bare_origin.rs"]
+mod non_bare_origin;
+#[path = "support/repo_snapshot.rs"]
+mod repo_snapshot;
+#[path = "support/snapshot.rs"]
+mod snapshot;
 #[path = "hotfix_zit/batch.rs"]
 mod batch;
 #[path = "hotfix_zit/refusals.rs"]

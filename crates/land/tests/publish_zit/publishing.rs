@@ -15,7 +15,7 @@ use crate::require_none::REQUIRE_NONE;
 use crate::require_publish_done::require_publish_done;
 use gitio::PushRefusal;
 use join::Receipts;
-use land::{land_batch_checked_settling, publish_with_push_judged_recorded, BatchLandAnswer, PublishAnswer, PublishError, PublishRecordedError};
+use land::{land_batch_checked_settling, publish_with_push_judged_recorded, BatchLandAnswer, HotfixRefusal, PublishAnswer, PublishError, PublishRecordedError};
 use oplog::{read_op_log, OpPhase, OpResult, RefMove};
 use std::path::Path;
 
@@ -91,7 +91,7 @@ fn a_push_refused_with_the_remote_still_at_expected_is_push_refused_and_keeps_th
     assert!(
         matches!(
             &result,
-            Err(PublishRecordedError::Publish(PublishError::PushRefused { refname, refusal: PushRefusal::Hook })) if refname == "refs/heads/main"
+            Err(PublishRecordedError::Publish(PublishError::PushRefused { refname, refusal: HotfixRefusal::Push(PushRefusal::Hook) })) if refname == "refs/heads/main"
         ),
         "{result:?}"
     );

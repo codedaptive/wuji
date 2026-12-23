@@ -4,6 +4,7 @@
 
 use super::{LandError, LandingStateError, PublishError};
 use crate::squash::SquashError;
+use crate::origin::HotfixRefusal;
 use gitio::{GitError, Oid, PushRefusal};
 use oplog::{OpPhase, OplogError};
 use std::error::Error;
@@ -64,7 +65,7 @@ fn state_source_is_the_inner_landing_state_error() {
 #[test]
 fn refusals_publish_makes_itself_have_no_source() {
     let refusals = [
-        PublishError::PushRefused { refname: "refs/heads/main".to_string(), refusal: PushRefusal::StaleLease },
+        PublishError::PushRefused { refname: "refs/heads/main".to_string(), refusal: HotfixRefusal::Push(PushRefusal::StaleLease) },
         PublishError::RemoteMissing { remote: "origin".to_string(), refname: "refs/heads/main".to_string() },
         PublishError::PushIntent { op_id: "op-7".to_string(), phase: OpPhase::Done },
     ];

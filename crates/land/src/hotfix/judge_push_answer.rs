@@ -1,14 +1,13 @@
-use super::{HotfixJudged, HotfixRefusal};
+use super::HotfixJudged;
 use crate::landing::{PublishError, PushResult, PushStepError};
 
 pub(crate) fn judge_push_answer(
-    answer: Result<Result<PushResult, (String, HotfixRefusal)>, PushStepError>,
+    answer: Result<PushResult, PushStepError>,
 ) -> Result<Result<PushResult, HotfixJudged>, PushStepError> {
     match answer {
-        Ok(Ok(result)) => Ok(Ok(result)),
-        Ok(Err((refname, refusal))) => Ok(Err(HotfixJudged::PushRefused { refname, refusal })),
+        Ok(result) => Ok(Ok(result)),
         Err(PushStepError::Publish(PublishError::PushRefused { refname, refusal })) => {
-            Ok(Err(HotfixJudged::PushRefused { refname, refusal: HotfixRefusal::Push(refusal) }))
+            Ok(Err(HotfixJudged::PushRefused { refname, refusal }))
         }
         Err(error) => Err(error),
     }

@@ -1,10 +1,7 @@
 // codechi:test rit
-//! Display for PublishError's own refusals (PushRefused, RemoteMissing, PushIntent), each as literal text naming what
-//! it carries and saying nothing was published or pushed; PushIntent chooses its text by OpPhase. The
-//! Land and State arms prefix LandError's and LandingStateError's text with "publish: "; the Squash, Git and Oplog
-//! arms embed another error's text and have no case here.
 
 use super::{LandError, LandingStateError, PublishError};
+use crate::origin::HotfixRefusal;
 use gitio::{Oid, PushRefusal};
 use oplog::OpPhase;
 use std::path::PathBuf;
@@ -12,12 +9,17 @@ use std::path::PathBuf;
 fn a() -> Oid { Oid::parse("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa").unwrap() }
 
 fn refused(refusal: PushRefusal) -> String {
-    PublishError::PushRefused { refname: "refs/heads/main".to_string(), refusal }.to_string()
+    PublishError::PushRefused { refname: "refs/heads/main".to_string(), refusal: HotfixRefusal::Push(refusal) }.to_string()
 }
 
 #[test]
 fn push_refused_names_the_ref_and_each_reason() {
     let tail = "; the remote's refs/heads/main is still where the landing started, so nothing was published";
+    let guard = PublishError::PushRefused {
+        refname: "refs/heads/main".into(),
+        refusal: HotfixRefusal::Guard("the origin's rule lacks review".into()),
+    };
+    assert_eq!(guard.to_string(), format!("the remote refused the push of refs/heads/main (the origin's rule lacks review){tail}"));
     assert_eq!(
         refused(PushRefusal::StaleLease),
         format!("the remote refused the push of refs/heads/main (stale lease){tail}")

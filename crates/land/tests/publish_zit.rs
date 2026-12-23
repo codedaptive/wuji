@@ -26,6 +26,22 @@ mod push_close_lock;
 mod evidence;
 #[path = "publish_zit/fixture.rs"]
 mod fixture;
+#[path = "support/guarded_origin.rs"]
+mod guarded_origin_support;
+#[cfg(unix)]
+#[path = "support/hold_origin_land.rs"]
+mod hold_origin_land;
+#[cfg(unix)]
+#[path = "support/install_stub.rs"]
+mod install_stub;
+#[path = "support/non_bare_origin.rs"]
+mod non_bare_origin;
+#[path = "support/repo_snapshot.rs"]
+mod repo_snapshot;
+#[path = "support/snapshot.rs"]
+mod snapshot;
+#[path = "publish_zit/guarded_origin.rs"]
+mod guarded_origin;
 // Windows lacks a signal and a git shim script.
 #[cfg(unix)]
 #[path = "publish_zit/kills.rs"]

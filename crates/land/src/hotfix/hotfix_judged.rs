@@ -1,4 +1,5 @@
-use crate::hotfix::{HotfixOutcome, HotfixRefusal};
+use crate::hotfix::HotfixOutcome;
+use crate::origin::HotfixRefusal;
 use crate::landing::CheckedPublish;
 use gitio::Oid;
 

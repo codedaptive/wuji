@@ -1,7 +1,5 @@
-//! Display for PublishError: each variant says why and names what it carries; the refusals publish_with_gate makes itself
-//! also say that nothing was published; PushIntent's text follows its phase (open, or already done).
-
 use crate::landing::PublishError;
+use crate::origin::HotfixRefusal;
 use gitio::PushRefusal;
 use oplog::OpPhase;
 use std::fmt;
@@ -18,7 +16,10 @@ impl fmt::Display for PublishError {
                 f,
                 "the remote refused the push of {refname} ({}); the remote's {refname} is still where the landing \
                  started, so nothing was published",
-                why(refusal)
+                match refusal {
+                    HotfixRefusal::Push(reason) => why(reason),
+                    HotfixRefusal::Guard(text) => text.clone(),
+                }
             ),
             PublishError::RemoteMissing { remote, refname } => write!(
                 f,
@@ -38,7 +39,6 @@ impl fmt::Display for PublishError {
     }
 }
 
-/// The refusal in words; Other carries git's summary verbatim.
 fn why(refusal: &PushRefusal) -> String {
     match refusal {
         PushRefusal::StaleLease => "stale lease".to_string(),

@@ -1,26 +1,26 @@
 use crate::evidence::EvidenceRule;
-use crate::hotfix::{
-    catch_up_origin, decide_hotfix_remote, guarded_origin, judge_push_answer, push_guarded_origin, HotfixJudged,
-    HotfixRefusal, HotfixRemote, HotfixRun,
-};
+use crate::hotfix::{catch_up_origin, decide_hotfix_remote, judge_push_answer, HotfixJudged, HotfixRemote, HotfixRun};
 use crate::landing::{
-    evidence_pushes, judge_remote, push_landed, push_moving, remote_origin, settle_push_intent, PublishError,
-    PushResult, PushStepError, RemoteStand,
+    evidence_pushes, judge_remote, push_landed, remote_origin, settle_push_intent, PublishError, PushResult,
+    PushStepError, RemoteStand,
 };
+use crate::origin::{push_origin, IncomingLayout, OriginPush};
 use gitio::Oid;
 
-fn push(
-    run: &HotfixRun<'_>,
-    lease: Option<&Oid>,
-) -> Result<Result<PushResult, (String, HotfixRefusal)>, PushStepError> {
+fn push(run: &HotfixRun<'_>, lease: Option<&Oid>) -> Result<PushResult, PushStepError> {
     let evidence = evidence_pushes(run.git, [run.hotfix]).map_err(PublishError::Git)?;
-    match guarded_origin(run.git, &run.refs.remote)? {
-        Some(path) => push_guarded_origin(run, &path, lease, evidence),
-        None => push_moving(
-            run.git, run.common, run.refs, run.origin, lease, run.hotfix, run.change_id, evidence, run.actor,
-        )
-        .map(Ok),
-    }
+    let push = OriginPush {
+        git: run.git,
+        common: run.common,
+        refs: run.refs,
+        actor: run.actor,
+        change_id: run.change_id,
+        expected: run.origin,
+        new: run.hotfix,
+        verb: "publish-hotfix",
+        layout: IncomingLayout::Named,
+    };
+    push_origin(&push, lease, evidence)
 }
 
 pub(crate) fn judged_remote_step(

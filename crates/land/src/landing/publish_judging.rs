@@ -15,17 +15,6 @@ use crate::squash::LandRefs;
 use gitio::Git;
 use std::ops::ControlFlow;
 
-/// No rule: Checked(NoRule), with nothing read or written. Otherwise publish_with_gate with `catch_up`, whose gate is
-/// evidence_gate (its refusals answered as Checked) except where the judged remote stands, which it answers at once,
-/// nothing pushed or moved, no push intent left open and the landing kept: a remote behind expected at `found` (absent
-/// included) is RemoteBehind { found, expected }, one diverged from it RemoteDiverged { found, expected }. With
-/// `catch_up` a remote behind is instead caught up: the evidence gate is asked as for a plain push, then one push of
-/// new leased at `found` (creating the branch when absent) carries the local origin's unpushed commits with it, and the
-/// landing is published. A remote that contains expected is fetched with its evidence refs, the gate asked Fetched, the
-/// local origin fast-forwarded to it and the landing backed out onto it: Checked(Done) with OriginMoved { found }. With
-/// `push` off, or the remote at expected or at or past new, publish_with_gate's answer (Published, NothingToPublish,
-/// OriginMoved) is Checked(Done), and the evidence gate's refusals Checked. A git failure reading the evidence is Git.
-/// The push intent's close failing after the push answered is NotRecorded.
 pub(crate) fn publish_judging(
     git: &Git,
     refs: &LandRefs,

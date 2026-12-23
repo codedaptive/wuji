@@ -45,9 +45,6 @@ use std::path::Path;
 /// is fetched and before the local origin moves. Break(refusal) answers Err(refusal) at once: nothing more is pushed
 /// or moved, and the landing state stays.
 ///
-/// `pushed` is true only when the answer is Published and this publish's push intent to new, read after the step,
-/// closed done, on either setting. The origin never moves backward: every local origin move is protected, the push
-/// leased. The push intent's close failing after the push answered is NotRecorded (push_moving); the rest is Publish.
 pub(crate) fn publish_with_gate<R>(
     git: &Git,
     refs: &LandRefs,
