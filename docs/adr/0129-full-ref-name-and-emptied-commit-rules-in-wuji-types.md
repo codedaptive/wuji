@@ -38,5 +38,6 @@
 
 ## Not chosen
 - **A plain four-tree function.** It costs a git read per replayed commit for a value that is usually not needed.
-- **Settling here which commits a replay passes to the rule** (git-memory replays root and merge commits; join
-  refuses them). That is a separate finding with its own order.
+- **Settling here which commits a replay passes to the rule.** That was a separate finding with its own order. The
+  amendment above settles it for git-memory: an emptied root is dropped and a merge is refused, as git 2.54.0 does.
+  join keeps its own refusal of root and merge commits.

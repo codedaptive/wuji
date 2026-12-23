@@ -124,3 +124,25 @@ On the land lead's and Kong's questions, while WO-land-8c was built. No outcome 
 - **A failed intent close after a verified push** still answers Pushed: the remote holds the tip. The next run's
   settle closes the intent before it reads the last verified checkpoint.
 - **A refname that is not a request branch** is Failed, with nothing read or pushed. Only a fault reaches it.
+
+## Amendment, 2026-12-23: how the hosted proof reads its target (test routing only)
+- Decided by: Designer-Wuji, while Bob was away (RD-away), on the land lead's three questions from WO-land-8c-hosted
+  and Orc-Wuji's note on ssh prompts. On Bob's review list.
+- Spec changed (SPEC-cli 02 "Hosted proof"):
+  - The origin URL is read as git reads it. On Unix, `d:/dir/wuji` names the ssh alias `d`. On Windows, a drive
+    letter is a local path.
+  - An SSH-form host must resolve to github.com through `ssh -G`.
+  - HTTPS keeps the origin's `user@`. A URL holding a password is not run.
+  - git runs with `GIT_TERMINAL_PROMPT=0` and no input. No ssh option is added, so a prompt from ssh itself goes to
+    the terminal the run was started from.
+- Why:
+  - **Git's reading, not a second one.** A proof that read the URL differently from git could check one host and
+    push to another.
+  - **The same form, but no secret.** The spec already says "in the same form", and a user name is not a credential:
+    the machine's credential helper chooses the account from it. Dropping it, as built, could reach the target as
+    another account. A password in the URL is a token, and the proof never passes or stores one. Copying it into the
+    throwaway repository's config would do both.
+  - **No BatchMode.** `ssh -o BatchMode=yes` would make an ssh prompt fail at once. But git passes it only through
+    `GIT_SSH_COMMAND` or `core.sshCommand`, and setting either replaces the machine's own. That changes the
+    setup the spec says is used as is. The proof runs only when a person asks for it by hand, and that person sees
+    the prompt. A run with no terminal fails at the prompt and answers not run.

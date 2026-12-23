@@ -227,6 +227,14 @@ are the ones Dan's ADR 0196 section 32 binds to.
       ssh alias included), `ssh://[user@]<host>/<owner>/<repo>[.git]`, or HTTPS (`https://[user@]<host>/<owner>/<repo>[.git]`).
       The target is `<owner>/wuji-checkpoint-test` on the same host, in the same form. So `johnb/wuji` gives
       `johnb/wuji-checkpoint-test`, and an org fork gives the org's.
+    - **The URL is read as git reads it.** With no `://`, a colon before the first slash makes it SSH form. On
+      Windows, a drive letter (`d:/dir/wuji`) is a local path instead, as git takes it there. On Unix,
+      `d:/dir/wuji` names the ssh host alias `d`.
+    - **The host is github.com.** An `ssh://` or HTTPS URL names github.com itself. An SSH-form host, an alias
+      included, must resolve there: `ssh -G <host>` gives the hostname `github.com` or `ssh.github.com`. Otherwise
+      the proof is not run.
+    - **HTTPS keeps its user.** The target keeps the origin's `user@`, as the same form says. An origin URL holding a
+      password (`user:<secret>@`) is not run: the proof never copies a secret into a config.
     - **A clone with no hosted origin** (no `origin`, or a local path) needs `WUJI_CHECKPOINT_TEST_OWNER`, with the
       target `https://github.com/<owner>/wuji-checkpoint-test.git`. When the variable is set and an owner can also
       be derived, the two must agree.
@@ -240,12 +248,17 @@ are the ones Dan's ADR 0196 section 32 binds to.
     - **Credentials.** The proof uses the running machine's own git and gh credential setup, as is, and never reads,
       prints, stores or passes a token. It runs only when asked by hand (`WUJI_HOSTED_PROOF=1`), never in the default
       suite. A CI job for a fork it does not trust gets no credentials, so it answers not run.
+    - **Prompts.** git runs with `GIT_TERMINAL_PROMPT=0` and no input, so it never waits on its own credential
+      prompt. The proof adds no ssh option, since the machine's ssh setup is used as is. A host-key or passphrase
+      prompt that ssh raises itself reads the terminal the run was started from, where the person who set
+      `WUJI_HOSTED_PROOF=1` answers it. With no terminal, ssh fails and the proof is not run.
     - **Kept apart from production.** Each case makes its own throwaway local repository whose Wuji config names the
       test target as `checkpoint_remote`. It never reads or writes any other repository's config. Its refs are named
       by a run id (zone `proof-<run id>`), so runs never meet. They stay on the test repository while remote deletion
       is held.
     - **Its own tests** (ZUT, the derivation as data): a user fork; an org fork in SSH-alias form; HTTPS with and
-      without `.git`; a local clone with the variable set; a local clone without it, answering not run; the variable
+      without `.git`; HTTPS with a user, kept, and with a password, not run; a one-letter host on Unix read as an
+      ssh alias; a local clone with the variable set; a local clone without it, answering not run; the variable
       and the URL disagreeing, answering not run; and no case ever giving codedaptive or the upstream unless the
       fork's own URL names it.
     - The proof's report names the order it ran for, each case's result, and the refs it wrote.
