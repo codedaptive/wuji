@@ -10,6 +10,6 @@ pub(crate) fn free_disk_at(fs: &dyn FileSystem, path: &Path) -> Result<u64, Fold
         .unwrap_or(Path::new("."));
     fs.free_bytes(probe).map_err(|e| FolderError::DiskProbe {
         path: probe.to_path_buf(),
-        reason: format!("statvfs on {}: {e}", probe.display()),
+        reason: e.to_string(),
     })
 }

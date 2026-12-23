@@ -13,10 +13,10 @@ pub(crate) fn move_tree(state: &mut State, from: &Path, to: &Path) -> io::Result
         return Err(ErrorKind::InvalidInput.into());
     }
     match state.tree.get(&to) {
+        Some(Node::Folder(_)) if !matches!(source, Node::Folder(_)) => return Err(ErrorKind::IsADirectory.into()),
         Some(Node::Folder(_)) if state.tree.keys().any(|p| p.parent() == Some(&to)) => {
             return Err(ErrorKind::DirectoryNotEmpty.into());
         }
-        Some(Node::Folder(_)) if !matches!(source, Node::Folder(_)) => return Err(ErrorKind::IsADirectory.into()),
         Some(Node::File(_, _) | Node::Link(_, _)) if matches!(source, Node::Folder(_)) => {
             return Err(ErrorKind::NotADirectory.into());
         }

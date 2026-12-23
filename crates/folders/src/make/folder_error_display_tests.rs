@@ -94,11 +94,11 @@ fn below_floor_says_the_folder_was_not_made() {
 fn disk_probe_names_the_path_and_reason() {
     let err = FolderError::DiskProbe {
         path: PathBuf::from("/wt"),
-        reason: "volume available capacity for /wt: the system gave no figure".to_string(),
+        reason: "the system gave no figure".to_string(),
     };
     assert_eq!(
         text(err),
-        "cannot read free disk at /wt: volume available capacity for /wt: the system gave no figure"
+        "cannot read free disk at /wt: the system gave no figure"
     );
 }
 

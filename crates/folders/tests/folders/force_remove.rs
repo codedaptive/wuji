@@ -1,11 +1,11 @@
 // codechi:test zit
-use super::maintenance_support::{caller, refs, Removal, ACTOR, BRANCH, SNAP};
+use super::maintenance_support::{caller, records, refs, Removal, ACTOR, BRANCH, SNAP};
 use super::set_aside::gone;
 use crate::support::{commit, folder_log, set_ref, write};
 use folders::Dropped;
 use std::path::Path;
-use wuji_api::{GitFolder, GitObjects, GitRefs};
-use wuji_types::Oid;
+use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs};
+use wuji_types::{Oid, OpPhase};
 
 fn save_snapshot(m: &Removal, tip: &Oid) -> Oid {
     let tree = m.local.snapshot_tree_excluding(tip, &[]).unwrap();
@@ -47,6 +47,44 @@ fn remove_content_force_unsaved_unjoined_keeps_branch_and_snapshot() {
     assert!(folders::finish_set_aside(&*m.f.files, &aside).is_empty());
     assert!(gone(&m.f, &aside[0].path));
     assert!(gone(&m.f, &aside[0].file));
+}
+
+fn force_keeps_snapshot(gone_folder: bool, branch_present: bool, snapshot_present: bool) {
+    let m = Removal::new();
+    if snapshot_present { m.snapshot(); }
+    if !branch_present {
+        set_ref(m.f.git, BRANCH, Some(&m.f.head), &Oid::parse(&"0".repeat(40)).unwrap());
+    }
+    if gone_folder { m.f.files.remove_tree(&m.folder).unwrap(); }
+    let (dropped, aside) = caller(&m.f, || folders::force_remove_set_aside(
+        m.f.git, folder_log!(m.f), &*m.f.files, &m.folder, true, ACTOR, crate::FOLDERS_WAIT)).unwrap();
+    if snapshot_present {
+        let op = records(&m.f).into_iter().find(|r| r.kind == "folder-drop" && r.phase == OpPhase::Intent).unwrap();
+        let prefix = format!("refs/wuji/dropped/red/one/{}", op.op_id);
+        let branch = branch_present.then(|| format!("{prefix}/branch"));
+        let snapshot = format!("{prefix}/snapshot");
+        assert_eq!(dropped, Dropped::Kept { branch: branch.clone(), snapshot: Some(snapshot.clone()) });
+        if let Some(branch) = branch { assert_eq!(m.f.git.read_ref(&branch).unwrap(), Some(m.f.head.clone())); }
+        assert_eq!(m.f.git.read_ref(&snapshot).unwrap(), Some(m.f.head.clone()));
+    } else {
+        assert_eq!(dropped, Dropped::Nothing);
+    }
+    assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), None);
+    assert_eq!(m.f.git.read_ref(SNAP).unwrap(), None);
+    assert!(folders::finish_set_aside(&*m.f.files, &aside).is_empty());
+}
+
+macro_rules! force_rows {
+    ($($name:ident: $gone:expr, $branch:expr, $snapshot:expr;)*) => {$ (
+        #[test]
+        fn $name() { force_keeps_snapshot($gone, $branch, $snapshot); }
+    )*};
+}
+force_rows! {
+    ff_fs_force_present_branch_snapshot: false, true, true;
+    ff_fs_force_gone_branch_snapshot: true, true, true;
+    ff_fs_force_present_snapshot_without_branch: false, false, true;
+    ff_fs_force_without_branch_or_snapshot: false, false, false;
 }
 
 #[test]

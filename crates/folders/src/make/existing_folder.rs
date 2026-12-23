@@ -11,6 +11,10 @@ pub fn existing_folder<G: GitRepo + GitFolder + ?Sized>(
     fs: &dyn FileSystem,
     path: &Path,
 ) -> Result<Option<FolderRecord>, FolderError> {
+    let kind = fs.entry(path).ok().flatten().map(|entry| entry.kind);
+    if kind == Some(FsEntryKind::Link) {
+        return Err(not_a_folder(path, "a link is at this path"));
+    }
     let wanted = fs.realpath_forgiving(path);
     let listed = git
         .worktree_list()
@@ -24,16 +28,13 @@ pub fn existing_folder<G: GitRepo + GitFolder + ?Sized>(
             None => Err(not_a_folder(path, "a worktree with no Wuji folder record")),
         };
     }
-    let io = |source| FolderError::Io { path: path.to_path_buf(), source };
-    let Ok(Some(entry)) = fs.entry(path) else {
+    if kind.is_none() {
         return Ok(None);
-    };
-    if matches!(entry.kind, FsEntryKind::Folder | FsEntryKind::Link) {
-        match fs.list(path) {
-            Ok(names) if names.as_ref().is_none_or(Vec::is_empty) => return Ok(None),
-            Err(e) if entry.kind == FsEntryKind::Link && e.kind() == std::io::ErrorKind::NotADirectory => {}
-            Err(e) => return Err(io(e)),
-            Ok(_) => {}
+    }
+    if kind == Some(FsEntryKind::Folder) {
+        let names = fs.list(path).map_err(|source| FolderError::Io { path: path.to_path_buf(), source })?;
+        if names.as_ref().is_none_or(Vec::is_empty) {
+            return Ok(None);
         }
     }
     Err(not_a_folder(path, "exists and is not a worktree"))

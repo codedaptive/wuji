@@ -40,6 +40,10 @@ mod sys {
     }
 }
 
+#[cfg(test)]
+#[path = "volume_available_capacity_tests.rs"]
+mod volume_available_capacity_tests;
+
 struct Owned(*const c_void);
 
 impl Drop for Owned {
@@ -52,16 +56,15 @@ impl Drop for Owned {
 }
 
 pub(crate) fn volume_available_capacity(path: &Path) -> Result<u64, String> {
-    let fail = |why: &str| format!("volume available capacity for {}: {why}", path.display());
     let bytes = path.as_os_str().as_bytes();
-    let len = isize::try_from(bytes.len()).map_err(|_| fail("the path is longer than CoreFoundation takes"))?;
+    let len = isize::try_from(bytes.len()).map_err(|_| "the path is longer than CoreFoundation takes".to_string())?;
     // SAFETY: `bytes` is valid for `len` bytes and outlives the call, which copies them; a null allocator is the
     // default allocator.
     let url = Owned(unsafe {
         sys::CFURLCreateFromFileSystemRepresentation(ptr::null(), bytes.as_ptr(), len, u8::from(path.is_dir()))
     });
     if url.0.is_null() {
-        return Err(fail("the system made no URL of the path"));
+        return Err("the system made no URL of the path".to_string());
     }
     let mut value: *const c_void = ptr::null();
     let mut error: *const c_void = ptr::null();
@@ -77,14 +80,14 @@ pub(crate) fn volume_available_capacity(path: &Path) -> Result<u64, String> {
     };
     let (value, error) = (Owned(value), Owned(error));
     if ok == 0 {
-        return Err(fail(&description(&error)));
+        return Err(description(&error));
     }
     if value.0.is_null() {
-        return Err(fail("the system gave no figure"));
+        return Err("the system gave no figure".to_string());
     }
     // SAFETY: `value` is a live CoreFoundation object; asking its type ID and CFNumber's only reads.
     if unsafe { sys::CFGetTypeID(value.0) != sys::CFNumberGetTypeID() } {
-        return Err(fail("the system's figure is not a number"));
+        return Err("the system's figure is not a number".to_string());
     }
     let mut figure: i64 = 0;
     // SAFETY: `value` is a live CFNumber; `figure` is a valid i64 for the SInt64 type asked.
@@ -92,9 +95,9 @@ pub(crate) fn volume_available_capacity(path: &Path) -> Result<u64, String> {
         sys::CFNumberGetValue(value.0, sys::K_CF_NUMBER_SINT64_TYPE, ptr::addr_of_mut!(figure).cast::<c_void>())
     };
     if exact == 0 {
-        return Err(fail("the system's figure does not fit a 64-bit integer"));
+        return Err("the system's figure does not fit a 64-bit integer".to_string());
     }
-    u64::try_from(figure).map_err(|_| fail(&format!("the system's figure is negative ({figure})")))
+    u64::try_from(figure).map_err(|_| format!("the system's figure is negative ({figure})"))
 }
 
 fn description(error: &Owned) -> String {

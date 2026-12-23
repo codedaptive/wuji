@@ -3,6 +3,7 @@ mod build_output;
 mod entry;
 mod impl_file_system;
 mod impl_runner;
+mod link_len;
 mod list;
 mod measure_tree;
 mod optional;
@@ -15,5 +16,7 @@ mod write_whole;
 
 pub use system::System;
 
+#[cfg(test)]
+mod link_len_tests;
 #[cfg(test)]
 mod optional_tests;

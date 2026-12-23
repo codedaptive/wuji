@@ -19,6 +19,7 @@ mod record_path;
 mod record_read;
 mod recorded_base;
 mod request_partner;
+mod utf8_text;
 
 #[cfg(test)]
 mod decode_record_and_partners_tests;
@@ -42,6 +43,8 @@ mod record_merge_tests;
 mod record_path_tests;
 #[cfg(test)]
 mod record_volume_tests;
+#[cfg(test)]
+mod utf8_text_tests;
 
 pub use decode_folder_record::decode_folder_record;
 pub(crate) use decode_record_and_partners::decode_record_and_partners;
@@ -58,3 +61,4 @@ pub use request_partner::RequestPartner;
 pub(crate) use wuji_types::JsonError;
 pub(crate) use parse_record_json::parse_record_json;
 pub(crate) use record_json_value::RecordJsonValue;
+pub(crate) use utf8_text::utf8_text;
