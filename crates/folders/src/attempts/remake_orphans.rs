@@ -6,7 +6,7 @@ use oplog::{read_wuji_trailers, write_wuji_trailers, PidProbe};
 
 use super::{orphan_attempts, remade_message, remade_trailers, remake_plan, Remake, RemakeStopped, Snap};
 use crate::make::{
-    git_cone, make_branch, not_a_folder, read_folder_record, refill_cone, with_folder_record, with_folders_lock,
+    git_cone_at, make_branch, not_a_folder, read_folder_record, refill_cone, with_folder_record, with_folders_lock,
     FolderError,
 };
 use crate::plan::{attempt_branch, is_whole, request_branch, TRYSNAP_REF_PREFIX};
@@ -118,7 +118,7 @@ fn folder_cone(git: &Git, remake: &Remake, record: &FolderRecord) -> Result<Vec<
         return Ok(Vec::new());
     }
     git.sparse_list(folder).map_err(FolderError::Git)?;
-    git_cone(git, folder, &remake.tree, &cone)
+    git_cone_at(git, &remake.tree, &cone)
 }
 
 fn remade_commit(
