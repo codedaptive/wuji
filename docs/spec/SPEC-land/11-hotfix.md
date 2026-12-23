@@ -102,8 +102,9 @@ PublishRecordedError is publish's (04 "A push not recorded").
     OriginMoved, above).
   - **The origin's `land` held**: exit 4, naming the holder and since when. On a first run nothing is opened or
     pushed yet. On a repeat the clone's open intent is left open for the next repeat.
-  - **A kill** anywhere in step 1 is finished by the repeat as above: it finds the clone's open intent, takes the
-    origin's `land`, reads the origin's branch, and when it holds the hotfix closes the intent and skips step 1; otherwise step 1 runs again,
+  - **A kill** anywhere in step 1 is finished by the repeat as above: it finds the clone's open intent, then keeps
+    step 1's order: it takes the origin's `land`, runs the origin's recover, and only then reads the origin's branch.
+    When the branch holds the hotfix, the repeat closes the intent and skips step 1; otherwise step 1 runs again,
     and each of its ops is repeat-safe (records already there stand, incoming refs already there are left).
 - **PushRefused** (ADR 0106). A push of step 1 that the remote refuses for a reason other than its lease (a hook,
   its guard, git's own words) answers `PushRefused {refname, refusal}`, with promote's name and fields (14; promote's `refusal` stays gitio's

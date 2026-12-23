@@ -34,8 +34,10 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
   (cone) to the zone's paths, its in-repo dependencies and the root build files, given by the caller; then checkout.
 - **What goes to git's cone** (ADR 0033): cone mode takes folders only. Each time a cone is set
   or added to (make and its refill, a zone folder's paths set again, need, remake_orphans), each path is handed to
-  git this way. A top-level file is left out, since cone mode always checks those out. A nested file is replaced by
-  its parent folder. Any other path (a folder, a gitlink, a path absent from the tree) goes as it is. The list keeps
+  git this way. A path is a file when the folder's index or its HEAD's tree holds it as a file: either is enough,
+  since a folder move sets the index before HEAD follows (cli's move_zone_folder). A top-level file is left out,
+  since cone mode always checks those out. A nested file is replaced by its parent folder. Any other path (a folder,
+  a gitlink, a path neither holds) goes as it is. The list keeps
   each folder once, in the order first met. Only what git is given changes: the record's work-order and needed
   paths, and needs.jsonl, keep each path as it was asked. So a needed file's siblings are checked out with it, yet
   save still counts them outside the request's paths (SPEC-cli 02).

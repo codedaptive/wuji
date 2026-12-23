@@ -89,7 +89,8 @@ pushed}` ("A push not recorded" below). Push on or off (below); a None rule is N
   error, `Publish(PublishError::Oplog)`, as now, the intent still open for the next publish.
 - Kill between step 1 and 2: the repeat finds its open push intent by its key, reads the remote, closes the intent
   (Done when the remote contains `new`, Failed at `expected`), then skips the push when the remote contains `new`
-  and finishes step 2.
+  and finishes step 2. Into a guarded origin, the remote is read as 11's repeat reads it: under the origin's `land`,
+  after its recover.
   Status and the landing state report an open push intent: "a publish was interrupted; next: ccwuji publish".
 - After a push error, publish re-reads the remote; not at `expected` is judged as above (OriginMoved,
   RemoteBehind or RemoteDiverged; the guard's pre-push may refuse before git's lease does), unless the remote

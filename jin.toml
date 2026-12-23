@@ -58,3 +58,11 @@ paths = ["crates/oplog-files"]
 [[zone]]
 name = "oplog-memory"
 paths = ["crates/oplog-memory"]
+
+[[zone]]
+name = "wuji-system"
+paths = ["crates/wuji-system"]
+
+[[zone]]
+name = "system-memory"
+paths = ["crates/system-memory"]

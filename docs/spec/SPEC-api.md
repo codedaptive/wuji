@@ -181,7 +181,7 @@ folders, snapshot and join reach the disk and other programs only through these 
   |---|---|
   | `read(path) -> io::Result<Option<Vec<u8>>>` | the whole file; None when nothing is there |
   | `write_whole(path, bytes)` | the file whole or not at all: a temp file beside it, then a rename over it, making its parent folders |
-  | `append_line(path, bytes)` | one line in one write, its `\n` added, on a line of its own after a torn tail, making the file and its folders |
+  | `append_line(path, bytes)` | one line in one write, its `\n` added, on a line of its own after a torn tail, making the file and its folders; then the file and its folder are synced, as folders' need log syncs them today |
   | `remove_file(path) -> io::Result<bool>` | false when nothing is there |
   | `rename(from, to)` | one rename, as the system gives it (a non-empty folder in the way is its error) |
   | `create_dir_all(path)` | |
@@ -240,7 +240,8 @@ folders, snapshot and join reach the disk and other programs only through these 
 - **`Memory`** implements FileSystem and Runner in memory.
   - **Files.** A tree of folders, files with their bytes, and links with their targets. write_whole and append_line
     behave as the real ones do, torn tail included. clone_tree copies the tree. measure_tree adds the bytes of the
-    files it holds.
+    files it holds, and its newest time is the newest of their modified times, which a test sets per file or
+    folder.
   - **Volumes and space.** Every path is on one volume and has unlimited free bytes, unless the test sets a volume
     for a folder or the free bytes of a volume.
   - **The runner** runs nothing. It answers each call with the ChildExit the test set for that program, and records
@@ -337,16 +338,22 @@ folders, snapshot and join reach the disk and other programs only through these 
   system-memory.
   - Only the folders' contents are in the FileSystem. The worktree records, each index, the sparse lists and each
     folder's HEAD are the stand-in's own state. status_paths walks the folder with list and entry.
-  - **Worktrees.** worktree_add records a worktree and writes its commit's tree into its folder; worktree_list
-    answers the records; worktree_remove drops the record and the folder; worktree_fill writes the tree.
+  - **Worktrees.** worktree_add records a worktree and leaves its folder empty, as gitio's leaves it holding only
+    `.git` (q64 make_empty_working_copy): sparse_set or worktree_fill fills it. worktree_list answers the records;
+    worktree_remove drops the record and the folder; worktree_fill writes every file of HEAD's tree, whatever the
+    sparse list, which stays as it is (q65 fill_working_copy).
   - **The index and status.** Each worktree has an index, a tree. index_tree and set_index read and set it;
     status_paths compares HEAD's tree, the index and the folder's files path by path; head and put_on_branch read
     and set its HEAD.
-  - **Sparse paths** are a list per worktree: sparse_set, sparse_add, sparse_list, sparse_off and is_sparse keep it,
-    and worktree_fill writes only the paths it covers. A path is covered when it is a listed path or below one.
+  - **Sparse paths** are a list per worktree: sparse_set, sparse_add, sparse_list, sparse_off and is_sparse keep it.
+    sparse_set and sparse_add write the paths the list covers, as q66 writes them. A path is covered when it is a
+    listed path or below one.
   - **Folder moves.** folder_move_with_receipts writes the new tree's files over the folder where the old tree's
-    stand, and refuses a file in the way as gitio does, except the receipt and identical-untracked takes, which are
-    gitio's own tests (Tests, below). write_blob_paths and snapshot_tree_excluding read and write the folder's files.
+    stand, and answers a file in the way as gitio does: a receipt file is taken (ADR 0089, ADR 0104), an untracked
+    file equal to the incoming one is taken (ADR 0067), and any other file in the way is refused. write_blob_paths
+    and snapshot_tree_excluding read and write the folder's files.
+  - The two takes, the empty folder worktree_add leaves and worktree_fill's whole tree under a sparse list are
+    folder-suite cases, since both sides honour them.
   - **commit_with_hooks** commits as commit_tree does: no hook runs (above).
   - **maintenance** and **nested_pins** answer as for a repository with nothing to maintain and no nested pins.
 
@@ -395,7 +402,9 @@ folders, snapshot and join reach the disk and other programs only through these 
   - file_system: write_whole then read gives the bytes back, and a second write replaces them; read, list and entry
     of nothing answer None; append_line after a torn tail starts a line of its own; remove_file and remove_tree
     answer true then false; rename moves a file; list is sorted; entry tells a file, a folder and a link apart, and
-    gives a link's target without following it; clone_tree's target holds the source's files; measure_tree counts
+    gives a link's target without following it; clone_tree's answer and the target agree, Shared or Copied holding
+    the source's files and Refused holding none of them (the real clone refuses every dir on Linux, so the suite
+    cannot require a clone); measure_tree counts
     what was written. Its factory gives a `FileSystemOwner` (in `wuji_api::contract`): the FileSystem, a fresh root
     folder the cases work under, and `make_link`, since the trait makes no link.
   - runner: a program's exit code and output come back; a program past its limit is ended and answers as
@@ -420,7 +429,6 @@ folders, snapshot and join reach the disk and other programs only through these 
 - **wuji-api:** the cases, run by gitio and git-memory as above. The crate has no other test.
 - **gitio:** the contract cases, plus gitio's own conditions that the suite cannot hold:
   - each conversion from a ccvcslib answer;
-  - the receipt and identical-untracked takes of folder_move_with_receipts;
   - hooks and signing;
   - the version floor;
   - a git that is missing or fails.
