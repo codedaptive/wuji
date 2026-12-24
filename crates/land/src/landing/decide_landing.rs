@@ -1,5 +1,5 @@
 use crate::landing::{LandingState, LandingStep};
-use gitio::Oid;
+use wuji_types::Oid;
 
 pub(crate) fn decide_landing(
     origin: &Oid,

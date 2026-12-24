@@ -1,35 +1,40 @@
-// codechi:test rit
-//! The squash source is not read when the zone holds its record. Zone `land` is squashed at A1 and the squash kept;
-//! after_publish_settling(b, others=[land]) replays A1 onto b's origin as A1' and records A1 = A1' (fixture replayed).
-//! The kept squash lands as a merge and publishes; after_publish_settling(land), run in a child whose git logs every
-//! argument list (shims tracer), takes A1' through the record without naming A1 to git as an object: the only arguments
-//! that hold A1's id are the record's own ref name. The zone is put on origin.
+// codechi:test zit
+use git_memory::GitMemory;
+use join_memory::JoinMemory;
+use land::{after_publish_settling, LandRefs, ZoneMove, ZoneRequests};
+use oplog_memory::LogMemory;
+use std::path::Path;
+use wuji_api::{GitObjects, GitRefs};
+use wuji_types::{Oid, Receipts, RefUpdate, UpdateRefsOutcome};
 
-use crate::fixture::{land_and_publish, origin_untouched, record_ref, replayed, Fixture, PUBLISHED};
-use crate::shims::{after_publish_in_child, traced_calls, tracer};
-use land::ZoneMove;
+fn commit(git: &GitMemory, parents: &[Oid], message: &str) -> Oid {
+    let tree = git.tree_of_files(&[]).unwrap();
+    git.commit_tree(&tree, parents, message, None, None).unwrap()
+}
+
+fn set(git: &GitMemory, name: &str, oid: &Oid) {
+    assert_eq!(git.update_refs(&[RefUpdate { refname: name.into(), new: oid.clone(), old: None }]).unwrap(), UpdateRefsOutcome::Updated);
+}
 
 #[test]
-fn a_held_record_moves_the_zone_without_reading_the_source() {
-    let fx = Fixture::new();
-    let replayed = replayed(&fx);
-    let origin = land_and_publish(&fx, &replayed.land_squash);
-    let (shim, log) = tracer(&fx);
-    let moves = after_publish_in_child(&fx, &shim, PUBLISHED, &[]);
-    let expected = vec![ZoneMove::Moved {
-        zone: PUBLISHED.to_string(),
-        old: replayed.a1_replayed.clone(),
-        new: origin.clone(),
-        rebase: vec![],
-    }];
-    assert_eq!(moves, format!("{expected:?}"));
-    assert_eq!(fx.branch("zone/land"), origin);
-    let calls = traced_calls(&log);
-    // The log is after_publish_settling's own: it read the zone branch through the tracer.
-    assert!(calls.iter().flatten().any(|arg| arg == "refs/heads/zone/land"), "{calls:?}");
-    let record = record_ref(PUBLISHED, &replayed.a1);
-    let names_source = |arg: &String| arg.contains(replayed.a1.as_str()) && *arg != record;
-    let source_reads: Vec<&Vec<String>> = calls.iter().filter(|call| call.iter().any(names_source)).collect();
-    assert_eq!(source_reads, Vec::<&Vec<String>>::new());
-    origin_untouched(&fx, &origin);
+fn held_record_advances_even_when_the_source_object_is_absent() {
+    let git = GitMemory::new("/repo");
+    let log = LogMemory::new(&git);
+    let join = JoinMemory::new(&git);
+    let base = commit(&git, &[], "base\n");
+    let peer = commit(&git, &[base.clone()], "peer\n");
+    let replay = commit(&git, &[peer.clone()], "replay\n");
+    let source = "1111111111111111111111111111111111111111";
+    let squash = commit(&git, &[base], &format!("squash\n\nWuji-Zone: land\nWuji-Squash-Of: {source}\n"));
+    let origin = commit(&git, &[peer, squash], "publish\n");
+    let record = format!("refs/wuji/replayed/land/{source}");
+    set(&git, "refs/heads/main", &origin);
+    set(&git, "refs/heads/zone/land", &replay);
+    set(&git, &record, &replay);
+    let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
+    let zone = ZoneRequests { zone: "land".into(), requests: vec![] };
+    let result = after_publish_settling(&git, &log, &join, &refs, &zone, &[], "actor", &Receipts(&|_: &Path| false)).unwrap();
+    assert_eq!(result[0].answer, ZoneMove::Moved { zone: "land".into(), old: replay, new: origin.clone(), rebase: vec![] });
+    assert_eq!(git.read_ref("refs/heads/zone/land").unwrap(), Some(origin));
+    assert_eq!(git.read_ref(&record).unwrap(), None);
 }

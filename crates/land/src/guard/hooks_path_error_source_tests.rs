@@ -1,10 +1,9 @@
-// codechi:test rit
-//! source(): the inner GitError for Git, None for Relative and Shared.
+// codechi:test zut
 
 use std::error::Error;
 use std::path::PathBuf;
 
-use gitio::{ConfigScope, GitError};
+use wuji_types::{ConfigScope, GitError};
 
 use super::HooksPathError;
 

@@ -4,12 +4,22 @@ use crate::landing::{
     LandingStep, LandingTarget, Resolution,
 };
 use crate::squash::{read_tip, LandRefs, Squash};
-use gitio::{Git, Oid};
-use join::{Receipts, Settled};
 use std::ops::ControlFlow;
+use wuji_api::{FileSystem, GitHistory, GitObjects, GitRefs, GitRepo, JoinOps, LogOps};
+use wuji_types::{Oid, Receipts, Settled};
 
-pub(crate) fn land_batch_with_target<A: From<BatchLandAnswer>, R>(
-    git: &Git,
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn land_batch_with_target<
+    G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory,
+    L: ?Sized + LogOps,
+    J: ?Sized + JoinOps,
+    A: From<BatchLandAnswer>,
+    R,
+>(
+    git: &G,
+    log: &L,
+    join: &J,
+    fs: &dyn FileSystem,
     refs: &LandRefs,
     squash: &Squash,
     actor: &str,
@@ -21,7 +31,7 @@ pub(crate) fn land_batch_with_target<A: From<BatchLandAnswer>, R>(
     let integration_ref = format!("refs/heads/{}", refs.integration_branch);
     let integration = read_tip(git, &integration_ref).map_err(LandError::Squash)?;
     let common = git.common_dir().map_err(LandError::Git)?;
-    let state = read_landing_state(&common)
+    let state = read_landing_state(fs, &common)
         .map_err(LandError::State)?
         .map(|state| resolve_landing_state(state, &integration));
     let integration_behind_origin = integration != origin
@@ -41,14 +51,15 @@ pub(crate) fn land_batch_with_target<A: From<BatchLandAnswer>, R>(
         (LandingStep::Busy(change_id), _) => return unsettled(BatchLandAnswer::Busy { change_id }),
         (LandingStep::Resume { from, to }, state) => {
             let resolution = state.and_then(|state| state.newest.resolution);
-            apply_land_op(git, &common, &integration_ref, &from, &to, &squash.change_id, actor, resolution.as_ref())?;
+            apply_land_op(git, log, &integration_ref, &from, &to, &squash.change_id, actor, resolution.as_ref())?;
             return unsettled(BatchLandAnswer::Landed { integration: to });
         }
         (LandingStep::Fresh, _) => {
-            (integration.clone(), join(git, &origin, origin.clone(), Vec::new(), squash, receipts, target)?)
+            let joined = land_onto(git, join, &origin, origin.clone(), Vec::new(), squash, receipts, target)?;
+            (integration.clone(), joined)
         }
         (LandingStep::Append { onto }, Some(state)) => {
-            let joined = append(git, &onto, state, squash, receipts, target)?;
+            let joined = append(git, join, &onto, state, squash, receipts, target)?;
             (onto, joined)
         }
         (LandingStep::NoState | LandingStep::Append { .. }, _) => {
@@ -59,16 +70,15 @@ pub(crate) fn land_batch_with_target<A: From<BatchLandAnswer>, R>(
         ControlFlow::Continue(state) => state,
         ControlFlow::Break(answer) => return Ok(Ok(Settled { answer, settled })),
     };
-    write_landing_state(&common, &state).map_err(LandError::State)?;
+    write_landing_state(fs, &common, &state).map_err(LandError::State)?;
     let LandingMember { integration: to, resolution, .. } = state.newest;
-    apply_land_op(git, &common, &integration_ref, &from, &to, &squash.change_id, actor, resolution.as_ref())?;
+    apply_land_op(git, log, &integration_ref, &from, &to, &squash.change_id, actor, resolution.as_ref())?;
     Ok(Ok(Settled { answer: A::from(BatchLandAnswer::Landed { integration: to }), settled }))
 }
 
-/// Appends the squash to `state`'s batch onto its tip `onto`: Break(ZoneInBatch), with nothing settled, when a
-/// member already holds the squash's zone; else as join, with the batch's members kept before the new one.
-fn append<A: From<BatchLandAnswer>>(
-    git: &Git,
+fn append<A: From<BatchLandAnswer>, G: ?Sized + GitRefs + GitObjects + GitHistory, J: ?Sized + JoinOps>(
+    git: &G,
+    join: &J,
     onto: &Oid,
     state: LandingState,
     squash: &Squash,
@@ -81,11 +91,13 @@ fn append<A: From<BatchLandAnswer>>(
         return Ok(Settled { answer: ControlFlow::Break(A::from(answer)), settled: Vec::new() });
     }
     let earlier = state.members().cloned().collect();
-    join(git, onto, state.origin_at_start, earlier, squash, receipts, target)
+    land_onto(git, join, onto, state.origin_at_start, earlier, squash, receipts, target)
 }
 
-fn join<A>(
-    git: &Git,
+#[allow(clippy::too_many_arguments)]
+fn land_onto<A, G: ?Sized + GitRefs + GitObjects + GitHistory, J: ?Sized + JoinOps>(
+    git: &G,
+    join: &J,
     onto: &Oid,
     origin_at_start: Oid,
     earlier: Vec<LandingMember>,
@@ -93,7 +105,7 @@ fn join<A>(
     receipts: &Receipts,
     target: impl FnOnce(&Oid, &str, LandingTarget) -> Result<ControlFlow<A, (Oid, Option<Resolution>)>, LandError>,
 ) -> Result<Settled<ControlFlow<A, LandingState>>, LandError> {
-    let (Settled { answer: landing, settled }, zone, request) = landing_target_for(git, onto, squash, receipts)?;
+    let (Settled { answer: landing, settled }, zone, request) = landing_target_for(git, join, onto, squash, receipts)?;
     let (integration, resolution) = match target(onto, &landing_name(&zone, request.as_deref()), landing)? {
         ControlFlow::Continue(landed) => landed,
         ControlFlow::Break(answer) => return Ok(Settled { answer: ControlFlow::Break(answer), settled }),

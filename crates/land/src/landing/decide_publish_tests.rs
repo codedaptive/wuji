@@ -1,16 +1,13 @@
-// codechi:test rit
-//! decide_publish: push-on and push-off decisions, including open and done push intents, a batch of two and a
-//! judged remote (behind, absent, diverged, with and without catch_up), using literal ids.
+// codechi:test zut
 
 use super::{decide_publish, LandingMember, LandingState, PublishStep, PushIntentState, RemoteStand};
-use gitio::Oid;
-use oplog::ChangeId;
+use wuji_types::Oid;
+use wuji_types::ChangeId;
 
 const EXPECTED: &str = "1111111111111111111111111111111111111111";
 const NEW: &str = "2222222222222222222222222222222222222222";
 const OTHER: &str = "3333333333333333333333333333333333333333";
 
-/// The one helper building values only a constructor makes (Oid::parse).
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()
 }
@@ -179,7 +176,6 @@ fn a_judged_remote_decides_where_a_remote_elsewhere_or_absent_would() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
-/// A batch of two: the earlier member landed at FIRST, the newest at NEW, so new is the newest member's integration.
 fn batch_of_two() -> LandingState {
     let earlier = LandingMember {
         change_id: ChangeId::parse("zyxwvutsrqponmlkzyxwvutsrqponmlk").unwrap(),

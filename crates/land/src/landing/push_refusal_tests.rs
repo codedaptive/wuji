@@ -1,9 +1,7 @@
-// codechi:test rit
-//! push_refusal: no outcomes, only Pushed and UpToDate, Refused among others (the first one wins), and an atomic
-//! push's stand-in passed over for the ref git refused for its own reason.
+// codechi:test zut
 
 use super::push_refusal;
-use gitio::{PushLease, PushOutcome, PushRef, PushRefusal};
+use wuji_types::{PushLease, PushOutcome, PushRef, PushRefusal};
 
 const BRANCH: &str = "refs/heads/main";
 const TIP_RECORD: &str = "refs/wuji/evidence/1111111111111111111111111111111111111111/ccjin-proven";
@@ -17,7 +15,6 @@ fn atomic_failed() -> PushOutcome {
     PushOutcome::Refused(PushRefusal::Other("atomic push failed".to_string()))
 }
 
-/// A case: its name, the input, and the answer the contract gives.
 type Row = (&'static str, Vec<PushOutcome>, Option<(&'static str, PushRefusal)>);
 
 #[test]

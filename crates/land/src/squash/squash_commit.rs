@@ -2,11 +2,18 @@ use crate::squash::{
     check_attr_source, commit_squash, git_error_from_join, read_prior_squash, request_commits, squash_ref,
     squash_requests, HookedCommitSquashError, SquashAnswer, SquashError, SquashInputs, SquashStep,
 };
-use gitio::{Git, MergeTreeOutcome, Oid};
-use join::{settle_receipts, Receipts, Settled};
+use wuji_api::{GitFolder, GitHistory, GitObjects, GitRefs, JoinOps, LogOps};
+use wuji_types::{MergeTreeOutcome, Oid, Receipts, Settled};
 
-pub(crate) fn squash_commit(
-    git: &Git,
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn squash_commit<
+    G: ?Sized + GitRefs + GitObjects + GitHistory + GitFolder,
+    L: ?Sized + LogOps,
+    J: ?Sized + JoinOps,
+>(
+    git: &G,
+    log: &L,
+    join: &J,
     zone: &str,
     origin: &Oid,
     source: Oid,
@@ -21,7 +28,7 @@ pub(crate) fn squash_commit(
     check_attr_source(git, origin)?;
     let outcome = git.merge_tree(origin, Some(base), origin, &source).map_err(SquashError::Git)?;
     let Settled { answer: outcome, settled } =
-        settle_receipts(git, origin, outcome, receipts).map_err(|e| SquashError::Git(git_error_from_join(e)))?;
+        join.settle_receipts(origin, outcome, receipts).map_err(|e| SquashError::Git(git_error_from_join(e)))?;
     let tree = match outcome {
         MergeTreeOutcome::Clean(tree) => tree,
         MergeTreeOutcome::Conflicted { files, .. } => {
@@ -33,5 +40,5 @@ pub(crate) fn squash_commit(
     let refname = squash_ref(zone);
     let prior = read_prior_squash(git, &refname, origin)?;
     let inputs = SquashInputs { tree, origin, zone, refname, prior, groups, source, message, request: None };
-    Ok(Settled { answer: commit_squash(git, inputs)?, settled })
+    Ok(Settled { answer: commit_squash(git, log, inputs)?, settled })
 }

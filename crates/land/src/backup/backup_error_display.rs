@@ -1,9 +1,6 @@
-//! Display for BackupError: each variant says why and names what it carries; the refusals backup and restore
-//! make themselves also say what moved. backup_error_display_tests cover every variant.
-
 use crate::backup::BackupError;
-use gitio::PushRefusal;
 use std::fmt;
+use wuji_types::PushRefusal;
 
 impl fmt::Display for BackupError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -48,7 +45,6 @@ impl fmt::Display for BackupError {
     }
 }
 
-/// Our words for each refusal: PushRefusal has no Display of its own.
 fn refusal_why(refusal: &PushRefusal) -> String {
     match refusal {
         PushRefusal::StaleLease => "it moved on the remote since it was read (stale lease)".to_string(),

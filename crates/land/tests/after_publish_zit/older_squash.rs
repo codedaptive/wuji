@@ -1,54 +1,47 @@
-// codechi:test rit
-//! An older squash published after a newer one of the same zone. Current: S1 at A1, then S2 at A2 on A1; S2 publishes
-//! and the zone is put on its origin; then S1 lands, as a merge, and publishes (fixture superseded). S1's source A1 is
-//! behind A2, the source of S2, which the zone already holds through origin, so after_publish_settling(land) answers
-//! Current, moves nothing and writes no op. Refused: S at A2 is made and kept, the zone is set back to A1 and S1 made
-//! there, replacing the squash ref; S1 publishes and the zone is put on its origin; then S lands and publishes. S's
-//! source A2 is not behind A1, the source of the squash the zone holds, so after_publish_settling(land) refuses with
-//! SquashOfNotInZone naming A2 and moves nothing. Origin is never rewritten.
+// codechi:test zit
+use git_memory::GitMemory;
+use join_memory::JoinMemory;
+use land::{after_publish_settling, AfterPublishError, LandRefs, ZoneMove, ZoneRequests};
+use oplog_memory::LogMemory;
+use std::path::Path;
+use wuji_api::{GitObjects, GitRefs, LogOps};
+use wuji_types::{Oid, Receipts, RefUpdate, UpdateRefsOutcome};
 
-use crate::fixture::{
-    land_and_publish, made, origin_untouched, superseded, zone, Fixture, A2_FILES, PUBLISHED,
-    PUBLISHED_FILES,
-};
-use land::{AfterPublishError, ZoneMove};
+fn commit(git: &GitMemory, parents: &[Oid], message: &str) -> Oid {
+    let tree = git.tree_of_files(&[]).unwrap();
+    git.commit_tree(&tree, parents, message, None, None).unwrap()
+}
 
-#[test]
-fn an_older_squash_published_after_the_newer_one_leaves_the_zone_current_and_writes_no_op() {
-    let fx = Fixture::new();
-    let older = superseded(&fx);
-    let records = fx.after_publish_records();
-    let moves = fx.move_zones(&zone(PUBLISHED, vec![]), &[]);
-    let expected = vec![ZoneMove::Current { zone: PUBLISHED.to_string(), tip: older.s2_origin.clone() }];
-    assert!(matches!(&moves, Ok(answer) if *answer == expected), "{moves:?}");
-    assert_eq!(fx.branch("zone/land"), older.s2_origin);
-    assert_eq!(fx.after_publish_records(), records);
-    origin_untouched(&fx, &older.origin);
+fn set(git: &GitMemory, name: &str, oid: &Oid) {
+    assert_eq!(git.update_refs(&[RefUpdate { refname: name.into(), new: oid.clone(), old: None }]).unwrap(), UpdateRefsOutcome::Updated);
 }
 
 #[test]
-fn a_squash_whose_source_is_not_behind_the_published_one_is_refused() {
-    let fx = Fixture::new();
-    let a1 = fx.join_onto(PUBLISHED, &fx.base, &PUBLISHED_FILES, "published work");
-    let a2 = fx.join_onto(PUBLISHED, &a1, &A2_FILES, "second work");
-    let squash_at_a2 = made(&fx, PUBLISHED);
-    fx.set_ref("refs/heads/zone/land", &a1);
-    let s1_origin = land_and_publish(&fx, &made(&fx, PUBLISHED));
-    let moves = fx.move_zones(&zone(PUBLISHED, vec![]), &[]).unwrap();
-    assert_eq!(
-        moves,
-        vec![ZoneMove::Moved { zone: PUBLISHED.to_string(), old: a1, new: s1_origin.clone(), rebase: vec![] }]
-    );
-    let origin = land_and_publish(&fx, &squash_at_a2);
-    assert_eq!(fx.git.commit_info(&origin).unwrap().parents, vec![s1_origin.clone(), squash_at_a2.commit.clone()]);
-    let records = fx.after_publish_records();
-    let moves = fx.move_zones(&zone(PUBLISHED, vec![]), &[]);
-    assert!(
-        matches!(&moves, Err(AfterPublishError::SquashOfNotInZone { zone, squash_of })
-            if zone == PUBLISHED && *squash_of == a2),
-        "{moves:?}"
-    );
-    assert_eq!(fx.branch("zone/land"), s1_origin);
-    assert_eq!(fx.after_publish_records(), records);
-    origin_untouched(&fx, &origin);
+fn after_publish_judges_an_older_or_newer_source_against_the_published_one() {
+    for superseded in [true, false] {
+        let git = GitMemory::new("/repo");
+        let log = LogMemory::new(&git);
+        let join = JoinMemory::new(&git);
+        let base = commit(&git, &[], "base\n");
+        let a1 = commit(&git, &[base.clone()], "first\n");
+        let a2 = commit(&git, &[a1.clone()], "second\n");
+        let (earlier_source, later_source) = if superseded { (&a2, &a1) } else { (&a1, &a2) };
+        let earlier = commit(&git, &[base.clone()], &format!("earlier\n\nWuji-Zone: land\nWuji-Squash-Of: {earlier_source}\n"));
+        let later = commit(&git, &[base], &format!("later\n\nWuji-Zone: land\nWuji-Squash-Of: {later_source}\n"));
+        let origin = commit(&git, &[earlier.clone(), later], "publish\n");
+        set(&git, "refs/heads/main", &origin);
+        set(&git, "refs/heads/zone/land", &earlier);
+        let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
+        let zone = ZoneRequests { zone: "land".into(), requests: vec![] };
+        let before = log.read_op_log().unwrap().records;
+        let result = after_publish_settling(&git, &log, &join, &refs, &zone, &[], "actor", &Receipts(&|_: &Path| false));
+        if superseded {
+            assert_eq!(result.unwrap()[0].answer, ZoneMove::Current { zone: "land".into(), tip: earlier.clone() });
+        } else {
+            assert!(matches!(result, Err(AfterPublishError::SquashOfNotInZone { zone, squash_of }) if zone == "land" && squash_of == a2));
+        }
+        assert_eq!(git.read_ref("refs/heads/zone/land").unwrap(), Some(earlier));
+        assert_eq!(git.read_ref("refs/heads/main").unwrap(), Some(origin));
+        assert_eq!(log.read_op_log().unwrap().records, before);
+    }
 }

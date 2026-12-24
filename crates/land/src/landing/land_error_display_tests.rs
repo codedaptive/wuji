@@ -1,11 +1,8 @@
-// codechi:test rit
-//! Display for LandError's own refusals, each as literal text saying nothing moved: OpFailed and OpRepeated name the
-//! op, NoZone, NoLandingState and IntegrationElsewhere their commits. The State arm prefixes LandingStateError's text
-//! with "landing: "; the Squash, Git, Oplog and Trailers arms embed another error's text and have no case here.
+// codechi:test zut
 
 use super::{LandError, LandingStateError};
-use gitio::Oid;
-use oplog::{OpPhase, OpRecord, OpResult};
+use wuji_types::Oid;
+use wuji_types::{OpPhase, OpRecord, OpResult};
 use std::path::PathBuf;
 
 fn a() -> Oid { Oid::parse("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa").unwrap() }

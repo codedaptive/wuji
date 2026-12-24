@@ -1,5 +1,4 @@
-use gitio::Oid;
-use oplog::{ChangeId, Op, RefMove};
+use wuji_types::{ChangeId, Oid, Op, RefMove};
 
 pub(crate) fn incoming_cleared_op(
     hotfix: &Oid,

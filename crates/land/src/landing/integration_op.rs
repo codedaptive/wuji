@@ -1,18 +1,5 @@
-//! integration_op: the op that moves one ref for a landing, its back-out, a commit_files_with_commit_hooks commit, a
-//! publish or a hotfix publish (through hotfix_op).
-//! No sibling unit test: every test of it runs gitio's Oid Display and oplog's ChangeId Display in the key and
-//! reason. Covered by tests/landing_zit (landing.rs,
-//! a_squash_on_origin_fast_forwards_integration_to_the_squash: the land op's kind and move); its unit
-//! cases are repo integration tests (RITs): tests/land_rit/owed_ops.rs covers them.
+use wuji_types::{ChangeId, Oid, Op, RefMove};
 
-use gitio::Oid;
-use oplog::{ChangeId, Op, RefMove};
-
-/// Kind `kind` (`land`, `land-back-out`, `land-commit-files`, `publish-fetched`, `publish-origin`,
-/// `publish-squash`, `publish-hotfix` or `publish-hotfix-fetched`), one move of `refname` from `old` to `new`. The key is `<kind>:<ref>:<old>:<new>:<op_id>`: it
-/// carries the op id so each attempt is its own op, because a landing backed out and landed again must never be
-/// answered by the first one's done record. publish_push_op builds its own op, with a key that has no op id. The reason names the change ID, the ref and both ids.
-// Eight arguments: each is one field of the op or of its key and reason, and squash_op's shape is kept.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn integration_op(
     kind: &str,
@@ -25,7 +12,6 @@ pub(crate) fn integration_op(
     at: u64,
 ) -> Op {
     Op {
-        // Before op_id, which the next field moves.
         key: format!("{kind}:{refname}:{old}:{new}:{op_id}"),
         op_id,
         kind: kind.to_string(),

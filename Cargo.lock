@@ -141,13 +141,13 @@ dependencies = [
 name = "land"
 version = "1.3.1"
 dependencies = [
- "gitio",
- "join",
- "oplog",
- "snapshot",
- "testkit",
+ "git-memory",
+ "join-memory",
+ "oplog-memory",
+ "snapshot-memory",
+ "system-memory",
  "wuji-api",
- "wuji-system",
+ "wuji-types",
 ]
 
 [[package]]

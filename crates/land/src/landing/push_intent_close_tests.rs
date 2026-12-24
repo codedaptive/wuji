@@ -1,10 +1,8 @@
-// codechi:test rit
-//! push_intent_close: Done whenever the push landed, whatever the remote holds; Failed naming the ref and what the
-//! remote holds otherwise (at the landing's start, elsewhere, or absent). Oids and IntentClose are built as data.
+// codechi:test zut
 
 use super::push_intent_close;
-use gitio::Oid;
-use oplog::IntentClose;
+use wuji_types::Oid;
+use wuji_types::IntentClose;
 
 fn oid(digit: char) -> Oid {
     Oid::parse(&digit.to_string().repeat(40)).unwrap()

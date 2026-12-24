@@ -1,9 +1,9 @@
-// codechi:test rit
+// codechi:test zut
 //! encode_zone_replay_state: the contract's layout as literal text, files_written false and true, without and with
 //! new_tip and folder_tree.
 
 use super::{encode_zone_replay_state, ZoneReplayPause, ZoneReplayState};
-use gitio::Oid;
+use wuji_types::Oid;
 use std::path::PathBuf;
 
 fn oid(digit: char) -> Oid {

@@ -1,56 +1,52 @@
 // codechi:test zit
-//! A re-squash keeps the change ID; a repeat answers Same and moves no ref and no op; once the prior squash is in
-//! origin, the next squash draws a new change ID.
-
-use crate::fixture::{made, oid, Fixture, SQUASH_REF, ZONE};
-use land::SquashAnswer;
-
-#[test]
-fn a_resquash_keeps_the_change_id() {
-    let fx = Fixture::new();
-    let z1 = fx.commit_on(&fx.base, &[("z", "zone\n")], "add z", Some("r1"));
-    fx.set_branch("zone/land", &z1);
-    let first = made(fx.squash(ZONE, None).unwrap());
-    let z2 = fx.commit_on(&z1, &[("y", "more\n")], "add y", Some("r2"));
-    fx.set_branch("zone/land", &z2);
-
-    let second = made(fx.squash(ZONE, None).unwrap());
-
-    assert_ne!(second.commit, first.commit);
-    assert_eq!(second.source, oid(&z2));
-    assert_eq!(fx.ref_of(SQUASH_REF), Some(second.commit.to_string()));
-    assert_eq!(second.change_id, first.change_id);
-}
+use crate::fixture::{made, refs, Fixture, ACTOR, SQUASH_REF, ZONE};
+use join_memory::JoinMemory;
+use land::{squash_with_commit_hooks_settling, SquashAnswer};
+use oplog_memory::LogMemory;
+use std::path::Path;
+use wuji_api::{GitObjects, GitRefs, LogOps};
+use wuji_types::Receipts;
 
 #[test]
-fn a_repeated_squash_answers_same_and_moves_no_ref() {
-    let fx = Fixture::new();
-    let z = fx.commit_on(&fx.base, &[("z", "zone\n")], "add z", Some("r1"));
-    fx.set_branch("zone/land", &z);
-    let first = made(fx.squash(ZONE, None).unwrap());
-    let log = fx.oplog();
-
-    let again = fx.squash(ZONE, None).unwrap();
-
-    assert_eq!(again, SquashAnswer::Same(first.clone()));
-    assert_eq!(fx.ref_of(SQUASH_REF), Some(first.commit.to_string()));
-    assert!(log.is_some());
-    assert_eq!(fx.oplog(), log);
-}
-
-#[test]
-fn a_squash_after_the_prior_one_is_in_origin_draws_a_new_change_id() {
-    let fx = Fixture::new();
-    let z1 = fx.commit_on(&fx.base, &[("z", "zone\n")], "add z", Some("r1"));
-    fx.set_branch("zone/land", &z1);
-    let first = made(fx.squash(ZONE, None).unwrap());
-    fx.set_branch("main", &first.commit.to_string());
-    let z2 = fx.commit_on(&z1, &[("y", "more\n")], "add y", Some("r1"));
-    fx.set_branch("zone/land", &z2);
-
-    let next = made(fx.squash(ZONE, None).unwrap());
-
-    assert_eq!(fx.git(&["rev-parse", &format!("{}^", next.commit)]), first.commit.to_string());
-    assert_eq!(fx.ref_of(SQUASH_REF), Some(next.commit.to_string()));
-    assert_ne!(next.change_id, first.change_id);
+fn squash_with_commit_hooks_settling_reuses_or_renews_the_change_id() {
+    for name in ["changed zone", "repeat", "landed prior", "changed message"] {
+        let fx = Fixture::new();
+        let log = LogMemory::new(&fx.git);
+        let join = JoinMemory::new(&fx.git);
+        let z1 = fx.commit_on(&fx.base, &[("z", "zone\n")], "add z", Some("r1"));
+        fx.set_branch("zone/land", &z1);
+        let first_tree = fx.git.tree_of(&z1).unwrap();
+        let first = made(squash_with_commit_hooks_settling(&fx.git, &log, &join, &refs(), ZONE, ACTOR, None, &Receipts(&|_: &Path| false)).unwrap().answer);
+        let before = log.read_op_log().unwrap();
+        if name == "landed prior" { fx.set_branch("main", &first.commit); }
+        let source = if name == "changed zone" || name == "landed prior" {
+            let next = fx.commit_on(&z1, &[("y", "more\n")], "add y", Some("r2"));
+            fx.set_branch("zone/land", &next);
+            next
+        } else { z1 };
+        let message = (name == "changed message").then_some("Relabel the squash");
+        let answer = squash_with_commit_hooks_settling(&fx.git, &log, &join, &refs(), ZONE, ACTOR, message, &Receipts(&|_: &Path| false)).unwrap().answer;
+        if name == "repeat" {
+            assert_eq!(answer, SquashAnswer::Same(first.clone()), "{name}");
+            assert_eq!(log.read_op_log().unwrap(), before, "{name}");
+            assert_eq!(fx.git.read_ref(SQUASH_REF).unwrap(), Some(first.commit), "{name}");
+        } else {
+            let next = made(answer);
+            assert_ne!(next.commit, first.commit, "{name}");
+            assert_eq!(next.source, source, "{name}");
+            assert_eq!(fx.git.read_ref(SQUASH_REF).unwrap(), Some(next.commit.clone()), "{name}");
+            if name == "landed prior" {
+                assert_ne!(next.change_id, first.change_id, "{name}");
+                assert_eq!(fx.git.commit_info(&next.commit).unwrap().parents, vec![first.commit], "{name}");
+            } else {
+                assert_eq!(next.change_id, first.change_id, "{name}");
+                if name == "changed message" {
+                    let info = fx.git.commit_info(&next.commit).unwrap();
+                    assert_eq!(info.tree, first_tree, "{name}");
+                    assert_eq!(info.parents, vec![fx.base.clone()], "{name}");
+                    assert_eq!(info.message.lines().next(), Some("Relabel the squash"), "{name}");
+                }
+            }
+        }
+    }
 }

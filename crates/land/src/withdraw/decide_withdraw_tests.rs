@@ -1,12 +1,7 @@
-// codechi:test rit
-//! decide_withdraw: every branch with literal ids: no state, a state naming another commit, the state naming this
-//! commit (Landing), the commit in origin (Published), Published winning when both hold, and a batch of two whose
-//! newest or earlier member is this commit (Landing with that member's change ID) or neither (Ok).
-
+// codechi:test zut
 use super::{decide_withdraw, WithdrawError};
 use crate::landing::{LandingMember, LandingState};
-use gitio::Oid;
-use oplog::ChangeId;
+use wuji_types::{ChangeId, Oid};
 
 const COMMIT: &str = "1111111111111111111111111111111111111111";
 const ORIGIN: &str = "2222222222222222222222222222222222222222";

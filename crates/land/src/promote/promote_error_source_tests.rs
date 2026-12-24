@@ -1,7 +1,6 @@
 // codechi:test zut
 use super::PromoteError;
-use gitio::GitError;
-use oplog::OplogError;
+use wuji_types::{GitError, OplogError};
 use std::error::Error;
 
 #[test]

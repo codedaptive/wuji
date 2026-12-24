@@ -1,12 +1,6 @@
-//! changed_record: the first replay record a pause's deletes no longer describe. changed_record_tests covers it.
-
 use crate::after_publish::ZoneRecord;
-use gitio::Oid;
-use oplog::RefMove;
+use wuji_types::{Oid, RefMove};
 
-/// The first of `deletes`, in order, whose `old` is not its record's current value in `records` (None when the
-/// record is gone), as (refname, expected: the delete's `old`, actual: the current value); None when every delete
-/// still matches.
 pub(crate) fn changed_record(
     deletes: &[RefMove],
     records: &[ZoneRecord],

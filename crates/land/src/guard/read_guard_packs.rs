@@ -1,4 +1,5 @@
-use gitio::{Git, GitError};
+use wuji_api::{FileSystem, GitRefs, GitRepo};
+use wuji_types::GitError;
 
 use super::hook_lines::hook_lines;
 use super::hook_value::HookValue;
@@ -6,8 +7,9 @@ use super::packed_ref::packed_ref;
 use super::{GuardHook, RefFacts};
 use crate::LandRefs;
 
-pub fn read_guard_packs(
-    git: &Git,
+pub fn read_guard_packs<G: ?Sized + GitRepo + GitRefs>(
+    git: &G,
+    fs: &dyn FileSystem,
     hook: &GuardHook,
     input: &str,
     refs: &LandRefs,
@@ -33,7 +35,7 @@ pub fn read_guard_packs(
     if names.is_empty() {
         return Ok(Vec::new());
     }
-    let file = std::fs::read(git.common_dir()?.join("packed-refs")).ok();
+    let file = fs.read(&git.common_dir()?.join("packed-refs")).ok().flatten();
     names
         .into_iter()
         .map(|refname| {

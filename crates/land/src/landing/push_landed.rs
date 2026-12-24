@@ -1,19 +1,10 @@
-//! push_landed: whether the push of the landing reached the remote, from what the remote's origin branch holds.
-//! No unit test: past the cheap cases it fetches from the remote and asks git about ancestry. Covered by
-//! tests/land_rit/remote_intents.rs: rit_remote_intent_past_new_is_done_but_local_origin_stops_at_the_landing (the
-//! remote past new), rit_remote_intent_killed_after_push_is_closed_done_once_without_another_push (at new) and
-//! rit_remote_intent_killed_before_push_is_failed_then_a_fresh_attempt_pushes_once (at expected).
-
 use crate::landing::PublishError;
 use crate::squash::{read_tip, LandRefs};
-use gitio::{FetchRefOutcome, Git, Oid};
+use wuji_api::{GitHistory, GitRefs, GitRemote};
+use wuji_types::{FetchRefOutcome, Oid};
 
-/// `remote` at `new`: true. Absent or at `expected`: false. Anywhere else, the remote's `refs/heads/<origin_branch>`
-/// is fetched onto `refs/wuji/fetched/<origin_branch>` (gone from the remote by then: false) and the answer is
-/// whether `new` is its ancestor: the origin only moves forward, so a remote past new holds our push with
-/// someone else's work on top. Only this case reaches the remote beyond the ls-remote publish already made.
-pub(crate) fn push_landed(
-    git: &Git,
+pub(crate) fn push_landed<G: ?Sized + GitRefs + GitRemote + GitHistory>(
+    git: &G,
     refs: &LandRefs,
     remote: Option<&Oid>,
     expected: &Oid,

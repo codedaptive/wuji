@@ -1,11 +1,9 @@
-// codechi:test rit
-//! squash_part_error_from_read: a git failure of the shared reads is the squash's own Git refusal; any other variant
-//! still maps without a panic.
+// codechi:test zut
 
 use super::{squash_part_error_from_read, SquashPartError};
 use crate::after_publish::AfterPublishError;
 use crate::squash::{HookedCommitSquashError, SquashError};
-use gitio::GitError;
+use wuji_types::GitError;
 
 #[test]
 fn a_read_failure_becomes_the_squash_git_refusal() {

@@ -1,7 +1,7 @@
 // codechi:test zut
 use super::{decide_promote, PromoteError, PromotePlan};
 use super::Promoted::{Held, Moved, Pushed};
-use gitio::Oid;
+use wuji_types::Oid;
 
 #[test]
 fn local_and_remote_moves_follow_ancestry() {

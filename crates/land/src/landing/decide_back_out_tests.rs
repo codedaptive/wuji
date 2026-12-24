@@ -1,8 +1,7 @@
 // codechi:test zut
 
 use super::{decide_back_out, BackOutStep, LandingMember, LandingState};
-use gitio::Oid;
-use oplog::ChangeId;
+use wuji_types::{ChangeId, Oid};
 
 const ORIGIN: &str = "1111111111111111111111111111111111111111";
 const LANDED: &str = "2222222222222222222222222222222222222222";

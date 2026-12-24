@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! decide_zone_case: each rule with literal ids, in the contract's order: Current, then the zone that did not
 //! publish (Advance, Replay from the base), then the publishing zone (NoSquashOf, SquashOfNotInZone, Advance,
 //! Replay from the squash-of), then the publishing zone holding a recorded replay of the squash-of (at the tip
@@ -6,7 +6,7 @@
 //! squash-of superseded by an earlier-published squash (Current).
 
 use super::{decide_zone_case, SquashOfRead, ZoneCase};
-use gitio::Oid;
+use wuji_types::Oid;
 
 const TIP: &str = "1111111111111111111111111111111111111111";
 const BASE: &str = "2222222222222222222222222222222222222222";

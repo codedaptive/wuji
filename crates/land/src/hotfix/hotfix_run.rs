@@ -1,20 +1,15 @@
-//! HotfixRun: what every step of one publish_hotfix_recorded run after its read shares. A bare type with no test of
-//! its own: tests/hotfix_zit runs it through every step (publishing.rs, batch.rs, moved_remote.rs, kills.rs).
-
 use crate::squash::LandRefs;
-use gitio::{Git, Oid};
-use oplog::ChangeId;
-use std::path::Path;
+use wuji_api::FileSystem;
+use wuji_types::{ChangeId, Oid};
 
-/// The repository and its common dir, the branches, the actor; the local origin `origin` (O) as read and the
-/// `hotfix` (H) going onto it; whether integration follows the local origin (integration_follows); and the run's
-/// one change ID (hotfix_change_id), used for the push intent and every op of the run.
-pub(crate) struct HotfixRun<'a> {
-    pub git: &'a Git,
-    pub common: &'a Path,
+pub(crate) struct HotfixRun<'a, G: ?Sized, L: ?Sized, G2: ?Sized, L2> {
+    pub git: &'a G,
+    pub log: &'a L,
+    pub origin: Option<(&'a G2, &'a L2)>,
+    pub fs: &'a dyn FileSystem,
     pub refs: &'a LandRefs,
     pub actor: &'a str,
-    pub origin: &'a Oid,
+    pub origin_tip: &'a Oid,
     pub hotfix: &'a Oid,
     pub follows: bool,
     pub change_id: &'a ChangeId,

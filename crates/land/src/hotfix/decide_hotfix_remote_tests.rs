@@ -1,17 +1,14 @@
-// codechi:test rit
-//! decide_hotfix_remote: SPEC-land 11 "Step 1" as rows, with literal ids: landed, the remote at O (with and without
-//! catch_up), a remote containing O, behind and absent (with and without catch_up), and diverged.
+// codechi:test zut
 
 use super::{decide_hotfix_remote, HotfixRemote};
 use crate::landing::RemoteStand;
-use gitio::Oid;
+use wuji_types::Oid;
 
 const O: &str = "1111111111111111111111111111111111111111";
 const H: &str = "2222222222222222222222222222222222222222";
 const F: &str = "3333333333333333333333333333333333333333";
 const B: &str = "4444444444444444444444444444444444444444";
 
-/// The one helper building values only a constructor makes (Oid::parse).
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()
 }
@@ -25,7 +22,6 @@ fn decide_hotfix_remote_rows() {
     use HotfixRemote::{Landed, Push, Stood, TakeIn};
     use RemoteStand::{Behind, Diverged};
     let diverged = || Some(Diverged { found: oid(F) });
-    // (case, landed, remote, stand, catch_up, expected)
     let rows = [
         ("landed", true, Some(H), None, false, Landed),
         ("landed with catch_up", true, Some(H), None, true, Landed),

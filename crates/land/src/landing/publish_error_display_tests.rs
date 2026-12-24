@@ -1,9 +1,9 @@
-// codechi:test rit
+// codechi:test zut
 
 use super::{LandError, LandingStateError, PublishError};
 use crate::origin::HotfixRefusal;
-use gitio::{Oid, PushRefusal};
-use oplog::OpPhase;
+use wuji_types::{Oid, PushRefusal};
+use wuji_types::OpPhase;
 use std::path::PathBuf;
 
 fn a() -> Oid { Oid::parse("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa").unwrap() }

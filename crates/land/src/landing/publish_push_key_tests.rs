@@ -1,12 +1,9 @@
-// codechi:test rit
-//! publish_push_key: the key as data, with literal ids and literal keys, for two remotes and branches and an absent
-//! old value.
+// codechi:test zut
 
 use super::publish_push_key;
 use crate::squash::LandRefs;
-use gitio::Oid;
+use wuji_types::Oid;
 
-/// (remote, origin branch, old (None: absent), new, key)
 type Row = (&'static str, &'static str, Option<&'static str>, &'static str, &'static str);
 
 #[test]

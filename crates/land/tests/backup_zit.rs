@@ -1,538 +1,220 @@
-// codechi:test rit
-//! backup and restore_backup on throwaway repositories: a work repository, a bare
-//! remote made inside it at `remote.git`, and a fresh store on the same remote. Every repository is a testkit
-//! TestRepo (or lives inside one) and is removed when it drops. Commits are written with plain git and a fixed
-//! identity and date, so the same message gives the same commit id in any repository: the test sets up every
-//! expected id.
-//! Each store's op log is recovered before its first backup or restore, as the caller's contract asks.
-//! The plan_ cases prove the decisions of plan_backup and restore_plan that run another land file: leases,
-//! refs outside this host's mapped backups, another host's backup, and the order of Backup.pushed and of restore's
-//! entries, each against refs set by hand on the bare remote. Leftover backup intents close Done when a deleted
-//! ref is absent, including when the next backup has nothing to push; they close Failed without a repair push when a
-//! ref differs, and stay open across recover until backup.
-
-use gitio::{Git, Oid, RefUpdate, UpdateRefsOutcome};
+// codechi:test zit
+use git_memory::GitMemory;
 use land::{backup, restore_backup, Backup, LandRefs, Restored};
-use oplog::{host_name, open_marked_intents, open_remote_intent, read_marked_log, read_op_log, recover, Op, OpPhase,
-    OpResult, RefMove, RemoteIntentOutcome};
-use testkit::{raw_git, RawGitOpts, TestRepo};
+use oplog_memory::LogMemory;
+use wuji_api::{GitObjects, GitRefs, LogOps};
+use wuji_types::{open_marked_intents, Oid, Op, OpPhase, OpResult, RefMove, RefUpdate, RemoteIntentOutcome, UpdateRefsOutcome};
 
 const ACTOR: &str = "zit@backup";
-
-/// One repository and the Git that runs in it.
-struct Store {
-    repo: TestRepo,
-    git: Git,
-}
-
-fn store() -> Store {
-    let repo = TestRepo::new().unwrap();
-    Store { git: Git::new(&repo.path), repo }
-}
-
-/// A work store and the path of the bare remote made inside it, as LandRefs.
-fn work_and_remote() -> (Store, LandRefs) {
-    let work = store();
-    let remote = work.repo.path.join("remote.git").to_str().unwrap().to_string();
-    raw_git(&work.repo.path, &["init", "-q", "--bare", remote.as_str()], &RawGitOpts::default());
-    let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote };
-    (work, refs)
-}
-
-/// A root commit of the empty tree with `message`, made with plain git in `git`'s repository; the same message gives
-/// the same id in every repository. The identity and date are fixed in the environment because the ids must match
-/// across repositories and the bare remote has no identity in its config.
-fn commit(git: &Git, message: &str) -> Oid {
-    let empty = RawGitOpts { stdin: Some(Vec::new()), ..RawGitOpts::default() };
-    let tree = oid_of(raw_git(&git.repo, &["hash-object", "-t", "tree", "-w", "--stdin"], &empty).stdout);
-    let env = [
-        ("GIT_AUTHOR_NAME", "Zit"),
-        ("GIT_AUTHOR_EMAIL", "zit@example.com"),
-        ("GIT_AUTHOR_DATE", "1700000000 +0000"),
-        ("GIT_COMMITTER_NAME", "Zit"),
-        ("GIT_COMMITTER_EMAIL", "zit@example.com"),
-        ("GIT_COMMITTER_DATE", "1700000000 +0000"),
-    ];
-    let opts = RawGitOpts {
-        stdin: Some(message.as_bytes().to_vec()),
-        env: env.map(|(key, value)| (key.into(), value.into())).to_vec(),
-        ..RawGitOpts::default()
-    };
-    oid_of(raw_git(&git.repo, &["commit-tree", tree.as_str()], &opts).stdout)
-}
-
-/// The object id git printed on one line.
-fn oid_of(stdout: Vec<u8>) -> Oid {
-    Oid::parse(String::from_utf8(stdout).unwrap().trim_end()).unwrap()
-}
-
-fn set(git: &Git, refname: &str, new: &Oid) {
-    let update = RefUpdate { refname: refname.into(), new: new.clone(), old: None };
-    assert_eq!(git.update_refs(&[update]).unwrap(), UpdateRefsOutcome::Updated);
-}
-
-fn delete(git: &Git, refname: &str, old: &Oid) {
-    let zero = Oid::parse("0000000000000000000000000000000000000000").unwrap();
-    let update = RefUpdate { refname: refname.into(), new: zero, old: Some(old.clone()) };
-    assert_eq!(git.update_refs(&[update]).unwrap(), UpdateRefsOutcome::Updated);
-}
-
-fn settle(git: &Git) {
-    recover(git, &git.common_dir().unwrap()).unwrap();
-}
-
-fn host() -> String {
-    host_name().unwrap()
-}
-
-/// The remote's refs under this host's backup namespace, read with ls-remote, sorted by name.
-fn backed_up(git: &Git, refs: &LandRefs) -> Vec<(String, Oid)> {
-    let prefix = format!("refs/wuji-backup/{}/", host());
-    let mut listed: Vec<(String, Oid)> = git
-        .ls_remote(&refs.remote, &[])
-        .unwrap()
-        .into_iter()
-        .filter(|(_, name)| name.starts_with(&prefix))
-        .map(|(oid, name)| (name, oid))
-        .collect();
-    listed.sort();
-    listed
-}
-
-fn sorted(mut names: Vec<String>) -> Vec<String> {
-    names.sort();
-    names
-}
-
-fn names(list: &[&str]) -> Vec<String> {
-    sorted(list.iter().map(|n| n.to_string()).collect())
-}
-
-/// Restored entries in a stable order, so a comparison does not depend on the remote's listing order.
-fn by_debug(mut entries: Vec<Restored>) -> Vec<Restored> {
-    entries.sort_by_key(|e| format!("{e:?}"));
-    entries
-}
-
 const ZONE: &str = "refs/heads/zone/a";
 const REQ: &str = "refs/heads/req/land/r1";
 const SNAP: &str = "refs/wuji/snap/s1";
 const SQUASH: &str = "refs/wuji/squash/land";
-const REQUEST_SQUASH: &str = "refs/wuji/request-squash/land/docs";
+const REQUEST: &str = "refs/wuji/request-squash/land/docs";
 
-fn local_refs(git: &Git) -> [(&'static str, Oid); 5] {
-    let refs = [(ZONE, commit(git, "zone a\n")), (REQ, commit(git, "req r1\n")), (SNAP, commit(git, "snap s1\n")),
-        (SQUASH, commit(git, "squash land\n")), (REQUEST_SQUASH, commit(git, "request squash docs\n"))];
-    for (name, oid) in &refs {
-        set(git, name, oid);
+fn refs() -> LandRefs {
+    LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() }
+}
+
+fn commit(git: &GitMemory, message: &str) -> Oid {
+    let tree = git.tree_of_files(&[]).unwrap();
+    git.commit_tree(&tree, &[], message, None, None).unwrap()
+}
+
+fn set(git: &GitMemory, name: &str, new: &Oid) {
+    let update = RefUpdate { refname: name.into(), new: new.clone(), old: git.read_ref(name).unwrap() };
+    assert_eq!(git.update_refs(&[update]).unwrap(), UpdateRefsOutcome::Updated);
+}
+
+fn delete(git: &GitMemory, name: &str) {
+    set(git, name, &Oid::parse("0000000000000000000000000000000000000000").unwrap());
+}
+
+fn populated(git: &GitMemory) -> Vec<(&'static str, Oid)> {
+    [ZONE, REQ, SNAP, SQUASH, REQUEST].into_iter().map(|name| {
+        let id = commit(git, name);
+        set(git, name, &id);
+        (name, id)
+    }).collect()
+}
+
+fn backup_name(name: &str) -> String {
+    format!("refs/wuji-backup/memory/{}", name.strip_prefix("refs/").unwrap())
+}
+
+fn remote_and_work() -> (GitMemory, GitMemory) {
+    let work = GitMemory::new("/work");
+    let remote = GitMemory::new("/remote");
+    work.add_remote("origin", &remote);
+    (work, remote)
+}
+
+#[test]
+fn backup_pushes_changes_deletions_and_preserves_other_namespaces() {
+    let (work, remote) = remote_and_work();
+    let log = LogMemory::new(&work);
+    let made = populated(&work);
+    let outside = commit(&work, "outside");
+    set(&work, "refs/heads/main", &outside);
+    set(&work, "refs/heads/zones/x", &outside);
+    let foreign = commit(&remote, "foreign");
+    for name in ["refs/wuji-backup/other/heads/zone/a", "refs/wuji-backup/memory/heads/main", "refs/heads/main",
+        "refs/wuji-backup/memory0/heads/zone/a", "refs/wuji-backup/memory0/heads/zone/gone",
+        "refs/wuji-backup/memory/tags/v1"] {
+        set(&remote, name, &foreign);
     }
-    refs
-}
-
-#[test]
-fn a_backup_restores_every_ref_into_a_fresh_store() {
-    let (work, refs) = work_and_remote();
-    let made = local_refs(&work.git);
-    settle(&work.git);
-    let done = backup(&work.git, &refs, ACTOR).unwrap();
-    assert_eq!(sorted(done.pushed), names(&[ZONE, REQ, SNAP, SQUASH, REQUEST_SQUASH]));
-    assert!(done.unchanged.is_empty());
-
-    let fresh = store();
-    settle(&fresh.git);
-    let restored = restore_backup(&fresh.git, &refs, &host(), ACTOR).unwrap();
-    let expected = made.iter().map(|(name, oid)| Restored::Created { refname: name.to_string(), oid: oid.clone() });
-    assert_eq!(by_debug(restored), by_debug(expected.collect()));
-    for (name, oid) in &made {
-        assert_eq!(fresh.git.rev_parse(name).unwrap(), Some(oid.clone()), "{name}");
+    let first = backup(&work, &log, &refs(), ACTOR).unwrap();
+    assert_eq!(first.pushed, vec![ZONE, REQ, SNAP, SQUASH, REQUEST]);
+    assert!(first.unchanged.is_empty());
+    for (name, id) in &made { assert_eq!(remote.read_ref(&backup_name(name)).unwrap(), Some(id.clone())); }
+    let before = log.read_marked_log().unwrap().records;
+    assert_eq!(before.iter().map(|r| r.record.phase).collect::<Vec<_>>(), vec![OpPhase::Intent, OpPhase::Done]);
+    assert_eq!(before[0].record.op_id, before[1].record.op_id);
+    assert_eq!(before[0].record.actor, ACTOR);
+    let again = backup(&work, &log, &refs(), ACTOR).unwrap();
+    assert_eq!(again, Backup { pushed: vec![], unchanged: vec![ZONE.into(), REQ.into(), SNAP.into(), SQUASH.into(), REQUEST.into()] });
+    assert_eq!(log.read_marked_log().unwrap().records, before);
+    let moved = commit(&work, "moved");
+    set(&work, ZONE, &moved);
+    delete(&work, REQ);
+    let changed = backup(&work, &log, &refs(), ACTOR).unwrap();
+    assert_eq!(changed.pushed, vec![ZONE, REQ]);
+    assert_eq!(remote.read_ref(&backup_name(ZONE)).unwrap(), Some(moved));
+    assert_eq!(remote.read_ref(&backup_name(REQ)).unwrap(), None);
+    for name in ["refs/wuji-backup/other/heads/zone/a", "refs/wuji-backup/memory/heads/main", "refs/heads/main",
+        "refs/wuji-backup/memory0/heads/zone/a", "refs/wuji-backup/memory0/heads/zone/gone",
+        "refs/wuji-backup/memory/tags/v1"] {
+        assert_eq!(remote.read_ref(name).unwrap(), Some(foreign.clone()));
     }
+    assert_eq!(work.read_ref("refs/heads/zones/x").unwrap(), Some(outside));
+    assert_eq!(remote.read_ref("refs/wuji-backup/memory/heads/zones/x").unwrap(), None);
 }
 
 #[test]
-fn a_second_backup_pushes_nothing() {
-    let (work, refs) = work_and_remote();
-    local_refs(&work.git);
-    settle(&work.git);
-    backup(&work.git, &refs, ACTOR).unwrap();
-    let again = backup(&work.git, &refs, ACTOR).unwrap();
-    assert!(again.pushed.is_empty(), "{:?}", again.pushed);
-    assert_eq!(sorted(again.unchanged), names(&[ZONE, REQ, SNAP, SQUASH, REQUEST_SQUASH]));
-}
-
-#[test]
-fn a_ref_deleted_locally_is_deleted_from_the_backup() {
-    let (work, refs) = work_and_remote();
-    let made = local_refs(&work.git);
-    settle(&work.git);
-    backup(&work.git, &refs, ACTOR).unwrap();
-    delete(&work.git, ZONE, &made[0].1);
-    let next = backup(&work.git, &refs, ACTOR).unwrap();
-    assert_eq!(next.pushed, names(&[ZONE]));
-    assert_eq!(sorted(next.unchanged), names(&[REQ, SNAP, SQUASH, REQUEST_SQUASH]));
-    let prefix = format!("refs/wuji-backup/{}/", host());
-    let expected = vec![
-        (format!("{prefix}heads/req/land/r1"), made[1].1.clone()),
-        (format!("{prefix}wuji/request-squash/land/docs"), made[4].1.clone()),
-        (format!("{prefix}wuji/snap/s1"), made[2].1.clone()),
-        (format!("{prefix}wuji/squash/land"), made[3].1.clone()),
-    ];
-    assert_eq!(backed_up(&work.git, &refs), expected);
-}
-
-#[test]
-fn restore_lists_a_differing_ref_without_moving_it_and_an_equal_one_as_same() {
-    let (work, refs) = work_and_remote();
-    let made = local_refs(&work.git);
-    settle(&work.git);
-    backup(&work.git, &refs, ACTOR).unwrap();
-
-    let fresh = store();
-    let other = commit(&fresh.git, "fresh zone a\n");
-    set(&fresh.git, ZONE, &other);
-    set(&fresh.git, SNAP, &commit(&fresh.git, "snap s1\n"));
-    settle(&fresh.git);
-    let restored = restore_backup(&fresh.git, &refs, &host(), ACTOR).unwrap();
-    let expected = vec![
+fn restore_backup_creates_missing_refs_and_leaves_existing_refs_untouched() {
+    let (work, remote) = remote_and_work();
+    let log = LogMemory::new(&work);
+    let made = populated(&work);
+    backup(&work, &log, &refs(), ACTOR).unwrap();
+    let empty = GitMemory::new("/empty");
+    empty.add_remote("origin", &remote);
+    let empty_log = LogMemory::new(&empty);
+    assert_eq!(restore_backup(&empty, &empty_log, &refs(), "memory", ACTOR).unwrap(), vec![
+        Restored::Created { refname: REQ.into(), oid: made[1].1.clone() },
+        Restored::Created { refname: ZONE.into(), oid: made[0].1.clone() },
+        Restored::Created { refname: REQUEST.into(), oid: made[4].1.clone() },
+        Restored::Created { refname: SNAP.into(), oid: made[2].1.clone() },
+        Restored::Created { refname: SQUASH.into(), oid: made[3].1.clone() },
+    ]);
+    for (name, id) in &made { assert_eq!(empty.read_ref(name).unwrap(), Some(id.clone())); }
+    let fresh = GitMemory::new("/fresh");
+    fresh.add_remote("origin", &remote);
+    let fresh_log = LogMemory::new(&fresh);
+    let other = commit(&fresh, "different");
+    set(&fresh, ZONE, &other);
+    set(&fresh, SNAP, &commit(&fresh, SNAP));
+    let restored = restore_backup(&fresh, &fresh_log, &refs(), "memory", ACTOR).unwrap();
+    assert_eq!(restored, vec![
+        Restored::Created { refname: REQ.into(), oid: made[1].1.clone() },
         Restored::Differs { refname: ZONE.into(), local: other.clone(), backup: made[0].1.clone() },
-        Restored::Created { refname: REQ.into(), oid: made[1].1.clone() },
+        Restored::Created { refname: REQUEST.into(), oid: made[4].1.clone() },
         Restored::Same { refname: SNAP.into() },
         Restored::Created { refname: SQUASH.into(), oid: made[3].1.clone() },
-        Restored::Created { refname: REQUEST_SQUASH.into(), oid: made[4].1.clone() },
-    ];
-    assert_eq!(by_debug(restored), by_debug(expected));
-    assert_eq!(fresh.git.rev_parse(ZONE).unwrap(), Some(other));
-    assert_eq!(fresh.git.rev_parse(SNAP).unwrap(), Some(made[2].1.clone()));
-}
-
-#[test]
-fn refs_outside_the_backed_up_prefixes_are_never_backed_up() {
-    let (work, refs) = work_and_remote();
-    let zone = commit(&work.git, "zone a\n");
-    set(&work.git, ZONE, &zone);
-    set(&work.git, "refs/heads/main", &commit(&work.git, "main\n"));
-    set(&work.git, "refs/heads/other", &commit(&work.git, "other\n"));
-    set(&work.git, "refs/heads/zones/x", &commit(&work.git, "zones x\n"));
-    settle(&work.git);
-    let done = backup(&work.git, &refs, ACTOR).unwrap();
-    assert_eq!(sorted(done.pushed), names(&[ZONE]));
-    let prefix = format!("refs/wuji-backup/{}/", host());
-    assert_eq!(backed_up(&work.git, &refs), vec![(format!("{prefix}heads/zone/a"), zone)]);
-    assert_eq!(work.git.ls_remote(&refs.remote, &[]).unwrap().len(), 1);
-}
-
-#[test]
-fn a_pushing_backup_logs_an_intent_then_done_and_an_idle_one_logs_nothing() {
-    let (work, refs) = work_and_remote();
-    local_refs(&work.git);
-    settle(&work.git);
-    let common = work.git.common_dir().unwrap();
-    backup(&work.git, &refs, ACTOR).unwrap();
-    let log = read_op_log(&common).unwrap().records;
-    let ours: Vec<_> = log.iter().filter(|r| r.kind == "land-backup").collect();
-    assert_eq!(ours.iter().map(|r| r.phase).collect::<Vec<_>>(), vec![OpPhase::Intent, OpPhase::Done]);
-    assert_eq!(ours[0].op_id, ours[1].op_id);
-    assert_eq!(ours[0].actor, ACTOR);
-
-    backup(&work.git, &refs, ACTOR).unwrap();
-    assert_eq!(read_op_log(&common).unwrap().records.len(), log.len());
-}
-
-fn open_backup_intent(git: &Git, refs: &LandRefs, moves: Vec<RefMove>) -> Op {
-    let op_id = oplog::new_op_id();
-    let op = Op {
-        key: format!("land-backup:{}:{op_id}", host()),
-        op_id,
-        kind: "land-backup".into(),
-        actor: ACTOR.into(),
-        reason: "leftover backup".into(),
-        at: oplog::unix_now(),
-        moves,
-    };
-    assert!(matches!(
-        open_remote_intent(git, &git.common_dir().unwrap(), &op, &refs.remote).unwrap(),
-        RemoteIntentOutcome::Opened(_)
-    ));
-    op
-}
-
-#[test]
-fn leftover_intent_with_deleted_ref_absent_closes_done_before_next_push() {
-    let (work, refs) = work_and_remote();
-    let made = local_refs(&work.git);
-    settle(&work.git);
-    backup(&work.git, &refs, ACTOR).unwrap();
-    let name = format!("refs/wuji-backup/{}/heads/zone/a", host());
-    let gone = format!("refs/wuji-backup/{}/heads/zone/gone", host());
-    let op = open_backup_intent(&work.git, &refs, vec![
-        RefMove { refname: name.clone(), old: None, new: made[0].1.clone() },
-        RefMove { refname: gone, old: None, new: Oid::parse("0000000000000000000000000000000000000000").unwrap() },
     ]);
-    let next = commit(&work.git, "next zone\n");
-    delete(&work.git, ZONE, &made[0].1);
-    set(&work.git, ZONE, &next);
-    delete(&work.git, REQ, &made[1].1);
-    assert_eq!(backup(&work.git, &refs, ACTOR).unwrap().pushed, vec![ZONE, REQ]);
-
-    let common = work.git.common_dir().unwrap();
-    let log = read_marked_log(&common).unwrap().records;
-    let closes: Vec<_> = log
-        .iter()
-        .enumerate()
-        .filter(|(_, r)| r.record.op_id == op.op_id && r.record.phase != OpPhase::Intent)
-        .collect();
-    assert_eq!(closes.len(), 1, "leftover intent must have exactly one close");
-    assert_eq!(closes[0].1.record.phase, OpPhase::Done);
-    assert_eq!(closes[0].1.record.result, Some(OpResult::Moved));
-    assert_eq!(closes[0].1.remote.as_deref(), Some(refs.remote.as_str()));
-    let seeded_index = log
-        .iter()
-        .position(|r| r.record.op_id == op.op_id && r.record.phase == OpPhase::Intent)
-        .unwrap();
-    let new_intents: Vec<_> = log.iter().enumerate().filter(|(i, r)| *i > seeded_index
-        && r.record.kind == "land-backup" && r.record.phase == OpPhase::Intent && r.record.op_id != op.op_id).collect();
-    assert_eq!(new_intents.len(), 1);
-    assert!(closes[0].0 < new_intents[0].0);
-    assert_eq!(new_intents[0].1.remote.as_deref(), Some(refs.remote.as_str()));
-    assert_eq!(new_intents[0].1.record.moves, vec![
-        RefMove { refname: name, old: Some(made[0].1.clone()), new: next },
-        RefMove { refname: format!("refs/wuji-backup/{}/heads/req/land/r1", host()), old: Some(made[1].1.clone()),
-            new: Oid::parse("0000000000000000000000000000000000000000").unwrap() },
-    ]);
-    assert!(!open_marked_intents(&log).iter().any(|r| r.record.kind == "land-backup"));
+    assert_eq!(fresh.read_ref(ZONE).unwrap(), Some(other));
+    for index in [1, 2, 3, 4] { assert_eq!(fresh.read_ref(made[index].0).unwrap(), Some(made[index].1.clone())); }
+    assert!(restore_backup(&fresh, &fresh_log, &refs(), "other", ACTOR).unwrap().is_empty());
 }
 
 #[test]
-fn leftover_intent_closes_done_when_the_next_backup_has_nothing_to_push() {
-    let (work, refs) = work_and_remote();
-    let made = local_refs(&work.git);
-    settle(&work.git);
-    backup(&work.git, &refs, ACTOR).unwrap();
-    let op = open_backup_intent(&work.git, &refs, vec![
-        RefMove { refname: format!("refs/wuji-backup/{}/heads/zone/a", host()), old: None, new: made[0].1.clone() },
-        RefMove { refname: format!("refs/wuji-backup/{}/heads/zone/gone", host()), old: None,
-            new: Oid::parse("0000000000000000000000000000000000000000").unwrap() },
-    ]);
-    let common = work.git.common_dir().unwrap();
-    let before = read_marked_log(&common).unwrap().records;
-    let intent_count = before
-        .iter()
-        .filter(|r| r.record.kind == "land-backup" && r.record.phase == OpPhase::Intent)
-        .count();
-
-    assert!(backup(&work.git, &refs, ACTOR).unwrap().pushed.is_empty());
-    let log = read_marked_log(&common).unwrap().records;
-    let closes: Vec<_> = log
-        .iter()
-        .filter(|r| r.record.op_id == op.op_id && r.record.phase != OpPhase::Intent)
-        .collect();
-    assert_eq!(closes.len(), 1, "leftover intent must have exactly one close");
-    assert_eq!(closes[0].record.phase, OpPhase::Done);
-    assert_eq!(closes[0].record.result, Some(OpResult::Moved));
-    assert_eq!(closes[0].remote.as_deref(), Some(refs.remote.as_str()));
-    assert_eq!(
-        log.iter().filter(|r| r.record.kind == "land-backup" && r.record.phase == OpPhase::Intent).count(),
-        intent_count,
-    );
-    assert!(!open_marked_intents(&log).iter().any(|r| r.record.kind == "land-backup"));
-}
-
-#[test]
-fn leftover_intent_with_wrong_remote_value_closes_failed_without_repair_push() {
-    let (work, refs) = work_and_remote();
-    let made = local_refs(&work.git);
-    settle(&work.git);
-    backup(&work.git, &refs, ACTOR).unwrap();
-    let name = format!("refs/wuji-backup/{}/heads/zone/a", host());
-    let gone = format!("refs/wuji-backup/{}/heads/zone/gone", host());
-    let unwanted = commit(&work.git, "abandoned push\n");
-    let op = open_backup_intent(&work.git, &refs, vec![
-        RefMove { refname: name.clone(), old: Some(made[0].1.clone()), new: unwanted.clone() },
-        RefMove { refname: gone.clone(), old: None, new: unwanted },
-    ]);
-    let next = commit(&work.git, "local backup plan\n");
-    delete(&work.git, ZONE, &made[0].1);
-    set(&work.git, ZONE, &next);
-    backup(&work.git, &refs, ACTOR).unwrap();
-    assert_eq!(Git::new(&refs.remote).read_ref(&name).unwrap(), Some(next));
-    assert_eq!(Git::new(&refs.remote).read_ref(&gone).unwrap(), None);
-
-    let log = read_marked_log(&work.git.common_dir().unwrap()).unwrap().records;
-    let closes: Vec<_> = log
-        .iter()
-        .filter(|r| r.record.op_id == op.op_id && r.record.phase != OpPhase::Intent)
-        .collect();
-    assert_eq!(closes.len(), 1, "leftover intent must have exactly one close");
-    assert_eq!(closes[0].record.phase, OpPhase::Failed);
-    assert_eq!(
-        closes[0].record.result,
-        Some(OpResult::NotMoved { refs: vec![(name, Some(made[0].1.clone())), (gone, None)] }),
-    );
-    assert_eq!(closes[0].remote.as_deref(), Some(refs.remote.as_str()));
-}
-
-#[test]
-fn recover_leaves_backup_intent_open_until_backup_closes_it_done() {
-    let (work, refs) = work_and_remote();
-    let made = local_refs(&work.git);
-    settle(&work.git);
-    backup(&work.git, &refs, ACTOR).unwrap();
-    let op = open_backup_intent(&work.git, &refs, vec![RefMove {
-        refname: format!("refs/wuji-backup/{}/heads/zone/a", host()), old: None, new: made[0].1.clone(),
-    }]);
-    settle(&work.git);
-    let common = work.git.common_dir().unwrap();
-    let log = read_marked_log(&common).unwrap().records;
-    assert!(open_marked_intents(&log).iter().any(|r| r.record.op_id == op.op_id));
-    assert!(!log.iter().any(|r| r.record.op_id == op.op_id && r.record.phase != OpPhase::Intent));
-
-    backup(&work.git, &refs, ACTOR).unwrap();
-    let log = read_marked_log(&common).unwrap().records;
-    let closes: Vec<_> = log
-        .iter()
-        .filter(|r| r.record.op_id == op.op_id && r.record.phase != OpPhase::Intent)
-        .collect();
-    assert_eq!(closes.len(), 1, "backup must close the intent recover left open");
-    assert_eq!(closes[0].record.phase, OpPhase::Done);
-    assert_eq!(closes[0].record.result, Some(OpResult::Moved));
-    assert_eq!(closes[0].remote.as_deref(), Some(refs.remote.as_str()));
-    assert!(!open_marked_intents(&log).iter().any(|r| r.record.op_id == op.op_id));
-}
-
-/// `name` in the remote at a commit of `message`, made there; the commit's id.
-fn set_on_remote(remote: &Git, name: &str, message: &str) -> Oid {
-    let oid = commit(remote, message);
-    set(remote, name, &oid);
-    oid
-}
-
-const OTHER_HOST: &str = "zit-other-host";
-
-#[test]
-fn plan_a_moved_ref_is_pushed_again_over_its_old_backup() {
-    let (work, refs) = work_and_remote();
-    let first = commit(&work.git, "zone a\n");
-    set(&work.git, ZONE, &first);
-    settle(&work.git);
-    backup(&work.git, &refs, ACTOR).unwrap();
-    let moved = commit(&work.git, "zone a moved\n");
-    delete(&work.git, ZONE, &first);
-    set(&work.git, ZONE, &moved);
-    // A set under lease Absent would be refused here, the backup ref being present: Ok proves the lease at the old id.
-    let again = backup(&work.git, &refs, ACTOR).unwrap();
-    assert_eq!(again, Backup { pushed: vec![ZONE.to_string()], unchanged: vec![] });
-    let prefix = format!("refs/wuji-backup/{}/", host());
-    assert_eq!(backed_up(&work.git, &refs), vec![(format!("{prefix}heads/zone/a"), moved)]);
-}
-
-#[test]
-fn plan_remote_refs_outside_this_hosts_mapped_backups_are_never_pushed_or_deleted() {
-    let (work, refs) = work_and_remote();
-    let zone = commit(&work.git, "zone a\n");
-    set(&work.git, ZONE, &zone);
-    let remote = Git::new(&refs.remote);
-    let prefix = format!("refs/wuji-backup/{}/", host());
-    let longer_host = format!("refs/wuji-backup/{}0/", host());
-    let strays: Vec<(String, Oid)> = [
-        ("refs/heads/main".to_string(), "remote main\n"),
-        (format!("{prefix}heads/main"), "backed-up main\n"),
-        (format!("{prefix}tags/v1"), "backed-up tag\n"),
-        (format!("{longer_host}heads/zone/a"), "longer host zone a\n"),
-        (format!("{longer_host}heads/zone/gone"), "longer host zone gone\n"),
-    ]
-    .into_iter()
-    .map(|(name, message)| {
-        let oid = set_on_remote(&remote, &name, message);
-        (name, oid)
-    })
-    .collect();
-    settle(&work.git);
-    let done = backup(&work.git, &refs, ACTOR).unwrap();
-    assert_eq!(done, Backup { pushed: vec![ZONE.to_string()], unchanged: vec![] });
-    assert_eq!(remote.read_ref(&format!("{prefix}heads/zone/a")).unwrap(), Some(zone));
-    for (name, oid) in &strays {
-        assert_eq!(remote.read_ref(name).unwrap(), Some(oid.clone()), "{name}");
+fn backup_lists_new_refs_before_deleted_refs() {
+    let (work, _remote) = remote_and_work();
+    let log = LogMemory::new(&work);
+    for name in ["refs/heads/zone/b", "refs/heads/req/land/r2"] {
+        set(&work, name, &commit(&work, name));
     }
+    backup(&work, &log, &refs(), ACTOR).unwrap();
+    delete(&work, "refs/heads/zone/b");
+    delete(&work, "refs/heads/req/land/r2");
+    populated(&work);
+    assert_eq!(backup(&work, &log, &refs(), ACTOR).unwrap().pushed,
+        vec![ZONE, REQ, SNAP, SQUASH, REQUEST, "refs/heads/req/land/r2", "refs/heads/zone/b"]);
 }
 
 #[test]
-fn plan_another_hosts_backup_of_the_same_ref_is_left_and_this_hosts_is_pushed() {
-    let (work, refs) = work_and_remote();
-    let zone = commit(&work.git, "zone a\n");
-    set(&work.git, ZONE, &zone);
-    let remote = Git::new(&refs.remote);
-    let other = format!("refs/wuji-backup/{OTHER_HOST}/heads/zone/a");
-    let others = set_on_remote(&remote, &other, "other host zone a\n");
-    settle(&work.git);
-    // Counted as this host's backup, its id would lease the set and the push of an absent ref would be refused.
-    let done = backup(&work.git, &refs, ACTOR).unwrap();
-    assert_eq!(done, Backup { pushed: vec![ZONE.to_string()], unchanged: vec![] });
-    assert_eq!(remote.read_ref(&format!("refs/wuji-backup/{}/heads/zone/a", host())).unwrap(), Some(zone.clone()));
-    assert_eq!(remote.read_ref(&other).unwrap(), Some(others));
-}
-
-#[test]
-fn plan_pushed_lists_sets_in_local_order_then_deletes_in_remote_order() {
-    let (work, refs) = work_and_remote();
-    let zone_b = ("refs/heads/zone/b", commit(&work.git, "zone b\n"));
-    let req_2 = ("refs/heads/req/land/r2", commit(&work.git, "req r2\n"));
-    for (name, oid) in [&zone_b, &req_2] {
-        set(&work.git, name, oid);
+fn restore_backup_ignores_unmapped_and_other_host_refs() {
+    let (work, remote) = remote_and_work();
+    let log = LogMemory::new(&work);
+    let id = commit(&remote, "stray");
+    for name in ["refs/wuji-backup/memory/heads/main", "refs/wuji-backup/memory/tags/v1",
+        "refs/wuji-backup/memory0/heads/zone/c", "refs/wuji-backup/other/heads/zone/b",
+        "refs/heads/main", "refs/heads/zone/a"] {
+        set(&remote, name, &id);
     }
-    settle(&work.git);
-    backup(&work.git, &refs, ACTOR).unwrap();
-    delete(&work.git, zone_b.0, &zone_b.1);
-    delete(&work.git, req_2.0, &req_2.1);
-    local_refs(&work.git);
-    let done = backup(&work.git, &refs, ACTOR).unwrap();
-    assert_eq!(done.pushed, vec![ZONE, REQ, SNAP, SQUASH, REQUEST_SQUASH, req_2.0, zone_b.0]);
-    assert!(done.unchanged.is_empty(), "{:?}", done.unchanged);
-}
-
-#[test]
-fn plan_restore_of_a_backed_up_main_gives_nothing_and_creates_nothing() {
-    let (_work, refs) = work_and_remote();
-    set_on_remote(&Git::new(&refs.remote), &format!("refs/wuji-backup/{}/heads/main", host()), "main\n");
-    let fresh = store();
-    settle(&fresh.git);
-    assert_eq!(restore_backup(&fresh.git, &refs, &host(), ACTOR).unwrap(), vec![]);
-    assert_eq!(fresh.git.read_ref("refs/heads/main").unwrap(), None);
-}
-
-#[test]
-fn plan_restore_skips_refs_outside_this_hosts_backup() {
-    let (_work, refs) = work_and_remote();
-    let remote = Git::new(&refs.remote);
-    set_on_remote(&remote, &format!("refs/wuji-backup/{OTHER_HOST}/heads/zone/b"), "other zone b\n");
-    // With refs/heads/main on the remote, ls-remote also lists HEAD.
-    set_on_remote(&remote, "refs/heads/main", "remote main\n");
-    set_on_remote(&remote, "refs/heads/zone/a", "remote zone a\n");
-    set_on_remote(&remote, &format!("refs/wuji-backup/{}/tags/v1", host()), "backed-up tag\n");
-    set_on_remote(&remote, &format!("refs/wuji-backup/{}0/heads/zone/c", host()), "longer host zone c\n");
-    let fresh = store();
-    settle(&fresh.git);
-    assert_eq!(restore_backup(&fresh.git, &refs, &host(), ACTOR).unwrap(), vec![]);
+    assert!(restore_backup(&work, &log, &refs(), "memory", ACTOR).unwrap().is_empty());
     for name in ["refs/heads/main", "refs/heads/zone/a", "refs/heads/zone/b", "refs/heads/zone/c", "refs/tags/v1"] {
-        assert_eq!(fresh.git.read_ref(name).unwrap(), None, "{name}");
+        assert_eq!(work.read_ref(name).unwrap(), None);
     }
 }
 
 #[test]
-fn plan_restore_entries_come_in_remote_order() {
-    let (work, refs) = work_and_remote();
-    let made = local_refs(&work.git);
-    settle(&work.git);
-    backup(&work.git, &refs, ACTOR).unwrap();
-    let fresh = store();
-    let other = commit(&fresh.git, "fresh zone a\n");
-    set(&fresh.git, ZONE, &other);
-    set(&fresh.git, SNAP, &commit(&fresh.git, "snap s1\n"));
-    settle(&fresh.git);
-    let expected = vec![
-        Restored::Created { refname: REQ.into(), oid: made[1].1.clone() },
-        Restored::Differs { refname: ZONE.into(), local: other, backup: made[0].1.clone() },
-        Restored::Created { refname: REQUEST_SQUASH.into(), oid: made[4].1.clone() },
-        Restored::Same { refname: SNAP.into() },
-        Restored::Created { refname: SQUASH.into(), oid: made[3].1.clone() },
-    ];
-    assert_eq!(restore_backup(&fresh.git, &refs, &host(), ACTOR).unwrap(), expected);
+fn backup_closes_a_leftover_intent_before_the_next_push() {
+    let (work, remote) = remote_and_work();
+    let log = LogMemory::new(&work);
+    let made = populated(&work);
+    backup(&work, &log, &refs(), ACTOR).unwrap();
+    let name = backup_name(ZONE);
+    let op_id = log.new_op_id();
+    let op = Op { key: format!("land-backup:memory:{op_id}"), op_id, kind: "land-backup".into(),
+        actor: ACTOR.into(), reason: "interrupted backup".into(), at: log.unix_now(),
+        moves: vec![RefMove { refname: name.clone(), old: None, new: made[0].1.clone() }] };
+    assert!(matches!(log.open_remote_intent(&op, "origin").unwrap(), RemoteIntentOutcome::Opened(_)));
+    let next = commit(&work, "next zone");
+    set(&work, ZONE, &next);
+    delete(&work, REQ);
+    assert_eq!(backup(&work, &log, &refs(), ACTOR).unwrap().pushed, vec![ZONE, REQ]);
+    assert_eq!(remote.read_ref(&name).unwrap(), Some(next));
+    let records = log.read_marked_log().unwrap().records;
+    let close = records.iter().position(|r| r.record.op_id == op.op_id && r.record.phase == OpPhase::Done).unwrap();
+    let next_intent = records.iter().position(|r| r.record.op_id != op.op_id && r.record.phase == OpPhase::Intent
+        && r.record.moves.iter().any(|m| m.refname == name && m.old == Some(made[0].1.clone()))).unwrap();
+    assert!(close < next_intent);
+}
+
+#[test]
+fn backup_settles_leftover_intents_before_planning() {
+    for (matches_remote, expected_phase) in [(true, OpPhase::Done), (false, OpPhase::Failed)] {
+        let (work, remote) = remote_and_work();
+        let log = LogMemory::new(&work);
+        let made = populated(&work);
+        backup(&work, &log, &refs(), ACTOR).unwrap();
+        let desired = if matches_remote { made[0].1.clone() } else { commit(&work, "unreached") };
+        let name = backup_name(ZONE);
+        let gone = backup_name("refs/heads/zone/gone");
+        let op_id = log.new_op_id();
+        let op = Op { key: format!("land-backup:memory:{op_id}"), op_id, kind: "land-backup".into(),
+            actor: ACTOR.into(), reason: "interrupted backup".into(), at: log.unix_now(),
+            moves: vec![RefMove { refname: name.clone(), old: None, new: desired },
+                RefMove { refname: gone.clone(), old: None, new: if matches_remote {
+                    Oid::parse("0000000000000000000000000000000000000000").unwrap()
+                } else { commit(&work, "unwanted") } }] };
+        assert!(matches!(log.open_remote_intent(&op, "origin").unwrap(), RemoteIntentOutcome::Opened(_)));
+        log.recover().unwrap();
+        assert!(open_marked_intents(&log.read_marked_log().unwrap().records).iter().any(|r| r.record.op_id == op.op_id));
+        let next = if matches_remote { made[0].1.clone() } else { commit(&work, "next zone") };
+        if !matches_remote { set(&work, ZONE, &next); }
+        let pushed = backup(&work, &log, &refs(), ACTOR).unwrap().pushed;
+        assert_eq!(pushed, if matches_remote { vec![] } else { vec![ZONE] });
+        let records = log.read_marked_log().unwrap().records;
+        let closes: Vec<_> = records.iter().filter(|r| r.record.op_id == op.op_id && r.record.phase != OpPhase::Intent).collect();
+        assert_eq!(closes.len(), 1);
+        assert_eq!(closes[0].record.phase, expected_phase);
+        let expected = if matches_remote { OpResult::Moved } else {
+            OpResult::NotMoved { refs: vec![(name, Some(made[0].1.clone())), (gone, None)] }
+        };
+        assert_eq!(closes[0].record.result, Some(expected));
+        assert_eq!(closes[0].remote.as_deref(), Some("origin"));
+        assert_eq!(remote.read_ref(&backup_name(ZONE)).unwrap(), Some(next));
+        assert!(!open_marked_intents(&records).iter().any(|r| r.record.op_id == op.op_id));
+    }
 }

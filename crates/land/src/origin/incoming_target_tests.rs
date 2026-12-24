@@ -1,6 +1,6 @@
 // codechi:test zut
 use super::incoming_target;
-use gitio::Oid;
+use wuji_types::Oid;
 
 #[test]
 fn incoming_target_rows() {

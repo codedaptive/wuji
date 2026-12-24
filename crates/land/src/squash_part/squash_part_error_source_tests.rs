@@ -1,10 +1,9 @@
-// codechi:test rit
-//! source(): the wrapped error for a wrapping variant; none for a hook's refusal.
+// codechi:test zut
 
 use super::SquashPartError;
 use crate::squash::{HookedCommitSquashError, SquashError};
-use gitio::HookedCommitRefusal;
-use join::JoinError;
+use wuji_types::HookedCommitRefusal;
+use wuji_types::JoinError;
 use std::error::Error;
 
 #[test]

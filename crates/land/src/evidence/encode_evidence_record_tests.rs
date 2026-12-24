@@ -1,9 +1,7 @@
-// codechi:test rit
-//! encode_evidence_record: a record with no file and one with a file whose strings need escapes, each against text
-//! written out by hand.
+// codechi:test zut
 
 use super::{encode_evidence_record, EvidenceAttachment, EvidenceRecord};
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// The one helper building values only a constructor makes (Oid::parse).
 fn oid(hex: &str) -> Oid {

@@ -1,10 +1,11 @@
 use crate::after_publish::{
     read_earlier_squash, read_held, read_squash_of, source_behind, AfterPublishError, SquashOfRead,
 };
-use gitio::{Git, Oid};
+use wuji_api::{GitHistory, GitObjects, GitRefs};
+use wuji_types::Oid;
 
-pub(crate) fn read_publishing(
-    git: &Git,
+pub(crate) fn read_publishing<G: ?Sized + GitRefs + GitObjects + GitHistory>(
+    git: &G,
     zone: &str,
     origin: &Oid,
     tip: &Oid,

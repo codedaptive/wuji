@@ -1,9 +1,9 @@
-// codechi:test rit
+// codechi:test zut
 //! changed_record: the first delete whose expected value is not its record's value now, one row per case.
 
 use super::{changed_record, ZoneRecord};
-use gitio::Oid;
-use oplog::RefMove;
+use wuji_types::Oid;
+use wuji_types::RefMove;
 
 /// The one helper building values only a constructor makes (Oid::parse).
 fn oid(c: char) -> Oid {

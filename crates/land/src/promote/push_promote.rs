@@ -1,12 +1,11 @@
 use super::{fetch_branch, holds, promote_op, PromoteError};
 use crate::landing::{push_intent_close, push_refusal};
-use gitio::{Git, Oid, PushLease, PushRef};
-use oplog::{close_intent, op_label, open_remote_intent, RemoteIntentOutcome};
-use std::path::Path;
+use wuji_api::{GitHistory, GitRefs, GitRemote, LogOps};
+use wuji_types::{op_label, Oid, PushLease, PushRef, RemoteIntentOutcome};
 
-pub(super) fn push_promote(
-    git: &Git,
-    common: &Path,
+pub(super) fn push_promote<G: ?Sized + GitRefs + GitRemote + GitHistory, L: ?Sized + LogOps>(
+    git: &G,
+    log: &L,
     remote: &str,
     branch: &str,
     found: Option<&Oid>,
@@ -14,8 +13,8 @@ pub(super) fn push_promote(
     actor: &str,
 ) -> Result<(), PromoteError> {
     let refname = format!("refs/heads/{branch}");
-    let op = promote_op(Some(remote), &refname, found, to, actor);
-    match open_remote_intent(git, common, &op, remote).map_err(PromoteError::Oplog)? {
+    let op = promote_op(Some(remote), &refname, found, to, log.new_op_id(), actor, log.unix_now());
+    match log.open_remote_intent(&op, remote).map_err(PromoteError::Oplog)? {
         RemoteIntentOutcome::Opened(_) => {}
         RemoteIntentOutcome::AlreadyOpen(r) | RemoteIntentOutcome::Repeated(r) => {
             return Err(PromoteError::OpFailed(r.record));
@@ -43,7 +42,7 @@ pub(super) fn push_promote(
         }
     };
     let pushed = result.is_ok();
-    if close_intent(common, &op.op_id, push_intent_close(now.as_ref(), pushed, &refname)).is_err() {
+    if log.close_intent(&op.op_id, push_intent_close(now.as_ref(), pushed, &refname)).is_err() {
         return Err(PromoteError::PushNotRecorded { op_id: op.op_id, pushed });
     }
     result

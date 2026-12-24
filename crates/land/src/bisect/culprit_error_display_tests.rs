@@ -1,8 +1,6 @@
-// codechi:test rit
-//! Culprit failure texts for NotALanding and Trailers; the Trailers text prints oplog's error.
+// codechi:test zut
 
-use gitio::Oid;
-use oplog::{ChangeIdError, WujiTrailerError};
+use wuji_types::{ChangeIdError, Oid, WujiTrailerError};
 
 use super::CulpritError;
 

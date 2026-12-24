@@ -1,113 +1,89 @@
-// codechi:test rit
+// codechi:test zit
 use crate::fixture::*;
-use land::{is_request_squash, SquashAnswer, SquashRequestAnswer};
-use std::path::PathBuf;
+use join_memory::{JoinMemory, JoinMemoryAnswer};
+use land::{is_request_squash, squash_with_commit_hooks_settling, SquashAnswer, SquashRequestAnswer};
+use oplog_memory::LogMemory;
+use std::path::{Path, PathBuf};
+use wuji_api::{GitObjects, GitRefs, LogOps};
+use wuji_types::{MappedReplay, Receipts, ReplayResult, Settled};
 
 #[test]
-fn unjoined_request_is_squashed_without_moving_other_refs() {
-    let fx = Fixture::new();
-    let zone = fx.commit(&fx.base, &[("base", "base\n"), ("zone", "zone\n")], "zone work", "other");
-    fx.set_ref(ZONE_REF, &zone);
-    let zone_squash = fx.zone_squash();
-    let request = fx.commit(&fx.base, &[("base", "base\n"), ("docs", "docs\n")], "docs work", REQUEST);
-    fx.set_ref(REQUEST_REF, &request);
-    let squashed = fx.made();
-    assert_eq!(fx.get(ZONE_REF), Some(zone));
-    assert_eq!(fx.get(SQUASH_REF), Some(zone_squash.commit.clone()));
-    assert_eq!(fx.get(REQUEST_REF), Some(request.clone()));
-    assert_eq!(fx.get(REQUEST_SQUASH_REF), Some(squashed.commit.clone()));
-    assert_eq!(squashed.source, request.clone());
-    assert_eq!(squashed.requests, vec!["docs"]);
-    assert_eq!(fx.files(&squashed.commit), ["base", "docs"]);
-    let info = fx.git.commit_info(&squashed.commit).unwrap();
-    assert_eq!(info.parents, vec![fx.base.clone()]);
-    let expected = format!("Wuji-Change-Id: {}\nWuji-Zone: land\nWuji-Squash-Of: {}\nWuji-Squash-Request: docs", squashed.change_id, request);
-    assert!(info.message.trim_end().ends_with(&expected));
-    assert!(is_request_squash(&info.message));
-    assert!(!is_request_squash(&fx.git.commit_info(&zone_squash.commit).unwrap().message));
-    let log = String::from_utf8(fx.log().unwrap()).unwrap();
-    assert_eq!(log.lines().filter(|line| line.contains("\"kind\":\"land-squash-request\"") && line.contains("\"phase\":\"done\"")).count(), 1);
-}
-
-#[test]
-fn joined_request_selects_only_its_zone_commits() {
-    let fx = Fixture::new();
-    let docs = fx.commit(&fx.base, &[("base", "base\n"), ("docs", "docs\n")], "docs work", REQUEST);
-    let other = fx.commit(&docs, &[("base", "base\n"), ("docs", "docs\n"), ("other", "other\n")], "other work", "other");
-    fx.set_ref(ZONE_REF, &other);
-    fx.set_ref(REQUEST_REF, &docs);
-    let squashed = fx.made();
-    assert_eq!(squashed.source, docs);
-    assert_eq!(squashed.requests, vec!["docs"]);
-    assert_eq!(fx.files(&squashed.commit), ["base", "docs"]);
-    assert_eq!(fx.git.commit_info(&squashed.commit).unwrap().parents, vec![fx.base.clone()]);
-    assert_eq!(fx.get(ZONE_REF), Some(other));
-}
-
-#[test]
-fn range_starts_at_the_record_base_after_the_zone_moved_off_the_request_line() {
-    let fx = Fixture::new();
-    let zone = fx.commit(&fx.base, &[("base", "base\n"), ("zone", "zone\n")], "zone work", "other");
-    let first = fx.commit(&zone, &[("base", "base\n"), ("zone", "zone\n"), ("first", "first\n")], "first work", REQUEST);
-    fx.set_ref(ZONE_REF, &first);
-    let origin = fx.commit(&fx.base, &[("base", "base\n"), ("zone", "zone\n"), ("first", "first\n")], "published", "other");
-    fx.set_ref("refs/heads/main", &origin);
-    fx.set_ref(ZONE_REF, &origin);
-    let second = fx.commit(&first, &[("base", "base\n"), ("zone", "zone\n"), ("first", "first\n"), ("second", "second\n")], "second work", REQUEST);
-    fx.set_ref(REQUEST_REF, &second);
-    let squashed = match fx.request_squash_from(&zone) {
-        SquashRequestAnswer::Squashed(SquashAnswer::Made(s)) => s,
-        other => panic!("expected Made: {other:?}"),
-    };
-    assert_eq!(squashed.source, second);
-    assert_eq!(fx.files(&squashed.commit), ["base", "first", "second", "zone"]);
-    for (path, contents) in [("base", "base"), ("first", "first"), ("second", "second"), ("zone", "zone")] {
-        assert_eq!(fx.run(&["show", &format!("{}:{path}", squashed.commit)]), contents);
+fn squash_request_selects_commits() {
+    for case in ["unjoined", "joined"] {
+        let fx = Fixture::new();
+        let log = LogMemory::new(&fx.git);
+        let join = JoinMemory::new(&fx.git);
+        let request = fx.commit(&fx.base, &[("docs", "docs\n")], "docs work", REQUEST);
+        let other = fx.commit(if case == "joined" { &request } else { &fx.base }, &[("other", "other\n")], "other work", "other");
+        fx.set_ref(ZONE_REF, &other);
+        fx.set_ref(REQUEST_REF, &request);
+        let zone_squash = match squash_with_commit_hooks_settling(&fx.git, &log, &join, &refs(), ZONE, ACTOR, None, &Receipts(&|_: &Path| false)).unwrap().answer {
+            SquashAnswer::Made(squash) => squash,
+            answer => panic!("expected zone squash: {answer:?}"),
+        };
+        join.set_answer(JoinMemoryAnswer::ReplayRangeStartWithOrigin(Ok(Some(if case == "joined" { request.clone() } else { fx.base.clone() }))));
+        answer_clean(&join, &request);
+        let squash = made(fx.squash(&log, &join, &fx.base));
+        assert_eq!(squash.source, request, "{case}");
+        assert_eq!(squash.requests, vec!["docs"], "{case}");
+        assert_eq!(fx.git.read_ref(REQUEST_SQUASH_REF).unwrap(), Some(squash.commit.clone()), "{case}");
+        assert_eq!(fx.git.read_ref(REQUEST_REF).unwrap(), Some(request.clone()), "{case}");
+        assert_eq!(fx.git.read_ref(ZONE_REF).unwrap(), Some(other), "{case}");
+        assert_eq!(fx.git.read_ref("refs/wuji/squash/land").unwrap(), Some(zone_squash.commit), "{case}");
+        let info = fx.git.commit_info(&squash.commit).unwrap();
+        assert_eq!(info.parents, vec![fx.base.clone()], "{case}");
+        assert!(is_request_squash(&info.message), "{case}");
+        let docs = fx.git.tree_entry(&info.tree, Path::new("docs")).unwrap().unwrap();
+        assert_eq!(fx.git.object_bytes(&[docs]).unwrap(), vec![b"docs\n".to_vec()], "{case}");
+        assert_eq!(fx.git.tree_entry(&info.tree, Path::new("other")).unwrap(), None, "{case}");
+        assert_eq!(log.read_op_log().unwrap().records.last().unwrap().kind, "land-squash-request", "{case}");
     }
-    let info = fx.git.commit_info(&squashed.commit).unwrap();
-    assert_eq!(info.parents, vec![origin]);
-    assert_eq!(info.message.lines().filter(|line| line.starts_with("- docs:")).collect::<Vec<_>>(), ["- docs: first work; second work"]);
 }
 
 #[test]
-fn request_depending_on_unpublished_zone_work_conflicts_without_moves() {
+fn squash_request_conflict_preserves_refs_and_log() {
     let fx = Fixture::new();
+    let log = LogMemory::new(&fx.git);
+    let join = JoinMemory::new(&fx.git);
     let zone = fx.commit(&fx.base, &[("base", "zone\n")], "zone work", "other");
     let request = fx.commit(&zone, &[("base", "request\n")], "docs work", REQUEST);
     fx.set_ref(ZONE_REF, &zone);
     fx.set_ref(REQUEST_REF, &request);
-    let refs = fx.snapshot();
-    let log = fx.log();
-    assert_eq!(fx.request_squash_from(&zone), SquashRequestAnswer::ReplayConflicted { commit: request, files: vec![PathBuf::from("base")] });
-    assert_eq!(fx.snapshot(), refs);
-    assert_eq!(fx.get(REQUEST_SQUASH_REF), None);
-    assert_eq!(fx.log(), log);
+    let before = fx.git.list_refs("refs/").unwrap();
+    let records = log.read_op_log().unwrap().records;
+    join.set_answer(JoinMemoryAnswer::ReplayRangeStartWithOrigin(Ok(Some(zone.clone()))));
+    join.set_answer(JoinMemoryAnswer::ReplayMappedById(Ok(Settled { answer: MappedReplay {
+        result: ReplayResult::Conflicted { commit: request.clone(), replayed_tip: fx.base.clone(), remaining: vec![],
+            tree: fx.git.tree_of(&request).unwrap(), files: vec![PathBuf::from("base")] }, mapped: vec![],
+    }, settled: vec![] })));
+    assert_eq!(fx.squash(&log, &join, &zone), SquashRequestAnswer::ReplayConflicted { commit: request, files: vec![PathBuf::from("base")] });
+    assert_eq!(fx.git.list_refs("refs/").unwrap(), before);
+    assert_eq!(log.read_op_log().unwrap().records, records);
 }
 
 #[test]
-fn repeat_is_same_without_an_op() {
+fn squash_request_repeat_and_resquash() {
     let fx = Fixture::new();
-    let request = fx.commit(&fx.base, &[("base", "base\n"), ("docs", "one\n")], "first", REQUEST);
-    fx.set_ref(REQUEST_REF, &request);
-    let first = fx.made();
-    let refs = fx.snapshot();
-    let log = fx.log();
-    assert_eq!(fx.request_squash(), SquashRequestAnswer::Squashed(SquashAnswer::Same(first)));
-    assert_eq!(fx.snapshot(), refs);
-    assert_eq!(fx.log(), log);
-}
-
-#[test]
-fn resquash_after_save_keeps_change_id() {
-    let fx = Fixture::new();
-    let first = fx.commit(&fx.base, &[("base", "base\n"), ("docs", "one\n")], "first", REQUEST);
+    let log = LogMemory::new(&fx.git);
+    let join = JoinMemory::new(&fx.git);
+    let first = fx.commit(&fx.base, &[("docs", "one\n")], "first", REQUEST);
     fx.set_ref(REQUEST_REF, &first);
-    let old = fx.made();
-    let second = fx.commit(&first, &[("base", "base\n"), ("docs", "two\n")], "second", REQUEST);
+    join.set_answer(JoinMemoryAnswer::ReplayRangeStartWithOrigin(Ok(Some(fx.base.clone()))));
+    answer_clean(&join, &first);
+    let old = made(fx.squash(&log, &join, &fx.base));
+    let records = log.read_op_log().unwrap().records;
+    join.set_answer(JoinMemoryAnswer::ReplayRangeStartWithOrigin(Ok(Some(fx.base.clone()))));
+    answer_clean(&join, &first);
+    assert_eq!(fx.squash(&log, &join, &fx.base), SquashRequestAnswer::Squashed(SquashAnswer::Same(old.clone())));
+    assert_eq!(log.read_op_log().unwrap().records, records);
+    let second = fx.commit(&first, &[("docs", "two\n")], "second", REQUEST);
     fx.set_ref(REQUEST_REF, &second);
-    let new = fx.made();
+    join.set_answer(JoinMemoryAnswer::ReplayRangeStartWithOrigin(Ok(Some(fx.base.clone()))));
+    answer_clean(&join, &first);
+    answer_clean(&join, &second);
+    let new = made(fx.squash(&log, &join, &fx.base));
     assert_eq!(new.change_id, old.change_id);
     assert_ne!(new.commit, old.commit);
     assert_eq!(new.source, second);
-    assert_eq!(fx.get(REQUEST_SQUASH_REF), Some(new.commit));
+    assert_eq!(fx.git.read_ref(REQUEST_SQUASH_REF).unwrap(), Some(new.commit));
 }

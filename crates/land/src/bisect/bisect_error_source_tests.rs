@@ -1,9 +1,9 @@
-// codechi:test rit
+// codechi:test zut
 //! source(): the inner GitError for Git, the inner CulpritError for Culprit, none for the refusals.
 
 use std::error::Error;
 
-use gitio::{GitError, Oid};
+use wuji_types::{GitError, Oid};
 
 use super::{BisectError, CulpritError};
 

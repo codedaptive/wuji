@@ -1,9 +1,8 @@
-// codechi:test rit
-//! push_key_moves_to: matching and non-matching keys as rows, with literal ids and literal keys.
+// codechi:test zut
 
 use super::push_key_moves_to;
 use crate::squash::LandRefs;
-use gitio::Oid;
+use wuji_types::Oid;
 
 const NEW: &str = "2222222222222222222222222222222222222222";
 

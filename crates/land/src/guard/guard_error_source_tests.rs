@@ -1,11 +1,10 @@
-// codechi:test rit
-//! source(): the inner GitError for Git, the inner io::Error for Io, None for each refusal.
+// codechi:test zut
 
 use std::error::Error;
 use std::io;
 use std::path::PathBuf;
 
-use gitio::GitError;
+use wuji_types::GitError;
 
 use super::GuardError;
 

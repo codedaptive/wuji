@@ -1,25 +1,11 @@
-//! reorder_zone: a zone's commits replayed one by one into the order decide_order chose, their receipt paths settled
-//! to the running tip, moving no ref.
-//! No unit test: it runs git and join; decide_order_tests covers the order. Covered by
-//! tests/squash_part_zit/reorder_cases.rs through squash_part_with_commit_hooks_settling, and its receipts by
-//! squash_part_reorders_with_settled_receipts through squash_part_with_commit_hooks_settling.
-
 use crate::squash::{extend_settled, SquashError};
 use crate::squash_part::{Reorder, SquashPartAnswer, SquashPartError, ZoneCommit, ZoneOrder};
-use gitio::{Git, Oid};
-use join::{replay_mapped_by_id_settling, Receipts, ReplayResult, Settled};
+use wuji_api::{GitHistory, GitObjects, JoinOps};
+use wuji_types::{Oid, Receipts, ReplayResult, Settled};
 
-/// Replays `order.replay` in turn, each commit alone from its parent onto the running tip, which starts at Ck
-/// (`commits[kept - 1]`, or `base` when `kept` is 0), each conflicted path `receipts` matches settled to the running
-/// tip (replay_mapped_by_id_settling). A commit's parent is the one before it in `commits`, or `base` for the first:
-/// the zone holds no merge, so base..tip is one parent chain. A clean replay moves the running tip and adds its
-/// mapped commits; a conflict is Err(ReorderConflicted) naming the commit, its request and the files left. The new
-/// tip's tree must be `tip`'s, or differ from it only at settled paths, else Err(ReorderMismatch) with both trees.
-/// Each Err comes with the paths settled so far. `source` is the running tip after the last taken commit: its
-/// replay, or the tip before it when it was dropped as emptied. A git failure is SquashError::Git, as Squash; a
-/// replay that fails is Join.
-pub(crate) fn reorder_zone(
-    git: &Git,
+pub(crate) fn reorder_zone<G: ?Sized + GitObjects + GitHistory, J: ?Sized + JoinOps>(
+    git: &G,
+    join: &J,
     commits: &[ZoneCommit],
     order: &ZoneOrder,
     base: &Oid,
@@ -32,9 +18,9 @@ pub(crate) fn reorder_zone(
     let mut mapped = Vec::new();
     let mut settled = Vec::new();
     for &i in &order.replay {
-        let Settled { answer: replay, settled: more } =
-            replay_mapped_by_id_settling(git, before(i), &commits[i].commit, &running, receipts)
-                .map_err(SquashPartError::Join)?;
+        let Settled { answer: replay, settled: more } = join
+            .replay_mapped_by_id(before(i), &commits[i].commit, &running, receipts)
+            .map_err(SquashPartError::Join)?;
         extend_settled(&mut settled, more);
         match replay.result {
             ReplayResult::Clean(new) => running = new,

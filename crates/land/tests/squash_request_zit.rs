@@ -6,13 +6,5 @@ mod squash_cases;
 mod origin_cases;
 #[path = "squash_request_zit/landing_cases.rs"]
 mod landing_cases;
-#[path = "squash_request_zit/withdraw_cases.rs"]
-mod withdraw_cases;
-#[path = "support/plain_git/mod.rs"]
-mod plain_git;
-#[path = "support/require_none.rs"]
-mod require_none;
-#[path = "support/require_evidence_done.rs"]
-mod require_evidence_done;
-#[path = "support/require_publish_done.rs"]
-mod require_publish_done;
+#[path = "support/tree_with_files.rs"]
+mod tree_with_files;

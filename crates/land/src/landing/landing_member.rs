@@ -1,6 +1,5 @@
 use crate::landing::Resolution;
-use gitio::Oid;
-use oplog::ChangeId;
+use wuji_types::{ChangeId, Oid};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct LandingMember {

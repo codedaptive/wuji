@@ -1,14 +1,11 @@
-// codechi:test rit
-//! is_fast_forward: one parent at integration is a fast-forward; another parent, none, or two (even one at
-//! integration) are not.
+// codechi:test zut
 
 use super::is_fast_forward;
-use gitio::Oid;
+use wuji_types::Oid;
 
 const INTEGRATION: &str = "1111111111111111111111111111111111111111";
 const OTHER: &str = "2222222222222222222222222222222222222222";
 
-/// The one helper building values only a constructor makes (Oid::parse).
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()
 }

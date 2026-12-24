@@ -1,6 +1,5 @@
 use crate::squash::WUJI_SQUASH_REQUEST_KEY;
-use gitio::Oid;
-use oplog::{squash_of_pair, wuji_trailer_pairs, ChangeId, WujiTrailers};
+use wuji_types::{squash_of_pair, wuji_trailer_pairs, ChangeId, Oid, WujiTrailers};
 
 pub(crate) fn squash_trailer_pairs(
     change_id: &ChangeId,

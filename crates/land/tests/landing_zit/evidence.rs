@@ -1,62 +1,67 @@
-// codechi:test rit
-//! Landing through land_batch_checked_settling (no receipts) under an evidence rule: a squash without `approval` is
-//! refused with nothing written (integration unmoved, no landing state, the op log unchanged), and lands once
-//! `approval` is recorded for it; with no rule the answer is NoRule with nothing written, and a rule with both lists
-//! empty lands.
-
-use crate::fixture::{refs, state_text, Fixture, ACTOR, ID_A, SQUASH_FILES};
-use join::Receipts;
-use land::{
-    land_batch_checked_settling, record_evidence, BatchLandAnswer, EvidenceChecked, EvidenceRule, RecordEvidenceAnswer,
-};
-use oplog::oplog_path;
+// codechi:test zit
+use git_memory::GitMemory;
+use join_memory::JoinMemory;
+use land::{land_batch_checked_settling, record_evidence, BatchLandAnswer, EvidenceChecked, EvidenceRule, LandRefs, RecordEvidenceAnswer, Squash};
+use oplog_memory::LogMemory;
 use std::path::Path;
+use system_memory::Memory;
+use wuji_api::{FileSystem, GitObjects, GitRefs, LogOps};
+use wuji_types::{ChangeId, Oid, Receipts, RefUpdate, UpdateRefsOutcome};
 
-fn rule(land: &[&str], publish: &[&str]) -> EvidenceRule {
-    EvidenceRule {
-        land: land.iter().map(|name| name.to_string()).collect(),
-        publish: publish.iter().map(|name| name.to_string()).collect(),
-    }
+const ID: &str = "klmnopqrstuvwxyzklmnopqrstuvwxyz";
+
+fn commit(git: &GitMemory, parent: Option<&Oid>, text: &str, message: &str) -> Oid {
+    let blob = git.write_blob(text.as_bytes()).unwrap();
+    let tree = git.tree_of_files(&[("a.txt".into(), blob)]).unwrap();
+    git.commit_tree(&tree, &parent.cloned().into_iter().collect::<Vec<_>>(), message, None, None).unwrap()
 }
 
-/// The op log's bytes, empty when there is no log yet.
-fn log_bytes(fx: &Fixture) -> Vec<u8> {
-    std::fs::read(oplog_path(&fx.common)).unwrap_or_default()
+fn land_batch_checked_settling_evidence(case: &str) {
+        let git = GitMemory::new("/evidence");
+        let fs = Memory::new();
+        let log = LogMemory::new(&git);
+        let join = JoinMemory::new(&git);
+        let base = commit(&git, None, "base\n", "base\n");
+        let tip = commit(&git, Some(&base), "squash\n", &format!("squash\n\nWuji-Change-Id: {ID}\nWuji-Zone: land\n"));
+        let updates = ["main", "integration"].map(|name| RefUpdate {
+            refname: format!("refs/heads/{name}"), old: None, new: base.clone(),
+        });
+        assert_eq!(git.update_refs(&updates).unwrap(), UpdateRefsOutcome::Updated);
+        let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
+        let squash = Squash { commit: tip.clone(), change_id: ChangeId::parse(ID).unwrap(), source: base.clone(), requests: vec![] };
+        let rule = EvidenceRule { land: if case == "missing_then_recorded" { vec!["approval".into()] } else { vec![] }, publish: if case == "missing_then_recorded" { vec!["ccjin-proven".into()] } else { vec![] } };
+        let receipts = Receipts(&|_: &Path| false);
+        let before = log.read_op_log().unwrap().records;
+        let result = land_batch_checked_settling(&git, &log, &join, &fs, &refs, &squash, "zit@host", if case == "no_rule" { None } else { Some(&rule) }, &receipts).unwrap().answer;
+        if case != "empty_rule" {
+            let expected = if case == "no_rule" { EvidenceChecked::NoRule } else {
+                EvidenceChecked::EvidenceMissing { commit: tip.clone(), names: vec!["approval".into()] }
+            };
+            assert_eq!(result, expected, "{case}");
+            assert_eq!(git.read_ref("refs/heads/integration").unwrap(), Some(base.clone()), "{case}");
+            assert_eq!(fs.read(Path::new("/evidence/.git/wuji/landing.json")).unwrap(), None, "{case}");
+            assert_eq!(log.read_op_log().unwrap().records, before, "{case}");
+        }
+        if case == "no_rule" { return; }
+        let landed = if case == "missing_then_recorded" {
+            assert!(matches!(record_evidence(&git, &log, "approval", &tip, "zit@host", "reviewed", None).unwrap(), RecordEvidenceAnswer::Recorded { .. }));
+            land_batch_checked_settling(&git, &log, &join, &fs, &refs, &squash, "zit@host", Some(&rule), &receipts).unwrap().answer
+        } else { result };
+        assert_eq!(landed, EvidenceChecked::Done(BatchLandAnswer::Landed { integration: tip.clone() }), "{case}");
+        assert_eq!(git.read_ref("refs/heads/integration").unwrap(), Some(tip.clone()), "{case}");
+        let state = format!("{{\"change_id\":\"{ID}\",\"zone\":\"land\",\"squash\":\"{tip}\",\"origin_at_start\":\"{base}\",\"integration\":\"{tip}\"}}\n");
+        assert_eq!(fs.read(Path::new("/evidence/.git/wuji/landing.json")).unwrap(), Some(state.into_bytes()), "{case}");
 }
 
-#[test]
-fn land_batch_checked_refuses_a_squash_without_approval_and_lands_it_with_approval() {
-    let fx = Fixture::new();
-    let squash = fx.squash(&fx.base, &SQUASH_FILES, ID_A);
-    let rule = rule(&["approval"], &["ccjin-proven"]);
-    let log = log_bytes(&fx);
-    let refused = land_batch_checked_settling(&fx.git, &refs(), &squash, ACTOR, Some(&rule), &Receipts(&|_: &Path| false)).unwrap().answer;
-    let missing = EvidenceChecked::EvidenceMissing { commit: squash.commit.clone(), names: vec!["approval".to_string()] };
-    assert_eq!(refused, missing);
-    assert_eq!(fx.branch("integration"), fx.base);
-    assert_eq!(fx.landing_json(), None);
-    assert_eq!(log_bytes(&fx), log);
-
-    let recorded = record_evidence(&fx.git, "approval", &squash.commit, ACTOR, "reviewed", None).unwrap();
-    assert!(matches!(recorded, RecordEvidenceAnswer::Recorded { .. }), "{recorded:?}");
-    let landed = land_batch_checked_settling(&fx.git, &refs(), &squash, ACTOR, Some(&rule), &Receipts(&|_: &Path| false)).unwrap().answer;
-    assert_eq!(landed, EvidenceChecked::Done(BatchLandAnswer::Landed { integration: squash.commit.clone() }));
-    assert_eq!(fx.branch("integration"), squash.commit);
-    assert_eq!(fx.landing_json(), Some(state_text(ID_A, &squash.commit, &fx.base, &squash.commit)));
+macro_rules! evidence_cases {
+    ($($name:ident => $case:literal),+ $(,)?) => { $(
+        #[test]
+        fn $name() { land_batch_checked_settling_evidence($case); }
+    )+ };
 }
 
-#[test]
-fn land_batch_checked_with_no_rule_or_an_empty_rule() {
-    let fx = Fixture::new();
-    let squash = fx.squash(&fx.base, &SQUASH_FILES, ID_A);
-    let log = log_bytes(&fx);
-    assert_eq!(land_batch_checked_settling(&fx.git, &refs(), &squash, ACTOR, None, &Receipts(&|_: &Path| false)).unwrap().answer, EvidenceChecked::NoRule);
-    assert_eq!(fx.branch("integration"), fx.base);
-    assert_eq!(fx.landing_json(), None);
-    assert_eq!(log_bytes(&fx), log);
-
-    let empty = rule(&[], &[]);
-    let landed = land_batch_checked_settling(&fx.git, &refs(), &squash, ACTOR, Some(&empty), &Receipts(&|_: &Path| false)).unwrap().answer;
-    assert_eq!(landed, EvidenceChecked::Done(BatchLandAnswer::Landed { integration: squash.commit.clone() }));
-    assert_eq!(fx.branch("integration"), squash.commit);
+evidence_cases! {
+    missing_then_recorded => "missing_then_recorded",
+    no_rule => "no_rule",
+    empty_rule => "empty_rule",
 }

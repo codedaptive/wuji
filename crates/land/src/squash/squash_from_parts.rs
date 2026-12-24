@@ -1,17 +1,6 @@
-//! squash_from_parts: a Squash from what read_squash reads off its commit, or the refusal that names what is wrong.
-//! squash_from_parts_tests covers each decision.
-
 use crate::squash::{squash_message_requests, Squash, SquashError};
-use gitio::Oid;
-use oplog::{squash_of_value, ChangeIdError, WujiTrailers, WUJI_CHANGE_ID_KEY, WUJI_SQUASH_OF_KEY};
+use wuji_types::{squash_of_value, ChangeIdError, Oid, WujiTrailers, WUJI_CHANGE_ID_KEY, WUJI_SQUASH_OF_KEY};
 
-/// `commit`'s Squash from its picked oplog trailers, its trailer pairs and its message. The squash-of is read
-/// through oplog's squash_of_value (Wuji-Squash-Of, else its old spelling). A malformed Change-Id in the pick (a
-/// Wuji-Change-Id, or the old Mortar-Change-Id when no Wuji one is there) is TrailerMalformed naming Wuji-Change-Id
-/// and its text, any other pick error ChangeId; a missing Change-Id is TrailerMissing naming Wuji-Change-Id, a
-/// missing squash-of TrailerMissing naming Wuji-Squash-Of (the key land writes); a squash-of that is not a commit id
-/// is TrailerMalformed naming Wuji-Squash-Of; a request line with no `": "`, or request lines that do not match the
-/// count of a `<zone>: <n> requests` subject, are RequestsMalformed. Wuji-Zone is not read: Squash has no zone.
 pub(crate) fn squash_from_parts(
     commit: Oid,
     picked: Result<WujiTrailers, ChangeIdError>,

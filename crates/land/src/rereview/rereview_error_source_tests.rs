@@ -1,10 +1,8 @@
-// codechi:test rit
-//! source(): the inner GitError for Git, the inner WujiTrailerError for Trailers, None for each refusal.
+// codechi:test zut
 
 use std::error::Error;
 
-use gitio::{GitError, Oid};
-use oplog::{ChangeIdError, WujiTrailerError};
+use wuji_types::{ChangeIdError, GitError, Oid, WujiTrailerError};
 
 use super::RereviewError;
 

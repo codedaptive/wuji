@@ -1,4 +1,4 @@
-use gitio::Oid;
+use wuji_types::Oid;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Received {

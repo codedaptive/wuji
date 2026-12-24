@@ -1,9 +1,6 @@
-// codechi:test rit
-//! git_error_from_join: Git passes through unchanged; another refusal becomes its text as stderr.
-
+// codechi:test zut
 use super::git_error_from_join;
-use gitio::{GitError, Oid};
-use join::JoinError;
+use wuji_types::{GitError, JoinError, Oid};
 
 #[test]
 fn git_passes_through_and_another_refusal_is_its_text() {

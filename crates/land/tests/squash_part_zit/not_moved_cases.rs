@@ -1,56 +1,70 @@
 // codechi:test zit
-use crate::fixture::{fix, made, oid, without, Fixture, SQUASH_REF, ZONE_REF};
+use crate::fixture::{fix, made, without, Fixture, SQUASH_REF, ZONE_REF};
+use join_memory::JoinMemory;
 use land::{SquashAnswer, SquashPartAnswer};
+use oplog_memory::LogMemory;
+use std::path::Path;
+use wuji_api::{GitObjects, GitRefs, LogOps};
 
 #[test]
 fn without_last_squashes_the_prefix_and_repeat_is_same() {
     let fx = Fixture::new();
+    let log = LogMemory::new(&fx.git);
+    let join = JoinMemory::new(&fx.git);
     let first = fx.commit(&fx.base, "one", "one\n", "one");
     let held = fx.commit(&first, "held", "held\n", "held");
     fx.set_ref(ZONE_REF, &held);
     let part = without(&["held"]);
-    let squash = made(fx.part(&part));
-    assert_eq!(squash.source, oid(&first));
+    let squash = made(fx.part(&log, &join, &part));
+    assert_eq!(squash.source, first);
     assert_eq!(squash.requests, vec!["one"]);
-    assert_eq!(fx.files(&squash.commit.to_string()), vec!["base", "one"]);
-    assert_eq!(fx.ref_of(ZONE_REF), held);
-    assert_eq!(fx.ref_of(SQUASH_REF), squash.commit.to_string());
-    let log = fx.oplog();
-    assert!(log.is_some());
-    assert_eq!(fx.part(&part), SquashPartAnswer::Squashed(SquashAnswer::Same(squash)));
-    assert_eq!(fx.oplog(), log);
-    assert_eq!(fx.ref_of(ZONE_REF), held);
+    let tree = fx.git.tree_of(&squash.commit).unwrap();
+    for (name, expected) in [("base", Some(b"base\n".as_slice())), ("one", Some(b"one\n".as_slice())), ("held", None)] {
+        let blob = fx.git.tree_entry(&tree, Path::new(name)).unwrap();
+        let bytes = blob.map(|id| fx.git.object_bytes(&[id]).unwrap().remove(0));
+        assert_eq!(bytes.as_deref(), expected, "{name}");
+    }
+    assert_eq!(fx.git.read_ref(ZONE_REF).unwrap(), Some(held.clone()));
+    assert_eq!(fx.git.read_ref(SQUASH_REF).unwrap(), Some(squash.commit.clone()));
+    let records = log.read_op_log().unwrap().records;
+    assert!(!records.is_empty());
+    assert_eq!(fx.part(&log, &join, &part), SquashPartAnswer::Squashed(SquashAnswer::Same(squash)));
+    assert_eq!(log.read_op_log().unwrap().records, records);
+    assert_eq!(fx.git.read_ref(ZONE_REF).unwrap(), Some(held));
 }
 
 #[test]
 fn fix_joined_last_keeps_the_change_id_without_moving_the_zone() {
     let fx = Fixture::new();
+    let log = LogMemory::new(&fx.git);
+    let join = JoinMemory::new(&fx.git);
     let first = fx.commit(&fx.base, "one", "one\n", "one");
     fx.set_ref(ZONE_REF, &first);
-    let prior = fx.squash();
+    let prior = fx.squash(&log, &join);
     let last = fx.commit(&first, "fix", "fix\n", "fix");
     fx.set_ref(ZONE_REF, &last);
-    let squash = made(fx.part(&fix("fix")));
-    assert_eq!(squash.source, oid(&last));
+    let squash = made(fx.part(&log, &join, &fix("fix")));
+    assert_eq!(squash.source, last);
     assert_eq!(squash.requests, vec!["one", "fix"]);
     assert_eq!(squash.change_id, prior.change_id);
-    assert_eq!(fx.ref_of(ZONE_REF), last);
+    assert_eq!(fx.git.read_ref(ZONE_REF).unwrap(), Some(last));
 }
 
 #[test]
 fn without_accepts_a_published_squash_and_draws_a_new_change_id() {
     let fx = Fixture::new();
+    let log = LogMemory::new(&fx.git);
+    let join = JoinMemory::new(&fx.git);
     let first = fx.commit(&fx.base, "one", "one\n", "one");
     fx.set_ref(ZONE_REF, &first);
-    let prior = fx.squash();
-    fx.set_ref("refs/heads/main", &prior.commit.to_string());
-    // The zone stands on the published squash, as after_publish_settling puts it on origin.
-    let next = fx.commit(&prior.commit.to_string(), "next", "next\n", "next");
+    let prior = fx.squash(&log, &join);
+    fx.set_ref("refs/heads/main", &prior.commit);
+    let next = fx.commit(&prior.commit, "next", "next\n", "next");
     let held = fx.commit(&next, "held", "held\n", "held");
     fx.set_ref(ZONE_REF, &held);
-    let squash = made(fx.part(&without(&["held"])));
+    let squash = made(fx.part(&log, &join, &without(&["held"])));
     assert_ne!(squash.change_id, prior.change_id);
-    assert_eq!(squash.source, oid(&next));
+    assert_eq!(squash.source, next);
     assert_eq!(squash.requests, vec!["next"]);
-    assert_eq!(fx.ref_of(ZONE_REF), held);
+    assert_eq!(fx.git.read_ref(ZONE_REF).unwrap(), Some(held));
 }

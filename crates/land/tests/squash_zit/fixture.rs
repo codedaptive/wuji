@@ -1,39 +1,18 @@
-//! The squash ZITs' throwaway repository: base B (files `base` and `f`) on `main` and `integration`, helpers that
-//! build commits and read refs and messages with plain git and install hooks, never using land's own code, and the
-//! land calls under test with a matcher that matches nothing (squash, merges, merges_with).
+// codechi:test zit
+use crate::tree_with_files::tree_with_files;
+use git_memory::GitMemory;
+use land::{LandRefs, Squash, SquashAnswer};
+use wuji_api::{GitObjects, GitRefs};
+use wuji_types::{Oid, RefUpdate, UpdateRefsOutcome};
 
-use gitio::{Git, Oid};
-use join::Receipts;
-use land::{
-    squash_with_commit_hooks_settling, would_merge_settling, would_merge_with_settling, HookedCommitSquashError,
-    LandError, LandRefs, Squash, SquashAnswer, SquashError, WouldMerge, WouldMergeWith,
-};
-// Windows lacks an exec bit.
-#[cfg(unix)]
-use std::os::unix::fs::PermissionsExt;
-use std::path::Path;
-use testkit::{raw_git, RawGitOpts, TestRepo};
-
-/// The zone every case squashes; its branch is `refs/heads/zone/land`.
 pub const ZONE: &str = "land";
-/// The ref land keeps the zone's squash at, `refs/wuji/squash/<zone>` for this zone.
 pub const SQUASH_REF: &str = "refs/wuji/squash/land";
-/// The actor every case's squash records.
 pub const ACTOR: &str = "zit@host";
 
 pub fn refs() -> LandRefs {
-    LandRefs {
-        origin_branch: "main".to_string(),
-        integration_branch: "integration".to_string(),
-        remote: "origin".to_string(),
-    }
+    LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() }
 }
 
-pub fn oid(text: &str) -> Oid {
-    Oid::parse(text).unwrap()
-}
-
-/// The Squash of a Made answer; any other answer fails the test.
 pub fn made(answer: SquashAnswer) -> Squash {
     match answer {
         SquashAnswer::Made(squash) => squash,
@@ -41,111 +20,40 @@ pub fn made(answer: SquashAnswer) -> Squash {
     }
 }
 
-/// A commit message split at its last paragraph: the text before it (ending in its newline) and its lines.
-pub fn split_trailers(message: &str) -> (String, Vec<String>) {
-    let at = message.trim_end().rfind("\n\n").unwrap();
-    (message[..at + 1].to_string(), message[at + 2..].lines().map(str::to_string).collect())
-}
-
 pub struct Fixture {
-    pub repo: TestRepo,
-    /// Base commit B, where `main` and `integration` start.
-    pub base: String,
+    pub git: GitMemory,
+    pub base: Oid,
 }
 
 impl Fixture {
     pub fn new() -> Self {
-        let repo = TestRepo::new().unwrap();
-        let fixture = Fixture { repo, base: String::new() };
-        for (name, content) in [("base", "base\n"), ("f", "f\n")] {
-            std::fs::write(fixture.path().join(name), content).unwrap();
-            fixture.git(&["add", name]);
-        }
-        fixture.git(&["commit", "-q", "-m", "base"]);
-        let base = fixture.git(&["rev-parse", "HEAD"]);
-        fixture.set_branch("integration", &base);
-        Fixture { base, ..fixture }
+        let git = GitMemory::new("/repo");
+        let base_blob = git.write_blob(b"base\n").unwrap();
+        let file_blob = git.write_blob(b"f\n").unwrap();
+        let tree = git.tree_of_files(&[("base".into(), base_blob), ("f".into(), file_blob)]).unwrap();
+        let base = git.commit_tree(&tree, &[], "base\n", None, None).unwrap();
+        let fx = Self { git, base };
+        fx.set_branch("main", &fx.base);
+        fx.set_branch("integration", &fx.base);
+        fx
     }
 
-    fn path(&self) -> &Path {
-        &self.repo.path
-    }
-
-    /// The gitio value handed to land; squash's commit_tree takes the identity TestRepo writes into the repository's
-    /// own config.
-    pub fn land_git(&self) -> Git {
-        Git::new(self.path())
-    }
-
-    /// land::squash_with_commit_hooks_settling of `zone` with `message`, as ACTOR, with a matcher that matches
-    /// nothing, so nothing settles: its answer alone.
-    pub fn squash(&self, zone: &str, message: Option<&str>) -> Result<SquashAnswer, HookedCommitSquashError> {
-        squash_with_commit_hooks_settling(&self.land_git(), &refs(), zone, ACTOR, message, &Receipts(&|_: &Path| false))
-            .map(|settled| settled.answer)
-    }
-
-    /// land::would_merge_settling of `squash` with a matcher that matches nothing: the trial merge's answer alone.
-    pub fn merges(&self, squash: &Squash) -> Result<WouldMerge, SquashError> {
-        would_merge_settling(&self.land_git(), &refs(), squash, &Receipts(&|_: &Path| false)).map(|settled| settled.answer)
-    }
-
-    /// land::would_merge_with_settling of `squash` then `with` with a matcher that matches nothing: its answer alone.
-    pub fn merges_with(&self, squash: &Squash, with: &[Squash]) -> Result<WouldMergeWith, LandError> {
-        would_merge_with_settling(&self.land_git(), &refs(), squash, with, &Receipts(&|_: &Path| false)).map(|settled| settled.answer)
-    }
-
-    /// Installs a hook in this repository, executable on unix; git for Windows runs it through its own sh.
-    pub fn install_hook(&self, name: &str, script: &str) {
-        let path = self.path().join(".git/hooks").join(name);
-        std::fs::write(&path, script).unwrap();
-        // Windows lacks an exec bit.
-        #[cfg(unix)]
-        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
-    }
-
-    /// Runs plain git in the repository through testkit::raw_git; its stdout as given.
-    pub fn raw(&self, args: &[&str]) -> String {
-        String::from_utf8(raw_git(self.path(), args, &RawGitOpts::default()).stdout).unwrap()
-    }
-
-    /// Runs git as `raw` does; its stdout trimmed.
-    pub fn git(&self, args: &[&str]) -> String {
-        self.raw(args).trim().to_string()
-    }
-
-    /// A commit on `parent` writing each (name, content), with `subject` and, when given, a Wuji-Request trailer.
-    pub fn commit_on(&self, parent: &str, files: &[(&str, &str)], subject: &str, request: Option<&str>) -> String {
-        self.git(&["checkout", "-q", "--detach", parent]);
-        for (name, content) in files {
-            std::fs::write(self.path().join(name), content).unwrap();
-            self.git(&["add", name]);
-        }
-        match request {
-            Some(request) => self.git(&["commit", "-q", "-m", subject, "-m", &format!("Wuji-Request: {request}")]),
-            None => self.git(&["commit", "-q", "-m", subject]),
+    pub fn commit_on(&self, parent: &Oid, files: &[(&str, &str)], subject: &str, request: Option<&str>) -> Oid {
+        let tree = self.git.tree_of(parent).unwrap();
+        let blobs = files.iter().map(|(path, value)| {
+            (path.to_string(), self.git.write_blob(value.as_bytes()).unwrap())
+        }).collect::<Vec<_>>();
+        let tree = tree_with_files(&self.git, &tree, &blobs);
+        let message = match request {
+            Some(request) => format!("{subject}\n\nWuji-Request: {request}\n"),
+            None => format!("{subject}\n"),
         };
-        self.git(&["rev-parse", "HEAD"])
+        self.git.commit_tree(&tree, &[parent.clone()], &message, None, None).unwrap()
     }
 
-    /// Points `refs/heads/<name>` at `commit`.
-    pub fn set_branch(&self, name: &str, commit: &str) {
-        self.git(&["update-ref", &format!("refs/heads/{name}"), commit]);
-    }
-
-    /// The commit `refname` names, or None when it is absent.
-    pub fn ref_of(&self, refname: &str) -> Option<String> {
-        let found = self.git(&["for-each-ref", "--format=%(objectname)", refname]);
-        (!found.is_empty()).then_some(found)
-    }
-
-    /// The message of `commit`, byte for byte.
-    pub fn message(&self, commit: &str) -> String {
-        let object = self.raw(&["cat-file", "commit", commit]);
-        object.split_once("\n\n").unwrap().1.to_string()
-    }
-
-    /// The bytes of the op log, or None when there is none.
-    pub fn oplog(&self) -> Option<Vec<u8>> {
-        std::fs::read(oplog::oplog_path(&self.path().join(".git"))).ok()
+    pub fn set_branch(&self, name: &str, commit: &Oid) {
+        let refname = format!("refs/heads/{name}");
+        let old = self.git.read_ref(&refname).unwrap();
+        assert_eq!(self.git.update_refs(&[RefUpdate { refname, new: commit.clone(), old }]).unwrap(), UpdateRefsOutcome::Updated);
     }
 }

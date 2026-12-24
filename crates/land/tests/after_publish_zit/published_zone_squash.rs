@@ -1,88 +1,62 @@
 // codechi:test zit
+use git_memory::GitMemory;
+use land::{published_zone_squash, AfterPublishError, LandRefs, SquashError};
+use wuji_api::{GitObjects, GitRefs};
+use wuji_types::{Oid, RefUpdate, UpdateRefsOutcome};
 
-use crate::fixture::{
-    hotfix_on_main, land_and_publish, made, record_ref, refs, request_squash_and_publish, run,
-    three_published_squashes, Fixture, PUBLISHED, PUBLISHED_FILES,
-};
-use crate::plain_git::{commit, tree};
-use land::{published_zone_squash, AfterPublishError, SquashError};
+fn commit(git: &GitMemory, parents: &[Oid], message: &str) -> Oid {
+    let tree = git.tree_of_files(&[]).unwrap();
+    git.commit_tree(&tree, parents, message, None, None).unwrap()
+}
 
-#[test]
-fn published_zone_returns_the_trailer_carrying_squash() {
-    let fx = Fixture::new();
-    fx.join_onto(PUBLISHED, &fx.base, &PUBLISHED_FILES, "published work");
-    let squash = made(&fx, PUBLISHED);
-    let origin = land_and_publish(&fx, &squash);
-    assert_eq!(origin, squash.commit);
-    assert_eq!(published_zone_squash(&fx.git, &refs(), PUBLISHED).unwrap(), Some(squash.commit));
+fn set(git: &GitMemory, name: &str, oid: &Oid) {
+    let update = RefUpdate { refname: name.into(), new: oid.clone(), old: git.read_ref(name).unwrap() };
+    assert_eq!(git.update_refs(&[update]).unwrap(), UpdateRefsOutcome::Updated);
 }
 
 #[test]
-fn hotfix_only_origin_has_no_published_zone_squash() {
-    let fx = Fixture::new();
-    fx.join_onto(PUBLISHED, &fx.base, &PUBLISHED_FILES, "published work");
-    hotfix_on_main(&fx);
-    assert_eq!(published_zone_squash(&fx.git, &refs(), PUBLISHED).unwrap(), None);
+fn published_zone_squash_cases() {
+    for case in ["published", "hotfix", "request", "missing zone", "unrelated", "missing origin"] {
+        let git = GitMemory::new("/repo");
+        let base = commit(&git, &[], "base\n");
+        let source = commit(&git, &[base.clone()], "zone work\n");
+        let message = match case {
+            "hotfix" => "hotfix\n".to_string(),
+            "request" => format!("request\n\nWuji-Zone: land\nWuji-Squash-Of: {source}\nWuji-Squash-Request: req\n"),
+            _ => format!("squash\n\nWuji-Zone: land\nWuji-Squash-Of: {source}\n"),
+        };
+        let squash = commit(&git, &[base.clone()], &message);
+        let tip = if case == "unrelated" { commit(&git, &[], "unrelated\n") } else { source };
+        if case != "missing origin" { set(&git, "refs/heads/main", &squash); }
+        if case != "missing zone" { set(&git, "refs/heads/zone/land", &tip); }
+        let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
+        let answer = published_zone_squash(&git, &refs, "land");
+        match case {
+            "published" => assert_eq!(answer.unwrap(), Some(squash), "{case}"),
+            "missing origin" => assert!(matches!(answer, Err(AfterPublishError::Squash(SquashError::RefMissing { refname })) if refname == "refs/heads/main")),
+            _ => assert_eq!(answer.unwrap(), None, "{case}"),
+        }
+    }
 }
 
 #[test]
-fn request_squash_on_origin_has_no_published_zone_squash() {
-    let fx = Fixture::new();
-    request_squash_and_publish(&fx);
-    assert_eq!(published_zone_squash(&fx.git, &refs(), PUBLISHED).unwrap(), None);
-}
-
-#[test]
-fn missing_zone_branch_has_no_published_squash() {
-    let fx = Fixture::new();
-    assert_eq!(published_zone_squash(&fx.git, &refs(), "missing").unwrap(), None);
-}
-
-#[test]
-fn unrelated_zone_branch_has_no_published_squash() {
-    let fx = Fixture::new();
-    let a1 = fx.join_onto(PUBLISHED, &fx.base, &PUBLISHED_FILES, "published work");
-    let squash = made(&fx, PUBLISHED);
-    let origin = land_and_publish(&fx, &squash);
-    let unrelated = commit(&fx.git, &tree(&fx.git, &PUBLISHED_FILES), &[], "unrelated\n");
-    fx.set_ref("refs/heads/zone/land", &unrelated);
-    fx.set_ref(&record_ref(PUBLISHED, &a1), &unrelated);
-    assert_eq!(fx.git.merge_base(&origin, &unrelated).unwrap(), None);
-    assert_eq!(published_zone_squash(&fx.git, &refs(), PUBLISHED).unwrap(), None);
-}
-
-#[test]
-fn squash_two_back_is_found_when_its_source_is_held_by_replay() {
-    let fx = Fixture::new();
-    let history = three_published_squashes(&fx);
-    fx.set_ref(&record_ref(PUBLISHED, &history.a1), &history.tip);
-    assert_eq!(published_zone_squash(&fx.git, &refs(), PUBLISHED).unwrap(), Some(history.origin1));
-}
-
-#[test]
-fn three_published_squashes_are_absent_when_no_source_is_held() {
-    let fx = Fixture::new();
-    three_published_squashes(&fx);
-    assert_eq!(published_zone_squash(&fx.git, &refs(), PUBLISHED).unwrap(), None);
-}
-
-#[test]
-fn oldest_squash_is_found_when_two_sources_are_held_by_replay() {
-    let fx = Fixture::new();
-    let history = three_published_squashes(&fx);
-    assert_ne!(history.origin1, history.origin2);
-    fx.set_ref(&record_ref(PUBLISHED, &history.a1), &history.tip);
-    fx.set_ref(&record_ref(PUBLISHED, &history.a2), &history.tip);
-    assert_eq!(published_zone_squash(&fx.git, &refs(), PUBLISHED).unwrap(), Some(history.origin1));
-}
-
-#[test]
-fn missing_origin_branch_is_refused() {
-    let fx = Fixture::new();
-    fx.join_onto(PUBLISHED, &fx.base, &PUBLISHED_FILES, "published work");
-    run(&fx.git, &["update-ref", "-d", "refs/heads/main"]);
-    assert!(matches!(
-        published_zone_squash(&fx.git, &refs(), PUBLISHED),
-        Err(AfterPublishError::Squash(SquashError::RefMissing { refname })) if refname == "refs/heads/main"
-    ));
+fn published_zone_squash_finds_the_oldest_held_source() {
+    for held in [0, 1, 2] {
+        let git = GitMemory::new("/repo");
+        let base = commit(&git, &[], "base\n");
+        let a1 = commit(&git, &[base.clone()], "first\n");
+        let a2 = commit(&git, &[a1.clone()], "second\n");
+        let a3 = commit(&git, &[a2.clone()], "third\n");
+        let first = commit(&git, &[base.clone()], &format!("first squash\n\nWuji-Zone: land\nWuji-Squash-Of: {a1}\n"));
+        let second = commit(&git, &[first.clone()], &format!("second squash\n\nWuji-Zone: land\nWuji-Squash-Of: {a2}\n"));
+        let origin = commit(&git, &[second], &format!("third squash\n\nWuji-Zone: land\nWuji-Squash-Of: {a3}\n"));
+        let tip = commit(&git, &[base], "other work\n");
+        set(&git, "refs/heads/main", &origin);
+        set(&git, "refs/heads/zone/land", &tip);
+        if held >= 1 { set(&git, &format!("refs/wuji/replayed/land/{a1}"), &tip); }
+        if held >= 2 { set(&git, &format!("refs/wuji/replayed/land/{a2}"), &tip); }
+        let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
+        let expected = if held == 0 { None } else { Some(first) };
+        assert_eq!(published_zone_squash(&git, &refs, "land").unwrap(), expected, "held={held}");
+    }
 }

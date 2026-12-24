@@ -1,15 +1,12 @@
-// codechi:test rit
-//! source(): the wrapped error for Squash, Git, Oplog, Trailers and State; none for the refusals land_batch_with
-//! and back_out make themselves.
+// codechi:test zut
 
 use super::{LandError, LandingStateError};
 use crate::squash::SquashError;
-use gitio::{GitError, Oid};
-use oplog::{OpPhase, OpRecord, OplogError, WujiTrailerError};
+use wuji_types::{GitError, Oid};
+use wuji_types::{OpPhase, OpRecord, OplogError, WujiTrailerError};
 use std::error::Error;
 use std::path::PathBuf;
 
-/// The one helper building values only a constructor makes (Oid::parse).
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()
 }

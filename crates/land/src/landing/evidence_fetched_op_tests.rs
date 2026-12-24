@@ -1,7 +1,6 @@
 // codechi:test zut
 use super::evidence_fetched_op;
-use gitio::Oid;
-use oplog::{ChangeId, Op, RefMove};
+use wuji_types::{ChangeId, Oid, Op, RefMove};
 
 #[test]
 fn evidence_fetched_op_creates_one_record() {

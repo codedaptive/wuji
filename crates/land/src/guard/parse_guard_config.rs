@@ -1,4 +1,4 @@
-use oplog::{parse_json_string, JsonError};
+use wuji_types::{parse_json_string, JsonError};
 
 use super::guard_file::GuardFile;
 use crate::LandRefs;

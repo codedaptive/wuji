@@ -1,7 +1,7 @@
-// codechi:test rit
+// codechi:test zut
 use super::{landing_requests, LandingMember, LandingState};
-use gitio::Oid;
-use oplog::ChangeId;
+use wuji_types::Oid;
+use wuji_types::ChangeId;
 
 fn member(id: &str, zone: &str, request: Option<&str>) -> LandingMember {
     LandingMember {

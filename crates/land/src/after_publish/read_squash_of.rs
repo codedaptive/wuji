@@ -1,8 +1,9 @@
 use crate::after_publish::{find_zone_squash, AfterPublishError};
-use gitio::{Git, Oid};
+use wuji_api::{GitHistory, GitObjects};
+use wuji_types::Oid;
 
-pub(crate) fn read_squash_of(
-    git: &Git,
+pub(crate) fn read_squash_of<G: ?Sized + GitObjects + GitHistory>(
+    git: &G,
     origin: &Oid,
     zone_tip: &Oid,
     zone: &str,

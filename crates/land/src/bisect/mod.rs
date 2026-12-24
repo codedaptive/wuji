@@ -1,12 +1,3 @@
-//! bisect: name the landing that broke the suite. Holds the top-level bisect, which checks both ends are
-//! on origin's first-parent line, then runs the binary search for the first failing landing with each probe
-//! running the caller's command in a throwaway detached worktree; the reading of a landing's culprit (its
-//! commit, and the change ID and zone from its squash's trailers); the resolution a culprit's landing was made
-//! with, read from the op log's newest done land op ending at it; and the pieces a bisect run is described by:
-//! the caller's test command, each probe and its outcome read from how the command ended, the check that the last
-//! passing commit is on the failed one's first-parent line, the choice between the range searched and the two
-//! refusals before any probe, the report and its failures.
-
 #[allow(clippy::module_inception)]
 mod bisect;
 mod bisect_answer;

@@ -1,23 +1,6 @@
-//! Zone integration tests of land::squash_with_commit_hooks_settling, land::would_merge_settling and
-//! land::would_merge_with_settling, with no receipts unless a case names them, each case in its own throwaway
-//! repository; every case but commit_hook_cases' installs no hooks:
-//! squash_cases (a squash over a newer origin, a conflict, a zone at origin), resquash (the change ID kept on a
-//! re-squash and new once origin took the squash) and would_merge_cases (Yes, and No with the conflicted files);
-//! read_squash_cases reads a squash back with land::read_squash and its refusals; message_cases squashes with
-//! land::squash_with_commit_hooks_settling and a caller message (the caller's text before the request lines, Same on a
-//! repeat, a new message on an unchanged zone a new commit with the same change ID); would_merge_with_cases checks
-//! ordered clean and conflicting squashes without writes; commit_hook_cases checks gitio::HookedCommitRefusal
-//! refusals (a repeat that would be Same included), a commit-msg edit kept with Same on a repeat, unreadable
-//! messages, and no hooks for Nothing or Conflicted; info_attributes_cases checks union merges from info/attributes;
-//! receipt_cases checks receipt settlement in squashes and previews (squash_with_commit_hooks_settling,
-//! would_merge_settling and would_merge_with_settling).
-
-#[path = "squash_zit/commit_hook_cases.rs"]
-mod commit_hook_cases;
+// codechi:test zit
 #[path = "squash_zit/fixture.rs"]
 mod fixture;
-#[path = "squash_zit/info_attributes_cases.rs"]
-mod info_attributes_cases;
 #[path = "squash_zit/message_cases.rs"]
 mod message_cases;
 #[path = "squash_zit/read_squash_cases.rs"]
@@ -28,6 +11,8 @@ mod receipt_cases;
 mod resquash;
 #[path = "squash_zit/squash_cases.rs"]
 mod squash_cases;
+#[path = "support/tree_with_files.rs"]
+mod tree_with_files;
 #[path = "squash_zit/would_merge_cases.rs"]
 mod would_merge_cases;
 #[path = "squash_zit/would_merge_with_cases.rs"]

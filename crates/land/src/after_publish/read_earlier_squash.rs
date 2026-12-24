@@ -1,8 +1,9 @@
 use crate::after_publish::{read_squash_of, AfterPublishError};
-use gitio::{Git, Oid};
+use wuji_api::{GitHistory, GitObjects};
+use wuji_types::Oid;
 
-pub(crate) fn read_earlier_squash(
-    git: &Git,
+pub(crate) fn read_earlier_squash<G: ?Sized + GitObjects + GitHistory>(
+    git: &G,
     zone: &str,
     squash: &Oid,
     base: &Oid,

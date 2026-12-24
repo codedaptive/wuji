@@ -1,9 +1,6 @@
-// codechi:test rit
-//! decide_bisect_range over a scripted first-parent reader: the failed commit off origin refused with one read, the
-//! last pass off the line refused after two, both ends on the line answering the reader's commits, and a reader
-//! error returned with no read after it.
+// codechi:test zut
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use crate::LandRefs;
 

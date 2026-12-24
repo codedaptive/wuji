@@ -1,10 +1,8 @@
-// codechi:test rit
-//! landing_resolutions: no resolved member names nothing; an earlier resolved member and a plain newest names the
-//! earlier one; two resolved members are named in landing order.
+// codechi:test zut
 
 use super::{landing_resolutions, LandingMember, LandingState, Resolution};
-use gitio::Oid;
-use oplog::ChangeId;
+use wuji_types::Oid;
+use wuji_types::ChangeId;
 use std::path::PathBuf;
 
 const GITIO: &str = "zyxwvutsrqponmlkzyxwvutsrqponmlk";
@@ -14,7 +12,6 @@ fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()
 }
 
-/// The one helper building values only a constructor makes (Oid::parse, ChangeId::parse).
 fn member(id: &str, zone: &str, resolution: Option<&str>) -> LandingMember {
     LandingMember {
         change_id: ChangeId::parse(id).unwrap(),
@@ -26,7 +23,6 @@ fn member(id: &str, zone: &str, resolution: Option<&str>) -> LandingMember {
     }
 }
 
-/// A row: its name, the earlier and newest members' resolution commits, and the pairs expected.
 type Row<'a> = (&'a str, Option<&'a str>, Option<&'a str>, Vec<(String, Oid)>);
 
 #[test]

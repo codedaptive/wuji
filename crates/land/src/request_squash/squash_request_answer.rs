@@ -1,7 +1,6 @@
 use crate::squash::SquashAnswer;
-use gitio::Oid;
-use oplog::ChangeId;
 use std::path::PathBuf;
+use wuji_types::{ChangeId, Oid};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SquashRequestAnswer {

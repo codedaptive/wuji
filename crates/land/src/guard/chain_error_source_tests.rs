@@ -1,10 +1,9 @@
-// codechi:test rit
-//! source(): the inner GitError for Git, None for HooksDir.
+// codechi:test zut
 
 use std::error::Error;
 use std::path::PathBuf;
 
-use gitio::GitError;
+use wuji_types::GitError;
 
 use super::ChainError;
 

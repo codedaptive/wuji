@@ -1,8 +1,7 @@
-// codechi:test rit
-//! backup_answer: each push outcome's place in the answer, the first refusal, and a count that does not match.
+// codechi:test zut
 
 use super::{backup_answer, Backup, BackupError, PushPlan};
-use gitio::{Oid, PushLease, PushOutcome, PushRef, PushRefusal};
+use wuji_types::{Oid, PushLease, PushOutcome, PushRef, PushRefusal};
 
 const A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
@@ -11,7 +10,6 @@ fn set(local: &str, backup: &str) -> (String, PushRef) {
     (local.to_string(), PushRef { refname: backup.to_string(), new, lease: PushLease::Absent })
 }
 
-/// Three refs to push and one the plan already found unchanged.
 fn plan() -> PushPlan {
     PushPlan {
         push: vec![

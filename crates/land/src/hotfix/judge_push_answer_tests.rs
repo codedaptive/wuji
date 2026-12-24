@@ -2,7 +2,7 @@
 use super::{judge_push_answer, HotfixJudged};
 use crate::origin::HotfixRefusal;
 use crate::landing::{PublishError, PushResult, PushStepError};
-use gitio::PushRefusal;
+use wuji_types::PushRefusal;
 
 #[test]
 fn judge_push_answer_rows() {

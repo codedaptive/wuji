@@ -1,15 +1,14 @@
-use crate::squash::{squash_applied, squash_op, HookedCommitSquashError, NewSquash, SquashAnswer, SquashError};
-use gitio::Git;
-use oplog::{apply, new_op_id, unix_now};
+use crate::squash::{squash_applied, squash_op, HookedCommitSquashError, NewSquash, SquashAnswer};
+use wuji_api::LogOps;
 
-pub(crate) fn record_squash(
-    git: &Git,
+pub(crate) fn record_squash<L: ?Sized + LogOps>(
+    log: &L,
     kind: &str,
     new: NewSquash,
     actor: &str,
 ) -> Result<SquashAnswer, HookedCommitSquashError> {
-    let common = git.common_dir().map_err(SquashError::Git)?;
-    let op = squash_op(kind, &new.refname, new.prior.as_ref(), &new.squash.commit, new_op_id(), actor, unix_now());
-    squash_applied(apply(git, &common, &op))?;
+    let (op_id, at) = (log.new_op_id(), log.unix_now());
+    let op = squash_op(kind, &new.refname, new.prior.as_ref(), &new.squash.commit, op_id, actor, at);
+    squash_applied(log.apply(&op))?;
     Ok(SquashAnswer::Made(new.squash))
 }

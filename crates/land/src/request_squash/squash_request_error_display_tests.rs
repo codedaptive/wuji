@@ -1,8 +1,8 @@
-// codechi:test rit
+// codechi:test zut
 use super::SquashRequestError;
 use crate::squash::{HookedCommitSquashError, SquashError};
-use gitio::Oid;
-use oplog::{OpPhase, OpRecord, OpResult, RefMove};
+use wuji_types::Oid;
+use wuji_types::{OpPhase, OpRecord, OpResult, RefMove};
 
 fn record(phase: OpPhase) -> OpRecord {
     let a = Oid::parse("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa").unwrap();

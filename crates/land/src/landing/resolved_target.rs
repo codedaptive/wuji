@@ -1,19 +1,13 @@
-//! resolved_target: the commit a landing on a resolution lands at, from the landing's target (SPEC-land 03, "A
-//! landing on a resolution").
-//! No unit test: it runs git; outside_conflicts_tests covers the paths it refuses. Covered by the landing_zit tests in
-//! resolution.rs: resolved_landing_records_tree_state_op_and_attribution, fast_forward_is_not_conflicted,
-//! clean_merge_is_not_conflicted, resolution_changing_a_path_outside_conflicts_is_refused and
-//! non_blob_resolution_at_conflicted_path_is_refused_without_state.
-
 use crate::landing::{
     landing_message, outside_conflicts, resolution_values, LandError, LandingTarget, Resolution, ResolvedLandAnswer,
 };
 use crate::squash::Squash;
-use gitio::{Git, Oid};
 use std::ops::ControlFlow;
+use wuji_api::{GitHistory, GitObjects};
+use wuji_types::Oid;
 
-pub(crate) fn resolved_target(
-    git: &Git,
+pub(crate) fn resolved_target<G: ?Sized + GitObjects + GitHistory>(
+    git: &G,
     onto: &Oid,
     squash: &Squash,
     name: &str,

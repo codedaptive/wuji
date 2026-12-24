@@ -1,10 +1,12 @@
 use crate::landing::read_landing_state;
 use crate::request_squash::{SquashRequestAnswer, SquashRequestError};
 use crate::squash::{read_prior_squash, request_squash_ref, PriorSquash, SquashError};
-use gitio::{Git, Oid};
+use wuji_api::{FileSystem, GitHistory, GitObjects, GitRefs, GitRepo};
+use wuji_types::Oid;
 
-pub(crate) fn check_request_landing(
-    git: &Git,
+pub(crate) fn check_request_landing<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory>(
+    git: &G,
+    fs: &dyn FileSystem,
     zone: &str,
     request: &str,
     origin: &Oid,
@@ -13,7 +15,7 @@ pub(crate) fn check_request_landing(
         return Ok(Ok(None));
     };
     let common = git.common_dir().map_err(SquashError::Git)?;
-    let state = read_landing_state(&common).map_err(SquashRequestError::State)?;
+    let state = read_landing_state(fs, &common).map_err(SquashRequestError::State)?;
     match state.as_ref().and_then(|state| state.member(&prior.commit)) {
         Some(member) => Ok(Err(SquashRequestAnswer::Landing {
             commit: prior.commit.clone(),

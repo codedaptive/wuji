@@ -1,12 +1,10 @@
-// codechi:test rit
-//! source(): the wrapped error for Squash, Land, Git, Oplog and State; none for the refusals publish_with_gate makes itself
-//! (PushRefused, RemoteMissing, PushIntent).
+// codechi:test zut
 
 use super::{LandError, LandingStateError, PublishError};
 use crate::squash::SquashError;
 use crate::origin::HotfixRefusal;
-use gitio::{GitError, Oid, PushRefusal};
-use oplog::{OpPhase, OplogError};
+use wuji_types::{GitError, Oid, PushRefusal};
+use wuji_types::{OpPhase, OplogError};
 use std::error::Error;
 use std::path::PathBuf;
 

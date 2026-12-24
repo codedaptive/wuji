@@ -1,5 +1,5 @@
-// codechi:test rit
-use gitio::Oid;
+// codechi:test zut
+use wuji_types::Oid;
 
 use super::{guard_decide_with_hotfix, guard_decide_with_packs, GuardHook, GuardVerdict, OriginEvidence, RefFacts};
 use crate::evidence::EvidenceRule;

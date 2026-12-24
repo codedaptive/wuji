@@ -1,8 +1,9 @@
 use crate::after_publish::{squash_of_in, AfterPublishError};
-use gitio::{Git, Oid};
+use wuji_api::GitObjects;
+use wuji_types::Oid;
 
-pub(crate) fn find_zone_squash<'a>(
-    git: &Git,
+pub(crate) fn find_zone_squash<'a, G: ?Sized + GitObjects>(
+    git: &G,
     commits: impl IntoIterator<Item = &'a Oid>,
     zone: &str,
     mut accept: impl FnMut(&Oid, &Oid) -> Result<bool, AfterPublishError>,

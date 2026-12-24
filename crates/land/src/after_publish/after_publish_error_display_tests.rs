@@ -1,13 +1,11 @@
-// codechi:test rit
-//! Display for AfterPublishError: the NoSquashOf, Unrelated and SquashOfNotInZone refusals as literal text, and the
-//! Git, Squash, Join and Land arms with the nested gitio, oplog and join texts they embed.
+// codechi:test zut
 
 use super::AfterPublishError;
 use crate::landing::LandError;
 use crate::squash::SquashError;
-use gitio::{GitError, Oid};
-use join::JoinError;
-use oplog::OplogError;
+use wuji_types::{GitError, Oid};
+use wuji_types::JoinError;
+use wuji_types::OplogError;
 
 fn a() -> Oid { Oid::parse("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa").unwrap() }
 fn b() -> Oid { Oid::parse("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb").unwrap() }

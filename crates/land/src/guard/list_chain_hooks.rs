@@ -1,31 +1,30 @@
-//! list_chain_hooks: the git hook names a chain folder holds files for. It reads a folder, so it has no unit test;
-//! its choice of names is chain_hook_names, with chain_hook_names_tests. tests/guard_zit/chain.rs runs it through
-//! guard_install_chained (a README and a folder named post-merge skipped) and guard_chain_status.
-
-use std::fs;
-use std::io::ErrorKind;
 use std::path::Path;
+
+use wuji_api::FileSystem;
+use wuji_types::{EntryFacts, FsEntryKind};
 
 use super::chain_hook_names::chain_hook_names;
 use super::GuardError;
 
-/// chain_hook_names over the entries of `dir` whose name is UTF-8 and that are files, or symlinks to files. No folder
-/// at `dir`: empty. Any other failure to read it is Io naming `dir`.
-pub(crate) fn list_chain_hooks(dir: &Path) -> Result<Vec<&'static str>, GuardError> {
-    let io = |error| GuardError::Io { path: dir.to_path_buf(), error };
-    let entries = match fs::read_dir(dir) {
-        Ok(entries) => entries,
-        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(error) => return Err(io(error)),
+pub(crate) fn list_chain_hooks(fs: &dyn FileSystem, dir: &Path) -> Result<Vec<&'static str>, GuardError> {
+    let Some(entries) = fs.list(dir).map_err(|error| GuardError::Io { path: dir.to_path_buf(), error })? else {
+        return Ok(Vec::new());
     };
-    let mut files = Vec::new();
-    for entry in entries {
-        let path = entry.map_err(io)?.path();
-        if let Some(name) = path.file_name().and_then(|name| name.to_str()) {
-            if fs::metadata(&path).is_ok_and(|meta| meta.is_file()) {
-                files.push(name.to_string());
-            }
-        }
-    }
+    let files: Vec<String> = entries
+        .iter()
+        .filter_map(|name| name.to_str())
+        .filter(|name| is_file(fs, &dir.join(name)))
+        .map(str::to_string)
+        .collect();
     Ok(chain_hook_names(&files))
+}
+
+fn is_file(fs: &dyn FileSystem, path: &Path) -> bool {
+    match fs.entry(path) {
+        Ok(Some(EntryFacts { kind: FsEntryKind::File, .. })) => true,
+        Ok(Some(EntryFacts { kind: FsEntryKind::Link, .. })) => {
+            matches!(fs.entry(&fs.realpath_forgiving(path)), Ok(Some(EntryFacts { kind: FsEntryKind::File, .. })))
+        }
+        _ => false,
+    }
 }

@@ -1,18 +1,13 @@
-// codechi:test rit
-//! decide_hotfix: the read decisions of SPEC-land 11 as data, with literal ids: the repeat, not on origin (a different
-//! parent, a merge, no parent), evidence missing in rule order, an empty rule, and publish. Each row also says
-//! whether the hotfix's evidence was asked for, since the earlier answers read nothing further. No rule is answered
-//! before decide_hotfix is asked (tests/hotfix_zit/refusals.rs).
+// codechi:test zut
 
 use super::{decide_hotfix, HotfixStep};
-use gitio::Oid;
+use wuji_types::Oid;
 use std::cell::Cell;
 
 const O: &str = "1111111111111111111111111111111111111111";
 const H: &str = "2222222222222222222222222222222222222222";
 const X: &str = "3333333333333333333333333333333333333333";
 
-/// The one helper building values only a constructor makes (Oid::parse).
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()
 }
@@ -21,7 +16,6 @@ fn names(list: &[&str]) -> Vec<String> {
     list.iter().map(|name| name.to_string()).collect()
 }
 
-/// (case, origin, parents, rule names, names the hotfix lacks, expected step, evidence asked)
 type Names = Vec<&'static str>;
 type Row = (&'static str, &'static str, Names, Names, Names, HotfixStep, bool);
 

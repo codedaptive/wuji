@@ -1,9 +1,10 @@
+use std::path::Path;
 use std::time::Duration;
 
-use gitio::{Git, Oid};
-use oplog::{read_wuji_trailers, WujiTrailerError};
-use wuji_api::Runner;
+use wuji_api::{GitFolder, GitHistory, GitObjects, GitRefs, LogOps, Runner};
+use wuji_types::{Oid, WujiTrailerError};
 
+use crate::squash::read_wuji_trailers;
 use crate::LandRefs;
 
 use super::probe_commit::probe_commit;
@@ -12,9 +13,12 @@ use super::{
     BisectReport, BisectVerdict, Culprit, ProbeOutcome, TestCommand,
 };
 
-pub fn bisect(
-    git: &Git,
-    runner: &dyn Runner,
+#[allow(clippy::too_many_arguments)]
+pub fn bisect<G: ?Sized + GitRefs + GitHistory + GitObjects + GitFolder, L: ?Sized + LogOps, R: ?Sized + Runner>(
+    git: &G,
+    log: &L,
+    runner: &R,
+    probe_root: &Path,
     refs: &LandRefs,
     last_pass: &Oid,
     failed: &Oid,
@@ -29,7 +33,7 @@ pub fn bisect(
     let candidates = decide_bisect_range(refs, &tip, last_pass, failed, |base, tip| first_parent_line(git, base, tip))?;
     let mut probes = Vec::new();
     let verdict = search_first_failing(last_pass, &candidates, |commit| {
-        let probe = probe_commit(git, runner, commit, test_command, timeout)?;
+        let probe = probe_commit(git, log, runner, probe_root, commit, test_command, timeout)?;
         let passed = probe.outcome == ProbeOutcome::Passed;
         probes.push(probe);
         Ok(passed)
@@ -41,8 +45,11 @@ pub fn bisect(
     Ok(BisectReport { answer, probes })
 }
 
-/// `tip`'s first-parent commits that `base` cannot reach, oldest first, when `base` is on that line; else None.
-fn first_parent_line(git: &Git, base: &Oid, tip: &Oid) -> Result<Option<Vec<Oid>>, BisectError> {
+fn first_parent_line<G: ?Sized + GitHistory + GitObjects>(
+    git: &G,
+    base: &Oid,
+    tip: &Oid,
+) -> Result<Option<Vec<Oid>>, BisectError> {
     let line = git.first_parent_list(base, tip).map_err(BisectError::Git)?;
     let oldest_first_parent = match line.first() {
         Some(oldest) => git.commit_info(oldest).map_err(BisectError::Git)?.parents.into_iter().next(),
@@ -51,11 +58,12 @@ fn first_parent_line(git: &Git, base: &Oid, tip: &Oid) -> Result<Option<Vec<Oid>
     Ok(on_first_parent_line(base, tip, &line, oldest_first_parent.as_ref()).then_some(line))
 }
 
-/// The Culprit for landing `commit`, read from its squash's Wuji trailers.
-fn culprit_at(git: &Git, commit: &Oid) -> Result<Culprit, BisectError> {
+fn culprit_at<G: ?Sized + GitObjects>(git: &G, commit: &Oid) -> Result<Culprit, BisectError> {
     let parents = git.commit_info(commit).map_err(BisectError::Git)?.parents;
     culprit_of_landing(commit, &parents, |squash| {
-        read_wuji_trailers(git, &git.commit_info(squash).map_err(WujiTrailerError::Git)?.message)
+        git.commit_info(squash)
+            .map_err(WujiTrailerError::Git)
+            .and_then(|info| read_wuji_trailers(git, &info.message))
     })
     .map_err(BisectError::Culprit)
 }

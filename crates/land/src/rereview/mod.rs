@@ -1,5 +1,3 @@
-//! rereview: the re-review diff: what changed in a squash since it was reviewed.
-
 mod answer_rereview;
 mod plan_rereview;
 mod range_diff_answer;

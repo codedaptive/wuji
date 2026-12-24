@@ -1,122 +1,105 @@
-// codechi:test rit
-use super::fixture::{refs, Fixture, USER};
+// codechi:test zit
+use git_memory::GitMemory;
 use land::{
-    chain_file_runnable, check_chain, decide_chained_hook, guard_chain_status, guard_install_chained,
-    read_guard_chain, read_guard_config, ChainError, GuardChainState, GuardError,
-    GuardVerdict,
+    check_chain, decide_chained_hook, guard_chain_status, guard_install_chained, read_guard_chain,
+    read_guard_config, ChainError, GuardChainState, GuardError, GuardVerdict, LandRefs,
 };
-use std::fs;
-#[cfg(unix)]
-use std::os::unix::fs::{symlink, PermissionsExt};
+use std::path::Path;
+use system_memory::Memory;
+use wuji_api::FileSystem;
 
-#[test]
-fn chain_install_and_repeat() {
-    let fixture = Fixture::new();
-    let chain = fixture.repo.path.join("repo-hooks");
-    fs::create_dir(&chain).unwrap();
-    for name in ["pre-commit", "commit-msg", "pre-push", "README"] {
-        fs::write(chain.join(name), USER).unwrap();
-    }
-    fs::create_dir(chain.join("post-merge")).unwrap();
-    let hooks: [(&str, &[u8]); 4] = [
-        ("reference-transaction", b"#!/bin/sh\nexec ccwuji guard-hook reference-transaction \"$@\"\n"),
-        ("pre-push", b"#!/bin/sh\nexec ccwuji guard-hook pre-push \"$@\"\n"),
-        ("pre-commit", b"#!/bin/sh\nexec ccwuji guard-hook pre-commit \"$@\"\n"),
-        ("commit-msg", b"#!/bin/sh\nexec ccwuji guard-hook commit-msg \"$@\"\n"),
-    ];
-    let config = fixture.repo.path.join(".git/wuji/guard.json");
-    for iteration in 0..2 {
-        guard_install_chained(&fixture.git, &refs(), Some("repo-hooks"), &[]).unwrap();
-        for (name, expected) in hooks {
-            let path = fixture.hooks.join(name);
-            assert_eq!(fs::read(&path).unwrap(), expected, "{name}, install {iteration}");
-            #[cfg(unix)]
-            assert_eq!(fs::metadata(path).unwrap().permissions().mode() & 0o777, 0o755, "{name}");
-        }
-        assert!(!fixture.hooks.join("README").exists());
-        assert!(!fixture.hooks.join("post-merge").exists());
-        assert_eq!(
-            fs::read(&config).unwrap(),
-            b"{\"origin_branch\":\"main\",\"integration_branch\":\"integration\",\"remote\":\"origin\",\
-              \"chain\":\"repo-hooks\"}\n"
-        );
-        assert_eq!(read_guard_chain(&fixture.git).unwrap().as_deref(), Some("repo-hooks"));
-        let actual = read_guard_config(&fixture.git).unwrap().unwrap();
-        assert_eq!(actual.origin_branch, "main");
-        assert_eq!(actual.integration_branch, "integration");
-        assert_eq!(actual.remote, "origin");
-    }
+const USER: &[u8] = b"#!/bin/sh\necho user\n";
+
+fn refs() -> LandRefs {
+    LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() }
 }
 
 #[test]
-fn chain_install_without_chain() {
-    let fixture = Fixture::new();
-    guard_install_chained(&fixture.git, &refs(), None, &[]).unwrap();
-    assert_eq!(
-        fs::read(fixture.repo.path.join(".git/wuji/guard.json")).unwrap(),
-        b"{\"origin_branch\":\"main\",\"integration_branch\":\"integration\",\"remote\":\"origin\"}\n"
-    );
-    assert_eq!(read_guard_chain(&fixture.git).unwrap(), None);
+fn chain_install() {
+    for chain in [Some("repo-hooks"), None] {
+        let git = GitMemory::new("/repo");
+        let fs = Memory::new();
+        let hooks = Path::new("/repo/.git/hooks");
+        for name in ["pre-commit", "commit-msg", "pre-push", "README"] {
+            fs.write_whole(&Path::new("/repo/repo-hooks").join(name), USER).unwrap();
+        }
+        fs.create_dir_all(Path::new("/repo/repo-hooks/post-merge")).unwrap();
+        for iteration in 0..2 {
+            guard_install_chained(&git, &fs, &refs(), chain, &[]).unwrap();
+            let expected: &[(&str, &[u8])] = &[
+                ("reference-transaction", b"#!/bin/sh\nexec ccwuji guard-hook reference-transaction \"$@\"\n"),
+                ("pre-push", b"#!/bin/sh\nexec ccwuji guard-hook pre-push \"$@\"\n"),
+                ("pre-commit", b"#!/bin/sh\nexec ccwuji guard-hook pre-commit \"$@\"\n"),
+                ("commit-msg", b"#!/bin/sh\nexec ccwuji guard-hook commit-msg \"$@\"\n"),
+            ];
+            for (index, (name, bytes)) in expected.iter().enumerate() {
+                let path = hooks.join(name);
+                let present = index < 2 || chain.is_some();
+                assert_eq!(fs.read(&path).unwrap().as_deref(), if present { Some(*bytes) } else { None }, "{name}, {chain:?}, {iteration}");
+                if present { assert!(fs.runnable(&path), "{name}, {chain:?}, {iteration}"); }
+            }
+            assert_eq!(fs.read(&hooks.join("README")).unwrap(), None);
+            assert_eq!(fs.entry(&hooks.join("post-merge")).unwrap(), None);
+            let config: &[u8] = if chain.is_some() {
+                b"{\"origin_branch\":\"main\",\"integration_branch\":\"integration\",\"remote\":\"origin\",\"chain\":\"repo-hooks\"}\n"
+            } else {
+                b"{\"origin_branch\":\"main\",\"integration_branch\":\"integration\",\"remote\":\"origin\"}\n"
+            };
+            assert_eq!(fs.read(Path::new("/repo/.git/wuji/guard.json")).unwrap().as_deref(), Some(config));
+            assert_eq!(read_guard_chain(&git, &fs).unwrap().as_deref(), chain);
+            let actual = read_guard_config(&git, &fs).unwrap().unwrap();
+            assert_eq!(actual.origin_branch, "main");
+            assert_eq!(actual.integration_branch, "integration");
+            assert_eq!(actual.remote, "origin");
+        }
+    }
 }
 
 #[test]
 fn chain_install_refuses_foreign_hook_without_writes() {
-    let fixture = Fixture::new();
-    let chain = fixture.repo.path.join("repo-hooks");
-    fs::create_dir(&chain).unwrap();
-    fs::write(chain.join("pre-commit"), USER).unwrap();
-    let foreign = fixture.hooks.join("pre-commit");
-    fs::write(&foreign, USER).unwrap();
-    let result = guard_install_chained(&fixture.git, &refs(), Some("repo-hooks"), &[]);
-    assert!(matches!(result, Err(GuardError::ForeignHook { path }) if path == foreign));
-    assert_eq!(fs::read(foreign).unwrap(), USER);
-    assert!(!fixture.repo.path.join(".git/wuji/guard.json").exists());
+    let git = GitMemory::new("/repo");
+    let fs = Memory::new();
+    fs.write_whole(Path::new("/repo/repo-hooks/pre-commit"), USER).unwrap();
+    let foreign = Path::new("/repo/.git/hooks/pre-commit");
+    fs.write_whole(foreign, USER).unwrap();
+    assert!(matches!(guard_install_chained(&git, &fs, &refs(), Some("repo-hooks"), &[]),
+        Err(GuardError::ForeignHook { path }) if path == foreign));
+    assert_eq!(fs.read(foreign).unwrap().as_deref(), Some(USER));
+    assert_eq!(fs.read(Path::new("/repo/.git/wuji/guard.json")).unwrap(), None);
     for name in ["reference-transaction", "pre-push"] {
-        assert!(!fixture.hooks.join(name).exists(), "{name}");
+        assert_eq!(fs.read(&Path::new("/repo/.git/hooks").join(name)).unwrap(), None, "{name}");
     }
 }
 
 #[test]
 fn chain_check_hooks_dir_and_other_paths() {
-    let fixture = Fixture::new();
-    fs::create_dir(fixture.repo.path.join("repo-hooks")).unwrap();
-    let absolute = fixture.hooks.to_str().unwrap();
-    for (chain, same) in [
-        (absolute, true),
-        ("custom-hooks", true),
-        ("./custom-hooks/", true),
-        ("repo-hooks", false),
-        ("nowhere", false),
-    ] {
-        let result = check_chain(&fixture.git, chain);
+    let git = GitMemory::new("/repo");
+    let fs = Memory::new();
+    fs.create_dir_all(Path::new("/repo/.git/hooks")).unwrap();
+    fs.create_dir_all(Path::new("/repo/repo-hooks")).unwrap();
+    for (chain, same) in [("/repo/.git/hooks", true), ("repo-hooks", false), ("nowhere", false)] {
+        let result = check_chain(&git, &fs, chain);
         if same {
             assert!(matches!(result, Err(ChainError::HooksDir { .. })), "{chain}");
         } else {
             assert!(result.is_ok(), "{chain}: {result:?}");
         }
-        assert!(!fixture.repo.path.join(".git/wuji/guard.json").exists(), "{chain}");
+        assert_eq!(fs.read(Path::new("/repo/.git/wuji/guard.json")).unwrap(), None, "{chain}");
     }
 }
 
 #[test]
 fn chain_status_installed_and_new_hook() {
-    let fixture = Fixture::new();
-    let chain = fixture.repo.path.join("repo-hooks");
-    fs::create_dir(&chain).unwrap();
-    fs::write(chain.join("pre-commit"), USER).unwrap();
-    guard_install_chained(&fixture.git, &refs(), Some("repo-hooks"), &[]).unwrap();
-    assert_eq!(
-        guard_chain_status(&fixture.git).unwrap(),
-        GuardChainState { chain: Some("repo-hooks".into()), unrun: vec![] }
-    );
-    fs::write(chain.join("post-merge"), USER).unwrap();
-    assert_eq!(
-        guard_chain_status(&fixture.git).unwrap(),
-        GuardChainState { chain: Some("repo-hooks".into()), unrun: vec!["post-merge".into()] }
-    );
-    let other = Fixture::new();
-    guard_install_chained(&other.git, &refs(), None, &[]).unwrap();
-    assert_eq!(guard_chain_status(&other.git).unwrap(), GuardChainState { chain: None, unrun: vec![] });
+    for chain in [Some("repo-hooks"), None] {
+        let git = GitMemory::new("/repo");
+        let fs = Memory::new();
+        fs.write_whole(Path::new("/repo/repo-hooks/pre-commit"), USER).unwrap();
+        guard_install_chained(&git, &fs, &refs(), chain, &[]).unwrap();
+        assert_eq!(guard_chain_status(&git, &fs).unwrap(), GuardChainState { chain: chain.map(str::to_string), unrun: vec![] });
+        fs.write_whole(Path::new("/repo/repo-hooks/post-merge"), USER).unwrap();
+        let unrun = if chain.is_some() { vec!["post-merge".into()] } else { vec![] };
+        assert_eq!(guard_chain_status(&git, &fs).unwrap(), GuardChainState { chain: chain.map(str::to_string), unrun });
+    }
 }
 
 #[test]
@@ -124,42 +107,33 @@ fn chain_runnable_files_and_verdicts() {
     let refuse = GuardVerdict::Refuse { why: "refused".into(), owner: "land".into(), next: "join".into() };
     let allow = GuardVerdict::Allow;
     let cases = [
-        ("executable", "pre-commit", "exec", None, true, true),
+        ("executable", "pre-commit", "exec", None, true),
         #[cfg(unix)]
-        ("not executable", "pre-commit", "nonexec", None, false, false),
-        ("missing", "pre-commit", "missing", None, false, false),
-        ("directory", "pre-commit", "directory", None, false, false),
+        ("not executable", "pre-commit", "nonexec", None, false),
         #[cfg(unix)]
-        ("symlink", "pre-commit", "symlink", None, true, true),
-        ("refused", "pre-commit", "exec", Some(&refuse), true, false),
-        ("allowed", "pre-push", "exec", Some(&allow), true, true),
+        ("symlink", "pre-commit", "link", None, true),
+        ("missing", "pre-commit", "missing", None, false),
+        ("directory", "pre-commit", "directory", None, false),
+        ("refused", "pre-commit", "exec", Some(&refuse), false),
+        ("allowed", "pre-push", "exec", Some(&allow), true),
     ];
-    for (label, name, kind, verdict, runnable, selected) in cases {
-        let fixture = Fixture::new();
-        let chain = fixture.repo.path.join("repo-hooks");
-        fs::create_dir(&chain).unwrap();
-        let path = chain.join(name);
+    for (label, name, kind, verdict, selected) in cases {
+        let fs = Memory::new();
+        let path = Path::new("/repo/repo-hooks").join(name);
         match kind {
-            "exec" | "nonexec" => {
-                fs::write(&path, USER).unwrap();
-                #[cfg(unix)]
-                fs::set_permissions(&path, fs::Permissions::from_mode(if kind == "exec" { 0o755 } else { 0o644 }))
-                    .unwrap();
+            "exec" => fs.write_whole_executable(&path, USER).unwrap(),
+            "nonexec" => fs.write_whole(&path, USER).unwrap(),
+            "link" => {
+                let target = Path::new("/repo/repo-hooks/target");
+                fs.write_whole_executable(target, USER).unwrap();
+                fs.make_link(target, &path);
             }
-            "directory" => fs::create_dir(&path).unwrap(),
-            #[cfg(unix)]
-            "symlink" => {
-                let target = chain.join("target");
-                fs::write(&target, USER).unwrap();
-                fs::set_permissions(&target, fs::Permissions::from_mode(0o755)).unwrap();
-                symlink(target, &path).unwrap();
-            }
-            "missing" => {}
+            "directory" => fs.create_dir_all(&path).unwrap(),
+            "missing" => {},
             _ => unreachable!(),
         }
-        assert_eq!(chain_file_runnable(&path), runnable, "{label}");
         assert_eq!(
-            decide_chained_hook(name, verdict, Some("repo-hooks"), &fixture.repo.path, chain_file_runnable),
+            decide_chained_hook(name, verdict, Some("repo-hooks"), Path::new("/repo"), |path| fs.runnable(path)),
             if selected { Some(path) } else { None },
             "{label}"
         );

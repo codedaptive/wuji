@@ -1,6 +1,6 @@
 use super::Received;
 use crate::landing::{LandError, PublishError};
-use oplog::{ApplyOutcome, OpResult, OplogError};
+use wuji_types::{ApplyOutcome, OpResult, OplogError};
 
 pub(crate) fn received_answer(
     outcome: Result<ApplyOutcome, OplogError>,

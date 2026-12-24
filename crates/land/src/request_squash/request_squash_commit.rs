@@ -2,10 +2,13 @@ use crate::squash::{
     commit_squash, commit_subject, request_squash_ref, HookedCommitSquashError, PriorSquash, SquashError,
     SquashInputs, SquashRequest, SquashStep,
 };
-use gitio::{Git, Oid};
+use wuji_api::{GitFolder, GitObjects, LogOps};
+use wuji_types::Oid;
 
-pub(crate) fn request_squash_commit(
-    git: &Git,
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn request_squash_commit<G: ?Sized + GitObjects + GitFolder, L: ?Sized + LogOps>(
+    git: &G,
+    log: &L,
     (zone, request): (&str, &str),
     (origin, running): (&Oid, &Oid),
     taken: &[Oid],
@@ -21,6 +24,7 @@ pub(crate) fn request_squash_commit(
         .map_err(SquashError::Git)?;
     commit_squash(
         git,
+        log,
         SquashInputs {
             tree,
             origin,

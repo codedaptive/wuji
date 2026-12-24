@@ -13,6 +13,8 @@ mod push_promote;
 #[cfg(test)]
 mod decide_promote_tests;
 #[cfg(test)]
+mod promote_op_tests;
+#[cfg(test)]
 mod promote_error_display_tests;
 #[cfg(test)]
 mod promote_error_source_tests;

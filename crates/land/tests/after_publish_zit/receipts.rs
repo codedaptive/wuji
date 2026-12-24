@@ -1,102 +1,60 @@
-// codechi:test rit
-use crate::fixture::{land_and_publish, made, refs, zone, Fixture, ACTOR, PUBLISHED};
-use join::Receipts;
-use land::{after_publish_settling, squash_with_commit_hooks_settling, SquashAnswer, ZoneMove};
+// codechi:test zit
+use crate::fixture::{commit, publishing_setup, refs, setup, zone, ACTOR};
+use join_memory::{JoinMemory, JoinMemoryAnswer};
+use land::{after_publish_settling, ZoneMove};
+use oplog_memory::LogMemory;
 use std::path::{Path, PathBuf};
+use wuji_api::{GitObjects, GitRefs};
+use wuji_types::{MappedCommit, MappedReplay, Receipts, ReplayResult, Settled};
 
 #[test]
-fn after_publish_settles_each_zones_receipts() {
-    for extra_conflict in [false, true] {
-        let fx = Fixture::new();
-        fx.join_onto(PUBLISHED, &fx.base, &[("a.txt", "origin\n"), ("receipts.lock", "origin\n")], "published");
-        let tip = fx.join_onto(
-            "b",
-            &fx.base,
-            &[
-                ("a.txt", if extra_conflict { "zone\n" } else { "one\ntwo\nthree\n" }),
-                ("receipts.lock", "zone\n"),
-                ("b.txt", "b\n"),
-            ],
-            "zone",
-        );
-        let origin = fx.publish();
-        let others = [zone("b", vec![])];
-        if !extra_conflict {
-            let old = fx.move_zones(&zone(PUBLISHED, vec![]), &others).unwrap();
-            assert_eq!(old[1], ZoneMove::Conflicted { zone: "b".into(), tip: tip.clone(), commit: tip.clone(),
-                files: vec![PathBuf::from("receipts.lock")] });
-        }
-        let matcher = |p: &Path| p == Path::new("receipts.lock");
-        let moves: Vec<join::Settled<ZoneMove>> = after_publish_settling(
-            &fx.git,
-            &refs(),
-            &zone(PUBLISHED, vec![]),
-            &others,
-            ACTOR,
-            &Receipts(&matcher),
-        )
-        .unwrap();
-        assert!(moves[0].settled.is_empty());
-        assert_eq!(moves[1].settled, vec![PathBuf::from("receipts.lock")]);
-        if extra_conflict {
-            assert_eq!(moves[1].answer, ZoneMove::Conflicted { zone: "b".into(), tip: tip.clone(), commit: tip.clone(),
-                files: vec![PathBuf::from("a.txt")] });
-            assert_eq!(fx.branch("zone/b"), tip);
-        } else {
-            let answer: &ZoneMove = &moves[1].answer;
-            let ZoneMove::Moved { ref zone, ref old, ref new, .. } = *answer else {
-                panic!("expected move: {moves:?}")
-            };
-            assert_eq!((zone.as_str(), old), ("b", &tip));
-            assert_eq!(fx.branch("zone/b"), *new);
-            assert_eq!(fx.file(new, "receipts.lock"), "origin\n");
-            assert_eq!(fx.git.commit_info(new).unwrap().parents, vec![origin]);
-        }
-    }
+fn after_publish_settling_reports_publishing_zones_later_join() {
+    let (git, origin, _, _, tip, record) = publishing_setup();
+    let log = LogMemory::new(&git);
+    let join = JoinMemory::new(&git);
+    let replayed = commit(&git, std::slice::from_ref(&origin), "later replayed\n");
+    join.set_answer(JoinMemoryAnswer::ReplayMapped(Ok(Settled { answer: MappedReplay {
+        result: ReplayResult::Clean(replayed.clone()),
+        mapped: vec![MappedCommit { source: tip.clone(), replayed: replayed.clone() }],
+    }, settled: vec![PathBuf::from("receipts.lock")] })));
+    let matcher = |path: &Path| path == Path::new("receipts.lock");
+    let moves = after_publish_settling(&git, &log, &join, &refs(), &zone("land"), &[], ACTOR,
+        &Receipts(&matcher)).unwrap();
+    assert_eq!(moves[0].settled, vec![PathBuf::from("receipts.lock")]);
+    assert_eq!(moves[0].answer, ZoneMove::Moved { zone: "land".into(), old: tip.clone(),
+        new: replayed.clone(), rebase: vec![] });
+    assert_eq!(git.read_ref("refs/heads/zone/land").unwrap(), Some(replayed.clone()));
+    assert_eq!(git.read_ref(&record).unwrap(), None);
+    assert_eq!(git.read_ref(&format!("refs/wuji/replayed/land/{tip}")).unwrap(), Some(replayed));
 }
 
 #[test]
-fn after_publish_settles_the_publishing_zones_later_join() {
-    let fx = Fixture::new();
-    fx.join_onto("b", &fx.base, &[("a.txt", "one\ntwo\nthree\n"), ("receipts.lock", "origin\n")], "b");
-    land_and_publish(&fx, &made(&fx, "b"));
-    let source = fx.join_onto(
-        PUBLISHED,
-        &fx.base,
-        &[("a.txt", "one\nTWO\nthree\n"), ("p.txt", "published\n"), ("receipts.lock", "source\n")],
-        "published",
-    );
-    let matcher = |p: &Path| p == Path::new("receipts.lock");
-    let result = squash_with_commit_hooks_settling(&fx.git, &refs(), PUBLISHED, ACTOR, None, &Receipts(&matcher))
-        .unwrap();
-    assert_eq!(result.settled, vec![PathBuf::from("receipts.lock")]);
-    let SquashAnswer::Made(squash) = result.answer else { panic!("expected squash: {:?}", result.answer) };
-    let origin = land_and_publish(&fx, &squash);
-    let later = fx.join_onto(
-        PUBLISHED,
-        &source,
-        &[
-            ("a.txt", "one\nTWO\nthree\n"),
-            ("p.txt", "published\n"),
-            ("receipts.lock", "later\n"),
-            ("later.txt", "later\n"),
-        ],
-        "later",
-    );
-    let moves: Vec<join::Settled<ZoneMove>> = after_publish_settling(
-        &fx.git,
-        &refs(),
-        &zone(PUBLISHED, vec![]),
-        &[],
-        ACTOR,
-        &Receipts(&matcher),
-    )
-    .unwrap();
-    assert_eq!(moves[0].settled, vec![PathBuf::from("receipts.lock")]);
-    let answer: &ZoneMove = &moves[0].answer;
-    let ZoneMove::Moved { ref old, ref new, .. } = *answer else { panic!("expected move: {moves:?}") };
-    assert_eq!(old, &later);
-    assert_eq!(fx.branch("zone/land"), *new);
-    assert_eq!(fx.file(new, "receipts.lock"), "origin\n");
-    assert_eq!(fx.git.commit_info(new).unwrap().parents, vec![origin]);
+fn after_publish_settling_reports_settled_receipts_for_each_replay() {
+    for conflict in [false, true] {
+        let (git, _, origin, tip) = setup();
+        let log = LogMemory::new(&git);
+        let join = JoinMemory::new(&git);
+        let replayed = commit(&git, std::slice::from_ref(&origin), "replayed\n");
+        let result = if conflict {
+            ReplayResult::Conflicted { commit: tip.clone(), replayed_tip: origin.clone(), remaining: vec![],
+                tree: git.tree_of(&tip).unwrap(), files: vec![PathBuf::from("a.txt")] }
+        } else { ReplayResult::Clean(replayed.clone()) };
+        let mapped = if conflict { vec![] } else { vec![MappedCommit { source: tip.clone(), replayed: replayed.clone() }] };
+        join.set_answer(JoinMemoryAnswer::ReplayMapped(Ok(Settled { answer: MappedReplay { result, mapped },
+            settled: vec![PathBuf::from("receipts.lock")] })));
+        let matcher = |path: &Path| path == Path::new("receipts.lock");
+        let moves = after_publish_settling(&git, &log, &join, &refs(), &zone("land"), &[zone("b")], ACTOR,
+            &Receipts(&matcher)).unwrap();
+        assert!(moves[0].settled.is_empty());
+        assert_eq!(moves[1].settled, vec![PathBuf::from("receipts.lock")]);
+        if conflict {
+            assert_eq!(moves[1].answer, ZoneMove::Conflicted { zone: "b".into(), tip: tip.clone(),
+                commit: tip.clone(), files: vec![PathBuf::from("a.txt")] });
+            assert_eq!(git.read_ref("refs/heads/zone/b").unwrap(), Some(tip));
+        } else {
+            assert_eq!(moves[1].answer, ZoneMove::Moved { zone: "b".into(), old: tip,
+                new: replayed.clone(), rebase: vec![] });
+            assert_eq!(git.read_ref("refs/heads/zone/b").unwrap(), Some(replayed));
+        }
+    }
 }

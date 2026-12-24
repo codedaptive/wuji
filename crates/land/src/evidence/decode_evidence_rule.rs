@@ -1,5 +1,5 @@
 use super::{EvidenceRule, HotfixRule};
-use oplog::{parse_json, JsonError, JsonValue};
+use wuji_types::{parse_json, JsonError, JsonValue};
 
 pub fn decode_evidence_rule(text: &str) -> Result<(Option<EvidenceRule>, Option<HotfixRule>), String> {
     let config = parse_json(text).map_err(|error| match error {

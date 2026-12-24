@@ -1,9 +1,9 @@
-// codechi:test rit
+// codechi:test zut
 //! split_pauses: the moves in their order with their settled lists, and each present pause in the same order.
 
 use super::{split_pauses, ZoneMove, ZoneReplayPause};
-use gitio::Oid;
-use join::Settled;
+use wuji_types::Oid;
+use wuji_types::Settled;
 use std::path::PathBuf;
 
 const A: &str = "1111111111111111111111111111111111111111";

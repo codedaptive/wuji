@@ -1,12 +1,6 @@
-//! backup_answer: what a backup run tells its caller, from its plan and the push's outcomes.
-//! backup_answer_tests cover it.
-
 use crate::backup::{Backup, BackupError, PushPlan};
-use gitio::{GitError, PushOutcome};
+use wuji_types::{GitError, PushOutcome};
 
-/// `outcomes` holds one outcome per `plan.push` entry, in that order. Pushed -> the local name is pushed;
-/// UpToDate -> it is unchanged, after `plan.unchanged`; the first Refused -> Refused naming that backup ref.
-/// A count that differs from the plan's is a refusal (Git) too: no outcome can be matched to its ref.
 pub(crate) fn backup_answer(plan: PushPlan, outcomes: Vec<PushOutcome>) -> Result<Backup, BackupError> {
     if outcomes.len() != plan.push.len() {
         let message =

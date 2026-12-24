@@ -1,8 +1,7 @@
-// codechi:test rit
-//! From<CommitFilesError>: the refusal comes back unchanged inside CommitFiles.
+// codechi:test zut
 
 use crate::landing::{CommitFilesError, HookedCommitFilesCommitError};
-use gitio::Oid;
+use wuji_types::Oid;
 
 #[test]
 fn a_commit_files_error_becomes_commit_files_with_the_same_refusal() {

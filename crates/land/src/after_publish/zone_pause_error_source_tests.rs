@@ -1,9 +1,9 @@
-// codechi:test rit
+// codechi:test zut
 //! source(): the wrapped error for Git and Write; none for Unencodable, the refusal pause_zone_replay makes itself.
 
 use super::ZonePauseError;
 use crate::guard::GuardError;
-use gitio::GitError;
+use wuji_types::GitError;
 use std::error::Error;
 use std::io;
 use std::path::PathBuf;

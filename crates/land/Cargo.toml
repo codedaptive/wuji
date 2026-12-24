@@ -6,12 +6,12 @@ publish.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-gitio = { path = "../gitio" }
-join = { path = "../join" }
-oplog = { path = "../oplog" }
-snapshot = { path = "../snapshot" }
 wuji-api = { path = "../wuji-api" }
+wuji-types = { path = "../wuji-types" }
 
 [dev-dependencies]
-testkit = { path = "../testkit" }
-wuji-system = { path = "../wuji-system" }
+git-memory = { path = "../git-memory" }
+oplog-memory = { path = "../oplog-memory" }
+system-memory = { path = "../system-memory" }
+join-memory = { path = "../join-memory" }
+snapshot-memory = { path = "../snapshot-memory" }

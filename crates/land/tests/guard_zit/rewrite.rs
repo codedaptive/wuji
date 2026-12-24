@@ -1,10 +1,21 @@
-// codechi:test rit
-//! Rewrite exactly the old hooks, leaving all other bytes alone.
-
-use super::fixture::{Fixture, NEW, OLD, USER};
+// codechi:test zit
+use git_memory::GitMemory;
 use land::rewrite_old_guard_hooks;
+use std::path::Path;
+use system_memory::Memory;
+use wuji_api::FileSystem;
 
-/// Case name, each hook's bytes before, each hook's bytes after, and the hook indexes answered as rewritten.
+const NAMES: [&str; 2] = ["reference-transaction", "pre-push"];
+const OLD: [&[u8]; 2] = [
+    b"#!/bin/sh\nexec mortar guard-hook reference-transaction \"$@\"\n",
+    b"#!/bin/sh\nexec mortar guard-hook pre-push \"$@\"\n",
+];
+const NEW: [&[u8]; 2] = [
+    b"#!/bin/sh\nexec ccwuji guard-hook reference-transaction \"$@\"\n",
+    b"#!/bin/sh\nexec ccwuji guard-hook pre-push \"$@\"\n",
+];
+const USER: &[u8] = b"#!/bin/sh\necho user\n";
+
 type Case<'a> = (&'a str, [Option<&'a [u8]>; 2], [Option<&'a [u8]>; 2], &'a [usize]);
 
 #[test]
@@ -19,26 +30,26 @@ fn rewrite_old_guard_hooks_cases() {
         ("already new", [Some(NEW[0]), Some(NEW[1])], [Some(NEW[0]), Some(NEW[1])], &[]),
     ];
     for (case, before, after, rewritten) in cases {
-        let fixture = Fixture::new();
+        let git = GitMemory::new("/repo");
+        let fs = Memory::new();
+        let hooks = Path::new("/repo/.git/hooks");
         for (index, bytes) in before.iter().enumerate() {
             if let Some(bytes) = bytes {
-                fixture.write(index, bytes);
+                fs.write_whole(&hooks.join(NAMES[index]), bytes).unwrap();
             }
         }
-        let paths: Vec<_> = rewritten.iter().map(|index| fixture.path(*index)).collect();
-        assert_eq!(rewrite_old_guard_hooks(&fixture.git).unwrap(), paths, "{case}");
+        let paths: Vec<_> = rewritten.iter().map(|index| hooks.join(NAMES[*index])).collect();
+        assert_eq!(rewrite_old_guard_hooks(&git, &fs).unwrap(), paths, "{case}");
         for (index, expected) in after.iter().enumerate() {
-            assert_eq!(fixture.read(index).as_deref(), *expected, "{case}, hook {index}");
+            assert_eq!(fs.read(&hooks.join(NAMES[index])).unwrap().as_deref(), *expected, "{case}, hook {index}");
         }
-        #[cfg(unix)]
         for index in *rewritten {
-            use std::os::unix::fs::PermissionsExt;
-            assert_eq!(std::fs::metadata(fixture.path(*index)).unwrap().permissions().mode() & 0o777, 0o755, "{case}");
+            assert!(fs.runnable(&hooks.join(NAMES[*index])), "{case}");
         }
-        assert!(rewrite_old_guard_hooks(&fixture.git).unwrap().is_empty(), "{case}: repeat");
+        assert!(rewrite_old_guard_hooks(&git, &fs).unwrap().is_empty(), "{case}: repeat");
         for (index, expected) in after.iter().enumerate() {
-            assert_eq!(fixture.read(index).as_deref(), *expected, "{case}: repeat hook {index}");
+            assert_eq!(fs.read(&hooks.join(NAMES[index])).unwrap().as_deref(), *expected, "{case}: repeat hook {index}");
         }
-        assert!(!fixture.repo.path.join(".git/wuji/guard.json").exists(), "{case}");
+        assert_eq!(fs.read(Path::new("/repo/.git/wuji/guard.json")).unwrap(), None, "{case}");
     }
 }

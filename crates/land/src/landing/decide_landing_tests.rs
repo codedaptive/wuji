@@ -1,8 +1,7 @@
-// codechi:test rit
+// codechi:test zut
 
 use super::{decide_landing, LandingMember, LandingState, LandingStep};
-use gitio::Oid;
-use oplog::ChangeId;
+use wuji_types::{ChangeId, Oid};
 
 const ORIGIN: &str = "1111111111111111111111111111111111111111";
 const SQUASH_A: &str = "2222222222222222222222222222222222222222";

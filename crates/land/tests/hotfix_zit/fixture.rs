@@ -1,113 +1,88 @@
-use crate::plain_git::{commit, plain, set_identity, tree};
-use crate::require_none::REQUIRE_NONE;
-use gitio::{Git, Oid};
-use join::Receipts;
-use land::{
-    land_batch_checked_settling, BatchLandAnswer, EvidenceChecked, HotfixRule, LandRefs, RecordEvidenceAnswer, Squash,
-};
-use oplog::ChangeId;
-#[cfg(unix)]
-use std::os::unix::fs::PermissionsExt;
-use std::path::{Path, PathBuf};
-use testkit::TestRepo;
+use git_memory::GitMemory;
+use land::{EvidenceRule, HotfixRule, LandRefs, RecordEvidenceAnswer, Squash};
+use oplog_memory::LogMemory;
+use std::path::PathBuf;
+use system_memory::Memory;
+use wuji_api::{FileSystem, GitObjects, GitRefs, GitRemote, GitRepo};
+use wuji_types::{ChangeId, Oid, PushLease, PushOutcome, PushRef, RefUpdate};
 
 pub const ACTOR: &str = "zit@host";
 pub const SQUASH_REF: &str = "refs/wuji/squash/land";
+pub const NOT_GUARDED: Option<(&'static GitMemory, &'static LogMemory<'static, GitMemory>)> = None;
 const ID: &str = "klmnopqrstuvwxyzklmnopqrstuvwxyz";
-const BASE: [(&str, &str); 1] = [("a.txt", "base\n")];
 
 pub fn refs() -> LandRefs {
     LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() }
 }
 
-pub fn hotfix_rule() -> HotfixRule {
-    HotfixRule { names: vec!["hotfix-proof".into()] }
+pub fn rule() -> EvidenceRule { EvidenceRule { land: vec![], publish: vec![] } }
+pub fn hotfix_rule() -> HotfixRule { HotfixRule { names: vec!["hotfix-proof".into()] } }
+
+pub fn commit(git: &GitMemory, files: &[(&str, &str)], parents: &[Oid], message: &str) -> Oid {
+    let entries: Vec<_> = files.iter().map(|(path, text)| ((*path).to_string(), git.write_blob(text.as_bytes()).unwrap())).collect();
+    let tree = git.tree_of_files(&entries).unwrap();
+    git.commit_tree(&tree, parents, message, None, None).unwrap()
 }
 
-pub fn record(git: &Git, name: &str, commit: &Oid) -> Oid {
-    let answer = land::record_evidence(git, name, commit, ACTOR, "", None).unwrap();
-    assert!(matches!(answer, RecordEvidenceAnswer::Recorded { .. }), "{answer:?}");
+pub fn record(git: &GitMemory, log: &LogMemory<'_, GitMemory>, name: &str, commit: &Oid) -> Oid {
+    assert!(matches!(land::record_evidence(git, log, name, commit, ACTOR, "", None).unwrap(), RecordEvidenceAnswer::Recorded { .. }));
     git.read_ref(&format!("refs/wuji/evidence/{commit}/{name}")).unwrap().unwrap()
 }
 
 pub struct Fixture {
-    pub repo: TestRepo,
-    pub elsewhere: TestRepo,
-    pub git: Git,
-    pub remote: Git,
+    pub git: GitMemory,
+    pub remote: GitMemory,
+    pub fs: Memory,
     pub common: PathBuf,
     pub base: Oid,
 }
 
 impl Fixture {
     pub fn new() -> Self {
-        let repo = TestRepo::new().unwrap();
-        let git = Git::new(&repo.path);
-        set_identity(&repo.path);
-        let base = commit(&git, &tree(&git, &BASE), &[], "base\n");
-        let elsewhere = TestRepo::new().unwrap();
-        let bare = elsewhere.path.join("remote.git");
-        plain(&elsewhere.path, &["init", "--bare", "--object-format=sha1", bare.to_str().unwrap()], &[]);
-        let remote = Git::new(&bare);
-        let fx = Self { common: repo.path.join(".git"), repo, elsewhere, git, remote, base };
+        let git = GitMemory::new(if cfg!(windows) { r"C:\repo" } else { "/repo" });
+        let remote = GitMemory::new(if cfg!(windows) { r"C:\remote" } else { "/remote" });
+        git.add_remote("origin", &remote);
+        let base = commit(&git, &[("a.txt", "base\n")], &[], "base\n");
+        let common = git.common_dir().unwrap();
+        let fx = Self { git, remote, fs: Memory::new(), common, base };
         fx.set_ref("refs/heads/main", &fx.base);
         fx.set_ref("refs/heads/integration", &fx.base);
-        plain(&fx.repo.path, &["remote", "add", "origin", bare.to_str().unwrap()], &[]);
-        plain(&fx.repo.path, &["push", "origin", "refs/heads/main:refs/heads/main"], &[]);
+        fx.push_remote_main(&fx.base);
         fx
     }
 
     pub fn set_ref(&self, name: &str, oid: &Oid) {
-        plain(&self.repo.path, &["update-ref", name, oid.as_str()], &[]);
+        let old = self.git.read_ref(name).unwrap();
+        self.git.update_refs(&[RefUpdate { refname: name.into(), old, new: oid.clone() }]).unwrap();
     }
 
     pub fn branch(&self, name: &str) -> Oid {
         self.git.read_ref(&format!("refs/heads/{name}")).unwrap().unwrap()
     }
 
-    pub fn remote_main(&self) -> Oid {
-        self.remote.read_ref("refs/heads/main").unwrap().unwrap()
-    }
-
-    pub fn hotfix(&self) -> Oid {
-        self.hotfix_with_message("hotfix\n")
-    }
-
+    pub fn remote_main(&self) -> Oid { self.remote.read_ref("refs/heads/main").unwrap().unwrap() }
+    pub fn hotfix(&self) -> Oid { self.hotfix_with_message("hotfix\n") }
     pub fn hotfix_with_message(&self, message: &str) -> Oid {
-        commit(&self.git, &tree(&self.git, &[("a.txt", "base\n"), ("hotfix.txt", "fix\n")]),
-            std::slice::from_ref(&self.base), message)
+        commit(&self.git, &[("a.txt", "base\n"), ("hotfix.txt", "fix\n")], std::slice::from_ref(&self.base), message)
     }
 
     pub fn landed(&self) -> Squash {
         let squash = Squash {
-            commit: commit(&self.git, &tree(&self.git, &[("a.txt", "base\n"), ("batch.txt", "batch\n")]),
-                std::slice::from_ref(&self.base), &format!("batch\n\nWuji-Change-Id: {ID}\nWuji-Zone: land\nWuji-Request: r1\n")),
+            commit: commit(&self.git, &[("a.txt", "base\n"), ("batch.txt", "batch\n")], std::slice::from_ref(&self.base), &format!("batch\n\nWuji-Change-Id: {ID}\nWuji-Zone: land\nWuji-Request: r1\n")),
             change_id: ChangeId::parse(ID).unwrap(), source: self.base.clone(), requests: vec!["r1".into()],
         };
         self.set_ref(SQUASH_REF, &squash.commit);
-        assert_eq!(land_batch_checked_settling(&self.git, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).unwrap().answer,
-            EvidenceChecked::Done(BatchLandAnswer::Landed { integration: squash.commit.clone() }));
+        self.set_ref("refs/heads/integration", &squash.commit);
+        let text = format!("{{\"change_id\":\"{ID}\",\"zone\":\"land\",\"squash\":\"{}\",\"origin_at_start\":\"{}\",\"integration\":\"{}\"}}\n", squash.commit, self.base, squash.commit);
+        self.fs.write_whole(&self.common.join("wuji/landing.json"), text.as_bytes()).unwrap();
         squash
     }
 
-    pub fn someone_else_pushes_on(&self, parent: &Oid, files: &[(&str, &str)], branch: &str) -> Oid {
-        let clone = self.elsewhere.path.join("other");
-        let bare = self.remote.repo.to_str().unwrap();
-        plain(&self.elsewhere.path, &["clone", "--quiet", bare, clone.to_str().unwrap()], &[]);
-        let other = Git::new(&clone);
-        let moved = commit(&other, &tree(&other, files), std::slice::from_ref(parent), "other\n");
-        plain(&clone, &["push", "origin", &format!("{moved}:refs/heads/{branch}")], &[]);
-        moved
-    }
-
-    pub fn install_pre_receive(&self, script: &str) {
-        let hook = self.remote.repo.join("hooks").join("pre-receive");
-        std::fs::write(&hook, script).unwrap();
-        #[cfg(unix)]
-        std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+    pub fn push_remote_main(&self, oid: &Oid) {
+        assert_eq!(self.git.push_labelled("origin", &[PushRef { refname: "refs/heads/main".into(), new: Some(oid.clone()), lease: PushLease::Unleased }], None, false).unwrap(), vec![PushOutcome::Pushed]);
     }
 
     pub fn landing(&self) -> Option<String> {
-        std::fs::read_to_string(self.common.join("wuji/landing.json")).ok()
+        self.fs.read(&self.common.join("wuji/landing.json")).unwrap().map(|v| String::from_utf8(v).unwrap())
     }
 }

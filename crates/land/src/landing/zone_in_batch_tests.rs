@@ -1,12 +1,9 @@
-// codechi:test rit
-//! zone_in_batch on a batch of gitio, oplog then land: a zone no member holds, an earlier member's zone and the
-//! newest member's zone.
+// codechi:test zut
 
 use super::{zone_in_batch, LandingMember, LandingState};
-use gitio::Oid;
-use oplog::ChangeId;
+use wuji_types::Oid;
+use wuji_types::ChangeId;
 
-/// The one helper building values only a constructor makes (Oid::parse, ChangeId::parse).
 fn member(zone: &str, id: &str, hex: char) -> LandingMember {
     LandingMember {
         change_id: ChangeId::parse(id).unwrap(),

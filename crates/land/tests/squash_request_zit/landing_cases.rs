@@ -1,65 +1,75 @@
-// codechi:test rit
+// codechi:test zit
 use crate::fixture::*;
-use join::Receipts;
-use land::{after_hotfix_settling, after_publish_settling, read_landing_requests, squash_with_commit_hooks_settling,
-    BatchLandAnswer, SquashAnswer, ZoneMove, ZoneRequests};
+use git_memory::GitMemory;
+use join_memory::{JoinMemory, JoinMemoryAnswer};
+use land::{after_hotfix_settling, after_publish_settling, land_batch_checked_settling, publish_with_push_judged_recorded, squash_with_commit_hooks_settling,
+    BatchLandAnswer, CheckedPublish, EvidenceChecked, EvidenceRule, PublishAnswer, PublishJudged, PublishOutcome,
+    SquashAnswer, SquashRequestAnswer, ZoneMove, ZoneRequests};
+use oplog_memory::LogMemory;
 use std::path::Path;
+use wuji_api::{GitObjects, GitRefs, LogOps};
+use wuji_types::{MappedCommit, MappedReplay, Receipts, ReplayResult, Settled};
+
+const NOT_GUARDED: Option<(&'static GitMemory, &'static LogMemory<'static, GitMemory>)> = None;
 
 #[test]
-fn request_publishes_then_kept_zone_squash_lands_and_publishes() {
+fn request_landing_blocks_resquash_and_zone_batch_then_publish_cleans_only_request() {
     let fx = Fixture::new();
-    let joined = fx.commit(&fx.base, &[("base", "base\n"), ("docs", "docs\n")], "docs work", REQUEST);
-    let zone_tip = fx.commit(&joined, &[("base", "base\n"), ("docs", "docs\n"), ("other", "other\n")], "other work", "other");
-    fx.set_ref(ZONE_REF, &zone_tip);
-    fx.set_ref(REQUEST_REF, &joined);
-    let zone_squash = fx.zone_squash();
-    let request_squash = fx.made();
-    let prelude = fx.commit(&fx.base, &[("base", "base\n"), ("prelude", "prelude\n")], "prelude", "prelude");
-    fx.set_ref("refs/heads/zone/prelude", &prelude);
-    let SquashAnswer::Made(prelude_squash) = squash_with_commit_hooks_settling(&fx.git, &refs(), "prelude", ACTOR, None,
-        &Receipts(&|_: &Path| false)).unwrap().answer else { panic!("expected prelude squash") };
-    assert_eq!(fx.land(&prelude_squash), BatchLandAnswer::Landed { integration: prelude_squash.commit.clone() });
-    let BatchLandAnswer::Landed { integration } = fx.land(&request_squash) else { panic!("request must land") };
-    let info = fx.git.commit_info(&integration).unwrap();
-    assert_eq!(info.parents, vec![prelude_squash.commit, request_squash.commit.clone()]);
-    assert_eq!(info.message, format!("land {} (land/docs)\n", request_squash.change_id));
-    assert_eq!(read_landing_requests(&fx.git).unwrap(), Some(vec![(request_squash.change_id.to_string(), "land".into(), "docs".into())]));
-    let state = std::fs::read_to_string(fx.repo.path.join(".git/wuji/landing.json")).unwrap();
-    assert!(state.contains(&format!("\"zone\":\"land\",\"request\":\"docs\",\"squash\":\"{}\"", request_squash.commit)));
-    fx.publish(&integration);
-    assert_eq!(fx.get(REQUEST_SQUASH_REF), None);
-    assert_eq!(fx.get(SQUASH_REF), Some(zone_squash.commit.clone()));
-    let zones = [ZoneRequests { zone: ZONE.into(), requests: vec![] }];
-    let moved = after_hotfix_settling(&fx.git, &refs(), &zones, ACTOR, &Receipts(&|_: &Path| false)).unwrap();
-    let ZoneMove::Moved { old, new, .. } = &moved[0].answer else { panic!("zone must replay: {moved:?}") };
-    assert_eq!(old, &zone_tip);
-    assert_eq!(fx.git.commit_info(new).unwrap().parents, vec![integration.clone()]);
-    assert_eq!(fx.files(new), ["base", "docs", "other", "prelude"]);
-    assert_eq!(fx.get(&format!("refs/wuji/replayed/land/{joined}")), Some(integration.clone()));
-    assert_eq!(fx.get(&format!("refs/wuji/replayed/land/{zone_tip}")), Some(new.clone()));
-    let replayed = new.clone();
-    let BatchLandAnswer::Landed { integration: final_origin } = fx.land(&zone_squash) else { panic!("zone must land") };
-    assert_eq!(fx.git.commit_info(&final_origin).unwrap().parents, vec![integration, zone_squash.commit.clone()]);
-    fx.publish(&final_origin);
-    let moved = after_publish_settling(&fx.git, &refs(), &zones[0], &[], ACTOR, &Receipts(&|_: &Path| false)).unwrap();
-    assert_eq!(moved[0].answer, ZoneMove::Moved { zone: ZONE.into(), old: replayed, new: final_origin.clone(), rebase: vec![] });
-    assert_eq!(fx.get(ZONE_REF), Some(final_origin));
-    assert_eq!(fx.get(&format!("refs/wuji/replayed/land/{joined}")), None);
-    assert_eq!(fx.get(&format!("refs/wuji/replayed/land/{zone_tip}")), None);
-}
-
-#[test]
-fn request_and_zone_squashes_cannot_share_a_batch() {
-    let fx = Fixture::new();
-    let joined = fx.commit(&fx.base, &[("base", "base\n"), ("docs", "docs\n")], "docs work", REQUEST);
-    fx.set_ref(ZONE_REF, &joined);
-    fx.set_ref(REQUEST_REF, &joined);
-    let zone_squash = fx.zone_squash();
-    let request_squash = fx.made();
-    assert_eq!(fx.land(&request_squash), BatchLandAnswer::Landed { integration: request_squash.commit.clone() });
-    let refs = fx.snapshot();
-    let log = fx.log();
-    assert_eq!(fx.land(&zone_squash), BatchLandAnswer::ZoneInBatch { zone: ZONE.into(), change_id: request_squash.change_id });
-    assert_eq!(fx.snapshot(), refs);
-    assert_eq!(fx.log(), log);
+    let log = LogMemory::new(&fx.git);
+    let join = JoinMemory::new(&fx.git);
+    let request = fx.commit(&fx.base, &[("docs", "docs\n")], "docs work", REQUEST);
+    fx.set_ref(ZONE_REF, &request);
+    fx.set_ref(REQUEST_REF, &request);
+    let receipts = Receipts(&|_: &Path| false);
+    let zone_squash = match squash_with_commit_hooks_settling(&fx.git, &log, &join, &refs(), ZONE, ACTOR, None, &receipts).unwrap().answer {
+        SquashAnswer::Made(squash) => squash,
+        other => panic!("expected zone squash: {other:?}"),
+    };
+    join.set_answer(JoinMemoryAnswer::ReplayRangeStartWithOrigin(Ok(Some(request.clone()))));
+    answer_clean(&join, &request);
+    let request_squash = made(fx.squash(&log, &join, &fx.base));
+    let rule = EvidenceRule { land: vec![], publish: vec![] };
+    let land = land_batch_checked_settling(&fx.git, &log, &join, &fx.fs, &refs(), &request_squash, ACTOR, Some(&rule), &receipts).unwrap();
+    assert_eq!(land.answer, EvidenceChecked::Done(BatchLandAnswer::Landed { integration: request_squash.commit.clone() }));
+    assert_eq!(fx.squash(&log, &join, &fx.base), SquashRequestAnswer::Landing {
+        commit: request_squash.commit.clone(), change_id: request_squash.change_id.clone(),
+    });
+    let before = fx.git.list_refs("refs/").unwrap();
+    let records = log.read_op_log().unwrap().records;
+    let refused = land_batch_checked_settling(&fx.git, &log, &join, &fx.fs, &refs(), &zone_squash, ACTOR, Some(&rule), &receipts).unwrap();
+    assert_eq!(refused.answer, EvidenceChecked::Done(BatchLandAnswer::ZoneInBatch { zone: ZONE.into(), change_id: request_squash.change_id.clone() }));
+    assert_eq!(fx.git.list_refs("refs/").unwrap(), before);
+    assert_eq!(log.read_op_log().unwrap().records, records);
+    let published = publish_with_push_judged_recorded(&fx.git, &log, NOT_GUARDED, &fx.fs, &refs(), ACTOR, false, false, Some(&rule)).unwrap();
+    assert_eq!(published, PublishJudged::Checked(CheckedPublish::Done(PublishOutcome {
+        answer: PublishAnswer::Published { origin: request_squash.commit.clone() }, pushed: false,
+    })));
+    assert_eq!(fx.git.read_ref(REQUEST_SQUASH_REF).unwrap(), None);
+    assert_eq!(fx.git.read_ref("refs/wuji/squash/land").unwrap(), Some(zone_squash.commit.clone()));
+    let zone = ZoneRequests { zone: ZONE.into(), requests: vec![] };
+    join.set_answer(JoinMemoryAnswer::ReplayMapped(Ok(Settled { answer: MappedReplay {
+        result: ReplayResult::Clean(request_squash.commit.clone()),
+        mapped: vec![MappedCommit { source: request.clone(), replayed: request_squash.commit.clone() }],
+    }, settled: vec![] })));
+    let moved = after_hotfix_settling(&fx.git, &log, &join, &refs(), &[zone.clone()], ACTOR, &receipts).unwrap();
+    assert_eq!(moved[0].answer, ZoneMove::Moved { zone: ZONE.into(), old: request.clone(), new: request_squash.commit.clone(), rebase: vec![] });
+    let record = format!("refs/wuji/replayed/land/{request}");
+    assert_eq!(fx.git.read_ref(&record).unwrap(), Some(request_squash.commit.clone()));
+    assert_eq!(fx.git.read_ref(ZONE_REF).unwrap(), Some(request_squash.commit.clone()));
+    let landed = land_batch_checked_settling(&fx.git, &log, &join, &fx.fs, &refs(), &zone_squash, ACTOR, Some(&rule), &receipts).unwrap();
+    let EvidenceChecked::Done(BatchLandAnswer::Landed { integration }) = landed.answer else { panic!("expected zone landing: {:?}", landed.answer) };
+    assert_eq!(fx.git.commit_info(&integration).unwrap().parents, vec![request_squash.commit.clone(), zone_squash.commit.clone()]);
+    let published = publish_with_push_judged_recorded(&fx.git, &log, NOT_GUARDED, &fx.fs, &refs(), ACTOR, false, false, Some(&rule)).unwrap();
+    assert_eq!(published, PublishJudged::Checked(CheckedPublish::Done(PublishOutcome {
+        answer: PublishAnswer::Published { origin: integration.clone() }, pushed: false,
+    })));
+    let moved = after_publish_settling(&fx.git, &log, &join, &refs(), &zone, &[], ACTOR, &receipts).unwrap();
+    assert_eq!(moved[0].answer, ZoneMove::Moved { zone: ZONE.into(), old: request_squash.commit.clone(), new: integration.clone(), rebase: vec![] });
+    assert_eq!(fx.git.read_ref("refs/heads/main").unwrap(), Some(integration.clone()));
+    assert_eq!(fx.git.read_ref("refs/heads/integration").unwrap(), Some(integration.clone()));
+    assert_eq!(fx.git.read_ref(ZONE_REF).unwrap(), Some(integration));
+    assert_eq!(fx.git.read_ref(REQUEST_REF).unwrap(), Some(request));
+    assert_eq!(fx.git.read_ref(REQUEST_SQUASH_REF).unwrap(), None);
+    assert_eq!(fx.git.read_ref("refs/wuji/squash/land").unwrap(), None);
+    assert_eq!(fx.git.read_ref(&record).unwrap(), None);
 }

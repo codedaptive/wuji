@@ -1,8 +1,13 @@
 use crate::after_publish::{find_zone_squash, read_held, AfterPublishError, SquashOfRead};
 use crate::squash::{read_tip, LandRefs};
-use gitio::{Git, Oid};
+use wuji_api::{GitHistory, GitObjects, GitRefs};
+use wuji_types::Oid;
 
-pub fn published_zone_squash(git: &Git, refs: &LandRefs, zone: &str) -> Result<Option<Oid>, AfterPublishError> {
+pub fn published_zone_squash<G: ?Sized + GitRefs + GitObjects + GitHistory>(
+    git: &G,
+    refs: &LandRefs,
+    zone: &str,
+) -> Result<Option<Oid>, AfterPublishError> {
     let origin = read_tip(git, &format!("refs/heads/{}", refs.origin_branch)).map_err(AfterPublishError::Squash)?;
     let Some(tip) = git.read_ref(&format!("refs/heads/zone/{zone}")).map_err(AfterPublishError::Git)? else {
         return Ok(None);

@@ -1,9 +1,8 @@
-// codechi:test rit
-//! squash_part_refs_joined, as literal text: the first two moves' refnames joined, fewer when the op moved fewer.
+// codechi:test zut
 
 use super::squash_part_refs_joined;
-use gitio::Oid;
-use oplog::{OpPhase, OpRecord, OpResult, RefMove};
+use wuji_types::Oid;
+use wuji_types::{OpPhase, OpRecord, OpResult, RefMove};
 
 fn record(refnames: &[&str]) -> OpRecord {
     let a = Oid::parse("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa").unwrap();

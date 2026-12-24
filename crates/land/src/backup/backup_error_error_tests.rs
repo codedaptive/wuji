@@ -1,9 +1,8 @@
-// codechi:test rit
-//! source(): the wrapped error for Host, Git and Oplog; none for the refusals backup and restore make themselves.
+// codechi:test zut
 
 use super::BackupError;
-use gitio::{GitError, PushRefusal};
-use oplog::{LockError, OpPhase, OpRecord, OplogError};
+use wuji_types::{GitError, PushRefusal};
+use wuji_types::{LockError, OpPhase, OpRecord, OplogError};
 use std::error::Error;
 
 fn git_error() -> GitError {

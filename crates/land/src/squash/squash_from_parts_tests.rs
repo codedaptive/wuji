@@ -1,13 +1,6 @@
-// codechi:test rit
-//! squash_from_parts: all parts present gives the exact Squash, zero requests an empty list; a missing change ID
-//! or squash-of is TrailerMissing naming it; a malformed change ID or squash-of is TrailerMalformed with its text;
-//! a Random change ID error passes through as ChangeId; request lines that miss the subject's count are
-//! RequestsMalformed. WujiTrailers, ChangeId, Oid and ChangeIdError are built as data; refusals are
-//! checked by their fields, never their Display (it embeds gitio's Oid Display).
-
+// codechi:test zut
 use super::{squash_from_parts, Squash, SquashError};
-use gitio::Oid;
-use oplog::{ChangeId, ChangeIdError, WujiTrailers, WUJI_CHANGE_ID_KEY};
+use wuji_types::{ChangeId, ChangeIdError, Oid, WujiTrailers, WUJI_CHANGE_ID_KEY};
 
 const COMMIT: &str = "3333333333333333333333333333333333333333";
 const SOURCE: &str = "4444444444444444444444444444444444444444";

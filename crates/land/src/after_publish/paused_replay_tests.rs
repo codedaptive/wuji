@@ -1,12 +1,12 @@
-// codechi:test rit
+// codechi:test zut
 //! paused_replay: a clean replay has no pause; a conflict on the first commit pauses at origin with nothing mapped;
 //! a conflict after mapped commits keeps the mapping, the remaining commits, and the record changes and resolved
 //! paths handed in.
 
 use super::{paused_replay, ZoneReplayPause};
-use gitio::Oid;
-use join::{MappedCommit, MappedReplay, ReplayResult};
-use oplog::RefMove;
+use wuji_types::Oid;
+use wuji_types::{MappedCommit, MappedReplay, ReplayResult};
+use wuji_types::RefMove;
 use std::path::PathBuf;
 
 const TIP: &str = "1111111111111111111111111111111111111111";

@@ -2,16 +2,15 @@ use crate::landing::{
     decide_refused_push, judge_remote, publish_push_op, push_intent_close, push_landed, push_refusal, remote_origin,
     PublishError, PushResult, PushStepError,
 };
-use crate::squash::LandRefs;
 use crate::origin::HotfixRefusal;
-use gitio::{Git, Oid, PushLease, PushRef};
-use oplog::{close_intent, new_op_id, op_label, open_remote_intent, unix_now, ChangeId, RefMove, RemoteIntentOutcome};
-use std::path::Path;
+use crate::squash::LandRefs;
+use wuji_api::{GitHistory, GitRefs, GitRemote, LogOps};
+use wuji_types::{op_label, ChangeId, Oid, PushLease, PushRef, RefMove, RemoteIntentOutcome};
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn push_moving(
-    git: &Git,
-    common: &Path,
+pub(crate) fn push_moving<G: ?Sized + GitRefs + GitRemote + GitHistory, L: ?Sized + LogOps>(
+    git: &G,
+    log: &L,
     refs: &LandRefs,
     expected: &Oid,
     lease: Option<&Oid>,
@@ -21,10 +20,10 @@ pub(crate) fn push_moving(
     actor: &str,
 ) -> Result<PushResult, PushStepError> {
     let refname = format!("refs/heads/{}", refs.origin_branch);
-    let mut op = publish_push_op(refs, lease, new, change_id, new_op_id(), actor, unix_now());
+    let mut op = publish_push_op(refs, lease, new, change_id, log.new_op_id(), actor, log.unix_now());
     let creations = evidence.iter().map(|(refname, oid)| RefMove { refname: refname.clone(), old: None, new: oid.clone() });
     op.moves.extend(creations);
-    match open_remote_intent(git, common, &op, &refs.remote).map_err(PublishError::Oplog)? {
+    match log.open_remote_intent(&op, &refs.remote).map_err(PublishError::Oplog)? {
         RemoteIntentOutcome::Opened(_) => {}
         RemoteIntentOutcome::AlreadyOpen(found) | RemoteIntentOutcome::Repeated(found) => {
             return Err(PublishError::PushIntent { op_id: found.record.op_id, phase: found.record.phase }.into())
@@ -45,7 +44,7 @@ pub(crate) fn push_moving(
         },
         Err(error) => refused(git, refs, expected, lease, new, PublishError::Git(error))?,
     };
-    if close_intent(common, &op.op_id, push_intent_close(remote.as_ref(), landed, &refname)).is_err() {
+    if log.close_intent(&op.op_id, push_intent_close(remote.as_ref(), landed, &refname)).is_err() {
         return Err(PushStepError::NotRecorded { op_id: op.op_id, pushed: landed });
     }
     match decided? {
@@ -56,10 +55,8 @@ pub(crate) fn push_moving(
 
 type Refused = (Option<Oid>, bool, Result<PushResult, PublishError>);
 
-/// The push did not go through as asked: the remote as read again, whether the push landed (push_landed), and what
-/// decide_refused_push makes of it against `lease`, given new for a remote at or past new.
-fn refused(
-    git: &Git,
+fn refused<G: ?Sized + GitRefs + GitRemote + GitHistory>(
+    git: &G,
     refs: &LandRefs,
     expected: &Oid,
     lease: Option<&Oid>,

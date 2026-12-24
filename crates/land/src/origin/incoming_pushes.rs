@@ -1,5 +1,5 @@
 use super::IncomingLayout;
-use gitio::{Oid, PushLease, PushRef};
+use wuji_types::{Oid, PushLease, PushRef};
 
 pub(crate) fn incoming_pushes(new: &Oid, evidence: &[(String, Oid)], layout: IncomingLayout) -> Vec<PushRef> {
     let incoming = format!("refs/wuji/incoming/{new}");

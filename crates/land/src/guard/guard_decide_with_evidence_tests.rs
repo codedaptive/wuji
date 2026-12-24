@@ -1,6 +1,6 @@
-// codechi:test rit
-use gitio::Oid;
-use oplog::RefMove;
+// codechi:test zut
+use wuji_types::Oid;
+use wuji_types::RefMove;
 
 use super::{guard_decide_with_evidence, GuardHook, GuardVerdict, OriginEvidence};
 use crate::evidence::EvidenceRule;

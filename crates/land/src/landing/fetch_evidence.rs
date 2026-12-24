@@ -1,13 +1,12 @@
 use crate::evidence::{evidence_prefix, is_evidence_name};
 use crate::landing::{evidence_fetched_op, PublishError};
 use crate::squash::LandRefs;
-use gitio::{FetchRefOutcome, Git, Oid};
-use oplog::{apply, new_op_id, unix_now, ChangeId};
-use std::path::Path;
+use wuji_api::{GitRefs, GitRemote, LogOps};
+use wuji_types::{ChangeId, FetchRefOutcome, Oid};
 
-pub(crate) fn fetch_evidence(
-    git: &Git,
-    common: &Path,
+pub(crate) fn fetch_evidence<G: ?Sized + GitRefs + GitRemote, L: ?Sized + LogOps>(
+    git: &G,
+    log: &L,
     refs: &LandRefs,
     commit: &Oid,
     change_id: &ChangeId,
@@ -30,8 +29,8 @@ pub(crate) fn fetch_evidence(
         let Some(record) = git.read_ref(&fetched).map_err(PublishError::Git)? else {
             continue;
         };
-        let op = evidence_fetched_op(refname, record, change_id, actor, new_op_id(), unix_now());
-        apply(git, common, &op).map_err(PublishError::Oplog)?;
+        let op = evidence_fetched_op(refname, record, change_id, actor, log.new_op_id(), log.unix_now());
+        log.apply(&op).map_err(PublishError::Oplog)?;
     }
     Ok(())
 }

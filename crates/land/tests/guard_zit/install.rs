@@ -1,29 +1,67 @@
-// codechi:test rit
-use super::fixture::{refs, Fixture, NEW, OLD, USER};
-use land::{guard_install_chained, GuardError};
+// codechi:test zit
+use git_memory::GitMemory;
+use land::{guard_install_chained, GuardError, LandRefs};
+use std::path::Path;
+use system_memory::Memory;
+use wuji_api::FileSystem;
+
+const NAMES: [&str; 2] = ["reference-transaction", "pre-push"];
+const OLD: [&[u8]; 2] = [
+    b"#!/bin/sh\nexec mortar guard-hook reference-transaction \"$@\"\n",
+    b"#!/bin/sh\nexec mortar guard-hook pre-push \"$@\"\n",
+];
+const NEW: [&[u8]; 2] = [
+    b"#!/bin/sh\nexec ccwuji guard-hook reference-transaction \"$@\"\n",
+    b"#!/bin/sh\nexec ccwuji guard-hook pre-push \"$@\"\n",
+];
+const USER: &[u8] = b"#!/bin/sh\necho user\n";
 
 #[test]
 fn guard_install_old_and_foreign_hooks() {
     for foreign in [None, Some(0), Some(1)] {
-        let fixture = Fixture::new();
+        let git = GitMemory::new("/repo");
+        let fs = Memory::new();
+        let hooks = Path::new("/repo/.git/hooks");
+        let config = Path::new("/repo/.git/wuji/guard.json");
         for (index, old) in OLD.iter().enumerate() {
-            fixture.write(index, if foreign == Some(index) { USER } else { old });
+            fs.write_whole(&hooks.join(NAMES[index]), if foreign == Some(index) { USER } else { old }).unwrap();
         }
-        let result = guard_install_chained(&fixture.git, &refs(), None, &[]);
+        let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
+        let result = guard_install_chained(&git, &fs, &refs, None, &[]);
         match foreign {
             None => {
-                assert!(result.is_ok(), "{result:?}");
+                result.unwrap();
+                assert_eq!(fs.read(config).unwrap().as_deref(), Some(b"{\"origin_branch\":\"main\",\"integration_branch\":\"integration\",\"remote\":\"origin\"}\n".as_slice()));
                 for (index, expected) in NEW.iter().enumerate() {
-                    assert_eq!(fixture.read(index).as_deref(), Some(*expected));
+                    let path = hooks.join(NAMES[index]);
+                    assert_eq!(fs.read(&path).unwrap().as_deref(), Some(*expected));
+                    assert!(fs.runnable(&path));
                 }
             }
             Some(index) => {
-                assert!(matches!(result, Err(GuardError::ForeignHook { path }) if path == fixture.path(index)));
+                assert!(matches!(result, Err(GuardError::ForeignHook { path }) if path == hooks.join(NAMES[index])));
                 for (i, old) in OLD.iter().enumerate() {
-                    assert_eq!(fixture.read(i).as_deref(), Some(if i == index { USER } else { old }));
+                    assert_eq!(fs.read(&hooks.join(NAMES[i])).unwrap().as_deref(), Some(if i == index { USER } else { old }));
                 }
-                assert!(!fixture.repo.path.join(".git/wuji/guard.json").exists());
+                assert_eq!(fs.read(config).unwrap(), None);
             }
         }
     }
+}
+
+#[cfg(unix)]
+#[test]
+fn guard_install_rewrites_nonrunnable_hook_with_same_bytes() {
+    let git = GitMemory::new("/repo");
+    let fs = Memory::new();
+    let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
+    let hook = Path::new("/repo/.git/hooks/pre-push");
+    fs.write_whole(hook, NEW[1]).unwrap();
+    assert!(!fs.runnable(hook));
+    guard_install_chained(&git, &fs, &refs, None, &[]).unwrap();
+    assert_eq!(fs.read(hook).unwrap().as_deref(), Some(NEW[1]));
+    assert!(fs.runnable(hook));
+    guard_install_chained(&git, &fs, &refs, None, &[]).unwrap();
+    assert_eq!(fs.read(hook).unwrap().as_deref(), Some(NEW[1]));
+    assert!(fs.runnable(hook));
 }

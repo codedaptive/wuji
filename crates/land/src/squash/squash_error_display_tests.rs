@@ -1,11 +1,6 @@
-// codechi:test rit
-//! Display for SquashError: each test pins the whole Display text, in land's own words around the values the test
-//! passes, except: the Git arm is gitio's text alone; the Oplog and ChangeId arms are land's prefix then oplog's text;
-//! the Trailers arm is land's prefix then oplog's text with gitio's inside it.
-
+// codechi:test zut
 use super::SquashError;
-use gitio::{GitError, Oid};
-use oplog::{ChangeIdError, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError};
+use wuji_types::{ChangeIdError, GitError, Oid, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError};
 
 fn a() -> Oid { Oid::parse("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa").unwrap() }
 fn b() -> Oid { Oid::parse("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb").unwrap() }
@@ -66,19 +61,19 @@ fn bad_id() -> ChangeIdError {
 }
 
 #[test]
-fn git_text_is_gitios_command_exit_code_and_stderr_with_no_prefix() {
+fn git_text_is_gits_command_exit_code_and_stderr_with_no_prefix() {
     assert_eq!(SquashError::Git(git_error()).to_string(), "git read-tree HEAD: exit code 128: fatal: no tree");
 }
 
 #[test]
-fn oplog_text_is_the_squash_prefix_then_oplogs_own_text() {
+fn op_log_text_is_the_squash_prefix_then_op_logs_own_text() {
     let inner = OplogError::Malformed { line: Some(7), reason: "missing op_id".into() };
     let expected = format!("squash op log: {inner}");
     assert_eq!(SquashError::Oplog(inner).to_string(), expected);
 }
 
 #[test]
-fn trailers_text_is_the_squash_prefix_git_trailers_failed_then_gitios_command_exit_code_and_stderr() {
+fn trailers_text_is_the_squash_prefix_git_trailers_failed_then_gits_command_exit_code_and_stderr() {
     let inner = WujiTrailerError::Git(git_error());
     assert_eq!(SquashError::Trailers(inner).to_string(), "squash trailers: git trailers failed: git read-tree HEAD: exit code 128: fatal: no tree");
 }
