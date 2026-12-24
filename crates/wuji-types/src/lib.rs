@@ -1,16 +1,20 @@
 //! Past the 150-line limit because this is the crate's bridge for its root files; each folder's mod.rs bridges its own.
 
 mod change_id;
+mod join;
 mod json;
 mod locks;
 mod op;
+mod snapshot;
 mod system;
 mod trailers;
 
 pub use change_id::*;
+pub use join::*;
 pub use json::*;
 pub use locks::*;
 pub use op::*;
+pub use snapshot::*;
 pub use system::*;
 pub use trailers::*;
 
@@ -19,6 +23,7 @@ mod commit_info;
 mod config_scope;
 mod config_scope_word;
 mod config_setting;
+mod dropped_as_emptied;
 mod entry_kind;
 mod exclude;
 mod fetch_ref_outcome;
@@ -29,7 +34,9 @@ mod git_error_from_tree_entry_error;
 mod git_error_from_tree_with_paths_answer_error;
 mod git_error_is_identity_unknown;
 mod git_error_is_killed_by_signal;
+mod git_error_is_pre_push_refusal;
 mod git_error_is_unavailable;
+mod git_error_is_unreachable;
 mod git_error_refusal;
 mod git_error_signing_failed;
 mod git_error_unavailable_reason;
@@ -101,6 +108,7 @@ pub use baseline_query::BaselineQuery;
 pub use commit_info::CommitInfo;
 pub use config_scope::ConfigScope;
 pub use config_setting::ConfigSetting;
+pub use dropped_as_emptied::dropped_as_emptied;
 pub use entry_kind::EntryKind;
 pub use exclude::Exclude;
 pub use fetch_ref_outcome::FetchRefOutcome;
@@ -151,6 +159,8 @@ pub use worktree::Worktree;
 #[cfg(test)]
 mod config_scope_word_tests;
 #[cfg(test)]
+mod dropped_as_emptied_tests;
+#[cfg(test)]
 mod entry_kind_tests;
 #[cfg(test)]
 mod git_error_display_tests;
@@ -163,7 +173,11 @@ mod git_error_is_identity_unknown_tests;
 #[cfg(test)]
 mod git_error_is_killed_by_signal_tests;
 #[cfg(test)]
+mod git_error_is_pre_push_refusal_tests;
+#[cfg(test)]
 mod git_error_is_unavailable_tests;
+#[cfg(test)]
+mod git_error_is_unreachable_tests;
 #[cfg(test)]
 mod git_error_refusal_tests;
 #[cfg(test)]

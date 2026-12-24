@@ -1,5 +1,5 @@
 // codechi:test zut
-use crate::impl_git_history_replay_tests::{branches, replay_tip};
+use crate::replay_support::{branches, replay_tip};
 use crate::GitMemory;
 use std::path::Path;
 use wuji_api::{GitObjects, GitRepo};

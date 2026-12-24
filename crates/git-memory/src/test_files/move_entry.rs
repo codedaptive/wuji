@@ -1,5 +1,5 @@
 use super::{guards::Guards, has_children::has_children, is_folder::is_folder};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 
@@ -18,11 +18,9 @@ impl Guards<'_> {
         move_keys(&mut self.files, &from, &to);
         move_keys(&mut self.links, &from, &to);
         move_keys(&mut self.stamps, &from, &to);
-        let dirs: Vec<_> = self.dirs.iter().filter(|p| p.starts_with(&from)).cloned().collect();
-        for path in dirs {
-            self.dirs.remove(&path);
-            self.dirs.insert(destination(&path, &from, &to));
-        }
+        self.marks.remove(&to);
+        move_paths(&mut self.marks, &from, &to);
+        move_paths(&mut self.dirs, &from, &to);
         Ok(())
     }
 }
@@ -59,5 +57,13 @@ fn move_keys<T>(map: &mut BTreeMap<PathBuf, T>, from: &Path, to: &Path) {
         if let Some(value) = map.remove(&path) {
             map.insert(destination(&path, from, to), value);
         }
+    }
+}
+
+fn move_paths(set: &mut BTreeSet<PathBuf>, from: &Path, to: &Path) {
+    let paths: Vec<_> = set.iter().filter(|p| p.starts_with(from)).cloned().collect();
+    for path in paths {
+        set.remove(&path);
+        set.insert(destination(&path, from, to));
     }
 }

@@ -1,32 +1,7 @@
 // codechi:test zut
+use crate::replay_support::{branches, replay_tip, tree};
 use crate::GitMemory;
-use wuji_api::{GitHistory, GitObjects, GitRefs};
-use wuji_types::{Oid, RefUpdate, ReplayOutcome};
-
-fn tree(git: &GitMemory, text: &str) -> Oid {
-    let blob = git.write_blob(text.as_bytes()).unwrap();
-    git.tree_of_files(&[("file".into(), blob)]).unwrap()
-}
-
-pub(super) fn branches(git: &GitMemory) -> (Oid, Oid, Oid) {
-    let base = git.commit_tree(&tree(git, "base"), &[], "base", None, None).unwrap();
-    let changed = tree(git, "changed");
-    let child = |message| git.commit_tree(&changed, std::slice::from_ref(&base), message, None, None).unwrap();
-    let onto = child("onto");
-    let emptied = child("topic");
-    (base, onto, emptied)
-}
-
-pub(super) fn replay_tip(git: &GitMemory, base: &Oid, onto: &Oid, tip: Oid, name: &str) -> Oid {
-    git.update_refs(&[RefUpdate { refname: name.into(), old: None, new: tip.clone() }]).unwrap();
-    let ReplayOutcome::Replayed(updates) = git.replay(onto, onto, base, name).unwrap() else {
-        panic!("unexpected conflict: {name}");
-    };
-    let [update] = updates.as_slice() else { panic!("expected one update: {name}") };
-    assert_eq!(update.refname, name);
-    assert_eq!(update.old, Some(tip));
-    update.new.clone()
-}
+use wuji_api::GitObjects;
 
 #[test]
 fn replay() {
@@ -36,10 +11,19 @@ fn replay() {
     let empty = git.commit_tree(&unchanged, std::slice::from_ref(&base), "empty", None, None).unwrap();
     let changed = tree(&git, "real change");
     let real = git.commit_tree(&changed, std::slice::from_ref(&emptied), "real", None, None).unwrap();
+    let onto_tree = git.tree_of(&onto).unwrap();
+    let root = git.commit_tree(&onto_tree, &[], "root", None, None).unwrap();
+    let extra = git.write_blob(b"extra").unwrap();
+    let extra_tree = git.tree_of_files(&[("extra".into(), extra.clone())]).unwrap();
+    let added_root = git.commit_tree(&extra_tree, &[], "added root", None, None).unwrap();
+    let onto_file = git.write_blob(b"changed").unwrap();
+    let both = git.tree_of_files(&[("extra".into(), extra), ("file".into(), onto_file)]).unwrap();
     for (name, tip, kept) in [
         ("refs/heads/emptied", emptied, None),
-        ("refs/heads/empty", empty, Some((git.tree_of(&onto).unwrap(), "empty"))),
+        ("refs/heads/empty", empty, Some((onto_tree.clone(), "empty"))),
         ("refs/heads/mixed", real, Some((changed, "real"))),
+        ("refs/heads/root", root, None),
+        ("refs/heads/added-root", added_root, Some((both, "added root"))),
     ] {
         let new = replay_tip(&git, &base, &onto, tip, name);
         let Some((expected_tree, message)) = kept else {

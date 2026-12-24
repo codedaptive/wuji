@@ -15,7 +15,7 @@ impl Store {
             "fatal: bad object HEAD",
         )?.1.map(|id| self.files(&id)).transpose()?.unwrap_or_default();
         let index = state.index.as_ref().map(|id| self.files(id)).transpose()?.unwrap_or_default();
-        let mut work = walk_folder(files, folder, &self.nested_folders(folder))?;
+        let mut work = walk_folder(files, folder, &self.nested_folders(folder), &[])?;
         let mut changed = Vec::new();
         for (path, id) in index {
             let local = work.remove(&path);

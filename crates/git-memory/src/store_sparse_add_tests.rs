@@ -26,6 +26,9 @@ fn sparse_add_files() {
     assert_eq!(git.index_tree(&dir).unwrap(), tree);
     assert_eq!(git.sparse_list(&dir).unwrap(), [PathBuf::from("other")]);
     assert_eq!(git.status_paths(&dir).unwrap(), StatusPaths::default());
+    git.sparse_set(&dir, &["src/.".into()]).unwrap();
+    git.sparse_add(&dir, &["src2".into()]).unwrap();
+    assert_eq!(disk(), [bytes("top\n"), bytes("a\n"), None, bytes("b\n"), None]);
 }
 
 #[test]
@@ -54,14 +57,29 @@ fn sparse_add() {
         code: Some(128), stderr: "fatal: no sparse-checkout to add to".into(),
     });
     assert!(!git.is_sparse(dir).unwrap());
-    let bad_path = git.sparse_add(dir, &["a//b".into()]).unwrap_err();
-    assert_eq!((bad_path.code, bad_path.stderr.as_str()), (None, "invalid path: a//b"));
+    let bad_path = git.sparse_add(dir, &["-x".into()]).unwrap_err();
+    assert_eq!((bad_path.code, bad_path.stderr.as_str()), (None, "not a usable path: \"-x\""));
     assert!(!git.is_sparse(dir).unwrap());
     git.sparse_set(dir, &["m".into()]).unwrap();
-    for bad in ["", "a/..", "a//b"] {
+    for bad in ["", "-x", "a\nb", "a\rb", "a\0b"] {
         assert_eq!(git.sparse_add(dir, &["b".into(), bad.into()]).unwrap_err().code, None);
         assert_eq!(git.sparse_list(dir).unwrap(), [PathBuf::from("m")]);
     }
     git.sparse_add(dir, &["z".into(), "a".into(), "z".into()]).unwrap();
     assert_eq!(git.sparse_list(dir).unwrap(), [PathBuf::from("a"), PathBuf::from("m"), PathBuf::from("z")]);
+    for (bad, stderr) in [
+        ("../a", "fatal: could not normalize path ../a"),
+        ("/a", "fatal: specify directories rather than patterns (no leading slash)"),
+        ("!a", "fatal: specify directories rather than patterns.  If your directory starts with a '!', pass --skip-checks"),
+        ("a*b", "fatal: specify directories rather than patterns.  If your directory really has any of '*?[]\\' in it, \
+            pass --skip-checks"),
+    ] {
+        assert_eq!(git.sparse_add(dir, &[bad.into()]), Err(GitError {
+            args: ["sparse-checkout", "add", "--", bad].map(String::from).into(),
+            code: Some(128), stderr: stderr.into(),
+        }), "{bad:?}");
+        assert_eq!(git.sparse_list(dir).unwrap(), ["a", "m", "z"].map(PathBuf::from), "{bad:?}");
+    }
+    git.sparse_add(dir, &["b//c".into(), "./m".into(), "z/..".into(), "a/q".into()]).unwrap();
+    assert_eq!(git.sparse_list(dir).unwrap(), ["a", "b/c", "m", "z"].map(PathBuf::from));
 }

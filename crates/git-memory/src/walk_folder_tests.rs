@@ -7,11 +7,20 @@ fn walk_folder() {
     let (git, files) = TestFiles::repo();
     use crate::walk_folder::walk_folder;
     let dir = git.repo();
-    assert!(walk_folder(files.as_ref(), dir, &[]).unwrap().is_empty());
-    for path in [".git/config", "one/sub/a", "one/b", "onex/c", "x/.git", "skip", "root"] {
+    assert!(walk_folder(files.as_ref(), dir, &[], &[]).unwrap().is_empty());
+    for path in [".git/config", "one/sub/a", "one/b", "onex/c", "x/.git", "skip", "root",
+        "a/build/out/x", "a/build/outer/x", "c/build/out"] {
         files.write_whole(&dir.join(path), path.as_bytes()).unwrap();
     }
-    let got = walk_folder(files.as_ref(), dir, &["one".into(), "skip".into()]).unwrap();
-    assert_eq!(got, [("onex/c".into(), b"onex/c".to_vec()), ("x/.git".into(), b"x/.git".to_vec()),
-        ("root".into(), b"root".to_vec())].into());
+    for (skip, folders, expected) in [
+        (vec!["one", "skip"], vec![], vec!["onex/c", "x/.git", "root", "a/build/out/x",
+            "a/build/outer/x", "c/build/out"]),
+        (vec![], vec!["build/out"], vec!["one/sub/a", "one/b", "onex/c", "x/.git", "skip", "root",
+            "a/build/outer/x", "c/build/out"]),
+    ] {
+        let skip = skip.iter().map(|path| (*path).to_string()).collect::<Vec<_>>();
+        let folders = folders.iter().map(|path| (*path).to_string()).collect::<Vec<_>>();
+        let expected = expected.iter().map(|path| (path.to_string(), path.as_bytes().to_vec())).collect();
+        assert_eq!(walk_folder(files.as_ref(), dir, &skip, &folders).unwrap(), expected, "{folders:?}");
+    }
 }

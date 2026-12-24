@@ -11,6 +11,8 @@ fn check_full_ref_name() {
         ("ref/x", Err(NotFullRefName)),
         ("Refs/x", Err(NotFullRefName)),
         (" refs/x", Err(NotFullRefName)),
+        ("refsheads/main", Err(NotFullRefName)),
+        ("refs", Err(NotFullRefName)),
     ] {
         assert_eq!(super::check_full_ref_name(name), expected, "{name:?}");
     }

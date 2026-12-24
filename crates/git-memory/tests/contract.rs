@@ -29,11 +29,16 @@ fn writable() -> (GitMemory, Arc<system_memory::Memory>, impl Fn(&str, &[u8])) {
     })
 }
 
+#[cfg(unix)]
+fn link_folder(files: &Arc<system_memory::Memory>, target: &Path, link: &Path) {
+    files.make_link(target, link);
+}
+
 fn gone_folder(files: &Arc<system_memory::Memory>, path: &Path) {
     files.remove_tree(path).unwrap();
 }
 
-wuji_api::contract_cases!(folder, writable, gone_folder);
+wuji_api::contract_cases!(folder, writable, gone_folder, link_folder);
 wuji_api::contract_cases!(remote, pair);
 wuji_api::contract_cases!(repo, fresh);
 wuji_api::contract_cases!(refs, fresh);

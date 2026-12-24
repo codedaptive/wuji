@@ -7,6 +7,9 @@
 ## Git::changed_files
 
 - Name the paths that differ between the trees — wuji-api contract::history::changed_files_names_differing_paths
+- Name both paths of a file moved with identical content — wuji-api contract::history::changed_files_names_differing_paths
+- Preserve spaces and newlines in changed path names as git lists them — tests/typed/changed_files_space_and_newline_names.rs::changed_files_space_and_newline_names
+- Pass through Git's code 128 and stderr naming a missing commit on either side — tests/typed/changed_files_missing_commit_is_128.rs::changed_files_missing_commit_is_128
 
 ## Git::check_ref_format
 
@@ -54,6 +57,7 @@
 
 - Copy the source ref and its objects — wuji-api contract::remote::fetch_ref_copies_a_ref
 - Report MissingSource for a missing remote ref — wuji-api contract::remote::fetch_ref_missing_source
+- Answer code 128 and git's text, read as unreachable, for an unknown remote name — wuji-api contract::remote::unknown_remote_name_is_unreachable
 
 ## Git::first_parent_list
 
@@ -140,7 +144,8 @@
 - List the remote ref names and object IDs without a pattern — tests/typed/ls_remote.rs::ls_remote
 - Match a tail of whole path parts — tests/typed/ls_remote.rs::ls_remote
 - Return no refs for an unmatched pattern — tests/typed/ls_remote.rs::ls_remote
-- Report code 128 for an unknown remote — tests/typed/ls_remote.rs::ls_remote
+- Report code 128, read as unreachable, for an unknown remote name, a missing path and a refused connection — tests/typed/ls_remote.rs::ls_remote
+- Answer code 128 and git's text, read as unreachable, for an unknown remote name — wuji-api contract::remote::unknown_remote_name_is_unreachable
 
 ## Git::maintenance
 
@@ -156,6 +161,10 @@
 - Combine changes to different paths cleanly — wuji-api contract::history::merge_tree_different_paths_is_clean
 - Accept identical changes on both sides without conflict — wuji-api contract::history::merge_tree_same_change_both_sides_is_clean
 - Report the path changed differently on both sides as conflicted — wuji-api contract::history::merge_tree_different_changes_one_path_is_conflicted
+- Retain conflict markers and both sides in a conflicted tree's blob — tests/typed/merge_tree_conflict_markers.rs::merge_tree_conflict_markers
+- Read common info/attributes in a linked worktree and use its union driver — tests/typed/linked_worktree_reads_common_info_attributes.rs::linked_worktree_reads_common_info_attributes
+- Merge changes to different lines of one file cleanly — tests/typed/merge_tree_line_merge_different_lines.rs::merge_tree_line_merge_different_lines
+- Report a path both sides changed to different gitlinks as conflicted — tests/typed/merge_tree_conflicted_gitlink.rs::merge_tree_conflicted_gitlink
 
 ## Git::nested_pins
 
@@ -207,6 +216,9 @@
 - Pass the operation label to local and remote hooks — tests/land_ops/push.rs::push_labelled_passes_the_label_to_local_and_remote_hooks
 - Report each ref outcome for a multi-ref atomic push with valid or stale leases — tests/land_ops/push.rs::atomic_push_labelled_moves_every_ref_or_none
 - Fail without moving any ref when the remote lacks atomic support — tests/land_ops/push.rs::atomic_push_labelled_to_a_remote_without_atomic_is_an_error_and_moves_nothing
+- Answer an error read as unreachable for a push to a missing path — tests/typed/push_unreachable.rs::push_labelled_to_a_missing_path_is_unreachable
+- Answer an error read as a pre-push refusal when a local pre-push hook exits 1 — tests/typed/push_unreachable.rs::push_labelled_with_a_refusing_pre_push_hook_is_a_pre_push_refusal
+- Answer code 128 and git's text, read as unreachable, for an unknown remote name — wuji-api contract::remote::unknown_remote_name_is_unreachable
 
 ## Git::put_on_branch
 
@@ -232,6 +244,9 @@
 
 - Return the proposed move onto the new base without moving the ref — wuji-api contract::history::replay_onto_a_new_base
 - Report a conflict without moving the ref — wuji-api contract::history::replay_conflicting_is_conflicted
+- Refuse a merge commit in the range with code 128 and git's text, without moving the ref — wuji-api contract::history::replay_refuses_a_merge_commit
+- Unite text with attributes from onto despite the folder's -merge — tests/typed/replay_union_driver_from_onto.rs::replay_union_driver_from_onto
+- Report a conflict with attributes from the topic — tests/typed/replay_union_driver_from_onto.rs::replay_union_driver_from_onto
 
 ## Git::replay_available
 
@@ -263,7 +278,8 @@
 
 ## Git::snapshot_tree_excluding
 
-- Omit files under an excluded folder — wuji-api contract::folder::snapshot_tree_excluding_leaves_out_an_excluded_folder
+- Omit new files under a folder of the excluded name at the top and at any depth, and take a file named like the folder — wuji-api contract::folder::snapshot_tree_excluding_leaves_out_an_excluded_folder
+- Take a top-level tracked edit in a non-sparse working tree — tests/typed/snapshot_tree_excluding_plain_top_edit.rs::snapshot_tree_excluding_plain_top_edit
 - Keep the base value of a tracked file outside the cone even when different on disk, while taking an in-cone change — tests/typed/snapshot_tree_excluding_cone.rs::snapshot_tree_excluding_cone
 - Keep the base value of a tracked file outside the cone when absent from disk — tests/typed/snapshot_tree_excluding_cone.rs::snapshot_tree_excluding_cone
 - Take a new file outside the cone and an in-cone change while keeping the base value of a tracked outside file — tests/typed/snapshot_tree_excluding_cone.rs::snapshot_tree_excluding_cone

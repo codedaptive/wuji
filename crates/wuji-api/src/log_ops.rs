@@ -1,8 +1,9 @@
 use crate::PidProbe;
 use std::time::Duration;
 use wuji_types::{
-    ApplyOutcome, ChangeId, ChangeIdError, HeldLockError, LockName, LockRecord, Op, OpLog,
-    OpRecord, OplogError, ProtectedRef, RefMove, ValuedLog, ValuedOutcome,
+    ApplyOutcome, ChangeId, ChangeIdError, HeldLockError, IntentClose, LockError, LockName, LockRecord,
+    MarkedLog, MarkedRecord, Op, OpLog, OpRecord, OplogError, ProtectedRef, RefMove, RemoteIntentOutcome,
+    ValuedLog, ValuedOutcome,
 };
 
 pub trait LogOps {
@@ -43,4 +44,12 @@ pub trait LogOps {
     fn new_change_id(&self) -> Result<ChangeId, ChangeIdError>;
     fn unix_now(&self) -> u64;
     fn pids(&self) -> &dyn PidProbe;
+    fn with_lock<T, E, W>(&self, name: &LockName, key: &str, work: W) -> Result<T, HeldLockError<E>>
+    where
+        Self: Sized,
+        W: FnOnce() -> Result<T, E>;
+    fn open_remote_intent(&self, op: &Op, remote: &str) -> Result<RemoteIntentOutcome, OplogError>;
+    fn close_intent(&self, op_id: &str, close: IntentClose) -> Result<MarkedRecord, OplogError>;
+    fn read_marked_log(&self) -> Result<MarkedLog, OplogError>;
+    fn host_name(&self) -> Result<String, LockError>;
 }

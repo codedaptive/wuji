@@ -7,10 +7,19 @@ where
     G: GitFolder + GitObjects,
     W: Fn(&str, &[u8]),
 {
-    let (g, _keep, write) = make();
-    let base = tree(&g, &[]);
-    write("keep", b"yes");
-    write("skip/a", b"no");
-    let got = g.snapshot_tree_excluding(&base, &[Exclude::Folder("skip".into())]).unwrap();
-    assert_eq!(got, tree(&g, &[("keep", b"yes")]));
+    let cases: [(&str, &str, &[(&str, &[u8])], &[(&str, &[u8])]); 3] = [
+        ("top folder", "skip", &[("keep", b"yes"), ("skip/a", b"no")], &[("keep", b"yes")]),
+        ("nested folder", "build/out", &[("a/build/out/x", b"no"),
+            ("a/build/outer/x", b"yes"), ("build/out/y", b"no")], &[("a/build/outer/x", b"yes")]),
+        ("file named folder", "skip", &[("skip", b"yes")], &[("skip", b"yes")]),
+    ];
+    for (name, folder, working, expected) in cases {
+        let (g, _keep, write) = make();
+        let base = tree(&g, &[]);
+        for (path, bytes) in working {
+            write(path, bytes);
+        }
+        let got = g.snapshot_tree_excluding(&base, &[Exclude::Folder(folder.into())]).unwrap();
+        assert_eq!(got, tree(&g, expected), "{name}");
+    }
 }

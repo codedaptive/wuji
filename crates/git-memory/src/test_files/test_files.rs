@@ -9,4 +9,5 @@ pub(crate) struct TestFiles {
     pub(super) links: Mutex<BTreeMap<PathBuf, PathBuf>>,
     pub(super) clock: Mutex<u64>,
     pub(super) stamps: Mutex<BTreeMap<PathBuf, u64>>,
+    pub(super) marks: Mutex<BTreeSet<PathBuf>>,
 }

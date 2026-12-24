@@ -6,6 +6,9 @@ impl Store {
         &mut self, tree: &Oid, parents: &[Oid], message: &str,
         author: Option<&Person>, committer: Option<&Person>,
     ) -> Result<Oid, GitError> {
+        if message.contains('\0') {
+            return Err(GitError::refusal(vec![], "message contains NUL"));
+        }
         if !matches!(self.object(tree)?, Object::Tree(_)) {
             return Err(GitError::refusal(vec![], format!("not a tree: {tree}")));
         }

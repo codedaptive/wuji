@@ -18,4 +18,6 @@ pub trait FileSystem {
     fn free_bytes(&self, path: &Path) -> io::Result<u64>;
     fn volume_of(&self, path: &Path) -> io::Result<u64>;
     fn realpath_forgiving(&self, path: &Path) -> PathBuf;
+    fn write_whole_executable(&self, path: &Path, bytes: &[u8]) -> io::Result<()>;
+    fn runnable(&self, path: &Path) -> bool;
 }

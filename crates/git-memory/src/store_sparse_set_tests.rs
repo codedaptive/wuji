@@ -36,12 +36,37 @@ fn sparse_set() {
     let (git, _) = TestFiles::repo();
     let dir = git.repo();
     git.sparse_set(dir, &["m".into()]).unwrap();
-    for bad in ["", "a/..", "a//b"] {
-        assert_eq!(git.sparse_set(dir, &["b".into(), bad.into()]).unwrap_err().code, None);
+    for (bad, message) in [
+        ("", "not a usable path: \"\""),
+        ("-x", "not a usable path: \"-x\""),
+        ("a\nb", "not a usable path: \"a\\nb\""),
+        ("a\rb", "not a usable path: \"a\\rb\""),
+        ("a\0b", "not a usable path: \"a\\0b\""),
+    ] {
+        assert_eq!(git.sparse_set(dir, &["b".into(), bad.into()]), Err(GitError::refusal(vec![], message)), "{bad:?}");
         assert_eq!(git.sparse_list(dir).unwrap(), [PathBuf::from("m")]);
     }
     git.sparse_set(dir, &["z".into(), "a".into(), "z".into()]).unwrap();
     assert_eq!(git.sparse_list(dir).unwrap(), [PathBuf::from("a"), PathBuf::from("z")]);
+    for (paths, listed) in [
+        (["b", "a//b"], &["a/b", "b"][..]), (["b", "./a"], &["a", "b"]), (["b", "a/.."], &["b"]),
+    ] {
+        git.sparse_set(dir, &paths.map(String::from)).unwrap();
+        assert_eq!(git.sparse_list(dir).unwrap(), listed.iter().map(PathBuf::from).collect::<Vec<_>>(), "{paths:?}");
+    }
+    for (bad, stderr) in [
+        ("../a", "fatal: could not normalize path ../a"),
+        ("/a", "fatal: specify directories rather than patterns (no leading slash)"),
+        ("!a", "fatal: specify directories rather than patterns.  If your directory starts with a '!', pass --skip-checks"),
+        ("a*b", "fatal: specify directories rather than patterns.  If your directory really has any of '*?[]\\' in it, \
+            pass --skip-checks"),
+    ] {
+        assert_eq!(git.sparse_set(dir, &["a".into(), bad.into()]), Err(GitError {
+            args: ["sparse-checkout", "set", "--cone", "--", "a", bad].map(String::from).into(),
+            code: Some(128), stderr: stderr.into(),
+        }), "{bad:?}");
+        assert_eq!(git.sparse_list(dir).unwrap(), [PathBuf::from("b")], "{bad:?}");
+    }
 
     for (indexed, expected, top, src) in [
         (true, Ok(()), Some("top\n"), Some("a\n")),

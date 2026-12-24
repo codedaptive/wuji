@@ -1,13 +1,15 @@
 use crate::GitMemory;
 use std::path::{Path, PathBuf};
-use wuji_api::GitFolder;
+use wuji_api::{FileSystem, GitFolder};
 use wuji_types::{Exclude, FolderMoveOutcome, GitError, HookedCommitOutcome, IndexTreeError, NestedPin,
     Oid, OperationLabel, PathKind, Person, StatusPaths, Worktree};
 
 impl GitFolder for GitMemory {
     fn head(&self, folder: &Path) -> Result<(Option<String>, Option<Oid>), GitError> {
-        self.begin_at("head", folder)?.head(
-            folder,
+        let store = self.begin_at("head", folder)?;
+        let key = self.folder_key(&store, folder);
+        store.head(
+            &key,
             &["-c", "diff.autoRefreshIndex=false", "status", "--porcelain=v2", "--branch", "-z",
                 "--untracked-files=no", "--no-renames", "--ignore-submodules=all"],
             "fatal: bad object HEAD",
@@ -17,7 +19,9 @@ impl GitFolder for GitMemory {
     fn put_on_branch(
         &self, folder: &Path, full_ref: &str, label: Option<&OperationLabel>,
     ) -> Result<(), GitError> {
-        self.begin_at("put_on_branch", folder)?.put_on_branch(folder, full_ref, label)
+        let mut store = self.begin_at("put_on_branch", folder)?;
+        let key = self.folder_key(&store, folder);
+        store.put_on_branch(&key, full_ref, label)
     }
 
     fn path_kind(&self, tree: &Oid, path: &Path) -> Result<Option<PathKind>, GitError> {
@@ -25,11 +29,15 @@ impl GitFolder for GitMemory {
     }
 
     fn index_tree(&self, folder: &Path) -> Result<Oid, IndexTreeError> {
-        self.begin_at("index_tree", folder).map_err(IndexTreeError::Git)?.index_tree(folder)
+        let mut store = self.begin_at("index_tree", folder).map_err(IndexTreeError::Git)?;
+        let key = self.folder_key(&store, folder);
+        store.index_tree(&key)
     }
 
     fn set_index(&self, folder: &Path, tree: &Oid) -> Result<(), GitError> {
-        self.begin_at("set_index", folder)?.set_index(folder, tree)
+        let mut store = self.begin_at("set_index", folder)?;
+        let key = self.folder_key(&store, folder);
+        store.set_index(&key, tree)
     }
 
     fn commit_with_hooks(
@@ -39,23 +47,33 @@ impl GitFolder for GitMemory {
     }
 
     fn sparse_set(&self, folder: &Path, paths: &[String]) -> Result<(), GitError> {
-        self.begin_at("sparse_set", folder)?.sparse_set(self.files("sparse_set")?, folder, paths)
+        let mut store = self.begin_at("sparse_set", folder)?;
+        let key = self.folder_key(&store, folder);
+        store.sparse_set(self.files("sparse_set")?, &key, paths)
     }
 
     fn sparse_add(&self, folder: &Path, paths: &[String]) -> Result<(), GitError> {
-        self.begin_at("sparse_add", folder)?.sparse_add(self.files("sparse_add")?, folder, paths)
+        let mut store = self.begin_at("sparse_add", folder)?;
+        let key = self.folder_key(&store, folder);
+        store.sparse_add(self.files("sparse_add")?, &key, paths)
     }
 
     fn sparse_list(&self, folder: &Path) -> Result<Vec<PathBuf>, GitError> {
-        self.begin_at("sparse_list", folder)?.sparse_list(folder)
+        let store = self.begin_at("sparse_list", folder)?;
+        let key = self.folder_key(&store, folder);
+        store.sparse_list(&key)
     }
 
     fn sparse_off(&self, folder: &Path) -> Result<(), GitError> {
-        self.begin_at("sparse_off", folder)?.sparse_off(self.files("sparse_off")?, folder)
+        let mut store = self.begin_at("sparse_off", folder)?;
+        let key = self.folder_key(&store, folder);
+        store.sparse_off(self.files("sparse_off")?, &key)
     }
 
     fn is_sparse(&self, folder: &Path) -> Result<bool, GitError> {
-        self.begin_at("is_sparse", folder)?.is_sparse(folder)
+        let store = self.begin_at("is_sparse", folder)?;
+        let key = self.folder_key(&store, folder);
+        store.is_sparse(&key)
     }
 
     fn maintenance(&self) -> Result<(), GitError> {
@@ -63,17 +81,21 @@ impl GitFolder for GitMemory {
     }
 
     fn nested_pins(&self, folder: &Path) -> Result<Vec<NestedPin>, GitError> {
-        self.begin_at("nested_pins", folder)?.nested_pins(folder)
+        let store = self.begin_at("nested_pins", folder)?;
+        let key = self.folder_key(&store, folder);
+        store.nested_pins(&key)
     }
 
     fn status_paths(&self, folder: &Path) -> Result<StatusPaths, GitError> {
-        self.begin_at("status_paths", folder)?.status_paths(self.files("status_paths")?, folder)
+        let store = self.begin_at("status_paths", folder)?;
+        let key = self.folder_key(&store, folder);
+        store.status_paths(self.files("status_paths")?, &key)
     }
 
     fn write_blob_paths(&self, folder: &Path, tree: &Oid, paths: &[PathBuf]) -> Result<(), GitError> {
-        self.begin_at("write_blob_paths", folder)?.write_blob_paths(
-            self.files("write_blob_paths")?, folder, tree, paths,
-        )
+        let mut store = self.begin_at("write_blob_paths", folder)?;
+        let key = self.folder_key(&store, folder);
+        store.write_blob_paths(self.files("write_blob_paths")?, &key, tree, paths)
     }
 
     fn snapshot_tree_excluding(&self, base: &Oid, excludes: &[Exclude]) -> Result<Oid, GitError> {
@@ -85,28 +107,32 @@ impl GitFolder for GitMemory {
     fn folder_move_with_receipts(
         &self, folder: &Path, old: &Oid, new: &Oid, receipts: &dyn Fn(&Path) -> bool,
     ) -> Result<FolderMoveOutcome, GitError> {
-        self.begin_at("folder_move_with_receipts", folder)?.folder_move_with_receipts(
-            self.files("folder_move_with_receipts")?, folder, old, new, receipts,
-        )
+        let mut store = self.begin_at("folder_move_with_receipts", folder)?;
+        let key = self.folder_key(&store, folder);
+        store.folder_move_with_receipts(self.files("folder_move_with_receipts")?, &key, old, new, receipts)
     }
 
     fn worktree_add(&self, path: &Path, commit: &Oid, branch: Option<&str>) -> Result<(), GitError> {
-        self.begin_at("worktree_add", path)?.worktree_add(
-            self.files("worktree_add")?, &self.folder.join(path), commit, branch,
-        )
+        let mut store = self.begin_at("worktree_add", path)?;
+        let files = self.files("worktree_add")?;
+        let key = files.realpath_forgiving(&self.folder.join(path));
+        store.worktree_add(files, &key, commit, branch)
     }
 
     fn worktree_list(&self) -> Result<Vec<Worktree>, GitError> {
-        self.begin("worktree_list")?.worktree_list(&self.top)
+        let files = self.files.as_ref().map(|files| files.0.as_ref() as &dyn FileSystem);
+        self.begin("worktree_list")?.worktree_list(files, &self.top)
     }
 
     fn worktree_remove(&self, path: &Path, force: bool) -> Result<(), GitError> {
-        self.begin_at("worktree_remove", path)?.worktree_remove(
-            self.files("worktree_remove")?, &self.top, &self.folder.join(path), force,
-        )
+        let mut store = self.begin_at("worktree_remove", path)?;
+        let key = self.folder_key(&store, &self.folder.join(path));
+        store.worktree_remove(self.files("worktree_remove")?, &self.top, &key, force)
     }
 
     fn worktree_fill(&self, folder: &Path) -> Result<(), GitError> {
-        self.begin_at("worktree_fill", folder)?.worktree_fill(self.files("worktree_fill")?, folder)
+        let mut store = self.begin_at("worktree_fill", folder)?;
+        let key = self.folder_key(&store, folder);
+        store.worktree_fill(self.files("worktree_fill")?, &key)
     }
 }
