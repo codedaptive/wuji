@@ -1,7 +1,7 @@
 // codechi:test zit
 use crate::decide_formatter_result::decide_formatter_result;
 use crate::formatter_result::FormatterResult;
-use crate::group_run_end::GroupRunEnd;
+use wuji_types::GroupRunEnd;
 use std::time::Duration;
 
 fn exited(code: Option<i32>, stderr: &str) -> GroupRunEnd {

@@ -1,6 +1,5 @@
-use crate::CommitPathsError;
 use wuji_api::FileSystem;
-use wuji_types::FsEntryKind;
+use wuji_types::{CommitPathsError, FsEntryKind};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 

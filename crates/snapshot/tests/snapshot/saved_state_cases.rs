@@ -5,8 +5,9 @@ use snapshot::{
     SnapshotTarget,
 };
 use std::path::PathBuf;
+use system_memory::Answer;
 use wuji_api::{GitFolder, GitObjects, GitRefs};
-use wuji_types::{ChildExit, GitError, StatusPaths};
+use wuji_types::{GitError, StatusPaths};
 
 const CAP: u64 = 64;
 
@@ -74,7 +75,7 @@ fn a_zone_or_request_that_is_empty_or_holds_a_slash_is_bad_target_before_any_git
             attempt: None,
             actor: "snapshot-caller".into(),
         };
-        let run = formatter(&f, ChildExit::Exited { code: Some(0), stderr: vec![] });
+        let run = formatter(&f, Answer::Exited { code: Some(0), stderr: vec![] });
         f.git.fail_once("head", GitError::refusal(vec![], "git must not be read"));
         let files = &*f.files;
         let errors = [

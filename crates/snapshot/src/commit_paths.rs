@@ -1,10 +1,11 @@
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRepo};
 use crate::named_path_excludes::named_path_excludes;
-use crate::outside_path::outside_path;
 use crate::set_index_paths::set_index_paths;
 use crate::symlinked_ancestor::symlinked_ancestor;
-use crate::{CommitPathsError, CommitPathsFailure, CommitPathsOutcome};
-use wuji_types::{path_text, GitError, HookedCommitOutcome, Oid, TreeEntryError, TreeWithPathsAnswerError};
+use wuji_types::{
+    outside_path, path_text, CommitPathsError, CommitPathsFailure, CommitPathsOutcome, GitError, HookedCommitOutcome, Oid,
+    TreeEntryError, TreeWithPathsAnswerError,
+};
 use std::path::{Path, PathBuf};
 
 pub fn commit_paths<G>(
