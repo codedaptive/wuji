@@ -35,7 +35,7 @@ pub(crate) fn measure_nodes(state: &mut State, path: &Path, skip: &[&str]) -> io
 
 fn add(size: TreeSize, node: &Node) -> TreeSize {
     let (kind, len, secs) = match node {
-        Node::File(data, secs) => (FsEntryKind::File, data.len(), *secs),
+        Node::File(data, secs, _) => (FsEntryKind::File, data.len(), *secs),
         Node::Folder(secs) => (FsEntryKind::Folder, 0, *secs),
         Node::Link(target, secs) => (FsEntryKind::Link, target.as_os_str().len(), *secs),
     };

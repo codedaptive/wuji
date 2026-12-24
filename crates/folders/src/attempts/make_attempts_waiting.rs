@@ -18,27 +18,33 @@ pub fn make_attempts_waiting<G: GitRepo + GitRefs + GitFolder + ?Sized, L: LogOp
     let cone = sparse_paths(paths, &[]).map_err(|e| stopped(FolderError::Plan(e), 0))?;
     let git = setup.git;
     let mut made = Vec::new();
-    let refusal = with_folders_lock(log, &format!("folders:attempts:{rb}"), wait, || {
-        let tip = git
-            .read_ref(&format!("refs/heads/{rb}"))
-            .map_err(FolderError::Git)?
-            .ok_or_else(|| FolderError::RequestBranchMissing { branch: rb.clone() })?;
-        for planned in plan_attempts(zone, request, &tip, &cone, n).map_err(FolderError::Plan)? {
-            let attempt = FolderSetup {
-                git,
-                path: attempt_path(&setup.path, planned.k),
-                floor_bytes: setup.floor_bytes,
-                sweep: setup.sweep.clone(),
-                fs: setup.fs,
-                actor: setup.actor.clone(),
-            };
-            match make_or_refill(&attempt, log, planned.record, &[], &planned.branch, &tip) {
-                Ok(folder) => made.push((planned.k, attempt.path, planned.branch, folder)),
-                Err(error) => return Ok(Some(error)),
+    let mut refusal = None;
+    let locked = with_folders_lock(log, &format!("folders:attempts:{rb}"), wait, || {
+        let mut work = || -> Result<(), FolderError> {
+            let tip = git
+                .read_ref(&format!("refs/heads/{rb}"))
+                .map_err(FolderError::Git)?
+                .ok_or_else(|| FolderError::RequestBranchMissing { branch: rb.clone() })?;
+            for planned in plan_attempts(zone, request, &tip, &cone, n).map_err(FolderError::Plan)? {
+                let attempt = FolderSetup {
+                    git,
+                    path: attempt_path(&setup.path, planned.k),
+                    floor_bytes: setup.floor_bytes,
+                    sweep: setup.sweep.clone(),
+                    fs: setup.fs,
+                    actor: setup.actor.clone(),
+                };
+                let folder = make_or_refill(&attempt, log, planned.record, &[], &planned.branch, &tip)?;
+                made.push((planned.k, attempt.path, planned.branch, folder));
             }
-        }
-        Ok(None)
-    }).map_err(|e| stopped(e, made_count(&made)))?;
+            Ok(())
+        };
+        refusal = work().err();
+        Ok(())
+    });
+    if let Err(error) = locked {
+        refusal.get_or_insert(error);
+    }
     let count = made_count(&made);
     let mut records = Vec::new();
     let mut checkouts = Vec::new();

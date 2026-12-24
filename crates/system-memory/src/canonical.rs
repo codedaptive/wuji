@@ -28,10 +28,10 @@ pub(crate) fn canonical(state: &State, path: &Path) -> io::Result<PathBuf> {
                     pending = resolved;
                     continue 'walk;
                 }
-                Node::File(_, _) if parts.next().is_some() => {
+                Node::File(_, _, _) if parts.next().is_some() => {
                     return Err(ErrorKind::NotADirectory.into());
                 }
-                Node::File(_, _) | Node::Folder(_) => {}
+                Node::File(_, _, _) | Node::Folder(_) => {}
             }
         }
         return Ok(resolved);

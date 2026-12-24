@@ -25,7 +25,6 @@ mod read_capped;
 #[cfg(windows)]
 mod resume_threads;
 mod run_child;
-mod stderr_cap;
 #[cfg(unix)]
 mod waitid_args;
 #[cfg(test)]

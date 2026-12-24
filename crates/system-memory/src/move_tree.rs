@@ -17,7 +17,7 @@ pub(crate) fn move_tree(state: &mut State, from: &Path, to: &Path) -> io::Result
         Some(Node::Folder(_)) if state.tree.keys().any(|p| p.parent() == Some(&to)) => {
             return Err(ErrorKind::DirectoryNotEmpty.into());
         }
-        Some(Node::File(_, _) | Node::Link(_, _)) if matches!(source, Node::Folder(_)) => {
+        Some(Node::File(_, _, _) | Node::Link(_, _)) if matches!(source, Node::Folder(_)) => {
             return Err(ErrorKind::NotADirectory.into());
         }
         None if to.parent().is_some_and(|p| !p.as_os_str().is_empty() && !state.tree.contains_key(p)) => {

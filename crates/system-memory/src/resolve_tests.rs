@@ -2,6 +2,7 @@
 use crate::Memory;
 use std::path::Path;
 use wuji_api::FileSystem;
+
 #[test]
 fn resolve_bounds_link_chains() {
     let m = Memory::new();

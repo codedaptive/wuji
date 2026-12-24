@@ -37,10 +37,10 @@ fn none_when_no_worktree_has_the_branch() {
 
 #[test]
 fn the_folder_itself_does_not_hold_it() {
-    assert_eq!(
-        branch_holder(&system_memory::Memory::new(), &list(), "refs/heads/zone/folders", Path::new("/wt/folders")),
-        None
-    );
+    let fs = system_memory::Memory::new();
+    fs.create_dir_all(Path::new("/wt/folders")).unwrap();
+    fs.make_link(Path::new("/wt"), Path::new("/w"));
+    assert_eq!(branch_holder(&fs, &list(), "refs/heads/zone/folders", Path::new("/w/folders")), None);
 }
 
 #[test]
@@ -59,4 +59,13 @@ fn a_link_to_the_holding_worktree_is_the_folder_itself() {
     fs.create_dir_all(Path::new("/wt/folders")).unwrap();
     fs.make_link(Path::new("/wt/folders"), Path::new("/alias"));
     assert_eq!(branch_holder(&fs, &list(), "refs/heads/zone/folders", Path::new("/alias")), None);
+}
+
+#[test]
+fn a_holding_worktree_listed_by_its_link_is_the_folder_itself() {
+    let fs = system_memory::Memory::new();
+    fs.create_dir_all(Path::new("/wt/folders")).unwrap();
+    fs.make_link(Path::new("/wt/folders"), Path::new("/alias"));
+    let worktrees = vec![worktree("/alias", Some("refs/heads/zone/folders"))];
+    assert_eq!(branch_holder(&fs, &worktrees, "refs/heads/zone/folders", Path::new("/wt/folders")), None);
 }

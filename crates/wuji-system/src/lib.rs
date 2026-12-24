@@ -1,6 +1,7 @@
 mod append_line;
 mod build_output;
 mod entry;
+mod has_exec_bit;
 mod impl_file_system;
 mod impl_runner;
 mod link_len;
@@ -10,9 +11,13 @@ mod optional;
 mod remove_file;
 mod remove_tree;
 mod run;
+mod runnable;
+mod set_exec_bits;
 mod space;
 mod system;
+mod write_replaced;
 mod write_whole;
+mod write_whole_executable;
 
 pub use system::System;
 

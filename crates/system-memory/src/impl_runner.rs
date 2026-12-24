@@ -1,4 +1,4 @@
-use crate::{Memory, Method, RunCall};
+use crate::{Answer, Memory, Method, RunCall};
 use std::ffi::OsString;
 use std::io;
 use std::path::Path;
@@ -19,11 +19,11 @@ impl Runner for Memory {
         });
         state.check(Method::Run)?;
         match state.answers.get(program) {
-            Some(ChildExit::Exited { code, stderr }) => {
+            Some(Answer::Exited { code, stderr }) => {
                 Ok(ChildExit::Exited { code: *code, stderr: stderr.clone() })
             }
-            Some(ChildExit::TimedOut { limit, stderr }) => {
-                Ok(ChildExit::TimedOut { limit: *limit, stderr: stderr.clone() })
+            Some(Answer::TimedOut { stderr }) => {
+                Ok(ChildExit::TimedOut { limit, stderr: stderr.clone() })
             }
             None => Err(io::ErrorKind::NotFound.into()),
         }

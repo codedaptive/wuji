@@ -9,7 +9,7 @@ fn canonical_walks_the_existing_tree() {
     state.tree.extend([
         (PathBuf::from("/a"), Node::Folder(0)),
         (PathBuf::from("/a/sub"), Node::Folder(0)),
-        (PathBuf::from("/a/sub/b"), Node::File(vec![], 0)),
+        (PathBuf::from("/a/sub/b"), Node::File(vec![], 0, 0)),
         (PathBuf::from("/link"), Node::Link("/a/sub".into(), 0)),
         (PathBuf::from("/a/relative"), Node::Link("sub".into(), 0)),
         (PathBuf::from("/loop"), Node::Link("/loop".into(), 0)),

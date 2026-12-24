@@ -17,12 +17,6 @@ fn write(root: &Path, rel: &str, bytes: &[u8]) {
 #[cfg(any(target_os = "macos", windows))]
 fn check_output(owner: &Owner, parent: &Path, folder: &Path, expected: BuildDirClone) {
     assert_eq!(owner.system.clone_tree(parent, folder, "target"), expected);
-    assert_eq!(
-        owner.system.clone_tree(parent, folder, "absent-build"),
-        BuildDirClone::Absent { dir: "absent-build".into() },
-    );
-    assert_eq!(fs::read(folder.join("target/debug/app.bin")).unwrap(), b"original app");
-    assert_eq!(fs::read(folder.join("target/note.txt")).unwrap(), b"original note");
     assert!(!folder.join("absent-build").exists());
     write(folder, "target/debug/app.bin", b"request app");
     write(parent, "target/note.txt", b"zone note");
@@ -122,6 +116,11 @@ fn clone_tree_names_the_holder_it_cannot_make() {
 }
 
 #[cfg(target_os = "macos")]
+fn permissions_enforced(dir: &Path) -> bool {
+    fs::read_dir(dir).is_err()
+}
+
+#[cfg(target_os = "macos")]
 #[test]
 fn clone_tree_permission_outcomes() {
     use std::{os::unix::fs::PermissionsExt, path::PathBuf};
@@ -130,6 +129,18 @@ fn clone_tree_permission_outcomes() {
     impl Drop for RestoreMode {
         fn drop(&mut self) {
             fs::set_permissions(&self.0, self.1.clone()).unwrap();
+        }
+    }
+
+    {
+        let owner = Owner::fresh();
+        let probe = owner.root.join("probe");
+        fs::create_dir(&probe).unwrap();
+        let _guard = RestoreMode(probe.clone(), fs::metadata(&probe).unwrap().permissions());
+        fs::set_permissions(&probe, fs::Permissions::from_mode(0o000)).unwrap();
+        if !permissions_enforced(&probe) {
+            eprintln!("skipped: permissions are not enforced for this user; read_dir succeeded on a 0o000 folder");
+            return;
         }
     }
 

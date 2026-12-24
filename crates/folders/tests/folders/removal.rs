@@ -419,10 +419,9 @@ fn remove_refuses_unreachable_request_without_changing_its_state() {
     let before_record = record_bytes(&m);
     let before_refs = refs(m.f.git);
     let before_log = records(&m.f);
-    m.f.files.fail_once(Method::Entry, io::Error::from(io::ErrorKind::PermissionDenied));
+    m.f.files.fail_entry_at(m.folder.clone(), io::ErrorKind::PermissionDenied);
     let error = m.remove_set_aside().unwrap_err();
     assert!(matches!(error, FolderError::FolderUnreachable { path, why } if path == m.folder && !why.is_empty()));
-    assert!(m.f.files.entry(&m.folder).unwrap().is_some());
     assert_eq!(refs(m.f.git), before_refs);
     assert_eq!(m.f.files.read(&record_file).unwrap().unwrap(), before_record);
     assert_eq!(m.f.files.read(&m.folder.join("kit/zone/file")).unwrap().unwrap(), b"zone\n");

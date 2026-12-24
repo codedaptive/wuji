@@ -2,10 +2,9 @@
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
-use system_memory::Memory;
+use system_memory::{Answer, Memory};
 use wuji_api::contract::{FileSystemOwner, RunnerOwner};
 use wuji_api::{FileSystem, Runner};
-use wuji_types::ChildExit;
 
 struct Owner {
     memory: Memory,
@@ -52,15 +51,15 @@ impl RunnerOwner for Owner {
 
     fn exits_with(&self, code: i32, stderr: &str) -> (PathBuf, Vec<OsString>) {
         let program = self.root.join(format!("exit-{code}"));
-        self.memory.set_answer(&program, ChildExit::Exited {
+        self.memory.set_answer(&program, Answer::Exited {
             code: Some(code), stderr: stderr.as_bytes().to_vec(),
         });
         (program, Vec::new())
     }
 
-    fn runs_past(&self, limit: Duration) -> (PathBuf, Vec<OsString>) {
+    fn runs_past(&self, _limit: Duration) -> (PathBuf, Vec<OsString>) {
         let program = self.root.join("timeout");
-        self.memory.set_answer(&program, ChildExit::TimedOut { limit, stderr: Vec::new() });
+        self.memory.set_answer(&program, Answer::TimedOut { stderr: Vec::new() });
         (program, Vec::new())
     }
 }
