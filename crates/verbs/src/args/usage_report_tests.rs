@@ -6,7 +6,8 @@ const INIT_USAGE: &str = "ccwuji init --actor <name> --origin <branch> --integra
 [--zone <zone>=[<path>[,<path>...]]]... [--root-file <path>]... [--build-dir <path>]... [--cap-bytes <n>] \
 [--floor-bytes <n>] [--formatter <word>]... [--formatter-timeout <seconds>] [--require-land <name>[|<name>...]]... \
 [--require-publish <name>[|<name>...]]... [--require-hotfix <name>[|<name>...]]... [--require-none] \
-[--save-refuse <pattern>]... [--save-refuse-none] [--receipts <pattern>]... [--receipts-none] [--moot | --moot-off] [--replace] [--json]";
+[--save-refuse <pattern>]... [--save-refuse-none] [--receipts <pattern>]... [--receipts-none] [--moot | --moot-off] [--checkpoint-remote <name>] \
+[--replace] [--json]";
 
 #[test]
 fn an_unknown_verb_lists_the_verbs() {
@@ -17,9 +18,9 @@ fn an_unknown_verb_lists_the_verbs() {
             verb: "jump".to_string(),
             exit: ExitCode::Usage,
             outcome: "usage".to_string(),
-            lines: vec!["unknown verb \"jump\"".to_string(), "verbs: absorb, after-publish, back-out, backup, bisect, commit-files, disk, evidence, folder, guard, guard-hook, help, init, install, join, land, log, need, overlap, promote, publish, publish-hotfix, rereview, resolve, restore, restore-backup, save, snapshot, squash, stats, status, sweep, undo, uninit, uninstall, withdraw, would-merge, zone".to_string()],
+            lines: vec!["unknown verb \"jump\"".to_string(), "verbs: absorb, after-publish, back-out, backup, bisect, commit-files, disk, evidence, folder, guard, guard-hook, help, init, install, join, land, log, need, overlap, promote, publish, publish-hotfix, rereview, resolve, restore, restore-backup, save, save-push, snapshot, squash, stats, status, sweep, undo, uninit, uninstall, withdraw, would-merge, zone".to_string()],
             owner: None,
-            next: "ccwuji <verb>, one of: absorb, after-publish, back-out, backup, bisect, commit-files, disk, evidence, folder, guard, guard-hook, help, init, install, join, land, log, need, overlap, promote, publish, publish-hotfix, rereview, resolve, restore, restore-backup, save, snapshot, squash, stats, status, sweep, undo, uninit, uninstall, withdraw, would-merge, zone".to_string(),
+            next: "ccwuji <verb>, one of: absorb, after-publish, back-out, backup, bisect, commit-files, disk, evidence, folder, guard, guard-hook, help, init, install, join, land, log, need, overlap, promote, publish, publish-hotfix, rereview, resolve, restore, restore-backup, save, save-push, snapshot, squash, stats, status, sweep, undo, uninit, uninstall, withdraw, would-merge, zone".to_string(),
             fields: Vec::new(),
         }
     );
@@ -29,8 +30,8 @@ fn an_unknown_verb_lists_the_verbs() {
 fn no_verb_has_an_empty_verb() {
     let report = usage_report(&UsageError { verb: None, reason: "no verb given".to_string(), json: false });
     assert_eq!(report.verb, "");
-    assert_eq!(report.lines, vec!["no verb given".to_string(), "verbs: absorb, after-publish, back-out, backup, bisect, commit-files, disk, evidence, folder, guard, guard-hook, help, init, install, join, land, log, need, overlap, promote, publish, publish-hotfix, rereview, resolve, restore, restore-backup, save, snapshot, squash, stats, status, sweep, undo, uninit, uninstall, withdraw, would-merge, zone".to_string()]);
-    assert_eq!(report.next, "ccwuji <verb>, one of: absorb, after-publish, back-out, backup, bisect, commit-files, disk, evidence, folder, guard, guard-hook, help, init, install, join, land, log, need, overlap, promote, publish, publish-hotfix, rereview, resolve, restore, restore-backup, save, snapshot, squash, stats, status, sweep, undo, uninit, uninstall, withdraw, would-merge, zone");
+    assert_eq!(report.lines, vec!["no verb given".to_string(), "verbs: absorb, after-publish, back-out, backup, bisect, commit-files, disk, evidence, folder, guard, guard-hook, help, init, install, join, land, log, need, overlap, promote, publish, publish-hotfix, rereview, resolve, restore, restore-backup, save, save-push, snapshot, squash, stats, status, sweep, undo, uninit, uninstall, withdraw, would-merge, zone".to_string()]);
+    assert_eq!(report.next, "ccwuji <verb>, one of: absorb, after-publish, back-out, backup, bisect, commit-files, disk, evidence, folder, guard, guard-hook, help, init, install, join, land, log, need, overlap, promote, publish, publish-hotfix, rereview, resolve, restore, restore-backup, save, save-push, snapshot, squash, stats, status, sweep, undo, uninit, uninstall, withdraw, would-merge, zone");
 }
 
 #[test]

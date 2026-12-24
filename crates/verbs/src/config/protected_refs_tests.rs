@@ -23,6 +23,7 @@ fn origin_precedes_guard_branches_in_file_order() {
         receipts: None,
         moot: None,
         join_wait_seconds: None,
+        checkpoint_remote: None,
         merge: Default::default(),
     };
     let origin = ProtectedRef { refname: "refs/heads/release/1".into(), by: "Wuji config origin_branch".into() };
