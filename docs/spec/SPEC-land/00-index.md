@@ -14,9 +14,22 @@ From wave 4 crate `land` depends on wuji-types and wuji-api only (below). One fi
   log and the host name come from LogOps' wave 4 methods, and the pure parts (open_intents, op_label, the trailer
   and JSON functions) from wuji-types.
 - **The guarded origin.** A function that reached the guarded origin's repository by its path (read_origin_judged,
-  push_guarded_origin) takes that repository's git and Log from its caller instead (`origin_git`, `origin_log`),
-  and takes the origin's land lock and runs its recover through origin_log. The KillPidProbe it gave with_lock is
-  the probe the program builds that Log's store with.
+  push_guarded_origin) takes that repository's git and Log from its caller instead, as
+  `origin: Option<(&G2, &L2)>`: Some when the config's remote is a guarded origin on this machine, None otherwise.
+  land judges it no further. It takes the origin's land lock and runs its recover through that Log. The
+  KillPidProbe it gave with_lock is the probe the program builds that Log's store with.
+  - **Finding it.** land keeps the rule and exposes it in two public functions; the caller (cli) runs them in turn and
+    builds the handles only for a guarded origin.
+    - `local_origin(git: &G, remote) -> Result<Option<PathBuf>, GitError>`, `G: ?Sized + GitRepo + GitRemote`: the
+      remote's first push URL as a repository path on this machine, by today's local_origin_path rule (a `file://`
+      URL, an absolute path or a drive path as it stands, a relative path under git's toplevel). None for no push
+      URL, an empty URL or one that names a host.
+    - `origin_guarded(origin_git: &G2, fs: &dyn FileSystem) -> bool`, `G2: ?Sized + GitRepo`: true when origin_git's
+      common_dir answers and fs's entry finds guard.json there (06). A common dir or an entry that cannot be read is
+      false, as today.
+    - cli: local_origin on its git; with a path, gitio's `Git` there and origin_guarded on it; when guarded, the Log
+      over that git with its store at that common dir. Every other answer is None. A remote that is no repository
+      on this machine has nothing to build, so the handles cannot be required.
 - **Join and snapshot.** `join: &J`, `J: JoinOps + ?Sized`, and `snapshot: &S`, `S: SnapshotOps + ?Sized`: each
   call of a join or snapshot function becomes a call of its method. Bisect's probe calls `runner.run` and
   wuji-types' decide_group_run_end. A commit's trailers are GitObjects' `trailers` and wuji-types'
@@ -24,8 +37,17 @@ From wave 4 crate `land` depends on wuji-types and wuji-api only (below). One fi
 - **The disk.** The guard's guard.json and hooks (a hook through write_whole_executable), its chain hooks (list,
   entry and runnable), the landing state, the zone replay state and the evidence rule go through FileSystem. land
   keeps the text, the names and the decisions. write_replacing and its own temp names go, since write_whole makes
-  its own. An io error names the file land asked for.
-- **Argument order.** `git`, then `log`, then `origin_git` and `origin_log` where taken, then `join`, `snapshot`,
+  its own. An io error names the file land asked for. Three uses take these routes:
+  - **A hook that exists but cannot run** is made runnable by writing it whole again with write_whole_executable:
+    read, then the same bytes. FileSystem has no chmod, and a rewrite leaves the hook whole at every instant.
+  - **The guard's packed values** are read from `<common>/packed-refs` through FileSystem's read, `<common>` from
+    GitRepo's common_dir, and land's packed_ref parser keeps reading them (06, "A pack of the refs"). GitRefs'
+    list_refs will not do: it answers a ref's resolved value, packed and loose alike, and the guard needs the
+    packed copy apart from the loose one.
+  - **Bisect's probe folder** is in the folder the caller gives (`probe_root`; cli gives the system temp dir), named
+    `wuji-bisect-<op id>` with the id from the log's new_op_id, which is new on every call (07). land reads no
+    temp dir and no process id.
+- **Argument order.** `git`, then `log`, then `origin` where taken, then `join`, `snapshot`,
   `fs` and `runner` where taken, then the arguments as before.
 - **No path forms.** Every caller of land (cli) changes in the wave's set: the program builds the real ones and
   passes them in (SPEC-layers "A crate not yet converted").
@@ -46,7 +68,8 @@ Rules for every order:
   no default names. The protected branches are the origin branch and each branch guard.json's `protected` list
   names (06, ADR 0103); integration is guarded but may go back to origin. The origin branch moves by publish, and
   a listed branch only by promote (14).
-- The caller (cli) holds lock `land` and has run oplog recover, reads folder records, and moves folders.
+- The caller (cli) holds lock `land` and has run oplog recover, reads folder records, and moves folders. Release
+  lines (15) are the exception: they take no lock.
   land moves refs only, every move through oplog apply or apply_protected, with its expected old value.
 - Who may land and in what order are the caller's. Whether a squash is approved and the
   integration commit proven is the caller's to decide and to record; land and publish refuse a commit that lacks
@@ -72,3 +95,4 @@ Rules for every order:
 | WO-land-12 a squash of part of a zone: a fix folded in, or a request held back (ADR 0050) | 12-squash-part.md | WO-land-1, WO-land-5; join's replay_mapped_by_id (SPEC-join WO-join-8) |
 | WO-land-13 a squash of one request on its own ref, landed without its zone's squash (ADR 0101) | 13-squash-request.md | WO-land-1, WO-land-3, WO-land-4, WO-land-5, WO-land-12 |
 | WO-land-14 protected branches: the guard's list, and promote, their one move (ADR 0103) | 14-promote.md | WO-land-4, WO-land-6 |
+| WO-land-15 release lines: the policy, the plan, add-release's writes and discovery (ADR 0131) | 15-release-lines.md | wave 4 (land over the traits); the gitio lane's same-id guard and no-move contract cases (SPEC-api); WO-gitio-push-unreachable (GitError is_unreachable) |

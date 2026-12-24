@@ -31,8 +31,8 @@ it depends on wuji-types and wuji-api only (below).
 - **SnapshotOps.** snapshot gives land the trait SPEC-api defines: `snapshot::Snapshot::new(git, fs)` implements it,
   its one method a call of commit_paths. commit_paths stays public for cli until its wave.
 - **What moves to wuji-types.** GroupRunEnd, CommitPathsOutcome, CommitPathsFailure and CommitPathsError, with the
-  pure decide_group_run_end, FORMATTER_STDERR_CAP and outside_path, re-exported from snapshot under today's names
-  until the last wave (SPEC-api). run_in_group stays here for the formatter; land's bisect no longer calls it.
+  pure decide_group_run_end, FORMATTER_STDERR_CAP and outside_path (SPEC-api). snapshot re-exports them under
+  today's names until the set after wave 4 that removes every re-export (SPEC-api "The re-export", ADR 0141). run_in_group stays here for the formatter; land's bisect no longer calls it.
 - **The stand-in.** snapshot-memory's SnapshotMemory, in this zone (SPEC-api). snapshot's tests run the
   snapshot_ops suite on Snapshot over git-memory and system-memory, and snapshot-memory's run it on
   SnapshotMemory.

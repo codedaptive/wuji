@@ -2,7 +2,10 @@
 
 ## ccwuji undo   (the agent's own last step, in its own folder only)
 - Scope: the last done op whose actor is this folder's `<zone>/<request>` and whose refs are all this
-  request's own (`req/<zone>/<request>...`, `refs/wuji/snap/<zone>/<request>`). An op that moved the zone
+  request's own (`req/<zone>/<request>...`, `refs/wuji/snap/<zone>/<request>`). A record marked with a remote is
+  never that op, whatever its kind: a save-push's moved the branch on the checkpoint remote, not here (SPEC-oplog
+  WO-oplog-2, ADR 0136). So undo after a save-push takes back the save (02), and the push is not "moved since".
+  An op that moved the zone
   branch (a completed join) is not in scope: exit 3, saying the zone owns it and what to ask for. While the zone is
   paused (06, ADR 0079), that answer is the zone-paused refusal instead (06), `nothing was undone`, next `cd
   <folder>, then ccwuji resolve --actor <name>` (01): backing the join out waits on the zone's resolve.

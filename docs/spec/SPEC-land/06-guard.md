@@ -129,8 +129,8 @@ calling the binary; the decision is a pure function in land.
   packed-refs already holds X for it, so the ref still resolves to X after. Every other create or delete is refused
   as now. A line allowed as a pack's moves nothing, so the evidence lines below do not apply to it: it needs no
   publish evidence and no intent. The facts are read for each such ref the input names: its resolved value (gitio
-  read_ref) and its packed value, by land's packed-refs reader over `<common>/packed-refs` (a plain read of git's
-  file: `<oid> SP <refname>` lines, the `#` header and `^` peel lines skipped; no value when the file is absent or
+  read_ref) and its packed value, by land's packed-refs reader over `<common>/packed-refs` (from wave 4 read
+  through FileSystem's read, `<common>` from GitRepo's common_dir; a plain read of git's file: `<oid> SP <refname>` lines, the `#` header and `^` peel lines skipped; no value when the file is absent or
   has no line for the ref; a file that cannot be read gives no value, so a delete line that needs one is refused,
   fail closed). The cli passes them into the decision, which stays pure. The guard cannot tell a pack's removal from a hand-made delete of a
   ref whose loose and packed copies both hold X; that state lasts only through a pack (or a `--no-prune` one).

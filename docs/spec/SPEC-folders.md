@@ -50,8 +50,15 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
   (cone) to the zone's paths, its in-repo dependencies and the root build files, given by the caller; then checkout.
 - **What goes to git's cone** (ADR 0033): cone mode takes folders only. Each time a cone is set
   or added to (make and its refill, a zone folder's paths set again, need, remake_orphans), each path is handed to
-  git this way. A path is a file when the folder's index or its HEAD's tree holds it as a file: either is enough,
-  since a folder move sets the index before HEAD follows (cli's move_zone_folder). A top-level file is left out,
+  git this way. A path is a file when the folder's index or the reference tree holds it as a file: either is
+  enough, since a folder move sets the index before HEAD follows (cli's move_zone_folder). The reference tree is
+  the tree of the commit the folder is on or moving to (ADR 0137):
+  - HEAD's tree, by default;
+  - the target's tree when the cone is set for a commit the folder moves to. set_zone_paths takes an optional
+    target (cli's refresh onto a partner merge passes the merge), and a zone restart passes its start;
+  - for remake_orphans, the remade commit's tree, which it judges by alone, in place of the index too.
+
+  Elsewhere the index is always judged first. A top-level file is left out,
   since cone mode always checks those out. A nested file is replaced by its parent folder. Any other path (a folder,
   a gitlink, a path neither holds) goes as it is. The list keeps
   each folder once, in the order first met. Only what git is given changes: the record's work-order and needed
@@ -62,8 +69,8 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
   sparse_paths takes a lone `.` or `./` as one entry, kept as `.` in the record; a `.` part in a longer path
   (`./a`, `a/./b`, `a/.`) is still refused. Make and need pass every path through it, so a record holds no other
   `.` part (save's check relies on this, SPEC-snapshot WO-snapshot-3). A cone holding `.` is the whole tree, so its folder is whole: git keeps no sparse
-  checkout for it, and every path of the tree is in it. Git's cone mode reads `.` as the top-level files only (git
-  2.56), so `.` is never handed to git.
+  checkout for it, and every path of the tree is in it. Git's cone mode stores a lone `.` as no path at all, which
+  covers the top-level files only (git 2.54.0; SPEC-api git-memory, "Sparse paths"). So `.` is never handed to git.
   - Made whole: worktree_add, then gitio sparse_off, which fills a folder that has no index yet. A repeat runs
     sparse_off again, which finishes an interrupted fill and leaves a filled folder's files as they are. Any folder
     may be whole: a zone folder, a request folder, and the attempt folders made from a whole request.
@@ -394,6 +401,10 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
     request branch changed, equals that branch's tip tree at those paths. A changed path that is a gitlink or a
     folder on either side never counts as equal, so such a request is not joined by content. An origin branch that does not exist is
     not read: the zone alone decides.
+    A request branch that shares no history with the branch read (no merge base, as with a branch remade as a root
+    commit by `git commit` on an unborn HEAD) is never joined by content on it, even when the files match. With no
+    shared history the request's own changes cannot be told apart from the whole tree, so it is refused and
+    nothing is lost (ADR 0112, amendment 2026-12-24).
   - **Order.** Contained in the zone first (Kept None); then by content on the zone (`on` Zone); then by content on
     origin (`on` Origin); then the merge reading above, on the zone only (`on` Zone). The first that holds answers. Only a
     contained branch goes with nothing kept, in remove as in drop.
@@ -801,8 +812,9 @@ torn down are separate questions. Only the second removes anything, and only on 
     exit 3). Repeat-safe.
   - Already that cone: the sparse list equals the cone it would set. Then nothing is run and `changed` is false.
 - **Both answer `Result<ConeSet, FolderError>`**, `ConeSet {paths: Vec<String>, changed: bool}`: `paths` is the
-  folder's sparse list after the call, as gitio sparse_list reads it (`["."]` for a whole folder, WO-folders-1), and
-  `changed` says whether the call set it.
+  folder's sparse list after the call, as gitio sparse_list reads it, and `changed` says whether the call set it. A
+  whole folder has no sparse list to read: folders answers `["."]` for it itself (WO-folders-1). That value never
+  comes from git, since `.` is never handed to git ("`.` is the whole tree").
   The cli reports from it (SPEC-cli 05), since the cone rule is folders' own.
 - **Tests.** ZUT: the `merge` key's encode and decode, and its refusals: on each folder kind, an empty `partners`
   list, a request partner's item. ZIT (folders zone): a repeated widen or narrow answers `changed` false; widen

@@ -7,7 +7,8 @@ wuji-types, wuji-api and std (a crate for temp dirs is allowed in dev-dependenci
 - **gitio implements the git traits** (SPEC-api, ADR 0107). `Git` implements every wuji-api git trait, and its
   contract suites run on it (SPEC-api, "Contract suites").
   - Its plain types (Oid, GitError, the answers and requests below) live in wuji-types. gitio re-exports them, so a
-    caller's `gitio::` path still works.
+    caller's `gitio::` path still works, until the set after wave 4 that removes the re-exports (SPEC-api "The
+    re-export", ADR 0141).
   - Its inherent methods and the `pub repo` field stay until wave 5 (SPEC-api). So wave 1 changes no caller.
   - `push` and `range_diff` are deleted: nothing calls them. `system_version` stays private.
 
@@ -478,7 +479,7 @@ Their git commands and runner rules now say how ccvcslib answers, and gitio no l
   crashes on it), `replay` with it from 2.44, and 2.46.0 is the first git that sends a symref write to the
   reference-transaction hook (as `ref:<target>`, which land's guard reads; 2.45.x sends none). Proved by building
   2.40.1, 2.42.0, 2.43.7, 2.44.0, 2.45.0, 2.45.4, 2.46.0 and 2.56.0 (WO-gitio-git-floor). Under it, a refusal naming
-  the git found and the floor; cli calls it once per run (SPEC-cli 01, Folder context). This Mac has 2.56.
+  the git found and the floor; cli calls it once per run (SPEC-cli 01, Folder context). This Mac has 2.54.0.
 
 ## WO-gitio-2: typed operations (each a thin wrapper and a pure parser)
 | Operation | git | Returns |

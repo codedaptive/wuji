@@ -20,6 +20,7 @@ crates.
 | WO-cli-install: install, uninstall, --version | 07-install.md, 07-install-skill.md (the skill's words) | nothing: started 2026-11-18 |
 | WO-cli-help: ccwuji help, --help, -h | 08-help.md | nothing; touches the shell's dispatch as WO-cli-install does |
 | WO-cli-uninit: ccwuji uninit (ADR 0096) | 09-uninit.md | WO-cli-1; land guard_uninstall (SPEC-land 06) on ADR 0086's scoped read; folders remove_every_folder (SPEC-folders WO-folders-5) |
+| WO-cli-10 add-release, releases (ADR 0131) | 10-releases.md | WO-land-15 |
 
 Tests: ZUT for argument parsing, output rendering, exit-code mapping and each verb's decision as data.
 RIT (Nagatha, cli_rit): the built binary run as a child process against throwaway repositories.

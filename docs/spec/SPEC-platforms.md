@@ -14,8 +14,13 @@ No test run is made on Windows or Linux, and none is waited for: no GitHub Actio
 WSL, and no run on omega's Linux VM (ADR 0045). A defect found on either platform is a finding, fixed forward in the
 owning zone.
 
-Wuji runs on macOS 10.13 or later: free disk asks the volume's available capacity for important usage, which macOS
-has from 10.13 (SPEC-folders WO-folders-1, ADR 0035). Nothing older is built for or tested.
+macOS means Apple silicon (arm64) only (ADR 0133). The release builds macOS arm64 alone (no x86_64-apple-darwin
+target or asset). install.sh refuses an Intel Mac before any download, on stderr with exit 1: `ccwuji: Intel Macs
+are not supported; Wuji on macOS needs Apple silicon (arm64).` Linux and Windows stay x86_64.
+
+Wuji runs on macOS 11 or later, the first macOS Apple silicon runs. Free disk asks the volume's available capacity
+for important usage, which macOS has had since 10.13, so the floor holds it (SPEC-folders WO-folders-1, ADR 0035).
+Nothing older is built for or tested.
 
 Wuji builds with Rust 1.95 or newer (ADR 0092). The workspace's `Cargo.toml` sets `rust-version = "1.95"` in
 `[workspace.package]`, and every crate takes it with `rust-version.workspace = true`, so Cargo refuses an older

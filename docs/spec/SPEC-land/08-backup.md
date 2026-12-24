@@ -20,8 +20,9 @@
   with nothing to push opens no intent.
 - Never touches the remote's origin or integration branch; the guard's pre-push allows the backup namespace.
 
-## push_checkpoint(git, remote, refname, tip, actor) -> Checkpoint (ADR 0128)
-`ccwuji save-push` calls this (SPEC-cli 02) to put one request branch on a remote. `remote` is the config's
+## push_checkpoint(git, log, remote, refname, tip, actor) -> Checkpoint (ADR 0128)
+`ccwuji save-push` calls this (SPEC-cli 02) to put one request branch on a remote. `log` is the op log the intent
+records and the last verified checkpoint are read from (00 "Argument order"). `remote` is the config's
 `checkpoint_remote` (SPEC-cli 01 "Config"). `refname` is the branch, `refs/heads/req/<zone>/<request>`, and it keeps
 the same name on the remote. `tip` is the commit the save left on it. The function takes no lock: the leases below
 guard the remote, and oplog takes its own lock for the intent records.
@@ -31,6 +32,8 @@ guard the remote, and oplog takes its own lock for the intent records.
 - **Settle first.** On every run, any save-push intent left open on `remote` that names `refname` is closed from
   what ls_remote reads, the way backup settles its own: Done when the remote holds every ref the intent named at its
   new id, otherwise Failed naming each ref that is not, with what the remote holds. Nothing is pushed to repair it.
+- **An op-log error.** One reading the log or closing an intent while settling, or reading the last verified
+  checkpoint below, answers Failed{reason: the error's text}. Nothing is pushed.
 - **Read the remote.** `ls_remote(remote, [refname, <kept>])` gives `R`, the remote's id for `refname` (or none),
   and whether the kept ref below is there. `<kept>` is `refs/wuji/checkpoints/<zone>/<request>/<R in full hex>`, so
   it is read only once `R` is known: two reads, or one read with the prefix `refs/wuji/checkpoints/<zone>/<request>/`.
@@ -56,6 +59,9 @@ guard the remote, and oplog takes its own lock for the intent records.
   Then `push_labelled(remote, refs, op_label, atomic)` runs with WUJI_OP set. `atomic` is true when two refs are
   pushed and false for one. Every push is leased, never a bare force. The guard's pre-push lets it pass: neither ref
   is the origin or integration branch (06), whatever remote `checkpoint_remote` names.
+  - When open_remote_intent answers Repeated or AlreadyOpen, the op log already holds that intent: Failed{reason:
+    `the op log already holds save-push <op id> for <refname>, <open, done or failed>; nothing was pushed`}.
+    Nothing is pushed.
 - **Verify.** After the push answers, the remote is read again for every ref pushed. The intent is closed Done when
   the remote holds each at its new id, otherwise Failed naming each ref that is not, with what the remote holds. The
   answer:
@@ -72,12 +78,16 @@ guard the remote, and oplog takes its own lock for the intent records.
     - is_unreachable: Unreachable{reason}, git's stderr as given, trimmed of its last line break;
     - is_pre_push_refusal: LocalHookRefused{output}, the hook's stderr lines before git's own last line;
     - anything else: Failed{reason}, the error's text.
+  - A push that answers a number of outcomes other than one per ref pushed: Failed{reason: `expected one outcome
+    per pushed ref`}.
   - **When closing the intent fails.** The answer is still the one above, from what the remote holds, so a
     verified push answers Pushed. The intent stays open, and the next run's settle closes it from the remote before
     it decides. So the last verified checkpoint is read only after that settle.
 - **Repeat.** A repeat after any answer but Pushed reads the remote again and decides afresh. The commit is already
   `tip`, so the push sends the same commit and makes nothing new. A kept ref that is already there is not pushed
   again.
+- **Failed, whatever its reason,** is one answer to the caller: save-push gives it as `push-failed`, exit 5, with
+  the reason (SPEC-cli 02).
 - Tests. ZUT: the decision over (R, tip, ancestry, the last verified checkpoint, kept ref present) as data, with
   an R that an older checkpoint or a plain save held answering Diverged, and the answer over each
   push outcome, second read and error reading. ZIT (land, throwaway repository and a bare remote):

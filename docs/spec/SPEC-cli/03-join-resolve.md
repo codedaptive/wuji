@@ -113,9 +113,12 @@
   snapshot ref that holds them, `next: put those files back to the folder's version, then ccwuji join`.
   The request branch (HEAD) stays at the rebased tip, the record rewritten, and the folder's index goes back to the
   old tip as item 3 says of a move with a folder_tree; the next join finishes the move.
-- A set member's resolve: when the resolve leaves the set's merge (the request now sits on the zone
-  tip without the partners' content), the answer says so (JSON `left_partners`), the record is rewritten to {zone
-  tip, no partners}, and next is `ccwuji join`.
+- A set member's resolve keeps its partners (SPEC-join WO-join-6 "A resolve keeps the partners", ADR 0135):
+  - The record is rewritten to the base resolve answers, {the partner merge resolve made, its partners}, before the
+    folder moves. The answer names the partners kept, one line each (JSON `partners`), and next is `ccwuji join`.
+  - When that merge conflicts, the resolve stands. The answer says the partners were left, naming the partner zone
+    and the files (JSON `left_partners`, each {zone, files}), the record is rewritten to {zone tip, no partners}, and
+    the exit is 0. The next is `ccwuji join`, whose named partners then answer PartnersConflicted, as above.
 - join resolve's refusals are exit 3, owned by this request; the first line names what the steps before resolve
   moved, if anything, then join's reason:
   - the request ref moved since the pause: `next: put <ref> back at <id>, then ccwuji resolve`;

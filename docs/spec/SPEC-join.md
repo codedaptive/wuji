@@ -37,10 +37,12 @@ still come through the caller. Join stops after a rebase.
 - **JoinOps.** join gives land the trait SPEC-api defines: `join::Join::new(git, fs)` implements it, each method one
   call of the function it names. The functions stay public for cli until its wave.
 - **What moves to wuji-types.** Receipts, Settled, MappedCommit, MappedReplay, ReplayResult, JoinError,
-  JoinRunError, MarkedFile and OpenRequest, and the marker rule (file_markers, marked_lines), re-exported from join
-  under today's names until the last wave (SPEC-api).
+  JoinRunError, MarkedFile and OpenRequest, with JoinError's and JoinRunError's impls, and the two checks a replay
+  makes first, onto_found and tip_found (SPEC-api). join re-exports them under today's names until the set after
+  wave 4 that removes every re-export (SPEC-api "The re-export", ADR 0141).
+  The marker rule (file_markers, marked_lines) stays in join.
 - **The stand-in.** join-memory's JoinMemory, in this zone (SPEC-api). join's tests run the join_ops suite on Join
-  over git-memory and system-memory, and join-memory's run it on JoinMemory.
+  over git-memory and system-memory, and join-memory's run it on JoinMemory over git-memory.
 
 ## WO-join-1: replay in the store
 - `replay(base, tip, onto)`: gitio replay with `--attr-source=<onto>` when replay_available, else per commit of gitio rev_list(base, tip): merge_tree with
@@ -303,9 +305,30 @@ still come through the caller. Join stops after a rebase.
 - A replay conflict pauses as WO-join-3. The paused state (wuji-join.json) gains optional `base` and `partners`
   keys, absent for a plain join, so resolve hands the caller the request's new base.
   `resolve_on_base_settling(git, folder, tree, actor, receipts) -> Settled<(JoinAnswer, Option<RequestBase>)>` (as
-  built) returns it with Rebased. In the unchanged case the base after the resolve is {zone tip, no partners}: the request's commits now
-  sit on the zone tip without the partners' content, and the folder moves there with them, so it holds
-  no partner files.
+  built) returns it with Rebased.
+- **A resolve keeps the partners** (ADR 0135). A set member's resolve that completes never leaves the request without
+  the partners its paused state records.
+  - **The unchanged case.** Its pause replays onto the zone tip without the partners, so its resolve ends with the
+    request's commits on the zone tip. resolve then makes the partner merge again: make_partner_merge over the zone
+    tip as it then stands and the recorded partners, each at its recorded side. The request is put on that merge
+    with its resolved work, and the base after is {that merge, those partners}. The resolution is kept, and resolve
+    asks for it no more. How the resolved work comes to sit on the merge is join's to settle in its preflight,
+    against these lines.
+  - **The moved case.** Its pause already holds {M', partners}, and resolve answers that base, as before.
+  - **Unchanged inputs.** The next join with the same zone tip and the same partner sides is the unchanged case. It
+    joins without the conflict coming back, since nothing it replays meets it again.
+  - **Changed inputs.** A zone or partner side that moved is a moved partner: a remerge on the new inputs, never a
+    reuse of the merge resolve made.
+  - **A partner the zone already holds** is dropped, as make_partner_merge drops one. With none left the base after
+    is {zone tip, no partners}, and the folder holds no partner files.
+  - **The merge conflicting.** When make_partner_merge conflicts over the new zone tip, the resolve still stands, and
+    the request stays on the zone tip with base {zone tip, no partners}. The answer carries the conflict's partner
+    zone and files beside the Rebased, so the cli can say that the partners were left and why. The next join naming
+    those partners remerges and answers PartnersConflicted (exit 3, nothing moved), so the request never loops
+    through resolve.
+  - Tests: ZIT (join zone) for each case above. After a resolve in the unchanged case, the next join with the same
+    partners is ZoneJoined with no conflict, and the record still names the partners. A partner side moved after
+    the resolve remerges onto the new side.
 - **A partner is a zone, or one open request of a zone** (ADR 0047). Partner, and RequestBase's partners, carry an
   optional request: `Partner {zone, request: Option<String>, tip}`, the tip being the side merged.
   make_partner_merge merges the sides it is given, as before, and keeps each partner's `request` in the base it
@@ -331,17 +354,20 @@ still come through the caller. Join stops after a rebase.
 - **`join_on_base_with_origin_settling(git, folder, zone, request_ref, &RequestBase, origin, names, actor,
   receipts) -> Settled<BaseJoinWith>`** (ADR 0047, ADR 0066; as built), beside join_on_base. `origin` is the replay
   clip, the tip of the local `origin_branch` (SPEC-cli 03 item 2); it is the one form, with no wrapper that passes
-  no origin. `names` are the partners this join merges with, each `{zone, request: Option}`, in order; the
+  no origin. `names` are the partners this join merges with, each `{zone, request: Option}`; the
   harness passes them, so a member can read a partner's request that opened after its own cut. Empty `names` mean
   the record's own partners, in the record's order, each read as a named one is, so join_on_base_with with none is
   join_on_base. An empty list never asks for a join without them: each is kept or dropped by the rules below, as a
   named one is. The harness takes a request off its partners with release_partners_settling (WO-join-9).
   - Each side is read by the rule above. A partner whose side the zone already holds is dropped, as
     make_partner_merge drops one.
-  - The rest are compared with the record's partners by name, order and side. All the same, with the zone unmoved,
-    is the unchanged case (ZoneJoined).
+  - The rest are compared with the record's partners by name and side, in any order (ADR 0138). The same partners at
+    the same sides, with the zone unmoved, is the unchanged case (ZoneJoined), whatever order the caller named
+    them in. The order is not an input to the merge's content: the inputs are the zone tip and each partner's side
+    (ADR 0135).
   - Anything else is a moved partner: a remerge onto the zone tip and those sides, then Rebased with the new base,
-    and a stop. A record with no partners is no exception, so a plain request can be put on its partners' merge at
+    and a stop. The remerge takes the partners the record already holds in the record's order, then the new ones
+    in the order the caller named them, so the merge's parent order is the same whatever order a caller passes. A record with no partners is no exception, so a plain request can be put on its partners' merge at
     its join.
   - Its answers, refusals, ops and pauses are join_on_base's. join_on_base is join_on_base_with over the record's
     own partners, as before.
@@ -498,6 +524,9 @@ ZIT (join zone, ADR 0047): a request partner's side is its branch tip; it is rea
 gone, when the zone holds its tip, and when it holds the joining request's own commits, whose join then keeps every
 one of them; join_on_base_with with empty names joins as join_on_base over the record's partners, unchanged and with
 one moved; release_partners onto Z, with and without commits of its own, and a conflicted release that moves nothing.
+ZIT (join zone, ADR 0138): a request on four partners joined with the same names in a different order is ZoneJoined,
+nothing moved; with one side moved and the names reordered, the remerge's parents are the zone tip and then the
+partners in the record's order.
 ZUT (ADR 0049): the line origins as data (the line diff's own ZUTs are in wuji-types; SPEC-api); each hunk's home (one commit, an insertion between two
 lines of one commit, a line from before the base, a line of a commit the zone holds, lines of two commits); the
 check's Mismatch as data, since only a fault reaches it (no ZIT).

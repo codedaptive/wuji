@@ -141,6 +141,10 @@ are the ones Dan's ADR 0196 section 32 binds to.
 - **Unsaved paths.** After the save step, or in its place, the paths `ccwuji status` would list as changed or
   untracked are read (gitio status_paths), in path order, each once. These are in no commit and are not pushed.
   When there are any, one line follows save's lines: `not saved, so not pushed: <paths>`.
+- **A git failure reading the tip or the unsaved paths**, after the save step: exit 5, outcome `failed`, as any git
+  failure is (01), the line `the commit is saved here; reading <ref> before the push failed: <error>`, next
+  `ccwuji save-push`. Nothing is pushed, and a commit the save step made stands. JSON `remote` and `ref` are
+  given, `remote_commit` and `kept` are null, and `reason` is the error's text.
 - **The push step** runs after the lock is released. It calls land push_checkpoint (SPEC-land 08) with
   `checkpoint_remote`, the request branch and the tip read under the lock. Its lines come next:
   - Pushed: exit 0, outcome `pushed`, `pushed <ref> to <remote>; <remote> holds <id>`. When the old checkpoint was
@@ -198,7 +202,8 @@ are the ones Dan's ADR 0196 section 32 binds to.
     "remote_commit":null,"unsaved":["notes.txt"],"kept":null,
     "reason":"fatal: unable to access 'https://git.example/x.git/': Could not resolve host: git.example"}`
   The exit code and `ok` decide; `outcome` names the answer.
-- undo after a save-push takes back the save, as a save's undo (04). The remote branch is not moved back. The next
+- undo after a save-push takes back the save, as a save's undo (04): the save-push's op record is marked with the
+  remote, so undo passes over it (SPEC-oplog WO-oplog-2). The remote branch is not moved back. The next
   save-push moves it and keeps the undone commit at the kept ref, since that commit is the last verified
   checkpoint.
 - Tests:
@@ -217,7 +222,9 @@ are the ones Dan's ADR 0196 section 32 binds to.
       `refs/wuji/checkpoints/<zone>/<request>/<id>`;
     - a refusing remote pre-receive hook, and a refusing local pre-push hook, are each exit 3 `push-refused`;
     - no `checkpoint_remote` is exit 2 `no-remote` with nothing saved; an attempt folder is refused with nothing
-      saved.
+      saved;
+    - save, save-push, then `ccwuji undo` takes back the save: the branch is at the tip before the save, the work
+      shows as unsaved, and the remote branch is where the push left it.
   - **Hosted proof** (validation, cli's; Bob approved it, relayed by creator). The ZIT cases above run once more
     against a real hosted repository before rollout. They cover the atomic kept ref, a third party's push answered
     `remote-diverged` and left on the remote, and the retry. This is test routing only: the verb's contract is as

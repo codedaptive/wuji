@@ -58,8 +58,8 @@ This spec says what each does. Where each part lives, from wave 2 on, is in "Wav
   them as SPEC-api says.
 - **What moves to wuji-types.** RemoteIntentOutcome, IntentClose, MarkedRecord and MarkedLog, and the pure
   open_intents, open_marked_intents, op_label (with WUJI_OP_ENV), remote_intent_verdict and close_intent_record with
-  the record walks they use. oplog's twins call them from there, and oplog re-exports them under today's names until
-  the last wave.
+  the record walks they use. oplog's twins call them from there. oplog re-exports them under today's names
+  until the set after wave 4 that removes every re-export (SPEC-api "The re-export", ADR 0141).
 - **What stays.** The path forms of the functions land called (open_remote_intent, close_intent, read_marked_log,
   with_lock, recover) stay while cli calls them; each goes with its last caller outside oplog (wave 5 at the
   latest). read_wuji_trailers stays for cli.
@@ -159,6 +159,13 @@ This spec says what each does. Where each part lives, from wave 2 on, is in "Wav
 - `undo(scope)`: the last `done` op touching the scope's refs, reversed as a new op (expected = its `new`). Refused
   when a ref moved since, naming the op and actor that moved it.
 - `restore(op_id, refs)`: every named ref to its value as of that op, as one new op.
+- **A remote-marked record is not a step here** (ADR 0136). A remote intent and its close (WO-oplog-1, "Remote
+  intents") record moves on that remote, which can name a local ref's own name (save-push's, SPEC-land 08). No
+  ref in this repository moved. So undo never takes one as its op, a ref "moved since" never counts one, and
+  restore reads a ref's value as of an op from the records without the mark. Every reader that finds a step by
+  the refs it moved reads the mark to pass over them (read_marked_log). The record itself is unchanged.
+  ZIT (oplog): a done op moving a ref, then a remote intent naming the same ref closed Done; undo takes back the
+  op and is not refused as moved since, and restore to the op reads the local value.
 - Protected refs (caller supplies the list: the origin branch and each protected branch guard.json lists, SPEC-cli
   01 and SPEC-land 06; proven commits) are never moved backward; refused.
 - Evidence records (`refs/wuji/evidence/...`, SPEC-land 10) are written once and never moved, so undo and restore

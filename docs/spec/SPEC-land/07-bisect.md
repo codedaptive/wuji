@@ -4,8 +4,8 @@
 - Candidates: `rev-list --first-parent last_pass..failed` on the origin branch, oldest first: each landing, and each
   commit-files commit on it (03, commit_files_with_commit_hooks), probed like any other commit.
 - Wuji's own binary search: for each probe, a detached throwaway worktree at that commit (gitio
-  worktree_add --detach, in the system temp dir as `wuji-bisect-<pid>-<n>`: the pid of the process running the
-  search, and `n` counting that process's probes from 0), the caller's command run in it with the timeout and in
+  worktree_add --detach, in the folder the caller gives as `wuji-bisect-<op id>`, the id from the op log's
+  new_op_id, new for each probe; cli gives the system temp dir, wave 4), the caller's command run in it with the timeout and in
   its own process group, exit 0 = pass. The worktree is removed after each probe, also on failure; a test
   that checks nothing is left behind looks for that prefix. On Windows
   the probe runs in a job object of its own instead, and a probe past its timeout has the whole job ended

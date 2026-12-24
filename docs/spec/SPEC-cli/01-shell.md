@@ -95,6 +95,8 @@
   - Over a config with no `checkpoint_remote` it is written with no `--replace`, as `--moot-off` over no `moot` key
     is, and answers exit 0, outcome `written`. A different name over a set one is refused unless `--replace`, as
     every other key is. A repeat of init without the flag leaves the key as it is.
+  - A config file holding a value init would refuse (empty, or starting with `-`) cannot be read: exit 2,
+    bad-config, naming the file (below), for every verb that reads the config.
   - Wuji does not check that git knows the name. A name git does not know is save-push's Unreachable answer (02).
 - `ccwuji init --origin <branch> --integration <branch> --remote <name> ...`: writes it; repeat with the same
   values changes nothing; different values are refused unless `--replace`. Missing config: every other verb
@@ -320,6 +322,42 @@
   asks git for it before it takes a lock or writes anything. When git cannot name it, the verb answers exit 5,
   outcome `failed`, the one line `git could not name the repository's common dir`, next `repeat the same command`,
   with nothing written.
+
+## Overrides for Wuji's own rules (ADR 0140)
+- **A policy refusal** is one where Wuji chooses to stop an action that git could carry out safely: a threshold, a
+  required condition, or a host or platform limit. An **operational refusal** is one where the action cannot be done
+  correctly: a conflict, a lease or expected value that no longer holds, a missing commit, bad input, a held lock, or
+  git or the disk failing. Operational refusals take no override.
+- **Every policy refusal has a configurable override.** It is a config key (01 "Config") or a flag, as its scope
+  needs: one call, one folder, or the repository. Its default keeps today's behaviour, so an existing repository
+  sees no change.
+- **Each override is written in the spec beside its rule,** with four things: the default, the setting, its scope,
+  and its effect.
+- **The refusal names its setting.** A policy refusal's text, or its next, names the key or flag that would allow the
+  action, and its scope.
+- **Both modes are tested:** the refusal with the default, and the action allowed with the setting.
+- **No blanket bypass.** Each setting allows one rule's action and nothing else. No setting turns Wuji's checks off
+  as a whole.
+- **Existing rules.** A policy refusal written before ADR 0140 without an override gets one in the order Bob sets.
+  Until then it stands as written. A new policy refusal carries its override from the start.
+
+## Earlier versions of Wuji (ADR 0141)
+This section binds every order in every Wuji spec, not only cli's.
+- **No backward-compatibility requirement, for now.** No active or planned order carries scope that exists only
+  for an earlier version of Wuji. That means no legacy alias or old spelling, no fallback to an earlier form, no
+  migration of state an earlier version wrote, no reader kept only for an earlier record or file format, no release
+  blocker held for an earlier version, and no test that exists only for one. Such a line in an unbuilt order is
+  dropped from it.
+- **An interface change moves its current callers.** When a public function, trait, record or file format changes,
+  every caller in the workspace changes in the same set, coordinated through the orchestrator. Nothing keeps the old
+  form beside the new one.
+- **A concrete need goes to Bob first.** A case that needs compatibility goes to the orchestrator, for Bob, with the
+  example (the repository or tool that would break), before any compatibility work is written.
+- **No data is deleted for it.** Dropping compatibility never permits Wuji to delete or rewrite state an earlier
+  version wrote: refs, the op log, records, config or hooks.
+- **What is built stays until Bob orders its removal.** The paths already built for earlier versions, such as the
+  rename's move and the old names' readers (01 "Arguments", SPEC-oplog "The rename's move"), keep working as their
+  sections say.
 
 ## Operation key
 As built in 0.9.4 (ADR 0092 records the change from the earlier text):

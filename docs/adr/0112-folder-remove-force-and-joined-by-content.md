@@ -15,3 +15,13 @@
 - **`--force` never refuses for the folder's state.** The caller retires the folder. Wuji keeps the branch tip and
   a snapshot of any unsaved work under `refs/wuji/dropped/`, so nothing is lost. Only a held lock, an unreachable
   folder or a failed git stop it, and each of those changes nothing.
+
+## Amendment, 2026-12-24: no shared history, never joined by content
+- Decided by: Designer-Wuji, while Bob was away (RD-away), as built. The orchestrator recommended it.
+- Spec changed: SPEC-folders WO-folders-5 "Joined by content" and the SPEC-cli 05 `folder remove` row. A request
+  branch with no merge base with the branch read is never joined by content on it.
+- Why: a branch remade as a root commit (`git commit` on an unborn HEAD) shares no history with its zone. Its
+  "commits since its base" and "the paths it changed" then cover the whole tree, not this request's work, so a
+  match would prove nothing about what the request added. folders answers not joined before comparing anything,
+  and the spec now says so. Nothing is lost: the folder is refused, and the work can be brought back with `ccwuji
+  restore` onto the request branch, then removed, or kept with `--drop` or `--force`.
