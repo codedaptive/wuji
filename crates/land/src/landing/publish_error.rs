@@ -1,8 +1,7 @@
 use crate::landing::{LandError, LandingStateError};
-use crate::squash::SquashError;
 use crate::origin::HotfixRefusal;
-use gitio::GitError;
-use oplog::{OplogError, OpPhase};
+use crate::squash::SquashError;
+use wuji_types::{GitError, OpPhase, OplogError};
 
 #[derive(Debug)]
 pub enum PublishError {

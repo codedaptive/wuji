@@ -1,8 +1,6 @@
-// codechi:test rit
-//! packed_ref: every case as a row. Expected values come from packed_ref's contract (SPEC-land 06 "A pack of the
-//! refs": `<oid> SP <refname>` lines, the `#` header and `^` peel lines skipped, no value when absent or unreadable).
+// codechi:test zut
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::packed_ref::packed_ref;
 

@@ -1,8 +1,7 @@
-// codechi:test rit
-//! resolution_pairs: the resolution commit first, then each resolved path in order, a blob's id or `none`.
+// codechi:test zut
 
 use super::resolution_pairs;
-use gitio::Oid;
+use wuji_types::Oid;
 use std::path::PathBuf;
 
 const COMMIT: &str = "1111111111111111111111111111111111111111";

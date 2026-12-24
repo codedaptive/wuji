@@ -1,6 +1,6 @@
 // codechi:test zut
 use super::PromoteError;
-use gitio::{Oid, PushRefusal};
+use wuji_types::{Oid, PushRefusal};
 
 #[test]
 fn refusals_name_the_values_at_issue() {

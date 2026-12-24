@@ -1,9 +1,8 @@
-// codechi:test rit
-//! From<CommitPathsFailure>: Paths comes back inside CommitFiles(Paths), HookRefused as Refused, each unchanged.
+// codechi:test zut
 
 use crate::landing::{CommitFilesError, HookedCommitFilesCommitError};
-use gitio::HookedCommitRefusal;
-use snapshot::{CommitPathsError, CommitPathsFailure};
+use wuji_types::HookedCommitRefusal;
+use wuji_types::{CommitPathsError, CommitPathsFailure};
 use std::path::PathBuf;
 
 #[test]

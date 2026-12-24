@@ -1,81 +1,47 @@
-// codechi:test rit
-//! The replay record consumed by the publish it serves. Zone `land` is squashed at A1 and the squash kept; zone `b` is
-//! squashed, landed and published first, and after_publish_settling(b, others=[land]) replays A1 onto b's origin as A1'
-//! and records `refs/wuji/replayed/land/<A1>` = A1' (fixture replayed). The kept squash, naming A1 in its
-//! Wuji-Squash-Of, then lands as a merge and publishes. after_publish_settling(land) moves zone `land` past A1 and
-//! deletes the record in the same op: when A1' is the zone tip (put on origin) and when a join J sits on A1' (J
-//! replayed onto origin); a repeat after the consuming publish moves nothing and writes no op. Origin is never
-//! rewritten.
+// codechi:test zit
+use git_memory::GitMemory;
+use join_memory::JoinMemory;
+use land::{after_publish_settling, LandRefs, ZoneMove, ZoneRequests};
+use oplog_memory::LogMemory;
+use std::path::Path;
+use wuji_api::{GitObjects, GitRefs, LogOps};
+use wuji_types::{Oid, Receipts, RefUpdate, UpdateRefsOutcome};
 
-use crate::fixture::{
-    land_and_publish, origin_untouched, record_ref, replayed, zone, Fixture, Replayed, JOINED_FILES,
-    PUBLISHED,
-};
-use gitio::Oid;
-use land::ZoneMove;
-
-/// The replay of fixture replayed, checked to record A1' at A1's replay record. Answers it and the record ref.
-fn recorded(fx: &Fixture) -> (Replayed, String) {
-    let replayed = replayed(fx);
-    let record = record_ref(PUBLISHED, &replayed.a1);
-    assert_eq!(fx.git.read_ref(&record).unwrap(), Some(replayed.a1_replayed.clone()));
-    (replayed, record)
+fn commit(git: &GitMemory, parents: &[Oid], message: &str) -> Oid {
+    let tree = git.tree_of_files(&[]).unwrap();
+    git.commit_tree(&tree, parents, message, None, None).unwrap()
 }
 
-/// Up to the consuming publish: land's kept squash landed and published, after_publish_settling(land, []) checked to
-/// put the zone on origin. Answers (the record ref, origin).
-fn consumed(fx: &Fixture) -> (String, Oid) {
-    let (replayed, record) = recorded(fx);
-    let origin = land_and_publish(fx, &replayed.land_squash);
-    let moves = fx.move_zones(&zone(PUBLISHED, vec![]), &[]);
-    let expected = vec![ZoneMove::Moved {
-        zone: PUBLISHED.to_string(),
-        old: replayed.a1_replayed,
-        new: origin.clone(),
-        rebase: vec![],
-    }];
-    assert!(matches!(&moves, Ok(answer) if *answer == expected), "{moves:?}");
-    (record, origin)
+fn set(git: &GitMemory, name: &str, oid: &Oid) {
+    let update = RefUpdate { refname: name.into(), new: oid.clone(), old: git.read_ref(name).unwrap() };
+    assert_eq!(git.update_refs(&[update]).unwrap(), UpdateRefsOutcome::Updated);
 }
 
 #[test]
-fn the_publish_that_consumes_the_record_deletes_it() {
-    let fx = Fixture::new();
-    let (record, origin) = consumed(&fx);
-    assert_eq!(fx.git.read_ref(&record).unwrap(), None);
-    assert_eq!(fx.branch("zone/land"), origin);
-    origin_untouched(&fx, &origin);
-}
-
-#[test]
-fn a_replayed_publish_deletes_the_record_too() {
-    let fx = Fixture::new();
-    let (replayed, record) = recorded(&fx);
-    let joined = fx.join_onto(PUBLISHED, &replayed.a1_replayed, &JOINED_FILES, "joined after the replay");
-    let origin = land_and_publish(&fx, &replayed.land_squash);
-    let moves = fx.move_zones(&zone(PUBLISHED, vec![]), &[]);
-    assert!(moves.is_ok(), "{moves:?}");
-    let moves = moves.unwrap();
-    let [ZoneMove::Moved { zone: name, old, new, rebase }] = moves.as_slice() else {
-        panic!("the published zone must move: {moves:?}");
-    };
-    assert_eq!((name.as_str(), old, rebase), (PUBLISHED, &joined, &vec![]));
-    assert_eq!(fx.git.read_ref(&record).unwrap(), None);
-    assert_eq!(fx.branch("zone/land"), *new);
-    assert_eq!(fx.git.commit_info(new).unwrap().parents, vec![origin.clone()]);
-    origin_untouched(&fx, &origin);
-}
-
-#[test]
-fn a_repeat_after_the_consuming_publish_moves_nothing() {
-    let fx = Fixture::new();
-    let (record, origin) = consumed(&fx);
-    let records = fx.after_publish_records();
-    let repeat = fx.move_zones(&zone(PUBLISHED, vec![]), &[]);
-    let expected = vec![ZoneMove::Current { zone: PUBLISHED.to_string(), tip: origin.clone() }];
-    assert!(matches!(&repeat, Ok(answer) if *answer == expected), "{repeat:?}");
-    assert_eq!(fx.git.read_ref(&record).unwrap(), None);
-    assert_eq!(fx.after_publish_records(), records);
-    assert_eq!(fx.branch("zone/land"), origin);
-    origin_untouched(&fx, &origin);
+fn after_publish_consumes_the_replay_record_and_a_repeat_is_current() {
+    let git = GitMemory::new("/repo");
+    let log = LogMemory::new(&git);
+    let join = JoinMemory::new(&git);
+    let base = commit(&git, &[], "base\n");
+    let source = commit(&git, &[base.clone()], "source\n");
+    let peer = commit(&git, &[base.clone()], "peer\n");
+    let replay = commit(&git, &[peer.clone()], "source\n");
+    let squash = commit(&git, &[base], &format!("squash\n\nWuji-Zone: land\nWuji-Squash-Of: {source}\n"));
+    let origin = commit(&git, &[peer, squash], "publish\n");
+    let record = format!("refs/wuji/replayed/land/{source}");
+    set(&git, "refs/heads/main", &origin);
+    set(&git, "refs/heads/zone/land", &replay);
+    set(&git, &record, &replay);
+    let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
+    let zone = ZoneRequests { zone: "land".into(), requests: vec![] };
+    let receipts = Receipts(&|_: &Path| false);
+    let first = after_publish_settling(&git, &log, &join, &refs, &zone, &[], "actor", &receipts).unwrap();
+    assert_eq!(first[0].answer, ZoneMove::Moved { zone: "land".into(), old: replay, new: origin.clone(), rebase: vec![] });
+    assert_eq!(git.read_ref(&record).unwrap(), None);
+    assert_eq!(git.read_ref("refs/heads/zone/land").unwrap(), Some(origin.clone()));
+    let records = log.read_op_log().unwrap().records;
+    let again = after_publish_settling(&git, &log, &join, &refs, &zone, &[], "actor", &receipts).unwrap();
+    assert_eq!(again[0].answer, ZoneMove::Current { zone: "land".into(), tip: origin.clone() });
+    assert_eq!(log.read_op_log().unwrap().records, records);
+    assert_eq!(git.read_ref("refs/heads/main").unwrap(), Some(origin));
 }

@@ -1,7 +1,7 @@
-use std::io::ErrorKind;
 use std::path::PathBuf;
 
-use gitio::{ConfigScope, Git};
+use wuji_api::{FileSystem, GitRepo};
+use wuji_types::ConfigScope;
 
 use super::decide_hooks_path_setting::decide_hooks_path_setting;
 use super::decide_uninstall::decide_uninstall;
@@ -11,12 +11,12 @@ use super::hooks_path_verdict::HooksPathVerdict;
 use super::read_hook::read_hook;
 use super::{read_guard_chain, GuardError, GuardRemoved, SharedHooksPath, SharedRemoval};
 
-pub fn guard_uninstall(git: &Git) -> Result<GuardRemoved, GuardError> {
+pub fn guard_uninstall<G: ?Sized + GitRepo>(git: &G, fs: &dyn FileSystem) -> Result<GuardRemoved, GuardError> {
     let setting = git.hooks_path_setting().map_err(GuardError::Git)?;
     let hooks_dir = git.hooks_path().map_err(GuardError::Git)?;
     let mut found = Vec::with_capacity(GIT_HOOK_NAMES.len());
     for name in GIT_HOOK_NAMES {
-        let (_, state) = read_hook(&hooks_dir, name)?;
+        let (_, state) = read_hook(fs, &hooks_dir, name)?;
         found.push((name, state));
     }
     let wuji = decide_uninstall(&found);
@@ -43,21 +43,20 @@ pub fn guard_uninstall(git: &Git) -> Result<GuardRemoved, GuardError> {
         }
         HooksPathVerdict::Passes | HooksPathVerdict::Relative(_) => {}
     }
-    let chain = match read_guard_chain(git) {
+    let chain = match read_guard_chain(git, fs) {
         Err(GuardError::BadConfig { .. }) => None,
         other => other?,
     };
     for name in &wuji {
-        remove_if_present(hooks_dir.join(name))?;
+        remove_if_present(fs, hooks_dir.join(name))?;
     }
-    remove_if_present(guard_config_path(&git.common_dir().map_err(GuardError::Git)?))?;
+    remove_if_present(fs, guard_config_path(&git.common_dir().map_err(GuardError::Git)?))?;
     Ok(GuardRemoved { removed: wuji, chain, hooks_path, shared: None })
 }
 
-fn remove_if_present(path: PathBuf) -> Result<(), GuardError> {
-    match std::fs::remove_file(&path) {
-        Ok(()) => Ok(()),
-        Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
+fn remove_if_present(fs: &dyn FileSystem, path: PathBuf) -> Result<(), GuardError> {
+    match fs.remove_file(&path) {
+        Ok(_) => Ok(()),
         Err(error) => Err(GuardError::Io { path, error }),
     }
 }

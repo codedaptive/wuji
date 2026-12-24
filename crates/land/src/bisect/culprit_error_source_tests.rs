@@ -1,10 +1,9 @@
-// codechi:test rit
+// codechi:test zut
 //! source(): the inner WujiTrailerError for Trailers, none for NotALanding.
 
 use std::error::Error;
 
-use gitio::Oid;
-use oplog::{ChangeIdError, WujiTrailerError};
+use wuji_types::{ChangeIdError, Oid, WujiTrailerError};
 
 use super::CulpritError;
 

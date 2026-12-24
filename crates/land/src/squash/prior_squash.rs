@@ -1,11 +1,5 @@
-//! PriorSquash: the commit already at a zone's squash ref. A declaration only; choose_change_id_tests
-//! exercises it.
+use wuji_types::{ChangeId, CommitInfo, Oid};
 
-use gitio::{CommitInfo, Oid};
-use oplog::ChangeId;
-
-/// The commit, what it holds, its Wuji-Change-Id (None: it has none) and whether it is an ancestor of origin
-/// (already landed, so the next squash is a new change).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct PriorSquash {
     pub(crate) commit: Oid,

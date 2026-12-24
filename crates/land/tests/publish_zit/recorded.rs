@@ -1,16 +1,23 @@
-use crate::fixture::{refs, Fixture, ACTOR};
-use crate::push_close_lock::during_push;
+// codechi:test zit
+use crate::fixture::{refs, Fixture, ACTOR, NOT_GUARDED};
 use crate::require_none::REQUIRE_NONE;
 use land::{publish_with_push_judged_recorded, PublishRecordedError};
-use oplog::{open_intents, read_op_log};
+use oplog_memory::LogMemory;
+use wuji_api::LogOps;
+use wuji_types::{open_intents, GitError, OplogError};
 
 fn push_not_recorded(refuse: bool) {
     let (fx, squash) = Fixture::landed();
-    let answer = during_push(&fx.repo.path, &fx.common, refuse, || {
-        publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE))
-    });
-    let records = read_op_log(&fx.common).unwrap().records;
-    let open: Vec<_> = open_intents(&records).into_iter().filter(|r| r.kind == "publish-push").collect();
+    let log = LogMemory::new(&fx.git);
+    log.fail_once("close_intent", OplogError::StepRefused { why: "op log unavailable".into() });
+    if refuse {
+        fx.git.fail_once("push_labelled", GitError::refusal(vec![], "push unavailable"));
+    }
+    let answer = publish_with_push_judged_recorded(
+        &fx.git, &log, NOT_GUARDED, &fx.fs, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE),
+    );
+    let records = log.read_op_log().unwrap().records;
+    let open: Vec<_> = open_intents(&records).into_iter().filter(|record| record.kind == "publish-push").collect();
     assert_eq!(open.len(), 1);
     match answer {
         Err(PublishRecordedError::PushNotRecorded { op_id, pushed }) => {

@@ -1,10 +1,10 @@
-// codechi:test rit
+// codechi:test zut
 //! record_moves: none, deletes alone, writes alone, deletes then writes on distinct refs (each in its own order), and
 //! a delete of a ref a write also moves left out (the write wins) while the other deletes stay.
 
 use super::record_moves;
-use gitio::Oid;
-use oplog::RefMove;
+use wuji_types::Oid;
+use wuji_types::RefMove;
 
 const REF_1: &str = "refs/wuji/replayed/land/1111111111111111111111111111111111111111";
 const REF_2: &str = "refs/wuji/replayed/land/2222222222222222222222222222222222222222";

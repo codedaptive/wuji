@@ -1,13 +1,10 @@
-// codechi:test rit
-//! Display for ZoneResolveError: each refusal the zone resolve makes itself as literal text, and the Git and Write
-//! arms with the nested gitio and guard texts they embed. The Join, Oplog, Files and Tree arms embed another crate's
-//! text and have no row here.
+// codechi:test zut
 
 use super::ZoneResolveError;
 use crate::guard::GuardError;
-use gitio::{GitError, Oid};
-use join::MarkedFile;
-use oplog::{OpPhase, OpRecord, OpResult};
+use wuji_types::{GitError, Oid};
+use wuji_types::MarkedFile;
+use wuji_types::{OpPhase, OpRecord, OpResult};
 use std::io;
 use std::path::PathBuf;
 

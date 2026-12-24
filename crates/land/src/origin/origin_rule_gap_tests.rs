@@ -1,7 +1,7 @@
 // codechi:test zut
 use super::origin_rule_gap;
 use crate::evidence::{EvidenceEntry, EvidenceRecord, EvidenceRule, HotfixRule};
-use gitio::Oid;
+use wuji_types::Oid;
 
 #[test]
 fn origin_rule_gap_rows() {

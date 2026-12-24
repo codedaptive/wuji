@@ -1,10 +1,8 @@
-// codechi:test rit
-//! restored_after_fetch: Created at the fetched id; Vanished when the remote had no ref or no copy was read.
+// codechi:test zut
 
 use super::{restored_after_fetch, Restored};
-use gitio::{FetchRefOutcome, Oid};
+use wuji_types::{FetchRefOutcome, Oid};
 
-/// The one helper building values only a constructor makes (Oid::parse).
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()
 }

@@ -1,17 +1,14 @@
-// codechi:test rit
-//! decide_refused_push: every branch with literal ids: a lease at expected (remote at new, at expected, elsewhere and
-//! absent), an absent lease, and a lease at a found tip.
+// codechi:test zut
 
 use super::{decide_refused_push, PublishError, PushResult};
 use crate::origin::HotfixRefusal;
-use gitio::{Oid, PushRefusal};
+use wuji_types::{Oid, PushRefusal};
 
 const EXPECTED: &str = "1111111111111111111111111111111111111111";
 const NEW: &str = "2222222222222222222222222222222222222222";
 const OTHER: &str = "3333333333333333333333333333333333333333";
 const FOUND: &str = "5555555555555555555555555555555555555555";
 
-/// The one helper building values only a constructor makes (Oid::parse).
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()
 }

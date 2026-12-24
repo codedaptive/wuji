@@ -1,4 +1,4 @@
-use gitio::PushRefusal;
+use wuji_types::PushRefusal;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum HotfixRefusal {

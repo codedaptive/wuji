@@ -1,8 +1,8 @@
-// codechi:test rit
+// codechi:test zut
 use super::SquashRequestError;
 use crate::squash::{HookedCommitSquashError, SquashError};
-use gitio::HookedCommitRefusal;
-use join::JoinError;
+use wuji_types::HookedCommitRefusal;
+use wuji_types::JoinError;
 use std::error::Error;
 
 #[test]

@@ -1,16 +1,13 @@
-//! read_zone_commits: a zone's commits after its base, each with its Wuji-Request and whether it is a merge.
-//! No unit test: it runs git; taken_commits_tests and decide_order_tests cover what is decided from its answer.
-//! Covered by tests/squash_part_zit through squash_part_with_commit_hooks_settling: every case reads the zone here, and
-//! refusal_cases.rs merge_in_zone_is_refused_without_writes reads a merge.
-
 use crate::squash::{read_wuji_request, SquashError};
 use crate::squash_part::{SquashPartError, ZoneCommit};
-use gitio::{Git, Oid};
+use wuji_api::{GitHistory, GitObjects};
+use wuji_types::Oid;
 
-/// Each commit reachable from `tip` and not from `base`, oldest first, with its Wuji-Request read by
-/// read_wuji_request and `merge` true when it has more than one parent. A failed git run is
-/// SquashError::Git and a malformed Wuji-Change-Id SquashError::ChangeId, each as Squash.
-pub(crate) fn read_zone_commits(git: &Git, base: &Oid, tip: &Oid) -> Result<Vec<ZoneCommit>, SquashPartError> {
+pub(crate) fn read_zone_commits<G: ?Sized + GitObjects + GitHistory>(
+    git: &G,
+    base: &Oid,
+    tip: &Oid,
+) -> Result<Vec<ZoneCommit>, SquashPartError> {
     git.rev_list(base, tip)
         .map_err(SquashError::Git)?
         .into_iter()

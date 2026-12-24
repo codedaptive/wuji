@@ -1,9 +1,6 @@
-//! How a re-review failure reads: git's failure, the trailer failure as it is, or the refusal naming its commits.
-//! rereview_error_display_tests cover the Git, Trailers, NotSameChange and NoParent texts. No integration test reaches it yet.
-
 use std::fmt;
 
-use oplog::ChangeId;
+use wuji_types::ChangeId;
 
 use super::RereviewError;
 
@@ -23,7 +20,6 @@ impl fmt::Display for RereviewError {
     }
 }
 
-/// The id's text, or `none` for a commit with no Wuji-Change-Id.
 fn id_text(id: &Option<ChangeId>) -> &str {
     id.as_ref().map_or("none", ChangeId::as_str)
 }

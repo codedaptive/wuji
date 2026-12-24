@@ -1,13 +1,7 @@
-// codechi:test rit
-//! source(): the wrapped error for Git, Oplog, Trailers and ChangeId; none for the refusals squash and
-//! read_squash make themselves.
-
+// codechi:test zut
 use super::SquashError;
-use gitio::{GitError, Oid};
-use oplog::{ChangeIdError, OpPhase, OpRecord, OplogError, WujiTrailerError};
 use std::error::Error;
-
-/// The one helper building values only a constructor makes (Oid::parse).
+use wuji_types::{ChangeIdError, GitError, Oid, OpPhase, OpRecord, OplogError, WujiTrailerError};
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()
 }

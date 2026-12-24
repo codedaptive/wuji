@@ -1,9 +1,9 @@
-// codechi:test rit
+// codechi:test zut
 //! requests_to_rebase: requests based elsewhere are listed in input order; those based on the new tip are left out.
 
 use super::requests_to_rebase;
-use gitio::Oid;
-use join::OpenRequest;
+use wuji_types::Oid;
+use wuji_types::OpenRequest;
 
 const NEW: &str = "1111111111111111111111111111111111111111";
 const OLD: &str = "2222222222222222222222222222222222222222";

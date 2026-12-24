@@ -1,12 +1,9 @@
-// codechi:test rit
-//! Display for SquashPartError, as literal text: the op refusals name the op and both refs it moves and say nothing
-//! moved; an inner SquashError reads as SquashError's own text; Unreadable says why, then what to do. The State and
-//! Join arms embed another error's text and have no case here.
+// codechi:test zut
 
 use super::SquashPartError;
 use crate::squash::{HookedCommitSquashError, SquashError};
-use gitio::Oid;
-use oplog::{OpPhase, OpRecord, OpResult, RefMove};
+use wuji_types::Oid;
+use wuji_types::{OpPhase, OpRecord, OpResult, RefMove};
 
 fn record(phase: OpPhase) -> OpRecord {
     let a = Oid::parse("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa").unwrap();

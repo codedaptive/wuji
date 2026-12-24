@@ -1,27 +1,59 @@
 // codechi:test zit
-use crate::fixture::{Fixture, REQUEST, REQUEST_REF, ZONE_REF};
-use land::{SquashAnswer, SquashRequestAnswer};
+use crate::fixture::*;
+use join_memory::{JoinMemory, JoinMemoryAnswer};
+use oplog_memory::LogMemory;
+use std::path::Path;
+use wuji_api::GitObjects;
 
 #[test]
-fn request_squash_excludes_origin_commits_from_the_request_range() {
+fn squash_request_starts_after_origin() {
     let fx = Fixture::new();
-    let z0 = fx.commit(&fx.base, &[("base", "base\n"), ("zone0", "z0\n")], "z0", "other");
-    let d1 = fx.commit(&fx.base, &[("base", "base\n"), ("dev1", "d1\n")], "d1", "develop1");
-    let d2 = fx.commit(&d1, &[("base", "base\n"), ("dev1", "d1\n"), ("dev2", "d2\n")], "d2", "develop2");
-    let c1 = fx.commit(&d2, &[("base", "base\n"), ("dev1", "d1\n"), ("dev2", "d2\n"), ("own1", "c1\n")], "c1", REQUEST);
-    let c2 = fx.commit(&c1, &[("base", "base\n"), ("dev1", "d1\n"), ("dev2", "d2\n"), ("own1", "c1\n"), ("own2", "c2\n")], "c2", REQUEST);
-    let z1 = fx.commit(&z0, &[("base", "base\n"), ("zone0", "z0\n"), ("zone1", "z1\n")], "z1", "other");
-    fx.set_ref("refs/heads/main", &d2);
-    fx.set_ref(ZONE_REF, &z1);
-    fx.set_ref(REQUEST_REF, &c2);
-
-    let squashed = match fx.request_squash_from(&z0) {
-        SquashRequestAnswer::Squashed(SquashAnswer::Made(s)) => s,
-        other => panic!("expected Squashed(Made), got {other:?}"),
-    };
-    assert_eq!(squashed.source, c2);
-    assert_eq!(fx.files(&squashed.commit), ["base", "dev1", "dev2", "own1", "own2"]);
-    let info = fx.git.commit_info(&squashed.commit).unwrap();
-    assert_eq!(info.parents, vec![d2]);
+    let log = LogMemory::new(&fx.git);
+    let join = JoinMemory::new(&fx.git);
+    let zone = fx.commit(&fx.base, &[("zone", "z\n")], "zone", "other");
+    let origin = fx.commit(&fx.base, &[("develop", "d\n")], "develop", "other");
+    let first = fx.commit(&origin, &[("own1", "c1\n")], "c1", REQUEST);
+    let second = fx.commit(&first, &[("own2", "c2\n")], "c2", REQUEST);
+    fx.set_ref("refs/heads/main", &origin);
+    fx.set_ref(ZONE_REF, &zone);
+    fx.set_ref(REQUEST_REF, &second);
+    join.set_answer(JoinMemoryAnswer::ReplayRangeStartWithOrigin(Ok(Some(origin.clone()))));
+    answer_clean(&join, &first);
+    answer_clean(&join, &second);
+    let squash = made(fx.squash(&log, &join, &fx.base));
+    assert_eq!(squash.source, second);
+    let info = fx.git.commit_info(&squash.commit).unwrap();
+    assert_eq!(info.parents, vec![origin]);
     assert_eq!(info.message.lines().filter(|line| line.starts_with("- docs:")).collect::<Vec<_>>(), ["- docs: c1; c2"]);
+    for path in ["base", "develop", "own1", "own2"] {
+        assert!(fx.git.tree_entry(&info.tree, Path::new(path)).unwrap().is_some(), "{path}");
+    }
+    assert_eq!(fx.git.tree_entry(&info.tree, Path::new("zone")).unwrap(), None);
+}
+
+#[test]
+fn squash_request_uses_record_base_when_zone_moved() {
+    let fx = Fixture::new();
+    let log = LogMemory::new(&fx.git);
+    let join = JoinMemory::new(&fx.git);
+    let zone = fx.commit(&fx.base, &[("zone", "z\n")], "zone", "other");
+    let first = fx.commit(&zone, &[("first", "first\n")], "first work", REQUEST);
+    let origin = fx.commit(&fx.base, &[("zone", "z\n"), ("first", "first\n")], "published", "other");
+    let second = fx.commit(&first, &[("second", "second\n")], "second work", REQUEST);
+    let replayed_first = fx.commit(&origin, &[], "first work", REQUEST);
+    let replayed_second = fx.commit(&replayed_first, &[("second", "second\n")], "second work", REQUEST);
+    fx.set_ref("refs/heads/main", &origin);
+    fx.set_ref(ZONE_REF, &origin);
+    fx.set_ref(REQUEST_REF, &second);
+    join.set_answer(JoinMemoryAnswer::ReplayRangeStartWithOrigin(Ok(Some(zone.clone()))));
+    answer_clean(&join, &replayed_first);
+    answer_clean(&join, &replayed_second);
+    let squash = made(fx.squash(&log, &join, &zone));
+    assert_eq!(squash.source, second);
+    let info = fx.git.commit_info(&squash.commit).unwrap();
+    assert_eq!(info.parents, vec![origin]);
+    assert_eq!(info.message.lines().filter(|line| line.starts_with("- docs:")).collect::<Vec<_>>(), ["- docs: first work; second work"]);
+    for path in ["base", "zone", "first", "second"] {
+        assert!(fx.git.tree_entry(&info.tree, Path::new(path)).unwrap().is_some(), "{path}");
+    }
 }

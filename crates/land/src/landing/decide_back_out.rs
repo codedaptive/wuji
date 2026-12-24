@@ -1,5 +1,5 @@
 use crate::landing::{BackOutStep, LandingState};
-use gitio::Oid;
+use wuji_types::Oid;
 
 pub(crate) fn decide_back_out(
     origin: &Oid,

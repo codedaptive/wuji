@@ -1,7 +1,7 @@
 use crate::hotfix::HotfixOutcome;
 use crate::origin::HotfixRefusal;
 use crate::landing::CheckedPublish;
-use gitio::Oid;
+use wuji_types::Oid;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum HotfixJudged {

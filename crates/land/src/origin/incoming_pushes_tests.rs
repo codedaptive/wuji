@@ -1,6 +1,6 @@
 // codechi:test zut
 use super::{incoming_pushes, IncomingLayout};
-use gitio::{Oid, PushLease, PushRef};
+use wuji_types::{Oid, PushLease, PushRef};
 
 #[test]
 fn incoming_pushes_rows() {

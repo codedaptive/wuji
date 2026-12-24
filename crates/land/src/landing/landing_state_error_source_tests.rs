@@ -1,5 +1,4 @@
-// codechi:test rit
-//! source(): the git error for Git, the io error for Read, Write and Remove; none for Corrupt.
+// codechi:test zut
 
 use super::LandingStateError;
 use std::error::Error;
@@ -10,16 +9,15 @@ fn path() -> PathBuf {
     PathBuf::from("/r/wuji/landing.json")
 }
 
-/// The kind of the io error the source holds, or None when there is no io source.
 fn source_kind(error: &LandingStateError) -> Option<io::ErrorKind> {
     error.source().and_then(|s| s.downcast_ref::<io::Error>()).map(io::Error::kind)
 }
 
 #[test]
 fn git_source_is_the_git_error() {
-    let source = gitio::GitError { args: vec!["rev-parse".into()], code: Some(128), stderr: "not a repository".into() };
+    let source = wuji_types::GitError { args: vec!["rev-parse".into()], code: Some(128), stderr: "not a repository".into() };
     let error = LandingStateError::Git { path: PathBuf::from("/repo"), source: source.clone() };
-    assert_eq!(error.source().and_then(|s| s.downcast_ref::<gitio::GitError>()), Some(&source));
+    assert_eq!(error.source().and_then(|s| s.downcast_ref::<wuji_types::GitError>()), Some(&source));
 }
 
 #[test]

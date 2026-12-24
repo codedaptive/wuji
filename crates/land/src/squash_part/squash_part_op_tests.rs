@@ -1,7 +1,7 @@
-// codechi:test rit
+// codechi:test zut
 use super::squash_part_op;
-use gitio::Oid;
-use oplog::RefMove;
+use wuji_types::Oid;
+use wuji_types::RefMove;
 
 fn oid(hex: &str) -> Oid { Oid::parse(hex).unwrap() }
 

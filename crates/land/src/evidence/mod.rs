@@ -56,6 +56,8 @@ mod missing_items_tests;
 #[cfg(test)]
 mod missing_names_tests;
 #[cfg(test)]
+mod read_evidence_rule_tests;
+#[cfg(test)]
 mod utc_time_text_tests;
 
 pub use decode_evidence_rule::decode_evidence_rule;

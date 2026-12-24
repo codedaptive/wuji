@@ -1,5 +1,3 @@
-//! backup: in-flight refs pushed to a backup namespace on the remote, and restored.
-
 mod backup_error;
 mod backup_error_display;
 mod backup_error_error;
@@ -10,8 +8,6 @@ mod backup_type;
 mod local_ref;
 mod push_plan;
 mod restored;
-// The module is named after the function it holds (charter: a file is named after its symbol), which
-// shares the folder's name.
 #[allow(clippy::module_inception)]
 mod backup;
 mod backup_answer;
@@ -77,3 +73,50 @@ pub(crate) use restore_applied::restore_applied;
 pub(crate) use restore_op::restore_op;
 pub(crate) use restore_plan::restore_plan;
 pub(crate) use restored_after_fetch::restored_after_fetch;
+
+mod intent_close;
+mod push_ref_moves;
+#[cfg(test)]
+mod intent_close_tests;
+#[cfg(test)]
+mod push_ref_moves_tests;
+pub(crate) use intent_close::intent_close;
+pub(crate) use push_ref_moves::push_ref_moves;
+
+mod checkpoint;
+mod checkpoint_answer;
+mod checkpoint_intent_closes;
+mod checkpoint_op;
+mod decide_checkpoint;
+mod error_checkpoint;
+mod kept_ref;
+mod last_verified_checkpoint;
+mod push_checkpoint;
+mod refused_checkpoint;
+#[cfg(test)]
+mod checkpoint_answer_tests;
+#[cfg(test)]
+mod checkpoint_intent_closes_tests;
+#[cfg(test)]
+mod checkpoint_op_tests;
+#[cfg(test)]
+mod decide_checkpoint_tests;
+#[cfg(test)]
+mod error_checkpoint_tests;
+#[cfg(test)]
+mod kept_ref_tests;
+#[cfg(test)]
+mod last_verified_checkpoint_tests;
+#[cfg(test)]
+mod refused_checkpoint_tests;
+
+pub use checkpoint::Checkpoint;
+pub use push_checkpoint::push_checkpoint;
+pub(crate) use checkpoint_answer::checkpoint_answer;
+pub(crate) use checkpoint_intent_closes::checkpoint_intent_closes;
+pub(crate) use checkpoint_op::checkpoint_op;
+pub(crate) use decide_checkpoint::decide_checkpoint;
+pub(crate) use error_checkpoint::error_checkpoint;
+pub(crate) use kept_ref::kept_ref;
+pub(crate) use last_verified_checkpoint::last_verified_checkpoint;
+pub(crate) use refused_checkpoint::refused_checkpoint;

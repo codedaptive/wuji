@@ -1,82 +1,61 @@
-// codechi:test rit
-#![cfg(unix)]
-
-use crate::fixture::{refs, Fixture};
-use crate::plain_git::{commit, set_identity, tree};
-use land::{guard_decide_with_packs, read_guard_evidence, read_guard_packs, record_evidence};
-use land::{EvidenceRule, GuardHook, GuardVerdict};
-use std::fs;
-use std::os::unix::fs::PermissionsExt;
-use testkit::{raw_git, RawGitOpts};
+// codechi:test zit
+use git_memory::GitMemory;
+use land::{guard_decide_with_packs, read_guard_evidence, read_guard_packs, record_evidence, EvidenceRule, GuardHook, GuardVerdict, LandRefs, RefFacts};
+use oplog_memory::LogMemory;
+use system_memory::Memory;
+use wuji_api::{FileSystem, GitObjects, GitRefs, GitRepo};
+use wuji_types::{RefUpdate, UpdateRefsOutcome};
 
 const ZERO: &str = "0000000000000000000000000000000000000000";
 
 #[test]
 fn pack_refs_transactions_and_non_pack_moves() {
-    let fixture = Fixture::new();
-    let git = &fixture.git;
-    let path = &fixture.repo.path;
-    set_identity(path);
-    let base = commit(git, &tree(git, &[("a.txt", "base\n")]), &[], "base\n");
-    let child = commit(git, &tree(git, &[("a.txt", "child\n")]), std::slice::from_ref(&base), "child\n");
-    for name in ["refs/heads/main", "refs/heads/integration"] {
-        raw_git(path, &["update-ref", name, base.as_str()], &RawGitOpts::default());
-    }
-    record_evidence(git, "approval", &base, "zit@host", "", None).unwrap();
-    let evidence_ref = format!("refs/wuji/evidence/{base}/approval");
-    let evidence_oid = git.read_ref(&evidence_ref).unwrap().unwrap();
-    let guarded = [
-        ("refs/heads/main", base.as_str()),
-        ("refs/heads/integration", base.as_str()),
-        (evidence_ref.as_str(), evidence_oid.as_str()),
-    ];
-    let packed_path = path.join(".git/packed-refs");
-    let before = if packed_path.exists() { fs::read_to_string(&packed_path).unwrap() } else { String::new() };
-    for (name, _) in guarded {
-        assert!(path.join(".git").join(name).is_file(), "{name} must be loose");
-        assert!(!before.lines().any(|line| line.split_whitespace().nth(1) == Some(name)), "{name} is packed");
-    }
-
-    let hook_path = fixture.hooks.join("reference-transaction");
-    fs::write(&hook_path, "#!/bin/sh\nexec >> .git/pack-hook-runs\nprintf '== %s\\n' \"$1\"\ncat\n").unwrap();
-    fs::set_permissions(&hook_path, fs::Permissions::from_mode(0o755)).unwrap();
-    raw_git(path, &["pack-refs", "--all"], &RawGitOpts::default());
-    let recording = fs::read_to_string(path.join(".git/pack-hook-runs")).unwrap();
-    let prepared: Vec<&str> = recording
-        .split("== ")
-        .filter_map(|run| run.strip_prefix("prepared\n"))
-        .collect();
-    for (name, oid) in guarded {
-        for line in [format!("{ZERO} {oid} {name}"), format!("{oid} {ZERO} {name}")] {
-            assert!(prepared.iter().any(|input| input.lines().any(|actual| actual == line)), "missing {line}");
-        }
-    }
-
-    let hook = GuardHook::ReferenceTransaction { state: "prepared".into() };
-    let refs = refs();
-    let rule = EvidenceRule { land: vec![], publish: vec!["ccjin-proven".into()] };
-    let mut failures = Vec::new();
-    let mut check = |name: &str, input: &str, allow: bool| {
-        let packs = read_guard_packs(git, &hook, input, &refs, &[]).unwrap();
-        let evidence = read_guard_evidence(git, &hook, input, &refs).unwrap();
-        let got = guard_decide_with_packs(&hook, input, &refs, &[], None, Some(&rule), None, &evidence, &packs);
-        let correct = matches!((&got, allow), (GuardVerdict::Allow, true) | (GuardVerdict::Refuse { .. }, false));
-        if !correct {
-            failures.push(format!("{name}: got {got:?}, expected {}", if allow { "Allow" } else { "Refuse" }));
-        }
-    };
-    for (index, input) in prepared.iter().enumerate() {
-        check(&format!("pack prepared {index}"), input, true);
-    }
-
-    raw_git(path, &["update-ref", "refs/heads/integration", child.as_str()], &RawGitOpts::default());
-    let packed = fs::read_to_string(&packed_path).unwrap();
-    assert!(packed.lines().any(|line| line == format!("{base} refs/heads/integration")));
-    for (name, input) in [
-        ("create does not resolve to new", format!("{ZERO} {child} refs/heads/main\n")),
-        ("delete is not packed at old", format!("{child} {ZERO} refs/heads/integration\n")),
+    for (name, ref_kind, delete, mismatch) in [
+        ("origin create", 0, false, false),
+        ("origin delete", 0, true, false),
+        ("integration create", 1, false, false),
+        ("integration delete", 1, true, false),
+        ("evidence create", 2, false, false),
+        ("evidence delete", 2, true, false),
+        ("create does not resolve to new", 0, false, true),
+        ("delete is not packed at old", 1, true, true),
     ] {
-        check(name, &input, false);
+        let git = GitMemory::new("/repo");
+        let log = LogMemory::new(&git);
+        let fs = Memory::new();
+        let blob = git.write_blob(b"base\n").unwrap();
+        let tree = git.tree_of_files(&[("a.txt".into(), blob)]).unwrap();
+        let base = git.commit_tree(&tree, &[], "base\n", None, None).unwrap();
+        let blob = git.write_blob(b"child\n").unwrap();
+        let tree = git.tree_of_files(&[("a.txt".into(), blob)]).unwrap();
+        let child = git.commit_tree(&tree, std::slice::from_ref(&base), "child\n", None, None).unwrap();
+        let evidence_ref = format!("refs/wuji/evidence/{base}/approval");
+        for refname in ["refs/heads/main", "refs/heads/integration"] {
+            let update = RefUpdate { refname: refname.into(), old: None, new: base.clone() };
+            assert_eq!(git.update_refs(&[update]).unwrap(), UpdateRefsOutcome::Updated, "{name}");
+        }
+        record_evidence(&git, &log, "approval", &base, "zit@host", "", None).unwrap();
+        let evidence_oid = git.read_ref(&evidence_ref).unwrap().unwrap();
+        let packed = format!("# pack-refs with: peeled\n{base} refs/heads/main\n{base} refs/heads/integration\n{evidence_oid} {evidence_ref}\n");
+        fs.write_whole(&git.common_dir().unwrap().join("packed-refs"), packed.as_bytes()).unwrap();
+        if mismatch && delete {
+            let update = RefUpdate { refname: "refs/heads/integration".into(), old: Some(base.clone()), new: child.clone() };
+            assert_eq!(git.update_refs(&[update]).unwrap(), UpdateRefsOutcome::Updated, "{name}");
+        }
+        let (refname, resolved, packed_oid) = match ref_kind {
+            0 => ("refs/heads/main", base.clone(), base.clone()),
+            1 => ("refs/heads/integration", if mismatch { child.clone() } else { base.clone() }, base.clone()),
+            _ => (evidence_ref.as_str(), evidence_oid.clone(), evidence_oid.clone()),
+        };
+        let value = if mismatch { &child } else { &packed_oid };
+        let input = if delete { format!("{value} {ZERO} {refname}\n") } else { format!("{ZERO} {value} {refname}\n") };
+        let hook = GuardHook::ReferenceTransaction { state: "prepared".into() };
+        let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
+        let rule = EvidenceRule { land: vec![], publish: vec!["ccjin-proven".into()] };
+        let packs = read_guard_packs(&git, &fs, &hook, &input, &refs, &[]).unwrap();
+        assert_eq!(packs, vec![RefFacts { refname: refname.into(), resolved: Some(resolved), packed: Some(packed_oid) }], "{name}");
+        let evidence = read_guard_evidence(&git, &hook, &input, &refs).unwrap();
+        let got = guard_decide_with_packs(&hook, &input, &refs, &[], None, Some(&rule), None, &evidence, &packs);
+        assert!(matches!((&got, mismatch), (GuardVerdict::Allow, false) | (GuardVerdict::Refuse { .. }, true)), "{name}: {got:?}");
     }
-    assert!(failures.is_empty(), "{failures:#?}");
 }

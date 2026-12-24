@@ -1,6 +1,3 @@
-//! withdraw: a zone's squash withdrawn before it lands, its squash ref deleted in one op, with the refusals for a
-//! squash already published or in the landing in flight.
-
 mod decide_withdraw;
 #[allow(clippy::module_inception)]
 mod withdraw;

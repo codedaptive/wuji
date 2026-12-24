@@ -1,11 +1,13 @@
 use crate::landing::{read_landing_state, resolve_landing_state};
 use crate::squash::{read_prior_squash, read_tip, LandRefs};
 use crate::withdraw::{decide_withdraw, withdraw_op, WithdrawAnswer, WithdrawError};
-use gitio::Git;
-use oplog::{apply, new_op_id, unix_now, ApplyOutcome, OplogError};
+use wuji_api::{FileSystem, GitHistory, GitObjects, GitRefs, GitRepo, LogOps};
+use wuji_types::{ApplyOutcome, OplogError};
 
-pub(crate) fn withdraw_ref(
-    git: &Git,
+pub(crate) fn withdraw_ref<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory, L: ?Sized + LogOps>(
+    git: &G,
+    log: &L,
+    fs: &dyn FileSystem,
     refs: &LandRefs,
     zone: &str,
     refname: &str,
@@ -16,7 +18,7 @@ pub(crate) fn withdraw_ref(
         return Ok(WithdrawAnswer::Absent);
     };
     let common = git.common_dir().map_err(WithdrawError::Git)?;
-    let state = match read_landing_state(&common).map_err(WithdrawError::State)? {
+    let state = match read_landing_state(fs, &common).map_err(WithdrawError::State)? {
         Some(state) => {
             let integration = read_tip(git, &format!("refs/heads/{}", refs.integration_branch))
                 .map_err(WithdrawError::Squash)?;
@@ -25,8 +27,8 @@ pub(crate) fn withdraw_ref(
         None => None,
     };
     decide_withdraw(zone, &prior.commit, &origin, prior.in_origin, state.as_ref())?;
-    let op = withdraw_op(refname, &prior.commit, new_op_id(), actor, unix_now()).map_err(WithdrawError::Git)?;
-    withdraw_applied(apply(git, &common, &op))?;
+    let op = withdraw_op(refname, &prior.commit, log.new_op_id(), actor, log.unix_now()).map_err(WithdrawError::Git)?;
+    withdraw_applied(log.apply(&op))?;
     Ok(WithdrawAnswer::Withdrawn { commit: prior.commit, change_id: prior.change_id })
 }
 

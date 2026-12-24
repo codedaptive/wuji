@@ -1,18 +1,11 @@
-//! make_landing_target: the commit a landing moves integration to, writing the merge commit when one is needed, with
-//! the merge's receipt paths settled to the side it merges onto.
-//! No unit test: it runs git; is_fast_forward_tests covers its decisions and join's settle_in_tests the settling.
-//! Covered by the landing_zit tests a_squash_on_origin_fast_forwards_integration_to_the_squash,
-//! a_squash_behind_a_moved_origin_lands_as_a_merge_commit (parents, message, tree, the squash commit unchanged),
-//! a_conflicting_squash_moves_nothing_and_writes_no_state and landing_settles_receipts_to_integration, and by the
-//! squash_zit cases in would_merge_with_cases.rs and would_merge_with_settles_against_the_running_result.
-
 use crate::landing::{is_fast_forward, landing_message, LandError, LandingTarget};
 use crate::squash::{check_attr_source, git_error_from_join, Squash};
-use gitio::{Git, MergeTreeOutcome, Oid};
-use join::{settle_receipts, Receipts, Settled};
+use wuji_api::{GitHistory, GitObjects, GitRefs, JoinOps};
+use wuji_types::{MergeTreeOutcome, Oid, Receipts, Settled};
 
-pub(crate) fn make_landing_target(
-    git: &Git,
+pub(crate) fn make_landing_target<G: ?Sized + GitRefs + GitObjects + GitHistory, J: ?Sized + JoinOps>(
+    git: &G,
+    join: &J,
     integration: &Oid,
     squash: &Squash,
     parents: &[Oid],
@@ -24,8 +17,9 @@ pub(crate) fn make_landing_target(
     }
     check_attr_source(git, integration).map_err(LandError::Squash)?;
     let outcome = git.merge_tree(integration, None, integration, &squash.commit).map_err(LandError::Git)?;
-    let Settled { answer: outcome, settled } =
-        settle_receipts(git, integration, outcome, receipts).map_err(|e| LandError::Git(git_error_from_join(e)))?;
+    let Settled { answer: outcome, settled } = join
+        .settle_receipts(integration, outcome, receipts)
+        .map_err(|e| LandError::Git(git_error_from_join(e)))?;
     let tree = match outcome {
         MergeTreeOutcome::Clean(tree) => tree,
         MergeTreeOutcome::Conflicted { tree, files } => {

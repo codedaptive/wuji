@@ -1,10 +1,8 @@
-// codechi:test rit
-//! would_merge_step: a Commit target continues with that commit; a Conflicted target stops naming the step, the
-//! squash's commit and the files in order.
+// codechi:test zut
 
 use super::{would_merge_step, WouldMergeWith};
 use crate::landing::LandingTarget;
-use gitio::Oid;
+use wuji_types::Oid;
 use std::ops::ControlFlow;
 use std::path::PathBuf;
 

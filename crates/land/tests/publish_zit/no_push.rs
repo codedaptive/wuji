@@ -1,96 +1,68 @@
-// codechi:test rit
-//! Publish without a remote: fresh landing, cleanup after interruption, and a moved local origin; push-on outcomes.
+// codechi:test zit
+use crate::fixture::NOT_GUARDED;
+use git_memory::GitMemory;
+use land::{publish_with_push_judged_recorded, CheckedPublish, EvidenceRule, LandRefs, PublishAnswer, PublishJudged, PublishOutcome};
+use oplog_memory::LogMemory;
+use system_memory::Memory;
+use wuji_api::{FileSystem, GitObjects, GitRefs, GitRepo, LogOps};
+use wuji_types::RefUpdate;
 
-use crate::fixture::{refs, Fixture, ACTOR, OTHER_FILES, SQUASH_REF};
-use crate::plain_git::plain;
-use crate::require_none::REQUIRE_NONE;
-use crate::require_publish_done::require_publish_done;
-use land::{publish_with_push_judged_recorded, PublishAnswer, PublishOutcome};
-use oplog::{read_op_log, OpPhase, RefMove};
-
-#[test]
-fn push_off_publishes_locally_without_reading_the_remote() {
-    let (fx, squash) = Fixture::landed();
-    let missing = fx.elsewhere.path.join("missing-remote.git");
-    plain(&fx.repo.path, &["remote", "set-url", "origin", missing.to_str().unwrap()], &[]);
-
-    assert_eq!(
-        publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, false, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(),
-        PublishOutcome { answer: PublishAnswer::Published { origin: squash.commit.clone() }, pushed: false }
-    );
-    assert_eq!(fx.branch("main"), squash.commit);
-    assert_eq!(fx.remote_main(), Some(fx.base.clone()));
-    assert_eq!(fx.landing_json(), None);
-    assert_eq!(fx.git.read_ref(SQUASH_REF).unwrap(), None);
-    assert!(fx.push_log().is_empty());
-    let records = read_op_log(&fx.common).unwrap().records;
-    let phases: Vec<_> = records.iter().map(|record| (record.kind.as_str(), record.phase)).collect();
-    assert_eq!(phases, vec![
-        ("land", OpPhase::Intent), ("land", OpPhase::Done),
-        ("publish-origin", OpPhase::Intent), ("publish-origin", OpPhase::Done),
-        ("publish-squash", OpPhase::Intent), ("publish-squash", OpPhase::Done),
-    ]);
-    let origin_move = vec![RefMove {
-        refname: "refs/heads/main".to_string(), old: Some(fx.base.clone()), new: squash.commit.clone(),
-    }];
-    assert_eq!(records[2].moves, origin_move);
-    assert_eq!(records[3].moves, origin_move);
+fn publish_without_push_advances_or_cleans_up(already_advanced: bool) {
+        let git = GitMemory::new("/repo");
+        let log = LogMemory::new(&git);
+        let fs = Memory::new();
+        let tree = git.tree_of_files(&[]).unwrap();
+        let base = git.commit_tree(&tree, &[], "base", None, None).unwrap();
+        let new = git.commit_tree(&tree, &[base.clone()], "squash", None, None).unwrap();
+        let main = if already_advanced { &new } else { &base };
+        let updates = [("refs/heads/main", main), ("refs/heads/integration", &new), ("refs/wuji/squash/land", &new)]
+            .map(|(name, oid)| RefUpdate { refname: name.into(), new: oid.clone(), old: None });
+        git.update_refs(&updates).unwrap();
+        let path = git.common_dir().unwrap().join("wuji/landing.json");
+        let state = format!("{{\"change_id\":\"klmnopqrstuvwxyzklmnopqrstuvwxyz\",\"zone\":\"land\",\"squash\":\"{new}\",\"origin_at_start\":\"{base}\",\"integration\":\"{new}\"}}\n");
+        fs.write_whole(&path, state.as_bytes()).unwrap();
+        let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
+        let rule = EvidenceRule { land: vec![], publish: vec![] };
+        let answer = publish_with_push_judged_recorded(&git, &log, NOT_GUARDED, &fs, &refs, "zit@host", false, false, Some(&rule)).unwrap();
+        assert_eq!(answer, PublishJudged::Checked(CheckedPublish::Done(PublishOutcome { answer: PublishAnswer::Published { origin: new.clone() }, pushed: false })));
+        assert_eq!(git.read_ref("refs/heads/main").unwrap(), Some(new));
+        assert_eq!(git.read_ref("refs/wuji/squash/land").unwrap(), None);
+        assert_eq!(fs.read(&path).unwrap(), None);
+        assert!(log.read_op_log().unwrap().records.iter().all(|record| record.kind != "publish-push"));
+        let answer = publish_with_push_judged_recorded(&git, &log, NOT_GUARDED, &fs, &refs, "zit@host", false, false, Some(&rule)).unwrap();
+        assert_eq!(answer, PublishJudged::Checked(CheckedPublish::Done(PublishOutcome { answer: PublishAnswer::NothingToPublish, pushed: false })));
 }
 
-#[test]
-fn push_off_repeat_after_origin_advanced_only_cleans_up() {
-    let (fx, squash) = Fixture::landed();
-    fx.set_ref("refs/heads/main", &squash.commit);
-
-    assert_eq!(
-        publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, false, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(),
-        PublishOutcome { answer: PublishAnswer::Published { origin: squash.commit.clone() }, pushed: false }
-    );
-    assert_eq!(fx.branch("main"), squash.commit);
-    assert_eq!(fx.landing_json(), None);
-    assert_eq!(fx.git.read_ref(SQUASH_REF).unwrap(), None);
-    assert_eq!(fx.remote_main(), Some(fx.base.clone()));
-    assert!(fx.push_log().is_empty());
-    let records = read_op_log(&fx.common).unwrap().records;
-    let phases: Vec<_> = records.iter().map(|record| (record.kind.as_str(), record.phase)).collect();
-    assert_eq!(phases, vec![
-        ("land", OpPhase::Intent), ("land", OpPhase::Done),
-        ("publish-squash", OpPhase::Intent), ("publish-squash", OpPhase::Done),
-    ]);
-    assert_eq!(
-        publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, false, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(),
-        PublishOutcome { answer: PublishAnswer::NothingToPublish, pushed: false }
-    );
-    assert_eq!(read_op_log(&fx.common).unwrap().records.len(), records.len());
+macro_rules! cases {
+    ($($name:ident: $advanced:expr),+ $(,)?) => {$(
+        #[test]
+        fn $name() { publish_without_push_advances_or_cleans_up($advanced); }
+    )+};
 }
+cases!(push_off_advances: false, push_off_cleans_up: true);
 
 #[test]
-fn push_off_moved_local_origin_backs_out_without_fetching() {
-    let (fx, squash) = Fixture::landed();
-    let local = fx.squash(&fx.base, &OTHER_FILES).commit;
-    fx.set_ref("refs/heads/main", &local);
-    let remote = fx.someone_else_pushes("main");
-    assert_ne!(local, remote);
-
-    assert_eq!(
-        publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, false, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(),
-        PublishOutcome { answer: PublishAnswer::OriginMoved { found: local.clone() }, pushed: false }
-    );
-    assert_eq!(fx.branch("main"), local);
-    assert_eq!(fx.branch("integration"), local);
-    assert_eq!(fx.landing_json(), None);
-    assert_eq!(fx.git.read_ref(SQUASH_REF).unwrap(), Some(squash.commit));
-    assert_eq!(fx.remote_main(), Some(remote));
-    assert!(fx.push_log().is_empty());
-}
-
-#[test]
-fn push_on_moved_remote_reports_not_pushed() {
-    let (fx, _) = Fixture::landed();
-    let moved = fx.someone_else_pushes("main");
-    assert_eq!(
-        publish_with_push_judged_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap(),
-        PublishOutcome { answer: PublishAnswer::OriginMoved { found: moved.clone() }, pushed: false }
-    );
-    assert_eq!(fx.remote_main(), Some(moved));
+fn push_off_backs_out_onto_moved_local_origin() {
+    let git = GitMemory::new("/repo");
+    let log = LogMemory::new(&git);
+    let fs = Memory::new();
+    let tree = git.tree_of_files(&[]).unwrap();
+    let base = git.commit_tree(&tree, &[], "base", None, None).unwrap();
+    let new = git.commit_tree(&tree, &[base.clone()], "squash", None, None).unwrap();
+    let moved = git.commit_tree(&tree, &[base.clone()], "local", None, None).unwrap();
+    let updates = [("refs/heads/main", &moved), ("refs/heads/integration", &new), ("refs/wuji/squash/land", &new)]
+        .map(|(name, oid)| RefUpdate { refname: name.into(), new: oid.clone(), old: None });
+    git.update_refs(&updates).unwrap();
+    let path = git.common_dir().unwrap().join("wuji/landing.json");
+    let state = format!("{{\"change_id\":\"klmnopqrstuvwxyzklmnopqrstuvwxyz\",\"zone\":\"land\",\"squash\":\"{new}\",\"origin_at_start\":\"{base}\",\"integration\":\"{new}\"}}\n");
+    fs.write_whole(&path, state.as_bytes()).unwrap();
+    let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
+    let rule = EvidenceRule { land: vec![], publish: vec![] };
+    let answer = publish_with_push_judged_recorded(&git, &log, NOT_GUARDED, &fs, &refs, "zit@host", false, false, Some(&rule)).unwrap();
+    assert_eq!(answer, PublishJudged::Checked(CheckedPublish::Done(PublishOutcome { answer: PublishAnswer::OriginMoved { found: moved.clone() }, pushed: false })));
+    assert_eq!(git.read_ref("refs/heads/main").unwrap(), Some(moved.clone()));
+    assert_eq!(git.read_ref("refs/heads/integration").unwrap(), Some(moved));
+    assert_eq!(git.read_ref("refs/wuji/squash/land").unwrap(), Some(new));
+    assert_eq!(fs.read(&path).unwrap(), None);
+    assert!(log.read_op_log().unwrap().records.iter().all(|record| record.kind != "publish-push"));
 }

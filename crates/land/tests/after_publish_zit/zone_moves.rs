@@ -1,144 +1,49 @@
-// codechi:test rit
-//! After land's own squash_with_commit_hooks_settling, land_batch_checked_settling (no receipts) and
-//! publish_with_push_judged_recorded (under the empty rule) of zone `land`, another zone is replayed onto the new origin with
-//! its open requests listed to rebase; the publishing zone with no join since its squash is put on origin, and one with
-//! a later join has only that join replayed onto origin; the replayed zone's op also writes the replay record of each
-//! commit it replayed; a zone whose commit conflicts with the published squash is left in place and listed with its
-//! file while another zone in the same call still moves; a repeat answers Current for every zone and writes no op.
-//! Every case checks that origin, local and remote, is where publish left it.
-
-use crate::fixture::{
-    done_moves, record_ref, request, zone, zone_move, Fixture, B_FILES, C_FILES, PUBLISHED,
-    PUBLISHED_FILES,
-};
-use gitio::Oid;
-use land::ZoneMove;
-use oplog::RefMove;
-use std::path::PathBuf;
-
-/// The published zone's later join: PUBLISHED_FILES plus later.txt.
-const LATER_FILES: [(&str, &str); 3] =
-    [("a.txt", "one\nTWO\nthree\n"), ("later.txt", "later\n"), ("p.txt", "published\n")];
-
-/// Origin, local and remote, is still the published commit.
-fn origin_unchanged(fx: &Fixture, origin: &Oid) {
-    assert_eq!(fx.branch("main"), *origin);
-    assert_eq!(fx.remote_main(), Some(origin.clone()));
-}
+// codechi:test zit
+use crate::fixture::{commit, refs, setup, zone, ACTOR};
+use join_memory::{JoinMemory, JoinMemoryAnswer};
+use land::{after_publish_settling, ZoneMove};
+use oplog_memory::LogMemory;
+use std::path::{Path, PathBuf};
+use wuji_api::{GitRefs, LogOps};
+use wuji_types::{MappedCommit, MappedReplay, OpenRequest, Receipts, ReplayResult, Settled};
 
 #[test]
-fn another_zone_is_replayed_onto_the_new_origin() {
-    let fx = Fixture::new();
-    let published_tip = fx.join_onto(PUBLISHED, &fx.base, &PUBLISHED_FILES, "published work");
-    let b_tip = fx.join_onto("b", &fx.base, &B_FILES, "b work");
-    let b_request = request("r1", &b_tip, &b_tip);
-    let origin = fx.publish();
-    let moves = fx.move_zones(&zone(PUBLISHED, vec![]), &[zone("b", vec![b_request.clone()])])
-        .unwrap();
-    let ZoneMove::Moved { zone: name, old, new, rebase } = &moves[1] else {
-        panic!("zone b must move: {moves:?}");
-    };
-    assert_eq!((name.as_str(), old, rebase), ("b", &b_tip, &vec![b_request]));
-    assert_eq!(fx.branch("zone/b"), *new);
-    assert_eq!(fx.git.commit_info(new).unwrap().parents, vec![origin.clone()]);
-    assert_eq!(fx.files(new), ["a.txt", "b.txt", "p.txt"]);
-    assert_eq!(fx.file(new, "b.txt"), "b\n");
-    assert_eq!(fx.file(new, "a.txt"), "one\nTWO\nthree\n");
-    // Zone b's op moves the zone, then writes the replay record of its one replayed commit, absent before.
-    let b_record = RefMove { refname: record_ref("b", &b_tip), old: None, new: new.clone() };
-    let b_moves = [zone_move("refs/heads/zone/b", &b_tip, new), vec![b_record]].concat();
-    assert_eq!(done_moves(&fx), vec![zone_move("refs/heads/zone/land", &published_tip, &origin), b_moves]);
-    origin_unchanged(&fx, &origin);
-}
-
-#[test]
-fn the_publishing_zone_with_no_later_joins_is_put_on_origin() {
-    let fx = Fixture::new();
-    let tip = fx.join_onto(PUBLISHED, &fx.base, &PUBLISHED_FILES, "published work");
-    let open = request("r1", &tip, &tip);
-    let origin = fx.publish();
-    let moves = fx.move_zones(&zone(PUBLISHED, vec![open.clone()]), &[]).unwrap();
-    assert_eq!(
-        moves,
-        vec![ZoneMove::Moved { zone: PUBLISHED.to_string(), old: tip.clone(), new: origin.clone(), rebase: vec![open] }]
-    );
-    assert_eq!(fx.branch("zone/land"), origin);
-    assert_eq!(done_moves(&fx), vec![zone_move("refs/heads/zone/land", &tip, &origin)]);
-    origin_unchanged(&fx, &origin);
-}
-
-#[test]
-fn the_publishing_zone_with_a_later_join_is_replayed_onto_origin() {
-    let fx = Fixture::new();
-    let squashed = fx.join_onto(PUBLISHED, &fx.base, &PUBLISHED_FILES, "published work");
-    let origin = fx.publish();
-    let later = fx.join_onto(PUBLISHED, &squashed, &LATER_FILES, "later join");
-    let open = request("r1", &later, &later);
-    let moves = fx.move_zones(&zone(PUBLISHED, vec![open.clone()]), &[]).unwrap();
-    let [ZoneMove::Moved { zone: name, old, new, rebase }] = moves.as_slice() else {
-        panic!("the published zone must move: {moves:?}");
-    };
-    assert_eq!((name.as_str(), old, rebase), (PUBLISHED, &later, &vec![open]));
-    assert_eq!(fx.branch("zone/land"), *new);
-    // Only the later join is replayed: the squashed commit is origin's own, so it is not replayed again on top.
-    assert_eq!(fx.git.commit_info(new).unwrap().parents, vec![origin.clone()]);
-    assert_eq!(fx.files(new), ["a.txt", "later.txt", "p.txt"]);
-    assert_eq!(fx.file(new, "later.txt"), "later\n");
-    assert_eq!(fx.file(new, "a.txt"), "one\nTWO\nthree\n");
-    origin_unchanged(&fx, &origin);
-}
-
-#[test]
-fn a_conflicting_zone_is_left_in_place_and_listed_with_its_files() {
-    let fx = Fixture::new();
-    fx.join_onto(PUBLISHED, &fx.base, &PUBLISHED_FILES, "published work");
-    let c_tip = fx.join_onto("c", &fx.base, &C_FILES, "c work");
-    let b_tip = fx.join_onto("b", &fx.base, &B_FILES, "b work");
-    let origin = fx.publish();
-    let others = [zone("c", vec![]), zone("b", vec![])];
-    let moves = fx.move_zones(&zone(PUBLISHED, vec![]), &others).unwrap();
-    assert_eq!(moves.len(), 3, "{moves:?}");
-    assert_eq!(
-        moves[1],
-        ZoneMove::Conflicted {
-            zone: "c".to_string(),
-            tip: c_tip.clone(),
-            commit: c_tip.clone(),
-            files: vec![PathBuf::from("a.txt")],
+fn after_publish_settling_moves_or_reports_conflicted_zones() {
+    for conflict in [false, true] {
+        let (git, _, origin, tip) = setup();
+        let log = LogMemory::new(&git);
+        let join = JoinMemory::new(&git);
+        let replayed = commit(&git, std::slice::from_ref(&origin), "replayed\n");
+        let tree = wuji_api::GitObjects::tree_of(&git, &tip).unwrap();
+        let result = if conflict {
+            ReplayResult::Conflicted { commit: tip.clone(), replayed_tip: origin.clone(), remaining: vec![],
+                tree, files: vec![PathBuf::from("a.txt")] }
+        } else {
+            ReplayResult::Clean(replayed.clone())
+        };
+        let mapped = if conflict { vec![] } else { vec![MappedCommit { source: tip.clone(), replayed: replayed.clone() }] };
+        join.set_answer(JoinMemoryAnswer::ReplayMapped(Ok(Settled { answer: MappedReplay { result, mapped }, settled: vec![] })));
+        let request = OpenRequest { name: "r1".into(), base: tip.clone(), tip: tip.clone() };
+        let mut other = zone("b");
+        other.requests.push(request.clone());
+        let result = after_publish_settling(&git, &log, &join, &refs(), &zone("land"), &[other.clone()], ACTOR,
+            &Receipts(&|_: &Path| false)).unwrap();
+        assert_eq!(result[0].answer, ZoneMove::Current { zone: "land".into(), tip: origin.clone() });
+        if conflict {
+            assert_eq!(result[1].answer, ZoneMove::Conflicted { zone: "b".into(), tip: tip.clone(),
+                commit: tip.clone(), files: vec![PathBuf::from("a.txt")] });
+            assert_eq!(git.read_ref("refs/heads/zone/b").unwrap(), Some(tip));
+        } else {
+            assert_eq!(result[1].answer, ZoneMove::Moved { zone: "b".into(), old: tip.clone(),
+                new: replayed.clone(), rebase: vec![request] });
+            assert_eq!(git.read_ref("refs/heads/zone/b").unwrap(), Some(replayed.clone()));
+            assert_eq!(git.read_ref(&format!("refs/wuji/replayed/b/{tip}")).unwrap(), Some(replayed.clone()));
+            let before = log.read_op_log().unwrap().records;
+            let repeat = after_publish_settling(&git, &log, &join, &refs(), &zone("land"), &[other], ACTOR,
+                &Receipts(&|_: &Path| false)).unwrap();
+            assert_eq!(repeat[1].answer, ZoneMove::Current { zone: "b".into(), tip: replayed });
+            assert_eq!(log.read_op_log().unwrap().records, before);
         }
-    );
-    assert_eq!(fx.branch("zone/c"), c_tip);
-    assert_eq!(fx.file(&c_tip, "a.txt"), "one\ntwo-c\nthree\n");
-    let ZoneMove::Moved { zone: name, old, new, .. } = &moves[2] else {
-        panic!("zone b must still move: {moves:?}");
-    };
-    assert_eq!((name.as_str(), old), ("b", &b_tip));
-    assert_eq!(fx.git.commit_info(new).unwrap().parents, vec![origin.clone()]);
-    assert_eq!(fx.file(new, "b.txt"), "b\n");
-    origin_unchanged(&fx, &origin);
-}
-
-#[test]
-fn a_repeat_moves_nothing() {
-    let fx = Fixture::new();
-    fx.join_onto(PUBLISHED, &fx.base, &PUBLISHED_FILES, "published work");
-    fx.join_onto("b", &fx.base, &B_FILES, "b work");
-    let origin = fx.publish();
-    let others = [zone("b", vec![])];
-    fx.move_zones(&zone(PUBLISHED, vec![]), &others).unwrap();
-    let moved_b = fx.branch("zone/b");
-    let records = fx.after_publish_records();
-    let repeat = fx.move_zones(&zone(PUBLISHED, vec![]), &others).unwrap();
-    assert_eq!(
-        repeat,
-        vec![
-            ZoneMove::Current { zone: PUBLISHED.to_string(), tip: origin.clone() },
-            ZoneMove::Current { zone: "b".to_string(), tip: moved_b.clone() },
-        ]
-    );
-    assert_eq!(fx.after_publish_records(), records);
-    assert_eq!(records.len(), 4);
-    assert_eq!(fx.branch("zone/land"), origin);
-    assert_eq!(fx.branch("zone/b"), moved_b);
-    origin_unchanged(&fx, &origin);
+        assert_eq!(git.read_ref("refs/heads/main").unwrap(), Some(origin));
+    }
 }

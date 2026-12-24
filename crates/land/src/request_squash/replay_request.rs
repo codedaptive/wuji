@@ -1,10 +1,11 @@
 use crate::request_squash::{SquashRequestAnswer, SquashRequestError};
 use crate::squash::{extend_settled, SquashError};
-use gitio::{Git, Oid};
-use join::{replay_mapped_by_id_settling, JoinError, Receipts, ReplayResult, Settled};
+use wuji_api::{GitObjects, JoinOps};
+use wuji_types::{JoinError, Oid, Receipts, ReplayResult, Settled};
 
-pub(crate) fn replay_request(
-    git: &Git,
+pub(crate) fn replay_request<G: ?Sized + GitObjects, J: ?Sized + JoinOps>(
+    git: &G,
+    join: &J,
     taken: &[Oid],
     origin: &Oid,
     receipts: &Receipts,
@@ -16,7 +17,7 @@ pub(crate) fn replay_request(
         let parent =
             info.parents.first().ok_or_else(|| SquashRequestError::Join(JoinError::RootCommit(commit.clone())))?;
         let Settled { answer: replay, settled: more } =
-            replay_mapped_by_id_settling(git, parent, commit, &running, receipts).map_err(SquashRequestError::Join)?;
+            join.replay_mapped_by_id(parent, commit, &running, receipts).map_err(SquashRequestError::Join)?;
         extend_settled(&mut settled, more);
         match replay.result {
             ReplayResult::Clean(new) => running = new,

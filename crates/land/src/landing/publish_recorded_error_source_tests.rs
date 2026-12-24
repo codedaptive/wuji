@@ -1,8 +1,7 @@
-// codechi:test rit
-//! source(): the wrapped PublishError for Publish; none for PushNotRecorded.
+// codechi:test zut
 
 use crate::landing::{PublishError, PublishRecordedError};
-use oplog::OplogError;
+use wuji_types::OplogError;
 use std::error::Error;
 
 #[test]

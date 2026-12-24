@@ -1,40 +1,53 @@
-// codechi:test rit
-//! An older squash published after a newer one replaced the squash ref. Zone `land` is squashed at A1 (S1, kept), then
-//! A2 joins on A1 and S2 is made at A2, replacing `refs/wuji/squash/land`. Zone `b` publishes and
-//! after_publish_settling(b, others=[land]) replays A1 and A2 onto b's origin, recording both, not only the squash
-//! ref's source (fixture replayed_chain). Then S1 lands, as a merge, and publishes: after_publish_settling(land) takes
-//! A1' through A1's record, replays only A2' onto origin, deletes A1's record (the published source) and carries A2's
-//! record to A2's new image, the zone tip. Origin is never rewritten.
+// codechi:test zit
+use git_memory::GitMemory;
+use join_memory::{JoinMemory, JoinMemoryAnswer};
+use land::{after_publish_settling, LandRefs, ZoneMove, ZoneRequests};
+use oplog_memory::LogMemory;
+use std::path::Path;
+use wuji_api::{GitObjects, GitRefs};
+use wuji_types::{MappedCommit, MappedReplay, Oid, Receipts, RefUpdate, ReplayResult, Settled, UpdateRefsOutcome};
 
-use crate::fixture::{
-    land_and_publish, made, origin_untouched, record_ref, replayed_chain, zone, Fixture, A2_FILES,
-    PUBLISHED, PUBLISHED_FILES,
-};
-use land::ZoneMove;
+fn commit(git: &GitMemory, parents: &[Oid], message: &str) -> Oid {
+    let tree = git.tree_of_files(&[]).unwrap();
+    git.commit_tree(&tree, parents, message, None, None).unwrap()
+}
+
+fn set(git: &GitMemory, name: &str, oid: &Oid) {
+    assert_eq!(git.update_refs(&[RefUpdate { refname: name.into(), new: oid.clone(), old: None }]).unwrap(), UpdateRefsOutcome::Updated);
+}
 
 #[test]
-fn an_older_squash_published_after_a_newer_one_replaced_the_squash_ref_moves_the_zone() {
-    let fx = Fixture::new();
-    let a1 = fx.join_onto(PUBLISHED, &fx.base, &PUBLISHED_FILES, "published work");
-    let s1 = made(&fx, PUBLISHED);
-    let a2 = fx.join_onto(PUBLISHED, &a1, &A2_FILES, "second work");
-    made(&fx, PUBLISHED);
-    let chain = replayed_chain(&fx, &a1, &a2);
-    let origin = land_and_publish(&fx, &s1);
-    assert_eq!(fx.git.commit_info(&origin).unwrap().parents, vec![chain.b_origin, s1.commit.clone()]);
-    let moves = fx.move_zones(&zone(PUBLISHED, vec![]), &[]);
-    assert!(moves.is_ok(), "{moves:?}");
-    let moves = moves.unwrap();
-    let [ZoneMove::Moved { zone: name, old, new, rebase }] = moves.as_slice() else {
-        panic!("the published zone must move: {moves:?}");
-    };
-    assert_eq!((name.as_str(), old, rebase), (PUBLISHED, &chain.a2_replayed, &vec![]));
-    assert_eq!(fx.branch("zone/land"), *new);
-    // Only A2' is replayed: A1' stands for S1's source, which origin holds through S1.
-    assert_eq!(fx.git.commit_info(new).unwrap().parents, vec![origin.clone()]);
-    assert_eq!(fx.files(new), ["a.txt", "b.txt", "p.txt", "q.txt"]);
-    assert_eq!(fx.git.read_ref(&record_ref(PUBLISHED, &a1)).unwrap(), None);
-    assert_eq!(fx.git.read_ref(&record_ref(PUBLISHED, &a2)).unwrap(), Some(new.clone()));
-    assert_eq!(fx.git.read_ref(&record_ref(PUBLISHED, &chain.a2_replayed)).unwrap(), Some(new.clone()));
-    origin_untouched(&fx, &origin);
+fn after_publish_uses_the_older_squash_after_its_ref_was_replaced() {
+    let git = GitMemory::new("/repo");
+    let log = LogMemory::new(&git);
+    let join = JoinMemory::new(&git);
+    let base = commit(&git, &[], "base\n");
+    let a1 = commit(&git, &[base.clone()], "first\n");
+    let a2 = commit(&git, &[a1.clone()], "second\n");
+    let peer = commit(&git, &[base.clone()], "peer\n");
+    let r1 = commit(&git, &[peer.clone()], "first\n");
+    let r2 = commit(&git, &[r1.clone()], "second\n");
+    let older = commit(&git, &[base.clone()], &format!("older\n\nWuji-Zone: land\nWuji-Squash-Of: {a1}\n"));
+    let newer = commit(&git, &[base], &format!("newer\n\nWuji-Zone: land\nWuji-Squash-Of: {a2}\n"));
+    let origin = commit(&git, &[peer, older], "publish\n");
+    let new = commit(&git, &[origin.clone()], "second\n");
+    let rec1 = format!("refs/wuji/replayed/land/{a1}");
+    let rec2 = format!("refs/wuji/replayed/land/{a2}");
+    let replay_rec = format!("refs/wuji/replayed/land/{r2}");
+    set(&git, "refs/heads/main", &origin);
+    set(&git, "refs/heads/zone/land", &r2);
+    set(&git, "refs/wuji/squash/land", &newer);
+    set(&git, &rec1, &r1);
+    set(&git, &rec2, &r2);
+    join.set_answer(JoinMemoryAnswer::ReplayMapped(Ok(Settled { answer: MappedReplay { result: ReplayResult::Clean(new.clone()),
+        mapped: vec![MappedCommit { source: r2.clone(), replayed: new.clone() }] }, settled: vec![] })));
+    let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
+    let zone = ZoneRequests { zone: "land".into(), requests: vec![] };
+    let result = after_publish_settling(&git, &log, &join, &refs, &zone, &[], "actor", &Receipts(&|_: &Path| false)).unwrap();
+    assert_eq!(result[0].answer, ZoneMove::Moved { zone: "land".into(), old: r2, new: new.clone(), rebase: vec![] });
+    assert_eq!(git.read_ref(&rec1).unwrap(), None);
+    assert_eq!(git.read_ref(&rec2).unwrap(), Some(new.clone()));
+    assert_eq!(git.read_ref(&replay_rec).unwrap(), Some(new.clone()));
+    assert_eq!(git.read_ref("refs/heads/zone/land").unwrap(), Some(new));
+    assert_eq!(git.read_ref("refs/heads/main").unwrap(), Some(origin));
 }

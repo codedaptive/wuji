@@ -1,24 +1,15 @@
-//! answer_rereview: the re-review diff with whether the patch is the same. Read only: it moves no ref and takes no
-//! lock. It runs git only to gather inputs; same_change, plan_rereview, range_diff_answer (which failed patch-ID
-//! read is the error) and same_patch make every decision.
-//! No unit test: it runs git. Its zone integration tests are in crates/land/tests/rereview_zit.rs.
+use wuji_api::{GitHistory, GitObjects};
+use wuji_types::Oid;
 
-use gitio::{Git, Oid};
-use oplog::read_wuji_trailers;
+use crate::squash::read_wuji_trailers;
 
 use super::{plan_rereview, range_diff_answer, same_change, same_patch, RereviewAnswer, RereviewError, RereviewPlan};
 
-/// What changed from `reviewed` to `new`, two versions of one squash, and whether `new` carries the same patch.
-/// The text is git's range-diff of `reviewed^..reviewed` against `new^..new`, also when origin moved between them,
-/// or a line saying nothing changed when both have the same tree and parents. `same_patch` is true for the same
-/// tree and parents, or when both commits' patch IDs, each against its own first parent, are present and equal;
-/// it says nothing about whether the review still holds on the new base.
-///
-/// Refused as NotSameChange when the two do not carry one Wuji-Change-Id (either or both without one
-/// included), and NoParent when either is a root commit with a different tree or parents. Git when git fails,
-/// reading a patch ID included (never an answer of "not the same patch"), Trailers when a commit's trailers
-/// cannot be read.
-pub fn answer_rereview(git: &Git, reviewed: &Oid, new: &Oid) -> Result<RereviewAnswer, RereviewError> {
+pub fn answer_rereview<G: ?Sized + GitObjects + GitHistory>(
+    git: &G,
+    reviewed: &Oid,
+    new: &Oid,
+) -> Result<RereviewAnswer, RereviewError> {
     let old = git.commit_info(reviewed).map_err(RereviewError::Git)?;
     let now = git.commit_info(new).map_err(RereviewError::Git)?;
     let reviewed_trailers = read_wuji_trailers(git, &old.message).map_err(RereviewError::Trailers)?;

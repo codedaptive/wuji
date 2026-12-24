@@ -1,11 +1,9 @@
-// codechi:test rit
-//! landing_applied: Done as success; Repeated, Failed and an apply error each refused with what they carry.
+// codechi:test zut
 
 use super::{landing_applied, LandError};
-use gitio::Oid;
-use oplog::{ApplyOutcome, OpPhase, OpRecord, OpResult, OplogError, RefMove};
+use wuji_types::Oid;
+use wuji_types::{ApplyOutcome, OpPhase, OpRecord, OpResult, OplogError, RefMove};
 
-/// The one helper building values only a constructor makes (Oid::parse).
 fn record(phase: OpPhase, result: OpResult) -> OpRecord {
     OpRecord {
         op_id: "op-1".to_string(),

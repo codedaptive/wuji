@@ -1,9 +1,9 @@
-// codechi:test rit
+// codechi:test zut
 //! records_op: its key, kind, reason and moves, and the op id, actor and time it carries as given.
 
 use super::records_op;
-use gitio::Oid;
-use oplog::{Op, RefMove};
+use wuji_types::Oid;
+use wuji_types::{Op, RefMove};
 
 const ZONE_REF: &str = "refs/heads/zone/land";
 const RECORD_REF: &str = "refs/wuji/replayed/land/1111111111111111111111111111111111111111";

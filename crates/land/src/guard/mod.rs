@@ -1,13 +1,11 @@
 mod chain_error;
 mod chain_error_display;
 mod chain_error_source;
-mod chain_file_runnable;
 mod chain_hook_names;
 mod chain_hooks;
 mod check_chain;
 mod check_hooks_path;
 mod classify_hook;
-mod create_with_redraw;
 mod decide_chained_hook;
 mod decide_config_write;
 mod decide_hook_writes;
@@ -16,7 +14,6 @@ mod decide_hooks_path_for;
 mod decide_hooks_path_setting;
 mod decide_uninstall;
 mod decide_with_evidence;
-mod draw_temp_path;
 mod git_hook_names;
 mod guard_chain_state;
 mod guard_chain_status;
@@ -43,7 +40,6 @@ mod guard_verdict;
 mod guarded_push;
 mod hook_line;
 mod hook_lines;
-mod hook_mode;
 mod hook_state;
 mod hook_value;
 mod hooks_path_error;
@@ -71,10 +67,8 @@ mod ref_facts;
 mod resolve_chain;
 mod rewrite_old_guard_hooks;
 mod rewrite_old_hooks_in;
-mod set_exec_bits;
 mod shared_hooks_path;
 mod shared_removal;
-mod write_replacing;
 
 #[cfg(test)]
 mod chain_error_display_tests;
@@ -84,8 +78,6 @@ mod chain_error_source_tests;
 mod chain_hook_names_tests;
 #[cfg(test)]
 mod classify_hook_tests;
-#[cfg(test)]
-mod create_with_redraw_tests;
 #[cfg(test)]
 mod decide_chained_hook_tests;
 #[cfg(test)]
@@ -100,8 +92,6 @@ mod decide_hooks_path_setting_tests;
 mod decide_hooks_path_tests;
 #[cfg(test)]
 mod decide_uninstall_tests;
-#[cfg(test)]
-mod draw_temp_path_tests;
 #[cfg(test)]
 mod guard_config_path_tests;
 #[cfg(test)]
@@ -132,7 +122,6 @@ mod parse_guard_config_tests;
 mod resolve_chain_tests;
 
 pub use chain_error::ChainError;
-pub use chain_file_runnable::chain_file_runnable;
 pub use check_chain::check_chain;
 pub use check_hooks_path::check_hooks_path;
 pub use decide_chained_hook::decide_chained_hook;
@@ -165,4 +154,3 @@ pub use shared_hooks_path::SharedHooksPath;
 pub use shared_removal::SharedRemoval;
 
 pub(crate) use guard_decide::guard_decide;
-pub(crate) use write_replacing::write_replacing;

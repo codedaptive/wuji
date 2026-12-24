@@ -1,22 +1,23 @@
-//! publish_judging: publish_with_gate under the repository's evidence rule, with a remote found away from expected
-//! judged before it is taken in (SPEC-land 04, step 1); publish_with_push_judged_recorded maps its error. It takes no lock: the caller holds `land` and has run recover.
-//! No unit test: it answers through publish_with_gate and evidence_gate, which run git. Covered by
-//! tests/publish_zit/catch_up.rs: behind_three_commits, behind_two_weeks_and_thirty_commits,
-//! absent_remote_branch_is_created_only_with_catch_up, diverged_remote_is_not_pushed_or_backed_out_with_either_setting
-//! and the two killed catch-up cases; and by tests/publish_zit/recorded.rs push_landed_close_failed and
-//! push_refused_close_failed.
-
 use crate::evidence::EvidenceRule;
 use crate::landing::{
     evidence_gate, publish_with_gate, CheckedPublish, PublishError, PublishGate, PublishJudged, PushStepError,
     RemoteStand,
 };
 use crate::squash::LandRefs;
-use gitio::Git;
 use std::ops::ControlFlow;
+use wuji_api::{FileSystem, GitHistory, GitObjects, GitRefs, GitRemote, GitRepo, LogOps};
 
-pub(crate) fn publish_judging(
-    git: &Git,
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn publish_judging<
+    G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory + GitRemote,
+    L: ?Sized + LogOps,
+    G2: ?Sized + GitRepo + GitRefs + GitObjects,
+    L2: LogOps,
+>(
+    git: &G,
+    log: &L,
+    origin: Option<(&G2, &L2)>,
+    fs: &dyn FileSystem,
     refs: &LandRefs,
     actor: &str,
     push: bool,
@@ -36,6 +37,6 @@ pub(crate) fn publish_judging(
             RemoteStand::Diverged { found } => PublishJudged::RemoteDiverged { found: found.clone(), expected },
         }))
     };
-    let answer = publish_with_gate(git, refs, actor, push, catch_up, gate)?;
+    let answer = publish_with_gate(git, log, origin, fs, refs, actor, push, catch_up, gate)?;
     Ok(answer.map_or_else(|refused| refused, |outcome| PublishJudged::Checked(CheckedPublish::Done(outcome))))
 }

@@ -1,12 +1,12 @@
-// codechi:test rit
+// codechi:test zut
 //! source(): the wrapped error for Git, Squash, Join and Land; none for the refusals the after_publish module makes
 //! itself (Unrelated, NoSquashOf, SquashOfNotInZone).
 
 use super::AfterPublishError;
 use crate::landing::LandError;
 use crate::squash::SquashError;
-use gitio::{GitError, Oid};
-use join::JoinError;
+use wuji_types::{GitError, Oid};
+use wuji_types::JoinError;
 use std::error::Error;
 
 /// The one helper building values only a constructor makes (Oid::parse).

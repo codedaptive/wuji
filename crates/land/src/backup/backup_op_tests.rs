@@ -1,13 +1,6 @@
-// codechi:test rit
-//! backup_op: every field as a literal, each push named as a move, and a key unique to each op id.
-
+// codechi:test zut
 use super::backup_op;
-use gitio::{Oid, PushLease, PushRef};
-use oplog::{Op, RefMove};
-
-fn oid(digit: char) -> Oid {
-    Oid::parse(&digit.to_string().repeat(40)).unwrap()
-}
+use wuji_types::Op;
 
 #[test]
 fn names_the_host_in_its_key_and_reason_and_moves_nothing_for_no_pushes() {
@@ -24,43 +17,6 @@ fn names_the_host_in_its_key_and_reason_and_moves_nothing_for_no_pushes() {
             moves: vec![],
         }
     );
-}
-
-#[test]
-fn each_push_is_a_move_in_push_order_old_from_the_lease_and_a_delete_new_the_null_id() {
-    let rows = [
-        (
-            PushRef {
-                refname: "refs/wuji-backup/h1/heads/zone/a".to_string(),
-                new: Some(oid('a')),
-                lease: PushLease::Absent,
-            },
-            RefMove { refname: "refs/wuji-backup/h1/heads/zone/a".to_string(), old: None, new: oid('a') },
-        ),
-        (
-            PushRef {
-                refname: "refs/wuji-backup/h1/heads/req/r".to_string(),
-                new: Some(oid('b')),
-                lease: PushLease::At(oid('c')),
-            },
-            RefMove { refname: "refs/wuji-backup/h1/heads/req/r".to_string(), old: Some(oid('c')), new: oid('b') },
-        ),
-        (
-            PushRef {
-                refname: "refs/wuji-backup/h1/wuji/snap/s".to_string(),
-                new: None,
-                lease: PushLease::At(oid('d')),
-            },
-            RefMove { refname: "refs/wuji-backup/h1/wuji/snap/s".to_string(), old: Some(oid('d')), new: oid('0') },
-        ),
-    ];
-    for (push, expected) in &rows {
-        let op = backup_op("h1", "op-1".to_string(), "1@a", 1, std::slice::from_ref(push)).unwrap();
-        assert_eq!(op.moves, vec![expected.clone()], "{push:?}");
-    }
-    let pushes: Vec<PushRef> = rows.iter().map(|(push, _)| push.clone()).collect();
-    let moves: Vec<RefMove> = rows.iter().map(|(_, expected)| expected.clone()).collect();
-    assert_eq!(backup_op("h1", "op-1".to_string(), "1@a", 1, &pushes).unwrap().moves, moves);
 }
 
 #[test]

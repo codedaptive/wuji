@@ -1,8 +1,7 @@
 use crate::landing::PublishError;
 use crate::origin::HotfixRefusal;
-use gitio::PushRefusal;
-use oplog::OpPhase;
 use std::fmt;
+use wuji_types::{OpPhase, PushRefusal};
 
 impl fmt::Display for PublishError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

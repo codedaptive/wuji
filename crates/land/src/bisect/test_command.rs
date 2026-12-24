@@ -1,6 +1,3 @@
-//! The command bisect runs at each probe. A bare type; tests/bisect_zit.rs exercises it
-//! (bisect_names_the_merge_landing_that_broke_the_script runs check.sh through it).
-
 use std::ffi::OsString;
 use std::path::PathBuf;
 

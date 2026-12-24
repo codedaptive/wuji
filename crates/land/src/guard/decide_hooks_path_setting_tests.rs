@@ -1,10 +1,8 @@
-// codechi:test rit
-//! decide_hooks_path_setting: unset passes; an absolute, `~` or `%(prefix)/` value passes in `local` and `worktree`
-//! and is Shared in `system` and `global`; a relative or empty value is Relative in every scope.
+// codechi:test zut
 
 use std::path::PathBuf;
 
-use gitio::{ConfigScope, HooksPathSetting};
+use wuji_types::{ConfigScope, HooksPathSetting};
 
 use super::decide_hooks_path_setting::decide_hooks_path_setting;
 use super::hooks_path_verdict::HooksPathVerdict;

@@ -1,10 +1,10 @@
-// codechi:test rit
+// codechi:test zut
 //! published_records: the source's own record deleted whatever its value, a behind record deleted, a record not
 //! behind kept, records order kept, and each delete's new value the all-zero id of its value's length.
 
 use super::{published_records, ZoneRecord};
-use gitio::Oid;
-use oplog::RefMove;
+use wuji_types::Oid;
+use wuji_types::RefMove;
 
 const ZONE: &str = "land";
 const SOURCE: &str = "1111111111111111111111111111111111111111";

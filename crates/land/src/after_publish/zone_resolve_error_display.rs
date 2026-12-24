@@ -1,9 +1,6 @@
-//! Display for ZoneResolveError: each refusal says why and names what it carries, and the refusals made before
-//! anything moved say so.
-
 use crate::after_publish::ZoneResolveError;
-use gitio::Oid;
 use std::fmt;
+use wuji_types::Oid;
 
 impl fmt::Display for ZoneResolveError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -55,7 +52,6 @@ impl fmt::Display for ZoneResolveError {
     }
 }
 
-/// "at <id>", or "absent" for a ref that does not exist.
 fn at(value: Option<&Oid>) -> String {
     value.map_or_else(|| "absent".to_string(), |id| format!("at {id}"))
 }

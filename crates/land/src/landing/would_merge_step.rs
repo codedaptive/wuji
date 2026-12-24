@@ -1,12 +1,7 @@
-//! would_merge_step: one step of would_merge_with_settling, from land_batch_with's target (landing_target_for) for that
-//! step's squash.
-
 use crate::landing::{LandingTarget, WouldMergeWith};
-use gitio::Oid;
 use std::ops::ControlFlow;
+use wuji_types::Oid;
 
-/// A Commit target continues with that commit as the tip the next step merges onto; a Conflicted target stops
-/// with the answer naming `step`, the squash's `commit` and the conflicted files in git's order.
 pub(crate) fn would_merge_step(step: usize, commit: &Oid, target: LandingTarget) -> ControlFlow<WouldMergeWith, Oid> {
     match target {
         LandingTarget::Commit(tip) => ControlFlow::Continue(tip),

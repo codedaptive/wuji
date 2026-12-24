@@ -1,110 +1,49 @@
-// codechi:test rit
-//! The publishing zone's squash source told apart by the replay that moved it, never by message, author and date. The
-//! fixture gives every commit the same author and date, so commits with one subject share message, author and date.
-//! Zone `land` is squashed and the squash kept; zone `b` is squashed, landed and published first, and
-//! after_publish_settling(b, others=[land]) replays zone `land` onto b's origin; then land's kept squash lands as a
-//! merge and publishes. after_publish_settling(land) must put the zone on origin when its tip is the replay of the
-//! squash source, also when an earlier commit carries the same metadata or the source object was pruned, and must
-//! refuse with SquashOfNotInZone, moving nothing, when the zone tip only shares the source's metadata. A replay drops a
-//! commit that becomes empty, so re-replaying an already published change collapses to nothing and the end state alone
-//! cannot show a wrong pick between two saves; that case also asserts the replay's record
-//! `refs/wuji/replayed/<zone>/<source>`.
+// codechi:test zit
+use git_memory::GitMemory;
+use join_memory::JoinMemory;
+use land::{after_publish_settling, AfterPublishError, LandRefs, ZoneMove, ZoneRequests};
+use oplog_memory::LogMemory;
+use std::path::Path;
+use wuji_api::{GitObjects, GitRefs};
+use wuji_types::{Oid, Receipts, RefUpdate, UpdateRefsOutcome};
 
-use crate::fixture::{
-    land_and_publish, made, origin_untouched, zone, Fixture, B_FILES, PUBLISHED, PUBLISHED_FILES,
-};
-use gitio::Oid;
-use land::{AfterPublishError, Squash, ZoneMove};
-use testkit::{raw_git, raw_git_output, RawGitOpts};
+fn commit(git: &GitMemory, parents: &[Oid], message: &str) -> Oid {
+    let tree = git.tree_of_files(&[]).unwrap();
+    git.commit_tree(&tree, parents, message, None, None).unwrap()
+}
 
-/// The subject every zone `land` commit in these cases carries.
-const SUBJECT: &str = "published work";
-/// The later save X2 on X1: X1's files (PUBLISHED_FILES) plus x.txt.
-const X2_FILES: [(&str, &str); 3] = [("a.txt", "one\nTWO\nthree\n"), ("p.txt", "published\n"), ("x.txt", "x\n")];
-/// The re-save R on b's origin: the files of A1' (b.txt carried in by the replay) plus u.txt, work no squash holds.
-const RESAVE_FILES: [(&str, &str); 4] =
-    [("a.txt", "one\nTWO\nthree\n"), ("b.txt", "b\n"), ("p.txt", "published\n"), ("u.txt", "unsquashed\n")];
-
-/// Zone `land` at `tip` squashed and the squash kept, b published, and after_publish_settling(b, [land]) checked to
-/// move zone `land` from `tip` to a replay on b's origin. Answers (land's kept squash, b's origin, the replayed tip).
-fn replayed(fx: &Fixture, tip: &Oid) -> (Squash, Oid, Oid) {
-    fx.join_onto("b", &fx.base, &B_FILES, "b work");
-    let land_squash = made(fx, PUBLISHED);
-    let b_origin = land_and_publish(fx, &made(fx, "b"));
-    let moves = fx.move_zones(&zone("b", vec![]), &[zone(PUBLISHED, vec![])]).unwrap();
-    let ZoneMove::Moved { zone: name, old, new, rebase } = &moves[1] else {
-        panic!("zone land must be replayed onto b's origin: {moves:?}");
-    };
-    assert_eq!((name.as_str(), old, rebase), (PUBLISHED, tip, &vec![]));
-    assert_eq!(fx.git.commit_info(new).unwrap().message, format!("{SUBJECT}\n"));
-    (land_squash, b_origin, new.clone())
+fn set(git: &GitMemory, name: &str, oid: &Oid) {
+    assert_eq!(git.update_refs(&[RefUpdate { refname: name.into(), new: oid.clone(), old: None }]).unwrap(), UpdateRefsOutcome::Updated);
 }
 
 #[test]
-fn two_saves_with_the_same_metadata_record_the_replay_of_the_later_one_and_publish_it() {
-    let fx = Fixture::new();
-    let x1 = fx.join_onto(PUBLISHED, &fx.base, &PUBLISHED_FILES, SUBJECT);
-    let x2 = fx.join_onto(PUBLISHED, &x1, &X2_FILES, SUBJECT);
-    let (land_squash, b_origin, x2_replayed) = replayed(&fx, &x2);
-    // The squash source X2 is recorded as replayed to X2', the zone tip, and so not to X1'.
-    let recorded = fx.git.read_ref(&format!("refs/wuji/replayed/{PUBLISHED}/{}", x2.as_str()));
-    assert_eq!(recorded.unwrap(), Some(x2_replayed.clone()));
-    // Both saves were replayed, one for one: X2' on X1' on b's origin, X1' carrying X1's message, author and date.
-    let x1_replayed = fx.git.commit_info(&x2_replayed).unwrap().parents[0].clone();
-    assert_eq!(fx.git.commit_info(&x1_replayed).unwrap().parents, vec![b_origin.clone()]);
-    let (x1_info, x1_replayed_info) = (fx.git.commit_info(&x1).unwrap(), fx.git.commit_info(&x1_replayed).unwrap());
-    assert_eq!(x1_replayed_info.message, x1_info.message);
-    assert_eq!(x1_replayed_info.message, fx.git.commit_info(&x2).unwrap().message);
-    let origin = land_and_publish(&fx, &land_squash);
-    assert_eq!(fx.git.commit_info(&origin).unwrap().parents, vec![b_origin, land_squash.commit.clone()]);
-    let moves = fx.move_zones(&zone(PUBLISHED, vec![]), &[]);
-    let expected =
-        vec![ZoneMove::Moved { zone: PUBLISHED.to_string(), old: x2_replayed, new: origin.clone(), rebase: vec![] }];
-    assert!(matches!(&moves, Ok(answer) if *answer == expected), "{moves:?}");
-    assert_eq!(moves.unwrap(), expected);
-    assert_eq!(fx.branch("zone/land"), origin);
-    origin_untouched(&fx, &origin);
-}
-
-#[test]
-fn a_re_save_with_the_same_metadata_after_the_replay_is_refused_not_dropped() {
-    let fx = Fixture::new();
-    let a1 = fx.join_onto(PUBLISHED, &fx.base, &PUBLISHED_FILES, SUBJECT);
-    let (land_squash, b_origin, a1_replayed) = replayed(&fx, &a1);
-    assert_eq!(fx.git.commit_info(&a1_replayed).unwrap().parents, vec![b_origin.clone()]);
-    // The zone undone to b's origin and saved again: same subject as A1, and u.txt, which no squash holds.
-    let resaved = fx.join_onto(PUBLISHED, &b_origin, &RESAVE_FILES, SUBJECT);
-    assert_eq!(fx.git.commit_info(&resaved).unwrap().message, fx.git.commit_info(&a1).unwrap().message);
-    let origin = land_and_publish(&fx, &land_squash);
-    let moves = fx.move_zones(&zone(PUBLISHED, vec![]), &[]);
-    assert!(
-        matches!(&moves, Err(AfterPublishError::SquashOfNotInZone { zone, squash_of })
-            if zone == PUBLISHED && *squash_of == a1),
-        "{moves:?}"
-    );
-    assert_eq!(fx.branch("zone/land"), resaved);
-    assert_eq!(fx.file(&resaved, "u.txt"), "unsquashed\n");
-    origin_untouched(&fx, &origin);
-}
-
-#[test]
-fn the_publishing_zone_moves_when_its_squash_source_was_pruned() {
-    let fx = Fixture::new();
-    let a1 = fx.join_onto(PUBLISHED, &fx.base, &PUBLISHED_FILES, SUBJECT);
-    let (land_squash, _, a1_replayed) = replayed(&fx, &a1);
-    // No ref holds A1 now (zone/land is A1', the squash sits on the base): expire the reflogs and prune it.
-    for args in [&["reflog", "expire", "--expire=now", "--all"][..], &["gc", "--prune=now", "--quiet"][..]] {
-        raw_git(&fx.git.repo, args, &RawGitOpts::default());
+fn after_publish_uses_replay_provenance_not_matching_metadata() {
+    for held in [true, false] {
+        let git = GitMemory::new("/repo");
+        let log = LogMemory::new(&git);
+        let join = JoinMemory::new(&git);
+        let base = commit(&git, &[], "base\n");
+        let first = commit(&git, &[base.clone()], "same\n");
+        let source = commit(&git, &[first], "same\n");
+        let peer = commit(&git, &[base.clone()], "peer\n");
+        let replay1 = commit(&git, &[peer.clone()], "same\n");
+        let replay2 = commit(&git, &[replay1], "same\n");
+        let resaved = commit(&git, &[peer.clone()], "same\n");
+        let tip = if held { replay2.clone() } else { resaved };
+        let squash = commit(&git, &[base], &format!("squash\n\nWuji-Zone: land\nWuji-Squash-Of: {source}\n"));
+        let origin = commit(&git, &[peer, squash], "publish\n");
+        set(&git, "refs/heads/main", &origin);
+        set(&git, "refs/heads/zone/land", &tip);
+        set(&git, &format!("refs/wuji/replayed/land/{source}"), &replay2);
+        let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
+        let zone = ZoneRequests { zone: "land".into(), requests: vec![] };
+        let result = after_publish_settling(&git, &log, &join, &refs, &zone, &[], "actor", &Receipts(&|_: &Path| false));
+        if held {
+            assert_eq!(result.unwrap()[0].answer, ZoneMove::Moved { zone: "land".into(), old: tip, new: origin.clone(), rebase: vec![] });
+            assert_eq!(git.read_ref("refs/heads/zone/land").unwrap(), Some(origin));
+        } else {
+            assert!(matches!(result, Err(AfterPublishError::SquashOfNotInZone { zone, squash_of }) if zone == "land" && squash_of == source));
+            assert_eq!(git.read_ref("refs/heads/zone/land").unwrap(), Some(tip));
+        }
     }
-    let holders = raw_git_output(&fx.git.repo, &["for-each-ref", "--contains", a1.as_str()], &RawGitOpts::default());
-    let holders = String::from_utf8_lossy(&holders.stdout);
-    assert_eq!(fx.git.rev_parse(a1.as_str()).unwrap(), None, "A1 still held: {holders}");
-    let origin = land_and_publish(&fx, &land_squash);
-    let moves = fx.move_zones(&zone(PUBLISHED, vec![]), &[]);
-    let expected =
-        vec![ZoneMove::Moved { zone: PUBLISHED.to_string(), old: a1_replayed, new: origin.clone(), rebase: vec![] }];
-    assert!(matches!(&moves, Ok(answer) if *answer == expected), "{moves:?}");
-    assert_eq!(moves.unwrap(), expected);
-    assert_eq!(fx.branch("zone/land"), origin);
-    origin_untouched(&fx, &origin);
 }

@@ -1,13 +1,7 @@
-//! Whether two commits are versions of one change: both carry the same Wuji-Change-Id.
-//! same_change_tests exercises it.
-
-use gitio::Oid;
-use oplog::{ChangeId, WujiTrailers};
+use wuji_types::{ChangeId, Oid, WujiTrailers};
 
 use super::RereviewError;
 
-/// The change ID `reviewed` and `new` share. NotSameChange, carrying both commits and both ids as found, when
-/// the ids differ or either commit has none: two commits without an id are not known to be one change.
 pub(crate) fn same_change(
     reviewed: &Oid,
     reviewed_trailers: &WujiTrailers,

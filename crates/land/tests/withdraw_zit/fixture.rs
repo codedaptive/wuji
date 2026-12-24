@@ -1,112 +1,50 @@
-//! The withdraw ZITs' throwaway repository: base B (file `base`) on `main` and `integration`, and helpers. The
-//! zone's commits and refs are built, and refs and the op log read, with plain git and the file system, never with
-//! land's own readers; the squash itself is land::squash_with_commit_hooks_settling's, with no hooks installed and
-//! no receipts.
+// codechi:test zit
+use git_memory::GitMemory;
+use land::LandRefs;
+use wuji_api::{GitObjects, GitRefs};
+use wuji_types::{ChangeId, Oid, RefUpdate, UpdateRefsOutcome};
 
-use gitio::Git;
-use join::Receipts;
-use land::{squash_with_commit_hooks_settling, LandRefs, Squash, SquashAnswer};
-use std::path::Path;
-use testkit::{raw_git, RawGitOpts, TestRepo};
-
-/// The zone every case squashes and withdraws; its branch is `refs/heads/zone/land`.
 pub const ZONE: &str = "land";
-/// The ref land keeps the zone's squash at, `refs/wuji/squash/<zone>` for this zone.
-pub const SQUASH_REF: &str = "refs/wuji/squash/land";
-/// The actor every case's squash, landing and withdraw records.
 pub const ACTOR: &str = "zit@host";
+pub const SQUASH_REF: &str = "refs/wuji/squash/land";
+pub const REQUEST_REF: &str = "refs/wuji/request-squash/land/r1";
+pub const CHANGE: &str = "klmnopqrstuvwxyzklmnopqrstuvwxyz";
 
 pub fn refs() -> LandRefs {
-    LandRefs {
-        origin_branch: "main".to_string(),
-        integration_branch: "integration".to_string(),
-        remote: "origin".to_string(),
-    }
-}
-
-/// The Squash of a Made answer; any other answer fails the test.
-pub fn made(answer: SquashAnswer) -> Squash {
-    match answer {
-        SquashAnswer::Made(squash) => squash,
-        other => panic!("expected Made, got {other:?}"),
-    }
+    LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() }
 }
 
 pub struct Fixture {
-    pub repo: TestRepo,
-    /// Base commit B, where `main` and `integration` start.
-    pub base: String,
+    pub git: GitMemory,
+    pub base: Oid,
+    pub squash: Oid,
+    pub change: ChangeId,
 }
 
 impl Fixture {
-    pub fn new() -> Self {
-        let repo = TestRepo::new().unwrap();
-        let fixture = Fixture { repo, base: String::new() };
-        std::fs::write(fixture.path().join("base"), "base\n").unwrap();
-        fixture.git(&["add", "base"]);
-        fixture.git(&["commit", "-q", "-m", "base"]);
-        let base = fixture.git(&["rev-parse", "HEAD"]);
-        fixture.set_branch("integration", &base);
-        Fixture { base, ..fixture }
+    pub fn new(refname: &str) -> Self {
+        let git = GitMemory::new("/repo");
+        let blob = git.write_blob(b"base\n").unwrap();
+        let tree = git.tree_of_files(&[("base".into(), blob)]).unwrap();
+        let base = git.commit_tree(&tree, &[], "base\n", None, None).unwrap();
+        let squash = git.commit_tree(&tree, &[base.clone()], &format!("squash\n\nWuji-Change-Id: {CHANGE}\n"), None, None).unwrap();
+        let fx = Self { git, base, squash, change: ChangeId::parse(CHANGE).unwrap() };
+        fx.set_ref("refs/heads/main", &fx.base);
+        fx.set_ref("refs/heads/integration", &fx.base);
+        fx.set_ref("refs/heads/request/r1", &fx.base);
+        fx.set_ref("refs/heads/zone/land", &fx.base);
+        fx.set_ref(refname, &fx.squash);
+        fx
     }
 
-    fn path(&self) -> &Path {
-        &self.repo.path
+    pub fn set_ref(&self, refname: &str, commit: &Oid) {
+        let old = self.git.read_ref(refname).unwrap();
+        let update = RefUpdate { refname: refname.into(), new: commit.clone(), old };
+        assert_eq!(self.git.update_refs(&[update]).unwrap(), UpdateRefsOutcome::Updated);
     }
 
-    /// The gitio value handed to land; squash's commit_tree takes the identity TestRepo writes into the repository's
-    /// own config.
-    pub fn land_git(&self) -> Git {
-        Git::new(self.path())
-    }
-
-    /// Runs plain git in the repository through testkit::raw_git; its stdout as given.
-    pub fn raw(&self, args: &[&str]) -> String {
-        String::from_utf8(raw_git(self.path(), args, &RawGitOpts::default()).stdout).unwrap()
-    }
-
-    /// Runs git as `raw` does; its stdout trimmed.
-    pub fn git(&self, args: &[&str]) -> String {
-        self.raw(args).trim().to_string()
-    }
-
-    /// A commit on `parent` writing each (name, content), with `subject` and a Wuji-Request trailer `request`.
-    pub fn commit_on(&self, parent: &str, files: &[(&str, &str)], subject: &str, request: &str) -> String {
-        self.git(&["checkout", "-q", "--detach", parent]);
-        for (name, content) in files {
-            std::fs::write(self.path().join(name), content).unwrap();
-            self.git(&["add", name]);
-        }
-        self.git(&["commit", "-q", "-m", subject, "-m", &format!("Wuji-Request: {request}")]);
-        self.git(&["rev-parse", "HEAD"])
-    }
-
-    /// Points `refs/heads/<name>` at `commit`.
-    pub fn set_branch(&self, name: &str, commit: &str) {
-        self.git(&["update-ref", &format!("refs/heads/{name}"), commit]);
-    }
-
-    /// One zone commit on B at `refs/heads/zone/land`, squashed with land::squash_with_commit_hooks_settling (no
-    /// receipts): the Made squash.
-    pub fn squashed(&self) -> Squash {
-        let zone_tip = self.commit_on(&self.base, &[("z", "zone\n")], "add z", "r1");
-        self.set_branch("zone/land", &zone_tip);
-        made(squash_with_commit_hooks_settling(&self.land_git(), &refs(), ZONE, ACTOR, None, &Receipts(&|_: &Path| false)).unwrap().answer)
-    }
-
-    /// The commit `refname` names, or None when it is absent.
-    pub fn ref_of(&self, refname: &str) -> Option<String> {
-        let found = self.git(&["for-each-ref", "--format=%(objectname)", refname]);
-        (!found.is_empty()).then_some(found)
-    }
-
-    /// Every ref in the repository, one `<refname> <commit>` line each, in git's order.
-    pub fn ref_lines(&self) -> Vec<String> {
-        self.raw(&["for-each-ref", "--format=%(refname) %(objectname)"]).lines().map(str::to_string).collect()
-    }
-
-    /// The bytes of the op log, or None when there is none.
-    pub fn oplog(&self) -> Option<Vec<u8>> {
-        std::fs::read(oplog::oplog_path(&self.path().join(".git"))).ok()
+    pub fn child(&self, parent: &Oid, message: &str) -> Oid {
+        let tree = self.git.tree_of(parent).unwrap();
+        self.git.commit_tree(&tree, &[parent.clone()], message, None, None).unwrap()
     }
 }

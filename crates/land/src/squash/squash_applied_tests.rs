@@ -1,11 +1,6 @@
-// codechi:test rit
-//! squash_applied: Done as success; Repeated, Failed and an apply error each refused with what they carry.
-
+// codechi:test zut
 use super::{squash_applied, SquashError};
-use gitio::Oid;
-use oplog::{ApplyOutcome, OpPhase, OpRecord, OpResult, OplogError, RefMove};
-
-/// The one helper building values only a constructor makes (Oid::parse).
+use wuji_types::{ApplyOutcome, Oid, OpPhase, OpRecord, OpResult, OplogError, RefMove};
 fn record(phase: OpPhase, result: OpResult) -> OpRecord {
     OpRecord {
         op_id: "op-1".to_string(),

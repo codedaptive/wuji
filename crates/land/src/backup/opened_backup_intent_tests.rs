@@ -1,9 +1,8 @@
-// codechi:test rit
-//! opened_backup_intent: each RemoteIntentOutcome as a row, with the refusal it makes and the record it carries.
+// codechi:test zut
 
 use super::opened_backup_intent;
 use crate::backup::BackupError;
-use oplog::{MarkedRecord, OpPhase, OpRecord, OpResult, RemoteIntentOutcome};
+use wuji_types::{MarkedRecord, OpPhase, OpRecord, OpResult, RemoteIntentOutcome};
 
 fn found(phase: OpPhase) -> MarkedRecord {
     MarkedRecord {

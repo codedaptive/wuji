@@ -1,11 +1,6 @@
-// codechi:test rit
-//! choose_change_id: keep the prior squash's ID only when it is not in origin and has one.
-
+// codechi:test zut
 use super::{choose_change_id, PriorSquash};
-use gitio::{CommitInfo, Oid, Person};
-use oplog::ChangeId;
-
-/// The one helper building values only a constructor makes (Oid::parse, ChangeId::parse).
+use wuji_types::{ChangeId, CommitInfo, Oid, Person};
 fn prior(with_id: bool, in_origin: bool) -> PriorSquash {
     let oid = |hex: &str| Oid::parse(hex).unwrap();
     PriorSquash {
@@ -22,22 +17,14 @@ fn prior(with_id: bool, in_origin: bool) -> PriorSquash {
 }
 
 #[test]
-fn no_prior_draws_a_new_id() {
-    assert_eq!(choose_change_id(None), None);
-}
-
-#[test]
-fn a_prior_already_in_origin_draws_a_new_id() {
-    assert_eq!(choose_change_id(Some(&prior(true, true))), None);
-}
-
-#[test]
-fn a_prior_not_in_origin_with_an_id_keeps_it() {
-    let prior = prior(true, false);
-    assert_eq!(choose_change_id(Some(&prior)), prior.change_id);
-}
-
-#[test]
-fn a_prior_not_in_origin_without_an_id_draws_a_new_id() {
-    assert_eq!(choose_change_id(Some(&prior(false, false))), None);
+fn choose_change_id_preserves_only_an_unlanded_id() {
+    let rows = [
+        (None, None),
+        (Some(prior(true, true)), None),
+        (Some(prior(true, false)), Some("zzzzyyyyxxxxwwwwvvvvuuuuttttssss")),
+        (Some(prior(false, false)), None),
+    ];
+    for (prior, expected) in rows {
+        assert_eq!(choose_change_id(prior.as_ref()), expected.map(|id| ChangeId::parse(id).unwrap()));
+    }
 }

@@ -1,9 +1,6 @@
-// codechi:test rit
-//! Display for RereviewError's refusals: NotSameChange names both commits and their Wuji-Change-Ids (none for a
-//! commit without one), NoParent names the commit; Git and Trailers carry gitio's and oplog's own text.
+// codechi:test zut
 
-use gitio::{GitError, Oid};
-use oplog::{ChangeId, WujiTrailerError};
+use wuji_types::{ChangeId, GitError, Oid, WujiTrailerError};
 
 use super::RereviewError;
 
@@ -30,12 +27,12 @@ fn no_parent_names_the_commit() {
 }
 
 #[test]
-fn rereview_git_display_adds_its_prefix_to_the_real_gitio_error_text() {
+fn rereview_git_display_adds_its_prefix_to_the_real_git_error_text() {
     assert_eq!(RereviewError::Git(git_error()).to_string(), "git failed: git read-tree HEAD: exit code 128: fatal: no tree");
 }
 
 #[test]
-fn rereview_trailers_display_is_the_real_nested_oplog_gitio_text_without_a_land_prefix() {
+fn rereview_trailers_display_is_the_real_nested_op_log_git_text_without_a_land_prefix() {
     assert_eq!(RereviewError::Trailers(WujiTrailerError::Git(git_error())).to_string(),
         "git trailers failed: git read-tree HEAD: exit code 128: fatal: no tree");
 }

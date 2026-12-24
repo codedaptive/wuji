@@ -1,7 +1,6 @@
-// codechi:test rit
+// codechi:test zut
 use super::squash_trailer_pairs;
-use gitio::Oid;
-use oplog::ChangeId;
+use wuji_types::{ChangeId, Oid};
 
 fn pairs(rows: &[(&str, &str)]) -> Vec<(String, String)> {
     rows.iter().map(|(key, value)| (key.to_string(), value.to_string())).collect()

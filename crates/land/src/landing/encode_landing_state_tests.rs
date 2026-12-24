@@ -1,14 +1,10 @@
-// codechi:test rit
-//! encode_landing_state: the one-landing form for a batch of one (with and without pending, and with a zone needing
-//! escapes, and on a resolution of two paths before pending) and the batch form for a batch of two (plain, and with
-//! the earlier member on a resolution of no paths), each against text written out by hand.
+// codechi:test zut
 
 use super::{encode_landing_state, LandingMember, LandingState, Resolution};
-use gitio::Oid;
-use oplog::ChangeId;
+use wuji_types::Oid;
+use wuji_types::ChangeId;
 use std::path::PathBuf;
 
-/// The one helper building values only a constructor makes (Oid::parse).
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()
 }
@@ -24,7 +20,6 @@ fn member(change_id: &str, zone: &str, squash: &str, integration: &str) -> Landi
     }
 }
 
-/// `given` landed on a resolution: commit 7777... and `paths`, in order.
 fn resolved(given: LandingMember, paths: &[&str]) -> LandingMember {
     let paths = paths.iter().map(PathBuf::from).collect();
     let commit = oid("7777777777777777777777777777777777777777");

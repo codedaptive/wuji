@@ -1,17 +1,10 @@
-//! read_evidence_ref: one evidence ref read as a record, or as unreadable with why. No unit test: it reads objects
-//! with git; decode_evidence_record_tests covers the record's text. tests/evidence_zit (recording.rs) covers it
-//! through evidence_for: a record read back, and a record whose evidence.json is garbage listed as unreadable.
-
 use crate::evidence::{decode_evidence_record, evidence_prefix, EvidenceEntry, EvidenceRecord};
-use gitio::{Git, Oid};
 use std::path::Path;
+use wuji_api::GitObjects;
+use wuji_types::Oid;
 
-/// The ref `refname` under `commit`'s prefix, pointing at `record_commit`, read as a record: the record commit's
-/// `tree` line, that tree's `evidence.json`, its text decoded, each object read with its own object_bytes call. It is
-/// a Record only when the record's commit is `commit`, its tree is `tree` (`commit`'s tree; None: `commit` names no
-/// commit) and its name is the ref's last part; every failure, of git or of the record, is Unreadable with why.
-pub(crate) fn read_evidence_ref(
-    git: &Git,
+pub(crate) fn read_evidence_ref<G: ?Sized + GitObjects>(
+    git: &G,
     refname: &str,
     record_commit: &Oid,
     commit: &Oid,
@@ -24,8 +17,7 @@ pub(crate) fn read_evidence_ref(
     }
 }
 
-/// The record evidence.json holds in the tree of `record_commit`.
-fn read_record(git: &Git, record_commit: &Oid) -> Result<EvidenceRecord, String> {
+fn read_record<G: ?Sized + GitObjects>(git: &G, record_commit: &Oid) -> Result<EvidenceRecord, String> {
     let commit_bytes = one_object(git, record_commit, "record commit")?;
     let tree = commit_bytes
         .split(|b| *b == b'\n')
@@ -43,15 +35,13 @@ fn read_record(git: &Git, record_commit: &Oid) -> Result<EvidenceRecord, String>
     decode_evidence_record(&text)
 }
 
-/// The bytes of the object `id`, read with their own object_bytes call; `what` names it in the refusal.
-fn one_object(git: &Git, id: &Oid, what: &str) -> Result<Vec<u8>, String> {
+fn one_object<G: ?Sized + GitObjects>(git: &G, id: &Oid, what: &str) -> Result<Vec<u8>, String> {
     git.object_bytes(std::slice::from_ref(id))
         .map_err(|error| format!("the {what} {id} cannot be read: {error}"))?
         .pop()
         .ok_or_else(|| format!("git answered nothing for the {what} {id}"))
 }
 
-/// `record` when it is bound to `commit`, its `tree` and the ref's `name`; else why not.
 fn bound(record: EvidenceRecord, name: &str, commit: &Oid, tree: Option<&Oid>) -> Result<EvidenceRecord, String> {
     let Some(tree) = tree else {
         return Err(format!("{commit} names no commit in this repository"));

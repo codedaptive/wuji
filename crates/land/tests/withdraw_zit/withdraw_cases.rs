@@ -1,127 +1,130 @@
-// codechi:test rit
-//! land::withdraw: deletes the zone's squash ref in one land-withdraw op and answers the commit and change ID it
-//! held; with no squash ref it answers Absent and writes nothing; a squash already in origin or the one the landing
-//! state names is refused with nothing moved and no op; a squash after a withdraw draws a new change ID.
-
-use crate::fixture::{made, refs, Fixture, ACTOR, SQUASH_REF, ZONE};
-use crate::require_evidence_done::require_evidence_done;
-use crate::require_none::REQUIRE_NONE;
-use join::Receipts;
-use land::{land_batch_checked_settling, squash_with_commit_hooks_settling, withdraw, BatchLandAnswer, WithdrawAnswer, WithdrawError};
+// codechi:test zit
+use crate::fixture::{refs, Fixture, ACTOR, CHANGE, REQUEST_REF, SQUASH_REF, ZONE};
+use crate::tree_with_files::tree_with_files;
+use join_memory::JoinMemory;
+use land::{squash_with_commit_hooks_settling, withdraw, withdraw_request, SquashAnswer, WithdrawAnswer, WithdrawError};
+use oplog_memory::LogMemory;
 use std::path::Path;
+use system_memory::Memory;
+use wuji_api::{FileSystem, GitObjects, GitRefs, LogOps};
+use wuji_types::{OpPhase, Receipts};
 
 #[test]
-fn a_withdraw_deletes_the_squash_ref_and_answers_its_commit_and_change_id() {
-    let fx = Fixture::new();
-    let squashed = fx.squashed();
-    let refs_before = fx.ref_lines();
-    let squash_line = format!("{SQUASH_REF} {}", squashed.commit);
-    assert!(refs_before.contains(&squash_line));
-    let log_before = fx.oplog().unwrap();
-
-    let answer = withdraw(&fx.land_git(), &refs(), ZONE, ACTOR).unwrap();
-
-    let expected = WithdrawAnswer::Withdrawn { commit: squashed.commit.clone(), change_id: Some(squashed.change_id) };
-    assert_eq!(answer, expected);
-    assert_eq!(fx.ref_of(SQUASH_REF), None);
-    let others: Vec<String> = refs_before.into_iter().filter(|line| *line != squash_line).collect();
-    assert_eq!(fx.ref_lines(), others);
-    let log_after = fx.oplog().unwrap();
-    assert!(log_after.len() > log_before.len() && log_after.starts_with(&log_before));
-    let text = String::from_utf8(log_after).unwrap();
-    assert!(text.lines().last().unwrap().contains(r#""kind":"land-withdraw""#));
-}
-
-#[test]
-fn a_repeated_withdraw_is_absent_and_writes_nothing() {
-    let fx = Fixture::new();
-    fx.squashed();
-    withdraw(&fx.land_git(), &refs(), ZONE, ACTOR).unwrap();
-    let refs_before = fx.ref_lines();
-    let log_before = fx.oplog();
-
-    let again = withdraw(&fx.land_git(), &refs(), ZONE, ACTOR).unwrap();
-
-    assert_eq!(again, WithdrawAnswer::Absent);
-    assert_eq!(fx.ref_lines(), refs_before);
-    assert!(log_before.is_some());
-    assert_eq!(fx.oplog(), log_before);
-}
-
-#[test]
-fn a_published_squash_is_refused_and_moves_nothing() {
-    let fx = Fixture::new();
-    let squashed = fx.squashed();
-    let main_tip = fx.commit_on(&squashed.commit.to_string(), &[("p", "past\n")], "past the squash", "r2");
-    fx.set_branch("main", &main_tip);
-    let refs_before = fx.ref_lines();
-    let log_before = fx.oplog();
-
-    match withdraw(&fx.land_git(), &refs(), ZONE, ACTOR) {
-        Err(WithdrawError::Published { zone, commit, origin }) => {
-            assert_eq!(zone, "land");
-            assert_eq!(commit, squashed.commit);
-            assert_eq!(origin.to_string(), main_tip);
+fn withdraw_cases() {
+    for case in ["withdrawn", "absent", "published", "landing", "earlier landing"] {
+        let fx = Fixture::new(SQUASH_REF);
+        let log = LogMemory::new(&fx.git);
+        let fs = Memory::new();
+        if case == "absent" {
+            withdraw(&fx.git, &log, &fs, &refs(), ZONE, ACTOR).unwrap();
         }
-        other => panic!("expected Published, got {other:?}"),
-    }
-    assert_eq!(fx.ref_of(SQUASH_REF), Some(squashed.commit.to_string()));
-    assert_eq!(fx.ref_lines(), refs_before);
-    assert_eq!(fx.oplog(), log_before);
-}
-
-#[test]
-fn the_squash_in_the_landing_state_is_refused_and_moves_nothing() {
-    let fx = Fixture::new();
-    let squashed = fx.squashed();
-    let landed = land_batch_checked_settling(&fx.land_git(), &refs(), &squashed, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done).unwrap();
-    assert_eq!(landed, BatchLandAnswer::Landed { integration: squashed.commit.clone() });
-    let refs_before = fx.ref_lines();
-    let log_before = fx.oplog();
-
-    match withdraw(&fx.land_git(), &refs(), ZONE, ACTOR) {
-        Err(WithdrawError::Landing { zone, commit, change_id }) => {
-            assert_eq!(zone, "land");
-            assert_eq!(commit, squashed.commit);
-            assert_eq!(change_id, squashed.change_id);
+        let mut origin = fx.base.clone();
+        if case == "published" {
+            origin = fx.child(&fx.squash, "published\n");
+            fx.set_ref("refs/heads/main", &origin);
         }
-        other => panic!("expected Landing, got {other:?}"),
+        if case == "landing" || case == "earlier landing" {
+            let newest = if case == "landing" { fx.squash.clone() } else { fx.child(&fx.squash, "newest\n") };
+            fx.set_ref("refs/heads/integration", &newest);
+            let first = format!("{{\"change_id\":\"{CHANGE}\",\"zone\":\"land\",\"squash\":\"{}\",\"integration\":\"{}\"}}", fx.squash, fx.squash);
+            let members = if case == "landing" { first } else {
+                format!("{first},{{\"change_id\":\"zyxwvutsrqponmlkzyxwvutsrqponmlk\",\"zone\":\"other\",\"squash\":\"{newest}\",\"integration\":\"{newest}\"}}")
+            };
+            let state = format!("{{\"origin_at_start\":\"{}\",\"landings\":[{members}]}}\n", fx.base);
+            fs.write_whole(Path::new("/repo/.git/wuji/landing.json"), state.as_bytes()).unwrap();
+        }
+        let refs_before = fx.git.list_refs("refs/").unwrap();
+        let log_before = log.read_op_log().unwrap().records;
+        let state_before = fs.read(Path::new("/repo/.git/wuji/landing.json")).unwrap();
+        let result = withdraw(&fx.git, &log, &fs, &refs(), ZONE, ACTOR);
+        match case {
+            "withdrawn" => {
+                assert_eq!(result.unwrap(), WithdrawAnswer::Withdrawn { commit: fx.squash.clone(), change_id: Some(fx.change.clone()) }, "{case}");
+                assert_eq!(fx.git.read_ref(SQUASH_REF).unwrap(), None, "{case}");
+                let records = log.read_op_log().unwrap().records;
+                assert_eq!(records.last().unwrap().kind, "land-withdraw", "{case}");
+                assert_eq!(records.last().unwrap().phase, OpPhase::Done, "{case}");
+                assert_eq!(records.last().unwrap().actor, ACTOR, "{case}");
+                let remaining: Vec<_> = refs_before.iter().filter(|(_, name)| name != SQUASH_REF).cloned().collect();
+                assert_eq!(fx.git.list_refs("refs/").unwrap(), remaining, "{case}");
+            }
+            "absent" => assert_eq!(result.unwrap(), WithdrawAnswer::Absent, "{case}"),
+            "published" => assert!(matches!(result, Err(WithdrawError::Published { zone, commit, origin: actual }) if zone == ZONE && commit == fx.squash && actual == origin), "{case}"),
+            _ => assert!(matches!(result, Err(WithdrawError::Landing { zone, commit, change_id }) if zone == ZONE && commit == fx.squash && change_id == fx.change), "{case}"),
+        }
+        assert_eq!(fs.read(Path::new("/repo/.git/wuji/landing.json")).unwrap(), state_before, "{case}");
+        if case != "withdrawn" {
+            assert_eq!(fx.git.list_refs("refs/").unwrap(), refs_before, "{case}");
+            assert_eq!(log.read_op_log().unwrap().records, log_before, "{case}");
+        }
     }
-    assert_eq!(fx.ref_of(SQUASH_REF), Some(squashed.commit.to_string()));
-    assert_eq!(fx.ref_of("refs/heads/integration"), Some(squashed.commit.to_string()));
-    assert_eq!(fx.ref_lines(), refs_before);
-    assert_eq!(fx.oplog(), log_before);
 }
 
 #[test]
-fn an_earlier_batch_member_cannot_be_withdrawn() {
-    let fx = Fixture::new();
-    let first = fx.squashed();
-    let newest = fx.commit_on(&first.commit.to_string(), &[("n", "newest\n")], "newest", "r2");
-    let id = "zyxwvutsrqponmlkzyxwvutsrqponmlk";
-    fx.set_branch("integration", &newest);
-    let state = format!("{{\"origin_at_start\":\"{}\",\"landings\":[{{\"change_id\":\"{}\",\"zone\":\"land\",\"squash\":\"{}\",\"integration\":\"{}\"}},{{\"change_id\":\"{id}\",\"zone\":\"other\",\"squash\":\"{newest}\",\"integration\":\"{newest}\"}}]}}\n", fx.base, first.change_id, first.commit, first.commit);
-    let path = fx.repo.path.join(".git/wuji/landing.json");
-    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-    std::fs::write(&path, &state).unwrap();
-    let refs_before = fx.ref_lines();
-    let log_before = fx.oplog();
-    let result = withdraw(&fx.land_git(), &refs(), ZONE, ACTOR);
-    assert!(matches!(&result, Err(WithdrawError::Landing { zone, commit, change_id })
-        if zone == "land" && *commit == first.commit && *change_id == first.change_id), "{result:?}");
-    assert_eq!(fx.ref_lines(), refs_before);
-    assert_eq!(fx.oplog(), log_before);
-    assert_eq!(std::fs::read_to_string(path).unwrap(), state);
+fn withdraw_request_cases() {
+    for case in ["withdrawn", "absent", "published", "landing"] {
+        let fx = Fixture::new(REQUEST_REF);
+        let log = LogMemory::new(&fx.git);
+        let fs = Memory::new();
+        fx.set_ref(SQUASH_REF, &fx.squash);
+        if case == "absent" {
+            withdraw_request(&fx.git, &log, &fs, &refs(), ZONE, "r1", ACTOR).unwrap();
+        }
+        let mut origin = fx.base.clone();
+        if case == "published" {
+            origin = fx.child(&fx.squash, "published\n");
+            fx.set_ref("refs/heads/main", &origin);
+        }
+        if case == "landing" {
+            fx.set_ref("refs/heads/integration", &fx.squash);
+            let state = format!("{{\"origin_at_start\":\"{}\",\"landings\":[{{\"change_id\":\"{CHANGE}\",\"zone\":\"land\",\"request\":\"r1\",\"squash\":\"{}\",\"integration\":\"{}\"}}]}}\n", fx.base, fx.squash, fx.squash);
+            fs.write_whole(Path::new("/repo/.git/wuji/landing.json"), state.as_bytes()).unwrap();
+        }
+        let before = fx.git.list_refs("refs/").unwrap();
+        let records = log.read_op_log().unwrap().records;
+        let result = withdraw_request(&fx.git, &log, &fs, &refs(), ZONE, "r1", ACTOR);
+        match case {
+            "withdrawn" => {
+                assert_eq!(result.unwrap(), WithdrawAnswer::Withdrawn { commit: fx.squash.clone(), change_id: Some(fx.change.clone()) }, "{case}");
+                assert_eq!(fx.git.read_ref(REQUEST_REF).unwrap(), None, "{case}");
+                assert_eq!(log.read_op_log().unwrap().records.last().unwrap().kind, "land-withdraw", "{case}");
+                let remaining: Vec<_> = before.iter().filter(|(_, name)| name != REQUEST_REF).cloned().collect();
+                assert_eq!(fx.git.list_refs("refs/").unwrap(), remaining, "{case}");
+            }
+            "absent" => assert_eq!(result.unwrap(), WithdrawAnswer::Absent, "{case}"),
+            "published" => assert!(matches!(result, Err(WithdrawError::Published { zone, commit, origin: actual }) if zone == ZONE && commit == fx.squash && actual == origin), "{case}"),
+            _ => assert!(matches!(result, Err(WithdrawError::Landing { zone, commit, change_id }) if zone == ZONE && commit == fx.squash && change_id == fx.change), "{case}"),
+        }
+        assert_eq!(fx.git.read_ref(SQUASH_REF).unwrap(), Some(fx.squash.clone()), "{case}");
+        if case != "withdrawn" {
+            assert_eq!(fx.git.list_refs("refs/").unwrap(), before, "{case}");
+            assert_eq!(log.read_op_log().unwrap().records, records, "{case}");
+        }
+    }
 }
 
 #[test]
-fn squash_withdraw_squash_draws_a_new_change_id() {
-    let fx = Fixture::new();
-    let first = fx.squashed();
-    withdraw(&fx.land_git(), &refs(), ZONE, ACTOR).unwrap();
-
-    let second = made(squash_with_commit_hooks_settling(&fx.land_git(), &refs(), ZONE, ACTOR, None, &Receipts(&|_: &Path| false)).unwrap().answer);
-
+fn squash_after_withdraw_draws_a_new_change_id() {
+    let fx = Fixture::new(SQUASH_REF);
+    let log = LogMemory::new(&fx.git);
+    let fs = Memory::new();
+    let join = JoinMemory::new(&fx.git);
+    let tree = fx.git.tree_of(&fx.base).unwrap();
+    let blob = fx.git.write_blob(b"zone\n").unwrap();
+    let tree = tree_with_files(&fx.git, &tree, &[("zone".into(), blob)]);
+    let source = fx.git.commit_tree(&tree, &[fx.base.clone()], "zone\n\nWuji-Request: r1\n", None, None).unwrap();
+    fx.set_ref("refs/heads/zone/land", &source);
+    withdraw(&fx.git, &log, &fs, &refs(), ZONE, ACTOR).unwrap();
+    let receipts = Receipts(&|_: &Path| false);
+    let first = match squash_with_commit_hooks_settling(&fx.git, &log, &join, &refs(), ZONE, ACTOR, None, &receipts).unwrap().answer {
+        SquashAnswer::Made(squash) => squash,
+        other => panic!("expected Made, got {other:?}"),
+    };
+    withdraw(&fx.git, &log, &fs, &refs(), ZONE, ACTOR).unwrap();
+    let second = match squash_with_commit_hooks_settling(&fx.git, &log, &join, &refs(), ZONE, ACTOR, None, &receipts).unwrap().answer {
+        SquashAnswer::Made(squash) => squash,
+        other => panic!("expected Made, got {other:?}"),
+    };
     assert_ne!(second.change_id, first.change_id);
-    assert_eq!(fx.ref_of(SQUASH_REF), Some(second.commit.to_string()));
+    assert_eq!(fx.git.read_ref(SQUASH_REF).unwrap(), Some(second.commit));
 }

@@ -1,13 +1,5 @@
-//! squash_part_op: the op that moves a zone's squash ref and its branch together, with the replay records of a new
-//! order. squash_part_op_tests covers it.
+use wuji_types::{Oid, Op, RefMove};
 
-use gitio::Oid;
-use oplog::{Op, RefMove};
-
-/// Kind `land-squash-part`: the `squash` move, then the `zone` move, then the `records` moves, so one op moves all
-/// of them. The key is `land-squash-part:<squash ref>:<old or none>:<new>:<zone old or none>:<zone new>:<op_id>`: it
-/// carries the op id so each attempt is its own op, as squash_op's key does, because a done record of an earlier
-/// move (one later undone, say) must never answer this one. The reason names both refs.
 pub(crate) fn squash_part_op(
     squash: &RefMove,
     zone: &RefMove,
@@ -18,7 +10,6 @@ pub(crate) fn squash_part_op(
 ) -> Op {
     let old = |m: &RefMove| m.old.as_ref().map_or("none", Oid::as_str).to_string();
     Op {
-        // Before op_id, which the next field moves.
         key: format!(
             "land-squash-part:{}:{}:{}:{}:{}:{op_id}",
             squash.refname,

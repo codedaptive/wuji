@@ -1,34 +1,46 @@
 use crate::evidence::EvidenceRule;
 use crate::hotfix::{catch_up_origin, decide_hotfix_remote, judge_push_answer, HotfixJudged, HotfixRemote, HotfixRun};
 use crate::landing::{evidence_pushes, PublishError, PushResult, PushStepError, RemoteStand};
-use crate::origin::{push_origin, read_origin_judged, IncomingLayout, OriginPush};
-use gitio::Oid;
+use crate::origin::{push_guarded_origin, read_origin_judged, IncomingLayout, OriginPush};
+use wuji_api::{GitHistory, GitObjects, GitRefs, GitRemote, GitRepo, LogOps};
+use wuji_types::Oid;
 
-fn push(run: &HotfixRun<'_>, lease: Option<&Oid>) -> Result<PushResult, PushStepError> {
+fn push<
+    G: ?Sized + GitRefs + GitObjects + GitHistory + GitRemote,
+    L: ?Sized + LogOps,
+    G2: ?Sized + GitRepo + GitRefs + GitObjects,
+    L2: LogOps,
+>(
+    run: &HotfixRun<'_, G, L, G2, L2>,
+    lease: Option<&Oid>,
+) -> Result<PushResult, PushStepError> {
     let evidence = evidence_pushes(run.git, [run.hotfix]).map_err(PublishError::Git)?;
     let push = OriginPush {
-        git: run.git,
-        common: run.common,
         refs: run.refs,
         actor: run.actor,
         change_id: run.change_id,
-        expected: run.origin,
+        expected: run.origin_tip,
         new: run.hotfix,
         verb: "publish-hotfix",
         layout: IncomingLayout::Named,
     };
-    push_origin(&push, lease, evidence)
+    push_guarded_origin(run.git, run.log, run.origin, run.fs, &push, lease, evidence)
 }
 
-pub(crate) fn judged_remote_step(
-    run: &HotfixRun<'_>,
+pub(crate) fn judged_remote_step<
+    G: ?Sized + GitRefs + GitObjects + GitHistory + GitRemote,
+    L: ?Sized + LogOps,
+    G2: ?Sized + GitRepo + GitRefs + GitObjects,
+    L2: LogOps,
+>(
+    run: &HotfixRun<'_, G, L, G2, L2>,
     rule: &EvidenceRule,
     hotfix_names: &[String],
     catch_up: bool,
 ) -> Result<Option<HotfixJudged>, PushStepError> {
     let (remote, landed, stand) =
-        read_origin_judged(run.git, run.common, run.refs, run.origin, run.hotfix, "publish-hotfix")?;
-    let result = match decide_hotfix_remote(landed, remote.as_ref(), run.origin, stand.as_ref(), catch_up) {
+        read_origin_judged(run.git, run.log, run.origin, run.refs, run.origin_tip, run.hotfix, "publish-hotfix")?;
+    let result = match decide_hotfix_remote(landed, remote.as_ref(), run.origin_tip, stand.as_ref(), catch_up) {
         HotfixRemote::Landed => PushResult::Pushed,
         HotfixRemote::Push { lease } => match judge_push_answer(push(run, lease.as_ref()))? {
             Ok(result) => result,
@@ -37,7 +49,7 @@ pub(crate) fn judged_remote_step(
         HotfixRemote::TakeIn => PushResult::Moved,
         HotfixRemote::Stood(stand) => PushResult::Stood(stand),
     };
-    let expected = run.origin.clone();
+    let expected = run.origin_tip.clone();
     Ok(match result {
         PushResult::Pushed => None,
         PushResult::Moved => Some(HotfixJudged::Checked(catch_up_origin(run, rule, hotfix_names)?)),

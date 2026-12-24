@@ -1,5 +1,5 @@
 use crate::landing::LandingState;
-use gitio::Oid;
+use wuji_types::Oid;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum BackOutStep {

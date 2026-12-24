@@ -1,12 +1,12 @@
 use super::{decide_promote, fetch_branch, holds, promote_op, push_promote, PromoteError, Promoted};
 use crate::landing::push_intent_close;
 use crate::LandRefs;
-use gitio::{Git, Oid};
-use oplog::{apply_protected, close_intent, open_intents, read_marked_log, ApplyOutcome, ProtectedRef};
-use std::path::Path;
+use wuji_api::{GitHistory, GitRefs, GitRemote, LogOps};
+use wuji_types::{open_intents, ApplyOutcome, Oid, ProtectedRef};
 
-pub fn promote(
-    git: &Git,
+pub fn promote<G: ?Sized + GitRefs + GitRemote + GitHistory, L: ?Sized + LogOps>(
+    git: &G,
+    log: &L,
     refs: &LandRefs,
     protected: &[String],
     branch: &str,
@@ -21,18 +21,17 @@ pub fn promote(
     let refname = format!("refs/heads/{branch}");
     let old = git.read_ref(&refname).map_err(PromoteError::Git)?;
     let found = fetch_branch(git, &refs.remote, branch)?;
-    let common = git.common_dir().map_err(PromoteError::Git)?;
-    settle(git, &common, &refs.remote, &refname, found.as_ref())?;
+    settle(git, log, &refs.remote, &refname, found.as_ref())?;
     let (local_holds, local_behind) = ancestry(git, old.as_ref(), &to)?;
     let (remote_holds, remote_behind) = ancestry(git, found.as_ref(), &to)?;
     let plan = decide_promote(old.as_ref(), found.as_ref(), &to, local_holds, local_behind, remote_holds, remote_behind)?;
     if plan.push {
-        push_promote(git, &common, &refs.remote, branch, found.as_ref(), &to, actor)?;
+        push_promote(git, log, &refs.remote, branch, found.as_ref(), &to, actor)?;
     }
     if plan.move_local {
-        let op = promote_op(None, &refname, old.as_ref(), &to, actor);
+        let op = promote_op(None, &refname, old.as_ref(), &to, log.new_op_id(), actor, log.unix_now());
         let protected = [ProtectedRef { refname, by: "promote".into() }];
-        match apply_protected(git, &common, &op, &protected).map_err(PromoteError::Oplog)? {
+        match log.apply_protected(&op, &protected).map_err(PromoteError::Oplog)? {
             ApplyOutcome::Done(_) => {}
             ApplyOutcome::Failed(r) | ApplyOutcome::Repeated(r) => return Err(PromoteError::OpFailed(r)),
         }
@@ -40,21 +39,23 @@ pub fn promote(
     Ok(plan.answer)
 }
 
-fn ancestry(git: &Git, tip: Option<&Oid>, to: &Oid) -> Result<(bool, bool), PromoteError> {
+fn ancestry<G: ?Sized + GitHistory>(git: &G, tip: Option<&Oid>, to: &Oid) -> Result<(bool, bool), PromoteError> {
     let Some(tip) = tip else { return Ok((false, true)) };
     let contains = holds(git, Some(tip), to)?;
     Ok((contains, !contains && git.is_ancestor(tip, to).map_err(PromoteError::Git)?))
 }
 
-fn settle(git: &Git, common: &Path, remote: &str, refname: &str, found: Option<&Oid>) -> Result<(), PromoteError> {
-    let records: Vec<_> = read_marked_log(common).map_err(PromoteError::Oplog)?.records.into_iter()
+fn settle<G: ?Sized + GitHistory, L: ?Sized + LogOps>(
+    git: &G, log: &L, remote: &str, refname: &str, found: Option<&Oid>,
+) -> Result<(), PromoteError> {
+    let records: Vec<_> = log.read_marked_log().map_err(PromoteError::Oplog)?.records.into_iter()
         .filter(|m| m.remote.as_deref() == Some(remote) && m.record.kind == "promote-push")
         .map(|m| m.record)
         .collect();
     for intent in open_intents(&records) {
         let Some(movement) = intent.moves.iter().find(|m| m.refname == refname) else { continue };
         let landed = holds(git, found, &movement.new)?;
-        close_intent(common, &intent.op_id, push_intent_close(found, landed, refname)).map_err(PromoteError::Oplog)?;
+        log.close_intent(&intent.op_id, push_intent_close(found, landed, refname)).map_err(PromoteError::Oplog)?;
     }
     Ok(())
 }

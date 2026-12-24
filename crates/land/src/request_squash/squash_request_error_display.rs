@@ -1,7 +1,7 @@
 use crate::request_squash::SquashRequestError;
 use crate::squash::HookedCommitSquashError;
-use oplog::OpRecord;
 use std::fmt;
+use wuji_types::OpRecord;
 
 impl fmt::Display for SquashRequestError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

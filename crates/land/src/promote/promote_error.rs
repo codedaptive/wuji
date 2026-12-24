@@ -1,5 +1,4 @@
-use gitio::{GitError, Oid, PushRefusal};
-use oplog::{OpRecord, OplogError};
+use wuji_types::{GitError, Oid, OpRecord, OplogError, PushRefusal};
 
 #[derive(Debug)]
 pub enum PromoteError {

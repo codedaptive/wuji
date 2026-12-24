@@ -1,13 +1,21 @@
-use crate::origin::{push_origin, IncomingLayout, OriginPush};
 use crate::landing::{evidence_pushes, LandingState, PublishError, PushResult, PushStepError};
+use crate::origin::{push_guarded_origin, IncomingLayout, OriginPush};
 use crate::squash::LandRefs;
-use gitio::{Git, Oid};
 use std::iter::once;
-use std::path::Path;
+use wuji_api::{FileSystem, GitHistory, GitObjects, GitRefs, GitRemote, GitRepo, LogOps};
+use wuji_types::Oid;
 
-pub(crate) fn push_landing(
-    git: &Git,
-    common: &Path,
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn push_landing<
+    G: ?Sized + GitRefs + GitObjects + GitHistory + GitRemote,
+    L: ?Sized + LogOps,
+    G2: ?Sized + GitRepo + GitRefs + GitObjects,
+    L2: LogOps,
+>(
+    git: &G,
+    log: &L,
+    origin: Option<(&G2, &L2)>,
+    fs: &dyn FileSystem,
     refs: &LandRefs,
     state: &LandingState,
     actor: &str,
@@ -16,8 +24,6 @@ pub(crate) fn push_landing(
     let commits = once(&state.newest.integration).chain(state.members().map(|member| &member.squash));
     let evidence = evidence_pushes(git, commits).map_err(PublishError::Git)?;
     let push = OriginPush {
-        git,
-        common,
         refs,
         actor,
         change_id: &state.newest.change_id,
@@ -26,5 +32,5 @@ pub(crate) fn push_landing(
         verb: "publish",
         layout: IncomingLayout::ByCommit,
     };
-    push_origin(&push, lease, evidence)
+    push_guarded_origin(git, log, origin, fs, &push, lease, evidence)
 }

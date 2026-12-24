@@ -1,8 +1,7 @@
-// codechi:test rit
-//! evidence_refname: the ref of a record, written out by hand.
+// codechi:test zut
 
 use super::evidence_refname;
-use gitio::Oid;
+use wuji_types::Oid;
 
 #[test]
 fn evidence_refname_is_the_commit_folder_then_the_name() {

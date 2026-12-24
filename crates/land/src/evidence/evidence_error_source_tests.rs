@@ -1,10 +1,7 @@
-// codechi:test rit
-//! source(): the wrapped error for Git and Oplog; none for the refusals record_evidence makes itself (BadName,
-//! BadDetail).
+// codechi:test zut
 
 use super::EvidenceError;
-use gitio::GitError;
-use oplog::OplogError;
+use wuji_types::{GitError, OplogError};
 use std::error::Error;
 
 fn git_error() -> GitError {

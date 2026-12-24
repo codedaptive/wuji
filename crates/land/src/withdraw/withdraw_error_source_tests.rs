@@ -1,8 +1,6 @@
-// codechi:test rit
-//! source(): the wrapped error for a wrapping variant; none for a refusal withdraw makes itself.
-
+// codechi:test zut
 use super::WithdrawError;
-use gitio::{GitError, Oid};
+use wuji_types::{GitError, Oid};
 use std::error::Error;
 
 fn git_error() -> GitError {

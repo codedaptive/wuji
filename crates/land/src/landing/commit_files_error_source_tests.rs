@@ -1,9 +1,6 @@
-// codechi:test rit
-//! source(): the inner error for Paths and Land; none for NotLanding, NotLanded and FolderOffTip.
-
+// codechi:test zut
 use super::{CommitFilesError, LandError};
-use gitio::Oid;
-use snapshot::CommitPathsError;
+use wuji_types::{CommitPathsError, Oid};
 use std::error::Error;
 use std::path::{Path, PathBuf};
 

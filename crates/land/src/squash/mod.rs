@@ -1,8 +1,3 @@
-//! squash: a zone's changes squashed onto origin as one commit at `refs/wuji/squash/<zone>` with the commit hooks
-//! run (squash_with_commit_hooks_settling, which also settles receipt paths, through Git::commit_with_hooks), with
-//! its message, trailers, change-ID choice and repeat decision, whether that squash merges into integration
-//! (would_merge_settling), and a squash commit read back as a Squash.
-
 mod caller_squash_message;
 mod check_attr_source;
 mod choose_change_id;
@@ -23,6 +18,8 @@ mod read_prior_squash;
 mod read_squash;
 mod read_tip;
 mod read_wuji_request;
+mod read_wuji_trailer_pairs;
+mod read_wuji_trailers;
 mod record_squash;
 mod request_commits;
 mod request_squash_name;
@@ -71,6 +68,8 @@ mod hooked_message_reads_back_tests;
 mod is_request_squash_tests;
 #[cfg(test)]
 mod last_trailer_value_tests;
+#[cfg(test)]
+mod read_wuji_trailer_pairs_tests;
 #[cfg(test)]
 mod request_squash_name_tests;
 #[cfg(test)]
@@ -126,6 +125,8 @@ pub(crate) use prior_squash::PriorSquash;
 pub(crate) use read_prior_squash::read_prior_squash;
 pub(crate) use read_tip::read_tip;
 pub(crate) use read_wuji_request::read_wuji_request;
+pub(crate) use read_wuji_trailer_pairs::read_wuji_trailer_pairs;
+pub(crate) use read_wuji_trailers::read_wuji_trailers;
 pub(crate) use record_squash::record_squash;
 pub(crate) use request_commits::request_commits;
 pub(crate) use request_squash_name::request_squash_name;

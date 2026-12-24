@@ -1,10 +1,10 @@
-// codechi:test rit
+// codechi:test zut
 //! choose_held: a held record wins, also over a held source; a record not held falls back to a held source, and to
 //! None when the source is missing; without a record a held source is held, and a source not held or missing is
 //! None.
 
 use super::choose_held;
-use gitio::Oid;
+use wuji_types::Oid;
 
 const SOURCE: &str = "1111111111111111111111111111111111111111";
 const RECORDED: &str = "2222222222222222222222222222222222222222";

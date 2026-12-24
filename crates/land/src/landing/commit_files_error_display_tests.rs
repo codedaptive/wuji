@@ -1,11 +1,6 @@
-// codechi:test rit
-//! Display for CommitFilesError: NotLanding, NotLanded and FolderOffTip (a folder commit and an unborn folder) as
-//! literal text;
-//! Paths and Land show exactly the inner error's text.
-
+// codechi:test zut
 use super::{CommitFilesError, LandError};
-use gitio::Oid;
-use snapshot::CommitPathsError;
+use wuji_types::{CommitPathsError, Oid};
 use std::path::PathBuf;
 
 const TIP: &str = "2222222222222222222222222222222222222222";

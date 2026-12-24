@@ -1,97 +1,90 @@
-//! The landing ZITs' throwaway repository: a base commit on `main` and `integration`, and helpers that build trees,
-//! commits and Squash values with plain git (plain_git) and a fixed identity and date, never with land's own code.
-//! Land's commits take the identity set in the repository's config when the environment names none.
+use git_memory::GitMemory;
+use join_memory::JoinMemory;
+use land::{land_batch_checked_settling, BatchLandAnswer, EvidenceChecked, LandError, LandRefs, Squash};
+use oplog_memory::LogMemory;
+use std::path::Path;
+use system_memory::Memory;
+use wuji_api::{FileSystem, GitObjects, GitRefs};
+use wuji_types::{ChangeId, Oid, Receipts, RefUpdate, UpdateRefsOutcome};
 
-use crate::plain_git::{commit, plain, set_identity, tree};
-use gitio::{Git, Oid};
-use land::{LandRefs, Squash};
-use oplog::ChangeId;
-use std::path::PathBuf;
-use testkit::TestRepo;
-
-/// The change ID of the first squash in every case.
 pub const ID_A: &str = "klmnopqrstuvwxyzklmnopqrstuvwxyz";
-/// The change ID of a second squash, in the cases that land or try to land two.
 pub const ID_B: &str = "zyxwvutsrqponmlkzyxwvutsrqponmlk";
-/// The actor every case's own land and back_out record.
 pub const ACTOR: &str = "zit@host";
-/// The base commit's only file.
-pub const BASE_FILES: [(&str, &str); 1] = [("a.txt", "base\n")];
-/// A squash on the base adding s.txt.
 pub const SQUASH_FILES: [(&str, &str); 2] = [("a.txt", "base\n"), ("s.txt", "squash\n")];
-/// Origin moved past the base, adding o.txt.
 pub const ORIGIN_FILES: [(&str, &str); 2] = [("a.txt", "base\n"), ("o.txt", "origin\n")];
-/// What a merge of SQUASH_FILES into ORIGIN_FILES holds.
 pub const MERGED_FILES: [(&str, &str); 3] = [("a.txt", "base\n"), ("o.txt", "origin\n"), ("s.txt", "squash\n")];
 
 pub struct Fixture {
-    pub repo: TestRepo,
-    pub git: Git,
-    pub common: PathBuf,
-    /// The first commit, where `main` and `integration` start.
+    pub git: GitMemory,
+    pub fs: Memory,
     pub base: Oid,
 }
 
 pub fn refs() -> LandRefs {
-    LandRefs {
-        origin_branch: "main".to_string(),
-        integration_branch: "integration".to_string(),
-        remote: "origin".to_string(),
-    }
+    LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() }
 }
 
-/// The one-landing form for zone `land`, written out independently of the state writer.
 pub fn state_text(id: &str, squash: &Oid, origin: &Oid, integration: &Oid) -> String {
-    format!(
-        "{{\"change_id\":\"{id}\",\"zone\":\"land\",\"squash\":\"{squash}\",\
-         \"origin_at_start\":\"{origin}\",\"integration\":\"{integration}\"}}\n"
-    )
+    format!("{{\"change_id\":\"{id}\",\"zone\":\"land\",\"squash\":\"{squash}\",\"origin_at_start\":\"{origin}\",\"integration\":\"{integration}\"}}\n")
 }
 
 impl Fixture {
     pub fn new() -> Self {
-        let repo = TestRepo::new().unwrap();
-        let git = Git::new(&repo.path);
-        set_identity(&repo.path);
-        let base = commit(&git, &tree(&git, &BASE_FILES), &[], "base\n");
-        let fixture = Fixture { common: repo.path.join(".git"), repo, git, base };
-        fixture.set_branch("main", &fixture.base);
-        fixture.set_branch("integration", &fixture.base);
-        fixture
+        let git = GitMemory::new("/repo");
+        let fs = Memory::new();
+        let tree = tree(&git, &[("a.txt", "base\n")]);
+        let base = git.commit_tree(&tree, &[], "base\n", None, None).unwrap();
+        let fx = Self { git, fs, base };
+        fx.set_branch("main", &fx.base);
+        fx.set_branch("integration", &fx.base);
+        fx
     }
 
     pub fn set_branch(&self, name: &str, commit: &Oid) {
-        plain(&self.repo.path, &["update-ref", &format!("refs/heads/{name}"), commit.as_str()], &[]);
+        let refname = format!("refs/heads/{name}");
+        let old = self.git.read_ref(&refname).unwrap();
+        assert_eq!(self.git.update_refs(&[RefUpdate { refname, old, new: commit.clone() }]).unwrap(), UpdateRefsOutcome::Updated);
     }
 
     pub fn branch(&self, name: &str) -> Oid {
         self.git.read_ref(&format!("refs/heads/{name}")).unwrap().unwrap()
     }
 
-    /// Moves origin past the base: a commit on the base holding `files`, with `main` and `integration` set to it.
+    pub fn commit(&self, files: &[(&str, &str)], parents: &[Oid], message: &str) -> Oid {
+        self.git.commit_tree(&tree(&self.git, files), parents, message, None, None).unwrap()
+    }
+
     pub fn move_origin(&self, files: &[(&str, &str)]) -> Oid {
-        let tree = tree(&self.git, files);
-        let moved = commit(&self.git, &tree, std::slice::from_ref(&self.base), "origin moved\n");
+        let moved = self.commit(files, std::slice::from_ref(&self.base), "origin moved\n");
         self.set_branch("main", &moved);
         self.set_branch("integration", &moved);
         moved
     }
 
-    /// A squash of zone `land` on `parent` holding `files`, its message carrying the squash trailers.
     pub fn squash(&self, parent: &Oid, files: &[(&str, &str)], id: &str) -> Squash {
-        let message = format!(
-            "land: squash of r1\n\nWuji-Change-Id: {id}\nWuji-Zone: land\nWuji-Request: r1\n"
-        );
-        Squash {
-            commit: commit(&self.git, &tree(&self.git, files), std::slice::from_ref(parent), &message),
-            change_id: ChangeId::parse(id).unwrap(),
-            source: parent.clone(),
-            requests: vec!["r1".to_string()],
-        }
+        self.squash_zone(parent, files, id, "land")
     }
 
-    /// The text of `<common>/wuji/landing.json`, or None when there is none.
-    pub fn landing_json(&self) -> Option<String> {
-        std::fs::read_to_string(self.common.join("wuji").join("landing.json")).ok()
+    pub fn squash_zone(&self, parent: &Oid, files: &[(&str, &str)], id: &str, zone: &str) -> Squash {
+        let message = format!("{zone}: squash\n\nWuji-Change-Id: {id}\nWuji-Zone: {zone}\nWuji-Request: r1\n");
+        Squash { commit: self.commit(files, std::slice::from_ref(parent), &message), change_id: ChangeId::parse(id).unwrap(), source: parent.clone(), requests: vec!["r1".into()] }
     }
+
+    pub fn landing_json(&self) -> Option<String> {
+        self.fs.read(Path::new("/repo/.git/wuji/landing.json")).unwrap().map(|b| String::from_utf8(b).unwrap())
+    }
+
+    pub fn write_state(&self, text: &str) {
+        self.fs.write_whole(Path::new("/repo/.git/wuji/landing.json"), text.as_bytes()).unwrap();
+    }
+
+    pub fn land(&self, log: &LogMemory<'_, GitMemory>, join: &JoinMemory<'_, GitMemory>, squash: &Squash) -> Result<BatchLandAnswer, LandError> {
+        let answer = land_batch_checked_settling(&self.git, log, join, &self.fs, &refs(), squash, ACTOR, Some(&crate::require_none::REQUIRE_NONE), &Receipts(&|_: &Path| false))?;
+        match answer.answer { EvidenceChecked::Done(answer) => Ok(answer), other => panic!("unexpected evidence answer: {other:?}") }
+    }
+}
+
+pub fn tree(git: &GitMemory, files: &[(&str, &str)]) -> Oid {
+    let entries = files.iter().map(|(path, text)| (path.to_string(), git.write_blob(text.as_bytes()).unwrap())).collect::<Vec<_>>();
+    git.tree_of_files(&entries).unwrap()
 }

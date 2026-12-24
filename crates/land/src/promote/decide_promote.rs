@@ -1,5 +1,5 @@
 use super::{PromoteError, PromotePlan, Promoted};
-use gitio::Oid;
+use wuji_types::Oid;
 
 pub(super) fn decide_promote(
     old: Option<&Oid>,

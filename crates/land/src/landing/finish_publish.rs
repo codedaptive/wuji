@@ -1,20 +1,17 @@
-//! finish_publish: publish's clean-up once the local origin is at the published commit: each member's squash ref,
-//! in landing order, and the landing state go.
-//! No unit test: it reads and deletes refs through the op log and removes a file. Covered by the publish_zit
-//! tests publishing::publish_moves_the_remote_then_the_local_origin_and_cleans_up (squash ref and landing.json
-//! gone, a done publish-squash record), kills::killed_between_the_steps_recovers_and_the_repeat_publishes_once (the
-//! repeat after the kill leaves landing.json gone), and for a batch of two
-//! batch::resquashed_member_is_kept_and_other_member_is_deleted,
-//! batch::repeat_after_first_squash_cleanup_deletes_the_second_once and tests/land_rit/batch_ops.rs
-//! rit_publish_logs_each_member_cleanup_in_order_and_the_newest_id_on_push_and_origin.
-
 use crate::landing::{integration_op, landing_applied, remove_landing_state, LandingState, PublishError};
 use crate::squash::{request_squash_ref, squash_ref};
-use gitio::{Git, Oid};
-use oplog::{apply, new_op_id, unix_now};
 use std::path::Path;
+use wuji_api::{FileSystem, GitRefs, LogOps};
+use wuji_types::Oid;
 
-pub(crate) fn finish_publish(git: &Git, common: &Path, state: &LandingState, actor: &str) -> Result<(), PublishError> {
+pub(crate) fn finish_publish<G: ?Sized + GitRefs, L: ?Sized + LogOps>(
+    git: &G,
+    log: &L,
+    fs: &dyn FileSystem,
+    common: &Path,
+    state: &LandingState,
+    actor: &str,
+) -> Result<(), PublishError> {
     for member in state.members() {
         let refname = match &member.request {
             Some(request) => request_squash_ref(&member.zone, request),
@@ -30,11 +27,11 @@ pub(crate) fn finish_publish(git: &Git, common: &Path, state: &LandingState, act
             &member.squash,
             &zero,
             &member.change_id,
-            new_op_id(),
+            log.new_op_id(),
             actor,
-            unix_now(),
+            log.unix_now(),
         );
-        landing_applied(apply(git, common, &op)).map_err(PublishError::Land)?;
+        landing_applied(log.apply(&op)).map_err(PublishError::Land)?;
     }
-    remove_landing_state(common).map_err(PublishError::State)
+    remove_landing_state(fs, common).map_err(PublishError::State)
 }

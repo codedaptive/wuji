@@ -1,12 +1,11 @@
-// codechi:test rit
+// codechi:test zut
 //! Report texts: the NotFound answers with no probes, the culprit lines with and without each trailer, and the
 //! probe lines indented after the answer in the order run.
 
 use std::path::PathBuf;
 use std::time::Duration;
 
-use gitio::Oid;
-use oplog::ChangeId;
+use wuji_types::{ChangeId, Oid};
 
 use super::{BisectAnswer, BisectNotFound, BisectReport, Culprit, Probe, ProbeOutcome};
 

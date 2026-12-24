@@ -1,10 +1,7 @@
-// codechi:test rit
-//! decode_evidence_record: the round trip through encode_evidence_record over several records (with and without a
-//! file, empty and escaped strings), a hand-written text with whitespace and its keys reordered, and a refusal for
-//! each way the text is not a record, each row reported on its own.
+// codechi:test zut
 
 use super::{decode_evidence_record, encode_evidence_record, EvidenceAttachment, EvidenceRecord};
-use gitio::Oid;
+use wuji_types::Oid;
 
 const C: &str = "1111111111111111111111111111111111111111";
 const T: &str = "2222222222222222222222222222222222222222";

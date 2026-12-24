@@ -1,5 +1,5 @@
 use crate::squash::{PriorSquash, SquashRequest};
-use gitio::Oid;
+use wuji_types::Oid;
 
 pub(crate) struct SquashInputs<'a> {
     pub(crate) tree: Oid,

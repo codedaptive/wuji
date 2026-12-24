@@ -1,17 +1,8 @@
-//! decode_evidence_record: the text of evidence.json read back into an EvidenceRecord. decode_evidence_record_tests
-//! covers it. Strict, so that text in any other shape is not evidence: read_evidence_ref lists it as unreadable.
-
 use crate::evidence::{is_evidence_name, EvidenceAttachment, EvidenceRecord};
-use gitio::Oid;
-use oplog::{parse_json, JsonError, JsonValue};
+use wuji_types::{parse_json, JsonError, JsonValue, Oid};
 
-/// The record's keys; the text must hold each exactly once and no other.
 const KEYS: [&str; 7] = ["name", "commit", "tree", "actor", "time", "detail", "file"];
 
-/// One JSON object (oplog's parse_json, so whitespace around values is taken) with exactly the keys name, commit,
-/// tree, actor, time, detail and file, in any order: the strings as strings, commit and tree object ids, name an
-/// evidence name, and file null or an object with exactly a string `name` and a number `size`. Anything else is
-/// refused with why.
 pub(crate) fn decode_evidence_record(text: &str) -> Result<EvidenceRecord, String> {
     let value = parse_json(text).map_err(|error| match error {
         JsonError::EndOfInput => "evidence.json ends before its value is complete".to_string(),
@@ -33,8 +24,6 @@ pub(crate) fn decode_evidence_record(text: &str) -> Result<EvidenceRecord, Strin
     })
 }
 
-/// One slot per name in `keys`: that key's value, or None when it is absent. Refuses a value that is not an object, a
-/// key not in `keys` and a key given twice; `what` names the object in the refusal.
 fn fields<const N: usize>(value: JsonValue, keys: [&str; N], what: &str) -> Result<[Option<JsonValue>; N], String> {
     let JsonValue::Object(pairs) = value else {
         return Err(format!("{what} is not a JSON object"));
@@ -63,7 +52,6 @@ fn oid(slot: Option<JsonValue>, key: &str) -> Result<Oid, String> {
     Oid::parse(&string(slot, key)?).map_err(|error| format!("{key}: {}", error.stderr))
 }
 
-/// The `file` key: null, or an object with exactly a string `name` and a number `size`.
 fn attachment(slot: Option<JsonValue>) -> Result<Option<EvidenceAttachment>, String> {
     match slot {
         Some(JsonValue::Null) => Ok(None),

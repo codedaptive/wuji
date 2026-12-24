@@ -1,8 +1,6 @@
-// codechi:test rit
-//! same_patch: NothingChanged is the same patch whatever the IDs; a RangeDiff is the same patch only when both IDs
-//! are present and equal; an empty change (None) on either side never is.
+// codechi:test zut
 
-use gitio::{Oid, PatchId};
+use wuji_types::{Oid, PatchId};
 
 use super::{same_patch, RereviewPlan};
 

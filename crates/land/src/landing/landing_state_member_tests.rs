@@ -1,16 +1,13 @@
-// codechi:test rit
-//! LandingState::member: a state naming another commit, this commit as the newest member and as an
-//! earlier one (that member's change ID), with literal ids.
+// codechi:test zut
 
 use crate::landing::{LandingMember, LandingState};
-use gitio::Oid;
-use oplog::ChangeId;
+use wuji_types::Oid;
+use wuji_types::ChangeId;
 
 const COMMIT: &str = "1111111111111111111111111111111111111111";
 const ORIGIN: &str = "2222222222222222222222222222222222222222";
 const OTHER: &str = "3333333333333333333333333333333333333333";
 
-/// The one helper building values only a constructor makes (Oid::parse).
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()
 }
@@ -26,8 +23,6 @@ fn member(change: &str, squash: &str) -> LandingMember {
     }
 }
 
-/// A batch: an earlier member with squash `earlier` and change zyxw..., the newest with squash `newest` and change
-/// klmn....
 fn batch(earlier: &str, newest: &str) -> LandingState {
     LandingState {
         origin_at_start: oid(ORIGIN),

@@ -1,11 +1,6 @@
-// codechi:test rit
-//! decide_commit_files: every branch with literal ids: no state; the state at the tip; a pending commit at the tip
-//! (resolved: the next commit goes on top of it); a stale pending commit with integration at the tip (dropped); the
-//! state naming another commit (integration at origin, and elsewhere); the folder off the tip and unborn.
-
+// codechi:test zut
 use super::{decide_commit_files, CommitFilesError, LandingMember, LandingState};
-use gitio::Oid;
-use oplog::ChangeId;
+use wuji_types::{ChangeId, Oid};
 
 const ORIGIN: &str = "1111111111111111111111111111111111111111";
 const LANDED: &str = "2222222222222222222222222222222222222222";

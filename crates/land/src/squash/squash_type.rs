@@ -1,11 +1,5 @@
-//! Squash: one zone squash commit. A declaration only; tests/squash_zit.rs exercises it.
+use wuji_types::{ChangeId, Oid};
 
-use gitio::Oid;
-use oplog::ChangeId;
-
-/// The commit at `refs/wuji/squash/<zone>`, its change ID, the zone tip it squashes and the requests it
-/// squashes: the Wuji-Request values the squash message's request lines name, in message order (a squash
-/// carries no Wuji-Request trailer).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Squash {
     pub commit: Oid,

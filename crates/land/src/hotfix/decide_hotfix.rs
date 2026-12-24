@@ -1,14 +1,7 @@
-//! decide_hotfix: publish_hotfix_recorded's read decisions (SPEC-land 11, "Read"). decide_hotfix_tests covers every
-//! branch.
-
 use crate::hotfix::HotfixStep;
-use gitio::Oid;
 use std::slice::from_ref;
+use wuji_types::Oid;
 
-/// Asked only with both rules present (publish_hotfix_recorded answers NoRule before any read). In order: `origin` at
-/// `hotfix`, Repeat; `parents` not exactly [`origin`], NotOnOrigin; `missing` asked for the items the hotfix does
-/// not hold among the hotfix rule's `names` (it reads the hotfix's evidence, so it runs only here) answering any,
-/// EvidenceMissing with them; else Publish. An error from `missing` is returned as it is.
 pub(crate) fn decide_hotfix<E>(
     origin: &Oid,
     hotfix: &Oid,

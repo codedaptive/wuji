@@ -1,9 +1,8 @@
-// codechi:test rit
-//! ChainError texts: each variant's line, with gitio's text for the Git one.
+// codechi:test zut
 
 use std::path::PathBuf;
 
-use gitio::GitError;
+use wuji_types::GitError;
 
 use super::ChainError;
 

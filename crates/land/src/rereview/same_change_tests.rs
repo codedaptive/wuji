@@ -1,9 +1,6 @@
-// codechi:test rit
-//! same_change: Ok with the id only when both commits carry the same Wuji-Change-Id; different ids, either id
-//! missing and both missing are each NotSameChange carrying both commits and both ids as found.
+// codechi:test zut
 
-use gitio::Oid;
-use oplog::{ChangeId, WujiTrailers};
+use wuji_types::{ChangeId, Oid, WujiTrailers};
 
 use super::{same_change, RereviewError};
 

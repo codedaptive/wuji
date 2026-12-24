@@ -1,12 +1,9 @@
-// codechi:test rit
-//! LandingState::members: a batch of one yields its newest member; a batch of three yields earlier then newest, in
-//! landing order.
+// codechi:test zut
 
 use super::{LandingMember, LandingState};
-use gitio::Oid;
-use oplog::ChangeId;
+use wuji_types::Oid;
+use wuji_types::ChangeId;
 
-/// The one helper building values only a constructor makes (Oid::parse, ChangeId::parse).
 fn member(zone: &str, id: &str, hex: char) -> LandingMember {
     LandingMember {
         change_id: ChangeId::parse(id).unwrap(),

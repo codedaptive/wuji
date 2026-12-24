@@ -1,5 +1,4 @@
-use gitio::Oid;
-use oplog::{Op, RefMove};
+use wuji_types::{Oid, Op, RefMove};
 
 pub(crate) fn squash_op(
     kind: &str,

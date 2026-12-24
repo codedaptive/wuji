@@ -1,8 +1,7 @@
 // codechi:test zut
 use super::{received_answer, Received};
 use crate::landing::{LandError, PublishError};
-use gitio::{GitError, Oid};
-use oplog::{ApplyOutcome, OpPhase, OpRecord, OpResult, OplogError, RefMove};
+use wuji_types::{ApplyOutcome, GitError, Oid, OpPhase, OpRecord, OpResult, OplogError, RefMove};
 
 #[test]
 fn received_answer_rows() {

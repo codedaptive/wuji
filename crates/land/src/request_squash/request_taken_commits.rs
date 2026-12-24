@@ -1,5 +1,5 @@
 use crate::squash_part::ZoneCommit;
-use gitio::Oid;
+use wuji_types::Oid;
 
 pub(crate) fn request_taken_commits(
     zone: &[ZoneCommit],

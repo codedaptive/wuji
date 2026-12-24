@@ -1,8 +1,7 @@
-// codechi:test rit
-//! evidence_prefix: the prefix of a commit's records, written out by hand, with its trailing slash.
+// codechi:test zut
 
 use super::evidence_prefix;
-use gitio::Oid;
+use wuji_types::Oid;
 
 #[test]
 fn evidence_prefix_is_the_commit_folder_with_a_trailing_slash() {

@@ -1,10 +1,8 @@
-// codechi:test rit
-//! Display for ZonePauseError: the Unencodable refusal as literal text, and the Git and Write arms with the nested
-//! gitio and guard texts they embed.
+// codechi:test zut
 
 use super::ZonePauseError;
 use crate::guard::GuardError;
-use gitio::GitError;
+use wuji_types::GitError;
 use std::io;
 use std::path::PathBuf;
 

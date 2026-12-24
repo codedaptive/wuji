@@ -1,19 +1,11 @@
-//! land_evidence_gate: a landing's gate under the repository's evidence rule (SPEC-land 10, "Where it is checked"),
-//! asked by land_batch_checked_settling and land_batch_checked_with_resolution about the squash commit.
-//! No unit test: it answers through missing_evidence, which runs git; first_evidence_gap_tests covers the refusal it
-//! builds. Covered by the landing_zit tests evidence.rs
-//! land_batch_checked_refuses_a_squash_without_approval_and_lands_it_with_approval and resolution.rs
-//! missing_squash_evidence_refuses_resolved_landing.
-
 use crate::evidence::{missing_evidence, EvidenceChecked, EvidenceRule, EvidenceStage};
 use crate::landing::{first_evidence_gap, LandError};
-use gitio::{Git, Oid};
 use std::ops::ControlFlow;
+use wuji_api::{GitObjects, GitRefs};
+use wuji_types::Oid;
 
-/// Asks missing_evidence for `rule`'s `land` items on `commit`: any missing is Break(EvidenceMissing { commit, the
-/// missing items in rule order }); else Continue. A git failure reading the evidence is Git.
-pub(crate) fn land_evidence_gate<A>(
-    git: &Git,
+pub(crate) fn land_evidence_gate<A, G: ?Sized + GitObjects + GitRefs>(
+    git: &G,
     rule: &EvidenceRule,
     commit: &Oid,
 ) -> Result<ControlFlow<EvidenceChecked<A>>, LandError> {

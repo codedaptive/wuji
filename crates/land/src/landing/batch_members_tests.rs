@@ -1,12 +1,6 @@
-// codechi:test rit
-//! batch_members: a batch of one (what the one-landing form decodes to) names its one member; a batch of two names
-//! the earlier member then the newest.
-
+// codechi:test zut
 use super::{batch_members, BatchMember, LandingMember, LandingState};
-use gitio::Oid;
-use oplog::ChangeId;
-
-/// The one helper building values only a constructor makes (Oid::parse, ChangeId::parse).
+use wuji_types::{ChangeId, Oid};
 fn member(zone: &str, id: &str, hex: char) -> LandingMember {
     LandingMember {
         change_id: ChangeId::parse(id).unwrap(),

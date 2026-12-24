@@ -1,10 +1,6 @@
-// codechi:test rit
-//! resolution_of_landing: the newest done land op whose last move ends at the commit decides; its resolution
-//! value is the answer, a missing value, a non-done phase, a move ending elsewhere or a newer plain op answers
-//! Ok(None), and a value that is not a commit id is a refusal naming the op, the commit and the value.
+// codechi:test zut
 
-use gitio::{GitError, Oid};
-use oplog::{OpPhase, OpRecord, OpResult, RefMove, ValuedRecord};
+use wuji_types::{GitError, Oid, OpPhase, OpRecord, OpResult, RefMove, ValuedRecord};
 
 use super::resolution_of_landing;
 

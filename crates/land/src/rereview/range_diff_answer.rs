@@ -1,13 +1,7 @@
-//! range_diff_answer: a RangeDiff re-review's answer from its text and the two commits' patch-ID reads. Pure: it
-//! decides which failed read is the error and otherwise hands the IDs to same_patch.
-//! range_diff_answer_tests.rs covers it.
-
-use gitio::{GitError, PatchId};
+use wuji_types::{GitError, PatchId};
 
 use super::{same_patch, RereviewAnswer, RereviewError, RereviewPlan};
 
-/// The answer carrying `text`, with `same_patch` decided from the two patch IDs. A failed read is the error, the
-/// reviewed commit's first, then the new commit's, each as Git; it is never an answer with `same_patch` false.
 pub(crate) fn range_diff_answer(
     plan: &RereviewPlan,
     text: String,

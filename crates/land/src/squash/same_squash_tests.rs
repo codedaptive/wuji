@@ -1,8 +1,6 @@
-// codechi:test rit
-//! same_squash: the repeat decision; same only for the same tree, the one same parent and the exact message.
-
+// codechi:test zut
 use super::same_squash;
-use gitio::{CommitInfo, Oid, Person};
+use wuji_types::{CommitInfo, Oid, Person};
 
 const TREE: &str = "1111111111111111111111111111111111111111";
 const PARENT: &str = "2222222222222222222222222222222222222222";

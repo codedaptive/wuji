@@ -1,7 +1,6 @@
 // codechi:test zut
 use super::incoming_cleared_op;
-use gitio::Oid;
-use oplog::{ChangeId, Op, RefMove};
+use wuji_types::{ChangeId, Oid, Op, RefMove};
 
 #[test]
 fn incoming_cleared_op_rows() {

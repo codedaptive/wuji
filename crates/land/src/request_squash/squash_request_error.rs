@@ -1,7 +1,6 @@
 use crate::landing::LandingStateError;
 use crate::squash::HookedCommitSquashError;
-use join::JoinError;
-use oplog::OpRecord;
+use wuji_types::{JoinError, OpRecord};
 
 #[derive(Debug)]
 pub enum SquashRequestError {

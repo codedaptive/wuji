@@ -1,12 +1,6 @@
-//! taken_commits: which of a zone's commits a squash of part of it takes. taken_commits_tests covers it.
-
 use crate::squash_part::{SquashPart, ZoneCommit};
-use gitio::Oid;
+use wuji_types::Oid;
 
-/// One flag per commit of `commits`, in order. Without: a commit is taken unless its request is among `requests`;
-/// the first of `requests` that no commit carries is Err with its name. Fix: every commit at or behind `held` (the
-/// zone commit standing for the squash's source; none when `held` is not among `commits`), and every commit whose
-/// request is the fix's; a fix request no commit carries is Err with its name.
 pub(crate) fn taken_commits(commits: &[ZoneCommit], part: &SquashPart, held: Option<&Oid>) -> Result<Vec<bool>, String> {
     let carried = |name: &String| commits.iter().any(|c| c.request.as_ref() == Some(name));
     match part {

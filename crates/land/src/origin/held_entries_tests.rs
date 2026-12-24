@@ -1,7 +1,7 @@
 // codechi:test zut
 use super::held_entries;
 use crate::evidence::{EvidenceEntry, EvidenceRecord};
-use gitio::Oid;
+use wuji_types::Oid;
 
 #[test]
 fn held_entries_rows() {

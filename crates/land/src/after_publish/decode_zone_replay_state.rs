@@ -1,23 +1,9 @@
-//! decode_zone_replay_state: reads the text of wuji-zone-replay.json back into a ZoneReplayState.
-//! decode_zone_replay_state_tests covers it with round trips through encode_zone_replay_state and a refusal per kind.
-//! Why a strict reader of one layout, not a general JSON parser: only encode_zone_replay_state writes this file, so
-//! text in any other layout is not a zone replay state, and a resolve must not act on it. Strings are read by oplog's
-//! parse_json_string, which takes every JSON escape.
-
 use crate::after_publish::{ZoneReplayPause, ZoneReplayState};
-use gitio::Oid;
-use join::MappedCommit;
-use oplog::{parse_json_string, JsonError, RefMove};
 use std::path::PathBuf;
+use wuji_types::{parse_json_string, JsonError, MappedCommit, Oid, RefMove};
 
-/// What each reader answers: the value and the index after it, or the refusal.
 type Read<T> = Result<(T, usize), String>;
 
-/// Reads exactly the layout encode_zone_replay_state writes: one JSON object with no whitespace, its keys zone, tip,
-/// origin, commit, replayed_tip, tree, files, resolved, remaining, mapped, deletes, writes, files_written, then new_tip
-/// and folder_tree both or neither, and at most one trailing newline. Strings may hold any JSON escape; ids must be
-/// object ids, a delete's or write's old may be null. Anything else is refused with the reason and the byte it was
-/// found at.
 pub fn decode_zone_replay_state(text: &str) -> Result<ZoneReplayState, String> {
     let body = text.strip_suffix('\n').unwrap_or(text);
     let (zone, at) = string(body, literal(body, 0, "{\"zone\":")?)?;
@@ -52,8 +38,6 @@ pub fn decode_zone_replay_state(text: &str) -> Result<ZoneReplayState, String> {
     Ok(ZoneReplayState { pause, files_written, new_tip, folder_tree })
 }
 
-/// The array whose opening bracket is at byte `at`, each element read by `item`, and the index after its closing
-/// bracket.
 fn array<T>(body: &str, at: usize, item: fn(&str, usize) -> Read<T>) -> Read<Vec<T>> {
     let mut at = literal(body, at, "[")?;
     let mut items = Vec::new();
@@ -70,14 +54,12 @@ fn array<T>(body: &str, at: usize, item: fn(&str, usize) -> Read<T>) -> Read<Vec
     }
 }
 
-/// One `{"source":<hex>,"replayed":<hex>}` object.
 fn mapped_commit(body: &str, at: usize) -> Read<MappedCommit> {
     let (source, at) = id(body, literal(body, at, "{\"source\":")?)?;
     let (replayed, at) = id(body, key(body, at, "replayed")?)?;
     Ok((MappedCommit { source, replayed }, literal(body, at, "}")?))
 }
 
-/// One `{"refname":<string>,"old":<hex>|null,"new":<hex>}` object.
 fn ref_move(body: &str, at: usize) -> Read<RefMove> {
     let (refname, at) = string(body, literal(body, at, "{\"refname\":")?)?;
     let at = key(body, at, "old")?;
@@ -89,7 +71,6 @@ fn ref_move(body: &str, at: usize) -> Read<RefMove> {
     Ok((RefMove { refname, old, new }, literal(body, at, "}")?))
 }
 
-/// The index after `lit`, which must start at byte `at`.
 fn literal(body: &str, at: usize, lit: &str) -> Result<usize, String> {
     match body.get(at..) {
         Some(rest) if rest.starts_with(lit) => Ok(at + lit.len()),
@@ -97,13 +78,10 @@ fn literal(body: &str, at: usize, lit: &str) -> Result<usize, String> {
     }
 }
 
-/// The index after `,"<name>":`, the separator and key encode_zone_replay_state writes before each value but the
-/// first.
 fn key(body: &str, at: usize, name: &str) -> Result<usize, String> {
     literal(body, at, &format!(",\"{name}\":"))
 }
 
-/// The string whose opening quote is at byte `at`, and the index after its closing quote.
 fn string(body: &str, at: usize) -> Read<String> {
     parse_json_string(body, literal(body, at, "\"")?).map_err(|error| match error {
         JsonError::EndOfInput => {

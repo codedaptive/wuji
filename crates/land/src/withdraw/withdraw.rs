@@ -1,7 +1,14 @@
 use crate::squash::{squash_ref, LandRefs};
 use crate::withdraw::{withdraw_ref, WithdrawAnswer, WithdrawError};
-use gitio::Git;
+use wuji_api::{FileSystem, GitHistory, GitObjects, GitRefs, GitRepo, LogOps};
 
-pub fn withdraw(git: &Git, refs: &LandRefs, zone: &str, actor: &str) -> Result<WithdrawAnswer, WithdrawError> {
-    withdraw_ref(git, refs, zone, &squash_ref(zone), actor)
+pub fn withdraw<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory, L: ?Sized + LogOps>(
+    git: &G,
+    log: &L,
+    fs: &dyn FileSystem,
+    refs: &LandRefs,
+    zone: &str,
+    actor: &str,
+) -> Result<WithdrawAnswer, WithdrawError> {
+    withdraw_ref(git, log, fs, refs, zone, &squash_ref(zone), actor)
 }

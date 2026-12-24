@@ -1,4 +1,4 @@
-use oplog::RefMove;
+use wuji_types::RefMove;
 
 use super::decide_with_evidence::decide_with_evidence;
 use super::{GuardHook, GuardVerdict, OriginEvidence};

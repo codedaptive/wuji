@@ -1,12 +1,12 @@
-// codechi:test rit
+// codechi:test zut
 //! source(): the wrapped error for Git, Join, Oplog, Write and Tree; none for the refusals the zone resolve makes
 //! itself, and none for Files, whose JoinRunError is not a std error.
 
 use super::ZoneResolveError;
 use crate::guard::GuardError;
-use gitio::{GitError, Oid, TreeWithPathsAnswerError};
-use join::{JoinError, JoinRunError};
-use oplog::{OpPhase, OpRecord, OplogError};
+use wuji_types::{GitError, Oid, TreeWithPathsAnswerError};
+use wuji_types::{JoinError, JoinRunError};
+use wuji_types::{OpPhase, OpRecord, OplogError};
 use std::error::Error;
 use std::io;
 use std::path::PathBuf;

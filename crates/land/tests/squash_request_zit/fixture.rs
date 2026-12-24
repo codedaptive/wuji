@@ -1,19 +1,17 @@
-use crate::plain_git::{commit, plain, set_identity, tree};
-use crate::require_evidence_done::require_evidence_done;
-use crate::require_none::REQUIRE_NONE;
-use crate::require_publish_done::require_publish_done;
-use gitio::{Git, Oid};
-use join::Receipts;
-use land::{land_batch_checked_settling, publish_with_push_judged_recorded, squash_request_with_commit_hooks,
-    squash_with_commit_hooks_settling, BatchLandAnswer, LandRefs, PublishAnswer, Squash, SquashAnswer, SquashRequestAnswer};
+use crate::tree_with_files::tree_with_files;
+use git_memory::GitMemory;
+use join_memory::{JoinMemory, JoinMemoryAnswer};
+use land::{squash_request_with_commit_hooks, LandRefs, Squash, SquashAnswer, SquashRequestAnswer};
+use oplog_memory::LogMemory;
 use std::path::Path;
-use testkit::TestRepo;
+use system_memory::Memory;
+use wuji_api::{GitObjects, GitRefs};
+use wuji_types::{MappedReplay, Oid, Receipts, RefUpdate, ReplayResult, Settled, UpdateRefsOutcome};
 
 pub const ZONE: &str = "land";
 pub const REQUEST: &str = "docs";
 pub const ZONE_REF: &str = "refs/heads/zone/land";
 pub const REQUEST_REF: &str = "refs/heads/request/docs";
-pub const SQUASH_REF: &str = "refs/wuji/squash/land";
 pub const REQUEST_SQUASH_REF: &str = "refs/wuji/request-squash/land/docs";
 pub const ACTOR: &str = "zit@host";
 
@@ -22,66 +20,52 @@ pub fn refs() -> LandRefs {
 }
 
 pub struct Fixture {
-    pub repo: TestRepo,
-    pub git: Git,
+    pub git: GitMemory,
+    pub fs: Memory,
     pub base: Oid,
-    _remote: TestRepo,
 }
 
 impl Fixture {
     pub fn new() -> Self {
-        let repo = TestRepo::new().unwrap();
-        let git = Git::new(&repo.path);
-        set_identity(&repo.path);
-        let base = commit(&git, &tree(&git, &[("base", "base\n")]), &[], "base\n");
-        let remote = TestRepo::new().unwrap();
-        let bare = remote.path.join("remote.git");
-        plain(&remote.path, &["init", "--bare", "--object-format=sha1", bare.to_str().unwrap()], &[]);
-        let fx = Self { repo, git, base, _remote: remote };
+        let git = GitMemory::new("/repo");
+        let blob = git.write_blob(b"base\n").unwrap();
+        let tree = git.tree_of_files(&[("base".into(), blob)]).unwrap();
+        let base = git.commit_tree(&tree, &[], "base\n", None, None).unwrap();
+        let fx = Self { git, fs: Memory::new(), base };
         for name in ["refs/heads/main", "refs/heads/integration", ZONE_REF, REQUEST_REF] {
             fx.set_ref(name, &fx.base);
         }
-        fx.run(&["remote", "add", "origin", bare.to_str().unwrap()]);
-        fx.run(&["push", "origin", "refs/heads/main:refs/heads/main"]);
         fx
     }
-    pub fn run(&self, args: &[&str]) -> String {
-        String::from_utf8(plain(&self.repo.path, args, &[])).unwrap().trim().to_string()
+
+    pub fn set_ref(&self, name: &str, oid: &Oid) {
+        let old = self.git.read_ref(name).unwrap();
+        let update = RefUpdate { refname: name.into(), old, new: oid.clone() };
+        assert_eq!(self.git.update_refs(&[update]).unwrap(), UpdateRefsOutcome::Updated);
     }
-    pub fn set_ref(&self, name: &str, oid: &Oid) { self.run(&["update-ref", name, oid.as_str()]); }
-    pub fn get(&self, name: &str) -> Option<Oid> { self.git.read_ref(name).unwrap() }
+
     pub fn commit(&self, parent: &Oid, files: &[(&str, &str)], subject: &str, request: &str) -> Oid {
-        let message = format!("{subject}\n\nWuji-Request: {request}\n");
-        commit(&self.git, &tree(&self.git, files), std::slice::from_ref(parent), &message)
+        let tree = self.git.tree_of(parent).unwrap();
+        let entries = files.iter().map(|(path, value)| (path.to_string(), self.git.write_blob(value.as_bytes()).unwrap())).collect::<Vec<_>>();
+        let tree = tree_with_files(&self.git, &tree, &entries);
+        self.git.commit_tree(&tree, &[parent.clone()], &format!("{subject}\n\nWuji-Request: {request}\n"), None, None).unwrap()
     }
-    pub fn snapshot(&self) -> String { self.run(&["for-each-ref", "--format=%(refname) %(objectname)"]) }
-    pub fn log(&self) -> Option<Vec<u8>> { std::fs::read(oplog::oplog_path(&self.repo.path.join(".git"))).ok() }
-    pub fn request_squash_from(&self, base: &Oid) -> SquashRequestAnswer {
-        squash_request_with_commit_hooks(&self.git, &refs(), ZONE, REQUEST, REQUEST_REF, Some(base), ACTOR, None,
-            &Receipts(&|_: &Path| false)).unwrap().answer
+
+    pub fn squash(&self, log: &LogMemory<'_, GitMemory>, join: &JoinMemory<'_, GitMemory>, base: &Oid) -> SquashRequestAnswer {
+        squash_request_with_commit_hooks(&self.git, log, join, &self.fs, &refs(), ZONE, REQUEST, REQUEST_REF,
+            Some(base), ACTOR, None, &Receipts(&|_: &Path| false)).unwrap().answer
     }
-    pub fn request_squash(&self) -> SquashRequestAnswer { self.request_squash_from(&self.base) }
-    pub fn made(&self) -> Squash {
-        match self.request_squash() {
-            SquashRequestAnswer::Squashed(SquashAnswer::Made(s)) => s,
-            other => panic!("expected Made: {other:?}"),
-        }
-    }
-    pub fn zone_squash(&self) -> Squash {
-        match squash_with_commit_hooks_settling(&self.git, &refs(), ZONE, ACTOR, None, &Receipts(&|_: &Path| false)).unwrap().answer {
-            SquashAnswer::Made(s) => s,
-            other => panic!("expected zone squash: {other:?}"),
-        }
-    }
-    pub fn land(&self, squash: &Squash) -> BatchLandAnswer {
-        land_batch_checked_settling(&self.git, &refs(), squash, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false))
-            .map(require_evidence_done).unwrap()
-    }
-    pub fn publish(&self, integration: &Oid) {
-        assert_eq!(publish_with_push_judged_recorded(&self.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE))
-            .map(require_publish_done).unwrap().answer, PublishAnswer::Published { origin: integration.clone() });
-    }
-    pub fn files(&self, oid: &Oid) -> Vec<String> {
-        self.run(&["ls-tree", "--name-only", oid.as_str()]).lines().map(str::to_string).collect()
+}
+
+pub fn answer_clean(join: &JoinMemory<'_, GitMemory>, commit: &Oid) {
+    join.set_answer(JoinMemoryAnswer::ReplayMappedById(Ok(Settled {
+        answer: MappedReplay { result: ReplayResult::Clean(commit.clone()), mapped: vec![] }, settled: vec![],
+    })));
+}
+
+pub fn made(answer: SquashRequestAnswer) -> Squash {
+    match answer {
+        SquashRequestAnswer::Squashed(SquashAnswer::Made(squash)) => squash,
+        other => panic!("expected Made: {other:?}"),
     }
 }

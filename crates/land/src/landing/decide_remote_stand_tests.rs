@@ -1,12 +1,10 @@
-// codechi:test rit
-//! decide_remote_stand: the four judgements as rows, with literal ids.
+// codechi:test zut
 
 use super::{decide_remote_stand, RemoteStand};
-use gitio::Oid;
+use wuji_types::Oid;
 
 const FOUND: &str = "3333333333333333333333333333333333333333";
 
-/// The one helper building values only a constructor makes (Oid::parse).
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()
 }

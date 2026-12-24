@@ -1,11 +1,9 @@
-// codechi:test rit
-//! Guard failure texts: each test pins the whole Display text, in land's own words around the values the test passes,
-//! except: the Git arm is land's prefix then gitio's text; the Io arm is the path then std's io::Error text.
+// codechi:test zut
 
 use std::io;
 use std::path::PathBuf;
 
-use gitio::GitError;
+use wuji_types::GitError;
 
 use super::GuardError;
 

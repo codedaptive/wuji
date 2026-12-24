@@ -1,6 +1,3 @@
-//! squash_part: part of a zone squashed onto origin (a fix folded into the squash that is out, or the zone less the
-//! requests held back), with the commits taken put first on the zone in one op when they are not.
-
 mod check_squash_out;
 mod decide_order;
 mod read_fix_held;
@@ -9,7 +6,6 @@ mod record_squash_part;
 mod reorder;
 mod reorder_zone;
 mod squash_in_place;
-// The module is named after the type it holds, which shares the folder's name.
 #[allow(clippy::module_inception)]
 mod squash_part;
 mod squash_part_answer;
@@ -27,7 +23,6 @@ mod taken_commits;
 mod zone_commit;
 mod zone_order;
 
-// Its table's row type is a tuple of five columns, spelled out where the rows are written.
 #[cfg(test)]
 #[allow(clippy::type_complexity)]
 mod decide_order_tests;

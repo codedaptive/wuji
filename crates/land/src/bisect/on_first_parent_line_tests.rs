@@ -1,7 +1,7 @@
-// codechi:test rit
+// codechi:test zut
 //! on_first_parent_line: on the line when base is tip or the oldest commit's first parent; off it otherwise.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::on_first_parent_line;
 

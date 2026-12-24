@@ -1,12 +1,8 @@
-// codechi:test rit
-//! Display for BackupError: each test pins the whole Display text, in land's own words around the values the test
-//! passes, except: the Host arm is land's prefix, oplog's LockError text, then land's suffix, and the Oplog arm is
-//! land's prefix then oplog's text, each with oplog's text interpolated, not pinned; the Git arm is land's prefix then
-//! gitio's text.
+// codechi:test zut
 
 use super::BackupError;
-use gitio::{GitError, PushRefusal};
-use oplog::{LockError, OpPhase, OpRecord, OpResult, OplogError};
+use wuji_types::{GitError, PushRefusal};
+use wuji_types::{LockError, OpPhase, OpRecord, OpResult, OplogError};
 
 fn git_error() -> GitError {
     GitError { args: vec!["read-tree".into(), "HEAD".into()], code: Some(128), stderr: "fatal: no tree\n".into() }

@@ -1,12 +1,12 @@
-// codechi:test rit
+// codechi:test zut
 //! replay_records: a write per mapped commit (old from an existing record, None when absent), a write whose old
 //! equals its new left out, a carry of a record whose value is a mapped source, a write winning over a carry of the
 //! same ref, records outside the range left alone, and the order (writes in mapped order, then carries).
 
 use super::{replay_records, ZoneRecord};
-use gitio::Oid;
-use join::MappedCommit;
-use oplog::RefMove;
+use wuji_types::Oid;
+use wuji_types::MappedCommit;
+use wuji_types::RefMove;
 
 const ZONE: &str = "land";
 const SOURCE_1: &str = "1111111111111111111111111111111111111111";

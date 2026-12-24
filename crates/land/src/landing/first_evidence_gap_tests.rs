@@ -1,9 +1,8 @@
-// codechi:test rit
-//! first_evidence_gap: no gaps, one commit's gaps, and gaps of two commits (the first commit's names only).
+// codechi:test zut
 
 use super::first_evidence_gap;
 use crate::evidence::EvidenceGap;
-use gitio::Oid;
+use wuji_types::Oid;
 
 const A: &str = "1111111111111111111111111111111111111111";
 const B: &str = "2222222222222222222222222222222222222222";
@@ -12,7 +11,6 @@ fn gap(commit: &str, name: &str) -> EvidenceGap {
     EvidenceGap { commit: Oid::parse(commit).unwrap(), name: name.to_string() }
 }
 
-/// A case: its name, the input, and the answer the contract gives.
 type Row = (&'static str, Vec<EvidenceGap>, Option<(&'static str, Vec<&'static str>)>);
 
 #[test]

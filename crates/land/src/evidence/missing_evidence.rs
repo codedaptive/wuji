@@ -1,14 +1,9 @@
-//! missing_evidence: the rule's items each commit does not hold. No unit test: it reads each commit's evidence with git;
-//! missing_names_tests covers the choice. tests/evidence_zit (recording.rs) covers it: a commit with `approval`
-//! recorded, under a rule asking `approval` and `ccjin-proven`, lacks exactly `ccjin-proven`.
-
 use crate::evidence::{evidence_for, missing_names, EvidenceGap, EvidenceRule, EvidenceStage};
-use gitio::{Git, GitError, Oid};
+use wuji_api::{GitObjects, GitRefs};
+use wuji_types::{GitError, Oid};
 
-/// For each of `commits` in order, evidence_for it, then one gap per item of the rule's `land` (Land) or `publish`
-/// (Publish) list it does not hold (missing_items), as written, in rule order. A failure of evidence_for fails the whole answer.
-pub fn missing_evidence(
-    git: &Git,
+pub fn missing_evidence<G: ?Sized + GitObjects + GitRefs>(
+    git: &G,
     rule: &EvidenceRule,
     stage: EvidenceStage,
     commits: &[Oid],

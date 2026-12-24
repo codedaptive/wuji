@@ -1,8 +1,6 @@
-// codechi:test rit
-//! plan_rereview: same tree and parents (roots included) is NothingChanged; a root is NoParent naming it, reviewed
-//! first; otherwise RangeDiff on each one's own first parent, shared or different, also when the trees are equal.
+// codechi:test zut
 
-use gitio::{CommitInfo, Oid, Person};
+use wuji_types::{CommitInfo, Oid, Person};
 
 use super::{plan_rereview, RereviewError, RereviewPlan};
 

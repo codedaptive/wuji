@@ -1,205 +1,118 @@
-//! The publish ZITs' throwaway repositories: a local repository with a base commit on `main` and `integration`, and
-//! a bare remote `origin` (inside a second TestRepo's directory, removed with it) whose `main` is the base. Trees,
-//! commits, squashes and the other clone's push are made with plain git and a fixed identity and date, never with
-//! land's own code; land's commits take the identity set in the local repository's config when the environment names
-//! none. A push intent left open is opened by hand through oplog's open_remote_intent, and the push it stands for made with plain git.
+use git_memory::GitMemory;
+use land::{LandRefs, Squash};
+use oplog_memory::LogMemory;
+use std::path::PathBuf;
+use system_memory::Memory;
+use wuji_api::{FileSystem, GitObjects, GitRefs, GitRemote, GitRepo, LogOps};
+use wuji_types::{ChangeId, MarkedRecord, Oid, Op, OpPhase, OpResult, PushLease, PushOutcome, PushRef, RefMove, RefUpdate, RemoteIntentOutcome};
 
-use crate::plain_git::{commit, plain, set_identity, tree};
-use crate::require_evidence_done::require_evidence_done;
-use crate::require_none::REQUIRE_NONE;
-use gitio::{Git, Oid};
-use join::Receipts;
-use land::{land_batch_checked_settling, BatchLandAnswer, LandRefs, Squash};
-use oplog::{
-    open_remote_intent, read_marked_log, ChangeId, MarkedRecord, Op, OpPhase, OpResult, RefMove, RemoteIntentOutcome,
-};
-// Windows lacks an exec bit.
-#[cfg(unix)]
-use std::os::unix::fs::PermissionsExt;
-use std::path::{Path, PathBuf};
-use testkit::TestRepo;
-
-/// What someone else pushes on top of the squash: the squash's files plus o.txt.
 pub const PAST_SQUASH_FILES: [(&str, &str); 3] = [("a.txt", "base\n"), ("o.txt", "other\n"), ("s.txt", "squash\n")];
-/// The change ID of the squash in every case.
 pub const ID_A: &str = "klmnopqrstuvwxyzklmnopqrstuvwxyz";
-/// The actor every case's own land and publish record.
 pub const ACTOR: &str = "zit@host";
-/// The base commit's only file.
 pub const BASE_FILES: [(&str, &str); 1] = [("a.txt", "base\n")];
-/// A squash on the base adding s.txt.
 pub const SQUASH_FILES: [(&str, &str); 2] = [("a.txt", "base\n"), ("s.txt", "squash\n")];
-/// What someone else pushes onto the remote's main: the base plus o.txt.
 pub const OTHER_FILES: [(&str, &str); 2] = [("a.txt", "base\n"), ("o.txt", "other\n")];
-/// The squash ref of the zone named in every squash's Wuji-Zone trailer.
 pub const SQUASH_REF: &str = "refs/wuji/squash/land";
-/// The op id of the push intent a case opens by hand; new_op_id never makes this form.
 pub const OPEN_PUSH_OP_ID: &str = "zit-open-push";
+pub const NOT_GUARDED: Option<(&'static GitMemory, &'static LogMemory<'static, GitMemory>)> = None;
 
 pub struct Fixture {
-    pub repo: TestRepo,
-    pub git: Git,
+    pub git: GitMemory,
+    pub remote: GitMemory,
+    pub fs: Memory,
     pub common: PathBuf,
-    /// The first commit, where local `main` and `integration` and the remote's `main` start.
     pub base: Oid,
-    /// Holds the bare remote and the other clone; removed with them.
-    pub elsewhere: TestRepo,
-    /// The bare remote's git.
-    pub remote: Git,
 }
 
 pub fn refs() -> LandRefs {
-    LandRefs {
-        origin_branch: "main".to_string(),
-        integration_branch: "integration".to_string(),
-        remote: "origin".to_string(),
-    }
+    LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() }
 }
 
-/// The one-landing form for zone `land`, written out independently of the state writer.
 pub fn state_text(id: &str, squash: &Oid, origin: &Oid, integration: &Oid) -> String {
-    format!(
-        "{{\"change_id\":\"{id}\",\"zone\":\"land\",\"squash\":\"{squash}\",\
-         \"origin_at_start\":\"{origin}\",\"integration\":\"{integration}\"}}\n"
-    )
+    format!("{{\"change_id\":\"{id}\",\"zone\":\"land\",\"squash\":\"{squash}\",\"origin_at_start\":\"{origin}\",\"integration\":\"{integration}\"}}\n")
 }
 
-/// Plain git in `path`, its output dropped.
-fn run(path: &Path, args: &[&str]) {
-    plain(path, args, &[]);
+pub fn commit(git: &GitMemory, files: &[(&str, &str)], parents: &[Oid], message: &str) -> Oid {
+    let entries: Vec<_> = files.iter().map(|(path, text)| ((*path).to_string(), git.write_blob(text.as_bytes()).unwrap())).collect();
+    let tree = git.tree_of_files(&entries).unwrap();
+    git.commit_tree(&tree, parents, message, None, None).unwrap()
 }
 
 impl Fixture {
     pub fn new() -> Self {
-        let repo = TestRepo::new().unwrap();
-        let git = Git::new(&repo.path);
-        set_identity(&repo.path);
-        let base = commit(&git, &tree(&git, &BASE_FILES), &[], "base\n");
-        let elsewhere = TestRepo::new().unwrap();
-        let bare = elsewhere.path.join("remote.git");
-        run(&elsewhere.path, &["init", "--bare", "--object-format=sha1", bare.to_str().unwrap()]);
-        let remote = Git::new(&bare);
-        let fixture = Fixture { common: repo.path.join(".git"), repo, git, base, elsewhere, remote };
-        fixture.set_ref("refs/heads/main", &fixture.base);
-        fixture.set_ref("refs/heads/integration", &fixture.base);
-        run(&fixture.repo.path, &["remote", "add", "origin", bare.to_str().unwrap()]);
-        run(&fixture.repo.path, &["push", "origin", "refs/heads/main:refs/heads/main"]);
-        fixture
+        let git = GitMemory::new(if cfg!(windows) { r"C:\repo" } else { "/repo" });
+        let remote = GitMemory::new(if cfg!(windows) { r"C:\remote" } else { "/remote" });
+        git.add_remote("origin", &remote);
+        let base = commit(&git, &BASE_FILES, &[], "base\n");
+        let common = git.common_dir().unwrap();
+        let fx = Self { git, remote, fs: Memory::new(), common, base };
+        fx.set_ref("refs/heads/main", &fx.base);
+        fx.set_ref("refs/heads/integration", &fx.base);
+        fx.push_remote_main(&fx.base);
+        fx
     }
 
-    /// A fixture whose squash of zone `land` on the base was landed by land_batch_checked_settling under REQUIRE_NONE
-    /// with no receipts (a fast-forward of integration) and whose squash ref holds it, as the squash step leaves it.
     pub fn landed() -> (Self, Squash) {
-        let fx = Fixture::new();
+        let fx = Self::new();
         let squash = fx.squash(&fx.base, &SQUASH_FILES);
         fx.set_ref(SQUASH_REF, &squash.commit);
-        assert_eq!(
-            land_batch_checked_settling(&fx.git, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false)).map(require_evidence_done).unwrap(),
-            BatchLandAnswer::Landed { integration: squash.commit.clone() }
-        );
+        fx.set_ref("refs/heads/integration", &squash.commit);
+        fx.fs.write_whole(&fx.common.join("wuji/landing.json"), state_text(ID_A, &squash.commit, &fx.base, &squash.commit).as_bytes()).unwrap();
         (fx, squash)
     }
 
     pub fn set_ref(&self, refname: &str, commit: &Oid) {
-        run(&self.repo.path, &["update-ref", refname, commit.as_str()]);
+        let old = self.git.read_ref(refname).unwrap();
+        self.git.update_refs(&[RefUpdate { refname: refname.into(), old, new: commit.clone() }]).unwrap();
     }
 
     pub fn branch(&self, name: &str) -> Oid {
         self.git.read_ref(&format!("refs/heads/{name}")).unwrap().unwrap()
     }
 
-    /// The remote's `main`, read in the bare repository itself.
     pub fn remote_main(&self) -> Option<Oid> {
         self.remote.read_ref("refs/heads/main").unwrap()
     }
 
-    /// A squash of zone `land` on `parent` holding `files`, its message carrying the squash trailers.
     pub fn squash(&self, parent: &Oid, files: &[(&str, &str)]) -> Squash {
-        let message = format!(
-            "land: squash of r1\n\nWuji-Change-Id: {ID_A}\nWuji-Zone: land\nWuji-Request: r1\n"
-        );
         Squash {
-            commit: commit(&self.git, &tree(&self.git, files), std::slice::from_ref(parent), &message),
-            change_id: ChangeId::parse(ID_A).unwrap(),
-            source: parent.clone(),
-            requests: vec!["r1".to_string()],
+            commit: commit(&self.git, files, std::slice::from_ref(parent), &format!("land: squash of r1\n\nWuji-Change-Id: {ID_A}\nWuji-Zone: land\nWuji-Request: r1\n")),
+            change_id: ChangeId::parse(ID_A).unwrap(), source: parent.clone(), requests: vec!["r1".into()],
         }
     }
 
-    /// Someone else: a second clone of the remote commits OTHER_FILES on the base and pushes it onto the remote's
-    /// `branch`. Returns that commit, X.
     pub fn someone_else_pushes(&self, branch: &str) -> Oid {
         self.someone_else_pushes_on(&self.base, &OTHER_FILES, branch)
     }
 
-    /// Someone else: a second clone of the remote commits `files` on `parent` (already on the remote) and pushes it
-    /// onto the remote's `branch`. Returns that commit.
     pub fn someone_else_pushes_on(&self, parent: &Oid, files: &[(&str, &str)], branch: &str) -> Oid {
-        let clone = self.elsewhere.path.join("other");
-        let bare = self.remote.repo.to_str().unwrap();
-        run(&self.elsewhere.path, &["clone", "--quiet", bare, clone.to_str().unwrap()]);
-        let other = Git::new(&clone);
-        let moved = commit(&other, &tree(&other, files), std::slice::from_ref(parent), "other\n");
-        run(&clone, &["push", "origin", &format!("{moved}:refs/heads/{branch}")]);
+        let moved = commit(&self.git, files, std::slice::from_ref(parent), "other\n");
+        assert_eq!(self.git.push_labelled("origin", &[PushRef { refname: format!("refs/heads/{branch}"), new: Some(moved.clone()), lease: PushLease::Unleased }], None, false).unwrap(), vec![PushOutcome::Pushed]);
         moved
     }
 
-    /// Installs `script` as the bare remote's pre-receive hook, executable on unix; git for Windows runs it through
-    /// its own sh.
-    pub fn install_pre_receive(&self, script: &str) {
-        let hook = self.remote.repo.join("hooks").join("pre-receive");
-        std::fs::write(&hook, script).unwrap();
-        // Windows lacks an exec bit.
-        #[cfg(unix)]
-        std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
-    }
-
-    /// The text of `<common>/wuji/landing.json`, or None when there is none.
     pub fn landing_json(&self) -> Option<String> {
-        std::fs::read_to_string(self.common.join("wuji").join("landing.json")).ok()
+        self.fs.read(&self.common.join("wuji/landing.json")).unwrap().map(|bytes| String::from_utf8(bytes).unwrap())
     }
 
-    /// Opens publish's push intent for the move of the remote's main from the base to `new`, marked with the remote
-    /// `origin`, as a publish killed after opening it leaves it.
-    pub fn open_push_intent(&self, new: &Oid) {
+    pub fn open_push_intent(&self, log: &LogMemory<'_, GitMemory>, new: &Oid) {
         let op = Op {
-            op_id: OPEN_PUSH_OP_ID.to_string(),
-            // Duplicates publish_push_op's key form (pub(crate) in land): the key a later publish looks for.
-            key: format!("publish-push:origin:refs/heads/main:{}:{new}", self.base),
-            kind: "publish-push".to_string(),
-            actor: ACTOR.to_string(),
-            reason: "publish-push opened by the fixture".to_string(),
-            at: 946_684_800,
-            moves: vec![RefMove {
-                refname: "refs/heads/main".to_string(),
-                old: Some(self.base.clone()),
-                new: new.clone(),
-            }],
+            op_id: OPEN_PUSH_OP_ID.into(), key: format!("publish-push:origin:refs/heads/main:{}:{new}", self.base),
+            kind: "publish-push".into(), actor: ACTOR.into(), reason: "publish-push opened by the fixture".into(),
+            at: 946_684_800, moves: vec![RefMove { refname: "refs/heads/main".into(), old: Some(self.base.clone()), new: new.clone() }],
         };
-        let outcome = open_remote_intent(&self.git, &self.common, &op, "origin").unwrap();
-        assert!(matches!(outcome, RemoteIntentOutcome::Opened(_)), "{outcome:?}");
+        assert!(matches!(log.open_remote_intent(&op, "origin").unwrap(), RemoteIntentOutcome::Opened(_)));
     }
 
-    /// Pushes `commit` from the local repository onto the remote's main with plain git, outside any op.
     pub fn push_remote_main(&self, commit: &Oid) {
-        run(&self.repo.path, &["push", "origin", &format!("{commit}:refs/heads/main")]);
+        assert_eq!(self.git.push_labelled("origin", &[PushRef { refname: "refs/heads/main".into(), new: Some(commit.clone()), lease: PushLease::Unleased }], None, false).unwrap(), vec![PushOutcome::Pushed]);
     }
 
-    /// The op log's publish-push records, in log order, with their remote marks.
-    pub fn push_records(&self) -> Vec<MarkedRecord> {
-        read_marked_log(&self.common)
-            .unwrap()
-            .records
-            .into_iter()
-            .filter(|marked| marked.record.kind == "publish-push")
-            .collect()
+    pub fn push_records(&self, log: &LogMemory<'_, GitMemory>) -> Vec<MarkedRecord> {
+        log.read_marked_log().unwrap().records.into_iter().filter(|record| record.record.kind == "publish-push").collect()
     }
 
-    /// The op log's publish-push records in log order: phase, result and remote mark.
-    pub fn push_log(&self) -> Vec<(OpPhase, Option<OpResult>, Option<String>)> {
-        self.push_records()
-            .into_iter()
-            .map(|marked| (marked.record.phase, marked.record.result, marked.remote))
-            .collect()
+    pub fn push_log(&self, log: &LogMemory<'_, GitMemory>) -> Vec<(OpPhase, Option<OpResult>, Option<String>)> {
+        self.push_records(log).into_iter().map(|marked| (marked.record.phase, marked.record.result, marked.remote)).collect()
     }
 }

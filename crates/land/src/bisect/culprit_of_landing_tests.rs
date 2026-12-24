@@ -1,12 +1,11 @@
-// codechi:test rit
+// codechi:test zut
 //! culprit_of_landing: a fast-forward reads the commit's own trailers, a merge its second parent's, the
 //! Culprit always names the landing commit, a squash without trailers gives None, a commit with 0 or 3
 //! parents is refused without reading trailers, and a trailer error is Trailers.
 
 use std::collections::HashMap;
 
-use gitio::Oid;
-use oplog::{ChangeId, ChangeIdError, WujiTrailerError, WujiTrailers};
+use wuji_types::{ChangeId, ChangeIdError, Oid, WujiTrailerError, WujiTrailers};
 
 use super::{culprit_of_landing, Culprit, CulpritError};
 

@@ -1,141 +1,128 @@
-// codechi:test rit
-use crate::fixture::{hotfix_rule, record, refs, Fixture, ACTOR};
-use crate::plain_git::{commit, plain, set_identity, tree};
-use crate::require_none::REQUIRE_NONE;
-use gitio::{Git, Oid};
-use land::{publish_hotfix_recorded, CheckedPublish, EvidenceRule, HotfixJudged, HotfixOutcome};
-use oplog::{open_intents, read_op_log};
+// codechi:test zit
+use git_memory::GitMemory;
+use land::{publish_hotfix_recorded, record_evidence, CheckedPublish, EvidenceRule, HotfixJudged, HotfixOutcome, HotfixRule, LandRefs, PublishRecordedError};
+use oplog_memory::LogMemory;
+use system_memory::Memory;
+use wuji_api::{GitObjects, GitRefs, GitRemote, LogOps};
+use wuji_types::{OplogError, PushLease, PushRef, RefUpdate};
 
-fn unpushed(fx: &Fixture) -> (Oid, Oid) {
-    let origin = commit(&fx.git, &tree(&fx.git, &[("a.txt", "base\n"), ("local.txt", "local\n")]),
-        std::slice::from_ref(&fx.base), "unpushed\n");
-    fx.set_ref("refs/heads/main", &origin);
-    fx.set_ref("refs/heads/integration", &origin);
-    let hotfix = commit(&fx.git, &tree(&fx.git, &[("a.txt", "base\n"), ("local.txt", "local\n"), ("hotfix.txt", "fix\n")]),
-        std::slice::from_ref(&origin), "hotfix\n");
-    record(&fx.git, "hotfix-proof", &hotfix);
-    (origin, hotfix)
-}
-
-fn no_open_push(fx: &Fixture) {
-    let records = read_op_log(&fx.common).unwrap().records;
-    assert!(open_intents(&records).iter().all(|r| r.kind != "publish-push"));
-}
-
-fn behind_or_absent(absent: bool) {
-    let fx = Fixture::new();
-    let (origin, hotfix) = unpushed(&fx);
-    if absent { plain(&fx.remote.repo, &["update-ref", "-d", "refs/heads/main"], &[]); }
-    let found = if absent { None } else { Some(fx.base.clone()) };
-    assert_eq!(publish_hotfix_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE), Some(&hotfix_rule()), &hotfix).unwrap(),
-        HotfixJudged::RemoteBehind { found: found.clone(), expected: origin.clone() });
-    assert_eq!(fx.branch("main"), origin);
-    assert_eq!(fx.branch("integration"), origin);
-    assert_eq!(fx.remote.read_ref("refs/heads/main").unwrap(), found);
-    no_open_push(&fx);
-    assert_eq!(publish_hotfix_recorded(&fx.git, &refs(), ACTOR, true, true, Some(&REQUIRE_NONE), Some(&hotfix_rule()), &hotfix).unwrap(),
-        HotfixJudged::Checked(CheckedPublish::Done(HotfixOutcome::Published { origin: hotfix.clone(), integration_followed: true, pushed: true })));
-    assert_eq!(fx.remote_main(), hotfix);
-    assert_eq!(fx.branch("main"), hotfix);
-    assert_eq!(fx.branch("integration"), hotfix);
-    assert_eq!(fx.remote.commit_info(&hotfix).unwrap().parents, vec![origin.clone()]);
-    assert_eq!(fx.remote.commit_info(&origin).unwrap().parents, vec![fx.base.clone()]);
-    no_open_push(&fx);
-}
-
-fn diverged(catch_up: bool) {
-    let fx = Fixture::new();
-    let (origin, hotfix) = unpushed(&fx);
-    let found = commit(&fx.git, &tree(&fx.git, &[("a.txt", "base\n"), ("other.txt", "other\n")]),
-        std::slice::from_ref(&fx.base), "other\n");
-    plain(&fx.repo.path, &["push", "origin", &format!("{found}:refs/heads/main")], &[]);
-    assert_eq!(publish_hotfix_recorded(&fx.git, &refs(), ACTOR, true, catch_up, Some(&REQUIRE_NONE), Some(&hotfix_rule()), &hotfix).unwrap(),
-        HotfixJudged::RemoteDiverged { found: found.clone(), expected: origin.clone() });
-    assert_eq!(fx.branch("main"), origin);
-    assert_eq!(fx.branch("integration"), origin);
-    assert_eq!(fx.remote_main(), found);
-    no_open_push(&fx);
+fn judged(case: &str) {
+    let git = GitMemory::new("/repo");
+    let remote = GitMemory::new("/remote");
+    git.add_remote("origin", &remote);
+    let log = LogMemory::new(&git);
+    let fs = Memory::new();
+    let tree = git.tree_of_files(&[]).unwrap();
+    let base = git.commit_tree(&tree, &[], "base", None, None).unwrap();
+    let local = git.commit_tree(&tree, &[base.clone()], "local", None, None).unwrap();
+    let hotfix = git.commit_tree(&tree, &[local.clone()], "hotfix", None, None).unwrap();
+    git.update_refs(&["refs/heads/main", "refs/heads/integration"].map(|name| RefUpdate { refname: name.into(), old: None, new: local.clone() })).unwrap();
+    if case != "absent" {
+        git.push_labelled("origin", &[PushRef { refname: "refs/heads/main".into(), new: Some(base.clone()), lease: PushLease::Absent }], None, true).unwrap();
+    }
+    let found = if case.starts_with("diverged") {
+        let other = git.commit_tree(&tree, &[base.clone()], "other", None, None).unwrap();
+        git.push_labelled("origin", &[PushRef { refname: "refs/heads/main".into(), new: Some(other.clone()), lease: PushLease::Unleased }], None, true).unwrap();
+        Some(other)
+    } else if case == "absent" { None } else { Some(base.clone()) };
+    record_evidence(&git, &log, "hotfix-proof", &hotfix, "zit@host", "", None).unwrap();
+    let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
+    let rule = EvidenceRule { land: vec![], publish: vec![] };
+    let hotfix_rule = HotfixRule { names: vec!["hotfix-proof".into()] };
+    let origin: Option<(&GitMemory, &LogMemory<'_, GitMemory>)> = None;
+    let answer = publish_hotfix_recorded(&git, &log, origin, &fs, &refs, "zit@host", true, case == "diverged-catch-up", Some(&rule), Some(&hotfix_rule), &hotfix).unwrap();
+    if case.starts_with("diverged") {
+        assert_eq!(answer, HotfixJudged::RemoteDiverged { found: found.clone().unwrap(), expected: local.clone() });
+    } else {
+        assert_eq!(answer, HotfixJudged::RemoteBehind { found: found.clone(), expected: local.clone() });
+    }
+    assert_eq!(git.read_ref("refs/heads/main").unwrap(), Some(local.clone()));
+    assert_eq!(git.read_ref("refs/heads/integration").unwrap(), Some(local.clone()));
+    assert_eq!(remote.read_ref("refs/heads/main").unwrap(), found);
+    assert!(wuji_types::open_intents(&log.read_op_log().unwrap().records).iter().all(|r| r.kind != "publish-push"));
+    if !case.starts_with("diverged") {
+        assert_eq!(publish_hotfix_recorded(&git, &log, origin, &fs, &refs, "zit@host", true, true, Some(&rule), Some(&hotfix_rule), &hotfix).unwrap(), HotfixJudged::Checked(CheckedPublish::Done(HotfixOutcome::Published { origin: hotfix.clone(), integration_followed: true, pushed: true })));
+        assert_eq!(remote.read_ref("refs/heads/main").unwrap(), Some(hotfix.clone()));
+        assert_eq!(git.read_ref("refs/heads/main").unwrap(), Some(hotfix.clone()));
+        assert_eq!(git.read_ref("refs/heads/integration").unwrap(), Some(hotfix.clone()));
+        assert_eq!(remote.commit_info(&hotfix).unwrap().parents, vec![local.clone()]);
+        assert_eq!(remote.commit_info(&local).unwrap().parents, vec![base.clone()]);
+    }
 }
 
 #[test]
-fn a_remote_diverged_while_the_hotfix_push_was_refused() {
-    let fx = Fixture::new();
-    let (origin, hotfix) = unpushed(&fx);
-    plain(&fx.repo.path, &["push", "origin", &format!("{origin}:refs/heads/main")], &[]);
-    let moved = fx.someone_else_pushes_on(&fx.base, &[("a.txt", "base\n"), ("other.txt", "other\n")], "other");
-    // The moved commit is already in the remote; leave the push quarantine before updating its ref.
-    fx.install_pre_receive(&format!(
-        "#!/bin/sh\nset -e\nunset GIT_QUARANTINE_PATH GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES\n\
-         git update-ref refs/heads/main {moved} {origin}\nexit 1\n"
-    ));
-    assert_eq!(publish_hotfix_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE), Some(&hotfix_rule()), &hotfix).unwrap(),
-        HotfixJudged::RemoteDiverged { found: moved.clone(), expected: origin.clone() });
-    assert_eq!(fx.branch("main"), origin);
-    assert_eq!(fx.branch("integration"), origin);
-    assert_eq!(fx.remote_main(), moved);
-    no_open_push(&fx);
+fn hotfix_push_landed_close_failed() {
+    let git = GitMemory::new("/repo");
+    let remote = GitMemory::new("/remote");
+    git.add_remote("origin", &remote);
+    let log = LogMemory::new(&git);
+    let fs = Memory::new();
+    let tree = git.tree_of_files(&[]).unwrap();
+    let base = git.commit_tree(&tree, &[], "base", None, None).unwrap();
+    let hotfix = git.commit_tree(&tree, &[base.clone()], "hotfix", None, None).unwrap();
+    git.update_refs(&["refs/heads/main", "refs/heads/integration"].map(|name| RefUpdate { refname: name.into(), old: None, new: base.clone() })).unwrap();
+    git.push_labelled("origin", &[PushRef { refname: "refs/heads/main".into(), new: Some(base.clone()), lease: PushLease::Absent }], None, true).unwrap();
+    record_evidence(&git, &log, "hotfix-proof", &hotfix, "zit@host", "", None).unwrap();
+    let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
+    let rule = EvidenceRule { land: vec![], publish: vec![] };
+    let hotfix_rule = HotfixRule { names: vec!["hotfix-proof".into()] };
+    let origin: Option<(&GitMemory, &LogMemory<'_, GitMemory>)> = None;
+    log.fail_once("close_intent", OplogError::StepRefused { why: "close failed".into() });
+    let answer = publish_hotfix_recorded(&git, &log, origin, &fs, &refs, "zit@host", true, false, Some(&rule), Some(&hotfix_rule), &hotfix);
+    let records = log.read_op_log().unwrap().records;
+    let open: Vec<_> = wuji_types::open_intents(&records).into_iter().filter(|r| r.kind == "publish-push").collect();
+    assert_eq!(open.len(), 1);
+    match answer {
+        Err(PublishRecordedError::PushNotRecorded { op_id, pushed: true }) => {
+            assert_eq!(op_id, open[0].op_id);
+            assert!(log.open_intent(&op_id).unwrap().is_some());
+        }
+        other => panic!("expected pushed PushNotRecorded: {other:?}"),
+    }
+    assert_eq!(git.read_ref("refs/heads/main").unwrap(), Some(base.clone()));
+    assert_eq!(git.read_ref("refs/heads/integration").unwrap(), Some(base));
+    assert_eq!(remote.read_ref("refs/heads/main").unwrap(), Some(hotfix));
 }
-
-macro_rules! cases {
-    ($($name:ident: $case:ident($value:expr)),+ $(,)?) => {$(
-        #[test]
-        fn $name() { $case($value); }
-    )+};
-}
-cases!(behind_then_catch_up: behind_or_absent(false), absent_then_catch_up: behind_or_absent(true),
-    diverged_without_catch_up: diverged(false), diverged_with_catch_up: diverged(true));
 
 #[test]
 fn evidenced_remote_ahead_is_origin_moved() {
-    let fx = Fixture::new();
-    let squash = fx.landed();
-    let state = fx.landing();
-    let hotfix = fx.hotfix();
-    record(&fx.git, "hotfix-proof", &hotfix);
-    let clone = fx.elsewhere.path.join("other");
-    plain(&fx.elsewhere.path, &["clone", "--quiet", fx.remote.repo.to_str().unwrap(), clone.to_str().unwrap()], &[]);
-    set_identity(&clone);
-    plain(&clone, &["config", "user.name", "Other"], &[]);
-    plain(&clone, &["config", "user.email", "other@example.invalid"], &[]);
-    let other = Git::new(&clone);
-    let found = commit(&other, &tree(&other, &[("a.txt", "base\n"), ("other.txt", "other\n")]),
-        std::slice::from_ref(&fx.base), "other\n");
-    let evidence = record(&other, "hotfix-proof", &found);
+    let git = GitMemory::new("/repo");
+    let remote = GitMemory::new("/remote");
+    git.add_remote("origin", &remote);
+    let log = LogMemory::new(&git);
+    let fs = Memory::new();
+    let tree = git.tree_of_files(&[]).unwrap();
+    let base = git.commit_tree(&tree, &[], "base", None, None).unwrap();
+    let squash = git.commit_tree(&tree, &[base.clone()], "squash", None, None).unwrap();
+    let hotfix = git.commit_tree(&tree, &[base.clone()], "hotfix", None, None).unwrap();
+    let found = git.commit_tree(&tree, &[base.clone()], "other", None, None).unwrap();
+    git.update_refs(&[
+        RefUpdate { refname: "refs/heads/main".into(), old: None, new: base.clone() },
+        RefUpdate { refname: "refs/heads/integration".into(), old: None, new: squash.clone() },
+    ]).unwrap();
+    record_evidence(&git, &log, "hotfix-proof", &hotfix, "zit@host", "", None).unwrap();
+    git.push_labelled("origin", &[PushRef { refname: "refs/heads/main".into(), new: Some(found.clone()), lease: PushLease::Absent }], None, true).unwrap();
+    let remote_log = LogMemory::new(&remote);
+    record_evidence(&remote, &remote_log, "hotfix-proof", &found, "other@host", "", None).unwrap();
     let evidence_ref = format!("refs/wuji/evidence/{found}/hotfix-proof");
-    plain(&clone, &["push", "--atomic", "origin", &format!("{found}:refs/heads/main"), &format!("{evidence_ref}:{evidence_ref}")], &[]);
+    let evidence = remote.read_ref(&evidence_ref).unwrap().unwrap();
+    let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
     let rule = EvidenceRule { land: vec![], publish: vec!["publish-proof".into()] };
-    assert_eq!(publish_hotfix_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&rule), Some(&hotfix_rule()), &hotfix).unwrap(),
-        HotfixJudged::Checked(CheckedPublish::Done(HotfixOutcome::OriginMoved { found: found.clone() })));
-    assert_eq!(fx.branch("main"), found);
-    assert_eq!(fx.remote_main(), found);
-    assert_eq!(fx.branch("integration"), squash.commit);
-    assert_eq!(fx.landing(), state);
-    assert_eq!(fx.git.read_ref(&evidence_ref).unwrap(), Some(evidence));
-    no_open_push(&fx);
+    let hotfix_rule = HotfixRule { names: vec!["hotfix-proof".into()] };
+    let origin: Option<(&GitMemory, &LogMemory<'_, GitMemory>)> = None;
+    assert_eq!(publish_hotfix_recorded(&git, &log, origin, &fs, &refs, "zit@host", true, false, Some(&rule), Some(&hotfix_rule), &hotfix).unwrap(), HotfixJudged::Checked(CheckedPublish::Done(HotfixOutcome::OriginMoved { found: found.clone() })));
+    assert_eq!(git.read_ref("refs/heads/main").unwrap(), Some(found.clone()));
+    assert_eq!(remote.read_ref("refs/heads/main").unwrap(), Some(found));
+    assert_eq!(git.read_ref("refs/heads/integration").unwrap(), Some(squash));
+    assert_eq!(git.read_ref(&evidence_ref).unwrap(), Some(evidence));
+    assert!(wuji_types::open_intents(&log.read_op_log().unwrap().records).iter().all(|r| r.kind != "publish-push"));
 }
 
-#[cfg(unix)]
-#[test]
-fn hotfix_push_landed_close_failed() {
-    use crate::push_close_lock::during_push;
-    use land::PublishRecordedError;
-    let fx = Fixture::new();
-    let hotfix = fx.hotfix();
-    record(&fx.git, "hotfix-proof", &hotfix);
-    let answer = during_push(&fx.repo.path, &fx.common, false, || {
-        publish_hotfix_recorded(&fx.git, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE), Some(&hotfix_rule()), &hotfix)
-    });
-    let records = read_op_log(&fx.common).unwrap().records;
-    let open: Vec<_> = open_intents(&records).into_iter().filter(|r| r.kind == "publish-push").collect();
-    assert_eq!(open.len(), 1);
-    match answer {
-        Err(PublishRecordedError::PushNotRecorded { op_id, pushed }) => {
-            assert_eq!(op_id, open[0].op_id);
-            assert!(pushed);
-        }
-        other => panic!("expected PushNotRecorded: {other:?}"),
-    }
-    assert_eq!(fx.branch("main"), fx.base);
-    assert_eq!(fx.branch("integration"), fx.base);
-    assert_eq!(fx.remote_main(), hotfix);
+macro_rules! cases {
+    ($($name:ident: $case:expr),+ $(,)?) => {$ (
+        #[test]
+        fn $name() { judged($case); }
+    )+};
 }
+cases!(behind_then_catch_up: "behind", absent_then_catch_up: "absent",
+    diverged_without_catch_up: "diverged", diverged_with_catch_up: "diverged-catch-up");

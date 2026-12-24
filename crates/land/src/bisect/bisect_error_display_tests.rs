@@ -1,8 +1,6 @@
-// codechi:test rit
-//! Failure texts for OriginMissing, NotOnOrigin, OffTheLine and ProbeCouldNotRun, plus Git (gitio's text alone).
-//! Culprit prints CulpritError's text: culprit_error_display_tests cover NotALanding and Trailers.
+// codechi:test zut
 
-use gitio::{GitError, Oid};
+use wuji_types::{GitError, Oid};
 
 use super::BisectError;
 
