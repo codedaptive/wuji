@@ -25,6 +25,7 @@ fn first_unknown_zone_cases() {
         receipts: None,
         moot: None,
         join_wait_seconds: None,
+        checkpoint_remote: None,
         merge: Default::default(),
     };
     let rows: [(&[&str], Option<&str>); 4] = [

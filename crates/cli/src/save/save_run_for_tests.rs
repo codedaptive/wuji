@@ -47,6 +47,7 @@ fn config() -> Config {
         receipts: None,
         moot: None,
         join_wait_seconds: None,
+        checkpoint_remote: None,
         merge: Default::default(),
     }
 }

@@ -38,6 +38,7 @@ fn built_verbs_are_listed_alphabetically() {
             "restore",
             "restore-backup",
             "save",
+            "save-push",
             "snapshot",
             "squash",
             "stats",

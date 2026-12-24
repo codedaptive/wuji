@@ -22,6 +22,7 @@ fn config(receipts: Option<&[&str]>) -> Config {
         receipts: receipts.map(|list| list.iter().map(|p| p.to_string()).collect()),
         moot: None,
         join_wait_seconds: None,
+        checkpoint_remote: None,
         merge: Default::default(),
     }
 }

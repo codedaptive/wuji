@@ -26,6 +26,7 @@ fn the_configs_branches_and_remote_each_in_their_field() {
         receipts: None,
         moot: None,
         join_wait_seconds: None,
+        checkpoint_remote: None,
         merge: Default::default(),
     };
     assert_eq!(
