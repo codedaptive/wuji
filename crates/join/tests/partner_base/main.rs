@@ -9,6 +9,7 @@ mod empty_names;
 mod partner_side;
 mod set_partners;
 mod release;
+mod partner_order;
 use support::*;
 use author_name::AUTHOR_NAME;
 use author_email::AUTHOR_EMAIL;

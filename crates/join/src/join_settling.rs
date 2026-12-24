@@ -1,7 +1,7 @@
 use wuji_api::{FileSystem, GitRepo, GitRefs, GitObjects, GitHistory, LogOps};
 use crate::join_recording::join_recording;
-use crate::receipts::Receipts;
-use crate::settled::Settled;
+use crate::Receipts;
+use crate::Settled;
 use crate::{JoinAnswer, JoinRunError};
 use std::path::Path;
 

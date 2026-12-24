@@ -168,6 +168,23 @@ pub struct Scenario {
 }
 
 impl Scenario {
+    pub fn two_partners() -> (Self, Oid) {
+        let f = Fixture::new();
+        let root = f.commit(&[("shared", b"base\n")], None, "root\n");
+        let zone = f.commit(&[("shared", b"base\n"), ("zone", b"zone\n")], Some(&root), "zone\n");
+        let p1 = f.commit(&[("shared", b"base\n"), ("partner", b"p1\n")], Some(&root), "partner\n");
+        let p2 = f.commit(&[("shared", b"base\n"), ("two", b"p2\n")], Some(&root), "partner two\n");
+        f.update(P1_REF, &p1);
+        f.update(P2_REF, &p2);
+        let base = f.merge(&zone, &[partner("p1", &p1), partner("p2", &p2)]);
+        let request = f.commit(
+            &[("shared", b"base\n"), ("zone", b"own\n"), ("partner", b"p1\n"), ("two", b"p2\n")],
+            Some(&base.base), "own\n",
+        );
+        f.place(&zone, &request);
+        (Self { f, zone, p1, base, request }, p2)
+    }
+
     pub fn new(conflict_own: bool) -> Self {
         let f = Fixture::new();
         let root = f.commit(&[("shared", b"base\n")], None, "root\n");

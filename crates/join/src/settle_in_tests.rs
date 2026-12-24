@@ -1,7 +1,7 @@
 // codechi:test zut
 use super::replay_commit_tests::{commit, tree};
 use crate::settle_in::settle_in;
-use crate::settled::Settled;
+use crate::Settled;
 use crate::{JoinError, Receipts};
 use git_memory::GitMemory;
 use std::path::PathBuf;

@@ -1,14 +1,13 @@
 use wuji_api::{GitRefs, GitObjects, GitHistory};
 use crate::accumulate_paths::accumulate_paths;
-use crate::check_onto::check_onto;
 use crate::merge_partner_in::merge_partner_in;
 use crate::partner::Partner;
 use crate::partner_merge::PartnerMerge;
-use crate::receipts::Receipts;
+use crate::Receipts;
 use crate::request_base::RequestBase;
-use crate::settled::Settled;
+use crate::Settled;
 use crate::JoinError;
-use wuji_types::{MergeTreeOutcome, Oid};
+use wuji_types::{onto_found, MergeTreeOutcome, Oid};
 use std::iter::once;
 
 pub fn make_partner_merge_settling<G: ?Sized + GitRefs + GitObjects + GitHistory>(
@@ -17,7 +16,7 @@ pub fn make_partner_merge_settling<G: ?Sized + GitRefs + GitObjects + GitHistory
     partners: &[Partner],
     receipts: &Receipts,
 ) -> Result<Settled<PartnerMerge>, JoinError> {
-    check_onto(git, zone_tip)?;
+    onto_found(git.rev_parse(zone_tip.as_str())?, zone_tip)?;
     let mut kept = Vec::new();
     for partner in partners {
         if !git.is_ancestor(&partner.tip, zone_tip)? {

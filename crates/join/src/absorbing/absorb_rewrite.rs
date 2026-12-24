@@ -1,6 +1,6 @@
 use wuji_api::{GitRepo, GitObjects, GitHistory};
 use super::{folded_tree, HomedHunk, PathText, RewriteRound};
-use crate::receipts::Receipts;
+use crate::Receipts;
 use crate::remembering::Remembering;
 use crate::replay_commit::replay_commit;
 use crate::step::Step;

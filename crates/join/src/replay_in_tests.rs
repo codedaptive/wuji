@@ -6,7 +6,7 @@ use crate::{JoinError, Receipts, ReplayResult};
 use git_memory::GitMemory;
 use system_memory::Memory;
 use wuji_api::GitObjects;
-use wuji_types::Oid;
+use wuji_types::{GitError, Oid};
 
 const TIP: &str = "refs/heads/topic";
 
@@ -20,6 +20,16 @@ fn missing_onto_is_refused_before_missing_tip() {
     let base = commit(&git, &[], "base", &[]);
     let missing = Oid::parse(&"3".repeat(40)).unwrap();
     assert_eq!(replay(&git, &base, &missing), Err(JoinError::OntoMissing(missing)));
+}
+
+#[test]
+fn failed_onto_lookup_passes_through_as_git() {
+    let git = GitMemory::new("repo");
+    let base = commit(&git, &[], "base", &[]);
+    let onto = commit(&git, &[&base], "onto", &[]);
+    let error = GitError::refusal(vec![], "bad ref");
+    git.fail_once("rev_parse", error.clone());
+    assert_eq!(replay(&git, &base, &onto), Err(JoinError::Git(error)));
 }
 
 #[test]

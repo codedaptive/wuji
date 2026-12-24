@@ -1,9 +1,9 @@
 use wuji_api::{FileSystem, GitRepo, GitRefs, GitObjects, GitHistory};
 use crate::after_replay::after_replay;
 use crate::after_replay_step::AfterReplayStep;
-use crate::receipts::Receipts;
+use crate::Receipts;
 use crate::replay_settling::replay_settling;
-use crate::settled::Settled;
+use crate::Settled;
 use crate::{JoinRunError, RequestBase};
 use wuji_types::Oid;
 

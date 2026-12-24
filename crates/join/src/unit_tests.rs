@@ -8,8 +8,6 @@ mod add_resolution_pair_tests;
 mod after_replay_tests;
 #[path = "base_values_tests.rs"]
 mod base_values_tests;
-#[path = "check_onto_tests.rs"]
-mod check_onto_tests;
 #[path = "check_restore_join_state_tests.rs"]
 mod check_restore_join_state_tests;
 #[path = "classify_conflicted_tests.rs"]
@@ -58,16 +56,8 @@ mod fill_remembered_tests;
 mod folder_tree_values_tests;
 #[path = "join_answer_display_tests.rs"]
 mod join_answer_display_tests;
-#[path = "join_error_display_tests.rs"]
-mod join_error_display_tests;
-#[path = "join_error_from_git_tests.rs"]
-mod join_error_from_git_tests;
 #[path = "join_on_base_with_origin_settling_tests.rs"]
 mod join_on_base_with_origin_settling_tests;
-#[path = "join_run_error_display_restore_tests.rs"]
-mod join_run_error_display_restore_tests;
-#[path = "join_run_error_display_tests.rs"]
-mod join_run_error_display_tests;
 #[path = "join_settling_tests.rs"]
 mod join_settling_tests;
 #[path = "join_state_path_tests.rs"]

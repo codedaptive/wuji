@@ -603,9 +603,7 @@
 
 ## replay_settling
 
-- Accept an existing onto — src/check_onto_tests.rs::present_onto_is_ok
-- Name the absent onto commit — src/check_onto_tests.rs::absent_onto_is_refused_naming_it
-- Propagate an onto lookup failure as Git — src/check_onto_tests.rs::failed_rev_parse_passes_through_as_git
+- Propagate an onto lookup failure as Git — src/replay_in_tests.rs::failed_onto_lookup_passes_through_as_git
 - Refuse a missing onto before a missing tip — src/replay_in_tests.rs::missing_onto_is_refused_before_missing_tip
 - Reject a missing tip before replay or merge — src/replay_in_tests.rs::missing_tip_is_refused_before_any_replay_or_merge
 - Accept a native result without empty commits — src/replay_in_tests.rs::clean_replay_no_empty_commits
@@ -887,49 +885,21 @@
 
 - Name the single saved tree value folder_tree — src/folder_tree_values_tests.rs::a_folder_tree_is_one_pair_named_folder_tree
 
-## JoinError::fmt
+## Join::replay_mapped
 
-- Display Git arguments, exit code and stderr — src/join_error_display_tests.rs::git_shows_args_code_and_stderr
-- Name missing onto and explain why attributes cannot be read — src/join_error_display_tests.rs::onto_missing_says_attributes_cannot_be_read
-- Name the missing tip ref — src/join_error_display_tests.rs::tip_missing_names_the_tip["refs/heads/topic"]
-- Name the missing tip by object ID — src/join_error_display_tests.rs::tip_missing_names_the_tip[ID]
-- Name the merge commit and require one parent — src/join_error_display_tests.rs::merge_commit_says_one_parent_only
-- Name the root commit and require one parent — src/join_error_display_tests.rs::root_commit_says_one_parent_only
-- Name the tip ref omitted from replay updates — src/join_error_display_tests.rs::tip_not_replayed_names_the_ref
-- Identify the commit and explain the empty author date refusal — src/join_error_display_tests.rs::empty_author_date_names_the_commit_and_says_why
+- Answer OntoMissing for an onto the git lacks, before the tip is looked at — wuji-api contract::join_ops::replay_mapped_checks_onto_before_tip
+- Answer TipMissing naming a tip ref the git lacks — wuji-api contract::join_ops::replay_mapped_refuses_a_missing_tip
+- Answer Clean(onto) with nothing mapped or settled when the tip is the base — wuji-api contract::join_ops::replay_mapped_empty_range_is_clean
 
-## JoinError::from
+## Join::replay_mapped_by_id
 
-- Wrap the original Git error unchanged in Git — src/join_error_from_git_tests.rs::git_error_becomes_the_git_variant_unchanged
+- Answer OntoMissing for an onto the git lacks, before the tip is looked at — wuji-api contract::join_ops::replay_mapped_by_id_checks_onto_before_tip
+- Answer TipMissing naming a tip id the git lacks — wuji-api contract::join_ops::replay_mapped_by_id_refuses_a_missing_tip
+- Answer Clean(onto) with nothing mapped or settled when the tip is the base — wuji-api contract::join_ops::replay_mapped_by_id_empty_range_is_clean
 
-## JoinRunError::fmt
+## Join::settle_receipts
 
-- Include the replay refusal and say no ref moved — src/join_run_error_display_tests.rs::replay_carries_the_replay_refusal_and_says_join_moved_no_ref
-- Name the operation log and refused ref — src/join_run_error_display_tests.rs::oplog_names_the_op_log_and_the_refused_ref
-- Display Git arguments, status and stderr — src/join_run_error_display_tests.rs::git_shows_args_code_and_stderr
-- Name the missing zone ref and explain join does not create it — src/join_run_error_display_tests.rs::zone_missing_names_the_zone_ref_and_that_join_does_not_create_it
-- Name the missing request ref — src/join_run_error_display_tests.rs::request_missing_names_the_request_ref
-- Name both unrelated refs and say neither moved — src/join_run_error_display_tests.rs::unrelated_names_both_refs_and_says_join_moved_no_ref
-- Name the failed operation and key and say no ref moved — src/join_run_error_display_tests.rs::op_failed_names_the_op_and_its_key_and_says_join_moved_no_ref
-- Name the repeated key and say no ref moved — src/join_run_error_display_tests.rs::op_repeated_names_the_key_and_says_join_moved_no_ref
-- Identify the non-UTF-8 path — src/join_run_error_display_tests.rs::state_path_names_the_path_and_says_it_is_not_utf8
-- Give the state write path and I/O error — src/join_run_error_display_tests.rs::state_write_names_the_path_and_the_io_error
-- Name the absent state file — src/join_run_error_display_tests.rs::nothing_to_resolve_names_the_state_path
-- List each marked file and line number — src/join_run_error_display_tests.rs::still_marked_names_each_file_and_its_lines
-- Show the stale ref, expected and actual tips, kept state and recovery step — src/join_run_error_display_tests.rs::state_stale_names_the_ref_both_tips_the_kept_file_and_the_way_out
-- Explain when the stale ref no longer exists — src/join_run_error_display_tests.rs::state_stale_with_the_ref_gone_says_it_does_not_exist
-- Show the state read path and I/O error — src/join_run_error_display_tests.rs::state_read_names_the_path_and_the_io_error
-- Name the corrupt state file and reason — src/join_run_error_display_tests.rs::state_corrupt_names_the_path_and_the_reason
-- Explain that the ref moved and cleanup requires another resolve — src/join_run_error_display_tests.rs::state_remove_names_the_path_and_says_the_ref_moved_and_to_resolve_again
-- Name the unreadable conflict file and I/O error — src/join_run_error_display_tests.rs::file_read_names_the_path_and_the_io_error
-- Name the conflicting folder and how to proceed — src/join_run_error_display_tests.rs::conflicted_path_is_folder_names_the_path_and_the_way_out
-- Name the refused path and Git’s reason — src/join_run_error_display_tests.rs::conflicted_path_refused_names_the_path_and_gits_reason
-- Report refusal without inventing a path — src/join_run_error_display_tests.rs::conflicted_path_refused_without_a_path_says_the_paths_were_refused
-- Name the operation and suggest plain undo or checking its ID — src/join_run_error_display_restore_tests.rs::not_a_resolve_op_names_the_op_and_says_to_undo_it_plainly_or_check_the_id
-- Name the operation and corruption reason without suggesting a next step — src/join_run_error_display_restore_tests.rs::recorded_state_corrupt_names_the_op_and_the_reason_and_no_next_step
-- Show the ref and both tips and direct undo first — src/join_run_error_display_restore_tests.rs::restore_stale_names_the_ref_both_tips_and_to_undo_the_move_first
-- Identify a missing restore ref — src/join_run_error_display_restore_tests.rs::restore_stale_with_the_ref_gone_says_it_does_not_exist
-- Name the preserved state file and both ways forward — src/join_run_error_display_restore_tests.rs::state_present_names_the_kept_file_and_the_two_ways_on
+- Answer a Clean outcome as given with nothing settled — wuji-api contract::join_ops::clean_receipts_are_unchanged
 
 ## JoinAnswer::fmt
 
@@ -957,3 +927,8 @@
 - replay_settling: Skip unavailable native replay and use the fallback tip (owner: the program's end-to-end tests, SPEC-join Wave 3)
 - settle_receipts: Keep the original conflict and settle nothing on an unreadable answer (owner gitio: git-memory Unreadable answer)
 - write_conflicted_files: Reject a non-blob commit error naming a different path (owner gitio: git-memory NotABlob naming another path)
+- Join::replay_mapped_continued: Answer as replay_mapped_continued_settling (owner join: no join_ops case, SPEC-api wave 4 real only; replay_mapped_continued_settling's own tests)
+- Join::resolved_commit_of: Answer as resolved_commit_of (owner join: no join_ops case, SPEC-api wave 4 real only; resolved_commit_of's own tests)
+- Join::replay_range_start_with_origin: Answer as replay_range_start_with_origin (owner join: no join_ops case, SPEC-api wave 4 real only; replay_range_start_with_origin's own tests)
+- Join::read_marked_files: Answer as read_marked_files (owner join: no join_ops case, SPEC-api wave 4; read_marked_files' own tests)
+- Join::write_conflicted_files: Answer as write_conflicted_files (owner join: no join_ops case, SPEC-api wave 4 real only; write_conflicted_files' own tests)
