@@ -168,8 +168,8 @@ fn absorb_propagates_verification_git_failure_without_moving_or_logging() {
     let tip = f.head();
     f.write("src/a", b"base a\nfixed a\n");
     let common = f.git.common_dir().unwrap();
-    let absorbs = || oplog::read_valued_log(&common).unwrap().records.iter().filter(|v| v.record.kind == "absorb").count();
-    assert_eq!(absorbs(), 0);
+    let logged = || oplog::read_valued_log(&common).unwrap().records.iter().map(|v| v.record.kind.clone()).collect::<Vec<String>>();
+    let before = logged().len();
     let shim = f.tmp.0.join("verification-shim");
     fs::create_dir(&shim).unwrap();
     testkit::write_git_path_shim(&shim, br#"
@@ -198,7 +198,8 @@ exec "$real_git" "$@"
     assert_eq!(f.git.commit_info(&rewritten).unwrap().parents, vec![f.base.clone()]);
     assert!(!output.status.success(), "{output:?}");
     assert_eq!(f.head(), tip);
-    assert_eq!(absorbs(), 0);
+    let added = logged().split_off(before);
+    assert!(!added.is_empty() && added.iter().all(|kind| kind == "snapshot"), "{added:?}");
 }
 
 #[test]

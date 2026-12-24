@@ -2,6 +2,7 @@
 use super::fixture::World;
 use crate::json::check;
 use crate::support::{raw, write};
+use folders::RecordedBase;
 use gitio::Oid;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -10,14 +11,22 @@ use wuji_system::System;
 const PARTNER_FILE: &str = "sub/peer.txt";
 const PARTNER_BYTES: &[u8] = b"partner work, saved, never joined\n";
 
-struct Cut { w: World, r: PathBuf, peer_tip: Oid, r_before: Oid }
+struct Cut {
+    w: World,
+    r: PathBuf,
+    peer_tip: Oid,
+    r_before: Oid,
+    folder_before: (Vec<u8>, Vec<(PathBuf, Vec<u8>)>),
+    record_before: Option<RecordedBase>,
+}
+
+fn recorded(w: &World, folder: &Path) -> Option<RecordedBase> {
+    let git_dir = w.s.f.git.git_dir(folder).unwrap();
+    folders::make::read_recorded_base(&System, &git_dir).unwrap()
+}
 
 fn partners_of(w: &World, folder: &Path) -> Vec<(String, Option<String>)> {
-    let git_dir = w.s.f.git.git_dir(folder).unwrap();
-    folders::make::read_recorded_base(&System, &git_dir)
-        .unwrap()
-        .map(|base| base.partners.into_iter().map(|p| (p.zone, p.request)).collect())
-        .unwrap_or_default()
+    recorded(w, folder).map(|base| base.partners.into_iter().map(|p| (p.zone, p.request)).collect()).unwrap_or_default()
 }
 
 fn holds(w: &World, tip: &Oid, path: &str) -> bool {
@@ -44,17 +53,21 @@ fn cut_with_saved_partner_then_zone_move() -> Cut {
     assert_eq!(partners_of(&w, &r), vec![("b".to_string(), Some("peer".to_string()))]);
     let core_before = w.tip("core");
     let (_, origin) = w.publish();
+    let folder_before = w.folder_state(&r);
+    let record_before = recorded(&w, &r);
     let report = w.after(0, "after-published");
     assert_ne!(w.tip("core"), core_before, "the zone moved");
     assert!(report.strings("rebase").contains(&"r".to_string()), "{:?}", report.strings("lines"));
     w.assert_origin(&origin);
-    Cut { w, r, peer_tip, r_before }
+    Cut { w, r, peer_tip, r_before, folder_before, record_before }
 }
 
 #[test]
 fn after_publish_leaves_a_saved_request_on_its_partner_merge_and_join_keeps_it() {
-    let Cut { w, r, peer_tip, r_before } = cut_with_saved_partner_then_zone_move();
+    let Cut { w, r, peer_tip, r_before, folder_before, record_before } = cut_with_saved_partner_then_zone_move();
     assert_eq!(tip_of(&w, "refs/heads/req/core/r"), r_before, "after-publish moves no request branch");
+    assert_eq!(w.folder_state(&r), folder_before, "after-publish");
+    assert_eq!(recorded(&w, &r), record_before, "after-publish");
     assert_eq!(partners_of(&w, &r), vec![("b".to_string(), Some("peer".to_string()))], "after-publish");
     assert_eq!(fs::read(r.join(PARTNER_FILE)).unwrap(), PARTNER_BYTES, "after-publish");
     let joined = check(w.s.f.command(&r, &["--json", "join"]).output().unwrap(), "join", 0, "rebased");

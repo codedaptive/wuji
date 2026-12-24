@@ -181,7 +181,7 @@ exec "$real_git" "$@"
         assert_eq!(f.blob(&rebased, "src/file"), b"topic work\n");
         assert_eq!(f.blob(&rebased, "src/second"), b"second topic work\n");
         assert_eq!(f.blob(&rebased, "src/upstream"), b"upstream work\n");
-        results.push((f.git.commit_info(&rebased).unwrap().tree, messages));
+        results.push((f.git.commit_info(&rebased).unwrap().tree, without_change_ids(&messages)));
     }
     assert_eq!(results[0], results[1]);
 }
@@ -321,4 +321,8 @@ fn detached_head_join_preserves_edit_in_snapshot_without_moving_branches() {
     let snapshot = f.git.read_ref(SNAP).unwrap().unwrap();
     assert_eq!(f.blob(&snapshot, "src/file"), b"unsaved detached work\n");
     assert_eq!(fs::read(f.request.join("src/file")).unwrap(), b"unsaved detached work\n");
+}
+
+fn without_change_ids(messages: &[u8]) -> Vec<String> {
+    String::from_utf8_lossy(messages).split('\0').map(|message| message.lines().filter(|line| !line.starts_with("Wuji-Change-Id:")).collect::<Vec<_>>().join("\n")).collect()
 }
