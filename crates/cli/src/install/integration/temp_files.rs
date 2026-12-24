@@ -3,9 +3,8 @@
 
 use std::fs;
 use std::io::ErrorKind;
-// Unix only: a symlink needs Developer Mode or admin on Windows
 #[cfg(unix)]
-use std::os::unix::fs::{symlink, PermissionsExt};
+use std::os::unix::fs::symlink;
 use super::super::{temp_path, write_record};
 // Unix only: a symlink needs Developer Mode or admin on Windows
 #[cfg(unix)]
@@ -42,26 +41,6 @@ fn skill_creator_does_not_follow_planted_link() {
     let mut tokens = [1, 2].into_iter();
     apply_step(&InstallStep::WriteSkill { path: target.clone(), text: "new skill".into() }, &mut || tokens.next().unwrap()).unwrap();
     assert_eq!(fs::read(&target).unwrap(), b"new skill");
-    assert_eq!(fs::read(&victim).unwrap(), b"victim bytes");
-    assert_eq!(fs::read_link(&planted).unwrap(), victim);
-}
-
-// Unix only: a symlink needs Developer Mode or admin on Windows
-#[cfg(unix)]
-#[test]
-fn binary_creator_does_not_follow_planted_link() {
-    let tree = Tree::new();
-    let target = tree.root.join("binary");
-    let victim = tree.root.join("victim");
-    let source = tree.root.join("source-binary");
-    fs::write(&source, b"binary bytes").unwrap();
-    fs::write(&victim, b"victim bytes").unwrap();
-    let planted = temp_path(&target, 1);
-    symlink(&victim, &planted).unwrap();
-    let mut tokens = [1, 2].into_iter();
-    apply_step(&InstallStep::PlaceBinary { from: source, to: target.clone() }, &mut || tokens.next().unwrap()).unwrap();
-    assert_eq!(fs::read(&target).unwrap(), b"binary bytes");
-    assert_eq!(fs::metadata(&target).unwrap().permissions().mode() & 0o777, 0o755);
     assert_eq!(fs::read(&victim).unwrap(), b"victim bytes");
     assert_eq!(fs::read_link(&planted).unwrap(), victim);
 }

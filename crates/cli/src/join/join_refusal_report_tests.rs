@@ -8,9 +8,9 @@
 use std::io::{Error, ErrorKind};
 use std::path::PathBuf;
 
-use ::join::{JoinError, JoinRunError};
 use gitio::Oid;
 use oplog::{LockError, LockRecord, OplogError};
+use wuji_types::{JoinError, JoinRunError};
 
 use super::join_refusal_report;
 use crate::report::{ExitCode, OutValue, Report};

@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use folders::read_zone_merge;
 use gitio::{Git, Oid};
 use oplog::{ApplyOutcome, KillPidProbe, LockName, RefMove};
-use snapshot::{CommitPathsError, CommitPathsFailure, CommitPathsOutcome};
+use wuji_types::{CommitPathsError, CommitPathsFailure, CommitPathsOutcome};
 
 use super::tip_for_commit::tip_for_commit;
 use super::write_pending_commit::write_pending_commit;

@@ -1,9 +1,10 @@
 use std::path::{Path, PathBuf};
 
 use gitio::Git;
-use join::Settled;
 use land::ZoneRequests;
 use oplog::{read_op_log, KillPidProbe, LockName, OpRecord};
+use wuji_system::System;
+use wuji_types::Settled;
 
 use super::{
     after_publish_error_report, after_publish_failure, after_publish_report, parse_after_publish_args, read_named_zones,
@@ -16,6 +17,7 @@ use crate::lock::{locked_act, locked_zone};
 use crate::opkey::op_key;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
+use crate::with_op_log;
 use crate::zone_folder_move::{bring_or_leave, FollowedFolder, ZoneFolderOutcome};
 
 const VERB: &str = "after-publish";
@@ -45,67 +47,65 @@ pub fn run_after_publish(context: &ShellContext, cwd: &Path) -> Report {
     };
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
     let zones: Vec<String> = words.published.iter().chain(&words.moves).cloned().collect();
-    locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
-        if zones.len() > 1 {
-            let free: Vec<_> = zones
-                .iter()
-                .filter(|zone| {
-                    oplog::lock_path(&common, &LockName::Join((*zone).clone())).is_ok_and(|path| !path.exists())
-                })
-                .cloned()
-                .collect();
-            split_paused_zones(&git, read_named_zones(&git, &free)?)?;
-        }
-        let refs = guard_refs_for(config);
-        if words.published.is_none() {
-            refuse_published_squashes(&git, &refs, &words.moves, &config.integration_branch)?;
-        }
-        let mut held = Vec::new();
-        let mut outcomes = Vec::new();
-        let mut pauses = Vec::new();
-        let mut settled = Vec::new();
-        for zone in &zones {
-            let holder = locked_zone(&git, &common, zone, &key, config.join_wait(), || {
-                let named = read_named_zones(&git, std::slice::from_ref(zone))?;
-                let (mut free, found) = split_paused_zones(&git, named)?;
-                pauses.extend(found);
-                let Some(named) = free.pop() else { return Ok(()) };
-                let request = ZoneRequests {
-                    zone: named.zone,
-                    requests: named.requests,
-                };
-                let (moved, replays) = with_receipts(config, |receipts| {
-                    if words.published.as_ref() == Some(zone) {
-                        land::after_publish_pausing(&git, &refs, &request, &[], &context.actor, receipts)
-                    } else {
-                        land::after_hotfix_pausing(&git, &refs, &[request], &context.actor, receipts)
-                    }
-                })
-                .map_err(|error| after_publish_error_report(&error, &config.integration_branch))?;
-                let records = read_op_log(&common)
-                    .map_err(|_| {
-                        after_publish_failure(vec![format!(
-                            "the op log could not be read after processing zone {zone}"
-                        )])
-                    })?
-                    .records;
-                for Settled { answer, settled: paths } in moved {
-                    let folder = zone_folder(&git, config, &records, zone, named.folder.as_ref());
-                    outcomes.push((answer, folder));
-                    settled.push((zone.clone(), paths));
-                }
-                pauses.extend(write_zone_pauses(&git, &outcomes, replays));
-                Ok(())
-            })?;
-            if let Some(holder) = holder {
-                held.push((zone.clone(), holder));
+    let join = ::join::Join::new(&git, &System);
+    with_op_log(&git, &common, |log| {
+        locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
+            if zones.len() > 1 {
+                let free: Vec<_> = zones
+                    .iter()
+                    .filter(|zone| {
+                        oplog::lock_path(&common, &LockName::Join((*zone).clone())).is_ok_and(|path| !path.exists())
+                    })
+                    .cloned()
+                    .collect();
+                split_paused_zones(&git, read_named_zones(&git, &free)?)?;
             }
-        }
-        held.sort_by(|a, b| a.0.cmp(&b.0));
-        Ok(with_zone_settled(
-            after_publish_report(&words, &outcomes, &held, &pauses),
-            &settled,
-        ))
+            let refs = guard_refs_for(config);
+            if words.published.is_none() {
+                refuse_published_squashes(&git, &refs, &words.moves, &config.integration_branch)?;
+            }
+            let mut held = Vec::new();
+            let mut outcomes = Vec::new();
+            let mut pauses = Vec::new();
+            let mut settled = Vec::new();
+            for zone in &zones {
+                let holder = locked_zone(&git, &common, zone, &key, config.join_wait(), || {
+                    let named = read_named_zones(&git, std::slice::from_ref(zone))?;
+                    let (mut free, found) = split_paused_zones(&git, named)?;
+                    pauses.extend(found);
+                    let Some(named) = free.pop() else { return Ok(()) };
+                    let request = ZoneRequests { zone: named.zone, requests: named.requests };
+                    let actor = &context.actor;
+                    let (moved, replays) = with_receipts(config, |receipts| {
+                        if words.published.as_ref() == Some(zone) {
+                            land::after_publish_pausing(&git, log, &join, &refs, &request, &[], actor, receipts)
+                        } else {
+                            land::after_hotfix_pausing(&git, log, &join, &refs, &[request], actor, receipts)
+                        }
+                    })
+                    .map_err(|error| after_publish_error_report(&error, &config.integration_branch))?;
+                    let records = read_op_log(&common)
+                        .map_err(|_| {
+                            after_publish_failure(vec![format!(
+                                "the op log could not be read after processing zone {zone}"
+                            )])
+                        })?
+                        .records;
+                    for Settled { answer, settled: paths } in moved {
+                        let folder = zone_folder(&git, config, &records, zone, named.folder.as_ref());
+                        outcomes.push((answer, folder));
+                        settled.push((zone.clone(), paths));
+                    }
+                    pauses.extend(write_zone_pauses(&git, &outcomes, replays));
+                    Ok(())
+                })?;
+                if let Some(holder) = holder {
+                    held.push((zone.clone(), holder));
+                }
+            }
+            held.sort_by(|a, b| a.0.cmp(&b.0));
+            Ok(with_zone_settled(after_publish_report(&words, &outcomes, &held, &pauses), &settled))
+        })
     })
     .unwrap_or_else(|report| report)
 }

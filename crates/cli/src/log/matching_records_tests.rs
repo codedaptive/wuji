@@ -4,7 +4,8 @@
 //! history_matches is simple enough to use directly.
 
 use gitio::Oid;
-use oplog::{HistoryFilter, MarkedRecord, OpPhase, OpRecord, RefMove};
+use oplog::{HistoryFilter, OpPhase, OpRecord, RefMove};
+use wuji_types::MarkedRecord;
 
 use super::matching_records;
 

@@ -1,7 +1,7 @@
 //! restore_why: the why lines of a refused put-back or restore of a paused join, for `ccwuji undo` of a resolve step.
 //! Built from the error's fields, never join's Display; the match lists every variant with no wildcard.
 
-use ::join::JoinRunError;
+use wuji_types::JoinRunError;
 
 /// The lines saying why join's check_restore_join_state, put_back_resolutions or restore_join_state refused. The
 /// errors none of them gives share one line saying so.

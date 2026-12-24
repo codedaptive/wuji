@@ -1,6 +1,6 @@
 use super::oid::oid;
 use gitio::{Git, Oid};
-use join::{JoinAnswer, JoinRunError};
+use join::JoinAnswer;
 use oplog::{with_lock, HeldLockError, KillPidProbe, LockName};
 use std::{
     ffi::OsString,
@@ -8,6 +8,7 @@ use std::{
     path::{Path, PathBuf},
 };
 use testkit::{raw_git, RawGitOpts, TestRepo};
+use wuji_types::JoinRunError;
 
 const REQUEST: &str = "refs/heads/requests/rit";
 const FILES: [&str; 5] = [
@@ -151,7 +152,7 @@ fn resolve(git: &Git, repo: &Path, tree: &Oid) -> Result<JoinAnswer, JoinRunErro
                 repo,
                 tree,
                 "join-rit",
-                &join::Receipts(&|_| false),
+                &wuji_types::Receipts(&|_| false),
             )
             .map(|settled| settled.answer.0)
         },

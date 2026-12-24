@@ -1,13 +1,11 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use ::join::{
-    make_partner_merge_settling, cut_partner_side, AsZone, JoinError, JoinRunError, Partner, PartnerMerge,
-    Settled,
-};
+use ::join::{make_partner_merge_settling, cut_partner_side, AsZone, Partner, PartnerMerge};
 use folders::plan::zone_branch;
 use folders::{make_request_folder_on_waiting, FolderError, FolderRecord, FolderSetup};
 use gitio::Git;
+use wuji_types::{JoinError, JoinRunError, Settled};
 
 use super::{folder_error_report, partner_conflict_report};
 use crate::config::{with_receipts, Config};

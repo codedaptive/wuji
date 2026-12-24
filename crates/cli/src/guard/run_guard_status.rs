@@ -23,6 +23,7 @@ use std::path::Path;
 use gitio::Git;
 use land::{guard_chain_status, guard_status};
 use oplog::{KillPidProbe, LockName};
+use wuji_system::System;
 
 use super::{guard_error_report, guard_refs_for, guard_state_report, with_chain};
 use crate::config::Config;
@@ -34,20 +35,14 @@ use crate::shell::ShellContext;
 
 const VERB: &str = "guard";
 
-/// Under the land lock after recover (locked_act), keyed by --key or op_key("guard-status", the common dir): land's
-/// guard_status, reported against the config's branches and the common dir (guard_state_report), and guard_chain_status, the chain and
-/// its unrun hooks named on that report (with_chain); either failing is guard_error_report. Writes nothing of the
-/// guard's. Every
-/// answer, lock and git refusals included, ends with the "no evidence required" line when the config's rule has both
-/// lists empty (with_no_evidence_required).
 pub fn run_guard_status(context: &ShellContext, config: &Config, cwd: &Path) -> Report {
     let git = Git::new(cwd);
     let report = match git.common_dir() {
         Ok(common) => {
             let key = op_key(context.args.key.as_deref(), "guard-status", &common, &[]);
             locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
-                let state = guard_status(&git).map_err(|error| guard_error_report(&error))?;
-                let chain_state = guard_chain_status(&git).map_err(|error| guard_error_report(&error))?;
+                let state = guard_status(&git, &System).map_err(|error| guard_error_report(&error))?;
+                let chain_state = guard_chain_status(&git, &System).map_err(|error| guard_error_report(&error))?;
                 Ok(with_chain(guard_state_report(&state, &guard_refs_for(config), &common), &chain_state))
             })
             .unwrap_or_else(|report| report)

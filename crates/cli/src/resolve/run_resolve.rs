@@ -1,10 +1,10 @@
 use folders::plan::snap_ref;
 use folders::{FolderError, FolderKind};
-use ::join::JoinRunError;
 use oplog::KillPidProbe;
 use snapshot::snapshot_folder;
 use wuji_api::LogOps;
 use wuji_system::System;
+use wuji_types::JoinRunError;
 
 use super::{
     left_partners, left_set_report, resolve_move_refusal_report, resolve_refusal_report, resolve_report,
@@ -61,7 +61,7 @@ fn act<L: LogOps>(run: &RequestRun, log: &L, snapshot_ref: &str) -> Result<Repor
     let resolved = with_receipts(run.config, |receipts| {
         ::join::resolve_on_base_settling(&run.git, log, &System, folder, &taken.tree, actor, receipts)
     });
-    let ::join::Settled { answer: (answer, base), settled } = resolved.map_err(|error| {
+    let wuji_types::Settled { answer: (answer, base), settled } = resolved.map_err(|error| {
         let report = resolve_refusal_report(&error, moved.as_deref(), "ccwuji resolve");
         match error {
             JoinRunError::NothingToResolve { .. } => with_settled(report, &[], "zone"),

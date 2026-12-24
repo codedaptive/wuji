@@ -7,9 +7,9 @@
 use std::path::PathBuf;
 
 use gitio::Oid;
-use join::OpenRequest;
 use land::ZoneMove;
 use oplog::LockRecord;
+use wuji_types::OpenRequest;
 
 use super::after_publish_report;
 use crate::after_publish::{AfterPublishArgs, ZonePauseOutcome};

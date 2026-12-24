@@ -20,13 +20,10 @@ use crate::lock::locked_act;
 use crate::opkey::op_key;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
+use crate::with_op_log;
 
 const VERB: &str = "restore-backup";
 
-/// The host named by parse_restore_backup_args (an Err is restore-backup's usage report, exit 2, before the verb runs git);
-/// then, under the land lock after recover (locked_act), keyed by --key or op_key("restore-backup", the common
-/// dir), land's restore_backup of that host from the config's remote as the context's actor, reported by
-/// restore_backup_report or, when refused, backup_error_report naming that remote.
 pub fn run_restore_backup(context: &ShellContext, cwd: &Path) -> Report {
     let args = &context.args;
     let host = match parse_restore_backup_args(&args.rest) {
@@ -48,10 +45,12 @@ pub fn run_restore_backup(context: &ShellContext, cwd: &Path) -> Report {
     };
     let refs = guard_refs_for(config);
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
-    locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
-        Ok(match land::restore_backup(&git, &refs, &host, &context.actor) {
-            Ok(restored) => restore_backup_report(&host, &restored),
-            Err(error) => backup_error_report(VERB, &error, &refs.remote),
+    with_op_log(&git, &common, |log| {
+        locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
+            Ok(match land::restore_backup(&git, log, &refs, &host, &context.actor) {
+                Ok(restored) => restore_backup_report(&host, &restored),
+                Err(error) => backup_error_report(VERB, &error, &refs.remote),
+            })
         })
     })
     .unwrap_or_else(|report| report)

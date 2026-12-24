@@ -106,7 +106,7 @@ fn binary_undo_precheck_keeps_another_real_paused_join_before_snapshot_ref_or_in
             "core",
             other_ref,
             "core/other",
-            &join::Receipts(&|_: &Path| false),
+            &wuji_types::Receipts(&|_: &Path| false),
         )
         .map(|s| s.answer)
     }).unwrap();

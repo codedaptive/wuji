@@ -2,8 +2,8 @@
 //! join_signing_report: a signing failure inside a Git or a Replay's Git is the signing-failed report with the
 //! moved line first; any other error is None.
 
-use ::join::{JoinError, JoinRunError};
 use gitio::GitError;
+use wuji_types::{JoinError, JoinRunError};
 
 use super::join_signing_report;
 

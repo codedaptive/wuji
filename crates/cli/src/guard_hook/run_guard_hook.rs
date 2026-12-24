@@ -32,7 +32,9 @@ use std::path::Path;
 
 use gitio::Git;
 use land::{read_guard_evidence, read_guard_packs, EvidenceRule, GuardHook, GuardVerdict, LandRefs};
-use oplog::{open_intent, RefMove, WUJI_OP_ENV};
+use oplog::{open_intent, RefMove};
+use wuji_system::System;
+use wuji_types::WUJI_OP_ENV;
 
 use super::{
     decide_with_intent, guard_hook_from_args, guard_hook_report, needs_rule, read_guard_refs, run_chain, GuardFacts,
@@ -80,7 +82,7 @@ fn read_facts(
     let moves = open_moves(common)?;
     let evidence =
         read_guard_evidence(git, hook, input, &file.refs).map_err(|error| failure_report(VERB, &error.to_string()))?;
-    let packs = read_guard_packs(git, hook, input, &file.refs, &file.protected)
+    let packs = read_guard_packs(git, &System, hook, input, &file.refs, &file.protected)
         .map_err(|error| failure_report(VERB, &error.to_string()))?;
     let origin = format!("refs/heads/{}", file.refs.origin_branch);
     let (rule, hotfix) = if needs_rule(&evidence, &packs, &origin) { read_rule(common)? } else { (None, None) };

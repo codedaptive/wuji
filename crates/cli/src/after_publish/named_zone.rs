@@ -4,7 +4,7 @@
 
 use std::path::PathBuf;
 
-use join::OpenRequest;
+use wuji_types::OpenRequest;
 
 /// The zone's name, its zone folder (None when it has none), and its open requests as land's after_publish takes
 /// them.

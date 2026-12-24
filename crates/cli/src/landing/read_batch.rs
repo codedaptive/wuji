@@ -6,13 +6,13 @@
 
 use gitio::Git;
 use land::BatchMember;
+use wuji_system::System;
 
 use super::landing_state_error_report;
 use crate::report::Report;
 
-/// read_landing_batch's members; no landing state is an empty list; an Err is landing_state_error_report(verb, error).
 pub fn read_batch(git: &Git, verb: &str) -> Result<Vec<BatchMember>, Report> {
-    land::read_landing_batch(git)
+    land::read_landing_batch(git, &System)
         .map(Option::unwrap_or_default)
         .map_err(|error| landing_state_error_report(verb, &error))
 }

@@ -6,8 +6,10 @@ oplog logic
 snapshot logic
 git-memory implementation
 gitio implementation
+join-memory implementation
 oplog-files implementation
 oplog-memory implementation
+snapshot-memory implementation
 system-memory implementation
 testkit implementation
 wuji-system implementation

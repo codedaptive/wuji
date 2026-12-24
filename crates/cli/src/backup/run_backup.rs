@@ -18,12 +18,10 @@ use crate::lock::locked_act;
 use crate::opkey::op_key;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
+use crate::with_op_log;
 
 const VERB: &str = "backup";
 
-/// Any argument is backup's usage report, before backup runs git. Then, under the land lock after recover (locked_act),
-/// keyed by --key or op_key("backup", the common dir), land's backup as the context's actor to the config's
-/// remote, reported by backup_report or, when refused, backup_error_report naming that remote.
 pub fn run_backup(context: &ShellContext, cwd: &Path) -> Report {
     let args = &context.args;
     if let Some(usage) = no_arguments_report(VERB, &args.rest, args.json) {
@@ -39,10 +37,12 @@ pub fn run_backup(context: &ShellContext, cwd: &Path) -> Report {
     };
     let refs = guard_refs_for(config);
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
-    locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
-        Ok(match land::backup(&git, &refs, &context.actor) {
-            Ok(answer) => backup_report(&answer),
-            Err(error) => backup_error_report(VERB, &error, &refs.remote),
+    with_op_log(&git, &common, |log| {
+        locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
+            Ok(match land::backup(&git, log, &refs, &context.actor) {
+                Ok(answer) => backup_report(&answer),
+                Err(error) => backup_error_report(VERB, &error, &refs.remote),
+            })
         })
     })
     .unwrap_or_else(|report| report)

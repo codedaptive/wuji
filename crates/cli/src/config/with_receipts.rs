@@ -9,8 +9,8 @@ use super::Config;
 /// snapshot::refusing_pattern (the last matching pattern decides; a `!` pattern unmatches). No list, or an empty
 /// one, matches nothing, so the merge call (squash, would-merge, land, after-publish, join, resolve, release, folder
 /// request, folder refresh) settles nothing and a folder move (every verb that moves a folder) overwrites nothing.
-pub(crate) fn with_receipts<T>(config: &Config, act: impl FnOnce(&join::Receipts) -> T) -> T {
+pub(crate) fn with_receipts<T>(config: &Config, act: impl FnOnce(&wuji_types::Receipts) -> T) -> T {
     let patterns = config.receipts.as_deref().unwrap_or_default();
     let matches = |path: &Path| snapshot::refusing_pattern(patterns, path).is_some();
-    act(&join::Receipts(&matches))
+    act(&wuji_types::Receipts(&matches))
 }

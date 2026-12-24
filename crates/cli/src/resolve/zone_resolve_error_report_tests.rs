@@ -7,10 +7,10 @@
 
 use std::path::PathBuf;
 
-use ::join::{JoinError, JoinRunError, MarkedFile};
 use gitio::{GitError, Oid, TreeWithPathsAnswerError, TreeWithPathsRefusal};
 use land::{GuardError, ZoneResolveError};
 use oplog::{OpPhase, OpRecord, OplogError};
+use wuji_types::{JoinError, JoinRunError, MarkedFile};
 
 use super::zone_resolve_error_report;
 use crate::report::{fill_next_words, shell_word_for, ExitCode};

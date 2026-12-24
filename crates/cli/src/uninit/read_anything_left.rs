@@ -14,6 +14,6 @@ pub fn read_anything_left(git: &Git) -> Result<bool, Report> {
             return Ok(true);
         }
     }
-    let guard = land::guard_status(git).map_err(failed)?;
+    let guard = land::guard_status(git, &System).map_err(failed)?;
     Ok(guard.reference_transaction == HookState::Wuji || guard.pre_push == HookState::Wuji)
 }

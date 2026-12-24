@@ -1,6 +1,7 @@
 //! The op records `ccwuji log` lists: those every filter keeps.
 
-use oplog::{history_matches, HistoryFilter, MarkedRecord};
+use oplog::{history_matches, HistoryFilter};
+use wuji_types::MarkedRecord;
 
 /// The records every filter keeps (AND), in log order; no filters keeps all. Each filter is tested on the record
 /// by oplog::history_matches (Ref: any move of that refname, matched whole; Key and Actor: exact).

@@ -5,7 +5,8 @@
 //! bad config refuses an origin move but does not prevent an unguarded ref from moving.
 use crate::{guard_fixture::Guard, json::check, support::write_fixture_rule};
 use gitio::Oid;
-use oplog::{Op, RefMove, WUJI_OP_ENV};
+use oplog::{Op, RefMove};
+use wuji_types::WUJI_OP_ENV;
 
 const MAIN: &str = "refs/heads/main";
 

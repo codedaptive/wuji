@@ -1,4 +1,4 @@
-use join::JoinError;
+use wuji_types::JoinError;
 
 use super::landing_refusal;
 use crate::report::{commit_signing_report, failure_report, Report};

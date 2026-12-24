@@ -8,8 +8,8 @@
 use std::io;
 use std::path::PathBuf;
 
-use ::join::JoinRunError;
 use gitio::GitError;
+use wuji_types::JoinRunError;
 
 use super::restore_check_report;
 use crate::report::{ExitCode, Report};

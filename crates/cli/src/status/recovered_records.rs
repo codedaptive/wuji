@@ -4,7 +4,8 @@
 //! or Failed record of its op_id, remote-marked ones included; this filters those out, as recover leaves them for
 //! their caller. recovered_records_tests is a unit test: the walk it runs is oplog's, exported, pure and downward.
 
-use oplog::{open_marked_intents, MarkedRecord, ValuedRecord};
+use oplog::ValuedRecord;
+use wuji_types::{open_marked_intents, MarkedRecord};
 
 /// Every record of `records` as a ValuedRecord, in log order; then, for each open intent whose remote is None, in log
 /// order, the record `close` gives it, appended after all the records, where recover appends. `close` is called once

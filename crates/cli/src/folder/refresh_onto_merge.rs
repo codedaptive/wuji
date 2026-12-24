@@ -1,8 +1,9 @@
 use wuji_system::System;
-use ::join::{make_partner_merge_settling, JoinError, Partner, PartnerMerge, Settled};
+use ::join::{make_partner_merge_settling, Partner, PartnerMerge};
 use folders::plan::zone_branch;
 use folders::{set_zone_merge, set_zone_paths_waiting, FolderError};
 use gitio::Oid;
+use wuji_types::{JoinError, Settled};
 
 use super::{
     folder_error_report, merge_refresh_report, refresh_conflict_report, refresh_plain, refresh_report, RefreshFacts,

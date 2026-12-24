@@ -5,8 +5,8 @@
 use std::path::PathBuf;
 
 use gitio::Oid;
-use join::OpenRequest;
 use land::ZoneMove;
+use wuji_types::OpenRequest;
 
 use super::zone_move_lines;
 

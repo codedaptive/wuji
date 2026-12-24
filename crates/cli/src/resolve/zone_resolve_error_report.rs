@@ -3,8 +3,9 @@
 
 use std::path::PathBuf;
 
-use ::join::{tree_refusal, JoinError, JoinRunError};
+use ::join::tree_refusal;
 use land::ZoneResolveError;
+use wuji_types::{JoinError, JoinRunError};
 
 use super::resolve_refusal_report;
 use crate::report::{commit_signing_report, failure_report, next_word, ExitCode, Report};

@@ -3,7 +3,8 @@
 //! Public Oplog opens the durable remote intent; no fabricated result and no kill/sleep/platform restriction.
 use crate::{evidence::Guarded, support::write_fixture_rule};
 use gitio::Git;
-use oplog::{Op, RefMove, RemoteIntentOutcome};
+use oplog::{Op, RefMove};
+use wuji_types::RemoteIntentOutcome;
 
 #[test]
 fn hotfix_no_push_refuses_an_open_hotfix_intent_without_changing_state_then_push_on_can_finish() {
@@ -39,7 +40,7 @@ fn hotfix_no_push_refuses_an_open_hotfix_intent_without_changing_state_then_push
     assert!(!refused.text("next").contains("--no-push"));
     assert_eq!(g.observe(), before, "no ref, intent, remote, index, landing state or file may change");
     let records = oplog::read_op_log(&g.h.f.common).unwrap().records;
-    assert!(oplog::open_intents(&records).iter().any(|record| record.op_id == op.op_id));
+    assert!(wuji_types::open_intents(&records).iter().any(|record| record.op_id == op.op_id));
     let remote = Git::new(&g.h.bare);
     assert_eq!(remote.read_ref("refs/heads/main").unwrap(), Some(g.h.f.base.clone()));
     let done = g.app(&["publish-hotfix", fix.as_str()], 0, "published");
@@ -49,5 +50,5 @@ fn hotfix_no_push_refuses_an_open_hotfix_intent_without_changing_state_then_push
     assert_eq!(g.h.f.git.read_ref("refs/heads/main").unwrap(), Some(fix.clone()));
     assert_eq!(g.h.f.git.read_ref("refs/heads/integration").unwrap(), Some(fix));
     let records = oplog::read_op_log(&g.h.f.common).unwrap().records;
-    assert!(!oplog::open_intents(&records).iter().any(|record| record.op_id == op.op_id));
+    assert!(!wuji_types::open_intents(&records).iter().any(|record| record.op_id == op.op_id));
 }

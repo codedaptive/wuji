@@ -2,8 +2,8 @@
 //! overlap_error_report: every JoinError arm, matched one by one, as a failure (exit 5) of the read-only overlap verb
 //! in the cli's own words; gitio's Display text is never printed.
 
-use ::join::JoinError;
 use gitio::{GitError, Oid};
+use wuji_types::JoinError;
 
 use super::overlap_error_report;
 use crate::report::{ExitCode, Report};

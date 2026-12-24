@@ -18,12 +18,13 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, ZoneConfig, write_fixture_config, CHILD_ENV};
+use crate::support::{Config, ZoneConfig, write_fixture_config, with_land_log, CHILD_ENV};
 use gitio::Git;
 use crate::json::check;
 use land::{LandRefs, Squash, SquashAnswer};
 use oplog::{KillPidProbe, LockName};
 use testkit::{raw_git, RawGitOpts, TestRepo};
+use wuji_system::System;
 
 const USAGE: &str = "ccwuji rereview <reviewed commit> <new commit> --actor <name> [--key <operation key>] [--json]";
 const X: &str = "x1\nx2\nx3\nx4\nx5\nx6\nx7\nx8\n";
@@ -75,15 +76,15 @@ pub(super) fn commit_on(root: &Path, branch: &str, path: &str, text: &str) {
     git(root, &["checkout", "-q", "main"]);
 }
 
-/// A squash of `zone` made in setup through land::squash_with_commit_hooks_settling with no receipts, under the land
-/// lock after recover, as the cli does.
 pub(super) fn squash_in_setup(root: &Path, zone: &str) -> Squash {
     let git = Git::new(root);
     let common = git.common_dir().unwrap();
     let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
     let answer = oplog::with_lock(&git, &common, &LockName::Land, "rereview-setup", &KillPidProbe, || {
         oplog::recover(&git, &common).unwrap();
-        Ok::<_, std::io::Error>(land::squash_with_commit_hooks_settling(&git, &refs, zone, "rereview-setup", None, &join::Receipts(&|_: &Path| false)).unwrap().answer)
+        Ok::<_, std::io::Error>(with_land_log(&git, |log| {
+            land::squash_with_commit_hooks_settling(&git, log, &join::Join::new(&git, &System), &refs, zone, "rereview-setup", None, &wuji_types::Receipts(&|_: &Path| false))
+        }).unwrap().answer)
     }).unwrap();
     match answer {
         SquashAnswer::Made(squash) => squash,

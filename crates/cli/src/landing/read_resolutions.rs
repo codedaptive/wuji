@@ -5,14 +5,13 @@
 //! crates/cli/tests/land_runs/land_flow/resolution.rs reaches it through the binary.
 
 use gitio::{Git, Oid};
+use wuji_system::System;
 
 use super::landing_state_error_report;
 use crate::report::Report;
 
-/// read_landing_resolutions' pairs of change ID and resolution commit; no landing state is an empty list; an Err is
-/// landing_state_error_report(verb, error).
 pub fn read_resolutions(git: &Git, verb: &str) -> Result<Vec<(String, Oid)>, Report> {
-    land::read_landing_resolutions(git)
+    land::read_landing_resolutions(git, &System)
         .map(Option::unwrap_or_default)
         .map_err(|error| landing_state_error_report(verb, &error))
 }

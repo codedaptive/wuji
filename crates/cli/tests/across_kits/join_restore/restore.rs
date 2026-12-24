@@ -4,8 +4,9 @@ use super::commit::commit;
 use super::git_out::git_out;
 use super::restore_support::{Scenario, ACTOR, REQUEST, ZONE};
 use super::tree::tree;
-use join::{JoinAnswer, JoinRunError, PausedJoin};
+use join::{JoinAnswer, PausedJoin};
 use std::{fs, path::PathBuf};
+use wuji_types::JoinRunError;
 
 #[test]
 fn restore_after_real_resolve_and_oplog_undo_restores_exact_pause_then_resolves_the_same_tree() {
@@ -73,7 +74,7 @@ fn restore_preserves_another_real_paused_join_and_returns_state_present() {
     let other_tip = commit(&r.f, &other_tree, &r.base, "other request\n");
     git_out(&r.f, &["update-ref", other_ref, other_tip.as_str()]);
     assert!(
-        matches!(r.call(|_log| join::join_settling(&r.f.git, _log, &wuji_system::System, &r.f.repo.path, ZONE, other_ref, ACTOR, &join::Receipts(&|_| false)).map(|settled| settled.answer)).unwrap(),
+        matches!(r.call(|_log| join::join_settling(&r.f.git, _log, &wuji_system::System, &r.f.repo.path, ZONE, other_ref, ACTOR, &wuji_types::Receipts(&|_| false)).map(|settled| settled.answer)).unwrap(),
         JoinAnswer::Conflicted { commit, files, .. } if commit == other_tip && files == vec![PathBuf::from("ok.txt")])
     );
     let paused = r.state_bytes();

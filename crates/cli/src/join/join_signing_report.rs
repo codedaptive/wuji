@@ -1,7 +1,7 @@
 //! join_signing_report: commit_signing_report for a JoinRunError, for the verbs whose join, replay or absorb writes
 //! commits (join, resolve, absorb, folder release).
 
-use ::join::{JoinError, JoinRunError};
+use wuji_types::{JoinError, JoinRunError};
 
 use crate::report::{commit_signing_report, Report};
 

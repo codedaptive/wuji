@@ -1,8 +1,8 @@
 // codechi:test rit
 //! overlap_queries: one git log -p of `<base>..<tip>` over the whole tree per open request, in order.
 
-use ::join::OpenRequest;
 use gitio::{BaselineQuery, Oid};
+use wuji_types::OpenRequest;
 
 use super::overlap_queries;
 

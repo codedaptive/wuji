@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use gitio::Git;
+use wuji_system::System;
 
 use super::{
     dispatch, fill_repeat, floor_command, git_floor, left_old_lines, load_config, moves_store, ShellContext, ShellIo,
@@ -65,7 +66,7 @@ fn shell_context(args: ParsedArgs, cwd: &Path, io: &ShellIo) -> Result<ShellCont
         }
     };
     let protected = match &config {
-        Some(config) => match land::read_guard_file(&Git::new(cwd)) {
+        Some(config) => match land::read_guard_file(&Git::new(cwd), &System) {
             Ok(Some(file)) => protected_refs(config, &file.protected),
             _ => protected_refs(config, &[]),
         },

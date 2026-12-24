@@ -3,7 +3,8 @@ use std::time::Duration;
 
 use ::land::{BatchLandAnswer, EvidenceChecked, LandRefs, ResolvedLandAnswer, Squash};
 use gitio::Git;
-use join::Settled;
+use wuji_system::System;
+use wuji_types::Settled;
 
 use super::answered_report::answered_report;
 use super::run_land::VERB;
@@ -28,9 +29,11 @@ pub(crate) fn land_checked<L: wuji_api::LogOps>(
     let squash = resolve_squash(git, VERB, &SquashName::Commit(words.commit.clone()))?;
     let before = integration_tip(git, VERB, &refs.integration_branch, TipRead::BeforeWrite)?;
     let land_error = |error| land_error_report(VERB, &error, &refs.integration_branch);
+    let join = ::join::Join::new(git, &System);
+    let rule = config.evidence.as_ref();
     let Some(resolution) = &words.resolution else {
         let Settled { answer, settled } = with_receipts(config, |receipts| {
-            ::land::land_batch_checked_settling(git, refs, &squash, actor, config.evidence.as_ref(), receipts)
+            ::land::land_batch_checked_settling(git, log, &join, &System, refs, &squash, actor, rule, receipts)
         })
         .map_err(land_error)?;
         let settle = |report| with_settled(report, &settled, "integration");
@@ -39,8 +42,9 @@ pub(crate) fn land_checked<L: wuji_api::LogOps>(
             .map_err(settle);
     };
     let Settled { answer, settled } = with_receipts(config, |receipts| {
-        let rule = config.evidence.as_ref();
-        ::land::land_batch_checked_with_resolution(git, refs, &squash, resolution, actor, rule, receipts)
+        ::land::land_batch_checked_with_resolution(
+            git, log, &join, &System, refs, &squash, resolution, actor, rule, receipts,
+        )
     })
     .map_err(land_error)?;
     let settle = |report| with_settled(report, &settled, "integration");
@@ -72,12 +76,8 @@ fn batch_answer(
     }
 }
 
-/// A Landed report with the resolution land's landing state records for `squash`'s change ID (with_resolution):
-/// on a repeat the one the landing used, whatever this run's word; none when the squash landed without one. A read
-/// error is landing_state_error_report led by the landed report's lines, since the landing and the folder move
-/// stand.
 fn with_recorded_resolution(git: &Git, squash: &Squash, report: Report) -> Result<Report, Report> {
-    match ::land::read_landing_resolutions(git) {
+    match ::land::read_landing_resolutions(git, &System) {
         Ok(resolutions) => {
             let id = squash.change_id.to_string();
             let recorded = resolutions.unwrap_or_default().into_iter().find(|(change, _)| *change == id);

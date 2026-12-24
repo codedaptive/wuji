@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use gitio::{GitError, Oid};
 use land::{CommitFilesError, LandError};
 use oplog::{LockError, LockRecord, OplogError};
-use snapshot::CommitPathsError;
+use wuji_types::CommitPathsError;
 
 use super::commit_files_error_report;
 use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
