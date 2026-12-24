@@ -4,19 +4,16 @@ use crate::{JoinRunError, PartnerName, PartnerSide};
 use wuji_types::{GitError, Oid};
 
 pub fn cut_partner_side<G: ?Sized + GitRefs + GitHistory>(git: &G, name: &PartnerName, pin: Option<&str>) -> Result<Option<PartnerSide>, JoinRunError> {
-    cut_in(git, name, pin)
-}
-
-pub(crate) fn cut_in<G: ?Sized + GitRefs + GitHistory>(git: &G, name: &PartnerName, pin: Option<&str>) -> Result<Option<PartnerSide>, JoinRunError> {
     if let Some(pin) = pin {
+        if Oid::parse(pin).is_err() {
+            return Ok(None);
+        }
         let zone_ref = format!("refs/heads/zone/{}", name.zone);
         let zone = git.read_ref(&zone_ref).map_err(JoinRunError::Git)?;
         let Some(commit) = git.rev_parse(pin).map_err(JoinRunError::Git)? else {
             return Ok(None);
         };
-        if !commit.as_str().starts_with(&pin.to_ascii_lowercase())
-            || !reachable(git, &name.zone, zone, &commit).map_err(JoinRunError::Git)?
-        {
+        if !reachable(git, &name.zone, zone, &commit).map_err(JoinRunError::Git)? {
             return Ok(None);
         }
         return Ok(Some(PartnerSide {

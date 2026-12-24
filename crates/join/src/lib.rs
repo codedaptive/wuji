@@ -74,6 +74,7 @@ mod mapped_commit;
 mod mapped_replay;
 mod marked_file;
 mod marked_lines;
+mod merge_partner_in;
 mod op_applied;
 mod open_request;
 mod overlap;

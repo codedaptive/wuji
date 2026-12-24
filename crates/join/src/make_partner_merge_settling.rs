@@ -1,11 +1,11 @@
 use wuji_api::{GitRefs, GitObjects, GitHistory};
 use crate::accumulate_paths::accumulate_paths;
 use crate::check_onto::check_onto;
+use crate::merge_partner_in::merge_partner_in;
 use crate::partner::Partner;
 use crate::partner_merge::PartnerMerge;
 use crate::receipts::Receipts;
 use crate::request_base::RequestBase;
-use crate::settle_in::settle_in;
 use crate::settled::Settled;
 use crate::JoinError;
 use wuji_types::{MergeTreeOutcome, Oid};
@@ -45,16 +45,6 @@ pub fn make_partner_merge_settling<G: ?Sized + GitRefs + GitObjects + GitHistory
         running = git.commit_tree(&tree, &parents, &message, Some(&author), Some(&author))?;
     }
     Ok(Settled { answer: PartnerMerge::Merged(RequestBase { base: running, partners: kept }), settled })
-}
-
-pub(crate) fn merge_partner_in<G: ?Sized + GitObjects + GitHistory>(
-    git: &G,
-    zone_tip: &Oid,
-    running: &Oid,
-    partner: &Oid,
-    receipts: &Receipts,
-) -> Result<Settled<MergeTreeOutcome>, JoinError> {
-    settle_in(git, zone_tip, git.merge_tree(zone_tip, None, running, partner)?, receipts)
 }
 
 fn merge_message(zone_tip: &Oid, kept: &[Partner]) -> String {

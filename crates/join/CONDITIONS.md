@@ -198,7 +198,7 @@
 
 ## make_partner_merge_settling
 
-- Settle a later receipt from the zone and retain other conflicts — src/make_partner_merge_settling_tests.rs::later_conflict_takes_receipts_from_the_zone_and_leaves_other_conflicts
+- Settle a later receipt from the zone and retain other conflicts — src/merge_partner_in_tests.rs::later_conflict_takes_receipts_from_the_zone_and_leaves_other_conflicts
 - Identical inputs give the same partner merge — tests/partner_base/main.rs::partner_merge_is_deterministic_and_omits_ancestors
 - Omit zone ancestors and order the final parents zone first then retained partners — tests/partner_base/main.rs::partner_merge_is_deterministic_and_omits_ancestors
 - Report the conflicting partner and files without moving refs or writing state — tests/partner_base/main.rs::partner_merge_conflict_refuses_without_moving_refs_or_writing_state
@@ -289,7 +289,8 @@
 - Reject a nested request suffix — src/cut_partner_side_tests.rs::pin_must_be_a_commit_on_an_exact_zone_or_request_branch["req/a/r/extra"]
 - Reject a branch outside the request namespace — src/cut_partner_side_tests.rs::pin_must_be_a_commit_on_an_exact_zone_or_request_branch["try/a/r"]
 - Return no side when the pin does not resolve — src/cut_partner_side_tests.rs::pin_must_be_a_commit_on_an_exact_zone_or_request_branch
-- Reject a resolved commit whose ID does not start with the supplied pin — src/cut_partner_side_tests.rs::cut_partner_side_rejects_a_resolved_id_that_does_not_match_the_pin
+- Return no side without asking git for a ref name, HEAD, or abbreviated pin — src/cut_partner_side_tests.rs::cut_partner_side_answers_none_for_invalid_and_unknown_pins
+- Return no side for an unknown full 64-hex pin — src/cut_partner_side_tests.rs::cut_partner_side_answers_none_for_invalid_and_unknown_pins
 - Report ZoneMissing for an unpinned missing zone — src/cut_partner_side_tests.rs::cut_partner_side_names_an_unpinned_missing_zone
 - Propagate failures listing request refs — src/cut_partner_side_tests.rs::cut_partner_side_propagates_a_request_ref_listing_failure
 
@@ -950,6 +951,7 @@
 
 ## Conditions no test checks
 
+- cut_partner_side: Accept a reachable full 64-hex commit pin (owner gitio: git-memory makes only 40-hex ids)
 - replay_mapped_by_id_settling: Propagate a failed tip lookup as Git rather than TipMissing (owner gitio: git-memory fail_once on a later call)
 - replay_settling: Do not fill a conflicted entry other than a plain or executable file (owner gitio: git-memory entries other than files)
 - replay_settling: Skip unavailable native replay and use the fallback tip (owner: the program's end-to-end tests, SPEC-join Wave 3)

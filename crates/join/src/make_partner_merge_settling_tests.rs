@@ -1,10 +1,8 @@
 // codechi:test zut
-use super::replay_commit_tests::{commit, tree};
-use crate::make_partner_merge_settling::merge_partner_in;
+use super::replay_commit_tests::commit;
 use crate::{make_partner_merge_settling, JoinError, Partner, PartnerMerge, Receipts, RequestBase};
 use git_memory::GitMemory;
-use std::path::PathBuf;
-use wuji_types::{GitError, MergeTreeOutcome, Oid};
+use wuji_types::{GitError, Oid};
 
 #[test]
 fn make_partner_merge_cases() {
@@ -42,20 +40,4 @@ fn make_partner_merge_cases() {
             _ => assert_eq!(result.unwrap_err(), JoinError::Git(error), "{case}"),
         }
     }
-}
-
-#[test]
-fn later_conflict_takes_receipts_from_the_zone_and_leaves_other_conflicts() {
-    let git = GitMemory::new("repo");
-    let receipt = "validation/jin/x.json";
-    let src = "src/main.rs";
-    let zone = commit(&git, &[], "zone", &[(receipt, "zone")]);
-    let running = commit(&git, &[&zone], "first", &[(receipt, "first"), (src, "ours")]);
-    let partner = commit(&git, &[&zone], "second", &[(receipt, "second"), (src, "theirs")]);
-    let receipts = Receipts(&|p| p.starts_with("validation/jin"));
-    let result = merge_partner_in(&git, &zone, &running, &partner, &receipts).unwrap();
-    assert_eq!(result.answer, MergeTreeOutcome::Conflicted {
-        tree: tree(&git, &[(receipt, "zone"), (src, "ours")]), files: vec![src.into()],
-    });
-    assert_eq!(result.settled, [PathBuf::from(receipt)]);
 }

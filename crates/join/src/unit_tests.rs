@@ -80,6 +80,8 @@ mod make_partner_merge_settling_tests;
 mod map_steps_tests;
 #[path = "marked_lines_tests.rs"]
 mod marked_lines_tests;
+#[path = "merge_partner_in_tests.rs"]
+mod merge_partner_in_tests;
 #[path = "op_applied_tests.rs"]
 mod op_applied_tests;
 #[path = "overlap_for_tests.rs"]

@@ -1,18 +1,36 @@
 // codechi:test zut
 use super::replay_commit_tests::commit;
-use crate::cut_partner_side::cut_in;
 use crate::{cut_partner_side, JoinRunError, PartnerName, PartnerSide};
 use git_memory::GitMemory;
 use wuji_api::GitRefs;
 use wuji_types::{GitError, Oid, RefUpdate};
 
 #[test]
-fn cut_partner_side_rejects_a_resolved_id_that_does_not_match_the_pin() {
-    let git = GitMemory::new("repo");
-    let tip = commit(&git, &[], "tip", &[]);
-    set_ref(&git, "refs/heads/zone/a", &tip);
-    let name = PartnerName { zone: "a".into(), request: None };
-    assert_eq!(cut_partner_side(&git, &name, Some("refs/heads/zone/a")).unwrap(), None);
+fn cut_partner_side_answers_none_for_invalid_and_unknown_pins() {
+    let unknown = "3".repeat(64);
+    let mut failures = Vec::new();
+    for (label, pin, method) in [
+        ("ref name / read_ref", Some("refs/heads/zone/a"), Some("read_ref")),
+        ("ref name / rev_parse", Some("refs/heads/zone/a"), Some("rev_parse")),
+        ("HEAD / read_ref", Some("HEAD"), Some("read_ref")),
+        ("HEAD / rev_parse", Some("HEAD"), Some("rev_parse")),
+        ("abbreviation / read_ref", None, Some("read_ref")),
+        ("abbreviation / rev_parse", None, Some("rev_parse")),
+        ("unknown 64-hex", Some(unknown.as_str()), None),
+    ] {
+        let git = GitMemory::new("repo");
+        let tip = commit(&git, &[], "tip", &[]);
+        set_ref(&git, "refs/heads/zone/a", &tip);
+        let name = PartnerName { zone: "a".into(), request: None };
+        if let Some(method) = method {
+            git.fail_once(method, GitError::refusal(vec![], "unexpected git call"));
+        }
+        let result = cut_partner_side(&git, &name, Some(pin.unwrap_or(&tip.as_str()[..7])));
+        if !matches!(result, Ok(None)) {
+            failures.push(format!("{label}: expected Ok(None), got {result:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 #[test]
@@ -47,7 +65,7 @@ fn named_side_never_follows_the_zone_past_the_request() {
     set_ref(&git, "refs/heads/zone/a", &zone);
     set_ref(&git, "refs/heads/req/a/r", &req);
     let name = PartnerName { zone: "a".into(), request: Some("r".into()) };
-    assert_eq!(cut_in(&git, &name, None).unwrap(), Some(PartnerSide { tip: req, as_zone: None }));
+    assert_eq!(cut_partner_side(&git, &name, None).unwrap(), Some(PartnerSide { tip: req, as_zone: None }));
 }
 
 #[test]
@@ -61,9 +79,9 @@ fn pin_must_be_a_commit_on_an_exact_zone_or_request_branch() {
         let pin = commit(&git, &[], "pin", &[]);
         let tip = commit(&git, &[&pin], "tip", &[]);
         set_ref(&git, &format!("refs/heads/{branch}"), &tip);
-        let side = cut_in(&git, &name, Some(pin.as_str())).unwrap();
+        let side = cut_partner_side(&git, &name, Some(pin.as_str())).unwrap();
         assert_eq!(side.map(|s| s.tip), accepted.then_some(pin), "{branch}");
     }
     let git = GitMemory::new("repo");
-    assert_eq!(cut_in(&git, &name, Some(&"3".repeat(40))).unwrap(), None);
+    assert_eq!(cut_partner_side(&git, &name, Some(&"3".repeat(40))).unwrap(), None);
 }
