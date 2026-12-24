@@ -10,6 +10,7 @@ fn save_push_args_accepts_optional_sentence_and_requires_one_for_paths() {
         ("paths", &["save changes", "--path", "a", "--path=b"], Some(("save changes", &["a", "b"])), None),
         ("path-alone", &["--path", "x"], None, Some(ExitCode::Usage)),
         ("equals-path-alone", &["--path=x"], None, Some(ExitCode::Usage)),
+        ("valueless-path", &["save changes", "--path"], None, Some(ExitCode::Usage)),
         ("two-words", &["save", "changes"], None, Some(ExitCode::Refused)),
     ];
     for (name, input, expected, error) in rows {
@@ -24,6 +25,13 @@ fn save_push_args_accepts_optional_sentence_and_requires_one_for_paths() {
                 assert_eq!(Some(report.exit), *error, "{name}");
                 assert_eq!(report.verb, "save-push", "{name}");
                 assert_eq!(report.outcome, if *error == Some(ExitCode::Usage) { "usage" } else { "refused" }, "{name}");
+                if *error == Some(ExitCode::Usage) {
+                    assert_eq!(
+                        report.next,
+                        "ccwuji save-push [\"<sentence>\" [--path <path>]...] [--key <key>] [--json]",
+                        "{name}"
+                    );
+                }
                 if *error == Some(ExitCode::Refused) {
                     assert_eq!(report.lines, ["save takes one sentence, quoted as one argument", "nothing ran"], "{name}");
                 }

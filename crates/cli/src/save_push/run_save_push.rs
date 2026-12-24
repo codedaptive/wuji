@@ -31,7 +31,7 @@ pub fn run_save_push(context: &ShellContext) -> Report {
         Err(report) => return stopped_report(report, &facts(None)),
     };
     if matches!(run.folder.record.kind, FolderKind::Attempt(_)) {
-        return save_push_attempt_refusal(&facts(None));
+        return save_push_attempt_refusal(&facts(Some(run.request_ref.as_str())));
     }
     let Some(remote) = checkpoint else {
         return no_remote_report(&facts(Some(run.request_ref.as_str())));

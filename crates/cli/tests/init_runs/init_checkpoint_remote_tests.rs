@@ -18,7 +18,7 @@ fn init_checkpoint_remote_cases() {
                 assert_eq!(run(&["--checkpoint-remote", "-x"]).status.code(), Some(2));
                 return;
             }
-            json::read(run(&["--checkpoint-remote", "cloud"]), "init", 0);
+            json::check(run(&["--checkpoint-remote", "cloud"]), "init", 0, "written");
             let before = fs::read_to_string(&config_path).unwrap();
             assert!(before.contains("\"checkpoint_remote\":\"cloud\""));
             match case {
