@@ -1,5 +1,3 @@
-//! The words of `ccwuji init` after its globals, read into the config it is to write.
-
 use std::collections::BTreeMap;
 
 use wuji_types::{EvidenceRule, HotfixRule, DEFAULT_BUILD_DIR, DEFAULT_FLOOR_BYTES, DEFAULT_SIZE_CAP};
@@ -8,24 +6,6 @@ use super::{read_list_flag, read_moot_flag, read_once_flag, read_rule_flag, Init
 
 use verbs::config::{Config, FormatterConfig};
 
-/// Reads `rest` word by word; each word is offered to read_rule_flag, then read_moot_flag, then read_once_flag, then
-/// read_list_flag, and
-/// one that none of them reads is refused with "unknown init argument <word>". read_rule_flag reads the eight rule
-/// flags: --require-land, --require-publish and --require-hotfix repeat, --require-none at most once and never with
-/// them; with none of the four the config has no evidence rule, and --require-none sets all three lists empty.
-/// --require-hotfix sets the hotfix list and needs --require-land or --require-publish: the list lives inside the
-/// evidence rule (SPEC-land 11), and none of them leaves no hotfix list. --save-refuse repeats,
-/// --save-refuse-none at most once and never with it; with neither, save_refuse is None (no list set), and
-/// --save-refuse-none sets it empty. --receipts and --receipts-none pair the same way, except that with neither,
-/// receipts is None meaning "not given": run_init then keeps the stored list. read_moot_flag reads --moot (moot
-/// Some(true)) and --moot-off (Some(false)), each at most once and never together; with neither, moot is None
-/// meaning "not given": run_init then keeps the stored key. read_once_flag reads the six
-/// once-valued flags: --origin, --integration and
-/// --remote are required; --cap-bytes (default DEFAULT_SIZE_CAP), --floor-bytes (default DEFAULT_FLOOR_BYTES) and
-/// --formatter-timeout are whole numbers, and --formatter-timeout comes with --formatter and only with it.
-/// read_list_flag reads --replace, at most once, and the repeating --zone, --root-file, --build-dir and --formatter,
-/// each value in the order given; build_dirs is [DEFAULT_BUILD_DIR] when no --build-dir is given. Every value is the
-/// next word and is non-empty.
 pub fn parse_init_args(rest: &[String]) -> Result<InitOptions, String> {
     let mut read = InitRead::default();
     let mut words = rest.iter();
@@ -49,6 +29,7 @@ fn finish(mut read: InitRead) -> Result<InitOptions, String> {
     let floor_bytes = number(&read.once, "--floor-bytes")?.unwrap_or(DEFAULT_FLOOR_BYTES);
     let (evidence, hotfix, save_refuse, receipts) = rules(&mut read)?;
     let moot = moot(&read)?;
+    let checkpoint_remote = checkpoint_remote(&mut read)?;
     let formatter = match (read.formatter.is_empty(), number(&read.once, "--formatter-timeout")?) {
         (true, None) => None,
         (true, Some(_)) => return Err("--formatter-timeout needs --formatter".to_string()),
@@ -73,10 +54,18 @@ fn finish(mut read: InitRead) -> Result<InitOptions, String> {
         save_refuse,
         receipts,
         join_wait_seconds: None,
+        checkpoint_remote,
         merge: Default::default(),
         moot,
     };
     Ok(InitOptions { config, replace: read.replace })
+}
+
+fn checkpoint_remote(read: &mut InitRead) -> Result<Option<String>, String> {
+    match read.once.remove("--checkpoint-remote") {
+        Some(value) if value.starts_with('-') => Err(format!("--checkpoint-remote needs a remote name, not {value:?}")),
+        value => Ok(value),
+    }
 }
 
 /// What `rules` reads: the evidence rule, its hotfix list, the save_refuse list and the receipts list.

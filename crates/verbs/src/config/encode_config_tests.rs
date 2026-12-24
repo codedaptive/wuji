@@ -27,6 +27,7 @@ fn bare() -> Config {
         receipts: None,
         moot: None,
         join_wait_seconds: None,
+        checkpoint_remote: None,
         merge: Default::default(),
     }
 }
@@ -39,6 +40,20 @@ fn a_config_without_zones_or_formatter() {
          \"root_files\":[],\"build_dirs\":[\"target\"],\"cap_bytes\":104857600,\"floor_bytes\":0,\
          \"formatter\":null}\n"
     );
+}
+
+#[test]
+fn checkpoint_remote_is_written_only_when_set_after_join_wait() {
+    let rows = [
+        (None, "{\"origin_branch\":\"main\",\"integration_branch\":\"integration\",\"remote\":\"origin\",\"zones\":{},\"root_files\":[],\"build_dirs\":[\"target\"],\"cap_bytes\":104857600,\"floor_bytes\":0,\"formatter\":null,\"join_wait_seconds\":17}\n"),
+        (Some("cloud"), "{\"origin_branch\":\"main\",\"integration_branch\":\"integration\",\"remote\":\"origin\",\"zones\":{},\"root_files\":[],\"build_dirs\":[\"target\"],\"cap_bytes\":104857600,\"floor_bytes\":0,\"formatter\":null,\"join_wait_seconds\":17,\"checkpoint_remote\":\"cloud\"}\n"),
+    ];
+    for (remote, expected) in rows {
+        let mut config = bare();
+        config.join_wait_seconds = Some(17);
+        config.checkpoint_remote = remote.map(str::to_string);
+        assert_eq!(encode_config(&config), expected, "{remote:?}");
+    }
 }
 
 #[test]

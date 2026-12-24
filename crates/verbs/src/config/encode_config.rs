@@ -67,6 +67,10 @@ pub fn encode_config(config: &Config) -> String {
     if let Some(seconds) = config.join_wait_seconds {
         out.push_str(&format!(",\"join_wait_seconds\":{seconds}"));
     }
+    if let Some(remote) = &config.checkpoint_remote {
+        out.push_str(",\"checkpoint_remote\":");
+        write_json_string(&mut out, remote);
+    }
     out.push_str("}\n");
     out
 }

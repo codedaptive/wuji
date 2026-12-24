@@ -4,7 +4,7 @@ use super::{
     decode_evidence, decode_formatter, decode_zones, take_members, take_name, take_number, take_strings, Config, ConfigError,
 };
 
-const KEYS: [&str; 15] = [
+const KEYS: [&str; 16] = [
     "origin_branch",
     "integration_branch",
     "remote",
@@ -20,6 +20,7 @@ const KEYS: [&str; 15] = [
     "moot",
     "merge",
     "join_wait_seconds",
+    "checkpoint_remote",
 ];
 
 pub fn decode_config(text: &str) -> Result<Config, ConfigError> {
@@ -32,7 +33,7 @@ fn config(text: &str) -> Result<Config, String> {
         JsonError::Invalid(reason) => reason,
     })?;
     let [origin, integration, remote, zones, root_files, build_dirs, cap, floor, formatter, evidence, save_refuse,
-        receipts, moot, merge, wait] = take_members(value, KEYS, "the config")?;
+        receipts, moot, merge, wait, checkpoint_remote] = take_members(value, KEYS, "the config")?;
     let (evidence, hotfix) = decode_evidence(evidence)?;
     Ok(Config {
         origin_branch: take_name(origin, "origin_branch")?,
@@ -55,6 +56,10 @@ fn config(text: &str) -> Result<Config, String> {
             slot => Some(take_strings(slot, "receipts")?),
         },
         join_wait_seconds: wait.map(|n| take_number(Some(n), "join_wait_seconds")).transpose()?,
+        checkpoint_remote: match checkpoint_remote {
+            None => None,
+            slot => Some(take_name(slot, "checkpoint_remote")?),
+        },
         merge: super::decode_merge::decode_merge(merge)?,
         moot: match moot {
             None => None,
