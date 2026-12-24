@@ -1,9 +1,8 @@
 use super::{
     LockNeed, VerbKind, VerbSpec, ABSORB_SPEC, AFTER_PUBLISH_SPEC, BACKUP_SPEC, BACK_OUT_SPEC, BISECT_SPEC,
     COMMIT_FILES_SPEC, DISK_SPEC, EVIDENCE_SPEC, FOLDER_SPEC, HELP_SPEC, INSTALL_SPEC, JOIN_SPEC, OVERLAP_SPEC,
-    PROMOTE_SPEC, PUBLISH_HOTFIX_SPEC, RESTORE_BACKUP_SPEC, SNAPSHOT_SPEC, SWEEP_SPEC, UNDO_SPEC, UNINIT_SPEC,
-    UNINSTALL_SPEC, WITHDRAW_SPEC,
-    ZONE_SPEC,
+    PROMOTE_SPEC, PUBLISH_HOTFIX_SPEC, RESTORE_BACKUP_SPEC, SAVE_PUSH_SPEC, SNAPSHOT_SPEC, SWEEP_SPEC, UNDO_SPEC,
+    UNINIT_SPEC, UNINSTALL_SPEC, WITHDRAW_SPEC, ZONE_SPEC,
 };
 
 pub const VERBS: &[VerbSpec] = &[
@@ -43,7 +42,8 @@ pub const VERBS: &[VerbSpec] = &[
                 [--require-land <name>[|<name>...]]... [--require-publish <name>[|<name>...]]... \
                 [--require-hotfix <name>[|<name>...]]... \
                 [--require-none] [--save-refuse <pattern>]... [--save-refuse-none] \
-                [--receipts <pattern>]... [--receipts-none] [--moot | --moot-off] [--replace] [--json]",
+                [--receipts <pattern>]... [--receipts-none] [--moot | --moot-off] [--checkpoint-remote <name>] \
+                [--replace] [--json]",
     },
     INSTALL_SPEC,
     JOIN_SPEC,
@@ -107,6 +107,7 @@ pub const VERBS: &[VerbSpec] = &[
         needs_config: true,
         usage: "ccwuji save \"<sentence>\" [--path <path>]... [--key <key>] [--json]",
     },
+    SAVE_PUSH_SPEC,
     SNAPSHOT_SPEC,
     VerbSpec {
         name: "squash",

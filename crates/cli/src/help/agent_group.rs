@@ -1,6 +1,3 @@
-//! agent_group: the program help's agent verbs, in the spec's words.
-//! A bare const; help_groups_tests covers it.
-
 use super::{HelpEntry, HelpGroup};
 
 pub const AGENT_GROUP: HelpGroup = HelpGroup {
@@ -13,6 +10,11 @@ pub const AGENT_GROUP: HelpGroup = HelpGroup {
             line: "where you are, what you changed, whether your zone moved, anything conflicted, and the next step",
         },
         HelpEntry { name: "save", term: "save \"<sentence>\"", line: "keep your work as a commit" },
+        HelpEntry {
+            name: "save-push",
+            term: "save-push [\"<sentence>\"]",
+            line: "push your request's branch to the checkpoint remote and check it is there; with a sentence, save first",
+        },
         HelpEntry { name: "join", term: "join", line: "join your request to its zone; rebased if the zone moved" },
         HelpEntry {
             name: "resolve",
