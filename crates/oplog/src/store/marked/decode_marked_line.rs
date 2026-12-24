@@ -1,9 +1,7 @@
-use wuji_types::{parse_json, JsonError, JsonValue, OpPhase, OpRecord};
+use wuji_types::{parse_json, JsonError, JsonValue, MarkedRecord, OpPhase, OpRecord};
 use crate::store::{
     decode_op_result, decode_op_values, decode_ref_move, object_fields, take_string, LineError, RefMove,
 };
-
-use super::MarkedRecord;
 
 /// The record, values and mark on `line`, the strict inverse of encode_marked_record: exactly its keys,
 /// each once, `result`, `values` and `remote` optional (no `values` key: no values; no `remote` key: no

@@ -1,6 +1,4 @@
-use wuji_types::{ValuedLog, ValuedRecord};
-
-use super::MarkedLog;
+use wuji_types::{MarkedLog, ValuedLog, ValuedRecord};
 
 /// Every record with its values, in order, without its mark; torn_lines unchanged.
 pub(crate) fn unmarked_log(log: MarkedLog) -> ValuedLog {

@@ -1,5 +1,4 @@
-use super::find_done_in;
-use wuji_types::OpRecord;
+use wuji_types::{find_done_in, OpRecord};
 
 /// The first record in `records` with phase Done and this key. Intent and failed records do not count:
 /// an op that failed or never closed may run again.

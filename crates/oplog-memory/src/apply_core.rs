@@ -1,9 +1,8 @@
-use crate::{intent::intent, LogMemory};
-use std::time::Duration;
-use wuji_api::{GitHistory, GitRefs, LogOps};
+use crate::{held_oplog::held_oplog, intent::intent, LogMemory};
+use wuji_api::{GitHistory, GitRefs};
 use wuji_types::{
-    ApplyOutcome, HeldLockError, LockName, Op, OpPhase, OpResult, OplogError, ProtectedRef,
-    RefMove, RefUpdate, UpdateRefsOutcome, ValuedOutcome,
+    ApplyOutcome, Op, OpPhase, OpResult, OplogError, ProtectedRef, RefMove, RefUpdate,
+    UpdateRefsOutcome, ValuedOutcome,
 };
 
 pub(crate) fn apply_core<G: ?Sized + GitRefs + GitHistory>(
@@ -11,7 +10,7 @@ pub(crate) fn apply_core<G: ?Sized + GitRefs + GitHistory>(
     values: &[(String, String)], step: impl FnOnce() -> Result<(), OplogError>,
 ) -> Result<ValuedOutcome, OplogError> {
     log.check_failure(method)?;
-    log.with_lock_waiting(&LockName::Oplog, &op.key, Duration::ZERO, || {
+    held_oplog(log, &op.key, || {
         let done = log.lock().records.iter().rev().find(|entry| {
             entry.record.key == op.key && entry.record.phase == OpPhase::Done
         }).cloned();
@@ -33,9 +32,6 @@ pub(crate) fn apply_core<G: ?Sized + GitRefs + GitHistory>(
             _ => ApplyOutcome::Failed(log.close(entry, result)),
         };
         Ok(ValuedOutcome { outcome, values: values.to_vec() })
-    }).map_err(|error| match error {
-        HeldLockError::Lock(error) => OplogError::Lock(error),
-        HeldLockError::Work(error) | HeldLockError::Oplog(error) => error,
     })
 }
 

@@ -1,9 +1,7 @@
-//! The op log file's bytes back to its records, each with its values and remote mark.
-//! Its decisions are proved by decode_marked_log_tests.
-
+use wuji_types::MarkedLog;
 use crate::store::{LineError, OplogError};
 
-use super::{decode_marked_segment, MarkedLog};
+use super::decode_marked_segment;
 
 /// Splits on '\n' and decodes each line; empty lines are skipped. A torn write (JSON that stops early, or
 /// UTF-8 cut short at the line's end) is skipped and its 1-based line number kept in torn_lines: it is a

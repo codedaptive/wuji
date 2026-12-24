@@ -13,9 +13,9 @@ pub mod undo;
 pub use apply::{
     append_op_record, append_op_record_in, append_valued_record, append_valued_record_in, apply,
     apply_in, apply_with_values, apply_with_values_in, find_done_record, new_op_id, new_op_id_in,
-    op_label, open_remote_intent, open_remote_intent_in, takeover_op, with_lock, with_lock_in,
+    open_remote_intent, open_remote_intent_in, takeover_op, with_lock, with_lock_in,
     with_lock_notifying, with_lock_notifying_in, with_lock_waiting, with_lock_waiting_in, LockRequest,
-    RemoteIntentOutcome, JOIN_WAIT_DEFAULT, WUJI_OP_ENV,
+    JOIN_WAIT_DEFAULT,
 };
 pub use change_id::{new_change_id, new_change_id_in};
 pub use history::{history, history_in, history_matches, HistoryFilter};
@@ -26,14 +26,14 @@ pub use locks::{
 };
 pub use log::Log;
 pub use recover::{
-    close_intent, close_intent_in, open_intent, open_intent_in, open_intents, open_marked_intents,
-    recover, recover_in, recovery_close_valued, IntentClose,
+    close_intent, close_intent_in, open_intent, open_intent_in, recover, recover_in,
+    recovery_close_valued,
 };
 pub use rename::{move_old_refs, move_old_refs_in, move_store_folder, FolderMoved, RenameError};
 pub use store::{
-    close_record, encode_marked_record, intent_record, oplog_path, read_marked_log, read_marked_log_in,
+    encode_marked_record, intent_record, oplog_path, read_marked_log, read_marked_log_in,
     read_op_log, read_op_log_in, read_ref_value, read_valued_log, read_valued_log_in, unix_now,
-    MarkedLog, MarkedRecord, OplogError, RefMove,
+    OplogError, RefMove,
 };
 pub use trailers::{read_wuji_trailers, write_wuji_trailers};
 pub use protect::{
@@ -52,4 +52,6 @@ pub use wuji_types::{
     pick_wuji_trailers, squash_of_pair, squash_of_value, trailer_value, wuji_trailer_pairs,
     WujiTrailerError, WujiTrailers, OLD_CHANGE_ID_KEY, OLD_REQUEST_KEY, OLD_SQUASH_OF_KEY, OLD_ZONE_KEY,
     WUJI_CHANGE_ID_KEY, WUJI_SQUASH_OF_KEY, WUJI_ZONE_KEY, ProtectedRef,
+    op_label, RemoteIntentOutcome, WUJI_OP_ENV, open_intents, open_marked_intents, IntentClose,
+    close_record, MarkedLog, MarkedRecord,
 };

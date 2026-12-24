@@ -1,6 +1,6 @@
 use std::path::Path;
-use wuji_types::Op;
-use crate::{OplogError, RemoteIntentOutcome};
+use wuji_types::{Op, RemoteIntentOutcome};
+use crate::OplogError;
 
 pub fn open_remote_intent<G: ?Sized + wuji_api::GitRefs>(
     git: &G,

@@ -120,12 +120,6 @@
 - Include clock and pid as 0-1-; distinguish successive calls at one instant — tests/oplog/apply.rs::ids[0]
 - Include clock and pid as ff-2a-; distinguish successive calls at one instant — tests/oplog/apply.rs::ids[255]
 
-## op_label
-
-- WUJI_OP carries the supplied id unchanged — src/apply/op_label_tests.rs::op_label_is_wuji_op_carrying_the_op_id_given["op-123"]
-- WUJI_OP carries the supplied id unchanged — src/apply/op_label_tests.rs::op_label_is_wuji_op_carrying_the_op_id_given["integration-op-1"]
-- WUJI_OP preserves an empty id — src/apply/op_label_tests.rs::op_label_is_wuji_op_carrying_the_op_id_given[""]
-
 ## open_remote_intent_in
 
 - Write only a marked intent, no local transaction — tests/oplog/remote_intents.rs::open_remote_intent_writes_one_marked_intent_and_moves_no_ref
@@ -217,11 +211,6 @@
 - Preserve values on stale failure — tests/oplog/values.rs::apply_with_values_writes_intent_and_done_carrying_the_values[true]
 - A repeated key returns the earlier record and its values — tests/oplog/values.rs::apply_with_values_writes_intent_and_done_carrying_the_values[false]
 - A repeat after recovery returns the recovered record and original values without a second write — tests/oplog/values_recover.rs::recovered_repeat
-
-## close_record
-
-- Preserve identity and moves, setting closing time and done result — src/store/close_record_tests.rs::done_keeps_identity_and_moves[OpPhase::Done]
-- Carry failed phase and supplied failure — src/store/close_record_tests.rs::done_keeps_identity_and_moves[OpPhase::Failed]
 
 ## intent_record
 
@@ -315,16 +304,6 @@
 - Done keeps ordered values and stamps the closing time and Moved — src/recover/recovery_close_valued_tests.rs::done_closes_as_done_moved_keeping_the_values_in_order
 - Failed keeps ordered values and records actual refs as NotMoved — src/recover/recovery_close_valued_tests.rs::failed_closes_as_failed_not_moved_keeping_the_values_in_order
 - Mixed refuses with the id, key and actual refs — src/recover/recovery_close_valued_tests.rs::mixed_is_the_mixed_refusal_naming_op_key_and_refs
-
-## open_intents
-
-- Empty log has no open intents — src/recover/open_intents_tests.rs::open_intents_are_kept_in_log_order
-- Return whole intents in order except those with a later done or failed record — src/recover/open_intents_tests.rs::open_intents_are_kept_in_log_order
-
-## open_marked_intents
-
-- Empty log has no open marks — src/recover/open_marked_intents_tests.rs::open_intents_come_back_in_log_order_remote_ones_included
-- Return local and remote intents with values in order, excluding later closures — src/recover/open_marked_intents_tests.rs::open_intents_come_back_in_log_order_remote_ones_included
 
 ## open_intent_in
 
@@ -454,3 +433,20 @@
 ## LogOps::pids (Log)
 
 - Return the bound store's live pid probe — tests/log_ops.rs::pids_tracks_the_bound_store
+
+## LogOps::with_lock (Log)
+
+- Work observes the named lock, and success or a work error releases it — tests/oplog/with_lock.rs::work_observes_the_named_lock_and_success_or_work_error_always_releases_it
+
+## LogOps::open_remote_intent (Log)
+
+- Write one marked intent and move no ref — tests/oplog/remote_intents.rs::open_remote_intent_writes_one_marked_intent_and_moves_no_ref
+- A bad ref name is BadMove and writes nothing — tests/oplog/remote_intents.rs::bad_ref_name_is_bad_move_and_writes_nothing
+
+## LogOps::close_intent (Log)
+
+- Done appends Moved, keeping the remote mark and values — tests/oplog/recovery.rs::close_intent_in[IntentClose::Done]
+
+## LogOps::read_marked_log (Log)
+
+- Read each record with its remote mark — tests/oplog/marked_lines.rs::read_marks

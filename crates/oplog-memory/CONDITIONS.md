@@ -18,6 +18,10 @@ Setter and reader names: set_log_bytes, set_lock_text, set_pid_state, set_pid, s
 
 - Set the closing time without changing the intent time — src/log_memory_set_unix_now_tests.rs::set_unix_now
 
+## LogMemory::set_host_name
+
+- Answer memory by default and the set name after — src/log_memory_set_host_name_tests.rs::set_host_name
+
 ## LogMemory::fail_once
 
 - Fail only the next call of the named method returning OplogError — src/log_memory_fail_once_tests.rs::fail_once
@@ -268,3 +272,16 @@ Setter and reader names: set_log_bytes, set_lock_text, set_pid_state, set_pid, s
 ## Memory::lock_files
 
 - Read back lock names and their text — src/memory_lock_files_tests.rs::lock_files
+
+## LogOps::close_intent (LogMemory)
+
+- Failed appends NotMoved with the given refs, keeping the remote mark, at the set clock — src/impl_log_ops_tests.rs::close_intent["missing ref"], src/impl_log_ops_tests.rs::close_intent["present ref"]
+- An unknown op id answers NotOpen — src/impl_log_ops_tests.rs::close_intent
+
+## LogOps::read_marked_log (LogMemory)
+
+- Answer every record with its mark and values, in order, with no torn lines — src/impl_log_ops_tests.rs::read_marked_log
+
+## LogOps::host_name (LogMemory)
+
+- Answer memory by default and the set name after — src/log_memory_set_host_name_tests.rs::set_host_name

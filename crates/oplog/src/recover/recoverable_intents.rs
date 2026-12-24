@@ -1,6 +1,4 @@
-use super::open_intents_in;
-use wuji_types::ValuedRecord;
-use crate::store::MarkedRecord;
+use wuji_types::{open_intents_in, MarkedRecord, ValuedRecord};
 
 /// Each open intent (no later Done or Failed record of its op_id) whose remote mark is None, with its
 /// values, in log order. An intent marked with a remote (open_remote_intent) is left out: its caller

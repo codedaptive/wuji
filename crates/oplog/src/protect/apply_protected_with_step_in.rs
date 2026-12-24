@@ -1,11 +1,10 @@
 use wuji_api::OplogStore;
 use wuji_types::{
-    check_ref_moves, check_ref_names, ApplyOutcome, Op, OpPhase, OpResult, ProtectedRef, ValuedOutcome,
+    check_ref_moves, check_ref_names, close_record, find_done_in, ApplyOutcome, Op, OpPhase, OpResult,
+    ProtectedRef, ValuedOutcome,
 };
-use crate::apply::{find_done_in, hold_oplog, transact_and_close};
-use crate::store::{
-    append_marked_record, close_record, intent_record, read_valued_log_in, unix_seconds, OplogError,
-};
+use crate::apply::{hold_oplog, transact_and_close};
+use crate::store::{append_marked_record, intent_record, read_valued_log_in, unix_seconds, OplogError};
 
 pub fn apply_protected_with_step_in<G: ?Sized + wuji_api::GitRefs + wuji_api::GitHistory>(
     git: &G,
