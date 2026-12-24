@@ -1,7 +1,7 @@
 use wuji_api::{FileSystem, GitRepo, GitRefs, GitObjects, GitHistory};
-use crate::receipts::Receipts;
+use crate::Receipts;
 use crate::replay_in::replay_in;
-use crate::settled::Settled;
+use crate::Settled;
 use crate::{JoinError, ReplayResult};
 use wuji_types::Oid;
 

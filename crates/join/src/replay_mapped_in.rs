@@ -1,11 +1,10 @@
 use wuji_api::{GitRepo, GitRefs, GitObjects, GitHistory};
-use crate::check_onto::check_onto;
-use crate::receipts::Receipts;
+use crate::Receipts;
 use crate::remembering::Remembering;
 use crate::replay_fallback::replay_fallback;
-use crate::settled::Settled;
+use crate::Settled;
 use crate::{JoinError, MappedReplay};
-use wuji_types::Oid;
+use wuji_types::{onto_found, tip_found, Oid};
 
 pub(crate) fn replay_mapped_in<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory>(
     git: &G,
@@ -14,7 +13,7 @@ pub(crate) fn replay_mapped_in<G: ?Sized + GitRepo + GitRefs + GitObjects + GitH
     onto: &Oid,
     receipts: &Receipts,
 ) -> Result<Settled<MappedReplay>, JoinError> {
-    check_onto(git, onto)?;
-    let tip_oid = git.read_ref(tip)?.ok_or_else(|| JoinError::TipMissing(tip.to_string()))?;
+    onto_found(git.rev_parse(onto.as_str())?, onto)?;
+    let tip_oid = tip_found(git.read_ref(tip)?, tip)?;
     replay_fallback(git, base, &tip_oid, onto, Remembering::Off, receipts)
 }

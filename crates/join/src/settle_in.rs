@@ -1,6 +1,6 @@
 use wuji_api::GitObjects;
-use crate::receipts::Receipts;
-use crate::settled::Settled;
+use crate::Receipts;
+use crate::Settled;
 use crate::JoinError;
 use wuji_types::{MergeTreeOutcome, Oid, TreeWithPathsAnswerError};
 use std::path::PathBuf;

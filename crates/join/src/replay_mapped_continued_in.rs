@@ -1,12 +1,11 @@
 use wuji_api::{GitRepo, GitRefs, GitObjects, GitHistory};
-use crate::check_onto::check_onto;
 use crate::dropped_as_emptied::dropped_as_emptied;
-use crate::receipts::Receipts;
+use crate::Receipts;
 use crate::remembering::Remembering;
 use crate::replay_commits::replay_commits;
-use crate::settled::Settled;
+use crate::Settled;
 use crate::{JoinError, MappedCommit, MappedReplay};
-use wuji_types::Oid;
+use wuji_types::{onto_found, Oid};
 
 pub(crate) fn replay_mapped_continued_in<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory>(
     git: &G,
@@ -17,7 +16,7 @@ pub(crate) fn replay_mapped_continued_in<G: ?Sized + GitRepo + GitRefs + GitObje
     remaining: &[Oid],
     receipts: &Receipts,
 ) -> Result<Settled<MappedReplay>, JoinError> {
-    check_onto(git, onto)?;
+    onto_found(git.rev_parse(onto.as_str())?, onto)?;
     let info = git.commit_info(commit)?;
     let parent = match info.parents.as_slice() {
         [parent] => parent,

@@ -1,10 +1,10 @@
 use wuji_api::{FileSystem, GitRepo, GitRefs, GitObjects, GitHistory, LogOps};
 use crate::base_values::base_values;
 use crate::op_applied::op_applied;
-use crate::receipts::Receipts;
+use crate::Receipts;
 use crate::release_op::release_op;
 use crate::replay_settling::replay_settling;
-use crate::settled::Settled;
+use crate::Settled;
 use crate::{JoinError, JoinRunError, ReleaseAnswer, ReplayResult, RequestBase};
 
 #[allow(clippy::too_many_arguments)]

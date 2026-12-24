@@ -1,10 +1,10 @@
 use wuji_api::{GitRepo, GitObjects, GitHistory};
 use crate::accumulate_paths::accumulate_paths;
 use crate::map_steps::map_steps;
-use crate::receipts::Receipts;
+use crate::Receipts;
 use crate::remembering::Remembering;
 use crate::replay_commit::replay_commit;
-use crate::settled::Settled;
+use crate::Settled;
 use crate::{JoinError, MappedReplay};
 use wuji_types::Oid;
 

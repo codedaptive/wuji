@@ -1,16 +1,15 @@
 use wuji_api::{FileSystem, GitRepo, GitRefs, GitObjects, GitHistory};
 use crate::after_replay::after_replay;
 use crate::after_replay_step::AfterReplayStep;
-use crate::check_onto::check_onto;
 use crate::join_state::JoinState;
-use crate::receipts::Receipts;
+use crate::Receipts;
 use crate::remembering::Remembering;
 use crate::replay_commits::replay_commits;
 use crate::resolved_commit::resolved_commit;
-use crate::settled::Settled;
+use crate::Settled;
 use crate::tree_refusal::tree_refusal;
-use crate::JoinRunError;
-use wuji_types::Oid;
+use crate::{JoinError, JoinRunError};
+use wuji_types::{onto_found, Oid};
 
 pub(crate) fn continue_replay<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory>(
     git: &G,
@@ -19,7 +18,10 @@ pub(crate) fn continue_replay<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHi
     caller_tree: &Oid,
     receipts: &Receipts,
 ) -> Result<Settled<(AfterReplayStep, Oid)>, JoinRunError> {
-    check_onto(git, &state.onto).map_err(JoinRunError::Replay)?;
+    git.rev_parse(state.onto.as_str())
+        .map_err(JoinError::from)
+        .and_then(|found| onto_found(found, &state.onto))
+        .map_err(JoinRunError::Replay)?;
     let resolved_tree = git
         .tree_with_paths_answered(&state.tree, caller_tree, &state.files)
         .map_err(|error| tree_refusal(error, &state.files))?;

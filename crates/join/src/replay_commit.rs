@@ -1,10 +1,10 @@
 use wuji_api::{GitRepo, GitObjects, GitHistory};
 use crate::dropped_as_emptied::dropped_as_emptied;
 use crate::fill_remembered::fill_remembered;
-use crate::receipts::Receipts;
+use crate::Receipts;
 use crate::remembering::Remembering;
 use crate::settle_in::settle_in;
-use crate::settled::Settled;
+use crate::Settled;
 use crate::step::Step;
 use crate::JoinError;
 use wuji_types::{MergeTreeOutcome, Oid};

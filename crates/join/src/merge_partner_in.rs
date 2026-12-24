@@ -1,7 +1,7 @@
 use wuji_api::{GitObjects, GitHistory};
-use crate::receipts::Receipts;
+use crate::Receipts;
 use crate::settle_in::settle_in;
-use crate::settled::Settled;
+use crate::Settled;
 use crate::JoinError;
 use wuji_types::{MergeTreeOutcome, Oid};
 
