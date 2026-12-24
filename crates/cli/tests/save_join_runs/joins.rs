@@ -134,6 +134,58 @@ fn join_rebases_diverged_zone_moves_real_folder_and_reports_pending_move_even_wh
     assert_eq!(f.records().iter().filter(|r| r.kind == "join-rebase" && r.phase == oplog::OpPhase::Done).count(), 1);
 }
 
+#[cfg(unix)]
+#[test]
+fn join_clean_replay_fallback_matches_native() {
+    let mut results = Vec::new();
+    for force in [false, true] {
+        let f = Fixture::new();
+        f.write("src/file", b"topic work\n");
+        raw(&f.local(), &["add", "src/file"]);
+        raw(&f.local(), &["commit", "-m", "Save topic"]);
+        f.write("src/second", b"second topic work\n");
+        raw(&f.local(), &["add", "src/second"]);
+        raw(&f.local(), &["commit", "-m", "Save second"]);
+        let original = f.head();
+        let messages = raw(&f.git, &["log", "--reverse", "--format=%B%x00", &format!("{}..{original}", f.base)]);
+        let zone = f.advance_zone(false);
+        let dir = f.common.join("replay-shim"); fs::create_dir(&dir).unwrap();
+        let trace = f.common.join("replay-trace");
+        testkit::write_git_path_shim(&dir, br#"if has_arg replay "$@" && has_arg -h "$@"; then
+  if [ "${WUJI_FORCE_FALLBACK:-}" = 1 ]; then
+    printf "git: 'replay' is not a git command. See 'git --help'.\n" >&2
+    exit 1
+  fi
+else
+  for verb in replay merge-tree commit-tree; do
+    if has_arg "$verb" "$@"; then printf '%s\n' "$verb" >>"$WUJI_REPLAY_TRACE"; break; fi
+  done
+fi
+exec "$real_git" "$@"
+"#).unwrap();
+        let mut cmd = f.command(&f.request, &["--json", "join"]);
+        cmd.env("PATH", testkit::path_with_first(&dir)).env("WUJI_REPLAY_TRACE", &trace)
+            .env("WUJI_FORCE_FALLBACK", if force { "1" } else { "0" });
+        crate::json::check(cmd.output().unwrap(), "join", 0, "rebased");
+        let rebased = f.head();
+        assert_eq!(raw(&f.git, &["log", "--reverse", "--format=%B%x00", &format!("{zone}..{rebased}")]), messages);
+        let trace = fs::read_to_string(trace).unwrap();
+        if force {
+            assert!(!trace.lines().any(|line| line == "replay"));
+            assert!(trace.lines().any(|line| line == "commit-tree"));
+        } else {
+            assert!(trace.lines().any(|line| line == "replay"));
+        }
+        f.report(&["--json", "join"], "join", 0, "joined");
+        assert_eq!(f.git.read_ref(ZONE).unwrap(), Some(rebased.clone()));
+        assert_eq!(f.blob(&rebased, "src/file"), b"topic work\n");
+        assert_eq!(f.blob(&rebased, "src/second"), b"second topic work\n");
+        assert_eq!(f.blob(&rebased, "src/upstream"), b"upstream work\n");
+        results.push((f.git.commit_info(&rebased).unwrap().tree, messages));
+    }
+    assert_eq!(results[0], results[1]);
+}
+
 #[test]
 fn conflicting_join_lists_files_and_real_state_with_no_branch_or_folder_movement() {
     let f = Fixture::new(); let old = f.save_topic(); let zone = f.advance_zone(true); let log = f.log();

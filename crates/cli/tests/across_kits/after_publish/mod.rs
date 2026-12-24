@@ -6,3 +6,4 @@ mod moves;
 mod refusals;
 mod requests;
 mod guards;
+mod partner_loss;

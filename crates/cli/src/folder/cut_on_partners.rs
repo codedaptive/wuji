@@ -38,13 +38,19 @@ pub(crate) fn cut_on_partners<L: wuji_api::LogOps>(
     let (mut sides, mut as_zone) = (Vec::new(), Vec::new());
     for partner in partners {
         let name = &partner.name;
-        let side = cut_partner_side(setup.git, name, partner.pin.as_deref()).map_err(|error| match error {
-            JoinRunError::ZoneMissing(_) => {
-                refused(FolderError::ZoneBranchMissing { branch: format!("zone/{}", name.zone) })
-            }
-            JoinRunError::Git(error) => refused(FolderError::Git(error)),
-            other => failure_report(VERB, &format!("ccwuji folder request: {other}")),
-        })?;
+        let expanded = partner.pin.as_deref().map(|pin| Git::rev_parse(setup.git, pin)).transpose()
+            .map_err(|error| refused(FolderError::Git(error)))?;
+        let side = match expanded {
+            Some(None) => None,
+            full => cut_partner_side(setup.git, name, full.flatten().as_ref().map(|oid| oid.as_str()))
+                .map_err(|error| match error {
+                    JoinRunError::ZoneMissing(_) => {
+                        refused(FolderError::ZoneBranchMissing { branch: format!("zone/{}", name.zone) })
+                    }
+                    JoinRunError::Git(error) => refused(FolderError::Git(error)),
+                    other => failure_report(VERB, &format!("ccwuji folder request: {other}")),
+                })?,
+        };
         let Some(side) = side else {
             let pin = partner.pin.as_deref().unwrap_or_default();
             return Err(Report {

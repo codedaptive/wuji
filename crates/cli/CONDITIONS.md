@@ -10,3 +10,30 @@
 - An allowlist.txt line out of sorted order fails, naming it — tests/layers/main.rs::check_names_each_breach[allowlist_unsorted]
 - A clean graph with matching files passes — tests/layers/main.rs::check_names_each_breach[clean]
 - The workspace itself keeps the table — tests/layers/main.rs::workspace_keeps_the_table
+
+## absorb
+
+- Fold two hunks of one file into the two commits that own them — tests/save_join_runs/absorb.rs::absorb_folds_two_hunks_of_one_file_into_their_owners
+- Keep an executable file's 100755 mode in the commit it folds into — tests/save_join_runs/absorb.rs::absorb_preserves_executable_mode
+- Propagate a Git failure during verification without moving the request ref or logging an absorb record — tests/save_join_runs/absorb.rs::absorb_propagates_verification_git_failure_without_moving_or_logging
+- Leave all hunks of a commit emptied by replay and retry the rest — unreachable: the fold merges T's tree plus hunks owned before the later commit against that owner, so the later commit's lines come back as they were before it (or the merge conflicts when they touch), and replaying it never comes out empty
+- Skip an emptied replay step without hunks — unreachable: same reason; a commit whose source tree matches its parent is kept, not dropped
+- Leave the nearest earlier owner's hunks when no earlier hunk matches the replay conflict paths — unreachable: the running tree differs from the replayed commit's parent only at the paths of the earlier hunks, and Git reports a conflict only at a path both sides changed, so an earlier hunk always matches
+- Leave all the owner's hunks when none matches the fold conflict paths — unreachable: the fold's other side is T plus the owner's hunks, so it differs from T only at their paths, and a fold conflict always names one of them
+
+## join
+
+- Refuse a join whose zone moved sideways without logging a join-zone-request record — tests/save_join_runs/zone_moved_sideways_tests.rs::zone_moved_sideways_reports_the_protected_join_refused
+- Replay a clean range on the forced fallback to the same tree and commit messages as native replay — tests/save_join_runs/joins.rs::join_clean_replay_fallback_matches_native
+
+## resolve
+
+- Finish, once, a resolve killed after its request ref moved, with the join-rebase intent open, without moving the ref again — tests/resolve_runs/resolve_base_tests.rs::resolve_recovers_after_rebase_ref_update_once
+- Finish, once, a resolve killed with rebased_to saved and no ref moved, moving the ref to the saved commit with one intent record — tests/resolve_runs/resolve_base_tests.rs::resolve_recovers_saved_rebase_before_ref_update_once
+
+## folder request --with <zone>@<pin>
+
+- An abbreviated pin naming no commit is refused with exit 3 and nothing made — tests/folder_runs/partner_pin_abbrev_tests.rs::partner_pin_unknown_abbrev_refused
+- A 4-digit pin shared by two commits on the partner zone is refused with exit 3 and nothing made — tests/folder_runs/partner_pin_abbrev_tests.rs::partner_pin_ambiguous_abbrev_refused
+- A lower-case 8-digit pin of the partner tip records the full 40-character tip — tests/folder_runs/partner_pin_abbrev_tests.rs::partner_pin_known_abbrev_made[lower]
+- An upper-case 8-digit pin of the partner tip records the full 40-character tip — tests/folder_runs/partner_pin_abbrev_tests.rs::partner_pin_known_abbrev_made[upper]

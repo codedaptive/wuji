@@ -117,6 +117,91 @@ fn absorb_folds_each_fix_into_its_commit_and_undo_puts_the_index_back() {
 }
 
 #[test]
+fn absorb_folds_two_hunks_of_one_file_into_their_owners() {
+    let f = AbsorbFixture::new();
+    f.write("src/c", b"first bad\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\nold two\n");
+    json::check(f.app(&["--json", "save", "First line"]), "save", 0, "saved");
+    let first = f.head();
+    f.write("src/c", b"first bad\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\nsecond bad\n");
+    json::check(f.app(&["--json", "save", "Second line"]), "save", 0, "saved");
+    let second = f.head();
+    f.write("src/c", b"first fixed\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\nsecond fixed\n");
+    let report = json::check(f.app(&["--json", "absorb"]), "absorb", 0, "absorbed");
+    let folded = report.items("folded");
+    assert_eq!(folded.len(), 2);
+    for (line, old) in [(1, &first), (12, &second)] {
+        let fold = folded.iter().find(|v| field(v, "start") == &Value::Number(line)).unwrap();
+        assert_eq!(field(fold, "path"), &Value::Text("src/c".into()));
+        assert_eq!(field(fold, "commit"), &Value::Text(old.as_str().into()));
+    }
+    let new_tip = f.head();
+    let commits = raw(&f.request, &["rev-list", "--reverse", &format!("{}..{}", f.base, new_tip)]);
+    let commits = std::str::from_utf8(&commits).unwrap().lines().collect::<Vec<_>>();
+    assert_eq!(commits.len(), 2);
+    assert_eq!(raw(&f.request, &["show", &format!("{}:src/c", commits[0])]), b"first fixed\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\nold two\n");
+    assert_eq!(raw(&f.request, &["show", &format!("{}:src/c", commits[1])]), b"first fixed\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\nsecond fixed\n");
+    assert!(report.strings("left").is_empty());
+}
+
+#[cfg(unix)]
+#[test]
+fn absorb_preserves_executable_mode() {
+    use std::os::unix::fs::PermissionsExt;
+    let f = AbsorbFixture::new();
+    f.write("src/a", b"base a\nadded a\n");
+    fs::set_permissions(f.request.join("src/a"), fs::Permissions::from_mode(0o755)).unwrap();
+    json::check(f.app(&["--json", "save", "Executable"]), "save", 0, "saved");
+    f.write("src/a", b"base a\nfixed a\n");
+    let report = json::check(f.app(&["--json", "absorb"]), "absorb", 0, "absorbed");
+    assert_eq!(report.items("folded").len(), 1);
+    let entry = raw(&f.request, &["ls-tree", f.head().as_str(), "src/a"]);
+    assert!(entry.starts_with(b"100755 blob "), "{entry:?}");
+    assert_eq!(raw(&f.request, &["show", &format!("{}:src/a", f.head())]), b"base a\nfixed a\n");
+}
+
+#[cfg(unix)]
+#[test]
+fn absorb_propagates_verification_git_failure_without_moving_or_logging() {
+    let f = AbsorbFixture::new();
+    f.write("src/a", b"base a\nadded a\n");
+    json::check(f.app(&["--json", "save", "Add a"]), "save", 0, "saved");
+    let tip = f.head();
+    f.write("src/a", b"base a\nfixed a\n");
+    let common = f.git.common_dir().unwrap();
+    let absorbs = || oplog::read_valued_log(&common).unwrap().records.iter().filter(|v| v.record.kind == "absorb").count();
+    assert_eq!(absorbs(), 0);
+    let shim = f.tmp.0.join("verification-shim");
+    fs::create_dir(&shim).unwrap();
+    testkit::write_git_path_shim(&shim, br#"
+if has_arg merge-tree "$@"; then
+  : > "$TMPDIR/absorb-merged"
+fi
+if [ -f "$TMPDIR/absorb-merged" ] && has_arg commit-tree "$@"; then
+  result=$("$real_git" "$@")
+  printf '%s\n' "$result" > "$TMPDIR/absorb-rewritten"
+  printf '%s\n' "$result"
+  exit 0
+fi
+if [ -f "$TMPDIR/absorb-rewritten" ] && has_arg log "$@" && has_arg "$(cat "$TMPDIR/absorb-rewritten")" "$@"; then
+  : > "$TMPDIR/absorb-verification-failed"
+  exit 128
+fi
+exec "$real_git" "$@"
+"#).unwrap();
+    let mut command = f.command(&f.request, &["--json", "absorb"]);
+    command.env("PATH", testkit::path_with_first(&shim));
+    let output = command.output().unwrap();
+    assert!(f.tmp.0.join("absorb-verification-failed").exists(), "{output:?}");
+    let rewritten = fs::read_to_string(f.tmp.0.join("absorb-rewritten")).unwrap();
+    let rewritten = Oid::parse(rewritten.trim()).unwrap();
+    assert_ne!(rewritten, tip);
+    assert_eq!(f.git.commit_info(&rewritten).unwrap().parents, vec![f.base.clone()]);
+    assert!(!output.status.success(), "{output:?}");
+    assert_eq!(f.head(), tip);
+    assert_eq!(absorbs(), 0);
+}
+
+#[test]
 fn absorb_refuses_an_orphan_attempt_folder() {
     let f = AbsorbFixture::new();
     f.save_two();
