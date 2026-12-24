@@ -46,6 +46,8 @@ Every workspace crate has exactly one kind.
   | oplog-memory | implementation |
   | wuji-system | implementation |
   | system-memory | implementation |
+  | join-memory | implementation |
+  | snapshot-memory | implementation |
   | testkit | implementation |
   | oplog, folders, snapshot, join, land | logic |
   | cli | program |
@@ -54,6 +56,8 @@ Every workspace crate has exactly one kind.
     its stand-in (SPEC-api).
   - Wave 3 moves folders' and snapshot's disk, space, volume and process work into `wuji-system`, with
     `system-memory` its stand-in (SPEC-api, ADR 0122).
+  - Wave 4 adds `join-memory` and `snapshot-memory`, the stand-ins of join's and snapshot's traits for land's tests
+    (SPEC-api, ADR 0132).
   - Wave 5 moves cli's verb logic into `verbs`, which is logic.
   - Each new crate is named here in its wave.
 - **Calls between logic crates go through a trait.** land calls join and snapshot, and folders, snapshot and join
@@ -64,6 +68,9 @@ Every workspace crate has exactly one kind.
   allowlist line: land, until wave 4, builds oplog's Log from what oplog gives it (SPEC-api), and takes a FileSystem
   or Runner it needs from its own caller as an argument (`&dyn`, from wuji-api, which land may depend on). There
   are no path forms in wave 3: every caller of folders, snapshot and join changes in the wave's set.
+  In wave 4 the program builds what land is given: the git handles, a Log for each repository land moves refs in
+  (the guarded origin's included), the Join, the Snapshot and the System. land builds none of them, and has no path
+  forms; every caller of land changes in the wave's set (SPEC-land "Wave 4").
 
 ## The dependency check
 
@@ -89,6 +96,8 @@ A test of the program, in `crates/cli/tests/layers/`, keeps the table true.
     2"). It goes with the path forms, when the last of those callers moves (wave 5 at the latest).
   - Wave 3 removes `folders -> gitio`, `folders -> oplog`, `join -> gitio`, `join -> oplog`, `snapshot -> gitio`
     and `snapshot -> oplog`, and adds none. land's lines stay until wave 4.
+  - Wave 4 removes `land -> gitio`, `land -> join`, `land -> oplog` and `land -> snapshot`, and adds none. Only
+    `oplog -> oplog-files` is left (ADR 0132).
   - It is empty when wave 5 ends.
 - **Level.** The test runs cargo, so it is a zit of the cli zone.
 

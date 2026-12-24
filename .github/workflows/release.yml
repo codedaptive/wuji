@@ -38,7 +38,6 @@ env:
   TAG_PATTERN: '^v[0-9]+(\.[0-9]+){2}(-[0-9A-Za-z.-]+)?$'
 
 jobs:
-  # ── macOS (arm64 and x86_64), signed and notarized ────────────────────────
   build-macos:
     name: Build macOS ${{ matrix.arch }}
     if: ${{ startsWith(github.ref, 'refs/tags/') || github.event.inputs.platform == 'all' || github.event.inputs.platform == 'macos' }}
@@ -53,8 +52,6 @@ jobs:
         include:
           - arch: arm64
             target: aarch64-apple-darwin
-          - arch: x86_64
-            target: x86_64-apple-darwin
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
         with:
@@ -73,8 +70,7 @@ jobs:
           BIN="target/${{ matrix.target }}/release/ccwuji"
           test -x "$BIN"
           file "$BIN" | grep -E 'Mach-O.*${{ matrix.arch }}'
-          # The x86_64 build is cross-compiled on an arm64 runner: not run here.
-          if [ "${{ matrix.arch }}" = "arm64" ]; then "$BIN" --version; fi
+          "$BIN" --version
 
       - name: Check signing secrets
         if: ${{ startsWith(github.ref, 'refs/tags/') && github.event_name == 'push' }}

@@ -136,7 +136,9 @@ branch falls back to the zone tip, and the answer names it with the line `partne
 <zone>'s tip: <why>`, JSON `as_zone` [{zone, request, why}], reason `joined or gone` (ADR 0047).
 
 A pin accepts a full or unambiguous abbreviated hexadecimal commit id (at least four digits, in either case, as git
-reads one). Resolve it once. The commit must be reachable from `refs/heads/zone/<zone>` or a request branch
+reads one). Resolve it once: cli expands it to the full commit id with gitio's own rev_parse, which reads it as git
+does, and passes only that full id to join cut_partner_side (SPEC-join WO-join-6). An abbreviation that names no
+single commit, unknown or ambiguous, is the unknown-commit refusal below. The commit must be reachable from `refs/heads/zone/<zone>` or a request branch
 `refs/heads/req/<zone>/<request>` (one name after the zone, no further `/`).
 Reject an unknown or unrelated commit with exit 3 before creating the folder or branch. Pins select the
 cut base. Record the partner zone and resolved tip. A subsequent join uses its usual moving-side rules.

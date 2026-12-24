@@ -50,6 +50,10 @@ case "$arch" in
   x86_64|amd64)  arch="x86_64" ;;
   *) echo "ccwuji: unsupported architecture '$arch'." >&2; exit 1 ;;
 esac
+if [ "$os" = "macos" ] && [ "$arch" != "arm64" ]; then
+  echo "ccwuji: Intel Macs are not supported; Wuji on macOS needs Apple silicon (arm64)." >&2
+  exit 1
+fi
 target="${os}-${arch}"
 
 sha256_file() {
@@ -78,9 +82,6 @@ verify_checksum() {
 
 fetch_minisign() {
   ms_base="https://github.com/jedisct1/minisign/releases/download/0.12"
-  if [ "$os" = "macos" ] && [ "$arch" != "arm64" ]; then
-    return 1
-  fi
   if [ "$os" = "macos" ]; then
     ms_file="minisign-0.12-macos.zip"
     ms_sha="89000b19535765f9cffc65a65d64a820f433ef6db8020667f7570e06bf6aac63"

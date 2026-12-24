@@ -1,9 +1,11 @@
-# SPEC api: wuji-types, wuji-api and their implementations (ADR 0107 wave 1, ADR 0120 wave 2, ADR 0122 wave 3)
+# SPEC api: wuji-types, wuji-api and their implementations (ADR 0107 wave 1, ADR 0120 wave 2, ADR 0122 wave 3, ADR 0132 wave 4)
 
 These crates are the bottom of the layers in SPEC-layers.
 - `wuji-types` holds the data every crate passes around.
 - `wuji-api` holds the traits the logic crates reach git (wave 1), the op log's store (wave 2), the op log itself,
-  the file system and processes (wave 3) through.
+  the file system and processes (wave 3), and join and snapshot (wave 4) through.
+- `join-memory` and `snapshot-memory` are join's and snapshot's stand-ins, for land's tests (wave 4); join's
+  `Join` and snapshot's `Snapshot` are the real ones.
 - `git-memory` is the git traits' stand-in.
 - `oplog-files` is the op log store's real implementation, and `oplog-memory` its stand-in (wave 2). From wave 3
   oplog-memory also holds the op log's stand-in, `LogMemory`, and oplog's `Log` is the op log's real one.
@@ -11,7 +13,8 @@ These crates are the bottom of the layers in SPEC-layers.
   stand-in (wave 3).
 
 wuji-types, wuji-api and git-memory belong to the gitio zone; oplog-files and oplog-memory to the oplog zone;
-wuji-system and system-memory to the folders zone (ADR 0122).
+wuji-system and system-memory to the folders zone (ADR 0122); join-memory to the join zone and snapshot-memory to
+the snapshot zone (ADR 0132).
 Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a process or the clock.
 
 ## wuji-types (data)
@@ -100,6 +103,26 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
 - **What moves in from folders, snapshot and join (wave 3).** The answer types of the functions that move into
   wuji-system (below): `ChildExit` (snapshot's formatter run) and the answers of the folder functions FileSystem
   replaces. A type the crate's own callers read stays in that crate and is re-exported from there.
+- **What moves in from join, snapshot and oplog (wave 4, ADR 0132).** The data land reads in the answers of
+  JoinOps, SnapshotOps and LogOps (below), each with the impls it has (Display, Error, Clone, Eq as today):
+  - from join: `Receipts`, `Settled`, `MappedCommit`, `MappedReplay`, `ReplayResult`, `JoinError`, `JoinRunError`,
+    `MarkedFile` and `OpenRequest`;
+  - from snapshot: `GroupRunEnd`, `CommitPathsOutcome`, `CommitPathsFailure` and `CommitPathsError`;
+  - from oplog: `RemoteIntentOutcome`, `IntentClose`, `MarkedRecord` and `MarkedLog`.
+
+  The pure functions their callers share move with them (house rule 1):
+  - `decide_group_run_end(io::Result<ChildExit>) -> GroupRunEnd`, with `FORMATTER_STDERR_CAP`. snapshot's
+    run_in_group keeps calling it for the formatter. land's bisect calls `runner.run` and then it, as wave 3's
+    callers of read_wuji_trailers make the git call themselves (ADR 0122). run_in_group stays in snapshot.
+  - `open_intents` and `open_marked_intents`, with the walk they share, and `op_label` with `WUJI_OP_ENV`.
+  - `remote_intent_verdict(records, key)` and `close_intent_record(records, op_id, close, at)`, with the record
+    walks they use (find_done_in among them): the decisions oplog's open_remote_intent and close_intent make over
+    the marked log, so LogMemory makes them alike.
+  - `file_markers` and `marked_lines`, the marker rule JoinMemory (below) answers read_marked_files by, as join's.
+  - `outside_path`, the named-path text check SnapshotMemory (below) refuses by, as snapshot's commit_paths.
+
+  Their sibling tests move with them as wuji-types zuts. join, snapshot and oplog re-export what moved under
+  today's names until the last wave, as for waves 2 and 3. land imports all of it from wuji-types.
 - **`realpath_forgiving` moves in from gitio (wave 3)** as its pure walk:
   `realpath_forgiving(path: &Path, canonicalize: impl Fn(&Path) -> io::Result<PathBuf>) -> PathBuf`. It answers as
   gitio's answers today (SPEC-gitio): the longest prefix `canonicalize` accepts, in git's form (`git_path`), with the
@@ -190,6 +213,14 @@ repository: the implementation holds the git handle and the store, so no method 
 | `new_op_id()`, `new_change_id()` | new_op_id_in, new_change_id_in |
 | `unix_now() -> u64` | the store clock's whole seconds, as oplog's unix_seconds(store) answers. oplog-files' own `unix_now()`, which reads the system clock for its other callers, is unchanged |
 | `pids() -> &dyn PidProbe` | the store's PidProbe, for a caller that judges a holder itself |
+| `with_lock(name, key, work)`, `where Self: Sized` (wave 4) | with_lock_in |
+| `open_remote_intent(op, remote)` (wave 4) | open_remote_intent_in |
+| `close_intent(op_id, close)` (wave 4) | close_intent_in |
+| `read_marked_log()` (wave 4) | read_marked_log_in |
+| `host_name()` (wave 4) | the store's ThisProcess host_name, judged as SPEC-oplog WO-oplog-3 says |
+
+- **Wave 4's methods** are what land calls of the op log that wave 3's callers did not (ADR 0132): its plain lock,
+  its remote intents and the marked log it reads them from, and the host it names in a backup.
 
 - **The methods are the twins'.** Each has the arguments and answer of the oplog function named, without `git` and
   `store`. A method whose work or step is a closure is `where Self: Sized`; the rest are object safe. So a logic
@@ -236,6 +267,8 @@ folders, snapshot and join reach the disk and other programs only through these 
   | `free_bytes(path) -> io::Result<u64>` | the bytes the caller may still write on that path's volume: statvfs_free_bytes on Unix, free_bytes_available_to_caller on Windows. A path holding a NUL answers InvalidInput, as std does |
   | `volume_of(path) -> io::Result<u64>` | folders' volume_of, per platform as today |
   | `realpath_forgiving(path) -> PathBuf` | wuji-types' realpath_forgiving with this file system's canonicalize: std's in wuji-system; in system-memory, its tree's, which resolves each link and `..` in the prefix that exists and answers NotFound past it. It never fails |
+  | `write_whole_executable(path, bytes)` (wave 4) | write_whole, the file executable from the moment it appears: on Unix the temp file gets mode 0o755 through its open handle before the rename, as land's guard sets its hooks today (HOOK_MODE); elsewhere as write_whole, since git for Windows runs a hook with its own sh |
+  | `runnable(path) -> bool` (wave 4) | whether git would run the file: a regular file, or a link to one, with an exec bit on Unix, any such file elsewhere; nothing there, a broken link or a folder is false. It never fails, as land's chain_file_runnable today |
 
 - **`Runner`.** `run(program: &Path, argv: &[OsString], folder: &Path, limit: Duration) -> io::Result<ChildExit>`:
   run_formatter_child's call and answer. The program runs in `folder` with its output captured, in its own process
@@ -245,6 +278,9 @@ folders, snapshot and join reach the disk and other programs only through these 
   the decision in its crate and calls the method for the effect: the folder record's text, the need log's lines,
   the join state's JSON, a resolution's name, the presence walk's verdicts, the formatter's verdict on its answer.
   So folders, snapshot and join hold no `std::fs`, `std::process`, clock, `libc` or `windows-sys` call after wave 3.
+  land follows in wave 4 by the same rule: the guard's config and hooks (written whole, a hook through
+  write_whole_executable, a chain hook judged by runnable), the landing state, the zone replay state and the
+  evidence rule go through FileSystem, and the bisect probe through Runner.
 
 ## oplog-memory: the op log's stand-in (wave 3)
 
@@ -276,8 +312,15 @@ folders, snapshot and join reach the disk and other programs only through these 
     half-moved intent answers Mixed and stays open, as oplog leaves it.
   - **Ids and time.** Op ids and change ids from a counter, each one new and well formed; unix_now from a clock the
     test sets, starting at 2026-01-01T00:00:00Z as Memory's does.
-- **What a test can set.** A lock held by a named holder; an open intent; the clock; one failure of a named method
-  with a given OplogError. None of these is part of the contract suite.
+  - **Wave 4's methods.** with_lock takes the lock as the lock methods above do, without a wait. Remote intents
+    are kept with their remote mark: open_remote_intent answers AlreadyOpen or Repeated as wuji-types'
+    remote_intent_verdict decides, and otherwise checks the ref names as apply does and answers Opened with the new
+    marked intent. close_intent appends the record wuji-types' close_intent_record makes (Done, or Failed with its
+    refs) and answers it.
+    read_marked_log answers every record with its mark and values, in order. host_name answers the name the test
+    set, `memory` by default.
+- **What a test can set.** A lock held by a named holder; an open intent; the clock; the host name; one failure of a
+  named method with a given OplogError. None of these is part of the contract suite.
 - **Dependencies:** wuji-api and wuji-types.
 
 ## wuji-system (implementation): the file system and processes (wave 3)
@@ -293,6 +336,11 @@ folders, snapshot and join reach the disk and other programs only through these 
 - **`Memory`** implements FileSystem and Runner in memory.
   - **Files.** A tree of folders, files with their bytes, and links with their targets. write_whole and append_line
     behave as the real ones do, torn tail included. clone_tree copies the tree.
+  - **Executable files (wave 4).** Each file carries an executable mark: write_whole_executable sets it, write_whole
+    clears it (the real one renames a new temp file over the old), append_line keeps what the file had and leaves
+    a new file clear, and a rename keeps it. runnable answers as the real one does on
+    the platform the test runs on: on Unix a file, or a link to one, with the mark; elsewhere any such file.
+    git-memory's own FileSystem (its folders' files) answers the two methods the same way.
   - **Times and measure.** Every node (file, folder or link) carries a modified time in unix seconds, 0 when new.
     A test sets one with `Memory::set_mtime(path, secs)`, which follows a link to its target and sets the target's
     time, as the real owner's set_mtime does (contract cases, below). A link's own time is set with
@@ -312,6 +360,66 @@ folders, snapshot and join reach the disk and other programs only through these 
   between list and remove); and a path another process removes just after measure_tree's walk lists it, so the walk
   finds it gone when it reads it and skips it (Orc #19226). A test can read the tree back
   and the runner's calls. None of these is part of a contract suite.
+- **Dependencies:** wuji-api and wuji-types.
+
+## wuji-api (interface): join and snapshot for land (wave 4, ADR 0132)
+
+land reaches join only through `JoinOps` and snapshot only through `SnapshotOps`. As with LogOps, one value is bound
+to one repository: the implementation holds the git handle and the FileSystem, so no method takes either. Both
+traits are object safe. Each holds only what land calls ("no caller, no method"); cli, the program, keeps calling
+join and snapshot directly until its own wave.
+
+| JoinOps method | Answers as join's |
+|---|---|
+| `replay_mapped(base, tip: &str, onto, receipts) -> Result<Settled<MappedReplay>, JoinError>` | replay_mapped_settling |
+| `replay_mapped_by_id(base, tip: &Oid, onto, receipts) -> Result<Settled<MappedReplay>, JoinError>` | replay_mapped_by_id_settling |
+| `replay_mapped_continued(onto, commit, resolved, replayed_tip, remaining, receipts) -> Result<Settled<MappedReplay>, JoinError>` | replay_mapped_continued_settling |
+| `resolved_commit_of(commit, replayed_tip, resolved_tree) -> Result<Oid, JoinError>` | resolved_commit_of |
+| `replay_range_start_with_origin(zone_tip, origin_tip, request_tip, base) -> Result<Option<Oid>, GitError>` | replay_range_start_with_origin |
+| `settle_receipts(onto, outcome, receipts) -> Result<Settled<MergeTreeOutcome>, JoinError>` | settle_receipts |
+| `read_marked_files(folder, files) -> Result<Vec<MarkedFile>, JoinRunError>` | read_marked_files |
+| `write_conflicted_files(folder, tree, files) -> Result<(Vec<PathBuf>, Vec<PathBuf>, Vec<PathBuf>), JoinRunError>` | write_conflicted_files |
+
+| SnapshotOps method | Answers as snapshot's |
+|---|---|
+| `commit_paths(parent, paths, message) -> Result<CommitPathsOutcome, CommitPathsFailure>` | commit_paths |
+
+- **The methods are the functions'.** Each has the arguments and answer of the function named, without `git` and
+  `fs`. The `_settling` in a name goes, since every form now settles.
+- **The real ones.** `join::Join<'a, G: ?Sized>`, made by `Join::new(git: &'a G, fs: &'a dyn FileSystem)`, with `G`
+  bound by the git traits the functions need (GitRepo, GitRefs, GitObjects, GitHistory, GitFolder).
+  `snapshot::Snapshot<'a, G: ?Sized>`, made by `Snapshot::new(git: &'a G, fs: &'a dyn FileSystem)`, with `G` bound
+  by GitRepo, GitFolder and GitObjects. Each method is one call of its function. Each lives in the logic it calls.
+- **Not in a trait.** snapshot's run_in_group: land's bisect calls `runner.run` and wuji-types'
+  decide_group_run_end (above), so a SnapshotOps method would hold one line. oplog's read_wuji_trailers: land calls
+  GitObjects' `trailers` and wuji-types' pick_wuji_trailers, as wave 3's callers do (ADR 0122).
+- **The stand-ins:** `join_memory::JoinMemory` and `snapshot_memory::SnapshotMemory` (below).
+
+## join-memory and snapshot-memory: join's and snapshot's stand-ins (wave 4, ADR 0132)
+
+- **`JoinMemory<'a, G: ?Sized + GitRefs>`**, made over the git it reads (`&'a G`, in practice a git-memory) and a
+  FileSystem (`&'a dyn FileSystem`, in practice a system-memory). It implements JoinOps in memory. It replays
+  nothing, writes no object and moves no ref: join's replay is proven by join's own tests and the join_ops suite,
+  and land's tests prove what land does with join's answers.
+  - **The shapes the suite pins, it answers itself,** by the checks and pure functions join uses. A replay method
+    checks onto first: an onto the git lacks is JoinError::OntoMissing. Then a tip the git lacks is TipMissing,
+    read by its ref for replay_mapped and by its id for replay_mapped_by_id. A range whose base is its tip is
+    Clean(onto), with no mapped commits and nothing settled. settle_receipts of a Clean outcome answers it as
+    given, with nothing settled. read_marked_files reads each file through its FileSystem and answers
+    wuji-types' file_markers lines, as join does.
+  - **Everything else, it answers from what the test set** for that method: the answers to give, in the order
+    set. A call with no answer left panics, naming the method: a land test that reaches join's work without
+    saying what join answers has not chosen its case.
+  - **It records every call** with its arguments, receipts excepted, for the test to read back.
+- **`SnapshotMemory<'a, G: ?Sized + GitRepo>`**, made over a git and a FileSystem as JoinMemory is. It implements
+  SnapshotOps in memory, makes no commit and writes no file.
+  - **Itself:** a named path that is absolute, or has a `..` part, is refused before anything is read, by
+    wuji-types' outside_path (moved from snapshot for it, house rule 1). No named paths answer Same.
+  - **Everything else** from what the test set, a call with none left panicking; every call recorded, as
+    JoinMemory's.
+- **What a test can set.** The answers, per method. None of these is part of a contract suite.
+- **Zones.** join-memory is in the join zone and snapshot-memory in the snapshot zone. Each new crate needs its
+  manifest line (creator) and its jin.toml zone paths (orc), as wave 3's did.
 - **Dependencies:** wuji-api and wuji-types.
 
 ## oplog-files (implementation): the op log's store on disk (wave 2)
@@ -406,15 +514,21 @@ folders, snapshot and join reach the disk and other programs only through these 
   - It can read back every labelled write's OperationLabel.
   - It can set the git version `version` answers (`set_version`); a new stand-in answers `Version::FLOOR`.
   - It can mark a path in a folder ignored. git-memory reads no ignore file; the mark stands in for git's ignore
-    rules. status_paths then leaves that path out, as git's status does, and folder_move_with_receipts overwrites
-    it when it is in the way, as git does (Folder moves, below). StatusPaths carries no ignored list.
+    rules. status_paths then leaves that path out, as git's status does. snapshot_tree_excluding leaves it out
+    as it leaves out an Exclude, as gitio takes only the files git does not ignore (SPEC-gitio
+    snapshot_tree_excluding). folder_move_with_receipts overwrites it when it is in the way, as git does (Folder
+    moves, below). StatusPaths carries no ignored list.
   - It can set a folder's HEAD to the all-zero id. It then answers as gitio does: worktree_list gives that folder's
     `head` as None, as gitio reads git's null id (SPEC-gitio worktree_list), and `head(folder)` fails as git does,
     a GitError with exit code 128 and git's `fatal: bad object HEAD`.
   - It can mark paths in a folder's index unmerged. status_paths then answers them in `conflicted`, index_tree
     answers `IndexTreeError::Unmerged` naming them, and folder_move_with_receipts fails with a GitError before it moves
     or takes in anything, as gitio answers git's failure on an unmerged index (SPEC-gitio).
-  - None of these is part of the contract suite.
+  - None of these is part of the contract surface: no contract case calls one as the thing it tests. A GitFolder
+    contract case may use the ignored and unmerged marks as its setup. Each side then reaches the same state its
+    own way: on gitio, git really conflicts and reads a real ignore file; on git-memory, the marks. The case asserts
+    only GitFolder's answers: status_paths' `conflicted`, index_tree's `Unmerged`, and what is left out for an
+    ignored path.
 - **Hooks and signing.** git-memory runs no hook and signs nothing. Their cases are gitio's own tests.
 - **GitFolder (wave 3).** A folder's files live in a FileSystem the stand-in is given (`with_files(Arc<dyn
   FileSystem + Send + Sync>)`, in practice a system-memory), so a logic crate's file reads and the stand-in's folder
@@ -527,6 +641,31 @@ folders, snapshot and join reach the disk and other programs only through these 
   copy-on-write; free bytes equal to the system's; two volumes; a folder rename refused by a non-empty target (os
   error 66 on macOS); a timed-out program's grandchildren ended with it, by process group and by job object. Each
   is wuji-system's own test, and an OS-specific one runs on that OS (rule 18).
+- **The wave 4 suites (ADR 0132):** `contract::join_ops` and `snapshot_ops`, and new cases in log_ops and
+  file_system.
+  - join_ops: a replay with an onto the git lacks answers OntoMissing, before its tip is looked at; a tip the git
+    lacks answers TipMissing, by ref and by id; a range whose base is its tip answers Clean(onto) with no mapped
+    commits and nothing settled; settle_receipts of a Clean outcome answers it as given with nothing settled;
+    read_marked_files answers a two-way conflict's marker lines, and no lines for a clean file or a file that is
+    gone. Its factory gives a `JoinOwner` (in `wuji_api::contract`, as LogOwner): `type Join<'a>: JoinOps`, `fn
+    join(&self) -> Self::Join<'_>`. The cases take two hooks: `git: Fn(&O) -> &G`, with `G: GitRefs + GitObjects +
+    GitHistory`, for the cases that make commits; and `fs: Fn(&O) -> &dyn FileSystem`, for the files
+    read_marked_files reads.
+  - snapshot_ops: an absolute named path and one with a `..` part are refused, naming the path, before anything is
+    read; no named paths answer Same. Its factory gives a `SnapshotOwner`, as JoinOwner, with the same two hooks.
+  - log_ops gains: a free lock taken by with_lock runs the work and is free again after, and a held one answers
+    HeldLockError naming its holder; open_remote_intent answers Opened, then AlreadyOpen for the same key while it
+    is open; close_intent Done closes it, so read_marked_log shows it closed and a third open with the key answers
+    Repeated; host_name answers a name that is not empty.
+  - file_system gains: a file written by write_whole_executable is runnable; nothing there, a folder and a broken
+    link are not; a file written by write_whole is not runnable on Unix and is elsewhere.
+  - **Who runs them.** join's tests run join_ops against `Join` over git-memory and system-memory, and
+    join-memory's against JoinMemory over the same: both zuts of the join zone. snapshot's and snapshot-memory's
+    run snapshot_ops the same way, zuts of the snapshot zone. log_ops and file_system run where wave 3 runs them.
+  - **Real only, never a case.** Everything join and snapshot do beyond those shapes: a replay that maps commits, a
+    conflict, receipts settled, a resolved commit, the range start past origin, written conflicted files, a
+    commit of named paths. Each is join's or snapshot's own test, as today; the stand-ins answer them from what a
+    land test sets.
 
 ## Tests
 
@@ -542,6 +681,8 @@ folders, snapshot and join reach the disk and other programs only through these 
 - **oplog-memory:** the store cases and the log_ops cases, plus what a test can set on it.
 - **wuji-system:** the file_system and runner cases, plus its real-only tests (above).
 - **system-memory:** the file_system and runner cases, plus what a test can set on it.
+- **join-memory and snapshot-memory (wave 4):** the join_ops and snapshot_ops cases, plus what a test can set on
+  them.
 - **Wave 1 is done when:**
   - the five suites pass on gitio and git-memory, and the folder suite passes on gitio;
   - every listed crate has its CONDITIONS.md (SPEC-layers): gitio, wuji-types, wuji-api, git-memory and testkit;
@@ -567,4 +708,17 @@ folders, snapshot and join reach the disk and other programs only through these 
     oplog's, oplog-memory's and git-memory's gain the wave's items;
   - none of those crates' tests is deeper than 3 links, and the dependency check passes with the allowlist SPEC-layers
     gives for wave 3;
+  - the zones' tests are clean on those crates, as for wave 2.
+- **Wave 4 is done when:**
+  - join_ops passes on join's Join and on JoinMemory, snapshot_ops on snapshot's Snapshot and on SnapshotMemory,
+    and log_ops' and file_system's new cases pass where wave 3's do;
+  - land's own tests reach git only through git-memory, the op log only through LogMemory, join only through
+    JoinMemory, snapshot only through SnapshotMemory, and the disk and programs only through system-memory
+    (SPEC-land "Wave 4"), and land's pure parts (the guard's decisions, the evidence items, the verdicts) are
+    tested alone;
+  - land, join-memory and snapshot-memory have their CONDITIONS.md, and wuji-api's, wuji-types', join's,
+    snapshot's, oplog's, oplog-memory's, wuji-system's, system-memory's and git-memory's gain the wave's items;
+  - land depends on wuji-api and wuji-types only, so its own chain is 2 links (the plan's "from 3 links to 2");
+    none of those crates' tests is deeper than 3 links; and the dependency check passes with land's four lines
+    gone (SPEC-layers);
   - the zones' tests are clean on those crates, as for wave 2.

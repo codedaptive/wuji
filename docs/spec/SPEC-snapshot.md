@@ -27,6 +27,16 @@ it depends on wuji-types and wuji-api only (below).
   disk and the formatter only through system-memory. Hooks and signing (commit_with_hooks) are gitio's own tests;
   a formatter that times out with children of its own is wuji-system's; save end to end is the program's.
 
+## Wave 4: snapshot for land (ADR 0132)
+- **SnapshotOps.** snapshot gives land the trait SPEC-api defines: `snapshot::Snapshot::new(git, fs)` implements it,
+  its one method a call of commit_paths. commit_paths stays public for cli until its wave.
+- **What moves to wuji-types.** GroupRunEnd, CommitPathsOutcome, CommitPathsFailure and CommitPathsError, with the
+  pure decide_group_run_end, FORMATTER_STDERR_CAP and outside_path, re-exported from snapshot under today's names
+  until the last wave (SPEC-api). run_in_group stays here for the formatter; land's bisect no longer calls it.
+- **The stand-in.** snapshot-memory's SnapshotMemory, in this zone (SPEC-api). snapshot's tests run the
+  snapshot_ops suite on Snapshot over git-memory and system-memory, and snapshot-memory's run it on
+  SnapshotMemory.
+
 ## WO-snapshot-1: take a snapshot
 - No snapshot form takes a `Git`: each is given the folder, which must be the folder's top, and runs git there.
 - `snapshot_folder(folder, &SnapshotTarget{zone, request, actor}, extra_folders, size_cap)`: the caller (cli, land)

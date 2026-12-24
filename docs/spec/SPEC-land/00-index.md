@@ -1,6 +1,45 @@
 # SPEC land: index
 
-Crate `land` depends on join and snapshot, and on gitio and oplog below them. One file per order here.
+From wave 4 crate `land` depends on wuji-types and wuji-api only (below). One file per order here.
+
+## Wave 4: land over the traits (ADR 0132)
+- **What land is.** The logic: squash, would-it-merge, re-review, land, publish, after a publish, the guard, bisect,
+  backup, evidence, hotfix, squash part, squash request, promote. It reaches git through the git traits, the op log
+  through LogOps, join through JoinOps, snapshot through SnapshotOps, and the disk and other programs through
+  FileSystem and Runner (SPEC-api). It holds no `std::fs`, `std::process`, clock, `libc` or `windows-sys` call, and
+  depends on no gitio, oplog, join or snapshot.
+- **Git.** Each function that takes a git takes `&G`, `G: ?Sized` bound by the git traits it calls. gitio's `Git`
+  goes from land.
+- **The op log.** `log: &L`, `L: LogOps`, as SPEC-folders "Wave 3" says. The lock, the remote intents, the marked
+  log and the host name come from LogOps' wave 4 methods, and the pure parts (open_intents, op_label, the trailer
+  and JSON functions) from wuji-types.
+- **The guarded origin.** A function that reached the guarded origin's repository by its path (read_origin_judged,
+  push_guarded_origin) takes that repository's git and Log from its caller instead (`origin_git`, `origin_log`),
+  and takes the origin's land lock and runs its recover through origin_log. The KillPidProbe it gave with_lock is
+  the probe the program builds that Log's store with.
+- **Join and snapshot.** `join: &J`, `J: JoinOps + ?Sized`, and `snapshot: &S`, `S: SnapshotOps + ?Sized`: each
+  call of a join or snapshot function becomes a call of its method. Bisect's probe calls `runner.run` and
+  wuji-types' decide_group_run_end. A commit's trailers are GitObjects' `trailers` and wuji-types'
+  pick_wuji_trailers.
+- **The disk.** The guard's guard.json and hooks (a hook through write_whole_executable), its chain hooks (list,
+  entry and runnable), the landing state, the zone replay state and the evidence rule go through FileSystem. land
+  keeps the text, the names and the decisions. write_replacing and its own temp names go, since write_whole makes
+  its own. An io error names the file land asked for.
+- **Argument order.** `git`, then `log`, then `origin_git` and `origin_log` where taken, then `join`, `snapshot`,
+  `fs` and `runner` where taken, then the arguments as before.
+- **No path forms.** Every caller of land (cli) changes in the wave's set: the program builds the real ones and
+  passes them in (SPEC-layers "A crate not yet converted").
+- **Tests.** land's own tests reach git only through git-memory, the op log only through LogMemory, join only
+  through JoinMemory, snapshot only through SnapshotMemory, and the disk and other programs only through
+  system-memory. Its pure parts (guard_decide and its forms, the hooks-path verdicts, the evidence items, the
+  probe outcome) are tested alone as zuts. What the stand-ins cannot hold goes to its owner:
+  - a push, fetch or ls-remote to a real remote, a hook git runs (the guard refusing a push), signing, and a run
+    killed mid-push with its worker: Nagatha's RIT (`tests/land_rit`, moved as it is) or the program's end-to-end
+    tests;
+  - a replay that maps commits, a conflict, a commit of named paths: join's and snapshot's own tests, the land test
+    setting the answer on JoinMemory or SnapshotMemory;
+  - exec bits on real files: wuji-system's own test of write_whole_executable and runnable, on Unix;
+  - a test that asserts which git calls land made: the outcome on git-memory instead, as SPEC-join "Wave 3" says.
 
 Rules for every order:
 - `LandRefs {origin_branch, integration_branch, remote}` comes from the caller on every call. Wuji holds

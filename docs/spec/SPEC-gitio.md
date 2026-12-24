@@ -497,6 +497,10 @@ Their git commands and runner rules now say how ccvcslib answers, and gitio no l
 | trailers | `interpret-trailers --no-divider --parse` / `--trailer k=v` | Vec<(key, value)> / message |
 | changed_files | `diff --name-only -z --no-renames <a> <b> --` | Vec<path> |
 | merge_attr(source, paths) (ADR 0080) | `check-attr --source=<commit> -z merge -- <paths>` | Vec<(path, Option<value>)>: None for unspecified or unset |
+- **Pinned on real git** (gitio's own tests; none is a contract case, since git-memory answers these differently):
+  changed_files given a commit id the repository lacks answers git's failure as a GitError with code 128 and git's
+  stderr. merge_tree's Conflicted tree holds, at each conflicted path, git's conflict markers with both sides' lines,
+  which join reads. merge_tree merges edits to different lines of one file clean, as git does.
 - **Merge rules** (as built, WO-gitio-wz2). The rules a Git merges with are its own: `gitio::MergeRules
   {union_tables: BTreeMap<String, String>}`, a path mapped to the name of the TOML array of tables to unite there
   (SPEC-cli 01's `merge.union_tables`). `Git::new` starts with empty rules; `Git::with_merge_rules(rules)` replaces

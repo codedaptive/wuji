@@ -52,6 +52,18 @@ This spec says what each does. Where each part lives, from wave 2 on, is in "Wav
     - Waiting on an `oplog` lock that another process's apply really holds: the program's end-to-end test, or a
       RIT.
 
+## Wave 4: the op log for land (ADR 0132)
+- **LogOps grows by what land calls** (SPEC-api): with_lock, open_remote_intent, close_intent, read_marked_log and
+  host_name, each on oplog's `Log` one call of its twin (`host_name` the store's ThisProcess). LogMemory answers
+  them as SPEC-api says.
+- **What moves to wuji-types.** RemoteIntentOutcome, IntentClose, MarkedRecord and MarkedLog, and the pure
+  open_intents, open_marked_intents, op_label (with WUJI_OP_ENV), remote_intent_verdict and close_intent_record with
+  the record walks they use. oplog's twins call them from there, and oplog re-exports them under today's names until
+  the last wave.
+- **What stays.** The path forms of the functions land called (open_remote_intent, close_intent, read_marked_log,
+  with_lock, recover) stay while cli calls them; each goes with its last caller outside oplog (wave 5 at the
+  latest). read_wuji_trailers stays for cli.
+
 ## WO-oplog-1: the log and the atomic ref move
 - Store: `<git-common-dir>/wuji/oplog.jsonl`, one JSON line per record, appended with O_APPEND and fsync.
   Each append syncs the file, then its folder `<git-common-dir>/wuji/`, so a log file the append created survives

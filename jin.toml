@@ -66,3 +66,11 @@ paths = ["crates/wuji-system"]
 [[zone]]
 name = "system-memory"
 paths = ["crates/system-memory"]
+
+[[zone]]
+name = "join-memory"
+paths = ["crates/join-memory"]
+
+[[zone]]
+name = "snapshot-memory"
+paths = ["crates/snapshot-memory"]

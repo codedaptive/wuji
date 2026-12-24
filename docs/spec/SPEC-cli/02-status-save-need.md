@@ -230,7 +230,8 @@ are the ones Dan's ADR 0196 section 32 binds to.
     - **The URL is read as git reads it.** With no `://`, a colon before the first slash makes it SSH form. On
       Windows, a drive letter (`d:/dir/wuji`) is a local path instead, as git takes it there. On Unix,
       `d:/dir/wuji` names the ssh host alias `d`.
-    - **The host is github.com.** An `ssh://` or HTTPS URL names github.com itself. An SSH-form host, an alias
+    - **The host is github.com.** An `ssh://` or HTTPS URL must name github.com itself. One that names another host
+      is not run, `not run: <host> is not github.com`, before gh or git is asked anything. An SSH-form host, an alias
       included, must resolve there: `ssh -G <host>` gives the hostname `github.com` or `ssh.github.com`. Otherwise
       the proof is not run.
     - **HTTPS keeps its user.** The target keeps the origin's `user@`, as the same form says. An origin URL holding a

@@ -12,7 +12,7 @@ still come through the caller. Join stops after a rebase.
   git-memory, and ReplayGit, ReplayGitFake, GitReplayGit and the fake's call records are deleted.
 - **The op log**, as SPEC-folders "Wave 3" says: `log: &L`, `L: LogOps`.
 - **The disk.** The paused state (wuji-join.json), the remembered resolutions and read_marked_files go through
-  FileSystem: join keeps the JSON, the names and the marker rule, and calls read, write_whole, list and remove_file.
+  FileSystem: join keeps the JSON, the names and the marker rule, and calls read, write_whole, entry and remove_file.
   The paths are those this spec gives.
 - **Argument order.** `git`, then `log`, then `fs`, then the arguments as before.
 - **No path forms**, as SPEC-folders "Wave 3" says.
@@ -32,6 +32,15 @@ still come through the caller. Join stops after a rebase.
   - join's path forms over their `_settling` twins (join, replay, replay_mapped, replay_mapped_by_id, resolve) go
     in this wave, their callers calling the twins, as SPEC-layers "A crate not yet converted" says of every path
     form.
+
+## Wave 4: join for land (ADR 0132)
+- **JoinOps.** join gives land the trait SPEC-api defines: `join::Join::new(git, fs)` implements it, each method one
+  call of the function it names. The functions stay public for cli until its wave.
+- **What moves to wuji-types.** Receipts, Settled, MappedCommit, MappedReplay, ReplayResult, JoinError,
+  JoinRunError, MarkedFile and OpenRequest, and the marker rule (file_markers, marked_lines), re-exported from join
+  under today's names until the last wave (SPEC-api).
+- **The stand-in.** join-memory's JoinMemory, in this zone (SPEC-api). join's tests run the join_ops suite on Join
+  over git-memory and system-memory, and join-memory's run it on JoinMemory.
 
 ## WO-join-1: replay in the store
 - `replay(base, tip, onto)`: gitio replay with `--attr-source=<onto>` when replay_available, else per commit of gitio rev_list(base, tip): merge_tree with
@@ -347,7 +356,10 @@ still come through the caller. Join stops after a rebase.
   - `cut_partner_side(git, name: &PartnerName, pin: Option<&str>) -> Result<Option<PartnerSide>, JoinRunError>`
     reads one `--with` side for the cut (SPEC-cli 05 "Cutting a request with partners"). With no pin it is the
     rule above for the cut: the request's branch tip, or the zone's tip with `as_zone` `joined or gone` when that
-    branch is missing; a missing zone branch is `ZoneMissing`. With a pin, the pin is resolved once, and `Some`
+    branch is missing; a missing zone branch is `ZoneMissing`. A pin is a full 40- or 64-hex id in lowercase, the
+    form Oid::parse takes: cli expands an abbreviation before it calls join (SPEC-cli 05), since rev_parse through
+    the git traits takes only full forms (SPEC-api git-memory "rev_parse"), and gitio's rev_parse answers
+    lowercase. Any other form, uppercase hex included, is `None` without asking git. With a pin, the pin is resolved once, and `Some`
     of that commit (`as_zone` None) only when it is reachable from the zone branch or a request branch of that
     zone; an unknown or unrelated pin is `None`, and a moving tip is never put in its place.
   - join_on_base_with answers `BaseJoinWith {answer: BaseJoinAnswer, as_zone: Vec<AsZone {zone, request, why}>}`,
