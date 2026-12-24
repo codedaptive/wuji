@@ -1,4 +1,3 @@
-mod close_record;
 mod decode_op_result;
 mod decode_op_values;
 mod decode_ref_actual;
@@ -22,13 +21,10 @@ mod take_string;
 mod zero_oid_like;
 
 #[cfg(test)]
-mod close_record_tests;
-#[cfg(test)]
 mod intent_record_tests;
 
-pub use close_record::close_record;
 pub use intent_record::intent_record;
-pub use marked::{encode_marked_record, read_marked_log, read_marked_log_in, MarkedLog, MarkedRecord};
+pub use marked::{encode_marked_record, read_marked_log, read_marked_log_in};
 pub use read_op_log::read_op_log;
 pub use read_op_log_in::read_op_log_in;
 pub use read_ref_value::read_ref_value;

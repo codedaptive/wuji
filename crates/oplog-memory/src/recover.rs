@@ -1,32 +1,21 @@
-use crate::LogMemory;
-use std::{collections::HashSet, time::Duration};
-use wuji_api::{GitHistory, GitRefs, LogOps};
-use wuji_types::{
-    decide_recovery, HeldLockError, LockName, OpPhase, OpRecord, OplogError, ValuedRecord,
-};
+use crate::{held_oplog::held_oplog, LogMemory};
+use wuji_api::{GitHistory, GitRefs};
+use wuji_types::{decide_recovery, MarkedRecord, OpRecord, OplogError};
 
 pub(crate) fn recover<G: ?Sized + GitRefs + GitHistory>(
     log: &LogMemory<'_, G>,
 ) -> Result<Vec<OpRecord>, OplogError> {
     log.check_failure("recover")?;
-    log.with_lock_waiting(&LockName::Oplog, "recover", Duration::ZERO, || {
-        let open = {
-            let state = log.lock();
-            let mut seen = HashSet::new();
-            state.records.iter().rev().filter(|entry| {
-                seen.insert(&entry.record.op_id) && entry.record.phase == OpPhase::Intent
-            }).cloned().collect::<Vec<_>>()
-        };
-        let settled: Vec<_> = open.into_iter().rev().map(|entry| settle(log, entry)).collect();
+    held_oplog(log, "recover", || {
+        let open: Vec<MarkedRecord> = wuji_types::open_intents_in(&log.lock().records, |m| &m.record)
+            .into_iter().filter(|m| m.remote.is_none()).cloned().collect();
+        let settled: Vec<_> = open.into_iter().map(|entry| settle(log, entry)).collect();
         settled.into_iter().collect()
-    }).map_err(|error| match error {
-        HeldLockError::Lock(error) => OplogError::Lock(error),
-        HeldLockError::Work(error) | HeldLockError::Oplog(error) => error,
     })
 }
 
 fn settle<G: ?Sized + GitRefs + GitHistory>(
-    log: &LogMemory<'_, G>, entry: ValuedRecord,
+    log: &LogMemory<'_, G>, entry: MarkedRecord,
 ) -> Result<OpRecord, OplogError> {
     let mut refs = Vec::with_capacity(entry.record.moves.len());
     for m in &entry.record.moves {

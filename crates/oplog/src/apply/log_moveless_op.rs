@@ -2,8 +2,8 @@ use wuji_api::OplogStore;
 
 use wuji_types::UpdateRefsOutcome;
 
-use super::{close_after_update, find_done_in};
-use wuji_types::Op;
+use super::close_after_update;
+use wuji_types::{find_done_in, Op};
 use crate::store::{append_marked_record, intent_record, read_valued_log_in, unix_seconds, OplogError};
 
 pub(crate) fn log_moveless_op(store: OplogStore<'_>, op: &Op) -> Result<(), OplogError> {

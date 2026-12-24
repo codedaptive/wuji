@@ -1,7 +1,7 @@
 use wuji_types::Oid;
 
-use super::{decode_marked_log, encode_marked_record, MarkedLog, MarkedRecord};
-use wuji_types::{OpPhase, OpRecord, OpResult};
+use super::{decode_marked_log, encode_marked_record};
+use wuji_types::{MarkedLog, MarkedRecord, OpPhase, OpRecord, OpResult};
 use crate::store::RefMove;
 
 fn record(op_id: &str, key: &str, kind: &str, actor: &str, at: u64, phase: OpPhase, result: Option<OpResult>) -> OpRecord {

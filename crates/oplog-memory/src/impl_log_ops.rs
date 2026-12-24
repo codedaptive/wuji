@@ -1,9 +1,14 @@
-use crate::{apply_core::apply_core, live_pids::LivePids, recover::recover, LogMemory};
+use crate::{
+    apply_core::apply_core, close_intent::close_intent, live_pids::LivePids,
+    lock_notifying::lock_notifying, open_remote_intent::open_remote_intent, recover::recover,
+    LogMemory,
+};
 use std::time::Duration;
 use wuji_api::{GitHistory, GitRefs, LogOps, PidProbe};
 use wuji_types::{
-    ApplyOutcome, ChangeId, ChangeIdError, HeldLockError, LockError, LockName, LockRecord, Op,
-    OpLog, OpPhase, OpRecord, OplogError, ProtectedRef, RefMove, ValuedLog, ValuedOutcome,
+    ApplyOutcome, ChangeId, ChangeIdError, HeldLockError, IntentClose, LockError, LockName,
+    LockRecord, MarkedLog, MarkedRecord, Op, OpLog, OpPhase, OpRecord, OplogError, ProtectedRef,
+    RefMove, RemoteIntentOutcome, ValuedLog, ValuedOutcome, ValuedRecord,
 };
 
 impl<G: ?Sized + GitRefs + GitHistory> LogOps for LogMemory<'_, G> {
@@ -51,33 +56,7 @@ impl<G: ?Sized + GitRefs + GitHistory> LogOps for LogMemory<'_, G> {
         &self, name: &LockName, key: &str, wait: Duration, notify: N, work: W,
     ) -> Result<T, HeldLockError<E>>
     where N: FnOnce(&LockRecord), W: FnOnce() -> Result<T, E> {
-        let path = wuji_types::lock_file_name(name).map_err(HeldLockError::Lock)?;
-        let mut state = self.lock();
-        if let Some((_, holder)) = state.locks.iter().find(|(held, _)| held == name) {
-            let holder = holder.clone();
-            drop(state);
-            if wuji_types::lock_wait_bound(name, wait).is_some_and(|bound| bound > Duration::ZERO) {
-                notify(&holder);
-            }
-            return Err(HeldLockError::Lock(LockError::Held {
-                path: path.into(), holder, removed_guards: vec![],
-            }));
-        }
-        let holder = LockRecord {
-            pid: 1, host: "memory".into(), key: key.into(), since: state.seconds, start: None,
-        };
-        state.locks.push((name.clone(), holder));
-        drop(state);
-        let result = work().map_err(HeldLockError::Work);
-        let mut state = self.lock();
-        let fault = state.release_fault.take();
-        if matches!(fault, None | Some(LockError::NotOurs { holder: None, .. })) {
-            state.locks.retain(|(held, _)| held != name);
-        }
-        drop(state);
-        let released = fault.map_or(Ok(()), |error| Err(HeldLockError::Lock(error)));
-        let value = result?;
-        released.map(|()| value)
+        lock_notifying(self, name, key, wait, notify, work)
     }
 
     fn open_intent(&self, op_id: &str) -> Result<Option<Vec<RefMove>>, OplogError> {
@@ -97,7 +76,12 @@ impl<G: ?Sized + GitRefs + GitHistory> LogOps for LogMemory<'_, G> {
 
     fn read_valued_log(&self) -> Result<ValuedLog, OplogError> {
         self.check_failure("read_valued_log")?;
-        Ok(ValuedLog { records: self.lock().records.clone(), torn_lines: vec![] })
+        Ok(ValuedLog {
+            records: self.lock().records.iter().map(|entry| ValuedRecord {
+                record: entry.record.clone(), values: entry.values.clone(),
+            }).collect(),
+            torn_lines: vec![],
+        })
     }
 
     fn new_op_id(&self) -> String {
@@ -118,5 +102,27 @@ impl<G: ?Sized + GitRefs + GitHistory> LogOps for LogMemory<'_, G> {
 
     fn pids(&self) -> &dyn PidProbe {
         &LivePids
+    }
+
+    fn with_lock<T, E, W>(&self, name: &LockName, key: &str, work: W) -> Result<T, HeldLockError<E>>
+    where W: FnOnce() -> Result<T, E> {
+        self.with_lock_waiting(name, key, Duration::ZERO, work)
+    }
+
+    fn open_remote_intent(&self, op: &Op, remote: &str) -> Result<RemoteIntentOutcome, OplogError> {
+        open_remote_intent(self, op, remote)
+    }
+
+    fn close_intent(&self, op_id: &str, close: IntentClose) -> Result<MarkedRecord, OplogError> {
+        close_intent(self, op_id, close)
+    }
+
+    fn read_marked_log(&self) -> Result<MarkedLog, OplogError> {
+        self.check_failure("read_marked_log")?;
+        Ok(MarkedLog { records: self.lock().records.clone(), torn_lines: vec![] })
+    }
+
+    fn host_name(&self) -> Result<String, LockError> {
+        Ok(self.lock().host.clone())
     }
 }

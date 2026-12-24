@@ -2,8 +2,9 @@ use super::Log;
 use std::time::Duration;
 use wuji_api::{GitHistory, GitObjects, GitRefs, LogOps, PidProbe};
 use wuji_types::{
-    ApplyOutcome, ChangeId, ChangeIdError, HeldLockError, LockName, LockRecord, Op, OpLog,
-    OpRecord, OplogError, ProtectedRef, RefMove, ValuedLog, ValuedOutcome,
+    ApplyOutcome, ChangeId, ChangeIdError, HeldLockError, IntentClose, LockError, LockName,
+    LockRecord, MarkedLog, MarkedRecord, Op, OpLog, OpRecord, OplogError, ProtectedRef, RefMove,
+    RemoteIntentOutcome, ValuedLog, ValuedOutcome,
 };
 
 impl<G: ?Sized + GitRefs + GitHistory + GitObjects> LogOps for Log<'_, G> {
@@ -87,5 +88,28 @@ impl<G: ?Sized + GitRefs + GitHistory + GitObjects> LogOps for Log<'_, G> {
 
     fn pids(&self) -> &dyn PidProbe {
         self.store.pids
+    }
+
+    fn with_lock<T, E, W>(&self, name: &LockName, key: &str, work: W) -> Result<T, HeldLockError<E>>
+    where
+        W: FnOnce() -> Result<T, E>,
+    {
+        crate::with_lock_in(self.git, self.store, name, key, work)
+    }
+
+    fn open_remote_intent(&self, op: &Op, remote: &str) -> Result<RemoteIntentOutcome, OplogError> {
+        crate::open_remote_intent_in(self.git, self.store, op, remote)
+    }
+
+    fn close_intent(&self, op_id: &str, close: IntentClose) -> Result<MarkedRecord, OplogError> {
+        crate::close_intent_in(self.store, op_id, close)
+    }
+
+    fn read_marked_log(&self) -> Result<MarkedLog, OplogError> {
+        crate::read_marked_log_in(self.store)
+    }
+
+    fn host_name(&self) -> Result<String, LockError> {
+        self.store.process.host_name()
     }
 }
