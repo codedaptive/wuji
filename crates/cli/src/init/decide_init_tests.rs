@@ -26,6 +26,7 @@ fn config() -> Config {
         receipts: None,
         moot: None,
         join_wait_seconds: None,
+        checkpoint_remote: None,
         merge: Default::default(),
     }
 }
@@ -113,6 +114,22 @@ fn a_differing_moot_key_is_named() {
 }
 
 #[test]
+fn checkpoint_remote_changes_follow_init_replacement_rules() {
+    let rows = [
+        (None, None, false, InitDecision::AlreadyDone),
+        (None, Some("cloud"), false, InitDecision::Write),
+        (Some("cloud"), Some("cloud"), false, InitDecision::AlreadyDone),
+        (Some("cloud"), Some("backup"), false, InitDecision::Refused { keys: keys(&["checkpoint_remote"]) }),
+        (Some("cloud"), Some("backup"), true, InitDecision::Replace { keys: keys(&["checkpoint_remote"]) }),
+    ];
+    for (old, new, replace, expected) in rows {
+        let existing = Config { checkpoint_remote: old.map(str::to_string), ..config() };
+        let wanted = Config { checkpoint_remote: new.map(str::to_string), ..config() };
+        assert_eq!(decide_init(Some(&existing), &wanted, replace), expected, "{old:?} {new:?} {replace}");
+    }
+}
+
+#[test]
 fn other_values_with_replace_are_replaced_naming_the_key() {
     let wanted = Config { cap_bytes: 101, ..config() };
     assert_eq!(decide_init(Some(&config()), &wanted, true), InitDecision::Replace { keys: keys(&["cap_bytes"]) });
@@ -136,6 +153,7 @@ fn every_key_differing_is_named_in_config_order() {
         receipts: None,
         moot: None,
         join_wait_seconds: None,
+        checkpoint_remote: None,
         merge: Default::default(),
     };
     assert_eq!(

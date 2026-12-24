@@ -22,13 +22,16 @@ pub fn decide_init(existing: Option<&Config>, wanted: &Config, replace: bool) ->
         ("merge", old.merge != wanted.merge),
         ("join_wait_seconds", old.join_wait_seconds != wanted.join_wait_seconds),
         ("moot", old.moot.unwrap_or(false) != wanted.moot.unwrap_or(false)),
+        ("checkpoint_remote", old.checkpoint_remote.is_some() && old.checkpoint_remote != wanted.checkpoint_remote),
     ]
     .into_iter()
     .filter(|(_, differs)| *differs)
     .map(|(key, _)| key.to_string())
     .collect::<Vec<_>>();
     match (keys.is_empty(), replace) {
-        (true, _) if old.moot != wanted.moot => InitDecision::Write,
+        (true, _) if old.moot != wanted.moot || old.checkpoint_remote != wanted.checkpoint_remote => {
+            InitDecision::Write
+        }
         (true, _) => InitDecision::AlreadyDone,
         (false, true) => InitDecision::Replace { keys },
         (false, false) => InitDecision::Refused { keys },

@@ -24,7 +24,7 @@ fn strings(words: &[&str]) -> Vec<String> {
 
 #[test]
 fn each_once_flag_is_read_once_and_others_are_not() {
-    let flags = ["--origin", "--integration", "--remote", "--cap-bytes", "--floor-bytes", "--formatter-timeout"];
+    let flags = ["--origin", "--integration", "--remote", "--cap-bytes", "--floor-bytes", "--formatter-timeout", "--checkpoint-remote"];
     for flag in flags {
         let pair = vec![(flag.to_string(), "v1".to_string())];
         let first = read(flag, &["v1", "next"], BTreeMap::new());
