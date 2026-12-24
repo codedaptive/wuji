@@ -2,9 +2,9 @@
 use crate::support::{argv, blob, formatter, read_file, remove, tree_names, write, Fixture};
 use snapshot::{folder_saved_state, snapshot_folder, snapshot_folder_formatted, FormatterResult, RefusedFile};
 use std::{path::PathBuf, time::Duration};
-use system_memory::RunCall;
+use system_memory::{Answer, RunCall};
 use wuji_api::GitFolder;
-use wuji_types::{ChildExit, Oid};
+use wuji_types::Oid;
 
 const CAP: u64 = 7;
 
@@ -67,7 +67,7 @@ fn snapshot_folder_formatted_formats_changes_but_not_excluded_folder_files() {
     let f = Fixture::new(&[]);
     write(&f, "root.txt", b"change\n");
     write(&f, "gen/secret", b"excluded\n");
-    let run = formatter(&f, ChildExit::Exited { code: Some(0), stderr: vec![] });
+    let run = formatter(&f, Answer::Exited { code: Some(0), stderr: vec![] });
     let files = &*f.files;
     let outcome = snapshot_folder_formatted(f.git, &f.log, files, files, &f.target, &["gen".into()], 64, Some(&run)).unwrap();
     assert!(outcome.written);

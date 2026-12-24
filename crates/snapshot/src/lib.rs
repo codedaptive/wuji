@@ -6,16 +6,8 @@ mod cap_candidates;
 mod cap_mismatch;
 mod cap_refusals;
 mod commit_paths;
-mod commit_paths_error;
-mod commit_paths_error_display;
-mod commit_paths_failure;
-mod commit_paths_failure_display;
-mod commit_paths_failure_error;
-mod commit_paths_failure_from;
-mod commit_paths_outcome;
 mod committed_paths;
 mod decide_formatter_result;
-mod decide_group_run_end;
 mod decide_snapshot;
 mod default_size_cap;
 mod excludes_tree;
@@ -28,16 +20,13 @@ mod formatter_argv;
 mod formatter_paths;
 mod formatter_result;
 mod formatter_run;
-mod formatter_stderr_cap;
-mod group_run_end;
-mod hooked_refusal_text;
 mod hooked_save_commit;
+mod impl_snapshot_ops;
 mod keeps_save_trailers;
 mod left_out_by_folder;
 mod named_parts;
 mod named_path_excludes;
 mod named_roots;
-mod outside_path;
 mod previous_snapshot;
 mod read_previous_snapshot;
 mod refused_file;
@@ -73,12 +62,14 @@ mod sentence_refusal;
 mod set_index_paths;
 mod sibling_exclude;
 mod sibling_step;
+mod snapshot;
 mod snapshot_decision;
 mod snapshot_error;
 mod snapshot_error_display;
 mod snapshot_folder;
 mod snapshot_folder_formatted;
 mod snapshot_from_apply;
+mod snapshot_new;
 mod snapshot_op;
 mod snapshot_outcome;
 mod snapshot_parents;
@@ -92,15 +83,11 @@ mod wild;
 mod wildmatch;
 
 pub use commit_paths::commit_paths;
-pub use commit_paths_error::CommitPathsError;
-pub use commit_paths_failure::CommitPathsFailure;
-pub use commit_paths_outcome::CommitPathsOutcome;
 pub use default_size_cap::DEFAULT_SIZE_CAP;
 pub use folder_saved_state::folder_saved_state;
 pub use formatter::Formatter;
 pub use formatter_result::FormatterResult;
 pub use formatter_run::FormatterRun;
-pub use group_run_end::GroupRunEnd;
 pub use left_out_by_folder::left_out_by_folder;
 pub use refused_file::RefusedFile;
 pub use refused_path::RefusedPath;
@@ -118,12 +105,14 @@ pub use saved_paths::saved_paths;
 pub use saved_state_type::SavedState;
 pub use saved_with_snapshot::SavedWithSnapshot;
 pub use sentence_refusal::sentence_refusal;
+pub use snapshot::Snapshot;
 pub use snapshot_error::SnapshotError;
 pub use snapshot_folder::snapshot_folder;
 pub use snapshot_folder_formatted::snapshot_folder_formatted;
 pub use snapshot_outcome::SnapshotOutcome;
 pub use snapshot_ref_name::snapshot_ref_name;
 pub use snapshot_target::SnapshotTarget;
+pub use wuji_types::{CommitPathsError, CommitPathsFailure, CommitPathsOutcome, GroupRunEnd};
 
 #[cfg(test)]
 mod at_or_under_tests;
@@ -136,17 +125,9 @@ mod cap_mismatch_tests;
 #[cfg(test)]
 mod cap_refusals_tests;
 #[cfg(test)]
-mod commit_paths_error_display_tests;
-#[cfg(test)]
-mod commit_paths_failure_display_tests;
-#[cfg(test)]
-mod commit_paths_failure_from_tests;
-#[cfg(test)]
 mod committed_paths_tests;
 #[cfg(test)]
 mod decide_formatter_result_tests;
-#[cfg(test)]
-mod decide_group_run_end_tests;
 #[cfg(test)]
 mod decide_snapshot_tests;
 #[cfg(test)]
@@ -156,15 +137,11 @@ mod formatter_argv_tests;
 #[cfg(test)]
 mod formatter_paths_tests;
 #[cfg(test)]
-mod hooked_refusal_text_tests;
-#[cfg(test)]
 mod keeps_save_trailers_tests;
 #[cfg(test)]
 mod left_out_by_folder_tests;
 #[cfg(test)]
 mod named_roots_tests;
-#[cfg(test)]
-mod outside_path_tests;
 #[cfg(test)]
 mod refused_paths_tests;
 #[cfg(test)]

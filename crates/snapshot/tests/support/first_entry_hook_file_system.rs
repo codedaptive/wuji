@@ -12,6 +12,14 @@ impl FileSystem for FirstEntryHook {
         self.files.write_whole(path, bytes)
     }
 
+    fn write_whole_executable(&self, path: &Path, bytes: &[u8]) -> io::Result<()> {
+        self.files.write_whole_executable(path, bytes)
+    }
+
+    fn runnable(&self, path: &Path) -> bool {
+        self.files.runnable(path)
+    }
+
     fn append_line(&self, path: &Path, bytes: &[u8]) -> io::Result<()> {
         self.files.append_line(path, bytes)
     }

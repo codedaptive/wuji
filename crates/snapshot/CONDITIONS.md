@@ -187,17 +187,6 @@
 
 - Report signal death with no code and with stderr — tests/snapshot/formatter.rs::run_in_group_passes_its_arguments_to_the_runner_and_reports_how_the_command_ended[a signal leaves no code]
 - Report a missing program as SpawnFailed with its cause — tests/snapshot/formatter.rs::run_in_group_passes_its_arguments_to_the_runner_and_reports_how_the_command_ended[a missing program]
-- Keep stderr even for exit zero — src/decide_group_run_end_tests.rs::exit_zero_keeps_its_stderr
-- Keep both nonzero code and stderr — src/decide_group_run_end_tests.rs::a_non_zero_exit_keeps_its_code_and_stderr
-- Report signal exit without a code — src/decide_group_run_end_tests.rs::killed_by_a_signal_is_exited_with_no_code
-- Truncate overlong exit stderr to 4096 bytes — src/decide_group_run_end_tests.rs::stderr_is_cut_to_4096_bytes
-- Keep exactly 4096 bytes intact — src/decide_group_run_end_tests.rs::stderr_at_4096_bytes_is_kept_whole
-- Include the I/O cause in SpawnFailed — src/decide_group_run_end_tests.rs::a_spawn_error_is_spawn_failed_with_its_text
-- Replace invalid UTF-8 in exit stderr — src/decide_group_run_end_tests.rs::invalid_utf8_in_stderr_is_replaced
-- Include elapsed limit and captured stderr on timeout — src/decide_group_run_end_tests.rs::a_timed_out_run_is_timed_out_with_its_limit_and_stderr
-- Use empty text for a silent timeout — src/decide_group_run_end_tests.rs::a_timed_out_run_with_no_stderr_is_timed_out_with_empty_stderr
-- Cap timeout stderr at 4096 bytes — src/decide_group_run_end_tests.rs::a_timed_out_runs_stderr_is_cut_to_4096_bytes
-- Replace invalid UTF-8 in timeout stderr — src/decide_group_run_end_tests.rs::invalid_utf8_in_a_timed_out_runs_stderr_is_replaced
 - Pass the program, literal arguments, folder and limit to the runner as given — tests/snapshot/formatter.rs::run_in_group_passes_its_arguments_to_the_runner_and_reports_how_the_command_ended
 
 ## sentence_refusal
@@ -473,17 +462,6 @@
 - Set index blobs for added and changed paths — tests/snapshot/commit_paths_cases.rs::commit_paths_added_changed_deleted_and_explicit_excluded_files
 - Keep merged out-of-cone content when committing an in-cone edit — tests/snapshot/sparse_excludes.rs::commit_paths_after_a_merge_keeps_out_of_cone_paths_at_the_merge[false]
 - Keep resolved out-of-cone content after a conflicted merge — tests/snapshot/sparse_excludes.rs::commit_paths_after_a_merge_keeps_out_of_cone_paths_at_the_merge[true]
-- Reject a rooted path — src/outside_path_tests.rs::outside_path_refuses_a_root_or_a_parent_part_and_passes_the_rest[("/abs/x", Some("Absolute"))]
-- Prefer Absolute to ParentPart on a rooted path — src/outside_path_tests.rs::outside_path_refuses_a_root_or_a_parent_part_and_passes_the_rest[("/a/../b", Some("Absolute"))]
-- Reject a leading parent — src/outside_path_tests.rs::outside_path_refuses_a_root_or_a_parent_part_and_passes_the_rest[("../x", Some("ParentPart"))]
-- Reject an interior parent — src/outside_path_tests.rs::outside_path_refuses_a_root_or_a_parent_part_and_passes_the_rest[("a/../b", Some("ParentPart"))]
-- Reject a trailing parent — src/outside_path_tests.rs::outside_path_refuses_a_root_or_a_parent_part_and_passes_the_rest[("a/..", Some("ParentPart"))]
-- Reject a lone parent — src/outside_path_tests.rs::outside_path_refuses_a_root_or_a_parent_part_and_passes_the_rest[("..", Some("ParentPart"))]
-- Pass a relative file through the outside check — src/outside_path_tests.rs::outside_path_refuses_a_root_or_a_parent_part_and_passes_the_rest[("a", None)]
-- Pass a nested file through the outside check — src/outside_path_tests.rs::outside_path_refuses_a_root_or_a_parent_part_and_passes_the_rest[("a/b/c.txt", None)]
-- Allow a leading current-directory component through the outside check — src/outside_path_tests.rs::outside_path_refuses_a_root_or_a_parent_part_and_passes_the_rest[("./a", None)]
-- Do not mistake embedded dots for a parent — src/outside_path_tests.rs::outside_path_refuses_a_root_or_a_parent_part_and_passes_the_rest[("a..b/..c", None)]
-- Do not treat three dots as a parent — src/outside_path_tests.rs::outside_path_refuses_a_root_or_a_parent_part_and_passes_the_rest[("...", None)]
 - Validate all paths before any Git call — tests/snapshot/forms_commit_paths.rs::commit_paths_refuses_outside_paths_before_git
 - Return Ancestor with path and cause when ancestor inspection fails — tests/snapshot/forms_commit_paths.rs::commit_paths_reports_an_unreadable_ancestor
 - Do not refuse a path whose ancestor is missing — tests/snapshot/forms_commit_paths.rs::commit_paths_stops_the_symlink_check_at_a_missing_ancestor[an absent ancestor]
@@ -495,25 +473,15 @@
 - Report IndexNotSet naming the written commit without moving refs — tests/snapshot/forms_commit_paths.rs::commit_paths_index_not_set_names_the_written_commit
 - Repeat after an unmoved branch to reapply the named index entries — tests/snapshot/forms_commit_paths.rs::commit_paths_repeats_after_a_failed_index_step_to_reapply_the_named_index_entries
 
-## CommitPathsError::fmt
+## Snapshot::new
 
-- Name the absolute path and no writes — src/commit_paths_error_display_tests.rs::commit_paths_error_shows_one_sentence_per_variant[ CommitPathsError::Absolute { path: path("/w/x") }]
-- Name the path containing a parent and no writes — src/commit_paths_error_display_tests.rs::commit_paths_error_shows_one_sentence_per_variant[CommitPathsError::ParentPart { path: path("../x") }]
-- Name path and symlink and no writes — src/commit_paths_error_display_tests.rs::commit_paths_error_shows_one_sentence_per_variant[CommitPathsError::ThroughSymlink { path: path("link/x"), link: path("link") }]
-- Name the path, inspection cause and no writes — src/commit_paths_error_display_tests.rs::commit_paths_error_shows_one_sentence_per_variant[CommitPathsError::Ancestor { path: path("a/b/c"), error: Error::new(ErrorKind::PermissionDenied, "denied") }]
-- Name the ignored file and no commit — src/commit_paths_error_display_tests.rs::commit_paths_error_shows_one_sentence_per_variant[CommitPathsError::NotAdded { path: path("ignored.txt") }]
-- Include the path refusal and no commit — src/commit_paths_error_display_tests.rs::commit_paths_error_shows_one_sentence_per_variant[CommitPathsError::Paths(TreeWithPathsRefusal::FolderInFrom { path: path("src") })]
-- Include Git command, status and reason and no commit — src/commit_paths_error_display_tests.rs::commit_paths_error_shows_one_sentence_per_variant[CommitPathsError::Git(git)]
-- Name the written commit, index cause and retained refs, files and possible index states — src/commit_paths_error_display_tests.rs::commit_paths_error_shows_one_sentence_per_variant[CommitPathsError::IndexNotSet { commit, error: IndexTreeError::Unmerged { paths: vec![path("a.txt")] } }]
+- Answer commit_paths through the git and file system it is made with — wuji-api contract::snapshot_ops::no_paths_are_the_same
 
-## CommitPathsFailure::fmt
+## Snapshot::commit_paths
 
-- Name the refusing hook and code but not output and report no commit — src/commit_paths_failure_display_tests.rs::commit_paths_failure_shows_one_sentence_per_variant[ CommitPathsFailure::HookRefused(HookedCommitRefusal { hook: "pre-commit", code: 1, output: "lint: out\nlint: err\n".into(), })]
-- Display the underlying path error unchanged — src/commit_paths_failure_display_tests.rs::commit_paths_failure_shows_one_sentence_per_variant[CommitPathsFailure::Paths(CommitPathsError::NotAdded { path: PathBuf::from("ignored.txt") })]
-
-## CommitPathsFailure::from
-
-- Wrap a CommitPathsError in Paths without losing its payload — src/commit_paths_failure_from_tests.rs::a_commit_paths_error_becomes_paths_with_the_same_error
+- Refuse an absolute named path, naming it, before anything is read — wuji-api contract::snapshot_ops::absolute_path_is_refused_before_reading
+- Refuse a named path with a parent part, naming it, before anything is read — wuji-api contract::snapshot_ops::parent_part_is_refused_before_reading
+- Answer Same for no named paths — wuji-api contract::snapshot_ops::no_paths_are_the_same
 
 ## SaveError::from
 
@@ -524,9 +492,6 @@
 - Include hook and code but not output and report no save or branch move — src/save_error_display_tests.rs::save_error_shows_one_sentence_per_variant[ SaveError::HookRefused(HookedCommitRefusal { hook: "pre-commit", code: 1, output: "lint: out\nlint: err\n".into(), })]
 - List refused paths with reasons in order and report no commit or move — src/save_error_display_tests.rs::save_error_shows_one_sentence_per_variant[SaveError::PathsRefused { paths: vec![ RefusedPath { path: PathBuf::from("root-new"), why: "outside the request's paths".into() }, RefusedPath { path: PathBuf::from("src/.env.local"), why: "matches **/.env.*".into() }, ], }]
 - Display the snapshot error unchanged — src/save_error_display_tests.rs::save_error_shows_one_sentence_per_variant[SaveError::Snapshot(SnapshotError::BadSentence { reason: "it is blank".into() })]
-- Omit pre-commit output while naming exit 1 — src/hooked_refusal_text_tests.rs::hooked_refusal_text_names_the_hook_and_its_exit_code_and_leaves_out_its_output[("pre-commit", 1, "the pre-commit hook refused the commit with exit code 1")]
-- Name commit-msg and exit 3 without its output — src/hooked_refusal_text_tests.rs::hooked_refusal_text_names_the_hook_and_its_exit_code_and_leaves_out_its_output[("commit-msg", 3, "the commit-msg hook refused the commit with exit code 3")]
-- Preserve signal-derived exit 137 without output — src/hooked_refusal_text_tests.rs::hooked_refusal_text_names_the_hook_and_its_exit_code_and_leaves_out_its_output[("pre-commit", 137, "the pre-commit hook refused the commit with exit code 137")]
 
 ## SnapshotError::fmt
 

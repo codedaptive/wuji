@@ -1,8 +1,4 @@
-//! Display for SaveError: SnapshotError's own sentence, one naming the refusing hook, or one listing the refused
-//! paths with why. The hook's output is for the caller to show. save_error_display_tests.rs checks every variant's
-//! text.
-
-use crate::hooked_refusal_text::hooked_refusal_text;
+use wuji_types::hooked_refusal_text;
 use crate::SaveError;
 use std::fmt;
 

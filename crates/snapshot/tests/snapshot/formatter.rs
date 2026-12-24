@@ -5,7 +5,7 @@ use snapshot::{
     SnapshotError, DEFAULT_SIZE_CAP,
 };
 use std::{ffi::OsString, io, path::{Path, PathBuf}, time::Duration};
-use system_memory::{Memory, Method, RunCall};
+use system_memory::{Answer, Memory, Method, RunCall};
 use wuji_api::{GitFolder, Runner};
 use wuji_types::{ChildExit, GitError, OplogError};
 
@@ -38,7 +38,7 @@ fn a_rewriting_formatter_runs_once_with_literal_argv_in_the_folder_and_the_snaps
     write(&f, "-dash.txt", b"unformatted dash\n");
     write(&f, "space file.txt", b"unformatted space\n");
     let index_before = f.git.index_tree(&f.top).unwrap();
-    let run = formatter(&f, ChildExit::Exited { code: Some(0), stderr: vec![] });
+    let run = formatter(&f, Answer::Exited { code: Some(0), stderr: vec![] });
     let files = &*f.files;
     let saved = snapshot_folder_formatted(f.git, &f.log, files, files, &f.target, &[], DEFAULT_SIZE_CAP, Some(&run)).unwrap();
     assert_snapshot_written(&f, &saved, &f.head);
@@ -64,31 +64,31 @@ fn a_rewriting_formatter_runs_once_with_literal_argv_in_the_folder_and_the_snaps
 
 #[test]
 fn how_the_formatter_ended_is_reported_and_the_snapshot_still_records_the_files() {
-    for (row, exit, expected) in [
+    for (row, answer, expected) in [
         (
             "exit zero drops its stderr",
-            ChildExit::Exited { code: Some(0), stderr: b"warning\n".to_vec() },
+            Answer::Exited { code: Some(0), stderr: b"warning\n".to_vec() },
             FormatterResult::Formatted,
         ),
         (
             "exit one carries code and stderr",
-            ChildExit::Exited { code: Some(1), stderr: b"formatter said no\n".to_vec() },
+            Answer::Exited { code: Some(1), stderr: b"formatter said no\n".to_vec() },
             FormatterResult::Failed { code: Some(1), stderr: "formatter said no\n".into() },
         ),
         (
             "killed by a signal has no code",
-            ChildExit::Exited { code: None, stderr: b"killed\n".to_vec() },
+            Answer::Exited { code: None, stderr: b"killed\n".to_vec() },
             FormatterResult::Failed { code: None, stderr: "killed\n".into() },
         ),
         (
-            "timed out carries its limit and stderr",
-            ChildExit::TimedOut { limit: Duration::from_secs(7), stderr: b"slow\n".to_vec() },
-            FormatterResult::TimedOut { limit: Duration::from_secs(7), stderr: "slow\n".into() },
+            "timed out carries the formatter's limit and stderr",
+            Answer::TimedOut { stderr: b"slow\n".to_vec() },
+            FormatterResult::TimedOut { limit: Duration::from_secs(60), stderr: "slow\n".into() },
         ),
     ] {
         let f = Fixture::new(&[]);
         write(&f, "root.txt", b"save despite the formatter\n");
-        let run = formatter(&f, exit);
+        let run = formatter(&f, answer);
         let files = &*f.files;
         let saved = snapshot_folder_formatted(f.git, &f.log, files, files, &f.target, &[], DEFAULT_SIZE_CAP, Some(&run)).unwrap();
         assert_snapshot_written(&f, &saved, &f.head);
@@ -129,29 +129,29 @@ fn run_in_group_passes_its_arguments_to_the_runner_and_reports_how_the_command_e
     for (row, answer, expected) in [
         (
             "exit zero keeps its stderr",
-            Some(ChildExit::Exited { code: Some(0), stderr: b"warn\n".to_vec() }),
+            Some(Answer::Exited { code: Some(0), stderr: b"warn\n".to_vec() }),
             GroupRunEnd::Exited { code: Some(0), stderr: "warn\n".into() },
         ),
         (
             "a signal leaves no code",
-            Some(ChildExit::Exited { code: None, stderr: b"x".to_vec() }),
+            Some(Answer::Exited { code: None, stderr: b"x".to_vec() }),
             GroupRunEnd::Exited { code: None, stderr: "x".into() },
         ),
         (
             "stderr is cut at 4096 bytes",
-            Some(ChildExit::Exited { code: Some(1), stderr: vec![b'e'; 5000] }),
+            Some(Answer::Exited { code: Some(1), stderr: vec![b'e'; 5000] }),
             GroupRunEnd::Exited { code: Some(1), stderr: "e".repeat(4096) },
         ),
         (
-            "a timeout carries its limit and stderr",
-            Some(ChildExit::TimedOut { limit, stderr: b"partial\n".to_vec() }),
+            "a timeout carries the call's limit and stderr",
+            Some(Answer::TimedOut { stderr: b"partial\n".to_vec() }),
             GroupRunEnd::TimedOut { limit, stderr: "partial\n".into() },
         ),
         ("a missing program", None, GroupRunEnd::SpawnFailed { error: "entity not found".into() }),
     ] {
         let memory = Memory::new();
-        if let Some(exit) = answer {
-            memory.set_answer(program, exit);
+        if let Some(answer) = answer {
+            memory.set_answer(program, answer);
         }
         let args = argv(&["--flag", "a b"]);
         assert_eq!(run_in_group(&memory, program, &args, folder, limit), expected, "{row}");
@@ -163,7 +163,7 @@ fn run_in_group_passes_its_arguments_to_the_runner_and_reports_how_the_command_e
 #[test]
 fn clean_folder_has_no_formatter_invocation_but_the_first_snapshot_is_written() {
     let f = Fixture::new(&[]);
-    let run = formatter(&f, ChildExit::Exited { code: Some(77), stderr: vec![] });
+    let run = formatter(&f, Answer::Exited { code: Some(77), stderr: vec![] });
     let files = &*f.files;
     let saved = snapshot_folder_formatted(f.git, &f.log, files, files, &f.target, &[], DEFAULT_SIZE_CAP, Some(&run)).unwrap();
     assert_snapshot_written(&f, &saved, &f.head);
@@ -190,7 +190,7 @@ fn no_formatter_never_reads_git_status_and_returns_none_while_saving_changed_fil
 fn a_failed_status_read_is_the_git_error_and_the_formatter_never_runs() {
     let f = Fixture::new(&[]);
     write(&f, "root.txt", b"unformatted\n");
-    let run = formatter(&f, ChildExit::Exited { code: Some(0), stderr: vec![] });
+    let run = formatter(&f, Answer::Exited { code: Some(0), stderr: vec![] });
     let failure = GitError::refusal(vec![], "status failed");
     f.git.fail_once("status_paths", failure.clone());
     let files = &*f.files;
@@ -208,7 +208,7 @@ fn a_failed_tree_build_before_or_after_the_formatter_is_the_git_error_and_writes
     for (row, before) in [("before the formatter", true), ("after the formatter", false)] {
         let f = Fixture::new(&[]);
         write(&f, "root.txt", b"unformatted\n");
-        let run = formatter(&f, ChildExit::Exited { code: Some(0), stderr: vec![] });
+        let run = formatter(&f, Answer::Exited { code: Some(0), stderr: vec![] });
         let failure = GitError::refusal(vec![], "tree failed");
         if before {
             f.git.fail_once("snapshot_tree_excluding", failure.clone());
@@ -237,7 +237,7 @@ fn a_ref_commit_or_op_failure_after_the_formatter_is_propagated_and_the_formatte
     for method in ["read_ref", "commit_tree", "apply"] {
         let f = Fixture::new(&[]);
         write(&f, "root.txt", b"unformatted\n");
-        let run = formatter(&f, ChildExit::Exited { code: Some(0), stderr: vec![] });
+        let run = formatter(&f, Answer::Exited { code: Some(0), stderr: vec![] });
         let failure = GitError::refusal(vec![], "failed");
         match method {
             "apply" => f.log.fail_once("apply", OplogError::UnknownOp { op_id: "missing".into() }),
@@ -261,7 +261,7 @@ fn a_ref_commit_or_op_failure_after_the_formatter_is_propagated_and_the_formatte
 fn the_cap_is_applied_again_to_a_file_the_formatter_resized() {
     let f = Fixture::new(&[]);
     write(&f, "new.txt", b"abc");
-    let run = formatter(&f, ChildExit::Exited { code: Some(0), stderr: vec![] });
+    let run = formatter(&f, Answer::Exited { code: Some(0), stderr: vec![] });
     let runner = AfterFormat { memory: &*f.files, act: || write(&f, "new.txt", b"123456789") };
     let saved = snapshot_folder_formatted(f.git, &f.log, &*f.files, &runner, &f.target, &[], 8, Some(&run)).unwrap();
     assert_eq!(saved.formatted.as_ref().unwrap().paths, vec![PathBuf::from("new.txt")]);
@@ -275,7 +275,7 @@ fn an_argument_list_too_long_is_one_spawn_failure_and_the_snapshot_still_goes_ah
     for name in ["a.txt", "b.txt", "c.txt"] {
         write(&f, name, b"x\n");
     }
-    let run = formatter(&f, ChildExit::Exited { code: Some(0), stderr: vec![] });
+    let run = formatter(&f, Answer::Exited { code: Some(0), stderr: vec![] });
     f.files.fail_once(Method::Run, io::ErrorKind::ArgumentListTooLong.into());
     let files = &*f.files;
     let saved = snapshot_folder_formatted(f.git, &f.log, files, files, &f.target, &[], DEFAULT_SIZE_CAP, Some(&run)).unwrap();
@@ -292,7 +292,7 @@ fn a_reused_previous_snapshot_still_returns_the_formatter_run_and_the_refusals()
     let f = Fixture::new(&[]);
     write(&f, "a.txt", b"x\n");
     write(&f, "big.bin", b"123456789");
-    let run = formatter(&f, ChildExit::Exited { code: Some(0), stderr: vec![] });
+    let run = formatter(&f, Answer::Exited { code: Some(0), stderr: vec![] });
     let files = &*f.files;
     let first = snapshot_folder_formatted(f.git, &f.log, files, files, &f.target, &[], 8, Some(&run)).unwrap();
     assert!(first.written);

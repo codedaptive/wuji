@@ -2,9 +2,8 @@
 use crate::support::{argv, assert_snapshot_written, blob, formatter, read_file, remove, tree_names, write, Fixture};
 use snapshot::{snapshot_folder_formatted, FormatterResult, RefusedFile};
 use std::{path::PathBuf, time::Duration};
-use system_memory::RunCall;
+use system_memory::{Answer, RunCall};
 use wuji_api::GitFolder;
-use wuji_types::ChildExit;
 
 #[test]
 fn formatter_gets_only_regular_saved_changes_not_deleted_refused_excluded_or_replaced_by_folder_paths() {
@@ -18,7 +17,7 @@ fn formatter_gets_only_regular_saved_changes_not_deleted_refused_excluded_or_rep
     write(&f, "private/secret", b"secret\n");
     write(&f, "refused.bin", b"123456789");
     let index_before = f.git.index_tree(&f.top).unwrap();
-    let run = formatter(&f, ChildExit::Exited { code: Some(0), stderr: vec![] });
+    let run = formatter(&f, Answer::Exited { code: Some(0), stderr: vec![] });
     let files = &*f.files;
     let saved = snapshot_folder_formatted(f.git, &f.log, files, files, &f.target, &["private".into()], 8, Some(&run)).unwrap();
     assert_snapshot_written(&f, &saved, &f.head);

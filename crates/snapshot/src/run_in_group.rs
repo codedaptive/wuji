@@ -1,5 +1,4 @@
-use crate::decide_group_run_end::decide_group_run_end;
-use crate::group_run_end::GroupRunEnd;
+use wuji_types::{decide_group_run_end, GroupRunEnd};
 use wuji_api::Runner;
 use std::ffi::OsString;
 use std::path::Path;
