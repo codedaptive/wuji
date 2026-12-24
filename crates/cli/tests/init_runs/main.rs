@@ -5,6 +5,7 @@ mod json;
 #[allow(dead_code)]
 #[path = "../common/support/mod.rs"]
 mod support;
+mod init_checkpoint_remote_tests;
 mod init_hotfix_tests;
 mod init_receipts_tests;
 mod init_shared_hooks;

@@ -11,6 +11,34 @@
 - A clean graph with matching files passes — tests/layers/main.rs::check_names_each_breach[clean]
 - The workspace itself keeps the table — tests/layers/main.rs::workspace_keeps_the_table
 
+## save-push
+
+- Pushed without or with a kept checkpoint reports both remote and saved ids — src/save_push/push_answer_for_tests.rs::checkpoint_answers_follow_the_save_push_contract[pushed,pushed-kept]
+- An already-held checkpoint succeeds without a push — src/save_push/push_answer_for_tests.rs::checkpoint_answers_follow_the_save_push_contract[already]
+- A verification mismatch reports the actual remote id or nothing — src/save_push/push_answer_for_tests.rs::checkpoint_answers_follow_the_save_push_contract[mismatch-id,mismatch-empty]
+- A diverged, deleted, or locally missing checkpoint gives its owner and next step — src/save_push/push_answer_for_tests.rs::checkpoint_answers_follow_the_save_push_contract[diverged,deleted,missing-here]
+- A remote refusal names its reason — src/save_push/push_answer_for_tests.rs::checkpoint_answers_follow_the_save_push_contract[remote-refused]
+- An unreachable remote shows the first stderr line and retains the whole trimmed reason — src/save_push/push_answer_for_tests.rs::checkpoint_answers_follow_the_save_push_contract[unreachable]
+- A local hook refusal lists each output line and its reason — src/save_push/push_answer_for_tests.rs::checkpoint_answers_follow_the_save_push_contract[local-hook]
+- A failed push answers push-failed — src/save_push/push_answer_for_tests.rs::checkpoint_answers_follow_the_save_push_contract[failed]
+- Push fields are ordered and absent values are null — src/save_push/push_fields_tests.rs::push_fields_are_ordered_and_absent_values_are_null[empty,named]
+- Changed and untracked paths are sorted and deduplicated; conflicted paths are excluded — src/save_push/unsaved_paths_tests.rs::unsaved_paths_combines_changed_and_untracked_in_order[empty,ordered-deduplicated]
+- A sentence save and a no-sentence push compose ordered fields, lines, and next — src/save_push/save_push_report_tests.rs::save_push_report_composes_save_unsaved_and_push_in_order[saved,tip]
+- A refused or busy save stops the push while retaining its report — src/save_push/stopped_report_tests.rs::stopped_report_preserves_the_save_answer_and_appends_push_fields[refusal,busy]
+- An attempt folder refuses save-push — src/save_push/save_push_attempt_refusal_tests.rs::save_push_attempt_refusal_leaves_work_untouched
+- An attempt folder saves and pushes nothing — tests/save_push_runs/checkpoints.rs::save_push_checkpoints_and_retries[attempt]
+- A missing checkpoint remote refuses save-push — src/save_push/no_remote_report_tests.rs::no_remote_report_refuses_before_anything_runs
+- A sentence is optional and paths require one — src/save_push/save_push_args_tests.rs::save_push_args_accepts_optional_sentence_and_requires_one_for_paths[no-args,sentence,paths,path-alone,equals-path-alone,two-words]
+- First push, save then repeat, unsaved paths, retry, divergence and a rebased checkpoint — tests/save_push_runs/checkpoints.rs::save_push_checkpoints_and_retries[first,saved-repeat,unsaved,retry,diverged,rebased]
+- Missing remote or a path without a sentence leaves the head and log alone — tests/save_push_runs/checkpoints.rs::save_push_checkpoints_and_retries[no-remote,path-alone]
+- Remote and local hook refusal and remote verification mismatch — tests/save_push_runs/checkpoints.rs::save_push_hook_and_verification_outcomes[remote-hook,local-hook,check-mismatch]
+- Decode an absent, present or non-string checkpoint remote — src/config/decode_config_tests.rs::checkpoint_remote_is_optional_and_must_be_a_string
+- Encode a set checkpoint remote after join_wait_seconds and omit an unset one — src/config/encode_config_tests.rs::checkpoint_remote_is_written_only_when_set_after_join_wait
+- Read --checkpoint-remote once and reject a duplicate — src/init/read_once_flag_tests.rs::each_once_flag_is_read_once_and_others_are_not[--checkpoint-remote]
+- Parse the optional checkpoint remote and reject missing, empty, dashed or duplicate values — src/init/parse_init_args_tests.rs::checkpoint_remote_flag_is_optional_and_validated
+- Decide a checkpoint remote write, repeat, refusal or replacement — src/init/decide_init_tests.rs::checkpoint_remote_changes_follow_init_replacement_rules
+- Init writes, preserves, refuses or replaces the checkpoint remote and rejects a dashed value — tests/init_runs/init_checkpoint_remote_tests.rs::init_checkpoint_remote_cases[write,repeat,different,replace,dashed]
+
 ## absorb
 
 - Fold two hunks of one file into the two commits that own them — tests/save_join_runs/absorb.rs::absorb_folds_two_hunks_of_one_file_into_their_owners
