@@ -61,4 +61,12 @@ impl wuji_api::FileSystem for System {
     fn realpath_forgiving(&self, path: &Path) -> PathBuf {
         wuji_types::realpath_forgiving(path, |p| fs::canonicalize(p))
     }
+
+    fn write_whole_executable(&self, path: &Path, bytes: &[u8]) -> io::Result<()> {
+        crate::write_whole_executable::write_whole_executable(path, bytes)
+    }
+
+    fn runnable(&self, path: &Path) -> bool {
+        crate::runnable::runnable(path)
+    }
 }

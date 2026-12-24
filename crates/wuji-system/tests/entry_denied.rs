@@ -3,6 +3,11 @@
 mod support;
 
 #[cfg(unix)]
+fn permissions_enforced(dir: &std::path::Path) -> bool {
+    std::fs::read_dir(dir).is_err()
+}
+
+#[cfg(unix)]
 #[test]
 fn entry_under_an_unsearchable_parent_is_a_permission_error() {
     use std::{fs, io::ErrorKind, os::unix::fs::PermissionsExt, path::PathBuf};
@@ -21,5 +26,9 @@ fn entry_under_an_unsearchable_parent_is_a_permission_error() {
     fs::create_dir_all(&folder).unwrap();
     let _guard = RestoreMode(parent.clone(), fs::metadata(&parent).unwrap().permissions());
     fs::set_permissions(&parent, fs::Permissions::from_mode(0o000)).unwrap();
+    if !permissions_enforced(&parent) {
+        eprintln!("skipped: permissions are not enforced for this user; read_dir succeeded on a 0o000 folder");
+        return;
+    }
     assert_eq!(owner.system.entry(&folder).unwrap_err().kind(), ErrorKind::PermissionDenied);
 }

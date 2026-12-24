@@ -1,9 +1,8 @@
-use crate::Memory;
+use crate::{Answer, Memory};
 use std::path::Path;
-use wuji_types::ChildExit;
 
 impl Memory {
-    pub fn set_answer(&self, program: &Path, exit: ChildExit) {
-        self.lock().answers.insert(program.to_owned(), exit);
+    pub fn set_answer(&self, program: &Path, answer: Answer) {
+        self.lock().answers.insert(program.to_owned(), answer);
     }
 }

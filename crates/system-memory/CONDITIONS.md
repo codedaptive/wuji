@@ -5,35 +5,35 @@
 - Return every byte of the file — tests/contract.rs::file_system::write_whole_then_read_gives_the_bytes_back
 - Return None for a missing path — tests/contract.rs::file_system::read_list_and_entry_of_nothing_answer_none
 - Follow a link to a file — tests/contract.rs::file_system::read_follows_a_link_to_a_file
-- Follow relative link chains and return IsADirectory for a linked folder — src/impl_file_system_tests.rs::read_follows_chain
-- Stop a link cycle with an error — src/state_tests.rs::resolve_bounds_link_chains
+- Follow relative link chains and return IsADirectory for a linked folder — src/read_tests.rs::read_follows_chain
+- Stop a link cycle with an error — src/resolve_tests.rs::resolve_bounds_link_chains
 
 ## write_whole
 
 - Create parent folders and replace the bytes on a second write — tests/contract.rs::file_system::write_whole_then_read_gives_the_bytes_back
-- Return NotADirectory for a file blocking a parent — src/impl_file_system_tests.rs::write_whole_blocked_parent
+- Return NotADirectory for a file blocking a parent — src/write_whole_tests.rs::write_whole_blocked_parent
 
 ## append_line
 
 - Start a new line after a torn tail and create a missing file and parent folders — tests/contract.rs::file_system::append_line_after_a_torn_tail_starts_its_own_line
-- Append after an intact tail without inserting a blank line — src/impl_file_system_tests.rs::append_line_intact_tail
+- Append after an intact tail without inserting a blank line — src/append_line_tests.rs::append_line_intact_tail
 
 ## remove_file
 
 - Return true for the first removal and false for a repeat — tests/contract.rs::file_system::remove_file_and_remove_tree_answer_true_then_false
-- Remove a link without its target and refuse a folder with IsADirectory — src/impl_file_system_tests.rs::remove_file_link_not_folder
+- Remove a link without its target and refuse a folder with IsADirectory — src/remove_file_tests.rs::remove_file_link_not_folder
 
 ## rename
 
 - Move a file — tests/contract.rs::file_system::rename_moves_a_file
-- Return NotFound for a missing source — src/impl_file_system_tests.rs::rename_errors[/missing]
-- Refuse a nonempty destination with DirectoryNotEmpty — src/impl_file_system_tests.rs::rename_errors[/src]
+- Return NotFound for a missing source — src/rename_tests.rs::rename_errors[/missing]
+- Refuse a nonempty destination with DirectoryNotEmpty — src/rename_tests.rs::rename_errors[/src]
 - Move a folder with its subtree and links — src/move_tree_tests.rs::rename_moves_subtree_including_links
 
 ## create_dir_all
 
 - Create a directory that entry reports as Folder — tests/contract.rs::file_system::entry_tells_a_file_a_folder_and_a_link_apart
-- Return NotADirectory when a file blocks the path — src/impl_file_system_tests.rs::create_dir_all_blocked
+- Return NotADirectory when a file blocks the path — src/create_dir_all_tests.rs::create_dir_all_blocked
 
 ## list
 
@@ -41,28 +41,28 @@
 - Return None for a missing path — tests/contract.rs::file_system::read_list_and_entry_of_nothing_answer_none
 - List the contents of a linked folder — tests/contract.rs::file_system::list_follows_a_link_to_a_folder
 - Return an empty list after removing the last file — tests/contract.rs::file_system::list_of_a_folder_after_its_last_file_goes_is_empty
-- Follow a folder link and return NotADirectory for a file — src/impl_file_system_tests.rs::list_link_and_file
+- Follow a folder link and return NotADirectory for a file — src/list_tests.rs::list_link_and_file
 
 ## entry
 
 - Distinguish files, folders and links without following the final link — tests/contract.rs::file_system::entry_tells_a_file_a_folder_and_a_link_apart
 - Return None for a missing path — tests/contract.rs::file_system::read_list_and_entry_of_nothing_answer_none
 - Do not report a link after removal or replacement — tests/contract.rs::file_system::a_removed_or_overwritten_link_no_longer_shows
-- Report zero length for a folder — src/impl_file_system_tests.rs::entry_lengths[/d]
-- Report the length of a link's target text — src/impl_file_system_tests.rs::entry_lengths[/d/link]
+- Report zero length for a folder — src/entry_tests.rs::entry_lengths[/d]
+- Report the length of a link's target text — src/entry_tests.rs::entry_lengths[/d/link]
 
 ## remove_tree
 
 - Remove the subtree once, returning true and then false with nothing left — tests/contract.rs::file_system::remove_file_and_remove_tree_answer_true_then_false
-- Remove the link without changing the target tree — src/impl_file_system_tests.rs::remove_tree_leaves_target
+- Remove the link without changing the target tree — src/remove_tree_tests.rs::remove_tree_leaves_target
 
 ## clone_tree
 
 - A successful clone holds the source files and a repeat returns Kept; a refusal leaves no files; a missing source returns Absent — tests/contract.rs::file_system::clone_tree_target_holds_the_source_files
-- Refuse a path outside the folder — src/impl_file_system_tests.rs::clone_tree_refusals[../out]
-- Refuse a linked destination ancestor — src/impl_file_system_tests.rs::clone_tree_refusals[folder's build/out]
-- Check the source ancestor before the destination ancestor — src/impl_file_system_tests.rs::clone_tree_refusals[parent's build/out]
-- Refuse a linked source directory — src/impl_file_system_tests.rs::clone_tree_refusals[build]
+- Refuse a path outside the folder — src/clone_tree_tests.rs::clone_tree_refusals[../out]
+- Refuse a linked destination ancestor — src/clone_tree_tests.rs::clone_tree_refusals[folder's build/out]
+- Check the source ancestor before the destination ancestor — src/clone_tree_tests.rs::clone_tree_refusals[parent's build/out]
+- Refuse a linked source directory — src/clone_tree_tests.rs::clone_tree_refusals[build]
 - Copy files and leave out links — src/copy_build_dir_tests.rs::clone_tree_copies_files_not_links
 
 ## measure_tree
@@ -80,12 +80,12 @@
 
 ## free_bytes
 
-- Return NotFound on a missing path — src/impl_file_system_tests.rs::free_bytes_errors[/missing]
-- Return InvalidInput for a NUL in the path — src/impl_file_system_tests.rs::free_bytes_errors[InvalidInput]
+- Return NotFound on a missing path — src/free_bytes_tests.rs::free_bytes_errors[/missing]
+- Return InvalidInput for a NUL in the path — src/free_bytes_tests.rs::free_bytes_errors[InvalidInput]
 
 ## volume_of
 
-- Return NotFound on a missing path — src/impl_file_system_tests.rs::volume_of_missing
+- Return NotFound on a missing path — src/volume_of_tests.rs::volume_of_missing
 
 ## run
 
@@ -136,6 +136,12 @@
 - Preserve the OS error for the next Read only; other methods do not consume it — src/fail_once_tests.rs::fail_once_preserves_os_error_and_consumes_only_matching_method[Read]
 - Preserve the OS error for the next Entry only; other methods do not consume it — src/fail_once_tests.rs::fail_once_preserves_os_error_and_consumes_only_matching_method[Entry]
 - Preserve the OS error for the next WriteWhole only; other methods do not consume it — src/fail_once_tests.rs::fail_once_preserves_os_error_and_consumes_only_matching_method[WriteWhole]
+
+## fail_entry_at
+
+- Fail every Entry call for exactly the given path with the given kind, not only the first — src/fail_entry_at_tests.rs::fail_entry_at
+- Leave Entry on other paths, including paths under it, unaffected — src/fail_entry_at_tests.rs::fail_entry_at
+- Leave other methods on the path unaffected — src/fail_entry_at_tests.rs::fail_entry_at
 
 ## set_mtime
 

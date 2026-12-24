@@ -6,14 +6,18 @@ use std::time::Duration;
 use git_memory::GitMemory;
 use wuji_api::{LogOps, PidProbe};
 use wuji_types::{
-    ApplyOutcome, ChangeId, ChangeIdError, HeldLockError, LockName, LockRecord, Oid, Op, OpLog,
-    OpRecord, OplogError, ProtectedRef, RefMove, ValuedLog, ValuedOutcome,
+    ApplyOutcome, ChangeId, ChangeIdError, HeldLockError, IntentClose, LockError, LockName, LockRecord,
+    MarkedLog, MarkedRecord, Oid, Op, OpLog, OpRecord, OplogError, ProtectedRef, RefMove,
+    RemoteIntentOutcome, ValuedLog, ValuedOutcome,
 };
 
 use super::move_folder_with_receipts;
 use crate::make::{FolderError, LockWait};
 
-const NO_WAIT: LockWait<'static> = LockWait { bound: Duration::ZERO, notify: &|_, _| {} };
+const NO_WAIT: LockWait<'static> = LockWait {
+    bound: Duration::ZERO,
+    notify: &|_, _| {},
+};
 
 struct NoLock;
 
@@ -21,19 +25,30 @@ impl LogOps for NoLock {
     fn apply(&self, _: &Op) -> Result<ApplyOutcome, OplogError> {
         panic!("unsaved work must be refused before applying")
     }
-    fn apply_with_values(&self, _: &Op, _: &[(String, String)]) -> Result<ValuedOutcome, OplogError> {
+    fn apply_with_values(
+        &self,
+        _: &Op,
+        _: &[(String, String)],
+    ) -> Result<ValuedOutcome, OplogError> {
         unimplemented!()
     }
     fn apply_protected(&self, _: &Op, _: &[ProtectedRef]) -> Result<ApplyOutcome, OplogError> {
         unimplemented!()
     }
     fn apply_protected_with_values(
-        &self, _: &Op, _: &[ProtectedRef], _: &[(String, String)],
+        &self,
+        _: &Op,
+        _: &[ProtectedRef],
+        _: &[(String, String)],
     ) -> Result<ValuedOutcome, OplogError> {
         unimplemented!()
     }
     fn apply_protected_with_step<S>(
-        &self, _: &Op, _: &[ProtectedRef], _: &[(String, String)], _: S,
+        &self,
+        _: &Op,
+        _: &[ProtectedRef],
+        _: &[(String, String)],
+        _: S,
     ) -> Result<ValuedOutcome, OplogError>
     where
         S: FnOnce() -> Result<(), OplogError>,
@@ -44,7 +59,11 @@ impl LogOps for NoLock {
         unimplemented!()
     }
     fn with_lock_waiting<T, E, W>(
-        &self, _: &LockName, _: &str, _: Duration, _: W,
+        &self,
+        _: &LockName,
+        _: &str,
+        _: Duration,
+        _: W,
     ) -> Result<T, HeldLockError<E>>
     where
         W: FnOnce() -> Result<T, E>,
@@ -52,13 +71,18 @@ impl LogOps for NoLock {
         panic!("unsaved work must be refused before locking")
     }
     fn with_lock_notifying<T, E, N, W>(
-        &self, _: &LockName, _: &str, _: Duration, _: N, _: W,
+        &self,
+        _: &LockName,
+        _: &str,
+        _: Duration,
+        _: N,
+        _: W,
     ) -> Result<T, HeldLockError<E>>
     where
         N: FnOnce(&LockRecord),
         W: FnOnce() -> Result<T, E>,
     {
-        unimplemented!()
+        panic!("the lock was taken before the unsaved refusal")
     }
     fn open_intent(&self, _: &str) -> Result<Option<Vec<RefMove>>, OplogError> {
         unimplemented!()
@@ -81,16 +105,43 @@ impl LogOps for NoLock {
     fn pids(&self) -> &dyn PidProbe {
         unimplemented!()
     }
+    fn with_lock<T, E, W>(&self, _: &LockName, _: &str, _: W) -> Result<T, HeldLockError<E>>
+    where
+        W: FnOnce() -> Result<T, E>,
+    {
+        panic!("unsaved work must be refused before locking")
+    }
+    fn open_remote_intent(&self, _: &Op, _: &str) -> Result<RemoteIntentOutcome, OplogError> {
+        unimplemented!()
+    }
+    fn close_intent(&self, _: &str, _: IntentClose) -> Result<MarkedRecord, OplogError> {
+        unimplemented!()
+    }
+    fn read_marked_log(&self) -> Result<MarkedLog, OplogError> {
+        unimplemented!()
+    }
+    fn host_name(&self) -> Result<String, LockError> {
+        unimplemented!()
+    }
 }
 
 #[test]
-fn unsaved_work_is_not_saved_before_any_git_run() {
+fn unsaved_work_is_refused_as_not_saved() {
     let git = GitMemory::new("/nonexistent/wuji-rf4");
     let folder = Path::new("/nonexistent/wuji-rf4/folder");
     let old = Oid::parse("0123456789abcdef0123456789abcdef01234567").unwrap();
     let new = Oid::parse("fedcba9876543210fedcba9876543210fedcba98").unwrap();
     match move_folder_with_receipts(
-        &git, &NoLock, folder, &old, &new, false, "agent-a", None, &|_| false, NO_WAIT,
+        &git,
+        &NoLock,
+        folder,
+        &old,
+        &new,
+        false,
+        "agent-a",
+        None,
+        &|_| false,
+        NO_WAIT,
     ) {
         Err(FolderError::NotSaved { path }) => {
             assert_eq!(path, PathBuf::from("/nonexistent/wuji-rf4/folder"));
@@ -100,14 +151,23 @@ fn unsaved_work_is_not_saved_before_any_git_run() {
 }
 
 #[test]
-fn unsaved_work_with_an_index_tree_is_not_saved_before_any_git_run() {
+fn unsaved_work_with_an_index_tree_is_refused_as_not_saved() {
     let git = GitMemory::new("/nonexistent/wuji-rf4b");
     let folder = Path::new("/nonexistent/wuji-rf4b/folder");
     let old = Oid::parse("0123456789abcdef0123456789abcdef01234567").unwrap();
     let new = Oid::parse("fedcba9876543210fedcba9876543210fedcba98").unwrap();
     let tree = Oid::parse("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa").unwrap();
     match move_folder_with_receipts(
-        &git, &NoLock, folder, &old, &new, false, "agent-a", Some(&tree), &|_| false, NO_WAIT,
+        &git,
+        &NoLock,
+        folder,
+        &old,
+        &new,
+        false,
+        "agent-a",
+        Some(&tree),
+        &|_| false,
+        NO_WAIT,
     ) {
         Err(FolderError::NotSaved { path }) => {
             assert_eq!(path, PathBuf::from("/nonexistent/wuji-rf4b/folder"));

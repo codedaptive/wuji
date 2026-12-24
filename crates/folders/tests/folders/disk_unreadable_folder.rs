@@ -36,7 +36,7 @@ fn disk_skips_a_listed_folder_that_answers_unreachable() {
     let zone = m.f.top.join("standing");
     make_zone_folder_waiting(&setup(&m.f, &zone), folder_log!(m.f), "red", &["kit/zone".into()], None, FOLDERS_WAIT).unwrap();
     assert!(m.f.git.worktree_list().unwrap().iter().any(|entry| entry.path == m.folder));
-    m.f.files.fail_once(Method::Entry, ErrorKind::PermissionDenied.into());
+    m.f.files.fail_entry_at(&m.folder, ErrorKind::PermissionDenied);
     let report = disk(m.f.git, &*m.f.files, NOW, 1, &[], &[], &[]).unwrap();
     assert!(report.folders.iter().any(|folder| folder.path == zone));
     assert!(!report.folders.iter().any(|folder| folder.path == m.folder));

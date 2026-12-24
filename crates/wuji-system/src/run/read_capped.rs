@@ -1,6 +1,6 @@
-use super::stderr_cap::STDERR_CAP;
 use std::io::{self, Read};
 use std::sync::{Mutex, PoisonError};
+use wuji_types::FORMATTER_STDERR_CAP;
 
 pub(crate) fn read_capped<R: Read>(mut pipe: R, kept: &Mutex<Vec<u8>>) -> io::Result<()> {
     let mut chunk = [0u8; 8192];
@@ -12,7 +12,7 @@ pub(crate) fn read_capped<R: Read>(mut pipe: R, kept: &Mutex<Vec<u8>>) -> io::Re
             Err(e) => return Err(e),
         };
         let mut kept = kept.lock().unwrap_or_else(PoisonError::into_inner);
-        let room = STDERR_CAP.saturating_sub(kept.len());
+        let room = FORMATTER_STDERR_CAP.saturating_sub(kept.len());
         kept.extend_from_slice(&chunk[..read.min(room)]);
     }
 }

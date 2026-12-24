@@ -55,7 +55,7 @@ fn sweep_names_unreachable_request_and_keeps_its_refs_and_record() {
     let (_, folder) = nested_request(&f);
     let record_file = folders::record::record_path(&f.git.git_dir(&folder).unwrap());
     let record = f.files.read(&record_file).unwrap().unwrap();
-    f.files.fail_once(Method::Entry, ErrorKind::PermissionDenied.into());
+    f.files.fail_entry_at(folder.clone(), ErrorKind::PermissionDenied);
     let swept = sweep_folders(&f).unwrap();
     let matches = swept.unreachable.iter().filter(|entry| entry.path == folder).collect::<Vec<_>>();
     assert_eq!(matches.len(), 1);
