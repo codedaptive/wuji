@@ -14,7 +14,7 @@ impl Store {
             index: state.index.as_ref().map(|id| self.files(id)).transpose()?.unwrap_or_default(),
             ..Default::default()
         };
-        let work = walk_folder(files, folder, &self.nested_folders(folder))?;
+        let work = walk_folder(files, folder, &self.nested_folders(folder), &[])?;
         let mut removed = Vec::new();
         for path in old.keys().chain(new.keys()).collect::<BTreeSet<_>>() {
             let (before, after) = (old.get(path), new.get(path));

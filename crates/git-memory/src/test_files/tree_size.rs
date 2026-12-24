@@ -1,18 +1,21 @@
 use super::guards::Guards;
 use std::path::Path;
-use wuji_types::TreeSize;
+use wuji_types::{measure_entry, FsEntryKind, TreeSize};
 
 impl Guards<'_> {
     pub(super) fn tree_size(&self, path: &Path, skip: &[&str]) -> TreeSize {
         let included = |key: &Path| key.starts_with(path) && !skip.iter().any(|dir| key.starts_with(path.join(dir)));
         let mut size = TreeSize { bytes: 0, newest: None };
         for (key, data) in self.files.iter().filter(|(key, _)| included(key)) {
-            size.bytes += u64::try_from(data.len()).unwrap();
-            size.newest = size.newest.max(self.stamps.get(key).copied());
+            size = measure_entry(size, FsEntryKind::File, u64::try_from(data.len()).unwrap(), self.stamps.get(key).copied());
         }
         for (key, target) in self.links.iter().filter(|(key, _)| included(key)) {
-            size.bytes += u64::try_from(target.as_os_str().len()).unwrap();
-            size.newest = size.newest.max(self.stamps.get(key).copied());
+            size = measure_entry(
+                size,
+                FsEntryKind::Link,
+                u64::try_from(target.as_os_str().len()).unwrap(),
+                self.stamps.get(key).copied(),
+            );
         }
         size
     }

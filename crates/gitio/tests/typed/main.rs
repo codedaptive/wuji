@@ -44,8 +44,18 @@ mod output_chars;
 mod path_kind;
 mod disk_usage_only;
 mod ls_remote;
+mod push_unreachable;
 mod range_diff_ranges;
 mod remote_push_urls;
+mod replay_union_driver_from_onto;
+mod merge_tree_conflict_markers;
+mod linked_worktree_reads_common_info_attributes;
+mod merge_tree_line_merge_different_lines;
+mod merge_tree_conflicted_gitlink;
+#[cfg(unix)]
+mod changed_files_space_and_newline_names;
+mod changed_files_missing_commit_is_128;
+mod snapshot_tree_excluding_plain_top_edit;
 
 fn rows<T, const N: usize>(cases: [(&str, T); N], check: impl Fn(T) + std::panic::RefUnwindSafe)
 where

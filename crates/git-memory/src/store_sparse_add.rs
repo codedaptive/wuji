@@ -1,4 +1,5 @@
-use crate::{check_paths::check_paths, folder_head_pair::folder_head_pair, store::Store};
+use crate::{check_paths::check_paths, head_unpack_refusal::head_unpack_refusal,
+    sparse_normalize::sparse_normalize, store::Store};
 use std::path::Path;
 use wuji_api::FileSystem;
 use wuji_types::GitError;
@@ -8,21 +9,19 @@ impl Store {
         &mut self, files: &dyn FileSystem, folder: &Path, paths: &[String],
     ) -> Result<(), GitError> {
         check_paths(paths)?;
-        let Some(mut combined) = self.folder(folder)?.sparse.clone() else {
-            return Err(GitError {
-                args: ["sparse-checkout", "add", "--"].map(String::from).into_iter()
-                    .chain(paths.iter().cloned()).collect(),
-                code: Some(128),
-                stderr: "fatal: no sparse-checkout to add to".into(),
-            });
+        let refusal = |stderr: String| GitError {
+            args: ["sparse-checkout", "add", "--"].map(String::from).into_iter()
+                .chain(paths.iter().cloned()).collect(),
+            code: Some(128),
+            stderr,
         };
-        combined.extend_from_slice(paths);
-        if let Err(error) = self.sparse_set(files, folder, &combined) {
-            let state = self.folder(folder)?;
-            if state.index.is_some() || folder_head_pair(&state.head, &self.refs) != (None, None) {
-                return Err(error);
-            }
+        let Some(listed) = self.folder(folder)?.sparse.clone() else {
+            return Err(refusal("fatal: no sparse-checkout to add to".into()));
+        };
+        let cone = sparse_normalize(&listed, paths).map_err(refusal)?;
+        match self.sparse_write(files, folder, cone) {
+            Err(error) if error != head_unpack_refusal() => Err(error),
+            _ => Ok(()),
         }
-        Ok(())
     }
 }

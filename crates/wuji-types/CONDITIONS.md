@@ -133,6 +133,17 @@
 - Recognize empty ident name in stderr — src/git_error_is_identity_unknown_tests.rs::is_identity_unknown_matches_git_stderr
 - Reject unrelated failures — src/git_error_is_identity_unknown_tests.rs::is_identity_unknown_matches_git_stderr
 
+## GitError::is_pre_push_refusal
+
+- Recognize the failed-to-push last line with exit 1 — src/git_error_is_pre_push_refusal_tests.rs::is_pre_push_refusal_reads_the_last_line_of_a_local_hook_refusal
+- Allow a trailing newline after it — src/git_error_is_pre_push_refusal_tests.rs::is_pre_push_refusal_reads_the_last_line_of_a_local_hook_refusal
+- Reject another exit code — src/git_error_is_pre_push_refusal_tests.rs::is_pre_push_refusal_reads_the_last_line_of_a_local_hook_refusal
+- Reject a missing exit code — src/git_error_is_pre_push_refusal_tests.rs::is_pre_push_refusal_reads_the_last_line_of_a_local_hook_refusal
+- Reject the line when it is not the last — src/git_error_is_pre_push_refusal_tests.rs::is_pre_push_refusal_reads_the_last_line_of_a_local_hook_refusal
+- Reject a missing space after `to` — src/git_error_is_pre_push_refusal_tests.rs::is_pre_push_refusal_reads_the_last_line_of_a_local_hook_refusal
+- Reject an unrelated failure — src/git_error_is_pre_push_refusal_tests.rs::is_pre_push_refusal_reads_the_last_line_of_a_local_hook_refusal
+- Reject empty stderr — src/git_error_is_pre_push_refusal_tests.rs::is_pre_push_refusal_reads_the_last_line_of_a_local_hook_refusal
+
 ## GitError::is_unavailable
 
 - Reject the bare message with arguments — src/git_error_is_unavailable_tests.rs::is_unavailable_only_for_the_unavailable_conversion
@@ -142,6 +153,16 @@
 - Reject a reason with arguments — src/git_error_is_unavailable_tests.rs::is_unavailable_only_for_the_unavailable_conversion
 - Reject a reason with an exit code — src/git_error_is_unavailable_tests.rs::is_unavailable_only_for_the_unavailable_conversion
 - Reject a missing space after the colon — src/git_error_is_unavailable_tests.rs::is_unavailable_only_for_the_unavailable_conversion
+
+## GitError::is_unreachable
+
+- Recognize `Could not read from remote repository` with exit 128 — src/git_error_is_unreachable_tests.rs::is_unreachable_reads_git_could_not_reach_the_remote
+- Recognize `unable to access '` with exit 128 — src/git_error_is_unreachable_tests.rs::is_unreachable_reads_git_could_not_reach_the_remote
+- Reject another exit code — src/git_error_is_unreachable_tests.rs::is_unreachable_reads_git_could_not_reach_the_remote
+- Reject a missing exit code — src/git_error_is_unreachable_tests.rs::is_unreachable_reads_git_could_not_reach_the_remote
+- Reject an unrelated failure — src/git_error_is_unreachable_tests.rs::is_unreachable_reads_git_could_not_reach_the_remote
+- Reject `unable to access` without the quote — src/git_error_is_unreachable_tests.rs::is_unreachable_reads_git_could_not_reach_the_remote
+- Reject empty stderr — src/git_error_is_unreachable_tests.rs::is_unreachable_reads_git_could_not_reach_the_remote
 
 ## GitError::unavailable_reason
 
@@ -297,6 +318,13 @@
 - Leave ordinary drive paths alone — src/strip_verbatim_tests.rs::strip_verbatim_strips_only_verbatim_drive_and_unc_prefixes
 - Leave ordinary UNC paths alone — src/strip_verbatim_tests.rs::strip_verbatim_strips_only_verbatim_drive_and_unc_prefixes
 - Leave Unix paths alone — src/strip_verbatim_tests.rs::strip_verbatim_strips_only_verbatim_drive_and_unc_prefixes
+
+## dropped_as_emptied
+
+- Drop a commit when the merged tree equals the running tip's tree and the source changed its parent's tree — src/dropped_as_emptied_tests.rs::dropped_as_emptied
+- Keep a commit already empty at its source — src/dropped_as_emptied_tests.rs::dropped_as_emptied
+- Keep a commit whose merged tree differs from the running tip's tree without reading the parent — src/dropped_as_emptied_tests.rs::dropped_as_emptied
+- Return the parent read's error unchanged — src/dropped_as_emptied_tests.rs::dropped_as_emptied
 
 ## line_diff
 
@@ -533,7 +561,7 @@
 
 ## NotFullRefName
 
-- Display reads "not a full ref name" — src/op/not_full_ref_name_tests.rs::not_full_ref_name
+- Display reads "not a full ref name" — src/op/not_full_ref_name_display_tests.rs::not_full_ref_name
 
 ## check_ref_moves
 
@@ -638,3 +666,154 @@
 
 - Name the parent's symlink `build` and directory `build/out` and say nothing was copied — src/system/ancestor_link_why_tests.rs::ancestor_link_why_names_the_side_the_link_and_the_dir [parent's]
 - Name the folder's symlink `a/b` and directory `a/b/out` and say nothing was copied — src/system/ancestor_link_why_tests.rs::ancestor_link_why_names_the_side_the_link_and_the_dir [folder's]
+
+## Display for JoinError
+
+- Display Git arguments, exit code and stderr — src/join/join_error_display_tests.rs::git_shows_args_code_and_stderr
+- Name missing onto and explain why attributes cannot be read — src/join/join_error_display_tests.rs::onto_missing_says_attributes_cannot_be_read
+- Name the missing tip ref — src/join/join_error_display_tests.rs::tip_missing_names_the_tip["refs/heads/topic"]
+- Name the missing tip by object ID — src/join/join_error_display_tests.rs::tip_missing_names_the_tip[ID]
+- Name the merge commit and require one parent — src/join/join_error_display_tests.rs::merge_commit_says_one_parent_only
+- Name the root commit and require one parent — src/join/join_error_display_tests.rs::root_commit_says_one_parent_only
+- Name the tip ref omitted from replay updates — src/join/join_error_display_tests.rs::tip_not_replayed_names_the_ref
+- Identify the commit and explain the empty author date refusal — src/join/join_error_display_tests.rs::empty_author_date_names_the_commit_and_says_why
+
+## From<GitError> for JoinError
+
+- Wrap the original Git error unchanged in Git — src/join/join_error_from_git_tests.rs::git_error_becomes_the_git_variant_unchanged
+
+## Display for JoinRunError
+
+- Include the replay refusal and say no ref moved — src/join/join_run_error_display_tests.rs::replay_carries_the_replay_refusal_and_says_join_moved_no_ref
+- Name the operation log and refused ref — src/join/join_run_error_display_tests.rs::oplog_names_the_op_log_and_the_refused_ref
+- Display Git arguments, status and stderr — src/join/join_run_error_display_tests.rs::git_shows_args_code_and_stderr
+- Name the missing zone ref and explain join does not create it — src/join/join_run_error_display_tests.rs::zone_missing_names_the_zone_ref_and_that_join_does_not_create_it
+- Name the missing request ref — src/join/join_run_error_display_tests.rs::request_missing_names_the_request_ref
+- Name both unrelated refs and say neither moved — src/join/join_run_error_display_tests.rs::unrelated_names_both_refs_and_says_join_moved_no_ref
+- Name the failed operation and key and say no ref moved — src/join/join_run_error_display_tests.rs::op_failed_names_the_op_and_its_key_and_says_join_moved_no_ref
+- Name the repeated key and say no ref moved — src/join/join_run_error_display_tests.rs::op_repeated_names_the_key_and_says_join_moved_no_ref
+- Identify the non-UTF-8 path — src/join/join_run_error_display_tests.rs::state_path_names_the_path_and_says_it_is_not_utf8
+- Give the state write path and I/O error — src/join/join_run_error_display_tests.rs::state_write_names_the_path_and_the_io_error
+- Name the absent state file — src/join/join_run_error_display_tests.rs::nothing_to_resolve_names_the_state_path
+- List each marked file and line number — src/join/join_run_error_display_tests.rs::still_marked_names_each_file_and_its_lines
+- Show the stale ref, expected and actual tips, kept state and recovery step — src/join/join_run_error_display_tests.rs::state_stale_names_the_ref_both_tips_the_kept_file_and_the_way_out
+- Explain when the stale ref no longer exists — src/join/join_run_error_display_tests.rs::state_stale_with_the_ref_gone_says_it_does_not_exist
+- Show the state read path and I/O error — src/join/join_run_error_display_tests.rs::state_read_names_the_path_and_the_io_error
+- Name the corrupt state file and reason — src/join/join_run_error_display_tests.rs::state_corrupt_names_the_path_and_the_reason
+- Explain that the ref moved and cleanup requires another resolve — src/join/join_run_error_display_tests.rs::state_remove_names_the_path_and_says_the_ref_moved_and_to_resolve_again
+- Name the unreadable conflict file and I/O error — src/join/join_run_error_display_tests.rs::file_read_names_the_path_and_the_io_error
+- Name the conflicting folder and how to proceed — src/join/join_run_error_display_tests.rs::conflicted_path_is_folder_names_the_path_and_the_way_out
+- Name the refused path and Git’s reason — src/join/join_run_error_display_tests.rs::conflicted_path_refused_names_the_path_and_gits_reason
+- Report refusal without inventing a path — src/join/join_run_error_display_tests.rs::conflicted_path_refused_without_a_path_says_the_paths_were_refused
+- Name the operation and suggest plain undo or checking its ID — src/join/join_run_error_display_restore_tests.rs::not_a_resolve_op_names_the_op_and_says_to_undo_it_plainly_or_check_the_id
+- Name the operation and corruption reason without suggesting a next step — src/join/join_run_error_display_restore_tests.rs::recorded_state_corrupt_names_the_op_and_the_reason_and_no_next_step
+- Show the ref and both tips and direct undo first — src/join/join_run_error_display_restore_tests.rs::restore_stale_names_the_ref_both_tips_and_to_undo_the_move_first
+- Identify a missing restore ref — src/join/join_run_error_display_restore_tests.rs::restore_stale_with_the_ref_gone_says_it_does_not_exist
+- Name the preserved state file and both ways forward — src/join/join_run_error_display_restore_tests.rs::state_present_names_the_kept_file_and_the_two_ways_on
+
+## onto_found
+
+- Pass an onto the git found, whatever id it found — src/join/onto_found_tests.rs::onto_found_passes_a_found_onto_and_refuses_a_missing_one_naming_it
+- Refuse an onto the git lacks with OntoMissing naming it — src/join/onto_found_tests.rs::onto_found_passes_a_found_onto_and_refuses_a_missing_one_naming_it
+
+## tip_found
+
+- Answer the id the git found for the tip — src/join/tip_found_tests.rs::tip_found_answers_the_found_id_and_refuses_a_missing_tip_naming_it
+- Refuse a tip the git lacks with TipMissing naming it as given, a ref or an id — src/join/tip_found_tests.rs::tip_found_answers_the_found_id_and_refuses_a_missing_tip_naming_it
+
+## decide_group_run_end
+
+- Keep stderr even for exit zero — src/snapshot/decide_group_run_end_tests.rs::exit_zero_keeps_its_stderr
+- Keep both nonzero code and stderr — src/snapshot/decide_group_run_end_tests.rs::a_non_zero_exit_keeps_its_code_and_stderr
+- Report signal exit without a code — src/snapshot/decide_group_run_end_tests.rs::killed_by_a_signal_is_exited_with_no_code
+- Truncate overlong exit stderr to 4096 bytes — src/snapshot/decide_group_run_end_tests.rs::stderr_is_cut_to_4096_bytes
+- Keep exactly 4096 bytes intact — src/snapshot/decide_group_run_end_tests.rs::stderr_at_4096_bytes_is_kept_whole
+- Include the I/O cause in SpawnFailed — src/snapshot/decide_group_run_end_tests.rs::a_spawn_error_is_spawn_failed_with_its_text
+- Replace invalid UTF-8 in exit stderr — src/snapshot/decide_group_run_end_tests.rs::invalid_utf8_in_stderr_is_replaced
+- Include elapsed limit and captured stderr on timeout — src/snapshot/decide_group_run_end_tests.rs::a_timed_out_run_is_timed_out_with_its_limit_and_stderr
+- Use empty text for a silent timeout — src/snapshot/decide_group_run_end_tests.rs::a_timed_out_run_with_no_stderr_is_timed_out_with_empty_stderr
+- Cap timeout stderr at 4096 bytes — src/snapshot/decide_group_run_end_tests.rs::a_timed_out_runs_stderr_is_cut_to_4096_bytes
+- Replace invalid UTF-8 in timeout stderr — src/snapshot/decide_group_run_end_tests.rs::invalid_utf8_in_a_timed_out_runs_stderr_is_replaced
+
+## outside_path
+
+- Reject a rooted path — src/snapshot/outside_path_tests.rs::outside_path_refuses_a_root_or_a_parent_part_and_passes_the_rest[("/abs/x", Some("Absolute"))]
+- Prefer Absolute to ParentPart on a rooted path — src/snapshot/outside_path_tests.rs::outside_path_refuses_a_root_or_a_parent_part_and_passes_the_rest[("/a/../b", Some("Absolute"))]
+- Reject a leading parent — src/snapshot/outside_path_tests.rs::outside_path_refuses_a_root_or_a_parent_part_and_passes_the_rest[("../x", Some("ParentPart"))]
+- Reject an interior parent — src/snapshot/outside_path_tests.rs::outside_path_refuses_a_root_or_a_parent_part_and_passes_the_rest[("a/../b", Some("ParentPart"))]
+- Reject a trailing parent — src/snapshot/outside_path_tests.rs::outside_path_refuses_a_root_or_a_parent_part_and_passes_the_rest[("a/..", Some("ParentPart"))]
+- Reject a lone parent — src/snapshot/outside_path_tests.rs::outside_path_refuses_a_root_or_a_parent_part_and_passes_the_rest[("..", Some("ParentPart"))]
+- Pass a relative file through the outside check — src/snapshot/outside_path_tests.rs::outside_path_refuses_a_root_or_a_parent_part_and_passes_the_rest[("a", None)]
+- Pass a nested file through the outside check — src/snapshot/outside_path_tests.rs::outside_path_refuses_a_root_or_a_parent_part_and_passes_the_rest[("a/b/c.txt", None)]
+- Allow a leading current-directory component through the outside check — src/snapshot/outside_path_tests.rs::outside_path_refuses_a_root_or_a_parent_part_and_passes_the_rest[("./a", None)]
+- Do not mistake embedded dots for a parent — src/snapshot/outside_path_tests.rs::outside_path_refuses_a_root_or_a_parent_part_and_passes_the_rest[("a..b/..c", None)]
+- Do not treat three dots as a parent — src/snapshot/outside_path_tests.rs::outside_path_refuses_a_root_or_a_parent_part_and_passes_the_rest[("...", None)]
+
+## hooked_refusal_text
+
+- Omit pre-commit output while naming exit 1 — src/snapshot/hooked_refusal_text_tests.rs::hooked_refusal_text_names_the_hook_and_its_exit_code_and_leaves_out_its_output[("pre-commit", 1, "the pre-commit hook refused the commit with exit code 1")]
+- Name commit-msg and exit 3 without its output — src/snapshot/hooked_refusal_text_tests.rs::hooked_refusal_text_names_the_hook_and_its_exit_code_and_leaves_out_its_output[("commit-msg", 3, "the commit-msg hook refused the commit with exit code 3")]
+- Preserve signal-derived exit 137 without output — src/snapshot/hooked_refusal_text_tests.rs::hooked_refusal_text_names_the_hook_and_its_exit_code_and_leaves_out_its_output[("pre-commit", 137, "the pre-commit hook refused the commit with exit code 137")]
+
+## Display for CommitPathsError
+
+- Name the absolute path and no writes — src/snapshot/commit_paths_error_display_tests.rs::commit_paths_error_shows_one_sentence_per_variant[ CommitPathsError::Absolute { path: path("/w/x") }]
+- Name the path containing a parent and no writes — src/snapshot/commit_paths_error_display_tests.rs::commit_paths_error_shows_one_sentence_per_variant[CommitPathsError::ParentPart { path: path("../x") }]
+- Name path and symlink and no writes — src/snapshot/commit_paths_error_display_tests.rs::commit_paths_error_shows_one_sentence_per_variant[CommitPathsError::ThroughSymlink { path: path("link/x"), link: path("link") }]
+- Name the path, inspection cause and no writes — src/snapshot/commit_paths_error_display_tests.rs::commit_paths_error_shows_one_sentence_per_variant[CommitPathsError::Ancestor { path: path("a/b/c"), error: Error::new(ErrorKind::PermissionDenied, "denied") }]
+- Name the ignored file and no commit — src/snapshot/commit_paths_error_display_tests.rs::commit_paths_error_shows_one_sentence_per_variant[CommitPathsError::NotAdded { path: path("ignored.txt") }]
+- Include the path refusal and no commit — src/snapshot/commit_paths_error_display_tests.rs::commit_paths_error_shows_one_sentence_per_variant[CommitPathsError::Paths(TreeWithPathsRefusal::FolderInFrom { path: path("src") })]
+- Include Git command, status and reason and no commit — src/snapshot/commit_paths_error_display_tests.rs::commit_paths_error_shows_one_sentence_per_variant[CommitPathsError::Git(git)]
+- Name the written commit, index cause and retained refs, files and possible index states — src/snapshot/commit_paths_error_display_tests.rs::commit_paths_error_shows_one_sentence_per_variant[CommitPathsError::IndexNotSet { commit, error: IndexTreeError::Unmerged { paths: vec![path("a.txt")] } }]
+
+## Display for CommitPathsFailure
+
+- Name the refusing hook and code but not output and report no commit — src/snapshot/commit_paths_failure_display_tests.rs::commit_paths_failure_shows_one_sentence_per_variant[ CommitPathsFailure::HookRefused(HookedCommitRefusal { hook: "pre-commit", code: 1, output: "lint: out\nlint: err\n".into(), })]
+- Display the underlying path error unchanged — src/snapshot/commit_paths_failure_display_tests.rs::commit_paths_failure_shows_one_sentence_per_variant[CommitPathsFailure::Paths(CommitPathsError::NotAdded { path: PathBuf::from("ignored.txt") })]
+
+## From<CommitPathsError> for CommitPathsFailure
+
+- Wrap a CommitPathsError in Paths without losing its payload — src/snapshot/commit_paths_failure_from_tests.rs::a_commit_paths_error_becomes_paths_with_the_same_error
+
+## remote_intent_verdict
+
+- Answer None when no record has the key — src/op/remote_intent_verdict_tests.rs::remote_intent_verdict_cases
+- Answer AlreadyOpen with the last open remote intent for the key — src/op/remote_intent_verdict_tests.rs::remote_intent_verdict_cases
+- Answer Repeated with the done record for the key, even over an open remote intent — src/op/remote_intent_verdict_tests.rs::remote_intent_verdict_cases
+- Answer None for an unmarked intent or a failed record with the key — src/op/remote_intent_verdict_tests.rs::remote_intent_verdict_cases
+
+## close_intent_record
+
+- Done keeps the intent's identity, moves, values and remote mark, stamps the time given and answers Moved — src/op/close_intent_record_tests.rs::close_intent_record_cases
+- Failed keeps the same and answers NotMoved naming the refs given, absences included — src/op/close_intent_record_tests.rs::close_intent_record_cases
+- Refuse an id with no open intent with NotOpen naming it — src/op/close_intent_record_tests.rs::close_intent_record_cases
+
+## find_done_in
+
+- Give the first done record for the key — src/op/find_done_in_tests.rs::find_done_in_cases
+- Give none for an intent alone or a done record of another key — src/op/find_done_in_tests.rs::find_done_in_cases
+
+## open_intents_in
+
+- Give the intents with no later done or failed record for their id, in log order — src/op/open_intents_in_tests.rs::open_intents_in_cases
+
+## open_intents
+
+- Empty log has no open intents — src/op/open_intents_tests.rs::open_intents_are_kept_in_log_order
+- Return whole intents in order except those with a later done or failed record — src/op/open_intents_tests.rs::open_intents_are_kept_in_log_order
+
+## open_marked_intents
+
+- Empty log has no open marks — src/op/open_marked_intents_tests.rs::open_intents_come_back_in_log_order_remote_ones_included
+- Return local and remote intents with values in order, excluding later closures — src/op/open_marked_intents_tests.rs::open_intents_come_back_in_log_order_remote_ones_included
+
+## op_label
+
+- WUJI_OP carries the supplied id unchanged — src/op/op_label_tests.rs::op_label_is_wuji_op_carrying_the_op_id_given["op-123"]
+- WUJI_OP carries the supplied id unchanged — src/op/op_label_tests.rs::op_label_is_wuji_op_carrying_the_op_id_given["integration-op-1"]
+- WUJI_OP preserves an empty id — src/op/op_label_tests.rs::op_label_is_wuji_op_carrying_the_op_id_given[""]
+
+## close_record
+
+- Preserve identity and moves, setting closing time and done result — src/op/close_record_tests.rs::done_keeps_identity_and_moves[OpPhase::Done]
+- Carry failed phase and supplied failure — src/op/close_record_tests.rs::done_keeps_identity_and_moves[OpPhase::Failed]

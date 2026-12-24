@@ -1,7 +1,7 @@
 use crate::{history_changes::history_changes, object::Object, patch_lines::patch_lines, sha1::sha1, GitMemory};
 use std::path::PathBuf;
 use wuji_api::GitHistory;
-use wuji_types::{GitError, MergeTreeOutcome, Oid, PatchId, RefUpdate, ReplayOutcome};
+use wuji_types::{dropped_as_emptied, GitError, MergeTreeOutcome, Oid, PatchId, RefUpdate, ReplayOutcome};
 
 impl GitHistory for GitMemory {
     fn is_ancestor(&self, a: &Oid, b: &Oid) -> Result<bool, GitError> {
@@ -73,8 +73,18 @@ impl GitHistory for GitMemory {
         let mut store = self.begin("replay")?;
         let tip = store.refs.get(tip_ref).cloned()
             .ok_or_else(|| GitError::refusal(vec![], format!("unknown ref: {tip_ref}")))?;
+        let range = store.history_range(base, &tip, false)?;
+        for id in &range {
+            if store.commit_info(id)?.parents.len() > 1 {
+                return Err(GitError {
+                    args: vec![],
+                    code: Some(128),
+                    stderr: "fatal: replaying merge commits is not supported yet!".into(),
+                });
+            }
+        }
         let mut current = onto.clone();
-        for id in store.history_range(base, &tip, false)? {
+        for id in range {
             let Object::Commit(info, committer) = store.object(&id)?.clone() else {
                 return Err(GitError::refusal(vec![], format!("not a commit: {id}")));
             };
@@ -82,10 +92,14 @@ impl GitHistory for GitMemory {
             let MergeTreeOutcome::Clean(tree) = merged else {
                 return Ok(ReplayOutcome::Conflicted);
             };
-            if matches!(info.parents.as_slice(), [parent] if !store.keep_emptied
-                && store.commit_info(&current)?.tree == tree
-                && store.commit_info(parent)?.tree != info.tree)
-            {
+            let emptied = !store.keep_emptied && {
+                let tip_tree = store.commit_info(&current)?.tree.clone();
+                dropped_as_emptied(&tree, &tip_tree, &info.tree, || match info.parents.first() {
+                    Some(parent) => store.commit_info(parent).map(|commit| commit.tree.clone()),
+                    None => store.tree_of_files(&[]),
+                })?
+            };
+            if emptied {
                 continue;
             }
             current = store.commit_tree(&tree, &[current], &info.message, Some(&info.author), Some(&committer))?;

@@ -20,3 +20,5 @@ mod replay_onto_a_new_base;
 pub use replay_onto_a_new_base::replay_onto_a_new_base;
 mod replay_conflicting_is_conflicted;
 pub use replay_conflicting_is_conflicted::replay_conflicting_is_conflicted;
+mod replay_refuses_a_merge_commit;
+pub use replay_refuses_a_merge_commit::replay_refuses_a_merge_commit;

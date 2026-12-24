@@ -9,7 +9,15 @@ impl Store {
         self.remotes.get(name).cloned().ok_or_else(|| GitError {
             args: vec![name.into()],
             code: Some(missing_code),
-            stderr: format!("unknown remote: {name}"),
+            stderr: match missing_code {
+                128 => format!(
+                    "fatal: '{name}' does not appear to be a git repository\n\
+                     fatal: Could not read from remote repository.\n\n\
+                     Please make sure you have the correct access rights\n\
+                     and the repository exists."
+                ),
+                _ => format!("unknown remote: {name}"),
+            },
         })
     }
 }

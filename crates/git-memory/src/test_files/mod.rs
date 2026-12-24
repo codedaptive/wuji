@@ -10,11 +10,13 @@ mod move_entry;
 mod parents;
 mod repo;
 mod resolve;
+mod runnable;
 mod set_mtime;
 mod sparse_worktree;
 mod stamp;
 mod test_files;
 mod tree_size;
+mod write_file;
 
 pub(crate) use test_files::TestFiles;
 
@@ -44,6 +46,9 @@ mod parents_tests;
 
 #[cfg(test)]
 mod resolve_tests;
+
+#[cfg(test)]
+mod runnable_tests;
 
 #[cfg(test)]
 mod set_mtime_tests;

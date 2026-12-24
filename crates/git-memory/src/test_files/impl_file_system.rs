@@ -19,15 +19,20 @@ impl FileSystem for TestFiles {
 
     fn write_whole(&self, path: &Path, bytes: &[u8]) -> io::Result<()> {
         let mut g = self.lock();
-        let path = g.resolve(path, false)?;
-        g.parents(&path)?;
-        if is_folder(&g, &path) {
-            return Err(ErrorKind::IsADirectory.into());
-        }
-        g.links.remove(&path);
-        g.files.insert(path.clone(), bytes.to_vec());
-        g.stamp(&path);
+        let path = g.write_file(path, bytes)?;
+        g.marks.remove(&path);
         Ok(())
+    }
+
+    fn write_whole_executable(&self, path: &Path, bytes: &[u8]) -> io::Result<()> {
+        let mut g = self.lock();
+        let path = g.write_file(path, bytes)?;
+        g.marks.insert(path);
+        Ok(())
+    }
+
+    fn runnable(&self, path: &Path) -> bool {
+        self.lock().runnable(path)
     }
 
     fn append_line(&self, path: &Path, bytes: &[u8]) -> io::Result<()> {
@@ -53,6 +58,7 @@ impl FileSystem for TestFiles {
         }
         let link = g.links.remove(&path);
         g.stamps.remove(&path);
+        g.marks.remove(&path);
         Ok(g.files.remove(&path).is_some() || link.is_some())
     }
 
@@ -104,6 +110,7 @@ impl FileSystem for TestFiles {
         g.dirs.retain(|key| !key.starts_with(&path));
         g.links.retain(|key, _| !key.starts_with(&path));
         g.stamps.retain(|key, _| !key.starts_with(&path));
+        g.marks.retain(|key| !key.starts_with(&path));
         Ok(before != g.files.len() + g.dirs.len() + g.links.len())
     }
 

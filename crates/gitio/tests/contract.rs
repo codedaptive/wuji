@@ -35,6 +35,11 @@ fn writable() -> (Git, TestRepo, impl Fn(&str, &[u8])) {
     })
 }
 
+#[cfg(unix)]
+fn link_folder(_: &TestRepo, target: &Path, link: &Path) {
+    std::os::unix::fs::symlink(target, link).unwrap();
+}
+
 fn gone_folder(_: &TestRepo, path: &Path) {
     fs::remove_dir_all(path).unwrap();
 }
@@ -44,4 +49,4 @@ wuji_api::contract_cases!(refs, fresh);
 wuji_api::contract_cases!(objects, fresh);
 wuji_api::contract_cases!(history, fresh);
 wuji_api::contract_cases!(remote, pair);
-wuji_api::contract_cases!(folder, writable, gone_folder);
+wuji_api::contract_cases!(folder, writable, gone_folder, link_folder);

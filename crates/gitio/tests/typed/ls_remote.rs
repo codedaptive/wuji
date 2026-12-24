@@ -13,12 +13,15 @@ fn ls_remote() {
     set_ref(&remote.git, &topic.1, &tip);
     set_ref(&remote.git, &other.1, &tip);
     raw_git(&local.path, &["remote", "add", "peer", remote.path.to_str().unwrap()], &raw_opts());
+    let missing_path = local.path.join("no-such-remote.git").to_str().unwrap().to_string();
     crate::rows([
         ("all refs", ("peer", vec![], Ok(vec![topic.clone(), other]))),
         ("whole part", ("peer", vec!["topic".into()], Ok(vec![topic]))),
         ("no match", ("peer", vec!["opic".into()], Ok(vec![]))),
-        ("unknown", ("missing", vec![], Err(Some(128)))),
+        ("unknown", ("missing", vec![], Err((Some(128), true)))),
+        ("missing path", (missing_path.as_str(), vec![], Err((Some(128), true)))),
+        ("refused connection", ("http://127.0.0.1:1/none.git", vec![], Err((Some(128), true)))),
     ], |(name, patterns, expected)| {
-        assert_eq!(local.git.ls_remote(name, &patterns).map_err(|e| e.code), expected);
+        assert_eq!(local.git.ls_remote(name, &patterns).map_err(|e| (e.code, e.is_unreachable())), expected);
     });
 }

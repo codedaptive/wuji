@@ -8,10 +8,12 @@ fn check_paths_names_the_first_invalid_path() {
     for (paths, expected) in [
         (list(&[]), Ok(())),
         (list(&["a", "b/c"]), Ok(())),
-        (list(&["a", ""]), Err("invalid path: ")),
-        (list(&["a/..", "a//b"]), Err("invalid path: a/..")),
-        (list(&["ok", "a//b"]), Err("invalid path: a//b")),
-        (list(&["./a"]), Err("invalid path: ./a")),
+        (list(&["a//b", "./a", "a/..", "a/"]), Ok(())),
+        (list(&["a", ""]), Err("not a usable path: \"\"")),
+        (list(&["ok", "-x", ""]), Err("not a usable path: \"-x\"")),
+        (list(&["a\nb"]), Err("not a usable path: \"a\\nb\"")),
+        (list(&["a\rb"]), Err("not a usable path: \"a\\rb\"")),
+        (list(&["a\0b"]), Err("not a usable path: \"a\\0b\"")),
     ] {
         assert_eq!(check_paths(&paths), expected.map_err(|text| GitError::refusal(vec![], text)), "{paths:?}");
     }

@@ -13,9 +13,15 @@ pub mod entropy;
 pub mod file_system;
 pub mod runner;
 pub mod log_ops;
+pub mod join_ops;
+pub mod snapshot_ops;
 
 mod log_owner;
 pub use log_owner::LogOwner;
+mod join_owner;
+pub use join_owner::JoinOwner;
+mod snapshot_owner;
+pub use snapshot_owner::SnapshotOwner;
 mod file_system_owner;
 pub use file_system_owner::FileSystemOwner;
 mod runner_owner;

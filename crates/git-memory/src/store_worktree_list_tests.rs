@@ -1,11 +1,11 @@
 // codechi:test zut
-use crate::test_files::TestFiles;
-use wuji_api::{GitFolder, GitObjects, GitRepo};
+use crate::{test_files::TestFiles, GitMemory};
+use wuji_api::{FileSystem, GitFolder, GitObjects, GitRepo};
 use wuji_types::Worktree;
 
 #[test]
 fn worktree_list() {
-    let (git, _) = TestFiles::repo();
+    let (git, files) = TestFiles::repo();
     let top = git.repo();
     let first = top.with_file_name("alpha");
     let last = top.join("nested/zeta");
@@ -13,18 +13,30 @@ fn worktree_list() {
     let commit = git.commit_tree(&tree, &[], "base", None, None).unwrap();
     git.worktree_add(&last, &commit, Some("topic")).unwrap();
     git.worktree_add(&first, &commit, None).unwrap();
-    assert_eq!(git.worktree_list().unwrap(), vec![
+    let mut expected = vec![
         Worktree {
             path: top.to_owned(), head: None, branch: Some("refs/heads/main".into()),
             bare: false, detached: false, prunable: false, admin_dir: None,
         },
         Worktree {
-            path: first, head: Some(commit.clone()), branch: None,
+            path: first.clone(), head: Some(commit.clone()), branch: None,
             bare: false, detached: true, prunable: false, admin_dir: Some(top.join(".git/worktrees/alpha")),
         },
         Worktree {
             path: last, head: Some(commit), branch: Some("refs/heads/topic".into()),
             bare: false, detached: false, prunable: false, admin_dir: Some(top.join(".git/worktrees/zeta")),
         },
-    ]);
+    ];
+    assert_eq!(git.worktree_list().unwrap(), expected);
+    files.remove_tree(&first).unwrap();
+    expected[1].prunable = true;
+    assert_eq!(git.worktree_list().unwrap(), expected);
+}
+
+#[test]
+fn worktree_list_without_files() {
+    assert_eq!(GitMemory::new("repo").worktree_list(), Ok(vec![Worktree {
+        path: "repo".into(), head: None, branch: Some("refs/heads/main".into()),
+        bare: false, detached: false, prunable: false, admin_dir: None,
+    }]));
 }

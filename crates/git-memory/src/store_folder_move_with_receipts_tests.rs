@@ -41,12 +41,17 @@ fn folder_move_with_receipts() {
     }
 
     let refused = Refused(vec!["a".into(), "z".into()]);
-    for (case, local, receipt, sparse, outcome, tracked, added, deleted, removed) in [
-        ("clean", old, None, false, Moved, new, new, None, edit),
-        ("blocked", edit, None, false, refused.clone(), edit, None, old, None),
-        ("retry", old, edit, false, Moved, new, new, None, None),
-        ("retry refused", edit, edit, false, refused, edit, None, old, None),
-        ("outside cone", edit, edit, true, Moved, edit, None, old, None),
+    let top = ["a", "z", "delete", "removed"];
+    let far = ["far/a", "far/z", "far/delete", "far/removed"];
+    let other = Some("other");
+    for (case, local, receipt, (cone, names), outcome, tracked, added, deleted, removed) in [
+        ("clean", old, None, (None, top), Moved, new, new, None, edit),
+        ("blocked", edit, None, (None, top), refused.clone(), edit, None, old, None),
+        ("retry", old, edit, (None, top), Moved, new, new, None, None),
+        ("retry refused", edit, edit, (None, top), refused.clone(), edit, None, old, None),
+        ("outside cone", edit, edit, (other, far), Moved, edit, None, old, None),
+        ("top-level clean", old, None, (other, top), Moved, new, None, None, edit),
+        ("top-level blocked", edit, None, (other, top), refused, edit, None, old, None),
     ] {
         let (git, files) = TestFiles::repo();
         let root = git.repo();
@@ -54,11 +59,7 @@ fn folder_move_with_receipts() {
             let blob = git.write_blob(bytes).unwrap();
             git.tree_of_files(&paths.iter().map(|p| (p.to_string(), blob.clone())).collect::<Vec<_>>()).unwrap()
         };
-        let [a, z, delete, removed_path] = if sparse {
-            ["far/a", "far/z", "far/delete", "far/removed"]
-        } else {
-            ["a", "z", "delete", "removed"]
-        };
+        let [a, z, delete, removed_path] = names;
         let base = tree(&[a, z, delete, removed_path], b"old");
         let commit = git.commit_tree(&base, &[], "base", None, None).unwrap();
         let branch = "refs/heads/main".to_string();
@@ -66,8 +67,8 @@ fn folder_move_with_receipts() {
         let index = tree(&[a, z, delete], b"old");
         let target = tree(&[a, z, "dir/receipt"], b"new");
         git.set_index(root, &index).unwrap();
-        if sparse {
-            git.sparse_set(root, &["other".into()]).unwrap();
+        if let Some(listed) = cone {
+            git.sparse_set(root, &[listed.into()]).unwrap();
         }
         for (path, text) in [(a, local), (z, local), (delete, old), (removed_path, edit), ("dir/receipt", receipt)] {
             if let Some(text) = text {

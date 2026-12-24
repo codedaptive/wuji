@@ -14,6 +14,8 @@ mod tree_of_files_none_is_the_empty_tree;
 pub use tree_of_files_none_is_the_empty_tree::tree_of_files_none_is_the_empty_tree;
 mod tree_of_files_refuses_a_bad_path;
 pub use tree_of_files_refuses_a_bad_path::tree_of_files_refuses_a_bad_path;
+mod commit_tree_refuses_a_nul_message;
+pub use commit_tree_refuses_a_nul_message::commit_tree_refuses_a_nul_message;
 mod commit_info_reads_back_commit_tree;
 pub use commit_info_reads_back_commit_tree::commit_info_reads_back_commit_tree;
 mod tree_of_a_commit_is_its_tree;

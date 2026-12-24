@@ -104,6 +104,7 @@
 
 ## GitObjects::commit_tree
 
+- Refuse a message holding NUL with “message contains NUL” and no exit code — wuji-api contract::objects::commit_tree_refuses_a_nul_message
 - Preserve tree, parents, author with raw date and message on a commit round trip — wuji-api contract::objects::commit_info_reads_back_commit_tree
 
 ## GitObjects::tree_of
@@ -167,6 +168,7 @@
 ## GitHistory::changed_files
 
 - Name the paths that differ between the trees — wuji-api contract::history::changed_files_names_differing_paths
+- Name both paths of a file moved with identical content — wuji-api contract::history::changed_files_names_differing_paths
 
 ## GitHistory::patch_id
 
@@ -187,6 +189,7 @@
 
 - Return the proposed move onto the new base without moving the ref — wuji-api contract::history::replay_onto_a_new_base
 - Report a conflict without moving the ref — wuji-api contract::history::replay_conflicting_is_conflicted
+- Refuse a merge commit in the range with code 128 and git's text, without moving the ref — wuji-api contract::history::replay_refuses_a_merge_commit
 
 ## GitHistory::replay_available
 
@@ -196,10 +199,12 @@
 
 - Copy the source ref and its objects — wuji-api contract::remote::fetch_ref_copies_a_ref
 - Report MissingSource for a missing remote ref — wuji-api contract::remote::fetch_ref_missing_source
+- Answer code 128 and git's text, read as unreachable, for an unknown remote name — wuji-api contract::remote::unknown_remote_name_is_unreachable
 
 ## GitRemote::ls_remote
 
-- No case: the remote suite has no ls_remote case in wave 1; gitio — tests/typed/ls_remote.rs::ls_remote
+- Answer code 128 and git's text, read as unreachable, for an unknown remote name — wuji-api contract::remote::unknown_remote_name_is_unreachable
+- List every ref under a glob at any depth, not a sibling sharing its prefix, only the named ref for an exact pattern, and a ref by its tail at a whole path boundary — wuji-api contract::remote::ls_remote_glob_lists_the_refs_under_it
 
 ## GitRemote::push_labelled
 
@@ -207,6 +212,7 @@
 - Report UpToDate for an unchanged ref — wuji-api contract::remote::push_labelled_up_to_date
 - Refuse a stale lease and keep the remote ref — wuji-api contract::remote::push_labelled_stale_lease_is_refused
 - Leave all remote refs unchanged on one atomic refusal — wuji-api contract::remote::push_labelled_atomic_one_refused_refuses_all
+- Answer code 128 and git's text, read as unreachable, for an unknown remote name — wuji-api contract::remote::unknown_remote_name_is_unreachable
 
 ## GitRemote::remote_push_urls
 
@@ -214,6 +220,7 @@
 
 ## GitFolder::head
 
+- Answer a folder named through a symlinked parent as its real path (unix) — wuji-api contract::folder::a_folder_through_a_symlinked_parent_answers_as_its_real_path
 - Return the checked-out branch ref and commit — wuji-api contract::folder::head_names_the_branch_and_commit
 
 ## GitFolder::put_on_branch
@@ -254,7 +261,7 @@
 
 ## GitFolder::snapshot_tree_excluding
 
-- Omit files under an excluded folder — wuji-api contract::folder::snapshot_tree_excluding_leaves_out_an_excluded_folder
+- Omit new files under a folder of the excluded name at the top and at any depth, and take a file named like the folder — wuji-api contract::folder::snapshot_tree_excluding_leaves_out_an_excluded_folder
 
 ## GitFolder::commit_with_hooks
 
@@ -268,6 +275,7 @@
 - Report sparse mode after setting paths and whole mode after disabling it — wuji-api contract::folder::is_sparse_after_set_and_off
 - Refuse an empty sparse path before Git — wuji-api contract::folder::sparse_set_refuses_an_empty_path
 - Keep the files directly inside a parent folder of a listed path — wuji-api contract::folder::sparse_set_keeps_files_inside_a_parent
+- Store and match the paths normalized as git does (`a//b` as `a/b`, `./c` as `c`, `other/..` dropped) — wuji-api contract::folder::sparse_set_normalizes_the_paths
 
 ## GitFolder::sparse_list
 
@@ -279,6 +287,7 @@
 - Leave the linked worktree clean after widening its selection — wuji-api contract::folder::sparse_set_writes_the_covered_files
 - List both the existing and newly added sparse paths — wuji-api contract::folder::sparse_add_adds_a_path
 - Refuse a folder that is not sparse with git's code 128 and change nothing — wuji-api contract::folder::sparse_add_refuses_a_folder_that_is_not_sparse
+- Store the added paths normalized as git does (`c/../other/` as `other`) — wuji-api contract::folder::sparse_set_normalizes_the_paths
 
 ## GitFolder::is_sparse
 
@@ -287,7 +296,7 @@
 ## GitFolder::sparse_off
 
 - Report sparse mode after setting paths and whole mode after disabling it — wuji-api contract::folder::is_sparse_after_set_and_off
-- Write the whole tree, keeping local edits and files deleted inside the cone — wuji-api contract::folder::sparse_off_writes_the_whole_tree
+- Write the whole tree, keeping local edits — wuji-api contract::folder::sparse_off_writes_the_whole_tree
 
 ## GitFolder::nested_pins
 
@@ -300,6 +309,7 @@
 
 ## GitFolder::worktree_list
 
+- Mark a linked worktree whose folder is gone as prunable and keep its entry; a present folder is not prunable — wuji-api contract::folder::worktree_list_marks_a_gone_folder_prunable
 - List the linked folder with its branch and HEAD after creation and only the original after removal — wuji-api contract::folder::worktree_add_list_remove
 
 ## GitFolder::worktree_remove
@@ -402,8 +412,8 @@
 
 ## contract_cases!(log_ops, factory, git, hold)
 
-- `git` gives the repository whose refs the log moves — wuji-api contract::log_ops::{apply_moves_its_refs_and_reads_back_done, same_key_again_answers_repeated, stale_old_value_moves_nothing, values_read_back_with_their_record, protected_ref_moved_backward_is_refused}
-- `hold` holds the named lock as another holder with the given key — wuji-api contract::log_ops::held_lock_answers_its_holder
+- `git` gives the repository whose refs the log moves — wuji-api contract::log_ops::{apply_moves_its_refs_and_reads_back_done, same_key_again_answers_repeated, stale_old_value_moves_nothing, values_read_back_with_their_record, protected_ref_moved_backward_is_refused, remote_intent_is_open_then_closed_then_repeated}
+- `hold` holds the named lock as another holder with the given key — wuji-api contract::log_ops::{held_lock_answers_its_holder, with_lock_names_the_holder}
 
 ## LogOps::apply
 
@@ -468,6 +478,27 @@
 
 - No case: the suite lists none (SPEC-api)
 
+## LogOps::with_lock
+
+- Run the work under a free lock and return its value, releasing the lock so a second call on it runs too — wuji-api contract::log_ops::with_lock_runs_work_and_releases_the_lock
+- Answer Lock(Held) naming the holder without running the work when another holder has the lock — wuji-api contract::log_ops::with_lock_names_the_holder
+
+## LogOps::open_remote_intent
+
+- Answer Opened for a new operation, AlreadyOpen while its intent is open, and Repeated once it is closed done — wuji-api contract::log_ops::remote_intent_is_open_then_closed_then_repeated
+
+## LogOps::close_intent
+
+- Close an open remote intent as done, so its last record reads Done — wuji-api contract::log_ops::remote_intent_is_open_then_closed_then_repeated
+
+## LogOps::read_marked_log
+
+- Read the operation's closing record last for it, with phase Done — wuji-api contract::log_ops::remote_intent_is_open_then_closed_then_repeated
+
+## LogOps::host_name
+
+- Answer a host name that is not empty — wuji-api contract::log_ops::host_name_is_not_empty
+
 ## FileSystemOwner::file_system
 
 - Give a fresh file system for the case — wuji-api contract::file_system (every case)
@@ -501,9 +532,18 @@
 - Replace a link with a file without changing the target — wuji-api contract::file_system::a_removed_or_overwritten_link_no_longer_shows
 - Make missing parents and replace the whole file on a second write — wuji-api contract::file_system::write_whole_then_read_gives_the_bytes_back
 
+## FileSystem::write_whole_executable
+
+- Write a file that runnable then answers true for — wuji-api contract::file_system::executable_file_is_runnable
+
+## FileSystem::runnable
+
+- Answer true for a file written executable — wuji-api contract::file_system::executable_file_is_runnable
+- Answer false for a missing path, a folder and a broken link — wuji-api contract::file_system::missing_folder_and_broken_link_are_not_runnable
+- Answer false for an ordinary file on unix and true elsewhere — wuji-api contract::file_system::ordinary_file_runnable_depends_on_platform
+
 ## FileSystem::append_line
 
-- Append through a link to the link's target and keep the link — git-memory src/test_files/impl_file_system_tests.rs::test_files_filesystem_contract_rows
 - Append a newline-terminated line of its own after a torn tail or in a new file — wuji-api contract::file_system::append_line_after_a_torn_tail_starts_its_own_line
 
 ## FileSystem::remove_file
@@ -513,7 +553,7 @@
 
 ## FileSystem::rename
 
-- Move a folder with its contents to the new path — git-memory src/test_files/impl_file_system_tests.rs::test_files_filesystem_contract_rows
+- Move a folder with its contents to the new path — wuji-api contract::file_system::rename_moves_a_folder_with_its_contents
 - Move the link itself without changing its target — wuji-api contract::file_system::a_removed_or_overwritten_link_no_longer_shows
 - Move the file and its bytes to the new path — wuji-api contract::file_system::rename_moves_a_file
 
@@ -540,7 +580,6 @@
 
 ## FileSystem::clone_tree
 
-- Answer Refused naming the build dir and create neither the build dir nor its file when the target's parent is a file — git-memory src/test_files/copy_tree_tests.rs::copy_tree
 - From an owner that clones, answer Shared or Copied naming the build dir and preserve the bytes of its direct and nested files — wuji-api contract::file_system::clone_tree_target_holds_the_source_files
 - From an owner that cannot clone, answer Refused naming the build dir and leave none of those files in the target — wuji-api contract::file_system::clone_tree_target_holds_the_source_files
 - After a successful clone, answer Kept naming the build dir on a second clone into the same folder — wuji-api contract::file_system::clone_tree_target_holds_the_source_files
@@ -556,7 +595,7 @@
 
 ## FileSystem::free_bytes
 
-- Answer InvalidInput for a path holding a NUL — git-memory src/test_files/impl_file_system_tests.rs::test_files_filesystem_contract_rows
+- Answer InvalidInput for a path holding a NUL — wuji-api contract::file_system::free_bytes_rejects_a_nul_path
 
 ## FileSystem::volume_of
 
@@ -588,3 +627,61 @@
 
 - Return the program's exit code and stderr — wuji-api contract::runner::exit_code_and_output_come_back
 - End an over-limit program and answer TimedOut with the limit — wuji-api contract::runner::past_its_limit_is_ended_as_a_timeout
+
+## JoinOwner::join
+
+- Give one JoinOps bound to a fresh repository — wuji-api contract::join_ops (every case)
+
+## contract_cases!(join_ops, factory, git)
+
+- `git` gives the repository the join replays in — wuji-api contract::join_ops::{replay_mapped_refuses_a_missing_tip, replay_mapped_by_id_refuses_a_missing_tip, replay_mapped_empty_range_is_clean, replay_mapped_by_id_empty_range_is_clean}
+
+## JoinOps::replay_mapped
+
+- Refuse an onto commit that does not exist with OntoMissing before looking up the tip — wuji-api contract::join_ops::replay_mapped_checks_onto_before_tip
+- Refuse a tip ref that does not exist with TipMissing naming the ref — wuji-api contract::join_ops::replay_mapped_refuses_a_missing_tip
+- Answer Clean at onto with no mapped commits and nothing settled for an empty range — wuji-api contract::join_ops::replay_mapped_empty_range_is_clean
+
+## JoinOps::replay_mapped_by_id
+
+- Refuse an onto commit that does not exist with OntoMissing before looking up the tip — wuji-api contract::join_ops::replay_mapped_by_id_checks_onto_before_tip
+- Refuse a tip that does not exist with TipMissing naming its id — wuji-api contract::join_ops::replay_mapped_by_id_refuses_a_missing_tip
+- Answer Clean at onto with no mapped commits and nothing settled for an empty range — wuji-api contract::join_ops::replay_mapped_by_id_empty_range_is_clean
+
+## JoinOps::settle_receipts
+
+- Return a clean answer unchanged with nothing settled — wuji-api contract::join_ops::clean_receipts_are_unchanged
+
+## JoinOps::replay_mapped_continued
+
+- No case: real only, never a case (SPEC-api, join_ops); join — src/replay_mapped_continued_settling_tests.rs::conflicted_merge_commit_is_rejected
+
+## JoinOps::resolved_commit_of
+
+- No case: real only, never a case (SPEC-api, join_ops); join — src/resolved_commit_of_tests.rs::commit_read_and_write_failures_are_git_errors
+
+## JoinOps::replay_range_start_with_origin
+
+- No case: real only, never a case (SPEC-api, join_ops); join — src/replay_range_start_with_origin_tests.rs::{replay_range_start_with_origin_returns_none_for_an_unrelated_zone, replay_range_start_with_origin_keeps_the_start_for_an_unrelated_origin, replay_range_start_with_origin_propagates_an_ancestry_failure}
+
+## JoinOps::read_marked_files
+
+- No case: the stand-in answers it only from what the test set (SPEC-api, join_ops); join — src/read_marked_files_tests.rs::a_link_to_a_directory_reports_a_file_read_error
+
+## JoinOps::write_conflicted_files
+
+- No case: the stand-in answers it only from what the test set (SPEC-api, join_ops); join — src/write_conflicted_files_tests.rs::blob_write_failure_is_a_git_error
+
+## SnapshotOwner::snapshot
+
+- Give one SnapshotOps bound to a fresh repository — wuji-api contract::snapshot_ops (every case)
+
+## contract_cases!(snapshot_ops, factory, git)
+
+- `git` gives the repository whose commit commit_paths takes as parent — wuji-api contract::snapshot_ops::no_paths_are_the_same
+
+## SnapshotOps::commit_paths
+
+- Refuse an absolute path with Paths(Absolute) naming it, before reading the parent — wuji-api contract::snapshot_ops::absolute_path_is_refused_before_reading
+- Refuse a path with a `..` part with Paths(ParentPart) naming it, before reading the parent — wuji-api contract::snapshot_ops::parent_part_is_refused_before_reading
+- Answer Same for no paths — wuji-api contract::snapshot_ops::no_paths_are_the_same

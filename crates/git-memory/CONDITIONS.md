@@ -68,10 +68,15 @@
 - Accumulate unmerged paths in sorted order without duplicates across calls — src/git_memory_mark_unmerged_tests.rs::mark_unmerged
 - Reject a folder that is not a worktree — src/git_memory_mark_unmerged_tests.rs::mark_unmerged
 
+## GitMemory::folder_key
+
+- Look a folder up through a symlinked parent by its real path — src/git_memory_folder_key_tests.rs::folder_through_symlink
+- Name the path as given when the folder is not registered — src/git_memory_folder_key_tests.rs::folder_through_symlink
+
 ## GitFolder::head
 
 - Refuse an all-zero detached HEAD with gitio’s `-c diff.autoRefreshIndex=false status --porcelain=v2 --branch -z --untracked-files=no --no-renames --ignore-submodules=all`, status 128 and “fatal: bad object HEAD” without a trailing newline — src/git_memory_zero_head_tests.rs::zero_head
-
+- Answer a folder named through a symlinked parent as its real path (unix) — wuji-api contract::folder::a_folder_through_a_symlinked_parent_answers_as_its_real_path
 - Return the full branch ref and no commit before the first ref update — src/store_head_tests.rs::head
 - Return the same branch and its commit after the ref update — src/store_head_tests.rs::head
 
@@ -131,6 +136,7 @@
 - On a successful retry, write the incoming receipt and clear the removed receipt — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
 - On a blocked retry, clear both receipts without writing the incoming replacement — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
 - Outside the cone, leave ordinary files alone but clear both retry receipts — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
+- In a sparse folder, update or refuse top-level files as inside the cone — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
 - Preserve a local edit when the target content is already staged — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
 - Keep a locally recreated receipt after a staged deletion when no retry is needed — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
 - Refuse a conflicting staged edit or staged deletion without changing the index or file — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
@@ -150,7 +156,8 @@
 
 - Capture edits, additions and deletions inside the cone, including top-level files and files directly inside parents of listed paths — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
 - For non-excluded files, keep base contents despite local edits only outside the cone — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
-- Keep the base subtree and omit new files under an excluded folder — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
+- Keep base files under an excluded folder at their base value, and leave out new files under a folder of that name at the top and at any depth, never a file named like the folder — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
+- Leave out an untracked path marked with mark_ignored while taking a tracked one — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
 - Exclude an exact path without excluding siblings or descendants — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
 - Leave the index unchanged and HEAD without a commit — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
 - Report the invalid folder exclude for empty or absolute paths, dot or parent steps, trailing or doubled slashes and NUL bytes — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
@@ -165,14 +172,18 @@
 
 - Report a new worktree as not sparse — src/store_is_sparse_tests.rs::is_sparse
 - Report sparse checkout after setting even an empty path list — src/store_is_sparse_tests.rs::is_sparse
+- Report a folder as not sparse after sparse_set or sparse_add on an all-zero HEAD without an index, keeping the stored list, and as sparse once the folder has an index — src/store_is_sparse_tests.rs::is_sparse
 
 ## GitFolder::sparse_add
 
 - Write newly covered files from the index and keep the worktree clean — src/store_sparse_add_tests.rs::sparse_add_files
 - Merge new paths with existing paths in sorted order without duplicates — src/store_sparse_add_tests.rs::sparse_add
-- Refuse an empty path, parent step or doubled slash without an exit code or partial additions, whether or not the folder is sparse — src/store_sparse_add_tests.rs::sparse_add
+- Keep the stored paths as they are and add the new ones beside them, so a stored `src/` still covers only the top of src — src/store_sparse_add_tests.rs::sparse_add_files
+- Store the added paths as git does: repeated and trailing `/` collapsed, `.` parts dropped, `..` resolved (a last `.` or `..` part leaves a trailing `/`), spaces and tabs at the ends trimmed, a path that resolves to the top dropped, a path under a listed path dropped — src/store_sparse_add_tests.rs::sparse_add, src/sparse_normalize_tests.rs::sparse_normalize_rows
+- Refuse with `sparse-checkout add -- <paths...>` and code 128, changing nothing, a path starting with `/` or `!` or holding `*?[]` with git's `specify directories rather than patterns` text, and then a path that climbs above the top with `fatal: could not normalize path <path>` — src/store_sparse_add_tests.rs::sparse_add
+- Refuse an empty path, a path starting with `-` or a path holding a line break or NUL as `not a usable path: <path quoted>` without args, an exit code or partial additions, before checking that the folder is sparse — src/store_sparse_add_tests.rs::sparse_add
 - Refuse a folder that is not sparse with `sparse-checkout add -- <paths...>` in supplied order, code 128 and `fatal: no sparse-checkout to add to` without a trailing newline, changing nothing — src/store_sparse_add_tests.rs::sparse_add
-- On an all-zero HEAD, merge and store the sorted, distinct paths successfully; write newly covered files with an index and write nothing without one — src/store_sparse_add_tests.rs::sparse_add_zero_head
+- On an all-zero HEAD, merge and store the normalized, sorted, distinct paths successfully; write newly covered files with an index and write nothing without one — src/store_sparse_add_tests.rs::sparse_add_zero_head
 
 ## GitFolder::sparse_list
 
@@ -189,13 +200,16 @@
 ## GitFolder::sparse_set
 
 - On an unborn branch, change only the sparse list — src/store_sparse_set_tests.rs::sparse_set
-- On an all-zero HEAD with an index, replace the sorted, distinct list successfully, write missing cone files from the index, keep top-level files and remove clean files outside the cone — src/store_sparse_set_tests.rs::sparse_set
-- On an all-zero HEAD without an index, store the sorted, distinct list before refusing with `read-tree -m -u HEAD`, status 128 and `fatal: failed to unpack tree object HEAD` without a trailing newline — src/store_sparse_set_tests.rs::sparse_set
+- On an all-zero HEAD with an index, replace the normalized, sorted, distinct list successfully, write missing cone files from the index, keep top-level files and remove clean files outside the cone — src/store_sparse_set_tests.rs::sparse_set
+- On an all-zero HEAD without an index, store the normalized, sorted, distinct list before refusing with `read-tree -m -u HEAD`, status 128 and `fatal: failed to unpack tree object HEAD` without a trailing newline — src/store_sparse_set_tests.rs::sparse_set
 - Initialize an absent index from HEAD and write missing cone files from the index — src/store_sparse_set_tests.rs::sparse_set_files
 - Keep edited files outside the cone and report them as changed — src/store_sparse_set_tests.rs::sparse_set_files
 - Remove clean files leaving the cone and prune their empty directories without changing the index — src/store_sparse_add_tests.rs::sparse_add_files
-- Replace the existing paths with the sorted, distinct supplied paths — src/store_sparse_set_tests.rs::sparse_set
-- Refuse an empty path, parent step or doubled slash without an exit code or a change to the existing paths — src/store_sparse_set_tests.rs::sparse_set
+- Replace the existing paths with the normalized, sorted, distinct supplied paths — src/store_sparse_set_tests.rs::sparse_set
+- Normalize the paths as git does before storing them: repeated and trailing `/` collapsed, `.` parts dropped, `..` resolved (a last `.` or `..` part leaves a trailing `/`), spaces and tabs at the ends trimmed, a path that resolves to the top dropped, a path under a listed path dropped — src/store_sparse_set_tests.rs::sparse_set, src/sparse_normalize_tests.rs::sparse_normalize_rows
+- Refuse with `sparse-checkout set --cone -- <paths...>` and code 128, changing nothing, a path starting with `/` or `!` or holding `*?[]` with git's `specify directories rather than patterns` text, and then a path that climbs above the top with `fatal: could not normalize path <path>` — src/store_sparse_set_tests.rs::sparse_set
+- Match the files against the normalized paths, so `./src` covers `src/a` — wuji-api contract::folder::sparse_set_normalizes_the_paths
+- Refuse an empty path, a path starting with `-` or a path holding a line break or NUL as `not a usable path: <path quoted>` without an exit code or a change to the existing paths — src/store_sparse_set_tests.rs::sparse_set
 
 ## GitFolder::nested_pins
 
@@ -204,6 +218,7 @@
 
 ## GitFolder::worktree_add
 
+- Register the worktree under its real path — src/git_memory_folder_key_tests.rs::folder_through_symlink
 - Resolve a relative worktree path against the handle's folder and accept an existing empty folder — src/store_worktree_add_tests.rs::worktree_add
 - Create the named branch at the commit and attach HEAD to its full ref — src/store_worktree_add_tests.rs::worktree_add
 - Detach HEAD at the commit when no branch is supplied — src/store_worktree_add_tests.rs::worktree_add
@@ -216,11 +231,14 @@
 ## GitFolder::worktree_list
 
 - List a worktree with an all-zero HEAD as detached with no branch or commit — src/git_memory_zero_head_tests.rs::zero_head
+- Mark a linked worktree whose folder is gone as prunable and keep its entry; a present folder is not prunable — wuji-api contract::folder::worktree_list_marks_a_gone_folder_prunable
 - List the top worktree first on refs/heads/main with no commit or separate admin directory — src/store_worktree_list_tests.rs::worktree_list
 - List linked worktrees in path order with their commit and either a full branch ref or detached status — src/store_worktree_list_tests.rs::worktree_list
 - Locate each linked admin directory under the top worktree's .git/worktrees by its admin name: the base name, or the base name plus a number when that name is taken, recorded at worktree_add — src/store_worktree_list_tests.rs::worktree_list
 - Two linked folders with one base name get Git's numbered admin names — src/store_admin_dir_tests.rs::admin_dir
-- Mark neither the top nor linked worktrees as bare or prunable — src/store_worktree_list_tests.rs::worktree_list
+- Mark neither the top nor linked worktrees as bare — src/store_worktree_list_tests.rs::worktree_list
+- Answer each record with prunable false when no file system is attached — src/store_worktree_list_tests.rs::worktree_list_without_files
+- Mark a worktree whose folder is gone from the files as prunable, keeping its entry — src/store_worktree_list_tests.rs::worktree_list
 
 ## GitFolder::worktree_remove
 
@@ -252,7 +270,7 @@
 ## check_paths
 
 - Accept no paths and valid paths — src/check_paths_tests.rs::check_paths_names_the_first_invalid_path
-- Refuse with no exit code, naming the first empty, parent-step, doubled-slash or dot path as "invalid path: <path>" — src/check_paths_tests.rs::check_paths_names_the_first_invalid_path
+- Refuse with no exit code, naming the first path that is empty, starts with `-` or holds `\n`, `\r` or NUL as `not a usable path: <path quoted>`, and accept every other path — src/check_paths_tests.rs::check_paths_names_the_first_invalid_path
 
 ## covered
 
@@ -264,6 +282,12 @@
 - Return no entries for an absent folder — src/walk_folder_tests.rs::walk_folder
 - Return relative paths and file bytes, skipping the top .git directory but keeping a nested .git file — src/walk_folder_tests.rs::walk_folder
 - Skip named files and whole subtrees without skipping siblings with a shared prefix — src/walk_folder_tests.rs::walk_folder
+- Skip a folder of a named folder name at the top and at any depth, keeping a folder whose name only starts with it and a file named like it — src/walk_folder_tests.rs::walk_folder
+
+## under_folder_named
+
+- Match a path under a folder of the name, one or more path parts, at the top and at any depth, including a folder key with a trailing slash — src/under_folder_named_tests.rs::under_folder_named
+- Never match a path equal to the name, a folder whose name only starts or ends with it, or any path when no names are given — src/under_folder_named_tests.rs::under_folder_named
 
 ## io_refusal
 
@@ -296,6 +320,7 @@
 
 ## GitRemote::fetch_ref
 
+- Answer code 128 and git's text, read as unreachable, for an unknown remote name — wuji-api contract::remote::unknown_remote_name_is_unreachable
 - Copy the source ref and its objects — wuji-api contract::remote::fetch_ref_copies_a_ref
 - Report MissingSource for a missing remote ref — wuji-api contract::remote::fetch_ref_missing_source
 
@@ -303,12 +328,16 @@
 
 - List HEAD and all remote refs without patterns — src/impl_git_remote_tests.rs::ls_remote
 - List no HEAD entry when the remote's HEAD is all-zero — src/impl_git_remote_tests.rs::ls_remote
-- Match a pattern only at a whole tail path boundary — src/impl_git_remote_tests.rs::ls_remote
+- Match a pattern as git ls-remote does, wildmatch of `*/<pattern>` against `/<refname>` with no pathname flag: `*` crosses `/`, `?` and `[...]` match one character, an exact pattern matches only at a whole tail path boundary — src/impl_git_remote_tests.rs::ls_remote, src/ref_pattern_matches_tests.rs::ref_pattern_matches_rows
+- List every ref under a glob at any depth, not a sibling sharing its prefix, and only the named ref for an exact pattern — wuji-api contract::remote::ls_remote_glob_lists_the_refs_under_it
 - Return an empty list for no match — src/impl_git_remote_tests.rs::ls_remote
 - Report code 128 for an unknown remote — src/impl_git_remote_tests.rs::ls_remote
+- Answer code 128 and git's text, read as unreachable, for an unknown remote name — wuji-api contract::remote::unknown_remote_name_is_unreachable
+- Answer git's unreachable text for an unknown name at code 128 and keep the unknown-remote text at code 2 — src/store_remote_tests.rs::remote_answers_gits_text_for_an_unknown_name
 
 ## GitRemote::push_labelled
 
+- Answer code 128 and git's text, read as unreachable, for an unknown remote name — wuji-api contract::remote::unknown_remote_name_is_unreachable
 - Create the remote ref with its objects — wuji-api contract::remote::push_labelled_sets_a_ref
 - Report UpToDate for an unchanged ref — wuji-api contract::remote::push_labelled_up_to_date
 - Refuse a stale lease and keep the remote ref — wuji-api contract::remote::push_labelled_stale_lease_is_refused
@@ -420,6 +449,7 @@
 
 ## GitObjects::commit_tree
 
+- Refuse a message holding NUL with “message contains NUL” and no exit code before reading the tree — wuji-api contract::objects::commit_tree_refuses_a_nul_message
 - Preserve tree, parents, author with raw date and message on a commit round trip — wuji-api contract::objects::commit_info_reads_back_commit_tree
 
 ## GitObjects::tree_of
@@ -538,7 +568,8 @@
 
 - Return the proposed move onto the new base without moving the ref — wuji-api contract::history::replay_onto_a_new_base
 - Report a conflict without moving the ref — wuji-api contract::history::replay_conflicting_is_conflicted
-- Drop a single-parent commit the replay empties, keep one empty at its source, and answer onto when every commit is dropped — src/impl_git_history_replay_tests.rs::replay
+- Refuse a merge commit in the range with code 128 and git's text, without moving the ref — wuji-api contract::history::replay_refuses_a_merge_commit
+- Drop a single-parent or root commit the replay empties, keep one empty at its source, and answer onto when every commit is dropped — src/impl_git_history_replay_tests.rs::replay
 
 ## GitHistory::replay_available
 
@@ -562,3 +593,41 @@
 - Set a file's time, through a link to its target, and never let a later write stamp older — src/test_files/set_mtime_tests.rs::set_mtime
 - Stamp a link when it is made — src/test_files/make_link_tests.rs::make_link
 - Count a link's own time toward newest — src/test_files/tree_size_tests.rs::tree_size
+
+## TestFiles::write_whole_executable
+
+- Write a file that runnable then answers true for — wuji-api contract::file_system::executable_file_is_runnable
+
+## TestFiles::runnable
+
+- Answer true for a file written executable — wuji-api contract::file_system::executable_file_is_runnable
+- Answer false for a missing path, a folder and a broken link — wuji-api contract::file_system::missing_folder_and_broken_link_are_not_runnable
+- Answer false for an ordinary file on unix and true elsewhere — wuji-api contract::file_system::ordinary_file_runnable_depends_on_platform
+- Follow a link to a file written executable and answer true — src/test_files/runnable_tests.rs::runnable
+- Answer false for a link loop on every platform — src/test_files/runnable_tests.rs::runnable
+
+## TestFiles::write_whole
+
+- Clear the executable mark of the file it overwrites, so runnable is false on unix — src/test_files/runnable_tests.rs::runnable
+
+## TestFiles::append_line
+
+- Keep the executable mark of the file it appends to — src/test_files/runnable_tests.rs::runnable
+- Make a new file without the executable mark, so runnable is false on unix — src/test_files/runnable_tests.rs::runnable
+
+## TestFiles::rename
+
+- Carry the executable marks of a folder's files to the new folder — src/test_files/runnable_tests.rs::runnable
+- Move a folder's marks, files, links and times to the destination and leave none at the source — src/test_files/move_entry_tests.rs::move_entry
+- Carry a file's mark to its new path and drop it at the old one — src/test_files/move_entry_tests.rs::move_entry
+- Drop the destination's mark when a link moves over a marked file — src/test_files/move_entry_tests.rs::move_entry
+- Refuse a missing source or destination parent with NotFound, a move into itself with InvalidInput, a folder onto a non-empty folder with DirectoryNotEmpty, a file or link onto a folder with IsADirectory, and a folder onto a file or link with NotADirectory — src/test_files/move_entry_tests.rs::move_entry
+- Succeed when source and destination are the same — src/test_files/move_entry_tests.rs::move_entry
+
+## TestFiles::remove_file
+
+- Drop the file's executable mark, so a file appended later at that path is not runnable on unix — src/test_files/runnable_tests.rs::runnable
+
+## TestFiles::remove_tree
+
+- Drop the executable marks under the folder, so a file appended later there is not runnable on unix — src/test_files/runnable_tests.rs::runnable

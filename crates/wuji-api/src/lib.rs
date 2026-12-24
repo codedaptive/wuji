@@ -15,10 +15,14 @@ mod this_process;
 mod log_ops;
 mod file_system;
 mod runner;
+mod join_ops;
+mod snapshot_ops;
 
 pub use log_ops::LogOps;
 pub use file_system::FileSystem;
 pub use runner::Runner;
+pub use join_ops::JoinOps;
+pub use snapshot_ops::SnapshotOps;
 
 pub use clock::Clock;
 pub use entropy::Entropy;
