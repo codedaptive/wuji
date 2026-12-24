@@ -2,9 +2,9 @@
 use std::path::PathBuf;
 
 use gitio::{HookedCommitRefusal, Oid};
-use join::JoinError;
 use land::{HookedCommitSquashError, LandingStateError, SquashPartError};
 use oplog::{OpPhase, OpRecord, OpResult, RefMove};
+use wuji_types::JoinError;
 
 use super::{hooked_squash_error_report, squash_part_error_report};
 use crate::report::{ExitCode, Report};

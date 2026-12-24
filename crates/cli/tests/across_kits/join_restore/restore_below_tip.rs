@@ -4,9 +4,10 @@ use super::git_out::git_out;
 use super::restore_support::{ACTOR, REQUEST, ZONE};
 use super::support::Fixture;
 use super::tree::tree;
-use join::{JoinAnswer, JoinRunError, PausedJoin, RestoredJoin};
+use join::{JoinAnswer, PausedJoin, RestoredJoin};
 use oplog::{ApplyOutcome, OpCaller, OpPhase};
 use std::{fs, path::PathBuf};
+use wuji_types::JoinRunError;
 
 #[test]
 fn restore_of_a_pause_below_the_request_tip_answers_the_paused_commit_and_the_request_tip() {
@@ -40,7 +41,7 @@ fn restore_of_a_pause_below_the_request_tip_answers_the_paused_commit_and_the_re
             ZONE,
             REQUEST,
             ACTOR,
-            &join::Receipts(&|_| false),
+            &wuji_types::Receipts(&|_| false),
         )
         .map(|settled| settled.answer)
     })
@@ -59,7 +60,7 @@ fn restore_of_a_pause_below_the_request_tip_answers_the_paused_commit_and_the_re
                 &f.repo.path,
                 &caller_tree,
                 ACTOR,
-                &join::Receipts(&|_| false),
+                &wuji_types::Receipts(&|_| false),
             )
             .map(|settled| settled.answer.0)
         })

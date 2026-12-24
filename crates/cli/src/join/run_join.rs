@@ -1,8 +1,9 @@
-use ::join::{BaseJoinWith, PartnerName, Settled};
+use ::join::{BaseJoinWith, PartnerName};
 use oplog::KillPidProbe;
 use snapshot::{SaveError, SaveOutcome, SaveRule};
 use wuji_api::LogOps;
 use wuji_system::System;
+use wuji_types::Settled;
 
 use super::follow_answer::follow_answer;
 use super::{

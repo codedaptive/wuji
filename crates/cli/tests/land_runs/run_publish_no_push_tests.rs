@@ -17,11 +17,13 @@ use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
 use crate::json::{check, Report};
-use crate::support::{raw, Fixture, ZONE, CHILD_ENV};
+use crate::support::{raw, with_land_log, Fixture, ZONE, CHILD_ENV};
 use gitio::{Git, Oid};
 use crate::require_none_rule::require_none_rule;
 use land::{BatchLandAnswer, EvidenceChecked, LandRefs, Squash, SquashAnswer};
-use oplog::{IntentClose, KillPidProbe, LockName, Op, RefMove, RemoteIntentOutcome};
+use oplog::{KillPidProbe, LockName, Op, RefMove};
+use wuji_system::System;
+use wuji_types::{IntentClose, RemoteIntentOutcome};
 
 const SQUASH: &str = "refs/wuji/squash/core";
 const MAIN: &str = "refs/heads/main";
@@ -48,8 +50,6 @@ fn locked<T>(f: &Fixture, act: impl FnOnce() -> T) -> T {
     .unwrap()
 }
 
-/// The fixture with HEAD detached (main checked out nowhere), integration at the base, zone core one commit ahead
-/// and squashed (not landed), and a bare `origin` at `<root>/origin.git` whose main is the base.
 fn squashed() -> (Fixture, Squash) {
     let f = Fixture::new();
     raw(&f.git, &["checkout", "-q", "--detach"]);
@@ -57,7 +57,9 @@ fn squashed() -> (Fixture, Squash) {
     let zone = f.commit(&f.base, &[("src/file", b"zone work\n")], "zone work\n");
     raw(&f.git, &["update-ref", ZONE, zone.as_str()]);
     let squash = locked(&f, || {
-        let SquashAnswer::Made(squash) = land::squash_with_commit_hooks_settling(&f.git, &refs(), "core", SETUP_ACTOR, None, &join::Receipts(&none)).unwrap().answer else {
+        let SquashAnswer::Made(squash) = with_land_log(&f.git, |log| {
+            land::squash_with_commit_hooks_settling(&f.git, log, &join::Join::new(&f.git, &System), &refs(), "core", SETUP_ACTOR, None, &wuji_types::Receipts(&none))
+        }).unwrap().answer else {
             panic!("setup squash was not made");
         };
         squash
@@ -69,11 +71,11 @@ fn squashed() -> (Fixture, Squash) {
     (f, squash)
 }
 
-/// `squashed`, then the squash landed by land::land_batch_checked_settling with no receipts and under the fixtures'
-/// require-nothing rule, asserted to fast-forward integration to it.
 fn landed() -> (Fixture, Squash) {
     let (f, squash) = squashed();
-    let answer = locked(&f, || land::land_batch_checked_settling(&f.git, &refs(), &squash, SETUP_ACTOR, Some(&require_none_rule()), &join::Receipts(&none)).unwrap().answer);
+    let answer = locked(&f, || with_land_log(&f.git, |log| {
+        land::land_batch_checked_settling(&f.git, log, &join::Join::new(&f.git, &System), &System, &refs(), &squash, SETUP_ACTOR, Some(&require_none_rule()), &wuji_types::Receipts(&none))
+    }).unwrap().answer);
     assert_eq!(answer, EvidenceChecked::Done(BatchLandAnswer::Landed { integration: squash.commit.clone() }));
     (f, squash)
 }

@@ -1,7 +1,7 @@
 // codechi:test rit
-use join::JoinError;
 use land::SquashRequestError;
 use oplog::{OpPhase, OpRecord, OpResult};
+use wuji_types::JoinError;
 
 use super::squash_request_error_report;
 use crate::report::{ExitCode, Report};

@@ -36,6 +36,9 @@ mod set_identity;
 pub use set_identity::set_identity;
 mod stdin;
 pub use stdin::stdin;
+mod with_land_log;
+#[allow(unused_imports)]
+pub use with_land_log::with_land_log;
 mod write_fixture_config;
 mod write_fixture_rule;
 pub use fixture_config::FixtureConfig as Config;
@@ -135,7 +138,7 @@ impl Fixture {
     pub fn pending_rebase(&self) -> (Oid, Oid, Oid) {
         let old = self.save_topic(); let zone = self.advance_zone(false);
         let answer = with_lock(&self.git, &self.common, &LockName::Join("core".into()), "validation-setup-rebase", &KillPidProbe, || {
-            oplog::recover(&self.git, &self.common).map_err(join::JoinRunError::Oplog)?;
+            oplog::recover(&self.git, &self.common).map_err(wuji_types::JoinRunError::Oplog)?;
             let files = oplog::Files::at(&self.common);
             let log = oplog::Log::new(&self.git, files.store());
             join::join_settling(
@@ -146,7 +149,7 @@ impl Fixture {
                 "core",
                 REQUEST,
                 "core/task",
-                &join::Receipts(&|_: &Path| false),
+                &wuji_types::Receipts(&|_: &Path| false),
             )
             .map(|s| s.answer)
         });

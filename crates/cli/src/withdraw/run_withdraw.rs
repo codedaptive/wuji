@@ -2,6 +2,7 @@ use std::path::Path;
 
 use gitio::Git;
 use oplog::{KillPidProbe, LockName};
+use wuji_system::System;
 
 use super::{parse_withdraw_args, withdraw_report};
 use crate::args::{usage_report, UsageError};
@@ -11,6 +12,7 @@ use crate::lock::{locked_act, locked_pair_act};
 use crate::opkey::op_key;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
+use crate::with_op_log;
 
 const VERB: &str = "withdraw";
 
@@ -32,22 +34,24 @@ pub fn run_withdraw(context: &ShellContext, cwd: &Path) -> Report {
     };
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
     let refs = guard_refs_for(config);
-    let withdrawn = || {
-        let answer = match &request {
-            None => land::withdraw(&git, &refs, &zone, &context.actor),
-            Some(request) => land::withdraw_request(&git, &refs, &zone, request, &context.actor),
+    with_op_log(&git, &common, |log| {
+        let withdrawn = || {
+            let answer = match &request {
+                None => land::withdraw(&git, log, &System, &refs, &zone, &context.actor),
+                Some(request) => land::withdraw_request(&git, log, &System, &refs, &zone, request, &context.actor),
+            };
+            Ok(match answer {
+                Ok(answer) => withdraw_report(&zone, request.as_deref(), &answer),
+                Err(error) => withdraw_error_report(VERB, request.as_deref(), &error),
+            })
         };
-        Ok(match answer {
-            Ok(answer) => withdraw_report(&zone, request.as_deref(), &answer),
-            Err(error) => withdraw_error_report(VERB, request.as_deref(), &error),
-        })
-    };
-    match &request {
-        None => locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, withdrawn),
-        Some(_) => {
-            let join = LockName::Join(zone.clone());
-            locked_pair_act(&git, &common, &LockName::Land, &join, &key, context.join_wait(), VERB, withdrawn)
+        match &request {
+            None => locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, withdrawn),
+            Some(_) => {
+                let join = LockName::Join(zone.clone());
+                locked_pair_act(&git, &common, &LockName::Land, &join, &key, context.join_wait(), VERB, withdrawn)
+            }
         }
-    }
+    })
     .unwrap_or_else(|report| report)
 }

@@ -6,7 +6,8 @@
 
 use folders::RecordedBase;
 use gitio::{Git, Oid};
-use join::{partner_side, JoinRunError, Joining, PartnerName, PartnerSide};
+use join::{partner_side, Joining, PartnerName, PartnerSide};
+use wuji_types::JoinRunError;
 
 use super::{partner_moved, BaseStatus};
 use crate::context::FolderContext;

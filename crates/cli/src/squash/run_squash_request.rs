@@ -2,8 +2,9 @@ use std::path::Path;
 
 use folders::plan::request_branch;
 use gitio::Git;
-use join::Settled;
 use oplog::LockName;
+use wuji_system::System;
+use wuji_types::Settled;
 
 use super::squash_request_report;
 use crate::config::with_receipts;
@@ -14,6 +15,7 @@ use crate::lock::locked_pair_act;
 use crate::opkey::op_key;
 use crate::report::{failure_report, next_word, with_settled, Report};
 use crate::shell::ShellContext;
+use crate::with_op_log;
 use crate::zone_pause::refuse_if_paused;
 
 const VERB: &str = "squash";
@@ -34,33 +36,39 @@ pub fn run_squash_request(
         Err(_) => return failure_report(VERB, "git could not name the repository's common dir"),
     };
     let key = op_key(context.args.key.as_deref(), VERB, &common, &[]);
-    let join = LockName::Join(zone.to_string());
-    locked_pair_act(&git, &common, &LockName::Land, &join, &key, context.join_wait(), VERB, || {
-        refuse_if_paused(&git, VERB, zone, "nothing was squashed and no ref moved")?;
-        let record = read_request_record(&git, zone, request).map_err(|what| failure_report(VERB, &what))?;
-        let Some(record) = record else {
-            return Err(not_a_request(zone, request));
-        };
-        let branch = request_branch(zone, request).map_err(|error| failure_report(VERB, &error.reason))?;
-        let refs = guard_refs_for(config);
-        let squashed = with_receipts(config, |receipts| {
-            land::squash_request_with_commit_hooks(
-                &git,
-                &refs,
-                zone,
-                request,
-                &format!("refs/heads/{branch}"),
-                Some(&record.base),
-                &context.actor,
-                message,
-                receipts,
-            )
-        });
-        Ok(match squashed {
-            Ok(Settled { answer, settled }) => {
-                with_settled(squash_request_report(zone, request, &answer), &settled, "origin")
-            }
-            Err(error) => squash_request_error_report(VERB, zone, request, &error),
+    let join_lock = LockName::Join(zone.to_string());
+    let join = ::join::Join::new(&git, &System);
+    with_op_log(&git, &common, |log| {
+        locked_pair_act(&git, &common, &LockName::Land, &join_lock, &key, context.join_wait(), VERB, || {
+            refuse_if_paused(&git, VERB, zone, "nothing was squashed and no ref moved")?;
+            let record = read_request_record(&git, zone, request).map_err(|what| failure_report(VERB, &what))?;
+            let Some(record) = record else {
+                return Err(not_a_request(zone, request));
+            };
+            let branch = request_branch(zone, request).map_err(|error| failure_report(VERB, &error.reason))?;
+            let refs = guard_refs_for(config);
+            let squashed = with_receipts(config, |receipts| {
+                land::squash_request_with_commit_hooks(
+                    &git,
+                    log,
+                    &join,
+                    &System,
+                    &refs,
+                    zone,
+                    request,
+                    &format!("refs/heads/{branch}"),
+                    Some(&record.base),
+                    &context.actor,
+                    message,
+                    receipts,
+                )
+            });
+            Ok(match squashed {
+                Ok(Settled { answer, settled }) => {
+                    with_settled(squash_request_report(zone, request, &answer), &settled, "origin")
+                }
+                Err(error) => squash_request_error_report(VERB, zone, request, &error),
+            })
         })
     })
     .unwrap_or_else(|report| report)

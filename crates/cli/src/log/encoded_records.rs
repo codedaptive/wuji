@@ -1,6 +1,7 @@
 //! The "records" lines of `ccwuji log`: each record's own op log line.
 
-use oplog::{encode_marked_record, MarkedRecord};
+use oplog::encode_marked_record;
+use wuji_types::MarkedRecord;
 
 /// With `json`, each record's line as oplog's encode_marked_record encodes it (the record, its values and its
 /// remote mark, as the log holds it), in the order given; without it, no lines, since the plain report never prints

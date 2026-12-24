@@ -55,6 +55,7 @@ mod undo_reason;
 mod uninit;
 mod upkeep;
 mod version;
+mod with_guarded_origin;
 mod with_op_log;
 #[cfg(test)]
 mod with_op_log_tests;
@@ -69,4 +70,5 @@ pub use entry::main_entry;
 pub(crate) use args::{usage_report, UsageError};
 pub(crate) use report::{failure_report, prints_nothing, render_json, render_plain};
 pub(crate) use shell::run;
+pub(crate) use with_guarded_origin::with_guarded_origin;
 pub(crate) use with_op_log::with_op_log;

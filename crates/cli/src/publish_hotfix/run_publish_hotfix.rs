@@ -2,8 +2,9 @@ use std::path::Path;
 use std::time::Duration;
 
 use gitio::{Git, Oid};
-use land::{CheckedPublish, HotfixOutcome};
+use land::{CheckedPublish, HotfixOutcome, PublishError, PublishRecordedError};
 use oplog::{KillPidProbe, LockName};
+use wuji_system::System;
 
 use super::{
     as_publish_hotfix, hotfix_refusal_report, hotfix_remote_stand_report, parse_publish_hotfix_args,
@@ -20,7 +21,7 @@ use crate::lock::locked_act;
 use crate::opkey::op_key;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
-use crate::with_op_log;
+use crate::{with_guarded_origin, with_op_log};
 
 const VERB: &str = "publish-hotfix";
 
@@ -86,9 +87,13 @@ fn publish_hotfix<L: wuji_api::LogOps>(
     let in_flight = !read_batch(git, VERB)?.is_empty();
     let rule = config.evidence.as_ref();
     let refused = |refusal: EvidenceRefusal| Ok(hotfix_refusal_report(&refusal, push, &refs, hotfix));
-    let judged =
-        land::publish_hotfix_recorded(git, &refs, actor, push, catch_up, rule, config.hotfix.as_ref(), hotfix)
-            .map_err(|error| as_publish_hotfix(publish_recorded_error_report(&error, &refs), hotfix))?;
+    let hotfix_rule = config.hotfix.as_ref();
+    let judged = with_guarded_origin(git, &refs.remote, push, |origin| {
+        land::publish_hotfix_recorded(git, log, origin, &System, &refs, actor, push, catch_up, rule, hotfix_rule, hotfix)
+    })
+    .map_err(|error| PublishRecordedError::Publish(PublishError::Git(error)))
+    .and_then(|judged| judged)
+    .map_err(|error| as_publish_hotfix(publish_recorded_error_report(&error, &refs), hotfix))?;
     let outcome = match hotfix_remote_stand_report(judged, &refs, hotfix)? {
         CheckedPublish::Done(outcome) => outcome,
         CheckedPublish::NoRule => return refused(EvidenceRefusal::NoRule),

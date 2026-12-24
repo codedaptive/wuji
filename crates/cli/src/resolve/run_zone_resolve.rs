@@ -79,8 +79,9 @@ fn act<L: wuji_api::LogOps>(context: &ShellContext, git: &Git, log: &L, folder: 
         .into_iter()
         .flat_map(|named| named.requests)
         .collect::<Vec<_>>();
+    let join = ::join::Join::new(git, &System);
     let settled = with_receipts(config, |receipts| {
-        resolve_zone_replay(git, &System, &folder.toplevel, &tree, &context.actor, receipts, &requests)
+        resolve_zone_replay(git, log, &join, &System, &folder.toplevel, &tree, &context.actor, receipts, &requests)
     })
     .map_err(refusal)?;
     let moved = match &settled.answer {

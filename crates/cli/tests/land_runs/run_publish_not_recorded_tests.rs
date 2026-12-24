@@ -44,7 +44,7 @@ fn push_not_recorded(hotfix: bool, refuse: bool) {
     assert_eq!(f.git.read_ref(MAIN).unwrap(), Some(f.base.clone()));
     assert_eq!(bare.read_ref(MAIN).unwrap(), Some(if refuse { f.base.clone() } else { tip }));
     let records = oplog::read_op_log(&f.common).unwrap().records;
-    let open: Vec<_> = oplog::open_intents(&records).into_iter().filter(|r| r.kind == "publish-push").collect();
+    let open: Vec<_> = wuji_types::open_intents(&records).into_iter().filter(|r| r.kind == "publish-push").collect();
     assert_eq!(open.len(), 1);
 }
 

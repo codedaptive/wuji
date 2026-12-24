@@ -2,7 +2,7 @@
 //! resolve_refusal_report_tests covers no paused join, markers left and the refusals that carry join's own text
 //! (through join_refusal_report and join's exported, pure Display, so a unit test may use it).
 
-use ::join::JoinRunError;
+use wuji_types::JoinRunError;
 
 use crate::join::join_refusal_report;
 use crate::report::{with_moved_first, ExitCode, Report};

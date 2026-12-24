@@ -4,8 +4,9 @@
 //! A repeat of land refuses a folder holding a staged edit to a path the move changes or an unmerged index, as
 //! land's own folder move does.
 use super::fixture::Landing;
-use crate::{json::Report, require_none_rule::require_none_rule, support::{raw, write}};
-use gitio::Oid;
+use crate::{json::Report, require_none_rule::require_none_rule, support::{raw, with_land_log, write}};
+use gitio::{Git, Oid};
+use wuji_system::System;
 
 #[test]
 fn refused_pre_act_finish_stops_land_before_its_own_move_then_clear_and_repeat_finishes() { refused_pre_act_finish_then_clear_and_repeat_finishes("land"); }
@@ -131,8 +132,10 @@ fn stopped_move_finishes_even_when_the_kit_repeat_answers_nothing(verb: &str) {
     else {
         let tip = s.remote_move();
         let judged = s.locked(|| {
-            land::publish_with_push_judged_recorded(&s.f.git, &s.refs, "land-flow-setup", true, false, Some(&require_none_rule()))
-                .unwrap()
+            with_land_log(&s.f.git, |log| {
+                land::publish_with_push_judged_recorded(&s.f.git, log, None::<(&Git, &oplog::Log<'_, Git>)>, &System, &s.refs, "land-flow-setup", true, false, Some(&require_none_rule()))
+            })
+            .unwrap()
         });
         let moved = land::PublishOutcome { answer: land::PublishAnswer::OriginMoved { found: tip.clone() }, pushed: false };
         assert_eq!(judged, land::PublishJudged::Checked(land::CheckedPublish::Done(moved)));

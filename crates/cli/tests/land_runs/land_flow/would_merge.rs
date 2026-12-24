@@ -1,7 +1,8 @@
 // codechi:test rit
 //! Joins the `ccwuji would-merge` binary command with Land's squash lookup/merge check and real Git/Oplog locks.
 use super::fixture::Landing;
-use crate::support::raw;
+use crate::support::{raw, with_land_log};
+use wuji_system::System;
 
 #[test]
 fn yes_by_full_commit_and_change_id_names_the_land_command_and_leaves_refs_log_folder_and_commit_inventory_unchanged() { would_merge_by_commit_and_change_id_moves_nothing(false); }
@@ -67,7 +68,7 @@ fn would_merge_savings_large_patch_and_conflict() {
     let patch: String = (0..400).map(|i| format!("zone change {i} é\n")).collect();
     let zone = s.f.commit(&s.f.base, &[("src/file", patch.as_bytes())], "large zone\n");
     raw(&s.f.git, &["update-ref", "refs/heads/zone/core", zone.as_str()]);
-    let land::SquashAnswer::Made(squash) = s.locked(|| land::squash_with_commit_hooks_settling(&s.f.git, &s.refs, "core", "savings-setup", None, &join::Receipts(&|_: &std::path::Path| false)).unwrap().answer) else { panic!("squash") };
+    let land::SquashAnswer::Made(squash) = s.locked(|| with_land_log(&s.f.git, |log| land::squash_with_commit_hooks_settling(&s.f.git, log, &join::Join::new(&s.f.git, &System), &s.refs, "core", "savings-setup", None, &wuji_types::Receipts(&|_: &std::path::Path| false))).unwrap().answer) else { panic!("squash") };
     let range = format!("refs/heads/integration..{}", squash.commit);
     let b = crate::run_rereview_savings_tests::git_count(&s.f.git.repo, &s.f.root,
         &["--no-pager", "-c", "color.ui=never", "log", "-p", "--no-color", "--no-ext-diff", &range, "--"]);

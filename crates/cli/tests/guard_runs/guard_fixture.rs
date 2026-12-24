@@ -3,6 +3,7 @@ use gitio::{Git, Oid};
 use oplog::{WUJI_CHANGE_ID_KEY, WUJI_SQUASH_OF_KEY, WUJI_ZONE_KEY};
 use std::{ffi::OsString, io::Write, path::PathBuf, process::{Command, Output, Stdio}};
 use testkit::{path_with_first, real_git};
+use wuji_system::System;
 
 /// `env` is what the guard's git and ccwuji children get beside CHILD_ENV: a PATH with hook_bin's `ccwuji` (this build)
 /// first, so the installed hooks' `exec ccwuji` runs it, and any variable a test adds (WUJI_OP).
@@ -24,8 +25,7 @@ impl Guard {
         raw(&f.git, &["remote", "add", "other", other.to_str().unwrap()]);
         raw(&f.git, &["update-ref", "refs/heads/integration", f.base.as_str()]);
         let env = vec![("PATH".into(), path_with_first(&hook_bin(&f.root)))];
-        // Actual product installer and its untouched executable hook scripts, not a fake hook.
-        land::guard_install_chained(&f.git, &refs(), None, &[]).unwrap();
+        land::guard_install_chained(&f.git, &System, &refs(), None, &[]).unwrap();
         Self { f, new, origin, other, env }
     }
     pub fn command(&self, args: &[&str]) -> Command {

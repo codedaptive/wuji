@@ -2,6 +2,7 @@ use std::path::Path;
 
 use gitio::Git;
 use land::{read_guard_file, GuardError, GuardFile, GuardVerdict};
+use wuji_system::System;
 
 use super::guard_hook_report;
 use crate::report::{failure_report, ExitCode, Report};
@@ -10,7 +11,7 @@ const VERB: &str = "guard-hook";
 const INSTALLER: &str = "the harness that installs the guard";
 
 pub fn read_guard_refs(git: &Git, common: &Path) -> Result<GuardFile, Report> {
-    match read_guard_file(git) {
+    match read_guard_file(git, &System) {
         Ok(Some(file)) => Ok(file),
         Ok(None) => Err(misconfigured(
             "no-guard-config",

@@ -3,12 +3,12 @@
 use super::caller::caller;
 use super::restore_support::{Scenario, ACTOR, REQUEST};
 use gitio::{Git, Oid};
-use join::JoinRunError;
 use oplog::{KillPidProbe, OpPhase, PidProbe};
 use std::{fs, os::unix::process::ExitStatusExt, path::PathBuf};
 use testkit::{
     path_with_first, run_with_kill_gate, test_child, write_git_path_kill_shim, KillPoint,
 };
+use wuji_types::JoinRunError;
 
 #[test]
 fn restore_after_killed_resolve_and_real_undo_overwrites_only_that_resolves_finished_state() {
@@ -115,7 +115,7 @@ fn resolve_worker() {
             &repo,
             &tree,
             ACTOR,
-            &join::Receipts(&|_| false),
+            &wuji_types::Receipts(&|_| false),
         )
         .map(|settled| settled.answer.0)
     });

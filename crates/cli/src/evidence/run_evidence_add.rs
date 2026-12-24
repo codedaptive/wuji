@@ -1,14 +1,3 @@
-//! run_evidence_add: `ccwuji evidence add <name> <commit or change ID> [--detail <text>] [--file <path>]`, one
-//! evidence record written once under the land lock (land record_evidence; SPEC-cli 06, SPEC-land 10). --key names
-//! the lock holder only, never passed to the op log: record_evidence draws its own op key, and a repeat is safe since
-//! the same record again answers AlreadyRecorded.
-//! No sibling test: it takes a real lock and runs git, the op log and land; parse_evidence_args_tests,
-//! evidence_add_report_tests, evidence_error_report_tests and unknown_target_report_tests cover its decisions.
-//! crates/cli/tests/land_runs/land_flow/evidence_add.rs covers it through the binary: recorded, already-recorded and
-//! differs (exit 3, nothing moved); a bad name and a detail with a line break, exit 3 with nothing written, also
-//! under a held land lock; a change ID resolved to its squash commit; --file attached, and an unreadable --file exit 2.
-//! Integration tests to write (crates/cli/tests): the land lock held by a live pid, exit 4.
-
 use std::path::Path;
 
 use gitio::{Git, Oid};
@@ -21,15 +10,10 @@ use crate::lock::locked_act;
 use crate::opkey::op_key;
 use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
+use crate::with_op_log;
 
 const VERB: &str = "evidence";
 
-/// `--file` read whole first (read_evidence_file; an Err is evidence's usage report, exit 2, before any lock). Then the
-/// name and the detail are checked, before git and the lock (refused: evidence_error_report, exit 3). Then,
-/// under the land lock after recover (locked_act), keyed by --key or op_key("evidence", the common dir): the commit
-/// resolved (resolve_evidence_target), land's record_evidence as the context's actor with the detail ("" when not
-/// given) and the file (refused or failed: evidence_error_report). Recorded and AlreadyRecorded read the record back
-/// with land's evidence_for for the JSON `record` (null when it cannot be read); evidence_add_report reports it.
 pub fn run_evidence_add(context: &ShellContext, cwd: &Path, words: &EvidenceAddWords) -> Report {
     let args = &context.args;
     let file = match words.file.as_deref().map(|path| read_evidence_file(cwd, path)).transpose() {
@@ -40,7 +24,6 @@ pub fn run_evidence_add(context: &ShellContext, cwd: &Path, words: &EvidenceAddW
     if !land::is_evidence_name(&words.name) {
         return evidence_error_report(&EvidenceError::BadName { name: words.name.clone() });
     }
-    // Repeats land::is_evidence_detail (no line break) to refuse before the lock and git.
     if detail.contains(['\n', '\r']) {
         return evidence_error_report(&EvidenceError::BadDetail { detail: detail.to_string() });
     }
@@ -50,15 +33,17 @@ pub fn run_evidence_add(context: &ShellContext, cwd: &Path, words: &EvidenceAddW
         Err(_) => return failure_report(VERB, "git could not name the repository's common dir"),
     };
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
-    locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
-        let commit = resolve_evidence_target(&git, &words.target)?;
-        let answer = land::record_evidence(&git, &words.name, &commit, &context.actor, detail, file.as_ref())
-            .map_err(|error| evidence_error_report(&error))?;
-        let read_back = match answer {
-            RecordEvidenceAnswer::Differs { .. } => None,
-            _ => read_back(&git, &commit, &words.name),
-        };
-        Ok(evidence_add_report(&answer, read_back.as_ref()))
+    with_op_log(&git, &common, |log| {
+        locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
+            let commit = resolve_evidence_target(&git, &words.target)?;
+            let answer = land::record_evidence(&git, log, &words.name, &commit, &context.actor, detail, file.as_ref())
+                .map_err(|error| evidence_error_report(&error))?;
+            let read_back = match answer {
+                RecordEvidenceAnswer::Differs { .. } => None,
+                _ => read_back(&git, &commit, &words.name),
+            };
+            Ok(evidence_add_report(&answer, read_back.as_ref()))
+        })
     })
     .unwrap_or_else(|report| report)
 }

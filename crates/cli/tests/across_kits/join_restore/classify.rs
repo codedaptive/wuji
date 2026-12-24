@@ -1,7 +1,8 @@
 // codechi:test rit
 use super::support::Fixture;
 use gitio::GitError;
-use join::{JoinAnswer, JoinRunError};
+use join::JoinAnswer;
+use wuji_types::JoinRunError;
 
 #[test]
 fn rit_b_a_real_tree_comes_back_as_a_git_error_through_first_resolve() {

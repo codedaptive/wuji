@@ -4,6 +4,7 @@ use crate::{hook_bin::hook_bin, refs::refs, support::{raw, script, Fixture, CHIL
 use gitio::Git;
 use std::{fs, path::{Path, PathBuf}, process::Command};
 use testkit::{path_with_first, real_git};
+use wuji_system::System;
 
 fn bare() -> (Fixture, Git, PathBuf) {
     let f = Fixture::new();
@@ -11,7 +12,7 @@ fn bare() -> (Fixture, Git, PathBuf) {
     raw(&f.git, &["init", "--bare", path.to_str().unwrap()]);
     raw(&f.git, &["push", path.to_str().unwrap(), &format!("{}:refs/heads/main", f.base)]);
     let git = Git::new(&path);
-    land::guard_install_chained(&git, &refs(), None, &[]).unwrap();
+    land::guard_install_chained(&git, &System, &refs(), None, &[]).unwrap();
     let bin = hook_bin(&f.root);
     (f, git, bin)
 }

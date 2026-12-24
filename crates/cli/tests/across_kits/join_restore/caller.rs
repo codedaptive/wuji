@@ -1,7 +1,7 @@
 use super::restore_support::{ACTOR, ZONE};
 use gitio::Git;
-use join::JoinRunError;
 use oplog::{with_lock, HeldLockError, KillPidProbe, LockName};
+use wuji_types::JoinRunError;
 
 pub(super) fn caller<T>(
     git: &Git,

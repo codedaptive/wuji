@@ -23,7 +23,7 @@ pub fn remove_uninit(
     folders_wait: Duration,
     held: &[LockName],
 ) -> Result<UninitRemoval, Report> {
-    let guard = land::guard_uninstall(git).map_err(failed)?;
+    let guard = land::guard_uninstall(git, &System).map_err(failed)?;
     let store = Git::new(common);
     with_op_log(&store, common, |log| {
         let (removed, aside) = folders::remove_every_folder(&store, log, &System, actor, folder_wait(folders_wait))

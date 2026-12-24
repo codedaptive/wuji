@@ -1,7 +1,7 @@
 //! The git reads ccwuji overlap's answer replaces.
 
 use gitio::BaselineQuery;
-use ::join::OpenRequest;
+use wuji_types::OpenRequest;
 
 /// One `git log -p <base>..<tip>` over the whole tree per open request, in the order given: each request's own
 /// commits since its fork point from the zone. No requests gives no queries.

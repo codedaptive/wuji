@@ -6,8 +6,8 @@
 use std::io;
 use std::path::PathBuf;
 
-use ::join::JoinRunError;
 use gitio::{GitError, Oid};
+use wuji_types::JoinRunError;
 
 use super::restore_why;
 

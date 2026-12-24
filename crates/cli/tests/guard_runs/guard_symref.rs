@@ -9,6 +9,7 @@ use gitio::Git;
 use land::LandRefs;
 use std::{path::Path, process::{Command, Output, Stdio}};
 use testkit::{path_with_first, TestRepo};
+use wuji_system::System;
 
 fn output(root: &Path, args: &[&str]) -> Output {
     let tmp = crate::support::OwnDir::new();
@@ -39,7 +40,7 @@ fn installed_guard_allows_real_worktree_and_head_symrefs_but_refuses_an_unintend
     let new = git(&root, &["rev-parse", "HEAD"]);
     assert_ne!(old, new);
     let refs = LandRefs { origin_branch, integration_branch: "integration".into(), remote: "origin".into() };
-    land::guard_install_chained(&Git::new(root.clone()), &refs, None, &[]).unwrap();
+    land::guard_install_chained(&Git::new(root.clone()), &System, &refs, None, &[]).unwrap();
 
     let linked = root.join("x");
     git(&root, &["worktree", "add", "-b", "x", linked.to_str().unwrap()]);
@@ -66,7 +67,7 @@ fn installed_guard_allows_no_move_checkouts_of_both_guarded_branches_but_refuses
     git(&root, &["commit", "--allow-empty", "-m", "second"]);
     let new = git(&root, &["rev-parse", "HEAD"]); assert_ne!(old, new);
     let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
-    land::guard_install_chained(&Git::new(root.clone()), &refs, None, &[]).unwrap();
+    land::guard_install_chained(&Git::new(root.clone()), &System, &refs, None, &[]).unwrap();
 
     let integration = root.join("wi");
     git(&root, &["worktree", "add", "--force", integration.to_str().unwrap(), "integration"]);

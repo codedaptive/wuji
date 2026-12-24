@@ -4,7 +4,7 @@
 //! restore_failed_report_tests covers each refusal, running restore_why, which is pure on those errors, inside.
 //! The Git case, a_git_failure_is_a_refusal_too, runs gitio's GitError Display there too.
 
-use ::join::JoinRunError;
+use wuji_types::JoinRunError;
 
 use super::{ask_coordinator_next, restore_why};
 use crate::report::{ExitCode, OutValue, Report};

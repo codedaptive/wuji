@@ -1,14 +1,9 @@
-//! run_chain: the repository's own hook `ccwuji guard-hook` runs after the guard, when guard.json names a chain. It
-//! runs git and reads files, so it has no unit test; crates/cli/tests/guard_runs/guard_chain.rs covers it through the
-//! binary: the chain run for an allowed reference-transaction and for another hook, never for a refused move, and
-//! another hook with no chain exiting 0 with nothing printed. crates/cli/tests/guard_runs/guard_chain_bare.rs covers
-//! the chain run in a bare store. bare_chain_top_tests covers where a bare store resolves a relative chain. Git
-//! failing to read the chain, the worktree top or the worktree list is not covered.
-
 use std::path::{Path, PathBuf};
 
 use gitio::Git;
-use land::{chain_file_runnable, decide_chained_hook, read_guard_chain, GuardVerdict};
+use land::{decide_chained_hook, read_guard_chain, GuardVerdict};
+use wuji_api::FileSystem;
+use wuji_system::System;
 
 use super::{bare_chain_top, guard_hook_report, run_chained_hook};
 use crate::report::{failure_report, Report};
@@ -40,14 +35,13 @@ fn chained_path(
     name: &str,
     verdict: Option<&GuardVerdict>,
 ) -> Result<Option<PathBuf>, Report> {
-    let Some(chain) = read_guard_chain(git)
+    let Some(chain) = read_guard_chain(git, &System)
         .map_err(|_| failure_report("guard-hook", "the guard could not read the chain from guard.json"))?
     else {
         return Ok(None);
     };
-    // land::resolve_chain ignores `top` for an absolute chain, so `common` stands in and nothing is read.
     let top = if Path::new(&chain).is_absolute() { common.to_path_buf() } else { chain_top(git, common)? };
-    Ok(decide_chained_hook(name, verdict, Some(&chain), &top, chain_file_runnable))
+    Ok(decide_chained_hook(name, verdict, Some(&chain), &top, |path: &Path| System.runnable(path)))
 }
 
 /// The top of the worktree the hook runs in; when git cannot read one, the git dir if the store is bare.

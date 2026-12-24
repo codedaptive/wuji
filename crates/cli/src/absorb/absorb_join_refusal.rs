@@ -1,8 +1,8 @@
 //! absorb_join_refusal: the report of an error from join's absorb (SPEC-cli 02, "ccwuji absorb").
 //! absorb_join_refusal_tests covers each arm.
 
-use ::join::{JoinError, JoinRunError};
 use oplog::OplogError;
+use wuji_types::{JoinError, JoinRunError};
 
 use super::absorb_report::SAVE_NEXT;
 use super::short_id;

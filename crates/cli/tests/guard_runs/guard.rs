@@ -35,7 +35,7 @@ fn guard_refuses_direct_updates_and_unknown_op_tokens_on_both_protected_refs() {
         let g = Guard::new(); let before = g.branches();
         for token in [None, Some("no-such-open-intent")] {
             let mut cmd = g.command(&["update-ref", branch, g.new.as_str(), g.f.base.as_str()]);
-            if let Some(token) = token { cmd.env(oplog::WUJI_OP_ENV, token); }
+            if let Some(token) = token { cmd.env(wuji_types::WUJI_OP_ENV, token); }
             g.no_move(&before, cmd.output().unwrap(), &format!("only Wuji moves {branch}"));
         }
     }

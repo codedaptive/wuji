@@ -4,6 +4,7 @@ use std::time::Duration;
 use gitio::{Git, Oid};
 use land::{BatchBackOutAnswer, LandRefs};
 use oplog::{KillPidProbe, LockName};
+use wuji_system::System;
 
 use super::back_out_report;
 use crate::args::no_arguments_report;
@@ -61,7 +62,8 @@ fn back_out<L: wuji_api::LogOps>(
     folders_wait: Duration,
 ) -> Result<Report, Report> {
     let before = integration_tip(git, integration)?;
-    let answer = land::back_out_batch(git, refs, actor).map_err(|error| land_error_report(VERB, &error, integration))?;
+    let answer =
+        land::back_out_batch(git, log, &System, refs, actor).map_err(|error| land_error_report(VERB, &error, integration))?;
     let BatchBackOutAnswer::BackedOut { change_id, change_ids } = &answer else {
         return Ok(back_out_report(&answer, &before, None));
     };

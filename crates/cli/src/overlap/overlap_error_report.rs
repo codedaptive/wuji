@@ -1,7 +1,7 @@
 //! overlap_error_report: the report of a `ccwuji overlap` whose read of the requests' changed files failed, one arm
 //! per JoinError, in the cli's own words: gitio's Display is never printed.
 
-use ::join::JoinError;
+use wuji_types::JoinError;
 
 use crate::report::{failure_report, Report};
 

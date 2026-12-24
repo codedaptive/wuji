@@ -4,9 +4,10 @@ use super::git_out::git_out;
 use super::support::Fixture;
 use super::tree::tree;
 use gitio::Oid;
-use join::{JoinAnswer, JoinRunError, PausedJoin, RestoredJoin};
+use join::{JoinAnswer, PausedJoin, RestoredJoin};
 use oplog::{ApplyOutcome, OpCaller, OpPhase, ValuedRecord};
 use std::{fs, path::PathBuf};
+use wuji_types::JoinRunError;
 
 pub(super) const REQUEST: &str = "refs/heads/requests/rit";
 pub(super) const ZONE: &str = "restore-rit";
@@ -108,7 +109,7 @@ impl Scenario {
                 ZONE,
                 REQUEST,
                 ACTOR,
-                &join::Receipts(&|_| false),
+                &wuji_types::Receipts(&|_| false),
             )
             .map(|settled| settled.answer)
         })
@@ -123,7 +124,7 @@ impl Scenario {
                 &self.f.repo.path,
                 &self.caller_tree,
                 ACTOR,
-                &join::Receipts(&|_| false),
+                &wuji_types::Receipts(&|_| false),
             )
             .map(|settled| settled.answer.0)
         })

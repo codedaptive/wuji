@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use folders::{FolderKind, FolderRecord};
 use gitio::Oid;
-use ::join::OpenRequest;
+use wuji_types::OpenRequest;
 
 use super::open_requests_for;
 

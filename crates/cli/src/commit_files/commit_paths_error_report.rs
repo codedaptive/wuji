@@ -5,7 +5,7 @@
 //! commit_paths_error_report_tests covers it.
 
 use gitio::TreeWithPathsRefusal;
-use snapshot::CommitPathsError;
+use wuji_types::CommitPathsError;
 
 use crate::report::{commit_signing_report, failure_report, ExitCode, Report};
 

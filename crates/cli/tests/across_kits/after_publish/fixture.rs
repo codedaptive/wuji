@@ -1,8 +1,9 @@
 //! Owned real CLI/Folders/Join/Land/Oplog setup. Reuses the existing isolated Git/process fixture, never a team repo.
-use crate::{json::{check, Report}, bisect_backup::fixture::{Harness, NO_RECEIPTS, REQUIRE_NONE}, support::{raw, write}};
+use crate::{json::{check, Report}, bisect_backup::fixture::{Harness, NO_RECEIPTS, REQUIRE_NONE}, support::{raw, with_land_log, write}};
 use gitio::{Git, Oid};
 use land::{BatchLandAnswer, PublishAnswer, Squash, ZoneRequests};
 use std::{fs, path::{Path, PathBuf}};
+use wuji_system::System;
 
 pub struct World { pub s: Harness, pub b: PathBuf }
 impl World {
@@ -54,11 +55,11 @@ impl World {
         let path = self.request("b", name); self.lag_join(&path, "b", name, edits)
     }
     pub fn publish_squash(&self, squash: &Squash) -> Oid {
-        self.s.locked(|| {
-            let land::EvidenceChecked::Done(BatchLandAnswer::Landed { integration }) = land::land_batch_checked_settling(&self.s.f.git, &self.s.refs(), squash, "after-publish-setup", Some(&REQUIRE_NONE), &NO_RECEIPTS).unwrap().answer else { panic!("not checked/landed") };
-            assert_eq!(land::publish_with_push_judged_recorded(&self.s.f.git, &self.s.refs(), "after-publish-setup", true, false, Some(&REQUIRE_NONE)).unwrap(), land::PublishJudged::Checked(land::CheckedPublish::Done(land::PublishOutcome { answer: PublishAnswer::Published { origin: integration.clone() }, pushed: true })));
+        self.s.locked(|| with_land_log(&self.s.f.git, |log| {
+            let land::EvidenceChecked::Done(BatchLandAnswer::Landed { integration }) = land::land_batch_checked_settling(&self.s.f.git, log, &join::Join::new(&self.s.f.git, &System), &System, &self.s.refs(), squash, "after-publish-setup", Some(&REQUIRE_NONE), &NO_RECEIPTS).unwrap().answer else { panic!("not checked/landed") };
+            assert_eq!(land::publish_with_push_judged_recorded(&self.s.f.git, log, None::<(&Git, &oplog::Log<'_, Git>)>, &System, &self.s.refs(), "after-publish-setup", true, false, Some(&REQUIRE_NONE)).unwrap(), land::PublishJudged::Checked(land::CheckedPublish::Done(land::PublishOutcome { answer: PublishAnswer::Published { origin: integration.clone() }, pushed: true })));
             integration
-        })
+        }))
     }
     pub fn publish(&self) -> (Squash, Oid) {
         let squash = self.s.squash(&self.tip("core")); let origin = self.publish_squash(&squash); (squash, origin)
@@ -67,10 +68,9 @@ impl World {
         let r = self.s.app(&["after-publish", "core", "--move", "b"], exit, outcome);
         assert!(!oplog::lock_path(&self.s.f.common, &oplog::LockName::Land).unwrap().exists()); r
     }
-    /// Land-only completion intentionally leaves the actual zone folders behind for CLI catch-up cases.
     pub fn kit_after(&self) {
         let zone = |name: &str| ZoneRequests { zone: name.into(), requests: vec![] };
-        self.s.locked(|| land::after_publish_settling(&self.s.f.git, &self.s.refs(), &zone("core"), &[zone("b")], "after-publish-setup", &NO_RECEIPTS).unwrap());
+        self.s.locked(|| with_land_log(&self.s.f.git, |log| land::after_publish_settling(&self.s.f.git, log, &join::Join::new(&self.s.f.git, &System), &self.s.refs(), &zone("core"), &[zone("b")], "after-publish-setup", &NO_RECEIPTS)).unwrap());
     }
     pub fn folder_at(&self, folder: &Path, tip: &Oid, files: &[(&str, &[u8])]) {
         assert_eq!(self.s.f.git.index_tree(folder).unwrap(), self.s.f.git.commit_info(tip).unwrap().tree);

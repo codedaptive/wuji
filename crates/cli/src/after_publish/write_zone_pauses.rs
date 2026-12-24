@@ -5,14 +5,11 @@
 
 use gitio::Git;
 use land::{ZoneMove, ZoneReplayPause};
+use wuji_system::System;
 
 use super::ZonePauseOutcome;
 use crate::zone_folder_move::{FollowedFolder, ZoneFolderOutcome};
 
-/// One entry per pause, in their order, named by the pause's zone. The folder is the one its ZoneMove::Conflicted
-/// was followed to in `zones`: one Brought AtTip or Moved gets land's pause_zone_replay (Paused, or NotPaused with
-/// the refusal's text); none, or Brought NoFolder, is NoFolder; a refused, failed or partner-merge folder is
-/// NotAtTip and nothing is written. The caller holds the zone's join lock.
 pub fn write_zone_pauses(
     git: &Git,
     zones: &[(ZoneMove, FollowedFolder)],
@@ -28,7 +25,7 @@ pub fn write_zone_pauses(
             let outcome = match followed {
                 Some(FollowedFolder::Brought(
                     ZoneFolderOutcome::AtTip { folder } | ZoneFolderOutcome::Moved { folder },
-                )) => match land::pause_zone_replay(git, folder, &pause) {
+                )) => match land::pause_zone_replay(git, &System, folder, &pause) {
                     Ok(_) => ZonePauseOutcome::Paused { folder: folder.clone(), commit: pause.commit.clone() },
                     Err(error) => ZonePauseOutcome::NotPaused { why: error.to_string() },
                 },

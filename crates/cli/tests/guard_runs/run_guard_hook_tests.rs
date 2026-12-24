@@ -30,7 +30,7 @@ fn guard_hotfix_evidence_allows_origin_move() {
         moves: vec![oplog::RefMove { refname: "refs/heads/main".into(), old: Some(g.f.base.clone()), new: g.new.clone() }],
     };
     oplog::append_op_record(&g.f.common, &oplog::intent_record(&op)).unwrap();
-    g.env.push((oplog::WUJI_OP_ENV.into(), "hotfix-guard-test".into()));
+    g.env.push((wuji_types::WUJI_OP_ENV.into(), "hotfix-guard-test".into()));
     let output = g.hook(&["--json", "guard-hook", "reference-transaction", "prepared"], &line(&g, "refs/heads/main"));
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     assert!(output.stdout.is_empty(), "{output:?}");
@@ -50,7 +50,7 @@ fn guard_invalid_utf8_input_refuses_without_moving_any_ref() {
 /// A Guard whose WUJI_OP names an op and whose op log path is a directory, so any read of the op log fails.
 fn unreadable_log() -> Guard {
     let mut g = Guard::new();
-    g.env.push((oplog::WUJI_OP_ENV.into(), "op-guard-zit".into()));
+    g.env.push((wuji_types::WUJI_OP_ENV.into(), "op-guard-zit".into()));
     let log = oplog::oplog_path(&g.f.common);
     if log.exists() { fs::remove_file(&log).unwrap(); }
     fs::create_dir_all(&log).unwrap();

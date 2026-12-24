@@ -12,6 +12,7 @@ use crate::lock::locked_act;
 use crate::opkey::op_key;
 use crate::report::{failure_report, hooked_commit_refusal_report, Report};
 use crate::shell::ShellContext;
+use crate::with_op_log;
 
 const VERB: &str = "commit-files";
 const NEXT: &str = "ccwuji publish --actor <name> pushes it with the batch; ccwuji back-out --actor <name> drops it with the batch";
@@ -31,23 +32,33 @@ pub(super) fn run_commit_files_integration(
     let integration = &config.integration_branch;
     let integration_ref = format!("refs/heads/{integration}");
     let key = op_key(context.args.key.as_deref(), VERB, &common, &[]);
-    locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
-        let old = match git.read_ref(&integration_ref) {
-            Ok(Some(tip)) => tip,
-            Ok(None) => return Err(failure_report(VERB, &format!("{integration_ref} does not exist"))),
-            Err(_) => return Err(failure_report(VERB, &format!("git could not read {integration_ref}"))),
-        };
-        Ok(match land::commit_files_with_commit_hooks(&git, &System, &guard_refs_for(config), paths, message, &context.actor) {
-            Ok(CommitFilesAnswer::Committed { commit }) => {
-                commit_files_report(&integration_ref, &old, Some(&commit), paths, NEXT.to_string())
-            }
-            Ok(CommitFilesAnswer::Same) => commit_files_report(&integration_ref, &old, None, paths, NEXT.to_string()),
-            Err(HookedCommitFilesCommitError::CommitFiles(error)) => commit_files_error_report(&error, integration),
-            Err(HookedCommitFilesCommitError::Refused(refusal)) => hooked_commit_refusal_report(
-                VERB,
-                &refusal,
-                &format!("no commit was written; {integration_ref} did not move and the folder's index is as it was"),
-            ),
+    let snapshot = snapshot::Snapshot::new(&git, &System);
+    with_op_log(&git, &common, |log| {
+        locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
+            let old = match git.read_ref(&integration_ref) {
+                Ok(Some(tip)) => tip,
+                Ok(None) => return Err(failure_report(VERB, &format!("{integration_ref} does not exist"))),
+                Err(_) => return Err(failure_report(VERB, &format!("git could not read {integration_ref}"))),
+            };
+            let refs = guard_refs_for(config);
+            let committed =
+                land::commit_files_with_commit_hooks(&git, log, &snapshot, &System, &refs, paths, message, &context.actor);
+            Ok(match committed {
+                Ok(CommitFilesAnswer::Committed { commit }) => {
+                    commit_files_report(&integration_ref, &old, Some(&commit), paths, NEXT.to_string())
+                }
+                Ok(CommitFilesAnswer::Same) => {
+                    commit_files_report(&integration_ref, &old, None, paths, NEXT.to_string())
+                }
+                Err(HookedCommitFilesCommitError::CommitFiles(error)) => commit_files_error_report(&error, integration),
+                Err(HookedCommitFilesCommitError::Refused(refusal)) => hooked_commit_refusal_report(
+                    VERB,
+                    &refusal,
+                    &format!(
+                        "no commit was written; {integration_ref} did not move and the folder's index is as it was"
+                    ),
+                ),
+            })
         })
     })
     .unwrap_or_else(|report| report)

@@ -5,9 +5,9 @@
 
 use std::path::PathBuf;
 
-use ::join::{JoinError, JoinRunError};
 use gitio::Oid;
 use oplog::{LockError, LockRecord, OpPhase, OpRecord, OplogError};
+use wuji_types::{JoinError, JoinRunError};
 
 use super::absorb_join_refusal;
 use crate::report::{ExitCode, OutValue, Report};

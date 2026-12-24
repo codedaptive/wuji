@@ -1,7 +1,8 @@
 use std::time::Duration;
 
 use gitio::Git;
-use land::{CheckedPublish, LandRefs, PublishAnswer};
+use land::{CheckedPublish, LandRefs, PublishAnswer, PublishError, PublishRecordedError};
+use wuji_system::System;
 
 use super::{publish_report, remote_stand_report, PublishWords};
 use crate::config::Config;
@@ -11,6 +12,7 @@ use crate::landing::{
     EvidenceRefusal,
 };
 use crate::report::Report;
+use crate::with_guarded_origin;
 
 const VERB: &str = "publish";
 
@@ -29,7 +31,7 @@ pub(crate) fn publish_batch<L: wuji_api::LogOps>(
     let integration = &refs.integration_branch;
     let before = integration_tip(git, VERB, integration, TipRead::BeforeWrite)?;
     let batch = read_batch(git, VERB)?;
-    let members = land::read_landing_requests(git)
+    let members = land::read_landing_requests(git, &System)
         .map(Option::unwrap_or_default)
         .map_err(|error| landing_state_error_report(VERB, &error))?;
     let zones: Vec<String> = batch
@@ -41,8 +43,12 @@ pub(crate) fn publish_batch<L: wuji_api::LogOps>(
     let resolutions = read_resolutions(git, VERB)?;
     let refused = |refusal: EvidenceRefusal| Ok(evidence_refusal_report(&refusal, Some(push), refs));
     let rule = config.evidence.as_ref();
-    let judged = land::publish_with_push_judged_recorded(git, refs, actor, push, words.catch_up, rule)
-        .map_err(|error| publish_recorded_error_report(&error, refs))?;
+    let judged = with_guarded_origin(git, &refs.remote, push, |origin| {
+        land::publish_with_push_judged_recorded(git, log, origin, &System, refs, actor, push, words.catch_up, rule)
+    })
+    .map_err(|error| PublishRecordedError::Publish(PublishError::Git(error)))
+    .and_then(|judged| judged)
+    .map_err(|error| publish_recorded_error_report(&error, refs))?;
     let outcome = match remote_stand_report(judged, refs) {
         Err(report) => return Ok(report),
         Ok(CheckedPublish::Done(outcome)) => outcome,

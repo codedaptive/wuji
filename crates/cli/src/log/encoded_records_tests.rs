@@ -4,7 +4,8 @@
 //! written by hand in oplog's key order (the record's keys, then "values", then "remote" last).
 
 use gitio::Oid;
-use oplog::{MarkedRecord, OpPhase, OpRecord, RefMove};
+use oplog::{OpPhase, OpRecord, RefMove};
+use wuji_types::MarkedRecord;
 
 use super::encoded_records;
 
