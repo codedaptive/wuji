@@ -66,6 +66,8 @@ mod sparse_set_refuses_an_empty_path;
 pub use sparse_set_refuses_an_empty_path::sparse_set_refuses_an_empty_path;
 mod nested_pins_none_is_empty;
 pub use nested_pins_none_is_empty::nested_pins_none_is_empty;
+mod nested_pins_answers_a_pinned_folder;
+pub use nested_pins_answers_a_pinned_folder::nested_pins_answers_a_pinned_folder;
 mod worktree_add_list_remove;
 pub use worktree_add_list_remove::worktree_add_list_remove;
 mod worktree_add_leaves_the_folder_empty;

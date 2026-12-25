@@ -180,6 +180,7 @@
 ## Git::nested_pins
 
 - Return an empty list when the index has no nested repositories — wuji-api contract::folder::nested_pins_none_is_empty
+- Answer a linked folder's index pin there and none at the top — wuji-api contract::folder::nested_pins_answers_a_pinned_folder
 - Read index pins from a subfolder without rewriting the index — tests/typed/nested_pins.rs::nested_pins_lists_index_pins_from_any_folder_without_writing
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 

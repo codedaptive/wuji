@@ -89,7 +89,11 @@ fn link_target(files: &Arc<system_memory::Memory>, path: &Path) -> Option<Vec<u8
     Some(facts.target.unwrap().as_os_str().as_bytes().to_vec())
 }
 
-wuji_api::contract_cases!(folder, writable, gone_folder, link_folder, unmerge, ignore, typed_tree, place, runnable, link_target);
+fn pin(g: &GitMemory, folder: &Path, path: &str, commit: &Oid) {
+    g.plant_nested_pin(folder, path, commit).unwrap();
+}
+
+wuji_api::contract_cases!(folder, writable, gone_folder, link_folder, unmerge, ignore, typed_tree, place, runnable, link_target, pin);
 wuji_api::contract_cases!(remote, pair);
 wuji_api::contract_cases!(repo, fresh);
 wuji_api::contract_cases!(repo_bare, fresh_bare);

@@ -23,6 +23,7 @@ mod git_memory_mark_ignored; #[cfg(test)] mod git_memory_mark_ignored_tests;
 mod git_memory_mark_unmerged; #[cfg(test)] mod git_memory_mark_unmerged_tests;
 mod git_memory_move_ref_before;
 mod git_memory_new;
+mod git_memory_plant_nested_pin; #[cfg(test)] mod git_memory_plant_nested_pin_tests;
 mod git_memory_set_version;
 mod git_memory_tree_of_entries; #[cfg(test)] mod git_memory_tree_of_entries_tests;
 mod git_memory_with_files;

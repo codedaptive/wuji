@@ -19,6 +19,7 @@ impl GitMemory {
                 sparse: None,
                 ignored: Vec::new(),
                 unmerged: Vec::new(),
+                pins: Vec::new(),
             })].into(),
             remotes: Default::default(),
             failures: Vec::new(),

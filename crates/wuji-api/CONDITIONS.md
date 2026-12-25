@@ -350,6 +350,7 @@
 ## GitFolder::nested_pins
 
 - Return an empty list when the index has no nested repositories — wuji-api contract::folder::nested_pins_none_is_empty
+- Answer a linked folder's planted pin there and none at the top — wuji-api contract::folder::nested_pins_answers_a_pinned_folder
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 
 ## GitFolder::worktree_add
