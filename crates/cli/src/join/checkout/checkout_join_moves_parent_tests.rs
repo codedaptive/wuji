@@ -17,6 +17,7 @@ fn a_checkouts_join_moves_its_parent_only_forward_onto_work_of_its_own() {
         ("saved commits that cancel out", '1', '2', ['a', 'a', 'a'], true, true, false),
         ("unsaved work that takes the saved commit back", '1', '2', ['a', 'b', 'a'], true, true, false),
         ("a branch behind its base holding the base's tree", '3', '2', ['a', 'a', 'a'], true, false, true),
+        ("unsaved work reverting a saved commit on a branch behind its base", '3', '2', ['a', 'b', 'a'], true, false, false),
     ];
     for (name, parent, branch, [folder, saved, base], parent_in_branch, commits_since_base, expected) in rows {
         let facts = CheckoutJoinFacts {
