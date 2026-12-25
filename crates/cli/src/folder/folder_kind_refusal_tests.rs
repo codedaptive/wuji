@@ -4,11 +4,10 @@
 
 use std::path::Path;
 
-use folders::{FolderKind, FolderRecord};
-use wuji_types::Oid;
+use wuji_types::{FolderKind, FolderRecord, Oid};
 
 use super::folder_kind_refusal;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 fn record(kind: FolderKind, request: Option<&str>) -> FolderRecord {
     FolderRecord {

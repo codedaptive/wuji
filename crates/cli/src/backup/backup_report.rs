@@ -1,8 +1,8 @@
 //! The report of a `ccwuji backup` that land's backup answered.
 
-use land::Backup;
+use wuji_types::Backup;
 
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 /// Exit 0 "backed-up", next "nothing to do". Nothing pushed: one line saying the host's backup already holds every
 /// in-flight ref; else a count line, then each pushed refname on its own line. Always last: how many refs were

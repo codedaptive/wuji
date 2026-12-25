@@ -1,7 +1,7 @@
 //! attempt_status_report: the report of `ccwuji status` in attempt folder k.
 
 use super::{attempt_status_next, status_report, StatusState};
-use crate::report::{OutValue, Report};
+use verbs::report::{OutValue, Report};
 
 /// status_report for `state`, with the line `attempt folder {k} on branch {branch}` right after the first line,
 /// next from attempt_status_next, and the fields `attempt` (k) and `branch` appended. Exit, outcome, verb and owner are

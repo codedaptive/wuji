@@ -7,7 +7,8 @@ use std::path::PathBuf;
 use wuji_types::Oid;
 
 use super::{zone_pause_part, ZonePauseOutcome};
-use crate::report::{fill_next_words, shell_word_for};
+use crate::report::shell_word_for;
+use verbs::report::fill_next_words;
 
 #[test]
 fn zone_pause_part_by_outcome() {

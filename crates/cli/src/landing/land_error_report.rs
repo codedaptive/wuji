@@ -6,12 +6,11 @@
 //! An op log lock error is lock_report's report (busy_lock_report's on land), which prints oplog's own text only for
 //! a lock error it has no words for (any other lock error).
 
-use land::LandError;
-use wuji_types::{OplogError, WUJI_ZONE_KEY};
+use wuji_types::{LandError, OplogError, WUJI_ZONE_KEY};
 
 use super::{landing_refusal, landing_state_error_report, oplog_failure_report, squash_error_report};
-use crate::lock::busy_lock_report;
-use crate::report::{commit_signing_report, failure_report, next_word, Report};
+use verbs::lock::busy_lock_report;
+use verbs::report::{commit_signing_report, failure_report, next_word, Report};
 
 const LAND: &str = "land";
 

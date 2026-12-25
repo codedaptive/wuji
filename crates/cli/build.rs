@@ -8,6 +8,7 @@
 use std::path::{Path, PathBuf};
 
 use gitio::Git;
+use wuji_api::{GitFolder, GitRepo};
 
 const UNKNOWN: &str = "unknown";
 

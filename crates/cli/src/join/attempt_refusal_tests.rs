@@ -2,11 +2,10 @@
 //! attempt_refusal: attempt folder 3 is the attempt-folder refusal for join and for resolve; request and zone
 //! folders give none.
 
-use folders::{FolderKind, FolderRecord};
-use wuji_types::Oid;
+use wuji_types::{FolderKind, FolderRecord, Oid};
 
 use super::attempt_refusal;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 fn record(kind: FolderKind, request: Option<&str>) -> FolderRecord {
     FolderRecord {

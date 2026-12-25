@@ -2,8 +2,7 @@
 //! own_refs: a request folder's own refs are its branch and its snapshot ref, attempt folder k's its try branch and
 //! its trysnap ref, as full ref names in that order; a zone folder has none.
 
-use folders::{FolderKind, FolderRecord};
-use wuji_types::Oid;
+use wuji_types::{FolderKind, FolderRecord, Oid};
 
 use super::own_refs;
 

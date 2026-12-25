@@ -2,13 +2,13 @@
 //! boundary.
 use crate::{json::{check, Report}, support::{raw, set_identity, with_land_log, Fixture, ZONE}};
 use gitio::Git;
-use land::{BatchLandAnswer, LandRefs, Squash, SquashAnswer};
 use oplog::KillPidProbe;
 use std::{fs, path::{Path, PathBuf}, process::Command};
+use wuji_api::{GitObjects, GitRepo};
 use wuji_system::System;
-use wuji_types::{LockName, Oid};
+use wuji_types::{BatchLandAnswer, LandRefs, LockName, Oid, Squash, SquashAnswer};
 
-pub const REQUIRE_NONE: land::EvidenceRule = land::EvidenceRule { land: Vec::new(), publish: Vec::new() };
+pub const REQUIRE_NONE: wuji_types::EvidenceRule = wuji_types::EvidenceRule { land: Vec::new(), publish: Vec::new() };
 /// The receipt matcher the setup passes: it matches nothing, so nothing settles.
 pub const NO_RECEIPTS: wuji_types::Receipts<'static> = wuji_types::Receipts(&|_: &Path| false);
 pub struct Harness { pub f: Fixture, pub bare: PathBuf }
@@ -37,7 +37,7 @@ impl Harness {
         check(self.command(cwd, words).output().unwrap(), words[0], exit, outcome)
     }
     pub fn app(&self, words: &[&str], exit: i32, outcome: &str) -> Report {
-        self.run(&self.f.git.repo, words, exit, outcome)
+        self.run(self.f.git.repo(), words, exit, outcome)
     }
     pub fn git_at(&self, path: &Path) -> Git { Git::new(path) }
     pub fn remote_refs(&self) -> Vec<u8> { raw(&self.git_at(&self.bare), &["for-each-ref", "--format=%(refname) %(objectname)"]) }
@@ -50,7 +50,7 @@ impl Harness {
     pub fn squash(&self, zone_tip: &Oid) -> Squash {
         raw(&self.f.git, &["update-ref", ZONE, zone_tip.as_str()]);
         self.locked(|| {
-            let SquashAnswer::Made(squash) = with_land_log(&self.f.git, |log| land::squash_with_commit_hooks_settling(&self.f.git, log, &join::Join::new(&self.f.git, &System), &self.refs(), "core", "bisect-backup-setup", None, &NO_RECEIPTS)).unwrap().answer else { panic!("expected squash") };
+            let SquashAnswer::Made(squash) = with_land_log(&self.f.git, |log| land::squash_with_commit_hooks_settling(&self.f.git, log, &join::Join::new(&self.f.git, log, &System), &self.refs(), "core", "bisect-backup-setup", None, &NO_RECEIPTS)).unwrap().answer else { panic!("expected squash") };
             squash
         })
     }
@@ -64,8 +64,8 @@ impl Harness {
             raw(&self.f.git, &["push", "-q", "origin", "refs/heads/main:refs/heads/main"]);
         }
         let landed = self.locked(|| with_land_log(&self.f.git, |log| {
-            let land::EvidenceChecked::Done(BatchLandAnswer::Landed { integration }) = land::land_batch_checked_settling(&self.f.git, log, &join::Join::new(&self.f.git, &System), &System, &self.refs(), &squash, "bisect-backup-setup", Some(&REQUIRE_NONE), &NO_RECEIPTS).unwrap().answer else { panic!("expected checked landing") };
-            assert_eq!(land::publish_with_push_judged_recorded(&self.f.git, log, None::<(&Git, &oplog::Log<'_, Git>)>, &System, &self.refs(), "bisect-backup-setup", true, false, Some(&REQUIRE_NONE)).unwrap(), land::PublishJudged::Checked(land::CheckedPublish::Done(land::PublishOutcome { answer: land::PublishAnswer::Published { origin: integration.clone() }, pushed: true })));
+            let wuji_types::EvidenceChecked::Done(BatchLandAnswer::Landed { integration }) = land::land_batch_checked_settling(&self.f.git, log, &join::Join::new(&self.f.git, log, &System), &System, &self.refs(), &squash, "bisect-backup-setup", Some(&REQUIRE_NONE), &NO_RECEIPTS).unwrap().answer else { panic!("expected checked landing") };
+            assert_eq!(land::publish_with_push_judged_recorded(&self.f.git, log, None::<(&Git, &oplog::Log<'_, Git>)>, &System, &self.refs(), "bisect-backup-setup", true, false, Some(&REQUIRE_NONE)).unwrap(), wuji_types::PublishJudged::Checked(wuji_types::CheckedPublish::Done(wuji_types::PublishOutcome { answer: wuji_types::PublishAnswer::Published { origin: integration.clone() }, pushed: true })));
             integration
         }));
         assert_eq!(self.f.git.commit_info(&landed).unwrap().parents.len(), if merge { 2 } else { 1 });
@@ -80,14 +80,14 @@ impl Harness {
         raw(&self.f.git, &["push", "-q", "origin", "refs/heads/main:refs/heads/main"]);
         let resolution = self.f.commit(&origin, &[("src/file", b"resolved\n")], "resolution\n");
         let landed = self.locked(|| with_land_log(&self.f.git, |log| {
-            let land::EvidenceChecked::Done(land::ResolvedLandAnswer::Batch(BatchLandAnswer::Landed { integration })) = land::land_batch_checked_with_resolution(&self.f.git, log, &join::Join::new(&self.f.git, &System), &System, &self.refs(), &squash, &resolution, "bisect-backup-setup", Some(&REQUIRE_NONE), &NO_RECEIPTS).unwrap().answer else { panic!("expected resolved landing") };
-            assert_eq!(land::publish_with_push_judged_recorded(&self.f.git, log, None::<(&Git, &oplog::Log<'_, Git>)>, &System, &self.refs(), "bisect-backup-setup", true, false, Some(&REQUIRE_NONE)).unwrap(), land::PublishJudged::Checked(land::CheckedPublish::Done(land::PublishOutcome { answer: land::PublishAnswer::Published { origin: integration.clone() }, pushed: true })));
+            let wuji_types::EvidenceChecked::Done(wuji_types::ResolvedLandAnswer::Batch(BatchLandAnswer::Landed { integration })) = land::land_batch_checked_with_resolution(&self.f.git, log, &join::Join::new(&self.f.git, log, &System), &System, &self.refs(), &squash, &resolution, "bisect-backup-setup", Some(&REQUIRE_NONE), &NO_RECEIPTS).unwrap().answer else { panic!("expected resolved landing") };
+            assert_eq!(land::publish_with_push_judged_recorded(&self.f.git, log, None::<(&Git, &oplog::Log<'_, Git>)>, &System, &self.refs(), "bisect-backup-setup", true, false, Some(&REQUIRE_NONE)).unwrap(), wuji_types::PublishJudged::Checked(wuji_types::CheckedPublish::Done(wuji_types::PublishOutcome { answer: wuji_types::PublishAnswer::Published { origin: integration.clone() }, pushed: true })));
             integration
         }));
         (origin, resolution, landed)
     }
     pub fn bisect_command(&self, last: &Oid, failed: &Oid, timeout: &str, program: &Path, args: &[&str]) -> Command {
-        let mut c = self.command(&self.f.git.repo, &["bisect", last.as_str(), failed.as_str(), "--timeout", timeout, "--", program.to_str().unwrap()]);
+        let mut c = self.command(self.f.git.repo(), &["bisect", last.as_str(), failed.as_str(), "--timeout", timeout, "--", program.to_str().unwrap()]);
         c.args(args); c
     }
     /// Stable observable state; Git's transient probe worktree list must be identical after success or refusal.
@@ -107,7 +107,7 @@ impl Harness {
         let path = self.f.root.join("fresh-clone");
         raw(&self.f.git, &["clone", "-q", "--no-local", self.bare.to_str().unwrap(), path.to_str().unwrap()]);
         set_identity(&path);
-        let git = self.git_at(&path); crate::support::write_fixture_config(&git.repo, &self.f.init_args).unwrap();
+        let git = self.git_at(&path); crate::support::write_fixture_config(git.repo(), &self.f.init_args).unwrap();
         (path, git)
     }
 }

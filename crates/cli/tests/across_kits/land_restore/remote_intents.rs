@@ -3,11 +3,11 @@ use crate::support::with_land_log;
 use wuji_system::System;
 use crate::land_restore::{owed_ops::{locked, raw, refs}, push_fixture::{done, Prepared, ACTOR, MAIN, SQUASH},
     push_kill::{interrupt, recover_leaves_open}, support::{require_evidence_done, CHANGE_ID, REQUIRE_NONE}};
-use wuji_types::Oid;
-use wuji_types::Receipts;
-use land::{BatchLandAnswer, PublishAnswer, PublishJudged};
 use std::path::Path;
-use wuji_types::{MarkedRecord, OpPhase, OpRecord, OpResult, RefMove};
+use wuji_api::{GitHistory, GitObjects, GitRefs};
+use wuji_types::{
+    BatchLandAnswer, MarkedRecord, Oid, OpPhase, OpRecord, OpResult, PublishAnswer, PublishJudged, Receipts, RefMove,
+};
 use std::time::{SystemTime, UNIX_EPOCH};
 use testkit::KillPoint;
 
@@ -82,7 +82,7 @@ fn rit_remote_intent_remote_elsewhere_is_failed_then_the_same_squash_can_reland(
     for branch in [MAIN, "refs/heads/integration"] { assert_eq!(p.f.git.read_ref(branch).unwrap(), Some(elsewhere.clone())); }
     assert!(!p.state().exists()); assert_eq!(p.f.git.read_ref(SQUASH).unwrap(), Some(p.squash.commit.clone()));
     p.assert_inert_repeat();
-    let BatchLandAnswer::Landed { integration } = locked(&p.f, || with_land_log(&p.f.git, |log| land::land_batch_checked_settling(&p.f.git, log, &join::Join::new(&p.f.git, &System), &System, &refs(), &p.squash, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false))).map(require_evidence_done)) else {
+    let BatchLandAnswer::Landed { integration } = locked(&p.f, || with_land_log(&p.f.git, |log| land::land_batch_checked_settling(&p.f.git, log, &join::Join::new(&p.f.git, log, &System), &System, &refs(), &p.squash, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false))).map(require_evidence_done)) else {
         panic!("the same approved squash must land again");
     };
     assert_eq!(p.f.git.commit_info(&integration).unwrap().parents, vec![elsewhere, p.squash.commit.clone()]);

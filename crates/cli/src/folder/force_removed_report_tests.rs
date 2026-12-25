@@ -1,12 +1,11 @@
 // codechi:test zut
 use std::path::Path;
 
-use folders::{FolderKind, FolderRecord};
-use wuji_types::Oid;
+use wuji_types::{FolderKind, FolderRecord, Oid};
 
 use super::force_removed_report;
-use crate::report::OutValue::{Null, Object, Text};
-use crate::report::{ExitCode, Report};
+use verbs::report::OutValue::{Null, Object, Text};
+use verbs::report::{ExitCode, Report};
 
 #[test]
 fn force_removed_report_names_the_kept_work_for_requests_and_zones() {

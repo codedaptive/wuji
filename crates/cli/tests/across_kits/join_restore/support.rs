@@ -1,6 +1,5 @@
 use super::oid::oid;
 use gitio::Git;
-use join::JoinAnswer;
 use oplog::{with_lock, KillPidProbe};
 use std::{
     ffi::OsString,
@@ -8,7 +7,7 @@ use std::{
     path::{Path, PathBuf},
 };
 use testkit::{raw_git, RawGitOpts, TestRepo};
-use wuji_types::{HeldLockError, JoinRunError, LockName, Oid};
+use wuji_types::{HeldLockError, JoinAnswer, JoinRunError, LockName, Oid};
 
 const REQUEST: &str = "refs/heads/requests/rit";
 const FILES: [&str; 5] = [

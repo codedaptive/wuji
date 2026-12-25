@@ -1,10 +1,10 @@
 //! hooked_squash_error_report: the report of ccwuji squash when land's squash_with_commit_hooks_settling refused, in
 //! the cli's words.
 
-use land::HookedCommitSquashError;
+use wuji_types::HookedCommitSquashError;
 
 use super::{landing_refusal, squash_error_report};
-use crate::report::{hooked_commit_refusal_report, Report};
+use verbs::report::{hooked_commit_refusal_report, Report};
 
 /// A refusing hook commits nothing, so neither a squash commit nor a ref is there.
 const NOTHING_WRITTEN: &str = "no squash commit was written and no ref moved";

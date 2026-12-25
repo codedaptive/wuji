@@ -1,18 +1,20 @@
 use std::path::Path;
 
 use gitio::Git;
-use oplog::KillPidProbe;
+use verbs::args::{usage_report, UsageError};
+use verbs::config::Config;
+use verbs::lock::locked_act;
+use verbs::opkey::op_key;
+use verbs::report::{failure_report, Report};
+use wuji_api::GitRepo;
 use wuji_types::LockName;
 
 use super::{parse_publish_args, publish_batch};
-use crate::args::{usage_report, UsageError};
-use crate::config::Config;
 use crate::guard::guard_refs_for;
 use crate::integration_folder::{finish_stopped_move, note_finished_move};
 use crate::landing::{with_no_evidence_required, PUBLISH_AGAIN};
-use crate::lock::locked_act;
-use crate::opkey::op_key;
-use crate::report::{failure_report, Report};
+use crate::lock::{wait_notice, FOLDERS_WAIT_DEFAULT};
+use crate::moot::note_recovered;
 use crate::shell::ShellContext;
 use crate::with_op_log;
 
@@ -45,14 +47,14 @@ fn locked_publish(context: &ShellContext, config: &Config, cwd: &Path) -> Report
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
     let repeat = if words.push { REPEAT } else { REPEAT_NO_PUSH };
     with_op_log(&git, &common, |log| {
-        locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
+        note_recovered(locked_act(log, &LockName::Land, &key, FOLDERS_WAIT_DEFAULT, &wait_notice, VERB, || {
             let integration = &config.integration_branch;
             let finished =
                 finish_stopped_move(&git, log, config, &common, VERB, integration, &context.actor, repeat, context.folders_wait)?;
             publish_batch(&git, log, &refs, &context.actor, words, repeat, config, context.folders_wait)
                 .map(|report| note_finished_move(report, finished.as_ref()))
                 .map_err(|report| note_finished_move(report, finished.as_ref()))
-        })
+        }))
     })
     .unwrap_or_else(|report| report)
 }

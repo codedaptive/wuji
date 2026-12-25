@@ -3,7 +3,7 @@
 //! zone list and the init step that mends the config.
 
 use super::no_zones_report;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 fn expected(verb: &str) -> Report {
     Report {

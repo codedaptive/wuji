@@ -2,7 +2,7 @@
 //! Pure; tested by tokens_saved_section_tests.
 
 use super::{RepoSavings, SavingsSums};
-use crate::report::OutValue;
+use verbs::report::OutValue;
 use crate::savings_record::rfc3339_utc;
 
 /// What the estimates count, the words after `estimates: ` on the plain line and the JSON `counted` member.

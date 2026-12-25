@@ -7,8 +7,9 @@ use std::path::PathBuf;
 use wuji_types::{ApplyOutcome, Oid, OpPhase, OpRecord, OpResult, RefMove};
 
 use super::restore_report;
-use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
-use crate::zone_folder_move::{FolderRefusal, FollowedFolder, ZoneFolderOutcome};
+use crate::report::shell_word_for;
+use verbs::report::{fill_next_words, ExitCode, OutValue, Report};
+use verbs::zone_folder_move::{FolderRefusal, FollowedFolder, ZoneFolderOutcome};
 
 fn oid(c: char) -> Oid {
     Oid::parse(&c.to_string().repeat(40)).expect("a valid oid")

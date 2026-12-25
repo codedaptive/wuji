@@ -26,20 +26,22 @@
 //! --json "savings" object with its baseline equal to git status plus git diff HEAD over the folder, the switch that
 //! drops the line, and the savings.jsonl line written whatever the switch says.
 
-use folders::FolderKind;
 use gitio::Git;
+use verbs::config::snapshot_settings_for;
+use verbs::context::FolderContext;
+use verbs::report::{failure_report, Report};
+use verbs::zone_pause::read_zone_pause;
+use wuji_api::GitRepo;
+use wuji_system::System;
+use wuji_types::FolderKind;
 
 use super::{
     attempt_status_report, progress_branch, read_base_status, read_status, status_queries, status_report,
     with_base_status, zone_status_report, StatusState,
 };
 use crate::args::no_arguments_report;
-use crate::config::snapshot_settings_for;
-use crate::context::FolderContext;
-use crate::report::{failure_report, Report};
 use crate::savings::with_counted_savings;
 use crate::shell::ShellContext;
-use crate::zone_pause::read_zone_pause;
 
 /// Any argument is no_arguments_report's usage report. The shell gives an agent verb its folder and a verb that
 /// needs the config its config; a missing one is a failure here. A zone folder (actor_for lets status run there)
@@ -76,7 +78,7 @@ pub fn run_status(context: &ShellContext) -> Report {
 /// zone_status_report over the pause read from the zone folder's own git dir (read_zone_pause); a pause file that
 /// cannot be read is failure_report naming it and why.
 fn zone_status(folder: &FolderContext) -> Report {
-    read_zone_pause(&folder.git_dir, &folder.toplevel).map_or_else(
+    read_zone_pause(&System, &folder.git_dir, &folder.toplevel).map_or_else(
         |why| failure_report("status", &why),
         |paused| zone_status_report(&folder.record.zone, paused.as_ref()),
     )

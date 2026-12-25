@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use wuji_types::{JoinError, JoinRunError, LockError, LockRecord, Oid, OpPhase, OpRecord, OplogError};
 
 use super::absorb_join_refusal;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const SAVE: &str = "ccwuji save \"<sentence>\"";
 const MOVED: &str = "the snapshot ref moved as the work was saved first";

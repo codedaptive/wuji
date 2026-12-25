@@ -2,6 +2,7 @@
 use std::fs;
 
 use crate::{json, support::Fixture};
+use wuji_api::GitRepo;
 
 #[test]
 fn init_receipts_cases() {
@@ -17,7 +18,7 @@ fn init_receipts_cases() {
             let run = |extra: &[&str]| {
                 let mut args = base.to_vec();
                 args.extend_from_slice(extra);
-                f.command(&f.git.repo, &args).output().unwrap()
+                f.command(f.git.repo(), &args).output().unwrap()
             };
             if case == "conflict" {
                 assert_eq!(run(&["--receipts", "a", "--receipts-none"]).status.code(), Some(2), "{case}");

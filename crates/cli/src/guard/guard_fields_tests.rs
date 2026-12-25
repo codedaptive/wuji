@@ -1,10 +1,10 @@
 // codechi:test rit
 use std::path::PathBuf;
 
-use land::{GuardState, HookState, LandRefs};
+use wuji_types::{GuardState, HookState, LandRefs};
 
 use super::guard_fields;
-use crate::report::OutValue;
+use verbs::report::OutValue;
 
 fn text(value: &str) -> OutValue {
     OutValue::Text(value.to_string())

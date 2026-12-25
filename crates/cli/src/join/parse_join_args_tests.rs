@@ -1,7 +1,7 @@
 // codechi:test rit
 //! parse_join_args: each `--with` form read as a partner, and each refused word named.
 
-use join::PartnerName;
+use wuji_types::PartnerName;
 
 use super::parse_join_args;
 

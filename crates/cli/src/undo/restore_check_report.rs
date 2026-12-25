@@ -6,7 +6,7 @@
 use wuji_types::JoinRunError;
 
 use super::{ask_coordinator_next, restore_why};
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 /// The why lines, then "nothing was changed". An op recording no paused join, a recorded value that cannot be read
 /// back, another paused join present and a state file Wuji did not write are exit 3 "refused", each with its own

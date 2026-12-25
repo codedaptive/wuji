@@ -1,12 +1,11 @@
 //! The report of the folder move after a resolve that folders::move_folder_with_receipts refused.
 //! resolve_move_refusal_report_tests covers it (it calls move_refusal_report, which is pure, directly).
 
-use folders::FolderError;
-use wuji_types::Oid;
+use wuji_types::{FolderError, Oid};
 
 use crate::folder::OWN_FOLDER_OWNER;
 use crate::join::move_refusal_report;
-use crate::report::{with_moved_first, ExitCode, Report};
+use verbs::report::{with_moved_first, ExitCode, Report};
 
 const VERB: &str = "resolve";
 

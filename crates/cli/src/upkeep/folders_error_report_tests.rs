@@ -7,12 +7,11 @@
 
 use std::path::PathBuf;
 
-use folders::record::RecordError;
-use folders::FolderError;
-use wuji_types::{GitError, LockError, LockRecord, OplogError};
+use wuji_types::{FolderError, GitError, LockError, LockRecord, OplogError, RecordError};
 
 use super::folders_error_report;
-use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
+use crate::report::shell_word_for;
+use verbs::report::{fill_next_words, ExitCode, OutValue, Report};
 
 fn report(verb: &str, exit: ExitCode, outcome: &str, lines: &[&str], next: &str) -> Report {
     Report {

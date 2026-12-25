@@ -17,10 +17,7 @@ mod folder_command;
 mod folder_error_owner;
 mod folder_error_report;
 mod folder_error_text;
-mod folder_error_why;
-mod folder_error_why_for;
 mod folder_kind_refusal;
-mod folder_kind_text;
 mod folder_made_report;
 mod folder_positional;
 mod folder_refusal;
@@ -124,13 +121,7 @@ mod folder_error_report_tests;
 #[cfg(test)]
 mod folder_error_text_tests;
 #[cfg(test)]
-mod folder_error_why_for_tests;
-#[cfg(test)]
-mod folder_error_why_tests;
-#[cfg(test)]
 mod folder_kind_refusal_tests;
-#[cfg(test)]
-mod folder_kind_text_tests;
 #[cfg(test)]
 mod folder_made_report_tests;
 #[cfg(test)]
@@ -241,10 +232,7 @@ pub(crate) use folder_command::FolderCommand;
 pub(crate) use folder_error_owner::folder_error_owner;
 pub(crate) use folder_error_report::folder_error_report;
 pub(crate) use folder_error_text::folder_error_text;
-pub(crate) use folder_error_why::folder_error_why;
-pub(crate) use folder_error_why_for::folder_error_why_for;
 pub(crate) use folder_kind_refusal::folder_kind_refusal;
-pub(crate) use folder_kind_text::folder_kind_text;
 pub(crate) use folder_made_report::folder_made_report;
 pub(crate) use folder_positional::folder_positional;
 pub(crate) use folder_refusal::folder_refusal;

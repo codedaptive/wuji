@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 
 use super::{install_report, InstallItem, InstallPlan, InstallStep};
-use crate::report::{ExitCode, OutValue};
+use verbs::report::{ExitCode, OutValue};
 
 fn plan(steps: Vec<InstallStep>) -> InstallPlan {
     InstallPlan {

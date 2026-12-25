@@ -6,7 +6,7 @@
 use wuji_types::{Oid, ValuedRecord};
 
 use super::find_pending_move;
-use crate::undo_reason::done_record;
+use verbs::undo_reason::done_record;
 
 /// The zone's tip before the join, the commit the request's own commits were replayed onto, when the request ref's last mover is a
 /// "join-zone-request": find_pending_move's choice of last mover, so Some only when that move has an old tip and its

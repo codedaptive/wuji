@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use wuji_types::Oid;
 
 use super::with_remade_lines;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 pub fn kept_report(k: u32, old: &Oid, new: &Oid, remade: &[PathBuf], finished: bool) -> Report {
     let (old, new) = (old.as_str(), new.as_str());

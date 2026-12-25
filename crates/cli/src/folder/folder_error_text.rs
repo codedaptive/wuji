@@ -1,7 +1,7 @@
-use folders::FolderError;
+use wuji_types::FolderError;
 
-use super::folder_error_why_for;
-use crate::lock::folder_lock_fault_line;
+use verbs::folder::folder_error_why_for;
+use verbs::lock::folder_lock_fault_line;
 
 pub(crate) fn folder_error_text(error: &FolderError, own_folder: bool) -> String {
     if let Some(line) = folder_lock_fault_line(error) {

@@ -2,6 +2,7 @@
 use std::{fs, process::{Command, Output}};
 use super::set_aside_support::{git, Fixture};
 use crate::json;
+use wuji_api::GitRefs;
 
 fn staged_request() -> Fixture {
     let f = Fixture::new(false);

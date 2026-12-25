@@ -5,7 +5,8 @@
 use std::path::Path;
 
 use super::release_paused_report;
-use crate::report::{fill_next_words, shell_word_for, ExitCode, Report};
+use crate::report::shell_word_for;
+use verbs::report::{fill_next_words, ExitCode, Report};
 
 #[test]
 fn release_paused_report_names_the_pause_and_the_repeat() {

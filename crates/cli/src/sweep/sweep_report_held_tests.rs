@@ -7,10 +7,11 @@
 
 use std::path::PathBuf;
 
-use folders::{HeldFolder, SetAsideSwept, SweptRefs, UnreachableFolder};
+use wuji_types::{HeldFolder, SetAsideSwept, SweptRefs, UnreachableFolder};
 
 use super::sweep_report;
-use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
+use crate::report::shell_word_for;
+use verbs::report::{fill_next_words, ExitCode, OutValue, Report};
 
 const WORK: &str = "its last snapshot holds work its branch lacks";
 const BAD: &str = "git cat-file failed: bad object abc";

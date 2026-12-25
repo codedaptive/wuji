@@ -3,12 +3,11 @@
 
 use std::path::Path;
 
-use ::land::{BatchLandAnswer, BatchMember, Squash};
-use wuji_types::Oid;
+use wuji_types::{BatchLandAnswer, BatchMember, Oid, Squash};
 
 use crate::integration_folder::integration_folder_line;
 use crate::landing::CHANGE_CONFLICT_NEXT;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const VERB: &str = "land";
 

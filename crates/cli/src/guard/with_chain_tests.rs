@@ -3,10 +3,11 @@
 //! report only. Each next is compared as a POSIX shell prints it (fill_next_words with shell_word_for for POSIX): a
 //! chain with a space is one quoted word there, raw on the lines and in the field.
 
-use land::GuardChainState;
+use wuji_types::GuardChainState;
 
 use super::with_chain;
-use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
+use crate::report::shell_word_for;
+use verbs::report::{fill_next_words,ExitCode, OutValue, Report};
 
 fn report(exit: ExitCode) -> Report {
     Report {

@@ -2,6 +2,7 @@ use std::{fs, os::unix::process::ExitStatusExt};
 use testkit::{path_with_first, raw_git, run_with_kill_gate, test_child, write_git_path_shim, RawGitOpts};
 use crate::support::GIT_WORDS;
 use super::keep_fixture::{Fixture, REQUEST, ops, text};
+use wuji_api::GitRefs;
 
 const KILL_AFTER_REAL_MOVE: &[u8] = br#"worker=$PPID
 if [ "$(git_word 1 "$@")" = read-tree ] && has_arg -m "$@" && has_arg -u "$@" \

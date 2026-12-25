@@ -41,7 +41,6 @@ mod request_run_for;
 mod run_join;
 mod save_from_formatted;
 mod save_part;
-mod snapshot_failure;
 mod then_moved;
 
 #[cfg(test)]
@@ -97,8 +96,6 @@ mod rewrite_refusal_tests;
 #[cfg(test)]
 mod save_part_tests;
 #[cfg(test)]
-mod snapshot_failure_tests;
-#[cfg(test)]
 mod then_moved_tests;
 
 pub(crate) use answer_part::answer_part;
@@ -138,5 +135,4 @@ pub(crate) use rewrite_refusal::rewrite_refusal;
 pub(crate) use run_join::run_join;
 pub(crate) use save_from_formatted::save_from_formatted;
 pub(crate) use save_part::save_part;
-pub(crate) use snapshot_failure::snapshot_failure;
 pub(crate) use then_moved::then_moved;

@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use crate::opkey::hash_key;
+use verbs::opkey::hash_key;
 
 /// `flag` (--key) when given. Else hash_key's "restore-<16 hex digits>" over the verb, the common dir, the op id
 /// and each ref named, in order. restore cannot know the values it will move before it runs, so the key is made of

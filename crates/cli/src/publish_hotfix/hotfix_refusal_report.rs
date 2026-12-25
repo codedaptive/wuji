@@ -1,12 +1,11 @@
 //! hotfix_refusal_report: the report of a `ccwuji publish-hotfix` that land refused under the evidence rule and its
 //! hotfix list (SPEC-land 10 and 11; SPEC-cli 06's publish-hotfix row).
 
-use land::LandRefs;
-use wuji_types::Oid;
+use wuji_types::{LandRefs, Oid};
 
 use super::as_publish_hotfix;
 use crate::landing::{evidence_refusal_report, EvidenceRefusal};
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 /// `push` is false under --no-push; `hotfix` the commit the verb was given. NoRule (no evidence rule, or one without
 /// a hotfix list): exit 3 "no-evidence-rule", that no rule with a hotfix list is set and nothing was published, owned

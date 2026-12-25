@@ -1,7 +1,7 @@
 //! FolderHolds: what a folder holds that `ccwuji disk` reports beside its bytes.
 //! A bare type; holds_line_tests, holds_json_tests and disk_report_tests build it.
 
-use folders::UnsavedCounts;
+use wuji_types::UnsavedCounts;
 
 use super::JoinedAnswer;
 

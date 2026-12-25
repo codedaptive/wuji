@@ -1,10 +1,9 @@
 //! remote_stand_refusal: the report of a remote whose origin branch stands away from the local one, behind it or
 //! diverged from it, shared by publish and publish-hotfix (SPEC-cli 06, their RemoteBehind and RemoteDiverged).
 
-use land::LandRefs;
-use wuji_types::Oid;
+use wuji_types::{LandRefs, Oid};
 
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const OWNER: &str = "whoever publishes this repository";
 

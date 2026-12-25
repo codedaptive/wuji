@@ -1,6 +1,6 @@
 //! check_partner_names: the usage rules on a line's `--with` partners (SPEC-cli 05, `folder request`, ADR 0047).
 
-use join::PartnerName;
+use wuji_types::PartnerName;
 
 /// Refuses the first partner, in the order given, that is `zone` itself or one of its requests (a request of the zone
 /// itself is the zone itself), or whose zone an earlier partner already named, as a zone or by a request. The Err is

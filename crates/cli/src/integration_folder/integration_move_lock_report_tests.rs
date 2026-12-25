@@ -5,11 +5,10 @@
 
 use std::path::PathBuf;
 
-use folders::FolderError;
-use wuji_types::{LockError, LockRecord, OplogError};
+use wuji_types::{FolderError, LockError, LockRecord, OplogError};
 
 use super::integration_move_lock_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 fn held(path: &str) -> LockError {
     LockError::Held {

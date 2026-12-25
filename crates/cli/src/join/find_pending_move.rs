@@ -9,11 +9,10 @@
 //! one missing from the log or one that only failed) and a join-zone-request whose request move decides, and by
 //! find_pending_move_keep_tests.rs for the folder-keep op.
 
-use ::join::FOLDER_TREE;
-use wuji_types::{Oid, OpPhase, OpRecord, ValuedRecord};
+use wuji_types::{Oid, OpPhase, OpRecord, ValuedRecord, FOLDER_TREE};
 
 use super::{MoveCause, PendingMove};
-use crate::undo_reason::{done_record, is_resolve_step, reversed_op};
+use verbs::undo_reason::{done_record, is_resolve_step, reversed_op};
 
 /// The last Done record in `records` (log order) holding a move of `request_ref` that changes it, or any move of it
 /// in a "folder-keep" record, decides. Intent and Failed records moved nothing and are skipped; recover has settled

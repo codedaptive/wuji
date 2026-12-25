@@ -1,15 +1,16 @@
 use std::path::Path;
 
 use gitio::Git;
-use land::{EvidenceEntry, EvidenceError, EvidenceRecord, RecordEvidenceAnswer};
-use oplog::KillPidProbe;
-use wuji_types::{LockName, Oid};
+use verbs::args::{usage_report, UsageError};
+use verbs::lock::locked_act;
+use verbs::opkey::op_key;
+use verbs::report::{failure_report, Report};
+use wuji_api::GitRepo;
+use wuji_types::{is_evidence_name, EvidenceEntry, EvidenceError, EvidenceRecord, LockName, Oid, RecordEvidenceAnswer};
 
 use super::{evidence_add_report, evidence_error_report, read_evidence_file, resolve_evidence_target, EvidenceAddWords};
-use crate::args::{usage_report, UsageError};
-use crate::lock::locked_act;
-use crate::opkey::op_key;
-use crate::report::{failure_report, Report};
+use crate::lock::{wait_notice, FOLDERS_WAIT_DEFAULT};
+use crate::moot::note_recovered;
 use crate::shell::ShellContext;
 use crate::with_op_log;
 
@@ -22,7 +23,7 @@ pub fn run_evidence_add(context: &ShellContext, cwd: &Path, words: &EvidenceAddW
         Err(reason) => return usage_report(&UsageError { verb: Some(VERB.to_string()), reason, json: args.json }),
     };
     let detail = words.detail.as_deref().unwrap_or_default();
-    if !land::is_evidence_name(&words.name) {
+    if !is_evidence_name(&words.name) {
         return evidence_error_report(&EvidenceError::BadName { name: words.name.clone() });
     }
     if detail.contains(['\n', '\r']) {
@@ -35,7 +36,7 @@ pub fn run_evidence_add(context: &ShellContext, cwd: &Path, words: &EvidenceAddW
     };
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
     with_op_log(&git, &common, |log| {
-        locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
+        note_recovered(locked_act(log, &LockName::Land, &key, FOLDERS_WAIT_DEFAULT, &wait_notice, VERB, || {
             let commit = resolve_evidence_target(&git, &words.target)?;
             let answer = land::record_evidence(&git, log, &words.name, &commit, &context.actor, detail, file.as_ref())
                 .map_err(|error| evidence_error_report(&error))?;
@@ -44,7 +45,7 @@ pub fn run_evidence_add(context: &ShellContext, cwd: &Path, words: &EvidenceAddW
                 _ => read_back(&git, &commit, &words.name),
             };
             Ok(evidence_add_report(&answer, read_back.as_ref()))
-        })
+        }))
     })
     .unwrap_or_else(|report| report)
 }

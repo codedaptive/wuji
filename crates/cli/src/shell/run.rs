@@ -36,10 +36,10 @@ use std::path::Path;
 use std::time::Duration;
 
 use gitio::Git;
+use wuji_api::GitRepo;
 
 use super::{move_old_state, run_in, ShellIo};
-use crate::context::read_folder_context;
-use crate::report::Report;
+use verbs::report::Report;
 
 /// The report of `argv` (without the program name) run in `cwd`, and whether to render it as JSON: run_in with
 /// `Git::new(cwd).version()` answering the floor check, move_old_state making the rename's move,
@@ -48,7 +48,7 @@ pub fn run(argv: &[String], cwd: &Path, folders_wait: Duration) -> (Report, bool
     let io = ShellIo {
         read_version: &|| Git::new(cwd).version(),
         move_old_state: &move_old_state,
-        read_folder: &read_folder_context,
+        read_folder: &crate::folder_context_at,
         folders_wait,
     };
     run_in(argv, cwd, &io)

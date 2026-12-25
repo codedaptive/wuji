@@ -8,6 +8,7 @@ use std::{fs, os::unix::process::ExitStatusExt, path::PathBuf};
 use testkit::{
     path_with_first, run_with_kill_gate, test_child, write_git_path_kill_shim, KillPoint,
 };
+use wuji_api::{GitObjects, GitRefs};
 use wuji_types::{JoinRunError, Oid, OpPhase};
 
 #[test]

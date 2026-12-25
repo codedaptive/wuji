@@ -1,6 +1,9 @@
 // codechi:test rit
 use crate::{observe::*, support::*};
 use testkit::raw_git;
+#[cfg(unix)]
+use wuji_api::GitObjects;
+use wuji_api::{GitFolder, GitRepo};
 use wuji_types::IndexTreeError;
 // A signal: only the test that SIGKILLs ccwuji at testkit's #!/bin/sh git shim uses these.
 #[cfg(unix)]
@@ -50,7 +53,7 @@ fn status_unmerged_real_index_is_conflicted_not_a_stalled_move() {
     assert_eq!(pending.text("stalled_from"), old.as_str()); assert_eq!(pending.text("stalled_to"), new.as_str());
     let mut ids = Vec::new();
     for bytes in [b"base\n".as_slice(), b"ours\n", b"theirs\n"] {
-        ids.push(oid(&raw_git(&f.git.repo, &["hash-object", "-w", "--stdin"], &stdin(bytes)).stdout));
+        ids.push(oid(&raw_git(f.git.repo(), &["hash-object", "-w", "--stdin"], &stdin(bytes)).stdout));
     }
     let input = format!("0 {}\tsrc/file\n100644 {} 1\tsrc/file\n100644 {} 2\tsrc/file\n100644 {} 3\tsrc/file\n",
         "0".repeat(40), ids[0], ids[1], ids[2]);

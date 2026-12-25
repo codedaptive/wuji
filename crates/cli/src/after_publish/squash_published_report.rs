@@ -1,7 +1,7 @@
 use wuji_types::Oid;
 
 use crate::landing::landing_refusal;
-use crate::report::{next_word, OutValue, Report};
+use verbs::report::{next_word, OutValue, Report};
 
 pub(crate) fn squash_published_report(published: &[(String, Oid)]) -> Report {
     let mut lines = Vec::new();

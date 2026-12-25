@@ -1,10 +1,10 @@
 // codechi:test rit
 use std::collections::BTreeMap;
 
-use land::SquashPart;
+use wuji_types::SquashPart;
 
 use super::{parse_squash_args, SquashArgs};
-use crate::config::{Config, ZoneConfig};
+use verbs::config::{Config, ZoneConfig};
 
 fn config() -> Config {
     Config {

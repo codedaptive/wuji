@@ -2,6 +2,7 @@
 use wuji_system::System;
 use crate::{json::check, paused::Paused, support::*};
 use oplog::KillPidProbe;
+use wuji_api::{GitRefs, GitRepo};
 use wuji_types::{LockName, LockRecord};
 use std::fs;
 use std::time::Duration;
@@ -64,7 +65,7 @@ fn real_attempt_folders_refuse_join_and_resolve_before_held_lock_recovery_or_sna
     let files = oplog::Files::at(&f.common);
     let log = oplog::Log::new(&f.git, files.store());
     folders::make_attempts_waiting(&setup(&f.git, &attempts), &log, "core", "task", &["src".into(), "sub".into()], 2,
-        folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+        wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
     let holder = LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "must-not-inspect-lock".into(), since: 456 };
     let held = oplog::acquire_lock(&f.common, &LockName::Join("core".into()), &holder, &KillPidProbe).unwrap();
     let lock = fs::read(f.lock_path()).unwrap();
@@ -74,7 +75,7 @@ fn real_attempt_folders_refuse_join_and_resolve_before_held_lock_recovery_or_sna
         let record = fs::read(dir.join("wuji-folder.json")).unwrap();
         let state = dir.join("wuji-join.json"); fs::write(&state, b"not a paused join\n").unwrap();
         let index = raw(&local, &["ls-files", "--stage", "-z"]); let before = f.observe();
-        assert_eq!(folders::make::read_folder_record(&System, &dir).unwrap().unwrap().kind, folders::FolderKind::Attempt(k));
+        assert_eq!(folders::make::read_folder_record(&System, &dir).unwrap().unwrap().kind, wuji_types::FolderKind::Attempt(k));
         for verb in ["join", "resolve"] {
             let report = check(f.command(&path.join("src"), &["--json", verb]).output().unwrap(), verb, 3, "refused");
             assert_eq!(report.text("owner"), "this request");
@@ -85,7 +86,7 @@ fn real_attempt_folders_refuse_join_and_resolve_before_held_lock_recovery_or_sna
             assert_eq!(fs::read(path.join("src/file")).unwrap(), b"unsaved attempt work\n");
             assert_eq!(fs::read(&state).unwrap(), b"not a paused join\n"); assert_eq!(fs::read(dir.join("wuji-folder.json")).unwrap(), record);
             assert_eq!(fs::read(f.lock_path()).unwrap(), lock);
-            assert!(f.git.read_ref(&format!("{}core/task/{k}", folders::plan::TRYSNAP_REF_PREFIX)).unwrap().is_none());
+            assert!(f.git.read_ref(&format!("{}core/task/{k}", wuji_types::TRYSNAP_REF_PREFIX)).unwrap().is_none());
         }
     }
     oplog::release_lock(&held).unwrap(); assert!(!f.lock_path().exists());

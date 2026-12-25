@@ -5,8 +5,8 @@
 
 use std::path::Path;
 
-use crate::report::{failure_report, next_word, with_moved_first, Report};
-use crate::zone_pause::{resolve_in_next, zone_paused_refusal, PausedZone};
+use verbs::report::{failure_report, next_word, with_moved_first, Report};
+use verbs::zone_pause::{resolve_in_next, zone_paused_refusal, PausedZone};
 
 const VERB: &str = "join";
 

@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use wuji_types::Oid;
 
 use super::IndexAt;
-use crate::report::next_word;
+use verbs::report::next_word;
 
 /// The line `zone folder <folder> not moved: <why>; <where its index stands>` (06's not-moved line, as
 /// zone_folder_not_moved words it, then `index_at` with the zone's `old` tip or the resolved `folder_tree`), and the

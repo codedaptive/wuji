@@ -4,7 +4,7 @@
 
 use std::path::PathBuf;
 
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 /// Exit 3 Refused, outcome "foreign-hook". Lines: one per path in `foreign`, "<path> is a hook Wuji did not
 /// write; Wuji never overwrites one". Owner: "the repository's own hooks". Next: move the repository's own hooks to

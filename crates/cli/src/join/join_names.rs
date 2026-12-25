@@ -1,12 +1,13 @@
 //! join_names: the `--with` partners of a `ccwuji join` line, read and checked before its setup and before any git.
 //! Tested by join_names_tests.rs.
 
-use ::join::PartnerName;
+use wuji_types::PartnerName;
 
 use super::parse_join_args;
-use crate::args::{check_partner_names, usage_report, UsageError};
+use crate::args::check_partner_names;
 use crate::folder::{first_unknown_zone, unknown_zone_report};
-use crate::report::Report;
+use verbs::args::{usage_report, UsageError};
+use verbs::report::Report;
 use crate::shell::ShellContext;
 
 /// parse_join_args over the line's words, then, in a folder, check_partner_names against its record's zone (with no

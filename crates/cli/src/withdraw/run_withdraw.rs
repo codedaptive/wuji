@@ -1,17 +1,19 @@
 use std::path::Path;
 
 use gitio::Git;
-use oplog::KillPidProbe;
+use verbs::args::{usage_report, UsageError};
+use verbs::lock::{locked_act, locked_pair_act};
+use verbs::opkey::op_key;
+use verbs::report::{failure_report, Report};
+use wuji_api::GitRepo;
 use wuji_system::System;
 use wuji_types::LockName;
 
 use super::{parse_withdraw_args, withdraw_report};
-use crate::args::{usage_report, UsageError};
 use crate::guard::guard_refs_for;
 use crate::landing::withdraw_error_report;
-use crate::lock::{locked_act, locked_pair_act};
-use crate::opkey::op_key;
-use crate::report::{failure_report, Report};
+use crate::lock::{wait_notice, FOLDERS_WAIT_DEFAULT};
+use crate::moot::note_recovered;
 use crate::shell::ShellContext;
 use crate::with_op_log;
 
@@ -46,13 +48,13 @@ pub fn run_withdraw(context: &ShellContext, cwd: &Path) -> Report {
                 Err(error) => withdraw_error_report(VERB, request.as_deref(), &error),
             })
         };
-        match &request {
-            None => locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, withdrawn),
+        note_recovered(match &request {
+            None => locked_act(log, &LockName::Land, &key, FOLDERS_WAIT_DEFAULT, &wait_notice, VERB, withdrawn),
             Some(_) => {
-                let join = LockName::Join(zone.clone());
-                locked_pair_act(&git, &common, &LockName::Land, &join, &key, context.join_wait(), VERB, withdrawn)
+                let (join, wait) = (LockName::Join(zone.clone()), context.join_wait());
+                locked_pair_act(log, &LockName::Land, &join, &key, wait, &wait_notice, VERB, withdrawn)
             }
-        }
+        })
     })
     .unwrap_or_else(|report| report)
 }

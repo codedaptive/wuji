@@ -9,6 +9,7 @@ fn path_item(report: &crate::json::Report, path: &str, added: bool, gap: bool) {
     assert!(item.contains(&("gap".into(), Value::Bool(gap))));
 }
 use oplog::{with_lock, KillPidProbe};
+use wuji_api::GitFolder;
 use wuji_types::LockName;
 use std::{fs, path::PathBuf, time::Duration};
 
@@ -159,7 +160,7 @@ fn need_attempt_folder_is_refused_without_mutation() {
     oplog::recover(&f.git, &f.common).unwrap();
     let files = oplog::Files::at(&f.common);
     let log = oplog::Log::new(&f.git, files.store());
-    folders::make_attempts_waiting(&setup(&f.git, &attempts), &log, "core", "task", &["src".into()], 1, folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} })
+    folders::make_attempts_waiting(&setup(&f.git, &attempts), &log, "core", "task", &["src".into()], 1, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} })
         .unwrap();
     let folder = attempts.join("try-1"); let old = before(&f, &folder);
     check(f.command(&folder, &["--json", "need", "sub"]).output().unwrap(), "need", 3, "refused");

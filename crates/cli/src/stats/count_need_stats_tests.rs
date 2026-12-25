@@ -4,8 +4,7 @@
 //! listed zone, their total, the ten paths needed most and the unreadable count. Unit test: oplog's OpRecord and
 //! RefMove, folders' NeedLog and NeedRecord and gitio's Oid are plain data.
 
-use folders::{NeedLog, NeedRecord};
-use wuji_types::{Oid, OpPhase, OpRecord, RefMove};
+use wuji_types::{NeedLog, NeedRecord, Oid, OpPhase, OpRecord, RefMove};
 
 use super::{count_need_stats, NeedStats, ZoneCounts};
 

@@ -2,6 +2,7 @@
 //! A zone moved during the real join is protected and reported through the CLI as refused.
 use crate::{json, support::{fixture_partners::Partners, oid, stdin, CHILD_ENV, REQUEST, ZONE}};
 use std::{fs, process::{Command, Stdio}};
+use wuji_api::{GitObjects, GitRepo};
 
 #[test]
 fn zone_moved_sideways_reports_the_protected_join_refused() {

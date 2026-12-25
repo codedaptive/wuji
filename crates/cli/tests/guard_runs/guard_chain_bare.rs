@@ -4,6 +4,7 @@ use crate::{hook_bin::hook_bin, refs::refs, support::{raw, script, Fixture, CHIL
 use gitio::Git;
 use std::{fs, path::{Path, PathBuf}, process::Command};
 use testkit::{path_with_first, real_git};
+use wuji_api::{GitRefs, GitRepo};
 use wuji_system::System;
 
 fn bare() -> (Fixture, Git, PathBuf) {
@@ -27,7 +28,7 @@ fn set_chain(bare: &Path, chain: &str) {
 }
 
 fn update(f: &Fixture, git: &Git, bin: &Path) -> std::process::Output {
-    Command::new(real_git()).current_dir(&git.repo)
+    Command::new(real_git()).current_dir(git.repo())
         .args(["update-ref", "refs/heads/free", f.base.as_str()])
         .env_clear().envs(CHILD_ENV).env("PATH", path_with_first(bin))
         .env("HOME", &f.root).env("USERPROFILE", &f.root).env("TMPDIR", &f.tmp.0)
@@ -37,7 +38,7 @@ fn update(f: &Fixture, git: &Git, bin: &Path) -> std::process::Output {
 #[test]
 fn relative_chain_allows_real_bare_ref_update() {
     let (f, git, bin) = bare();
-    set_chain(&git.repo, "own-hooks");
+    set_chain(git.repo(), "own-hooks");
     let output = update(&f, &git, &bin);
     assert!(output.status.success(), "{output:?}");
     assert_eq!(git.read_ref("refs/heads/free").unwrap(), Some(f.base.clone()));
@@ -46,13 +47,13 @@ fn relative_chain_allows_real_bare_ref_update() {
 #[test]
 fn relative_chain_runs_from_bare_git_dir() {
     let (f, git, bin) = bare();
-    let chain = git.repo.join("own-hooks");
+    let chain = git.repo().join("own-hooks");
     fs::create_dir(&chain).unwrap();
     script(&chain.join("reference-transaction"), b"#!/bin/sh\nprintf ran > marker\n");
-    set_chain(&git.repo, "own-hooks");
+    set_chain(git.repo(), "own-hooks");
     let output = update(&f, &git, &bin);
     assert!(output.status.success(), "{output:?}");
-    assert_eq!(fs::read(git.repo.join("marker")).unwrap(), b"ran");
+    assert_eq!(fs::read(git.repo().join("marker")).unwrap(), b"ran");
     assert_eq!(git.read_ref("refs/heads/free").unwrap(), Some(f.base.clone()));
 }
 
@@ -62,9 +63,9 @@ fn absolute_chain_runs_on_bare_ref_update() {
     let chain = f.root.join("own-hooks");
     fs::create_dir(&chain).unwrap();
     script(&chain.join("reference-transaction"), b"#!/bin/sh\nprintf ran > marker\n");
-    set_chain(&git.repo, chain.to_str().unwrap());
+    set_chain(git.repo(), chain.to_str().unwrap());
     let output = update(&f, &git, &bin);
     assert!(output.status.success(), "{output:?}");
-    assert_eq!(fs::read(git.repo.join("marker")).unwrap(), b"ran");
+    assert_eq!(fs::read(git.repo().join("marker")).unwrap(), b"ran");
     assert_eq!(git.read_ref("refs/heads/free").unwrap(), Some(f.base.clone()));
 }

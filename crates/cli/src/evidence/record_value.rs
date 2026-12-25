@@ -1,8 +1,8 @@
 //! record_value: one evidence record as a --json object, for `ccwuji evidence add`'s `record` field.
 
-use land::EvidenceRecord;
+use wuji_types::EvidenceRecord;
 
-use crate::report::OutValue;
+use verbs::report::OutValue;
 
 /// The members name, commit, tree, actor, time and detail as strings, then file: an object of the attached file's
 /// name and size, or null. The object of `evidence add`'s `record` and of each of `evidence list`'s `records`.

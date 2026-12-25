@@ -1,7 +1,7 @@
 //! zone_status_report: `ccwuji status` in a zone folder (SPEC-cli 02): the zone replay paused there, if any.
 
-use crate::report::{ExitCode, OutValue, Report};
-use crate::zone_pause::PausedZone;
+use verbs::report::{ExitCode, OutValue, Report};
+use verbs::zone_pause::PausedZone;
 
 /// Exit 0 either way, with the member `zone`. Paused: outcome "paused", the line `paused replay of zone <z>:
 /// <commit> conflicted replaying onto origin <onto>`, each conflicted file indented, the member `paused` {commit,

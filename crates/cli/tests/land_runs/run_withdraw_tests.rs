@@ -8,6 +8,7 @@
 
 use crate::json::{check, Report};
 use crate::support::{raw, Fixture, ZONE};
+use wuji_api::{GitRefs, GitRepo};
 use wuji_types::Oid;
 
 const SQUASH_CORE: &str = "refs/wuji/squash/core";
@@ -24,7 +25,7 @@ fn setup() -> Fixture {
 
 /// `ccwuji --json --actor land-runs <words>` in the main repository, checked for verb words[0], exit and outcome.
 fn run(f: &Fixture, words: &[&str], exit: i32, outcome: &str) -> Report {
-    let mut command = f.command(&f.git.repo, &["--json", "--actor", "land-runs"]);
+    let mut command = f.command(f.git.repo(), &["--json", "--actor", "land-runs"]);
     check(command.args(words).output().unwrap(), words[0], exit, outcome)
 }
 

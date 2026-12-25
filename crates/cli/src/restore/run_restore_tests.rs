@@ -11,9 +11,10 @@ use std::path::Path;
 use std::time::Duration;
 
 use super::run_restore;
-use crate::args::{find_verb, ParsedArgs};
-use crate::config::Config;
-use crate::report::{ExitCode, Report};
+use crate::args::ParsedArgs;
+use verbs::args::find_verb;
+use verbs::config::Config;
+use verbs::report::{ExitCode, Report};
 use crate::shell::ShellContext;
 
 const RESTORE_USAGE: &str =

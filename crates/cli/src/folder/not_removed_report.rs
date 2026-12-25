@@ -1,10 +1,10 @@
 //! The report of a `ccwuji folder` sub-verb whose set-aside teardown (remove_set_aside, keep_set_aside,
 //! drop_attempts_set_aside) folders refused or failed (SPEC-cli 05 folder remove, keep, drop).
 
-use folders::FolderError;
+use wuji_types::FolderError;
 
 use super::{folder_error_report, step_refused_next};
-use crate::report::{failure_report, Report};
+use verbs::report::{failure_report, Report};
 
 /// MoveRefused (the teardown refusing a folder whose changes only git's status sees) is answered as StepRefused is:
 /// failure_report's exit 5 with the line `ccwuji folder <sub>: <path> was not removed: local changes are in the way

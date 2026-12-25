@@ -1,9 +1,9 @@
 //! rewrite_refusal: what a failed rewrite of a request folder's record reports, by folders' error.
 
-use folders::FolderError;
+use wuji_types::FolderError;
 
 use crate::folder::folder_error_owner;
-use crate::report::{ExitCode, Report, OWN_NOT_A_FOLDER_NEXT};
+use verbs::report::{ExitCode, Report, OWN_NOT_A_FOLDER_NEXT};
 
 /// `failed` (the failure report rewrite_record_to builds, its lines kept) with folder_error_owner's owner for the own
 /// folder, the record being the request folder's. A NotAFolder is a refusal (SPEC-cli 01, "A folder that is not a

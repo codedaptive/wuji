@@ -1,14 +1,14 @@
 use std::path::Path;
 
-use folders::FolderError;
 use gitio::Git;
-use wuji_api::LogOps;
+use wuji_api::{GitRepo, LogOps};
 use wuji_system::System;
+use wuji_types::FolderError;
 
 use super::{disk_error_report, disk_report, read_folder_holds, split_skipped};
 use crate::args::no_arguments_report;
-use crate::config::snapshot_settings_for;
-use crate::report::{failure_report, Report};
+use verbs::config::snapshot_settings_for;
+use verbs::report::{failure_report, Report};
 use crate::shell::ShellContext;
 use crate::upkeep::{config_zones, no_zones_report};
 use crate::with_op_log;

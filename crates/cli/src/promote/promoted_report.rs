@@ -1,8 +1,7 @@
-use land::Promoted;
-use wuji_types::Oid;
+use wuji_types::{Oid, Promoted};
 
 use super::VERB;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 pub(super) fn promoted_report(answer: &Promoted, branch: &str, remote: &str) -> Report {
     let (outcome, line, from, to, pushed) = match answer {

@@ -4,8 +4,8 @@
 
 use wuji_types::{OplogError, RenameError};
 
-use crate::lock::scoped_lock_report;
-use crate::report::{failure_report, next_word, ExitCode, OutValue, Report};
+use verbs::lock::scoped_lock_report;
+use verbs::report::{failure_report, next_word, ExitCode, OutValue, Report};
 
 /// - BothFolders: exit 3 Refused, naming both folders, nothing changed; next: keep the one in use and move the
 ///   other out of the store by hand (SPEC-oplog, step 1). Fields: old_folder and new_folder.

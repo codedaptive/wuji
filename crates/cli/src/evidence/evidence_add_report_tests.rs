@@ -1,11 +1,10 @@
 // codechi:test rit
 //! evidence_add_report: each of record_evidence's answers as its exit, outcome, lines, owner, next and fields.
 
-use land::{EvidenceAttachment, EvidenceEntry, EvidenceRecord, RecordEvidenceAnswer};
-use wuji_types::Oid;
+use wuji_types::{EvidenceAttachment, EvidenceEntry, EvidenceRecord, Oid, RecordEvidenceAnswer};
 
 use super::evidence_add_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const COMMIT: &str = "abcdef0123456789abcdef0123456789abcdef01";
 const TREE: &str = "0123456789abcdef0123456789abcdef01234567";

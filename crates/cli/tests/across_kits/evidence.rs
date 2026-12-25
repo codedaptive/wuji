@@ -7,6 +7,7 @@ use crate::{bisect_backup::fixture::Harness, json::{check, Report}, support::{wr
 use gitio::Git;
 use std::{fs, path::Path, process::{Command, Output}};
 use testkit::{path_with_first, real_git};
+use wuji_api::{GitRefs, GitRepo};
 use wuji_types::Oid;
 
 const MAIN: &str = "refs/heads/main";
@@ -16,14 +17,14 @@ pub(super) struct Guarded { pub(super) h: Harness }
 impl Guarded {
     pub(super) fn new() -> Self {
         let h = Harness::new();
-        write_fixture_rule(&h.f.git.repo, &h.f.init_args,
+        write_fixture_rule(h.f.git.repo(), &h.f.init_args,
             &["--require-land", "approval", "--require-publish", "ccjin-proven"]).unwrap();
         let g = Self { h };
         g.app(&["guard", "install"], 0, "installed");
         g
     }
     pub(super) fn command(&self, program: &Path, words: &[&str]) -> Command {
-        let mut c = self.h.f.command(&self.h.f.git.repo, &[]);
+        let mut c = self.h.f.command(self.h.f.git.repo(), &[]);
         // Preserve Fixture's isolated home/temp/git environment for both the binary and raw Git's hook children.
         c = replace_program(c, program);
         c.env("PATH", path_with_first(Path::new(env!("CARGO_BIN_EXE_ccwuji")).parent().unwrap())).args(words);

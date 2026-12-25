@@ -1,7 +1,7 @@
 use wuji_types::JoinError;
 
 use super::landing_refusal;
-use crate::report::{commit_signing_report, failure_report, Report};
+use verbs::report::{commit_signing_report, failure_report, Report};
 
 const NOTHING_MOVED: &str = "nothing moved";
 const ONE_PARENT_NEXT: &str =

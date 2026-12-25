@@ -1,7 +1,7 @@
 //! zone_left_lines: one zone's lines in after-publish's report, with its pause when land left it in place
 //! (SPEC-cli 06).
 
-use land::ZoneMove;
+use wuji_types::ZoneMove;
 
 use super::{zone_move_lines, ZonePauseOutcome};
 

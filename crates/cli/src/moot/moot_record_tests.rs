@@ -5,7 +5,8 @@
 use std::path::PathBuf;
 
 use super::{moot_record, MootFacts, MootKind, RecordParts};
-use crate::report::{next_word, render_json, ExitCode, Report};
+use crate::report::render_json;
+use verbs::report::{next_word, ExitCode, Report};
 
 fn parts() -> RecordParts {
     RecordParts {

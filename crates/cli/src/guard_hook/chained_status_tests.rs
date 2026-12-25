@@ -6,7 +6,7 @@ use std::path::Path;
 use std::process::ExitStatus;
 
 use super::chained_status;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 fn failed(line: &str) -> Report {
     Report {

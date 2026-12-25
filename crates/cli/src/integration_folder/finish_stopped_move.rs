@@ -2,14 +2,15 @@ use std::path::Path;
 use std::time::Duration;
 
 use gitio::Git;
+use wuji_api::{GitFolder, GitObjects, GitRefs};
 use wuji_types::IndexTreeError;
 
 use super::{
     integration_folder, integration_move_stopped, last_integration_old, move_integration_folder, FinishedMove,
     RefusedMoveNext,
 };
-use crate::config::Config;
-use crate::report::{failure_report, Report};
+use verbs::config::Config;
+use verbs::report::{failure_report, Report};
 
 #[allow(clippy::too_many_arguments, reason = "each input is a distinct fact of the move or landing")]
 pub fn finish_stopped_move<L: wuji_api::LogOps>(

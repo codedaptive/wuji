@@ -5,11 +5,10 @@
 
 use std::path::PathBuf;
 
-use land::{Squash, WouldMergeWith};
-use wuji_types::{ChangeId, Oid};
+use wuji_types::{ChangeId, Oid, Squash, WouldMergeWith};
 
 use super::would_merge_with_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const A_COMMIT: &str = "1111111111111111111111111111111111111111";
 const B_COMMIT: &str = "3333333333333333333333333333333333333333";

@@ -12,7 +12,7 @@ use super::{
 };
 use crate::home::home_dir;
 use crate::moot::find_common_dir;
-use crate::report::Report;
+use verbs::report::Report;
 use crate::savings::{answer_chars, report_savings, tokens_of, without_savings};
 
 /// A report without savings comes back untouched, and nothing is read. One with savings is always logged to

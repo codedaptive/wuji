@@ -1,7 +1,7 @@
 //! moot_paths: the conflicted or overlapping paths a record names (SPEC-cli 01, "The MOOT-aware mode").
 
 use super::report_field;
-use crate::report::{OutValue, Report};
+use verbs::report::{OutValue, Report};
 
 /// The spec's cap on a record's `paths`.
 const KEPT: usize = 50;

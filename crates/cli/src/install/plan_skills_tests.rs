@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use super::{
     plan_skills, BinaryAt, InstallFacts, InstallItem, InstallStep, RecordItem, SkillAt, HARNESSES,
 };
-use crate::report::ExitCode;
+use verbs::report::ExitCode;
 
 const CLAUDE: &str = "/h/.claude/skills/ccwuji/SKILL.md";
 const GROK: &str = "/h/.grok/skills/ccwuji/SKILL.md";

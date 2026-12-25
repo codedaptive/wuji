@@ -1,10 +1,10 @@
 //! evidence_refusal_report: the report of a `ccwuji land` or `ccwuji publish` that land refused under the
 //! repository's evidence rule (SPEC-land 10, "The rule" and "Where it is checked").
 
-use land::{evidence_items_text, LandRefs};
+use wuji_types::{evidence_items_text, LandRefs};
 
 use super::{evidence_names_text, EvidenceRefusal, NO_RULE_NEXT, NO_RULE_SET, PUBLISH_AGAIN};
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 /// Who sets the config's rule, as the config refusal names them.
 const RULE_OWNER: &str = "whoever sets up Wuji in this repository";

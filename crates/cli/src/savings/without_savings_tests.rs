@@ -1,8 +1,9 @@
 // codechi:test zit
 //! without_savings: every Saved field goes, all else stays in order.
 
-use super::{without_savings, Savings};
-use crate::report::{ExitCode, OutValue, Report};
+use super::without_savings;
+use verbs::report::{ExitCode, OutValue, Report};
+use verbs::savings::Savings;
 
 fn report(fields: Vec<(String, OutValue)>) -> Report {
     Report {

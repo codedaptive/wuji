@@ -5,13 +5,14 @@
 
 use std::path::PathBuf;
 
-use folders::plan::{BelowFloor, PlanError};
-use folders::record::RecordError;
-use folders::{FolderError, FolderKind, FolderRecord, SweepEstimate};
-use wuji_types::{GitError, LockError, Oid, OplogError};
+use wuji_types::{
+    BelowFloor, FolderError, FolderKind, FolderRecord, GitError, LockError, Oid, OplogError, PlanError, RecordError,
+    SweepEstimate,
+};
 
 use super::folder_refusal;
-use crate::report::{fill_next_words, shell_word_for, ExitCode};
+use crate::report::shell_word_for;
+use verbs::report::{fill_next_words, ExitCode};
 
 fn oid(c: char) -> Oid {
     Oid::parse(&c.to_string().repeat(40)).expect("a valid oid")

@@ -1,4 +1,4 @@
-use folders::{SkipKind, SkippedFolder, UnsavedCounts};
+use wuji_types::{SkipKind, SkippedFolder, UnsavedCounts};
 
 use super::disk_report_tests::{disk, gone};
 use super::{split_skipped, FolderHolds, JoinedAnswer};

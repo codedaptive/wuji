@@ -1,5 +1,4 @@
-use wuji_types::Settled;
-use land::EvidenceChecked;
+use wuji_types::{EvidenceChecked, Settled};
 use std::fmt::Debug;
 
 pub fn require_evidence_done<T: Debug>(answer: Settled<EvidenceChecked<T>>) -> T {

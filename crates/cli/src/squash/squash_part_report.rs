@@ -1,9 +1,9 @@
 //! The report of a `ccwuji squash --fix` or `--without` that land's squash_part_with_commit_hooks_settling answered.
 
-use land::{SquashAnswer, SquashPart, SquashPartAnswer};
+use wuji_types::{SquashAnswer, SquashPart, SquashPartAnswer};
 
 use super::{squash_part_refusal_report, squash_report};
-use crate::report::{OutValue, Report};
+use verbs::report::{OutValue, Report};
 
 /// - Squashed: as squash_report reports the squash, plus the field `zone_move` (null: the zone did not move); Made
 ///   and Same also carry the part's line after squash_report's lines: `folded <request> into <change ID>` for a fix,

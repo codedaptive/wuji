@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use crate::report::{next_word, ExitCode, Report};
+use verbs::report::{next_word, ExitCode, Report};
 
 /// Exit 3 "refused" for the request folder at `folder`: "its join is paused on a conflict", then "nothing moved";
 /// owned by that request; next the same release once the join is resolved, the folder going in as a fill-in word

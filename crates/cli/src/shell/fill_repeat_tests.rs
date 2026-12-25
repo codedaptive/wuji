@@ -2,7 +2,8 @@
 //! Pure tests of fill_repeat: THE_REPEAT in a next becomes the command line as run, quoted in plain and raw in JSON.
 
 use super::fill_repeat;
-use crate::report::{render_json, render_plain, ExitCode, Report};
+use crate::report::{render_json, render_plain};
+use verbs::report::{ExitCode, Report};
 
 fn report(next: &str) -> Report {
     Report {

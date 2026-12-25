@@ -5,10 +5,10 @@
 
 use std::path::PathBuf;
 
-use folders::{SweepBuildOutcome, SweptRefs};
+use wuji_types::{SweepBuildOutcome, SweptRefs};
 
 use super::sweep_unreleased_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const DELETED: [&str; 2] = ["refs/wuji/replayed/gone/abc", "refs/t3/old"];
 

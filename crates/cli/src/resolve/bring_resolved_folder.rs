@@ -14,10 +14,11 @@
 use std::path::Path;
 
 use gitio::Git;
+use wuji_api::{GitFolder, GitObjects};
 use wuji_types::{FolderMoveOutcome, IndexTreeError, Oid};
 
 use super::{IndexAt, ResolvedFolder};
-use crate::zone_folder_move::{FolderRefusal, ZoneFolderOutcome};
+use verbs::zone_folder_move::{FolderRefusal, ZoneFolderOutcome};
 
 /// The folder's index tree is read (unmerged entries refuse it), then `new`'s tree. An index at the new tree is
 /// AtTip, nothing changed. Otherwise the index is set to `folder_tree` (set_index keeps the files, and a sparse

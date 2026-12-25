@@ -1,5 +1,4 @@
-use ::join::JoinAnswer;
-use wuji_types::Oid;
+use wuji_types::{JoinAnswer, Oid};
 
 use crate::join::PendingMove;
 

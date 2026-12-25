@@ -3,9 +3,9 @@
 
 use std::path::Path;
 
-use folders::ConeSet;
+use wuji_types::ConeSet;
 
-use crate::report::{next_word, ExitCode, OutValue, Report};
+use verbs::report::{next_word, ExitCode, OutValue, Report};
 
 /// Exit 0 for `sub` "widen" or "narrow" at `folder`. Changed: outcome "widened" or "narrowed", the line
 /// "<sub>ed the cone of <folder> to: <paths>"; not changed: outcome "already-widened" or "already-narrowed", the line

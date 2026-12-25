@@ -3,7 +3,7 @@
 //! Shell API: save_part, resolve_report and save_report call it.
 
 use super::{MoveCause, PendingMove};
-use crate::report::OutValue;
+use verbs::report::OutValue;
 
 /// Lines, when there was a move: for cause Rebase "the folder stands at the last rebase's tip: <old> -> <new>", for
 /// cause Undo "the folder stands where the undo put the branch back: <old> -> <new>", for cause Absorb "the folder's

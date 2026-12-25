@@ -9,8 +9,9 @@ use std::path::PathBuf;
 use wuji_types::Oid;
 
 use super::refresh_report;
-use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
-use crate::zone_folder_move::{FolderRefusal, ZoneFolderOutcome};
+use crate::report::shell_word_for;
+use verbs::report::{fill_next_words, ExitCode, OutValue, Report};
+use verbs::zone_folder_move::{FolderRefusal, ZoneFolderOutcome};
 
 const TIP: &str = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391";
 const SET: &str = "set the zone folder /w/zone-core's paths to: src, sub, root.txt";

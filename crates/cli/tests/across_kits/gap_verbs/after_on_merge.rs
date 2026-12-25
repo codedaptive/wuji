@@ -3,6 +3,7 @@
 //! A zone branch may advance while its test folder stays on its recorded partner merge until an explicit refresh.
 use crate::{after_publish::fixture::World, json, support::raw};
 use std::fs;
+use wuji_api::{GitFolder, GitObjects, GitRepo};
 use wuji_types::Oid;
 
 #[test]
@@ -12,7 +13,7 @@ fn after_publish_reports_on_merge_and_preserves_that_zone_folder_until_plain_ref
     w.core(&[("src/file", b"published core contribution\n")]);
     let (_, origin) = w.publish();
     let path = w.b.to_str().unwrap();
-    let merge_report = json::read(w.s.command(&w.s.f.git.repo,
+    let merge_report = json::read(w.s.command(w.s.f.git.repo(),
         &["folder", "refresh", path, "--with", "core"]).output().unwrap(), "folder", 0);
     let merge = Oid::parse(merge_report.text("merge")).unwrap();
     assert_eq!(w.s.f.git.index_tree(&w.b).unwrap(), w.s.f.git.commit_info(&merge).unwrap().tree);
@@ -33,7 +34,7 @@ fn after_publish_reports_on_merge_and_preserves_that_zone_folder_until_plain_ref
     assert_eq!(fs::read(&record_path).unwrap(), record);
     assert_eq!(raw(&w.git(&w.b), &["sparse-checkout", "list"]), cone);
     w.assert_origin(&origin);
-    json::read(w.s.command(&w.s.f.git.repo, &["folder", "refresh", path]).output().unwrap(), "folder", 0);
+    json::read(w.s.command(w.s.f.git.repo(), &["folder", "refresh", path]).output().unwrap(), "folder", 0);
     w.folder_at(&w.b, &tip, &[("src/b-only", b"b's own contribution\n"), ("src/file", b"published core contribution\n")]);
     assert_ne!(fs::read(&record_path).unwrap(), record, "the refresh clears the merge marker");
     let repeat = w.after(0, "after-published");

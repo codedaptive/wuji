@@ -1,16 +1,17 @@
 use std::path::Path;
 
-use folders::ConeSet;
 use gitio::Git;
-use oplog::KillPidProbe;
-use wuji_types::LockName;
+use verbs::context::{context_report, ContextError, FolderContext};
+use verbs::lock::locked_act_waiting;
+use verbs::opkey::op_key;
+use verbs::report::Report;
+use wuji_types::{ConeSet, LockName};
 
 use super::{cone_not_a_folder, folder_kind_refusal, widen_narrow_report};
-use crate::context::{context_report, read_folder_context, ContextError, FolderContext};
-use crate::lock::locked_act_waiting;
-use crate::opkey::op_key;
-use crate::report::Report;
+use crate::lock::wait_notice;
+use crate::moot::note_recovered;
 use crate::shell::ShellContext;
+use crate::with_op_log;
 
 const VERB: &str = "folder";
 
@@ -21,7 +22,7 @@ pub(crate) fn run_cone_verb(
     sub: &str,
     act: &dyn Fn(&Git, &FolderContext) -> Result<ConeSet, Report>,
 ) -> Report {
-    let folder = match read_folder_context(&cwd.join(path)) {
+    let folder = match crate::folder_context_at(&cwd.join(path)) {
         Ok(folder) => folder,
         Err(ContextError::NotAFolder { toplevel }) => {
             return cone_not_a_folder(sub, &toplevel, "the worktree has no Wuji record", None)
@@ -34,8 +35,10 @@ pub(crate) fn run_cone_verb(
     let git = Git::new(&folder.toplevel);
     let key = op_key(context.args.key.as_deref(), &format!("folder-{sub}"), &folder.toplevel, &[]);
     let lock = LockName::Join(folder.record.zone.clone());
-    locked_act_waiting(&git, &folder.common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, None, || {
-        Ok(widen_narrow_report(sub, &folder.toplevel, &act(&git, &folder)?))
+    with_op_log(&git, &folder.common, |log| {
+        note_recovered(locked_act_waiting(log, &lock, &key, context.join_wait(), &wait_notice, VERB, None, || {
+            Ok(widen_narrow_report(sub, &folder.toplevel, &act(&git, &folder)?))
+        }))
     })
     .unwrap_or_else(|report| report)
 }

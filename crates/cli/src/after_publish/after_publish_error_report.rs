@@ -1,10 +1,9 @@
-use land::{AfterPublishError, LandError};
-use wuji_types::{JoinError, OplogError, WUJI_SQUASH_OF_KEY};
+use wuji_types::{AfterPublishError, JoinError, LandError, OplogError, WUJI_SQUASH_OF_KEY};
 
 use super::after_publish_failure;
 use crate::landing::{land_error_report, landing_refusal, squash_error_report};
-use crate::lock::busy_lock_report;
-use crate::report::{commit_signing_report, next_word, Report};
+use verbs::lock::busy_lock_report;
+use verbs::report::{commit_signing_report, next_word, Report};
 
 const VERB: &str = "after-publish";
 const SECOND: &str = "earlier zones and their folders may already have moved";

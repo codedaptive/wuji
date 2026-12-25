@@ -5,10 +5,10 @@
 
 use std::path::PathBuf;
 
-use snapshot::RefusedPath;
+use wuji_types::RefusedPath;
 
 use super::paths_refused_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const NEXT: &str = "ccwuji need <path> when the request needs it, ccwuji save \"<sentence>\" --path <path> to save it \
                     as it is, or take it out of the folder";

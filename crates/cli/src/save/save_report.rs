@@ -2,11 +2,11 @@
 //! finished first, if any, and what run_save's snapshots moved, as far as run_save can tell; in an attempt folder
 //! the commit is on the try branch and next is the one status gives.
 
-use snapshot::{FormatterResult, FormatterRun, SaveOutcome};
+use wuji_types::{FormatterResult, FormatterRun, SaveOutcome};
 
 use super::{cap_refused_line, saved_part};
 use crate::join::{finished_move_part, PendingMove};
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 /// Done. `attempt_next` is None in a request folder: the commit is on the request's branch, next `ccwuji join`;
 /// Some(next) in an attempt folder (join and resolve are refused there): the commit is on the try branch, next is that

@@ -1,7 +1,6 @@
 //! What a bisect culprit's squash trailers name, in the cli's words.
 
-use land::Culprit;
-use wuji_types::{WUJI_CHANGE_ID_KEY, WUJI_ZONE_KEY};
+use wuji_types::{Culprit, WUJI_CHANGE_ID_KEY, WUJI_ZONE_KEY};
 
 /// The change ID and zone the culprit's squash trailers carry, naming each trailer that is missing.
 pub fn culprit_line(culprit: &Culprit) -> String {

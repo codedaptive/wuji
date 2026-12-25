@@ -1,10 +1,10 @@
 // codechi:test rit
 //! guard_hook_report: Allow is exit 0 with nothing to say; Refuse gives why, owner and next (exit 3).
 
-use land::GuardVerdict;
+use wuji_types::GuardVerdict;
 
 use super::guard_hook_report;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 #[test]
 fn allow_is_done_and_says_nothing() {

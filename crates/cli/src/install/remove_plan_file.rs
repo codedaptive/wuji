@@ -7,7 +7,7 @@ use std::io::ErrorKind;
 use std::path::Path;
 use std::{env, process};
 
-use crate::report::Report;
+use verbs::report::Report;
 
 use super::{move_aside, uninstall_failure, InstallItem, InstallPaths};
 

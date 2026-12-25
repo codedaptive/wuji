@@ -3,7 +3,7 @@
 use wuji_types::ChangeId;
 
 use super::{landing_refusal, SquashPick};
-use crate::report::Report;
+use verbs::report::Report;
 
 const OWNER: &str = "the zones' squash refs";
 

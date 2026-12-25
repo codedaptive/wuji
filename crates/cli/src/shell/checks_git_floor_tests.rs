@@ -1,6 +1,6 @@
 // codechi:test zit
 use super::checks_git_floor;
-use crate::args::VERBS;
+use verbs::args::VERBS;
 
 const EXEMPT: [&str; 4] = ["help", "install", "uninstall", "guard-hook"];
 

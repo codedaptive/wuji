@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use crate::report::{next_word, ExitCode, OutValue, Report};
+use verbs::report::{next_word, ExitCode, OutValue, Report};
 
 /// Exit 3 "refused": the merge of `zone` with `partner` conflicts on `files` (one line each, indented two spaces)
 /// and nothing was made. The coordinators of both zones own it; the next step cuts the request without the partner

@@ -3,10 +3,9 @@
 
 use std::path::PathBuf;
 
-use ::land::Squash;
-use wuji_types::Oid;
+use wuji_types::{Oid, Squash};
 
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const VERB: &str = "land";
 

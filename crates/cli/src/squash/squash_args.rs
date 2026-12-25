@@ -1,4 +1,4 @@
-use land::SquashPart;
+use wuji_types::SquashPart;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SquashArgs {

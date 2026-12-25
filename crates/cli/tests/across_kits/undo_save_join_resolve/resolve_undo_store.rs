@@ -1,6 +1,7 @@
 // codechi:test rit
 use super::fixture::{done, observe, ours, World};
 use crate::support::{raw, ZONE};
+use wuji_api::GitRepo;
 use wuji_types::Oid;
 use std::fs;
 
@@ -88,7 +89,7 @@ fn a_repeat_undo_over_unreadable_undo_values_refuses_and_puts_back_neither_pause
     }
     assert_eq!(changed, 2);
     let text: String = log.records.iter().map(|m|
-        format!("{}\n", oplog::encode_marked_record(&m.record, &m.values, m.remote.as_deref()))).collect();
+        format!("{}\n", wuji_types::encode_marked_record(&m.record, &m.values, m.remote.as_deref()))).collect();
     fs::write(oplog::oplog_path(&w.s.f.common), text).unwrap();
     let before = observe(&w);
     let index = fs::read(git_dir.join("index")).unwrap();

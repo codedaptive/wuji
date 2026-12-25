@@ -1,6 +1,6 @@
 //! Whether the guard as guard_status found it is the guard the config asks for.
 
-use land::{GuardState, HookState, LandRefs};
+use wuji_types::{GuardState, HookState, LandRefs};
 
 /// True when both hooks are Wuji's own and guard.json names exactly `refs`; false when a hook is missing or
 /// foreign, guard.json is missing, or it names other branches or another remote.

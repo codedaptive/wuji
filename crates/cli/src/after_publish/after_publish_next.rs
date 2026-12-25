@@ -2,10 +2,10 @@
 //! left-in-place zones, the requests to rebase and the zones left out for a held join lock.
 //! after_publish_report_tests covers it through after_publish_report.
 
-use land::ZoneMove;
+use wuji_types::ZoneMove;
 
 use super::{repeat_command, zone_pause_part, AfterPublishArgs, ZonePauseOutcome};
-use crate::zone_folder_move::{folder_part, FollowedFolder, FOLDER_PARTS};
+use verbs::zone_folder_move::{folder_part, FollowedFolder, FOLDER_PARTS};
 
 /// The folder parts that apply in FOLDER_PARTS order, then zone_pause_part for each of `pauses` in order, joined
 /// "; ". A folder part or a held zone adds `; then repeat the same command: <repeat_command>`; with no part at all,

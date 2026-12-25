@@ -2,9 +2,7 @@
 //! snapshot_target_for: a request folder saves to the request's ref, attempt folder k to attempt k's, and a
 //! record with no request gives no target.
 
-use folders::{FolderKind, FolderRecord};
-use snapshot::SnapshotTarget;
-use wuji_types::Oid;
+use wuji_types::{FolderKind, FolderRecord, Oid, SnapshotTarget};
 
 use super::snapshot_target_for;
 

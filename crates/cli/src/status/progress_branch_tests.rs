@@ -2,7 +2,7 @@
 //! progress_branch: a request folder reads the request branch, attempt k its own try branch; the plan's refusals
 //! come through.
 
-use folders::FolderKind;
+use wuji_types::FolderKind;
 
 use super::progress_branch;
 

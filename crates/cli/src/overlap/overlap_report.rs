@@ -1,8 +1,8 @@
 //! overlap_report: the report of a `ccwuji overlap <zone>` that read the zone's open requests (exit 0 either way).
 
-use ::join::OverlapPair;
+use wuji_types::OverlapPair;
 
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 /// Done, next "nothing to do". No pair: "no-overlap", one line saying so for `zone`. Else "overlaps", one line per
 /// pair in the order given, naming both requests and the paths both change. Field pairs: "<first> <second>" per pair.

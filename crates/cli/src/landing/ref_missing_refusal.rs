@@ -2,7 +2,7 @@
 //! RefMissing, and the missing integration branch of land, publish and publish-hotfix.
 
 use super::landing_refusal;
-use crate::report::Report;
+use verbs::report::Report;
 
 /// Exit 3, outcome "refused": `refname` does not exist, nothing was written and no ref moved; the owner is the
 /// repository's branches and the next step is to create `refname`, then repeat.

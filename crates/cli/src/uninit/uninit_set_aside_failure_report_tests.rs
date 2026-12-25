@@ -1,9 +1,8 @@
 // codechi:test zut
-use folders::{FolderError, SetAsideLeft};
-use wuji_types::GitError;
+use wuji_types::{FolderError, GitError, SetAsideLeft};
 
 use super::uninit_set_aside_failure_report;
-use crate::report::ExitCode;
+use verbs::report::ExitCode;
 
 #[test]
 fn uninit_set_aside_failure_report_cases() {

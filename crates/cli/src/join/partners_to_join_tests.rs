@@ -2,9 +2,7 @@
 //! partners_to_join: the `--with` names when given, else the record's partners with their requests.
 //! Unit tests: pure on data.
 
-use ::join::PartnerName;
-use folders::{RecordedBase, RequestPartner};
-use wuji_types::Oid;
+use wuji_types::{Oid, PartnerName, RecordedBase, RequestPartner};
 
 use super::partners_to_join;
 

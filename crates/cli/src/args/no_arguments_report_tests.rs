@@ -2,7 +2,7 @@
 //! no_arguments_report: nothing for no arguments; a usage report naming the verb for any argument.
 
 use super::no_arguments_report;
-use crate::report::ExitCode;
+use verbs::report::ExitCode;
 
 #[test]
 fn no_arguments_is_no_report() {

@@ -3,12 +3,11 @@
 //! an undo of a join rebase, a partner one included; an absorb's or a folder keep's leaves it. Tested by
 //! pending_base_tests.rs.
 
-use folders::RecordedBase;
-use wuji_types::ValuedRecord;
+use wuji_types::{RecordedBase, ValuedRecord};
 
 use super::{joined_zone_base, MoveCause, PendingMove};
-use crate::request_base::op_base;
-use crate::undo_reason::{done_record, reversed_op};
+use verbs::request_base::op_base;
+use verbs::undo_reason::{done_record, reversed_op};
 
 /// For cause Rebase, the base after the join that the Done record of `pending`'s op recorded (a plain or partner
 /// rebase, a joined partner request, a resolve's final step). A join-zone-request that recorded none falls back to

@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use crate::report::{OutValue, Report};
+use verbs::report::{OutValue, Report};
 
 /// `report` with the field `settled` pushed: an object keyed by each zone in `zones`, in order, its value the paths
 /// as text in their order (empty when none settled). Each zone with any settled path adds the line `settled <n>

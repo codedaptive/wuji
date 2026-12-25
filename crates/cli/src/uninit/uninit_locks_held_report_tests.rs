@@ -2,7 +2,7 @@
 use wuji_types::{LockError, LockRecord};
 
 use super::{uninit_locks_held_report, UninitRemoval};
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 #[test]
 fn uninit_locks_held_report_cases() {

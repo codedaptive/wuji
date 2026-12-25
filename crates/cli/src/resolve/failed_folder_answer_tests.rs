@@ -11,7 +11,8 @@ use std::path::{Path, PathBuf};
 use wuji_types::Oid;
 
 use super::{failed_folder_answer, IndexAt};
-use crate::report::{fill_next_words, shell_word_for};
+use crate::report::shell_word_for;
+use verbs::report::fill_next_words;
 
 const A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const E: &str = "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";

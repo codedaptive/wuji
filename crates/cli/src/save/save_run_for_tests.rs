@@ -7,15 +7,15 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use folders::{FolderKind, FolderRecord};
-use snapshot::SnapshotTarget;
-use wuji_types::{LockName, Oid};
+use wuji_api::GitRepo;
+use wuji_types::{FolderKind, FolderRecord, LockName, Oid, SnapshotTarget};
 
 use super::save_run_for;
-use crate::args::{find_verb, ParsedArgs};
-use crate::config::Config;
-use crate::context::FolderContext;
-use crate::report::{ExitCode, Report};
+use crate::args::ParsedArgs;
+use verbs::args::find_verb;
+use verbs::config::Config;
+use verbs::context::FolderContext;
+use verbs::report::{ExitCode, Report};
 use crate::shell::ShellContext;
 
 fn record(kind: FolderKind, request: Option<&str>) -> FolderRecord {
@@ -104,7 +104,7 @@ fn a_request_folder_gives_its_request_branch_lock_target_and_key() {
     assert_eq!(run.target, target(None));
     assert_eq!(run.lock, LockName::Join("core".to_string()));
     assert_eq!(run.key, "save-42ddddff775b3a20");
-    assert_eq!(run.git.repo, PathBuf::from("/w/fix-1"));
+    assert_eq!(run.git.repo(), PathBuf::from("/w/fix-1"));
     assert_eq!(run.settings.cap_bytes, 5_242_880);
 }
 

@@ -4,8 +4,7 @@
 //! undo's pending move gives the base before that the reversed op recorded, and none when that op recorded none, is
 //! missing or the reason names no op; a value that does not decode is an error naming the op that recorded it.
 
-use folders::{RecordedBase, RequestPartner};
-use wuji_types::{Oid, OpPhase, OpRecord, RefMove, ValuedRecord};
+use wuji_types::{Oid, OpPhase, OpRecord, RecordedBase, RefMove, RequestPartner, ValuedRecord};
 
 use super::{pending_base, MoveCause, PendingMove};
 

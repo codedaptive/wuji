@@ -5,10 +5,10 @@
 //! attempt from its trysnap ref (one with no trysnap ref is refused there instead). attempt_snapshot_failure_tests
 //! covers it.
 
-use snapshot::SnapshotError;
+use wuji_types::SnapshotError;
 
-use crate::join::snapshot_failure;
-use crate::report::{head_refusal, Report};
+use verbs::join::snapshot_failure;
+use verbs::report::{head_refusal, Report};
 
 const NEXT: &str = "repeat the same command";
 

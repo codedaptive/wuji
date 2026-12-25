@@ -1,6 +1,7 @@
 // codechi:test zit
 use crate::{json, support::{fixture_partners::{partners, text, Partners}, raw, REQUEST}};
 use std::fs;
+use wuji_api::GitObjects;
 
 #[test]
 fn resolve_partners_kept_on_clean_rebuild() {

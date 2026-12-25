@@ -1,31 +1,30 @@
 use std::path::Path;
 
-use ::join::{paused_join, release_partners_settling, ReleaseAnswer};
-use folders::plan::request_branch;
-use folders::{attempts_left, FolderError};
+use ::join::{paused_join, release_partners_settling};
+use folders::{attempts_left, Folders};
 use gitio::Git;
-use oplog::KillPidProbe;
-use snapshot::{SaveError, SaveRule, SnapshotTarget};
+use verbs::config::{snapshot_settings_for, with_receipts, Config};
+use verbs::context::context_report;
+use verbs::lock::locked_act_waiting;
+use verbs::opkey::op_key;
+use verbs::report::{
+    failure_report, hooked_commit_refusal_report, snapshot_step_failure, with_moved_first, with_settled, Report,
+};
+use verbs::request_base::{read_request_base, recorded_base_of, request_base_of};
 use wuji_api::LogOps;
 use wuji_system::System;
-use wuji_types::{LockName, Settled};
+use wuji_types::{request_branch, FolderError, LockName, ReleaseAnswer, SaveError, SaveRule, Settled, SnapshotTarget};
 
 use super::{
     folder_error_report, folder_kind_refusal, move_folder_with_config, release_paths_refused_next,
     release_paused_report, release_report,
 };
-use crate::config::{snapshot_settings_for, with_receipts, Config};
-use crate::context::{context_report, read_folder_context};
 use crate::join::{
     finish_pending_move, join_refusal_report, move_refusal_report, moved_before, rewrite_record_to,
     save_from_formatted, RequestRun,
 };
-use crate::lock::locked_act_waiting;
-use crate::opkey::op_key;
-use crate::report::{
-    failure_report, hooked_commit_refusal_report, snapshot_step_failure, with_moved_first, with_settled, Report,
-};
-use crate::request_base::{read_request_base, recorded_base_of, request_base_of};
+use crate::lock::wait_notice;
+use crate::moot::note_recovered;
 use crate::save::{paths_refused_report, save_rule_for};
 use crate::shell::ShellContext;
 use crate::with_op_log;
@@ -37,7 +36,7 @@ const NOTHING_MOVED: &str =
     "no save commit was written, the branch did not move and nothing was released; the snapshot ref may have moved";
 
 pub fn run_folder_release(context: &ShellContext, config: &Config, cwd: &Path, path: &Path) -> Report {
-    let folder = match read_folder_context(&cwd.join(path)) {
+    let folder = match crate::folder_context_at(&cwd.join(path)) {
         Ok(folder) => folder,
         Err(error) => return context_report(VERB, &error),
     };
@@ -64,7 +63,9 @@ pub fn run_folder_release(context: &ShellContext, config: &Config, cwd: &Path, p
     };
     let rule = save_rule_for(&folder.record, config.save_refuse.as_deref(), &[]);
     with_op_log(&run.git, &run.folder.common, |log| {
-        locked_act_waiting(&run.git, &folder.common, &run.lock, &run.key, context.join_wait(), &KillPidProbe, VERB, None, || release(&run, log, &rule))
+        note_recovered(locked_act_waiting(log, &run.lock, &run.key, context.join_wait(), &wait_notice, VERB, None, || {
+            release(&run, log, &rule)
+        }))
     })
     .unwrap_or_else(|report| report)
 }
@@ -81,7 +82,7 @@ fn release<L: LogOps>(run: &RequestRun, log: &L, rule: &SaveRule) -> Result<Repo
         return Err(folder_error_report("release", &remain));
     }
     let (_, finish_written) = finish_pending_move(run, log, VERB, &|error| snapshot_step_failure(VERB, &error, None))?;
-    let recorded = read_request_base(folder).map_err(failed)?;
+    let recorded = read_request_base(&Folders::new(git, log, &System), folder).map_err(failed)?;
     if recorded.partners.is_empty() {
         return Ok(with_settled(release_report(&target.request, &ReleaseAnswer::NotOnPartners, None), &[], "zone"));
     }
@@ -89,7 +90,7 @@ fn release<L: LogOps>(run: &RequestRun, log: &L, rule: &SaveRule) -> Result<Repo
     let moved = moved.as_deref();
     let base = request_base_of(&recorded);
     let Settled { answer, settled } = with_receipts(run.config, |receipts| {
-        release_partners_settling(git, log, &System, &target.zone, &run.request_ref, &base, &target.actor, receipts)
+        release_partners_settling(git, log, &System, &run.request_ref, &base, &target.actor, receipts)
     })
     .map_err(|error| join_refusal_report(VERB, &error, moved))?;
     if let ReleaseAnswer::Released { from, to, base } = &answer {

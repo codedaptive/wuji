@@ -5,10 +5,10 @@
 
 use std::path::Path;
 
-use folders::FolderKind;
+use wuji_types::FolderKind;
 
 use super::cone_not_a_folder;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 #[test]
 fn cone_not_a_folder_words_the_path_by_the_kind_of_record_read() {

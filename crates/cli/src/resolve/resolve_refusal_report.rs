@@ -5,7 +5,7 @@
 use wuji_types::JoinRunError;
 
 use crate::join::join_refusal_report;
-use crate::report::{with_moved_first, ExitCode, Report};
+use verbs::report::{with_moved_first, ExitCode, Report};
 
 const VERB: &str = "resolve";
 const REQUEST: &str = "this request";

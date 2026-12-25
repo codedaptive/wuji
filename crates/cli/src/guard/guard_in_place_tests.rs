@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use land::{GuardState, HookState, LandRefs};
+use wuji_types::{GuardState, HookState, LandRefs};
 
 use super::guard_in_place;
 

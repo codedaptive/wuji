@@ -1,7 +1,7 @@
 // codechi:test zut
 
 use super::{zone_set_report, ZoneSetChange};
-use crate::report::{ExitCode, OutValue};
+use verbs::report::{ExitCode, OutValue};
 
 struct Case {
     name: &'static str,

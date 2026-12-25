@@ -2,6 +2,7 @@ use crate::{cid::CID, hook_bin::hook_bin, refs::refs, support::{raw, Fixture, CH
 use gitio::Git;
 use std::{ffi::OsString, io::Write, path::PathBuf, process::{Command, Output, Stdio}};
 use testkit::{path_with_first, real_git};
+use wuji_api::{GitRefs, GitRepo};
 use wuji_system::System;
 use wuji_types::{Oid, WUJI_CHANGE_ID_KEY, WUJI_SQUASH_OF_KEY, WUJI_ZONE_KEY};
 
@@ -30,7 +31,7 @@ impl Guard {
     }
     pub fn command(&self, args: &[&str]) -> Command {
         let mut cmd = Command::new(real_git());
-        cmd.arg("-C").arg(&self.f.git.repo).args(args).env_clear().envs(CHILD_ENV).envs(self.env.iter().cloned())
+        cmd.arg("-C").arg(self.f.git.repo()).args(args).env_clear().envs(CHILD_ENV).envs(self.env.iter().cloned())
             .env("HOME", &self.f.root).env("USERPROFILE", &self.f.root).env("TMPDIR", &self.f.tmp.0)
             .env("TMP", &self.f.tmp.0).env("TEMP", &self.f.tmp.0).stdin(Stdio::null())
             .stdout(Stdio::piped()).stderr(Stdio::piped());
@@ -43,7 +44,7 @@ impl Guard {
     pub fn branches(&self) -> Vec<u8> { raw(&self.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]) }
     pub fn hook(&self, words: &[&str], input: &[u8]) -> Output {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
-        cmd.current_dir(&self.f.git.repo).args(words).env_clear().envs(CHILD_ENV).envs(self.env.iter().cloned())
+        cmd.current_dir(self.f.git.repo()).args(words).env_clear().envs(CHILD_ENV).envs(self.env.iter().cloned())
             .env("HOME", &self.f.root).env("USERPROFILE", &self.f.root).env("TMPDIR", &self.f.tmp.0)
             .env("TMP", &self.f.tmp.0).env("TEMP", &self.f.tmp.0).stdin(Stdio::piped())
             .stdout(Stdio::piped()).stderr(Stdio::piped());
@@ -52,7 +53,7 @@ impl Guard {
     }
     /// `ccwuji <words>` in the main repository: the fixture's ccwuji child with this guard's env.
     pub fn ccwuji(&self, words: &[&str]) -> Output {
-        self.f.command(&self.f.git.repo, words).envs(self.env.iter().cloned()).output().unwrap()
+        self.f.command(self.f.git.repo(), words).envs(self.env.iter().cloned()).output().unwrap()
     }
     pub fn no_move(&self, before: &[u8], output: Output, reason: &str) {
         assert!(!output.status.success(), "guard must refuse: {output:?}");

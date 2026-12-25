@@ -3,6 +3,7 @@
 use std::fs;
 
 use oplog::KillPidProbe;
+use wuji_api::GitRepo;
 use wuji_types::{JsonValue, LockName, LockRecord};
 use crate::{json::{self, Value}, support::{Fixture, ZoneConfig}};
 
@@ -54,7 +55,7 @@ fn zone_set_cases() {
             config.zones.insert("alpha".into(), ZoneConfig { paths: vec!["other".into()] });
             config.floor_bytes = 12345;
             f.configure(&config);
-            let setup = f.command(&f.git.repo, &["--json", "--actor", "test", "init", "--", "--replace", "--origin", "main", "--integration", "integration", "--remote", "origin", "--zone", "alpha=other", "--zone", "core=src,sub", "--root-file", "root.txt", "--build-dir", "d/", "--floor-bytes", "12345", "--receipts", "receipts/**", "--require-land", "approval", "--require-publish", "tests-passed"]).output().unwrap();
+            let setup = f.command(f.git.repo(), &["--json", "--actor", "test", "init", "--", "--replace", "--origin", "main", "--integration", "integration", "--remote", "origin", "--zone", "alpha=other", "--zone", "core=src,sub", "--root-file", "root.txt", "--build-dir", "d/", "--floor-bytes", "12345", "--receipts", "receipts/**", "--require-land", "approval", "--require-publish", "tests-passed"]).output().unwrap();
             json::check(setup, "init", 0, "replaced");
             let path = f.common.join("wuji/config.json");
             let before = fs::read_to_string(&path).unwrap();
@@ -65,7 +66,7 @@ fn zone_set_cases() {
             } else { None };
             let mut args = vec!["--json", "--actor", "test", "zone", "set"];
             args.extend_from_slice(case.args);
-            let output = f.command(&f.git.repo, &args).env("WUJI_FOLDERS_WAIT_SECS", "0").output().unwrap();
+            let output = f.command(f.git.repo(), &args).env("WUJI_FOLDERS_WAIT_SECS", "0").output().unwrap();
             if let Some(lock) = lock { oplog::release_lock(&lock).unwrap(); }
             let report = json::check(output, "zone", case.exit, case.outcome);
             let after = fs::read_to_string(&path).unwrap();
@@ -131,13 +132,13 @@ fn zone_set_keeps_json_keys_and_leaves_toml_merge_rules_out() {
     config["join_wait_seconds"] = serde_json::json!(90);
     config["merge"] = serde_json::json!({"union_tables": {"Cargo.toml": "package"}});
     fs::write(&path, serde_json::to_vec(&config).unwrap()).unwrap();
-    let setup = f.command(&f.git.repo, &["--json", "--actor", "test", "init", "--", "--replace", "--origin", "main", "--integration", "integration", "--remote", "origin", "--zone", "alpha=other", "--zone", "core=src,sub", "--root-file", "root.txt", "--build-dir", "d/", "--floor-bytes", "12345", "--receipts", "receipts/**", "--require-land", "approval", "--require-publish", "tests-passed"]).output().unwrap();
+    let setup = f.command(f.git.repo(), &["--json", "--actor", "test", "init", "--", "--replace", "--origin", "main", "--integration", "integration", "--remote", "origin", "--zone", "alpha=other", "--zone", "core=src,sub", "--root-file", "root.txt", "--build-dir", "d/", "--floor-bytes", "12345", "--receipts", "receipts/**", "--require-land", "approval", "--require-publish", "tests-passed"]).output().unwrap();
     json::check(setup, "init", 0, "replaced");
     fs::write(f.common.join("wuji/config.toml"), "[merge]\nunion_tables = { \"Cargo.lock\" = \"package\" }\n").unwrap();
     let args = ["--json", "--actor", "test", "zone", "set", "core=lib"];
-    json::check(f.command(&f.git.repo, &args).output().unwrap(), "zone", 0, "set");
+    json::check(f.command(f.git.repo(), &args).output().unwrap(), "zone", 0, "set");
     let config = wuji_types::parse_json(&fs::read_to_string(f.common.join("wuji/config.json")).unwrap()).unwrap();
-    let second = f.command(&f.git.repo, &args).output().unwrap();
+    let second = f.command(f.git.repo(), &args).output().unwrap();
     assert_eq!(member(&config, "join_wait_seconds"), &JsonValue::Number(90));
     let tables = member(member(&config, "merge"), "union_tables");
     assert_eq!(member(tables, "Cargo.toml"), &JsonValue::String("package".into()));

@@ -4,9 +4,7 @@
 
 use std::path::PathBuf;
 
-use ::join::PausedJoin;
-use snapshot::RefusedFile;
-use wuji_types::StatusPaths;
+use wuji_types::{PausedJoin, RefusedFile, StatusPaths};
 
 use crate::join::PendingMove;
 

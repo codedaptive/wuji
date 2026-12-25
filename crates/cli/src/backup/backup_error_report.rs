@@ -6,12 +6,11 @@
 //! An op log lock error is busy_lock_report's report, which prints oplog's own text only for a lock error it has no
 //! words for (any other lock error).
 
-use land::BackupError;
-use wuji_types::{OplogError, PushRefusal};
+use wuji_types::{BackupError, OplogError, PushRefusal};
 
 use crate::landing::{landing_refusal, oplog_failure_report};
-use crate::lock::busy_lock_report;
-use crate::report::{failure_report, Report};
+use verbs::lock::busy_lock_report;
+use verbs::report::{failure_report, Report};
 
 const BACKUP: &str = "backup";
 const RESTORE: &str = "restore-backup";

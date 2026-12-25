@@ -4,11 +4,10 @@
 
 use std::path::PathBuf;
 
-use land::{Squash, SquashAnswer, SquashPart, SquashPartAnswer};
-use wuji_types::{ChangeId, Oid};
+use wuji_types::{ChangeId, Oid, Squash, SquashAnswer, SquashPart, SquashPartAnswer};
 
 use super::squash_part_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const COMMIT: &str = "1111111111111111111111111111111111111111";
 const SOURCE: &str = "2222222222222222222222222222222222222222";

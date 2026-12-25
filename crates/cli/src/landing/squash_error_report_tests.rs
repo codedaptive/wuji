@@ -5,14 +5,13 @@
 
 use std::path::PathBuf;
 
-use land::SquashError;
 use wuji_types::{
-    ChangeIdError, GitError, LockError, LockRecord, Oid, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError,
-    WUJI_CHANGE_ID_KEY, WUJI_SQUASH_OF_KEY,
+    ChangeIdError, GitError, LockError, LockRecord, Oid, OpPhase, OpRecord, OpResult, OplogError, SquashError,
+    WujiTrailerError, WUJI_CHANGE_ID_KEY, WUJI_SQUASH_OF_KEY,
 };
 
 use super::{ref_missing_refusal, squash_error_report};
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const A: &str = "1111111111111111111111111111111111111111";
 const B: &str = "2222222222222222222222222222222222222222";

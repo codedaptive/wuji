@@ -1,12 +1,10 @@
 use gitio::Git;
-use snapshot::{
-    save_from_snapshot, snapshot_folder_formatted, FormatterRun, SaveError, SaveRule, SavedWithSnapshot, SnapshotError,
-    SnapshotTarget,
-};
-use wuji_api::{GitRepo, LogOps};
+use snapshot::{save_from_snapshot, snapshot_folder_formatted};
+use wuji_api::{GitFolder, GitRepo, LogOps};
 use wuji_system::System;
+use wuji_types::{FormatterRun, SaveError, SaveRule, SavedWithSnapshot, SnapshotError, SnapshotTarget};
 
-use crate::config::SnapshotSettings;
+use verbs::config::SnapshotSettings;
 
 pub(crate) fn save_from_formatted<L: LogOps>(
     git: &Git,

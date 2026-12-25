@@ -3,12 +3,13 @@
 //! Public Oplog opens the durable remote intent; no fabricated result and no kill/sleep/platform restriction.
 use crate::{evidence::Guarded, support::write_fixture_rule};
 use gitio::Git;
+use wuji_api::{GitRefs, GitRepo};
 use wuji_types::{Op, RefMove, RemoteIntentOutcome};
 
 #[test]
 fn hotfix_no_push_refuses_an_open_hotfix_intent_without_changing_state_then_push_on_can_finish() {
     let g = Guarded::new();
-    write_fixture_rule(&g.h.f.git.repo, &g.h.f.init_args,
+    write_fixture_rule(g.h.f.git.repo(), &g.h.f.init_args,
         &["--require-land", "approval", "--require-publish", "ccjin-proven", "--require-hotfix", "hotfix-reviewed"]).unwrap();
     let fix = g.candidate();
     let evidence_ref = g.record("hotfix-reviewed", &fix);

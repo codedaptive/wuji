@@ -1,6 +1,6 @@
 //! The filters of `ccwuji log`: --ref from the verb's words, --actor and --key from the global flags.
 
-use oplog::HistoryFilter;
+use wuji_types::HistoryFilter;
 
 /// `rest` may hold `--ref <r>` or `--ref=<r>`, once; a second --ref, a missing or empty value, or any other word
 /// is Err with the reason, which the caller reports as log's usage (exit 2). The filters come Ref, then Actor,

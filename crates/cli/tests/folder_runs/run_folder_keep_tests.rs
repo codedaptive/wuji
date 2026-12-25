@@ -3,9 +3,9 @@ use std::fs;
 use std::process::Output;
 
 use crate::keep_fixture::{ops, text, Fixture, ACTOR, TRY_PREFIX};
-use folders::plan::TRYSNAP_REF_PREFIX;
 use testkit::{raw_git, RawGitOpts};
-use wuji_types::{Oid, OpRecord};
+use wuji_api::{GitObjects, GitRefs, GitRepo};
+use wuji_types::{Oid, OpRecord, TRYSNAP_REF_PREFIX};
 #[cfg(unix)]
 use {
     crate::keep_fixture::REQUEST,
@@ -82,15 +82,15 @@ fn keep_over_a_folderless_attempt_with_no_snapshot_goes_ahead() {
 fn keep_over_a_folderless_attempt_with_a_different_snapshot_tree_keeps_its_snapshot() {
     let fx = Fixture::new();
     fx.branch_only_attempt(3);
-    let made = raw_git(&fx.git.repo, &["hash-object", "-t", "tree", "-w", "--stdin"],
+    let made = raw_git(fx.git.repo(), &["hash-object", "-t", "tree", "-w", "--stdin"],
         &RawGitOpts { stdin: Some(Vec::new()), ..RawGitOpts::default() });
     let tree = String::from_utf8(made.stdout).unwrap().trim().to_string();
     assert_ne!(tree, fx.git.commit_info(&fx.request_tip).unwrap().tree.as_str());
-    let made = raw_git(&fx.git.repo, &["commit-tree", &tree, "-p", fx.request_tip.as_str(), "-m", "snapshot"],
+    let made = raw_git(fx.git.repo(), &["commit-tree", &tree, "-p", fx.request_tip.as_str(), "-m", "snapshot"],
         &RawGitOpts::default());
     let trysnap = String::from_utf8(made.stdout).unwrap().trim().to_string();
     let trysnap_ref = format!("{TRYSNAP_REF_PREFIX}core/task/3");
-    raw_git(&fx.git.repo, &["update-ref", &trysnap_ref, &trysnap], &RawGitOpts::default());
+    raw_git(fx.git.repo(), &["update-ref", &trysnap_ref, &trysnap], &RawGitOpts::default());
     let kept = fx.keep(2);
     let out = text(&kept);
     assert_eq!(kept.status.code(), Some(0), "{out}");
@@ -139,7 +139,7 @@ fn a_request_folder_with_unsaved_work_is_refused_and_nothing_runs() {
 fn keep_remake_busy_reports_remade_before_nothing_set_aside() {
     let fx = Fixture::new();
     for k in 1..=2 {
-        raw_git(&fx.git.repo, &["update-ref", "-d", &format!("{TRY_PREFIX}{k}")], &RawGitOpts::default());
+        raw_git(fx.git.repo(), &["update-ref", "-d", &format!("{TRY_PREFIX}{k}")], &RawGitOpts::default());
     }
     let admin = fx.git.git_dir(&fx.try_folder(2)).unwrap();
     let id = admin.file_name().unwrap().to_str().unwrap();
@@ -159,7 +159,7 @@ fn an_orphan_attempt_is_remade_and_the_keep_of_another_finishes_in_one_command()
     let fx = Fixture::new();
     // Attempt 1 loses its try branch; its folder and trysnap ref stay, so it is an orphan remake_orphans can re-make.
     let try_one = format!("{TRY_PREFIX}1");
-    raw_git(&fx.git.repo, &["update-ref", "-d", try_one.as_str()], &RawGitOpts::default());
+    raw_git(fx.git.repo(), &["update-ref", "-d", try_one.as_str()], &RawGitOpts::default());
     let before = ops(&fx.common).len();
     let kept = fx.keep(2);
     let out = text(&kept);

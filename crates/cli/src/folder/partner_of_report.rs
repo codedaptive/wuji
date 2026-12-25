@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 
 use super::snapshot_moved_lines;
-use crate::report::{next_word, ExitCode, OutValue, Report};
+use verbs::report::{next_word, ExitCode, OutValue, Report};
 
 /// Exit 3, outcome "refused". Lines: `moved` first when given (a snapshot the drop took before it was refused), then
 /// `<zone>/<request> is a partner of <holder>` for each of `holders` (its path, and whether it is present), then

@@ -1,9 +1,9 @@
 // codechi:test zit
-//! render_plain: the lines, then owner when there is one, and always `next: ...` last; with savings, their line
-//! and an empty line first.
 
-use super::{next_word, render_plain, ExitCode, OutValue, Report};
-use crate::savings::Savings;
+use verbs::report::{next_word, ExitCode, OutValue, Report};
+use verbs::savings::Savings;
+
+use super::render_plain;
 
 fn report(lines: &[&str], owner: Option<&str>, next: &str) -> Report {
     Report {
@@ -53,6 +53,10 @@ fn the_last_line_is_always_next() {
 fn a_marked_next_word_prints_as_one_shell_word() {
     let next = format!("git restore --staged -- {} src/file", next_word("src/a b"));
     assert_eq!(render_plain(&report(&[], None, &next)), "next: git restore --staged -- 'src/a b' src/file\n");
+    assert_eq!(
+        render_plain(&report(&["one", "skipped; next: cd \u{FDD0}/w/a b\u{FDD1}, then repeat"], None, "ccwuji init")),
+        "one\nskipped; next: cd '/w/a b', then repeat\nnext: ccwuji init\n"
+    );
 }
 
 fn with_saved(mut report: Report) -> Report {

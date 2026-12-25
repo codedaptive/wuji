@@ -1,8 +1,8 @@
 //! zone_pause_part: the part of after-publish's next for a zone that is paused or left in place (SPEC-cli 06).
 
 use super::ZonePauseOutcome;
-use crate::report::next_word;
-use crate::zone_pause::resolve_in_next;
+use verbs::report::next_word;
+use verbs::zone_pause::resolve_in_next;
 
 /// Found or Paused: resolve_in_next of the folder. NoFolder: `ccwuji folder zone <z> <path> --actor <name>, then
 /// ccwuji after-publish --move <z> --actor <name>`. NotAtTip: `ccwuji folder refresh <folder> --actor <name>, then

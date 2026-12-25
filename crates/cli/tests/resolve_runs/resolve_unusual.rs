@@ -3,6 +3,7 @@ use crate::{objects::*, paused::Paused, support::*};
 use gitio::Git;
 use std::fs;
 use testkit::raw_git;
+use wuji_api::{GitObjects, GitRefs, GitRepo};
 
 #[test]
 fn real_rename_rename_lists_absent_original_as_skipped_then_keeps_only_the_chosen_name() {
@@ -32,7 +33,7 @@ fn real_rename_rename_lists_absent_original_as_skipped_then_keeps_only_the_chose
 fn real_gitlink_is_listed_without_writes_then_actual_child_repo_head_selects_the_resolution() {
     let f = Fixture::new(); let empty = oid(&raw(&f.git, &["mktree"]));
     // Owns the repository path: the fixture moves into Paused before the last commit is written.
-    let repo = f.git.repo.clone();
+    let repo = f.git.repo().to_path_buf();
     let commit_tree = move |args: &[&str], message: &[u8]| oid(&raw_git(&repo, args, &stdin(message)).stdout);
     let sub_base = commit_tree(&["commit-tree", empty.as_str()], b"sub base\n");
     let sub_zone = commit_tree(&["commit-tree", empty.as_str(), "-p", sub_base.as_str()], b"sub zone\n");

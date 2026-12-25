@@ -7,7 +7,7 @@ pub struct UninitRemoval {
     pub branches: Vec<String>,
     pub refs: Vec<String>,
     pub guard_line: Option<String>,
-    pub set_aside_left: Vec<folders::SetAsideLeft>,
+    pub set_aside_left: Vec<wuji_types::SetAsideLeft>,
     pub worktree_config: bool,
     pub remote: String,
 }

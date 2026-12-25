@@ -4,7 +4,7 @@
 //! --actor <name>`. A landing on a resolution repeated plainly would land without it and conflict, so its repeat
 //! carries the resolution.
 
-use crate::report::Report;
+use verbs::report::Report;
 
 /// `report` with the suffix `plain` of its next replaced by `repeat`; unchanged when next does not end with `plain`.
 pub fn with_repeat_next(mut report: Report, plain: &str, repeat: &str) -> Report {

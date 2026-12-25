@@ -4,7 +4,7 @@
 use wuji_types::Oid;
 
 use crate::landing::PUBLISH_AGAIN;
-use crate::report::Report;
+use verbs::report::Report;
 
 /// The verb becomes publish-hotfix, and in `next` publish's repeat (`ccwuji publish --actor <name>`, and its
 /// --no-push form) becomes the same repeat of publish-hotfix for `hotfix`, with the same push setting. Everything

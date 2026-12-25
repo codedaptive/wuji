@@ -1,4 +1,5 @@
 // codechi:test rit
+use wuji_api::{GitObjects, GitRepo};
 use wuji_system::System;
 use super::fixture::*;
 use crate::{json::check, support::{oid, raw, stdin, write, CHILD_ENV, REQUEST, SNAP, ZONE}};
@@ -15,12 +16,12 @@ fn overlap_savings_counts_each_open_request_range() {
         saved(&w, path, "Save overlap patch");
     }
     let mut b = 0;
-    for (branch, snapshot) in [(REQUEST, SNAP), ("refs/heads/req/core/peer", folders::plan::snap_ref("core", "peer").unwrap().as_str())] {
+    for (branch, snapshot) in [(REQUEST, SNAP), ("refs/heads/req/core/peer", wuji_types::snap_ref("core", "peer").unwrap().as_str())] {
         let branch_tip = ref_at(&w, branch).unwrap();
         let tip = ref_at(&w, snapshot).unwrap_or(branch_tip);
         let base = raw(&w.s.f.git, &["merge-base", tip.as_str(), ZONE]);
         let range = format!("{}..{tip}", std::str::from_utf8(&base).unwrap().trim());
-        let out = std::process::Command::new("git").arg("-C").arg(&w.s.f.git.repo)
+        let out = std::process::Command::new("git").arg("-C").arg(w.s.f.git.repo())
             .args(["--no-pager", "-c", "color.ui=never", "log", "-p", "--no-color", "--no-ext-diff", &range, "--"])
             .env_clear().envs(CHILD_ENV).env("PATH", std::env::var_os("PATH").unwrap())
             .env("HOME", &w.s.f.root).env("USERPROFILE", &w.s.f.root).env("TMPDIR", &w.s.f.tmp.0)
@@ -29,14 +30,14 @@ fn overlap_savings_counts_each_open_request_range() {
         assert!(out.status.success(), "{out:?}");
         b += out.stdout.iter().filter(|byte| **byte & 0xc0 != 0x80).count();
     }
-    let output = w.s.f.command(&w.s.f.git.repo, &["--actor", "savings", "overlap", "core"]).output().unwrap();
+    let output = w.s.f.command(w.s.f.git.repo(), &["--actor", "savings", "overlap", "core"]).output().unwrap();
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     let text = std::str::from_utf8(&output.stdout).unwrap();
     assert!(text.starts_with("[ccwuji] tokens saved ≈ "), "{text}");
     let (line, body) = text.split_once("\n\n").unwrap();
     assert!(line.ends_with("), estimate") && !line.contains("git log -p"), "{line}");
     assert!(b > body.chars().count());
-    let output = w.s.f.command(&w.s.f.git.repo, &["--json", "--actor", "savings", "overlap", "core"]).output().unwrap();
+    let output = w.s.f.command(w.s.f.git.repo(), &["--json", "--actor", "savings", "overlap", "core"]).output().unwrap();
     let json = std::str::from_utf8(&output.stdout).unwrap();
     assert!(json.ends_with(&format!("\"savings\":{{\"baseline\":\"git log -p of each request's range\",\"baselineChars\":{b},\"outputChars\":{}}}}}\n", body.chars().count())), "{json}");
     let log = fs::read_to_string(w.s.f.root.join(".local/state/ccwuji/savings.jsonl")).unwrap();
@@ -100,7 +101,7 @@ fn missing_zone_unrelated_request_and_corrupt_record_fail_under_overlap_before_a
             "missing-zone" => { raw(&w.s.f.git, &["update-ref", "-d", ZONE]); "refs/heads/zone/core does not exist".to_string() }
             "unrelated" => {
                 let tree = w.s.f.git.commit_info(&w.s.f.base).unwrap().tree;
-                let root = oid(&raw_git(&w.s.f.git.repo, &["commit-tree", tree.as_str()], &stdin(b"unrelated root\n")).stdout);
+                let root = oid(&raw_git(w.s.f.git.repo(), &["commit-tree", tree.as_str()], &stdin(b"unrelated root\n")).stdout);
                 raw(&w.s.f.git, &["update-ref", "refs/heads/req/core/victim", root.as_str()]);
                 "the request victim shares no commit with zone core".to_string()
             }

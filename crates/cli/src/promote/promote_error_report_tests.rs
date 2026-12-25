@@ -1,10 +1,11 @@
 // codechi:test zut
-use land::{GuardFile, LandRefs, PromoteError::*};
-use wuji_types::{GitError, LockError, Oid, OpPhase, OpRecord, OplogError, PushRefusal};
+use wuji_types::{
+    GitError, GuardFile, LandRefs, LockError, Oid, OpPhase, OpRecord, OplogError, PromoteError::*, PushRefusal,
+};
 
 use super::promote_error_report;
-use crate::report::ExitCode::{Busy, Failure, Refused};
-use crate::report::OutValue::{Bool, Text};
+use verbs::report::ExitCode::{Busy, Failure, Refused};
+use verbs::report::OutValue::{Bool, Text};
 
 #[test]
 fn promote_error_report_cases() {

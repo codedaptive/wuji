@@ -1,7 +1,7 @@
 //! install_report: Install's report once its plan is applied.
 //! Pure: it renders the plan as decided; it runs only after every step applied.
 
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 use super::{item_json, item_line, InstallPlan};
 

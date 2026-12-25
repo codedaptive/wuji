@@ -2,7 +2,8 @@
 //! No unit test: it runs git, snapshot or the op log; its decisions have their tests.
 
 use crate::join::RequestRun;
-use crate::report::{failure_report, Report};
+use verbs::report::{failure_report, Report};
+use wuji_api::{GitFolder, GitObjects, GitRefs};
 
 const VERB: &str = "undo";
 

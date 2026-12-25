@@ -11,10 +11,11 @@ use std::io::{self, BufRead, IsTerminal, Write};
 use std::path::{Path, PathBuf};
 
 use gitio::Git;
+use wuji_api::GitRepo;
 
-use crate::args::{usage_report, UsageError};
+use verbs::args::{usage_report, UsageError};
 use crate::home::home_dir;
-use crate::report::Report;
+use verbs::report::Report;
 use crate::shell::ShellContext;
 
 use super::{home_unset_refusal, install_in, parse_install_args, InstallEnv, PACKAGE_PREFIXES};

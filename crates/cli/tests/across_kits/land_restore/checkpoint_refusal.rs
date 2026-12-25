@@ -5,6 +5,7 @@ use gitio::Git;
 use land::{push_checkpoint, Checkpoint};
 use oplog::{read_marked_log, recover};
 use testkit::TestRepo;
+use wuji_api::{GitRemote, GitRepo};
 use wuji_types::{OpPhase, OpResult};
 
 const ACTOR: &str = "zit@checkpoint";

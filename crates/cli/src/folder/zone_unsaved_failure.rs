@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use wuji_types::StatusPaths;
 
-use crate::report::{failure_report, Report};
+use verbs::report::{failure_report, Report};
 
 pub(crate) fn zone_unsaved_failure(status: &StatusPaths) -> Option<Report> {
     let paths: BTreeSet<_> = status.changed.iter().chain(&status.conflicted).chain(&status.untracked).collect();

@@ -1,0 +1,10 @@
+use super::{LockNeed, VerbKind, VerbSpec};
+
+pub const INSTALL_SPEC: VerbSpec = VerbSpec {
+    name: "install",
+    kind: VerbKind::Setup,
+    lock: LockNeed::NoLock,
+    needs_config: false,
+    usage: "ccwuji install [--no-place] [--target <harness>[,<harness>...]] [--mode skill] \
+            [--location global|local] [-y] [--json]",
+};

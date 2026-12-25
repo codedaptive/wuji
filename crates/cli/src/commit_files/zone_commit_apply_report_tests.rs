@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use wuji_types::{LockError, LockRecord, Oid, OplogError};
 
 use super::zone_commit_apply_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const TIP: &str = "1111111111111111111111111111111111111111";
 const COMMIT: &str = "2222222222222222222222222222222222222222";

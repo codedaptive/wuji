@@ -1,7 +1,7 @@
 //! need_with_next: a finished need's report with the next step status gives, or with "ccwuji status" when that step
 //! could not be read.
 
-use crate::report::Report;
+use verbs::report::Report;
 use crate::status::{status_next, StatusState};
 
 /// `need` with next set from `read`: status_next of the state read, everything else unchanged. need has already

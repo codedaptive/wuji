@@ -1,5 +1,6 @@
 use crate::{json::check, observe::peer, support::{raw, write, write_vanish_shim, Fixture}};
 use std::panic;
+use wuji_api::GitRepo;
 
 #[test]
 fn status_skips_a_listed_folder_gone_at_its_read() {
@@ -25,7 +26,7 @@ fn status_skips_a_listed_folder_gone_at_its_read() {
             };
             let target = target.canonicalize().unwrap();
             let mut command = f.command(&f.request, &["--json", "status"]);
-            let marker = write_vanish_shim(&mut command, &f.root, &f.git.repo, &target, remove_with_git, 1);
+            let marker = write_vanish_shim(&mut command, &f.root, f.git.repo(), &target, remove_with_git, 1);
             let output = command.output().unwrap();
             assert!(marker.exists(), "shim did not fire");
             assert!(!target.exists(), "target still exists");

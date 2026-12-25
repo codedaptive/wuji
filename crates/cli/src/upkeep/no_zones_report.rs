@@ -1,6 +1,6 @@
 //! The refusal of `ccwuji disk` or `ccwuji sweep` when the config names no zone, before the verb runs git.
 
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 /// Exit 3 under `verb`: the config names no zone, and an empty zone list would have a sweep delete every zone's
 /// replay records; nothing was read or deleted. The next mends the config with ccwuji init, then repeats.

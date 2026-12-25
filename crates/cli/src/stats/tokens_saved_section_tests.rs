@@ -4,7 +4,8 @@
 //! object's text. Unit test: SavingsSums is plain data; the object is rendered with render_json.
 
 use super::{tokens_saved_section, RepoSavings, SavingsSums};
-use crate::report::{render_json, ExitCode, Report};
+use crate::report::render_json;
+use verbs::report::{ExitCode, Report};
 
 /// 2024-03-08T00:00:00Z.
 const SINCE: u64 = 1_709_856_000;

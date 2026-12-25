@@ -1,16 +1,17 @@
-use ::join::AbsorbAnswer;
 use folders::attempts_left;
-use oplog::KillPidProbe;
-use snapshot::{refused_paths, saved_paths, snapshot_folder_formatted, SaveRule};
+use snapshot::{saved_paths, snapshot_folder_formatted};
+use verbs::lock::locked_act_waiting;
+use verbs::report::{failure_report, snapshot_step_failure, Report};
 use wuji_api::LogOps;
+use wuji_api::{GitFolder, GitObjects, GitRefs};
 use wuji_system::System;
-use wuji_types::Oid;
+use wuji_types::{refused_paths, AbsorbAnswer, Oid, SaveRule};
 
 use super::{absorb_join_refusal, absorb_paths, absorb_refusal, absorb_report, nothing_to_absorb_report};
 use crate::args::no_arguments_report;
 use crate::join::{attempt_refusal, finish_pending_move, moved_before, RequestRun};
-use crate::lock::locked_act_waiting;
-use crate::report::{failure_report, snapshot_step_failure, Report};
+use crate::lock::wait_notice;
+use crate::moot::note_recovered;
 use crate::save::{cap_refused_line, save_rule_for, save_run_for};
 use crate::shell::ShellContext;
 use crate::status::next_as_status;
@@ -32,7 +33,9 @@ pub fn run_absorb(context: &ShellContext) -> Report {
     };
     let rule = save_rule_for(&run.folder.record, run.config.save_refuse.as_deref(), &[]);
     with_op_log(&run.git, &run.folder.common, |log| {
-        locked_act_waiting(&run.git, &run.folder.common, &run.lock, &run.key, context.join_wait(), &KillPidProbe, VERB, None, || act(context, &run, log, &rule))
+        note_recovered(locked_act_waiting(log, &run.lock, &run.key, context.join_wait(), &wait_notice, VERB, None, || {
+            act(context, &run, log, &rule)
+        }))
     })
     .unwrap_or_else(|report| report)
 }

@@ -1,11 +1,12 @@
 use wuji_system::System;
-use folders::{rewrite_request_base, RecordedBase};
-use wuji_types::Oid;
+use folders::{rewrite_request_base, Folders};
+use verbs::folder::folder_error_why_for;
+use verbs::report::{failure_report, with_moved_first, Report};
+use verbs::request_base::read_request_base;
+use wuji_types::{Oid, RecordedBase};
 
 use super::{rewrite_refusal, RequestRun};
-use crate::folder::folder_error_why_for;
-use crate::report::{failure_report, with_moved_first, Report};
-use crate::request_base::read_request_base;
+use crate::with_op_log;
 
 pub(crate) fn rewrite_record_to(
     run: &RequestRun,
@@ -35,7 +36,10 @@ pub(crate) fn rewrite_record_to(
     let Some(base) = base.map_err(|why| not_rewritten(None, why))? else {
         return Ok(());
     };
-    if read_request_base(run.folder).map_err(|why| not_rewritten(Some(&base.base), why))? == base {
+    let recorded = with_op_log(&run.git, &run.folder.common, |log| {
+        read_request_base(&Folders::new(&run.git, log, &System), run.folder)
+    });
+    if recorded.map_err(|why| not_rewritten(Some(&base.base), why))? == base {
         return Ok(());
     }
     rewrite_request_base(&run.git, &System, folder, &base).map_err(|error| {

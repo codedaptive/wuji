@@ -2,8 +2,9 @@ use wuji_system::System;
 use std::path::{Path, PathBuf};
 
 use folders::make::read_folder_record;
-use folders::FolderKind;
 use gitio::Git;
+use wuji_api::{GitFolder, GitRepo};
+use wuji_types::FolderKind;
 
 /// The first worktree in git's order, bare and prunable ones skipped, whose folder record is a Zone record of
 /// `zone`. A worktree whose git dir or record cannot be read is passed over, so one bad record never fails the

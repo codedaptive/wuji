@@ -1,10 +1,10 @@
 // codechi:test zut
 use std::path::Path;
 
-use land::GuardError;
+use wuji_types::GuardError;
 
 use super::guard_file_refusal;
-use crate::report::ExitCode;
+use verbs::report::ExitCode;
 
 #[test]
 fn guard_file_refusal_cases() {

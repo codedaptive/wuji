@@ -1,6 +1,6 @@
 //! fill_repeat: a report with THE_REPEAT in its next replaced by the command line as it was run.
 
-use crate::report::{next_word, Report, THE_REPEAT};
+use verbs::report::{next_word, Report, THE_REPEAT};
 
 /// Every THE_REPEAT in the next becomes "ccwuji" then each word of `argv` (without the program name, as run)
 /// through next_word, space-separated.

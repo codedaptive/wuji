@@ -4,8 +4,7 @@
 
 use std::path::PathBuf;
 
-use land::ZoneMove;
-use wuji_types::{Oid, OpenRequest};
+use wuji_types::{Oid, OpenRequest, ZoneMove};
 
 use super::zone_move_lines;
 

@@ -8,8 +8,8 @@
 use std::path::Path;
 
 use super::{parse_evidence_args, run_evidence_add, run_evidence_list, EvidenceWords};
-use crate::args::{usage_report, UsageError};
-use crate::report::{failure_report, Report};
+use verbs::args::{usage_report, UsageError};
+use verbs::report::{failure_report, Report};
 use crate::shell::ShellContext;
 
 const VERB: &str = "evidence";

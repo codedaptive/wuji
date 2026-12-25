@@ -3,11 +3,10 @@
 
 use std::path::PathBuf;
 
-use land::{SquashPart, SquashPartAnswer};
-use wuji_types::Oid;
+use wuji_types::{Oid, SquashPart, SquashPartAnswer};
 
 use crate::landing::landing_refusal;
-use crate::report::{failure_report, next_word, ExitCode, OutValue, Report};
+use verbs::report::{failure_report, next_word, ExitCode, OutValue, Report};
 
 const VERB: &str = "squash";
 

@@ -5,11 +5,10 @@
 
 use std::path::{Path, PathBuf};
 
-use ::land::{BatchLandAnswer, BatchMember};
-use wuji_types::{ChangeId, Oid};
+use wuji_types::{BatchLandAnswer, BatchMember, ChangeId, Oid, Squash};
 
 use super::land_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const COMMIT: &str = "1111111111111111111111111111111111111111";
 const SOURCE: &str = "2222222222222222222222222222222222222222";
@@ -27,8 +26,8 @@ const CONFLICT_LINE: &str = "change kkkkllllmmmmnnnnooooppppqqqqrrrr (commit \
 const CONFLICT_NEXT: &str = "fix the conflict in the change's zone through a request (ccwuji folder request <zone> \
                              <request> <path> --paths <path>... --actor <name>), then ccwuji squash <zone> --actor <name>";
 
-fn squash() -> ::land::Squash {
-    ::land::Squash {
+fn squash() -> Squash {
+    Squash {
         commit: Oid::parse(COMMIT).unwrap(),
         change_id: ChangeId::parse(CHANGE).unwrap(),
         source: Oid::parse(SOURCE).unwrap(),

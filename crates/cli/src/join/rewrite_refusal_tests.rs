@@ -4,10 +4,10 @@
 
 use std::path::PathBuf;
 
-use folders::FolderError;
+use wuji_types::FolderError;
 
 use super::rewrite_refusal;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 #[test]
 fn rewrite_refusal_refuses_a_not_a_folder_and_keeps_any_other_failure() {

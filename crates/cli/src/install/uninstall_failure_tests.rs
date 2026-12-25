@@ -3,7 +3,7 @@
 //! removed or moved aside.
 
 use std::path::{Path, PathBuf};
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 use super::uninstall_failure;
 
 #[test]

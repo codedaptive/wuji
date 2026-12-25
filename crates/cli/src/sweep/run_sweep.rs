@@ -1,18 +1,19 @@
 use std::path::Path;
 
 use gitio::Git;
-use oplog::KillPidProbe;
-use wuji_api::LogOps;
+use verbs::args::{usage_report, UsageError};
+use verbs::lock::locked_act_waiting;
+use verbs::opkey::op_key;
+use verbs::report::{failure_report, Report};
+use wuji_api::{GitRepo, LogOps};
 use wuji_system::System;
 use wuji_types::LockName;
 
 use super::{
     parse_sweep_args, sweep_build_failure_report, sweep_report, sweep_set_aside_failure_report, sweep_unreleased_report,
 };
-use crate::args::{usage_report, UsageError};
-use crate::lock::{folder_wait, locked_act_waiting};
-use crate::opkey::op_key;
-use crate::report::{failure_report, Report};
+use crate::lock::{folder_wait, wait_notice};
+use crate::moot::note_recovered;
 use crate::shell::ShellContext;
 use crate::upkeep::{config_zones, folders_error_report, no_zones_report};
 use crate::with_op_log;
@@ -41,13 +42,12 @@ pub fn run_sweep(context: &ShellContext, cwd: &Path) -> Report {
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
     with_op_log(&git, &common, |log| {
         let mut done = None;
-        let locked = locked_act_waiting(
-            &git,
-            &common,
+        let locked = note_recovered(locked_act_waiting(
+            log,
             &LockName::Folders,
             &key,
             context.folders_wait,
-            &KillPidProbe,
+            &wait_notice,
             VERB,
             None,
             || {
@@ -72,7 +72,7 @@ pub fn run_sweep(context: &ShellContext, cwd: &Path) -> Report {
                 done = Some((swept.clone(), build.clone()));
                 Ok((swept, build))
             },
-        );
+        ));
         match (locked, done) {
             (Ok((swept, build)), _) => match folders::sweep_set_aside(&git, log, &System) {
                 Ok(aside) => sweep_report(&swept, build.as_ref(), &aside),

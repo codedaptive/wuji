@@ -2,7 +2,7 @@
 //! unknown_target_report: a word naming no commit refused by name.
 
 use super::unknown_target_report;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 #[test]
 fn unknown_target_report_refuses_naming_the_word() {

@@ -1,12 +1,13 @@
 // codechi:test rit
 use std::fs;
 use crate::{json::{self, Value}, set_aside_support::Fixture};
+use wuji_api::{GitFolder, GitRefs};
 
 #[test]
 fn remove_gone_snapshot_work_is_refused_then_kept_by_drop() {
     let f = Fixture::new(false);
     let branch = "refs/heads/req/core/task";
-    let snapshot = folders::plan::snap_ref("core", "task").unwrap();
+    let snapshot = wuji_types::snap_ref("core", "task").unwrap();
     let listed = f.git.worktree_list().unwrap().into_iter()
         .find(|w| w.branch.as_deref() == Some(branch)).unwrap().path;
     let tip = f.git.read_ref(branch).unwrap().unwrap();

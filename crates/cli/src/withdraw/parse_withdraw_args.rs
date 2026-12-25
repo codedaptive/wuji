@@ -1,4 +1,4 @@
-use crate::config::Config;
+use verbs::config::Config;
 use crate::landing::known_zone;
 
 pub fn parse_withdraw_args(rest: &[String], config: &Config) -> Result<(String, Option<String>), String> {

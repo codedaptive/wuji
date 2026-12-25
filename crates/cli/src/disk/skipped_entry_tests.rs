@@ -1,4 +1,4 @@
-use folders::{FolderKind, SkipKind};
+use wuji_types::{FolderKind, SkipKind};
 
 use super::disk_report_tests::gone;
 use super::skipped_entry;
@@ -33,7 +33,7 @@ fn each_skip_names_its_reason_and_own_next_step() {
         ),
         (
             "/w/a b", FolderKind::Request, gone().kind,
-            "/w/a b was not measured: its folder is gone; next: ccwuji folder remove '/w/a b' --actor <name>",
+            "/w/a b was not measured: its folder is gone; next: ccwuji folder remove \u{FDD0}/w/a b\u{FDD1} --actor <name>",
             r#"{"path":"/w/a b","presence":"gone","why":null,"next":"ccwuji folder remove /w/a b --actor <name>"}"#,
         ),
     ] {

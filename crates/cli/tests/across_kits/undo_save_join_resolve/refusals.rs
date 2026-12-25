@@ -3,6 +3,7 @@
 use super::fixture::*;
 use crate::support::{raw, REQUEST, SNAP, ZONE};
 use oplog::KillPidProbe;
+use wuji_api::GitRepo;
 use wuji_types::{LockName, Op, RefMove};
 use std::fs;
 

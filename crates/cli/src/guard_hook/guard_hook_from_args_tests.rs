@@ -3,7 +3,7 @@
 
 use std::cell::Cell;
 
-use land::GuardHook;
+use wuji_types::GuardHook;
 
 use super::guard_hook_from_args;
 

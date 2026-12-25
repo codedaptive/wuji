@@ -1,6 +1,7 @@
 // codechi:test rit
 //! Binary status/join -> real Oplog plain/valued compatibility, Git refs and Folders movement.
 use crate::support::*;
+use wuji_api::GitRefs;
 
 #[test]
 fn plain_join_rebase_reads_no_folder_tree_without_mutation_before_and_after_its_move() {

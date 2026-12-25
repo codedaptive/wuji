@@ -1,9 +1,10 @@
 use gitio::Git;
-use land::{read_squash, Squash};
-use wuji_types::{ChangeId, Oid};
+use land::read_squash;
+use wuji_api::GitRefs;
+use wuji_types::{ChangeId, Oid, Squash};
 
 use super::{pick_squash_ref, squash_error_report, squash_pick_report, SquashName};
-use crate::report::{failure_report, Report};
+use verbs::report::{failure_report, Report};
 
 const SQUASH_PREFIXES: [&str; 2] = ["refs/wuji/squash/", "refs/wuji/request-squash/"];
 

@@ -2,10 +2,10 @@
 
 use std::path::Path;
 
-use land::SharedHooksPath;
+use wuji_types::SharedHooksPath;
 
 use super::InitDecision;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 /// The step after init: making a zone's folder.
 const NEXT_DONE: &str = "ccwuji folder zone <zone> <path>";

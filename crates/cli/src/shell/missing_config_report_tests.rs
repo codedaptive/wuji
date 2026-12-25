@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use super::missing_config_report;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 #[test]
 fn a_missing_config_is_usage_with_init_as_next() {

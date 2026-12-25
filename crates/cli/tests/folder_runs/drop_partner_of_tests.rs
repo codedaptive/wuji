@@ -1,6 +1,7 @@
 // codechi:test rit
 use std::fs;
 use crate::{json, support::{fixture_partners::Partners, write}};
+use wuji_api::{GitFolder, GitRefs};
 
 fn partner_drop(unsaved: bool, gone: bool) {
     let f = Partners::new();
@@ -12,7 +13,7 @@ fn partner_drop(unsaved: bool, gone: bool) {
     json::check(f.command(&f.repo.path, &["--json", "--actor", "harness", "folder", "request", "core", "task", f.request.to_str().unwrap(), "--paths", "src/core", "web", "--with", "web/other"]), "folder", 0, "made");
     let holder = f.git.worktree_list().unwrap().into_iter().find(|w| w.branch.as_deref() == Some("refs/heads/req/core/task")).unwrap().path;
     let tip = f.git.read_ref(branch).unwrap();
-    let snap = folders::plan::snap_ref("web", "other").unwrap();
+    let snap = wuji_types::snap_ref("web", "other").unwrap();
     let before = f.git.read_ref(&snap).unwrap();
     let holder_tip = f.git.read_ref("refs/heads/req/core/task").unwrap();
     if unsaved { write(&target, "web/saved", b"unsaved work\n"); }

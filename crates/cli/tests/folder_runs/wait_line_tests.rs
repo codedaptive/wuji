@@ -3,6 +3,7 @@ use std::{fs, process::{Command, Stdio}};
 
 use crate::{json, support::CHILD_ENV};
 use super::set_aside_support::Fixture;
+use wuji_api::GitFolder;
 
 #[test]
 fn remove_drop_reports_folder_lock_wait() {

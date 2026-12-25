@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use crate::report::{with_moved_first, ExitCode, OutValue, Report};
+use verbs::report::{with_moved_first, ExitCode, OutValue, Report};
 
 /// Exit 3 "refused", owned by the coordinators of both zones, since the conflict is between their tips and no
 /// change in the request can settle it: the conflicted files, indented, after a line naming `zone` and `partner`,

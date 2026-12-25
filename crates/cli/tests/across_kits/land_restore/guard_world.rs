@@ -1,8 +1,9 @@
 use gitio::Git;
-use land::{guard_install_chained, GuardError, LandRefs};
+use land::guard_install_chained;
 use std::path::{Path, PathBuf};
 use testkit::{raw_git, RawGitOpts, TestRepo};
 use wuji_system::System;
+use wuji_types::{GuardError, LandRefs};
 
 pub const REFERENCE_TRANSACTION: &[u8] = b"#!/bin/sh\nexec ccwuji guard-hook reference-transaction \"$@\"\n";
 pub const PRE_PUSH: &[u8] = b"#!/bin/sh\nexec ccwuji guard-hook pre-push \"$@\"\n";

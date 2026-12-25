@@ -5,13 +5,12 @@
 
 use std::path::PathBuf;
 
-use land::{ZoneMove, ZoneReplayPause, ZoneResolved};
-use wuji_types::{Oid, OpenRequest};
+use wuji_types::{Oid, OpenRequest, ZoneMove, ZoneReplayPause, ZoneResolved};
 
 use super::{zone_resolve_report, IndexAt, ResolvedFolder};
-use crate::report::{ExitCode, OutValue};
-use crate::zone_folder_move::{FolderRefusal, ZoneFolderOutcome};
-use crate::zone_pause::PausedZone;
+use verbs::report::{ExitCode, OutValue};
+use verbs::zone_folder_move::{FolderRefusal, ZoneFolderOutcome};
+use verbs::zone_pause::PausedZone;
 
 const A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";

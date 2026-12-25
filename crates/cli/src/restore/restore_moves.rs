@@ -1,8 +1,9 @@
 use std::path::Path;
 
 use gitio::Git;
-use oplog::{check_restore_ref_names, plan_restore, read_marked_log, read_ref_value};
-use wuji_types::{find_local_done_in, OpRecord, OplogError, RefMove};
+use oplog::read_marked_log;
+use wuji_api::{check_restore_ref_names, read_ref_value};
+use wuji_types::{find_local_done_in, plan_restore, OpRecord, OplogError, RefMove};
 
 use crate::local_valued_records;
 

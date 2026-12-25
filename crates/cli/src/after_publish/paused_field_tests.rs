@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use wuji_types::Oid;
 
 use super::{paused_field, ZonePauseOutcome};
-use crate::report::OutValue;
+use verbs::report::OutValue;
 
 const COMMIT: &str = "3a7d1c9e5b2f8a4d6c0e9b1f7a3d5c8e2b4f6a90";
 const OTHER: &str = "9c1f3e2a7b6d5c4e3f2a1b0c9d8e7f6a5b4c3d2e";

@@ -1,10 +1,10 @@
 //! The report of an `ccwuji guard install` that left the guard in place, and of an `ccwuji guard status` that found it
 //! in place (guard_state_report).
 
-use land::GuardState;
+use wuji_types::GuardState;
 
 use super::guard_fields;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 /// Exit 0 Done, outcome "already-installed" when `already` (the guard and its chain were in place before, nothing
 /// was written),

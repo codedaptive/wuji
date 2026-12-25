@@ -1,5 +1,5 @@
 use super::ZoneSetChange;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 pub fn zone_set_report(change: &ZoneSetChange, written: bool) -> Report {
     let old = change.old_paths.as_deref().map(list).unwrap_or_else(|| "(not listed)".to_string());

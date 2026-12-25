@@ -1,8 +1,9 @@
-use folders::{folder_unsaved, FolderDisk, FolderError, FolderKind, Presence, SkipKind, UnsavedOrSkipped};
+use folders::folder_unsaved;
 use gitio::Git;
+use wuji_types::{FolderDisk, FolderError, FolderKind, Presence, SkipKind, UnsavedOrSkipped};
 
 use super::{joined_unknown_reason, FolderHolds, JoinedAnswer};
-use crate::config::SnapshotSettings;
+use verbs::config::SnapshotSettings;
 use crate::status::{joined_from_reads, read_branch_reads};
 
 const VERB: &str = "disk";

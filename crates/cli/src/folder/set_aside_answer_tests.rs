@@ -11,12 +11,11 @@
 use std::cell::RefCell;
 use std::path::PathBuf;
 
-use folders::{SetAside, SetAsideLeft};
-use wuji_types::LockError;
+use wuji_types::{LockError, SetAside, SetAsideLeft};
 
 use super::set_aside_answer;
-use crate::lock::lock_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::lock::lock_report;
+use verbs::report::{ExitCode, OutValue, Report};
 
 const TRY_1: &str = "/w/.try-1.wuji-set-aside.1";
 const TRY_2: &str = "/w/.try-2.wuji-set-aside.2";

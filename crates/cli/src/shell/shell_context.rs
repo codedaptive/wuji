@@ -7,8 +7,8 @@ use std::time::Duration;
 use wuji_types::ProtectedRef;
 
 use crate::args::ParsedArgs;
-use crate::config::Config;
-use crate::context::FolderContext;
+use verbs::config::Config;
+use verbs::context::FolderContext;
 
 /// `actor` is who the verb acts as (actor_for). `folder` is Some for agent verbs; `config` is Some for verbs
 /// that need it, and `protected` is then built from it (empty otherwise). `folders_wait` is the bound the binary
@@ -26,6 +26,6 @@ pub struct ShellContext {
 
 impl ShellContext {
     pub(crate) fn join_wait(&self) -> Duration {
-        self.config.as_ref().map(Config::join_wait).unwrap_or(oplog::JOIN_WAIT_DEFAULT)
+        self.config.as_ref().map(Config::join_wait).unwrap_or(wuji_types::JOIN_WAIT_DEFAULT)
     }
 }

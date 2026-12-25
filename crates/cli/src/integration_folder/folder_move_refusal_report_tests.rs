@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use wuji_types::Oid;
 
 use super::{folder_move_refusal_report, MoveBlock, RefusedMoveNext};
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 /// The words no next may hold: a git command, a by-hand sync, and the claim that
 /// integration already moved.

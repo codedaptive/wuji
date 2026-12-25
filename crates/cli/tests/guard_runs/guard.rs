@@ -2,6 +2,7 @@
 // The not-UTF-8 hook input case is in run_guard_hook_tests.rs.
 use crate::{guard_fixture::Guard, json::check};
 use std::fs;
+use wuji_api::{GitRefs, GitRepo};
 use wuji_types::{OpPhase, RefMove};
 
 #[test]
@@ -44,11 +45,11 @@ fn guard_refuses_direct_updates_and_unknown_op_tokens_on_both_protected_refs() {
 #[test]
 fn guard_refuses_actual_commit_against_a_protected_branch() {
     let g = Guard::new();
-    fs::write(g.f.git.repo.join("src/file"), b"unauthorized staged commit\n").unwrap();
+    fs::write(g.f.git.repo().join("src/file"), b"unauthorized staged commit\n").unwrap();
     assert!(g.output(&["add", "src/file"]).status.success());
     let before = g.branches();
     g.no_move(&before, g.output(&["commit", "-m", "must not move main"]), "only Wuji moves refs/heads/main");
-    assert_eq!(fs::read(g.f.git.repo.join("src/file")).unwrap(), b"unauthorized staged commit\n");
+    assert_eq!(fs::read(g.f.git.repo().join("src/file")).unwrap(), b"unauthorized staged commit\n");
 }
 
 #[test]

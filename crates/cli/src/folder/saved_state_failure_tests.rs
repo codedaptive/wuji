@@ -4,7 +4,7 @@
 
 use std::path::PathBuf;
 
-use snapshot::{SnapshotError, SnapshotTarget};
+use wuji_types::{SnapshotError, SnapshotTarget};
 
 use super::saved_state_failure;
 

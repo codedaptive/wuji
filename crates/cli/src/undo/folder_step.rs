@@ -1,13 +1,14 @@
-use ::join::{put_back_resolutions, restore_join_state, RestoredJoin};
+use ::join::{put_back_resolutions, restore_join_state};
 use wuji_api::LogOps;
 use wuji_system::System;
-use wuji_types::ValuedRecord;
+use wuji_types::{RestoredJoin, ValuedRecord};
 
 use super::set_index_to_branch::set_index_to_branch;
 use super::{restore_failed_report, with_kept_resolutions, UndoStep};
-use crate::join::{finish_pending_move, rewrite_record_to, snapshot_failure, RequestRun};
-use crate::report::{failure_report, Report};
-use crate::request_base::op_base;
+use crate::join::{finish_pending_move, rewrite_record_to, RequestRun};
+use verbs::join::snapshot_failure;
+use verbs::report::{failure_report, Report};
+use verbs::request_base::op_base;
 
 const VERB: &str = "undo";
 

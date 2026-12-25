@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 use crate::{json::check, support::{raw, write, Fixture, ZONE}};
 use gitio::Git;
+use wuji_api::{GitObjects, GitRefs, GitRepo};
 
 const INTEGRATION: &str = "refs/heads/integration";
 
@@ -28,9 +29,9 @@ fn commit_files_after_land_is_parented_by_the_landing_and_publish_pushes_it() {
     let s = Setup::new();
     let zone = s.f.commit(&s.f.base, &[("src/file", b"zone work\n")], "zone work\n");
     raw(&s.f.git, &["update-ref", ZONE, zone.as_str()]);
-    let squash = check(s.f.command(&s.f.git.repo, &["--json", "--actor", "integrator", "squash", "core"])
+    let squash = check(s.f.command(s.f.git.repo(), &["--json", "--actor", "integrator", "squash", "core"])
         .output().unwrap(), "squash", 0, "squashed");
-    check(s.f.command(&s.f.git.repo, &["--json", "--actor", "integrator", "land", squash.text("commit")])
+    check(s.f.command(s.f.git.repo(), &["--json", "--actor", "integrator", "land", squash.text("commit")])
         .output().unwrap(), "land", 0, "landed");
     let landed = s.f.git.read_ref(INTEGRATION).unwrap().unwrap();
     write(&s.folder, "src/receipt", b"integration receipt\n");
@@ -45,7 +46,7 @@ fn commit_files_after_land_is_parented_by_the_landing_and_publish_pushes_it() {
     assert_eq!(raw(&s.f.git, &["diff", "--name-status", landed.as_str(), tip.as_str()]), b"A\tsrc/receipt\n");
     assert_eq!(s.f.blob(&tip, "src/receipt"), b"integration receipt\n");
     assert_eq!(raw(&s.f.git, &["show", "-s", "--format=%s", tip.as_str()]), b"record receipt\n");
-    check(s.f.command(&s.f.git.repo, &["--json", "--actor", "integrator", "publish"])
+    check(s.f.command(s.f.git.repo(), &["--json", "--actor", "integrator", "publish"])
         .output().unwrap(), "publish", 0, "published");
     let remote = Git::new(s.bare.clone());
     assert_eq!(remote.read_ref("refs/heads/main").unwrap(), Some(tip));

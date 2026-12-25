@@ -6,7 +6,8 @@
 use std::path::Path;
 
 use super::refresh_not_a_folder;
-use crate::report::{fill_next_words, shell_word_for, ExitCode, Report};
+use crate::report::shell_word_for;
+use verbs::report::{fill_next_words, ExitCode, Report};
 
 #[test]
 fn refresh_not_a_folder_names_the_path_and_the_zone_folder_next() {

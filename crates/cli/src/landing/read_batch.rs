@@ -5,11 +5,11 @@
 //! run_publish_tests.rs reach it through the binary.
 
 use gitio::Git;
-use land::BatchMember;
 use wuji_system::System;
+use wuji_types::BatchMember;
 
 use super::landing_state_error_report;
-use crate::report::Report;
+use verbs::report::Report;
 
 pub fn read_batch(git: &Git, verb: &str) -> Result<Vec<BatchMember>, Report> {
     land::read_landing_batch(git, &System)

@@ -5,7 +5,7 @@
 use wuji_types::{OpPhase, OpRecord, ValuedRecord};
 
 use super::{UndoChoice, UndoStep};
-use crate::undo_reason::{done_record, is_resolve_step, reversed_op};
+use verbs::undo_reason::{done_record, is_resolve_step, reversed_op};
 
 /// The last done record of `actor`, of a kind other than "snapshot" (a save's end-of-turn snapshot never hides the
 /// save), with a move of any ref in `own` or of `zone_ref`. None is Nothing. One that moved `zone_ref` is ZoneOwns;

@@ -2,6 +2,7 @@
 use std::fs;
 use crate::{json, support::{fixture_partners::Partners, raw}};
 use gitio::Git;
+use wuji_api::{GitFolder, GitObjects, GitRepo};
 
 #[test]
 fn adr47_refresh_with_and_back() {

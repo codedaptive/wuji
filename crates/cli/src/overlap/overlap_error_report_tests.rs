@@ -5,7 +5,7 @@
 use wuji_types::{GitError, JoinError, Oid};
 
 use super::overlap_error_report;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 const COMMIT: &str = "9c1f3e2a7b6d5c4e3f2a1b0c9d8e7f6a5b4c3d2e";
 

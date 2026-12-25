@@ -9,7 +9,7 @@ use wuji_system::System;
 use wuji_types::Oid;
 
 use super::landing_state_error_report;
-use crate::report::Report;
+use verbs::report::Report;
 
 pub fn read_resolutions(git: &Git, verb: &str) -> Result<Vec<(String, Oid)>, Report> {
     land::read_landing_resolutions(git, &System)

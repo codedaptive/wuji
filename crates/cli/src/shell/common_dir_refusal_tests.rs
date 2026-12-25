@@ -7,7 +7,7 @@ use std::path::Path;
 use wuji_types::GitError;
 
 use super::common_dir_refusal;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 #[test]
 fn only_git_without_an_exit_code_stops_the_verb() {

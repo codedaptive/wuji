@@ -1,11 +1,12 @@
 // codechi:test rit
 use crate::support::{oid, raw, write_fixture_rule, Fixture, REQUEST, ZONE};
+use wuji_api::{GitObjects, GitRepo};
 
 fn join_dropped_receipt_case(zone_removes: bool, next_verb: &str) {
     let f = Fixture::new();
     let mut config = f.init_args.clone();
     config.root_files.push("validation/jin/r1.json".into());
-    write_fixture_rule(&f.git.repo, &config, &["--require-none", "--receipts", "validation/jin/**"]).unwrap();
+    write_fixture_rule(f.git.repo(), &config, &["--require-none", "--receipts", "validation/jin/**"]).unwrap();
     let path = "validation/jin/r1.json";
     let base = f.commit(&f.base, &[(path, b"base\n")], "receipt base\n");
     let code = f.commit(&base, &[("src/work", b"request work\n")], "request code\n");

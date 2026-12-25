@@ -1,6 +1,7 @@
 // codechi:test rit
 use crate::{objects::*, paused::Paused, support::*};
 use std::fs;
+use wuji_api::{GitObjects, GitRefs, GitRepo};
 use wuji_system::System;
 
 #[test]

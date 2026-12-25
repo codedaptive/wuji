@@ -11,7 +11,7 @@ use std::path::PathBuf;
 use wuji_types::{GitError, JoinRunError};
 
 use super::restore_check_report;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 const STATE: &str = "/w/.git/wuji-join.json";
 

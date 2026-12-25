@@ -3,6 +3,7 @@
 use std::fs;
 use crate::{json::check, support::{raw, write, write_hook, ZONE}};
 use super::run_commit_files_tests::Setup;
+use wuji_api::{GitRefs, GitRepo};
 
 const INTEGRATION: &str = "refs/heads/integration";
 
@@ -10,9 +11,9 @@ fn landed() -> Setup {
     let s = Setup::new();
     let zone = s.f.commit(&s.f.base, &[("src/file", b"zone work\n")], "zone work\n");
     raw(&s.f.git, &["update-ref", ZONE, zone.as_str()]);
-    let squash = check(s.f.command(&s.f.git.repo, &["--json", "--actor", "integrator", "squash", "core"])
+    let squash = check(s.f.command(s.f.git.repo(), &["--json", "--actor", "integrator", "squash", "core"])
         .output().unwrap(), "squash", 0, "squashed");
-    check(s.f.command(&s.f.git.repo, &["--json", "--actor", "integrator", "land", squash.text("commit")])
+    check(s.f.command(s.f.git.repo(), &["--json", "--actor", "integrator", "land", squash.text("commit")])
         .output().unwrap(), "land", 0, "landed");
     s
 }

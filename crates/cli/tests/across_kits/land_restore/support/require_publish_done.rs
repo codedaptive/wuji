@@ -1,4 +1,4 @@
-use land::{CheckedPublish, PublishJudged, PublishOutcome};
+use wuji_types::{CheckedPublish, PublishJudged, PublishOutcome};
 
 pub fn require_publish_done(answer: PublishJudged) -> PublishOutcome {
     match answer {

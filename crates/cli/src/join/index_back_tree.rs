@@ -1,5 +1,4 @@
-use ::join::PausedJoin;
-use wuji_types::Oid;
+use wuji_types::{Oid, PausedJoin};
 
 use super::PendingMove;
 

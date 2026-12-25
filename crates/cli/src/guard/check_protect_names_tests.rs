@@ -1,5 +1,5 @@
 // codechi:test zut
-use land::LandRefs;
+use wuji_types::LandRefs;
 use std::cell::Cell;
 
 use super::check_protect_names;

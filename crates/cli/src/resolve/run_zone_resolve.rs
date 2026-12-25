@@ -1,25 +1,27 @@
 use wuji_system::System;
 use std::path::PathBuf;
 
-use folders::{widen_waiting, FolderError};
+use folders::widen_waiting;
 use gitio::Git;
-use land::{resolve_zone_replay, ZoneMove, ZoneResolveError, ZoneResolved};
-use oplog::KillPidProbe;
-use snapshot::{folder_saved_state, SnapshotTarget};
-use wuji_types::GitError;
+use land::resolve_zone_replay;
+use snapshot::folder_saved_state;
+use verbs::config::{snapshot_settings_for, with_receipts, Config};
+use verbs::context::FolderContext;
+use verbs::lock::{lock_name_for, locked_act_waiting};
+use verbs::opkey::op_key;
+use verbs::report::{failure_report, snapshot_step_failure, with_settled, Report};
+use verbs::zone_pause::{read_zone_pause, ZONE_PAUSE_FILE};
+use wuji_api::GitFolder;
+use wuji_types::{FolderError, GitError, SnapshotTarget, ZoneMove, ZoneResolveError, ZoneResolved};
 
 use super::{bring_resolved_folder, zone_resolve_error_report, zone_resolve_report};
 use crate::after_publish::read_named_zones;
 use crate::args::no_arguments_report;
-use crate::config::{snapshot_settings_for, with_receipts, Config};
-use crate::context::FolderContext;
 use crate::folder::cone_verb_error;
-use crate::lock::{folder_wait, lock_name_for, locked_act_waiting};
-use crate::opkey::op_key;
-use crate::report::{failure_report, snapshot_step_failure, with_settled, Report};
+use crate::lock::{folder_wait, wait_notice};
+use crate::moot::note_recovered;
 use crate::shell::ShellContext;
 use crate::with_op_log;
-use crate::zone_pause::{read_zone_pause, ZONE_PAUSE_FILE};
 
 const VERB: &str = "resolve";
 
@@ -38,9 +40,9 @@ pub fn run_zone_resolve(context: &ShellContext) -> Report {
     let git = Git::new(&folder.toplevel).with_merge_rules(config.merge_rules());
     let key = op_key(args.key.as_deref(), VERB, &folder.toplevel, &[]);
     with_op_log(&git, &folder.common, |log| {
-        match locked_act_waiting(&git, &folder.common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, None, || {
-            act(context, &git, log, folder, config)
-        }) {
+        let resolved = || act(context, &git, log, folder, config);
+        let wait = context.join_wait();
+        match note_recovered(locked_act_waiting(log, &lock, &key, wait, &wait_notice, VERB, None, resolved)) {
             Ok(report) | Err(report) => report,
         }
     })
@@ -50,7 +52,7 @@ fn act<L: wuji_api::LogOps>(context: &ShellContext, git: &Git, log: &L, folder: 
     let zone = folder.record.zone.as_str();
     let state = folder.git_dir.join(ZONE_PAUSE_FILE);
     let unread = |error: ZoneResolveError| Err(with_settled(zone_resolve_error_report(error, zone, &[]), &[], "zone"));
-    let paused = match read_zone_pause(&folder.git_dir, &folder.toplevel) {
+    let paused = match read_zone_pause(&System, &folder.git_dir, &folder.toplevel) {
         Ok(Some(paused)) => paused,
         Ok(None) => return unread(ZoneResolveError::NothingToResolve { state }),
         Err(reason) => return unread(ZoneResolveError::NotOurs { path: state, reason }),
@@ -80,7 +82,7 @@ fn act<L: wuji_api::LogOps>(context: &ShellContext, git: &Git, log: &L, folder: 
         .into_iter()
         .flat_map(|named| named.requests)
         .collect::<Vec<_>>();
-    let join = ::join::Join::new(git, &System);
+    let join = ::join::Join::new(git, log, &System);
     let settled = with_receipts(config, |receipts| {
         resolve_zone_replay(git, log, &join, &System, &folder.toplevel, &tree, &context.actor, receipts, &requests)
     })

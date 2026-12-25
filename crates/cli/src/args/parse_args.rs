@@ -1,6 +1,7 @@
 //! The command line to a verb, its global flags and the rest of its words.
 
-use super::{find_verb, sub_verb_reader, ParsedArgs, UsageError};
+use super::{sub_verb_reader, ParsedArgs};
+use verbs::args::{find_verb, UsageError};
 
 /// Reads `argv` (without the program name). Global flags may come anywhere before `--`: `--json`, `--key <v>`
 /// or `--key=<v>`, `--actor <v>` or `--actor=<v>`; a missing or empty value, or a flag given twice, is a

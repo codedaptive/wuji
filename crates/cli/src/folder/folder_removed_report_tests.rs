@@ -2,11 +2,10 @@
 
 use std::path::{Path, PathBuf};
 
-use folders::{ContentOn, FolderKind, FolderRecord, GoneEvidence, Kept, Removed};
-use wuji_types::Oid;
+use wuji_types::{ContentOn, FolderKind, FolderRecord, GoneEvidence, Kept, Oid, Removed};
 
 use super::folder_removed_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 #[test]
 fn a_request_folder_removed_present_or_gone() {

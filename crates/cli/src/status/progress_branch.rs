@@ -1,8 +1,7 @@
 //! progress_branch: the branch whose progress `ccwuji status` reads, and whose tip tree `ccwuji folder remove` reads,
 //! for a folder: the request branch, or attempt k's own try branch.
 
-use folders::plan::{attempt_branch, request_branch, PlanError};
-use folders::FolderKind;
+use wuji_types::{attempt_branch, request_branch, FolderKind, PlanError};
 
 /// The short branch name (no refs/heads/) for a folder of `kind` in `zone` for `request`: attempt k's
 /// try/<zone>/<request>/<k> (attempt_branch); a request or zone folder's req/<zone>/<request> (request_branch).

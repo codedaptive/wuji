@@ -2,12 +2,13 @@
 use crate::support::with_land_log;
 use wuji_system::System;
 use crate::land_restore::support::{git_out, require_evidence_done, require_publish_done, Fixture, CHANGE_ID, REQUIRE_NONE};
-use wuji_types::Oid;
-use wuji_types::Receipts;
-use land::{BatchLandAnswer, LandRefs, PublishAnswer, Squash, SquashAnswer};
 use std::path::Path;
 use oplog::KillPidProbe;
-use wuji_types::{LockName, OpPhase, OpRecord, OpResult, RefMove};
+use wuji_api::{GitRefs, GitRepo};
+use wuji_types::{
+    BatchLandAnswer, LandRefs, LockName, Oid, OpPhase, OpRecord, OpResult, PublishAnswer, Receipts, RefMove, Squash,
+    SquashAnswer,
+};
 use std::{fmt::Debug, time::{SystemTime, UNIX_EPOCH}};
 
 const ACTOR: &str = "land-rit-2";
@@ -20,17 +21,17 @@ pub(super) fn locked<T, E: Debug>(f: &Fixture, work: impl FnOnce() -> Result<T, 
         oplog::recover(&f.git, &f.common).unwrap(); work()
     }).unwrap()
 }
-pub(super) fn raw(f: &Fixture, args: &[&str]) { git_out(&f.git.repo, args, None); }
+pub(super) fn raw(f: &Fixture, args: &[&str]) { git_out(f.git.repo(), args, None); }
 fn records(f: &Fixture, kind: &str) -> Vec<OpRecord> {
     oplog::read_op_log(&f.common).unwrap().records.into_iter().filter(|r| r.kind == kind).collect()
 }
 fn made(f: &Fixture) -> Squash {
-    let answer = locked(f, || with_land_log(&f.git, |log| land::squash_with_commit_hooks_settling(&f.git, log, &join::Join::new(&f.git, &System), &refs(), "core", ACTOR, None, &Receipts(&|_: &Path| false))).map(|settled| settled.answer));
+    let answer = locked(f, || with_land_log(&f.git, |log| land::squash_with_commit_hooks_settling(&f.git, log, &join::Join::new(&f.git, log, &System), &refs(), "core", ACTOR, None, &Receipts(&|_: &Path| false))).map(|settled| settled.answer));
     let SquashAnswer::Made(squash) = answer else { panic!("fresh fixture must make a squash: {answer:?}") };
     squash
 }
 fn landed(f: &Fixture, squash: &Squash) -> Oid {
-    let answer = locked(f, || with_land_log(&f.git, |log| land::land_batch_checked_settling(&f.git, log, &join::Join::new(&f.git, &System), &System, &refs(), squash, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false))).map(require_evidence_done));
+    let answer = locked(f, || with_land_log(&f.git, |log| land::land_batch_checked_settling(&f.git, log, &join::Join::new(&f.git, log, &System), &System, &refs(), squash, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false))).map(require_evidence_done));
     let BatchLandAnswer::Landed { integration } = answer else { panic!("fixture must land: {answer:?}") };
     integration
 }
@@ -110,7 +111,7 @@ fn rit_integration_identical_move_inputs_make_different_attempt_keys() {
 #[test]
 fn rit_the_push_intent_moves_the_origin_branch_from_expected_to_new() {
     let f = Fixture::new(); let base = f.git.read_ref("refs/heads/main").unwrap().unwrap();
-    let remote = f.git.repo.join("rit-remote.git");
+    let remote = f.git.repo().join("rit-remote.git");
     raw(&f, &["init", "--bare", "--quiet", remote.to_str().unwrap()]);
     raw(&f, &["remote", "add", "origin", remote.to_str().unwrap()]);
     raw(&f, &["push", "--quiet", "origin", &format!("{base}:refs/heads/main")]);

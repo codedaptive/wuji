@@ -6,9 +6,9 @@
 use std::collections::BTreeMap;
 
 use super::{parse_init_args, InitOptions};
-use land::{EvidenceRule, HotfixRule};
+use wuji_types::{EvidenceRule, HotfixRule};
 
-use crate::config::{Config, FormatterConfig, ZoneConfig};
+use verbs::config::{Config, FormatterConfig, ZoneConfig};
 
 const REQUIRED: [&str; 6] = ["--origin", "main", "--integration", "integration", "--remote", "origin"];
 

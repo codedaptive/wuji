@@ -3,7 +3,7 @@
 //! Pure: builds the report from its arguments; home_unset_refusal_tests pins its text.
 
 use crate::home::HOME_VAR;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 /// Refused (exit 3) for `verb`: HOME_VAR is not set or is empty, and nothing changed; `owner` is who must set it.
 pub fn home_unset_refusal(verb: &str, owner: &str) -> Report {

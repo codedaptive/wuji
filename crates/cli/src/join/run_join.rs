@@ -1,25 +1,25 @@
-use ::join::{BaseJoinWith, PartnerName};
-use oplog::KillPidProbe;
-use snapshot::{SaveError, SaveOutcome, SaveRule};
-use wuji_api::LogOps;
+use folders::Folders;
+use verbs::config::{origin_tip, with_receipts};
+use verbs::lock::locked_act_waiting;
+use verbs::report::{
+    failure_report, hooked_commit_refusal_report, snapshot_step_failure, with_moved_first, with_settled, Report,
+};
+use verbs::request_base::{read_request_base, request_base_of};
+use verbs::zone_pause::find_paused_zone;
+use wuji_api::{GitRefs, LogOps};
 use wuji_system::System;
-use wuji_types::Settled;
+use wuji_types::{BaseJoinWith, PartnerName, SaveError, SaveOutcome, SaveRule, Settled};
 
 use super::follow_answer::follow_answer;
 use super::{
     finish_pending_move, join_names, join_paused_refusal, join_refusal_report, join_report, join_save_subject,
     moved_before, partners_to_join, request_run_for, save_from_formatted, JoinOutcome, RequestRun,
 };
-use crate::config::{origin_tip, with_receipts};
-use crate::lock::locked_act_waiting;
-use crate::report::{
-    failure_report, hooked_commit_refusal_report, snapshot_step_failure, with_moved_first, with_settled, Report,
-};
-use crate::request_base::{read_request_base, request_base_of};
+use crate::lock::wait_notice;
+use crate::moot::note_recovered;
 use crate::save::{paths_refused_report, save_rule_for};
 use crate::shell::ShellContext;
 use crate::with_op_log;
-use crate::zone_pause::find_paused_zone;
 
 const VERB: &str = "join";
 
@@ -36,7 +36,8 @@ pub fn run_join(context: &ShellContext) -> Report {
     let rule = save_rule_for(&run.folder.record, run.config.save_refuse.as_deref(), &[]);
     with_op_log(&run.git, &run.folder.common, |log| {
         let joined = || act(&run, log, &rule, &with);
-        match locked_act_waiting(&run.git, &run.folder.common, &run.lock, &run.key, context.join_wait(), &KillPidProbe, VERB, None, joined) {
+        let wait = context.join_wait();
+        match note_recovered(locked_act_waiting(log, &run.lock, &run.key, wait, &wait_notice, VERB, None, joined)) {
             Ok(report) | Err(report) => report,
         }
     })
@@ -45,7 +46,8 @@ pub fn run_join(context: &ShellContext) -> Report {
 fn act<L: LogOps>(run: &RequestRun, log: &L, rule: &SaveRule, with: &[PartnerName]) -> Result<Report, Report> {
     let (finished_move, finish_written) =
         finish_pending_move(run, log, VERB, &|error| snapshot_step_failure(VERB, &error, None))?;
-    let recorded = read_request_base(run.folder).map_err(|why| {
+    let folders = Folders::new(&run.git, log, &System);
+    let recorded = read_request_base(&folders, run.folder).map_err(|why| {
         let (report, moved) = (failure_report(VERB, &why), moved_before(false, finish_written, &run.request_ref));
         Report { lines: with_moved_first(moved.as_deref(), report.lines), ..report }
     })?;
@@ -53,7 +55,7 @@ fn act<L: LogOps>(run: &RequestRun, log: &L, rule: &SaveRule, with: &[PartnerNam
     let moved = moved_before(save.written, snapshot_written, &run.request_ref);
     let (folder, actor, base) = (&run.folder.toplevel, &run.target.actor, request_base_of(&recorded));
     let (git, zone, request_ref) = (&run.git, &run.target.zone, &run.request_ref);
-    join_paused_refusal(find_paused_zone(git, zone), zone, folder, moved.as_deref())?;
+    join_paused_refusal(find_paused_zone(git, &folders, &System, zone), zone, folder, moved.as_deref())?;
     let names = partners_to_join(with, &recorded);
     let origin = origin_tip(&run.config.origin_branch, |rev| git.rev_parse(rev)).map_err(|error| {
         let report = failure_report(VERB, &error.to_string());

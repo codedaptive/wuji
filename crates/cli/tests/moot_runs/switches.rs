@@ -1,6 +1,7 @@
 // codechi:test rit
 use crate::{json, moot::{config, Moot}, support::{Fixture, OwnDir}};
 use std::{fs, os::unix::fs::symlink};
+use wuji_api::GitRepo;
 
 // The negative child is exec'd before the witness is started. A delayed negative fake can still
 // append after the witness handshake: that scheduler race limits this absence proof.

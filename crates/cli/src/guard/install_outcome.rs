@@ -2,7 +2,7 @@
 //! installed outcome. Pure.
 
 use super::with_path_warning;
-use crate::report::Report;
+use verbs::report::Report;
 
 /// Ok (installed or already-installed) goes through with_path_warning, so the warning is its last line, printed
 /// before `next:`, and next is to put this binary on PATH as `ccwuji`. Err (a refusal, a failure or a busy lock)

@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use super::config_zones;
-use crate::config::{Config, ZoneConfig};
+use verbs::config::{Config, ZoneConfig};
 
 fn config(zones: &[&str]) -> Config {
     Config {

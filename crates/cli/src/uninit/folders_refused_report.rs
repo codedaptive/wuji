@@ -1,8 +1,8 @@
-use folders::{FolderError, SetAsideLeft};
+use wuji_types::{FolderError, SetAsideLeft};
 
 use super::{set_aside_line, unreachable_folder};
-use crate::lock::folder_lock_fault_after;
-use crate::report::{ExitCode, Report};
+use verbs::lock::folder_lock_fault_after;
+use verbs::report::{ExitCode, Report};
 
 pub fn folders_refused_report(error: &FolderError, hooks: usize, left: Option<&[SetAsideLeft]>) -> Report {
     let guard = format!("removed the guard's {hooks} hooks");

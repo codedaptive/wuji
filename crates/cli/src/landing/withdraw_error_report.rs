@@ -1,8 +1,7 @@
-use land::{SquashError, WithdrawError};
-use wuji_types::{ChangeId, Oid};
+use wuji_types::{ChangeId, Oid, SquashError, WithdrawError};
 
 use super::{landing_refusal, landing_state_error_report, oplog_failure_report, squash_error_report};
-use crate::report::{failure_report, next_word, Report};
+use verbs::report::{failure_report, next_word, Report};
 
 pub fn withdraw_error_report(verb: &str, request: Option<&str>, error: &WithdrawError) -> Report {
     match error {

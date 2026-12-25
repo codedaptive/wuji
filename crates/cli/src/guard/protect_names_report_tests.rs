@@ -24,7 +24,7 @@ fn protect_names_report_maps_git_failure_usage_and_ok() {
         match expected {
             Expected::GitFailure => {
                 let report = report.expect("git failure report");
-                assert_eq!(report.exit, crate::report::ExitCode::Failure);
+                assert_eq!(report.exit, verbs::report::ExitCode::Failure);
                 assert_eq!(report.outcome, "failed");
                 assert_eq!(
                     report.lines,
@@ -33,7 +33,7 @@ fn protect_names_report_maps_git_failure_usage_and_ok() {
             }
             Expected::Usage => {
                 let report = report.expect("usage report");
-                assert_eq!(report.exit, crate::report::ExitCode::Usage);
+                assert_eq!(report.exit, verbs::report::ExitCode::Usage);
                 assert_eq!(report.outcome, "usage");
                 assert_eq!(report.lines[0], "--protect \"bad name\" does not make a well-formed refs/heads/<name> ref name");
                 assert_eq!(report.verb, "guard");

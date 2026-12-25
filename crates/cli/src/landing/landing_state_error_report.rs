@@ -1,10 +1,10 @@
 //! The report of a landing verb stopped by land's landing state, in the cli's own words: no io or git error text is
 //! printed: the path is named, with land's reason for a corrupt file, and a git failure names the repository.
 
-use land::LandingStateError;
+use wuji_types::LandingStateError;
 
 use super::landing_refusal;
-use crate::report::{failure_report, Report};
+use verbs::report::{failure_report, Report};
 
 /// Git: failure_report (exit 5) naming the repository git ran in, with no git text. Read, Write and Remove:
 /// failure_report (exit 5) naming the path that failed. Corrupt: refused (exit 3, no fields), owner "the landing in

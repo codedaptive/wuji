@@ -1,8 +1,8 @@
 // codechi:test rit
 use super::squash_world::{made, Fixture, SQUASH_REF, ZONE};
-use land::{Squash, SquashAnswer, WouldMerge, WouldMergeWith};
 use std::collections::BTreeSet;
 use std::path::PathBuf;
+use wuji_types::{Squash, SquashAnswer, WouldMerge, WouldMergeWith};
 
 fn changelog_branches(fx: &Fixture, origin_has_change: bool) {
     let base = fx.commit_on(&fx.base, &[("CHANGELOG.md", "base\n")], "add changelog", None);

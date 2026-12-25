@@ -1,11 +1,11 @@
 use std::path::Path;
 
-use folders::FolderError;
-use wuji_types::Oid;
+use wuji_types::{FolderError, Oid};
 
 use super::{folder_move_refusal_report, integration_move_lock_report, MoveBlock, RefusedMoveNext};
-use crate::folder::{folder_error_owner, folder_error_why, folder_refusal};
-use crate::report::Report;
+use crate::folder::{folder_error_owner, folder_refusal};
+use verbs::folder::folder_error_why;
+use verbs::report::Report;
 
 #[allow(clippy::too_many_arguments, reason = "each input is a distinct fact of the move or landing")]
 pub(crate) fn integration_move_error_report(

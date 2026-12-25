@@ -1,11 +1,9 @@
 use crate::support::with_land_log;
 use wuji_system::System;
 use crate::land_restore::{owed_ops::{locked, raw, refs}, support::{commit, git_out, require_evidence_done, Fixture, REQUIRE_NONE}};
-use wuji_types::Oid;
-use wuji_types::Receipts;
-use land::{BatchLandAnswer, BatchMember, Squash};
 use std::path::Path;
-use wuji_types::ChangeId;
+use wuji_api::{GitObjects, GitRefs, GitRepo};
+use wuji_types::{BatchLandAnswer, BatchMember, ChangeId, Oid, Receipts, Squash};
 use std::{fs, path::PathBuf};
 
 pub(super) const IDS: [&str; 3] = [
@@ -20,7 +18,7 @@ pub(super) struct Batch {
 }
 impl Batch {
     pub fn new(second: &str, json_second: &str) -> Self {
-        let f = Fixture::new(); let at = f.git.repo.as_path(); let base = f.git.read_ref(MAIN).unwrap().unwrap();
+        let f = Fixture::new(); let at = f.git.repo(); let base = f.git.read_ref(MAIN).unwrap().unwrap();
         let base_tree = f.git.commit_info(&base).unwrap().tree;
         let tree = f.git.commit_info(&f.source).unwrap().tree;
         let origin = commit(at, &base_tree, std::slice::from_ref(&base), "independent origin\n");
@@ -58,7 +56,7 @@ impl Batch {
     }
     pub fn land(&mut self, i: usize) {
         let tip = self.f.git.read_ref(INTEGRATION).unwrap().unwrap();
-        let answer = locked(&self.f, || with_land_log(&self.f.git, |log| land::land_batch_checked_settling(&self.f.git, log, &join::Join::new(&self.f.git, &System), &System, &refs(), &self.squashes[i], ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false))).map(require_evidence_done));
+        let answer = locked(&self.f, || with_land_log(&self.f.git, |log| land::land_batch_checked_settling(&self.f.git, log, &join::Join::new(&self.f.git, log, &System), &System, &refs(), &self.squashes[i], ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false))).map(require_evidence_done));
         let BatchLandAnswer::Landed { integration } = answer else { panic!("expected Landed: {answer:?}") };
         if integration == self.landed[i] { return; }
         let made = self.f.git.commit_info(&integration).unwrap();
@@ -70,11 +68,11 @@ impl Batch {
         (0..count).map(|i| BatchMember { change_id: ChangeId::parse(IDS[i]).unwrap(), zone: self.zones[i].clone() }).collect()
     }
     pub fn observe(&self) -> (Vec<u8>, Option<Vec<u8>>, Option<Vec<u8>>) {
-        (git_out(&self.f.git.repo, &["for-each-ref", "--format=%(refname) %(objectname)"], None),
+        (git_out(self.f.git.repo(), &["for-each-ref", "--format=%(refname) %(objectname)"], None),
             fs::read(oplog::oplog_path(&self.f.common)).ok(), fs::read(&self.path).ok())
     }
     pub fn pending(&self, member: usize) -> Oid {
         let tree = self.f.git.commit_info(&self.landed[member]).unwrap().tree;
-        commit(&self.f.git.repo, &tree, std::slice::from_ref(&self.landed[member]), "named files\n")
+        commit(self.f.git.repo(), &tree, std::slice::from_ref(&self.landed[member]), "named files\n")
     }
 }

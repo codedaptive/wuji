@@ -2,6 +2,7 @@
 use std::fs;
 
 use gitio::Git;
+use wuji_api::{GitRefs, GitRepo};
 use wuji_types::Oid;
 use crate::{json, support::{raw, set_identity, write, Fixture}};
 
@@ -41,7 +42,7 @@ impl Hotfix {
 
     fn diverge(&self) -> Oid {
         let other = self.f.tmp.0.join("other");
-        raw(&self.f.git, &["clone", "-q", self.bare.repo.to_str().unwrap(), other.to_str().unwrap()]);
+        raw(&self.f.git, &["clone", "-q", self.bare.repo().to_str().unwrap(), other.to_str().unwrap()]);
         set_identity(&other);
         let git = Git::new(&other);
         write(&other, "remote.txt", b"remote\n");
@@ -54,7 +55,7 @@ impl Hotfix {
     fn run(&self, catch_up: bool, exit: i32, outcome: &str) -> json::Report {
         let mut args = vec!["--json", "--actor", "test", "publish-hotfix", self.tip.as_str()];
         if catch_up { args.push("--catch-up"); }
-        json::check(self.f.command(&self.f.git.repo, &args).output().unwrap(), "publish-hotfix", exit, outcome)
+        json::check(self.f.command(self.f.git.repo(), &args).output().unwrap(), "publish-hotfix", exit, outcome)
     }
 
     fn unchanged(&self, found: &Oid, report: &json::Report) {

@@ -2,10 +2,10 @@
 //! the local origin branch turned into publish's report, exit 3, nothing pushed or moved (SPEC-cli 06, the publish
 //! row).
 
-use land::{CheckedPublish, LandRefs, PublishJudged, PublishOutcome};
+use wuji_types::{CheckedPublish, LandRefs, PublishJudged, PublishOutcome};
 
 use crate::landing::remote_stand_refusal;
-use crate::report::Report;
+use verbs::report::Report;
 
 const VERB: &str = "publish";
 const STILL: &str = "nothing was pushed or moved; the landing is still in flight";

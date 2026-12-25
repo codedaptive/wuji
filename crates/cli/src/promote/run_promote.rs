@@ -1,17 +1,19 @@
 use std::path::Path;
 
 use gitio::Git;
-use land::{read_guard_file, GuardError};
-use oplog::KillPidProbe;
+use land::read_guard_file;
+use verbs::args::{usage_report, UsageError};
+use verbs::lock::locked_act;
+use verbs::opkey::op_key;
+use verbs::report::{failure_report, Report};
+use wuji_api::GitRepo;
 use wuji_system::System;
-use wuji_types::LockName;
+use wuji_types::{GuardError, LockName};
 
 use super::{guard_file_refusal, parse_promote_args, promote_error_report, promoted_report, VERB};
-use crate::args::{usage_report, UsageError};
 use crate::guard::guard_refs_for;
-use crate::lock::locked_act;
-use crate::opkey::op_key;
-use crate::report::{failure_report, Report};
+use crate::lock::{wait_notice, FOLDERS_WAIT_DEFAULT};
+use crate::moot::note_recovered;
 use crate::shell::ShellContext;
 use crate::with_op_log;
 
@@ -31,7 +33,7 @@ pub(crate) fn run_promote(context: &ShellContext, cwd: &Path) -> Report {
     };
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
     with_op_log(&git, &common, |log| {
-        locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
+        note_recovered(locked_act(log, &LockName::Land, &key, FOLDERS_WAIT_DEFAULT, &wait_notice, VERB, || {
             let file = match read_guard_file(&git, &System) {
                 Ok(Some(file)) => file,
                 Ok(None) => return Err(guard_file_refusal(&common, None)),
@@ -41,7 +43,7 @@ pub(crate) fn run_promote(context: &ShellContext, cwd: &Path) -> Report {
             land::promote(&git, log, &guard_refs_for(config), &file.protected, &branch, &commit, &context.actor)
                 .map(|answer| promoted_report(&answer, &branch, &config.remote))
                 .map_err(|error| promote_error_report(&error, &file, &config.remote, &branch, &commit))
-        })
+        }))
     })
     .unwrap_or_else(|report| report)
 }

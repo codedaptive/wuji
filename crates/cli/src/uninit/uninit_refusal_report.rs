@@ -1,5 +1,5 @@
 use super::UninitFinding;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 pub fn uninit_refusal_report(findings: &[UninitFinding]) -> Report {
     let mut objects = Vec::new();

@@ -5,8 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use folders::{FolderKind, FolderRecord};
-use wuji_types::{Oid, OpenRequest};
+use wuji_types::{FolderKind, FolderRecord, Oid, OpenRequest};
 
 use super::open_requests_for;
 

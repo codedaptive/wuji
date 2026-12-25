@@ -4,6 +4,7 @@ join logic
 land logic
 oplog logic
 snapshot logic
+verbs logic
 git-memory implementation
 gitio implementation
 join-memory implementation

@@ -1,11 +1,10 @@
 use std::path::PathBuf;
 
-use ::join::JoinAnswer;
-use wuji_types::Oid;
+use wuji_types::{JoinAnswer, Oid};
 
 use super::ResolveOutcome;
 use crate::join::{answer_part, finished_move_part, moved_before, rebased_onto_merge_line, AnswerPart};
-use crate::report::{failure_report, ExitCode, OutValue, Report};
+use verbs::report::{failure_report, ExitCode, OutValue, Report};
 
 const VERB: &str = "resolve";
 

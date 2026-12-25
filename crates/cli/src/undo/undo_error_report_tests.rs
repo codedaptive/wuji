@@ -13,7 +13,7 @@ use std::path::PathBuf;
 use wuji_types::{GitError, LockError, LockRecord, Oid, OplogError, RefMove};
 
 use super::undo_error_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const REQ: &str = "refs/heads/req/a/r1";
 const KEPT: &str = "nothing was undone; the snapshot taken first is kept";

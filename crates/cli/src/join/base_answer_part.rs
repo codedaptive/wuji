@@ -1,12 +1,11 @@
 //! The lines, fields, exit, outcome and next step a join on a request's recorded base gives its report.
 //! Shell API: join_report calls it.
 
-use ::join::{BaseJoinAnswer, JoinAnswer};
-use wuji_types::Oid;
+use wuji_types::{BaseJoinAnswer, JoinAnswer, Oid};
 
 use super::{answer_part, rebased_onto_merge_line, then_moved, AnswerPart};
-use crate::report::{ExitCode, OutValue};
-use crate::request_base::{partners_json, recorded_base_of};
+use verbs::report::{ExitCode, OutValue};
+use verbs::request_base::{partners_json, recorded_base_of};
 
 pub(crate) fn base_answer_part(answer: &BaseJoinAnswer, request_ref: &str, moved: Option<&str>) -> Option<AnswerPart> {
     Some(match answer {

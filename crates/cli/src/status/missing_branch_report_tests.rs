@@ -3,7 +3,7 @@
 //! both exit 3 "refused", naming the branch and the verb to run again.
 
 use super::missing_branch_report;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 #[test]
 fn a_missing_zone_branch_is_the_zone_coordinators() {

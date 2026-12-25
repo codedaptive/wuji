@@ -11,6 +11,7 @@ use std::process::{Command, Output, Stdio};
 
 use gitio::Git;
 use testkit::{raw_git, RawGitOpts, TestRepo};
+use wuji_api::{GitFolder, GitObjects, GitRefs, GitRepo};
 use wuji_types::{Op, RefMove};
 
 use crate::json::check;

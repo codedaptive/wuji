@@ -5,8 +5,8 @@ use std::path::Path;
 
 use wuji_types::GitError;
 
-use crate::context::{repository_error, repository_report, ContextError};
-use crate::report::Report;
+use verbs::context::{repository_error, repository_report, ContextError};
+use verbs::report::Report;
 
 /// Git ran and refused (an exit code), which repository_error reads as no repository: the move is skipped (None);
 /// the verb then runs git itself and refuses through repository_error. Git did not run, or the common dir it named

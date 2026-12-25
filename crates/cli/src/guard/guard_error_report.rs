@@ -5,10 +5,10 @@
 //! The Git case is an integration test to write (not written here): it needs git itself to fail to name
 //! the hooks folder or common dir, and checks the cli's words are printed, not gitio's.
 
-use land::GuardError;
+use wuji_types::GuardError;
 
 use super::foreign_hook_report;
-use crate::report::{failure_report, ExitCode, Report};
+use verbs::report::{failure_report, ExitCode, Report};
 
 const VERB: &str = "guard";
 const IO_REPEAT: &str = "what was already written is the guard's own and harmless; a repeat writes only what is \

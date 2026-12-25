@@ -1,6 +1,7 @@
 // codechi:test zit
 use super::{find_help_entry, help_report, operator_help_lines, HelpRequest, HelpTopic, HELP_GROUPS};
-use crate::report::{render_json, render_plain, ExitCode, OutValue};
+use crate::report::{render_json, render_plain};
+use verbs::report::{ExitCode, OutValue};
 
 fn verb(name: &str, json: bool) -> HelpRequest {
     let (group, entry) = find_help_entry(name).expect("the verb is in the help");

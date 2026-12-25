@@ -7,6 +7,7 @@ use crate::json::{check, Report};
 use crate::support::{raw, write, Fixture, ZoneConfig, ZONE};
 use gitio::Git;
 use oplog::KillPidProbe;
+use wuji_api::{GitFolder, GitObjects, GitRefs, GitRepo};
 use wuji_types::{LockName, LockRecord, Oid};
 
 /// A folder's index entries, its files' bytes by path, and all refs of the repository.
@@ -29,8 +30,8 @@ impl Refresh {
         let zone = f.root.join("zone-core");
         let request = f.root.join("request-core-task");
         let s = Self { f, zone, request };
-        s.harness(&s.f.git.repo, &["folder", "zone", "core", s.zone.to_str().unwrap(), "--start", s.f.base.as_str()], 0, "made");
-        s.harness(&s.f.git.repo, &["folder", "request", "core", "task", s.request.to_str().unwrap(), "--paths", "src"], 0, "made");
+        s.harness(s.f.git.repo(), &["folder", "zone", "core", s.zone.to_str().unwrap(), "--start", s.f.base.as_str()], 0, "made");
+        s.harness(s.f.git.repo(), &["folder", "request", "core", "task", s.request.to_str().unwrap(), "--paths", "src"], 0, "made");
         s
     }
 
@@ -93,7 +94,7 @@ fn refresh_widens_the_cone_and_brings_the_zone_folder_to_the_tip_then_a_repeat_c
     assert!(!s.zone.join("sub/keep").exists());
     assert!(!s.zone.join("src/joined").exists());
     // Relative to the cwd: the main checkout and the zone folder are siblings under the fixture's root.
-    let r = s.refresh(&s.f.git.repo, "../zone-core", 0, "refreshed");
+    let r = s.refresh(s.f.git.repo(), "../zone-core", 0, "refreshed");
     assert_eq!(r.text("folder"), s.zone.display().to_string());
     assert_eq!(r.text("zone"), "core");
     assert_eq!(r.text("tip"), tip.as_str());
@@ -107,7 +108,7 @@ fn refresh_widens_the_cone_and_brings_the_zone_folder_to_the_tip_then_a_repeat_c
     assert_eq!(s.f.git.index_tree(&s.zone).unwrap(), s.f.git.commit_info(&tip).unwrap().tree);
     assert_eq!(raw(&s.git(&s.zone), &["status", "--porcelain"]), b"");
     let before = s.state(&s.zone);
-    let again = s.refresh(&s.f.git.repo, s.zone.to_str().unwrap(), 0, "already-refreshed");
+    let again = s.refresh(s.f.git.repo(), s.zone.to_str().unwrap(), 0, "already-refreshed");
     assert!(!again.flag("paths_changed"));
     assert!(!again.flag("moved"));
     assert_eq!(again.text("tip"), tip.as_str());
@@ -121,7 +122,7 @@ fn refresh_with_zone_paths_naming_a_nested_file_added_after_the_base_brings_the_
     let mut cfg = s.f.init_args.clone();
     cfg.zones.insert("core".into(), ZoneConfig { paths: vec!["sub".into(), "src/deep/nested/file.txt".into()] });
     s.f.configure(&cfg);
-    let r = s.refresh(&s.f.git.repo, "../zone-core", 0, "refreshed");
+    let r = s.refresh(s.f.git.repo(), "../zone-core", 0, "refreshed");
     assert_eq!(r.text("tip"), tip.as_str());
     let mut paths = r.strings("paths").to_vec();
     paths.sort();
@@ -142,7 +143,7 @@ fn refresh_with_zone_paths_naming_a_nested_file_added_after_the_base_brings_the_
 fn refresh_of_a_request_folder_is_refused_with_ccwuji_join_next() {
     let s = Refresh::new();
     let before = s.state(&s.request);
-    let r = s.refresh(&s.f.git.repo, s.request.to_str().unwrap(), 3, "refused");
+    let r = s.refresh(s.f.git.repo(), s.request.to_str().unwrap(), 3, "refused");
     assert_eq!(r.text("next"), format!("cd {}, then ccwuji join", s.request.display()));
     assert_eq!(s.state(&s.request), before);
 }
@@ -154,7 +155,7 @@ fn refresh_of_an_attempt_folder_is_refused_with_ccwuji_join_next() {
     s.harness(&s.request, &["folder", "attempts", "1", tries.to_str().unwrap()], 0, "made");
     let attempt = tries.join("try-1");
     let before = s.state(&attempt);
-    let r = s.refresh(&s.f.git.repo, attempt.to_str().unwrap(), 3, "refused");
+    let r = s.refresh(s.f.git.repo(), attempt.to_str().unwrap(), 3, "refused");
     assert_eq!(r.text("next"), "keep or drop the attempts, then ccwuji join in the request's folder");
     assert_eq!(s.state(&attempt), before);
 }
@@ -166,7 +167,7 @@ fn an_unstaged_edit_in_the_way_refuses_the_move_and_keeps_the_edit() {
     write(&s.zone, "src/file", b"owner's unstaged edit\n");
     let base_tree = s.f.git.commit_info(&s.f.base).unwrap().tree;
     let zone = s.zone.to_str().unwrap();
-    let r = s.refresh(&s.f.git.repo, zone, 3, "folder-not-moved");
+    let r = s.refresh(s.f.git.repo(), zone, 3, "folder-not-moved");
     assert!(r.text("next").ends_with(&format!("ccwuji folder refresh {zone} --actor <name>")), "{}", r.text("next"));
     assert_eq!(fs::read(s.zone.join("src/file")).unwrap(), b"owner's unstaged edit\n");
     assert_eq!(s.f.git.index_tree(&s.zone).unwrap(), base_tree);
@@ -179,7 +180,7 @@ fn a_staged_change_matching_no_zone_commit_refuses_the_move_and_keeps_the_staged
     write(&s.zone, "src/staged", b"owner's staged edit\n");
     raw(&s.git(&s.zone), &["add", "src/staged"]);
     let before = s.state(&s.zone);
-    s.refresh(&s.f.git.repo, s.zone.to_str().unwrap(), 3, "folder-not-moved");
+    s.refresh(s.f.git.repo(), s.zone.to_str().unwrap(), 3, "folder-not-moved");
     assert_eq!(raw(&s.git(&s.zone), &["show", ":src/staged"]), b"owner's staged edit\n");
     assert_eq!(fs::read(s.zone.join("src/staged")).unwrap(), b"owner's staged edit\n");
     assert!(!s.zone.join("src/joined").exists());
@@ -190,7 +191,7 @@ fn a_staged_change_matching_no_zone_commit_refuses_the_move_and_keeps_the_staged
 fn refresh_with_no_path_is_a_usage_error_naming_refresh() {
     let s = Refresh::new();
     let before = s.state(&s.zone);
-    let r = s.harness(&s.f.git.repo, &["folder", "refresh"], 2, "usage");
+    let r = s.harness(s.f.git.repo(), &["folder", "refresh"], 2, "usage");
     assert!(r.text("next").contains("refresh <"), "{}", r.text("next"));
     assert_eq!(s.state(&s.zone), before);
 }
@@ -201,14 +202,14 @@ fn refresh_of_a_path_that_is_not_a_wuji_folder_is_not_a_folder() {
     let plain_dir = s.f.root.join("plain-dir");
     write(&plain_dir, "file", b"plain\n");
     let before = s.state(&s.zone);
-    s.refresh(&s.f.git.repo, plain_dir.to_str().unwrap(), 3, "not-a-folder");
+    s.refresh(s.f.git.repo(), plain_dir.to_str().unwrap(), 3, "not-a-folder");
     assert_eq!(fs::read(plain_dir.join("file")).unwrap(), b"plain\n");
     assert_eq!(s.state(&s.zone), before);
     // A git worktree Wuji did not make: git finds it, but it holds no folder record.
     let worktree = s.f.root.join("plain-worktree");
     raw(&s.f.git, &["worktree", "add", "-q", "--detach", worktree.to_str().unwrap(), s.f.base.as_str()]);
     let before = s.state(&worktree);
-    s.refresh(&s.f.git.repo, worktree.to_str().unwrap(), 3, "not-a-folder");
+    s.refresh(s.f.git.repo(), worktree.to_str().unwrap(), 3, "not-a-folder");
     assert_eq!(s.state(&worktree), before);
 }
 
@@ -220,7 +221,7 @@ fn refresh_of_a_zone_folder_whose_zone_the_config_no_longer_names_is_refused_wit
     other.zones.insert("other".into(), ZoneConfig { paths: vec!["sub".into()] });
     s.f.configure(&other);
     let before = s.state(&s.zone);
-    let r = s.refresh(&s.f.git.repo, s.zone.to_str().unwrap(), 3, "refused");
+    let r = s.refresh(s.f.git.repo(), s.zone.to_str().unwrap(), 3, "refused");
     let next = r.text("next");
     assert!(next.starts_with("ccwuji zone set core="), "{next}");
     assert!(next.contains(" --add "), "{next}");
@@ -236,7 +237,7 @@ fn refresh_with_the_join_lock_held_by_a_live_pid_is_busy_and_changes_nothing() {
     crate::support::join_wait(&s.f.common, 0);
     let held = oplog::acquire_lock(&s.f.common, &LockName::Join("core".into()), &holder, &KillPidProbe).unwrap();
     let before = s.state(&s.zone);
-    let r = s.refresh(&s.f.git.repo, s.zone.to_str().unwrap(), 4, "busy");
+    let r = s.refresh(s.f.git.repo(), s.zone.to_str().unwrap(), 4, "busy");
     assert_eq!(r.number("holder_pid"), u64::from(holder.pid));
     assert_eq!(r.text("holder_key"), "refresh-live-holder");
     assert!(!s.zone.join("sub/keep").exists());

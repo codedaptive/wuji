@@ -5,9 +5,9 @@
 use std::collections::BTreeMap;
 
 use super::{decide_init, InitDecision};
-use land::{EvidenceRule, HotfixRule};
+use wuji_types::{EvidenceRule, HotfixRule};
 
-use crate::config::{Config, FormatterConfig, ZoneConfig};
+use verbs::config::{Config, FormatterConfig, ZoneConfig};
 
 fn config() -> Config {
     Config {

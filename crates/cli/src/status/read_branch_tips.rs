@@ -10,12 +10,11 @@
 //! - a missing request branch or a missing zone branch: status (and need) refuse with missing_branch_report's wording,
 //!   exit 3, nothing changed.
 
-use folders::plan::request_branch;
 use gitio::Git;
-use wuji_types::Oid;
+use wuji_types::{request_branch, Oid};
 
 use super::{branchless_request_line, read_tips};
-use crate::report::{failure_report, Report};
+use verbs::report::{failure_report, Report};
 
 /// The request branch's full name, its tip and the zone branch's tip (read_tips of request_branch). A missing
 /// branch is missing_branch_report for `verb`; a name the plan refuses is failure_report in the cli's words

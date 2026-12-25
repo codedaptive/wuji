@@ -2,6 +2,7 @@
 use crate::{json::{self, Report}, support::{fixture_partners::Partners, raw}};
 use gitio::Git;
 use std::path::{Path, PathBuf};
+use wuji_api::{GitFolder, GitObjects};
 use wuji_types::Oid;
 
 pub struct GapFixture { pub f: Partners, pub zone: PathBuf, pub peer: PathBuf }

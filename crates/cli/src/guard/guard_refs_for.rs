@@ -1,8 +1,8 @@
 //! The branches and remote the guard is to protect, as the Wuji config names them.
 
-use land::LandRefs;
+use wuji_types::LandRefs;
 
-use crate::config::Config;
+use verbs::config::Config;
 
 /// The config's origin branch, integration branch and remote, as land's LandRefs.
 pub fn guard_refs_for(config: &Config) -> LandRefs {

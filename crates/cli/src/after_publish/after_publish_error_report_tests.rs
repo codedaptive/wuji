@@ -1,11 +1,14 @@
 // codechi:test rit
 use std::path::PathBuf;
 
-use land::{AfterPublishError, LandError, SquashError};
-use wuji_types::{GitError, JoinError, LockError, LockRecord, Oid, OplogError, WUJI_SQUASH_OF_KEY};
+use wuji_types::{
+    AfterPublishError, GitError, JoinError, LandError, LockError, LockRecord, Oid, OplogError, SquashError,
+    WUJI_SQUASH_OF_KEY,
+};
 
 use super::after_publish_error_report;
-use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
+use crate::report::shell_word_for;
+use verbs::report::{fill_next_words,ExitCode, OutValue, Report};
 
 const ORIGIN: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 const TIP: &str = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391";

@@ -1,21 +1,23 @@
 use wuji_system::System;
 use std::path::Path;
 
-use folders::{restart_zone_waiting, FolderError, RestartZone, Restarted};
+use folders::{restart_zone_waiting, Folders};
+use wuji_api::GitRepo;
 use gitio::Git;
-use oplog::KillPidProbe;
-use wuji_types::LockName;
+use verbs::config::{with_receipts, Config};
+use verbs::context::{repository_error, repository_report};
+use verbs::lock::locked_act_waiting;
+use verbs::opkey::op_key;
+use verbs::report::{ExitCode, OutValue, Report};
+use verbs::zone_pause::refuse_if_paused;
+use wuji_types::{FolderError, LockName, RestartZone, Restarted};
 
 use super::folder_error_report;
 use super::resolve_start::resolve_start;
-use crate::config::{with_receipts, Config};
-use crate::context::{repository_error, repository_report};
-use crate::lock::{folder_wait, locked_act_waiting};
-use crate::opkey::op_key;
-use crate::report::{ExitCode, OutValue, Report};
+use crate::lock::{folder_wait, wait_notice};
+use crate::moot::note_recovered;
 use crate::shell::ShellContext;
 use crate::with_op_log;
-use crate::zone_pause::refuse_if_paused;
 
 const VERB: &str = "folder";
 
@@ -34,37 +36,38 @@ pub(super) fn run_folder_restart(
     };
     let key = context.args.key.as_deref();
     let lock_key = op_key(key, "folder-restart", &common.join(zone), &[]);
-    locked_act_waiting(&git, &common, &LockName::Join(zone.into()), &lock_key, context.join_wait(), &KillPidProbe, VERB, None, || {
-        refuse_if_paused(&git, VERB, zone, "nothing changed")?;
-        let start = resolve_start(&git, start)?;
-        let restarted = with_receipts(config, |receipts| {
-            let request = RestartZone {
-                zone,
-                start: &start,
-                origin_branch: &config.origin_branch,
-                paths,
-                actor: &context.actor,
-                key,
-                protected: &context.protected,
-                receipts: receipts.0,
-            };
-            with_op_log(&git, &common, |log| {
+    let lock = LockName::Join(zone.into());
+    with_op_log(&git, &common, |log| {
+        note_recovered(locked_act_waiting(log, &lock, &lock_key, context.join_wait(), &wait_notice, VERB, None, || {
+            refuse_if_paused(&git, &Folders::new(&git, log, &System), &System, VERB, zone, "nothing changed")?;
+            let start = resolve_start(&git, start)?;
+            let restarted = with_receipts(config, |receipts| {
+                let request = RestartZone {
+                    zone,
+                    start: &start,
+                    origin_branch: &config.origin_branch,
+                    paths,
+                    actor: &context.actor,
+                    key,
+                    protected: &context.protected,
+                    receipts: receipts.0,
+                };
                 restart_zone_waiting(&git, log, &System, &request, folder_wait(context.folders_wait))
             })
-        })
-        .map_err(|error| {
-            let mut report = folder_error_report("restart", &error);
-            match error {
-                FolderError::Plan(plan) => {
-                    report.lines = vec![plan.reason, "nothing changed".into()];
-                    report.next = "ccwuji status".into();
+            .map_err(|error| {
+                let mut report = folder_error_report("restart", &error);
+                match error {
+                    FolderError::Plan(plan) => {
+                        report.lines = vec![plan.reason, "nothing changed".into()];
+                        report.next = "ccwuji status".into();
+                    }
+                    FolderError::NotSaved { .. } => report.lines.push("nothing changed".into()),
+                    _ => {}
                 }
-                FolderError::NotSaved { .. } => report.lines.push("nothing changed".into()),
-                _ => {}
-            }
-            report
-        })?;
-        Ok(restart_report(zone, restarted))
+                report
+            })?;
+            Ok(restart_report(zone, restarted))
+        }))
     })
     .unwrap_or_else(|report| report)
 }

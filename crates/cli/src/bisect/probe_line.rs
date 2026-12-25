@@ -1,6 +1,6 @@
 //! One bisect probe in the cli's words.
 
-use land::{Probe, ProbeOutcome};
+use wuji_types::{Probe, ProbeOutcome};
 
 /// The commit probed and how the test command ended there: passed, failed with its exit code, failed by a signal,
 /// or timed out after its limit in whole seconds, which counts as a fail.

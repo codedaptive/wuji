@@ -3,7 +3,7 @@
 //! the plain repeat mid-string included, stays as it was.
 
 use super::with_repeat_next;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 const PLAIN: &str = "ccwuji land abc --actor <name>";
 const REPEAT: &str = "ccwuji land abc --resolution def --actor <name>";

@@ -5,7 +5,8 @@
 use wuji_types::Oid;
 
 use super::protected_refusal;
-use crate::report::{fill_next_words, shell_word_for, ExitCode, Report};
+use crate::report::shell_word_for;
+use verbs::report::{fill_next_words,ExitCode, Report};
 
 #[test]
 fn protected_refusal_names_the_ref_its_protector_and_the_move() {

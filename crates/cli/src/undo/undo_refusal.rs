@@ -1,7 +1,7 @@
 //! undo_refusal: the report of an undo refused by what choose_undo found, before any snapshot or op log write.
 
 use super::UndoChoice;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 const NOTHING_CHANGED: &str = "nothing was changed";
 

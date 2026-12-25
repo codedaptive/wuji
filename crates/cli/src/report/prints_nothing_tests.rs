@@ -1,7 +1,8 @@
 // codechi:test zit
-//! prints_nothing: only guard-hook's exit Done (the guard's allow, or a chained hook that exited) prints nothing.
 
-use super::{prints_nothing, ExitCode, Report};
+use verbs::report::{ExitCode, Report};
+
+use super::prints_nothing;
 
 fn report(verb: &str, exit: ExitCode) -> Report {
     Report {

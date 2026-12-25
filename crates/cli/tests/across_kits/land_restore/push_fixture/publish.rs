@@ -3,7 +3,7 @@ use wuji_system::System;
 use super::{with_lock, Prepared, ACTOR};
 use crate::land_restore::{owed_ops::refs, support::{require_publish_done, REQUIRE_NONE}};
 use gitio::Git;
-use land::PublishAnswer;
+use wuji_types::PublishAnswer;
 
 impl Prepared {
     pub fn publish(&self, git: &Git) -> PublishAnswer {

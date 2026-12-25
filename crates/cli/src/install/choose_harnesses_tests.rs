@@ -3,7 +3,7 @@
 //! the picker.
 
 use super::{choose_harnesses, HarnessSpec, InstallOptions, SkillLocation, HARNESSES};
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 type Chosen = Result<(Vec<&'static HarnessSpec>, Option<String>), Report>;
 

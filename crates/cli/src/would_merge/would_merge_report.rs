@@ -1,9 +1,9 @@
 //! The report of a `ccwuji would-merge` that land's would_merge_settling answered.
 
-use land::{Squash, WouldMerge};
+use wuji_types::{Squash, WouldMerge};
 
 use crate::landing::CHANGE_CONFLICT_NEXT;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const VERB: &str = "would-merge";
 const NOTHING_MOVED: &str = "no ref moved and no commit was written";

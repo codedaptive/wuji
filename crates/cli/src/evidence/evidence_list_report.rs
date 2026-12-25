@@ -1,12 +1,11 @@
 //! evidence_list_report: the answer of `ccwuji evidence list`: a commit's evidence, then what the config's rule still
 //! needs for it (SPEC-cli 06; SPEC-land 10 "The rule").
 
-use land::{evidence_items_text, EvidenceEntry, EvidenceGap, EvidenceRule};
-use wuji_types::Oid;
+use wuji_types::{evidence_items_text, EvidenceEntry, EvidenceGap, EvidenceRule, Oid};
 
 use super::record_value;
 use crate::landing::{evidence_names_text, NO_EVIDENCE_REQUIRED, NO_RULE_NEXT, NO_RULE_SET};
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 /// Exit 0, outcome "listed". Lines: "evidence for <commit>"; one per readable record (name, actor, time, and the
 /// detail when it has one), one per unreadable entry (name and why; it counts as missing), or a line saying there is

@@ -2,9 +2,9 @@
 
 use std::path::Path;
 
-use folders::{HeldFolder, HeldReason, SetAsideSwept, SweepBuildOutcome, SweptRefs};
+use wuji_types::{HeldFolder, HeldReason, SetAsideSwept, SweepBuildOutcome, SweptRefs};
 
-use crate::report::{next_word, path_why_value, ExitCode, OutValue, Report};
+use verbs::report::{next_word, path_why_value, ExitCode, OutValue, Report};
 
 /// Exit 0. Outcome "swept" when a ref was deleted, a gone folder torn down, a build dir removed or a set-aside
 /// folder deleted, naming each, else "nothing-to-sweep" with the line "nothing to sweep". Each unreachable folder

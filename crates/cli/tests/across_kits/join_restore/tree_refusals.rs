@@ -1,8 +1,7 @@
 // codechi:test rit
 use super::support::Fixture;
-use join::JoinAnswer;
 use std::path::PathBuf;
-use wuji_types::JoinRunError;
+use wuji_types::{JoinAnswer, JoinRunError};
 
 #[test]
 fn rit_a_an_overlap_outside_current_files_names_the_all_files_path() {

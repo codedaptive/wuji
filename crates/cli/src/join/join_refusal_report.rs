@@ -1,8 +1,8 @@
 use wuji_types::{JoinError, JoinRunError, OplogError};
 
 use super::join_signing_report;
-use crate::lock::lock_report;
-use crate::report::{failure_report, with_moved_first, ExitCode, Report};
+use verbs::lock::lock_report;
+use verbs::report::{failure_report, with_moved_first, ExitCode, Report};
 
 /// A refusal the caller can act on is exit 3 "refused": the error's text, who owns the fix and the next step. A
 /// missing zone, and a zone moved sideways during the join (the op log's Protected), are the zone coordinator's; a

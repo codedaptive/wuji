@@ -5,10 +5,11 @@
 
 use std::path::PathBuf;
 
-use land::{GuardError, GuardState, HookState, LandRefs};
+use wuji_types::{GuardError, GuardState, HookState, LandRefs};
 
 use super::{foreign_hook_report, guard_error_report, guard_installed_report, install_outcome};
-use crate::report::{failure_report, render_plain, Report};
+use crate::report::render_plain;
+use verbs::report::{failure_report, Report};
 
 const WARNING: &str = "the first ccwuji on PATH is /usr/local/bin/ccwuji, not Wuji: the guard hooks would run that \
                        program; this binary is /b/target/debug/ccwuji";

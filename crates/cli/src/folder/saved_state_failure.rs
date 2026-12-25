@@ -1,11 +1,10 @@
 //! saved_state_failure: the report of a folder_saved_state error in `ccwuji folder remove`, plain or --drop
 //! (remove_saved_state). saved_state_failure_tests covers it.
 
-use folders::plan::attempt_branch;
-use snapshot::{SnapshotError, SnapshotTarget};
+use wuji_types::{attempt_branch, SnapshotError, SnapshotTarget};
 
-use crate::join::snapshot_failure;
-use crate::report::{attempt_head_next, Report};
+use verbs::join::snapshot_failure;
+use verbs::report::{attempt_head_next, Report};
 
 const VERB: &str = "folder";
 

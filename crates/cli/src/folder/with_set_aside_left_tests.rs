@@ -5,10 +5,10 @@
 
 use std::path::PathBuf;
 
-use folders::SetAsideLeft;
+use wuji_types::SetAsideLeft;
 
 use super::with_set_aside_left;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 fn removed() -> Report {
     Report {

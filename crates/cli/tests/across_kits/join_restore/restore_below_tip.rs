@@ -4,10 +4,10 @@ use super::git_out::git_out;
 use super::restore_support::{ACTOR, REQUEST, ZONE};
 use super::support::Fixture;
 use super::tree::tree;
-use join::{JoinAnswer, PausedJoin, RestoredJoin};
 use oplog::OpCaller;
 use std::{fs, path::PathBuf};
-use wuji_types::{ApplyOutcome, JoinRunError, OpPhase};
+use wuji_api::GitRefs;
+use wuji_types::{ApplyOutcome, JoinAnswer, JoinRunError, OpPhase, PausedJoin, RestoredJoin};
 
 #[test]
 fn restore_of_a_pause_below_the_request_tip_answers_the_paused_commit_and_the_request_tip() {

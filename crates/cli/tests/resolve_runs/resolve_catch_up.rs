@@ -3,6 +3,7 @@ use crate::{objects::{assert_one_rebase, tree}, paused::Paused, support::*};
 use oplog::{KillPidProbe, PidProbe};
 use std::{fs, os::unix::process::ExitStatusExt};
 use testkit::KillPoint;
+use wuji_api::{GitObjects, GitRefs};
 use wuji_types::OpPhase;
 
 #[test]

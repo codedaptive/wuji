@@ -8,11 +8,11 @@
 
 use std::path::PathBuf;
 
-use snapshot::{sentence_refusal, SnapshotError};
+use wuji_types::{sentence_refusal, SnapshotError};
 
 use super::save_error_report;
-use crate::args::{usage_report, UsageError};
-use crate::report::Report;
+use verbs::args::{usage_report, UsageError};
+use verbs::report::Report;
 
 /// Takes each `--path <p>` and `--path=<p>` out of `rest`, wherever it stands and as often as given, as a named
 /// path in order; a --path with no value, an empty one or one starting with '-' is usage_report's exit 2 for save,

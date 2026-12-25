@@ -3,7 +3,7 @@
 //! was not moved, the verb's stop line, and the failed read's next ending with the repeat.
 
 use super::stopped_before_move;
-use crate::report::{failure_report, ExitCode, Report};
+use verbs::report::{failure_report, ExitCode, Report};
 
 #[test]
 fn a_failed_read_before_the_move_is_led_by_the_done_line_and_ends_with_the_repeat() {

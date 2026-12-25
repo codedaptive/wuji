@@ -3,6 +3,7 @@
 use super::fixture::World;
 use crate::support::raw;
 use std::fs;
+use wuji_api::{GitFolder, GitHistory, GitObjects};
 
 #[test]
 fn zone_b_made_before_r3_and_several_more_joins_gets_all_joined_bytes_after_publish() {

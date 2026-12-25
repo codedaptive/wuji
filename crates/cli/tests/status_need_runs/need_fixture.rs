@@ -1,3 +1,4 @@
+use wuji_api::GitRepo;
 use wuji_system::System;
 use crate::{json::{check, Report}, observe::peer, support::Fixture};
 use std::path::PathBuf;

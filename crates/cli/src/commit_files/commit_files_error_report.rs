@@ -4,13 +4,12 @@
 //! busy), which prints oplog's own text for a lock error it has no words for (any other lock error).
 //! commit_files_error_report_tests covers it.
 
-use land::{CommitFilesError, LandError};
-use wuji_types::OplogError;
+use wuji_types::{CommitFilesError, LandError, OplogError};
 
 use super::commit_paths_error_report;
 use crate::landing::{land_error_report, landing_refusal};
-use crate::lock::busy_lock_report;
-use crate::report::{next_word, Report};
+use verbs::lock::busy_lock_report;
+use verbs::report::{next_word, Report};
 
 const VERB: &str = "commit-files";
 

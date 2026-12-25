@@ -3,11 +3,10 @@
 
 use std::path::PathBuf;
 
-use join::{ReleaseAnswer, RequestBase};
-use wuji_types::Oid;
+use wuji_types::{Oid, ReleaseAnswer, RequestBase};
 
 use super::release_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 fn oid(digit: &str) -> Oid {
     Oid::parse(&digit.repeat(40)).expect("a valid oid")

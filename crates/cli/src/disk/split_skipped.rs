@@ -1,4 +1,4 @@
-use folders::{DiskReport, SkipKind, SkippedFolder};
+use wuji_types::{DiskReport, SkipKind, SkippedFolder};
 
 use super::FolderHolds;
 

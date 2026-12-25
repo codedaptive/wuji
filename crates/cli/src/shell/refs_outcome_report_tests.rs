@@ -4,7 +4,7 @@
 use wuji_types::{ApplyOutcome, OpPhase, OpRecord};
 
 use super::refs_outcome_report;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 fn record(phase: OpPhase) -> OpRecord {
     OpRecord {

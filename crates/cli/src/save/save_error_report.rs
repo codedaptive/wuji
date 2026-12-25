@@ -1,8 +1,7 @@
-use snapshot::SnapshotError;
-use wuji_types::{OpRecord, OpResult, OplogError, WUJI_CHANGE_ID_KEY};
+use wuji_types::{OpRecord, OpResult, OplogError, SnapshotError, WUJI_CHANGE_ID_KEY};
 
-use crate::lock::lock_report;
-use crate::report::{failure_report, head_refusal, ExitCode, Report};
+use verbs::lock::lock_report;
+use verbs::report::{failure_report, head_refusal, ExitCode, Report};
 
 /// The step after a refused sentence.
 const NEXT_SENTENCE: &str = "ccwuji save \"<one line saying what changed>\"";
@@ -70,7 +69,7 @@ pub fn save_error_report(error: &SnapshotError) -> Report {
         SnapshotError::BadTarget { reason } => {
             failure_report("save", &format!("the snapshot ref cannot be named: {reason}"))
         }
-        SnapshotError::Git(error) => crate::report::commit_signing_report("save", error, None)
+        SnapshotError::Git(error) => verbs::report::commit_signing_report("save", error, None)
             .unwrap_or_else(|| failure_report("save", &error.to_string())),
         SnapshotError::Oplog(OplogError::Lock(lock)) => lock_report("save", lock),
         SnapshotError::Oplog(error) => failure_report("save", &error.to_string()),

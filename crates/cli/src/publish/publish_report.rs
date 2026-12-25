@@ -1,10 +1,9 @@
 use std::path::Path;
 
-use land::{LandRefs, PublishAnswer};
-use wuji_types::Oid;
+use wuji_types::{LandRefs, Oid, PublishAnswer};
 
 use super::origin_moved_report;
-use crate::report::{next_word, ExitCode, OutValue, Report};
+use verbs::report::{next_word, ExitCode, OutValue, Report};
 
 const VERB: &str = "publish";
 

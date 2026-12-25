@@ -3,7 +3,7 @@
 
 use wuji_types::ApplyOutcome;
 
-use crate::report::{failure_report, Report};
+use verbs::report::{failure_report, Report};
 
 /// None when there were no old refs, or the refs moved (Done) or had moved already (Repeated); the verb runs.
 /// Failed (a ref was not at its expected value, nothing moved): failure_report (exit 5) saying so; a repeat moves

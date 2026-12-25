@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 
 use super::zone_folder_paths;
-use crate::config::{Config, ZoneConfig};
+use verbs::config::{Config, ZoneConfig};
 
 fn config() -> Config {
     Config {

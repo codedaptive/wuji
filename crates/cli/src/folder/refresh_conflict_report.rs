@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::report::{next_word, ExitCode, OutValue, Report};
+use verbs::report::{next_word, ExitCode, OutValue, Report};
 
 /// Exit 3 "refused": the merge of `zone` with `partner` conflicts on `files` (one line each, indented two spaces),
 /// then that the zone folder at `folder` is unchanged. The coordinators of both zones own it; the next step refreshes

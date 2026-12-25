@@ -16,6 +16,7 @@ land = { path = "../land" }
 wuji-types = { path = "../wuji-types" }
 wuji-api = { path = "../wuji-api" }
 wuji-system = { path = "../wuji-system" }
+verbs = { path = "../verbs" }
 
 [dev-dependencies]
 testkit = { path = "../testkit" }
@@ -24,6 +25,7 @@ serde_json = "1"
 # build.rs reads HEAD through gitio to embed WUJI_COMMIT for `--version`.
 [build-dependencies]
 gitio = { path = "../gitio" }
+wuji-api = { path = "../wuji-api" }
 
 [[bin]]
 name = "ccwuji"

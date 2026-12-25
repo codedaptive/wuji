@@ -2,7 +2,7 @@
 use std::collections::BTreeMap;
 
 use super::first_unknown_zone;
-use crate::config::{Config, ZoneConfig};
+use verbs::config::{Config, ZoneConfig};
 
 #[test]
 fn first_unknown_zone_cases() {

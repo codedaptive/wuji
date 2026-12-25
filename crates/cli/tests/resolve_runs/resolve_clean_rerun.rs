@@ -1,5 +1,6 @@
 // codechi:test zit
 use crate::support::{raw, Fixture, ZONE};
+use wuji_api::GitObjects;
 
 #[test]
 fn resolve_rerun_on_a_clean_folder_after_a_refusal_records_only_the_hand_merge() {

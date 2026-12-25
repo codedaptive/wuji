@@ -1,4 +1,4 @@
-use crate::report::OutValue;
+use verbs::report::OutValue;
 
 pub fn dropped_object(branch: Option<&str>, snapshot: Option<&str>) -> (String, OutValue) {
     let kept = branch.or(snapshot).unwrap_or_default();

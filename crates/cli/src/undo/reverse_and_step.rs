@@ -1,9 +1,8 @@
-use folders::FolderKind;
 use oplog::undo;
-use snapshot::{snapshot_folder, SnapshotError};
+use snapshot::snapshot_folder;
 use wuji_api::LogOps;
 use wuji_system::System;
-use wuji_types::{ApplyOutcome, OpRecord, ValuedRecord};
+use wuji_types::{ApplyOutcome, FolderKind, OpRecord, SnapshotError, ValuedRecord};
 
 use super::folder_step::folder_step;
 use super::{
@@ -11,7 +10,7 @@ use super::{
     with_kept_resolutions, with_restored, UndoStep,
 };
 use crate::join::RequestRun;
-use crate::report::{attempt_head_next, commit_signing_report, Report};
+use verbs::report::{attempt_head_next, commit_signing_report, Report};
 use crate::save::snapshot_error_report;
 use crate::shell::ShellContext;
 

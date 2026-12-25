@@ -4,7 +4,7 @@ use wuji_types::{GitError, Oid};
 
 use super::TipRead;
 use crate::landing::ref_missing_refusal;
-use crate::report::{failure_report, Report};
+use verbs::report::{failure_report, Report};
 
 /// The tip when the branch exists. A missing branch read BeforeWrite is ref_missing_refusal of
 /// refs/heads/<integration> (exit 3); one read AfterWrite, or a read git failed either way, is `verb`'s failure_report

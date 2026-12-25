@@ -2,8 +2,9 @@
 
 use wuji_types::{BaselineQuery, GitError};
 
-use super::{verb_baseline, with_savings, Savings};
-use crate::report::{ExitCode, Report};
+use super::{verb_baseline, with_savings};
+use verbs::report::{ExitCode, Report};
+use verbs::savings::Savings;
 
 /// The report with Savings { verb_baseline's words, the sum of `count` over `queries` } added by with_savings.
 /// Unchanged, and `count` never called, when the report is not Done or its verb has no baseline. Unchanged too when

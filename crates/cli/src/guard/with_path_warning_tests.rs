@@ -3,7 +3,8 @@
 //! becomes putting this binary on PATH as `ccwuji`; no warning leaves the report as it was.
 
 use super::with_path_warning;
-use crate::report::{render_plain, ExitCode, OutValue, Report};
+use crate::report::render_plain;
+use verbs::report::{ExitCode, OutValue, Report};
 
 fn installed() -> Report {
     Report {

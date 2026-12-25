@@ -2,12 +2,12 @@ use super::squash_world::refs;
 use super::support::{git_oid, git_out};
 use crate::support::with_land_log;
 use gitio::Git;
-use land::{bisect, BisectError, BisectReport, TestCommand};
+use land::bisect;
 use std::path::Path;
 use std::time::Duration;
 use testkit::TestRepo;
 use wuji_system::System;
-use wuji_types::Oid;
+use wuji_types::{BisectError, BisectReport, Oid, TestCommand};
 
 pub const IDS: [&str; 5] = [
     "kzlymxnwovpuqtrssrtqupvowxnymlzk",

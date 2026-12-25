@@ -3,11 +3,10 @@
 
 use std::path::Path;
 
-use wuji_types::write_json_string;
+use verbs::report::{fill_next_words, Report};
+use wuji_types::{write_json_string, write_json_strings};
 
 use super::{moot_kind_word, RecordParts};
-use crate::json::write_json_strings;
-use crate::report::{fill_next_words, Report};
 
 /// One compact JSON object on one line, no newline, members in order: ccwuji, time, kinds (their words), verb,
 /// outcome, exit, repo, folder, zone, request, actor, why (the report's first line), owner, next, paths, paths_more,

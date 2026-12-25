@@ -1,11 +1,10 @@
 // codechi:test zut
 use std::path::PathBuf;
 
-use folders::{FolderError, RemakeStopped};
-use wuji_types::LockError;
+use wuji_types::{FolderError, LockError, RemakeStopped};
 
 use super::remake_stopped_report;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 #[test]
 fn remake_stopped_report_puts_the_remade_folders_before_the_lock_fault_or_the_verbs_refusal() {

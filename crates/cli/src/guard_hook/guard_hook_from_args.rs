@@ -1,6 +1,6 @@
 //! guard_hook_from_args: the words after `ccwuji guard-hook`, read as the hook git ran.
 
-use land::GuardHook;
+use wuji_types::GuardHook;
 
 /// `["reference-transaction", <state>]` or `["pre-push", <remote>, <url>]`, the words git passes each hook;
 /// run_guard_hook calls it with no hook name or one of these two (other names run the chain instead). For pre-push,

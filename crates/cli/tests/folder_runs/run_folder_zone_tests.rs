@@ -7,9 +7,9 @@ use std::process::{Command, Output, Stdio};
 
 use crate::support::{oid, stdin, Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV, FOLDER_USAGE};
 use folders::make::read_folder_record;
-use folders::{FolderKind, FolderRecord};
 use gitio::Git;
-use wuji_types::{LockName, LockRecord, Oid, OpRecord};
+use wuji_api::{GitFolder, GitHistory, GitObjects, GitRefs, GitRepo};
+use wuji_types::{FolderKind, FolderRecord, LockName, LockRecord, Oid, OpRecord};
 use oplog::KillPidProbe;
 use testkit::{raw_git, RawGitOpts, TestRepo};
 
@@ -43,10 +43,10 @@ impl Fixture {
             raw_git(&repo.path, &["branch", "zone/core", base.as_str()], &RawGitOpts::default());
         }
         let common = git.common_dir().unwrap();
-        write_fixture_config(&git.repo, &Config {
+        write_fixture_config(git.repo(), &Config {
             origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
             zones: BTreeMap::from([("core".into(), ZoneConfig { paths: vec!["src/a".into()] })]),
-            root_files: vec!["Cargo.toml".into()], build_dirs: vec![], cap_bytes: snapshot::DEFAULT_SIZE_CAP,
+            root_files: vec!["Cargo.toml".into()], build_dirs: vec![], cap_bytes: wuji_types::DEFAULT_SIZE_CAP,
             floor_bytes: 0, formatter: None,
         }).unwrap();
         let path = repo.path.join("zone-folder");
@@ -226,13 +226,13 @@ fn start_on_a_new_zone_makes_its_branch_at_the_commit_by_an_op_of_the_actor() {
 #[test]
 fn precheck_scope_a_bare_zone_starts_at_the_origin_tip_not_the_callers_detached_head() {
     let fx = Fixture::new(false);
-    raw_git(&fx.git.repo, &["checkout", "--detach", "-q", fx.base.as_str()], &RawGitOpts::default());
+    raw_git(fx.git.repo(), &["checkout", "--detach", "-q", fx.base.as_str()], &RawGitOpts::default());
     let tree = fx.git.commit_info(&fx.base).unwrap().tree;
     let origin = oid(
-        &raw_git(&fx.git.repo, &["commit-tree", tree.as_str(), "-p", fx.base.as_str()], &stdin(b"new origin tip\n"))
+        &raw_git(fx.git.repo(), &["commit-tree", tree.as_str(), "-p", fx.base.as_str()], &stdin(b"new origin tip\n"))
             .stdout,
     );
-    raw_git(&fx.git.repo, &["update-ref", "refs/heads/main", origin.as_str()], &RawGitOpts::default());
+    raw_git(fx.git.repo(), &["update-ref", "refs/heads/main", origin.as_str()], &RawGitOpts::default());
     assert_ne!(origin, fx.base); assert_eq!(fx.git.rev_parse("HEAD").unwrap(), Some(fx.base.clone()));
     let before = ops(&fx.common).len();
     let made = fx.folder(true, &["zone", "core", fx.path_arg()]); let out = text(&made);
@@ -248,7 +248,7 @@ fn precheck_scope_a_bare_zone_starts_at_the_origin_tip_not_the_callers_detached_
 #[test]
 fn precheck_scope_a_bare_zone_without_an_origin_or_zone_branch_refuses_naming_start_and_makes_nothing() {
     let fx = Fixture::new(false);
-    raw_git(&fx.git.repo, &["update-ref", "-d", "refs/heads/main"], &RawGitOpts::default());
+    raw_git(fx.git.repo(), &["update-ref", "-d", "refs/heads/main"], &RawGitOpts::default());
     assert_eq!(fx.git.read_ref("refs/heads/main").unwrap(), None);
     let before = ops(&fx.common); let worktrees = fx.worktrees();
     let refused = fx.folder(true, &["zone", "core", fx.path_arg()]); let out = text(&refused);
@@ -340,7 +340,7 @@ fn restart_keeps_two_unpublished_commits_and_the_next_request_starts_on_main() {
     assert_eq!(fs::read(fx.path.join("src/a/a.txt")).unwrap(), b"a\n");
     assert_eq!(
         folders::folder_unsaved(&fx.git, &wuji_system::System, &fx.path, None).unwrap(),
-        folders::UnsavedOrSkipped::Counts(folders::UnsavedCounts::default()),
+        wuji_types::UnsavedOrSkipped::Counts(wuji_types::UnsavedCounts::default()),
     );
     let logged = ops(&fx.common);
     let added = &logged[before.len()..];
@@ -387,7 +387,7 @@ fn restart_keeps_two_unpublished_commits_and_the_next_request_starts_on_main() {
     assert_eq!(fx.git.read_ref(&kept).unwrap(), Some(old));
     assert_eq!(
         folders::folder_unsaved(&fx.git, &wuji_system::System, &fx.path, None).unwrap(),
-        folders::UnsavedOrSkipped::Counts(folders::UnsavedCounts::default()),
+        wuji_types::UnsavedOrSkipped::Counts(wuji_types::UnsavedCounts::default()),
     );
 }
 

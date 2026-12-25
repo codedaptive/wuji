@@ -14,9 +14,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::time::Duration;
 
-use folders::{FolderSetup, SweepEstimate};
+use folders::FolderSetup;
 use gitio::Git;
-use wuji_types::Oid;
+use wuji_api::{GitRefs, GitRepo};
+use wuji_types::{Oid, SweepEstimate};
 // A signal: only the crash tests, which read the killed restore's op-log phases, use it.
 #[cfg(unix)]
 use wuji_types::OpPhase;
@@ -34,7 +35,7 @@ const REQUEST: &str = "refs/heads/req/core/task";
 
 /// The request's snapshot ref, named by folders' own builder.
 fn snap() -> String {
-    folders::plan::snap_ref("core", "task").unwrap()
+    wuji_types::snap_ref("core", "task").unwrap()
 }
 
 struct Fixture {
@@ -76,9 +77,9 @@ impl Fixture {
         oplog::recover(&git, &common).unwrap();
         let files = oplog::Files::at(&common);
         let log = oplog::Log::new(&git, files.store());
-        folders::make_zone_folder_waiting(&setup(&zone), &log, "core", &paths, Some(&base), folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+        folders::make_zone_folder_waiting(&setup(&zone), &log, "core", &paths, Some(&base), wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
         oplog::recover(&git, &common).unwrap();
-        folders::make_request_folder_waiting(&setup(&request), &log, "core", "task", &paths, folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+        folders::make_request_folder_waiting(&setup(&request), &log, "core", "task", &paths, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
         let output = command(&repo.path, &tmp.0, &repo.path).args([
             "--actor", "harness", "init", "--origin", "main", "--integration", "integration", "--remote", "origin",
             "--zone", "core=src", "--floor-bytes", "0",

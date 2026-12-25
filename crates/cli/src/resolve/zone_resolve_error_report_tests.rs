@@ -7,14 +7,14 @@
 
 use std::path::PathBuf;
 
-use land::{GuardError, ZoneResolveError};
 use wuji_types::{
-    GitError, JoinError, JoinRunError, MarkedFile, Oid, OpPhase, OpRecord, OplogError, TreeWithPathsAnswerError,
-    TreeWithPathsRefusal,
+    GitError, GuardError, JoinError, JoinRunError, MarkedFile, Oid, OpPhase, OpRecord, OplogError,
+    TreeWithPathsAnswerError, TreeWithPathsRefusal, ZoneResolveError,
 };
 
 use super::zone_resolve_error_report;
-use crate::report::{fill_next_words, shell_word_for, ExitCode};
+use crate::report::shell_word_for;
+use verbs::report::{fill_next_words, ExitCode};
 
 const A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";

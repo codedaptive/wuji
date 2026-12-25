@@ -8,7 +8,7 @@ use std::fs;
 use std::path::Path;
 
 use super::{pending_commit_text, PendingCommit};
-use crate::report::{failure_report, Report};
+use verbs::report::{failure_report, Report};
 
 /// pending_commit_text of `pending` written to `marker`. A path whose display holds a newline (it would not read
 /// back as it was), or a write that fails, is failure_report naming the marker, with no commit written and no ref

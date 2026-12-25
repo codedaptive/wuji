@@ -3,7 +3,7 @@
 //! then the skills, whose refusal ends it.
 
 use super::{plan_placement, plan_skills, skill_text, HarnessSpec, InstallFacts, InstallItem, InstallPaths, InstallPlan};
-use crate::report::Report;
+use verbs::report::Report;
 
 /// What an install left unreachable by name costs (SPEC-cli 07 item 6).
 const UNREACHABLE: &str = "ccwuji cannot be found by name, and the guard hooks, which exec ccwuji, refuse every move \

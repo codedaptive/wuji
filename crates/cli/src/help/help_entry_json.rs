@@ -1,9 +1,8 @@
 //! help_entry_json: one verb of the `--json` help object's "verbs" array.
 
-use wuji_types::write_json_string;
+use wuji_types::{write_json_string, write_json_strings};
 
 use super::{usage_forms, HelpEntry, HelpGroup};
-use crate::json::write_json_strings;
 
 /// `{"name":..,"group":..,"line":..,"usage":[..]}` on one line: the entry's name, its group's key, its line, and
 /// its usage one form per item.

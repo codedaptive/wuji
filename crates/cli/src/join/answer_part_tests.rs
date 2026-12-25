@@ -3,11 +3,10 @@
 
 use std::path::PathBuf;
 
-use ::join::JoinAnswer;
-use wuji_types::Oid;
+use wuji_types::{JoinAnswer, Oid};
 
 use super::{answer_part, AnswerPart};
-use crate::report::{ExitCode, OutValue};
+use verbs::report::{ExitCode, OutValue};
 
 const REQUEST: &str = "refs/heads/req/core/fix-1";
 const ZONE: &str = "refs/heads/zone/core";

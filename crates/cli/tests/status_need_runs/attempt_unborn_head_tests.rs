@@ -5,6 +5,7 @@
 use crate::{json::check, observe::before, support::{raw, setup, Fixture}};
 use std::path::PathBuf;
 use std::time::Duration;
+use wuji_api::{GitRefs, GitRepo};
 use wuji_types::{parse_json, JsonValue};
 
 fn unborn_attempt(f: &Fixture) -> PathBuf {
@@ -12,7 +13,7 @@ fn unborn_attempt(f: &Fixture) -> PathBuf {
     oplog::recover(&f.git, &f.common).unwrap();
     let files = oplog::Files::at(&f.common);
     let log = oplog::Log::new(&f.git, files.store());
-    folders::make_attempts_waiting(&setup(&f.git, &dir), &log, "core", "task", &["src".into()], 1, folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+    folders::make_attempts_waiting(&setup(&f.git, &dir), &log, "core", "task", &["src".into()], 1, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
     let attempt = dir.join("try-1");
     let git = gitio::Git::new(attempt.clone());
     raw(&git, &["checkout", "--orphan", "unborn-test"]);
@@ -46,7 +47,7 @@ fn attempt_unborn_head_need() {
 fn attempt_unborn_head_disk() {
     let f = Fixture::new();
     let attempt = unborn_attempt(&f);
-    let output = f.command(&f.git.repo, &["--json", "--actor", "harness", "disk"]).output().unwrap();
+    let output = f.command(f.git.repo(), &["--json", "--actor", "harness", "disk"]).output().unwrap();
     let stdout = std::str::from_utf8(&output.stdout).unwrap();
     assert!(!stdout.contains("request's branch"));
     let JsonValue::Object(fields) = parse_json(stdout).unwrap() else { panic!("disk report is not an object") };

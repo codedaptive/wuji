@@ -2,10 +2,10 @@
 //! publish_recorded_error_report: a push not recorded, pushed or refused, is a failure naming which, next a plain
 //! publish; a Publish error is publish_error_report's report.
 
-use land::{LandRefs, PublishError, PublishRecordedError};
+use wuji_types::{LandRefs, PublishError, PublishRecordedError};
 
 use super::publish_recorded_error_report;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 #[test]
 fn publish_recorded_error_report_words_each_answer() {

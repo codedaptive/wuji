@@ -3,6 +3,7 @@ use crate::{json::{check, Report}, support::{oid, raw, set_identity, write, OwnD
 use gitio::Git;
 use std::{fs, path::{Path, PathBuf}, process::{Command, Output, Stdio}};
 use testkit::{path_with_first, real_git};
+use wuji_api::{GitObjects, GitRefs, GitRepo};
 use wuji_types::Oid;
 
 const CID: &str = "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk";
@@ -53,7 +54,7 @@ fn mr_030_repository_joins_lands_and_publishes_with_ccwuji_and_keeps_its_guard()
     w.run(&w.request, &["join"], "joined");
     assert_eq!(w.git.read_ref(ZONE).unwrap(), Some(replayed));
 
-    let squash = w.run(&w.git.repo, &["squash", "core"], "squashed");
+    let squash = w.run(w.git.repo(), &["squash", "core"], "squashed");
     let commit = squash.text("commit");
     assert!(squash.strings("requests").contains(&"task".to_string()));
     let message = w.git.commit_info(&Oid::parse(commit).unwrap()).unwrap().message;
@@ -66,7 +67,7 @@ fn mr_030_repository_joins_lands_and_publishes_with_ccwuji_and_keeps_its_guard()
 
     // An otherwise-valid fast-forward must be denied by the migrated, installed transaction hook.
     let before = raw(&w.git, &["for-each-ref", "--format=%(refname) %(objectname)"]);
-    let refused = w.process(&real_git(), &w.git.repo,
+    let refused = w.process(&real_git(), w.git.repo(),
         &["update-ref", INTEGRATION, commit, w.base.as_str()]).output().unwrap();
     assert!(!refused.status.success(), "direct integration move was allowed: {refused:?}");
     assert!(String::from_utf8_lossy(&refused.stderr).contains(INTEGRATION), "{refused:?}");
@@ -77,11 +78,11 @@ fn mr_030_repository_joins_lands_and_publishes_with_ccwuji_and_keeps_its_guard()
     // explicit "require nothing" rule is written in, by hand as the layout was, before the landing verbs.
     fs::write(w.common.join("wuji/config.json"), CONFIG.replace("\"formatter\":null}", "\"formatter\":null,\"evidence\":{\"land\":[],\"publish\":[]}}")).unwrap();
     // Neither the transaction hook nor pre-push is disabled/reinstalled for the authorised verbs.
-    w.run(&w.git.repo, &["land", commit], "landed");
+    w.run(w.git.repo(), &["land", commit], "landed");
     assert_eq!(w.git.read_ref(INTEGRATION).unwrap(), Some(Oid::parse(commit).unwrap()));
     assert_eq!(w.git.read_ref("refs/heads/main").unwrap(), Some(w.base.clone()));
     assert_eq!(Git::new(&w.bare).read_ref("refs/heads/main").unwrap(), Some(w.base.clone()));
-    w.run(&w.git.repo, &["publish"], "published");
+    w.run(w.git.repo(), &["publish"], "published");
     for (git, reference) in [(&w.git, "refs/heads/main"), (&w.git, INTEGRATION),
         (&Git::new(&w.bare), "refs/heads/main")] {
         assert_eq!(git.read_ref(reference).unwrap(), Some(Oid::parse(commit).unwrap()));

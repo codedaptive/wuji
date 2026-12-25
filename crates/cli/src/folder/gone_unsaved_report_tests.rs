@@ -5,7 +5,8 @@
 use std::path::Path;
 
 use super::gone_unsaved_report;
-use crate::report::{fill_next_words, shell_word_for, ExitCode, Report};
+use crate::report::shell_word_for;
+use verbs::report::{fill_next_words, ExitCode, Report};
 
 #[test]
 fn gone_unsaved_report_names_the_folder_the_request_and_the_drop() {

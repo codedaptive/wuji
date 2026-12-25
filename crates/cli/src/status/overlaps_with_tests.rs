@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use ::join::OverlapPair;
+use wuji_types::OverlapPair;
 
 use super::overlaps_with;
 

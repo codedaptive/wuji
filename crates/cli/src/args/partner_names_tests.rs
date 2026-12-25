@@ -1,5 +1,5 @@
 // codechi:test rit
-use join::PartnerName;
+use wuji_types::PartnerName;
 
 use super::partner_names;
 

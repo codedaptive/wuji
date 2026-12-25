@@ -1,10 +1,10 @@
 //! The lines and --json fields of a join report that say what was saved and the pending folder move (the last
 //! rebase's, a joined partner request's, an undo's, an absorb's or a folder keep's), finished or found already done, and each path the save saved.
 
-use snapshot::SaveOutcome;
+use wuji_types::SaveOutcome;
 
 use super::{finished_move_part, PendingMove};
-use crate::report::OutValue;
+use verbs::report::OutValue;
 use crate::save::saved_part;
 
 /// Lines: finished_move_part's (the pending folder move, finished or found already done), then the

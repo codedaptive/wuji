@@ -1,6 +1,7 @@
 // codechi:test rit
 use std::{collections::HashSet, ffi::OsString};
 use testkit::{raw_git, RawGitOpts};
+use wuji_api::{GitRefs, GitRepo};
 use wuji_system::System;
 use crate::{json, support::{fixture_partners::Partners, oid, raw, REQUEST}};
 
@@ -27,7 +28,7 @@ fn partner_pin_ambiguous_abbrev_refused() {
     let mut tip = f.web.clone();
     let prefix = (0..2000).find_map(|n| {
         let opts = RawGitOpts { stdin: Some(format!("chain {n}\n").into_bytes()), env: env.clone(), ..Default::default() };
-        tip = oid(&raw_git(&f.git.repo, &["commit-tree", tree.as_str(), "-p", tip.as_str()], &opts).stdout);
+        tip = oid(&raw_git(f.git.repo(), &["commit-tree", tree.as_str(), "-p", tip.as_str()], &opts).stdout);
         let key = tip.as_str()[..4].to_string();
         (!seen.insert(key.clone())).then_some(key)
     }).expect("no two commits shared their first 4 hex digits within 2000 commits");

@@ -1,7 +1,6 @@
 //! The one lock a `ccwuji restore` holds, chosen from the refs it names before any lock or git run.
 
-use folders::plan::TRYSNAP_REF_PREFIX;
-use wuji_types::LockName;
+use wuji_types::{LockName, TRYSNAP_REF_PREFIX};
 
 /// Whose a ref is: the landing refs' or one zone's.
 #[derive(Debug, PartialEq, Eq)]

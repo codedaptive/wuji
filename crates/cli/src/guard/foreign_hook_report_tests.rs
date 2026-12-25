@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 
 use super::foreign_hook_report;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 const NEXT: &str =
     "move the repository's own hooks to their own folder, then ccwuji guard install --actor <name> \

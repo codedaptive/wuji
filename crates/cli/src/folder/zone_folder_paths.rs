@@ -1,7 +1,7 @@
 //! The sparse paths of a zone folder, from the config.
 
 use super::request_folder_paths;
-use crate::config::Config;
+use verbs::config::Config;
 
 /// None for a zone not in `config.zones`; else the zone's paths in order, then the root files, a path given more
 /// than once kept at its first place only (request_folder_paths' rule).

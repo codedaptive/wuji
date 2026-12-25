@@ -1,21 +1,23 @@
 use std::path::Path;
 
-use folders::plan::request_branch;
 use gitio::Git;
+use verbs::config::with_receipts;
+use verbs::folder_records::read_request_record;
+use verbs::lock::locked_pair_act;
+use verbs::opkey::op_key;
+use verbs::report::{failure_report, next_word, with_settled, Report};
+use verbs::zone_pause::refuse_if_paused;
+use wuji_api::GitRepo;
 use wuji_system::System;
-use wuji_types::{LockName, Settled};
+use wuji_types::{request_branch, LockName, Settled};
 
 use super::squash_request_report;
-use crate::config::with_receipts;
-use crate::folder_records::read_request_record;
 use crate::guard::guard_refs_for;
 use crate::landing::{landing_refusal, squash_request_error_report};
-use crate::lock::locked_pair_act;
-use crate::opkey::op_key;
-use crate::report::{failure_report, next_word, with_settled, Report};
+use crate::lock::wait_notice;
+use crate::moot::note_recovered;
 use crate::shell::ShellContext;
 use crate::with_op_log;
-use crate::zone_pause::refuse_if_paused;
 
 const VERB: &str = "squash";
 
@@ -36,11 +38,13 @@ pub fn run_squash_request(
     };
     let key = op_key(context.args.key.as_deref(), VERB, &common, &[]);
     let join_lock = LockName::Join(zone.to_string());
-    let join = ::join::Join::new(&git, &System);
     with_op_log(&git, &common, |log| {
-        locked_pair_act(&git, &common, &LockName::Land, &join_lock, &key, context.join_wait(), VERB, || {
-            refuse_if_paused(&git, VERB, zone, "nothing was squashed and no ref moved")?;
-            let record = read_request_record(&git, zone, request).map_err(|what| failure_report(VERB, &what))?;
+        let join = ::join::Join::new(&git, log, &System);
+        note_recovered(locked_pair_act(log, &LockName::Land, &join_lock, &key, context.join_wait(), &wait_notice, VERB, || {
+            let folders = ::folders::Folders::new(&git, log, &System);
+            refuse_if_paused(&git, &folders, &System, VERB, zone, "nothing was squashed and no ref moved")?;
+            let record =
+                read_request_record(&git, &folders, zone, request).map_err(|what| failure_report(VERB, &what))?;
             let Some(record) = record else {
                 return Err(not_a_request(zone, request));
             };
@@ -68,7 +72,7 @@ pub fn run_squash_request(
                 }
                 Err(error) => squash_request_error_report(VERB, zone, request, &error),
             })
-        })
+        }))
     })
     .unwrap_or_else(|report| report)
 }

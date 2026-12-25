@@ -21,10 +21,10 @@ use std::process::{Command, Output, Stdio};
 use crate::support::{Config, ZoneConfig, write_fixture_config, with_land_log, CHILD_ENV};
 use gitio::Git;
 use crate::json::check;
-use land::{LandRefs, Squash, SquashAnswer};
 use oplog::KillPidProbe;
-use wuji_types::LockName;
+use wuji_types::{LandRefs, LockName, Squash, SquashAnswer, DEFAULT_SIZE_CAP};
 use testkit::{raw_git, RawGitOpts, TestRepo};
+use wuji_api::GitRepo;
 use wuji_system::System;
 
 const USAGE: &str = "ccwuji rereview <reviewed commit> <new commit> --actor <name> [--key <operation key>] [--json]";
@@ -43,7 +43,7 @@ pub(super) fn repo() -> (TestRepo, PathBuf) {
             ("a".into(), ZoneConfig { paths: vec!["src/a".into()] }),
             ("b".into(), ZoneConfig { paths: vec!["src/b".into()] }),
         ]),
-        root_files: vec!["Cargo.toml".into()], build_dirs: vec![], cap_bytes: snapshot::DEFAULT_SIZE_CAP,
+        root_files: vec!["Cargo.toml".into()], build_dirs: vec![], cap_bytes: DEFAULT_SIZE_CAP,
         floor_bytes: 0, formatter: None,
     }).unwrap();
     write(&root, "src/a/x", X);
@@ -84,7 +84,7 @@ pub(super) fn squash_in_setup(root: &Path, zone: &str) -> Squash {
     let answer = oplog::with_lock(&git, &common, &LockName::Land, "rereview-setup", &KillPidProbe, || {
         oplog::recover(&git, &common).unwrap();
         Ok::<_, std::io::Error>(with_land_log(&git, |log| {
-            land::squash_with_commit_hooks_settling(&git, log, &join::Join::new(&git, &System), &refs, zone, "rereview-setup", None, &wuji_types::Receipts(&|_: &Path| false))
+            land::squash_with_commit_hooks_settling(&git, log, &join::Join::new(&git, log, &System), &refs, zone, "rereview-setup", None, &wuji_types::Receipts(&|_: &Path| false))
         }).unwrap().answer)
     }).unwrap();
     match answer {

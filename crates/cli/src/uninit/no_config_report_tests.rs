@@ -1,6 +1,6 @@
 // codechi:test zit
 use super::no_config_report;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 #[test]
 fn no_config_report_cases() {

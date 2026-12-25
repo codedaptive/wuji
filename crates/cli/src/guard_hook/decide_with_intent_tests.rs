@@ -6,10 +6,10 @@
 use std::cell::Cell;
 use std::convert::Infallible;
 
-use land::{
-    guard_decide_with_packs, EvidenceRule, GuardHook, GuardVerdict, HotfixRule, LandRefs, OriginEvidence, RefFacts,
+use wuji_types::{
+    guard_decide_with_packs, EvidenceRule, GuardHook, GuardVerdict, HotfixRule, LandRefs, Oid, OriginEvidence, RefFacts,
+    RefMove,
 };
-use wuji_types::{Oid, RefMove};
 
 use super::decide_with_intent::decide_with_intent;
 use super::GuardFacts;

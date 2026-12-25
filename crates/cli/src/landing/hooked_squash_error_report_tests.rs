@@ -1,11 +1,10 @@
 // codechi:test rit
 //! hooked_squash_error_report: each HookedCommitSquashError arm's report.
 
-use land::{HookedCommitSquashError, SquashError};
-use wuji_types::{HookedCommitRefusal, Oid, WUJI_ZONE_KEY};
+use wuji_types::{HookedCommitRefusal, HookedCommitSquashError, Oid, SquashError, WUJI_ZONE_KEY};
 
 use super::{hooked_squash_error_report, squash_error_report};
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const A: &str = "1111111111111111111111111111111111111111";
 

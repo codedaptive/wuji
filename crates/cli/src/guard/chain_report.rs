@@ -2,10 +2,10 @@
 //! gitio's Display texts are never printed.
 //! chain_report_tests checks both arms against hand-written reports.
 
-use land::ChainError;
+use wuji_types::ChainError;
 
 use super::foreign_hook_report;
-use crate::report::{failure_report, Report};
+use verbs::report::{failure_report, Report};
 
 const VERB: &str = "guard";
 

@@ -1,8 +1,8 @@
 use wuji_types::OplogError;
 
 use super::{git_failure_line, protected_refusal};
-use crate::lock::lock_report;
-use crate::report::{failure_report, Report};
+use verbs::lock::lock_report;
+use verbs::report::{failure_report, Report};
 
 pub(crate) fn oplog_failure_report(verb: &str, error: &OplogError) -> Report {
     match error {

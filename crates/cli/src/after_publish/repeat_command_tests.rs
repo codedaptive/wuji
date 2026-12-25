@@ -5,7 +5,8 @@
 
 use super::repeat_command;
 use crate::after_publish::AfterPublishArgs;
-use crate::report::{fill_next_words, shell_word_for};
+use crate::report::shell_word_for;
+use verbs::report::fill_next_words;
 
 fn args(published: Option<&str>, moves: &[&str]) -> AfterPublishArgs {
     AfterPublishArgs {
