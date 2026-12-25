@@ -1,23 +1,14 @@
 // codechi:test zit
 use super::maintenance_support::{
-    assert_delete_pair, caller, observe_folder, records, refs, removed_finished, ACTOR, ORIGIN,
+    assert_delete_pair, caller, checkout_on, observe_folder, records, refs, removed_finished, ACTOR, ORIGIN,
 };
 use crate::support::{assert_branch_op, assert_ordinary, commit, commit_paths, folder_log, set_ref, setup, write, Fixture};
 use crate::FOLDERS_WAIT;
 use folders::make::{read_checkout_record, read_folder_record};
 use folders::make_checkout_folder_waiting;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRepo, LogOps};
 use wuji_types::{CheckoutRecord, ContentOn, Dropped, FolderError, Kept, Oid, OpPhase, OpResult, RefMove, Removed};
-
-fn checkout_on(f: &Fixture, branch: &str) -> PathBuf {
-    set_ref(f.git, "refs/heads/topic", None, &f.head);
-    let path = f.top.join("checkout");
-    make_checkout_folder_waiting(
-        &setup(f, &path), folder_log!(f), "refs/heads/topic", branch, &["kit/zone".into()], &f.head, FOLDERS_WAIT,
-    ).unwrap();
-    path
-}
 
 fn remove(f: &Fixture, folder: &Path, saved: bool) -> Result<Removed, FolderError> {
     removed_finished(f, caller(f, || folders::remove_set_aside(

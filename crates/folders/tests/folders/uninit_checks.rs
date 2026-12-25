@@ -1,10 +1,10 @@
 // codechi:test zit
 use super::attempt_support::trysnap_ref;
 use super::every_support::Every;
-use super::maintenance_support::{edit_volume, BRANCH, SNAP};
-use crate::support::{commit_paths, set_ref};
+use super::maintenance_support::{checkout_on, edit_volume, refs, BRANCH, SNAP};
+use crate::support::{commit_paths, set_ref, Fixture};
 use wuji_types::{FolderError, FolderLeft, Oid};
-use wuji_api::{FileSystem, GitRefs, GitRepo};
+use wuji_api::{FileSystem, GitFolder, GitRefs, GitRepo};
 
 #[test]
 fn uninit_checks_report_only_unreachable_or_gone_snapshots_with_work() {
@@ -53,6 +53,66 @@ fn uninit_checks_report_only_unreachable_or_gone_snapshots_with_work() {
             _ => assert!(found.is_empty(), "{case}: {found:?}"),
         }
         assert_eq!(e.a.state(), before, "{case}");
+    }
+}
+
+#[test]
+fn uninit_checks_report_a_gone_checkout_only_when_its_snapshot_holds_work() {
+    for case in ["same-tree snap", "no snap", "differing snap", "branch gone", "parent holds the snap", "head on another branch"] {
+        let f = Fixture::new();
+        checkout_on(&f, "refs/heads/fix-a");
+        let path = f.top.join("checkout");
+        let (expected, snapshot) = match case {
+            "differing snap" => {
+                let work = commit_paths(f.git, &f.head, &[("kit/zone/file", Some(b"checkout work\n"))], "checkout work");
+                set_ref(f.git, "refs/wuji/checkout-snap/fix-a", None, &work);
+                (vec![FolderLeft::GoneSnapshot {
+                    path: path.clone(),
+                    snapshot_ref: "refs/wuji/checkout-snap/fix-a".to_string(),
+                    snapshot: work.clone(),
+                }], Some(work))
+            }
+            "parent holds the snap" => {
+                let work = commit_paths(f.git, &f.head, &[("kit/zone/file", Some(b"checkout work\n"))], "checkout work");
+                set_ref(f.git, "refs/wuji/checkout-snap/fix-a", None, &work);
+                set_ref(f.git, "refs/heads/topic", Some(&f.head), &work);
+                (vec![FolderLeft::GoneSnapshot {
+                    path: path.clone(),
+                    snapshot_ref: "refs/wuji/checkout-snap/fix-a".to_string(),
+                    snapshot: work.clone(),
+                }], Some(work))
+            }
+            "head on another branch" => {
+                let work = commit_paths(f.git, &f.head, &[("kit/zone/file", Some(b"checkout work\n"))], "checkout work");
+                set_ref(f.git, "refs/heads/other", None, &work);
+                f.git.put_on_branch(&path, "refs/heads/other", None).unwrap();
+                assert_eq!(f.git.head(&path).unwrap(), (Some("refs/heads/other".into()), Some(work)));
+                assert_eq!(f.git.read_ref("refs/heads/fix-a").unwrap(), Some(f.head.clone()));
+                set_ref(f.git, "refs/wuji/checkout-snap/fix-a", None, &f.head);
+                (vec![], Some(f.head.clone()))
+            }
+            "branch gone" => {
+                set_ref(f.git, "refs/wuji/checkout-snap/fix-a", None, &f.head);
+                set_ref(f.git, "refs/heads/fix-a", Some(&f.head), &Oid::parse(&"0".repeat(40)).unwrap());
+                (vec![FolderLeft::GoneSnapshot {
+                    path: path.clone(),
+                    snapshot_ref: "refs/wuji/checkout-snap/fix-a".to_string(),
+                    snapshot: f.head.clone(),
+                }], Some(f.head.clone()))
+            }
+            "same-tree snap" => {
+                set_ref(f.git, "refs/wuji/checkout-snap/fix-a", None, &f.head);
+                (vec![], Some(f.head.clone()))
+            }
+            "no snap" => (vec![], None),
+            _ => unreachable!(),
+        };
+        f.files.remove_tree(&path).unwrap();
+        let before = refs(f.git);
+        let found = folders::uninit_folder_checks(f.git, &*f.files).unwrap();
+        assert_eq!(refs(f.git), before, "{case}");
+        assert_eq!(f.git.read_ref("refs/wuji/checkout-snap/fix-a").unwrap(), snapshot, "{case}");
+        assert_eq!(found, expected, "{case}");
     }
 }
 
