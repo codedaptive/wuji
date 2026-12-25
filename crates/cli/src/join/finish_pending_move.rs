@@ -5,13 +5,13 @@ use wuji_system::System;
 use wuji_types::{FolderError, IndexTreeError, SnapshotError, SnapshotTarget};
 
 use super::{
-    finished_by_paused_join, follow_index, index_back_to_old_tip, index_back_tree, move_refusal_report, moved_before,
-    read_pending_move, rewrite_record_to, MoveCause, PendingMove, RequestRun,
+    checkout_move_refusal_report, finished_by_paused_join, follow_index, index_back_to_old_tip, index_back_tree,
+    move_refusal_report, moved_before, read_pending_move, rewrite_record_to, MoveCause, PendingMove, RequestRun,
 };
 use crate::folder::move_folder_with_config;
+use crate::save::finish_checkout_move;
 use verbs::report::{failure_report, Report};
 
-/// Undo's verb: its reports name no ref the snapshot moved, so its refused move carries no moved line.
 const UNDO: &str = "undo";
 
 pub fn finish_pending_move<L: LogOps>(
@@ -23,7 +23,10 @@ pub fn finish_pending_move<L: LogOps>(
     let found =
         read_pending_move(&run.git, &run.folder.common, &run.request_ref).map_err(|why| failure_report(verb, &why))?;
     let Some((pending, base)) = found else {
-        return Ok((None, false));
+        return match &run.target {
+            SnapshotTarget::Request { .. } => Ok((None, false)),
+            SnapshotTarget::Checkout { .. } => Ok((finish_checkout_move(run, log, verb)?, false)),
+        };
     };
     let paused = paused_join(&System, &run.folder.git_dir).map_err(|error| failure_report(verb, &error.to_string()))?;
     let finished = finished_by_paused_join(paused.as_ref(), &pending);
@@ -53,7 +56,14 @@ pub fn finish_pending_move<L: LogOps>(
     )
     .map_err(|error| {
         let moved = moved_before(false, taken.written && verb != UNDO, &run.request_ref);
-        let report = Report { verb: verb.to_string(), ..move_refusal_report(&error, Vec::new(), moved.as_deref()) };
+        let report = match &run.target {
+            SnapshotTarget::Request { .. } => {
+                Report { verb: verb.to_string(), ..move_refusal_report(&error, Vec::new(), moved.as_deref()) }
+            }
+            SnapshotTarget::Checkout { .. } => {
+                checkout_move_refusal_report(verb, &error, Vec::new(), moved.as_deref())
+            }
+        };
         match error {
             FolderError::MoveRefused { .. } => match index_back_tree(&pending, paused.as_ref()) {
                 Some(tree) => index_back_to_old_tip(&run.git, &run.folder.toplevel, &pending.old, tree, report),

@@ -1,12 +1,8 @@
-use std::path::PathBuf;
+use wuji_types::JoinAnswer;
 
-use wuji_types::{JoinAnswer, Oid};
-
-use super::ResolveOutcome;
-use crate::join::{
-    answer_part, finished_move_part, moved_before, not_replayed_part, rebased_onto_merge_line, AnswerPart,
-};
-use verbs::report::{failure_report, ExitCode, OutValue, Report};
+use super::{files_written_part, ResolveOutcome};
+use crate::join::{answer_part, finished_move_part, moved_before, not_replayed_part, rebased_onto_merge_line};
+use verbs::report::{failure_report, OutValue, Report};
 
 const VERB: &str = "resolve";
 
@@ -14,7 +10,7 @@ pub fn resolve_report(outcome: &ResolveOutcome) -> Report {
     let moved = moved_before(false, outcome.snapshot_written, &outcome.request_ref);
     let mut part = match (&outcome.answer, answer_part(&outcome.answer, &outcome.request_ref, moved.as_deref())) {
         (JoinAnswer::FilesWritten { commit, files, skipped, gitlinks }, _) => {
-            files_written(commit, files, skipped, gitlinks, moved.as_deref())
+            files_written_part(commit, files, skipped, gitlinks, moved.as_deref())
         }
         (JoinAnswer::Rebased { .. } | JoinAnswer::Conflicted { .. }, Some(part)) => part,
         _ => return failure_report(VERB, "join resolve answered joined, which it never gives"),
@@ -48,40 +44,5 @@ pub fn resolve_report(outcome: &ResolveOutcome) -> Report {
         owner: None,
         next: part.next.to_string(),
         fields,
-    }
-}
-
-/// The first run's part. Lines: the commit with what moved (`moved` before "no other ref moved", or "no ref moved"),
-/// each file written (indented), each skipped path, each submodule path with its step. Fields: commit, files,
-/// skipped, gitlinks, each path list in join's order.
-fn files_written(
-    commit: &Oid,
-    files: &[PathBuf],
-    skipped: &[PathBuf],
-    gitlinks: &[PathBuf],
-    moved: Option<&str>,
-) -> AnswerPart {
-    let texts = |paths: &[PathBuf]| paths.iter().map(|path| path.display().to_string()).collect::<Vec<_>>();
-    let refs = moved.map_or("no ref moved".to_string(), |moved| format!("{moved}; no other ref moved"));
-    let mut lines =
-        vec![format!("files written: the conflicted versions of commit {commit}, markers included; {refs}")];
-    lines.extend(texts(files).into_iter().map(|path| format!("  {path}")));
-    lines.extend(texts(skipped).into_iter().map(|path| format!("skipped (no version in the conflicted tree): {path}")));
-    lines.extend(
-        texts(gitlinks)
-            .into_iter()
-            .map(|path| format!("submodule {path}: set its commit in the folder, then ccwuji resolve")),
-    );
-    AnswerPart {
-        lines,
-        fields: vec![
-            ("commit".to_string(), OutValue::Text(commit.to_string())),
-            ("files".to_string(), OutValue::Texts(texts(files))),
-            ("skipped".to_string(), OutValue::Texts(texts(skipped))),
-            ("gitlinks".to_string(), OutValue::Texts(texts(gitlinks))),
-        ],
-        exit: ExitCode::Conflict,
-        outcome: "files-written",
-        next: "fix the files, then ccwuji resolve",
     }
 }

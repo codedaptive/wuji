@@ -21,7 +21,7 @@ pub(super) fn follow_answer<L: LogOps>(
     answer: &BaseJoinAnswer,
     moved: Option<&str>,
 ) -> Result<Option<Result<FollowedFolder, String>>, Report> {
-    let (own_zone, request, _) = request_of_target(&run.target, VERB)?;
+    let (own_zone, request, _) = request_of_target(&run.target, &run.folder.toplevel, VERB)?;
     let folders = Folders::new(&run.git, log, &System);
     let follow_zone = || follow_zone_folder(&run.git, log, &folders, &System, run.config, own_zone);
     let request_ref = &run.request_ref;

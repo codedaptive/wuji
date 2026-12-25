@@ -170,6 +170,25 @@
 - A move that cannot finish is exit 3, left-behind, one line per file in the way — src/save/left_behind_report_tests.rs::a_checkout_left_behind_names_its_branch_and_each_file_in_the_way
 - need takes `.`, and each cleaned path once in the order given — src/need/checkout_need_paths_tests.rs::a_checkouts_need_paths_are_cleaned_once_each_in_order_and_take_the_whole_tree
 - status is one line per fact with its JSON members — src/status/checkout_status_report_tests.rs::a_checkouts_status_is_one_line_per_fact
+- request_of_target refuses a checkout by its kind: exit 3, `<path> is a Wuji checkout, which has no zone, request or attempt` — src/save/request_of_target_tests.rs::a_request_target_gives_its_names_and_a_checkout_target_is_refused_by_its_kind
+- join checks who has the parent checked out only when it would move the parent: the parent's tip is in the branch and the checkout has work of its own, unsaved work included — src/join/checkout/checkout_join_moves_parent_tests.rs::a_checkouts_join_moves_its_parent_only_forward_onto_work_of_its_own
+- The parent checked out in a worktree that is not a checkout of it is exit 3, `checked-out`, one line per path — src/join/checkout/parent_checked_out_report_tests.rs::a_checkouts_parent_checked_out_elsewhere_is_one_line_per_path
+- A checkout on the parent with unsaved changes is exit 3, `checked-out`, next `cd <path> && ccwuji save, then repeat the same command` — src/join/checkout/parent_unsaved_report_tests.rs::a_checkout_on_the_parent_with_unsaved_changes_is_told_to_save
+- A checkout on the parent is locked by its worktree name; a name that cannot name a lock refuses the join — src/join/checkout/parent_follower_lock_tests.rs::a_checkout_on_the_parent_is_locked_by_its_worktree_name_or_refused_by_it
+- A checkout on the parent that did not follow the move is `checkout <path> not moved: <why>` — src/join/checkout/not_followed_line_tests.rs::a_checkout_that_did_not_follow_its_branch_is_named_with_why
+- join's answers (moved forward, repeat, rebased, conflicted) name the branch and the parent — src/join/checkout/checkout_answer_part_tests.rs::each_checkout_answer_names_the_branch_and_its_parent
+- An answer only a partners' join gives is none of a checkout's — src/join/checkout/checkout_answer_part_tests.rs::an_answer_only_a_partners_join_gives_is_no_checkout_answer
+- join's report has JSON `branch` and `parent`, and ends with each checkout that was not moved — src/join/checkout/checkout_join_report_tests.rs::a_checkouts_join_names_branch_and_parent_and_ends_with_each_checkout_not_moved
+- Nothing to join names the branch, the parent and the base — src/join/checkout/checkout_nothing_to_join_report_tests.rs::a_checkout_with_nothing_of_its_own_names_its_branch_and_parent
+- join's refusals name the checkout, its branch and its parent; a missing parent is `<parent> does not exist` — src/join/checkout/checkout_join_refusal_report_tests.rs::each_checkout_refusal_names_the_checkout_its_branch_and_its_parent
+- A parent moved by someone else is exit 3, next the log of that ref — src/join/checkout/checkout_join_refusal_report_tests.rs::a_parent_moved_by_someone_else_is_read_from_the_log_by_the_checkout
+- A folder move refused after a rebase names the checkout's branch — src/join/checkout/checkout_move_refusal_report_tests.rs::a_checkouts_refused_move_names_the_checkouts_branch
+- resolve's finished replay is rebased onto the parent, with the snapshot in JSON — src/resolve/checkout_resolve_report_tests.rs::a_checkouts_finished_resolve_is_rebased_onto_its_parent
+- resolve's first run lists the files it wrote — src/resolve/checkout_resolve_report_tests.rs::a_checkouts_first_resolve_lists_the_files_it_wrote
+- resolve's refusals name the checkout and its branch — src/resolve/checkout_resolve_refusal_report_tests.rs::a_checkouts_resolve_refusal_names_the_checkout_and_its_branch
+- Edits in the way after a resolve name the parent and the snapshot that keeps them — src/resolve/checkout_resolve_move_refusal_report_tests.rs::a_checkouts_edits_in_the_way_after_a_resolve_name_the_parent_and_the_snapshot_that_keeps_them
+- undo of a completed join is exit 3: the parent holds it — src/undo/checkout_joined_refusal_tests.rs::a_checkouts_completed_join_belongs_to_its_parent
+- undo's owner and next ask whoever made the checkout, its lines unchanged — src/undo/checkout_undo_words_tests.rs::a_checkouts_undo_asks_whoever_made_the_checkout_and_keeps_its_lines
 
 ## uninit
 

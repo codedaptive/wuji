@@ -1,8 +1,9 @@
-//! `ccwuji resolve`: what one run did, its reports, its refusals and the runner, in a request folder and in a zone
-//! folder (run_zone_resolve, its reports and the zone folder's move to the new tip).
-
 mod bring_resolved_folder;
+mod checkout_resolve_move_refusal_report;
+mod checkout_resolve_refusal_report;
+mod checkout_resolve_report;
 mod failed_folder_answer;
+mod files_written_part;
 mod index_at;
 mod left_set_report;
 mod resolve_move_refusal_report;
@@ -11,6 +12,7 @@ mod resolve_partners_report;
 mod resolve_refusal_report;
 mod resolve_report;
 mod resolved_folder;
+mod run_checkout_resolve;
 mod run_resolve;
 mod run_zone_resolve;
 mod with_fresh_replay;
@@ -18,6 +20,12 @@ mod with_not_replayed;
 mod zone_resolve_error_report;
 mod zone_resolve_report;
 
+#[cfg(test)]
+mod checkout_resolve_move_refusal_report_tests;
+#[cfg(test)]
+mod checkout_resolve_refusal_report_tests;
+#[cfg(test)]
+mod checkout_resolve_report_tests;
 #[cfg(test)]
 mod failed_folder_answer_tests;
 #[cfg(test)]
@@ -44,7 +52,11 @@ mod zone_resolve_error_report_tests;
 mod zone_resolve_report_tests;
 
 pub(crate) use bring_resolved_folder::bring_resolved_folder;
+pub(crate) use checkout_resolve_move_refusal_report::checkout_resolve_move_refusal_report;
+pub(crate) use checkout_resolve_refusal_report::checkout_resolve_refusal_report;
+pub(crate) use checkout_resolve_report::checkout_resolve_report;
 pub(crate) use failed_folder_answer::failed_folder_answer;
+pub(crate) use files_written_part::files_written_part;
 pub(crate) use index_at::IndexAt;
 pub(crate) use left_set_report::left_set_report;
 pub(crate) use resolve_move_refusal_report::resolve_move_refusal_report;
@@ -53,6 +65,7 @@ pub(crate) use resolve_partners_report::resolve_partners_report;
 pub(crate) use resolve_refusal_report::resolve_refusal_report;
 pub(crate) use resolve_report::resolve_report;
 pub(crate) use resolved_folder::ResolvedFolder;
+pub(crate) use run_checkout_resolve::run_checkout_resolve;
 pub(crate) use run_resolve::run_resolve;
 pub(crate) use run_zone_resolve::run_zone_resolve;
 pub(crate) use with_fresh_replay::with_fresh_replay;

@@ -1,17 +1,19 @@
 use folders::Folders;
 use snapshot::snapshot_folder;
 use verbs::config::with_receipts;
-use verbs::context::folder_record_of;
+use verbs::context::FolderContext;
 use verbs::lock::locked_act_waiting;
 use verbs::report::{failure_report, snapshot_step_failure, with_moved_first, with_settled, Report};
 use verbs::request_base::{read_request_base, recorded_base_of};
 use wuji_api::LogOps;
 use wuji_system::System;
-use wuji_types::{snapshot_ref_name, FolderError, FolderKind, JoinAnswer, JoinError, JoinRunError, SnapshotTarget};
+use wuji_types::{
+    snap_ref, FolderError, FolderKind, JoinAnswer, JoinError, JoinRunError, ListedRecord, SnapshotTarget,
+};
 
 use super::{
-    resolve_move_refusal_report, resolve_partners_report, resolve_refusal_report, resolve_report, run_zone_resolve,
-    with_fresh_replay, with_not_replayed, ResolveOutcome,
+    resolve_move_refusal_report, resolve_partners_report, resolve_refusal_report, resolve_report,
+    run_checkout_resolve, run_zone_resolve, with_fresh_replay, with_not_replayed, ResolveOutcome,
 };
 use crate::folder::move_folder_with_config;
 use crate::join::{
@@ -19,23 +21,30 @@ use crate::join::{
 };
 use crate::lock::wait_notice;
 use crate::moot::note_recovered;
+use crate::save::request_of_target;
 use crate::shell::ShellContext;
 use crate::with_op_log;
 
 const VERB: &str = "resolve";
 
 pub fn run_resolve(context: &ShellContext) -> Report {
-    let record = context.folder.as_ref().and_then(|folder| folder_record_of(folder).ok());
-    if record.is_some_and(|record| record.kind == FolderKind::Zone) {
-        return run_zone_resolve(context);
+    match &context.folder {
+        Some(folder @ FolderContext { record: ListedRecord::Checkout(record), .. }) => {
+            return run_checkout_resolve(context, folder, record);
+        }
+        Some(FolderContext { record: ListedRecord::Folder(record), .. }) if record.kind == FolderKind::Zone => {
+            return run_zone_resolve(context);
+        }
+        _ => {}
     }
-    let run = match request_run_for(context, VERB) {
-        Ok(run) => run,
+    let read = request_run_for(context, VERB).and_then(|run| {
+        let (zone, request, _) = request_of_target(&run.target, &run.folder.toplevel, VERB)?;
+        let snapshot_ref = snap_ref(zone, request).map_err(|error| failure_report(VERB, &error.reason))?;
+        Ok((run, snapshot_ref))
+    });
+    let (run, snapshot_ref) = match read {
+        Ok(read) => read,
         Err(report) => return report,
-    };
-    let snapshot_ref = match snapshot_ref_name(&run.target) {
-        Ok(name) => name,
-        Err(error) => return failure_report(VERB, &error.to_string()),
     };
     with_op_log(&run.git, &run.folder.common, |log| {
         let resolved = || act(&run, log, &snapshot_ref);
