@@ -18,6 +18,17 @@ impl fmt::Display for PublishError {
                     HotfixRefusal::Guard(text) => text.clone(),
                 }
             ),
+            PublishError::CheckedOut { branch, paths } => {
+                for path in paths {
+                    writeln!(
+                        f,
+                        "{branch} is checked out at {}, so moving it would leave that checkout's files behind the \
+                         branch",
+                        path.display()
+                    )?;
+                }
+                write!(f, "nothing was pushed or moved")
+            }
             PublishError::RemoteMissing { remote, refname } => write!(
                 f,
                 "remote {remote} has no {refname} to publish onto; nothing was published"
