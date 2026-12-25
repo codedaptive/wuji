@@ -7,7 +7,7 @@ use oplog_memory::LogMemory;
 use std::path::{Path, PathBuf};
 use system_memory::Memory;
 use wuji_api::{FileSystem, GitObjects, GitRefs, LogOps};
-use wuji_types::{BaseJoinAnswer, JoinAnswer, JoinRunError, Oid, Receipts, RequestBase, Settled};
+use wuji_types::{recorded_base, BaseJoinAnswer, JoinAnswer, JoinRunError, Oid, OpBase, OpPhase, Receipts, RequestBase, Settled};
 
 const PARENT: &str = "refs/heads/topic";
 const BRANCH: &str = "refs/heads/topic-part";
@@ -37,13 +37,13 @@ fn check_row(label: &str) {
     let mut moved = None;
     match (label, join(&git, &log, &base).unwrap().answer) {
         ("parent at base", BaseJoinAnswer::Plain(JoinAnswer::FastForwarded { zone_ref, from, to })) => {
-            assert_eq!((zone_ref.as_str(), from, &to), (PARENT, base, &tip));
+            assert_eq!((zone_ref.as_str(), from, &to), (PARENT, base.clone(), &tip));
             moved = Some((PARENT, to));
         }
         ("parent moved", BaseJoinAnswer::Rebased { request_ref, from, to, base }) => {
             assert_eq!((request_ref.as_str(), from), (BRANCH, tip));
             assert_eq!(base, RequestBase { base: parent.clone(), partners: vec![] });
-            assert_eq!(git.commit_info(&to).unwrap().parents, vec![parent]);
+            assert_eq!(git.commit_info(&to).unwrap().parents, vec![parent.clone()]);
             moved = Some((BRANCH, to));
         }
         ("conflict", BaseJoinAnswer::Plain(JoinAnswer::Conflicted { files, .. })) => {
@@ -53,13 +53,24 @@ fn check_row(label: &str) {
             assert_eq!((zone_ref.as_str(), request_tip), (PARENT, tip));
         }
         ("nothing to join", BaseJoinAnswer::NothingToJoin { base: answered }) => {
-            assert_eq!(answered, RequestBase { base, partners: vec![] });
+            assert_eq!(answered, RequestBase { base: base.clone(), partners: vec![] });
         }
         (_, answer) => panic!("{label}: {answer:?}"),
     }
     let records = log.read_valued_log().unwrap().records;
     assert_eq!(records.len(), if moved.is_some() { 2 } else { 0 }, "{label}");
-    assert!(records.iter().all(|record| record.values.is_empty()), "{label}");
+    for (index, record) in records.iter().enumerate() {
+        if label == "parent moved" {
+            assert_eq!(record.record.kind, "join-rebase");
+            assert_eq!(record.record.phase, [OpPhase::Intent, OpPhase::Done][index]);
+            assert_eq!(recorded_base(record), OpBase::Recorded {
+                before: RequestBase { base: base.clone(), partners: vec![] },
+                after: RequestBase { base: parent.clone(), partners: vec![] },
+            }, "{label}");
+        } else {
+            assert!(record.values.is_empty(), "{label}");
+        }
+    }
     if let Some((name, to)) = moved {
         refs.iter_mut().find(|(_, refname)| refname == name).unwrap().0 = to;
     }
