@@ -2,11 +2,22 @@ use crate::{test_git::test_git, LogMemory};
 use wuji_api::LogOps;
 use crate::test_op::test_op;
 use wuji_api::GitRefs;
-use wuji_types::{OpPhase, OpResult, OplogError, RefMove, RefUpdate, RemoteIntentOutcome};
+use wuji_types::{
+    LockError, LockName, OpPhase, OpResult, OplogError, RecoverStopped, RefMove, RefUpdate,
+    RemoteIntentOutcome,
+};
 
 #[test]
 fn recover_mixed() {
-    for (row, beside_failed) in [("alone", false), ("beside_failed", true)] {
+    let third_failed = ("op-2", "refs/heads/third", OpPhase::Failed, OpResult::NotMoved {
+        refs: vec![("refs/heads/third".into(), None)],
+    });
+    let fourth_done = ("op-3", "refs/heads/fourth", OpPhase::Done, OpResult::Moved);
+    for (row, beside) in [
+        ("alone", vec![]),
+        ("beside_failed", vec![third_failed.clone()]),
+        ("beside_failed_and_done", vec![third_failed, fourth_done]),
+    ] {
         let git = test_git();
         let log = LogMemory::new(&git);
         let mut op = test_op(&git);
@@ -17,31 +28,61 @@ fn recover_mixed() {
         git.update_refs(&[RefUpdate {
             refname: "refs/heads/topic".into(), old: None, new: topic.new.clone(),
         }]).unwrap();
-        if beside_failed {
-            let mut failed = test_op(&git);
-            failed.op_id = "op-2".into();
-            failed.key = "third".into();
-            failed.moves[0].refname = "refs/heads/third".into();
-            log.set_open_intent(&failed, &[]);
+        for (op_id, refname, phase, _) in &beside {
+            let mut closing = test_op(&git);
+            closing.op_id = op_id.to_string();
+            closing.key = refname.to_string();
+            closing.moves[0].refname = refname.to_string();
+            log.set_open_intent(&closing, &[]);
+            if *phase == OpPhase::Done {
+                git.update_refs(&[RefUpdate {
+                    refname: refname.to_string(), old: None, new: topic.new.clone(),
+                }]).unwrap();
+            }
         }
-        for _ in 0..2 {
-            let Err(OplogError::Mixed { op_id, key, refs }) = log.recover() else { panic!("{row}") };
+        for first_pass in [true, false] {
+            let Err(RecoverStopped { closed, error: OplogError::Mixed { op_id, key, refs } }) =
+                log.recover() else { panic!("{row}") };
+            let records = log.read_op_log().unwrap().records;
+            let appended = &records[1 + beside.len()..];
+            assert_eq!(appended.len(), beside.len(), "{row}");
+            for (record, (op_id, _, phase, result)) in appended.iter().zip(&beside) {
+                assert_eq!(record.op_id, *op_id, "{row}");
+                assert_eq!(record.phase, *phase, "{row}");
+                assert_eq!(record.result.as_ref(), Some(result), "{row}");
+                assert_eq!(log.open_intent(op_id).unwrap(), None, "{row}");
+            }
+            if first_pass {
+                assert_eq!(closed, appended, "{row}");
+            } else {
+                assert!(closed.is_empty(), "{row}");
+            }
             assert_eq!(op_id, "op-1", "{row}");
             assert_eq!(key, "topic", "{row}");
             assert_eq!(refs, [(topic.clone(), Some(topic.new.clone())), (other.clone(), None)], "{row}");
             assert_eq!(log.open_intent("op-1").unwrap(), Some(op.moves.clone()), "{row}");
-            if beside_failed {
-                assert_eq!(log.open_intent("op-2").unwrap(), None);
-                let records = log.read_op_log().unwrap().records;
-                assert_eq!(records.len(), 3);
-                assert_eq!(records[2].op_id, "op-2");
-                assert_eq!(records[2].phase, OpPhase::Failed);
-                assert_eq!(records[2].result, Some(OpResult::NotMoved {
-                    refs: vec![("refs/heads/third".into(), None)],
-                }));
-            }
         }
     }
+}
+
+#[test]
+fn recover_release_fault() {
+    let git = test_git();
+    let log = LogMemory::new(&git);
+    let op = test_op(&git);
+    log.set_open_intent(&op, &[]);
+    git.update_refs(&[RefUpdate {
+        refname: "refs/heads/topic".into(), old: None, new: op.moves[0].new.clone(),
+    }]).unwrap();
+    log.fail_release_once(LockName::Oplog, LockError::BadRecord("release".into()));
+    let Err(RecoverStopped { closed, error: OplogError::Lock(LockError::BadRecord(reason)) }) =
+        log.recover() else { panic!("expected the release fault") };
+    assert_eq!(reason, "release");
+    assert_eq!(closed.len(), 1);
+    assert_eq!(closed[0].op_id, "op-1");
+    assert_eq!(closed[0].phase, OpPhase::Done);
+    assert_eq!(closed[0].result, Some(OpResult::Moved));
+    assert_eq!(log.open_intent("op-1").unwrap(), None);
 }
 
 #[test]

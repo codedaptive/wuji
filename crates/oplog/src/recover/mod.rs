@@ -2,11 +2,11 @@ mod close_intent_in;
 mod intents_of_kind;
 mod open_intent_in;
 mod open_intent_in_lines;
+mod recover_fold;
 mod recover_in;
 mod recover_kind;
 mod recoverable_intents;
 mod settle_intent;
-mod settled_or_first_error;
 
 pub use close_intent_in::close_intent_in;
 pub use open_intent_in::open_intent_in;
@@ -14,7 +14,7 @@ pub use recover_in::recover_in;
 
 pub(crate) use intents_of_kind::intents_of_kind;
 pub(crate) use open_intent_in_lines::open_intent_in_lines;
+pub(crate) use recover_fold::recover_fold;
 pub(crate) use recover_kind::recover_kind;
 pub(crate) use recoverable_intents::recoverable_intents;
 pub(crate) use settle_intent::settle_intent;
-pub(crate) use settled_or_first_error::settled_or_first_error;
