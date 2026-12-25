@@ -4,7 +4,7 @@ use oplog_memory::LogMemory;
 use std::{path::{Path, PathBuf}, sync::Arc};
 use system_memory::Memory;
 use wuji_api::{FileSystem, GitObjects, GitRefs, GitRepo, LogOps};
-use wuji_types::{BaseJoinAnswer, JoinAnswer, Oid, OpPhase, Person, Receipts, RefUpdate, RequestBase, ResolvedBase, UpdateRefsOutcome};
+use wuji_types::{recorded_base, BaseJoinAnswer, JoinAnswer, Oid, OpBase, OpPhase, Person, Receipts, RefUpdate, RequestBase, ResolvedBase, UpdateRefsOutcome};
 
 const GRANDPARENT: &str = "refs/heads/grandparent";
 const PARENT: &str = "refs/heads/parent";
@@ -73,14 +73,21 @@ impl Fixture {
         assert_eq!(self.refs(), before);
     }
 
-    fn assert_op(&self, log: &LogMemory<'_, GitMemory>, kind: &str) {
+    fn assert_op(&self, log: &LogMemory<'_, GitMemory>, kind: &str, bases: Option<(&Oid, &Oid)>) {
         let records = log.read_valued_log().unwrap().records;
         assert_eq!(records.len(), 2);
         assert_eq!(records[0].record.kind, kind);
         assert_eq!(records[1].record.kind, kind);
         assert_eq!(records[0].record.phase, OpPhase::Intent);
         assert_eq!(records[1].record.phase, OpPhase::Done);
-        if kind == "join-rebase" {
+        if let Some((before, after)) = bases {
+            for record in &records {
+                assert_eq!(recorded_base(record), OpBase::Recorded {
+                    before: RequestBase { base: before.clone(), partners: vec![] },
+                    after: RequestBase { base: after.clone(), partners: vec![] },
+                });
+            }
+        } else {
             assert!(records.iter().all(|r| r.values.is_empty()));
         }
     }
@@ -95,13 +102,13 @@ fn parent_at_base_fast_forwards_and_repeat_is_already_joined() {
         zone_ref: PARENT.into(), from: f.base.clone(), to: f.checkout.clone(),
     }));
     f.assert_only_moved(before, PARENT, &f.checkout);
-    f.assert_op(&log, "join-fast-forward");
+    f.assert_op(&log, "join-fast-forward", None);
     let before = f.refs();
     assert_eq!(f.join(&log, &f.base), BaseJoinAnswer::Plain(JoinAnswer::Joined {
         zone_ref: PARENT.into(), request_tip: f.checkout.clone(),
     }));
     assert_eq!(f.refs(), before);
-    f.assert_op(&log, "join-fast-forward");
+    f.assert_op(&log, "join-fast-forward", None);
 }
 
 #[test]
@@ -118,7 +125,7 @@ fn moved_parent_replays_checkout_then_fast_forwards_parent() {
     assert_eq!(info.tree, f.tree(&[(FILE, b"checkout\n"), ("parent.txt", b"parent\n")]));
     assert_eq!(info.message, "checkout\n");
     f.assert_only_moved(before, CHECKOUT, &to);
-    f.assert_op(&log, "join-rebase");
+    f.assert_op(&log, "join-rebase", Some((&f.base, &f.parent)));
     let before = f.refs();
     assert_eq!(f.join(&log, &f.parent), BaseJoinAnswer::Plain(JoinAnswer::FastForwarded {
         zone_ref: PARENT.into(), from: f.parent.clone(), to: to.clone(),
@@ -144,11 +151,11 @@ fn replay_starts_at_the_later_merge_base() {
     assert_eq!(from, checkout);
     assert_eq!(base, RequestBase { base: parent.clone(), partners: vec![] });
     let info = f.git.commit_info(&to).unwrap();
-    assert_eq!(info.parents, vec![parent]);
+    assert_eq!(info.parents, vec![parent.clone()]);
     assert_eq!(info.message, "own\n");
     assert_eq!(info.tree, f.tree(&[(FILE, b"checkout\n"), ("own.txt", b"own\n"), ("parent.txt", b"parent\n")]));
     f.assert_only_moved(before, CHECKOUT, &to);
-    f.assert_op(&log, "join-rebase");
+    f.assert_op(&log, "join-rebase", Some((&f.base, &parent)));
 }
 
 #[test]
@@ -168,6 +175,14 @@ fn conflict_resolves_on_parent_then_fast_forwards_parent() {
     assert_eq!(f.refs(), before);
     f.files.write_whole(&top().join(FILE), b"resolved\n").unwrap();
     let (answer, base) = resolve();
+    let records = log.read_valued_log().unwrap().records;
+    let record = records.last().unwrap();
+    assert_eq!(record.record.kind, "join-rebase");
+    assert_eq!(record.record.phase, OpPhase::Done);
+    assert_eq!(recorded_base(record), OpBase::Recorded {
+        before: RequestBase { base: f.base.clone(), partners: vec![] },
+        after: RequestBase { base: f.parent.clone(), partners: vec![] },
+    });
     let JoinAnswer::Rebased { request_ref, from, to, .. } = answer else { panic!("expected Rebased") };
     assert_eq!(request_ref, CHECKOUT);
     assert_eq!(from, f.checkout);
