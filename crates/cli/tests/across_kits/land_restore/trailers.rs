@@ -12,7 +12,7 @@ fn rit_squash_writes_change_id_zone_and_squash_of_in_that_exact_order_without_a_
     let f = Fixture::new();
     let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
     let answer = oplog::Log::new(&f.git, oplog_files::Files::at(&f.common).store()).with_lock(&LockName::Land, "land-rit-trailer-order", || {
-        crate::support::with_op_log(&f.git, &f.common, |log| log.recover()).map_err(SquashError::Oplog)?;
+        crate::support::with_op_log(&f.git, &f.common, |log| log.recover()).map_err(|stop| SquashError::Oplog(stop.error))?;
         with_land_log(&f.git, |log| land::squash_with_commit_hooks_settling(&f.git, log, &join::Join::new(&f.git, log, &System), &refs, "core", "land-rit", None, &Receipts(&|_: &Path| false))).map(|settled| settled.answer)
     }).unwrap();
     let SquashAnswer::Made(made) = answer else { panic!("fixture must write a new squash commit: {answer:?}") };
