@@ -1,8 +1,7 @@
 use crate::accumulate_paths::accumulate_paths;
 use crate::after_replay_step::AfterReplayStep;
 use crate::join_state::JoinState;
-use crate::request_base::RequestBase;
-use wuji_types::{Oid, ReplayResult};
+use wuji_types::{RequestBase, Oid, ReplayResult};
 use std::path::PathBuf;
 
 /// A clean replay rebases the request ref from `request_tip` to the new tip. A conflicted one pauses with

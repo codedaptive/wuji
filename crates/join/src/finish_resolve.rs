@@ -7,8 +7,7 @@ use crate::join_state_value::join_state_value;
 use crate::op_applied::op_applied;
 use crate::rebase_op::rebase_op;
 use crate::remove_join_state::remove_join_state;
-use crate::{JoinAnswer, RequestBase};
-use wuji_types::{JoinRunError, Oid};
+use wuji_types::{JoinAnswer, RequestBase, JoinRunError, Oid};
 use std::path::Path;
 
 #[allow(clippy::too_many_arguments)]

@@ -11,11 +11,10 @@ mod author_email;
 #[path = "../partner_base/author_date.rs"]
 mod author_date;
 
-use join::{BaseJoinAnswer, JoinAnswer, RequestBase};
+use wuji_types::{BaseJoinAnswer, JoinAnswer, RequestBase, Oid};
 use oplog_memory::LogMemory;
 use support::{Fixture, Log, REQUEST_REF, ZONE_REF};
 use wuji_api::{GitHistory, GitObjects, GitRefs};
-use wuji_types::Oid;
 
 fn check_rebased(f: &Fixture, log: &Log<'_>, base: &Oid, zone: &Oid, count: usize, messages: &str, tree: &Oid) {
     let answer = f.join(log, &RequestBase { base: base.clone(), partners: vec![] });

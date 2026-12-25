@@ -5,8 +5,7 @@ use crate::read_join_state::read_join_state;
 use crate::recorded_join_state::recorded_join_state;
 use crate::restore_step::RestoreStep;
 use crate::save_join_state::save_join_state;
-use crate::{PausedJoin, RestoredJoin};
-use wuji_types::{JoinRunError, ValuedRecord};
+use wuji_types::{PausedJoin, RestoredJoin, JoinRunError, ValuedRecord};
 use std::path::Path;
 
 pub fn restore_join_state<G: ?Sized + GitRepo + GitRefs>(

@@ -1,11 +1,10 @@
 use wuji_api::{GitRepo, GitRefs, GitObjects, GitHistory, LogOps};
 use super::lines::new_side;
+use wuji_types::{AbsorbAnswer, Fold, Left, JoinRunError, Oid};
 use super::{
-    absorb_check, absorb_op, absorb_plan, absorb_rewrite, own_commits, AbsorbAnswer, Fold, HomedHunk, Left,
-    OwnSelection, Plan, RewriteRound,
+    absorb_check, absorb_op, absorb_plan, absorb_rewrite, own_commits, HomedHunk, OwnSelection, Plan, RewriteRound,
 };
 use crate::op_applied::op_applied;
-use wuji_types::{JoinRunError, Oid};
 
 #[allow(clippy::too_many_arguments)]
 pub fn absorb<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory, L: ?Sized + LogOps>(

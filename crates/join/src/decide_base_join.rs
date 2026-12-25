@@ -1,6 +1,6 @@
 use crate::base_join_decision::BaseJoinDecision;
 use crate::base_join_read::BaseJoinRead;
-use crate::partner::Partner;
+use wuji_types::Partner;
 use std::iter::once;
 
 pub(crate) fn decide_base_join(read: &BaseJoinRead) -> BaseJoinDecision {

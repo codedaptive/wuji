@@ -1,11 +1,10 @@
 // codechi:test zit
 mod support;
 
-use join::AbsorbAnswer;
+use wuji_types::{AbsorbAnswer, JoinRunError, LockError, LockName, LockRecord, OpPhase, OplogError, RefMove};
 use oplog_memory::LogMemory;
 use support::*;
 use wuji_api::{GitObjects, GitRefs, LogOps};
-use wuji_types::{JoinRunError, LockError, LockName, LockRecord, OpPhase, OplogError, RefMove};
 
 const BASE: &[u8] = b"one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\neleven\ntwelve\nthirteen\nfourteen\nfifteen\n";
 const FIRST: &[u8] = b"one\ntwo\nfirst\nfour\nfive\nsix\nseven\neight\nnine\nten\neleven\ntwelve\nthirteen\nfourteen\nfifteen\n";

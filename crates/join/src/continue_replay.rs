@@ -5,8 +5,7 @@ use crate::join_state::JoinState;
 use crate::remembering::Remembering;
 use crate::replay_commits::replay_commits;
 use crate::resolved_commit::resolved_commit;
-use crate::tree_refusal::tree_refusal;
-use wuji_types::{onto_found, JoinError, JoinRunError, Oid, Receipts, Settled};
+use wuji_types::{tree_refusal, onto_found, JoinError, JoinRunError, Oid, Receipts, Settled};
 
 pub(crate) fn continue_replay<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory>(
     git: &G,

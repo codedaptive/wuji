@@ -1,5 +1,4 @@
-use super::AbsorbAnswer;
-use wuji_types::Oid;
+use wuji_types::{AbsorbAnswer, Oid};
 use std::path::PathBuf;
 
 /// None when `expected` (T's tree with every folded hunk applied) is `actual` (the rewritten tip's tree). Otherwise

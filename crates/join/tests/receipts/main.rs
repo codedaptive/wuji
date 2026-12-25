@@ -4,12 +4,11 @@ mod partners;
 mod resolve;
 mod support;
 
-use join::JoinAnswer;
+use wuji_types::{JoinAnswer, MergeTreeOutcome, Receipts};
 use oplog_memory::LogMemory;
 use std::path::{Path, PathBuf};
 use support::*;
 use wuji_api::{GitHistory, GitObjects, GitRefs};
-use wuji_types::{MergeTreeOutcome, Receipts};
 
 fn paths(names: &[&str]) -> Vec<PathBuf> {
     names.iter().map(|name| PathBuf::from(*name)).collect()

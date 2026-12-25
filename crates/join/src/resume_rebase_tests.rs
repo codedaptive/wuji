@@ -4,17 +4,14 @@ use super::replay_commit_tests::{commit, tree};
 use crate::decode_join_state::decode_join_state;
 use crate::encode_join_state::encode_join_state;
 use crate::join_state::JoinState;
-use crate::{
-    make_partner_merge_settling, resolve_on_base_settling, JoinAnswer, Partner, PartnerMerge, RecordedBase,
-    RequestBase, ResolvedBase,
-};
+use wuji_types::{JoinAnswer, Partner, PartnerMerge, OpBase, RequestBase, ResolvedBase, JoinRunError, OpPhase, Receipts};
+use crate::{make_partner_merge_settling, resolve_on_base_settling};
 use git_memory::GitMemory;
 use oplog_memory::LogMemory;
 use std::io::{Error, ErrorKind};
 use std::path::Path;
 use system_memory::{Memory, Method};
 use wuji_api::{FileSystem, GitObjects, GitRefs, LogOps};
-use wuji_types::{JoinRunError, OpPhase, Receipts};
 
 #[test]
 fn resolve_resuming_a_pre_merge_rebased_to_finishes_on_the_rebuilt_merge() {
@@ -88,7 +85,7 @@ fn resolve_resuming_a_pre_merge_rebased_to_finishes_on_the_rebuilt_merge() {
         let done: Vec<_> = log.read_valued_log().unwrap().records.into_iter()
             .filter(|op| op.record.kind == "join-rebase" && op.record.phase == OpPhase::Done).collect();
         assert_eq!(done.len(), 1, "{case}");
-        let recorded = RecordedBase::Recorded { before: merge.clone(), after: merge };
-        assert_eq!(crate::recorded_base(&done[0]), recorded, "{case}");
+        let recorded = OpBase::Recorded { before: merge.clone(), after: merge };
+        assert_eq!(wuji_types::recorded_base(&done[0]), recorded, "{case}");
     }
 }

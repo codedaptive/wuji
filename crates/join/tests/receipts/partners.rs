@@ -1,7 +1,6 @@
 // codechi:test zit
 use super::{paths, support::*};
-use join::{BaseJoinAnswer, PartnerMerge, ReleaseAnswer};
-use wuji_types::Receipts;
+use wuji_types::{BaseJoinAnswer, PartnerMerge, ReleaseAnswer, Receipts};
 use oplog_memory::LogMemory;
 use std::path::Path;
 use wuji_api::GitRefs;
@@ -61,7 +60,7 @@ fn release_partners_settling_takes_zone_receipt() {
     let PartnerMerge::Merged(base) = join::make_partner_merge_settling(&f.git, &zone, &[partner("p1", &p1)], &Receipts(&|_: &Path| false)).unwrap().answer else { panic!("expected base") };
     let request = f.commit(&[(RECEIPT, b"request\n"), ("zone", b"zone\n"), ("own", b"own\n")], Some(&base.base), "own\n");
     f.update(REAL_REQUEST_REF, &request);
-    let result = join::release_partners_settling(&f.git, &log, &*f.files, ZONE, REAL_REQUEST_REF, &base, ACTOR, &Receipts(&receipt)).unwrap();
+    let result = join::release_partners_settling(&f.git, &log, &*f.files, REAL_REQUEST_REF, &base, ACTOR, &Receipts(&receipt)).unwrap();
     assert_eq!(result.settled, paths(&[RECEIPT]));
     let ReleaseAnswer::Released { to, .. } = result.answer else { panic!("expected release") };
     assert_eq!(f.git.read_ref(REAL_REQUEST_REF).unwrap(), Some(to.clone()));

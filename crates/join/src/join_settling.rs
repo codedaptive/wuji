@@ -1,7 +1,6 @@
 use wuji_api::{FileSystem, GitRepo, GitRefs, GitObjects, GitHistory, LogOps};
 use crate::join_recording::join_recording;
-use crate::JoinAnswer;
-use wuji_types::{JoinRunError, Receipts, Settled};
+use wuji_types::{JoinAnswer, JoinRunError, Receipts, Settled};
 use std::path::Path;
 
 #[allow(clippy::too_many_arguments)]

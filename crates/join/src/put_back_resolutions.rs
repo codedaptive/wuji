@@ -5,8 +5,7 @@ use crate::read_resolution::read_resolution;
 use crate::resolution_pairs_of::resolution_pairs_of;
 use crate::resolution_path::resolution_path;
 use crate::write_resolution::write_resolution;
-use crate::ResolutionsPutBack;
-use wuji_types::{JoinRunError, ValuedRecord};
+use wuji_types::{ResolutionsPutBack, JoinRunError, ValuedRecord};
 
 pub fn put_back_resolutions<G: ?Sized + GitRepo>(
     git: &G,

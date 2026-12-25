@@ -3,7 +3,7 @@
 
 use crate::pair_overlaps::pair_overlaps;
 use crate::pair_overlaps_for::pair_overlaps_for;
-use crate::OverlapPair;
+use wuji_types::OverlapPair;
 use std::path::PathBuf;
 
 fn req(name: &str, paths: &[&str]) -> (String, Vec<PathBuf>) {

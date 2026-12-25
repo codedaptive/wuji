@@ -2,12 +2,11 @@
 
 use crate::decode_join_state::decode_join_state;
 use crate::join_state::JoinState;
-use crate::join_state_name::JOIN_STATE;
+use wuji_types::Oid;
 use crate::join_state_value::join_state_value;
 use crate::not_unicode_path::not_unicode_path;
 use crate::resolution_pair::ResolutionPair;
 use std::path::PathBuf;
-use wuji_types::Oid;
 
 fn oid(digit: char) -> Oid {
     Oid::parse(&digit.to_string().repeat(40)).unwrap()
@@ -44,11 +43,6 @@ const PAUSED_TEXT: &str = concat!(
     "\"files\":[\"a.txt\"],\"all_files\":[\"a.txt\",\"dir/b.txt\"],",
     "\"files_written\":true,\"rebased_to\":null,\"folder_tree\":null}"
 );
-
-#[test]
-fn the_name_is_join_state() {
-    assert_eq!(JOIN_STATE, "join_state");
-}
 
 #[test]
 fn a_rebased_state_is_recorded_with_rebased_to_and_folder_tree_null_and_no_newline() {

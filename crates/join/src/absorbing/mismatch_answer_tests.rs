@@ -1,8 +1,8 @@
 // codechi:test rit
 
-use super::{mismatch_answer, AbsorbAnswer};
+use wuji_types::{AbsorbAnswer, Oid};
+use super::mismatch_answer;
 use std::path::PathBuf;
-use wuji_types::Oid;
 
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()

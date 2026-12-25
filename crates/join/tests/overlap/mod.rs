@@ -1,10 +1,10 @@
 // codechi:test zit
 use super::{author, Fixture, State};
-use join::{overlap, OverlapPair};
+use wuji_types::{OverlapPair, JoinError, Oid, OpenRequest};
+use join::overlap;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use system_memory::Node;
-use wuji_types::{JoinError, Oid, OpenRequest};
 
 #[test]
 fn every_same_path_pair_names_the_requests_and_exact_paths_independent_of_input_order() {

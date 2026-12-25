@@ -11,8 +11,7 @@ use crate::pause::pause;
 use crate::rebase_op::rebase_op;
 use crate::replay_range_start_with_origin::replay_range_start_with_origin;
 use crate::replay_settling::replay_settling;
-use crate::{JoinAnswer, RequestBase};
-use wuji_types::{JoinRunError, Oid, ProtectedRef, Receipts, Settled};
+use wuji_types::{JoinAnswer, RequestBase, JoinRunError, Oid, ProtectedRef, Receipts, Settled};
 use std::path::Path;
 
 #[allow(clippy::too_many_arguments)]

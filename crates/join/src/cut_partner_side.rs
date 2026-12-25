@@ -1,7 +1,6 @@
 use wuji_api::{GitRefs, GitHistory};
 use crate::unpinned::unpinned;
-use crate::{PartnerName, PartnerSide};
-use wuji_types::{GitError, JoinRunError, Oid};
+use wuji_types::{PartnerName, PartnerSide, GitError, JoinRunError, Oid};
 
 pub fn cut_partner_side<G: ?Sized + GitRefs + GitHistory>(git: &G, name: &PartnerName, pin: Option<&str>) -> Result<Option<PartnerSide>, JoinRunError> {
     if let Some(pin) = pin {

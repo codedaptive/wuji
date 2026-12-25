@@ -1,8 +1,8 @@
 // codechi:test zut
 use super::replay_commit_tests::commit;
-use crate::{make_partner_merge_settling, Partner, PartnerMerge, RequestBase};
+use wuji_types::{Partner, PartnerMerge, RequestBase, GitError, JoinError, Oid, Receipts};
+use crate::make_partner_merge_settling;
 use git_memory::GitMemory;
-use wuji_types::{GitError, JoinError, Oid, Receipts};
 
 #[test]
 fn make_partner_merge_cases() {

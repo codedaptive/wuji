@@ -1,10 +1,7 @@
 use wuji_api::{GitRefs, GitObjects, GitHistory};
 use crate::accumulate_paths::accumulate_paths;
 use crate::merge_partner_in::merge_partner_in;
-use crate::partner::Partner;
-use crate::partner_merge::PartnerMerge;
-use crate::request_base::RequestBase;
-use wuji_types::{onto_found, JoinError, MergeTreeOutcome, Oid, Receipts, Settled};
+use wuji_types::{Partner, PartnerMerge, RequestBase, onto_found, JoinError, MergeTreeOutcome, Oid, Receipts, Settled};
 use std::iter::once;
 
 pub fn make_partner_merge_settling<G: ?Sized + GitRefs + GitObjects + GitHistory>(

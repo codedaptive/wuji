@@ -30,8 +30,6 @@ mod decide_resolve_tests;
 mod decide_restore_tests;
 #[path = "decode_join_state_tests.rs"]
 mod decode_join_state_tests;
-#[path = "decode_request_base_tests.rs"]
-mod decode_request_base_tests;
 #[path = "decode_resolution_tests.rs"]
 mod decode_resolution_tests;
 #[path = "decode_resolution_value_tests.rs"]
@@ -52,8 +50,6 @@ mod file_markers_tests;
 mod fill_remembered_tests;
 #[path = "folder_tree_values_tests.rs"]
 mod folder_tree_values_tests;
-#[path = "join_answer_display_tests.rs"]
-mod join_answer_display_tests;
 #[path = "join_new_tests.rs"]
 mod join_new_tests;
 #[path = "join_on_base_with_origin_settling_tests.rs"]
@@ -92,8 +88,6 @@ mod read_marked_files_tests;
 mod rebase_op_tests;
 #[path = "record_first_partners_tests.rs"]
 mod record_first_partners_tests;
-#[path = "recorded_base_tests.rs"]
-mod recorded_base_tests;
 #[path = "release_op_tests.rs"]
 mod release_op_tests;
 #[path = "recorded_join_state_tests.rs"]
@@ -148,6 +142,8 @@ mod restore_join_state_tests;
 mod restore_refusal_tests;
 #[path = "restore_state_step_tests.rs"]
 mod restore_state_step_tests;
+#[path = "resume_finish_tests.rs"]
+mod resume_finish_tests;
 #[path = "resume_rebase_tests.rs"]
 mod resume_rebase_tests;
 #[path = "settle_in_tests.rs"]
@@ -156,8 +152,6 @@ mod settle_in_tests;
 mod settle_receipts_tests;
 #[path = "state_base_after_tests.rs"]
 mod state_base_after_tests;
-#[path = "tree_refusal_tests.rs"]
-mod tree_refusal_tests;
 #[path = "write_conflicted_files_tests.rs"]
 mod write_conflicted_files_tests;
 #[path = "zone_request_op_tests.rs"]

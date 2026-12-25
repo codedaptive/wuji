@@ -2,7 +2,7 @@
 //! state with a base and one without.
 
 use crate::join_state::JoinState;
-use crate::request_base::RequestBase;
+use wuji_types::RequestBase;
 
 pub(crate) fn state_base_after(state: &JoinState) -> RequestBase {
     state.base.clone().unwrap_or_else(|| RequestBase { base: state.onto.clone(), partners: vec![] })
