@@ -87,7 +87,8 @@ Setter and reader names: set_answer, calls.
 
 ## JoinOps::join_on_base_with_origin (JoinMemory)
 
-- Record the call, receipts excepted, and answer the next answer set for join_on_base_with_origin — src/impl_join_ops_tests.rs::join_on_base_with_origin
+- Record the call, receipts excepted, and answer the next answer set for join_on_base_with_origin — src/impl_join_ops_tests.rs::join_on_base_with_origin["partners-conflicted"]
+- Record the call and return the NothingToJoin answer with its base — src/impl_join_ops_tests.rs::join_on_base_with_origin["nothing-to-join"]
 
 ## JoinOps::make_partner_merge (JoinMemory)
 

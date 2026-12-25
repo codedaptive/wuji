@@ -226,19 +226,23 @@ fn check_restore_join_state() {
 fn join_on_base_with_origin() {
     let (git, r) = (test_git(), Receipts(&none));
     let join = JoinMemory::new(&git);
-    let answer = BaseJoinAnswer::PartnersConflicted { zone: "land".into(), files: vec!["c.txt".into()] };
-    let joined = Settled { answer: BaseJoinWith { answer, as_zone: vec![] }, settled: vec![PathBuf::from("s.txt")] };
-    join.set_answer(Answer::JoinOnBaseWithOrigin(Ok(joined.clone())));
-    let folder = Path::new("folder");
-    let answered = join
-        .join_on_base_with_origin(folder, "join", REQUEST, &base_on("land"), Some(&oid("3")), &[name("land")], "bob", &r)
-        .unwrap();
-    assert_eq!(answered, joined);
-    let expected = JoinCall::JoinOnBaseWithOrigin {
-        folder: "folder".into(), zone: "join".into(), request_ref: "refs/heads/request".into(), base: base_on("land"),
-        origin_tip: Some(oid("3")), names: vec![name("land")], actor: "bob".into(),
-    };
-    assert_eq!(join.calls(), [expected]);
+    let rows = [
+        ("partners-conflicted", BaseJoinAnswer::PartnersConflicted { zone: "land".into(), files: vec!["c.txt".into()] }),
+        ("nothing-to-join", BaseJoinAnswer::NothingToJoin { base: base_on("land") }),
+    ];
+    for (label, answer) in rows {
+        let joined = Settled { answer: BaseJoinWith { answer, as_zone: vec![] }, settled: vec![PathBuf::from("s.txt")] };
+        join.set_answer(Answer::JoinOnBaseWithOrigin(Ok(joined.clone())));
+        let answered = join
+            .join_on_base_with_origin(Path::new("folder"), "join", REQUEST, &base_on("land"), Some(&oid("3")), &[name("land")], "bob", &r)
+            .unwrap();
+        assert_eq!(answered, joined, "{label}");
+        let expected = JoinCall::JoinOnBaseWithOrigin {
+            folder: "folder".into(), zone: "join".into(), request_ref: "refs/heads/request".into(), base: base_on("land"),
+            origin_tip: Some(oid("3")), names: vec![name("land")], actor: "bob".into(),
+        };
+        assert_eq!(join.calls().last(), Some(&expected), "{label}");
+    }
 }
 
 #[test]
