@@ -1,3 +1,4 @@
+// codechi:test zut
 use verbs::report::{ExitCode, Report};
 use wuji_types::LockName;
 
