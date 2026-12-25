@@ -5,7 +5,7 @@ use std::time::Duration;
 use wuji_api::LandOps;
 use wuji_types::{EvidenceFile, EvidenceStage, GuardHook, HotfixRule, Receipts, SquashPart, TestCommand};
 
-pub(crate) fn every_call() -> [fn(&LandMemory); 42] {
+pub(crate) fn every_call() -> [fn(&LandMemory); 41] {
     [
         |land| drop(land.read_squash(&oid("1"))),
         |land| drop(land.squash_with_commit_hooks(&refs(), "land", "ann", Some("why"), &Receipts(&none))),
@@ -55,10 +55,6 @@ pub(crate) fn every_call() -> [fn(&LandMemory); 42] {
         |land| drop(land.guard_chain_status()),
         |land| drop(land.guard_install_chained(&refs(), Some("hooks/chain"), &["stable".into()])),
         |land| drop(land.guard_uninstall()),
-        |land| {
-            let hook = GuardHook::ReferenceTransaction { state: "prepared".into() };
-            drop(land.read_guard_evidence(&hook, "evidence input", &refs()))
-        },
         |land| {
             let hook = GuardHook::PrePush { remote: "origin".into(), url: "url".into(), push_urls: None };
             drop(land.read_guard_packs(&hook, "packs input", &refs(), &["stable".into()]))

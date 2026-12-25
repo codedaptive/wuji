@@ -1,11 +1,11 @@
 // codechi:test zit
 use git_memory::GitMemory;
-use land::{read_guard_evidence, read_guard_packs, record_evidence};
+use land::{read_guard_packs, record_evidence};
 use oplog_memory::LogMemory;
 use system_memory::Memory;
 use wuji_api::{FileSystem, GitObjects, GitRefs, GitRepo};
 use wuji_types::{
-    guard_decide_with_packs, EvidenceRule, GuardHook, GuardVerdict, LandRefs, RefFacts, RefUpdate, UpdateRefsOutcome,
+    guard_decide_with_packs, GuardHook, GuardVerdict, LandRefs, RefFacts, RefUpdate, UpdateRefsOutcome,
 };
 
 const ZERO: &str = "0000000000000000000000000000000000000000";
@@ -53,11 +53,9 @@ fn pack_refs_transactions_and_non_pack_moves() {
         let input = if delete { format!("{value} {ZERO} {refname}\n") } else { format!("{ZERO} {value} {refname}\n") };
         let hook = GuardHook::ReferenceTransaction { state: "prepared".into() };
         let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
-        let rule = EvidenceRule { land: vec![], publish: vec!["ccjin-proven".into()] };
         let packs = read_guard_packs(&git, &fs, &hook, &input, &refs, &[]).unwrap();
         assert_eq!(packs, vec![RefFacts { refname: refname.into(), resolved: Some(resolved), packed: Some(packed_oid) }], "{name}");
-        let evidence = read_guard_evidence(&git, &hook, &input, &refs).unwrap();
-        let got = guard_decide_with_packs(&hook, &input, &refs, &[], None, Some(&rule), None, &evidence, &packs);
+        let got = guard_decide_with_packs(&hook, &input, &refs, &[], None, &packs);
         assert!(matches!((&got, mismatch), (GuardVerdict::Allow, false) | (GuardVerdict::Refuse { .. }, true)), "{name}: {got:?}");
     }
 }
