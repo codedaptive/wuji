@@ -13,7 +13,9 @@ still come through the caller. Join stops after a rebase.
 - **The op log**, as SPEC-folders "Wave 3" says: `log: &L`, `L: LogOps`.
 - **The disk.** The paused state (wuji-join.json), the remembered resolutions and read_marked_files go through
   FileSystem: join keeps the JSON, the names and the marker rule, and calls read, write_whole, entry and remove_file.
-  The paths are those this spec gives.
+  The paths are those this spec gives. The paused state's path has one public home:
+  `join_state_path(git_dir: &Path) -> PathBuf`, answering `<git_dir>/wuji-join.json`. cli asks it for that path
+  and keeps no copy of the name (house rule 1). It reads no disk.
 - **Argument order.** `git`, then `log`, then `fs`, then the arguments as before.
 - **No path forms**, as SPEC-folders "Wave 3" says.
 - **Tests.** join's own tests reach git only through git-memory, the op log only through LogMemory and the disk only
