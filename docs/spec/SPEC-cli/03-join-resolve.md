@@ -45,7 +45,9 @@
      so they change nothing beyond its partners or the zone. Refused before any merge or replay: exit 3, outcome
      `nothing-to-join`, nothing moved. The zone, the partners, the request branch, the folder, its record and every
      snapshot ref stay as they are. The lines are `<zone>/<request> changes nothing beyond its partners <p>, <p>`
-     (or `beyond zone <zone> at <short id>` with no partners), then `nothing was joined; its commits and snapshots
+     (or `beyond zone <zone> at <short id>` with no partners), each `<p>` the partner as its record holds it,
+     `<zone>/<request>` for a request partner and `<zone>` for a zone partner, as resolve's `partner
+     <zone>[/<request>] kept` names it, then `nothing was joined; its commits and snapshots
      are kept`. Owner `<zone>/<request>`. Next `check that the folder's own work is saved (ccwuji status), then
      ccwuji join`. JSON `base` {commit, partners}. A request with no commits of its own keeps the answers above, and so does a
      request whose tip the zone already holds: it is already joined (exit 0, the answer saying it is already on the
