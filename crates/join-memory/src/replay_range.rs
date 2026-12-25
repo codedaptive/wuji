@@ -1,8 +1,7 @@
+use crate::replay::Replay;
 use crate::{JoinMemory, JoinMemoryAnswer as Answer};
 use wuji_api::GitRefs;
-use wuji_types::{JoinError, MappedReplay, Oid, ReplayResult, Settled};
-
-pub(crate) type Replay = Result<Settled<MappedReplay>, JoinError>;
+use wuji_types::{MappedReplay, Oid, ReplayResult, Settled};
 
 pub(crate) fn range<G: ?Sized + GitRefs>(
     join: &JoinMemory<'_, G>, base: &Oid, tip: &Oid, onto: &Oid, method: &str,

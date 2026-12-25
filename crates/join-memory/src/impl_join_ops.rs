@@ -1,5 +1,6 @@
 use crate::{answer_picker::answer_picker, record_then_take::record_then_take};
-use crate::replay_range::{range, Replay};
+use crate::replay::Replay;
+use crate::replay_range::range;
 use crate::{JoinCall, JoinMemory};
 use std::path::{Path, PathBuf};
 use wuji_api::{GitRefs, JoinOps};

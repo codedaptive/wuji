@@ -23,17 +23,19 @@ struct Bridge {
 }
 
 impl Bridge {
-    fn new() -> Self {
+    fn new(conflict_again: bool) -> Self {
         let f = Fixture::new();
         let who = author("Author", "1700000000 +0000");
-        let base = f.commit(&f.tree(&[("conflict", b"base\n")]), &[], "base\n", &who);
-        let bad = f.commit(&f.tree(&[("conflict", b"request\n")]), std::slice::from_ref(&base), "paused\n", &who);
-        let line = f.commit(&f.tree(&[("conflict", b"request\n"), ("line", b"line\n")]), std::slice::from_ref(&bad), "line\n", &who);
-        let partner_one = f.commit(&f.tree(&[("conflict", b"base\n"), ("partner", b"one\n")]), std::slice::from_ref(&base), "partner one\n", &who);
-        let partner_two = f.commit(&f.tree(&[("conflict", b"base\n"), ("partner", b"two\n")]), std::slice::from_ref(&partner_one), "partner two\n", &who);
-        let bridge = f.commit(&f.tree(&[("conflict", b"request\n"), ("line", b"line\n")]), &[line.clone(), partner_two.clone()], "bridge\n", &who);
-        let tip = f.commit(&f.tree(&[("conflict", b"request\n"), ("line", b"line\n"), ("last", b"last\n")]), std::slice::from_ref(&bridge), "last\n", &who);
-        let zone = f.commit(&f.tree(&[("conflict", b"zone\n")]), std::slice::from_ref(&base), "zone\n", &who);
+        let line_second: &[u8] = if conflict_again { b"request second\n" } else { b"base second\n" };
+        let zone_second: &[u8] = if conflict_again { b"zone second\n" } else { b"base second\n" };
+        let base = f.commit(&f.tree(&[("conflict", b"base\n"), ("second", b"base second\n")]), &[], "base\n", &who);
+        let bad = f.commit(&f.tree(&[("conflict", b"request\n"), ("second", b"base second\n")]), std::slice::from_ref(&base), "paused\n", &who);
+        let line = f.commit(&f.tree(&[("conflict", b"request\n"), ("second", line_second), ("line", b"line\n")]), std::slice::from_ref(&bad), "line\n", &who);
+        let partner_one = f.commit(&f.tree(&[("conflict", b"base\n"), ("second", b"base second\n"), ("partner", b"one\n")]), std::slice::from_ref(&base), "partner one\n", &who);
+        let partner_two = f.commit(&f.tree(&[("conflict", b"base\n"), ("second", b"base second\n"), ("partner", b"two\n")]), std::slice::from_ref(&partner_one), "partner two\n", &who);
+        let bridge = f.commit(&f.tree(&[("conflict", b"request\n"), ("second", line_second), ("line", b"line\n")]), &[line.clone(), partner_two.clone()], "bridge\n", &who);
+        let tip = f.commit(&f.tree(&[("conflict", b"request\n"), ("second", line_second), ("line", b"line\n"), ("last", b"last\n")]), std::slice::from_ref(&bridge), "last\n", &who);
+        let zone = f.commit(&f.tree(&[("conflict", b"zone\n"), ("second", zone_second)]), std::slice::from_ref(&base), "zone\n", &who);
         join_refs(&f, &zone, &tip);
         assert!(matches!(f.join(REQUEST_REF, ACTOR).unwrap(), JoinAnswer::Conflicted { commit, .. } if commit == bad));
         let paused = Paused { f, path: "conflict".into(), base, bad, tip, zone, extras: vec![line, bridge] };
@@ -56,7 +58,7 @@ impl Bridge {
 
 #[test]
 fn resolve_continues_a_legacy_bridge_pause() {
-    let b = Bridge::new();
+    let b = Bridge::new(false);
     let r = &b.paused;
     b.legacy_state(false);
     let caller = r.f.tree(&[("conflict", b"resolved\n")]);
@@ -84,8 +86,25 @@ fn resolve_continues_a_legacy_bridge_pause() {
 }
 
 #[test]
+fn resolve_pauses_again_after_a_legacy_bridge_pause() {
+    let b = Bridge::new(true);
+    let r = &b.paused;
+    b.legacy_state(false);
+    let caller = r.f.tree(&[("conflict", b"resolved\n")]);
+    assert!(matches!(r.resolve(&caller).unwrap(), JoinAnswer::FilesWritten { commit, .. } if commit == r.bad));
+    r.f.write("conflict", b"resolved\n");
+    let JoinAnswer::Conflicted { commit, files, not_replayed, .. } = r.resolve(&caller).unwrap() else { panic!("expected another pause") };
+    assert_eq!(commit, r.extras[0]);
+    assert_eq!(files, vec![PathBuf::from("second")]);
+    assert_eq!(not_replayed, vec![b.partner_one.clone(), b.partner_two.clone()]);
+    let JsonValue::Object(members) = parse_json(&r.state_text()).unwrap() else { panic!("state is not an object") };
+    let remaining = members.iter().find(|(key, _)| key == "remaining").map(|(_, value)| value).unwrap();
+    assert_eq!(remaining, &JsonValue::Array(vec![JsonValue::String(r.extras[1].to_string()), JsonValue::String(r.tip.to_string())]));
+}
+
+#[test]
 fn resolve_refuses_a_legacy_partner_pause_without_effects() {
-    let b = Bridge::new();
+    let b = Bridge::new(false);
     let r = &b.paused;
     b.legacy_state(true);
     let caller = r.f.tree(&[("conflict", b"resolved\n")]);

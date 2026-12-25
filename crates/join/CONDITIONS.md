@@ -779,6 +779,7 @@
 - Remember no resolution for a partner commit — tests/resolution/continue_line.rs::resolve_continues_a_legacy_bridge_pause
 - Refuse a pause on a partner commit as PausedOffLine before making the resolved commit — tests/resolution/continue_line.rs::resolve_refuses_a_legacy_partner_pause_without_effects
 - Move no ref, log nothing and keep the state and the folder's files on that refusal — tests/resolution/continue_line.rs::resolve_refuses_a_legacy_partner_pause_without_effects
+- Answer the saved partner commits as not_replayed when the continued replay pauses again, and save no partner commit in the new pause — tests/resolution/continue_line.rs::resolve_pauses_again_after_a_legacy_bridge_pause
 - Report StateRemove on cleanup failure after moving the ref — src/resolve_on_base_settling_tests.rs::resolve_reports_ref_read_and_post_move_cleanup_failures["cleanup after move"]
 - Report StateWrite when replacing a resolution entry fails — src/resolve_on_base_settling_tests.rs::resolve_reports_resolution_entry_write_failure
 - Return Git on failure to read the request ref — src/resolve_on_base_settling_tests.rs::resolve_reports_ref_read_and_post_move_cleanup_failures["ref read"]
@@ -790,6 +791,7 @@
 - Accept a paused commit that is the tip and replay none of the saved commits — src/continue_line_tests.rs::continue_line_paused_at_tip
 - Refuse a paused partner commit as PausedOffLine naming it and the tip — src/continue_line_tests.rs::continue_line_paused_on_partner
 - Refuse a paused commit other than the tip when the first-parent range is empty — src/continue_line_tests.rs::continue_line_empty_first_parent_range
+- Answer a git failure while reading the line as JoinError's Git failure — src/continue_line_tests.rs::continue_line_git_failure
 
 ## resolved_commit_of
 
