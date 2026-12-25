@@ -540,6 +540,7 @@
 - Map both clean commits ending at the returned tip — tests/replay_mapped/main.rs::clean_range_of_two_maps_each_commit_to_its_replayed_commit_and_the_last_to_the_tip
 - Map a re-made bridge merge with its partner still a parent — tests/replay_mapped/main.rs::bridge_mapping_keeps_the_partner_as_a_parent
 - Map only the first-parent line when a bridge partner is inside the range — tests/replay_mapped/main.rs::bridge_partner_inside_range_is_not_mapped_or_replayed
+- Map only the first-parent line across two bridge merges, retaining each partner parent and skipping an off-line pause, ending at a tree equal to the merge of tip and onto — tests/replay_mapped/main.rs::bridge_merges_in_ting_shape_replay_on_the_first_parent_line_and_skip_the_off_line_pause
 - Map the first emptied commit to onto and parent its successor there — tests/replay_mapped/main.rs::emptied_first_commit_maps_to_onto_and_the_next_commit_sits_on_onto
 - Map an emptied middle commit to its predecessor — tests/replay_mapped/main.rs::emptied_middle_commit_maps_to_the_previous_replayed_commit
 - Map the last emptied commit to the preceding tip — tests/replay_mapped/main.rs::emptied_last_commit_maps_to_the_previous_replayed_commit_which_is_the_tip
