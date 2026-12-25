@@ -19,6 +19,7 @@ mod impl_log_ops;
 mod intent;
 mod local_records;
 mod lock_notifying;
+mod lock_path;
 mod log_memory;
 mod log_memory_check_failure;
 mod log_memory_close;
@@ -35,6 +36,9 @@ mod log_memory_set_open_intent;
 mod log_memory_set_pid_state;
 mod log_memory_set_unix_now;
 mod log_state;
+mod log_state_pid_state;
+#[cfg(test)]
+mod log_state_pid_state_tests;
 mod move_old_refs;
 mod new_change_id;
 mod open_intent;
