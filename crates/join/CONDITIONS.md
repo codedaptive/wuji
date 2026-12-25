@@ -519,6 +519,7 @@
 - Ignore a remembered resolution at the second conflict — tests/replay_mapped/continued.rs::second_conflict_ignores_remembered_resolution
 - Settle a later receipt from the running tip — tests/replay_mapped/continued.rs::remaining_receipt_settles_to_running_tip
 - Continue a real paused mapping from the supplied resolved commit — tests/replay_mapped/continued.rs::resolved_commit_finishes_continued_mapped_replay_cleanly
+- Re-make and map a bridge after a conflict resolution, keeping its partner parent and the resolved tree as the continued tip — tests/replay_mapped/continued.rs::continues_across_bridge_after_resolution
 - Refuse missing onto before missing inputs and keep refs intact — tests/replay_mapped/continued.rs::missing_onto_is_refused_before_missing_inputs
 - Reject a conflicted commit with multiple parents as MergeCommit — src/replay_mapped_continued_settling_tests.rs::conflicted_merge_commit_is_rejected
 
