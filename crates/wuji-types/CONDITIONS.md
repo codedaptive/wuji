@@ -400,6 +400,14 @@
 - Give none for BadMove — src/oplog_error_source_tests.rs::bad_move_has_no_source
 - Give none for the protect, undo, restore and step refusals — src/oplog_error_source_tests.rs::protect_undo_restore_and_step_refusals_have_no_source
 
+## recover_fold
+
+- Answer every record in order when all settled and the hold succeeded — src/recover_fold_tests.rs::all_ok_answers_every_record
+- Answer no records when nothing settled and the hold succeeded — src/recover_fold_tests.rs::empty_with_held_ok_answers_empty
+- Stop with the hold's error and no closed records when nothing settled — src/recover_fold_tests.rs::empty_with_held_err_answers_the_held_error
+- Stop with the first settled error and keep every closed record in order, those after it included — src/recover_fold_tests.rs::first_err_wins_and_every_ok_is_kept_in_order
+- Prefer a settled error over the hold's error — src/recover_fold_tests.rs::settled_err_wins_over_the_held_err
+
 ## Display for RecoverStopped
 
 - Show the error's text and nothing of the closed records — src/recover_stopped_display_tests.rs::recover_stopped_display_shows_the_error
