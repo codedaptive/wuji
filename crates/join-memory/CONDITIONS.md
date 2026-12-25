@@ -25,17 +25,17 @@ Setter and reader names: set_answer, calls.
 
 ## JoinOps::replay_mapped (JoinMemory)
 
-- Answer OntoMissing for an onto the git lacks, before the tip is looked at — wuji-api contract::join_ops::replay_mapped_checks_onto_before_tip
-- Answer TipMissing naming the tip ref the git lacks — wuji-api contract::join_ops::replay_mapped_refuses_a_missing_tip
-- Answer Clean(onto) with nothing mapped or settled when the tip ref's commit is the base — wuji-api contract::join_ops::replay_mapped_empty_range_is_clean
+- Answer OntoMissing for an onto the git lacks, before the tip is looked at — crates/wuji-api/src/contract/join_ops/replay_mapped_checks_onto_before_tip.rs::replay_mapped_checks_onto_before_tip
+- Answer TipMissing naming the tip ref the git lacks — crates/wuji-api/src/contract/join_ops/replay_mapped_refuses_a_missing_tip.rs::replay_mapped_refuses_a_missing_tip
+- Answer Clean(onto) with nothing mapped or settled when the tip ref's commit is the base — crates/wuji-api/src/contract/join_ops/replay_mapped_empty_range_is_clean.rs::replay_mapped_empty_range_is_clean
 - Otherwise answer the next answer set for replay_mapped — src/impl_join_ops_tests.rs::replay_mapped
 - Panic naming replay_mapped when none is left — src/impl_join_ops_tests.rs::no_answer_left_panics_naming_the_method["replay_mapped"]
 
 ## JoinOps::replay_mapped_by_id (JoinMemory)
 
-- Answer OntoMissing for an onto the git lacks, before the tip is looked at — wuji-api contract::join_ops::replay_mapped_by_id_checks_onto_before_tip
-- Answer TipMissing naming the tip id the git lacks — wuji-api contract::join_ops::replay_mapped_by_id_refuses_a_missing_tip
-- Answer Clean(onto) with nothing mapped or settled when the tip is the base — wuji-api contract::join_ops::replay_mapped_by_id_empty_range_is_clean
+- Answer OntoMissing for an onto the git lacks, before the tip is looked at — crates/wuji-api/src/contract/join_ops/replay_mapped_by_id_checks_onto_before_tip.rs::replay_mapped_by_id_checks_onto_before_tip
+- Answer TipMissing naming the tip id the git lacks — crates/wuji-api/src/contract/join_ops/replay_mapped_by_id_refuses_a_missing_tip.rs::replay_mapped_by_id_refuses_a_missing_tip
+- Answer Clean(onto) with nothing mapped or settled when the tip is the base — crates/wuji-api/src/contract/join_ops/replay_mapped_by_id_empty_range_is_clean.rs::replay_mapped_by_id_empty_range_is_clean
 - Otherwise answer the next answer set for replay_mapped_by_id — src/impl_join_ops_tests.rs::replay_mapped_by_id
 - Panic naming replay_mapped_by_id when none is left — src/impl_join_ops_tests.rs::no_answer_left_panics_naming_the_method["replay_mapped_by_id"]
 
@@ -62,7 +62,7 @@ Setter and reader names: set_answer, calls.
 
 ## JoinOps::settle_receipts (JoinMemory)
 
-- Answer a Clean outcome as given with nothing settled — wuji-api contract::join_ops::clean_receipts_are_unchanged
+- Answer a Clean outcome as given with nothing settled — crates/wuji-api/src/contract/join_ops/clean_receipts_are_unchanged.rs::clean_receipts_are_unchanged
 - Answer a Clean outcome's own id, not onto's, without an answer set — src/impl_join_ops_tests.rs::settle_receipts
 - Answer a Conflicted outcome with the next answer set for settle_receipts — src/impl_join_ops_tests.rs::settle_receipts
 - Panic naming settle_receipts when none is left — src/impl_join_ops_tests.rs::no_answer_left_panics_naming_the_method["settle_receipts"]
