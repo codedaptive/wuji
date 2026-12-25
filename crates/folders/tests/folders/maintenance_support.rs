@@ -1,6 +1,6 @@
 use crate::support::{commit_paths, folder_log, set_ref, setup, Fixture};
 use crate::FOLDERS_WAIT;
-use folders::make_request_folder_waiting;
+use folders::{make_checkout_folder_waiting, make_request_folder_waiting};
 use wuji_types::{
     FolderError, HeldLockError, LockName, Oid, OpPhase, OpRecord, OpResult, ProtectedRef, RefMove, Worktree,
 };
@@ -13,6 +13,15 @@ pub const ACTOR: &str = "folders-maintenance-integration-caller";
 pub const BRANCH: &str = "refs/heads/req/red/one";
 pub const ORIGIN: &str = "refs/heads/trunk";
 pub const SNAP: &str = "refs/wuji/snap/red/one";
+
+pub fn checkout_on(f: &Fixture, branch: &str) -> PathBuf {
+    set_ref(f.git, "refs/heads/topic", None, &f.head);
+    let path = f.top.join("checkout");
+    make_checkout_folder_waiting(
+        &setup(f, &path), folder_log!(f), "refs/heads/topic", branch, &["kit/zone".into()], &f.head, FOLDERS_WAIT,
+    ).unwrap();
+    path
+}
 
 pub fn nested_request(f: &Fixture) -> (PathBuf, PathBuf) {
     set_ref(f.git, "refs/heads/zone/red", None, &f.head);

@@ -1,8 +1,8 @@
 // codechi:test zit
 use super::attempt_support::trysnap_ref;
 use super::every_support::Every;
-use super::maintenance_support::{edit_volume, BRANCH, SNAP};
-use crate::support::{commit_paths, set_ref};
+use super::maintenance_support::{checkout_on, edit_volume, refs, BRANCH, SNAP};
+use crate::support::{commit_paths, set_ref, Fixture};
 use wuji_types::{FolderError, FolderLeft, Oid};
 use wuji_api::{FileSystem, GitRefs, GitRepo};
 
@@ -53,6 +53,38 @@ fn uninit_checks_report_only_unreachable_or_gone_snapshots_with_work() {
             _ => assert!(found.is_empty(), "{case}: {found:?}"),
         }
         assert_eq!(e.a.state(), before, "{case}");
+    }
+}
+
+#[test]
+fn uninit_checks_report_a_gone_checkout_only_when_its_snapshot_holds_work() {
+    for case in ["same-tree snap", "no snap", "differing snap"] {
+        let f = Fixture::new();
+        checkout_on(&f, "refs/heads/fix-a");
+        let path = f.top.join("checkout");
+        let (expected, snapshot) = match case {
+            "differing snap" => {
+                let work = commit_paths(f.git, &f.head, &[("kit/zone/file", Some(b"checkout work\n"))], "checkout work");
+                set_ref(f.git, "refs/wuji/checkout-snap/fix-a", None, &work);
+                (vec![FolderLeft::GoneSnapshot {
+                    path: f.top.join("checkout"),
+                    snapshot_ref: "refs/wuji/checkout-snap/fix-a".to_string(),
+                    snapshot: work.clone(),
+                }], Some(work))
+            }
+            "same-tree snap" => {
+                set_ref(f.git, "refs/wuji/checkout-snap/fix-a", None, &f.head);
+                (vec![], Some(f.head.clone()))
+            }
+            "no snap" => (vec![], None),
+            _ => unreachable!(),
+        };
+        f.files.remove_tree(&path).unwrap();
+        let before = refs(f.git);
+        let found = folders::uninit_folder_checks(f.git, &*f.files).unwrap();
+        assert_eq!(refs(f.git), before, "{case}");
+        assert_eq!(f.git.read_ref("refs/wuji/checkout-snap/fix-a").unwrap(), snapshot, "{case}");
+        assert_eq!(found, expected, "{case}");
     }
 }
 
