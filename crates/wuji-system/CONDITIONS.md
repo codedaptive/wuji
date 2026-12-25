@@ -81,7 +81,8 @@
 - Return the newest entry time, or none for a missing or empty folder — tests/contract.rs::file_system::measure_tree_newest_is_the_newest_entry
 - Count a directory junction as the length of its read_link target text and walk nothing below it — tests/measure_junction.rs::measure_tree_counts_a_junction_as_its_target_text_and_walks_nothing
 - Count a junction's own modified time in newest, never its target's — tests/measure_junction.rs::measure_tree_counts_a_junction_as_its_target_text_and_walks_nothing
-- Propagate an error other than not found, from an unreadable root or an unreadable folder below it — tests/measure_tree_errors.rs::measure_tree_propagates_errors_other_than_not_found
+- Answer an error other than not found with its kind kept and text `<entry path>: <io text>`, naming the root when the root is unreadable — tests/measure_tree_errors.rs::measure_tree_names_an_unreadable_root
+- Answer an error other than not found with its kind kept and text `<entry path>: <io text>`, naming a folder below whose listing is refused — tests/contract.rs::file_system::measure_tree_names_an_unreadable_entry
 
 ## free_bytes
 

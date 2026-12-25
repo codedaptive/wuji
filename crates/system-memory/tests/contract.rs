@@ -1,5 +1,6 @@
 // codechi:test zut
 use std::ffi::OsString;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 use system_memory::{Answer, Memory};
@@ -37,6 +38,11 @@ impl FileSystemOwner for Owner {
 
     fn set_mtime(&self, path: &Path, secs: u64) {
         self.memory.set_mtime(path, secs);
+    }
+
+    fn make_unreadable(&self, path: &Path) -> bool {
+        self.memory.fail_entry_at(path, ErrorKind::PermissionDenied);
+        true
     }
 }
 
