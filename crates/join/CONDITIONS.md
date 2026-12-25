@@ -918,9 +918,33 @@
 
 - Answer a Clean outcome as given with nothing settled — crates/wuji-api/src/contract/join_ops/clean_receipts_are_unchanged.rs::clean_receipts_are_unchanged
 
+## Join::replay_mapped_continued
+
+- Answer as replay_mapped_continued_settling (owner: wuji-api's "## JoinOps::replay_mapped_continued" No case row in crates/wuji-api/CONDITIONS.md; real-only, SPEC-api join_ops) — src/replay_mapped_continued_settling_tests.rs::conflicted_merge_commit_is_rejected
+
+## Join::resolved_commit_of
+
+- Answer as resolved_commit_of (owner: wuji-api's "## JoinOps::resolved_commit_of" No case row in crates/wuji-api/CONDITIONS.md; real-only, SPEC-api join_ops) — src/resolved_commit_of_tests.rs::commit_read_and_write_failures_are_git_errors
+
+## Join::continue_line
+
+- Answer as continue_line (owner: wuji-api's "## JoinOps::continue_line" No case row in crates/wuji-api/CONDITIONS.md; real-only, SPEC-api join_ops) — src/continue_line_tests.rs::continue_line_only_line_commits
+
+## Join::replay_range_start_with_origin
+
+- Answer as replay_range_start_with_origin (owner: wuji-api's "## JoinOps::replay_range_start_with_origin" No case row in crates/wuji-api/CONDITIONS.md; real-only, SPEC-api join_ops; that row also names replay_range_start_with_origin_keeps_the_start_for_an_unrelated_origin and replay_range_start_with_origin_propagates_an_ancestry_failure) — src/replay_range_start_with_origin_tests.rs::replay_range_start_with_origin_returns_none_for_an_unrelated_zone
+
+## Join::read_marked_files
+
+- Answer as read_marked_files (owner: wuji-api's "## JoinOps::read_marked_files" No case row in crates/wuji-api/CONDITIONS.md; real-only, SPEC-api join_ops) — src/read_marked_files_tests.rs::a_link_to_a_directory_reports_a_file_read_error
+
+## Join::write_conflicted_files
+
+- Answer as write_conflicted_files (owner: wuji-api's "## JoinOps::write_conflicted_files" No case row in crates/wuji-api/CONDITIONS.md; real-only, SPEC-api join_ops) — src/write_conflicted_files_tests.rs::blob_write_failure_is_a_git_error
+
 ## Join::absorb
 
-These rows name tests of absorb and of the helpers it calls; none runs through Join::absorb, which is listed under Conditions no test checks.
+These rows name tests of absorb and of the helpers it calls; none runs through Join::absorb.
 
 - Record the actor, time, key and one move from the old request tip to the rewritten tip — src/absorbing/absorb_op_tests.rs::every_field_is_set
 - Fold a replacement into the one commit that last touched its lines, and this test's other rows under absorb — src/absorbing/hunk_home_tests.rs::each_hunk_goes_to_its_one_rewritable_commit_or_is_left_with_why
@@ -955,10 +979,11 @@ These rows name tests of absorb and of the helpers it calls; none runs through J
 - Return a replay error for a parentless commit during rewrite — src/absorbing/absorb_tests.rs::absorb_refuses_a_parentless_home_during_rewrite
 - Propagate Git failures during selection, and this test's other rows under absorb — src/absorbing/absorb_tests.rs::absorb_propagates_selection_and_planning_git_failures
 - Propagate a refused operation without reporting a successful fold — tests/absorb/main.rs::absorb_refused_by_the_op_log_moves_no_ref_and_logs_nothing
+- Answer as absorb with the log Join holds (owner: wuji-api's "## JoinOps::absorb" No case row in crates/wuji-api/CONDITIONS.md; real-only, SPEC-api join_ops) — src/absorbing/absorb_tests.rs::absorb_propagates_selection_and_planning_git_failures
 
 ## Join::check_restore_join_state
 
-These rows name tests of check_restore_join_state and of the helpers it calls; none runs through Join::check_restore_join_state, which is listed under Conditions no test checks.
+These rows name tests of check_restore_join_state and of the helpers it calls; none runs through Join::check_restore_join_state.
 
 - Reject a non-resolve operation before reading state — src/restore_refusal_tests.rs::not_a_resolve_op_from_the_record_passes_through_before_any_read_or_step
 - Reject corrupt recorded state before reading the file — src/restore_refusal_tests.rs::recorded_state_corrupt_from_the_record_passes_through_before_any_read_or_step
@@ -978,10 +1003,11 @@ These rows name tests of check_restore_join_state and of the helpers it calls; n
 - Protect the finished state of a different join — src/restore_state_step_tests.rs::another_joins_finished_state_is_state_present
 - Ignore stored resolutions only when the cleared state matches the record — src/restore_state_step_tests.rs::a_finished_state_holding_resolutions_is_write_for_the_undone_resolve_only
 - Return Git when the folder’s git directory cannot be located — src/check_restore_join_state_tests.rs::missing_git_directory_is_a_git_error
+- Answer as check_restore_join_state (owner: wuji-api's "## JoinOps::check_restore_join_state" No case row in crates/wuji-api/CONDITIONS.md; real-only, SPEC-api join_ops) — src/check_restore_join_state_tests.rs::missing_git_directory_is_a_git_error
 
 ## Join::join_on_base_with_origin
 
-These rows name tests of join_on_base_with_origin_settling and of the helpers it calls; none runs through Join::join_on_base_with_origin, which is listed under Conditions no test checks.
+These rows name tests of join_on_base_with_origin_settling and of the helpers it calls; none runs through Join::join_on_base_with_origin.
 
 - Return already joined before checking the empty request tree — src/join_on_base_with_origin_settling_tests.rs::nothing_to_join_rows["a"]
 - Refuse an empty partner-based request without moving anything — src/join_on_base_with_origin_settling_tests.rs::nothing_to_join_rows["b"]
@@ -1025,10 +1051,11 @@ These rows name tests of join_on_base_with_origin_settling and of the helpers it
 - Use the merge base when the recorded base is unrelated — tests/replay_range/main.rs::unrelated_record_base_falls_back_to_merge_base
 - Write a compact base followed by an empty partner list, and this test's other rows under join_on_base_with_origin_settling — src/encode_request_base_tests.rs::encode_request_base_writes_base_then_partners_with_no_whitespace
 - Name a missing zone before reading partner sides, and this test's other rows under join_on_base_with_origin_settling — src/join_on_base_with_origin_settling_tests.rs::join_on_base_errors
+- Answer as join_on_base_with_origin_settling with the log Join holds (owner: wuji-api's "## JoinOps::join_on_base_with_origin" No case row in crates/wuji-api/CONDITIONS.md; real-only, SPEC-api join_ops) — src/join_on_base_with_origin_settling_tests.rs::nothing_to_join_rows
 
 ## Join::make_partner_merge
 
-These rows name tests of make_partner_merge_settling and of the helpers it calls; none runs through Join::make_partner_merge, which is listed under Conditions no test checks.
+These rows name tests of make_partner_merge_settling and of the helpers it calls; none runs through Join::make_partner_merge.
 
 - Settle a later receipt from the zone and retain other conflicts — src/merge_partner_in_tests.rs::later_conflict_takes_receipts_from_the_zone_and_leaves_other_conflicts
 - Identical inputs give the same partner merge, and this test's other rows under make_partner_merge_settling — tests/partner_base/main.rs::partner_merge_is_deterministic_and_omits_ancestors
@@ -1037,10 +1064,11 @@ These rows name tests of make_partner_merge_settling and of the helpers it calls
 - Keep the zone receipt when merging p2 then p1 — tests/receipts/partners.rs::make_partner_merge_zone_then_p2_p1
 - Restore the zone receipt on a later conflict even after a clean first merge — tests/receipts/partners.rs::make_partner_merge_restores_zone_after_clean_first_partner
 - Reject a missing zone tip before inspecting partners, and this test's other rows under make_partner_merge_settling — src/make_partner_merge_settling_tests.rs::make_partner_merge_cases
+- Answer as make_partner_merge_settling (owner: wuji-api's "## JoinOps::make_partner_merge" No case row in crates/wuji-api/CONDITIONS.md; real-only, SPEC-api join_ops) — src/make_partner_merge_settling_tests.rs::make_partner_merge_cases
 
 ## Join::overlap
 
-These rows name tests of overlap and of the helpers it calls; none runs through Join::overlap, which is listed under Conditions no test checks.
+These rows name tests of overlap and of the helpers it calls; none runs through Join::overlap.
 
 - No requests give no pairs — src/pair_overlaps_tests.rs::no_requests_give_no_pairs
 - One request gives no pair — src/pair_overlaps_tests.rs::one_request_gives_no_pairs
@@ -1060,10 +1088,11 @@ These rows name tests of overlap and of the helpers it calls; none runs through 
 - Match both ends of a rename including spaces and newlines — tests/overlap/mod.rs::a_rename_overlaps_both_its_old_and_new_path_including_spaces_and_newlines
 - Preserve refs, dirty index, work files and repository files across repeats — tests/overlap/mod.rs::overlap_and_repeat_preserve_all_refs_dirty_index_work_files_and_repository_files
 - Return Git instead of partial results for a missing base, and this test's other rows under overlap — tests/overlap/mod.rs::missing_base_and_missing_tip_are_typed_git_refusals_not_partial_overlap_answers
+- Answer as overlap (owner: wuji-api's "## JoinOps::overlap" No case row in crates/wuji-api/CONDITIONS.md; real-only, SPEC-api join_ops) — src/pair_overlaps_tests.rs::no_requests_give_no_pairs
 
 ## Join::overlap_for
 
-These rows name tests of overlap_for and of the helpers it calls; none runs through Join::overlap_for, which is listed under Conditions no test checks.
+These rows name tests of overlap_for and of the helpers it calls; none runs through Join::overlap_for.
 
 - Return the named pair with its shared path — src/pair_overlaps_for_tests.rs::one_overlap_gives_that_pair_with_the_shared_path
 - Return no pair for disjoint paths — src/pair_overlaps_for_tests.rs::no_overlap_gives_no_pairs
@@ -1080,20 +1109,22 @@ These rows name tests of overlap_for and of the helpers it calls; none runs thro
 - Keep the same named pairs for input order 0, 1, 2, 3, 4, and this test's other rows under overlap_for — src/pair_overlaps_for_tests.rs::every_order_of_the_input_gives_the_same_answer
 - Match filtering all pairs by name with an unchanged peer, and this test's other rows under overlap_for — src/pair_overlaps_for_tests.rs::the_answer_is_pair_overlaps_filtered_to_the_named_request
 - Propagate the first failed changed-files lookup even for an unselected request — src/overlap_for_tests.rs::failed_lookup_for_an_unselected_request_is_reported
+- Answer as overlap_for (owner: wuji-api's "## JoinOps::overlap_for" No case row in crates/wuji-api/CONDITIONS.md; real-only, SPEC-api join_ops) — src/overlap_for_tests.rs::failed_lookup_for_an_unselected_request_is_reported
 
 ## Join::cut_partner_side
 
-These rows name tests of cut_partner_side and of the helpers it calls; none runs through Join::cut_partner_side, which is listed under Conditions no test checks.
+These rows name tests of cut_partner_side and of the helpers it calls; none runs through Join::cut_partner_side.
 
 - Keep the named request tip even after its zone advances — src/cut_partner_side_tests.rs::named_side_never_follows_the_zone_past_the_request
 - Accept a pin reachable from the exact zone, and this test's other rows under cut_partner_side — src/cut_partner_side_tests.rs::pin_must_be_a_commit_on_an_exact_zone_or_request_branch
 - Return no side without asking git for a ref name, HEAD, or abbreviated pin, and this test's other rows under cut_partner_side — src/cut_partner_side_tests.rs::cut_partner_side_answers_none_for_invalid_and_unknown_pins
 - Report ZoneMissing for an unpinned missing zone — src/cut_partner_side_tests.rs::cut_partner_side_names_an_unpinned_missing_zone
 - Propagate failures listing request refs — src/cut_partner_side_tests.rs::cut_partner_side_propagates_a_request_ref_listing_failure
+- Answer as cut_partner_side (owner: wuji-api's "## JoinOps::cut_partner_side" No case row in crates/wuji-api/CONDITIONS.md; real-only, SPEC-api join_ops) — src/cut_partner_side_tests.rs::cut_partner_side_answers_none_for_invalid_and_unknown_pins
 
 ## Join::partner_side
 
-These rows name tests of partner_side and of the helpers it calls; none runs through Join::partner_side, which is listed under Conditions no test checks.
+These rows name tests of partner_side and of the helpers it calls; none runs through Join::partner_side.
 
 - Use the zone for a missing branch, and this test's other rows under partner_side — src/decide_partner_side_tests.rs::decides_each_rule_in_order
 - Use the request branch tip for a live partner — tests/partner_base/partner_side.rs::request_branch_tip
@@ -1106,10 +1137,11 @@ These rows name tests of partner_side and of the helpers it calls; none runs thr
 - Use the zone tip for a zone partner — tests/partner_base/partner_side.rs::zone_partner_tip
 - Name a missing partner zone — src/partner_side_tests.rs::partner_side_names_a_missing_zone
 - Propagate a Git error reading trailers rather than treating it as a malformed change ID — src/partner_side_tests.rs::partner_side_propagates_a_trailer_read_failure
+- Answer as partner_side (owner: wuji-api's "## JoinOps::partner_side" No case row in crates/wuji-api/CONDITIONS.md; real-only, SPEC-api join_ops) — src/partner_side_tests.rs::partner_side_names_a_missing_zone
 
 ## Join::paused_join
 
-These rows name tests of paused_join and of the helpers it calls; none runs through Join::paused_join, which is listed under Conditions no test checks.
+These rows name tests of paused_join and of the helpers it calls; none runs through Join::paused_join.
 
 - Return None for a missing state file — tests/paused_join.rs::no_state_file_answers_none
 - Return the paused commit and current round’s files — tests/paused_join.rs::a_valid_state_answers_its_commit_and_this_rounds_files
@@ -1139,10 +1171,11 @@ These rows name tests of paused_join and of the helpers it calls; none runs thro
 - Read resolution pairs without bases, and this test's other rows under paused_join — src/state_codec/decode_join_state_tests.rs::the_resolutions_key_reads_into_the_list_and_its_absence_into_none
 - Round-trip a single first-time resolution, and this test's other rows under paused_join — src/state_codec/decode_join_state_tests.rs::encode_join_state_output_with_resolutions_reads_back_to_the_state
 - Reject an empty resolutions array, and this test's other rows under paused_join — src/state_codec/decode_join_state_tests.rs::an_empty_or_bad_resolutions_array_is_refused
+- Answer as paused_join (owner: wuji-api's "## JoinOps::paused_join" No case row in crates/wuji-api/CONDITIONS.md; real-only, SPEC-api join_ops) — tests/paused_join.rs::no_state_file_answers_none
 
 ## Join::put_back_resolutions
 
-These rows name tests of put_back_resolutions and of the helpers it calls; none runs through Join::put_back_resolutions, which is listed under Conditions no test checks.
+These rows name tests of put_back_resolutions and of the helpers it calls; none runs through Join::put_back_resolutions.
 
 - Leave an already absent key alone, and this test's other rows under put_back_resolutions — src/decide_put_back_tests.rs::decides_each_step_from_the_pair_and_the_entry_now
 - Decode a pair of SHA-1 IDs, and this test's other rows under put_back_resolutions — src/resolution/decode_resolution_value_tests.rs::an_encoded_pair_reads_back
@@ -1153,10 +1186,11 @@ These rows name tests of put_back_resolutions and of the helpers it calls; none 
 - Remove a newly recorded entry and do nothing on repeat, and this test's other rows under put_back_resolutions — tests/resolution/put_back.rs::put_back_resolutions_restores_or_keeps_entries_and_repeats
 - Put back both rounds’ resolutions in recorded order, and this test's other rows under put_back_resolutions — tests/resolution/put_back.rs::two_resolve_rounds_record_in_order_and_put_back_both
 - Report StateWrite for a removal failure other than not found, and this test's other rows under put_back_resolutions — src/put_back_resolutions_tests.rs::put_back_errors_and_concurrent_disappearance
+- Answer as put_back_resolutions (owner: wuji-api's "## JoinOps::put_back_resolutions" No case row in crates/wuji-api/CONDITIONS.md; real-only, SPEC-api join_ops) — src/put_back_resolutions_tests.rs::put_back_errors_and_concurrent_disappearance
 
 ## Join::release_partners
 
-These rows name tests of release_partners_settling and of the helpers it calls; none runs through Join::release_partners, which is listed under Conditions no test checks.
+These rows name tests of release_partners_settling and of the helpers it calls; none runs through Join::release_partners.
 
 - Record a release operation with its key, actor, time, zone side and request move — src/release_op_tests.rs::every_field_is_set
 - Replay own commits onto the first parent and remove partners — tests/partner_base/release.rs::release_with_own_commits
@@ -1165,10 +1199,11 @@ These rows name tests of release_partners_settling and of the helpers it calls; 
 - Return NotOnPartners without moving refs — tests/partner_base/release.rs::release_without_partners_moves_nothing
 - Take the zone receipt on release and list the settled path — tests/receipts/partners.rs::release_partners_settling_takes_zone_receipt
 - Reject a parentless partner base as RootCommit, and this test's other rows under release_partners_settling — src/release_partners_settling_tests.rs::release_partners_errors
+- Answer as release_partners_settling with the log Join holds (owner: wuji-api's "## JoinOps::release_partners" No case row in crates/wuji-api/CONDITIONS.md; real-only, SPEC-api join_ops) — src/release_partners_settling_tests.rs::release_partners_errors
 
 ## Join::resolve_on_base
 
-These rows name tests of resolve_on_base_settling and of the helpers it calls; none runs through Join::resolve_on_base, which is listed under Conditions no test checks.
+These rows name tests of resolve_on_base_settling and of the helpers it calls; none runs through Join::resolve_on_base.
 
 - Return NothingToResolve without state — src/decide_resolve_tests.rs::no_state_is_nothing_to_resolve
 - Finish cleanup when the request already reached the saved tip — src/decide_resolve_tests.rs::rebased_to_with_the_ref_already_there_finishes
@@ -1245,10 +1280,11 @@ These rows name tests of resolve_on_base_settling and of the helpers it calls; n
 - Delete the absent version in a delete/modify conflict without reverting unrelated zone work — tests/resolution/unusual_paths.rs::delete_modify_conflict_with_absent_version_is_skipped_then_deleted_without_reverting_unrelated_zone_work
 - Report StateRemove on cleanup failure after moving the ref, and this test's other rows under resolve_on_base_settling — src/resolve_on_base_settling_tests.rs::resolve_reports_ref_read_and_post_move_cleanup_failures
 - Report StateWrite when replacing a resolution entry fails — src/resolve_on_base_settling_tests.rs::resolve_reports_resolution_entry_write_failure
+- Answer as resolve_on_base_settling with the log Join holds (owner: wuji-api's "## JoinOps::resolve_on_base" No case row in crates/wuji-api/CONDITIONS.md; real-only, SPEC-api join_ops) — src/resolve_on_base_settling_tests.rs::resolve_reports_ref_read_and_post_move_cleanup_failures
 
 ## Join::restore_join_state
 
-These rows name tests of restore_join_state and of the helpers it calls; none runs through Join::restore_join_state, which is listed under Conditions no test checks.
+These rows name tests of restore_join_state and of the helpers it calls; none runs through Join::restore_join_state.
 
 - Read the pause recorded by a completed single-move resolve — src/recorded_join_state_tests.rs::a_resolves_final_op_gives_the_recorded_state
 - Accept a valid recorded state when the move names the new tip, and this test's other rows under restore_join_state — src/recorded_join_state_tests.rs::a_good_op_gives_the_recorded_state_whatever_its_moves_new_value
@@ -1273,6 +1309,7 @@ These rows name tests of restore_join_state and of the helpers it calls; none ru
 - Return StatePresent for a different commit, and this test's other rows under restore_join_state — src/decide_restore_tests.rs::another_paused_join_is_state_present
 - Protect another join’s completed state — src/decide_restore_tests.rs::a_finished_state_of_another_join_is_state_present
 - Return Git on request ref lookup failure, and this test's other rows under restore_join_state — src/restore_join_state_tests.rs::restore_refuses_lookup_read_corrupt_and_write_failures
+- Answer as restore_join_state (owner: wuji-api's "## JoinOps::restore_join_state" No case row in crates/wuji-api/CONDITIONS.md; real-only, SPEC-api join_ops) — src/restore_join_state_tests.rs::restore_refuses_lookup_read_corrupt_and_write_failures
 
 ## Tests no condition names
 
@@ -1285,22 +1322,3 @@ These rows name tests of restore_join_state and of the helpers it calls; none ru
 - replay_settling: Do not fill a conflicted entry other than a plain or executable file (unnamed guard)
 - replay_settling: Skip unavailable native replay and use the fallback tip (owner: the program's end-to-end tests, SPEC-join Wave 3)
 - write_conflicted_files: Reject a non-blob commit error naming a different path (owner gitio: git-memory NotABlob naming another path)
-- Join::replay_mapped_continued: Answer as replay_mapped_continued_settling (owner join: no join_ops case, SPEC-api wave 4 real only; replay_mapped_continued_settling's own tests)
-- Join::resolved_commit_of: Answer as resolved_commit_of (owner join: no join_ops case, SPEC-api wave 4 real only; resolved_commit_of's own tests)
-- Join::continue_line: Answer as continue_line (owner join: no join_ops case, SPEC-api wave 4 real only; continue_line's own tests)
-- Join::replay_range_start_with_origin: Answer as replay_range_start_with_origin (owner join: no join_ops case, SPEC-api wave 4 real only; replay_range_start_with_origin's own tests)
-- Join::read_marked_files: Answer as read_marked_files (owner join: no join_ops case, SPEC-api wave 4; read_marked_files' own tests)
-- Join::write_conflicted_files: Answer as write_conflicted_files (owner join: no join_ops case, SPEC-api wave 4 real only; write_conflicted_files' own tests)
-- Join::absorb: Answer as absorb with the log Join holds (owner join: no join_ops case, SPEC-api wave 5; absorb's own tests)
-- Join::check_restore_join_state: Answer as check_restore_join_state (owner join: no join_ops case, SPEC-api wave 5; check_restore_join_state's own tests)
-- Join::join_on_base_with_origin: Answer as join_on_base_with_origin_settling with the log Join holds (owner join: no join_ops case, SPEC-api wave 5; join_on_base_with_origin_settling's own tests)
-- Join::make_partner_merge: Answer as make_partner_merge_settling (owner join: no join_ops case, SPEC-api wave 5; make_partner_merge_settling's own tests)
-- Join::overlap: Answer as overlap (owner join: no join_ops case, SPEC-api wave 5; overlap's own tests)
-- Join::overlap_for: Answer as overlap_for (owner join: no join_ops case, SPEC-api wave 5; overlap_for's own tests)
-- Join::cut_partner_side: Answer as cut_partner_side (owner join: no join_ops case, SPEC-api wave 5; cut_partner_side's own tests)
-- Join::partner_side: Answer as partner_side (owner join: no join_ops case, SPEC-api wave 5; partner_side's own tests)
-- Join::paused_join: Answer as paused_join (owner join: no join_ops case, SPEC-api wave 5; paused_join's own tests)
-- Join::put_back_resolutions: Answer as put_back_resolutions (owner join: no join_ops case, SPEC-api wave 5; put_back_resolutions' own tests)
-- Join::release_partners: Answer as release_partners_settling with the log Join holds (owner join: no join_ops case, SPEC-api wave 5; release_partners_settling's own tests)
-- Join::resolve_on_base: Answer as resolve_on_base_settling with the log Join holds (owner join: no join_ops case, SPEC-api wave 5; resolve_on_base_settling's own tests)
-- Join::restore_join_state: Answer as restore_join_state (owner join: no join_ops case, SPEC-api wave 5; restore_join_state's own tests)
