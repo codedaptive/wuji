@@ -189,7 +189,7 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
       EvidenceGap, EvidenceRecord, EvidenceRule, EvidenceStage, GuardChainState, GuardError, GuardFile, GuardHook,
       GuardRemoved, GuardState, GuardVerdict, HookState, HookedCommitFilesCommitError, HookedCommitSquashError,
       HooksPathError, HotfixJudged, HotfixOutcome, HotfixRefusal, HotfixRule, LandError, LandRefs,
-      LandingRequest, LandingStateError, OriginEvidence, Probe, ProbeOutcome, PromoteError, Promoted,
+      LandingRequest, LandingStateError, Probe, ProbeOutcome, PromoteError, Promoted,
       PublishAnswer, PublishError, PublishJudged, PublishOutcome, PublishRecordedError, RecordEvidenceAnswer,
       RefFacts, RereviewAnswer, RereviewError, Restored, ResolvedLandAnswer, SharedHooksPath, Squash, SquashAnswer,
       SquashError, SquashPart, SquashPartAnswer, SquashPartError, SquashRequestAnswer, SquashRequestError,

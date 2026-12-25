@@ -122,7 +122,7 @@ calling the binary; the decision is a pure function in land.
   - Repeat-safe: no Wuji hook and no guard.json answers an empty list. A hook or guard.json that cannot be deleted
     is a failure (exit 5), naming the file, with the files already deleted staying deleted, so a repeat finishes.
 
-## guard_decide(hook, input lines, refs, protected, op_moves) -> Allow | Refuse {why, owner, next}
+## guard_decide(hook, input lines, refs, protected, op_moves, packs) -> Allow | Refuse {why, owner, next}
 - Pure. The caller (the cli's `ccwuji guard-hook`) reads guard.json into `refs`, WUJI_OP and its open intent's
   moves (oplog open_intent) into `op_moves` (None when WUJI_OP is unset or names no open intent; read only when
   guard_decide reads the input, so a committed or aborted run, whose exit git ignores, does not read it), and for
@@ -156,11 +156,12 @@ calling the binary; the decision is a pure function in land.
   fail closed). The cli passes them into the decision, which stays pure. The guard cannot tell a pack's removal from a hand-made delete of a
   ref whose loose and packed copies both hold X; that state lasts only through a pack (or a `--no-prune` one).
   Under the reftable backend git packs without these lines, so nothing changes there.
-- How a pack is let through: `guard_decide_with_packs(hook, input, refs, protected, op_moves, packs: &[RefFacts])
-  -> GuardVerdict` is guard_decide with one difference: a create or delete line on a guarded branch (a protected one
-  included) or an evidence ref is allowed when `packs` shows it as a pack's, by the rule above. With `packs` empty it
-  decides exactly as guard_decide. The caller reads `packs` with read_guard_packs, which takes `protected` after
-  `refs`, so a protected branch's facts are read too. The cli's guard-hook calls this form, and no other.
+- How a pack is let through: guard_decide takes `packs: &[RefFacts]` last, and a create or delete line on a
+  guarded branch (a protected one included) or an evidence ref is allowed when `packs` shows it as a pack's, by the
+  rule above. With `packs` empty no line is let through as a pack's. `guard_decide_with_packs(hook, input, refs,
+  protected, op_moves, packs) -> GuardVerdict` calls guard_decide with the same arguments. The caller reads `packs`
+  with read_guard_packs, which takes `protected` after `refs`, so a protected branch's facts are read too. The cli's
+  guard-hook calls guard_decide_with_packs, and no other form.
 - pre-push: a line whose remote ref is the origin or integration branch on `remote` is allowed only under the same
   WUJI_OP rule (publish's op). The push is to `remote` when the hook's first argument is its name or its second
   (the URL) equals one of its push URLs (`git remote get-url --push --all`), exact text. Other remotes and
