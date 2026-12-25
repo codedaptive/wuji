@@ -1,30 +1,24 @@
 //! zone_resolve_error_report: the answer of a resolve in a zone folder that land's resolve_zone_replay refused
 //! (SPEC-cli 03, "In a zone folder").
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use wuji_types::{tree_refusal, JoinError, JoinRunError, ZoneResolveError};
 
-use super::resolve_refusal_report;
+use super::{resolve_refusal_report, with_fresh_replay};
 use verbs::report::{commit_signing_report, failure_report, next_word, ExitCode, Report};
 
 const VERB: &str = "resolve";
 /// The resolve command the reused request reports' nexts name: resolve in a zone folder requires --actor.
 const RESOLVE: &str = "ccwuji resolve --actor <name>";
 
-/// Every answer but NothingToResolve and a signing failure is owned by the zone's coordinator. StateStale and NotOurs
-/// are exit 3 "refused", land's text, the state file kept: next `remove <state> by hand, then ccwuji after-publish --move
-/// <zone> --actor <name>`, and `mend that file by hand, then ccwuji resolve --actor <name>; or remove it, then ccwuji
-/// after-publish --move <zone> --actor <name>`, the zone going in through report::next_word (one shell word in
-/// plain, raw in --json) and the state path staying raw. NothingToResolve is exit 0 "nothing-to-resolve", next `ccwuji
-/// status`. StillMarked, Join, Files, Tree, Git and Op answer as a request's resolve answers what each wraps
-/// (resolve_refusal_report over the JoinRunError a request's resolve gives for it: StillMarked, Replay, the error
-/// itself, join's tree refusal over `files`, the paused replay's conflicted paths, then Git and OpFailed), given
-/// `ccwuji resolve --actor <name>` as the resolve command their nexts name, as resolve in a zone folder requires
-/// --actor. Oplog, Write and Unencodable are failure_report with land's text. A Git or a Join's Git that is a signing
-/// failure (the continued replay's or the resolved commit's) is commit_signing_report's, owned by whoever holds the
-/// signing key.
-pub fn zone_resolve_error_report(error: ZoneResolveError, zone: &str, files: &[PathBuf]) -> Report {
+pub fn zone_resolve_error_report(
+    error: ZoneResolveError,
+    zone: &str,
+    files: &[PathBuf],
+    resolved: &[PathBuf],
+    state: &Path,
+) -> Report {
     let signing = match &error {
         ZoneResolveError::Git(git) | ZoneResolveError::Join(JoinError::Git(git)) => commit_signing_report(VERB, git, None),
         _ => None,
@@ -68,7 +62,17 @@ pub fn zone_resolve_error_report(error: ZoneResolveError, zone: &str, files: &[P
         ZoneResolveError::StillMarked { files: marked } => {
             resolve_refusal_report(&JoinRunError::StillMarked(marked), None, RESOLVE)
         }
-        ZoneResolveError::Join(error) => resolve_refusal_report(&JoinRunError::Replay(error), None, RESOLVE),
+        ZoneResolveError::Join(error) => {
+            let error = JoinRunError::Replay(error);
+            let report = resolve_refusal_report(&error, None, RESOLVE);
+            match &error {
+                JoinRunError::Replay(JoinError::PausedOffLine { tip, .. }) => {
+                    let then = format!("ccwuji after-publish --move {zone}");
+                    with_fresh_replay(report, tip, &[files, resolved].concat(), state, &then)
+                }
+                _ => report,
+            }
+        }
         ZoneResolveError::Files(error) => resolve_refusal_report(&error, None, RESOLVE),
         ZoneResolveError::Tree(error) => resolve_refusal_report(&tree_refusal(error, files), None, RESOLVE),
         ZoneResolveError::Git(error) => resolve_refusal_report(&JoinRunError::Git(error), None, RESOLVE),

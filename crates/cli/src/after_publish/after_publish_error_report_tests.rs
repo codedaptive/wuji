@@ -230,6 +230,30 @@ fn a_tip_not_replayed_is_a_failure_naming_the_ref() {
 }
 
 #[test]
+fn a_pause_on_a_partners_commit_is_refused_to_the_zones_coordinator() {
+    let error = AfterPublishError::Join(JoinError::PausedOffLine { paused: oid(COMMIT), tip: oid(TIP) });
+    assert_eq!(
+        report(&error),
+        Report {
+            fields: vec![(
+                "fresh_replay".to_string(),
+                OutValue::Object(vec![
+                    ("tip".to_string(), OutValue::Text("e69de29bb2d1d6434b8b29ae775ad8c2e48c5391".to_string())),
+                    ("files".to_string(), OutValue::Null),
+                    ("state".to_string(), OutValue::Null),
+                ]),
+            )],
+            ..refused(
+                &["9c1f3e2a7b6d is a partner's commit a bridge merge keeps, so its resolution is not replayed", SECOND],
+                "the zone's coordinator",
+                "put the files the paused replay wrote back as e69de29bb2d1 has them (remove those it lacks), \
+                 remove its state file by hand, then repeat the same command",
+            )
+        }
+    );
+}
+
+#[test]
 fn an_unrelated_zone_is_refused_naming_its_tip_and_origin() {
     let error = AfterPublishError::Unrelated { zone: "land".to_string(), origin: oid(ORIGIN), tip: oid(TIP) };
     assert_eq!(

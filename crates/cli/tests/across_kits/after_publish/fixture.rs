@@ -4,7 +4,7 @@ use gitio::Git;
 use std::{fs, path::{Path, PathBuf}};
 use wuji_api::{GitFolder, GitObjects, GitRefs};
 use wuji_system::System;
-use wuji_types::{BatchLandAnswer, Oid, PublishAnswer, Squash, ZoneRequests};
+use wuji_types::{BatchLandAnswer, Oid, Person, PublishAnswer, Squash, ZoneRequests};
 
 pub struct World { pub s: Harness, pub b: PathBuf }
 impl World {
@@ -54,6 +54,13 @@ impl World {
     }
     pub fn lag_b_join(&self, name: &str, edits: &[(&str, &[u8])]) -> Oid {
         let path = self.request("b", name); self.lag_join(&path, "b", name, edits)
+    }
+    pub fn bridge(&self, partner: &Oid, message: &str) -> Oid {
+        let git = &self.s.f.git; let tip = self.tip("b");
+        let author = Person { name: "Bridge Author".into(), email: "bridge@example.invalid".into(), date: Some("1700000000 +0930".into()) };
+        let made = git.commit_tree(&git.tree_of(&tip).unwrap(), &[tip.clone(), partner.clone()], message, Some(&author), None).unwrap();
+        raw(git, &["update-ref", "refs/heads/zone/b", made.as_str(), tip.as_str()]);
+        made
     }
     pub fn publish_squash(&self, squash: &Squash) -> Oid {
         self.s.locked(|| with_land_log(&self.s.f.git, |log| {

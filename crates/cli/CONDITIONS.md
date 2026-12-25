@@ -68,6 +68,17 @@
 
 - Finish, once, a resolve killed after its request ref moved, with the join-rebase intent open, without moving the ref again — tests/resolve_runs/resolve_base_tests.rs::resolve_recovers_after_rebase_ref_update_once
 - Finish, once, a resolve killed with rebased_to saved and no ref moved, moving the ref to the saved commit with one intent record — tests/resolve_runs/resolve_base_tests.rs::resolve_recovers_saved_rebase_before_ref_update_once
+- List each commit a continue leaves out, one line each, before every other line, with the JSON not_replayed field of full ids — tests/resolve_runs/resolve_bridge_continue_tests.rs::resolve_bridge_continue_rebased
+- List the left-out commits first when the continued replay conflicts again — tests/resolve_runs/resolve_bridge_continue_tests.rs::resolve_bridge_continue_conflicted
+- Add no not-replayed line and no not_replayed field when a continue leaves nothing out — tests/resolve_runs/resolve_bridge_continue_tests.rs::resolve_bridge_continue_without_omissions
+- Put the not-replayed lines ahead of the finished-move lines — src/resolve/resolve_report_tests.rs::not_replayed_commits_come_before_the_finished_move
+- List a zone resolve's not-replayed commits first, from Paused or Moved — src/resolve/zone_resolve_report_tests.rs::zone_resolve_report_answers_each_run_as_03_says
+- Refuse a pause on a partner's commit with exit 3, owner this request, the fresh-replay next naming the paused files, the request tip and the state file, and JSON fresh_replay, moving no ref and keeping the state and the folder's files — tests/resolve_runs/resolve_bridge_continue_tests.rs::resolve_bridge_continue_refuses_a_partner_pause_without_changes
+- Refuse a zone resolve's pause on a partner's commit with exit 3, owner the zone's coordinator, the fresh-replay next naming the pause's files and resolved paths sorted, the short tip and the zone state file, ending 'then ccwuji after-publish --move <zone>', and JSON fresh_replay — src/resolve/zone_resolve_error_report_tests.rs::zone_resolve_error_report_answers_each_arm_as_03_says
+- Name the written files sorted once each, the short tip and the state file in the fresh-replay next, or the paused replay's files and state file when no pause is read — src/join/fresh_replay_tests.rs::fresh_replay_names_what_to_put_back_and_remove
+- Replace the fallback fresh-replay next and field with the full one read from the pause — src/resolve/with_fresh_replay_tests.rs::with_fresh_replay_gives_one_full_field_and_the_new_next
+- Put the not_replayed lines before a refused report's lines and add the field, leaving the report unchanged for an empty list — src/resolve/with_not_replayed_tests.rs::with_not_replayed_lists_the_commits_before_a_refused_moves_lines
+- List the not_replayed commits first, with the field, when a Rebased resolve's folder move is refused — tests/resolve_runs/resolve_bridge_continue_tests.rs::resolve_bridge_continue_move_refusal_lists_not_replayed_first
 
 ## folder request --with <zone>@<pin>
 
@@ -94,6 +105,15 @@
 ## after-publish
 
 - After-publish skips a listed worktree gone by the time it is read, recorded or not, and still moves the named zone — tests/land_runs/run_after_publish_vanished_tests.rs::after_publish_skips_a_listed_folder_gone_at_its_read
+- Refuse a pause on a partner's commit with exit 3, owner the zone's coordinator, the fresh-replay next ending 'then repeat the same command' — src/after_publish/after_publish_error_report_tests.rs::a_pause_on_a_partners_commit_is_refused_to_the_zones_coordinator
+
+## landing
+
+- Refuse a pause on a partner's commit with exit 3, owner the zone's coordinator, the fresh-replay next ending 'then repeat the same command' — src/landing/join_error_report_tests.rs::each_join_error_is_its_report
+
+## overlap
+
+- Refuse a pause on a partner's commit with exit 3, owner the zone's coordinator, the fresh-replay next ending 'then repeat the same command' — src/overlap/overlap_error_report_tests.rs::a_pause_on_a_partners_commit_is_refused_to_the_zones_coordinator
 
 ## merge_toml_pairs
 

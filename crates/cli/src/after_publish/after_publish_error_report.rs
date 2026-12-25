@@ -1,6 +1,7 @@
 use wuji_types::{AfterPublishError, JoinError, LandError, OplogError, WUJI_SQUASH_OF_KEY};
 
 use super::after_publish_failure;
+use crate::join::fresh_replay;
 use crate::landing::{land_error_report, landing_refusal, squash_error_report};
 use verbs::lock::busy_lock_report;
 use verbs::report::{commit_signing_report, next_word, Report};
@@ -57,7 +58,6 @@ pub fn after_publish_error_report(error: &AfterPublishError, integration_branch:
     }
 }
 
-/// A replay that stopped before it could answer clean or conflicted, arm by arm.
 fn join_error_report(error: &JoinError) -> Report {
     let history = |line: String| refused(line, "the zone's history", ONE_PARENT_NEXT.to_string());
     match error {
@@ -81,6 +81,10 @@ fn join_error_report(error: &JoinError) -> Report {
             history(format!("zone commit {commit} has an empty author date, so replay cannot take it"))
         }
         JoinError::TipNotReplayed(refname) => failed(&format!("git's replay gave no update for {refname}")),
+        JoinError::PausedOffLine { tip, .. } => {
+            let (next, field) = fresh_replay(tip, None, "repeat the same command");
+            Report { fields: vec![field], ..refused(error.to_string(), "the zone's coordinator", next) }
+        }
     }
 }
 

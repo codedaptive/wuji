@@ -81,8 +81,13 @@ fn fast_forwarded_names_the_move_that_preceded_it() {
 
 #[test]
 fn rebased_says_the_tests_run_again_and_joins_next() {
-    let answer =
-        JoinAnswer::Rebased { request_ref: REQUEST.to_string(), from: oid(FROM), to: oid(TO), folder_tree: None };
+    let answer = JoinAnswer::Rebased {
+        request_ref: REQUEST.to_string(),
+        from: oid(FROM),
+        to: oid(TO),
+        folder_tree: None,
+        not_replayed: vec![],
+    };
     assert_eq!(
         answer_part(&answer, REQUEST, None),
         Some(AnswerPart {
@@ -102,8 +107,13 @@ fn rebased_says_the_tests_run_again_and_joins_next() {
 
 #[test]
 fn rebased_names_the_move_that_preceded_it() {
-    let answer =
-        JoinAnswer::Rebased { request_ref: REQUEST.to_string(), from: oid(FROM), to: oid(TO), folder_tree: None };
+    let answer = JoinAnswer::Rebased {
+        request_ref: REQUEST.to_string(),
+        from: oid(FROM),
+        to: oid(TO),
+        folder_tree: None,
+        not_replayed: vec![],
+    };
     assert_eq!(
         answer_part(&answer, REQUEST, Some("the snapshot ref moved as the work was saved first")),
         Some(AnswerPart {
@@ -127,6 +137,7 @@ fn conflicted_lists_each_file_and_resolves_next() {
         commit: oid(COMMIT),
         files: vec![PathBuf::from("src/a.rs"), PathBuf::from("b.txt")],
         state: PathBuf::from("/w/.git/wuji-join.json"),
+        not_replayed: vec![],
     };
     assert_eq!(
         answer_part(&answer, REQUEST, None),
@@ -172,6 +183,7 @@ fn conflicted_names_the_move_that_preceded_it() {
     let answer = JoinAnswer::Conflicted {
         commit: oid(COMMIT), files: vec![PathBuf::from("src/a.rs")],
         state: PathBuf::from("/w/.git/wuji-join.json"),
+        not_replayed: vec![],
     };
     assert_eq!(
         answer_part(&answer, REQUEST, Some("refs/heads/req/core/fix-1 moved as the work was saved first")),

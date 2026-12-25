@@ -218,6 +218,7 @@ impl Scenario {
             from,
             to,
             folder_tree,
+            ..
         } = answer
         else {
             panic!("expected completed resolve: {answer:?}")

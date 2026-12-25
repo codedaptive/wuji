@@ -13,6 +13,8 @@ mod resolve_report;
 mod resolved_folder;
 mod run_resolve;
 mod run_zone_resolve;
+mod with_fresh_replay;
+mod with_not_replayed;
 mod zone_resolve_error_report;
 mod zone_resolve_report;
 
@@ -33,6 +35,10 @@ mod resolve_report_tests;
 #[cfg(test)]
 mod run_resolve_tests;
 #[cfg(test)]
+mod with_fresh_replay_tests;
+#[cfg(test)]
+mod with_not_replayed_tests;
+#[cfg(test)]
 mod zone_resolve_error_report_tests;
 #[cfg(test)]
 mod zone_resolve_report_tests;
@@ -49,5 +55,7 @@ pub(crate) use resolve_report::resolve_report;
 pub(crate) use resolved_folder::ResolvedFolder;
 pub(crate) use run_resolve::run_resolve;
 pub(crate) use run_zone_resolve::run_zone_resolve;
+pub(crate) use with_fresh_replay::with_fresh_replay;
+pub(crate) use with_not_replayed::with_not_replayed;
 pub(crate) use zone_resolve_error_report::zone_resolve_error_report;
 pub(crate) use zone_resolve_report::zone_resolve_report;

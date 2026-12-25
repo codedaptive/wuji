@@ -1,14 +1,11 @@
-//! overlap_error_report: the report of a `ccwuji overlap` whose read of the requests' changed files failed, one arm
-//! per JoinError, in the cli's own words: gitio's Display is never printed.
-
 use wuji_types::JoinError;
 
+use crate::join::fresh_replay;
+use crate::landing::landing_refusal;
 use verbs::report::{failure_report, Report};
 
 const VERB: &str = "overlap";
 
-/// Every arm is a failure (exit 5): overlap reads only, so a repeat is safe. join's
-/// overlap returns only Git; the other arms are its replay's refusals, each worded naming its commit or ref.
 pub fn overlap_error_report(error: &JoinError) -> Report {
     let what = match error {
         JoinError::Git(_) => "git failed while reading the requests' changed files".to_string(),
@@ -18,6 +15,11 @@ pub fn overlap_error_report(error: &JoinError) -> Report {
         JoinError::RootCommit(commit) => format!("commit {commit} has no parent"),
         JoinError::EmptyAuthorDate(commit) => format!("commit {commit} has an empty author date"),
         JoinError::TipNotReplayed(refname) => format!("git gave no update for {refname}"),
+        JoinError::PausedOffLine { tip, .. } => {
+            let (next, field) = fresh_replay(tip, None, "repeat the same command");
+            let report = landing_refusal(VERB, vec![error.to_string()], "the zone's coordinator", next);
+            return Report { fields: vec![field], ..report };
+        }
     };
     failure_report(VERB, &what)
 }
