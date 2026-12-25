@@ -33,7 +33,7 @@ pub(crate) fn read_origin_judged<
     let key = format!("{verb}-read:{new}");
     origin_log
         .with_lock(&LockName::Land, &key, || {
-            origin_log.recover().map_err(PublishError::Oplog)?;
+            origin_log.recover().map_err(|stopped| PublishError::Oplog(stopped.error))?;
             read()
         })
         .map_err(|error| match error {
