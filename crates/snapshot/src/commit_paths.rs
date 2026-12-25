@@ -59,10 +59,10 @@ fn commit_hooked<G: GitFolder + ?Sized>(git: &G, tree: &Oid, parent: &Oid, messa
 }
 
 fn check_paths(fs: &dyn FileSystem, folder: &Path, paths: &[PathBuf]) -> Result<(), CommitPathsFailure> {
+    if let Some(refusal) = paths.iter().find_map(|path| outside_path(path)) {
+        return Err(refusal.into());
+    }
     for path in paths {
-        if let Some(refusal) = outside_path(path) {
-            return Err(refusal.into());
-        }
         symlinked_ancestor(fs, folder, path)?;
     }
     Ok(())
